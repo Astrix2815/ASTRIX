@@ -2,8 +2,10 @@ import os
 import threading
 import discord
 from discord import app_commands
+from discord.ext import commands
 from flask import Flask
 
+# 1. Cấu hình Web Server giữ bot sống trên Render / UptimeRobot
 app = Flask(__name__)
 
 @app.route("/")
@@ -11,39 +13,46 @@ def home():
     return "ASTRIX Bot is Online 24/7!"
 
 def run_web():
-    port = int(os.environ.get("PORT", 7860))
+    port = int(os.environ.get("PORT", 8080))
     app.run(host="0.0.0.0", port=port)
 
-class AstrixBot(discord.Client):
-    def __init__(self):
-        super().__init__(intents=discord.Intents.default())
-        self.tree = app_commands.CommandTree(self)
-
-    async def setup_hook(self):
-        await self.tree.sync()
-
-bot = AstrixBot()
-
+# 2. Cấu hình Bot Discord (Hỗ trợ cả Slash Command "/" và Prefix "!")
 GITHUB_RAW_BASE = "https://raw.githubusercontent.com/chillchill1825-png/ASTRIX/main"
 
-@bot.event
-async def on_ready():
-    print(f"Đã đăng nhập thành công: {bot.user} (Online 24/7)")
+intents = discord.Intents.default()
+intents.message_content = True  # Bắt buộc để dùng lệnh prefix
 
-@bot.tree.command(name="build", description="Tra cứu thẻ chỉ số & hướng dẫn build nhân vật")
-@app_commands.describe(nhan_vat="Nhập tên nhân vật viết liền không dấu (vd: hutao, firefly)")
-async def build(interaction: discord.Interaction, nhan_vat: str):
-    slug = nhan_vat.strip().lower().replace(" ", "")
-    image_url = f"{GITHUB_RAW_BASE}/{slug}.png"
+bot = commands.Bot(command_prefix="!", intents=intents)  # Đổi "!" thành prefix bạn muốn (vd: "?", ".")
 
+def create_build_embed(character: str) -> discord.Embed:
+    clean_name = character.strip().lower().replace(" ", "-")
+    image_url = f"{GITHUB_RAW_BASE}/{clean_name}.png"
+    
     embed = discord.Embed(
-        title=f"📊 Hướng dẫn Build: {nhan_vat.title()}",
-        color=0xE63946
+        title=f"📊 Hướng dẫn Build: {character.title()}",
+        color=discord.Color.red()
     )
     embed.set_image(url=image_url)
     embed.set_footer(text="ASTRIX Game Database")
+    return embed
 
+@bot.event
+async def on_ready():
+    await bot.tree.sync()
+    print(f"Đã đăng nhập thành công: {bot.user} (Online 24/7)")
+
+# Lệnh Slash: /build <tên_nhân_vật>
+@bot.tree.command(name="build", description="Tra cứu thẻ hướng dẫn build nhân vật")
+@app_commands.describe(character="Tên file ảnh nhân vật (viết thường, không dấu)")
+async def build_slash(interaction: discord.Interaction, character: str):
+    embed = create_build_embed(character)
     await interaction.response.send_message(embed=embed)
+
+# Lệnh Prefix: !build <tên_nhân_vật>
+@bot.command(name="build")
+async def build_prefix(ctx: commands.Context, *, character: str):
+    embed = create_build_embed(character)
+    await ctx.send(embed=embed)
 
 if __name__ == "__main__":
     threading.Thread(target=run_web, daemon=True).start()
