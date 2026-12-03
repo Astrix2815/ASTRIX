@@ -1,4 +1,5 @@
 import os
+import time
 import threading
 import discord
 from discord import app_commands
@@ -38,7 +39,8 @@ bot = commands.Bot(
 
 def create_game_embed(game_code: str, character: str) -> discord.Embed:
     clean_name = character.strip().lower().replace(" ", "-")
-    image_url = f"{GITHUB_RAW_BASE}/{game_code}/{clean_name}.png"
+    # Adding ?t=timestamp forces Discord to always fetch the latest image from GitHub
+    image_url = f"{GITHUB_RAW_BASE}/{game_code}/{clean_name}.png?t={int(time.time())}"
     info = GAME_INFO[game_code]
     
     embed = discord.Embed(
