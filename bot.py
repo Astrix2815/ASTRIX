@@ -16,13 +16,17 @@ def run_web():
     port = int(os.environ.get("PORT", 8080))
     app.run(host="0.0.0.0", port=port)
 
-# 2. Cấu hình Bot Discord (Hỗ trợ cả Slash Command "/" và Prefix "!")
+# 2. Cấu hình Bot Discord (Hỗ trợ "/" và prefix chữ "a" / "a ")
 GITHUB_RAW_BASE = "https://raw.githubusercontent.com/chillchill1825-png/ASTRIX/main"
 
 intents = discord.Intents.default()
-intents.message_content = True  # Bắt buộc để dùng lệnh prefix
+intents.message_content = True  # Bắt buộc bật trên Discord Developer Portal
 
-bot = commands.Bot(command_prefix="!", intents=intents)  # Đổi "!" thành prefix bạn muốn (vd: "?", ".")
+bot = commands.Bot(
+    command_prefix=["a ", "A ", "a", "A"],  # Nhận cả "abuild" lẫn "a build"
+    intents=intents,
+    case_insensitive=True
+)
 
 def create_build_embed(character: str) -> discord.Embed:
     clean_name = character.strip().lower().replace(" ", "-")
@@ -48,7 +52,7 @@ async def build_slash(interaction: discord.Interaction, character: str):
     embed = create_build_embed(character)
     await interaction.response.send_message(embed=embed)
 
-# Lệnh Prefix: !build <tên_nhân_vật>
+# Lệnh Prefix: abuild <tên_nhân_vật> hoặc a build <tên_nhân_vật>
 @bot.command(name="build")
 async def build_prefix(ctx: commands.Context, *, character: str):
     embed = create_build_embed(character)
