@@ -17,5 +17,21 @@
     },
     "completed": [],
     "displayed": []
+  },
+  "1363471714691977227": {
+    "coins": 1500,
+    "museum_lv": 1,
+    "dig_lv": 1,
+    "dig_start": null,
+    "started": true,
+    "last_daily": null,
+    "daily_streak": 0,
+    "last_vote": null,
+    "fragments": {
+      "An Instant Before A Gaze": 1,
+      "Dapan's Protocol Gear": 1
+    },
+    "completed": [],
+    "displayed": []
   }
 }
