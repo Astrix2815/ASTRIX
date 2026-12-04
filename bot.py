@@ -115,23 +115,25 @@ def build_main_help_embed() -> discord.Embed:
   embed = discord.Embed(
       title="📘 ASTRIX — Getting Started & Command Hub",
       description=(
-          "Welcome to **ASTRIX** — your multi-game character build database"
-          " & idle artifact museum.\nSelect a category below:"
+          "Welcome to **ASTRIX** — your multi-game character build lookup"
+          " hub & idle artifact museum.\nSelect a section below to see how to"
+          " play or look up builds:"
       ),
       color=discord.Color.blurple(),
   )
   embed.add_field(
-      name="🏛️ Museum Mini-Game",
+      name="🏛️ Museum Mini-Game & Item Index",
       value=(
-          "Excavate signature weapons & gear sets across 5 game worlds and"
-          " earn passive Coins."
+          "Dispatch expeditions to excavate artifact fragments, restore"
+          " **3/3** items, boost **Synergy** multipliers, and browse items"
+          " via `/index`."
       ),
       inline=False,
   )
   embed.add_field(
-      name="📊 Character Build Guides (5 Games)",
+      name="📊 Character Build Guides",
       value=(
-          "Look up character build sheets for **Genshin Impact**, **Honkai:"
+          "Look up character build sheets across **Genshin Impact**, **Honkai:"
           " Star Rail**, **Wuthering Waves**, **Zenless Zone Zero**, and"
           " **Arknights: Endfield**."
       ),
@@ -155,38 +157,42 @@ class HelpMainView(discord.ui.View):
   ):
     if str(interaction.user.id) != self.uid:
       return await interaction.response.send_message(
-          "❌ Run `/help` or `a help` yourself to use this menu!",
+          "❌ Please run `/help` or `a help` yourself to open your own menu!",
           ephemeral=True,
       )
     embed = discord.Embed(
-        title="🏛️ Multiverse Museum — Getting Started",
+        title="🏛️ Multiverse Museum — Getting Started Guide",
         description=(
-            "*Collect signature weapons and relic sets across 5 game worlds"
-            " and build your exhibition.*"
+            "*Collect signature weapons and gear sets, restore unlocked items,"
+            " and earn Coins over time.*"
         ),
         color=discord.Color.green(),
     )
     embed.add_field(
-        name="🚀 First Steps (Slash or Prefix `a ...`)",
+        name="🚀 Step-by-Step Guide (use `/command` or `a command`)",
         value=(
-            "1. `a start` — Create profile & claim Starter Gift (+1,000 Coins)\n"
-            "2. `a dig` — Send your expedition team out (AFK up to 24h)\n"
-            "3. `a claim` — Collect artifact fragments and ticket revenue\n"
-            "4. `a museum` — View displays, upgrade slots, and auto-optimize\n"
-            "5. `a daily` — Free Coins & 1 fragment every 24h (with streak bonus)\n"
-            "6. `a vote` — Vote every 12h for 500 Coins + 2 fragments"
+            "1. `a start` — Activate your curator profile & claim Starter Gift"
+            " (+1,000 Coins + 2 fragments)\n"
+            "2. `a dig` — Send your expedition team out (AFK up to 24 hours)\n"
+            "3. `a claim` — Collect earned Coins and excavated fragments\n"
+            "4. `a index` — Browse all collectible weapons, gear sets, and your"
+            " progress\n"
+            "5. `a museum` — View displays, upgrade levels, and auto-optimize"
+            " Synergy\n"
+            "6. `a daily` & `a vote` — Claim extra Coins and fragments every 24h"
+            " / 12h"
         ),
         inline=False,
     )
     embed.add_field(
-        name="📖 Key Terms",
+        name="📖 Core Mechanics",
         value=(
-            "**Fragments (3/3)** — Collect 3 fragments of an item to auto-restore"
-            " and unlock it.\n"
-            "**Character Synergy** — Displaying 2+ items belonging to the same"
-            " character grants **x1.25+** revenue multiplier.\n"
-            "**Duplicate Conversion** — Extra fragments of unlocked items"
-            " automatically convert into **+80 Coins**."
+            "• **3/3 Restoration:** Collecting 3 fragments of an item"
+            " automatically restores and unlocks it.\n"
+            "• **Character Synergy:** Displaying 2+ items tied to the same"
+            " character increases your Coins multiplier (`x1.25+`).\n"
+            "• **Duplicate Bonus:** Extra fragments for already unlocked items"
+            " convert directly into **+80 Coins**."
         ),
         inline=False,
     )
@@ -204,14 +210,14 @@ class HelpMainView(discord.ui.View):
   ):
     if str(interaction.user.id) != self.uid:
       return await interaction.response.send_message(
-          "❌ Run `/help` or `a help` yourself to use this menu!",
+          "❌ Please run `/help` or `a help` yourself to open your own menu!",
           ephemeral=True,
       )
     embed = discord.Embed(
         title="📊 Character Build Guides — Select a Game",
         description=(
-            "Choose one of the **5 games** below to view lookup commands and"
-            " the full list of available characters:"
+            "Pick a game below to see command syntax and all available"
+            " character keys:"
         ),
         color=discord.Color.blurple(),
     )
@@ -234,7 +240,7 @@ class HelpBackView(discord.ui.View):
   ):
     if str(interaction.user.id) != self.uid:
       return await interaction.response.send_message(
-          "❌ Run `/help` or `a help` yourself to use this menu!",
+          "❌ Please run `/help` or `a help` yourself to open your own menu!",
           ephemeral=True,
       )
     await interaction.response.edit_message(
@@ -268,7 +274,7 @@ class HelpGameSelectView(discord.ui.View):
     async def callback(interaction: discord.Interaction):
       if str(interaction.user.id) != self.uid:
         return await interaction.response.send_message(
-            "❌ Run `/help` or `a help` yourself to use this menu!",
+            "❌ Please run `/help` or `a help` yourself to open your own menu!",
             ephemeral=True,
         )
 
@@ -295,10 +301,10 @@ class HelpGameSelectView(discord.ui.View):
         chunks = chunk_character_tags(slugs, max_len=950)
         for idx, chunk in enumerate(chunks, start=1):
           field_title = (
-              f"📂 All Available Characters ({len(slugs)})"
+              f"📂 Available Characters ({len(slugs)})"
               if len(chunks) == 1
               else (
-                  f"📂 All Available Characters ({len(slugs)}) — Part"
+                  f"📂 Available Characters ({len(slugs)}) — Part"
                   f" {idx}/{len(chunks)}"
               )
           )
@@ -314,7 +320,7 @@ class HelpGameSelectView(discord.ui.View):
             inline=False,
         )
 
-      embed.set_footer(text="Click another game below or press Back")
+      embed.set_footer(text="Select another game below or press Back")
       await interaction.response.edit_message(embed=embed, view=self)
 
     return callback
@@ -322,7 +328,7 @@ class HelpGameSelectView(discord.ui.View):
   async def _back_callback(self, interaction: discord.Interaction):
     if str(interaction.user.id) != self.uid:
       return await interaction.response.send_message(
-          "❌ Run `/help` or `a help` yourself to use this menu!",
+          "❌ Please run `/help` or `a help` yourself to open your own menu!",
           ephemeral=True,
       )
     await interaction.response.edit_message(
