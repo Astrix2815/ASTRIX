@@ -31,7 +31,7 @@ KNOWN_CHAR_DATA = {
     ),
     "aha": (
         "Aeon ★ Aha",
-        ["Upon the First Echo of \"Aha\"", "Mushy Shroomy's Adventures"],
+        ['Upon the First Echo of "Aha"', "Mushy Shroomy's Adventures"],
         ["Dreamlit Actor", "God's Moment of Joy"],
     ),
     "anaxa": (
@@ -1222,16 +1222,17 @@ class ItemIndexView(discord.ui.View):
   ):
     if not await self._check_owner(interaction):
       return
+    await interaction.response.defer()
     embed = self._build_category_embed(
         item_type="Weapon",
         title="⚔️ Item Index — Weapons",
         desc=(
-            "All collectible weapons/ armaments in the database. Reach **3/3"
+            "All collectible weapons/armaments in the database. Reach **3/3"
             " fragments** to restore and unlock."
         ),
         color=discord.Color.gold(),
     )
-    await interaction.response.edit_message(embed=embed, view=self)
+    await interaction.edit_original_response(embed=embed, view=self)
 
   @discord.ui.button(
       label="Gear Sets", style=discord.ButtonStyle.primary, emoji="🛡️"
@@ -1241,6 +1242,7 @@ class ItemIndexView(discord.ui.View):
   ):
     if not await self._check_owner(interaction):
       return
+    await interaction.response.defer()
     embed = self._build_category_embed(
         item_type="Gear Set",
         title="🛡️ Item Index — Gear Sets",
@@ -1250,7 +1252,7 @@ class ItemIndexView(discord.ui.View):
         ),
         color=discord.Color.teal(),
     )
-    await interaction.response.edit_message(embed=embed, view=self)
+    await interaction.edit_original_response(embed=embed, view=self)
 
   @discord.ui.button(
       label="My Progress", style=discord.ButtonStyle.success, emoji="🧩"
@@ -1260,6 +1262,7 @@ class ItemIndexView(discord.ui.View):
   ):
     if not await self._check_owner(interaction):
       return
+    await interaction.response.defer()
     data = self.cog._load_saves()
     player = self.cog._get_player(self.uid, data)
 
@@ -1298,7 +1301,7 @@ class ItemIndexView(discord.ui.View):
         value="\n".join(comp_lines) or "_No items unlocked yet._",
         inline=False,
     )
-    await interaction.response.edit_message(embed=embed, view=self)
+    await interaction.edit_original_response(embed=embed, view=self)
 
 
 class MuseumControlView(discord.ui.View):
