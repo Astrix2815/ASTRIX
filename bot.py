@@ -364,31 +364,41 @@ async def send_build_card(
   await ctx.send(embed=embed, file=file)
 
 
-@bot.hybrid_command(name="gi", description="Look up a Genshin Impact character build")
+@bot.hybrid_command(
+    name="gi", description="Look up a Genshin Impact character build"
+)
 @app_commands.describe(character="Character name (e.g., hutao, furina)")
 async def gi_cmd(ctx: commands.Context, *, character: str):
   await send_build_card(ctx, "gi", character)
 
 
-@bot.hybrid_command(name="hsr", description="Look up a Honkai: Star Rail character build")
+@bot.hybrid_command(
+    name="hsr", description="Look up a Honkai: Star Rail character build"
+)
 @app_commands.describe(character="Character name (e.g., sunday, robin, saber)")
 async def hsr_cmd(ctx: commands.Context, *, character: str):
   await send_build_card(ctx, "hsr", character)
 
 
-@bot.hybrid_command(name="wuwa", description="Look up a Wuthering Waves character build")
+@bot.hybrid_command(
+    name="wuwa", description="Look up a Wuthering Waves character build"
+)
 @app_commands.describe(character="Character name (e.g., changli, jinshi)")
 async def wuwa_cmd(ctx: commands.Context, *, character: str):
   await send_build_card(ctx, "wuwa", character)
 
 
-@bot.hybrid_command(name="zzz", description="Look up a Zenless Zone Zero character build")
+@bot.hybrid_command(
+    name="zzz", description="Look up a Zenless Zone Zero character build"
+)
 @app_commands.describe(character="Character name (e.g., miyabi, ellen)")
 async def zzz_cmd(ctx: commands.Context, *, character: str):
   await send_build_card(ctx, "zzz", character)
 
 
-@bot.hybrid_command(name="ae", description="Look up an Arknights: Endfield character build")
+@bot.hybrid_command(
+    name="ae", description="Look up an Arknights: Endfield character build"
+)
 @app_commands.describe(character="Character name (e.g., perlica, chenqianyu)")
 async def ae_cmd(ctx: commands.Context, *, character: str):
   await send_build_card(ctx, "ae", character)
