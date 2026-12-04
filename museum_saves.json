@@ -1,17 +1,19 @@
 {
   "918815309547307009": {
-    "coins": 1850,
+    "coins": 2350,
     "museum_lv": 1,
     "dig_lv": 1,
     "dig_start": "2026-12-04T12:07:09.929438",
     "started": true,
     "last_daily": "2026-12-04T12:07:23.675315",
     "daily_streak": 1,
-    "last_vote": null,
+    "last_vote": "2026-12-04T12:07:39.969624",
     "fragments": {
       "Laevatain's Protocol Gear": 1,
       "Endministrator's Protocol Gear": 1,
-      "Fluorite's Protocol Gear": 1
+      "Fluorite's Protocol Gear": 1,
+      "A Star That Lights the Night": 1,
+      "Bone Collection's Serene Demesne": 1
     },
     "completed": [],
     "displayed": []
