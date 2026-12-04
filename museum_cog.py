@@ -13,69 +13,357 @@ VOTE_URL = os.getenv("BOT_VOTE_URL", "https://top.gg/")
 
 KNOWN_CHAR_DATA = {
     # --- HONKAI: STAR RAIL ---
-    "acheron": ("Acheron", ["Along the Passing Shore", "Good Night and Sleep Well"], ["Pioneer Diver of Dead Waters", "Izumo Gensei and Takama Divine Realm"]),
-    "aglaea": ("Aglaea", ["Time Woven Into Gold", "Sweat Now, Cry Less"], ["Hero of Triumphant Song", "The Wondrous BananAmusement Park"]),
-    "aha": ("Aeon ★ Aha", ["Upon the First Echo of \"Aha\"", "Mushy Shroomy's Adventures"], ["Dreamlit Actor", "God's Moment of Joy"]),
-    "anaxa": ("Anaxa", ["Life Should Be Cast to Flames", "Eternal Calculus"], ["Scholar Lost in Erudition", "Rutilant Arena"]),
-    "archer": ("Archer", ["The Hell Where Ideals Burn", "The Finale of a Lie"], ["Genius of Brilliant Stars", "Rutilant Arena"]),
-    "argenti": ("Argenti", ["An Instant Before A Gaze", "Today Is Another Peaceful Day"], ["Scholar Lost in Erudition", "Sigonia, the Unclaimed Desolation"]),
-    "ashveil": ("Ashveil", ["The Finale of a Lie", "Baptism of Pure Thought"], ["The Ashblazing Grand Duke", "Duran, Dynasty of Running Wolves"]),
-    "aventurine": ("Aventurine", ["Inherently Unjust Destiny", "Moment of Victory"], ["Self-Enshrouded Recluse", "Broken Keel"]),
-    "blackswan": ("Black Swan", ["Reforged Remembrance", "Eyes of the Prey"], ["Prisoner in Deep Confinement", "Revelry by the Sea"]),
-    "blade": ("Blade", ["Flame of Blood, Blaze My Path", "The Unreachable Side"], ["Longevous Disciple", "Bone Collection's Serene Demesne"]),
-    "boothill": ("Boothill", ["Sailing Towards A Second Life", "Shadowed by Night"], ["Iron Cavalry Against the Scourge", "Talia: Kingdom of Banditry"]),
-    "bronya": ("Bronya", ["A Grounded Ascent", "But the Battle Isn't Over"], ["Sacerdos' Relived Ordeal", "Broken Keel"]),
-    "castorice": ("Castorice", ["Make Farewells More Beautiful", "Sweat Now, Cry Less"], ["Poet of Mourning Collapse", "Bone Collection's Serene Demesne"]),
-    "cerydra": ("Cerydra", ["Epoch Etched in Golden Blood", "Dance! Dance! Dance!"], ["Sacerdos' Relived Ordeal", "Lushaka, the Sunken Seas"]),
-    "cipher": ("Cipher", ["Lies Dance on the Breeze", "Resolution Shines As Pearls of Sweat"], ["Pioneer Diver of Dead Waters", "Lushaka, the Sunken Seas"]),
-    "cyrene": ("Cyrene", ["This Love, Forever", "Victory In a Blink"], ["World-Remaking Deliverer", "Amphoreus, The Eternal Land"]),
-    "danhengil": ("Dan Heng • Imbibitor Lunae", ["Brighter Than the Sun", "On the Fall of an Aeon"], ["Scholar Lost in Erudition", "Rutilant Arena"]),
-    "danhengpt": ("Dan Heng • Permansor Terrae", ["Though Worlds Apart", "Texture of Memories"], ["Self-Enshrouded Recluse", "Lushaka, the Sunken Seas"]),
-    "elation": ("Trailblazer (Elation)", ["When She Decided to See", "Tomorrow, Together"], ["Dreamlit Actor", "Punklorde Stage Zero"]),
-    "evan": ("Evanescia", ["Until the Flowers Bloom Again", "Elation Brimming With Blessings"], ["Ever-Glorious Magical Girl", "Punklorde Stage Zero"]),
-    "evernight": ("Evernight", ["To Evernight's Stars", "Memory's Curtain Never Falls"], ["World-Remaking Deliverer", "Bone Collection's Serene Demesne"]),
-    "feixiao": ("Feixiao", ["I Venture Forth to Hunt", "Cruising in the Stellar Sea"], ["The Wind-Soaring Valorous", "Duran, Dynasty of Running Wolves"]),
-    "firefly": ("Firefly", ["Whereabouts Should Dreams Rest", "On the Fall of an Aeon"], ["Iron Cavalry Against the Scourge", "Forge of the Kalpagni Lantern"]),
-    "fugue": ("Fugue", ["Long Road Leads Home", "Resolution Shines As Pearls of Sweat"], ["Iron Cavalry Against the Scourge", "Forge of the Kalpagni Lantern"]),
-    "fuxuan": ("Fu Xuan", ["She Already Shut Her Eyes", "Texture of Memories"], ["Longevous Disciple", "Broken Keel"]),
-    "gilamesh": ("Gilgamesh", ["I Am As You Behold", "A Thankless Coronation"], ["Scholar Lost in Erudition", "Inert Salsotto"]),
-    "harmony": ("Trailblazer (Harmony)", ["Past Self in Mirror", "Memories of the Past"], ["Watchmaker, Master of Dream Machinations", "Talia: Kingdom of Banditry"]),
-    "himeko": ("Himeko", ["Before Dawn", "Night on the Milky Way"], ["The Ashblazing Grand Duke", "Sigonia, the Unclaimed Desolation"]),
-    "himekonova": ("Himeko • Nova", ["A Star That Lights the Night", "Into the Unreachable Veil"], ["Scholar Lost in Erudition", "Rutilant Arena"]),
-    "huohuo": ("Huohuo", ["Night of Fright", "Shared Feeling"], ["Warrior Goddess of Sun and Thunder", "Lushaka, the Sunken Seas"]),
-    "hyacine": ("Hyacine", ["Long May Rainbows Adorn the Sky", "Memory's Curtain Never Falls"], ["Warrior Goddess of Sun and Thunder", "Giant Tree of Rapt Brooding"]),
-    "hysilens": ("Hysilens", ["Why Does the Ocean Sing", "Reforged Remembrance"], ["Prisoner in Deep Confinement", "Revelry by the Sea"]),
-    "jade": ("Jade", ["Yet Hope Is Priceless", "Eternal Calculus"], ["The Ashblazing Grand Duke", "Sigonia, the Unclaimed Desolation"]),
-    "jiaoqiu-hsr": ("Jiaoqiu", ["Those Many Springs", "Eyes of the Prey"], ["Prisoner in Deep Confinement", "Lushaka, the Sunken Seas"]),
-    "jingliu": ("Jingliu", ["I Shall Be My Own Sword", "Flame of Blood, Blaze My Path"], ["Scholar Lost in Erudition", "Bone Collection's Serene Demesne"]),
-    "jingyuan": ("Jing Yuan", ["Before Dawn", "Today Is Another Peaceful Day"], ["The Ashblazing Grand Duke", "The Wondrous BananAmusement Park"]),
-    "kafka": ("Kafka", ["Why Does the Ocean Sing", "Patience Is All You Need"], ["Prisoner in Deep Confinement", "Revelry by the Sea"]),
-    "lingsha": ("Lingsha", ["Scent Alone Stays True", "What Is Real?"], ["Iron Cavalry Against the Scourge", "Forge of the Kalpagni Lantern"]),
-    "luocha": ("Luocha", ["Echoes of the Coffin", "Multiplication"], ["Warrior Goddess of Sun and Thunder", "Giant Tree of Rapt Brooding"]),
-    "mblade": ("Mortenax Blade", ["Reforged in Hellfire", "Lies Dance on the Breeze"], ["Pioneer Diver of Dead Waters", "Duran, Dynasty of Running Wolves"]),
-    "mydei": ("Mydei", ["Flame of Blood, Blaze My Path", "Ninja Record: Sound Hunt"], ["Scholar Lost in Erudition", "Bone Collection's Serene Demesne"]),
-    "pearl": ("Pearl", ["Colors for Tomorrow", "When She Decided to See"], ["Dreamlit Actor", "Broken Keel"]),
-    "phainon": ("Phainon", ["Thus Burns the Dawn", "On the Fall of an Aeon"], ["Wavestrider Captain", "Arcadia of Woven Dreams"]),
-    "rappa": ("Rappa", ["Ninjutsu Inscription: Dazzling Evilbreaker", "After the Charmony Fall"], ["Iron Cavalry Against the Scourge", "Talia: Kingdom of Banditry"]),
-    "remembrance": ("Trailblazer (Remembrance)", ["This Love, Forever", "Victory In a Blink"], ["Sacerdos' Relived Ordeal", "Amphoreus, The Eternal Land"]),
-    "rin": ("Rin Tohsaka", ["Flickering Stars", "Into the Unreachable Veil"], ["Genius of Brilliant Stars", "Rutilant Arena"]),
-    "robin": ("Robin", ["Flowing Nightglow", "For Tomorrow's Journey"], ["Musketeer of Wild Wheat", "Lushaka, the Sunken Seas"]),
-    "robinsummer": ("Robin • Summeretto", ["Rise and Sing", "Long May Rainbows Adorn the Sky"], ["Sacerdos' Relived Ordeal", "Amphoreus, The Eternal Land"]),
-    "ruanmei": ("Ruan Mei", ["Past Self in Mirror", "Memories of the Past"], ["Watchmaker, Master of Dream Machinations", "Subspace ASC Center"]),
-    "saber": ("Saber", ["A Thankless Coronation", "I Am As You Behold"], ["Wavestrider Captain", "Rutilant Arena"]),
-    "seele": ("Seele", ["In the Night", "Cruising in the Stellar Sea"], ["Genius of Brilliant Stars", "Rutilant Arena"]),
-    "silverwolf": ("Silver Wolf", ["Lies Dance on the Breeze", "Incessant Rain"], ["Eagle of Twilight Line", "Lushaka, the Sunken Seas"]),
-    "sparkle": ("Sparkle", ["Earthly Escapade", "Dance! Dance! Dance!"], ["Sacerdos' Relived Ordeal", "Lushaka, the Sunken Seas"]),
-    "sparxie": ("Sparxie", ["Dazzled by a Flowery World", "Today's Good Luck"], ["Ever-Glorious Magical Girl", "Punklorde Stage Zero"]),
-    "sunday": ("Sunday", ["A Grounded Ascent", "But the Battle Isn't Over"], ["Sacerdos' Relived Ordeal", "Lushaka, the Sunken Seas"]),
-    "sw999": ("Silver Wolf Lv.999", ["Lies Dance on the Breeze", "Before the Tutorial Mission Starts"], ["Genius of Brilliant Stars", "Punklorde Stage Zero"]),
-    "theherta": ("The Herta", ["Into the Unreachable Veil", "Today Is Another Peaceful Day"], ["Scholar Lost in Erudition", "Izumo Gensei and Takama Divine Realm"]),
-    "tribbie": ("Tribbie", ["If Time Were a Flower", "Dance! Dance! Dance!"], ["Poet of Mourning Collapse", "Bone Collection's Serene Demesne"]),
-    "waveflair": ("Aventurine • Waveflair", ["Summer Rides the Surf", "Today's Good Luck"], ["Ever-Glorious Magical Girl", "Punklorde Stage Zero"]),
-    "welt": ("Welt", ["Lies Dance on the Breeze", "In the Name of the World"], ["Pioneer Diver of Dead Waters", "Izumo Gensei and Takama Divine Realm"]),
-    "yanqing": ("Yanqing", ["The Finale of a Lie", "Sleep Like the Dead"], ["Scholar Lost in Erudition", "Rutilant Arena"]),
-    "yaoguang": ("Yao Guang", ["When She Decided to See", "Elation Brimming With Blessings"], ["Diviner of Distant Reach", "Lushaka, the Sunken Seas"]),
-    "yunli": ("Yunli", ["Dance at Sunset", "On the Fall of an Aeon"], ["The Wind-Soaring Valorous", "Duran, Dynasty of Running Wolves"]),
+    "acheron": (
+        "Acheron",
+        ["Along the Passing Shore", "Good Night and Sleep Well"],
+        [
+            "Pioneer Diver of Dead Waters",
+            "Izumo Gensei and Takama Divine Realm",
+        ],
+    ),
+    "aglaea": (
+        "Aglaea",
+        ["Time Woven Into Gold", "Sweat Now, Cry Less"],
+        [
+            "Hero of Triumphant Song",
+            "The Wondrous BananAmusement Park",
+        ],
+    ),
+    "aha": (
+        "Aeon ★ Aha",
+        ["Upon the First Echo of \"Aha\"", "Mushy Shroomy's Adventures"],
+        ["Dreamlit Actor", "God's Moment of Joy"],
+    ),
+    "anaxa": (
+        "Anaxa",
+        ["Life Should Be Cast to Flames", "Eternal Calculus"],
+        ["Scholar Lost in Erudition", "Rutilant Arena"],
+    ),
+    "archer": (
+        "Archer",
+        ["The Hell Where Ideals Burn", "The Finale of a Lie"],
+        ["Genius of Brilliant Stars", "Rutilant Arena"],
+    ),
+    "argenti": (
+        "Argenti",
+        ["An Instant Before A Gaze", "Today Is Another Peaceful Day"],
+        ["Scholar Lost in Erudition", "Sigonia, the Unclaimed Desolation"],
+    ),
+    "ashveil": (
+        "Ashveil",
+        ["The Finale of a Lie", "Baptism of Pure Thought"],
+        ["The Ashblazing Grand Duke", "Duran, Dynasty of Running Wolves"],
+    ),
+    "aventurine": (
+        "Aventurine",
+        ["Inherently Unjust Destiny", "Moment of Victory"],
+        ["Self-Enshrouded Recluse", "Broken Keel"],
+    ),
+    "blackswan": (
+        "Black Swan",
+        ["Reforged Remembrance", "Eyes of the Prey"],
+        ["Prisoner in Deep Confinement", "Revelry by the Sea"],
+    ),
+    "blade": (
+        "Blade",
+        ["Flame of Blood, Blaze My Path", "The Unreachable Side"],
+        ["Longevous Disciple", "Bone Collection's Serene Demesne"],
+    ),
+    "boothill": (
+        "Boothill",
+        ["Sailing Towards A Second Life", "Shadowed by Night"],
+        ["Iron Cavalry Against the Scourge", "Talia: Kingdom of Banditry"],
+    ),
+    "bronya": (
+        "Bronya",
+        ["A Grounded Ascent", "But the Battle Isn't Over"],
+        ["Sacerdos' Relived Ordeal", "Broken Keel"],
+    ),
+    "castorice": (
+        "Castorice",
+        ["Make Farewells More Beautiful", "Sweat Now, Cry Less"],
+        ["Poet of Mourning Collapse", "Bone Collection's Serene Demesne"],
+    ),
+    "cerydra": (
+        "Cerydra",
+        ["Epoch Etched in Golden Blood", "Dance! Dance! Dance!"],
+        ["Sacerdos' Relived Ordeal", "Lushaka, the Sunken Seas"],
+    ),
+    "cipher": (
+        "Cipher",
+        ["Lies Dance on the Breeze", "Resolution Shines As Pearls of Sweat"],
+        ["Pioneer Diver of Dead Waters", "Lushaka, the Sunken Seas"],
+    ),
+    "cyrene": (
+        "Cyrene",
+        ["This Love, Forever", "Victory In a Blink"],
+        ["World-Remaking Deliverer", "Amphoreus, The Eternal Land"],
+    ),
+    "danhengil": (
+        "Dan Heng • Imbibitor Lunae",
+        ["Brighter Than the Sun", "On the Fall of an Aeon"],
+        ["Scholar Lost in Erudition", "Rutilant Arena"],
+    ),
+    "danhengpt": (
+        "Dan Heng • Permansor Terrae",
+        ["Though Worlds Apart", "Texture of Memories"],
+        ["Self-Enshrouded Recluse", "Lushaka, the Sunken Seas"],
+    ),
+    "elation": (
+        "Trailblazer (Elation)",
+        ["When She Decided to See", "Tomorrow, Together"],
+        ["Dreamlit Actor", "Punklorde Stage Zero"],
+    ),
+    "evan": (
+        "Evanescia",
+        ["Until the Flowers Bloom Again", "Elation Brimming With Blessings"],
+        ["Ever-Glorious Magical Girl", "Punklorde Stage Zero"],
+    ),
+    "evernight": (
+        "Evernight",
+        ["To Evernight's Stars", "Memory's Curtain Never Falls"],
+        ["World-Remaking Deliverer", "Bone Collection's Serene Demesne"],
+    ),
+    "feixiao": (
+        "Feixiao",
+        ["I Venture Forth to Hunt", "Cruising in the Stellar Sea"],
+        ["The Wind-Soaring Valorous", "Duran, Dynasty of Running Wolves"],
+    ),
+    "firefly": (
+        "Firefly",
+        ["Whereabouts Should Dreams Rest", "On the Fall of an Aeon"],
+        [
+            "Iron Cavalry Against the Scourge",
+            "Forge of the Kalpagni Lantern",
+        ],
+    ),
+    "fugue": (
+        "Fugue",
+        ["Long Road Leads Home", "Resolution Shines As Pearls of Sweat"],
+        [
+            "Iron Cavalry Against the Scourge",
+            "Forge of the Kalpagni Lantern",
+        ],
+    ),
+    "fuxuan": (
+        "Fu Xuan",
+        ["She Already Shut Her Eyes", "Texture of Memories"],
+        ["Longevous Disciple", "Broken Keel"],
+    ),
+    "gilamesh": (
+        "Gilgamesh",
+        ["I Am As You Behold", "A Thankless Coronation"],
+        ["Scholar Lost in Erudition", "Inert Salsotto"],
+    ),
+    "harmony": (
+        "Trailblazer (Harmony)",
+        ["Past Self in Mirror", "Memories of the Past"],
+        [
+            "Watchmaker, Master of Dream Machinations",
+            "Talia: Kingdom of Banditry",
+        ],
+    ),
+    "himeko": (
+        "Himeko",
+        ["Before Dawn", "Night on the Milky Way"],
+        ["The Ashblazing Grand Duke", "Sigonia, the Unclaimed Desolation"],
+    ),
+    "himekonova": (
+        "Himeko • Nova",
+        ["A Star That Lights the Night", "Into the Unreachable Veil"],
+        ["Scholar Lost in Erudition", "Rutilant Arena"],
+    ),
+    "huohuo": (
+        "Huohuo",
+        ["Night of Fright", "Shared Feeling"],
+        ["Warrior Goddess of Sun and Thunder", "Lushaka, the Sunken Seas"],
+    ),
+    "hyacine": (
+        "Hyacine",
+        ["Long May Rainbows Adorn the Sky", "Memory's Curtain Never Falls"],
+        [
+            "Warrior Goddess of Sun and Thunder",
+            "Giant Tree of Rapt Brooding",
+        ],
+    ),
+    "hysilens": (
+        "Hysilens",
+        ["Why Does the Ocean Sing", "Reforged Remembrance"],
+        ["Prisoner in Deep Confinement", "Revelry by the Sea"],
+    ),
+    "jade": (
+        "Jade",
+        ["Yet Hope Is Priceless", "Eternal Calculus"],
+        ["The Ashblazing Grand Duke", "Sigonia, the Unclaimed Desolation"],
+    ),
+    "jiaoqiu-hsr": (
+        "Jiaoqiu",
+        ["Those Many Springs", "Eyes of the Prey"],
+        ["Prisoner in Deep Confinement", "Lushaka, the Sunken Seas"],
+    ),
+    "jingliu": (
+        "Jingliu",
+        ["I Shall Be My Own Sword", "Flame of Blood, Blaze My Path"],
+        ["Scholar Lost in Erudition", "Bone Collection's Serene Demesne"],
+    ),
+    "jingyuan": (
+        "Jing Yuan",
+        ["Before Dawn", "Today Is Another Peaceful Day"],
+        [
+            "The Ashblazing Grand Duke",
+            "The Wondrous BananAmusement Park",
+        ],
+    ),
+    "kafka": (
+        "Kafka",
+        ["Why Does the Ocean Sing", "Patience Is All You Need"],
+        ["Prisoner in Deep Confinement", "Revelry by the Sea"],
+    ),
+    "lingsha": (
+        "Lingsha",
+        ["Scent Alone Stays True", "What Is Real?"],
+        [
+            "Iron Cavalry Against the Scourge",
+            "Forge of the Kalpagni Lantern",
+        ],
+    ),
+    "luocha": (
+        "Luocha",
+        ["Echoes of the Coffin", "Multiplication"],
+        [
+            "Warrior Goddess of Sun and Thunder",
+            "Giant Tree of Rapt Brooding",
+        ],
+    ),
+    "mblade": (
+        "Mortenax Blade",
+        ["Reforged in Hellfire", "Lies Dance on the Breeze"],
+        ["Pioneer Diver of Dead Waters", "Duran, Dynasty of Running Wolves"],
+    ),
+    "mydei": (
+        "Mydei",
+        ["Flame of Blood, Blaze My Path", "Ninja Record: Sound Hunt"],
+        ["Scholar Lost in Erudition", "Bone Collection's Serene Demesne"],
+    ),
+    "pearl": (
+        "Pearl",
+        ["Colors for Tomorrow", "When She Decided to See"],
+        ["Dreamlit Actor", "Broken Keel"],
+    ),
+    "phainon": (
+        "Phainon",
+        ["Thus Burns the Dawn", "On the Fall of an Aeon"],
+        ["Wavestrider Captain", "Arcadia of Woven Dreams"],
+    ),
+    "rappa": (
+        "Rappa",
+        [
+            "Ninjutsu Inscription: Dazzling Evilbreaker",
+            "After the Charmony Fall",
+        ],
+        ["Iron Cavalry Against the Scourge", "Talia: Kingdom of Banditry"],
+    ),
+    "remembrance": (
+        "Trailblazer (Remembrance)",
+        ["This Love, Forever", "Victory In a Blink"],
+        ["Sacerdos' Relived Ordeal", "Amphoreus, The Eternal Land"],
+    ),
+    "rin": (
+        "Rin Tohsaka",
+        ["Flickering Stars", "Into the Unreachable Veil"],
+        ["Genius of Brilliant Stars", "Rutilant Arena"],
+    ),
+    "robin": (
+        "Robin",
+        ["Flowing Nightglow", "For Tomorrow's Journey"],
+        ["Musketeer of Wild Wheat", "Lushaka, the Sunken Seas"],
+    ),
+    "robinsummer": (
+        "Robin • Summeretto",
+        ["Rise and Sing", "Long May Rainbows Adorn the Sky"],
+        ["Sacerdos' Relived Ordeal", "Amphoreus, The Eternal Land"],
+    ),
+    "ruanmei": (
+        "Ruan Mei",
+        ["Past Self in Mirror", "Memories of the Past"],
+        [
+            "Watchmaker, Master of Dream Machinations",
+            "Subspace ASC Center",
+        ],
+    ),
+    "saber": (
+        "Saber",
+        ["A Thankless Coronation", "I Am As You Behold"],
+        ["Wavestrider Captain", "Rutilant Arena"],
+    ),
+    "seele": (
+        "Seele",
+        ["In the Night", "Cruising in the Stellar Sea"],
+        ["Genius of Brilliant Stars", "Rutilant Arena"],
+    ),
+    "silverwolf": (
+        "Silver Wolf",
+        ["Lies Dance on the Breeze", "Incessant Rain"],
+        ["Eagle of Twilight Line", "Lushaka, the Sunken Seas"],
+    ),
+    "sparkle": (
+        "Sparkle",
+        ["Earthly Escapade", "Dance! Dance! Dance!"],
+        ["Sacerdos' Relived Ordeal", "Lushaka, the Sunken Seas"],
+    ),
+    "sparxie": (
+        "Sparxie",
+        ["Dazzled by a Flowery World", "Today's Good Luck"],
+        ["Ever-Glorious Magical Girl", "Punklorde Stage Zero"],
+    ),
+    "sunday": (
+        "Sunday",
+        ["A Grounded Ascent", "But the Battle Isn't Over"],
+        ["Sacerdos' Relived Ordeal", "Lushaka, the Sunken Seas"],
+    ),
+    "sw999": (
+        "Silver Wolf Lv.999",
+        ["Lies Dance on the Breeze", "Before the Tutorial Mission Starts"],
+        ["Genius of Brilliant Stars", "Punklorde Stage Zero"],
+    ),
+    "theherta": (
+        "The Herta",
+        ["Into the Unreachable Veil", "Today Is Another Peaceful Day"],
+        [
+            "Scholar Lost in Erudition",
+            "Izumo Gensei and Takama Divine Realm",
+        ],
+    ),
+    "tribbie": (
+        "Tribbie",
+        ["If Time Were a Flower", "Dance! Dance! Dance!"],
+        ["Poet of Mourning Collapse", "Bone Collection's Serene Demesne"],
+    ),
+    "waveflair": (
+        "Aventurine • Waveflair",
+        ["Summer Rides the Surf", "Today's Good Luck"],
+        ["Ever-Glorious Magical Girl", "Punklorde Stage Zero"],
+    ),
+    "welt": (
+        "Welt",
+        ["Lies Dance on the Breeze", "In the Name of the World"],
+        ["Pioneer Diver of Dead Waters", "Izumo Gensei and Takama Divine Realm"],
+    ),
+    "yanqing": (
+        "Yanqing",
+        ["The Finale of a Lie", "Sleep Like the Dead"],
+        ["Scholar Lost in Erudition", "Rutilant Arena"],
+    ),
+    "yaoguang": (
+        "Yao Guang",
+        ["When She Decided to See", "Elation Brimming With Blessings"],
+        ["Diviner of Distant Reach", "Lushaka, the Sunken Seas"],
+    ),
+    "yunli": (
+        "Yunli",
+        ["Dance at Sunset", "On the Fall of an Aeon"],
+        ["The Wind-Soaring Valorous", "Duran, Dynasty of Running Wolves"],
+    ),
 }
 
 
@@ -234,7 +522,10 @@ class MuseumGame(commands.Cog):
         async with session.put(url, headers=headers, json=payload) as put_resp:
           if put_resp.status not in (200, 201):
             err_text = await put_resp.text()
-            print(f"[MuseumGame] GitHub sync error ({put_resp.status}): {err_text}")
+            print(
+                f"[MuseumGame] GitHub sync error ({put_resp.status}):"
+                f" {err_text}"
+            )
     except Exception as e:
       print(f"[MuseumGame] GitHub connection error: {e}")
 
@@ -306,7 +597,10 @@ class MuseumGame(commands.Cog):
   # ==================== COMMAND 0: /start & a start ====================
   @commands.hybrid_command(
       name="start",
-      description="Create your Museum profile, view beginner guide, and claim Starter Gift",
+      description=(
+          "Create your Museum profile, view beginner guide, and claim Starter"
+          " Gift"
+      ),
   )
   async def start_cmd(self, ctx: commands.Context):
     data = self._load_saves()
@@ -358,7 +652,9 @@ class MuseumGame(commands.Cog):
         ),
         inline=False,
     )
-    embed.set_footer(text="Tip: Use 'a help' anytime to view character build guides too!")
+    embed.set_footer(
+        text="Tip: Use 'a help' anytime to view character build guides too!"
+    )
     await ctx.send(embed=embed)
 
   # ==================== COMMAND 1: /dig & a dig ====================
@@ -475,7 +771,10 @@ class MuseumGame(commands.Cog):
       )
 
     embed.set_footer(
-        text="Use 'a dig' to start a new run | 'a museum' to upgrade & arrange displays"
+        text=(
+            "Use 'a dig' to start a new run | 'a museum' to upgrade & arrange"
+            " displays"
+        )
     )
     await ctx.send(embed=embed)
 
@@ -498,7 +797,7 @@ class MuseumGame(commands.Cog):
         hours, remainder = divmod(int(rem.total_seconds()), 3600)
         minutes, _ = divmod(remainder, 60)
         return await ctx.send(
-            f"⏳ You have already claimed your daily reward! Come back in"
+            "⏳ You have already claimed your daily reward! Come back in"
             f" **{hours}h {minutes}m**."
         )
       if diff <= timedelta(hours=48):
@@ -569,7 +868,7 @@ class MuseumGame(commands.Cog):
         hours, remainder = divmod(int(rem.total_seconds()), 3600)
         minutes, _ = divmod(remainder, 60)
         return await ctx.send(
-            f"⏳ You already claimed your Vote Crate! Next vote available in"
+            "⏳ You already claimed your Vote Crate! Next vote available in"
             f" **{hours}h {minutes}m**.",
             view=view,
         )
@@ -671,3 +970,227 @@ class MuseumGame(commands.Cog):
         ),
         inline=False,
     )
+
+    view = MuseumControlView(self, uid)
+    await ctx.send(embed=embed, view=view)
+
+  # ==================== ADMIN / FOUNDER COMMANDS ====================
+  @commands.hybrid_command(
+      name="admin_give",
+      description="[Founder] Grant Coins or a completed artifact to a user",
+  )
+  @commands.has_permissions(administrator=True)
+  @app_commands.default_permissions(administrator=True)
+  @app_commands.describe(
+      user="Target user",
+      coins="Amount of Coins to add (optional)",
+      artifact="Exact artifact/weapon name to unlock (optional)",
+  )
+  async def admin_give(
+      self,
+      ctx: commands.Context,
+      user: discord.Member,
+      coins: int = 0,
+      *,
+      artifact: str = None,
+  ):
+    data = self._load_saves()
+    uid = str(user.id)
+    player = self._get_player(uid, data)
+    logs = []
+
+    if coins != 0:
+      player["coins"] = max(0, player["coins"] + coins)
+      logs.append(f"💰 **{coins:+,} Coins** (New balance: {player['coins']:,})")
+
+    if artifact:
+      matched = next(
+          (
+              k
+              for k in self.artifact_pool
+              if k.lower() == artifact.strip().lower()
+          ),
+          None,
+      )
+      if not matched:
+        return await ctx.send(
+            f"❌ Artifact `{artifact}` not found in database!"
+        )
+      if matched not in player["completed"]:
+        player["completed"].append(matched)
+        player["fragments"].pop(matched, None)
+      logs.append(
+          f"🏛️ Unlocked **{matched}** `[{self.artifact_pool[matched]['game']}]`"
+      )
+
+    if not logs:
+      return await ctx.send("⚠️ Please specify `coins` or `artifact` to grant.")
+
+    await ctx.defer()
+    await self._save_data(data)
+    await ctx.send(
+        f"✅ **Founder Grant Applied to {user.mention}:**\n" + "\n".join(logs)
+    )
+
+  @commands.hybrid_command(
+      name="admin_skip",
+      description="[Founder] Instantly fast-forward your current expedition to 24h",
+  )
+  @commands.has_permissions(administrator=True)
+  @app_commands.default_permissions(administrator=True)
+  async def admin_skip(self, ctx: commands.Context):
+    data = self._load_saves()
+    uid = str(ctx.author.id)
+    player = self._get_player(uid, data)
+
+    if player["dig_start"] is None:
+      return await ctx.send(
+          "❌ You don't have an active expedition. Use `a dig` or `/dig` first!"
+      )
+
+    player["dig_start"] = (datetime.now() - timedelta(hours=24)).isoformat()
+
+    await ctx.defer()
+    await self._save_data(data)
+    await ctx.send(
+        "⏩ **Time Warp Complete!** Your expedition is now at **24.0 hours**."
+        " Run `a claim` or `/claim` now!"
+    )
+
+  @commands.hybrid_command(
+      name="admin_reset",
+      description="[Founder] Reset a user's museum progress",
+  )
+  @commands.has_permissions(administrator=True)
+  @app_commands.default_permissions(administrator=True)
+  async def admin_reset(self, ctx: commands.Context, user: discord.Member):
+    data = self._load_saves()
+    uid = str(user.id)
+    if uid in data:
+      del data[uid]
+      await ctx.defer()
+      await self._save_data(data)
+      await ctx.send(f"🗑️ Reset all museum data for **{user.display_name}**.")
+    else:
+      await ctx.send("ℹ️ That user has no saved data yet.")
+
+
+class MuseumControlView(discord.ui.View):
+
+  def __init__(self, cog: MuseumGame, uid: str):
+    super().__init__(timeout=90)
+    self.cog = cog
+    self.uid = uid
+
+  @discord.ui.button(
+      label="Upgrade Museum (+1 Slot)",
+      style=discord.ButtonStyle.primary,
+      emoji="🏛️",
+  )
+  async def upgrade_museum(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if str(interaction.user.id) != self.uid:
+      return await interaction.response.send_message(
+          "❌ This is not your museum!", ephemeral=True
+      )
+    data = self.cog._load_saves()
+    player = self.cog._get_player(self.uid, data)
+    cost = player["museum_lv"] * 600
+
+    if player["coins"] < cost:
+      return await interaction.response.send_message(
+          f"❌ You need **{cost:,} Coins** to upgrade your Museum!",
+          ephemeral=True,
+      )
+
+    player["coins"] -= cost
+    player["museum_lv"] += 1
+    await interaction.response.defer(ephemeral=True)
+    await self.cog._save_data(data)
+    await interaction.followup.send(
+        f"🎉 Upgraded **Museum to Lv.{player['museum_lv']}** (+1 display slot"
+        " unlocked)!",
+        ephemeral=True,
+    )
+
+  @discord.ui.button(
+      label="Upgrade Team (+Drop Rate)",
+      style=discord.ButtonStyle.success,
+      emoji="⛏️",
+  )
+  async def upgrade_dig(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if str(interaction.user.id) != self.uid:
+      return await interaction.response.send_message(
+          "❌ This is not your museum!", ephemeral=True
+      )
+    data = self.cog._load_saves()
+    player = self.cog._get_player(self.uid, data)
+    cost = player["dig_lv"] * 500
+
+    if player["coins"] < cost:
+      return await interaction.response.send_message(
+          f"❌ You need **{cost:,} Coins** to upgrade your Excavation Team!",
+          ephemeral=True,
+      )
+
+    player["coins"] -= cost
+    player["dig_lv"] += 1
+    await interaction.response.defer(ephemeral=True)
+    await self.cog._save_data(data)
+    await interaction.followup.send(
+        f"⛏️ Upgraded **Excavation Team to Lv.{player['dig_lv']}**!",
+        ephemeral=True,
+    )
+
+  @discord.ui.button(
+      label="Auto-Optimize Displays",
+      style=discord.ButtonStyle.secondary,
+      emoji="✨",
+  )
+  async def auto_optimize(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if str(interaction.user.id) != self.uid:
+      return await interaction.response.send_message(
+          "❌ This is not your museum!", ephemeral=True
+      )
+    data = self.cog._load_saves()
+    player = self.cog._get_player(self.uid, data)
+
+    if not player["completed"]:
+      return await interaction.response.send_message(
+          "❌ You haven't restored any artifacts yet!", ephemeral=True
+      )
+
+    max_slots = player["museum_lv"] + 2
+    owner_freq = {}
+    for item in player["completed"]:
+      info = self.cog.artifact_pool.get(item)
+      if info:
+        for o in info["owners"]:
+          owner_freq[o] = owner_freq.get(o, 0) + 1
+
+    def item_score(item_name):
+      info = self.cog.artifact_pool.get(item_name)
+      if not info:
+        return 0
+      return max([owner_freq.get(o, 0) for o in info["owners"]] or [0])
+
+    sorted_items = sorted(player["completed"], key=item_score, reverse=True)
+    player["displayed"] = sorted_items[:max_slots]
+    new_synergy = self.cog._calculate_synergy(player["displayed"])
+
+    await interaction.response.defer(ephemeral=True)
+    await self.cog._save_data(data)
+    await interaction.followup.send(
+        "✨ Displays auto-optimized for maximum character synergy! Your new"
+        f" multiplier is **x{new_synergy}**.",
+        ephemeral=True,
+    )
+
+
+async def setup(bot):
+  await bot.add_cog(MuseumGame(bot))
