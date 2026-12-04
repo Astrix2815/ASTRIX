@@ -90,7 +90,6 @@ def find_character_image(game_code: str, query: str):
 
 
 def chunk_character_tags(slugs: list, max_len: int = 950) -> list:
-  """Split full list of character tags into safe chunks under Discord's 1024-char field limit."""
   chunks = []
   current_items = []
   current_len = 0
@@ -111,7 +110,7 @@ def chunk_character_tags(slugs: list, max_len: int = 950) -> list:
   return chunks
 
 
-# ==================== 3. INTERACTIVE HELP MENU (/help & a help) ====================
+# ==================== 3. INTERACTIVE HELP MENU ====================
 def build_main_help_embed() -> discord.Embed:
   embed = discord.Embed(
       title="📘 ASTRIX — Getting Started & Command Hub",
@@ -309,7 +308,8 @@ class HelpGameSelectView(discord.ui.View):
             name="📂 Available Characters (0)",
             value=(
                 f"_No build sheets uploaded yet for {info['title']}._\n"
-                f"Example: `/{game_code} {info['example']}` or `a {game_code} {info['example']}`"
+                f"Example: `/{game_code} {info['example']}` or"
+                f" `a {game_code} {info['example']}`"
             ),
             inline=False,
         )
@@ -320,4 +320,101 @@ class HelpGameSelectView(discord.ui.View):
     return callback
 
   async def _back_callback(self, interaction: discord.Interaction):
-    if str(interaction.user.
+    if str(interaction.user.id) != self.uid:
+      return await interaction.response.send_message(
+          "❌ Run `/help` or `a help` yourself to use this menu!",
+          ephemeral=True,
+      )
+    await interaction.response.edit_message(
+        embed=build_main_help_embed(), view=HelpMainView(self.uid)
+    )
+
+
+@bot.hybrid_command(
+    name="help",
+    description="Open the interactive ASTRIX guide (Museum & Character Builds)",
+)
+async def help_cmd(ctx: commands.Context):
+  embed = build_main_help_embed()
+  view = HelpMainView(str(ctx.author.id))
+  await ctx.send(embed=embed, view=view)
+
+
+# ==================== 4. CHARACTER BUILD COMMANDS (5 GAMES) ====================
+async def send_build_card(
+    ctx: commands.Context, game_code: str, character: str
+):
+  info = GAMES[game_code]
+  img_path = find_character_image(game_code, character)
+  if not img_path:
+    return await ctx.send(
+        f"❌ Character `{character}` not found in **{info['title']}**.\n"
+        f"Use `/help` or `a help` -> **Character Build Guides** to see all"
+        " available character keys."
+    )
+
+  file_name = os.path.basename(img_path)
+  display_name = os.path.splitext(file_name)[0].replace("-", " ").title()
+  file = discord.File(img_path, filename=file_name)
+  embed = discord.Embed(
+      title=f"{info['emoji']} {display_name} — {info['title']} Build",
+      color=info["color"],
+  )
+  embed.set_image(url=f"attachment://{file_name}")
+  await ctx.send(embed=embed, file=file)
+
+
+@bot.hybrid_command(name="gi", description="Look up a Genshin Impact character build")
+@app_commands.describe(character="Character name (e.g., hutao, furina)")
+async def gi_cmd(ctx: commands.Context, *, character: str):
+  await send_build_card(ctx, "gi", character)
+
+
+@bot.hybrid_command(name="hsr", description="Look up a Honkai: Star Rail character build")
+@app_commands.describe(character="Character name (e.g., sunday, robin, saber)")
+async def hsr_cmd(ctx: commands.Context, *, character: str):
+  await send_build_card(ctx, "hsr", character)
+
+
+@bot.hybrid_command(name="wuwa", description="Look up a Wuthering Waves character build")
+@app_commands.describe(character="Character name (e.g., changli, jinshi)")
+async def wuwa_cmd(ctx: commands.Context, *, character: str):
+  await send_build_card(ctx, "wuwa", character)
+
+
+@bot.hybrid_command(name="zzz", description="Look up a Zenless Zone Zero character build")
+@app_commands.describe(character="Character name (e.g., miyabi, ellen)")
+async def zzz_cmd(ctx: commands.Context, *, character: str):
+  await send_build_card(ctx, "zzz", character)
+
+
+@bot.hybrid_command(name="ae", description="Look up an Arknights: Endfield character build")
+@app_commands.describe(character="Character name (e.g., perlica, chenqianyu)")
+async def ae_cmd(ctx: commands.Context, *, character: str):
+  await send_build_card(ctx, "ae", character)
+
+
+# ==================== 5. STARTUP & COG LOADING ====================
+@bot.event
+async def setup_hook():
+  if os.path.exists("museum_cog.py"):
+    await bot.load_extension("museum_cog")
+    print("[ASTRIX] Loaded museum_cog successfully.")
+  try:
+    await bot.tree.sync()
+    print("[ASTRIX] Slash commands synced globally.")
+  except Exception as e:
+    print(f"[ASTRIX] Slash command sync warning: {e}")
+
+
+@bot.event
+async def on_ready():
+  print(f"[ASTRIX] Logged in as {bot.user} (ID: {bot.user.id})")
+
+
+if __name__ == "__main__":
+  threading.Thread(target=run_web, daemon=True).start()
+  token = os.getenv("DISCORD_TOKEN")
+  if not token:
+    raise RuntimeError("DISCORD_TOKEN environment variable is missing!")
+  bot.run(token)
