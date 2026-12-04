@@ -122,11 +122,12 @@ def build_main_help_embed() -> discord.Embed:
       color=discord.Color.blurple(),
   )
   embed.add_field(
-      name="🏛️ Museum Mini-Game & Item Index",
+      name="🏛️ Museum Mini-Game, Index, Progress, Inventory & Balance",
       value=(
-          "Dispatch expeditions to excavate artifact fragments, restore"
-          " **3/3** items, boost **Synergy** multipliers, and browse items"
-          " via `/index`."
+          "Excavate fragments, unlock **3/3** items, boost **Synergy**,"
+          " browse all obtainable items (`a index`), check progress (`a"
+          " progress`), open your bag (`a inv` / `a inventory`), and check"
+          " balance (`a bal` / `a balance`)."
       ),
       inline=False,
   )
@@ -161,38 +162,58 @@ class HelpMainView(discord.ui.View):
           ephemeral=True,
       )
     embed = discord.Embed(
-        title="🏛️ Multiverse Museum — Getting Started Guide",
+        title="🏛️ Multiverse Museum — Goals & Commands Guide",
         description=(
             "*Collect signature weapons and gear sets, restore unlocked items,"
-            " and earn Coins over time.*"
+            " boost Synergy, and upgrade your museum.*"
         ),
         color=discord.Color.green(),
     )
     embed.add_field(
-        name="🚀 Step-by-Step Guide (use `/command` or `a command`)",
+        name="🎯 Goals & How to Play",
         value=(
-            "1. `a start` — Activate your curator profile & claim Starter Gift"
-            " (+1,000 Coins + 2 fragments)\n"
-            "2. `a dig` — Send your expedition team out (AFK up to 24 hours)\n"
-            "3. `a claim` — Collect earned Coins and excavated fragments\n"
-            "4. `a index` — Browse all collectible weapons, gear sets, and your"
-            " progress\n"
-            "5. `a museum` — View displays, upgrade levels, and auto-optimize"
-            " Synergy\n"
-            "6. `a daily` & `a vote` — Claim extra Coins and fragments every 24h"
-            " / 12h"
+            "• **Goal:** Collect and restore all obtainable weapons & gear sets"
+            " across the multiverse.\n"
+            "• **Core Loop:** Start with `a start`, send expeditions (`a dig` ->"
+            " `a claim`), claim `a daily` & `a vote`, reach **3/3 fragments** to"
+            " unlock items automatically, and place them in `a museum`.\n"
+            "• **3/3 Restoration & Synergy:** 3 fragments unlock an item;"
+            " displaying 2+ items sharing a character owner boosts **Synergy"
+            " (`x1.25+`)** for higher hourly Coins.\n"
+            "• **Duplicate Bonus:** Extra fragments for already unlocked items"
+            " convert directly into **+80 Coins**."
         ),
         inline=False,
     )
     embed.add_field(
-        name="📖 Core Mechanics",
+        name="📜 Index, Progress, Inventory & Balance Commands",
         value=(
-            "• **3/3 Restoration:** Collecting 3 fragments of an item"
-            " automatically restores and unlocks it.\n"
-            "• **Character Synergy:** Displaying 2+ items tied to the same"
-            " character increases your Coins multiplier (`x1.25+`).\n"
-            "• **Duplicate Bonus:** Extra fragments for already unlocked items"
-            " convert directly into **+80 Coins**."
+            "• `a index` (`/index`) — Browse **all obtainable items** in the"
+            " game (Weapons / Gear Sets, game filter & pages)\n"
+            "• `a progress` (`/progress`) — Check your **collection progress**"
+            " (`x/3` fragments & unlock count)\n"
+            "• `a inv` or `a inventory` (`/inventory`) — View **your bag**,"
+            " unlocked items & displayed slots\n"
+            "• `a bal` or `a balance` (`/balance`) — View **Coins**, facility"
+            " levels, Synergy, income rate & cooldowns"
+        ),
+        inline=False,
+    )
+    embed.add_field(
+        name="⛏️ Expedition, Rewards & Museum Commands",
+        value=(
+            "• `a start` (`/start`) — Claim Starter Gift (+1,000 Coins + 2"
+            " fragments)\n"
+            "• `a dig` (`/dig`) — Send your expedition team out (AFK up to 24"
+            " hours)\n"
+            "• `a claim` (`/claim`) — Collect earned Coins and excavated"
+            " fragments\n"
+            "• `a daily` (`/daily`) — Claim daily Coins (with streak bonus) +"
+            " 1 fragment (24h)\n"
+            "• `a vote` (`/vote`) — Vote for ASTRIX to claim Coins + 2"
+            " fragments (12h)\n"
+            "• `a museum` (`/museum`) — View displays, upgrade levels, and"
+            " auto-optimize Synergy"
         ),
         inline=False,
     )
