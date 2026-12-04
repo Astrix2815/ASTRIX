@@ -245,6 +245,7 @@ class MuseumGame(commands.Cog):
           "museum_lv": 1,
           "dig_lv": 1,
           "dig_start": None,
+          "started": False,
           "last_daily": None,
           "daily_streak": 0,
           "last_vote": None,
@@ -252,6 +253,7 @@ class MuseumGame(commands.Cog):
           "completed": [],
           "displayed": [],
       }
+    data[user_id].setdefault("started", False)
     data[user_id].setdefault("last_daily", None)
     data[user_id].setdefault("daily_streak", 0)
     data[user_id].setdefault("last_vote", None)
@@ -301,62 +303,114 @@ class MuseumGame(commands.Cog):
         bonus += 0.25 * (count - 1)
     return round(bonus, 2)
 
-  # ==================== COMMAND 1: /dig ====================
-  @app_commands.command(
+  # ==================== COMMAND 0: /start & a start ====================
+  @commands.hybrid_command(
+      name="start",
+      description="Create your Museum profile, view beginner guide, and claim Starter Gift",
+  )
+  async def start_cmd(self, ctx: commands.Context):
+    data = self._load_saves()
+    uid = str(ctx.author.id)
+    player = self._get_player(uid, data)
+
+    if player["started"]:
+      return await ctx.send(
+          f"👋 Welcome back, **{ctx.author.display_name}**! You already claimed"
+          " your Starter Gift.\nUse `a dig` (or `/dig`) to start an"
+          " expedition, and `a museum` (or `/museum`) to manage your"
+          " collection!"
+      )
+
+    await ctx.defer()
+    player["started"] = True
+    player["coins"] += 1000
+    dropped_names, newly_completed, _ = self._grant_random_fragments(player, 2)
+    await self._save_data(data)
+
+    frag_list = ", ".join(
+        f"**{n}** `[{self.artifact_pool[n]['game']}]`" for n in dropped_names
+    )
+
+    embed = discord.Embed(
+        title="🌱 Welcome to Multiverse Museum!",
+        description=(
+            f"Your curator license is now active, **{ctx.author.display_name}**!"
+            " Here is your **Starter Gift** & quick guide:"
+        ),
+        color=discord.Color.green(),
+    )
+    embed.add_field(
+        name="🎁 Starter Gift Claimed",
+        value=(
+            f"• **+1,000 Coins** (Current Balance: **{player['coins']:,}**)\n"
+            f"• **2 Artifact Fragments:** {frag_list or 'None'}"
+        ),
+        inline=False,
+    )
+    embed.add_field(
+        name="🚀 First Steps (Supports both `/command` and `a command`)",
+        value=(
+            "1. `a dig` — Send your expedition team out (AFK up to 24h)\n"
+            "2. `a claim` — Collect artifact fragments and ticket revenue\n"
+            "3. `a museum` — View displays, upgrade slots, and auto-optimize\n"
+            "4. `a daily` — Claim free Coins & 1 fragment every 24h\n"
+            "5. `a vote` — Vote every 12h for 500 Coins + 2 fragments"
+        ),
+        inline=False,
+    )
+    embed.set_footer(text="Tip: Use 'a help' anytime to view character build guides too!")
+    await ctx.send(embed=embed)
+
+  # ==================== COMMAND 1: /dig & a dig ====================
+  @commands.hybrid_command(
       name="dig",
       description="Send your expedition team to excavate artifacts (AFK)",
   )
-  async def dig(self, interaction: discord.Interaction):
+  async def dig(self, ctx: commands.Context):
     if not self.artifact_pool:
-      return await interaction.response.send_message(
-          "❌ No character data found in the game folders!",
-          ephemeral=True,
-      )
+      return await ctx.send("❌ No character data found in the game folders!")
 
     data = self._load_saves()
-    uid = str(interaction.user.id)
+    uid = str(ctx.author.id)
     player = self._get_player(uid, data)
 
     if player["dig_start"] is not None:
       start_dt = datetime.fromisoformat(player["dig_start"])
       hours = (datetime.now() - start_dt).total_seconds() / 3600
-      return await interaction.response.send_message(
+      return await ctx.send(
           f"⛏️ Your expedition team has already been digging for **{hours:.1f}"
-          " hours**!\nUse `/claim` to collect your rewards before starting a"
-          " new expedition.",
-          ephemeral=True,
+          " hours**!\nUse `a claim` or `/claim` to collect your rewards"
+          " before starting a new expedition."
       )
 
     player["dig_start"] = datetime.now().isoformat()
-    await interaction.response.defer()
+    await ctx.defer()
     await self._save_data(data)
 
-    await interaction.followup.send(
+    await ctx.send(
         "🧭 **Expedition Started!** Your excavation team (Lv."
         f" {player['dig_lv']}) has set off across the multiverse.\nFeel free to"
-        " close Discord and come back in **6–24 hours** with `/claim` to"
-        " collect your loot!"
+        " close Discord and come back in **6–24 hours** with `a claim` (or"
+        " `/claim`) to collect your loot!"
     )
 
-  # ==================== COMMAND 2: /claim ====================
-  @app_commands.command(
+  # ==================== COMMAND 2: /claim & a claim ====================
+  @commands.hybrid_command(
       name="claim",
       description="Collect excavated artifact fragments and museum revenue",
   )
-  async def claim(self, interaction: discord.Interaction):
+  async def claim(self, ctx: commands.Context):
     if not self.artifact_pool:
-      return await interaction.response.send_message(
-          "❌ The artifact pool is currently empty!", ephemeral=True
-      )
+      return await ctx.send("❌ The artifact pool is currently empty!")
 
     data = self._load_saves()
-    uid = str(interaction.user.id)
+    uid = str(ctx.author.id)
     player = self._get_player(uid, data)
 
     if player["dig_start"] is None:
-      return await interaction.response.send_message(
-          "❌ You haven't sent out an expedition team yet! Use `/dig` first.",
-          ephemeral=True,
+      return await ctx.send(
+          "❌ You haven't sent out an expedition team yet! Use `a dig` or"
+          " `/dig` first."
       )
 
     start_dt = datetime.fromisoformat(player["dig_start"])
@@ -364,13 +418,11 @@ class MuseumGame(commands.Cog):
     capped_hours = min(elapsed_hours, 24.0)
 
     if capped_hours < 0.08:
-      return await interaction.response.send_message(
-          "⏳ Your team just departed less than 5 minutes ago. Check back"
-          " later!",
-          ephemeral=True,
+      return await ctx.send(
+          "⏳ Your team just departed less than 5 minutes ago. Check back later!"
       )
 
-    await interaction.response.defer()
+    await ctx.defer()
 
     synergy = self._calculate_synergy(player["displayed"])
     hourly_income = (50 + len(player["displayed"]) * 45) * synergy + player[
@@ -423,19 +475,18 @@ class MuseumGame(commands.Cog):
       )
 
     embed.set_footer(
-        text="Use /dig to start a new run | /museum to upgrade & arrange"
-        " displays"
+        text="Use 'a dig' to start a new run | 'a museum' to upgrade & arrange displays"
     )
-    await interaction.followup.send(embed=embed)
+    await ctx.send(embed=embed)
 
-  # ==================== COMMAND 3: /daily ====================
-  @app_commands.command(
+  # ==================== COMMAND 3: /daily & a daily ====================
+  @commands.hybrid_command(
       name="daily",
       description="Claim your daily check-in Coins and bonus artifact fragment",
   )
-  async def daily(self, interaction: discord.Interaction):
+  async def daily(self, ctx: commands.Context):
     data = self._load_saves()
-    uid = str(interaction.user.id)
+    uid = str(ctx.author.id)
     player = self._get_player(uid, data)
     now = datetime.now()
 
@@ -446,10 +497,9 @@ class MuseumGame(commands.Cog):
         rem = timedelta(hours=24) - diff
         hours, remainder = divmod(int(rem.total_seconds()), 3600)
         minutes, _ = divmod(remainder, 60)
-        return await interaction.response.send_message(
+        return await ctx.send(
             f"⏳ You have already claimed your daily reward! Come back in"
-            f" **{hours}h {minutes}m**.",
-            ephemeral=True,
+            f" **{hours}h {minutes}m**."
         )
       if diff <= timedelta(hours=48):
         player["daily_streak"] += 1
@@ -458,7 +508,7 @@ class MuseumGame(commands.Cog):
     else:
       player["daily_streak"] = 1
 
-    await interaction.response.defer()
+    await ctx.defer()
 
     streak_bonus = min(player["daily_streak"] - 1, 7) * 50
     base_reward = 350 + streak_bonus
@@ -488,16 +538,16 @@ class MuseumGame(commands.Cog):
           inline=False,
       )
     embed.set_footer(text="Keep your daily streak going for up to +350 bonus Coins!")
-    await interaction.followup.send(embed=embed)
+    await ctx.send(embed=embed)
 
-  # ==================== COMMAND 4: /vote ====================
-  @app_commands.command(
+  # ==================== COMMAND 4: /vote & a vote ====================
+  @commands.hybrid_command(
       name="vote",
       description="Support ASTRIX by voting and claim a special Supply Crate",
   )
-  async def vote(self, interaction: discord.Interaction):
+  async def vote(self, ctx: commands.Context):
     data = self._load_saves()
-    uid = str(interaction.user.id)
+    uid = str(ctx.author.id)
     player = self._get_player(uid, data)
     now = datetime.now()
 
@@ -518,14 +568,13 @@ class MuseumGame(commands.Cog):
         rem = timedelta(hours=12) - diff
         hours, remainder = divmod(int(rem.total_seconds()), 3600)
         minutes, _ = divmod(remainder, 60)
-        return await interaction.response.send_message(
+        return await ctx.send(
             f"⏳ You already claimed your Vote Crate! Next vote available in"
             f" **{hours}h {minutes}m**.",
             view=view,
-            ephemeral=True,
         )
 
-    await interaction.response.defer()
+    await ctx.defer()
 
     vote_coins = 500
     player["coins"] += vote_coins
@@ -555,22 +604,22 @@ class MuseumGame(commands.Cog):
           inline=False,
       )
     embed.set_footer(text="You can vote and claim again every 12 hours!")
-    await interaction.followup.send(embed=embed, view=view)
+    await ctx.send(embed=embed, view=view)
 
-  # ==================== COMMAND 5: /museum ====================
-  @app_commands.command(
+  # ==================== COMMAND 5: /museum & a museum ====================
+  @commands.hybrid_command(
       name="museum",
       description="View your museum, upgrade facilities, and arrange displays",
   )
-  async def museum(self, interaction: discord.Interaction):
+  async def museum(self, ctx: commands.Context):
     data = self._load_saves()
-    uid = str(interaction.user.id)
+    uid = str(ctx.author.id)
     player = self._get_player(uid, data)
 
     max_slots = player["museum_lv"] + 2
     synergy = self._calculate_synergy(player["displayed"])
 
-    status_text = "Resting (Use `/dig` to start an expedition)"
+    status_text = "Resting (Use `a dig` or `/dig` to start an expedition)"
     if player["dig_start"]:
       hours = (
           datetime.now() - datetime.fromisoformat(player["dig_start"])
@@ -578,7 +627,7 @@ class MuseumGame(commands.Cog):
       status_text = f"Excavating for **{hours:.1f} hours**"
 
     embed = discord.Embed(
-        title=f"🏛️ {interaction.user.display_name}'s Multiverse Museum",
+        title=f"🏛️ {ctx.author.display_name}'s Multiverse Museum",
         description=(
             f"💰 **Balance:** {player['coins']:,} Coins\n"
             f"🧭 **Status:** {status_text}\n"
@@ -622,250 +671,3 @@ class MuseumGame(commands.Cog):
         ),
         inline=False,
     )
-
-    view = MuseumControlView(self, uid)
-    await interaction.response.send_message(embed=embed, view=view)
-
-  # ==================== ADMIN / FOUNDER COMMANDS ====================
-  @app_commands.command(
-      name="admin_give",
-      description="[Founder] Grant Coins or a completed artifact to a user",
-  )
-  @app_commands.default_permissions(administrator=True)
-  @app_commands.describe(
-      user="Target user",
-      coins="Amount of Coins to add (optional)",
-      artifact="Exact artifact/weapon name to unlock (optional)",
-  )
-  async def admin_give(
-      self,
-      interaction: discord.Interaction,
-      user: discord.Member,
-      coins: int = 0,
-      artifact: str = None,
-  ):
-    if not interaction.user.guild_permissions.administrator:
-      return await interaction.response.send_message(
-          "❌ Founder / Administrator permission required!", ephemeral=True
-      )
-
-    data = self._load_saves()
-    uid = str(user.id)
-    player = self._get_player(uid, data)
-    logs = []
-
-    if coins != 0:
-      player["coins"] = max(0, player["coins"] + coins)
-      logs.append(f"💰 **{coins:+,} Coins** (New balance: {player['coins']:,})")
-
-    if artifact:
-      matched = next(
-          (
-              k
-              for k in self.artifact_pool
-              if k.lower() == artifact.strip().lower()
-          ),
-          None,
-      )
-      if not matched:
-        return await interaction.response.send_message(
-            f"❌ Artifact `{artifact}` not found in database!", ephemeral=True
-        )
-      if matched not in player["completed"]:
-        player["completed"].append(matched)
-        player["fragments"].pop(matched, None)
-      logs.append(
-          f"🏛️ Unlocked **{matched}** `[{self.artifact_pool[matched]['game']}]`"
-      )
-
-    if not logs:
-      return await interaction.response.send_message(
-          "⚠️ Please specify `coins` or `artifact` to grant.", ephemeral=True
-      )
-
-    await interaction.response.defer(ephemeral=True)
-    await self._save_data(data)
-    await interaction.followup.send(
-        f"✅ **Founder Grant Applied to {user.mention}:**\n" + "\n".join(logs),
-        ephemeral=True,
-    )
-
-  @app_commands.command(
-      name="admin_skip",
-      description="[Founder] Instantly fast-forward your current expedition to 24h",
-  )
-  @app_commands.default_permissions(administrator=True)
-  async def admin_skip(self, interaction: discord.Interaction):
-    if not interaction.user.guild_permissions.administrator:
-      return await interaction.response.send_message(
-          "❌ Founder / Administrator permission required!", ephemeral=True
-      )
-
-    data = self._load_saves()
-    uid = str(interaction.user.id)
-    player = self._get_player(uid, data)
-
-    if player["dig_start"] is None:
-      return await interaction.response.send_message(
-          "❌ You don't have an active expedition. Use `/dig` first!",
-          ephemeral=True,
-      )
-
-    player["dig_start"] = (datetime.now() - timedelta(hours=24)).isoformat()
-
-    await interaction.response.defer(ephemeral=True)
-    await self._save_data(data)
-    await interaction.followup.send(
-        "⏩ **Time Warp Complete!** Your expedition is now at **24.0 hours**."
-        " Run `/claim` now!",
-        ephemeral=True,
-    )
-
-  @app_commands.command(
-      name="admin_reset",
-      description="[Founder] Reset a user's museum progress",
-  )
-  @app_commands.default_permissions(administrator=True)
-  async def admin_reset(
-      self, interaction: discord.Interaction, user: discord.Member
-  ):
-    if not interaction.user.guild_permissions.administrator:
-      return await interaction.response.send_message(
-          "❌ Founder / Administrator permission required!", ephemeral=True
-      )
-
-    data = self._load_saves()
-    uid = str(user.id)
-    if uid in data:
-      del data[uid]
-      await interaction.response.defer(ephemeral=True)
-      await self._save_data(data)
-      await interaction.followup.send(
-          f"🗑️ Reset all museum data for **{user.display_name}**.",
-          ephemeral=True,
-      )
-    else:
-      await interaction.response.send_message(
-          "ℹ️ That user has no saved data yet.", ephemeral=True
-      )
-
-
-class MuseumControlView(discord.ui.View):
-
-  def __init__(self, cog: MuseumGame, uid: str):
-    super().__init__(timeout=90)
-    self.cog = cog
-    self.uid = uid
-
-  @discord.ui.button(
-      label="Upgrade Museum (+1 Slot)",
-      style=discord.ButtonStyle.primary,
-      emoji="🏛️",
-  )
-  async def upgrade_museum(
-      self, interaction: discord.Interaction, button: discord.ui.Button
-  ):
-    if str(interaction.user.id) != self.uid:
-      return await interaction.response.send_message(
-          "❌ This is not your museum!", ephemeral=True
-      )
-    data = self.cog._load_saves()
-    player = self.cog._get_player(self.uid, data)
-    cost = player["museum_lv"] * 600
-
-    if player["coins"] < cost:
-      return await interaction.response.send_message(
-          f"❌ You need **{cost:,} Coins** to upgrade your Museum!",
-          ephemeral=True,
-      )
-
-    player["coins"] -= cost
-    player["museum_lv"] += 1
-    await interaction.response.defer(ephemeral=True)
-    await self.cog._save_data(data)
-    await interaction.followup.send(
-        f"🎉 Upgraded **Museum to Lv.{player['museum_lv']}** (+1 display slot"
-        " unlocked)!",
-        ephemeral=True,
-    )
-
-  @discord.ui.button(
-      label="Upgrade Team (+Drop Rate)",
-      style=discord.ButtonStyle.success,
-      emoji="⛏️",
-  )
-  async def upgrade_dig(
-      self, interaction: discord.Interaction, button: discord.ui.Button
-  ):
-    if str(interaction.user.id) != self.uid:
-      return await interaction.response.send_message(
-          "❌ This is not your museum!", ephemeral=True
-      )
-    data = self.cog._load_saves()
-    player = self.cog._get_player(self.uid, data)
-    cost = player["dig_lv"] * 500
-
-    if player["coins"] < cost:
-      return await interaction.response.send_message(
-          f"❌ You need **{cost:,} Coins** to upgrade your Excavation Team!",
-          ephemeral=True,
-      )
-
-    player["coins"] -= cost
-    player["dig_lv"] += 1
-    await interaction.response.defer(ephemeral=True)
-    await self.cog._save_data(data)
-    await interaction.followup.send(
-        f"⛏️ Upgraded **Excavation Team to Lv.{player['dig_lv']}**!",
-        ephemeral=True,
-    )
-
-  @discord.ui.button(
-      label="Auto-Optimize Displays",
-      style=discord.ButtonStyle.secondary,
-      emoji="✨",
-  )
-  async def auto_optimize(
-      self, interaction: discord.Interaction, button: discord.ui.Button
-  ):
-    if str(interaction.user.id) != self.uid:
-      return await interaction.response.send_message(
-          "❌ This is not your museum!", ephemeral=True
-      )
-    data = self.cog._load_saves()
-    player = self.cog._get_player(self.uid, data)
-
-    if not player["completed"]:
-      return await interaction.response.send_message(
-          "❌ You haven't restored any artifacts yet!", ephemeral=True
-      )
-
-    max_slots = player["museum_lv"] + 2
-    owner_freq = {}
-    for item in player["completed"]:
-      info = self.cog.artifact_pool.get(item)
-      if info:
-        for o in info["owners"]:
-          owner_freq[o] = owner_freq.get(o, 0) + 1
-
-    def item_score(item_name):
-      info = self.cog.artifact_pool.get(item_name)
-      if not info:
-        return 0
-      return max([owner_freq.get(o, 0) for o in info["owners"]] or [0])
-
-    sorted_items = sorted(player["completed"], key=item_score, reverse=True)
-    player["displayed"] = sorted_items[:max_slots]
-    new_synergy = self.cog._calculate_synergy(player["displayed"])
-
-    await interaction.response.defer(ephemeral=True)
-    await self.cog._save_data(data)
-    await interaction.followup.send(
-        "✨ Displays auto-optimized for maximum character synergy! Your new"
-        f" multiplier is **x{new_synergy}**.",
-        ephemeral=True,
-    )
-
-
-async def setup(bot):
-  await bot.add_cog(MuseumGame(bot))
