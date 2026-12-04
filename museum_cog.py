@@ -1,773 +1,387 @@
-import base64
-from datetime import datetime, timedelta
 import glob
-import json
 import os
-import random
-import aiohttp
+import threading
 import discord
 from discord import app_commands
 from discord.ext import commands
+from flask import Flask
 
-# Link trang vote bot của bạn (có thể đổi sang link Top.gg / DiscordBotList khi đăng ký xong)
-VOTE_URL = os.getenv("BOT_VOTE_URL", "https://top.gg/")
+# ==================== 1. FLASK KEEP-ALIVE FOR RENDER ====================
+app = Flask(__name__)
 
-# Bảng ánh xạ tên file ảnh rút gọn sang tên chuẩn & trang bị đặc trưng
-KNOWN_CHAR_DATA = {
-    # --- HONKAI: STAR RAIL ---
-    "acheron": ("Acheron", ["Along the Passing Shore", "Good Night and Sleep Well"], ["Pioneer Diver of Dead Waters", "Izumo Gensei and Takama Divine Realm"]),
-    "aglaea": ("Aglaea", ["Time Woven Into Gold", "Sweat Now, Cry Less"], ["Hero of Triumphant Song", "The Wondrous BananAmusement Park"]),
-    "aha": ("Aeon ★ Aha", ["Upon the First Echo of \"Aha\"", "Mushy Shroomy's Adventures"], ["Dreamlit Actor", "God's Moment of Joy"]),
-    "anaxa": ("Anaxa", ["Life Should Be Cast to Flames", "Eternal Calculus"], ["Scholar Lost in Erudition", "Rutilant Arena"]),
-    "archer": ("Archer", ["The Hell Where Ideals Burn", "The Finale of a Lie"], ["Genius of Brilliant Stars", "Rutilant Arena"]),
-    "argenti": ("Argenti", ["An Instant Before A Gaze", "Today Is Another Peaceful Day"], ["Scholar Lost in Erudition", "Sigonia, the Unclaimed Desolation"]),
-    "ashveil": ("Ashveil", ["The Finale of a Lie", "Baptism of Pure Thought"], ["The Ashblazing Grand Duke", "Duran, Dynasty of Running Wolves"]),
-    "aventurine": ("Aventurine", ["Inherently Unjust Destiny", "Moment of Victory"], ["Self-Enshrouded Recluse", "Broken Keel"]),
-    "blackswan": ("Black Swan", ["Reforged Remembrance", "Eyes of the Prey"], ["Prisoner in Deep Confinement", "Revelry by the Sea"]),
-    "blade": ("Blade", ["Flame of Blood, Blaze My Path", "The Unreachable Side"], ["Longevous Disciple", "Bone Collection's Serene Demesne"]),
-    "boothill": ("Boothill", ["Sailing Towards A Second Life", "Shadowed by Night"], ["Iron Cavalry Against the Scourge", "Talia: Kingdom of Banditry"]),
-    "bronya": ("Bronya", ["A Grounded Ascent", "But the Battle Isn't Over"], ["Sacerdos' Relived Ordeal", "Broken Keel"]),
-    "castorice": ("Castorice", ["Make Farewells More Beautiful", "Sweat Now, Cry Less"], ["Poet of Mourning Collapse", "Bone Collection's Serene Demesne"]),
-    "cerydra": ("Cerydra", ["Epoch Etched in Golden Blood", "Dance! Dance! Dance!"], ["Sacerdos' Relived Ordeal", "Lushaka, the Sunken Seas"]),
-    "cipher": ("Cipher", ["Lies Dance on the Breeze", "Resolution Shines As Pearls of Sweat"], ["Pioneer Diver of Dead Waters", "Lushaka, the Sunken Seas"]),
-    "cyrene": ("Cyrene", ["This Love, Forever", "Victory In a Blink"], ["World-Remaking Deliverer", "Amphoreus, The Eternal Land"]),
-    "danhengil": ("Dan Heng • Imbibitor Lunae", ["Brighter Than the Sun", "On the Fall of an Aeon"], ["Scholar Lost in Erudition", "Rutilant Arena"]),
-    "danhengpt": ("Dan Heng • Permansor Terrae", ["Though Worlds Apart", "Texture of Memories"], ["Self-Enshrouded Recluse", "Lushaka, the Sunken Seas"]),
-    "elation": ("Trailblazer (Elation)", ["When She Decided to See", "Tomorrow, Together"], ["Dreamlit Actor", "Punklorde Stage Zero"]),
-    "evan": ("Evanescia", ["Until the Flowers Bloom Again", "Elation Brimming With Blessings"], ["Ever-Glorious Magical Girl", "Punklorde Stage Zero"]),
-    "evernight": ("Evernight", ["To Evernight's Stars", "Memory's Curtain Never Falls"], ["World-Remaking Deliverer", "Bone Collection's Serene Demesne"]),
-    "feixiao": ("Feixiao", ["I Venture Forth to Hunt", "Cruising in the Stellar Sea"], ["The Wind-Soaring Valorous", "Duran, Dynasty of Running Wolves"]),
-    "firefly": ("Firefly", ["Whereabouts Should Dreams Rest", "On the Fall of an Aeon"], ["Iron Cavalry Against the Scourge", "Forge of the Kalpagni Lantern"]),
-    "fugue": ("Fugue", ["Long Road Leads Home", "Resolution Shines As Pearls of Sweat"], ["Iron Cavalry Against the Scourge", "Forge of the Kalpagni Lantern"]),
-    "fuxuan": ("Fu Xuan", ["She Already Shut Her Eyes", "Texture of Memories"], ["Longevous Disciple", "Broken Keel"]),
-    "gilamesh": ("Gilgamesh", ["I Am As You Behold", "A Thankless Coronation"], ["Scholar Lost in Erudition", "Inert Salsotto"]),
-    "harmony": ("Trailblazer (Harmony)", ["Past Self in Mirror", "Memories of the Past"], ["Watchmaker, Master of Dream Machinations", "Talia: Kingdom of Banditry"]),
-    "himeko": ("Himeko", ["Before Dawn", "Night on the Milky Way"], ["The Ashblazing Grand Duke", "Sigonia, the Unclaimed Desolation"]),
-    "himekonova": ("Himeko • Nova", ["A Star That Lights the Night", "Into the Unreachable Veil"], ["Scholar Lost in Erudition", "Rutilant Arena"]),
-    "huohuo": ("Huohuo", ["Night of Fright", "Shared Feeling"], ["Warrior Goddess of Sun and Thunder", "Lushaka, the Sunken Seas"]),
-    "hyacine": ("Hyacine", ["Long May Rainbows Adorn the Sky", "Memory's Curtain Never Falls"], ["Warrior Goddess of Sun and Thunder", "Giant Tree of Rapt Brooding"]),
-    "hysilens": ("Hysilens", ["Why Does the Ocean Sing", "Reforged Remembrance"], ["Prisoner in Deep Confinement", "Revelry by the Sea"]),
-    "jade": ("Jade", ["Yet Hope Is Priceless", "Eternal Calculus"], ["The Ashblazing Grand Duke", "Sigonia, the Unclaimed Desolation"]),
-    "jiaoqiu-hsr": ("Jiaoqiu", ["Those Many Springs", "Eyes of the Prey"], ["Prisoner in Deep Confinement", "Lushaka, the Sunken Seas"]),
-    "jingliu": ("Jingliu", ["I Shall Be My Own Sword", "Flame of Blood, Blaze My Path"], ["Scholar Lost in Erudition", "Bone Collection's Serene Demesne"]),
-    "jingyuan": ("Jing Yuan", ["Before Dawn", "Today Is Another Peaceful Day"], ["The Ashblazing Grand Duke", "The Wondrous BananAmusement Park"]),
-    "kafka": ("Kafka", ["Why Does the Ocean Sing", "Patience Is All You Need"], ["Prisoner in Deep Confinement", "Revelry by the Sea"]),
-    "lingsha": ("Lingsha", ["Scent Alone Stays True", "What Is Real?"], ["Iron Cavalry Against the Scourge", "Forge of the Kalpagni Lantern"]),
-    "luocha": ("Luocha", ["Echoes of the Coffin", "Multiplication"], ["Warrior Goddess of Sun and Thunder", "Giant Tree of Rapt Brooding"]),
-    "mblade": ("Mortenax Blade", ["Reforged in Hellfire", "Lies Dance on the Breeze"], ["Pioneer Diver of Dead Waters", "Duran, Dynasty of Running Wolves"]),
-    "mydei": ("Mydei", ["Flame of Blood, Blaze My Path", "Ninja Record: Sound Hunt"], ["Scholar Lost in Erudition", "Bone Collection's Serene Demesne"]),
-    "pearl": ("Pearl", ["Colors for Tomorrow", "When She Decided to See"], ["Dreamlit Actor", "Broken Keel"]),
-    "phainon": ("Phainon", ["Thus Burns the Dawn", "On the Fall of an Aeon"], ["Wavestrider Captain", "Arcadia of Woven Dreams"]),
-    "rappa": ("Rappa", ["Ninjutsu Inscription: Dazzling Evilbreaker", "After the Charmony Fall"], ["Iron Cavalry Against the Scourge", "Talia: Kingdom of Banditry"]),
-    "remembrance": ("Trailblazer (Remembrance)", ["This Love, Forever", "Victory In a Blink"], ["Sacerdos' Relived Ordeal", "Amphoreus, The Eternal Land"]),
-    "rin": ("Rin Tohsaka", ["Flickering Stars", "Into the Unreachable Veil"], ["Genius of Brilliant Stars", "Rutilant Arena"]),
-    "robin": ("Robin", ["Flowing Nightglow", "For Tomorrow's Journey"], ["Musketeer of Wild Wheat", "Lushaka, the Sunken Seas"]),
-    "robinsummer": ("Robin • Summeretto", ["Rise and Sing", "Long May Rainbows Adorn the Sky"], ["Sacerdos' Relived Ordeal", "Amphoreus, The Eternal Land"]),
-    "ruanmei": ("Ruan Mei", ["Past Self in Mirror", "Memories of the Past"], ["Watchmaker, Master of Dream Machinations", "Subspace ASC Center"]),
-    "saber": ("Saber", ["A Thankless Coronation", "I Am As You Behold"], ["Wavestrider Captain", "Rutilant Arena"]),
-    "seele": ("Seele", ["In the Night", "Cruising in the Stellar Sea"], ["Genius of Brilliant Stars", "Rutilant Arena"]),
-    "silverwolf": ("Silver Wolf", ["Lies Dance on the Breeze", "Incessant Rain"], ["Eagle of Twilight Line", "Lushaka, the Sunken Seas"]),
-    "sparkle": ("Sparkle", ["Earthly Escapade", "Dance! Dance! Dance!"], ["Sacerdos' Relived Ordeal", "Lushaka, the Sunken Seas"]),
-    "sparxie": ("Sparxie", ["Dazzled by a Flowery World", "Today's Good Luck"], ["Ever-Glorious Magical Girl", "Punklorde Stage Zero"]),
-    "sunday": ("Sunday", ["A Grounded Ascent", "But the Battle Isn't Over"], ["Sacerdos' Relived Ordeal", "Lushaka, the Sunken Seas"]),
-    "sw999": ("Silver Wolf Lv.999", ["Lies Dance on the Breeze", "Before the Tutorial Mission Starts"], ["Genius of Brilliant Stars", "Punklorde Stage Zero"]),
-    "theherta": ("The Herta", ["Into the Unreachable Veil", "Today Is Another Peaceful Day"], ["Scholar Lost in Erudition", "Izumo Gensei and Takama Divine Realm"]),
-    "tribbie": ("Tribbie", ["If Time Were a Flower", "Dance! Dance! Dance!"], ["Poet of Mourning Collapse", "Bone Collection's Serene Demesne"]),
-    "waveflair": ("Aventurine • Waveflair", ["Summer Rides the Surf", "Today's Good Luck"], ["Ever-Glorious Magical Girl", "Punklorde Stage Zero"]),
-    "welt": ("Welt", ["Lies Dance on the Breeze", "In the Name of the World"], ["Pioneer Diver of Dead Waters", "Izumo Gensei and Takama Divine Realm"]),
-    "yanqing": ("Yanqing", ["The Finale of a Lie", "Sleep Like the Dead"], ["Scholar Lost in Erudition", "Rutilant Arena"]),
-    "yaoguang": ("Yao Guang", ["When She Decided to See", "Elation Brimming With Blessings"], ["Diviner of Distant Reach", "Lushaka, the Sunken Seas"]),
-    "yunli": ("Yunli", ["Dance at Sunset", "On the Fall of an Aeon"], ["The Wind-Soaring Valorous", "Duran, Dynasty of Running Wolves"]),
+
+@app.route("/")
+def home():
+  return "ASTRIX Bot is online!"
+
+
+def run_web():
+  port = int(os.environ.get("PORT", 10000))
+  app.run(host="0.0.0.0", port=port)
+
+
+# ==================== 2. DISCORD BOT SETUP ====================
+intents = discord.Intents.default()
+intents.message_content = True
+
+bot = commands.Bot(
+    command_prefix=["a ", "A ", "a", "A"],
+    intents=intents,
+    case_insensitive=True,
+    help_command=None,
+)
+
+GAMES = {
+    "gi": {
+        "title": "Genshin Impact",
+        "emoji": "✨",
+        "color": discord.Color.gold(),
+        "example": "hutao",
+    },
+    "hsr": {
+        "title": "Honkai: Star Rail",
+        "emoji": "🚂",
+        "color": discord.Color.blue(),
+        "example": "sunday",
+    },
+    "wuwa": {
+        "title": "Wuthering Waves",
+        "emoji": "🌊",
+        "color": discord.Color.teal(),
+        "example": "changli",
+    },
+    "zzz": {
+        "title": "Zenless Zone Zero",
+        "emoji": "⚡",
+        "color": discord.Color.orange(),
+        "example": "miyabi",
+    },
+    "ae": {
+        "title": "Arknights: Endfield",
+        "emoji": "🛰️",
+        "color": discord.Color.light_grey(),
+        "example": "perlica",
+    },
 }
 
 
-class MuseumGame(commands.Cog):
-
-  def __init__(self, bot):
-    self.bot = bot
-    self.save_file = "museum_saves.json"
-
-    self.gh_token = os.getenv("GITHUB_TOKEN")
-    self.gh_repo = os.getenv("GITHUB_REPO", "chillchill1825-png/ASTRIX")
-    self.gh_branch = os.getenv("GITHUB_BRANCH", "main")
-
-    self.char_data = self._load_all_characters()
-    self.artifact_pool = self._build_artifact_pool()
-    print(
-        f"[MuseumGame] Loaded {len(self.char_data)} characters and"
-        f" {len(self.artifact_pool)} artifacts."
-    )
-
-  def _load_all_characters(self):
-    all_chars = []
-    seen_keys = set()
-    game_folders = ["ae", "gi", "hsr", "wuwa", "zzz"]
-
-    for folder in game_folders:
-      if not os.path.exists(folder):
-        continue
-
-      for file_path in glob.glob(
-          os.path.join(folder, "**", "*.json"), recursive=True
-      ):
-        try:
-          with open(file_path, "r", encoding="utf-8") as f:
-            content = json.load(f)
-            items = content if isinstance(content, list) else [content]
-            for item in items:
-              if isinstance(item, dict) and item.get("name"):
-                item.setdefault("game", folder)
-                all_chars.append(item)
-                seen_keys.add(f"{folder}:{item['name'].lower()}")
-        except Exception as e:
-          print(f"[MuseumGame] Skipped invalid JSON {file_path}: {e}")
-
-      for img_path in glob.glob(
-          os.path.join(folder, "**", "*.png"), recursive=True
-      ):
-        slug = os.path.splitext(os.path.basename(img_path))[0].lower()
-        if slug in KNOWN_CHAR_DATA:
-          char_name, weapons, sets = KNOWN_CHAR_DATA[slug]
-        else:
-          char_name = slug.replace("-", " ").title()
-          weapons = [f"{char_name}'s Signature Armament"]
-          sets = [f"{char_name}'s Protocol Gear"]
-
-        key = f"{folder}:{char_name.lower()}"
-        if key not in seen_keys:
-          seen_keys.add(key)
-          all_chars.append({
-              "game": folder,
-              "name": char_name,
-              "weapons": weapons,
-              "sets": sets,
-          })
-
-    return all_chars
-
-  def _build_artifact_pool(self):
-    pool = {}
-    for char in self.char_data:
-      game = str(char.get("game", "unknown")).upper()
-      owner = str(char.get("name", "Unknown")).strip()
-
-      for w in char.get("weapons", []):
-        w_name = (
-            str(w).strip()
-            if not isinstance(w, dict)
-            else str(w.get("name", "")).strip()
-        )
-        if not w_name:
-          continue
-        if w_name not in pool:
-          pool[w_name] = {
-              "name": w_name,
-              "type": "Weapon",
-              "game": game,
-              "owners": [owner],
-          }
-        elif owner not in pool[w_name]["owners"]:
-          pool[w_name]["owners"].append(owner)
-
-      for s in char.get("sets", []):
-        s_name = (
-            str(s.get("name", "")).strip()
-            if isinstance(s, dict)
-            else str(s).strip()
-        )
-        if not s_name:
-          continue
-        if s_name not in pool:
-          pool[s_name] = {
-              "name": s_name,
-              "type": "Gear Set",
-              "game": game,
-              "owners": [owner],
-          }
-        elif owner not in pool[s_name]["owners"]:
-          pool[s_name]["owners"].append(owner)
-    return pool
-
-  def _load_saves(self):
-    if not os.path.exists(self.save_file):
-      return {}
-    try:
-      with open(self.save_file, "r", encoding="utf-8") as f:
-        return json.load(f)
-    except Exception:
-      return {}
-
-  async def _save_data(self, data: dict):
-    with open(self.save_file, "w", encoding="utf-8") as f:
-      json.dump(data, f, ensure_ascii=False, indent=2)
-
-    if not self.gh_token or not self.gh_repo:
-      return
-
-    url = (
-        f"https://api.github.com/repos/{self.gh_repo}/contents/{self.save_file}"
-    )
-    headers = {
-        "Authorization": f"Bearer {self.gh_token}",
-        "Accept": "application/vnd.github+json",
-    }
-    encoded_content = base64.b64encode(
-        json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
-    ).decode("utf-8")
-
-    try:
-      async with aiohttp.ClientSession() as session:
-        sha = None
-        async with session.get(
-            url, headers=headers, params={"ref": self.gh_branch}
-        ) as resp:
-          if resp.status == 200:
-            res_json = await resp.json()
-            sha = res_json.get("sha")
-
-        payload = {
-            "message": "Auto-sync museum save data",
-            "content": encoded_content,
-            "branch": self.gh_branch,
-        }
-        if sha:
-          payload["sha"] = sha
-
-        async with session.put(url, headers=headers, json=payload) as put_resp:
-          if put_resp.status not in (200, 201):
-            err_text = await put_resp.text()
-            print(f"[MuseumGame] GitHub sync error ({put_resp.status}): {err_text}")
-    except Exception as e:
-      print(f"[MuseumGame] GitHub connection error: {e}")
-
-  def _get_player(self, user_id: str, data: dict):
-    if user_id not in data:
-      data[user_id] = {
-          "coins": 500,
-          "museum_lv": 1,
-          "dig_lv": 1,
-          "dig_start": None,
-          "last_daily": None,
-          "daily_streak": 0,
-          "last_vote": None,
-          "fragments": {},
-          "completed": [],
-          "displayed": [],
-      }
-    # Ensure backwards compatibility for older save files
-    data[user_id].setdefault("last_daily", None)
-    data[user_id].setdefault("daily_streak", 0)
-    data[user_id].setdefault("last_vote", None)
-    data[user_id]["displayed"] = [
-        i for i in data[user_id]["displayed"] if i in self.artifact_pool
-    ]
-    return data[user_id]
-
-  def _grant_random_fragments(self, player: dict, count: int):
-    """Helper to roll random artifact fragments and auto-restore completed items."""
-    all_items = list(self.artifact_pool.keys())
-    if not all_items:
-      return [], [], 0
-
-    dropped_names = random.choices(all_items, k=count)
-    newly_completed = []
-    duplicate_coins = 0
-
-    for item_name in dropped_names:
-      if item_name in player["completed"]:
-        duplicate_coins += 80
-        continue
-
-      player["fragments"][item_name] = player["fragments"].get(item_name, 0) + 1
-      if player["fragments"][item_name] >= 3:
-        del player["fragments"][item_name]
-        player["completed"].append(item_name)
-        newly_completed.append(item_name)
-
-        max_slots = player["museum_lv"] + 2
-        if len(player["displayed"]) < max_slots:
-          player["displayed"].append(item_name)
-
-    player["coins"] += duplicate_coins
-    return dropped_names, newly_completed, duplicate_coins
-
-  def _calculate_synergy(self, displayed_items: list) -> float:
-    owner_counts = {}
-    for item in displayed_items:
-      info = self.artifact_pool.get(item)
-      if info:
-        for owner in info["owners"]:
-          owner_counts[owner] = owner_counts.get(owner, 0) + 1
-
-    bonus = 1.0
-    for count in owner_counts.values():
-      if count >= 2:
-        bonus += 0.25 * (count - 1)
-    return round(bonus, 2)
-
-  # ==================== COMMAND 1: /dig ====================
-  @app_commands.command(
-      name="dig",
-      description="Send your expedition team to excavate artifacts (AFK)",
-  )
-  async def dig(self, interaction: discord.Interaction):
-    if not self.artifact_pool:
-      return await interaction.response.send_message(
-          "❌ No character data found in the game folders!",
-          ephemeral=True,
-      )
-
-    data = self._load_saves()
-    uid = str(interaction.user.id)
-    player = self._get_player(uid, data)
-
-    if player["dig_start"] is not None:
-      start_dt = datetime.fromisoformat(player["dig_start"])
-      hours = (datetime.now() - start_dt).total_seconds() / 3600
-      return await interaction.response.send_message(
-          f"⛏️ Your expedition team has already been digging for **{hours:.1f}"
-          " hours**!\nUse `/claim` to collect your rewards before starting a"
-          " new expedition.",
-          ephemeral=True,
-      )
-
-    player["dig_start"] = datetime.now().isoformat()
-    await interaction.response.defer()
-    await self._save_data(data)
-
-    await interaction.followup.send(
-        "🧭 **Expedition Started!** Your excavation team (Lv."
-        f" {player['dig_lv']}) has set off across the multiverse.\nFeel free to"
-        " close Discord and come back in **6–24 hours** with `/claim` to"
-        " collect your loot!"
-    )
-
-  # ==================== COMMAND 2: /claim ====================
-  @app_commands.command(
-      name="claim",
-      description="Collect excavated artifact fragments and museum revenue",
-  )
-  async def claim(self, interaction: discord.Interaction):
-    if not self.artifact_pool:
-      return await interaction.response.send_message(
-          "❌ The artifact pool is currently empty!", ephemeral=True
-      )
-
-    data = self._load_saves()
-    uid = str(interaction.user.id)
-    player = self._get_player(uid, data)
-
-    if player["dig_start"] is None:
-      return await interaction.response.send_message(
-          "❌ You haven't sent out an expedition team yet! Use `/dig` first.",
-          ephemeral=True,
-      )
-
-    start_dt = datetime.fromisoformat(player["dig_start"])
-    elapsed_hours = (datetime.now() - start_dt).total_seconds() / 3600
-    capped_hours = min(elapsed_hours, 24.0)
-
-    if capped_hours < 0.08:
-      return await interaction.response.send_message(
-          "⏳ Your team just departed less than 5 minutes ago. Check back"
-          " later!",
-          ephemeral=True,
-      )
-
-    await interaction.response.defer()
-
-    synergy = self._calculate_synergy(player["displayed"])
-    hourly_income = (50 + len(player["displayed"]) * 45) * synergy + player[
-        "dig_lv"
-    ] * 30
-    earned_coins = int(hourly_income * capped_hours)
-    player["coins"] += earned_coins
-
-    num_drops = max(1, int((capped_hours / 2.0) * (1 + player["dig_lv"] * 0.25)))
-    dropped_names, newly_completed, duplicate_coins = (
-        self._grant_random_fragments(player, num_drops)
-    )
-
-    player["dig_start"] = None
-    await self._save_data(data)
-
-    embed = discord.Embed(
-        title="🏛️ Museum Excavation Report",
-        color=discord.Color.gold(),
-    )
-    embed.add_field(
-        name="⏱️ Expedition Time",
-        value=f"{capped_hours:.1f} hrs (Max 24h)",
-        inline=True,
-    )
-    embed.add_field(
-        name="💰 Revenue Earned",
-        value=(
-            f"+{earned_coins + duplicate_coins:,} Coins (Synergy: x{synergy})"
-        ),
-        inline=True,
-    )
-
-    drop_lines = [
-        f"• **{n}** `[{self.artifact_pool[n]['game']}]`"
-        for n in set(dropped_names)
-    ]
-    embed.add_field(
-        name="📦 Fragments Discovered",
-        value="\n".join(drop_lines[:12]) or "None",
-        inline=False,
-    )
-
-    if newly_completed:
-      comp_lines = [f"✨ **{n}**" for n in newly_completed]
-      embed.add_field(
-          name="🎉 Restoration Complete (3/3 Fragments)!",
-          value="\n".join(comp_lines),
-          inline=False,
-      )
-
-    embed.set_footer(
-        text="Use /dig to start a new run | /museum to upgrade & arrange"
-        " displays"
-    )
-    await interaction.followup.send(embed=embed)
-
-  # ==================== COMMAND 3: /daily ====================
-  @app_commands.command(
-      name="daily",
-      description="Claim your daily check-in Coins and bonus artifact fragment",
-  )
-  async def daily(self, interaction: discord.Interaction):
-    data = self._load_saves()
-    uid = str(interaction.user.id)
-    player = self._get_player(uid, data)
-    now = datetime.now()
-
-    if player["last_daily"]:
-      last_dt = datetime.fromisoformat(player["last_daily"])
-      diff = now - last_dt
-      if diff < timedelta(hours=24):
-        rem = timedelta(hours=24) - diff
-        hours, remainder = divmod(int(rem.total_seconds()), 3600)
-        minutes, _ = divmod(remainder, 60)
-        return await interaction.response.send_message(
-            f"⏳ You have already claimed your daily reward! Come back in"
-            f" **{hours}h {minutes}m**.",
-            ephemeral=True,
-        )
-      # Reset streak if missed more than 48 hours
-      if diff <= timedelta(hours=48):
-        player["daily_streak"] += 1
-      else:
-        player["daily_streak"] = 1
-    else:
-      player["daily_streak"] = 1
-
-    await interaction.response.defer()
-
-    streak_bonus = min(player["daily_streak"] - 1, 7) * 50
-    base_reward = 350 + streak_bonus
-    player["coins"] += base_reward
-    player["last_daily"] = now.isoformat()
-
-    dropped_names, newly_completed, dup_coins = self._grant_random_fragments(
-        player, 1
-    )
-    await self._save_data(data)
-
-    embed = discord.Embed(
-        title="📅 Daily Check-In Reward",
-        description=(
-            f"🔥 **Current Streak:** {player['daily_streak']} day(s)\n"
-            f"💰 **Coins Received:** +{base_reward + dup_coins:,} Coins"
-            f" *(Base 350 + Streak {streak_bonus})*\n"
-            f"📦 **Bonus Fragment:** **{dropped_names[0]}**"
-            f" `[{self.artifact_pool[dropped_names[0]]['game']}]`"
-        ),
-        color=discord.Color.green(),
-    )
-    if newly_completed:
-      embed.add_field(
-          name="🎉 Restoration Complete!",
-          value=f"✨ **{newly_completed[0]}** is now unlocked!",
-          inline=False,
-      )
-    embed.set_footer(text="Keep your daily streak going for up to +350 bonus Coins!")
-    await interaction.followup.send(embed=embed)
-
-  # ==================== COMMAND 4: /vote ====================
-  @app_commands.command(
-      name="vote",
-      description="Support ASTRIX by voting and claim a special Supply Crate",
-  )
-  async def vote(self, interaction: discord.Interaction):
-    data = self._load_saves()
-    uid = str(interaction.user.id)
-    player = self._get_player(uid, data)
-    now = datetime.now()
-
-    view = discord.ui.View()
-    view.add_item(
-        discord.ui.Button(
-            label="Vote for ASTRIX",
-            style=discord.ButtonStyle.link,
-            url=VOTE_URL,
-            emoji="🗳️",
-        )
-    )
-
-    if player["last_vote"]:
-      last_dt = datetime.fromisoformat(player["last_vote"])
-      diff = now - last_dt
-      if diff < timedelta(hours=12):
-        rem = timedelta(hours=12) - diff
-        hours, remainder = divmod(int(rem.total_seconds()), 3600)
-        minutes, _ = divmod(remainder, 60)
-        return await interaction.response.send_message(
-            f"⏳ You already claimed your Vote Crate! Next vote available in"
-            f" **{hours}h {minutes}m**.",
-            view=view,
-            ephemeral=True,
-        )
-
-    await interaction.response.defer()
-
-    vote_coins = 500
-    player["coins"] += vote_coins
-    player["last_vote"] = now.isoformat()
-
-    dropped_names, newly_completed, dup_coins = self._grant_random_fragments(
-        player, 2
-    )
-    await self._save_data(data)
-
-    drop_str = ", ".join(
-        f"**{n}** `[{self.artifact_pool[n]['game']}]`" for n in dropped_names
-    )
-    embed = discord.Embed(
-        title="🗳️ Thank You for Voting!",
-        description=(
-            f"💰 **Vote Reward:** +{vote_coins + dup_coins:,} Coins\n"
-            f"🎁 **Supply Crate (2 Fragments):** {drop_str}"
-        ),
-        color=discord.Color.purple(),
-    )
-    if newly_completed:
-      comp_lines = [f"✨ **{n}**" for n in newly_completed]
-      embed.add_field(
-          name="🎉 Restoration Complete!",
-          value="\n".join(comp_lines),
-          inline=False,
-      )
-    embed.set_footer(text="You can vote and claim again every 12 hours!")
-    await interaction.followup.send(embed=embed, view=view)
-
-  # ==================== COMMAND 5: /museum ====================
-  @app_commands.command(
-      name="museum",
-      description="View your museum, upgrade facilities, and arrange displays",
-  )
-  async def museum(self, interaction: discord.Interaction):
-    data = self._load_saves()
-    uid = str(interaction.user.id)
-    player = self._get_player(uid, data)
-
-    max_slots = player["museum_lv"] + 2
-    synergy = self._calculate_synergy(player["displayed"])
-
-    status_text = "Resting (Use `/dig` to start an expedition)"
-    if player["dig_start"]:
-      hours = (
-          datetime.now() - datetime.fromisoformat(player["dig_start"])
-      ).total_seconds() / 3600
-      status_text = f"Excavating for **{hours:.1f} hours**"
-
-    embed = discord.Embed(
-        title=f"🏛️ {interaction.user.display_name}'s Multiverse Museum",
-        description=(
-            f"💰 **Balance:** {player['coins']:,} Coins\n"
-            f"🧭 **Status:** {status_text}\n"
-            f"🏛️ **Museum Level:** Lv.{player['museum_lv']}"
-            f" ({len(player['displayed'])}/{max_slots} Displays)\n"
-            f"⛏️ **Excavation Level:** Lv.{player['dig_lv']}\n"
-            f"✨ **Character Synergy Bonus:** x{synergy}"
-        ),
-        color=discord.Color.blurple(),
-    )
-
-    disp_lines = []
-    for item in player["displayed"]:
-      info = self.artifact_pool.get(item)
-      if info:
-        owners_str = ", ".join(info["owners"][:2])
-        disp_lines.append(f"🔸 **{item}** `[{info['game']}]` — *{owners_str}*")
-
-    embed.add_field(
-        name="🖼️ Current Exhibition",
-        value="\n".join(disp_lines) or "_No artifacts on display yet_",
-        inline=False,
-    )
-
-    frag_lines = [
-        f"• {k}: **{v}/3** fragments"
-        for k, v in list(player["fragments"].items())[:5]
-    ]
-    if frag_lines:
-      embed.add_field(
-          name="🧩 Fragments in Restoration",
-          value="\n".join(frag_lines),
-          inline=False,
-      )
-
-    embed.add_field(
-        name="📚 Multiverse Collection Progress",
-        value=(
-            f"Restored: **{len(player['completed'])} /"
-            f" {len(self.artifact_pool)}** artifacts"
-        ),
-        inline=False,
-    )
-
-    view = MuseumControlView(self, uid)
-    await interaction.response.send_message(embed=embed, view=view)
-
-  # ==================== ADMIN / FOUNDER COMMANDS ====================
-  @app_commands.command(
-      name="admin_give",
-      description="[Founder] Grant Coins or a completed artifact to a user",
-  )
-  @app_commands.default_permissions(administrator=True)
-  @app_commands.describe(
-      user="Target user",
-      coins="Amount of Coins to add (optional)",
-      artifact="Exact artifact/weapon name to unlock (optional)",
-  )
-  async def admin_give(
-      self,
-      interaction: discord.Interaction,
-      user: discord.Member,
-      coins: int = 0,
-      artifact: str = None,
+def get_available_characters(game_code: str) -> list:
+  if not os.path.exists(game_code):
+    return []
+  slugs = []
+  for img_path in sorted(
+      glob.glob(os.path.join(game_code, "**", "*.png"), recursive=True)
   ):
-    if not interaction.user.guild_permissions.administrator:
-      return await interaction.response.send_message(
-          "❌ Founder / Administrator permission required!", ephemeral=True
-      )
+    slugs.append(os.path.splitext(os.path.basename(img_path))[0].lower())
+  return slugs
 
-    data = self._load_saves()
-    uid = str(user.id)
-    player = self._get_player(uid, data)
-    logs = []
 
-    if coins != 0:
-      player["coins"] = max(0, player["coins"] + coins)
-      logs.append(f"💰 **{coins:+,} Coins** (New balance: {player['coins']:,})")
-
-    if artifact:
-      matched = next(
-          (
-              k
-              for k in self.artifact_pool
-              if k.lower() == artifact.strip().lower()
-          ),
-          None,
-      )
-      if not matched:
-        return await interaction.response.send_message(
-            f"❌ Artifact `{artifact}` not found in database!", ephemeral=True
-        )
-      if matched not in player["completed"]:
-        player["completed"].append(matched)
-        player["fragments"].pop(matched, None)
-      logs.append(
-          f"🏛️ Unlocked **{matched}** `[{self.artifact_pool[matched]['game']}]`"
-      )
-
-    if not logs:
-      return await interaction.response.send_message(
-          "⚠️ Please specify `coins` or `artifact` to grant.", ephemeral=True
-      )
-
-    await interaction.response.defer(ephemeral=True)
-    await self._save_data(data)
-    await interaction.followup.send(
-        f"✅ **Founder Grant Applied to {user.mention}:**\n" + "\n".join(logs),
-        ephemeral=True,
-    )
-
-  @app_commands.command(
-      name="admin_skip",
-      description="[Founder] Instantly fast-forward your current expedition to 24h",
-  )
-  @app_commands.default_permissions(administrator=True)
-  async def admin_skip(self, interaction: discord.Interaction):
-    if not interaction.user.guild_permissions.administrator:
-      return await interaction.response.send_message(
-          "❌ Founder / Administrator permission required!", ephemeral=True
-      )
-
-    data = self._load_saves()
-    uid = str(interaction.user.id)
-    player = self._get_player(uid, data)
-
-    if player["dig_start"] is None:
-      return await interaction.response.send_message(
-          "❌ You don't have an active expedition. Use `/dig` first!",
-          ephemeral=True,
-      )
-
-    player["dig_start"] = (datetime.now() - timedelta(hours=24)).isoformat()
-
-    await interaction.response.defer(ephemeral=True)
-    await self._save_data(data)
-    await interaction.followup.send(
-        "⏩ **Time Warp Complete!** Your expedition is now at **24.0 hours**."
-        " Run `/claim` now!",
-        ephemeral=True,
-    )
-
-  @app_commands.command(
-      name="admin_reset",
-      description="[Founder] Reset a user's museum progress",
-  )
-  @app_commands.default_permissions(administrator=True)
-  async def admin_reset(
-      self, interaction: discord.Interaction, user: discord.Member
+def find_character_image(game_code: str, query: str):
+  if not os.path.exists(game_code):
+    return None
+  clean_q = query.strip().lower().replace(" ", "")
+  for img_path in glob.glob(
+      os.path.join(game_code, "**", "*.png"), recursive=True
   ):
-    if not interaction.user.guild_permissions.administrator:
-      return await interaction.response.send_message(
-          "❌ Founder / Administrator permission required!", ephemeral=True
-      )
-
-    data = self._load_saves()
-    uid = str(user.id)
-    if uid in data:
-      del data[uid]
-      await interaction.response.defer(ephemeral=True)
-      await self._save_data(data)
-      await interaction.followup.send(
-          f"🗑️ Reset all museum data for **{user.display_name}**.",
-          ephemeral=True,
-      )
-    else:
-      await interaction.response.send_message(
-          "ℹ️ That user has no saved data yet.", ephemeral=True
-      )
+    slug = os.path.splitext(os.path.basename(img_path))[0].lower()
+    if slug == clean_q or slug.replace("-", "") == clean_q:
+      return img_path
+  return None
 
 
-class MuseumControlView(discord.ui.View):
+# ==================== 3. INTERACTIVE HELP MENU (/help & a help) ====================
+def build_main_help_embed() -> discord.Embed:
+  embed = discord.Embed(
+      title="📘 ASTRIX — Getting Started & Command Hub",
+      description=(
+          "Welcome to **ASTRIX** — your multi-game character build database"
+          " & idle artifact museum.\nSelect a category below:"
+      ),
+      color=discord.Color.blurple(),
+  )
+  embed.add_field(
+      name="🏛️ Museum Mini-Game",
+      value=(
+          "Excavate signature weapons & gear sets across 5 game worlds and"
+          " earn passive Coins."
+      ),
+      inline=False,
+  )
+  embed.add_field(
+      name="📊 Character Build Guides (5 Games)",
+      value=(
+          "Look up character build sheets for **Genshin Impact**, **Honkai:"
+          " Star Rail**, **Wuthering Waves**, **Zenless Zone Zero**, and"
+          " **Arknights: Endfield**."
+      ),
+      inline=False,
+  )
+  embed.set_footer(text="Supports both Slash (/help) and Prefix (a help / ahelp)")
+  return embed
 
-  def __init__(self, cog: MuseumGame, uid: str):
-    super().__init__(timeout=90)
-    self.cog = cog
+
+class HelpMainView(discord.ui.View):
+
+  def __init__(self, uid: str):
+    super().__init__(timeout=120)
     self.uid = uid
 
   @discord.ui.button(
-      label="Upgrade Museum (+1 Slot)",
-      style=discord.ButtonStyle.primary,
-      emoji="🏛️",
+      label="Museum Mini-Game", style=discord.ButtonStyle.success, emoji="🏛️"
   )
-  async def upgrade_museum(
+  async def game_help(
       self, interaction: discord.Interaction, button: discord.ui.Button
   ):
-    if str(interaction.user.id) !=
+    if str(interaction.user.id) != self.uid:
+      return await interaction.response.send_message(
+          "❌ Run `/help` or `a help` yourself to use this menu!",
+          ephemeral=True,
+      )
+    embed = discord.Embed(
+        title="🏛️ Multiverse Museum — Getting Started",
+        description=(
+            "*Collect signature weapons and relic sets across 5 game worlds"
+            " and build your exhibition.*"
+        ),
+        color=discord.Color.green(),
+    )
+    embed.add_field(
+        name="🚀 First Steps",
+        value=(
+            "1. `/dig` — Send your expedition team out (AFK up to 24h)\n"
+            "2. `/claim` — Collect artifact fragments and ticket revenue\n"
+            "3. `/museum` — View displays, upgrade slots, and auto-optimize\n"
+            "4. `/daily` — Free Coins & 1 fragment every 24h (with streak bonus)\n"
+            "5. `/vote` — Vote every 12h for 500 Coins + 2 fragments"
+        ),
+        inline=False,
+    )
+    embed.add_field(
+        name="📖 Key Terms",
+        value=(
+            "**Fragments (3/3)** — Collect 3 fragments of an item to auto-restore"
+            " and unlock it.\n"
+            "**Character Synergy** — Displaying 2+ items belonging to the same"
+            " character grants **x1.25+** revenue multiplier.\n"
+            "**Duplicate Conversion** — Extra fragments of unlocked items"
+            " automatically convert into **+80 Coins**."
+        ),
+        inline=False,
+    )
+    await interaction.response.edit_message(
+        embed=embed, view=HelpBackView(self.uid)
+    )
+
+  @discord.ui.button(
+      label="Character Build Guides",
+      style=discord.ButtonStyle.primary,
+      emoji="📊",
+  )
+  async def builds_help(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if str(interaction.user.id) != self.uid:
+      return await interaction.response.send_message(
+          "❌ Run `/help` or `a help` yourself to use this menu!",
+          ephemeral=True,
+      )
+    embed = discord.Embed(
+        title="📊 Character Build Guides — Select a Game",
+        description=(
+            "Choose one of the **5 games** below to view lookup commands and"
+            " available character keys:"
+        ),
+        color=discord.Color.blurple(),
+    )
+    await interaction.response.edit_message(
+        embed=embed, view=HelpGameSelectView(self.uid)
+    )
+
+
+class HelpBackView(discord.ui.View):
+
+  def __init__(self, uid: str):
+    super().__init__(timeout=120)
+    self.uid = uid
+
+  @discord.ui.button(
+      label="Back to Main Menu", style=discord.ButtonStyle.secondary, emoji="⬅️"
+  )
+  async def back_main(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if str(interaction.user.id) != self.uid:
+      return await interaction.response.send_message(
+          "❌ Run `/help` or `a help` yourself to use this menu!",
+          ephemeral=True,
+      )
+    await interaction.response.edit_message(
+        embed=build_main_help_embed(), view=HelpMainView(self.uid)
+    )
+
+
+class HelpGameSelectView(discord.ui.View):
+
+  def __init__(self, uid: str):
+    super().__init__(timeout=120)
+    self.uid = uid
+
+    for code, info in GAMES.items():
+      btn = discord.ui.Button(
+          label=info["title"],
+          style=discord.ButtonStyle.primary,
+          emoji=info["emoji"],
+          custom_id=f"help_select_{code}",
+      )
+      btn.callback = self._make_game_callback(code)
+      self.add_item(btn)
+
+    back_btn = discord.ui.Button(
+        label="Back", style=discord.ButtonStyle.secondary, emoji="⬅️"
+    )
+    back_btn.callback = self._back_callback
+    self.add_item(back_btn)
+
+  def _make_game_callback(self, game_code: str):
+    async def callback(interaction: discord.Interaction):
+      if str(interaction.user.id) != self.uid:
+        return await interaction.response.send_message(
+            "❌ Run `/help` or `a help` yourself to use this menu!",
+            ephemeral=True,
+        )
+
+      info = GAMES[game_code]
+      slugs = get_available_characters(game_code)
+
+      if slugs:
+        preview = ", ".join(f"`{s}`" for s in slugs[:35])
+        if len(slugs) > 35:
+          preview += f" ... *(+{len(slugs) - 35} more)*"
+        avail_text = f"**Available Characters ({len(slugs)}):**\n{preview}"
+      else:
+        avail_text = (
+            f"_No build sheets uploaded yet for {info['title']}._\n"
+            f"Example: `/{game_code} {info['example']}` or `a {game_code} {info['example']}`"
+        )
+
+      embed = discord.Embed(
+          title=f"{info['emoji']} {info['title']} — Build Lookup Guide",
+          description="Use Slash or Prefix commands to view a character build:",
+          color=info["color"],
+      )
+      embed.add_field(
+          name="⌨️ Command Syntax",
+          value=(
+              f"• **Slash:** `/{game_code} character:<name>`\n"
+              f"• **Prefix:** `a {game_code} <name>` or `a{game_code} <name>`\n"
+              f"• **Example:** `/{game_code} {info['example']}` or"
+              f" `a {game_code} {info['example']}`"
+          ),
+          inline=False,
+      )
+      embed.add_field(
+          name="📂 Character Keys",
+          value=avail_text,
+          inline=False,
+      )
+      embed.set_footer(text="Click another game below or press Back")
+      await interaction.response.edit_message(embed=embed, view=self)
+
+    return callback
+
+  async def _back_callback(self, interaction: discord.Interaction):
+    if str(interaction.user.id) != self.uid:
+      return await interaction.response.send_message(
+          "❌ Run `/help` or `a help` yourself to use this menu!",
+          ephemeral=True,
+      )
+    await interaction.response.edit_message(
+        embed=build_main_help_embed(), view=HelpMainView(self.uid)
+    )
+
+
+@bot.hybrid_command(
+    name="help",
+    description="Open the interactive ASTRIX guide (Museum & Character Builds)",
+)
+async def help_cmd(ctx: commands.Context):
+  embed = build_main_help_embed()
+  view = HelpMainView(str(ctx.author.id))
+  await ctx.send(embed=embed, view=view)
+
+
+# ==================== 4. CHARACTER BUILD COMMANDS (5 GAMES) ====================
+async def send_build_card(
+    ctx: commands.Context, game_code: str, character: str
+):
+  info = GAMES[game_code]
+  img_path = find_character_image(game_code, character)
+  if not img_path:
+    return await ctx.send(
+        f"❌ Character `{character}` not found in **{info['title']}**.\n"
+        f"Use `/help` or `a help` -> **Character Build Guides** to see all"
+        " available character keys."
+    )
+
+  file_name = os.path.basename(img_path)
+  display_name = os.path.splitext(file_name)[0].replace("-", " ").title()
+  file = discord.File(img_path, filename=file_name)
+  embed = discord.Embed(
+      title=f"{info['emoji']} {display_name} — {info['title']} Build",
+      color=info["color"],
+  )
+  embed.set_image(url=f"attachment://{file_name}")
+  await ctx.send(embed=embed, file=file)
+
+
+@bot.hybrid_command(name="gi", description="Look up a Genshin Impact character build")
+@app_commands.describe(character="Character name (e.g., hutao, furina)")
+async def gi_cmd(ctx: commands.Context, *, character: str):
+  await send_build_card(ctx, "gi", character)
+
+
+@bot.hybrid_command(name="hsr", description="Look up a Honkai: Star Rail character build")
+@app_commands.describe(character="Character name (e.g., sunday, robin, saber)")
+async def hsr_cmd(ctx: commands.Context, *, character: str):
+  await send_build_card(ctx, "hsr", character)
+
+
+@bot.hybrid_command(name="wuwa", description="Look up a Wuthering Waves character build")
+@app_commands.describe(character="Character name (e.g., changli, jinshi)")
+async def wuwa_cmd(ctx: commands.Context, *, character: str):
+  await send_build_card(ctx, "wuwa", character)
+
+
+@bot.hybrid_command(name="zzz", description="Look up a Zenless Zone Zero character build")
+@app_commands.describe(character="Character name (e.g., miyabi, ellen)")
+async def zzz_cmd(ctx: commands.Context, *, character: str):
+  await send_build_card(ctx, "zzz", character)
+
+
+@bot.hybrid_command(name="ae", description="Look up an Arknights: Endfield character build")
+@app_commands.describe(character="Character name (e.g., perlica, chenqianyu)")
+async def ae_cmd(ctx: commands.Context, *, character: str):
+  await send_build_card(ctx, "ae", character)
+
+
+# ==================== 5. STARTUP & COG LOADING ====================
+@bot.event
+async def setup_hook():
+  if os.path.exists("museum_cog.py"):
+    await bot.load_extension("museum_cog")
+    print("[ASTRIX] Loaded museum_cog successfully.")
+  await bot.tree.sync()
+  print("[ASTRIX] Slash commands synced globally.")
+
+
+@bot.event
+async def on_ready():
+  print(f"[ASTRIX] Logged in as {bot.user} (ID: {bot.user.id})")
+
+
+if __name__ == "__main__":
+  threading.Thread(target=run_web, daemon=True).start()
+  token = os.getenv("DISCORD_TOKEN")
+  if not token:
+    raise RuntimeError("DISCORD_TOKEN environment variable is missing!")
+  bot.run(token)
