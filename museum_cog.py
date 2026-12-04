@@ -609,10 +609,10 @@ class MuseumGame(commands.Cog):
 
     if player["started"]:
       return await ctx.send(
-          f"👋 Welcome back, **{ctx.author.display_name}**! You already claimed"
-          " your Starter Gift.\nUse `a dig` (or `/dig`) to start an"
-          " expedition, and `a museum` (or `/museum`) to manage your"
-          " collection!"
+          f"👋 Welcome back, **{ctx.author.display_name}**! You have already"
+          " claimed your Starter Gift.\nUse `a dig` (or `/dig`) to start an"
+          " expedition, `a index` to browse collectible items, and `a museum`"
+          " to manage your displays!"
       )
 
     await ctx.defer()
@@ -628,8 +628,8 @@ class MuseumGame(commands.Cog):
     embed = discord.Embed(
         title="🌱 Welcome to Multiverse Museum!",
         description=(
-            f"Your curator license is now active, **{ctx.author.display_name}**!"
-            " Here is your **Starter Gift** & quick guide:"
+            f"Your curator profile is now active, **{ctx.author.display_name}**!"
+            " Here is your **Starter Gift** and clear next steps:"
         ),
         color=discord.Color.green(),
     )
@@ -642,20 +642,82 @@ class MuseumGame(commands.Cog):
         inline=False,
     )
     embed.add_field(
-        name="🚀 First Steps (Supports both `/command` and `a command`)",
+        name="🚀 What to Do Next (use `/command` or `a command`)",
         value=(
             "1. `a dig` — Send your expedition team out (AFK up to 24h)\n"
-            "2. `a claim` — Collect artifact fragments and ticket revenue\n"
-            "3. `a museum` — View displays, upgrade slots, and auto-optimize\n"
-            "4. `a daily` — Claim free Coins & 1 fragment every 24h\n"
-            "5. `a vote` — Vote every 12h for 500 Coins + 2 fragments"
+            "2. `a claim` — Collect earned Coins and excavated fragments\n"
+            "3. `a index` — View all collectible weapons, gear sets, and your"
+            " progress\n"
+            "4. `a museum` — Check displays, upgrade levels, and auto-optimize"
+            " Synergy\n"
+            "5. `a daily` & `a vote` — Claim bonus Coins and fragments every"
+            " 24h / 12h"
         ),
         inline=False,
     )
     embed.set_footer(
-        text="Tip: Use 'a help' anytime to view character build guides too!"
+        text="Tip: Use 'a help' anytime for full guides or character build lookups."
     )
     await ctx.send(embed=embed)
+
+  # ==================== COMMAND INDEX: /index & a index ====================
+  @commands.hybrid_command(
+      name="index",
+      description=(
+          "Browse all collectible weapons, gear sets, and your collection"
+          " progress"
+      ),
+  )
+  async def item_index(self, ctx: commands.Context):
+    total_items = len(self.artifact_pool)
+    total_weapons = sum(
+        1 for v in self.artifact_pool.values() if v.get("type") == "Weapon"
+    )
+    total_sets = sum(
+        1 for v in self.artifact_pool.values() if v.get("type") == "Gear Set"
+    )
+
+    data = self._load_saves()
+    player = self._get_player(str(ctx.author.id), data)
+
+    embed = discord.Embed(
+        title="📚 ASTRIX — Artifact & Item Index",
+        description=(
+            "Explore **what items exist to collect in the game** and **your"
+            " current collection progress**:\n\n"
+            "• **⚔️ Weapons:** View collectible signature weapons & related"
+            " characters\n"
+            "• **🛡️ Gear Sets:** View collectible gear sets & boost **Character"
+            " Synergy**\n"
+            "• **🧩 My Progress:** Track held fragments (`x/3`) and restored"
+            " items"
+        ),
+        color=discord.Color.blurple(),
+    )
+    embed.add_field(
+        name="📊 Database Overview",
+        value=(
+            f"• Total Collectible Items: **{total_items}** (`{total_weapons}`"
+            f" Weapons • `{total_sets}` Gear Sets)\n"
+            f"• Your Progress: **{len(player['completed'])}/{total_items}**"
+            f" Unlocked | **{len(player['fragments'])}** Fragment Types Held"
+        ),
+        inline=False,
+    )
+    embed.add_field(
+        name="🧭 How to Use This Index",
+        value=(
+            "1. Click **Weapons** or **Gear Sets** to see item names, games,"
+            " and status (`✅ Unlocked` or `🧩 x/3`).\n"
+            "2. Run `a dig` -> wait -> `a claim` to gather fragments; reaching"
+            " **3/3** restores the item automatically.\n"
+            "3. Open `a museum` to upgrade display slots and click"
+            " **Auto-Optimize Displays** for higher Synergy."
+        ),
+        inline=False,
+    )
+    view = ItemIndexView(self, str(ctx.author.id))
+    await ctx.send(embed=embed, view=view)
 
   # ==================== COMMAND 1: /dig & a dig ====================
   @commands.hybrid_command(
@@ -664,7 +726,9 @@ class MuseumGame(commands.Cog):
   )
   async def dig(self, ctx: commands.Context):
     if not self.artifact_pool:
-      return await ctx.send("❌ No character data found in the game folders!")
+      return await ctx.send(
+          "❌ No character or artifact data found in the game folders!"
+      )
 
     data = self._load_saves()
     uid = str(ctx.author.id)
@@ -685,8 +749,8 @@ class MuseumGame(commands.Cog):
 
     await ctx.send(
         "🧭 **Expedition Started!** Your excavation team (Lv."
-        f" {player['dig_lv']}) has set off across the multiverse.\nFeel free to"
-        " close Discord and come back in **6–24 hours** with `a claim` (or"
+        f" {player['dig_lv']}) is now excavating across the multiverse.\nYou"
+        " can close Discord and return in **6–24 hours** with `a claim` (or"
         " `/claim`) to collect your loot!"
     )
 
@@ -772,8 +836,8 @@ class MuseumGame(commands.Cog):
 
     embed.set_footer(
         text=(
-            "Use 'a dig' to start a new run | 'a museum' to upgrade & arrange"
-            " displays"
+            "Use 'a dig' for a new run | 'a index' for progress | 'a museum'"
+            " to upgrade"
         )
     )
     await ctx.send(embed=embed)
@@ -966,7 +1030,8 @@ class MuseumGame(commands.Cog):
         name="📚 Multiverse Collection Progress",
         value=(
             f"Restored: **{len(player['completed'])} /"
-            f" {len(self.artifact_pool)}** artifacts"
+            f" {len(self.artifact_pool)}** artifacts *(Browse all via `a"
+            " index`)*"
         ),
         inline=False,
     )
@@ -1070,9 +1135,170 @@ class MuseumGame(commands.Cog):
       del data[uid]
       await ctx.defer()
       await self._save_data(data)
-      await ctx.send(f"🗑️ Reset all museum data for **{user.display_name}**.")
+      await ctx.send(
+          f"🗑️ Reset all museum data for **{user.display_name}**."
+      )
     else:
       await ctx.send("ℹ️ That user has no saved data yet.")
+
+
+class ItemIndexView(discord.ui.View):
+
+  def __init__(self, cog: MuseumGame, uid: str):
+    super().__init__(timeout=120)
+    self.cog = cog
+    self.uid = uid
+
+  async def _check_owner(self, interaction: discord.Interaction) -> bool:
+    if str(interaction.user.id) != self.uid:
+      await interaction.response.send_message(
+          "❌ Please run `/index` or `a index` to open your own index!",
+          ephemeral=True,
+      )
+      return False
+    return True
+
+  def _build_category_embed(
+      self,
+      item_type: str,
+      title: str,
+      desc: str,
+      color: discord.Color,
+  ) -> discord.Embed:
+    data = self.cog._load_saves()
+    player = self.cog._get_player(self.uid, data)
+
+    matched_items = [
+        (name, info)
+        for name, info in self.cog.artifact_pool.items()
+        if info.get("type") == item_type
+    ]
+    matched_items.sort(key=lambda x: (x[1].get("game", ""), x[0]))
+
+    embed = discord.Embed(title=title, description=desc, color=color)
+
+    if not matched_items:
+      embed.add_field(
+          name="📭 No Items Found",
+          value=(
+              "There are currently no items in this category. Check your"
+              " `.json` or `.png` character files inside the game folders."
+          ),
+          inline=False,
+      )
+      return embed
+
+    lines = []
+    for name, info in matched_items[:25]:
+      game = info.get("game", "?")
+      owners = ", ".join(info.get("owners", [])[:2]) or "Unknown"
+      if name in player["completed"]:
+        status = "✅ Unlocked"
+      else:
+        frag = player["fragments"].get(name, 0)
+        status = f"🧩 {frag}/3"
+      lines.append(f"• **{name}** `[{game}]` — *{owners}* • `{status}`")
+
+    extra_note = (
+        f"\n*Showing first 25/{len(matched_items)} items.*"
+        if len(matched_items) > 25
+        else ""
+    )
+    embed.add_field(
+        name=f"📜 Collectible List ({len(matched_items)} items)",
+        value="\n".join(lines) + extra_note,
+        inline=False,
+    )
+    embed.set_footer(
+        text="Tip: Reach 3/3 fragments to unlock automatically; display matching owners for Synergy."
+    )
+    return embed
+
+  @discord.ui.button(
+      label="Weapons", style=discord.ButtonStyle.primary, emoji="⚔️"
+  )
+  async def weapons_btn(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await self._check_owner(interaction):
+      return
+    embed = self._build_category_embed(
+        item_type="Weapon",
+        title="⚔️ Item Index — Weapons",
+        desc=(
+            "All collectible weapons/ armaments in the database. Reach **3/3"
+            " fragments** to restore and unlock."
+        ),
+        color=discord.Color.gold(),
+    )
+    await interaction.response.edit_message(embed=embed, view=self)
+
+  @discord.ui.button(
+      label="Gear Sets", style=discord.ButtonStyle.primary, emoji="🛡️"
+  )
+  async def sets_btn(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await self._check_owner(interaction):
+      return
+    embed = self._build_category_embed(
+        item_type="Gear Set",
+        title="🛡️ Item Index — Gear Sets",
+        desc=(
+            "All collectible gear/relic sets in the database. Display items"
+            " sharing a character to boost **Synergy**."
+        ),
+        color=discord.Color.teal(),
+    )
+    await interaction.response.edit_message(embed=embed, view=self)
+
+  @discord.ui.button(
+      label="My Progress", style=discord.ButtonStyle.success, emoji="🧩"
+  )
+  async def progress_btn(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await self._check_owner(interaction):
+      return
+    data = self.cog._load_saves()
+    player = self.cog._get_player(self.uid, data)
+
+    embed = discord.Embed(
+        title="🧩 Your Collection Progress",
+        description=(
+            "Track fragments in restoration (`x/3`), unlocked items, and"
+            " overall collection completion."
+        ),
+        color=discord.Color.green(),
+    )
+
+    frag_lines = [
+        f"• **{k}** `[{self.cog.artifact_pool.get(k, {}).get('game', '?')}]`:"
+        f" **{v}/3**"
+        for k, v in list(player["fragments"].items())[:15]
+    ]
+    embed.add_field(
+        name=f"📦 Fragments Held ({len(player['fragments'])} types)",
+        value=(
+            "\n".join(frag_lines)
+            or "_No fragments held yet. Use `a dig` then `a claim` to excavate!_"
+        ),
+        inline=False,
+    )
+
+    comp_lines = [
+        f"• **{k}** `[{self.cog.artifact_pool.get(k, {}).get('game', '?')}]`"
+        for k in player["completed"][-15:]
+    ]
+    embed.add_field(
+        name=(
+            f"🏛️ Unlocked Items ({len(player['completed'])} /"
+            f" {len(self.cog.artifact_pool)})"
+        ),
+        value="\n".join(comp_lines) or "_No items unlocked yet._",
+        inline=False,
+    )
+    await interaction.response.edit_message(embed=embed, view=self)
 
 
 class MuseumControlView(discord.ui.View):
