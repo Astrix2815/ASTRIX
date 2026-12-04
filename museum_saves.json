@@ -1,14 +1,17 @@
 {
   "918815309547307009": {
-    "coins": 500,
+    "coins": 1500,
     "museum_lv": 1,
     "dig_lv": 1,
     "dig_start": "2026-12-04T12:07:09.929438",
-    "started": false,
+    "started": true,
     "last_daily": null,
     "daily_streak": 0,
     "last_vote": null,
-    "fragments": {},
+    "fragments": {
+      "Laevatain's Protocol Gear": 1,
+      "Endministrator's Protocol Gear": 1
+    },
     "completed": [],
     "displayed": []
   }
