@@ -9,6 +9,74 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+# Bảng ánh xạ tên file ảnh rút gọn sang tên chuẩn & trang bị đặc trưng
+KNOWN_CHAR_DATA = {
+    # --- HONKAI: STAR RAIL ---
+    "acheron": ("Acheron", ["Along the Passing Shore", "Good Night and Sleep Well"], ["Pioneer Diver of Dead Waters", "Izumo Gensei and Takama Divine Realm"]),
+    "aglaea": ("Aglaea", ["Time Woven Into Gold", "Sweat Now, Cry Less"], ["Hero of Triumphant Song", "The Wondrous BananAmusement Park"]),
+    "aha": ("Aeon ★ Aha", ["Upon the First Echo of \"Aha\"", "Mushy Shroomy's Adventures"], ["Dreamlit Actor", "God's Moment of Joy"]),
+    "anaxa": ("Anaxa", ["Life Should Be Cast to Flames", "Eternal Calculus"], ["Scholar Lost in Erudition", "Rutilant Arena"]),
+    "archer": ("Archer", ["The Hell Where Ideals Burn", "The Finale of a Lie"], ["Genius of Brilliant Stars", "Rutilant Arena"]),
+    "argenti": ("Argenti", ["An Instant Before A Gaze", "Today Is Another Peaceful Day"], ["Scholar Lost in Erudition", "Sigonia, the Unclaimed Desolation"]),
+    "ashveil": ("Ashveil", ["The Finale of a Lie", "Baptism of Pure Thought"], ["The Ashblazing Grand Duke", "Duran, Dynasty of Running Wolves"]),
+    "aventurine": ("Aventurine", ["Inherently Unjust Destiny", "Moment of Victory"], ["Self-Enshrouded Recluse", "Broken Keel"]),
+    "blackswan": ("Black Swan", ["Reforged Remembrance", "Eyes of the Prey"], ["Prisoner in Deep Confinement", "Revelry by the Sea"]),
+    "blade": ("Blade", ["Flame of Blood, Blaze My Path", "The Unreachable Side"], ["Longevous Disciple", "Bone Collection's Serene Demesne"]),
+    "boothill": ("Boothill", ["Sailing Towards A Second Life", "Shadowed by Night"], ["Iron Cavalry Against the Scourge", "Talia: Kingdom of Banditry"]),
+    "bronya": ("Bronya", ["A Grounded Ascent", "But the Battle Isn't Over"], ["Sacerdos' Relived Ordeal", "Broken Keel"]),
+    "castorice": ("Castorice", ["Make Farewells More Beautiful", "Sweat Now, Cry Less"], ["Poet of Mourning Collapse", "Bone Collection's Serene Demesne"]),
+    "cerydra": ("Cerydra", ["Epoch Etched in Golden Blood", "Dance! Dance! Dance!"], ["Sacerdos' Relived Ordeal", "Lushaka, the Sunken Seas"]),
+    "cipher": ("Cipher", ["Lies Dance on the Breeze", "Resolution Shines As Pearls of Sweat"], ["Pioneer Diver of Dead Waters", "Lushaka, the Sunken Seas"]),
+    "cyrene": ("Cyrene", ["This Love, Forever", "Victory In a Blink"], ["World-Remaking Deliverer", "Amphoreus, The Eternal Land"]),
+    "danhengil": ("Dan Heng • Imbibitor Lunae", ["Brighter Than the Sun", "On the Fall of an Aeon"], ["Scholar Lost in Erudition", "Rutilant Arena"]),
+    "danhengpt": ("Dan Heng • Permansor Terrae", ["Though Worlds Apart", "Texture of Memories"], ["Self-Enshrouded Recluse", "Lushaka, the Sunken Seas"]),
+    "elation": ("Trailblazer (Elation)", ["When She Decided to See", "Tomorrow, Together"], ["Dreamlit Actor", "Punklorde Stage Zero"]),
+    "evan": ("Evanescia", ["Until the Flowers Bloom Again", "Elation Brimming With Blessings"], ["Ever-Glorious Magical Girl", "Punklorde Stage Zero"]),
+    "evernight": ("Evernight", ["To Evernight's Stars", "Memory's Curtain Never Falls"], ["World-Remaking Deliverer", "Bone Collection's Serene Demesne"]),
+    "feixiao": ("Feixiao", ["I Venture Forth to Hunt", "Cruising in the Stellar Sea"], ["The Wind-Soaring Valorous", "Duran, Dynasty of Running Wolves"]),
+    "firefly": ("Firefly", ["Whereabouts Should Dreams Rest", "On the Fall of an Aeon"], ["Iron Cavalry Against the Scourge", "Forge of the Kalpagni Lantern"]),
+    "fugue": ("Fugue", ["Long Road Leads Home", "Resolution Shines As Pearls of Sweat"], ["Iron Cavalry Against the Scourge", "Forge of the Kalpagni Lantern"]),
+    "fuxuan": ("Fu Xuan", ["She Already Shut Her Eyes", "Texture of Memories"], ["Longevous Disciple", "Broken Keel"]),
+    "gilamesh": ("Gilgamesh", ["I Am As You Behold", "A Thankless Coronation"], ["Scholar Lost in Erudition", "Inert Salsotto"]),
+    "harmony": ("Trailblazer (Harmony)", ["Past Self in Mirror", "Memories of the Past"], ["Watchmaker, Master of Dream Machinations", "Talia: Kingdom of Banditry"]),
+    "himeko": ("Himeko", ["Before Dawn", "Night on the Milky Way"], ["The Ashblazing Grand Duke", "Sigonia, the Unclaimed Desolation"]),
+    "himekonova": ("Himeko • Nova", ["A Star That Lights the Night", "Into the Unreachable Veil"], ["Scholar Lost in Erudition", "Rutilant Arena"]),
+    "huohuo": ("Huohuo", ["Night of Fright", "Shared Feeling"], ["Warrior Goddess of Sun and Thunder", "Lushaka, the Sunken Seas"]),
+    "hyacine": ("Hyacine", ["Long May Rainbows Adorn the Sky", "Memory's Curtain Never Falls"], ["Warrior Goddess of Sun and Thunder", "Giant Tree of Rapt Brooding"]),
+    "hysilens": ("Hysilens", ["Why Does the Ocean Sing", "Reforged Remembrance"], ["Prisoner in Deep Confinement", "Revelry by the Sea"]),
+    "jade": ("Jade", ["Yet Hope Is Priceless", "Eternal Calculus"], ["The Ashblazing Grand Duke", "Sigonia, the Unclaimed Desolation"]),
+    "jiaoqiu-hsr": ("Jiaoqiu", ["Those Many Springs", "Eyes of the Prey"], ["Prisoner in Deep Confinement", "Lushaka, the Sunken Seas"]),
+    "jingliu": ("Jingliu", ["I Shall Be My Own Sword", "Flame of Blood, Blaze My Path"], ["Scholar Lost in Erudition", "Bone Collection's Serene Demesne"]),
+    "jingyuan": ("Jing Yuan", ["Before Dawn", "Today Is Another Peaceful Day"], ["The Ashblazing Grand Duke", "The Wondrous BananAmusement Park"]),
+    "kafka": ("Kafka", ["Why Does the Ocean Sing", "Patience Is All You Need"], ["Prisoner in Deep Confinement", "Revelry by the Sea"]),
+    "lingsha": ("Lingsha", ["Scent Alone Stays True", "What Is Real?"], ["Iron Cavalry Against the Scourge", "Forge of the Kalpagni Lantern"]),
+    "luocha": ("Luocha", ["Echoes of the Coffin", "Multiplication"], ["Warrior Goddess of Sun and Thunder", "Giant Tree of Rapt Brooding"]),
+    "mblade": ("Mortenax Blade", ["Reforged in Hellfire", "Lies Dance on the Breeze"], ["Pioneer Diver of Dead Waters", "Duran, Dynasty of Running Wolves"]),
+    "mydei": ("Mydei", ["Flame of Blood, Blaze My Path", "Ninja Record: Sound Hunt"], ["Scholar Lost in Erudition", "Bone Collection's Serene Demesne"]),
+    "pearl": ("Pearl", ["Colors for Tomorrow", "When She Decided to See"], ["Dreamlit Actor", "Broken Keel"]),
+    "phainon": ("Phainon", ["Thus Burns the Dawn", "On the Fall of an Aeon"], ["Wavestrider Captain", "Arcadia of Woven Dreams"]),
+    "rappa": ("Rappa", ["Ninjutsu Inscription: Dazzling Evilbreaker", "After the Charmony Fall"], ["Iron Cavalry Against the Scourge", "Talia: Kingdom of Banditry"]),
+    "remembrance": ("Trailblazer (Remembrance)", ["This Love, Forever", "Victory In a Blink"], ["Sacerdos' Relived Ordeal", "Amphoreus, The Eternal Land"]),
+    "rin": ("Rin Tohsaka", ["Flickering Stars", "Into the Unreachable Veil"], ["Genius of Brilliant Stars", "Rutilant Arena"]),
+    "robin": ("Robin", ["Flowing Nightglow", "For Tomorrow's Journey"], ["Musketeer of Wild Wheat", "Lushaka, the Sunken Seas"]),
+    "robinsummer": ("Robin • Summeretto", ["Rise and Sing", "Long May Rainbows Adorn the Sky"], ["Sacerdos' Relived Ordeal", "Amphoreus, The Eternal Land"]),
+    "ruanmei": ("Ruan Mei", ["Past Self in Mirror", "Memories of the Past"], ["Watchmaker, Master of Dream Machinations", "Subspace ASC Center"]),
+    "saber": ("Saber", ["A Thankless Coronation", "I Am As You Behold"], ["Wavestrider Captain", "Rutilant Arena"]),
+    "seele": ("Seele", ["In the Night", "Cruising in the Stellar Sea"], ["Genius of Brilliant Stars", "Rutilant Arena"]),
+    "silverwolf": ("Silver Wolf", ["Lies Dance on the Breeze", "Incessant Rain"], ["Eagle of Twilight Line", "Lushaka, the Sunken Seas"]),
+    "sparkle": ("Sparkle", ["Earthly Escapade", "Dance! Dance! Dance!"], ["Sacerdos' Relived Ordeal", "Lushaka, the Sunken Seas"]),
+    "sparxie": ("Sparxie", ["Dazzled by a Flowery World", "Today's Good Luck"], ["Ever-Glorious Magical Girl", "Punklorde Stage Zero"]),
+    "sunday": ("Sunday", ["A Grounded Ascent", "But the Battle Isn't Over"], ["Sacerdos' Relived Ordeal", "Lushaka, the Sunken Seas"]),
+    "sw999": ("Silver Wolf Lv.999", ["Lies Dance on the Breeze", "Before the Tutorial Mission Starts"], ["Genius of Brilliant Stars", "Punklorde Stage Zero"]),
+    "theherta": ("The Herta", ["Into the Unreachable Veil", "Today Is Another Peaceful Day"], ["Scholar Lost in Erudition", "Izumo Gensei and Takama Divine Realm"]),
+    "tribbie": ("Tribbie", ["If Time Were a Flower", "Dance! Dance! Dance!"], ["Poet of Mourning Collapse", "Bone Collection's Serene Demesne"]),
+    "waveflair": ("Aventurine • Waveflair", ["Summer Rides the Surf", "Today's Good Luck"], ["Ever-Glorious Magical Girl", "Punklorde Stage Zero"]),
+    "welt": ("Welt", ["Lies Dance on the Breeze", "In the Name of the World"], ["Pioneer Diver of Dead Waters", "Izumo Gensei and Takama Divine Realm"]),
+    "yanqing": ("Yanqing", ["The Finale of a Lie", "Sleep Like the Dead"], ["Scholar Lost in Erudition", "Rutilant Arena"]),
+    "yaoguang": ("Yao Guang", ["When She Decided to See", "Elation Brimming With Blessings"], ["Diviner of Distant Reach", "Lushaka, the Sunken Seas"]),
+    "yunli": ("Yunli", ["Dance at Sunset", "On the Fall of an Aeon"], ["The Wind-Soaring Valorous", "Duran, Dynasty of Running Wolves"]),
+}
+
 
 class MuseumGame(commands.Cog):
 
@@ -16,14 +84,11 @@ class MuseumGame(commands.Cog):
     self.bot = bot
     self.save_file = "museum_saves.json"
 
-    # GitHub sync configuration from Render Environment Variables
     self.gh_token = os.getenv("GITHUB_TOKEN")
-    self.gh_repo = os.getenv(
-        "GITHUB_REPO", "chillchill1825-png/ASTRIX"
-    )
+    self.gh_repo = os.getenv("GITHUB_REPO", "chillchill1825-png/ASTRIX")
     self.gh_branch = os.getenv("GITHUB_BRANCH", "main")
 
-    # Scan all character JSON files across the 5 game folders
+    # Tự động quét cả file ảnh (.png) lẫn file .json trong 5 thư mục game
     self.char_data = self._load_all_characters()
     self.artifact_pool = self._build_artifact_pool()
     print(
@@ -32,39 +97,63 @@ class MuseumGame(commands.Cog):
     )
 
   def _load_all_characters(self):
-    """Automatically scan all .json files inside ae, gi, hsr, wuwa, zzz folders."""
+    """Tự động quét mọi file .png và .json trong ae, gi, hsr, wuwa, zzz."""
     all_chars = []
+    seen_keys = set()
     game_folders = ["ae", "gi", "hsr", "wuwa", "zzz"]
 
     for folder in game_folders:
       if not os.path.exists(folder):
         continue
+
+      # 1. Đọc từ file JSON nếu có
       for file_path in glob.glob(
           os.path.join(folder, "**", "*.json"), recursive=True
       ):
         try:
           with open(file_path, "r", encoding="utf-8") as f:
             content = json.load(f)
-            if isinstance(content, list):
-              for item in content:
-                if isinstance(item, dict):
-                  item.setdefault("game", folder)
-                  all_chars.append(item)
-            elif isinstance(content, dict):
-              content.setdefault("game", folder)
-              all_chars.append(content)
+            items = content if isinstance(content, list) else [content]
+            for item in items:
+              if isinstance(item, dict) and item.get("name"):
+                item.setdefault("game", folder)
+                all_chars.append(item)
+                seen_keys.add(f"{folder}:{item['name'].lower()}")
         except Exception as e:
-          print(f"[MuseumGame] Skipped invalid file {file_path}: {e}")
+          print(f"[MuseumGame] Skipped invalid JSON {file_path}: {e}")
+
+      # 2. Tự động đọc từ chính các file ảnh .png đang có sẵn trên GitHub
+      for img_path in glob.glob(
+          os.path.join(folder, "**", "*.png"), recursive=True
+      ):
+        slug = os.path.splitext(os.path.basename(img_path))[0].lower()
+        if slug in KNOWN_CHAR_DATA:
+          char_name, weapons, sets = KNOWN_CHAR_DATA[slug]
+        else:
+          # Với Arknights: Endfield (ae) hoặc nhân vật mới chỉ có ảnh .png
+          char_name = slug.replace("-", " ").title()
+          weapons = [f"{char_name}'s Signature Armament"]
+          sets = [f"{char_name}'s Protocol Gear"]
+
+        key = f"{folder}:{char_name.lower()}"
+        if key not in seen_keys:
+          seen_keys.add(key)
+          all_chars.append({
+              "game": folder,
+              "name": char_name,
+              "weapons": weapons,
+              "sets": sets,
+          })
+
     return all_chars
 
   def _build_artifact_pool(self):
-    """Extract all weapons and gear/relic sets from JSON to build the artifact pool."""
+    """Trích xuất toàn bộ vũ khí & trang bị làm kho cổ vật."""
     pool = {}
     for char in self.char_data:
       game = str(char.get("game", "unknown")).upper()
       owner = str(char.get("name", "Unknown")).strip()
 
-      # Read weapons list
       for w in char.get("weapons", []):
         w_name = (
             str(w).strip()
@@ -83,7 +172,6 @@ class MuseumGame(commands.Cog):
         elif owner not in pool[w_name]["owners"]:
           pool[w_name]["owners"].append(owner)
 
-      # Read sets list (supports {"name": "...", "pieces": 4} or string)
       for s in char.get("sets", []):
         s_name = (
             str(s.get("name", "")).strip()
@@ -113,7 +201,6 @@ class MuseumGame(commands.Cog):
       return {}
 
   async def _save_data(self, data: dict):
-    """Save locally and push to GitHub so progress persists across Render restarts."""
     with open(self.save_file, "w", encoding="utf-8") as f:
       json.dump(data, f, ensure_ascii=False, indent=2)
 
@@ -160,21 +247,19 @@ class MuseumGame(commands.Cog):
     if user_id not in data:
       data[user_id] = {
           "coins": 500,
-          "museum_lv": 1,  # Max display slots = museum_lv + 2
-          "dig_lv": 1,     # Increases fragment drop rate per hour
+          "museum_lv": 1,
+          "dig_lv": 1,
           "dig_start": None,
           "fragments": {},
           "completed": [],
           "displayed": [],
       }
-    # Keep only valid items currently present in the artifact pool
     data[user_id]["displayed"] = [
         i for i in data[user_id]["displayed"] if i in self.artifact_pool
     ]
     return data[user_id]
 
   def _calculate_synergy(self, displayed_items: list) -> float:
-    """Grants x1.25+ bonus if 2 or more artifacts belonging to the same character are displayed."""
     owner_counts = {}
     for item in displayed_items:
       info = self.artifact_pool.get(item)
@@ -250,7 +335,7 @@ class MuseumGame(commands.Cog):
     elapsed_hours = (datetime.now() - start_dt).total_seconds() / 3600
     capped_hours = min(elapsed_hours, 24.0)
 
-    if capped_hours < 0.08:  # Minimum ~5 minutes
+    if capped_hours < 0.08:
       return await interaction.response.send_message(
           "⏳ Your team just departed less than 5 minutes ago. Check back"
           " later!",
@@ -259,7 +344,6 @@ class MuseumGame(commands.Cog):
 
     await interaction.response.defer()
 
-    # 1. Calculate museum ticket revenue + expedition coins
     synergy = self._calculate_synergy(player["displayed"])
     hourly_income = (50 + len(player["displayed"]) * 45) * synergy + player[
         "dig_lv"
@@ -267,7 +351,6 @@ class MuseumGame(commands.Cog):
     earned_coins = int(hourly_income * capped_hours)
     player["coins"] += earned_coins
 
-    # 2. Calculate dropped artifact fragments
     num_drops = max(1, int((capped_hours / 2.0) * (1 + player["dig_lv"] * 0.25)))
     all_items = list(self.artifact_pool.keys())
     dropped_names = random.choices(all_items, k=num_drops)
