@@ -610,7 +610,7 @@ class MuseumGame(commands.Cog):
         bonus += 0.25 * (count - 1)
     return round(bonus, 2)
 
-  def _format_cooldown(self, iso_str: str | None, hours_limit: int) -> str:
+  def _format_cooldown(self, iso_str, hours_limit: int) -> str:
     if not iso_str:
       return "✅ Ready now"
     last_dt = datetime.fromisoformat(iso_str)
@@ -623,72 +623,6 @@ class MuseumGame(commands.Cog):
     mins, _ = divmod(remainder, 60)
     return f"⏳ {hrs}h {mins}m left"
 
-  # ==================== /help & a help ====================
-  @commands.hybrid_command(
-      name="help",
-      description="Show Multiverse Museum goals, gameplay loop, and commands",
-  )
-  async def help_museum(self, ctx: commands.Context):
-    total_all = len(self.artifact_pool)
-    total_w = len(self._weapons_cache)
-    total_s = len(self._sets_cache)
-
-    embed = discord.Embed(
-        title="🏛️ ASTRIX — Multiverse Museum Guide",
-        description=(
-            "Collect fragments across games, restore full items, boost"
-            " character **Synergy**, and upgrade your museum."
-        ),
-        color=discord.Color.blurple(),
-    )
-    embed.add_field(
-        name="🎯 Goals & What to Do",
-        value=(
-            "• **Main Goal:** Unlock all obtainable items across the game"
-            f" (**{total_all}** total: `{total_w}` Weapons • `{total_s}` Gear"
-            " Sets).\n"
-            "• **How to Play:** Send expeditions (`a dig` -> `a claim`), claim"
-            " `a daily` / `a vote`, reach **3/3 fragments** to restore items"
-            " automatically, and display them in `a museum`.\n"
-            "• **Synergy & Coins:** Displaying items sharing character owners"
-            " increases **Synergy (`x1.0+`)** for higher hourly Coins when"
-            " claiming; duplicate fragments grant **+80 Coins**."
-        ),
-        inline=False,
-    )
-    embed.add_field(
-        name="📜 Index, Progress, Inventory & Balance",
-        value=(
-            "• `a index` (`/index`) — View **all obtainable items** in the"
-            " game\n"
-            "• `a progress` (`/progress`) — Check **restoration progress** & `x/3`"
-            " fragments\n"
-            "• `a inv` / `a inventory` (`/inventory`) — View **your bag**,"
-            " unlocked items & displayed slots\n"
-            "• `a bal` / `a balance` (`/balance`) — View **Coins**, levels,"
-            " Synergy, income rate & cooldowns"
-        ),
-        inline=False,
-    )
-    embed.add_field(
-        name="⛏️ Expedition, Rewards & Museum",
-        value=(
-            "• `a start` (`/start`) — Claim **Starter Gift** (+1,000 Coins & 2"
-            " fragments)\n"
-            "• `a dig` (`/dig`) — Start AFK expedition (up to **24h**)\n"
-            "• `a claim` (`/claim`) — Collect earned **Coins** & **fragments**\n"
-            "• `a daily` (`/daily`) — Daily Coins + streak bonus + 1 fragment"
-            " (24h)\n"
-            "• `a vote` (`/vote`) — Vote for ASTRIX for Coins + 2 fragments"
-            " (12h)\n"
-            "• `a museum` (`/museum`) — Upgrade **Museum Lv.** / **Team Lv.**"
-            " & **Auto-Optimize Displays**"
-        ),
-        inline=False,
-    )
-    await ctx.send(embed=embed)
-
-  # ==================== /start & a start ====================
   @commands.hybrid_command(
       name="start",
       description=(
@@ -749,7 +683,6 @@ class MuseumGame(commands.Cog):
     )
     await ctx.send(embed=embed)
 
-  # ==================== /index & a index ====================
   @commands.hybrid_command(
       name="index",
       description="View all obtainable items across the game",
@@ -760,7 +693,6 @@ class MuseumGame(commands.Cog):
     )
     await ctx.send(embed=view.build_embed(), view=view)
 
-  # ==================== /progress & a progress ====================
   @commands.hybrid_command(
       name="progress",
       description="View your collection restoration progress across the game",
@@ -816,7 +748,6 @@ class MuseumGame(commands.Cog):
     )
     await ctx.send(embed=embed)
 
-  # ==================== /inventory & a inventory / a inv ====================
   @commands.hybrid_command(
       name="inventory",
       aliases=["inv"],
@@ -872,7 +803,6 @@ class MuseumGame(commands.Cog):
     )
     await ctx.send(embed=embed)
 
-  # ==================== /balance & a balance / a bal ====================
   @commands.hybrid_command(
       name="balance",
       aliases=["bal"],
@@ -936,7 +866,6 @@ class MuseumGame(commands.Cog):
     )
     await ctx.send(embed=embed)
 
-  # ==================== /dig & a dig ====================
   @commands.hybrid_command(
       name="dig",
       description="Send your expedition team to excavate artifacts (AFK)",
@@ -971,7 +900,6 @@ class MuseumGame(commands.Cog):
         " `/claim`) to collect your loot!"
     )
 
-  # ==================== /claim & a claim ====================
   @commands.hybrid_command(
       name="claim",
       description="Collect excavated artifact fragments and museum revenue",
@@ -1059,7 +987,6 @@ class MuseumGame(commands.Cog):
     )
     await ctx.send(embed=embed)
 
-  # ==================== /daily & a daily ====================
   @commands.hybrid_command(
       name="daily",
       description="Claim your daily check-in Coins and bonus artifact fragment",
@@ -1120,7 +1047,6 @@ class MuseumGame(commands.Cog):
     embed.set_footer(text="Keep your daily streak going for up to +350 bonus Coins!")
     await ctx.send(embed=embed)
 
-  # ==================== /vote & a vote ====================
   @commands.hybrid_command(
       name="vote",
       description="Support ASTRIX by voting and claim a special Supply Crate",
@@ -1186,7 +1112,6 @@ class MuseumGame(commands.Cog):
     embed.set_footer(text="You can vote and claim again every 12 hours!")
     await ctx.send(embed=embed, view=view)
 
-  # ==================== /museum & a museum ====================
   @commands.hybrid_command(
       name="museum",
       description="View your museum, upgrade facilities, and arrange displays",
@@ -1256,7 +1181,6 @@ class MuseumGame(commands.Cog):
     view = MuseumControlView(self, uid)
     await ctx.send(embed=embed, view=view)
 
-  # ==================== ADMIN / FOUNDER COMMANDS ====================
   @commands.hybrid_command(
       name="admin_give",
       description="[Founder] Grant Coins or a completed artifact to a user",
