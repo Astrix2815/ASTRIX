@@ -1,417 +1,744 @@
-import discord
-from discord.ext import commands
-from discord import app_commands
 import os
 import re
-import json
-import asyncio
-import aiohttp
 from aiohttp import web
+import discord
+from discord import app_commands
+from discord.ext import commands
 
-# ==========================================
-# ENVIRONMENT & GITHUB REPO CONFIG
-# ==========================================
-TOKEN = os.getenv("DISCORD_TOKEN")
-PORT = int(os.getenv("PORT", "8080"))
-
-GITHUB_RAW_BASE = os.getenv(
-    "GITHUB_RAW_BASE",
-    "https://raw.githubusercontent.com/your-username/astrix-data/main"
-).rstrip("/")
-
-GAME_CONFIG = {
-    "gi": {
-        "name": "Genshin Impact",
-        "emoji": "✨",
-        "color": discord.Color.gold(),
-        "data_file": "gi_builds.json"
-    },
-    "hsr": {
-        "name": "Honkai: Star Rail",
-        "emoji": "🚂",
-        "color": discord.Color.purple(),
-        "data_file": "hsr_builds.json"
-    },
-    "wuwa": {
-        "name": "Wuthering Waves",
-        "emoji": "🌊",
-        "color": discord.Color.teal(),
-        "data_file": "wuwa_builds.json"
-    },
-    "zzz": {
-        "name": "Zenless Zone Zero",
-        "emoji": "📺",
-        "color": discord.Color.orange(),
-        "data_file": "zzz_builds.json"
-    },
-    "ae": {
-        "name": "Arknights: Endfield",
-        "emoji": "⚙️",
-        "color": discord.Color.dark_grey(),
-        "data_file": "ae_builds.json"
-    }
-}
+# Set OWNER_ID in Render Environment Variables (or leave empty to auto-detect Bot Application Owner)
+OWNER_ID = int(os.getenv("OWNER_ID", "0"))
 
 
-def slugify_asset(name: str) -> str:
-    return re.sub(r"[^a-zA-Z0-9]+", "_", name.strip().lower()).strip("_")
+# ==================== KEEP-ALIVE SERVER FOR RENDER / UPTIMEROBOT ====================
+async def _start_web_server():
+  app = web.Application()
+  app.router.add_get(
+      "/", lambda request: web.Response(text="ASTRIX Bot is online!")
+  )
+  app.router.add_get("/health", lambda request: web.Response(text="OK"))
+  runner = web.AppRunner(app)
+  await runner.setup()
+  port = int(os.getenv("PORT", "10000"))
+  site = web.TCPSite(runner, "0.0.0.0", port)
+  await site.start()
+  print(f"[ASTRIX] Keep-alive server running on port {port}")
 
 
-def add_safe_fields(embed: discord.Embed, name: str, lines: list[str], inline: bool = False):
-    """Splits long field lists into <=980-char chunks so Discord Embeds never throw 50035 errors."""
-    if not lines:
-        embed.add_field(name=name, value="*No data available*", inline=inline)
-        return
-    chunks, current = [], ""
-    for line in lines:
-        if len(current) + len(line) + 1 > 980:
-            chunks.append(current)
-            current = line
-        else:
-            current = f"{current}\n{line}" if current else line
-    if current:
-        chunks.append(current)
-    for i, chunk in enumerate(chunks):
-        embed.add_field(name=name if i == 0 else f"{name} ({i + 1})", value=chunk, inline=inline)
+# ==================== BOT SETUP & INTENTS ====================
+intents = discord.Intents.default()
+intents.message_content = True
+intents.members = True
 
 
-# ==========================================
-# PAGINATED CHARACTER ROSTER VIEW
-# ==========================================
-class RosterPaginator(discord.ui.View):
-    def __init__(self, user_id: int, game_key: str, names: list[str]):
-        super().__init__(timeout=120)
-        self.user_id = user_id
-        self.game_key = game_key
-        self.game_cfg = GAME_CONFIG[game_key]
-        self.names = sorted(names)
-        self.per_page = 24
-        self.page = 0
-        self.total_pages = max(1, (len(self.names) + self.per_page - 1) // self.per_page)
-
-    def build_embed(self) -> discord.Embed:
-        start = self.page * self.per_page
-        slice_names = self.names[start:start + self.per_page]
-        embed = discord.Embed(
-            title=f"{self.game_cfg['emoji']} Character Roster — {self.game_cfg['name']}",
-            description=(
-                f"Total **{len(self.names)}** characters.\n"
-                f"Use `a {self.game_key} <name>` or `/{self.game_key} <name>` to view full builds!"
-            ),
-            color=self.game_cfg["color"]
-        )
-        formatted = [f"• `{n}`" for n in slice_names]
-        add_safe_fields(embed, f"Page {self.page + 1}/{self.total_pages}", formatted)
-        return embed
-
-    @discord.ui.button(label="◀ Prev", style=discord.ButtonStyle.secondary)
-    async def prev_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
-        if interaction.user.id != self.user_id:
-            return await interaction.response.send_message("You cannot control someone else's menu!", ephemeral=True)
-        self.page = (self.page - 1) % self.total_pages
-        await interaction.response.edit_message(embed=self.build_embed(), view=self)
-
-    @discord.ui.button(label="Next ▶", style=discord.ButtonStyle.secondary)
-    async def next_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
-        if interaction.user.id != self.user_id:
-            return await interaction.response.send_message("You cannot control someone else's menu!", ephemeral=True)
-        self.page = (self.page + 1) % self.total_pages
-        await interaction.response.edit_message(embed=self.build_embed(), view=self)
-
-
-# ==========================================
-# ASTRIX BOT INITIALIZATION
-# ==========================================
 class AstrixBot(commands.Bot):
-    def __init__(self):
-        intents = discord.Intents.default()
-        intents.message_content = True
-        super().__init__(
-            command_prefix=commands.when_mentioned_or("a ", "A "),
-            intents=intents,
-            help_command=None
-        )
-        self.build_cache: dict[str, list[dict]] = {}
 
-    async def load_game_data(self, game_key: str) -> list[dict]:
-        """Loads character builds from local JSON or fetches from GitHub repository."""
-        if game_key in self.build_cache and self.build_cache[game_key]:
-            return self.build_cache[game_key]
+  def __init__(self):
+    super().__init__(
+        command_prefix=commands.when_mentioned_or("a ", "A "),
+        intents=intents,
+        help_command=None,
+        case_insensitive=True,
+    )
+    self.initial_extensions = ["museum_cog"]
 
-        cfg = GAME_CONFIG[game_key]
-        filename = cfg["data_file"]
+  async def setup_hook(self):
+    await _start_web_server()
+    for ext in self.initial_extensions:
+      try:
+        await self.load_extension(ext)
+        print(f"[ASTRIX] Loaded extension: {ext}")
+      except Exception as e:
+        print(f"[ASTRIX] Failed to load extension {ext}: {e}")
 
-        for path in (filename, os.path.join("data", filename)):
-            if os.path.exists(path):
-                try:
-                    with open(path, "r", encoding="utf-8") as f:
-                        raw = json.load(f)
-                        items = raw if isinstance(raw, list) else list(raw.values())
-                        self.build_cache[game_key] = items
-                        return items
-                except Exception as e:
-                    print(f"[Local JSON Error] {path}: {e}")
-
-        url = f"{GITHUB_RAW_BASE}/{filename}"
-        try:
-            async with aiohttp.ClientSession() as session:
-                async with session.get(url, timeout=10) as resp:
-                    if resp.status == 200:
-                        text = await resp.text()
-                        raw = json.loads(text)
-                        items = raw if isinstance(raw, list) else list(raw.values())
-                        self.build_cache[game_key] = items
-                        return items
-        except Exception as e:
-            print(f"[GitHub Fetch Error] {url}: {e}")
-
-        return []
-
-    async def setup_hook(self):
-        # 1. Load MuseumGame cog from museum_cog.py
-        if os.path.exists("museum_cog.py"):
-            await self.load_extension("museum_cog")
-            print("✅ Loaded museum_cog.py (MuseumGame)")
-
-        # 2. Preload all 5 game build JSON files
-        for gkey in GAME_CONFIG:
-            data = await self.load_game_data(gkey)
-            print(f"📦 [{gkey.upper()}] Loaded {len(data)} characters")
-
-        # 3. Populate MuseumGame catalog (Weapons, Relics, Characters)
-        museum_cog = self.get_cog("MuseumGame")
-        if museum_cog:
-            await museum_cog.build_catalog_from_games()
-            print(f"🏛️ Synced {len(museum_cog.catalog)} items into MuseumGame Index")
-
-        # 4. Sync Slash Commands globally
-        await self.tree.sync()
-        print("✅ Synced Slash Commands globally!")
-
-    async def on_ready(self):
-        print(f"🚀 {self.user} is online!")
-        await self.change_presence(
-            activity=discord.Game(name="a help | /hsr /gi /wuwa /zzz /ae | a index")
-        )
+    try:
+      synced = await self.tree.sync()
+      print(f"[ASTRIX] Synced {len(synced)} slash commands.")
+    except Exception as e:
+      print(f"[ASTRIX] Slash sync warning: {e}")
 
 
 bot = AstrixBot()
 
+GAME_FOLDERS = {
+    "hsr": "Honkai: Star Rail",
+    "gi": "Genshin Impact",
+    "wuwa": "Wuthering Waves",
+    "zzz": "Zenless Zone Zero",
+    "ae": "Arknights: Endfield",
+}
 
-# ==========================================
-# CHARACTER BUILD EMBED RENDERER
-# ==========================================
-def format_character_embed(game_key: str, char: dict) -> discord.Embed:
-    cfg = GAME_CONFIG[game_key]
-    name = char.get("name", "Unknown")
-    title_txt = char.get("title", "")
-    element = char.get("element", "")
-    path_or_weapon = char.get("path") or char.get("weaponType") or char.get("class") or ""
-    rarity = char.get("rarity", 5)
-    stars = "⭐" * int(rarity) if isinstance(rarity, (int, float)) else str(rarity)
+DISPLAY_NAME_OVERRIDES = {
+    "sw999": "Silver Wolf Lv.999",
+    "danhengil": "Dan Heng • Imbibitor Lunae",
+    "danhengpt": "Dan Heng • Permansor Terrae",
+    "himekonova": "Himeko • Nova",
+    "robinsummer": "Robin • Summeretto",
+    "waveflair": "Aventurine • Waveflair",
+    "theherta": "The Herta",
+    "janedoe": "Jane Doe",
+    "zhuyuan": "Zhu Yuan",
+    "mblade": "Mortenax Blade",
+}
 
-    header_parts = [p for p in [stars, element, path_or_weapon] if p]
-    desc = f"**{' • '.join(header_parts)}**"
-    if title_txt:
-        desc += f"\n*{title_txt}*"
-    if char.get("goal"):
-        desc += f"\n🎯 **Recommended Goal:** `{', '.join(char['goal'])}`"
+SUPPORTED_EXTS = (".png", ".webp", ".jpg", ".jpeg")
+ROSTER_PER_PAGE = 35
 
-    embed = discord.Embed(
-        title=f"{cfg['emoji']} {name} — {cfg['name']}",
-        description=desc,
-        color=cfg["color"]
+
+async def _is_bot_owner(user: discord.abc.User) -> bool:
+  if OWNER_ID and user.id == OWNER_ID:
+    return True
+  return await bot.is_owner(user)
+
+
+def _normalize_key(text: str) -> str:
+  return re.sub(r"[^a-z0-9]", "", text.strip().lower())
+
+
+def _format_character_name(stem: str) -> str:
+  key = _normalize_key(stem)
+  if key in DISPLAY_NAME_OVERRIDES:
+    return DISPLAY_NAME_OVERRIDES[key]
+  return stem.replace("-", " ").replace("_", " ").title()
+
+
+def _get_game_files(game_code: str) -> list[tuple[str, str]]:
+  base_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), game_code)
+  if not os.path.exists(base_dir):
+    base_dir = game_code
+  if not os.path.exists(base_dir):
+    return []
+
+  entries = []
+  for fname in sorted(os.listdir(base_dir), key=lambda s: s.lower()):
+    if fname.startswith("."):
+      continue
+    full_path = os.path.join(base_dir, fname)
+    if os.path.isfile(full_path) and fname.lower().endswith(SUPPORTED_EXTS):
+      stem = os.path.splitext(fname)[0]
+      entries.append((stem, full_path))
+  return entries
+
+
+def _find_character_file(game_code: str, query: str) -> tuple[str | None, str]:
+  q_clean = query.strip()
+  q_norm = _normalize_key(q_clean)
+  if not q_norm:
+    return None, q_clean
+
+  files = _get_game_files(game_code)
+
+  for stem, full_path in files:
+    if stem.lower() == q_clean.lower() or _normalize_key(stem) == q_norm:
+      return full_path, _format_character_name(stem)
+
+  for stem, full_path in files:
+    if _normalize_key(stem).startswith(q_norm):
+      return full_path, _format_character_name(stem)
+
+  for stem, full_path in files:
+    if q_norm in _normalize_key(stem):
+      return full_path, _format_character_name(stem)
+
+  return None, _format_character_name(q_clean)
+
+
+class RosterPaginatorView(discord.ui.View):
+
+  def __init__(self, uid: str, game_code: str, stems: list[str]):
+    super().__init__(timeout=600)
+    self.uid = uid
+    self.game_code = game_code
+    self.game_title = GAME_FOLDERS[game_code]
+    self.stems = stems
+    self.per_page = ROSTER_PER_PAGE
+    self.total_pages = max(1, (len(stems) + self.per_page - 1) // self.per_page)
+    self.page = 0
+    self._sync_buttons()
+
+  def _sync_buttons(self):
+    for child in self.children:
+      if isinstance(child, discord.ui.Button):
+        if child.custom_id == "roster_prev":
+          child.disabled = self.page <= 0
+        elif child.custom_id == "roster_next":
+          child.disabled = self.page >= self.total_pages - 1
+
+  async def _check_owner(self, interaction: discord.Interaction) -> bool:
+    if str(interaction.user.id) != self.uid:
+      await interaction.response.send_message(
+          "❌ Run the lookup command yourself to browse your own page.",
+          ephemeral=True,
+      )
+      return False
+    return True
+
+  def build_embed(self) -> discord.Embed:
+    start = self.page * self.per_page
+    end = start + self.per_page
+    chunk = self.stems[start:end]
+    body = (
+        ", ".join(f"`{name}`" for name in chunk)
+        if chunk
+        else f"No character cards found in `{self.game_code}/`."
     )
 
-    # Resolve image from JSON or fallback to images/<game>/<slug>.png on GitHub
-    c_slug = slugify_asset(name)
-    img_url = char.get("image") or char.get("preview") or f"{GITHUB_RAW_BASE}/images/{game_key}/{c_slug}.png"
-    if img_url and str(img_url).startswith("http"):
-        embed.set_image(url=img_url)
-    elif char.get("icon") and str(char["icon"]).startswith("http"):
-        embed.set_thumbnail(url=char["icon"])
-
-    # 1. Weapons / Light Cones / W-Engines
-    weapons = char.get("weapons", [])
-    if weapons:
-        w_lines = [f"**{i}.** {w}" for i, w in enumerate(weapons, start=1)]
-        add_safe_fields(embed, "⚔️ Weapons / Light Cones", w_lines, inline=True)
-
-    # 2. Relics / Artifacts / Echoes / Sets
-    sets = char.get("sets", [])
-    if sets:
-        s_lines = []
-        for s in sets:
-            if isinstance(s, dict):
-                s_lines.append(f"• **{s.get('pieces', 4)}pc** {s.get('name', '')}")
-            else:
-                s_lines.append(f"• {s}")
-        add_safe_fields(embed, "🛡️ Relics & Planar Sets", s_lines, inline=True)
-
-    # 3. Main Stats
-    main_stats = char.get("mainStats", {})
-    if isinstance(main_stats, dict) and main_stats:
-        ms_lines = [f"• **{slot}:** {val}" for slot, val in main_stats.items()]
-        add_safe_fields(embed, "📌 Main Stats", ms_lines, inline=False)
-
-    # 4. Endgame Target Stats
-    stats = char.get("stats", {})
-    if isinstance(stats, dict) and stats:
-        st_lines = [f"• **{k}:** `{v}`" for k, v in stats.items()]
-        add_safe_fields(embed, "📊 Endgame Target Stats", st_lines, inline=False)
-
-    # 5. Team Compositions
-    teams = char.get("teams", [])
-    if teams:
-        t_lines = []
-        for t in teams[:3]:
-            t_name = t.get("name", "Team")
-            members = " / ".join(m.get("name", "") for m in t.get("members", []))
-            note = t.get("buildForTeam", "")
-            entry = f"**{t_name}:** `{members}`"
-            if note:
-                entry += f"\n┗ *{note}*"
-            t_lines.append(entry)
-        add_safe_fields(embed, "👥 Team Compositions", t_lines, inline=False)
-
-    embed.set_footer(text=f"Astrix Build Database • Use 'a {game_key} list' to browse all characters")
+    embed = discord.Embed(
+        title=f"📊 {self.game_title} — Character Roster",
+        description=(
+            f"Use `a {self.game_code} <name>` or `/{self.game_code} <name>` to"
+            " view a build card.\n"
+            f"Showing **{start + 1}–{min(end, len(self.stems))}** of"
+            f" **{len(self.stems)}** • Page **`{self.page + 1}/{self.total_pages}`**"
+        ),
+        color=discord.Color.from_rgb(0, 168, 255),
+    )
+    embed.add_field(
+        name=f"📜 Characters (Page {self.page + 1}/{self.total_pages})",
+        value=body,
+        inline=False,
+    )
+    embed.set_footer(text=f"ASTRIX Database • {self.game_title}")
     return embed
 
+  @discord.ui.button(
+      label="Prev",
+      style=discord.ButtonStyle.secondary,
+      emoji="◀️",
+      custom_id="roster_prev",
+  )
+  async def on_prev(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await self._check_owner(interaction):
+      return
+    self.page = max(0, self.page - 1)
+    self._sync_buttons()
+    await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
-async def handle_build_lookup(ctx: commands.Context, game_key: str, query: str):
-    roster = await bot.load_game_data(game_key)
-    if not roster:
-        return await ctx.send(
-            f"❌ Could not load data for **{GAME_CONFIG[game_key]['name']}**. Check `{GAME_CONFIG[game_key]['data_file']}` or `GITHUB_RAW_BASE`!",
-            ephemeral=True
-        )
-
-    q = (query or "").strip().lower()
-    if not q or q in ("list", "all", "roster"):
-        names = [c.get("name", "Unknown") for c in roster if c.get("name")]
-        view = RosterPaginator(ctx.author.id, game_key, names)
-        return await ctx.send(embed=view.build_embed(), view=view)
-
-    exact = next((c for c in roster if c.get("name", "").lower() == q), None)
-    if not exact:
-        matches = [c for c in roster if q in c.get("name", "").lower()]
-        exact = matches[0] if matches else None
-
-    if not exact:
-        return await ctx.send(
-            f"🔍 Character **`{query}`** not found in **{GAME_CONFIG[game_key]['name']}**.\n"
-            f"Use `a {game_key} list` or `/{game_key} list` to see the available roster!",
-            ephemeral=True
-        )
-
-    embed = format_character_embed(game_key, exact)
-    await ctx.send(embed=embed)
-
-
-# ==========================================
-# HYBRID COMMANDS FOR ALL 5 GAMES
-# ==========================================
-@bot.hybrid_command(name="gi", description="Lookup Genshin Impact character builds (e.g. a gi Furina or /gi list)")
-@app_commands.describe(name="Character name or 'list' to browse roster")
-async def cmd_gi(ctx: commands.Context, *, name: str = "list"):
-    await handle_build_lookup(ctx, "gi", name)
+  @discord.ui.button(
+      label="Next",
+      style=discord.ButtonStyle.secondary,
+      emoji="▶️",
+      custom_id="roster_next",
+  )
+  async def on_next(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await self._check_owner(interaction):
+      return
+    self.page = min(self.total_pages - 1, self.page + 1)
+    self._sync_buttons()
+    await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
 
-@bot.hybrid_command(name="hsr", description="Lookup Honkai: Star Rail character builds (e.g. a hsr Sunday or /hsr list)")
-@app_commands.describe(name="Character name or 'list' to browse roster")
-async def cmd_hsr(ctx: commands.Context, *, name: str = "list"):
-    await handle_build_lookup(ctx, "hsr", name)
+async def _send_character_lookup(
+    ctx: commands.Context, game_code: str, query: str
+):
+  game_title = GAME_FOLDERS[game_code]
+  clean_query = (query or "").strip()
 
+  if not clean_query:
+    files = _get_game_files(game_code)
+    stems = [stem for stem, _ in files]
+    view = RosterPaginatorView(str(ctx.author.id), game_code, stems)
+    return await ctx.send(embed=view.build_embed(), view=view)
 
-@bot.hybrid_command(name="wuwa", description="Lookup Wuthering Waves character builds (e.g. a wuwa Camellya or /wuwa list)")
-@app_commands.describe(name="Character name or 'list' to browse roster")
-async def cmd_wuwa(ctx: commands.Context, *, name: str = "list"):
-    await handle_build_lookup(ctx, "wuwa", name)
-
-
-@bot.hybrid_command(name="zzz", description="Lookup Zenless Zone Zero character builds (e.g. a zzz Miyabi or /zzz list)")
-@app_commands.describe(name="Character name or 'list' to browse roster")
-async def cmd_zzz(ctx: commands.Context, *, name: str = "list"):
-    await handle_build_lookup(ctx, "zzz", name)
-
-
-@bot.hybrid_command(name="ae", description="Lookup Arknights: Endfield character builds (e.g. a ae Perlica or /ae list)")
-@app_commands.describe(name="Character name or 'list' to browse roster")
-async def cmd_ae(ctx: commands.Context, *, name: str = "list"):
-    await handle_build_lookup(ctx, "ae", name)
-
-
-@bot.hybrid_command(name="reload", description="[Admin] Reload character build JSON files & Museum Index from GitHub")
-async def cmd_reload(ctx: commands.Context):
-    if not ctx.author.guild_permissions.administrator:
-        return await ctx.send("❌ Administrator permission required!", ephemeral=True)
-    bot.build_cache.clear()
-    summary = []
-    for gkey in GAME_CONFIG:
-        items = await bot.load_game_data(gkey)
-        summary.append(f"• **{gkey.upper()}**: `{len(items)}` characters")
-
-    museum_cog = bot.get_cog("MuseumGame")
-    if museum_cog:
-        await museum_cog.build_catalog_from_games()
-        summary.append(f"• **Museum Index**: `{len(museum_cog.catalog)}` total entries")
-
-    await ctx.send("🔄 **Reloaded build databases & Museum Index:**\n" + "\n".join(summary))
-
-
-@bot.hybrid_command(name="help", description="View all Astrix commands for Build Lookups and Museum Mini-Game")
-async def cmd_help(ctx: commands.Context):
-    embed = discord.Embed(
-        title="✨ Astrix Bot Command Guide",
-        description="Supports both **Slash Commands** (`/`) and **Prefix Commands** (`a `).",
-        color=discord.Color.blue()
+  img_path, display_name = _find_character_file(game_code, clean_query)
+  if not img_path or not os.path.exists(img_path):
+    files = _get_game_files(game_code)
+    suggestions = [
+        stem
+        for stem, _ in files
+        if _normalize_key(clean_query) in _normalize_key(stem)
+    ][:8]
+    hint = (
+        f"\nDid you mean: {', '.join(f'`{s}`' for s in suggestions)}?"
+        if suggestions
+        else f"\nRun `a {game_code}` to see all available characters."
     )
-    build_help = [
-        "• `a gi <name>` or `/gi <name>` — Genshin Impact",
-        "• `a hsr <name>` or `/hsr <name>` — Honkai: Star Rail",
-        "• `a wuwa <name>` or `/wuwa <name>` — Wuthering Waves",
-        "• `a zzz <name>` or `/zzz <name>` — Zenless Zone Zero",
-        "• `a ae <name>` or `/ae <name>` — Arknights: Endfield",
-        "• Append `list` (e.g. `a hsr list`) to browse the paginated roster."
-    ]
-    museum_help = [
-        "• `a index` (`/index`) — Browse all Weapons, Light Cones, Relics & Characters",
-        "• `a dig` (`/dig`) — Excavate shards, Gold & Excavation Stones",
-        "• `a stone` (`/stone`) — Crack Rough / Astral / Sovereign stones for gacha relics",
-        "• `a restore <id>` (`/restore`) — Restore a complete artifact from shards",
-        "• `a crate` (`/crate`) — Open an Astral Supply Crate (300 Gold)",
-        "• `a museum` (`/museum`) • `a ach` (`/ach`) • `a title` (`/title`) • `a lb` (`/lb`)",
-        "• `a event` (`/event`) • `a god` (`/god`) • `a admin_reset` (`/admin_reset`)"
-    ]
-    add_safe_fields(embed, "⚔️ Character Build Lookups", build_help)
-    add_safe_fields(embed, "🏛️ Museum & Excavation Mini-Game", museum_help)
-    await ctx.send(embed=embed)
+    return await ctx.send(
+        f"❌ Could not find `{clean_query}` in **{game_title}**.{hint}"
+    )
+
+  fname = os.path.basename(img_path)
+  file_obj = discord.File(img_path, filename=fname)
+  embed = discord.Embed(
+      title=f"📊 {display_name} — {game_title} Build",
+      color=discord.Color.from_rgb(0, 168, 255),
+  )
+  embed.set_image(url=f"attachment://{fname}")
+  embed.set_footer(text=f"ASTRIX Database • {game_title}")
+
+  try:
+    await ctx.send(embed=embed, file=file_obj)
+  except discord.Forbidden:
+    await ctx.send(
+        "❌ Missing **Attach Files** or **Embed Links** permission in this"
+        " channel.",
+        delete_after=15,
+    )
 
 
-# ==========================================
-# KEEP-ALIVE WEB SERVER FOR RENDER + UPTIMEROBOT
-# ==========================================
-async def health_check(request):
-    return web.Response(text="Astrix Bot is online!", status=200)
+# ==================== PER-GAME LOOKUP COMMANDS (PREFIX + SLASH) ====================
+@bot.hybrid_command(
+    name="hsr", description="Look up a Honkai: Star Rail character build"
+)
+@app_commands.describe(name="Character name (e.g. yunli, sw999, firefly)")
+async def hsr_cmd(ctx: commands.Context, name: str = ""):
+  await _send_character_lookup(ctx, "hsr", name)
 
 
-async def start_web_server():
-    app = web.Application()
-    app.router.add_get("/", health_check)
-    runner = web.AppRunner(app)
-    await runner.setup()
-    site = web.TCPSite(runner, "0.0.0.0", PORT)
-    await site.start()
-    print(f"🌐 Keep-alive web server running on port {PORT}")
+@bot.hybrid_command(
+    name="gi", description="Look up a Genshin Impact character build"
+)
+@app_commands.describe(name="Character name (e.g. furina, hutao, arlecchino)")
+async def gi_cmd(ctx: commands.Context, name: str = ""):
+  await _send_character_lookup(ctx, "gi", name)
 
 
-async def main():
-    if not TOKEN:
-        raise ValueError("❌ Missing DISCORD_TOKEN environment variable!")
-    await start_web_server()
-    async with bot:
-        await bot.start(TOKEN)
+@bot.hybrid_command(
+    name="wuwa", description="Look up a Wuthering Waves character build"
+)
+@app_commands.describe(name="Character name (e.g. jinhsi, camellya, shorekeeper)")
+async def wuwa_cmd(ctx: commands.Context, name: str = ""):
+  await _send_character_lookup(ctx, "wuwa", name)
 
 
+@bot.hybrid_command(
+    name="zzz", description="Look up a Zenless Zone Zero character build"
+)
+@app_commands.describe(name="Character name (e.g. miyabi, ellen, burnice)")
+async def zzz_cmd(ctx: commands.Context, name: str = ""):
+  await _send_character_lookup(ctx, "zzz", name)
+
+
+@bot.hybrid_command(
+    name="ae", description="Look up an Arknights: Endfield character build"
+)
+@app_commands.describe(name="Character name (e.g. yvonne, perlica, endministrator)")
+async def ae_cmd(ctx: commands.Context, name: str = ""):
+  await _send_character_lookup(ctx, "ae", name)
+
+
+# ==================== HIDDEN OWNER PANEL & ADMIN COMMANDS ====================
+class OwnerSecretView(discord.ui.View):
+  """Ephemeral control panel visible strictly to the Bot Owner."""
+
+  def __init__(self):
+    super().__init__(timeout=300)
+
+  @discord.ui.button(
+      label="Unlock Everything (Self)",
+      style=discord.ButtonStyle.danger,
+      emoji="👑",
+      row=0,
+  )
+  async def btn_unlock_all(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await _is_bot_owner(interaction.user):
+      return await interaction.response.send_message(
+          "❌ Owner only.", ephemeral=True
+      )
+    cog = bot.get_cog("MuseumGame")
+    if not cog:
+      return await interaction.response.send_message(
+          "❌ `museum_cog` is not loaded.", ephemeral=True
+      )
+    await interaction.response.defer(ephemeral=True)
+    summary = await cog.grant_full_unlock(str(interaction.user.id))
+    await interaction.followup.send(summary, ephemeral=True)
+
+  @discord.ui.button(
+      label="Start 2x Geode Event (6h)",
+      style=discord.ButtonStyle.success,
+      emoji="🪨",
+      row=0,
+  )
+  async def btn_start_event(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await _is_bot_owner(interaction.user):
+      return await interaction.response.send_message(
+          "❌ Owner only.", ephemeral=True
+      )
+    cog = bot.get_cog("MuseumGame")
+    if not cog:
+      return await interaction.response.send_message(
+          "❌ `museum_cog` is not loaded.", ephemeral=True
+      )
+    await interaction.response.defer(ephemeral=True)
+    msg = await cog.set_global_event(
+        multiplier=2.0,
+        hours=6.0,
+        name="Admin Astral Geode Surge",
+        auto_triggered=False,
+    )
+    await interaction.followup.send(msg, ephemeral=True)
+
+  @discord.ui.button(
+      label="End Active Event",
+      style=discord.ButtonStyle.secondary,
+      emoji="🛑",
+      row=0,
+  )
+  async def btn_stop_event(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await _is_bot_owner(interaction.user):
+      return await interaction.response.send_message(
+          "❌ Owner only.", ephemeral=True
+      )
+    cog = bot.get_cog("MuseumGame")
+    if not cog:
+      return await interaction.response.send_message(
+          "❌ `museum_cog` is not loaded.", ephemeral=True
+      )
+    await interaction.response.defer(ephemeral=True)
+    msg = await cog.set_global_event(multiplier=1.0, hours=0)
+    await interaction.followup.send(msg, ephemeral=True)
+
+  @discord.ui.button(
+      label="Reload Museum Cog",
+      style=discord.ButtonStyle.primary,
+      emoji="🔄",
+      row=1,
+  )
+  async def btn_reload(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await _is_bot_owner(interaction.user):
+      return await interaction.response.send_message(
+          "❌ Owner only.", ephemeral=True
+      )
+    try:
+      await bot.reload_extension("museum_cog")
+      await interaction.response.send_message(
+          "✅ Successfully reloaded `museum_cog`!", ephemeral=True
+      )
+    except Exception as e:
+      await interaction.response.send_message(
+          f"❌ Failed to reload `museum_cog`: `{e}`", ephemeral=True
+      )
+
+  @discord.ui.button(
+      label="Sync Slash Commands",
+      style=discord.ButtonStyle.secondary,
+      emoji="⚡",
+      row=1,
+  )
+  async def btn_sync(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await _is_bot_owner(interaction.user):
+      return await interaction.response.send_message(
+          "❌ Owner only.", ephemeral=True
+      )
+    await interaction.response.defer(ephemeral=True)
+    try:
+      synced = await bot.tree.sync()
+      await interaction.followup.send(
+          f"✅ Synced **{len(synced)}** global slash commands!",
+          ephemeral=True,
+      )
+    except Exception as e:
+      await interaction.followup.send(
+          f"❌ Slash sync error: `{e}`", ephemeral=True
+      )
+
+
+def _build_owner_secret_embed() -> discord.Embed:
+  embed = discord.Embed(
+      title="🔐 ASTRIX — Secret Owner Control Panel",
+      description=(
+          "Strictly private (`ephemeral`) controls visible only to you."
+      ),
+      color=discord.Color.dark_red(),
+  )
+  embed.add_field(
+      name="👑 God-Mode & Archaeological Event Controls",
+      value=(
+          "• `a admin_unlock_all [@user]` — Unlock **100%** items,"
+          " achievements, Geodes, Lv.20 facilities & +999,999 Coins\n"
+          "• `a admin_event <mult> <hours> [name]` — Launch a Geode Fissure &"
+          " Coin/Luck surge (use `0` to stop)\n"
+          "• `a admin_give @user <coins> [item]` — Grant specific Coins,"
+          " Geodes (`rough`/`astral`/`primordial`), or artifact\n"
+          "• `a admin_skip` — Fast-forward your active expedition to 24.0h\n"
+          "• `a admin_reset @user` — Wipe a user's save data"
+      ),
+      inline=False,
+  )
+  embed.add_field(
+      name="⚙️ Maintenance Commands",
+      value=(
+          "• `a reload` — Hot-reload `museum_cog.py`\n"
+          "• `a sync` — Sync global slash commands\n"
+          "• `a owner` — Open this panel via DM"
+      ),
+      inline=False,
+  )
+  embed.set_footer(text="Only the Bot Owner can see or execute these controls")
+  return embed
+
+
+@bot.command(name="owner", hidden=True)
+async def owner_panel_cmd(ctx: commands.Context):
+  if not await _is_bot_owner(ctx.author):
+    return
+  try:
+    await ctx.message.delete()
+  except Exception:
+    pass
+  await ctx.author.send(
+      embed=_build_owner_secret_embed(), view=OwnerSecretView()
+  )
+
+
+@bot.command(name="reload", hidden=True)
+async def reload_cog_cmd(ctx: commands.Context):
+  if not await _is_bot_owner(ctx.author):
+    return
+  try:
+    await bot.reload_extension("museum_cog")
+    await ctx.send("✅ Reloaded `museum_cog`.", delete_after=8)
+  except Exception as e:
+    await ctx.send(f"❌ Reload error: `{e}`", delete_after=12)
+
+
+@bot.command(name="sync", hidden=True)
+async def sync_tree_cmd(ctx: commands.Context):
+  if not await _is_bot_owner(ctx.author):
+    return
+  synced = await bot.tree.sync()
+  await ctx.send(
+      f"✅ Synced **{len(synced)}** slash commands.", delete_after=8
+  )
+
+
+# ==================== INTERACTIVE HELP MENU ====================
+class HelpMenuView(discord.ui.View):
+
+  def __init__(self, uid: str, is_owner: bool = False):
+    super().__init__(timeout=600)
+    self.uid = uid
+    self.is_owner = is_owner
+    self.mode = "overview"
+
+    if self.is_owner:
+      owner_btn = discord.ui.Button(
+          label="Owner Panel",
+          style=discord.ButtonStyle.danger,
+          emoji="🔐",
+          row=0,
+      )
+      owner_btn.callback = self._on_owner_secret
+      self.add_item(owner_btn)
+
+  async def _check_owner(self, interaction: discord.Interaction) -> bool:
+    if str(interaction.user.id) != self.uid:
+      await interaction.response.send_message(
+          "❌ Run `a help` or `/help` to open your own help menu.",
+          ephemeral=True,
+      )
+      return False
+    return True
+
+  def build_embed(self) -> discord.Embed:
+    if self.mode == "lookups":
+      embed = discord.Embed(
+          title="🔎 ASTRIX — Character Lookup Commands",
+          description=(
+              "Use prefix **`a <cmd> <name>`** or slash **`/<cmd> <name>`**."
+          ),
+          color=discord.Color.from_rgb(0, 168, 255),
+      )
+      embed.add_field(
+          name="🎮 Supported Games",
+          value=(
+              "• `a hsr <name>` / `/hsr` — Honkai: Star Rail\n"
+              "• `a gi <name>` / `/gi` — Genshin Impact\n"
+              "• `a wuwa <name>` / `/wuwa` — Wuthering Waves\n"
+              "• `a zzz <name>` / `/zzz` — Zenless Zone Zero\n"
+              "• `a ae <name>` / `/ae` — Arknights: Endfield"
+          ),
+          inline=False,
+      )
+      embed.add_field(
+          name="💡 Tip",
+          value=(
+              "Run `a hsr` (without a name) to browse all characters page by"
+              " page."
+          ),
+          inline=False,
+      )
+      return embed
+
+    if self.mode == "museum":
+      embed = discord.Embed(
+          title="🏛️ ASTRIX — Multiverse Museum & Archaeological Gacha",
+          description=(
+              "Excavate relics, crack open **Ancient Geode Stones**, equip"
+              " **Titles** for Luck/Income buffs, and climb the server"
+              " rankings."
+          ),
+          color=discord.Color.gold(),
+      )
+      embed.add_field(
+          name="🧭 Core Loop & Collection",
+          value=(
+              "• `a start` / `/start` — Create profile & claim Starter Gift\n"
+              "• `a dig` / `/dig` — Start an expedition (up to 24h AFK)\n"
+              "• `a claim` / `/claim` — Collect Coins, fragments & Geode"
+              " stones\n"
+              "• `a museum` / `/museum` — Upgrade slots, Auto-Optimize &"
+              " customize displays\n"
+              "• `a index [query]` / `/index` — Browse or search items &"
+              " Geode stones\n"
+              "• `a progress` / `/progress` — Track restoration progress\n"
+              "• `a inv` / `/inventory` — View fragments, Geodes & unlocked"
+              " items"
+          ),
+          inline=False,
+      )
+      embed.add_field(
+          name="🪨 Archaeological Gacha Events & Geode Stones",
+          value=(
+              "• `a event` / `/event` — Check active Server Geode Event &"
+              " crack open **Rough / Astral / Primordial Geodes**\n"
+              "• `a crack [rough|astral|primordial] [1|5]` / `/crack` —"
+              " Appraise & crack Ancient Geode Stones for instant relics\n"
+              "• `a pull [1|5]` / `/pull` — Open standard Supply Crates"
+              " (Epic+ pity at 15)"
+          ),
+          inline=False,
+      )
+      embed.add_field(
+          name="🏅 Titles, Rankings & Daily",
+          value=(
+              "• `a achievements` / `a ach` / `a titles` — Unlock milestones &"
+              " equip Titles for Luck/Coin buffs\n"
+              "• `a top` / `a lb` — View server Coins, Collection & Income"
+              " leaderboards\n"
+              "• `a bal` / `/balance` — Check Coins, active Title, Geodes &"
+              " cooldowns\n"
+              "• `a daily` / `/daily` — Claim daily Coins & streak bonus\n"
+              "• `a vote` / `/vote` — Vote & claim Supply Crate (12h cooldown)"
+          ),
+          inline=False,
+      )
+      return embed
+
+    embed = discord.Embed(
+        title="✨ ASTRIX — Command Guide",
+        description=(
+            "Choose a category below to view **Character Lookups** or **Museum"
+            " Gameplay & Geode Events**."
+        ),
+        color=discord.Color.green(),
+    )
+    embed.add_field(
+        name="🔎 Character Lookups",
+        value="`a hsr` • `a gi` • `a wuwa` • `a zzz` • `a ae`",
+        inline=False,
+    )
+    embed.add_field(
+        name="🏛️ Multiverse Museum & Archaeological Events",
+        value=(
+            "`a start` • `a dig` • `a claim` • `a museum` • `a event` •"
+            " `a crack`\n`a pull` • `a index` • `a progress` • `a inv` •"
+            " `a ach` • `a top`\n`a bal` • `a daily` • `a vote`"
+        ),
+        inline=False,
+    )
+    return embed
+
+  @discord.ui.button(
+      label="Overview", style=discord.ButtonStyle.secondary, emoji="📋", row=0
+  )
+  async def btn_overview(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await self._check_owner(interaction):
+      return
+    self.mode = "overview"
+    await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+  @discord.ui.button(
+      label="Character Lookups",
+      style=discord.ButtonStyle.primary,
+      emoji="🔎",
+      row=0,
+  )
+  async def btn_lookups(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await self._check_owner(interaction):
+      return
+    self.mode = "lookups"
+    await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+  @discord.ui.button(
+      label="Museum & Events",
+      style=discord.ButtonStyle.success,
+      emoji="🏛️",
+      row=0,
+  )
+  async def btn_museum(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await self._check_owner(interaction):
+      return
+    self.mode = "museum"
+    await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+  async def _on_owner_secret(self, interaction: discord.Interaction):
+    if not await _is_bot_owner(interaction.user):
+      return await interaction.response.send_message(
+          "❌ This control panel is restricted to the Bot Owner.",
+          ephemeral=True,
+      )
+    await interaction.response.send_message(
+        embed=_build_owner_secret_embed(),
+        view=OwnerSecretView(),
+        ephemeral=True,
+    )
+
+
+@bot.hybrid_command(name="help", description="Show ASTRIX commands and guide")
+async def help_cmd(ctx: commands.Context):
+  is_owner = await _is_bot_owner(ctx.author)
+  view = HelpMenuView(str(ctx.author.id), is_owner=is_owner)
+  await ctx.send(embed=view.build_embed(), view=view)
+
+
+# ==================== BOT EVENTS & ERROR HANDLING ====================
+@bot.event
+async def on_ready():
+  print(f"[ASTRIX] Logged in as {bot.user} (ID: {bot.user.id})")
+
+
+@bot.event
+async def on_command_error(ctx: commands.Context, error):
+  if isinstance(error, commands.CommandNotFound):
+    return
+  orig = getattr(error, "original", error)
+  await ctx.send(
+      f"⚠️ Error in `{ctx.command}`: `{type(orig).__name__}: {orig}`",
+      delete_after=15,
+  )
+
+
+# ==================== ENTRYPOINT ====================
 if __name__ == "__main__":
-    asyncio.run(main())
+  token = (
+      os.getenv("DISCORD_TOKEN")
+      or os.getenv("BOT_TOKEN")
+      or os.getenv("TOKEN")
+  )
+  if not token:
+    raise RuntimeError(
+        "Missing DISCORD_TOKEN (or BOT_TOKEN / TOKEN) environment variable."
+    )
+
+  bot.run(token)
