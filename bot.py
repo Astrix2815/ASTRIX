@@ -1,28 +1,21 @@
 import os
 import re
-import threading
-from flask import Flask
+from aiohttp import web
 import discord
 from discord import app_commands
 from discord.ext import commands
 
 # ==================== KEEP-ALIVE SERVER FOR RENDER / UPTIMEROBOT ====================
-app = Flask(__name__)
-
-
-@app.route("/")
-def home():
-  return "ASTRIX Bot is online!"
-
-
-@app.route("/health")
-def health():
-  return "OK", 200
-
-
-def _run_flask():
+async def _start_web_server():
+  app = web.Application()
+  app.router.add_get("/", lambda request: web.Response(text="ASTRIX Bot is online!"))
+  app.router.add_get("/health", lambda request: web.Response(text="OK"))
+  runner = web.AppRunner(app)
+  await runner.setup()
   port = int(os.getenv("PORT", "10000"))
-  app.run(host="0.0.0.0", port=port, debug=False, use_reloader=False)
+  site = web.TCPSite(runner, "0.0.0.0", port)
+  await site.start()
+  print(f"[ASTRIX] Keep-alive server running on port {port}")
 
 
 # ==================== BOT SETUP & INTENTS ====================
@@ -43,6 +36,7 @@ class AstrixBot(commands.Bot):
     self.initial_extensions = ["museum_cog"]
 
   async def setup_hook(self):
+    await _start_web_server()
     for ext in self.initial_extensions:
       try:
         await self.load_extension(ext)
@@ -76,7 +70,7 @@ def _normalize_key(text: str) -> str:
 
 
 def _get_game_files(game_code: str) -> list[tuple[str, str]]:
-  """Read all card image files directly from <game_code>/ folder (e.g. hsr/acheron.png)."""
+  """Read all card image files directly from <game_code>/ folder (e.g. hsr/sw999.png)."""
   base_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), game_code)
   if not os.path.exists(base_dir):
     base_dir = game_code
@@ -95,7 +89,6 @@ def _get_game_files(game_code: str) -> list[tuple[str, str]]:
 
 
 def _find_character_file(game_code: str, query: str) -> tuple[str | None, str]:
-  """Find exact or closest matching file inside <game_code>/<slug>.png."""
   q_clean = query.strip()
   q_norm = _normalize_key(q_clean)
   if not q_norm:
@@ -103,17 +96,14 @@ def _find_character_file(game_code: str, query: str) -> tuple[str | None, str]:
 
   files = _get_game_files(game_code)
 
-  # 1. Exact filename / normalized slug match (e.g. acheron -> hsr/acheron.png)
   for stem, full_path in files:
     if stem.lower() == q_clean.lower() or _normalize_key(stem) == q_norm:
       return full_path, stem
 
-  # 2. Prefix match (e.g. acher -> hsr/acheron.png)
   for stem, full_path in files:
     if _normalize_key(stem).startswith(q_norm):
       return full_path, stem
 
-  # 3. Substring match (e.g. danheng -> hsr/danhengil.png)
   for stem, full_path in files:
     if q_norm in _normalize_key(stem):
       return full_path, stem
@@ -122,7 +112,6 @@ def _find_character_file(game_code: str, query: str) -> tuple[str | None, str]:
 
 
 class RosterPaginatorView(discord.ui.View):
-  """Paginated character list view showing every file name across pages."""
 
   def __init__(self, uid: str, game_code: str, stems: list[str]):
     super().__init__(timeout=600)
@@ -262,7 +251,7 @@ async def _send_character_lookup(
     name="hsr", description="Look up a Honkai: Star Rail character card"
 )
 @app_commands.describe(name="Character file name (e.g. acheron, yunli, sw999)")
-async def hsr_cmd(ctx: commands.Context, *, name: str = ""):
+async def hsr_cmd(ctx: commands.Context, name: str = ""):
   await _send_character_lookup(ctx, "hsr", name)
 
 
@@ -270,7 +259,7 @@ async def hsr_cmd(ctx: commands.Context, *, name: str = ""):
     name="gi", description="Look up a Genshin Impact character card"
 )
 @app_commands.describe(name="Character file name (e.g. furina, hutao, arlecchino)")
-async def gi_cmd(ctx: commands.Context, *, name: str = ""):
+async def gi_cmd(ctx: commands.Context, name: str = ""):
   await _send_character_lookup(ctx, "gi", name)
 
 
@@ -278,7 +267,7 @@ async def gi_cmd(ctx: commands.Context, *, name: str = ""):
     name="wuwa", description="Look up a Wuthering Waves character card"
 )
 @app_commands.describe(name="Character file name (e.g. jinhsi, camellya, shorekeeper)")
-async def wuwa_cmd(ctx: commands.Context, *, name: str = ""):
+async def wuwa_cmd(ctx: commands.Context, name: str = ""):
   await _send_character_lookup(ctx, "wuwa", name)
 
 
@@ -286,7 +275,7 @@ async def wuwa_cmd(ctx: commands.Context, *, name: str = ""):
     name="zzz", description="Look up a Zenless Zone Zero character card"
 )
 @app_commands.describe(name="Character file name (e.g. miyabi, ellen, burnice)")
-async def zzz_cmd(ctx: commands.Context, *, name: str = ""):
+async def zzz_cmd(ctx: commands.Context, name: str = ""):
   await _send_character_lookup(ctx, "zzz", name)
 
 
@@ -294,7 +283,7 @@ async def zzz_cmd(ctx: commands.Context, *, name: str = ""):
     name="ae", description="Look up an Arknights: Endfield character card"
 )
 @app_commands.describe(name="Character file name (e.g. endministrator, perlica, yvonne)")
-async def ae_cmd(ctx: commands.Context, *, name: str = ""):
+async def ae_cmd(ctx: commands.Context, name: str = ""):
   await _send_character_lookup(ctx, "ae", name)
 
 
@@ -465,5 +454,4 @@ if __name__ == "__main__":
         "Missing DISCORD_TOKEN (or BOT_TOKEN / TOKEN) environment variable."
     )
 
-  threading.Thread(target=_run_flask, daemon=True).start()
   bot.run(token)
