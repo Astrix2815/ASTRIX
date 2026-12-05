@@ -11,6 +11,207 @@ from discord.ext import commands
 
 VOTE_URL = os.getenv("BOT_VOTE_URL", "https://top.gg/")
 
+# ==================== TIER & POPULARITY CONFIGURATION ====================
+TIER_ORDER = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic"]
+
+TIER_CONFIG = {
+    "Common": {
+        "weight": 28.0,
+        "emoji": "⚪",
+        "color": discord.Color.light_grey(),
+        "value_bonus": 1.0,
+        "lore": "Standard archival relic recovered from routine expeditions.",
+    },
+    "Uncommon": {
+        "weight": 26.0,
+        "emoji": "🟢",
+        "color": discord.Color.green(),
+        "value_bonus": 1.15,
+        "lore": "Field-proven equipment favored by frontline specialists.",
+    },
+    "Rare": {
+        "weight": 21.0,
+        "emoji": "🔵",
+        "color": discord.Color.blue(),
+        "value_bonus": 1.35,
+        "lore": "Distinguished combat artifact with notable tactical synergy.",
+    },
+    "Epic": {
+        "weight": 14.0,
+        "emoji": "🟣",
+        "color": discord.Color.purple(),
+        "value_bonus": 1.6,
+        "lore": "High-demand signature gear wielded by fan-favorite heroes.",
+    },
+    "Legendary": {
+        "weight": 7.5,
+        "emoji": "🟡",
+        "color": discord.Color.gold(),
+        "value_bonus": 2.0,
+        "lore": "Iconic meta-defining armament revered across the multiverse.",
+    },
+    "Mythic": {
+        "weight": 3.5,
+        "emoji": "🔴",
+        "color": discord.Color.red(),
+        "lore": (
+            "Pinnacle relic belonging to the most beloved legends in the"
+            " multiverse."
+        ),
+        "value_bonus": 2.5,
+    },
+}
+
+POPULARITY_TIERS = {
+    "Mythic": {
+        # HSR Top Favorites
+        "firefly",
+        "kafka",
+        "acheron",
+        "castorice",
+        "phainon",
+        "cyrene",
+        "sparkle",
+        "robin",
+        "robinsummer",
+        "sunday",
+        "danhengil",
+        "danhengpt",
+        "jingyuan",
+        "feixiao",
+        "theherta",
+        "silverwolf",
+        "sw999",
+        "aha",
+        # AE Top Favorites
+        "endministrator",
+        "laevatain",
+        "perlica",
+        "gilberta",
+        "yvonne",
+        # GI / WuWa / ZZZ Top Favorites (ready for future images)
+        "furina",
+        "hutao",
+        "raiden",
+        "zhongli",
+        "nahida",
+        "neuvillette",
+        "arlecchino",
+        "mavuika",
+        "changli",
+        "jinhsi",
+        "camellya",
+        "shorekeeper",
+        "carlotta",
+        "miyabi",
+        "ellen",
+        "zhuyuan",
+        "janedoe",
+        "caesar",
+        "burnice",
+        "astra",
+    },
+    "Legendary": {
+        # HSR
+        "aventurine",
+        "waveflair",
+        "blade",
+        "mblade",
+        "jingliu",
+        "ruanmei",
+        "blackswan",
+        "huohuo",
+        "boothill",
+        "rappa",
+        "fugue",
+        "mydei",
+        "tribbie",
+        "anaxa",
+        "cipher",
+        "hyacine",
+        "archer",
+        "saber",
+        "rin",
+        "gilamesh",
+        "yaoguang",
+        "sparxie",
+        "ashveil",
+        # AE
+        "ember",
+        "lastrite",
+        "lifeng",
+        "pogranichnik",
+        "xaihi",
+        "ardelia",
+        # GI / WuWa / ZZZ
+        "kazuha",
+        "yelan",
+        "navia",
+        "clorinde",
+        "xiao",
+        "wanderer",
+        "yinlin",
+        "jiyan",
+        "xiangliyao",
+        "zhezhi",
+        "qingyi",
+        "lighter",
+        "yanagi",
+        "harumasa",
+    },
+    "Epic": {
+        # HSR
+        "bronya",
+        "seele",
+        "himeko",
+        "himekonova",
+        "fuxuan",
+        "luocha",
+        "argenti",
+        "jade",
+        "jiaoqiu-hsr",
+        "yunli",
+        "lingsha",
+        "aglaea",
+        "cerydra",
+        "hysilens",
+        "evernight",
+        "evan",
+        "pearl",
+        # AE
+        "akekuri",
+        "avywenna",
+        "chenqianyu",
+        "snowshine",
+        "wulfgard",
+    },
+    "Rare": {
+        # HSR
+        "welt",
+        "clara",
+        "gepard",
+        "bailu",
+        "remembrance",
+        "harmony",
+        "elation",
+        # AE
+        "alesh",
+        "arclight",
+        "estella",
+        "fluorite",
+    },
+    "Uncommon": {
+        # AE
+        "antal",
+        "catcher",
+        "dapan",
+    },
+    "Common": {
+        # HSR
+        "yanqing",
+    },
+}
+
 KNOWN_CHAR_DATA = {
     # --- HONKAI: STAR RAIL ---
     "acheron": (
@@ -20,6 +221,11 @@ KNOWN_CHAR_DATA = {
             "Pioneer Diver of Dead Waters",
             "Izumo Gensei and Takama Divine Realm",
         ],
+        (
+            "Self-Proclaimed Galaxy Ranger carrying a long odachi; slashes"
+            " through Slashed Dream stacks to unleash overwhelming Nihility"
+            " burst."
+        ),
     ),
     "aglaea": (
         "Aglaea",
@@ -28,106 +234,190 @@ KNOWN_CHAR_DATA = {
             "Hero of Triumphant Song",
             "The Wondrous BananAmusement Park",
         ],
+        (
+            "Chrysos Heir of Romance in Amphoreus who commands Garmentmaker in"
+            " high-speed synchronized Remembrance assaults."
+        ),
     ),
     "aha": (
         "Aeon ★ Aha",
         ['Upon the First Echo of "Aha"', "Mushy Shroomy's Adventures"],
         ["Dreamlit Actor", "God's Moment of Joy"],
+        (
+            "The Aeon of Elation incarnate, turning every battle into an"
+            " unpredictable stage of Punchlines and Instant turns."
+        ),
     ),
     "anaxa": (
         "Anaxa",
         ["Life Should Be Cast to Flames", "Eternal Calculus"],
         ["Scholar Lost in Erudition", "Rutilant Arena"],
+        (
+            "Grove of Epiphany scholar who implants every Weakness type onto"
+            " foes and chains multi-target Erudition skills."
+        ),
     ),
     "archer": (
         "Archer",
         ["The Hell Where Ideals Burn", "The Finale of a Lie"],
         ["Genius of Brilliant Stars", "Rutilant Arena"],
+        (
+            "Counter Guardian summoned from Unlimited Blade Works, converting"
+            " surplus Skill Points into relentless single-target barrages."
+        ),
     ),
     "argenti": (
         "Argenti",
         ["An Instant Before A Gaze", "Today Is Another Peaceful Day"],
         ["Scholar Lost in Erudition", "Sigonia, the Unclaimed Desolation"],
+        (
+            "Knight of Beauty who channels dual-stage Ultimate energy to sweep"
+            " multi-wave Erudition encounters."
+        ),
     ),
     "ashveil": (
         "Ashveil",
         ["The Finale of a Lie", "Baptism of Pure Thought"],
         ["The Ashblazing Grand Duke", "Duran, Dynasty of Running Wolves"],
+        (
+            "Lightning Hunt specialist who weaves rapid follow-up executions"
+            " and stacks CRIT devastation."
+        ),
     ),
     "aventurine": (
         "Aventurine",
         ["Inherently Unjust Destiny", "Moment of Victory"],
         ["Self-Enshrouded Recluse", "Broken Keel"],
+        (
+            "Senior Manager of the IPC Strategic Investment Department who"
+            " blankets allies in stackable Fortified Wager shields."
+        ),
     ),
     "blackswan": (
         "Black Swan",
         ["Reforged Remembrance", "Eyes of the Prey"],
         ["Prisoner in Deep Confinement", "Revelry by the Sea"],
+        (
+            "Memokeeper of the Garden of Recollection who weaves Arcana cards"
+            " to erode enemies with stacking DoTs."
+        ),
     ),
     "blade": (
         "Blade",
         ["Flame of Blood, Blaze My Path", "The Unreachable Side"],
         ["Longevous Disciple", "Bone Collection's Serene Demesne"],
+        (
+            "Immortal Stellaron Hunter who sacrifices his own HP to unleash"
+            " sweeping Hellscape slashes and Shuhu's Gift counters."
+        ),
     ),
     "boothill": (
         "Boothill",
         ["Sailing Towards A Second Life", "Shadowed by Night"],
         ["Iron Cavalry Against the Scourge", "Talia: Kingdom of Banditry"],
+        (
+            "Cyborg Galaxy Ranger who locks bosses into Standoff duels and"
+            " detonates massive Physical Break damage."
+        ),
     ),
     "bronya": (
         "Bronya",
         ["A Grounded Ascent", "But the Battle Isn't Over"],
         ["Sacerdos' Relived Ordeal", "Broken Keel"],
+        (
+            "Supreme Guardian of Belobog who grants immediate turn advancement,"
+            " DMG boosts, and CRIT DMG buffs."
+        ),
     ),
     "castorice": (
         "Castorice",
         ["Make Farewells More Beautiful", "Sweat Now, Cry Less"],
         ["Poet of Mourning Collapse", "Bone Collection's Serene Demesne"],
+        (
+            "Daughter of River Styx in Amphoreus who summons Netherwing"
+            " Pollux to unleash HP-scaling Quantum breath."
+        ),
     ),
     "cerydra": (
         "Cerydra",
         ["Epoch Etched in Golden Blood", "Dance! Dance! Dance!"],
         ["Sacerdos' Relived Ordeal", "Lushaka, the Sunken Seas"],
+        (
+            "Imperial strategist of Amphoreus whose Merit crown duplicates"
+            " allied Skills and amplifies hypercarry bursts."
+        ),
     ),
     "cipher": (
         "Cipher",
         ["Lies Dance on the Breeze", "Resolution Shines As Pearls of Sweat"],
         ["Pioneer Diver of Dead Waters", "Lushaka, the Sunken Seas"],
+        (
+            "Elusive Trickery Chrysos Heir who records team damage and"
+            " unleashes stored True Damage in a flash."
+        ),
     ),
     "cyrene": (
         "Cyrene",
         ["This Love, Forever", "Victory In a Blink"],
         ["World-Remaking Deliverer", "Amphoreus, The Eternal Land"],
+        (
+            "Embodiment of Amphoreus's memories who supercharges Chrysos Heirs"
+            " and Remembrance teams with boundless support."
+        ),
     ),
     "danhengil": (
         "Dan Heng • Imbibitor Lunae",
         ["Brighter Than the Sun", "On the Fall of an Aeon"],
         ["Scholar Lost in Erudition", "Rutilant Arena"],
+        (
+            "Vidyadhara High Elder of the Luofu who consumes up to 3 Skill"
+            " Points per turn for Fulgurant Leap."
+        ),
     ),
     "danhengpt": (
         "Dan Heng • Permansor Terrae",
         ["Though Worlds Apart", "Texture of Memories"],
         ["Self-Enshrouded Recluse", "Lushaka, the Sunken Seas"],
+        (
+            "Heir of Earth's Coreflame who fortifies allies with unyielding"
+            " Preservation barriers and team-wide utility."
+        ),
     ),
     "elation": (
         "Trailblazer (Elation)",
         ["When She Decided to See", "Tomorrow, Together"],
         ["Dreamlit Actor", "Punklorde Stage Zero"],
+        (
+            "The Trailblazer stepping onto the Path of Elation, fueling"
+            " Punchlines and triggering ally Elation Skills."
+        ),
     ),
     "evan": (
         "Evanescia",
         ["Until the Flowers Bloom Again", "Elation Brimming With Blessings"],
         ["Ever-Glorious Magical Girl", "Punklorde Stage Zero"],
+        (
+            "Physical Elation virtuoso who converts high Energy cycling into"
+            " dazzling floral Elation finishers."
+        ),
     ),
     "evernight": (
         "Evernight",
         ["To Evernight's Stars", "Memory's Curtain Never Falls"],
         ["World-Remaking Deliverer", "Bone Collection's Serene Demesne"],
+        (
+            "Enigmatic Ice Remembrance manifestation whose memosprite Evey"
+            " amplifies HP-scaling Remembrance lineups."
+        ),
     ),
     "feixiao": (
         "Feixiao",
         ["I Venture Forth to Hunt", "Cruising in the Stellar Sea"],
         ["The Wind-Soaring Valorous", "Duran, Dynasty of Running Wolves"],
+        (
+            "Merlin's Claw of the Xianzhou Yaoqing who converts every allied"
+            " attack into Flying Aureus Ultimate strikes."
+        ),
     ),
     "firefly": (
         "Firefly",
@@ -136,6 +426,10 @@ KNOWN_CHAR_DATA = {
             "Iron Cavalry Against the Scourge",
             "Forge of the Kalpagni Lantern",
         ],
+        (
+            "Stellaron Hunter pilot of SAM who enters Complete Combustion to"
+            " incinerate broken foes with Super Break."
+        ),
     ),
     "fugue": (
         "Fugue",
@@ -144,16 +438,28 @@ KNOWN_CHAR_DATA = {
             "Iron Cavalry Against the Scourge",
             "Forge of the Kalpagni Lantern",
         ],
+        (
+            "Reborn Foxian tactician who grants Exo-Toughness bars and enables"
+            " universal Super Break triggers."
+        ),
     ),
     "fuxuan": (
         "Fu Xuan",
         ["She Already Shut Her Eyes", "Texture of Memories"],
         ["Longevous Disciple", "Broken Keel"],
+        (
+            "Master Diviner of the Luofu Divination Commission who redirects"
+            " team damage and boosts CRIT Rate via Matrix of Prescience."
+        ),
     ),
     "gilamesh": (
         "Gilgamesh",
         ["I Am As You Behold", "A Thankless Coronation"],
         ["Scholar Lost in Erudition", "Inert Salsotto"],
+        (
+            "King of Heroes unleashing Gate of Babylon volleys and royal"
+            " joint follow-up assaults."
+        ),
     ),
     "harmony": (
         "Trailblazer (Harmony)",
@@ -162,21 +468,37 @@ KNOWN_CHAR_DATA = {
             "Watchmaker, Master of Dream Machinations",
             "Talia: Kingdom of Banditry",
         ],
+        (
+            "Clockie-accompanied Trailblazer whose Backup Dancer buff turns"
+            " Weakness Breaks into explosive Super Break DMG."
+        ),
     ),
     "himeko": (
         "Himeko",
         ["Before Dawn", "Night on the Milky Way"],
         ["The Ashblazing Grand Duke", "Sigonia, the Unclaimed Desolation"],
+        (
+            "Astral Express navigator who calls down orbital laser barrages"
+            " whenever enemies suffer Weakness Break."
+        ),
     ),
     "himekonova": (
         "Himeko • Nova",
         ["A Star That Lights the Night", "Into the Unreachable Veil"],
         ["Scholar Lost in Erudition", "Rutilant Arena"],
+        (
+            "Awakened Astral Trailblazer form wielding dual Verdict and"
+            " Decimation modes alongside Express companions."
+        ),
     ),
     "huohuo": (
         "Huohuo",
         ["Night of Fright", "Shared Feeling"],
         ["Warrior Goddess of Sun and Thunder", "Lushaka, the Sunken Seas"],
+        (
+            "Ten-Lords Commission judge-in-training whose Tail-powered Ultimate"
+            " restores team Energy and boosts ATK."
+        ),
     ),
     "hyacine": (
         "Hyacine",
@@ -185,26 +507,46 @@ KNOWN_CHAR_DATA = {
             "Warrior Goddess of Sun and Thunder",
             "Giant Tree of Rapt Brooding",
         ],
+        (
+            "Sky Priestess of Amphoreus whose memosprite Little Ica provides"
+            " rapid team healing and Max HP buffs."
+        ),
     ),
     "hysilens": (
         "Hysilens",
         ["Why Does the Ocean Sing", "Reforged Remembrance"],
         ["Prisoner in Deep Confinement", "Revelry by the Sea"],
+        (
+            "Siren Knight of the Ocean's Coreflame who floods enemies with"
+            " multi-element DoTs and Physical DoT detonations."
+        ),
     ),
     "jade": (
         "Jade",
         ["Yet Hope Is Priceless", "Eternal Calculus"],
         ["The Ashblazing Grand Duke", "Sigonia, the Unclaimed Desolation"],
+        (
+            "IPC Bonajade Exchange executive who turns a designated Debt"
+            " Collector into a rapid AoE follow-up engine."
+        ),
     ),
     "jiaoqiu-hsr": (
         "Jiaoqiu",
         ["Those Many Springs", "Eyes of the Prey"],
         ["Prisoner in Deep Confinement", "Lushaka, the Sunken Seas"],
+        (
+            "Xianzhou Yaoqing counselor who blankets the field in Ashen Roast"
+            " stacks to supercharge Ultimate vulnerability."
+        ),
     ),
     "jingliu": (
         "Jingliu",
         ["I Shall Be My Own Sword", "Flame of Blood, Blaze My Path"],
         ["Scholar Lost in Erudition", "Bone Collection's Serene Demesne"],
+        (
+            "Former Sword Champion of the Luofu who enters Spectral"
+            " Transmigration to cleave foes with HP-scaling moonlight."
+        ),
     ),
     "jingyuan": (
         "Jing Yuan",
@@ -213,11 +555,19 @@ KNOWN_CHAR_DATA = {
             "The Ashblazing Grand Duke",
             "The Wondrous BananAmusement Park",
         ],
+        (
+            "Divine Foresight General of the Xianzhou Luofu commanding the"
+            " mighty Lightning-Lord in 10-hit follow-up strikes."
+        ),
     ),
     "kafka": (
         "Kafka",
         ["Why Does the Ocean Sing", "Patience Is All You Need"],
         ["Prisoner in Deep Confinement", "Revelry by the Sea"],
+        (
+            "Stellaron Hunter master manipulator who immediately detonates all"
+            " active DoTs on enemies with every Skill and Ultimate."
+        ),
     ),
     "lingsha": (
         "Lingsha",
@@ -226,6 +576,10 @@ KNOWN_CHAR_DATA = {
             "Iron Cavalry Against the Scourge",
             "Forge of the Kalpagni Lantern",
         ],
+        (
+            "Cauldron Master of the Luofu Alchemy Commission whose incense"
+            " spirit Fuyuan heals, cleanses, and shreds Break bars."
+        ),
     ),
     "luocha": (
         "Luocha",
@@ -234,26 +588,46 @@ KNOWN_CHAR_DATA = {
             "Warrior Goddess of Sun and Thunder",
             "Giant Tree of Rapt Brooding",
         ],
+        (
+            "Traveling merchant carrying a mysterious coffin who sustains"
+            " teams SP-positively through Abyss Flower fields."
+        ),
     ),
     "mblade": (
         "Mortenax Blade",
         ["Reforged in Hellfire", "Lies Dance on the Breeze"],
         ["Pioneer Diver of Dead Waters", "Duran, Dynasty of Running Wolves"],
+        (
+            "Scorched Nihility incarnation wielding hellfire debuffs and"
+            " relentless follow-up pressure."
+        ),
     ),
     "mydei": (
         "Mydei",
         ["Flame of Blood, Blaze My Path", "Ninja Record: Sound Hunt"],
         ["Scholar Lost in Erudition", "Bone Collection's Serene Demesne"],
+        (
+            "Undying Kremnoan prince who enters Vendetta state, trading HP"
+            " losses for Godslayer Be God strikes."
+        ),
     ),
     "pearl": (
         "Pearl",
         ["Colors for Tomorrow", "When She Decided to See"],
         ["Dreamlit Actor", "Broken Keel"],
+        (
+            "IPC Ten Stonehearts curator who anchors full 4-Elation teams with"
+            " DEF-scaling protection and bonus turns."
+        ),
     ),
     "phainon": (
         "Phainon",
         ["Thus Burns the Dawn", "On the Fall of an Aeon"],
         ["Wavestrider Captain", "Arcadia of Woven Dreams"],
+        (
+            "Deliverer of Amphoreus who transforms into Khaslana to unleash"
+            " world-cleaving solo Destruction combos."
+        ),
     ),
     "rappa": (
         "Rappa",
@@ -262,26 +636,46 @@ KNOWN_CHAR_DATA = {
             "After the Charmony Fall",
         ],
         ["Iron Cavalry Against the Scourge", "Talia: Kingdom of Banditry"],
+        (
+            "Dazzling Ninja Galaxy Ranger who sweeps Imaginary-weak waves with"
+            " Sealform Super Break slashes."
+        ),
     ),
     "remembrance": (
         "Trailblazer (Remembrance)",
         ["This Love, Forever", "Victory In a Blink"],
         ["Sacerdos' Relived Ordeal", "Amphoreus, The Eternal Land"],
+        (
+            "Trailblazer accompanied by Mem, granting allies immediate action"
+            " advance and True Damage amplification."
+        ),
     ),
     "rin": (
         "Rin Tohsaka",
         ["Flickering Stars", "Into the Unreachable Veil"],
         ["Genius of Brilliant Stars", "Rutilant Arena"],
+        (
+            "Tohsaka magus prodigy channeling jewel sorcery for high-burst"
+            " Quantum Erudition barrages."
+        ),
     ),
     "robin": (
         "Robin",
         ["Flowing Nightglow", "For Tomorrow's Journey"],
         ["Musketeer of Wild Wheat", "Lushaka, the Sunken Seas"],
+        (
+            "Halovian superstar whose Concerto song advances the entire team"
+            " simultaneously and adds coordinated Physical hits."
+        ),
     ),
     "robinsummer": (
         "Robin • Summeretto",
         ["Rise and Sing", "Long May Rainbows Adorn the Sky"],
         ["Sacerdos' Relived Ordeal", "Amphoreus, The Eternal Land"],
+        (
+            "Summer Remembrance variant accompanied by Summer Songbirds to"
+            " restore Energy and advance allies."
+        ),
     ),
     "ruanmei": (
         "Ruan Mei",
@@ -290,41 +684,73 @@ KNOWN_CHAR_DATA = {
             "Watchmaker, Master of Dream Machinations",
             "Subspace ASC Center",
         ],
+        (
+            "Genius Society Member #81 who boosts team Weakness Break"
+            " Efficiency, SPD, and All-Type RES PEN."
+        ),
     ),
     "saber": (
         "Saber",
         ["A Thankless Coronation", "I Am As You Behold"],
         ["Wavestrider Captain", "Rutilant Arena"],
+        (
+            "King of Knights wielding Excalibur to unleash massive Wind"
+            " Destruction waves fueled by Core Resonance."
+        ),
     ),
     "seele": (
         "Seele",
         ["In the Night", "Cruising in the Stellar Sea"],
         ["Genius of Brilliant Stars", "Rutilant Arena"],
+        (
+            "Wildfire vanguard of Belobog who chains Resurgence extra turns"
+            " after cutting down targets."
+        ),
     ),
     "silverwolf": (
         "Silver Wolf",
         ["Lies Dance on the Breeze", "Incessant Rain"],
         ["Eagle of Twilight Line", "Lushaka, the Sunken Seas"],
+        (
+            "Stellaron Hunter master hacker who implants custom Weaknesses and"
+            " shreds enemy DEF across the field."
+        ),
     ),
     "sparkle": (
         "Sparkle",
         ["Earthly Escapade", "Dance! Dance! Dance!"],
         ["Sacerdos' Relived Ordeal", "Lushaka, the Sunken Seas"],
+        (
+            "Masked Fool who raises the team's Skill Point cap and funnels"
+            " huge CRIT DMG and action advance to carries."
+        ),
     ),
     "sparxie": (
         "Sparxie",
         ["Dazzled by a Flowery World", "Today's Good Luck"],
         ["Ever-Glorious Magical Girl", "Punklorde Stage Zero"],
+        (
+            "Flamboyant Fire Elation carry who converts ATK and Punchline"
+            " stacks into explosive showtime finishers."
+        ),
     ),
     "sunday": (
         "Sunday",
         ["A Grounded Ascent", "But the Battle Isn't Over"],
         ["Sacerdos' Relived Ordeal", "Lushaka, the Sunken Seas"],
+        (
+            "Former Oak Family head who advances both a hypercarry and their"
+            " summon while refunding Energy and SP."
+        ),
     ),
     "sw999": (
         "Silver Wolf Lv.999",
         ["Lies Dance on the Breeze", "Before the Tutorial Mission Starts"],
         ["Genius of Brilliant Stars", "Punklorde Stage Zero"],
+        (
+            "Overclocked Level 999 anomaly variant of Silver Wolf archived in"
+            " ASTRIX's special vault."
+        ),
     ),
     "theherta": (
         "The Herta",
@@ -333,38 +759,74 @@ KNOWN_CHAR_DATA = {
             "Scholar Lost in Erudition",
             "Izumo Gensei and Takama Divine Realm",
         ],
+        (
+            "True form of Genius Society Member #83 who stacks Interpretation"
+            " layers to detonate screen-wide Enhanced Skills."
+        ),
     ),
     "tribbie": (
         "Tribbie",
         ["If Time Were a Flower", "Dance! Dance! Dance!"],
         ["Poet of Mourning Collapse", "Bone Collection's Serene Demesne"],
+        (
+            "Janusopolis messenger trio providing team-wide All-Type RES PEN,"
+            " Vulnerability zones, and frequent follow-up volleys."
+        ),
     ),
     "waveflair": (
         "Aventurine • Waveflair",
         ["Summer Rides the Surf", "Today's Good Luck"],
         ["Ever-Glorious Magical Girl", "Punklorde Stage Zero"],
+        (
+            "Quantum Elation coastal variant riding Fervor waves alongside"
+            " rapid follow-up allies."
+        ),
     ),
     "welt": (
         "Welt",
         ["Lies Dance on the Breeze", "In the Name of the World"],
         ["Pioneer Diver of Dead Waters", "Izumo Gensei and Takama Divine Realm"],
+        (
+            "Astral Express veteran manipulating gravitational black holes to"
+            " imprison enemies and shred DEF."
+        ),
     ),
     "yanqing": (
         "Yanqing",
         ["The Finale of a Lie", "Sleep Like the Dead"],
         ["Scholar Lost in Erudition", "Rutilant Arena"],
+        (
+            "Cloud Knight Lieutenant of the Luofu channeling Soulsteel Sync"
+            " for soaring CRIT stats when shielded."
+        ),
     ),
     "yaoguang": (
         "Yao Guang",
         ["When She Decided to See", "Elation Brimming With Blessings"],
         ["Diviner of Distant Reach", "Lushaka, the Sunken Seas"],
+        (
+            "High-speed Physical Elation amplifier who converts excess SPD"
+            " into team-wide Elation and accelerates Aha."
+        ),
     ),
     "yunli": (
         "Yunli",
         ["Dance at Sunset", "On the Fall of an Aeon"],
         ["The Wind-Soaring Valorous", "Duran, Dynasty of Running Wolves"],
+        (
+            "Zhuming sword prodigy wielding a massive greatsword to parry"
+            " enemy attacks with Intuit: Cull."
+        ),
     ),
 }
+
+
+def resolve_rarity(slug: str) -> str:
+  clean = slug.strip().lower()
+  for tier, members in POPULARITY_TIERS.items():
+    if clean in members:
+      return tier
+  return "Common"
 
 
 class MuseumGame(commands.Cog):
@@ -377,6 +839,31 @@ class MuseumGame(commands.Cog):
     self.gh_repo = os.getenv("GITHUB_REPO", "chillchill1825-png/ASTRIX")
     self.gh_branch = os.getenv("GITHUB_BRANCH", "main")
 
+    self._folder_snapshot = {}
+    self.char_data = []
+    self.artifact_pool = {}
+    self._weapons_cache = []
+    self._sets_cache = []
+    self._sync_character_registry(force=True)
+
+  def _capture_folder_snapshot(self) -> dict:
+    snap = {}
+    for folder in ["ae", "gi", "hsr", "wuwa", "zzz"]:
+      if os.path.exists(folder):
+        snap[folder] = os.path.getmtime(folder)
+        for img_path in glob.glob(
+            os.path.join(folder, "**", "*.png"), recursive=True
+        ):
+          snap[img_path] = os.path.getmtime(img_path)
+    return snap
+
+  def _sync_character_registry(self, force: bool = False) -> bool:
+    """Tự động quét lại thư mục ảnh nếu phát hiện file mới thêm/sửa/xóa."""
+    current_snap = self._capture_folder_snapshot()
+    if not force and current_snap == self._folder_snapshot:
+      return False
+
+    self._folder_snapshot = current_snap
     self.char_data = self._load_all_characters()
     self.artifact_pool = self._build_artifact_pool()
     self._weapons_cache = sorted(
@@ -385,7 +872,12 @@ class MuseumGame(commands.Cog):
             for k, v in self.artifact_pool.items()
             if v.get("type") == "Weapon"
         ],
-        key=lambda x: (x[1].get("game", ""), x[0]),
+        key=lambda x: (
+            TIER_ORDER.index(x[1].get("rarity", "Common")),
+            x[1].get("game", ""),
+            x[0],
+        ),
+        reverse=True,
     )
     self._sets_cache = sorted(
         [
@@ -393,12 +885,18 @@ class MuseumGame(commands.Cog):
             for k, v in self.artifact_pool.items()
             if v.get("type") == "Gear Set"
         ],
-        key=lambda x: (x[1].get("game", ""), x[0]),
+        key=lambda x: (
+            TIER_ORDER.index(x[1].get("rarity", "Common")),
+            x[1].get("game", ""),
+            x[0],
+        ),
+        reverse=True,
     )
     print(
-        f"[MuseumGame] Loaded {len(self.char_data)} characters and"
-        f" {len(self.artifact_pool)} artifacts."
+        f"[MuseumGame] Synced {len(self.char_data)} characters and"
+        f" {len(self.artifact_pool)} artifacts (Common -> Mythic)."
     )
+    return True
 
   def _load_all_characters(self):
     all_chars = []
@@ -418,32 +916,66 @@ class MuseumGame(commands.Cog):
             items = content if isinstance(content, list) else [content]
             for item in items:
               if isinstance(item, dict) and item.get("name"):
+                slug_guess = (
+                    item.get("slug")
+                    or item["name"].lower().replace(" ", "")
+                )
                 item.setdefault("game", folder)
+                item.setdefault("rarity", resolve_rarity(slug_guess))
+                item.setdefault(
+                    "description",
+                    TIER_CONFIG[item["rarity"]]["lore"],
+                )
                 all_chars.append(item)
                 seen_keys.add(f"{folder}:{item['name'].lower()}")
         except Exception as e:
           print(f"[MuseumGame] Skipped invalid JSON {file_path}: {e}")
 
-      for img_path in glob.glob(
-          os.path.join(folder, "**", "*.png"), recursive=True
+      for img_path in sorted(
+          glob.glob(os.path.join(folder, "**", "*.png"), recursive=True)
       ):
         slug = os.path.splitext(os.path.basename(img_path))[0].lower()
+        rarity = resolve_rarity(slug)
         if slug in KNOWN_CHAR_DATA:
-          char_name, weapons, sets = KNOWN_CHAR_DATA[slug]
+          entry = KNOWN_CHAR_DATA[slug]
+          char_name, weapons, sets = entry[0], entry[1], entry[2]
+          desc = (
+              entry[3]
+              if len(entry) > 3
+              else TIER_CONFIG[rarity]["lore"]
+          )
         else:
           char_name = slug.replace("-", " ").title()
           weapons = [f"{char_name}'s Signature Armament"]
           sets = [f"{char_name}'s Protocol Gear"]
+          desc = (
+              f"{char_name} ({folder.upper()}) —"
+              f" {TIER_CONFIG[rarity]['lore']}"
+          )
 
         key = f"{folder}:{char_name.lower()}"
         if key not in seen_keys:
           seen_keys.add(key)
           all_chars.append({
               "game": folder,
+              "slug": slug,
               "name": char_name,
+              "rarity": rarity,
+              "description": desc,
+              "image_path": img_path,
               "weapons": weapons,
               "sets": sets,
           })
+        else:
+          # Gắn thêm ảnh & mô tả nếu nhân vật đã load từ JSON trước đó
+          for existing in all_chars:
+            if (
+                existing.get("game") == folder
+                and existing.get("name", "").lower() == char_name.lower()
+            ):
+              existing.setdefault("image_path", img_path)
+              existing.setdefault("rarity", rarity)
+              existing.setdefault("description", desc)
 
     return all_chars
 
@@ -452,6 +984,11 @@ class MuseumGame(commands.Cog):
     for char in self.char_data:
       game = str(char.get("game", "unknown")).upper()
       owner = str(char.get("name", "Unknown")).strip()
+      rarity = char.get("rarity", "Common")
+      if rarity not in TIER_CONFIG:
+        rarity = "Common"
+      image_path = char.get("image_path")
+      char_desc = char.get("description") or TIER_CONFIG[rarity]["lore"]
 
       for w in char.get("weapons", []):
         w_name = (
@@ -466,10 +1003,22 @@ class MuseumGame(commands.Cog):
               "name": w_name,
               "type": "Weapon",
               "game": game,
+              "rarity": rarity,
               "owners": [owner],
+              "image_path": image_path,
+              "description": (
+                  f"Signature Weapon of **{owner}** (`{game}`). {char_desc}"
+              ),
           }
-        elif owner not in pool[w_name]["owners"]:
-          pool[w_name]["owners"].append(owner)
+        else:
+          if owner not in pool[w_name]["owners"]:
+            pool[w_name]["owners"].append(owner)
+          if TIER_ORDER.index(rarity) > TIER_ORDER.index(
+              pool[w_name]["rarity"]
+          ):
+            pool[w_name]["rarity"] = rarity
+          if not pool[w_name].get("image_path") and image_path:
+            pool[w_name]["image_path"] = image_path
 
       for s in char.get("sets", []):
         s_name = (
@@ -484,10 +1033,23 @@ class MuseumGame(commands.Cog):
               "name": s_name,
               "type": "Gear Set",
               "game": game,
+              "rarity": rarity,
               "owners": [owner],
+              "image_path": image_path,
+              "description": (
+                  f"Recommended Relic/Gear Set for **{owner}** (`{game}`)."
+                  f" {char_desc}"
+              ),
           }
-        elif owner not in pool[s_name]["owners"]:
-          pool[s_name]["owners"].append(owner)
+        else:
+          if owner not in pool[s_name]["owners"]:
+            pool[s_name]["owners"].append(owner)
+          if TIER_ORDER.index(rarity) > TIER_ORDER.index(
+              pool[s_name]["rarity"]
+          ):
+            pool[s_name]["rarity"] = rarity
+          if not pool[s_name].get("image_path") and image_path:
+            pool[s_name]["image_path"] = image_path
     return pool
 
   def _load_saves(self):
@@ -570,17 +1132,30 @@ class MuseumGame(commands.Cog):
     return data[user_id]
 
   def _grant_random_fragments(self, player: dict, count: int):
+    self._sync_character_registry()
     all_items = list(self.artifact_pool.keys())
     if not all_items:
       return [], [], 0
 
-    dropped_names = random.choices(all_items, k=count)
+    weights = [
+        TIER_CONFIG.get(
+            self.artifact_pool[k].get("rarity", "Common"),
+            TIER_CONFIG["Common"],
+        )["weight"]
+        for k in all_items
+    ]
+    dropped_names = random.choices(all_items, weights=weights, k=count)
     newly_completed = []
     duplicate_coins = 0
 
     for item_name in dropped_names:
+      rarity = self.artifact_pool[item_name].get("rarity", "Common")
+      bonus_mult = TIER_CONFIG.get(rarity, TIER_CONFIG["Common"])[
+          "value_bonus"
+      ]
+
       if item_name in player["completed"]:
-        duplicate_coins += 80
+        duplicate_coins += int(80 * bonus_mult)
         continue
 
       player["fragments"][item_name] = player["fragments"].get(item_name, 0) + 1
@@ -610,6 +1185,16 @@ class MuseumGame(commands.Cog):
         bonus += 0.25 * (count - 1)
     return round(bonus, 2)
 
+  def _calculate_rarity_income_bonus(self, displayed_items: list) -> int:
+    extra = 0
+    for item in displayed_items:
+      info = self.artifact_pool.get(item)
+      if info:
+        rarity = info.get("rarity", "Common")
+        mult = TIER_CONFIG.get(rarity, TIER_CONFIG["Common"])["value_bonus"]
+        extra += int(45 * (mult - 1.0))
+    return extra
+
   def _format_cooldown(self, iso_str, hours_limit: int) -> str:
     if not iso_str:
       return "✅ Ready now"
@@ -631,6 +1216,7 @@ class MuseumGame(commands.Cog):
       ),
   )
   async def start_cmd(self, ctx: commands.Context):
+    self._sync_character_registry()
     data = self._load_saves()
     uid = str(ctx.author.id)
     player = self._get_player(uid, data)
@@ -650,7 +1236,9 @@ class MuseumGame(commands.Cog):
     await self._save_data(data)
 
     frag_list = ", ".join(
-        f"**{n}** `[{self.artifact_pool[n]['game']}]`" for n in dropped_names
+        f"{TIER_CONFIG[self.artifact_pool[n]['rarity']]['emoji']} **{n}**"
+        f" `[{self.artifact_pool[n]['game']}]`"
+        for n in dropped_names
     )
 
     embed = discord.Embed(
@@ -673,7 +1261,8 @@ class MuseumGame(commands.Cog):
         name="🧭 Commands Guide (Slash `/cmd` or Prefix `a cmd`)",
         value=(
             "• `a help` — Goals, gameplay loop & full command list\n"
-            "• `a index` — All obtainable items in the game\n"
+            "• `a index` — All obtainable items & characters (with **View**"
+            " preview)\n"
             "• `a progress` — Your collection progress\n"
             "• `a inv` / `a inventory` — Your bag & unlocked items\n"
             "• `a bal` / `a balance` — Coins, levels & cooldowns\n"
@@ -685,9 +1274,10 @@ class MuseumGame(commands.Cog):
 
   @commands.hybrid_command(
       name="index",
-      description="View all obtainable items across the game",
+      description="View all obtainable items & characters across the game",
   )
   async def item_index(self, ctx: commands.Context):
+    self._sync_character_registry()
     view = GameIndexView(
         self, str(ctx.author.id), category="weapons", game_filter="ALL", page=0
     )
@@ -698,6 +1288,7 @@ class MuseumGame(commands.Cog):
       description="View your collection restoration progress across the game",
   )
   async def progress_cmd(self, ctx: commands.Context):
+    self._sync_character_registry()
     data = self._load_saves()
     uid = str(ctx.author.id)
     player = self._get_player(uid, data)
@@ -718,11 +1309,15 @@ class MuseumGame(commands.Cog):
     )
     pct = (len(player["completed"]) / total_all * 100) if total_all else 0.0
 
-    in_prog_lines = [
-        f"• **{k}** `[{self.artifact_pool.get(k, {}).get('game', '?')}]`:"
-        f" **{v}/3**"
-        for k, v in list(player["fragments"].items())[:20]
-    ]
+    in_prog_lines = []
+    for k, v in list(player["fragments"].items())[:20]:
+      info = self.artifact_pool.get(k, {})
+      r_emoji = TIER_CONFIG.get(
+          info.get("rarity", "Common"), TIER_CONFIG["Common"]
+      )["emoji"]
+      in_prog_lines.append(
+          f"• {r_emoji} **{k}** `[{info.get('game', '?')}]`: **{v}/3**"
+      )
 
     embed = discord.Embed(
         title=f"📈 Collection Progress — {ctx.author.display_name}",
@@ -754,23 +1349,36 @@ class MuseumGame(commands.Cog):
       description="View your bag fragments, unlocked items, and displayed gear",
   )
   async def inventory_cmd(self, ctx: commands.Context):
+    self._sync_character_registry()
     data = self._load_saves()
     uid = str(ctx.author.id)
     player = self._get_player(uid, data)
 
-    frag_lines = [
-        f"• **{k}** `[{self.artifact_pool.get(k, {}).get('game', '?')}]`:"
-        f" **{v}/3**"
-        for k, v in list(player["fragments"].items())[:20]
-    ]
-    comp_lines = [
-        f"• **{k}** `[{self.artifact_pool.get(k, {}).get('game', '?')}]`"
-        for k in player["completed"][-20:]
-    ]
-    disp_lines = [
-        f"🔸 **{k}** `[{self.artifact_pool.get(k, {}).get('game', '?')}]`"
-        for k in player["displayed"]
-    ]
+    frag_lines = []
+    for k, v in list(player["fragments"].items())[:20]:
+      info = self.artifact_pool.get(k, {})
+      r_emoji = TIER_CONFIG.get(
+          info.get("rarity", "Common"), TIER_CONFIG["Common"]
+      )["emoji"]
+      frag_lines.append(
+          f"• {r_emoji} **{k}** `[{info.get('game', '?')}]`: **{v}/3**"
+      )
+
+    comp_lines = []
+    for k in player["completed"][-20:]:
+      info = self.artifact_pool.get(k, {})
+      r_emoji = TIER_CONFIG.get(
+          info.get("rarity", "Common"), TIER_CONFIG["Common"]
+      )["emoji"]
+      comp_lines.append(f"• {r_emoji} **{k}** `[{info.get('game', '?')}]`")
+
+    disp_lines = []
+    for k in player["displayed"]:
+      info = self.artifact_pool.get(k, {})
+      r_emoji = TIER_CONFIG.get(
+          info.get("rarity", "Common"), TIER_CONFIG["Common"]
+      )["emoji"]
+      disp_lines.append(f"{r_emoji} **{k}** `[{info.get('game', '?')}]`")
 
     embed = discord.Embed(
         title=f"🎒 Inventory — {ctx.author.display_name}",
@@ -809,14 +1417,16 @@ class MuseumGame(commands.Cog):
       description="View your Coins balance, facility levels, Synergy & cooldowns",
   )
   async def balance_cmd(self, ctx: commands.Context):
+    self._sync_character_registry()
     data = self._load_saves()
     uid = str(ctx.author.id)
     player = self._get_player(uid, data)
 
     synergy = self._calculate_synergy(player["displayed"])
+    rarity_bonus = self._calculate_rarity_income_bonus(player["displayed"])
     max_slots = player["museum_lv"] + 2
     hourly_est = int(
-        (50 + len(player["displayed"]) * 45) * synergy
+        (50 + len(player["displayed"]) * 45 + rarity_bonus) * synergy
         + player["dig_lv"] * 30
     )
 
@@ -837,7 +1447,7 @@ class MuseumGame(commands.Cog):
         value=(
             f"• **Coins:** **{player['coins']:,}**\n"
             f"• **Est. Rate:** **~{hourly_est:,} Coins/hr** (Synergy:"
-            f" **x{synergy}**)\n"
+            f" **x{synergy}**, Rarity Bonus: **+{rarity_bonus}/hr**)\n"
             f"• **Daily Streak:** **{player['daily_streak']}** day(s)"
         ),
         inline=False,
@@ -871,6 +1481,7 @@ class MuseumGame(commands.Cog):
       description="Send your expedition team to excavate artifacts (AFK)",
   )
   async def dig(self, ctx: commands.Context):
+    self._sync_character_registry()
     if not self.artifact_pool:
       return await ctx.send(
           "❌ No character or artifact data found in the game folders!"
@@ -905,6 +1516,7 @@ class MuseumGame(commands.Cog):
       description="Collect excavated artifact fragments and museum revenue",
   )
   async def claim(self, ctx: commands.Context):
+    self._sync_character_registry()
     if not self.artifact_pool:
       return await ctx.send("❌ The artifact pool is currently empty!")
 
@@ -930,9 +1542,10 @@ class MuseumGame(commands.Cog):
     await ctx.defer()
 
     synergy = self._calculate_synergy(player["displayed"])
-    hourly_income = (50 + len(player["displayed"]) * 45) * synergy + player[
-        "dig_lv"
-    ] * 30
+    rarity_bonus = self._calculate_rarity_income_bonus(player["displayed"])
+    hourly_income = (
+        50 + len(player["displayed"]) * 45 + rarity_bonus
+    ) * synergy + player["dig_lv"] * 30
     earned_coins = int(hourly_income * capped_hours)
     player["coins"] += earned_coins
 
@@ -961,10 +1574,14 @@ class MuseumGame(commands.Cog):
         inline=True,
     )
 
-    drop_lines = [
-        f"• **{n}** `[{self.artifact_pool[n]['game']}]`"
-        for n in set(dropped_names)
-    ]
+    drop_lines = []
+    for n in set(dropped_names):
+      info = self.artifact_pool[n]
+      r_emoji = TIER_CONFIG.get(info["rarity"], TIER_CONFIG["Common"])["emoji"]
+      drop_lines.append(
+          f"• {r_emoji} **{n}** `[{info['game']}]` *({info['rarity']})*"
+      )
+
     embed.add_field(
         name="📦 Fragments Discovered",
         value="\n".join(drop_lines[:12]) or "None",
@@ -972,7 +1589,10 @@ class MuseumGame(commands.Cog):
     )
 
     if newly_completed:
-      comp_lines = [f"✨ **{n}**" for n in newly_completed]
+      comp_lines = [
+          f"✨ {TIER_CONFIG[self.artifact_pool[n]['rarity']]['emoji']} **{n}**"
+          for n in newly_completed
+      ]
       embed.add_field(
           name="🎉 Restoration Complete (3/3 Fragments)!",
           value="\n".join(comp_lines),
@@ -992,6 +1612,7 @@ class MuseumGame(commands.Cog):
       description="Claim your daily check-in Coins and bonus artifact fragment",
   )
   async def daily(self, ctx: commands.Context):
+    self._sync_character_registry()
     data = self._load_saves()
     uid = str(ctx.author.id)
     player = self._get_player(uid, data)
@@ -1027,14 +1648,17 @@ class MuseumGame(commands.Cog):
     )
     await self._save_data(data)
 
+    d_info = self.artifact_pool[dropped_names[0]]
+    r_emoji = TIER_CONFIG[d_info["rarity"]]["emoji"]
+
     embed = discord.Embed(
         title="📅 Daily Check-In Reward",
         description=(
             f"🔥 **Current Streak:** {player['daily_streak']} day(s)\n"
             f"💰 **Coins Received:** +{base_reward + dup_coins:,} Coins"
             f" *(Base 350 + Streak {streak_bonus})*\n"
-            f"📦 **Bonus Fragment:** **{dropped_names[0]}**"
-            f" `[{self.artifact_pool[dropped_names[0]]['game']}]`"
+            f"📦 **Bonus Fragment:** {r_emoji} **{dropped_names[0]}**"
+            f" `[{d_info['game']}]` *({d_info['rarity']})*"
         ),
         color=discord.Color.green(),
     )
@@ -1052,6 +1676,7 @@ class MuseumGame(commands.Cog):
       description="Support ASTRIX by voting and claim a special Supply Crate",
   )
   async def vote(self, ctx: commands.Context):
+    self._sync_character_registry()
     data = self._load_saves()
     uid = str(ctx.author.id)
     player = self._get_player(uid, data)
@@ -1092,7 +1717,9 @@ class MuseumGame(commands.Cog):
     await self._save_data(data)
 
     drop_str = ", ".join(
-        f"**{n}** `[{self.artifact_pool[n]['game']}]`" for n in dropped_names
+        f"{TIER_CONFIG[self.artifact_pool[n]['rarity']]['emoji']} **{n}**"
+        f" `[{self.artifact_pool[n]['game']}]`"
+        for n in dropped_names
     )
     embed = discord.Embed(
         title="🗳️ Thank You for Voting!",
@@ -1117,6 +1744,7 @@ class MuseumGame(commands.Cog):
       description="View your museum, upgrade facilities, and arrange displays",
   )
   async def museum(self, ctx: commands.Context):
+    self._sync_character_registry()
     data = self._load_saves()
     uid = str(ctx.author.id)
     player = self._get_player(uid, data)
@@ -1148,8 +1776,13 @@ class MuseumGame(commands.Cog):
     for item in player["displayed"]:
       info = self.artifact_pool.get(item)
       if info:
+        r_emoji = TIER_CONFIG.get(info["rarity"], TIER_CONFIG["Common"])[
+            "emoji"
+        ]
         owners_str = ", ".join(info["owners"][:2])
-        disp_lines.append(f"🔸 **{item}** `[{info['game']}]` — *{owners_str}*")
+        disp_lines.append(
+            f"{r_emoji} **{item}** `[{info['game']}]` — *{owners_str}*"
+        )
 
     embed.add_field(
         name="🖼️ Current Exhibition",
@@ -1200,6 +1833,7 @@ class MuseumGame(commands.Cog):
       *,
       artifact: str = None,
   ):
+    self._sync_character_registry()
     data = self._load_saves()
     uid = str(user.id)
     player = self._get_player(uid, data)
@@ -1283,6 +1917,56 @@ class MuseumGame(commands.Cog):
       await ctx.send("ℹ️ That user has no saved data yet.")
 
 
+# ==================== INTERACTIVE INDEX WITH "VIEW" PREVIEW ====================
+class IndexItemSelect(discord.ui.Select):
+
+  def __init__(self, parent_view: "GameIndexView", page_entries: list):
+    self.parent_view = parent_view
+    options = []
+    for idx, entry in enumerate(page_entries[:25]):
+      rarity = entry.get("rarity", "Common")
+      emoji = TIER_CONFIG.get(rarity, TIER_CONFIG["Common"])["emoji"]
+      label = entry["name"][:100]
+      sub = (
+          f"{rarity} • {entry.get('game', '?')} •"
+          f" {', '.join(entry.get('owners', [])[:2])}"
+      )[:100]
+      options.append(
+          discord.SelectOption(
+              label=label,
+              value=str(idx),
+              description=sub,
+              emoji=emoji,
+              default=(idx == parent_view.selected_idx),
+          )
+      )
+
+    if not options:
+      options.append(
+          discord.SelectOption(
+              label="No items on this page", value="0", default=True
+          )
+      )
+
+    super().__init__(
+        placeholder="Select an item / character to inspect...",
+        min_values=1,
+        max_values=1,
+        options=options,
+        row=2,
+        disabled=(len(page_entries) == 0),
+    )
+
+  async def callback(self, interaction: discord.Interaction):
+    if not await self.parent_view._check_owner(interaction):
+      return
+    self.parent_view.selected_idx = int(self.values[0])
+    self.parent_view._rebuild_components()
+    await interaction.response.edit_message(
+        embed=self.parent_view.build_embed(), view=self.parent_view
+    )
+
+
 class GameIndexView(discord.ui.View):
 
   def __init__(
@@ -1291,15 +1975,19 @@ class GameIndexView(discord.ui.View):
       uid: str,
       category: str = "weapons",
       game_filter: str = "ALL",
+      tier_filter: str = "ALL",
       page: int = 0,
   ):
     super().__init__(timeout=180)
     self.cog = cog
     self.uid = uid
-    self.category = category
+    self.category = category  # "weapons" | "sets" | "characters"
     self.game_filter = game_filter
+    self.tier_filter = tier_filter
     self.page = page
-    self.per_page = 15
+    self.per_page = 12
+    self.selected_idx = 0
+    self._rebuild_components()
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
     if str(interaction.user.id) != self.uid:
@@ -1310,135 +1998,382 @@ class GameIndexView(discord.ui.View):
       return False
     return True
 
-  def _get_filtered_items(self) -> list:
+  def _get_filtered_entries(self) -> list:
+    self.cog._sync_character_registry()
+    entries = []
+
+    if self.category == "characters":
+      for c in self.cog.char_data:
+        game_code = str(c.get("game", "unknown")).upper()
+        rarity = c.get("rarity", "Common")
+        if self.game_filter != "ALL" and game_code != self.game_filter:
+          continue
+        if self.tier_filter != "ALL" and rarity != self.tier_filter:
+          continue
+        entries.append({
+            "name": c.get("name", "Unknown"),
+            "game": game_code,
+            "rarity": rarity,
+            "owners": [c.get("name", "Unknown")],
+            "type": "Character",
+            "image_path": c.get("image_path"),
+            "description": c.get(
+                "description",
+                TIER_CONFIG.get(rarity, TIER_CONFIG["Common"])["lore"],
+            ),
+            "weapons": c.get("weapons", []),
+            "sets": c.get("sets", []),
+        })
+      entries.sort(
+          key=lambda x: (
+              TIER_ORDER.index(x["rarity"])
+              if x["rarity"] in TIER_ORDER
+              else 0,
+              x["game"],
+              x["name"],
+          ),
+          reverse=True,
+      )
+      return entries
+
     source = (
         self.cog._weapons_cache
         if self.category == "weapons"
         else self.cog._sets_cache
     )
-    if self.game_filter == "ALL":
-      return source
-    return [
-        (k, v)
-        for k, v in source
-        if v.get("game", "").upper() == self.game_filter
-    ]
+    for name, info in source:
+      game_code = str(info.get("game", "unknown")).upper()
+      rarity = info.get("rarity", "Common")
+      if self.game_filter != "ALL" and game_code != self.game_filter:
+        continue
+      if self.tier_filter != "ALL" and rarity != self.tier_filter:
+        continue
+      entries.append({
+          "name": name,
+          "game": game_code,
+          "rarity": rarity,
+          "owners": info.get("owners", []),
+          "type": info.get("type", "Item"),
+          "image_path": info.get("image_path"),
+          "description": info.get(
+              "description",
+              TIER_CONFIG.get(rarity, TIER_CONFIG["Common"])["lore"],
+          ),
+      })
+    return entries
+
+  def _get_page_entries(self) -> tuple[list, int, int]:
+    all_entries = self._get_filtered_entries()
+    total_pages = max(1, (len(all_entries) + self.per_page - 1) // self.per_page)
+    self.page = max(0, min(self.page, total_pages - 1))
+    start_idx = self.page * self.per_page
+    page_entries = all_entries[start_idx : start_idx + self.per_page]
+    if page_entries:
+      self.selected_idx = max(0, min(self.selected_idx, len(page_entries) - 1))
+    else:
+      self.selected_idx = 0
+    return page_entries, len(all_entries), total_pages
+
+  def _rebuild_components(self):
+    self.clear_items()
+    page_entries, _, _ = self._get_page_entries()
+
+    # Row 0: Category & Game Filter
+    w_btn = discord.ui.Button(
+        label="Weapons",
+        style=(
+            discord.ButtonStyle.success
+            if self.category == "weapons"
+            else discord.ButtonStyle.primary
+        ),
+        emoji="⚔️",
+        row=0,
+    )
+    w_btn.callback = self._on_weapons
+    self.add_item(w_btn)
+
+    s_btn = discord.ui.Button(
+        label="Gear Sets",
+        style=(
+            discord.ButtonStyle.success
+            if self.category == "sets"
+            else discord.ButtonStyle.primary
+        ),
+        emoji="🛡️",
+        row=0,
+    )
+    s_btn.callback = self._on_sets
+    self.add_item(s_btn)
+
+    c_btn = discord.ui.Button(
+        label="Characters",
+        style=(
+            discord.ButtonStyle.success
+            if self.category == "characters"
+            else discord.ButtonStyle.primary
+        ),
+        emoji="👤",
+        row=0,
+    )
+    c_btn.callback = self._on_characters
+    self.add_item(c_btn)
+
+    g_btn = discord.ui.Button(
+        label=f"Game: {self.game_filter}",
+        style=discord.ButtonStyle.secondary,
+        emoji="🌐",
+        row=0,
+    )
+    g_btn.callback = self._on_cycle_game
+    self.add_item(g_btn)
+
+    # Row 1: Tier Filter, Pagination & VIEW Button
+    t_btn = discord.ui.Button(
+        label=f"Tier: {self.tier_filter}",
+        style=discord.ButtonStyle.secondary,
+        emoji="🏷️",
+        row=1,
+    )
+    t_btn.callback = self._on_cycle_tier
+    self.add_item(t_btn)
+
+    prev_btn = discord.ui.Button(
+        label="Prev",
+        style=discord.ButtonStyle.secondary,
+        emoji="◀️",
+        row=1,
+    )
+    prev_btn.callback = self._on_prev
+    self.add_item(prev_btn)
+
+    next_btn = discord.ui.Button(
+        label="Next",
+        style=discord.ButtonStyle.secondary,
+        emoji="▶️",
+        row=1,
+    )
+    next_btn.callback = self._on_next
+    self.add_item(next_btn)
+
+    view_btn = discord.ui.Button(
+        label="View",
+        style=discord.ButtonStyle.success,
+        emoji="🖼️",
+        row=1,
+        disabled=(len(page_entries) == 0),
+    )
+    view_btn.callback = self._on_view
+    self.add_item(view_btn)
+
+    # Row 2: Dropdown selector for the active page
+    self.add_item(IndexItemSelect(self, page_entries))
 
   def build_embed(self) -> discord.Embed:
-    items = self._get_filtered_items()
-    total_pages = max(1, (len(items) + self.per_page - 1) // self.per_page)
-    self.page = max(0, min(self.page, total_pages - 1))
-
+    page_entries, total_count, total_pages = self._get_page_entries()
     start_idx = self.page * self.per_page
-    page_items = items[start_idx : start_idx + self.per_page]
 
-    is_weapon = self.category == "weapons"
+    cat_titles = {
+        "weapons": "⚔️ Game Index — Weapons",
+        "sets": "🛡️ Game Index — Gear Sets",
+        "characters": "👤 Game Index — Characters",
+    }
     title = (
-        f"⚔️ Game Index — Weapons [{self.game_filter}]"
-        if is_weapon
-        else f"🛡️ Game Index — Gear Sets [{self.game_filter}]"
+        f"{cat_titles.get(self.category, '📜 Game Index')}"
+        f" [{self.game_filter} | {self.tier_filter}]"
     )
-    color = discord.Color.gold() if is_weapon else discord.Color.teal()
+    color = (
+        discord.Color.gold()
+        if self.category == "weapons"
+        else (
+            discord.Color.teal()
+            if self.category == "sets"
+            else discord.Color.blurple()
+        )
+    )
 
     embed = discord.Embed(
         title=title,
         description=(
-            f"All obtainable {'weapons' if is_weapon else 'gear sets'} in the"
-            f" game: **{len(items)}** items • Game: **`{self.game_filter}`** •"
-            f" Page **`{self.page + 1}/{total_pages}`**"
+            f"Total Obtainable: **{total_count}** • Game:"
+            f" **`{self.game_filter}`** • Tier: **`{self.tier_filter}`** •"
+            f" Page **`{self.page + 1}/{total_pages}`**\n*Select an entry from"
+            " the dropdown below and press **View** to see its image &"
+            " description.*"
         ),
         color=color,
     )
 
-    if not page_items:
+    if not page_entries:
       embed.add_field(
           name="📭 Empty",
-          value="No items found for this category and game filter.",
+          value="No entries found for this category, game, and tier filter.",
           inline=False,
       )
     else:
       lines = []
-      for name, info in page_items:
-        game = info.get("game", "?")
-        owners = ", ".join(info.get("owners", [])[:2]) or "Unknown"
-        lines.append(f"• **{name}** `[{game}]` — *{owners}*")
+      for idx, entry in enumerate(page_entries):
+        rarity = entry.get("rarity", "Common")
+        r_emoji = TIER_CONFIG.get(rarity, TIER_CONFIG["Common"])["emoji"]
+        pointer = "👉 " if idx == self.selected_idx else "• "
+        owners = ", ".join(entry.get("owners", [])[:2]) or "Unknown"
+        if self.category == "characters":
+          lines.append(
+              f"{pointer}{r_emoji} **{entry['name']}** `[{entry['game']}]`"
+              f" — *{rarity}*"
+          )
+        else:
+          lines.append(
+              f"{pointer}{r_emoji} **{entry['name']}** `[{entry['game']}]`"
+              f" — *{owners}*"
+          )
+
       embed.add_field(
-          name=f"📜 Obtainable Items ({start_idx + 1}–{start_idx + len(page_items)} of"
-          f" {len(items)})",
+          name=(
+              f"📜 Entries ({start_idx + 1}–{start_idx + len(page_entries)} of"
+              f" {total_count})"
+          ),
           value="\n".join(lines),
           inline=False,
       )
 
     embed.set_footer(
         text=(
-            "Use 'a progress' for progress | 'a inv' for bag | 'a bal' for"
-            " balance"
+            "Tiers: ⚪ Common • 🟢 Uncommon • 🔵 Rare • 🟣 Epic • 🟡 Legendary"
+            " • 🔴 Mythic"
         )
     )
     return embed
 
-  @discord.ui.button(
-      label="Weapons", style=discord.ButtonStyle.primary, emoji="⚔️", row=0
-  )
-  async def weapons_btn(
-      self, interaction: discord.Interaction, button: discord.ui.Button
-  ):
+  async def _on_weapons(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
     self.category = "weapons"
     self.page = 0
+    self.selected_idx = 0
+    self._rebuild_components()
     await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
-  @discord.ui.button(
-      label="Gear Sets", style=discord.ButtonStyle.primary, emoji="🛡️", row=0
-  )
-  async def sets_btn(
-      self, interaction: discord.Interaction, button: discord.ui.Button
-  ):
+  async def _on_sets(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
     self.category = "sets"
     self.page = 0
+    self.selected_idx = 0
+    self._rebuild_components()
     await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
-  @discord.ui.button(
-      label="Game: ALL", style=discord.ButtonStyle.secondary, emoji="🌐", row=0
-  )
-  async def cycle_game_btn(
-      self, interaction: discord.Interaction, button: discord.ui.Button
-  ):
+  async def _on_characters(self, interaction: discord.Interaction):
+    if not await self._check_owner(interaction):
+      return
+    self.category = "characters"
+    self.page = 0
+    self.selected_idx = 0
+    self._rebuild_components()
+    await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+  async def _on_cycle_game(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
     order = ["ALL", "HSR", "AE", "GI", "WUWA", "ZZZ"]
-    idx = (order.index(self.game_filter) + 1) % len(order)
-    self.game_filter = order[idx]
+    self.game_filter = order[(order.index(self.game_filter) + 1) % len(order)]
     self.page = 0
-    button.label = f"Game: {self.game_filter}"
+    self.selected_idx = 0
+    self._rebuild_components()
     await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
-  @discord.ui.button(
-      label="Prev Page", style=discord.ButtonStyle.secondary, emoji="◀️", row=1
-  )
-  async def prev_page_btn(
-      self, interaction: discord.Interaction, button: discord.ui.Button
-  ):
+  async def _on_cycle_tier(self, interaction: discord.Interaction):
+    if not await self._check_owner(interaction):
+      return
+    order = ["ALL", "Mythic", "Legendary", "Epic", "Rare", "Uncommon", "Common"]
+    self.tier_filter = order[(order.index(self.tier_filter) + 1) % len(order)]
+    self.page = 0
+    self.selected_idx = 0
+    self._rebuild_components()
+    await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+  async def _on_prev(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
     self.page = max(0, self.page - 1)
+    self.selected_idx = 0
+    self._rebuild_components()
     await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
-  @discord.ui.button(
-      label="Next Page", style=discord.ButtonStyle.secondary, emoji="▶️", row=1
-  )
-  async def next_page_btn(
-      self, interaction: discord.Interaction, button: discord.ui.Button
-  ):
+  async def _on_next(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
-    items = self._get_filtered_items()
-    total_pages = max(1, (len(items) + self.per_page - 1) // self.per_page)
+    _, total_count, _ = self._get_page_entries()
+    total_pages = max(1, (total_count + self.per_page - 1) // self.per_page)
     self.page = min(total_pages - 1, self.page + 1)
+    self.selected_idx = 0
+    self._rebuild_components()
     await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+  async def _on_view(self, interaction: discord.Interaction):
+    if not await self._check_owner(interaction):
+      return
+    page_entries, _, _ = self._get_page_entries()
+    if not page_entries:
+      return await interaction.response.send_message(
+          "❌ Nothing to view on this page.", ephemeral=True
+      )
+
+    entry = page_entries[self.selected_idx]
+    rarity = entry.get("rarity", "Common")
+    t_cfg = TIER_CONFIG.get(rarity, TIER_CONFIG["Common"])
+    owners_str = ", ".join(entry.get("owners", [])) or "Unknown"
+
+    detail_embed = discord.Embed(
+        title=(
+            f"{t_cfg['emoji']} {entry['name']} ({entry['type']} •"
+            f" {entry['game']})"
+        ),
+        description=entry.get("description", t_cfg["lore"]),
+        color=t_cfg["color"],
+    )
+    detail_embed.add_field(
+        name="🏷️ Rarity Tier",
+        value=f"{t_cfg['emoji']} **{rarity}** (Drop Weight: `{t_cfg['weight']}`)",
+        inline=True,
+    )
+    detail_embed.add_field(
+        name="👤 Associated Character(s)",
+        value=owners_str,
+        inline=True,
+    )
+
+    if entry["type"] == "Character":
+      w_list = ", ".join(entry.get("weapons", [])[:3]) or "None"
+      s_list = (
+          ", ".join(
+              s["name"] if isinstance(s, dict) else str(s)
+              for s in entry.get("sets", [])[:3]
+          )
+          or "None"
+      )
+      detail_embed.add_field(
+          name="⚔️ Signature / Recommended Weapons",
+          value=w_list,
+          inline=False,
+      )
+      detail_embed.add_field(
+          name="🛡️ Recommended Gear Sets",
+          value=s_list,
+          inline=False,
+      )
+
+    img_path = entry.get("image_path")
+    if img_path and os.path.exists(img_path):
+      fname = os.path.basename(img_path)
+      dfile = discord.File(img_path, filename=fname)
+      detail_embed.set_image(url=f"attachment://{fname}")
+      await interaction.response.send_message(
+          embed=detail_embed, file=dfile, ephemeral=True
+      )
+    else:
+      await interaction.response.send_message(
+          embed=detail_embed, ephemeral=True
+      )
 
 
 class MuseumControlView(discord.ui.View):
@@ -1542,8 +2477,10 @@ class MuseumControlView(discord.ui.View):
     def item_score(item_name):
       info = self.cog.artifact_pool.get(item_name)
       if not info:
-        return 0
-      return max([owner_freq.get(o, 0) for o in info["owners"]] or [0])
+        return (0, 0)
+      synergy_score = max([owner_freq.get(o, 0) for o in info["owners"]] or [0])
+      rarity_score = TIER_ORDER.index(info.get("rarity", "Common"))
+      return (synergy_score, rarity_score)
 
     sorted_items = sorted(player["completed"], key=item_score, reverse=True)
     player["displayed"] = sorted_items[:max_slots]
@@ -1552,8 +2489,8 @@ class MuseumControlView(discord.ui.View):
     await interaction.response.defer(ephemeral=True)
     await self.cog._save_data(data)
     await interaction.followup.send(
-        "✨ Displays auto-optimized for maximum character synergy! Your new"
-        f" multiplier is **x{new_synergy}**.",
+        "✨ Displays auto-optimized for maximum character synergy & rarity!"
+        f" Your new multiplier is **x{new_synergy}**.",
         ephemeral=True,
     )
 
