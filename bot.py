@@ -61,6 +61,19 @@ GAME_FOLDERS = {
     "ae": "Arknights: Endfield",
 }
 
+DISPLAY_NAME_OVERRIDES = {
+    "sw999": "Silver Wolf Lv.999",
+    "danhengil": "Dan Heng • Imbibitor Lunae",
+    "danhengpt": "Dan Heng • Permansor Terrae",
+    "himekonova": "Himeko • Nova",
+    "robinsummer": "Robin • Summeretto",
+    "waveflair": "Aventurine • Waveflair",
+    "theherta": "The Herta",
+    "janedoe": "Jane Doe",
+    "zhuyuan": "Zhu Yuan",
+    "mblade": "Mortenax Blade",
+}
+
 SUPPORTED_EXTS = (".png", ".webp", ".jpg", ".jpeg")
 ROSTER_PER_PAGE = 35
 
@@ -69,8 +82,15 @@ def _normalize_key(text: str) -> str:
   return re.sub(r"[^a-z0-9]", "", text.strip().lower())
 
 
+def _format_character_name(stem: str) -> str:
+  key = _normalize_key(stem)
+  if key in DISPLAY_NAME_OVERRIDES:
+    return DISPLAY_NAME_OVERRIDES[key]
+  return stem.replace("-", " ").replace("_", " ").title()
+
+
 def _get_game_files(game_code: str) -> list[tuple[str, str]]:
-  """Read all card image files directly from <game_code>/ folder (e.g. hsr/sw999.png)."""
+  """Read all card image files directly from <game_code>/ folder."""
   base_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), game_code)
   if not os.path.exists(base_dir):
     base_dir = game_code
@@ -98,17 +118,17 @@ def _find_character_file(game_code: str, query: str) -> tuple[str | None, str]:
 
   for stem, full_path in files:
     if stem.lower() == q_clean.lower() or _normalize_key(stem) == q_norm:
-      return full_path, stem
+      return full_path, _format_character_name(stem)
 
   for stem, full_path in files:
     if _normalize_key(stem).startswith(q_norm):
-      return full_path, stem
+      return full_path, _format_character_name(stem)
 
   for stem, full_path in files:
     if q_norm in _normalize_key(stem):
-      return full_path, stem
+      return full_path, _format_character_name(stem)
 
-  return None, q_clean
+  return None, _format_character_name(q_clean)
 
 
 class RosterPaginatorView(discord.ui.View):
@@ -148,30 +168,25 @@ class RosterPaginatorView(discord.ui.View):
     body = (
         ", ".join(f"`{name}`" for name in chunk)
         if chunk
-        else f"No `.png` files found in `{self.game_code}/`."
+        else f"No character cards found in `{self.game_code}/`."
     )
 
     embed = discord.Embed(
-        title=(
-            f"🔎 {self.game_title} (`{self.game_code.upper()}`) Character"
-            " Roster"
-        ),
+        title=f"📊 {self.game_title} — Character Roster",
         description=(
             f"Use `a {self.game_code} <name>` or `/{self.game_code} <name>` to"
             " view a build card.\n"
             f"Showing **{start + 1}–{min(end, len(self.stems))}** of"
             f" **{len(self.stems)}** • Page **`{self.page + 1}/{self.total_pages}`**"
         ),
-        color=discord.Color.blurple(),
+        color=discord.Color.from_rgb(0, 168, 255),
     )
     embed.add_field(
-        name=f"📜 File Names (Page {self.page + 1}/{self.total_pages})",
+        name=f"📜 Characters (Page {self.page + 1}/{self.total_pages})",
         value=body,
         inline=False,
     )
-    embed.set_footer(
-        text=f"Source folder: {self.game_code}/ • Use Prev / Next to view all"
-    )
+    embed.set_footer(text=f"ASTRIX Database • {self.game_title}")
     return embed
 
   @discord.ui.button(
@@ -217,7 +232,7 @@ async def _send_character_lookup(
     view = RosterPaginatorView(str(ctx.author.id), game_code, stems)
     return await ctx.send(embed=view.build_embed(), view=view)
 
-  img_path, matched_stem = _find_character_file(game_code, clean_query)
+  img_path, display_name = _find_character_file(game_code, clean_query)
   if not img_path or not os.path.exists(img_path):
     files = _get_game_files(game_code)
     suggestions = [
@@ -228,61 +243,60 @@ async def _send_character_lookup(
     hint = (
         f"\nDid you mean: {', '.join(f'`{s}`' for s in suggestions)}?"
         if suggestions
-        else f"\nRun `a {game_code}` to see all available file names."
+        else f"\nRun `a {game_code}` to see all available characters."
     )
     return await ctx.send(
-        f"❌ Could not find `{clean_query}` in `{game_code}/` ({game_title}).{hint}"
+        f"❌ Could not find `{clean_query}` in **{game_title}**.{hint}"
     )
 
   fname = os.path.basename(img_path)
   file_obj = discord.File(img_path, filename=fname)
   embed = discord.Embed(
-      title=f"✨ {matched_stem} • {game_title}",
-      description=f"Path: `{game_code}/{fname}`",
-      color=discord.Color.gold(),
+      title=f"📊 {display_name} — {game_title} Build",
+      color=discord.Color.from_rgb(0, 168, 255),
   )
   embed.set_image(url=f"attachment://{fname}")
-  embed.set_footer(text=f"ASTRIX • {game_title} Lookup")
+  embed.set_footer(text=f"ASTRIX Database • {game_title}")
   await ctx.send(embed=embed, file=file_obj)
 
 
 # ==================== PER-GAME LOOKUP COMMANDS (PREFIX + SLASH) ====================
 @bot.hybrid_command(
-    name="hsr", description="Look up a Honkai: Star Rail character card"
+    name="hsr", description="Look up a Honkai: Star Rail character build"
 )
-@app_commands.describe(name="Character file name (e.g. acheron, yunli, sw999)")
+@app_commands.describe(name="Character name (e.g. yunli, sw999, firefly)")
 async def hsr_cmd(ctx: commands.Context, name: str = ""):
   await _send_character_lookup(ctx, "hsr", name)
 
 
 @bot.hybrid_command(
-    name="gi", description="Look up a Genshin Impact character card"
+    name="gi", description="Look up a Genshin Impact character build"
 )
-@app_commands.describe(name="Character file name (e.g. furina, hutao, arlecchino)")
+@app_commands.describe(name="Character name (e.g. furina, hutao, arlecchino)")
 async def gi_cmd(ctx: commands.Context, name: str = ""):
   await _send_character_lookup(ctx, "gi", name)
 
 
 @bot.hybrid_command(
-    name="wuwa", description="Look up a Wuthering Waves character card"
+    name="wuwa", description="Look up a Wuthering Waves character build"
 )
-@app_commands.describe(name="Character file name (e.g. jinhsi, camellya, shorekeeper)")
+@app_commands.describe(name="Character name (e.g. jinhsi, camellya, shorekeeper)")
 async def wuwa_cmd(ctx: commands.Context, name: str = ""):
   await _send_character_lookup(ctx, "wuwa", name)
 
 
 @bot.hybrid_command(
-    name="zzz", description="Look up a Zenless Zone Zero character card"
+    name="zzz", description="Look up a Zenless Zone Zero character build"
 )
-@app_commands.describe(name="Character file name (e.g. miyabi, ellen, burnice)")
+@app_commands.describe(name="Character name (e.g. miyabi, ellen, burnice)")
 async def zzz_cmd(ctx: commands.Context, name: str = ""):
   await _send_character_lookup(ctx, "zzz", name)
 
 
 @bot.hybrid_command(
-    name="ae", description="Look up an Arknights: Endfield character card"
+    name="ae", description="Look up an Arknights: Endfield character build"
 )
-@app_commands.describe(name="Character file name (e.g. endministrator, perlica, yvonne)")
+@app_commands.describe(name="Character name (e.g. yvonne, perlica, endministrator)")
 async def ae_cmd(ctx: commands.Context, name: str = ""):
   await _send_character_lookup(ctx, "ae", name)
 
@@ -311,24 +325,24 @@ class HelpMenuView(discord.ui.View):
           description=(
               "Use prefix **`a <cmd> <name>`** or slash **`/<cmd> <name>`**."
           ),
-          color=discord.Color.blurple(),
+          color=discord.Color.from_rgb(0, 168, 255),
       )
       embed.add_field(
           name="🎮 Supported Games",
           value=(
-              "• `a hsr <name>` / `/hsr` — Honkai: Star Rail (`hsr/`)\n"
-              "• `a gi <name>` / `/gi` — Genshin Impact (`gi/`)\n"
-              "• `a wuwa <name>` / `/wuwa` — Wuthering Waves (`wuwa/`)\n"
-              "• `a zzz <name>` / `/zzz` — Zenless Zone Zero (`zzz/`)\n"
-              "• `a ae <name>` / `/ae` — Arknights: Endfield (`ae/`)"
+              "• `a hsr <name>` / `/hsr` — Honkai: Star Rail\n"
+              "• `a gi <name>` / `/gi` — Genshin Impact\n"
+              "• `a wuwa <name>` / `/wuwa` — Wuthering Waves\n"
+              "• `a zzz <name>` / `/zzz` — Zenless Zone Zero\n"
+              "• `a ae <name>` / `/ae` — Arknights: Endfield"
           ),
           inline=False,
       )
       embed.add_field(
           name="💡 Tip",
           value=(
-              "Run `a hsr` (without a name) to browse all character file names"
-              " page by page."
+              "Run `a hsr` (without a name) to browse all characters page by"
+              " page."
           ),
           inline=False,
       )
