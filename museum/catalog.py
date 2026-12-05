@@ -1,0 +1,1217 @@
+import glob
+import json
+import os
+import re
+from museum.config import TIER_ORDER
+
+POPULARITY_TIERS = {
+    "Mythic": {
+        "firefly",
+        "kafka",
+        "acheron",
+        "castorice",
+        "phainon",
+        "cyrene",
+        "sparkle",
+        "robin",
+        "robinsummer",
+        "sunday",
+        "danhengil",
+        "danhengpt",
+        "jingyuan",
+        "feixiao",
+        "theherta",
+        "silverwolf",
+        "sw999",
+        "aha",
+        "endministrator",
+        "laevatain",
+        "perlica",
+        "gilberta",
+        "yvonne",
+        "furina",
+        "hutao",
+        "raiden",
+        "zhongli",
+        "nahida",
+        "neuvillette",
+        "arlecchino",
+        "mavuika",
+        "changli",
+        "jinhsi",
+        "camellya",
+        "shorekeeper",
+        "carlotta",
+        "miyabi",
+        "ellen",
+        "zhuyuan",
+        "janedoe",
+        "caesar",
+        "burnice",
+        "astra",
+    },
+    "Legendary": {
+        "aventurine",
+        "waveflair",
+        "blade",
+        "mblade",
+        "jingliu",
+        "ruanmei",
+        "blackswan",
+        "huohuo",
+        "boothill",
+        "rappa",
+        "fugue",
+        "mydei",
+        "tribbie",
+        "anaxa",
+        "cipher",
+        "hyacine",
+        "archer",
+        "saber",
+        "rin",
+        "gilamesh",
+        "yaoguang",
+        "sparxie",
+        "ashveil",
+        "ember",
+        "lastrite",
+        "lifeng",
+        "pogranichnik",
+        "xaihi",
+        "ardelia",
+        "kazuha",
+        "yelan",
+        "navia",
+        "clorinde",
+        "xiao",
+        "wanderer",
+        "yinlin",
+        "jiyan",
+        "xiangliyao",
+        "zhezhi",
+        "qingyi",
+        "lighter",
+        "yanagi",
+        "harumasa",
+    },
+    "Epic": {
+        "bronya",
+        "seele",
+        "himeko",
+        "himekonova",
+        "fuxuan",
+        "luocha",
+        "argenti",
+        "jade",
+        "jiaoqiu-hsr",
+        "jiaoqiu",
+        "yunli",
+        "lingsha",
+        "aglaea",
+        "cerydra",
+        "hysilens",
+        "evernight",
+        "evan",
+        "pearl",
+        "akekuri",
+        "avywenna",
+        "chenqianyu",
+        "snowshine",
+        "wulfgard",
+    },
+    "Rare": {
+        "welt",
+        "clara",
+        "gepard",
+        "bailu",
+        "remembrance",
+        "harmony",
+        "elation",
+        "alesh",
+        "arclight",
+        "estella",
+        "fluorite",
+    },
+    "Uncommon": {"antal", "catcher", "dapan"},
+    "Common": {"yanqing"},
+}
+
+KNOWN_CHAR_DATA = {
+    "acheron": (
+        "Acheron",
+        ["Along the Passing Shore", "Good Night and Sleep Well"],
+        [
+            "Pioneer Diver of Dead Waters",
+            "Izumo Gensei and Takama Divine Realm",
+        ],
+        (
+            "Self-Proclaimed Galaxy Ranger carrying a long odachi; slashes"
+            " through Slashed Dream stacks to unleash overwhelming Nihility"
+            " burst."
+        ),
+    ),
+    "aglaea": (
+        "Aglaea",
+        ["Time Woven Into Gold", "Sweat Now, Cry Less"],
+        ["Hero of Triumphant Song", "The Wondrous BananAmusement Park"],
+        (
+            "Chrysos Heir of Romance in Amphoreus who commands Garmentmaker in"
+            " high-speed synchronized Remembrance assaults."
+        ),
+    ),
+    "aha": (
+        "Aeon ★ Aha",
+        ['Upon the First Echo of "Aha"', "Mushy Shroomy's Adventures"],
+        ["Dreamlit Actor", "God's Moment of Joy"],
+        (
+            "The Aeon of Elation incarnate, turning every battle into an"
+            " unpredictable stage of Punchlines and Instant turns."
+        ),
+    ),
+    "anaxa": (
+        "Anaxa",
+        ["Life Should Be Cast to Flames", "Eternal Calculus"],
+        ["Scholar Lost in Erudition", "Rutilant Arena"],
+        (
+            "Grove of Epiphany scholar who implants every Weakness type onto"
+            " foes and chains multi-target Erudition skills."
+        ),
+    ),
+    "archer": (
+        "Archer",
+        ["The Hell Where Ideals Burn", "The Finale of a Lie"],
+        ["Genius of Brilliant Stars", "Rutilant Arena"],
+        (
+            "Counter Guardian summoned from Unlimited Blade Works, converting"
+            " surplus Skill Points into relentless single-target barrages."
+        ),
+    ),
+    "argenti": (
+        "Argenti",
+        ["An Instant Before A Gaze", "Today Is Another Peaceful Day"],
+        ["Scholar Lost in Erudition", "Sigonia, the Unclaimed Desolation"],
+        (
+            "Knight of Beauty who channels dual-stage Ultimate energy to sweep"
+            " multi-wave Erudition encounters."
+        ),
+    ),
+    "ashveil": (
+        "Ashveil",
+        ["The Finale of a Lie", "Baptism of Pure Thought"],
+        ["The Ashblazing Grand Duke", "Duran, Dynasty of Running Wolves"],
+        (
+            "Lightning Hunt specialist who weaves rapid follow-up executions"
+            " and stacks CRIT devastation."
+        ),
+    ),
+    "aventurine": (
+        "Aventurine",
+        ["Inherently Unjust Destiny", "Moment of Victory"],
+        ["Self-Enshrouded Recluse", "Broken Keel"],
+        (
+            "Senior Manager of the IPC Strategic Investment Department who"
+            " blankets allies in stackable Fortified Wager shields."
+        ),
+    ),
+    "blackswan": (
+        "Black Swan",
+        ["Reforged Remembrance", "Eyes of the Prey"],
+        ["Prisoner in Deep Confinement", "Revelry by the Sea"],
+        (
+            "Memokeeper of the Garden of Recollection who weaves Arcana cards"
+            " to erode enemies with stacking DoTs."
+        ),
+    ),
+    "blade": (
+        "Blade",
+        ["Flame of Blood, Blaze My Path", "The Unreachable Side"],
+        ["Longevous Disciple", "Bone Collection's Serene Demesne"],
+        (
+            "Immortal Stellaron Hunter who sacrifices his own HP to unleash"
+            " sweeping Hellscape slashes and Shuhu's Gift counters."
+        ),
+    ),
+    "boothill": (
+        "Boothill",
+        ["Sailing Towards A Second Life", "Shadowed by Night"],
+        ["Iron Cavalry Against the Scourge", "Talia: Kingdom of Banditry"],
+        (
+            "Cyborg Galaxy Ranger who locks bosses into Standoff duels and"
+            " detonates massive Physical Break damage."
+        ),
+    ),
+    "bronya": (
+        "Bronya",
+        ["A Grounded Ascent", "But the Battle Isn't Over"],
+        ["Sacerdos' Relived Ordeal", "Broken Keel"],
+        (
+            "Supreme Guardian of Belobog who grants immediate turn advancement,"
+            " DMG boosts, and CRIT DMG buffs."
+        ),
+    ),
+    "castorice": (
+        "Castorice",
+        ["Make Farewells More Beautiful", "Sweat Now, Cry Less"],
+        ["Poet of Mourning Collapse", "Bone Collection's Serene Demesne"],
+        (
+            "Daughter of River Styx in Amphoreus who summons Netherwing Pollux"
+            " to unleash HP-scaling Quantum breath."
+        ),
+    ),
+    "cerydra": (
+        "Cerydra",
+        ["Epoch Etched in Golden Blood", "Dance! Dance! Dance!"],
+        ["Sacerdos' Relived Ordeal", "Lushaka, the Sunken Seas"],
+        (
+            "Imperial strategist of Amphoreus whose Merit crown duplicates"
+            " allied Skills and amplifies hypercarry bursts."
+        ),
+    ),
+    "cipher": (
+        "Cipher",
+        ["Lies Dance on the Breeze", "Resolution Shines As Pearls of Sweat"],
+        ["Pioneer Diver of Dead Waters", "Lushaka, the Sunken Seas"],
+        (
+            "Elusive Trickery Chrysos Heir who records team damage and"
+            " unleashes stored True Damage in a flash."
+        ),
+    ),
+    "cyrene": (
+        "Cyrene",
+        ["This Love, Forever", "Victory In a Blink"],
+        ["World-Remaking Deliverer", "Amphoreus, The Eternal Land"],
+        (
+            "Embodiment of Amphoreus's memories who supercharges Chrysos Heirs"
+            " and Remembrance teams with boundless support."
+        ),
+    ),
+    "danhengil": (
+        "Dan Heng • Imbibitor Lunae",
+        ["Brighter Than the Sun", "On the Fall of an Aeon"],
+        ["Scholar Lost in Erudition", "Rutilant Arena"],
+        (
+            "Vidyadhara High Elder of the Luofu who consumes up to 3 Skill"
+            " Points per turn for Fulgurant Leap."
+        ),
+    ),
+    "danhengpt": (
+        "Dan Heng • Permansor Terrae",
+        ["Though Worlds Apart", "Texture of Memories"],
+        ["Self-Enshrouded Recluse", "Lushaka, the Sunken Seas"],
+        (
+            "Heir of Earth's Coreflame who fortifies allies with unyielding"
+            " Preservation barriers and team-wide utility."
+        ),
+    ),
+    "elation": (
+        "Trailblazer (Elation)",
+        ["When She Decided to See", "Tomorrow, Together"],
+        ["Dreamlit Actor", "Punklorde Stage Zero"],
+        (
+            "The Trailblazer stepping onto the Path of Elation, fueling"
+            " Punchlines and triggering ally Elation Skills."
+        ),
+    ),
+    "evan": (
+        "Evanescia",
+        ["Until the Flowers Bloom Again", "Elation Brimming With Blessings"],
+        ["Ever-Glorious Magical Girl", "Punklorde Stage Zero"],
+        (
+            "Physical Elation virtuoso who converts high Energy cycling into"
+            " dazzling floral Elation finishers."
+        ),
+    ),
+    "evernight": (
+        "Evernight",
+        ["To Evernight's Stars", "Memory's Curtain Never Falls"],
+        ["World-Remaking Deliverer", "Bone Collection's Serene Demesne"],
+        (
+            "Enigmatic Ice Remembrance manifestation whose memosprite Evey"
+            " amplifies HP-scaling Remembrance lineups."
+        ),
+    ),
+    "feixiao": (
+        "Feixiao",
+        ["I Venture Forth to Hunt", "Cruising in the Stellar Sea"],
+        ["The Wind-Soaring Valorous", "Duran, Dynasty of Running Wolves"],
+        (
+            "Merlin's Claw of the Xianzhou Yaoqing who converts every allied"
+            " attack into Flying Aureus Ultimate strikes."
+        ),
+    ),
+    "firefly": (
+        "Firefly",
+        ["Whereabouts Should Dreams Rest", "On the Fall of an Aeon"],
+        ["Iron Cavalry Against the Scourge", "Forge of the Kalpagni Lantern"],
+        (
+            "Stellaron Hunter pilot of SAM who enters Complete Combustion to"
+            " incinerate broken foes with Super Break."
+        ),
+    ),
+    "fugue": (
+        "Fugue",
+        ["Long Road Leads Home", "Resolution Shines As Pearls of Sweat"],
+        ["Iron Cavalry Against the Scourge", "Forge of the Kalpagni Lantern"],
+        (
+            "Reborn Foxian tactician who grants Exo-Toughness bars and enables"
+            " universal Super Break triggers."
+        ),
+    ),
+    "fuxuan": (
+        "Fu Xuan",
+        ["She Already Shut Her Eyes", "Texture of Memories"],
+        ["Longevous Disciple", "Broken Keel"],
+        (
+            "Master Diviner of the Luofu Divination Commission who redirects"
+            " team damage and boosts CRIT Rate via Matrix of Prescience."
+        ),
+    ),
+    "gilamesh": (
+        "Gilgamesh",
+        ["I Am As You Behold", "A Thankless Coronation"],
+        ["Scholar Lost in Erudition", "Inert Salsotto"],
+        (
+            "King of Heroes unleashing Gate of Babylon volleys and royal joint"
+            " follow-up assaults."
+        ),
+    ),
+    "harmony": (
+        "Trailblazer (Harmony)",
+        ["Past Self in Mirror", "Memories of the Past"],
+        [
+            "Watchmaker, Master of Dream Machinations",
+            "Talia: Kingdom of Banditry",
+        ],
+        (
+            "Clockie-accompanied Trailblazer whose Backup Dancer buff turns"
+            " Weakness Breaks into explosive Super Break DMG."
+        ),
+    ),
+    "himeko": (
+        "Himeko",
+        ["Before Dawn", "Night on the Milky Way"],
+        ["The Ashblazing Grand Duke", "Sigonia, the Unclaimed Desolation"],
+        (
+            "Astral Express navigator who calls down orbital laser barrages"
+            " whenever enemies suffer Weakness Break."
+        ),
+    ),
+    "himekonova": (
+        "Himeko • Nova",
+        ["A Star That Lights the Night", "Into the Unreachable Veil"],
+        ["Scholar Lost in Erudition", "Rutilant Arena"],
+        (
+            "Awakened Astral Trailblazer form wielding dual Verdict and"
+            " Decimation modes alongside Express companions."
+        ),
+    ),
+    "huohuo": (
+        "Huohuo",
+        ["Night of Fright", "Shared Feeling"],
+        ["Warrior Goddess of Sun and Thunder", "Lushaka, the Sunken Seas"],
+        (
+            "Ten-Lords Commission judge-in-training whose Tail-powered Ultimate"
+            " restores team Energy and boosts ATK."
+        ),
+    ),
+    "hyacine": (
+        "Hyacine",
+        ["Long May Rainbows Adorn the Sky", "Memory's Curtain Never Falls"],
+        [
+            "Warrior Goddess of Sun and Thunder",
+            "Giant Tree of Rapt Brooding",
+        ],
+        (
+            "Sky Priestess of Amphoreus whose memosprite Little Ica provides"
+            " rapid team healing and Max HP buffs."
+        ),
+    ),
+    "hysilens": (
+        "Hysilens",
+        ["Why Does the Ocean Sing", "Reforged Remembrance"],
+        ["Prisoner in Deep Confinement", "Revelry by the Sea"],
+        (
+            "Siren Knight of the Ocean's Coreflame who floods enemies with"
+            " multi-element DoTs and Physical DoT detonations."
+        ),
+    ),
+    "jade": (
+        "Jade",
+        ["Yet Hope Is Priceless", "Eternal Calculus"],
+        ["The Ashblazing Grand Duke", "Sigonia, the Unclaimed Desolation"],
+        (
+            "IPC Bonajade Exchange executive who turns a designated Debt"
+            " Collector into a rapid AoE follow-up engine."
+        ),
+    ),
+    "jiaoqiu-hsr": (
+        "Jiaoqiu",
+        ["Those Many Springs", "Eyes of the Prey"],
+        ["Prisoner in Deep Confinement", "Lushaka, the Sunken Seas"],
+        (
+            "Xianzhou Yaoqing counselor who blankets the field in Ashen Roast"
+            " stacks to supercharge Ultimate vulnerability."
+        ),
+    ),
+    "jingliu": (
+        "Jingliu",
+        ["I Shall Be My Own Sword", "Flame of Blood, Blaze My Path"],
+        ["Scholar Lost in Erudition", "Bone Collection's Serene Demesne"],
+        (
+            "Former Sword Champion of the Luofu who enters Spectral"
+            " Transmigration to cleave foes with HP-scaling moonlight."
+        ),
+    ),
+    "jingyuan": (
+        "Jing Yuan",
+        ["Before Dawn", "Today Is Another Peaceful Day"],
+        ["The Ashblazing Grand Duke", "The Wondrous BananAmusement Park"],
+        (
+            "Divine Foresight General of the Xianzhou Luofu commanding the"
+            " mighty Lightning-Lord in 10-hit follow-up strikes."
+        ),
+    ),
+    "kafka": (
+        "Kafka",
+        ["Why Does the Ocean Sing", "Patience Is All You Need"],
+        ["Prisoner in Deep Confinement", "Revelry by the Sea"],
+        (
+            "Stellaron Hunter master manipulator who immediately detonates all"
+            " active DoTs on enemies with every Skill and Ultimate."
+        ),
+    ),
+    "lingsha": (
+        "Lingsha",
+        ["Scent Alone Stays True", "What Is Real?"],
+        ["Iron Cavalry Against the Scourge", "Forge of the Kalpagni Lantern"],
+        (
+            "Cauldron Master of the Luofu Alchemy Commission whose incense"
+            " spirit Fuyuan heals, cleanses, and shreds Break bars."
+        ),
+    ),
+    "luocha": (
+        "Luocha",
+        ["Echoes of the Coffin", "Shared Feeling"],
+        [
+            "Warrior Goddess of Sun and Thunder",
+            "Giant Tree of Rapt Brooding",
+        ],
+        (
+            "Traveling merchant carrying a mysterious coffin who sustains teams"
+            " SP-positively through Abyss Flower fields."
+        ),
+    ),
+    "mblade": (
+        "Mortenax Blade",
+        ["Reforged in Hellfire", "Lies Dance on the Breeze"],
+        ["Pioneer Diver of Dead Waters", "Duran, Dynasty of Running Wolves"],
+        (
+            "Scorched Nihility incarnation wielding hellfire debuffs and"
+            " relentless follow-up pressure."
+        ),
+    ),
+    "mydei": (
+        "Mydei",
+        ["Flame of Blood, Blaze My Path", "Ninja Record: Sound Hunt"],
+        ["Scholar Lost in Erudition", "Bone Collection's Serene Demesne"],
+        (
+            "Undying Kremnoan prince who enters Vendetta state, trading HP"
+            " losses for Godslayer Be God strikes."
+        ),
+    ),
+    "pearl": (
+        "Pearl",
+        ["Colors for Tomorrow", "When She Decided to See"],
+        ["Dreamlit Actor", "Broken Keel"],
+        (
+            "IPC Ten Stonehearts curator who anchors full 4-Elation teams with"
+            " DEF-scaling protection and bonus turns."
+        ),
+    ),
+    "phainon": (
+        "Phainon",
+        ["Thus Burns the Dawn", "On the Fall of an Aeon"],
+        ["Wavestrider Captain", "Arcadia of Woven Dreams"],
+        (
+            "Deliverer of Amphoreus who transforms into Khaslana to unleash"
+            " world-cleaving solo Destruction combos."
+        ),
+    ),
+    "rappa": (
+        "Rappa",
+        ["Ninjutsu Inscription: Dazzling Evilbreaker", "After the Charmony Fall"],
+        ["Iron Cavalry Against the Scourge", "Talia: Kingdom of Banditry"],
+        (
+            "Dazzling Ninja Galaxy Ranger who sweeps Imaginary-weak waves with"
+            " Sealform Super Break slashes."
+        ),
+    ),
+    "remembrance": (
+        "Trailblazer (Remembrance)",
+        ["This Love, Forever", "Victory In a Blink"],
+        ["Sacerdos' Relived Ordeal", "Amphoreus, The Eternal Land"],
+        (
+            "Trailblazer accompanied by Mem, granting allies immediate action"
+            " advance and True Damage amplification."
+        ),
+    ),
+    "rin": (
+        "Rin Tohsaka",
+        ["Flickering Stars", "Into the Unreachable Veil"],
+        ["Genius of Brilliant Stars", "Rutilant Arena"],
+        (
+            "Tohsaka magus prodigy channeling jewel sorcery for high-burst"
+            " Quantum Erudition barrages."
+        ),
+    ),
+    "robin": (
+        "Robin",
+        ["Flowing Nightglow", "For Tomorrow's Journey"],
+        ["Musketeer of Wild Wheat", "Lushaka, the Sunken Seas"],
+        (
+            "Halovian superstar whose Concerto song advances the entire team"
+            " simultaneously and adds coordinated Physical hits."
+        ),
+    ),
+    "robinsummer": (
+        "Robin • Summeretto",
+        ["Rise and Sing", "Long May Rainbows Adorn the Sky"],
+        ["Sacerdos' Relived Ordeal", "Amphoreus, The Eternal Land"],
+        (
+            "Summer Remembrance variant accompanied by Summer Songbirds to"
+            " restore Energy and advance allies."
+        ),
+    ),
+    "ruanmei": (
+        "Ruan Mei",
+        ["Past Self in Mirror", "Memories of the Past"],
+        [
+            "Watchmaker, Master of Dream Machinations",
+            "Subspace ASC Center",
+        ],
+        (
+            "Genius Society Member #81 who boosts team Weakness Break"
+            " Efficiency, SPD, and All-Type RES PEN."
+        ),
+    ),
+    "saber": (
+        "Saber",
+        ["A Thankless Coronation", "I Am As You Behold"],
+        ["Wavestrider Captain", "Rutilant Arena"],
+        (
+            "King of Knights wielding Excalibur to unleash massive Wind"
+            " Destruction waves fueled by Core Resonance."
+        ),
+    ),
+    "seele": (
+        "Seele",
+        ["In the Night", "Cruising in the Stellar Sea"],
+        ["Genius of Brilliant Stars", "Rutilant Arena"],
+        (
+            "Wildfire vanguard of Belobog who chains Resurgence extra turns"
+            " after cutting down targets."
+        ),
+    ),
+    "silverwolf": (
+        "Silver Wolf",
+        ["Lies Dance on the Breeze", "Incessant Rain"],
+        ["Eagle of Twilight Line", "Lushaka, the Sunken Seas"],
+        (
+            "Stellaron Hunter master hacker who implants custom Weaknesses and"
+            " shreds enemy DEF across the field."
+        ),
+    ),
+    "sparkle": (
+        "Sparkle",
+        ["Earthly Escapade", "Dance! Dance! Dance!"],
+        ["Sacerdos' Relived Ordeal", "Lushaka, the Sunken Seas"],
+        (
+            "Masked Fool who raises the team's Skill Point cap and funnels huge"
+            " CRIT DMG and action advance to carries."
+        ),
+    ),
+    "sparxie": (
+        "Sparxie",
+        ["Dazzled by a Flowery World", "Today's Good Luck"],
+        ["Ever-Glorious Magical Girl", "Punklorde Stage Zero"],
+        (
+            "Flamboyant Fire Elation carry who converts ATK and Punchline"
+            " stacks into explosive showtime finishers."
+        ),
+    ),
+    "sunday": (
+        "Sunday",
+        ["A Grounded Ascent", "But the Battle Isn't Over"],
+        ["Sacerdos' Relived Ordeal", "Lushaka, the Sunken Seas"],
+        (
+            "Former Oak Family head who advances both a hypercarry and their"
+            " summon while refunding Energy and SP."
+        ),
+    ),
+    "sw999": (
+        "Silver Wolf Lv.999",
+        ["Lies Dance on the Breeze", "Before the Tutorial Mission Starts"],
+        ["Genius of Brilliant Stars", "Punklorde Stage Zero"],
+        (
+            "Overclocked Level 999 anomaly variant of Silver Wolf archived in"
+            " ASTRIX's special vault."
+        ),
+    ),
+    "theherta": (
+        "The Herta",
+        ["Into the Unreachable Veil", "Today Is Another Peaceful Day"],
+        [
+            "Scholar Lost in Erudition",
+            "Izumo Gensei and Takama Divine Realm",
+        ],
+        (
+            "Genius Society Member #83 who stacks Interpretation across waves"
+            " to unleash devastating Enhanced Skills."
+        ),
+    ),
+    "tribbie": (
+        "Tribbie",
+        ["If Time Were a Flower", "Dance! Dance! Dance!"],
+        ["Poet of Mourning Collapse", "Bone Collection's Serene Demesne"],
+        (
+            "Messenger of Janusopolis whose tri-fold zone grants All-Type RES"
+            " PEN and triggers frequent follow-up bombardments."
+        ),
+    ),
+    "waveflair": (
+        "Aventurine • Waveflair",
+        ["Inherently Unjust Destiny", "Trend of the Universal Market"],
+        ["Knight of Purity Palace", "Broken Keel"],
+        (
+            "Sun-drenched coastal Preservation variant fortifying allies with"
+            " layered wager shields and counter-attacks."
+        ),
+    ),
+    "yaoguang": (
+        "Yaoguang",
+        ["When She Decided to See", "Mushy Shroomy's Adventures"],
+        ["Diviner of Distant Reach", "Tengoku@Livestream"],
+        (
+            "Xianzhou Yuque Seer Strategist whose Bountiful Luck zone"
+            " supercharges Elation Punchlines and RES PEN."
+        ),
+    ),
+    "yunli": (
+        "Yunli",
+        ["Dance at Sunset", "On the Fall of an Aeon"],
+        ["The Wind-Soaring Valorous", "Duran, Dynasty of Running Wolves"],
+        (
+            "Zhuming sword prodigy who parries incoming strikes with Intuitive:"
+            " Cull counter-slashes."
+        ),
+    ),
+    "zhongli": (
+        "Zhongli",
+        ["Vortex Vanquisher", "Black Tassel"],
+        ["Tenacity of the Millelith", "Archaic Petra"],
+        (
+            "Consultant of Wangsheng Funeral Parlor whose Jade Shield grants"
+            " near-invulnerability and universal RES shred."
+        ),
+    ),
+    "furina": (
+        "Furina",
+        ["Splendor of Tranquil Waters", "Fleuve Cendre Ferryman"],
+        ["Golden Troupe", "Marechaussee Hunter"],
+        (
+            "Regina of All Waters whose Salon Solitaire and Fanfare stacks"
+            " convert team HP fluctuations into massive DMG bonuses."
+        ),
+    ),
+    "neuvillette": (
+        "Neuvillette",
+        ["Tome of the Eternal Flow", "Prototype Amber"],
+        ["Marechaussee Hunter", "Heart of Depth"],
+        (
+            "Iudex of Fontaine who absorbs Sourcewater Droplets to unleash"
+            " continuous, sweeping Equitable Judgment hydro torrents."
+        ),
+    ),
+    "arlecchino": (
+        "Arlecchino",
+        ["Crimson Moon's Semblance", "White Tassel"],
+        ["Fragment of Harmonic Whimsy", "Gladiator's Finale"],
+        (
+            "Fourth of the Fatui Harbingers who converts Bond of Life into"
+            " scorching Masque of the Red Death normal attacks."
+        ),
+    ),
+    "mavuika": (
+        "Mavuika",
+        ["A Thousand Blazing Suns", "Serpent Spine"],
+        ["Obsidian Codex", "Scroll of the Hero of Cinder City"],
+        (
+            "Pyro Archon of Natlan who fuels Fighting Spirit through Nightsoul"
+            " bursts to unleash blazing Flamestrider slashes."
+        ),
+    ),
+    "miyabi": (
+        "Hoshimi Miyabi",
+        ["Hailstorm Shrine", "Fusion Compiler"],
+        ["Branch & Blade Song", "Woodpecker Electro"],
+        (
+            "Chief of Hollow Special Operations Section 6 wielding Tailless in"
+            " Frostburn-powered Shimotsuki stances."
+        ),
+    ),
+    "camellya": (
+        "Camellya",
+        ["Red Spring", "Emerald of Genesis"],
+        ["Havoc Eclipse", "Moonlit Clouds"],
+        (
+            "Black Shores Bloom Bearer spinning in crimson vines to unleash"
+            " devastating Ephemeral Havoc bursts."
+        ),
+    ),
+    "shorekeeper": (
+        "The Shorekeeper",
+        ["Stellar Symphony", "Variation"],
+        ["Rejuvenating Glow", "Fallacy of No Return"],
+        (
+            "Guardian of the Black Shores whose Stellarealm heals allies and"
+            " elevates team-wide CRIT Rate and CRIT DMG."
+        ),
+    ),
+}
+
+WEAPON_DESCRIPTIONS = {
+    "whereabouts should dreams rest": (
+        "Increases Break Effect by 60%. Deals 24% increased Break DMG to"
+        " targets afflicted with Routed and reduces their SPD by 20%."
+    ),
+    "along the passing shore": (
+        "Increases CRIT DMG by 36%. Inflicts Mirage Fizzle on hit, boosting"
+        " DMG dealt by 24% and Ultimate DMG by an additional 24%."
+    ),
+    "a grounded ascent": (
+        "After using Skill or Ultimate on one ally, regenerates 6 Energy and"
+        " grants 1 stack of Hymn (+15% DMG up to 3 stacks), recovering 1 SP"
+        " every 2 triggers."
+    ),
+    "flowing nightglow": (
+        "Gains Cantillation stacks (+3% ERR each) when allies attack. Using"
+        " Ultimate grants +48% ATK to the wearer and +24% DMG to the entire"
+        " team."
+    ),
+    "make farewells more beautiful": (
+        "Increases Max HP by 30%. When the wearer or memosprite loses HP,"
+        " ignores 30% of enemy DEF and advances action by 12% when the"
+        " memosprite disappears."
+    ),
+    "thus burns the dawn": (
+        "Increases Base SPD by 12 and ignores 18% of enemy DEF. After using"
+        " Ultimate, gains Blazing Sun to boost all DMG dealt by 60%."
+    ),
+    "this love forever": (
+        "Increases SPD by 18%. Enhances memosprite ally buffs and amplifies"
+        " team-wide CRIT DMG and True DMG output."
+    ),
+    "i venture forth to hunt": (
+        "Increases CRIT Rate by 15%. Launching Follow-up ATKs grants Luminflux,"
+        " allowing Ultimate DMG to ignore up to 54% of enemy DEF."
+    ),
+    "inherently unjust destiny": (
+        "Increases DEF by 40% and grants +40% CRIT DMG when providing shields."
+        " Follow-up attacks inflict +10% DMG taken on targets."
+    ),
+    "before dawn": (
+        "Increases CRIT DMG by 36% and Skill/Ultimate DMG by 18%. Gaining"
+        " Somnus Corpus boosts Follow-up ATK DMG by 48%."
+    ),
+    "into the unreachable veil": (
+        "Increases CRIT Rate by 12% and Skill/Ultimate DMG by 60%. Consuming"
+        " 140+ Energy recovers 1 Skill Point."
+    ),
+    "time woven into gold": (
+        "Increases Base SPD by 12. Each Brocade stack increases CRIT DMG by 9%"
+        " (up to 6 stacks) and boosts Basic ATK DMG at max stacks."
+    ),
+    "the hell where ideals burn": (
+        "Increases CRIT Rate by 16%. When team max SP is 6 or higher, boosts"
+        " ATK by 40% and stacks additional ATK after every Skill."
+    ),
+    "a thankless coronation": (
+        "Increases CRIT DMG by 36%. Using Ultimate boosts ATK by 40% and"
+        " regenerates 10% Max Energy when Max Energy is 300 or higher."
+    ),
+    "why does the ocean sing": (
+        "Increases Effect Hit Rate by 40%. Enemies afflicted with the wearer's"
+        " DoTs enter Enthrallment, taking +30% DoT DMG and granting +10% team"
+        " SPD."
+    ),
+    "lies dance on the breeze": (
+        "Increases SPD by 18%. Attacking enemies has a 120% base chance to"
+        " inflict Baffle (-16% DEF) and Theft (-8% DEF)."
+    ),
+    "life should be cast to flames": (
+        "Regenerates 10 Energy at turn start. Attacking Weakness-implanted"
+        " enemies reduces their DEF by 12% and boosts DMG dealt by 60%."
+    ),
+    "if time were a flower": (
+        "Increases CRIT DMG by 36%. Triggers Presage after follow-up attacks"
+        " to regenerate Energy and grant +48% CRIT DMG to the team."
+    ),
+    "long may rainbows adorn the sky": (
+        "Increases SPD by 18%. Consumes ally HP when using Basic/Skill/Ultimate"
+        " to deal extra Additional DMG and boost enemy DMG taken by 18%."
+    ),
+    "flame of blood blaze my path": (
+        "Increases Max HP by 18% and incoming healing by 20%. Consuming HP"
+        " boosts Skill/Ultimate DMG by 30% (up to 60% when >500 HP lost)."
+    ),
+    "reforged remembrance": (
+        "Increases Effect Hit Rate by 40%. Gaining Prophet stacks from DoT"
+        " types boosts ATK by 5% and ignores 7.2% DEF per stack."
+    ),
+    "sailing towards a second life": (
+        "Increases Break Effect by 60%. Break DMG ignores 20% DEF, and boosts"
+        " SPD by 12% when Break Effect reaches 150%+."
+    ),
+    "past self in mirror": (
+        "Increases Break Effect by 60%. Using Ultimate grants +24% team DMG"
+        " for 3 turns, recovers 1 SP at 150%+ Break Effect, and restores 10"
+        " Energy per wave."
+    ),
+    "splendor of tranquil waters": (
+        "Increases Skill DMG by 24% when ally HP changes (up to 3 stacks) and"
+        " boosts Max HP by 28% when other allies' HP fluctuates."
+    ),
+    "tome of the eternal flow": (
+        "Increases Max HP by 16%. Charged Attack DMG increases by 14% per HP"
+        " fluctuation stack (up to 3 stacks) and restores 8 Energy at max"
+        " stacks."
+    ),
+    "crimson moons semblance": (
+        "Grants a Bond of Life equal to 25% Max HP on Charged Attack hit and"
+        " increases DMG dealt by up to 36% while Bond of Life is active."
+    ),
+    "a thousand blazing suns": (
+        "Increases CRIT DMG by 20% and ATK by 28% when using an Elemental Skill"
+        " or Burst, extended during Nightsoul's Blessing."
+    ),
+    "hailstorm shrine": (
+        "Increases CRIT DMG by 48%. Using an EX Special Attack or triggering"
+        " Shatter boosts Ice DMG by 20% (up to 2 stacks)."
+    ),
+    "red spring": (
+        "Increases ATK by 12% and Basic Attack DMG by up to 40% when dealing"
+        " Basic Attack DMG or consuming Concerto Energy."
+    ),
+    "stellar symphony": (
+        "Increases Max HP by 12% and restores Concerto Energy when casting"
+        " Resonance Liberation, boosting nearby allies' ATK by 14%."
+    ),
+}
+
+
+def norm_key(text: str) -> str:
+  return re.sub(r"[^a-z0-9]", "", text.lower())
+
+
+def infer_rarity(slug: str, raw_rarity=None) -> str:
+  s = slug.lower()
+  for tier in reversed(TIER_ORDER):
+    if s in POPULARITY_TIERS.get(tier, set()):
+      return tier
+  if isinstance(raw_rarity, int) or (
+      isinstance(raw_rarity, str) and raw_rarity.isdigit()
+  ):
+    return "Legendary" if int(raw_rarity) >= 5 else "Epic"
+  return "Rare"
+
+
+def _project_root() -> str:
+  return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def build_image_index() -> dict[tuple[str, str], str]:
+  img_map: dict[tuple[str, str], str] = {}
+  base_images = os.path.join(_project_root(), "images")
+  if not os.path.exists(base_images):
+    base_images = "images"
+  if not os.path.exists(base_images):
+    return img_map
+
+  for root, _, files in os.walk(base_images):
+    rel = os.path.relpath(root, base_images)
+    parts = rel.split(os.sep)
+    game_code = parts[0].upper() if parts and parts[0] != "." else "HSR"
+    sub_folder = parts[1].lower() if len(parts) > 1 else ""
+
+    for fname in files:
+      if fname.startswith(".") or not fname.lower().endswith(
+          (".png", ".webp", ".jpg", ".jpeg")
+      ):
+        continue
+      full_path = os.path.join(root, fname)
+      stem = os.path.splitext(fname)[0]
+      clean_stem = re.split(r"\s*[·•|]\s*", stem)[0].strip()
+      norm_full = norm_key(stem)
+      norm_clean = norm_key(clean_stem)
+
+      img_map[(game_code, norm_clean)] = full_path
+      img_map[(game_code, norm_full)] = full_path
+      if sub_folder:
+        img_map[(f"{game_code}:{sub_folder}", norm_clean)] = full_path
+        img_map[(f"{game_code}:{sub_folder}", norm_full)] = full_path
+  return img_map
+
+
+def find_local_image(
+    img_map: dict, game_code: str, item_name: str, folder_hint: str = ""
+) -> str | None:
+  g = game_code.upper()
+  norm = norm_key(item_name)
+  if folder_hint and (f"{g}:{folder_hint}", norm) in img_map:
+    return img_map[(f"{g}:{folder_hint}", norm)]
+  if (g, norm) in img_map:
+    return img_map[(g, norm)]
+  for (k_game, k_norm), path in img_map.items():
+    if k_game.startswith(g) and norm and (norm in k_norm or k_norm in norm):
+      return path
+  return None
+
+
+def get_weapon_desc(
+    weapon_name: str, owners: list[str], game_code: str
+) -> str:
+  clean_key = re.sub(r"[^a-z0-9 ]", "", weapon_name.lower()).strip()
+  if clean_key in WEAPON_DESCRIPTIONS:
+    return WEAPON_DESCRIPTIONS[clean_key]
+  owner_txt = ", ".join(owners) if owners else "multiple characters"
+  type_label = {
+      "HSR": "Light Cone",
+      "GI": "Weapon",
+      "WUWA": "Weapon",
+      "ZZZ": "W-Engine",
+      "AE": "Weapon",
+  }.get(game_code.upper(), "Armament")
+  return (
+      f"Signature / recommended {type_label} for **{owner_txt}** in"
+      f" {game_code.upper()}."
+  )
+
+
+def build_registry() -> tuple[dict[str, dict], list[dict]]:
+  artifact_pool: dict[str, dict] = {}
+  index_entries: list[dict] = []
+
+  img_map = build_image_index()
+  weapons_seen: dict[str, dict] = {}
+  sets_seen: dict[str, dict] = {}
+
+  for slug, (cname, wpns, sets, lore) in KNOWN_CHAR_DATA.items():
+    game = (
+        "GI"
+        if slug in ("furina", "neuvillette", "arlecchino", "mavuika", "zhongli")
+        else (
+            "ZZZ"
+            if slug == "miyabi"
+            else ("WUWA" if slug in ("camellya", "shorekeeper") else "HSR")
+        )
+    )
+    rarity = infer_rarity(slug)
+    local_char_img = find_local_image(
+        img_map, game, slug, folder_hint="character"
+    ) or find_local_image(img_map, game, cname)
+
+    index_entries.append({
+        "name": cname,
+        "game": game,
+        "section": "Characters",
+        "rarity": rarity,
+        "subtitle": ", ".join(wpns[:1]),
+        "lore": lore,
+        "local_image": local_char_img,
+    })
+
+    for idx, w in enumerate(wpns):
+      w_rarity = (
+          rarity
+          if idx == 0
+          else ("Epic" if rarity in ("Mythic", "Legendary") else "Rare")
+      )
+      if w not in weapons_seen:
+        weapons_seen[w] = {
+            "name": w,
+            "game": game,
+            "section": "Weapons & Light Cones",
+            "rarity": w_rarity,
+            "owners": [cname],
+            "local_image": find_local_image(
+                img_map, game, w, folder_hint="lightcone"
+            ),
+        }
+      elif cname not in weapons_seen[w]["owners"]:
+        weapons_seen[w]["owners"].append(cname)
+
+    for s in sets:
+      s_rarity = "Legendary" if rarity == "Mythic" else "Epic"
+      if s not in sets_seen:
+        sets_seen[s] = {
+            "name": s,
+            "game": game,
+            "section": "Artifacts & Relics",
+            "rarity": s_rarity,
+            "owners": [cname],
+            "lore": f"Relic / Artifact set equipped by {cname}.",
+            "local_image": find_local_image(
+                img_map, game, s, folder_hint="relic"
+            ),
+        }
+      elif cname not in sets_seen[s]["owners"]:
+        sets_seen[s]["owners"].append(cname)
+
+  for path in glob.glob(
+      os.path.join(_project_root(), "**", "*.json"), recursive=True
+  ):
+    base = os.path.basename(path).lower()
+    if base in ("museum_saves.json", "package.json", "tsconfig.json"):
+      continue
+    try:
+      with open(path, "r", encoding="utf-8") as f:
+        raw = json.load(f)
+      records = (
+          raw
+          if isinstance(raw, list)
+          else (list(raw.values()) if isinstance(raw, dict) else [])
+      )
+      for rec in records:
+        if not isinstance(rec, dict) or "name" not in rec:
+          continue
+        cname = str(rec["name"])
+        g_code = str(rec.get("game", "HSR")).upper()
+        c_slug = norm_key(cname)
+        rarity = infer_rarity(c_slug, rec.get("rarity"))
+
+        if not any(
+            e["name"] == cname and e["section"] == "Characters"
+            for e in index_entries
+        ):
+          index_entries.append({
+              "name": cname,
+              "game": g_code,
+              "section": "Characters",
+              "rarity": rarity,
+              "subtitle": (
+                  f"{rec.get('element', '')} {rec.get('path', '')}".strip()
+              ),
+              "lore": rec.get("title", f"Playable character from {g_code}."),
+              "image_url": rec.get("image"),
+              "local_image": find_local_image(
+                  img_map, g_code, cname, folder_hint="character"
+              ),
+          })
+
+        for idx, w in enumerate(rec.get("weapons", [])):
+          wname = w["name"] if isinstance(w, dict) else str(w)
+          w_rarity = rarity if idx == 0 else "Epic"
+          if wname not in weapons_seen:
+            weapons_seen[wname] = {
+                "name": wname,
+                "game": g_code,
+                "section": "Weapons & Light Cones",
+                "rarity": w_rarity,
+                "owners": [cname],
+                "local_image": find_local_image(
+                    img_map, g_code, wname, folder_hint="lightcone"
+                ),
+            }
+          elif cname not in weapons_seen[wname]["owners"]:
+            weapons_seen[wname]["owners"].append(cname)
+
+        for s in rec.get("sets", []):
+          sname = s["name"] if isinstance(s, dict) else str(s)
+          if not sname:
+            continue
+          if sname not in sets_seen:
+            sets_seen[sname] = {
+                "name": sname,
+                "game": g_code,
+                "section": "Artifacts & Relics",
+                "rarity": "Epic",
+                "owners": [cname],
+                "lore": f"Relic / Artifact set from {g_code}.",
+                "local_image": find_local_image(
+                    img_map, g_code, sname, folder_hint="relic"
+                ),
+            }
+          elif cname not in sets_seen[sname]["owners"]:
+            sets_seen[sname]["owners"].append(cname)
+    except Exception:
+      continue
+
+  base_images = os.path.join(_project_root(), "images")
+  if not os.path.exists(base_images):
+    base_images = "images"
+  if os.path.exists(base_images):
+    for root, _, files in os.walk(base_images):
+      rel = os.path.relpath(root, base_images)
+      parts = rel.split(os.sep)
+      if len(parts) >= 2 and parts[1].lower() in (
+          "lightcone",
+          "lightcones",
+          "weapon",
+          "weapons",
+          "wengine",
+      ):
+        g_code = parts[0].upper()
+        for fname in sorted(files):
+          if fname.startswith(".") or not fname.lower().endswith(
+              (".png", ".webp", ".jpg", ".jpeg")
+          ):
+            continue
+          stem = os.path.splitext(fname)[0]
+          clean_name = re.split(r"\s*[·•|]\s*", stem)[0].strip()
+          if (
+              " - " in clean_name
+              and norm_key(clean_name.split(" - ", 1)[0]) in KNOWN_CHAR_DATA
+          ):
+            char_hint, w_title = clean_name.split(" - ", 1)
+            owners_init = [KNOWN_CHAR_DATA[norm_key(char_hint)][0]]
+          else:
+            w_title = clean_name
+            owners_init = []
+
+          full_p = os.path.join(root, fname)
+          if w_title not in weapons_seen:
+            weapons_seen[w_title] = {
+                "name": w_title,
+                "game": g_code,
+                "section": "Weapons & Light Cones",
+                "rarity": "Legendary" if owners_init else "Epic",
+                "owners": owners_init,
+                "local_image": full_p,
+            }
+          else:
+            weapons_seen[w_title]["local_image"] = full_p
+            for o in owners_init:
+              if o not in weapons_seen[w_title]["owners"]:
+                weapons_seen[w_title]["owners"].append(o)
+
+  for wname, info in weapons_seen.items():
+    info["subtitle"] = (
+        ", ".join(info["owners"])
+        if info["owners"]
+        else "Universal Light Cone / Weapon"
+    )
+    info["lore"] = get_weapon_desc(wname, info["owners"], info["game"])
+    if not info.get("local_image"):
+      info["local_image"] = find_local_image(
+          img_map, info["game"], wname, folder_hint="lightcone"
+      )
+    index_entries.append(info)
+    artifact_pool[wname] = info
+
+  for sname, info in sets_seen.items():
+    info["subtitle"] = ", ".join(info["owners"])
+    index_entries.append(info)
+    artifact_pool[sname] = info
+
+  return artifact_pool, index_entries
