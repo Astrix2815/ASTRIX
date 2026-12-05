@@ -1,0 +1,490 @@
+import os
+import re
+from typing import TYPE_CHECKING
+import discord
+from museum.config import ACHIEVEMENTS, TIER_CONFIG
+
+if TYPE_CHECKING:
+  from museum.cog import MuseumGame
+
+
+def safe_add_fields(
+    embed: discord.Embed, title: str, lines: list[str], inline: bool = False
+):
+  if not lines:
+    embed.add_field(name=title, value="*None*", inline=inline)
+    return
+  chunks, buf = [], ""
+  for line in lines:
+    if len(buf) + len(line) + 1 > 980:
+      chunks.append(buf)
+      buf = line
+    else:
+      buf = f"{buf}\n{line}" if buf else line
+  if buf:
+    chunks.append(buf)
+  for i, chunk in enumerate(chunks):
+    embed.add_field(
+        name=title if i == 0 else f"{title} ({i + 1})",
+        value=chunk,
+        inline=inline,
+    )
+
+
+class IndexSearchModal(discord.ui.Modal, title="Search Museum Index"):
+  query = discord.ui.TextInput(
+      label="Search by Name or Character",
+      placeholder="e.g. A Grounded Ascent, Sunday, Firefly...",
+      required=True,
+      max_length=60,
+  )
+
+  def __init__(self, view: "MuseumIndexView"):
+    super().__init__()
+    self.index_view = view
+
+  async def on_submit(self, interaction: discord.Interaction):
+    q = self.query.value.strip().lower()
+    entries = self.index_view.get_filtered()
+    idx = next(
+        (
+            i
+            for i, e in enumerate(entries)
+            if q in e["name"].lower() or q in e.get("subtitle", "").lower()
+        ),
+        None,
+    )
+    if idx is None:
+      return await interaction.response.send_message(
+          f"🔍 No entry matching **`{self.query.value}`** found in current"
+          " filter.",
+          ephemeral=True,
+      )
+    self.index_view.page = idx // self.index_view.per_page
+    self.index_view.cursor = idx % self.index_view.per_page
+    self.index_view.show_detail = False
+    self.index_view._rebuild_controls()
+    embed, files = self.index_view.build_payload()
+    await interaction.response.edit_message(
+        embed=embed, attachments=files, view=self.index_view
+    )
+
+
+class TierSelect(discord.ui.Select):
+
+  def __init__(self, parent_view: "MuseumIndexView"):
+    self.parent_view = parent_view
+    tier_defs = [
+        ("ALL", "🌈", "Show all rarities"),
+        ("Mythic", "🔴", "Mythic tier entries"),
+        ("Legendary", "🟡", "Legendary tier entries"),
+        ("Epic", "🟣", "Epic tier entries"),
+        ("Rare", "🔵", "Rare tier entries"),
+        ("Uncommon", "🟢", "Uncommon tier entries"),
+        ("Common", "⚪", "Common tier entries"),
+    ]
+    options = [
+        discord.SelectOption(
+            label=f"Tier: {t_code}",
+            value=t_code,
+            description=desc,
+            emoji=emo,
+            default=(parent_view.tier_filter == t_code),
+        )
+        for t_code, emo, desc in tier_defs
+    ]
+    super().__init__(
+        placeholder=f"🏷️ Filter by Tier (Current: {parent_view.tier_filter})",
+        min_values=1,
+        max_values=1,
+        options=options,
+        row=0,
+    )
+
+  async def callback(self, interaction: discord.Interaction):
+    if interaction.user.id != self.parent_view.user_id:
+      return await interaction.response.send_message(
+          "This menu belongs to someone else.", ephemeral=True
+      )
+    self.parent_view.tier_filter = self.values[0]
+    self.parent_view.page = 0
+    self.parent_view.cursor = 0
+    self.parent_view.show_detail = False
+    self.parent_view._rebuild_controls()
+    embed, files = self.parent_view.build_payload()
+    await interaction.response.edit_message(
+        embed=embed, attachments=files, view=self.parent_view
+    )
+
+
+class EntrySelect(discord.ui.Select):
+
+  def __init__(self, parent_view: "MuseumIndexView"):
+    self.parent_view = parent_view
+    entries = parent_view.get_filtered()
+    start = parent_view.page * parent_view.per_page
+    slice_items = entries[start : start + parent_view.per_page]
+
+    if not slice_items:
+      options = [
+          discord.SelectOption(
+              label="No entries in this filter", value="NONE", default=True
+          )
+      ]
+      disabled = True
+    else:
+      options = []
+      for i, item in enumerate(slice_items):
+        cfg = TIER_CONFIG[item["rarity"]]
+        options.append(
+            discord.SelectOption(
+                label=f"{item['name']} [{item['game']}]"[:100],
+                value=str(i),
+                description=(item.get("subtitle") or item["rarity"])[:100],
+                emoji=cfg["emoji"],
+                default=(i == parent_view.cursor),
+            )
+        )
+      disabled = False
+
+    super().__init__(
+        placeholder="🃏 Select a card / relic to inspect...",
+        min_values=1,
+        max_values=1,
+        options=options[:25],
+        disabled=disabled,
+        row=1,
+    )
+
+  async def callback(self, interaction: discord.Interaction):
+    if interaction.user.id != self.parent_view.user_id:
+      return await interaction.response.send_message(
+          "This menu belongs to someone else.", ephemeral=True
+      )
+    if self.values[0] == "NONE":
+      return await interaction.response.defer()
+    self.parent_view.cursor = int(self.values[0])
+    self.parent_view.show_detail = False
+    self.parent_view._rebuild_controls()
+    embed, files = self.parent_view.build_payload()
+    await interaction.response.edit_message(
+        embed=embed, attachments=files, view=self.parent_view
+    )
+
+
+class MuseumIndexView(discord.ui.View):
+  SECTIONS = [
+      ("Weapons & Light Cones", "⚔️"),
+      ("Artifacts & Relics", "🛡️"),
+      ("Characters", "👤"),
+  ]
+  GAMES = ["ALL", "HSR", "GI", "WUWA", "ZZZ", "AE"]
+
+  def __init__(self, cog: "MuseumGame", user_id: int):
+    super().__init__(timeout=180)
+    self.cog = cog
+    self.user_id = user_id
+    self.sec_idx = 0
+    self.game_idx = 0
+    self.tier_filter = "ALL"
+    self.page = 0
+    self.cursor = 0
+    self.per_page = 12
+    self.show_detail = False
+    self._rebuild_controls()
+
+  def _rebuild_controls(self):
+    self.clear_items()
+    self.add_item(TierSelect(self))
+    self.add_item(EntrySelect(self))
+
+    b_sec = discord.ui.Button(
+        label="Sections", emoji="📚", style=discord.ButtonStyle.secondary, row=2
+    )
+    b_sec.callback = self.on_sections
+    self.add_item(b_sec)
+
+    b_search = discord.ui.Button(
+        label="Search", emoji="🔍", style=discord.ButtonStyle.success, row=2
+    )
+    b_search.callback = self.on_search
+    self.add_item(b_search)
+
+    b_game = discord.ui.Button(
+        label=f"Game: {self.GAMES[self.game_idx]}",
+        emoji="🌐",
+        style=discord.ButtonStyle.secondary,
+        row=2,
+    )
+    b_game.callback = self.on_game
+    self.add_item(b_game)
+
+    b_prev = discord.ui.Button(
+        label="Prev", emoji="◀️", style=discord.ButtonStyle.secondary, row=3
+    )
+    b_prev.callback = self.on_prev
+    self.add_item(b_prev)
+
+    b_next = discord.ui.Button(
+        label="Next", emoji="▶️", style=discord.ButtonStyle.secondary, row=3
+    )
+    b_next.callback = self.on_next
+    self.add_item(b_next)
+
+    b_view = discord.ui.Button(
+        label="Back" if self.show_detail else "View",
+        emoji="🖼️",
+        style=discord.ButtonStyle.primary,
+        row=3,
+    )
+    b_view.callback = self.on_view
+    self.add_item(b_view)
+
+  def get_filtered(self) -> list[dict]:
+    sec_name, _ = self.SECTIONS[self.sec_idx]
+    g_filter = self.GAMES[self.game_idx]
+    items = [v for v in self.cog.index_entries if v["section"] == sec_name]
+    if g_filter != "ALL":
+      items = [v for v in items if v["game"] == g_filter]
+    if self.tier_filter != "ALL":
+      items = [v for v in items if v["rarity"] == self.tier_filter]
+    items.sort(key=lambda x: x["name"], reverse=True)
+    return items
+
+  def build_payload(self) -> tuple[discord.Embed, list[discord.File]]:
+    sec_name, sec_emoji = self.SECTIONS[self.sec_idx]
+    g_label = self.GAMES[self.game_idx]
+    t_label = self.tier_filter
+    entries = self.get_filtered()
+    total = len(entries)
+    total_pages = max(1, (total + self.per_page - 1) // self.per_page)
+    self.page = min(self.page, total_pages - 1)
+
+    if total == 0:
+      embed = discord.Embed(
+          title=f"{sec_emoji} {sec_name} [{g_label} | {t_label}]",
+          description="No entries match this filter.",
+          color=discord.Color.dark_grey(),
+      )
+      embed.set_footer(
+          text=(
+              "Supports .png & .webp in images/<game>/lightcone/ • Tiers: ⚪ →"
+              " 🔴"
+          )
+      )
+      return embed, []
+
+    start = self.page * self.per_page
+    slice_items = entries[start : start + self.per_page]
+    self.cursor = min(self.cursor, len(slice_items) - 1)
+
+    if self.show_detail:
+      item = slice_items[self.cursor]
+      cfg = TIER_CONFIG[item["rarity"]]
+      embed = discord.Embed(
+          title=f"{cfg['emoji']} {item['name']} [{item['game']}]",
+          description=(
+              f"📖 **Description / Effect:**\n*{item.get('lore') or cfg['lore']}*\n\n"
+              f"**Section:** `{item['section']}`\n"
+              "**Associated Wielder(s):**"
+              f" *{item.get('subtitle', 'Universal')}*"
+          ),
+          color=cfg["color"],
+      )
+      embed.add_field(name="Tier", value=f"**{item['rarity']}**", inline=True)
+      embed.add_field(
+          name="Coin Multiplier",
+          value=f"**x{cfg['value_bonus']:.2f}**",
+          inline=True,
+      )
+
+      files: list[discord.File] = []
+      local_img = item.get("local_image")
+      if local_img and os.path.exists(local_img):
+        safe_fname = re.sub(
+            r"[^a-zA-Z0-9._-]", "_", os.path.basename(local_img)
+        )
+        files.append(discord.File(local_img, filename=safe_fname))
+        embed.set_image(url=f"attachment://{safe_fname}")
+      elif item.get("image_url"):
+        embed.set_image(url=item["image_url"])
+
+      embed.set_footer(
+          text=(
+              "Supports .png & .webp in images/<game>/lightcone/ • Tiers: ⚪ →"
+              " 🔴"
+          )
+      )
+      return embed, files
+
+    lines = []
+    for idx, it in enumerate(slice_items):
+      cfg = TIER_CONFIG[it["rarity"]]
+      ptr = "👉" if idx == self.cursor else "•"
+      sub = f" — *{it['subtitle']}*" if it.get("subtitle") else ""
+      lines.append(f"{ptr} {cfg['emoji']} **{it['name']}** `[{it['game']}]`{sub}")
+
+    embed = discord.Embed(
+        title=f"{sec_emoji} {sec_name} [{g_label} | {t_label}]",
+        description=(
+            f"Total: **{total}** • Game: `{g_label}` • Tier: `{t_label}` •"
+            f" Page **{self.page + 1}/{total_pages}**\nUse the **Tier** menu"
+            " to filter rarity, pick a card in the **Card** menu, then press"
+            " **View**."
+        ),
+        color=discord.Color.gold(),
+    )
+    safe_add_fields(
+        embed,
+        f"📜 Entries ({start + 1}–{start + len(slice_items)} of {total})",
+        lines,
+    )
+    embed.set_footer(
+        text=(
+            "Supports .png & .webp in images/<game>/lightcone/ • Tiers: ⚪ → 🔴"
+        )
+    )
+    return embed, []
+
+  async def _check_owner(self, interaction: discord.Interaction) -> bool:
+    if interaction.user.id != self.user_id:
+      await interaction.response.send_message(
+          "This menu belongs to someone else.", ephemeral=True
+      )
+      return False
+    return True
+
+  async def on_sections(self, interaction: discord.Interaction):
+    if not await self._check_owner(interaction):
+      return
+    self.sec_idx = (self.sec_idx + 1) % len(self.SECTIONS)
+    self.page = 0
+    self.cursor = 0
+    self.show_detail = False
+    self._rebuild_controls()
+    embed, files = self.build_payload()
+    await interaction.response.edit_message(
+        embed=embed, attachments=files, view=self
+    )
+
+  async def on_search(self, interaction: discord.Interaction):
+    if not await self._check_owner(interaction):
+      return
+    await interaction.response.send_modal(IndexSearchModal(self))
+
+  async def on_game(self, interaction: discord.Interaction):
+    if not await self._check_owner(interaction):
+      return
+    self.game_idx = (self.game_idx + 1) % len(self.GAMES)
+    self.page = 0
+    self.cursor = 0
+    self.show_detail = False
+    self._rebuild_controls()
+    embed, files = self.build_payload()
+    await interaction.response.edit_message(
+        embed=embed, attachments=files, view=self
+    )
+
+  async def on_prev(self, interaction: discord.Interaction):
+    if not await self._check_owner(interaction):
+      return
+    total_pages = max(
+        1, (len(self.get_filtered()) + self.per_page - 1) // self.per_page
+    )
+    self.page = (self.page - 1) % total_pages
+    self.cursor = 0
+    self.show_detail = False
+    self._rebuild_controls()
+    embed, files = self.build_payload()
+    await interaction.response.edit_message(
+        embed=embed, attachments=files, view=self
+    )
+
+  async def on_next(self, interaction: discord.Interaction):
+    if not await self._check_owner(interaction):
+      return
+    total_pages = max(
+        1, (len(self.get_filtered()) + self.per_page - 1) // self.per_page
+    )
+    self.page = (self.page + 1) % total_pages
+    self.cursor = 0
+    self.show_detail = False
+    self._rebuild_controls()
+    embed, files = self.build_payload()
+    await interaction.response.edit_message(
+        embed=embed, attachments=files, view=self
+    )
+
+  async def on_view(self, interaction: discord.Interaction):
+    if not await self._check_owner(interaction):
+      return
+    self.show_detail = not self.show_detail
+    self._rebuild_controls()
+    embed, files = self.build_payload()
+    await interaction.response.edit_message(
+        embed=embed, attachments=files, view=self
+    )
+
+
+class AchievementsView(discord.ui.View):
+
+  def __init__(
+      self, user_id: int, unlocked: list[str], equipped_title: str | None
+  ):
+    super().__init__(timeout=120)
+    self.user_id = user_id
+    self.unlocked = set(unlocked)
+    self.equipped_title = equipped_title
+    self.page = 0
+    self.per_page = 6
+    self.total_pages = (len(ACHIEVEMENTS) + self.per_page - 1) // self.per_page
+
+  def build_embed(self) -> discord.Embed:
+    start = self.page * self.per_page
+    chunk = ACHIEVEMENTS[start : start + self.per_page]
+    lines = []
+    for ach in chunk:
+      is_done = ach["id"] in self.unlocked
+      status = "✅" if is_done else "🔒"
+      eq = " **[EQUIPPED]**" if self.equipped_title == ach["title"] else ""
+      lines.append(
+          f"{status} {ach['icon']} **{ach['name']}** — Title:"
+          f" `{ach['title']}`{eq}\n┗ *{ach['desc']}* | Buff:"
+          f" **{ach['buff_text']}** (`+{ach['reward_coins']:,}🪙`)"
+      )
+
+    embed = discord.Embed(
+        title=(
+            f"🏆 Museum Achievements & Titles"
+            f" ({len(self.unlocked)}/{len(ACHIEVEMENTS)})"
+        ),
+        description=(
+            "Equip any unlocked title with `a title <title_name>` to activate"
+            " its passive stat buff!"
+        ),
+        color=discord.Color.gold(),
+    )
+    safe_add_fields(embed, f"Page {self.page + 1}/{self.total_pages}", lines)
+    return embed
+
+  @discord.ui.button(label="◀ Prev", style=discord.ButtonStyle.secondary)
+  async def prev_btn(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if interaction.user.id != self.user_id:
+      return await interaction.response.send_message(
+          "This menu belongs to someone else.", ephemeral=True
+      )
+    self.page = (self.page - 1) % self.total_pages
+    await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+  @discord.ui.button(label="Next ▶", style=discord.ButtonStyle.secondary)
+  async def next_btn(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if interaction.user.id != self.user_id:
+      return await interaction.response.send_message(
+          "This menu belongs to someone else.", ephemeral=True
+      )
+    self.page = (self.page + 1) % self.total_pages
+    await interaction.response.edit_message(embed=self.build_embed(), view=self)
