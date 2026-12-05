@@ -7,7 +7,6 @@ import random
 import re
 import aiohttp
 import discord
-from discord import app_commands
 from discord.ext import commands, tasks
 
 VOTE_URL = os.getenv("BOT_VOTE_URL", "https://top.gg/")
@@ -1199,7 +1198,7 @@ def _infer_rarity(slug: str, raw_rarity=None) -> str:
   return "Rare"
 
 
-# ==================== INTERACTIVE INDEX VIEW ====================
+# ==================== SEPARATE TIER & ENTRY SELECTS ====================
 class IndexSearchModal(discord.ui.Modal, title="Search Museum Index"):
   query = discord.ui.TextInput(
       label="Search by Name or Character",
@@ -1239,45 +1238,34 @@ class IndexSearchModal(discord.ui.Modal, title="Search Museum Index"):
     )
 
 
-class IndexSelect(discord.ui.Select):
+class TierSelect(discord.ui.Select):
 
   def __init__(self, parent_view: "MuseumIndexView"):
     self.parent_view = parent_view
-    options = [
-        discord.SelectOption(label="Tier: ALL", value="TIER:ALL", emoji="🌈"),
-        discord.SelectOption(
-            label="Tier: Mythic", value="TIER:Mythic", emoji="🔴"
-        ),
-        discord.SelectOption(
-            label="Tier: Legendary", value="TIER:Legendary", emoji="🟡"
-        ),
-        discord.SelectOption(label="Tier: Epic", value="TIER:Epic", emoji="🟣"),
-        discord.SelectOption(label="Tier: Rare", value="TIER:Rare", emoji="🔵"),
-        discord.SelectOption(
-            label="Tier: Uncommon", value="TIER:Uncommon", emoji="🟢"
-        ),
-        discord.SelectOption(
-            label="Tier: Common", value="TIER:Common", emoji="⚪"
-        ),
+    tier_defs = [
+        ("ALL", "🌈", "Show all rarities"),
+        ("Mythic", "🔴", "Mythic tier entries"),
+        ("Legendary", "🟡", "Legendary tier entries"),
+        ("Epic", "🟣", "Epic tier entries"),
+        ("Rare", "🔵", "Rare tier entries"),
+        ("Uncommon", "🟢", "Uncommon tier entries"),
+        ("Common", "⚪", "Common tier entries"),
     ]
-    entries = parent_view.get_filtered()
-    start = parent_view.page * parent_view.per_page
-    for i, item in enumerate(entries[start : start + parent_view.per_page]):
-      cfg = TIER_CONFIG[item["rarity"]]
-      options.append(
-          discord.SelectOption(
-              label=f"{item['name']} [{item['game']}]"[:100],
-              value=f"ENTRY:{i}",
-              description=(item.get("subtitle") or item["rarity"])[:100],
-              emoji=cfg["emoji"],
-              default=(i == parent_view.cursor),
-          )
-      )
+    options = [
+        discord.SelectOption(
+            label=f"Tier: {t_code}",
+            value=t_code,
+            description=desc,
+            emoji=emo,
+            default=(parent_view.tier_filter == t_code),
+        )
+        for t_code, emo, desc in tier_defs
+    ]
     super().__init__(
-        placeholder="Pick a Tier or entry below...",
+        placeholder=f"🏷️ Filter by Tier (Current: {parent_view.tier_filter})",
         min_values=1,
         max_values=1,
-        options=options[:25],
+        options=options,
         row=0,
     )
 
@@ -1286,15 +1274,65 @@ class IndexSelect(discord.ui.Select):
       return await interaction.response.send_message(
           "This menu belongs to someone else.", ephemeral=True
       )
-    val = self.values[0]
-    if val.startswith("TIER:"):
-      self.parent_view.tier_filter = val.split(":", 1)[1]
-      self.parent_view.page = 0
-      self.parent_view.cursor = 0
-      self.parent_view.show_detail = False
-    elif val.startswith("ENTRY:"):
-      self.parent_view.cursor = int(val.split(":", 1)[1])
-      self.parent_view.show_detail = False
+    self.parent_view.tier_filter = self.values[0]
+    self.parent_view.page = 0
+    self.parent_view.cursor = 0
+    self.parent_view.show_detail = False
+    self.parent_view._rebuild_controls()
+    embed, files = self.parent_view.build_payload()
+    await interaction.response.edit_message(
+        embed=embed, attachments=files, view=self.parent_view
+    )
+
+
+class EntrySelect(discord.ui.Select):
+
+  def __init__(self, parent_view: "MuseumIndexView"):
+    self.parent_view = parent_view
+    entries = parent_view.get_filtered()
+    start = parent_view.page * parent_view.per_page
+    slice_items = entries[start : start + parent_view.per_page]
+
+    if not slice_items:
+      options = [
+          discord.SelectOption(
+              label="No entries in this filter", value="NONE", default=True
+          )
+      ]
+      disabled = True
+    else:
+      options = []
+      for i, item in enumerate(slice_items):
+        cfg = TIER_CONFIG[item["rarity"]]
+        options.append(
+            discord.SelectOption(
+                label=f"{item['name']} [{item['game']}]"[:100],
+                value=str(i),
+                description=(item.get("subtitle") or item["rarity"])[:100],
+                emoji=cfg["emoji"],
+                default=(i == parent_view.cursor),
+            )
+        )
+      disabled = False
+
+    super().__init__(
+        placeholder="🃏 Select a card / relic to inspect...",
+        min_values=1,
+        max_values=1,
+        options=options[:25],
+        disabled=disabled,
+        row=1,
+    )
+
+  async def callback(self, interaction: discord.Interaction):
+    if interaction.user.id != self.parent_view.user_id:
+      return await interaction.response.send_message(
+          "This menu belongs to someone else.", ephemeral=True
+      )
+    if self.values[0] == "NONE":
+      return await interaction.response.defer()
+    self.parent_view.cursor = int(self.values[0])
+    self.parent_view.show_detail = False
     self.parent_view._rebuild_controls()
     embed, files = self.parent_view.build_payload()
     await interaction.response.edit_message(
@@ -1325,16 +1363,17 @@ class MuseumIndexView(discord.ui.View):
 
   def _rebuild_controls(self):
     self.clear_items()
-    self.add_item(IndexSelect(self))
+    self.add_item(TierSelect(self))
+    self.add_item(EntrySelect(self))
 
     b_sec = discord.ui.Button(
-        label="Sections", emoji="📚", style=discord.ButtonStyle.secondary, row=1
+        label="Sections", emoji="📚", style=discord.ButtonStyle.secondary, row=2
     )
     b_sec.callback = self.on_sections
     self.add_item(b_sec)
 
     b_search = discord.ui.Button(
-        label="Search", emoji="🔍", style=discord.ButtonStyle.success, row=1
+        label="Search", emoji="🔍", style=discord.ButtonStyle.success, row=2
     )
     b_search.callback = self.on_search
     self.add_item(b_search)
@@ -1343,19 +1382,19 @@ class MuseumIndexView(discord.ui.View):
         label=f"Game: {self.GAMES[self.game_idx]}",
         emoji="🌐",
         style=discord.ButtonStyle.secondary,
-        row=1,
+        row=2,
     )
     b_game.callback = self.on_game
     self.add_item(b_game)
 
     b_prev = discord.ui.Button(
-        label="Prev", emoji="◀️", style=discord.ButtonStyle.secondary, row=2
+        label="Prev", emoji="◀️", style=discord.ButtonStyle.secondary, row=3
     )
     b_prev.callback = self.on_prev
     self.add_item(b_prev)
 
     b_next = discord.ui.Button(
-        label="Next", emoji="▶️", style=discord.ButtonStyle.secondary, row=2
+        label="Next", emoji="▶️", style=discord.ButtonStyle.secondary, row=3
     )
     b_next.callback = self.on_next
     self.add_item(b_next)
@@ -1364,7 +1403,7 @@ class MuseumIndexView(discord.ui.View):
         label="Back" if self.show_detail else "View",
         emoji="🖼️",
         style=discord.ButtonStyle.primary,
-        row=2,
+        row=3,
     )
     b_view.callback = self.on_view
     self.add_item(b_view)
@@ -1457,8 +1496,9 @@ class MuseumIndexView(discord.ui.View):
         title=f"{sec_emoji} {sec_name} [{g_label} | {t_label}]",
         description=(
             f"Total: **{total}** • Game: `{g_label}` • Tier: `{t_label}` •"
-            f" Page **{self.page + 1}/{total_pages}**\nPick a Tier or entry"
-            " below and press **View**, or press 🔍 **Search** to jump by name."
+            f" Page **{self.page + 1}/{total_pages}**\nUse the **Tier** menu"
+            " to filter rarity, pick a card in the **Card** menu, then press"
+            " **View**."
         ),
         color=discord.Color.gold(),
     )
@@ -1712,7 +1752,6 @@ class MuseumGame(commands.Cog):
 
   # -------------------- SUBFOLDER IMAGE SCANNER & REGISTRY --------------------
   def _build_image_index(self) -> dict[tuple[str, str], str]:
-    """Scans images/<game>/<subfolder>/*.(png|webp|jpg) including lightcone/, weapon/, relic/, character/."""
     img_map: dict[tuple[str, str], str] = {}
     base_images = os.path.join(
         os.path.dirname(os.path.abspath(__file__)), "images"
@@ -1789,7 +1828,6 @@ class MuseumGame(commands.Cog):
     weapons_seen: dict[str, dict] = {}
     sets_seen: dict[str, dict] = {}
 
-    # 1. Seed from KNOWN_CHAR_DATA
     for slug, (cname, wpns, sets, lore) in KNOWN_CHAR_DATA.items():
       game = (
           "GI"
@@ -1855,7 +1893,6 @@ class MuseumGame(commands.Cog):
         elif cname not in sets_seen[s]["owners"]:
           sets_seen[s]["owners"].append(cname)
 
-    # 2. Scan local JSON files via glob
     for path in glob.glob("**/*.json", recursive=True):
       base = os.path.basename(path).lower()
       if base in ("museum_saves.json", "package.json", "tsconfig.json"):
@@ -1933,7 +1970,6 @@ class MuseumGame(commands.Cog):
       except Exception:
         continue
 
-    # 3. Directly scan all files inside images/<game>/lightcone/ (and weapon/) so every uploaded image appears
     base_images = os.path.join(
         os.path.dirname(os.path.abspath(__file__)), "images"
     )
