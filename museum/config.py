@@ -1,5 +1,4 @@
 import os
-import discord
 
 VOTE_URL = os.getenv("BOT_VOTE_URL", "https://top.gg/")
 
@@ -55,6 +54,7 @@ TIER_CONFIG = {
 
 GEODE_STONES = {
     "rough": {
+        "id": "rough",
         "name": "Rough Geode Stone",
         "emoji": "🪨",
         "cost": 300,
@@ -68,6 +68,7 @@ GEODE_STONES = {
         ),
     },
     "astral": {
+        "id": "astral",
         "name": "Astral Geode Stone",
         "emoji": "💎",
         "cost": 900,
@@ -81,6 +82,7 @@ GEODE_STONES = {
         ),
     },
     "primordial": {
+        "id": "primordial",
         "name": "Primordial Relic Core",
         "emoji": "🌟",
         "cost": 2200,
