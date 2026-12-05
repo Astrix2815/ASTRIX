@@ -1,332 +1,270 @@
-import os
+VOTE_URL = "https://top.gg/"
 
-VOTE_URL = os.getenv("BOT_VOTE_URL", "https://top.gg/")
-
-TIER_ORDER = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic"]
+TIER_ORDER = ["Common", "Rare", "Epic", "Legendary", "Mythic"]
 
 TIER_CONFIG = {
-    "Common": {
-        "weight": 28.0,
-        "emoji": "⚪",
-        "color": discord.Color.light_grey(),
-        "value_bonus": 1.0,
-        "lore": "Standard archival relic recovered from routine expeditions.",
-    },
-    "Uncommon": {
-        "weight": 26.0,
-        "emoji": "🟢",
-        "color": discord.Color.green(),
-        "value_bonus": 1.15,
-        "lore": "Field-proven equipment favored by frontline specialists.",
-    },
-    "Rare": {
-        "weight": 21.0,
-        "emoji": "🔵",
-        "color": discord.Color.blue(),
-        "value_bonus": 1.35,
-        "lore": "Distinguished combat artifact with notable tactical synergy.",
-    },
-    "Epic": {
-        "weight": 14.0,
-        "emoji": "🟣",
-        "color": discord.Color.purple(),
-        "value_bonus": 1.6,
-        "lore": "High-demand signature gear wielded by fan-favorite heroes.",
-    },
-    "Legendary": {
-        "weight": 7.5,
-        "emoji": "🟡",
-        "color": discord.Color.gold(),
-        "value_bonus": 2.0,
-        "lore": "Iconic meta-defining armament revered across the multiverse.",
-    },
-    "Mythic": {
-        "weight": 3.5,
-        "emoji": "🔴",
-        "color": discord.Color.red(),
-        "lore": (
-            "Pinnacle relic belonging to the most beloved legends in the"
-            " multiverse."
-        ),
-        "value_bonus": 2.5,
-    },
+    "Common": {"emoji": "⚪", "weight": 50.0, "value_bonus": 1.0},
+    "Rare": {"emoji": "🔵", "weight": 26.0, "value_bonus": 1.4},
+    "Epic": {"emoji": "🟣", "weight": 14.0, "value_bonus": 2.0},
+    "Legendary": {"emoji": "🟡", "weight": 7.5, "value_bonus": 3.2},
+    "Mythic": {"emoji": "🔴", "weight": 2.5, "value_bonus": 5.0},
 }
 
 GEODE_STONES = {
     "rough": {
-        "id": "rough",
         "name": "Rough Geode Stone",
         "emoji": "🪨",
-        "cost": 300,
-        "event_only": False,
+        "cost": 600,
         "min_tier": "Rare",
-        "full_item_chance": 0.12,
+        "full_item_chance": 0.25,
         "bonus_fragments": 1,
+        "event_only": False,
         "desc": (
-            "Unrefined mineral nodule encrusted with ancient resonance. Yields"
-            " Rare+ fragments (12% chance for an instant full 3/3 relic)."
+            "Guaranteed **Rare+** roll • **25%** full item unlock, else **+1**"
+            " fragment."
         ),
     },
     "astral": {
-        "id": "astral",
         "name": "Astral Geode Stone",
         "emoji": "💎",
-        "cost": 900,
-        "event_only": False,
+        "cost": 1800,
         "min_tier": "Epic",
-        "full_item_chance": 0.30,
+        "full_item_chance": 0.45,
         "bonus_fragments": 2,
+        "event_only": False,
         "desc": (
-            "Crystalline star-stone humming with heroic memories. Guarantees"
-            " Epic+ relics (30% chance to restore a complete 3/3 item)."
+            "Guaranteed **Epic+** roll • **45%** full item unlock, else **+2**"
+            " fragments."
         ),
     },
     "primordial": {
-        "id": "primordial",
         "name": "Primordial Relic Core",
         "emoji": "🌟",
-        "cost": 2200,
-        "event_only": True,
+        "cost": 4500,
         "min_tier": "Legendary",
-        "full_item_chance": 0.65,
+        "full_item_chance": 0.75,
         "bonus_fragments": 3,
+        "event_only": True,
         "desc": (
-            "Event-exclusive Amber Core unearthed during Geode Fissure surges."
-            " Guarantees Legendary/Mythic & 65% instant full 3/3 unlock!"
+            "**[Event Exclusive]** Guaranteed **Legendary+** roll • **75%**"
+            " instant unlock!"
         ),
     },
 }
 
 SHOP_ITEMS = {
-    "auto_upgrade": {
-        "id": "auto_upgrade",
-        "name": "Auto-Upgrade Pass",
-        "category": "pass",
-        "emoji": "⚙️",
-        "cost": 2500,
-        "toggleable": True,
-        "desc": (
-            "Automatically upgrades Museum & Excavation levels with spare Coins"
-            " when claiming rewards. Toggle anytime with `a shop toggle"
-            " auto_upgrade`."
-        ),
-    },
-    "auto_curate": {
-        "id": "auto_curate",
-        "name": "Auto-Curate Pass",
-        "category": "pass",
-        "emoji": "🖼️",
-        "cost": 1800,
-        "toggleable": True,
-        "desc": (
-            "Automatically equips your highest-tier completed relics onto"
-            " Museum display slots whenever new items are restored."
-        ),
-    },
     "afk_radar": {
-        "id": "afk_radar",
-        "name": "Deep-Space Radar Pass",
-        "category": "pass",
+        "name": "AFK Expedition Radar",
         "emoji": "📡",
-        "cost": 3200,
-        "toggleable": False,
+        "cost": 3500,
+        "category": "Pass",
+        "toggleable": True,
+        "consumable": False,
         "desc": (
-            "Extends max AFK expedition cap from **24h to 36h** and boosts"
-            " excavation Coin output by **+20%**."
+            "Extends AFK expedition cap from **24h -> 36h** and boosts"
+            " expedition Coin income by **+20%**."
         ),
     },
     "luck_charm": {
-        "id": "luck_charm",
-        "name": "Curator's Luck Charm",
-        "category": "buff",
+        "name": "Astral Luck Charm",
         "emoji": "🍀",
-        "cost": 2800,
-        "toggleable": False,
+        "cost": 4000,
+        "category": "Buff",
+        "toggleable": True,
+        "consumable": False,
         "desc": (
-            "Permanent charm granting **+15% Rare+ Drop Luck** and **+10%"
-            " instant full 3/3 restoration chance** when cracking Geodes."
+            "Grants **+15%** higher Rare+ drop weight and **+10%** full-item"
+            " Geode crack chance."
         ),
     },
     "vault_ledger": {
-        "id": "vault_ledger",
-        "name": "IPC Vault Ledger",
-        "category": "buff",
+        "name": "Curator's Vault Ledger",
         "emoji": "📒",
-        "cost": 2600,
-        "toggleable": False,
+        "cost": 5000,
+        "category": "Buff",
+        "toggleable": True,
+        "consumable": False,
         "desc": (
-            "Permanent ledger boosting **+20% Coin income** and granting"
-            " **+150 Coins** per duplicate artifact."
+            "Boosts Museum passive income by **+20%** and increases duplicate"
+            " Coin payouts."
         ),
     },
-    "fissure_beacon": {
-        "id": "fissure_beacon",
-        "name": "Fissure Beacon",
-        "category": "item",
-        "emoji": "🏮",
-        "cost": 3500,
-        "consumable": True,
+    "auto_curate": {
+        "name": "Auto-Curate Pedestals",
+        "emoji": "🖼️",
+        "cost": 3000,
+        "category": "Automation",
+        "toggleable": True,
+        "consumable": False,
         "desc": (
-            "Consumable beacon: triggers a **2h x2.0 Geode Fissure Event** in"
-            " the current channel & unlocks `Primordial Relic Core`."
+            "Automatically slots your highest-rarity completed relics into"
+            " Museum display slots."
+        ),
+    },
+    "auto_upgrade": {
+        "name": "Auto-Upgrade Engine",
+        "emoji": "⚙️",
+        "cost": 6500,
+        "category": "Automation",
+        "toggleable": True,
+        "consumable": False,
+        "desc": (
+            "Automatically upgrades Museum & Excavation levels when claiming"
+            " expeditions if affordable."
         ),
     },
     "celestial_frame": {
-        "id": "celestial_frame",
-        "name": "Astral Pedestal Frame",
-        "category": "item",
+        "name": "Celestial Display Frame",
         "emoji": "✨",
-        "cost": 1500,
+        "cost": 2500,
+        "category": "Cosmetic",
         "toggleable": True,
+        "consumable": False,
+        "desc": "Adds an **Astral Frame** theme & golden glow to your Museum.",
+    },
+    "fissure_beacon": {
+        "name": "Fissure Beacon",
+        "emoji": "🏮",
+        "cost": 2200,
+        "category": "Consumable",
+        "toggleable": False,
+        "consumable": True,
         "desc": (
-            "Signature showcase frame for your Museum embed. Toggle with `a"
-            " shop toggle celestial_frame`."
+            "Consumable (`a shop use fissure_beacon`): Triggers a **2h x2.0"
+            " Global Geode Event**."
         ),
     },
 }
 
-AUTO_EVENT_NAMES = [
-    "Astral Geode Fissure",
-    "Stellaron Excavation Surge",
-    "Amphoreus Relic Resonance",
-    "Hollow Rift Treasure Tide",
-    "Tacet Field Ancient Awakening",
-]
-
 ACHIEVEMENTS = [
     {
         "id": "novice_curator",
-        "name": "First Steps",
-        "title": "Apprentice Curator",
-        "icon": "🌱",
-        "desc": "Activate your Museum profile with `a start`.",
+        "name": "Novice Curator",
+        "title": "Curator",
+        "desc": "Start your Multiverse Museum journey.",
+        "reward_coins": 500,
         "buff_type": "income",
         "buff_val": 0.05,
-        "buff_text": "+5% Museum Coin Income",
-        "reward_coins": 200,
+        "buff_text": "+5% Coin Income",
     },
     {
         "id": "first_restoration",
-        "name": "Relic Restorer",
-        "title": "Relic Restorer",
-        "icon": "🧩",
-        "desc": "Restore and unlock at least 1 complete artifact (3/3).",
-        "buff_type": "luck",
-        "buff_val": 0.10,
-        "buff_text": "+10% Rare+ Drop Luck",
-        "reward_coins": 300,
+        "name": "First Restoration",
+        "title": "Restorer",
+        "desc": "Complete your first relic or character entry.",
+        "reward_coins": 800,
+        "buff_type": "income",
+        "buff_val": 0.08,
+        "buff_text": "+8% Coin Income",
     },
     {
         "id": "collector_10",
-        "name": "Rising Gallery",
-        "title": "Archival Collector",
-        "icon": "🏛️",
-        "desc": "Unlock 10 complete artifacts in your collection.",
-        "buff_type": "income",
-        "buff_val": 0.12,
-        "buff_text": "+12% Museum Coin Income",
-        "reward_coins": 800,
+        "name": "Seasoned Archivist",
+        "title": "Archivist",
+        "desc": "Unlock 10 completed entries in your collection.",
+        "reward_coins": 1500,
+        "buff_type": "luck",
+        "buff_val": 0.10,
+        "buff_text": "+10% Rare+ Luck",
     },
     {
         "id": "collector_30",
-        "name": "Grand Conservator",
-        "title": "Grand Conservator",
-        "icon": "👑",
-        "desc": "Unlock 30 complete artifacts across the multiverse.",
-        "buff_type": "luck",
-        "buff_val": 0.25,
-        "buff_text": "+25% Rare+ Drop Luck",
-        "reward_coins": 2500,
+        "name": "Grand Historian",
+        "title": "Historian",
+        "desc": "Unlock 30 completed entries in your collection.",
+        "reward_coins": 3500,
+        "buff_type": "income",
+        "buff_val": 0.15,
+        "buff_text": "+15% Coin Income",
     },
     {
         "id": "legendary_owner",
-        "name": "Golden Armament",
-        "title": "Legend Seeker",
-        "icon": "🟡",
-        "desc": "Restore at least 1 Legendary-tier artifact.",
+        "name": "Golden Dawn",
+        "title": "Golden Seeker",
+        "desc": "Unlock at least 1 Legendary entry.",
+        "reward_coins": 2000,
         "buff_type": "luck",
         "buff_val": 0.15,
-        "buff_text": "+15% Rare+ Drop Luck",
-        "reward_coins": 1000,
+        "buff_text": "+15% Rare+ Luck",
     },
     {
         "id": "mythic_owner",
-        "name": "Fool's Blessing",
+        "name": "Touch of Myth",
         "title": "Mythic Chosen",
-        "icon": "🔴",
-        "desc": "Restore at least 1 Mythic-tier artifact.",
+        "desc": "Unlock at least 1 Mythic entry.",
+        "reward_coins": 4000,
         "buff_type": "luck",
-        "buff_val": 0.30,
-        "buff_text": "+30% Rare+ Drop Luck",
-        "reward_coins": 2000,
+        "buff_val": 0.25,
+        "buff_text": "+25% Rare+ Luck",
     },
     {
         "id": "mythic_5",
-        "name": "Pantheon of Legends",
-        "title": "Aeon's Favorite",
-        "icon": "✨",
-        "desc": "Restore 5 Mythic-tier artifacts.",
+        "name": "Pantheon of Myths",
+        "title": "Astral Sovereign",
+        "desc": "Unlock 5 Mythic entries.",
+        "reward_coins": 10000,
         "buff_type": "extra_drop",
         "buff_val": 1,
-        "buff_text": "+1 Bonus Fragment per Expedition Claim",
-        "reward_coins": 5000,
+        "buff_text": "+1 Extra Expedition Drop",
     },
     {
         "id": "synergy_master",
-        "name": "Resonant Harmony",
-        "title": "Synergy Tactician",
-        "icon": "🔗",
-        "desc": "Reach x1.50 or higher Character Synergy on your displays.",
+        "name": "Cross-World Harmony",
+        "title": "Multiverse Weaver",
+        "desc": "Display relics from at least 3 different games (x1.50 synergy).",
+        "reward_coins": 2500,
         "buff_type": "income",
-        "buff_val": 0.18,
-        "buff_text": "+18% Museum Coin Income",
-        "reward_coins": 1200,
+        "buff_val": 0.12,
+        "buff_text": "+12% Coin Income",
     },
     {
         "id": "expedition_10",
-        "name": "Seasoned Excavator",
-        "title": "Trailblazing Delver",
-        "icon": "⛏️",
-        "desc": "Complete and claim 10 expeditions.",
-        "buff_type": "extra_drop",
-        "buff_val": 1,
-        "buff_text": "+1 Bonus Fragment per Expedition Claim",
-        "reward_coins": 1500,
+        "name": "Relentless Pioneer",
+        "title": "Trailblazer",
+        "desc": "Claim 10 expeditions.",
+        "reward_coins": 2000,
+        "buff_type": "income",
+        "buff_val": 0.10,
+        "buff_text": "+10% Coin Income",
     },
     {
         "id": "streak_7",
-        "name": "Dedicated Keeper",
-        "title": "Steadfast Keeper",
-        "icon": "🔥",
-        "desc": "Reach a 7-day Daily Check-In streak.",
+        "name": "Week of Devotion",
+        "title": "Dedicated",
+        "desc": "Reach a 7-day daily check-in streak.",
+        "reward_coins": 3000,
         "buff_type": "luck",
-        "buff_val": 0.20,
-        "buff_text": "+20% Rare+ Drop Luck",
-        "reward_coins": 1500,
+        "buff_val": 0.15,
+        "buff_text": "+15% Rare+ Luck",
     },
     {
         "id": "tycoon_10k",
-        "name": "IPC Shareholder",
-        "title": "Multiverse Tycoon",
-        "icon": "💰",
-        "desc": "Hold at least 10,000 Coins in your balance.",
+        "name": "Vault Tycoon",
+        "title": "Tycoon",
+        "desc": "Hold at least 10,000 Coins.",
+        "reward_coins": 2500,
         "buff_type": "income",
-        "buff_val": 0.20,
-        "buff_text": "+20% Museum Coin Income",
-        "reward_coins": 2000,
+        "buff_val": 0.10,
+        "buff_text": "+10% Coin Income",
     },
     {
         "id": "geode_breaker",
-        "name": "Geode Appraiser",
-        "title": "Relic Lapidary",
-        "icon": "💎",
-        "desc": "Crack open 10 Ancient Geode Stones using `a crack`.",
+        "name": "Master Geode Appraiser",
+        "title": "Geode Breaker",
+        "desc": "Crack open 10 Geode Stones.",
+        "reward_coins": 2500,
         "buff_type": "luck",
-        "buff_val": 0.22,
-        "buff_text": "+22% Rare+ Drop Luck",
-        "reward_coins": 1800,
+        "buff_val": 0.20,
+        "buff_text": "+20% Rare+ Luck",
     },
 ]
 
 ACHIEVEMENT_MAP = {a["id"]: a for a in ACHIEVEMENTS}
 TITLE_TO_ACH = {a["title"]: a for a in ACHIEVEMENTS}
+
+AUTO_EVENT_NAMES = [
+    "Astral Rift Alignment",
+    "Ancient Geode Surge",
+    "Chrono Relic Tide",
+    "Starlight Excavation Rush",
+]
