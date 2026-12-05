@@ -23,6 +23,7 @@ from museum.views import (
     AchievementsView,
     MuseumIndexView,
     MuseumShopView,
+    PullBannerView,
     safe_add_fields,
 )
 
@@ -352,6 +353,92 @@ class MuseumGame(commands.Cog):
     if not pool:
       pool = list(self.artifact_pool.keys())
     return random.choice(pool)
+
+  async def run_supply_pull(self, uid: str, count: int = 1) -> dict:
+    self._sync_character_registry()
+    pull_count = 10 if count >= 10 else 1
+    cost = pull_count * PullBannerView.SINGLE_COST
+    data = self._load_saves()
+    player = self._get_player(uid, data)
+    player["started"] = True
+
+    if player["coins"] < cost:
+      return {
+          "error": (
+              f"❌ Need **{cost:,} Coins** for {pull_count}x pull (Balance:"
+              f" **{player['coins']:,}**)."
+          )
+      }
+
+    player["coins"] -= cost
+    ev = self._get_active_event(data)
+    b_type, b_val = self._get_title_buff(player)
+    has_charm = self._has_active_item(player, "luck_charm")
+    has_ledger = self._has_active_item(player, "vault_ledger")
+    luck_mult = (
+        1.0
+        + (b_val if b_type == "luck" else 0.0)
+        + (0.15 if has_charm else 0.0)
+    ) * (ev["multiplier"] if ev else 1.0)
+    dup_coins = 250 if has_ledger else 100
+
+    results = []
+    unlocked_any = False
+    for _ in range(pull_count):
+      player["pity"] = player.get("pity", 0) + 1
+      min_t = "Epic" if player["pity"] >= PullBannerView.PITY_CAP else "Common"
+      if min_t == "Epic":
+        player["pity"] = 0
+      item = self._roll_item(luck_mult, min_tier=min_t)
+      r = self.artifact_pool[item].get("rarity", "Common")
+      if r in ("Epic", "Legendary", "Mythic"):
+        player["pity"] = 0
+      emoji = TIER_CONFIG.get(r, TIER_CONFIG["Common"])["emoji"]
+      if item in player["completed"]:
+        player["coins"] += dup_coins
+        results.append(f"{emoji} **{item}** (Duplicate -> +{dup_coins} Coins)")
+      else:
+        cur = player["fragments"].get(item, 0) + 1
+        if cur >= 3:
+          player["fragments"].pop(item, None)
+          player["completed"].append(item)
+          unlocked_any = True
+          results.append(f"{emoji} ✨ **UNLOCKED: {item}** (3/3)!")
+        else:
+          player["fragments"][item] = cur
+          results.append(f"{emoji} **{item}** (`{cur}/3`)")
+
+    if unlocked_any:
+      self._auto_curate_displays(player)
+    notes = self._evaluate_achievements(player)
+    await self._save_data(data)
+
+    summary_lines = [
+        f"**x{pull_count}** (-{cost:,} Coins) • Pity:"
+        f" **{player['pity']}/{PullBannerView.PITY_CAP}**"
+    ]
+    summary_lines.extend(results)
+    if notes:
+      summary_lines.extend(notes)
+
+    embed = discord.Embed(
+        title=f"📦 Astral Supply Crate x{pull_count}",
+        description=f"Pity Counter: **{player['pity']}/15**",
+        color=discord.Color.purple(),
+    )
+    safe_add_fields(embed, "🎲 Pull Results", results)
+    if notes:
+      safe_add_fields(embed, "🏆 Unlocked", notes)
+
+    return {
+        "count": pull_count,
+        "cost": cost,
+        "pity": player["pity"],
+        "results": results,
+        "notes": notes,
+        "summary": "\n".join(summary_lines),
+        "embed": embed,
+    }
 
   @tasks.loop(hours=2)
   async def auto_geode_event_task(self):
@@ -996,8 +1083,13 @@ class MuseumGame(commands.Cog):
             f"💰 Coins: **{player['coins']:,}** | 📈 Base Rate:"
             f" **{hourly_income:,}/hr** (Synergy: **x{synergy_mult:.2f}**)\n🎖️"
             f" Title: `{player.get('equipped_title') or 'None'}` • Collection:"
-            f" **{len(player['completed'])}/{len(self.artifact_pool)}**\nCommands:"
-            " `a museum upgrade` • `a museum max` • `a museum auto`"
+            f" **{len(player['completed'])}/{len(self.artifact_pool)}**\n"
+            "📖 **About Museum:** Collect **3/3 fragments** from `a dig` /"
+            " `a claim`, `a pull`, or `a crack` to restore relics. Displaying"
+            " relics from multiple games boosts Synergy (**x1.25** for 2 games,"
+            " **x1.50** for 3+ games). Upgrading Museum unlocks more display"
+            " slots (`Lv + 2`).\nCommands: `a museum upgrade` • `a museum"
+            " max` • `a museum auto`"
         ),
         color=discord.Color.gold() if has_frame else discord.Color.teal(),
     )
@@ -1096,71 +1188,35 @@ class MuseumGame(commands.Cog):
 
   @commands.hybrid_command(
       name="pull",
-      description="Open standard Supply Crates (250 Coins/pull, Epic+ pity at 15)",
+      description=(
+          "Open standard Supply Crates x1 or x10 (250 Coins/pull, Epic+ pity"
+          " at 15)"
+      ),
   )
   async def pull_cmd(self, ctx: commands.Context, count: int = 1):
     self._sync_character_registry()
-    count = 5 if count >= 5 else 1
-    cost = count * 250
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
-    if player["coins"] < cost:
-      return await ctx.send(
-          f"❌ Need **{cost:,} Coins** for {count}x pull (Balance:"
-          f" **{player['coins']:,}**)."
-      )
-
-    player["coins"] -= cost
-    ev = self._get_active_event(data)
-    b_type, b_val = self._get_title_buff(player)
-    has_charm = self._has_active_item(player, "luck_charm")
-    has_ledger = self._has_active_item(player, "vault_ledger")
-    luck_mult = (
-        1.0
-        + (b_val if b_type == "luck" else 0.0)
-        + (0.15 if has_charm else 0.0)
-    ) * (ev["multiplier"] if ev else 1.0)
-    dup_coins = 250 if has_ledger else 100
-
-    results = []
-    unlocked_any = False
-    for _ in range(count):
-      player["pity"] = player.get("pity", 0) + 1
-      min_t = "Epic" if player["pity"] >= 15 else "Common"
-      if min_t == "Epic":
-        player["pity"] = 0
-      item = self._roll_item(luck_mult, min_tier=min_t)
-      r = self.artifact_pool[item].get("rarity", "Common")
-      if r in ("Epic", "Legendary", "Mythic"):
-        player["pity"] = 0
-      emoji = TIER_CONFIG.get(r, TIER_CONFIG["Common"])["emoji"]
-      if item in player["completed"]:
-        player["coins"] += dup_coins
-        results.append(f"{emoji} **{item}** (Duplicate -> +{dup_coins} Coins)")
-      else:
-        cur = player["fragments"].get(item, 0) + 1
-        if cur >= 3:
-          player["fragments"].pop(item, None)
-          player["completed"].append(item)
-          unlocked_any = True
-          results.append(f"{emoji} ✨ **UNLOCKED: {item}** (3/3)!")
-        else:
-          player["fragments"][item] = cur
-          results.append(f"{emoji} **{item}** (`{cur}/3`)")
-
-    if unlocked_any:
-      self._auto_curate_displays(player)
-    notes = self._evaluate_achievements(player)
+    player["started"] = True
     await self._save_data(data)
-    embed = discord.Embed(
-        title=f"📦 Astral Supply Crate x{count}",
-        description=f"Pity Counter: **{player['pity']}/15**",
-        color=discord.Color.purple(),
-    )
-    safe_add_fields(embed, "🎲 Pull Results", results)
-    if notes:
-      safe_add_fields(embed, "🏆 Unlocked", notes)
-    await ctx.send(embed=embed)
+
+    if count == 10:
+      res = await self.run_supply_pull(str(ctx.author.id), count=10)
+      if res.get("error"):
+        view = PullBannerView(self, ctx.author.id, player)
+        return await ctx.send(
+            res["error"], embed=view.build_embed(), view=view
+        )
+      view = PullBannerView(
+          self,
+          ctx.author.id,
+          self._get_player(str(ctx.author.id), self._load_saves()),
+          last_summary=res.get("summary"),
+      )
+      return await ctx.send(embed=res["embed"], view=view)
+
+    view = PullBannerView(self, ctx.author.id, player)
+    await ctx.send(embed=view.build_embed(), view=view)
 
   @commands.hybrid_command(
       name="geode",
