@@ -5,7 +5,6 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-# Set OWNER_ID in Render Environment Variables (or leave empty to auto-detect Bot Application Owner)
 OWNER_ID = int(os.getenv("OWNER_ID", "0"))
 
 
@@ -34,21 +33,25 @@ class AstrixBot(commands.Bot):
 
   def __init__(self):
     super().__init__(
-        command_prefix=commands.when_mentioned_or("a ", "A "),
+        command_prefix=commands.when_mentioned_or("a ", "A ", "a", "A"),
         intents=intents,
         help_command=None,
         case_insensitive=True,
     )
     self.initial_extensions = ["museum_cog"]
+    self.ext_errors: dict[str, str] = {}
 
   async def setup_hook(self):
     await _start_web_server()
     for ext in self.initial_extensions:
       try:
         await self.load_extension(ext)
+        self.ext_errors.pop(ext, None)
         print(f"[ASTRIX] Loaded extension: {ext}")
       except Exception as e:
-        print(f"[ASTRIX] Failed to load extension {ext}: {e}")
+        err_msg = f"{type(e).__name__}: {e}"
+        self.ext_errors[ext] = err_msg
+        print(f"[ASTRIX] Failed to load extension {ext}: {err_msg}")
 
     try:
       synced = await self.tree.sync()
@@ -322,7 +325,6 @@ async def ae_cmd(ctx: commands.Context, name: str = ""):
 
 # ==================== HIDDEN OWNER PANEL & ADMIN COMMANDS ====================
 class OwnerSecretView(discord.ui.View):
-  """Ephemeral control panel visible strictly to the Bot Owner."""
 
   def __init__(self):
     super().__init__(timeout=300)
@@ -342,8 +344,9 @@ class OwnerSecretView(discord.ui.View):
       )
     cog = bot.get_cog("MuseumGame")
     if not cog:
+      err = bot.ext_errors.get("museum_cog", "Extension not loaded.")
       return await interaction.response.send_message(
-          "❌ `museum_cog` is not loaded.", ephemeral=True
+          f"❌ `museum_cog` error: `{err}`", ephemeral=True
       )
     await interaction.response.defer(ephemeral=True)
     summary = await cog.grant_full_unlock(str(interaction.user.id))
@@ -412,13 +415,18 @@ class OwnerSecretView(discord.ui.View):
           "❌ Owner only.", ephemeral=True
       )
     try:
-      await bot.reload_extension("museum_cog")
+      if "museum_cog" in bot.extensions:
+        await bot.reload_extension("museum_cog")
+      else:
+        await bot.load_extension("museum_cog")
+      bot.ext_errors.pop("museum_cog", None)
       await interaction.response.send_message(
-          "✅ Successfully reloaded `museum_cog`!", ephemeral=True
+          "✅ Successfully loaded/reloaded `museum_cog`!", ephemeral=True
       )
     except Exception as e:
       await interaction.response.send_message(
-          f"❌ Failed to reload `museum_cog`: `{e}`", ephemeral=True
+          f"❌ Failed to load `museum_cog`: `{type(e).__name__}: {e}`",
+          ephemeral=True,
       )
 
   @discord.ui.button(
@@ -500,10 +508,16 @@ async def reload_cog_cmd(ctx: commands.Context):
   if not await _is_bot_owner(ctx.author):
     return
   try:
-    await bot.reload_extension("museum_cog")
-    await ctx.send("✅ Reloaded `museum_cog`.", delete_after=8)
+    if "museum_cog" in bot.extensions:
+      await bot.reload_extension("museum_cog")
+    else:
+      await bot.load_extension("museum_cog")
+    bot.ext_errors.pop("museum_cog", None)
+    await ctx.send("✅ Loaded/Reloaded `museum_cog`.", delete_after=8)
   except Exception as e:
-    await ctx.send(f"❌ Reload error: `{e}`", delete_after=12)
+    await ctx.send(
+        f"❌ Reload error: `{type(e).__name__}: {e}`", delete_after=20
+    )
 
 
 @bot.command(name="sync", hidden=True)
@@ -721,6 +735,11 @@ async def on_ready():
 @bot.event
 async def on_command_error(ctx: commands.Context, error):
   if isinstance(error, commands.CommandNotFound):
+    if "museum_cog" in bot.ext_errors:
+      await ctx.send(
+          f"⚠️ `museum_cog` failed to load: `{bot.ext_errors['museum_cog']}`",
+          delete_after=20,
+      )
     return
   orig = getattr(error, "original", error)
   await ctx.send(
