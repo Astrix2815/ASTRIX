@@ -33,7 +33,7 @@ class AstrixBot(commands.Bot):
 
   def __init__(self):
     super().__init__(
-        command_prefix=commands.when_mentioned_or("a ", "A ", "a", "A"),
+        command_prefix=commands.when_mentioned_or("a ", "A "),
         intents=intents,
         help_command=None,
         case_insensitive=True,
