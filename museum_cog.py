@@ -694,7 +694,6 @@ def _normalize_slug(text: str) -> str:
 
 
 def _slug_variants(text: str) -> set[str]:
-  """Sinh nhiều biến thể slug để khớp tên có dấu ngoặc kép, dấu câu, hoặc dư chữ 'aha'."""
   base = _normalize_slug(text)
   variants = {base} if base else set()
   no_quotes = re.sub(r"[\"'\`“”‘’]", "", text.strip().lower())
@@ -1379,11 +1378,13 @@ class MuseumGame(commands.Cog):
       matches = self.search_index_entries(query.strip())
       if not matches:
         hub = IndexHubView(self, uid)
-        return await ctx.send(
+        msg = await ctx.send(
             f"❌ No index entry found matching **`{query.strip()}`**. Pick a section or press **🔍 Search** below:",
             embed=hub.build_embed(),
             view=hub,
         )
+        hub.message = msg
+        return
       if len(matches) == 1:
         detail_embed, dfile = self.build_entry_detail_embed_and_file(matches[0])
         if dfile:
@@ -1391,10 +1392,13 @@ class MuseumGame(commands.Cog):
         return await ctx.send(embed=detail_embed)
 
       res_view = IndexSearchResultView(self, uid, query.strip(), matches)
-      return await ctx.send(embed=res_view.build_embed(), view=res_view)
+      msg = await ctx.send(embed=res_view.build_embed(), view=res_view)
+      res_view.message = msg
+      return
 
     hub = IndexHubView(self, uid)
-    await ctx.send(embed=hub.build_embed(), view=hub)
+    msg = await ctx.send(embed=hub.build_embed(), view=hub)
+    hub.message = msg
 
   @commands.hybrid_command(
       name="progress",
@@ -2071,9 +2075,19 @@ class IndexSearchModal(discord.ui.Modal, title="Search Item Index"):
 class IndexHubView(discord.ui.View):
 
   def __init__(self, cog: MuseumGame, uid: str):
-    super().__init__(timeout=180)
+    super().__init__(timeout=900)
     self.cog = cog
     self.uid = uid
+    self.message: discord.Message | None = None
+
+  async def on_timeout(self):
+    for child in self.children:
+      child.disabled = True
+    if self.message:
+      try:
+        await self.message.edit(view=self)
+      except Exception:
+        pass
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
     if str(interaction.user.id) != self.uid:
@@ -2085,7 +2099,6 @@ class IndexHubView(discord.ui.View):
     return True
 
   def build_embed(self) -> discord.Embed:
-    self.cog._sync_character_registry()
     w_count = len(self.cog._weapons_cache)
     s_count = len(self.cog._sets_cache)
     c_count = len(self.cog.char_data)
@@ -2130,6 +2143,7 @@ class IndexHubView(discord.ui.View):
     if not await self._check_owner(interaction):
       return
     view = GameIndexView(self.cog, self.uid, category="weapons", game_filter="ALL", page=0)
+    view.message = interaction.message
     await interaction.response.edit_message(embed=view.build_embed(), view=view)
 
   @discord.ui.button(
@@ -2144,6 +2158,7 @@ class IndexHubView(discord.ui.View):
     if not await self._check_owner(interaction):
       return
     view = GameIndexView(self.cog, self.uid, category="sets", game_filter="ALL", page=0)
+    view.message = interaction.message
     await interaction.response.edit_message(embed=view.build_embed(), view=view)
 
   @discord.ui.button(
@@ -2158,6 +2173,7 @@ class IndexHubView(discord.ui.View):
     if not await self._check_owner(interaction):
       return
     view = GameIndexView(self.cog, self.uid, category="characters", game_filter="ALL", page=0)
+    view.message = interaction.message
     await interaction.response.edit_message(embed=view.build_embed(), view=view)
 
   @discord.ui.button(
@@ -2214,13 +2230,23 @@ class SearchResultSelect(discord.ui.Select):
 class IndexSearchResultView(discord.ui.View):
 
   def __init__(self, cog: MuseumGame, uid: str, query: str, matches: list[dict]):
-    super().__init__(timeout=180)
+    super().__init__(timeout=900)
     self.cog = cog
     self.uid = uid
     self.query = query
     self.matches = matches[:25]
     self.selected_idx = 0
+    self.message: discord.Message | None = None
     self._rebuild_components()
+
+  async def on_timeout(self):
+    for child in self.children:
+      child.disabled = True
+    if self.message:
+      try:
+        await self.message.edit(view=self)
+      except Exception:
+        pass
 
   def _rebuild_components(self):
     self.clear_items()
@@ -2299,7 +2325,52 @@ class IndexSearchResultView(discord.ui.View):
           "❌ Not your search menu!", ephemeral=True
       )
     hub = IndexHubView(self.cog, self.uid)
+    hub.message = interaction.message
     await interaction.response.edit_message(embed=hub.build_embed(), view=hub)
+
+
+class IndexTierSelect(discord.ui.Select):
+  """Menu chọn thẳng Tier để không phải bấm xoay vòng nhiều lần."""
+
+  def __init__(self, parent_view: "GameIndexView"):
+    self.parent_view = parent_view
+    tier_choices = [
+        ("ALL", "🌐", "Show all rarity tiers"),
+        ("Mythic", "🔴", "Mythic tier"),
+        ("Legendary", "🟡", "Legendary tier"),
+        ("Epic", "🟣", "Epic tier"),
+        ("Rare", "🔵", "Rare tier"),
+        ("Uncommon", "🟢", "Uncommon tier"),
+        ("Common", "⚪", "Common tier"),
+    ]
+    options = [
+        discord.SelectOption(
+            label=f"Tier: {t_name}",
+            value=t_name,
+            description=desc,
+            emoji=emoji,
+            default=(parent_view.tier_filter == t_name),
+        )
+        for t_name, emoji, desc in tier_choices
+    ]
+    super().__init__(
+        placeholder=f"Select Tier (Current: {parent_view.tier_filter})...",
+        min_values=1,
+        max_values=1,
+        options=options,
+        row=2,
+    )
+
+  async def callback(self, interaction: discord.Interaction):
+    if not await self.parent_view._check_owner(interaction):
+      return
+    self.parent_view.tier_filter = self.values[0]
+    self.parent_view.page = 0
+    self.parent_view.selected_idx = 0
+    self.parent_view._rebuild_components()
+    await interaction.response.edit_message(
+        embed=self.parent_view.build_embed(), view=self.parent_view
+    )
 
 
 class IndexItemSelect(discord.ui.Select):
@@ -2335,7 +2406,7 @@ class IndexItemSelect(discord.ui.Select):
         min_values=1,
         max_values=1,
         options=options,
-        row=2,
+        row=3,
         disabled=(len(page_entries) == 0),
     )
 
@@ -2360,7 +2431,7 @@ class GameIndexView(discord.ui.View):
       tier_filter: str = "ALL",
       page: int = 0,
   ):
-    super().__init__(timeout=180)
+    super().__init__(timeout=900)
     self.cog = cog
     self.uid = uid
     self.category = category
@@ -2369,7 +2440,17 @@ class GameIndexView(discord.ui.View):
     self.page = page
     self.per_page = 12
     self.selected_idx = 0
+    self.message: discord.Message | None = None
     self._rebuild_components()
+
+  async def on_timeout(self):
+    for child in self.children:
+      child.disabled = True
+    if self.message:
+      try:
+        await self.message.edit(view=self)
+      except Exception:
+        pass
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
     if str(interaction.user.id) != self.uid:
@@ -2381,7 +2462,6 @@ class GameIndexView(discord.ui.View):
     return True
 
   def _get_filtered_entries(self) -> list:
-    self.cog._sync_character_registry()
     entries = []
 
     if self.category == "characters":
@@ -2487,15 +2567,6 @@ class GameIndexView(discord.ui.View):
     g_btn.callback = self._on_cycle_game
     self.add_item(g_btn)
 
-    t_btn = discord.ui.Button(
-        label=f"Tier: {self.tier_filter}",
-        style=discord.ButtonStyle.secondary,
-        emoji="🏷️",
-        row=0,
-    )
-    t_btn.callback = self._on_cycle_tier
-    self.add_item(t_btn)
-
     prev_btn = discord.ui.Button(
         label="Prev",
         style=discord.ButtonStyle.secondary,
@@ -2524,6 +2595,7 @@ class GameIndexView(discord.ui.View):
     view_btn.callback = self._on_view
     self.add_item(view_btn)
 
+    self.add_item(IndexTierSelect(self))
     self.add_item(IndexItemSelect(self, page_entries))
 
   def build_embed(self) -> discord.Embed:
@@ -2554,7 +2626,7 @@ class GameIndexView(discord.ui.View):
         description=(
             f"Total: **{total_count}** • Game: **`{self.game_filter}`** • Tier:"
             f" **`{self.tier_filter}`** • Page **`{self.page + 1}/{total_pages}`**\n"
-            "*Pick an entry below and press **View**, or press **🔍 Search** to jump by name.*"
+            "*Pick a Tier or entry below and press **View**, or press **🔍 Search** to jump by name.*"
         ),
         color=color,
     )
@@ -2595,6 +2667,7 @@ class GameIndexView(discord.ui.View):
     if not await self._check_owner(interaction):
       return
     hub = IndexHubView(self.cog, self.uid)
+    hub.message = interaction.message
     await interaction.response.edit_message(embed=hub.build_embed(), view=hub)
 
   async def _on_search(self, interaction: discord.Interaction):
@@ -2607,16 +2680,6 @@ class GameIndexView(discord.ui.View):
       return
     order = ["ALL", "HSR", "AE", "GI", "WUWA", "ZZZ"]
     self.game_filter = order[(order.index(self.game_filter) + 1) % len(order)]
-    self.page = 0
-    self.selected_idx = 0
-    self._rebuild_components()
-    await interaction.response.edit_message(embed=self.build_embed(), view=self)
-
-  async def _on_cycle_tier(self, interaction: discord.Interaction):
-    if not await self._check_owner(interaction):
-      return
-    order = ["ALL", "Mythic", "Legendary", "Epic", "Rare", "Uncommon", "Common"]
-    self.tier_filter = order[(order.index(self.tier_filter) + 1) % len(order)]
     self.page = 0
     self.selected_idx = 0
     self._rebuild_components()
