@@ -18,6 +18,7 @@ from museum.config import (
     TITLE_TO_ACH,
     VOTE_URL,
 )
+from museum.storage import SaveStorage
 from museum.views import (
     AchievementsView,
     MuseumIndexView,
@@ -103,6 +104,7 @@ class MuseumGame(commands.Cog):
   def __init__(self, bot: commands.Bot):
     self.bot = bot
     self.save_file = "museum_saves.json"
+    self.storage = SaveStorage(self.save_file)
     self.github_token = os.getenv("GITHUB_TOKEN") or os.getenv("astrix_save")
     self.github_repo = os.getenv("GITHUB_REPO", "")
     self.github_raw = os.getenv("GITHUB_RAW_BASE", "").rstrip("/")
@@ -135,44 +137,10 @@ class MuseumGame(commands.Cog):
     self._registry_synced = True
 
   def _load_saves(self) -> dict:
-    if os.path.exists(self.save_file):
-      try:
-        with open(self.save_file, "r", encoding="utf-8") as f:
-          data = json.load(f)
-          if isinstance(data, dict):
-            return data
-      except Exception as e:
-        print(f"[Save Load Error]: {e}")
-    return {}
+    return self.storage.load()
 
   async def _save_data(self, data: dict):
-    with open(self.save_file, "w", encoding="utf-8") as f:
-      json.dump(data, f, ensure_ascii=False, indent=2)
-
-    if self.github_token and self.github_repo:
-      url = f"https://api.github.com/repos/{self.github_repo}/contents/{self.save_file}"
-      headers = {
-          "Authorization": f"token {self.github_token}",
-          "Accept": "application/vnd.github.v3+json",
-      }
-      try:
-        async with aiohttp.ClientSession() as session:
-          sha = None
-          async with session.get(url, headers=headers) as resp:
-            if resp.status == 200:
-              sha = (await resp.json()).get("sha")
-          encoded = base64.b64encode(
-              json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
-          ).decode("utf-8")
-          payload = {"message": "Update museum_saves.json", "content": encoded}
-          if sha:
-            payload["sha"] = sha
-          async with session.put(url, headers=headers, json=payload) as put_resp:
-            if put_resp.status not in (200, 201):
-              txt = await put_resp.text()
-              print(f"[GitHub Sync Status {put_resp.status}]: {txt[:200]}")
-      except Exception as e:
-        print(f"[GitHub Sync Error]: {e}")
+    await self.storage.save(data)
 
   def _get_player(self, uid: str, data: dict) -> dict:
     if uid not in data or not isinstance(data[uid], dict):
