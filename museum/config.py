@@ -95,6 +95,94 @@ GEODE_STONES = {
     },
 }
 
+SHOP_ITEMS = {
+    "auto_upgrade": {
+        "id": "auto_upgrade",
+        "name": "Auto-Upgrade Pass",
+        "category": "pass",
+        "emoji": "⚙️",
+        "cost": 2500,
+        "toggleable": True,
+        "desc": (
+            "Automatically upgrades Museum & Excavation levels with spare Coins"
+            " when claiming rewards. Toggle anytime with `a shop toggle"
+            " auto_upgrade`."
+        ),
+    },
+    "auto_curate": {
+        "id": "auto_curate",
+        "name": "Auto-Curate Pass",
+        "category": "pass",
+        "emoji": "🖼️",
+        "cost": 1800,
+        "toggleable": True,
+        "desc": (
+            "Automatically equips your highest-tier completed relics onto"
+            " Museum display slots whenever new items are restored."
+        ),
+    },
+    "afk_radar": {
+        "id": "afk_radar",
+        "name": "Deep-Space Radar Pass",
+        "category": "pass",
+        "emoji": "📡",
+        "cost": 3200,
+        "toggleable": False,
+        "desc": (
+            "Extends max AFK expedition cap from **24h to 36h** and boosts"
+            " excavation Coin output by **+20%**."
+        ),
+    },
+    "luck_charm": {
+        "id": "luck_charm",
+        "name": "Curator's Luck Charm",
+        "category": "buff",
+        "emoji": "🍀",
+        "cost": 2800,
+        "toggleable": False,
+        "desc": (
+            "Permanent charm granting **+15% Rare+ Drop Luck** and **+10%"
+            " instant full 3/3 restoration chance** when cracking Geodes."
+        ),
+    },
+    "vault_ledger": {
+        "id": "vault_ledger",
+        "name": "IPC Vault Ledger",
+        "category": "buff",
+        "emoji": "📒",
+        "cost": 2600,
+        "toggleable": False,
+        "desc": (
+            "Permanent ledger boosting **+20% Coin income** and granting"
+            " **+150 Coins** per duplicate artifact."
+        ),
+    },
+    "fissure_beacon": {
+        "id": "fissure_beacon",
+        "name": "Fissure Beacon",
+        "category": "item",
+        "emoji": "🏮",
+        "cost": 3500,
+        "consumable": True,
+        "desc": (
+            "Consumable beacon: triggers a **2h x2.0 Geode Fissure Event** in"
+            " the current channel & unlocks `Primordial Relic Core`."
+        ),
+    },
+    "celestial_frame": {
+        "id": "celestial_frame",
+        "name": "Astral Pedestal Frame",
+        "category": "item",
+        "emoji": "✨",
+        "cost": 1500,
+        "toggleable": True,
+        "desc": (
+            "Signature showcase frame for your Museum embed. Toggle with `a"
+            " shop toggle celestial_frame`."
+        ),
+    },
+}
+
 AUTO_EVENT_NAMES = [
     "Astral Geode Fissure",
     "Stellaron Excavation Surge",
