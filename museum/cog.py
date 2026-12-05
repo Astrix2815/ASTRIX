@@ -13,12 +13,18 @@ from museum.config import (
     ACHIEVEMENTS,
     AUTO_EVENT_NAMES,
     GEODE_STONES,
+    SHOP_ITEMS,
     TIER_CONFIG,
     TIER_ORDER,
     TITLE_TO_ACH,
     VOTE_URL,
 )
-from museum.views import AchievementsView, MuseumIndexView, safe_add_fields
+from museum.views import (
+    AchievementsView,
+    MuseumIndexView,
+    MuseumShopView,
+    safe_add_fields,
+)
 
 
 class MuseumGame(commands.Cog):
@@ -96,6 +102,9 @@ class MuseumGame(commands.Cog):
           "completed": [],
           "displayed": [],
           "stones": {"rough": 1, "astral": 0, "primordial": 0},
+          "owned_items": [],
+          "item_toggles": {},
+          "consumables": {},
           "achievements": [],
           "equipped_title": None,
           "expedition_end": None,
@@ -109,12 +118,23 @@ class MuseumGame(commands.Cog):
       }
     p = data[uid]
     p.setdefault("stones", {"rough": 0, "astral": 0, "primordial": 0})
+    p.setdefault("owned_items", [])
+    p.setdefault("item_toggles", {})
+    p.setdefault("consumables", {})
     p.setdefault("achievements", [])
     p.setdefault("equipped_title", None)
     p.setdefault("expeditions_claimed", 0)
     p.setdefault("stones_cracked", 0)
     p.setdefault("pity", 0)
     return p
+
+  def _has_active_item(self, player: dict, item_id: str) -> bool:
+    if item_id not in player.get("owned_items", []):
+      return False
+    it_cfg = SHOP_ITEMS.get(item_id, {})
+    if it_cfg.get("toggleable"):
+      return bool(player.get("item_toggles", {}).get(item_id, True))
+    return True
 
   def _get_title_buff(self, player: dict) -> tuple[str | None, float]:
     eq = player.get("equipped_title")
@@ -123,6 +143,54 @@ class MuseumGame(commands.Cog):
       if ach["id"] in player.get("achievements", []):
         return ach["buff_type"], float(ach["buff_val"])
     return None, 0.0
+
+  def _auto_curate_displays(self, player: dict):
+    if not self._has_active_item(player, "auto_curate"):
+      return
+    max_slots = player["museum_lv"] + 2
+    best = sorted(
+        player["completed"],
+        key=lambda n: TIER_ORDER.index(
+            self.artifact_pool.get(n, {}).get("rarity", "Common")
+        ),
+        reverse=True,
+    )
+    player["displayed"] = best[:max_slots]
+
+  def _run_auto_upgrade(self, player: dict) -> list[str]:
+    if not self._has_active_item(player, "auto_upgrade"):
+      return []
+    logs = []
+    m_ups = 0
+    while (
+        player["coins"] >= player["museum_lv"] * 1000
+        and player["museum_lv"] < 100
+    ):
+      cost = player["museum_lv"] * 1000
+      player["coins"] -= cost
+      player["museum_lv"] += 1
+      m_ups += 1
+    if m_ups > 0:
+      logs.append(
+          f"⚙️ Auto-upgraded Museum **+{m_ups} Lv** (now"
+          f" **Lv.{player['museum_lv']}**)"
+      )
+
+    d_ups = 0
+    while player["coins"] >= player["dig_lv"] * 800 and player["dig_lv"] < 100:
+      cost = player["dig_lv"] * 800
+      player["coins"] -= cost
+      player["dig_lv"] += 1
+      d_ups += 1
+    if d_ups > 0:
+      logs.append(
+          f"⚙️ Auto-upgraded Excavation **+{d_ups} Lv** (now"
+          f" **Lv.{player['dig_lv']}**)"
+      )
+
+    if m_ups > 0:
+      self._auto_curate_displays(player)
+    return logs
 
   def _evaluate_achievements(self, player: dict) -> list[str]:
     unlocked = set(player.get("achievements", []))
@@ -283,6 +351,50 @@ class MuseumGame(commands.Cog):
         f"• **Duration:** **{hours:g} hour(s)**"
     )
 
+  async def process_shop_buy(
+      self,
+      uid: str,
+      item_id: str,
+      channel: discord.abc.Messageable | None = None,
+  ) -> str:
+    key = item_id.strip().lower()
+    if key not in SHOP_ITEMS:
+      valid_ids = ", ".join(f"`{k}`" for k in SHOP_ITEMS)
+      return f"❌ Unknown shop item `{item_id}`. Valid IDs: {valid_ids}."
+    it = SHOP_ITEMS[key]
+    data = self._load_saves()
+    player = self._get_player(uid, data)
+    player["started"] = True
+
+    if player["coins"] < it["cost"]:
+      return (
+          f"❌ Need **{it['cost']:,} Coins** for **{it['name']}** (Balance:"
+          f" **{player['coins']:,}**)."
+      )
+
+    if it.get("consumable"):
+      player["coins"] -= it["cost"]
+      player["consumables"][key] = player["consumables"].get(key, 0) + 1
+      await self._save_data(data)
+      return (
+          f"🛍️ Purchased **1x {it['emoji']} {it['name']}**! Use it with `a"
+          f" shop use {key}`."
+      )
+
+    if key in player.get("owned_items", []):
+      return f"ℹ️ You already own **{it['name']}**!"
+
+    player["coins"] -= it["cost"]
+    player.setdefault("owned_items", []).append(key)
+    if it.get("toggleable"):
+      player.setdefault("item_toggles", {})[key] = True
+    if key == "auto_curate":
+      self._auto_curate_displays(player)
+    notes = self._evaluate_achievements(player)
+    await self._save_data(data)
+    extra = ("\n" + "\n".join(notes)) if notes else ""
+    return f"🎉 Purchased **{it['emoji']} {it['name']}**!{extra}"
+
   async def grant_full_unlock(self, uid: str) -> str:
     self._sync_character_registry(force=True)
     data = self._load_saves()
@@ -294,6 +406,13 @@ class MuseumGame(commands.Cog):
     player["dig_lv"] = max(player["dig_lv"], 20)
     player["fragments"] = {}
     player["completed"] = list(self.artifact_pool.keys())
+    player["owned_items"] = [
+        k for k, v in SHOP_ITEMS.items() if not v.get("consumable")
+    ]
+    player["item_toggles"] = {k: True for k in player["owned_items"]}
+    player["consumables"] = {
+        k: 10 for k, v in SHOP_ITEMS.items() if v.get("consumable")
+    }
     player["achievements"] = [a["id"] for a in ACHIEVEMENTS]
     player["equipped_title"] = "Mythic Chosen"
     player["stones"] = {"rough": 50, "astral": 50, "primordial": 50}
@@ -315,6 +434,7 @@ class MuseumGame(commands.Cog):
         f" {len(self.artifact_pool)} (100%)\n"
         f"• **Achievements:** {len(player['achievements'])} /"
         f" {len(ACHIEVEMENTS)} (100%)\n"
+        f"• **Shop Passes & Items:** Unlocked + 10x consumables\n"
         f"• **Museum & Excavation:** Lv.{player['museum_lv']} /"
         f" Lv.{player['dig_lv']}\n"
         f"• **Balance:** {player['coins']:,} Coins"
@@ -362,6 +482,13 @@ class MuseumGame(commands.Cog):
     if key in GEODE_STONES:
       player["stones"][key] = player["stones"].get(key, 0) + 5
       extra = f" + **5x {GEODE_STONES[key]['name']}**"
+    elif key in SHOP_ITEMS:
+      if SHOP_ITEMS[key].get("consumable"):
+        player["consumables"][key] = player["consumables"].get(key, 0) + 3
+        extra = f" + **3x {SHOP_ITEMS[key]['name']}**"
+      elif key not in player["owned_items"]:
+        player["owned_items"].append(key)
+        extra = f" + **{SHOP_ITEMS[key]['name']}**"
     elif item:
       match = next(
           (k for k in self.artifact_pool if item.lower() in k.lower()), None
@@ -381,10 +508,10 @@ class MuseumGame(commands.Cog):
   async def admin_skip_cmd(self, ctx: commands.Context):
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
-    player["expedition_end"] = (datetime.now() - timedelta(hours=24)).isoformat()
+    player["expedition_end"] = (datetime.now() - timedelta(hours=36)).isoformat()
     await self._save_data(data)
     await ctx.send(
-        "⏩ Fast-forwarded your expedition to 24.0h! Run `a claim`.",
+        "⏩ Fast-forwarded your expedition to 36.0h! Run `a claim`.",
         delete_after=10,
     )
 
@@ -400,6 +527,90 @@ class MuseumGame(commands.Cog):
     )
 
   @commands.hybrid_command(
+      name="shop",
+      description="Browse Passes, Buffs & Items or buy/toggle/use them",
+  )
+  async def shop_cmd(
+      self,
+      ctx: commands.Context,
+      action: str = "",
+      *,
+      item_id: str = "",
+  ):
+    data = self._load_saves()
+    player = self._get_player(str(ctx.author.id), data)
+    act = action.strip().lower()
+    target_id = item_id.strip().lower()
+
+    # Support shorthand `a shop <item_id>` directly as buy
+    if act and act not in ("buy", "toggle", "use") and act in SHOP_ITEMS:
+      target_id = act
+      act = "buy"
+
+    if act == "buy":
+      if not target_id:
+        valid_ids = ", ".join(f"`{k}`" for k in SHOP_ITEMS)
+        return await ctx.send(
+            f"❌ Specify an item ID: `a shop buy <id>` ({valid_ids})."
+        )
+      msg = await self.process_shop_buy(
+          str(ctx.author.id), target_id, channel=ctx.channel
+      )
+      return await ctx.send(msg)
+
+    if act == "toggle":
+      toggleables = [
+          k for k, v in SHOP_ITEMS.items() if v.get("toggleable")
+      ]
+      if target_id not in SHOP_ITEMS or not SHOP_ITEMS[target_id].get(
+          "toggleable"
+      ):
+        opts = ", ".join(f"`{k}`" for k in toggleables)
+        return await ctx.send(
+            f"❌ That item cannot be toggled. Valid toggles: {opts}."
+        )
+      if target_id not in player.get("owned_items", []):
+        return await ctx.send(
+            f"❌ You don't own **{SHOP_ITEMS[target_id]['name']}** yet! Buy"
+            f" it with `a shop buy {target_id}`."
+        )
+      cur = player.get("item_toggles", {}).get(target_id, True)
+      player.setdefault("item_toggles", {})[target_id] = not cur
+      if target_id == "auto_curate" and not cur:
+        self._auto_curate_displays(player)
+      await self._save_data(data)
+      state_txt = "ON" if not cur else "OFF"
+      return await ctx.send(
+          f"🔁 Toggled **{SHOP_ITEMS[target_id]['name']}** ->"
+          f" **`{state_txt}`**."
+      )
+
+    if act == "use":
+      if target_id == "fissure_beacon":
+        cnt = player.get("consumables", {}).get("fissure_beacon", 0)
+        if cnt <= 0:
+          return await ctx.send(
+              "❌ You have no **Fissure Beacon**! Buy one with `a shop buy"
+              " fissure_beacon`."
+          )
+        player["consumables"]["fissure_beacon"] = cnt - 1
+        await self._save_data(data)
+        ev_msg = await self.set_global_event(
+            multiplier=2.0,
+            hours=2.0,
+            name=f"{ctx.author.display_name}'s Geode Fissure",
+        )
+        return await ctx.send(
+            f"🏮 Ignited **Fissure Beacon**! ({cnt - 1} left)\n{ev_msg}"
+        )
+      return await ctx.send(
+          "❌ No usable action for that item. Try `a shop use fissure_beacon`."
+      )
+
+    view = MuseumShopView(self, ctx.author.id, player)
+    await ctx.send(embed=view.build_embed(), view=view)
+
+  @commands.hybrid_command(
       name="start",
       description="Create your Museum profile & claim Starter Gift",
   )
@@ -408,8 +619,8 @@ class MuseumGame(commands.Cog):
     player = self._get_player(str(ctx.author.id), data)
     if player["started"]:
       return await ctx.send(
-          "🏛️ Your Museum is already active! Try `a dig`, `a museum`, or `a"
-          " index`."
+          "🏛️ Your Museum is already active! Try `a dig`, `a museum`, `a"
+          " shop`, or `a index`."
       )
     player["started"] = True
     notes = self._evaluate_achievements(player)
@@ -421,7 +632,7 @@ class MuseumGame(commands.Cog):
     )
 
   @commands.hybrid_command(
-      name="dig", description="Start an AFK excavation expedition (up to 24h)"
+      name="dig", description="Start an AFK excavation expedition"
   )
   async def dig_cmd(self, ctx: commands.Context):
     data = self._load_saves()
@@ -434,9 +645,10 @@ class MuseumGame(commands.Cog):
       )
     player["expedition_end"] = datetime.now().isoformat()
     await self._save_data(data)
+    cap_hrs = 36 if self._has_active_item(player, "afk_radar") else 24
     await ctx.send(
-        "⛏️ **Expedition Dispatched!** Your crew is excavating the Multiverse."
-        " Run `a claim` anytime to collect!"
+        "⛏️ **Expedition Dispatched!** Your crew is excavating the Multiverse"
+        f" (AFK cap: **{cap_hrs}h**). Run `a claim` anytime!"
     )
 
   @commands.hybrid_command(
@@ -451,8 +663,13 @@ class MuseumGame(commands.Cog):
     if not start_str:
       return await ctx.send("❌ No active expedition! Run `a dig` first.")
 
+    has_radar = self._has_active_item(player, "afk_radar")
+    has_charm = self._has_active_item(player, "luck_charm")
+    has_ledger = self._has_active_item(player, "vault_ledger")
+
+    max_hrs = 36.0 if has_radar else 24.0
     elapsed_hrs = min(
-        24.0,
+        max_hrs,
         max(
             0.05,
             (datetime.now() - datetime.fromisoformat(start_str)).total_seconds()
@@ -464,33 +681,44 @@ class MuseumGame(commands.Cog):
 
     ev = self._get_active_event(data)
     b_type, b_val = self._get_title_buff(player)
-    luck_mult = (1.0 + (b_val if b_type == "luck" else 0.0)) * (
-        ev["multiplier"] if ev else 1.0
-    )
-    income_mult = (1.0 + (b_val if b_type == "income" else 0.0)) * (
-        ev["multiplier"] if ev else 1.0
+    luck_mult = (
+        1.0
+        + (b_val if b_type == "luck" else 0.0)
+        + (0.15 if has_charm else 0.0)
+    ) * (ev["multiplier"] if ev else 1.0)
+    income_mult = (
+        (1.0 + (b_val if b_type == "income" else 0.0))
+        * (1.20 if has_radar else 1.0)
+        * (1.20 if has_ledger else 1.0)
+        * (ev["multiplier"] if ev else 1.0)
     )
     extra_frags = int(b_val) if b_type == "extra_drop" else 0
+    dup_coins = 225 if has_ledger else 75
 
     coins_earned = int((120 + elapsed_hrs * 80 * player["dig_lv"]) * income_mult)
     player["coins"] += coins_earned
 
     drops = max(1, min(6, int(elapsed_hrs // 2) + 1)) + extra_frags
     found_lines = []
+    unlocked_any = False
     for _ in range(drops):
       item_name = self._roll_item(luck_mult)
       if item_name in player["completed"]:
-        player["coins"] += 75
-        found_lines.append(f"• Duplicate **{item_name}** (+75 Coins)")
+        player["coins"] += dup_coins
+        found_lines.append(f"• Duplicate **{item_name}** (+{dup_coins} Coins)")
       else:
         cur = player["fragments"].get(item_name, 0) + 1
         if cur >= 3:
           player["fragments"].pop(item_name, None)
           player["completed"].append(item_name)
+          unlocked_any = True
           found_lines.append(f"• ✨ **RESTORED:** **{item_name}** (3/3)!")
         else:
           player["fragments"][item_name] = cur
           found_lines.append(f"• 🧩 **{item_name}** Fragment (`{cur}/3`)")
+
+    if unlocked_any:
+      self._auto_curate_displays(player)
 
     stone_msg = ""
     if ev or random.random() < 0.40:
@@ -505,6 +733,7 @@ class MuseumGame(commands.Cog):
           f" **{GEODE_STONES[s_key]['name']}**"
       )
 
+    auto_logs = self._run_auto_upgrade(player)
     notes = self._evaluate_achievements(player)
     await self._save_data(data)
 
@@ -517,6 +746,8 @@ class MuseumGame(commands.Cog):
         color=discord.Color.green(),
     )
     safe_add_fields(embed, "📦 Excavated Relics", found_lines)
+    if auto_logs:
+      safe_add_fields(embed, "⚙️ Auto-Pass Actions", auto_logs)
     if notes:
       safe_add_fields(embed, "🏆 Unlocked", notes)
     await ctx.send(embed=embed)
@@ -531,7 +762,33 @@ class MuseumGame(commands.Cog):
     player = self._get_player(str(ctx.author.id), data)
     act = action.strip().lower()
 
-    if act == "upgrade":
+    if act in ("upgrade", "max"):
+      if act == "max":
+        ups = 0
+        spent = 0
+        while (
+            player["coins"] >= player["museum_lv"] * 1000
+            and player["museum_lv"] < 100
+        ):
+          c = player["museum_lv"] * 1000
+          player["coins"] -= c
+          spent += c
+          player["museum_lv"] += 1
+          ups += 1
+        if ups == 0:
+          need = player["museum_lv"] * 1000
+          return await ctx.send(
+              f"❌ Not enough Coins to upgrade (Need **{need:,}**, Balance:"
+              f" **{player['coins']:,}**)."
+          )
+        self._auto_curate_displays(player)
+        await self._save_data(data)
+        return await ctx.send(
+            f"🏛️ Bulk-upgraded Museum **+{ups} Lv** to"
+            f" **Lv.{player['museum_lv']}** (Spent **{spent:,} Coins**)! Max"
+            f" slots: **{player['museum_lv'] + 2}**."
+        )
+
       cost = player["museum_lv"] * 1000
       if player["coins"] < cost:
         return await ctx.send(
@@ -540,6 +797,7 @@ class MuseumGame(commands.Cog):
         )
       player["coins"] -= cost
       player["museum_lv"] += 1
+      self._auto_curate_displays(player)
       await self._save_data(data)
       return await ctx.send(
           f"🏛️ Upgraded Museum to **Lv.{player['museum_lv']}**! Max display"
@@ -566,18 +824,21 @@ class MuseumGame(commands.Cog):
     if not player["displayed"] and player["completed"]:
       player["displayed"] = player["completed"][:max_slots]
 
+    ledger_mult = 1.20 if self._has_active_item(player, "vault_ledger") else 1.0
     hourly_income = 0
     disp_lines = []
     for name in player["displayed"]:
       info = self.artifact_pool.get(name, {})
       r = info.get("rarity", "Common")
       cfg = TIER_CONFIG[r]
-      hourly_income += int(50 * cfg["value_bonus"])
+      hourly_income += int(50 * cfg["value_bonus"] * ledger_mult)
       disp_lines.append(f"{cfg['emoji']} **{name}** `[{info.get('game', 'HSR')}]`")
 
+    has_frame = self._has_active_item(player, "celestial_frame")
+    title_prefix = "✨ Astral Frame • " if has_frame else ""
     embed = discord.Embed(
         title=(
-            f"🏛️ {ctx.author.display_name}'s Multiverse Museum"
+            f"🏛️ {title_prefix}{ctx.author.display_name}'s Multiverse Museum"
             f" (Lv.{player['museum_lv']})"
         ),
         description=(
@@ -585,9 +846,9 @@ class MuseumGame(commands.Cog):
             f" **{hourly_income:,}/hr**\n🎖️ Title:"
             f" `{player.get('equipped_title') or 'None'}` • Collection:"
             f" **{len(player['completed'])}/{len(self.artifact_pool)}**\nCommands:"
-            " `a museum upgrade` • `a museum auto`"
+            " `a museum upgrade` • `a museum max` • `a museum auto`"
         ),
-        color=discord.Color.teal(),
+        color=discord.Color.gold() if has_frame else discord.Color.teal(),
     )
     safe_add_fields(
         embed,
@@ -659,13 +920,17 @@ class MuseumGame(commands.Cog):
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
     st = player["stones"]
+    cons = player.get("consumables", {})
+    perms = player.get("owned_items", [])
     embed = discord.Embed(
         title=f"🎒 {ctx.author.display_name}'s Inventory",
         description=(
             f"💰 Coins: **{player['coins']:,}**\n🪨 Rough Geode:"
             f" **{st.get('rough', 0)}** | 💎 Astral Geode:"
             f" **{st.get('astral', 0)}** | 🌟 Primordial Core:"
-            f" **{st.get('primordial', 0)}**"
+            f" **{st.get('primordial', 0)}**\n🏮 Fissure Beacons:"
+            f" **{cons.get('fissure_beacon', 0)}** • Passes/Buffs:"
+            f" **{len(perms)}**"
         ),
         color=discord.Color.gold(),
     )
@@ -694,11 +959,17 @@ class MuseumGame(commands.Cog):
     player["coins"] -= cost
     ev = self._get_active_event(data)
     b_type, b_val = self._get_title_buff(player)
-    luck_mult = (1.0 + (b_val if b_type == "luck" else 0.0)) * (
-        ev["multiplier"] if ev else 1.0
-    )
+    has_charm = self._has_active_item(player, "luck_charm")
+    has_ledger = self._has_active_item(player, "vault_ledger")
+    luck_mult = (
+        1.0
+        + (b_val if b_type == "luck" else 0.0)
+        + (0.15 if has_charm else 0.0)
+    ) * (ev["multiplier"] if ev else 1.0)
+    dup_coins = 250 if has_ledger else 100
 
     results = []
+    unlocked_any = False
     for _ in range(count):
       player["pity"] = player.get("pity", 0) + 1
       min_t = "Epic" if player["pity"] >= 15 else "Common"
@@ -710,18 +981,21 @@ class MuseumGame(commands.Cog):
         player["pity"] = 0
       emoji = TIER_CONFIG[r]["emoji"]
       if item in player["completed"]:
-        player["coins"] += 100
-        results.append(f"{emoji} **{item}** (Duplicate -> +100 Coins)")
+        player["coins"] += dup_coins
+        results.append(f"{emoji} **{item}** (Duplicate -> +{dup_coins} Coins)")
       else:
         cur = player["fragments"].get(item, 0) + 1
         if cur >= 3:
           player["fragments"].pop(item, None)
           player["completed"].append(item)
+          unlocked_any = True
           results.append(f"{emoji} ✨ **UNLOCKED: {item}** (3/3)!")
         else:
           player["fragments"][item] = cur
           results.append(f"{emoji} **{item}** (`{cur}/3`)")
 
+    if unlocked_any:
+      self._auto_curate_displays(player)
     notes = self._evaluate_achievements(player)
     await self._save_data(data)
     embed = discord.Embed(
@@ -816,22 +1090,31 @@ class MuseumGame(commands.Cog):
     player["stones"][key] -= count
     player["stones_cracked"] = player.get("stones_cracked", 0) + count
 
-    b_type, b_val = self._get_title_buff(player)
-    luck_mult = (1.0 + (b_val if b_type == "luck" else 0.0)) * (
-        ev["multiplier"] if ev else 1.0
+    has_charm = self._has_active_item(player, "luck_charm")
+    full_chance = min(
+        0.95, st["full_item_chance"] + (0.10 if has_charm else 0.0)
     )
+
+    b_type, b_val = self._get_title_buff(player)
+    luck_mult = (
+        1.0
+        + (b_val if b_type == "luck" else 0.0)
+        + (0.15 if has_charm else 0.0)
+    ) * (ev["multiplier"] if ev else 1.0)
 
     lines = []
     last_local_img = None
+    unlocked_any = False
     for _ in range(count):
       item_name = self._roll_item(luck_mult, min_tier=st["min_tier"])
       info = self.artifact_pool[item_name]
       last_local_img = info.get("local_image") or last_local_img
       emoji = TIER_CONFIG[info["rarity"]]["emoji"]
 
-      if random.random() < st["full_item_chance"]:
+      if random.random() < full_chance:
         if item_name not in player["completed"]:
           player["completed"].append(item_name)
+          unlocked_any = True
           lines.append(
               f"{emoji} ✨ **JACKPOT FULL 3/3:** **{item_name}**"
               f" `[{info['game']}]`!"
@@ -849,11 +1132,14 @@ class MuseumGame(commands.Cog):
         if cur >= 3:
           player["fragments"].pop(item_name, None)
           player["completed"].append(item_name)
+          unlocked_any = True
           lines.append(f"{emoji} ✨ **COMPLETED (3/3):** **{item_name}**!")
         else:
           player["fragments"][item_name] = cur
           lines.append(f"{emoji} **+{frags}x [{item_name}]** (`{cur}/3`)")
 
+    if unlocked_any:
+      self._auto_curate_displays(player)
     notes = self._evaluate_achievements(player)
     await self._save_data(data)
 
@@ -882,8 +1168,8 @@ class MuseumGame(commands.Cog):
     ev = self._get_active_event(data)
     if not ev:
       return await ctx.send(
-          "💤 No active Global Event right now. Events trigger automatically or"
-          " via Admin!"
+          "💤 No active Global Event right now. Events trigger automatically,"
+          " via `a shop use fissure_beacon`, or via Admin!"
       )
     await ctx.send(
         f"🌋 **ACTIVE EVENT: `{ev['name']}`** (`x{ev['multiplier']:.2f}`"
