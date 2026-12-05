@@ -604,8 +604,11 @@ class HelpMenuView(discord.ui.View):
       embed = discord.Embed(
           title="🏛️ ASTRIX — Multiverse Museum & Archaeological Gacha",
           description=(
-              "Excavate relics, crack open **Ancient Geode Stones**, buy"
-              " items in **Shop**, equip **Titles**, and climb rankings."
+              "Excavate relics from expeditions (`a dig` -> `a claim`), collect"
+              " 3/3 fragments to restore relics, display them in your Museum"
+              " for multi-game Synergy (**x1.25** for 2 games, **x1.50** for"
+              " 3+ games), crack **Ancient Geode Stones**, and upgrade"
+              " Museum/Dig levels."
           ),
           color=discord.Color.gold(),
       )
@@ -635,8 +638,8 @@ class HelpMenuView(discord.ui.View):
               " crack open **Rough / Astral / Primordial Geodes**\n"
               "• `a crack [rough|astral|primordial] [1|5]` / `/crack` —"
               " Appraise & crack Ancient Geode Stones for instant relics\n"
-              "• `a pull [1|5]` / `/pull` — Open standard Supply Crates"
-              " (Epic+ pity at 15)"
+              "• `a pull [1|10]` / `/pull` — Open Supply Crates via interactive"
+              " **Pull x1 / Pull x10** buttons (Epic+ pity at 15)"
           ),
           inline=False,
       )
