@@ -2,7 +2,7 @@ import os
 import re
 from typing import TYPE_CHECKING
 import discord
-from museum.config import ACHIEVEMENTS, TIER_CONFIG
+from museum.config import ACHIEVEMENTS, SHOP_ITEMS, TIER_CONFIG
 
 if TYPE_CHECKING:
   from museum.cog import MuseumGame
@@ -211,7 +211,6 @@ class MuseumIndexView(discord.ui.View):
     self.add_item(TierSelect(self))
     self.add_item(EntrySelect(self))
 
-    # Row 2: 3 dedicated buttons for Characters, Light Cones, Relics
     for tab_key, tab_label, tab_emoji in self.CATEGORY_TABS:
       is_active = self.cat_key == tab_key
       btn = discord.ui.Button(
@@ -227,7 +226,6 @@ class MuseumIndexView(discord.ui.View):
       btn.callback = self._make_cat_callback(tab_key)
       self.add_item(btn)
 
-    # Row 3: Search & Game filter
     b_search = discord.ui.Button(
         label="Search", emoji="🔍", style=discord.ButtonStyle.success, row=3
     )
@@ -243,7 +241,6 @@ class MuseumIndexView(discord.ui.View):
     b_game.callback = self.on_game
     self.add_item(b_game)
 
-    # Row 4: Pagination & Detail toggle
     b_prev = discord.ui.Button(
         label="Prev", emoji="◀️", style=discord.ButtonStyle.secondary, row=4
     )
@@ -446,6 +443,134 @@ class MuseumIndexView(discord.ui.View):
     await interaction.response.edit_message(
         embed=embed, attachments=files, view=self
     )
+
+
+class ShopBuySelect(discord.ui.Select):
+
+  def __init__(self, parent_view: "MuseumShopView"):
+    self.parent_view = parent_view
+    items = parent_view.get_category_items()
+    options = []
+    for item in items[:25]:
+      options.append(
+          discord.SelectOption(
+              label=f"{item['name']} ({item['cost']:,} Coins)"[:100],
+              value=item["id"],
+              description=f"ID: {item['id']} • {item['category'].upper()}"[:100],
+              emoji=item["emoji"],
+          )
+      )
+    super().__init__(
+        placeholder="🛒 Select an item to purchase...",
+        min_values=1,
+        max_values=1,
+        options=options,
+        row=1,
+    )
+
+  async def callback(self, interaction: discord.Interaction):
+    if interaction.user.id != self.parent_view.user_id:
+      return await interaction.response.send_message(
+          "This shop menu belongs to someone else.", ephemeral=True
+      )
+    result_msg = await self.parent_view.cog.process_shop_buy(
+        str(interaction.user.id), self.values[0], channel=interaction.channel
+    )
+    await interaction.response.send_message(result_msg, ephemeral=True)
+    embed = self.parent_view.build_embed()
+    await interaction.message.edit(embed=embed, view=self.parent_view)
+
+
+class MuseumShopView(discord.ui.View):
+  TABS = [
+      ("pass", "Passes", "🎟️"),
+      ("buff", "Buffs", "🍀"),
+      ("item", "Items", "🏮"),
+  ]
+
+  def __init__(self, cog: "MuseumGame", user_id: int, player: dict):
+    super().__init__(timeout=180)
+    self.cog = cog
+    self.user_id = user_id
+    self.player = player
+    self.cat_key = "pass"
+    self._rebuild_controls()
+
+  def get_category_items(self) -> list[dict]:
+    return [v for v in SHOP_ITEMS.values() if v["category"] == self.cat_key]
+
+  def _rebuild_controls(self):
+    self.clear_items()
+    for key, label, emo in self.TABS:
+      btn = discord.ui.Button(
+          label=label,
+          emoji=emo,
+          style=(
+              discord.ButtonStyle.primary
+              if self.cat_key == key
+              else discord.ButtonStyle.secondary
+          ),
+          row=0,
+      )
+      btn.callback = self._make_tab_cb(key)
+      self.add_item(btn)
+    self.add_item(ShopBuySelect(self))
+
+  def _make_tab_cb(self, key: str):
+    async def _cb(interaction: discord.Interaction):
+      if interaction.user.id != self.user_id:
+        return await interaction.response.send_message(
+            "This shop menu belongs to someone else.", ephemeral=True
+        )
+      self.cat_key = key
+      data = self.cog._load_saves()
+      self.player = self.cog._get_player(str(self.user_id), data)
+      self._rebuild_controls()
+      await interaction.response.edit_message(
+          embed=self.build_embed(), view=self
+      )
+
+    return _cb
+
+  def build_embed(self) -> discord.Embed:
+    owned_perms = set(self.player.get("owned_items", []))
+    toggles = self.player.get("item_toggles", {})
+    inv_items = self.player.get("consumables", {})
+    items = self.get_category_items()
+
+    tab_title = dict((k, f"{emo} {lbl}") for k, lbl, emo in self.TABS)[
+        self.cat_key
+    ]
+    lines = []
+    for it in items:
+      iid = it["id"]
+      if it.get("consumable"):
+        cnt = inv_items.get(iid, 0)
+        status = f"Owned: **{cnt}**"
+      elif iid in owned_perms:
+        if it.get("toggleable"):
+          on = toggles.get(iid, True)
+          status = "✅ Owned • " + ("`ON`" if on else "`OFF`")
+        else:
+          status = "✅ Owned (Active)"
+      else:
+        status = f"💰 **{it['cost']:,} Coins**"
+
+      lines.append(
+          f"{it['emoji']} **{it['name']}** (`{iid}`) — {status}\n┗ {it['desc']}"
+      )
+
+    embed = discord.Embed(
+        title=f"🛒 ASTRIX Museum Shop — {tab_title}",
+        description=(
+            f"Balance: **{self.player.get('coins', 0):,} Coins**\n"
+            "Buy via menu or commands: `a shop buy <id>` • `a shop toggle"
+            " <id>` • `a shop use <id>`"
+        ),
+        color=discord.Color.gold(),
+    )
+    safe_add_fields(embed, "Available Offerings", lines)
+    return embed
 
 
 class AchievementsView(discord.ui.View):
