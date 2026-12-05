@@ -1,3 +1,5 @@
+import os
+import re
 from urllib.parse import quote
 import discord
 from museum.config import (
@@ -10,6 +12,251 @@ from museum.config import (
 
 GITHUB_OWNER_REPO = "chillchill1825-png/ASTRIX"
 GITHUB_BRANCH = "main"
+
+
+def safe_add_fields(
+    embed: discord.Embed,
+    title: str,
+    lines: list[str],
+    inline: bool = False,
+):
+  if not lines:
+    embed.add_field(name=title, value="*None*", inline=inline)
+    return
+
+  chunks = []
+  cur = ""
+  for line in lines:
+    line_str = str(line)
+    if len(line_str) > 1000:
+      line_str = line_str[:997] + "..."
+    candidate = f"{cur}\n{line_str}" if cur else line_str
+    if len(candidate) > 1020:
+      chunks.append(cur)
+      cur = line_str
+    else:
+      cur = candidate
+  if cur:
+    chunks.append(cur)
+
+  for idx, chunk in enumerate(chunks):
+    field_name = title if idx == 0 else f"{title} (cont. {idx + 1})"
+    embed.add_field(name=field_name, value=chunk, inline=inline)
+
+
+class MuseumShopView(discord.ui.View):
+
+  def __init__(self, cog, user_id: int, player: dict):
+    super().__init__(timeout=300)
+    self.cog = cog
+    self.uid = str(user_id)
+    self.player = player
+    self.selected_id = next(iter(SHOP_ITEMS.keys()), "afk_radar")
+    self._rebuild_controls()
+
+  def _rebuild_controls(self):
+    self.clear_items()
+
+    options = []
+    for item_id, cfg in SHOP_ITEMS.items():
+      owned = item_id in self.player.get("owned_items", [])
+      cons_cnt = self.player.get("consumables", {}).get(item_id, 0)
+      status = (
+          f" (x{cons_cnt})"
+          if cfg.get("consumable")
+          else (" [Owned]" if owned else "")
+      )
+      label = f"{cfg['name']}{status}"[:100]
+      desc = f"{cfg['cost']:,} Coins • {cfg['category']}"[:100]
+      options.append(
+          discord.SelectOption(
+              label=label,
+              value=item_id,
+              description=desc,
+              emoji=cfg.get("emoji"),
+              default=(item_id == self.selected_id),
+          )
+      )
+
+    select = discord.ui.Select(
+        placeholder="Choose a Pass, Buff, or Item...",
+        options=options[:25],
+        row=0,
+    )
+    select.callback = self._on_select
+    self.add_item(select)
+
+    cfg = SHOP_ITEMS.get(self.selected_id, {})
+    owned = self.selected_id in self.player.get("owned_items", [])
+    cons_cnt = self.player.get("consumables", {}).get(self.selected_id, 0)
+
+    buy_btn = discord.ui.Button(
+        label=f"Buy ({cfg.get('cost', 0):,} Coins)",
+        style=discord.ButtonStyle.success,
+        emoji="🛍️",
+        disabled=(
+            (not cfg.get("consumable") and owned)
+            or (self.player.get("coins", 0) < cfg.get("cost", 0))
+        ),
+        row=1,
+    )
+    buy_btn.callback = self._on_buy
+    self.add_item(buy_btn)
+
+    if cfg.get("toggleable"):
+      enabled = bool(
+          self.player.get("item_toggles", {}).get(self.selected_id, True)
+      )
+      toggle_btn = discord.ui.Button(
+          label=f"Toggle: {'ON' if enabled else 'OFF'}",
+          style=(
+              discord.ButtonStyle.primary
+              if enabled
+              else discord.ButtonStyle.secondary
+          ),
+          emoji="🔁",
+          disabled=not owned,
+          row=1,
+      )
+      toggle_btn.callback = self._on_toggle
+      self.add_item(toggle_btn)
+
+    if cfg.get("consumable"):
+      use_btn = discord.ui.Button(
+          label=f"Use Item ({cons_cnt})",
+          style=discord.ButtonStyle.danger,
+          emoji="🏮",
+          disabled=cons_cnt <= 0,
+          row=1,
+      )
+      use_btn.callback = self._on_use
+      self.add_item(use_btn)
+
+  async def _check_owner(self, interaction: discord.Interaction) -> bool:
+    if str(interaction.user.id) != self.uid:
+      await interaction.response.send_message(
+          "❌ Run `a shop` or `/shop` yourself to use this shop menu.",
+          ephemeral=True,
+      )
+      return False
+    return True
+
+  def _refresh_player(self):
+    data = self.cog._load_saves()
+    self.player = self.cog._get_player(self.uid, data)
+
+  def build_embed(self) -> discord.Embed:
+    self._refresh_player()
+    cfg = SHOP_ITEMS.get(self.selected_id, {})
+    owned = self.selected_id in self.player.get("owned_items", [])
+    cons_cnt = self.player.get("consumables", {}).get(self.selected_id, 0)
+    toggled = bool(
+        self.player.get("item_toggles", {}).get(self.selected_id, True)
+    )
+
+    if cfg.get("consumable"):
+      own_status = f"Consumable Stock: **{cons_cnt}**"
+    elif owned:
+      own_status = (
+          f"Owned (`{'ON' if toggled else 'OFF'}`)"
+          if cfg.get("toggleable")
+          else "Owned"
+      )
+    else:
+      own_status = "Not Owned"
+
+    embed = discord.Embed(
+        title="🛒 ASTRIX — Multiverse Museum Shop",
+        description=(
+            f"💰 Balance: **{self.player.get('coins', 0):,} Coins**\n"
+            "Quick CLI: `a shop buy <id>` • `a shop toggle <id>` • `a shop"
+            " use fissure_beacon`"
+        ),
+        color=discord.Color.gold(),
+    )
+    embed.add_field(
+        name=(
+            f"{cfg.get('emoji', '📦')} {cfg.get('name', self.selected_id)}"
+            f" (`{self.selected_id}`)"
+        ),
+        value=(
+            f"**Category:** `{cfg.get('category', 'Item')}` • **Price:**"
+            f" **{cfg.get('cost', 0):,} Coins** • **Status:** {own_status}\n"
+            f"{cfg.get('desc', '')}"
+        ),
+        inline=False,
+    )
+    return embed
+
+  async def _on_select(self, interaction: discord.Interaction):
+    if not await self._check_owner(interaction):
+      return
+    self.selected_id = interaction.data["values"][0]
+    self._rebuild_controls()
+    await interaction.response.edit_message(
+        embed=self.build_embed(), view=self
+    )
+
+  async def _on_buy(self, interaction: discord.Interaction):
+    if not await self._check_owner(interaction):
+      return
+    msg = await self.cog.process_shop_buy(
+        self.uid, self.selected_id, channel=interaction.channel
+    )
+    self._rebuild_controls()
+    await interaction.response.edit_message(
+        embed=self.build_embed(), view=self
+    )
+    await interaction.followup.send(msg, ephemeral=True)
+
+  async def _on_toggle(self, interaction: discord.Interaction):
+    if not await self._check_owner(interaction):
+      return
+    data = self.cog._load_saves()
+    player = self.cog._get_player(self.uid, data)
+    if self.selected_id not in player.get("owned_items", []):
+      return await interaction.response.send_message(
+          "❌ You don't own this item yet.", ephemeral=True
+      )
+    cur = bool(player.get("item_toggles", {}).get(self.selected_id, True))
+    player.setdefault("item_toggles", {})[self.selected_id] = not cur
+    if self.selected_id == "auto_curate" and not cur:
+      self.cog._auto_curate_displays(player)
+    await self.cog._save_data(data)
+    self._rebuild_controls()
+    await interaction.response.edit_message(
+        embed=self.build_embed(), view=self
+    )
+
+  async def _on_use(self, interaction: discord.Interaction):
+    if not await self._check_owner(interaction):
+      return
+    if self.selected_id != "fissure_beacon":
+      return await interaction.response.send_message(
+          "❌ Cannot use this item directly.", ephemeral=True
+      )
+    data = self.cog._load_saves()
+    player = self.cog._get_player(self.uid, data)
+    cnt = player.get("consumables", {}).get("fissure_beacon", 0)
+    if cnt <= 0:
+      return await interaction.response.send_message(
+          "❌ Out of **Fissure Beacon**.", ephemeral=True
+      )
+    player["consumables"]["fissure_beacon"] = cnt - 1
+    await self.cog._save_data(data)
+    ev_msg = await self.cog.set_global_event(
+        multiplier=2.0,
+        hours=2.0,
+        name=f"{interaction.user.display_name}'s Geode Fissure",
+    )
+    self._rebuild_controls()
+    await interaction.response.edit_message(
+        embed=self.build_embed(), view=self
+    )
+    await interaction.followup.send(
+        f"🏮 Ignited **Fissure Beacon**! ({cnt - 1} left)\n{ev_msg}",
+        ephemeral=True,
+    )
 
 
 class MuseumIndexView(discord.ui.View):
@@ -68,10 +315,8 @@ class MuseumIndexView(discord.ui.View):
     else:
       folder = f"images/{game}/character"
 
-    for ext in (".png", ".webp", ".jpg", ".jpeg"):
-      fname = quote(f"{slug}{ext}")
-      return f"{raw_base}/{folder}/{fname}"
-    return None
+    fname = quote(f"{slug}.png")
+    return f"{raw_base}/{folder}/{fname}"
 
   def get_filtered(self) -> list[dict]:
     if self.cat_key == "geodes":
@@ -169,7 +414,7 @@ class MuseumIndexView(discord.ui.View):
       btn.callback = _switch_tab
       self.add_item(btn)
 
-    # Row 1: Tier filter select (Mythic -> Legendary -> Epic -> Rare -> Common)
+    # Row 1: Tier filter select (Mythic -> Common)
     tier_options = []
     for t_name in self.TIER_FILTERS:
       em = "🌈" if t_name == "All" else TIER_CONFIG[t_name]["emoji"]
@@ -321,7 +566,9 @@ class MuseumIndexView(discord.ui.View):
     chunk = items[start : start + self.per_page]
     self.cursor = max(0, min(self.cursor, max(0, len(chunk) - 1)))
 
-    tier_badge = f" • Tier: **{self.tier_filter}**" if self.tier_filter != "All" else ""
+    tier_badge = (
+        f" • Tier: **{self.tier_filter}**" if self.tier_filter != "All" else ""
+    )
     embed = discord.Embed(
         title=(
             f"📚 ASTRIX Museum Index — {self.cat_key.replace('_', ' ').title()}"
@@ -368,3 +615,38 @@ class MuseumIndexView(discord.ui.View):
           embed.set_thumbnail(url=gh_url)
 
     return embed, files
+
+
+class AchievementsView(discord.ui.View):
+
+  def __init__(
+      self,
+      user_id: int,
+      unlocked_ids: list[str],
+      equipped_title: str | None,
+  ):
+    super().__init__(timeout=300)
+    self.uid = str(user_id)
+    self.unlocked = set(unlocked_ids or [])
+    self.equipped_title = equipped_title
+
+  def build_embed(self) -> discord.Embed:
+    embed = discord.Embed(
+        title="🏅 Museum Achievements & Titles",
+        description=(
+            f"Unlocked: **{len(self.unlocked)}/{len(ACHIEVEMENTS)}** •"
+            f" Equipped Title: `{self.equipped_title or 'None'}`\nEquip a"
+            " title with `a title <name>`."
+        ),
+        color=discord.Color.gold(),
+    )
+    lines = []
+    for ach in ACHIEVEMENTS:
+      done = ach["id"] in self.unlocked
+      status = "✅" if done else "🔒"
+      lines.append(
+          f"{status} **{ach['name']}** (`{ach['title']}`) — *{ach['buff_text']}*"
+          f"\n└ {ach['desc']}"
+      )
+    safe_add_fields(embed, "Milestones", lines)
+    return embed
