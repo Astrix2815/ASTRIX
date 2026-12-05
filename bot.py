@@ -5,14 +5,12 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-# Set OWNER_ID or BOT_OWNER_ID in Render Environment Variables
 _raw_owner = (os.getenv("OWNER_ID") or os.getenv("BOT_OWNER_ID") or "0").strip()
 OWNER_ID = int(_raw_owner) if _raw_owner.isdigit() else 0
 
 MUSEUM_EXTENSIONS = ["museum.cog", "museum_cog"]
 
 
-# ==================== KEEP-ALIVE SERVER FOR RENDER / UPTIMEROBOT ====================
 async def _start_web_server():
   try:
     app = web.Application()
@@ -30,7 +28,6 @@ async def _start_web_server():
     print(f"[ASTRIX] Keep-alive server warning: {e}")
 
 
-# ==================== BOT SETUP & INTENTS ====================
 intents = discord.Intents.default()
 intents.message_content = True
 intents.members = True
@@ -73,7 +70,6 @@ class AstrixBot(commands.Bot):
   async def setup_hook(self):
     await _start_web_server()
     await self.load_museum_extension()
-
     try:
       synced = await self.tree.sync()
       print(f"[ASTRIX] Synced {len(synced)} slash commands.")
@@ -148,19 +144,15 @@ def _find_character_file(game_code: str, query: str) -> tuple[str | None, str]:
     return None, q_clean
 
   files = _get_game_files(game_code)
-
   for stem, full_path in files:
     if stem.lower() == q_clean.lower() or _normalize_key(stem) == q_norm:
       return full_path, _format_character_name(stem)
-
   for stem, full_path in files:
     if _normalize_key(stem).startswith(q_norm):
       return full_path, _format_character_name(stem)
-
   for stem, full_path in files:
     if q_norm in _normalize_key(stem):
       return full_path, _format_character_name(stem)
-
   return None, _format_character_name(q_clean)
 
 
@@ -203,7 +195,6 @@ class RosterPaginatorView(discord.ui.View):
         if chunk
         else f"No character cards found in `{self.game_code}/`."
     )
-
     embed = discord.Embed(
         title=f"📊 {self.game_title} — Character Roster",
         description=(
@@ -301,7 +292,6 @@ async def _send_character_lookup(
     )
 
 
-# ==================== PER-GAME LOOKUP COMMANDS (PREFIX + SLASH) ====================
 @bot.hybrid_command(
     name="hsr", description="Look up a Honkai: Star Rail character build"
 )
@@ -342,9 +332,7 @@ async def ae_cmd(ctx: commands.Context, name: str = ""):
   await _send_character_lookup(ctx, "ae", name)
 
 
-# ==================== HIDDEN OWNER PANEL & ADMIN COMMANDS ====================
 class OwnerSecretView(discord.ui.View):
-  """Ephemeral control panel visible strictly to the Bot Owner."""
 
   def __init__(self):
     super().__init__(timeout=300)
@@ -472,9 +460,7 @@ class OwnerSecretView(discord.ui.View):
 def _build_owner_secret_embed() -> discord.Embed:
   embed = discord.Embed(
       title="🔐 ASTRIX — Secret Owner Control Panel",
-      description=(
-          "Strictly private (`ephemeral`) controls visible only to you."
-      ),
+      description="Strictly private (`ephemeral`) controls visible only to you.",
       color=discord.Color.dark_red(),
   )
   embed.add_field(
@@ -533,12 +519,9 @@ async def sync_tree_cmd(ctx: commands.Context):
   if not await _is_bot_owner(ctx.author):
     return
   synced = await bot.tree.sync()
-  await ctx.send(
-      f"✅ Synced **{len(synced)}** slash commands.", delete_after=8
-  )
+  await ctx.send(f"✅ Synced **{len(synced)}** slash commands.", delete_after=8)
 
 
-# ==================== INTERACTIVE HELP MENU ====================
 class HelpMenuView(discord.ui.View):
 
   def __init__(self, uid: str, is_owner: bool = False):
@@ -600,9 +583,8 @@ class HelpMenuView(discord.ui.View):
       embed = discord.Embed(
           title="🏛️ ASTRIX — Multiverse Museum & Archaeological Gacha",
           description=(
-              "Excavate relics, crack open **Ancient Geode Stones**, equip"
-              " **Titles** for Luck/Income buffs, and climb the server"
-              " rankings."
+              "Excavate relics, crack open **Ancient Geode Stones**, buy"
+              " items in **Shop**, equip **Titles**, and climb rankings."
           ),
           color=discord.Color.gold(),
       )
@@ -615,6 +597,8 @@ class HelpMenuView(discord.ui.View):
               " stones\n"
               "• `a museum` / `/museum` — Upgrade slots, Auto-Optimize &"
               " customize displays\n"
+              "• `a shop` / `/shop` — Browse Passes, Buffs & Items or"
+              " buy/toggle/use\n"
               "• `a index [query]` / `/index` — Browse or search items &"
               " Geode stones\n"
               "• `a progress` / `/progress` — Track restoration progress\n"
@@ -667,9 +651,9 @@ class HelpMenuView(discord.ui.View):
     embed.add_field(
         name="🏛️ Multiverse Museum & Archaeological Events",
         value=(
-            "`a start` • `a dig` • `a claim` • `a museum` • `a event` •"
-            " `a crack`\n`a pull` • `a index` • `a progress` • `a inv` •"
-            " `a ach` • `a top`\n`a bal` • `a daily` • `a vote`"
+            "`a start` • `a dig` • `a claim` • `a museum` • `a shop` • `a"
+            " event`\n`a crack` • `a pull` • `a index` • `a progress` • `a"
+            " inv` • `a ach`\n`a top` • `a bal` • `a daily` • `a vote`"
         ),
         inline=False,
     )
@@ -734,7 +718,6 @@ async def help_cmd(ctx: commands.Context):
   await ctx.send(embed=view.build_embed(), view=view)
 
 
-# ==================== BOT EVENTS & ERROR HANDLING ====================
 @bot.event
 async def on_ready():
   print(f"[ASTRIX] Logged in as {bot.user} (ID: {bot.user.id})")
@@ -751,7 +734,6 @@ async def on_command_error(ctx: commands.Context, error):
   )
 
 
-# ==================== ENTRYPOINT ====================
 if __name__ == "__main__":
   token = (
       os.getenv("DISCORD_TOKEN")
@@ -762,5 +744,4 @@ if __name__ == "__main__":
     raise RuntimeError(
         "Missing DISCORD_TOKEN (or BOT_TOKEN / TOKEN) environment variable."
     )
-
   bot.run(token)
