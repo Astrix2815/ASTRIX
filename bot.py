@@ -5,6 +5,9 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+# Set OWNER_ID in Render Environment Variables (or leave empty to auto-detect Bot Application Owner)
+OWNER_ID = int(os.getenv("OWNER_ID", "0"))
+
 
 # ==================== KEEP-ALIVE SERVER FOR RENDER / UPTIMEROBOT ====================
 async def _start_web_server():
@@ -79,6 +82,12 @@ DISPLAY_NAME_OVERRIDES = {
 
 SUPPORTED_EXTS = (".png", ".webp", ".jpg", ".jpeg")
 ROSTER_PER_PAGE = 35
+
+
+async def _is_bot_owner(user: discord.abc.User) -> bool:
+  if OWNER_ID and user.id == OWNER_ID:
+    return True
+  return await bot.is_owner(user)
 
 
 def _normalize_key(text: str) -> str:
@@ -312,13 +321,142 @@ async def ae_cmd(ctx: commands.Context, name: str = ""):
   await _send_character_lookup(ctx, "ae", name)
 
 
+# ==================== HIDDEN OWNER PANEL & ADMIN COMMANDS ====================
+class OwnerSecretView(discord.ui.View):
+  """Ephemeral control panel visible strictly to the Bot Owner."""
+
+  def __init__(self):
+    super().__init__(timeout=300)
+
+  @discord.ui.button(
+      label="Reload Museum Cog", style=discord.ButtonStyle.primary, emoji="🔄"
+  )
+  async def btn_reload(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await _is_bot_owner(interaction.user):
+      return await interaction.response.send_message(
+          "❌ Owner only.", ephemeral=True
+      )
+    try:
+      await bot.reload_extension("museum_cog")
+      await interaction.response.send_message(
+          "✅ Successfully reloaded `museum_cog`!", ephemeral=True
+      )
+    except Exception as e:
+      await interaction.response.send_message(
+          f"❌ Failed to reload `museum_cog`: `{e}`", ephemeral=True
+      )
+
+  @discord.ui.button(
+      label="Sync Slash Commands", style=discord.ButtonStyle.success, emoji="⚡"
+  )
+  async def btn_sync(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await _is_bot_owner(interaction.user):
+      return await interaction.response.send_message(
+          "❌ Owner only.", ephemeral=True
+      )
+    await interaction.response.defer(ephemeral=True)
+    try:
+      synced = await bot.tree.sync()
+      await interaction.followup.send(
+          f"✅ Synced **{len(synced)}** global slash commands!",
+          ephemeral=True,
+      )
+    except Exception as e:
+      await interaction.followup.send(
+          f"❌ Slash sync error: `{e}`", ephemeral=True
+      )
+
+
+def _build_owner_secret_embed() -> discord.Embed:
+  embed = discord.Embed(
+      title="🔐 ASTRIX — Secret Owner Control Panel",
+      description=(
+          "This panel is strictly private (`ephemeral`) and only visible to"
+          " you."
+      ),
+      color=discord.Color.dark_red(),
+  )
+  embed.add_field(
+      name="🏛️ Museum Admin Commands",
+      value=(
+          "• `a admin_give @user [coins] [artifact]` / `/admin_give` — Grant"
+          " Coins or unlock any artifact/weapon directly\n"
+          "• `a admin_skip` / `/admin_skip` — Fast-forward your active"
+          " expedition to 24.0h immediately\n"
+          "• `a admin_reset @user` / `/admin_reset` — Wipe a user's Museum"
+          " save profile"
+      ),
+      inline=False,
+  )
+  embed.add_field(
+      name="⚙️ System & Maintenance Commands",
+      value=(
+          "• `a reload` — Hot-reload `museum_cog.py` without restarting\n"
+          "• `a sync` — Force-sync all hybrid slash commands with Discord\n"
+          "• `a owner` — Open this private Owner Panel directly"
+      ),
+      inline=False,
+  )
+  embed.set_footer(text="Only the Bot Owner can see or execute these controls")
+  return embed
+
+
+@bot.command(name="owner", hidden=True)
+async def owner_panel_cmd(ctx: commands.Context):
+  if not await _is_bot_owner(ctx.author):
+    return
+  try:
+    await ctx.message.delete()
+  except Exception:
+    pass
+  await ctx.author.send(
+      embed=_build_owner_secret_embed(), view=OwnerSecretView()
+  )
+
+
+@bot.command(name="reload", hidden=True)
+async def reload_cog_cmd(ctx: commands.Context):
+  if not await _is_bot_owner(ctx.author):
+    return
+  try:
+    await bot.reload_extension("museum_cog")
+    await ctx.send("✅ Reloaded `museum_cog`.", delete_after=8)
+  except Exception as e:
+    await ctx.send(f"❌ Reload error: `{e}`", delete_after=12)
+
+
+@bot.command(name="sync", hidden=True)
+async def sync_tree_cmd(ctx: commands.Context):
+  if not await _is_bot_owner(ctx.author):
+    return
+  synced = await bot.tree.sync()
+  await ctx.send(
+      f"✅ Synced **{len(synced)}** slash commands.", delete_after=8
+  )
+
+
 # ==================== INTERACTIVE HELP MENU ====================
 class HelpMenuView(discord.ui.View):
 
-  def __init__(self, uid: str):
+  def __init__(self, uid: str, is_owner: bool = False):
     super().__init__(timeout=600)
     self.uid = uid
+    self.is_owner = is_owner
     self.mode = "overview"
+
+    if self.is_owner:
+      owner_btn = discord.ui.Button(
+          label="Owner Panel",
+          style=discord.ButtonStyle.danger,
+          emoji="🔐",
+          row=0,
+      )
+      owner_btn.callback = self._on_owner_secret
+      self.add_item(owner_btn)
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
     if str(interaction.user.id) != self.uid:
@@ -363,23 +501,38 @@ class HelpMenuView(discord.ui.View):
       embed = discord.Embed(
           title="🏛️ ASTRIX — Multiverse Museum Gameplay",
           description=(
-              "Excavate fragments, restore 3/3 pieces to unlock items, and"
-              " display them for Coins and Synergy bonuses."
+              "Excavate fragments, restore 3/3 pieces to unlock items, equip"
+              " Titles for Luck/Income buffs, and climb the server leaderboard."
           ),
           color=discord.Color.gold(),
       )
       embed.add_field(
-          name="🧭 Core Loop & Commands",
+          name="🧭 Core Loop & Collection",
           value=(
               "• `a start` / `/start` — Create profile & claim Starter Gift\n"
               "• `a dig` / `/dig` — Start an expedition (up to 24h AFK)\n"
               "• `a claim` / `/claim` — Collect Coins & artifact fragments\n"
-              "• `a museum` / `/museum` — Manage displays & upgrade facilities\n"
-              "• `a index` / `/index [query]` — Browse or search all items\n"
+              "• `a museum` / `/museum` — Upgrade slots, Auto-Optimize &"
+              " customize displays\n"
+              "• `a pull [1|5]` / `/pull` — Open Supply Crates with Coins"
+              " (Epic+ pity at 15)\n"
+              "• `a index [query]` / `/index` — Browse or search all items &"
+              " characters\n"
               "• `a progress` / `/progress` — Track restoration progress\n"
               "• `a inv` / `/inventory` — View fragments, unlocked & displayed"
-              " items\n"
-              "• `a bal` / `/balance` — Check Coins, levels, Synergy & cooldowns\n"
+              " items"
+          ),
+          inline=False,
+      )
+      embed.add_field(
+          name="🏅 Progression, Titles & Rankings",
+          value=(
+              "• `a achievements` / `a ach` / `a titles` — Unlock milestones &"
+              " equip Titles for Luck/Coin buffs\n"
+              "• `a top` / `a lb` — View server Coins, Collection & Income"
+              " leaderboards\n"
+              "• `a bal` / `/balance` — Check Coins, active Title buff,"
+              " Synergy & cooldowns\n"
               "• `a daily` / `/daily` — Claim daily Coins & streak bonus\n"
               "• `a vote` / `/vote` — Vote & claim Supply Crate (12h cooldown)"
           ),
@@ -403,15 +556,16 @@ class HelpMenuView(discord.ui.View):
     embed.add_field(
         name="🏛️ Multiverse Museum",
         value=(
-            "`a start` • `a dig` • `a claim` • `a museum` • `a index` •"
-            " `a progress` • `a inv` • `a bal` • `a daily` • `a vote`"
+            "`a start` • `a dig` • `a claim` • `a museum` • `a pull` •"
+            " `a index`\n`a progress` • `a inv` • `a ach` • `a top` • `a bal`"
+            " • `a daily` • `a vote`"
         ),
         inline=False,
     )
     return embed
 
   @discord.ui.button(
-      label="Overview", style=discord.ButtonStyle.secondary, emoji="📋"
+      label="Overview", style=discord.ButtonStyle.secondary, emoji="📋", row=0
   )
   async def btn_overview(
       self, interaction: discord.Interaction, button: discord.ui.Button
@@ -422,7 +576,10 @@ class HelpMenuView(discord.ui.View):
     await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
   @discord.ui.button(
-      label="Character Lookups", style=discord.ButtonStyle.primary, emoji="🔎"
+      label="Character Lookups",
+      style=discord.ButtonStyle.primary,
+      emoji="🔎",
+      row=0,
   )
   async def btn_lookups(
       self, interaction: discord.Interaction, button: discord.ui.Button
@@ -433,7 +590,10 @@ class HelpMenuView(discord.ui.View):
     await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
   @discord.ui.button(
-      label="Museum Gameplay", style=discord.ButtonStyle.success, emoji="🏛️"
+      label="Museum Gameplay",
+      style=discord.ButtonStyle.success,
+      emoji="🏛️",
+      row=0,
   )
   async def btn_museum(
       self, interaction: discord.Interaction, button: discord.ui.Button
@@ -443,10 +603,23 @@ class HelpMenuView(discord.ui.View):
     self.mode = "museum"
     await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
+  async def _on_owner_secret(self, interaction: discord.Interaction):
+    if not await _is_bot_owner(interaction.user):
+      return await interaction.response.send_message(
+          "❌ This control panel is restricted to the Bot Owner.",
+          ephemeral=True,
+      )
+    await interaction.response.send_message(
+        embed=_build_owner_secret_embed(),
+        view=OwnerSecretView(),
+        ephemeral=True,
+    )
+
 
 @bot.hybrid_command(name="help", description="Show ASTRIX commands and guide")
 async def help_cmd(ctx: commands.Context):
-  view = HelpMenuView(str(ctx.author.id))
+  is_owner = await _is_bot_owner(ctx.author)
+  view = HelpMenuView(str(ctx.author.id), is_owner=is_owner)
   await ctx.send(embed=view.build_embed(), view=view)
 
 
