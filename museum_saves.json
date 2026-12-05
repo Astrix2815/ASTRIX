@@ -1,6 +1,6 @@
 {
   "918815309547307009": {
-    "coins": 2350,
+    "coins": 2550,
     "museum_lv": 1,
     "dig_lv": 1,
     "dig_start": "2026-12-04T12:07:09.929438",
@@ -16,7 +16,16 @@
       "Bone Collection's Serene Demesne": 1
     },
     "completed": [],
-    "displayed": []
+    "displayed": [],
+    "achievements": [
+      "novice_curator"
+    ],
+    "equipped_title": "Apprentice Curator",
+    "stats": {
+      "expeditions_claimed": 0,
+      "gacha_pulls": 0,
+      "pity_epic": 0
+    }
   },
   "1363471714691977227": {
     "coins": 1500,
