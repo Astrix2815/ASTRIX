@@ -63,6 +63,145 @@ TIER_CONFIG = {
     },
 }
 
+# ==================== ACHIEVEMENTS & TITLES (WITH REAL STAT BUFFS) ====================
+ACHIEVEMENTS = [
+    {
+        "id": "novice_curator",
+        "name": "First Steps",
+        "title": "Apprentice Curator",
+        "icon": "🌱",
+        "desc": "Activate your Museum profile with `a start`.",
+        "buff_type": "income",
+        "buff_val": 0.05,
+        "buff_text": "+5% Museum Coin Income",
+        "reward_coins": 200,
+    },
+    {
+        "id": "first_restoration",
+        "name": "Relic Restorer",
+        "title": "Relic Restorer",
+        "icon": "🧩",
+        "desc": "Restore and unlock at least 1 complete artifact (3/3).",
+        "buff_type": "luck",
+        "buff_val": 0.10,
+        "buff_text": "+10% Rare+ Drop Luck",
+        "reward_coins": 300,
+    },
+    {
+        "id": "collector_10",
+        "name": "Rising Gallery",
+        "title": "Archival Collector",
+        "icon": "🏛️",
+        "desc": "Unlock 10 complete artifacts in your collection.",
+        "buff_type": "income",
+        "buff_val": 0.12,
+        "buff_text": "+12% Museum Coin Income",
+        "reward_coins": 800,
+    },
+    {
+        "id": "collector_30",
+        "name": "Grand Conservator",
+        "title": "Grand Conservator",
+        "icon": "👑",
+        "desc": "Unlock 30 complete artifacts across the multiverse.",
+        "buff_type": "luck",
+        "buff_val": 0.25,
+        "buff_text": "+25% Rare+ Drop Luck",
+        "reward_coins": 2500,
+    },
+    {
+        "id": "legendary_owner",
+        "name": "Golden Armament",
+        "title": "Legend Seeker",
+        "icon": "🟡",
+        "desc": "Restore at least 1 Legendary-tier artifact.",
+        "buff_type": "luck",
+        "buff_val": 0.15,
+        "buff_text": "+15% Rare+ Drop Luck",
+        "reward_coins": 1000,
+    },
+    {
+        "id": "mythic_owner",
+        "name": "Fool's Blessing",
+        "title": "Mythic Chosen",
+        "icon": "🔴",
+        "desc": "Restore at least 1 Mythic-tier artifact.",
+        "buff_type": "luck",
+        "buff_val": 0.30,
+        "buff_text": "+30% Rare+ Drop Luck",
+        "reward_coins": 2000,
+    },
+    {
+        "id": "mythic_5",
+        "name": "Pantheon of Legends",
+        "title": "Aeon's Favorite",
+        "icon": "✨",
+        "desc": "Restore 5 Mythic-tier artifacts.",
+        "buff_type": "extra_drop",
+        "buff_val": 1,
+        "buff_text": "+1 Bonus Fragment per Expedition Claim",
+        "reward_coins": 5000,
+    },
+    {
+        "id": "synergy_master",
+        "name": "Resonant Harmony",
+        "title": "Synergy Tactician",
+        "icon": "🔗",
+        "desc": "Reach x1.50 or higher Character Synergy on your displays.",
+        "buff_type": "income",
+        "buff_val": 0.18,
+        "buff_text": "+18% Museum Coin Income",
+        "reward_coins": 1200,
+    },
+    {
+        "id": "expedition_10",
+        "name": "Seasoned Excavator",
+        "title": "Trailblazing Delver",
+        "icon": "⛏️",
+        "desc": "Complete and claim 10 expeditions.",
+        "buff_type": "extra_drop",
+        "buff_val": 1,
+        "buff_text": "+1 Bonus Fragment per Expedition Claim",
+        "reward_coins": 1500,
+    },
+    {
+        "id": "streak_7",
+        "name": "Dedicated Keeper",
+        "title": "Steadfast Keeper",
+        "icon": "🔥",
+        "desc": "Reach a 7-day Daily Check-In streak.",
+        "buff_type": "luck",
+        "buff_val": 0.20,
+        "buff_text": "+20% Rare+ Drop Luck",
+        "reward_coins": 1500,
+    },
+    {
+        "id": "tycoon_10k",
+        "name": "IPC Shareholder",
+        "title": "Multiverse Tycoon",
+        "icon": "💰",
+        "desc": "Hold at least 10,000 Coins in your balance.",
+        "buff_type": "income",
+        "buff_val": 0.20,
+        "buff_text": "+20% Museum Coin Income",
+        "reward_coins": 2000,
+    },
+    {
+        "id": "gacha_20",
+        "name": "Warp Enthusiast",
+        "title": "Starlight Gambler",
+        "icon": "🎲",
+        "desc": "Open 20 Supply Crates using `a pull`.",
+        "buff_type": "luck",
+        "buff_val": 0.22,
+        "buff_text": "+22% Rare+ Drop Luck",
+        "reward_coins": 1800,
+    },
+]
+
+ACHIEVEMENT_MAP = {a["id"]: a for a in ACHIEVEMENTS}
+TITLE_TO_ACH = {a["title"]: a for a in ACHIEVEMENTS}
+
 POPULARITY_TIERS = {
     "Mythic": {
         "firefly",
@@ -673,7 +812,9 @@ CONE_WEAPON_ITEMS = [
     {"name": "Dance at Sunset", "game": "HSR", "description": "Yunli's signature Light Cone: boosts CRIT Rate, follow-up DMG, and aggro."},
 ]
 
-CONE_DESC_MAP = {item["name"].lower(): item["description"] for item in CONE_WEAPON_ITEMS}
+CONE_DESC_MAP = {
+    item["name"].lower(): item["description"] for item in CONE_WEAPON_ITEMS
+}
 
 SUPPORTED_IMAGE_EXTS = (".png", ".webp", ".jpg", ".jpeg")
 GAME_CODES = ("hsr", "ae", "gi", "wuwa", "zzz")
@@ -768,13 +909,24 @@ class MuseumGame(commands.Cog):
           continue
         seen.add(norm_p)
 
-        rel_parts = [p.lower() for p in os.path.relpath(norm_p, "images").replace("\\", "/").split("/")]
+        rel_parts = [
+            p.lower()
+            for p in os.path.relpath(norm_p, "images")
+            .replace("\\", "/")
+            .split("/")
+        ]
         sub_folders = rel_parts[1:-1] if len(rel_parts) > 2 else []
         raw_stem = os.path.splitext(os.path.basename(norm_p))[0]
         clean_title = _strip_game_suffix(raw_stem)
-        after_dash = clean_title.split(" - ", 1)[1].strip() if " - " in clean_title else clean_title
+        after_dash = (
+            clean_title.split(" - ", 1)[1].strip()
+            if " - " in clean_title
+            else clean_title
+        )
 
-        category_hint = "character" if any("char" in s for s in sub_folders) else "weapon"
+        category_hint = (
+            "character" if any("char" in s for s in sub_folders) else "weapon"
+        )
 
         slug_set = (
             _slug_variants(clean_title)
@@ -827,8 +979,13 @@ class MuseumGame(commands.Cog):
     for rec in media_records:
       if rec["game"] != target_game:
         continue
-      if target_norm and len(target_norm) >= 5 and (
-          target_norm in rec["norm_clean"] or target_norm in rec["norm_after_dash"]
+      if (
+          target_norm
+          and len(target_norm) >= 5
+          and (
+              target_norm in rec["norm_clean"]
+              or target_norm in rec["norm_after_dash"]
+          )
       ):
         return rec["path"]
 
@@ -845,7 +1002,11 @@ class MuseumGame(commands.Cog):
     self.artifact_pool = self._build_artifact_pool(media_records)
 
     self._weapons_cache = sorted(
-        [(k, v) for k, v in self.artifact_pool.items() if v.get("type") == "Weapon"],
+        [
+            (k, v)
+            for k, v in self.artifact_pool.items()
+            if v.get("type") == "Weapon"
+        ],
         key=lambda x: (
             TIER_ORDER.index(x[1].get("rarity", "Common")),
             x[1].get("game", ""),
@@ -854,7 +1015,11 @@ class MuseumGame(commands.Cog):
         reverse=True,
     )
     self._sets_cache = sorted(
-        [(k, v) for k, v in self.artifact_pool.items() if v.get("type") == "Gear Set"],
+        [
+            (k, v)
+            for k, v in self.artifact_pool.items()
+            if v.get("type") == "Gear Set"
+        ],
         key=lambda x: (
             TIER_ORDER.index(x[1].get("rarity", "Common")),
             x[1].get("game", ""),
@@ -870,21 +1035,30 @@ class MuseumGame(commands.Cog):
 
     for folder in GAME_CODES:
       if os.path.exists(folder):
-        for file_path in glob.glob(os.path.join(folder, "**", "*.json"), recursive=True):
+        for file_path in glob.glob(
+            os.path.join(folder, "**", "*.json"), recursive=True
+        ):
           try:
             with open(file_path, "r", encoding="utf-8") as f:
               content = json.load(f)
               items = content if isinstance(content, list) else [content]
               for item in items:
                 if isinstance(item, dict) and item.get("name"):
-                  slug_guess = item.get("slug") or item["name"].lower().replace(" ", "")
+                  slug_guess = item.get("slug") or item["name"].lower().replace(
+                      " ", ""
+                  )
                   item.setdefault("game", folder)
                   item.setdefault("rarity", resolve_rarity(slug_guess))
-                  item.setdefault("description", TIER_CONFIG[item["rarity"]]["lore"])
+                  item.setdefault(
+                      "description", TIER_CONFIG[item["rarity"]]["lore"]
+                  )
                   item.setdefault(
                       "image_path",
                       self._find_image_for_entry(
-                          item["name"], folder, media_records, prefer_category="character"
+                          item["name"],
+                          folder,
+                          media_records,
+                          prefer_category="character",
                       ),
                   )
                   all_chars.append(item)
@@ -892,7 +1066,9 @@ class MuseumGame(commands.Cog):
           except Exception as e:
             print(f"[MuseumGame] Skipped invalid JSON {file_path}: {e}")
 
-      for img_path in sorted(glob.glob(os.path.join(folder, "**", "*.png"), recursive=True)):
+      for img_path in sorted(
+          glob.glob(os.path.join(folder, "**", "*.png"), recursive=True)
+      ):
         slug = os.path.splitext(os.path.basename(img_path))[0].lower()
         rarity = resolve_rarity(slug)
         if slug in KNOWN_CHAR_DATA:
@@ -933,7 +1109,9 @@ class MuseumGame(commands.Cog):
         continue
       game = str(c_item.get("game", "HSR")).upper()
       rarity = resolve_rarity(w_name)
-      w_img = self._find_image_for_entry(w_name, game, media_records, prefer_category="weapon")
+      w_img = self._find_image_for_entry(
+          w_name, game, media_records, prefer_category="weapon"
+      )
       pool[w_name] = {
           "name": w_name,
           "type": "Weapon",
@@ -941,7 +1119,8 @@ class MuseumGame(commands.Cog):
           "rarity": rarity,
           "owners": [],
           "image_path": w_img,
-          "description": c_item.get("description") or TIER_CONFIG[rarity]["lore"],
+          "description": c_item.get("description")
+          or TIER_CONFIG[rarity]["lore"],
       }
 
     for char in self.char_data:
@@ -952,10 +1131,16 @@ class MuseumGame(commands.Cog):
         rarity = "Common"
 
       for w in char.get("weapons", []):
-        w_name = str(w).strip() if not isinstance(w, dict) else str(w.get("name", "")).strip()
+        w_name = (
+            str(w).strip()
+            if not isinstance(w, dict)
+            else str(w.get("name", "")).strip()
+        )
         if not w_name or w_name.lower() == "multiplication":
           continue
-        w_img = self._find_image_for_entry(w_name, game, media_records, prefer_category="weapon")
+        w_img = self._find_image_for_entry(
+            w_name, game, media_records, prefer_category="weapon"
+        )
         w_desc = CONE_DESC_MAP.get(w_name.lower()) or (
             f"Light Cone / Weapon associated with **{owner}** (`{game}`). "
             f"{char.get('description', TIER_CONFIG[rarity]['lore'])}"
@@ -974,13 +1159,19 @@ class MuseumGame(commands.Cog):
         else:
           if owner not in pool[w_name]["owners"]:
             pool[w_name]["owners"].append(owner)
-          if TIER_ORDER.index(rarity) > TIER_ORDER.index(pool[w_name]["rarity"]):
+          if TIER_ORDER.index(rarity) > TIER_ORDER.index(
+              pool[w_name]["rarity"]
+          ):
             pool[w_name]["rarity"] = rarity
           if not pool[w_name].get("image_path") and w_img:
             pool[w_name]["image_path"] = w_img
 
       for s in char.get("sets", []):
-        s_name = str(s.get("name", "")).strip() if isinstance(s, dict) else str(s).strip()
+        s_name = (
+            str(s.get("name", "")).strip()
+            if isinstance(s, dict)
+            else str(s).strip()
+        )
         if not s_name:
           continue
         s_img = self._find_image_for_entry(s_name, game, media_records)
@@ -1002,7 +1193,9 @@ class MuseumGame(commands.Cog):
         else:
           if owner not in pool[s_name]["owners"]:
             pool[s_name]["owners"].append(owner)
-          if TIER_ORDER.index(rarity) > TIER_ORDER.index(pool[s_name]["rarity"]):
+          if TIER_ORDER.index(rarity) > TIER_ORDER.index(
+              pool[s_name]["rarity"]
+          ):
             pool[s_name]["rarity"] = rarity
           if not pool[s_name].get("image_path") and s_img:
             pool[s_name]["image_path"] = s_img
@@ -1025,7 +1218,9 @@ class MuseumGame(commands.Cog):
               item["image_path"] = rec["path"]
         continue
 
-      sub_label = " / ".join(rec["sub_folders"]) if rec["sub_folders"] else "item"
+      sub_label = (
+          " / ".join(rec["sub_folders"]) if rec["sub_folders"] else "item"
+      )
       rarity = resolve_rarity(display_title)
       pool[display_title] = {
           "name": display_title,
@@ -1034,7 +1229,10 @@ class MuseumGame(commands.Cog):
           "rarity": rarity,
           "owners": [],
           "image_path": rec["path"],
-          "description": f"Archived {sub_label} item ({rec['game']}) from {os.path.basename(rec['path'])}.",
+          "description": (
+              f"Archived {sub_label} item ({rec['game']}) from"
+              f" {os.path.basename(rec['path'])}."
+          ),
       }
       known_norms.add(norm_t)
 
@@ -1077,7 +1275,10 @@ class MuseumGame(commands.Cog):
           "owners": [c.get("name", "Unknown")],
           "type": "Character",
           "image_path": c.get("image_path"),
-          "description": c.get("description", TIER_CONFIG.get(rarity, TIER_CONFIG["Common"])["lore"]),
+          "description": c.get(
+              "description",
+              TIER_CONFIG.get(rarity, TIER_CONFIG["Common"])["lore"],
+          ),
           "weapons": c.get("weapons", []),
           "sets": c.get("sets", []),
       })
@@ -1101,16 +1302,24 @@ class MuseumGame(commands.Cog):
       if score > 0:
         scored.append((score, entry))
 
-    scored.sort(key=lambda x: (x[0], TIER_ORDER.index(x[1].get("rarity", "Common"))), reverse=True)
+    scored.sort(
+        key=lambda x: (x[0], TIER_ORDER.index(x[1].get("rarity", "Common"))),
+        reverse=True,
+    )
     return [item for _, item in scored]
 
-  def build_entry_detail_embed_and_file(self, entry: dict) -> tuple[discord.Embed, discord.File | None]:
+  def build_entry_detail_embed_and_file(
+      self, entry: dict
+  ) -> tuple[discord.Embed, discord.File | None]:
     rarity = entry.get("rarity", "Common")
     t_cfg = TIER_CONFIG.get(rarity, TIER_CONFIG["Common"])
     owners_str = ", ".join(entry.get("owners", []))
 
     detail_embed = discord.Embed(
-        title=f"{t_cfg['emoji']} {entry['name']} ({entry['type']} • {entry['game']})",
+        title=(
+            f"{t_cfg['emoji']} {entry['name']} ({entry['type']} •"
+            f" {entry['game']})"
+        ),
         description=entry.get("description", t_cfg["lore"]),
         color=t_cfg["color"],
     )
@@ -1148,7 +1357,11 @@ class MuseumGame(commands.Cog):
 
     img_path = entry.get("image_path")
     dfile = None
-    if img_path and os.path.exists(img_path) and img_path.lower().endswith(SUPPORTED_IMAGE_EXTS):
+    if (
+        img_path
+        and os.path.exists(img_path)
+        and img_path.lower().endswith(SUPPORTED_IMAGE_EXTS)
+    ):
       fname = os.path.basename(img_path)
       dfile = discord.File(img_path, filename=fname)
       detail_embed.set_image(url=f"attachment://{fname}")
@@ -1183,7 +1396,9 @@ class MuseumGame(commands.Cog):
     try:
       async with aiohttp.ClientSession() as session:
         sha = None
-        async with session.get(url, headers=headers, params={"ref": self.gh_branch}) as resp:
+        async with session.get(
+            url, headers=headers, params={"ref": self.gh_branch}
+        ) as resp:
           if resp.status == 200:
             res_json = await resp.json()
             sha = res_json.get("sha")
@@ -1199,7 +1414,10 @@ class MuseumGame(commands.Cog):
         async with session.put(url, headers=headers, json=payload) as put_resp:
           if put_resp.status not in (200, 201):
             err_text = await put_resp.text()
-            print(f"[MuseumGame] GitHub sync error ({put_resp.status}): {err_text}")
+            print(
+                f"[MuseumGame] GitHub sync error ({put_resp.status}):"
+                f" {err_text}"
+            )
     except Exception as e:
       print(f"[MuseumGame] GitHub connection error: {e}")
 
@@ -1217,30 +1435,132 @@ class MuseumGame(commands.Cog):
           "fragments": {},
           "completed": [],
           "displayed": [],
+          "achievements": [],
+          "equipped_title": None,
+          "stats": {
+              "expeditions_claimed": 0,
+              "gacha_pulls": 0,
+              "pity_epic": 0,
+          },
       }
-    data[user_id].setdefault("started", False)
-    data[user_id].setdefault("last_daily", None)
-    data[user_id].setdefault("daily_streak", 0)
-    data[user_id].setdefault("last_vote", None)
-    data[user_id]["displayed"] = [
-        i for i in data[user_id]["displayed"] if i in self.artifact_pool
-    ]
-    return data[user_id]
+    p = data[user_id]
+    p.setdefault("started", False)
+    p.setdefault("last_daily", None)
+    p.setdefault("daily_streak", 0)
+    p.setdefault("last_vote", None)
+    p.setdefault("achievements", [])
+    p.setdefault("equipped_title", None)
+    p.setdefault(
+        "stats",
+        {
+            "expeditions_claimed": 0,
+            "gacha_pulls": 0,
+            "pity_epic": 0,
+        },
+    )
+    p["stats"].setdefault("expeditions_claimed", 0)
+    p["stats"].setdefault("gacha_pulls", 0)
+    p["stats"].setdefault("pity_epic", 0)
+    p["displayed"] = [i for i in p["displayed"] if i in self.artifact_pool]
+    return p
 
-  def _grant_random_fragments(self, player: dict, count: int):
+  def _get_active_title_buff(self, player: dict) -> dict:
+    """Return active buff from equipped Title (luck, income, or extra_drop)."""
+    title = player.get("equipped_title")
+    if not title or title not in TITLE_TO_ACH:
+      return {"title": "None", "type": None, "val": 0, "text": "No Title equipped"}
+    ach = TITLE_TO_ACH[title]
+    if ach["id"] not in player.get("achievements", []):
+      return {"title": "None", "type": None, "val": 0, "text": "No Title equipped"}
+    return {
+        "title": ach["title"],
+        "icon": ach["icon"],
+        "type": ach["buff_type"],
+        "val": ach["buff_val"],
+        "text": ach["buff_text"],
+    }
+
+  def _evaluate_achievements(self, player: dict) -> list[dict]:
+    """Check and unlock any newly qualified achievements & grant coin rewards."""
+    unlocked_ids = set(player.get("achievements", []))
+    completed = player.get("completed", [])
+    rarity_counts = {}
+    for item_name in completed:
+      r = self.artifact_pool.get(item_name, {}).get("rarity", "Common")
+      rarity_counts[r] = rarity_counts.get(r, 0) + 1
+
+    synergy = self._calculate_synergy(player.get("displayed", []))
+    stats = player.get("stats", {})
+
+    checks = {
+        "novice_curator": bool(player.get("started")),
+        "first_restoration": len(completed) >= 1,
+        "collector_10": len(completed) >= 10,
+        "collector_30": len(completed) >= 30,
+        "legendary_owner": rarity_counts.get("Legendary", 0) >= 1,
+        "mythic_owner": rarity_counts.get("Mythic", 0) >= 1,
+        "mythic_5": rarity_counts.get("Mythic", 0) >= 5,
+        "synergy_master": synergy >= 1.50,
+        "expedition_10": stats.get("expeditions_claimed", 0) >= 10,
+        "streak_7": player.get("daily_streak", 0) >= 7,
+        "tycoon_10k": player.get("coins", 0) >= 10000,
+        "gacha_20": stats.get("gacha_pulls", 0) >= 20,
+    }
+
+    newly_unlocked = []
+    for ach in ACHIEVEMENTS:
+      aid = ach["id"]
+      if aid not in unlocked_ids and checks.get(aid, False):
+        player["achievements"].append(aid)
+        player["coins"] += ach["reward_coins"]
+        if not player.get("equipped_title"):
+          player["equipped_title"] = ach["title"]
+        newly_unlocked.append(ach)
+
+    return newly_unlocked
+
+  def _grant_random_fragments(
+      self, player: dict, count: int, guarantee_epic_plus: bool = False
+  ):
     self._sync_character_registry()
     all_items = list(self.artifact_pool.keys())
     if not all_items:
       return [], [], 0
 
-    weights = [
-        TIER_CONFIG.get(
-            self.artifact_pool[k].get("rarity", "Common"),
-            TIER_CONFIG["Common"],
-        )["weight"]
-        for k in all_items
-    ]
+    buff = self._get_active_title_buff(player)
+    luck_mult = 1.0 + (buff["val"] if buff["type"] == "luck" else 0.0)
+
+    weights = []
+    for k in all_items:
+      r = self.artifact_pool[k].get("rarity", "Common")
+      base_w = TIER_CONFIG.get(r, TIER_CONFIG["Common"])["weight"]
+      if r in ("Rare", "Epic", "Legendary", "Mythic"):
+        base_w *= luck_mult
+      weights.append(base_w)
+
     dropped_names = random.choices(all_items, weights=weights, k=count)
+
+    if guarantee_epic_plus and dropped_names:
+      has_high = any(
+          self.artifact_pool[n].get("rarity") in ("Epic", "Legendary", "Mythic")
+          for n in dropped_names
+      )
+      if not has_high:
+        high_pool = [
+            k
+            for k in all_items
+            if self.artifact_pool[k].get("rarity")
+            in ("Epic", "Legendary", "Mythic")
+        ]
+        if high_pool:
+          high_weights = [
+              TIER_CONFIG[self.artifact_pool[k]["rarity"]]["weight"] * luck_mult
+              for k in high_pool
+          ]
+          dropped_names[0] = random.choices(
+              high_pool, weights=high_weights, k=1
+          )[0]
+
     newly_completed = []
     duplicate_coins = 0
 
@@ -1289,6 +1609,16 @@ class MuseumGame(commands.Cog):
         extra += int(45 * (mult - 1.0))
     return extra
 
+  def _calculate_hourly_income(self, player: dict) -> int:
+    synergy = self._calculate_synergy(player["displayed"])
+    rarity_bonus = self._calculate_rarity_income_bonus(player["displayed"])
+    buff = self._get_active_title_buff(player)
+    income_mult = 1.0 + (buff["val"] if buff["type"] == "income" else 0.0)
+    base_hr = (
+        50 + len(player["displayed"]) * 45 + rarity_bonus
+    ) * synergy + player["dig_lv"] * 30
+    return int(base_hr * income_mult)
+
   def _format_cooldown(self, iso_str, hours_limit: int) -> str:
     if not iso_str:
       return "✅ Ready now"
@@ -1301,6 +1631,15 @@ class MuseumGame(commands.Cog):
     hrs, remainder = divmod(int(rem.total_seconds()), 3600)
     mins, _ = divmod(remainder, 60)
     return f"⏳ {hrs}h {mins}m left"
+
+  def _format_new_achievements_field(self, new_achs: list[dict]) -> str:
+    lines = []
+    for a in new_achs:
+      lines.append(
+          f"{a['icon']} **{a['name']}** → Title: **`{a['title']}`**"
+          f" *({a['buff_text']} | +{a['reward_coins']:,} Coins)*"
+      )
+    return "\n".join(lines)
 
   @commands.hybrid_command(
       name="start",
@@ -1318,15 +1657,15 @@ class MuseumGame(commands.Cog):
     if player["started"]:
       return await ctx.send(
           f"👋 Welcome back, **{ctx.author.display_name}**! You have already"
-          " claimed your Starter Gift.\nUse `a dig` to excavate, `a index` for"
-          " all items, `a progress` for progress, `a inv` for inventory, and"
-          " `a bal` for balance!"
+          " claimed your Starter Gift.\nUse `a dig`, `a index`, `a museum`,"
+          " `a pull`, `a achievements`, and `a top`!"
       )
 
     await ctx.defer()
     player["started"] = True
     player["coins"] += 1000
     dropped_names, _, _ = self._grant_random_fragments(player, 2)
+    new_achs = self._evaluate_achievements(player)
     await self._save_data(data)
 
     frag_list = ", ".join(
@@ -1339,7 +1678,7 @@ class MuseumGame(commands.Cog):
         title="🌱 Welcome to Multiverse Museum!",
         description=(
             f"Your curator profile is now active, **{ctx.author.display_name}**!"
-            " Here is your **Starter Gift** and separated commands:"
+            " Here is your **Starter Gift** & **Apprentice Curator** Title:"
         ),
         color=discord.Color.green(),
     )
@@ -1347,29 +1686,158 @@ class MuseumGame(commands.Cog):
         name="🎁 Starter Gift Claimed",
         value=(
             f"• **+1,000 Coins** (Balance: **{player['coins']:,}**)\n"
-            f"• **2 Artifact Fragments:** {frag_list or 'None'}"
+            f"• **2 Artifact Fragments:** {frag_list or 'None'}\n"
+            "• **Equipped Title:** `Apprentice Curator` (+5% Museum Coin Income)"
         ),
         inline=False,
     )
+    if new_achs:
+      embed.add_field(
+          name="🏅 Achievements Unlocked",
+          value=self._format_new_achievements_field(new_achs),
+          inline=False,
+      )
     embed.add_field(
-        name="🧭 Commands Guide (Slash `/cmd` or Prefix `a cmd`)",
+        name="🧭 Essential Commands (`a <cmd>` or `/<cmd>`)",
         value=(
-            "• `a help` — Goals, gameplay loop & full command list\n"
-            "• `a index` or `a index <name>` — Browse sections or search directly\n"
-            "• `a progress` — Your collection progress\n"
-            "• `a inv` / `a inventory` — Your bag & unlocked items\n"
-            "• `a bal` / `a balance` — Coins, levels & cooldowns\n"
-            "• `a dig` -> `a claim` & `a museum` — Excavate, claim & upgrade"
+            "• `a dig` -> `a claim` — Excavate & restore 3/3 fragments\n"
+            "• `a museum` — Upgrade slots & customize displays\n"
+            "• `a pull [1|5]` — Spend Coins on Supply Crates\n"
+            "• `a achievements` / `a titles` — Equip Titles for Luck & Coin buffs\n"
+            "• `a top` — View server leaderboards"
         ),
         inline=False,
     )
     await ctx.send(embed=embed)
 
   @commands.hybrid_command(
+      name="achievements",
+      aliases=["ach", "titles"],
+      description="View your Achievements, unlock conditions, and equip Titles for buffs",
+  )
+  async def achievements_cmd(self, ctx: commands.Context):
+    self._sync_character_registry()
+    data = self._load_saves()
+    uid = str(ctx.author.id)
+    player = self._get_player(uid, data)
+    new_achs = self._evaluate_achievements(player)
+    if new_achs:
+      await self._save_data(data)
+
+    view = TitleEquipView(self, uid)
+    await ctx.send(embed=view.build_embed(ctx.author.display_name), view=view)
+
+  @commands.hybrid_command(
+      name="pull",
+      aliases=["gacha"],
+      description="Open Supply Crates with Coins (1 pull = 450 Coins, 5 pulls = 2,000 Coins)",
+  )
+  @app_commands.describe(count="Number of pulls: 1 or 5 (default: 1)")
+  async def pull_cmd(self, ctx: commands.Context, count: int = 1):
+    self._sync_character_registry()
+    if not self.artifact_pool:
+      return await ctx.send("❌ The artifact pool is currently empty!")
+
+    pulls = 5 if count >= 5 else 1
+    cost = 2000 if pulls == 5 else 450
+
+    data = self._load_saves()
+    uid = str(ctx.author.id)
+    player = self._get_player(uid, data)
+
+    if player["coins"] < cost:
+      return await ctx.send(
+          f"❌ You need **{cost:,} Coins** for **{pulls}x Supply Crate** (Your"
+          f" balance: **{player['coins']:,} Coins**)."
+      )
+
+    await ctx.defer()
+    player["coins"] -= cost
+    player["stats"]["gacha_pulls"] += pulls
+    player["stats"]["pity_epic"] += pulls
+
+    guarantee_high = pulls == 5 or player["stats"]["pity_epic"] >= 15
+    dropped_names, newly_completed, dup_coins = self._grant_random_fragments(
+        player, pulls, guarantee_epic_plus=guarantee_high
+    )
+
+    if any(
+        self.artifact_pool[n].get("rarity") in ("Epic", "Legendary", "Mythic")
+        for n in dropped_names
+    ):
+      player["stats"]["pity_epic"] = 0
+
+    new_achs = self._evaluate_achievements(player)
+    await self._save_data(data)
+
+    buff = self._get_active_title_buff(player)
+    pity_rem = max(0, 15 - player["stats"]["pity_epic"])
+
+    lines = []
+    for n in dropped_names:
+      info = self.artifact_pool[n]
+      r_emoji = TIER_CONFIG[info["rarity"]]["emoji"]
+      prog = (
+          "UNLOCKED"
+          if n in player["completed"]
+          else f"{player['fragments'].get(n, 0)}/3"
+      )
+      lines.append(
+          f"• {r_emoji} **{n}** `[{info['game']}]` *({info['rarity']})* — `{prog}`"
+      )
+
+    embed = discord.Embed(
+        title=f"🎲 Supply Crate Opening ({pulls}x)",
+        description=(
+            f"💸 **Spent:** -{cost:,} Coins (Remaining:"
+            f" **{player['coins']:,}**)\n"
+            f"🏷️ **Active Title:** `{buff['title']}` *({buff['text']})*\n"
+            f"🎯 **Epic+ Pity:** **{pity_rem}** pull(s) until guaranteed Epic+"
+        ),
+        color=discord.Color.purple(),
+    )
+    embed.add_field(
+        name="📦 Fragments Pulled",
+        value="\n".join(lines),
+        inline=False,
+    )
+    if dup_coins > 0:
+      embed.add_field(
+          name="♻️ Duplicate Conversion",
+          value=f"+{dup_coins:,} Coins refunded from completed items",
+          inline=False,
+      )
+    if newly_completed:
+      embed.add_field(
+          name="🎉 Restoration Complete!",
+          value="\n".join(f"✨ **{n}**" for n in newly_completed),
+          inline=False,
+      )
+    if new_achs:
+      embed.add_field(
+          name="🏅 New Achievement(s) Unlocked!",
+          value=self._format_new_achievements_field(new_achs),
+          inline=False,
+      )
+    await ctx.send(embed=embed)
+
+  @commands.hybrid_command(
+      name="top",
+      aliases=["lb", "leaderboard"],
+      description="View the Multiverse Museum server leaderboards",
+  )
+  async def top_cmd(self, ctx: commands.Context):
+    self._sync_character_registry()
+    view = LeaderboardView(self, str(ctx.author.id))
+    await ctx.send(embed=await view.build_embed(ctx.guild), view=view)
+
+  @commands.hybrid_command(
       name="index",
       description="Browse Item Index sections or search directly by name (e.g. a index before dawn)",
   )
-  @app_commands.describe(query="Optional item, light cone, gear set, or character name to jump straight to")
+  @app_commands.describe(
+      query="Optional item, light cone, gear set, or character name to jump straight to"
+  )
   async def item_index(self, ctx: commands.Context, *, query: str = None):
     self._sync_character_registry()
     uid = str(ctx.author.id)
@@ -1379,7 +1847,8 @@ class MuseumGame(commands.Cog):
       if not matches:
         hub = IndexHubView(self, uid)
         msg = await ctx.send(
-            f"❌ No index entry found matching **`{query.strip()}`**. Pick a section or press **🔍 Search** below:",
+            f"❌ No index entry found matching **`{query.strip()}`**. Pick a"
+            " section or press **🔍 Search** below:",
             embed=hub.build_embed(),
             view=hub,
         )
@@ -1524,14 +1993,14 @@ class MuseumGame(commands.Cog):
         inline=False,
     )
     embed.set_footer(
-        text="Use 'a museum' to upgrade slots & Auto-Optimize Displays"
+        text="Use 'a museum' to customize displays & Auto-Optimize"
     )
     await ctx.send(embed=embed)
 
   @commands.hybrid_command(
       name="balance",
       aliases=["bal"],
-      description="View your Coins balance, facility levels, Synergy & cooldowns",
+      description="View your Coins balance, Title buff, levels & cooldowns",
   )
   async def balance_cmd(self, ctx: commands.Context):
     self._sync_character_registry()
@@ -1541,11 +2010,9 @@ class MuseumGame(commands.Cog):
 
     synergy = self._calculate_synergy(player["displayed"])
     rarity_bonus = self._calculate_rarity_income_bonus(player["displayed"])
+    hourly_est = self._calculate_hourly_income(player)
     max_slots = player["museum_lv"] + 2
-    hourly_est = int(
-        (50 + len(player["displayed"]) * 45 + rarity_bonus) * synergy
-        + player["dig_lv"] * 30
-    )
+    buff = self._get_active_title_buff(player)
 
     if player["dig_start"] is None:
       dig_status = "💤 Idle (Use `a dig` to start)"
@@ -1560,9 +2027,10 @@ class MuseumGame(commands.Cog):
         color=discord.Color.gold(),
     )
     embed.add_field(
-        name="💵 Wallet & Income",
+        name="💵 Wallet, Title & Income",
         value=(
             f"• **Coins:** **{player['coins']:,}**\n"
+            f"• **Equipped Title:** `{buff['title']}` *({buff['text']})*\n"
             f"• **Est. Rate:** **~{hourly_est:,} Coins/hr** (Synergy:"
             f" **x{synergy}**, Rarity Bonus: **+{rarity_bonus}/hr**)\n"
             f"• **Daily Streak:** **{player['daily_streak']}** day(s)"
@@ -1659,23 +2127,29 @@ class MuseumGame(commands.Cog):
     await ctx.defer()
 
     synergy = self._calculate_synergy(player["displayed"])
-    rarity_bonus = self._calculate_rarity_income_bonus(player["displayed"])
-    hourly_income = (
-        50 + len(player["displayed"]) * 45 + rarity_bonus
-    ) * synergy + player["dig_lv"] * 30
+    hourly_income = self._calculate_hourly_income(player)
     earned_coins = int(hourly_income * capped_hours)
     player["coins"] += earned_coins
+    player["stats"]["expeditions_claimed"] += 1
 
-    num_drops = max(1, int((capped_hours / 2.0) * (1 + player["dig_lv"] * 0.25)))
+    buff = self._get_active_title_buff(player)
+    extra_drops = int(buff["val"]) if buff["type"] == "extra_drop" else 0
+    num_drops = (
+        max(1, int((capped_hours / 2.0) * (1 + player["dig_lv"] * 0.25)))
+        + extra_drops
+    )
+
     dropped_names, newly_completed, duplicate_coins = (
         self._grant_random_fragments(player, num_drops)
     )
 
     player["dig_start"] = None
+    new_achs = self._evaluate_achievements(player)
     await self._save_data(data)
 
     embed = discord.Embed(
         title="🏛️ Museum Excavation Report",
+        description=f"🏷️ **Active Title:** `{buff['title']}` *({buff['text']})*",
         color=discord.Color.gold(),
     )
     embed.add_field(
@@ -1716,10 +2190,17 @@ class MuseumGame(commands.Cog):
           inline=False,
       )
 
+    if new_achs:
+      embed.add_field(
+          name="🏅 New Achievement(s) Unlocked!",
+          value=self._format_new_achievements_field(new_achs),
+          inline=False,
+      )
+
     embed.set_footer(
         text=(
-            "Use 'a dig' for a new run | 'a inv' for bag | 'a bal' for"
-            " balance"
+            "Use 'a dig' for a new run | 'a pull' for Supply Crates | 'a ach'"
+            " for Titles"
         )
     )
     await ctx.send(embed=embed)
@@ -1763,6 +2244,7 @@ class MuseumGame(commands.Cog):
     dropped_names, newly_completed, dup_coins = self._grant_random_fragments(
         player, 1
     )
+    new_achs = self._evaluate_achievements(player)
     await self._save_data(data)
 
     d_info = self.artifact_pool[dropped_names[0]]
@@ -1785,7 +2267,15 @@ class MuseumGame(commands.Cog):
           value=f"✨ **{newly_completed[0]}** is now unlocked!",
           inline=False,
       )
-    embed.set_footer(text="Keep your daily streak going for up to +350 bonus Coins!")
+    if new_achs:
+      embed.add_field(
+          name="🏅 New Achievement(s) Unlocked!",
+          value=self._format_new_achievements_field(new_achs),
+          inline=False,
+      )
+    embed.set_footer(
+        text="Keep your daily streak going for up to +350 bonus Coins!"
+    )
     await ctx.send(embed=embed)
 
   @commands.hybrid_command(
@@ -1831,6 +2321,7 @@ class MuseumGame(commands.Cog):
     dropped_names, newly_completed, dup_coins = self._grant_random_fragments(
         player, 2
     )
+    new_achs = self._evaluate_achievements(player)
     await self._save_data(data)
 
     drop_str = ", ".join(
@@ -1853,21 +2344,32 @@ class MuseumGame(commands.Cog):
           value="\n".join(comp_lines),
           inline=False,
       )
+    if new_achs:
+      embed.add_field(
+          name="🏅 New Achievement(s) Unlocked!",
+          value=self._format_new_achievements_field(new_achs),
+          inline=False,
+      )
     embed.set_footer(text="You can vote and claim again every 12 hours!")
     await ctx.send(embed=embed, view=view)
 
   @commands.hybrid_command(
       name="museum",
-      description="View your museum, upgrade facilities, and arrange displays",
+      description="View your museum, upgrade facilities, and customize displays",
   )
   async def museum(self, ctx: commands.Context):
     self._sync_character_registry()
     data = self._load_saves()
     uid = str(ctx.author.id)
     player = self._get_player(uid, data)
+    new_achs = self._evaluate_achievements(player)
+    if new_achs:
+      await self._save_data(data)
 
     max_slots = player["museum_lv"] + 2
     synergy = self._calculate_synergy(player["displayed"])
+    hourly_est = self._calculate_hourly_income(player)
+    buff = self._get_active_title_buff(player)
 
     status_text = "Resting (Use `a dig` or `/dig` to start an expedition)"
     if player["dig_start"]:
@@ -1879,7 +2381,9 @@ class MuseumGame(commands.Cog):
     embed = discord.Embed(
         title=f"🏛️ {ctx.author.display_name}'s Multiverse Museum",
         description=(
-            f"💰 **Balance:** {player['coins']:,} Coins\n"
+            f"🏷️ **Title:** `{buff['title']}` *({buff['text']})*\n"
+            f"💰 **Balance:** {player['coins']:,} Coins"
+            f" (~**{hourly_est:,}/hr**)\n"
             f"🧭 **Status:** {status_text}\n"
             f"🏛️ **Museum Level:** Lv.{player['museum_lv']}"
             f" ({len(player['displayed'])}/{max_slots} Displays)\n"
@@ -1922,8 +2426,8 @@ class MuseumGame(commands.Cog):
         name="📚 Multiverse Collection Progress",
         value=(
             f"Restored: **{len(player['completed'])} /"
-            f" {len(self.artifact_pool)}** artifacts *(Use `a index` for all"
-            " items, `a progress` for progress, `a inv` for bag)*"
+            f" {len(self.artifact_pool)}** artifacts | Achievements:"
+            f" **{len(player['achievements'])}/{len(ACHIEVEMENTS)}**"
         ),
         inline=False,
     )
@@ -1931,17 +2435,9 @@ class MuseumGame(commands.Cog):
     view = MuseumControlView(self, uid)
     await ctx.send(embed=embed, view=view)
 
-  @commands.hybrid_command(
-      name="admin_give",
-      description="[Founder] Grant Coins or a completed artifact to a user",
-  )
-  @commands.has_permissions(administrator=True)
-  @app_commands.default_permissions(administrator=True)
-  @app_commands.describe(
-      user="Target user",
-      coins="Amount of Coins to add (optional)",
-      artifact="Exact artifact/weapon name to unlock (optional)",
-  )
+  # ==================== OWNER-ONLY ADMIN COMMANDS ====================
+  @commands.command(name="admin_give", hidden=True)
+  @commands.is_owner()
   async def admin_give(
       self,
       ctx: commands.Context,
@@ -1971,7 +2467,7 @@ class MuseumGame(commands.Cog):
       )
       if not matched:
         return await ctx.send(
-            f"❌ Artifact `{artifact}` not found in database!"
+            f"❌ Artifact `{artifact}` not found in database!", delete_after=10
         )
       if matched not in player["completed"]:
         player["completed"].append(matched)
@@ -1981,20 +2477,20 @@ class MuseumGame(commands.Cog):
       )
 
     if not logs:
-      return await ctx.send("⚠️ Please specify `coins` or `artifact` to grant.")
+      return await ctx.send(
+          "⚠️ Usage: `a admin_give @user <coins> [artifact name]`",
+          delete_after=10,
+      )
 
-    await ctx.defer()
+    new_achs = self._evaluate_achievements(player)
     await self._save_data(data)
-    await ctx.send(
-        f"✅ **Founder Grant Applied to {user.mention}:**\n" + "\n".join(logs)
-    )
+    msg = f"✅ **Owner Grant Applied to {user.mention}:**\n" + "\n".join(logs)
+    if new_achs:
+      msg += "\n🏅 **Unlocked:** " + ", ".join(a["name"] for a in new_achs)
+    await ctx.send(msg, delete_after=15)
 
-  @commands.hybrid_command(
-      name="admin_skip",
-      description="[Founder] Instantly fast-forward your current expedition to 24h",
-  )
-  @commands.has_permissions(administrator=True)
-  @app_commands.default_permissions(administrator=True)
+  @commands.command(name="admin_skip", hidden=True)
+  @commands.is_owner()
   async def admin_skip(self, ctx: commands.Context):
     data = self._load_saves()
     uid = str(ctx.author.id)
@@ -2002,36 +2498,258 @@ class MuseumGame(commands.Cog):
 
     if player["dig_start"] is None:
       return await ctx.send(
-          "❌ You don't have an active expedition. Use `a dig` or `/dig` first!"
+          "❌ You don't have an active expedition. Use `a dig` first!",
+          delete_after=10,
       )
 
     player["dig_start"] = (datetime.now() - timedelta(hours=24)).isoformat()
-
-    await ctx.defer()
     await self._save_data(data)
     await ctx.send(
         "⏩ **Time Warp Complete!** Your expedition is now at **24.0 hours**."
-        " Run `a claim` or `/claim` now!"
+        " Run `a claim` now!",
+        delete_after=12,
     )
 
-  @commands.hybrid_command(
-      name="admin_reset",
-      description="[Founder] Reset a user's museum progress",
-  )
-  @commands.has_permissions(administrator=True)
-  @app_commands.default_permissions(administrator=True)
+  @commands.command(name="admin_reset", hidden=True)
+  @commands.is_owner()
   async def admin_reset(self, ctx: commands.Context, user: discord.Member):
     data = self._load_saves()
     uid = str(user.id)
     if uid in data:
       del data[uid]
-      await ctx.defer()
       await self._save_data(data)
       await ctx.send(
-          f"🗑️ Reset all museum data for **{user.display_name}**."
+          f"🗑️ Reset all museum data for **{user.display_name}**.",
+          delete_after=12,
       )
     else:
-      await ctx.send("ℹ️ That user has no saved data yet.")
+      await ctx.send("ℹ️ That user has no saved data yet.", delete_after=10)
+
+
+# ==================== ACHIEVEMENTS & TITLE EQUIP VIEW ====================
+class TitleSelect(discord.ui.Select):
+
+  def __init__(self, parent_view: "TitleEquipView", player: dict):
+    self.parent_view = parent_view
+    unlocked_set = set(player.get("achievements", []))
+    equipped = player.get("equipped_title")
+
+    options = []
+    for ach in ACHIEVEMENTS:
+      if ach["id"] in unlocked_set:
+        options.append(
+            discord.SelectOption(
+                label=ach["title"],
+                value=ach["title"],
+                description=f"{ach['name']} • {ach['buff_text']}"[:100],
+                emoji=ach["icon"],
+                default=(equipped == ach["title"]),
+            )
+        )
+
+    if not options:
+      options.append(
+          discord.SelectOption(
+              label="No Titles unlocked yet", value="NONE", default=True
+          )
+      )
+
+    super().__init__(
+        placeholder="Select an unlocked Title to equip its buff...",
+        min_values=1,
+        max_values=1,
+        options=options[:25],
+        disabled=(len(unlocked_set) == 0),
+        row=0,
+    )
+
+  async def callback(self, interaction: discord.Interaction):
+    if str(interaction.user.id) != self.parent_view.uid:
+      return await interaction.response.send_message(
+          "❌ Run `a achievements` to manage your own Titles!", ephemeral=True
+      )
+    chosen = self.values[0]
+    if chosen == "NONE":
+      return await interaction.response.send_message(
+          "ℹ️ Unlock an achievement first to equip its Title.", ephemeral=True
+      )
+
+    data = self.parent_view.cog._load_saves()
+    player = self.parent_view.cog._get_player(self.parent_view.uid, data)
+    player["equipped_title"] = chosen
+    await self.parent_view.cog._save_data(data)
+
+    self.parent_view._rebuild_components()
+    await interaction.response.edit_message(
+        embed=self.parent_view.build_embed(interaction.user.display_name),
+        view=self.parent_view,
+    )
+
+
+class TitleEquipView(discord.ui.View):
+
+  def __init__(self, cog: MuseumGame, uid: str):
+    super().__init__(timeout=600)
+    self.cog = cog
+    self.uid = uid
+    self._rebuild_components()
+
+  def _rebuild_components(self):
+    self.clear_items()
+    data = self.cog._load_saves()
+    player = self.cog._get_player(self.uid, data)
+    self.add_item(TitleSelect(self, player))
+
+  def build_embed(self, display_name: str) -> discord.Embed:
+    data = self.cog._load_saves()
+    player = self.cog._get_player(self.uid, data)
+    unlocked_set = set(player.get("achievements", []))
+    buff = self.cog._get_active_title_buff(player)
+
+    lines = []
+    for ach in ACHIEVEMENTS:
+      is_done = ach["id"] in unlocked_set
+      status = "✅" if is_done else "🔒"
+      lines.append(
+          f"{status} {ach['icon']} **{ach['name']}** → Title:"
+          f" **`{ach['title']}`**\n"
+          f"   *{ach['desc']}* • Buff: **{ach['buff_text']}**"
+      )
+
+    embed = discord.Embed(
+        title=f"🏅 Achievements & Titles — {display_name}",
+        description=(
+            f"Unlocked: **{len(unlocked_set)} / {len(ACHIEVEMENTS)}**\n"
+            f"🏷️ **Currently Equipped:** `{buff['title']}` —"
+            f" **{buff['text']}**\n"
+            "*Use the dropdown below to switch your active Title buff.*"
+        ),
+        color=discord.Color.gold(),
+    )
+    embed.add_field(
+        name="📜 Milestone List",
+        value="\n".join(lines),
+        inline=False,
+    )
+    return embed
+
+
+# ==================== SERVER LEADERBOARD VIEW ====================
+class LeaderboardView(discord.ui.View):
+
+  def __init__(self, cog: MuseumGame, uid: str):
+    super().__init__(timeout=600)
+    self.cog = cog
+    self.uid = uid
+    self.sort_by = "coins"
+
+  async def _check_owner(self, interaction: discord.Interaction) -> bool:
+    if str(interaction.user.id) != self.uid:
+      await interaction.response.send_message(
+          "❌ Run `a top` to open your own leaderboard view!", ephemeral=True
+      )
+      return False
+    return True
+
+  async def build_embed(self, guild: discord.Guild | None) -> discord.Embed:
+    data = self.cog._load_saves()
+    total_pool = max(1, len(self.cog.artifact_pool))
+
+    rows = []
+    for uid_str, raw_p in data.items():
+      if not isinstance(raw_p, dict):
+        continue
+      p = self.cog._get_player(uid_str, data)
+      coins = p.get("coins", 0)
+      comp_count = len(p.get("completed", []))
+      hourly = self.cog._calculate_hourly_income(p)
+      title = p.get("equipped_title") or "Curator"
+      rows.append({
+          "uid": uid_str,
+          "coins": coins,
+          "comp": comp_count,
+          "hourly": hourly,
+          "title": title,
+      })
+
+    if self.sort_by == "collection":
+      rows.sort(key=lambda r: (r["comp"], r["coins"]), reverse=True)
+      header = "📚 Top Collection Completion"
+    elif self.sort_by == "income":
+      rows.sort(key=lambda r: (r["hourly"], r["coins"]), reverse=True)
+      header = "📈 Top Hourly Museum Revenue"
+    else:
+      rows.sort(key=lambda r: (r["coins"], r["comp"]), reverse=True)
+      header = "💰 Top Richest Curators (Coins)"
+
+    medals = ["🥇", "🥈", "🥉"]
+    lines = []
+    for idx, r in enumerate(rows[:10]):
+      rank_badge = medals[idx] if idx < 3 else f"`#{idx + 1}`"
+      name_str = f"<@{r['uid']}>"
+      if guild:
+        member = guild.get_member(int(r["uid"]))
+        if member:
+          name_str = f"**{member.display_name}**"
+
+      if self.sort_by == "collection":
+        pct = r["comp"] / total_pool * 100
+        stat_str = f"**{r['comp']}/{total_pool}** ({pct:.1f}%)"
+      elif self.sort_by == "income":
+        stat_str = f"**{r['hourly']:,} Coins/hr**"
+      else:
+        stat_str = f"**{r['coins']:,} Coins**"
+
+      lines.append(
+          f"{rank_badge} {name_str} `[{r['title']}]` — {stat_str}"
+      )
+
+    embed = discord.Embed(
+        title=f"🏆 Multiverse Museum Leaderboard — {header}",
+        description="\n".join(lines) or "_No curator profiles recorded yet._",
+        color=discord.Color.gold(),
+    )
+    embed.set_footer(text="Switch categories below • Earn Titles via 'a ach'")
+    return embed
+
+  @discord.ui.button(
+      label="Coins", style=discord.ButtonStyle.primary, emoji="💰"
+  )
+  async def sort_coins(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await self._check_owner(interaction):
+      return
+    self.sort_by = "coins"
+    await interaction.response.edit_message(
+        embed=await self.build_embed(interaction.guild), view=self
+    )
+
+  @discord.ui.button(
+      label="Collection", style=discord.ButtonStyle.success, emoji="📚"
+  )
+  async def sort_collection(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await self._check_owner(interaction):
+      return
+    self.sort_by = "collection"
+    await interaction.response.edit_message(
+        embed=await self.build_embed(interaction.guild), view=self
+    )
+
+  @discord.ui.button(
+      label="Hourly Income", style=discord.ButtonStyle.secondary, emoji="📈"
+  )
+  async def sort_income(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await self._check_owner(interaction):
+      return
+    self.sort_by = "income"
+    await interaction.response.edit_message(
+        embed=await self.build_embed(interaction.guild), view=self
+    )
 
 
 # ==================== ITEM INDEX HUB + MODAL SEARCH + SECTION BROWSER ====================
@@ -2057,7 +2775,9 @@ class IndexSearchModal(discord.ui.Modal, title="Search Item Index"):
           f"❌ No index entry found matching **`{q}`**.", ephemeral=True
       )
     if len(matches) == 1:
-      detail_embed, dfile = self.cog.build_entry_detail_embed_and_file(matches[0])
+      detail_embed, dfile = self.cog.build_entry_detail_embed_and_file(
+          matches[0]
+      )
       if dfile:
         return await interaction.response.send_message(
             embed=detail_embed, file=dfile, ephemeral=True
@@ -2142,7 +2862,9 @@ class IndexHubView(discord.ui.View):
   ):
     if not await self._check_owner(interaction):
       return
-    view = GameIndexView(self.cog, self.uid, category="weapons", game_filter="ALL", page=0)
+    view = GameIndexView(
+        self.cog, self.uid, category="weapons", game_filter="ALL", page=0
+    )
     view.message = interaction.message
     await interaction.response.edit_message(embed=view.build_embed(), view=view)
 
@@ -2157,7 +2879,9 @@ class IndexHubView(discord.ui.View):
   ):
     if not await self._check_owner(interaction):
       return
-    view = GameIndexView(self.cog, self.uid, category="sets", game_filter="ALL", page=0)
+    view = GameIndexView(
+        self.cog, self.uid, category="sets", game_filter="ALL", page=0
+    )
     view.message = interaction.message
     await interaction.response.edit_message(embed=view.build_embed(), view=view)
 
@@ -2172,7 +2896,9 @@ class IndexHubView(discord.ui.View):
   ):
     if not await self._check_owner(interaction):
       return
-    view = GameIndexView(self.cog, self.uid, category="characters", game_filter="ALL", page=0)
+    view = GameIndexView(
+        self.cog, self.uid, category="characters", game_filter="ALL", page=0
+    )
     view.message = interaction.message
     await interaction.response.edit_message(embed=view.build_embed(), view=view)
 
@@ -2202,7 +2928,10 @@ class SearchResultSelect(discord.ui.Select):
           discord.SelectOption(
               label=entry["name"][:100],
               value=str(idx),
-              description=f"{entry.get('type', 'Item')} • {rarity} • {entry.get('game', '?')}"[:100],
+              description=(
+                  f"{entry.get('type', 'Item')} • {rarity} •"
+                  f" {entry.get('game', '?')}"
+              )[:100],
               emoji=emoji,
               default=(idx == parent_view.selected_idx),
           )
@@ -2229,7 +2958,9 @@ class SearchResultSelect(discord.ui.Select):
 
 class IndexSearchResultView(discord.ui.View):
 
-  def __init__(self, cog: MuseumGame, uid: str, query: str, matches: list[dict]):
+  def __init__(
+      self, cog: MuseumGame, uid: str, query: str, matches: list[dict]
+  ):
     super().__init__(timeout=900)
     self.cog = cog
     self.uid = uid
@@ -2282,10 +3013,13 @@ class IndexSearchResultView(discord.ui.View):
   def build_embed(self) -> discord.Embed:
     lines = []
     for idx, entry in enumerate(self.matches[:12]):
-      r_emoji = TIER_CONFIG.get(entry.get("rarity", "Common"), TIER_CONFIG["Common"])["emoji"]
+      r_emoji = TIER_CONFIG.get(
+          entry.get("rarity", "Common"), TIER_CONFIG["Common"]
+      )["emoji"]
       pointer = "👉 " if idx == self.selected_idx else "• "
       lines.append(
-          f"{pointer}{r_emoji} **{entry['name']}** `[{entry['game']}]` *({entry['type']})*"
+          f"{pointer}{r_emoji} **{entry['name']}** `[{entry['game']}]`"
+          f" *({entry['type']})*"
       )
 
     embed = discord.Embed(
@@ -2293,7 +3027,9 @@ class IndexSearchResultView(discord.ui.View):
         description="\n".join(lines),
         color=discord.Color.green(),
     )
-    embed.set_footer(text="Select a result above and press View to inspect image & description")
+    embed.set_footer(
+        text="Select a result above and press View to inspect image & description"
+    )
     return embed
 
   async def _on_view(self, interaction: discord.Interaction):
@@ -2330,7 +3066,6 @@ class IndexSearchResultView(discord.ui.View):
 
 
 class IndexTierSelect(discord.ui.Select):
-  """Menu chọn thẳng Tier để không phải bấm xoay vòng nhiều lần."""
 
   def __init__(self, parent_view: "GameIndexView"):
     self.parent_view = parent_view
@@ -2382,7 +3117,9 @@ class IndexItemSelect(discord.ui.Select):
       rarity = entry.get("rarity", "Common")
       emoji = TIER_CONFIG.get(rarity, TIER_CONFIG["Common"])["emoji"]
       label = entry["name"][:100]
-      owners_preview = ", ".join(entry.get("owners", [])[:2]) or entry.get("type", "Item")
+      owners_preview = ", ".join(entry.get("owners", [])[:2]) or entry.get(
+          "type", "Item"
+      )
       sub = f"{rarity} • {entry.get('game', '?')} • {owners_preview}"[:100]
       options.append(
           discord.SelectOption(
@@ -2724,10 +3461,77 @@ class GameIndexView(discord.ui.View):
       )
 
 
+# ==================== MUSEUM CONTROL + CUSTOM DISPLAY SELECTOR ====================
+class CustomDisplaySelect(discord.ui.Select):
+
+  def __init__(self, cog: MuseumGame, uid: str, player: dict):
+    self.cog = cog
+    self.uid = uid
+    max_slots = min(25, player["museum_lv"] + 2)
+    completed = player.get("completed", [])
+    displayed_set = set(player.get("displayed", []))
+
+    sorted_comp = sorted(
+        completed,
+        key=lambda n: TIER_ORDER.index(
+            cog.artifact_pool.get(n, {}).get("rarity", "Common")
+        ),
+        reverse=True,
+    )[:25]
+
+    options = []
+    for item_name in sorted_comp:
+      info = cog.artifact_pool.get(item_name, {})
+      rarity = info.get("rarity", "Common")
+      emoji = TIER_CONFIG.get(rarity, TIER_CONFIG["Common"])["emoji"]
+      owners = ", ".join(info.get("owners", [])[:2]) or "Archive"
+      options.append(
+          discord.SelectOption(
+              label=item_name[:100],
+              value=item_name[:100],
+              description=f"{rarity} • {info.get('game', '?')} • {owners}"[:100],
+              emoji=emoji,
+              default=(item_name in displayed_set),
+          )
+      )
+
+    super().__init__(
+        placeholder=f"Select up to {max_slots} artifact(s) to display...",
+        min_values=1,
+        max_values=min(max_slots, len(options)),
+        options=options,
+    )
+
+  async def callback(self, interaction: discord.Interaction):
+    if str(interaction.user.id) != self.uid:
+      return await interaction.response.send_message(
+          "❌ This is not your museum!", ephemeral=True
+      )
+    data = self.cog._load_saves()
+    player = self.cog._get_player(self.uid, data)
+    max_slots = player["museum_lv"] + 2
+
+    chosen = [v for v in self.values if v in player["completed"]][:max_slots]
+    player["displayed"] = chosen
+    new_synergy = self.cog._calculate_synergy(player["displayed"])
+    new_achs = self.cog._evaluate_achievements(player)
+    await self.cog._save_data(data)
+
+    msg = (
+        f"🖼️ Updated your exhibition with **{len(chosen)}/{max_slots}**"
+        f" artifact(s)! Current Synergy: **x{new_synergy}**."
+    )
+    if new_achs:
+      msg += "\n🏅 **New Achievement Unlocked:** " + ", ".join(
+          a["name"] for a in new_achs
+      )
+    await interaction.response.send_message(msg, ephemeral=True)
+
+
 class MuseumControlView(discord.ui.View):
 
   def __init__(self, cog: MuseumGame, uid: str):
-    super().__init__(timeout=90)
+    super().__init__(timeout=180)
     self.cog = cog
     self.uid = uid
 
@@ -2833,12 +3637,45 @@ class MuseumControlView(discord.ui.View):
     sorted_items = sorted(player["completed"], key=item_score, reverse=True)
     player["displayed"] = sorted_items[:max_slots]
     new_synergy = self.cog._calculate_synergy(player["displayed"])
+    new_achs = self.cog._evaluate_achievements(player)
 
     await interaction.response.defer(ephemeral=True)
     await self.cog._save_data(data)
-    await interaction.followup.send(
+    msg = (
         "✨ Displays auto-optimized for maximum character synergy & rarity!"
-        f" Your new multiplier is **x{new_synergy}**.",
+        f" Your new multiplier is **x{new_synergy}**."
+    )
+    if new_achs:
+      msg += "\n🏅 **New Achievement Unlocked:** " + ", ".join(
+          a["name"] for a in new_achs
+      )
+    await interaction.followup.send(msg, ephemeral=True)
+
+  @discord.ui.button(
+      label="Customize Displays",
+      style=discord.ButtonStyle.secondary,
+      emoji="🖼️",
+  )
+  async def customize_displays(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if str(interaction.user.id) != self.uid:
+      return await interaction.response.send_message(
+          "❌ This is not your museum!", ephemeral=True
+      )
+    data = self.cog._load_saves()
+    player = self.cog._get_player(self.uid, data)
+    if not player.get("completed"):
+      return await interaction.response.send_message(
+          "❌ Unlock at least 1 artifact first before customizing displays!",
+          ephemeral=True,
+      )
+
+    picker_view = discord.ui.View(timeout=120)
+    picker_view.add_item(CustomDisplaySelect(self.cog, self.uid, player))
+    await interaction.response.send_message(
+        "🖼️ Choose which restored artifacts to showcase in your Museum:",
+        view=picker_view,
         ephemeral=True,
     )
 
