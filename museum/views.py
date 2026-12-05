@@ -148,7 +148,7 @@ class EntrySelect(discord.ui.Select):
       disabled = False
 
     super().__init__(
-        placeholder="🃏 Select a card / relic to inspect...",
+        placeholder="🃏 Select an entry to inspect...",
         min_values=1,
         max_values=1,
         options=options[:25],
@@ -174,9 +174,11 @@ class EntrySelect(discord.ui.Select):
 
 class MuseumIndexView(discord.ui.View):
   SECTIONS = [
-      ("Weapons & Light Cones", "⚔️"),
-      ("Artifacts & Relics", "🛡️"),
       ("Characters", "👤"),
+      ("Light Cones", "🌟"),
+      ("Relics", "🛡️"),
+      ("Weapons", "⚔️"),
+      ("Artifacts", "🏺"),
   ]
   GAMES = ["ALL", "HSR", "GI", "WUWA", "ZZZ", "AE"]
 
@@ -262,14 +264,14 @@ class MuseumIndexView(discord.ui.View):
 
     if total == 0:
       embed = discord.Embed(
-          title=f"{sec_emoji} {sec_name} [{g_label} | {t_label}]",
+          title=f"{sec_emoji} {sec_name} Index [{g_label} | {t_label}]",
           description="No entries match this filter.",
           color=discord.Color.dark_grey(),
       )
       embed.set_footer(
           text=(
-              "Supports .png & .webp in images/<game>/lightcone/ • Tiers: ⚪ →"
-              " 🔴"
+              "Sections: Characters • Light Cones • Relics • Weapons •"
+              " Artifacts"
           )
       )
       return embed, []
@@ -285,8 +287,8 @@ class MuseumIndexView(discord.ui.View):
           title=f"{cfg['emoji']} {item['name']} [{item['game']}]",
           description=(
               f"📖 **Description / Effect:**\n*{item.get('lore') or cfg['lore']}*\n\n"
-              f"**Section:** `{item['section']}`\n"
-              "**Associated Wielder(s):**"
+              f"**Index Category:** `{item['section']}`\n"
+              "**Associated Character(s):**"
               f" *{item.get('subtitle', 'Universal')}*"
           ),
           color=cfg["color"],
@@ -311,8 +313,8 @@ class MuseumIndexView(discord.ui.View):
 
       embed.set_footer(
           text=(
-              "Supports .png & .webp in images/<game>/lightcone/ • Tiers: ⚪ →"
-              " 🔴"
+              f"Index: {sec_name} • Supports .png & .webp in"
+              " images/<game>/"
           )
       )
       return embed, files
@@ -325,12 +327,12 @@ class MuseumIndexView(discord.ui.View):
       lines.append(f"{ptr} {cfg['emoji']} **{it['name']}** `[{it['game']}]`{sub}")
 
     embed = discord.Embed(
-        title=f"{sec_emoji} {sec_name} [{g_label} | {t_label}]",
+        title=f"{sec_emoji} {sec_name} Index [{g_label} | {t_label}]",
         description=(
             f"Total: **{total}** • Game: `{g_label}` • Tier: `{t_label}` •"
-            f" Page **{self.page + 1}/{total_pages}**\nUse the **Tier** menu"
-            " to filter rarity, pick a card in the **Card** menu, then press"
-            " **View**."
+            f" Page **{self.page + 1}/{total_pages}**\nPress **Sections** to"
+            " switch between Characters, Light Cones, Relics, Weapons &"
+            " Artifacts."
         ),
         color=discord.Color.gold(),
     )
@@ -341,7 +343,7 @@ class MuseumIndexView(discord.ui.View):
     )
     embed.set_footer(
         text=(
-            "Supports .png & .webp in images/<game>/lightcone/ • Tiers: ⚪ → 🔴"
+            f"Index: {sec_name} • Supports .png & .webp in images/<game>/"
         )
     )
     return embed, []
