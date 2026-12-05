@@ -5,10 +5,13 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+
 # ==================== KEEP-ALIVE SERVER FOR RENDER / UPTIMEROBOT ====================
 async def _start_web_server():
   app = web.Application()
-  app.router.add_get("/", lambda request: web.Response(text="ASTRIX Bot is online!"))
+  app.router.add_get(
+      "/", lambda request: web.Response(text="ASTRIX Bot is online!")
+  )
   app.router.add_get("/health", lambda request: web.Response(text="OK"))
   runner = web.AppRunner(app)
   await runner.setup()
@@ -257,7 +260,15 @@ async def _send_character_lookup(
   )
   embed.set_image(url=f"attachment://{fname}")
   embed.set_footer(text=f"ASTRIX Database • {game_title}")
-  await ctx.send(embed=embed, file=file_obj)
+
+  try:
+    await ctx.send(embed=embed, file=file_obj)
+  except discord.Forbidden:
+    await ctx.send(
+        "❌ Missing **Attach Files** or **Embed Links** permission in this"
+        " channel.",
+        delete_after=15,
+    )
 
 
 # ==================== PER-GAME LOOKUP COMMANDS (PREFIX + SLASH) ====================
