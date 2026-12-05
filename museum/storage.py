@@ -1,0 +1,69 @@
+import base64
+import json
+import os
+import shutil
+import aiohttp
+
+
+class SaveStorage:
+
+  def __init__(self, save_file: str = "museum_saves.json"):
+    self.save_file = save_file
+    self.backup_file = f"{save_file}.bak"
+    self.github_token = os.getenv("GITHUB_TOKEN") or os.getenv("astrix_save")
+    self.github_repo = os.getenv("GITHUB_REPO", "")
+
+  def load(self) -> dict:
+    for path in (self.save_file, self.backup_file):
+      if os.path.exists(path):
+        try:
+          with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            if isinstance(data, dict):
+              return data
+        except Exception as e:
+          print(f"[Storage Load Warning {path}]: {e}")
+    return {}
+
+  async def save(self, data: dict):
+    if not isinstance(data, dict):
+      print("[Storage Save Aborted]: data is not a dict.")
+      return
+
+    if os.path.exists(self.save_file):
+      try:
+        shutil.copy2(self.save_file, self.backup_file)
+      except Exception as e:
+        print(f"[Storage Backup Warning]: {e}")
+
+    tmp_file = f"{self.save_file}.tmp"
+    serialized = json.dumps(data, ensure_ascii=False, indent=2)
+    with open(tmp_file, "w", encoding="utf-8") as f:
+      f.write(serialized)
+    os.replace(tmp_file, self.save_file)
+
+    if self.github_token and self.github_repo:
+      url = f"https://api.github.com/repos/{self.github_repo}/contents/{self.save_file}"
+      headers = {
+          "Authorization": f"token {self.github_token}",
+          "Accept": "application/vnd.github.v3+json",
+      }
+      try:
+        async with aiohttp.ClientSession() as session:
+          sha = None
+          async with session.get(url, headers=headers) as resp:
+            if resp.status == 200:
+              sha = (await resp.json()).get("sha")
+          encoded = base64.b64encode(serialized.encode("utf-8")).decode("utf-8")
+          payload = {
+              "message": "Update museum_saves.json (auto-backup)",
+              "content": encoded,
+          }
+          if sha:
+            payload["sha"] = sha
+          async with session.put(url, headers=headers, json=payload) as put_resp:
+            if put_resp.status not in (200, 201):
+              txt = await put_resp.text()
+              print(f"[GitHub Sync Status {put_resp.status}]: {txt[:200]}")
+      except Exception as e:
+        print(f"[GitHub Sync Error]: {e}")
