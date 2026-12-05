@@ -3,15 +3,16 @@ from discord.ext import commands, tasks
 from discord import app_commands
 import json
 import os
+import re
 import random
 import time
 import asyncio
 import aiohttp
 import base64
-from datetime import datetime
+from datetime import datetime, timedelta
 
 # ==========================================
-# RARITY CONFIGURATION
+# TIER / RARITY CONFIGURATION
 # ==========================================
 RARITY_CONFIG = {
     "Common": {
@@ -19,6 +20,8 @@ RARITY_CONFIG = {
         "emoji": "⚪",
         "color": discord.Color.light_grey(),
         "value_bonus": 1.0,
+        "shards": 2,
+        "base_value": 100,
         "lore": "Standard field-issue relic recovered from outer sectors."
     },
     "Rare": {
@@ -26,6 +29,8 @@ RARITY_CONFIG = {
         "emoji": "🔵",
         "color": discord.Color.blue(),
         "value_bonus": 1.35,
+        "shards": 3,
+        "base_value": 200,
         "lore": "Distinguished combat artifact with notable tactical synergy."
     },
     "Epic": {
@@ -33,6 +38,8 @@ RARITY_CONFIG = {
         "emoji": "🟣",
         "color": discord.Color.purple(),
         "value_bonus": 1.6,
+        "shards": 4,
+        "base_value": 400,
         "lore": "High-demand signature gear wielded by fan-favorite heroes."
     },
     "Legendary": {
@@ -40,6 +47,8 @@ RARITY_CONFIG = {
         "emoji": "🟡",
         "color": discord.Color.gold(),
         "value_bonus": 2.0,
+        "shards": 5,
+        "base_value": 850,
         "lore": "Iconic meta-defining armament revered across the multiverse."
     },
     "Mythic": {
@@ -47,13 +56,15 @@ RARITY_CONFIG = {
         "emoji": "🔴",
         "color": discord.Color.red(),
         "value_bonus": 3.0,
+        "shards": 6,
+        "base_value": 1800,
         "lore": "Transcendent sovereign relic humming with primordial authority."
     }
 }
 
-# ==========================================
-# EXCAVATION GEODE STONES (GACHA STONES)
-# ==========================================
+TIER_ORDER = ["ALL", "Common", "Rare", "Epic", "Legendary", "Mythic"]
+GAME_ORDER = ["ALL", "GI", "HSR", "WUWA", "ZZZ", "AE"]
+
 GEODE_STONES = {
     "rough_stone": {
         "name": "Rough Excavation Stone",
@@ -84,70 +95,6 @@ GEODE_STONES = {
     }
 }
 
-# ==========================================
-# ARTIFACTS & SYNERGY SETS
-# ==========================================
-ARTIFACTS = {
-    "jade_abacus": {
-        "name": "Jade Abacus of Altruism",
-        "rarity": "Rare",
-        "set": "Xianzhou Fleet",
-        "shards_needed": 3,
-        "base_value": 150,
-        "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/7/7c/Curio_Jade_Abacus_of_Altruism.png",
-        "desc": "An intricate jade calculator charting the trajectory of the Xianzhou Alliance."
-    },
-    "gold_coin_discord": {
-        "name": "Gold Coin of Discord",
-        "rarity": "Epic",
-        "set": "Simulated Universe",
-        "shards_needed": 4,
-        "base_value": 350,
-        "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/4/4e/Curio_Gold_Coin_of_Discord.png",
-        "desc": "A gilded coin bringing unpredictable fortune inside the Simulated Universe."
-    },
-    "crown_of_the_mundane": {
-        "name": "Laurel Crown of Planar Shifts",
-        "rarity": "Epic",
-        "set": "Simulated Universe",
-        "shards_needed": 4,
-        "base_value": 400,
-        "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/2/25/Curio_Laurel_Crown_of_Planar_Shifts.png",
-        "desc": "A ceremonial wreath that turns narrow defeats into miraculous victories."
-    },
-    "rutilant_scepter": {
-        "name": "Scepter of the Sovereign",
-        "rarity": "Legendary",
-        "set": "Astral Vault",
-        "shards_needed": 5,
-        "base_value": 900,
-        "image": "https://static.wikia.nocookie.net/houkai-star-rail/images/a/a2/Curio_Robe_of_The_Beauty.png",
-        "desc": "A radiant scepter resonating with the authority of ancient rulers."
-    },
-    "tsaritsa_signet": {
-        "name": "Cryo Sovereign's Signet",
-        "rarity": "Mythic",
-        "set": "Astral Vault",
-        "shards_needed": 6,
-        "base_value": 2000,
-        "image": "https://static.wikia.nocookie.net/gensin-impact/images/d/d0/Item_Shivada_Jade_Gemstone.png",
-        "desc": "A supreme frost signet capable of freezing time itself."
-    }
-}
-
-SYNERGIES = {
-    "Simulated Universe": {
-        "required": ["gold_coin_discord", "crown_of_the_mundane"],
-        "bonus_multiplier": 1.25,
-        "desc": "+25% Museum Score when displaying the complete Simulated Universe set."
-    },
-    "Astral Vault": {
-        "required": ["rutilant_scepter", "tsaritsa_signet"],
-        "bonus_multiplier": 1.50,
-        "desc": "+50% Museum Score when displaying both Astral Vault relics."
-    }
-}
-
 TITLES = {
     "novice_digger": {
         "name": "Novice Excavator",
@@ -158,113 +105,281 @@ TITLES = {
     },
     "relic_curator": {
         "name": "Relic Curator",
-        "req_artifacts": 3,
+        "req_artifacts": 5,
         "luck_bonus": 0.05,
         "gold_bonus": 1.15,
         "desc": "+5% Rare Drop Luck | +15% Gold Gain"
     },
     "dao_sovereign": {
         "name": "Sovereign Curator",
-        "req_artifacts": 5,
+        "req_artifacts": 15,
         "luck_bonus": 0.10,
         "gold_bonus": 1.30,
         "desc": "+10% Rare Drop Luck | +30% Gold Gain"
     }
 }
 
-# ==========================================
-# 12 ACHIEVEMENTS (PAGINATED TO PREVENT 1024 CHAR ERROR)
-# ==========================================
 ACHIEVEMENTS = {
     "first_dig": {"name": "First Strike", "desc": "Excavate a dig site for the first time", "reward": 100},
     "dig_10": {"name": "Diligent Digger", "desc": "Complete 10 excavations", "reward": 250},
     "dig_50": {"name": "Master Geologist", "desc": "Complete 50 excavations", "reward": 800},
     "first_relic": {"name": "Curator's Debut", "desc": "Restore your first complete artifact", "reward": 200},
-    "collector_3": {"name": "Rising Collector", "desc": "Display 3 artifacts in your museum", "reward": 500},
-    "full_museum": {"name": "Grand Archivist", "desc": "Complete 100% of the artifact index", "reward": 2500},
+    "collector_5": {"name": "Rising Collector", "desc": "Display 5 artifacts in your museum", "reward": 500},
+    "collector_20": {"name": "Grand Archivist", "desc": "Display 20 artifacts in your museum", "reward": 2500},
     "first_stone": {"name": "Geode Breaker", "desc": "Crack open your first excavation stone", "reward": 150},
     "stone_15": {"name": "Master Appraiser", "desc": "Crack open 15 excavation stones", "reward": 700},
     "event_hunter": {"name": "Fever Hunter", "desc": "Dig during an active Multiverse Fever event", "reward": 400},
     "gacha_addict": {"name": "Supply Enthusiast", "desc": "Open 5 Astral Supply Crates", "reward": 450},
     "rich_curator": {"name": "Gilded Tycoon", "desc": "Hold at least 5,000 Gold at once", "reward": 1000},
-    "synergy_master": {"name": "Resonance Master", "desc": "Activate at least 1 Synergy set bonus", "reward": 600}
+    "synergy_master": {"name": "Resonance Master", "desc": "Activate at least 1 Game Synergy bonus", "reward": 600}
 }
 
 
-# ==========================================
-# SAFE FIELD HELPER (PREVENTS 50035 / >1024 CHARS)
-# ==========================================
+def slugify_asset(name: str) -> str:
+    return re.sub(r"[^a-zA-Z0-9]+", "_", name.strip().lower()).strip("_")
+
+
 def add_safe_fields(embed: discord.Embed, field_name: str, lines: list[str], inline: bool = False):
     if not lines:
         embed.add_field(name=field_name, value="*None*", inline=inline)
         return
-
-    chunks = []
-    current_chunk = ""
+    chunks, current = [], ""
     for line in lines:
-        if len(current_chunk) + len(line) + 1 > 980:
-            chunks.append(current_chunk)
-            current_chunk = line
+        if len(current) + len(line) + 1 > 980:
+            chunks.append(current)
+            current = line
         else:
-            current_chunk = f"{current_chunk}\n{line}" if current_chunk else line
-
-    if current_chunk:
-        chunks.append(current_chunk)
-
+            current = f"{current}\n{line}" if current else line
+    if current:
+        chunks.append(current)
     for idx, chunk in enumerate(chunks):
-        name = field_name if idx == 0 else f"{field_name} ({idx + 1})"
-        embed.add_field(name=name, value=chunk, inline=inline)
+        embed.add_field(name=field_name if idx == 0 else f"{field_name} ({idx + 1})", value=chunk, inline=inline)
 
 
 # ==========================================
-# PAGINATORS FOR INDEX & ACHIEVEMENTS
+# SEARCH MODAL & MASTER INDEX VIEW
 # ==========================================
-class IndexPaginator(discord.ui.View):
-    def __init__(self, user_id: int, artifact_keys: list):
-        super().__init__(timeout=120)
+class IndexSearchModal(discord.ui.Modal, title="Search Artifact / Weapon Index"):
+    query_input = discord.ui.TextInput(
+        label="Name or Wielder",
+        placeholder="e.g. Sunday, Why Does the Ocean Sing, Furina...",
+        required=True,
+        max_length=60
+    )
+
+    def __init__(self, view: "MasterIndexView"):
+        super().__init__()
+        self.index_view = view
+
+    async def on_submit(self, interaction: discord.Interaction):
+        q = self.query_input.value.strip().lower()
+        filtered = self.index_view.get_filtered_items()
+        found_idx = next(
+            (i for i, it in enumerate(filtered) if q in it["name"].lower() or q in it.get("owners_str", "").lower()),
+            None
+        )
+        if found_idx is None:
+            return await interaction.response.send_message(
+                f"🔍 No entry matching **`{self.query_input.value}`** in current filter.",
+                ephemeral=True
+            )
+        self.index_view.page = found_idx // self.index_view.per_page
+        self.index_view.cursor = found_idx % self.index_view.per_page
+        self.index_view.detail_mode = False
+        await interaction.response.edit_message(embed=self.index_view.build_embed(), view=self.index_view)
+
+
+class MasterIndexView(discord.ui.View):
+    def __init__(self, cog: "MuseumGame", user_id: int):
+        super().__init__(timeout=180)
+        self.cog = cog
         self.user_id = user_id
-        self.artifact_keys = artifact_keys
-        self.current_page = 0
+        self.sections = ["Weapons & Light Cones", "Relics & Sets", "Characters"]
+        self.section_idx = 0
+        self.game_idx = 0
+        self.tier_idx = 0
+        self.page = 0
+        self.cursor = 0
+        self.per_page = 12
+        self.detail_mode = False
+        self._sync_button_labels()
 
-    def create_embed(self) -> discord.Embed:
-        key = self.artifact_keys[self.current_page]
-        item = ARTIFACTS[key]
-        rarity = item["rarity"]
-        cfg = RARITY_CONFIG[rarity]
+    def _sync_button_labels(self):
+        self.game_btn.label = f"Game: {GAME_ORDER[self.game_idx]}"
+        self.tier_btn.label = f"Tier: {TIER_ORDER[self.tier_idx]}"
+        self.view_btn.label = "Back to List" if self.detail_mode else "View"
+
+    def get_filtered_items(self) -> list[dict]:
+        sec = self.sections[self.section_idx]
+        g_filter = GAME_ORDER[self.game_idx]
+        t_filter = TIER_ORDER[self.tier_idx]
+
+        items = [it for it in self.cog.catalog.values() if it["section"] == sec]
+        if g_filter != "ALL":
+            items = [it for it in items if it["game"].upper() == g_filter]
+        if t_filter != "ALL":
+            items = [it for it in items if it["rarity"] == t_filter]
+        items.sort(key=lambda x: x["name"], reverse=True)
+        return items
+
+    def build_embed(self) -> discord.Embed:
+        items = self.get_filtered_items()
+        sec_name = self.sections[self.section_idx]
+        g_label = GAME_ORDER[self.game_idx]
+        t_label = TIER_ORDER[self.tier_idx]
+        total = len(items)
+        total_pages = max(1, (total + self.per_page - 1) // self.per_page)
+        self.page = min(self.page, total_pages - 1)
+
+        if total == 0:
+            embed = discord.Embed(
+                title=f"⚔️ {sec_name} [{g_label} | {t_label}]",
+                description="No entries match this filter.",
+                color=discord.Color.dark_grey()
+            )
+            embed.set_footer(text="Supports .png & .webp in images/<game>/ • Tiers: ⚪ → 🔴")
+            return embed
+
+        start = self.page * self.per_page
+        page_items = items[start:start + self.per_page]
+        self.cursor = min(self.cursor, len(page_items) - 1)
+
+        if self.detail_mode:
+            selected = page_items[self.cursor]
+            cfg = RARITY_CONFIG[selected["rarity"]]
+            embed = discord.Embed(
+                title=f"{cfg['emoji']} {selected['name']} [{selected['game'].upper()}]",
+                description=(
+                    f"*{selected.get('desc') or cfg['lore']}*\n\n"
+                    f"**Section:** `{selected['section']}`\n"
+                    f"**Wielders / Associated:** *{selected.get('owners_str', 'Universal')}*"
+                ),
+                color=cfg["color"]
+            )
+            embed.add_field(name="Tier / Rarity", value=f"**{selected['rarity']}**", inline=True)
+            embed.add_field(name="Shards Needed", value=f"**{cfg['shards']}** shards", inline=True)
+            embed.add_field(
+                name="Museum Value",
+                value=f"🪙 **{int(cfg['base_value'] * cfg['value_bonus'])}** pts",
+                inline=True
+            )
+            embed.add_field(name="Artifact ID", value=f"`{selected['id']}`", inline=False)
+            if selected.get("image"):
+                embed.set_image(url=selected["image"])
+            embed.set_footer(text=f"Use 'a restore {selected['id']}' • Supports .png & .webp in images/<game>/")
+            return embed
+
+        lines = []
+        for idx, it in enumerate(page_items):
+            cfg = RARITY_CONFIG[it["rarity"]]
+            pointer = "👉" if idx == self.cursor else "•"
+            owners = f" — *{it['owners_str']}*" if it.get("owners_str") else ""
+            lines.append(f"{pointer} {cfg['emoji']} **{it['name']}** `[{it['game'].upper()}]`{owners}")
 
         embed = discord.Embed(
-            title=f"{cfg['emoji']} {item['name']}",
-            description=f"*{item['desc']}*\n\n> {cfg['lore']}",
-            color=cfg["color"]
+            title=f"⚔️ {sec_name} [{g_label} | {t_label}]",
+            description=(
+                f"Total: **{total}** • Game: `{g_label}` • Tier: `{t_label}` • Page **{self.page + 1}/{total_pages}**\n"
+                f"*Pick a Tier or entry below and press **View**, or press 🔍 **Search** to jump by name.*"
+            ),
+            color=discord.Color.gold()
         )
-        embed.add_field(name="Rarity", value=f"**{rarity}**", inline=True)
-        embed.add_field(name="Synergy Set", value=f"`{item['set']}`", inline=True)
-        embed.add_field(name="Shards Needed", value=f"**{item['shards_needed']}** shards", inline=True)
-        embed.add_field(
-            name="Museum Value",
-            value=f"🪙 **{int(item['base_value'] * cfg['value_bonus'])}** pts",
-            inline=True
-        )
-        if item.get("image"):
-            embed.set_thumbnail(url=item["image"])
-        embed.set_footer(text=f"Page {self.current_page + 1}/{len(self.artifact_keys)} • ID: {key} | Use 'a restore {key}'")
+        end_num = start + len(page_items)
+        add_safe_fields(embed, f"📜 Entries ({start + 1}–{end_num} of {total})", lines)
+        embed.set_footer(text="Supports .png & .webp in images/<game>/ • Tiers: ⚪ → 🔴")
         return embed
 
-    @discord.ui.button(label="◀ Prev", style=discord.ButtonStyle.secondary)
-    async def prev_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+    async def _guard(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.user_id:
-            return await interaction.response.send_message("You cannot control someone else's menu!", ephemeral=True)
-        self.current_page = (self.current_page - 1) % len(self.artifact_keys)
-        await interaction.response.edit_message(embed=self.create_embed(), view=self)
+            await interaction.response.send_message("You cannot control someone else's Index menu!", ephemeral=True)
+            return False
+        return True
 
-    @discord.ui.button(label="Next ▶", style=discord.ButtonStyle.secondary)
-    async def next_button(self, interaction: discord.Interaction, button: discord.ui.Button):
-        if interaction.user.id != self.user_id:
-            return await interaction.response.send_message("You cannot control someone else's menu!", ephemeral=True)
-        self.current_page = (self.current_page + 1) % len(self.artifact_keys)
-        await interaction.response.edit_message(embed=self.create_embed(), view=self)
+    @discord.ui.button(label="Sections", emoji="📚", style=discord.ButtonStyle.secondary, row=0)
+    async def sections_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if not await self._guard(interaction):
+            return
+        self.section_idx = (self.section_idx + 1) % len(self.sections)
+        self.page = 0
+        self.cursor = 0
+        self.detail_mode = False
+        self._sync_button_labels()
+        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+    @discord.ui.button(label="Search", emoji="🔍", style=discord.ButtonStyle.success, row=0)
+    async def search_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if not await self._guard(interaction):
+            return
+        await interaction.response.send_modal(IndexSearchModal(self))
+
+    @discord.ui.button(label="Game: ALL", emoji="🌐", style=discord.ButtonStyle.secondary, row=0)
+    async def game_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if not await self._guard(interaction):
+            return
+        self.game_idx = (self.game_idx + 1) % len(GAME_ORDER)
+        self.page = 0
+        self.cursor = 0
+        self.detail_mode = False
+        self._sync_button_labels()
+        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+    @discord.ui.button(label="Tier: ALL", emoji="🎯", style=discord.ButtonStyle.secondary, row=0)
+    async def tier_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if not await self._guard(interaction):
+            return
+        self.tier_idx = (self.tier_idx + 1) % len(TIER_ORDER)
+        self.page = 0
+        self.cursor = 0
+        self.detail_mode = False
+        self._sync_button_labels()
+        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+    @discord.ui.button(label="Prev", emoji="◀️", style=discord.ButtonStyle.secondary, row=1)
+    async def prev_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if not await self._guard(interaction):
+            return
+        total = len(self.get_filtered_items())
+        total_pages = max(1, (total + self.per_page - 1) // self.per_page)
+        self.page = (self.page - 1) % total_pages
+        self.cursor = 0
+        self.detail_mode = False
+        self._sync_button_labels()
+        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+    @discord.ui.button(label="Next", emoji="▶️", style=discord.ButtonStyle.secondary, row=1)
+    async def next_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if not await self._guard(interaction):
+            return
+        total = len(self.get_filtered_items())
+        total_pages = max(1, (total + self.per_page - 1) // self.per_page)
+        self.page = (self.page + 1) % total_pages
+        self.cursor = 0
+        self.detail_mode = False
+        self._sync_button_labels()
+        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+    @discord.ui.button(label="Next Entry", emoji="🔽", style=discord.ButtonStyle.secondary, row=1)
+    async def cursor_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if not await self._guard(interaction):
+            return
+        items = self.get_filtered_items()
+        start = self.page * self.per_page
+        count_on_page = max(1, len(items[start:start + self.per_page]))
+        self.cursor = (self.cursor + 1) % count_on_page
+        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+    @discord.ui.button(label="View", emoji="🖼️", style=discord.ButtonStyle.primary, row=1)
+    async def view_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if not await self._guard(interaction):
+            return
+        self.detail_mode = not self.detail_mode
+        self._sync_button_labels()
+        await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
 
+# ==========================================
+# ACHIEVEMENTS PAGINATOR (6 PER PAGE)
+# ==========================================
 class AchievementPaginator(discord.ui.View):
     def __init__(self, user_id: int, unlocked_ids: list):
         super().__init__(timeout=120)
@@ -278,7 +393,6 @@ class AchievementPaginator(discord.ui.View):
     def create_embed(self) -> discord.Embed:
         start = self.current_page * self.per_page
         slice_items = self.ach_items[start:start + self.per_page]
-
         lines = []
         for aid, info in slice_items:
             icon = "✅" if aid in self.unlocked_ids else "🔒"
@@ -307,24 +421,189 @@ class AchievementPaginator(discord.ui.View):
 
 
 # ==========================================
-# MAIN COG: MUSEUM & MULTIVERSE FEVER EVENTS
+# MAIN COG CLASS: MuseumGame (WITH GOD-MODE & _global_event)
 # ==========================================
-class MuseumCog(commands.Cog):
+class MuseumGame(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
         self.data_file = "museum_data.json"
         self.data = self._load_saves()
+        self.catalog: dict[str, dict] = {}
         self.event_channel_id = int(os.getenv("EVENT_CHANNEL_ID", "0"))
 
         self.github_token = os.getenv("GITHUB_TOKEN")
         self.github_repo = os.getenv("GITHUB_REPO")
         self.github_path = os.getenv("GITHUB_DATA_PATH", "museum_data.json")
+        self.github_raw_base = os.getenv(
+            "GITHUB_RAW_BASE",
+            "https://raw.githubusercontent.com/your-username/astrix-data/main"
+        ).rstrip("/")
 
         self.random_event_loop.start()
 
     def cog_unload(self):
         self.random_event_loop.cancel()
 
+    # ==========================================
+    # INTERNAL EVENT HELPERS (MATCHING _global_event SCHEMA)
+    # ==========================================
+    def _get_active_event(self, data: dict) -> dict | None:
+        """Return active global event dict if not expired, else None."""
+        ev = data.get("_global_event")
+        if not isinstance(ev, dict):
+            return None
+        ends_at_str = ev.get("ends_at")
+        if not ends_at_str:
+            return None
+        try:
+            ends_at = datetime.fromisoformat(ends_at_str)
+        except ValueError:
+            return None
+        if datetime.now() >= ends_at:
+            data["_global_event"] = None
+            self._save_data()
+            return None
+        rem = ends_at - datetime.now()
+        hrs, rem_sec = divmod(int(rem.total_seconds()), 3600)
+        mins, _ = divmod(rem_sec, 60)
+        return {
+            "name": ev.get("name", "Multiverse Fever"),
+            "multiplier": float(ev.get("multiplier", 2.0)),
+            "ends_at": ends_at_str,
+            "time_left": f"{hrs}h {mins}m"
+        }
+
+    async def _set_global_event(self, multiplier: float, hours: float, name: str = "Multiverse Fever") -> str:
+        ends_at = datetime.now() + timedelta(hours=hours)
+        self.data["_global_event"] = {
+            "name": name,
+            "multiplier": multiplier,
+            "ends_at": ends_at.isoformat()
+        }
+        self._save_data()
+        return f"**{name}** (`{multiplier}x` rewards) is active for **{hours}h**!"
+
+    @tasks.loop(minutes=45)
+    async def random_event_loop(self):
+        if self._get_active_event(self.data):
+            return
+        if random.random() < 0.35:
+            ev_name = random.choice(["Multiverse Fever", "Astral Vein Surge", "Sovereign Relic Rush"])
+            msg = await self._set_global_event(multiplier=2.0, hours=0.5, name=ev_name)
+            channel = self.bot.get_channel(self.event_channel_id) if self.event_channel_id else None
+            if not channel:
+                for guild in self.bot.guilds:
+                    if guild.system_channel and guild.system_channel.permissions_for(guild.me).send_messages:
+                        channel = guild.system_channel
+                        break
+            if channel:
+                embed = discord.Embed(
+                    title=f"🌋 RANDOM SERVER EVENT: {ev_name}!",
+                    description=(
+                        f"{msg}\n"
+                        "• **2x Gold** & **50% faster** dig cooldown (`a dig`)\n"
+                        "• **100% Excavation Stone drop rate** on every dig!\n"
+                        "• Crack stones with `a stone` to gacha rare relics!"
+                    ),
+                    color=discord.Color.orange()
+                )
+                await channel.send(embed=embed)
+
+    @random_event_loop.before_loop
+    async def before_random_event(self):
+        await self.bot.wait_until_ready()
+        if not self.catalog:
+            await self.build_catalog_from_games()
+
+    # ==========================================
+    # CATALOG BUILDER FROM ALL 5 GAMES
+    # ==========================================
+    async def build_catalog_from_games(self):
+        self.catalog.clear()
+        weapons_map: dict[str, dict] = {}
+        sets_map: dict[str, dict] = {}
+
+        for gkey in ("gi", "hsr", "wuwa", "zzz", "ae"):
+            roster = await self.bot.load_game_data(gkey)
+            for char in roster:
+                cname = char.get("name", "Unknown")
+                crarity = int(char.get("rarity", 5)) if str(char.get("rarity", "5")).isdigit() else 5
+                c_tier = "Mythic" if crarity >= 5 else "Legendary"
+                c_slug = slugify_asset(cname)
+                c_img = char.get("image") or f"{self.github_raw_base}/images/{gkey}/{c_slug}.png"
+
+                cid = f"{gkey}_char_{c_slug}"
+                self.catalog[cid] = {
+                    "id": cid,
+                    "name": cname,
+                    "game": gkey,
+                    "section": "Characters",
+                    "rarity": c_tier,
+                    "owners_str": f"{char.get('element', '')} • {char.get('path') or char.get('weaponType') or ''}".strip(" •"),
+                    "image": c_img,
+                    "desc": char.get("title") or f"{crarity}★ playable character from {gkey.upper()}."
+                }
+
+                for idx, wname in enumerate(char.get("weapons", [])):
+                    wslug = slugify_asset(wname)
+                    wid = f"{gkey}_wpn_{wslug}"
+                    if idx == 0 and crarity >= 5:
+                        wtier = "Mythic"
+                    elif idx == 1:
+                        wtier = "Legendary"
+                    elif idx == 2:
+                        wtier = "Epic"
+                    else:
+                        wtier = "Rare"
+
+                    if wid not in weapons_map:
+                        weapons_map[wid] = {
+                            "id": wid,
+                            "name": wname,
+                            "game": gkey,
+                            "section": "Weapons & Light Cones",
+                            "rarity": wtier,
+                            "owners": [cname],
+                            "image": f"{self.github_raw_base}/images/{gkey}/{wslug}.png",
+                            "desc": f"Signature / recommended armament in {gkey.upper()}."
+                        }
+                    else:
+                        if cname not in weapons_map[wid]["owners"]:
+                            weapons_map[wid]["owners"].append(cname)
+                        if TIER_ORDER.index(wtier) > TIER_ORDER.index(weapons_map[wid]["rarity"]):
+                            weapons_map[wid]["rarity"] = wtier
+
+                for s_obj in char.get("sets", []):
+                    sname = s_obj.get("name", "") if isinstance(s_obj, dict) else str(s_obj)
+                    if not sname:
+                        continue
+                    sslug = slugify_asset(sname)
+                    sid = f"{gkey}_set_{sslug}"
+                    if sid not in sets_map:
+                        sets_map[sid] = {
+                            "id": sid,
+                            "name": sname,
+                            "game": gkey,
+                            "section": "Relics & Sets",
+                            "rarity": "Epic",
+                            "owners": [cname],
+                            "image": f"{self.github_raw_base}/images/{gkey}/{sslug}.png",
+                            "desc": f"Artifact / Relic set from {gkey.upper()}."
+                        }
+                    elif cname not in sets_map[sid]["owners"]:
+                        sets_map[sid]["owners"].append(cname)
+
+        for wid, wdata in weapons_map.items():
+            wdata["owners_str"] = ", ".join(wdata["owners"][:3]) + ("..." if len(wdata["owners"]) > 3 else "")
+            self.catalog[wid] = wdata
+
+        for sid, sdata in sets_map.items():
+            sdata["owners_str"] = ", ".join(sdata["owners"][:3]) + ("..." if len(sdata["owners"]) > 3 else "")
+            self.catalog[sid] = sdata
+
+    # ==========================================
+    # DATA PERSISTENCE & GITHUB SYNC
+    # ==========================================
     def _load_saves(self) -> dict:
         if os.path.exists(self.data_file):
             try:
@@ -334,7 +613,7 @@ class MuseumCog(commands.Cog):
                         return data
             except Exception:
                 pass
-        return {"users": {}, "global_event": None}
+        return {"users": {}, "_global_event": None}
 
     def _save_data(self):
         with open(self.data_file, "w", encoding="utf-8") as f:
@@ -355,13 +634,11 @@ class MuseumCog(commands.Cog):
                     if resp.status == 200:
                         res_json = await resp.json()
                         sha = res_json.get("sha")
-
                 content_str = json.dumps(self.data, ensure_ascii=False, indent=2)
                 encoded_content = base64.b64encode(content_str.encode("utf-8")).decode("utf-8")
                 payload = {"message": "Auto-sync museum data", "content": encoded_content}
                 if sha:
                     payload["sha"] = sha
-
                 async with session.put(url, headers=headers, json=payload) as _:
                     pass
         except Exception as e:
@@ -388,87 +665,26 @@ class MuseumCog(commands.Cog):
         return u
 
     # ==========================================
-    # GLOBAL EVENT HELPERS
-    # ==========================================
-    def get_active_event(self) -> dict | None:
-        ev = self.data.get("global_event")
-        if not ev:
-            return None
-        ends_at_str = ev.get("ends_at")
-        if not ends_at_str:
-            return None
-        ends_at = datetime.fromisoformat(ends_at_str)
-        if datetime.now() >= ends_at:
-            self.data["global_event"] = None
-            self._save_data()
-            return None
-        rem = ends_at - datetime.now()
-        hrs, rem_sec = divmod(int(rem.total_seconds()), 3600)
-        mins, _ = divmod(rem_sec, 60)
-        return {
-            "name": ev.get("name", "Multiverse Fever"),
-            "multiplier": float(ev.get("multiplier", 2.0)),
-            "time_left": f"{hrs}h {mins}m"
-        }
-
-    async def set_global_event(self, multiplier: float, hours: float, name: str = "Multiverse Fever") -> str:
-        from datetime import timedelta
-        ends_at = datetime.now() + timedelta(hours=hours)
-        self.data["global_event"] = {
-            "name": name,
-            "multiplier": multiplier,
-            "ends_at": ends_at.isoformat()
-        }
-        self._save_data()
-        return f"**{name}** (`{multiplier}x` rewards) is now live for **{hours}h**!"
-
-    @tasks.loop(minutes=45)
-    async def random_event_loop(self):
-        if self.get_active_event():
-            return
-        if random.random() < 0.35:
-            ev_name = random.choice(["Multiverse Fever", "Astral Vein Surge", "Sovereign Relic Rush"])
-            msg = await self.set_global_event(multiplier=2.0, hours=0.5, name=ev_name)
-            channel = self.bot.get_channel(self.event_channel_id) if self.event_channel_id else None
-            if not channel:
-                for guild in self.bot.guilds:
-                    if guild.system_channel and guild.system_channel.permissions_for(guild.me).send_messages:
-                        channel = guild.system_channel
-                        break
-            if channel:
-                embed = discord.Embed(
-                    title=f"🌋 RANDOM SERVER EVENT: {ev_name}!",
-                    description=(
-                        f"{msg}\n"
-                        "• **2x Gold** & **50% faster** dig cooldown (`a dig`)\n"
-                        "• **100% Excavation Stone drop rate** on every dig!\n"
-                        "• Crack stones with `a stone` (`/stone`) to gacha rare relics!"
-                    ),
-                    color=discord.Color.orange()
-                )
-                await channel.send(embed=embed)
-
-    @random_event_loop.before_loop
-    async def before_random_event(self):
-        await self.bot.wait_until_ready()
-
-    # ==========================================
     # SCORING, ACHIEVEMENTS & GACHA ROLLS
     # ==========================================
-    def calculate_museum_score(self, user_data: dict) -> tuple[int, list]:
+    def calculate_museum_score(self, user_data: dict) -> tuple[int, list[str]]:
         base_total = 0
+        game_counts: dict[str, int] = {}
+
         for art_id in user_data["artifacts"]:
-            if art_id in ARTIFACTS:
-                item = ARTIFACTS[art_id]
-                mult = RARITY_CONFIG[item["rarity"]]["value_bonus"]
-                base_total += int(item["base_value"] * mult)
+            item = self.catalog.get(art_id)
+            if item:
+                cfg = RARITY_CONFIG[item["rarity"]]
+                base_total += int(cfg["base_value"] * cfg["value_bonus"])
+                g = item["game"].upper()
+                game_counts[g] = game_counts.get(g, 0) + 1
 
         active_synergies = []
         synergy_mult = 1.0
-        for syn_name, syn_info in SYNERGIES.items():
-            if all(req in user_data["artifacts"] for req in syn_info["required"]):
-                active_synergies.append(syn_name)
-                synergy_mult *= syn_info["bonus_multiplier"]
+        for g, cnt in game_counts.items():
+            if cnt >= 3:
+                active_synergies.append(f"{g} Resonance ({cnt} relics) — +20% Score")
+                synergy_mult += 0.20
 
         return int(base_total * synergy_mult), active_synergies
 
@@ -500,10 +716,10 @@ class MuseumCog(commands.Cog):
             self.grant_achievement(user_data, "dig_50", notes)
         if art_count >= 1:
             self.grant_achievement(user_data, "first_relic", notes)
-        if art_count >= 3:
-            self.grant_achievement(user_data, "collector_3", notes)
-        if art_count >= len(ARTIFACTS):
-            self.grant_achievement(user_data, "full_museum", notes)
+        if art_count >= 5:
+            self.grant_achievement(user_data, "collector_5", notes)
+        if art_count >= 20:
+            self.grant_achievement(user_data, "collector_20", notes)
         if stats.get("stones_opened", 0) >= 1:
             self.grant_achievement(user_data, "first_stone", notes)
         if stats.get("stones_opened", 0) >= 15:
@@ -519,7 +735,9 @@ class MuseumCog(commands.Cog):
 
         return notes
 
-    def roll_artifact(self, luck_bonus: float = 0.0) -> str:
+    def roll_catalog_item(self, luck_bonus: float = 0.0) -> dict | None:
+        if not self.catalog:
+            return None
         rarities = list(RARITY_CONFIG.keys())
         weights = []
         for r in rarities:
@@ -529,17 +747,31 @@ class MuseumCog(commands.Cog):
             weights.append(w)
 
         chosen_rarity = random.choices(rarities, weights=weights, k=1)[0]
-        pool = [k for k, v in ARTIFACTS.items() if v["rarity"] == chosen_rarity]
-        return random.choice(pool if pool else list(ARTIFACTS.keys()))
+        pool = [it for it in self.catalog.values() if it["rarity"] == chosen_rarity]
+        if not pool:
+            pool = list(self.catalog.values())
+        return random.choice(pool)
 
     # ==========================================
-    # HYBRID COMMANDS (WORKS WITH BOTH "a <cmd>" AND "/<cmd>")
+    # PLAYER COMMANDS
     # ==========================================
-    @commands.hybrid_command(name="dig", description="Excavate dig sites for artifact shards, Gold, and Excavation Stones")
+    @commands.hybrid_command(name="index", description="Browse all Weapons, Light Cones, Relics & Characters")
+    async def index(self, ctx: commands.Context):
+        if not self.catalog:
+            await self.build_catalog_from_games()
+        view = MasterIndexView(self, ctx.author.id)
+        await ctx.send(embed=view.build_embed(), view=view)
+
+    @commands.hybrid_command(name="dig", description="Excavate dig sites for shards, Gold, and Excavation Stones")
     async def dig(self, ctx: commands.Context):
+        if not self.catalog:
+            await self.build_catalog_from_games()
+        if not self.catalog:
+            return await ctx.send("❌ Catalog is empty! Check your build JSON files first.", ephemeral=True)
+
         user = self.get_user(ctx.author.id)
         now = time.time()
-        ev = self.get_active_event()
+        ev = self._get_active_event(self.data)
         cooldown = 15 if ev else 30
 
         if now - user["last_dig"] < cooldown:
@@ -557,8 +789,8 @@ class MuseumCog(commands.Cog):
             luck_bonus += 0.08
             gold_bonus *= ev["multiplier"]
 
-        art_id = self.roll_artifact(luck_bonus)
-        item = ARTIFACTS[art_id]
+        item = self.roll_catalog_item(luck_bonus)
+        art_id = item["id"]
         cfg = RARITY_CONFIG[item["rarity"]]
 
         shards_found = random.randint(2, 3) if ev else random.randint(1, 2)
@@ -585,7 +817,7 @@ class MuseumCog(commands.Cog):
         embed = discord.Embed(
             title=f"{prefix_tag}Excavation Results",
             description=(
-                f"Found **{shards_found}x [{item['name']}] Shard** ({cfg['emoji']} {item['rarity']})\n"
+                f"Found **{shards_found}x [{item['name']}] Shard** `[{item['game'].upper()}]` ({cfg['emoji']} {item['rarity']})\n"
                 f"Collected **🪙 {gold_found} Gold**"
                 f"{stone_drop_text}"
                 + ("\n\n" + "\n".join(notes) if notes else "")
@@ -594,20 +826,21 @@ class MuseumCog(commands.Cog):
         )
         embed.add_field(
             name="Shard Progress",
-            value=f"`{user['shards'][art_id]} / {item['shards_needed']}` shards (ID: `{art_id}`)",
+            value=f"`{user['shards'][art_id]} / {cfg['shards']}` shards • Restore ID: `{art_id}`",
             inline=True
         )
         if item.get("image"):
             embed.set_thumbnail(url=item["image"])
         await ctx.send(embed=embed)
 
-    @commands.hybrid_command(name="stone", aliases=["open_stone", "geode"], description="Crack open an Excavation Stone to gacha rare relics")
-    @app_commands.describe(stone_type="rough_stone, astral_geode, or sovereign_core (leave blank to auto-pick)")
+    @commands.hybrid_command(name="stone", aliases=["open_stone", "geode"], description="Crack open an Excavation Stone for gacha relics")
+    @app_commands.describe(stone_type="rough_stone, astral_geode, or sovereign_core")
     async def open_stone(self, ctx: commands.Context, stone_type: str = ""):
+        if not self.catalog:
+            await self.build_catalog_from_games()
+
         user = self.get_user(ctx.author.id)
         skey = stone_type.strip().lower()
-
-        # Cho phép gõ tên ngắn gọn
         alias_map = {
             "rough": "rough_stone", "rough_stone": "rough_stone",
             "astral": "astral_geode", "geode": "astral_geode", "astral_geode": "astral_geode",
@@ -616,18 +849,13 @@ class MuseumCog(commands.Cog):
         skey = alias_map.get(skey, skey)
 
         if not skey:
-            # Tự chọn viên đá hiếm nhất đang có
             for candidate in ("sovereign_core", "astral_geode", "rough_stone"):
                 if user["stones"].get(candidate, 0) > 0:
                     skey = candidate
                     break
 
         if skey not in GEODE_STONES:
-            return await ctx.send(
-                "❌ Invalid stone type! Available: `rough_stone`, `astral_geode`, `sovereign_core`.",
-                ephemeral=True
-            )
-
+            return await ctx.send("❌ Invalid stone type! Available: `rough_stone`, `astral_geode`, `sovereign_core`.", ephemeral=True)
         if user["stones"].get(skey, 0) <= 0:
             return await ctx.send(f"❌ You don't have any **{GEODE_STONES[skey]['name']}** left!", ephemeral=True)
 
@@ -636,8 +864,8 @@ class MuseumCog(commands.Cog):
 
         st = GEODE_STONES[skey]
         luck_bonus = TITLES[user["equipped_title"]]["luck_bonus"] if user["equipped_title"] in TITLES else 0.0
-        art_id = self.roll_artifact(luck_bonus + st["rarity_boost"])
-        item = ARTIFACTS[art_id]
+        item = self.roll_catalog_item(luck_bonus + st["rarity_boost"])
+        art_id = item["id"]
         cfg = RARITY_CONFIG[item["rarity"]]
 
         gold_gain = random.randint(*st["gold_range"])
@@ -646,15 +874,15 @@ class MuseumCog(commands.Cog):
         if random.random() < st["direct_chance"]:
             if art_id not in user["artifacts"]:
                 user["artifacts"].append(art_id)
-                drop_msg = f"✨ **JACKPOT!** Extracted a complete relic: **{item['name']}**!"
+                drop_msg = f"✨ **JACKPOT!** Extracted complete relic: **{item['name']}** `[{item['game'].upper()}]`!"
             else:
-                refund = item["base_value"]
+                refund = cfg["base_value"]
                 user["gold"] += refund
                 drop_msg = f"✨ Duplicate relic **{item['name']}** -> Converted to **🪙 {refund} Gold**!"
         else:
             s_gain = st["shard_count"]
             user["shards"][art_id] = user["shards"].get(art_id, 0) + s_gain
-            drop_msg = f"🧩 Extracted **{s_gain}x [{item['name']}] Shards**!"
+            drop_msg = f"🧩 Extracted **{s_gain}x [{item['name']}] Shards** `[{item['game'].upper()}]`!"
 
         notes = self.check_unlocks(user)
         self._save_data()
@@ -672,53 +900,22 @@ class MuseumCog(commands.Cog):
             embed.set_thumbnail(url=item["image"])
         await ctx.send(embed=embed)
 
-    @commands.hybrid_command(name="event", description="Check active Multiverse Fever event or start/stop one (Admin)")
-    @app_commands.describe(action="status, start, or stop", hours="Duration in hours (default 1.0)")
-    async def event_cmd(self, ctx: commands.Context, action: str = "status", hours: float = 1.0):
-        act = action.strip().lower()
-        if act == "status":
-            ev = self.get_active_event()
-            if ev:
-                return await ctx.send(
-                    f"🌋 **ACTIVE EVENT:** `{ev['name']}` (`{ev['multiplier']}x` multiplier)\n"
-                    f"⏳ Time remaining: **{ev['time_left']}**\n"
-                    f"🔥 Perks: **2x Gold**, **50% faster dig cooldown**, and **100% Excavation Stone drops**!"
-                )
-            return await ctx.send("💤 No active event right now. Admins can trigger one with `a event start 1`.")
-
-        if not ctx.author.guild_permissions.administrator:
-            return await ctx.send("❌ Only Server Administrators can start or stop events!", ephemeral=True)
-
-        if act == "start":
-            hours = max(0.1, min(24.0, hours))
-            msg = await self.set_global_event(multiplier=2.0, hours=hours, name="Multiverse Fever")
-            embed = discord.Embed(
-                title="🌋 ADMIN STARTED GLOBAL EVENT!",
-                description=(
-                    f"{msg}\n"
-                    "• **2x Gold** & **100% Excavation Stone drops** on `a dig`!\n"
-                    "• Crack stones with `a stone` for high-rarity artifacts!"
-                ),
-                color=discord.Color.orange()
-            )
-            await ctx.send(embed=embed)
-        elif act == "stop":
-            self.data["global_event"] = None
-            self._save_data()
-            await ctx.send("🛑 Ended the active global event.")
-
     @commands.hybrid_command(name="restore", description="Restore a complete artifact once you have enough shards")
-    @app_commands.describe(artifact_id="Artifact ID from 'a index'")
+    @app_commands.describe(artifact_id="Artifact ID from 'a index' -> View")
     async def restore(self, ctx: commands.Context, artifact_id: str):
+        if not self.catalog:
+            await self.build_catalog_from_games()
+
         user = self.get_user(ctx.author.id)
         artifact_id = artifact_id.strip().lower()
 
-        if artifact_id not in ARTIFACTS:
-            return await ctx.send("❌ Artifact ID not found! Check `a index` for valid IDs.", ephemeral=True)
+        if artifact_id not in self.catalog:
+            return await ctx.send("❌ Artifact ID not found! Check `a index` -> **View** for the exact ID.", ephemeral=True)
 
-        item = ARTIFACTS[artifact_id]
+        item = self.catalog[artifact_id]
+        cfg = RARITY_CONFIG[item["rarity"]]
         have = user["shards"].get(artifact_id, 0)
-        need = item["shards_needed"]
+        need = cfg["shards"]
 
         if have < need:
             return await ctx.send(f"❌ You only have **{have}/{need}** shards for **{item['name']}**!", ephemeral=True)
@@ -726,16 +923,15 @@ class MuseumCog(commands.Cog):
         user["shards"][artifact_id] -= need
         if artifact_id not in user["artifacts"]:
             user["artifacts"].append(artifact_id)
-            status_msg = f"✨ Successfully restored **{item['name']}** and placed it on display!"
+            status_msg = f"✨ Successfully restored **{item['name']}** `[{item['game'].upper()}]` and placed it on display!"
         else:
-            bonus_gold = item["base_value"]
+            bonus_gold = cfg["base_value"]
             user["gold"] += bonus_gold
             status_msg = f"♻️ Already owned -> Converted duplicate into **🪙 {bonus_gold} Gold**."
 
         notes = self.check_unlocks(user)
         self._save_data()
 
-        cfg = RARITY_CONFIG[item["rarity"]]
         embed = discord.Embed(
             title="🏺 Artifact Restoration Complete",
             description=status_msg + ("\n\n" + "\n".join(notes) if notes else ""),
@@ -747,6 +943,9 @@ class MuseumCog(commands.Cog):
 
     @commands.hybrid_command(name="crate", description="Open an Astral Supply Crate (Cost: 300 Gold)")
     async def crate(self, ctx: commands.Context):
+        if not self.catalog:
+            await self.build_catalog_from_games()
+
         user = self.get_user(ctx.author.id)
         cost = 300
 
@@ -756,21 +955,21 @@ class MuseumCog(commands.Cog):
         user["gold"] -= cost
         user["stats"]["crates_opened"] = user["stats"].get("crates_opened", 0) + 1
         luck_bonus = TITLES[user["equipped_title"]]["luck_bonus"] if user["equipped_title"] in TITLES else 0.0
-        art_id = self.roll_artifact(luck_bonus + 0.05)
-        item = ARTIFACTS[art_id]
+        item = self.roll_catalog_item(luck_bonus + 0.05)
+        art_id = item["id"]
         cfg = RARITY_CONFIG[item["rarity"]]
 
         if random.random() < 0.35:
             if art_id not in user["artifacts"]:
                 user["artifacts"].append(art_id)
-                reward_text = f"🎉 **JACKPOT!** Obtained complete artifact: **{item['name']}**!"
+                reward_text = f"🎉 **JACKPOT!** Obtained complete artifact: **{item['name']}** `[{item['game'].upper()}]`!"
             else:
-                refund = item["base_value"]
+                refund = cfg["base_value"]
                 user["gold"] += refund
                 reward_text = f"🎉 Duplicate **{item['name']}** -> Refunded **🪙 {refund} Gold**!"
         else:
             user["shards"][art_id] = user["shards"].get(art_id, 0) + 3
-            reward_text = f"📦 Obtained **3x [{item['name']}] Shards**!"
+            reward_text = f"📦 Obtained **3x [{item['name']}] Shards** `[{item['game'].upper()}]`!"
 
         notes = self.check_unlocks(user)
         self._save_data()
@@ -786,6 +985,9 @@ class MuseumCog(commands.Cog):
 
     @commands.hybrid_command(name="museum", description="View your Museum, Excavation Stones, Synergies, and Title")
     async def museum(self, ctx: commands.Context):
+        if not self.catalog:
+            await self.build_catalog_from_games()
+
         user = self.get_user(ctx.author.id)
         score, active_synergies = self.calculate_museum_score(user)
 
@@ -807,18 +1009,18 @@ class MuseumCog(commands.Cog):
         )
         embed.add_field(name="🪙 Treasury", value=f"**{user['gold']}** Gold", inline=True)
         embed.add_field(name="⭐ Museum Score", value=f"**{score}** pts", inline=True)
-        embed.add_field(name="📦 Collection", value=f"**{len(user['artifacts'])}/{len(ARTIFACTS)}**", inline=True)
+        embed.add_field(name="📦 Collection", value=f"**{len(user['artifacts'])}/{len(self.catalog)}**", inline=True)
         embed.add_field(name="🎖️ Equipped Title", value=title_display, inline=False)
         embed.add_field(name="🎒 Excavation Stones (`a stone`)", value=stone_summary, inline=False)
 
         art_lines = [
-            f"{RARITY_CONFIG[ARTIFACTS[a]['rarity']]['emoji']} **{ARTIFACTS[a]['name']}**"
-            for a in user["artifacts"] if a in ARTIFACTS
+            f"{RARITY_CONFIG[self.catalog[a]['rarity']]['emoji']} **{self.catalog[a]['name']}** `[{self.catalog[a]['game'].upper()}]`"
+            for a in user["artifacts"] if a in self.catalog
         ]
         add_safe_fields(embed, "🏺 Displayed Artifacts", art_lines)
 
         if active_synergies:
-            syn_lines = [f"🔗 **{s}**: {SYNERGIES[s]['desc']}" for s in active_synergies]
+            syn_lines = [f"🔗 **{s}**" for s in active_synergies]
             add_safe_fields(embed, "✨ Active Synergies", syn_lines)
 
         await ctx.send(embed=embed)
@@ -845,14 +1047,11 @@ class MuseumCog(commands.Cog):
         t = TITLES[new_tid]
         await ctx.send(f"🎖️ Equipped title **{t['name']}** (`{t['desc']}`)")
 
-    @commands.hybrid_command(name="index", description="Browse the complete Artifact Index with images")
-    async def index(self, ctx: commands.Context):
-        keys = list(ARTIFACTS.keys())
-        view = IndexPaginator(ctx.author.id, keys)
-        await ctx.send(embed=view.create_embed(), view=view)
-
     @commands.hybrid_command(name="lb", aliases=["leaderboard"], description="View the server-wide Museum Leaderboard")
     async def leaderboard(self, ctx: commands.Context):
+        if not self.catalog:
+            await self.build_catalog_from_games()
+
         users_dict = self.data.get("users", {})
         if not users_dict:
             return await ctx.send("No player data recorded yet!", ephemeral=True)
@@ -872,6 +1071,109 @@ class MuseumCog(commands.Cog):
         add_safe_fields(embed, "Top 10 Curators", lines)
         await ctx.send(embed=embed)
 
+    # ==========================================
+    # ADMIN RESET, SERVER EVENT & GOD-MODE COMMANDS
+    # ==========================================
+    @commands.hybrid_command(name="admin_reset", description="[Admin] Reset a player's Museum save data")
+    @app_commands.describe(member="Target user to reset")
+    async def admin_reset(self, ctx: commands.Context, member: discord.Member):
+        if not ctx.author.guild_permissions.administrator:
+            return await ctx.send("❌ Administrator permission required!", ephemeral=True)
+        uid = str(member.id)
+        if uid in self.data.get("users", {}):
+            del self.data["users"][uid]
+            self._save_data()
+            return await ctx.send(f"🗑️ Reset all Museum data for **{member.display_name}**.")
+        await ctx.send(f"ℹ️ **{member.display_name}** has no saved Museum data.", ephemeral=True)
+
+    @commands.hybrid_command(name="event", description="Check active Server Event or start/stop one (Admin)")
+    @app_commands.describe(action="status, start, or stop", hours="Duration in hours (default 1.0)", multiplier="Reward multiplier (default 2.0)")
+    async def event_cmd(self, ctx: commands.Context, action: str = "status", hours: float = 1.0, multiplier: float = 2.0):
+        act = action.strip().lower()
+        if act == "status":
+            ev = self._get_active_event(self.data)
+            if ev:
+                return await ctx.send(
+                    f"🌋 **ACTIVE SERVER EVENT:** `{ev['name']}` (`{ev['multiplier']}x` multiplier)\n"
+                    f"⏳ Time remaining: **{ev['time_left']}**\n"
+                    f"🔥 Perks: **{ev['multiplier']}x Gold**, **50% faster dig cooldown**, and **100% Excavation Stone drops**!"
+                )
+            return await ctx.send("💤 No active server event right now. Admins can trigger one with `a event start 1 2.0`.")
+
+        if not ctx.author.guild_permissions.administrator:
+            return await ctx.send("❌ Only Server Administrators can start or stop events!", ephemeral=True)
+
+        if act == "start":
+            hours = max(0.1, min(48.0, hours))
+            multiplier = max(1.5, min(10.0, multiplier))
+            msg = await self._set_global_event(multiplier=multiplier, hours=hours, name="Multiverse Fever")
+            embed = discord.Embed(
+                title="🌋 SERVER EVENT ACTIVATED!",
+                description=(
+                    f"{msg}\n"
+                    f"• **{multiplier}x Gold** & **100% Excavation Stone drops** on `a dig`!\n"
+                    "• Crack stones with `a stone` for high-rarity artifacts!"
+                ),
+                color=discord.Color.orange()
+            )
+            await ctx.send(embed=embed)
+        elif act == "stop":
+            self.data["_global_event"] = None
+            self._save_data()
+            await ctx.send("🛑 Ended the active server event.")
+
+    @commands.hybrid_command(name="god", description="[Admin God-Mode] Grant Gold, Stones, Shards, or Artifacts to any user")
+    @app_commands.describe(
+        target="Target member",
+        mode="gold | stone | shard | artifact | max",
+        value="Amount or ID (e.g. 10000, sovereign_core, hsr_wpn_a_grounded_ascent)"
+    )
+    async def god_mode(self, ctx: commands.Context, target: discord.Member, mode: str, value: str = "1"):
+        if not ctx.author.guild_permissions.administrator:
+            return await ctx.send("❌ Administrator permission required for God-Mode!", ephemeral=True)
+
+        if not self.catalog:
+            await self.build_catalog_from_games()
+
+        user = self.get_user(target.id)
+        m = mode.strip().lower()
+
+        if m == "gold":
+            amt = int(value)
+            user["gold"] += amt
+            msg = f"⚡ **[GOD-MODE]** Added **🪙 {amt} Gold** to **{target.display_name}** (Total: **{user['gold']}**)."
+        elif m == "stone":
+            skey = value.strip().lower()
+            if skey not in GEODE_STONES:
+                return await ctx.send("❌ Valid stones: `rough_stone`, `astral_geode`, `sovereign_core`.", ephemeral=True)
+            user["stones"][skey] = user["stones"].get(skey, 0) + 5
+            msg = f"⚡ **[GOD-MODE]** Granted **5x {GEODE_STONES[skey]['name']}** to **{target.display_name}**."
+        elif m == "shard":
+            aid = value.strip().lower()
+            if aid not in self.catalog:
+                return await ctx.send("❌ Artifact ID not found in catalog!", ephemeral=True)
+            user["shards"][aid] = user["shards"].get(aid, 0) + 10
+            msg = f"⚡ **[GOD-MODE]** Granted **10x [{self.catalog[aid]['name']}] Shards** to **{target.display_name}**."
+        elif m == "artifact":
+            aid = value.strip().lower()
+            if aid not in self.catalog:
+                return await ctx.send("❌ Artifact ID not found in catalog!", ephemeral=True)
+            if aid not in user["artifacts"]:
+                user["artifacts"].append(aid)
+            msg = f"⚡ **[GOD-MODE]** Unlocked artifact **{self.catalog[aid]['name']}** for **{target.display_name}**."
+        elif m == "max":
+            user["gold"] += 999999
+            user["stones"] = {"rough_stone": 99, "astral_geode": 99, "sovereign_core": 99}
+            user["unlocked_titles"] = list(TITLES.keys())
+            user["equipped_title"] = "dao_sovereign"
+            msg = f"⚡ **[GOD-MODE MAX]** Maxed out Gold, Stones, and Sovereign Title for **{target.display_name}**!"
+        else:
+            return await ctx.send("❌ Invalid mode! Use: `gold`, `stone`, `shard`, `artifact`, or `max`.", ephemeral=True)
+
+        self.check_unlocks(user)
+        self._save_data()
+        await ctx.send(msg)
+
 
 async def setup(bot: commands.Bot):
-    await bot.add_cog(MuseumCog(bot))
+    await bot.add_cog(MuseumGame(bot))
