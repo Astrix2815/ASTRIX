@@ -1,4 +1,3 @@
-import glob
 import os
 import re
 import threading
@@ -69,6 +68,7 @@ GAME_FOLDERS = {
 }
 
 SUPPORTED_EXTS = (".png", ".webp", ".jpg", ".jpeg")
+ROSTER_PER_PAGE = 35
 
 
 def _normalize_key(text: str) -> str:
@@ -124,6 +124,7 @@ def _find_character_asset(game_code: str, query: str) -> tuple[str | None, str]:
 
 
 def _list_game_characters(game_code: str) -> list[str]:
+  """Return sorted full character names for a game without truncation."""
   names = []
   seen = set()
   roots = [
@@ -145,46 +146,125 @@ def _list_game_characters(game_code: str) -> list[str]:
           if key and key not in seen:
             seen.add(key)
             names.append(pretty)
-  return names
+  return sorted(names, key=lambda s: s.lower())
 
 
-async def _send_character_lookup(
-    ctx: commands.Context, game_code: str, query: str | None
-):
-  game_title = GAME_FOLDERS[game_code]
+class RosterPaginatorView(discord.ui.View):
+  """Paginated character list view showing every character across pages."""
 
-  if not query or not query.strip():
-    roster = _list_game_characters(game_code)
-    preview = ", ".join(roster[:40]) if roster else "No character files found yet."
-    extra = f"\n*...and {len(roster) - 40} more.*" if len(roster) > 40 else ""
+  def __init__(self, uid: str, game_code: str, roster: list[str]):
+    super().__init__(timeout=600)
+    self.uid = uid
+    self.game_code = game_code
+    self.game_title = GAME_FOLDERS[game_code]
+    self.roster = roster
+    self.per_page = ROSTER_PER_PAGE
+    self.total_pages = max(1, (len(roster) + self.per_page - 1) // self.per_page)
+    self.page = 0
+    self._sync_buttons()
+
+  def _sync_buttons(self):
+    for child in self.children:
+      if isinstance(child, discord.ui.Button):
+        if child.custom_id == "roster_prev":
+          child.disabled = self.page <= 0
+        elif child.custom_id == "roster_next":
+          child.disabled = self.page >= self.total_pages - 1
+
+  async def _check_owner(self, interaction: discord.Interaction) -> bool:
+    if str(interaction.user.id) != self.uid:
+      await interaction.response.send_message(
+          "❌ Run the lookup command yourself to browse your own page.",
+          ephemeral=True,
+      )
+      return False
+    return True
+
+  def build_embed(self) -> discord.Embed:
+    start = self.page * self.per_page
+    end = start + self.per_page
+    chunk = self.roster[start:end]
+    body = ", ".join(chunk) if chunk else "No character files found yet."
+
     embed = discord.Embed(
-        title=f"🔎 {game_title} (`{game_code.upper()}`) Character Lookup",
+        title=(
+            f"🔎 {self.game_title} (`{self.game_code.upper()}`) Character"
+            " Roster"
+        ),
         description=(
-            f"Use `a {game_code} <character>` or `/{game_code} <character>` to"
-            " view a character card."
+            f"Use `a {self.game_code} <character>` or `/{self.game_code}"
+            " <character>` to view a character card.\n"
+            f"Showing **{start + 1}–{min(end, len(self.roster))}** of"
+            f" **{len(self.roster)}** • Page **`{self.page + 1}/{self.total_pages}`**"
         ),
         color=discord.Color.blurple(),
     )
     embed.add_field(
-        name=f"📜 Available Characters ({len(roster)})",
-        value=f"{preview}{extra}",
+        name=f"📜 Characters (Page {self.page + 1}/{self.total_pages})",
+        value=body,
         inline=False,
     )
-    return await ctx.send(embed=embed)
+    embed.set_footer(
+        text="Use Prev / Next to view all characters without omissions"
+    )
+    return embed
 
-  img_path, display_name = _find_character_asset(game_code, query)
+  @discord.ui.button(
+      label="Prev",
+      style=discord.ButtonStyle.secondary,
+      emoji="◀️",
+      custom_id="roster_prev",
+  )
+  async def on_prev(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await self._check_owner(interaction):
+      return
+    self.page = max(0, self.page - 1)
+    self._sync_buttons()
+    await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+  @discord.ui.button(
+      label="Next",
+      style=discord.ButtonStyle.secondary,
+      emoji="▶️",
+      custom_id="roster_next",
+  )
+  async def on_next(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await self._check_owner(interaction):
+      return
+    self.page = min(self.total_pages - 1, self.page + 1)
+    self._sync_buttons()
+    await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+
+async def _send_character_lookup(
+    ctx: commands.Context, game_code: str, query: str
+):
+  game_title = GAME_FOLDERS[game_code]
+  clean_query = (query or "").strip()
+
+  if not clean_query:
+    roster = _list_game_characters(game_code)
+    view = RosterPaginatorView(str(ctx.author.id), game_code, roster)
+    return await ctx.send(embed=view.build_embed(), view=view)
+
+  img_path, display_name = _find_character_asset(game_code, clean_query)
   if not img_path or not os.path.exists(img_path):
     roster = _list_game_characters(game_code)
     suggestions = [
-        n for n in roster if _normalize_key(query) in _normalize_key(n)
+        n for n in roster if _normalize_key(clean_query) in _normalize_key(n)
     ][:8]
     hint = (
         f"\nDid you mean: **{', '.join(suggestions)}**?"
         if suggestions
-        else f"\nRun `a {game_code}` to see available characters."
+        else f"\nRun `a {game_code}` to see all available characters."
     )
     return await ctx.send(
-        f"❌ Could not find **{query.strip()}** in **{game_title}** (`{game_code.upper()}`).{hint}"
+        f"❌ Could not find **{clean_query}** in **{game_title}**"
+        f" (`{game_code.upper()}`).{hint}"
     )
 
   fname = os.path.basename(img_path)
@@ -204,7 +284,7 @@ async def _send_character_lookup(
     name="hsr", description="Look up a Honkai: Star Rail character card"
 )
 @app_commands.describe(name="Character name (e.g. yunli, firefly, sw999)")
-async def hsr_cmd(ctx: commands.Context, *, name: str = None):
+async def hsr_cmd(ctx: commands.Context, name: str = ""):
   await _send_character_lookup(ctx, "hsr", name)
 
 
@@ -212,7 +292,7 @@ async def hsr_cmd(ctx: commands.Context, *, name: str = None):
     name="gi", description="Look up a Genshin Impact character card"
 )
 @app_commands.describe(name="Character name (e.g. furina, hutao, arlecchino)")
-async def gi_cmd(ctx: commands.Context, *, name: str = None):
+async def gi_cmd(ctx: commands.Context, name: str = ""):
   await _send_character_lookup(ctx, "gi", name)
 
 
@@ -220,7 +300,7 @@ async def gi_cmd(ctx: commands.Context, *, name: str = None):
     name="wuwa", description="Look up a Wuthering Waves character card"
 )
 @app_commands.describe(name="Character name (e.g. jinhsi, camellya, shorekeeper)")
-async def wuwa_cmd(ctx: commands.Context, *, name: str = None):
+async def wuwa_cmd(ctx: commands.Context, name: str = ""):
   await _send_character_lookup(ctx, "wuwa", name)
 
 
@@ -228,7 +308,7 @@ async def wuwa_cmd(ctx: commands.Context, *, name: str = None):
     name="zzz", description="Look up a Zenless Zone Zero character card"
 )
 @app_commands.describe(name="Character name (e.g. miyabi, ellen, burnice)")
-async def zzz_cmd(ctx: commands.Context, *, name: str = None):
+async def zzz_cmd(ctx: commands.Context, name: str = ""):
   await _send_character_lookup(ctx, "zzz", name)
 
 
@@ -236,7 +316,7 @@ async def zzz_cmd(ctx: commands.Context, *, name: str = None):
     name="ae", description="Look up an Arknights: Endfield character card"
 )
 @app_commands.describe(name="Character name (e.g. endministrator, perlica, yvonne)")
-async def ae_cmd(ctx: commands.Context, *, name: str = None):
+async def ae_cmd(ctx: commands.Context, name: str = ""):
   await _send_character_lookup(ctx, "ae", name)
 
 
@@ -280,8 +360,8 @@ class HelpMenuView(discord.ui.View):
       embed.add_field(
           name="💡 Tip",
           value=(
-              "Run `a hsr` (without a character name) to list available"
-              " characters in that game."
+              "Run `a hsr` (without a character name) to browse all available"
+              " characters page by page."
           ),
           inline=False,
       )
@@ -398,15 +478,20 @@ async def on_command_error(ctx: commands.Context, error):
         "⚠️ Invalid argument format. Please check your command input.",
         delete_after=10,
     )
-  print(f"[ASTRIX] Command error in '{ctx.command}': {error}")
+  orig = getattr(error, "original", error)
+  print(f"[ASTRIX] Command error in '{ctx.command}': {orig}")
 
 
 # ==================== ENTRYPOINT ====================
 if __name__ == "__main__":
-  token = os.getenv("DISCORD_TOKEN") or os.getenv("BOT_TOKEN")
+  token = (
+      os.getenv("DISCORD_TOKEN")
+      or os.getenv("BOT_TOKEN")
+      or os.getenv("TOKEN")
+  )
   if not token:
     raise RuntimeError(
-        "Missing DISCORD_TOKEN (or BOT_TOKEN) environment variable."
+        "Missing DISCORD_TOKEN (or BOT_TOKEN / TOKEN) environment variable."
     )
 
   threading.Thread(target=_run_flask, daemon=True).start()
