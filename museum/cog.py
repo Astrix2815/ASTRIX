@@ -7,7 +7,6 @@ import re
 import aiohttp
 import discord
 from discord.ext import commands, tasks
-from museum.catalog import build_registry
 from museum.config import (
     ACHIEVEMENT_MAP,
     ACHIEVEMENTS,
@@ -25,6 +24,78 @@ from museum.views import (
     MuseumShopView,
     safe_add_fields,
 )
+
+try:
+  from museum.catalog import build_registry
+except Exception:
+  build_registry = None
+
+
+def _default_registry() -> tuple[dict[str, dict], list[dict]]:
+  entries = [
+      {
+          "name": "Sunday",
+          "game": "HSR",
+          "section": "Characters",
+          "rarity": "Legendary",
+          "subtitle": "Harmony • Support",
+          "lore": (
+              "Harmony Support • SPD 134+/160+, Crit DMG 180-220%+ • 4pc"
+              " Sacerdos' Relived Ordeal + 2pc Lushaka/Broken Keel."
+          ),
+      },
+      {
+          "name": "Robin",
+          "game": "HSR",
+          "section": "Characters",
+          "rarity": "Legendary",
+          "subtitle": "Harmony • FuA / Hypercarry",
+          "lore": (
+              "Harmony Support • ATK 3000-4400+, SPD 120+, ERR Rope • FuA &"
+              " Hypercarry buffer."
+          ),
+      },
+      {
+          "name": "Saber",
+          "game": "HSR",
+          "section": "Characters",
+          "rarity": "Mythic",
+          "subtitle": "Destruction • Carry",
+          "lore": (
+              "Destruction DPS • ATK 2600-3000+, Crit Rate 80-100%, Crit DMG"
+              " 150-180%+, SPD 135 • 4pc Wavestrider Captain."
+          ),
+      },
+      {
+          "name": "A Grounded Ascent",
+          "game": "HSR",
+          "section": "Light Cones",
+          "rarity": "Mythic",
+          "subtitle": "Sunday",
+          "lore": "5-star Harmony Light Cone • Energy & DMG boost on Skill/Ult.",
+      },
+      {
+          "name": "Sacerdos' Relived Ordeal",
+          "game": "HSR",
+          "section": "Relics",
+          "rarity": "Epic",
+          "subtitle": "Support Cavern Set",
+          "lore": (
+              "4-pc Cavern Relic • Boosts ally Crit DMG when using Skill on a"
+              " single target."
+          ),
+      },
+  ]
+  pool = {
+      e["name"]: {
+          "game": e["game"],
+          "rarity": e["rarity"],
+          "section": e["section"],
+          "local_image": e.get("local_image"),
+      }
+      for e in entries
+  }
+  return pool, entries
 
 
 class MuseumGame(commands.Cog):
@@ -50,7 +121,17 @@ class MuseumGame(commands.Cog):
   def _sync_character_registry(self, force: bool = False):
     if self._registry_synced and not force:
       return
-    self.artifact_pool, self.index_entries = build_registry()
+    if callable(build_registry):
+      try:
+        pool, entries = build_registry()
+        if pool and entries:
+          self.artifact_pool = pool
+          self.index_entries = entries
+          self._registry_synced = True
+          return
+      except Exception as e:
+        print(f"[Catalog Registry Warning]: {e}")
+    self.artifact_pool, self.index_entries = _default_registry()
     self._registry_synced = True
 
   def _load_saves(self) -> dict:
@@ -60,8 +141,8 @@ class MuseumGame(commands.Cog):
           data = json.load(f)
           if isinstance(data, dict):
             return data
-      except Exception:
-        pass
+      except Exception as e:
+        print(f"[Save Load Error]: {e}")
     return {}
 
   async def _save_data(self, data: dict):
@@ -81,13 +162,15 @@ class MuseumGame(commands.Cog):
             if resp.status == 200:
               sha = (await resp.json()).get("sha")
           encoded = base64.b64encode(
-              json.dumps(data, indent=2).encode("utf-8")
+              json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
           ).decode("utf-8")
           payload = {"message": "Update museum_saves.json", "content": encoded}
           if sha:
             payload["sha"] = sha
-          async with session.put(url, headers=headers, json=payload) as _:
-            pass
+          async with session.put(url, headers=headers, json=payload) as put_resp:
+            if put_resp.status not in (200, 201):
+              txt = await put_resp.text()
+              print(f"[GitHub Sync Status {put_resp.status}]: {txt[:200]}")
       except Exception as e:
         print(f"[GitHub Sync Error]: {e}")
 
@@ -108,15 +191,23 @@ class MuseumGame(commands.Cog):
           "achievements": [],
           "equipped_title": None,
           "expedition_end": None,
+          "dig_start": None,
           "expeditions_claimed": 0,
           "stones_cracked": 0,
           "pity": 0,
           "streak": 0,
+          "daily_streak": 0,
           "last_daily": None,
           "last_vote": None,
           "last_income_claim": datetime.now().isoformat(),
       }
     p = data[uid]
+    p.setdefault("coins", 500)
+    p.setdefault("museum_lv", 1)
+    p.setdefault("dig_lv", 1)
+    p.setdefault("fragments", {})
+    p.setdefault("completed", [])
+    p.setdefault("displayed", [])
     p.setdefault("stones", {"rough": 0, "astral": 0, "primordial": 0})
     p.setdefault("owned_items", [])
     p.setdefault("item_toggles", {})
@@ -126,6 +217,17 @@ class MuseumGame(commands.Cog):
     p.setdefault("expeditions_claimed", 0)
     p.setdefault("stones_cracked", 0)
     p.setdefault("pity", 0)
+
+    if p.get("streak") is None and p.get("daily_streak") is not None:
+      p["streak"] = p["daily_streak"]
+    p.setdefault("streak", 0)
+    p.setdefault("daily_streak", p["streak"])
+
+    if p.get("expedition_end") is None and p.get("dig_start"):
+      p["expedition_end"] = p["dig_start"]
+    elif p.get("dig_start") is None and p.get("expedition_end"):
+      p["dig_start"] = p["expedition_end"]
+
     return p
 
   def _has_active_item(self, player: dict, item_id: str) -> bool:
@@ -144,14 +246,34 @@ class MuseumGame(commands.Cog):
         return ach["buff_type"], float(ach["buff_val"])
     return None, 0.0
 
+  def _compute_synergy(self, player: dict) -> float:
+    displayed = player.get("displayed", [])
+    if not displayed:
+      return 1.0
+    games = {
+        self.artifact_pool.get(name, {}).get("game")
+        for name in displayed
+        if self.artifact_pool.get(name, {}).get("game")
+    }
+    if len(games) >= 3:
+      return 1.50
+    if len(games) == 2:
+      return 1.25
+    return 1.0
+
   def _auto_curate_displays(self, player: dict):
     if not self._has_active_item(player, "auto_curate"):
       return
     max_slots = player["museum_lv"] + 2
     best = sorted(
         player["completed"],
-        key=lambda n: TIER_ORDER.index(
-            self.artifact_pool.get(n, {}).get("rarity", "Common")
+        key=lambda n: (
+            TIER_ORDER.index(
+                self.artifact_pool.get(n, {}).get("rarity", "Common")
+            )
+            if self.artifact_pool.get(n, {}).get("rarity", "Common")
+            in TIER_ORDER
+            else 0
         ),
         reverse=True,
     )
@@ -234,9 +356,11 @@ class MuseumGame(commands.Cog):
       unlock("mythic_owner")
     if mythic_cnt >= 5:
       unlock("mythic_5")
+    if self._compute_synergy(player) >= 1.50:
+      unlock("synergy_master")
     if player.get("expeditions_claimed", 0) >= 10:
       unlock("expedition_10")
-    if player.get("streak", 0) >= 7:
+    if max(player.get("streak", 0), player.get("daily_streak", 0)) >= 7:
       unlock("streak_7")
     if player.get("coins", 0) >= 10000:
       unlock("tycoon_10k")
@@ -256,7 +380,7 @@ class MuseumGame(commands.Cog):
         w *= luck_mult
       weights.append(w)
     tier = random.choices(allowed, weights=weights, k=1)[0]
-    pool = [k for k, v in self.artifact_pool.items() if v["rarity"] == tier]
+    pool = [k for k, v in self.artifact_pool.items() if v.get("rarity") == tier]
     if not pool:
       pool = list(self.artifact_pool.keys())
     return random.choice(pool)
@@ -420,8 +544,13 @@ class MuseumGame(commands.Cog):
     max_slots = player["museum_lv"] + 2
     sorted_best = sorted(
         player["completed"],
-        key=lambda n: TIER_ORDER.index(
-            self.artifact_pool.get(n, {}).get("rarity", "Common")
+        key=lambda n: (
+            TIER_ORDER.index(
+                self.artifact_pool.get(n, {}).get("rarity", "Common")
+            )
+            if self.artifact_pool.get(n, {}).get("rarity", "Common")
+            in TIER_ORDER
+            else 0
         ),
         reverse=True,
     )
@@ -538,7 +667,9 @@ class MuseumGame(commands.Cog):
   async def admin_skip_cmd(self, ctx: commands.Context):
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
-    player["expedition_end"] = (datetime.now() - timedelta(hours=36)).isoformat()
+    past_iso = (datetime.now() - timedelta(hours=36)).isoformat()
+    player["expedition_end"] = past_iso
+    player["dig_start"] = past_iso
     await self._save_data(data)
     await ctx.send(
         "⏩ Fast-forwarded your expedition to 36.0h! Run `a claim`.",
@@ -667,12 +798,14 @@ class MuseumGame(commands.Cog):
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
     player["started"] = True
-    if player.get("expedition_end"):
+    if player.get("expedition_end") or player.get("dig_start"):
       return await ctx.send(
           "⛏️ Your expedition team is already digging! Use `a claim` to collect"
           " rewards."
       )
-    player["expedition_end"] = datetime.now().isoformat()
+    now_iso = datetime.now().isoformat()
+    player["expedition_end"] = now_iso
+    player["dig_start"] = now_iso
     await self._save_data(data)
     cap_hrs = 36 if self._has_active_item(player, "afk_radar") else 24
     await ctx.send(
@@ -688,7 +821,7 @@ class MuseumGame(commands.Cog):
     self._sync_character_registry()
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
-    start_str = player.get("expedition_end")
+    start_str = player.get("expedition_end") or player.get("dig_start")
     if not start_str:
       return await ctx.send("❌ No active expedition! Run `a dig` first.")
 
@@ -706,6 +839,7 @@ class MuseumGame(commands.Cog):
         ),
     )
     player["expedition_end"] = None
+    player["dig_start"] = None
     player["expeditions_claimed"] = player.get("expeditions_claimed", 0) + 1
 
     ev = self._get_active_event(data)
@@ -837,8 +971,13 @@ class MuseumGame(commands.Cog):
       max_slots = player["museum_lv"] + 2
       best = sorted(
           player["completed"],
-          key=lambda n: TIER_ORDER.index(
-              self.artifact_pool.get(n, {}).get("rarity", "Common")
+          key=lambda n: (
+              TIER_ORDER.index(
+                  self.artifact_pool.get(n, {}).get("rarity", "Common")
+              )
+              if self.artifact_pool.get(n, {}).get("rarity", "Common")
+              in TIER_ORDER
+              else 0
           ),
           reverse=True,
       )
@@ -854,13 +993,16 @@ class MuseumGame(commands.Cog):
       player["displayed"] = player["completed"][:max_slots]
 
     ledger_mult = 1.20 if self._has_active_item(player, "vault_ledger") else 1.0
+    synergy_mult = self._compute_synergy(player)
     hourly_income = 0
     disp_lines = []
     for name in player["displayed"]:
       info = self.artifact_pool.get(name, {})
       r = info.get("rarity", "Common")
-      cfg = TIER_CONFIG[r]
-      hourly_income += int(50 * cfg["value_bonus"] * ledger_mult)
+      cfg = TIER_CONFIG.get(r, TIER_CONFIG["Common"])
+      hourly_income += int(
+          50 * cfg["value_bonus"] * ledger_mult * synergy_mult
+      )
       disp_lines.append(f"{cfg['emoji']} **{name}** `[{info.get('game', 'HSR')}]`")
 
     has_frame = self._has_active_item(player, "celestial_frame")
@@ -872,8 +1014,8 @@ class MuseumGame(commands.Cog):
         ),
         description=(
             f"💰 Coins: **{player['coins']:,}** | 📈 Base Rate:"
-            f" **{hourly_income:,}/hr**\n🎖️ Title:"
-            f" `{player.get('equipped_title') or 'None'}` • Collection:"
+            f" **{hourly_income:,}/hr** (Synergy: **x{synergy_mult:.2f}**)\n🎖️"
+            f" Title: `{player.get('equipped_title') or 'None'}` • Collection:"
             f" **{len(player['completed'])}/{len(self.artifact_pool)}**\nCommands:"
             " `a museum upgrade` • `a museum max` • `a museum auto`"
         ),
@@ -901,7 +1043,8 @@ class MuseumGame(commands.Cog):
         view.cat_key = tab_key
         items = view.get_filtered()
         found = next(
-            (i for i, e in enumerate(items) if q in e["name"].lower()), None
+            (i for i, e in enumerate(items) if q in e.get("name", "").lower()),
+            None,
         )
         if found is not None:
           view.page = found // view.per_page
@@ -1007,10 +1150,10 @@ class MuseumGame(commands.Cog):
       if min_t == "Epic":
         player["pity"] = 0
       item = self._roll_item(luck_mult, min_tier=min_t)
-      r = self.artifact_pool[item]["rarity"]
+      r = self.artifact_pool[item].get("rarity", "Common")
       if r in ("Epic", "Legendary", "Mythic"):
         player["pity"] = 0
-      emoji = TIER_CONFIG[r]["emoji"]
+      emoji = TIER_CONFIG.get(r, TIER_CONFIG["Common"])["emoji"]
       if item in player["completed"]:
         player["coins"] += dup_coins
         results.append(f"{emoji} **{item}** (Duplicate -> +{dup_coins} Coins)")
@@ -1140,7 +1283,8 @@ class MuseumGame(commands.Cog):
       item_name = self._roll_item(luck_mult, min_tier=st["min_tier"])
       info = self.artifact_pool[item_name]
       last_local_img = info.get("local_image") or last_local_img
-      emoji = TIER_CONFIG[info["rarity"]]["emoji"]
+      r = info.get("rarity", "Common")
+      emoji = TIER_CONFIG.get(r, TIER_CONFIG["Common"])["emoji"]
 
       if random.random() < full_chance:
         if item_name not in player["completed"]:
@@ -1148,7 +1292,7 @@ class MuseumGame(commands.Cog):
           unlocked_any = True
           lines.append(
               f"{emoji} ✨ **JACKPOT FULL 3/3:** **{item_name}**"
-              f" `[{info['game']}]`!"
+              f" `[{info.get('game', 'HSR')}]`!"
           )
         else:
           ref = int(st["cost"] * 0.8)
@@ -1292,9 +1436,10 @@ class MuseumGame(commands.Cog):
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
     st = player["stones"]
+    streak_val = max(player.get("streak", 0), player.get("daily_streak", 0))
     await ctx.send(
         f"💰 **{ctx.author.display_name}'s Balance:** **{player['coins']:,}"
-        f" Coins** | Streak: **{player.get('streak', 0)}d**\n🎖️ Active Title:"
+        f" Coins** | Streak: **{streak_val}d**\n🎖️ Active Title:"
         f" `{player.get('equipped_title') or 'None'}`\n🪨 Stones: Rough"
         f" **{st.get('rough', 0)}** • Astral **{st.get('astral', 0)}** •"
         f" Primordial **{st.get('primordial', 0)}**"
@@ -1312,13 +1457,15 @@ class MuseumGame(commands.Cog):
           "⏳ You already claimed today's Daily reward! Come back tomorrow."
       )
     player["last_daily"] = today
-    player["streak"] = player.get("streak", 0) + 1
-    reward = 300 + player["streak"] * 50
+    cur_streak = max(player.get("streak", 0), player.get("daily_streak", 0)) + 1
+    player["streak"] = cur_streak
+    player["daily_streak"] = cur_streak
+    reward = 300 + cur_streak * 50
     player["coins"] += reward
     notes = self._evaluate_achievements(player)
     await self._save_data(data)
     await ctx.send(
-        f"📅 **Daily Check-In (Streak: {player['streak']} days)!** Claimed"
+        f"📅 **Daily Check-In (Streak: {cur_streak} days)!** Claimed"
         f" **+{reward:,} Coins**.\n"
         + ("\n".join(notes) if notes else "")
     )
