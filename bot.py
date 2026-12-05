@@ -6,6 +6,7 @@ from discord import app_commands
 from discord.ext import commands
 
 OWNER_ID = int(os.getenv("OWNER_ID", "0"))
+MUSEUM_EXT = "museum"
 
 
 # ==================== KEEP-ALIVE SERVER FOR RENDER / UPTIMEROBOT ====================
@@ -38,7 +39,7 @@ class AstrixBot(commands.Bot):
         help_command=None,
         case_insensitive=True,
     )
-    self.initial_extensions = ["museum_cog"]
+    self.initial_extensions = [MUSEUM_EXT]
     self.ext_errors: dict[str, str] = {}
 
   async def setup_hook(self):
@@ -344,9 +345,9 @@ class OwnerSecretView(discord.ui.View):
       )
     cog = bot.get_cog("MuseumGame")
     if not cog:
-      err = bot.ext_errors.get("museum_cog", "Extension not loaded.")
+      err = bot.ext_errors.get(MUSEUM_EXT, "Extension not loaded.")
       return await interaction.response.send_message(
-          f"❌ `museum_cog` error: `{err}`", ephemeral=True
+          f"❌ `{MUSEUM_EXT}` error: `{err}`", ephemeral=True
       )
     await interaction.response.defer(ephemeral=True)
     summary = await cog.grant_full_unlock(str(interaction.user.id))
@@ -368,7 +369,7 @@ class OwnerSecretView(discord.ui.View):
     cog = bot.get_cog("MuseumGame")
     if not cog:
       return await interaction.response.send_message(
-          "❌ `museum_cog` is not loaded.", ephemeral=True
+          f"❌ `{MUSEUM_EXT}` is not loaded.", ephemeral=True
       )
     await interaction.response.defer(ephemeral=True)
     msg = await cog.set_global_event(
@@ -395,7 +396,7 @@ class OwnerSecretView(discord.ui.View):
     cog = bot.get_cog("MuseumGame")
     if not cog:
       return await interaction.response.send_message(
-          "❌ `museum_cog` is not loaded.", ephemeral=True
+          f"❌ `{MUSEUM_EXT}` is not loaded.", ephemeral=True
       )
     await interaction.response.defer(ephemeral=True)
     msg = await cog.set_global_event(multiplier=1.0, hours=0)
@@ -415,17 +416,17 @@ class OwnerSecretView(discord.ui.View):
           "❌ Owner only.", ephemeral=True
       )
     try:
-      if "museum_cog" in bot.extensions:
-        await bot.reload_extension("museum_cog")
+      if MUSEUM_EXT in bot.extensions:
+        await bot.reload_extension(MUSEUM_EXT)
       else:
-        await bot.load_extension("museum_cog")
-      bot.ext_errors.pop("museum_cog", None)
+        await bot.load_extension(MUSEUM_EXT)
+      bot.ext_errors.pop(MUSEUM_EXT, None)
       await interaction.response.send_message(
-          "✅ Successfully loaded/reloaded `museum_cog`!", ephemeral=True
+          f"✅ Successfully loaded/reloaded `{MUSEUM_EXT}`!", ephemeral=True
       )
     except Exception as e:
       await interaction.response.send_message(
-          f"❌ Failed to load `museum_cog`: `{type(e).__name__}: {e}`",
+          f"❌ Failed to load `{MUSEUM_EXT}`: `{type(e).__name__}: {e}`",
           ephemeral=True,
       )
 
@@ -480,7 +481,7 @@ def _build_owner_secret_embed() -> discord.Embed:
   embed.add_field(
       name="⚙️ Maintenance Commands",
       value=(
-          "• `a reload` — Hot-reload `museum_cog.py`\n"
+          "• `a reload` — Hot-reload `museum` package\n"
           "• `a sync` — Sync global slash commands\n"
           "• `a owner` — Open this panel via DM"
       ),
@@ -508,12 +509,12 @@ async def reload_cog_cmd(ctx: commands.Context):
   if not await _is_bot_owner(ctx.author):
     return
   try:
-    if "museum_cog" in bot.extensions:
-      await bot.reload_extension("museum_cog")
+    if MUSEUM_EXT in bot.extensions:
+      await bot.reload_extension(MUSEUM_EXT)
     else:
-      await bot.load_extension("museum_cog")
-    bot.ext_errors.pop("museum_cog", None)
-    await ctx.send("✅ Loaded/Reloaded `museum_cog`.", delete_after=8)
+      await bot.load_extension(MUSEUM_EXT)
+    bot.ext_errors.pop(MUSEUM_EXT, None)
+    await ctx.send(f"✅ Loaded/Reloaded `{MUSEUM_EXT}`.", delete_after=8)
   except Exception as e:
     await ctx.send(
         f"❌ Reload error: `{type(e).__name__}: {e}`", delete_after=20
@@ -735,9 +736,9 @@ async def on_ready():
 @bot.event
 async def on_command_error(ctx: commands.Context, error):
   if isinstance(error, commands.CommandNotFound):
-    if "museum_cog" in bot.ext_errors:
+    if MUSEUM_EXT in bot.ext_errors:
       await ctx.send(
-          f"⚠️ `museum_cog` failed to load: `{bot.ext_errors['museum_cog']}`",
+          f"⚠️ `{MUSEUM_EXT}` failed to load: `{bot.ext_errors[MUSEUM_EXT]}`",
           delete_after=20,
       )
     return
