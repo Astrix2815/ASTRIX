@@ -102,7 +102,6 @@ def _format_character_name(stem: str) -> str:
 
 
 def _get_game_files(game_code: str) -> list[tuple[str, str]]:
-  """Read all card image files directly from <game_code>/ folder."""
   base_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), game_code)
   if not os.path.exists(base_dir):
     base_dir = game_code
@@ -329,7 +328,81 @@ class OwnerSecretView(discord.ui.View):
     super().__init__(timeout=300)
 
   @discord.ui.button(
-      label="Reload Museum Cog", style=discord.ButtonStyle.primary, emoji="🔄"
+      label="Unlock Everything (Self)",
+      style=discord.ButtonStyle.danger,
+      emoji="👑",
+      row=0,
+  )
+  async def btn_unlock_all(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await _is_bot_owner(interaction.user):
+      return await interaction.response.send_message(
+          "❌ Owner only.", ephemeral=True
+      )
+    cog = bot.get_cog("MuseumGame")
+    if not cog:
+      return await interaction.response.send_message(
+          "❌ `museum_cog` is not loaded.", ephemeral=True
+      )
+    await interaction.response.defer(ephemeral=True)
+    summary = await cog.grant_full_unlock(str(interaction.user.id))
+    await interaction.followup.send(summary, ephemeral=True)
+
+  @discord.ui.button(
+      label="Start 2x Geode Event (6h)",
+      style=discord.ButtonStyle.success,
+      emoji="🪨",
+      row=0,
+  )
+  async def btn_start_event(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await _is_bot_owner(interaction.user):
+      return await interaction.response.send_message(
+          "❌ Owner only.", ephemeral=True
+      )
+    cog = bot.get_cog("MuseumGame")
+    if not cog:
+      return await interaction.response.send_message(
+          "❌ `museum_cog` is not loaded.", ephemeral=True
+      )
+    await interaction.response.defer(ephemeral=True)
+    msg = await cog.set_global_event(
+        multiplier=2.0,
+        hours=6.0,
+        name="Admin Astral Geode Surge",
+        auto_triggered=False,
+    )
+    await interaction.followup.send(msg, ephemeral=True)
+
+  @discord.ui.button(
+      label="End Active Event",
+      style=discord.ButtonStyle.secondary,
+      emoji="🛑",
+      row=0,
+  )
+  async def btn_stop_event(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await _is_bot_owner(interaction.user):
+      return await interaction.response.send_message(
+          "❌ Owner only.", ephemeral=True
+      )
+    cog = bot.get_cog("MuseumGame")
+    if not cog:
+      return await interaction.response.send_message(
+          "❌ `museum_cog` is not loaded.", ephemeral=True
+      )
+    await interaction.response.defer(ephemeral=True)
+    msg = await cog.set_global_event(multiplier=1.0, hours=0)
+    await interaction.followup.send(msg, ephemeral=True)
+
+  @discord.ui.button(
+      label="Reload Museum Cog",
+      style=discord.ButtonStyle.primary,
+      emoji="🔄",
+      row=1,
   )
   async def btn_reload(
       self, interaction: discord.Interaction, button: discord.ui.Button
@@ -349,7 +422,10 @@ class OwnerSecretView(discord.ui.View):
       )
 
   @discord.ui.button(
-      label="Sync Slash Commands", style=discord.ButtonStyle.success, emoji="⚡"
+      label="Sync Slash Commands",
+      style=discord.ButtonStyle.secondary,
+      emoji="⚡",
+      row=1,
   )
   async def btn_sync(
       self, interaction: discord.Interaction, button: discord.ui.Button
@@ -375,29 +451,30 @@ def _build_owner_secret_embed() -> discord.Embed:
   embed = discord.Embed(
       title="🔐 ASTRIX — Secret Owner Control Panel",
       description=(
-          "This panel is strictly private (`ephemeral`) and only visible to"
-          " you."
+          "Strictly private (`ephemeral`) controls visible only to you."
       ),
       color=discord.Color.dark_red(),
   )
   embed.add_field(
-      name="🏛️ Museum Admin Commands",
+      name="👑 God-Mode & Archaeological Event Controls",
       value=(
-          "• `a admin_give @user [coins] [artifact]` / `/admin_give` — Grant"
-          " Coins or unlock any artifact/weapon directly\n"
-          "• `a admin_skip` / `/admin_skip` — Fast-forward your active"
-          " expedition to 24.0h immediately\n"
-          "• `a admin_reset @user` / `/admin_reset` — Wipe a user's Museum"
-          " save profile"
+          "• `a admin_unlock_all [@user]` — Unlock **100%** items,"
+          " achievements, Geodes, Lv.20 facilities & +999,999 Coins\n"
+          "• `a admin_event <mult> <hours> [name]` — Launch a Geode Fissure &"
+          " Coin/Luck surge (use `0` to stop)\n"
+          "• `a admin_give @user <coins> [item]` — Grant specific Coins,"
+          " Geodes (`rough`/`astral`/`primordial`), or artifact\n"
+          "• `a admin_skip` — Fast-forward your active expedition to 24.0h\n"
+          "• `a admin_reset @user` — Wipe a user's save data"
       ),
       inline=False,
   )
   embed.add_field(
-      name="⚙️ System & Maintenance Commands",
+      name="⚙️ Maintenance Commands",
       value=(
-          "• `a reload` — Hot-reload `museum_cog.py` without restarting\n"
-          "• `a sync` — Force-sync all hybrid slash commands with Discord\n"
-          "• `a owner` — Open this private Owner Panel directly"
+          "• `a reload` — Hot-reload `museum_cog.py`\n"
+          "• `a sync` — Sync global slash commands\n"
+          "• `a owner` — Open this panel via DM"
       ),
       inline=False,
   )
@@ -499,10 +576,11 @@ class HelpMenuView(discord.ui.View):
 
     if self.mode == "museum":
       embed = discord.Embed(
-          title="🏛️ ASTRIX — Multiverse Museum Gameplay",
+          title="🏛️ ASTRIX — Multiverse Museum & Archaeological Gacha",
           description=(
-              "Excavate fragments, restore 3/3 pieces to unlock items, equip"
-              " Titles for Luck/Income buffs, and climb the server leaderboard."
+              "Excavate relics, crack open **Ancient Geode Stones**, equip"
+              " **Titles** for Luck/Income buffs, and climb the server"
+              " rankings."
           ),
           color=discord.Color.gold(),
       )
@@ -511,28 +589,39 @@ class HelpMenuView(discord.ui.View):
           value=(
               "• `a start` / `/start` — Create profile & claim Starter Gift\n"
               "• `a dig` / `/dig` — Start an expedition (up to 24h AFK)\n"
-              "• `a claim` / `/claim` — Collect Coins & artifact fragments\n"
+              "• `a claim` / `/claim` — Collect Coins, fragments & Geode"
+              " stones\n"
               "• `a museum` / `/museum` — Upgrade slots, Auto-Optimize &"
               " customize displays\n"
-              "• `a pull [1|5]` / `/pull` — Open Supply Crates with Coins"
-              " (Epic+ pity at 15)\n"
-              "• `a index [query]` / `/index` — Browse or search all items &"
-              " characters\n"
+              "• `a index [query]` / `/index` — Browse or search items &"
+              " Geode stones\n"
               "• `a progress` / `/progress` — Track restoration progress\n"
-              "• `a inv` / `/inventory` — View fragments, unlocked & displayed"
+              "• `a inv` / `/inventory` — View fragments, Geodes & unlocked"
               " items"
           ),
           inline=False,
       )
       embed.add_field(
-          name="🏅 Progression, Titles & Rankings",
+          name="🪨 Archaeological Gacha Events & Geode Stones",
+          value=(
+              "• `a event` / `/event` — Check active Server Geode Event &"
+              " crack open **Rough / Astral / Primordial Geodes**\n"
+              "• `a crack [rough|astral|primordial] [1|5]` / `/crack` —"
+              " Appraise & crack Ancient Geode Stones for instant relics\n"
+              "• `a pull [1|5]` / `/pull` — Open standard Supply Crates"
+              " (Epic+ pity at 15)"
+          ),
+          inline=False,
+      )
+      embed.add_field(
+          name="🏅 Titles, Rankings & Daily",
           value=(
               "• `a achievements` / `a ach` / `a titles` — Unlock milestones &"
               " equip Titles for Luck/Coin buffs\n"
               "• `a top` / `a lb` — View server Coins, Collection & Income"
               " leaderboards\n"
-              "• `a bal` / `/balance` — Check Coins, active Title buff,"
-              " Synergy & cooldowns\n"
+              "• `a bal` / `/balance` — Check Coins, active Title, Geodes &"
+              " cooldowns\n"
               "• `a daily` / `/daily` — Claim daily Coins & streak bonus\n"
               "• `a vote` / `/vote` — Vote & claim Supply Crate (12h cooldown)"
           ),
@@ -544,7 +633,7 @@ class HelpMenuView(discord.ui.View):
         title="✨ ASTRIX — Command Guide",
         description=(
             "Choose a category below to view **Character Lookups** or **Museum"
-            " Gameplay** commands."
+            " Gameplay & Geode Events**."
         ),
         color=discord.Color.green(),
     )
@@ -554,11 +643,11 @@ class HelpMenuView(discord.ui.View):
         inline=False,
     )
     embed.add_field(
-        name="🏛️ Multiverse Museum",
+        name="🏛️ Multiverse Museum & Archaeological Events",
         value=(
-            "`a start` • `a dig` • `a claim` • `a museum` • `a pull` •"
-            " `a index`\n`a progress` • `a inv` • `a ach` • `a top` • `a bal`"
-            " • `a daily` • `a vote`"
+            "`a start` • `a dig` • `a claim` • `a museum` • `a event` •"
+            " `a crack`\n`a pull` • `a index` • `a progress` • `a inv` •"
+            " `a ach` • `a top`\n`a bal` • `a daily` • `a vote`"
         ),
         inline=False,
     )
@@ -590,7 +679,7 @@ class HelpMenuView(discord.ui.View):
     await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
   @discord.ui.button(
-      label="Museum Gameplay",
+      label="Museum & Events",
       style=discord.ButtonStyle.success,
       emoji="🏛️",
       row=0,
