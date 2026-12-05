@@ -599,34 +599,74 @@ class MuseumGame(commands.Cog):
       self,
       ctx: commands.Context,
       user: discord.Member,
-      coins: int = 0,
+      arg1: str = "0",
       *,
-      item: str = "",
+      arg2: str = "",
   ):
     self._sync_character_registry()
     data = self._load_saves()
     player = self._get_player(str(user.id), data)
     player["started"] = True
+
+    coins = 0
+    qty_override: int | None = None
+    item_text = ""
+
+    raw = f"{arg1.strip()} {arg2.strip()}".strip()
+    tokens = raw.split() if raw else []
+
+    if len(tokens) == 1:
+      if tokens[0].lstrip("-").isdigit():
+        coins = int(tokens[0])
+      else:
+        item_text = tokens[0]
+    elif len(tokens) >= 2:
+      if tokens[0].lstrip("-").isdigit():
+        coins = int(tokens[0])
+        rest = tokens[1:]
+        if len(rest) >= 2 and rest[-1].isdigit():
+          qty_override = int(rest[-1])
+          item_text = " ".join(rest[:-1])
+        else:
+          item_text = " ".join(rest)
+      elif tokens[-1].lstrip("-").isdigit():
+        coins = int(tokens[-1])
+        item_text = " ".join(tokens[:-1])
+      else:
+        item_text = " ".join(tokens)
+
     player["coins"] += coins
     extra = ""
-    key = item.strip().lower()
+    key = item_text.strip().lower()
+
     if key in GEODE_STONES:
-      player["stones"][key] = player["stones"].get(key, 0) + 5
-      extra = f" + **5x {GEODE_STONES[key]['name']}**"
+      amt = qty_override if (qty_override and qty_override > 0) else 5
+      player["stones"][key] = player["stones"].get(key, 0) + amt
+      extra = f" + **{amt}x {GEODE_STONES[key]['name']}**"
     elif key in SHOP_ITEMS:
       if SHOP_ITEMS[key].get("consumable"):
-        player["consumables"][key] = player["consumables"].get(key, 0) + 3
-        extra = f" + **3x {SHOP_ITEMS[key]['name']}**"
+        amt = qty_override if (qty_override and qty_override > 0) else 3
+        player["consumables"][key] = player["consumables"].get(key, 0) + amt
+        extra = f" + **{amt}x {SHOP_ITEMS[key]['name']}**"
       elif key not in player["owned_items"]:
         player["owned_items"].append(key)
         extra = f" + **{SHOP_ITEMS[key]['name']}**"
-    elif item:
+      else:
+        extra = f" *(already owns {SHOP_ITEMS[key]['name']})*"
+    elif item_text.strip():
       match = next(
-          (k for k in self.artifact_pool if item.lower() in k.lower()), None
+          (k for k in self.artifact_pool if key in k.lower()), None
       )
-      if match and match not in player["completed"]:
-        player["completed"].append(match)
-        extra = f" + **{match}**"
+      if match:
+        if match not in player["completed"]:
+          player["completed"].append(match)
+          self._auto_curate_displays(player)
+          extra = f" + **{match}**"
+        else:
+          extra = f" *(already owns {match})*"
+      else:
+        extra = f" *(unknown item `{item_text.strip()}`)*"
+
     self._evaluate_achievements(player)
     await self._save_data(data)
     await ctx.send(
