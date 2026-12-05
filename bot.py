@@ -1,11 +1,14 @@
 import asyncio
+import base64
 from datetime import datetime, timedelta
 import json
 import os
 import random
+import re
 import aiohttp
 from aiohttp import web
 import discord
+from discord import app_commands
 from discord.ext import commands
 
 TOKEN = os.getenv("DISCORD_TOKEN") or os.getenv("BOT_TOKEN")
@@ -16,9 +19,19 @@ OWNER_ID_RAW = (
 ).strip()
 OWNER_ID = int(OWNER_ID_RAW) if OWNER_ID_RAW.isdigit() else None
 VOTE_URL = os.getenv("BOT_VOTE_URL", "https://top.gg/")
+
 SAVE_FILE = "museum_saves.json"
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN") or os.getenv("astrix_save")
 GITHUB_REPO = os.getenv("GITHUB_REPO", "")
+
+GAME_FOLDERS = {
+    "gi": ["gi", "images/gi"],
+    "hsr": ["hsr", "images/hsr"],
+    "wuwa": ["wuwa", "images/wuwa"],
+    "zzz": ["zzz", "images/zzz"],
+    "ae": ["ae", "images/ae"],
+}
+IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".webp", ".gif")
 
 SHOP_ITEMS = {
     "auto_upgrade": {
@@ -122,6 +135,58 @@ SAMPLE_RELICS = [
 ]
 
 
+def _normalize_key(text: str) -> str:
+  return re.sub(r"[^a-z0-9]", "", text.lower())
+
+
+def list_game_builds(game: str | None = None) -> list[dict]:
+  target_games = (
+      [game.lower()] if game and game.lower() in GAME_FOLDERS else list(GAME_FOLDERS.keys())
+  )
+  results: list[dict] = []
+  seen: set[tuple[str, str]] = set()
+
+  for g in target_games:
+    for folder in GAME_FOLDERS[g]:
+      if not os.path.isdir(folder):
+        continue
+      for root, _, files in os.walk(folder):
+        for fname in sorted(files):
+          if fname.startswith(".") or not fname.lower().endswith(IMAGE_EXTS):
+            continue
+          full_path = os.path.join(root, fname)
+          char_name = os.path.splitext(fname)[0].replace("_", " ").replace("-", " ").strip()
+          dedup_key = (g, _normalize_key(char_name))
+          if dedup_key in seen:
+            continue
+          seen.add(dedup_key)
+          results.append({
+              "game": g.upper(),
+              "name": char_name,
+              "key": _normalize_key(char_name),
+              "path": full_path,
+              "filename": fname,
+          })
+  return results
+
+
+def find_build(query: str, game: str | None = None) -> tuple[dict | None, list[dict]]:
+  entries = list_game_builds(game)
+  q_norm = _normalize_key(query)
+  if not q_norm:
+    return None, entries[:15]
+
+  exact = [e for e in entries if e["key"] == q_norm or e["name"].lower() == query.strip().lower()]
+  if exact:
+    return exact[0], exact
+
+  partial = [e for e in entries if q_norm in e["key"] or query.strip().lower() in e["name"].lower()]
+  if partial:
+    return partial[0], partial[:15]
+
+  return None, []
+
+
 def load_saves() -> dict:
   if os.path.exists(SAVE_FILE):
     try:
@@ -152,9 +217,9 @@ async def save_data(data: dict):
             sha = (await resp.json()).get("sha")
         payload = {
             "message": "Update museum_saves.json",
-            "content": __import__("base64")
-            .b64encode(json.dumps(data, indent=2).encode("utf-8"))
-            .decode("utf-8"),
+            "content": base64.b64encode(
+                json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
+            ).decode("utf-8"),
         }
         if sha:
           payload["sha"] = sha
@@ -320,13 +385,80 @@ class AstrixBot(commands.Bot):
     print(f"[ASTRIX] Logged in as {self.user} (ID: {self.user.id})")
     try:
       await self.change_presence(
-          activity=discord.Game(name="a help | Multiverse Museum & Shop")
+          activity=discord.Game(name="a help | Builds & Museum")
       )
     except Exception:
       pass
 
 
 bot = AstrixBot()
+
+
+async def _send_build_lookup(
+    ctx_or_inter: commands.Context | discord.Interaction,
+    game: str,
+    character: str,
+):
+  match, candidates = find_build(character, game)
+  g_tag = game.upper()
+
+  if not character.strip():
+    names = ", ".join(f"`{c['name']}`" for c in candidates) or "*No build cards found yet*"
+    msg = f"🎮 **{g_tag} Build Cards:** {names}"
+    if isinstance(ctx_or_inter, discord.Interaction):
+      return await ctx_or_inter.response.send_message(msg)
+    return await ctx_or_inter.send(msg)
+
+  if not match:
+    msg = f"❌ No **{g_tag}** build found matching `{character}`."
+    if isinstance(ctx_or_inter, discord.Interaction):
+      return await ctx_or_inter.response.send_message(msg)
+    return await ctx_or_inter.send(msg)
+
+  safe_name = re.sub(r"[^a-zA-Z0-9._-]", "_", match["filename"])
+  file_obj = discord.File(match["path"], filename=safe_name)
+  embed = discord.Embed(
+      title=f"✨ {match['name'].title()} — {g_tag} Build",
+      color=discord.Color.blurple(),
+  )
+  embed.set_image(url=f"attachment://{safe_name}")
+  if len(candidates) > 1:
+    embed.set_footer(
+        text="Matches: " + ", ".join(c["name"] for c in candidates[:6])
+    )
+
+  if isinstance(ctx_or_inter, discord.Interaction):
+    await ctx_or_inter.response.send_message(embed=embed, file=file_obj)
+  else:
+    await ctx_or_inter.send(embed=embed, file=file_obj)
+
+
+for _g_code in GAME_FOLDERS:
+  async def _make_prefix_cmd(ctx: commands.Context, *, character: str = "", _g=_g_code):
+    await _send_build_lookup(ctx, _g, character)
+
+  _make_prefix_cmd.__name__ = f"{_g_code}_build_cmd"
+  bot.add_command(
+      commands.Command(_make_prefix_cmd, name=_g_code, help=f"Lookup {_g_code.upper()} character build")
+  )
+
+  @bot.tree.command(name=_g_code, description=f"Lookup {_g_code.upper()} character build")
+  @app_commands.describe(character="Character name")
+  async def _slash_build(interaction: discord.Interaction, character: str = "", _g=_g_code):
+    await _send_build_lookup(interaction, _g, character)
+
+
+@bot.hybrid_command(name="build", description="Search character build across GI, HSR, WUWA, ZZZ, AE")
+async def build_cmd(ctx: commands.Context, *, query: str = ""):
+  if not query.strip():
+    counts = {g.upper(): len(list_game_builds(g)) for g in GAME_FOLDERS}
+    summary = " • ".join(f"**{k}**: {v}" for k, v in counts.items())
+    return await ctx.send(f"🔍 **Build Cards Loaded:** {summary}\nUse `a <gi|hsr|wuwa|zzz|ae> <name>` or `a build <name>`.")
+
+  match, candidates = find_build(query, None)
+  if not match:
+    return await ctx.send(f"❌ No build card found matching `{query}`.")
+  await _send_build_lookup(ctx, match["game"], match["name"])
 
 
 class ShopBuySelect(discord.ui.Select):
@@ -505,20 +637,20 @@ class HelpMenuView(discord.ui.View):
           title="🔍 ASTRIX — Character Lookups & Build Guide",
           description=(
               "🎮 **Supported Games:** `GI` • `HSR` • `WUWA` • `ZZZ` • `AE`\n"
-              "┗ Search & browse character builds, stats, light cones/weapons"
-              " & relics via `a index [query]` or the interactive Index tabs."
+              "┗ Lookup build cards via `a <game> <character>` or `a build"
+              " <character>`."
           ),
           color=discord.Color.blue(),
       )
       embed.add_field(
-          name="🧭 Character & Data Commands",
+          name="🧭 Character & Build Commands",
           value=(
-              "• `a index [query]` / `/index` — Search or browse Characters,"
-              " Light Cones & Relics\n"
-              "• Quick category buttons inside Index let you jump straight to"
-              " **Characters**, **Light Cones**, or **Relics**\n"
-              "• `a progress` / `/progress` — Track unlocked & partial"
-              " collection progress"
+              "• `a gi <name>` / `/gi` — Genshin Impact build card\n"
+              "• `a hsr <name>` / `/hsr` — Honkai: Star Rail build card\n"
+              "• `a wuwa <name>` / `/wuwa` — Wuthering Waves build card\n"
+              "• `a zzz <name>` / `/zzz` — Zenless Zone Zero build card\n"
+              "• `a ae <name>` / `/ae` — Arknights: Endfield build card\n"
+              "• `a build <name>` — Search across all supported games"
           ),
           inline=False,
       )
@@ -531,8 +663,7 @@ class HelpMenuView(discord.ui.View):
               "🧩 **How the Game Works:**\n"
               "┗ Dispatch AFK expeditions with `a dig`, claim Coins, Geode"
               " stones & `1/3` fragments via `a claim`, restore `3/3` relics,"
-              " display them in your Museum (`a museum`), and equip Titles"
-              " (`a ach` / `a title`) for buffs.\n\n"
+              " and display them in your Museum (`a museum`).\n\n"
               "🛒 **Shop, Passes & Time-Savers:**\n"
               "┗ Buy **Auto Passes** (`auto_upgrade`, `auto_curate`), **AFK"
               " Radar** (`afk_radar` up to 36h), **Buffs** (`luck_charm`,"
@@ -544,45 +675,24 @@ class HelpMenuView(discord.ui.View):
       embed.add_field(
           name="⛏️ Core Loop & Museum",
           value=(
-              "• `a start` / `/start` — Create profile & claim Starter Gift\n"
-              "• `a dig` / `/dig` — Start an AFK expedition (24h default, 36h"
-              " with Radar Pass)\n"
-              "• `a claim` / `/claim` — Collect Coins, fragments, Geodes &"
-              " trigger Auto-Pass actions\n"
-              "• `a museum` `[upgrade|max|auto]` / `/museum` — View Museum,"
-              " upgrade 1 Lv or max, or auto-equip relics\n"
-              "• `a inv` / `/inventory` — View fragments, Geodes & owned"
-              " Passes/Items"
+              "• `a start` — Create profile & claim Starter Gift\n"
+              "• `a dig` — Start an AFK expedition (24h default, 36h with"
+              " Radar Pass)\n"
+              "• `a claim` — Collect Coins, fragments & trigger Auto-Pass"
+              " actions\n"
+              "• `a museum` `[upgrade|max|auto]` — View Museum, upgrade 1 Lv or"
+              " max, or auto-equip relics\n"
+              "• `a inv` — View fragments & owned Passes/Items"
           ),
           inline=False,
       )
       embed.add_field(
-          name="🛒 Shop & Pass Commands",
+          name="🛒 Shop, Gacha & Rewards",
           value=(
-              "• `a shop` — Open interactive Shop menu (`Passes` • `Buffs` •"
-              " `Items`)\n"
-              "• `a shop buy <id>` (or `a shop <id>`) — Buy a Pass, Buff, or"
-              " Item by ID\n"
-              "• `a shop toggle <id>` — Toggle `auto_upgrade` / `auto_curate`"
-              " / `celestial_frame` `ON`/`OFF`\n"
-              "• `a shop use fissure_beacon` — Trigger a **2h x2.0 Geode"
-              " Fissure Event**"
-          ),
-          inline=False,
-      )
-      embed.add_field(
-          name="💎 Geodes, Gacha, Titles & Rewards",
-          value=(
-              "• `a event` / `/event` — Check active Global Geode Event &\n"
-              "  rates\n"
-              "• `a geode` `[rough|astral|primordial]` & `a crack <type> [1|5]`"
-              " / `/crack` — Buy & crack Geode Stones\n"
-              "• `a pull [1|5]` / `/pull` — Open Supply Crates (Epic+ pity at"
-              " 15)\n"
-              "• `a achievements` / `a ach` / `a titles` & `a title [name]`"
-              " — Unlock & equip Titles for buffs\n"
-              "• `a top` / `a lb` • `a bal` • `a daily` • `a vote` —"
-              " Leaderboard, balance, daily & 12h vote reward"
+              "• `a shop` / `a shop buy <id>` / `a shop toggle <id>` / `a"
+              " shop use fissure_beacon`\n"
+              "• `a pull [1|5]` — Open Supply Crates (Epic+ pity at 15)\n"
+              "• `a event` • `a bal` • `a daily` • `a vote`"
           ),
           inline=False,
       )
@@ -593,7 +703,7 @@ class HelpMenuView(discord.ui.View):
           title="🔒 ASTRIX — Owner Panel",
           description=(
               "⚠️ **Bot Owner Only** — Administrative & testing controls for"
-              " `museum.cog` & `bot.py`."
+              " `bot.py` & `museum.cog`."
           ),
           color=discord.Color.red(),
       )
@@ -601,16 +711,11 @@ class HelpMenuView(discord.ui.View):
           name="🛠️ Owner & Admin Commands",
           value=(
               "• `a owner` — Open this Owner Panel & check owner ID status\n"
-              "• `a reload [ext]` — Reload `museum.cog` extension\n"
-              "• `a admin_unlock_all [@user]` — Full-unlock relics, shop"
-              " items, achievements, levels & coins\n"
-              "• `a admin_event <mult> <hours> [name]` — Start or stop (`mult"
-              " <= 1`) a Global Event\n"
-              "• `a admin_give [@user] <coins> [item]` — Grant Coins, Geodes,"
-              " Shop items, or relics\n"
-              "• `a admin_skip` — Fast-forward expedition timer to 36.0h for"
-              " testing\n"
-              "• `a admin_reset [@user]` — Reset a user's Museum save data"
+              "• `a reload [ext]` — Reload extension (default `museum.cog`)\n"
+              "• `a admin_unlock_all [@user]` • `a admin_event <mult>"
+              " <hours> [name]`\n"
+              "• `a admin_give [@user] <coins> [item]` • `a admin_skip` • `a"
+              " admin_reset [@user]`"
           ),
           inline=False,
       )
@@ -629,14 +734,12 @@ class HelpMenuView(discord.ui.View):
     embed.add_field(
         name="🧭 Quick Command Map",
         value=(
-            "• **Character Lookups:** `a index [query]` • `a progress`\n"
+            "• **Character Builds:** `a gi` • `a hsr` • `a wuwa` • `a zzz`"
+            " • `a ae` • `a build`\n"
             "• **Museum & Shop:** `a start` • `a dig` • `a claim` • `a"
-            " museum` `[upgrade|max|auto]` • `a shop` `[buy|toggle|use]` • `a"
-            " inv`\n"
-            "• **Gacha & Events:** `a event` • `a geode` • `a crack` • `a"
-            " pull`\n"
-            "• **Titles & Rewards:** `a ach` • `a title` • `a top` • `a bal`"
-            " • `a daily` • `a vote`\n"
+            " museum` • `a shop` • `a inv`\n"
+            "• **Gacha & Rewards:** `a pull` • `a event` • `a bal` • `a"
+            " daily` • `a vote`\n"
             "• **Utility & Owner:** `a ping` • `a owner` • `a reload`"
         ),
         inline=False,
@@ -1176,6 +1279,114 @@ async def event_cmd(ctx: commands.Context):
 @bot.hybrid_command(name="ping", description="Check ASTRIX response latency")
 async def ping_cmd(ctx: commands.Context):
   await ctx.send(f"🏓 Pong! Latency: **`{round(bot.latency * 1000)}ms`**")
+
+
+@bot.command(name="admin_unlock_all", hidden=True)
+@commands.is_owner()
+async def admin_unlock_all_cmd(
+    ctx: commands.Context, user: discord.Member = None
+):
+  target = user or ctx.author
+  cog = bot.get_cog("MuseumGame")
+  if cog and hasattr(cog, "grant_full_unlock"):
+    msg = await cog.grant_full_unlock(str(target.id))
+    return await ctx.send(f"Target: {target.mention}\n{msg}", delete_after=15)
+
+  data = load_saves()
+  player = get_player(str(target.id), data)
+  player["started"] = True
+  player["coins"] += 999999
+  player["museum_lv"] = max(player["museum_lv"], 20)
+  player["dig_lv"] = max(player["dig_lv"], 20)
+  player["fragments"] = {}
+  player["completed"] = [x[0] for x in SAMPLE_RELICS]
+  player["owned_items"] = [
+      k for k, v in SHOP_ITEMS.items() if not v.get("consumable")
+  ]
+  player["item_toggles"] = {k: True for k in player["owned_items"]}
+  player["consumables"] = {
+      k: 10 for k, v in SHOP_ITEMS.items() if v.get("consumable")
+  }
+  max_slots = player["museum_lv"] + 2
+  player["displayed"] = player["completed"][:max_slots]
+  await save_data(data)
+  await ctx.send(
+      f"👑 Full-unlocked Museum data for {target.mention}!", delete_after=15
+  )
+
+
+@bot.command(name="admin_event", hidden=True)
+@commands.is_owner()
+async def admin_event_cmd(
+    ctx: commands.Context,
+    multiplier: float = 2.0,
+    hours: float = 24.0,
+    *,
+    name: str = "Multiverse Fever",
+):
+  msg = await set_global_event(multiplier, hours, name)
+  await ctx.send(msg)
+
+
+@bot.command(name="admin_give", hidden=True)
+@commands.is_owner()
+async def admin_give_cmd(
+    ctx: commands.Context,
+    user: discord.Member,
+    coins: int = 0,
+    *,
+    item: str = "",
+):
+  data = load_saves()
+  player = get_player(str(user.id), data)
+  player["started"] = True
+  player["coins"] += coins
+  extra = ""
+  key = item.strip().lower()
+  if key in SHOP_ITEMS:
+    if SHOP_ITEMS[key].get("consumable"):
+      player["consumables"][key] = player["consumables"].get(key, 0) + 3
+      extra = f" + **3x {SHOP_ITEMS[key]['name']}**"
+    elif key not in player["owned_items"]:
+      player["owned_items"].append(key)
+      extra = f" + **{SHOP_ITEMS[key]['name']}**"
+  elif item:
+    match = next(
+        (x[0] for x in SAMPLE_RELICS if item.lower() in x[0].lower()), None
+    )
+    if match and match not in player["completed"]:
+      player["completed"].append(match)
+      extra = f" + **{match}**"
+  await save_data(data)
+  await ctx.send(
+      f"✅ Granted **+{coins:,} Coins**{extra} to {user.mention}.",
+      delete_after=15,
+  )
+
+
+@bot.command(name="admin_skip", hidden=True)
+@commands.is_owner()
+async def admin_skip_cmd(ctx: commands.Context):
+  data = load_saves()
+  player = get_player(str(ctx.author.id), data)
+  past_iso = (datetime.now() - timedelta(hours=36)).isoformat()
+  player["expedition_end"] = past_iso
+  player["dig_start"] = past_iso
+  await save_data(data)
+  await ctx.send(
+      "⏩ Fast-forwarded your expedition to 36.0h! Run `a claim`.",
+      delete_after=10,
+  )
+
+
+@bot.command(name="admin_reset", hidden=True)
+@commands.is_owner()
+async def admin_reset_cmd(ctx: commands.Context, user: discord.Member):
+  data = load_saves()
+  if str(user.id) in data:
+    del data[str(user.id)]
+    await save_data(data)
+  await ctx.send(f"🗑️ Reset Museum data for {user.mention}.", delete_after=10)
 
 
 @bot.command(name="reload", hidden=True)
