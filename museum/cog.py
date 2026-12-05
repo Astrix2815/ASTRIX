@@ -542,7 +542,6 @@ class MuseumGame(commands.Cog):
     act = action.strip().lower()
     target_id = item_id.strip().lower()
 
-    # Support shorthand `a shop <item_id>` directly as buy
     if act and act not in ("buy", "toggle", "use") and act in SHOP_ITEMS:
       target_id = act
       act = "buy"
@@ -559,9 +558,7 @@ class MuseumGame(commands.Cog):
       return await ctx.send(msg)
 
     if act == "toggle":
-      toggleables = [
-          k for k, v in SHOP_ITEMS.items() if v.get("toggleable")
-      ]
+      toggleables = [k for k, v in SHOP_ITEMS.items() if v.get("toggleable")]
       if target_id not in SHOP_ITEMS or not SHOP_ITEMS[target_id].get(
           "toggleable"
       ):
@@ -868,19 +865,21 @@ class MuseumGame(commands.Cog):
     view = MuseumIndexView(self, ctx.author.id)
     if query:
       q = query.strip().lower()
-      for s_idx, (sec_name, _) in enumerate(view.SECTIONS):
-        items = [v for v in self.index_entries if v["section"] == sec_name]
-        items.sort(key=lambda x: x["name"], reverse=True)
+      for tab_key, _, _ in view.CATEGORY_TABS:
+        view.cat_key = tab_key
+        items = view.get_filtered()
         found = next(
             (i for i, e in enumerate(items) if q in e["name"].lower()), None
         )
         if found is not None:
-          view.sec_idx = s_idx
           view.page = found // view.per_page
           view.cursor = found % view.per_page
           view.show_detail = True
           view._rebuild_controls()
           break
+      else:
+        view.cat_key = "characters"
+        view._rebuild_controls()
     embed, files = view.build_payload()
     await ctx.send(embed=embed, files=files, view=view)
 
@@ -1320,3 +1319,7 @@ class MuseumGame(commands.Cog):
         f"🗳️ Thank you for voting at {VOTE_URL}! Claimed **+400 Coins** &"
         " **1x 🪨 Rough Geode Stone**."
     )
+
+
+async def setup(bot: commands.Bot):
+  await bot.add_cog(MuseumGame(bot))
