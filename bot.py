@@ -124,10 +124,10 @@ def build_main_help_embed() -> discord.Embed:
   embed.add_field(
       name="🏛️ Museum Mini-Game, Index, Progress, Inventory & Balance",
       value=(
-          "Excavate fragments, unlock **3/3** items, boost **Synergy**,"
-          " browse all obtainable items (`a index`), check progress (`a"
-          " progress`), open your bag (`a inv` / `a inventory`), and check"
-          " balance (`a bal` / `a balance`)."
+          "Excavate fragments (**Common → Mythic**), unlock **3/3** items,"
+          " boost **Synergy**, browse & preview all obtainable items (`a"
+          " index`), check progress (`a progress`), open your bag (`a inv` / `a"
+          " inventory`), and check balance (`a bal` / `a balance`)."
       ),
       inline=False,
   )
@@ -164,8 +164,8 @@ class HelpMainView(discord.ui.View):
     embed = discord.Embed(
         title="🏛️ Multiverse Museum — Goals & Commands Guide",
         description=(
-            "*Collect signature weapons and gear sets, restore unlocked items,"
-            " boost Synergy, and upgrade your museum.*"
+            "*Collect signature weapons and gear sets from Common to Mythic,"
+            " restore unlocked items, boost Synergy, and upgrade your museum.*"
         ),
         color=discord.Color.green(),
     )
@@ -174,6 +174,9 @@ class HelpMainView(discord.ui.View):
         value=(
             "• **Goal:** Collect and restore all obtainable weapons & gear sets"
             " across the multiverse.\n"
+            "• **Rarity Tiers:** **Common** ⚪ → **Uncommon** 🟢 → **Rare**"
+            " 🔵 → **Epic** 🟣 → **Legendary** 🟡 → **Mythic** 🔴 (weighted by"
+            " character popularity).\n"
             "• **Core Loop:** Start with `a start`, send expeditions (`a dig` ->"
             " `a claim`), claim `a daily` & `a vote`, reach **3/3 fragments** to"
             " unlock items automatically, and place them in `a museum`.\n"
@@ -188,8 +191,8 @@ class HelpMainView(discord.ui.View):
     embed.add_field(
         name="📜 Index, Progress, Inventory & Balance Commands",
         value=(
-            "• `a index` (`/index`) — Browse **all obtainable items** in the"
-            " game (Weapons / Gear Sets, game filter & pages)\n"
+            "• `a index` (`/index`) — Browse **all obtainable items** (filter"
+            " by Weapons/Sets/Game & click **View** to see image + lore)\n"
             "• `a progress` (`/progress`) — Check your **collection progress**"
             " (`x/3` fragments & unlock count)\n"
             "• `a inv` or `a inventory` (`/inventory`) — View **your bag**,"
@@ -380,6 +383,11 @@ async def send_build_card(
         " available character keys."
     )
 
+  # Tự động đồng bộ nhân vật mới vào Museum Index nếu vừa thêm ảnh mới
+  museum_cog = bot.get_cog("MuseumGame")
+  if museum_cog and hasattr(museum_cog, "_sync_character_registry"):
+    museum_cog._sync_character_registry()
+
   file_name = os.path.basename(img_path)
   display_name = os.path.splitext(file_name)[0].replace("-", " ").title()
   file = discord.File(img_path, filename=file_name)
@@ -446,6 +454,9 @@ async def setup_hook():
 
 @bot.event
 async def on_ready():
+  museum_cog = bot.get_cog("MuseumGame")
+  if museum_cog and hasattr(museum_cog, "_sync_character_registry"):
+    museum_cog._sync_character_registry(force=True)
   print(f"[ASTRIX] Logged in as {bot.user} (ID: {bot.user.id})")
 
 
