@@ -2,6 +2,7 @@ import discord
 from discord.ext import commands
 from discord import app_commands
 import os
+import re
 import json
 import asyncio
 import aiohttp
@@ -16,7 +17,7 @@ PORT = int(os.getenv("PORT", "8080"))
 GITHUB_RAW_BASE = os.getenv(
     "GITHUB_RAW_BASE",
     "https://raw.githubusercontent.com/your-username/astrix-data/main"
-)
+).rstrip("/")
 
 GAME_CONFIG = {
     "gi": {
@@ -52,10 +53,12 @@ GAME_CONFIG = {
 }
 
 
-# ==========================================
-# SAFE FIELD HELPER (PREVENTS >1024 CHAR ERROR)
-# ==========================================
+def slugify_asset(name: str) -> str:
+    return re.sub(r"[^a-zA-Z0-9]+", "_", name.strip().lower()).strip("_")
+
+
 def add_safe_fields(embed: discord.Embed, name: str, lines: list[str], inline: bool = False):
+    """Splits long field lists into <=980-char chunks so Discord Embeds never throw 50035 errors."""
     if not lines:
         embed.add_field(name=name, value="*No data available*", inline=inline)
         return
@@ -73,7 +76,7 @@ def add_safe_fields(embed: discord.Embed, name: str, lines: list[str], inline: b
 
 
 # ==========================================
-# PAGINATOR FOR CHARACTER ROSTERS
+# PAGINATED CHARACTER ROSTER VIEW
 # ==========================================
 class RosterPaginator(discord.ui.View):
     def __init__(self, user_id: int, game_key: str, names: list[str]):
@@ -91,7 +94,10 @@ class RosterPaginator(discord.ui.View):
         slice_names = self.names[start:start + self.per_page]
         embed = discord.Embed(
             title=f"{self.game_cfg['emoji']} Character Roster — {self.game_cfg['name']}",
-            description=f"Total **{len(self.names)}** characters. Use `a {self.game_key} <name>` or `/{self.game_key} <name>` to view builds!",
+            description=(
+                f"Total **{len(self.names)}** characters.\n"
+                f"Use `a {self.game_key} <name>` or `/{self.game_key} <name>` to view full builds!"
+            ),
             color=self.game_cfg["color"]
         )
         formatted = [f"• `{n}`" for n in slice_names]
@@ -114,7 +120,7 @@ class RosterPaginator(discord.ui.View):
 
 
 # ==========================================
-# ASTRIX BOT CLASS
+# ASTRIX BOT INITIALIZATION
 # ==========================================
 class AstrixBot(commands.Bot):
     def __init__(self):
@@ -128,6 +134,7 @@ class AstrixBot(commands.Bot):
         self.build_cache: dict[str, list[dict]] = {}
 
     async def load_game_data(self, game_key: str) -> list[dict]:
+        """Loads character builds from local JSON or fetches from GitHub repository."""
         if game_key in self.build_cache and self.build_cache[game_key]:
             return self.build_cache[game_key]
 
@@ -145,7 +152,7 @@ class AstrixBot(commands.Bot):
                 except Exception as e:
                     print(f"[Local JSON Error] {path}: {e}")
 
-        url = f"{GITHUB_RAW_BASE.rstrip('/')}/{filename}"
+        url = f"{GITHUB_RAW_BASE}/{filename}"
         try:
             async with aiohttp.ClientSession() as session:
                 async with session.get(url, timeout=10) as resp:
@@ -161,21 +168,30 @@ class AstrixBot(commands.Bot):
         return []
 
     async def setup_hook(self):
+        # 1. Load MuseumGame cog from museum_cog.py
         if os.path.exists("museum_cog.py"):
             await self.load_extension("museum_cog")
-            print("✅ Loaded museum_cog.py")
+            print("✅ Loaded museum_cog.py (MuseumGame)")
 
+        # 2. Preload all 5 game build JSON files
         for gkey in GAME_CONFIG:
             data = await self.load_game_data(gkey)
             print(f"📦 [{gkey.upper()}] Loaded {len(data)} characters")
 
+        # 3. Populate MuseumGame catalog (Weapons, Relics, Characters)
+        museum_cog = self.get_cog("MuseumGame")
+        if museum_cog:
+            await museum_cog.build_catalog_from_games()
+            print(f"🏛️ Synced {len(museum_cog.catalog)} items into MuseumGame Index")
+
+        # 4. Sync Slash Commands globally
         await self.tree.sync()
         print("✅ Synced Slash Commands globally!")
 
     async def on_ready(self):
         print(f"🚀 {self.user} is online!")
         await self.change_presence(
-            activity=discord.Game(name="a help | /hsr /gi /wuwa /zzz /ae | a museum")
+            activity=discord.Game(name="a help | /hsr /gi /wuwa /zzz /ae | a index")
         )
 
 
@@ -183,7 +199,7 @@ bot = AstrixBot()
 
 
 # ==========================================
-# CHARACTER BUILD CARD RENDERER
+# CHARACTER BUILD EMBED RENDERER
 # ==========================================
 def format_character_embed(game_key: str, char: dict) -> discord.Embed:
     cfg = GAME_CONFIG[game_key]
@@ -207,19 +223,21 @@ def format_character_embed(game_key: str, char: dict) -> discord.Embed:
         color=cfg["color"]
     )
 
-    img_url = char.get("image") or char.get("preview")
+    # Resolve image from JSON or fallback to images/<game>/<slug>.png on GitHub
+    c_slug = slugify_asset(name)
+    img_url = char.get("image") or char.get("preview") or f"{GITHUB_RAW_BASE}/images/{game_key}/{c_slug}.png"
     if img_url and str(img_url).startswith("http"):
         embed.set_image(url=img_url)
     elif char.get("icon") and str(char["icon"]).startswith("http"):
         embed.set_thumbnail(url=char["icon"])
 
-    # 1. Weapons / Light Cones
+    # 1. Weapons / Light Cones / W-Engines
     weapons = char.get("weapons", [])
     if weapons:
         w_lines = [f"**{i}.** {w}" for i, w in enumerate(weapons, start=1)]
         add_safe_fields(embed, "⚔️ Weapons / Light Cones", w_lines, inline=True)
 
-    # 2. Relics / Artifacts / Echoes / Discs
+    # 2. Relics / Artifacts / Echoes / Sets
     sets = char.get("sets", [])
     if sets:
         s_lines = []
@@ -242,7 +260,7 @@ def format_character_embed(game_key: str, char: dict) -> discord.Embed:
         st_lines = [f"• **{k}:** `{v}`" for k, v in stats.items()]
         add_safe_fields(embed, "📊 Endgame Target Stats", st_lines, inline=False)
 
-    # 5. Teams
+    # 5. Team Compositions
     teams = char.get("teams", [])
     if teams:
         t_lines = []
@@ -323,7 +341,7 @@ async def cmd_ae(ctx: commands.Context, *, name: str = "list"):
     await handle_build_lookup(ctx, "ae", name)
 
 
-@bot.hybrid_command(name="reload", description="[Admin] Reload character build JSON files from GitHub")
+@bot.hybrid_command(name="reload", description="[Admin] Reload character build JSON files & Museum Index from GitHub")
 async def cmd_reload(ctx: commands.Context):
     if not ctx.author.guild_permissions.administrator:
         return await ctx.send("❌ Administrator permission required!", ephemeral=True)
@@ -332,7 +350,13 @@ async def cmd_reload(ctx: commands.Context):
     for gkey in GAME_CONFIG:
         items = await bot.load_game_data(gkey)
         summary.append(f"• **{gkey.upper()}**: `{len(items)}` characters")
-    await ctx.send("🔄 **Reloaded build databases from GitHub:**\n" + "\n".join(summary))
+
+    museum_cog = bot.get_cog("MuseumGame")
+    if museum_cog:
+        await museum_cog.build_catalog_from_games()
+        summary.append(f"• **Museum Index**: `{len(museum_cog.catalog)}` total entries")
+
+    await ctx.send("🔄 **Reloaded build databases & Museum Index:**\n" + "\n".join(summary))
 
 
 @bot.hybrid_command(name="help", description="View all Astrix commands for Build Lookups and Museum Mini-Game")
@@ -351,14 +375,13 @@ async def cmd_help(ctx: commands.Context):
         "• Append `list` (e.g. `a hsr list`) to browse the paginated roster."
     ]
     museum_help = [
+        "• `a index` (`/index`) — Browse all Weapons, Light Cones, Relics & Characters",
         "• `a dig` (`/dig`) — Excavate shards, Gold & Excavation Stones",
         "• `a stone` (`/stone`) — Crack Rough / Astral / Sovereign stones for gacha relics",
-        "• `a event` (`/event`) — Check active Multiverse Fever event (or Admin `start`/`stop`)",
         "• `a restore <id>` (`/restore`) — Restore a complete artifact from shards",
         "• `a crate` (`/crate`) — Open an Astral Supply Crate (300 Gold)",
-        "• `a museum` (`/museum`) — View your Museum, Stones, Synergies & Title",
-        "• `a index` (`/index`) — Browse the Artifact Index with images",
-        "• `a ach` (`/ach`) • `a title` (`/title`) • `a lb` (`/lb`)"
+        "• `a museum` (`/museum`) • `a ach` (`/ach`) • `a title` (`/title`) • `a lb` (`/lb`)",
+        "• `a event` (`/event`) • `a god` (`/god`) • `a admin_reset` (`/admin_reset`)"
     ]
     add_safe_fields(embed, "⚔️ Character Build Lookups", build_help)
     add_safe_fields(embed, "🏛️ Museum & Excavation Mini-Game", museum_help)
