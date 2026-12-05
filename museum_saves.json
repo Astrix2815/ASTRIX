@@ -1,6 +1,6 @@
 {
   "918815309547307009": {
-    "coins": 2550,
+    "coins": 2100,
     "museum_lv": 1,
     "dig_lv": 1,
     "dig_start": "2026-12-04T12:07:09.929438",
@@ -13,7 +13,8 @@
       "Endministrator's Protocol Gear": 1,
       "Fluorite's Protocol Gear": 1,
       "A Star That Lights the Night": 1,
-      "Bone Collection's Serene Demesne": 1
+      "Bone Collection's Serene Demesne": 1,
+      "cruising-in-the-stellar-sea-full": 1
     },
     "completed": [],
     "displayed": [],
@@ -23,8 +24,8 @@
     "equipped_title": "Apprentice Curator",
     "stats": {
       "expeditions_claimed": 0,
-      "gacha_pulls": 0,
-      "pity_epic": 0
+      "gacha_pulls": 1,
+      "pity_epic": 1
     }
   },
   "1363471714691977227": {
