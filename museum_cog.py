@@ -584,93 +584,93 @@ KNOWN_CHAR_DATA = {
 }
 
 CONE_WEAPON_ITEMS = [
-    {"name": "A Dream Scented in Wheat", "game": "HSR", "description": "Nón ánh sáng mang sắc thái đồng cỏ vàng óng, hỗ trợ tăng chỉ số sát thương và nhịp điệu chiến đấu."},
-    {"name": "A Little Getaway", "game": "HSR", "description": "Nón ánh sáng ghi lại khoảnh khắc nghỉ ngơi hiếm hoi sau chuỗi ngày bận rộn, tăng chỉ số hỗ trợ/sát thương."},
-    {"name": "Why Does the Ocean Sing", "game": "HSR", "description": "Nón trấn của Hysilens: tăng Hiệu Quả Chính Xác, gắn thêm debuff/sát thương theo thời gian (DoT) cho kẻ địch."},
-    {"name": "Good Night and Sleep Well", "game": "HSR", "description": "Nón 4 sao Nihility phổ biến: tăng sát thương gây ra theo số lượng hiệu ứng xấu (debuff) trên mục tiêu."},
-    {"name": "Time Woven Into Gold", "game": "HSR", "description": "Nón trấn của Aglaea: tăng tốc độ cơ bản, sát thương đòn đánh thường và sát thương cho sinh mệnh triệu hồi."},
-    {"name": "Sweat Now, Cry Less", "game": "HSR", "description": "Nón 4 sao Battle Pass: tăng Tỷ Lệ Bạo Kích và sát thương khi người trang bị có sinh mệnh triệu hồi."},
-    {"name": 'Upon the First Echo of "Aha"', "game": "HSR", "description": "Nón đặc trưng theo phong cách Aha: khuếch đại sát thương bùng nổ và nhịp điệu chuỗi đòn đánh."},
-    {"name": "Mushy Shroomy's Adventures", "game": "HSR", "description": "Nón nhẹ nhàng mang sắc thái vui nhộn, hỗ trợ tăng chỉ số sát thương cho lối chơi linh hoạt."},
-    {"name": "Life Should Be Cast to Flames", "game": "HSR", "description": "Nón trấn của Anaxa: tăng chỉ số tấn công/bạo kích và tối ưu hóa sát thương kỹ năng Tri Thức."},
-    {"name": "Eternal Calculus", "game": "HSR", "description": "Nón Herta Shop Tri Thức: cộng dồn tấn công và tốc độ khi đánh trúng nhiều mục tiêu."},
-    {"name": "The Hell Where Ideals Burn", "game": "HSR", "description": "Nón trấn của Archer: tăng Tỷ Lệ Bạo Kích và thưởng sát thương lớn khi tiêu hao nhiều Điểm Chiến Kỹ."},
-    {"name": "The Finale of a Lie", "game": "HSR", "description": "Nón Săn Bắn: tăng Sát Thương Bạo Kích và kích hoạt hiệu ứng tăng sát thương sau đòn đánh."},
-    {"name": "An Instant Before A Gaze", "game": "HSR", "description": "Nón trấn của Argenti: tăng Sát Thương Bạo Kích và sát thương Tuyệt Kỹ theo mức năng lượng tối đa."},
-    {"name": "Today Is Another Peaceful Day", "game": "HSR", "description": "Nón 4 sao Battle Pass Tri Thức: tăng sát thương gây ra dựa trên giới hạn năng lượng của nhân vật."},
-    {"name": "Baptism of Pure Thought", "game": "HSR", "description": "Nón Săn Bắn: tăng Sát Thương Bạo Kích và sát thương đòn đánh theo sau khi mục tiêu có hiệu ứng xấu."},
-    {"name": "Inherently Unjust Destiny", "game": "HSR", "description": "Nón trấn của Aventurine: tăng Phòng Thủ, Sát Thương Bạo Kích cho đòn đánh theo sau và tăng sát thương nhận vào của mục tiêu."},
-    {"name": "Moment of Victory", "game": "HSR", "description": "Nón Bảo Hộ: tăng Phòng Thủ, Hiệu Quả Chính Xác và khả năng thu hút hỏa lực cho người trang bị."},
-    {"name": "Reforged Remembrance", "game": "HSR", "description": "Nón trấn của Black Swan: tăng Hiệu Quả Chính Xác và bỏ qua một phần phòng thủ kẻ địch khi gây sát thương DoT."},
-    {"name": "Eyes of the Prey", "game": "HSR", "description": "Nón 4 sao Hư Vô: tăng Hiệu Quả Chính Xác và sát thương duy trì cho nhân vật chuyên DoT."},
-    {"name": "Flame of Blood, Blaze My Path", "game": "HSR", "description": "Nón trấn của Blade: tăng HP tối đa và sát thương kỹ năng khi nhân vật mất HP hoặc tiêu hao HP."},
-    {"name": "The Unreachable Side", "game": "HSR", "description": "Nón Hủy Diệt: tăng HP tối đa, Tỷ Lệ Bạo Kích và sát thương sau khi chịu sát thương hoặc mất HP."},
-    {"name": "Sailing Towards A Second Life", "game": "HSR", "description": "Nón trấn của Boothill: tăng Sát Thương Bạo Kích Phá Vỡ và bỏ qua phòng thủ khi gây sát thương phá vỡ."},
-    {"name": "Shadowed by Night", "game": "HSR", "description": "Nón Săn Bắn: tăng Tấn Công Kích Phá và tốc độ khi vào trận hoặc gây sát thương phá vỡ."},
-    {"name": "A Grounded Ascent", "game": "HSR", "description": "Nón trấn của Sunday/Bronya: hồi năng lượng, tăng sát thương cho mục tiêu được buff và cấp điểm chiến kỹ."},
-    {"name": "But the Battle Isn't Over", "game": "HSR", "description": "Nón Hòa Hợp: tăng hiệu quả hồi năng lượng, hồi 1 điểm chiến kỹ sau Tuyệt Kỹ và tăng sát thương cho đồng đội tiếp theo."},
-    {"name": "Make Farewells More Beautiful", "game": "HSR", "description": "Nón trấn của Castorice: tăng HP tối đa và hỗ trợ sát thương cho sinh mệnh triệu hồi / đội hình tiêu hao HP."},
-    {"name": "Epoch Etched in Golden Blood", "game": "HSR", "description": "Nón trấn của Cerydra: tăng chỉ số tấn công/hỗ trợ và khuếch đại sát thương kỹ năng cho chủ lực."},
-    {"name": "Dance! Dance! Dance!", "game": "HSR", "description": "Nón 4 sao Hòa Hợp quốc dân: kéo thanh hành động toàn đội lên trước sau khi sử dụng Tuyệt Kỹ."},
-    {"name": "Lies Dance on the Breeze", "game": "HSR", "description": "Nón Hư Vô/Trấn: tăng tốc độ và gắn thêm hiệu ứng làm suy yếu / tăng sát thương nhận vào của kẻ địch."},
-    {"name": "Resolution Shines As Pearls of Sweat", "game": "HSR", "description": "Nón 4 sao Hư Vô: có xác suất giảm Phòng Thủ của kẻ địch sau khi đánh trúng."},
-    {"name": "This Love, Forever", "game": "HSR", "description": "Nón trấn của Cyrene: tăng chỉ số hỗ trợ/tấn công và khuếch đại sát thương cho toàn đội."},
-    {"name": "Victory In a Blink", "game": "HSR", "description": "Nón Ký Ức: tăng sát thương và hỗ trợ nhịp độ tấn công cho nhân vật có sinh mệnh triệu hồi."},
-    {"name": "Brighter Than the Sun", "game": "HSR", "description": "Nón trấn của Dan Heng • Imbibitor Lunae: tăng Tỷ Lệ Bạo Kích, Tấn Công và Hiệu Quả Hồi Năng Lượng sau đòn đánh thường."},
-    {"name": "On the Fall of an Aeon", "game": "HSR", "description": "Nón Herta Shop Hủy Diệt: cộng dồn Tấn Công theo số lần tấn công và tăng sát thương khi phá vỡ điểm yếu."},
-    {"name": "Though Worlds Apart", "game": "HSR", "description": "Nón trấn của Dan Heng • Permansor Terrae: tăng chỉ số phòng thủ/tấn công và củng cố lớp khiên bảo vệ."},
-    {"name": "Texture of Memories", "game": "HSR", "description": "Nón Herta Shop Bảo Hộ: tăng kháng hiệu ứng và tạo lớp khiên giảm sát thương nhận vào."},
-    {"name": "When She Decided to See", "game": "HSR", "description": "Nón Hoan Hỉ: tăng chỉ số sát thương cho lối chơi Hoan Hỉ và cộng dồn sức mạnh theo lượt."},
-    {"name": "Tomorrow, Together", "game": "HSR", "description": "Nón 4 sao phổ thông: tăng chỉ số cơ bản và sát thương cho nhân vật."},
-    {"name": "Until the Flowers Bloom Again", "game": "HSR", "description": "Nón trấn của Evanescia: tăng sát thương đòn đánh bùng nổ và tối ưu hóa sát thương Hoan Hỉ."},
-    {"name": "Elation Brimming With Blessings", "game": "HSR", "description": "Nón Hoan Hỉ: tăng sát thương và nhịp độ kích hoạt hiệu ứng Hoan Hỉ trong đội."},
-    {"name": "To Evernight's Stars", "game": "HSR", "description": "Nón trấn của Evernight: tăng sát thương cho sinh mệnh triệu hồi và tối ưu hóa đội hình Ký Ức."},
-    {"name": "Memory's Curtain Never Falls", "game": "HSR", "description": "Nón Ký Ức: tăng tốc độ và sát thương gây ra cho đồng đội/sinh mệnh triệu hồi."},
-    {"name": "I Venture Forth to Hunt", "game": "HSR", "description": "Nón trấn của Feixiao: tăng Tỷ Lệ Bạo Kích và bỏ qua phòng thủ cho đòn đánh Tuyệt Kỹ / đòn đánh theo sau."},
-    {"name": "Cruising in the Stellar Sea", "game": "HSR", "description": "Nón Herta Shop Săn Bắn: tăng Tỷ Lệ Bạo Kích và tăng Tấn Công khi hạ gục mục tiêu."},
-    {"name": "Whereabouts Should Dreams Rest", "game": "HSR", "description": "Nón trấn của Firefly: tăng Tấn Công Kích Phá và làm kẻ địch chịu thêm sát thương phá vỡ."},
-    {"name": "Long Road Leads Home", "game": "HSR", "description": "Nón trấn của Fugue: tăng Tấn Công Kích Phá và hỗ trợ kích hoạt Siêu Phá Vỡ cho đội."},
-    {"name": "She Already Shut Her Eyes", "game": "HSR", "description": "Nón trấn của Fu Xuan: tăng HP tối đa, Hiệu Quả Hồi Năng Lượng và hồi máu nhẹ cho toàn đội đầu mỗi wave."},
-    {"name": "I Am As You Behold", "game": "HSR", "description": "Nón trấn của Gilgamesh: tăng Tỷ Lệ Bạo Kích / Sát Thương Bạo Kích và sát thương đòn đánh liên hoàn."},
-    {"name": "A Thankless Coronation", "game": "HSR", "description": "Nón Hủy Diệt: tăng Sát Thương Bạo Kích và sát thương kỹ năng chủ lực."},
-    {"name": "Past Self in Mirror", "game": "HSR", "description": "Nón trấn của Ruan Mei: tăng Tấn Công Kích Phá, hồi điểm chiến kỹ sau Tuyệt Kỹ và tăng sát thương toàn đội."},
-    {"name": "Memories of the Past", "game": "HSR", "description": "Nón 4 sao Hòa Hợp: tăng Tấn Công Kích Phá và hồi thêm năng lượng mỗi khi nhân vật tấn công."},
-    {"name": "Before Dawn", "game": "HSR", "description": "Nón trấn của Jing Yuan: tăng Sát Thương Bạo Kích và khuếch đại sát thương cho đòn đánh theo sau."},
-    {"name": "Night on the Milky Way", "game": "HSR", "description": "Nón Tri Thức: tăng Tấn Công theo số lượng kẻ địch trên sân và tăng sát thương khi phá vỡ điểm yếu."},
-    {"name": "A Star That Lights the Night", "game": "HSR", "description": "Nón trấn của Himeko • Nova: tăng sát thương kỹ năng và bùng nổ sát thương trong trạng thái đặc biệt."},
-    {"name": "Into the Unreachable Veil", "game": "HSR", "description": "Nón trấn của The Herta: tăng Tỷ Lệ Bạo Kích, sát thương Chiến Kỹ / Tuyệt Kỹ và hồi điểm chiến kỹ."},
-    {"name": "Night of Fright", "game": "HSR", "description": "Nón trấn của Huohuo: tăng Hiệu Quả Hồi Năng Lượng và tăng Tấn Công cho đồng đội khi người trang bị dùng Tuyệt Kỹ."},
-    {"name": "Shared Feeling", "game": "HSR", "description": "Nón 4 sao Trù Phú: tăng lượng trị liệu và hồi một lượng nhỏ năng lượng cho toàn đội khi dùng Chiến Kỹ."},
-    {"name": "Long May Rainbows Adorn the Sky", "game": "HSR", "description": "Nón trấn của Hyacine: tăng tốc độ, lượng trị liệu và hỗ trợ sát thương cho đội hình sinh mệnh triệu hồi."},
-    {"name": "Yet Hope Is Priceless", "game": "HSR", "description": "Nón trấn của Jade: tăng Tỷ Lệ Bạo Kích và bỏ qua phòng thủ cho đòn đánh theo sau."},
-    {"name": "Those Many Springs", "game": "HSR", "description": "Nón trấn của Jiaoqiu: tăng Hiệu Quả Chính Xác và gắn thêm hiệu ứng tăng sát thương nhận vào cho mục tiêu."},
-    {"name": "I Shall Be My Own Sword", "game": "HSR", "description": "Nón trấn của Jingliu: tăng Sát Thương Bạo Kích và tăng sát thương đòn đánh khi đồng đội bị mất HP."},
-    {"name": "Patience Is All You Need", "game": "HSR", "description": "Nón trấn của Kafka: tăng sát thương duy trì, tốc độ và gắn thêm hiệu ứng Erode lên kẻ địch bị đánh trúng."},
-    {"name": "Scent Alone Stays True", "game": "HSR", "description": "Nón trấn của Lingsha: tăng Tấn Công Kích Phá và khiến kẻ địch chịu thêm sát thương phá vỡ."},
-    {"name": "What Is Real?", "game": "HSR", "description": "Nón 4 sao Trù Phú (sự kiện): tăng Tấn Công Kích Phá và tự hồi HP theo phần trăm HP tối đa khi tấn công."},
-    {"name": "Echoes of the Coffin", "game": "HSR", "description": "Nón trấn của Luocha: tăng Tấn Công và tăng tốc độ cho toàn đội sau khi sử dụng Tuyệt Kỹ."},
-    {"name": "Reforged in Hellfire", "game": "HSR", "description": "Nón trấn của Mortenax Blade: tăng sát thương hiệu ứng xấu và sát thương đòn đánh theo sau."},
-    {"name": "Ninja Record: Sound Hunt", "game": "HSR", "description": "Nón 4 sao Hủy Diệt (sự kiện): tăng HP tối đa và Sát Thương Bạo Kích khi mất HP."},
-    {"name": "Colors for Tomorrow", "game": "HSR", "description": "Nón trấn của Pearl: tăng chỉ số phòng thủ/hỗ trợ và khuếch đại sức mạnh đội hình Hoan Hỉ."},
-    {"name": "Thus Burns the Dawn", "game": "HSR", "description": "Nón trấn của Phainon: tăng Tốc Độ cơ bản, bỏ qua phòng thủ và khuếch đại sát thương kỹ năng Hủy Diệt."},
-    {"name": "Ninjutsu Inscription: Dazzling Evilbreaker", "game": "HSR", "description": "Nón trấn của Rappa: tăng Tấn Công Kích Phá và hồi năng lượng khi bắt đầu trận hoặc dùng Tuyệt Kỹ."},
-    {"name": "After the Charmony Fall", "game": "HSR", "description": "Nón 4 sao Tri Thức: tăng Tấn Công Kích Phá và tốc độ sau khi kích hoạt Tuyệt Kỹ."},
-    {"name": "Flickering Stars", "game": "HSR", "description": "Nón trấn của Rin Tohsaka: tăng Tỷ Lệ Bạo Kích và sát thương đòn đánh bùng nổ."},
-    {"name": "Flowing Nightglow", "game": "HSR", "description": "Nón trấn của Robin: tăng Tấn Công và sát thương cho đồng đội khi người trang bị kích hoạt Tuyệt Kỹ."},
-    {"name": "For Tomorrow's Journey", "game": "HSR", "description": "Nón 4 sao Hòa Hợp (sự kiện): tăng Tấn Công và sát thương gây ra sau khi dùng Tuyệt Kỹ."},
-    {"name": "Rise and Sing", "game": "HSR", "description": "Nón trấn của Robin • Summeretto: tăng tốc độ, hiệu quả hồi năng lượng và sát thương hỗ trợ."},
-    {"name": "In the Night", "game": "HSR", "description": "Nón trấn của Seele: tăng Tỷ Lệ Bạo Kích và tăng sát thương đòn đánh thường/Chiến Kỹ theo Tốc Độ."},
-    {"name": "Incessant Rain", "game": "HSR", "description": "Nón trấn của Silver Wolf: tăng Hiệu Quả Chính Xác, Tỷ Lệ Bạo Kích và tăng sát thương nhận vào của mục tiêu."},
-    {"name": "Before the Tutorial Mission Starts", "game": "HSR", "description": "Nón 4 sao Hư Vô (sự kiện): tăng Hiệu Quả Chính Xác và hồi năng lượng khi tấn công mục tiêu bị giảm Phòng Thủ."},
-    {"name": "Earthly Escapade", "game": "HSR", "description": "Nón trấn của Sparkle: cấp buff Tỷ Lệ Bạo Kích và Sát Thương Bạo Kích lớn cho toàn đội."},
-    {"name": "Dazzled by a Flowery World", "game": "HSR", "description": "Nón trấn của Sparxie: tăng Sát Thương Bạo Kích / Tấn Công và sát thương kỹ năng Hoan Hỉ."},
-    {"name": "Today's Good Luck", "game": "HSR", "description": "Nón 4 sao Battle Pass: cấp ngẫu nhiên chỉ số Bạo Kích cho người trang bị."},
-    {"name": "If Time Were a Flower", "game": "HSR", "description": "Nón trấn của Tribbie: tăng Sát Thương Bạo Kích, sát thương đòn đánh theo sau và hỗ trợ đồng đội."},
-    {"name": "Summer Rides the Surf", "game": "HSR", "description": "Nón trấn của Aventurine • Waveflair: tăng chỉ số tấn công/bạo kích và hỗ trợ nhịp độ Hoan Hỉ."},
-    {"name": "In the Name of the World", "game": "HSR", "description": "Nón Hư Vô: tăng sát thương lên mục tiêu đang chịu hiệu ứng xấu và tăng Tấn Công cho Chiến Kỹ."},
-    {"name": "Sleep Like the Dead", "game": "HSR", "description": "Nón Săn Bắn: tăng Sát Thương Bạo Kích và tăng mạnh Tỷ Lệ Bạo Kích trong 1 lượt nếu đòn đánh chưa bạo kích."},
-    {"name": "Diviner of Distant Reach", "game": "HSR", "description": "Nón trấn của Yao Guang: tăng tốc độ và tối ưu hóa sát thương Hoan Hỉ toàn đội."},
-    {"name": "Dance at Sunset", "game": "HSR", "description": "Nón trấn của Yunli: tăng Tỷ Lệ Bạo Kích, sát thương đòn đánh theo sau và tăng khả năng bị tấn công."},
+    {"name": "A Dream Scented in Wheat", "game": "HSR", "description": "Sunlit Light Cone capturing golden fields and steady combat momentum."},
+    {"name": "A Little Getaway", "game": "HSR", "description": "A rare peaceful breather away from relentless duty, boosting supportive rhythm."},
+    {"name": "Why Does the Ocean Sing", "game": "HSR", "description": "Hysilens's signature Light Cone: boosts Effect Hit Rate and amplifies DoT / debuff pressure."},
+    {"name": "Good Night and Sleep Well", "game": "HSR", "description": "4★ Nihility staple: increases DMG dealt based on the number of debuffs on the target."},
+    {"name": "Time Woven Into Gold", "game": "HSR", "description": "Aglaea's signature Light Cone: raises base SPD and enhances Basic ATK and memosprite DMG."},
+    {"name": "Sweat Now, Cry Less", "game": "HSR", "description": "4★ Battle Pass Light Cone: increases CRIT Rate and DMG while the wearer has a memosprite."},
+    {"name": 'Upon the First Echo of "Aha"', "game": "HSR", "description": "Elation signature Light Cone echoing Aha's punchlines and high-tempo follow-up bursts."},
+    {"name": "Mushy Shroomy's Adventures", "game": "HSR", "description": "Playful archival Light Cone offering flexible combat stat boosts."},
+    {"name": "Life Should Be Cast to Flames", "game": "HSR", "description": "Anaxa's signature Light Cone: enhances offensive scaling and Erudition skill output."},
+    {"name": "Eternal Calculus", "game": "HSR", "description": "Herta Shop Erudition Light Cone: stacks ATK and SPD when striking multiple enemies."},
+    {"name": "The Hell Where Ideals Burn", "game": "HSR", "description": "Archer's signature Light Cone: boosts CRIT Rate and rewards heavy Skill Point expenditure."},
+    {"name": "The Finale of a Lie", "game": "HSR", "description": "Hunt Light Cone: boosts CRIT DMG and amplifies damage after attacking."},
+    {"name": "An Instant Before A Gaze", "game": "HSR", "description": "Argenti's signature Light Cone: boosts CRIT DMG and Ultimate DMG based on Max Energy."},
+    {"name": "Today Is Another Peaceful Day", "game": "HSR", "description": "4★ Battle Pass Erudition Light Cone: increases DMG dealt based on Max Energy."},
+    {"name": "Baptism of Pure Thought", "game": "HSR", "description": "Hunt Light Cone: boosts CRIT DMG and follow-up attack DMG against debuffed foes."},
+    {"name": "Inherently Unjust Destiny", "game": "HSR", "description": "Aventurine's signature Light Cone: boosts DEF, follow-up CRIT DMG, and target DMG taken."},
+    {"name": "Moment of Victory", "game": "HSR", "description": "Preservation Light Cone: boosts DEF and Effect Hit Rate while drawing enemy aggro."},
+    {"name": "Reforged Remembrance", "game": "HSR", "description": "Black Swan's signature Light Cone: boosts Effect Hit Rate and lets DoTs ignore DEF."},
+    {"name": "Eyes of the Prey", "game": "HSR", "description": "4★ Nihility Light Cone: increases Effect Hit Rate and DoT damage."},
+    {"name": "Flame of Blood, Blaze My Path", "game": "HSR", "description": "Blade's signature Light Cone: increases Max HP and skill DMG when losing or consuming HP."},
+    {"name": "The Unreachable Side", "game": "HSR", "description": "Destruction Light Cone: boosts Max HP and CRIT Rate, with bonus DMG after taking hits or losing HP."},
+    {"name": "Sailing Towards A Second Life", "game": "HSR", "description": "Boothill's signature Light Cone: boosts Break CRIT DMG and ignores DEF on Break DMG."},
+    {"name": "Shadowed by Night", "game": "HSR", "description": "Hunt Light Cone: boosts Break Effect and SPD upon entering battle or dealing Break DMG."},
+    {"name": "A Grounded Ascent", "game": "HSR", "description": "Sunday/Bronya's signature Light Cone: regenerates Energy, buffs allied DMG, and refunds SP."},
+    {"name": "But the Battle Isn't Over", "game": "HSR", "description": "Harmony Light Cone: boosts Energy Regeneration Rate, refunds 1 SP after Ultimate, and buffs next ally."},
+    {"name": "Make Farewells More Beautiful", "game": "HSR", "description": "Castorice's signature Light Cone: boosts Max HP and empowers memosprite / HP-draining teams."},
+    {"name": "Epoch Etched in Golden Blood", "game": "HSR", "description": "Cerydra's signature Light Cone: amplifies carry skill bursts and tactical support."},
+    {"name": "Dance! Dance! Dance!", "game": "HSR", "description": "4★ Harmony staple: advances all allies' actions forward after using Ultimate."},
+    {"name": "Lies Dance on the Breeze", "game": "HSR", "description": "Nihility signature Light Cone: increases SPD and applies debuffs that raise enemy DMG taken."},
+    {"name": "Resolution Shines As Pearls of Sweat", "game": "HSR", "description": "4★ Nihility Light Cone: chance to inflict Ensnared and reduce target DEF on hit."},
+    {"name": "This Love, Forever", "game": "HSR", "description": "Cyrene's signature Light Cone: elevates team-wide support power and damage amplification."},
+    {"name": "Victory In a Blink", "game": "HSR", "description": "Remembrance Light Cone: boosts DMG and supports memosprite-driven attacks."},
+    {"name": "Brighter Than the Sun", "game": "HSR", "description": "Dan Heng • Imbibitor Lunae's signature Light Cone: boosts CRIT Rate, ATK, and Energy after Basic ATK."},
+    {"name": "On the Fall of an Aeon", "game": "HSR", "description": "Herta Shop Destruction Light Cone: stacks ATK on attacks and boosts DMG on Weakness Break."},
+    {"name": "Though Worlds Apart", "game": "HSR", "description": "Dan Heng • Permansor Terrae's signature Light Cone: bolsters shields and defensive/offensive utility."},
+    {"name": "Texture of Memories", "game": "HSR", "description": "Herta Shop Preservation Light Cone: grants Effect RES and a DMG-reducing shield."},
+    {"name": "When She Decided to See", "game": "HSR", "description": "Elation Light Cone: boosts Elation damage and builds momentum across turns."},
+    {"name": "Tomorrow, Together", "game": "HSR", "description": "4★ Light Cone: provides dependable baseline combat stats and damage scaling."},
+    {"name": "Until the Flowers Bloom Again", "game": "HSR", "description": "Evanescia's signature Light Cone: boosts burst finishers and Elation damage."},
+    {"name": "Elation Brimming With Blessings", "game": "HSR", "description": "Elation Light Cone: enhances Elation triggers and team burst cadence."},
+    {"name": "To Evernight's Stars", "game": "HSR", "description": "Evernight's signature Light Cone: boosts memosprite DMG and Remembrance synergy."},
+    {"name": "Memory's Curtain Never Falls", "game": "HSR", "description": "Remembrance Light Cone: increases SPD and boosts DMG dealt by allies/memosprites."},
+    {"name": "I Venture Forth to Hunt", "game": "HSR", "description": "Feixiao's signature Light Cone: boosts CRIT Rate and ignores DEF on Ultimate / follow-up attacks."},
+    {"name": "Cruising in the Stellar Sea", "game": "HSR", "description": "Herta Shop Hunt Light Cone: boosts CRIT Rate and grants ATK upon defeating enemies."},
+    {"name": "Whereabouts Should Dreams Rest", "game": "HSR", "description": "Firefly's signature Light Cone: boosts Break Effect and increases target Break DMG taken."},
+    {"name": "Long Road Leads Home", "game": "HSR", "description": "Fugue's signature Light Cone: boosts Break Effect and enables Super Break synergy."},
+    {"name": "She Already Shut Her Eyes", "game": "HSR", "description": "Fu Xuan's signature Light Cone: boosts Max HP, Energy Regen, and wave-start team healing."},
+    {"name": "I Am As You Behold", "game": "HSR", "description": "Gilgamesh's signature Light Cone: boosts CRIT stats and multi-strike attack DMG."},
+    {"name": "A Thankless Coronation", "game": "HSR", "description": "Destruction Light Cone: boosts CRIT DMG and main carry skill damage."},
+    {"name": "Past Self in Mirror", "game": "HSR", "description": "Ruan Mei's signature Light Cone: boosts Break Effect, restores SP on Ultimate, and buffs team DMG."},
+    {"name": "Memories of the Past", "game": "HSR", "description": "4★ Harmony Light Cone: boosts Break Effect and grants extra Energy when attacking."},
+    {"name": "Before Dawn", "game": "HSR", "description": "Jing Yuan's signature Light Cone: boosts CRIT DMG and amplifies follow-up attack DMG."},
+    {"name": "Night on the Milky Way", "game": "HSR", "description": "Erudition Light Cone: boosts ATK per enemy on field and increases DMG on Weakness Break."},
+    {"name": "A Star That Lights the Night", "game": "HSR", "description": "Himeko • Nova's signature Light Cone: boosts skill output and empowers special states."},
+    {"name": "Into the Unreachable Veil", "game": "HSR", "description": "The Herta's signature Light Cone: boosts CRIT stats, Skill/Ultimate DMG, and SP recovery."},
+    {"name": "Night of Fright", "game": "HSR", "description": "Huohuo's signature Light Cone: boosts Energy Regen and grants team ATK buff on Ultimate."},
+    {"name": "Shared Feeling", "game": "HSR", "description": "4★ Abundance Light Cone: increases outgoing healing and restores Energy to all allies on Skill."},
+    {"name": "Long May Rainbows Adorn the Sky", "game": "HSR", "description": "Hyacine's signature Light Cone: boosts SPD, healing, and memosprite team support."},
+    {"name": "Yet Hope Is Priceless", "game": "HSR", "description": "Jade's signature Light Cone: boosts CRIT Rate and ignores DEF on follow-up attacks."},
+    {"name": "Those Many Springs", "game": "HSR", "description": "Jiaoqiu's signature Light Cone: boosts Effect Hit Rate and inflicts vulnerability debuffs."},
+    {"name": "I Shall Be My Own Sword", "game": "HSR", "description": "Jingliu's signature Light Cone: boosts CRIT DMG and increases DMG when allies lose HP."},
+    {"name": "Patience Is All You Need", "game": "HSR", "description": "Kafka's signature Light Cone: boosts DoT DMG, SPD, and inflicts Erode on hit."},
+    {"name": "Scent Alone Stays True", "game": "HSR", "description": "Lingsha's signature Light Cone: boosts Break Effect and makes targets take more Break DMG."},
+    {"name": "What Is Real?", "game": "HSR", "description": "4★ Abundance Light Cone: boosts Break Effect and restores wearer HP on attack."},
+    {"name": "Echoes of the Coffin", "game": "HSR", "description": "Luocha's signature Light Cone: boosts ATK and grants team SPD after using Ultimate."},
+    {"name": "Reforged in Hellfire", "game": "HSR", "description": "Mortenax Blade's signature Light Cone: boosts debuff scaling and follow-up pressure."},
+    {"name": "Ninja Record: Sound Hunt", "game": "HSR", "description": "4★ Destruction Light Cone: boosts Max HP and CRIT DMG when losing HP."},
+    {"name": "Colors for Tomorrow", "game": "HSR", "description": "Pearl's signature Light Cone: bolsters defensive scaling and Elation team strength."},
+    {"name": "Thus Burns the Dawn", "game": "HSR", "description": "Phainon's signature Light Cone: boosts base SPD, ignores DEF, and amplifies Destruction DMG."},
+    {"name": "Ninjutsu Inscription: Dazzling Evilbreaker", "game": "HSR", "description": "Rappa's signature Light Cone: boosts Break Effect and grants Energy at battle start / Ultimate."},
+    {"name": "After the Charmony Fall", "game": "HSR", "description": "4★ Erudition Light Cone: boosts Break Effect and SPD after using Ultimate."},
+    {"name": "Flickering Stars", "game": "HSR", "description": "Rin Tohsaka's signature Light Cone: boosts CRIT Rate and burst attack DMG."},
+    {"name": "Flowing Nightglow", "game": "HSR", "description": "Robin's signature Light Cone: boosts ATK and grants team DMG buff on Ultimate."},
+    {"name": "For Tomorrow's Journey", "game": "HSR", "description": "4★ Harmony Light Cone: increases ATK and DMG dealt after using Ultimate."},
+    {"name": "Rise and Sing", "game": "HSR", "description": "Robin • Summeretto's signature Light Cone: boosts SPD, Energy Regen, and support DMG."},
+    {"name": "In the Night", "game": "HSR", "description": "Seele's signature Light Cone: boosts CRIT Rate and scales Basic/Skill DMG with SPD."},
+    {"name": "Incessant Rain", "game": "HSR", "description": "Silver Wolf's signature Light Cone: boosts Effect Hit Rate, CRIT Rate, and target DMG taken."},
+    {"name": "Before the Tutorial Mission Starts", "game": "HSR", "description": "4★ Nihility Light Cone: boosts Effect Hit Rate and regenerates Energy when hitting DEF-reduced foes."},
+    {"name": "Earthly Escapade", "game": "HSR", "description": "Sparkle's signature Light Cone: grants substantial CRIT Rate and CRIT DMG buffs to allies."},
+    {"name": "Dazzled by a Flowery World", "game": "HSR", "description": "Sparxie's signature Light Cone: boosts CRIT/ATK and Elation skill finishers."},
+    {"name": "Today's Good Luck", "game": "HSR", "description": "4★ Battle Pass Light Cone: grants a rotating CRIT stat boost to the wearer."},
+    {"name": "If Time Were a Flower", "game": "HSR", "description": "Tribbie's signature Light Cone: boosts CRIT DMG, follow-up DMG, and team support."},
+    {"name": "Summer Rides the Surf", "game": "HSR", "description": "Aventurine • Waveflair's signature Light Cone: boosts offensive stats and Elation tempo."},
+    {"name": "In the Name of the World", "game": "HSR", "description": "Nihility Light Cone: boosts DMG against debuffed targets and increases Skill ATK."},
+    {"name": "Sleep Like the Dead", "game": "HSR", "description": "Hunt Light Cone: boosts CRIT DMG and grants a large CRIT Rate boost if an attack doesn't crit."},
+    {"name": "Diviner of Distant Reach", "game": "HSR", "description": "Yao Guang's signature Light Cone: boosts SPD and optimizes team-wide Elation DMG."},
+    {"name": "Dance at Sunset", "game": "HSR", "description": "Yunli's signature Light Cone: boosts CRIT Rate, follow-up DMG, and aggro."},
 ]
 
 CONE_DESC_MAP = {item["name"].lower(): item["description"] for item in CONE_WEAPON_ITEMS}
@@ -691,6 +691,17 @@ def _strip_game_suffix(raw_stem: str) -> str:
 
 def _normalize_slug(text: str) -> str:
   return re.sub(r"[^a-z0-9]", "", text.strip().lower())
+
+
+def _slug_variants(text: str) -> set[str]:
+  """Sinh nhiều biến thể slug để khớp tên có dấu ngoặc kép, dấu câu, hoặc dư chữ 'aha'."""
+  base = _normalize_slug(text)
+  variants = {base} if base else set()
+  no_quotes = re.sub(r"[\"'\`“”‘’]", "", text.strip().lower())
+  v1 = _normalize_slug(no_quotes)
+  if v1:
+    variants.add(v1)
+  return variants
 
 
 def resolve_rarity(slug: str) -> str:
@@ -766,6 +777,12 @@ class MuseumGame(commands.Cog):
 
         category_hint = "character" if any("char" in s for s in sub_folders) else "weapon"
 
+        slug_set = (
+            _slug_variants(clean_title)
+            | _slug_variants(after_dash)
+            | _slug_variants(raw_stem)
+        )
+
         records.append({
             "path": norm_p,
             "game": game_code.upper(),
@@ -774,9 +791,9 @@ class MuseumGame(commands.Cog):
             "raw_stem": raw_stem,
             "clean_title": clean_title,
             "after_dash": after_dash,
+            "slug_set": slug_set,
             "norm_clean": _normalize_slug(clean_title),
             "norm_after_dash": _normalize_slug(after_dash),
-            "norm_raw": _normalize_slug(raw_stem),
         })
 
     return records
@@ -788,27 +805,30 @@ class MuseumGame(commands.Cog):
       media_records: list[dict],
       prefer_category: str | None = None,
   ) -> str | None:
+    target_variants = _slug_variants(name)
     target_norm = _normalize_slug(name)
     target_game = game_code.strip().upper()
+    if not target_variants:
+      return None
 
     for rec in media_records:
       if rec["game"] != target_game:
         continue
       if prefer_category and rec["category_hint"] != prefer_category:
         continue
-      if target_norm and target_norm in (rec["norm_clean"], rec["norm_after_dash"], rec["norm_raw"]):
+      if target_variants & rec["slug_set"]:
         return rec["path"]
 
     for rec in media_records:
       if rec["game"] != target_game:
         continue
-      if target_norm and target_norm in (rec["norm_clean"], rec["norm_after_dash"], rec["norm_raw"]):
+      if target_variants & rec["slug_set"]:
         return rec["path"]
 
     for rec in media_records:
       if rec["game"] != target_game:
         continue
-      if target_norm and len(target_norm) >= 4 and (
+      if target_norm and len(target_norm) >= 5 and (
           target_norm in rec["norm_clean"] or target_norm in rec["norm_after_dash"]
       ):
         return rec["path"]
@@ -1022,7 +1042,6 @@ class MuseumGame(commands.Cog):
     return pool
 
   def search_index_entries(self, query: str) -> list[dict]:
-    """Tìm kiếm toàn bộ Weapons/Cones, Gear Sets và Characters theo tên hoặc chủ sở hữu."""
     self._sync_character_registry()
     q_raw = query.strip().lower()
     q_norm = _normalize_slug(query)
@@ -1361,7 +1380,7 @@ class MuseumGame(commands.Cog):
       if not matches:
         hub = IndexHubView(self, uid)
         return await ctx.send(
-            f"❌ No index entry found matching **`{query.strip()}`**. Pick a section or use **🔍 Search** below:",
+            f"❌ No index entry found matching **`{query.strip()}`**. Pick a section or press **🔍 Search** below:",
             embed=hub.build_embed(),
             view=hub,
         )
@@ -2050,7 +2069,6 @@ class IndexSearchModal(discord.ui.Modal, title="Search Item Index"):
 
 
 class IndexHubView(discord.ui.View):
-  """Màn hình chính 📚 Item Index theo bố cục từng mục + nút Open & nút 🔍 Search."""
 
   def __init__(self, cog: MuseumGame, uid: str):
     super().__init__(timeout=180)
