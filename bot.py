@@ -75,91 +75,63 @@ def _normalize_key(text: str) -> str:
   return re.sub(r"[^a-z0-9]", "", text.strip().lower())
 
 
-def _find_character_asset(game_code: str, query: str) -> tuple[str | None, str]:
-  """Locate matching character image file across game folder and images/<game>/."""
+def _get_game_files(game_code: str) -> list[tuple[str, str]]:
+  """Read all card image files directly from <game_code>/ folder (e.g. hsr/acheron.png)."""
+  base_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), game_code)
+  if not os.path.exists(base_dir):
+    base_dir = game_code
+  if not os.path.exists(base_dir):
+    return []
+
+  entries = []
+  for fname in sorted(os.listdir(base_dir), key=lambda s: s.lower()):
+    if fname.startswith("."):
+      continue
+    full_path = os.path.join(base_dir, fname)
+    if os.path.isfile(full_path) and fname.lower().endswith(SUPPORTED_EXTS):
+      stem = os.path.splitext(fname)[0]
+      entries.append((stem, full_path))
+  return entries
+
+
+def _find_character_file(game_code: str, query: str) -> tuple[str | None, str]:
+  """Find exact or closest matching file inside <game_code>/<slug>.png."""
   q_clean = query.strip()
   q_norm = _normalize_key(q_clean)
   if not q_norm:
-    return None, q_clean.title()
+    return None, q_clean
 
-  search_roots = [
-      game_code,
-      os.path.join("images", game_code, "characters"),
-      os.path.join("images", game_code, "character"),
-      os.path.join("images", game_code),
-  ]
+  files = _get_game_files(game_code)
 
-  candidates = []
-  seen = set()
-  for root in search_roots:
-    if not os.path.exists(root):
-      continue
-    for dirpath, _, filenames in os.walk(root):
-      for fname in sorted(filenames):
-        if not fname.lower().endswith(SUPPORTED_EXTS):
-          continue
-        full_path = os.path.normpath(os.path.join(dirpath, fname))
-        if full_path in seen:
-          continue
-        seen.add(full_path)
-        stem = os.path.splitext(fname)[0]
-        candidates.append((full_path, stem))
+  # 1. Exact filename / normalized slug match (e.g. acheron -> hsr/acheron.png)
+  for stem, full_path in files:
+    if stem.lower() == q_clean.lower() or _normalize_key(stem) == q_norm:
+      return full_path, stem
 
-  # 1. Exact slug match
-  for full_path, stem in candidates:
-    if _normalize_key(stem) == q_norm:
-      return full_path, stem.replace("-", " ").replace("_", " ").title()
-
-  # 2. Prefix slug match
-  for full_path, stem in candidates:
+  # 2. Prefix match (e.g. acher -> hsr/acheron.png)
+  for stem, full_path in files:
     if _normalize_key(stem).startswith(q_norm):
-      return full_path, stem.replace("-", " ").replace("_", " ").title()
+      return full_path, stem
 
-  # 3. Substring slug match
-  for full_path, stem in candidates:
+  # 3. Substring match (e.g. danheng -> hsr/danhengil.png)
+  for stem, full_path in files:
     if q_norm in _normalize_key(stem):
-      return full_path, stem.replace("-", " ").replace("_", " ").title()
+      return full_path, stem
 
-  return None, q_clean.title()
-
-
-def _list_game_characters(game_code: str) -> list[str]:
-  """Return sorted full character names for a game without truncation."""
-  names = []
-  seen = set()
-  roots = [
-      game_code,
-      os.path.join("images", game_code, "characters"),
-      os.path.join("images", game_code),
-  ]
-  for root in roots:
-    if not os.path.exists(root):
-      continue
-    for dirpath, _, filenames in os.walk(root):
-      if "lightcone" in dirpath.lower() or "weapon" in dirpath.lower():
-        continue
-      for fname in sorted(filenames):
-        if fname.lower().endswith(SUPPORTED_EXTS):
-          stem = os.path.splitext(fname)[0]
-          pretty = stem.replace("-", " ").replace("_", " ").title()
-          key = _normalize_key(pretty)
-          if key and key not in seen:
-            seen.add(key)
-            names.append(pretty)
-  return sorted(names, key=lambda s: s.lower())
+  return None, q_clean
 
 
 class RosterPaginatorView(discord.ui.View):
-  """Paginated character list view showing every character across pages."""
+  """Paginated character list view showing every file name across pages."""
 
-  def __init__(self, uid: str, game_code: str, roster: list[str]):
+  def __init__(self, uid: str, game_code: str, stems: list[str]):
     super().__init__(timeout=600)
     self.uid = uid
     self.game_code = game_code
     self.game_title = GAME_FOLDERS[game_code]
-    self.roster = roster
+    self.stems = stems
     self.per_page = ROSTER_PER_PAGE
-    self.total_pages = max(1, (len(roster) + self.per_page - 1) // self.per_page)
+    self.total_pages = max(1, (len(stems) + self.per_page - 1) // self.per_page)
     self.page = 0
     self._sync_buttons()
 
@@ -183,8 +155,12 @@ class RosterPaginatorView(discord.ui.View):
   def build_embed(self) -> discord.Embed:
     start = self.page * self.per_page
     end = start + self.per_page
-    chunk = self.roster[start:end]
-    body = ", ".join(chunk) if chunk else "No character files found yet."
+    chunk = self.stems[start:end]
+    body = (
+        ", ".join(f"`{name}`" for name in chunk)
+        if chunk
+        else f"No `.png` files found in `{self.game_code}/`."
+    )
 
     embed = discord.Embed(
         title=(
@@ -192,20 +168,20 @@ class RosterPaginatorView(discord.ui.View):
             " Roster"
         ),
         description=(
-            f"Use `a {self.game_code} <character>` or `/{self.game_code}"
-            " <character>` to view a character card.\n"
-            f"Showing **{start + 1}–{min(end, len(self.roster))}** of"
-            f" **{len(self.roster)}** • Page **`{self.page + 1}/{self.total_pages}`**"
+            f"Use `a {self.game_code} <name>` or `/{self.game_code} <name>` to"
+            " view a build card.\n"
+            f"Showing **{start + 1}–{min(end, len(self.stems))}** of"
+            f" **{len(self.stems)}** • Page **`{self.page + 1}/{self.total_pages}`**"
         ),
         color=discord.Color.blurple(),
     )
     embed.add_field(
-        name=f"📜 Characters (Page {self.page + 1}/{self.total_pages})",
+        name=f"📜 File Names (Page {self.page + 1}/{self.total_pages})",
         value=body,
         inline=False,
     )
     embed.set_footer(
-        text="Use Prev / Next to view all characters without omissions"
+        text=f"Source folder: {self.game_code}/ • Use Prev / Next to view all"
     )
     return embed
 
@@ -247,31 +223,33 @@ async def _send_character_lookup(
   clean_query = (query or "").strip()
 
   if not clean_query:
-    roster = _list_game_characters(game_code)
-    view = RosterPaginatorView(str(ctx.author.id), game_code, roster)
+    files = _get_game_files(game_code)
+    stems = [stem for stem, _ in files]
+    view = RosterPaginatorView(str(ctx.author.id), game_code, stems)
     return await ctx.send(embed=view.build_embed(), view=view)
 
-  img_path, display_name = _find_character_asset(game_code, clean_query)
+  img_path, matched_stem = _find_character_file(game_code, clean_query)
   if not img_path or not os.path.exists(img_path):
-    roster = _list_game_characters(game_code)
+    files = _get_game_files(game_code)
     suggestions = [
-        n for n in roster if _normalize_key(clean_query) in _normalize_key(n)
+        stem
+        for stem, _ in files
+        if _normalize_key(clean_query) in _normalize_key(stem)
     ][:8]
     hint = (
-        f"\nDid you mean: **{', '.join(suggestions)}**?"
+        f"\nDid you mean: {', '.join(f'`{s}`' for s in suggestions)}?"
         if suggestions
-        else f"\nRun `a {game_code}` to see all available characters."
+        else f"\nRun `a {game_code}` to see all available file names."
     )
     return await ctx.send(
-        f"❌ Could not find **{clean_query}** in **{game_title}**"
-        f" (`{game_code.upper()}`).{hint}"
+        f"❌ Could not find `{clean_query}` in `{game_code}/` ({game_title}).{hint}"
     )
 
   fname = os.path.basename(img_path)
   file_obj = discord.File(img_path, filename=fname)
   embed = discord.Embed(
-      title=f"✨ {display_name} • {game_title}",
-      description=f"Character Archive • `{game_code.upper()}`",
+      title=f"✨ {matched_stem} • {game_title}",
+      description=f"Path: `{game_code}/{fname}`",
       color=discord.Color.gold(),
   )
   embed.set_image(url=f"attachment://{fname}")
@@ -283,40 +261,40 @@ async def _send_character_lookup(
 @bot.hybrid_command(
     name="hsr", description="Look up a Honkai: Star Rail character card"
 )
-@app_commands.describe(name="Character name (e.g. yunli, firefly, sw999)")
-async def hsr_cmd(ctx: commands.Context, name: str = ""):
+@app_commands.describe(name="Character file name (e.g. acheron, yunli, sw999)")
+async def hsr_cmd(ctx: commands.Context, *, name: str = ""):
   await _send_character_lookup(ctx, "hsr", name)
 
 
 @bot.hybrid_command(
     name="gi", description="Look up a Genshin Impact character card"
 )
-@app_commands.describe(name="Character name (e.g. furina, hutao, arlecchino)")
-async def gi_cmd(ctx: commands.Context, name: str = ""):
+@app_commands.describe(name="Character file name (e.g. furina, hutao, arlecchino)")
+async def gi_cmd(ctx: commands.Context, *, name: str = ""):
   await _send_character_lookup(ctx, "gi", name)
 
 
 @bot.hybrid_command(
     name="wuwa", description="Look up a Wuthering Waves character card"
 )
-@app_commands.describe(name="Character name (e.g. jinhsi, camellya, shorekeeper)")
-async def wuwa_cmd(ctx: commands.Context, name: str = ""):
+@app_commands.describe(name="Character file name (e.g. jinhsi, camellya, shorekeeper)")
+async def wuwa_cmd(ctx: commands.Context, *, name: str = ""):
   await _send_character_lookup(ctx, "wuwa", name)
 
 
 @bot.hybrid_command(
     name="zzz", description="Look up a Zenless Zone Zero character card"
 )
-@app_commands.describe(name="Character name (e.g. miyabi, ellen, burnice)")
-async def zzz_cmd(ctx: commands.Context, name: str = ""):
+@app_commands.describe(name="Character file name (e.g. miyabi, ellen, burnice)")
+async def zzz_cmd(ctx: commands.Context, *, name: str = ""):
   await _send_character_lookup(ctx, "zzz", name)
 
 
 @bot.hybrid_command(
     name="ae", description="Look up an Arknights: Endfield character card"
 )
-@app_commands.describe(name="Character name (e.g. endministrator, perlica, yvonne)")
-async def ae_cmd(ctx: commands.Context, name: str = ""):
+@app_commands.describe(name="Character file name (e.g. endministrator, perlica, yvonne)")
+async def ae_cmd(ctx: commands.Context, *, name: str = ""):
   await _send_character_lookup(ctx, "ae", name)
 
 
@@ -349,19 +327,19 @@ class HelpMenuView(discord.ui.View):
       embed.add_field(
           name="🎮 Supported Games",
           value=(
-              "• `a hsr <name>` / `/hsr` — Honkai: Star Rail\n"
-              "• `a gi <name>` / `/gi` — Genshin Impact\n"
-              "• `a wuwa <name>` / `/wuwa` — Wuthering Waves\n"
-              "• `a zzz <name>` / `/zzz` — Zenless Zone Zero\n"
-              "• `a ae <name>` / `/ae` — Arknights: Endfield"
+              "• `a hsr <name>` / `/hsr` — Honkai: Star Rail (`hsr/`)\n"
+              "• `a gi <name>` / `/gi` — Genshin Impact (`gi/`)\n"
+              "• `a wuwa <name>` / `/wuwa` — Wuthering Waves (`wuwa/`)\n"
+              "• `a zzz <name>` / `/zzz` — Zenless Zone Zero (`zzz/`)\n"
+              "• `a ae <name>` / `/ae` — Arknights: Endfield (`ae/`)"
           ),
           inline=False,
       )
       embed.add_field(
           name="💡 Tip",
           value=(
-              "Run `a hsr` (without a character name) to browse all available"
-              " characters page by page."
+              "Run `a hsr` (without a name) to browse all character file names"
+              " page by page."
           ),
           inline=False,
       )
@@ -468,18 +446,11 @@ async def on_ready():
 async def on_command_error(ctx: commands.Context, error):
   if isinstance(error, commands.CommandNotFound):
     return
-  if isinstance(error, commands.MissingPermissions):
-    return await ctx.send(
-        "❌ You do not have permission to use this command.",
-        delete_after=10,
-    )
-  if isinstance(error, commands.BadArgument):
-    return await ctx.send(
-        "⚠️ Invalid argument format. Please check your command input.",
-        delete_after=10,
-    )
   orig = getattr(error, "original", error)
-  print(f"[ASTRIX] Command error in '{ctx.command}': {orig}")
+  await ctx.send(
+      f"⚠️ Error in `{ctx.command}`: `{type(orig).__name__}: {orig}`",
+      delete_after=15,
+  )
 
 
 # ==================== ENTRYPOINT ====================
