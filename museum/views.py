@@ -135,7 +135,7 @@ class EntrySelect(discord.ui.Select):
     else:
       options = []
       for i, item in enumerate(slice_items):
-        cfg = TIER_CONFIG[item["rarity"]]
+        cfg = TIER_CONFIG.get(item["rarity"], TIER_CONFIG["Common"])
         options.append(
             discord.SelectOption(
                 label=f"{item['name']} [{item['game']}]"[:100],
@@ -282,13 +282,13 @@ class MuseumIndexView(discord.ui.View):
     allowed_secs = self._matching_sections()
     g_filter = self.GAMES[self.game_idx]
     items = [
-        v for v in self.cog.index_entries if v["section"] in allowed_secs
+        v for v in self.cog.index_entries if v.get("section") in allowed_secs
     ]
     if g_filter != "ALL":
-      items = [v for v in items if v["game"] == g_filter]
+      items = [v for v in items if v.get("game") == g_filter]
     if self.tier_filter != "ALL":
-      items = [v for v in items if v["rarity"] == self.tier_filter]
-    items.sort(key=lambda x: x["name"], reverse=True)
+      items = [v for v in items if v.get("rarity") == self.tier_filter]
+    items.sort(key=lambda x: x.get("name", ""), reverse=True)
     return items
 
   def build_payload(self) -> tuple[discord.Embed, list[discord.File]]:
@@ -317,18 +317,20 @@ class MuseumIndexView(discord.ui.View):
 
     if self.show_detail:
       item = slice_items[self.cursor]
-      cfg = TIER_CONFIG[item["rarity"]]
+      cfg = TIER_CONFIG.get(item.get("rarity", "Common"), TIER_CONFIG["Common"])
       embed = discord.Embed(
           title=f"{cfg['emoji']} {item['name']} [{item['game']}]",
           description=(
               f"📖 **Description / Effect:**\n*{item.get('lore') or cfg['lore']}*\n\n"
-              f"**Category:** `{sec_name}` (`{item['section']}`)\n"
+              f"**Category:** `{sec_name}` (`{item.get('section', sec_name)}`)\n"
               "**Associated Character(s):**"
               f" *{item.get('subtitle', 'Universal')}*"
           ),
           color=cfg["color"],
       )
-      embed.add_field(name="Tier", value=f"**{item['rarity']}**", inline=True)
+      embed.add_field(
+          name="Tier", value=f"**{item.get('rarity', 'Common')}**", inline=True
+      )
       embed.add_field(
           name="Coin Multiplier",
           value=f"**x{cfg['value_bonus']:.2f}**",
@@ -353,7 +355,7 @@ class MuseumIndexView(discord.ui.View):
 
     lines = []
     for idx, it in enumerate(slice_items):
-      cfg = TIER_CONFIG[it["rarity"]]
+      cfg = TIER_CONFIG.get(it.get("rarity", "Common"), TIER_CONFIG["Common"])
       ptr = "👉" if idx == self.cursor else "•"
       sub = f" — *{it['subtitle']}*" if it.get("subtitle") else ""
       lines.append(f"{ptr} {cfg['emoji']} **{it['name']}** `[{it['game']}]`{sub}")
@@ -475,6 +477,10 @@ class ShopBuySelect(discord.ui.Select):
       )
     result_msg = await self.parent_view.cog.process_shop_buy(
         str(interaction.user.id), self.values[0], channel=interaction.channel
+    )
+    data = self.parent_view.cog._load_saves()
+    self.parent_view.player = self.parent_view.cog._get_player(
+        str(interaction.user.id), data
     )
     await interaction.response.send_message(result_msg, ephemeral=True)
     embed = self.parent_view.build_embed()
