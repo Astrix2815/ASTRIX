@@ -569,35 +569,7 @@ class MuseumGame(commands.Cog):
         f"• **Balance:** {player['coins']:,} Coins"
     )
 
-  # ==================== OWNER / ADMIN COMMANDS ====================
-
-  @commands.command(name="owner_panel", aliases=["admin_panel"], hidden=True)
-  @commands.is_owner()
-  async def owner_panel_cmd(self, ctx: commands.Context):
-    embed = discord.Embed(
-        title="🔒 ASTRIX — Cog Owner & Admin Commands",
-        description=(
-            "Available Owner commands in `MuseumGame` (`museum/cog.py`):"
-        ),
-        color=discord.Color.red(),
-    )
-    embed.add_field(
-        name="🛠️ Owner Commands",
-        value=(
-            "• `a owner_panel` / `a admin_panel` — Show this owner command"
-            " list\n"
-            "• `a admin_unlock_all [@user]` — Full-unlock relics, shop items,"
-            " achievements, levels & coins\n"
-            "• `a admin_event <mult> <hours> [name]` — Start or stop (`mult <="
-            " 1`) a Global Event\n"
-            "• `a admin_give [@user] <coins> [item]` — Grant Coins, Geodes,"
-            " Shop items, or relics\n"
-            "• `a admin_skip` — Fast-forward expedition timer to 36.0h\n"
-            "• `a admin_reset [@user]` — Reset a user's Museum save data"
-        ),
-        inline=False,
-    )
-    await ctx.send(embed=embed, delete_after=25)
+  # ==================== MUSEUM OWNER / ADMIN COMMANDS ====================
 
   @commands.command(name="admin_unlock_all", hidden=True)
   @commands.is_owner()
@@ -687,7 +659,7 @@ class MuseumGame(commands.Cog):
         f"🗑️ Reset Museum data for {user.mention}.", delete_after=10
     )
 
-  # ==================== PLAYER COMMANDS ====================
+  # ==================== MUSEUM PLAYER COMMANDS ====================
 
   @commands.hybrid_command(
       name="shop",
