@@ -8,13 +8,11 @@ import aiohttp
 from aiohttp import web
 
 # ==========================================
-# CẤU HÌNH MÔI TRƯỜNG & GITHUB REPO
+# ENVIRONMENT & GITHUB REPO CONFIG
 # ==========================================
 TOKEN = os.getenv("DISCORD_TOKEN")
 PORT = int(os.getenv("PORT", "8080"))
 
-# Link raw GitHub chứa file JSON dữ liệu nhân vật & hình ảnh
-# Ví dụ: https://raw.githubusercontent.com/<user>/<repo>/main
 GITHUB_RAW_BASE = os.getenv(
     "GITHUB_RAW_BASE",
     "https://raw.githubusercontent.com/your-username/astrix-data/main"
@@ -55,11 +53,11 @@ GAME_CONFIG = {
 
 
 # ==========================================
-# HÀM TIỆN ÍCH CHIA FIELD AN TOÀN (CHỐNG LỖI 1024 KÝ TỰ)
+# SAFE FIELD HELPER (PREVENTS >1024 CHAR ERROR)
 # ==========================================
 def add_safe_fields(embed: discord.Embed, name: str, lines: list[str], inline: bool = False):
     if not lines:
-        embed.add_field(name=name, value="*Chưa có dữ liệu*", inline=inline)
+        embed.add_field(name=name, value="*No data available*", inline=inline)
         return
     chunks, current = [], ""
     for line in lines:
@@ -75,12 +73,13 @@ def add_safe_fields(embed: discord.Embed, name: str, lines: list[str], inline: b
 
 
 # ==========================================
-# VIEW PHÂN TRANG DANH SÁCH NHÂN VẬT
+# PAGINATOR FOR CHARACTER ROSTERS
 # ==========================================
 class RosterPaginator(discord.ui.View):
     def __init__(self, user_id: int, game_key: str, names: list[str]):
         super().__init__(timeout=120)
         self.user_id = user_id
+        self.game_key = game_key
         self.game_cfg = GAME_CONFIG[game_key]
         self.names = sorted(names)
         self.per_page = 24
@@ -91,37 +90,36 @@ class RosterPaginator(discord.ui.View):
         start = self.page * self.per_page
         slice_names = self.names[start:start + self.per_page]
         embed = discord.Embed(
-            title=f"{self.game_cfg['emoji']} Danh Sách Nhân Vật — {self.game_cfg['name']}",
-            description=f"Tổng cộng **{len(self.names)}** nhân vật. Gõ tên nhân vật sau lệnh để xem build chi tiết!",
+            title=f"{self.game_cfg['emoji']} Character Roster — {self.game_cfg['name']}",
+            description=f"Total **{len(self.names)}** characters. Use `a {self.game_key} <name>` or `/{self.game_key} <name>` to view builds!",
             color=self.game_cfg["color"]
         )
         formatted = [f"• `{n}`" for n in slice_names]
-        add_safe_fields(embed, f"Trang {self.page + 1}/{self.total_pages}", formatted)
+        add_safe_fields(embed, f"Page {self.page + 1}/{self.total_pages}", formatted)
         return embed
 
-    @discord.ui.button(label="◀ Trước", style=discord.ButtonStyle.secondary)
+    @discord.ui.button(label="◀ Prev", style=discord.ButtonStyle.secondary)
     async def prev_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
         if interaction.user.id != self.user_id:
-            return await interaction.response.send_message("Bạn không thể bấm nút của người khác!", ephemeral=True)
+            return await interaction.response.send_message("You cannot control someone else's menu!", ephemeral=True)
         self.page = (self.page - 1) % self.total_pages
         await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
-    @discord.ui.button(label="Sau ▶", style=discord.ButtonStyle.secondary)
+    @discord.ui.button(label="Next ▶", style=discord.ButtonStyle.secondary)
     async def next_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
         if interaction.user.id != self.user_id:
-            return await interaction.response.send_message("Bạn không thể bấm nút của người khác!", ephemeral=True)
+            return await interaction.response.send_message("You cannot control someone else's menu!", ephemeral=True)
         self.page = (self.page + 1) % self.total_pages
         await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
 
 # ==========================================
-# KHỞI TẠO BOT ASTRIX (PREFIX "a " + SLASH COMMANDS)
+# ASTRIX BOT CLASS
 # ==========================================
 class AstrixBot(commands.Bot):
     def __init__(self):
         intents = discord.Intents.default()
         intents.message_content = True
-        # Hỗ trợ prefix "a " và "A " (ví dụ: a hsr sunday, a gi furina)
         super().__init__(
             command_prefix=commands.when_mentioned_or("a ", "A "),
             intents=intents,
@@ -130,14 +128,12 @@ class AstrixBot(commands.Bot):
         self.build_cache: dict[str, list[dict]] = {}
 
     async def load_game_data(self, game_key: str) -> list[dict]:
-        """Tải dữ liệu build từ file local nếu có, nếu không sẽ fetch từ GitHub raw."""
         if game_key in self.build_cache and self.build_cache[game_key]:
             return self.build_cache[game_key]
 
         cfg = GAME_CONFIG[game_key]
         filename = cfg["data_file"]
 
-        # 1. Ưu tiên đọc file JSON trong thư mục local/repo
         for path in (filename, os.path.join("data", filename)):
             if os.path.exists(path):
                 try:
@@ -149,7 +145,6 @@ class AstrixBot(commands.Bot):
                 except Exception as e:
                     print(f"[Local JSON Error] {path}: {e}")
 
-        # 2. Fetch trực tiếp từ GitHub Raw
         url = f"{GITHUB_RAW_BASE.rstrip('/')}/{filename}"
         try:
             async with aiohttp.ClientSession() as session:
@@ -166,24 +161,21 @@ class AstrixBot(commands.Bot):
         return []
 
     async def setup_hook(self):
-        # Load Museum Cog
         if os.path.exists("museum_cog.py"):
             await self.load_extension("museum_cog")
-            print("✅ Đã load museum_cog.py")
+            print("✅ Loaded museum_cog.py")
 
-        # Tải trước cache dữ liệu 5 game
         for gkey in GAME_CONFIG:
             data = await self.load_game_data(gkey)
-            print(f"📦 [{gkey.upper()}] Đã tải {len(data)} nhân vật")
+            print(f"📦 [{gkey.upper()}] Loaded {len(data)} characters")
 
-        # Đồng bộ Slash Commands
         await self.tree.sync()
-        print("✅ Đã đồng bộ Slash Commands!")
+        print("✅ Synced Slash Commands globally!")
 
     async def on_ready(self):
-        print(f"🚀 Bot {self.user} đã sẵn sàng hoạt động!")
+        print(f"🚀 {self.user} is online!")
         await self.change_presence(
-            activity=discord.Game(name="a help | /hsr /gi /wuwa /zzz /ae | /museum")
+            activity=discord.Game(name="a help | /hsr /gi /wuwa /zzz /ae | a museum")
         )
 
 
@@ -191,7 +183,7 @@ bot = AstrixBot()
 
 
 # ==========================================
-# HÀM RENDER EMBED BUILD NHÂN VẬT CHUẨN JSON
+# CHARACTER BUILD CARD RENDERER
 # ==========================================
 def format_character_embed(game_key: str, char: dict) -> discord.Embed:
     cfg = GAME_CONFIG[game_key]
@@ -207,7 +199,7 @@ def format_character_embed(game_key: str, char: dict) -> discord.Embed:
     if title_txt:
         desc += f"\n*{title_txt}*"
     if char.get("goal"):
-        desc += f"\n🎯 **Mốc khuyến nghị:** `{', '.join(char['goal'])}`"
+        desc += f"\n🎯 **Recommended Goal:** `{', '.join(char['goal'])}`"
 
     embed = discord.Embed(
         title=f"{cfg['emoji']} {name} — {cfg['name']}",
@@ -215,20 +207,19 @@ def format_character_embed(game_key: str, char: dict) -> discord.Embed:
         color=cfg["color"]
     )
 
-    # Ảnh đại diện / ảnh build preview từ GitHub
     img_url = char.get("image") or char.get("preview")
     if img_url and str(img_url).startswith("http"):
         embed.set_image(url=img_url)
     elif char.get("icon") and str(char["icon"]).startswith("http"):
         embed.set_thumbnail(url=char["icon"])
 
-    # 1. Vũ khí / Light Cone / W-Engine
+    # 1. Weapons / Light Cones
     weapons = char.get("weapons", [])
     if weapons:
         w_lines = [f"**{i}.** {w}" for i, w in enumerate(weapons, start=1)]
-        add_safe_fields(embed, "⚔️ Vũ Khí / Light Cone", w_lines, inline=True)
+        add_safe_fields(embed, "⚔️ Weapons / Light Cones", w_lines, inline=True)
 
-    # 2. Bộ Di Vật / Echo / Drive Disc
+    # 2. Relics / Artifacts / Echoes / Discs
     sets = char.get("sets", [])
     if sets:
         s_lines = []
@@ -237,21 +228,21 @@ def format_character_embed(game_key: str, char: dict) -> discord.Embed:
                 s_lines.append(f"• **{s.get('pieces', 4)}pc** {s.get('name', '')}")
             else:
                 s_lines.append(f"• {s}")
-        add_safe_fields(embed, "🛡️ Bộ Trang Bị / Di Vật", s_lines, inline=True)
+        add_safe_fields(embed, "🛡️ Relics & Planar Sets", s_lines, inline=True)
 
-    # 3. Dòng chính (Main Stats)
+    # 3. Main Stats
     main_stats = char.get("mainStats", {})
     if isinstance(main_stats, dict) and main_stats:
         ms_lines = [f"• **{slot}:** {val}" for slot, val in main_stats.items()]
-        add_safe_fields(embed, "📌 Dòng Chính (Main Stats)", ms_lines, inline=False)
+        add_safe_fields(embed, "📌 Main Stats", ms_lines, inline=False)
 
-    # 4. Chỉ số mục tiêu (Endgame Stats)
+    # 4. Endgame Target Stats
     stats = char.get("stats", {})
     if isinstance(stats, dict) and stats:
         st_lines = [f"• **{k}:** `{v}`" for k, v in stats.items()]
-        add_safe_fields(embed, "📊 Chỉ Số Khuyến Nghị", st_lines, inline=False)
+        add_safe_fields(embed, "📊 Endgame Target Stats", st_lines, inline=False)
 
-    # 5. Đội hình tiêu biểu (Teams)
+    # 5. Teams
     teams = char.get("teams", [])
     if teams:
         t_lines = []
@@ -263,129 +254,119 @@ def format_character_embed(game_key: str, char: dict) -> discord.Embed:
             if note:
                 entry += f"\n┗ *{note}*"
             t_lines.append(entry)
-        add_safe_fields(embed, "👥 Đội Hình & Cách Vận Hành", t_lines, inline=False)
+        add_safe_fields(embed, "👥 Team Compositions", t_lines, inline=False)
 
-    embed.set_footer(text=f"Astrix Build Database • Gõ 'a {game_key} list' để xem toàn bộ nhân vật")
+    embed.set_footer(text=f"Astrix Build Database • Use 'a {game_key} list' to browse all characters")
     return embed
 
 
-async def handle_build_lookup(ctx_or_inter, game_key: str, query: str):
-    is_inter = isinstance(ctx_or_inter, discord.Interaction)
-    user = ctx_or_inter.user if is_inter else ctx_or_inter.author
-
-    async def reply(content=None, embed=None, view=None, ephemeral=False):
-        if is_inter:
-            if ctx_or_inter.response.is_done():
-                await ctx_or_inter.followup.send(content=content, embed=embed, view=view, ephemeral=ephemeral)
-            else:
-                await ctx_or_inter.response.send_message(content=content, embed=embed, view=view, ephemeral=ephemeral)
-        else:
-            await ctx_or_inter.send(content=content, embed=embed, view=view)
-
+async def handle_build_lookup(ctx: commands.Context, game_key: str, query: str):
     roster = await bot.load_game_data(game_key)
     if not roster:
-        return await reply(
-            f"❌ Chưa tải được dữ liệu cho **{GAME_CONFIG[game_key]['name']}**. Hãy kiểm tra file `{GAME_CONFIG[game_key]['data_file']}` hoặc biến `GITHUB_RAW_BASE`!",
+        return await ctx.send(
+            f"❌ Could not load data for **{GAME_CONFIG[game_key]['name']}**. Check `{GAME_CONFIG[game_key]['data_file']}` or `GITHUB_RAW_BASE`!",
             ephemeral=True
         )
 
     q = (query or "").strip().lower()
-    if not q or q in ("list", "all", "danhsach"):
+    if not q or q in ("list", "all", "roster"):
         names = [c.get("name", "Unknown") for c in roster if c.get("name")]
-        view = RosterPaginator(user.id, game_key, names)
-        return await reply(embed=view.build_embed(), view=view)
+        view = RosterPaginator(ctx.author.id, game_key, names)
+        return await ctx.send(embed=view.build_embed(), view=view)
 
-    # Tìm khớp chính xác trước, sau đó tìm gần đúng (substring)
     exact = next((c for c in roster if c.get("name", "").lower() == q), None)
     if not exact:
         matches = [c for c in roster if q in c.get("name", "").lower()]
         exact = matches[0] if matches else None
 
     if not exact:
-        return await reply(
-            f"🔍 Không tìm thấy nhân vật **`{query}`** trong **{GAME_CONFIG[game_key]['name']}**.\n"
-            f"Dùng `/{game_key} list` hoặc `a {game_key} list` để xem danh sách nhân vật hiện có!",
+        return await ctx.send(
+            f"🔍 Character **`{query}`** not found in **{GAME_CONFIG[game_key]['name']}**.\n"
+            f"Use `a {game_key} list` or `/{game_key} list` to see the available roster!",
             ephemeral=True
         )
 
     embed = format_character_embed(game_key, exact)
-    await reply(embed=embed)
-
-
-# ==========================================
-# SLASH + PREFIX COMMANDS CHO 5 GAME
-# ==========================================
-@bot.hybrid_command(name="gi", description="Tra cứu build nhân vật Genshin Impact (vd: /gi Furina hoặc /gi list)")
-@app_commands.describe(name="Tên nhân vật Genshin Impact hoặc gõ 'list' để xem danh sách")
-async def cmd_gi(ctx: commands.Context, *, name: str = "list"):
-    await handle_build_lookup(ctx.interaction or ctx, "gi", name)
-
-
-@bot.hybrid_command(name="hsr", description="Tra cứu build nhân vật Honkai: Star Rail (vd: /hsr Sunday hoặc /hsr list)")
-@app_commands.describe(name="Tên nhân vật Honkai: Star Rail hoặc gõ 'list' để xem danh sách")
-async def cmd_hsr(ctx: commands.Context, *, name: str = "list"):
-    await handle_build_lookup(ctx.interaction or ctx, "hsr", name)
-
-
-@bot.hybrid_command(name="wuwa", description="Tra cứu build nhân vật Wuthering Waves (vd: /wuwa Camellya hoặc /wuwa list)")
-@app_commands.describe(name="Tên nhân vật Wuthering Waves hoặc gõ 'list' để xem danh sách")
-async def cmd_wuwa(ctx: commands.Context, *, name: str = "list"):
-    await handle_build_lookup(ctx.interaction or ctx, "wuwa", name)
-
-
-@bot.hybrid_command(name="zzz", description="Tra cứu build nhân vật Zenless Zone Zero (vd: /zzz Miyabi hoặc /zzz list)")
-@app_commands.describe(name="Tên nhân vật Zenless Zone Zero hoặc gõ 'list' để xem danh sách")
-async def cmd_zzz(ctx: commands.Context, *, name: str = "list"):
-    await handle_build_lookup(ctx.interaction or ctx, "zzz", name)
-
-
-@bot.hybrid_command(name="ae", description="Tra cứu build nhân vật Arknights: Endfield (vd: /ae Perlica hoặc /ae list)")
-@app_commands.describe(name="Tên nhân vật Arknights: Endfield hoặc gõ 'list' để xem danh sách")
-async def cmd_ae(ctx: commands.Context, *, name: str = "list"):
-    await handle_build_lookup(ctx.interaction or ctx, "ae", name)
-
-
-@bot.hybrid_command(name="reload_builds", description="[Admin] Tải lại dữ liệu build mới nhất từ GitHub")
-async def cmd_reload_builds(ctx: commands.Context):
-    if not ctx.author.guild_permissions.administrator:
-        return await ctx.send("❌ Chỉ Admin mới dùng được lệnh này!")
-    bot.build_cache.clear()
-    summary = []
-    for gkey in GAME_CONFIG:
-        items = await bot.load_game_data(gkey)
-        summary.append(f"• **{gkey.upper()}**: `{len(items)}` nhân vật")
-    await ctx.send("🔄 **Đã làm mới dữ liệu build từ GitHub:**\n" + "\n".join(summary))
-
-
-@bot.hybrid_command(name="help", description="Xem toàn bộ hướng dẫn tra cứu Build 5 game & Mini-game Bảo Tàng")
-async def cmd_help(ctx: commands.Context):
-    embed = discord.Embed(
-        title="✨ Hệ Thống Trợ Giúp Bot Astrix",
-        description="Hỗ trợ cả **Slash Command** (`/`) và **Prefix** (`a `).",
-        color=discord.Color.blue()
-    )
-    build_help = [
-        "• `/gi <tên>` hoặc `a gi <tên>` — Genshin Impact",
-        "• `/hsr <tên>` hoặc `a hsr <tên>` — Honkai: Star Rail",
-        "• `/wuwa <tên>` hoặc `a wuwa <tên>` — Wuthering Waves",
-        "• `/zzz <tên>` hoặc `a zzz <tên>` — Zenless Zone Zero",
-        "• `/ae <tên>` hoặc `a ae <tên>` — Arknights: Endfield",
-        "• Gõ kèm `list` (vd: `/hsr list`) để mở bảng danh sách phân trang."
-    ]
-    museum_help = [
-        "• `/museum dig` — Khai quật mảnh cổ vật, Vàng & Đá Khảo Cổ",
-        "• `/museum open_stone` — Đập Đá Thô / Tinh Thạch / Hạch Tâm gacha cổ vật",
-        "• `/museum event` — Xem sự kiện Khảo Cổ ngẫu nhiên (hoặc Admin bật/tắt)",
-        "• `/museum restore` — Ghép đủ mảnh phục chế cổ vật",
-        "• `/museum view` / `/museum ach` / `/museum index` / `/museum help`"
-    ]
-    add_safe_fields(embed, "⚔️ Tra Cứu Build Nhân Vật", build_help)
-    add_safe_fields(embed, "🏛️ Mini-Game Bảo Tàng & Khảo Cổ Gacha", museum_help)
     await ctx.send(embed=embed)
 
 
 # ==========================================
-# WEB SERVER KEEP-ALIVE CHO RENDER + UPTIMEROBOT
+# HYBRID COMMANDS FOR ALL 5 GAMES
+# ==========================================
+@bot.hybrid_command(name="gi", description="Lookup Genshin Impact character builds (e.g. a gi Furina or /gi list)")
+@app_commands.describe(name="Character name or 'list' to browse roster")
+async def cmd_gi(ctx: commands.Context, *, name: str = "list"):
+    await handle_build_lookup(ctx, "gi", name)
+
+
+@bot.hybrid_command(name="hsr", description="Lookup Honkai: Star Rail character builds (e.g. a hsr Sunday or /hsr list)")
+@app_commands.describe(name="Character name or 'list' to browse roster")
+async def cmd_hsr(ctx: commands.Context, *, name: str = "list"):
+    await handle_build_lookup(ctx, "hsr", name)
+
+
+@bot.hybrid_command(name="wuwa", description="Lookup Wuthering Waves character builds (e.g. a wuwa Camellya or /wuwa list)")
+@app_commands.describe(name="Character name or 'list' to browse roster")
+async def cmd_wuwa(ctx: commands.Context, *, name: str = "list"):
+    await handle_build_lookup(ctx, "wuwa", name)
+
+
+@bot.hybrid_command(name="zzz", description="Lookup Zenless Zone Zero character builds (e.g. a zzz Miyabi or /zzz list)")
+@app_commands.describe(name="Character name or 'list' to browse roster")
+async def cmd_zzz(ctx: commands.Context, *, name: str = "list"):
+    await handle_build_lookup(ctx, "zzz", name)
+
+
+@bot.hybrid_command(name="ae", description="Lookup Arknights: Endfield character builds (e.g. a ae Perlica or /ae list)")
+@app_commands.describe(name="Character name or 'list' to browse roster")
+async def cmd_ae(ctx: commands.Context, *, name: str = "list"):
+    await handle_build_lookup(ctx, "ae", name)
+
+
+@bot.hybrid_command(name="reload", description="[Admin] Reload character build JSON files from GitHub")
+async def cmd_reload(ctx: commands.Context):
+    if not ctx.author.guild_permissions.administrator:
+        return await ctx.send("❌ Administrator permission required!", ephemeral=True)
+    bot.build_cache.clear()
+    summary = []
+    for gkey in GAME_CONFIG:
+        items = await bot.load_game_data(gkey)
+        summary.append(f"• **{gkey.upper()}**: `{len(items)}` characters")
+    await ctx.send("🔄 **Reloaded build databases from GitHub:**\n" + "\n".join(summary))
+
+
+@bot.hybrid_command(name="help", description="View all Astrix commands for Build Lookups and Museum Mini-Game")
+async def cmd_help(ctx: commands.Context):
+    embed = discord.Embed(
+        title="✨ Astrix Bot Command Guide",
+        description="Supports both **Slash Commands** (`/`) and **Prefix Commands** (`a `).",
+        color=discord.Color.blue()
+    )
+    build_help = [
+        "• `a gi <name>` or `/gi <name>` — Genshin Impact",
+        "• `a hsr <name>` or `/hsr <name>` — Honkai: Star Rail",
+        "• `a wuwa <name>` or `/wuwa <name>` — Wuthering Waves",
+        "• `a zzz <name>` or `/zzz <name>` — Zenless Zone Zero",
+        "• `a ae <name>` or `/ae <name>` — Arknights: Endfield",
+        "• Append `list` (e.g. `a hsr list`) to browse the paginated roster."
+    ]
+    museum_help = [
+        "• `a dig` (`/dig`) — Excavate shards, Gold & Excavation Stones",
+        "• `a stone` (`/stone`) — Crack Rough / Astral / Sovereign stones for gacha relics",
+        "• `a event` (`/event`) — Check active Multiverse Fever event (or Admin `start`/`stop`)",
+        "• `a restore <id>` (`/restore`) — Restore a complete artifact from shards",
+        "• `a crate` (`/crate`) — Open an Astral Supply Crate (300 Gold)",
+        "• `a museum` (`/museum`) — View your Museum, Stones, Synergies & Title",
+        "• `a index` (`/index`) — Browse the Artifact Index with images",
+        "• `a ach` (`/ach`) • `a title` (`/title`) • `a lb` (`/lb`)"
+    ]
+    add_safe_fields(embed, "⚔️ Character Build Lookups", build_help)
+    add_safe_fields(embed, "🏛️ Museum & Excavation Mini-Game", museum_help)
+    await ctx.send(embed=embed)
+
+
+# ==========================================
+# KEEP-ALIVE WEB SERVER FOR RENDER + UPTIMEROBOT
 # ==========================================
 async def health_check(request):
     return web.Response(text="Astrix Bot is online!", status=200)
@@ -398,12 +379,12 @@ async def start_web_server():
     await runner.setup()
     site = web.TCPSite(runner, "0.0.0.0", PORT)
     await site.start()
-    print(f"🌐 Web server ping đang chạy tại cổng {PORT}")
+    print(f"🌐 Keep-alive web server running on port {PORT}")
 
 
 async def main():
     if not TOKEN:
-        raise ValueError("❌ Thiếu biến môi trường DISCORD_TOKEN!")
+        raise ValueError("❌ Missing DISCORD_TOKEN environment variable!")
     await start_web_server()
     async with bot:
         await bot.start(TOKEN)
