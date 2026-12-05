@@ -173,12 +173,10 @@ class EntrySelect(discord.ui.Select):
 
 
 class MuseumIndexView(discord.ui.View):
-  SECTIONS = [
-      ("Characters", "👤"),
-      ("Light Cones", "🌟"),
-      ("Relics", "🛡️"),
-      ("Weapons", "⚔️"),
-      ("Artifacts", "🏺"),
+  CATEGORY_TABS = [
+      ("characters", "Characters", "👤"),
+      ("lightcones", "Light Cones", "🌟"),
+      ("relics", "Relics", "🛡️"),
   ]
   GAMES = ["ALL", "HSR", "GI", "WUWA", "ZZZ", "AE"]
 
@@ -186,7 +184,7 @@ class MuseumIndexView(discord.ui.View):
     super().__init__(timeout=180)
     self.cog = cog
     self.user_id = user_id
-    self.sec_idx = 0
+    self.cat_key = "characters"
     self.game_idx = 0
     self.tier_filter = "ALL"
     self.page = 0
@@ -195,19 +193,43 @@ class MuseumIndexView(discord.ui.View):
     self.show_detail = False
     self._rebuild_controls()
 
+  def _current_tab(self) -> tuple[str, str, str]:
+    for tab in self.CATEGORY_TABS:
+      if tab[0] == self.cat_key:
+        return tab
+    return self.CATEGORY_TABS[0]
+
+  def _matching_sections(self) -> set[str]:
+    if self.cat_key == "characters":
+      return {"Characters"}
+    if self.cat_key == "lightcones":
+      return {"Light Cones", "Weapons", "Weapons & Light Cones"}
+    return {"Relics", "Artifacts", "Artifacts & Relics"}
+
   def _rebuild_controls(self):
     self.clear_items()
     self.add_item(TierSelect(self))
     self.add_item(EntrySelect(self))
 
-    b_sec = discord.ui.Button(
-        label="Sections", emoji="📚", style=discord.ButtonStyle.secondary, row=2
-    )
-    b_sec.callback = self.on_sections
-    self.add_item(b_sec)
+    # Row 2: 3 dedicated buttons for Characters, Light Cones, Relics
+    for tab_key, tab_label, tab_emoji in self.CATEGORY_TABS:
+      is_active = self.cat_key == tab_key
+      btn = discord.ui.Button(
+          label=tab_label,
+          emoji=tab_emoji,
+          style=(
+              discord.ButtonStyle.primary
+              if is_active
+              else discord.ButtonStyle.secondary
+          ),
+          row=2,
+      )
+      btn.callback = self._make_cat_callback(tab_key)
+      self.add_item(btn)
 
+    # Row 3: Search & Game filter
     b_search = discord.ui.Button(
-        label="Search", emoji="🔍", style=discord.ButtonStyle.success, row=2
+        label="Search", emoji="🔍", style=discord.ButtonStyle.success, row=3
     )
     b_search.callback = self.on_search
     self.add_item(b_search)
@@ -216,19 +238,20 @@ class MuseumIndexView(discord.ui.View):
         label=f"Game: {self.GAMES[self.game_idx]}",
         emoji="🌐",
         style=discord.ButtonStyle.secondary,
-        row=2,
+        row=3,
     )
     b_game.callback = self.on_game
     self.add_item(b_game)
 
+    # Row 4: Pagination & Detail toggle
     b_prev = discord.ui.Button(
-        label="Prev", emoji="◀️", style=discord.ButtonStyle.secondary, row=3
+        label="Prev", emoji="◀️", style=discord.ButtonStyle.secondary, row=4
     )
     b_prev.callback = self.on_prev
     self.add_item(b_prev)
 
     b_next = discord.ui.Button(
-        label="Next", emoji="▶️", style=discord.ButtonStyle.secondary, row=3
+        label="Next", emoji="▶️", style=discord.ButtonStyle.secondary, row=4
     )
     b_next.callback = self.on_next
     self.add_item(b_next)
@@ -237,15 +260,33 @@ class MuseumIndexView(discord.ui.View):
         label="Back" if self.show_detail else "View",
         emoji="🖼️",
         style=discord.ButtonStyle.primary,
-        row=3,
+        row=4,
     )
     b_view.callback = self.on_view
     self.add_item(b_view)
 
+  def _make_cat_callback(self, target_cat: str):
+    async def _callback(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      self.cat_key = target_cat
+      self.page = 0
+      self.cursor = 0
+      self.show_detail = False
+      self._rebuild_controls()
+      embed, files = self.build_payload()
+      await interaction.response.edit_message(
+          embed=embed, attachments=files, view=self
+      )
+
+    return _callback
+
   def get_filtered(self) -> list[dict]:
-    sec_name, _ = self.SECTIONS[self.sec_idx]
+    allowed_secs = self._matching_sections()
     g_filter = self.GAMES[self.game_idx]
-    items = [v for v in self.cog.index_entries if v["section"] == sec_name]
+    items = [
+        v for v in self.cog.index_entries if v["section"] in allowed_secs
+    ]
     if g_filter != "ALL":
       items = [v for v in items if v["game"] == g_filter]
     if self.tier_filter != "ALL":
@@ -254,7 +295,7 @@ class MuseumIndexView(discord.ui.View):
     return items
 
   def build_payload(self) -> tuple[discord.Embed, list[discord.File]]:
-    sec_name, sec_emoji = self.SECTIONS[self.sec_idx]
+    _, sec_name, sec_emoji = self._current_tab()
     g_label = self.GAMES[self.game_idx]
     t_label = self.tier_filter
     entries = self.get_filtered()
@@ -269,10 +310,7 @@ class MuseumIndexView(discord.ui.View):
           color=discord.Color.dark_grey(),
       )
       embed.set_footer(
-          text=(
-              "Sections: Characters • Light Cones • Relics • Weapons •"
-              " Artifacts"
-          )
+          text=f"Tab: {sec_name} • Supports .png & .webp in images/<game>/"
       )
       return embed, []
 
@@ -287,7 +325,7 @@ class MuseumIndexView(discord.ui.View):
           title=f"{cfg['emoji']} {item['name']} [{item['game']}]",
           description=(
               f"📖 **Description / Effect:**\n*{item.get('lore') or cfg['lore']}*\n\n"
-              f"**Index Category:** `{item['section']}`\n"
+              f"**Category:** `{sec_name}` (`{item['section']}`)\n"
               "**Associated Character(s):**"
               f" *{item.get('subtitle', 'Universal')}*"
           ),
@@ -312,10 +350,7 @@ class MuseumIndexView(discord.ui.View):
         embed.set_image(url=item["image_url"])
 
       embed.set_footer(
-          text=(
-              f"Index: {sec_name} • Supports .png & .webp in"
-              " images/<game>/"
-          )
+          text=f"Tab: {sec_name} • Supports .png & .webp in images/<game>/"
       )
       return embed, files
 
@@ -330,9 +365,9 @@ class MuseumIndexView(discord.ui.View):
         title=f"{sec_emoji} {sec_name} Index [{g_label} | {t_label}]",
         description=(
             f"Total: **{total}** • Game: `{g_label}` • Tier: `{t_label}` •"
-            f" Page **{self.page + 1}/{total_pages}**\nPress **Sections** to"
-            " switch between Characters, Light Cones, Relics, Weapons &"
-            " Artifacts."
+            f" Page **{self.page + 1}/{total_pages}**\nUse the **Characters**,"
+            " **Light Cones**, and **Relics** buttons below to switch tabs"
+            " directly."
         ),
         color=discord.Color.gold(),
     )
@@ -342,9 +377,7 @@ class MuseumIndexView(discord.ui.View):
         lines,
     )
     embed.set_footer(
-        text=(
-            f"Index: {sec_name} • Supports .png & .webp in images/<game>/"
-        )
+        text=f"Tab: {sec_name} • Supports .png & .webp in images/<game>/"
     )
     return embed, []
 
@@ -355,19 +388,6 @@ class MuseumIndexView(discord.ui.View):
       )
       return False
     return True
-
-  async def on_sections(self, interaction: discord.Interaction):
-    if not await self._check_owner(interaction):
-      return
-    self.sec_idx = (self.sec_idx + 1) % len(self.SECTIONS)
-    self.page = 0
-    self.cursor = 0
-    self.show_detail = False
-    self._rebuild_controls()
-    embed, files = self.build_payload()
-    await interaction.response.edit_message(
-        embed=embed, attachments=files, view=self
-    )
 
   async def on_search(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
