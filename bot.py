@@ -9,6 +9,7 @@ _raw_owner = (os.getenv("OWNER_ID") or os.getenv("BOT_OWNER_ID") or "0").strip()
 OWNER_ID = int(_raw_owner) if _raw_owner.isdigit() else 0
 
 MUSEUM_EXTENSIONS = ["museum.cog", "museum_cog"]
+EXTRA_MUSEUM_EXTENSIONS = ["museum.extra_commands"]
 
 
 async def _start_web_server():
@@ -60,6 +61,20 @@ class AstrixBot(commands.Bot):
           await self.load_extension(ext)
         self.loaded_museum_ext = ext
         print(f"[ASTRIX] Loaded extension: {ext}")
+
+        for extra_ext in EXTRA_MUSEUM_EXTENSIONS:
+          try:
+            if extra_ext in self.extensions:
+              await self.reload_extension(extra_ext)
+            else:
+              await self.load_extension(extra_ext)
+            print(f"[ASTRIX] Loaded extra extension: {extra_ext}")
+          except Exception as extra_err:
+            print(
+                f"[ASTRIX] Optional extra extension skip ({extra_ext}):"
+                f" {extra_err}"
+            )
+
         return True, ext
       except Exception as e:
         errors.append(f"{ext}: {e}")
@@ -120,20 +135,26 @@ def _format_character_name(stem: str) -> str:
 
 
 def _get_game_files(game_code: str) -> list[tuple[str, str]]:
-  base_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), game_code)
-  if not os.path.exists(base_dir):
-    base_dir = game_code
-  if not os.path.exists(base_dir):
+  root_dir = os.path.dirname(os.path.abspath(__file__))
+  candidates = [
+      os.path.join(root_dir, game_code),
+      os.path.join(root_dir, "images", game_code),
+      game_code,
+      os.path.join("images", game_code),
+  ]
+  base_dir = next((p for p in candidates if os.path.exists(p)), None)
+  if not base_dir:
     return []
 
   entries = []
-  for fname in sorted(os.listdir(base_dir), key=lambda s: s.lower()):
-    if fname.startswith("."):
-      continue
-    full_path = os.path.join(base_dir, fname)
-    if os.path.isfile(full_path) and fname.lower().endswith(SUPPORTED_EXTS):
-      stem = os.path.splitext(fname)[0]
-      entries.append((stem, full_path))
+  for dirpath, _, filenames in os.walk(base_dir):
+    for fname in sorted(filenames, key=lambda s: s.lower()):
+      if fname.startswith("."):
+        continue
+      full_path = os.path.join(dirpath, fname)
+      if os.path.isfile(full_path) and fname.lower().endswith(SUPPORTED_EXTS):
+        stem = os.path.splitext(fname)[0]
+        entries.append((stem, full_path))
   return entries
 
 
