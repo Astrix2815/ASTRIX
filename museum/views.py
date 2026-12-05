@@ -44,6 +44,176 @@ def safe_add_fields(
     embed.add_field(name=field_name, value=chunk, inline=inline)
 
 
+class PullBannerView(discord.ui.View):
+
+  SINGLE_COST = 250
+  TEN_COST = 2500
+  PITY_CAP = 15
+
+  def __init__(
+      self,
+      cog,
+      user_id: int,
+      player: dict,
+      last_summary: str | None = None,
+  ):
+    super().__init__(timeout=300)
+    self.cog = cog
+    self.uid = str(user_id)
+    self.player = player
+    self.last_summary = last_summary
+    self._busy = False
+    self._rebuild_controls()
+
+  def _refresh_player(self):
+    if hasattr(self.cog, "_load_saves") and hasattr(self.cog, "_get_player"):
+      data = self.cog._load_saves()
+      self.player = self.cog._get_player(self.uid, data)
+
+  def _rebuild_controls(self):
+    self.clear_items()
+    coins = int(self.player.get("coins", 0))
+
+    pull_1_btn = discord.ui.Button(
+        label=f"Pull x1 ({self.SINGLE_COST:,} Coins)",
+        style=discord.ButtonStyle.primary,
+        emoji="📦",
+        disabled=self._busy or coins < self.SINGLE_COST,
+        row=0,
+    )
+    pull_10_btn = discord.ui.Button(
+        label=f"Pull x10 ({self.TEN_COST:,} Coins)",
+        style=discord.ButtonStyle.success,
+        emoji="🎁",
+        disabled=self._busy or coins < self.TEN_COST,
+        row=0,
+    )
+
+    pull_1_btn.callback = self._on_pull_1
+    pull_10_btn.callback = self._on_pull_10
+    self.add_item(pull_1_btn)
+    self.add_item(pull_10_btn)
+
+  async def _check_owner(self, interaction: discord.Interaction) -> bool:
+    if str(interaction.user.id) != self.uid:
+      await interaction.response.send_message(
+          "❌ Run `a pull` or `/pull` yourself to use these buttons.",
+          ephemeral=True,
+      )
+      return False
+    return True
+
+  def _format_pity_bar(self, pity: int) -> str:
+    clamped = max(0, min(self.PITY_CAP, int(pity)))
+    filled = round((clamped / self.PITY_CAP) * 10)
+    bar = "▓" * filled + "░" * (10 - filled)
+    return f"`[{bar}]` **{clamped}/{self.PITY_CAP}**"
+
+  def _format_rates_line(self) -> str:
+    total_w = sum(
+        float(TIER_CONFIG[t].get("weight", 0))
+        for t in TIER_ORDER
+        if t in TIER_CONFIG
+    )
+    if total_w <= 0:
+      return "Standard supply crate rates active."
+    parts = []
+    for t in reversed(TIER_ORDER):
+      if t in TIER_CONFIG:
+        cfg = TIER_CONFIG[t]
+        pct = (float(cfg.get("weight", 0)) / total_w) * 100
+        parts.append(f"{cfg.get('emoji', '')} {t} `{pct:.1f}%`")
+    return " • ".join(parts)
+
+  def build_embed(self) -> discord.Embed:
+    self._refresh_player()
+    coins = int(self.player.get("coins", 0))
+    pity = int(self.player.get("pity", 0))
+
+    embed = discord.Embed(
+        title="📦 ASTRIX — Astral Supply Crate Banner",
+        description=(
+            "Choose **Pull x1** or **Pull x10** below, or use `a pull [1|10]`"
+            " / `/pull`.\n"
+            "🏛️ **Museum Loop:** Excavate via `a dig` & `a claim`, restore"
+            " 3/3 fragments into relics, display them in `a museum` for"
+            " passive Coins & game synergy, and upgrade slots/dig levels."
+        ),
+        color=discord.Color.purple(),
+    )
+    embed.add_field(
+        name="🎯 Pity & Wallet",
+        value=(
+            f"• **Pity:** {self._format_pity_bar(pity)} (Epic+ guaranteed at"
+            f" **{self.PITY_CAP}**)\n"
+            f"• **Balance:** **{coins:,} Coins**\n"
+            "• **Pull Limit:** None (bounded by your Coins)"
+        ),
+        inline=False,
+    )
+    embed.add_field(
+        name="💰 Cost per Pull",
+        value=(
+            f"• **x1:** **{self.SINGLE_COST:,} Coins** • **x10:**"
+            f" **{self.TEN_COST:,} Coins**"
+        ),
+        inline=False,
+    )
+    embed.add_field(
+        name="📊 Base Tier Weights",
+        value=self._format_rates_line(),
+        inline=False,
+    )
+    if self.last_summary:
+      safe_add_fields(
+          embed, "🎲 Latest Pull Summary", self.last_summary.splitlines()
+      )
+    return embed
+
+  async def _handle_pull(self, interaction: discord.Interaction, count: int):
+    if not await self._check_owner(interaction):
+      return
+    if self._busy:
+      return await interaction.response.send_message(
+          "⏳ Processing your previous pull...", ephemeral=True
+      )
+
+    self._busy = True
+    self._rebuild_controls()
+    await interaction.response.edit_message(
+        embed=self.build_embed(), view=self
+    )
+
+    try:
+      if hasattr(self.cog, "run_supply_pull"):
+        res = await self.cog.run_supply_pull(self.uid, count=count)
+        if isinstance(res, dict):
+          if res.get("error"):
+            await interaction.followup.send(res["error"], ephemeral=True)
+          else:
+            self.last_summary = res.get("summary")
+        elif isinstance(res, str):
+          self.last_summary = res
+      else:
+        await interaction.followup.send(
+            "⚠️ Pull handler is not wired in `MuseumGame` yet.",
+            ephemeral=True,
+        )
+    finally:
+      self._busy = False
+      self._refresh_player()
+      self._rebuild_controls()
+      await interaction.edit_original_response(
+          embed=self.build_embed(), view=self
+      )
+
+  async def _on_pull_1(self, interaction: discord.Interaction):
+    await self._handle_pull(interaction, 1)
+
+  async def _on_pull_10(self, interaction: discord.Interaction):
+    await self._handle_pull(interaction, 10)
+
+
 class MuseumShopView(discord.ui.View):
 
   def __init__(self, cog, user_id: int, player: dict):
