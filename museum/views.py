@@ -2,6 +2,7 @@ import io
 import os
 import re
 import discord
+from museum.config import ACHIEVEMENTS
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 try:
@@ -286,6 +287,41 @@ if "safe_add_fields" not in globals():
     for idx, chunk in enumerate(chunks):
       title = name if idx == 0 else f"{name} (cont.)"
       embed.add_field(name=title, value=chunk, inline=inline)
+
+
+class AchievementsView(discord.ui.View):
+
+  def __init__(
+      self,
+      user_id: int,
+      unlocked_ids: list[str],
+      equipped_title: str | None,
+  ):
+    super().__init__(timeout=300)
+    self.uid = str(user_id)
+    self.unlocked = set(unlocked_ids or [])
+    self.equipped_title = equipped_title
+
+  def build_embed(self) -> discord.Embed:
+    embed = discord.Embed(
+        title="🏅 Museum Achievements & Titles",
+        description=(
+            f"Unlocked: **{len(self.unlocked)}/{len(ACHIEVEMENTS)}** •"
+            f" Equipped Title: `{self.equipped_title or 'None'}`\nEquip a"
+            " title with `a title <name>`."
+        ),
+        color=discord.Color.gold(),
+    )
+    lines = []
+    for ach in ACHIEVEMENTS:
+      done = ach["id"] in self.unlocked
+      status = "✅" if done else "🔒"
+      lines.append(
+          f"{status} **{ach['name']}** (`{ach['title']}`) — *{ach['buff_text']}*"
+          f"\n└ {ach['desc']}"
+      )
+    safe_add_fields(embed, "Milestones", lines)
+    return embed
 
 
 if "format_character_display_name" not in globals():
