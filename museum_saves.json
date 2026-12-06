@@ -402,13 +402,14 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 1002750,
+    "coins": 1002500,
     "museum_lv": 1,
     "dig_lv": 1,
     "fragments": {
       "Memories of the Past": 1,
       "resolution-shines-as-pearls-of-sweat-full": 1,
-      "Variation": 1
+      "Variation": 1,
+      "Today Is Another Peaceful Day": 1
     },
     "completed": [],
     "displayed": [],
@@ -430,7 +431,7 @@
     "dig_start": "2026-12-06T03:57:05.345360",
     "expeditions_claimed": 0,
     "stones_cracked": 0,
-    "pity": 0,
+    "pity": 1,
     "streak": 0,
     "daily_streak": 0,
     "last_daily": null,
