@@ -402,7 +402,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 999500,
+    "coins": 995500,
     "museum_lv": 3,
     "dig_lv": 1,
     "fragments": {
@@ -419,8 +419,12 @@
       "astral": 0,
       "primordial": 0
     },
-    "owned_items": [],
-    "item_toggles": {},
+    "owned_items": [
+      "luck_charm"
+    ],
+    "item_toggles": {
+      "luck_charm": true
+    },
     "consumables": {},
     "achievements": [
       "novice_curator",
