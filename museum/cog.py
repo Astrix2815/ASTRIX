@@ -129,7 +129,7 @@ class MuseumGame(commands.Cog):
 
   def __init__(self, bot: commands.Bot):
     self.bot = bot
-    self.save_file = "museum_saves.json"
+    self.save_file = "museum_save.json"
     self.storage = SaveStorage(self.save_file)
     self.github_token = os.getenv("GITHUB_TOKEN") or os.getenv("astrix_save")
     self.github_repo = os.getenv("GITHUB_REPO", "")
