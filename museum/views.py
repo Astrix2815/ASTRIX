@@ -751,7 +751,7 @@ class MuseumIndexView(discord.ui.View):
   CATEGORY_TABS = [
       ("characters", "Characters", "🧙"),
       ("armaments", "Armaments", "⚔️"),
-      ("relics", "Relics", "🏺"),
+      ("curios", "Curios", "🏺"),
       ("geodes", "Geodes", "💎"),
   ]
 
