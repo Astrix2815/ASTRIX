@@ -45,6 +45,41 @@ def safe_add_fields(
     embed.add_field(name=field_name, value=chunk, inline=inline)
 
 
+def _find_character_art(name: str, info: dict) -> str | None:
+  loc_img = info.get("local_image")
+  if loc_img and os.path.exists(loc_img):
+    return loc_img
+
+  root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+  game = (info.get("game") or "hsr").strip().lower()
+  slug = re.sub(r"[^a-z0-9]", "", (name or "").strip().lower())
+  if not slug:
+    return None
+
+  search_dirs = []
+  for base in (root_dir, os.getcwd()):
+    search_dirs.append(os.path.join(base, "images", game, "character"))
+    search_dirs.append(os.path.join(base, "images", game))
+    search_dirs.append(os.path.join(base, game))
+
+  for folder in search_dirs:
+    if not os.path.isdir(folder):
+      continue
+    for dirpath, _, filenames in os.walk(folder):
+      if os.path.basename(dirpath).lower() in (
+          "lightcone",
+          "light_cones",
+          "weapons",
+      ):
+        continue
+      for fname in filenames:
+        stem, ext = os.path.splitext(fname)
+        if ext.lower() in (".png", ".webp", ".jpg", ".jpeg"):
+          if re.sub(r"[^a-z0-9]", "", stem.lower()) == slug:
+            return os.path.join(dirpath, fname)
+  return None
+
+
 class MuseumView(discord.ui.View):
 
   def __init__(
@@ -76,28 +111,7 @@ class MuseumView(discord.ui.View):
     return self.player
 
   def _resolve_character_image(self, name: str, info: dict) -> str | None:
-    loc_img = info.get("local_image")
-    if loc_img and os.path.exists(loc_img):
-      return loc_img
-
-    root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    game = (info.get("game") or "hsr").strip().lower()
-    slug = re.sub(r"[^a-z0-9]", "", (name or "").strip().lower())
-    if not slug:
-      return None
-
-    for base in (root_dir, os.getcwd()):
-      for rel_dir in (game, os.path.join("images", game)):
-        folder = os.path.join(base, rel_dir)
-        if not os.path.isdir(folder):
-          continue
-        for dirpath, _, filenames in os.walk(folder):
-          for fname in filenames:
-            stem, ext = os.path.splitext(fname)
-            if ext.lower() in (".png", ".webp", ".jpg", ".jpeg"):
-              if re.sub(r"[^a-z0-9]", "", stem.lower()) == slug:
-                return os.path.join(dirpath, fname)
-    return None
+    return _find_character_art(name, info)
 
   def build_payload(self) -> tuple[discord.Embed, list[discord.File]]:
     player = self._refresh_player()
@@ -1078,28 +1092,7 @@ class TeamView(discord.ui.View):
     return self.player
 
   def _resolve_character_image(self, name: str, info: dict) -> str | None:
-    loc_img = info.get("local_image")
-    if loc_img and os.path.exists(loc_img):
-      return loc_img
-
-    root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    game = (info.get("game") or "hsr").strip().lower()
-    slug = re.sub(r"[^a-z0-9]", "", (name or "").strip().lower())
-    if not slug:
-      return None
-
-    for base in (root_dir, os.getcwd()):
-      for rel_dir in (game, os.path.join("images", game)):
-        folder = os.path.join(base, rel_dir)
-        if not os.path.isdir(folder):
-          continue
-        for dirpath, _, filenames in os.walk(folder):
-          for fname in filenames:
-            stem, ext = os.path.splitext(fname)
-            if ext.lower() in (".png", ".webp", ".jpg", ".jpeg"):
-              if re.sub(r"[^a-z0-9]", "", stem.lower()) == slug:
-                return os.path.join(dirpath, fname)
-    return None
+    return _find_character_art(name, info)
 
   def build_payload(self) -> tuple[discord.Embed, list[discord.File]]:
     player = self._refresh_player()
