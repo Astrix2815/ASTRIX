@@ -1377,7 +1377,9 @@ class MuseumGame(commands.Cog):
     await ctx.send(embed=embed, files=files, view=view)
 
   @commands.hybrid_command(
-      name="progress", description="Track your artifact restoration progress"
+      name="progress",
+      aliases=["pro", "prog", "pr"],
+      description="Track your artifact restoration progress",
   )
   async def progress_cmd(self, ctx: commands.Context):
     self._sync_character_registry()
