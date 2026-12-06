@@ -1,6 +1,7 @@
 import os
 import re
 from urllib.parse import quote
+from urllib.request import urlopen
 import discord
 from museum.abilities import get_character_ability, render_team_banner
 from museum.config import (
@@ -67,32 +68,65 @@ def _find_character_art(name: str, info: dict) -> str | None:
   if not slug:
     return None
 
-  char_dirs = []
-  fallback_dirs = []
-  for base in (root_dir, os.getcwd()):
-    char_dirs.append(os.path.join(base, "images", game, "character"))
-    fallback_dirs.append(os.path.join(base, "images", game))
-    fallback_dirs.append(os.path.join(base, game))
+  games_to_try = []
+  for g in (game, "hsr", "gi", "wuwa", "zzz", "ae"):
+    if g and g not in games_to_try:
+      games_to_try.append(g)
 
-  for folder in char_dirs:
-    found = _scan_dir_for_slug(
-        folder, slug, skip_dirs={"lightcone", "light_cones", "weapons"}
-    )
-    if found:
-      return found
+  for g in games_to_try:
+    char_dirs = []
+    fallback_dirs = []
+    for base in (root_dir, os.getcwd()):
+      char_dirs.append(os.path.join(base, "images", g, "character"))
+      fallback_dirs.append(os.path.join(base, "images", g))
+      fallback_dirs.append(os.path.join(base, g))
 
-  loc_img = info.get("local_image")
-  if loc_img and os.path.exists(loc_img):
-    return loc_img
+    for folder in char_dirs:
+      found = _scan_dir_for_slug(
+          folder, slug, skip_dirs={"lightcone", "light_cones", "weapons"}
+      )
+      if found:
+        return found
 
-  for folder in fallback_dirs:
-    found = _scan_dir_for_slug(
-        folder,
-        slug,
-        skip_dirs={"lightcone", "light_cones", "weapons", "character"},
-    )
-    if found:
-      return found
+    loc_img = info.get("local_image")
+    if loc_img and os.path.exists(loc_img):
+      return loc_img
+
+    for folder in fallback_dirs:
+      found = _scan_dir_for_slug(
+          folder,
+          slug,
+          skip_dirs={"lightcone", "light_cones", "weapons", "character"},
+      )
+      if found:
+        return found
+
+  # Tải trực tiếp từ GitHub Raw và cache vào /tmp nếu không có file local
+  cache_dir = "/tmp/astrix_char_cache"
+  os.makedirs(cache_dir, exist_ok=True)
+  for g in games_to_try:
+    for ext in (".jpg", ".png", ".webp", ".jpeg"):
+      cached_path = os.path.join(cache_dir, f"{g}_{slug}{ext}")
+      if os.path.exists(cached_path) and os.path.getsize(cached_path) > 0:
+        return cached_path
+
+  raw_base = (
+      f"https://raw.githubusercontent.com/{GITHUB_OWNER_REPO}/{GITHUB_BRANCH}"
+  )
+  for g in games_to_try:
+    for ext in (".jpg", ".png", ".webp", ".jpeg"):
+      url = f"{raw_base}/images/{g}/character/{quote(slug + ext)}"
+      try:
+        with urlopen(url, timeout=4) as resp:
+          if resp.status == 200:
+            data = resp.read()
+            if data:
+              cached_path = os.path.join(cache_dir, f"{g}_{slug}{ext}")
+              with open(cached_path, "wb") as f:
+                f.write(data)
+              return cached_path
+      except Exception:
+        continue
 
   return None
 
