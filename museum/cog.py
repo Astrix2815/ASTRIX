@@ -717,7 +717,9 @@ class MuseumGame(commands.Cog):
     if target:
       message.content = f"{matched}{target}{tail}"
       message._alias_rewritten = True
-      await self.bot.process_commands(message)
+      ctx = await self.bot.get_context(message)
+      if ctx.valid:
+        await self.bot.invoke(ctx)
 
   @commands.hybrid_command(
       name="alias",
