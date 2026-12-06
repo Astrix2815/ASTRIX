@@ -183,7 +183,6 @@ def _render_clean_team_banner(banner_entries: list[dict]) -> bytes:
   total_w = pad_x * 2 + card_w * 4 + gap * 3
   total_h = pad_y * 2 + card_h
 
-  # Palette: Background #111018, Panel #1C1925, Accent #7168E8, Text #D9D6E5
   bg_color = (17, 16, 24, 255)
   panel_color = (28, 25, 37, 255)
   empty_panel_color = (22, 20, 30, 255)
@@ -759,11 +758,34 @@ class PullBannerView(discord.ui.View):
     await self._do_pull(interaction, 50)
 
 
+class _IndexNameSearchModal(discord.ui.Modal, title="Search Museum Index by Name"):
+  query_input = discord.ui.TextInput(
+      label="Name / Keyword",
+      placeholder="e.g. Black Swan, Excalibur, Geode...",
+      required=True,
+      max_length=80,
+  )
+
+  def __init__(self, index_view: "MuseumIndexView"):
+    super().__init__()
+    self.index_view = index_view
+    if index_view.search_query:
+      self.query_input.default = index_view.search_query
+
+  async def on_submit(self, interaction: discord.Interaction):
+    await interaction.response.defer()
+    self.index_view.search_query = self.query_input.value.strip()
+    self.index_view.page = 0
+    self.index_view.cursor = 0
+    emb, fls = self.index_view.build_payload()
+    await interaction.message.edit(embed=emb, attachments=fls, view=self.index_view)
+
+
 class MuseumIndexView(discord.ui.View):
   CATEGORY_TABS = [
       ("characters", "Characters", "👤"),
       ("armaments", "Armaments", "⚔️"),
-      ("curios", "Curios", "🏺"),
+      ("relics", "Relics", "🏺"),
       ("geodes", "Geodes", "💎"),
   ]
 
@@ -772,12 +794,24 @@ class MuseumIndexView(discord.ui.View):
     self.cog = cog
     self.uid = str(user_id)
     self.cat_key = "characters"
+    self.game_filter = "ALL"
+    self.tier_filter = "ALL"
+    self.search_query = ""
     self.page = 0
     self.cursor = 0
     self.per_page = 8
     self.show_detail = False
+    self._rebuild_controls()
 
-  def get_filtered(self) -> list[dict]:
+  async def _check_owner(self, interaction: discord.Interaction) -> bool:
+    if str(interaction.user.id) != self.uid:
+      await interaction.response.send_message(
+          "❌ Run `a index` yourself.", ephemeral=True
+      )
+      return False
+    return True
+
+  def _all_entries_for_category(self) -> list[dict]:
     pool = getattr(self.cog, "artifact_pool", {}) or {}
     entries = getattr(self.cog, "index_entries", []) or []
 
@@ -797,12 +831,12 @@ class MuseumIndexView(discord.ui.View):
     sec_map = {
         "characters": {"characters"},
         "armaments": ARMAMENT_SECTIONS,
-        "curios": {"curios", "relics", "artifacts"},
+        "relics": {"relics", "curios", "artifacts"},
     }
     allowed = sec_map.get(self.cat_key, {"characters"})
 
     matched = [
-        e
+        dict(e)
         for e in entries
         if str(e.get("section") or "Characters").lower() in allowed
     ]
@@ -824,6 +858,186 @@ class MuseumIndexView(discord.ui.View):
         if str(info.get("section") or "Characters").lower() in allowed
     ]
 
+  def _available_games(self, base_items: list[dict]) -> list[str]:
+    found = []
+    for it in base_items:
+      g = str(it.get("game") or "").strip()
+      if g and g.upper() not in {x.upper() for x in found}:
+        found.append(g)
+    return found[:20]
+
+  def _available_tiers(self, base_items: list[dict]) -> list[str]:
+    present = {
+        str(it.get("rarity") or "Common").strip() for it in base_items
+    }
+    ordered = [t for t in (TIER_ORDER or []) if t in present]
+    extras = sorted(t for t in present if t not in set(ordered))
+    return (ordered + extras)[:20]
+
+  def get_filtered(self) -> list[dict]:
+    items = self._all_entries_for_category()
+
+    if self.game_filter != "ALL":
+      items = [
+          it
+          for it in items
+          if str(it.get("game") or "").upper() == self.game_filter.upper()
+      ]
+
+    if self.tier_filter != "ALL":
+      items = [
+          it
+          for it in items
+          if str(it.get("rarity") or "Common").lower()
+          == self.tier_filter.lower()
+      ]
+
+    q = (self.search_query or "").strip().lower()
+    if q:
+      items = [
+          it
+          for it in items
+          if q in str(it.get("name") or "").lower()
+          or q in str(it.get("lore") or "").lower()
+          or q in str(it.get("subtitle") or "").lower()
+      ]
+
+    return items
+
+  def _rebuild_controls(self):
+    self.clear_items()
+    base_items = self._all_entries_for_category()
+
+    # Row 0: Category (Character / Armament / Relics / Geode)
+    cat_opts = []
+    for key, lbl, em in self.CATEGORY_TABS:
+      cat_opts.append(
+          discord.SelectOption(
+              label=f"{em} {lbl}"[:100],
+              value=key,
+              default=(self.cat_key == key),
+          )
+      )
+    cat_select = discord.ui.Select(
+        placeholder="Category: Character / Armament / Relics / Geode...",
+        options=cat_opts,
+        row=0,
+    )
+
+    async def _on_cat_select(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      await interaction.response.defer()
+      self.cat_key = interaction.data["values"][0]
+      self.game_filter = "ALL"
+      self.tier_filter = "ALL"
+      self.page = 0
+      self.cursor = 0
+      emb, fls = self.build_payload()
+      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+
+    cat_select.callback = _on_cat_select
+    self.add_item(cat_select)
+
+    # Row 1: Game Filter
+    games = self._available_games(base_items)
+    game_opts = [
+        discord.SelectOption(
+            label="🌐 All Games",
+            value="ALL",
+            default=(self.game_filter == "ALL"),
+        )
+    ]
+    for g in games[:24]:
+      game_opts.append(
+          discord.SelectOption(
+              label=f"🎮 {g}"[:100],
+              value=g[:100],
+              default=(self.game_filter.upper() == g.upper()),
+          )
+      )
+    game_select = discord.ui.Select(
+        placeholder="Filter by Game...",
+        options=game_opts,
+        row=1,
+    )
+
+    async def _on_game_select(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      await interaction.response.defer()
+      self.game_filter = interaction.data["values"][0]
+      self.page = 0
+      self.cursor = 0
+      emb, fls = self.build_payload()
+      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+
+    game_select.callback = _on_game_select
+    self.add_item(game_select)
+
+    # Row 2: Tier Filter
+    tiers = self._available_tiers(base_items)
+    tier_opts = [
+        discord.SelectOption(
+            label="⭐ All Tiers",
+            value="ALL",
+            default=(self.tier_filter == "ALL"),
+        )
+    ]
+    for t in tiers[:24]:
+      em = TIER_CONFIG.get(t, TIER_CONFIG["Common"])["emoji"]
+      tier_opts.append(
+          discord.SelectOption(
+              label=f"{em} {t}"[:100],
+              value=t[:100],
+              default=(self.tier_filter.lower() == t.lower()),
+          )
+      )
+    tier_select = discord.ui.Select(
+        placeholder="Filter by Tier...",
+        options=tier_opts,
+        row=2,
+    )
+
+    async def _on_tier_select(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      await interaction.response.defer()
+      self.tier_filter = interaction.data["values"][0]
+      self.page = 0
+      self.cursor = 0
+      emb, fls = self.build_payload()
+      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+
+    tier_select.callback = _on_tier_select
+    self.add_item(tier_select)
+
+    # Row 3: Action Buttons + Name Search Modal
+    prev_btn = discord.ui.Button(
+        label="Prev Page", style=discord.ButtonStyle.secondary, emoji="◀️", row=3
+    )
+    next_btn = discord.ui.Button(
+        label="Next Page", style=discord.ButtonStyle.secondary, emoji="▶️", row=3
+    )
+    search_btn = discord.ui.Button(
+        label="Search Name", style=discord.ButtonStyle.primary, emoji="🔎", row=3
+    )
+    detail_btn = discord.ui.Button(
+        label="Detail", style=discord.ButtonStyle.secondary, emoji="🖼️", row=3
+    )
+    reset_btn = discord.ui.Button(
+        label="Reset", style=discord.ButtonStyle.danger, emoji="♻️", row=3
+    )
+
+    prev_btn.callback = self.btn_prev
+    next_btn.callback = self.btn_next
+    search_btn.callback = self.btn_search
+    detail_btn.callback = self.btn_detail
+    reset_btn.callback = self.btn_reset
+
+    for b in (prev_btn, next_btn, search_btn, detail_btn, reset_btn):
+      self.add_item(b)
+
   def build_payload(self) -> tuple[discord.Embed, list[discord.File]]:
     items = self.get_filtered()
     total = len(items)
@@ -837,9 +1051,17 @@ class MuseumIndexView(discord.ui.View):
         (lbl for key, lbl, _ in self.CATEGORY_TABS if key == self.cat_key),
         self.cat_key.title(),
     )
+    filters_desc = [
+        f"Game: `{self.game_filter}`",
+        f"Tier: `{self.tier_filter}`",
+    ]
+    if self.search_query:
+      filters_desc.append(f"Name: `{self.search_query}`")
+
     embed = discord.Embed(
         title=f"📖 Museum Index — {tab_label}",
         description=(
+            f"{' • '.join(filters_desc)}\n"
             f"Showing **{len(chunk)}/{total}** entries • Page"
             f" **{self.page + 1}/{max_page + 1}**"
         ),
@@ -848,8 +1070,11 @@ class MuseumIndexView(discord.ui.View):
 
     if not chunk:
       embed.add_field(
-          name="Entries", value="*No entries found.*", inline=False
+          name="Entries",
+          value="*No matching entries found. Click Reset to clear filters.*",
+          inline=False,
       )
+      self._rebuild_controls()
       return embed, []
 
     lines = []
@@ -888,50 +1113,57 @@ class MuseumIndexView(discord.ui.View):
         finally:
           rgb_src.close()
 
+    self._rebuild_controls()
     return embed, files
 
-  @discord.ui.button(
-      label="Prev Page", style=discord.ButtonStyle.secondary, emoji="◀️"
-  )
   async def btn_prev(
       self, interaction: discord.Interaction, button: discord.ui.Button
   ):
-    if str(interaction.user.id) != self.uid:
-      return await interaction.response.send_message(
-          "❌ Run `a index` yourself.", ephemeral=True
-      )
+    if not await self._check_owner(interaction):
+      return
     await interaction.response.defer()
     self.page = max(0, self.page - 1)
     emb, fls = self.build_payload()
     await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
-  @discord.ui.button(
-      label="Next Page", style=discord.ButtonStyle.secondary, emoji="▶️"
-  )
   async def btn_next(
       self, interaction: discord.Interaction, button: discord.ui.Button
   ):
-    if str(interaction.user.id) != self.uid:
-      return await interaction.response.send_message(
-          "❌ Run `a index` yourself.", ephemeral=True
-      )
+    if not await self._check_owner(interaction):
+      return
     await interaction.response.defer()
     self.page += 1
     emb, fls = self.build_payload()
     await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
-  @discord.ui.button(
-      label="Toggle Detail", style=discord.ButtonStyle.primary, emoji="🔎"
-  )
+  async def btn_search(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await self._check_owner(interaction):
+      return
+    await interaction.response.send_modal(_IndexNameSearchModal(self))
+
   async def btn_detail(
       self, interaction: discord.Interaction, button: discord.ui.Button
   ):
-    if str(interaction.user.id) != self.uid:
-      return await interaction.response.send_message(
-          "❌ Run `a index` yourself.", ephemeral=True
-      )
+    if not await self._check_owner(interaction):
+      return
     await interaction.response.defer()
     self.show_detail = not self.show_detail
+    emb, fls = self.build_payload()
+    await interaction.message.edit(embed=emb, attachments=fls, view=self)
+
+  async def btn_reset(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await self._check_owner(interaction):
+      return
+    await interaction.response.defer()
+    self.game_filter = "ALL"
+    self.tier_filter = "ALL"
+    self.search_query = ""
+    self.page = 0
+    self.cursor = 0
     emb, fls = self.build_payload()
     await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
