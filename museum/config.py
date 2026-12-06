@@ -125,13 +125,14 @@ SHOP_ITEMS = {
     "fissure_beacon": {
         "name": "Fissure Beacon",
         "emoji": "🏮",
-        "cost": 2200,
+        "cost": 8500,
         "category": "Consumable",
         "toggleable": False,
         "consumable": True,
         "desc": (
             "Consumable (`a shop use fissure_beacon`): Triggers a **2h x2.0"
-            " Global Geode Event**."
+            " Global Geode Event** (blocked while a Global Event is active;"
+            " has cooldown)."
         ),
     },
 }
