@@ -402,7 +402,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 984250,
+    "coins": 980750,
     "museum_lv": 3,
     "dig_lv": 1,
     "fragments": {
@@ -421,11 +421,13 @@
     },
     "owned_items": [
       "luck_charm",
-      "vault_ledger"
+      "vault_ledger",
+      "afk_radar"
     ],
     "item_toggles": {
       "luck_charm": true,
-      "vault_ledger": true
+      "vault_ledger": true,
+      "afk_radar": true
     },
     "consumables": {
       "fissure_beacon": 3
