@@ -12,6 +12,11 @@ from museum.config import (
     TIER_ORDER,
 )
 
+try:
+  from museum import catalog as _catalog_mod
+except Exception:
+  _catalog_mod = None
+
 GITHUB_OWNER_REPO = "chillchill1825-png/ASTRIX"
 GITHUB_BRANCH = "main"
 SUPPORTED_IMAGE_EXTS = (".jpg", ".png", ".webp", ".jpeg")
@@ -75,6 +80,9 @@ def _build_stem_candidates(raw_name: str, slug: str) -> list[str]:
 
 
 def _find_local_character_art(name: str, info: dict) -> str | None:
+  if _catalog_mod and hasattr(_catalog_mod, "find_local_character_art"):
+    return _catalog_mod.find_local_character_art(name, info)
+
   root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
   raw_name = (name or "").strip()
   game = (
@@ -101,7 +109,9 @@ def _find_local_character_art(name: str, info: dict) -> str | None:
 
     for folder in char_dirs:
       found = _scan_dir_for_slug(
-          folder, slug, skip_dirs={"lightcone", "light_cones", "weapons"}
+          folder,
+          slug,
+          skip_dirs={"lightcone", "light_cones", "weapons", "armaments"},
       )
       if found:
         return found
@@ -114,7 +124,13 @@ def _find_local_character_art(name: str, info: dict) -> str | None:
       found = _scan_dir_for_slug(
           folder,
           slug,
-          skip_dirs={"lightcone", "light_cones", "weapons", "character"},
+          skip_dirs={
+              "lightcone",
+              "light_cones",
+              "weapons",
+              "armaments",
+              "character",
+          },
       )
       if found:
         return found
@@ -135,7 +151,9 @@ def _find_character_art(name: str, info: dict) -> str | None:
   if local_hit:
     return local_hit
 
-  root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+  if _catalog_mod and hasattr(_catalog_mod, "find_character_art"):
+    return _catalog_mod.find_character_art(name, info)
+
   raw_name = (name or "").strip()
   game = (
       (info.get("game") or "hsr").strip().lower()
@@ -180,6 +198,9 @@ def _find_character_art(name: str, info: dict) -> str | None:
 def _resolve_character_art_url(name: str, info: dict, cog=None) -> str | None:
   if isinstance(info, dict) and info.get("image_url"):
     return info["image_url"]
+
+  if _catalog_mod and hasattr(_catalog_mod, "resolve_character_art_url"):
+    return _catalog_mod.resolve_character_art_url(name, info, cog=cog)
 
   raw_base = (getattr(cog, "github_raw", "") or "").strip().rstrip("/")
   if not raw_base:
@@ -900,9 +921,18 @@ class MuseumIndexView(discord.ui.View):
 
   CATEGORY_TABS = [
       ("characters", "Characters", "🧙"),
-      ("light_cones", "Light Cones", "⚔️"),
+      ("armaments", "Armaments", "⚔️"),
       ("relics", "Relics", "🏺"),
       ("geodes", "Geodes", "💎"),
+  ]
+
+  GAME_FILTERS = [
+      ("All", "All Games", "🌐"),
+      ("HSR", "Honkai: Star Rail", "🚂"),
+      ("GI", "Genshin Impact", "✨"),
+      ("WUWA", "Wuthering Waves", "🌊"),
+      ("ZZZ", "Zenless Zone Zero", "📺"),
+      ("AE", "Arknights: Endfield", "🛡️"),
   ]
 
   TIER_FILTERS = [
@@ -919,13 +949,32 @@ class MuseumIndexView(discord.ui.View):
     self.cog = cog
     self.uid = str(user_id)
     self.cat_key = "characters"
+    self.game_filter = "All"
     self.tier_filter = "All"
     self.page = 0
     self.per_page = 8
     self.cursor = 0
     self.show_detail = True
-    self._filter_cache: dict[tuple[str, str], list[dict]] = {}
+    self._filter_cache: dict[tuple[str, str, str], list[dict]] = {}
     self._rebuild_controls()
+
+  def _normalize_section_label(self, raw_section: str) -> str:
+    sec = (raw_section or "").strip().lower()
+    if sec in {
+        "light cones",
+        "light cone",
+        "lightcone",
+        "weapons",
+        "weapon",
+        "armaments",
+        "armament",
+    }:
+      return "Armaments"
+    if sec in {"relics", "relic", "artifacts", "artifact", "relic sets"}:
+      return "Relics"
+    if sec in {"geodes", "geode"}:
+      return "Geodes"
+    return "Characters"
 
   def _resolve_image_url(self, item: dict) -> str | None:
     if item.get("image_url"):
@@ -946,7 +995,12 @@ class MuseumIndexView(discord.ui.View):
     sec = (item.get("section") or "").strip().lower()
 
     if game == "hsr":
-      if "cone" in sec or "weapon" in sec or self.cat_key == "light_cones":
+      if (
+          "cone" in sec
+          or "weapon" in sec
+          or "armament" in sec
+          or self.cat_key == "armaments"
+      ):
         folder = "images/hsr/lightcone"
       else:
         folder = "images/hsr/character"
@@ -957,7 +1011,7 @@ class MuseumIndexView(discord.ui.View):
     return f"{raw_base}/{folder}/{fname}"
 
   def get_filtered(self) -> list[dict]:
-    cache_key = (self.cat_key, self.tier_filter)
+    cache_key = (self.cat_key, self.game_filter, self.tier_filter)
     if cache_key in self._filter_cache:
       return self._filter_cache[cache_key]
 
@@ -965,14 +1019,14 @@ class MuseumIndexView(discord.ui.View):
       base_items = [
           {
               "name": st["name"],
-              "game": "EVENT" if st["event_only"] else "CORE",
+              "game": "EVENT" if st["event_only"] else "ALL",
               "section": "Geodes",
               "rarity": (
                   "Mythic"
                   if st["min_tier"] == "Legendary"
                   else ("Legendary" if st["min_tier"] == "Epic" else "Rare")
               ),
-              "subtitle": f"Cost: {st['cost']:,} Coins • Min: {st['min_tier']}",
+              "subtitle": f"Cost: {st['cost']:,} Coins • Min Tier: {st['min_tier']}",
               "lore": st["desc"],
           }
           for st in GEODE_STONES.values()
@@ -982,10 +1036,18 @@ class MuseumIndexView(discord.ui.View):
       if entries:
         if self.cat_key == "characters":
           sec_filter = {"characters", "character", ""}
-        elif self.cat_key == "light_cones":
-          sec_filter = {"light cones", "light cone", "weapons", "weapon"}
+        elif self.cat_key == "armaments":
+          sec_filter = {
+              "armaments",
+              "armament",
+              "light cones",
+              "light cone",
+              "lightcone",
+              "weapons",
+              "weapon",
+          }
         else:
-          sec_filter = {"relics", "relic", "artifacts", "artifact"}
+          sec_filter = {"relics", "relic", "artifacts", "artifact", "relic sets"}
 
         matched = [
             e
@@ -1001,12 +1063,21 @@ class MuseumIndexView(discord.ui.View):
                 "game": info.get("game", "HSR"),
                 "section": info.get("section", "Characters"),
                 "rarity": info.get("rarity", "Common"),
-                "subtitle": info.get("section", "Relic"),
+                "subtitle": self._normalize_section_label(
+                    info.get("section", "Relics")
+                ),
                 "lore": f"Restorable {info.get('game', 'HSR')} entry.",
                 "local_image": info.get("local_image"),
             }
             for name, info in pool.items()
         ]
+
+    if self.game_filter != "All":
+      base_items = [
+          e
+          for e in base_items
+          if (e.get("game") or "").strip().upper() == self.game_filter.upper()
+      ]
 
     if self.tier_filter != "All":
       base_items = [
@@ -1061,7 +1132,36 @@ class MuseumIndexView(discord.ui.View):
       btn.callback = _switch_tab
       self.add_item(btn)
 
-    # Row 1: Tier filter select (Mythic -> Common)
+    # Row 1: Game selector
+    game_options = []
+    for g_code, g_label, g_emoji in self.GAME_FILTERS:
+      game_options.append(
+          discord.SelectOption(
+              label=f"Game: {g_code}" if g_code != "All" else "Game: All",
+              value=g_code,
+              emoji=g_emoji,
+              description=g_label[:100],
+              default=(self.game_filter == g_code),
+          )
+      )
+    game_select = discord.ui.Select(
+        placeholder="Select Game...",
+        options=game_options,
+        row=1,
+    )
+
+    async def _on_game_select(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      self.game_filter = interaction.data["values"][0]
+      self.page = 0
+      self.cursor = 0
+      await self._apply_and_edit(interaction)
+
+    game_select.callback = _on_game_select
+    self.add_item(game_select)
+
+    # Row 2: Tier filter select
     tier_options = []
     for t_name in self.TIER_FILTERS:
       em = "🌈" if t_name == "All" else TIER_CONFIG[t_name]["emoji"]
@@ -1079,9 +1179,9 @@ class MuseumIndexView(discord.ui.View):
           )
       )
     tier_select = discord.ui.Select(
-        placeholder="Select Rarity Tier (Mythic -> Common)...",
+        placeholder="Select Rarity Tier...",
         options=tier_options,
-        row=1,
+        row=2,
     )
 
     async def _on_tier_select(interaction: discord.Interaction):
@@ -1095,7 +1195,7 @@ class MuseumIndexView(discord.ui.View):
     tier_select.callback = _on_tier_select
     self.add_item(tier_select)
 
-    # Row 2: Entry selector on current page
+    # Row 3: Entry selector on current page
     if chunk:
       entry_options = []
       for idx, entry in enumerate(chunk):
@@ -1114,7 +1214,7 @@ class MuseumIndexView(discord.ui.View):
       entry_select = discord.ui.Select(
           placeholder="Select an entry on this page to inspect...",
           options=entry_options,
-          row=2,
+          row=3,
       )
 
       async def _on_entry_select(interaction: discord.Interaction):
@@ -1127,27 +1227,27 @@ class MuseumIndexView(discord.ui.View):
       entry_select.callback = _on_entry_select
       self.add_item(entry_select)
 
-    # Row 3: Pagination + Detail toggle
+    # Row 4: Pagination + Detail toggle
     prev_btn = discord.ui.Button(
         label="Prev",
         emoji="◀️",
         style=discord.ButtonStyle.secondary,
         disabled=(self.page <= 0),
-        row=3,
+        row=4,
     )
     next_btn = discord.ui.Button(
         label="Next",
         emoji="▶️",
         style=discord.ButtonStyle.secondary,
         disabled=(self.page >= total_pages - 1),
-        row=3,
+        row=4,
     )
     detail_btn = discord.ui.Button(
         label="Hide Detail" if self.show_detail else "Show Detail",
         emoji="🔎",
         style=discord.ButtonStyle.success,
         disabled=(len(chunk) == 0),
-        row=3,
+        row=4,
     )
 
     async def _on_prev(interaction: discord.Interaction):
@@ -1193,14 +1293,17 @@ class MuseumIndexView(discord.ui.View):
     chunk = items[start : start + self.per_page]
     self.cursor = max(0, min(self.cursor, max(0, len(chunk) - 1)))
 
+    cat_title = dict((k, lbl) for k, lbl, _ in self.CATEGORY_TABS).get(
+        self.cat_key, "Characters"
+    )
+    game_badge = (
+        f" • Game: **{self.game_filter}**" if self.game_filter != "All" else ""
+    )
     tier_badge = (
         f" • Tier: **{self.tier_filter}**" if self.tier_filter != "All" else ""
     )
     embed = discord.Embed(
-        title=(
-            f"📚 ASTRIX Museum Index — {self.cat_key.replace('_', ' ').title()}"
-            f"{tier_badge}"
-        ),
+        title=f"📚 ASTRIX Museum Index — {cat_title}{game_badge}{tier_badge}",
         description=(
             f"Showing **{len(chunk)}** of **{len(items)}** entries • Page"
             f" **`{self.page + 1}/{total_pages}`**"
@@ -1222,11 +1325,15 @@ class MuseumIndexView(discord.ui.View):
     files: list[discord.File] = []
     if self.show_detail and chunk:
       cur_item = chunk[self.cursor]
+      sec_display = self._normalize_section_label(
+          cur_item.get("section", cat_title)
+      )
       embed.add_field(
           name=f"🔎 Detail: {cur_item.get('name')}",
           value=(
-              f"**Rarity:** {cur_item.get('rarity', 'Common')} •"
-              f" **Section:** {cur_item.get('section', 'Characters')}\n"
+              f"**Game:** `{cur_item.get('game', 'HSR')}` • **Rarity:**"
+              f" {cur_item.get('rarity', 'Common')} • **Section:**"
+              f" {sec_display}\n"
               f"{cur_item.get('lore', 'No additional details.')}"
           ),
           inline=False,
