@@ -370,7 +370,7 @@ class MuseumGame(commands.Cog):
 
   async def run_supply_pull(self, uid: str, count: int = 1) -> dict:
     self._sync_character_registry()
-    pull_count = 10 if count >= 10 else 1
+    pull_count = max(1, min(100, int(count)))
     cost = pull_count * PullBannerView.SINGLE_COST
     data = self._load_saves()
     player = self._get_player(uid, data)
@@ -379,7 +379,7 @@ class MuseumGame(commands.Cog):
     if player["coins"] < cost:
       return {
           "error": (
-              f"❌ Need **{cost:,} Coins** for {pull_count}x pull (Balance:"
+              f"❌ Need **{cost:,} Coins** for **{pull_count}x** pull (Balance:"
               f" **{player['coins']:,}**)."
           )
       }
@@ -400,6 +400,11 @@ class MuseumGame(commands.Cog):
 
     results = []
     unlocked_any = False
+    unlocked_items: list[str] = []
+    dup_count = 0
+    dup_earned = 0
+    tier_counts: dict[str, int] = {t: 0 for t in TIER_ORDER}
+
     for _ in range(pull_count):
       player["pity"] = player.get("pity", 0) + 1
       min_t = "Epic" if player["pity"] >= PullBannerView.PITY_CAP else "Common"
@@ -407,27 +412,52 @@ class MuseumGame(commands.Cog):
         player["pity"] = 0
       item = self._roll_item(luck_mult, min_tier=min_t)
       r = self.artifact_pool[item].get("rarity", "Common")
+      if r in tier_counts:
+        tier_counts[r] += 1
       if r in ("Epic", "Legendary", "Mythic"):
         player["pity"] = 0
       emoji = TIER_CONFIG.get(r, TIER_CONFIG["Common"])["emoji"]
+
       if item in player["completed"]:
         player["coins"] += dup_coins
-        results.append(f"{emoji} **{item}** (Duplicate -> +{dup_coins} Coins)")
+        dup_count += 1
+        dup_earned += dup_coins
+        if pull_count <= 10:
+          results.append(
+              f"{emoji} **{item}** (Duplicate -> +{dup_coins} Coins)"
+          )
       else:
         cur = player["fragments"].get(item, 0) + 1
         if cur >= 3:
           player["fragments"].pop(item, None)
           player["completed"].append(item)
           unlocked_any = True
-          results.append(f"{emoji} ✨ **UNLOCKED: {item}** (3/3)!")
+          unlocked_items.append(f"{emoji} **{item}**")
+          if pull_count <= 10:
+            results.append(f"{emoji} ✨ **UNLOCKED: {item}** (3/3)!")
         else:
           player["fragments"][item] = cur
-          results.append(f"{emoji} **{item}** (`{cur}/3`)")
+          if pull_count <= 10:
+            results.append(f"{emoji} **{item}** (`{cur}/3`)")
 
     if unlocked_any:
       self._auto_curate_displays(player)
     notes = self._evaluate_achievements(player)
     await self._save_data(data)
+
+    if pull_count > 10:
+      tier_summary = " • ".join(
+          f"{TIER_CONFIG[t]['emoji']} {t}: **{tier_counts[t]}**"
+          for t in reversed(TIER_ORDER)
+          if tier_counts[t] > 0
+      )
+      results = [
+          f"📊 **Rarity Breakdown:** {tier_summary or 'None'}",
+          f"✨ **Newly Unlocked (3/3):** {len(unlocked_items)}",
+          f"♻️ **Duplicates:** **{dup_count}** (+**{dup_earned:,}** Coins)",
+      ]
+      if unlocked_items:
+        results.append("🏺 " + ", ".join(unlocked_items[:20]))
 
     summary_lines = [
         f"**x{pull_count}** (-{cost:,} Coins) • Pity:"
@@ -439,7 +469,11 @@ class MuseumGame(commands.Cog):
 
     embed = discord.Embed(
         title=f"📦 Astral Supply Crate x{pull_count}",
-        description=f"Pity Counter: **{player['pity']}/15**",
+        description=(
+            f"Spent: **-{cost:,} Coins** • Pity:"
+            f" **{player['pity']}/{PullBannerView.PITY_CAP}** • Balance:"
+            f" **{player['coins']:,} Coins**"
+        ),
         color=discord.Color.purple(),
     )
     safe_add_fields(embed, "🎲 Pull Results", results)
@@ -1395,19 +1429,19 @@ class MuseumGame(commands.Cog):
   @commands.hybrid_command(
       name="pull",
       description=(
-          "Open standard Supply Crates x1 or x10 (250 Coins/pull, Epic+ pity"
-          " at 15)"
+          "Open Supply Crates x1, x10, x50 or any count 1-100 (250 Coins/pull)"
       ),
   )
-  async def pull_cmd(self, ctx: commands.Context, count: int = 1):
+  async def pull_cmd(self, ctx: commands.Context, count: int = 0):
     self._sync_character_registry()
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
     player["started"] = True
     await self._save_data(data)
 
-    if count == 10:
-      res = await self.run_supply_pull(str(ctx.author.id), count=10)
+    if count and count >= 1:
+      roll_cnt = max(1, min(100, int(count)))
+      res = await self.run_supply_pull(str(ctx.author.id), count=roll_cnt)
       if res.get("error"):
         view = PullBannerView(self, ctx.author.id, player)
         return await ctx.send(
