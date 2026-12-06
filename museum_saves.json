@@ -402,7 +402,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 982239,
+    "coins": 979739,
     "museum_lv": 3,
     "dig_lv": 1,
     "fragments": {
@@ -422,7 +422,16 @@
       "Into the Unreachable Veil": 2,
       "Sailing Towards A Second Life": 1,
       "river-flows-in-spring-full": 1,
-      "Poet of Mourning Collapse": 1
+      "Poet of Mourning Collapse": 1,
+      "Emerald of Genesis": 1,
+      "Branch & Blade Song": 1,
+      "Sigonia, the Unclaimed Desolation": 1,
+      "Memory's Curtain Never Falls": 1,
+      "When She Decided to See": 2,
+      "A Dream Scented in Wheat": 1,
+      "trend-of-the-universal-market-full": 1,
+      "Texture of Memories": 1,
+      "sleep-like-the-dead-full": 1
     },
     "completed": [],
     "displayed": [],
@@ -452,7 +461,7 @@
     "dig_start": null,
     "expeditions_claimed": 1,
     "stones_cracked": 2,
-    "pity": 1,
+    "pity": 0,
     "streak": 0,
     "daily_streak": 0,
     "last_daily": null,
