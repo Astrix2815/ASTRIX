@@ -697,6 +697,81 @@ class MuseumGame(commands.Cog):
     mins, _ = divmod(rem_sec, 60)
     return f"{hrs}h {mins}m"
 
+  def _format_hms(self, total_seconds: float) -> str:
+    sec = max(0, int(total_seconds))
+    hrs, rem = divmod(sec, 3600)
+    mins, secs = divmod(rem, 60)
+    if hrs > 0:
+      return f"{hrs}h {mins}m"
+    if mins > 0:
+      return f"{mins}m {secs}s"
+    return f"{secs}s"
+
+  def get_cooldowns_lines(self, uid: str, player: dict, data: dict) -> list[str]:
+    now = datetime.now()
+    lines: list[str] = []
+
+    ev = self._get_active_event(data)
+    if ev:
+      lines.append(
+          f"🎉 **Global Event:** `{ev['name']}` (`x{ev['multiplier']:.2f}`)"
+          f" — `{ev['time_left']}` left"
+      )
+    else:
+      lines.append("🎉 **Global Event:** *None active*")
+
+    fissure_cd = self._get_fissure_cooldown_left(data)
+    lines.append(
+        f"🏮 **Fissure Beacon:** ⏳ `{fissure_cd}`"
+        if fissure_cd
+        else "🏮 **Fissure Beacon:** ✅ Ready"
+    )
+
+    exp_raw = player.get("expedition_end") or player.get("dig_start")
+    if exp_raw:
+      try:
+        elapsed = (now - datetime.fromisoformat(exp_raw)).total_seconds()
+        cap_hrs = 36.0 if self._has_active_item(player, "afk_radar") else 24.0
+        capped_sec = min(cap_hrs * 3600, max(0.0, elapsed))
+        lines.append(
+            "⛏️ **Expedition (`a claim`):** 🔄 Active"
+            f" (`{capped_sec / 3600:.1f}h / {cap_hrs:g}h`)"
+        )
+      except Exception:
+        lines.append("⛏️ **Expedition (`a claim`):** 🔄 Active")
+    else:
+      lines.append("⛏️ **Expedition (`a dig`):** ✅ Ready")
+
+    today_str = now.date().isoformat()
+    if player.get("last_daily") == today_str:
+      tomorrow = datetime.combine(
+          now.date() + timedelta(days=1), datetime.min.time()
+      )
+      rem_daily = (tomorrow - now).total_seconds()
+      lines.append(
+          f"📅 **Daily Check-In:** ⏳ `{self._format_hms(rem_daily)}`"
+      )
+    else:
+      lines.append("📅 **Daily Check-In:** ✅ Ready")
+
+    last_v = player.get("last_vote")
+    if last_v:
+      try:
+        elapsed_v = (now - datetime.fromisoformat(last_v)).total_seconds()
+        if elapsed_v < 43200:
+          lines.append(
+              "🗳️ **Vote Reward:** ⏳"
+              f" `{self._format_hms(43200 - elapsed_v)}`"
+          )
+        else:
+          lines.append("🗳️ **Vote Reward:** ✅ Ready")
+      except Exception:
+        lines.append("🗳️ **Vote Reward:** ✅ Ready")
+    else:
+      lines.append("🗳️ **Vote Reward:** ✅ Ready")
+
+    return lines
+
   async def set_global_event(
       self,
       multiplier: float,
