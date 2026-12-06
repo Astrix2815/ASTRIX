@@ -698,6 +698,8 @@ class MuseumGame(commands.Cog):
   async def on_message(self, message: discord.Message):
     if message.author.bot or not message.guild:
       return
+    if getattr(message, "_alias_rewritten", False):
+      return
     prefixes = ("a ", "A ")
     matched = next((p for p in prefixes if message.content.startswith(p)), None)
     if not matched:
@@ -714,6 +716,8 @@ class MuseumGame(commands.Cog):
     target = g_map.get(cmd_word)
     if target:
       message.content = f"{matched}{target}{tail}"
+      message._alias_rewritten = True
+      await self.bot.process_commands(message)
 
   @commands.hybrid_command(
       name="alias",
@@ -724,9 +728,9 @@ class MuseumGame(commands.Cog):
       self,
       ctx: commands.Context,
       action: str = "",
-      shortcut: str = "",
+      command_name: str = "",
       *,
-      target_command: str = "",
+      shortcut: str = "",
   ):
     if not ctx.guild:
       return await ctx.send("❌ Command shortcuts only work inside a server.")
@@ -740,11 +744,11 @@ class MuseumGame(commands.Cog):
       if not g_map:
         return await ctx.send(
             "📭 No custom command shortcuts set yet.\n"
-            "• Add one: `a alias set <shortcut> <command>` (e.g. `a alias set"
-            " pro progress`)\n"
+            "• Add one: `a alias set <command> <shortcut>` (e.g. `a alias set"
+            " progress pro`)\n"
             "• Remove: `a alias del <shortcut>`"
         )
-      lines = [f"• `a {k}` → `a {v}`" for k, v in sorted(g_map.items())]
+      lines = [f"• `a {v}` → `a {k}`" for k, v in sorted(g_map.items())]
       embed = discord.Embed(
           title="⌨️ Server Custom Command Shortcuts",
           description="\n".join(lines),
@@ -760,39 +764,43 @@ class MuseumGame(commands.Cog):
           "❌ You need **Manage Server** permission to edit command shortcuts."
       )
 
+    tgt = command_name.strip().lower()
     sc = shortcut.strip().lower()
+
     if act in ("set", "add"):
-      tgt = target_command.strip().lower()
-      if not sc or not tgt:
+      if not tgt or not sc:
         return await ctx.send(
-            "❌ Usage: `a alias set <shortcut> <command>` (e.g. `a alias set"
-            " pro progress`)."
-        )
-      if self.bot.get_command(sc):
-        return await ctx.send(
-            f"❌ `a {sc}` already exists as a built-in command! Pick another"
-            " shortcut."
+            "❌ Usage: `a alias set <command> <shortcut>` (e.g. `a alias set"
+            " progress pro`)."
         )
       base_cmd_name = tgt.split()[0]
       if not self.bot.get_command(base_cmd_name):
         return await ctx.send(
             f"❌ Target command `a {base_cmd_name}` does not exist."
         )
+      if self.bot.get_command(sc.split()[0]):
+        return await ctx.send(
+            f"❌ `a {sc}` already exists as a built-in command! Pick another"
+            " shortcut."
+        )
       g_map[sc] = tgt
       await self._save_data(data)
-      return await ctx.send(
-          f"✅ Shortcut saved: **`a {sc}`** → **`a {tgt}`**!"
-      )
+      return await ctx.send(f"✅ Shortcut saved: **`a {tgt}`** → **`a {sc}`**!")
 
     if act in ("del", "delete", "remove"):
-      if sc not in g_map:
-        return await ctx.send(f"❌ Shortcut `a {sc}` not found.")
-      del g_map[sc]
+      key_to_del = (
+          tgt
+          if tgt in g_map
+          else next((k for k, v in g_map.items() if v == tgt), "")
+      )
+      if not key_to_del:
+        return await ctx.send(f"❌ Shortcut `{tgt}` not found.")
+      del g_map[key_to_del]
       await self._save_data(data)
-      return await ctx.send(f"🗑️ Removed shortcut **`a {sc}`**.")
+      return await ctx.send(f"🗑️ Removed shortcut **`a {key_to_del}`**.")
 
     return await ctx.send(
-        "❌ Valid actions: `list`, `set <shortcut> <command>`, `del <shortcut>`."
+        "❌ Valid actions: `list`, `set <command> <shortcut>`, `del <shortcut>`."
     )
 
   @commands.hybrid_command(
@@ -1186,10 +1194,10 @@ class MuseumGame(commands.Cog):
     ) * (ev["multiplier"] if ev else 1.0)
     income_mult = (
         (1.0 + (b_val if b_type == "income" else 0.0))
-        * (1.20 if has_radar else 1.0)
-        * (1.20 if has_ledger else 1.0)
-        * (1.0 + float(team_buffs.get("coin_mult", 0.0)))
-        * (ev["multiplier"] if ev else 1.0)
+- (1.20 if has_radar else 1.0)
+- (1.20 if has_ledger else 1.0)
+- (1.0 + float(team_buffs.get("coin_mult", 0.0)))
+- (ev["multiplier"] if ev else 1.0)
     )
     extra_frags = (
         int(b_val) if b_type == "extra_drop" else 0
