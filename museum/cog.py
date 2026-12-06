@@ -125,6 +125,127 @@ def _default_registry() -> tuple[dict[str, dict], list[dict]]:
               " single target."
           ),
       },
+      {
+          "name": "Wavestrider Captain",
+          "game": "HSR",
+          "section": "Relics",
+          "rarity": "Mythic",
+          "subtitle": "Destruction / Crit Cavern Set",
+          "lore": (
+              "4-pc Cavern Relic • Boosts Crit DMG and ATK stacking when"
+              " triggered by allies/abilities."
+          ),
+      },
+      {
+          "name": "The Wind-Soaring Valorous",
+          "game": "HSR",
+          "section": "Relics",
+          "rarity": "Legendary",
+          "subtitle": "Follow-Up / DPS Cavern Set",
+          "lore": (
+              "4-pc Cavern Relic • Grants ATK% and boosts Follow-Up Attack"
+              " DMG plus Ultimate DMG."
+          ),
+      },
+      {
+          "name": "Longevous Disciple",
+          "game": "HSR",
+          "section": "Relics",
+          "rarity": "Epic",
+          "subtitle": "HP-Scaling Cavern Set",
+          "lore": (
+              "4-pc Cavern Relic • Increases Max HP and stacks Crit Rate when"
+              " taking hits or losing HP."
+          ),
+      },
+      {
+          "name": "Eagle of Twilight Line",
+          "game": "HSR",
+          "section": "Relics",
+          "rarity": "Epic",
+          "subtitle": "Wind / Action Advance Cavern Set",
+          "lore": (
+              "4-pc Cavern Relic • Boosts Wind DMG and advances wearer action"
+              " after using Ultimate."
+          ),
+      },
+      {
+          "name": "Lushaka, the Sunken Seas",
+          "game": "HSR",
+          "section": "Relics",
+          "rarity": "Epic",
+          "subtitle": "ERR / Support Planar Set",
+          "lore": (
+              "2-pc Planar Ornament • Grants Energy Regeneration Rate and buffs"
+              " ATK for slot 1 ally."
+          ),
+      },
+      {
+          "name": "Duran, Dynasty of Running Wolves",
+          "game": "HSR",
+          "section": "Relics",
+          "rarity": "Legendary",
+          "subtitle": "Follow-Up Planar Set",
+          "lore": (
+              "2-pc Planar Ornament • Stacks Follow-Up DMG and grants Crit DMG"
+              " at max stacks."
+          ),
+      },
+      {
+          "name": "Broken Keel",
+          "game": "HSR",
+          "section": "Relics",
+          "rarity": "Rare",
+          "subtitle": "Effect RES / Team Crit DMG Planar",
+          "lore": (
+              "2-pc Planar Ornament • Grants Effect RES and boosts all allies'"
+              " Crit DMG once threshold is met."
+          ),
+      },
+      {
+          "name": "Rutilant Arena",
+          "game": "HSR",
+          "section": "Relics",
+          "rarity": "Legendary",
+          "subtitle": "Basic / Skill DPS Planar Set",
+          "lore": (
+              "2-pc Planar Ornament • Boosts Crit Rate and enhances Basic ATK &"
+              " Skill DMG at 70%+ Crit Rate."
+          ),
+      },
+      {
+          "name": "Ruan Mei's Oddity",
+          "game": "HSR",
+          "section": "Curios",
+          "rarity": "Mythic",
+          "subtitle": "Simulated Universe Curio",
+          "lore": (
+              "Simulated Universe Curio • Grants potent combat/blessings"
+              " advantage in runs."
+          ),
+      },
+      {
+          "name": "Cosmic Big Lotto",
+          "game": "HSR",
+          "section": "Curios",
+          "rarity": "Legendary",
+          "subtitle": "Simulated Universe Curio",
+          "lore": (
+              "Simulated Universe Curio • High-risk, high-reward draw for"
+              " Cosmic Fragments and Curios."
+          ),
+      },
+      {
+          "name": "Angel Type I to III",
+          "game": "HSR",
+          "section": "Curios",
+          "rarity": "Epic",
+          "subtitle": "Simulated Universe Curio",
+          "lore": (
+              "Simulated Universe Curio • Boosts offensive output and"
+              " blessing synergy."
+          ),
+      },
   ]
   pool = {
       e["name"]: {
@@ -317,7 +438,9 @@ class MuseumGame(commands.Cog):
     # 4. Fallback for known character aliases/overrides
     if not allowed_sections or "characters" in allowed_sections:
       resolved = aliased or (
-          format_character_display_name(query) if q_norm in CHARACTER_ALIASES else None
+          format_character_display_name(query)
+          if q_norm in CHARACTER_ALIASES
+          else None
       )
       if resolved:
         fallback_info = {
