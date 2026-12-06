@@ -432,9 +432,9 @@
     }
   },
   "_global_event": {
-    "name": "Ancient Geode Surge",
+    "name": "Astral Rift Alignment",
     "multiplier": 2.0,
-    "ends_at": "2026-12-06T11:49:44.532652"
+    "ends_at": "2026-12-06T12:57:42.439229"
   },
   "1360950298222399629": {
     "started": true,
