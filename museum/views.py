@@ -150,3 +150,478 @@ def _render_clean_team_banner(banner_entries: list[dict]) -> bytes:
   out = io.BytesIO()
   canvas.convert("RGB").save(out, format="PNG", optimize=True)
   return out.getvalue()
+
+
+class TeamView(discord.ui.View):
+
+  def __init__(
+      self,
+      cog,
+      user_id: int,
+      player: dict,
+      display_name: str = "Curator",
+  ):
+    super().__init__(timeout=300)
+    self.cog = cog
+    self.uid = str(user_id)
+    self.player = player
+    self.display_name = display_name
+    self.selected_slot = 0
+    self._art_cache: dict[str, str | None] = {}
+    self._banner_cache: dict[tuple, bytes] = {}
+    self._rebuild_controls()
+
+  async def _check_owner(self, interaction: discord.Interaction) -> bool:
+    if str(interaction.user.id) != self.uid:
+      await interaction.response.send_message(
+          "❌ Run `a team` or `/team` yourself to manage your own team.",
+          ephemeral=True,
+      )
+      return False
+    return True
+
+  async def _safe_defer(self, interaction: discord.Interaction):
+    if not interaction.response.is_done():
+      await interaction.response.defer()
+
+  def _refresh_player(self) -> dict:
+    if hasattr(self.cog, "_load_saves") and hasattr(self.cog, "_get_player"):
+      data = self.cog._load_saves()
+      self.player = self.cog._get_player(self.uid, data)
+    return self.player
+
+  def _resolve_character_image(self, name: str, info: dict) -> str | None:
+    game = (info or {}).get("game", "HSR")
+    cache_key = f"{name}::{game}"
+    if cache_key in self._art_cache:
+      return self._art_cache[cache_key]
+
+    found = _find_image_file_by_stems(name, game)
+    if found and os.path.exists(found):
+      self._art_cache[cache_key] = found
+      return found
+
+    for fn in (find_local_character_art, find_character_art):
+      try:
+        p = fn(name, info)
+      except Exception:
+        p = None
+      if p and os.path.exists(p):
+        self._art_cache[cache_key] = p
+        return p
+
+    url = resolve_character_art_url(name, info, self.cog)
+    self._art_cache[cache_key] = url
+    return url
+
+  def _render_cached_banner(self, banner_entries: list[dict]) -> bytes:
+    sig = tuple(
+        (
+            entry.get("name", ""),
+            entry.get("game", ""),
+            entry.get("rarity", ""),
+            entry.get("image_path") or "",
+            entry.get("image_url") or "",
+            entry.get("armament", ""),
+            bool(entry.get("empty")),
+        )
+        for entry in banner_entries
+    )
+    cached = self._banner_cache.get(sig)
+    if cached is not None:
+      return cached
+
+    try:
+      raw = _render_clean_team_banner(banner_entries)
+    except Exception:
+      buf = render_team_banner(banner_entries, max_slots=4)
+      raw = buf.getvalue() if hasattr(buf, "getvalue") else bytes(buf)
+
+    if len(self._banner_cache) >= 24:
+      self._banner_cache.clear()
+    self._banner_cache[sig] = raw
+    return raw
+
+  def _get_character_choices(self) -> list[str]:
+    pool = getattr(self.cog, "artifact_pool", {}) or {}
+    completed = [
+        x for x in (self.player.get("completed") or []) if isinstance(x, str)
+    ]
+    out: list[str] = []
+
+    for name in completed:
+      sec = str((pool.get(name) or {}).get("section") or "").lower()
+      disp = format_character_display_name(name)
+      if sec == "characters" and disp not in out:
+        out.append(disp)
+
+    for m in self.player.get("team") or []:
+      if isinstance(m, str) and m.strip():
+        disp = format_character_display_name(m.strip())
+        if disp not in out:
+          out.append(disp)
+
+    if not out:
+      for name, info in pool.items():
+        if str((info or {}).get("section") or "").lower() == "characters":
+          disp = format_character_display_name(name)
+          if disp not in out:
+            out.append(disp)
+          if len(out) >= 20:
+            break
+
+    if not out:
+      out = list(DEFAULT_FALLBACK_CHARACTERS)
+
+    return out
+
+  def _get_unlocked_by_sections(self, sections: set[str]) -> list[str]:
+    pool = getattr(self.cog, "artifact_pool", {}) or {}
+    completed = [
+        x for x in (self.player.get("completed") or []) if isinstance(x, str)
+    ]
+    out = []
+    for name in completed:
+      sec = str((pool.get(name) or {}).get("section") or "").lower()
+      if sec in sections and name not in out:
+        out.append(name)
+    return out
+
+  def _get_slot_member(self, team: list[str], idx: int) -> str | None:
+    if 0 <= idx < len(team):
+      val = team[idx]
+      if isinstance(val, str) and val.strip():
+        return format_character_display_name(val.strip())
+    return None
+
+  def _get_equipped_for_member(
+      self, player: dict, member_name: str
+  ) -> str | None:
+    eq = player.get("equipped_armaments") or {}
+    if member_name in eq and eq[member_name]:
+      return str(eq[member_name])
+    norm_m = re.sub(r"[^a-z0-9]", "", member_name.lower())
+    for k, v in eq.items():
+      if v and re.sub(r"[^a-z0-9]", "", str(k).lower()) == norm_m:
+        return str(v)
+    return None
+
+  def _rebuild_controls(self):
+    self.clear_items()
+    team = [
+        format_character_display_name(x)
+        for x in (self.player.get("team") or [])
+        if isinstance(x, str) and x
+    ][:4]
+    self.selected_slot = max(0, min(3, int(self.selected_slot)))
+    active_member = self._get_slot_member(team, self.selected_slot)
+
+    # Row 0: Slot selector 1-4
+    slot_opts = []
+    for i in range(4):
+      m = self._get_slot_member(team, i)
+      slot_opts.append(
+          discord.SelectOption(
+              label=f"Slot {i + 1}: {m or 'Empty'}"[:100],
+              value=str(i),
+              description="Select slot to edit character & armament",
+              default=(i == self.selected_slot),
+          )
+      )
+    slot_select = discord.ui.Select(
+        placeholder="1) Choose Team Slot (1-4)...",
+        options=slot_opts,
+        row=0,
+    )
+
+    async def _on_slot_select(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      await self._safe_defer(interaction)
+      self.selected_slot = int(interaction.data["values"][0])
+      emb, fls = self.build_payload(player=self.player)
+      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+
+    slot_select.callback = _on_slot_select
+    self.add_item(slot_select)
+
+    # Row 1: Character selector for active slot
+    char_choices = self._get_character_choices()
+    char_opts = [
+        discord.SelectOption(
+            label="[Empty Slot]",
+            value="__EMPTY__",
+            description="Clear this team slot",
+            default=(active_member is None),
+        )
+    ]
+    for cname in char_choices[:24]:
+      char_opts.append(
+          discord.SelectOption(
+              label=cname[:100],
+              value=cname[:100],
+              description="Equip character to selected slot",
+              default=(
+                  bool(active_member)
+                  and active_member.lower() == cname.lower()
+              ),
+          )
+      )
+    char_select = discord.ui.Select(
+        placeholder=(
+            f"2) Equip Character -> Slot {self.selected_slot + 1}..."
+        ),
+        options=char_opts,
+        row=1,
+    )
+
+    async def _on_char_select(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      await self._safe_defer(interaction)
+      chosen = interaction.data["values"][0]
+      data = self.cog._load_saves()
+      player = self.cog._get_player(self.uid, data)
+      cur_team = [
+          format_character_display_name(x)
+          for x in (player.get("team") or [])
+          if isinstance(x, str) and x
+      ][:4]
+      while len(cur_team) < 4:
+        cur_team.append("")
+
+      if chosen == "__EMPTY__":
+        cur_team[self.selected_slot] = ""
+      else:
+        cur_team[self.selected_slot] = chosen
+
+      player["team"] = [x for x in cur_team if x][:4]
+      self.player = player
+      await self.cog._save_data(data)
+      emb, fls = self.build_payload(player=player)
+      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+
+    char_select.callback = _on_char_select
+    self.add_item(char_select)
+
+    # Row 2: Armament selector for character in active slot
+    arm_secs = {
+        "armaments",
+        "weapons",
+        "light cones",
+        "lightcones",
+        "w-engines",
+        "wengines",
+        "signature",
+        "signatures",
+    }
+    unlocked_arms = self._get_unlocked_by_sections(arm_secs)
+    cur_wep = (
+        self._get_equipped_for_member(self.player, active_member)
+        if active_member
+        else None
+    )
+
+    arm_opts = [
+        discord.SelectOption(
+            label="[Unequip Armament]",
+            value="__NONE__",
+            description="Remove armament from slot character",
+            default=(cur_wep is None),
+        )
+    ]
+    for wname in unlocked_arms[:24]:
+      arm_opts.append(
+          discord.SelectOption(
+              label=wname[:100],
+              value=wname[:100],
+              description="Equip armament to slot character",
+              default=(bool(cur_wep) and cur_wep.lower() == wname.lower()),
+          )
+      )
+    arm_select = discord.ui.Select(
+        placeholder=(
+            "3) Equip Armament ->"
+            f" {active_member or f'Slot {self.selected_slot + 1}'}..."
+        ),
+        options=arm_opts,
+        disabled=(active_member is None),
+        row=2,
+    )
+
+    async def _on_arm_select(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      data = self.cog._load_saves()
+      player = self.cog._get_player(self.uid, data)
+      cur_team = [
+          format_character_display_name(x)
+          for x in (player.get("team") or [])
+          if isinstance(x, str) and x
+      ][:4]
+      member = self._get_slot_member(cur_team, self.selected_slot)
+      if not member:
+        return await interaction.response.send_message(
+            "❌ Equip a character to this slot first.", ephemeral=True
+        )
+      await self._safe_defer(interaction)
+      chosen_w = interaction.data["values"][0]
+      eq_map = player.setdefault("equipped_armaments", {})
+      if chosen_w == "__NONE__":
+        eq_map.pop(member, None)
+      else:
+        eq_map[member] = chosen_w
+      self.player = player
+      await self.cog._save_data(data)
+      emb, fls = self.build_payload(player=player)
+      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+
+    arm_select.callback = _on_arm_select
+    self.add_item(arm_select)
+
+    # Row 3: Clear & Refresh
+    clear_btn = discord.ui.Button(
+        label="Clear Team",
+        style=discord.ButtonStyle.danger,
+        emoji="🗑️",
+        row=3,
+    )
+    refresh_btn = discord.ui.Button(
+        label="Refresh",
+        style=discord.ButtonStyle.secondary,
+        emoji="🔄",
+        row=3,
+    )
+    clear_btn.callback = self.btn_clear
+    refresh_btn.callback = self.btn_refresh
+    self.add_item(clear_btn)
+    self.add_item(refresh_btn)
+
+  def build_payload(
+      self, player: dict | None = None
+  ) -> tuple[discord.Embed, list[discord.File]]:
+    player = player if player is not None else self._refresh_player()
+    pool = getattr(self.cog, "artifact_pool", {}) or {}
+    team = [
+        format_character_display_name(x)
+        for x in (player.get("team") or [])
+        if isinstance(x, str) and x
+    ][:4]
+    eq_map = (
+        player.get("equipped_armaments")
+        if isinstance(player.get("equipped_armaments"), dict)
+        else {}
+    )
+    team_buffs = compute_team_loadout_buffs(team, eq_map)
+    total_synergy = (
+        self.cog._compute_synergy(player)
+        if hasattr(self.cog, "_compute_synergy")
+        else 1.0
+    )
+
+    embed = discord.Embed(
+        title=f"👥 {self.display_name}'s Active Team",
+        description=(
+            f"Editing **Slot {self.selected_slot + 1}**  •  "
+            f"Synergy: **x{total_synergy:.2f}**"
+        ),
+        color=discord.Color.from_rgb(113, 104, 232),
+    )
+
+    slot_blocks = []
+    banner_entries = []
+    for idx in range(4):
+      marker = "👉 " if idx == self.selected_slot else ""
+      if idx < len(team):
+        member_name = team[idx]
+        info = pool.get(member_name, {})
+        ab = get_character_ability(member_name)
+        wep_name = self._get_equipped_for_member(player, member_name)
+        eval_info = evaluate_slot_loadout(member_name, wep_name)
+        wep_line = (
+            f"⚔️ **{wep_name}** `[{eval_info['label']}]`"
+            if wep_name
+            else "⚔️ No Armament"
+        )
+        ab_line = f"✦ **{ab.get('name', 'Passive')}:** {ab.get('desc', '')}"
+        slot_blocks.append(
+            f"{marker}**Slot {idx + 1} · {member_name}**\n"
+            f"{wep_line}\n"
+            f"{ab_line}"
+        )
+        img_ref = self._resolve_character_image(member_name, info)
+        banner_entries.append({
+            "name": member_name,
+            "game": info.get("game", "HSR"),
+            "rarity": info.get("rarity", "Common"),
+            "image_path": (
+                img_ref if (img_ref and os.path.exists(img_ref)) else None
+            ),
+            "image_url": (
+                img_ref
+                if (img_ref and str(img_ref).startswith("http"))
+                else None
+            ),
+            "ability_name": ab.get("name", "Passive"),
+            "ability_desc": ab.get("desc", ""),
+            "armament": wep_name or "",
+        })
+      else:
+        slot_blocks.append(f"{marker}**Slot {idx + 1} · Empty**")
+        banner_entries.append({"empty": True})
+
+    safe_add_fields(embed, "Team Lineup", ["\n\n".join(slot_blocks)])
+
+    if team_buffs:
+      syn_bonus = float(team_buffs.get("synergy_flat", 0.0))
+      syn_bonus_txt = f"+{syn_bonus:.2f}x" if syn_bonus > 0 else "0.00x"
+      buff_lines = [
+          f"💰 **Coin:** `+{team_buffs.get('coin_mult', 0.0) * 100:.1f}%`",
+          f"🍀 **Luck:** `+{team_buffs.get('luck_mult', 0.0) * 100:.1f}%`",
+          f"✨ **Synergy Bonus:** `{syn_bonus_txt}`",
+          f"📦 **Extra Drop:** `+{team_buffs.get('extra_drop', 0)}`",
+      ]
+      safe_add_fields(embed, "Total Team Buffs", ["  •  ".join(buff_lines)])
+
+    files: list[discord.File] = []
+    if team:
+      try:
+        raw_png = self._render_cached_banner(banner_entries)
+        files.append(
+            discord.File(io.BytesIO(raw_png), filename="team_banner.png")
+        )
+        embed.set_image(url="attachment://team_banner.png")
+      except Exception:
+        pass
+      thumb_url = resolve_character_art_url(
+          team[0], pool.get(team[0], {}), self.cog
+      )
+      if thumb_url:
+        embed.set_thumbnail(url=thumb_url)
+
+    self._rebuild_controls()
+    return embed, files
+
+  async def btn_clear(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await self._check_owner(interaction):
+      return
+    await self._safe_defer(interaction)
+    data = self.cog._load_saves()
+    player = self.cog._get_player(self.uid, data)
+    player["team"] = []
+    self.player = player
+    await self.cog._save_data(data)
+    emb, fls = self.build_payload(player=player)
+    await interaction.message.edit(embed=emb, attachments=fls, view=self)
+
+  async def btn_refresh(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await self._check_owner(interaction):
+      return
+    await self._safe_defer(interaction)
+    player = self._refresh_player()
+    emb, fls = self.build_payload(player=player)
+    await interaction.message.edit(embed=emb, attachments=fls, view=self)
