@@ -203,9 +203,10 @@ class MuseumGame(commands.Cog):
 
     return p
 
-  # --- ADDED: Team Ability Buff Helper ---
   def _get_team_buffs(self, player: dict) -> dict:
-    team = [x for x in (player.get("team") or []) if isinstance(x, str) and x][:4]
+    team = [
+        x for x in (player.get("team") or []) if isinstance(x, str) and x
+    ][:4]
     return get_team_buffs(team)
 
   def _has_active_item(self, player: dict, item_id: str) -> bool:
