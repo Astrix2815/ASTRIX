@@ -15,6 +15,7 @@ class SaveStorage:
     self.github_repo = os.getenv("GITHUB_REPO", "")
     self.github_branch = os.getenv("GITHUB_BRANCH", "main")
     self._gh_sync_task: asyncio.Task | None = None
+    self._pending_serialized: str | None = None
 
   def normalize_player(self, raw_player: dict | None) -> dict:
     p = dict(raw_player) if isinstance(raw_player, dict) else {}
@@ -98,7 +99,7 @@ class SaveStorage:
       print(f"[GitHub Pull Error]: {e}")
     return None
 
-  async def _push_to_github(self, serialized: str):
+  async def _push_once(self, serialized: str):
     if not (self.github_token and self.github_repo):
       return
     url = f"https://api.github.com/repos/{self.github_repo}/contents/{self.save_file}"
@@ -116,7 +117,7 @@ class SaveStorage:
             sha = (await resp.json()).get("sha")
         encoded = base64.b64encode(serialized.encode("utf-8")).decode("utf-8")
         payload = {
-            "message": "Update museum_saves.json (auto-backup)",
+            "message": f"Update {self.save_file} (auto-backup)",
             "content": encoded,
             "branch": self.github_branch,
         }
@@ -128,6 +129,26 @@ class SaveStorage:
             print(f"[GitHub Sync Status {put_resp.status}]: {txt[:200]}")
     except Exception as e:
       print(f"[GitHub Sync Error]: {e}")
+
+  async def _drain_github_queue(self):
+    try:
+      while self._pending_serialized is not None:
+        payload = self._pending_serialized
+        self._pending_serialized = None
+        await self._push_once(payload)
+    finally:
+      self._gh_sync_task = None
+
+  def _schedule_github_sync(self, serialized: str):
+    if not (self.github_token and self.github_repo):
+      return
+    self._pending_serialized = serialized
+    try:
+      loop = asyncio.get_running_loop()
+    except RuntimeError:
+      return
+    if self._gh_sync_task is None or self._gh_sync_task.done():
+      self._gh_sync_task = loop.create_task(self._drain_github_queue())
 
   def load(self) -> dict:
     for path in (self.save_file, self.backup_file):
@@ -142,12 +163,8 @@ class SaveStorage:
 
     if self.github_token and self.github_repo:
       try:
-        loop = asyncio.get_running_loop()
-        if loop.is_running():
-          fut = asyncio.run_coroutine_threadsafe(self.pull_from_github(), loop)
-          res = fut.result(timeout=12)
-          if isinstance(res, dict):
-            return res
+        asyncio.get_running_loop()
+        # Đang ở trong event loop: ưu tiên gọi await pull_from_github() ở bước khởi động async.
       except RuntimeError:
         res = asyncio.run(self.pull_from_github())
         if isinstance(res, dict):
@@ -164,6 +181,4 @@ class SaveStorage:
 
     serialized = json.dumps(data, ensure_ascii=False, indent=2)
     self._write_local_atomic(serialized)
-
-    if self.github_token and self.github_repo:
-      await self._push_to_github(serialized)
+    self._schedule_github_sync(serialized)
