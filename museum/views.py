@@ -1045,3 +1045,158 @@ class AchievementsView(discord.ui.View):
       )
     safe_add_fields(embed, "Milestones", lines)
     return embed
+
+
+class TeamView(discord.ui.View):
+
+  def __init__(
+      self,
+      cog,
+      user_id: int,
+      player: dict,
+      display_name: str = "Curator",
+  ):
+    super().__init__(timeout=300)
+    self.cog = cog
+    self.uid = str(user_id)
+    self.player = player
+    self.display_name = display_name
+
+  async def _check_owner(self, interaction: discord.Interaction) -> bool:
+    if str(interaction.user.id) != self.uid:
+      await interaction.response.send_message(
+          "❌ Run `a team` or `/team` yourself to manage your own team.",
+          ephemeral=True,
+      )
+      return False
+    return True
+
+  def _refresh_player(self) -> dict:
+    if hasattr(self.cog, "_load_saves") and hasattr(self.cog, "_get_player"):
+      data = self.cog._load_saves()
+      self.player = self.cog._get_player(self.uid, data)
+    return self.player
+
+  def _resolve_character_image(self, name: str, info: dict) -> str | None:
+    loc_img = info.get("local_image")
+    if loc_img and os.path.exists(loc_img):
+      return loc_img
+
+    root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    game = (info.get("game") or "hsr").strip().lower()
+    slug = re.sub(r"[^a-z0-9]", "", (name or "").strip().lower())
+    if not slug:
+      return None
+
+    for base in (root_dir, os.getcwd()):
+      for rel_dir in (game, os.path.join("images", game)):
+        folder = os.path.join(base, rel_dir)
+        if not os.path.isdir(folder):
+          continue
+        for dirpath, _, filenames in os.walk(folder):
+          for fname in filenames:
+            stem, ext = os.path.splitext(fname)
+            if ext.lower() in (".png", ".webp", ".jpg", ".jpeg"):
+              if re.sub(r"[^a-z0-9]", "", stem.lower()) == slug:
+                return os.path.join(dirpath, fname)
+    return None
+
+  def build_payload(self) -> tuple[discord.Embed, list[discord.File]]:
+    player = self._refresh_player()
+    pool = getattr(self.cog, "artifact_pool", {}) or {}
+    team = [x for x in (player.get("team") or []) if isinstance(x, str)][:4]
+    team_buffs = (
+        self.cog._get_team_buffs(player)
+        if hasattr(self.cog, "_get_team_buffs")
+        else {}
+    )
+
+    embed = discord.Embed(
+        title=f"👥 {self.display_name}'s Active Team (4 Slots)",
+        description=(
+            "Use `a team set <1-4> <character>` or `a team clear` to edit"
+            " slots."
+        ),
+        color=discord.Color.blurple(),
+    )
+
+    lines = []
+    banner_entries = []
+    for idx in range(4):
+      if idx < len(team):
+        member_name = team[idx]
+        info = pool.get(member_name, {})
+        ab = get_character_ability(member_name)
+        lines.append(
+            f"**Slot {idx + 1}:** `{member_name}` —"
+            f" *{ab.get('name', 'Passive')}* ({ab.get('desc', '')})"
+        )
+        banner_entries.append({
+            "name": member_name,
+            "game": info.get("game", "HSR"),
+            "rarity": info.get("rarity", "Common"),
+            "image_path": self._resolve_character_image(member_name, info),
+            "ability_name": ab.get("name", "Passive"),
+            "ability_desc": ab.get("desc", ""),
+        })
+      else:
+        lines.append(f"**Slot {idx + 1}:** *Empty*")
+        banner_entries.append({"empty": True})
+
+    if team_buffs:
+      lines.append(
+          "📊 **Total Team Buffs:** Coin"
+          f" `+{team_buffs.get('coin_mult', 0.0) * 100:.1f}%` • Luck"
+          f" `+{team_buffs.get('luck_mult', 0.0) * 100:.1f}%` • Synergy"
+          f" `+{team_buffs.get('synergy_flat', 0.0):.2f}x` • Extra Drop"
+          f" `+{team_buffs.get('extra_drop', 0)}`"
+      )
+
+    safe_add_fields(embed, "Team Lineup & Buffs", lines)
+
+    files: list[discord.File] = []
+    if team:
+      try:
+        buf = render_team_banner(banner_entries, max_slots=4)
+        files.append(discord.File(buf, filename="team_banner.png"))
+        embed.set_image(url="attachment://team_banner.png")
+      except Exception:
+        pass
+
+    return embed, files
+
+  @discord.ui.button(
+      label="Clear Team",
+      style=discord.ButtonStyle.danger,
+      emoji="🗑️",
+      row=0,
+  )
+  async def btn_clear(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await self._check_owner(interaction):
+      return
+    data = self.cog._load_saves()
+    player = self.cog._get_player(self.uid, data)
+    player["team"] = []
+    await self.cog._save_data(data)
+    emb, fls = self.build_payload()
+    await interaction.response.edit_message(
+        embed=emb, attachments=fls, view=self
+    )
+
+  @discord.ui.button(
+      label="Refresh",
+      style=discord.ButtonStyle.secondary,
+      emoji="🔄",
+      row=0,
+  )
+  async def btn_refresh(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await self._check_owner(interaction):
+      return
+    emb, fls = self.build_payload()
+    await interaction.response.edit_message(
+        embed=emb, attachments=fls, view=self
+    )
