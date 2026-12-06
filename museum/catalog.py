@@ -11,6 +11,66 @@ GITHUB_BRANCH = "main"
 SUPPORTED_IMAGE_EXTS = (".jpg", ".png", ".webp", ".jpeg")
 SUPPORTED_GAMES = ["HSR", "GI", "WUWA", "ZZZ", "AE"]
 
+GAME_BY_SLUG = {
+    "furina": "GI",
+    "neuvillette": "GI",
+    "arlecchino": "GI",
+    "mavuika": "GI",
+    "zhongli": "GI",
+    "hutao": "GI",
+    "raiden": "GI",
+    "nahida": "GI",
+    "kazuha": "GI",
+    "yelan": "GI",
+    "navia": "GI",
+    "clorinde": "GI",
+    "xiao": "GI",
+    "wanderer": "GI",
+    "miyabi": "ZZZ",
+    "ellen": "ZZZ",
+    "zhuyuan": "ZZZ",
+    "janedoe": "ZZZ",
+    "caesar": "ZZZ",
+    "burnice": "ZZZ",
+    "astra": "ZZZ",
+    "qingyi": "ZZZ",
+    "lighter": "ZZZ",
+    "yanagi": "ZZZ",
+    "harumasa": "ZZZ",
+    "camellya": "WUWA",
+    "shorekeeper": "WUWA",
+    "changli": "WUWA",
+    "jinhsi": "WUWA",
+    "carlotta": "WUWA",
+    "yinlin": "WUWA",
+    "jiyan": "WUWA",
+    "xiangliyao": "WUWA",
+    "zhezhi": "WUWA",
+    "endministrator": "AE",
+    "laevatain": "AE",
+    "perlica": "AE",
+    "gilberta": "AE",
+    "yvonne": "AE",
+    "ember": "AE",
+    "lastrite": "AE",
+    "lifeng": "AE",
+    "pogranichnik": "AE",
+    "xaihi": "AE",
+    "ardelia": "AE",
+    "akekuri": "AE",
+    "avywenna": "AE",
+    "chenqianyu": "AE",
+    "snowshine": "AE",
+    "wulfgard": "AE",
+    "alesh": "AE",
+    "arclight": "AE",
+    "estella": "AE",
+    "fluorite": "AE",
+    "antal": "AE",
+    "catcher": "AE",
+    "dapan": "AE",
+}
+
 POPULARITY_TIERS = {
     "Mythic": {
         "firefly",
@@ -1506,6 +1566,59 @@ def get_weapon_desc(
   )
 
 
+def get_armament_metadata(
+    armament_name: str, pool: dict | None = None
+) -> dict:
+  """Trả về thông tin Armament (game, rarity, owners) phục vụ tính buff trang bị."""
+  raw = (armament_name or "").strip()
+  if not raw:
+    return {"name": "", "game": "HSR", "rarity": "Common", "owners": []}
+
+  target_pool = pool if isinstance(pool, dict) else {}
+  matched_name = None
+  matched_info = None
+
+  for k, v in target_pool.items():
+    if not isinstance(v, dict):
+      continue
+    if k.lower() == raw.lower() or norm_key(k) == norm_key(raw):
+      matched_name = k
+      matched_info = v
+      break
+
+  if not matched_info:
+    for k, v in target_pool.items():
+      if not isinstance(v, dict):
+        continue
+      if raw.lower() in k.lower() or (
+          norm_key(raw) and norm_key(raw) in norm_key(k)
+      ):
+        matched_name = k
+        matched_info = v
+        break
+
+  resolved_name = matched_name or raw
+  game = (
+      str((matched_info or {}).get("game") or "HSR").strip().upper()
+      or "HSR"
+  )
+  rarity = str((matched_info or {}).get("rarity") or "Epic").strip()
+
+  owners: list[str] = []
+  n_key = norm_key(resolved_name)
+  for _, (cname, wpns, _, _) in KNOWN_CHAR_DATA.items():
+    for w in wpns:
+      if norm_key(w) == n_key and cname not in owners:
+        owners.append(cname)
+
+  return {
+      "name": resolved_name,
+      "game": game,
+      "rarity": rarity,
+      "owners": owners,
+  }
+
+
 def build_registry() -> tuple[dict[str, dict], list[dict]]:
   artifact_pool: dict[str, dict] = {}
   index_entries: list[dict] = []
@@ -1515,15 +1628,7 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
   sets_seen: dict[tuple[str, str], dict] = {}
 
   for slug, (cname, wpns, sets, lore) in KNOWN_CHAR_DATA.items():
-    game = (
-        "GI"
-        if slug in ("furina", "neuvillette", "arlecchino", "mavuika", "zhongli")
-        else (
-            "ZZZ"
-            if slug == "miyabi"
-            else ("WUWA" if slug in ("camellya", "shorekeeper") else "HSR")
-        )
-    )
+    game = GAME_BY_SLUG.get(slug, "HSR")
     rarity = infer_rarity(slug)
     local_char_img = find_local_image(
         img_map, game, slug, folder_hint="character"
