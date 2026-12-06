@@ -1,5 +1,6 @@
 import copy
 from datetime import datetime, timedelta
+from functools import lru_cache
 import os
 import random
 import re
@@ -53,7 +54,19 @@ CHARACTER_ALIASES: dict[str, str] = {
     "hyacine": "Hyacine",
 }
 
+ARMAMENT_SECTIONS = frozenset({
+    "armaments",
+    "weapons",
+    "light cones",
+    "lightcones",
+    "w-engines",
+    "wengines",
+    "signature",
+    "signatures",
+})
 
+
+@lru_cache(maxsize=2048)
 def _norm_slug(text: str) -> str:
   return re.sub(r"[^a-z0-9]", "", (text or "").strip().lower())
 
@@ -139,12 +152,32 @@ class MuseumGame(commands.Cog):
     self.artifact_pool: dict[str, dict] = {}
     self.index_entries: list[dict] = []
     self._registry_synced = False
+    self._tier_cache_key: tuple[int, int] | None = None
+    self._by_tier: dict[str, list[str]] = {}
+    self._all_pool_keys: list[str] = []
 
     self._sync_character_registry(force=True)
     self.auto_geode_event_task.start()
 
   def cog_unload(self):
     self.auto_geode_event_task.cancel()
+
+  def _refresh_tier_cache(self):
+    key = (id(self.artifact_pool), len(self.artifact_pool))
+    if self._tier_cache_key == key:
+      return
+    by_tier: dict[str, list[str]] = {t: [] for t in TIER_ORDER}
+    all_keys: list[str] = []
+    for k, v in self.artifact_pool.items():
+      all_keys.append(k)
+      r = v.get("rarity", "Common")
+      if r in by_tier:
+        by_tier[r].append(k)
+      else:
+        by_tier["Common"].append(k)
+    self._by_tier = by_tier
+    self._all_pool_keys = all_keys
+    self._tier_cache_key = key
 
   def _sync_character_registry(self, force: bool = False):
     if self._registry_synced and not force:
@@ -156,11 +189,13 @@ class MuseumGame(commands.Cog):
           self.artifact_pool = pool
           self.index_entries = entries
           self._registry_synced = True
+          self._refresh_tier_cache()
           return
       except Exception as e:
         print(f"[Catalog Registry Warning]: {e}")
     self.artifact_pool, self.index_entries = _default_registry()
     self._registry_synced = True
+    self._refresh_tier_cache()
 
   def _load_saves(self) -> dict:
     return self.storage.load()
@@ -229,14 +264,16 @@ class MuseumGame(commands.Cog):
     return p
 
   def _is_completed_item(self, player: dict, item_name: str) -> bool:
+    completed = player.get("completed") or []
+    if item_name in completed:
+      return True
     target_norm = _norm_slug(item_name)
-    for x in player.get("completed") or []:
-      if isinstance(x, str) and (x == item_name or _norm_slug(x) == target_norm):
-        return True
-    return False
+    return any(
+        isinstance(x, str) and _norm_slug(x) == target_norm for x in completed
+    )
 
   def _find_pool_entry(
-      self, query: str, allowed_sections: set[str] | None = None
+      self, query: str, allowed_sections: set[str] | frozenset[str] | None = None
   ) -> tuple[str | None, dict]:
     q = (query or "").strip().lower()
     if not q:
@@ -250,38 +287,37 @@ class MuseumGame(commands.Cog):
 
     candidates = []
     for name, info in self.artifact_pool.items():
-      sec = str(info.get("section") or "").lower()
-      if allowed_sections and sec not in allowed_sections:
-        continue
-      candidates.append((name, info))
+      if allowed_sections:
+        sec = str(info.get("section") or "").lower()
+        if sec not in allowed_sections:
+          continue
+      candidates.append((name, info, name.lower(), _norm_slug(name)))
 
     # 1. Exact match
     for term in search_terms:
       t_norm = _norm_slug(term)
-      for name, info in candidates:
-        if name.lower() == term or _norm_slug(name) == t_norm:
+      for name, info, n_low, n_slug in candidates:
+        if n_low == term or n_slug == t_norm:
           return name, info
 
     # 2. Prefix match
     for term in search_terms:
       t_norm = _norm_slug(term)
-      for name, info in candidates:
-        if name.lower().startswith(term) or _norm_slug(name).startswith(t_norm):
+      for name, info, n_low, n_slug in candidates:
+        if n_low.startswith(term) or n_slug.startswith(t_norm):
           return name, info
 
     # 3. Substring match
     for term in search_terms:
       t_norm = _norm_slug(term)
-      for name, info in candidates:
-        if term in name.lower() or (t_norm and t_norm in _norm_slug(name)):
+      for name, info, n_low, n_slug in candidates:
+        if term in n_low or (t_norm and t_norm in n_slug):
           return name, info
 
     # 4. Fallback for known character aliases/overrides
     if not allowed_sections or "characters" in allowed_sections:
       resolved = aliased or (
-          format_character_display_name(query)
-          if _norm_slug(query) in CHARACTER_ALIASES
-          else None
+          format_character_display_name(query) if q_norm in CHARACTER_ALIASES else None
       )
       if resolved:
         fallback_info = {
@@ -290,6 +326,7 @@ class MuseumGame(commands.Cog):
             "section": "Characters",
         }
         self.artifact_pool.setdefault(resolved, fallback_info)
+        self._tier_cache_key = None
         return resolved, fallback_info
 
     return None, {}
@@ -314,20 +351,10 @@ class MuseumGame(commands.Cog):
     completed = [
         x for x in (player.get("completed") or []) if isinstance(x, str)
     ]
-    arm_secs = {
-        "armaments",
-        "weapons",
-        "light cones",
-        "lightcones",
-        "w-engines",
-        "wengines",
-        "signature",
-        "signatures",
-    }
     arms = []
     for name in completed:
       sec = str(self.artifact_pool.get(name, {}).get("section") or "").lower()
-      if sec in arm_secs and name not in arms:
+      if sec in ARMAMENT_SECTIONS and name not in arms:
         arms.append(name)
     return arms
 
@@ -365,10 +392,11 @@ class MuseumGame(commands.Cog):
     if not displayed:
       base = 1.0
     else:
+      pool = self.artifact_pool
       games = {
-          self.artifact_pool.get(name, {}).get("game")
+          pool.get(name, {}).get("game")
           for name in displayed
-          if self.artifact_pool.get(name, {}).get("game")
+          if pool.get(name, {}).get("game")
       }
       if len(games) >= 3:
         base = 1.50
@@ -383,14 +411,12 @@ class MuseumGame(commands.Cog):
     if not self._has_active_item(player, "auto_curate"):
       return
     max_slots = player["museum_lv"] + 2
+    pool = self.artifact_pool
     best = sorted(
         player["completed"],
         key=lambda n: (
-            TIER_ORDER.index(
-                self.artifact_pool.get(n, {}).get("rarity", "Common")
-            )
-            if self.artifact_pool.get(n, {}).get("rarity", "Common")
-            in TIER_ORDER
+            TIER_ORDER.index(pool.get(n, {}).get("rarity", "Common"))
+            if pool.get(n, {}).get("rarity", "Common") in TIER_ORDER
             else 0
         ),
         reverse=True,
@@ -449,15 +475,12 @@ class MuseumGame(commands.Cog):
         )
 
     completed = player.get("completed", [])
+    pool = self.artifact_pool
     mythic_cnt = sum(
-        1
-        for k in completed
-        if self.artifact_pool.get(k, {}).get("rarity") == "Mythic"
+        1 for k in completed if pool.get(k, {}).get("rarity") == "Mythic"
     )
     legendary_cnt = sum(
-        1
-        for k in completed
-        if self.artifact_pool.get(k, {}).get("rarity") == "Legendary"
+        1 for k in completed if pool.get(k, {}).get("rarity") == "Legendary"
     )
 
     if player.get("started"):
@@ -489,25 +512,26 @@ class MuseumGame(commands.Cog):
     return newly
 
   def _roll_item(self, luck_mult: float = 1.0, min_tier: str = "Common") -> str:
+    self._refresh_tier_cache()
     min_idx = TIER_ORDER.index(min_tier) if min_tier in TIER_ORDER else 0
     allowed = TIER_ORDER[min_idx:]
-    weights = []
-    for t in allowed:
-      w = TIER_CONFIG[t]["weight"]
-      if t in ("Rare", "Epic", "Legendary", "Mythic"):
-        w *= luck_mult
-      weights.append(w)
+    weights = [
+        TIER_CONFIG[t]["weight"]
+        * (luck_mult if t in ("Rare", "Epic", "Legendary", "Mythic") else 1.0)
+        for t in allowed
+    ]
     tier = random.choices(allowed, weights=weights, k=1)[0]
-    pool = [k for k, v in self.artifact_pool.items() if v.get("rarity") == tier]
-    if not pool:
-      pool = list(self.artifact_pool.keys())
+    pool = self._by_tier.get(tier) or self._all_pool_keys
     return random.choice(pool)
 
-  async def run_supply_pull(self, uid: str, count: int = 1) -> dict:
+  async def run_supply_pull(
+      self, uid: str, count: int = 1, data: dict | None = None
+  ) -> dict:
     self._sync_character_registry()
     pull_count = max(1, min(100, int(count)))
     cost = pull_count * PullBannerView.SINGLE_COST
-    data = self._load_saves()
+    if data is None:
+      data = self._load_saves()
     player = self._get_player(uid, data)
     player["started"] = True
 
@@ -516,7 +540,8 @@ class MuseumGame(commands.Cog):
           "error": (
               f"❌ Need **{cost:,} Coins** for **{pull_count}x** pull (Balance:"
               f" **{player['coins']:,}**)."
-          )
+          ),
+          "player": player,
       }
 
     player["coins"] -= cost
@@ -539,22 +564,30 @@ class MuseumGame(commands.Cog):
     dup_count = 0
     dup_earned = 0
     tier_counts: dict[str, int] = {t: 0 for t in TIER_ORDER}
+    completed_set = set(player["completed"])
+    fragments = player["fragments"]
+    pity = int(player.get("pity", 0))
+    pity_cap = PullBannerView.PITY_CAP
+    coins = int(player["coins"])
+    pool = self.artifact_pool
 
     for _ in range(pull_count):
-      player["pity"] = player.get("pity", 0) + 1
-      min_t = "Epic" if player["pity"] >= PullBannerView.PITY_CAP else "Common"
-      if min_t == "Epic":
-        player["pity"] = 0
+      pity += 1
+      if pity >= pity_cap:
+        min_t = "Epic"
+        pity = 0
+      else:
+        min_t = "Common"
       item = self._roll_item(luck_mult, min_tier=min_t)
-      r = self.artifact_pool[item].get("rarity", "Common")
+      r = pool[item].get("rarity", "Common")
       if r in tier_counts:
         tier_counts[r] += 1
       if r in ("Epic", "Legendary", "Mythic"):
-        player["pity"] = 0
+        pity = 0
       emoji = TIER_CONFIG.get(r, TIER_CONFIG["Common"])["emoji"]
 
-      if item in player["completed"]:
-        player["coins"] += dup_coins
+      if item in completed_set:
+        coins += dup_coins
         dup_count += 1
         dup_earned += dup_coins
         if pull_count <= 10:
@@ -562,18 +595,22 @@ class MuseumGame(commands.Cog):
               f"{emoji} **{item}** (Duplicate -> +{dup_coins} Coins)"
           )
       else:
-        cur = player["fragments"].get(item, 0) + 1
+        cur = fragments.get(item, 0) + 1
         if cur >= 3:
-          player["fragments"].pop(item, None)
+          fragments.pop(item, None)
+          completed_set.add(item)
           player["completed"].append(item)
           unlocked_any = True
           unlocked_items.append(f"{emoji} **{item}**")
           if pull_count <= 10:
             results.append(f"{emoji} ✨ **UNLOCKED: {item}** (3/3)!")
         else:
-          player["fragments"][item] = cur
+          fragments[item] = cur
           if pull_count <= 10:
             results.append(f"{emoji} **{item}** (`{cur}/3`)")
+
+    player["pity"] = pity
+    player["coins"] = coins
 
     if unlocked_any:
       self._auto_curate_displays(player)
@@ -596,7 +633,7 @@ class MuseumGame(commands.Cog):
 
     summary_lines = [
         f"**x{pull_count}** (-{cost:,} Coins) • Pity:"
-        f" **{player['pity']}/{PullBannerView.PITY_CAP}**"
+        f" **{player['pity']}/{pity_cap}**"
     ]
     summary_lines.extend(results)
     if notes:
@@ -606,7 +643,7 @@ class MuseumGame(commands.Cog):
         title=f"📦 Astral Supply Crate x{pull_count}",
         description=(
             f"Spent: **-{cost:,} Coins** • Pity:"
-            f" **{player['pity']}/{PullBannerView.PITY_CAP}** • Balance:"
+            f" **{player['pity']}/{pity_cap}** • Balance:"
             f" **{player['coins']:,} Coins**"
         ),
         color=discord.Color.purple(),
@@ -623,6 +660,7 @@ class MuseumGame(commands.Cog):
         "notes": notes,
         "summary": "\n".join(summary_lines),
         "embed": embed,
+        "player": player,
     }
 
   @tasks.loop(hours=2)
@@ -674,9 +712,10 @@ class MuseumGame(commands.Cog):
     if not ends_at_str:
       return None
     ends_at = datetime.fromisoformat(ends_at_str)
-    if datetime.now() >= ends_at:
+    now = datetime.now()
+    if now >= ends_at:
       return None
-    rem = ends_at - datetime.now()
+    rem = ends_at - now
     hrs, rem_sec = divmod(int(rem.total_seconds()), 3600)
     mins, _ = divmod(rem_sec, 60)
     return {
@@ -690,9 +729,10 @@ class MuseumGame(commands.Cog):
     if not cd_str:
       return None
     cd_until = datetime.fromisoformat(cd_str)
-    if datetime.now() >= cd_until:
+    now = datetime.now()
+    if now >= cd_until:
       return None
-    rem = cd_until - datetime.now()
+    rem = cd_until - now
     hrs, rem_sec = divmod(int(rem.total_seconds()), 3600)
     mins, _ = divmod(rem_sec, 60)
     return f"{hrs}h {mins}m"
@@ -865,7 +905,7 @@ class MuseumGame(commands.Cog):
     player["museum_lv"] = max(player["museum_lv"], 20)
     player["dig_lv"] = max(player["dig_lv"], 20)
     player["fragments"] = {}
-    player["completed"] = list(self.artifact_pool.keys())
+    player["completed"] = list(self._all_pool_keys)
     player["owned_items"] = [
         k for k, v in SHOP_ITEMS.items() if not v.get("consumable")
     ]
@@ -878,14 +918,12 @@ class MuseumGame(commands.Cog):
     player["stones"] = {"rough": 50, "astral": 50, "primordial": 50}
 
     max_slots = player["museum_lv"] + 2
+    pool = self.artifact_pool
     sorted_best = sorted(
         player["completed"],
         key=lambda n: (
-            TIER_ORDER.index(
-                self.artifact_pool.get(n, {}).get("rarity", "Common")
-            )
-            if self.artifact_pool.get(n, {}).get("rarity", "Common")
-            in TIER_ORDER
+            TIER_ORDER.index(pool.get(n, {}).get("rarity", "Common"))
+            if pool.get(n, {}).get("rarity", "Common") in TIER_ORDER
             else 0
         ),
         reverse=True,
@@ -896,7 +934,7 @@ class MuseumGame(commands.Cog):
     return (
         "👑 **Owner Full-Unlock Complete!**\n"
         f"• **Unlocked Items:** {len(player['completed'])} /"
-        f" {len(self.artifact_pool)} (100%)\n"
+        f" {len(pool)} (100%)\n"
         f"• **Achievements:** {len(player['achievements'])} /"
         f" {len(ACHIEVEMENTS)} (100%)\n"
         f"• **Shop Passes & Items:** Unlocked + 10x consumables\n"
@@ -911,11 +949,11 @@ class MuseumGame(commands.Cog):
   async def on_message(self, message: discord.Message):
     if message.author.bot or not message.guild:
       return
-    prefixes = ("a ", "A ")
-    matched = next((p for p in prefixes if message.content.startswith(p)), None)
-    if not matched:
+    content = message.content
+    if not (content.startswith("a ") or content.startswith("A ")):
       return
-    rest = message.content[len(matched) :].lstrip()
+    matched = content[:2]
+    rest = content[2:].lstrip()
     if not rest:
       return
     parts = rest.split(maxsplit=1)
@@ -923,7 +961,12 @@ class MuseumGame(commands.Cog):
     tail = f" {parts[1]}" if len(parts) > 1 else ""
 
     data = self._load_saves()
-    g_map = data.get("_cmd_aliases", {}).get(str(message.guild.id), {})
+    cmd_aliases = data.get("_cmd_aliases")
+    if not isinstance(cmd_aliases, dict):
+      return
+    g_map = cmd_aliases.get(str(message.guild.id))
+    if not g_map:
+      return
     target = g_map.get(cmd_word)
     if target:
       rewritten = copy.copy(message)
@@ -1085,17 +1128,7 @@ class MuseumGame(commands.Cog):
             f"❌ You haven't restored **{char_name}** (`3/3`) yet!"
         )
 
-      arm_secs = {
-          "armaments",
-          "weapons",
-          "light cones",
-          "lightcones",
-          "w-engines",
-          "wengines",
-          "signature",
-          "signatures",
-      }
-      arm_name, _ = self._find_pool_entry(w_part, arm_secs)
+      arm_name, _ = self._find_pool_entry(w_part, ARMAMENT_SECTIONS)
       if not arm_name:
         return await ctx.send(f"❌ Unknown armament `{w_part}`.")
       if not self._is_completed_item(player, arm_name):
@@ -1138,7 +1171,7 @@ class MuseumGame(commands.Cog):
     view = TeamView(
         self, ctx.author.id, player, display_name=ctx.author.display_name
     )
-    embed, files = view.build_payload()
+    embed, files = view.build_payload(player=player)
     await ctx.send(embed=embed, files=files, view=view)
 
   @commands.hybrid_command(
@@ -1549,20 +1582,23 @@ class MuseumGame(commands.Cog):
     drops = max(1, min(6, int(elapsed_hrs // 2) + 1)) + extra_frags
     found_lines = []
     unlocked_any = False
+    completed_set = set(player["completed"])
+    fragments = player["fragments"]
     for _ in range(drops):
       item_name = self._roll_item(luck_mult)
-      if item_name in player["completed"]:
+      if item_name in completed_set:
         player["coins"] += dup_coins
         found_lines.append(f"• Duplicate **{item_name}** (+{dup_coins} Coins)")
       else:
-        cur = player["fragments"].get(item_name, 0) + 1
+        cur = fragments.get(item_name, 0) + 1
         if cur >= 3:
-          player["fragments"].pop(item_name, None)
+          fragments.pop(item_name, None)
+          completed_set.add(item_name)
           player["completed"].append(item_name)
           unlocked_any = True
           found_lines.append(f"• ✨ **RESTORED:** **{item_name}** (3/3)!")
         else:
-          player["fragments"][item_name] = cur
+          fragments[item_name] = cur
           found_lines.append(f"• 🧩 **{item_name}** Fragment (`{cur}/3`)")
 
     if unlocked_any:
@@ -1654,14 +1690,12 @@ class MuseumGame(commands.Cog):
 
     if act in ("auto", "optimize"):
       max_slots = player["museum_lv"] + 2
+      pool = self.artifact_pool
       best = sorted(
           player["completed"],
           key=lambda n: (
-              TIER_ORDER.index(
-                  self.artifact_pool.get(n, {}).get("rarity", "Common")
-              )
-              if self.artifact_pool.get(n, {}).get("rarity", "Common")
-              in TIER_ORDER
+              TIER_ORDER.index(pool.get(n, {}).get("rarity", "Common"))
+              if pool.get(n, {}).get("rarity", "Common") in TIER_ORDER
               else 0
           ),
           reverse=True,
@@ -1681,7 +1715,7 @@ class MuseumGame(commands.Cog):
     view = MuseumView(
         self, ctx.author.id, player, display_name=ctx.author.display_name
     )
-    embed, files = view.build_payload()
+    embed, files = view.build_payload(player=player)
     await ctx.send(embed=embed, files=files, view=view)
 
   @commands.hybrid_command(
@@ -1706,11 +1740,9 @@ class MuseumGame(commands.Cog):
           view.page = found // view.per_page
           view.cursor = found % view.per_page
           view.show_detail = True
-          view._rebuild_controls()
           break
       else:
         view.cat_key = "characters"
-        view._rebuild_controls()
     embed, files = view.build_payload()
     await ctx.send(embed=embed, files=files, view=view)
 
@@ -1780,23 +1812,25 @@ class MuseumGame(commands.Cog):
   )
   async def pull_cmd(self, ctx: commands.Context, count: int = 0):
     self._sync_character_registry()
+    uid = str(ctx.author.id)
     data = self._load_saves()
-    player = self._get_player(str(ctx.author.id), data)
+    player = self._get_player(uid, data)
     player["started"] = True
     await self._save_data(data)
 
     if count and count >= 1:
       roll_cnt = max(1, min(100, int(count)))
-      res = await self.run_supply_pull(str(ctx.author.id), count=roll_cnt)
+      res = await self.run_supply_pull(uid, count=roll_cnt, data=data)
+      updated_player = res.get("player") or player
       if res.get("error"):
-        view = PullBannerView(self, ctx.author.id, player)
+        view = PullBannerView(self, ctx.author.id, updated_player)
         return await ctx.send(
             res["error"], embed=view.build_embed(), view=view
         )
       view = PullBannerView(
           self,
           ctx.author.id,
-          self._get_player(str(ctx.author.id), self._load_saves()),
+          updated_player,
           last_summary=res.get("summary"),
       )
       return await ctx.send(embed=res["embed"], view=view)
@@ -1901,15 +1935,20 @@ class MuseumGame(commands.Cog):
     lines = []
     last_local_img = None
     unlocked_any = False
+    completed_set = set(player["completed"])
+    fragments = player["fragments"]
+    pool = self.artifact_pool
+
     for _ in range(count):
       item_name = self._roll_item(luck_mult, min_tier=st["min_tier"])
-      info = self.artifact_pool[item_name]
+      info = pool[item_name]
       last_local_img = info.get("local_image") or last_local_img
       r = info.get("rarity", "Common")
       emoji = TIER_CONFIG.get(r, TIER_CONFIG["Common"])["emoji"]
 
       if random.random() < full_chance:
-        if item_name not in player["completed"]:
+        if item_name not in completed_set:
+          completed_set.add(item_name)
           player["completed"].append(item_name)
           unlocked_any = True
           lines.append(
@@ -1925,14 +1964,15 @@ class MuseumGame(commands.Cog):
           )
       else:
         frags = st["bonus_fragments"]
-        cur = player["fragments"].get(item_name, 0) + frags
+        cur = fragments.get(item_name, 0) + frags
         if cur >= 3:
-          player["fragments"].pop(item_name, None)
+          fragments.pop(item_name, None)
+          completed_set.add(item_name)
           player["completed"].append(item_name)
           unlocked_any = True
           lines.append(f"{emoji} ✨ **COMPLETED (3/3):** **{item_name}**!")
         else:
-          player["fragments"][item_name] = cur
+          fragments[item_name] = cur
           lines.append(f"{emoji} **+{frags}x [{item_name}]** (`{cur}/3`)")
 
     if unlocked_any:
@@ -2011,9 +2051,8 @@ class MuseumGame(commands.Cog):
       )
       chosen = unlocked[idx]
     else:
-      chosen = next(
-          (t for t in unlocked if title_name.lower() in t.lower()), None
-      )
+      q_low = title_name.lower()
+      chosen = next((t for t in unlocked if q_low in t.lower()), None)
       if not chosen:
         return await ctx.send(f"❌ Title `{title_name}` not unlocked.")
     player["equipped_title"] = chosen
