@@ -14,6 +14,7 @@ from museum.config import (
 
 GITHUB_OWNER_REPO = "chillchill1825-png/ASTRIX"
 GITHUB_BRANCH = "main"
+SUPPORTED_IMAGE_EXTS = (".jpg", ".png", ".webp", ".jpeg")
 
 
 def safe_add_fields(
@@ -55,16 +56,29 @@ def _scan_dir_for_slug(folder: str, slug: str, skip_dirs: set[str]) -> str | Non
       if fname.startswith("."):
         continue
       stem, ext = os.path.splitext(fname)
-      if ext.lower() in (".png", ".webp", ".jpg", ".jpeg"):
+      if ext.lower() in SUPPORTED_IMAGE_EXTS:
         if re.sub(r"[^a-z0-9]", "", stem.lower()) == slug:
           return os.path.join(dirpath, fname)
   return None
 
 
+def _build_stem_candidates(raw_name: str, slug: str) -> list[str]:
+  clean_parts = re.findall(r"[A-Za-z0-9]+", raw_name or "")
+  pascal = "".join(p[:1].upper() + p[1:] for p in clean_parts)
+  camel = "".join(p.capitalize() for p in clean_parts)
+  compact = "".join(clean_parts)
+  candidates = []
+  for item in (slug, compact, pascal, camel, (raw_name or "").strip()):
+    if item and item not in candidates:
+      candidates.append(item)
+  return candidates
+
+
 def _find_character_art(name: str, info: dict) -> str | None:
   root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+  raw_name = (name or "").strip()
   game = (info.get("game") or "hsr").strip().lower()
-  slug = re.sub(r"[^a-z0-9]", "", (name or "").strip().lower())
+  slug = re.sub(r"[^a-z0-9]", "", raw_name.lower())
   if not slug:
     return None
 
@@ -101,11 +115,10 @@ def _find_character_art(name: str, info: dict) -> str | None:
       if found:
         return found
 
-  # Tải trực tiếp từ GitHub Raw và cache vào /tmp nếu không có file local
   cache_dir = "/tmp/astrix_char_cache"
   os.makedirs(cache_dir, exist_ok=True)
   for g in games_to_try:
-    for ext in (".jpg", ".png", ".webp", ".jpeg"):
+    for ext in SUPPORTED_IMAGE_EXTS:
       cached_path = os.path.join(cache_dir, f"{g}_{slug}{ext}")
       if os.path.exists(cached_path) and os.path.getsize(cached_path) > 0:
         return cached_path
@@ -113,20 +126,22 @@ def _find_character_art(name: str, info: dict) -> str | None:
   raw_base = (
       f"https://raw.githubusercontent.com/{GITHUB_OWNER_REPO}/{GITHUB_BRANCH}"
   )
+  stem_candidates = _build_stem_candidates(raw_name, slug)
   for g in games_to_try:
-    for ext in (".jpg", ".png", ".webp", ".jpeg"):
-      url = f"{raw_base}/images/{g}/character/{quote(slug + ext)}"
-      try:
-        with urlopen(url, timeout=4) as resp:
-          if resp.status == 200:
-            data = resp.read()
-            if data:
-              cached_path = os.path.join(cache_dir, f"{g}_{slug}{ext}")
-              with open(cached_path, "wb") as f:
-                f.write(data)
-              return cached_path
-      except Exception:
-        continue
+    for stem in stem_candidates:
+      for ext in SUPPORTED_IMAGE_EXTS:
+        url = f"{raw_base}/images/{g}/character/{quote(stem + ext)}"
+        try:
+          with urlopen(url, timeout=4) as resp:
+            if resp.status == 200:
+              data = resp.read()
+              if data:
+                cached_path = os.path.join(cache_dir, f"{g}_{slug}{ext}")
+                with open(cached_path, "wb") as f:
+                  f.write(data)
+                return cached_path
+        except Exception:
+          continue
 
   return None
 
@@ -1070,9 +1085,15 @@ class MuseumIndexView(discord.ui.View):
         files.append(discord.File(loc_img, filename=safe_f))
         embed.set_thumbnail(url=f"attachment://{safe_f}")
       else:
-        gh_url = self._resolve_image_url(cur_item)
-        if gh_url:
-          embed.set_thumbnail(url=gh_url)
+        found_local = _find_character_art(cur_item.get("name", ""), cur_item)
+        if found_local and os.path.exists(found_local):
+          safe_f = re.sub(r"[^a-zA-Z0-9._-]", "_", os.path.basename(found_local))
+          files.append(discord.File(found_local, filename=safe_f))
+          embed.set_thumbnail(url=f"attachment://{safe_f}")
+        else:
+          gh_url = self._resolve_image_url(cur_item)
+          if gh_url:
+            embed.set_thumbnail(url=gh_url)
 
     return embed, files
 
