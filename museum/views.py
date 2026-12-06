@@ -211,28 +211,28 @@ def _open_entry_art(entry: dict) -> Image.Image | None:
 
 
 def _render_clean_team_banner(banner_entries: list[dict]) -> bytes:
-  card_w, card_h = 340, 430
+  card_w, card_h = 340, 420
   gap = 20
-  pad_x, pad_y = 24, 24
+  pad_x, pad_y = 20, 18
   total_w = pad_x * 2 + card_w * 4 + gap * 3
   total_h = pad_y * 2 + card_h
 
   bg_color = (17, 16, 24, 255)
-  panel_color = (28, 25, 37, 255)
-  empty_panel_color = (22, 20, 30, 255)
-  accent_selected = (113, 104, 232, 255)
-  text_primary = (217, 214, 229, 255)
-  text_secondary = (176, 173, 196, 255)
-  text_muted = (128, 126, 148, 255)
+  panel_color = (26, 24, 36, 255)
+  empty_panel_color = (22, 20, 31, 255)
+  accent_selected = (155, 118, 255, 255)
+  text_primary = (232, 229, 245, 255)
+  text_secondary = (178, 175, 198, 255)
+  text_muted = (132, 130, 154, 255)
 
   canvas = Image.new("RGBA", (total_w, total_h), bg_color)
   draw = ImageDraw.Draw(canvas)
 
-  f_badge = _load_pil_font(16, bold=True)
-  f_title = _load_pil_font(24, bold=True)
-  f_sub = _load_pil_font(17, bold=True)
-  f_body = _load_pil_font(17, bold=False)
-  f_plus = _load_pil_font(34, bold=True)
+  f_badge = _load_pil_font(15, bold=True)
+  f_title = _load_pil_font(23, bold=True)
+  f_sub = _load_pil_font(16, bold=True)
+  f_body = _load_pil_font(15, bold=False)
+  f_plus = _load_pil_font(56, bold=True)
 
   rarity_colors = {
       "Mythic": (255, 196, 61, 255),
@@ -259,51 +259,43 @@ def _render_clean_team_banner(banner_entries: list[dict]) -> bytes:
         else rarity_colors.get(rarity, rarity_colors["Common"])
     )
 
+    draw.rounded_rectangle(
+        [x0, y0, x1, y1],
+        radius=16,
+        fill=empty_panel_color if is_empty else panel_color,
+        outline=border_color,
+        width=4 if is_selected else 2,
+    )
+
     if is_empty:
-      empty_h = 230
-      ey1 = y0 + empty_h
-      draw.rounded_rectangle(
-          [x0, y0, x1, ey1],
-          radius=16,
-          fill=empty_panel_color,
-          outline=accent_selected if is_selected else (48, 46, 66, 255),
-          width=3 if is_selected else 2,
-      )
       plus_txt = "+"
       slot_txt = (
-          f"Slot {idx + 1} · Selected"
+          f"SLOT {idx + 1} · SELECTED"
           if is_selected
-          else f"Slot {idx + 1} · Empty"
+          else f"SLOT {idx + 1} · EMPTY"
       )
       p_box = draw.textbbox((0, 0), plus_txt, font=f_plus)
       s_box = draw.textbbox((0, 0), slot_txt, font=f_sub)
+      center_y = y0 + card_h // 2
       draw.text(
-          (x0 + (card_w - (p_box[2] - p_box[0])) // 2, y0 + empty_h // 2 - 38),
+          (x0 + (card_w - (p_box[2] - p_box[0])) // 2, center_y - 48),
           plus_txt,
-          fill=accent_selected if is_selected else text_muted,
+          fill=accent_selected if is_selected else text_secondary,
           font=f_plus,
       )
       draw.text(
-          (x0 + (card_w - (s_box[2] - s_box[0])) // 2, y0 + empty_h // 2 + 8),
+          (x0 + (card_w - (s_box[2] - s_box[0])) // 2, center_y + 22),
           slot_txt,
-          fill=text_primary if is_selected else text_muted,
+          fill=accent_selected if is_selected else text_muted,
           font=f_sub,
       )
       continue
 
-    draw.rounded_rectangle(
-        [x0, y0, x1, y1],
-        radius=16,
-        fill=panel_color,
-        outline=border_color,
-        width=3 if is_selected else 2,
-    )
-
-    art_pad = 12
+    art_pad = 10
     art_x0 = x0 + art_pad
     art_y0 = y0 + art_pad
     art_w = card_w - art_pad * 2
-    art_h = 264
+    art_h = 296
 
     art_placed = False
     rgb_src = _open_entry_art(entry)
@@ -313,7 +305,7 @@ def _render_clean_team_banner(banner_entries: list[dict]) -> bytes:
             rgb_src,
             (art_w, art_h),
             method=Image.Resampling.LANCZOS,
-            centering=(0.5, 0.2),
+            centering=(0.5, 0.18),
         )
         mask = Image.new("L", (art_w, art_h), 0)
         ImageDraw.Draw(mask).rounded_rectangle(
@@ -336,49 +328,51 @@ def _render_clean_team_banner(banner_entries: list[dict]) -> bytes:
     badge_txt = (
         f"SELECTED • SLOT {idx + 1}"
         if is_selected
-        else f"SLOT {idx + 1} • {entry.get('game', 'HSR')}"
+        else f"ACTIVE • SLOT {idx + 1}"
     )
     b_box = draw.textbbox((0, 0), badge_txt, font=f_badge)
-    bw = b_box[2] - b_box[0] + 16
-    bh = b_box[3] - b_box[1] + 10
+    bw = b_box[2] - b_box[0] + 14
+    bh = b_box[3] - b_box[1] + 8
     draw.rounded_rectangle(
         [art_x0 + 8, art_y0 + 8, art_x0 + 8 + bw, art_y0 + 8 + bh],
         radius=7,
         fill=bg_color,
+        outline=accent_selected if is_selected else border_color,
+        width=2 if is_selected else 1,
     )
     draw.text(
-        (art_x0 + 16, art_y0 + 12),
+        (art_x0 + 15, art_y0 + 11),
         badge_txt,
-        fill=border_color,
+        fill=accent_selected if is_selected else border_color,
         font=f_badge,
     )
 
-    cur_y = art_y0 + art_h + 12
-    max_txt_w = card_w - 28
+    cur_y = art_y0 + art_h + 10
+    max_txt_w = card_w - 24
 
     for nl in _wrap_text_to_width(
         draw, entry.get("name", ""), f_title, max_txt_w, max_lines=1
     ):
-      draw.text((x0 + 14, cur_y), nl, fill=text_primary, font=f_title)
-      cur_y += 30
+      draw.text((x0 + 12, cur_y), nl, fill=text_primary, font=f_title)
+      cur_y += 28
 
     arm_name = (entry.get("armament") or "").strip()
     if arm_name:
       for al in _wrap_text_to_width(
-          draw, f"⚔ {arm_name}", f_sub, max_txt_w, max_lines=1
+          draw, f"└ {arm_name}", f_sub, max_txt_w, max_lines=1
       ):
-        draw.text((x0 + 14, cur_y), al, fill=accent_selected, font=f_sub)
-        cur_y += 23
+        draw.text((x0 + 12, cur_y), al, fill=accent_selected, font=f_sub)
+        cur_y += 21
 
     ab_desc = (entry.get("ability_desc") or "").strip()
     if ab_desc:
-      rem_h = max(0, (y1 - 12) - cur_y)
-      max_desc_lines = max(1, min(3, rem_h // 22))
+      rem_h = max(0, (y1 - 10) - cur_y)
+      max_desc_lines = max(1, min(2, rem_h // 19))
       for dl in _wrap_text_to_width(
           draw, ab_desc, f_body, max_txt_w, max_lines=max_desc_lines
       ):
-        draw.text((x0 + 14, cur_y), dl, fill=text_secondary, font=f_body)
-        cur_y += 22
+        draw.text((x0 + 12, cur_y), dl, fill=text_secondary, font=f_body)
+        cur_y += 19
 
   out = io.BytesIO()
   canvas.convert("RGB").save(out, format="PNG", optimize=True)
@@ -1967,10 +1961,10 @@ class TeamView(discord.ui.View):
     embed = discord.Embed(
         title=f"👥 {self.display_name}'s Active Team",
         description=(
-            f"Editing **Slot {self.selected_slot + 1}**\n"
+            f"Editing Slot {self.selected_slot + 1} • "
             f"Synergy: **×{total_synergy:.2f}**"
         ),
-        color=discord.Color.from_rgb(113, 104, 232),
+        color=discord.Color.from_rgb(138, 104, 232),
     )
 
     lineup_lines = []
@@ -1979,7 +1973,7 @@ class TeamView(discord.ui.View):
 
     for idx in range(4):
       is_selected = idx == self.selected_slot
-      prefix = "▸ " if is_selected else ""
+      prefix = "▸ " if is_selected else "  "
       if idx < len(team):
         member_name = team[idx]
         info = pool.get(member_name, {})
@@ -1987,19 +1981,19 @@ class TeamView(discord.ui.View):
         wep_name = self._get_equipped_for_member(player, member_name)
         eval_info = evaluate_slot_loadout(member_name, wep_name)
 
-        state_tag = "Selected" if is_selected else "Active"
-        lineup_lines.append(
-            f"{prefix}**Slot {idx + 1} · {member_name}** `[{state_tag}]`\n"
-            f"└ {ab.get('name', 'Passive')}: {ab.get('desc', '')}"
+        status_badge = (
+            "`[ACTIVE · SELECTED]`" if is_selected else "`[ACTIVE]`"
         )
-
+        ab_short = (ab.get("desc") or "Boosts expedition output.").strip()
+        lineup_lines.append(f"{prefix}**Slot {idx + 1} · {member_name}** {status_badge}")
         if wep_name:
+          lineup_lines.append(f"  └ {wep_name}")
           armament_lines.append(
-              f"{prefix}**{member_name} · {wep_name}**"
-              f" `[{eval_info.get('label', 'Equipped')}]`"
+              f"{prefix}**{member_name}** · {wep_name} `[{eval_info.get('label', 'Equipped')}]`"
           )
         else:
           armament_lines.append(f"{prefix}**{member_name}** · No Armament")
+        lineup_lines.append(f"    {ab_short}")
 
         img_ref = self._resolve_character_image(member_name, info)
         banner_entries.append({
@@ -2015,13 +2009,13 @@ class TeamView(discord.ui.View):
                 else None
             ),
             "ability_name": ab.get("name", "Passive"),
-            "ability_desc": ab.get("desc", ""),
+            "ability_desc": ab_short,
             "armament": wep_name or "",
             "selected": is_selected,
         })
       else:
-        empty_tag = "Selected" if is_selected else "Empty"
-        lineup_lines.append(f"{prefix}**Slot {idx + 1} · Empty** `[{empty_tag}]`")
+        empty_badge = "`[SELECTED]`" if is_selected else "`[EMPTY]`"
+        lineup_lines.append(f"{prefix}**Slot {idx + 1} · Empty** {empty_badge}")
         banner_entries.append({"empty": True, "selected": is_selected})
 
     safe_add_fields(embed, "01 — TEAM LINEUP", lineup_lines)
@@ -2030,16 +2024,34 @@ class TeamView(discord.ui.View):
     if team_buffs:
       syn_bonus = float(team_buffs.get("synergy_flat", 0.0))
       syn_bonus_txt = f"+{syn_bonus:.2f}x" if syn_bonus > 0 else "0.00x"
-      buff_cards = [
-          f"**COIN**\n`+{team_buffs.get('coin_mult', 0.0) * 100:.1f}%`",
-          f"**LUCK**\n`+{team_buffs.get('luck_mult', 0.0) * 100:.1f}%`",
-          f"**SYNERGY**\n`{syn_bonus_txt}`",
-          f"**EXTRA DROP**\n`+{team_buffs.get('extra_drop', 0)}`",
-      ]
-      safe_add_fields(embed, "03 — TOTAL TEAM BUFFS", ["  |  ".join(buff_cards)])
+      embed.add_field(
+          name="03 — TOTAL TEAM BUFFS",
+          value="\u200b",
+          inline=False,
+      )
+      embed.add_field(
+          name="🪙 COIN",
+          value=f"`+{team_buffs.get('coin_mult', 0.0) * 100:.1f}%`",
+          inline=True,
+      )
+      embed.add_field(
+          name="🍀 LUCK",
+          value=f"`+{team_buffs.get('luck_mult', 0.0) * 100:.1f}%`",
+          inline=True,
+      )
+      embed.add_field(
+          name="✨ SYNERGY",
+          value=f"`{syn_bonus_txt}`",
+          inline=True,
+      )
+      embed.add_field(
+          name="📦 EXTRA DROP",
+          value=f"`+{team_buffs.get('extra_drop', 0)}`",
+          inline=True,
+      )
 
     files: list[discord.File] = []
-    if team:
+    if banner_entries:
       try:
         raw_png = self._render_cached_banner(banner_entries)
         files.append(
@@ -2048,11 +2060,6 @@ class TeamView(discord.ui.View):
         embed.set_image(url="attachment://team_banner.png")
       except Exception:
         pass
-      thumb_url = resolve_character_art_url(
-          team[0], pool.get(team[0], {}), self.cog
-      )
-      if thumb_url:
-        embed.set_thumbnail(url=thumb_url)
 
     self._rebuild_controls()
     return embed, files
