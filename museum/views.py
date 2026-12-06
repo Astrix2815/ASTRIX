@@ -597,13 +597,21 @@ class PullBannerView(discord.ui.View):
 
 class MuseumShopView(discord.ui.View):
 
+  QTY_CYCLE = [1, 5, 10]
+
   def __init__(self, cog, user_id: int, player: dict):
     super().__init__(timeout=300)
     self.cog = cog
     self.uid = str(user_id)
     self.player = player
     self.selected_id = next(iter(SHOP_ITEMS.keys()), "afk_radar")
+    self.qty = 1
     self._rebuild_controls()
+
+  def _effective_qty(self, cfg: dict) -> int:
+    if not cfg.get("consumable"):
+      return 1
+    return self.qty
 
   def _rebuild_controls(self):
     self.clear_items()
@@ -640,19 +648,36 @@ class MuseumShopView(discord.ui.View):
     cfg = SHOP_ITEMS.get(self.selected_id, {})
     owned = self.selected_id in self.player.get("owned_items", [])
     cons_cnt = self.player.get("consumables", {}).get(self.selected_id, 0)
+    qty = self._effective_qty(cfg)
+    total_cost = int(cfg.get("cost", 0)) * qty
 
+    buy_label = (
+        f"Buy x{qty} ({total_cost:,} Coins)"
+        if cfg.get("consumable")
+        else f"Buy ({total_cost:,} Coins)"
+    )
     buy_btn = discord.ui.Button(
-        label=f"Buy ({cfg.get('cost', 0):,} Coins)",
+        label=buy_label,
         style=discord.ButtonStyle.success,
         emoji="🛍️",
         disabled=(
             (not cfg.get("consumable") and owned)
-            or (self.player.get("coins", 0) < cfg.get("cost", 0))
+            or (int(self.player.get("coins", 0)) < total_cost)
         ),
         row=1,
     )
     buy_btn.callback = self._on_buy
     self.add_item(buy_btn)
+
+    if cfg.get("consumable"):
+      qty_btn = discord.ui.Button(
+          label=f"Amount: x{self.qty}",
+          style=discord.ButtonStyle.secondary,
+          emoji="🔢",
+          row=1,
+      )
+      qty_btn.callback = self._on_cycle_qty
+      self.add_item(qty_btn)
 
     if cfg.get("toggleable"):
       enabled = bool(
@@ -704,6 +729,9 @@ class MuseumShopView(discord.ui.View):
     toggled = bool(
         self.player.get("item_toggles", {}).get(self.selected_id, True)
     )
+    qty = self._effective_qty(cfg)
+    unit_cost = int(cfg.get("cost", 0))
+    total_cost = unit_cost * qty
 
     if cfg.get("consumable"):
       own_status = f"Consumable Stock: **{cons_cnt}**"
@@ -715,6 +743,12 @@ class MuseumShopView(discord.ui.View):
       )
     else:
       own_status = "Not Owned"
+
+    price_line = (
+        f"**{unit_cost:,} Coins** each (**{total_cost:,}** for `x{qty}`)"
+        if cfg.get("consumable")
+        else f"**{unit_cost:,} Coins**"
+    )
 
     embed = discord.Embed(
         title="🛒 ASTRIX — Multiverse Museum Shop",
@@ -732,12 +766,26 @@ class MuseumShopView(discord.ui.View):
         ),
         value=(
             f"**Category:** `{cfg.get('category', 'Item')}` • **Price:**"
-            f" **{cfg.get('cost', 0):,} Coins** • **Status:** {own_status}\n"
+            f" {price_line} • **Status:** {own_status}\n"
             f"{cfg.get('desc', '')}"
         ),
         inline=False,
     )
     return embed
+
+  async def _on_cycle_qty(self, interaction: discord.Interaction):
+    if not await self._check_owner(interaction):
+      return
+    idx = (
+        (self.QTY_CYCLE.index(self.qty) + 1) % len(self.QTY_CYCLE)
+        if self.qty in self.QTY_CYCLE
+        else 0
+    )
+    self.qty = self.QTY_CYCLE[idx]
+    self._rebuild_controls()
+    await interaction.response.edit_message(
+        embed=self.build_embed(), view=self
+    )
 
   async def _on_select(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
@@ -751,14 +799,21 @@ class MuseumShopView(discord.ui.View):
   async def _on_buy(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
-    msg = await self.cog.process_shop_buy(
-        self.uid, self.selected_id, channel=interaction.channel
-    )
+    cfg = SHOP_ITEMS.get(self.selected_id, {})
+    qty = self._effective_qty(cfg)
+    messages = []
+    for _ in range(qty):
+      msg = await self.cog.process_shop_buy(
+          self.uid, self.selected_id, channel=interaction.channel
+      )
+      messages.append(msg)
+      if msg.startswith("❌") or msg.startswith("ℹ️"):
+        break
     self._rebuild_controls()
     await interaction.response.edit_message(
         embed=self.build_embed(), view=self
     )
-    await interaction.followup.send(msg, ephemeral=True)
+    await interaction.followup.send("\n".join(messages), ephemeral=True)
 
   async def _on_toggle(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
@@ -793,7 +848,28 @@ class MuseumShopView(discord.ui.View):
       return await interaction.response.send_message(
           "❌ Out of **Fissure Beacon**.", ephemeral=True
       )
+    if hasattr(self.cog, "_get_active_event"):
+      active_ev = self.cog._get_active_event(data)
+      if active_ev:
+        return await interaction.response.send_message(
+            f"⏳ A Global Event (**{active_ev['name']}**) is already active"
+            f" (`{active_ev['time_left']}` left)!",
+            ephemeral=True,
+        )
+    if hasattr(self.cog, "_get_fissure_cooldown_left"):
+      cd_left = self.cog._get_fissure_cooldown_left(data)
+      if cd_left:
+        return await interaction.response.send_message(
+            f"⏳ **Fissure Beacon** is on cooldown! Try again in **{cd_left}**.",
+            ephemeral=True,
+        )
     player["consumables"]["fissure_beacon"] = cnt - 1
+    if hasattr(self.cog, "_get_fissure_cooldown_left"):
+      from datetime import datetime, timedelta
+
+      data["_fissure_cooldown_until"] = (
+          datetime.now() + timedelta(hours=6)
+      ).isoformat()
     await self.cog._save_data(data)
     ev_msg = await self.cog.set_global_event(
         multiplier=2.0,
