@@ -51,6 +51,17 @@ ARMAMENT_SECTIONS = frozenset({
     "signatures",
 })
 
+RELIC_CURIO_SECTIONS = frozenset({
+    "relics",
+    "relic",
+    "curios",
+    "curio",
+    "artifacts",
+    "artifact",
+    "curios & relics",
+    "relics & curios",
+})
+
 _REMOTE_IMG_BYTES_CACHE: dict[str, bytes] = {}
 _REMOTE_IMG_FAIL_CACHE: set[str] = set()
 
@@ -211,7 +222,14 @@ def _open_entry_art(entry: dict) -> Image.Image | None:
 
 
 def _draw_corner_brackets(
-    draw, x0: int, y0: int, x1: int, y1: int, color, length: int = 18, width: int = 3
+    draw,
+    x0: int,
+    y0: int,
+    x1: int,
+    y1: int,
+    color,
+    length: int = 18,
+    width: int = 3,
 ):
   draw.line([(x0, y0), (x0 + length, y0)], fill=color, width=width)
   draw.line([(x0, y0), (x0, y0 + length)], fill=color, width=width)
@@ -1074,7 +1092,7 @@ class MuseumIndexView(discord.ui.View):
   CATEGORY_TABS = [
       ("characters", "Characters", "🧙"),
       ("light_cones", "Armaments", "⚔️"),
-      ("relics", "Relics", "🏺"),
+      ("relics", "Relics & Curios", "🏺"),
       ("geodes", "Geodes", "💎"),
   ]
 
@@ -1141,6 +1159,16 @@ class MuseumIndexView(discord.ui.View):
     self._url_cache[key] = url
     return url
 
+  def _format_section_label(self, raw_section: str | None) -> str:
+    sec_low = (raw_section or "").strip().lower()
+    if sec_low in {"curios", "curio"}:
+      return "Curios (Relics)"
+    if sec_low in {"relics", "relic", "artifacts", "artifact"}:
+      return "Relics & Curios"
+    if self.cat_key == "relics":
+      return "Relics & Curios"
+    return (raw_section or "Relics & Curios").strip()
+
   def _category_items(self) -> list[dict]:
     if self.cat_key == "geodes":
       return [
@@ -1171,7 +1199,7 @@ class MuseumIndexView(discord.ui.View):
             ARMAMENT_SECTIONS
         )
       else:
-        sec_filter = {"relics", "relic", "artifacts", "artifact", "curios"}
+        sec_filter = set(RELIC_CURIO_SECTIONS)
 
       matched = [
           e
@@ -1185,9 +1213,9 @@ class MuseumIndexView(discord.ui.View):
         {
             "name": name,
             "game": info.get("game", "HSR"),
-            "section": info.get("section", "Characters"),
+            "section": info.get("section", "Relics & Curios"),
             "rarity": info.get("rarity", "Common"),
-            "subtitle": info.get("section", "Relic"),
+            "subtitle": info.get("section", "Relics & Curios"),
             "lore": f"Restorable {info.get('game', 'HSR')} entry.",
             "local_image": info.get("local_image"),
             "image_url": info.get("image_url"),
@@ -1231,6 +1259,7 @@ class MuseumIndexView(discord.ui.View):
           if q in str(e.get("name") or "").lower()
           or q in str(e.get("lore") or "").lower()
           or q in str(e.get("subtitle") or "").lower()
+          or q in str(e.get("section") or "").lower()
       ]
 
     return base_items
@@ -1543,11 +1572,12 @@ class MuseumIndexView(discord.ui.View):
     files: list[discord.File] = []
     if self.show_detail and chunk:
       cur_item = chunk[self.cursor]
+      sec_display = self._format_section_label(cur_item.get("section"))
       embed.add_field(
           name=f"🔎 Detail: {cur_item.get('name')}",
           value=(
               f"**Rarity:** {cur_item.get('rarity', 'Common')} •"
-              f" **Section:** {cur_item.get('section', tab_label)}\n"
+              f" **Section:** {sec_display}\n"
               f"{cur_item.get('lore', 'No additional details.')}"
           ),
           inline=False,
