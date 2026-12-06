@@ -645,13 +645,14 @@ class HelpMenuView(discord.ui.View):
           inline=False,
       )
       embed.add_field(
-          name="4️⃣ Step 4: Equip Your 4-Character Team (`a team`)",
+          name="4️⃣ Step 4: Equip Your 4-Character Team & Armaments (`a team`)",
           value=(
-              "• Run `a team set <1-4> <character>` (e.g. `a team set 1"
-              " firefly`, `a team set 2 sunday`) to activate passive **Coin,"
-              " Rare+ Luck, Synergy, and Extra Drop** buffs.\n"
-              "• Run `a team` anytime to inspect your horizontal team banner &"
-              " combined buffs."
+              "• Run `a team set <1-4> <character>` (or use the interactive"
+              " dropdowns in `a team`) to assign unlocked characters.\n"
+              "• Run `a team equip <character> | <armament>` (or pick from the"
+              " armament dropdown in `a team`) to equip unlocked weapons/cones"
+              " & check signature/off-sig/overperforming status; use"
+              " `a team unequip <character>` to remove."
           ),
           inline=False,
       )
@@ -669,7 +670,10 @@ class HelpMenuView(discord.ui.View):
           inline=False,
       )
       embed.set_footer(
-          text="Recommended Routine: a daily -> a claim -> a dig -> a museum -> a team"
+          text=(
+              "Recommended Routine: a daily -> a claim -> a dig -> a museum -> a"
+              " team"
+          )
       )
       return embed
 
@@ -680,8 +684,8 @@ class HelpMenuView(discord.ui.View):
               "Excavate relics from expeditions (`a dig` -> `a claim`), collect"
               " 3/3 fragments to restore relics, display them in your Museum"
               " for multi-game Synergy (**x1.25** for 2 games, **x1.50** for"
-              " 3+ games), crack **Ancient Geode Stones**, and upgrade"
-              " Museum/Dig levels."
+              " 3+ games), equip team characters & armaments, crack **Ancient"
+              " Geode Stones**, and upgrade Museum/Dig levels."
           ),
           color=discord.Color.gold(),
       )
@@ -696,8 +700,10 @@ class HelpMenuView(discord.ui.View):
               " stones\n"
               "• `a museum` / `/museum` — Upgrade slots, Auto-Optimize &"
               " customize displays\n"
-              "• `a team` / `/team` — View or edit your 4-slot team (`set` /"
-              " `clear`)\n"
+              "• `a team` / `/team` — Interactive slot/character/armament"
+              " selector & banner (`set` / `equip` / `unequip` / `clear`)\n"
+              "• `a team equip <char> | <arm>` / `a team unequip <char>` —"
+              " Equip or remove an unlocked Armament\n"
               "• `a shop` / `/shop` — Buy (`x1`/`x5`/`x10`), toggle or use"
               " items (`fissure_beacon` has 6h cooldown)\n"
               "• `a index [query]` / `/index` — Browse or search items &"
@@ -754,9 +760,10 @@ class HelpMenuView(discord.ui.View):
         name="🏛️ Multiverse Museum & Archaeological Events",
         value=(
             "`a profile` (`a p`) • `a start` • `a dig` • `a claim` • `a"
-            " museum` • `a team` • `a shop` • `a event`\n`a crack` • `a pull`"
-            " • `a index` • `a progress` (`a pro`) • `a inv` • `a ach`\n`a"
-            " top` • `a bal` • `a daily` • `a vote`"
+            " museum` • `a team` (`equip` / `unequip`) • `a shop` • `a"
+            " event`\n`a crack` • `a pull` • `a index` • `a progress` (`a"
+            " pro`) • `a inv` • `a ach`\n`a top` • `a bal` • `a daily` • `a"
+            " vote`"
         ),
         inline=False,
     )
@@ -764,7 +771,8 @@ class HelpMenuView(discord.ui.View):
         name="📖 Quick Start Order",
         value=(
             "`a start` ➡️ `a dig` ➡️ *(wait)* ➡️ `a claim` ➡️ `a museum` ➡️ `a"
-            " team`\nClick **How to Play** below for the full gameplay loop."
+            " team` (`equip`)\nClick **How to Play** below for the full"
+            " gameplay loop."
         ),
         inline=False,
     )
