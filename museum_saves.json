@@ -402,7 +402,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 250,
+    "coins": 1002750,
     "museum_lv": 1,
     "dig_lv": 1,
     "fragments": {
@@ -422,6 +422,7 @@
     "item_toggles": {},
     "consumables": {},
     "achievements": [
+      "tycoon_10k",
       "novice_curator"
     ],
     "equipped_title": "Curator",
