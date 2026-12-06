@@ -688,6 +688,8 @@ class HelpMenuView(discord.ui.View):
       embed.add_field(
           name="🧭 Core Loop & Collection",
           value=(
+              "• `a profile` / `a p` / `/profile` — View your Curator Profile,"
+              " stats, team & Geodes\n"
               "• `a start` / `/start` — Create profile & claim Starter Gift\n"
               "• `a dig` / `/dig` — Start an expedition (up to 24h AFK)\n"
               "• `a claim` / `/claim` — Collect Coins, fragments & Geode"
@@ -696,13 +698,15 @@ class HelpMenuView(discord.ui.View):
               " customize displays\n"
               "• `a team` / `/team` — View or edit your 4-slot team (`set` /"
               " `clear`)\n"
-              "• `a shop` / `/shop` — Browse Passes, Buffs & Items or"
-              " buy/toggle/use\n"
+              "• `a shop` / `/shop` — Buy (`x1`/`x5`/`x10`), toggle or use"
+              " items (`fissure_beacon` has 6h cooldown)\n"
               "• `a index [query]` / `/index` — Browse or search items &"
               " Geode stones\n"
               "• `a progress` / `/progress` — Track restoration progress\n"
               "• `a inv` / `/inventory` — View fragments, Geodes & unlocked"
-              " items"
+              " items\n"
+              "• `a alias [list|set|del]` / `/alias` — Manage server command"
+              " shortcuts"
           ),
           inline=False,
       )
@@ -750,10 +754,10 @@ class HelpMenuView(discord.ui.View):
     embed.add_field(
         name="🏛️ Multiverse Museum & Archaeological Events",
         value=(
-            "`a start` • `a dig` • `a claim` • `a museum` • `a team` • `a"
-            " shop` • `a event`\n`a crack` • `a pull` • `a index` • `a"
-            " progress` • `a inv` • `a ach`\n`a top` • `a bal` • `a daily` •"
-            " `a vote`"
+            "`a profile` (`a p`) • `a start` • `a dig` • `a claim` • `a"
+            " museum` • `a team` • `a shop` • `a event`\n`a crack` • `a pull`"
+            " • `a index` • `a progress` • `a inv` • `a ach` • `a alias`\n`a"
+            " top` • `a bal` • `a daily` • `a vote`"
         ),
         inline=False,
     )
