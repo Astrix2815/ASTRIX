@@ -423,8 +423,8 @@
     "item_toggles": {},
     "consumables": {},
     "achievements": [
-      "tycoon_10k",
-      "novice_curator"
+      "novice_curator",
+      "tycoon_10k"
     ],
     "equipped_title": "Curator",
     "expedition_end": "2026-12-06T03:57:05.345360",
