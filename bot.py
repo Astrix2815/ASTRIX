@@ -8,8 +8,8 @@ from discord.ext import commands
 _raw_owner = (os.getenv("OWNER_ID") or os.getenv("BOT_OWNER_ID") or "0").strip()
 OWNER_ID = int(_raw_owner) if _raw_owner.isdigit() else 0
 
-MUSEUM_EXTENSIONS = ["museum.cog", "museum_cog"]
-EXTRA_MUSEUM_EXTENSIONS = ["museum.extra_commands"]
+MUSEUM_EXTENSIONS = ["museum.cog"]
+EXTRA_MUSEUM_EXTENSIONS = ["museum.extra_cog"]
 
 
 async def _start_web_server():
