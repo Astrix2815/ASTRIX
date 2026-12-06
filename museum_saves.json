@@ -402,7 +402,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 971539,
+    "coins": 969539,
     "museum_lv": 3,
     "dig_lv": 1,
     "fragments": {
@@ -421,7 +421,7 @@
       "Knight of Purity Palace": 1,
       "Marechaussee Hunter": 1,
       "I Venture Forth to Hunt": 2,
-      "Inherently Unjust Destiny": 1,
+      "Inherently Unjust Destiny": 2,
       "Mushy Shroomy's Adventures": 2,
       "Long May Rainbows Adorn the Sky": 1,
       "Memory's Curtain Never Falls": 2,
@@ -444,7 +444,13 @@
       "God's Moment of Joy": 1,
       "Reforged Remembrance": 1,
       "Night of Fright": 1,
-      "we-will-meet-again-full": 1
+      "we-will-meet-again-full": 1,
+      "Flame of Blood, Blaze My Path": 1,
+      "White Tassel": 1,
+      "Trend of the Universal Market": 1,
+      "Dance! Dance! Dance!": 1,
+      "Into the Unreachable Veil": 2,
+      "World-Remaking Deliverer": 1
     },
     "completed": [
       "Today Is Another Peaceful Day",
@@ -482,7 +488,7 @@
     "dig_start": null,
     "expeditions_claimed": 1,
     "stones_cracked": 2,
-    "pity": 0,
+    "pity": 1,
     "streak": 0,
     "daily_streak": 0,
     "last_daily": null,
