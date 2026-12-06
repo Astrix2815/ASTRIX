@@ -97,6 +97,10 @@ class MuseumView(discord.ui.View):
       return False
     return True
 
+  async def _safe_defer(self, interaction: discord.Interaction):
+    if not interaction.response.is_done():
+      await interaction.response.defer()
+
   def _refresh_player(self) -> dict:
     if hasattr(self.cog, "_load_saves") and hasattr(self.cog, "_get_player"):
       data = self.cog._load_saves()
@@ -147,8 +151,10 @@ class MuseumView(discord.ui.View):
   def _resolve_character_image(self, name: str, info: dict) -> str | None:
     return find_character_art(name, info)
 
-  def build_payload(self) -> tuple[discord.Embed, list[discord.File]]:
-    player = self._refresh_player()
+  def build_payload(
+      self, player: dict | None = None
+  ) -> tuple[discord.Embed, list[discord.File]]:
+    player = player if player is not None else self._refresh_player()
     pool = getattr(self.cog, "artifact_pool", {}) or {}
     museum_lv = int(player.get("museum_lv", 1))
     dig_lv = int(player.get("dig_lv", 1))
@@ -270,19 +276,20 @@ class MuseumView(discord.ui.View):
           f"❌ Need **{cost:,} Coins** (Balance: **{player['coins']:,}**).",
           ephemeral=True,
       )
+    await self._safe_defer(interaction)
     player["coins"] -= cost
     player["museum_lv"] += 1
     if hasattr(self.cog, "_auto_curate_displays"):
       self.cog._auto_curate_displays(player)
+    self.player = player
     await self.cog._save_data(data)
-    emb, fls = self.build_payload()
-    await interaction.response.edit_message(
-        embed=emb, attachments=fls, view=self
-    )
+    emb, fls = self.build_payload(player=player)
+    await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
   async def btn_optimize(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
+    await self._safe_defer(interaction)
     data = self.cog._load_saves()
     player = self.cog._get_player(self.uid, data)
     max_slots = player["museum_lv"] + 2
@@ -297,19 +304,18 @@ class MuseumView(discord.ui.View):
         reverse=True,
     )
     player["displayed"] = best[:max_slots]
+    self.player = player
     await self.cog._save_data(data)
-    emb, fls = self.build_payload()
-    await interaction.response.edit_message(
-        embed=emb, attachments=fls, view=self
-    )
+    emb, fls = self.build_payload(player=player)
+    await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
   async def btn_refresh(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
-    emb, fls = self.build_payload()
-    await interaction.response.edit_message(
-        embed=emb, attachments=fls, view=self
-    )
+    await self._safe_defer(interaction)
+    player = self._refresh_player()
+    emb, fls = self.build_payload(player=player)
+    await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
 
 class PullBannerView(discord.ui.View):
@@ -826,12 +832,11 @@ class MuseumIndexView(discord.ui.View):
     return filtered
 
   async def _apply_and_edit(self, interaction: discord.Interaction):
-    await interaction.response.defer()
+    if not interaction.response.is_done():
+      await interaction.response.defer()
     self._rebuild_controls()
     emb, fls = self.build_payload()
-    await interaction.followup.edit_message(
-        interaction.message.id, embed=emb, attachments=fls, view=self
-    )
+    await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
   def _rebuild_controls(self):
     self.clear_items()
@@ -1150,6 +1155,10 @@ class TeamView(discord.ui.View):
       return False
     return True
 
+  async def _safe_defer(self, interaction: discord.Interaction):
+    if not interaction.response.is_done():
+      await interaction.response.defer()
+
   def _refresh_player(self) -> dict:
     if hasattr(self.cog, "_load_saves") and hasattr(self.cog, "_get_player"):
       data = self.cog._load_saves()
@@ -1172,14 +1181,12 @@ class TeamView(discord.ui.View):
       if sec == "characters" and disp not in out:
         out.append(disp)
 
-    # Ensure already-equipped characters are selectable too
     for m in self.player.get("team") or []:
       if isinstance(m, str) and m.strip():
         disp = format_character_display_name(m.strip())
         if disp not in out:
           out.append(disp)
 
-    # Fallback if completed list doesn't yet contain characters
     if not out:
       for name, info in pool.items():
         if str((info or {}).get("section") or "").lower() == "characters":
@@ -1256,12 +1263,11 @@ class TeamView(discord.ui.View):
     async def _on_slot_select(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
+      await self._safe_defer(interaction)
       self.selected_slot = int(interaction.data["values"][0])
       self._rebuild_controls()
-      emb, fls = self.build_payload()
-      await interaction.response.edit_message(
-          embed=emb, attachments=fls, view=self
-      )
+      emb, fls = self.build_payload(player=self.player)
+      await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
     slot_select.callback = _on_slot_select
     self.add_item(slot_select)
@@ -1299,6 +1305,7 @@ class TeamView(discord.ui.View):
     async def _on_char_select(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
+      await self._safe_defer(interaction)
       chosen = interaction.data["values"][0]
       data = self.cog._load_saves()
       player = self.cog._get_player(self.uid, data)
@@ -1316,12 +1323,11 @@ class TeamView(discord.ui.View):
         cur_team[self.selected_slot] = chosen
 
       player["team"] = [x for x in cur_team if x][:4]
+      self.player = player
       await self.cog._save_data(data)
       self._rebuild_controls()
-      emb, fls = self.build_payload()
-      await interaction.response.edit_message(
-          embed=emb, attachments=fls, view=self
-      )
+      emb, fls = self.build_payload(player=player)
+      await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
     char_select.callback = _on_char_select
     self.add_item(char_select)
@@ -1386,18 +1392,18 @@ class TeamView(discord.ui.View):
         return await interaction.response.send_message(
             "❌ Equip a character to this slot first.", ephemeral=True
         )
+      await self._safe_defer(interaction)
       chosen_w = interaction.data["values"][0]
       eq_map = player.setdefault("equipped_armaments", {})
       if chosen_w == "__NONE__":
         eq_map.pop(member, None)
       else:
         eq_map[member] = chosen_w
+      self.player = player
       await self.cog._save_data(data)
       self._rebuild_controls()
-      emb, fls = self.build_payload()
-      await interaction.response.edit_message(
-          embed=emb, attachments=fls, view=self
-      )
+      emb, fls = self.build_payload(player=player)
+      await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
     arm_select.callback = _on_arm_select
     self.add_item(arm_select)
@@ -1420,8 +1426,10 @@ class TeamView(discord.ui.View):
     self.add_item(clear_btn)
     self.add_item(refresh_btn)
 
-  def build_payload(self) -> tuple[discord.Embed, list[discord.File]]:
-    player = self._refresh_player()
+  def build_payload(
+      self, player: dict | None = None
+  ) -> tuple[discord.Embed, list[discord.File]]:
+    player = player if player is not None else self._refresh_player()
     pool = getattr(self.cog, "artifact_pool", {}) or {}
     team = [
         format_character_display_name(x)
@@ -1516,23 +1524,23 @@ class TeamView(discord.ui.View):
   ):
     if not await self._check_owner(interaction):
       return
+    await self._safe_defer(interaction)
     data = self.cog._load_saves()
     player = self.cog._get_player(self.uid, data)
     player["team"] = []
+    self.player = player
     await self.cog._save_data(data)
     self._rebuild_controls()
-    emb, fls = self.build_payload()
-    await interaction.response.edit_message(
-        embed=emb, attachments=fls, view=self
-    )
+    emb, fls = self.build_payload(player=player)
+    await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
   async def btn_refresh(
       self, interaction: discord.Interaction, button: discord.ui.Button
   ):
     if not await self._check_owner(interaction):
       return
+    await self._safe_defer(interaction)
+    player = self._refresh_player()
     self._rebuild_controls()
-    emb, fls = self.build_payload()
-    await interaction.response.edit_message(
-        embed=emb, attachments=fls, view=self
-    )
+    emb, fls = self.build_payload(player=player)
+    await interaction.message.edit(embed=emb, attachments=fls, view=self)
