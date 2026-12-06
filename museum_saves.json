@@ -32,7 +32,13 @@
     "equipped_title": null,
     "expeditions_claimed": 0,
     "stones_cracked": 0,
-    "pity": 0
+    "pity": 0,
+    "team": [],
+    "stats": {
+      "expeditions_claimed": 0,
+      "gacha_pulls": 0,
+      "pity_epic": 0
+    }
   },
   "1363471714691977227": {
     "coins": 1500,
@@ -64,6 +70,17 @@
     "equipped_title": null,
     "expeditions_claimed": 0,
     "stones_cracked": 0,
-    "pity": 0
+    "pity": 0,
+    "team": [],
+    "stats": {
+      "expeditions_claimed": 0,
+      "gacha_pulls": 0,
+      "pity_epic": 0
+    }
+  },
+  "_global_event": {
+    "name": "Chrono Relic Tide",
+    "multiplier": 2.0,
+    "ends_at": "2026-12-06T02:19:51.356471"
   }
 }
