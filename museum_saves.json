@@ -402,20 +402,26 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 984739,
+    "coins": 983039,
     "museum_lv": 3,
     "dig_lv": 1,
     "fragments": {
       "Memories of the Past": 1,
       "resolution-shines-as-pearls-of-sweat-full": 1,
       "Variation": 1,
-      "Today Is Another Peaceful Day": 1,
-      "Sweat Now, Cry Less": 1,
+      "Sweat Now, Cry Less": 2,
       "Serpent Spine": 1,
       "Life Should Be Cast to Flames": 1,
-      "Night on the Milky Way": 1
+      "Night on the Milky Way": 2,
+      "Elation Brimming With Blessings": 1,
+      "Brighter Than the Sun": 1,
+      "But the Battle Isn't Over": 2,
+      "Tenacity of the Millelith": 1,
+      "Yet Hope Is Priceless": 1
     },
-    "completed": [],
+    "completed": [
+      "Today Is Another Peaceful Day"
+    ],
     "displayed": [],
     "team": [],
     "stones": {
@@ -435,6 +441,7 @@
       "fissure_beacon": 3
     },
     "achievements": [
+      "first_restoration",
       "novice_curator",
       "tycoon_10k"
     ],
@@ -443,7 +450,7 @@
     "dig_start": null,
     "expeditions_claimed": 1,
     "stones_cracked": 2,
-    "pity": 1,
+    "pity": 0,
     "streak": 0,
     "daily_streak": 0,
     "last_daily": null,
