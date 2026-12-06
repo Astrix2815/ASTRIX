@@ -146,6 +146,46 @@ def _find_character_art(name: str, info: dict) -> str | None:
   return None
 
 
+def _resolve_character_art_url(name: str, info: dict, cog=None) -> str | None:
+  if isinstance(info, dict) and info.get("image_url"):
+    return info["image_url"]
+
+  raw_base = (getattr(cog, "github_raw", "") or "").strip().rstrip("/")
+  if not raw_base:
+    raw_base = (
+        f"https://raw.githubusercontent.com/{GITHUB_OWNER_REPO}/{GITHUB_BRANCH}"
+    )
+
+  raw_name = (name or "").strip()
+  slug = re.sub(r"[^a-z0-9]", "", raw_name.lower())
+  if not slug:
+    return None
+
+  game = (
+      (info.get("game") or "hsr").strip().lower()
+      if isinstance(info, dict)
+      else "hsr"
+  )
+  games_to_try = []
+  for g in (game, "hsr", "gi", "wuwa", "zzz", "ae"):
+    if g and g not in games_to_try:
+      games_to_try.append(g)
+
+  stem_candidates = _build_stem_candidates(raw_name, slug)
+  for g in games_to_try:
+    for stem in stem_candidates:
+      for ext in SUPPORTED_IMAGE_EXTS:
+        url = f"{raw_base}/images/{g}/character/{quote(stem + ext)}"
+        try:
+          with urlopen(url, timeout=3) as resp:
+            if resp.status == 200:
+              return url
+        except Exception:
+          continue
+
+  return None
+
+
 class MuseumView(discord.ui.View):
 
   def __init__(
@@ -269,6 +309,11 @@ class MuseumView(discord.ui.View):
         embed.set_image(url="attachment://museum_team.png")
       except Exception:
         pass
+      thumb_url = _resolve_character_art_url(
+          team[0], pool.get(team[0], {}), self.cog
+      )
+      if thumb_url:
+        embed.set_thumbnail(url=thumb_url)
 
     return embed, files
 
@@ -778,7 +823,7 @@ class MuseumIndexView(discord.ui.View):
     if not name:
       return None
 
-    slug = re.sub(r"[^a-z0-9]", "", name.lower())
+    slug = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
     game = (item.get("game") or "hsr").strip().lower()
     sec = (item.get("section") or "").strip().lower()
 
@@ -790,8 +835,7 @@ class MuseumIndexView(discord.ui.View):
     else:
       folder = f"images/{game}/character"
 
-    default_ext = ".png" if folder.endswith("lightcone") else ".jpg"
-    fname = quote(f"{slug}{default_ext}")
+    fname = quote(f"{slug}.png")
     return f"{raw_base}/{folder}/{fname}"
 
   def get_filtered(self) -> list[dict]:
@@ -1228,6 +1272,11 @@ class TeamView(discord.ui.View):
         embed.set_image(url="attachment://team_banner.png")
       except Exception:
         pass
+      thumb_url = _resolve_character_art_url(
+          team[0], pool.get(team[0], {}), self.cog
+      )
+      if thumb_url:
+        embed.set_thumbnail(url=thumb_url)
 
     return embed, files
 
