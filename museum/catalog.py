@@ -787,6 +787,99 @@ KNOWN_CHAR_DATA = {
     ),
 }
 
+CURIO_SETS = [
+    (
+        "Emblem of Severed Fate",
+        "GI",
+        "Legendary",
+        "Boosts Energy Recharge and Elemental Burst DMG up to 75% of ER.",
+    ),
+    (
+        "Marechaussee Hunter",
+        "GI",
+        "Legendary",
+        "Increases Normal/Charged ATK DMG and grants up to 36% CRIT Rate on HP"
+        " shifts.",
+    ),
+    (
+        "Golden Troupe",
+        "GI",
+        "Legendary",
+        "Amplifies Elemental Skill DMG heavily, especially when off-field.",
+    ),
+    (
+        "Obsidian Codex",
+        "GI",
+        "Legendary",
+        "Grants +40% CRIT Rate while consuming Nightsoul points in Natlan.",
+    ),
+    (
+        "Scroll of the Hero of Cinder City",
+        "GI",
+        "Legendary",
+        "Grants team-wide Elemental DMG bonus and Energy upon triggering"
+        " Nightsoul reactions.",
+    ),
+    (
+        "Fragment of Harmonic Whimsy",
+        "GI",
+        "Epic",
+        "Boosts ATK and DMG dealt whenever Bond of Life value increases or"
+        " decreases.",
+    ),
+    (
+        "Empyrean Anthem",
+        "WUWA",
+        "Legendary",
+        "Boosts Resonance Skill and coordinated attack damage for sub-DPS"
+        " carries.",
+    ),
+    (
+        "Frosty Resolve",
+        "WUWA",
+        "Legendary",
+        "Enhances Glacio damage and Resonance Skill burst output.",
+    ),
+    (
+        "Midnight Veil",
+        "WUWA",
+        "Epic",
+        "Boosts Havoc DMG and provides outro/team damage amplification.",
+    ),
+    (
+        "Hormone Punk",
+        "ZZZ",
+        "Epic",
+        "Grants a strong ATK buff upon entering combat or swapping in.",
+    ),
+    (
+        "Swing Jazz",
+        "ZZZ",
+        "Epic",
+        "Boosts Energy Regen and increases squad DMG after Chain/Ultimate"
+        " activation.",
+    ),
+    (
+        "Chaos Jazz",
+        "ZZZ",
+        "Epic",
+        "Enhances Anomaly Proficiency and Fire/Electric Anomaly damage.",
+    ),
+    (
+        "Aegis Protocol Gear",
+        "AE",
+        "Epic",
+        "Standardized field gear set tuned for Endfield protocol operators.",
+    ),
+    (
+        "Originium Resonance Matrix",
+        "AE",
+        "Legendary",
+        "High-tier Endfield curio matrix amplifying Arts & tactical burst"
+        " output.",
+    ),
+]
+
 WEAPON_DESCRIPTIONS = {
     "whereabouts should dreams rest": (
         "Increases Break Effect by 60%. Deals 24% increased Break DMG to"
@@ -935,8 +1028,16 @@ def normalize_section(raw_section: str) -> str:
       "wengine",
   }:
     return "Armaments"
-  if sec in {"relics", "relic", "artifacts", "artifact", "relic sets"}:
-    return "Relics"
+  if sec in {
+      "curios",
+      "curio",
+      "relics",
+      "relic",
+      "artifacts",
+      "artifact",
+      "relic sets",
+  }:
+    return "Curios"
   if sec in {"geodes", "geode"}:
     return "Geodes"
   return "Characters"
@@ -963,7 +1064,7 @@ def _weapon_section_for_game(game_code: str) -> str:
 
 
 def _relic_section_for_game(game_code: str) -> str:
-  return "Relics"
+  return "Curios"
 
 
 def scan_dir_for_slug(
@@ -1192,7 +1293,7 @@ def filter_catalog_items(
     elif cat_key == "armaments":
       target_sec = "Armaments"
     else:
-      target_sec = "Relics"
+      target_sec = "Curios"
 
     matched = [
         e
@@ -1206,9 +1307,9 @@ def filter_catalog_items(
         {
             "name": name,
             "game": info.get("game", "HSR"),
-            "section": normalize_section(info.get("section", "Relics")),
+            "section": normalize_section(info.get("section", "Curios")),
             "rarity": info.get("rarity", "Common"),
-            "subtitle": normalize_section(info.get("section", "Relics")),
+            "subtitle": normalize_section(info.get("section", "Curios")),
             "lore": f"Restorable {info.get('game', 'HSR')} entry.",
             "local_image": info.get("local_image"),
         }
@@ -1368,13 +1469,29 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
             "section": s_sec,
             "rarity": s_rarity,
             "owners": [cname],
-            "lore": f"Relic set equipped by {cname}.",
+            "lore": f"Curio set equipped by {cname}.",
             "local_image": find_local_image(
                 img_map, game, s, folder_hint="relic"
             ),
         }
       elif cname not in sets_seen[s_key]["owners"]:
         sets_seen[s_key]["owners"].append(cname)
+
+  for sname, g_code, s_rarity, s_lore in CURIO_SETS:
+    s_sec = _relic_section_for_game(g_code)
+    s_key = (g_code, sname)
+    if s_key not in sets_seen:
+      sets_seen[s_key] = {
+          "name": sname,
+          "game": g_code,
+          "section": s_sec,
+          "rarity": s_rarity,
+          "owners": [],
+          "lore": s_lore,
+          "local_image": find_local_image(
+              img_map, g_code, sname, folder_hint="relic"
+          ),
+      }
 
   for path in glob.glob(
       os.path.join(_project_root(), "**", "*.json"), recursive=True
@@ -1451,7 +1568,7 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
                 "section": s_sec,
                 "rarity": "Epic",
                 "owners": [cname],
-                "lore": f"Relic set from {g_code}.",
+                "lore": f"Curio set from {g_code}.",
                 "local_image": find_local_image(
                     img_map, g_code, sname, folder_hint="relic"
                 ),
@@ -1527,7 +1644,11 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
     artifact_pool[wname] = info
 
   for (_, sname), info in sets_seen.items():
-    info["subtitle"] = ", ".join(info["owners"])
+    info["subtitle"] = (
+        ", ".join(info["owners"])
+        if info["owners"]
+        else f"Universal {info['game']} Curio"
+    )
     index_entries.append(info)
     artifact_pool[sname] = info
 
