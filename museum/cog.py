@@ -5,7 +5,7 @@ import random
 import re
 import discord
 from discord.ext import commands, tasks
-from museum.abilities import get_team_buffs
+from museum.abilities import compute_team_loadout_buffs, get_team_buffs
 from museum.config import (
     ACHIEVEMENT_MAP,
     ACHIEVEMENTS,
@@ -24,6 +24,7 @@ from museum.views import (
     MuseumShopView,
     MuseumView,
     PullBannerView,
+    TeamView,
     safe_add_fields,
 )
 
@@ -154,6 +155,7 @@ class MuseumGame(commands.Cog):
           "completed": [],
           "displayed": [],
           "team": [],
+          "equipped_armaments": {},
           "stones": {"rough": 1, "astral": 0, "primordial": 0},
           "owned_items": [],
           "item_toggles": {},
@@ -179,6 +181,7 @@ class MuseumGame(commands.Cog):
     p.setdefault("completed", [])
     p.setdefault("displayed", [])
     p.setdefault("team", [])
+    p.setdefault("equipped_armaments", {})
     p.setdefault("stones", {"rough": 0, "astral": 0, "primordial": 0})
     p.setdefault("owned_items", [])
     p.setdefault("item_toggles", {})
@@ -201,10 +204,83 @@ class MuseumGame(commands.Cog):
 
     return p
 
+  def _find_pool_entry(
+      self, query: str, allowed_sections: set[str] | None = None
+  ) -> tuple[str | None, dict]:
+    q = (query or "").strip().lower()
+    if not q:
+      return None, {}
+    q_norm = re.sub(r"[^a-z0-9]", "", q)
+
+    candidates = []
+    for name, info in self.artifact_pool.items():
+      sec = str(info.get("section") or "").lower()
+      if allowed_sections and sec not in allowed_sections:
+        continue
+      candidates.append((name, info))
+
+    # 1. Exact match
+    for name, info in candidates:
+      if name.lower() == q or re.sub(r"[^a-z0-9]", "", name.lower()) == q_norm:
+        return name, info
+
+    # 2. Prefix match
+    for name, info in candidates:
+      if name.lower().startswith(q) or re.sub(
+          r"[^a-z0-9]", "", name.lower()
+      ).startswith(q_norm):
+        return name, info
+
+    # 3. Substring match
+    for name, info in candidates:
+      if q in name.lower() or (
+          q_norm and q_norm in re.sub(r"[^a-z0-9]", "", name.lower())
+      ):
+        return name, info
+
+    return None, {}
+
+  def get_unlocked_characters(self, player: dict) -> list[str]:
+    self._sync_character_registry()
+    completed = [x for x in (player.get("completed") or []) if isinstance(x, str)]
+    chars = []
+    for name in completed:
+      sec = str(self.artifact_pool.get(name, {}).get("section") or "").lower()
+      if sec == "characters" and name not in chars:
+        chars.append(name)
+    return chars
+
+  def get_unlocked_armaments(self, player: dict) -> list[str]:
+    self._sync_character_registry()
+    completed = [x for x in (player.get("completed") or []) if isinstance(x, str)]
+    arm_secs = {
+        "armaments",
+        "weapons",
+        "light cones",
+        "lightcones",
+        "w-engines",
+        "wengines",
+        "signature",
+        "signatures",
+    }
+    arms = []
+    for name in completed:
+      sec = str(self.artifact_pool.get(name, {}).get("section") or "").lower()
+      if sec in arm_secs and name not in arms:
+        arms.append(name)
+    return arms
+
   def _get_team_buffs(self, player: dict) -> dict:
     team = [
         x for x in (player.get("team") or []) if isinstance(x, str) and x
     ][:4]
+    eq_map = (
+        player.get("equipped_armaments")
+        if isinstance(player.get("equipped_armaments"), dict)
+        else {}
+    )
+    if eq_map:
+      return compute_team_loadout_buffs(team, eq_map)
     return get_team_buffs(team)
 
   def _has_active_item(self, player: dict, item_id: str) -> bool:
@@ -805,6 +881,125 @@ class MuseumGame(commands.Cog):
     )
 
   @commands.hybrid_command(
+      name="team",
+      aliases=["party", "squad"],
+      description="Manage your 4-slot team & equip characters/armaments",
+  )
+  async def team_cmd(
+      self,
+      ctx: commands.Context,
+      action: str = "",
+      arg1: str = "",
+      *,
+      arg2: str = "",
+  ):
+    self._sync_character_registry()
+    data = self._load_saves()
+    player = self._get_player(str(ctx.author.id), data)
+    player["started"] = True
+    act = action.strip().lower()
+
+    if act in ("set", "add", "slot"):
+      if not arg1.isdigit() or not (1 <= int(arg1) <= 4) or not arg2.strip():
+        return await ctx.send(
+            "❌ Usage: `a team set <1-4> <character>` (e.g. `a team set 1"
+            " Firefly`)."
+        )
+      slot_idx = int(arg1) - 1
+      char_name, _ = self._find_pool_entry(arg2, {"characters"})
+      if not char_name:
+        return await ctx.send(f"❌ Unknown character `{arg2}`.")
+      if char_name not in player.get("completed", []):
+        return await ctx.send(
+            f"❌ You haven't restored **{char_name}** (`3/3`) yet!"
+        )
+      team = [
+          x for x in (player.get("team") or []) if isinstance(x, str) and x
+      ][:4]
+      while len(team) <= slot_idx:
+        team.append("")
+      team[slot_idx] = char_name
+      player["team"] = [x for x in team if x][:4]
+      await self._save_data(data)
+      return await ctx.send(
+          f"✅ Set **Slot {slot_idx + 1}** to **{char_name}**!"
+      )
+
+    if act in ("equip", "wep", "weapon", "arm"):
+      raw = f"{arg1} {arg2}".strip()
+      if not raw or "|" not in raw and len(raw.split()) < 2:
+        return await ctx.send(
+            "❌ Usage: `a team equip <character> | <armament>` (e.g. `a team"
+            " equip Firefly | Whereabouts Should Dreams Rest`)."
+        )
+      if "|" in raw:
+        c_part, w_part = [p.strip() for p in raw.split("|", 1)]
+      else:
+        tokens = raw.split()
+        c_part = tokens[0]
+        w_part = " ".join(tokens[1:])
+
+      char_name, _ = self._find_pool_entry(c_part, {"characters"})
+      if not char_name:
+        return await ctx.send(f"❌ Unknown character `{c_part}`.")
+      if char_name not in player.get("completed", []):
+        return await ctx.send(
+            f"❌ You haven't restored **{char_name}** (`3/3`) yet!"
+        )
+
+      arm_secs = {
+          "armaments",
+          "weapons",
+          "light cones",
+          "lightcones",
+          "w-engines",
+          "wengines",
+          "signature",
+          "signatures",
+      }
+      arm_name, _ = self._find_pool_entry(w_part, arm_secs)
+      if not arm_name:
+        return await ctx.send(f"❌ Unknown armament `{w_part}`.")
+      if arm_name not in player.get("completed", []):
+        return await ctx.send(
+            f"❌ You haven't restored **{arm_name}** (`3/3`) yet!"
+        )
+
+      player.setdefault("equipped_armaments", {})[char_name] = arm_name
+      await self._save_data(data)
+      return await ctx.send(
+          f"⚔️ Equipped **{arm_name}** onto **{char_name}**!"
+      )
+
+    if act in ("unequip", "remove_wep"):
+      target_raw = f"{arg1} {arg2}".strip()
+      if not target_raw:
+        return await ctx.send("❌ Usage: `a team unequip <character>`.")
+      char_name, _ = self._find_pool_entry(target_raw, {"characters"})
+      key = char_name or target_raw
+      eq = player.get("equipped_armaments") or {}
+      removed = eq.pop(key, None) or eq.pop(key.lower(), None)
+      await self._save_data(data)
+      if removed:
+        return await ctx.send(
+            f"🔓 Unequipped **{removed}** from **{char_name or target_raw}**."
+        )
+      return await ctx.send(
+          f"ℹ️ No armament equipped on **{char_name or target_raw}**."
+      )
+
+    if act == "clear":
+      player["team"] = []
+      await self._save_data(data)
+      return await ctx.send("🗑️ Cleared your active team!")
+
+    view = TeamView(
+        self, ctx.author.id, player, display_name=ctx.author.display_name
+    )
+    embed, files = view.build_payload()
+    await ctx.send(embed=embed, files=files, view=view)
+
+  @commands.hybrid_command(
       name="profile",
       aliases=["p"],
       description="View your full Multiverse Museum Curator Profile",
@@ -1195,11 +1390,10 @@ class MuseumGame(commands.Cog):
     ) * (ev["multiplier"] if ev else 1.0)
     income_mult = (
         (1.0 + (b_val if b_type == "income" else 0.0))
-        * (1.20 if has_radar else 1.0)
-        * (1.20 if has_ledger else 1.0)
-        * (1.0 + float(team_buffs.get("coin_mult", 0.0)))
-        * (ev["multiplier"] if ev else 1.0)
-    )
+        + (0.20 if has_radar else 0.0)
+        + (0.20 if has_ledger else 0.0)
+        + float(team_buffs.get("coin_mult", 0.0))
+    ) * (ev["multiplier"] if ev else 1.0)
     extra_frags = (
         int(b_val) if b_type == "extra_drop" else 0
     ) + int(team_buffs.get("extra_drop", 0))
