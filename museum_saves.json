@@ -345,7 +345,9 @@
     "expeditions_claimed": 0,
     "stones_cracked": 0,
     "pity": 0,
-    "team": [],
+    "team": [
+      "sw999"
+    ],
     "stats": {
       "expeditions_claimed": 0,
       "gacha_pulls": 0,
