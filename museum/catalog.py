@@ -3,7 +3,6 @@ import json
 import os
 import re
 from urllib.parse import quote
-from urllib.request import urlopen
 from museum.config import TIER_ORDER
 
 GITHUB_OWNER_REPO = "chillchill1825-png/ASTRIX"
@@ -1172,9 +1171,32 @@ WEAPON_DESCRIPTIONS = {
     ),
 }
 
+_IMG_INDEX_CACHE: tuple[tuple[str, float], dict[tuple[str, str], str]] | None = (
+    None
+)
+_REGISTRY_CACHE: (
+    tuple[tuple[str, float], tuple[dict[str, dict], list[dict]]] | None
+) = None
+
+
+def _images_root_dir() -> str:
+  root_images = os.path.join(_project_root(), "images")
+  if os.path.isdir(root_images):
+    return root_images
+  if os.path.isdir("images"):
+    return os.path.abspath("images")
+  return root_images
+
+
+def _images_dir_signature(base_images: str) -> tuple[str, float]:
+  try:
+    return (base_images, os.path.getmtime(base_images))
+  except Exception:
+    return (base_images, 0.0)
+
 
 def norm_key(text: str) -> str:
-  return re.sub(r"[^a-z0-9]", "", text.lower())
+  return re.sub(r"[^a-z0-9]", "", (text or "").lower())
 
 
 def normalize_section(raw_section: str) -> str:
@@ -1280,89 +1302,59 @@ def find_local_character_art(name: str, info: dict | None = None) -> str | None:
   if not slug:
     return None
 
+  loc_img = info.get("local_image") if isinstance(info, dict) else None
+  if loc_img and os.path.isfile(loc_img):
+    return loc_img
+
   games_to_try = _candidate_games(info)
   for g in games_to_try:
-    char_dirs: list[str] = []
-    fallback_dirs: list[str] = []
     for base in (root_dir, os.getcwd()):
-      char_dirs.append(os.path.join(base, "images", g, "character"))
-      fallback_dirs.append(os.path.join(base, "images", g))
-      fallback_dirs.append(os.path.join(base, g))
+      char_dir = os.path.join(base, "images", g, "character")
+      if os.path.isdir(char_dir):
+        for ext in SUPPORTED_IMAGE_EXTS:
+          direct = os.path.join(char_dir, f"{slug}{ext}")
+          if os.path.isfile(direct):
+            return direct
+        found = scan_dir_for_slug(
+            char_dir,
+            slug,
+            skip_dirs={"lightcone", "light_cones", "weapons", "armaments"},
+        )
+        if found:
+          return found
 
-    for folder in char_dirs:
-      found = scan_dir_for_slug(
-          folder,
-          slug,
-          skip_dirs={"lightcone", "light_cones", "weapons", "armaments"},
-      )
-      if found:
-        return found
-
-    loc_img = info.get("local_image") if isinstance(info, dict) else None
-    if loc_img and os.path.exists(loc_img):
-      return loc_img
-
-    for folder in fallback_dirs:
-      found = scan_dir_for_slug(
-          folder,
-          slug,
-          skip_dirs={
-              "lightcone",
-              "light_cones",
-              "weapons",
-              "armaments",
-              "character",
-          },
-      )
-      if found:
-        return found
+      for fallback_folder in (
+          os.path.join(base, "images", g),
+          os.path.join(base, g),
+      ):
+        found = scan_dir_for_slug(
+            fallback_folder,
+            slug,
+            skip_dirs={
+                "lightcone",
+                "light_cones",
+                "weapons",
+                "armaments",
+                "character",
+            },
+        )
+        if found:
+          return found
 
   cache_dir = "/tmp/astrix_char_cache"
   if os.path.isdir(cache_dir):
     for g in games_to_try:
       for ext in SUPPORTED_IMAGE_EXTS:
         cached_path = os.path.join(cache_dir, f"{g}_{slug}{ext}")
-        if os.path.exists(cached_path) and os.path.getsize(cached_path) > 0:
+        if os.path.isfile(cached_path) and os.path.getsize(cached_path) > 0:
           return cached_path
 
   return None
 
 
 def find_character_art(name: str, info: dict | None = None) -> str | None:
-  local_hit = find_local_character_art(name, info)
-  if local_hit:
-    return local_hit
-
-  raw_name = (name or "").strip()
-  slug = re.sub(r"[^a-z0-9]", "", raw_name.lower())
-  if not slug:
-    return None
-
-  games_to_try = _candidate_games(info)
-  cache_dir = "/tmp/astrix_char_cache"
-  os.makedirs(cache_dir, exist_ok=True)
-
-  raw_base = (
-      f"https://raw.githubusercontent.com/{GITHUB_OWNER_REPO}/{GITHUB_BRANCH}"
-  )
-  stem_candidates = build_stem_candidates(raw_name, slug)
-  for g in games_to_try:
-    for stem in stem_candidates:
-      for ext in SUPPORTED_IMAGE_EXTS:
-        url = f"{raw_base}/images/{g}/character/{quote(stem + ext)}"
-        try:
-          with urlopen(url, timeout=2.5) as resp:
-            if resp.status == 200:
-              data = resp.read()
-              if data:
-                cached_path = os.path.join(cache_dir, f"{g}_{slug}{ext}")
-                with open(cached_path, "wb") as f:
-                  f.write(data)
-                return cached_path
-        except Exception:
-          continue
-
-  return None
+  # Tránh gọi urlopen chặn luồng trong hot-path của Discord; URL GitHub sẽ được xử lý qua resolve_character_art_url.
+  return find_local_character_art(name, info)
 
 
 def resolve_character_art_url(
@@ -1499,11 +1491,15 @@ def filter_catalog_items(
 
 
 def build_image_index() -> dict[tuple[str, str], str]:
+  global _IMG_INDEX_CACHE
+  base_images = _images_root_dir()
+  sig = _images_dir_signature(base_images)
+  if _IMG_INDEX_CACHE is not None and _IMG_INDEX_CACHE[0] == sig:
+    return _IMG_INDEX_CACHE[1]
+
   img_map: dict[tuple[str, str], str] = {}
-  base_images = os.path.join(_project_root(), "images")
   if not os.path.exists(base_images):
-    base_images = "images"
-  if not os.path.exists(base_images):
+    _IMG_INDEX_CACHE = (sig, img_map)
     return img_map
 
   for root, _, files in os.walk(base_images):
@@ -1514,7 +1510,7 @@ def build_image_index() -> dict[tuple[str, str], str]:
 
     for fname in files:
       if fname.startswith(".") or not fname.lower().endswith(
-          (".png", ".webp", ".jpg", ".jpeg")
+          SUPPORTED_IMAGE_EXTS
       ):
         continue
       full_path = os.path.join(root, fname)
@@ -1528,6 +1524,8 @@ def build_image_index() -> dict[tuple[str, str], str]:
       if sub_folder:
         img_map[(f"{game_code}:{sub_folder}", norm_clean)] = full_path
         img_map[(f"{game_code}:{sub_folder}", norm_full)] = full_path
+
+  _IMG_INDEX_CACHE = (sig, img_map)
   return img_map
 
 
@@ -1620,6 +1618,12 @@ def get_armament_metadata(
 
 
 def build_registry() -> tuple[dict[str, dict], list[dict]]:
+  global _REGISTRY_CACHE
+  base_images = _images_root_dir()
+  sig = _images_dir_signature(base_images)
+  if _REGISTRY_CACHE is not None and _REGISTRY_CACHE[0] == sig:
+    return _REGISTRY_CACHE[1]
+
   artifact_pool: dict[str, dict] = {}
   index_entries: list[dict] = []
 
@@ -1711,11 +1715,14 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
           ),
       }
 
-  for path in glob.glob(
-      os.path.join(_project_root(), "**", "*.json"), recursive=True
-  ):
+  for path in glob.glob(os.path.join(_project_root(), "*.json")):
     base = os.path.basename(path).lower()
-    if base in ("museum_saves.json", "package.json", "tsconfig.json"):
+    if base in (
+        "museum_save.json",
+        "museum_saves.json",
+        "package.json",
+        "tsconfig.json",
+    ):
       continue
     try:
       with open(path, "r", encoding="utf-8") as f:
@@ -1796,9 +1803,6 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
     except Exception:
       continue
 
-  base_images = os.path.join(_project_root(), "images")
-  if not os.path.exists(base_images):
-    base_images = "images"
   if os.path.exists(base_images):
     for root, _, files in os.walk(base_images):
       rel = os.path.relpath(root, base_images)
@@ -1815,7 +1819,7 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
         w_sec = _weapon_section_for_game(g_code)
         for fname in sorted(files):
           if fname.startswith(".") or not fname.lower().endswith(
-              (".png", ".webp", ".jpg", ".jpeg")
+              SUPPORTED_IMAGE_EXTS
           ):
             continue
           stem = os.path.splitext(fname)[0]
@@ -1870,4 +1874,6 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
     index_entries.append(info)
     artifact_pool[sname] = info
 
-  return artifact_pool, index_entries
+  result = (artifact_pool, index_entries)
+  _REGISTRY_CACHE = (sig, result)
+  return result
