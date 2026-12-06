@@ -1,9 +1,16 @@
 import os
 import re
-from urllib.parse import quote
-from urllib.request import urlopen
 import discord
 from museum.abilities import get_character_ability, render_team_banner
+from museum.catalog import (
+    SUPPORTED_GAMES,
+    filter_catalog_items,
+    find_character_art,
+    find_local_character_art,
+    normalize_section,
+    resolve_character_art_url,
+    resolve_index_image_url,
+)
 from museum.config import (
     ACHIEVEMENTS,
     GEODE_STONES,
@@ -11,15 +18,6 @@ from museum.config import (
     TIER_CONFIG,
     TIER_ORDER,
 )
-
-try:
-  from museum import catalog as _catalog_mod
-except Exception:
-  _catalog_mod = None
-
-GITHUB_OWNER_REPO = "chillchill1825-png/ASTRIX"
-GITHUB_BRANCH = "main"
-SUPPORTED_IMAGE_EXTS = (".jpg", ".png", ".webp", ".jpeg")
 
 
 def safe_add_fields(
@@ -50,175 +48,6 @@ def safe_add_fields(
   for idx, chunk in enumerate(chunks):
     field_name = title if idx == 0 else f"{title} (cont. {idx + 1})"
     embed.add_field(name=field_name, value=chunk, inline=inline)
-
-
-def _scan_dir_for_slug(folder: str, slug: str, skip_dirs: set[str]) -> str | None:
-  if not os.path.isdir(folder):
-    return None
-  for dirpath, dirnames, filenames in os.walk(folder):
-    dirnames[:] = [d for d in dirnames if d.lower() not in skip_dirs]
-    for fname in sorted(filenames, key=lambda s: s.lower()):
-      if fname.startswith("."):
-        continue
-      stem, ext = os.path.splitext(fname)
-      if ext.lower() in SUPPORTED_IMAGE_EXTS:
-        if re.sub(r"[^a-z0-9]", "", stem.lower()) == slug:
-          return os.path.join(dirpath, fname)
-  return None
-
-
-def _build_stem_candidates(raw_name: str, slug: str) -> list[str]:
-  clean_parts = re.findall(r"[A-Za-z0-9]+", raw_name or "")
-  pascal = "".join(p[:1].upper() + p[1:] for p in clean_parts)
-  camel = "".join(p.capitalize() for p in clean_parts)
-  compact = "".join(clean_parts)
-  candidates = []
-  for item in (slug, compact, pascal, camel, (raw_name or "").strip()):
-    if item and item not in candidates:
-      candidates.append(item)
-  return candidates
-
-
-def _find_local_character_art(name: str, info: dict) -> str | None:
-  if _catalog_mod and hasattr(_catalog_mod, "find_local_character_art"):
-    return _catalog_mod.find_local_character_art(name, info)
-
-  root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-  raw_name = (name or "").strip()
-  game = (
-      (info.get("game") or "hsr").strip().lower()
-      if isinstance(info, dict)
-      else "hsr"
-  )
-  slug = re.sub(r"[^a-z0-9]", "", raw_name.lower())
-  if not slug:
-    return None
-
-  games_to_try = []
-  for g in (game, "hsr", "gi", "wuwa", "zzz", "ae"):
-    if g and g not in games_to_try:
-      games_to_try.append(g)
-
-  for g in games_to_try:
-    char_dirs = []
-    fallback_dirs = []
-    for base in (root_dir, os.getcwd()):
-      char_dirs.append(os.path.join(base, "images", g, "character"))
-      fallback_dirs.append(os.path.join(base, "images", g))
-      fallback_dirs.append(os.path.join(base, g))
-
-    for folder in char_dirs:
-      found = _scan_dir_for_slug(
-          folder,
-          slug,
-          skip_dirs={"lightcone", "light_cones", "weapons", "armaments"},
-      )
-      if found:
-        return found
-
-    loc_img = info.get("local_image") if isinstance(info, dict) else None
-    if loc_img and os.path.exists(loc_img):
-      return loc_img
-
-    for folder in fallback_dirs:
-      found = _scan_dir_for_slug(
-          folder,
-          slug,
-          skip_dirs={
-              "lightcone",
-              "light_cones",
-              "weapons",
-              "armaments",
-              "character",
-          },
-      )
-      if found:
-        return found
-
-  cache_dir = "/tmp/astrix_char_cache"
-  if os.path.isdir(cache_dir):
-    for g in games_to_try:
-      for ext in SUPPORTED_IMAGE_EXTS:
-        cached_path = os.path.join(cache_dir, f"{g}_{slug}{ext}")
-        if os.path.exists(cached_path) and os.path.getsize(cached_path) > 0:
-          return cached_path
-
-  return None
-
-
-def _find_character_art(name: str, info: dict) -> str | None:
-  local_hit = _find_local_character_art(name, info)
-  if local_hit:
-    return local_hit
-
-  if _catalog_mod and hasattr(_catalog_mod, "find_character_art"):
-    return _catalog_mod.find_character_art(name, info)
-
-  raw_name = (name or "").strip()
-  game = (
-      (info.get("game") or "hsr").strip().lower()
-      if isinstance(info, dict)
-      else "hsr"
-  )
-  slug = re.sub(r"[^a-z0-9]", "", raw_name.lower())
-  if not slug:
-    return None
-
-  games_to_try = []
-  for g in (game, "hsr", "gi", "wuwa", "zzz", "ae"):
-    if g and g not in games_to_try:
-      games_to_try.append(g)
-
-  cache_dir = "/tmp/astrix_char_cache"
-  os.makedirs(cache_dir, exist_ok=True)
-
-  raw_base = (
-      f"https://raw.githubusercontent.com/{GITHUB_OWNER_REPO}/{GITHUB_BRANCH}"
-  )
-  stem_candidates = _build_stem_candidates(raw_name, slug)
-  for g in games_to_try:
-    for stem in stem_candidates:
-      for ext in SUPPORTED_IMAGE_EXTS:
-        url = f"{raw_base}/images/{g}/character/{quote(stem + ext)}"
-        try:
-          with urlopen(url, timeout=2.5) as resp:
-            if resp.status == 200:
-              data = resp.read()
-              if data:
-                cached_path = os.path.join(cache_dir, f"{g}_{slug}{ext}")
-                with open(cached_path, "wb") as f:
-                  f.write(data)
-                return cached_path
-        except Exception:
-          continue
-
-  return None
-
-
-def _resolve_character_art_url(name: str, info: dict, cog=None) -> str | None:
-  if isinstance(info, dict) and info.get("image_url"):
-    return info["image_url"]
-
-  if _catalog_mod and hasattr(_catalog_mod, "resolve_character_art_url"):
-    return _catalog_mod.resolve_character_art_url(name, info, cog=cog)
-
-  raw_base = (getattr(cog, "github_raw", "") or "").strip().rstrip("/")
-  if not raw_base:
-    raw_base = (
-        f"https://raw.githubusercontent.com/{GITHUB_OWNER_REPO}/{GITHUB_BRANCH}"
-    )
-
-  raw_name = (name or "").strip()
-  slug = re.sub(r"[^a-z0-9]", "", raw_name.lower())
-  if not slug:
-    return None
-
-  game = (
-      (info.get("game") or "hsr").strip().lower()
-      if isinstance(info, dict)
-      else "hsr"
-  )
-  return f"{raw_base}/images/{game}/character/{quote(slug + '.png')}"
 
 
 class MuseumView(discord.ui.View):
@@ -294,7 +123,7 @@ class MuseumView(discord.ui.View):
     self.add_item(refresh_btn)
 
   def _resolve_character_image(self, name: str, info: dict) -> str | None:
-    return _find_character_art(name, info)
+    return find_character_art(name, info)
 
   def build_payload(self) -> tuple[discord.Embed, list[discord.File]]:
     player = self._refresh_player()
@@ -394,7 +223,7 @@ class MuseumView(discord.ui.View):
         embed.set_image(url="attachment://museum_team.png")
       except Exception:
         pass
-      thumb_url = _resolve_character_art_url(
+      thumb_url = resolve_character_art_url(
           team[0], pool.get(team[0], {}), self.cog
       )
       if thumb_url:
@@ -926,13 +755,8 @@ class MuseumIndexView(discord.ui.View):
       ("geodes", "Geodes", "💎"),
   ]
 
-  GAME_FILTERS = [
-      ("All", "All Games", "🌐"),
-      ("HSR", "Honkai: Star Rail", "🚂"),
-      ("GI", "Genshin Impact", "✨"),
-      ("WUWA", "Wuthering Waves", "🌊"),
-      ("ZZZ", "Zenless Zone Zero", "📺"),
-      ("AE", "Arknights: Endfield", "🛡️"),
+  GAME_FILTERS = [("All", "All Games", "🌐")] + [
+      (g, g, "🎮") for g in SUPPORTED_GAMES
   ]
 
   TIER_FILTERS = [
@@ -958,136 +782,21 @@ class MuseumIndexView(discord.ui.View):
     self._filter_cache: dict[tuple[str, str, str], list[dict]] = {}
     self._rebuild_controls()
 
-  def _normalize_section_label(self, raw_section: str) -> str:
-    sec = (raw_section or "").strip().lower()
-    if sec in {
-        "light cones",
-        "light cone",
-        "lightcone",
-        "weapons",
-        "weapon",
-        "armaments",
-        "armament",
-    }:
-      return "Armaments"
-    if sec in {"relics", "relic", "artifacts", "artifact", "relic sets"}:
-      return "Relics"
-    if sec in {"geodes", "geode"}:
-      return "Geodes"
-    return "Characters"
-
-  def _resolve_image_url(self, item: dict) -> str | None:
-    if item.get("image_url"):
-      return item["image_url"]
-
-    raw_base = (getattr(self.cog, "github_raw", "") or "").strip().rstrip("/")
-    if not raw_base:
-      raw_base = (
-          f"https://raw.githubusercontent.com/{GITHUB_OWNER_REPO}/{GITHUB_BRANCH}"
-      )
-
-    name = (item.get("name") or "").strip()
-    if not name:
-      return None
-
-    slug = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
-    game = (item.get("game") or "hsr").strip().lower()
-    sec = (item.get("section") or "").strip().lower()
-
-    if game == "hsr":
-      if (
-          "cone" in sec
-          or "weapon" in sec
-          or "armament" in sec
-          or self.cat_key == "armaments"
-      ):
-        folder = "images/hsr/lightcone"
-      else:
-        folder = "images/hsr/character"
-    else:
-      folder = f"images/{game}/character"
-
-    fname = quote(f"{slug}.png")
-    return f"{raw_base}/{folder}/{fname}"
-
   def get_filtered(self) -> list[dict]:
     cache_key = (self.cat_key, self.game_filter, self.tier_filter)
     if cache_key in self._filter_cache:
       return self._filter_cache[cache_key]
 
-    if self.cat_key == "geodes":
-      base_items = [
-          {
-              "name": st["name"],
-              "game": "EVENT" if st["event_only"] else "ALL",
-              "section": "Geodes",
-              "rarity": (
-                  "Mythic"
-                  if st["min_tier"] == "Legendary"
-                  else ("Legendary" if st["min_tier"] == "Epic" else "Rare")
-              ),
-              "subtitle": f"Cost: {st['cost']:,} Coins • Min Tier: {st['min_tier']}",
-              "lore": st["desc"],
-          }
-          for st in GEODE_STONES.values()
-      ]
-    else:
-      entries = getattr(self.cog, "index_entries", None)
-      if entries:
-        if self.cat_key == "characters":
-          sec_filter = {"characters", "character", ""}
-        elif self.cat_key == "armaments":
-          sec_filter = {
-              "armaments",
-              "armament",
-              "light cones",
-              "light cone",
-              "lightcone",
-              "weapons",
-              "weapon",
-          }
-        else:
-          sec_filter = {"relics", "relic", "artifacts", "artifact", "relic sets"}
-
-        matched = [
-            e
-            for e in entries
-            if e.get("section", "Characters").strip().lower() in sec_filter
-        ]
-        base_items = matched if matched else list(entries)
-      else:
-        pool = getattr(self.cog, "artifact_pool", {})
-        base_items = [
-            {
-                "name": name,
-                "game": info.get("game", "HSR"),
-                "section": info.get("section", "Characters"),
-                "rarity": info.get("rarity", "Common"),
-                "subtitle": self._normalize_section_label(
-                    info.get("section", "Relics")
-                ),
-                "lore": f"Restorable {info.get('game', 'HSR')} entry.",
-                "local_image": info.get("local_image"),
-            }
-            for name, info in pool.items()
-        ]
-
-    if self.game_filter != "All":
-      base_items = [
-          e
-          for e in base_items
-          if (e.get("game") or "").strip().upper() == self.game_filter.upper()
-      ]
-
-    if self.tier_filter != "All":
-      base_items = [
-          e
-          for e in base_items
-          if e.get("rarity", "Common").lower() == self.tier_filter.lower()
-      ]
-
-    self._filter_cache[cache_key] = base_items
-    return base_items
+    filtered = filter_catalog_items(
+        cat_key=self.cat_key,
+        game_filter=self.game_filter,
+        tier_filter=self.tier_filter,
+        geode_stones=GEODE_STONES,
+        index_entries=getattr(self.cog, "index_entries", None),
+        artifact_pool=getattr(self.cog, "artifact_pool", None),
+    )
+    self._filter_cache[cache_key] = filtered
+    return filtered
 
   async def _apply_and_edit(self, interaction: discord.Interaction):
     await interaction.response.defer()
@@ -1132,7 +841,7 @@ class MuseumIndexView(discord.ui.View):
       btn.callback = _switch_tab
       self.add_item(btn)
 
-    # Row 1: Game selector
+    # Row 1: Game filter select
     game_options = []
     for g_code, g_label, g_emoji in self.GAME_FILTERS:
       game_options.append(
@@ -1161,7 +870,7 @@ class MuseumIndexView(discord.ui.View):
     game_select.callback = _on_game_select
     self.add_item(game_select)
 
-    # Row 2: Tier filter select
+    # Row 2: Tier filter select (Mythic -> Common)
     tier_options = []
     for t_name in self.TIER_FILTERS:
       em = "🌈" if t_name == "All" else TIER_CONFIG[t_name]["emoji"]
@@ -1179,7 +888,7 @@ class MuseumIndexView(discord.ui.View):
           )
       )
     tier_select = discord.ui.Select(
-        placeholder="Select Rarity Tier...",
+        placeholder="Select Rarity Tier (Mythic -> Common)...",
         options=tier_options,
         row=2,
     )
@@ -1325,9 +1034,7 @@ class MuseumIndexView(discord.ui.View):
     files: list[discord.File] = []
     if self.show_detail and chunk:
       cur_item = chunk[self.cursor]
-      sec_display = self._normalize_section_label(
-          cur_item.get("section", cat_title)
-      )
+      sec_display = normalize_section(cur_item.get("section", cat_title))
       embed.add_field(
           name=f"🔎 Detail: {cur_item.get('name')}",
           value=(
@@ -1338,7 +1045,7 @@ class MuseumIndexView(discord.ui.View):
           ),
           inline=False,
       )
-      found_local = _find_local_character_art(
+      found_local = find_local_character_art(
           cur_item.get("name", ""), cur_item
       )
       if found_local and os.path.exists(found_local):
@@ -1346,7 +1053,9 @@ class MuseumIndexView(discord.ui.View):
         files.append(discord.File(found_local, filename=safe_f))
         embed.set_image(url=f"attachment://{safe_f}")
       else:
-        gh_url = self._resolve_image_url(cur_item)
+        gh_url = resolve_index_image_url(
+            cur_item, cat_key=self.cat_key, cog=self.cog
+        )
         if gh_url:
           embed.set_image(url=gh_url)
 
@@ -1419,7 +1128,7 @@ class TeamView(discord.ui.View):
     return self.player
 
   def _resolve_character_image(self, name: str, info: dict) -> str | None:
-    return _find_character_art(name, info)
+    return find_character_art(name, info)
 
   def build_payload(self) -> tuple[discord.Embed, list[discord.File]]:
     player = self._refresh_player()
@@ -1482,7 +1191,7 @@ class TeamView(discord.ui.View):
         embed.set_image(url="attachment://team_banner.png")
       except Exception:
         pass
-      thumb_url = _resolve_character_art_url(
+      thumb_url = resolve_character_art_url(
           team[0], pool.get(team[0], {}), self.cog
       )
       if thumb_url:
