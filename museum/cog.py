@@ -1,3 +1,4 @@
+import copy
 from datetime import datetime, timedelta
 import os
 import random
@@ -715,11 +716,10 @@ class MuseumGame(commands.Cog):
     g_map = data.get("_cmd_aliases", {}).get(str(message.guild.id), {})
     target = g_map.get(cmd_word)
     if target:
-      message.content = f"{matched}{target}{tail}"
-      message._alias_rewritten = True
-      ctx = await self.bot.get_context(message)
-      if ctx.valid:
-        await self.bot.invoke(ctx)
+      rewritten = copy.copy(message)
+      rewritten._update({"content": f"{matched}{target}{tail}"})
+      rewritten._alias_rewritten = True
+      await self.bot.process_commands(rewritten)
 
   @commands.hybrid_command(
       name="alias",
@@ -1196,10 +1196,10 @@ class MuseumGame(commands.Cog):
     ) * (ev["multiplier"] if ev else 1.0)
     income_mult = (
         (1.0 + (b_val if b_type == "income" else 0.0))
-- (1.20 if has_radar else 1.0)
-- (1.20 if has_ledger else 1.0)
-- (1.0 + float(team_buffs.get("coin_mult", 0.0)))
-- (ev["multiplier"] if ev else 1.0)
+        * (1.20 if has_radar else 1.0)
+        * (1.20 if has_ledger else 1.0)
+        * (1.0 + float(team_buffs.get("coin_mult", 0.0)))
+        * (ev["multiplier"] if ev else 1.0)
     )
     extra_frags = (
         int(b_val) if b_type == "extra_drop" else 0
