@@ -7,6 +7,7 @@ import re
 import aiohttp
 import discord
 from discord.ext import commands, tasks
+from museum.abilities import get_team_buffs
 from museum.config import (
     ACHIEVEMENT_MAP,
     ACHIEVEMENTS,
@@ -23,6 +24,7 @@ from museum.views import (
     AchievementsView,
     MuseumIndexView,
     MuseumShopView,
+    MuseumView,
     PullBannerView,
     safe_add_fields,
 )
@@ -153,6 +155,7 @@ class MuseumGame(commands.Cog):
           "fragments": {},
           "completed": [],
           "displayed": [],
+          "team": [],
           "stones": {"rough": 1, "astral": 0, "primordial": 0},
           "owned_items": [],
           "item_toggles": {},
@@ -177,6 +180,7 @@ class MuseumGame(commands.Cog):
     p.setdefault("fragments", {})
     p.setdefault("completed", [])
     p.setdefault("displayed", [])
+    p.setdefault("team", [])
     p.setdefault("stones", {"rough": 0, "astral": 0, "primordial": 0})
     p.setdefault("owned_items", [])
     p.setdefault("item_toggles", {})
@@ -199,6 +203,11 @@ class MuseumGame(commands.Cog):
 
     return p
 
+  # --- ADDED: Team Ability Buff Helper ---
+  def _get_team_buffs(self, player: dict) -> dict:
+    team = [x for x in (player.get("team") or []) if isinstance(x, str) and x][:4]
+    return get_team_buffs(team)
+
   def _has_active_item(self, player: dict, item_id: str) -> bool:
     if item_id not in player.get("owned_items", []):
       return False
@@ -218,17 +227,21 @@ class MuseumGame(commands.Cog):
   def _compute_synergy(self, player: dict) -> float:
     displayed = player.get("displayed", [])
     if not displayed:
-      return 1.0
-    games = {
-        self.artifact_pool.get(name, {}).get("game")
-        for name in displayed
-        if self.artifact_pool.get(name, {}).get("game")
-    }
-    if len(games) >= 3:
-      return 1.50
-    if len(games) == 2:
-      return 1.25
-    return 1.0
+      base = 1.0
+    else:
+      games = {
+          self.artifact_pool.get(name, {}).get("game")
+          for name in displayed
+          if self.artifact_pool.get(name, {}).get("game")
+      }
+      if len(games) >= 3:
+        base = 1.50
+      elif len(games) == 2:
+        base = 1.25
+      else:
+        base = 1.0
+    team_buffs = self._get_team_buffs(player)
+    return round(base + float(team_buffs.get("synergy_flat", 0.0)), 2)
 
   def _auto_curate_displays(self, player: dict):
     if not self._has_active_item(player, "auto_curate"):
@@ -373,12 +386,14 @@ class MuseumGame(commands.Cog):
     player["coins"] -= cost
     ev = self._get_active_event(data)
     b_type, b_val = self._get_title_buff(player)
+    team_buffs = self._get_team_buffs(player)
     has_charm = self._has_active_item(player, "luck_charm")
     has_ledger = self._has_active_item(player, "vault_ledger")
     luck_mult = (
         1.0
         + (b_val if b_type == "luck" else 0.0)
         + (0.15 if has_charm else 0.0)
+        + float(team_buffs.get("luck_mult", 0.0))
     ) * (ev["multiplier"] if ev else 1.0)
     dup_coins = 250 if has_ledger else 100
 
@@ -895,6 +910,7 @@ class MuseumGame(commands.Cog):
     has_radar = self._has_active_item(player, "afk_radar")
     has_charm = self._has_active_item(player, "luck_charm")
     has_ledger = self._has_active_item(player, "vault_ledger")
+    team_buffs = self._get_team_buffs(player)
 
     max_hrs = 36.0 if has_radar else 24.0
     elapsed_hrs = min(
@@ -915,14 +931,18 @@ class MuseumGame(commands.Cog):
         1.0
         + (b_val if b_type == "luck" else 0.0)
         + (0.15 if has_charm else 0.0)
+        + float(team_buffs.get("luck_mult", 0.0))
     ) * (ev["multiplier"] if ev else 1.0)
     income_mult = (
         (1.0 + (b_val if b_type == "income" else 0.0))
         * (1.20 if has_radar else 1.0)
         * (1.20 if has_ledger else 1.0)
+        * (1.0 + float(team_buffs.get("coin_mult", 0.0)))
         * (ev["multiplier"] if ev else 1.0)
     )
-    extra_frags = int(b_val) if b_type == "extra_drop" else 0
+    extra_frags = (
+        int(b_val) if b_type == "extra_drop" else 0
+    ) + int(team_buffs.get("extra_drop", 0))
     dup_coins = 225 if has_ledger else 75
 
     coins_earned = int((120 + elapsed_hrs * 80 * player["dig_lv"]) * income_mult)
@@ -1058,47 +1078,13 @@ class MuseumGame(commands.Cog):
     max_slots = player["museum_lv"] + 2
     if not player["displayed"] and player["completed"]:
       player["displayed"] = player["completed"][:max_slots]
+      await self._save_data(data)
 
-    ledger_mult = 1.20 if self._has_active_item(player, "vault_ledger") else 1.0
-    synergy_mult = self._compute_synergy(player)
-    hourly_income = 0
-    disp_lines = []
-    for name in player["displayed"]:
-      info = self.artifact_pool.get(name, {})
-      r = info.get("rarity", "Common")
-      cfg = TIER_CONFIG.get(r, TIER_CONFIG["Common"])
-      hourly_income += int(
-          50 * cfg["value_bonus"] * ledger_mult * synergy_mult
-      )
-      disp_lines.append(f"{cfg['emoji']} **{name}** `[{info.get('game', 'HSR')}]`")
-
-    has_frame = self._has_active_item(player, "celestial_frame")
-    title_prefix = "✨ Astral Frame • " if has_frame else ""
-    embed = discord.Embed(
-        title=(
-            f"🏛️ {title_prefix}{ctx.author.display_name}'s Multiverse Museum"
-            f" (Lv.{player['museum_lv']})"
-        ),
-        description=(
-            f"💰 Coins: **{player['coins']:,}** | 📈 Base Rate:"
-            f" **{hourly_income:,}/hr** (Synergy: **x{synergy_mult:.2f}**)\n🎖️"
-            f" Title: `{player.get('equipped_title') or 'None'}` • Collection:"
-            f" **{len(player['completed'])}/{len(self.artifact_pool)}**\n"
-            "📖 **About Museum:** Collect **3/3 fragments** from `a dig` /"
-            " `a claim`, `a pull`, or `a crack` to restore relics. Displaying"
-            " relics from multiple games boosts Synergy (**x1.25** for 2 games,"
-            " **x1.50** for 3+ games). Upgrading Museum unlocks more display"
-            " slots (`Lv + 2`).\nCommands: `a museum upgrade` • `a museum"
-            " max` • `a museum auto`"
-        ),
-        color=discord.Color.gold() if has_frame else discord.Color.teal(),
+    view = MuseumView(
+        self, ctx.author.id, player, display_name=ctx.author.display_name
     )
-    safe_add_fields(
-        embed,
-        f"🖼️ Displayed Relics ({len(player['displayed'])}/{max_slots})",
-        disp_lines,
-    )
-    await ctx.send(embed=embed)
+    embed, files = view.build_payload()
+    await ctx.send(embed=embed, files=files, view=view)
 
   @commands.hybrid_command(
       name="index",
