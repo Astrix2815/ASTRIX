@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import json
 import os
@@ -12,6 +13,7 @@ class SaveStorage:
     self.backup_file = f"{save_file}.bak"
     self.github_token = os.getenv("GITHUB_TOKEN") or os.getenv("astrix_save")
     self.github_repo = os.getenv("GITHUB_REPO", "")
+    self.github_branch = os.getenv("GITHUB_BRANCH", "main")
 
   def normalize_player(self, raw_player: dict | None) -> dict:
     p = dict(raw_player) if isinstance(raw_player, dict) else {}
@@ -41,6 +43,47 @@ class SaveStorage:
     p["team"] = p["team"][:4]
     return p
 
+  def _normalize_loaded_dict(self, data: dict) -> dict:
+    for key, val in list(data.items()):
+      if not str(key).startswith("_") and isinstance(val, dict):
+        data[key] = self.normalize_player(val)
+    return data
+
+  async def pull_from_github(self) -> dict | None:
+    if not (self.github_token and self.github_repo):
+      return None
+    url = (
+        f"https://api.github.com/repos/{self.github_repo}/contents/{self.save_file}"
+        f"?ref={self.github_branch}"
+    )
+    headers = {
+        "Authorization": f"token {self.github_token}",
+        "Accept": "application/vnd.github.v3+json",
+    }
+    try:
+      async with aiohttp.ClientSession() as session:
+        async with session.get(url, headers=headers) as resp:
+          if resp.status == 404:
+            return None
+          if resp.status != 200:
+            txt = await resp.text()
+            print(f"[GitHub Pull Status {resp.status}]: {txt[:200]}")
+            return None
+          body = await resp.json()
+          content_b64 = body.get("content", "")
+          if not content_b64:
+            return None
+          raw_text = base64.b64decode(content_b64).decode("utf-8")
+          parsed = json.loads(raw_text)
+          if isinstance(parsed, dict):
+            normalized = self._normalize_loaded_dict(parsed)
+            with open(self.save_file, "w", encoding="utf-8") as f:
+              json.dump(normalized, f, ensure_ascii=False, indent=2)
+            return normalized
+    except Exception as e:
+      print(f"[GitHub Pull Error]: {e}")
+    return None
+
   def load(self) -> dict:
     for path in (self.save_file, self.backup_file):
       if os.path.exists(path):
@@ -48,12 +91,25 @@ class SaveStorage:
           with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
             if isinstance(data, dict):
-              for key, val in list(data.items()):
-                if not str(key).startswith("_") and isinstance(val, dict):
-                  data[key] = self.normalize_player(val)
-              return data
+              return self._normalize_loaded_dict(data)
         except Exception as e:
           print(f"[Storage Load Warning {path}]: {e}")
+
+    if self.github_token and self.github_repo:
+      try:
+        loop = asyncio.get_running_loop()
+        if loop.is_running():
+          fut = asyncio.run_coroutine_threadsafe(self.pull_from_github(), loop)
+          res = fut.result(timeout=10)
+          if isinstance(res, dict):
+            return res
+      except RuntimeError:
+        res = asyncio.run(self.pull_from_github())
+        if isinstance(res, dict):
+          return res
+      except Exception as e:
+        print(f"[Storage Sync Pull Warning]: {e}")
+
     return {}
 
   async def save(self, data: dict):
@@ -82,13 +138,15 @@ class SaveStorage:
       try:
         async with aiohttp.ClientSession() as session:
           sha = None
-          async with session.get(url, headers=headers) as resp:
+          params = {"ref": self.github_branch}
+          async with session.get(url, headers=headers, params=params) as resp:
             if resp.status == 200:
               sha = (await resp.json()).get("sha")
           encoded = base64.b64encode(serialized.encode("utf-8")).decode("utf-8")
           payload = {
               "message": "Update museum_saves.json (auto-backup)",
               "content": encoded,
+              "branch": self.github_branch,
           }
           if sha:
             payload["sha"] = sha
