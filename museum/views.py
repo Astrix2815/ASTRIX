@@ -77,7 +77,7 @@ def _build_stem_candidates(raw_name: str, slug: str) -> list[str]:
 def _find_character_art(name: str, info: dict) -> str | None:
   root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
   raw_name = (name or "").strip()
-  game = (info.get("game") or "hsr").strip().lower()
+  game = (info.get("game") or "hsr").strip().lower() if isinstance(info, dict) else "hsr"
   slug = re.sub(r"[^a-z0-9]", "", raw_name.lower())
   if not slug:
     return None
@@ -102,7 +102,7 @@ def _find_character_art(name: str, info: dict) -> str | None:
       if found:
         return found
 
-    loc_img = info.get("local_image")
+    loc_img = info.get("local_image") if isinstance(info, dict) else None
     if loc_img and os.path.exists(loc_img):
       return loc_img
 
@@ -778,7 +778,7 @@ class MuseumIndexView(discord.ui.View):
     if not name:
       return None
 
-    slug = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+    slug = re.sub(r"[^a-z0-9]", "", name.lower())
     game = (item.get("game") or "hsr").strip().lower()
     sec = (item.get("section") or "").strip().lower()
 
@@ -790,7 +790,8 @@ class MuseumIndexView(discord.ui.View):
     else:
       folder = f"images/{game}/character"
 
-    fname = quote(f"{slug}.png")
+    default_ext = ".png" if folder.endswith("lightcone") else ".jpg"
+    fname = quote(f"{slug}{default_ext}")
     return f"{raw_base}/{folder}/{fname}"
 
   def get_filtered(self) -> list[dict]:
