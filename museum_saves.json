@@ -402,7 +402,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 975789,
+    "coins": 973539,
     "museum_lv": 3,
     "dig_lv": 1,
     "fragments": {
@@ -424,7 +424,7 @@
       "Marechaussee Hunter": 1,
       "I Venture Forth to Hunt": 1,
       "Inherently Unjust Destiny": 1,
-      "Mushy Shroomy's Adventures": 1,
+      "Mushy Shroomy's Adventures": 2,
       "Long May Rainbows Adorn the Sky": 1,
       "Memory's Curtain Never Falls": 2,
       "Sigonia, the Unclaimed Desolation": 1,
@@ -435,7 +435,15 @@
       "I Am As You Behold": 1,
       "cruising-in-the-stellar-sea-full": 1,
       "Ninjutsu Inscription Dazzling Evilbreaker": 1,
-      "Subspace ASC Center": 1
+      "Subspace ASC Center": 1,
+      "Self-Enshrouded Recluse": 1,
+      "Mortenax Blade - Reforged in hellfire": 1,
+      "Reforged in Hellfire": 1,
+      "Until the Flowers Bloom Again": 1,
+      "Make Farewells More Beautiful": 1,
+      "carve-the-moon-weave-the-clouds-full": 1,
+      "Ever-Glorious Magical Girl": 1,
+      "God's Moment of Joy": 1
     },
     "completed": [
       "Today Is Another Peaceful Day",
@@ -471,7 +479,7 @@
     "dig_start": null,
     "expeditions_claimed": 1,
     "stones_cracked": 2,
-    "pity": 1,
+    "pity": 0,
     "streak": 0,
     "daily_streak": 0,
     "last_daily": null,
