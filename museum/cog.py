@@ -661,6 +661,177 @@ class MuseumGame(commands.Cog):
         f"• **Balance:** {player['coins']:,} Coins"
     )
 
+  # ==================== CUSTOM ALIAS LISTENER & COMMANDS ====================
+
+  @commands.Cog.listener()
+  async def on_message(self, message: discord.Message):
+    if message.author.bot or not message.guild:
+      return
+    prefixes = ("a ", "A ")
+    matched = next((p for p in prefixes if message.content.startswith(p)), None)
+    if not matched:
+      return
+    rest = message.content[len(matched) :].lstrip()
+    if not rest:
+      return
+    parts = rest.split(maxsplit=1)
+    cmd_word = parts[0].lower()
+    tail = f" {parts[1]}" if len(parts) > 1 else ""
+
+    data = self._load_saves()
+    g_map = data.get("_cmd_aliases", {}).get(str(message.guild.id), {})
+    target = g_map.get(cmd_word)
+    if target:
+      message.content = f"{matched}{target}{tail}"
+
+  @commands.hybrid_command(
+      name="alias",
+      aliases=["cmdalias"],
+      description="Create or manage custom command shortcuts for this server",
+  )
+  async def alias_cmd(
+      self,
+      ctx: commands.Context,
+      action: str = "",
+      shortcut: str = "",
+      *,
+      target_command: str = "",
+  ):
+    if not ctx.guild:
+      return await ctx.send("❌ Command shortcuts only work inside a server.")
+
+    data = self._load_saves()
+    all_aliases = data.setdefault("_cmd_aliases", {})
+    g_map: dict[str, str] = all_aliases.setdefault(str(ctx.guild.id), {})
+    act = action.strip().lower()
+
+    if not act or act == "list":
+      if not g_map:
+        return await ctx.send(
+            "📭 No custom command shortcuts set yet.\n"
+            "• Add one: `a alias set <shortcut> <command>` (e.g. `a alias set"
+            " pro progress`)\n"
+            "• Remove: `a alias del <shortcut>`"
+        )
+      lines = [f"• `a {k}` → `a {v}`" for k, v in sorted(g_map.items())]
+      embed = discord.Embed(
+          title="⌨️ Server Custom Command Shortcuts",
+          description="\n".join(lines),
+          color=discord.Color.blurple(),
+      )
+      return await ctx.send(embed=embed)
+
+    if (
+        not ctx.author.guild_permissions.manage_guild
+        and not await self.bot.is_owner(ctx.author)
+    ):
+      return await ctx.send(
+          "❌ You need **Manage Server** permission to edit command shortcuts."
+      )
+
+    sc = shortcut.strip().lower()
+    if act in ("set", "add"):
+      tgt = target_command.strip().lower()
+      if not sc or not tgt:
+        return await ctx.send(
+            "❌ Usage: `a alias set <shortcut> <command>` (e.g. `a alias set"
+            " pro progress`)."
+        )
+      if self.bot.get_command(sc):
+        return await ctx.send(
+            f"❌ `a {sc}` already exists as a built-in command! Pick another"
+            " shortcut."
+        )
+      base_cmd_name = tgt.split()[0]
+      if not self.bot.get_command(base_cmd_name):
+        return await ctx.send(
+            f"❌ Target command `a {base_cmd_name}` does not exist."
+        )
+      g_map[sc] = tgt
+      await self._save_data(data)
+      return await ctx.send(
+          f"✅ Shortcut saved: **`a {sc}`** → **`a {tgt}`**!"
+      )
+
+    if act in ("del", "delete", "remove"):
+      if sc not in g_map:
+        return await ctx.send(f"❌ Shortcut `a {sc}` not found.")
+      del g_map[sc]
+      await self._save_data(data)
+      return await ctx.send(f"🗑️ Removed shortcut **`a {sc}`**.")
+
+    return await ctx.send(
+        "❌ Valid actions: `list`, `set <shortcut> <command>`, `del <shortcut>`."
+    )
+
+  @commands.hybrid_command(
+      name="profile",
+      aliases=["p"],
+      description="View your full Multiverse Museum Curator Profile",
+  )
+  async def profile_cmd(
+      self, ctx: commands.Context, member: discord.Member | None = None
+  ):
+    self._sync_character_registry()
+    target = member or ctx.author
+    data = self._load_saves()
+    player = self._get_player(str(target.id), data)
+    self._evaluate_achievements(player)
+    await self._save_data(data)
+
+    total_pool = max(1, len(self.artifact_pool))
+    done_cnt = len(player.get("completed", []))
+    pct = (done_cnt / total_pool) * 100
+    synergy = self._compute_synergy(player)
+    team = [x for x in (player.get("team") or []) if isinstance(x, str)][:4]
+    team_str = ", ".join(f"`{m}`" for m in team) if team else "*Empty*"
+    st = player.get("stones", {})
+    streak_val = max(player.get("streak", 0), player.get("daily_streak", 0))
+
+    embed = discord.Embed(
+        title=f"🪪 {target.display_name}'s Curator Profile",
+        description=(
+            f"🎖️ **Title:** `{player.get('equipped_title') or 'None'}`\n"
+            f"💰 **Coins:** **{player.get('coins', 0):,}** • 🔥 **Streak:**"
+            f" **{streak_val}d**"
+        ),
+        color=discord.Color.gold(),
+    )
+    embed.set_thumbnail(url=target.display_avatar.url)
+    embed.add_field(
+        name="🏛️ Museum & Excavation",
+        value=(
+            f"• **Museum Level:** `Lv.{player.get('museum_lv', 1)}`"
+            f" ({len(player.get('displayed', []))}/{player.get('museum_lv', 1) + 2}"
+            " slots)\n"
+            f"• **Excavation Level:** `Lv.{player.get('dig_lv', 1)}`"
+            f" ({player.get('expeditions_claimed', 0)} claimed)\n"
+            f"• **Synergy Bonus:** `x{synergy:.2f}`"
+        ),
+        inline=True,
+    )
+    embed.add_field(
+        name="📚 Collection & Milestones",
+        value=(
+            f"• **Restored:** **{done_cnt}/{total_pool}** (`{pct:.1f}%`)\n"
+            f"• **In-Progress:** **{len(player.get('fragments', {}))}**"
+            " fragments\n"
+            f"• **Achievements:** **{len(player.get('achievements', []))}**"
+            f"/{len(ACHIEVEMENTS)}"
+        ),
+        inline=True,
+    )
+    embed.add_field(
+        name="👥 Active Team & Geodes",
+        value=(
+            f"• **Team:** {team_str}\n"
+            f"• **Geodes:** 🪨 `{st.get('rough', 0)}` • 💎"
+            f" `{st.get('astral', 0)}` • 🌟 `{st.get('primordial', 0)}`"
+        ),
+        inline=False,
+    )
+    await ctx.send(embed=embed)
+
   # ==================== MUSEUM OWNER / ADMIN COMMANDS ====================
 
   @commands.command(name="admin_unlock_all", hidden=True)
