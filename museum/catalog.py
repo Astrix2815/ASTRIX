@@ -2,7 +2,14 @@ import glob
 import json
 import os
 import re
+from urllib.parse import quote
+from urllib.request import urlopen
 from museum.config import TIER_ORDER
+
+GITHUB_OWNER_REPO = "chillchill1825-png/ASTRIX"
+GITHUB_BRANCH = "main"
+SUPPORTED_IMAGE_EXTS = (".jpg", ".png", ".webp", ".jpeg")
+SUPPORTED_GAMES = ["HSR", "GI", "WUWA", "ZZZ", "AE"]
 
 POPULARITY_TIERS = {
     "Mythic": {
@@ -914,6 +921,27 @@ def norm_key(text: str) -> str:
   return re.sub(r"[^a-z0-9]", "", text.lower())
 
 
+def normalize_section(raw_section: str) -> str:
+  sec = (raw_section or "").strip().lower()
+  if sec in {
+      "armaments",
+      "armament",
+      "light cones",
+      "light cone",
+      "lightcone",
+      "weapons",
+      "weapon",
+      "w-engine",
+      "wengine",
+  }:
+    return "Armaments"
+  if sec in {"relics", "relic", "artifacts", "artifact", "relic sets"}:
+    return "Relics"
+  if sec in {"geodes", "geode"}:
+    return "Geodes"
+  return "Characters"
+
+
 def infer_rarity(slug: str, raw_rarity=None) -> str:
   s = slug.lower()
   for tier in reversed(TIER_ORDER):
@@ -931,11 +959,279 @@ def _project_root() -> str:
 
 
 def _weapon_section_for_game(game_code: str) -> str:
-  return "Light Cones" if game_code.upper() == "HSR" else "Weapons"
+  return "Armaments"
 
 
 def _relic_section_for_game(game_code: str) -> str:
-  return "Relics" if game_code.upper() == "HSR" else "Artifacts"
+  return "Relics"
+
+
+def scan_dir_for_slug(
+    folder: str, slug: str, skip_dirs: set[str] | None = None
+) -> str | None:
+  if not folder or not os.path.isdir(folder):
+    return None
+  skips = {d.lower() for d in (skip_dirs or set())}
+  for dirpath, dirnames, filenames in os.walk(folder):
+    dirnames[:] = [d for d in dirnames if d.lower() not in skips]
+    for fname in sorted(filenames, key=lambda s: s.lower()):
+      if fname.startswith("."):
+        continue
+      stem, ext = os.path.splitext(fname)
+      if ext.lower() in SUPPORTED_IMAGE_EXTS:
+        if re.sub(r"[^a-z0-9]", "", stem.lower()) == slug:
+          return os.path.join(dirpath, fname)
+  return None
+
+
+def build_stem_candidates(raw_name: str, slug: str) -> list[str]:
+  clean_parts = re.findall(r"[A-Za-z0-9]+", raw_name or "")
+  pascal = "".join(p[:1].upper() + p[1:] for p in clean_parts)
+  camel = "".join(p.capitalize() for p in clean_parts)
+  compact = "".join(clean_parts)
+  candidates: list[str] = []
+  for item in (slug, compact, pascal, camel, (raw_name or "").strip()):
+    if item and item not in candidates:
+      candidates.append(item)
+  return candidates
+
+
+def _candidate_games(info: dict | None) -> list[str]:
+  game = (
+      (info.get("game") or "hsr").strip().lower()
+      if isinstance(info, dict)
+      else "hsr"
+  )
+  ordered: list[str] = []
+  for g in (game, "hsr", "gi", "wuwa", "zzz", "ae"):
+    if g and g not in ordered:
+      ordered.append(g)
+  return ordered
+
+
+def find_local_character_art(name: str, info: dict | None = None) -> str | None:
+  root_dir = _project_root()
+  raw_name = (name or "").strip()
+  slug = re.sub(r"[^a-z0-9]", "", raw_name.lower())
+  if not slug:
+    return None
+
+  games_to_try = _candidate_games(info)
+  for g in games_to_try:
+    char_dirs: list[str] = []
+    fallback_dirs: list[str] = []
+    for base in (root_dir, os.getcwd()):
+      char_dirs.append(os.path.join(base, "images", g, "character"))
+      fallback_dirs.append(os.path.join(base, "images", g))
+      fallback_dirs.append(os.path.join(base, g))
+
+    for folder in char_dirs:
+      found = scan_dir_for_slug(
+          folder,
+          slug,
+          skip_dirs={"lightcone", "light_cones", "weapons", "armaments"},
+      )
+      if found:
+        return found
+
+    loc_img = info.get("local_image") if isinstance(info, dict) else None
+    if loc_img and os.path.exists(loc_img):
+      return loc_img
+
+    for folder in fallback_dirs:
+      found = scan_dir_for_slug(
+          folder,
+          slug,
+          skip_dirs={
+              "lightcone",
+              "light_cones",
+              "weapons",
+              "armaments",
+              "character",
+          },
+      )
+      if found:
+        return found
+
+  cache_dir = "/tmp/astrix_char_cache"
+  if os.path.isdir(cache_dir):
+    for g in games_to_try:
+      for ext in SUPPORTED_IMAGE_EXTS:
+        cached_path = os.path.join(cache_dir, f"{g}_{slug}{ext}")
+        if os.path.exists(cached_path) and os.path.getsize(cached_path) > 0:
+          return cached_path
+
+  return None
+
+
+def find_character_art(name: str, info: dict | None = None) -> str | None:
+  local_hit = find_local_character_art(name, info)
+  if local_hit:
+    return local_hit
+
+  raw_name = (name or "").strip()
+  slug = re.sub(r"[^a-z0-9]", "", raw_name.lower())
+  if not slug:
+    return None
+
+  games_to_try = _candidate_games(info)
+  cache_dir = "/tmp/astrix_char_cache"
+  os.makedirs(cache_dir, exist_ok=True)
+
+  raw_base = (
+      f"https://raw.githubusercontent.com/{GITHUB_OWNER_REPO}/{GITHUB_BRANCH}"
+  )
+  stem_candidates = build_stem_candidates(raw_name, slug)
+  for g in games_to_try:
+    for stem in stem_candidates:
+      for ext in SUPPORTED_IMAGE_EXTS:
+        url = f"{raw_base}/images/{g}/character/{quote(stem + ext)}"
+        try:
+          with urlopen(url, timeout=2.5) as resp:
+            if resp.status == 200:
+              data = resp.read()
+              if data:
+                cached_path = os.path.join(cache_dir, f"{g}_{slug}{ext}")
+                with open(cached_path, "wb") as f:
+                  f.write(data)
+                return cached_path
+        except Exception:
+          continue
+
+  return None
+
+
+def resolve_character_art_url(
+    name: str, info: dict | None = None, cog=None
+) -> str | None:
+  if isinstance(info, dict) and info.get("image_url"):
+    return info["image_url"]
+
+  raw_base = (getattr(cog, "github_raw", "") or "").strip().rstrip("/")
+  if not raw_base:
+    raw_base = (
+        f"https://raw.githubusercontent.com/{GITHUB_OWNER_REPO}/{GITHUB_BRANCH}"
+    )
+
+  raw_name = (name or "").strip()
+  slug = re.sub(r"[^a-z0-9]", "", raw_name.lower())
+  if not slug:
+    return None
+
+  game = (
+      (info.get("game") or "hsr").strip().lower()
+      if isinstance(info, dict)
+      else "hsr"
+  )
+  return f"{raw_base}/images/{game}/character/{quote(slug + '.png')}"
+
+
+def resolve_index_image_url(
+    item: dict, cat_key: str = "characters", cog=None
+) -> str | None:
+  if item.get("image_url"):
+    return item["image_url"]
+
+  raw_base = (getattr(cog, "github_raw", "") or "").strip().rstrip("/")
+  if not raw_base:
+    raw_base = (
+        f"https://raw.githubusercontent.com/{GITHUB_OWNER_REPO}/{GITHUB_BRANCH}"
+    )
+
+  name = (item.get("name") or "").strip()
+  if not name:
+    return None
+
+  slug = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+  game = (item.get("game") or "hsr").strip().lower()
+  sec = normalize_section(item.get("section") or "")
+
+  if game == "hsr":
+    if sec == "Armaments" or cat_key == "armaments":
+      folder = "images/hsr/lightcone"
+    else:
+      folder = "images/hsr/character"
+  else:
+    folder = f"images/{game}/character"
+
+  return f"{raw_base}/{folder}/{quote(slug + '.png')}"
+
+
+def filter_catalog_items(
+    *,
+    cat_key: str,
+    game_filter: str = "All",
+    tier_filter: str = "All",
+    geode_stones: dict | None = None,
+    index_entries: list[dict] | None = None,
+    artifact_pool: dict | None = None,
+) -> list[dict]:
+  if cat_key == "geodes":
+    stones = geode_stones or {}
+    base_items = [
+        {
+            "name": st["name"],
+            "game": "EVENT" if st.get("event_only") else "ALL",
+            "section": "Geodes",
+            "rarity": (
+                "Mythic"
+                if st.get("min_tier") == "Legendary"
+                else ("Legendary" if st.get("min_tier") == "Epic" else "Rare")
+            ),
+            "subtitle": (
+                f"Cost: {int(st.get('cost', 0)):,} Coins • Min Tier:"
+                f" {st.get('min_tier', 'Common')}"
+            ),
+            "lore": st.get("desc", ""),
+        }
+        for st in stones.values()
+    ]
+  elif index_entries:
+    if cat_key == "characters":
+      target_sec = "Characters"
+    elif cat_key == "armaments":
+      target_sec = "Armaments"
+    else:
+      target_sec = "Relics"
+
+    matched = [
+        e
+        for e in index_entries
+        if normalize_section(e.get("section", "Characters")) == target_sec
+    ]
+    base_items = matched if matched else list(index_entries)
+  else:
+    pool = artifact_pool or {}
+    base_items = [
+        {
+            "name": name,
+            "game": info.get("game", "HSR"),
+            "section": normalize_section(info.get("section", "Relics")),
+            "rarity": info.get("rarity", "Common"),
+            "subtitle": normalize_section(info.get("section", "Relics")),
+            "lore": f"Restorable {info.get('game', 'HSR')} entry.",
+            "local_image": info.get("local_image"),
+        }
+        for name, info in pool.items()
+    ]
+
+  if game_filter and game_filter != "All":
+    target_game = game_filter.strip().upper()
+    base_items = [
+        e
+        for e in base_items
+        if (e.get("game") or "").strip().upper() == target_game
+    ]
+
+  if tier_filter and tier_filter != "All":
+    target_tier = tier_filter.strip().lower()
+    base_items = [
+        e
+        for e in base_items
+        if (e.get("rarity") or "Common").strip().lower() == target_tier
+    ]
+
+  return base_items
 
 
 def build_image_index() -> dict[tuple[str, str], str]:
@@ -1072,7 +1368,7 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
             "section": s_sec,
             "rarity": s_rarity,
             "owners": [cname],
-            "lore": f"{s_sec[:-1]} set equipped by {cname}.",
+            "lore": f"Relic set equipped by {cname}.",
             "local_image": find_local_image(
                 img_map, game, s, folder_hint="relic"
             ),
@@ -1155,7 +1451,7 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
                 "section": s_sec,
                 "rarity": "Epic",
                 "owners": [cname],
-                "lore": f"{s_sec[:-1]} set from {g_code}.",
+                "lore": f"Relic set from {g_code}.",
                 "local_image": find_local_image(
                     img_map, g_code, sname, folder_hint="relic"
                 ),
@@ -1178,6 +1474,7 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
           "weapon",
           "weapons",
           "wengine",
+          "armaments",
       ):
         g_code = parts[0].upper()
         w_sec = _weapon_section_for_game(g_code)
