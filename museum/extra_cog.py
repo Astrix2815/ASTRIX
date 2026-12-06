@@ -48,10 +48,12 @@ class ExtraMuseumCommands(commands.Cog):
     stones = player.get("stones", {})
     owned = player.get("owned_items", [])
     team = [x for x in (player.get("team") or []) if x]
+    title = player.get("equipped_title") or "None"
     await ctx.send(
-        f"📌 **{ctx.author.display_name} Quick Stats**\n"
-        f"• Museum: **Lv.{player.get('museum_lv', 1)}** | Dig:"
-        f" **Lv.{player.get('dig_lv', 1)}**\n"
+        f"📌 **{ctx.author.display_name} Quick Stats** *(Tip: use `a p` for full"
+        f" profile)*\n"
+        f"• Title: `{title}` • Museum: **Lv.{player.get('museum_lv', 1)}** |"
+        f" Dig: **Lv.{player.get('dig_lv', 1)}**\n"
         f"• Completed: **{len(player.get('completed', []))}** | Team:"
         f" **{len(team)}/4** | Stones: 🪨{stones.get('rough', 0)} /"
         f" 💎{stones.get('astral', 0)} / 🌟{stones.get('primordial', 0)}\n"
