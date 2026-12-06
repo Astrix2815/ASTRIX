@@ -736,6 +736,8 @@ class HelpMenuView(discord.ui.View):
               " leaderboards\n"
               "• `a bal` / `/balance` — Check Coins, active Title, Geodes &"
               " cooldowns\n"
+              "• `a cooldowns` / `a cd` / `/cooldowns` — View active events &"
+              " cooldown timers\n"
               "• `a daily` / `/daily` — Claim daily Coins & streak bonus\n"
               "• `a vote` / `/vote` — Vote & claim Supply Crate (12h cooldown)"
           ),
@@ -762,8 +764,8 @@ class HelpMenuView(discord.ui.View):
             "`a profile` (`a p`) • `a start` • `a dig` • `a claim` • `a"
             " museum` • `a team` (`equip` / `unequip`) • `a shop` • `a"
             " event`\n`a crack` • `a pull` • `a index` • `a progress` (`a"
-            " pro`) • `a inv` • `a ach`\n`a top` • `a bal` • `a daily` • `a"
-            " vote`"
+            " pro`) • `a inv` • `a ach`\n`a top` • `a bal` • `a cd` • `a"
+            " daily` • `a vote`"
         ),
         inline=False,
     )
