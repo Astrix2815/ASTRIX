@@ -5,7 +5,11 @@ import random
 import re
 import discord
 from discord.ext import commands, tasks
-from museum.abilities import compute_team_loadout_buffs, get_team_buffs
+from museum.abilities import (
+    compute_team_loadout_buffs,
+    format_character_display_name,
+    get_team_buffs,
+)
 from museum.config import (
     ACHIEVEMENT_MAP,
     ACHIEVEMENTS,
@@ -32,6 +36,26 @@ try:
   from museum.catalog import build_registry
 except Exception:
   build_registry = None
+
+CHARACTER_ALIASES: dict[str, str] = {
+    "sw999": "Silver Wolf Lv.999",
+    "silverwolflv999": "Silver Wolf Lv.999",
+    "danhengil": "Dan Heng • Imbibitor Lunae",
+    "danhengpt": "Dan Heng • Permansor Terrae",
+    "himekonova": "Himeko • Nova",
+    "robinsummer": "Robin • Summeretto",
+    "waveflair": "Aventurine • Waveflair",
+    "theherta": "The Herta",
+    "janedoe": "Jane Doe",
+    "zhuyuan": "Zhu Yuan",
+    "mblade": "Mortenax Blade",
+    "sparxie": "Sparxie",
+    "hyacine": "Hyacine",
+}
+
+
+def _norm_slug(text: str) -> str:
+  return re.sub(r"[^a-z0-9]", "", (text or "").strip().lower())
 
 
 def _default_registry() -> tuple[dict[str, dict], list[dict]]:
@@ -204,13 +228,25 @@ class MuseumGame(commands.Cog):
 
     return p
 
+  def _is_completed_item(self, player: dict, item_name: str) -> bool:
+    target_norm = _norm_slug(item_name)
+    for x in player.get("completed") or []:
+      if isinstance(x, str) and (x == item_name or _norm_slug(x) == target_norm):
+        return True
+    return False
+
   def _find_pool_entry(
       self, query: str, allowed_sections: set[str] | None = None
   ) -> tuple[str | None, dict]:
     q = (query or "").strip().lower()
     if not q:
       return None, {}
-    q_norm = re.sub(r"[^a-z0-9]", "", q)
+    q_norm = _norm_slug(q)
+
+    aliased = CHARACTER_ALIASES.get(q_norm)
+    search_terms = [q]
+    if aliased:
+      search_terms.insert(0, aliased.lower())
 
     candidates = []
     for name, info in self.artifact_pool.items():
@@ -220,39 +256,64 @@ class MuseumGame(commands.Cog):
       candidates.append((name, info))
 
     # 1. Exact match
-    for name, info in candidates:
-      if name.lower() == q or re.sub(r"[^a-z0-9]", "", name.lower()) == q_norm:
-        return name, info
+    for term in search_terms:
+      t_norm = _norm_slug(term)
+      for name, info in candidates:
+        if name.lower() == term or _norm_slug(name) == t_norm:
+          return name, info
 
     # 2. Prefix match
-    for name, info in candidates:
-      if name.lower().startswith(q) or re.sub(
-          r"[^a-z0-9]", "", name.lower()
-      ).startswith(q_norm):
-        return name, info
+    for term in search_terms:
+      t_norm = _norm_slug(term)
+      for name, info in candidates:
+        if name.lower().startswith(term) or _norm_slug(name).startswith(t_norm):
+          return name, info
 
     # 3. Substring match
-    for name, info in candidates:
-      if q in name.lower() or (
-          q_norm and q_norm in re.sub(r"[^a-z0-9]", "", name.lower())
-      ):
-        return name, info
+    for term in search_terms:
+      t_norm = _norm_slug(term)
+      for name, info in candidates:
+        if term in name.lower() or (t_norm and t_norm in _norm_slug(name)):
+          return name, info
+
+    # 4. Fallback for known character aliases/overrides
+    if not allowed_sections or "characters" in allowed_sections:
+      resolved = aliased or (
+          format_character_display_name(query)
+          if _norm_slug(query) in CHARACTER_ALIASES
+          else None
+      )
+      if resolved:
+        fallback_info = {
+            "game": "HSR",
+            "rarity": "Mythic" if q_norm == "sw999" else "Legendary",
+            "section": "Characters",
+        }
+        self.artifact_pool.setdefault(resolved, fallback_info)
+        return resolved, fallback_info
 
     return None, {}
 
   def get_unlocked_characters(self, player: dict) -> list[str]:
     self._sync_character_registry()
-    completed = [x for x in (player.get("completed") or []) if isinstance(x, str)]
+    completed = [
+        x for x in (player.get("completed") or []) if isinstance(x, str)
+    ]
     chars = []
     for name in completed:
       sec = str(self.artifact_pool.get(name, {}).get("section") or "").lower()
-      if sec == "characters" and name not in chars:
-        chars.append(name)
+      disp = format_character_display_name(name)
+      if (
+          sec == "characters" or _norm_slug(name) in CHARACTER_ALIASES
+      ) and disp not in chars:
+        chars.append(disp)
     return chars
 
   def get_unlocked_armaments(self, player: dict) -> list[str]:
     self._sync_character_registry()
-    completed = [x for x in (player.get("completed") or []) if isinstance(x, str)]
+    completed = [
+        x for x in (player.get("completed") or []) if isinstance(x, str)
+    ]
     arm_secs = {
         "armaments",
         "weapons",
@@ -909,12 +970,14 @@ class MuseumGame(commands.Cog):
       char_name, _ = self._find_pool_entry(arg2, {"characters"})
       if not char_name:
         return await ctx.send(f"❌ Unknown character `{arg2}`.")
-      if char_name not in player.get("completed", []):
+      if not self._is_completed_item(player, char_name):
         return await ctx.send(
             f"❌ You haven't restored **{char_name}** (`3/3`) yet!"
         )
       team = [
-          x for x in (player.get("team") or []) if isinstance(x, str) and x
+          format_character_display_name(x)
+          for x in (player.get("team") or [])
+          if isinstance(x, str) and x
       ][:4]
       while len(team) <= slot_idx:
         team.append("")
@@ -942,7 +1005,7 @@ class MuseumGame(commands.Cog):
       char_name, _ = self._find_pool_entry(c_part, {"characters"})
       if not char_name:
         return await ctx.send(f"❌ Unknown character `{c_part}`.")
-      if char_name not in player.get("completed", []):
+      if not self._is_completed_item(player, char_name):
         return await ctx.send(
             f"❌ You haven't restored **{char_name}** (`3/3`) yet!"
         )
@@ -960,7 +1023,7 @@ class MuseumGame(commands.Cog):
       arm_name, _ = self._find_pool_entry(w_part, arm_secs)
       if not arm_name:
         return await ctx.send(f"❌ Unknown armament `{w_part}`.")
-      if arm_name not in player.get("completed", []):
+      if not self._is_completed_item(player, arm_name):
         return await ctx.send(
             f"❌ You haven't restored **{arm_name}** (`3/3`) yet!"
         )
@@ -976,16 +1039,20 @@ class MuseumGame(commands.Cog):
       if not target_raw:
         return await ctx.send("❌ Usage: `a team unequip <character>`.")
       char_name, _ = self._find_pool_entry(target_raw, {"characters"})
-      key = char_name or target_raw
+      display_target = char_name or format_character_display_name(target_raw)
+      target_norm = _norm_slug(display_target)
       eq = player.get("equipped_armaments") or {}
-      removed = eq.pop(key, None) or eq.pop(key.lower(), None)
+      matched_key = next(
+          (k for k in list(eq.keys()) if _norm_slug(k) == target_norm), None
+      )
+      removed = eq.pop(matched_key) if matched_key else None
       await self._save_data(data)
       if removed:
         return await ctx.send(
-            f"🔓 Unequipped **{removed}** from **{char_name or target_raw}**."
+            f"🔓 Unequipped **{removed}** from **{display_target}**."
         )
       return await ctx.send(
-          f"ℹ️ No armament equipped on **{char_name or target_raw}**."
+          f"ℹ️ No armament equipped on **{display_target}**."
       )
 
     if act == "clear":
@@ -1018,8 +1085,12 @@ class MuseumGame(commands.Cog):
     done_cnt = len(player.get("completed", []))
     pct = (done_cnt / total_pool) * 100
     synergy = self._compute_synergy(player)
-    team = [x for x in (player.get("team") or []) if isinstance(x, str)][:4]
-    team_str = ", ".join(f"`{m}`" for m in team) if team else "*Empty*"
+    team = [
+        format_character_display_name(x)
+        for x in (player.get("team") or [])
+        if isinstance(x, str) and x
+    ][:4]
+    team_str = ", ".join(f"**{m}**" for m in team) if team else "*Empty*"
     st = player.get("stones", {})
     streak_val = max(player.get("streak", 0), player.get("daily_streak", 0))
 
@@ -1152,11 +1223,9 @@ class MuseumGame(commands.Cog):
       else:
         extra = f" *(already owns {SHOP_ITEMS[key]['name']})*"
     elif item_text.strip():
-      match = next(
-          (k for k in self.artifact_pool if key in k.lower()), None
-      )
+      match, _ = self._find_pool_entry(item_text)
       if match:
-        if match not in player["completed"]:
+        if not self._is_completed_item(player, match):
           player["completed"].append(match)
           self._auto_curate_displays(player)
           extra = f" + **{match}**"
