@@ -402,12 +402,13 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 500,
+    "coins": 250,
     "museum_lv": 1,
     "dig_lv": 1,
     "fragments": {
       "Memories of the Past": 1,
-      "resolution-shines-as-pearls-of-sweat-full": 1
+      "resolution-shines-as-pearls-of-sweat-full": 1,
+      "Variation": 1
     },
     "completed": [],
     "displayed": [],
