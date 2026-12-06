@@ -402,7 +402,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 983900,
+    "coins": 984739,
     "museum_lv": 3,
     "dig_lv": 1,
     "fragments": {
@@ -410,13 +410,15 @@
       "resolution-shines-as-pearls-of-sweat-full": 1,
       "Variation": 1,
       "Today Is Another Peaceful Day": 1,
-      "Sweat Now, Cry Less": 1
+      "Sweat Now, Cry Less": 1,
+      "Serpent Spine": 1,
+      "Life Should Be Cast to Flames": 1
     },
     "completed": [],
     "displayed": [],
     "team": [],
     "stones": {
-      "rough": 0,
+      "rough": 1,
       "astral": 0,
       "primordial": 0
     },
@@ -436,9 +438,9 @@
       "tycoon_10k"
     ],
     "equipped_title": "Curator",
-    "expedition_end": "2026-12-06T03:57:05.345360",
-    "dig_start": "2026-12-06T03:57:05.345360",
-    "expeditions_claimed": 0,
+    "expedition_end": null,
+    "dig_start": null,
+    "expeditions_claimed": 1,
     "stones_cracked": 1,
     "pity": 1,
     "streak": 0,
