@@ -13,6 +13,34 @@ class SaveStorage:
     self.github_token = os.getenv("GITHUB_TOKEN") or os.getenv("astrix_save")
     self.github_repo = os.getenv("GITHUB_REPO", "")
 
+  def normalize_player(self, raw_player: dict | None) -> dict:
+    p = dict(raw_player) if isinstance(raw_player, dict) else {}
+    p.setdefault("coins", 500)
+    p.setdefault("museum_lv", 1)
+    p.setdefault("dig_lv", 1)
+    p.setdefault("dig_start", None)
+    p.setdefault("started", False)
+    p.setdefault("last_daily", None)
+    p.setdefault("daily_streak", 0)
+    p.setdefault("last_vote", None)
+    p.setdefault("fragments", {})
+    p.setdefault("completed", [])
+    p.setdefault("displayed", [])
+    p.setdefault("team", [])  # Danh sách slug/tên nhân vật tối đa 4 slot
+    p.setdefault("achievements", [])
+    p.setdefault("equipped_title", None)
+
+    stats = dict(p.get("stats") or {})
+    stats.setdefault("expeditions_claimed", 0)
+    stats.setdefault("gacha_pulls", 0)
+    stats.setdefault("pity_epic", 0)
+    p["stats"] = stats
+
+    if not isinstance(p["team"], list):
+      p["team"] = []
+    p["team"] = p["team"][:4]
+    return p
+
   def load(self) -> dict:
     for path in (self.save_file, self.backup_file):
       if os.path.exists(path):
@@ -20,6 +48,9 @@ class SaveStorage:
           with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
             if isinstance(data, dict):
+              for key, val in list(data.items()):
+                if not str(key).startswith("_") and isinstance(val, dict):
+                  data[key] = self.normalize_player(val)
               return data
         except Exception as e:
           print(f"[Storage Load Warning {path}]: {e}")
