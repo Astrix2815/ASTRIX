@@ -4,6 +4,7 @@ import discord
 from museum.abilities import (
     compute_team_loadout_buffs,
     evaluate_slot_loadout,
+    format_character_display_name,
     get_character_ability,
     render_team_banner,
 )
@@ -23,6 +24,22 @@ from museum.config import (
     TIER_CONFIG,
     TIER_ORDER,
 )
+
+DEFAULT_FALLBACK_CHARACTERS = [
+    "Silver Wolf Lv.999",
+    "Firefly",
+    "Acheron",
+    "Sunday",
+    "Robin",
+    "Saber",
+    "Castorice",
+    "Phainon",
+    "Sparxie",
+    "Hyacine",
+    "Furina",
+    "Shorekeeper",
+    "Miyabi",
+]
 
 
 def safe_add_fields(
@@ -142,7 +159,11 @@ class MuseumView(discord.ui.View):
     displayed = [
         x for x in (player.get("displayed") or []) if isinstance(x, str)
     ][:max_slots]
-    team = [x for x in (player.get("team") or []) if isinstance(x, str)][:4]
+    team = [
+        format_character_display_name(x)
+        for x in (player.get("team") or [])
+        if isinstance(x, str) and x
+    ][:4]
 
     synergy = (
         self.cog._compute_synergy(player)
@@ -211,12 +232,13 @@ class MuseumView(discord.ui.View):
         banner_entries.append({"empty": True})
 
     if team_buffs:
+      syn_val = float(team_buffs.get("synergy_flat", 0.0))
+      syn_str = f"+{syn_val:.2f}x" if syn_val > 0 else "0.00x (Base)"
       team_lines.append(
           "📊 **Total Team Buffs:** Coin"
           f" `+{team_buffs.get('coin_mult', 0.0) * 100:.1f}%` • Luck"
           f" `+{team_buffs.get('luck_mult', 0.0) * 100:.1f}%` • Synergy"
-          f" `+{team_buffs.get('synergy_flat', 0.0):.2f}x` • Extra Drop"
-          f" `+{team_buffs.get('extra_drop', 0)}`"
+          f" `{syn_str}` • Extra Drop `+{team_buffs.get('extra_drop', 0)}`"
       )
     safe_add_fields(embed, "👥 Active Team (4 Slots)", team_lines)
 
@@ -1137,6 +1159,41 @@ class TeamView(discord.ui.View):
   def _resolve_character_image(self, name: str, info: dict) -> str | None:
     return find_character_art(name, info)
 
+  def _get_character_choices(self) -> list[str]:
+    pool = getattr(self.cog, "artifact_pool", {}) or {}
+    completed = [
+        x for x in (self.player.get("completed") or []) if isinstance(x, str)
+    ]
+    out: list[str] = []
+
+    for name in completed:
+      sec = str((pool.get(name) or {}).get("section") or "").lower()
+      disp = format_character_display_name(name)
+      if sec == "characters" and disp not in out:
+        out.append(disp)
+
+    # Ensure already-equipped characters are selectable too
+    for m in self.player.get("team") or []:
+      if isinstance(m, str) and m.strip():
+        disp = format_character_display_name(m.strip())
+        if disp not in out:
+          out.append(disp)
+
+    # Fallback if completed list doesn't yet contain characters
+    if not out:
+      for name, info in pool.items():
+        if str((info or {}).get("section") or "").lower() == "characters":
+          disp = format_character_display_name(name)
+          if disp not in out:
+            out.append(disp)
+          if len(out) >= 20:
+            break
+
+    if not out:
+      out = list(DEFAULT_FALLBACK_CHARACTERS)
+
+    return out
+
   def _get_unlocked_by_sections(self, sections: set[str]) -> list[str]:
     pool = getattr(self.cog, "artifact_pool", {}) or {}
     completed = [
@@ -1153,7 +1210,7 @@ class TeamView(discord.ui.View):
     if 0 <= idx < len(team):
       val = team[idx]
       if isinstance(val, str) and val.strip():
-        return val.strip()
+        return format_character_display_name(val.strip())
     return None
 
   def _get_equipped_for_member(
@@ -1171,7 +1228,9 @@ class TeamView(discord.ui.View):
   def _rebuild_controls(self):
     self.clear_items()
     team = [
-        x for x in (self.player.get("team") or []) if isinstance(x, str) and x
+        format_character_display_name(x)
+        for x in (self.player.get("team") or [])
+        if isinstance(x, str) and x
     ][:4]
     self.selected_slot = max(0, min(3, int(self.selected_slot)))
     active_member = self._get_slot_member(team, self.selected_slot)
@@ -1208,7 +1267,7 @@ class TeamView(discord.ui.View):
     self.add_item(slot_select)
 
     # Row 1: Character selector for active slot
-    unlocked_chars = self._get_unlocked_by_sections({"characters"})
+    char_choices = self._get_character_choices()
     char_opts = [
         discord.SelectOption(
             label="[Empty Slot]",
@@ -1217,7 +1276,7 @@ class TeamView(discord.ui.View):
             default=(active_member is None),
         )
     ]
-    for cname in unlocked_chars[:24]:
+    for cname in char_choices[:24]:
       char_opts.append(
           discord.SelectOption(
               label=cname[:100],
@@ -1244,7 +1303,9 @@ class TeamView(discord.ui.View):
       data = self.cog._load_saves()
       player = self.cog._get_player(self.uid, data)
       cur_team = [
-          x for x in (player.get("team") or []) if isinstance(x, str) and x
+          format_character_display_name(x)
+          for x in (player.get("team") or [])
+          if isinstance(x, str) and x
       ][:4]
       while len(cur_team) < 4:
         cur_team.append("")
@@ -1302,7 +1363,8 @@ class TeamView(discord.ui.View):
       )
     arm_select = discord.ui.Select(
         placeholder=(
-            f"3) Equip Armament -> {active_member or f'Slot {self.selected_slot + 1}'}..."
+            "3) Equip Armament ->"
+            f" {active_member or f'Slot {self.selected_slot + 1}'}..."
         ),
         options=arm_opts,
         disabled=(active_member is None),
@@ -1315,7 +1377,9 @@ class TeamView(discord.ui.View):
       data = self.cog._load_saves()
       player = self.cog._get_player(self.uid, data)
       cur_team = [
-          x for x in (player.get("team") or []) if isinstance(x, str) and x
+          format_character_display_name(x)
+          for x in (player.get("team") or [])
+          if isinstance(x, str) and x
       ][:4]
       member = self._get_slot_member(cur_team, self.selected_slot)
       if not member:
@@ -1360,7 +1424,9 @@ class TeamView(discord.ui.View):
     player = self._refresh_player()
     pool = getattr(self.cog, "artifact_pool", {}) or {}
     team = [
-        x for x in (player.get("team") or []) if isinstance(x, str) and x
+        format_character_display_name(x)
+        for x in (player.get("team") or [])
+        if isinstance(x, str) and x
     ][:4]
     eq_map = (
         player.get("equipped_armaments")
@@ -1368,12 +1434,18 @@ class TeamView(discord.ui.View):
         else {}
     )
     team_buffs = compute_team_loadout_buffs(team, eq_map)
+    total_synergy = (
+        self.cog._compute_synergy(player)
+        if hasattr(self.cog, "_compute_synergy")
+        else 1.0
+    )
 
     embed = discord.Embed(
         title=f"👥 {self.display_name}'s Active Team (4 Slots)",
         description=(
-            f"Editing **Slot {self.selected_slot + 1}** • Use dropdowns below"
-            " or `a team set <1-4> <char>` / `a team equip <char> | <arm>`."
+            f"Editing **Slot {self.selected_slot + 1}** • ✨ Synergy:"
+            f" **x{total_synergy:.2f}** • Use dropdowns below or `a team set"
+            " <1-4> <char>`."
         ),
         color=discord.Color.blurple(),
     )
@@ -1411,12 +1483,13 @@ class TeamView(discord.ui.View):
         banner_entries.append({"empty": True})
 
     if team_buffs:
+      syn_bonus = float(team_buffs.get("synergy_flat", 0.0))
+      syn_bonus_txt = f"+{syn_bonus:.2f}x" if syn_bonus > 0 else "0.00x"
       lines.append(
           "📊 **Total Team Buffs:** Coin"
           f" `+{team_buffs.get('coin_mult', 0.0) * 100:.1f}%` • Luck"
-          f" `+{team_buffs.get('luck_mult', 0.0) * 100:.1f}%` • Synergy"
-          f" `+{team_buffs.get('synergy_flat', 0.0):.2f}x` • Extra Drop"
-          f" `+{team_buffs.get('extra_drop', 0)}`"
+          f" `+{team_buffs.get('luck_mult', 0.0) * 100:.1f}%` • Synergy Bonus"
+          f" `{syn_bonus_txt}` • Extra Drop `+{team_buffs.get('extra_drop', 0)}`"
       )
 
     safe_add_fields(embed, "Team Lineup, Armaments & Buffs", lines)
