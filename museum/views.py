@@ -74,7 +74,7 @@ def _build_stem_candidates(raw_name: str, slug: str) -> list[str]:
   return candidates
 
 
-def _find_character_art(name: str, info: dict) -> str | None:
+def _find_local_character_art(name: str, info: dict) -> str | None:
   root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
   raw_name = (name or "").strip()
   game = (
@@ -120,12 +120,39 @@ def _find_character_art(name: str, info: dict) -> str | None:
         return found
 
   cache_dir = "/tmp/astrix_char_cache"
+  if os.path.isdir(cache_dir):
+    for g in games_to_try:
+      for ext in SUPPORTED_IMAGE_EXTS:
+        cached_path = os.path.join(cache_dir, f"{g}_{slug}{ext}")
+        if os.path.exists(cached_path) and os.path.getsize(cached_path) > 0:
+          return cached_path
+
+  return None
+
+
+def _find_character_art(name: str, info: dict) -> str | None:
+  local_hit = _find_local_character_art(name, info)
+  if local_hit:
+    return local_hit
+
+  root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+  raw_name = (name or "").strip()
+  game = (
+      (info.get("game") or "hsr").strip().lower()
+      if isinstance(info, dict)
+      else "hsr"
+  )
+  slug = re.sub(r"[^a-z0-9]", "", raw_name.lower())
+  if not slug:
+    return None
+
+  games_to_try = []
+  for g in (game, "hsr", "gi", "wuwa", "zzz", "ae"):
+    if g and g not in games_to_try:
+      games_to_try.append(g)
+
+  cache_dir = "/tmp/astrix_char_cache"
   os.makedirs(cache_dir, exist_ok=True)
-  for g in games_to_try:
-    for ext in SUPPORTED_IMAGE_EXTS:
-      cached_path = os.path.join(cache_dir, f"{g}_{slug}{ext}")
-      if os.path.exists(cached_path) and os.path.getsize(cached_path) > 0:
-        return cached_path
 
   raw_base = (
       f"https://raw.githubusercontent.com/{GITHUB_OWNER_REPO}/{GITHUB_BRANCH}"
@@ -136,7 +163,7 @@ def _find_character_art(name: str, info: dict) -> str | None:
       for ext in SUPPORTED_IMAGE_EXTS:
         url = f"{raw_base}/images/{g}/character/{quote(stem + ext)}"
         try:
-          with urlopen(url, timeout=4) as resp:
+          with urlopen(url, timeout=2.5) as resp:
             if resp.status == 200:
               data = resp.read()
               if data:
@@ -170,24 +197,7 @@ def _resolve_character_art_url(name: str, info: dict, cog=None) -> str | None:
       if isinstance(info, dict)
       else "hsr"
   )
-  games_to_try = []
-  for g in (game, "hsr", "gi", "wuwa", "zzz", "ae"):
-    if g and g not in games_to_try:
-      games_to_try.append(g)
-
-  stem_candidates = _build_stem_candidates(raw_name, slug)
-  for g in games_to_try:
-    for stem in stem_candidates:
-      for ext in SUPPORTED_IMAGE_EXTS:
-        url = f"{raw_base}/images/{g}/character/{quote(stem + ext)}"
-        try:
-          with urlopen(url, timeout=3) as resp:
-            if resp.status == 200:
-              return url
-        except Exception:
-          continue
-
-  return None
+  return f"{raw_base}/images/{game}/character/{quote(slug + '.png')}"
 
 
 class MuseumView(discord.ui.View):
@@ -914,6 +924,7 @@ class MuseumIndexView(discord.ui.View):
     self.per_page = 8
     self.cursor = 0
     self.show_detail = True
+    self._filter_cache: dict[tuple[str, str], list[dict]] = {}
     self._rebuild_controls()
 
   def _resolve_image_url(self, item: dict) -> str | None:
@@ -946,6 +957,10 @@ class MuseumIndexView(discord.ui.View):
     return f"{raw_base}/{folder}/{fname}"
 
   def get_filtered(self) -> list[dict]:
+    cache_key = (self.cat_key, self.tier_filter)
+    if cache_key in self._filter_cache:
+      return self._filter_cache[cache_key]
+
     if self.cat_key == "geodes":
       base_items = [
           {
@@ -1000,7 +1015,16 @@ class MuseumIndexView(discord.ui.View):
           if e.get("rarity", "Common").lower() == self.tier_filter.lower()
       ]
 
+    self._filter_cache[cache_key] = base_items
     return base_items
+
+  async def _apply_and_edit(self, interaction: discord.Interaction):
+    await interaction.response.defer()
+    self._rebuild_controls()
+    emb, fls = self.build_payload()
+    await interaction.followup.edit_message(
+        interaction.message.id, embed=emb, attachments=fls, view=self
+    )
 
   def _rebuild_controls(self):
     self.clear_items()
@@ -1032,11 +1056,7 @@ class MuseumIndexView(discord.ui.View):
         self.cat_key = tk
         self.page = 0
         self.cursor = 0
-        self._rebuild_controls()
-        emb, fls = self.build_payload()
-        await interaction.response.edit_message(
-            embed=emb, attachments=fls, view=self
-        )
+        await self._apply_and_edit(interaction)
 
       btn.callback = _switch_tab
       self.add_item(btn)
@@ -1070,11 +1090,7 @@ class MuseumIndexView(discord.ui.View):
       self.tier_filter = interaction.data["values"][0]
       self.page = 0
       self.cursor = 0
-      self._rebuild_controls()
-      emb, fls = self.build_payload()
-      await interaction.response.edit_message(
-          embed=emb, attachments=fls, view=self
-      )
+      await self._apply_and_edit(interaction)
 
     tier_select.callback = _on_tier_select
     self.add_item(tier_select)
@@ -1106,11 +1122,7 @@ class MuseumIndexView(discord.ui.View):
           return
         self.cursor = int(interaction.data["values"][0])
         self.show_detail = True
-        self._rebuild_controls()
-        emb, fls = self.build_payload()
-        await interaction.response.edit_message(
-            embed=emb, attachments=fls, view=self
-        )
+        await self._apply_and_edit(interaction)
 
       entry_select.callback = _on_entry_select
       self.add_item(entry_select)
@@ -1143,32 +1155,20 @@ class MuseumIndexView(discord.ui.View):
         return
       self.page = max(0, self.page - 1)
       self.cursor = 0
-      self._rebuild_controls()
-      emb, fls = self.build_payload()
-      await interaction.response.edit_message(
-          embed=emb, attachments=fls, view=self
-      )
+      await self._apply_and_edit(interaction)
 
     async def _on_next(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
       self.page = min(total_pages - 1, self.page + 1)
       self.cursor = 0
-      self._rebuild_controls()
-      emb, fls = self.build_payload()
-      await interaction.response.edit_message(
-          embed=emb, attachments=fls, view=self
-      )
+      await self._apply_and_edit(interaction)
 
     async def _on_detail(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
       self.show_detail = not self.show_detail
-      self._rebuild_controls()
-      emb, fls = self.build_payload()
-      await interaction.response.edit_message(
-          embed=emb, attachments=fls, view=self
-      )
+      await self._apply_and_edit(interaction)
 
     prev_btn.callback = _on_prev
     next_btn.callback = _on_next
@@ -1231,21 +1231,17 @@ class MuseumIndexView(discord.ui.View):
           ),
           inline=False,
       )
-      loc_img = cur_item.get("local_image")
-      if loc_img and os.path.exists(loc_img):
-        safe_f = re.sub(r"[^a-zA-Z0-9._-]", "_", os.path.basename(loc_img))
-        files.append(discord.File(loc_img, filename=safe_f))
+      found_local = _find_local_character_art(
+          cur_item.get("name", ""), cur_item
+      )
+      if found_local and os.path.exists(found_local):
+        safe_f = re.sub(r"[^a-zA-Z0-9._-]", "_", os.path.basename(found_local))
+        files.append(discord.File(found_local, filename=safe_f))
         embed.set_image(url=f"attachment://{safe_f}")
       else:
-        found_local = _find_character_art(cur_item.get("name", ""), cur_item)
-        if found_local and os.path.exists(found_local):
-          safe_f = re.sub(r"[^a-zA-Z0-9._-]", "_", os.path.basename(found_local))
-          files.append(discord.File(found_local, filename=safe_f))
-          embed.set_image(url=f"attachment://{safe_f}")
-        else:
-          gh_url = self._resolve_image_url(cur_item)
-          if gh_url:
-            embed.set_image(url=gh_url)
+        gh_url = self._resolve_image_url(cur_item)
+        if gh_url:
+          embed.set_image(url=gh_url)
 
     return embed, files
 
