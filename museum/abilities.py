@@ -1,3 +1,4 @@
+from functools import lru_cache
 import io
 import os
 import re
@@ -12,6 +13,9 @@ except ImportError:
 GITHUB_OWNER_REPO = "chillchill1825-png/ASTRIX"
 GITHUB_BRANCH = "main"
 SUPPORTED_IMAGE_EXTS = (".jpg", ".png", ".webp", ".jpeg")
+
+_ART_CACHE: dict[str, "Image.Image"] = {}
+_NEGATIVE_ART_URLS: set[str] = set()
 
 DISPLAY_NAMES: dict[str, str] = {
     "sw999": "Silver Wolf Lv.999",
@@ -609,6 +613,7 @@ def get_team_buffs(team_slugs: list[str]) -> dict:
   }
 
 
+@lru_cache(maxsize=32)
 def _load_font(size: int, bold: bool = False):
   if ImageFont is None:
     return None
@@ -660,9 +665,14 @@ def _wrap_text(text: str, max_chars: int = 34, max_lines: int = 3) -> list[str]:
 def _load_art_image(item: dict) -> "Image.Image | None":
   img_path = item.get("image_path")
   if img_path and os.path.isfile(img_path):
+    cache_key = f"local:{img_path}:{os.path.getmtime(img_path)}"
+    if cache_key in _ART_CACHE:
+      return _ART_CACHE[cache_key].copy()
     try:
       with Image.open(img_path) as im:
-        return im.convert("RGBA")
+        rgba = im.convert("RGBA")
+        _ART_CACHE[cache_key] = rgba
+        return rgba.copy()
     except Exception as exc:
       print(
           f"[ASTRIX][render_team_banner] Failed opening local {img_path}: {exc}"
@@ -674,10 +684,9 @@ def _load_art_image(item: dict) -> "Image.Image | None":
     return None
 
   game = (item.get("game") or "hsr").strip().lower()
-  games_to_try = []
-  for g in (game, "hsr", "gi", "wuwa", "zzz", "ae"):
-    if g and g not in games_to_try:
-      games_to_try.append(g)
+  remote_key = f"remote:{game}:{slug}"
+  if remote_key in _ART_CACHE:
+    return _ART_CACHE[remote_key].copy()
 
   clean_parts = re.findall(r"[A-Za-z0-9]+", raw_name)
   stems = []
@@ -685,30 +694,35 @@ def _load_art_image(item: dict) -> "Image.Image | None":
       slug,
       "".join(clean_parts),
       "".join(p[:1].upper() + p[1:] for p in clean_parts),
-      raw_name,
   ):
     if cand and cand not in stems:
       stems.append(cand)
 
+  games_to_try = [g for g in (game, "hsr", "gi", "wuwa", "zzz", "ae") if g]
   raw_base = (
       f"https://raw.githubusercontent.com/{GITHUB_OWNER_REPO}/{GITHUB_BRANCH}"
   )
+
   for g in games_to_try:
-    for stem in stems:
+    for stem in stems[:2]:
       for ext in SUPPORTED_IMAGE_EXTS:
         url = f"{raw_base}/images/{g}/character/{quote(stem + ext)}"
+        if url in _NEGATIVE_ART_URLS:
+          continue
         try:
           req = Request(url, headers={"User-Agent": "ASTRIX-Bot/1.0"})
-          with urlopen(req, timeout=4) as resp:
+          with urlopen(req, timeout=1.5) as resp:
             if resp.status == 200:
               data = resp.read()
               if data:
                 with Image.open(io.BytesIO(data)) as im:
-                  return im.convert("RGBA")
+                  rgba = im.convert("RGBA")
+                  _ART_CACHE[remote_key] = rgba
+                  return rgba.copy()
         except Exception:
+          _NEGATIVE_ART_URLS.add(url)
           continue
 
-  print(f"[ASTRIX][render_team_banner] No image found for {raw_name!r} ({slug})")
   return None
 
 
