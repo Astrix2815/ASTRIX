@@ -1128,17 +1128,17 @@ class MuseumIndexView(discord.ui.View):
       if loc_img and os.path.exists(loc_img):
         safe_f = re.sub(r"[^a-zA-Z0-9._-]", "_", os.path.basename(loc_img))
         files.append(discord.File(loc_img, filename=safe_f))
-        embed.set_thumbnail(url=f"attachment://{safe_f}")
+        embed.set_image(url=f"attachment://{safe_f}")
       else:
         found_local = _find_character_art(cur_item.get("name", ""), cur_item)
         if found_local and os.path.exists(found_local):
           safe_f = re.sub(r"[^a-zA-Z0-9._-]", "_", os.path.basename(found_local))
           files.append(discord.File(found_local, filename=safe_f))
-          embed.set_thumbnail(url=f"attachment://{safe_f}")
+          embed.set_image(url=f"attachment://{safe_f}")
         else:
           gh_url = self._resolve_image_url(cur_item)
           if gh_url:
-            embed.set_thumbnail(url=gh_url)
+            embed.set_image(url=gh_url)
 
     return embed, files
 
