@@ -402,7 +402,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 978039,
+    "coins": 975539,
     "museum_lv": 3,
     "dig_lv": 1,
     "fragments": {
@@ -410,13 +410,13 @@
       "resolution-shines-as-pearls-of-sweat-full": 1,
       "Variation": 1,
       "Today Is Another Peaceful Day": 1,
-      "Sweat Now, Cry Less": 1,
+      "Sweat Now, Cry Less": 2,
       "Serpent Spine": 1,
       "Life Should Be Cast to Flames": 1,
       "Night on the Milky Way": 2,
       "Tome of the Eternal Flow": 1,
       "Rutilant Arena": 1,
-      "Inherently Unjust Destiny": 1,
+      "Inherently Unjust Destiny": 2,
       "Past Self in Mirror": 1,
       "What Is Real?": 1,
       "Sailing Towards A Second Life": 1,
@@ -437,7 +437,15 @@
       "Why Does the Ocean Sing": 1,
       "Race to the Horizon": 1,
       "I Am As You Behold": 1,
-      "Izumo Gensei and Takama Divine Realm": 1
+      "Izumo Gensei and Takama Divine Realm": 1,
+      "Fly Into a Pink Tomorrow": 1,
+      "Make Farewells More Beautiful": 1,
+      "Tomorrow, Together": 1,
+      "A Star That Lights the Night": 1,
+      "Eyes of the Prey": 1,
+      "Fragment of Harmonic Whimsy": 1,
+      "Poised to Bloom": 1,
+      "Journey, Forever Peaceful": 1
     },
     "completed": [
       "Into the Unreachable Veil"
@@ -470,7 +478,7 @@
     "dig_start": null,
     "expeditions_claimed": 1,
     "stones_cracked": 2,
-    "pity": 1,
+    "pity": 0,
     "streak": 0,
     "daily_streak": 0,
     "last_daily": null,
