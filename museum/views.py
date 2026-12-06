@@ -1,6 +1,7 @@
 import io
 import os
 import re
+from urllib.request import Request, urlopen
 import discord
 from museum.config import ACHIEVEMENTS
 from PIL import Image, ImageDraw, ImageFont, ImageOps
@@ -28,6 +29,20 @@ DEFAULT_FALLBACK_CHARACTERS = [
     "Hu Tao",
     "The Herta",
 ]
+
+ARMAMENT_SECTIONS = frozenset({
+    "armaments",
+    "weapons",
+    "light cones",
+    "lightcones",
+    "w-engines",
+    "wengines",
+    "signature",
+    "signatures",
+})
+
+_REMOTE_IMG_BYTES_CACHE: dict[str, bytes] = {}
+_REMOTE_IMG_FAIL_CACHE: set[str] = set()
 
 
 def _load_pil_font(size: int, bold: bool = False):
@@ -67,7 +82,7 @@ def _wrap_text_to_width(
   cur = ""
   truncated = False
 
-  for idx, w in enumerate(words):
+  for w in words:
     trial = f"{cur} {w}".strip() if cur else w
     box = draw.textbbox((0, 0), trial, font=font)
     if (box[2] - box[0]) <= max_w:
@@ -112,6 +127,49 @@ def _wrap_text_to_width(
   return lines
 
 
+def _fetch_remote_bytes(url: str) -> bytes | None:
+  if not url or not url.startswith(("http://", "https://")):
+    return None
+  if url in _REMOTE_IMG_BYTES_CACHE:
+    return _REMOTE_IMG_BYTES_CACHE[url]
+  if url in _REMOTE_IMG_FAIL_CACHE:
+    return None
+  try:
+    req = Request(url, headers={"User-Agent": "ASTRIX-Bot/1.0"})
+    with urlopen(req, timeout=1.5) as resp:
+      if resp.status == 200:
+        data = resp.read()
+        if data:
+          if len(_REMOTE_IMG_BYTES_CACHE) >= 64:
+            _REMOTE_IMG_BYTES_CACHE.clear()
+          _REMOTE_IMG_BYTES_CACHE[url] = data
+          return data
+  except Exception:
+    _REMOTE_IMG_FAIL_CACHE.add(url)
+  return None
+
+
+def _open_entry_art(entry: dict) -> Image.Image | None:
+  img_path = entry.get("image_path")
+  if img_path and os.path.isfile(img_path):
+    try:
+      with Image.open(img_path) as src:
+        return src.convert("RGB")
+    except Exception:
+      pass
+
+  img_url = entry.get("image_url")
+  if isinstance(img_url, str) and img_url.startswith(("http://", "https://")):
+    raw = _fetch_remote_bytes(img_url)
+    if raw:
+      try:
+        with Image.open(io.BytesIO(raw)) as src:
+          return src.convert("RGB")
+      except Exception:
+        pass
+  return None
+
+
 def _render_clean_team_banner(banner_entries: list[dict]) -> bytes:
   card_w, card_h = 330, 445
   gap = 18
@@ -132,6 +190,7 @@ def _render_clean_team_banner(banner_entries: list[dict]) -> bytes:
       "Legendary": (113, 104, 232, 255),
       "Epic": (122, 184, 255, 255),
       "Rare": (94, 226, 178, 255),
+      "Uncommon": (110, 214, 128, 255),
       "Common": (156, 166, 188, 255),
   }
 
@@ -187,25 +246,25 @@ def _render_clean_team_banner(banner_entries: list[dict]) -> bytes:
     art_h = 260
 
     art_placed = False
-    img_path = entry.get("image_path")
-    if img_path and os.path.isfile(img_path):
+    rgb_src = _open_entry_art(entry)
+    if rgb_src is not None:
       try:
-        with Image.open(img_path) as src:
-          rgb_src = src.convert("RGB")
-          fitted = ImageOps.fit(
-              rgb_src,
-              (art_w, art_h),
-              method=Image.Resampling.LANCZOS,
-              centering=(0.5, 0.2),
-          )
-          mask = Image.new("L", (art_w, art_h), 0)
-          ImageDraw.Draw(mask).rounded_rectangle(
-              [0, 0, art_w, art_h], radius=12, fill=255
-          )
-          canvas.paste(fitted, (art_x0, art_y0), mask)
-          art_placed = True
+        fitted = ImageOps.fit(
+            rgb_src,
+            (art_w, art_h),
+            method=Image.Resampling.LANCZOS,
+            centering=(0.5, 0.2),
+        )
+        mask = Image.new("L", (art_w, art_h), 0)
+        ImageDraw.Draw(mask).rounded_rectangle(
+            [0, 0, art_w, art_h], radius=12, fill=255
+        )
+        canvas.paste(fitted, (art_x0, art_y0), mask)
+        art_placed = True
       except Exception:
         art_placed = False
+      finally:
+        rgb_src.close()
 
     if not art_placed:
       draw.rounded_rectangle(
@@ -427,7 +486,7 @@ if "resolve_character_art_url" not in globals():
       name: str, info: dict | None = None, cog=None
   ) -> str | None:
     url = (info or {}).get("image_url") or (info or {}).get("art_url")
-    if isinstance(url, str) and url.startswith("http"):
+    if isinstance(url, str) and url.startswith(("http://", "https://")):
       return url
     return None
 
@@ -469,6 +528,14 @@ class TeamView(discord.ui.View):
   async def _safe_defer(self, interaction: discord.Interaction):
     if not interaction.response.is_done():
       await interaction.response.defer()
+
+  async def _apply_message_update(
+      self,
+      interaction: discord.Interaction,
+      emb: discord.Embed,
+      fls: list[discord.File],
+  ):
+    await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
   def _refresh_player(self) -> dict:
     if hasattr(self.cog, "_load_saves") and hasattr(self.cog, "_get_player"):
@@ -538,28 +605,28 @@ class TeamView(discord.ui.View):
     for name in completed:
       sec = str((pool.get(name) or {}).get("section") or "").lower()
       disp = format_character_display_name(name)
-      if sec == "characters" and disp not in out:
+      if sec == "characters" and disp and disp not in out:
         out.append(disp)
 
     for m in self.player.get("team") or []:
       if isinstance(m, str) and m.strip():
         disp = format_character_display_name(m.strip())
-        if disp not in out:
+        if disp and disp not in out:
           out.append(disp)
 
     if not out:
       for name, info in pool.items():
         if str((info or {}).get("section") or "").lower() == "characters":
           disp = format_character_display_name(name)
-          if disp not in out:
+          if disp and disp not in out:
             out.append(disp)
-          if len(out) >= 20:
+          if len(out) >= 24:
             break
 
     if not out:
       out = list(DEFAULT_FALLBACK_CHARACTERS)
 
-    return out
+    return out[:24]
 
   def _get_unlocked_by_sections(self, sections: set[str]) -> list[str]:
     pool = getattr(self.cog, "artifact_pool", {}) or {}
@@ -571,7 +638,7 @@ class TeamView(discord.ui.View):
       sec = str((pool.get(name) or {}).get("section") or "").lower()
       if sec in sections and name not in out:
         out.append(name)
-    return out
+    return out[:24]
 
   def _get_slot_member(self, team: list[str], idx: int) -> str | None:
     if 0 <= idx < len(team):
@@ -626,7 +693,7 @@ class TeamView(discord.ui.View):
       await self._safe_defer(interaction)
       self.selected_slot = int(interaction.data["values"][0])
       emb, fls = self.build_payload(player=self.player)
-      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+      await self._apply_message_update(interaction, emb, fls)
 
     slot_select.callback = _on_slot_select
     self.add_item(slot_select)
@@ -685,23 +752,13 @@ class TeamView(discord.ui.View):
       self.player = player
       await self.cog._save_data(data)
       emb, fls = self.build_payload(player=player)
-      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+      await self._apply_message_update(interaction, emb, fls)
 
     char_select.callback = _on_char_select
     self.add_item(char_select)
 
     # Row 2: Armament selector for character in active slot
-    arm_secs = {
-        "armaments",
-        "weapons",
-        "light cones",
-        "lightcones",
-        "w-engines",
-        "wengines",
-        "signature",
-        "signatures",
-    }
-    unlocked_arms = self._get_unlocked_by_sections(arm_secs)
+    unlocked_arms = self._get_unlocked_by_sections(set(ARMAMENT_SECTIONS))
     cur_wep = (
         self._get_equipped_for_member(self.player, active_member)
         if active_member
@@ -760,7 +817,7 @@ class TeamView(discord.ui.View):
       self.player = player
       await self.cog._save_data(data)
       emb, fls = self.build_payload(player=player)
-      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+      await self._apply_message_update(interaction, emb, fls)
 
     arm_select.callback = _on_arm_select
     self.add_item(arm_select)
@@ -845,7 +902,7 @@ class TeamView(discord.ui.View):
             ),
             "image_url": (
                 img_ref
-                if (img_ref and str(img_ref).startswith("http"))
+                if (img_ref and str(img_ref).startswith(("http://", "https://")))
                 else None
             ),
             "ability_name": ab.get("name", "Passive"),
@@ -900,7 +957,7 @@ class TeamView(discord.ui.View):
     self.player = player
     await self.cog._save_data(data)
     emb, fls = self.build_payload(player=player)
-    await interaction.message.edit(embed=emb, attachments=fls, view=self)
+    await self._apply_message_update(interaction, emb, fls)
 
   async def btn_refresh(
       self, interaction: discord.Interaction, button: discord.ui.Button
@@ -910,4 +967,4 @@ class TeamView(discord.ui.View):
     await self._safe_defer(interaction)
     player = self._refresh_player()
     emb, fls = self.build_payload(player=player)
-    await interaction.message.edit(embed=emb, attachments=fls, view=self)
+    await self._apply_message_update(interaction, emb, fls)
