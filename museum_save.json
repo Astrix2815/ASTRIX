@@ -30,6 +30,16 @@
     "daily_streak": 0,
     "last_daily": null,
     "last_vote": null,
-    "last_income_claim": "2026-12-06T13:01:09.130445"
+    "last_income_claim": "2026-12-06T13:01:09.130445",
+    "stats": {
+      "expeditions_claimed": 0,
+      "gacha_pulls": 0,
+      "pity_epic": 0
+    }
+  },
+  "_global_event": {
+    "name": "Astral Rift Alignment",
+    "multiplier": 2.0,
+    "ends_at": "2026-12-06T14:36:32.192560"
   }
 }
