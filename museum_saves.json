@@ -409,13 +409,14 @@
       "Memories of the Past": 1,
       "resolution-shines-as-pearls-of-sweat-full": 1,
       "Variation": 1,
-      "Today Is Another Peaceful Day": 1
+      "Today Is Another Peaceful Day": 1,
+      "Sweat Now, Cry Less": 1
     },
     "completed": [],
     "displayed": [],
     "team": [],
     "stones": {
-      "rough": 1,
+      "rough": 0,
       "astral": 0,
       "primordial": 0
     },
@@ -438,7 +439,7 @@
     "expedition_end": "2026-12-06T03:57:05.345360",
     "dig_start": "2026-12-06T03:57:05.345360",
     "expeditions_claimed": 0,
-    "stones_cracked": 0,
+    "stones_cracked": 1,
     "pity": 1,
     "streak": 0,
     "daily_streak": 0,
