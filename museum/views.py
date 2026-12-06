@@ -271,7 +271,9 @@ def _render_clean_team_banner(banner_entries: list[dict]) -> bytes:
       )
       plus_txt = "+"
       slot_txt = (
-          f"Slot {idx + 1} · Selected" if is_selected else f"Slot {idx + 1} · Empty"
+          f"Slot {idx + 1} · Selected"
+          if is_selected
+          else f"Slot {idx + 1} · Empty"
       )
       p_box = draw.textbbox((0, 0), plus_txt, font=f_plus)
       s_box = draw.textbbox((0, 0), slot_txt, font=f_sub)
@@ -495,6 +497,130 @@ if "render_team_banner" not in globals():
 
   def render_team_banner(banner_entries: list[dict], max_slots: int = 4) -> bytes:
     return _render_clean_team_banner((banner_entries or [])[:max_slots])
+
+
+class MuseumView(discord.ui.View):
+
+  def __init__(
+      self, cog, user_id: int, player: dict, display_name: str = "Curator"
+  ):
+    super().__init__(timeout=300)
+    self.cog = cog
+    self.uid = str(user_id)
+    self.player = player
+    self.display_name = display_name
+
+  async def _check_owner(self, interaction: discord.Interaction) -> bool:
+    if str(interaction.user.id) != self.uid:
+      await interaction.response.send_message(
+          "❌ Run `a museum` yourself to manage your own museum.",
+          ephemeral=True,
+      )
+      return False
+    return True
+
+  def build_payload(
+      self, player: dict | None = None
+  ) -> tuple[discord.Embed, list[discord.File]]:
+    p = player or self.player
+    pool = getattr(self.cog, "artifact_pool", {}) or {}
+    displayed = [x for x in (p.get("displayed") or []) if isinstance(x, str)]
+    max_slots = int(p.get("museum_lv", 1)) + 2
+    synergy = (
+        self.cog._compute_synergy(p)
+        if hasattr(self.cog, "_compute_synergy")
+        else 1.0
+    )
+
+    embed = discord.Embed(
+        title=f"🏛️ {self.display_name}'s Multiverse Museum",
+        description=(
+            f"Level: **Lv.{p.get('museum_lv', 1)}** • Slots:"
+            f" **{len(displayed)}/{max_slots}** • Synergy:"
+            f" **x{synergy:.2f}** • Coins: **{int(p.get('coins', 0)):,}**"
+        ),
+        color=discord.Color.blurple(),
+    )
+    if displayed:
+      lines = []
+      for idx, name in enumerate(displayed[:max_slots], start=1):
+        info = pool.get(name, {})
+        r = info.get("rarity", "Common")
+        em = TIER_CONFIG.get(r, TIER_CONFIG["Common"])["emoji"]
+        lines.append(
+            f"`#{idx}` {em} **{name}** `[{info.get('game', 'HSR')} • {r}]`"
+        )
+      safe_add_fields(embed, "🏺 Displayed Relics", lines)
+    else:
+      embed.add_field(
+          name="🏺 Displayed Relics",
+          value=(
+              "*No relics displayed yet.* Use `a museum auto` or `a pull` to"
+              " collect relics."
+          ),
+          inline=False,
+      )
+    return embed, []
+
+  @discord.ui.button(
+      label="Auto Curate", style=discord.ButtonStyle.primary, emoji="✨"
+  )
+  async def btn_auto(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await self._check_owner(interaction):
+      return
+    await interaction.response.defer()
+    data = self.cog._load_saves()
+    p = self.cog._get_player(self.uid, data)
+    if hasattr(self.cog, "_auto_curate_displays"):
+      self.cog._auto_curate_displays(p)
+    self.player = p
+    await self.cog._save_data(data)
+    emb, fls = self.build_payload(player=p)
+    await interaction.message.edit(embed=emb, attachments=fls, view=self)
+
+  @discord.ui.button(
+      label="Upgrade (+1 Lv)", style=discord.ButtonStyle.success, emoji="⬆️"
+  )
+  async def btn_upgrade(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await self._check_owner(interaction):
+      return
+    data = self.cog._load_saves()
+    p = self.cog._get_player(self.uid, data)
+    cost = int(p.get("museum_lv", 1)) * 1000
+    if int(p.get("coins", 0)) < cost:
+      return await interaction.response.send_message(
+          f"❌ Need **{cost:,} Coins** to upgrade Museum (Balance:"
+          f" **{int(p.get('coins', 0)):,}**).",
+          ephemeral=True,
+      )
+    await interaction.response.defer()
+    p["coins"] = int(p.get("coins", 0)) - cost
+    p["museum_lv"] = int(p.get("museum_lv", 1)) + 1
+    if hasattr(self.cog, "_auto_curate_displays"):
+      self.cog._auto_curate_displays(p)
+    self.player = p
+    await self.cog._save_data(data)
+    emb, fls = self.build_payload(player=p)
+    await interaction.message.edit(embed=emb, attachments=fls, view=self)
+
+  @discord.ui.button(
+      label="Refresh", style=discord.ButtonStyle.secondary, emoji="🔄"
+  )
+  async def btn_refresh(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await self._check_owner(interaction):
+      return
+    await interaction.response.defer()
+    data = self.cog._load_saves()
+    p = self.cog._get_player(self.uid, data)
+    self.player = p
+    emb, fls = self.build_payload(player=p)
+    await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
 
 class MuseumShopView(discord.ui.View):
@@ -836,9 +962,8 @@ class MuseumIndexView(discord.ui.View):
       if self.cat_key == "characters":
         sec_filter = {"characters", "character", ""}
       elif self.cat_key == "light_cones":
-        sec_filter = (
-            {"light cones", "light cone", "weapons", "weapon"}
-            | set(ARMAMENT_SECTIONS)
+        sec_filter = {"light cones", "light cone", "weapons", "weapon"} | set(
+            ARMAMENT_SECTIONS
         )
       else:
         sec_filter = {"relics", "relic", "artifacts", "artifact", "curios"}
@@ -915,7 +1040,6 @@ class MuseumIndexView(discord.ui.View):
     chunk = items[start : start + self.per_page]
     self.cursor = max(0, min(self.cursor, max(0, len(chunk) - 1)))
 
-    # Row 0: Category tabs (Characters / Armaments / Relics / Geodes)
     for tab_key, label, emoji in self.CATEGORY_TABS:
       btn = discord.ui.Button(
           label=label,
@@ -948,7 +1072,6 @@ class MuseumIndexView(discord.ui.View):
       btn.callback = _switch_tab
       self.add_item(btn)
 
-    # Row 1: Game filter select
     games = self._available_games(cat_base)
     game_options = [
         discord.SelectOption(
@@ -991,7 +1114,6 @@ class MuseumIndexView(discord.ui.View):
     game_select.callback = _on_game_select
     self.add_item(game_select)
 
-    # Row 2: Tier filter select (Mythic -> Common)
     tier_options = []
     for t_name in self.TIER_FILTERS:
       em = "🌈" if t_name == "All" else TIER_CONFIG[t_name]["emoji"]
@@ -1030,7 +1152,6 @@ class MuseumIndexView(discord.ui.View):
     tier_select.callback = _on_tier_select
     self.add_item(tier_select)
 
-    # Row 3: Entry selector on current page
     if chunk:
       entry_options = []
       for idx, entry in enumerate(chunk):
@@ -1067,7 +1188,6 @@ class MuseumIndexView(discord.ui.View):
       entry_select.callback = _on_entry_select
       self.add_item(entry_select)
 
-    # Row 4: Pagination + Name Search + Detail toggle + Reset
     prev_btn = discord.ui.Button(
         label="Prev",
         emoji="◀️",
