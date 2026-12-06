@@ -699,8 +699,6 @@ class MuseumGame(commands.Cog):
   async def on_message(self, message: discord.Message):
     if message.author.bot or not message.guild:
       return
-    if getattr(message, "_alias_rewritten", False):
-      return
     prefixes = ("a ", "A ")
     matched = next((p for p in prefixes if message.content.startswith(p)), None)
     if not matched:
@@ -717,9 +715,10 @@ class MuseumGame(commands.Cog):
     target = g_map.get(cmd_word)
     if target:
       rewritten = copy.copy(message)
-      rewritten._update({"content": f"{matched}{target}{tail}"})
-      rewritten._alias_rewritten = True
-      await self.bot.process_commands(rewritten)
+      object.__setattr__(rewritten, "_content", f"{matched}{target}{tail}")
+      ctx = await self.bot.get_context(rewritten)
+      if ctx.valid:
+        await self.bot.invoke(ctx)
 
   @commands.hybrid_command(
       name="alias",
