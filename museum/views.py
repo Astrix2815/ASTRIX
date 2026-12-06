@@ -1,3 +1,7 @@
+import io
+import os
+import re
+import discord
 def _render_clean_team_banner(banner_entries: list[dict]) -> bytes:
   from PIL import Image, ImageDraw, ImageOps
 
