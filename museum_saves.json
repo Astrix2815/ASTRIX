@@ -402,7 +402,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 995500,
+    "coins": 990500,
     "museum_lv": 3,
     "dig_lv": 1,
     "fragments": {
@@ -420,10 +420,12 @@
       "primordial": 0
     },
     "owned_items": [
-      "luck_charm"
+      "luck_charm",
+      "vault_ledger"
     ],
     "item_toggles": {
-      "luck_charm": true
+      "luck_charm": true,
+      "vault_ledger": true
     },
     "consumables": {},
     "achievements": [
