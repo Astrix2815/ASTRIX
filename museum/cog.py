@@ -516,6 +516,18 @@ class MuseumGame(commands.Cog):
         "time_left": f"{hrs}h {mins}m",
     }
 
+  def _get_fissure_cooldown_left(self, data: dict) -> str | None:
+    cd_str = data.get("_fissure_cooldown_until")
+    if not cd_str:
+      return None
+    cd_until = datetime.fromisoformat(cd_str)
+    if datetime.now() >= cd_until:
+      return None
+    rem = cd_until - datetime.now()
+    hrs, rem_sec = divmod(int(rem.total_seconds()), 3600)
+    mins, _ = divmod(rem_sec, 60)
+    return f"{hrs}h {mins}m"
+
   async def set_global_event(
       self,
       multiplier: float,
@@ -550,6 +562,7 @@ class MuseumGame(commands.Cog):
       self,
       uid: str,
       item_id: str,
+      qty: int = 1,
       channel: discord.abc.Messageable | None = None,
   ) -> str:
     key = item_id.strip().lower()
@@ -561,34 +574,42 @@ class MuseumGame(commands.Cog):
     player = self._get_player(uid, data)
     player["started"] = True
 
-    if player["coins"] < it["cost"]:
-      return (
-          f"❌ Need **{it['cost']:,} Coins** for **{it['name']}** (Balance:"
-          f" **{player['coins']:,}**)."
-      )
-
-    if it.get("consumable"):
+    if not it.get("consumable"):
+      if key in player.get("owned_items", []):
+        return f"ℹ️ You already own **{it['name']}**!"
+      if player["coins"] < it["cost"]:
+        return (
+            f"❌ Need **{it['cost']:,} Coins** for **{it['name']}** (Balance:"
+            f" **{player['coins']:,}**)."
+        )
       player["coins"] -= it["cost"]
-      player["consumables"][key] = player["consumables"].get(key, 0) + 1
+      player.setdefault("owned_items", []).append(key)
+      if it.get("toggleable"):
+        player.setdefault("item_toggles", {})[key] = True
+      if key == "auto_curate":
+        self._auto_curate_displays(player)
+      notes = self._evaluate_achievements(player)
       await self._save_data(data)
+      extra = ("\n" + "\n".join(notes)) if notes else ""
+      return f"🎉 Purchased **{it['emoji']} {it['name']}**!{extra}"
+
+    amount = max(1, min(50, int(qty)))
+    total_cost = int(it["cost"]) * amount
+    if player["coins"] < total_cost:
       return (
-          f"🛍️ Purchased **1x {it['emoji']} {it['name']}**! Use it with `a"
-          f" shop use {key}`."
+          f"❌ Need **{total_cost:,} Coins** for **{amount}x {it['name']}**"
+          f" (Balance: **{player['coins']:,}**)."
       )
 
-    if key in player.get("owned_items", []):
-      return f"ℹ️ You already own **{it['name']}**!"
-
-    player["coins"] -= it["cost"]
-    player.setdefault("owned_items", []).append(key)
-    if it.get("toggleable"):
-      player.setdefault("item_toggles", {})[key] = True
-    if key == "auto_curate":
-      self._auto_curate_displays(player)
+    player["coins"] -= total_cost
+    player["consumables"][key] = player["consumables"].get(key, 0) + amount
     notes = self._evaluate_achievements(player)
     await self._save_data(data)
     extra = ("\n" + "\n".join(notes)) if notes else ""
-    return f"🎉 Purchased **{it['emoji']} {it['name']}**!{extra}"
+    return (
+        f"🛍️ Purchased **{amount}x {it['emoji']} {it['name']}** for"
+        f" **{total_cost:,} Coins**! Use with `a shop use {key}`.{extra}"
+    )
 
   async def grant_full_unlock(self, uid: str) -> str:
     self._sync_character_registry(force=True)
@@ -786,20 +807,31 @@ class MuseumGame(commands.Cog):
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
     act = action.strip().lower()
-    target_id = item_id.strip().lower()
+    raw_tail = item_id.strip()
+    target_id = raw_tail.lower()
 
     if act and act not in ("buy", "toggle", "use") and act in SHOP_ITEMS:
-      target_id = act
+      target_id = f"{act} {raw_tail}".strip().lower()
       act = "buy"
 
     if act == "buy":
       if not target_id:
         valid_ids = ", ".join(f"`{k}`" for k in SHOP_ITEMS)
         return await ctx.send(
-            f"❌ Specify an item ID: `a shop buy <id>` ({valid_ids})."
+            f"❌ Specify an item ID: `a shop buy <id> [qty]` ({valid_ids})."
         )
+      parts = target_id.split()
+      qty = 1
+      if len(parts) >= 2 and parts[-1].isdigit():
+        qty = int(parts[-1])
+        item_key = " ".join(parts[:-1])
+      elif len(parts) >= 2 and parts[0].isdigit():
+        qty = int(parts[0])
+        item_key = " ".join(parts[1:])
+      else:
+        item_key = target_id
       msg = await self.process_shop_buy(
-          str(ctx.author.id), target_id, channel=ctx.channel
+          str(ctx.author.id), item_key, qty=qty, channel=ctx.channel
       )
       return await ctx.send(msg)
 
@@ -836,7 +868,23 @@ class MuseumGame(commands.Cog):
               "❌ You have no **Fissure Beacon**! Buy one with `a shop buy"
               " fissure_beacon`."
           )
+        active_ev = self._get_active_event(data)
+        if active_ev:
+          return await ctx.send(
+              f"⏳ A Global Event (**{active_ev['name']}**) is already active"
+              f" (`{active_ev['time_left']}` left)! Wait for it to end before"
+              " igniting a **Fissure Beacon**."
+          )
+        cd_left = self._get_fissure_cooldown_left(data)
+        if cd_left:
+          return await ctx.send(
+              f"⏳ **Fissure Beacon** is on cooldown! Try again in"
+              f" **{cd_left}**."
+          )
         player["consumables"]["fissure_beacon"] = cnt - 1
+        data["_fissure_cooldown_until"] = (
+            datetime.now() + timedelta(hours=6)
+        ).isoformat()
         await self._save_data(data)
         ev_msg = await self.set_global_event(
             multiplier=2.0,
