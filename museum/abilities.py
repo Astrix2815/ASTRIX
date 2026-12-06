@@ -270,6 +270,104 @@ DEFAULT_ABILITY: dict = {
     "buff": {"coin_mult": 0.10, "luck_mult": 0.10},
 }
 
+# ==================== ARMAMENT MATCH & GAP PROFILES ====================
+# role: "dps" | "subdps" | "support"
+# sig_gap:
+#   - "high": DPS cần trấn/BIS để bật hết hiệu năng (chênh lệch lớn so với đồ thay thế)
+#   - "moderate": lắp đúng trấn có tăng trưởng rõ nhưng không quá chênh với lựa chọn thay thế
+#   - "low": support / dị phụ ít phụ thuộc trấn (lệch nhẹ hơn)
+CHAR_ARMAMENT_PROFILES: dict[str, tuple[str, str, list[str]]] = {
+    # DPS high sig gap
+    "arlecchino": ("dps", "high", ["Crimson Moon's Semblance", "White Tassel"]),
+    "mavuika": ("dps", "high", ["A Thousand Blazing Suns", "Serpent Spine"]),
+    "neuvillette": ("dps", "high", ["Tome of the Eternal Flow", "Prototype Amber"]),
+    "miyabi": ("dps", "high", ["Hailstorm Shrine", "Fusion Compiler"]),
+    "camellya": ("dps", "high", ["Red Spring", "Emerald of Genesis"]),
+    "castorice": ("dps", "high", ["Make Farewells More Beautiful", "Sweat Now, Cry Less"]),
+    "phainon": ("dps", "high", ["Thus Burns the Dawn", "On the Fall of an Aeon"]),
+    "saber": ("dps", "high", ["Excalibur's Radiance", "A Thankless Coronation"]),
+    "archer": ("dps", "high", ["The Hell Where Ideals Burn", "The Finale of a Lie"]),
+    "laevatain": ("dps", "high", ["Twilight Flame Armament"]),
+    "ellen": ("dps", "high", ["Deep Sea Visitor"]),
+    "carlotta": ("dps", "high", ["The Last Dance"]),
+    "jinhsi": ("dps", "high", ["Ages of Harvest"]),
+    "changli": ("dps", "high", ["Blazing Brilliance"]),
+    # DPS moderate sig gap
+    "firefly": ("dps", "moderate", ["Whereabouts Should Dreams Rest", "On the Fall of an Aeon"]),
+    "acheron": ("dps", "moderate", ["Along the Passing Shore", "Good Night and Sleep Well"]),
+    "feixiao": ("dps", "moderate", ["I Venture Forth to Hunt", "Cruising in the Stellar Sea"]),
+    "jingyuan": ("dps", "moderate", ["Before Dawn", "Today Is Another Peaceful Day"]),
+    "danhengil": ("dps", "moderate", ["Brighter Than the Sun", "On the Fall of an Aeon"]),
+    "theherta": ("dps", "moderate", ["Into the Unreachable Veil", "Today Is Another Peaceful Day"]),
+    # Sub-DPS / hybrid
+    "kafka": ("subdps", "moderate", ["Patience Is All You Need", "Why Does the Ocean Sing"]),
+    "silverwolf": ("subdps", "moderate", ["Incessant Rain", "Before the Tutorial Mission Starts"]),
+    "sw999": ("subdps", "moderate", ["Admin Overflow Override", "Before the Tutorial Mission Starts"]),
+    "furina": ("subdps", "moderate", ["Splendor of Tranquil Waters", "Fleuve Cendre Ferryman"]),
+    "raiden": ("subdps", "moderate", ["Engulfing Lightning", "The Catch"]),
+    # Support / sustain (lower sig gap)
+    "shorekeeper": ("support", "low", ["Stellar Symphony", "Variation"]),
+    "robin": ("support", "low", ["Flowing Nightglow", "For Tomorrow's Journey"]),
+    "robinsummer": ("support", "low", ["Rise and Sing", "Long May Rainbows Adorn the Sky"]),
+    "sunday": ("support", "low", ["A Grounded Ascent", "But the Battle Isn't Over"]),
+    "sparkle": ("support", "low", ["Earthly Escapade", "Dance! Dance! Dance!"]),
+    "ruanmei": ("support", "low", ["Past Self in Mirror", "Memories of the Past"]),
+    "aventurine": ("support", "low", ["Inherently Unjust Destiny", "Moment of Victory"]),
+    "cyrene": ("support", "low", ["This Love, Forever", "Victory In a Blink"]),
+    "zhongli": ("support", "low", ["Vortex Vanquisher", "Black Tassel"]),
+    "nahida": ("support", "low", ["A Thousand Floating Dreams", "Sacrificial Fragments"]),
+    "astra": ("support", "low", ["Elegant Vanity"]),
+    "caesar": ("support", "low", ["Tusks of Fury"]),
+    "endministrator": ("support", "low", ["Originium Protocol Armament"]),
+    "perlica": ("support", "low", ["Endfield Logistics Armament"]),
+}
+
+# Các trấn/vũ khí có mức chênh lệch vượt trội hẳn so với mặt bằng chung
+OVERPERFORMING_ARMAMENTS: dict[str, dict[str, float | str]] = {
+    "crimsonmoonssemblance": {
+        "label": "Standout BIS (Bond of Life Spike)",
+        "coin_mult": 0.16,
+        "luck_mult": 0.12,
+        "synergy_flat": 0.08,
+        "extra_drop": 0,
+    },
+    "athousandblazingsuns": {
+        "label": "Standout BIS (Burst & ATK Spike)",
+        "coin_mult": 0.16,
+        "luck_mult": 0.12,
+        "synergy_flat": 0.08,
+        "extra_drop": 0,
+    },
+    "hailstormshrine": {
+        "label": "Standout BIS (Frostburn Spike)",
+        "coin_mult": 0.16,
+        "luck_mult": 0.14,
+        "synergy_flat": 0.08,
+        "extra_drop": 1,
+    },
+    "makefarewellsmorebeautiful": {
+        "label": "Standout BIS (HP & DEF Ignore Spike)",
+        "coin_mult": 0.15,
+        "luck_mult": 0.12,
+        "synergy_flat": 0.08,
+        "extra_drop": 0,
+    },
+    "thusburnsthedawn": {
+        "label": "Standout BIS (Blazing Sun Spike)",
+        "coin_mult": 0.16,
+        "luck_mult": 0.12,
+        "synergy_flat": 0.08,
+        "extra_drop": 0,
+    },
+    "redspring": {
+        "label": "Standout BIS (Basic/Concerto Spike)",
+        "coin_mult": 0.15,
+        "luck_mult": 0.12,
+        "synergy_flat": 0.08,
+        "extra_drop": 0,
+    },
+}
+
 
 def _norm_slug(slug: str) -> str:
   return re.sub(r"[^a-z0-9]", "", (slug or "").strip().lower())
@@ -280,12 +378,87 @@ def get_character_ability(slug: str) -> dict:
   return CHARACTER_ABILITIES.get(clean, DEFAULT_ABILITY)
 
 
-def get_team_buffs(team_slugs: list[str]) -> dict:
+def evaluate_slot_loadout(
+    char_slug: str, armament_name: str | None = None
+) -> dict:
   """
-    Tính tổng buff cộng dồn từ đội hình tối đa 4 nhân vật.
-    Nếu trong đội có nhân vật buff 'team_amp' (như Sunday, Shorekeeper, Robin...),
-    các chỉ số coin_mult, luck_mult, synergy_flat của cả đội sẽ được khuếch đại thêm.
+    Đánh giá mức thưởng thêm khi nhân vật lắp Armament:
+    - DPS sig_gap='high' lắp đúng trấn: nhảy vọt rõ rệt.
+    - DPS sig_gap='moderate' lắp đúng trấn: tăng trưởng vừa phải.
+    - Support sig_gap='low' lắp đúng trấn: chênh lệch nhẹ.
+    - Vũ khí trong OVERPERFORMING_ARMAMENTS: vượt trội hơn hẳn.
     """
+  c_slug = _norm_slug(char_slug)
+  w_slug = _norm_slug(armament_name)
+  role, sig_gap, sig_list = CHAR_ARMAMENT_PROFILES.get(
+      c_slug, ("dps", "moderate", [])
+  )
+
+  if not w_slug:
+    return {
+        "equipped": False,
+        "match_type": "none",
+        "label": "No Armament",
+        "role": role,
+        "sig_gap": sig_gap,
+        "buff": {
+            "coin_mult": 0.0,
+            "luck_mult": 0.0,
+            "synergy_flat": 0.0,
+            "extra_drop": 0,
+        },
+    }
+
+  norm_sigs = [_norm_slug(w) for w in sig_list if w]
+  is_primary_bis = bool(norm_sigs and w_slug == norm_sigs[0])
+  is_alt_bis = bool(w_slug in norm_sigs[1:])
+
+  if is_primary_bis:
+    if role == "dps" and sig_gap == "high":
+      buff = {"coin_mult": 0.15, "luck_mult": 0.12, "synergy_flat": 0.08, "extra_drop": 1}
+      match_type, label = "bis_high", "BIS Signature (High Impact)"
+    elif role == "support" or sig_gap == "low":
+      buff = {"coin_mult": 0.05, "luck_mult": 0.05, "synergy_flat": 0.08, "extra_drop": 0}
+      match_type, label = "bis_low", "Signature (Low Gap)"
+    else:
+      buff = {"coin_mult": 0.09, "luck_mult": 0.08, "synergy_flat": 0.05, "extra_drop": 0}
+      match_type, label = "bis_moderate", "Signature (Moderate Gap)"
+  elif is_alt_bis:
+    buff = {"coin_mult": 0.04, "luck_mult": 0.04, "synergy_flat": 0.02, "extra_drop": 0}
+    match_type, label = "alt_match", "Alt / F2P Match"
+  else:
+    buff = {"coin_mult": 0.02, "luck_mult": 0.02, "synergy_flat": 0.0, "extra_drop": 0}
+    match_type, label = "off_meta", "Off-Set Armament"
+
+  standout = OVERPERFORMING_ARMAMENTS.get(w_slug)
+  if standout and is_primary_bis:
+    buff = {
+        "coin_mult": max(buff["coin_mult"], float(standout.get("coin_mult", 0.0))),
+        "luck_mult": max(buff["luck_mult"], float(standout.get("luck_mult", 0.0))),
+        "synergy_flat": max(buff["synergy_flat"], float(standout.get("synergy_flat", 0.0))),
+        "extra_drop": max(buff["extra_drop"], int(standout.get("extra_drop", 0))),
+    }
+    match_type = "overperforming"
+    label = str(standout.get("label", "Overperforming Signature"))
+
+  return {
+      "equipped": True,
+      "match_type": match_type,
+      "label": label,
+      "role": role,
+      "sig_gap": sig_gap,
+      "buff": buff,
+  }
+
+
+def compute_team_loadout_buffs(
+    team_slugs: list[str], equipped_armaments: dict[str, str] | None = None
+) -> dict:
+  """
+    Tính tổng buff đội hình gồm Ability nhân vật + Armament từng slot,
+    sau đó áp dụng khuếch đại 'team_amp'.
+    """
+  eq_map = equipped_armaments or {}
   unique_slugs = []
   for s in team_slugs or []:
     c = _norm_slug(s)
@@ -298,15 +471,27 @@ def get_team_buffs(team_slugs: list[str]) -> dict:
   total_synergy = 0.0
   total_extra_drop = 0
   team_amp = 0.0
+  slot_details = []
 
-  for slug in unique_slugs:
+  for idx, slug in enumerate(unique_slugs):
     ab = get_character_ability(slug)
     b = ab.get("buff", {})
-    total_coin += float(b.get("coin_mult", 0.0))
-    total_luck += float(b.get("luck_mult", 0.0))
-    total_synergy += float(b.get("synergy_flat", 0.0))
-    total_extra_drop += int(b.get("extra_drop", 0))
+    wep = eq_map.get(slug) or eq_map.get(str(idx + 1))
+    loadout = evaluate_slot_loadout(slug, wep)
+    wb = loadout["buff"]
+
+    total_coin += float(b.get("coin_mult", 0.0)) + float(wb.get("coin_mult", 0.0))
+    total_luck += float(b.get("luck_mult", 0.0)) + float(wb.get("luck_mult", 0.0))
+    total_synergy += float(b.get("synergy_flat", 0.0)) + float(wb.get("synergy_flat", 0.0))
+    total_extra_drop += int(b.get("extra_drop", 0)) + int(wb.get("extra_drop", 0))
     team_amp += float(b.get("team_amp", 0.0))
+
+    slot_details.append({
+        "slot": idx + 1,
+        "slug": slug,
+        "armament": wep,
+        "loadout": loadout,
+    })
 
   amp_mult = 1.0 + team_amp
   return {
@@ -315,6 +500,23 @@ def get_team_buffs(team_slugs: list[str]) -> dict:
       "synergy_flat": round(total_synergy * amp_mult, 4),
       "extra_drop": total_extra_drop,
       "team_amp": round(team_amp, 4),
+      "slots": slot_details,
+  }
+
+
+def get_team_buffs(team_slugs: list[str]) -> dict:
+  """
+    Tính tổng buff cộng dồn từ đội hình tối đa 4 nhân vật.
+    Nếu trong đội có nhân vật buff 'team_amp' (như Sunday, Shorekeeper, Robin...),
+    các chỉ số coin_mult, luck_mult, synergy_flat của cả đội sẽ được khuếch đại thêm.
+    """
+  full = compute_team_loadout_buffs(team_slugs, equipped_armaments={})
+  return {
+      "coin_mult": full["coin_mult"],
+      "luck_mult": full["luck_mult"],
+      "synergy_flat": full["synergy_flat"],
+      "extra_drop": full["extra_drop"],
+      "team_amp": full["team_amp"],
   }
 
 
@@ -498,19 +700,27 @@ def render_team_banner(
     # Tên nhân vật + Ability bên dưới
     name_txt = str(item.get("name", "Unknown"))[:28]
     ab_name = f"Skill: {item.get('ability_name', 'Passive')}"[:34]
-    ab_lines = _wrap_text(item.get("ability_desc", ""), max_chars=36, max_lines=3)
+    ab_lines = _wrap_text(item.get("ability_desc", ""), max_chars=36, max_lines=2)
+    wep_txt = str(item.get("armament") or "").strip()
 
     draw.text(
-        (x0 + 16, y0 + 256), name_txt, fill=(255, 255, 255), font=font
+        (x0 + 16, y0 + 254), name_txt, fill=(255, 255, 255), font=font
     )
     draw.text(
-        (x0 + 16, y0 + 278), ab_name, fill=border_col, font=font
+        (x0 + 16, y0 + 274), ab_name, fill=border_col, font=font
     )
     for l_idx, line in enumerate(ab_lines):
       draw.text(
-          (x0 + 16, y0 + 302 + l_idx * 18),
+          (x0 + 16, y0 + 296 + l_idx * 16),
           line,
           fill=(209, 213, 219),
+          font=font,
+      )
+    if wep_txt:
+      draw.text(
+          (x0 + 16, y0 + 334),
+          f"Armament: {wep_txt[:26]}",
+          fill=(253, 224, 71),
           font=font,
       )
 
