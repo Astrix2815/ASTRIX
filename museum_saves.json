@@ -499,5 +499,10 @@
       "gacha_pulls": 0,
       "pity_epic": 0
     }
+  },
+  "_cmd_aliases": {
+    "1570691654027972699": {
+      "pro": "progress"
+    }
   }
 }
