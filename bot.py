@@ -556,7 +556,7 @@ class HelpMenuView(discord.ui.View):
           label="Owner Panel",
           style=discord.ButtonStyle.danger,
           emoji="🔐",
-          row=0,
+          row=1,
       )
       owner_btn.callback = self._on_owner_secret
       self.add_item(owner_btn)
@@ -600,6 +600,79 @@ class HelpMenuView(discord.ui.View):
       )
       return embed
 
+    if self.mode == "guide":
+      embed = discord.Embed(
+          title="📖 ASTRIX Museum — How to Play & Command Order",
+          description=(
+              "Follow this step-by-step loop to grow your Museum, boost passive"
+              " Coin income, and unlock rare characters/relics:"
+          ),
+          color=discord.Color.teal(),
+      )
+      embed.add_field(
+          name="1️⃣ Step 1: Initialize & Claim Freebies (First Time / Daily)",
+          value=(
+              "• Run `a start` once to create your profile & claim your"
+              " **Starter Gift**.\n"
+              "• Run `a daily` every 24h (keeps your streak bonus) and `a vote`"
+              " every 12h for free Coins & Supply Crates."
+          ),
+          inline=False,
+      )
+      embed.add_field(
+          name="2️⃣ Step 2: Start AFK Expedition (`a dig` -> `a claim`)",
+          value=(
+              "• Run `a dig` to send your team out on an expedition (accumulates"
+              " rewards offline up to **24 hours**).\n"
+              "• Come back later (after 1h–24h) and run `a claim` to collect"
+              " **Coins**, **relic fragments**, and **Ancient Geode Stones**.\n"
+              "• Immediately run `a dig` again so your expedition timer is"
+              " always running!"
+          ),
+          inline=False,
+      )
+      embed.add_field(
+          name="3️⃣ Step 3: Display Relics & Build Synergy (`a museum`)",
+          value=(
+              "• Collecting **3/3 fragments** automatically restores a relic"
+              " (check `a inv` or `a progress`).\n"
+              "• Open `a museum` and click **✨ Auto-Optimize** to place your"
+              " highest-rarity relics onto pedestals.\n"
+              "• Mix relics from different games to trigger **Multiverse"
+              " Synergy** (**x1.25** for 2 games, **x1.50** for 3+ games) and"
+              " click **⬆️ Upgrade Museum** when you have enough Coins."
+          ),
+          inline=False,
+      )
+      embed.add_field(
+          name="4️⃣ Step 4: Equip Your 4-Character Team (`a team`)",
+          value=(
+              "• Run `a team set <1-4> <character>` (e.g. `a team set 1"
+              " firefly`, `a team set 2 sunday`) to activate passive **Coin,"
+              " Rare+ Luck, Synergy, and Extra Drop** buffs.\n"
+              "• Run `a team` anytime to inspect your horizontal team banner &"
+              " combined buffs."
+          ),
+          inline=False,
+      )
+      embed.add_field(
+          name="5️⃣ Step 5: Open Crates, Crack Geodes & Shop Upgrades",
+          value=(
+              "• Use `a pull` (x1 / x10 buttons, Epic+ pity at 15) to roll"
+              " Supply Crates with Coins.\n"
+              "• Check `a event` for active **Geode Surges**, then run `a crack"
+              " rough` / `astral` / `primordial` to appraise Geode Stones.\n"
+              "• Visit `a shop` to buy permanent passes/buffs (`auto_curate`,"
+              " `afk_radar`, etc.) and `a ach` + `a title <name>` to equip"
+              " stat-boosting Titles."
+          ),
+          inline=False,
+      )
+      embed.set_footer(
+          text="Recommended Routine: a daily -> a claim -> a dig -> a museum -> a team"
+      )
+      return embed
+
     if self.mode == "museum":
       embed = discord.Embed(
           title="🏛️ ASTRIX — Multiverse Museum & Archaeological Gacha",
@@ -621,6 +694,8 @@ class HelpMenuView(discord.ui.View):
               " stones\n"
               "• `a museum` / `/museum` — Upgrade slots, Auto-Optimize &"
               " customize displays\n"
+              "• `a team` / `/team` — View or edit your 4-slot team (`set` /"
+              " `clear`)\n"
               "• `a shop` / `/shop` — Browse Passes, Buffs & Items or"
               " buy/toggle/use\n"
               "• `a index [query]` / `/index` — Browse or search items &"
@@ -662,8 +737,8 @@ class HelpMenuView(discord.ui.View):
     embed = discord.Embed(
         title="✨ ASTRIX — Command Guide",
         description=(
-            "Choose a category below to view **Character Lookups** or **Museum"
-            " Gameplay & Geode Events**."
+            "Choose a category below to view **Character Lookups**, **Museum"
+            " Commands**, or a step-by-step **How to Play** guide."
         ),
         color=discord.Color.green(),
     )
@@ -675,9 +750,18 @@ class HelpMenuView(discord.ui.View):
     embed.add_field(
         name="🏛️ Multiverse Museum & Archaeological Events",
         value=(
-            "`a start` • `a dig` • `a claim` • `a museum` • `a shop` • `a"
-            " event`\n`a crack` • `a pull` • `a index` • `a progress` • `a"
-            " inv` • `a ach`\n`a top` • `a bal` • `a daily` • `a vote`"
+            "`a start` • `a dig` • `a claim` • `a museum` • `a team` • `a"
+            " shop` • `a event`\n`a crack` • `a pull` • `a index` • `a"
+            " progress` • `a inv` • `a ach`\n`a top` • `a bal` • `a daily` •"
+            " `a vote`"
+        ),
+        inline=False,
+    )
+    embed.add_field(
+        name="📖 Quick Start Order",
+        value=(
+            "`a start` ➡️ `a dig` ➡️ *(wait)* ➡️ `a claim` ➡️ `a museum` ➡️ `a"
+            " team`\nClick **How to Play** below for the full gameplay loop."
         ),
         inline=False,
     )
@@ -692,6 +776,20 @@ class HelpMenuView(discord.ui.View):
     if not await self._check_owner(interaction):
       return
     self.mode = "overview"
+    await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+  @discord.ui.button(
+      label="How to Play",
+      style=discord.ButtonStyle.primary,
+      emoji="📖",
+      row=0,
+  )
+  async def btn_guide(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await self._check_owner(interaction):
+      return
+    self.mode = "guide"
     await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
   @discord.ui.button(
