@@ -421,8 +421,8 @@
       "novice_curator"
     ],
     "equipped_title": "Curator",
-    "expedition_end": null,
-    "dig_start": null,
+    "expedition_end": "2026-12-06T03:57:05.345360",
+    "dig_start": "2026-12-06T03:57:05.345360",
     "expeditions_claimed": 0,
     "stones_cracked": 0,
     "pity": 0,
@@ -430,6 +430,11 @@
     "daily_streak": 0,
     "last_daily": null,
     "last_vote": null,
-    "last_income_claim": "2026-12-06T03:55:23.301775"
+    "last_income_claim": "2026-12-06T03:55:23.301775",
+    "stats": {
+      "expeditions_claimed": 0,
+      "gacha_pulls": 0,
+      "pity_epic": 0
+    }
   }
 }
