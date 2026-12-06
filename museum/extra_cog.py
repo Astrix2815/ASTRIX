@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 import re
 import discord
 from discord.ext import commands
@@ -32,6 +33,174 @@ class ExtraMuseumCommands(commands.Cog):
   def _normalize_slug(self, text: str) -> str:
     return re.sub(r"[^a-z0-9]", "", (text or "").strip().lower())
 
+  def _format_duration(self, seconds: float) -> str:
+    sec = max(0, int(seconds))
+    if sec <= 0:
+      return "0s"
+    days, rem = divmod(sec, 86400)
+    hours, rem = divmod(rem, 3600)
+    mins, secs = divmod(rem, 60)
+    parts = []
+    if days:
+      parts.append(f"{days}d")
+    if hours:
+      parts.append(f"{hours}h")
+    if mins:
+      parts.append(f"{mins}m")
+    if secs and not days:
+      parts.append(f"{secs}s")
+    return " ".join(parts) if parts else "0s"
+
+  def _parse_remaining_from_value(
+      self, raw_val, default_cooldown_sec: int = 0
+  ) -> str | None:
+    if raw_val is None or raw_val is False:
+      return None
+
+    now_dt = datetime.now()
+    now_ts = now_dt.timestamp()
+
+    if isinstance(raw_val, (int, float)):
+      val = float(raw_val)
+      if val <= 0:
+        return None
+      # Nếu là epoch timestamp (> 1e9)
+      if val > 1_000_000_000:
+        rem = val - now_ts
+        return self._format_duration(rem) if rem > 0 else None
+      # Nếu là thời điểm kết thúc theo giây hoặc duration
+      if default_cooldown_sec > 0 and val > default_cooldown_sec:
+        rem = val - now_ts
+        return self._format_duration(rem) if rem > 0 else None
+      return self._format_duration(val)
+
+    if isinstance(raw_val, str):
+      s = raw_val.strip()
+      if not s:
+        return None
+      try:
+        num = float(s)
+        return self._parse_remaining_from_value(num, default_cooldown_sec)
+      except ValueError:
+        pass
+      try:
+        dt = datetime.fromisoformat(s)
+        if dt.tzinfo is not None:
+          now_aware = datetime.now(dt.tzinfo)
+          rem = (dt - now_aware).total_seconds()
+        else:
+          rem = (dt - now_dt).total_seconds()
+        return self._format_duration(rem) if rem > 0 else None
+      except ValueError:
+        return s
+
+    return None
+
+  def _find_first_remaining(
+      self,
+      sources: list[dict],
+      keys: list[str],
+      default_cooldown_sec: int = 0,
+  ) -> str | None:
+    for src in sources:
+      if not isinstance(src, dict):
+        continue
+      for k in keys:
+        if k in src and src[k]:
+          rem = self._parse_remaining_from_value(
+              src[k], default_cooldown_sec=default_cooldown_sec
+          )
+          if rem:
+            return rem
+    return None
+
+  def _build_cooldown_lines(self, cog, uid: str, player: dict, data: dict) -> list[str]:
+    lines: list[str] = []
+
+    # 1. Global Event
+    if hasattr(cog, "_get_active_event"):
+      ev = cog._get_active_event(data)
+      if ev:
+        ev_name = ev.get("name", "Global Event")
+        mult = ev.get("multiplier", 1.0)
+        t_left = ev.get("time_left") or "?"
+        lines.append(
+            f"🎉 **Global Event:** `{ev_name}` (`x{mult}`) — `{t_left}` left"
+        )
+      else:
+        lines.append("🎉 **Global Event:** *None active*")
+
+    # 2. Fissure Beacon
+    if hasattr(cog, "_get_fissure_cooldown_left"):
+      cd_fissure = cog._get_fissure_cooldown_left(data)
+      lines.append(
+          f"🏮 **Fissure Beacon:** ⏳ `{cd_fissure}`"
+          if cd_fissure
+          else "🏮 **Fissure Beacon:** ✅ Ready"
+      )
+    else:
+      fissure_rem = self._find_first_remaining(
+          [data, player],
+          ["_fissure_cooldown_until", "fissure_cooldown_until", "last_fissure"],
+          default_cooldown_sec=6 * 3600,
+      )
+      lines.append(
+          f"🏮 **Fissure Beacon:** ⏳ `{fissure_rem}`"
+          if fissure_rem
+          else "🏮 **Fissure Beacon:** ✅ Ready"
+      )
+
+    # 3. Dig / Expedition
+    dig_rem = self._find_first_remaining(
+        [player, data],
+        [
+            "dig_cooldown_until",
+            "dig_until",
+            "expedition_end",
+            "expedition_until",
+            "last_dig",
+        ],
+    )
+    if dig_rem:
+      lines.append(f"⛏️ **Excavation / Dig:** ⏳ `{dig_rem}`")
+    elif player.get("active_dig") or player.get("digging"):
+      lines.append("⛏️ **Excavation / Dig:** 🔄 In Progress")
+    else:
+      lines.append("⛏️ **Excavation / Dig:** ✅ Ready")
+
+    # 4. Daily
+    daily_rem = self._find_first_remaining(
+        [player, data],
+        ["daily_cooldown_until", "daily_until", "last_daily"],
+        default_cooldown_sec=24 * 3600,
+    )
+    lines.append(
+        f"🎁 **Daily Reward:** ⏳ `{daily_rem}`"
+        if daily_rem
+        else "🎁 **Daily Reward:** ✅ Ready"
+    )
+
+    # 5. Vote
+    vote_rem = self._find_first_remaining(
+        [player, data],
+        ["vote_cooldown_until", "vote_until", "last_vote"],
+        default_cooldown_sec=12 * 3600,
+    )
+    lines.append(
+        f"🗳️ **Vote Reward:** ⏳ `{vote_rem}`"
+        if vote_rem
+        else "🗳️ **Vote Reward:** ✅ Ready"
+    )
+
+    # 6. Consumables / Buffs summary
+    cons = player.get("consumables") or {}
+    if isinstance(cons, dict) and cons:
+      active_cons = [f"`{k}: x{v}`" for k, v in cons.items() if int(v or 0) > 0]
+      if active_cons:
+        lines.append(f"🎒 **Consumables:** {', '.join(active_cons[:6])}")
+
+    return lines
+
   def _find_character_display_name(self, cog, query: str) -> str | None:
     raw_q = (query or "").strip()
     q_slug = self._normalize_slug(raw_q)
@@ -41,7 +210,6 @@ class ExtraMuseumCommands(commands.Cog):
     if q_slug in CHARACTER_ALIASES:
       return CHARACTER_ALIASES[q_slug]
 
-    # 1. Search char_data if present
     chars = getattr(cog, "char_data", None) or []
     for c in chars:
       if not isinstance(c, dict) or not c.get("name"):
@@ -51,7 +219,6 @@ class ExtraMuseumCommands(commands.Cog):
       if c_slug == q_slug or c_name.lower() == raw_q.lower():
         return format_character_display_name(c_name)
 
-    # 2. Search artifact_pool / index_entries in section Characters
     pool = getattr(cog, "artifact_pool", None) or {}
     for name, info in pool.items():
       sec = str((info or {}).get("section") or "").lower()
@@ -75,7 +242,6 @@ class ExtraMuseumCommands(commands.Cog):
       if q_slug in self._normalize_slug(name) or raw_q.lower() in name.lower():
         return format_character_display_name(name)
 
-    # 3. Fallback formatted display name
     return format_character_display_name(raw_q)
 
   def _find_pool_item_name(
@@ -108,6 +274,32 @@ class ExtraMuseumCommands(commands.Cog):
       ):
         return name
     return None
+
+  @commands.hybrid_command(
+      name="cooldowns",
+      aliases=["cd", "events"],
+      description="View active global events, cooldowns & consumables",
+  )
+  async def cooldowns_cmd(self, ctx: commands.Context):
+    cog = self._get_museum()
+    if not cog:
+      return await ctx.send("❌ Museum module is not loaded yet.")
+
+    data = cog._load_saves()
+    uid = str(ctx.author.id)
+    player = cog._get_player(uid, data)
+
+    if hasattr(cog, "get_cooldowns_lines"):
+      lines = cog.get_cooldowns_lines(uid, player, data)
+    else:
+      lines = self._build_cooldown_lines(cog, uid, player, data)
+
+    embed = discord.Embed(
+        title=f"⏱️ {ctx.author.display_name} — Cooldowns & Events",
+        description="\n".join(lines) or "*No cooldown data found.*",
+        color=discord.Color.teal(),
+    )
+    await ctx.send(embed=embed)
 
   @commands.hybrid_command(
       name="stats",
@@ -256,7 +448,6 @@ class ExtraMuseumCommands(commands.Cog):
       )
 
     eq_map = player.setdefault("equipped_armaments", {})
-    # Remove any older slug/variant key for this character before writing canonical name
     c_norm = self._normalize_slug(c_disp)
     for k in [k for k in eq_map if self._normalize_slug(k) == c_norm]:
       del eq_map[k]
@@ -291,7 +482,10 @@ class ExtraMuseumCommands(commands.Cog):
     if not character_name.strip():
       return await ctx.send("❌ Usage: `a team unequip <character>`.")
 
-    c_disp = self._find_character_display_name(cog, character_name) or character_name.strip()
+    c_disp = (
+        self._find_character_display_name(cog, character_name)
+        or character_name.strip()
+    )
     c_norm = self._normalize_slug(c_disp)
     data = cog._load_saves()
     player = cog._get_player(str(ctx.author.id), data)
@@ -307,9 +501,7 @@ class ExtraMuseumCommands(commands.Cog):
       return await ctx.send(
           f"🔓 Unequipped **{removed}** from **{c_disp}**."
       )
-    return await ctx.send(
-        f"ℹ️ No armament equipped on **{c_disp}**."
-    )
+    return await ctx.send(f"ℹ️ No armament equipped on **{c_disp}**.")
 
   @team_cmd.command(
       name="clear",
