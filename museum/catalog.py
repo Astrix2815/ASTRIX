@@ -205,7 +205,7 @@ KNOWN_CHAR_DATA = {
     ),
     "ashveil": (
         "Ashveil",
-        ["The Finale of a Lie", "Baptism of Pure Thought"],
+        ["Ashveil's Signature Light Cone", "Baptism of Pure Thought"],
         ["The Ashblazing Grand Duke", "Duran, Dynasty of Running Wolves"],
         (
             "Lightning Hunt specialist who weaves rapid follow-up executions"
@@ -232,7 +232,7 @@ KNOWN_CHAR_DATA = {
     ),
     "blade": (
         "Blade",
-        ["Flame of Blood, Blaze My Path", "The Unreachable Side"],
+        ["The Unreachable Side", "Flame of Blood, Blaze My Path"],
         ["Longevous Disciple", "Bone Collection's Serene Demesne"],
         (
             "Immortal Stellaron Hunter who sacrifices his own HP to unleash"
@@ -250,7 +250,7 @@ KNOWN_CHAR_DATA = {
     ),
     "bronya": (
         "Bronya",
-        ["A Grounded Ascent", "But the Battle Isn't Over"],
+        ["But the Battle Isn't Over", "Past and Future"],
         ["Sacerdos' Relived Ordeal", "Broken Keel"],
         (
             "Supreme Guardian of Belobog who grants immediate turn advancement,"
@@ -376,7 +376,7 @@ KNOWN_CHAR_DATA = {
     ),
     "gilamesh": (
         "Gilgamesh",
-        ["I Am As You Behold", "A Thankless Coronation"],
+        ["Gate of Babylon", "A Thankless Coronation"],
         ["Scholar Lost in Erudition", "Inert Salsotto"],
         (
             "King of Heroes unleashing Gate of Babylon volleys and royal joint"
@@ -397,7 +397,7 @@ KNOWN_CHAR_DATA = {
     ),
     "himeko": (
         "Himeko",
-        ["Before Dawn", "Night on the Milky Way"],
+        ["Night on the Milky Way", "Before Dawn"],
         ["The Ashblazing Grand Duke", "Sigonia, the Unclaimed Desolation"],
         (
             "Astral Express navigator who calls down orbital laser barrages"
@@ -463,7 +463,7 @@ KNOWN_CHAR_DATA = {
     ),
     "jingliu": (
         "Jingliu",
-        ["I Shall Be My Own Sword", "Flame of Blood, Blaze My Path"],
+        ["I Shall Be My Own Sword", "On the Fall of an Aeon"],
         ["Scholar Lost in Erudition", "Bone Collection's Serene Demesne"],
         (
             "Former Sword Champion of the Luofu who enters Spectral"
@@ -481,7 +481,7 @@ KNOWN_CHAR_DATA = {
     ),
     "kafka": (
         "Kafka",
-        ["Why Does the Ocean Sing", "Patience Is All You Need"],
+        ["Patience Is All You Need", "Why Does the Ocean Sing"],
         ["Prisoner in Deep Confinement", "Revelry by the Sea"],
         (
             "Stellaron Hunter master manipulator who immediately detonates all"
@@ -511,7 +511,7 @@ KNOWN_CHAR_DATA = {
     ),
     "mblade": (
         "Mortenax Blade",
-        ["Reforged in Hellfire", "Lies Dance on the Breeze"],
+        ["Reforged in Hellfire", "The Unreachable Side"],
         ["Pioneer Diver of Dead Waters", "Duran, Dynasty of Running Wolves"],
         (
             "Scorched Nihility incarnation wielding hellfire debuffs and"
@@ -604,7 +604,7 @@ KNOWN_CHAR_DATA = {
     ),
     "saber": (
         "Saber",
-        ["A Thankless Coronation", "I Am As You Behold"],
+        ["Excalibur's Radiance", "A Thankless Coronation"],
         ["Wavestrider Captain", "Rutilant Arena"],
         (
             "King of Knights wielding Excalibur to unleash massive Wind"
@@ -622,7 +622,7 @@ KNOWN_CHAR_DATA = {
     ),
     "silverwolf": (
         "Silver Wolf",
-        ["Lies Dance on the Breeze", "Incessant Rain"],
+        ["Incessant Rain", "Before the Tutorial Mission Starts"],
         ["Eagle of Twilight Line", "Lushaka, the Sunken Seas"],
         (
             "Stellaron Hunter master hacker who implants custom Weaknesses and"
@@ -658,7 +658,7 @@ KNOWN_CHAR_DATA = {
     ),
     "sw999": (
         "Silver Wolf Lv.999",
-        ["Lies Dance on the Breeze", "Before the Tutorial Mission Starts"],
+        ["Admin Overflow Override", "Before the Tutorial Mission Starts"],
         ["Genius of Brilliant Stars", "Punklorde Stage Zero"],
         (
             "Overclocked Level 999 anomaly variant of Silver Wolf archived in"
@@ -688,7 +688,7 @@ KNOWN_CHAR_DATA = {
     ),
     "waveflair": (
         "Aventurine • Waveflair",
-        ["Inherently Unjust Destiny", "Trend of the Universal Market"],
+        ["Tidebreaker Wager", "Inherently Unjust Destiny"],
         ["Knight of Purity Palace", "Broken Keel"],
         (
             "Sun-drenched coastal Preservation variant fortifying allies with"
@@ -697,7 +697,7 @@ KNOWN_CHAR_DATA = {
     ),
     "yaoguang": (
         "Yaoguang",
-        ["When She Decided to See", "Mushy Shroomy's Adventures"],
+        ["Seer's Jade Ledger", "When She Decided to See"],
         ["Diviner of Distant Reach", "Tengoku@Livestream"],
         (
             "Xianzhou Yuque Seer Strategist whose Bountiful Luck zone"
@@ -789,9 +789,53 @@ KNOWN_CHAR_DATA = {
 
 CURIO_SETS = [
     (
+        "Pioneer Diver of Dead Waters",
+        "HSR",
+        "Mythic",
+        "Boosts DMG against debuffed enemies and grants extra CRIT Rate/DMG.",
+    ),
+    (
+        "Iron Cavalry Against the Scourge",
+        "HSR",
+        "Mythic",
+        "Increases Break Effect and ignores enemy DEF on Break/Super Break"
+        " DMG.",
+    ),
+    (
+        "Scholar Lost in Erudition",
+        "HSR",
+        "Legendary",
+        "Boosts Skill and Ultimate DMG with extra bonus after using Ultimate.",
+    ),
+    (
+        "Poet of Mourning Collapse",
+        "HSR",
+        "Legendary",
+        "Boosts Quantum DMG and grants up to 32% CRIT Rate at low SPD.",
+    ),
+    (
+        "The Wind-Soaring Valorous",
+        "HSR",
+        "Legendary",
+        "Increases ATK, CRIT DMG on Follow-up ATKs, and Ultimate DMG.",
+    ),
+    (
+        "Sacerdos' Relived Ordeal",
+        "HSR",
+        "Epic",
+        "Boosts SPD and stacks CRIT DMG on an ally when using Skill/Ultimate.",
+    ),
+    (
+        "Broken Keel",
+        "HSR",
+        "Rare",
+        "Increases Effect RES and grants +10% team CRIT DMG at 30%+ Effect"
+        " RES.",
+    ),
+    (
         "Emblem of Severed Fate",
         "GI",
-        "Legendary",
+        "Mythic",
         "Boosts Energy Recharge and Elemental Burst DMG up to 75% of ER.",
     ),
     (
@@ -828,6 +872,19 @@ CURIO_SETS = [
         " decreases.",
     ),
     (
+        "Tenacity of the Millelith",
+        "GI",
+        "Rare",
+        "Boosts HP and grants team-wide ATK and Shield Strength on Skill"
+        " hits.",
+    ),
+    (
+        "Havoc Eclipse",
+        "WUWA",
+        "Mythic",
+        "Amplifies Havoc DMG up to 37.5% through Basic/Heavy stack buildup.",
+    ),
+    (
         "Empyrean Anthem",
         "WUWA",
         "Legendary",
@@ -845,6 +902,33 @@ CURIO_SETS = [
         "WUWA",
         "Epic",
         "Boosts Havoc DMG and provides outro/team damage amplification.",
+    ),
+    (
+        "Moonlit Clouds",
+        "WUWA",
+        "Epic",
+        "Boosts Energy Regen and increases next resonator's ATK by 22.5%.",
+    ),
+    (
+        "Rejuvenating Glow",
+        "WUWA",
+        "Rare",
+        "Increases Healing Bonus and boosts team ATK by 15% for 30s on"
+        " heal.",
+    ),
+    (
+        "Branch & Blade Song",
+        "ZZZ",
+        "Mythic",
+        "Increases CRIT DMG and grants bonus CRIT DMG/Anomaly Mastery on"
+        " Disorder.",
+    ),
+    (
+        "Woodpecker Electro",
+        "ZZZ",
+        "Legendary",
+        "Boosts CRIT Rate and stacks ATK% on Basic, Dodge, and EX Special"
+        " hits.",
     ),
     (
         "Hormone Punk",
@@ -866,17 +950,36 @@ CURIO_SETS = [
         "Enhances Anomaly Proficiency and Fire/Electric Anomaly damage.",
     ),
     (
-        "Aegis Protocol Gear",
-        "AE",
-        "Epic",
-        "Standardized field gear set tuned for Endfield protocol operators.",
+        "Shockstar Disco",
+        "ZZZ",
+        "Rare",
+        "Increases Impact and boosts Daze dealt by Basic, Dash, and EX Special.",
     ),
     (
         "Originium Resonance Matrix",
         "AE",
-        "Legendary",
+        "Mythic",
         "High-tier Endfield curio matrix amplifying Arts & tactical burst"
         " output.",
+    ),
+    (
+        "Aegis Protocol Gear",
+        "AE",
+        "Legendary",
+        "Standardized field gear set tuned for Endfield protocol operators.",
+    ),
+    (
+        "Frontier Recon Kit",
+        "AE",
+        "Epic",
+        "Lightweight exploration set boosting mobility and initial skill"
+        " tempo.",
+    ),
+    (
+        "Industrial Bastion Set",
+        "AE",
+        "Rare",
+        "Reinforced defensive plating set for frontline anchor operators.",
     ),
 ]
 
@@ -1459,8 +1562,13 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
         weapons_seen[w_key]["owners"].append(cname)
 
     s_sec = _relic_section_for_game(game)
-    for s in sets:
-      s_rarity = "Legendary" if rarity == "Mythic" else "Epic"
+    for idx, s in enumerate(sets):
+      if rarity == "Mythic" and idx == 0:
+        s_rarity = "Mythic"
+      elif rarity in ("Mythic", "Legendary"):
+        s_rarity = "Legendary"
+      else:
+        s_rarity = "Epic"
       s_key = (game, s)
       if s_key not in sets_seen:
         sets_seen[s_key] = {
@@ -1474,8 +1582,13 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
                 img_map, game, s, folder_hint="relic"
             ),
         }
-      elif cname not in sets_seen[s_key]["owners"]:
-        sets_seen[s_key]["owners"].append(cname)
+      else:
+        if TIER_ORDER.index(s_rarity) > TIER_ORDER.index(
+            sets_seen[s_key]["rarity"]
+        ):
+          sets_seen[s_key]["rarity"] = s_rarity
+        if cname not in sets_seen[s_key]["owners"]:
+          sets_seen[s_key]["owners"].append(cname)
 
   for sname, g_code, s_rarity, s_lore in CURIO_SETS:
     s_sec = _relic_section_for_game(g_code)
