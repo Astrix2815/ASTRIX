@@ -210,6 +210,19 @@ def _open_entry_art(entry: dict) -> Image.Image | None:
   return None
 
 
+def _draw_corner_brackets(
+    draw, x0: int, y0: int, x1: int, y1: int, color, length: int = 18, width: int = 3
+):
+  draw.line([(x0, y0), (x0 + length, y0)], fill=color, width=width)
+  draw.line([(x0, y0), (x0, y0 + length)], fill=color, width=width)
+  draw.line([(x1 - length, y0), (x1, y0)], fill=color, width=width)
+  draw.line([(x1, y0), (x1, y0 + length)], fill=color, width=width)
+  draw.line([(x0, y1 - length), (x0, y1)], fill=color, width=width)
+  draw.line([(x0, y1), (x0 + length, y1)], fill=color, width=width)
+  draw.line([(x1 - length, y1), (x1, y1)], fill=color, width=width)
+  draw.line([(x1, y1 - length), (x1, y1)], fill=color, width=width)
+
+
 def _render_clean_team_banner(banner_entries: list[dict]) -> bytes:
   card_w, card_h = 340, 420
   gap = 20
@@ -219,24 +232,24 @@ def _render_clean_team_banner(banner_entries: list[dict]) -> bytes:
 
   bg_color = (17, 16, 24, 255)
   panel_color = (26, 24, 36, 255)
+  inner_frame_bg = (21, 19, 30, 255)
   empty_panel_color = (22, 20, 31, 255)
-  accent_selected = (155, 118, 255, 255)
-  text_primary = (232, 229, 245, 255)
-  text_secondary = (178, 175, 198, 255)
-  text_muted = (132, 130, 154, 255)
+  accent_selected = (168, 126, 255, 255)
+  text_primary = (238, 235, 248, 255)
+  text_secondary = (182, 178, 202, 255)
+  text_muted = (158, 155, 182, 255)
 
   canvas = Image.new("RGBA", (total_w, total_h), bg_color)
   draw = ImageDraw.Draw(canvas)
 
-  f_badge = _load_pil_font(15, bold=True)
-  f_title = _load_pil_font(23, bold=True)
-  f_sub = _load_pil_font(16, bold=True)
+  f_title = _load_pil_font(22, bold=True)
+  f_sub = _load_pil_font(15, bold=True)
   f_body = _load_pil_font(15, bold=False)
-  f_plus = _load_pil_font(56, bold=True)
+  f_plus = _load_pil_font(62, bold=True)
 
   rarity_colors = {
       "Mythic": (255, 196, 61, 255),
-      "Legendary": (113, 104, 232, 255),
+      "Legendary": (132, 114, 245, 255),
       "Epic": (122, 184, 255, 255),
       "Rare": (94, 226, 178, 255),
       "Uncommon": (110, 214, 128, 255),
@@ -253,7 +266,7 @@ def _render_clean_team_banner(banner_entries: list[dict]) -> bytes:
     is_empty = bool(entry.get("empty"))
     is_selected = bool(entry.get("selected"))
     rarity = entry.get("rarity", "Common")
-    border_color = (
+    frame_color = (
         accent_selected
         if is_selected
         else rarity_colors.get(rarity, rarity_colors["Common"])
@@ -263,24 +276,31 @@ def _render_clean_team_banner(banner_entries: list[dict]) -> bytes:
         [x0, y0, x1, y1],
         radius=16,
         fill=empty_panel_color if is_empty else panel_color,
-        outline=border_color,
+        outline=frame_color,
         width=4 if is_selected else 2,
     )
 
     if is_empty:
-      plus_txt = "+"
-      slot_txt = (
-          f"SLOT {idx + 1} · SELECTED"
-          if is_selected
-          else f"SLOT {idx + 1} · EMPTY"
+      inset = 16
+      _draw_corner_brackets(
+          draw,
+          x0 + inset,
+          y0 + inset,
+          x1 - inset,
+          y1 - inset,
+          accent_selected if is_selected else (92, 88, 122, 255),
+          length=20,
+          width=3 if is_selected else 2,
       )
+      plus_txt = "+"
+      slot_txt = f"SLOT {idx + 1}"
       p_box = draw.textbbox((0, 0), plus_txt, font=f_plus)
       s_box = draw.textbbox((0, 0), slot_txt, font=f_sub)
       center_y = y0 + card_h // 2
       draw.text(
-          (x0 + (card_w - (p_box[2] - p_box[0])) // 2, center_y - 48),
+          (x0 + (card_w - (p_box[2] - p_box[0])) // 2, center_y - 54),
           plus_txt,
-          fill=accent_selected if is_selected else text_secondary,
+          fill=accent_selected if is_selected else text_primary,
           font=f_plus,
       )
       draw.text(
@@ -295,23 +315,34 @@ def _render_clean_team_banner(banner_entries: list[dict]) -> bytes:
     art_x0 = x0 + art_pad
     art_y0 = y0 + art_pad
     art_w = card_w - art_pad * 2
-    art_h = 296
+    art_h = 334
+
+    draw.rounded_rectangle(
+        [art_x0, art_y0, art_x0 + art_w, art_y0 + art_h],
+        radius=12,
+        fill=inner_frame_bg,
+        outline=frame_color,
+        width=2,
+    )
 
     art_placed = False
     rgb_src = _open_entry_art(entry)
     if rgb_src is not None:
       try:
+        inner_pad = 3
+        iw = art_w - inner_pad * 2
+        ih = art_h - inner_pad * 2
         fitted = ImageOps.fit(
             rgb_src,
-            (art_w, art_h),
+            (iw, ih),
             method=Image.Resampling.LANCZOS,
-            centering=(0.5, 0.18),
+            centering=(0.5, 0.15),
         )
-        mask = Image.new("L", (art_w, art_h), 0)
+        mask = Image.new("L", (iw, ih), 0)
         ImageDraw.Draw(mask).rounded_rectangle(
-            [0, 0, art_w, art_h], radius=12, fill=255
+            [0, 0, iw, ih], radius=10, fill=255
         )
-        canvas.paste(fitted, (art_x0, art_y0), mask)
+        canvas.paste(fitted, (art_x0 + inner_pad, art_y0 + inner_pad), mask)
         art_placed = True
       except Exception:
         art_placed = False
@@ -320,59 +351,40 @@ def _render_clean_team_banner(banner_entries: list[dict]) -> bytes:
 
     if not art_placed:
       draw.rounded_rectangle(
-          [art_x0, art_y0, art_x0 + art_w, art_y0 + art_h],
-          radius=12,
+          [art_x0 + 3, art_y0 + 3, art_x0 + art_w - 3, art_y0 + art_h - 3],
+          radius=10,
           fill=(38, 36, 52, 255),
       )
 
-    badge_txt = (
-        f"SELECTED • SLOT {idx + 1}"
-        if is_selected
-        else f"ACTIVE • SLOT {idx + 1}"
-    )
-    b_box = draw.textbbox((0, 0), badge_txt, font=f_badge)
-    bw = b_box[2] - b_box[0] + 14
-    bh = b_box[3] - b_box[1] + 8
-    draw.rounded_rectangle(
-        [art_x0 + 8, art_y0 + 8, art_x0 + 8 + bw, art_y0 + 8 + bh],
-        radius=7,
-        fill=bg_color,
-        outline=accent_selected if is_selected else border_color,
-        width=2 if is_selected else 1,
-    )
-    draw.text(
-        (art_x0 + 15, art_y0 + 11),
-        badge_txt,
-        fill=accent_selected if is_selected else border_color,
-        font=f_badge,
+    _draw_corner_brackets(
+        draw,
+        art_x0 + 6,
+        art_y0 + 6,
+        art_x0 + art_w - 6,
+        art_y0 + art_h - 6,
+        frame_color,
+        length=14,
+        width=2,
     )
 
-    cur_y = art_y0 + art_h + 10
+    cur_y = art_y0 + art_h + 9
     max_txt_w = card_w - 24
 
     for nl in _wrap_text_to_width(
         draw, entry.get("name", ""), f_title, max_txt_w, max_lines=1
     ):
       draw.text((x0 + 12, cur_y), nl, fill=text_primary, font=f_title)
-      cur_y += 28
-
-    arm_name = (entry.get("armament") or "").strip()
-    if arm_name:
-      for al in _wrap_text_to_width(
-          draw, f"└ {arm_name}", f_sub, max_txt_w, max_lines=1
-      ):
-        draw.text((x0 + 12, cur_y), al, fill=accent_selected, font=f_sub)
-        cur_y += 21
+      cur_y += 26
 
     ab_desc = (entry.get("ability_desc") or "").strip()
     if ab_desc:
-      rem_h = max(0, (y1 - 10) - cur_y)
-      max_desc_lines = max(1, min(2, rem_h // 19))
+      rem_h = max(0, (y1 - 8) - cur_y)
+      max_desc_lines = max(1, min(2, rem_h // 18))
       for dl in _wrap_text_to_width(
           draw, ab_desc, f_body, max_txt_w, max_lines=max_desc_lines
       ):
         draw.text((x0 + 12, cur_y), dl, fill=text_secondary, font=f_body)
-        cur_y += 19
+        cur_y += 18
 
   out = io.BytesIO()
   canvas.convert("RGB").save(out, format="PNG", optimize=True)
@@ -1985,11 +1997,14 @@ class TeamView(discord.ui.View):
             "`[ACTIVE · SELECTED]`" if is_selected else "`[ACTIVE]`"
         )
         ab_short = (ab.get("desc") or "Boosts expedition output.").strip()
-        lineup_lines.append(f"{prefix}**Slot {idx + 1} · {member_name}** {status_badge}")
+        lineup_lines.append(
+            f"{prefix}**Slot {idx + 1} · {member_name}** {status_badge}"
+        )
         if wep_name:
           lineup_lines.append(f"  └ {wep_name}")
           armament_lines.append(
-              f"{prefix}**{member_name}** · {wep_name} `[{eval_info.get('label', 'Equipped')}]`"
+              f"{prefix}**{member_name}** · {wep_name}"
+              f" `[{eval_info.get('label', 'Equipped')}]`"
           )
         else:
           armament_lines.append(f"{prefix}**{member_name}** · No Armament")
