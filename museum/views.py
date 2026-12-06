@@ -385,6 +385,87 @@ def _render_clean_team_banner(banner_entries: list[dict]) -> bytes:
   return out.getvalue()
 
 
+def _render_pull_showcase(entries: list[dict], title_text: str = "PULL RESULT") -> bytes:
+  items = (entries or [])[:6]
+  cols = min(3, max(1, len(items)))
+  rows = max(1, (len(items) + cols - 1) // cols)
+  card_w, card_h = 300, 220
+  gap = 16
+  header_h = 56
+  pad = 20
+  total_w = pad * 2 + card_w * cols + gap * max(0, cols - 1)
+  total_h = pad * 2 + header_h + card_h * rows + gap * max(0, rows - 1)
+
+  bg_color = (17, 16, 24, 255)
+  card_bg = (28, 25, 37, 255)
+  text_main = (225, 222, 238, 255)
+  text_sub = (165, 162, 185, 255)
+
+  rarity_colors = {
+      "Mythic": (255, 196, 61, 255),
+      "Legendary": (186, 118, 255, 255),
+      "Epic": (113, 104, 232, 255),
+      "Rare": (94, 226, 178, 255),
+      "Common": (156, 166, 188, 255),
+  }
+
+  canvas = Image.new("RGBA", (total_w, total_h), bg_color)
+  draw = ImageDraw.Draw(canvas)
+  f_head = _load_pil_font(24, bold=True)
+  f_name = _load_pil_font(18, bold=True)
+  f_meta = _load_pil_font(14, bold=False)
+
+  draw.text((pad, pad + 6), title_text[:60], fill=text_main, font=f_head)
+
+  for idx, item in enumerate(items):
+    r_idx = idx // cols
+    c_idx = idx % cols
+    x0 = pad + c_idx * (card_w + gap)
+    y0 = pad + header_h + r_idx * (card_h + gap)
+    x1 = x0 + card_w
+    y1 = y0 + card_h
+
+    rar = item.get("rarity", "Common")
+    col = rarity_colors.get(rar, rarity_colors["Common"])
+    draw.rounded_rectangle(
+        [x0, y0, x1, y1], radius=14, fill=card_bg, outline=col, width=2
+    )
+
+    art = _open_entry_art(item)
+    if art is not None:
+      try:
+        fitted = ImageOps.fit(
+            art,
+            (card_w - 20, 130),
+            method=Image.Resampling.LANCZOS,
+            centering=(0.5, 0.2),
+        )
+        canvas.paste(fitted, (x0 + 10, y0 + 10))
+      except Exception:
+        pass
+      finally:
+        art.close()
+
+    name_lines = _wrap_text_to_width(
+        draw, item.get("name", "Unknown"), f_name, card_w - 24, max_lines=1
+    )
+    ty = y0 + 148
+    for nl in name_lines:
+      draw.text((x0 + 12, ty), nl, fill=text_main, font=f_name)
+      ty += 22
+
+    meta_str = f"[{item.get('game', 'HSR')}] • {rar}"
+    meta_lines = _wrap_text_to_width(
+        draw, meta_str, f_meta, card_w - 24, max_lines=1
+    )
+    for ml in meta_lines:
+      draw.text((x0 + 12, ty), ml, fill=col if ml else text_sub, font=f_meta)
+
+  out = io.BytesIO()
+  canvas.convert("RGB").save(out, format="PNG", optimize=True)
+  return out.getvalue()
+
+
 if "format_character_display_name" not in globals():
 
   def format_character_display_name(name: str) -> str:
@@ -497,6 +578,122 @@ if "render_team_banner" not in globals():
 
   def render_team_banner(banner_entries: list[dict], max_slots: int = 4) -> bytes:
     return _render_clean_team_banner((banner_entries or [])[:max_slots])
+
+
+class PullBannerView(discord.ui.View):
+
+  def __init__(
+      self,
+      cog=None,
+      user_id: int | str = 0,
+      results: list[dict] | None = None,
+      title: str = "✨ Astral Pull Showcase",
+      description: str = "",
+  ):
+    super().__init__(timeout=300)
+    self.cog = cog
+    self.uid = str(user_id)
+    self.results = list(results or [])
+    self.title = title
+    self.description = description
+    self.show_banner = True
+
+  async def _check_owner(self, interaction: discord.Interaction) -> bool:
+    if self.uid and self.uid != "0" and str(interaction.user.id) != self.uid:
+      await interaction.response.send_message(
+          "❌ This pull banner belongs to another curator.", ephemeral=True
+      )
+      return False
+    return True
+
+  def _normalized_entries(self) -> list[dict]:
+    pool = getattr(self.cog, "artifact_pool", {}) or {} if self.cog else {}
+    raw_base = (
+        (getattr(self.cog, "github_raw", "") or "").strip().rstrip("/")
+        if self.cog
+        else ""
+    )
+    if not raw_base:
+      raw_base = (
+          f"https://raw.githubusercontent.com/{GITHUB_OWNER_REPO}/{GITHUB_BRANCH}"
+      )
+
+    out = []
+    for entry in self.results:
+      if isinstance(entry, str):
+        info = pool.get(entry, {})
+        name = entry
+      elif isinstance(entry, dict):
+        name = entry.get("name") or entry.get("item") or "Unknown"
+        info = {**pool.get(name, {}), **entry}
+      else:
+        continue
+
+      game = str(info.get("game") or "HSR")
+      sec = str(info.get("section") or "").lower()
+      loc = info.get("local_image") or _find_image_file_by_stems(name, game)
+      img_url = info.get("image_url")
+      if not img_url and name:
+        slug = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+        folder = (
+            "images/hsr/lightcone"
+            if (game.lower() == "hsr" and ("cone" in sec or "weapon" in sec))
+            else f"images/{game.lower()}/character"
+        )
+        img_url = f"{raw_base}/{folder}/{quote(f'{slug}.png')}"
+
+      out.append({
+          "name": name,
+          "game": game,
+          "rarity": info.get("rarity", "Common"),
+          "local_image": loc,
+          "image_url": img_url,
+      })
+    return out
+
+  def build_payload(self) -> tuple[discord.Embed, list[discord.File]]:
+    entries = self._normalized_entries()
+    desc_parts = []
+    if self.description:
+      desc_parts.append(self.description)
+    if entries:
+      summary = []
+      for it in entries[:10]:
+        r = it.get("rarity", "Common")
+        em = TIER_CONFIG.get(r, TIER_CONFIG["Common"])["emoji"]
+        summary.append(f"{em} **{it['name']}** `[{it['game']}]`")
+      desc_parts.append("\n".join(summary))
+
+    embed = discord.Embed(
+        title=self.title,
+        description="\n\n".join(desc_parts) if desc_parts else "*No items.*",
+        color=discord.Color.gold(),
+    )
+    files: list[discord.File] = []
+    if self.show_banner and entries:
+      try:
+        png_bytes = _render_pull_showcase(entries, self.title)
+        files.append(
+            discord.File(io.BytesIO(png_bytes), filename="pull_banner.png")
+        )
+        embed.set_image(url="attachment://pull_banner.png")
+      except Exception:
+        pass
+    return embed, files
+
+  @discord.ui.button(
+      label="Toggle Banner", style=discord.ButtonStyle.secondary, emoji="🖼️"
+  )
+  async def btn_toggle_banner(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await self._check_owner(interaction):
+      return
+    if not interaction.response.is_done():
+      await interaction.response.defer()
+    self.show_banner = not self.show_banner
+    emb, fls = self.build_payload()
+    await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
 
 class MuseumView(discord.ui.View):
