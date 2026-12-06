@@ -1,3 +1,4 @@
+import io
 import os
 import re
 import discord
@@ -40,6 +41,79 @@ DEFAULT_FALLBACK_CHARACTERS = [
     "Shorekeeper",
     "Miyabi",
 ]
+
+IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".webp")
+_DIR_ENTRIES_CACHE: dict[str, tuple[float, list[str]]] = {}
+
+
+def _candidate_art_stems(name: str) -> list[str]:
+  raw = (name or "").strip()
+  if not raw:
+    return []
+  no_lv = re.sub(r"\s*lv\.?\s*\d+.*$", "", raw, flags=re.IGNORECASE).strip()
+  clean_punct = re.sub(r"[•·:]+", " ", raw).strip()
+  clean_punct_no_lv = (
+      re.sub(r"\s*lv\.?\s*\d+.*$", "", clean_punct, flags=re.IGNORECASE).strip()
+  )
+
+  stems: list[str] = []
+  for s in (raw, no_lv, clean_punct, clean_punct_no_lv):
+    if not s:
+      continue
+    compact = re.sub(r"[^A-Za-z0-9]", "", s)
+    underscored = re.sub(r"[^A-Za-z0-9]+", "_", s).strip("_")
+    spaced = re.sub(r"\s+", " ", s).strip()
+    for cand in (s, spaced, compact, underscored):
+      if cand and cand not in stems:
+        stems.append(cand)
+  return stems
+
+
+def _list_dir_cached(directory: str) -> list[str]:
+  try:
+    mtime = os.path.getmtime(directory)
+  except Exception:
+    return []
+  cached = _DIR_ENTRIES_CACHE.get(directory)
+  if cached and cached[0] == mtime:
+    return cached[1]
+  try:
+    names = os.listdir(directory)
+  except Exception:
+    names = []
+  _DIR_ENTRIES_CACHE[directory] = (mtime, names)
+  return names
+
+
+def _find_image_file_by_stems(name: str, game: str) -> str | None:
+  g = (game or "HSR").strip().lower()
+  bases = [
+      os.path.join("images", g, "character"),
+      os.path.join("images", g, "characters"),
+      os.path.join("images", "character"),
+      os.path.join("images", "characters"),
+  ]
+  stems = _candidate_art_stems(name)
+  norm_targets = {re.sub(r"[^a-z0-9]", "", st.lower()) for st in stems}
+
+  for base in bases:
+    if not os.path.isdir(base):
+      continue
+    for stem in stems:
+      for ext in IMAGE_EXTS:
+        p = os.path.join(base, f"{stem}{ext}")
+        if os.path.isfile(p):
+          return p
+    for fn in _list_dir_cached(base):
+      low = fn.lower()
+      if not low.endswith(IMAGE_EXTS):
+        continue
+      stem_only = os.path.splitext(fn)[0]
+      if re.sub(r"[^a-z0-9]", "", stem_only.lower()) in norm_targets:
+        candidate = os.path.join(base, fn)
+        if os.path.isfile(candidate):
+          return candidate
+  return None
 
 
 def safe_add_fields(
@@ -86,6 +160,7 @@ class MuseumView(discord.ui.View):
     self.uid = str(user_id)
     self.player = player
     self.display_name = display_name
+    self._art_cache: dict[str, str | None] = {}
     self._rebuild_controls()
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
@@ -149,7 +224,28 @@ class MuseumView(discord.ui.View):
     self.add_item(refresh_btn)
 
   def _resolve_character_image(self, name: str, info: dict) -> str | None:
-    return find_character_art(name, info)
+    game = (info or {}).get("game", "HSR")
+    cache_key = f"{name}::{game}"
+    if cache_key in self._art_cache:
+      return self._art_cache[cache_key]
+
+    found = _find_image_file_by_stems(name, game)
+    if found and os.path.exists(found):
+      self._art_cache[cache_key] = found
+      return found
+
+    for fn in (find_local_character_art, find_character_art):
+      try:
+        p = fn(name, info)
+      except Exception:
+        p = None
+      if p and os.path.exists(p):
+        self._art_cache[cache_key] = p
+        return p
+
+    url = resolve_character_art_url(name, info, self.cog)
+    self._art_cache[cache_key] = url
+    return url
 
   def build_payload(
       self, player: dict | None = None
@@ -221,6 +317,7 @@ class MuseumView(discord.ui.View):
         member_name = team[idx]
         info = pool.get(member_name, {})
         ab = get_character_ability(member_name)
+        img_ref = self._resolve_character_image(member_name, info)
         team_lines.append(
             f"**Slot {idx + 1}:** **{member_name}** — *{ab.get('name', 'Passive')}*"
             f" ({ab.get('desc', '')})"
@@ -229,7 +326,14 @@ class MuseumView(discord.ui.View):
             "name": member_name,
             "game": info.get("game", "HSR"),
             "rarity": info.get("rarity", "Common"),
-            "image_path": self._resolve_character_image(member_name, info),
+            "image_path": (
+                img_ref if (img_ref and os.path.exists(img_ref)) else None
+            ),
+            "image_url": (
+                img_ref
+                if (img_ref and str(img_ref).startswith("http"))
+                else None
+            ),
             "ability_name": ab.get("name", "Passive"),
             "ability_desc": ab.get("desc", ""),
         })
@@ -813,6 +917,7 @@ class MuseumIndexView(discord.ui.View):
     self.cursor = 0
     self.show_detail = True
     self._filter_cache: dict[tuple[str, str, str], list[dict]] = {}
+    self._art_cache: dict[str, str | None] = {}
     self._rebuild_controls()
 
   def get_filtered(self) -> list[dict]:
@@ -834,7 +939,6 @@ class MuseumIndexView(discord.ui.View):
   async def _apply_and_edit(self, interaction: discord.Interaction):
     if not interaction.response.is_done():
       await interaction.response.defer()
-    self._rebuild_controls()
     emb, fls = self.build_payload()
     await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
@@ -1026,6 +1130,26 @@ class MuseumIndexView(discord.ui.View):
       return False
     return True
 
+  def _resolve_index_local_art(self, item: dict) -> str | None:
+    name = item.get("name", "")
+    game = item.get("game", "HSR")
+    cache_key = f"{self.cat_key}::{game}::{name}"
+    if cache_key in self._art_cache:
+      return self._art_cache[cache_key]
+
+    found = _find_image_file_by_stems(name, game)
+    if found and os.path.exists(found):
+      self._art_cache[cache_key] = found
+      return found
+
+    local_art = find_local_character_art(name, item)
+    if local_art and os.path.exists(local_art):
+      self._art_cache[cache_key] = local_art
+      return local_art
+
+    self._art_cache[cache_key] = None
+    return None
+
   def build_payload(self) -> tuple[discord.Embed, list[discord.File]]:
     items = self.get_filtered()
     total_pages = max(1, (len(items) + self.per_page - 1) // self.per_page)
@@ -1077,9 +1201,7 @@ class MuseumIndexView(discord.ui.View):
           ),
           inline=False,
       )
-      found_local = find_local_character_art(
-          cur_item.get("name", ""), cur_item
-      )
+      found_local = self._resolve_index_local_art(cur_item)
       if found_local and os.path.exists(found_local):
         safe_f = re.sub(r"[^a-zA-Z0-9._-]", "_", os.path.basename(found_local))
         files.append(discord.File(found_local, filename=safe_f))
@@ -1091,6 +1213,7 @@ class MuseumIndexView(discord.ui.View):
         if gh_url:
           embed.set_image(url=gh_url)
 
+    self._rebuild_controls()
     return embed, files
 
 
@@ -1144,6 +1267,8 @@ class TeamView(discord.ui.View):
     self.player = player
     self.display_name = display_name
     self.selected_slot = 0
+    self._art_cache: dict[str, str | None] = {}
+    self._banner_cache: dict[tuple, bytes] = {}
     self._rebuild_controls()
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
@@ -1166,7 +1291,52 @@ class TeamView(discord.ui.View):
     return self.player
 
   def _resolve_character_image(self, name: str, info: dict) -> str | None:
-    return find_character_art(name, info)
+    game = (info or {}).get("game", "HSR")
+    cache_key = f"{name}::{game}"
+    if cache_key in self._art_cache:
+      return self._art_cache[cache_key]
+
+    found = _find_image_file_by_stems(name, game)
+    if found and os.path.exists(found):
+      self._art_cache[cache_key] = found
+      return found
+
+    for fn in (find_local_character_art, find_character_art):
+      try:
+        p = fn(name, info)
+      except Exception:
+        p = None
+      if p and os.path.exists(p):
+        self._art_cache[cache_key] = p
+        return p
+
+    url = resolve_character_art_url(name, info, self.cog)
+    self._art_cache[cache_key] = url
+    return url
+
+  def _render_cached_banner(self, banner_entries: list[dict]) -> bytes:
+    sig = tuple(
+        (
+            entry.get("name", ""),
+            entry.get("game", ""),
+            entry.get("rarity", ""),
+            entry.get("image_path") or "",
+            entry.get("image_url") or "",
+            entry.get("armament", ""),
+            bool(entry.get("empty")),
+        )
+        for entry in banner_entries
+    )
+    cached = self._banner_cache.get(sig)
+    if cached is not None:
+      return cached
+
+    buf = render_team_banner(banner_entries, max_slots=4)
+    raw = buf.getvalue() if hasattr(buf, "getvalue") else bytes(buf)
+    if len(self._banner_cache) >= 24:
+      self._banner_cache.clear()
+    self._banner_cache[sig] = raw
+    return raw
 
   def _get_character_choices(self) -> list[str]:
     pool = getattr(self.cog, "artifact_pool", {}) or {}
@@ -1265,7 +1435,6 @@ class TeamView(discord.ui.View):
         return
       await self._safe_defer(interaction)
       self.selected_slot = int(interaction.data["values"][0])
-      self._rebuild_controls()
       emb, fls = self.build_payload(player=self.player)
       await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
@@ -1325,7 +1494,6 @@ class TeamView(discord.ui.View):
       player["team"] = [x for x in cur_team if x][:4]
       self.player = player
       await self.cog._save_data(data)
-      self._rebuild_controls()
       emb, fls = self.build_payload(player=player)
       await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
@@ -1401,7 +1569,6 @@ class TeamView(discord.ui.View):
         eq_map[member] = chosen_w
       self.player = player
       await self.cog._save_data(data)
-      self._rebuild_controls()
       emb, fls = self.build_payload(player=player)
       await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
@@ -1477,11 +1644,19 @@ class TeamView(discord.ui.View):
             f"{marker}**Slot {idx + 1}:** **{member_name}** —"
             f" *{ab.get('name', 'Passive')}* ({ab.get('desc', '')})\n└ {wep_tag}"
         )
+        img_ref = self._resolve_character_image(member_name, info)
         banner_entries.append({
             "name": member_name,
             "game": info.get("game", "HSR"),
             "rarity": info.get("rarity", "Common"),
-            "image_path": self._resolve_character_image(member_name, info),
+            "image_path": (
+                img_ref if (img_ref and os.path.exists(img_ref)) else None
+            ),
+            "image_url": (
+                img_ref
+                if (img_ref and str(img_ref).startswith("http"))
+                else None
+            ),
             "ability_name": ab.get("name", "Passive"),
             "ability_desc": ab.get("desc", ""),
             "armament": wep_name or "",
@@ -1505,8 +1680,10 @@ class TeamView(discord.ui.View):
     files: list[discord.File] = []
     if team:
       try:
-        buf = render_team_banner(banner_entries, max_slots=4)
-        files.append(discord.File(buf, filename="team_banner.png"))
+        raw_png = self._render_cached_banner(banner_entries)
+        files.append(
+            discord.File(io.BytesIO(raw_png), filename="team_banner.png")
+        )
         embed.set_image(url="attachment://team_banner.png")
       except Exception:
         pass
@@ -1530,7 +1707,6 @@ class TeamView(discord.ui.View):
     player["team"] = []
     self.player = player
     await self.cog._save_data(data)
-    self._rebuild_controls()
     emb, fls = self.build_payload(player=player)
     await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
@@ -1541,6 +1717,5 @@ class TeamView(discord.ui.View):
       return
     await self._safe_defer(interaction)
     player = self._refresh_player()
-    self._rebuild_controls()
     emb, fls = self.build_payload(player=player)
     await interaction.message.edit(embed=emb, attachments=fls, view=self)
