@@ -13,6 +13,57 @@ GITHUB_OWNER_REPO = "chillchill1825-png/ASTRIX"
 GITHUB_BRANCH = "main"
 SUPPORTED_IMAGE_EXTS = (".jpg", ".png", ".webp", ".jpeg")
 
+DISPLAY_NAMES: dict[str, str] = {
+    "sw999": "Silver Wolf Lv.999",
+    "silverwolf": "Silver Wolf",
+    "danhengil": "Dan Heng • Imbibitor Lunae",
+    "danhengpt": "Dan Heng • Permansor Terrae",
+    "himekonova": "Himeko • Nova",
+    "robinsummer": "Robin • Summeretto",
+    "waveflair": "Aventurine • Waveflair",
+    "theherta": "The Herta",
+    "janedoe": "Jane Doe",
+    "zhuyuan": "Zhu Yuan",
+    "mblade": "Mortenax Blade",
+    "firefly": "Firefly",
+    "acheron": "Acheron",
+    "aventurine": "Aventurine",
+    "sunday": "Sunday",
+    "robin": "Robin",
+    "saber": "Saber",
+    "archer": "Archer",
+    "castorice": "Castorice",
+    "phainon": "Phainon",
+    "cyrene": "Cyrene",
+    "sparkle": "Sparkle",
+    "sparxie": "Sparxie",
+    "hyacine": "Hyacine",
+    "kafka": "Kafka",
+    "aha": "Aeon ★ Aha",
+    "feixiao": "Feixiao",
+    "jingyuan": "Jing Yuan",
+    "ruanmei": "Ruan Mei",
+    "furina": "Furina",
+    "neuvillette": "Neuvillette",
+    "arlecchino": "Arlecchino",
+    "mavuika": "Mavuika",
+    "raiden": "Raiden Shogun",
+    "zhongli": "Zhongli",
+    "nahida": "Nahida",
+    "shorekeeper": "The Shorekeeper",
+    "camellya": "Camellya",
+    "jinhsi": "Jinhsi",
+    "changli": "Changli",
+    "carlotta": "Carlotta",
+    "miyabi": "Hoshimi Miyabi",
+    "astra": "Astra Yao",
+    "ellen": "Ellen Joe",
+    "caesar": "Caesar King",
+    "endministrator": "Endministrator",
+    "laevatain": "Laevatain",
+    "perlica": "Perlica",
+}
+
 # ==================== CHARACTER ABILITIES DATABASE ====================
 # Key = slug viết thường không dấu cách/ký tự đặc biệt (vd: "danhengil", "firefly", "sunday")
 CHARACTER_ABILITIES: dict[str, dict] = {
@@ -88,6 +139,18 @@ CHARACTER_ABILITIES: dict[str, dict] = {
         "type": "Economy",
         "desc": "+22% Coin income & +18% Rare+ drop luck.",
         "buff": {"coin_mult": 0.22, "luck_mult": 0.18},
+    },
+    "sparxie": {
+        "name": "Flowery Showtime",
+        "type": "Fortune",
+        "desc": "+20% Rare+ drop luck & +15% Coin income.",
+        "buff": {"luck_mult": 0.20, "coin_mult": 0.15},
+    },
+    "hyacine": {
+        "name": "Little Ica's Breeze",
+        "type": "Support",
+        "desc": "+15% Coin income & +15% Rare+ drop luck.",
+        "buff": {"coin_mult": 0.15, "luck_mult": 0.15},
     },
     "kafka": {
         "name": "Twilight Trill",
@@ -270,14 +333,7 @@ DEFAULT_ABILITY: dict = {
     "buff": {"coin_mult": 0.10, "luck_mult": 0.10},
 }
 
-# ==================== ARMAMENT MATCH & GAP PROFILES ====================
-# role: "dps" | "subdps" | "support"
-# sig_gap:
-#   - "high": DPS cần trấn/BIS để bật hết hiệu năng (chênh lệch lớn so với đồ thay thế)
-#   - "moderate": lắp đúng trấn có tăng trưởng rõ nhưng không quá chênh với lựa chọn thay thế
-#   - "low": support / dị phụ ít phụ thuộc trấn (lệch nhẹ hơn)
 CHAR_ARMAMENT_PROFILES: dict[str, tuple[str, str, list[str]]] = {
-    # DPS high sig gap
     "arlecchino": ("dps", "high", ["Crimson Moon's Semblance", "White Tassel"]),
     "mavuika": ("dps", "high", ["A Thousand Blazing Suns", "Serpent Spine"]),
     "neuvillette": ("dps", "high", ["Tome of the Eternal Flow", "Prototype Amber"]),
@@ -292,20 +348,17 @@ CHAR_ARMAMENT_PROFILES: dict[str, tuple[str, str, list[str]]] = {
     "carlotta": ("dps", "high", ["The Last Dance"]),
     "jinhsi": ("dps", "high", ["Ages of Harvest"]),
     "changli": ("dps", "high", ["Blazing Brilliance"]),
-    # DPS moderate sig gap
     "firefly": ("dps", "moderate", ["Whereabouts Should Dreams Rest", "On the Fall of an Aeon"]),
     "acheron": ("dps", "moderate", ["Along the Passing Shore", "Good Night and Sleep Well"]),
     "feixiao": ("dps", "moderate", ["I Venture Forth to Hunt", "Cruising in the Stellar Sea"]),
     "jingyuan": ("dps", "moderate", ["Before Dawn", "Today Is Another Peaceful Day"]),
     "danhengil": ("dps", "moderate", ["Brighter Than the Sun", "On the Fall of an Aeon"]),
     "theherta": ("dps", "moderate", ["Into the Unreachable Veil", "Today Is Another Peaceful Day"]),
-    # Sub-DPS / hybrid
     "kafka": ("subdps", "moderate", ["Patience Is All You Need", "Why Does the Ocean Sing"]),
     "silverwolf": ("subdps", "moderate", ["Incessant Rain", "Before the Tutorial Mission Starts"]),
     "sw999": ("subdps", "moderate", ["Admin Overflow Override", "Before the Tutorial Mission Starts"]),
     "furina": ("subdps", "moderate", ["Splendor of Tranquil Waters", "Fleuve Cendre Ferryman"]),
     "raiden": ("subdps", "moderate", ["Engulfing Lightning", "The Catch"]),
-    # Support / sustain (lower sig gap)
     "shorekeeper": ("support", "low", ["Stellar Symphony", "Variation"]),
     "robin": ("support", "low", ["Flowing Nightglow", "For Tomorrow's Journey"]),
     "robinsummer": ("support", "low", ["Rise and Sing", "Long May Rainbows Adorn the Sky"]),
@@ -322,7 +375,6 @@ CHAR_ARMAMENT_PROFILES: dict[str, tuple[str, str, list[str]]] = {
     "perlica": ("support", "low", ["Endfield Logistics Armament"]),
 }
 
-# Các trấn/vũ khí có mức chênh lệch vượt trội hẳn so với mặt bằng chung
 OVERPERFORMING_ARMAMENTS: dict[str, dict[str, float | str]] = {
     "crimsonmoonssemblance": {
         "label": "Standout BIS (Bond of Life Spike)",
@@ -373,6 +425,18 @@ def _norm_slug(slug: str) -> str:
   return re.sub(r"[^a-z0-9]", "", (slug or "").strip().lower())
 
 
+def format_character_display_name(raw_name: str) -> str:
+  cleaned = (raw_name or "").strip()
+  if not cleaned:
+    return "Unknown"
+  key = _norm_slug(cleaned)
+  if key in DISPLAY_NAMES:
+    return DISPLAY_NAMES[key]
+  if cleaned.islower() or "_" in cleaned or "-" in cleaned:
+    return cleaned.replace("_", " ").replace("-", " ").title()
+  return cleaned
+
+
 def get_character_ability(slug: str) -> dict:
   clean = _norm_slug(slug)
   return CHARACTER_ABILITIES.get(clean, DEFAULT_ABILITY)
@@ -381,13 +445,6 @@ def get_character_ability(slug: str) -> dict:
 def evaluate_slot_loadout(
     char_slug: str, armament_name: str | None = None
 ) -> dict:
-  """
-    Đánh giá mức thưởng thêm khi nhân vật lắp Armament:
-    - DPS sig_gap='high' lắp đúng trấn: nhảy vọt rõ rệt.
-    - DPS sig_gap='moderate' lắp đúng trấn: tăng trưởng vừa phải.
-    - Support sig_gap='low' lắp đúng trấn: chênh lệch nhẹ.
-    - Vũ khí trong OVERPERFORMING_ARMAMENTS: vượt trội hơn hẳn.
-    """
   c_slug = _norm_slug(char_slug)
   w_slug = _norm_slug(armament_name)
   role, sig_gap, sig_list = CHAR_ARMAMENT_PROFILES.get(
@@ -415,28 +472,61 @@ def evaluate_slot_loadout(
 
   if is_primary_bis:
     if role == "dps" and sig_gap == "high":
-      buff = {"coin_mult": 0.15, "luck_mult": 0.12, "synergy_flat": 0.08, "extra_drop": 1}
+      buff = {
+          "coin_mult": 0.15,
+          "luck_mult": 0.12,
+          "synergy_flat": 0.08,
+          "extra_drop": 1,
+      }
       match_type, label = "bis_high", "BIS Signature (High Impact)"
     elif role == "support" or sig_gap == "low":
-      buff = {"coin_mult": 0.05, "luck_mult": 0.05, "synergy_flat": 0.08, "extra_drop": 0}
+      buff = {
+          "coin_mult": 0.05,
+          "luck_mult": 0.05,
+          "synergy_flat": 0.08,
+          "extra_drop": 0,
+      }
       match_type, label = "bis_low", "Signature (Low Gap)"
     else:
-      buff = {"coin_mult": 0.09, "luck_mult": 0.08, "synergy_flat": 0.05, "extra_drop": 0}
+      buff = {
+          "coin_mult": 0.09,
+          "luck_mult": 0.08,
+          "synergy_flat": 0.05,
+          "extra_drop": 0,
+      }
       match_type, label = "bis_moderate", "Signature (Moderate Gap)"
   elif is_alt_bis:
-    buff = {"coin_mult": 0.04, "luck_mult": 0.04, "synergy_flat": 0.02, "extra_drop": 0}
+    buff = {
+        "coin_mult": 0.04,
+        "luck_mult": 0.04,
+        "synergy_flat": 0.02,
+        "extra_drop": 0,
+    }
     match_type, label = "alt_match", "Alt / F2P Match"
   else:
-    buff = {"coin_mult": 0.02, "luck_mult": 0.02, "synergy_flat": 0.0, "extra_drop": 0}
+    buff = {
+        "coin_mult": 0.02,
+        "luck_mult": 0.02,
+        "synergy_flat": 0.0,
+        "extra_drop": 0,
+    }
     match_type, label = "off_meta", "Off-Set Armament"
 
   standout = OVERPERFORMING_ARMAMENTS.get(w_slug)
   if standout and is_primary_bis:
     buff = {
-        "coin_mult": max(buff["coin_mult"], float(standout.get("coin_mult", 0.0))),
-        "luck_mult": max(buff["luck_mult"], float(standout.get("luck_mult", 0.0))),
-        "synergy_flat": max(buff["synergy_flat"], float(standout.get("synergy_flat", 0.0))),
-        "extra_drop": max(buff["extra_drop"], int(standout.get("extra_drop", 0))),
+        "coin_mult": max(
+            buff["coin_mult"], float(standout.get("coin_mult", 0.0))
+        ),
+        "luck_mult": max(
+            buff["luck_mult"], float(standout.get("luck_mult", 0.0))
+        ),
+        "synergy_flat": max(
+            buff["synergy_flat"], float(standout.get("synergy_flat", 0.0))
+        ),
+        "extra_drop": max(
+            buff["extra_drop"], int(standout.get("extra_drop", 0))
+        ),
     }
     match_type = "overperforming"
     label = str(standout.get("label", "Overperforming Signature"))
@@ -454,10 +544,6 @@ def evaluate_slot_loadout(
 def compute_team_loadout_buffs(
     team_slugs: list[str], equipped_armaments: dict[str, str] | None = None
 ) -> dict:
-  """
-    Tính tổng buff đội hình gồm Ability nhân vật + Armament từng slot,
-    sau đó áp dụng khuếch đại 'team_amp'.
-    """
   eq_map = equipped_armaments or {}
   unique_slugs = []
   for s in team_slugs or []:
@@ -480,10 +566,18 @@ def compute_team_loadout_buffs(
     loadout = evaluate_slot_loadout(slug, wep)
     wb = loadout["buff"]
 
-    total_coin += float(b.get("coin_mult", 0.0)) + float(wb.get("coin_mult", 0.0))
-    total_luck += float(b.get("luck_mult", 0.0)) + float(wb.get("luck_mult", 0.0))
-    total_synergy += float(b.get("synergy_flat", 0.0)) + float(wb.get("synergy_flat", 0.0))
-    total_extra_drop += int(b.get("extra_drop", 0)) + int(wb.get("extra_drop", 0))
+    total_coin += float(b.get("coin_mult", 0.0)) + float(
+        wb.get("coin_mult", 0.0)
+    )
+    total_luck += float(b.get("luck_mult", 0.0)) + float(
+        wb.get("luck_mult", 0.0)
+    )
+    total_synergy += float(b.get("synergy_flat", 0.0)) + float(
+        wb.get("synergy_flat", 0.0)
+    )
+    total_extra_drop += int(b.get("extra_drop", 0)) + int(
+        wb.get("extra_drop", 0)
+    )
     team_amp += float(b.get("team_amp", 0.0))
 
     slot_details.append({
@@ -505,11 +599,6 @@ def compute_team_loadout_buffs(
 
 
 def get_team_buffs(team_slugs: list[str]) -> dict:
-  """
-    Tính tổng buff cộng dồn từ đội hình tối đa 4 nhân vật.
-    Nếu trong đội có nhân vật buff 'team_amp' (như Sunday, Shorekeeper, Robin...),
-    các chỉ số coin_mult, luck_mult, synergy_flat của cả đội sẽ được khuếch đại thêm.
-    """
   full = compute_team_loadout_buffs(team_slugs, equipped_armaments={})
   return {
       "coin_mult": full["coin_mult"],
@@ -518,6 +607,31 @@ def get_team_buffs(team_slugs: list[str]) -> dict:
       "extra_drop": full["extra_drop"],
       "team_amp": full["team_amp"],
   }
+
+
+def _load_font(size: int, bold: bool = False):
+  if ImageFont is None:
+    return None
+  candidates = (
+      [
+          "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+          "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+          "C:/Windows/Fonts/arialbd.ttf",
+      ]
+      if bold
+      else [
+          "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+          "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+          "C:/Windows/Fonts/arial.ttf",
+      ]
+  )
+  for fp in candidates:
+    if os.path.isfile(fp):
+      try:
+        return ImageFont.truetype(fp, size=size)
+      except Exception:
+        continue
+  return ImageFont.load_default()
 
 
 def _wrap_text(text: str, max_chars: int = 34, max_lines: int = 3) -> list[str]:
@@ -550,7 +664,9 @@ def _load_art_image(item: dict) -> "Image.Image | None":
       with Image.open(img_path) as im:
         return im.convert("RGBA")
     except Exception as exc:
-      print(f"[ASTRIX][render_team_banner] Failed opening local {img_path}: {exc}")
+      print(
+          f"[ASTRIX][render_team_banner] Failed opening local {img_path}: {exc}"
+      )
 
   raw_name = (item.get("name") or "").strip()
   slug = _norm_slug(raw_name)
@@ -599,10 +715,6 @@ def _load_art_image(item: dict) -> "Image.Image | None":
 def render_team_banner(
     entries: list[dict], max_slots: int = 4
 ) -> io.BytesIO:
-  """
-    Ghép 4 thẻ nhân vật theo chiều ngang (1220 x 430 px) kèm khung Rarity,
-    ảnh nhân vật và mô tả Ability riêng trên từng thẻ.
-    """
   if Image is None or ImageDraw is None or ImageFont is None:
     raise RuntimeError(
         "Pillow (`PIL`) is not installed yet. Add `Pillow` to"
@@ -626,7 +738,10 @@ def render_team_banner(
 
   canvas = Image.new("RGBA", (total_w, total_h), (20, 22, 28, 255))
   draw = ImageDraw.Draw(canvas)
-  font = ImageFont.load_default()
+  font_badge = _load_font(12, bold=True)
+  font_title = _load_font(17, bold=True)
+  font_sub = _load_font(13, bold=True)
+  font_desc = _load_font(12, bold=False)
 
   for idx in range(max_slots):
     x0 = padding + idx * (card_w + gap)
@@ -644,10 +759,10 @@ def render_team_banner(
           width=2,
       )
       draw.text(
-          (x0 + 82, y0 + 185),
+          (x0 + 76, y0 + 182),
           f"EMPTY SLOT {idx + 1}",
           fill=(156, 163, 175),
-          font=font,
+          font=font_title,
       )
       continue
 
@@ -661,8 +776,7 @@ def render_team_banner(
         width=4,
     )
 
-    # Khung ảnh nhân vật phía trên
-    art_box = (x0 + 14, y0 + 14, x1 - 14, y0 + 244)
+    art_box = (x0 + 14, y0 + 14, x1 - 14, y0 + 236)
     draw.rounded_rectangle(art_box, radius=10, fill=(22, 24, 30, 255))
 
     art = _load_art_image(item)
@@ -677,51 +791,58 @@ def render_team_banner(
       except Exception as exc:
         print(f"[ASTRIX][render_team_banner] Composite error: {exc}")
         draw.text(
-            (x0 + 95, y0 + 120), "NO IMAGE", fill=(120, 125, 135), font=font
+            (x0 + 88, y0 + 115),
+            "NO IMAGE",
+            fill=(120, 125, 135),
+            font=font_sub,
         )
     else:
       draw.text(
-          (x0 + 95, y0 + 120), "NO IMAGE", fill=(120, 125, 135), font=font
+          (x0 + 88, y0 + 115), "NO IMAGE", fill=(120, 125, 135), font=font_sub
       )
 
-    # Badge Slot & Game ở góc trên
     draw.rounded_rectangle(
-        [x0 + 18, y0 + 18, x0 + 115, y0 + 38],
+        [x0 + 18, y0 + 18, x0 + 128, y0 + 38],
         radius=6,
-        fill=(15, 17, 22, 220),
+        fill=(15, 17, 22, 225),
     )
     draw.text(
-        (x0 + 24, y0 + 23),
+        (x0 + 24, y0 + 22),
         f"SLOT {idx + 1} • {item.get('game', 'HSR')}",
         fill=border_col,
-        font=font,
+        font=font_badge,
     )
 
-    # Tên nhân vật + Ability bên dưới
-    name_txt = str(item.get("name", "Unknown"))[:28]
-    ab_name = f"Skill: {item.get('ability_name', 'Passive')}"[:34]
-    ab_lines = _wrap_text(item.get("ability_desc", ""), max_chars=36, max_lines=2)
+    name_txt = format_character_display_name(
+        str(item.get("name", "Unknown"))
+    )[:25]
+    ab_name = f"Skill: {item.get('ability_name', 'Passive')}"[:32]
+    ab_lines = _wrap_text(
+        item.get("ability_desc", ""), max_chars=34, max_lines=2
+    )
     wep_txt = str(item.get("armament") or "").strip()
 
     draw.text(
-        (x0 + 16, y0 + 254), name_txt, fill=(255, 255, 255), font=font
+        (x0 + 16, y0 + 245), name_txt, fill=(255, 255, 255), font=font_title
     )
     draw.text(
-        (x0 + 16, y0 + 274), ab_name, fill=border_col, font=font
+        (x0 + 16, y0 + 269), ab_name, fill=border_col, font=font_sub
     )
-    for l_idx, line in enumerate(ab_lines):
+    cur_y = y0 + 290
+    for line in ab_lines:
       draw.text(
-          (x0 + 16, y0 + 296 + l_idx * 16),
+          (x0 + 16, cur_y),
           line,
           fill=(209, 213, 219),
-          font=font,
+          font=font_desc,
       )
+      cur_y += 16
     if wep_txt:
       draw.text(
           (x0 + 16, y0 + 334),
-          f"Armament: {wep_txt[:26]}",
+          f"Armament: {wep_txt[:24]}",
           fill=(253, 224, 71),
-          font=font,
+          font=font_desc,
       )
 
   buf = io.BytesIO()
