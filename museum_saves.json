@@ -402,7 +402,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 986100,
+    "coins": 983900,
     "museum_lv": 3,
     "dig_lv": 1,
     "fragments": {
@@ -428,7 +428,7 @@
       "vault_ledger": true
     },
     "consumables": {
-      "fissure_beacon": 2
+      "fissure_beacon": 3
     },
     "achievements": [
       "novice_curator",
