@@ -385,7 +385,9 @@ def _render_clean_team_banner(banner_entries: list[dict]) -> bytes:
   return out.getvalue()
 
 
-def _render_pull_showcase(entries: list[dict], title_text: str = "PULL RESULT") -> bytes:
+def _render_pull_showcase(
+    entries: list[dict], title_text: str = "PULL RESULT"
+) -> bytes:
   items = (entries or [])[:6]
   cols = min(3, max(1, len(items)))
   rows = max(1, (len(items) + cols - 1) // cols)
@@ -1548,11 +1550,11 @@ class MuseumIndexView(discord.ui.View):
       if loc_img and os.path.exists(loc_img):
         safe_f = re.sub(r"[^a-zA-Z0-9._-]", "_", os.path.basename(loc_img))
         files.append(discord.File(loc_img, filename=safe_f))
-        embed.set_thumbnail(url=f"attachment://{safe_f}")
+        embed.set_image(url=f"attachment://{safe_f}")
       else:
         gh_url = self._resolve_image_url(cur_item)
         if gh_url:
-          embed.set_thumbnail(url=gh_url)
+          embed.set_image(url=gh_url)
 
     return embed, files
 
