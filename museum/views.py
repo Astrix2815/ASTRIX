@@ -116,6 +116,212 @@ def _find_image_file_by_stems(name: str, game: str) -> str | None:
   return None
 
 
+def _load_pil_font(size: int, bold: bool = False):
+  try:
+    from PIL import ImageFont
+  except Exception:
+    return None
+
+  candidates = []
+  if bold:
+    candidates.extend([
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "C:/Windows/Fonts/segoeuiB.ttf",
+        "C:/Windows/Fonts/arialbd.ttf",
+    ])
+  candidates.extend([
+      "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+      "C:/Windows/Fonts/segoeui.ttf",
+      "C:/Windows/Fonts/arial.ttf",
+  ])
+  for path in candidates:
+    if os.path.isfile(path):
+      try:
+        return ImageFont.truetype(path, size=size)
+      except Exception:
+        continue
+  return ImageFont.load_default()
+
+
+def _wrap_text_to_width(draw, text: str, font, max_w: int, max_lines: int) -> list[str]:
+  words = (text or "").split()
+  if not words:
+    return []
+  lines: list[str] = []
+  cur = ""
+  for w in words:
+    test = f"{cur} {w}".strip()
+    box = draw.textbbox((0, 0), test, font=font)
+    if (box[2] - box[0]) <= max_w or not cur:
+      cur = test
+    else:
+      lines.append(cur)
+      cur = w
+      if len(lines) >= max_lines:
+        break
+  if cur and len(lines) < max_lines:
+    lines.append(cur)
+  if len(lines) == max_lines and words:
+    last = lines[-1]
+    while last and (draw.textbbox((0, 0), f"{last}…", font=font)[2] - draw.textbbox((0, 0), f"{last}…", font=font)[0]) > max_w:
+      last = last[:-1].rstrip()
+    if last != lines[-1]:
+      lines[-1] = f"{last}…"
+  return lines
+
+
+def _render_clean_team_banner(banner_entries: list[dict]) -> bytes:
+  from PIL import Image, ImageDraw, ImageOps
+
+  card_w, card_h = 330, 470
+  gap = 18
+  pad_x, pad_y = 22, 22
+  total_w = pad_x * 2 + card_w * 4 + gap * 3
+  total_h = pad_y * 2 + card_h
+
+  canvas = Image.new("RGBA", (total_w, total_h), (16, 19, 28, 255))
+  draw = ImageDraw.Draw(canvas)
+
+  f_badge = _load_pil_font(17, bold=True)
+  f_title = _load_pil_font(22, bold=True)
+  f_sub = _load_pil_font(16, bold=True)
+  f_body = _load_pil_font(15, bold=False)
+
+  rarity_colors = {
+      "Mythic": (255, 196, 61, 255),
+      "Legendary": (236, 122, 255, 255),
+      "Epic": (122, 184, 255, 255),
+      "Rare": (94, 226, 178, 255),
+      "Common": (156, 166, 188, 255),
+  }
+
+  for idx in range(4):
+    entry = banner_entries[idx] if idx < len(banner_entries) else {"empty": True}
+    x0 = pad_x + idx * (card_w + gap)
+    y0 = pad_y
+    x1 = x0 + card_w
+    y1 = y0 + card_h
+
+    is_empty = bool(entry.get("empty"))
+    rarity = entry.get("rarity", "Common")
+    accent = rarity_colors.get(rarity, rarity_colors["Common"])
+
+    bg_card = (26, 30, 42, 255) if not is_empty else (22, 25, 34, 255)
+    border_col = accent if not is_empty else (52, 58, 76, 255)
+    draw.rounded_rectangle(
+        [x0, y0, x1, y1], radius=18, fill=bg_card, outline=border_col, width=2
+    )
+
+    if is_empty:
+      empty_label = f"EMPTY SLOT {idx + 1}"
+      box = draw.textbbox((0, 0), empty_label, font=f_sub)
+      tw = box[2] - box[0]
+      th = box[3] - box[1]
+      draw.text(
+          (x0 + (card_w - tw) // 2, y0 + (card_h - th) // 2),
+          empty_label,
+          fill=(115, 124, 146, 255),
+          font=f_sub,
+      )
+      continue
+
+    art_pad = 14
+    art_x0 = x0 + art_pad
+    art_y0 = y0 + art_pad
+    art_w = card_w - art_pad * 2
+    art_h = 235
+
+    art_placed = False
+    img_path = entry.get("image_path")
+    if img_path and os.path.isfile(img_path):
+      try:
+        with Image.open(img_path) as src:
+          rgb_src = src.convert("RGB")
+          fitted = ImageOps.fit(
+              rgb_src,
+              (art_w, art_h),
+              method=Image.Resampling.LANCZOS,
+              centering=(0.5, 0.22),
+          )
+          mask = Image.new("L", (art_w, art_h), 0)
+          ImageDraw.Draw(mask).rounded_rectangle(
+              [0, 0, art_w, art_h], radius=14, fill=255
+          )
+          canvas.paste(fitted, (art_x0, art_y0), mask)
+          art_placed = True
+      except Exception:
+        art_placed = False
+
+    if not art_placed:
+      draw.rounded_rectangle(
+          [art_x0, art_y0, art_x0 + art_w, art_y0 + art_h],
+          radius=14,
+          fill=(36, 42, 58, 255),
+      )
+
+    # Badge SLOT + GAME ở góc trên trái ảnh
+    badge_txt = f"SLOT {idx + 1} • {entry.get('game', 'HSR')}"
+    b_box = draw.textbbox((0, 0), badge_txt, font=f_badge)
+    bw = b_box[2] - b_box[0] + 18
+    bh = b_box[3] - b_box[1] + 10
+    draw.rounded_rectangle(
+        [art_x0 + 8, art_y0 + 8, art_x0 + 8 + bw, art_y0 + 8 + bh],
+        radius=8,
+        fill=(14, 17, 26, 225),
+    )
+    draw.text(
+        (art_x0 + 17, art_y0 + 12),
+        badge_txt,
+        fill=accent,
+        font=f_badge,
+    )
+
+    cur_y = art_y0 + art_h + 14
+    max_txt_w = card_w - 28
+
+    name_lines = _wrap_text_to_width(
+        draw, entry.get("name", ""), f_title, max_txt_w, max_lines=1
+    )
+    for nl in name_lines:
+      draw.text((x0 + 14, cur_y), nl, fill=(246, 248, 255, 255), font=f_title)
+      cur_y += 28
+
+    arm_name = (entry.get("armament") or "").strip()
+    if arm_name:
+      arm_lines = _wrap_text_to_width(
+          draw, f"⚔ {arm_name}", f_sub, max_txt_w, max_lines=1
+      )
+      for al in arm_lines:
+        draw.text((x0 + 14, cur_y), al, fill=(134, 214, 255, 255), font=f_sub)
+        cur_y += 22
+
+    ab_name = (entry.get("ability_name") or "").strip()
+    if ab_name:
+      ab_lines = _wrap_text_to_width(
+          draw, f"✦ {ab_name}", f_sub, max_txt_w, max_lines=1
+      )
+      for abl in ab_lines:
+        draw.text((x0 + 14, cur_y), abl, fill=accent, font=f_sub)
+        cur_y += 22
+
+    ab_desc = (entry.get("ability_desc") or "").strip()
+    if ab_desc:
+      rem_h = max(0, (y1 - 12) - cur_y)
+      max_desc_lines = max(1, min(4, rem_h // 20))
+      desc_lines = _wrap_text_to_width(
+          draw, ab_desc, f_body, max_txt_w, max_lines=max_desc_lines
+      )
+      for dl in desc_lines:
+        draw.text(
+            (x0 + 14, cur_y), dl, fill=(198, 206, 224, 255), font=f_body
+        )
+        cur_y += 20
+
+  out = io.BytesIO()
+  canvas.convert("RGB").save(out, format="PNG", optimize=True)
+  return out.getvalue()
+
+
 def safe_add_fields(
     embed: discord.Embed,
     title: str,
@@ -1331,8 +1537,12 @@ class TeamView(discord.ui.View):
     if cached is not None:
       return cached
 
-    buf = render_team_banner(banner_entries, max_slots=4)
-    raw = buf.getvalue() if hasattr(buf, "getvalue") else bytes(buf)
+    try:
+      raw = _render_clean_team_banner(banner_entries)
+    except Exception:
+      buf = render_team_banner(banner_entries, max_slots=4)
+      raw = buf.getvalue() if hasattr(buf, "getvalue") else bytes(buf)
+
     if len(self._banner_cache) >= 24:
       self._banner_cache.clear()
     self._banner_cache[sig] = raw
