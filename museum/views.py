@@ -2,9 +2,116 @@ import io
 import os
 import re
 import discord
-def _render_clean_team_banner(banner_entries: list[dict]) -> bytes:
-  from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
+try:
+  from museum.abilities import (
+      compute_team_loadout_buffs as _compute_team_loadout_buffs,
+      evaluate_slot_loadout as _evaluate_slot_loadout,
+      format_character_display_name as _format_character_display_name,
+      get_character_ability as _get_character_ability,
+  )
+except Exception:
+  _compute_team_loadout_buffs = None
+  _evaluate_slot_loadout = None
+  _format_character_display_name = None
+  _get_character_ability = None
+
+DEFAULT_FALLBACK_CHARACTERS = [
+    "Sunday",
+    "Robin",
+    "Saber",
+    "Firefly",
+    "Silver Wolf",
+    "Jing Yuan",
+    "Hu Tao",
+    "The Herta",
+]
+
+
+def _load_pil_font(size: int, bold: bool = False):
+  candidates = []
+  if bold:
+    candidates.extend([
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        "C:/Windows/Fonts/arialbd.ttf",
+        "C:/Windows/Fonts/segoeuib.ttf",
+    ])
+  else:
+    candidates.extend([
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+        "C:/Windows/Fonts/arial.ttf",
+        "C:/Windows/Fonts/segoeui.ttf",
+    ])
+  for path in candidates:
+    if os.path.isfile(path):
+      try:
+        return ImageFont.truetype(path, size=size)
+      except Exception:
+        pass
+  return ImageFont.load_default()
+
+
+def _wrap_text_to_width(
+    draw, text: str, font, max_w: int, max_lines: int = 4
+) -> list[str]:
+  txt = " ".join((text or "").split()).strip()
+  if not txt or max_lines <= 0:
+    return []
+
+  words = txt.split(" ")
+  lines: list[str] = []
+  cur = ""
+  truncated = False
+
+  for idx, w in enumerate(words):
+    trial = f"{cur} {w}".strip() if cur else w
+    box = draw.textbbox((0, 0), trial, font=font)
+    if (box[2] - box[0]) <= max_w:
+      cur = trial
+    else:
+      if cur:
+        lines.append(cur)
+        if len(lines) >= max_lines:
+          truncated = True
+          break
+        cur = w
+      else:
+        clipped = w
+        while clipped:
+          c_box = draw.textbbox((0, 0), clipped + "…", font=font)
+          if (c_box[2] - c_box[0]) <= max_w or len(clipped) <= 1:
+            break
+          clipped = clipped[:-1]
+        lines.append(clipped + ("…" if len(w) > 1 else ""))
+        if len(lines) >= max_lines:
+          truncated = True
+          cur = ""
+          break
+        cur = ""
+
+  if not truncated and cur:
+    lines.append(cur)
+
+  if len(lines) > max_lines:
+    lines = lines[:max_lines]
+    truncated = True
+
+  if truncated and lines:
+    last = lines[-1].rstrip("…")
+    while last:
+      t_box = draw.textbbox((0, 0), last + "…", font=font)
+      if (t_box[2] - t_box[0]) <= max_w or len(last) <= 1:
+        break
+      last = last[:-1]
+    lines[-1] = (last + "…") if last else "…"
+
+  return lines
+
+
+def _render_clean_team_banner(banner_entries: list[dict]) -> bytes:
   card_w, card_h = 330, 445
   gap = 18
   pad_x, pad_y = 22, 22
@@ -154,6 +261,145 @@ def _render_clean_team_banner(banner_entries: list[dict]) -> bytes:
   out = io.BytesIO()
   canvas.convert("RGB").save(out, format="PNG", optimize=True)
   return out.getvalue()
+
+
+if "safe_add_fields" not in globals():
+
+  def safe_add_fields(
+      embed: discord.Embed, name: str, lines: list[str], inline: bool = False
+  ):
+    if not lines:
+      embed.add_field(name=name, value="*None*", inline=inline)
+      return
+    chunks: list[str] = []
+    cur = ""
+    for line in lines:
+      candidate = f"{cur}\n{line}" if cur else line
+      if len(candidate) > 1000:
+        if cur:
+          chunks.append(cur)
+        cur = line[:1000]
+      else:
+        cur = candidate
+    if cur:
+      chunks.append(cur)
+    for idx, chunk in enumerate(chunks):
+      title = name if idx == 0 else f"{name} (cont.)"
+      embed.add_field(name=title, value=chunk, inline=inline)
+
+
+if "format_character_display_name" not in globals():
+
+  def format_character_display_name(name: str) -> str:
+    if callable(_format_character_display_name):
+      try:
+        return _format_character_display_name(name)
+      except Exception:
+        pass
+    return (name or "").strip()
+
+
+if "get_character_ability" not in globals():
+
+  def get_character_ability(name: str) -> dict:
+    if callable(_get_character_ability):
+      try:
+        res = _get_character_ability(name)
+        if isinstance(res, dict):
+          return res
+      except Exception:
+        pass
+    return {"name": "Field Buff", "desc": "Boosts expedition output."}
+
+
+if "evaluate_slot_loadout" not in globals():
+
+  def evaluate_slot_loadout(member_name: str, wep_name: str | None) -> dict:
+    if callable(_evaluate_slot_loadout):
+      try:
+        res = _evaluate_slot_loadout(member_name, wep_name)
+        if isinstance(res, dict):
+          return res
+      except Exception:
+        pass
+    return {"label": "Equipped" if wep_name else "None"}
+
+
+if "compute_team_loadout_buffs" not in globals():
+
+  def compute_team_loadout_buffs(team: list[str], eq_map: dict) -> dict:
+    if callable(_compute_team_loadout_buffs):
+      try:
+        res = _compute_team_loadout_buffs(team, eq_map)
+        if isinstance(res, dict):
+          return res
+      except Exception:
+        pass
+    return {
+        "coin_mult": 0.0,
+        "luck_mult": 0.0,
+        "synergy_flat": 0.0,
+        "extra_drop": 0,
+    }
+
+
+if "_find_image_file_by_stems" not in globals():
+
+  def _find_image_file_by_stems(name: str, game: str = "HSR") -> str | None:
+    slug = re.sub(r"[^a-z0-9]", "", (name or "").lower())
+    g_slug = re.sub(r"[^a-z0-9]", "", (game or "").lower())
+    search_dirs = [
+        f"assets/{g_slug}",
+        f"images/{g_slug}",
+        "assets/characters",
+        "images/characters",
+        "assets",
+        "images",
+    ]
+    exts = (".png", ".jpg", ".jpeg", ".webp")
+    for folder in search_dirs:
+      if not os.path.isdir(folder):
+        continue
+      for root, _, files in os.walk(folder):
+        for fn in files:
+          low = fn.lower()
+          if low.endswith(exts):
+            stem = re.sub(r"[^a-z0-9]", "", os.path.splitext(low)[0])
+            if stem == slug or (slug and slug in stem):
+              return os.path.join(root, fn)
+    return None
+
+
+if "find_local_character_art" not in globals():
+
+  def find_local_character_art(name: str, info: dict | None = None) -> str | None:
+    local_img = (info or {}).get("local_image")
+    if local_img and os.path.isfile(local_img):
+      return local_img
+    return _find_image_file_by_stems(name, (info or {}).get("game", "HSR"))
+
+
+if "find_character_art" not in globals():
+
+  def find_character_art(name: str, info: dict | None = None) -> str | None:
+    return find_local_character_art(name, info)
+
+
+if "resolve_character_art_url" not in globals():
+
+  def resolve_character_art_url(
+      name: str, info: dict | None = None, cog=None
+  ) -> str | None:
+    url = (info or {}).get("image_url") or (info or {}).get("art_url")
+    if isinstance(url, str) and url.startswith("http"):
+      return url
+    return None
+
+
+if "render_team_banner" not in globals():
+
+  def render_team_banner(banner_entries: list[dict], max_slots: int = 4) -> bytes:
+    return _render_clean_team_banner((banner_entries or [])[:max_slots])
 
 
 class TeamView(discord.ui.View):
