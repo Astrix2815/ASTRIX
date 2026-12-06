@@ -328,18 +328,18 @@
       "fissure_beacon": 10
     },
     "achievements": [
+      "mythic_5",
       "novice_curator",
-      "first_restoration",
       "collector_10",
-      "collector_30",
       "legendary_owner",
       "mythic_owner",
-      "mythic_5",
+      "first_restoration",
+      "streak_7",
+      "geode_breaker",
+      "collector_30",
       "synergy_master",
       "expedition_10",
-      "streak_7",
-      "tycoon_10k",
-      "geode_breaker"
+      "tycoon_10k"
     ],
     "equipped_title": "Mythic Chosen",
     "expeditions_claimed": 0,
