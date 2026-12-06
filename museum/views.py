@@ -1,7 +1,12 @@
 import os
 import re
 import discord
-from museum.abilities import get_character_ability, render_team_banner
+from museum.abilities import (
+    compute_team_loadout_buffs,
+    evaluate_slot_loadout,
+    get_character_ability,
+    render_team_banner,
+)
 from museum.catalog import (
     SUPPORTED_GAMES,
     filter_catalog_items,
@@ -1111,6 +1116,8 @@ class TeamView(discord.ui.View):
     self.uid = str(user_id)
     self.player = player
     self.display_name = display_name
+    self.selected_slot = 0
+    self._rebuild_controls()
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
     if str(interaction.user.id) != self.uid:
@@ -1130,21 +1137,243 @@ class TeamView(discord.ui.View):
   def _resolve_character_image(self, name: str, info: dict) -> str | None:
     return find_character_art(name, info)
 
+  def _get_unlocked_by_sections(self, sections: set[str]) -> list[str]:
+    pool = getattr(self.cog, "artifact_pool", {}) or {}
+    completed = [
+        x for x in (self.player.get("completed") or []) if isinstance(x, str)
+    ]
+    out = []
+    for name in completed:
+      sec = str((pool.get(name) or {}).get("section") or "").lower()
+      if sec in sections and name not in out:
+        out.append(name)
+    return out
+
+  def _get_slot_member(self, team: list[str], idx: int) -> str | None:
+    if 0 <= idx < len(team):
+      val = team[idx]
+      if isinstance(val, str) and val.strip():
+        return val.strip()
+    return None
+
+  def _get_equipped_for_member(
+      self, player: dict, member_name: str
+  ) -> str | None:
+    eq = player.get("equipped_armaments") or {}
+    if member_name in eq and eq[member_name]:
+      return str(eq[member_name])
+    norm_m = re.sub(r"[^a-z0-9]", "", member_name.lower())
+    for k, v in eq.items():
+      if v and re.sub(r"[^a-z0-9]", "", str(k).lower()) == norm_m:
+        return str(v)
+    return None
+
+  def _rebuild_controls(self):
+    self.clear_items()
+    team = [
+        x for x in (self.player.get("team") or []) if isinstance(x, str) and x
+    ][:4]
+    self.selected_slot = max(0, min(3, int(self.selected_slot)))
+    active_member = self._get_slot_member(team, self.selected_slot)
+
+    # Row 0: Slot selector 1-4
+    slot_opts = []
+    for i in range(4):
+      m = self._get_slot_member(team, i)
+      slot_opts.append(
+          discord.SelectOption(
+              label=f"Slot {i + 1}: {m or 'Empty'}"[:100],
+              value=str(i),
+              description="Select slot to edit character & armament",
+              default=(i == self.selected_slot),
+          )
+      )
+    slot_select = discord.ui.Select(
+        placeholder="1) Choose Team Slot (1-4)...",
+        options=slot_opts,
+        row=0,
+    )
+
+    async def _on_slot_select(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      self.selected_slot = int(interaction.data["values"][0])
+      self._rebuild_controls()
+      emb, fls = self.build_payload()
+      await interaction.response.edit_message(
+          embed=emb, attachments=fls, view=self
+      )
+
+    slot_select.callback = _on_slot_select
+    self.add_item(slot_select)
+
+    # Row 1: Character selector for active slot
+    unlocked_chars = self._get_unlocked_by_sections({"characters"})
+    char_opts = [
+        discord.SelectOption(
+            label="[Empty Slot]",
+            value="__EMPTY__",
+            description="Clear this team slot",
+            default=(active_member is None),
+        )
+    ]
+    for cname in unlocked_chars[:24]:
+      char_opts.append(
+          discord.SelectOption(
+              label=cname[:100],
+              value=cname[:100],
+              description="Equip character to selected slot",
+              default=(
+                  bool(active_member)
+                  and active_member.lower() == cname.lower()
+              ),
+          )
+      )
+    char_select = discord.ui.Select(
+        placeholder=(
+            f"2) Equip Character -> Slot {self.selected_slot + 1}..."
+        ),
+        options=char_opts,
+        row=1,
+    )
+
+    async def _on_char_select(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      chosen = interaction.data["values"][0]
+      data = self.cog._load_saves()
+      player = self.cog._get_player(self.uid, data)
+      cur_team = [
+          x for x in (player.get("team") or []) if isinstance(x, str) and x
+      ][:4]
+      while len(cur_team) < 4:
+        cur_team.append("")
+
+      if chosen == "__EMPTY__":
+        cur_team[self.selected_slot] = ""
+      else:
+        cur_team[self.selected_slot] = chosen
+
+      player["team"] = [x for x in cur_team if x][:4]
+      await self.cog._save_data(data)
+      self._rebuild_controls()
+      emb, fls = self.build_payload()
+      await interaction.response.edit_message(
+          embed=emb, attachments=fls, view=self
+      )
+
+    char_select.callback = _on_char_select
+    self.add_item(char_select)
+
+    # Row 2: Armament selector for character in active slot
+    arm_secs = {
+        "armaments",
+        "weapons",
+        "light cones",
+        "lightcones",
+        "w-engines",
+        "wengines",
+        "signature",
+        "signatures",
+    }
+    unlocked_arms = self._get_unlocked_by_sections(arm_secs)
+    cur_wep = (
+        self._get_equipped_for_member(self.player, active_member)
+        if active_member
+        else None
+    )
+
+    arm_opts = [
+        discord.SelectOption(
+            label="[Unequip Armament]",
+            value="__NONE__",
+            description="Remove armament from slot character",
+            default=(cur_wep is None),
+        )
+    ]
+    for wname in unlocked_arms[:24]:
+      arm_opts.append(
+          discord.SelectOption(
+              label=wname[:100],
+              value=wname[:100],
+              description="Equip armament to slot character",
+              default=(bool(cur_wep) and cur_wep.lower() == wname.lower()),
+          )
+      )
+    arm_select = discord.ui.Select(
+        placeholder=(
+            f"3) Equip Armament -> {active_member or f'Slot {self.selected_slot + 1}'}..."
+        ),
+        options=arm_opts,
+        disabled=(active_member is None),
+        row=2,
+    )
+
+    async def _on_arm_select(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      data = self.cog._load_saves()
+      player = self.cog._get_player(self.uid, data)
+      cur_team = [
+          x for x in (player.get("team") or []) if isinstance(x, str) and x
+      ][:4]
+      member = self._get_slot_member(cur_team, self.selected_slot)
+      if not member:
+        return await interaction.response.send_message(
+            "❌ Equip a character to this slot first.", ephemeral=True
+        )
+      chosen_w = interaction.data["values"][0]
+      eq_map = player.setdefault("equipped_armaments", {})
+      if chosen_w == "__NONE__":
+        eq_map.pop(member, None)
+      else:
+        eq_map[member] = chosen_w
+      await self.cog._save_data(data)
+      self._rebuild_controls()
+      emb, fls = self.build_payload()
+      await interaction.response.edit_message(
+          embed=emb, attachments=fls, view=self
+      )
+
+    arm_select.callback = _on_arm_select
+    self.add_item(arm_select)
+
+    # Row 3: Clear & Refresh
+    clear_btn = discord.ui.Button(
+        label="Clear Team",
+        style=discord.ButtonStyle.danger,
+        emoji="🗑️",
+        row=3,
+    )
+    refresh_btn = discord.ui.Button(
+        label="Refresh",
+        style=discord.ButtonStyle.secondary,
+        emoji="🔄",
+        row=3,
+    )
+    clear_btn.callback = self.btn_clear
+    refresh_btn.callback = self.btn_refresh
+    self.add_item(clear_btn)
+    self.add_item(refresh_btn)
+
   def build_payload(self) -> tuple[discord.Embed, list[discord.File]]:
     player = self._refresh_player()
     pool = getattr(self.cog, "artifact_pool", {}) or {}
-    team = [x for x in (player.get("team") or []) if isinstance(x, str)][:4]
-    team_buffs = (
-        self.cog._get_team_buffs(player)
-        if hasattr(self.cog, "_get_team_buffs")
+    team = [
+        x for x in (player.get("team") or []) if isinstance(x, str) and x
+    ][:4]
+    eq_map = (
+        player.get("equipped_armaments")
+        if isinstance(player.get("equipped_armaments"), dict)
         else {}
     )
+    team_buffs = compute_team_loadout_buffs(team, eq_map)
 
     embed = discord.Embed(
         title=f"👥 {self.display_name}'s Active Team (4 Slots)",
         description=(
-            "Use `a team set <1-4> <character>` or `a team clear` to edit"
-            " slots."
+            f"Editing **Slot {self.selected_slot + 1}** • Use dropdowns below"
+            " or `a team set <1-4> <char>` / `a team equip <char> | <arm>`."
         ),
         color=discord.Color.blurple(),
     )
@@ -1152,13 +1381,21 @@ class TeamView(discord.ui.View):
     lines = []
     banner_entries = []
     for idx in range(4):
+      marker = "👉 " if idx == self.selected_slot else ""
       if idx < len(team):
         member_name = team[idx]
         info = pool.get(member_name, {})
         ab = get_character_ability(member_name)
+        wep_name = self._get_equipped_for_member(player, member_name)
+        eval_info = evaluate_slot_loadout(member_name, wep_name)
+        wep_tag = (
+            f"⚔️ `{wep_name}` *[{eval_info['label']}]*"
+            if wep_name
+            else "⚔️ *No Armament*"
+        )
         lines.append(
-            f"**Slot {idx + 1}:** `{member_name}` —"
-            f" *{ab.get('name', 'Passive')}* ({ab.get('desc', '')})"
+            f"{marker}**Slot {idx + 1}:** **{member_name}** —"
+            f" *{ab.get('name', 'Passive')}* ({ab.get('desc', '')})\n└ {wep_tag}"
         )
         banner_entries.append({
             "name": member_name,
@@ -1167,9 +1404,10 @@ class TeamView(discord.ui.View):
             "image_path": self._resolve_character_image(member_name, info),
             "ability_name": ab.get("name", "Passive"),
             "ability_desc": ab.get("desc", ""),
+            "armament": wep_name or "",
         })
       else:
-        lines.append(f"**Slot {idx + 1}:** *Empty*")
+        lines.append(f"{marker}**Slot {idx + 1}:** *Empty*")
         banner_entries.append({"empty": True})
 
     if team_buffs:
@@ -1181,7 +1419,7 @@ class TeamView(discord.ui.View):
           f" `+{team_buffs.get('extra_drop', 0)}`"
       )
 
-    safe_add_fields(embed, "Team Lineup & Buffs", lines)
+    safe_add_fields(embed, "Team Lineup, Armaments & Buffs", lines)
 
     files: list[discord.File] = []
     if team:
@@ -1197,14 +1435,9 @@ class TeamView(discord.ui.View):
       if thumb_url:
         embed.set_thumbnail(url=thumb_url)
 
+    self._rebuild_controls()
     return embed, files
 
-  @discord.ui.button(
-      label="Clear Team",
-      style=discord.ButtonStyle.danger,
-      emoji="🗑️",
-      row=0,
-  )
   async def btn_clear(
       self, interaction: discord.Interaction, button: discord.ui.Button
   ):
@@ -1214,22 +1447,18 @@ class TeamView(discord.ui.View):
     player = self.cog._get_player(self.uid, data)
     player["team"] = []
     await self.cog._save_data(data)
+    self._rebuild_controls()
     emb, fls = self.build_payload()
     await interaction.response.edit_message(
         embed=emb, attachments=fls, view=self
     )
 
-  @discord.ui.button(
-      label="Refresh",
-      style=discord.ButtonStyle.secondary,
-      emoji="🔄",
-      row=0,
-  )
   async def btn_refresh(
       self, interaction: discord.Interaction, button: discord.ui.Button
   ):
     if not await self._check_owner(interaction):
       return
+    self._rebuild_controls()
     emb, fls = self.build_payload()
     await interaction.response.edit_message(
         embed=emb, attachments=fls, view=self
