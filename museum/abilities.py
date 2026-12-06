@@ -1,11 +1,17 @@
 import io
 import os
 import re
+from urllib.parse import quote
+from urllib.request import Request, urlopen
 
 try:
   from PIL import Image, ImageDraw, ImageFont
 except ImportError:
   Image = ImageDraw = ImageFont = None
+
+GITHUB_OWNER_REPO = "chillchill1825-png/ASTRIX"
+GITHUB_BRANCH = "main"
+SUPPORTED_IMAGE_EXTS = (".jpg", ".png", ".webp", ".jpeg")
 
 # ==================== CHARACTER ABILITIES DATABASE ====================
 # Key = slug viết thường không dấu cách/ký tự đặc biệt (vd: "danhengil", "firefly", "sunday")
@@ -335,6 +341,59 @@ def _wrap_text(text: str, max_chars: int = 34, max_lines: int = 3) -> list[str]:
   return lines
 
 
+def _load_art_image(item: dict) -> "Image.Image | None":
+  img_path = item.get("image_path")
+  if img_path and os.path.isfile(img_path):
+    try:
+      with Image.open(img_path) as im:
+        return im.convert("RGBA")
+    except Exception as exc:
+      print(f"[ASTRIX][render_team_banner] Failed opening local {img_path}: {exc}")
+
+  raw_name = (item.get("name") or "").strip()
+  slug = _norm_slug(raw_name)
+  if not slug:
+    return None
+
+  game = (item.get("game") or "hsr").strip().lower()
+  games_to_try = []
+  for g in (game, "hsr", "gi", "wuwa", "zzz", "ae"):
+    if g and g not in games_to_try:
+      games_to_try.append(g)
+
+  clean_parts = re.findall(r"[A-Za-z0-9]+", raw_name)
+  stems = []
+  for cand in (
+      slug,
+      "".join(clean_parts),
+      "".join(p[:1].upper() + p[1:] for p in clean_parts),
+      raw_name,
+  ):
+    if cand and cand not in stems:
+      stems.append(cand)
+
+  raw_base = (
+      f"https://raw.githubusercontent.com/{GITHUB_OWNER_REPO}/{GITHUB_BRANCH}"
+  )
+  for g in games_to_try:
+    for stem in stems:
+      for ext in SUPPORTED_IMAGE_EXTS:
+        url = f"{raw_base}/images/{g}/character/{quote(stem + ext)}"
+        try:
+          req = Request(url, headers={"User-Agent": "ASTRIX-Bot/1.0"})
+          with urlopen(req, timeout=4) as resp:
+            if resp.status == 200:
+              data = resp.read()
+              if data:
+                with Image.open(io.BytesIO(data)) as im:
+                  return im.convert("RGBA")
+        except Exception:
+          continue
+
+  print(f"[ASTRIX][render_team_banner] No image found for {raw_name!r} ({slug})")
+  return None
+
+
 def render_team_banner(
     entries: list[dict], max_slots: int = 4
 ) -> io.BytesIO:
@@ -404,17 +463,17 @@ def render_team_banner(
     art_box = (x0 + 14, y0 + 14, x1 - 14, y0 + 244)
     draw.rounded_rectangle(art_box, radius=10, fill=(22, 24, 30, 255))
 
-    img_path = item.get("image_path")
-    if img_path and os.path.exists(img_path):
+    art = _load_art_image(item)
+    if art is not None:
       try:
-        art = Image.open(img_path).convert("RGBA")
         target_w = art_box[2] - art_box[0]
         target_h = art_box[3] - art_box[1]
         art.thumbnail((target_w, target_h), Image.Resampling.LANCZOS)
         paste_x = art_box[0] + (target_w - art.width) // 2
         paste_y = art_box[1] + (target_h - art.height) // 2
-        canvas.paste(art, (paste_x, paste_y), art)
-      except Exception:
+        canvas.alpha_composite(art, (paste_x, paste_y))
+      except Exception as exc:
+        print(f"[ASTRIX][render_team_banner] Composite error: {exc}")
         draw.text(
             (x0 + 95, y0 + 120), "NO IMAGE", fill=(120, 125, 135), font=font
         )
