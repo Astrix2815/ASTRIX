@@ -1,7 +1,11 @@
 import io
 import os
 import re
-from PIL import Image, ImageDraw, ImageFont
+
+try:
+  from PIL import Image, ImageDraw, ImageFont
+except ImportError:
+  Image = ImageDraw = ImageFont = None
 
 # ==================== CHARACTER ABILITIES DATABASE ====================
 # Key = slug viết thường không dấu cách/ký tự đặc biệt (vd: "danhengil", "firefly", "sunday")
@@ -338,6 +342,12 @@ def render_team_banner(
     Ghép 4 thẻ nhân vật theo chiều ngang (1220 x 430 px) kèm khung Rarity,
     ảnh nhân vật và mô tả Ability riêng trên từng thẻ.
     """
+  if Image is None or ImageDraw is None or ImageFont is None:
+    raise RuntimeError(
+        "Pillow (`PIL`) is not installed yet. Add `Pillow` to"
+        " requirements.txt and redeploy."
+    )
+
   card_w, card_h = 280, 390
   gap = 18
   padding = 20
