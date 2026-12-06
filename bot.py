@@ -635,7 +635,7 @@ class HelpMenuView(discord.ui.View):
           name="3️⃣ Step 3: Display Relics & Build Synergy (`a museum`)",
           value=(
               "• Collecting **3/3 fragments** automatically restores a relic"
-              " (check `a inv` or `a progress`).\n"
+              " (check `a inv` or `a progress` / `a pro`).\n"
               "• Open `a museum` and click **✨ Auto-Optimize** to place your"
               " highest-rarity relics onto pedestals.\n"
               "• Mix relics from different games to trigger **Multiverse"
@@ -702,11 +702,10 @@ class HelpMenuView(discord.ui.View):
               " items (`fissure_beacon` has 6h cooldown)\n"
               "• `a index [query]` / `/index` — Browse or search items &"
               " Geode stones\n"
-              "• `a progress` / `/progress` — Track restoration progress\n"
+              "• `a progress` / `a pro` / `/progress` — Track restoration"
+              " progress\n"
               "• `a inv` / `/inventory` — View fragments, Geodes & unlocked"
-              " items\n"
-              "• `a alias [list|set|del]` / `/alias` — Manage server command"
-              " shortcuts"
+              " items"
           ),
           inline=False,
       )
@@ -756,7 +755,7 @@ class HelpMenuView(discord.ui.View):
         value=(
             "`a profile` (`a p`) • `a start` • `a dig` • `a claim` • `a"
             " museum` • `a team` • `a shop` • `a event`\n`a crack` • `a pull`"
-            " • `a index` • `a progress` • `a inv` • `a ach` • `a alias`\n`a"
+            " • `a index` • `a progress` (`a pro`) • `a inv` • `a ach`\n`a"
             " top` • `a bal` • `a daily` • `a vote`"
         ),
         inline=False,
