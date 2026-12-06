@@ -402,25 +402,32 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 983039,
+    "coins": 980539,
     "museum_lv": 3,
     "dig_lv": 1,
     "fragments": {
       "Memories of the Past": 1,
       "resolution-shines-as-pearls-of-sweat-full": 1,
       "Variation": 1,
-      "Sweat Now, Cry Less": 2,
       "Serpent Spine": 1,
       "Life Should Be Cast to Flames": 1,
-      "Night on the Milky Way": 2,
-      "Elation Brimming With Blessings": 1,
+      "Elation Brimming With Blessings": 2,
       "Brighter Than the Sun": 1,
       "But the Battle Isn't Over": 2,
       "Tenacity of the Millelith": 1,
-      "Yet Hope Is Priceless": 1
+      "Yet Hope Is Priceless": 1,
+      "Tomorrow, Together": 1,
+      "When She Decided to See": 1,
+      "What Is Real?": 1,
+      "Past Self in Mirror": 1,
+      "Lushaka, the Sunken Seas": 1,
+      "Knight of Purity Palace": 1,
+      "Marechaussee Hunter": 1
     },
     "completed": [
-      "Today Is Another Peaceful Day"
+      "Today Is Another Peaceful Day",
+      "Night on the Milky Way",
+      "Sweat Now, Cry Less"
     ],
     "displayed": [],
     "team": [],
@@ -450,7 +457,7 @@
     "dig_start": null,
     "expeditions_claimed": 1,
     "stones_cracked": 2,
-    "pity": 0,
+    "pity": 1,
     "streak": 0,
     "daily_streak": 0,
     "last_daily": null,
