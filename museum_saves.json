@@ -1402,7 +1402,9 @@
       "Tomorrow, Together",
       "When She Decided to See"
     ],
-    "team": [],
+    "team": [
+      "Castorice"
+    ],
     "stones": {
       "rough": 0,
       "astral": 0,
