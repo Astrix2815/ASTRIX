@@ -1311,7 +1311,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 598849,
+    "coins": 581639,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
@@ -1354,7 +1354,6 @@
       "Genius of Brilliant Stars": 1,
       "before-the-tutorial-mission-starts-full": 2,
       "Bloodmarrow Coffer": 1,
-      "Lucilla": 2,
       "Cerydra": 2,
       "OriginiteTypeII": 1,
       "Verina": 2,
@@ -1369,11 +1368,9 @@
       "Primordial Jade Cutter": 1,
       "Supply Drone Controller": 1,
       "The Flower Remembers": 1,
-      "Phrolova": 2,
       "Originium Resonance Matrix": 1,
       "ForgedDwarfStar": 1,
       "Hyacine": 1,
-      "Augusta": 2,
       "The Widsith": 2,
       "Admin Overflow Override": 1,
       "Chaotic Metal": 1,
@@ -1411,7 +1408,6 @@
       "[Vortex] Hatchet": 1,
       "Cipher": 2,
       "Feixiao": 2,
-      "Sanhua": 2,
       "Chixia": 2,
       "rapid-ascent": 1,
       "Scroll of the Hero of Cinder City": 1,
@@ -1474,7 +1470,7 @@
       "Cauldron of Clarity": 1,
       "dessert-moment": 1,
       "Debate Club": 1,
-      "Starlight Rider Faceplate": 1,
+      "Starlight Rider Faceplate": 2,
       "Everlasting Moonglow": 2,
       "Holiday Thermae Escapade": 1,
       "GuardianRectifier": 1,
@@ -1485,7 +1481,7 @@
       "Buling": 1,
       "Lost Prayer to the Sacred Winds": 1,
       "Ninjutsu Inscription: Dazzling Evilbreaker": 1,
-      "Rise and Sing": 1,
+      "Rise and Sing": 2,
       "Industry-0.1": 2,
       "Song of Stillness": 1,
       "The Ashblazing Grand Duke": 1,
@@ -1518,7 +1514,7 @@
       "Cordis Germina": 1,
       "Archer": 1,
       "Victory In a Blink": 1,
-      "what-is-real-full": 1,
+      "what-is-real-full": 2,
       "Warrior Goddess of Sun and Thunder": 1,
       "GuardianPistols": 1,
       "Raven Bow": 1,
@@ -1546,7 +1542,7 @@
       "DefiersThorn": 1,
       "World-Remaking Deliverer": 1,
       "Aggeloi Ward Matrix": 1,
-      "Gusts of Welkin": 1,
+      "Gusts of Welkin": 2,
       "Covenant of Frost and Snow": 1,
       "Yaoguang": 1,
       "Wavestrider Captain": 1,
@@ -1557,7 +1553,7 @@
       "DaybreakersSpine": 1,
       "Reforged Remembrance": 1,
       "Vermillion Hereafter": 1,
-      "Lynae": 1,
+      "Lynae": 2,
       "Neon Fantasies": 1,
       "Subspace ASC Center": 1,
       "A Thankless Coronation": 1,
@@ -1567,8 +1563,17 @@
       "Himeko • Nova": 1,
       "Dream's Montage": 1,
       "Night of Fright": 1,
-      "Long Road Leads Home": 1,
-      "In the Night": 1
+      "Long Road Leads Home": 2,
+      "In the Night": 1,
+      "Aspirant": 1,
+      "Sharpshooter's Oath": 1,
+      "Thoughtbop": 1,
+      "Tidebreaker Wager": 1,
+      "Sequence of Solitude": 1,
+      "Terra-Seismic Frame": 1,
+      "WoodlandAria": 1,
+      "Desert Pavilion Chronicle": 1,
+      "Reel Projector": 1
     },
     "completed": [
       "Into the Unreachable Veil",
@@ -1677,7 +1682,11 @@
       "Aemeath",
       "Lily",
       "Baizhi",
-      "an-instant-before-a-gaze-full"
+      "an-instant-before-a-gaze-full",
+      "Augusta",
+      "Phrolova",
+      "Sanhua",
+      "Lucilla"
     ],
     "displayed": [
       "Into the Unreachable Veil",
@@ -1720,7 +1729,7 @@
     "dig_start": "2026-12-07T05:54:25.358052",
     "expeditions_claimed": 1,
     "stones_cracked": 2,
-    "pity": 0,
+    "pity": 4,
     "streak": 0,
     "daily_streak": 0,
     "last_daily": null,
@@ -1738,7 +1747,7 @@
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 831
+        "astral_pulls": 881
       },
       "claimed": []
     }
