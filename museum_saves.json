@@ -1310,7 +1310,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 887689,
+    "coins": 883639,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
@@ -1326,7 +1326,7 @@
       "Past Self in Mirror": 1,
       "What Is Real?": 2,
       "Sailing Towards A Second Life": 1,
-      "river-flows-in-spring-full": 1,
+      "river-flows-in-spring-full": 2,
       "Poet of Mourning Collapse": 2,
       "Emerald of Genesis": 1,
       "Branch & Blade Song": 1,
@@ -1376,7 +1376,16 @@
       "Rover": 1,
       "Fallacy of No Return Sonata": 1,
       "Cantarella": 1,
-      "Jiyan": 1
+      "Jiyan": 1,
+      "Verina": 1,
+      "Jiaoqiu": 1,
+      "Wanderer's Troupe": 1,
+      "Lampylumen Myriad Sonata": 1,
+      "Insulated Hazard Suit": 1,
+      "Brant": 1,
+      "Joyau Dore": 1,
+      "Reforged in Hellfire": 1,
+      "Noblesse Oblige": 1
     },
     "completed": [
       "Into the Unreachable Veil",
@@ -1419,7 +1428,7 @@
     "dig_start": "2026-12-07T05:54:25.358052",
     "expeditions_claimed": 1,
     "stones_cracked": 2,
-    "pity": 9,
+    "pity": 1,
     "streak": 0,
     "daily_streak": 0,
     "last_daily": null,
@@ -1437,7 +1446,7 @@
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 20
+        "astral_pulls": 30
       },
       "claimed": []
     }
