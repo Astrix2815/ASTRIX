@@ -1311,7 +1311,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 619599,
+    "coins": 615999,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
@@ -1356,7 +1356,6 @@
       "Lucilla": 1,
       "Cerydra": 1,
       "OriginiteTypeII": 1,
-      "Rover": 2,
       "Jiaoqiu": 2,
       "Joyau Dore": 2,
       "Qiuyuan": 1,
@@ -1376,7 +1375,6 @@
       "Watchmaker, Master of Dream Machinations": 1,
       "Phainon": 1,
       "Phrolova": 2,
-      "Mourning Aix Sonata": 2,
       "Smelter Forge Gauntlets": 1,
       "Freezing Frost": 2,
       "Timeweaver": 1,
@@ -1574,7 +1572,10 @@
       "Long Road Leads Home": 1,
       "Originium Resonance Matrix": 1,
       "Hero of Triumphant Song": 1,
-      "Discord": 1
+      "Discord": 1,
+      "Rin Tohsaka": 1,
+      "FirstlightsHerald": 1,
+      "Zani": 1
     },
     "completed": [
       "Into the Unreachable Veil",
@@ -1674,7 +1675,9 @@
       "Elegant Vanity",
       "Reforged in Hellfire",
       "Cantarella",
-      "Lucy"
+      "Lucy",
+      "Mourning Aix Sonata",
+      "Rover"
     ],
     "displayed": [
       "Into the Unreachable Veil",
@@ -1706,13 +1709,13 @@
       "fissure_beacon": 3
     },
     "achievements": [
-      "first_restoration",
-      "collector_30",
-      "mythic_owner",
+      "tycoon_10k",
       "legendary_owner",
       "novice_curator",
+      "first_restoration",
       "collector_10",
-      "tycoon_10k"
+      "mythic_owner",
+      "collector_30"
     ],
     "equipped_title": "Curator",
     "expedition_end": "2026-12-07T05:54:25.358052",
@@ -1739,7 +1742,7 @@
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 772
+        "astral_pulls": 782
       },
       "claimed": []
     }
