@@ -1311,12 +1311,12 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 748639,
+    "coins": 730979,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
       "resolution-shines-as-pearls-of-sweat-full": 1,
-      "Variation": 1,
+      "Variation": 2,
       "Serpent Spine": 1,
       "Life Should Be Cast to Flames": 2,
       "Tome of the Eternal Flow": 1,
@@ -1358,7 +1358,6 @@
       "Lucilla": 1,
       "Cerydra": 1,
       "Jianxin": 2,
-      "Roccia": 2,
       "Yinlin": 2,
       "OriginiteTypeII": 1,
       "Industrial Bastion Set": 2,
@@ -1374,7 +1373,6 @@
       "Hyacine": 1,
       "Rational-Farewell": 1,
       "Sword18": 1,
-      "Sixth Street Custom I": 2,
       "The Hell Where Ideals Burn": 1,
       "Long May Rainbows Adorn the Sky": 2,
       "Polar Metal": 1,
@@ -1404,7 +1402,6 @@
       "Inferno Rider Sonata": 1,
       "Vourukasha's Glow": 1,
       "Lullaby": 1,
-      "Xiangliyao": 2,
       "Harmony": 2,
       "Wrathful Vajra": 1,
       "warmth-shortens-cold-nights-full": 1,
@@ -1418,7 +1415,6 @@
       "Rainslasher": 1,
       "Ninja Record: Sound Hunt": 1,
       "Luukherssen": 1,
-      "Crownless Sonata": 2,
       "rapid-ascent": 1,
       "Moonlight Lullaby": 2,
       "The Viridescent Hunt": 2,
@@ -1433,7 +1429,6 @@
       "Oathsworn Eye": 1,
       "Khravengger": 1,
       "Finchaser-3.0": 2,
-      "Taoqi": 2,
       "Tribbie": 1,
       "Riot Suppressor Mark VI": 1,
       "Puffer Electro": 1,
@@ -1441,7 +1436,6 @@
       "Hunter's Path": 1,
       "Compound Bow": 1,
       "Hyperion Vanguard Rig": 1,
-      "Lingyang": 1,
       "Yuanwu": 2,
       "[Cinder] Cobalt": 1,
       "Inferno Metal": 1,
@@ -1479,7 +1473,6 @@
       "Encore": 1,
       "Twelve-Questions": 1,
       "Lucy": 1,
-      "Soul Rock": 2,
       "Ferrous Shadow": 1,
       "Surf's Up": 1,
       "Sparxie": 1,
@@ -1491,7 +1484,7 @@
       "Traveler's Handy Sword": 1,
       "Jingliu": 1,
       "Moonweaver's Dawn": 1,
-      "Buling": 1,
+      "Buling": 2,
       "Sapwood Blade": 1,
       "Howling-Guard": 1,
       "Mailed Flower": 1,
@@ -1512,14 +1505,27 @@
       "Augment": 1,
       "Detonation-Unit": 1,
       "Fortmaker": 1,
-      "Perimeter Sentry Sensor": 1,
+      "Perimeter Sentry Sensor": 2,
       "Snare Hook": 1,
       "Welt": 1,
       "Void Thunder": 1,
       "TrainingBroadblade": 1,
       "Miner's Seismic Pick": 1,
       "Mydei": 1,
-      "ScaleSlasher": 1
+      "ScaleSlasher": 1,
+      "Whereabouts Should Dreams Rest": 1,
+      "Long-Road": 1,
+      "complexed-industry": 1,
+      "Molten Rift": 1,
+      "Past and Future": 1,
+      "Aemeath": 1,
+      "Boothill": 1,
+      "Ashveil": 1,
+      "The Wind-Soaring Valorous": 1,
+      "Bone Collection's Serene Demesne": 1,
+      "Bloodstained Chivalry": 1,
+      "Sound of True Name": 1,
+      "Sturdy Bone": 1
     },
     "completed": [
       "Into the Unreachable Veil",
@@ -1572,7 +1578,14 @@
       "Rust-Belt Salvage Gear",
       "Trailblazer (Remembrance)",
       "Changli",
-      "Rebecca"
+      "Rebecca",
+      "Taoqi",
+      "Roccia",
+      "Xiangliyao",
+      "Crownless Sonata",
+      "Soul Rock",
+      "Lingyang",
+      "Sixth Street Custom I"
     ],
     "displayed": [
       "Into the Unreachable Veil",
@@ -1604,8 +1617,8 @@
       "fissure_beacon": 3
     },
     "achievements": [
-      "collector_10",
       "tycoon_10k",
+      "collector_10",
       "novice_curator",
       "first_restoration",
       "collector_30"
@@ -1615,7 +1628,7 @@
     "dig_start": "2026-12-07T05:54:25.358052",
     "expeditions_claimed": 1,
     "stones_cracked": 2,
-    "pity": 0,
+    "pity": 4,
     "streak": 0,
     "daily_streak": 0,
     "last_daily": null,
@@ -1635,7 +1648,7 @@
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 392
+        "astral_pulls": 442
       },
       "claimed": []
     }
