@@ -1,6 +1,6 @@
 {
   "918815309547307009": {
-    "coins": 41060,
+    "coins": 40700,
     "museum_lv": 100,
     "dig_lv": 63,
     "dig_start": null,
@@ -1228,21 +1228,21 @@
     "achievements": [
       "legendary_owner",
       "mythic_owner",
+      "collector_10",
       "novice_curator",
       "geode_breaker",
       "synergy_master",
       "streak_7",
       "collector_30",
-      "tycoon_10k",
       "expedition_10",
       "mythic_5",
-      "collector_10",
+      "tycoon_10k",
       "first_restoration"
     ],
     "equipped_title": "Mythic Chosen",
     "expeditions_claimed": 2,
     "stones_cracked": 0,
-    "pity": 3,
+    "pity": 4,
     "team": [
       "Qingxiao",
       "Evernight",
@@ -1261,7 +1261,7 @@
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 1
+        "astral_pulls": 2
       },
       "claimed": []
     }
