@@ -2136,13 +2136,17 @@ class TeamView(discord.ui.View):
   ):
     if not await self._check_owner(interaction):
       return
-    await interaction.response.send_message(
+    msg = (
         "**Team Quick Guide**\n"
         "• Use dropdown 1 to pick **Slot 1–4**, dropdown 2 to equip a"
         " character, dropdown 3 to equip an armament.\n"
-        "• CLI shortcuts: `a team set <slot> <character>` • `a team clear`.",
-        ephemeral=True,
+        "• **Clear Team**: clear team & armaments back to 4 empty slots.\n"
+        "• CLI shortcuts: `a team set <slot> <character>` • `a team clear`."
     )
+    if interaction.response.is_done():
+      await interaction.followup.send(msg, ephemeral=True)
+    else:
+      await interaction.response.send_message(msg, ephemeral=True)
 
   async def btn_clear(
       self, interaction: discord.Interaction, button: discord.ui.Button
@@ -2153,7 +2157,9 @@ class TeamView(discord.ui.View):
     data = self.cog._load_saves()
     player = self.cog._get_player(self.uid, data)
     player["team"] = []
+    player["equipped_armaments"] = {}
     self.player = player
+    self._rebuild_controls()
     await self.cog._save_data(data)
     emb, fls = await self.build_payload_async(player=player)
     await self._apply_message_update(interaction, emb, fls)
