@@ -1311,7 +1311,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 513369,
+    "coins": 496069,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
@@ -1378,7 +1378,7 @@
       "Astral Voice": 1,
       "Woodpecker Electro": 1,
       "Aetheric Nexus Stabilizer": 1,
-      "hey-over-here-full": 1,
+      "hey-over-here-full": 2,
       "Vourukasha's Glow": 2,
       "Lullaby": 1,
       "Wrathful Vajra": 1,
@@ -1441,7 +1441,6 @@
       "Dan Heng • Imbibitor Lunae": 1,
       "Traveler's Handy Sword": 1,
       "Moonweaver's Dawn": 1,
-      "Buling": 2,
       "Sapwood Blade": 1,
       "Howling-Guard": 1,
       "Mailed Flower": 1,
@@ -1486,7 +1485,7 @@
       "TrainingRectifier": 1,
       "cohesive-traction": 1,
       "Deepwood Memories": 1,
-      "Sparkle": 1,
+      "Sparkle": 2,
       "Starlight Engine": 1,
       "Snow-Tombed Starsilver": 1,
       "Tusks of Fury": 1,
@@ -1517,7 +1516,7 @@
       "Shared Feeling": 1,
       "Phaethon's Melody": 1,
       "Fanged Metal": 1,
-      "Thunder Metal": 1,
+      "Thunder Metal": 2,
       "Jing Yuan": 1,
       "past-and-future-full": 1,
       "Azurelight": 1,
@@ -1575,7 +1574,7 @@
       "Jade Vista": 1,
       "HeliosCleaver": 1,
       "Memory of Dust": 1,
-      "Originium Pulse Array": 1,
+      "Originium Pulse Array": 2,
       "Calcharo": 2,
       "Song of the Vigil": 1,
       "Brighter Than the Sun": 1,
@@ -1605,7 +1604,22 @@
       "AIC Automated Relay": 1,
       "Royal Bow": 1,
       "Primordial Jade Cutter": 1,
-      "Lushaka, the Sunken Seas": 1
+      "Lushaka, the Sunken Seas": 1,
+      "Etheric Overdrive Disc": 1,
+      "Key of Khaj-Nisut": 1,
+      "Haran Geppaku Futsu": 1,
+      "Kaboom the Cannon": 1,
+      "The Wondrous BananAmusement Park": 1,
+      "opero-77": 1,
+      "AureateZenith": 1,
+      "Recurve Bow": 1,
+      "Terra-Seismic Frame": 1,
+      "Novaburst": 1,
+      "Waveriding Whirl": 1,
+      "Flaming Clawprint": 1,
+      "MeditationsonMercy": 1,
+      "ForgedDwarfStar": 1,
+      "Protocol Medic Pack": 1
     },
     "completed": [
       "Into the Unreachable Veil",
@@ -1730,7 +1744,8 @@
       "CometFlare",
       "Rin",
       "Inherently Unjust Destiny",
-      "Danjin"
+      "Danjin",
+      "Buling"
     ],
     "displayed": [
       "Into the Unreachable Veil",
@@ -1775,7 +1790,7 @@
     "dig_start": "2026-12-07T05:54:25.358052",
     "expeditions_claimed": 1,
     "stones_cracked": 2,
-    "pity": 8,
+    "pity": 0,
     "streak": 1,
     "daily_streak": 1,
     "last_daily": "2026-12-07",
@@ -1795,7 +1810,7 @@
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 1082
+        "astral_pulls": 1132
       },
       "claimed": []
     }
