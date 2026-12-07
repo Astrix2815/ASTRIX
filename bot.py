@@ -1,2189 +1,831 @@
-from datetime import datetime, timedelta
-from functools import lru_cache
+import asyncio
+import json
 import os
-import random
 import re
+import time
+import unicodedata
+from urllib.parse import unquote
 import discord
-from discord.ext import commands, tasks
-from museum.abilities import (
-    compute_team_loadout_buffs,
-    format_character_display_name,
-    get_team_buffs,
-)
-from museum.config import (
-    ACHIEVEMENT_MAP,
-    ACHIEVEMENTS,
-    AUTO_EVENT_NAMES,
-    GEODE_STONES,
-    SHOP_ITEMS,
-    TIER_CONFIG,
-    TIER_ORDER,
-    TITLE_TO_ACH,
-    VOTE_URL,
-)
-from museum.storage import SaveStorage
-from museum.views import (
-    AchievementsView,
-    MuseumIndexView,
-    MuseumShopView,
-    MuseumView,
-    PullBannerView,
-    safe_add_fields,
-)
+from discord.ext import commands
 
-try:
-  from museum.catalog import build_registry
-except Exception:
-  build_registry = None
+# ===================== CONFIG =====================
+TOKEN = os.getenv("DISCORD_TOKEN") or os.getenv("BOT_TOKEN")
+PREFIX = os.getenv("BOT_PREFIX", "a ")
+OWNER_ID = int(os.getenv("OWNER_ID", "0"))
+GUILD_ID = int(os.getenv("GUILD_ID", "0"))
+STATUS_TEXT = os.getenv("BOT_STATUS", "a help • ASTRIX")
+CHARACTER_DATA_FILE = os.getenv("CHARACTER_DATA_FILE", "characters_data.json")
+TEAM_DATA_FILE = os.getenv("TEAM_DATA_FILE", "teams_data.json")
+MUSEUM_EXTENSION = os.getenv("MUSEUM_EXTENSION", "museum.cog")
+MUSEUM_EXTRA_EXTENSION = os.getenv(
+    "MUSEUM_EXTRA_EXTENSION", "museum.extra_cog"
+)
+# ==================================================
 
-CHARACTER_ALIASES: dict[str, str] = {
-    "sw999": "Silver Wolf Lv.999",
-    "silverwolflv999": "Silver Wolf Lv.999",
-    "danhengil": "Dan Heng • Imbibitor Lunae",
-    "danhengpt": "Dan Heng • Permansor Terrae",
-    "himekonova": "Himeko • Nova",
-    "robinsummer": "Robin • Summeretto",
-    "waveflair": "Aventurine • Waveflair",
-    "theherta": "The Herta",
-    "janedoe": "Jane Doe",
-    "zhuyuan": "Zhu Yuan",
-    "mblade": "Mortenax Blade",
-    "sparxie": "Sparxie",
-    "hyacine": "Hyacine",
+INTENTS = discord.Intents.default()
+INTENTS.message_content = True
+INTENTS.members = True
+
+bot = commands.Bot(
+    command_prefix=commands.when_mentioned_or(PREFIX, "A "),
+    intents=INTENTS,
+    help_command=None,
+    case_insensitive=True,
+)
+bot.owner_id = OWNER_ID if OWNER_ID else None
+
+GAME_FOLDERS = {
+    "hsr": "HSR",
+    "honkai": "HSR",
+    "starrail": "HSR",
+    "honkaistarrail": "HSR",
+    "wuwa": "Wuthering Waves",
+    "wuthering": "Wuthering Waves",
+    "wutheringwaves": "Wuthering Waves",
+    "gi": "Genshin Impact",
+    "genshin": "Genshin Impact",
+    "genshinimpact": "Genshin Impact",
+    "zzz": "Zenless Zone Zero",
+    "zenless": "Zenless Zone Zero",
+    "zenlesszonezero": "Zenless Zone Zero",
+    "aether": "Aether Gazer",
+    "aethergazer": "Aether Gazer",
+    "ag": "Aether Gazer",
 }
 
-ARMAMENT_SECTIONS = frozenset({
-    "armaments",
-    "weapons",
-    "light cones",
-    "lightcones",
-    "w-engines",
-    "wengines",
-    "signature",
-    "signatures",
-})
+GAME_DISPLAY = {
+    "hsr": "Honkai: Star Rail",
+    "wuwa": "Wuthering Waves",
+    "gi": "Genshin Impact",
+    "zzz": "Zenless Zone Zero",
+    "aether": "Aether Gazer",
+}
+
+GAME_ALIASES = {
+    "hsr": "hsr",
+    "honkai": "hsr",
+    "starrail": "hsr",
+    "honkaistarrail": "hsr",
+    "wuwa": "wuwa",
+    "wuthering": "wuwa",
+    "wutheringwaves": "wuwa",
+    "gi": "gi",
+    "genshin": "gi",
+    "genshinimpact": "gi",
+    "zzz": "zzz",
+    "zenless": "zzz",
+    "zenlesszonezero": "zzz",
+    "aether": "aether",
+    "aethergazer": "aether",
+    "ag": "aether",
+}
+
+IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
+_FILE_CACHE: dict[str, tuple[float, list[str]]] = {}
+_FILE_CACHE_TTL = 30.0
 
 
-@lru_cache(maxsize=2048)
-def _norm_slug(text: str) -> str:
-  return re.sub(r"[^a-z0-9]", "", (text or "").strip().lower())
+def normalize_name(text: str) -> str:
+  text = unicodedata.normalize("NFKD", text or "")
+  text = "".join(ch for ch in text if not unicodedata.combining(ch))
+  text = text.lower()
+  text = re.sub(r"[^a-z0-9]+", "", text)
+  return text
 
 
-def _default_registry() -> tuple[dict[str, dict], list[dict]]:
-  entries = [
-      {
-          "name": "Sunday",
-          "game": "HSR",
-          "section": "Characters",
-          "rarity": "Legendary",
-          "subtitle": "Harmony • Support",
-          "lore": (
-              "Harmony Support • SPD 134+/160+, Crit DMG 180-220%+ • 4pc"
-              " Sacerdos' Relived Ordeal + 2pc Lushaka/Broken Keel."
-          ),
-      },
-      {
-          "name": "Robin",
-          "game": "HSR",
-          "section": "Characters",
-          "rarity": "Legendary",
-          "subtitle": "Harmony • FuA / Hypercarry",
-          "lore": (
-              "Harmony Support • ATK 3000-4400+, SPD 120+, ERR Rope • FuA &"
-              " Hypercarry buffer."
-          ),
-      },
-      {
-          "name": "Saber",
-          "game": "HSR",
-          "section": "Characters",
-          "rarity": "Mythic",
-          "subtitle": "Destruction • Carry",
-          "lore": (
-              "Destruction DPS • ATK 2600-3000+, Crit Rate 80-100%, Crit DMG"
-              " 150-180%+, SPD 135 • 4pc Wavestrider Captain."
-          ),
-      },
-      {
-          "name": "A Grounded Ascent",
-          "game": "HSR",
-          "section": "Light Cones",
-          "rarity": "Mythic",
-          "subtitle": "Sunday",
-          "lore": "5-star Harmony Light Cone • Energy & DMG boost on Skill/Ult.",
-      },
-      {
-          "name": "Sacerdos' Relived Ordeal",
-          "game": "HSR",
-          "section": "Relics",
-          "rarity": "Epic",
-          "subtitle": "Support Cavern Set",
-          "lore": (
-              "4-pc Cavern Relic • Boosts ally Crit DMG when using Skill on a"
-              " single target."
-          ),
-      },
-      {
-          "name": "Wavestrider Captain",
-          "game": "HSR",
-          "section": "Relics",
-          "rarity": "Mythic",
-          "subtitle": "Destruction / Crit Cavern Set",
-          "lore": (
-              "4-pc Cavern Relic • Boosts Crit DMG and ATK stacking when"
-              " triggered by allies/abilities."
-          ),
-      },
-      {
-          "name": "The Wind-Soaring Valorous",
-          "game": "HSR",
-          "section": "Relics",
-          "rarity": "Legendary",
-          "subtitle": "Follow-Up / DPS Cavern Set",
-          "lore": (
-              "4-pc Cavern Relic • Grants ATK% and boosts Follow-Up Attack"
-              " DMG plus Ultimate DMG."
-          ),
-      },
-      {
-          "name": "Longevous Disciple",
-          "game": "HSR",
-          "section": "Relics",
-          "rarity": "Epic",
-          "subtitle": "HP-Scaling Cavern Set",
-          "lore": (
-              "4-pc Cavern Relic • Increases Max HP and stacks Crit Rate when"
-              " taking hits or losing HP."
-          ),
-      },
-      {
-          "name": "Eagle of Twilight Line",
-          "game": "HSR",
-          "section": "Relics",
-          "rarity": "Epic",
-          "subtitle": "Wind / Action Advance Cavern Set",
-          "lore": (
-              "4-pc Cavern Relic • Boosts Wind DMG and advances wearer action"
-              " after using Ultimate."
-          ),
-      },
-      {
-          "name": "Lushaka, the Sunken Seas",
-          "game": "HSR",
-          "section": "Relics",
-          "rarity": "Epic",
-          "subtitle": "ERR / Support Planar Set",
-          "lore": (
-              "2-pc Planar Ornament • Grants Energy Regeneration Rate and buffs"
-              " ATK for slot 1 ally."
-          ),
-      },
-      {
-          "name": "Duran, Dynasty of Running Wolves",
-          "game": "HSR",
-          "section": "Relics",
-          "rarity": "Legendary",
-          "subtitle": "Follow-Up Planar Set",
-          "lore": (
-              "2-pc Planar Ornament • Stacks Follow-Up DMG and grants Crit DMG"
-              " at max stacks."
-          ),
-      },
-      {
-          "name": "Broken Keel",
-          "game": "HSR",
-          "section": "Relics",
-          "rarity": "Rare",
-          "subtitle": "Effect RES / Team Crit DMG Planar",
-          "lore": (
-              "2-pc Planar Ornament • Grants Effect RES and boosts all allies'"
-              " Crit DMG once threshold is met."
-          ),
-      },
-      {
-          "name": "Rutilant Arena",
-          "game": "HSR",
-          "section": "Relics",
-          "rarity": "Legendary",
-          "subtitle": "Basic / Skill DPS Planar Set",
-          "lore": (
-              "2-pc Planar Ornament • Boosts Crit Rate and enhances Basic ATK &"
-              " Skill DMG at 70%+ Crit Rate."
-          ),
-      },
-      {
-          "name": "Ruan Mei's Oddity",
-          "game": "HSR",
-          "section": "Curios",
-          "rarity": "Mythic",
-          "subtitle": "Simulated Universe Curio",
-          "lore": (
-              "Simulated Universe Curio • Grants potent combat/blessings"
-              " advantage in runs."
-          ),
-      },
-      {
-          "name": "Cosmic Big Lotto",
-          "game": "HSR",
-          "section": "Curios",
-          "rarity": "Legendary",
-          "subtitle": "Simulated Universe Curio",
-          "lore": (
-              "Simulated Universe Curio • High-risk, high-reward draw for"
-              " Cosmic Fragments and Curios."
-          ),
-      },
-      {
-          "name": "Angel Type I to III",
-          "game": "HSR",
-          "section": "Curios",
-          "rarity": "Epic",
-          "subtitle": "Simulated Universe Curio",
-          "lore": (
-              "Simulated Universe Curio • Boosts offensive output and"
-              " blessing synergy."
-          ),
-      },
-  ]
-  pool = {
-      e["name"]: {
-          "game": e["game"],
-          "rarity": e["rarity"],
-          "section": e["section"],
-          "local_image": e.get("local_image"),
-      }
-      for e in entries
-  }
-  return pool, entries
+def load_json_file(path: str, default):
+  if not path or not os.path.exists(path):
+    return default
+  try:
+    with open(path, "r", encoding="utf-8") as f:
+      data = json.load(f)
+      return data if isinstance(data, type(default)) else default
+  except Exception as e:
+    print(f"[JSON Load Error] {path}: {e}")
+    return default
 
 
-class MuseumGame(commands.Cog):
+def save_json_file(path: str, data):
+  try:
+    with open(path, "w", encoding="utf-8") as f:
+      json.dump(data, f, ensure_ascii=False, indent=2)
+  except Exception as e:
+    print(f"[JSON Save Error] {path}: {e}")
 
-  def __init__(self, bot: commands.Bot):
-    self.bot = bot
-    self.save_file = "museum_saves.json"
-    self.storage = SaveStorage(self.save_file)
-    self.github_token = os.getenv("GITHUB_TOKEN") or os.getenv("astrix_save")
-    self.github_repo = os.getenv("GITHUB_REPO", "")
-    self.github_raw = os.getenv("GITHUB_RAW_BASE", "").rstrip("/")
-    self.event_channel_id = int(os.getenv("EVENT_CHANNEL_ID", "0"))
 
-    self.artifact_pool: dict[str, dict] = {}
-    self.index_entries: list[dict] = []
-    self._registry_synced = False
-    self._tier_cache_key: tuple[int, int] | None = None
-    self._by_tier: dict[str, list[str]] = {}
-    self._all_pool_keys: list[str] = []
-    self._alias_cache: dict[str, dict[str, str]] | None = None
+CHARACTER_DB: dict[str, dict] = load_json_file(CHARACTER_DATA_FILE, {})
+TEAM_DB: dict[str, list[dict]] = load_json_file(TEAM_DATA_FILE, {})
 
-    self._sync_character_registry(force=True)
-    self.auto_geode_event_task.start()
 
-  def cog_unload(self):
-    self.auto_geode_event_task.cancel()
+def _find_character_record(game_key: str, query: str) -> dict | None:
+  game_entries = CHARACTER_DB.get(game_key)
+  if not isinstance(game_entries, dict):
+    return None
 
-  def _refresh_tier_cache(self):
-    key = (id(self.artifact_pool), len(self.artifact_pool))
-    if self._tier_cache_key == key:
-      return
-    by_tier: dict[str, list[str]] = {t: [] for t in TIER_ORDER}
-    all_keys: list[str] = []
-    for k, v in self.artifact_pool.items():
-      all_keys.append(k)
-      r = v.get("rarity", "Common")
-      if r in by_tier:
-        by_tier[r].append(k)
-      else:
-        by_tier["Common"].append(k)
-    self._by_tier = by_tier
-    self._all_pool_keys = all_keys
-    self._tier_cache_key = key
+  q_norm = normalize_name(query)
+  if not q_norm:
+    return None
 
-  def _sync_character_registry(self, force: bool = False):
-    if self._registry_synced and not force:
-      return
-    if callable(build_registry):
-      try:
-        pool, entries = build_registry()
-        if pool and entries:
-          self.artifact_pool = pool
-          self.index_entries = entries
-          self._registry_synced = True
-          self._refresh_tier_cache()
-          return
-      except Exception as e:
-        print(f"[Catalog Registry Warning]: {e}")
-    self.artifact_pool, self.index_entries = _default_registry()
-    self._registry_synced = True
-    self._refresh_tier_cache()
+  for key, val in game_entries.items():
+    if not isinstance(val, dict):
+      continue
+    candidates = [key, val.get("name", ""), *(val.get("aliases") or [])]
+    if any(normalize_name(c) == q_norm for c in candidates if c):
+      merged = dict(val)
+      merged.setdefault("name", key)
+      return merged
 
-  def _load_saves(self) -> dict:
-    data = self.storage.load()
-    if isinstance(data, dict) and isinstance(data.get("_cmd_aliases"), dict):
-      self._alias_cache = data["_cmd_aliases"]
-    elif self._alias_cache is None:
-      self._alias_cache = {}
-    return data
+  for key, val in game_entries.items():
+    if not isinstance(val, dict):
+      continue
+    candidates = [key, val.get("name", ""), *(val.get("aliases") or [])]
+    if any(
+        q_norm in normalize_name(c) or normalize_name(c) in q_norm
+        for c in candidates
+        if c
+    ):
+      merged = dict(val)
+      merged.setdefault("name", key)
+      return merged
 
-  async def _save_data(self, data: dict):
-    if isinstance(data, dict) and isinstance(data.get("_cmd_aliases"), dict):
-      self._alias_cache = data["_cmd_aliases"]
-    await self.storage.save(data)
+  return None
 
-  def _get_aliases_cached(self) -> dict[str, dict[str, str]]:
-    if self._alias_cache is not None:
-      return self._alias_cache
-    data = self._load_saves()
-    return self._alias_cache if isinstance(self._alias_cache, dict) else {}
 
-  def _get_player(self, uid: str, data: dict) -> dict:
-    if uid not in data or not isinstance(data[uid], dict):
-      data[uid] = {
-          "started": False,
-          "coins": 500,
-          "museum_lv": 1,
-          "dig_lv": 1,
-          "fragments": {},
-          "completed": [],
-          "displayed": [],
-          "team": [],
-          "equipped_armaments": {},
-          "stones": {"rough": 1, "astral": 0, "primordial": 0},
-          "owned_items": [],
-          "item_toggles": {},
-          "consumables": {},
-          "achievements": [],
-          "equipped_title": None,
-          "expedition_end": None,
-          "dig_start": None,
-          "expeditions_claimed": 0,
-          "stones_cracked": 0,
-          "pity": 0,
-          "streak": 0,
-          "daily_streak": 0,
-          "last_daily": None,
-          "last_vote": None,
-          "last_income_claim": datetime.now().isoformat(),
-      }
-    p = data[uid]
-    p.setdefault("coins", 500)
-    p.setdefault("museum_lv", 1)
-    p.setdefault("dig_lv", 1)
-    p.setdefault("fragments", {})
-    p.setdefault("completed", [])
-    p.setdefault("displayed", [])
-    p.setdefault("team", [])
-    p.setdefault("equipped_armaments", {})
-    p.setdefault("stones", {"rough": 0, "astral": 0, "primordial": 0})
-    p.setdefault("owned_items", [])
-    p.setdefault("item_toggles", {})
-    p.setdefault("consumables", {})
-    p.setdefault("achievements", [])
-    p.setdefault("equipped_title", None)
-    p.setdefault("expeditions_claimed", 0)
-    p.setdefault("stones_cracked", 0)
-    p.setdefault("pity", 0)
+def _build_character_build_embed(
+    game_key: str, char_name: str, record: dict | None, image_filename: str | None
+) -> discord.Embed:
+  title_name = (
+      record.get("name")
+      if record and record.get("name")
+      else char_name.title()
+  )
+  game_label = GAME_DISPLAY.get(game_key, game_key.upper())
+  embed = discord.Embed(
+      title=f"{title_name} — {game_label} Build",
+      color=discord.Color.blurple(),
+  )
 
-    if p.get("streak") is None and p.get("daily_streak") is not None:
-      p["streak"] = p["daily_streak"]
-    p.setdefault("streak", 0)
-    p.setdefault("daily_streak", p["streak"])
+  if record:
+    role = record.get("role") or record.get("path") or record.get("element")
+    rarity = record.get("rarity")
+    meta_parts = []
+    if rarity:
+      meta_parts.append(f"**Rarity:** {rarity}")
+    if role:
+      meta_parts.append(f"**Role / Path:** {role}")
+    if meta_parts:
+      embed.description = " • ".join(meta_parts)
 
-    if p.get("expedition_end") is None and p.get("dig_start"):
-      p["expedition_end"] = p["dig_start"]
-    elif p.get("dig_start") is None and p.get("expedition_end"):
-      p["dig_start"] = p["expedition_end"]
-
-    return p
-
-  def _is_completed_item(self, player: dict, item_name: str) -> bool:
-    completed = player.get("completed") or []
-    if item_name in completed:
-      return True
-    target_norm = _norm_slug(item_name)
-    return any(
-        isinstance(x, str) and _norm_slug(x) == target_norm for x in completed
-    )
-
-  def _find_pool_entry(
-      self, query: str, allowed_sections: set[str] | frozenset[str] | None = None
-  ) -> tuple[str | None, dict]:
-    q = (query or "").strip().lower()
-    if not q:
-      return None, {}
-    q_norm = _norm_slug(q)
-
-    aliased = CHARACTER_ALIASES.get(q_norm)
-    search_terms = [q]
-    if aliased:
-      search_terms.insert(0, aliased.lower())
-
-    candidates = []
-    for name, info in self.artifact_pool.items():
-      if allowed_sections:
-        sec = str(info.get("section") or "").lower()
-        if sec not in allowed_sections:
-          continue
-      candidates.append((name, info, name.lower(), _norm_slug(name)))
-
-    for term in search_terms:
-      t_norm = _norm_slug(term)
-      for name, info, n_low, n_slug in candidates:
-        if n_low == term or n_slug == t_norm:
-          return name, info
-
-    for term in search_terms:
-      t_norm = _norm_slug(term)
-      for name, info, n_low, n_slug in candidates:
-        if n_low.startswith(term) or n_slug.startswith(t_norm):
-          return name, info
-
-    for term in search_terms:
-      t_norm = _norm_slug(term)
-      for name, info, n_low, n_slug in candidates:
-        if term in n_low or (t_norm and t_norm in n_slug):
-          return name, info
-
-    if not allowed_sections or "characters" in allowed_sections:
-      resolved = aliased or (
-          format_character_display_name(query)
-          if q_norm in CHARACTER_ALIASES
-          else None
+    weapons = record.get("weapons") or record.get("best_weapons") or []
+    if isinstance(weapons, list) and weapons:
+      embed.add_field(
+          name="Best Weapons / Light Cones",
+          value="\n".join(f"• {w}" for w in weapons[:5]),
+          inline=False,
       )
-      if resolved:
-        fallback_info = {
-            "game": "HSR",
-            "rarity": "Mythic" if q_norm == "sw999" else "Legendary",
-            "section": "Characters",
-        }
-        self.artifact_pool.setdefault(resolved, fallback_info)
-        self._tier_cache_key = None
-        return resolved, fallback_info
 
-    return None, {}
+    sets_info = record.get("sets") or record.get("relics") or []
+    if isinstance(sets_info, list) and sets_info:
+      embed.add_field(
+          name="Sets / Relics / Echoes",
+          value="\n".join(f"• {s}" for s in sets_info[:5]),
+          inline=False,
+      )
 
-  def get_unlocked_characters(self, player: dict) -> list[str]:
-    self._sync_character_registry()
-    completed = [
-        x for x in (player.get("completed") or []) if isinstance(x, str)
-    ]
-    chars = []
-    for name in completed:
-      sec = str(self.artifact_pool.get(name, {}).get("section") or "").lower()
-      disp = format_character_display_name(name)
-      if (
-          sec == "characters" or _norm_slug(name) in CHARACTER_ALIASES
-      ) and disp not in chars:
-        chars.append(disp)
-    return chars
+    stats = record.get("stats") or record.get("main_stats") or {}
+    if isinstance(stats, dict) and stats:
+      stat_lines = [f"• **{k}:** {v}" for k, v in list(stats.items())[:8]]
+      embed.add_field(
+          name="Target Stats / Main Stats",
+          value="\n".join(stat_lines),
+          inline=False,
+      )
+    elif isinstance(stats, list) and stats:
+      embed.add_field(
+          name="Target Stats / Main Stats",
+          value="\n".join(f"• {s}" for s in stats[:8]),
+          inline=False,
+      )
 
-  def get_unlocked_armaments(self, player: dict) -> list[str]:
-    self._sync_character_registry()
-    completed = [
-        x for x in (player.get("completed") or []) if isinstance(x, str)
-    ]
-    arms = []
-    for name in completed:
-      sec = str(self.artifact_pool.get(name, {}).get("section") or "").lower()
-      if sec in ARMAMENT_SECTIONS and name not in arms:
-        arms.append(name)
-    return arms
-
-  def _get_team_buffs(self, player: dict) -> dict:
-    team = [
-        x for x in (player.get("team") or []) if isinstance(x, str) and x
-    ][:4]
-    eq_map = (
-        player.get("equipped_armaments")
-        if isinstance(player.get("equipped_armaments"), dict)
-        else {}
+    notes = record.get("notes") or record.get("rotation") or record.get("tip")
+    if notes:
+      embed.add_field(name="Notes", value=str(notes)[:1024], inline=False)
+  else:
+    embed.description = (
+        f"Showing build card for **{title_name}** (`{CHARACTER_DATA_FILE}`"
+        " has no custom stat entry yet)."
     )
-    if eq_map:
-      return compute_team_loadout_buffs(team, eq_map)
-    return get_team_buffs(team)
 
-  def _has_active_item(self, player: dict, item_id: str) -> bool:
-    if item_id not in player.get("owned_items", []):
+  if image_filename:
+    embed.set_image(url=f"attachment://{image_filename}")
+
+  return embed
+
+
+def _build_team_embed(game_key: str, teams: list[dict]) -> discord.Embed:
+  game_label = GAME_DISPLAY.get(game_key, game_key.upper())
+  embed = discord.Embed(
+      title=f"{game_label} — Team Compositions",
+      color=discord.Color.teal(),
+  )
+  if not teams:
+    embed.description = (
+        f"No saved teams for **{game_label}** yet. Use `a team add {game_key}"
+        " <Team Name> | <Char 1, Char 2, ...>` to add one."
+    )
+    return embed
+
+  for idx, t in enumerate(teams[:10], start=1):
+    name = t.get("name") or f"Team {idx}"
+    members = t.get("members") or []
+    note = t.get("note") or ""
+    val = ", ".join(members) if members else "No members listed"
+    if note:
+      val += f"\n*{note}*"
+    embed.add_field(name=f"{idx}. {name}", value=val, inline=False)
+  return embed
+
+
+def get_base_dir() -> str:
+  return os.path.dirname(os.path.abspath(__file__))
+
+
+def _get_game_files(game_key: str) -> list[str]:
+  folder_name = GAME_FOLDERS.get(game_key)
+  if not folder_name:
+    return []
+  base_dir = get_base_dir()
+  target_dir = os.path.join(base_dir, folder_name)
+  if not os.path.isdir(target_dir):
+    return []
+
+  now = time.monotonic()
+  cached = _FILE_CACHE.get(target_dir)
+  if cached and (now - cached[0]) < _FILE_CACHE_TTL:
+    return cached[1]
+
+  found: list[str] = []
+  for root, _, files in os.walk(target_dir):
+    for fn in files:
+      ext = os.path.splitext(fn)[1].lower()
+      if ext in IMAGE_EXTS:
+        found.append(os.path.join(root, fn))
+  found.sort(key=lambda p: os.path.basename(p).lower())
+  _FILE_CACHE[target_dir] = (now, found)
+  return found
+
+
+def find_character_image(game_key: str, query: str) -> str | None:
+  files = _get_game_files(game_key)
+  if not files:
+    return None
+
+  q_norm = normalize_name(query)
+  if not q_norm:
+    return None
+
+  for path in files:
+    stem = os.path.splitext(os.path.basename(path))[0]
+    if normalize_name(stem) == q_norm:
+      return path
+
+  for path in files:
+    stem = os.path.splitext(os.path.basename(path))[0]
+    if q_norm in normalize_name(stem):
+      return path
+
+  return None
+
+
+def list_characters(game_key: str) -> list[str]:
+  files = _get_game_files(game_key)
+  names: list[str] = []
+  seen: set[str] = set()
+  for path in files:
+    stem = os.path.splitext(os.path.basename(path))[0]
+    clean = re.sub(r"[_-]+", " ", stem).strip()
+    key = normalize_name(clean)
+    if key and key not in seen:
+      seen.add(key)
+      names.append(clean)
+  return names
+
+
+async def handle_game_lookup(
+    ctx: commands.Context, game_key: str, query: str | None
+):
+  if not query or not query.strip():
+    chars = list_characters(game_key)
+    label = GAME_DISPLAY.get(game_key, game_key.upper())
+    if not chars:
+      folder = GAME_FOLDERS.get(game_key, game_key)
+      await ctx.send(
+          f"No character images found in folder `{folder}/` for **{label}**."
+      )
+      return
+
+    preview = ", ".join(chars[:40])
+    extra = f"\n...and {len(chars) - 40} more." if len(chars) > 40 else ""
+    await ctx.send(
+        f"**{label} Roster ({len(chars)}):**\n{preview}{extra}\n\nUse"
+        f" `{PREFIX}{game_key} <character name>` to view a build."
+    )
+    return
+
+  record = _find_character_record(game_key, query)
+  lookup_term = record["name"] if record and record.get("name") else query
+  img_path = find_character_image(game_key, lookup_term) or find_character_image(
+      game_key, query
+  )
+
+  if not img_path and not record:
+    await ctx.send(
+        f"Could not find character or build data for **`{query}`** in"
+        f" **{GAME_DISPLAY.get(game_key, game_key.upper())}**."
+    )
+    return
+
+  discord_file = None
+  filename = None
+  if img_path and os.path.exists(img_path):
+    filename = os.path.basename(img_path)
+    discord_file = discord.File(img_path, filename=filename)
+
+  embed = _build_character_build_embed(game_key, query, record, filename)
+  if discord_file:
+    await ctx.send(embed=embed, file=discord_file)
+  else:
+    await ctx.send(embed=embed)
+
+
+def is_owner_user(user: discord.abc.User) -> bool:
+  if OWNER_ID and user.id == OWNER_ID:
+    return True
+  return False
+
+
+class OwnerSecretModal(discord.ui.Modal, title="Owner Secret Console"):
+  command_input = discord.ui.TextInput(
+      label="Secret Command",
+      placeholder=(
+          "e.g. status | sync | reload | setstatus <text> | addteam <game>"
+          " <name> | <c1,c2>"
+      ),
+      style=discord.TextStyle.paragraph,
+      required=True,
+      max_length=500,
+  )
+
+  def __init__(self, target_user_id: int):
+    super().__init__()
+    self.target_user_id = target_user_id
+
+  async def on_submit(self, interaction: discord.Interaction):
+    if interaction.user.id != self.target_user_id or not is_owner_user(
+        interaction.user
+    ):
+      await interaction.response.send_message(
+          "Unauthorized.", ephemeral=True
+      )
+      return
+
+    raw = self.command_input.value.strip()
+    low = raw.lower()
+
+    if low == "status":
+      guild_count = len(bot.guilds)
+      latency_ms = round(bot.latency * 1000)
+      await interaction.response.send_message(
+          f"Guilds: **{guild_count}** | Latency: **{latency_ms}ms** | Prefix:"
+          f" `{PREFIX}`",
+          ephemeral=True,
+      )
+      return
+
+    if low == "sync":
+      await interaction.response.defer(ephemeral=True)
+      try:
+        if GUILD_ID:
+          guild_obj = discord.Object(id=GUILD_ID)
+          bot.tree.copy_global_to(guild=guild_obj)
+          synced = await bot.tree.sync(guild=guild_obj)
+          await interaction.followup.send(
+              f"Synced **{len(synced)}** slash commands to guild `{GUILD_ID}`.",
+              ephemeral=True,
+          )
+        else:
+          synced = await bot.tree.sync()
+          await interaction.followup.send(
+              f"Synced **{len(synced)}** global slash commands.",
+              ephemeral=True,
+          )
+      except Exception as e:
+        await interaction.followup.send(f"Sync failed: `{e}`", ephemeral=True)
+      return
+
+    if low == "reload":
+      await interaction.response.defer(ephemeral=True)
+      global CHARACTER_DB, TEAM_DB
+      CHARACTER_DB = load_json_file(CHARACTER_DATA_FILE, {})
+      TEAM_DB = load_json_file(TEAM_DATA_FILE, {})
+      _FILE_CACHE.clear()
+      msg = (
+          f"Reloaded `{CHARACTER_DATA_FILE}`"
+          f" ({sum(len(v) for v in CHARACTER_DB.values() if isinstance(v, dict))}"
+          f" entries) & `{TEAM_DATA_FILE}`."
+      )
+      if MUSEUM_EXTENSION:
+        try:
+          await bot.reload_extension(MUSEUM_EXTENSION)
+          msg += f"\nReloaded extension `{MUSEUM_EXTENSION}`."
+        except commands.ExtensionNotLoaded:
+          try:
+            await bot.load_extension(MUSEUM_EXTENSION)
+            msg += f"\nLoaded extension `{MUSEUM_EXTENSION}`."
+          except Exception as e:
+            msg += f"\nFailed loading `{MUSEUM_EXTENSION}`: `{e}`"
+        except Exception as e:
+          msg += f"\nFailed reloading `{MUSEUM_EXTENSION}`: `{e}`"
+      if MUSEUM_EXTRA_EXTENSION:
+        try:
+          await bot.reload_extension(MUSEUM_EXTRA_EXTENSION)
+          msg += f"\nReloaded extension `{MUSEUM_EXTRA_EXTENSION}`."
+        except commands.ExtensionNotLoaded:
+          try:
+            await bot.load_extension(MUSEUM_EXTRA_EXTENSION)
+            msg += f"\nLoaded extension `{MUSEUM_EXTRA_EXTENSION}`."
+          except Exception as e:
+            msg += f"\nFailed loading `{MUSEUM_EXTRA_EXTENSION}`: `{e}`"
+        except Exception as e:
+          msg += f"\nFailed reloading `{MUSEUM_EXTRA_EXTENSION}`: `{e}`"
+      await interaction.followup.send(msg, ephemeral=True)
+      return
+
+    if low.startswith("setstatus "):
+      new_status = raw[10:].strip()
+      if new_status:
+        await bot.change_presence(activity=discord.Game(name=new_status))
+        await interaction.response.send_message(
+            f"Updated status to **{new_status}**.", ephemeral=True
+        )
+      else:
+        await interaction.response.send_message(
+            "Status text cannot be empty.", ephemeral=True
+        )
+      return
+
+    if low.startswith("addteam "):
+      payload = raw[8:].strip()
+      if "|" not in payload or " " not in payload:
+        await interaction.response.send_message(
+            "Format: `addteam <game> <Team Name> | <Char 1, Char 2, ...>`",
+            ephemeral=True,
+        )
+        return
+      first_space = payload.find(" ")
+      g_token = GAME_ALIASES.get(normalize_name(payload[:first_space]))
+      rest = payload[first_space + 1 :].strip()
+      if not g_token or "|" not in rest:
+        await interaction.response.send_message(
+            "Invalid game or missing `|` separator.", ephemeral=True
+        )
+        return
+      t_name, members_raw = [x.strip() for x in rest.split("|", 1)]
+      members = [m.strip() for m in members_raw.split(",") if m.strip()]
+      TEAM_DB.setdefault(g_token, []).append(
+          {"name": t_name, "members": members}
+      )
+      save_json_file(TEAM_DATA_FILE, TEAM_DB)
+      await interaction.response.send_message(
+          f"Added team **{t_name}** to **{GAME_DISPLAY[g_token]}**.",
+          ephemeral=True,
+      )
+      return
+
+    await interaction.response.send_message(
+        f"Unknown secret command: `{raw}`", ephemeral=True
+    )
+
+
+class OwnerSecretView(discord.ui.View):
+
+  def __init__(self, owner_user_id: int):
+    super().__init__(timeout=120)
+    self.owner_user_id = owner_user_id
+
+  async def interaction_check(self, interaction: discord.Interaction) -> bool:
+    if interaction.user.id != self.owner_user_id or not is_owner_user(
+        interaction.user
+    ):
+      await interaction.response.send_message(
+          "This panel is restricted to the bot owner.", ephemeral=True
+      )
       return False
-    it_cfg = SHOP_ITEMS.get(item_id, {})
-    if it_cfg.get("toggleable"):
-      return bool(player.get("item_toggles", {}).get(item_id, True))
     return True
 
-  def _get_title_buff(self, player: dict) -> tuple[str | None, float]:
-    eq = player.get("equipped_title")
-    if eq and eq in TITLE_TO_ACH:
-      ach = TITLE_TO_ACH[eq]
-      if ach["id"] in player.get("achievements", []):
-        return ach["buff_type"], float(ach["buff_val"])
-    return None, 0.0
-
-  def _compute_synergy(self, player: dict) -> float:
-    displayed = player.get("displayed", [])
-    if not displayed:
-      base = 1.0
-    else:
-      pool = self.artifact_pool
-      games = {
-          pool.get(name, {}).get("game")
-          for name in displayed
-          if pool.get(name, {}).get("game")
-      }
-      if len(games) >= 3:
-        base = 1.50
-      elif len(games) == 2:
-        base = 1.25
-      else:
-        base = 1.0
-    team_buffs = self._get_team_buffs(player)
-    return round(base + float(team_buffs.get("synergy_flat", 0.0)), 2)
-
-  def _auto_curate_displays(self, player: dict):
-    if not self._has_active_item(player, "auto_curate"):
-      return
-    max_slots = player["museum_lv"] + 2
-    pool = self.artifact_pool
-    best = sorted(
-        player["completed"],
-        key=lambda n: (
-            TIER_ORDER.index(pool.get(n, {}).get("rarity", "Common"))
-            if pool.get(n, {}).get("rarity", "Common") in TIER_ORDER
-            else 0
-        ),
-        reverse=True,
-    )
-    player["displayed"] = best[:max_slots]
-
-  def _run_auto_upgrade(self, player: dict) -> list[str]:
-    if not self._has_active_item(player, "auto_upgrade"):
-      return []
-    logs = []
-    m_ups = 0
-    while (
-        player["coins"] >= player["museum_lv"] * 1000
-        and player["museum_lv"] < 100
-    ):
-      cost = player["museum_lv"] * 1000
-      player["coins"] -= cost
-      player["museum_lv"] += 1
-      m_ups += 1
-    if m_ups > 0:
-      logs.append(
-          f"⚙️ Auto-upgraded Museum **+{m_ups} Lv** (now"
-          f" **Lv.{player['museum_lv']}**)"
-      )
-
-    d_ups = 0
-    while player["coins"] >= player["dig_lv"] * 800 and player["dig_lv"] < 100:
-      cost = player["dig_lv"] * 800
-      player["coins"] -= cost
-      player["dig_lv"] += 1
-      d_ups += 1
-    if d_ups > 0:
-      logs.append(
-          f"⚙️ Auto-upgraded Excavation **+{d_ups} Lv** (now"
-          f" **Lv.{player['dig_lv']}**)"
-      )
-
-    if m_ups > 0:
-      self._auto_curate_displays(player)
-    return logs
-
-  def _evaluate_achievements(self, player: dict) -> list[str]:
-    unlocked = set(player.get("achievements", []))
-    newly = []
-
-    def unlock(aid: str):
-      if aid not in unlocked and aid in ACHIEVEMENT_MAP:
-        unlocked.add(aid)
-        ach = ACHIEVEMENT_MAP[aid]
-        player["coins"] += ach["reward_coins"]
-        if not player.get("equipped_title"):
-          player["equipped_title"] = ach["title"]
-        newly.append(
-            f"🏆 **{ach['name']}** (`{ach['title']}`) —"
-            f" +{ach['reward_coins']:,} Coins"
-        )
-
-    completed = player.get("completed", [])
-    pool = self.artifact_pool
-    mythic_cnt = sum(
-        1 for k in completed if pool.get(k, {}).get("rarity") == "Mythic"
-    )
-    legendary_cnt = sum(
-        1 for k in completed if pool.get(k, {}).get("rarity") == "Legendary"
-    )
-
-    if player.get("started"):
-      unlock("novice_curator")
-    if len(completed) >= 1:
-      unlock("first_restoration")
-    if len(completed) >= 10:
-      unlock("collector_10")
-    if len(completed) >= 30:
-      unlock("collector_30")
-    if legendary_cnt >= 1:
-      unlock("legendary_owner")
-    if mythic_cnt >= 1:
-      unlock("mythic_owner")
-    if mythic_cnt >= 5:
-      unlock("mythic_5")
-    if self._compute_synergy(player) >= 1.50:
-      unlock("synergy_master")
-    if player.get("expeditions_claimed", 0) >= 10:
-      unlock("expedition_10")
-    if max(player.get("streak", 0), player.get("daily_streak", 0)) >= 7:
-      unlock("streak_7")
-    if player.get("coins", 0) >= 10000:
-      unlock("tycoon_10k")
-    if player.get("stones_cracked", 0) >= 10:
-      unlock("geode_breaker")
-
-    player["achievements"] = list(unlocked)
-    return newly
-
-  def _roll_item(self, luck_mult: float = 1.0, min_tier: str = "Common") -> str:
-    self._refresh_tier_cache()
-    min_idx = TIER_ORDER.index(min_tier) if min_tier in TIER_ORDER else 0
-    allowed = TIER_ORDER[min_idx:]
-    safe_luck = max(0.1, float(luck_mult))
-    weights = [
-        max(
-            0.0,
-            float(TIER_CONFIG[t]["weight"])
-            * (
-                safe_luck
-                if t in ("Rare", "Epic", "Legendary", "Mythic")
-                else 1.0
-            ),
-        )
-        for t in allowed
-    ]
-    if sum(weights) <= 0:
-      weights = [1.0 for _ in allowed]
-    tier = random.choices(allowed, weights=weights, k=1)[0]
-    pool = self._by_tier.get(tier) or self._all_pool_keys
-    return random.choice(pool)
-
-  async def run_supply_pull(
-      self, uid: str, count: int = 1, data: dict | None = None
-  ) -> dict:
-    self._sync_character_registry()
-    pull_count = max(1, min(100, int(count)))
-    cost = pull_count * PullBannerView.SINGLE_COST
-    if data is None:
-      data = self._load_saves()
-    player = self._get_player(uid, data)
-    player["started"] = True
-
-    if player["coins"] < cost:
-      return {
-          "error": (
-              f"❌ Need **{cost:,} Coins** for **{pull_count}x** pull (Balance:"
-              f" **{player['coins']:,}**)."
-          ),
-          "player": player,
-      }
-
-    player["coins"] -= cost
-    ev = self._get_active_event(data)
-    b_type, b_val = self._get_title_buff(player)
-    team_buffs = self._get_team_buffs(player)
-    has_charm = self._has_active_item(player, "luck_charm")
-    has_ledger = self._has_active_item(player, "vault_ledger")
-    luck_mult = (
-        1.0
-        + (b_val if b_type == "luck" else 0.0)
-        + (0.15 if has_charm else 0.0)
-        + float(team_buffs.get("luck_mult", 0.0))
-    ) * (ev["multiplier"] if ev else 1.0)
-    dup_coins = 250 if has_ledger else 100
-
-    results = []
-    unlocked_any = False
-    unlocked_items: list[str] = []
-    dup_count = 0
-    dup_earned = 0
-    tier_counts: dict[str, int] = {t: 0 for t in TIER_ORDER}
-    completed_set = set(player["completed"])
-    fragments = player["fragments"]
-    pity = int(player.get("pity", 0))
-    pity_cap = PullBannerView.PITY_CAP
-    coins = int(player["coins"])
-    pool = self.artifact_pool
-
-    for _ in range(pull_count):
-      pity += 1
-      if pity >= pity_cap:
-        min_t = "Epic"
-        pity = 0
-      else:
-        min_t = "Common"
-      item = self._roll_item(luck_mult, min_tier=min_t)
-      r = pool[item].get("rarity", "Common")
-      if r in tier_counts:
-        tier_counts[r] += 1
-      if r in ("Epic", "Legendary", "Mythic"):
-        pity = 0
-      emoji = TIER_CONFIG.get(r, TIER_CONFIG["Common"])["emoji"]
-
-      if item in completed_set:
-        coins += dup_coins
-        dup_count += 1
-        dup_earned += dup_coins
-        if pull_count <= 10:
-          results.append(
-              f"{emoji} **{item}** (Duplicate -> +{dup_coins} Coins)"
-          )
-      else:
-        cur = fragments.get(item, 0) + 1
-        if cur >= 3:
-          fragments.pop(item, None)
-          completed_set.add(item)
-          player["completed"].append(item)
-          unlocked_any = True
-          unlocked_items.append(f"{emoji} **{item}**")
-          if pull_count <= 10:
-            results.append(f"{emoji} ✨ **UNLOCKED: {item}** (3/3)!")
-        else:
-          fragments[item] = cur
-          if pull_count <= 10:
-            results.append(f"{emoji} **{item}** (`{cur}/3`)")
-
-    player["pity"] = pity
-    player["coins"] = coins
-
-    if unlocked_any:
-      self._auto_curate_displays(player)
-    notes = self._evaluate_achievements(player)
-    await self._save_data(data)
-
-    if pull_count > 10:
-      tier_summary = " • ".join(
-          f"{TIER_CONFIG[t]['emoji']} {t}: **{tier_counts[t]}**"
-          for t in reversed(TIER_ORDER)
-          if tier_counts[t] > 0
-      )
-      results = [
-          f"📊 **Rarity Breakdown:** {tier_summary or 'None'}",
-          f"✨ **Newly Unlocked (3/3):** {len(unlocked_items)}",
-          f"♻️ **Duplicates:** **{dup_count}** (+**{dup_earned:,}** Coins)",
-      ]
-      if unlocked_items:
-        results.append("🏺 " + ", ".join(unlocked_items[:20]))
-
-    summary_lines = [
-        f"**x{pull_count}** (-{cost:,} Coins) • Pity:"
-        f" **{player['pity']}/{pity_cap}**"
-    ]
-    summary_lines.extend(results)
-    if notes:
-      summary_lines.extend(notes)
-
-    embed = discord.Embed(
-        title=f"📦 Astral Supply Crate x{pull_count}",
-        description=(
-            f"Spent: **-{cost:,} Coins** • Pity:"
-            f" **{player['pity']}/{pity_cap}** • Balance:"
-            f" **{player['coins']:,} Coins**"
-        ),
-        color=discord.Color.purple(),
-    )
-    safe_add_fields(embed, "🎲 Pull Results", results)
-    if notes:
-      safe_add_fields(embed, "🏆 Unlocked", notes)
-
-    return {
-        "count": pull_count,
-        "cost": cost,
-        "pity": player["pity"],
-        "results": results,
-        "notes": notes,
-        "summary": "\n".join(summary_lines),
-        "embed": embed,
-        "player": player,
-    }
-
-  @tasks.loop(hours=2)
-  async def auto_geode_event_task(self):
-    data = self._load_saves()
-    if self._get_active_event(data):
-      return
-    if random.random() < 0.45:
-      ev_name = random.choice(AUTO_EVENT_NAMES)
-      msg = await self.set_global_event(
-          multiplier=2.0, hours=1.0, name=ev_name, auto_triggered=True
-      )
-      channel = (
-          self.bot.get_channel(self.event_channel_id)
-          if self.event_channel_id
-          else None
-      )
-      if not channel:
-        for g in self.bot.guilds:
-          if (
-              g.system_channel
-              and g.system_channel.permissions_for(g.me).send_messages
-          ):
-            channel = g.system_channel
-            break
-      if channel:
-        embed = discord.Embed(
-            title=f"🌋 ARCHAEOLOGICAL GEODE EVENT: {ev_name}!",
-            description=(
-                f"{msg}\n"
-                "• **Primordial Relic Core** (`🌟`) unlocked in `a geode` & `a"
-                " crack`!\n"
-                "• **100% Geode Stone drop** on every expedition claim (`a"
-                " claim`)!"
-            ),
-            color=discord.Color.orange(),
-        )
-        await channel.send(embed=embed)
-
-  @auto_geode_event_task.before_loop
-  async def _before_auto_event(self):
-    await self.bot.wait_until_ready()
-
-  def _get_active_event(self, data: dict) -> dict | None:
-    ev = data.get("_global_event")
-    if not isinstance(ev, dict):
-      return None
-    ends_at_str = ev.get("ends_at")
-    if not ends_at_str:
-      return None
-    ends_at = datetime.fromisoformat(ends_at_str)
-    now = datetime.now()
-    if now >= ends_at:
-      return None
-    rem = ends_at - now
-    hrs, rem_sec = divmod(int(rem.total_seconds()), 3600)
-    mins, _ = divmod(rem_sec, 60)
-    return {
-        "name": ev.get("name", "Multiverse Fever"),
-        "multiplier": float(ev.get("multiplier", 2.0)),
-        "time_left": f"{hrs}h {mins}m",
-    }
-
-  def _get_fissure_cooldown_left(self, data: dict) -> str | None:
-    cd_str = data.get("_fissure_cooldown_until")
-    if not cd_str:
-      return None
-    cd_until = datetime.fromisoformat(cd_str)
-    now = datetime.now()
-    if now >= cd_until:
-      return None
-    rem = cd_until - now
-    hrs, rem_sec = divmod(int(rem.total_seconds()), 3600)
-    mins, _ = divmod(rem_sec, 60)
-    return f"{hrs}h {mins}m"
-
-  def _format_hms(self, total_seconds: float) -> str:
-    sec = max(0, int(total_seconds))
-    hrs, rem = divmod(sec, 3600)
-    mins, secs = divmod(rem, 60)
-    if hrs > 0:
-      return f"{hrs}h {mins}m"
-    if mins > 0:
-      return f"{mins}m {secs}s"
-    return f"{secs}s"
-
-  def get_cooldowns_lines(self, uid: str, player: dict, data: dict) -> list[str]:
-    now = datetime.now()
-    lines: list[str] = []
-
-    ev = self._get_active_event(data)
-    if ev:
-      lines.append(
-          f"🎉 **Global Event:** `{ev['name']}` (`x{ev['multiplier']:.2f}`)"
-          f" — `{ev['time_left']}` left"
-      )
-    else:
-      lines.append("🎉 **Global Event:** *None active*")
-
-    fissure_cd = self._get_fissure_cooldown_left(data)
-    lines.append(
-        f"🏮 **Fissure Beacon:** ⏳ `{fissure_cd}`"
-        if fissure_cd
-        else "🏮 **Fissure Beacon:** ✅ Ready"
-    )
-
-    exp_raw = player.get("expedition_end") or player.get("dig_start")
-    if exp_raw:
-      try:
-        elapsed = (now - datetime.fromisoformat(exp_raw)).total_seconds()
-        cap_hrs = 36.0 if self._has_active_item(player, "afk_radar") else 24.0
-        capped_sec = min(cap_hrs * 3600, max(0.0, elapsed))
-        lines.append(
-            "⛏️ **Expedition (`a claim`):** 🔄 Active"
-            f" (`{capped_sec / 3600:.1f}h / {cap_hrs:g}h`)"
-        )
-      except Exception:
-        lines.append("⛏️ **Expedition (`a claim`):** 🔄 Active")
-    else:
-      lines.append("⛏️ **Expedition (`a dig`):** ✅ Ready")
-
-    today_str = now.date().isoformat()
-    if player.get("last_daily") == today_str:
-      tomorrow = datetime.combine(
-          now.date() + timedelta(days=1), datetime.min.time()
-      )
-      rem_daily = (tomorrow - now).total_seconds()
-      lines.append(
-          f"📅 **Daily Check-In:** ⏳ `{self._format_hms(rem_daily)}`"
-      )
-    else:
-      lines.append("📅 **Daily Check-In:** ✅ Ready")
-
-    last_v = player.get("last_vote")
-    if last_v:
-      try:
-        elapsed_v = (now - datetime.fromisoformat(last_v)).total_seconds()
-        if elapsed_v < 43200:
-          lines.append(
-              "🗳️ **Vote Reward:** ⏳"
-              f" `{self._format_hms(43200 - elapsed_v)}`"
-          )
-        else:
-          lines.append("🗳️ **Vote Reward:** ✅ Ready")
-      except Exception:
-        lines.append("🗳️ **Vote Reward:** ✅ Ready")
-    else:
-      lines.append("🗳️ **Vote Reward:** ✅ Ready")
-
-    return lines
-
-  async def set_global_event(
-      self,
-      multiplier: float,
-      hours: float,
-      name: str = "Multiverse Fever",
-      auto_triggered: bool = False,
-  ) -> str:
-    data = self._load_saves()
-    if multiplier <= 1.0 or hours <= 0:
-      data.pop("_global_event", None)
-      await self._save_data(data)
-      return (
-          "🛑 **Global Event Ended.** Drop rates and Coin income returned to"
-          " normal."
-      )
-
-    ends_at = datetime.now() + timedelta(hours=hours)
-    data["_global_event"] = {
-        "name": name,
-        "multiplier": round(multiplier, 2),
-        "ends_at": ends_at.isoformat(),
-    }
-    await self._save_data(data)
-    return (
-        f"🎉 **Global Event Started: `{name}`!**\n"
-        f"• **Bonus:** **x{multiplier:.2f}** Museum Coin Income & Rare+ Drop"
-        " Luck\n"
-        f"• **Duration:** **{hours:g} hour(s)**"
-    )
-
-  async def process_shop_buy(
-      self,
-      uid: str,
-      item_id: str,
-      qty: int = 1,
-      channel: discord.abc.Messageable | None = None,
-  ) -> str:
-    key = item_id.strip().lower()
-    if key not in SHOP_ITEMS:
-      valid_ids = ", ".join(f"`{k}`" for k in SHOP_ITEMS)
-      return f"❌ Unknown shop item `{item_id}`. Valid IDs: {valid_ids}."
-    it = SHOP_ITEMS[key]
-    data = self._load_saves()
-    player = self._get_player(uid, data)
-    player["started"] = True
-
-    if not it.get("consumable"):
-      if key in player.get("owned_items", []):
-        return f"ℹ️ You already own **{it['name']}**!"
-      if player["coins"] < it["cost"]:
-        return (
-            f"❌ Need **{it['cost']:,} Coins** for **{it['name']}** (Balance:"
-            f" **{player['coins']:,}**)."
-        )
-      player["coins"] -= it["cost"]
-      player.setdefault("owned_items", []).append(key)
-      if it.get("toggleable"):
-        player.setdefault("item_toggles", {})[key] = True
-      if key == "auto_curate":
-        self._auto_curate_displays(player)
-      notes = self._evaluate_achievements(player)
-      await self._save_data(data)
-      extra = ("\n" + "\n".join(notes)) if notes else ""
-      return f"🎉 Purchased **{it['emoji']} {it['name']}**!{extra}"
-
-    amount = max(1, min(50, int(qty)))
-    total_cost = int(it["cost"]) * amount
-    if player["coins"] < total_cost:
-      return (
-          f"❌ Need **{total_cost:,} Coins** for **{amount}x {it['name']}**"
-          f" (Balance: **{player['coins']:,}**)."
-      )
-
-    player["coins"] -= total_cost
-    player["consumables"][key] = player["consumables"].get(key, 0) + amount
-    notes = self._evaluate_achievements(player)
-    await self._save_data(data)
-    extra = ("\n" + "\n".join(notes)) if notes else ""
-    return (
-        f"🛍️ Purchased **{amount}x {it['emoji']} {it['name']}** for"
-        f" **{total_cost:,} Coins**! Use with `a shop use {key}`.{extra}"
-    )
-
-  async def grant_full_unlock(self, uid: str) -> str:
-    self._sync_character_registry(force=True)
-    data = self._load_saves()
-    player = self._get_player(uid, data)
-
-    player["started"] = True
-    player["coins"] += 999999
-    player["museum_lv"] = max(player["museum_lv"], 20)
-    player["dig_lv"] = max(player["dig_lv"], 20)
-    player["fragments"] = {}
-    player["completed"] = list(self._all_pool_keys)
-    player["owned_items"] = [
-        k for k, v in SHOP_ITEMS.items() if not v.get("consumable")
-    ]
-    player["item_toggles"] = {k: True for k in player["owned_items"]}
-    player["consumables"] = {
-        k: 10 for k, v in SHOP_ITEMS.items() if v.get("consumable")
-    }
-    player["achievements"] = [a["id"] for a in ACHIEVEMENTS]
-    player["equipped_title"] = "Mythic Chosen"
-    player["stones"] = {"rough": 50, "astral": 50, "primordial": 50}
-
-    max_slots = player["museum_lv"] + 2
-    pool = self.artifact_pool
-    sorted_best = sorted(
-        player["completed"],
-        key=lambda n: (
-            TIER_ORDER.index(pool.get(n, {}).get("rarity", "Common"))
-            if pool.get(n, {}).get("rarity", "Common") in TIER_ORDER
-            else 0
-        ),
-        reverse=True,
-    )
-    player["displayed"] = sorted_best[:max_slots]
-
-    await self._save_data(data)
-    return (
-        "👑 **Owner Full-Unlock Complete!**\n"
-        f"• **Unlocked Items:** {len(player['completed'])} /"
-        f" {len(pool)} (100%)\n"
-        f"• **Achievements:** {len(player['achievements'])} /"
-        f" {len(ACHIEVEMENTS)} (100%)\n"
-        f"• **Shop Passes & Items:** Unlocked + 10x consumables\n"
-        f"• **Museum & Excavation:** Lv.{player['museum_lv']} /"
-        f" Lv.{player['dig_lv']}\n"
-        f"• **Balance:** {player['coins']:,} Coins"
-    )
-
-  @commands.Cog.listener()
-  async def on_message(self, message: discord.Message):
-    if message.author.bot or not message.guild:
-      return
-    content = message.content
-    if not (content.startswith("a ") or content.startswith("A ")):
-      return
-    matched = content[:2]
-    rest = content[2:].lstrip()
-    if not rest:
-      return
-    parts = rest.split(maxsplit=1)
-    cmd_word = parts[0].lower()
-    tail = f" {parts[1]}" if len(parts) > 1 else ""
-
-    cmd_aliases = self._get_aliases_cached()
-    g_map = cmd_aliases.get(str(message.guild.id))
-    if not g_map:
-      return
-    target = g_map.get(cmd_word)
-    if target:
-      rewritten = message
-      try:
-        object.__setattr__(rewritten, "_content", f"{matched}{target}{tail}")
-      except Exception:
-        return
-      ctx = await self.bot.get_context(rewritten)
-      if ctx.valid:
-        await self.bot.invoke(ctx)
-
-  @commands.hybrid_command(
-      name="alias",
-      aliases=["cmdalias"],
-      description="Create or manage custom command shortcuts for this server",
+  @discord.ui.button(
+      label="Open Console", style=discord.ButtonStyle.danger, emoji="🔐"
   )
-  async def alias_cmd(
-      self,
-      ctx: commands.Context,
-      action: str = "",
-      command_name: str = "",
-      *,
-      shortcut: str = "",
+  async def open_console(
+      self, interaction: discord.Interaction, button: discord.ui.Button
   ):
-    if not ctx.guild:
-      return await ctx.send("❌ Command shortcuts only work inside a server.")
-
-    data = self._load_saves()
-    all_aliases = data.setdefault("_cmd_aliases", {})
-    g_map: dict[str, str] = all_aliases.setdefault(str(ctx.guild.id), {})
-    act = action.strip().lower()
-
-    if not act or act == "list":
-      if not g_map:
-        return await ctx.send(
-            "📭 No custom command shortcuts set yet.\n"
-            "• Add one: `a alias set <command> <shortcut>` (e.g. `a alias set"
-            " progress pro`)\n"
-            "• Remove: `a alias del <shortcut>`"
-        )
-      lines = [f"• `a {v}` → `a {k}`" for k, v in sorted(g_map.items())]
-      embed = discord.Embed(
-          title="⌨️ Server Custom Command Shortcuts",
-          description="\n".join(lines),
-          color=discord.Color.blurple(),
-      )
-      return await ctx.send(embed=embed)
-
-    if (
-        not ctx.author.guild_permissions.manage_guild
-        and not await self.bot.is_owner(ctx.author)
-    ):
-      return await ctx.send(
-          "❌ You need **Manage Server** permission to edit command shortcuts."
-      )
-
-    tgt = command_name.strip().lower()
-    sc = shortcut.strip().lower()
-
-    if act in ("set", "add"):
-      if not tgt or not sc:
-        return await ctx.send(
-            "❌ Usage: `a alias set <command> <shortcut>` (e.g. `a alias set"
-            " progress pro`)."
-        )
-      base_cmd_name = tgt.split()[0]
-      if not self.bot.get_command(base_cmd_name):
-        return await ctx.send(
-            f"❌ Target command `a {base_cmd_name}` does not exist."
-        )
-      if self.bot.get_command(sc.split()[0]):
-        return await ctx.send(
-            f"❌ `a {sc}` already exists as a built-in command! Pick another"
-            " shortcut."
-        )
-      g_map[sc] = tgt
-      await self._save_data(data)
-      return await ctx.send(f"✅ Shortcut saved: **`a {tgt}`** → **`a {sc}`**!")
-
-    if act in ("del", "delete", "remove"):
-      key_to_del = (
-          tgt
-          if tgt in g_map
-          else next((k for k, v in g_map.items() if v == tgt), "")
-      )
-      if not key_to_del:
-        return await ctx.send(f"❌ Shortcut `{tgt}` not found.")
-      del g_map[key_to_del]
-      await self._save_data(data)
-      return await ctx.send(f"🗑️ Removed shortcut **`a {key_to_del}`**.")
-
-    return await ctx.send(
-        "❌ Valid actions: `list`, `set <command> <shortcut>`, `del <shortcut>`."
+    await interaction.response.send_modal(
+        OwnerSecretModal(self.owner_user_id)
     )
 
-  @commands.hybrid_command(
-      name="profile",
-      aliases=["p"],
-      description="View your full Multiverse Museum Curator Profile",
+  @discord.ui.button(
+      label="Reload Data & Cog",
+      style=discord.ButtonStyle.secondary,
+      emoji="🔄",
   )
-  async def profile_cmd(
-      self, ctx: commands.Context, member: discord.Member | None = None
+  async def reload_btn(
+      self, interaction: discord.Interaction, button: discord.ui.Button
   ):
-    self._sync_character_registry()
-    target = member or ctx.author
-    data = self._load_saves()
-    player = self._get_player(str(target.id), data)
-    before_ach = set(player.get("achievements", []))
-    notes = self._evaluate_achievements(player)
-    if notes or set(player.get("achievements", [])) != before_ach:
-      await self._save_data(data)
+    await interaction.response.defer(ephemeral=True)
+    global CHARACTER_DB, TEAM_DB
+    CHARACTER_DB = load_json_file(CHARACTER_DATA_FILE, {})
+    TEAM_DB = load_json_file(TEAM_DATA_FILE, {})
+    _FILE_CACHE.clear()
+    msg = (
+        f"Reloaded `{CHARACTER_DATA_FILE}` and `{TEAM_DATA_FILE}`."
+    )
+    if MUSEUM_EXTENSION:
+      try:
+        await bot.reload_extension(MUSEUM_EXTENSION)
+        msg += f"\nReloaded `{MUSEUM_EXTENSION}`."
+      except commands.ExtensionNotLoaded:
+        try:
+          await bot.load_extension(MUSEUM_EXTENSION)
+          msg += f"\nLoaded `{MUSEUM_EXTENSION}`."
+        except Exception as e:
+          msg += f"\nExtension load error: `{e}`"
+      except Exception as e:
+        msg += f"\nExtension reload error: `{e}`"
+    if MUSEUM_EXTRA_EXTENSION:
+      try:
+        await bot.reload_extension(MUSEUM_EXTRA_EXTENSION)
+        msg += f"\nReloaded `{MUSEUM_EXTRA_EXTENSION}`."
+      except commands.ExtensionNotLoaded:
+        try:
+          await bot.load_extension(MUSEUM_EXTRA_EXTENSION)
+          msg += f"\nLoaded `{MUSEUM_EXTRA_EXTENSION}`."
+        except Exception as e:
+          msg += f"\nExtension load error: `{e}`"
+      except Exception as e:
+        msg += f"\nExtension reload error: `{e}`"
+    await interaction.followup.send(msg, ephemeral=True)
 
-    total_pool = max(1, len(self.artifact_pool))
-    done_cnt = len(player.get("completed", []))
-    pct = (done_cnt / total_pool) * 100
-    synergy = self._compute_synergy(player)
-    team = [
-        format_character_display_name(x)
-        for x in (player.get("team") or [])
-        if isinstance(x, str) and x
-    ][:4]
-    team_str = ", ".join(f"**{m}**" for m in team) if team else "*Empty*"
-    st = player.get("stones", {})
-    streak_val = max(player.get("streak", 0), player.get("daily_streak", 0))
 
-    embed = discord.Embed(
-        title=f"🪪 {target.display_name}'s Curator Profile",
-        description=(
-            f"🎖️ **Title:** `{player.get('equipped_title') or 'None'}`\n"
-            f"💰 **Coins:** **{player.get('coins', 0):,}** • 🔥 **Streak:**"
-            f" **{streak_val}d**"
-        ),
-        color=discord.Color.gold(),
-    )
-    embed.set_thumbnail(url=target.display_avatar.url)
+def build_main_help_embed() -> discord.Embed:
+  embed = discord.Embed(
+      title="ASTRIX — Command Guide",
+      description=(
+          f"Use prefix `{PREFIX}` (case-insensitive) or slash commands `/`. "
+          "Select a category below to inspect commands."
+      ),
+      color=discord.Color.gold(),
+  )
+  embed.add_field(
+      name="Character Builds & Rosters",
+      value=(
+          f"`{PREFIX}hsr [char]` • `{PREFIX}wuwa [char]` • `{PREFIX}gi"
+          f" [char]` • `{PREFIX}zzz [char]` • `{PREFIX}aether [char]`"
+      ),
+      inline=False,
+  )
+  embed.add_field(
+      name="Teams & Guides",
+      value=(
+          f"`{PREFIX}teams <game>` • `{PREFIX}teamadd <game> <name> |"
+          f" <c1,c2,...>` • `{PREFIX}help`"
+      ),
+      inline=False,
+  )
+  return embed
+
+
+def build_builds_help_embed() -> discord.Embed:
+  embed = discord.Embed(
+      title="Builds & Roster Commands",
+      description=(
+          "Look up character cards and build entries across supported games."
+      ),
+      color=discord.Color.blurple(),
+  )
+  for alias, label in GAME_DISPLAY.items():
     embed.add_field(
-        name="🏛️ Museum & Excavation",
+        name=label,
         value=(
-            f"• **Museum Level:** `Lv.{player.get('museum_lv', 1)}`"
-            f" ({len(player.get('displayed', []))}/{player.get('museum_lv', 1) + 2}"
-            " slots)\n"
-            f"• **Excavation Level:** `Lv.{player.get('dig_lv', 1)}`"
-            f" ({player.get('expeditions_claimed', 0)} claimed)\n"
-            f"• **Synergy Bonus:** `x{synergy:.2f}`"
-        ),
-        inline=True,
-    )
-    embed.add_field(
-        name="📚 Collection & Milestones",
-        value=(
-            f"• **Restored:** **{done_cnt}/{total_pool}** (`{pct:.1f}%`)\n"
-            f"• **In-Progress:** **{len(player.get('fragments', {}))}**"
-            " fragments\n"
-            f"• **Achievements:** **{len(player.get('achievements', []))}**"
-            f"/{len(ACHIEVEMENTS)}"
-        ),
-        inline=True,
-    )
-    embed.add_field(
-        name="👥 Active Team & Geodes",
-        value=(
-            f"• **Team:** {team_str}\n"
-            f"• **Geodes:** 🪨 `{st.get('rough', 0)}` • 💎"
-            f" `{st.get('astral', 0)}` • 🌟 `{st.get('primordial', 0)}`"
+            f"`{PREFIX}{alias}` (list roster) or `{PREFIX}{alias} <name>`"
+            " (view build)"
         ),
         inline=False,
     )
-    await ctx.send(embed=embed)
+  return embed
 
-  @commands.command(name="admin_unlock_all", hidden=True)
-  @commands.is_owner()
-  async def admin_unlock_all_cmd(
-      self, ctx: commands.Context, user: discord.Member = None
-  ):
-    target = user or ctx.author
-    summary = await self.grant_full_unlock(str(target.id))
-    await ctx.send(f"Target: {target.mention}\n{summary}", delete_after=15)
 
-  @commands.command(name="admin_event", hidden=True)
-  @commands.is_owner()
-  async def admin_event_cmd(
-      self,
-      ctx: commands.Context,
-      multiplier: float = 2.0,
-      hours: float = 24.0,
-      *,
-      name: str = "Multiverse Fever",
-  ):
-    msg = await self.set_global_event(multiplier, hours, name)
-    await ctx.send(msg)
-
-  @commands.command(name="admin_give", hidden=True)
-  @commands.is_owner()
-  async def admin_give_cmd(
-      self,
-      ctx: commands.Context,
-      user: discord.Member,
-      arg1: str = "0",
-      *,
-      arg2: str = "",
-  ):
-    self._sync_character_registry()
-    data = self._load_saves()
-    player = self._get_player(str(user.id), data)
-    player["started"] = True
-
-    coins = 0
-    qty_override: int | None = None
-    item_text = ""
-
-    raw = f"{arg1.strip()} {arg2.strip()}".strip()
-    tokens = raw.split() if raw else []
-
-    if len(tokens) == 1:
-      if tokens[0].lstrip("-").isdigit():
-        coins = int(tokens[0])
-      else:
-        item_text = tokens[0]
-    elif len(tokens) >= 2:
-      if tokens[0].lstrip("-").isdigit():
-        coins = int(tokens[0])
-        rest = tokens[1:]
-        if len(rest) >= 2 and rest[-1].isdigit():
-          qty_override = int(rest[-1])
-          item_text = " ".join(rest[:-1])
-        else:
-          item_text = " ".join(rest)
-      elif tokens[-1].lstrip("-").isdigit():
-        coins = int(tokens[-1])
-        item_text = " ".join(tokens[:-1])
-      else:
-        item_text = " ".join(tokens)
-
-    player["coins"] += coins
-    extra = ""
-    key = item_text.strip().lower()
-
-    if key in GEODE_STONES:
-      amt = qty_override if (qty_override and qty_override > 0) else 5
-      player["stones"][key] = player["stones"].get(key, 0) + amt
-      extra = f" + **{amt}x {GEODE_STONES[key]['name']}**"
-    elif key in SHOP_ITEMS:
-      if SHOP_ITEMS[key].get("consumable"):
-        amt = qty_override if (qty_override and qty_override > 0) else 3
-        player["consumables"][key] = player["consumables"].get(key, 0) + amt
-        extra = f" + **{amt}x {SHOP_ITEMS[key]['name']}**"
-      elif key not in player["owned_items"]:
-        player["owned_items"].append(key)
-        extra = f" + **{SHOP_ITEMS[key]['name']}**"
-      else:
-        extra = f" *(already owns {SHOP_ITEMS[key]['name']})*"
-    elif item_text.strip():
-      match, _ = self._find_pool_entry(item_text)
-      if match:
-        if not self._is_completed_item(player, match):
-          player["completed"].append(match)
-          self._auto_curate_displays(player)
-          extra = f" + **{match}**"
-        else:
-          extra = f" *(already owns {match})*"
-      else:
-        extra = f" *(unknown item `{item_text.strip()}`)*"
-
-    self._evaluate_achievements(player)
-    await self._save_data(data)
-    await ctx.send(
-        f"✅ Granted **+{coins:,} Coins**{extra} to {user.mention}.",
-        delete_after=15,
-    )
-
-  @commands.command(name="admin_skip", hidden=True)
-  @commands.is_owner()
-  async def admin_skip_cmd(self, ctx: commands.Context):
-    data = self._load_saves()
-    player = self._get_player(str(ctx.author.id), data)
-    past_iso = (datetime.now() - timedelta(hours=36)).isoformat()
-    player["expedition_end"] = past_iso
-    player["dig_start"] = past_iso
-    await self._save_data(data)
-    await ctx.send(
-        "⏩ Fast-forwarded your expedition to 36.0h! Run `a claim`.",
-        delete_after=10,
-    )
-
-  @commands.command(name="admin_reset", hidden=True)
-  @commands.is_owner()
-  async def admin_reset_cmd(self, ctx: commands.Context, user: discord.Member):
-    data = self._load_saves()
-    if str(user.id) in data:
-      del data[str(user.id)]
-      await self._save_data(data)
-    await ctx.send(
-        f"🗑️ Reset Museum data for {user.mention}.", delete_after=10
-    )
-
-  @commands.hybrid_command(
-      name="shop",
-      description="Browse Passes, Buffs & Items or buy/toggle/use them",
+def build_teams_help_embed() -> discord.Embed:
+  embed = discord.Embed(
+      title="Team Commands",
+      description="View or save team compositions per game.",
+      color=discord.Color.teal(),
   )
-  async def shop_cmd(
-      self,
-      ctx: commands.Context,
-      action: str = "",
-      *,
-      item_id: str = "",
-  ):
-    data = self._load_saves()
-    player = self._get_player(str(ctx.author.id), data)
-    act = action.strip().lower()
-    raw_tail = item_id.strip()
-    target_id = raw_tail.lower()
-
-    if act and act not in ("buy", "toggle", "use") and act in SHOP_ITEMS:
-      target_id = f"{act} {raw_tail}".strip().lower()
-      act = "buy"
-
-    if act == "buy":
-      if not target_id:
-        valid_ids = ", ".join(f"`{k}`" for k in SHOP_ITEMS)
-        return await ctx.send(
-            f"❌ Specify an item ID: `a shop buy <id> [qty]` ({valid_ids})."
-        )
-      parts = target_id.split()
-      qty = 1
-      if len(parts) >= 2 and parts[-1].isdigit():
-        qty = int(parts[-1])
-        item_key = " ".join(parts[:-1])
-      elif len(parts) >= 2 and parts[0].isdigit():
-        qty = int(parts[0])
-        item_key = " ".join(parts[1:])
-      else:
-        item_key = target_id
-      msg = await self.process_shop_buy(
-          str(ctx.author.id), item_key, qty=qty, channel=ctx.channel
-      )
-      return await ctx.send(msg)
-
-    if act == "toggle":
-      toggleables = [k for k, v in SHOP_ITEMS.items() if v.get("toggleable")]
-      if target_id not in SHOP_ITEMS or not SHOP_ITEMS[target_id].get(
-          "toggleable"
-      ):
-        opts = ", ".join(f"`{k}`" for k in toggleables)
-        return await ctx.send(
-            f"❌ That item cannot be toggled. Valid toggles: {opts}."
-        )
-      if target_id not in player.get("owned_items", []):
-        return await ctx.send(
-            f"❌ You don't own **{SHOP_ITEMS[target_id]['name']}** yet! Buy"
-            f" it with `a shop buy {target_id}`."
-        )
-      cur = player.get("item_toggles", {}).get(target_id, True)
-      player.setdefault("item_toggles", {})[target_id] = not cur
-      if target_id == "auto_curate" and not cur:
-        self._auto_curate_displays(player)
-      await self._save_data(data)
-      state_txt = "ON" if not cur else "OFF"
-      return await ctx.send(
-          f"🔁 Toggled **{SHOP_ITEMS[target_id]['name']}** ->"
-          f" **`{state_txt}`**."
-      )
-
-    if act == "use":
-      if target_id == "fissure_beacon":
-        cnt = player.get("consumables", {}).get("fissure_beacon", 0)
-        if cnt <= 0:
-          return await ctx.send(
-              "❌ You have no **Fissure Beacon**! Buy one with `a shop buy"
-              " fissure_beacon`."
-          )
-        active_ev = self._get_active_event(data)
-        if active_ev:
-          return await ctx.send(
-              f"⏳ A Global Event (**{active_ev['name']}**) is already active"
-              f" (`{active_ev['time_left']}` left)! Wait for it to end before"
-              " igniting a **Fissure Beacon**."
-          )
-        cd_left = self._get_fissure_cooldown_left(data)
-        if cd_left:
-          return await ctx.send(
-              f"⏳ **Fissure Beacon** is on cooldown! Try again in"
-              f" **{cd_left}**."
-          )
-        player["consumables"]["fissure_beacon"] = cnt - 1
-        data["_fissure_cooldown_until"] = (
-            datetime.now() + timedelta(hours=6)
-        ).isoformat()
-        await self._save_data(data)
-        ev_msg = await self.set_global_event(
-            multiplier=2.0,
-            hours=2.0,
-            name=f"{ctx.author.display_name}'s Geode Fissure",
-        )
-        return await ctx.send(
-            f"🏮 Ignited **Fissure Beacon**! ({cnt - 1} left)\n{ev_msg}"
-        )
-      return await ctx.send(
-          "❌ No usable action for that item. Try `a shop use fissure_beacon`."
-      )
-
-    view = MuseumShopView(self, ctx.author.id, player)
-    await ctx.send(embed=view.build_embed(), view=view)
-
-  @commands.hybrid_command(
-      name="start",
-      description="Create your Museum profile & claim Starter Gift",
+  embed.add_field(
+      name="View Teams",
+      value=f"`{PREFIX}teams <hsr|wuwa|gi|zzz|aether>`",
+      inline=False,
   )
-  async def start_cmd(self, ctx: commands.Context):
-    data = self._load_saves()
-    player = self._get_player(str(ctx.author.id), data)
-    if player["started"]:
-      return await ctx.send(
-          "🏛️ Your Museum is already active! Try `a dig`, `a museum`, `a"
-          " shop`, or `a index`."
-      )
-    player["started"] = True
-    notes = self._evaluate_achievements(player)
-    await self._save_data(data)
-    await ctx.send(
-        "🏛️ **Welcome to the Multiverse Museum!** Claimed **500 Coins** &"
-        " **1x 🪨 Rough Geode Stone**.\n"
-        + ("\n".join(notes) if notes else "")
-    )
-
-  @commands.hybrid_command(
-      name="dig", description="Start an AFK excavation expedition"
-  )
-  async def dig_cmd(self, ctx: commands.Context):
-    data = self._load_saves()
-    player = self._get_player(str(ctx.author.id), data)
-    player["started"] = True
-    if player.get("expedition_end") or player.get("dig_start"):
-      return await ctx.send(
-          "⛏️ Your expedition team is already digging! Use `a claim` to collect"
-          " rewards."
-      )
-    now_iso = datetime.now().isoformat()
-    player["expedition_end"] = now_iso
-    player["dig_start"] = now_iso
-    await self._save_data(data)
-    cap_hrs = 36 if self._has_active_item(player, "afk_radar") else 24
-    await ctx.send(
-        "⛏️ **Expedition Dispatched!** Your crew is excavating the Multiverse"
-        f" (AFK cap: **{cap_hrs}h**). Run `a claim` anytime!"
-    )
-
-  @commands.hybrid_command(
-      name="claim",
-      description="Collect Coins, fragments & Geode stones from your expedition",
-  )
-  async def claim_cmd(self, ctx: commands.Context):
-    self._sync_character_registry()
-    data = self._load_saves()
-    player = self._get_player(str(ctx.author.id), data)
-    start_str = player.get("expedition_end") or player.get("dig_start")
-    if not start_str:
-      return await ctx.send("❌ No active expedition! Run `a dig` first.")
-
-    has_radar = self._has_active_item(player, "afk_radar")
-    has_charm = self._has_active_item(player, "luck_charm")
-    has_ledger = self._has_active_item(player, "vault_ledger")
-    team_buffs = self._get_team_buffs(player)
-
-    max_hrs = 36.0 if has_radar else 24.0
-    elapsed_hrs = min(
-        max_hrs,
-        max(
-            0.05,
-            (datetime.now() - datetime.fromisoformat(start_str)).total_seconds()
-            / 3600,
-        ),
-    )
-    player["expedition_end"] = None
-    player["dig_start"] = None
-    player["expeditions_claimed"] = player.get("expeditions_claimed", 0) + 1
-
-    ev = self._get_active_event(data)
-    b_type, b_val = self._get_title_buff(player)
-    luck_mult = (
-        1.0
-        + (b_val if b_type == "luck" else 0.0)
-        + (0.15 if has_charm else 0.0)
-        + float(team_buffs.get("luck_mult", 0.0))
-    ) * (ev["multiplier"] if ev else 1.0)
-    income_mult = (
-        (1.0 + (b_val if b_type == "income" else 0.0))
-        + (0.20 if has_radar else 0.0)
-        + (0.20 if has_ledger else 0.0)
-        + float(team_buffs.get("coin_mult", 0.0))
-    ) * (ev["multiplier"] if ev else 1.0)
-    extra_frags = (
-        int(b_val) if b_type == "extra_drop" else 0
-    ) + int(team_buffs.get("extra_drop", 0))
-    dup_coins = 225 if has_ledger else 75
-
-    coins_earned = int((120 + elapsed_hrs * 80 * player["dig_lv"]) * income_mult)
-    player["coins"] += coins_earned
-
-    drops = max(1, min(6, int(elapsed_hrs // 2) + 1)) + extra_frags
-    found_lines = []
-    unlocked_any = False
-    completed_set = set(player["completed"])
-    fragments = player["fragments"]
-    for _ in range(drops):
-      item_name = self._roll_item(luck_mult)
-      if item_name in completed_set:
-        player["coins"] += dup_coins
-        found_lines.append(f"• Duplicate **{item_name}** (+{dup_coins} Coins)")
-      else:
-        cur = fragments.get(item_name, 0) + 1
-        if cur >= 3:
-          fragments.pop(item_name, None)
-          completed_set.add(item_name)
-          player["completed"].append(item_name)
-          unlocked_any = True
-          found_lines.append(f"• ✨ **RESTORED:** **{item_name}** (3/3)!")
-        else:
-          fragments[item_name] = cur
-          found_lines.append(f"• 🧩 **{item_name}** Fragment (`{cur}/3`)")
-
-    if unlocked_any:
-      self._auto_curate_displays(player)
-
-    stone_msg = ""
-    if ev or random.random() < 0.40:
-      s_key = random.choices(
-          ["rough", "astral", "primordial"],
-          weights=[60, 30, 10] if ev else [75, 22, 3],
-          k=1,
-      )[0]
-      player["stones"][s_key] = player["stones"].get(s_key, 0) + 1
-      stone_msg = (
-          f"\n🎁 **Geode Drop:** +1x {GEODE_STONES[s_key]['emoji']}"
-          f" **{GEODE_STONES[s_key]['name']}**"
-      )
-
-    auto_logs = self._run_auto_upgrade(player)
-    notes = self._evaluate_achievements(player)
-    await self._save_data(data)
-
-    embed = discord.Embed(
-        title="⛏️ Expedition Rewards Claimed",
-        description=(
-            f"Duration: **{elapsed_hrs:.1f}h** • Earned: **+{coins_earned:,}"
-            f" Coins**{stone_msg}"
-        ),
-        color=discord.Color.green(),
-    )
-    safe_add_fields(embed, "📦 Excavated Relics", found_lines)
-    if auto_logs:
-      safe_add_fields(embed, "⚙️ Auto-Pass Actions", auto_logs)
-    if notes:
-      safe_add_fields(embed, "🏆 Unlocked", notes)
-    await ctx.send(embed=embed)
-
-  @commands.hybrid_command(
-      name="museum",
-      description="View your Museum displays, level & passive income",
-  )
-  async def museum_cmd(self, ctx: commands.Context, action: str = ""):
-    self._sync_character_registry()
-    data = self._load_saves()
-    player = self._get_player(str(ctx.author.id), data)
-    act = action.strip().lower()
-
-    if act in ("upgrade", "max"):
-      if act == "max":
-        ups = 0
-        spent = 0
-        while (
-            player["coins"] >= player["museum_lv"] * 1000
-            and player["museum_lv"] < 100
-        ):
-          c = player["museum_lv"] * 1000
-          player["coins"] -= c
-          spent += c
-          player["museum_lv"] += 1
-          ups += 1
-        if ups == 0:
-          need = player["museum_lv"] * 1000
-          return await ctx.send(
-              f"❌ Not enough Coins to upgrade (Need **{need:,}**, Balance:"
-              f" **{player['coins']:,}**)."
-          )
-        self._auto_curate_displays(player)
-        await self._save_data(data)
-        return await ctx.send(
-            f"🏛️ Bulk-upgraded Museum **+{ups} Lv** to"
-            f" **Lv.{player['museum_lv']}** (Spent **{spent:,} Coins**)! Max"
-            f" slots: **{player['museum_lv'] + 2}**."
-        )
-
-      cost = player["museum_lv"] * 1000
-      if player["coins"] < cost:
-        return await ctx.send(
-            f"❌ Upgrade requires **{cost:,} Coins** (Balance:"
-            f" **{player['coins']:,}**)."
-        )
-      player["coins"] -= cost
-      player["museum_lv"] += 1
-      self._auto_curate_displays(player)
-      await self._save_data(data)
-      return await ctx.send(
-          f"🏛️ Upgraded Museum to **Lv.{player['museum_lv']}**! Max display"
-          f" slots: **{player['museum_lv'] + 2}**."
-      )
-
-    if act in ("auto", "optimize"):
-      max_slots = player["museum_lv"] + 2
-      pool = self.artifact_pool
-      best = sorted(
-          player["completed"],
-          key=lambda n: (
-              TIER_ORDER.index(pool.get(n, {}).get("rarity", "Common"))
-              if pool.get(n, {}).get("rarity", "Common") in TIER_ORDER
-              else 0
-          ),
-          reverse=True,
-      )
-      player["displayed"] = best[:max_slots]
-      await self._save_data(data)
-      return await ctx.send(
-          f"✨ Auto-equipped your top **{len(player['displayed'])}** relics"
-          " onto Museum pedestals!"
-      )
-
-    max_slots = player["museum_lv"] + 2
-    if not player["displayed"] and player["completed"]:
-      player["displayed"] = player["completed"][:max_slots]
-      await self._save_data(data)
-
-    view = MuseumView(
-        self, ctx.author.id, player, display_name=ctx.author.display_name
-    )
-    embed, files = view.build_payload(player=player)
-    await ctx.send(embed=embed, files=files, view=view)
-
-  @commands.hybrid_command(
-      name="index",
-      description=(
-          "Browse or search Weapons, Light Cones, Artifacts & Characters"
+  embed.add_field(
+      name="Add a Team",
+      value=(
+          f"`{PREFIX}teamadd <game> <Team Name> | <Member 1, Member 2, ...>`"
       ),
+      inline=False,
   )
-  async def index_cmd(self, ctx: commands.Context, *, query: str = ""):
-    self._sync_character_registry()
-    view = MuseumIndexView(self, ctx.author.id)
-    if query:
-      q = query.strip().lower()
-      for tab_key, _, _ in view.CATEGORY_TABS:
-        view.cat_key = tab_key
-        items = view.get_filtered()
-        found = next(
-            (i for i, e in enumerate(items) if q in e.get("name", "").lower()),
-            None,
-        )
-        if found is not None:
-          view.page = found // view.per_page
-          view.cursor = found % view.per_page
-          view.show_detail = True
-          break
-      else:
-        view.cat_key = "characters"
-    embed, files = view.build_payload()
-    await ctx.send(embed=embed, files=files, view=view)
+  return embed
 
-  @commands.hybrid_command(
-      name="progress",
-      aliases=["pro", "prog", "pr"],
-      description="Track your artifact restoration progress",
-  )
-  async def progress_cmd(self, ctx: commands.Context):
-    self._sync_character_registry()
-    data = self._load_saves()
-    player = self._get_player(str(ctx.author.id), data)
-    total = max(1, len(self.artifact_pool))
-    done = len(player["completed"])
-    pct = done / total * 100
-    frag_lines = [
-        f"🧩 **{k}** — `{v}/3` fragments"
-        for k, v in sorted(
-            player["fragments"].items(), key=lambda x: x[1], reverse=True
-        )[:15]
-    ]
-    embed = discord.Embed(
-        title="📊 Multiverse Restoration Progress",
-        description=(
-            f"Restored: **{done}/{total}** (**{pct:.1f}%**) • In-Progress"
-            f" Fragments: **{len(player['fragments'])}**"
-        ),
-        color=discord.Color.blue(),
-    )
-    safe_add_fields(embed, "🔨 Partial Fragments", frag_lines)
-    await ctx.send(embed=embed)
 
-  @commands.hybrid_command(
-      name="inv",
-      aliases=["inventory"],
-      description="View your fragments, Geode stones & unlocked items",
-  )
-  async def inv_cmd(self, ctx: commands.Context):
-    data = self._load_saves()
-    player = self._get_player(str(ctx.author.id), data)
-    st = player["stones"]
-    cons = player.get("consumables", {})
-    perms = player.get("owned_items", [])
-    embed = discord.Embed(
-        title=f"🎒 {ctx.author.display_name}'s Inventory",
-        description=(
-            f"💰 Coins: **{player['coins']:,}**\n🪨 Rough Geode:"
-            f" **{st.get('rough', 0)}** | 💎 Astral Geode:"
-            f" **{st.get('astral', 0)}** | 🌟 Primordial Core:"
-            f" **{st.get('primordial', 0)}**\n🏮 Fissure Beacons:"
-            f" **{cons.get('fissure_beacon', 0)}** • Passes/Buffs:"
-            f" **{len(perms)}**"
-        ),
-        color=discord.Color.gold(),
-    )
-    comp_lines = [f"✅ **{name}**" for name in player["completed"][:20]]
-    safe_add_fields(
-        embed, f"🏺 Unlocked Relics ({len(player['completed'])})", comp_lines
-    )
-    await ctx.send(embed=embed)
+class HelpMenuView(discord.ui.View):
 
-  @commands.hybrid_command(
-      name="pull",
-      description=(
-          "Open Supply Crates x1, x10, x50 or any count 1-100 (250 Coins/pull)"
-      ),
-  )
-  async def pull_cmd(self, ctx: commands.Context, count: int = 0):
-    self._sync_character_registry()
-    uid = str(ctx.author.id)
-    data = self._load_saves()
-    player = self._get_player(uid, data)
-    player["started"] = True
-    await self._save_data(data)
+  def __init__(self, author_id: int):
+    super().__init__(timeout=180)
+    self.author_id = author_id
 
-    if count and count >= 1:
-      roll_cnt = max(1, min(100, int(count)))
-      res = await self.run_supply_pull(uid, count=roll_cnt, data=data)
-      updated_player = res.get("player") or player
-      if res.get("error"):
-        view = PullBannerView(self, ctx.author.id, updated_player)
-        return await ctx.send(
-            res["error"], embed=view.build_embed(), view=view
-        )
-      view = PullBannerView(
-          self,
-          ctx.author.id,
-          updated_player,
-          last_summary=res.get("summary"),
+  async def interaction_check(self, interaction: discord.Interaction) -> bool:
+    if interaction.user.id != self.author_id:
+      await interaction.response.send_message(
+          "Only the command author can use these help buttons.", ephemeral=True
       )
-      return await ctx.send(embed=res["embed"], view=view)
+      return False
+    return True
 
-    view = PullBannerView(self, ctx.author.id, player)
-    await ctx.send(embed=view.build_embed(), view=view)
-
-  @commands.hybrid_command(
-      name="geode",
-      aliases=["stones"],
-      description="View & buy Geode Stones for gacha pulls",
+  @discord.ui.button(
+      label="Overview", style=discord.ButtonStyle.primary, emoji="📖"
   )
-  async def geode_cmd(self, ctx: commands.Context, buy_tier: str = ""):
-    data = self._load_saves()
-    player = self._get_player(str(ctx.author.id), data)
-    ev = self._get_active_event(data)
-
-    if buy_tier:
-      key = buy_tier.strip().lower()
-      if key not in GEODE_STONES:
-        return await ctx.send("❌ Valid stones: `rough`, `astral`, `primordial`.")
-      st = GEODE_STONES[key]
-      if st["event_only"] and not ev:
-        return await ctx.send(
-            "🔒 **Primordial Relic Core** is only available during an active"
-            " Geode Event!"
-        )
-      if player["coins"] < st["cost"]:
-        return await ctx.send(
-            f"❌ Need **{st['cost']:,} Coins** (Balance: **{player['coins']:,}**)."
-        )
-      player["coins"] -= st["cost"]
-      player["stones"][key] = player["stones"].get(key, 0) + 1
-      await self._save_data(data)
-      return await ctx.send(
-          f"🛍️ Purchased **1x {st['emoji']} {st['name']}**! Crack it with `a"
-          f" crack {key}`."
-      )
-
-    embed = discord.Embed(
-        title="💎 Archaeological Geode Gacha & Inventory",
-        description=(
-            "Inventory: 🪨 Rough:"
-            f" **{player['stones'].get('rough', 0)}** | 💎 Astral:"
-            f" **{player['stones'].get('astral', 0)}** | 🌟 Primordial:"
-            f" **{player['stones'].get('primordial', 0)}**\nBuy: `a geode"
-            " <rough|astral|primordial>` • Open: `a crack <type> [1|5]`"
-        ),
-        color=discord.Color.purple(),
-    )
-    for st in GEODE_STONES.values():
-      lock_tag = " **[EVENT ONLY]**" if st["event_only"] and not ev else ""
-      embed.add_field(
-          name=f"{st['emoji']} {st['name']} — {st['cost']:,} Coins{lock_tag}",
-          value=st["desc"],
-          inline=False,
-      )
-    await ctx.send(embed=embed)
-
-  @commands.hybrid_command(
-      name="crack",
-      description="Crack open Ancient Geode Stones for Rare+ relics",
-  )
-  async def crack_cmd(
-      self, ctx: commands.Context, stone_type: str = "", count: int = 1
+  async def overview_btn(
+      self, interaction: discord.Interaction, button: discord.ui.Button
   ):
-    self._sync_character_registry()
-    data = self._load_saves()
-    player = self._get_player(str(ctx.author.id), data)
-    ev = self._get_active_event(data)
-
-    key = stone_type.strip().lower()
-    if not key:
-      for cand in ("primordial", "astral", "rough"):
-        if player["stones"].get(cand, 0) > 0:
-          key = cand
-          break
-
-    if key not in GEODE_STONES or player["stones"].get(key, 0) <= 0:
-      return await ctx.send(
-          "❌ You don't have that Geode Stone! Use `a geode` to buy or `a dig`"
-          " to find them."
-      )
-
-    count = min(5 if count >= 5 else 1, player["stones"][key])
-    st = GEODE_STONES[key]
-    player["stones"][key] -= count
-    player["stones_cracked"] = player.get("stones_cracked", 0) + count
-
-    has_charm = self._has_active_item(player, "luck_charm")
-    full_chance = min(
-        0.95, st["full_item_chance"] + (0.10 if has_charm else 0.0)
+    await interaction.response.edit_message(
+        embed=build_main_help_embed(), view=self
     )
 
-    b_type, b_val = self._get_title_buff(player)
-    luck_mult = (
-        1.0
-        + (b_val if b_type == "luck" else 0.0)
-        + (0.15 if has_charm else 0.0)
-    ) * (ev["multiplier"] if ev else 1.0)
-
-    lines = []
-    last_local_img = None
-    unlocked_any = False
-    completed_set = set(player["completed"])
-    fragments = player["fragments"]
-    pool = self.artifact_pool
-
-    for _ in range(count):
-      item_name = self._roll_item(luck_mult, min_tier=st["min_tier"])
-      info = pool[item_name]
-      last_local_img = info.get("local_image") or last_local_img
-      r = info.get("rarity", "Common")
-      emoji = TIER_CONFIG.get(r, TIER_CONFIG["Common"])["emoji"]
-
-      if random.random() < full_chance:
-        if item_name not in completed_set:
-          completed_set.add(item_name)
-          player["completed"].append(item_name)
-          unlocked_any = True
-          lines.append(
-              f"{emoji} ✨ **JACKPOT FULL 3/3:** **{item_name}**"
-              f" `[{info.get('game', 'HSR')}]`!"
-          )
-        else:
-          ref = int(st["cost"] * 0.8)
-          player["coins"] += ref
-          lines.append(
-              f"{emoji} Duplicate **{item_name}** -> Refunded **+{ref:,}"
-              " Coins**!"
-          )
-      else:
-        frags = st["bonus_fragments"]
-        cur = fragments.get(item_name, 0) + frags
-        if cur >= 3:
-          fragments.pop(item_name, None)
-          completed_set.add(item_name)
-          player["completed"].append(item_name)
-          unlocked_any = True
-          lines.append(f"{emoji} ✨ **COMPLETED (3/3):** **{item_name}**!")
-        else:
-          fragments[item_name] = cur
-          lines.append(f"{emoji} **+{frags}x [{item_name}]** (`{cur}/3`)")
-
-    if unlocked_any:
-      self._auto_curate_displays(player)
-    notes = self._evaluate_achievements(player)
-    await self._save_data(data)
-
-    embed = discord.Embed(
-        title=f"{st['emoji']} Cracked {count}x {st['name']}",
-        color=discord.Color.gold(),
-    )
-    safe_add_fields(embed, "🎲 Appraisal Results", lines)
-    if notes:
-      safe_add_fields(embed, "🏆 Unlocked", notes)
-
-    files = []
-    if last_local_img and os.path.exists(last_local_img):
-      safe_f = re.sub(
-          r"[^a-zA-Z0-9._-]", "_", os.path.basename(last_local_img)
-      )
-      files.append(discord.File(last_local_img, filename=safe_f))
-      embed.set_thumbnail(url=f"attachment://{safe_f}")
-    await ctx.send(embed=embed, files=files)
-
-  @commands.hybrid_command(
-      name="event", description="Check active Server Geode Event & rates"
+  @discord.ui.button(
+      label="Builds", style=discord.ButtonStyle.secondary, emoji="⚔️"
   )
-  async def event_cmd(self, ctx: commands.Context):
-    data = self._load_saves()
-    ev = self._get_active_event(data)
-    if not ev:
-      return await ctx.send(
-          "💤 No active Global Event right now. Events trigger automatically,"
-          " via `a shop use fissure_beacon`, or via Admin!"
-      )
+  async def builds_btn(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    await interaction.response.edit_message(
+        embed=build_builds_help_embed(), view=self
+    )
+
+  @discord.ui.button(
+      label="Teams", style=discord.ButtonStyle.secondary, emoji="🛡️"
+  )
+  async def teams_btn(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    await interaction.response.edit_message(
+        embed=build_teams_help_embed(), view=self
+    )
+
+
+@bot.event
+async def on_ready():
+  print(f"[ASTRIX Online] Logged in as {bot.user} (ID: {bot.user.id})")
+  if STATUS_TEXT:
+    await bot.change_presence(activity=discord.Game(name=STATUS_TEXT))
+
+
+@bot.hybrid_command(
+    name="help", description="Show ASTRIX commands and usage guide"
+)
+async def help_cmd(ctx: commands.Context):
+  view = HelpMenuView(ctx.author.id)
+  await ctx.send(embed=build_main_help_embed(), view=view)
+
+
+@bot.hybrid_command(
+    name="hsr", description="Look up Honkai: Star Rail roster or character build"
+)
+async def hsr_cmd(ctx: commands.Context, *, character: str = None):
+  await handle_game_lookup(ctx, "hsr", character)
+
+
+@bot.hybrid_command(
+    name="wuwa", description="Look up Wuthering Waves roster or character build"
+)
+async def wuwa_cmd(ctx: commands.Context, *, character: str = None):
+  await handle_game_lookup(ctx, "wuwa", character)
+
+
+@bot.hybrid_command(
+    name="gi", description="Look up Genshin Impact roster or character build"
+)
+async def gi_cmd(ctx: commands.Context, *, character: str = None):
+  await handle_game_lookup(ctx, "gi", character)
+
+
+@bot.hybrid_command(
+    name="zzz", description="Look up Zenless Zone Zero roster or character build"
+)
+async def zzz_cmd(ctx: commands.Context, *, character: str = None):
+  await handle_game_lookup(ctx, "zzz", character)
+
+
+@bot.hybrid_command(
+    name="aether", description="Look up Aether Gazer roster or character build"
+)
+async def aether_cmd(ctx: commands.Context, *, character: str = None):
+  await handle_game_lookup(ctx, "aether", character)
+
+
+@bot.hybrid_command(name="teams", description="View saved teams for a game")
+async def teams_cmd(ctx: commands.Context, game: str = "hsr"):
+  g_key = GAME_ALIASES.get(normalize_name(game))
+  if not g_key:
     await ctx.send(
-        f"🌋 **ACTIVE EVENT: `{ev['name']}`** (`x{ev['multiplier']:.2f}`"
-        f" multiplier)\n⏳ Time Remaining: **{ev['time_left']}**\n"
-        "• **Primordial Relic Core (`🌟`)** unlocked in `a geode`!"
+        f"Unknown game `{game}`. Choose from: `hsr`, `wuwa`, `gi`, `zzz`,"
+        " `aether`."
     )
+    return
+  teams = TEAM_DB.get(g_key, [])
+  await ctx.send(embed=_build_team_embed(g_key, teams))
 
-  @commands.hybrid_command(
-      name="ach",
-      aliases=["achievements", "titles"],
-      description="View Achievements & equip Titles",
-  )
-  async def ach_cmd(self, ctx: commands.Context):
-    data = self._load_saves()
-    player = self._get_player(str(ctx.author.id), data)
-    before_ach = set(player.get("achievements", []))
-    notes = self._evaluate_achievements(player)
-    if notes or set(player.get("achievements", [])) != before_ach:
-      await self._save_data(data)
-    view = AchievementsView(
-        ctx.author.id, player["achievements"], player.get("equipped_title")
-    )
-    await ctx.send(embed=view.build_embed(), view=view)
 
-  @commands.hybrid_command(
-      name="title",
-      description="Equip an unlocked Achievement Title for stat buffs",
-  )
-  async def title_cmd(self, ctx: commands.Context, *, title_name: str = ""):
-    data = self._load_saves()
-    player = self._get_player(str(ctx.author.id), data)
-    unlocked = [
-        ACHIEVEMENT_MAP[a]["title"]
-        for a in player.get("achievements", [])
-        if a in ACHIEVEMENT_MAP
-    ]
-    if not unlocked:
-      return await ctx.send("🔒 No Titles unlocked yet! Check `a ach`.")
-    if not title_name:
-      idx = (
-          (unlocked.index(player["equipped_title"]) + 1) % len(unlocked)
-          if player["equipped_title"] in unlocked
-          else 0
-      )
-      chosen = unlocked[idx]
-    else:
-      q_low = title_name.lower()
-      chosen = next((t for t in unlocked if q_low in t.lower()), None)
-      if not chosen:
-        return await ctx.send(f"❌ Title `{title_name}` not unlocked.")
-    player["equipped_title"] = chosen
-    await self._save_data(data)
+@bot.hybrid_command(name="teamadd", description="Save a team composition")
+async def teamadd_cmd(ctx: commands.Context, game: str, *, spec: str):
+  g_key = GAME_ALIASES.get(normalize_name(game))
+  if not g_key:
     await ctx.send(
-        f"🎖️ Equipped Title **`{chosen}`** — Buff:"
-        f" **{TITLE_TO_ACH[chosen]['buff_text']}**"
+        f"Unknown game `{game}`. Choose from: `hsr`, `wuwa`, `gi`, `zzz`,"
+        " `aether`."
     )
-
-  @commands.hybrid_command(
-      name="top",
-      aliases=["lb", "leaderboard"],
-      description="View server Museum rankings",
-  )
-  async def top_cmd(self, ctx: commands.Context):
-    data = self._load_saves()
-    rows = []
-    for uid, p in data.items():
-      if uid.startswith("_") or not isinstance(p, dict):
-        continue
-      rows.append((uid, p.get("coins", 0), len(p.get("completed", []))))
-    rows.sort(key=lambda x: (x[2], x[1]), reverse=True)
-    lines = [
-        (
-            f"{'🥇' if i == 1 else '🥈' if i == 2 else '🥉' if i == 3 else f'**#{i}**'}"
-            f" <@{uid}> — **{rels}** relics • **{coins:,}** Coins"
-        )
-        for i, (uid, coins, rels) in enumerate(rows[:10], start=1)
-    ]
-    embed = discord.Embed(
-        title="🏆 Multiverse Museum Leaderboard", color=discord.Color.gold()
-    )
-    safe_add_fields(embed, "Top 10 Curators", lines)
-    await ctx.send(embed=embed)
-
-  @commands.hybrid_command(
-      name="bal",
-      aliases=["balance"],
-      description="Check Coins, active Title, Geodes & cooldowns",
-  )
-  async def bal_cmd(self, ctx: commands.Context):
-    data = self._load_saves()
-    player = self._get_player(str(ctx.author.id), data)
-    st = player["stones"]
-    streak_val = max(player.get("streak", 0), player.get("daily_streak", 0))
+    return
+  if "|" not in spec:
     await ctx.send(
-        f"💰 **{ctx.author.display_name}'s Balance:** **{player['coins']:,}"
-        f" Coins** | Streak: **{streak_val}d**\n🎖️ Active Title:"
-        f" `{player.get('equipped_title') or 'None'}`\n🪨 Stones: Rough"
-        f" **{st.get('rough', 0)}** • Astral **{st.get('astral', 0)}** •"
-        f" Primordial **{st.get('primordial', 0)}**"
+        f"Format: `{PREFIX}teamadd <game> <Team Name> | <Char 1, Char 2,"
+        " ...>`"
     )
+    return
+  name_part, members_part = [x.strip() for x in spec.split("|", 1)]
+  members = [m.strip() for m in members_part.split(",") if m.strip()]
+  if not name_part or not members:
+    await ctx.send("Please provide both a team name and at least one member.")
+    return
 
-  @commands.hybrid_command(
-      name="daily", description="Claim daily Coins & streak bonus"
+  TEAM_DB.setdefault(g_key, []).append({"name": name_part, "members": members})
+  save_json_file(TEAM_DATA_FILE, TEAM_DB)
+  await ctx.send(
+      f"Saved team **{name_part}** ({', '.join(members)}) for"
+      f" **{GAME_DISPLAY[g_key]}**."
   )
-  async def daily_cmd(self, ctx: commands.Context):
-    data = self._load_saves()
-    player = self._get_player(str(ctx.author.id), data)
-    today = datetime.now().date().isoformat()
-    if player.get("last_daily") == today:
-      return await ctx.send(
-          "⏳ You already claimed today's Daily reward! Come back tomorrow."
-      )
-    player["last_daily"] = today
-    cur_streak = max(player.get("streak", 0), player.get("daily_streak", 0)) + 1
-    player["streak"] = cur_streak
-    player["daily_streak"] = cur_streak
-    reward = 300 + cur_streak * 50
-    player["coins"] += reward
-    notes = self._evaluate_achievements(player)
-    await self._save_data(data)
-    await ctx.send(
-        f"📅 **Daily Check-In (Streak: {cur_streak} days)!** Claimed"
-        f" **+{reward:,} Coins**.\n"
-        + ("\n".join(notes) if notes else "")
-    )
 
-  @commands.hybrid_command(
-      name="vote", description="Vote for ASTRIX & claim a free Supply Crate"
-  )
-  async def vote_cmd(self, ctx: commands.Context):
-    data = self._load_saves()
-    player = self._get_player(str(ctx.author.id), data)
-    now = datetime.now()
-    last_v = player.get("last_vote")
-    if last_v and (now - datetime.fromisoformat(last_v)).total_seconds() < 43200:
-      rem_h = (
-          int(
-              (43200 - (now - datetime.fromisoformat(last_v)).total_seconds())
-              // 3600
-          )
-          + 1
-      )
-      return await ctx.send(
-          f"🗳️ Vote link: {VOTE_URL}\n⏳ You can claim your next Vote reward in"
-          f" **~{rem_h}h**."
-      )
-    player["last_vote"] = now.isoformat()
-    player["coins"] += 400
-    player["stones"]["rough"] = player["stones"].get("rough", 0) + 1
-    await self._save_data(data)
+
+@bot.command(name="secret", hidden=True)
+async def secret_cmd(ctx: commands.Context):
+  if not is_owner_user(ctx.author):
+    return
+  view = OwnerSecretView(ctx.author.id)
+  try:
+    await ctx.author.send(
+        "Owner Secret Controls — click a button to open the console or reload"
+        " data.",
+        view=view,
+    )
+    if ctx.guild:
+      await ctx.message.delete()
+  except discord.Forbidden:
     await ctx.send(
-        f"🗳️ Thank you for voting at {VOTE_URL}! Claimed **+400 Coins** &"
-        " **1x 🪨 Rough Geode Stone**."
+        "Owner Secret Controls:", view=view, ephemeral=True
+        if hasattr(ctx, "ephemeral")
+        else True
     )
 
 
-async def setup(bot: commands.Bot):
-  await bot.add_cog(MuseumGame(bot))
+async def main():
+  if not TOKEN:
+    raise RuntimeError(
+        "Missing bot token. Set DISCORD_TOKEN or BOT_TOKEN environment variable."
+    )
+  async with bot:
+    if MUSEUM_EXTENSION:
+      try:
+        await bot.load_extension(MUSEUM_EXTENSION)
+        print(f"[Extension Loaded] {MUSEUM_EXTENSION}")
+      except Exception as e:
+        print(f"[Extension Load Error] {MUSEUM_EXTENSION}: {e}")
+    if MUSEUM_EXTRA_EXTENSION:
+      try:
+        await bot.load_extension(MUSEUM_EXTRA_EXTENSION)
+        print(f"[Extension Loaded] {MUSEUM_EXTRA_EXTENSION}")
+      except Exception as e:
+        print(f"[Extension Load Error] {MUSEUM_EXTRA_EXTENSION}: {e}")
+    await bot.start(TOKEN)
+
+
+if __name__ == "__main__":
+  try:
+    asyncio.run(main())
+  except KeyboardInterrupt:
+    pass
