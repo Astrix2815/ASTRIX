@@ -501,7 +501,7 @@ class MuseumGame(commands.Cog):
     p.setdefault("consumables", {})
     p.setdefault("achievements", [])
     p.setdefault("equipped_title", None)
-    p.setdefault("expeditions_claimed", 0)
+    p.setdefault("expedition_end", None)
     p.setdefault("stones_cracked", 0)
     p.setdefault("pity", 0)
     self._ensure_daily_quests(p)
@@ -770,8 +770,11 @@ class MuseumGame(commands.Cog):
     cfg = PULL_CONFIG.get(cur, PULL_CONFIG["coins"])
     single = int(cfg.get("single", 450 if cur == "coins" else 6))
     ten = int(cfg.get("ten", single * 9))
-    tens, rem = divmod(max(1, int(count)), 10)
-    return tens * ten + rem * single
+    fifty = int(cfg.get("fifty", ten * 5))
+    n = max(1, int(count))
+    fifties, rem_after_50 = divmod(n, 50)
+    tens, rem = divmod(rem_after_50, 10)
+    return fifties * fifty + tens * ten + rem * single
 
   def _roll_item(
       self,
@@ -832,7 +835,12 @@ class MuseumGame(commands.Cog):
   ) -> dict:
     self._sync_character_registry()
     pull_count = max(1, min(100, int(count)))
-    cur_type = "shards" if str(currency).strip().lower() in ("shards", "shard", "astral_shards", "astral") else "coins"
+    cur_type = (
+        "shards"
+        if str(currency or "coins").strip().lower()
+        in ("shards", "shard", "astral_shards", "astral")
+        else "coins"
+    )
     shard_k = self._shard_key()
     shard_label = SHARD_CURRENCY.get("name", "Astral Shards")
     cost = self._get_pull_cost(cur_type, pull_count)
@@ -1017,6 +1025,17 @@ class MuseumGame(commands.Cog):
         "embed": embed,
         "player": player,
     }
+
+  async def run_pull_action(
+      self,
+      uid: str,
+      count: int = 1,
+      currency: str = "coins",
+      channel: discord.abc.Messageable | None = None,
+  ) -> dict:
+    return await self.run_supply_pull(
+        str(uid), count=count, data=None, currency=currency
+    )
 
   @tasks.loop(hours=2)
   async def auto_geode_event_task(self):
@@ -2152,11 +2171,14 @@ class MuseumGame(commands.Cog):
   @commands.hybrid_command(
       name="pull",
       description=(
-          "Open Supply Crates x1 or x10 with Coins or Astral Shards"
+          "Open Supply Crates x1, x10, or x50 with Coins or Astral Shards"
       ),
   )
   async def pull_cmd(
-      self, ctx: commands.Context, count: int = 0, currency: str = "coins"
+      self,
+      ctx: commands.Context,
+      count: str = "",
+      currency: str = "coins",
   ):
     self._sync_character_registry()
     uid = str(ctx.author.id)
@@ -2165,28 +2187,45 @@ class MuseumGame(commands.Cog):
     player["started"] = True
     await self._save_data(data)
 
-    cur_low = str(currency or "coins").strip().lower()
-    if count in (1, 10) or (count and count >= 1):
-      roll_cnt = 10 if count >= 10 else max(1, min(100, int(count)))
-      res = await self.run_supply_pull(
-          uid, count=roll_cnt, data=data, currency=cur_low
+    c_tok = (count or "").strip().lower()
+    cur_tok = (currency or "").strip().lower()
+    if c_tok in ("shards", "shard", "astral_shards", "astral"):
+      cur_type = "shards"
+      roll_cnt = 1
+    else:
+      cur_type = (
+          "shards"
+          if cur_tok in ("shards", "shard", "astral_shards", "astral")
+          else "coins"
       )
-      if res.get("error"):
-        view = PullBannerView(
-            self, ctx.author.id, results=[], description=res["error"]
-        )
-        emb, fls = view.build_payload()
-        return await ctx.send(res["error"], embed=emb, files=fls, view=view)
+      if c_tok.isdigit():
+        roll_cnt = max(1, min(100, int(c_tok)))
+      elif c_tok == "":
+        roll_cnt = 1
+      else:
+        roll_cnt = 1
+
+    res = await self.run_supply_pull(
+        uid, count=roll_cnt, data=data, currency=cur_type
+    )
+    if res.get("error"):
       view = PullBannerView(
           self,
           ctx.author.id,
-          results=res.get("entries") or res.get("results") or [],
-          description=res.get("summary") or "",
+          results=[],
+          currency=cur_type,
+          description=res["error"],
       )
       emb, fls = view.build_payload()
-      return await ctx.send(embed=res["embed"], files=fls, view=view)
+      return await ctx.send(res["error"], embed=emb, files=fls, view=view)
 
-    view = PullBannerView(self, ctx.author.id, results=[])
+    view = PullBannerView(
+        self,
+        ctx.author.id,
+        results=res.get("entries") or res.get("results") or [],
+        currency=cur_type,
+        description=res.get("summary") or "",
+    )
     emb, fls = view.build_payload()
     await ctx.send(embed=emb, files=fls, view=view)
 
