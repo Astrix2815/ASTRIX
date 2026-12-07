@@ -1311,7 +1311,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 563889,
+    "coins": 546229,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
@@ -1356,7 +1356,6 @@
       "Bloodmarrow Coffer": 1,
       "Cerydra": 2,
       "OriginiteTypeII": 1,
-      "Verina": 2,
       "Jiaoqiu": 1,
       "Wanderer's Troupe": 2,
       "Brant": 2,
@@ -1379,7 +1378,6 @@
       "Danjin": 2,
       "A Trail of Bygone Blood": 1,
       "Messenger": 1,
-      "Zani": 2,
       "Flickering Stars": 1,
       "Inert Salsotto": 2,
       "[Lunar] Decrescent": 1,
@@ -1396,7 +1394,6 @@
       "Mortenax Blade": 1,
       "Pearl": 1,
       "Ruan Mei": 1,
-      "Scott Outpost Issue A": 1,
       "Longevous Disciple": 1,
       "Talking Stick": 2,
       "Hailstorm Shrine": 1,
@@ -1405,7 +1402,6 @@
       "Shimenawa's Reminiscence": 2,
       "[Vortex] Hatchet": 1,
       "Cipher": 2,
-      "Feixiao": 2,
       "Chixia": 2,
       "rapid-ascent": 1,
       "Scroll of the Hero of Cinder City": 1,
@@ -1430,7 +1426,6 @@
       "Gest of the Mighty Wolf": 1,
       "StellarSymphony": 2,
       "indelible-promise-full": 1,
-      "Dreamless Sonata": 2,
       "Dazzled by a Flowery World": 1,
       "Aetheric Nexus Stabilizer": 1,
       "shared-feeling-full": 1,
@@ -1439,7 +1434,7 @@
       "Arcadia of Woven Dreams": 1,
       "Watchmaker, Master of Dream Machinations": 1,
       "To Evernight's Stars": 1,
-      "Viridescent Venerer": 1,
+      "Viridescent Venerer": 2,
       "Steam Oven": 1,
       "Former-Finery": 1,
       "The Dockhand's Assistant": 1,
@@ -1471,12 +1466,12 @@
       "Starlight Rider Faceplate": 2,
       "Everlasting Moonglow": 2,
       "Holiday Thermae Escapade": 1,
-      "GuardianRectifier": 1,
+      "GuardianRectifier": 2,
       "Twelve-Questions": 2,
       "Valiant": 1,
       "Ever-Glorious Magical Girl": 2,
       "BosonAstrolabe": 1,
-      "Buling": 1,
+      "Buling": 2,
       "Lost Prayer to the Sacred Winds": 1,
       "Ninjutsu Inscription: Dazzling Evilbreaker": 2,
       "Rise and Sing": 2,
@@ -1525,7 +1520,7 @@
       "Sacrificial Sword": 1,
       "Blackcliff Longsword": 1,
       "Originium Pulse Array": 1,
-      "Fugue": 1,
+      "Fugue": 2,
       "Six Shooter": 1,
       "Prisoner in Deep Confinement": 1,
       "King of the Summit": 1,
@@ -1585,7 +1580,21 @@
       "Katsuragikiri Nagamasa": 1,
       "Marcato": 1,
       "Uraku Misugiri": 1,
-      "Geniuses' Greetings": 1
+      "Geniuses' Greetings": 1,
+      "Wuling Core Module": 1,
+      "AureateZenith": 1,
+      "Vourukasha's Glow": 1,
+      "Fractured Halo": 1,
+      "Thermo-Arts Conduit": 1,
+      "Bellicose Blaze": 1,
+      "Orbital Beacon Transponder": 1,
+      "Freedom Blues": 1,
+      "Duran, Dynasty of Running Wolves": 1,
+      "Mitternachts Waltz": 1,
+      "Bone Collection's Serene Demesne": 1,
+      "Frostbearer": 1,
+      "Sparkle": 1,
+      "Mountain-Bearer": 1
     },
     "completed": [
       "Into the Unreachable Veil",
@@ -1700,7 +1709,12 @@
       "Sanhua",
       "Lucilla",
       "Supply Drone Controller",
-      "The Widsith"
+      "The Widsith",
+      "Dreamless Sonata",
+      "Verina",
+      "Zani",
+      "Feixiao",
+      "Scott Outpost Issue A"
     ],
     "displayed": [
       "Into the Unreachable Veil",
@@ -1761,7 +1775,7 @@
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 931
+        "astral_pulls": 981
       },
       "claimed": []
     }
