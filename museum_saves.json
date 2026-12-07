@@ -1310,11 +1310,10 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 891739,
+    "coins": 887689,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
-      "Memories of the Past": 1,
       "resolution-shines-as-pearls-of-sweat-full": 1,
       "Variation": 1,
       "Today Is Another Peaceful Day": 2,
@@ -1367,15 +1366,23 @@
       "Peco-5": 1,
       "Tenacity of the Millelith": 1,
       "Scott Outpost Issue B": 1,
-      "Phoebe": 1,
-      "Baizhi": 1
+      "Phoebe": 2,
+      "Baizhi": 1,
+      "Long Road Leads Home": 1,
+      "Rover": 1,
+      "AmityAccord": 1,
+      "Aegis Protocol Gear": 1,
+      "Flamewing's Shadow": 1,
+      "CalloftheAbyss": 1,
+      "Yuanwu": 1
     },
     "completed": [
       "Into the Unreachable Veil",
       "Night on the Milky Way",
       "Sweat Now, Cry Less",
       "Tomorrow, Together",
-      "When She Decided to See"
+      "When She Decided to See",
+      "Memories of the Past"
     ],
     "displayed": [
       "Into the Unreachable Veil",
@@ -1411,7 +1418,7 @@
     "dig_start": "2026-12-07T05:54:25.358052",
     "expeditions_claimed": 1,
     "stones_cracked": 2,
-    "pity": 3,
+    "pity": 1,
     "streak": 0,
     "daily_streak": 0,
     "last_daily": null,
@@ -1429,7 +1436,7 @@
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 10
+        "astral_pulls": 20
       },
       "claimed": []
     }
