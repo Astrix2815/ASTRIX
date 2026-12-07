@@ -1514,8 +1514,82 @@ class MuseumGame(commands.Cog):
     await ctx.send(embed=embed)
 
   @commands.hybrid_command(
+      name="unlock",
+      aliases=["u"],
+      description=(
+          "View unlocked characters & weapons and fragment progress for others"
+      ),
+  )
+  async def unlock_cmd(
+      self, ctx: commands.Context, member: discord.Member | None = None
+  ):
+    self._sync_character_registry()
+    target = member or ctx.author
+    data = self._load_saves()
+    player = self._get_player(str(target.id), data)
+    pool = self.artifact_pool
+
+    unlocked_chars = self.get_unlocked_characters(player)
+    unlocked_arms = self.get_unlocked_armaments(player)
+
+    fragments = player.get("fragments") or {}
+    locked_char_lines = []
+    locked_arm_lines = []
+
+    for item_name, cnt in sorted(
+        fragments.items(), key=lambda x: int(x[1] or 0), reverse=True
+    ):
+      if self._is_completed_item(player, item_name):
+        continue
+      info = pool.get(item_name, {})
+      sec = str(info.get("section") or "").lower()
+      r = info.get("rarity", "Common")
+      em = TIER_CONFIG.get(r, TIER_CONFIG["Common"])["emoji"]
+      cur_f = max(0, min(3, int(cnt or 0)))
+      line = f"{em} **{item_name}** `[{info.get('game', 'HSR')}]` — **`{cur_f}/3`** shards"
+      if sec == "characters" or _norm_slug(item_name) in CHARACTER_ALIASES:
+        locked_char_lines.append(format_character_display_name(line))
+      elif sec in ARMAMENT_SECTIONS:
+        locked_arm_lines.append(line)
+
+    embed = discord.Embed(
+        title=f"🔓 {target.display_name}'s Unlocked & Shard Progress",
+        description=(
+            f"🧙 Unlocked Characters: **{len(unlocked_chars)}** •"
+            f" ⚔️ Unlocked Weapons: **{len(unlocked_arms)}**"
+        ),
+        color=discord.Color.blurple(),
+    )
+
+    char_lines = [f"✅ **{c}**" for c in unlocked_chars[:25]]
+    if len(unlocked_chars) > 25:
+      char_lines.append(f"*...and {len(unlocked_chars) - 25} more*")
+    safe_add_fields(
+        embed, f"🧙 Unlocked Characters ({len(unlocked_chars)})", char_lines
+    )
+
+    arm_lines = [f"✅ **{w}**" for w in unlocked_arms[:25]]
+    if len(unlocked_arms) > 25:
+      arm_lines.append(f"*...and {len(unlocked_arms) - 25} more*")
+    safe_add_fields(
+        embed, f"⚔️ Unlocked Weapons / Armaments ({len(unlocked_arms)})", arm_lines
+    )
+
+    safe_add_fields(
+        embed,
+        f"🧩 Locked Characters In-Progress ({len(locked_char_lines)})",
+        locked_char_lines[:15],
+    )
+    safe_add_fields(
+        embed,
+        f"🧩 Locked Weapons In-Progress ({len(locked_arm_lines)})",
+        locked_arm_lines[:15],
+    )
+    await ctx.send(embed=embed)
+
+  @commands.hybrid_command(
       name="quest",
-      aliases=["quests", "dq"],
+      aliases=["q", "quests", "dq"],
       description="View & claim quick Daily Quests",
   )
   async def quest_cmd(self, ctx: commands.Context, action: str = ""):
@@ -1560,7 +1634,7 @@ class MuseumGame(commands.Cog):
       if qid in claimed:
         badge = "✅ Claimed"
       elif cur >= tgt:
-        badge = "🎁 Ready (`a quest claim`)"
+        badge = "🎁 Ready (`a q claim`)"
       else:
         badge = f"`{cur}/{tgt}`"
       lines.append(
@@ -1572,8 +1646,8 @@ class MuseumGame(commands.Cog):
     embed = discord.Embed(
         title=f"📋 Daily Quests ({dq['date']})",
         description=(
-            "Quick tasks synced automatically with your play. Use `a quest"
-            " claim` to collect completed rewards."
+            "Quick tasks synced automatically with your play. Use `a q claim`"
+            " to collect completed rewards."
             + ("\n" + "\n".join(newly_claimed) if newly_claimed else "")
         ),
         color=discord.Color.teal(),
