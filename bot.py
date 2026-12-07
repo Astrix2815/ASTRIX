@@ -1,5 +1,7 @@
+import importlib
 import os
 import re
+import sys
 from aiohttp import web
 import discord
 from discord import app_commands
@@ -10,6 +12,39 @@ OWNER_ID = int(_raw_owner) if _raw_owner.isdigit() else 0
 
 MUSEUM_EXTENSIONS = ["museum.cog"]
 EXTRA_MUSEUM_EXTENSIONS = ["museum.extra_cog"]
+
+
+def _reload_museum_modules():
+  for pkg_name in ("museum", "museum.views"):
+    try:
+      if pkg_name in sys.modules:
+        importlib.reload(sys.modules[pkg_name])
+      else:
+        importlib.import_module(pkg_name)
+    except Exception:
+      pass
+
+  submodules = [
+      "museum.config",
+      "museum.storage",
+      "museum.abilities",
+      "museum.catalog",
+      "museum.views",
+  ]
+  for mod_name in submodules:
+    if "museum" not in sys.modules:
+      break
+    mod = sys.modules.get(mod_name)
+    if mod is not None:
+      try:
+        importlib.reload(mod)
+      except Exception:
+        pass
+
+  for mod_name, mod in list(sys.modules.items()):
+    if (mod_name == "museum" or mod_name.startswith("museum.")) and mod is not None:
+      if not hasattr(mod, "discord"):
+        setattr(mod, "discord", discord)
 
 
 async def _start_web_server():
@@ -52,6 +87,7 @@ class AstrixBot(commands.Bot):
     return await super().is_owner(user)
 
   async def load_museum_extension(self) -> tuple[bool, str]:
+    _reload_museum_modules()
     errors = []
     for ext in MUSEUM_EXTENSIONS:
       try:
@@ -59,6 +95,7 @@ class AstrixBot(commands.Bot):
           await self.reload_extension(ext)
         else:
           await self.load_extension(ext)
+        _reload_museum_modules()
         self.loaded_museum_ext = ext
         print(f"[ASTRIX] Loaded extension: {ext}")
 
@@ -493,7 +530,7 @@ def _build_owner_secret_embed() -> discord.Embed:
           " Coin/Luck surge (use `0` to stop)\n"
           "• `a admin_give @user <coins> [item]` — Grant specific Coins,"
           " Geodes (`rough`/`astral`/`primordial`), or artifact\n"
-          "• `a admin_skip` — Fast-forward your active expedition to 36.0h\n"
+          "• `a admin_skip` — Fast-forward your active expedition to 24.0h\n"
           "• `a admin_reset @user` — Wipe a user's save data"
       ),
       inline=False,
@@ -501,8 +538,6 @@ def _build_owner_secret_embed() -> discord.Embed:
   embed.add_field(
       name="⚙️ Maintenance Commands",
       value=(
-          "• `a alias [list|set <cmd> <shortcut>|del <shortcut>]` — Manage"
-          " server command shortcuts\n"
           "• `a reload` — Hot-reload museum extension\n"
           "• `a sync` — Sync global slash commands\n"
           "• `a owner` — Open this panel via DM"
@@ -593,10 +628,12 @@ class HelpMenuView(discord.ui.View):
           inline=False,
       )
       embed.add_field(
-          name="💡 Tip",
+          name="💡 Roster & Search Tips",
           value=(
-              "Run `a hsr` (without a name) to browse all characters page by"
-              " page."
+              "• Run `a <game>` (without a name) to browse the paginated"
+              " character roster.\n"
+              "• Name matching is case-insensitive and ignores spaces/symbols"
+              " (e.g., `sw999`, `danhengil`, `furina`)."
           ),
           inline=False,
       )
@@ -616,9 +653,10 @@ class HelpMenuView(discord.ui.View):
           value=(
               "• Run `a start` once to create your profile & claim your"
               " **Starter Gift**.\n"
-              "• Run `a daily` every 24h (keeps your streak bonus), `a quest`"
-              " (`a q`) for daily tasks, and `a vote` every 12h for free Coins"
-              " & Geodes."
+              "• Run `a daily` every 24h (keeps your streak bonus) and `a vote`"
+              " every 12h for free Coins, Astral Shards & Supply Crates.\n"
+              "• Check `a q` (`a q claim`) to finish & claim quick Daily"
+              " Quests."
           ),
           inline=False,
       )
@@ -626,8 +664,8 @@ class HelpMenuView(discord.ui.View):
           name="2️⃣ Step 2: Start AFK Expedition (`a dig` -> `a claim`)",
           value=(
               "• Run `a dig` to send your team out on an expedition (accumulates"
-              " rewards offline up to **24h**, or **36h** with `afk_radar`).\n"
-              "• Come back later (after 1h–24h+) and run `a claim` to collect"
+              " rewards offline up to **24 hours**).\n"
+              "• Come back later (after 1h–24h) and run `a claim` to collect"
               " **Coins**, **relic fragments**, and **Ancient Geode Stones**.\n"
               "• Immediately run `a dig` again so your expedition timer is"
               " always running!"
@@ -638,46 +676,47 @@ class HelpMenuView(discord.ui.View):
           name="3️⃣ Step 3: Display Relics & Build Synergy (`a museum`)",
           value=(
               "• Collecting **3/3 fragments** automatically restores a relic"
-              " (check `a unlock` / `a u`, `a inv`, or `a progress` / `a"
+              " (check `a inv`, `a unlock` / `a u`, or `a progress` / `a"
               " pro`).\n"
-              "• Open `a museum` and click **✨ Auto-Optimize** (or `a museum"
+              "• Open `a museum` and click **✨ Auto Curate** (or `a museum"
               " auto`) to place your highest-rarity relics onto pedestals.\n"
               "• Mix relics from different games to trigger **Multiverse"
               " Synergy** (**x1.25** for 2 games, **x1.50** for 3+ games) and"
-              " click **⬆️ Upgrade Museum** (or `a museum upgrade` / `max`)"
-              " when you have enough Coins."
+              " click **⬆️ Upgrade (+1 Lv)** when you have enough Coins."
           ),
           inline=False,
       )
       embed.add_field(
           name="4️⃣ Step 4: Equip Your 4-Character Team & Armaments (`a team`)",
           value=(
-              "• Run `a team set <1-4> <character>` (or use the interactive"
-              " dropdowns in `a team`) to assign unlocked characters.\n"
-              "• Run `a team equip <character> | <armament>` (or pick from the"
-              " armament dropdown in `a team`) to equip unlocked weapons/cones"
-              " & check signature/off-sig/overperforming status; use"
-              " `a team unequip <character>` to remove."
+              "• Open `a team` (or use `a team set <1-4> <character>`) to"
+              " pick a slot and assign unlocked characters with live banner"
+              " & buff previews.\n"
+              "• Use the armament dropdown in `a team` or `a team equip"
+              " <character> | <armament>` to equip unlocked weapons/cones &"
+              " check loadout status; use `a team unequip <character>` or `a"
+              " team clear` when needed."
           ),
           inline=False,
       )
       embed.add_field(
-          name="5️⃣ Step 5: Open Crates, Crack Geodes & Shop Upgrades",
+          name="5️⃣ Step 5: Pull Crates, Crack Geodes & Shop Upgrades",
           value=(
-              "• Use `a pull [1-100]` (x1 / x10 / x50 buttons, Epic+ pity at"
-              " 15) to roll Supply Crates with Coins.\n"
+              "• Use `a pull` / `a pull 10` (or `a pull shards` / `a pull 10"
+              " shards`) to roll with **Coins** or **Astral Shards**, filter"
+              " by Game/Tier, and inspect item details.\n"
               "• Check `a event` for active **Geode Surges**, then run `a crack"
               " rough` / `astral` / `primordial` to appraise Geode Stones.\n"
               "• Visit `a shop` to buy permanent passes/buffs (`auto_curate`,"
-              " `afk_radar`, etc.) and `a ach` + `a title <name>` to equip"
-              " stat-boosting Titles."
+              " `afk_radar`, `fissure_beacon`, etc.) and `a ach` + `a title"
+              " <name>` to equip stat-boosting Titles."
           ),
           inline=False,
       )
       embed.set_footer(
           text=(
-              "Recommended Routine: a daily -> a quest -> a claim -> a dig -> a"
-              " museum -> a team"
+              "Recommended Routine: a daily -> a q claim -> a claim -> a dig ->"
+              " a museum -> a team"
           )
       )
       return embed
@@ -689,8 +728,8 @@ class HelpMenuView(discord.ui.View):
               "Excavate relics from expeditions (`a dig` -> `a claim`), collect"
               " 3/3 fragments to restore relics, display them in your Museum"
               " for multi-game Synergy (**x1.25** for 2 games, **x1.50** for"
-              " 3+ games), equip team characters & armaments, crack **Ancient"
-              " Geode Stones**, and upgrade Museum/Dig levels."
+              " 3+ games), equip team characters & armaments, roll crates with"
+              " Coins or Astral Shards, and crack **Ancient Geode Stones**."
           ),
           color=discord.Color.gold(),
       )
@@ -699,59 +738,60 @@ class HelpMenuView(discord.ui.View):
           value=(
               "• `a profile` / `a p` / `/profile` — View your Curator Profile,"
               " stats, team & Geodes\n"
-              "• `a unlock` / `a u` / `/unlock` — Browse unlocked characters &"
-              " armaments with detail & image previews\n"
-              "• `a quest` / `a q` / `a dq` / `/quest` — View & claim Daily"
-              " Quests (`a q claim`)\n"
+              "• `a unlock` / `a u` / `/unlock` — View unlocked characters &"
+              " weapons and shard progress\n"
               "• `a start` / `/start` — Create profile & claim Starter Gift\n"
-              "• `a dig` / `/dig` — Start an expedition (up to 24h–36h AFK)\n"
+              "• `a dig` / `/dig` — Start an expedition (up to 24h AFK)\n"
               "• `a claim` / `/claim` — Collect Coins, fragments & Geode"
               " stones\n"
-              "• `a museum` / `/museum` — Upgrade (`upgrade`/`max`), Auto-Optimize"
-              " (`auto`) & customize displays\n"
+              "• `a museum` / `/museum` — **Auto Curate**, **Upgrade (+1 Lv)**"
+              " & manage displays\n"
               "• `a team` / `/team` — Interactive slot/character/armament"
               " selector & banner (`set` / `equip` / `unequip` / `clear`)\n"
               "• `a team equip <char> | <arm>` / `a team unequip <char>` —"
               " Equip or remove an unlocked Armament\n"
               "• `a shop` / `/shop` — Buy (`x1`/`x5`/`x10`), toggle or use"
               " items (`fissure_beacon` has 6h cooldown)\n"
-              "• `a index [query]` / `/index` — Browse or search items &"
-              " Geode stones\n"
+              "• `a index [query]` / `/index` — Filter by tab/game/tier, search"
+              " by name & inspect details\n"
               "• `a progress` / `a pro` / `/progress` — Track restoration"
               " progress\n"
               "• `a inv` / `/inventory` — View fragments, Geodes & unlocked"
-              " items\n"
-              "• `a alias` / `a cmdalias` — View or manage server command"
-              " shortcuts (`set` / `del`)"
+              " items"
           ),
           inline=False,
       )
       embed.add_field(
-          name="🪨 Archaeological Gacha Events & Geode Stones",
+          name="🪨 Pulls, Archaeological Events & Geode Stones",
           value=(
+              "• `a pull [1|10] [shards]` / `/pull` — Pull using **Coins** or"
+              " **Astral Shards**, then filter by Game/Tier & toggle **View"
+              " Detail**\n"
               "• `a event` / `/event` — Check active Server Geode Event &"
               " crack open **Rough / Astral / Primordial Geodes**\n"
               "• `a crack [rough|astral|primordial] [1|5]` / `/crack` —"
-              " Appraise & crack Ancient Geode Stones for instant relics\n"
-              "• `a pull [1-100]` / `/pull` — Open Supply Crates via interactive"
-              " **Pull x1 / Pull x10 / Pull x50** buttons (Epic+ pity at 15)"
+              " Appraise & crack Ancient Geode Stones for instant relics"
           ),
           inline=False,
       )
       embed.add_field(
-          name="🏅 Titles, Rankings & Daily",
+          name="🏅 Quests, Titles, Rankings & Utilities",
           value=(
+              "• `a q` / `a quests` / `/quest` (`a q claim`) — View & claim"
+              " Daily Quests\n"
               "• `a achievements` / `a ach` / `a titles` — Unlock milestones &"
               " equip Titles for Luck/Coin buffs\n"
-              "• `a title [name]` / `/title` — Equip an unlocked Achievement"
-              " Title\n"
+              "• `a title <name>` — Equip an unlocked Title\n"
               "• `a top` / `a lb` — View server Coins, Collection & Income"
               " leaderboards\n"
-              "• `a bal` / `/balance` — Check Coins, active Title, Geodes &"
-              " cooldowns\n"
-              "• `a daily` / `/daily` — Claim daily Coins & streak bonus\n"
-              "• `a vote` / `/vote` — Vote & claim Coins & Geode (12h"
-              " cooldown)"
+              "• `a bal` / `/balance` — Check Coins, Astral Shards, Title,"
+              " Geodes & cooldowns\n"
+              "• `a cooldowns` / `a cd` / `/cooldowns` — View active events &"
+              " cooldown timers\n"
+              "• `a daily` / `/daily` — Claim daily rewards & streak bonus\n"
+              "• `a vote` / `/vote` — Vote & claim rewards (12h cooldown)\n"
+              "• `a alias` (`set` / `del` / `list`) — Custom server command"
+              " shortcuts"
           ),
           inline=False,
       )
@@ -771,14 +811,14 @@ class HelpMenuView(discord.ui.View):
         inline=False,
     )
     embed.add_field(
-        name="🏛️ Multiverse Museum & Archaeological Events",
+        name="🏛️ Multiverse Museum, Pulls & Archaeological Events",
         value=(
-            "`a profile` (`a p`) • `a unlock` (`a u`) • `a quest` (`a q`) •"
-            " `a start` • `a dig` • `a claim` • `a museum` • `a team`"
-            " (`equip` / `unequip`)\n`a shop` • `a event` • `a crack` • `a"
-            " pull` • `a index` • `a progress` (`a pro`) • `a inv` • `a"
-            " ach` • `a title`\n`a top` • `a bal` • `a daily` • `a vote` •"
-            " `a alias`"
+            "`a profile` (`a p`) • `a unlock` (`a u`) • `a start` • `a dig`"
+            " • `a claim` • `a museum` • `a team` (`equip` / `unequip`) • `a"
+            " shop` • `a pull` (`shards`) • `a event`\n`a crack` • `a"
+            " index` • `a progress` (`a pro`) • `a inv` • `a q` • `a ach`"
+            " • `a title` • `a top` • `a bal` • `a cd` • `a daily` • `a"
+            " vote` • `a alias`"
         ),
         inline=False,
     )
@@ -786,8 +826,8 @@ class HelpMenuView(discord.ui.View):
         name="📖 Quick Start Order",
         value=(
             "`a start` ➡️ `a dig` ➡️ *(wait)* ➡️ `a claim` ➡️ `a museum` ➡️ `a"
-            " team` (`equip`)\nClick **How to Play** below for the full"
-            " gameplay loop."
+            " team` (`equip`) ➡️ `a pull` / `a crack` ➡️ `a q claim`\nClick"
+            " **How to Play** below for the full gameplay loop."
         ),
         inline=False,
     )
