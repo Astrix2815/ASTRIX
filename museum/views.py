@@ -193,7 +193,7 @@ def _fetch_remote_bytes(url: str) -> bytes | None:
     return None
   try:
     req = Request(url, headers={"User-Agent": "ASTRIX-Bot/1.0"})
-    with urlopen(req, timeout=0.8) as resp:
+    with urlopen(req, timeout=0.5) as resp:
       if resp.status == 200:
         data = resp.read()
         if data:
@@ -409,101 +409,6 @@ def _render_clean_team_banner(banner_entries: list[dict]) -> bytes:
       ):
         draw.text((x0 + 12, cur_y), dl, fill=text_secondary, font=f_body)
         cur_y += 18
-
-  out = io.BytesIO()
-  canvas.convert("RGB").save(out, format="PNG", compress_level=1)
-  return out.getvalue()
-
-
-def _render_pull_showcase(
-    entries: list[dict], title_text: str = "PULL RESULT"
-) -> bytes:
-  items = (entries or [])[:6]
-  cols = min(3, max(1, len(items)))
-  rows = max(1, (len(items) + cols - 1) // cols)
-  card_w, card_h = 300, 232
-  gap = 16
-  header_h = 56
-  pad = 20
-  total_w = pad * 2 + card_w * cols + gap * max(0, cols - 1)
-  total_h = pad * 2 + header_h + card_h * rows + gap * max(0, rows - 1)
-
-  bg_color = (17, 16, 24, 255)
-  card_bg = (28, 25, 37, 255)
-  text_main = (225, 222, 238, 255)
-  text_sub = (165, 162, 185, 255)
-
-  rarity_colors = {
-      "Mythic": (255, 196, 61, 255),
-      "Legendary": (186, 118, 255, 255),
-      "Epic": (113, 104, 232, 255),
-      "Rare": (94, 226, 178, 255),
-      "Common": (156, 166, 188, 255),
-  }
-
-  canvas = Image.new("RGBA", (total_w, total_h), bg_color)
-  draw = ImageDraw.Draw(canvas)
-  f_head = _load_pil_font(24, bold=True)
-  f_name = _load_pil_font(18, bold=True)
-  f_meta = _load_pil_font(14, bold=False)
-
-  safe_title = re.sub(r"[^\x20-\x7E]", "", title_text or "PULL RESULT").strip()
-  draw.text(
-      (pad, pad + 6), safe_title[:60] or "PULL RESULT", fill=text_main, font=f_head
-  )
-
-  for idx, item in enumerate(items):
-    r_idx = idx // cols
-    c_idx = idx % cols
-    x0 = pad + c_idx * (card_w + gap)
-    y0 = pad + header_h + r_idx * (card_h + gap)
-    x1 = x0 + card_w
-    y1 = y0 + card_h
-
-    rar = item.get("rarity", "Common")
-    col = rarity_colors.get(rar, rarity_colors["Common"])
-    draw.rounded_rectangle(
-        [x0, y0, x1, y1], radius=14, fill=card_bg, outline=col, width=2
-    )
-
-    art = _open_entry_art(item)
-    if art is not None:
-      try:
-        fitted = ImageOps.fit(
-            art,
-            (card_w - 20, 130),
-            method=Image.Resampling.LANCZOS,
-            centering=(0.5, 0.2),
-        )
-        canvas.paste(fitted, (x0 + 10, y0 + 10))
-      except Exception:
-        pass
-      finally:
-        art.close()
-
-    safe_name = re.sub(
-        r"[^\x20-\x7E]", "", str(item.get("name") or "Unknown")
-    ).strip()
-    name_lines = _wrap_text_to_width(
-        draw, safe_name or "Unknown", f_name, card_w - 24, max_lines=1
-    )
-    ty = y0 + 148
-    for nl in name_lines:
-      draw.text((x0 + 12, ty), nl, fill=text_main, font=f_name)
-      ty += 22
-
-    safe_game = re.sub(
-        r"[^\x20-\x7E]", "", str(item.get("game") or "HSR")
-    ).strip()
-    safe_rar = re.sub(r"[^\x20-\x7E]", "", str(rar)).strip()
-    safe_tag = re.sub(r"[^\x20-\x7E]", "", str(item.get("tag") or "")).strip()
-    tag_part = f" | {safe_tag}" if safe_tag else ""
-    meta_str = f"[{safe_game or 'HSR'}] | {safe_rar or 'Common'}{tag_part}"
-    meta_lines = _wrap_text_to_width(
-        draw, meta_str, f_meta, card_w - 24, max_lines=1
-    )
-    for ml in meta_lines:
-      draw.text((x0 + 12, ty), ml, fill=col if ml else text_sub, font=f_meta)
 
   out = io.BytesIO()
   canvas.convert("RGB").save(out, format="PNG", compress_level=1)
@@ -852,7 +757,6 @@ class PullBannerView(discord.ui.View):
     chunk = filtered[start : start + self.per_page]
     self.cursor = max(0, min(self.cursor, max(0, len(chunk) - 1)))
 
-    # Row 0: Currency selector (Coins / Astral Shards)
     cur_options = []
     for c_key, c_label, c_emoji in self.CURRENCY_CHOICES:
       c_single = (
@@ -892,7 +796,6 @@ class PullBannerView(discord.ui.View):
     cur_select.callback = _on_currency
     self.add_item(cur_select)
 
-    # Row 1: Filter by Game
     games = self._available_games(all_items)
     game_options = [
         discord.SelectOption(
@@ -932,7 +835,6 @@ class PullBannerView(discord.ui.View):
     game_select.callback = _on_game
     self.add_item(game_select)
 
-    # Row 2: Filter by Tier
     tier_options = []
     for t_name in self.TIER_FILTERS:
       em = "🌈" if t_name == "All" else TIER_CONFIG[t_name]["emoji"]
@@ -969,7 +871,6 @@ class PullBannerView(discord.ui.View):
     tier_select.callback = _on_tier
     self.add_item(tier_select)
 
-    # Row 3: Select item to view detail
     if chunk:
       entry_options = []
       for idx, it in enumerate(chunk):
@@ -1005,7 +906,6 @@ class PullBannerView(discord.ui.View):
       entry_select.callback = _on_entry
       self.add_item(entry_select)
 
-    # Row 4: Pull x1 / x10 / x50 + Prev / Next (max 5 buttons per row)
     c_short = self._currency_short()
     b1 = discord.ui.Button(
         label=f"x1 ({self._pack_cost(1):,} {c_short})"[:80],
@@ -1470,7 +1370,28 @@ class MuseumShopView(discord.ui.View):
       return await interaction.response.send_message(
           "❌ Out of **Fissure Beacon**.", ephemeral=True
       )
+    if hasattr(self.cog, "_get_active_event"):
+      active_ev = self.cog._get_active_event(data)
+      if active_ev:
+        return await interaction.response.send_message(
+            f"⏳ Global Event (**{active_ev['name']}**) is already active"
+            f" (`{active_ev['time_left']}` left).",
+            ephemeral=True,
+        )
+    if hasattr(self.cog, "_get_fissure_cooldown_left"):
+      cd_left = self.cog._get_fissure_cooldown_left(data)
+      if cd_left:
+        return await interaction.response.send_message(
+            f"⏳ **Fissure Beacon** is on cooldown (**{cd_left}** left).",
+            ephemeral=True,
+        )
+
+    from datetime import datetime, timedelta
+
     player["consumables"]["fissure_beacon"] = cnt - 1
+    data["_fissure_cooldown_until"] = (
+        datetime.now() + timedelta(hours=6)
+    ).isoformat()
     await self.cog._save_data(data)
     ev_msg = await self.cog.set_global_event(
         multiplier=2.0,
@@ -1726,9 +1647,7 @@ class MuseumIndexView(discord.ui.View):
         self.cursor = 0
         self._rebuild_controls()
         emb, fls = await asyncio.to_thread(self.build_payload)
-        await interaction.message.edit(
-            embed=emb, attachments=fls, view=self
-        )
+        await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
       btn.callback = _switch_tab
       self.add_item(btn)
@@ -1768,9 +1687,7 @@ class MuseumIndexView(discord.ui.View):
       self.cursor = 0
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(
-          embed=emb, attachments=fls, view=self
-      )
+      await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
     game_select.callback = _on_game_select
     self.add_item(game_select)
@@ -1806,9 +1723,7 @@ class MuseumIndexView(discord.ui.View):
       self.cursor = 0
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(
-          embed=emb, attachments=fls, view=self
-      )
+      await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
     tier_select.callback = _on_tier_select
     self.add_item(tier_select)
@@ -1842,9 +1757,7 @@ class MuseumIndexView(discord.ui.View):
         self.show_detail = True
         self._rebuild_controls()
         emb, fls = await asyncio.to_thread(self.build_payload)
-        await interaction.message.edit(
-            embed=emb, attachments=fls, view=self
-        )
+        await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
       entry_select.callback = _on_entry_select
       self.add_item(entry_select)
@@ -1891,9 +1804,7 @@ class MuseumIndexView(discord.ui.View):
       self.cursor = 0
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(
-          embed=emb, attachments=fls, view=self
-      )
+      await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
     async def _on_next(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -1903,9 +1814,7 @@ class MuseumIndexView(discord.ui.View):
       self.cursor = 0
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(
-          embed=emb, attachments=fls, view=self
-      )
+      await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
     async def _on_search(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -1919,9 +1828,7 @@ class MuseumIndexView(discord.ui.View):
       self.show_detail = not self.show_detail
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(
-          embed=emb, attachments=fls, view=self
-      )
+      await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
     async def _on_reset(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -1934,9 +1841,7 @@ class MuseumIndexView(discord.ui.View):
       self.cursor = 0
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(
-          embed=emb, attachments=fls, view=self
-      )
+      await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
     prev_btn.callback = _on_prev
     next_btn.callback = _on_next
@@ -2095,6 +2000,7 @@ class TeamView(discord.ui.View):
       emb: discord.Embed,
       fls: list[discord.File],
   ):
+    self._rebuild_controls()
     await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
   async def build_payload_async(
@@ -2155,12 +2061,7 @@ class TeamView(discord.ui.View):
     if cached is not None:
       return cached
 
-    try:
-      raw = _render_clean_team_banner(banner_entries)
-    except Exception:
-      buf = render_team_banner(banner_entries, max_slots=4)
-      raw = buf.getvalue() if hasattr(buf, "getvalue") else bytes(buf)
-
+    raw = _render_clean_team_banner(banner_entries)
     if len(self._banner_cache) >= 24:
       self._banner_cache.clear()
     self._banner_cache[sig] = raw
@@ -2312,11 +2213,7 @@ class TeamView(discord.ui.View):
       while len(cur_team) < 4:
         cur_team.append("")
 
-      if chosen == "__EMPTY__":
-        cur_team[self.selected_slot] = ""
-      else:
-        cur_team[self.selected_slot] = chosen
-
+      cur_team[self.selected_slot] = "" if chosen == "__EMPTY__" else chosen
       player["team"] = [x for x in cur_team if x][:4]
       self.player = player
       await self.cog._save_data(data)
@@ -2492,7 +2389,15 @@ class TeamView(discord.ui.View):
       prefix = "▸ " if is_selected else " "
       if idx < len(team):
         member_name = team[idx]
-        info = pool.get(member_name, {})
+        info = pool.get(member_name) or next(
+            (
+                v
+                for k, v in pool.items()
+                if format_character_display_name(k).lower()
+                == member_name.lower()
+            ),
+            {},
+        )
         ab = get_character_ability(member_name)
         wep_name = self._get_equipped_for_member(player, member_name)
         eval_info = evaluate_slot_loadout(member_name, wep_name)
@@ -2507,8 +2412,8 @@ class TeamView(discord.ui.View):
         if wep_name:
           lineup_lines.append(f" └ {wep_name}")
         armament_lines.append(
-            f"{prefix}**{member_name}** · {wep_name}"
-            f" `[{eval_info.get('label', 'Equipped')}]`"
+            f"{prefix}**{member_name}** · {wep_name or 'None'}"
+            f" `[{eval_info.get('label', 'Equipped' if wep_name else 'None')}]`"
         )
         lineup_lines.append(f" {ab_short}")
 
@@ -2578,5 +2483,4 @@ class TeamView(discord.ui.View):
       except Exception:
         pass
 
-    self._rebuild_controls()
     return embed, files
