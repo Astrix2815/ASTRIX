@@ -1361,7 +1361,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 615549,
+    "coins": 622049,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
@@ -1750,23 +1750,26 @@
     },
     "owned_items": [
       "luck_charm",
-      "vault_ledger"
+      "vault_ledger",
+      "afk_radar"
     ],
     "item_toggles": {
       "luck_charm": true,
-      "vault_ledger": true
+      "vault_ledger": true,
+      "afk_radar": true
     },
     "consumables": {
       "fissure_beacon": 3
     },
     "achievements": [
-      "tycoon_10k",
       "novice_curator",
-      "collector_10",
-      "first_restoration",
       "legendary_owner",
       "mythic_owner",
-      "collector_30"
+      "tycoon_10k",
+      "collector_30",
+      "mythic_5",
+      "collector_10",
+      "first_restoration"
     ],
     "equipped_title": "Curator",
     "expedition_end": "2026-12-07T05:54:25.358052",
