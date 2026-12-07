@@ -299,6 +299,83 @@ class MuseumGame(commands.Cog):
     self._all_pool_keys = all_keys
     self._tier_cache_key = key
 
+  def _sync_image_assets_to_registry(self):
+    if not isinstance(self.artifact_pool, dict):
+      self.artifact_pool = {}
+    if not isinstance(self.index_entries, list):
+      self.index_entries = []
+
+    slug_to_pool_name: dict[str, str] = {}
+    for name in self.artifact_pool.keys():
+      sl = _norm_slug(name)
+      if sl and sl not in slug_to_pool_name:
+        slug_to_pool_name[sl] = name
+
+    index_by_slug: dict[str, dict] = {}
+    for ent in self.index_entries:
+      if isinstance(ent, dict) and ent.get("name"):
+        sl = _norm_slug(str(ent["name"]))
+        if sl and sl not in index_by_slug:
+          index_by_slug[sl] = ent
+
+    exts = (".png", ".jpg", ".jpeg", ".webp")
+    roots = ["images", "assets"]
+    for root_dir in roots:
+      if not os.path.isdir(root_dir):
+        continue
+      for game_dir in sorted(os.listdir(root_dir)):
+        char_dir = os.path.join(root_dir, game_dir, "character")
+        if not os.path.isdir(char_dir):
+          continue
+        game_code = game_dir.upper()
+        for fname in sorted(os.listdir(char_dir)):
+          if not fname.lower().endswith(exts):
+            continue
+          full_path = os.path.join(char_dir, fname)
+          stem = os.path.splitext(fname)[0]
+          sl = _norm_slug(stem)
+          if not sl:
+            continue
+
+          existing_name = slug_to_pool_name.get(sl)
+          if existing_name:
+            p_entry = self.artifact_pool[existing_name]
+            if not p_entry.get("local_image"):
+              p_entry["local_image"] = full_path
+            if existing_name in index_by_slug:
+              if not index_by_slug[existing_name].get("local_image"):
+                index_by_slug[existing_name]["local_image"] = full_path
+            continue
+
+          disp_name = " ".join(
+              part.capitalize()
+              for part in re.split(r"[_\-\s]+", stem.strip())
+              if part
+          )
+          if not disp_name:
+            continue
+
+          self.artifact_pool[disp_name] = {
+              "game": game_code,
+              "rarity": "Common",
+              "section": "Characters",
+              "local_image": full_path,
+          }
+          slug_to_pool_name[sl] = disp_name
+
+          if sl not in index_by_slug:
+            new_ent = {
+                "name": disp_name,
+                "game": game_code,
+                "section": "Characters",
+                "rarity": "Common",
+                "subtitle": f"{game_code} Character",
+                "lore": f"Character from {game_code} ({disp_name}).",
+                "local_image": full_path,
+            }
+            self.index_entries.append(new_ent)
+            index_by_slug[sl] = new_ent
+
   def _sync_character_registry(self, force: bool = False):
     if self._registry_synced and not force:
       return
@@ -308,12 +385,14 @@ class MuseumGame(commands.Cog):
         if pool and entries:
           self.artifact_pool = pool
           self.index_entries = entries
+          self._sync_image_assets_to_registry()
           self._registry_synced = True
           self._refresh_tier_cache()
           return
       except Exception as e:
         print(f"[Catalog Registry Warning]: {e}")
     self.artifact_pool, self.index_entries = _default_registry()
+    self._sync_image_assets_to_registry()
     self._registry_synced = True
     self._refresh_tier_cache()
 
@@ -408,6 +487,7 @@ class MuseumGame(commands.Cog):
   def _find_pool_entry(
       self, query: str, allowed_sections: set[str] | frozenset[str] | None = None
   ) -> tuple[str | None, dict]:
+    self._sync_character_registry()
     q = (query or "").strip().lower()
     if not q:
       return None, {}
