@@ -1,6 +1,6 @@
 {
   "918815309547307009": {
-    "coins": 56046739,
+    "coins": 56015739,
     "museum_lv": 100,
     "dig_lv": 63,
     "dig_start": null,
@@ -1311,7 +1311,7 @@
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 14
+        "astral_pulls": 114
       },
       "claimed": []
     }
