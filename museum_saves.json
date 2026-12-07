@@ -1,6 +1,6 @@
 {
   "918815309547307009": {
-    "coins": 37100,
+    "coins": 36740,
     "museum_lv": 100,
     "dig_lv": 63,
     "dig_start": null,
@@ -1226,23 +1226,23 @@
       "fissure_beacon": 10
     },
     "achievements": [
-      "geode_breaker",
-      "legendary_owner",
-      "expedition_10",
-      "synergy_master",
-      "collector_30",
-      "collector_10",
-      "streak_7",
-      "first_restoration",
-      "novice_curator",
       "mythic_owner",
-      "tycoon_10k",
-      "mythic_5"
+      "streak_7",
+      "expedition_10",
+      "first_restoration",
+      "mythic_5",
+      "collector_10",
+      "legendary_owner",
+      "collector_30",
+      "novice_curator",
+      "geode_breaker",
+      "synergy_master",
+      "tycoon_10k"
     ],
     "equipped_title": "Mythic Chosen",
     "expeditions_claimed": 2,
     "stones_cracked": 0,
-    "pity": 2,
+    "pity": 3,
     "team": [
       "Aventurine"
     ],
@@ -1258,7 +1258,7 @@
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 13
+        "astral_pulls": 14
       },
       "claimed": []
     }
