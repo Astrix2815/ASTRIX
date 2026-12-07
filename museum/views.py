@@ -1,7 +1,10 @@
 import asyncio
 from datetime import datetime, timedelta
+import hashlib
 import io
+import json
 import os
+import random
 import re
 import time
 from urllib.parse import quote
@@ -44,6 +47,8 @@ DEFAULT_FALLBACK_CHARACTERS = [
     "The Herta",
 ]
 
+SUPPORTED_GAMES = ["HSR", "GI", "WUWA", "ZZZ", "AE"]
+
 ARMAMENT_SECTIONS = frozenset({
     "armaments",
     "weapons",
@@ -70,6 +75,116 @@ _REMOTE_IMG_BYTES_CACHE: dict[str, bytes] = {}
 _REMOTE_IMG_FAIL_CACHE: set[str] = set()
 _ART_WALK_CACHE: dict[str, tuple[float, list[str]]] = {}
 _ART_WALK_TTL = 30.0
+_AUTO_TIER_CACHE: dict[str, str] = {}
+_AUTO_TIER_FILE = os.path.join("data", "auto_assigned_tiers.json")
+
+
+def _load_persisted_tiers() -> dict[str, str]:
+  global _AUTO_TIER_CACHE
+  if _AUTO_TIER_CACHE:
+    return _AUTO_TIER_CACHE
+  if os.path.isfile(_AUTO_TIER_FILE):
+    try:
+      with open(_AUTO_TIER_FILE, "r", encoding="utf-8") as f:
+        loaded = json.load(f)
+      if isinstance(loaded, dict):
+        _AUTO_TIER_CACHE = {
+            str(k): str(v) for k, v in loaded.items() if isinstance(v, str)
+        }
+    except Exception:
+      pass
+  return _AUTO_TIER_CACHE
+
+
+def _save_persisted_tiers() -> None:
+  try:
+    os.makedirs(os.path.dirname(_AUTO_TIER_FILE), exist_ok=True)
+    with open(_AUTO_TIER_FILE, "w", encoding="utf-8") as f:
+      json.dump(_AUTO_TIER_CACHE, f, ensure_ascii=False, indent=2)
+  except Exception:
+    pass
+
+
+def _get_tier_weight_map() -> dict[str, float]:
+  default_weights = {
+      "Mythic": 0.1,
+      "Legendary": 2.9,
+      "Epic": 12.0,
+      "Rare": 25.0,
+      "Uncommon": 25.0,
+      "Common": 35.0,
+  }
+  order = (
+      list(TIER_ORDER)
+      if TIER_ORDER
+      else ["Mythic", "Legendary", "Epic", "Rare", "Uncommon", "Common"]
+  )
+  weights: dict[str, float] = {}
+  for t in order:
+    w = TIER_CONFIG.get(t, {}).get("weight")
+    if w is not None:
+      try:
+        weights[t] = max(0.0, float(w))
+        continue
+      except Exception:
+        pass
+    weights[t] = default_weights.get(t, 5.0)
+  return weights
+
+
+def assign_auto_tier(
+    key: str,
+    existing_rarity: str | None = None,
+    force_reroll: bool = False,
+) -> str:
+  valid_tiers = set(TIER_CONFIG.keys()) | {
+      "Mythic",
+      "Legendary",
+      "Epic",
+      "Rare",
+      "Uncommon",
+      "Common",
+  }
+  if (
+      not force_reroll
+      and existing_rarity
+      and existing_rarity in valid_tiers
+      and existing_rarity != "Common"
+  ):
+    return existing_rarity
+
+  tiers_store = _load_persisted_tiers()
+  norm_key = re.sub(r"[^a-z0-9_]+", "_", (key or "").strip().lower()).strip("_")
+  if not force_reroll and norm_key and norm_key in tiers_store:
+    cached_t = tiers_store[norm_key]
+    if cached_t in valid_tiers:
+      return cached_t
+
+  w_map = _get_tier_weight_map()
+  candidates = list(w_map.keys())
+  weights = [max(0.0, w_map[t]) for t in candidates]
+  if sum(weights) <= 0:
+    chosen = "Common"
+  else:
+    seed_val = int(
+        hashlib.md5(f"{norm_key}:{time.time_ns()}".encode("utf-8")).hexdigest(),
+        16,
+    )
+    rng = random.Random(seed_val)
+    chosen = rng.choices(candidates, weights=weights, k=1)[0]
+
+  if norm_key:
+    tiers_store[norm_key] = chosen
+    _save_persisted_tiers()
+  return chosen
+
+
+def _prettify_stem_name(stem: str) -> str:
+  cleaned = re.sub(r"[-_]+", " ", (stem or "").strip())
+  cleaned = re.sub(r"\s+", " ", cleaned).strip()
+  if not cleaned:
+    return "Unknown"
+  return " ".join(w.capitalize() if w.islower() else w for w in cleaned.split(" "))
 
 
 def safe_add_fields(
@@ -485,6 +600,78 @@ def _walk_art_folder(folder: str) -> list[str]:
   return found
 
 
+def _scan_local_image_entries(
+    game_filter: str | None = None,
+) -> list[dict]:
+  roots = ["images", "assets"]
+  skip_markers = (
+      "lightcone",
+      "light_cones",
+      "weapons",
+      "weapon",
+      "armaments",
+      "armament",
+      "relics",
+      "curios",
+  )
+  entries: list[dict] = []
+  seen_keys: set[tuple[str, str]] = set()
+
+  for base_root in roots:
+    if not os.path.isdir(base_root):
+      continue
+    for full_path in _walk_art_folder(base_root):
+      rel_parts = [
+          p.lower()
+          for p in os.path.normpath(full_path).split(os.sep)
+          if p
+      ]
+      low_path = "/".join(rel_parts)
+      if any(m in rel_parts for m in skip_markers):
+        continue
+
+      detected_game = None
+      for g in SUPPORTED_GAMES:
+        if g.lower() in rel_parts:
+          detected_game = g
+          break
+      if not detected_game:
+        detected_game = "HSR"
+
+      if game_filter and game_filter != "All":
+        if detected_game.upper() != game_filter.upper():
+          continue
+
+      stem = os.path.splitext(os.path.basename(full_path))[0]
+      if not stem or stem.startswith("."):
+        continue
+      norm_stem = re.sub(r"[^a-z0-9]", "", stem.lower())
+      dedup_key = (detected_game.upper(), norm_stem)
+      if dedup_key in seen_keys:
+        continue
+      seen_keys.add(dedup_key)
+
+      disp_name = format_character_display_name(_prettify_stem_name(stem))
+      tier = assign_auto_tier(
+          f"{detected_game.lower()}_{norm_stem}",
+          existing_rarity=None,
+      )
+      entries.append({
+          "name": disp_name,
+          "game": detected_game,
+          "section": "Characters",
+          "rarity": tier,
+          "subtitle": f"{detected_game} Character",
+          "lore": f"Auto-indexed {detected_game} character from local media.",
+          "local_image": full_path,
+          "image_url": (
+              f"https://raw.githubusercontent.com/{GITHUB_OWNER_REPO}/{GITHUB_BRANCH}/"
+              f"{low_path}"
+          ),
+      })
+  return entries
+
+
 if "_find_image_file_by_stems" not in globals():
 
   def _find_image_file_by_stems(name: str, game: str = "HSR") -> str | None:
@@ -628,20 +815,20 @@ class PullBannerView(discord.ui.View):
 
   def _get_tier_rates(self) -> list[tuple[str, float]]:
     cfg = PULL_CONFIG.get(self.currency, PULL_CONFIG["coins"])
-    weights_map = cfg.get("tier_weights") or {
-        t: TIER_CONFIG.get(t, {}).get("weight", 0.0) for t in TIER_ORDER
-    }
+    weights_map = cfg.get("tier_weights") or _get_tier_weight_map()
     ordered_tiers = [t for t in TIER_ORDER if t in weights_map] + [
         t for t in weights_map if t not in TIER_ORDER
     ]
-    raw_weights = {t: max(0.0, float(weights_map.get(t, 0.0))) for t in ordered_tiers}
+    raw_weights = {
+        t: max(0.0, float(weights_map.get(t, 0.0))) for t in ordered_tiers
+    }
     total_w = sum(raw_weights.values())
     if total_w <= 0:
       return [(t, 0.0) for t in ordered_tiers]
     return [(t, (raw_weights[t] / total_w) * 100.0) for t in ordered_tiers]
 
   def _format_rate_pct(self, pct: float) -> str:
-    if pct > 0 and pct < 0.1:
+    if 0 < pct < 0.1:
       return f"{pct:.2f}%"
     return f"{pct:.1f}%"
 
@@ -653,7 +840,11 @@ class PullBannerView(discord.ui.View):
         "Mythic": 100,
     }
     player_pity = {}
-    if self.cog and hasattr(self.cog, "_load_saves") and hasattr(self.cog, "_get_player"):
+    if (
+        self.cog
+        and hasattr(self.cog, "_load_saves")
+        and hasattr(self.cog, "_get_player")
+    ):
       try:
         p = self.cog._get_player(self.uid, self.cog._load_saves())
         if isinstance(p.get("pity_tiers"), dict):
@@ -669,7 +860,11 @@ class PullBannerView(discord.ui.View):
         cap = int(pity_caps[tier_name])
         cur = int(player_pity.get(tier_name, 0))
         parts.append(f"{tier_name}: **{cur}/{cap}**")
-    return "Pity: " + " • ".join(parts) if parts else f"Pity: **{0}/{self.PITY_CAP}**"
+    return (
+        "Pity: " + " • ".join(parts)
+        if parts
+        else f"Pity: **{0}/{self.PITY_CAP}**"
+    )
 
   def _build_rates_and_counts_line(self, all_items: list[dict]) -> str:
     tier_counts: dict[str, int] = {}
@@ -737,10 +932,15 @@ class PullBannerView(discord.ui.View):
         )
         img_url = f"{raw_base}/{folder}/{quote(f'{slug}.png')}"
 
+      rarity = assign_auto_tier(
+          f"{game.lower()}_{re.sub(r'[^a-z0-9]', '', name.lower())}",
+          existing_rarity=info.get("rarity"),
+      )
+
       out.append({
           "name": name,
           "game": game,
-          "rarity": info.get("rarity", "Common"),
+          "rarity": rarity,
           "section": info.get("section", ""),
           "tag": tag,
           "local_image": loc,
@@ -751,6 +951,9 @@ class PullBannerView(discord.ui.View):
   def _available_games(self, entries: list[dict]) -> list[str]:
     seen = set()
     games = []
+    for g in SUPPORTED_GAMES:
+      seen.add(g.upper())
+      games.append(g)
     for it in entries:
       g = str(it.get("game") or "").strip()
       if g and g.upper() not in seen:
@@ -1086,7 +1289,9 @@ class PullBannerView(discord.ui.View):
     else:
       if self.tier_filter != "All":
         em = TIER_CONFIG.get(self.tier_filter, {}).get("emoji", "")
-        g_txt = f" in **{self.game_filter}**" if self.game_filter != "All" else ""
+        g_txt = (
+            f" in **{self.game_filter}**" if self.game_filter != "All" else ""
+        )
         desc_parts.append(
             f"**0** items in {em} **{self.tier_filter}**{g_txt}."
         )
@@ -1592,6 +1797,37 @@ class MuseumIndexView(discord.ui.View):
       return "Relics & Curios"
     return (raw_section or "Relics & Curios").strip()
 
+  def _merge_auto_characters(
+      self, base_items: list[dict], game_filter: str | None = None
+  ) -> list[dict]:
+    merged: list[dict] = []
+    seen: set[tuple[str, str]] = set()
+
+    for item in base_items:
+      g = str(item.get("game") or "HSR").strip()
+      n = str(item.get("name") or "").strip()
+      norm_n = re.sub(r"[^a-z0-9]", "", n.lower())
+      tier = assign_auto_tier(
+          f"{g.lower()}_{norm_n}",
+          existing_rarity=item.get("rarity"),
+      )
+      updated = {**item, "game": g, "rarity": tier}
+      if not updated.get("subtitle"):
+        updated["subtitle"] = f"{g} Character"
+      merged.append(updated)
+      if norm_n:
+        seen.add((g.upper(), norm_n))
+
+    for scanned in _scan_local_image_entries(game_filter=game_filter):
+      g = str(scanned.get("game") or "HSR").strip()
+      n = str(scanned.get("name") or "").strip()
+      norm_n = re.sub(r"[^a-z0-9]", "", n.lower())
+      if norm_n and (g.upper(), norm_n) not in seen:
+        seen.add((g.upper(), norm_n))
+        merged.append(scanned)
+
+    return merged
+
   def _category_items(self) -> list[dict]:
     if self.cat_key == "geodes":
       return [
@@ -1617,6 +1853,13 @@ class MuseumIndexView(discord.ui.View):
     if entries:
       if self.cat_key == "characters":
         sec_filter = {"characters", "character", ""}
+        matched = [
+            e
+            for e in entries
+            if e.get("section", "Characters").strip().lower() in sec_filter
+        ]
+        base = matched if matched else list(entries)
+        return self._merge_auto_characters(base)
       elif self.cat_key == "light_cones":
         sec_filter = {"light cones", "light cone", "weapons", "weapon"} | set(
             ARMAMENT_SECTIONS
@@ -1632,7 +1875,7 @@ class MuseumIndexView(discord.ui.View):
       return matched if matched else list(entries)
 
     pool = getattr(self.cog, "artifact_pool", {}) or {}
-    return [
+    base = [
         {
             "name": name,
             "game": info.get("game", "HSR"),
@@ -1645,10 +1888,17 @@ class MuseumIndexView(discord.ui.View):
         }
         for name, info in pool.items()
     ]
+    if self.cat_key == "characters":
+      return self._merge_auto_characters(base)
+    return base
 
   def _available_games(self, base_items: list[dict]) -> list[str]:
     seen = set()
     games = []
+    if self.cat_key == "characters":
+      for g in SUPPORTED_GAMES:
+        seen.add(g.upper())
+        games.append(g)
     for it in base_items:
       g = str(it.get("game") or "").strip()
       if g and g.upper() not in seen:
