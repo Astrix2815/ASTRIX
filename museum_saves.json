@@ -1,6 +1,6 @@
 {
   "918815309547307009": {
-    "coins": 3017817,
+    "coins": 3014567,
     "museum_lv": 82,
     "dig_lv": 23,
     "dig_start": "2026-12-07T04:01:55.475439",
@@ -11,7 +11,20 @@
     "streak": 2,
     "last_vote": "2026-12-04T12:07:39.969624",
     "last_income_claim": "2026-12-04T12:07:39.969624",
-    "fragments": {},
+    "fragments": {
+      "Buling": 1,
+      "Zani": 1,
+      "Phoebe": 1,
+      "Rover": 1,
+      "Lupa": 2,
+      "Augusta": 1,
+      "Cantarella": 1,
+      "Trailblazer (Harmony)": 1,
+      "Roccia": 1,
+      "Xiangliyao": 1,
+      "Brant": 1,
+      "Calcharo": 1
+    },
     "completed": [
       "Along the Passing Shore",
       "Good Night and Sleep Well",
@@ -1193,23 +1206,23 @@
       "fissure_beacon": 10
     },
     "achievements": [
-      "legendary_owner",
-      "synergy_master",
-      "tycoon_10k",
-      "streak_7",
-      "mythic_5",
-      "expedition_10",
-      "mythic_owner",
-      "first_restoration",
       "geode_breaker",
-      "novice_curator",
+      "tycoon_10k",
+      "mythic_5",
       "collector_30",
+      "synergy_master",
+      "mythic_owner",
+      "legendary_owner",
+      "expedition_10",
+      "novice_curator",
+      "first_restoration",
+      "streak_7",
       "collector_10"
     ],
     "equipped_title": "Mythic Chosen",
     "expeditions_claimed": 1,
     "stones_cracked": 0,
-    "pity": 0,
+    "pity": 2,
     "team": [
       "Qingxiao",
       "Evernight",
