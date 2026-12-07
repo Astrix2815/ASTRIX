@@ -663,12 +663,19 @@ class PullBannerView(discord.ui.View):
       currency: str = "coins",
       title: str = "✨ Astral Pull Showcase",
       description: str = "",
+      **kwargs,
   ):
-    super().__init__(timeout=300)
+    super().__init__(timeout=900)
     self.cog = cog
     self.uid = str(user_id)
-    self.results = list(results or [])
-    cur_low = str(currency or "coins").strip().lower()
+    raw_results = (
+        results
+        if results is not None
+        else (kwargs.get("entries") or kwargs.get("items") or [])
+    )
+    self.results = list(raw_results)
+    cur_raw = currency or kwargs.get("cur") or kwargs.get("mode") or "coins"
+    cur_low = str(cur_raw).strip().lower()
     self.currency = (
         "shards"
         if cur_low in ("shards", "shard", "astral_shards", "astral")
@@ -845,6 +852,7 @@ class PullBannerView(discord.ui.View):
     chunk = filtered[start : start + self.per_page]
     self.cursor = max(0, min(self.cursor, max(0, len(chunk) - 1)))
 
+    # Row 0: Currency selector (Coins / Astral Shards)
     cur_options = []
     for c_key, c_label, c_emoji in self.CURRENCY_CHOICES:
       c_single = (
@@ -884,6 +892,7 @@ class PullBannerView(discord.ui.View):
     cur_select.callback = _on_currency
     self.add_item(cur_select)
 
+    # Row 1: Filter by Game
     games = self._available_games(all_items)
     game_options = [
         discord.SelectOption(
@@ -923,6 +932,7 @@ class PullBannerView(discord.ui.View):
     game_select.callback = _on_game
     self.add_item(game_select)
 
+    # Row 2: Filter by Tier
     tier_options = []
     for t_name in self.TIER_FILTERS:
       em = "🌈" if t_name == "All" else TIER_CONFIG[t_name]["emoji"]
@@ -959,6 +969,7 @@ class PullBannerView(discord.ui.View):
     tier_select.callback = _on_tier
     self.add_item(tier_select)
 
+    # Row 3: Select item to view detail
     if chunk:
       entry_options = []
       for idx, it in enumerate(chunk):
@@ -994,23 +1005,38 @@ class PullBannerView(discord.ui.View):
       entry_select.callback = _on_entry
       self.add_item(entry_select)
 
+    # Row 4: Pull x1 / x10 / x50 + Prev / Next (max 5 buttons per row)
     c_short = self._currency_short()
     b1 = discord.ui.Button(
-        label=f"Pull x1 ({self._pack_cost(1):,} {c_short})"[:80],
+        label=f"x1 ({self._pack_cost(1):,} {c_short})"[:80],
         emoji="🎲",
         style=discord.ButtonStyle.success,
         row=4,
     )
     b10 = discord.ui.Button(
-        label=f"Pull x10 ({self._pack_cost(10):,} {c_short})"[:80],
+        label=f"x10 ({self._pack_cost(10):,} {c_short})"[:80],
         emoji="✨",
         style=discord.ButtonStyle.success,
         row=4,
     )
     b50 = discord.ui.Button(
-        label=f"Pull x50 ({self._pack_cost(50):,} {c_short})"[:80],
+        label=f"x50 ({self._pack_cost(50):,} {c_short})"[:80],
         emoji="🌟",
         style=discord.ButtonStyle.primary,
+        row=4,
+    )
+    prev_btn = discord.ui.Button(
+        label="Prev",
+        emoji="◀️",
+        style=discord.ButtonStyle.secondary,
+        disabled=(self.page <= 0),
+        row=4,
+    )
+    next_btn = discord.ui.Button(
+        label="Next",
+        emoji="▶️",
+        style=discord.ButtonStyle.secondary,
+        disabled=(self.page >= total_pages - 1),
         row=4,
     )
 
@@ -1022,40 +1048,6 @@ class PullBannerView(discord.ui.View):
 
     async def _on_p50(interaction: discord.Interaction):
       await self._do_pull_count(interaction, 50)
-
-    b1.callback = _on_p1
-    b10.callback = _on_p10
-    b50.callback = _on_p50
-    for b in (b1, b10, b50):
-      self.add_item(b)
-
-    prev_btn = discord.ui.Button(
-        label="Prev",
-        emoji="◀️",
-        style=discord.ButtonStyle.secondary,
-        disabled=(self.page <= 0),
-        row=5,
-    )
-    next_btn = discord.ui.Button(
-        label="Next",
-        emoji="▶️",
-        style=discord.ButtonStyle.secondary,
-        disabled=(self.page >= total_pages - 1),
-        row=5,
-    )
-    detail_btn = discord.ui.Button(
-        label="Hide Detail" if self.show_detail else "View Detail",
-        emoji="🔎",
-        style=discord.ButtonStyle.secondary,
-        disabled=(len(chunk) == 0),
-        row=5,
-    )
-    reset_btn = discord.ui.Button(
-        label="Reset",
-        emoji="♻️",
-        style=discord.ButtonStyle.danger,
-        row=5,
-    )
 
     async def _on_prev(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -1079,35 +1071,12 @@ class PullBannerView(discord.ui.View):
       emb, fls = await asyncio.to_thread(self.build_payload)
       await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
-    async def _on_detail(interaction: discord.Interaction):
-      if not await self._check_owner(interaction):
-        return
-      if not interaction.response.is_done():
-        await interaction.response.defer()
-      self.show_detail = not self.show_detail
-      self._rebuild_controls()
-      emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embed=emb, attachments=fls, view=self)
-
-    async def _on_reset(interaction: discord.Interaction):
-      if not await self._check_owner(interaction):
-        return
-      if not interaction.response.is_done():
-        await interaction.response.defer()
-      self.game_filter = "All"
-      self.tier_filter = "All"
-      self.page = 0
-      self.cursor = 0
-      self.show_detail = False
-      self._rebuild_controls()
-      emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embed=emb, attachments=fls, view=self)
-
+    b1.callback = _on_p1
+    b10.callback = _on_p10
+    b50.callback = _on_p50
     prev_btn.callback = _on_prev
     next_btn.callback = _on_next
-    detail_btn.callback = _on_detail
-    reset_btn.callback = _on_reset
-    for b in (prev_btn, next_btn, detail_btn, reset_btn):
+    for b in (b1, b10, b50, prev_btn, next_btn):
       self.add_item(b)
 
   def build_payload(self) -> tuple[discord.Embed, list[discord.File]]:
@@ -1184,7 +1153,7 @@ class MuseumView(discord.ui.View):
   def __init__(
       self, cog, user_id: int, player: dict, display_name: str = "Curator"
   ):
-    super().__init__(timeout=300)
+    super().__init__(timeout=900)
     self.cog = cog
     self.uid = str(user_id)
     self.player = player
@@ -1306,7 +1275,7 @@ class MuseumView(discord.ui.View):
 class MuseumShopView(discord.ui.View):
 
   def __init__(self, cog, user_id: int, player: dict):
-    super().__init__(timeout=300)
+    super().__init__(timeout=900)
     self.cog = cog
     self.uid = str(user_id)
     self.player = player
@@ -1564,7 +1533,7 @@ class MuseumIndexView(discord.ui.View):
   ]
 
   def __init__(self, cog, user_id: int):
-    super().__init__(timeout=600)
+    super().__init__(timeout=900)
     self.cog = cog
     self.uid = str(user_id)
     self.cat_key = "characters"
@@ -2061,7 +2030,7 @@ class AchievementsView(discord.ui.View):
       unlocked_ids: list[str],
       equipped_title: str | None,
   ):
-    super().__init__(timeout=300)
+    super().__init__(timeout=900)
     self.uid = str(user_id)
     self.unlocked = set(unlocked_ids or [])
     self.equipped_title = equipped_title
@@ -2097,7 +2066,7 @@ class TeamView(discord.ui.View):
       player: dict,
       display_name: str = "Curator",
   ):
-    super().__init__(timeout=300)
+    super().__init__(timeout=900)
     self.cog = cog
     self.uid = str(user_id)
     self.player = player
