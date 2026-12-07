@@ -1311,7 +1311,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 651289,
+    "coins": 634169,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
@@ -1357,7 +1357,7 @@
       "Lucilla": 2,
       "Cerydra": 1,
       "OriginiteTypeII": 1,
-      "Verina": 1,
+      "Verina": 2,
       "Jiaoqiu": 1,
       "Wanderer's Troupe": 2,
       "Brant": 2,
@@ -1378,7 +1378,6 @@
       "Aemeath": 2,
       "Augusta": 2,
       "The Widsith": 2,
-      "Outpost Utility Pack": 2,
       "Admin Overflow Override": 1,
       "Chaotic Metal": 1,
       "OceansGift": 1,
@@ -1393,16 +1392,14 @@
       "Inert Salsotto": 2,
       "[Lunar] Decrescent": 1,
       "Whereabouts Should Dreams Rest": 2,
-      "Phoebe": 2,
       "Black Swan": 1,
       "Flaming Clawprint": 1,
       "Colors for Tomorrow": 1,
       "Sacrificer's Staff": 1,
       "an-instant-before-a-gaze-full": 2,
       "LuminousHymn": 1,
-      "[Identity] Inflection": 1,
+      "[Identity] Inflection": 2,
       "Jing Yuan": 1,
-      "Welt": 2,
       "Lily": 1,
       "RadiantDawn": 1,
       "Staff of the Scarlet Sands": 1,
@@ -1411,7 +1408,6 @@
       "Ruan Mei": 1,
       "Scott Outpost Issue A": 1,
       "Longevous Disciple": 1,
-      "New Eridu Patrol Disc": 2,
       "Talking Stick": 2,
       "Hailstorm Shrine": 1,
       "Polar Metal": 2,
@@ -1430,9 +1426,8 @@
       "Finale of the Deep": 1,
       "Aventurine • Waveflair": 1,
       "Wine and Song": 1,
-      "Past and Future": 2,
       "Lumi": 2,
-      "Jinhsi": 1,
+      "Jinhsi": 2,
       "Golden Frostbound Oath": 1,
       "The Wondrous BananAmusement Park": 1,
       "Lucy": 2,
@@ -1538,7 +1533,6 @@
       "GuardianPistols": 1,
       "Raven Bow": 1,
       "Zanshin Herb Case": 1,
-      "Aalto": 2,
       "Valley IV Survey Set": 1,
       "Mortenax Blade - Reforged in hellfire": 1,
       "Metanukimorphosis": 1,
@@ -1547,7 +1541,16 @@
       "Sacrificial Sword": 1,
       "Blackcliff Longsword": 1,
       "Originium Pulse Array": 1,
-      "Fugue": 1
+      "Fugue": 1,
+      "Six Shooter": 1,
+      "Prisoner in Deep Confinement": 1,
+      "King of the Summit": 1,
+      "Windward Pilgrimage": 1,
+      "Camellya": 1,
+      "Clannibal": 1,
+      "Precious Fossilized Core": 1,
+      "Qingming Birdcage": 1,
+      "sundered-prince": 1
     },
     "completed": [
       "Into the Unreachable Veil",
@@ -1640,7 +1643,13 @@
       "Yanqing",
       "Mourning Aix Sonata",
       "Xiangliyao",
-      "Iuno"
+      "Iuno",
+      "Phoebe",
+      "Aalto",
+      "Past and Future",
+      "Welt",
+      "New Eridu Patrol Disc",
+      "Outpost Utility Pack"
     ],
     "displayed": [
       "Into the Unreachable Veil",
@@ -1701,7 +1710,7 @@
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 681
+        "astral_pulls": 731
       },
       "claimed": []
     }
