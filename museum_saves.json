@@ -1311,7 +1311,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 883639,
+    "coins": 883189,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
@@ -1386,7 +1386,8 @@
       "Brant": 1,
       "Joyau Dore": 1,
       "Reforged in Hellfire": 1,
-      "Noblesse Oblige": 1
+      "Noblesse Oblige": 1,
+      "Qiuyuan": 1
     },
     "completed": [
       "Into the Unreachable Veil",
@@ -1425,8 +1426,8 @@
       "fissure_beacon": 3
     },
     "achievements": [
-      "first_restoration",
       "novice_curator",
+      "first_restoration",
       "tycoon_10k"
     ],
     "equipped_title": "Curator",
@@ -1434,7 +1435,7 @@
     "dig_start": "2026-12-07T05:54:25.358052",
     "expeditions_claimed": 1,
     "stones_cracked": 2,
-    "pity": 1,
+    "pity": 2,
     "streak": 0,
     "daily_streak": 0,
     "last_daily": null,
@@ -1454,7 +1455,7 @@
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 30
+        "astral_pulls": 31
       },
       "claimed": []
     }
