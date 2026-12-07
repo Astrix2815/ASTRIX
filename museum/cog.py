@@ -429,6 +429,7 @@ def _default_registry() -> tuple[dict[str, dict], list[dict]]:
 class MuseumGame(commands.Cog):
 
   def __init__(self, bot: commands.Bot):
+    globals()["discord"] = discord
     self.bot = bot
     self.save_file = "museum_saves.json"
     self.storage = SaveStorage(self.save_file)
@@ -1142,7 +1143,7 @@ class MuseumGame(commands.Cog):
         max(
             0.0,
             float(base_weights.get(t, TIER_CONFIG[t]["weight"]))
-            - (
+            * (
                 safe_luck
                 if t in ("Rare", "Epic", "Legendary", "Mythic")
                 else 1.0
@@ -3143,4 +3144,5 @@ class MuseumGame(commands.Cog):
 
 
 async def setup(bot: commands.Bot):
+  globals()["discord"] = discord
   await bot.add_cog(MuseumGame(bot))
