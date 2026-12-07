@@ -5,6 +5,7 @@ import re
 import time
 import unicodedata
 from urllib.parse import unquote
+from aiohttp import web
 import discord
 from discord.ext import commands
 
@@ -803,11 +804,28 @@ async def secret_cmd(ctx: commands.Context):
     )
 
 
+async def _start_health_server():
+  port = int(os.getenv("PORT", "10000"))
+  app = web.Application()
+
+  async def health(request):
+    return web.Response(text="OK")
+
+  app.router.add_get("/", health)
+  app.router.add_get("/health", health)
+  runner = web.AppRunner(app)
+  await runner.setup()
+  site = web.TCPSite(runner, "0.0.0.0", port)
+  await site.start()
+  print(f"[Health Server] Listening on 0.0.0.0:{port}")
+
+
 async def main():
   if not TOKEN:
     raise RuntimeError(
         "Missing bot token. Set DISCORD_TOKEN or BOT_TOKEN environment variable."
     )
+  await _start_health_server()
   async with bot:
     if MUSEUM_EXTENSION:
       try:
