@@ -338,6 +338,7 @@ class ExtraMuseumCommands(commands.Cog):
     cog = self._get_museum()
     if not cog:
       return await ctx.send("❌ Museum module is not loaded yet.")
+    await ctx.defer()
     cog._sync_character_registry()
     data = cog._load_saves()
     player = cog._get_player(str(ctx.author.id), data)
@@ -347,7 +348,10 @@ class ExtraMuseumCommands(commands.Cog):
         player,
         display_name=ctx.author.display_name,
     )
-    embed, files = view.build_payload(player=player)
+    if hasattr(view, "build_payload_async"):
+      embed, files = await view.build_payload_async(player=player)
+    else:
+      embed, files = view.build_payload(player=player)
     await ctx.send(embed=embed, files=files, view=view)
 
   @team_cmd.command(
