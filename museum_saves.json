@@ -1311,7 +1311,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 483069,
+    "coins": 465949,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
@@ -1355,7 +1355,6 @@
       "Cerydra": 2,
       "OriginiteTypeII": 1,
       "Jiaoqiu": 1,
-      "Wanderer's Troupe": 2,
       "Brant": 2,
       "Joyau Dore": 1,
       "Reforged in Hellfire": 2,
@@ -1410,7 +1409,7 @@
       "Golden Frostbound Oath": 1,
       "The Wondrous BananAmusement Park": 2,
       "Gate of Babylon": 1,
-      "AgesOfHarvest": 1,
+      "AgesOfHarvest": 2,
       "Dodoco Tales": 1,
       "Evanescia - Until the Flowers Bloom Again": 1,
       "white-night-nova": 1,
@@ -1429,8 +1428,7 @@
       "Arcadia of Woven Dreams": 1,
       "Watchmaker, Master of Dream Machinations": 1,
       "To Evernight's Stars": 1,
-      "Viridescent Venerer": 2,
-      "Steam Oven": 1,
+      "Steam Oven": 2,
       "Former-Finery": 1,
       "The Dockhand's Assistant": 1,
       "Ashveil's Signature Light Cone": 2,
@@ -1523,7 +1521,7 @@
       "Precious Fossilized Core": 2,
       "Qingming Birdcage": 1,
       "sundered-prince": 1,
-      "Surf's Up": 1,
+      "Surf's Up": 2,
       "umbra-of-frigid-eventide": 1,
       "DefiersThorn": 1,
       "World-Remaking Deliverer": 1,
@@ -1539,7 +1537,7 @@
       "DaybreakersSpine": 1,
       "Reforged Remembrance": 1,
       "Vermillion Hereafter": 1,
-      "Neon Fantasies": 1,
+      "Neon Fantasies": 2,
       "Subspace ASC Center": 2,
       "A Thankless Coronation": 1,
       "Symphonist of Scents": 1,
@@ -1635,7 +1633,7 @@
       "Blackcliff Slasher": 1,
       "Winter's Heavy Heart": 1,
       "Ring of Yaxche": 1,
-      "Vanguard Striker Disc": 1,
+      "Vanguard Striker Disc": 2,
       "Marcato Desire": 1,
       "Anaxa": 1,
       "Giant Tree of Rapt Brooding": 1,
@@ -1643,7 +1641,18 @@
       "Heartstring Nocturne": 1,
       "Azurelight": 1,
       "Sparxie": 1,
-      "Endfield Command Core": 1
+      "Endfield Command Core": 1,
+      "Time Woven Into Gold": 1,
+      "Archaic Petra": 1,
+      "junction-point": 1,
+      "TyroRectifier": 1,
+      "Phainon": 1,
+      "Ancient-Canal": 1,
+      "The First Great Magic": 1,
+      "postop-conversation-full": 1,
+      "Sierra Gale": 1,
+      "the-day-the-cosmos-fell-full": 1,
+      "texture-of-memories-full": 1
     },
     "completed": [
       "Into the Unreachable Veil",
@@ -1772,7 +1781,9 @@
       "Crimson Moon's Semblance",
       "Poet of Mourning Collapse",
       "Inert Salsotto",
-      "Long Road Leads Home"
+      "Long Road Leads Home",
+      "Viridescent Venerer",
+      "Wanderer's Troupe"
     ],
     "displayed": [
       "Into the Unreachable Veil",
@@ -1816,7 +1827,7 @@
     "dig_start": "2026-12-07T05:54:25.358052",
     "expeditions_claimed": 1,
     "stones_cracked": 2,
-    "pity": 1,
+    "pity": 0,
     "streak": 0,
     "daily_streak": 0,
     "last_daily": null,
@@ -1834,7 +1845,7 @@
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 1191
+        "astral_pulls": 1241
       },
       "claimed": []
     }
