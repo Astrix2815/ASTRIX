@@ -1311,7 +1311,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 787389,
+    "coins": 787019,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
@@ -1330,7 +1330,6 @@
       "A Dream Scented in Wheat": 1,
       "trend-of-the-universal-market-full": 1,
       "Texture of Memories": 1,
-      "sleep-like-the-dead-full": 2,
       "Good Night and Sleep Well": 1,
       "today-is-another-peaceful-day-full": 1,
       "Havoc Eclipse": 1,
@@ -1368,13 +1367,11 @@
       "Fallacy of No Return Sonata": 2,
       "Cantarella": 2,
       "Jiyan": 1,
-      "Verina": 2,
       "Jiaoqiu": 2,
       "Wanderer's Troupe": 2,
-      "Insulated Hazard Suit": 2,
       "Brant": 2,
       "Joyau Dore": 2,
-      "Reforged in Hellfire": 1,
+      "Reforged in Hellfire": 2,
       "Qiuyuan": 1,
       "Rust-Belt Salvage Gear": 1,
       "Belobog Heavy Core": 1,
@@ -1478,7 +1475,7 @@
       "a-secret-vow-full": 2,
       "The Unforged": 1,
       "Feilian Beringal Sonata": 1,
-      "Yanqing": 1,
+      "Yanqing": 2,
       "Aegis Protocol Gear": 1,
       "The Finale of a Lie": 1,
       "Sanhua": 2,
@@ -1490,7 +1487,7 @@
       "Rin": 1,
       "On the Fall of an Aeon": 1,
       "Rappa": 1,
-      "Sigrika": 1,
+      "Sigrika": 2,
       "Mortenax Blade - Reforged in hellfire": 1,
       "Baizhi": 1,
       "Dreamless Sonata": 1,
@@ -1501,7 +1498,9 @@
       "Puzzle Sphere": 1,
       "Encore": 1,
       "Twelve-Questions": 1,
-      "Lucy": 1
+      "Lucy": 1,
+      "Rebecca": 1,
+      "Soul Rock": 1
     },
     "completed": [
       "Into the Unreachable Veil",
@@ -1530,7 +1529,10 @@
       "Section 6 Tactical Chip",
       "river-flows-in-spring-full",
       "What Is Real?",
-      "Sixth Street Custom II"
+      "Sixth Street Custom II",
+      "Insulated Hazard Suit",
+      "sleep-like-the-dead-full",
+      "Verina"
     ],
     "displayed": [
       "Into the Unreachable Veil",
@@ -1562,17 +1564,18 @@
       "fissure_beacon": 3
     },
     "achievements": [
-      "tycoon_10k",
       "collector_10",
+      "tycoon_10k",
       "novice_curator",
-      "first_restoration"
+      "first_restoration",
+      "collector_30"
     ],
     "equipped_title": "Curator",
     "expedition_end": "2026-12-07T05:54:25.358052",
     "dig_start": "2026-12-07T05:54:25.358052",
     "expeditions_claimed": 1,
     "stones_cracked": 2,
-    "pity": 2,
+    "pity": 6,
     "streak": 0,
     "daily_streak": 0,
     "last_daily": null,
@@ -1592,7 +1595,7 @@
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 282
+        "astral_pulls": 292
       },
       "claimed": []
     }
