@@ -617,7 +617,9 @@ class HelpMenuView(discord.ui.View):
               "• Run `a start` once to create your profile & claim your"
               " **Starter Gift**.\n"
               "• Run `a daily` every 24h (keeps your streak bonus) and `a vote`"
-              " every 12h for free Coins, Astral Shards & Supply Crates."
+              " every 12h for free Coins, Astral Shards & Supply Crates.\n"
+              "• Check `a q` (`a q claim`) to finish & claim quick Daily"
+              " Quests."
           ),
           inline=False,
       )
@@ -637,7 +639,8 @@ class HelpMenuView(discord.ui.View):
           name="3️⃣ Step 3: Display Relics & Build Synergy (`a museum`)",
           value=(
               "• Collecting **3/3 fragments** automatically restores a relic"
-              " (check `a inv` or `a progress` / `a pro`).\n"
+              " (check `a inv`, `a unlock` / `a u`, or `a progress` / `a"
+              " pro`).\n"
               "• Open `a museum` and click **✨ Auto Curate** (or `a museum"
               " auto`) to place your highest-rarity relics onto pedestals.\n"
               "• Mix relics from different games to trigger **Multiverse"
@@ -675,8 +678,8 @@ class HelpMenuView(discord.ui.View):
       )
       embed.set_footer(
           text=(
-              "Recommended Routine: a daily -> a claim -> a dig -> a museum -> a"
-              " team"
+              "Recommended Routine: a daily -> a q claim -> a claim -> a dig ->"
+              " a museum -> a team"
           )
       )
       return embed
@@ -698,6 +701,8 @@ class HelpMenuView(discord.ui.View):
           value=(
               "• `a profile` / `a p` / `/profile` — View your Curator Profile,"
               " stats, team & Geodes\n"
+              "• `a unlock` / `a u` / `/unlock` — View unlocked characters &"
+              " weapons and shard progress\n"
               "• `a start` / `/start` — Create profile & claim Starter Gift\n"
               "• `a dig` / `/dig` — Start an expedition (up to 24h AFK)\n"
               "• `a claim` / `/claim` — Collect Coins, fragments & Geode"
@@ -733,8 +738,10 @@ class HelpMenuView(discord.ui.View):
           inline=False,
       )
       embed.add_field(
-          name="🏅 Titles, Rankings, Daily & Utilities",
+          name="🏅 Quests, Titles, Rankings & Utilities",
           value=(
+              "• `a q` / `a quests` / `/quest` (`a q claim`) — View & claim"
+              " Daily Quests\n"
               "• `a achievements` / `a ach` / `a titles` — Unlock milestones &"
               " equip Titles for Luck/Coin buffs\n"
               "• `a title <name>` — Equip an unlocked Title\n"
@@ -745,7 +752,9 @@ class HelpMenuView(discord.ui.View):
               "• `a cooldowns` / `a cd` / `/cooldowns` — View active events &"
               " cooldown timers\n"
               "• `a daily` / `/daily` — Claim daily rewards & streak bonus\n"
-              "• `a vote` / `/vote` — Vote & claim rewards (12h cooldown)"
+              "• `a vote` / `/vote` — Vote & claim rewards (12h cooldown)\n"
+              "• `a alias` (`set` / `del` / `list`) — Custom server command"
+              " shortcuts"
           ),
           inline=False,
       )
@@ -767,11 +776,12 @@ class HelpMenuView(discord.ui.View):
     embed.add_field(
         name="🏛️ Multiverse Museum, Pulls & Archaeological Events",
         value=(
-            "`a profile` (`a p`) • `a start` • `a dig` • `a claim` • `a"
-            " museum` • `a team` (`equip` / `unequip`) • `a shop` • `a"
-            " pull` (`shards`) • `a event`\n`a crack` • `a index` • `a"
-            " progress` (`a pro`) • `a inv` • `a ach` • `a title` • `a top`"
-            " • `a bal` • `a cd` • `a daily` • `a vote`"
+            "`a profile` (`a p`) • `a unlock` (`a u`) • `a start` • `a dig`"
+            " • `a claim` • `a museum` • `a team` (`equip` / `unequip`) • `a"
+            " shop` • `a pull` (`shards`) • `a event`\n`a crack` • `a"
+            " index` • `a progress` (`a pro`) • `a inv` • `a q` • `a ach`"
+            " • `a title` • `a top` • `a bal` • `a cd` • `a daily` • `a"
+            " vote` • `a alias`"
         ),
         inline=False,
     )
@@ -779,8 +789,8 @@ class HelpMenuView(discord.ui.View):
         name="📖 Quick Start Order",
         value=(
             "`a start` ➡️ `a dig` ➡️ *(wait)* ➡️ `a claim` ➡️ `a museum` ➡️ `a"
-            " team` (`equip`) ➡️ `a pull` / `a crack`\nClick **How to Play**"
-            " below for the full gameplay loop."
+            " team` (`equip`) ➡️ `a pull` / `a crack` ➡️ `a q claim`\nClick"
+            " **How to Play** below for the full gameplay loop."
         ),
         inline=False,
     )
