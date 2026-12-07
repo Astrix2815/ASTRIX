@@ -1993,9 +1993,46 @@ class TeamView(discord.ui.View):
         emoji="🔄",
         row=3,
     )
-    guide_btn.callback = self.btn_guide
-    clear_btn.callback = self.btn_clear
-    refresh_btn.callback = self.btn_refresh
+
+    async def _on_guide(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      msg = (
+          "**Team Quick Guide**\n"
+          "• Use dropdown 1 to pick **Slot 1–4**, dropdown 2 to equip a"
+          " character, dropdown 3 to equip an armament.\n"
+          "• **Clear Team**: clear all slots & armaments.\n"
+          "• CLI shortcuts: `a team set <slot> <character>` • `a team clear`."
+      )
+      if interaction.response.is_done():
+        await interaction.followup.send(msg, ephemeral=True)
+      else:
+        await interaction.response.send_message(msg, ephemeral=True)
+
+    async def _on_clear(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      await self._safe_defer(interaction)
+      data = self.cog._load_saves()
+      player = self.cog._get_player(self.uid, data)
+      player["team"] = []
+      player["equipped_armaments"] = {}
+      self.player = player
+      await self.cog._save_data(data)
+      emb, fls = await self.build_payload_async(player=player)
+      await self._apply_message_update(interaction, emb, fls)
+
+    async def _on_refresh(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      await self._safe_defer(interaction)
+      player = self._refresh_player()
+      emb, fls = await self.build_payload_async(player=player)
+      await self._apply_message_update(interaction, emb, fls)
+
+    guide_btn.callback = _on_guide
+    clear_btn.callback = _on_clear
+    refresh_btn.callback = _on_refresh
     self.add_item(guide_btn)
     self.add_item(clear_btn)
     self.add_item(refresh_btn)
@@ -2130,46 +2167,3 @@ class TeamView(discord.ui.View):
 
     self._rebuild_controls()
     return embed, files
-
-  async def btn_guide(
-      self, interaction: discord.Interaction, button: discord.ui.Button
-  ):
-    if not await self._check_owner(interaction):
-      return
-    msg = (
-        "**Team Guide**\n"
-        "• Dropdown 1: Choose **Slot 1–4**\n"
-        "• Dropdown 2: Equip or clear character\n"
-        "• Dropdown 3: Equip or unequip Armament\n"
-        "• **Clear Team**: Clear team & Armament back to 4 empty slots"
-    )
-    if interaction.response.is_done():
-      await interaction.followup.send(msg, ephemeral=True)
-    else:
-      await interaction.response.send_message(msg, ephemeral=True)
-
-  async def btn_clear(
-      self, interaction: discord.Interaction, button: discord.ui.Button
-  ):
-    if not await self._check_owner(interaction):
-      return
-    await self._safe_defer(interaction)
-    data = self.cog._load_saves()
-    player = self.cog._get_player(self.uid, data)
-    player["team"] = []
-    player["equipped_armaments"] = {}
-    self.player = player
-    self._rebuild_controls()
-    await self.cog._save_data(data)
-    emb, fls = await self.build_payload_async(player=player)
-    await self._apply_message_update(interaction, emb, fls)
-
-  async def btn_refresh(
-      self, interaction: discord.Interaction, button: discord.ui.Button
-  ):
-    if not await self._check_owner(interaction):
-      return
-    await self._safe_defer(interaction)
-    player = self._refresh_player()
-    emb, fls = await self.build_payload_async(player=player)
-    await self._apply_message_update(interaction, emb, fls)
