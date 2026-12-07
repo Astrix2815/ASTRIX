@@ -2137,11 +2137,11 @@ class TeamView(discord.ui.View):
     if not await self._check_owner(interaction):
       return
     msg = (
-        "**Team Quick Guide**\n"
-        "• Use dropdown 1 to pick **Slot 1–4**, dropdown 2 to equip a"
-        " character, dropdown 3 to equip an armament.\n"
-        "• **Clear Team**: clear team & armaments back to 4 empty slots.\n"
-        "• CLI shortcuts: `a team set <slot> <character>` • `a team clear`."
+        "**Team Guide**\n"
+        "• Dropdown 1: Choose **Slot 1–4**\n"
+        "• Dropdown 2: Equip or clear character\n"
+        "• Dropdown 3: Equip or unequip Armament\n"
+        "• **Clear Team**: Clear team & Armament back to 4 empty slots"
     )
     if interaction.response.is_done():
       await interaction.followup.send(msg, ephemeral=True)
