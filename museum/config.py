@@ -10,6 +10,74 @@ TIER_CONFIG = {
     "Mythic": {"emoji": "🔴", "weight": 2.5, "value_bonus": 5.0},
 }
 
+SHARD_CURRENCY = {
+    "key": "astral_shards",
+    "name": "Astral Shards",
+    "emoji": "💠",
+    "dig_drop_chance": 0.14,
+    "dig_min": 1,
+    "dig_max": 2,
+    "geode_drop_chance": 0.25,
+    "geode_min": 1,
+    "geode_max": 3,
+}
+
+PULL_CONFIG = {
+    "coins": {
+        "single": 450,
+        "ten": 4050,  # ~9x giá 1 pull
+        "tier_weights": {
+            "Common": 52.0,
+            "Rare": 26.5,
+            "Epic": 13.0,
+            "Legendary": 6.5,
+            "Mythic": 2.0,
+        },
+        "character_boost": 1.0,
+        "armament_boost": 1.0,
+    },
+    "shards": {
+        "single": 6,
+        "ten": 54,  # ~9x giá 1 pull
+        "tier_weights": {
+            "Common": 42.0,
+            "Rare": 27.0,
+            "Epic": 17.5,
+            "Legendary": 9.8,
+            "Mythic": 3.7,
+        },
+        "character_boost": 1.25,
+        "armament_boost": 1.25,
+    },
+}
+
+DAILY_QUESTS = [
+    {
+        "id": "claim_expedition",
+        "name": "Field Claim",
+        "desc": "Claim expedition rewards 1 time.",
+        "target": 1,
+        "reward_coins": 600,
+        "reward_shards": 2,
+    },
+    {
+        "id": "dig_or_geode",
+        "name": "Relic Excavation",
+        "desc": "Excavate or crack geodes 3 times.",
+        "target": 3,
+        "reward_coins": 800,
+        "reward_shards": 3,
+    },
+    {
+        "id": "astral_pulls",
+        "name": "Astral Pulls",
+        "desc": "Perform 10 pulls in total.",
+        "target": 10,
+        "reward_coins": 1000,
+        "reward_shards": 4,
+    },
+]
+
 GEODE_STONES = {
     "rough": {
         "name": "Rough Geode Stone",
