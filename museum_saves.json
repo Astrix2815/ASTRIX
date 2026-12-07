@@ -1311,7 +1311,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 598789,
+    "coins": 581579,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
@@ -1331,7 +1331,7 @@
       "Texture of Memories": 1,
       "Good Night and Sleep Well": 1,
       "today-is-another-peaceful-day-full": 1,
-      "Havoc Eclipse": 1,
+      "Havoc Eclipse": 2,
       "Why Does the Ocean Sing": 1,
       "Race to the Horizon": 1,
       "I Am As You Behold": 1,
@@ -1372,7 +1372,7 @@
       "Blackcliff Longsword": 1,
       "Gauntlets21D": 1,
       "its-showtime-full": 1,
-      "Watchmaker, Master of Dream Machinations": 1,
+      "Watchmaker, Master of Dream Machinations": 2,
       "Phainon": 1,
       "Phrolova": 2,
       "Smelter Forge Gauntlets": 1,
@@ -1417,7 +1417,7 @@
       "Inferno Metal": 2,
       "Gusts of Welkin": 2,
       "Desert Pavilion Chronicle": 1,
-      "Incessant Rain": 1,
+      "Incessant Rain": 2,
       "Clash of Kings": 1,
       "HollowMirage": 1,
       "Proto Punk": 2,
@@ -1466,7 +1466,6 @@
       "Kagura's Verity": 1,
       "Cashflow Supervision": 1,
       "SpectralTrigger": 1,
-      "Lynae": 2,
       "Augment": 1,
       "Detonation-Unit": 1,
       "Fortmaker": 1,
@@ -1503,7 +1502,6 @@
       "Starlight Engine": 1,
       "Snow-Tombed Starsilver": 1,
       "Tusks of Fury": 1,
-      "Remembrance": 2,
       "Ancient-Canal": 1,
       "Shimenawa's Reminiscence": 1,
       "Midnight Veil": 2,
@@ -1537,7 +1535,7 @@
       "past-and-future-full": 1,
       "Azurelight": 1,
       "brighter-than-the-sun-full": 1,
-      "Amphoreus, The Eternal Land": 1,
+      "Amphoreus, The Eternal Land": 2,
       "The Ashblazing Grand Duke": 1,
       "CelestialSpiral": 1,
       "CometFlare": 1,
@@ -1556,7 +1554,7 @@
       "Kumokiri": 1,
       "TyroBroadblade": 1,
       "Frostfall Sickle": 1,
-      "A Teaspoon of Transcendence": 1,
+      "A Teaspoon of Transcendence": 2,
       "an-instant-before-a-gaze-full": 1,
       "Aquila Favonia": 1,
       "UnflickeringValor": 1,
@@ -1567,12 +1565,11 @@
       "[Reverb] Mark I": 1,
       "Flowing Nightglow": 1,
       "Long Road Leads Home": 1,
-      "Originium Resonance Matrix": 1,
+      "Originium Resonance Matrix": 2,
       "Hero of Triumphant Song": 1,
       "Discord": 1,
       "Rin Tohsaka": 1,
       "FirstlightsHerald": 1,
-      "Zani": 1,
       "lone-barge": 1,
       "Mountain-Bracing Bolt": 1,
       "Half-Sugar Bunny": 1,
@@ -1582,7 +1579,16 @@
       "glorious-memory": 1,
       "Hollow Resonator Disc": 1,
       "Silver Wolf LV.999 - Welcome to the Cosmic City": 1,
-      "RectifierOfNight": 1
+      "RectifierOfNight": 1,
+      "Heart of Depth": 1,
+      "Excalibur's Radiance": 1,
+      "Steam Oven": 1,
+      "Cauldron of Clarity": 1,
+      "Valley IV Survey Set": 1,
+      "junction-point": 1,
+      "Seer's Jade Ledger": 1,
+      "Aglaea": 1,
+      "Jade Vista": 1
     },
     "completed": [
       "Into the Unreachable Veil",
@@ -1687,7 +1693,10 @@
       "Rover",
       "Mornye",
       "Iuno",
-      "Welt"
+      "Welt",
+      "Remembrance",
+      "Zani",
+      "Lynae"
     ],
     "displayed": [
       "Into the Unreachable Veil",
@@ -1752,7 +1761,7 @@
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 832
+        "astral_pulls": 882
       },
       "claimed": []
     }
