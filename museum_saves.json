@@ -1311,7 +1311,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 668949,
+    "coins": 651289,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
@@ -1320,7 +1320,7 @@
       "Serpent Spine": 1,
       "Life Should Be Cast to Flames": 2,
       "Tome of the Eternal Flow": 1,
-      "Rutilant Arena": 1,
+      "Rutilant Arena": 2,
       "Sailing Towards A Second Life": 1,
       "river-flows-in-spring-full": 2,
       "Poet of Mourning Collapse": 2,
@@ -1444,7 +1444,6 @@
       "CosmicRipples": 1,
       "Finishing-Call": 1,
       "Thrilling Tales of Dragon Slayers": 1,
-      "Iuno": 2,
       "Gladiator's Finale": 1,
       "Gest of the Mighty Wolf": 1,
       "StellarSymphony": 2,
@@ -1466,7 +1465,6 @@
       "Shadowed by Night": 1,
       "Mortefi": 2,
       "Luukherssen": 2,
-      "Xiangliyao": 2,
       "Aeon ★ Aha": 1,
       "Puzzle Sphere": 1,
       "SomnoireAnchor": 1,
@@ -1475,7 +1473,7 @@
       "Frostbreath": 1,
       "This Love, Forever": 1,
       "on-the-fall-of-an-aeon-full": 1,
-      "Lingyang": 1,
+      "Lingyang": 2,
       "OBJ-Edge-of-Lightness": 1,
       "Mushy Shroomy's Adventures": 1,
       "Prototype Crescent": 1,
@@ -1486,7 +1484,7 @@
       "A Grounded Ascent": 2,
       "Whiteblind": 1,
       "Epoch Etched in Golden Blood": 1,
-      "Diviner of Distant Reach": 1,
+      "Diviner of Distant Reach": 2,
       "Cauldron of Clarity": 1,
       "dessert-moment": 1,
       "Debate Club": 1,
@@ -1494,7 +1492,7 @@
       "Everlasting Moonglow": 2,
       "Holiday Thermae Escapade": 1,
       "GuardianRectifier": 1,
-      "Taoqi": 1,
+      "Taoqi": 2,
       "Twelve-Questions": 1,
       "Valiant": 1,
       "Ever-Glorious Magical Girl": 1,
@@ -1532,7 +1530,24 @@
       "Acheron": 1,
       "EndlessCollapse": 1,
       "Mappa Mare": 1,
-      "Cordis Germina": 1
+      "Cordis Germina": 1,
+      "Archer": 1,
+      "Victory In a Blink": 1,
+      "what-is-real-full": 1,
+      "Warrior Goddess of Sun and Thunder": 1,
+      "GuardianPistols": 1,
+      "Raven Bow": 1,
+      "Zanshin Herb Case": 1,
+      "Aalto": 2,
+      "Valley IV Survey Set": 1,
+      "Mortenax Blade - Reforged in hellfire": 1,
+      "Metanukimorphosis": 1,
+      "Woodpecker Electro": 1,
+      "Roaring Ride": 1,
+      "Sacrificial Sword": 1,
+      "Blackcliff Longsword": 1,
+      "Originium Pulse Array": 1,
+      "Fugue": 1
     },
     "completed": [
       "Into the Unreachable Veil",
@@ -1623,7 +1638,9 @@
       "Izumo Gensei and Takama Divine Realm",
       "Suisui",
       "Yanqing",
-      "Mourning Aix Sonata"
+      "Mourning Aix Sonata",
+      "Xiangliyao",
+      "Iuno"
     ],
     "displayed": [
       "Into the Unreachable Veil",
@@ -1666,7 +1683,7 @@
     "dig_start": "2026-12-07T05:54:25.358052",
     "expeditions_claimed": 1,
     "stones_cracked": 2,
-    "pity": 1,
+    "pity": 0,
     "streak": 0,
     "daily_streak": 0,
     "last_daily": null,
@@ -1684,7 +1701,7 @@
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 631
+        "astral_pulls": 681
       },
       "claimed": []
     }
