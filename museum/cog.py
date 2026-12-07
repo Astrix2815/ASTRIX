@@ -14,7 +14,10 @@ from museum.config import (
     ACHIEVEMENT_MAP,
     ACHIEVEMENTS,
     AUTO_EVENT_NAMES,
+    DAILY_QUESTS,
     GEODE_STONES,
+    PULL_CONFIG,
+    SHARD_CURRENCY,
     SHOP_ITEMS,
     TIER_CONFIG,
     TIER_ORDER,
@@ -426,11 +429,38 @@ class MuseumGame(commands.Cog):
     data = self._load_saves()
     return self._alias_cache if isinstance(self._alias_cache, dict) else {}
 
+  def _shard_key(self) -> str:
+    return SHARD_CURRENCY.get("key", "astral_shards")
+
+  def _ensure_daily_quests(self, player: dict) -> dict:
+    today_str = datetime.now().date().isoformat()
+    dq = player.get("daily_quests")
+    if not isinstance(dq, dict) or dq.get("date") != today_str:
+      dq = {
+          "date": today_str,
+          "progress": {q["id"]: 0 for q in DAILY_QUESTS},
+          "claimed": [],
+      }
+      player["daily_quests"] = dq
+    dq.setdefault("progress", {})
+    dq.setdefault("claimed", [])
+    for q in DAILY_QUESTS:
+      dq["progress"].setdefault(q["id"], 0)
+    return dq
+
+  def _add_quest_progress(self, player: dict, quest_id: str, amount: int = 1):
+    if amount <= 0:
+      return
+    dq = self._ensure_daily_quests(player)
+    dq["progress"][quest_id] = dq["progress"].get(quest_id, 0) + int(amount)
+
   def _get_player(self, uid: str, data: dict) -> dict:
+    shard_k = self._shard_key()
     if uid not in data or not isinstance(data[uid], dict):
       data[uid] = {
           "started": False,
           "coins": 500,
+          shard_k: 0,
           "museum_lv": 1,
           "dig_lv": 1,
           "fragments": {},
@@ -457,6 +487,7 @@ class MuseumGame(commands.Cog):
       }
     p = data[uid]
     p.setdefault("coins", 500)
+    p.setdefault(shard_k, 0)
     p.setdefault("museum_lv", 1)
     p.setdefault("dig_lv", 1)
     p.setdefault("fragments", {})
@@ -473,6 +504,7 @@ class MuseumGame(commands.Cog):
     p.setdefault("expeditions_claimed", 0)
     p.setdefault("stones_cracked", 0)
     p.setdefault("pity", 0)
+    self._ensure_daily_quests(p)
 
     if p.get("streak") is None and p.get("daily_streak") is not None:
       p["streak"] = p["daily_streak"]
@@ -733,16 +765,36 @@ class MuseumGame(commands.Cog):
     player["achievements"] = list(unlocked)
     return newly
 
-  def _roll_item(self, luck_mult: float = 1.0, min_tier: str = "Common") -> str:
+  def _get_pull_cost(self, currency: str, count: int) -> int:
+    cur = "shards" if currency == "shards" else "coins"
+    cfg = PULL_CONFIG.get(cur, PULL_CONFIG["coins"])
+    single = int(cfg.get("single", 450 if cur == "coins" else 6))
+    ten = int(cfg.get("ten", single * 9))
+    tens, rem = divmod(max(1, int(count)), 10)
+    return tens * ten + rem * single
+
+  def _roll_item(
+      self,
+      luck_mult: float = 1.0,
+      min_tier: str = "Common",
+      currency: str = "coins",
+  ) -> str:
     self._refresh_tier_cache()
     min_idx = TIER_ORDER.index(min_tier) if min_tier in TIER_ORDER else 0
     allowed = TIER_ORDER[min_idx:]
     safe_luck = max(0.1, float(luck_mult))
+    cur_cfg = PULL_CONFIG.get(
+        "shards" if currency == "shards" else "coins", PULL_CONFIG["coins"]
+    )
+    base_weights = cur_cfg.get("tier_weights") or {
+        t: TIER_CONFIG[t]["weight"] for t in TIER_ORDER
+    }
+
     weights = [
         max(
             0.0,
-            float(TIER_CONFIG[t]["weight"])
-- (
+            float(base_weights.get(t, TIER_CONFIG[t]["weight"]))
+            * (
                 safe_luck
                 if t in ("Rare", "Epic", "Legendary", "Mythic")
                 else 1.0
@@ -754,29 +806,67 @@ class MuseumGame(commands.Cog):
       weights = [1.0 for _ in allowed]
     tier = random.choices(allowed, weights=weights, k=1)[0]
     pool = self._by_tier.get(tier) or self._all_pool_keys
+
+    if currency == "shards" and len(pool) > 1:
+      char_boost = float(cur_cfg.get("character_boost", 1.25))
+      arm_boost = float(cur_cfg.get("armament_boost", 1.25))
+      item_weights = []
+      for name in pool:
+        sec = str(self.artifact_pool.get(name, {}).get("section") or "").lower()
+        if sec in ARMAMENT_SECTIONS:
+          item_weights.append(arm_boost)
+        elif sec == "characters":
+          item_weights.append(char_boost)
+        else:
+          item_weights.append(1.0)
+      return random.choices(pool, weights=item_weights, k=1)[0]
+
     return random.choice(pool)
 
   async def run_supply_pull(
-      self, uid: str, count: int = 1, data: dict | None = None
+      self,
+      uid: str,
+      count: int = 1,
+      data: dict | None = None,
+      currency: str = "coins",
   ) -> dict:
     self._sync_character_registry()
     pull_count = max(1, min(100, int(count)))
-    cost = pull_count * PullBannerView.SINGLE_COST
+    cur_type = "shards" if str(currency).strip().lower() in ("shards", "shard", "astral_shards", "astral") else "coins"
+    shard_k = self._shard_key()
+    shard_label = SHARD_CURRENCY.get("name", "Astral Shards")
+    cost = self._get_pull_cost(cur_type, pull_count)
+
     if data is None:
       data = self._load_saves()
     player = self._get_player(uid, data)
     player["started"] = True
 
-    if player["coins"] < cost:
-      return {
-          "error": (
-              f"❌ Need **{cost:,} Coins** for **{pull_count}x** pull (Balance:"
-              f" **{player['coins']:,}**)."
-          ),
-          "player": player,
-      }
+    if cur_type == "shards":
+      bal = int(player.get(shard_k, 0))
+      if bal < cost:
+        return {
+            "error": (
+                f"❌ Need **{cost:,} {shard_label}** for **{pull_count}x**"
+                f" pull (Balance: **{bal:,}**)."
+            ),
+            "player": player,
+        }
+      player[shard_k] = bal - cost
+      unit_name = shard_label
+    else:
+      bal = int(player.get("coins", 0))
+      if bal < cost:
+        return {
+            "error": (
+                f"❌ Need **{cost:,} Coins** for **{pull_count}x** pull"
+                f" (Balance: **{bal:,}**)."
+            ),
+            "player": player,
+        }
+      player["coins"] = bal - cost
+      unit_name = "Coins"
 
-    player["coins"] -= cost
     ev = self._get_active_event(data)
     b_type, b_val = self._get_title_buff(player)
     team_buffs = self._get_team_buffs(player)
@@ -788,7 +878,7 @@ class MuseumGame(commands.Cog):
         + (0.15 if has_charm else 0.0)
         + float(team_buffs.get("luck_mult", 0.0))
     ) * (ev["multiplier"] if ev else 1.0)
-    dup_coins = 250 if has_ledger else 100
+    dup_coins = 90 if has_ledger else 40
 
     results = []
     pulled_entries: list[dict] = []
@@ -811,7 +901,7 @@ class MuseumGame(commands.Cog):
         pity = 0
       else:
         min_t = "Common"
-      item = self._roll_item(luck_mult, min_tier=min_t)
+      item = self._roll_item(luck_mult, min_tier=min_t, currency=cur_type)
       info = pool.get(item, {})
       r = info.get("rarity", "Common")
       if r in tier_counts:
@@ -869,6 +959,7 @@ class MuseumGame(commands.Cog):
 
     player["pity"] = pity
     player["coins"] = coins
+    self._add_quest_progress(player, "astral_pulls", pull_count)
 
     if unlocked_any:
       self._auto_curate_displays(player)
@@ -890,19 +981,23 @@ class MuseumGame(commands.Cog):
         results.append("🏺 " + ", ".join(unlocked_items[:20]))
 
     summary_lines = [
-        f"**x{pull_count}** (-{cost:,} Coins) • Pity:"
+        f"**x{pull_count}** (-{cost:,} {unit_name}) • Pity:"
         f" **{player['pity']}/{pity_cap}**"
     ]
     summary_lines.extend(results)
     if notes:
       summary_lines.extend(notes)
 
+    cur_bal_txt = (
+        f"{player.get(shard_k, 0):,} {shard_label}"
+        if cur_type == "shards"
+        else f"{player['coins']:,} Coins"
+    )
     embed = discord.Embed(
         title=f"📦 Astral Supply Crate x{pull_count}",
         description=(
-            f"Spent: **-{cost:,} Coins** • Pity:"
-            f" **{player['pity']}/{pity_cap}** • Balance:"
-            f" **{player['coins']:,} Coins**"
+            f"Spent: **{cost:,} {unit_name}** • Pity:"
+            f" **{player['pity']}/{pity_cap}** • Balance: **{cur_bal_txt}**"
         ),
         color=discord.Color.purple(),
     )
@@ -913,6 +1008,7 @@ class MuseumGame(commands.Cog):
     return {
         "count": pull_count,
         "cost": cost,
+        "currency": cur_type,
         "pity": player["pity"],
         "results": results,
         "entries": pulled_entries,
@@ -1158,9 +1254,11 @@ class MuseumGame(commands.Cog):
     self._sync_character_registry(force=True)
     data = self._load_saves()
     player = self._get_player(uid, data)
+    shard_k = self._shard_key()
 
     player["started"] = True
     player["coins"] += 999999
+    player[shard_k] = int(player.get(shard_k, 0)) + 500
     player["museum_lv"] = max(player["museum_lv"], 20)
     player["dig_lv"] = max(player["dig_lv"], 20)
     player["fragments"] = {}
@@ -1199,7 +1297,8 @@ class MuseumGame(commands.Cog):
         f"• **Shop Passes & Items:** Unlocked + 10x consumables\n"
         f"• **Museum & Excavation:** Lv.{player['museum_lv']} /"
         f" Lv.{player['dig_lv']}\n"
-        f"• **Balance:** {player['coins']:,} Coins"
+        f"• **Balance:** {player['coins']:,} Coins •"
+        f" {player[shard_k]:,} {SHARD_CURRENCY.get('name', 'Astral Shards')}"
     )
 
   @commands.Cog.listener()
@@ -1345,12 +1444,17 @@ class MuseumGame(commands.Cog):
     team_str = ", ".join(f"**{m}**" for m in team) if team else "*Empty*"
     st = player.get("stones", {})
     streak_val = max(player.get("streak", 0), player.get("daily_streak", 0))
+    shard_k = self._shard_key()
+    shard_emoji = SHARD_CURRENCY.get("emoji", "💠")
+    shard_name = SHARD_CURRENCY.get("name", "Astral Shards")
 
     embed = discord.Embed(
         title=f"🪪 {target.display_name}'s Curator Profile",
         description=(
             f"🎖️ **Title:** `{player.get('equipped_title') or 'None'}`\n"
-            f"💰 **Coins:** **{player.get('coins', 0):,}** • 🔥 **Streak:**"
+            f"💰 **Coins:** **{player.get('coins', 0):,}** •"
+            f" {shard_emoji} **{shard_name}:**"
+            f" **{player.get(shard_k, 0):,}** • 🔥 **Streak:**"
             f" **{streak_val}d**"
         ),
         color=discord.Color.gold(),
@@ -1390,6 +1494,74 @@ class MuseumGame(commands.Cog):
     )
     await ctx.send(embed=embed)
 
+  @commands.hybrid_command(
+      name="quest",
+      aliases=["quests", "dq"],
+      description="View & claim quick Daily Quests",
+  )
+  async def quest_cmd(self, ctx: commands.Context, action: str = ""):
+    data = self._load_saves()
+    player = self._get_player(str(ctx.author.id), data)
+    player["started"] = True
+    dq = self._ensure_daily_quests(player)
+    progress = dq["progress"]
+    claimed = set(dq["claimed"])
+    shard_k = self._shard_key()
+    shard_emoji = SHARD_CURRENCY.get("emoji", "💠")
+    shard_name = SHARD_CURRENCY.get("name", "Astral Shards")
+
+    claim_mode = action.strip().lower() in ("claim", "all", "collect")
+    newly_claimed = []
+
+    if claim_mode:
+      for q in DAILY_QUESTS:
+        qid = q["id"]
+        cur = int(progress.get(qid, 0))
+        tgt = int(q.get("target", 1))
+        if cur >= tgt and qid not in claimed:
+          claimed.add(qid)
+          c_rew = int(q.get("reward_coins", 0))
+          s_rew = int(q.get("reward_shards", 0))
+          player["coins"] = int(player.get("coins", 0)) + c_rew
+          player[shard_k] = int(player.get(shard_k, 0)) + s_rew
+          newly_claimed.append(
+              f"✅ **{q['name']}** (+{c_rew:,} Coins, +{s_rew}"
+              f" {shard_emoji} {shard_name})"
+          )
+      dq["claimed"] = list(claimed)
+      if newly_claimed:
+        self._evaluate_achievements(player)
+        await self._save_data(data)
+
+    lines = []
+    for q in DAILY_QUESTS:
+      qid = q["id"]
+      cur = min(int(progress.get(qid, 0)), int(q.get("target", 1)))
+      tgt = int(q.get("target", 1))
+      if qid in claimed:
+        badge = "✅ Claimed"
+      elif cur >= tgt:
+        badge = "🎁 Ready (`a quest claim`)"
+      else:
+        badge = f"`{cur}/{tgt}`"
+      lines.append(
+          f"• **{q['name']}** {badge} — {q['desc']}\n"
+          f"  └ Reward: **+{q.get('reward_coins', 0):,} Coins** &"
+          f" **+{q.get('reward_shards', 0)}** {shard_emoji} {shard_name}"
+      )
+
+    embed = discord.Embed(
+        title=f"📋 Daily Quests ({dq['date']})",
+        description=(
+            "Quick tasks synced automatically with your play. Use `a quest"
+            " claim` to collect completed rewards."
+            + ("\n" + "\n".join(newly_claimed) if newly_claimed else "")
+        ),
+        color=discord.Color.teal(),
+    )
+    safe_add_fields(embed, "Today's Tasks", lines)
+    await ctx.send(embed=embed)
+
   @commands.command(name="admin_unlock_all", hidden=True)
   @commands.is_owner()
   async def admin_unlock_all_cmd(
@@ -1426,6 +1598,7 @@ class MuseumGame(commands.Cog):
     data = self._load_saves()
     player = self._get_player(str(user.id), data)
     player["started"] = True
+    shard_k = self._shard_key()
 
     coins = 0
     qty_override: int | None = None
@@ -1458,7 +1631,14 @@ class MuseumGame(commands.Cog):
     extra = ""
     key = item_text.strip().lower()
 
-    if key in GEODE_STONES:
+    if key in ("shards", "shard", "astral_shards", "astral"):
+      amt = qty_override if (qty_override and qty_override > 0) else 10
+      player[shard_k] = int(player.get(shard_k, 0)) + amt
+      extra = (
+          f" + **{amt}x {SHARD_CURRENCY.get('emoji', '💠')}"
+          f" {SHARD_CURRENCY.get('name', 'Astral Shards')}**"
+      )
+    elif key in GEODE_STONES:
       amt = qty_override if (qty_override and qty_override > 0) else 5
       player["stones"][key] = player["stones"].get(key, 0) + amt
       extra = f" + **{amt}x {GEODE_STONES[key]['name']}**"
@@ -1683,6 +1863,9 @@ class MuseumGame(commands.Cog):
     has_charm = self._has_active_item(player, "luck_charm")
     has_ledger = self._has_active_item(player, "vault_ledger")
     team_buffs = self._get_team_buffs(player)
+    shard_k = self._shard_key()
+    shard_emoji = SHARD_CURRENCY.get("emoji", "💠")
+    shard_name = SHARD_CURRENCY.get("name", "Astral Shards")
 
     max_hrs = 36.0 if has_radar else 24.0
     elapsed_hrs = min(
@@ -1696,6 +1879,8 @@ class MuseumGame(commands.Cog):
     player["expedition_end"] = None
     player["dig_start"] = None
     player["expeditions_claimed"] = player.get("expeditions_claimed", 0) + 1
+    self._add_quest_progress(player, "claim_expedition", 1)
+    self._add_quest_progress(player, "dig_or_geode", 1)
 
     ev = self._get_active_event(data)
     b_type, b_val = self._get_title_buff(player)
@@ -1707,25 +1892,35 @@ class MuseumGame(commands.Cog):
     ) * (ev["multiplier"] if ev else 1.0)
     income_mult = (
         (1.0 + (b_val if b_type == "income" else 0.0))
-        + (0.20 if has_radar else 0.0)
-        + (0.20 if has_ledger else 0.0)
+        + (0.15 if has_radar else 0.0)
+        + (0.15 if has_ledger else 0.0)
         + float(team_buffs.get("coin_mult", 0.0))
     ) * (ev["multiplier"] if ev else 1.0)
     extra_frags = (
         int(b_val) if b_type == "extra_drop" else 0
     ) + int(team_buffs.get("extra_drop", 0))
-    dup_coins = 225 if has_ledger else 75
+    dup_coins = 85 if has_ledger else 35
 
-    coins_earned = int((120 + elapsed_hrs * 80 * player["dig_lv"]) * income_mult)
+    coins_earned = int((70 + elapsed_hrs * 42 * player["dig_lv"]) * income_mult)
     player["coins"] += coins_earned
 
-    drops = max(1, min(6, int(elapsed_hrs // 2) + 1)) + extra_frags
+    shard_earned = 0
+    dig_chance = float(SHARD_CURRENCY.get("dig_drop_chance", 0.14))
+    if ev:
+      dig_chance = min(0.50, dig_chance * 1.35)
+    if random.random() < dig_chance:
+      s_min = int(SHARD_CURRENCY.get("dig_min", 1))
+      s_max = max(s_min, int(SHARD_CURRENCY.get("dig_max", 2)))
+      shard_earned = random.randint(s_min, s_max)
+      player[shard_k] = int(player.get(shard_k, 0)) + shard_earned
+
+    drops = max(1, min(5, int(elapsed_hrs // 3) + 1)) + extra_frags
     found_lines = []
     unlocked_any = False
     completed_set = set(player["completed"])
     fragments = player["fragments"]
     for _ in range(drops):
-      item_name = self._roll_item(luck_mult)
+      item_name = self._roll_item(luck_mult, currency="coins")
       if item_name in completed_set:
         player["coins"] += dup_coins
         found_lines.append(f"• Duplicate **{item_name}** (+{dup_coins} Coins)")
@@ -1757,6 +1952,12 @@ class MuseumGame(commands.Cog):
           f" **{GEODE_STONES[s_key]['name']}**"
       )
 
+    shard_msg = (
+        f"\n{shard_emoji} **{shard_name}:** **+{shard_earned}**"
+        if shard_earned > 0
+        else ""
+    )
+
     auto_logs = self._run_auto_upgrade(player)
     notes = self._evaluate_achievements(player)
     await self._save_data(data)
@@ -1765,7 +1966,7 @@ class MuseumGame(commands.Cog):
         title="⛏️ Expedition Rewards Claimed",
         description=(
             f"Duration: **{elapsed_hrs:.1f}h** • Earned: **+{coins_earned:,}"
-            f" Coins**{stone_msg}"
+            f" Coins**{shard_msg}{stone_msg}"
         ),
         color=discord.Color.green(),
     )
@@ -1926,10 +2127,14 @@ class MuseumGame(commands.Cog):
     st = player["stones"]
     cons = player.get("consumables", {})
     perms = player.get("owned_items", [])
+    shard_k = self._shard_key()
+    shard_emoji = SHARD_CURRENCY.get("emoji", "💠")
+    shard_name = SHARD_CURRENCY.get("name", "Astral Shards")
     embed = discord.Embed(
         title=f"🎒 {ctx.author.display_name}'s Inventory",
         description=(
-            f"💰 Coins: **{player['coins']:,}**\n🪨 Rough Geode:"
+            f"💰 Coins: **{player['coins']:,}** • {shard_emoji}"
+            f" {shard_name}: **{player.get(shard_k, 0):,}**\n🪨 Rough Geode:"
             f" **{st.get('rough', 0)}** | 💎 Astral Geode:"
             f" **{st.get('astral', 0)}** | 🌟 Primordial Core:"
             f" **{st.get('primordial', 0)}**\n🏮 Fissure Beacons:"
@@ -1947,10 +2152,12 @@ class MuseumGame(commands.Cog):
   @commands.hybrid_command(
       name="pull",
       description=(
-          "Open Supply Crates x1, x10, x50 or any count 1-100 (250 Coins/pull)"
+          "Open Supply Crates x1 or x10 with Coins or Astral Shards"
       ),
   )
-  async def pull_cmd(self, ctx: commands.Context, count: int = 0):
+  async def pull_cmd(
+      self, ctx: commands.Context, count: int = 0, currency: str = "coins"
+  ):
     self._sync_character_registry()
     uid = str(ctx.author.id)
     data = self._load_saves()
@@ -1958,9 +2165,12 @@ class MuseumGame(commands.Cog):
     player["started"] = True
     await self._save_data(data)
 
-    if count and count >= 1:
-      roll_cnt = max(1, min(100, int(count)))
-      res = await self.run_supply_pull(uid, count=roll_cnt, data=data)
+    cur_low = str(currency or "coins").strip().lower()
+    if count in (1, 10) or (count and count >= 1):
+      roll_cnt = 10 if count >= 10 else max(1, min(100, int(count)))
+      res = await self.run_supply_pull(
+          uid, count=roll_cnt, data=data, currency=cur_low
+      )
       if res.get("error"):
         view = PullBannerView(
             self, ctx.author.id, results=[], description=res["error"]
@@ -2043,6 +2253,9 @@ class MuseumGame(commands.Cog):
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
     ev = self._get_active_event(data)
+    shard_k = self._shard_key()
+    shard_emoji = SHARD_CURRENCY.get("emoji", "💠")
+    shard_name = SHARD_CURRENCY.get("name", "Astral Shards")
 
     key = stone_type.strip().lower()
     if not key:
@@ -2061,6 +2274,7 @@ class MuseumGame(commands.Cog):
     st = GEODE_STONES[key]
     player["stones"][key] -= count
     player["stones_cracked"] = player.get("stones_cracked", 0) + count
+    self._add_quest_progress(player, "dig_or_geode", count)
 
     has_charm = self._has_active_item(player, "luck_charm")
     full_chance = min(
@@ -2080,9 +2294,18 @@ class MuseumGame(commands.Cog):
     completed_set = set(player["completed"])
     fragments = player["fragments"]
     pool = self.artifact_pool
+    shards_gained = 0
+    g_chance = float(SHARD_CURRENCY.get("geode_drop_chance", 0.25))
 
     for _ in range(count):
-      item_name = self._roll_item(luck_mult, min_tier=st["min_tier"])
+      if random.random() < g_chance:
+        g_min = int(SHARD_CURRENCY.get("geode_min", 1))
+        g_max = max(g_min, int(SHARD_CURRENCY.get("geode_max", 3)))
+        shards_gained += random.randint(g_min, g_max)
+
+      item_name = self._roll_item(
+          luck_mult, min_tier=st["min_tier"], currency="coins"
+      )
       info = pool[item_name]
       last_local_img = info.get("local_image") or last_local_img
       r = info.get("rarity", "Common")
@@ -2098,7 +2321,7 @@ class MuseumGame(commands.Cog):
               f" `[{info.get('game', 'HSR')}]`!"
           )
         else:
-          ref = int(st["cost"] * 0.8)
+          ref = int(st["cost"] * 0.45)
           player["coins"] += ref
           lines.append(
               f"{emoji} Duplicate **{item_name}** -> Refunded **+{ref:,}"
@@ -2116,6 +2339,13 @@ class MuseumGame(commands.Cog):
         else:
           fragments[item_name] = cur
           lines.append(f"{emoji} **+{frags}x [{item_name}]** (`{cur}/3`)")
+
+    if shards_gained > 0:
+      player[shard_k] = int(player.get(shard_k, 0)) + shards_gained
+      lines.append(
+          f"{shard_emoji} Found **+{shards_gained} {shard_name}** inside the"
+          " geode!"
+      )
 
     if unlocked_any:
       self._auto_curate_displays(player)
@@ -2242,12 +2472,17 @@ class MuseumGame(commands.Cog):
     player = self._get_player(str(ctx.author.id), data)
     st = player["stones"]
     streak_val = max(player.get("streak", 0), player.get("daily_streak", 0))
+    shard_k = self._shard_key()
+    shard_emoji = SHARD_CURRENCY.get("emoji", "💠")
+    shard_name = SHARD_CURRENCY.get("name", "Astral Shards")
     await ctx.send(
         f"💰 **{ctx.author.display_name}'s Balance:** **{player['coins']:,}"
-        f" Coins** | Streak: **{streak_val}d**\n🎖️ Active Title:"
-        f" `{player.get('equipped_title') or 'None'}`\n🪨 Stones: Rough"
-        f" **{st.get('rough', 0)}** • Astral **{st.get('astral', 0)}** •"
-        f" Primordial **{st.get('primordial', 0)}**"
+        f" Coins** • {shard_emoji} **{shard_name}:**"
+        f" **{player.get(shard_k, 0):,}** | Streak: **{streak_val}d**\n🎖️"
+        f" Active Title: `{player.get('equipped_title') or 'None'}`\n🪨"
+        f" Stones: Rough **{st.get('rough', 0)}** • Astral"
+        f" **{st.get('astral', 0)}** • Primordial"
+        f" **{st.get('primordial', 0)}**"
     )
 
   @commands.hybrid_command(
@@ -2265,7 +2500,7 @@ class MuseumGame(commands.Cog):
     cur_streak = max(player.get("streak", 0), player.get("daily_streak", 0)) + 1
     player["streak"] = cur_streak
     player["daily_streak"] = cur_streak
-    reward = 300 + cur_streak * 50
+    reward = 250 + cur_streak * 40
     player["coins"] += reward
     notes = self._evaluate_achievements(player)
     await self._save_data(data)
@@ -2296,11 +2531,11 @@ class MuseumGame(commands.Cog):
           f" **~{rem_h}h**."
       )
     player["last_vote"] = now.isoformat()
-    player["coins"] += 400
+    player["coins"] += 350
     player["stones"]["rough"] = player["stones"].get("rough", 0) + 1
     await self._save_data(data)
     await ctx.send(
-        f"🗳️ Thank you for voting at {VOTE_URL}! Claimed **+400 Coins** &"
+        f"🗳️ Thank you for voting at {VOTE_URL}! Claimed **+350 Coins** &"
         " **1x 🪨 Rough Geode Stone**."
     )
 
