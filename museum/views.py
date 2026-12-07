@@ -572,6 +572,8 @@ if "_find_image_file_by_stems" not in globals():
     slug = re.sub(r"[^a-z0-9]", "", (name or "").lower())
     g_slug = re.sub(r"[^a-z0-9]", "", (game or "").lower())
     search_dirs = [
+        f"assets/{g_slug}/character",
+        f"images/{g_slug}/character",
         f"assets/{g_slug}",
         f"images/{g_slug}",
         "assets/characters",
@@ -579,10 +581,14 @@ if "_find_image_file_by_stems" not in globals():
         "assets",
         "images",
     ]
+    skip_markers = ("lightcone", "light_cones", "weapons", "armaments")
     for folder in search_dirs:
       if not os.path.isdir(folder):
         continue
       for full_path in _walk_art_folder(folder):
+        low_path = full_path.replace("\\", "/").lower()
+        if any(f"/{m}/" in low_path for m in skip_markers):
+          continue
         stem = re.sub(
             r"[^a-z0-9]", "", os.path.splitext(os.path.basename(full_path))[0].lower()
         )
@@ -1700,23 +1706,28 @@ class TeamView(discord.ui.View):
 
   def _resolve_character_image(self, name: str, info: dict) -> str | None:
     game = (info or {}).get("game", "HSR")
-    cache_key = f"{name}::{game}"
+    local_img = (info or {}).get("local_image")
+    cache_key = f"{name}::{game}::{local_img or ''}"
     if cache_key in self._art_cache:
       return self._art_cache[cache_key]
 
-    found = _find_image_file_by_stems(name, game)
-    if found and os.path.exists(found):
-      self._art_cache[cache_key] = found
-      return found
+    if local_img and os.path.isfile(local_img):
+      self._art_cache[cache_key] = local_img
+      return local_img
 
     for fn in (find_local_character_art, find_character_art):
       try:
         p = fn(name, info)
       except Exception:
         p = None
-      if p and os.path.exists(p):
+      if p and os.path.isfile(p):
         self._art_cache[cache_key] = p
         return p
+
+    found = _find_image_file_by_stems(name, game)
+    if found and os.path.isfile(found):
+      self._art_cache[cache_key] = found
+      return found
 
     url = resolve_character_art_url(name, info, self.cog)
     self._art_cache[cache_key] = url
