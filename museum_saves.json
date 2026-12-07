@@ -1311,7 +1311,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 683099,
+    "coins": 679589,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
@@ -1474,7 +1474,6 @@
       "Howling-Guard": 1,
       "Mailed Flower": 1,
       "TrainingPistols": 1,
-      "Elation": 2,
       "Jue Sonata": 1,
       "Sacrificial Sword": 1,
       "Iuno": 2,
@@ -1491,7 +1490,7 @@
       "Detonation-Unit": 1,
       "Fortmaker": 1,
       "Snare Hook": 1,
-      "Welt": 1,
+      "Welt": 2,
       "Void Thunder": 1,
       "TrainingBroadblade": 1,
       "Miner's Seismic Pick": 2,
@@ -1551,7 +1550,9 @@
       "Vivid Notions": 1,
       "Marechaussee Hunter": 1,
       "Pocket Grimoire": 1,
-      "Shadowed by Night": 1
+      "Shadowed by Night": 1,
+      "Kitain Cross Spear": 1,
+      "Staff of the Scarlet Sands": 1
     },
     "completed": [
       "Into the Unreachable Veil",
@@ -1628,7 +1629,8 @@
       "Jianxin",
       "Hecate Sonata",
       "Industrial Bastion Set",
-      "Lumi"
+      "Lumi",
+      "Elation"
     ],
     "displayed": [
       "Into the Unreachable Veil",
@@ -1661,19 +1663,19 @@
     },
     "achievements": [
       "legendary_owner",
-      "tycoon_10k",
-      "novice_curator",
+      "collector_30",
       "collector_10",
-      "mythic_owner",
       "first_restoration",
-      "collector_30"
+      "novice_curator",
+      "mythic_owner",
+      "tycoon_10k"
     ],
     "equipped_title": "Curator",
     "expedition_end": "2026-12-07T05:54:25.358052",
     "dig_start": "2026-12-07T05:54:25.358052",
     "expeditions_claimed": 1,
     "stones_cracked": 2,
-    "pity": 3,
+    "pity": 5,
     "streak": 0,
     "daily_streak": 0,
     "last_daily": null,
@@ -1693,7 +1695,7 @@
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 592
+        "astral_pulls": 602
       },
       "claimed": []
     }
