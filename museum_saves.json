@@ -1311,7 +1311,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 634169,
+    "coins": 616599,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
@@ -1325,7 +1325,7 @@
       "river-flows-in-spring-full": 2,
       "Poet of Mourning Collapse": 2,
       "Emerald of Genesis": 1,
-      "Branch & Blade Song": 1,
+      "Branch & Blade Song": 2,
       "Sigonia, the Unclaimed Desolation": 1,
       "A Dream Scented in Wheat": 1,
       "trend-of-the-universal-market-full": 1,
@@ -1363,7 +1363,6 @@
       "Brant": 2,
       "Joyau Dore": 1,
       "Reforged in Hellfire": 2,
-      "Galbrena": 2,
       "Revelry by the Sea": 2,
       "Aegis Protocol Gear": 2,
       "Gilded Blossom": 1,
@@ -1384,7 +1383,7 @@
       "night-of-fright-full": 1,
       "fermata-full": 1,
       "Emberwell": 1,
-      "Danjin": 1,
+      "Danjin": 2,
       "A Trail of Bygone Blood": 1,
       "Messenger": 1,
       "Zani": 2,
@@ -1400,7 +1399,7 @@
       "LuminousHymn": 1,
       "[Identity] Inflection": 2,
       "Jing Yuan": 1,
-      "Lily": 1,
+      "Lily": 2,
       "RadiantDawn": 1,
       "Staff of the Scarlet Sands": 1,
       "Mortenax Blade": 1,
@@ -1412,7 +1411,7 @@
       "Hailstorm Shrine": 1,
       "Polar Metal": 2,
       "Tragicomedy": 1,
-      "Shimenawa's Reminiscence": 1,
+      "Shimenawa's Reminiscence": 2,
       "[Vortex] Hatchet": 1,
       "Cipher": 2,
       "Feixiao": 2,
@@ -1426,11 +1425,9 @@
       "Finale of the Deep": 1,
       "Aventurine • Waveflair": 1,
       "Wine and Song": 1,
-      "Lumi": 2,
       "Jinhsi": 2,
       "Golden Frostbound Oath": 1,
       "The Wondrous BananAmusement Park": 1,
-      "Lucy": 2,
       "Gate of Babylon": 1,
       "AgesOfHarvest": 1,
       "Dodoco Tales": 1,
@@ -1459,7 +1456,6 @@
       "Ashveil's Signature Light Cone": 1,
       "Shadowed by Night": 1,
       "Mortefi": 2,
-      "Luukherssen": 2,
       "Aeon ★ Aha": 1,
       "Puzzle Sphere": 1,
       "SomnoireAnchor": 1,
@@ -1468,7 +1464,6 @@
       "Frostbreath": 1,
       "This Love, Forever": 1,
       "on-the-fall-of-an-aeon-full": 1,
-      "Lingyang": 2,
       "OBJ-Edge-of-Lightness": 1,
       "Mushy Shroomy's Adventures": 1,
       "Prototype Crescent": 1,
@@ -1550,7 +1545,21 @@
       "Clannibal": 1,
       "Precious Fossilized Core": 1,
       "Qingming Birdcage": 1,
-      "sundered-prince": 1
+      "sundered-prince": 1,
+      "Surf's Up": 1,
+      "umbra-of-frigid-eventide": 1,
+      "DefiersThorn": 1,
+      "World-Remaking Deliverer": 1,
+      "Aggeloi Ward Matrix": 1,
+      "Gusts of Welkin": 1,
+      "Covenant of Frost and Snow": 1,
+      "Yaoguang": 1,
+      "Wavestrider Captain": 1,
+      "Chromatic Foam": 1,
+      "Inferno Metal": 1,
+      "make-the-world-clamor-full": 1,
+      "a-secret-vow-full": 1,
+      "DaybreakersSpine": 1
     },
     "completed": [
       "Into the Unreachable Veil",
@@ -1649,7 +1658,12 @@
       "Past and Future",
       "Welt",
       "New Eridu Patrol Disc",
-      "Outpost Utility Pack"
+      "Outpost Utility Pack",
+      "Galbrena",
+      "Lucy",
+      "Lumi",
+      "Luukherssen",
+      "Lingyang"
     ],
     "displayed": [
       "Into the Unreachable Veil",
@@ -1710,7 +1724,7 @@
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 731
+        "astral_pulls": 781
       },
       "claimed": []
     }
