@@ -15,6 +15,15 @@ EXTRA_MUSEUM_EXTENSIONS = ["museum.extra_cog"]
 
 
 def _reload_museum_modules():
+  for pkg_name in ("museum", "museum.views"):
+    try:
+      if pkg_name in sys.modules:
+        importlib.reload(sys.modules[pkg_name])
+      else:
+        importlib.import_module(pkg_name)
+    except Exception:
+      pass
+
   submodules = [
       "museum.config",
       "museum.storage",
@@ -23,14 +32,18 @@ def _reload_museum_modules():
       "museum.views",
   ]
   for mod_name in submodules:
+    if "museum" not in sys.modules:
+      break
     mod = sys.modules.get(mod_name)
     if mod is not None:
-      importlib.reload(mod)
+      try:
+        importlib.reload(mod)
+      except Exception:
+        pass
 
   cog_mod = sys.modules.get("museum.cog")
-  if cog_mod is not None:
+  if cog_mod is not None and "museum" in sys.modules:
     setattr(cog_mod, "discord", discord)
-    importlib.reload(cog_mod)
 
 
 async def _start_web_server():
