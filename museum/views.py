@@ -10,6 +10,7 @@ import discord
 from museum.config import (
     ACHIEVEMENTS,
     GEODE_STONES,
+    PULL_CONFIG,
     SHOP_ITEMS,
     TIER_CONFIG,
     TIER_ORDER,
@@ -646,7 +647,7 @@ if "render_team_banner" not in globals():
 
 class PullBannerView(discord.ui.View):
 
-  SINGLE_COST = 250
+  SINGLE_COST = int(PULL_CONFIG.get("coins", {}).get("single", 450))
   PITY_CAP = 10
   TIER_FILTERS = ["All", "Mythic", "Legendary", "Epic", "Rare", "Common"]
 
