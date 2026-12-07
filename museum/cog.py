@@ -742,7 +742,7 @@ class MuseumGame(commands.Cog):
         max(
             0.0,
             float(TIER_CONFIG[t]["weight"])
-            - (
+- (
                 safe_luck
                 if t in ("Rare", "Epic", "Legendary", "Mythic")
                 else 1.0
@@ -791,6 +791,7 @@ class MuseumGame(commands.Cog):
     dup_coins = 250 if has_ledger else 100
 
     results = []
+    pulled_entries: list[dict] = []
     unlocked_any = False
     unlocked_items: list[str] = []
     dup_count = 0
@@ -811,7 +812,8 @@ class MuseumGame(commands.Cog):
       else:
         min_t = "Common"
       item = self._roll_item(luck_mult, min_tier=min_t)
-      r = pool[item].get("rarity", "Common")
+      info = pool.get(item, {})
+      r = info.get("rarity", "Common")
       if r in tier_counts:
         tier_counts[r] += 1
       if r in ("Epic", "Legendary", "Mythic"):
@@ -822,6 +824,14 @@ class MuseumGame(commands.Cog):
         coins += dup_coins
         dup_count += 1
         dup_earned += dup_coins
+        pulled_entries.append({
+            "name": item,
+            "game": info.get("game", "HSR"),
+            "rarity": r,
+            "emoji": emoji,
+            "tag": f"+{dup_coins} Coins",
+            "local_image": info.get("local_image"),
+        })
         if pull_count <= 10:
           results.append(
               f"{emoji} **{item}** (Duplicate -> +{dup_coins} Coins)"
@@ -834,10 +844,26 @@ class MuseumGame(commands.Cog):
           player["completed"].append(item)
           unlocked_any = True
           unlocked_items.append(f"{emoji} **{item}**")
+          pulled_entries.append({
+              "name": item,
+              "game": info.get("game", "HSR"),
+              "rarity": r,
+              "emoji": emoji,
+              "tag": "3/3 UNLOCKED",
+              "local_image": info.get("local_image"),
+          })
           if pull_count <= 10:
             results.append(f"{emoji} ✨ **UNLOCKED: {item}** (3/3)!")
         else:
           fragments[item] = cur
+          pulled_entries.append({
+              "name": item,
+              "game": info.get("game", "HSR"),
+              "rarity": r,
+              "emoji": emoji,
+              "tag": f"{cur}/3",
+              "local_image": info.get("local_image"),
+          })
           if pull_count <= 10:
             results.append(f"{emoji} **{item}** (`{cur}/3`)")
 
@@ -889,6 +915,7 @@ class MuseumGame(commands.Cog):
         "cost": cost,
         "pity": player["pity"],
         "results": results,
+        "entries": pulled_entries,
         "notes": notes,
         "summary": "\n".join(summary_lines),
         "embed": embed,
@@ -1935,13 +1962,15 @@ class MuseumGame(commands.Cog):
       roll_cnt = max(1, min(100, int(count)))
       res = await self.run_supply_pull(uid, count=roll_cnt, data=data)
       if res.get("error"):
-        view = PullBannerView(self, ctx.author.id, results=[], description=res["error"])
+        view = PullBannerView(
+            self, ctx.author.id, results=[], description=res["error"]
+        )
         emb, fls = view.build_payload()
         return await ctx.send(res["error"], embed=emb, files=fls, view=view)
       view = PullBannerView(
           self,
           ctx.author.id,
-          results=[],
+          results=res.get("entries") or res.get("results") or [],
           description=res.get("summary") or "",
       )
       emb, fls = view.build_payload()
