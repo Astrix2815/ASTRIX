@@ -1311,7 +1311,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 615999,
+    "coins": 598789,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
@@ -1353,7 +1353,7 @@
       "Genius of Brilliant Stars": 1,
       "before-the-tutorial-mission-starts-full": 1,
       "Bloodmarrow Coffer": 1,
-      "Lucilla": 1,
+      "Lucilla": 2,
       "Cerydra": 1,
       "OriginiteTypeII": 1,
       "Jiaoqiu": 2,
@@ -1395,7 +1395,7 @@
       "Robin • Summeretto": 1,
       "Rainslasher": 1,
       "Ninja Record: Sound Hunt": 2,
-      "Luukherssen": 1,
+      "Luukherssen": 2,
       "rapid-ascent": 1,
       "Moonlight Lullaby": 2,
       "The Viridescent Hunt": 2,
@@ -1414,7 +1414,7 @@
       "Compound Bow": 1,
       "Hyperion Vanguard Rig": 1,
       "[Cinder] Cobalt": 1,
-      "Inferno Metal": 1,
+      "Inferno Metal": 2,
       "Gusts of Welkin": 2,
       "Desert Pavilion Chronicle": 1,
       "Incessant Rain": 1,
@@ -1437,7 +1437,7 @@
       "Rappa": 1,
       "Sigrika": 2,
       "Mortenax Blade - Reforged in hellfire": 1,
-      "Broken Keel": 1,
+      "Broken Keel": 2,
       "Sword of Descension": 1,
       "multiplication-full": 1,
       "Puzzle Sphere": 1,
@@ -1459,7 +1459,6 @@
       "TrainingPistols": 1,
       "Jue Sonata": 2,
       "Sacrificial Sword": 1,
-      "Iuno": 2,
       "Cruising in the Stellar Sea": 1,
       "Hormone Punk": 1,
       "EndlessCollapse": 2,
@@ -1472,7 +1471,6 @@
       "Detonation-Unit": 1,
       "Fortmaker": 1,
       "Snare Hook": 1,
-      "Welt": 2,
       "Void Thunder": 1,
       "TrainingBroadblade": 1,
       "Mydei": 1,
@@ -1491,7 +1489,7 @@
       "Sturdy Bone": 1,
       "SwordOfNight": 1,
       "Favonius Greatsword": 1,
-      "Shockstar Disco": 1,
+      "Shockstar Disco": 2,
       "Cinnabar Spindle": 1,
       "Chaotic Metal": 1,
       "Long Night's Oath": 1,
@@ -1508,7 +1506,7 @@
       "Remembrance": 2,
       "Ancient-Canal": 1,
       "Shimenawa's Reminiscence": 1,
-      "Midnight Veil": 1,
+      "Midnight Veil": 2,
       "Fallacy of No Return": 1,
       "Prototype Rancour": 1,
       "AzureOath": 1,
@@ -1539,7 +1537,6 @@
       "past-and-future-full": 1,
       "Azurelight": 1,
       "brighter-than-the-sun-full": 1,
-      "Mornye": 2,
       "Amphoreus, The Eternal Land": 1,
       "The Ashblazing Grand Duke": 1,
       "CelestialSpiral": 1,
@@ -1575,7 +1572,17 @@
       "Discord": 1,
       "Rin Tohsaka": 1,
       "FirstlightsHerald": 1,
-      "Zani": 1
+      "Zani": 1,
+      "lone-barge": 1,
+      "Mountain-Bracing Bolt": 1,
+      "Half-Sugar Bunny": 1,
+      "Lupa": 1,
+      "Royal Spear": 1,
+      "Thrilling Tales of Dragon Slayers": 1,
+      "glorious-memory": 1,
+      "Hollow Resonator Disc": 1,
+      "Silver Wolf LV.999 - Welcome to the Cosmic City": 1,
+      "RectifierOfNight": 1
     },
     "completed": [
       "Into the Unreachable Veil",
@@ -1677,7 +1684,10 @@
       "Cantarella",
       "Lucy",
       "Mourning Aix Sonata",
-      "Rover"
+      "Rover",
+      "Mornye",
+      "Iuno",
+      "Welt"
     ],
     "displayed": [
       "Into the Unreachable Veil",
@@ -1722,7 +1732,7 @@
     "dig_start": "2026-12-07T05:54:25.358052",
     "expeditions_claimed": 1,
     "stones_cracked": 2,
-    "pity": 1,
+    "pity": 0,
     "streak": 1,
     "daily_streak": 1,
     "last_daily": "2026-12-07",
@@ -1742,7 +1752,7 @@
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 782
+        "astral_pulls": 832
       },
       "claimed": []
     }
