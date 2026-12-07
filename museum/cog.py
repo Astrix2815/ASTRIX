@@ -285,6 +285,22 @@ class MuseumGame(commands.Cog):
   def cog_unload(self):
     self.auto_geode_event_task.cancel()
 
+  @staticmethod
+  def _is_duplicate_in_team(
+      team: list[str], candidate: str, exclude_idx: int | None = None
+  ) -> int | None:
+    cand_norm = _norm_slug(format_character_display_name(candidate))
+    if not cand_norm:
+      return None
+    for idx, member in enumerate(team):
+      if exclude_idx is not None and idx == exclude_idx:
+        continue
+      if not isinstance(member, str) or not member.strip():
+        continue
+      if _norm_slug(format_character_display_name(member)) == cand_norm:
+        return idx
+    return None
+
   def _refresh_tier_cache(self):
     key = (id(self.artifact_pool), len(self.artifact_pool))
     if self._tier_cache_key == key:
@@ -1349,6 +1365,131 @@ class MuseumGame(commands.Cog):
       ctx = await self.bot.get_context(rewritten)
       if ctx.valid:
         await self.bot.invoke(ctx)
+
+  @commands.hybrid_command(
+      name="team",
+      description="Manage your 4-character expedition team & armaments",
+  )
+  async def team_cmd(
+      self,
+      ctx: commands.Context,
+      action: str = "",
+      *,
+      args: str = "",
+  ):
+    self._sync_character_registry()
+    data = self._load_saves()
+    player = self._get_player(str(ctx.author.id), data)
+    player["started"] = True
+    act = (action or "").strip().lower()
+    raw_args = (args or "").strip()
+
+    if not act:
+      from museum.views import TeamView
+
+      view = TeamView(
+          self, ctx.author.id, player, display_name=ctx.author.display_name
+      )
+      emb, fls = await view.build_payload_async(player=player)
+      return await ctx.send(embed=emb, files=fls, view=view)
+
+    if act == "clear":
+      player["team"] = []
+      player["equipped_armaments"] = {}
+      await self._save_data(data)
+      return await ctx.send("🗑️ Cleared your team and equipped armaments.")
+
+    if act == "set":
+      parts = raw_args.split(maxsplit=1)
+      if len(parts) < 2 or not parts[0].isdigit():
+        return await ctx.send(
+            "❌ Usage: `a team set <1-4> <character>` (or `none` to clear slot)."
+        )
+      slot_idx = int(parts[0]) - 1
+      if not (0 <= slot_idx <= 3):
+        return await ctx.send("❌ Slot must be between **1** and **4**.")
+
+      char_query = parts[1].strip()
+      cur_team = [
+          format_character_display_name(x)
+          for x in (player.get("team") or [])
+          if isinstance(x, str) and x
+      ][:4]
+      while len(cur_team) < 4:
+        cur_team.append("")
+
+      if char_query.lower() in ("none", "empty", "clear", "-"):
+        cur_team[slot_idx] = ""
+        player["team"] = [x for x in cur_team if x][:4]
+        await self._save_data(data)
+        return await ctx.send(f"✅ Cleared **Slot {slot_idx + 1}**.")
+
+      match_name, _ = self._find_pool_entry(
+          char_query, allowed_sections={"characters"}
+      )
+      chosen_name = format_character_display_name(match_name or char_query)
+      dup_idx = self._is_duplicate_in_team(
+          cur_team, chosen_name, exclude_idx=slot_idx
+      )
+      if dup_idx is not None:
+        return await ctx.send(
+            f"❌ **{chosen_name}** is already equipped in **Slot"
+            f" {dup_idx + 1}**! Each character can only be equipped once."
+        )
+
+      cur_team[slot_idx] = chosen_name
+      player["team"] = [x for x in cur_team if x][:4]
+      await self._save_data(data)
+      return await ctx.send(
+          f"✅ Equipped **{chosen_name}** to **Slot {slot_idx + 1}**."
+      )
+
+    if act == "equip":
+      if "|" not in raw_args:
+        return await ctx.send(
+            "❌ Usage: `a team equip <character> | <armament>`."
+        )
+      c_part, w_part = [p.strip() for p in raw_args.split("|", 1)]
+      match_c, _ = self._find_pool_entry(
+          c_part, allowed_sections={"characters"}
+      )
+      char_name = format_character_display_name(match_c or c_part)
+      match_w, _ = self._find_pool_entry(
+          w_part, allowed_sections=ARMAMENT_SECTIONS
+      )
+      arm_name = match_w or w_part
+      player.setdefault("equipped_armaments", {})[char_name] = arm_name
+      await self._save_data(data)
+      return await ctx.send(
+          f"⚔️ Equipped **{arm_name}** onto **{char_name}**."
+      )
+
+    if act == "unequip":
+      if not raw_args:
+        return await ctx.send("❌ Usage: `a team unequip <character>`.")
+      match_c, _ = self._find_pool_entry(
+          raw_args, allowed_sections={"characters"}
+      )
+      char_name = format_character_display_name(match_c or raw_args)
+      eq_map = player.get("equipped_armaments") or {}
+      norm_c = _norm_slug(char_name)
+      removed = False
+      for k in list(eq_map.keys()):
+        if _norm_slug(str(k)) == norm_c:
+          del eq_map[k]
+          removed = True
+      await self._save_data(data)
+      if removed:
+        return await ctx.send(f"🔓 Unequipped armament from **{char_name}**.")
+      return await ctx.send(
+          f"ℹ️ No armament was equipped on **{char_name}**."
+      )
+
+    return await ctx.send(
+        "❌ Unknown subcommand. Use `a team`, `a team set <1-4> <char>`, `a"
+        " team equip <char> | <arm>`, `a team unequip <char>`, or `a team"
+        " clear`."
+    )
 
   @commands.hybrid_command(
       name="alias",
