@@ -1,5 +1,7 @@
+import importlib
 import os
 import re
+import sys
 from aiohttp import web
 import discord
 from discord import app_commands
@@ -10,6 +12,25 @@ OWNER_ID = int(_raw_owner) if _raw_owner.isdigit() else 0
 
 MUSEUM_EXTENSIONS = ["museum.cog"]
 EXTRA_MUSEUM_EXTENSIONS = ["museum.extra_cog"]
+
+
+def _reload_museum_modules():
+  submodules = [
+      "museum.config",
+      "museum.storage",
+      "museum.abilities",
+      "museum.catalog",
+      "museum.views",
+  ]
+  for mod_name in submodules:
+    mod = sys.modules.get(mod_name)
+    if mod is not None:
+      importlib.reload(mod)
+
+  cog_mod = sys.modules.get("museum.cog")
+  if cog_mod is not None:
+    setattr(cog_mod, "discord", discord)
+    importlib.reload(cog_mod)
 
 
 async def _start_web_server():
@@ -52,6 +73,7 @@ class AstrixBot(commands.Bot):
     return await super().is_owner(user)
 
   async def load_museum_extension(self) -> tuple[bool, str]:
+    _reload_museum_modules()
     errors = []
     for ext in MUSEUM_EXTENSIONS:
       try:
