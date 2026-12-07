@@ -1311,7 +1311,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 528839,
+    "coins": 511629,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
@@ -1340,11 +1340,11 @@
       "Fly Into a Pink Tomorrow": 1,
       "Make Farewells More Beautiful": 2,
       "A Star That Lights the Night": 2,
-      "Eyes of the Prey": 1,
+      "Eyes of the Prey": 2,
       "Poised to Bloom": 2,
       "Journey, Forever Peaceful": 1,
       "before-dawn-full": 1,
-      "God's Moment of Joy": 1,
+      "God's Moment of Joy": 2,
       "Forge of the Kalpagni Lantern": 2,
       "Until the Flowers Bloom Again": 2,
       "Crimson Moon's Semblance": 2,
@@ -1382,7 +1382,7 @@
       "[Lunar] Decrescent": 1,
       "Whereabouts Should Dreams Rest": 2,
       "Black Swan": 1,
-      "Flaming Clawprint": 1,
+      "Flaming Clawprint": 2,
       "Colors for Tomorrow": 1,
       "Sacrificer's Staff": 1,
       "LuminousHymn": 1,
@@ -1504,7 +1504,7 @@
       "Archer": 1,
       "Victory In a Blink": 1,
       "what-is-real-full": 2,
-      "Warrior Goddess of Sun and Thunder": 1,
+      "Warrior Goddess of Sun and Thunder": 2,
       "GuardianPistols": 1,
       "Raven Bow": 1,
       "Zanshin Herb Case": 1,
@@ -1532,7 +1532,7 @@
       "World-Remaking Deliverer": 1,
       "Aggeloi Ward Matrix": 1,
       "Gusts of Welkin": 2,
-      "Covenant of Frost and Snow": 1,
+      "Covenant of Frost and Snow": 2,
       "Yaoguang": 1,
       "Wavestrider Captain": 1,
       "Chromatic Foam": 1,
@@ -1542,9 +1542,8 @@
       "DaybreakersSpine": 1,
       "Reforged Remembrance": 1,
       "Vermillion Hereafter": 1,
-      "Lynae": 2,
       "Neon Fantasies": 1,
-      "Subspace ASC Center": 1,
+      "Subspace ASC Center": 2,
       "A Thankless Coronation": 1,
       "Symphonist of Scents": 1,
       "TrainingBroadblade": 1,
@@ -1600,10 +1599,21 @@
       "Eternal Calculus": 1,
       "ThePretentiousWaltz": 1,
       "Dull Blade": 1,
-      "I Venture Forth to Hunt": 1,
+      "I Venture Forth to Hunt": 2,
       "Peacekeeper - Specialized": 1,
       "time-waits-for-no-one-full": 1,
-      "Fallacy of No Return": 1
+      "Fallacy of No Return": 1,
+      "Kafka": 1,
+      "flames-afar-full": 1,
+      "Clash of Kings": 1,
+      "Blackcliff Pole": 1,
+      "planetary-rendezvous-full": 1,
+      "Darhoff-7": 1,
+      "Marechaussee Hunter": 1,
+      "Fleuve Cendre Ferryman": 1,
+      "Missive Windspear": 1,
+      "Castorice": 1,
+      "Wrathful Vajra": 1
     },
     "completed": [
       "Into the Unreachable Veil",
@@ -1727,7 +1737,8 @@
       "Jinhsi",
       "Buling",
       "Danjin",
-      "Mortefi"
+      "Mortefi",
+      "Lynae"
     ],
     "displayed": [
       "Into the Unreachable Veil",
@@ -1770,7 +1781,7 @@
     "dig_start": "2026-12-07T05:54:25.358052",
     "expeditions_claimed": 1,
     "stones_cracked": 2,
-    "pity": 8,
+    "pity": 0,
     "streak": 0,
     "daily_streak": 0,
     "last_daily": null,
@@ -1788,7 +1799,7 @@
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 1031
+        "astral_pulls": 1081
       },
       "claimed": []
     }
