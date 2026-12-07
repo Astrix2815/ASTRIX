@@ -519,6 +519,56 @@ class OwnerSecretView(discord.ui.View):
           f"❌ Slash sync error: `{e}`", ephemeral=True
       )
 
+  @discord.ui.button(
+      label="Reset My Cooldowns",
+      style=discord.ButtonStyle.secondary,
+      emoji="⏱️",
+      row=2,
+  )
+  async def btn_reset_cd(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await _is_bot_owner(interaction.user):
+      return await interaction.response.send_message(
+          "❌ Owner only.", ephemeral=True
+      )
+    cog = bot.get_cog("MuseumGame")
+    if not cog:
+      return await interaction.response.send_message(
+          "❌ Museum cog is not loaded.", ephemeral=True
+      )
+    await interaction.response.defer(ephemeral=True)
+    msg = await cog.admin_reset_cooldowns(str(interaction.user.id))
+    await interaction.followup.send(msg, ephemeral=True)
+
+  @discord.ui.button(
+      label="Send Save Backup",
+      style=discord.ButtonStyle.secondary,
+      emoji="📦",
+      row=2,
+  )
+  async def btn_backup(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await _is_bot_owner(interaction.user):
+      return await interaction.response.send_message(
+          "❌ Owner only.", ephemeral=True
+      )
+    cog = bot.get_cog("MuseumGame")
+    if not cog:
+      return await interaction.response.send_message(
+          "❌ Museum cog is not loaded.", ephemeral=True
+      )
+    await interaction.response.defer(ephemeral=True)
+    file = cog.admin_make_backup_file()
+    if file is None:
+      return await interaction.followup.send(
+          "❌ No local save file found.", ephemeral=True
+      )
+    await interaction.followup.send(
+        "📦 Museum save backup:", file=file, ephemeral=True
+    )
+
 
 def _build_owner_secret_embed() -> discord.Embed:
   embed = discord.Embed(
@@ -527,15 +577,33 @@ def _build_owner_secret_embed() -> discord.Embed:
       color=discord.Color.dark_red(),
   )
   embed.add_field(
-      name="👑 God-Mode & Archaeological Event Controls",
+      name="👑 Give / Take / Set (by name)",
       value=(
+          "• `a admin_give @user <amount> <name>` — Grant by **name**"
+          " (amount first, `50k`/`5m` ok). Names: `coins`, `astral shards`,"
+          " `rough`/`astral`/`primordial` geodes, shop items, or a"
+          " character/armament (amount = fragments, `3` = full unlock)\n"
+          "• `a admin_take @user <amount> <name>` — Remove the same things"
+          " (passes & characters are revoked)\n"
+          "• `a admin_set @user <field> <value>` — Set `coins`, `shards`,"
+          " `rough`, `astral`, `primordial`, `museum_lv`, `dig_lv`, `streak`\n"
           "• `a admin_unlock_all [@user]` — Unlock **100%** items,"
-          " achievements, Geodes, Lv.20 facilities & +999,999 Coins\n"
+          " achievements, Geodes, Lv.20 facilities & +999,999 Coins"
+      ),
+      inline=False,
+  )
+  embed.add_field(
+      name="🧰 Admin Tools",
+      value=(
+          "• `a admin_info [@user]` — Show a player's raw stats & cooldowns\n"
+          "• `a admin_ach @user <id|name|all>` — Grant achievements (no Coin"
+          " reward)\n"
+          "• `a admin_resetcd [@user]` — Reset daily/vote & Fissure cooldowns\n"
+          "• `a admin_skip [@user]` — Fast-forward expedition past the 24h"
+          " cap\n"
           "• `a admin_event <mult> <hours> [name]` — Launch a Geode Fissure &"
-          " Coin/Luck surge (use `0` to stop)\n"
-          "• `a admin_give @user <coins> [item]` — Grant specific Coins,"
-          " Geodes (`rough`/`astral`/`primordial`), or artifact\n"
-          "• `a admin_skip` — Fast-forward your active expedition to 24.0h\n"
+          " Coin/Luck surge (`0` to stop)\n"
+          "• `a admin_backup` — DM yourself the save file\n"
           "• `a admin_reset @user` — Wipe a user's save data"
       ),
       inline=False,
@@ -918,7 +986,7 @@ async def on_ready():
 
 @bot.event
 async def on_command_error(ctx: commands.Context, error):
-  if isinstance(error, commands.CommandNotFound):
+  if isinstance(error, (commands.CommandNotFound, commands.NotOwner)):
     return
   orig = getattr(error, "original", error)
   await ctx.send(
