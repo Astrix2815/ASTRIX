@@ -1311,7 +1311,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 700579,
+    "coins": 683099,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
@@ -1356,11 +1356,9 @@
       "Bloodmarrow Coffer": 1,
       "Lucilla": 1,
       "Cerydra": 1,
-      "Jianxin": 2,
       "Yinlin": 2,
       "OriginiteTypeII": 1,
-      "Industrial Bastion Set": 2,
-      "Rover": 1,
+      "Rover": 2,
       "Cantarella": 2,
       "Jiaoqiu": 2,
       "Joyau Dore": 2,
@@ -1373,7 +1371,6 @@
       "The Hell Where Ideals Burn": 1,
       "Long May Rainbows Adorn the Sky": 2,
       "Song of Stillness": 1,
-      "Lumi": 2,
       "Saber": 1,
       "Pioneer Diver of Dead Waters": 1,
       "Scroll of the Hero of Cinder City": 1,
@@ -1383,7 +1380,6 @@
       "its-showtime-full": 1,
       "Cartethyia": 2,
       "Watchmaker, Master of Dream Machinations": 1,
-      "Hecate Sonata": 2,
       "Phainon": 1,
       "Phrolova": 2,
       "Mourning Aix Sonata": 1,
@@ -1425,7 +1421,7 @@
       "Finchaser-3.0": 2,
       "Tribbie": 1,
       "Riot Suppressor Mark VI": 1,
-      "Puffer Electro": 1,
+      "Puffer Electro": 2,
       "Elegant Vanity": 1,
       "Hunter's Path": 1,
       "Compound Bow": 1,
@@ -1450,7 +1446,7 @@
       "Pearl": 1,
       "ThousandfoldDeliverance": 2,
       "Rin": 1,
-      "On the Fall of an Aeon": 1,
+      "On the Fall of an Aeon": 2,
       "Rappa": 1,
       "Sigrika": 2,
       "Mortenax Blade - Reforged in hellfire": 1,
@@ -1481,7 +1477,7 @@
       "Elation": 2,
       "Jue Sonata": 1,
       "Sacrificial Sword": 1,
-      "Iuno": 1,
+      "Iuno": 2,
       "Cruising in the Stellar Sea": 1,
       "Hormone Punk": 1,
       "EndlessCollapse": 1,
@@ -1517,7 +1513,7 @@
       "Favonius Greatsword": 1,
       "Shockstar Disco": 1,
       "New Eridu Patrol Disc": 2,
-      "Suisui": 1,
+      "Suisui": 2,
       "Cinnabar Spindle": 1,
       "Chaotic Metal": 1,
       "Long Night's Oath": 1,
@@ -1530,7 +1526,7 @@
       "Sparkle": 1,
       "Starlight Engine": 1,
       "Snow-Tombed Starsilver": 1,
-      "Aalto": 1,
+      "Aalto": 2,
       "Tusks of Fury": 1,
       "Remembrance": 2,
       "Ancient-Canal": 1,
@@ -1541,10 +1537,21 @@
       "AzureOath": 1,
       "Kraken's Cradle": 1,
       "Portable Power Saw": 1,
-      "Carlotta": 1,
+      "Carlotta": 2,
       "Mortenax Blade": 1,
       "Trailblazing Star": 1,
-      "DefiersThorn": 1
+      "DefiersThorn": 1,
+      "Nighttime Whispers in the Echoing Woods": 1,
+      "Phoebe": 1,
+      "Breezeborne Refrain": 1,
+      "return-to-darkness-full": 1,
+      "Dull Blade": 1,
+      "Red Spring": 1,
+      "The Alley Flash": 1,
+      "Vivid Notions": 1,
+      "Marechaussee Hunter": 1,
+      "Pocket Grimoire": 1,
+      "Shadowed by Night": 1
     },
     "completed": [
       "Into the Unreachable Veil",
@@ -1617,7 +1624,11 @@
       "Baizhi",
       "Brant",
       "Yunkui Tales",
-      "Feilian Beringal Sonata"
+      "Feilian Beringal Sonata",
+      "Jianxin",
+      "Hecate Sonata",
+      "Industrial Bastion Set",
+      "Lumi"
     ],
     "displayed": [
       "Into the Unreachable Veil",
@@ -1651,8 +1662,8 @@
     "achievements": [
       "legendary_owner",
       "tycoon_10k",
-      "collector_10",
       "novice_curator",
+      "collector_10",
       "mythic_owner",
       "first_restoration",
       "collector_30"
@@ -1662,7 +1673,7 @@
     "dig_start": "2026-12-07T05:54:25.358052",
     "expeditions_claimed": 1,
     "stones_cracked": 2,
-    "pity": 0,
+    "pity": 3,
     "streak": 0,
     "daily_streak": 0,
     "last_daily": null,
@@ -1682,7 +1693,7 @@
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 542
+        "astral_pulls": 592
       },
       "claimed": []
     }
