@@ -10,6 +10,16 @@ GITHUB_BRANCH = "main"
 SUPPORTED_IMAGE_EXTS = (".jpg", ".png", ".webp", ".jpeg")
 SUPPORTED_GAMES = ["HSR", "GI", "WUWA", "ZZZ", "AE"]
 
+SLUG_ALIASES = {
+    "sw999": "silverwolf",
+    "silverwolflv999": "silverwolf",
+    "danhengpt": "danheng",
+    "himekonova": "himeko",
+    "robinsummer": "robin",
+    "waveflair": "aventurine",
+    "mblade": "blade",
+}
+
 GAME_BY_SLUG = {
     "furina": "GI",
     "neuvillette": "GI",
@@ -920,7 +930,6 @@ CURIO_SETS = [
         "Rare",
         "Increases Effect RES and grants +10% team CRIT DMG at 30%+ Effect RES.",
     ),
-
     # ==================== GI ====================
     (
         "Emblem of Severed Fate",
@@ -1138,7 +1147,6 @@ CURIO_SETS = [
         "Uncommon",
         "Grants +120 Elemental Mastery to the entire party after triggering a reaction.",
     ),
-
     # ==================== WUWA ====================
     (
         "Havoc Eclipse",
@@ -1374,7 +1382,6 @@ CURIO_SETS = [
         "Rare",
         "Calamity Echo curio amplifying coordinated attack damage across the team.",
     ),
-
     # ==================== ZZZ ====================
     (
         "Branch & Blade Song",
@@ -1616,7 +1623,6 @@ CURIO_SETS = [
         "Rare",
         "Elite Hollow Special Operations disc maximizing Frostburn and CRIT output.",
     ),
-
     # ==================== AE ====================
     (
         "Originium Resonance Matrix",
@@ -2352,13 +2358,22 @@ def find_local_image(
 ) -> str | None:
   g = game_code.upper()
   norm = norm_key(item_name)
-  if folder_hint and (f"{g}:{folder_hint}", norm) in img_map:
-    return img_map[(f"{g}:{folder_hint}", norm)]
-  if (g, norm) in img_map:
-    return img_map[(g, norm)]
-  for (k_game, k_norm), path in img_map.items():
-    if k_game.startswith(g) and norm and (norm in k_norm or k_norm in norm):
-      return path
+  candidates = [norm] if norm else []
+  if norm in SLUG_ALIASES and SLUG_ALIASES[norm] not in candidates:
+    candidates.append(SLUG_ALIASES[norm])
+  for alias_k, alias_v in SLUG_ALIASES.items():
+    if alias_v == norm and alias_k not in candidates:
+      candidates.insert(0, alias_k)
+
+  for cand in candidates:
+    if folder_hint and (f"{g}:{folder_hint}", cand) in img_map:
+      return img_map[(f"{g}:{folder_hint}", cand)]
+    if (g, cand) in img_map:
+      return img_map[(g, cand)]
+  for cand in candidates:
+    for (k_game, k_norm), path in img_map.items():
+      if k_game.startswith(g) and cand and (cand in k_norm or k_norm in cand):
+        return path
   return None
 
 
@@ -2454,9 +2469,9 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
     rarity = infer_rarity(slug)
     local_char_img = find_local_image(
         img_map, game, slug, folder_hint="character"
-    ) or find_local_image(img_map, game, cname)
+    ) or find_local_image(img_map, game, cname, folder_hint="character")
 
-    index_entries.append({
+    char_entry = {
         "name": cname,
         "game": game,
         "section": "Characters",
@@ -2464,7 +2479,15 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
         "subtitle": ", ".join(wpns[:1]),
         "lore": lore,
         "local_image": local_char_img,
-    })
+    }
+    index_entries.append(char_entry)
+    if local_char_img or slug in SLUG_ALIASES or slug in SLUG_ALIASES.values():
+      artifact_pool[cname] = {
+          "game": game,
+          "rarity": rarity,
+          "section": "Characters",
+          "local_image": local_char_img,
+      }
 
     w_sec = _weapon_section_for_game(game)
     for idx, w in enumerate(wpns):
