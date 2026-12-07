@@ -1311,7 +1311,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 486579,
+    "coins": 483069,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
@@ -1558,7 +1558,7 @@
       "WoodlandAria": 1,
       "Desert Pavilion Chronicle": 1,
       "Reel Projector": 1,
-      "Wuling Hydro-Turbine": 1,
+      "Wuling Hydro-Turbine": 2,
       "TyroBroadblade": 1,
       "Long May Rainbows Adorn the Sky": 1,
       "The Flute": 1,
@@ -1640,7 +1640,10 @@
       "Anaxa": 1,
       "Giant Tree of Rapt Brooding": 1,
       "Jade": 1,
-      "Heartstring Nocturne": 1
+      "Heartstring Nocturne": 1,
+      "Azurelight": 1,
+      "Sparxie": 1,
+      "Endfield Command Core": 1
     },
     "completed": [
       "Into the Unreachable Veil",
@@ -1831,7 +1834,7 @@
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 1181
+        "astral_pulls": 1191
       },
       "claimed": []
     }
