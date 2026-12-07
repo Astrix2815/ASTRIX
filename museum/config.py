@@ -26,6 +26,7 @@ PULL_CONFIG = {
     "coins": {
         "single": 450,
         "ten": 4050,  # ~9x giá 1 pull
+        "fifty": 20000,  # ~44.4x giá 1 pull
         "tier_weights": {
             "Common": 52.0,
             "Rare": 26.5,
@@ -39,6 +40,7 @@ PULL_CONFIG = {
     "shards": {
         "single": 6,
         "ten": 54,  # ~9x giá 1 pull
+        "fifty": 265,  # ~44.2x giá 1 pull
         "tier_weights": {
             "Common": 42.0,
             "Rare": 27.0,
