@@ -1311,7 +1311,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 564369,
+    "coins": 547429,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
@@ -1338,7 +1338,7 @@
       "Izumo Gensei and Takama Divine Realm": 1,
       "Fly Into a Pink Tomorrow": 1,
       "Make Farewells More Beautiful": 1,
-      "A Star That Lights the Night": 1,
+      "A Star That Lights the Night": 2,
       "Eyes of the Prey": 1,
       "Fragment of Harmonic Whimsy": 1,
       "Poised to Bloom": 1,
@@ -1382,7 +1382,6 @@
       "hey-over-here-full": 1,
       "Vourukasha's Glow": 2,
       "Lullaby": 1,
-      "Harmony": 2,
       "Wrathful Vajra": 1,
       "warmth-shortens-cold-nights-full": 1,
       "Cool Steel": 1,
@@ -1395,7 +1394,7 @@
       "rapid-ascent": 1,
       "Moonlight Lullaby": 2,
       "The Viridescent Hunt": 2,
-      "Gilded Dreams": 1,
+      "Gilded Dreams": 2,
       "Prized Isshin Blade (Shattered)": 1,
       "Longevous Disciple": 2,
       "Augusta": 2,
@@ -1428,7 +1427,7 @@
       "Chimeric-Justice": 1,
       "Pearl": 1,
       "ThousandfoldDeliverance": 2,
-      "Rin": 1,
+      "Rin": 2,
       "On the Fall of an Aeon": 2,
       "Rappa": 1,
       "Mortenax Blade - Reforged in hellfire": 1,
@@ -1442,7 +1441,6 @@
       "Sparxie": 1,
       "Staff of Homa": 1,
       "Practiced Perfection": 1,
-      "Youhu": 2,
       "Raven Bow": 1,
       "Dan Heng • Imbibitor Lunae": 1,
       "Traveler's Handy Sword": 1,
@@ -1517,11 +1515,11 @@
       "Marechaussee Hunter": 1,
       "Pocket Grimoire": 1,
       "Shadowed by Night": 1,
-      "Kitain Cross Spear": 1,
+      "Kitain Cross Spear": 2,
       "Staff of the Scarlet Sands": 1,
       "Ruan Mei": 1,
       "Shared Feeling": 1,
-      "Ciaccona": 1,
+      "Ciaccona": 2,
       "Phaethon's Melody": 1,
       "Fanged Metal": 1,
       "Thunder Metal": 1,
@@ -1545,7 +1543,7 @@
       "Serenity's Call": 1,
       "Predator": 1,
       "Splendor of Tranquil Waters": 1,
-      "Kumokiri": 1,
+      "Kumokiri": 2,
       "TyroBroadblade": 1,
       "Frostfall Sickle": 1,
       "A Teaspoon of Transcendence": 2,
@@ -1560,7 +1558,7 @@
       "Long Road Leads Home": 1,
       "Originium Resonance Matrix": 2,
       "Hero of Triumphant Song": 1,
-      "Discord": 1,
+      "Discord": 2,
       "Rin Tohsaka": 1,
       "FirstlightsHerald": 1,
       "lone-barge": 1,
@@ -1591,7 +1589,14 @@
       "Wandering Evenstar": 1,
       "Unfinished Reverie": 1,
       "Sacerdos' Relived Ordeal": 1,
-      "Himeko": 1
+      "Himeko": 1,
+      "Never Forget Her Flame": 1,
+      "ThePretentiousWaltz": 1,
+      "If Time Were a Flower": 1,
+      "White Tassel": 1,
+      "Akuoumaru": 1,
+      "Blade": 1,
+      "moment-of-victory-full": 1
     },
     "completed": [
       "Into the Unreachable Veil",
@@ -1706,7 +1711,9 @@
       "Shockstar Disco",
       "Phrolova",
       "Yangyang",
-      "Luukherssen"
+      "Luukherssen",
+      "Harmony",
+      "Youhu"
     ],
     "displayed": [
       "Into the Unreachable Veil",
@@ -1771,7 +1778,7 @@
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 932
+        "astral_pulls": 982
       },
       "claimed": []
     }
