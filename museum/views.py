@@ -650,12 +650,17 @@ class PullBannerView(discord.ui.View):
   SINGLE_COST = int(PULL_CONFIG.get("coins", {}).get("single", 450))
   PITY_CAP = 10
   TIER_FILTERS = ["All", "Mythic", "Legendary", "Epic", "Rare", "Common"]
+  CURRENCY_CHOICES = [
+      ("coins", "Coins", "🪙"),
+      ("shards", "Astral Shards", "💠"),
+  ]
 
   def __init__(
       self,
       cog=None,
       user_id: int | str = 0,
       results: list[dict | str] | None = None,
+      currency: str = "coins",
       title: str = "✨ Astral Pull Showcase",
       description: str = "",
   ):
@@ -663,6 +668,12 @@ class PullBannerView(discord.ui.View):
     self.cog = cog
     self.uid = str(user_id)
     self.results = list(results or [])
+    cur_low = str(currency or "coins").strip().lower()
+    self.currency = (
+        "shards"
+        if cur_low in ("shards", "shard", "astral_shards", "astral")
+        else "coins"
+    )
     self.title = title
     self.description = description
     self.game_filter = "All"
@@ -680,6 +691,28 @@ class PullBannerView(discord.ui.View):
       )
       return False
     return True
+
+  def _pack_cost(self, count: int) -> int:
+    if self.cog and hasattr(self.cog, "_get_pull_cost"):
+      try:
+        return int(self.cog._get_pull_cost(self.currency, count))
+      except Exception:
+        pass
+    cfg = PULL_CONFIG.get(self.currency, PULL_CONFIG["coins"])
+    single = int(cfg.get("single", 450 if self.currency == "coins" else 6))
+    ten = int(cfg.get("ten", single * 9))
+    fifty = int(cfg.get("fifty", ten * 5))
+    if count == 50:
+      return fifty
+    if count == 10:
+      return ten
+    return single * max(1, int(count))
+
+  def _currency_short(self) -> str:
+    return "Shards" if self.currency == "shards" else "Coins"
+
+  def _currency_label(self) -> str:
+    return "Astral Shards" if self.currency == "shards" else "Coins"
 
   @staticmethod
   def _rarity_rank(rarity: str) -> int:
@@ -775,6 +808,33 @@ class PullBannerView(discord.ui.View):
       )
     return items
 
+  async def _do_pull_count(self, interaction: discord.Interaction, count: int):
+    if not await self._check_owner(interaction):
+      return
+    if not self.cog or not hasattr(self.cog, "run_pull_action"):
+      return await interaction.response.send_message(
+          "❌ Pull handler unavailable.", ephemeral=True
+      )
+    res = await self.cog.run_pull_action(
+        self.uid,
+        count=count,
+        currency=self.currency,
+        channel=interaction.channel,
+    )
+    if res.get("error"):
+      return await interaction.response.send_message(
+          res["error"], ephemeral=True
+      )
+    if not interaction.response.is_done():
+      await interaction.response.defer()
+    self.results = list(res.get("entries") or res.get("results") or [])
+    self.description = str(res.get("summary") or "")
+    self.page = 0
+    self.cursor = 0
+    self._rebuild_controls()
+    emb, fls = await asyncio.to_thread(self.build_payload)
+    await interaction.message.edit(embed=emb, attachments=fls, view=self)
+
   def _rebuild_controls(self):
     self.clear_items()
     all_items = self._normalized_entries()
@@ -784,6 +844,45 @@ class PullBannerView(discord.ui.View):
     start = self.page * self.per_page
     chunk = filtered[start : start + self.per_page]
     self.cursor = max(0, min(self.cursor, max(0, len(chunk) - 1)))
+
+    cur_options = []
+    for c_key, c_label, c_emoji in self.CURRENCY_CHOICES:
+      c_single = (
+          self._pack_cost(1)
+          if self.currency == c_key
+          else int(
+              PULL_CONFIG.get(c_key, {}).get(
+                  "single", 450 if c_key == "coins" else 6
+              )
+          )
+      )
+      cur_options.append(
+          discord.SelectOption(
+              label=f"Currency: {c_label}"[:100],
+              value=c_key,
+              emoji=c_emoji,
+              description=f"x1 costs {c_single:,} {c_label}"[:100],
+              default=(self.currency == c_key),
+          )
+      )
+    cur_select = discord.ui.Select(
+        placeholder="Choose Roll Currency...",
+        options=cur_options,
+        row=0,
+    )
+
+    async def _on_currency(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      if not interaction.response.is_done():
+        await interaction.response.defer()
+      self.currency = interaction.data["values"][0]
+      self._rebuild_controls()
+      emb, fls = await asyncio.to_thread(self.build_payload)
+      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+
+    cur_select.callback = _on_currency
+    self.add_item(cur_select)
 
     games = self._available_games(all_items)
     game_options = [
@@ -806,13 +905,14 @@ class PullBannerView(discord.ui.View):
     game_select = discord.ui.Select(
         placeholder="Filter by Game...",
         options=game_options[:25],
-        row=0,
+        row=1,
     )
 
     async def _on_game(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
-      await interaction.response.defer()
+      if not interaction.response.is_done():
+        await interaction.response.defer()
       self.game_filter = interaction.data["values"][0]
       self.page = 0
       self.cursor = 0
@@ -841,13 +941,14 @@ class PullBannerView(discord.ui.View):
     tier_select = discord.ui.Select(
         placeholder="Filter by Tier...",
         options=tier_options,
-        row=1,
+        row=2,
     )
 
     async def _on_tier(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
-      await interaction.response.defer()
+      if not interaction.response.is_done():
+        await interaction.response.defer()
       self.tier_filter = interaction.data["values"][0]
       self.page = 0
       self.cursor = 0
@@ -876,13 +977,14 @@ class PullBannerView(discord.ui.View):
       entry_select = discord.ui.Select(
           placeholder="Select an item to view detail...",
           options=entry_options,
-          row=2,
+          row=3,
       )
 
       async def _on_entry(interaction: discord.Interaction):
         if not await self._check_owner(interaction):
           return
-        await interaction.response.defer()
+        if not interaction.response.is_done():
+          await interaction.response.defer()
         self.cursor = int(interaction.data["values"][0])
         self.show_detail = True
         self._rebuild_controls()
@@ -892,38 +994,74 @@ class PullBannerView(discord.ui.View):
       entry_select.callback = _on_entry
       self.add_item(entry_select)
 
+    c_short = self._currency_short()
+    b1 = discord.ui.Button(
+        label=f"Pull x1 ({self._pack_cost(1):,} {c_short})"[:80],
+        emoji="🎲",
+        style=discord.ButtonStyle.success,
+        row=4,
+    )
+    b10 = discord.ui.Button(
+        label=f"Pull x10 ({self._pack_cost(10):,} {c_short})"[:80],
+        emoji="✨",
+        style=discord.ButtonStyle.success,
+        row=4,
+    )
+    b50 = discord.ui.Button(
+        label=f"Pull x50 ({self._pack_cost(50):,} {c_short})"[:80],
+        emoji="🌟",
+        style=discord.ButtonStyle.primary,
+        row=4,
+    )
+
+    async def _on_p1(interaction: discord.Interaction):
+      await self._do_pull_count(interaction, 1)
+
+    async def _on_p10(interaction: discord.Interaction):
+      await self._do_pull_count(interaction, 10)
+
+    async def _on_p50(interaction: discord.Interaction):
+      await self._do_pull_count(interaction, 50)
+
+    b1.callback = _on_p1
+    b10.callback = _on_p10
+    b50.callback = _on_p50
+    for b in (b1, b10, b50):
+      self.add_item(b)
+
     prev_btn = discord.ui.Button(
         label="Prev",
         emoji="◀️",
         style=discord.ButtonStyle.secondary,
         disabled=(self.page <= 0),
-        row=3,
+        row=5,
     )
     next_btn = discord.ui.Button(
         label="Next",
         emoji="▶️",
         style=discord.ButtonStyle.secondary,
         disabled=(self.page >= total_pages - 1),
-        row=3,
+        row=5,
     )
     detail_btn = discord.ui.Button(
         label="Hide Detail" if self.show_detail else "View Detail",
         emoji="🔎",
-        style=discord.ButtonStyle.primary,
+        style=discord.ButtonStyle.secondary,
         disabled=(len(chunk) == 0),
-        row=3,
+        row=5,
     )
     reset_btn = discord.ui.Button(
         label="Reset",
         emoji="♻️",
         style=discord.ButtonStyle.danger,
-        row=3,
+        row=5,
     )
 
     async def _on_prev(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
-      await interaction.response.defer()
+      if not interaction.response.is_done():
+        await interaction.response.defer()
       self.page = max(0, self.page - 1)
       self.cursor = 0
       self._rebuild_controls()
@@ -933,7 +1071,8 @@ class PullBannerView(discord.ui.View):
     async def _on_next(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
-      await interaction.response.defer()
+      if not interaction.response.is_done():
+        await interaction.response.defer()
       self.page = min(total_pages - 1, self.page + 1)
       self.cursor = 0
       self._rebuild_controls()
@@ -943,7 +1082,8 @@ class PullBannerView(discord.ui.View):
     async def _on_detail(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
-      await interaction.response.defer()
+      if not interaction.response.is_done():
+        await interaction.response.defer()
       self.show_detail = not self.show_detail
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
@@ -952,7 +1092,8 @@ class PullBannerView(discord.ui.View):
     async def _on_reset(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
-      await interaction.response.defer()
+      if not interaction.response.is_done():
+        await interaction.response.defer()
       self.game_filter = "All"
       self.tier_filter = "All"
       self.page = 0
@@ -977,7 +1118,7 @@ class PullBannerView(discord.ui.View):
     chunk = items[start : start + self.per_page]
     self.cursor = max(0, min(self.cursor, max(0, len(chunk) - 1)))
 
-    filters_txt = []
+    filters_txt = [f"Currency: **{self._currency_label()}**"]
     if self.game_filter != "All":
       filters_txt.append(f"Game: **{self.game_filter}**")
     if self.tier_filter != "All":
