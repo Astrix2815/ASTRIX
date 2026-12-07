@@ -446,7 +446,10 @@ def _render_pull_showcase(
   f_name = _load_pil_font(18, bold=True)
   f_meta = _load_pil_font(14, bold=False)
 
-  draw.text((pad, pad + 6), title_text[:60], fill=text_main, font=f_head)
+  safe_title = re.sub(r"[^\x20-\x7E]", "", title_text or "PULL RESULT").strip()
+  draw.text(
+      (pad, pad + 6), safe_title[:60] or "PULL RESULT", fill=text_main, font=f_head
+  )
 
   for idx, item in enumerate(items):
     r_idx = idx // cols
@@ -477,16 +480,24 @@ def _render_pull_showcase(
       finally:
         art.close()
 
+    safe_name = re.sub(
+        r"[^\x20-\x7E]", "", str(item.get("name") or "Unknown")
+    ).strip()
     name_lines = _wrap_text_to_width(
-        draw, item.get("name", "Unknown"), f_name, card_w - 24, max_lines=1
+        draw, safe_name or "Unknown", f_name, card_w - 24, max_lines=1
     )
     ty = y0 + 148
     for nl in name_lines:
       draw.text((x0 + 12, ty), nl, fill=text_main, font=f_name)
       ty += 22
 
-    tag_txt = f" • {item['tag']}" if item.get("tag") else ""
-    meta_str = f"[{item.get('game', 'HSR')}] • {rar}{tag_txt}"
+    safe_game = re.sub(
+        r"[^\x20-\x7E]", "", str(item.get("game") or "HSR")
+    ).strip()
+    safe_rar = re.sub(r"[^\x20-\x7E]", "", str(rar)).strip()
+    safe_tag = re.sub(r"[^\x20-\x7E]", "", str(item.get("tag") or "")).strip()
+    tag_part = f" | {safe_tag}" if safe_tag else ""
+    meta_str = f"[{safe_game or 'HSR'}] | {safe_rar or 'Common'}{tag_part}"
     meta_lines = _wrap_text_to_width(
         draw, meta_str, f_meta, card_w - 24, max_lines=1
     )
@@ -637,6 +648,7 @@ class PullBannerView(discord.ui.View):
 
   SINGLE_COST = 250
   PITY_CAP = 10
+  TIER_FILTERS = ["All", "Mythic", "Legendary", "Epic", "Rare", "Common"]
 
   def __init__(
       self,
@@ -652,7 +664,13 @@ class PullBannerView(discord.ui.View):
     self.results = list(results or [])
     self.title = title
     self.description = description
-    self.show_banner = True
+    self.game_filter = "All"
+    self.tier_filter = "All"
+    self.page = 0
+    self.per_page = 10
+    self.cursor = 0
+    self.show_detail = False
+    self._rebuild_controls()
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
     if self.uid and self.uid != "0" and str(interaction.user.id) != self.uid:
@@ -661,6 +679,18 @@ class PullBannerView(discord.ui.View):
       )
       return False
     return True
+
+  @staticmethod
+  def _rarity_rank(rarity: str) -> int:
+    order = (
+        list(TIER_ORDER)
+        if TIER_ORDER
+        else ["Mythic", "Legendary", "Epic", "Rare", "Uncommon", "Common"]
+    )
+    try:
+      return order.index(rarity)
+    except ValueError:
+      return len(order)
 
   def _normalized_entries(self) -> list[dict]:
     pool = getattr(self.cog, "artifact_pool", {}) or {} if self.cog else {}
@@ -694,7 +724,7 @@ class PullBannerView(discord.ui.View):
       loc = info.get("local_image") or _find_image_file_by_stems(name, game)
       img_url = info.get("image_url")
       if not img_url and name:
-        slug = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+        slug = re.sub(r"[^a-z0-9]", "", name.lower())
         folder = (
             "images/hsr/lightcone"
             if (game.lower() == "hsr" and ("cone" in sec or "weapon" in sec))
@@ -706,63 +736,305 @@ class PullBannerView(discord.ui.View):
           "name": name,
           "game": game,
           "rarity": info.get("rarity", "Common"),
+          "section": info.get("section", ""),
           "tag": tag,
           "local_image": loc,
           "image_url": img_url,
       })
     return out
 
+  def _available_games(self, entries: list[dict]) -> list[str]:
+    seen = set()
+    games = []
+    for it in entries:
+      g = str(it.get("game") or "").strip()
+      if g and g.upper() not in seen:
+        seen.add(g.upper())
+        games.append(g)
+    return games[:24]
+
+  def get_filtered(self) -> list[dict]:
+    items = self._normalized_entries()
+    if self.game_filter != "All":
+      items = [
+          e
+          for e in items
+          if str(e.get("game") or "").upper() == self.game_filter.upper()
+      ]
+    if self.tier_filter != "All":
+      items = [
+          e
+          for e in items
+          if str(e.get("rarity", "Common")).lower()
+          == self.tier_filter.lower()
+      ]
+    else:
+      items = sorted(
+          items, key=lambda e: self._rarity_rank(e.get("rarity", "Common"))
+      )
+    return items
+
+  def _rebuild_controls(self):
+    self.clear_items()
+    all_items = self._normalized_entries()
+    filtered = self.get_filtered()
+    total_pages = max(1, (len(filtered) + self.per_page - 1) // self.per_page)
+    self.page = max(0, min(self.page, total_pages - 1))
+    start = self.page * self.per_page
+    chunk = filtered[start : start + self.per_page]
+    self.cursor = max(0, min(self.cursor, max(0, len(chunk) - 1)))
+
+    games = self._available_games(all_items)
+    game_options = [
+        discord.SelectOption(
+            label="Game: All",
+            value="All",
+            emoji="🌐",
+            default=(self.game_filter == "All"),
+        )
+    ]
+    for g in games:
+      game_options.append(
+          discord.SelectOption(
+              label=f"Game: {g}"[:100],
+              value=g[:100],
+              emoji="🎮",
+              default=(self.game_filter.upper() == g.upper()),
+          )
+      )
+    game_select = discord.ui.Select(
+        placeholder="Filter by Game...",
+        options=game_options[:25],
+        row=0,
+    )
+
+    async def _on_game(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      await interaction.response.defer()
+      self.game_filter = interaction.data["values"][0]
+      self.page = 0
+      self.cursor = 0
+      self._rebuild_controls()
+      emb, fls = await asyncio.to_thread(self.build_payload)
+      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+
+    game_select.callback = _on_game
+    self.add_item(game_select)
+
+    tier_options = []
+    for t_name in self.TIER_FILTERS:
+      em = "🌈" if t_name == "All" else TIER_CONFIG[t_name]["emoji"]
+      tier_options.append(
+          discord.SelectOption(
+              label=(
+                  f"Tier: {t_name}"
+                  if t_name != "All"
+                  else "Tier: All (High -> Low)"
+              ),
+              value=t_name,
+              emoji=em,
+              default=(self.tier_filter == t_name),
+          )
+      )
+    tier_select = discord.ui.Select(
+        placeholder="Filter by Tier...",
+        options=tier_options,
+        row=1,
+    )
+
+    async def _on_tier(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      await interaction.response.defer()
+      self.tier_filter = interaction.data["values"][0]
+      self.page = 0
+      self.cursor = 0
+      self._rebuild_controls()
+      emb, fls = await asyncio.to_thread(self.build_payload)
+      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+
+    tier_select.callback = _on_tier
+    self.add_item(tier_select)
+
+    if chunk:
+      entry_options = []
+      for idx, it in enumerate(chunk):
+        r = it.get("rarity", "Common")
+        em = TIER_CONFIG.get(r, TIER_CONFIG["Common"])["emoji"]
+        tag_txt = f" • {it['tag']}" if it.get("tag") else ""
+        entry_options.append(
+            discord.SelectOption(
+                label=it.get("name", f"Item {idx + 1}")[:100],
+                value=str(idx),
+                emoji=em,
+                description=f"[{it.get('game', 'HSR')}] {r}{tag_txt}"[:100],
+                default=(idx == self.cursor),
+            )
+        )
+      entry_select = discord.ui.Select(
+          placeholder="Select an item to view detail...",
+          options=entry_options,
+          row=2,
+      )
+
+      async def _on_entry(interaction: discord.Interaction):
+        if not await self._check_owner(interaction):
+          return
+        await interaction.response.defer()
+        self.cursor = int(interaction.data["values"][0])
+        self.show_detail = True
+        self._rebuild_controls()
+        emb, fls = await asyncio.to_thread(self.build_payload)
+        await interaction.message.edit(embed=emb, attachments=fls, view=self)
+
+      entry_select.callback = _on_entry
+      self.add_item(entry_select)
+
+    prev_btn = discord.ui.Button(
+        label="Prev",
+        emoji="◀️",
+        style=discord.ButtonStyle.secondary,
+        disabled=(self.page <= 0),
+        row=3,
+    )
+    next_btn = discord.ui.Button(
+        label="Next",
+        emoji="▶️",
+        style=discord.ButtonStyle.secondary,
+        disabled=(self.page >= total_pages - 1),
+        row=3,
+    )
+    detail_btn = discord.ui.Button(
+        label="Hide Detail" if self.show_detail else "View Detail",
+        emoji="🔎",
+        style=discord.ButtonStyle.primary,
+        disabled=(len(chunk) == 0),
+        row=3,
+    )
+    reset_btn = discord.ui.Button(
+        label="Reset",
+        emoji="♻️",
+        style=discord.ButtonStyle.danger,
+        row=3,
+    )
+
+    async def _on_prev(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      await interaction.response.defer()
+      self.page = max(0, self.page - 1)
+      self.cursor = 0
+      self._rebuild_controls()
+      emb, fls = await asyncio.to_thread(self.build_payload)
+      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+
+    async def _on_next(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      await interaction.response.defer()
+      self.page = min(total_pages - 1, self.page + 1)
+      self.cursor = 0
+      self._rebuild_controls()
+      emb, fls = await asyncio.to_thread(self.build_payload)
+      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+
+    async def _on_detail(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      await interaction.response.defer()
+      self.show_detail = not self.show_detail
+      self._rebuild_controls()
+      emb, fls = await asyncio.to_thread(self.build_payload)
+      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+
+    async def _on_reset(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      await interaction.response.defer()
+      self.game_filter = "All"
+      self.tier_filter = "All"
+      self.page = 0
+      self.cursor = 0
+      self.show_detail = False
+      self._rebuild_controls()
+      emb, fls = await asyncio.to_thread(self.build_payload)
+      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+
+    prev_btn.callback = _on_prev
+    next_btn.callback = _on_next
+    detail_btn.callback = _on_detail
+    reset_btn.callback = _on_reset
+    for b in (prev_btn, next_btn, detail_btn, reset_btn):
+      self.add_item(b)
+
   def build_payload(self) -> tuple[discord.Embed, list[discord.File]]:
-    entries = self._normalized_entries()
+    items = self.get_filtered()
+    total_pages = max(1, (len(items) + self.per_page - 1) // self.per_page)
+    self.page = max(0, min(self.page, total_pages - 1))
+    start = self.page * self.per_page
+    chunk = items[start : start + self.per_page]
+    self.cursor = max(0, min(self.cursor, max(0, len(chunk) - 1)))
+
+    filters_txt = []
+    if self.game_filter != "All":
+      filters_txt.append(f"Game: **{self.game_filter}**")
+    if self.tier_filter != "All":
+      filters_txt.append(f"Tier: **{self.tier_filter}**")
+    else:
+      filters_txt.append("Sort: **High -> Low**")
+
     desc_parts = []
     if self.description:
       desc_parts.append(self.description)
-    if entries:
-      summary = []
-      for it in entries[:10]:
+    desc_parts.append(
+        f"{' • '.join(filters_txt)} • Page **`{self.page + 1}/{total_pages}`**"
+    )
+
+    if chunk:
+      lines = []
+      for i, it in enumerate(chunk):
         r = it.get("rarity", "Common")
         em = TIER_CONFIG.get(r, TIER_CONFIG["Common"])["emoji"]
+        mark = "👉 " if (self.show_detail and i == self.cursor) else ""
         tag_str = f" `{it['tag']}`" if it.get("tag") else ""
-        summary.append(f"{em} **{it['name']}** `[{it['game']}]`{tag_str}")
-      desc_parts.append("\n".join(summary))
+        lines.append(
+            f"{mark}{em} **{it['name']}** `[{it['game']}]` • *{r}*{tag_str}"
+        )
+      desc_parts.append("\n".join(lines))
+    else:
+      desc_parts.append("*No items match the current filter.*")
 
     embed = discord.Embed(
         title=self.title,
-        description=(
-            "\n\n".join(desc_parts)
-            if desc_parts
-            else (
-                "*No items yet.* Use `a pull 1`, `a pull 10`, `a pull 50`, or"
-                " `a pull <1-100>` (250 Coins/pull)."
-            )
-        ),
+        description="\n\n".join(desc_parts),
         color=discord.Color.gold(),
     )
-    files: list[discord.File] = []
-    if self.show_banner and entries:
-      try:
-        png_bytes = _render_pull_showcase(entries, self.title)
-        files.append(
-            discord.File(io.BytesIO(png_bytes), filename="pull_banner.png")
-        )
-        embed.set_image(url="attachment://pull_banner.png")
-      except Exception:
-        pass
-    return embed, files
 
-  @discord.ui.button(
-      label="Toggle Banner", style=discord.ButtonStyle.secondary, emoji="🖼️"
-  )
-  async def btn_toggle_banner(
-      self, interaction: discord.Interaction, button: discord.ui.Button
-  ):
-    if not await self._check_owner(interaction):
-      return
-    if not interaction.response.is_done():
-      await interaction.response.defer()
-    self.show_banner = not self.show_banner
-    emb, fls = await asyncio.to_thread(self.build_payload)
-    await interaction.message.edit(embed=emb, attachments=fls, view=self)
+    files: list[discord.File] = []
+    if self.show_detail and chunk:
+      cur = chunk[self.cursor]
+      tag_line = f"\n**Status:** `{cur['tag']}`" if cur.get("tag") else ""
+      sec_line = (
+          f"\n**Section:** `{cur['section']}`" if cur.get("section") else ""
+      )
+      embed.add_field(
+          name=f"🔎 Detail: {cur['name']}",
+          value=(
+              f"**Game:** `{cur['game']}` • **Rarity:**"
+              f" **{cur['rarity']}**{sec_line}{tag_line}"
+          ),
+          inline=False,
+      )
+      loc_img = cur.get("local_image")
+      if loc_img and os.path.isfile(loc_img):
+        safe_f = re.sub(r"[^a-zA-Z0-9._-]", "_", os.path.basename(loc_img))
+        files.append(discord.File(loc_img, filename=safe_f))
+        embed.set_image(url=f"attachment://{safe_f}")
+      elif cur.get("image_url"):
+        embed.set_image(url=cur["image_url"])
+
+    return embed, files
 
 
 class MuseumView(discord.ui.View):
