@@ -1392,7 +1392,9 @@
       "Tomorrow, Together",
       "When She Decided to See"
     ],
-    "team": [],
+    "team": [
+      "Acheron"
+    ],
     "stones": {
       "rough": 0,
       "astral": 0,
