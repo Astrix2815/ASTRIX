@@ -337,17 +337,23 @@ class MuseumGame(commands.Cog):
           if not sl:
             continue
 
-          existing_name = slug_to_pool_name.get(sl)
+          aliased_target = CHARACTER_ALIASES.get(sl)
+          existing_name = (
+              aliased_target
+              if aliased_target and aliased_target in self.artifact_pool
+              else slug_to_pool_name.get(sl)
+          )
           if existing_name:
-            p_entry = self.artifact_pool[existing_name]
-            if not p_entry.get("local_image"):
-              p_entry["local_image"] = full_path
-            if existing_name in index_by_slug:
-              if not index_by_slug[existing_name].get("local_image"):
-                index_by_slug[existing_name]["local_image"] = full_path
+            self.artifact_pool[existing_name]["local_image"] = full_path
+            self.artifact_pool[existing_name]["section"] = "Characters"
+            target_sl = _norm_slug(existing_name)
+            if target_sl in index_by_slug:
+              index_by_slug[target_sl]["local_image"] = full_path
+            if sl in index_by_slug:
+              index_by_slug[sl]["local_image"] = full_path
             continue
 
-          disp_name = " ".join(
+          disp_name = aliased_target or " ".join(
               part.capitalize()
               for part in re.split(r"[_\-\s]+", stem.strip())
               if part
@@ -355,26 +361,31 @@ class MuseumGame(commands.Cog):
           if not disp_name:
             continue
 
+          rarity = "Mythic" if sl == "sw999" else "Common"
           self.artifact_pool[disp_name] = {
               "game": game_code,
-              "rarity": "Common",
+              "rarity": rarity,
               "section": "Characters",
               "local_image": full_path,
           }
           slug_to_pool_name[sl] = disp_name
+          slug_to_pool_name[_norm_slug(disp_name)] = disp_name
 
-          if sl not in index_by_slug:
+          disp_sl = _norm_slug(disp_name)
+          if disp_sl in index_by_slug:
+            index_by_slug[disp_sl]["local_image"] = full_path
+          elif sl not in index_by_slug:
             new_ent = {
                 "name": disp_name,
                 "game": game_code,
                 "section": "Characters",
-                "rarity": "Common",
+                "rarity": rarity,
                 "subtitle": f"{game_code} Character",
                 "lore": f"Character from {game_code} ({disp_name}).",
                 "local_image": full_path,
             }
             self.index_entries.append(new_ent)
-            index_by_slug[sl] = new_ent
+            index_by_slug[disp_sl] = new_ent
 
   def _sync_character_registry(self, force: bool = False):
     if self._registry_synced and not force:
@@ -731,7 +742,7 @@ class MuseumGame(commands.Cog):
         max(
             0.0,
             float(TIER_CONFIG[t]["weight"])
-            * (
+            - (
                 safe_luck
                 if t in ("Rare", "Epic", "Legendary", "Mythic")
                 else 1.0
