@@ -409,7 +409,7 @@ def _render_clean_team_banner(banner_entries: list[dict]) -> bytes:
         cur_y += 18
 
   out = io.BytesIO()
-  canvas.convert("RGB").save(out, format="PNG", optimize=True)
+  canvas.convert("RGB").save(out, format="PNG", compress_level=1)
   return out.getvalue()
 
 
