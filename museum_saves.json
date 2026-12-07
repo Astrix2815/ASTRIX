@@ -1311,7 +1311,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 546229,
+    "coins": 528839,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
@@ -1327,7 +1327,7 @@
       "Emerald of Genesis": 1,
       "Branch & Blade Song": 2,
       "Sigonia, the Unclaimed Desolation": 1,
-      "A Dream Scented in Wheat": 1,
+      "A Dream Scented in Wheat": 2,
       "trend-of-the-universal-market-full": 1,
       "Texture of Memories": 1,
       "sleep-like-the-dead-full": 2,
@@ -1375,7 +1375,6 @@
       "night-of-fright-full": 1,
       "fermata-full": 1,
       "Emberwell": 1,
-      "Danjin": 2,
       "A Trail of Bygone Blood": 1,
       "Messenger": 1,
       "Flickering Stars": 1,
@@ -1411,7 +1410,6 @@
       "Finale of the Deep": 1,
       "Aventurine • Waveflair": 1,
       "Wine and Song": 1,
-      "Jinhsi": 2,
       "Golden Frostbound Oath": 1,
       "The Wondrous BananAmusement Park": 2,
       "Gate of Babylon": 1,
@@ -1440,7 +1438,6 @@
       "The Dockhand's Assistant": 1,
       "Ashveil's Signature Light Cone": 2,
       "Shadowed by Night": 1,
-      "Mortefi": 2,
       "Aeon ★ Aha": 1,
       "Puzzle Sphere": 1,
       "SomnoireAnchor": 1,
@@ -1461,7 +1458,7 @@
       "Epoch Etched in Golden Blood": 1,
       "Diviner of Distant Reach": 2,
       "Cauldron of Clarity": 1,
-      "dessert-moment": 1,
+      "dessert-moment": 2,
       "Debate Club": 1,
       "Starlight Rider Faceplate": 2,
       "Everlasting Moonglow": 2,
@@ -1471,7 +1468,6 @@
       "Valiant": 1,
       "Ever-Glorious Magical Girl": 2,
       "BosonAstrolabe": 1,
-      "Buling": 2,
       "Lost Prayer to the Sacred Winds": 1,
       "Ninjutsu Inscription: Dazzling Evilbreaker": 2,
       "Rise and Sing": 2,
@@ -1502,7 +1498,7 @@
       "Ciaccona": 2,
       "Echoes of an Offering": 1,
       "Acheron": 1,
-      "EndlessCollapse": 1,
+      "EndlessCollapse": 2,
       "Mappa Mare": 1,
       "Cordis Germina": 1,
       "Archer": 1,
@@ -1525,7 +1521,7 @@
       "Prisoner in Deep Confinement": 1,
       "King of the Summit": 1,
       "Windward Pilgrimage": 1,
-      "Camellya": 1,
+      "Camellya": 2,
       "Clannibal": 2,
       "Precious Fossilized Core": 1,
       "Qingming Birdcage": 1,
@@ -1594,7 +1590,20 @@
       "Bone Collection's Serene Demesne": 1,
       "Frostbearer": 1,
       "Sparkle": 1,
-      "Mountain-Bearer": 1
+      "Mountain-Bearer": 1,
+      "Ferrous Shadow": 1,
+      "Prospector's Shovel": 1,
+      "Jadefall's Splendor": 1,
+      "She Already Shut Her Eyes": 1,
+      "Half-Sugar Bunny": 1,
+      "Cadenza": 1,
+      "Eternal Calculus": 1,
+      "ThePretentiousWaltz": 1,
+      "Dull Blade": 1,
+      "I Venture Forth to Hunt": 1,
+      "Peacekeeper - Specialized": 1,
+      "time-waits-for-no-one-full": 1,
+      "Fallacy of No Return": 1
     },
     "completed": [
       "Into the Unreachable Veil",
@@ -1714,7 +1723,11 @@
       "Verina",
       "Zani",
       "Feixiao",
-      "Scott Outpost Issue A"
+      "Scott Outpost Issue A",
+      "Jinhsi",
+      "Buling",
+      "Danjin",
+      "Mortefi"
     ],
     "displayed": [
       "Into the Unreachable Veil",
@@ -1757,7 +1770,7 @@
     "dig_start": "2026-12-07T05:54:25.358052",
     "expeditions_claimed": 1,
     "stones_cracked": 2,
-    "pity": 0,
+    "pity": 8,
     "streak": 0,
     "daily_streak": 0,
     "last_daily": null,
@@ -1775,7 +1788,7 @@
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 981
+        "astral_pulls": 1031
       },
       "claimed": []
     }
