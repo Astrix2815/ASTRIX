@@ -1262,14 +1262,14 @@
     }
   },
   "_global_event": {
-    "name": "Chrono Relic Tide",
+    "name": "Astral Rift Alignment",
     "multiplier": 2.0,
-    "ends_at": "2026-12-07T06:55:52.292739"
+    "ends_at": "2026-12-07T05:52:19.022958"
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 970789,
-    "museum_lv": 3,
+    "coins": 895789,
+    "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
       "Memories of the Past": 1,
@@ -1326,7 +1326,13 @@
       "Tomorrow, Together",
       "When She Decided to See"
     ],
-    "displayed": [],
+    "displayed": [
+      "Into the Unreachable Veil",
+      "Night on the Milky Way",
+      "Sweat Now, Cry Less",
+      "Tomorrow, Together",
+      "When She Decided to See"
+    ],
     "team": [],
     "stones": {
       "rough": 0,
@@ -1350,8 +1356,8 @@
       "tycoon_10k"
     ],
     "equipped_title": "Curator",
-    "expedition_end": null,
-    "dig_start": null,
+    "expedition_end": "2026-12-07T05:54:25.358052",
+    "dig_start": "2026-12-07T05:54:25.358052",
     "expeditions_claimed": 1,
     "stones_cracked": 2,
     "pity": 0,
