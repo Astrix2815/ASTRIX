@@ -1310,7 +1310,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 891739,
+    "coins": 887779,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
@@ -1331,7 +1331,6 @@
       "Emerald of Genesis": 1,
       "Branch & Blade Song": 1,
       "Sigonia, the Unclaimed Desolation": 1,
-      "Memory's Curtain Never Falls": 2,
       "A Dream Scented in Wheat": 1,
       "trend-of-the-universal-market-full": 1,
       "Texture of Memories": 1,
@@ -1368,14 +1367,23 @@
       "Luukherssen": 1,
       "Lampylumen Myriad Sonata": 1,
       "Roccia": 1,
-      "Victoria Housekeeping Seal": 1
+      "Victoria Housekeeping Seal": 1,
+      "Hollow Resonator Disc": 1,
+      "Hyperion Vanguard Rig": 1,
+      "Never-Rest": 1,
+      "Disaster and Remorse": 1,
+      "Qiuyuan": 1,
+      "Suoming": 1,
+      "Giant Tree of Rapt Brooding": 1,
+      "Amenoma Kageuchi": 1
     },
     "completed": [
       "Into the Unreachable Veil",
       "Night on the Milky Way",
       "Sweat Now, Cry Less",
       "Tomorrow, Together",
-      "When She Decided to See"
+      "When She Decided to See",
+      "Memory's Curtain Never Falls"
     ],
     "displayed": [
       "Into the Unreachable Veil",
@@ -1411,7 +1419,7 @@
     "dig_start": "2026-12-07T05:54:25.358052",
     "expeditions_claimed": 1,
     "stones_cracked": 2,
-    "pity": 7,
+    "pity": 0,
     "streak": 0,
     "daily_streak": 0,
     "last_daily": null,
@@ -1429,7 +1437,7 @@
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 10
+        "astral_pulls": 20
       },
       "claimed": []
     }
