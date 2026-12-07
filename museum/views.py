@@ -1,6 +1,8 @@
+import asyncio
 import io
 import os
 import re
+import time
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 import discord
@@ -64,6 +66,8 @@ RELIC_CURIO_SECTIONS = frozenset({
 
 _REMOTE_IMG_BYTES_CACHE: dict[str, bytes] = {}
 _REMOTE_IMG_FAIL_CACHE: set[str] = set()
+_ART_WALK_CACHE: dict[str, tuple[float, list[str]]] = {}
+_ART_WALK_TTL = 30.0
 
 
 def safe_add_fields(
@@ -547,6 +551,21 @@ if "compute_team_loadout_buffs" not in globals():
     }
 
 
+def _walk_art_folder(folder: str) -> list[str]:
+  now = time.monotonic()
+  cached = _ART_WALK_CACHE.get(folder)
+  if cached and (now - cached[0]) < _ART_WALK_TTL:
+    return cached[1]
+  exts = (".png", ".jpg", ".jpeg", ".webp")
+  found: list[str] = []
+  for root, _, files in os.walk(folder):
+    for fn in files:
+      if fn.lower().endswith(exts):
+        found.append(os.path.join(root, fn))
+  _ART_WALK_CACHE[folder] = (now, found)
+  return found
+
+
 if "_find_image_file_by_stems" not in globals():
 
   def _find_image_file_by_stems(name: str, game: str = "HSR") -> str | None:
@@ -560,17 +579,15 @@ if "_find_image_file_by_stems" not in globals():
         "assets",
         "images",
     ]
-    exts = (".png", ".jpg", ".jpeg", ".webp")
     for folder in search_dirs:
       if not os.path.isdir(folder):
         continue
-      for root, _, files in os.walk(folder):
-        for fn in files:
-          low = fn.lower()
-          if low.endswith(exts):
-            stem = re.sub(r"[^a-z0-9]", "", os.path.splitext(low)[0])
-            if stem == slug or (slug and slug in stem):
-              return os.path.join(root, fn)
+      for full_path in _walk_art_folder(folder):
+        stem = re.sub(
+            r"[^a-z0-9]", "", os.path.splitext(os.path.basename(full_path))[0].lower()
+        )
+        if stem == slug or (slug and slug in stem):
+          return full_path
     return None
 
 
@@ -718,7 +735,7 @@ class PullBannerView(discord.ui.View):
     if not interaction.response.is_done():
       await interaction.response.defer()
     self.show_banner = not self.show_banner
-    emb, fls = self.build_payload()
+    emb, fls = await asyncio.to_thread(self.build_payload)
     await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
 
@@ -1081,7 +1098,7 @@ class _IndexNameSearchModal(discord.ui.Modal, title="Search Museum Index by Name
     self.index_view.page = 0
     self.index_view.cursor = 0
     self.index_view.show_detail = True
-    emb, fls = self.index_view.build_payload()
+    emb, fls = await asyncio.to_thread(self.index_view.build_payload)
     await interaction.message.edit(
         embed=emb, attachments=fls, view=self.index_view
     )
@@ -1298,7 +1315,7 @@ class MuseumIndexView(discord.ui.View):
         self.page = 0
         self.cursor = 0
         self._rebuild_controls()
-        emb, fls = self.build_payload()
+        emb, fls = await asyncio.to_thread(self.build_payload)
         await interaction.message.edit(
             embed=emb, attachments=fls, view=self
         )
@@ -1340,7 +1357,7 @@ class MuseumIndexView(discord.ui.View):
       self.page = 0
       self.cursor = 0
       self._rebuild_controls()
-      emb, fls = self.build_payload()
+      emb, fls = await asyncio.to_thread(self.build_payload)
       await interaction.message.edit(
           embed=emb, attachments=fls, view=self
       )
@@ -1378,7 +1395,7 @@ class MuseumIndexView(discord.ui.View):
       self.page = 0
       self.cursor = 0
       self._rebuild_controls()
-      emb, fls = self.build_payload()
+      emb, fls = await asyncio.to_thread(self.build_payload)
       await interaction.message.edit(
           embed=emb, attachments=fls, view=self
       )
@@ -1414,7 +1431,7 @@ class MuseumIndexView(discord.ui.View):
         self.cursor = int(interaction.data["values"][0])
         self.show_detail = True
         self._rebuild_controls()
-        emb, fls = self.build_payload()
+        emb, fls = await asyncio.to_thread(self.build_payload)
         await interaction.message.edit(
             embed=emb, attachments=fls, view=self
         )
@@ -1463,7 +1480,7 @@ class MuseumIndexView(discord.ui.View):
       self.page = max(0, self.page - 1)
       self.cursor = 0
       self._rebuild_controls()
-      emb, fls = self.build_payload()
+      emb, fls = await asyncio.to_thread(self.build_payload)
       await interaction.message.edit(
           embed=emb, attachments=fls, view=self
       )
@@ -1475,7 +1492,7 @@ class MuseumIndexView(discord.ui.View):
       self.page = min(total_pages - 1, self.page + 1)
       self.cursor = 0
       self._rebuild_controls()
-      emb, fls = self.build_payload()
+      emb, fls = await asyncio.to_thread(self.build_payload)
       await interaction.message.edit(
           embed=emb, attachments=fls, view=self
       )
@@ -1491,7 +1508,7 @@ class MuseumIndexView(discord.ui.View):
       await interaction.response.defer()
       self.show_detail = not self.show_detail
       self._rebuild_controls()
-      emb, fls = self.build_payload()
+      emb, fls = await asyncio.to_thread(self.build_payload)
       await interaction.message.edit(
           embed=emb, attachments=fls, view=self
       )
@@ -1506,7 +1523,7 @@ class MuseumIndexView(discord.ui.View):
       self.page = 0
       self.cursor = 0
       self._rebuild_controls()
-      emb, fls = self.build_payload()
+      emb, fls = await asyncio.to_thread(self.build_payload)
       await interaction.message.edit(
           embed=emb, attachments=fls, view=self
       )
@@ -1670,6 +1687,11 @@ class TeamView(discord.ui.View):
   ):
     await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
+  async def build_payload_async(
+      self, player: dict | None = None
+  ) -> tuple[discord.Embed, list[discord.File]]:
+    return await asyncio.to_thread(self.build_payload, player)
+
   def _refresh_player(self) -> dict:
     if hasattr(self.cog, "_load_saves") and hasattr(self.cog, "_get_player"):
       data = self.cog._load_saves()
@@ -1825,7 +1847,7 @@ class TeamView(discord.ui.View):
         return
       await self._safe_defer(interaction)
       self.selected_slot = int(interaction.data["values"][0])
-      emb, fls = self.build_payload(player=self.player)
+      emb, fls = await self.build_payload_async(player=self.player)
       await self._apply_message_update(interaction, emb, fls)
 
     slot_select.callback = _on_slot_select
@@ -1883,7 +1905,7 @@ class TeamView(discord.ui.View):
       player["team"] = [x for x in cur_team if x][:4]
       self.player = player
       await self.cog._save_data(data)
-      emb, fls = self.build_payload(player=player)
+      emb, fls = await self.build_payload_async(player=player)
       await self._apply_message_update(interaction, emb, fls)
 
     char_select.callback = _on_char_select
@@ -1947,7 +1969,7 @@ class TeamView(discord.ui.View):
         eq_map[member] = chosen_w
       self.player = player
       await self.cog._save_data(data)
-      emb, fls = self.build_payload(player=player)
+      emb, fls = await self.build_payload_async(player=player)
       await self._apply_message_update(interaction, emb, fls)
 
     arm_select.callback = _on_arm_select
@@ -2133,7 +2155,7 @@ class TeamView(discord.ui.View):
     player["team"] = []
     self.player = player
     await self.cog._save_data(data)
-    emb, fls = self.build_payload(player=player)
+    emb, fls = await self.build_payload_async(player=player)
     await self._apply_message_update(interaction, emb, fls)
 
   async def btn_refresh(
@@ -2143,5 +2165,5 @@ class TeamView(discord.ui.View):
       return
     await self._safe_defer(interaction)
     player = self._refresh_player()
-    emb, fls = self.build_payload(player=player)
+    emb, fls = await self.build_payload_async(player=player)
     await self._apply_message_update(interaction, emb, fls)
