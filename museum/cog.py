@@ -1843,22 +1843,22 @@ class MuseumGame(commands.Cog):
     if count and count >= 1:
       roll_cnt = max(1, min(100, int(count)))
       res = await self.run_supply_pull(uid, count=roll_cnt, data=data)
-      updated_player = res.get("player") or player
       if res.get("error"):
-        view = PullBannerView(self, ctx.author.id, updated_player)
-        return await ctx.send(
-            res["error"], embed=view.build_embed(), view=view
-        )
+        view = PullBannerView(self, ctx.author.id, results=[], description=res["error"])
+        emb, fls = view.build_payload()
+        return await ctx.send(res["error"], embed=emb, files=fls, view=view)
       view = PullBannerView(
           self,
           ctx.author.id,
-          updated_player,
-          last_summary=res.get("summary"),
+          results=[],
+          description=res.get("summary") or "",
       )
-      return await ctx.send(embed=res["embed"], view=view)
+      emb, fls = view.build_payload()
+      return await ctx.send(embed=res["embed"], files=fls, view=view)
 
-    view = PullBannerView(self, ctx.author.id, player)
-    await ctx.send(embed=view.build_embed(), view=view)
+    view = PullBannerView(self, ctx.author.id, results=[])
+    emb, fls = view.build_payload()
+    await ctx.send(embed=emb, files=fls, view=view)
 
   @commands.hybrid_command(
       name="geode",
