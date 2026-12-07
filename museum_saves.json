@@ -1311,7 +1311,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 679589,
+    "coins": 675899,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
@@ -1364,7 +1364,6 @@
       "Joyau Dore": 2,
       "Reforged in Hellfire": 2,
       "Qiuyuan": 1,
-      "Belobog Heavy Core": 2,
       "Hyacine": 1,
       "Rational-Farewell": 1,
       "Sword18": 1,
@@ -1391,7 +1390,7 @@
       "Woodpecker Electro": 1,
       "Aetheric Nexus Stabilizer": 1,
       "hey-over-here-full": 1,
-      "Inferno Rider Sonata": 1,
+      "Inferno Rider Sonata": 2,
       "Vourukasha's Glow": 1,
       "Lullaby": 1,
       "Harmony": 2,
@@ -1552,7 +1551,11 @@
       "Pocket Grimoire": 1,
       "Shadowed by Night": 1,
       "Kitain Cross Spear": 1,
-      "Staff of the Scarlet Sands": 1
+      "Staff of the Scarlet Sands": 1,
+      "Ruan Mei": 1,
+      "Shared Feeling": 1,
+      "Ciaccona": 1,
+      "Phaethon's Melody": 1
     },
     "completed": [
       "Into the Unreachable Veil",
@@ -1630,7 +1633,8 @@
       "Hecate Sonata",
       "Industrial Bastion Set",
       "Lumi",
-      "Elation"
+      "Elation",
+      "Belobog Heavy Core"
     ],
     "displayed": [
       "Into the Unreachable Veil",
@@ -1662,12 +1666,12 @@
       "fissure_beacon": 3
     },
     "achievements": [
+      "mythic_owner",
       "legendary_owner",
       "collector_30",
-      "collector_10",
       "first_restoration",
       "novice_curator",
-      "mythic_owner",
+      "collector_10",
       "tycoon_10k"
     ],
     "equipped_title": "Curator",
@@ -1675,7 +1679,7 @@
     "dig_start": "2026-12-07T05:54:25.358052",
     "expeditions_claimed": 1,
     "stones_cracked": 2,
-    "pity": 5,
+    "pity": 2,
     "streak": 0,
     "daily_streak": 0,
     "last_daily": null,
@@ -1695,7 +1699,7 @@
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 602
+        "astral_pulls": 612
       },
       "claimed": []
     }
