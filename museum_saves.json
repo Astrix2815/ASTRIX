@@ -1279,18 +1279,18 @@
       "fissure_beacon": 10
     },
     "achievements": [
-      "streak_7",
-      "tycoon_10k",
+      "collector_30",
       "synergy_master",
-      "geode_breaker",
-      "mythic_owner",
-      "first_restoration",
       "legendary_owner",
       "mythic_5",
-      "novice_curator",
+      "mythic_owner",
+      "geode_breaker",
+      "first_restoration",
+      "streak_7",
       "collector_10",
+      "novice_curator",
       "expedition_10",
-      "collector_30"
+      "tycoon_10k"
     ],
     "equipped_title": "Mythic Chosen",
     "expeditions_claimed": 2,
@@ -1305,7 +1305,7 @@
       "pity_epic": 0
     },
     "equipped_armaments": {},
-    "astral_shards": 520,
+    "astral_shards": 10000520,
     "daily_quests": {
       "date": "2026-12-07",
       "progress": {
