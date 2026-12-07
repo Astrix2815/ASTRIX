@@ -1,4 +1,5 @@
-from datetime import datetime, timezone
+from datetime import datetime
+from functools import lru_cache
 import re
 import discord
 from discord.ext import commands
@@ -21,6 +22,22 @@ CHARACTER_ALIASES: dict[str, str] = {
     "hyacine": "Hyacine",
 }
 
+ARMAMENT_SECTIONS = frozenset({
+    "armaments",
+    "weapons",
+    "light cones",
+    "lightcones",
+    "w-engines",
+    "wengines",
+    "signature",
+    "signatures",
+})
+
+
+@lru_cache(maxsize=2048)
+def _norm_slug(text: str) -> str:
+  return re.sub(r"[^a-z0-9]", "", (text or "").strip().lower())
+
 
 class ExtraMuseumCommands(commands.Cog):
 
@@ -29,9 +46,6 @@ class ExtraMuseumCommands(commands.Cog):
 
   def _get_museum(self):
     return self.bot.get_cog("MuseumGame")
-
-  def _normalize_slug(self, text: str) -> str:
-    return re.sub(r"[^a-z0-9]", "", (text or "").strip().lower())
 
   def _format_duration(self, seconds: float) -> str:
     sec = max(0, int(seconds))
@@ -64,11 +78,9 @@ class ExtraMuseumCommands(commands.Cog):
       val = float(raw_val)
       if val <= 0:
         return None
-      # Nếu là epoch timestamp (> 1e9)
       if val > 1_000_000_000:
         rem = val - now_ts
         return self._format_duration(rem) if rem > 0 else None
-      # Nếu là thời điểm kết thúc theo giây hoặc duration
       if default_cooldown_sec > 0 and val > default_cooldown_sec:
         rem = val - now_ts
         return self._format_duration(rem) if rem > 0 else None
@@ -114,10 +126,11 @@ class ExtraMuseumCommands(commands.Cog):
             return rem
     return None
 
-  def _build_cooldown_lines(self, cog, uid: str, player: dict, data: dict) -> list[str]:
+  def _build_cooldown_lines(
+      self, cog, uid: str, player: dict, data: dict
+  ) -> list[str]:
     lines: list[str] = []
 
-    # 1. Global Event
     if hasattr(cog, "_get_active_event"):
       ev = cog._get_active_event(data)
       if ev:
@@ -130,7 +143,6 @@ class ExtraMuseumCommands(commands.Cog):
       else:
         lines.append("🎉 **Global Event:** *None active*")
 
-    # 2. Fissure Beacon
     if hasattr(cog, "_get_fissure_cooldown_left"):
       cd_fissure = cog._get_fissure_cooldown_left(data)
       lines.append(
@@ -150,7 +162,6 @@ class ExtraMuseumCommands(commands.Cog):
           else "🏮 **Fissure Beacon:** ✅ Ready"
       )
 
-    # 3. Dig / Expedition
     dig_rem = self._find_first_remaining(
         [player, data],
         [
@@ -168,7 +179,6 @@ class ExtraMuseumCommands(commands.Cog):
     else:
       lines.append("⛏️ **Excavation / Dig:** ✅ Ready")
 
-    # 4. Daily
     daily_rem = self._find_first_remaining(
         [player, data],
         ["daily_cooldown_until", "daily_until", "last_daily"],
@@ -180,7 +190,6 @@ class ExtraMuseumCommands(commands.Cog):
         else "🎁 **Daily Reward:** ✅ Ready"
     )
 
-    # 5. Vote
     vote_rem = self._find_first_remaining(
         [player, data],
         ["vote_cooldown_until", "vote_until", "last_vote"],
@@ -192,7 +201,6 @@ class ExtraMuseumCommands(commands.Cog):
         else "🗳️ **Vote Reward:** ✅ Ready"
     )
 
-    # 6. Consumables / Buffs summary
     cons = player.get("consumables") or {}
     if isinstance(cons, dict) and cons:
       active_cons = [f"`{k}: x{v}`" for k, v in cons.items() if int(v or 0) > 0]
@@ -201,79 +209,67 @@ class ExtraMuseumCommands(commands.Cog):
 
     return lines
 
-  def _find_character_display_name(self, cog, query: str) -> str | None:
+  def _resolve_character(self, cog, query: str) -> str | None:
+    if hasattr(cog, "_find_pool_entry"):
+      name, _ = cog._find_pool_entry(query, {"characters"})
+      if name:
+        return name
+
     raw_q = (query or "").strip()
-    q_slug = self._normalize_slug(raw_q)
+    q_slug = _norm_slug(raw_q)
     if not q_slug:
       return None
-
     if q_slug in CHARACTER_ALIASES:
       return CHARACTER_ALIASES[q_slug]
 
-    chars = getattr(cog, "char_data", None) or []
-    for c in chars:
-      if not isinstance(c, dict) or not c.get("name"):
-        continue
-      c_name = str(c["name"]).strip()
-      c_slug = self._normalize_slug(c.get("slug") or c_name)
-      if c_slug == q_slug or c_name.lower() == raw_q.lower():
-        return format_character_display_name(c_name)
-
     pool = getattr(cog, "artifact_pool", None) or {}
     for name, info in pool.items():
-      sec = str((info or {}).get("section") or "").lower()
-      if sec != "characters":
+      if str((info or {}).get("section") or "").lower() != "characters":
         continue
-      if name.lower() == raw_q.lower() or self._normalize_slug(name) == q_slug:
+      if name.lower() == raw_q.lower() or _norm_slug(name) == q_slug:
         return format_character_display_name(name)
-
-    for c in chars:
-      if not isinstance(c, dict) or not c.get("name"):
-        continue
-      c_name = str(c["name"]).strip()
-      c_slug = self._normalize_slug(c.get("slug") or c_name)
-      if q_slug in c_slug or raw_q.lower() in c_name.lower():
-        return format_character_display_name(c_name)
-
     for name, info in pool.items():
-      sec = str((info or {}).get("section") or "").lower()
-      if sec != "characters":
+      if str((info or {}).get("section") or "").lower() != "characters":
         continue
-      if q_slug in self._normalize_slug(name) or raw_q.lower() in name.lower():
+      if q_slug in _norm_slug(name) or raw_q.lower() in name.lower():
         return format_character_display_name(name)
+    return None
 
-    return format_character_display_name(raw_q)
+  def _resolve_armament(self, cog, query: str) -> str | None:
+    if hasattr(cog, "_find_pool_entry"):
+      name, _ = cog._find_pool_entry(query, ARMAMENT_SECTIONS)
+      if name:
+        return name
 
-  def _find_pool_item_name(
-      self, cog, query: str, allowed_sections: set[str] | None = None
-  ) -> str | None:
     q = (query or "").strip().lower()
     if not q:
       return None
-    q_norm = self._normalize_slug(q)
+    q_norm = _norm_slug(q)
     pool = getattr(cog, "artifact_pool", None) or {}
-
-    candidates = []
-    for name, info in pool.items():
-      sec = str((info or {}).get("section") or "").lower()
-      if allowed_sections and sec not in allowed_sections:
-        continue
-      candidates.append(name)
-
+    candidates = [
+        name
+        for name, info in pool.items()
+        if str((info or {}).get("section") or "").lower() in ARMAMENT_SECTIONS
+    ]
     for name in candidates:
-      if name.lower() == q or self._normalize_slug(name) == q_norm:
+      if name.lower() == q or _norm_slug(name) == q_norm:
         return name
     for name in candidates:
-      if name.lower().startswith(q) or self._normalize_slug(name).startswith(
-          q_norm
-      ):
+      if name.lower().startswith(q) or _norm_slug(name).startswith(q_norm):
         return name
     for name in candidates:
-      if q in name.lower() or (
-          q_norm and q_norm in self._normalize_slug(name)
-      ):
+      if q in name.lower() or (q_norm and q_norm in _norm_slug(name)):
         return name
     return None
+
+  def _is_unlocked(self, cog, player: dict, item_name: str) -> bool:
+    if hasattr(cog, "_is_completed_item"):
+      return cog._is_completed_item(player, item_name)
+    target = _norm_slug(item_name)
+    return any(
+        isinstance(x, str) and _norm_slug(x) == target
+        for x in (player.get("completed") or [])
+    )
 
   @commands.hybrid_command(
       name="cooldowns",
@@ -332,6 +328,7 @@ class ExtraMuseumCommands(commands.Cog):
 
   @commands.hybrid_group(
       name="team",
+      aliases=["party", "squad"],
       invoke_without_command=True,
       description=(
           "View or edit your 4-character horizontal team, abilities & armaments"
@@ -341,6 +338,7 @@ class ExtraMuseumCommands(commands.Cog):
     cog = self._get_museum()
     if not cog:
       return await ctx.send("❌ Museum module is not loaded yet.")
+    cog._sync_character_registry()
     data = cog._load_saves()
     player = cog._get_player(str(ctx.author.id), data)
     view = TeamView(
@@ -349,11 +347,12 @@ class ExtraMuseumCommands(commands.Cog):
         player,
         display_name=ctx.author.display_name,
     )
-    embed, files = view.build_payload()
+    embed, files = view.build_payload(player=player)
     await ctx.send(embed=embed, files=files, view=view)
 
   @team_cmd.command(
       name="set",
+      aliases=["add", "slot"],
       description="Assign a character to a team slot (1-4)",
   )
   async def team_set_cmd(
@@ -365,38 +364,30 @@ class ExtraMuseumCommands(commands.Cog):
     if slot < 1 or slot > 4:
       return await ctx.send("❌ Slot must be between **1** and **4**.")
 
-    char_disp = self._find_character_display_name(cog, character_name)
+    cog._sync_character_registry()
+    char_disp = self._resolve_character(cog, character_name)
     if not char_disp:
-      return await ctx.send("❌ Invalid character name.")
+      return await ctx.send(f"❌ Unknown character `{character_name}`.")
 
     data = cog._load_saves()
-    uid = str(ctx.author.id)
-    player = cog._get_player(uid, data)
+    player = cog._get_player(str(ctx.author.id), data)
+    if not self._is_unlocked(cog, player, char_disp):
+      return await ctx.send(
+          f"❌ You haven't restored **{char_disp}** (`3/3`) yet!"
+      )
+
     team = [
         format_character_display_name(x)
         for x in (player.get("team") or [])
         if x
     ][:4]
     while len(team) < 4:
-      team.append(None)
+      team.append("")
 
     team[slot - 1] = char_disp
     player["team"] = [x for x in team if x][:4]
     await cog._save_data(data)
-
-    view = TeamView(
-        cog,
-        ctx.author.id,
-        player,
-        display_name=ctx.author.display_name,
-    )
-    embed, files = view.build_payload()
-    await ctx.send(
-        content=f"✅ Updated **Slot {slot}** to **{char_disp}**.",
-        embed=embed,
-        files=files,
-        view=view,
-    )
+    await ctx.send(f"✅ Set **Slot {slot}** to **{char_disp}**!")
 
   @team_cmd.command(
       name="equip",
@@ -419,54 +410,33 @@ class ExtraMuseumCommands(commands.Cog):
       parts = raw.split()
       c_part, w_part = parts[0], " ".join(parts[1:])
 
-    c_disp = self._find_character_display_name(cog, c_part)
+    cog._sync_character_registry()
+    c_disp = self._resolve_character(cog, c_part)
     if not c_disp:
       return await ctx.send(f"❌ Unknown character `{c_part}`.")
 
-    arm_secs = {
-        "armaments",
-        "weapons",
-        "light cones",
-        "lightcones",
-        "w-engines",
-        "wengines",
-        "signature",
-        "signatures",
-    }
-    arm_name = self._find_pool_item_name(cog, w_part, arm_secs)
+    arm_name = self._resolve_armament(cog, w_part)
     if not arm_name:
       return await ctx.send(f"❌ Unknown armament `{w_part}`.")
 
     data = cog._load_saves()
     player = cog._get_player(str(ctx.author.id), data)
-    completed_norms = {
-        self._normalize_slug(x) for x in (player.get("completed") or [])
-    }
-    if self._normalize_slug(arm_name) not in completed_norms:
+    if not self._is_unlocked(cog, player, c_disp):
+      return await ctx.send(
+          f"❌ You haven't restored **{c_disp}** (`3/3`) yet!"
+      )
+    if not self._is_unlocked(cog, player, arm_name):
       return await ctx.send(
           f"❌ You haven't restored **{arm_name}** (`3/3`) yet!"
       )
 
     eq_map = player.setdefault("equipped_armaments", {})
-    c_norm = self._normalize_slug(c_disp)
-    for k in [k for k in eq_map if self._normalize_slug(k) == c_norm]:
+    c_norm = _norm_slug(c_disp)
+    for k in [k for k in eq_map if _norm_slug(k) == c_norm]:
       del eq_map[k]
     eq_map[c_disp] = arm_name
     await cog._save_data(data)
-
-    view = TeamView(
-        cog,
-        ctx.author.id,
-        player,
-        display_name=ctx.author.display_name,
-    )
-    embed, files = view.build_payload()
-    await ctx.send(
-        content=f"⚔️ Equipped **{arm_name}** onto **{c_disp}**.",
-        embed=embed,
-        files=files,
-        view=view,
-    )
+    await ctx.send(f"⚔️ Equipped **{arm_name}** onto **{c_disp}**!")
 
   @team_cmd.command(
       name="unequip",
@@ -482,17 +452,18 @@ class ExtraMuseumCommands(commands.Cog):
     if not character_name.strip():
       return await ctx.send("❌ Usage: `a team unequip <character>`.")
 
+    cog._sync_character_registry()
     c_disp = (
-        self._find_character_display_name(cog, character_name)
-        or character_name.strip()
+        self._resolve_character(cog, character_name)
+        or format_character_display_name(character_name.strip())
     )
-    c_norm = self._normalize_slug(c_disp)
+    c_norm = _norm_slug(c_disp)
     data = cog._load_saves()
     player = cog._get_player(str(ctx.author.id), data)
     eq = player.get("equipped_armaments") or {}
 
     removed = None
-    for k in [k for k in list(eq.keys()) if self._normalize_slug(k) == c_norm]:
+    for k in [k for k in list(eq.keys()) if _norm_slug(k) == c_norm]:
       removed = eq.pop(k)
       break
 
@@ -515,7 +486,7 @@ class ExtraMuseumCommands(commands.Cog):
     player = cog._get_player(str(ctx.author.id), data)
     player["team"] = []
     await cog._save_data(data)
-    await ctx.send("🗑️ Cleared your team slots.")
+    await ctx.send("🗑️ Cleared your active team!")
 
 
 async def setup(bot: commands.Bot):
