@@ -1,6 +1,6 @@
 {
   "918815309547307009": {
-    "coins": 56024739,
+    "coins": 56029239,
     "museum_lv": 100,
     "dig_lv": 63,
     "dig_start": null,
@@ -1305,13 +1305,13 @@
       "pity_epic": 0
     },
     "equipped_armaments": {},
-    "astral_shards": 9999990,
+    "astral_shards": 9999725,
     "daily_quests": {
       "date": "2026-12-07",
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 214
+        "astral_pulls": 264
       },
       "claimed": []
     }
