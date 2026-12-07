@@ -1,6 +1,6 @@
 {
   "918815309547307009": {
-    "coins": 54641157,
+    "coins": 54645657,
     "museum_lv": 100,
     "dig_lv": 100,
     "dig_start": "2026-12-07T22:43:38.016414",
@@ -1445,16 +1445,16 @@
       "first_restoration",
       "synergy_master",
       "expedition_10",
-      "novice_curator",
+      "collector_10",
       "geode_breaker",
       "collector_30",
       "streak_7",
-      "collector_10"
+      "novice_curator"
     ],
     "equipped_title": "Mythic Chosen",
     "expeditions_claimed": 3,
     "stones_cracked": 0,
-    "pity": 9,
+    "pity": 1,
     "team": [
       "Aventurine"
     ],
@@ -1464,13 +1464,13 @@
       "pity_epic": 0
     },
     "equipped_armaments": {},
-    "astral_shards": 10000225,
+    "astral_shards": 9999960,
     "daily_quests": {
       "date": "2026-12-07",
       "progress": {
         "claim_expedition": 1,
         "dig_or_geode": 1,
-        "astral_pulls": 364
+        "astral_pulls": 414
       },
       "claimed": []
     }
