@@ -41,9 +41,10 @@ def _reload_museum_modules():
       except Exception:
         pass
 
-  cog_mod = sys.modules.get("museum.cog")
-  if cog_mod is not None and "museum" in sys.modules:
-    setattr(cog_mod, "discord", discord)
+  for mod_name, mod in list(sys.modules.items()):
+    if (mod_name == "museum" or mod_name.startswith("museum.")) and mod is not None:
+      if not hasattr(mod, "discord"):
+        setattr(mod, "discord", discord)
 
 
 async def _start_web_server():
@@ -94,6 +95,7 @@ class AstrixBot(commands.Bot):
           await self.reload_extension(ext)
         else:
           await self.load_extension(ext)
+        _reload_museum_modules()
         self.loaded_museum_ext = ext
         print(f"[ASTRIX] Loaded extension: {ext}")
 
