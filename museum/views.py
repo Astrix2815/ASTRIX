@@ -1,11 +1,11 @@
 import asyncio
+from datetime import datetime, timedelta
 import io
 import os
 import re
 import time
 from urllib.parse import quote
 from urllib.request import Request, urlopen
-
 import discord
 from museum.config import (
     ACHIEVEMENTS,
@@ -626,6 +626,65 @@ class PullBannerView(discord.ui.View):
   def _currency_label(self) -> str:
     return "Astral Shards" if self.currency == "shards" else "Coins"
 
+  def _get_tier_rates(self) -> list[tuple[str, float]]:
+    cfg = PULL_CONFIG.get(self.currency, PULL_CONFIG["coins"])
+    weights_map = cfg.get("tier_weights") or {
+        t: TIER_CONFIG.get(t, {}).get("weight", 0.0) for t in TIER_ORDER
+    }
+    ordered_tiers = [t for t in TIER_ORDER if t in weights_map] + [
+        t for t in weights_map if t not in TIER_ORDER
+    ]
+    raw_weights = {t: max(0.0, float(weights_map.get(t, 0.0))) for t in ordered_tiers}
+    total_w = sum(raw_weights.values())
+    if total_w <= 0:
+      return [(t, 0.0) for t in ordered_tiers]
+    return [(t, (raw_weights[t] / total_w) * 100.0) for t in ordered_tiers]
+
+  def _format_rate_pct(self, pct: float) -> str:
+    if pct > 0 and pct < 0.1:
+      return f"{pct:.2f}%"
+    return f"{pct:.1f}%"
+
+  def _build_pity_line(self) -> str:
+    cfg = PULL_CONFIG.get(self.currency, PULL_CONFIG["coins"])
+    pity_caps = cfg.get("pity_caps") or {
+        "Epic": self.PITY_CAP,
+        "Legendary": 50,
+        "Mythic": 100,
+    }
+    player_pity = {}
+    if self.cog and hasattr(self.cog, "_load_saves") and hasattr(self.cog, "_get_player"):
+      try:
+        p = self.cog._get_player(self.uid, self.cog._load_saves())
+        if isinstance(p.get("pity_tiers"), dict):
+          player_pity = p["pity_tiers"]
+        elif "pity" in p:
+          player_pity = {"Epic": int(p.get("pity", 0))}
+      except Exception:
+        player_pity = {}
+
+    parts = []
+    for tier_name in ("Epic", "Legendary", "Mythic"):
+      if tier_name in pity_caps:
+        cap = int(pity_caps[tier_name])
+        cur = int(player_pity.get(tier_name, 0))
+        parts.append(f"{tier_name}: **{cur}/{cap}**")
+    return "Pity: " + " • ".join(parts) if parts else f"Pity: **{0}/{self.PITY_CAP}**"
+
+  def _build_rates_and_counts_line(self, all_items: list[dict]) -> str:
+    tier_counts: dict[str, int] = {}
+    for it in all_items:
+      r = str(it.get("rarity", "Common"))
+      tier_counts[r] = tier_counts.get(r, 0) + 1
+
+    rates = self._get_tier_rates()
+    seg = []
+    for t_name, pct in rates:
+      em = TIER_CONFIG.get(t_name, {}).get("emoji", "•")
+      cnt = tier_counts.get(t_name, 0)
+      seg.append(f"{em} {t_name} (`{self._format_rate_pct(pct)}`): **{cnt}**")
+    return "Rates: " + " • ".join(seg)
+
   @staticmethod
   def _rarity_rank(rarity: str) -> int:
     order = (
@@ -835,9 +894,15 @@ class PullBannerView(discord.ui.View):
     game_select.callback = _on_game
     self.add_item(game_select)
 
+    tier_rates = dict(self._get_tier_rates())
     tier_options = []
     for t_name in self.TIER_FILTERS:
       em = "🌈" if t_name == "All" else TIER_CONFIG[t_name]["emoji"]
+      rate_desc = (
+          "Show all tiers (High -> Low)"
+          if t_name == "All"
+          else f"Rate: {self._format_rate_pct(tier_rates.get(t_name, 0.0))}"
+      )
       tier_options.append(
           discord.SelectOption(
               label=(
@@ -847,6 +912,7 @@ class PullBannerView(discord.ui.View):
               ),
               value=t_name,
               emoji=em,
+              description=rate_desc[:100],
               default=(self.tier_filter == t_name),
           )
       )
@@ -980,6 +1046,7 @@ class PullBannerView(discord.ui.View):
       self.add_item(b)
 
   def build_payload(self) -> tuple[discord.Embed, list[discord.File]]:
+    all_items = self._normalized_entries()
     items = self.get_filtered()
     total_pages = max(1, (len(items) + self.per_page - 1) // self.per_page)
     self.page = max(0, min(self.page, total_pages - 1))
@@ -999,6 +1066,9 @@ class PullBannerView(discord.ui.View):
     if self.description:
       desc_parts.append(self.description)
     desc_parts.append(
+        f"{self._build_pity_line()}\n{self._build_rates_and_counts_line(all_items)}"
+    )
+    desc_parts.append(
         f"{' • '.join(filters_txt)} • Page **`{self.page + 1}/{total_pages}`**"
     )
 
@@ -1014,7 +1084,14 @@ class PullBannerView(discord.ui.View):
         )
       desc_parts.append("\n".join(lines))
     else:
-      desc_parts.append("*No items match the current filter.*")
+      if self.tier_filter != "All":
+        em = TIER_CONFIG.get(self.tier_filter, {}).get("emoji", "")
+        g_txt = f" in **{self.game_filter}**" if self.game_filter != "All" else ""
+        desc_parts.append(
+            f"**0** items in {em} **{self.tier_filter}**{g_txt}."
+        )
+      else:
+        desc_parts.append("**0** items match this filter.")
 
     embed = discord.Embed(
         title=self.title,
@@ -1385,8 +1462,6 @@ class MuseumShopView(discord.ui.View):
             f"⏳ **Fissure Beacon** is on cooldown (**{cd_left}** left).",
             ephemeral=True,
         )
-
-    from datetime import datetime, timedelta
 
     player["consumables"]["fissure_beacon"] = cnt - 1
     data["_fissure_cooldown_until"] = (
@@ -2014,6 +2089,26 @@ class TeamView(discord.ui.View):
       self.player = self.cog._get_player(self.uid, data)
     return self.player
 
+  @staticmethod
+  def _norm_char_key(name: str) -> str:
+    return re.sub(
+        r"[^a-z0-9]", "", format_character_display_name(name).lower()
+    )
+
+  def _find_duplicate_slot(
+      self, team: list[str], candidate: str, exclude_slot: int
+  ) -> int | None:
+    cand_key = self._norm_char_key(candidate)
+    if not cand_key:
+      return None
+    for idx, member in enumerate(team):
+      if idx == exclude_slot:
+        continue
+      if isinstance(member, str) and member.strip():
+        if self._norm_char_key(member) == cand_key:
+          return idx
+    return None
+
   def _resolve_character_image(self, name: str, info: dict) -> str | None:
     game = (info or {}).get("game", "HSR")
     local_img = (info or {}).get("local_image")
@@ -2201,7 +2296,6 @@ class TeamView(discord.ui.View):
     async def _on_char_select(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
-      await self._safe_defer(interaction)
       chosen = interaction.data["values"][0]
       data = self.cog._load_saves()
       player = self.cog._get_player(self.uid, data)
@@ -2213,6 +2307,20 @@ class TeamView(discord.ui.View):
       while len(cur_team) < 4:
         cur_team.append("")
 
+      if chosen != "__EMPTY__":
+        chosen_disp = format_character_display_name(chosen)
+        dup_slot = self._find_duplicate_slot(
+            cur_team, chosen_disp, self.selected_slot
+        )
+        if dup_slot is not None:
+          return await interaction.response.send_message(
+              f"❌ **{chosen_disp}** is already in **Slot {dup_slot + 1}**! A"
+              " team cannot have duplicate characters.",
+              ephemeral=True,
+          )
+        chosen = chosen_disp
+
+      await self._safe_defer(interaction)
       cur_team[self.selected_slot] = "" if chosen == "__EMPTY__" else chosen
       player["team"] = [x for x in cur_team if x][:4]
       self.player = player
