@@ -1,6 +1,6 @@
 {
   "918815309547307009": {
-    "coins": 56036739,
+    "coins": 56046739,
     "museum_lv": 100,
     "dig_lv": 63,
     "dig_start": null,
@@ -1279,18 +1279,18 @@
       "fissure_beacon": 10
     },
     "achievements": [
-      "mythic_owner",
-      "collector_10",
-      "first_restoration",
-      "mythic_5",
-      "legendary_owner",
-      "novice_curator",
-      "geode_breaker",
       "streak_7",
       "tycoon_10k",
+      "synergy_master",
+      "geode_breaker",
+      "mythic_owner",
+      "first_restoration",
+      "legendary_owner",
+      "mythic_5",
+      "novice_curator",
+      "collector_10",
       "expedition_10",
-      "collector_30",
-      "synergy_master"
+      "collector_30"
     ],
     "equipped_title": "Mythic Chosen",
     "expeditions_claimed": 2,
@@ -1305,7 +1305,7 @@
       "pity_epic": 0
     },
     "equipped_armaments": {},
-    "astral_shards": 510,
+    "astral_shards": 520,
     "daily_quests": {
       "date": "2026-12-07",
       "progress": {
