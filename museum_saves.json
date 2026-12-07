@@ -1311,7 +1311,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 494059,
+    "coins": 486579,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
@@ -1323,7 +1323,6 @@
       "Rutilant Arena": 2,
       "Sailing Towards A Second Life": 1,
       "river-flows-in-spring-full": 2,
-      "Poet of Mourning Collapse": 2,
       "Emerald of Genesis": 1,
       "Branch & Blade Song": 2,
       "Sigonia, the Unclaimed Desolation": 1,
@@ -1347,7 +1346,6 @@
       "God's Moment of Joy": 2,
       "Forge of the Kalpagni Lantern": 2,
       "Until the Flowers Bloom Again": 2,
-      "Crimson Moon's Semblance": 2,
       "Scent Alone Stays True": 1,
       "But the Battle Isn't Over": 2,
       "Robin": 1,
@@ -1378,8 +1376,7 @@
       "A Trail of Bygone Blood": 1,
       "Messenger": 1,
       "Flickering Stars": 1,
-      "Inert Salsotto": 2,
-      "[Lunar] Decrescent": 1,
+      "[Lunar] Decrescent": 2,
       "Whereabouts Should Dreams Rest": 2,
       "Black Swan": 1,
       "Flaming Clawprint": 2,
@@ -1479,7 +1476,7 @@
       "Skyrider Sword": 1,
       "Footprint of the Rainbow": 1,
       "Rejuvenating Glow": 1,
-      "Qingxiao": 1,
+      "Qingxiao": 2,
       "Colours for Tomorrow": 1,
       "solitary-healing-full": 1,
       "Brighter Than the Sun": 1,
@@ -1496,7 +1493,7 @@
       "Favonius Sword": 1,
       "Cryo-Stasis Regulator": 1,
       "Ciaccona": 2,
-      "Echoes of an Offering": 1,
+      "Echoes of an Offering": 2,
       "Acheron": 1,
       "EndlessCollapse": 2,
       "Mappa Mare": 1,
@@ -1507,7 +1504,7 @@
       "Warrior Goddess of Sun and Thunder": 2,
       "GuardianPistols": 1,
       "Raven Bow": 1,
-      "Zanshin Herb Case": 1,
+      "Zanshin Herb Case": 2,
       "Valley IV Survey Set": 1,
       "Mortenax Blade - Reforged in hellfire": 1,
       "Metanukimorphosis": 1,
@@ -1551,7 +1548,6 @@
       "Himeko • Nova": 1,
       "Dream's Montage": 1,
       "Night of Fright": 1,
-      "Long Road Leads Home": 2,
       "In the Night": 1,
       "Aspirant": 1,
       "Sharpshooter's Oath": 1,
@@ -1630,7 +1626,21 @@
       "Thermite-Cutter": 1,
       "raid-comet": 1,
       "Excalibur's Radiance": 1,
-      "TrainingRectifier": 1
+      "TrainingRectifier": 1,
+      "Discord": 1,
+      "along-the-passing-shore-full": 1,
+      "Plume of Rebirth": 1,
+      "Lullaby": 1,
+      "Golden Troupe": 1,
+      "Blackcliff Slasher": 1,
+      "Winter's Heavy Heart": 1,
+      "Ring of Yaxche": 1,
+      "Vanguard Striker Disc": 1,
+      "Marcato Desire": 1,
+      "Anaxa": 1,
+      "Giant Tree of Rapt Brooding": 1,
+      "Jade": 1,
+      "Heartstring Nocturne": 1
     },
     "completed": [
       "Into the Unreachable Veil",
@@ -1755,7 +1765,11 @@
       "Buling",
       "Danjin",
       "Mortefi",
-      "Lynae"
+      "Lynae",
+      "Crimson Moon's Semblance",
+      "Poet of Mourning Collapse",
+      "Inert Salsotto",
+      "Long Road Leads Home"
     ],
     "displayed": [
       "Into the Unreachable Veil",
@@ -1787,6 +1801,7 @@
     "achievements": [
       "tycoon_10k",
       "collector_30",
+      "mythic_5",
       "first_restoration",
       "legendary_owner",
       "novice_curator",
@@ -1798,7 +1813,7 @@
     "dig_start": "2026-12-07T05:54:25.358052",
     "expeditions_claimed": 1,
     "stones_cracked": 2,
-    "pity": 2,
+    "pity": 1,
     "streak": 0,
     "daily_streak": 0,
     "last_daily": null,
@@ -1816,7 +1831,7 @@
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 1131
+        "astral_pulls": 1181
       },
       "claimed": []
     }
