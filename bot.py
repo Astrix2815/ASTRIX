@@ -263,6 +263,8 @@ class RosterPaginatorView(discord.ui.View):
         ),
         color=discord.Color.from_rgb(0, 168, 255),
     )
+    if len(body) > 1024:
+      body = body[:1021].rsplit(", ", 1)[0] + " …"
     embed.add_field(
         name=f"📜 Characters (Page {self.page + 1}/{self.total_pages})",
         value=body,
@@ -307,6 +309,9 @@ async def _send_character_lookup(
 ):
   game_title = GAME_FOLDERS[game_code]
   clean_query = (query or "").strip()
+
+  if ctx.interaction is not None and not ctx.interaction.response.is_done():
+    await ctx.defer()
 
   if not clean_query:
     files = _get_game_files(game_code)
@@ -354,7 +359,7 @@ async def _send_character_lookup(
     name="hsr", description="Look up a Honkai: Star Rail character build"
 )
 @app_commands.describe(name="Character name (e.g. yunli, sw999, firefly)")
-async def hsr_cmd(ctx: commands.Context, name: str = ""):
+async def hsr_cmd(ctx: commands.Context, *, name: str = ""):
   await _send_character_lookup(ctx, "hsr", name)
 
 
@@ -362,7 +367,7 @@ async def hsr_cmd(ctx: commands.Context, name: str = ""):
     name="gi", description="Look up a Genshin Impact character build"
 )
 @app_commands.describe(name="Character name (e.g. furina, hutao, arlecchino)")
-async def gi_cmd(ctx: commands.Context, name: str = ""):
+async def gi_cmd(ctx: commands.Context, *, name: str = ""):
   await _send_character_lookup(ctx, "gi", name)
 
 
@@ -370,7 +375,7 @@ async def gi_cmd(ctx: commands.Context, name: str = ""):
     name="wuwa", description="Look up a Wuthering Waves character build"
 )
 @app_commands.describe(name="Character name (e.g. jinhsi, camellya, shorekeeper)")
-async def wuwa_cmd(ctx: commands.Context, name: str = ""):
+async def wuwa_cmd(ctx: commands.Context, *, name: str = ""):
   await _send_character_lookup(ctx, "wuwa", name)
 
 
@@ -378,7 +383,7 @@ async def wuwa_cmd(ctx: commands.Context, name: str = ""):
     name="zzz", description="Look up a Zenless Zone Zero character build"
 )
 @app_commands.describe(name="Character name (e.g. miyabi, ellen, burnice)")
-async def zzz_cmd(ctx: commands.Context, name: str = ""):
+async def zzz_cmd(ctx: commands.Context, *, name: str = ""):
   await _send_character_lookup(ctx, "zzz", name)
 
 
@@ -386,7 +391,7 @@ async def zzz_cmd(ctx: commands.Context, name: str = ""):
     name="ae", description="Look up an Arknights: Endfield character build"
 )
 @app_commands.describe(name="Character name (e.g. yvonne, perlica, endministrator)")
-async def ae_cmd(ctx: commands.Context, name: str = ""):
+async def ae_cmd(ctx: commands.Context, *, name: str = ""):
   await _send_character_lookup(ctx, "ae", name)
 
 
