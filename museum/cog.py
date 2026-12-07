@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 import copy
 from functools import lru_cache
 import hashlib
+import io
 import json
 import os
 import random
@@ -2067,105 +2068,449 @@ class MuseumGame(commands.Cog):
     msg = await self.set_global_event(multiplier, hours, name)
     await ctx.send(msg)
 
+  # ------------------------------------------------------------------
+  # Admin helpers (dùng chung cho lệnh admin_* và Owner Panel)
+  # ------------------------------------------------------------------
+  @staticmethod
+  def _admin_parse_amount(token: str) -> int | None:
+    m = re.fullmatch(r"([+-]?\d[\d,_]*)([kKmMbB]?)", (token or "").strip())
+    if not m:
+      return None
+    try:
+      base = int(m.group(1).replace(",", "").replace("_", ""))
+    except ValueError:
+      return None
+    mult = {"": 1, "k": 1_000, "m": 1_000_000, "b": 1_000_000_000}
+    return base * mult[m.group(2).lower()]
+
+  def _admin_split_amount_name(self, raw: str) -> tuple[int | None, str]:
+    tokens = (raw or "").split()
+    if not tokens:
+      return None, ""
+    amt = self._admin_parse_amount(tokens[0])
+    if amt is not None:
+      return amt, " ".join(tokens[1:]).strip()
+    amt = self._admin_parse_amount(tokens[-1])
+    if amt is not None:
+      return amt, " ".join(tokens[:-1]).strip()
+    return None, " ".join(tokens)
+
+  def _admin_resolve_target(self, name: str) -> tuple[str, str, str] | None:
+    """Trả về (kind, key, display) với kind: coins/shards/geode/shop/entry."""
+    slug = _norm_slug(name)
+    if not slug:
+      return None
+    if slug in ("coin", "coins"):
+      return "coins", "coins", "Coins"
+    shard_name = SHARD_CURRENCY.get("name", "Astral Shards")
+    if slug in {
+        "shard",
+        "shards",
+        "astralshard",
+        "astralshards",
+        _norm_slug(shard_name),
+    }:
+      return "shards", self._shard_key(), shard_name
+    for key, st in GEODE_STONES.items():
+      if slug in {key, f"{key}geode", f"{key}geodestone", _norm_slug(st["name"])}:
+        return "geode", key, st["name"]
+    for key, it in SHOP_ITEMS.items():
+      if slug in {_norm_slug(key), _norm_slug(it["name"])}:
+        return "shop", key, it["name"]
+    match, _ = self._find_pool_entry(name)
+    if match:
+      return "entry", match, match
+    return None
+
+  def _admin_apply_give(
+      self, player: dict, kind: str, key: str, display: str, amount: int
+  ) -> str:
+    if kind == "coins":
+      player["coins"] = int(player.get("coins", 0)) + amount
+      return f"**+{amount:,} Coins** (now {player['coins']:,})"
+    if kind == "shards":
+      player[key] = int(player.get(key, 0)) + amount
+      emoji = SHARD_CURRENCY.get("emoji", "💠")
+      return f"**+{amount:,} {emoji} {display}** (now {player[key]:,})"
+    if kind == "geode":
+      stones = player.setdefault("stones", {})
+      stones[key] = int(stones.get(key, 0)) + amount
+      emoji = GEODE_STONES[key].get("emoji", "🪨")
+      return f"**+{amount:,} {emoji} {display}** (now {stones[key]:,})"
+    if kind == "shop":
+      it = SHOP_ITEMS[key]
+      if it.get("consumable"):
+        cons = player.setdefault("consumables", {})
+        cons[key] = int(cons.get(key, 0)) + amount
+        return f"**+{amount:,}x {display}** (now {cons[key]:,})"
+      owned = player.setdefault("owned_items", [])
+      if key in owned:
+        return f"*already owns {display}*"
+      owned.append(key)
+      if it.get("toggleable"):
+        player.setdefault("item_toggles", {})[key] = True
+      if key == "auto_curate":
+        self._auto_curate_displays(player)
+      return f"**{display}** (pass unlocked)"
+    # kind == "entry": character / armament / relic
+    if self._is_completed_item(player, display):
+      return f"*already owns {display}*"
+    frags = player.setdefault("fragments", {})
+    cur = int(frags.get(display, 0)) + amount
+    if cur >= 3:
+      frags.pop(display, None)
+      player.setdefault("completed", []).append(display)
+      self._auto_curate_displays(player)
+      return f"**{display}** (3/3 — fully unlocked)"
+    frags[display] = cur
+    return f"**+{amount} fragment(s) of {display}** ({cur}/3)"
+
+  def _admin_apply_take(
+      self, player: dict, kind: str, key: str, display: str, amount: int
+  ) -> str:
+    if kind == "coins":
+      removed = min(amount, max(0, int(player.get("coins", 0))))
+      player["coins"] = int(player.get("coins", 0)) - removed
+      return f"**-{removed:,} Coins** (now {player['coins']:,})"
+    if kind == "shards":
+      cur = max(0, int(player.get(key, 0)))
+      removed = min(amount, cur)
+      player[key] = cur - removed
+      return f"**-{removed:,} {display}** (now {player[key]:,})"
+    if kind == "geode":
+      stones = player.setdefault("stones", {})
+      cur = max(0, int(stones.get(key, 0)))
+      removed = min(amount, cur)
+      stones[key] = cur - removed
+      return f"**-{removed:,} {display}** (now {stones[key]:,})"
+    if kind == "shop":
+      if SHOP_ITEMS[key].get("consumable"):
+        cons = player.setdefault("consumables", {})
+        cur = max(0, int(cons.get(key, 0)))
+        removed = min(amount, cur)
+        cons[key] = cur - removed
+        return f"**-{removed:,}x {display}** (now {cons[key]:,})"
+      owned = player.setdefault("owned_items", [])
+      if key not in owned:
+        return f"*does not own {display}*"
+      owned.remove(key)
+      player.setdefault("item_toggles", {}).pop(key, None)
+      return f"**{display}** (pass revoked)"
+    # entry: thu hồi hoàn toàn
+    target = _norm_slug(display)
+    had = self._is_completed_item(player, display) or display in (
+        player.get("fragments") or {}
+    )
+    player["completed"] = [
+        x
+        for x in (player.get("completed") or [])
+        if not (isinstance(x, str) and _norm_slug(x) == target)
+    ]
+    player["displayed"] = [
+        x
+        for x in (player.get("displayed") or [])
+        if not (isinstance(x, str) and _norm_slug(x) == target)
+    ]
+    player["team"] = [
+        x
+        for x in (player.get("team") or [])
+        if not (isinstance(x, str) and _norm_slug(x) == target)
+    ]
+    (player.get("fragments") or {}).pop(display, None)
+    eq = player.get("equipped_armaments") or {}
+    for k in list(eq.keys()):
+      if _norm_slug(str(k)) == target or _norm_slug(str(eq[k])) == target:
+        del eq[k]
+    return f"**{display}** (revoked)" if had else f"*did not own {display}*"
+
+  async def admin_reset_cooldowns(self, uid: str) -> str:
+    data = self._load_saves()
+    player = self._get_player(uid, data)
+    player["last_daily"] = None
+    player["last_vote"] = None
+    data.pop("_fissure_cooldown_until", None)
+    await self._save_data(data)
+    return (
+        "⏱️ Reset `a daily`, `a vote` and the server-wide Fissure Beacon"
+        " cooldown."
+    )
+
+  def admin_make_backup_file(self) -> "discord.File | None":
+    path = self.storage.save_file
+    if not os.path.isfile(path):
+      return None
+    with open(path, "rb") as f:
+      buf = io.BytesIO(f.read())
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    return discord.File(buf, filename=f"museum_saves_{stamp}.json")
+
+  # ------------------------------------------------------------------
+  # Admin commands
+  # ------------------------------------------------------------------
   @commands.command(name="admin_give", hidden=True)
   @commands.is_owner()
   async def admin_give_cmd(
-      self,
-      ctx: commands.Context,
-      user: discord.Member,
-      arg1: str = "0",
-      *,
-      arg2: str = "",
+      self, ctx: commands.Context, user: discord.Member, *, args: str = ""
   ):
+    amount, name = self._admin_split_amount_name(args)
+    if amount is None or not name:
+      return await ctx.send(
+          "❌ Usage: `a admin_give @user <amount> <name>`\n"
+          "Name = `coins`, `astral shards`, `rough`/`astral`/`primordial`, a"
+          " shop item, or a character/armament (amount = fragments, `3` ="
+          " full unlock). Amount accepts `50k` / `5m`.",
+          delete_after=25,
+      )
+    if amount <= 0:
+      return await ctx.send(
+          "❌ Amount must be positive. Use `a admin_take` to remove things.",
+          delete_after=15,
+      )
+    amount = min(amount, 1_000_000_000_000)
+
     self._sync_character_registry()
+    target = self._admin_resolve_target(name)
+    if not target:
+      return await ctx.send(
+          f"❌ Unknown name `{name}`. Try `coins`, `astral shards`, `rough`,"
+          " `astral`, `primordial`, a shop item id, or a character/armament"
+          " name.",
+          delete_after=15,
+      )
+    kind, key, display = target
+
     data = self._load_saves()
     player = self._get_player(str(user.id), data)
     player["started"] = True
-    shard_k = self._shard_key()
-
-    coins = 0
-    qty_override: int | None = None
-    item_text = ""
-
-    raw = f"{arg1.strip()} {arg2.strip()}".strip()
-    tokens = raw.split() if raw else []
-
-    if len(tokens) == 1:
-      if tokens[0].lstrip("-").isdigit():
-        coins = int(tokens[0])
-      else:
-        item_text = tokens[0]
-    elif len(tokens) >= 2:
-      if tokens[0].lstrip("-").isdigit():
-        coins = int(tokens[0])
-        rest = tokens[1:]
-        if len(rest) >= 2 and rest[-1].isdigit():
-          qty_override = int(rest[-1])
-          item_text = " ".join(rest[:-1])
-        else:
-          item_text = " ".join(rest)
-      elif tokens[-1].lstrip("-").isdigit():
-        coins = int(tokens[-1])
-        item_text = " ".join(tokens[:-1])
-      else:
-        item_text = " ".join(tokens)
-
-    player["coins"] += coins
-    extra = ""
-    key = item_text.strip().lower()
-
-    if key in ("shards", "shard", "astral_shards", "astral"):
-      amt = qty_override if (qty_override and qty_override > 0) else 10
-      player[shard_k] = int(player.get(shard_k, 0)) + amt
-      extra = (
-          f" + **{amt}x {SHARD_CURRENCY.get('emoji', '💠')}"
-          f" {SHARD_CURRENCY.get('name', 'Astral Shards')}**"
-      )
-    elif key in GEODE_STONES:
-      amt = qty_override if (qty_override and qty_override > 0) else 5
-      player["stones"][key] = player["stones"].get(key, 0) + amt
-      extra = f" + **{amt}x {GEODE_STONES[key]['name']}**"
-    elif key in SHOP_ITEMS:
-      if SHOP_ITEMS[key].get("consumable"):
-        amt = qty_override if (qty_override and qty_override > 0) else 3
-        player["consumables"][key] = player["consumables"].get(key, 0) + amt
-        extra = f" + **{amt}x {SHOP_ITEMS[key]['name']}**"
-      elif key not in player["owned_items"]:
-        player["owned_items"].append(key)
-        extra = f" + **{SHOP_ITEMS[key]['name']}**"
-      else:
-        extra = f" *(already owns {SHOP_ITEMS[key]['name']})*"
-    elif item_text.strip():
-      match, _ = self._find_pool_entry(item_text)
-      if match:
-        if not self._is_completed_item(player, match):
-          player["completed"].append(match)
-          self._auto_curate_displays(player)
-          extra = f" + **{match}**"
-        else:
-          extra = f" *(already owns {match})*"
-      else:
-        extra = f" *(unknown item `{item_text.strip()}`)*"
-
+    summary = self._admin_apply_give(player, kind, key, display, amount)
     self._evaluate_achievements(player)
     await self._save_data(data)
     await ctx.send(
-        f"✅ Granted **+{coins:,} Coins**{extra} to {user.mention}.",
+        f"✅ Gave {summary} to {user.mention}.",
         delete_after=15,
+        allowed_mentions=discord.AllowedMentions.none(),
     )
+
+  @commands.command(name="admin_take", hidden=True)
+  @commands.is_owner()
+  async def admin_take_cmd(
+      self, ctx: commands.Context, user: discord.Member, *, args: str = ""
+  ):
+    amount, name = self._admin_split_amount_name(args)
+    if not name:
+      return await ctx.send(
+          "❌ Usage: `a admin_take @user <amount> <name>` (amount is ignored"
+          " for passes and characters/armaments, which are revoked).",
+          delete_after=20,
+      )
+    self._sync_character_registry()
+    target = self._admin_resolve_target(name)
+    if not target:
+      return await ctx.send(f"❌ Unknown name `{name}`.", delete_after=15)
+    kind, key, display = target
+    if amount is None:
+      amount = 1
+    if amount <= 0:
+      return await ctx.send("❌ Amount must be positive.", delete_after=15)
+    amount = min(amount, 1_000_000_000_000)
+
+    data = self._load_saves()
+    player = self._get_player(str(user.id), data)
+    summary = self._admin_apply_take(player, kind, key, display, amount)
+    await self._save_data(data)
+    await ctx.send(
+        f"🧹 Took {summary} from {user.mention}.",
+        delete_after=15,
+        allowed_mentions=discord.AllowedMentions.none(),
+    )
+
+  @commands.command(name="admin_set", hidden=True)
+  @commands.is_owner()
+  async def admin_set_cmd(
+      self,
+      ctx: commands.Context,
+      user: discord.Member,
+      field: str = "",
+      value: str = "",
+  ):
+    shard_k = self._shard_key()
+    fields: dict[str, tuple[str, str]] = {
+        "coins": ("coins", "Coins"),
+        "coin": ("coins", "Coins"),
+        "shards": (shard_k, "Astral Shards"),
+        "shard": (shard_k, "Astral Shards"),
+        "museum_lv": ("museum_lv", "Museum Lv"),
+        "museum": ("museum_lv", "Museum Lv"),
+        "dig_lv": ("dig_lv", "Dig Lv"),
+        "dig": ("dig_lv", "Dig Lv"),
+        "streak": ("daily_streak", "Daily Streak"),
+        "rough": ("stones:rough", "Rough Geodes"),
+        "astral": ("stones:astral", "Astral Geodes"),
+        "primordial": ("stones:primordial", "Primordial Cores"),
+    }
+    f_key = (field or "").strip().lower().replace(" ", "_")
+    val = self._admin_parse_amount(value)
+    if f_key not in fields or val is None or val < 0:
+      return await ctx.send(
+          "❌ Usage: `a admin_set @user <field> <value>`\nFields: "
+          + ", ".join(f"`{k}`" for k in (
+              "coins", "shards", "rough", "astral", "primordial",
+              "museum_lv", "dig_lv", "streak",
+          )),
+          delete_after=20,
+      )
+    path, label = fields[f_key]
+    val = min(val, 1_000_000_000_000)
+    if path in ("museum_lv", "dig_lv"):
+      val = max(1, min(val, 999))
+
+    data = self._load_saves()
+    player = self._get_player(str(user.id), data)
+    player["started"] = True
+    if path.startswith("stones:"):
+      player.setdefault("stones", {})[path.split(":", 1)[1]] = val
+    else:
+      player[path] = val
+    await self._save_data(data)
+    await ctx.send(
+        f"🛠️ Set **{label}** of {user.mention} to **{val:,}**.",
+        delete_after=15,
+        allowed_mentions=discord.AllowedMentions.none(),
+    )
+
+  @commands.command(name="admin_info", hidden=True)
+  @commands.is_owner()
+  async def admin_info_cmd(
+      self, ctx: commands.Context, user: discord.Member = None
+  ):
+    target = user or ctx.author
+    self._sync_character_registry()
+    data = self._load_saves()
+    player = self._get_player(str(target.id), data)
+    shard_k = self._shard_key()
+    stones = player.get("stones") or {}
+    cons = player.get("consumables") or {}
+    lines = [
+        f"💰 Coins: **{int(player.get('coins', 0)):,}** •"
+        f" {SHARD_CURRENCY.get('emoji', '💠')}"
+        f" {SHARD_CURRENCY.get('name', 'Astral Shards')}:"
+        f" **{int(player.get(shard_k, 0)):,}**",
+        "🪨 Geodes: "
+        + " • ".join(
+            f"{st.get('emoji', '🪨')} **{int(stones.get(k, 0)):,}**"
+            for k, st in GEODE_STONES.items()
+        ),
+        f"🏛️ Museum Lv.**{player.get('museum_lv', 1)}** • ⛏️ Dig"
+        f" Lv.**{player.get('dig_lv', 1)}**",
+        f"📚 Completed: **{len(player.get('completed') or [])}** /"
+        f" {len(self.artifact_pool)} • Fragment entries:"
+        f" **{len(player.get('fragments') or {})}**",
+        f"🛍️ Passes: **{len(player.get('owned_items') or [])}** •"
+        f" Consumables: **{sum(int(v) for v in cons.values())}**",
+        f"🏆 Achievements: **{len(player.get('achievements') or [])}** /"
+        f" {len(ACHIEVEMENTS)} • Title:"
+        f" `{player.get('equipped_title') or 'None'}`",
+        f"🔥 Daily streak: **{player.get('daily_streak', 0)}** • last daily:"
+        f" `{player.get('last_daily') or '-'}`",
+        f"🗳️ Last vote: `{player.get('last_vote') or '-'}`",
+        f"⏳ Expedition end: `{player.get('expedition_end') or '-'}`",
+    ]
+    embed = discord.Embed(
+        title=f"🔎 Admin Info — {target.display_name}",
+        description="\n".join(lines),
+        color=discord.Color.dark_gold(),
+    )
+    await ctx.send(embed=embed)
+
+  @commands.command(name="admin_ach", hidden=True)
+  @commands.is_owner()
+  async def admin_ach_cmd(
+      self, ctx: commands.Context, user: discord.Member, *, name: str = ""
+  ):
+    q = _norm_slug(name)
+    if not q:
+      return await ctx.send(
+          "❌ Usage: `a admin_ach @user <achievement id/name/title|all>`"
+          " (no Coin reward is paid).",
+          delete_after=20,
+      )
+    if q == "all":
+      chosen = list(ACHIEVEMENTS)
+    else:
+      chosen = [
+          a
+          for a in ACHIEVEMENTS
+          if q in {_norm_slug(a["id"]), _norm_slug(a["name"]), _norm_slug(a["title"])}
+      ]
+    if not chosen:
+      ids = ", ".join(f"`{a['id']}`" for a in ACHIEVEMENTS)
+      return await ctx.send(
+          f"❌ Unknown achievement `{name}`. IDs: {ids}", delete_after=20
+      )
+    data = self._load_saves()
+    player = self._get_player(str(user.id), data)
+    player["started"] = True
+    have = player.setdefault("achievements", [])
+    added = 0
+    for a in chosen:
+      if a["id"] not in have:
+        have.append(a["id"])
+        added += 1
+    if not player.get("equipped_title") and chosen:
+      player["equipped_title"] = chosen[0]["title"]
+    await self._save_data(data)
+    await ctx.send(
+        f"🏆 Granted **{added}** achievement(s) to {user.mention}.",
+        delete_after=15,
+        allowed_mentions=discord.AllowedMentions.none(),
+    )
+
+  @commands.command(name="admin_resetcd", hidden=True)
+  @commands.is_owner()
+  async def admin_resetcd_cmd(
+      self, ctx: commands.Context, user: discord.Member = None
+  ):
+    target = user or ctx.author
+    msg = await self.admin_reset_cooldowns(str(target.id))
+    await ctx.send(
+        f"{msg} (Target: {target.mention})",
+        delete_after=15,
+        allowed_mentions=discord.AllowedMentions.none(),
+    )
+
+  @commands.command(name="admin_backup", hidden=True)
+  @commands.is_owner()
+  async def admin_backup_cmd(self, ctx: commands.Context):
+    file = self.admin_make_backup_file()
+    if file is None:
+      return await ctx.send("❌ No local save file found.", delete_after=10)
+    try:
+      await ctx.author.send("📦 Museum save backup:", file=file)
+    except discord.Forbidden:
+      return await ctx.send(
+          "❌ I can't DM you. Enable DMs from server members.", delete_after=10
+      )
+    except discord.HTTPException as e:
+      return await ctx.send(f"❌ Could not send backup: `{e}`", delete_after=10)
+    await ctx.send("📬 Backup sent to your DMs.", delete_after=8)
 
   @commands.command(name="admin_skip", hidden=True)
   @commands.is_owner()
-  async def admin_skip_cmd(self, ctx: commands.Context):
+  async def admin_skip_cmd(
+      self, ctx: commands.Context, user: discord.Member = None
+  ):
+    target = user or ctx.author
     data = self._load_saves()
-    player = self._get_player(str(ctx.author.id), data)
+    player = self._get_player(str(target.id), data)
     past_iso = (datetime.now() - timedelta(hours=36)).isoformat()
     player["expedition_end"] = past_iso
     player["dig_start"] = past_iso
     await self._save_data(data)
     await ctx.send(
-        "⏩ Fast-forwarded your expedition to 36.0h! Run `a claim`.",
+        f"⏩ Fast-forwarded expedition of {target.mention} past the 24h cap!"
+        " Run `a claim`.",
         delete_after=10,
+        allowed_mentions=discord.AllowedMentions.none(),
     )
 
   @commands.command(name="admin_reset", hidden=True)
