@@ -1,4 +1,3 @@
-import copy
 from datetime import datetime, timedelta
 from functools import lru_cache
 import os
@@ -29,7 +28,6 @@ from museum.views import (
     MuseumShopView,
     MuseumView,
     PullBannerView,
-    TeamView,
     safe_add_fields,
 )
 
@@ -276,6 +274,7 @@ class MuseumGame(commands.Cog):
     self._tier_cache_key: tuple[int, int] | None = None
     self._by_tier: dict[str, list[str]] = {}
     self._all_pool_keys: list[str] = []
+    self._alias_cache: dict[str, dict[str, str]] | None = None
 
     self._sync_character_registry(force=True)
     self.auto_geode_event_task.start()
@@ -319,10 +318,23 @@ class MuseumGame(commands.Cog):
     self._refresh_tier_cache()
 
   def _load_saves(self) -> dict:
-    return self.storage.load()
+    data = self.storage.load()
+    if isinstance(data, dict) and isinstance(data.get("_cmd_aliases"), dict):
+      self._alias_cache = data["_cmd_aliases"]
+    elif self._alias_cache is None:
+      self._alias_cache = {}
+    return data
 
   async def _save_data(self, data: dict):
+    if isinstance(data, dict) and isinstance(data.get("_cmd_aliases"), dict):
+      self._alias_cache = data["_cmd_aliases"]
     await self.storage.save(data)
+
+  def _get_aliases_cached(self) -> dict[str, dict[str, str]]:
+    if self._alias_cache is not None:
+      return self._alias_cache
+    data = self._load_saves()
+    return self._alias_cache if isinstance(self._alias_cache, dict) else {}
 
   def _get_player(self, uid: str, data: dict) -> dict:
     if uid not in data or not isinstance(data[uid], dict):
@@ -414,28 +426,24 @@ class MuseumGame(commands.Cog):
           continue
       candidates.append((name, info, name.lower(), _norm_slug(name)))
 
-    # 1. Exact match
     for term in search_terms:
       t_norm = _norm_slug(term)
       for name, info, n_low, n_slug in candidates:
         if n_low == term or n_slug == t_norm:
           return name, info
 
-    # 2. Prefix match
     for term in search_terms:
       t_norm = _norm_slug(term)
       for name, info, n_low, n_slug in candidates:
         if n_low.startswith(term) or n_slug.startswith(t_norm):
           return name, info
 
-    # 3. Substring match
     for term in search_terms:
       t_norm = _norm_slug(term)
       for name, info, n_low, n_slug in candidates:
         if term in n_low or (t_norm and t_norm in n_slug):
           return name, info
 
-    # 4. Fallback for known character aliases/overrides
     if not allowed_sections or "characters" in allowed_sections:
       resolved = aliased or (
           format_character_display_name(query)
@@ -638,11 +646,21 @@ class MuseumGame(commands.Cog):
     self._refresh_tier_cache()
     min_idx = TIER_ORDER.index(min_tier) if min_tier in TIER_ORDER else 0
     allowed = TIER_ORDER[min_idx:]
+    safe_luck = max(0.1, float(luck_mult))
     weights = [
-        TIER_CONFIG[t]["weight"]
-        * (luck_mult if t in ("Rare", "Epic", "Legendary", "Mythic") else 1.0)
+        max(
+            0.0,
+            float(TIER_CONFIG[t]["weight"])
+            * (
+                safe_luck
+                if t in ("Rare", "Epic", "Legendary", "Mythic")
+                else 1.0
+            ),
+        )
         for t in allowed
     ]
+    if sum(weights) <= 0:
+      weights = [1.0 for _ in allowed]
     tier = random.choices(allowed, weights=weights, k=1)[0]
     pool = self._by_tier.get(tier) or self._all_pool_keys
     return random.choice(pool)
@@ -1066,8 +1084,6 @@ class MuseumGame(commands.Cog):
         f"• **Balance:** {player['coins']:,} Coins"
     )
 
-  # ==================== CUSTOM ALIAS LISTENER & COMMANDS ====================
-
   @commands.Cog.listener()
   async def on_message(self, message: discord.Message):
     if message.author.bot or not message.guild:
@@ -1083,17 +1099,17 @@ class MuseumGame(commands.Cog):
     cmd_word = parts[0].lower()
     tail = f" {parts[1]}" if len(parts) > 1 else ""
 
-    data = self._load_saves()
-    cmd_aliases = data.get("_cmd_aliases")
-    if not isinstance(cmd_aliases, dict):
-      return
+    cmd_aliases = self._get_aliases_cached()
     g_map = cmd_aliases.get(str(message.guild.id))
     if not g_map:
       return
     target = g_map.get(cmd_word)
     if target:
-      rewritten = copy.copy(message)
-      object.__setattr__(rewritten, "_content", f"{matched}{target}{tail}")
+      rewritten = message
+      try:
+        object.__setattr__(rewritten, "_content", f"{matched}{target}{tail}")
+      except Exception:
+        return
       ctx = await self.bot.get_context(rewritten)
       if ctx.valid:
         await self.bot.invoke(ctx)
@@ -1183,121 +1199,6 @@ class MuseumGame(commands.Cog):
     )
 
   @commands.hybrid_command(
-      name="team",
-      aliases=["party", "squad"],
-      description="Manage your 4-slot team & equip characters/armaments",
-  )
-  async def team_cmd(
-      self,
-      ctx: commands.Context,
-      action: str = "",
-      arg1: str = "",
-      *,
-      arg2: str = "",
-  ):
-    self._sync_character_registry()
-    data = self._load_saves()
-    player = self._get_player(str(ctx.author.id), data)
-    player["started"] = True
-    act = action.strip().lower()
-
-    if act in ("set", "add", "slot"):
-      if not arg1.isdigit() or not (1 <= int(arg1) <= 4) or not arg2.strip():
-        return await ctx.send(
-            "❌ Usage: `a team set <1-4> <character>` (e.g. `a team set 1"
-            " Firefly`)."
-        )
-      slot_idx = int(arg1) - 1
-      char_name, _ = self._find_pool_entry(arg2, {"characters"})
-      if not char_name:
-        return await ctx.send(f"❌ Unknown character `{arg2}`.")
-      if not self._is_completed_item(player, char_name):
-        return await ctx.send(
-            f"❌ You haven't restored **{char_name}** (`3/3`) yet!"
-        )
-      team = [
-          format_character_display_name(x)
-          for x in (player.get("team") or [])
-          if isinstance(x, str) and x
-      ][:4]
-      while len(team) <= slot_idx:
-        team.append("")
-      team[slot_idx] = char_name
-      player["team"] = [x for x in team if x][:4]
-      await self._save_data(data)
-      return await ctx.send(
-          f"✅ Set **Slot {slot_idx + 1}** to **{char_name}**!"
-      )
-
-    if act in ("equip", "wep", "weapon", "arm"):
-      raw = f"{arg1} {arg2}".strip()
-      if not raw or "|" not in raw and len(raw.split()) < 2:
-        return await ctx.send(
-            "❌ Usage: `a team equip <character> | <armament>` (e.g. `a team"
-            " equip Firefly | Whereabouts Should Dreams Rest`)."
-        )
-      if "|" in raw:
-        c_part, w_part = [p.strip() for p in raw.split("|", 1)]
-      else:
-        tokens = raw.split()
-        c_part = tokens[0]
-        w_part = " ".join(tokens[1:])
-
-      char_name, _ = self._find_pool_entry(c_part, {"characters"})
-      if not char_name:
-        return await ctx.send(f"❌ Unknown character `{c_part}`.")
-      if not self._is_completed_item(player, char_name):
-        return await ctx.send(
-            f"❌ You haven't restored **{char_name}** (`3/3`) yet!"
-        )
-
-      arm_name, _ = self._find_pool_entry(w_part, ARMAMENT_SECTIONS)
-      if not arm_name:
-        return await ctx.send(f"❌ Unknown armament `{w_part}`.")
-      if not self._is_completed_item(player, arm_name):
-        return await ctx.send(
-            f"❌ You haven't restored **{arm_name}** (`3/3`) yet!"
-        )
-
-      player.setdefault("equipped_armaments", {})[char_name] = arm_name
-      await self._save_data(data)
-      return await ctx.send(
-          f"⚔️ Equipped **{arm_name}** onto **{char_name}**!"
-      )
-
-    if act in ("unequip", "remove_wep"):
-      target_raw = f"{arg1} {arg2}".strip()
-      if not target_raw:
-        return await ctx.send("❌ Usage: `a team unequip <character>`.")
-      char_name, _ = self._find_pool_entry(target_raw, {"characters"})
-      display_target = char_name or format_character_display_name(target_raw)
-      target_norm = _norm_slug(display_target)
-      eq = player.get("equipped_armaments") or {}
-      matched_key = next(
-          (k for k in list(eq.keys()) if _norm_slug(k) == target_norm), None
-      )
-      removed = eq.pop(matched_key) if matched_key else None
-      await self._save_data(data)
-      if removed:
-        return await ctx.send(
-            f"🔓 Unequipped **{removed}** from **{display_target}**."
-        )
-      return await ctx.send(
-          f"ℹ️ No armament equipped on **{display_target}**."
-      )
-
-    if act == "clear":
-      player["team"] = []
-      await self._save_data(data)
-      return await ctx.send("🗑️ Cleared your active team!")
-
-    view = TeamView(
-        self, ctx.author.id, player, display_name=ctx.author.display_name
-    )
-    embed, files = view.build_payload(player=player)
-    await ctx.send(embed=embed, files=files, view=view)
-
-  @commands.hybrid_command(
       name="profile",
       aliases=["p"],
       description="View your full Multiverse Museum Curator Profile",
@@ -1309,8 +1210,10 @@ class MuseumGame(commands.Cog):
     target = member or ctx.author
     data = self._load_saves()
     player = self._get_player(str(target.id), data)
-    self._evaluate_achievements(player)
-    await self._save_data(data)
+    before_ach = set(player.get("achievements", []))
+    notes = self._evaluate_achievements(player)
+    if notes or set(player.get("achievements", [])) != before_ach:
+      await self._save_data(data)
 
     total_pool = max(1, len(self.artifact_pool))
     done_cnt = len(player.get("completed", []))
@@ -1368,8 +1271,6 @@ class MuseumGame(commands.Cog):
         inline=False,
     )
     await ctx.send(embed=embed)
-
-  # ==================== MUSEUM OWNER / ADMIN COMMANDS ====================
 
   @commands.command(name="admin_unlock_all", hidden=True)
   @commands.is_owner()
@@ -1496,8 +1397,6 @@ class MuseumGame(commands.Cog):
     await ctx.send(
         f"🗑️ Reset Museum data for {user.mention}.", delete_after=10
     )
-
-  # ==================== MUSEUM PLAYER COMMANDS ====================
 
   @commands.hybrid_command(
       name="shop",
@@ -2145,8 +2044,10 @@ class MuseumGame(commands.Cog):
   async def ach_cmd(self, ctx: commands.Context):
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
-    self._evaluate_achievements(player)
-    await self._save_data(data)
+    before_ach = set(player.get("achievements", []))
+    notes = self._evaluate_achievements(player)
+    if notes or set(player.get("achievements", [])) != before_ach:
+      await self._save_data(data)
     view = AchievementsView(
         ctx.author.id, player["achievements"], player.get("equipped_title")
     )
