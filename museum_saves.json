@@ -1311,7 +1311,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 675899,
+    "coins": 672389,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
@@ -1356,7 +1356,6 @@
       "Bloodmarrow Coffer": 1,
       "Lucilla": 1,
       "Cerydra": 1,
-      "Yinlin": 2,
       "OriginiteTypeII": 1,
       "Rover": 2,
       "Cantarella": 2,
@@ -1456,7 +1455,7 @@
       "Puzzle Sphere": 1,
       "Encore": 1,
       "Twelve-Questions": 1,
-      "Lucy": 1,
+      "Lucy": 2,
       "Ferrous Shadow": 1,
       "Surf's Up": 1,
       "Sparxie": 1,
@@ -1555,7 +1554,9 @@
       "Ruan Mei": 1,
       "Shared Feeling": 1,
       "Ciaccona": 1,
-      "Phaethon's Melody": 1
+      "Phaethon's Melody": 1,
+      "Fanged Metal": 1,
+      "Thunder Metal": 1
     },
     "completed": [
       "Into the Unreachable Veil",
@@ -1634,7 +1635,8 @@
       "Industrial Bastion Set",
       "Lumi",
       "Elation",
-      "Belobog Heavy Core"
+      "Belobog Heavy Core",
+      "Yinlin"
     ],
     "displayed": [
       "Into the Unreachable Veil",
@@ -1666,12 +1668,12 @@
       "fissure_beacon": 3
     },
     "achievements": [
-      "mythic_owner",
       "legendary_owner",
       "collector_30",
+      "collector_10",
       "first_restoration",
       "novice_curator",
-      "collector_10",
+      "mythic_owner",
       "tycoon_10k"
     ],
     "equipped_title": "Curator",
@@ -1679,7 +1681,7 @@
     "dig_start": "2026-12-07T05:54:25.358052",
     "expeditions_claimed": 1,
     "stones_cracked": 2,
-    "pity": 2,
+    "pity": 0,
     "streak": 0,
     "daily_streak": 0,
     "last_daily": null,
@@ -1699,7 +1701,7 @@
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 612
+        "astral_pulls": 622
       },
       "claimed": []
     }
