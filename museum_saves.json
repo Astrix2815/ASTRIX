@@ -1364,7 +1364,8 @@
       "expeditions_claimed": 0,
       "gacha_pulls": 0,
       "pity_epic": 0
-    }
+    },
+    "equipped_armaments": {}
   },
   "_cmd_aliases": {
     "1570691654027972699": {
