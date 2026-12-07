@@ -1311,7 +1311,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 547429,
+    "coins": 529949,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
@@ -1365,7 +1365,7 @@
       "Long May Rainbows Adorn the Sky": 2,
       "Song of Stillness": 1,
       "Saber": 1,
-      "Pioneer Diver of Dead Waters": 1,
+      "Pioneer Diver of Dead Waters": 2,
       "Scroll of the Hero of Cinder City": 2,
       "earthly-escapade-full": 1,
       "Blackcliff Longsword": 1,
@@ -1385,7 +1385,6 @@
       "Wrathful Vajra": 1,
       "warmth-shortens-cold-nights-full": 1,
       "Cool Steel": 1,
-      "Cryo-Stasis Regulator": 2,
       "Jiminy-12": 1,
       "DauntlessEvernight": 1,
       "Robin • Summeretto": 1,
@@ -1397,7 +1396,6 @@
       "Gilded Dreams": 2,
       "Prized Isshin Blade (Shattered)": 1,
       "Longevous Disciple": 2,
-      "Augusta": 2,
       "Mappa Mare": 1,
       "Oathsworn Eye": 1,
       "Khravengger": 1,
@@ -1519,7 +1517,6 @@
       "Staff of the Scarlet Sands": 1,
       "Ruan Mei": 1,
       "Shared Feeling": 1,
-      "Ciaccona": 2,
       "Phaethon's Melody": 1,
       "Fanged Metal": 1,
       "Thunder Metal": 1,
@@ -1530,9 +1527,7 @@
       "Amphoreus, The Eternal Land": 2,
       "The Ashblazing Grand Duke": 1,
       "CelestialSpiral": 1,
-      "CometFlare": 2,
       "past-self-in-mirror-full": 1,
-      "Qingxiao": 1,
       "Harbinger of Dawn": 1,
       "Calamity Queller": 1,
       "Cipher": 1,
@@ -1583,7 +1578,7 @@
       "HeliosCleaver": 1,
       "Memory of Dust": 1,
       "Originium Pulse Array": 1,
-      "Calcharo": 1,
+      "Calcharo": 2,
       "Song of the Vigil": 1,
       "Brighter Than the Sun": 1,
       "Wandering Evenstar": 1,
@@ -1596,7 +1591,21 @@
       "White Tassel": 1,
       "Akuoumaru": 1,
       "Blade": 1,
-      "moment-of-victory-full": 1
+      "moment-of-victory-full": 1,
+      "Royal Longsword": 1,
+      "Scion of the Blazing Sun": 1,
+      "Thundering Fury": 1,
+      "Danjin": 1,
+      "BloomingJadehaven": 1,
+      "Anaxa": 1,
+      "Iron Point": 1,
+      "Empyrean Anthem": 1,
+      "Incarcerating Grip": 1,
+      "Fractured Halo": 1,
+      "OBJ-Razorhorn": 1,
+      "Tidebreaking Courage": 1,
+      "Moonlit Clouds": 1,
+      "AIC Automated Relay": 1
     },
     "completed": [
       "Into the Unreachable Veil",
@@ -1713,7 +1722,12 @@
       "Yangyang",
       "Luukherssen",
       "Harmony",
-      "Youhu"
+      "Youhu",
+      "Augusta",
+      "Cryo-Stasis Regulator",
+      "Ciaccona",
+      "Qingxiao",
+      "CometFlare"
     ],
     "displayed": [
       "Into the Unreachable Veil",
@@ -1758,7 +1772,7 @@
     "dig_start": "2026-12-07T05:54:25.358052",
     "expeditions_claimed": 1,
     "stones_cracked": 2,
-    "pity": 6,
+    "pity": 0,
     "streak": 1,
     "daily_streak": 1,
     "last_daily": "2026-12-07",
@@ -1778,7 +1792,7 @@
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 982
+        "astral_pulls": 1032
       },
       "claimed": []
     }
