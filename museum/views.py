@@ -626,7 +626,7 @@ class PullBannerView(discord.ui.View):
       description: str = "",
       **kwargs,
   ):
-    super().__init__(timeout=3600)
+    super().__init__(timeout=14400)
     self.cog = cog
     self.uid = str(user_id)
     raw_results = (
@@ -1338,7 +1338,7 @@ class MuseumView(discord.ui.View):
   PER_PAGE = 4
 
   def __init__(self, cog, user_id: int, player: dict, display_name: str = "Curator"):
-    super().__init__(timeout=3600)
+    super().__init__(timeout=14400)
     self.cog = cog
     self.uid = str(user_id)
     self.player = player
@@ -1384,7 +1384,7 @@ class MuseumView(discord.ui.View):
     image = _stitch_renderers.render_museum_gallery(
         player, names, page, max_slots, synergy, pool, resolve_art)
     buffer = io.BytesIO()
-    image.save(buffer, format="JPEG", quality=90, optimize=True)
+    image.save(buffer, format="JPEG", quality=88, optimize=False, subsampling=1)
     payload = buffer.getvalue()
     if len(self._gallery_cache) >= 12: self._gallery_cache.clear()
     self._gallery_cache[cache_key] = payload
@@ -1502,7 +1502,7 @@ class MuseumView(discord.ui.View):
 class MuseumShopView(discord.ui.View):
 
   def __init__(self, cog, user_id: int, player: dict):
-    super().__init__(timeout=3600)
+    super().__init__(timeout=14400)
     self.cog = cog
     self.uid = str(user_id)
     self.player = player
@@ -1828,7 +1828,7 @@ class MuseumIndexView(discord.ui.View):
   ]
 
   def __init__(self, cog, user_id: int):
-    super().__init__(timeout=3600)
+    super().__init__(timeout=14400)
     self.cog = cog
     self.uid = str(user_id)
     self.cat_key = "characters"
@@ -2225,7 +2225,7 @@ class MuseumIndexView(discord.ui.View):
         row=4,
     )
     detail_btn = discord.ui.Button(
-        label="Hide Detail" if self.show_detail else "Detail",
+        label="Hide Detail" if self.show_detail else "View Detail",
         emoji="🖼️",
         style=discord.ButtonStyle.success,
         disabled=(len(chunk) == 0),
@@ -2324,7 +2324,7 @@ class MuseumIndexView(discord.ui.View):
         chunk, tab_label.upper(), metrics, self.page, total_pages, resolve_art,
         detail_item=detail_item, detail_resolver=resolve_art)
     buffer = io.BytesIO()
-    image.save(buffer, format="JPEG", quality=90, optimize=True)
+    image.save(buffer, format="JPEG", quality=88, optimize=False, subsampling=1)
     payload = buffer.getvalue()
     if len(self._grid_cache) >= 12: self._grid_cache.clear()
     self._grid_cache[cache_key] = payload
@@ -2367,7 +2367,7 @@ class AchievementsView(discord.ui.View):
       unlocked_ids: list[str],
       equipped_title: str | None,
   ):
-    super().__init__(timeout=3600)
+    super().__init__(timeout=14400)
     self.uid = str(user_id)
     self.unlocked = set(unlocked_ids or [])
     self.equipped_title = equipped_title
@@ -2458,7 +2458,7 @@ class TeamView(discord.ui.View):
       player: dict,
       display_name: str = "Curator",
   ):
-    super().__init__(timeout=3600)
+    super().__init__(timeout=14400)
     self.cog = cog
     self.uid = str(user_id)
     self.player = player
@@ -3015,7 +3015,7 @@ class UnlockedCollectionView(discord.ui.View):
       unlocked_arms: list[str] | None = None,
       fragments: dict | None = None,
   ):
-    super().__init__(timeout=3600)
+    super().__init__(timeout=14400)
     self.cog = cog
     self.requester_id = str(requester_id)
     self.target_user = target_user
@@ -3450,7 +3450,7 @@ class CuratorProfileView(discord.ui.View):
   def __init__(self, cog, requester_id: int | str, target_user,
                overview_embed: discord.Embed, entries: list[dict], player: dict,
                overview_image: bytes | None = None, avatar_bytes: bytes | None = None):
-    super().__init__(timeout=3600)
+    super().__init__(timeout=14400)
     self.cog = cog
     self.requester_id = str(requester_id)
     self.target_user = target_user
@@ -3743,7 +3743,7 @@ class MuseumHubView(discord.ui.View):
   ]
 
   def __init__(self, cog, user_id: int | str, display_name: str = "Curator"):
-    super().__init__(timeout=3600)
+    super().__init__(timeout=14400)
     self.cog = cog
     self.uid = str(user_id)
     self.display_name = display_name

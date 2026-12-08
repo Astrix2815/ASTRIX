@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import io
 import os
+from functools import lru_cache
 from PIL import Image, ImageDraw, ImageOps
 from museum import stitch_ui as ui
 from museum.ui_assets import load_font
@@ -66,19 +67,32 @@ def _metric_strip(draw, metrics, width: int, y: int = 154):
         _text(draw, (x+28, y+12), value, 15, ui.ON_SURFACE, True, True)
 
 
+@lru_cache(maxsize=320)
+def _cached_art_fit(path: str, width: int, height: int, mtime_ns: int):
+    """Decode and fit one local artwork once; preserve the complete character."""
+    try:
+        with Image.open(path) as src:
+            return ImageOps.contain(
+                src.convert("RGBA"), (width, height),
+                method=Image.Resampling.LANCZOS,
+            ).copy()
+    except Exception:
+        return None
+
+
 def _paste_art(canvas, path, box, centering=(0.5, 0.15)):
+    """Draw full character art without cropping; reuse decoded previews between pages."""
     if not path or not os.path.isfile(str(path)):
         return False
     x0, y0, x1, y1 = box
     try:
-        with Image.open(path) as src:
-            art = ImageOps.fit(src.convert("RGB"), (x1-x0, y1-y0),
-                               method=Image.Resampling.LANCZOS,
-                               centering=centering)
-        mask = Image.new("L", art.size, 0)
-        ImageDraw.Draw(mask).rounded_rectangle((0, 0, art.width-1, art.height-1),
-                                               radius=12, fill=255)
-        canvas.paste(art, (x0, y0), mask)
+        stat = os.stat(path)
+        art = _cached_art_fit(str(path), x1-x0, y1-y0, stat.st_mtime_ns)
+        if art is None:
+            return False
+        px = x0 + ((x1-x0)-art.width)//2
+        py = y0 + ((y1-y0)-art.height)//2
+        canvas.paste(art, (px, py), art.getchannel("A"))
         return True
     except Exception:
         return False
@@ -152,7 +166,7 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver,
         accent = RARITY.get(rarity, ui.ON_MUTED)
         draw.rounded_rectangle((x, y, x+card_w, y+card_h), radius=13,
                                fill=ui.SURFACE_LOW, outline=ui.OUTLINE, width=1)
-        art_box = (x+10, y+40, x+108, y+244)
+        art_box = (x+10, y+40, x+118, y+244)
         if not _paste_art(image, image_resolver(item), art_box):
             draw.rounded_rectangle(art_box, radius=9, fill=ui.SURFACE_SLOT,
                                    outline=(*accent, 110), width=1)
@@ -160,19 +174,19 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver,
         draw.rounded_rectangle((x+14, y+12, x+58, y+34), radius=6,
                                fill=ui.SURFACE_ELEVATED)
         _text(draw, (x+20, y+17), f"#{page*8+i+1:03d}", 10, ui.ON_MUTED, True, True)
-        tx = x+120
+        tx = x+130
         _text(draw, (tx, y+18), rarity.upper()[:12], 10, accent, True, True)
         name = _fit_text(draw, item.get("name", "Unknown"), _font(16, True),
-                         card_w-132, 24)
+                         card_w-142, 24)
         _text(draw, (tx, y+48), name, 16, ui.ON_SURFACE, True)
         game = str(item.get("game") or "HSR").upper()
         section = str(item.get("section") or item.get("subtitle") or "ARCHIVE")
         _text(draw, (tx, y+82), game, 11, ui.SECONDARY, True, True)
-        _text(draw, (tx, y+104), _fit_text(draw, section, _font(11), card_w-132, 26),
+        _text(draw, (tx, y+104), _fit_text(draw, section, _font(11), card_w-142, 26),
               11, ui.ON_MUTED)
         subtitle = str(item.get("subtitle") or item.get("lore") or "")
         if subtitle:
-            _text(draw, (tx, y+140), _fit_text(draw, subtitle, _font(10), card_w-132, 42),
+            _text(draw, (tx, y+140), _fit_text(draw, subtitle, _font(10), card_w-142, 42),
                   10, ui.ON_MUTED)
         fragments = item.get("fragments", item.get("fragment_count", ""))
         fragment_text = f"{fragments}/3 FRAGS" if fragments != "" else "ARCHIVE ENTRY"
@@ -184,19 +198,19 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver,
                                fill=ui.SURFACE_LOW, outline=ui.PRIMARY, width=2)
         _text(draw, (62, panel_top+18), "SELECTED CHARACTER  /  FULL DETAIL",
               12, ui.PRIMARY, True, True)
-        art_box = (62, panel_top+48, 350, height-52)
+        art_box = (62, panel_top+48, 382, height-52)
         art_path = detail_resolver(detail_item) if callable(detail_resolver) else None
         if not _paste_art(image, art_path, art_box):
             draw.rounded_rectangle(art_box, radius=10, fill=ui.SURFACE_SLOT,
                                    outline=ui.OUTLINE, width=1)
             _text(draw, (128, panel_top+160), "ARTWORK UNAVAILABLE", 11,
                   ui.ON_SUBTLE, True, True)
-        tx = 382
+        tx = 410
         name = str(detail_item.get("name") or "Unknown")
         rarity = str(detail_item.get("rarity") or "Common")
         game = str(detail_item.get("game") or "HSR").upper()
         section = str(detail_item.get("section") or detail_item.get("subtitle") or "Archive")
-        _text(draw, (tx, panel_top+58), _fit_text(draw, name, _font(30, True), 740, 54),
+        _text(draw, (tx, panel_top+58), _fit_text(draw, name, _font(30, True), 700, 54),
               30, ui.ON_SURFACE, True)
         _text(draw, (tx, panel_top+112), f"{game}  •  {rarity.upper()}  •  {section.upper()}",
               13, RARITY.get(rarity, ui.SECONDARY), True, True)
@@ -206,7 +220,7 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver,
         body_font = _font(17)
         for word in words:
             candidate = f"{line} {word}".strip()
-            if draw.textlength(candidate, font=body_font) <= 720:
+            if draw.textlength(candidate, font=body_font) <= 700:
                 line = candidate
             else:
                 if line:
@@ -307,14 +321,14 @@ def render_museum_gallery(player, names, page, max_slots, synergy, pool, image_r
         info = pool.get(name, {}) or {}
         rarity = str(info.get("rarity") or "Common")
         accent = RARITY.get(rarity, ui.ON_MUTED)
-        art_box = (x+10, y+10, x+174, y+232)
+        art_box = (x+10, y+10, x+204, y+232)
         if not _paste_art(image, image_resolver(name, info), art_box):
             draw.rounded_rectangle(art_box, radius=10, fill=ui.SURFACE_SLOT)
             _text(draw, (x+48, y+112), "RELIC ART", 11, ui.ON_SUBTLE, True, True)
-        tx = x+194
+        tx = x+218
         _text(draw, (tx, y+26), f"EXHIBIT  {page*4+i+1:02d}", 10,
               ui.ON_SUBTLE, True, True)
-        _text(draw, (tx, y+54), _fit_text(draw, name, _font(21, True), 320, 34),
+        _text(draw, (tx, y+54), _fit_text(draw, name, _font(21, True), 294, 34),
               21, ui.ON_SURFACE, True)
         _text(draw, (tx, y+91), f"{str(info.get('game') or 'HSR').upper()} • {str(info.get('section') or 'ARCHIVE').upper()[:18]}",
               11, ui.ON_MUTED, True, True)
@@ -358,7 +372,7 @@ def render_team_banner(entries, image_loader, team_buffs=None):
                                width=3 if selected else 1)
         _text(draw, (x+14, y+10), f"SLOT 0{i+1}  •  {'SELECTED' if selected else 'ACTIVE'}",
               10, accent, True, True)
-        art_box = (x+12, y+34, x+142, y+156)
+        art_box = (x+12, y+34, x+172, y+156)
         if not entry.get("empty"):
             art = None
             try:
@@ -382,18 +396,18 @@ def render_team_banner(entries, image_loader, team_buffs=None):
                 else:
                     draw.rounded_rectangle(art_box, radius=9, fill=ui.SURFACE_SLOT,
                                            outline=ui.OUTLINE, width=1)
-            tx = x+158
+            tx = x+188
             _text(draw, (tx, y+40), _fit_text(draw, entry.get("name", "Unknown"),
-                  _font(19, True), 365, 34), 19, ui.ON_SURFACE, True)
+                  _font(19, True), 335, 34), 19, ui.ON_SURFACE, True)
             _text(draw, (tx, y+72), f"{str(entry.get('game') or '—').upper()}  •  {rarity.upper()}",
                   11, accent, True, True)
             _text(draw, (tx, y+102), "PASSIVE  /  ARMAMENT", 9, ui.ON_SUBTLE, True, True)
             ability = str(entry.get("ability_name") or "Passive")
             desc = str(entry.get("ability_desc") or "Boosts expedition output.")
             _text(draw, (tx, y+118), _fit_text(draw, f"{ability}: {desc}", _font(10),
-                  365, 62), 10, ui.ON_MUTED)
+                  335, 62), 10, ui.ON_MUTED)
             _text(draw, (tx, y+145), _fit_text(draw, f"ARM  {entry.get('armament') or 'No Armament'}",
-                  _font(11, True), 365, 38), 11, ui.SECONDARY, True)
+                  _font(11, True), 335, 38), 11, ui.SECONDARY, True)
         else:
             draw.rounded_rectangle(art_box, radius=9, fill=ui.SURFACE_SLOT,
                                    outline=ui.OUTLINE, width=1)
@@ -534,7 +548,7 @@ def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, ac
         draw.rounded_rectangle((x, y, x+card_w, y+card_h), radius=12,
                                fill=ui.SURFACE_CARD, outline=ui.OUTLINE, width=1)
         label(x+12, y+8, f"SLOT 0{i+1}", ui.ON_MUTED, 8)
-        art_box = (x+12, y+28, x+104, y+104)
+        art_box = (x+12, y+28, x+154, y+104)
         if member:
             info = pool.get(member) or {}
             art_path = info.get("local_image") or find_image(member, info)
@@ -569,8 +583,8 @@ def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, ac
             if not loaded:
                 draw.rounded_rectangle(art_box, radius=8, fill=ui.SURFACE_SLOT,
                                        outline=ui.OUTLINE, width=1)
-            tx = x+118
-            member_name = _fit_text(draw, member, _font(16, True), 410, 30)
+            tx = x+166
+            member_name = _fit_text(draw, member, _font(16, True), 362, 30)
             _text(draw, (tx, y+28), member_name, 16, ui.ON_SURFACE, True)
             game = str(info.get("game") or "HSR").upper()
             rarity = str(info.get("rarity") or "Common").upper()
@@ -578,7 +592,7 @@ def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, ac
                   RARITY.get(info.get("rarity", "Common"), ui.ON_MUTED), True, True)
             arm = (player.get("equipped_armaments") or {}).get(member) or info.get("armament") or "No Armament"
             _text(draw, (tx, y+78), _fit_text(draw, f"ARMAMENT  {arm}",
-                  _font(10, True, True), 410, 34), 10, ui.SECONDARY, True, True)
+                  _font(10, True, True), 362, 34), 10, ui.SECONDARY, True, True)
         else:
             draw.rounded_rectangle(art_box, radius=8, fill=ui.SURFACE_SLOT,
                                    outline=ui.OUTLINE_SUBTLE, width=1)
