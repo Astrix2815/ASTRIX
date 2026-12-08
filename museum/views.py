@@ -321,7 +321,7 @@ def _open_entry_art(entry: dict) -> Image.Image | None:
   if img_path and os.path.isfile(img_path):
     try:
       with Image.open(img_path) as src:
-        return src.convert("RGB")
+        return src.convert("RGBA")
     except Exception:
       pass
 
@@ -331,7 +331,7 @@ def _open_entry_art(entry: dict) -> Image.Image | None:
     if raw:
       try:
         with Image.open(io.BytesIO(raw)) as src:
-          return src.convert("RGB")
+          return src.convert("RGBA")
       except Exception:
         pass
   return None
