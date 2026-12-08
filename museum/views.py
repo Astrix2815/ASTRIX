@@ -626,7 +626,7 @@ class PullBannerView(discord.ui.View):
       description: str = "",
       **kwargs,
   ):
-    super().__init__(timeout=900)
+    super().__init__(timeout=3600)
     self.cog = cog
     self.uid = str(user_id)
     raw_results = (
@@ -1338,13 +1338,14 @@ class MuseumView(discord.ui.View):
   PER_PAGE = 4
 
   def __init__(self, cog, user_id: int, player: dict, display_name: str = "Curator"):
-    super().__init__(timeout=900)
+    super().__init__(timeout=3600)
     self.cog = cog
     self.uid = str(user_id)
     self.player = player
     self.display_name = display_name
     self.page = 0
     self.search_query = ""
+    self._gallery_cache: dict[tuple, bytes] = {}
     self._rebuild_controls()
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
@@ -1370,20 +1371,24 @@ class MuseumView(discord.ui.View):
   def _build_museum_gallery(self, player: dict, names: list[str], page: int,
                             max_slots: int, synergy: float) -> discord.File:
     pool = getattr(self.cog, "artifact_pool", {}) or {}
-
+    cache_key = (page, max_slots, round(float(synergy), 4), tuple(names),
+                 tuple(player.get("displayed") or []), int(player.get("museum_lv", 1) or 1))
+    cached = self._gallery_cache.get(cache_key)
+    if cached is not None:
+      return discord.File(io.BytesIO(cached), filename="astrix_museum_exhibition.jpg")
     def resolve_art(name: str, info: dict) -> str | None:
       path = info.get("local_image")
       if not (path and os.path.isfile(path)):
         path = _find_image_file_by_stems(name, str(info.get("game") or "HSR"))
       return path if path and os.path.isfile(path) else None
-
     image = _stitch_renderers.render_museum_gallery(
-        player, names, page, max_slots, synergy, pool, resolve_art
-    )
+        player, names, page, max_slots, synergy, pool, resolve_art)
     buffer = io.BytesIO()
-    image.save(buffer, format="JPEG", quality=92, optimize=True)
-    buffer.seek(0)
-    return discord.File(buffer, filename="astrix_museum_exhibition.jpg")
+    image.save(buffer, format="JPEG", quality=90, optimize=True)
+    payload = buffer.getvalue()
+    if len(self._gallery_cache) >= 12: self._gallery_cache.clear()
+    self._gallery_cache[cache_key] = payload
+    return discord.File(io.BytesIO(payload), filename="astrix_museum_exhibition.jpg")
 
   def build_payload(self, player: dict | None = None) -> tuple[discord.Embed, list[discord.File]]:
     p = player or self.player
@@ -1495,7 +1500,7 @@ class MuseumView(discord.ui.View):
 class MuseumShopView(discord.ui.View):
 
   def __init__(self, cog, user_id: int, player: dict):
-    super().__init__(timeout=900)
+    super().__init__(timeout=3600)
     self.cog = cog
     self.uid = str(user_id)
     self.player = player
@@ -1821,7 +1826,7 @@ class MuseumIndexView(discord.ui.View):
   ]
 
   def __init__(self, cog, user_id: int):
-    super().__init__(timeout=900)
+    super().__init__(timeout=3600)
     self.cog = cog
     self.uid = str(user_id)
     self.cat_key = "characters"
@@ -1833,6 +1838,9 @@ class MuseumIndexView(discord.ui.View):
     self.cursor = 0
     self.show_detail = False
     self._url_cache: dict[tuple, str | None] = {}
+    self._category_cache: dict[str, list[dict]] = {}
+    self._filtered_cache: dict[tuple, list[dict]] = {}
+    self._grid_cache: dict[tuple, bytes] = {}
     self._rebuild_controls()
 
   def _resolve_image_url(self, item: dict) -> str | None:
@@ -1917,6 +1925,14 @@ class MuseumIndexView(discord.ui.View):
     return merged
 
   def _category_items(self) -> list[dict]:
+    cached = self._category_cache.get(self.cat_key)
+    if cached is not None:
+      return cached
+    result = self._build_category_items_uncached()
+    self._category_cache[self.cat_key] = result
+    return result
+
+  def _build_category_items_uncached(self) -> list[dict]:
     if self.cat_key == "geodes":
       return [
           {
@@ -1995,6 +2011,17 @@ class MuseumIndexView(discord.ui.View):
     return games[:20]
 
   def get_filtered(self) -> list[dict]:
+    key = (self.cat_key, self.game_filter, self.tier_filter, self.search_query)
+    cached = self._filtered_cache.get(key)
+    if cached is not None:
+      return cached
+    result = self._compute_filtered()
+    if len(self._filtered_cache) >= 32:
+      self._filtered_cache.clear()
+    self._filtered_cache[key] = result
+    return result
+
+  def _compute_filtered(self) -> list[dict]:
     base_items = self._category_items()
 
     if self.game_filter != "All":
@@ -2273,35 +2300,33 @@ class MuseumIndexView(discord.ui.View):
       return False
     return True
 
-  def _build_index_grid(self, chunk: list[dict]) -> discord.File | None:
+  def _build_index_grid(self, chunk: list[dict], detail_item: dict | None = None) -> discord.File | None:
     items = self.get_filtered()
     total_pages = max(1, (len(items) + self.per_page - 1) // self.per_page)
-    tab_label = next(
-        (label for key, label, _ in self.CATEGORY_TABS if key == self.cat_key),
-        self.cat_key.title(),
-    )
-    metrics = [
-        f"CATALOG  {len(self._category_items())}",
-        f"RESULTS  {len(items)}",
-        f"GAME  {self.game_filter}",
-        f"RARITY  {self.tier_filter}",
-    ]
-
+    tab_label = next((label for key, label, _ in self.CATEGORY_TABS if key == self.cat_key), self.cat_key.title())
+    metrics = [f"CATALOG  {len(self._category_items())}", f"RESULTS  {len(items)}",
+               f"GAME  {self.game_filter}", f"RARITY  {self.tier_filter}"]
+    cache_key = (self.cat_key, self.game_filter, self.tier_filter, self.search_query,
+                 self.page, tuple(str(item.get("name") or "") for item in chunk),
+                 str((detail_item or {}).get("name") or ""))
+    cached = self._grid_cache.get(cache_key)
+    if cached is not None:
+      return discord.File(io.BytesIO(cached), filename="astrix_index_codex.jpg")
     def resolve_art(item: dict) -> str | None:
       path = item.get("local_image")
       if not (path and os.path.isfile(path)):
-        path = _find_image_file_by_stems(
-            str(item.get("name") or ""), str(item.get("game") or "HSR")
-        )
+        path = _find_image_file_by_stems(str(item.get("name") or ""),
+                                         str(item.get("game") or "HSR"))
       return path if path and os.path.isfile(path) else None
-
     image = _stitch_renderers.render_index_grid(
-        chunk, tab_label.upper(), metrics, self.page, total_pages, resolve_art
-    )
+        chunk, tab_label.upper(), metrics, self.page, total_pages, resolve_art,
+        detail_item=detail_item, detail_resolver=resolve_art)
     buffer = io.BytesIO()
-    image.save(buffer, format="JPEG", quality=92, optimize=True)
-    buffer.seek(0)
-    return discord.File(buffer, filename="astrix_index_codex.jpg")
+    image.save(buffer, format="JPEG", quality=90, optimize=True)
+    payload = buffer.getvalue()
+    if len(self._grid_cache) >= 12: self._grid_cache.clear()
+    self._grid_cache[cache_key] = payload
+    return discord.File(io.BytesIO(payload), filename="astrix_index_codex.jpg")
 
   def build_payload(self) -> tuple[discord.Embed, list[discord.File]]:
     items = self.get_filtered()
@@ -2310,44 +2335,26 @@ class MuseumIndexView(discord.ui.View):
     start = self.page * self.per_page
     chunk = items[start : start + self.per_page]
     self.cursor = max(0, min(self.cursor, max(0, len(chunk) - 1)))
-
-    tab_label = next(
-        (lbl for key, lbl, _ in self.CATEGORY_TABS if key == self.cat_key),
-        self.cat_key.replace("_", " ").title(),
-    )
+    tab_label = next((lbl for key, lbl, _ in self.CATEGORY_TABS if key == self.cat_key),
+                     self.cat_key.replace("_", " ").title())
     meta_parts = []
-    if self.game_filter != "All":
-      meta_parts.append(f"Game: **{self.game_filter}**")
-    if self.tier_filter != "All":
-      meta_parts.append(f"Tier: **{self.tier_filter}**")
-    if self.search_query:
-      meta_parts.append(f"Search: **`{self.search_query}`**")
+    if self.game_filter != "All": meta_parts.append(f"Game: **{self.game_filter}**")
+    if self.tier_filter != "All": meta_parts.append(f"Tier: **{self.tier_filter}**")
+    if self.search_query: meta_parts.append(f"Search: **`{self.search_query}`**")
     extra_meta = f" • {' • '.join(meta_parts)}" if meta_parts else ""
-
     embed = discord.Embed(
         title=f"📚 ASTRIX Museum Index — {tab_label}{extra_meta}",
         description=f"{len(items):,} matching entries • Page {self.page + 1}/{total_pages}",
-        color=discord.Color.from_rgb(*_ui.PRIMARY),
-    )
-
+        color=discord.Color.from_rgb(*_ui.PRIMARY))
+    selected = chunk[self.cursor] if self.show_detail and chunk else None
+    if selected:
+      embed.description = (f"{len(items):,} entries • Page {self.page + 1}/{total_pages}"
+                           f"\n**Selected:** {selected.get('name', 'Unknown')} — full artwork and notes below")
+    grid_file = self._build_index_grid(chunk, detail_item=selected)
+    files = [grid_file] if grid_file else []
+    if grid_file: embed.set_image(url="attachment://astrix_index_codex.jpg")
     embed.set_footer(text=f"◀   PAGE {self.page + 1}/{total_pages}   ▶")
-
-    files: list[discord.File] = []
-    if self.show_detail and chunk:
-      cur_item = chunk[self.cursor]
-      detail_file = self._build_index_detail_file(cur_item)
-      files.append(detail_file)
-      embed.description = f"Viewing {cur_item.get('name', 'Unknown')} • Detail {self.cursor + 1}/{len(chunk)}"
-      embed.set_image(url="attachment://astrix_index_detail.png")
-    else:
-      grid_file = self._build_index_grid(chunk)
-      if grid_file:
-        files.append(grid_file)
-        embed.set_image(url="attachment://astrix_index_codex.jpg")
-
     return embed, files
-
-
 class AchievementsView(discord.ui.View):
 
   PER_PAGE = 5
@@ -2358,7 +2365,7 @@ class AchievementsView(discord.ui.View):
       unlocked_ids: list[str],
       equipped_title: str | None,
   ):
-    super().__init__(timeout=900)
+    super().__init__(timeout=3600)
     self.uid = str(user_id)
     self.unlocked = set(unlocked_ids or [])
     self.equipped_title = equipped_title
@@ -2449,7 +2456,7 @@ class TeamView(discord.ui.View):
       player: dict,
       display_name: str = "Curator",
   ):
-    super().__init__(timeout=900)
+    super().__init__(timeout=3600)
     self.cog = cog
     self.uid = str(user_id)
     self.player = player
@@ -3006,7 +3013,7 @@ class UnlockedCollectionView(discord.ui.View):
       unlocked_arms: list[str] | None = None,
       fragments: dict | None = None,
   ):
-    super().__init__(timeout=900)
+    super().__init__(timeout=3600)
     self.cog = cog
     self.requester_id = str(requester_id)
     self.target_user = target_user
@@ -3441,7 +3448,7 @@ class CuratorProfileView(discord.ui.View):
   def __init__(self, cog, requester_id: int | str, target_user,
                overview_embed: discord.Embed, entries: list[dict], player: dict,
                overview_image: bytes | None = None, avatar_bytes: bytes | None = None):
-    super().__init__(timeout=900)
+    super().__init__(timeout=3600)
     self.cog = cog
     self.requester_id = str(requester_id)
     self.target_user = target_user
@@ -3453,12 +3460,15 @@ class CuratorProfileView(discord.ui.View):
     self.selected_details: list[str] = []
     self.active_section = "profile"
     self.message = None
+    self._dashboard_image_cache: bytes | None = overview_image
     self._rebuild_controls()
 
   def _is_owner(self, interaction: discord.Interaction) -> bool:
     return str(interaction.user.id) == self.requester_id
 
   def _render_profile_dashboard(self, tab: str | None = None) -> bytes:
+    if self._dashboard_image_cache is not None:
+      return self._dashboard_image_cache
     shard_key = self.cog._shard_key() if hasattr(self.cog, "_shard_key") else "astral_shards"
     pool = getattr(self.cog, "artifact_pool", {}) or {}
     render_player = dict(self.player)
@@ -3478,7 +3488,8 @@ class CuratorProfileView(discord.ui.View):
         tab="overview",
         image_loader=_open_entry_art,
     )
-    return _stitch_renderers.to_png_bytes(image)
+    self._dashboard_image_cache = _stitch_renderers.to_png_bytes(image)
+    return self._dashboard_image_cache
 
   def _format_details(self) -> list[tuple[str, str]]:
     p = self.player
@@ -3629,9 +3640,9 @@ class CuratorProfileView(discord.ui.View):
     )
     embed.set_image(url="attachment://astrix_profile_page.png")
     if detail_key:
-      details = dict(self._format_details())
+      detail_entries = self._format_details()
       detail_value = next(
-          (value for field_name, value in self._format_details()
+          (value for field_name, value in detail_entries
            if field_name.endswith(label)),
           "No details recorded for this section.",
       )
@@ -3730,7 +3741,7 @@ class MuseumHubView(discord.ui.View):
   ]
 
   def __init__(self, cog, user_id: int | str, display_name: str = "Curator"):
-    super().__init__(timeout=900)
+    super().__init__(timeout=3600)
     self.cog = cog
     self.uid = str(user_id)
     self.display_name = display_name
