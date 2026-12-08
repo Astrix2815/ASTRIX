@@ -46,6 +46,8 @@ def _reload_museum_modules():
       "museum.catalog",
       "museum.stitch_ui",
       "museum.ui_assets",
+      # Renderers must reload before views rebind their module reference.
+      "museum.stitch_renderers",
       "museum.views",
   ]
   for mod_name in submodules:
@@ -53,6 +55,21 @@ def _reload_museum_modules():
     if mod is None:
       continue
     try:
+      if mod_name == "museum.views":
+        # importlib.reload() reuses the module dictionary. Remove compatibility
+        # fallbacks first so guarded definitions cannot survive from old code.
+        for stale_name in (
+            "format_character_display_name",
+            "get_character_ability",
+            "evaluate_slot_loadout",
+            "compute_team_loadout_buffs",
+            "_find_image_file_by_stems",
+            "find_local_character_art",
+            "find_character_art",
+            "resolve_character_art_url",
+            "render_team_banner",
+        ):
+          mod.__dict__.pop(stale_name, None)
       importlib.reload(mod)
       print(f"[ASTRIX] Reloaded module: {mod_name}")
     except Exception as exc:
