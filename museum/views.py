@@ -14,6 +14,7 @@ from museum.config import (
     ACHIEVEMENTS,
     GEODE_STONES,
     PULL_CONFIG,
+    SHARD_CURRENCY,
     SHOP_ITEMS,
     TIER_CONFIG,
     TIER_ORDER,
@@ -735,6 +736,19 @@ if "render_team_banner" not in globals():
 
   def render_team_banner(banner_entries: list[dict], max_slots: int = 4) -> bytes:
     return _render_clean_team_banner((banner_entries or [])[:max_slots])
+
+
+def _shop_unit(cfg: dict) -> str:
+  return "Shards" if cfg.get("currency") == "shards" else "Coins"
+
+
+def _shop_balance(player: dict, cfg: dict) -> int:
+  key = (
+      SHARD_CURRENCY.get("key", "astral_shards")
+      if cfg.get("currency") == "shards"
+      else "coins"
+  )
+  return int(player.get(key, 0))
 
 
 class PullBannerView(discord.ui.View):
@@ -1484,7 +1498,7 @@ class MuseumShopView(discord.ui.View):
           else (" [Owned]" if owned else "")
       )
       label = f"{cfg['name']}{status}"[:100]
-      desc = f"{cfg['cost']:,} Coins • {cfg['category']}"[:100]
+      desc = f"{cfg['cost']:,} {_shop_unit(cfg)} • {cfg['category']}"[:100]
       options.append(
           discord.SelectOption(
               label=label,
@@ -1508,12 +1522,12 @@ class MuseumShopView(discord.ui.View):
     cons_cnt = self.player.get("consumables", {}).get(self.selected_id, 0)
 
     buy_btn = discord.ui.Button(
-        label=f"Buy ({cfg.get('cost', 0):,} Coins)",
+        label=f"Buy ({cfg.get('cost', 0):,} {_shop_unit(cfg)})",
         style=discord.ButtonStyle.success,
         emoji="🛍️",
         disabled=(
             (not cfg.get("consumable") and owned)
-            or (self.player.get("coins", 0) < cfg.get("cost", 0))
+            or (_shop_balance(self.player, cfg) < cfg.get("cost", 0))
         ),
         row=1,
     )
@@ -1585,11 +1599,14 @@ class MuseumShopView(discord.ui.View):
     embed = discord.Embed(
         title="🛒 ASTRIX — Multiverse Museum Shop",
         description=(
-            f"💰 Balance: **{self.player.get('coins', 0):,} Coins**\n"
+            f"💰 **{self.player.get('coins', 0):,}** Coins • 💠"
+            f" **{self.player.get(SHARD_CURRENCY.get('key', 'astral_shards'), 0):,}**"
+            " Astral Shards\n"
+            "Permanent Passes cost **Astral Shards**; consumables cost Coins.\n"
             "Quick CLI: `a shop buy <id>` • `a shop toggle <id>` • `a shop"
             " use fissure_beacon`"
         ),
-        color=discord.Color.gold(),
+        color=discord.Color(0xD4AF37),
     )
     embed.add_field(
         name=(
@@ -1598,7 +1615,8 @@ class MuseumShopView(discord.ui.View):
         ),
         value=(
             f"**Category:** `{cfg.get('category', 'Item')}` • **Price:**"
-            f" **{cfg.get('cost', 0):,} Coins** • **Status:** {own_status}\n"
+            f" **{cfg.get('cost', 0):,} {_shop_unit(cfg)}** • **Status:**"
+            f" {own_status}\n"
             f"{cfg.get('desc', '')}"
         ),
         inline=False,

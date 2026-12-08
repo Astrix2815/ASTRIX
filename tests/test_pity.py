@@ -126,5 +126,15 @@ class SoftPityTests(unittest.TestCase):
     self.assertTrue(30 < avg < 60, avg)
 
 
+class ThemeTests(unittest.TestCase):
+  def test_progress_bar_and_best_rarity(self):
+    th = load("theme")
+    self.assertEqual(th.progress_bar(5, 10, 10), "█████░░░░░ 50.0%")
+    self.assertEqual(th.progress_bar(0, 0), "░░░░░░░░░░ 0.0%")
+    self.assertEqual(th.best_rarity(["Rare", "Mythic", "x"]), "Mythic")
+    self.assertIsNone(th.best_rarity([]))
+    self.assertEqual(th.rarity_color("Nope"), th.BRAND_COLOR)
+
+
 if __name__ == "__main__":
   unittest.main()

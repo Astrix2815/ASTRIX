@@ -10,6 +10,7 @@ import re
 import discord
 from discord.ext import commands, tasks
 from museum import pity as pity_lib
+from museum import theme
 from museum.abilities import (
     compute_team_loadout_buffs,
     format_character_display_name,
@@ -1169,10 +1170,11 @@ class MuseumGame(commands.Cog):
       luck_mult: float = 1.0,
       min_tier: str = "Common",
       currency: str = "coins",
+      exact: bool = False,
   ) -> str:
     self._refresh_tier_cache()
     min_idx = TIER_ORDER.index(min_tier) if min_tier in TIER_ORDER else 0
-    allowed = TIER_ORDER[min_idx:]
+    allowed = TIER_ORDER[min_idx : min_idx + 1] if exact else TIER_ORDER[min_idx:]
     safe_luck = max(0.1, float(luck_mult))
     cur_cfg = PULL_CONFIG.get(
         "shards" if currency == "shards" else "coins", PULL_CONFIG["coins"]
@@ -1304,7 +1306,12 @@ class MuseumGame(commands.Cog):
       ):
         if TIER_ORDER.index(soft_cfg["tier"]) > TIER_ORDER.index(min_t):
           min_t = soft_cfg["tier"]
-      item = self._roll_item(luck_mult, min_tier=min_t, currency=cur_type)
+      item = self._roll_item(
+          luck_mult,
+          min_tier=min_t,
+          currency=cur_type,
+          exact=bool(cur_cfg_p.get("pity_exact")) and min_t != "Common",
+      )
       info = pool.get(item, {})
       r = info.get("rarity", "Common")
       if r in tier_counts:
@@ -1633,15 +1640,22 @@ class MuseumGame(commands.Cog):
     player = self._get_player(uid, data)
     player["started"] = True
 
+    cur = it.get("currency", "coins")
+    if cur == "shards":
+      bal_key, unit = self._shard_key(), SHARD_CURRENCY.get("name", "Astral Shards")
+    else:
+      bal_key, unit = "coins", "Coins"
+    player.setdefault(bal_key, 0)
+
     if not it.get("consumable"):
       if key in player.get("owned_items", []):
         return f"ℹ️ You already own **{it['name']}**!"
-      if player["coins"] < it["cost"]:
+      if player[bal_key] < it["cost"]:
         return (
-            f"❌ Need **{it['cost']:,} Coins** for **{it['name']}** (Balance:"
-            f" **{player['coins']:,}**)."
+            f"❌ Need **{it['cost']:,} {unit}** for **{it['name']}** (Balance:"
+            f" **{player[bal_key]:,}**)."
         )
-      player["coins"] -= it["cost"]
+      player[bal_key] -= it["cost"]
       player.setdefault("owned_items", []).append(key)
       if it.get("toggleable"):
         player.setdefault("item_toggles", {})[key] = True
@@ -1654,20 +1668,20 @@ class MuseumGame(commands.Cog):
 
     amount = max(1, min(50, int(qty)))
     total_cost = int(it["cost"]) * amount
-    if player["coins"] < total_cost:
+    if player[bal_key] < total_cost:
       return (
-          f"❌ Need **{total_cost:,} Coins** for **{amount}x {it['name']}**"
-          f" (Balance: **{player['coins']:,}**)."
+          f"❌ Need **{total_cost:,} {unit}** for **{amount}x {it['name']}**"
+          f" (Balance: **{player[bal_key]:,}**)."
       )
 
-    player["coins"] -= total_cost
+    player[bal_key] -= total_cost
     player["consumables"][key] = player["consumables"].get(key, 0) + amount
     notes = self._evaluate_achievements(player)
     await self._save_data(data)
     extra = ("\n" + "\n".join(notes)) if notes else ""
     return (
         f"🛍️ Purchased **{amount}x {it['emoji']} {it['name']}** for"
-        f" **{total_cost:,} Coins**! Use with `a shop use {key}`.{extra}"
+        f" **{total_cost:,} {unit}**! Use with `a shop use {key}`.{extra}"
     )
 
   async def grant_full_unlock(self, uid: str) -> str:
@@ -1867,6 +1881,10 @@ class MuseumGame(commands.Cog):
     shard_k = self._shard_key()
     shard_emoji = SHARD_CURRENCY.get("emoji", "💠")
     shard_name = SHARD_CURRENCY.get("name", "Astral Shards")
+    best_owned = theme.best_rarity(
+        self.artifact_pool.get(n, {}).get("rarity")
+        for n in player.get("completed", [])
+    )
 
     embed = discord.Embed(
         title=f"🪪 {target.display_name}'s Curator Profile",
@@ -1877,7 +1895,7 @@ class MuseumGame(commands.Cog):
             f" **{player.get(shard_k, 0):,}** • 🔥 **Streak:**"
             f" **{streak_val}d**"
         ),
-        color=discord.Color.gold(),
+        color=discord.Color(theme.rarity_color(best_owned)),
     )
     embed.set_thumbnail(url=target.display_avatar.url)
     embed.add_field(
@@ -1895,7 +1913,8 @@ class MuseumGame(commands.Cog):
     embed.add_field(
         name="📚 Collection & Milestones",
         value=(
-            f"• **Restored:** **{done_cnt}/{total_pool}** (`{pct:.1f}%`)\n"
+            f"• **Restored:** **{done_cnt}/{total_pool}**\n"
+            f"`{theme.progress_bar(done_cnt, total_pool)}`\n"
             f"• **In-Progress:** **{len(player.get('fragments', {}))}**"
             " fragments\n"
             f"• **Achievements:** **{len(player.get('achievements', []))}**"
@@ -1912,6 +1931,7 @@ class MuseumGame(commands.Cog):
         ),
         inline=False,
     )
+    embed.set_footer(text="ASTRIX • Every world has a story")
     await ctx.send(embed=embed)
 
   @commands.hybrid_command(

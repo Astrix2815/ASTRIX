@@ -36,6 +36,8 @@ PULL_CONFIG = {
         },
         "character_boost": 1.0,
         "armament_boost": 1.0,
+        # Coins: pity ep dung hang (Epic pity -> Epic, khong tang Legendary/Mythic).
+        "pity_exact": True,
         "pity_caps": {"Epic": 10, "Legendary": 50, "Mythic": 100},
         # Soft pity: pull 80 = 3%, moi pull sau +3 diem % (pull 99 = 60%), pull 100 chac chan.
         "soft_pity": {"tier": "Mythic", "start": 80, "step": 3.0},
@@ -128,11 +130,14 @@ GEODE_STONES = {
     },
 }
 
+# Moi item co "cost" tinh theo "currency" ("coins" mac dinh hoac "shards").
+# Pass/nang cap vinh vien ban bang Astral Shards, vat pham tieu hao ban bang Coins.
 SHOP_ITEMS = {
     "afk_radar": {
         "name": "AFK Expedition Radar",
         "emoji": "📡",
-        "cost": 25000,
+        "cost": 35,
+        "currency": "shards",
         "category": "Pass",
         "toggleable": True,
         "consumable": False,
@@ -144,7 +149,8 @@ SHOP_ITEMS = {
     "luck_charm": {
         "name": "Astral Luck Charm",
         "emoji": "🍀",
-        "cost": 20000,
+        "cost": 30,
+        "currency": "shards",
         "category": "Buff",
         "toggleable": True,
         "consumable": False,
@@ -156,7 +162,8 @@ SHOP_ITEMS = {
     "vault_ledger": {
         "name": "Curator's Vault Ledger",
         "emoji": "📒",
-        "cost": 30000,
+        "cost": 40,
+        "currency": "shards",
         "category": "Buff",
         "toggleable": True,
         "consumable": False,
@@ -168,7 +175,8 @@ SHOP_ITEMS = {
     "auto_curate": {
         "name": "Auto-Curate Pedestals",
         "emoji": "🖼️",
-        "cost": 10000,
+        "cost": 25,
+        "currency": "shards",
         "category": "Automation",
         "toggleable": True,
         "consumable": False,
@@ -180,7 +188,8 @@ SHOP_ITEMS = {
     "auto_upgrade": {
         "name": "Auto-Upgrade Engine",
         "emoji": "⚙️",
-        "cost": 35000,
+        "cost": 45,
+        "currency": "shards",
         "category": "Automation",
         "toggleable": True,
         "consumable": False,
@@ -192,7 +201,8 @@ SHOP_ITEMS = {
     "celestial_frame": {
         "name": "Celestial Display Frame",
         "emoji": "✨",
-        "cost": 5000,
+        "cost": 15,
+        "currency": "shards",
         "category": "Cosmetic",
         "toggleable": True,
         "consumable": False,

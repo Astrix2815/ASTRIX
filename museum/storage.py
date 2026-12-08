@@ -19,6 +19,14 @@ class SaveDict(dict):
   _astrix_base: dict | None = None
 
 
+def _clone(obj):
+  """Fast deep copy for JSON-able data (C json is much faster than deepcopy)."""
+  try:
+    return json.loads(json.dumps(obj, ensure_ascii=False))
+  except (TypeError, ValueError):
+    return copy.deepcopy(obj)
+
+
 class SaveStorage:
 
   def __init__(self, save_file: str = "museum_saves.json"):
@@ -105,7 +113,7 @@ class SaveStorage:
           parsed = json.loads(raw_text)
           if isinstance(parsed, dict) and len(parsed) > 0:
             normalized = self._normalize_loaded_dict(parsed)
-            serialized = json.dumps(normalized, ensure_ascii=False, indent=2)
+            serialized = json.dumps(normalized, ensure_ascii=False, separators=(",", ":"))
             self._write_local_atomic(serialized)
             return normalized
     except Exception as e:
@@ -168,7 +176,7 @@ class SaveStorage:
     if not data:
       return data
     snap = SaveDict(data)
-    snap._astrix_base = copy.deepcopy(data)
+    snap._astrix_base = _clone(data)
     return snap
 
   def _read_disk(self) -> dict:
@@ -204,7 +212,7 @@ class SaveStorage:
       return
 
     self._merge_into_latest(data)
-    serialized = json.dumps(data, ensure_ascii=False, indent=2)
+    serialized = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     self._write_local_atomic(serialized)
     self._schedule_github_sync(serialized)
 
@@ -233,6 +241,6 @@ class SaveStorage:
         if key not in data and key not in base:
           data[key] = theirs  # added by someone else meanwhile
       if isinstance(data, SaveDict):
-        data._astrix_base = copy.deepcopy(dict(data))
+        data._astrix_base = _clone(dict(data))
     except Exception as e:
       print(f"[Storage Merge Warning]: {e}")

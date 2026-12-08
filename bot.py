@@ -87,6 +87,25 @@ class AstrixBot(commands.Bot):
         owner_id=OWNER_ID if OWNER_ID else None,
     )
     self.loaded_museum_ext: str | None = None
+    self._seen_invocations: dict[int, float] = {}
+
+  async def invoke(self, ctx: commands.Context):
+    """Run each message / interaction at most once per bot instance.
+
+    Guards against the same message reaching the command processor twice
+    (for example through an alias rewrite or a gateway redelivery).
+    """
+    if ctx.command is not None:
+      src = ctx.interaction.id if ctx.interaction else ctx.message.id
+      now = time.monotonic()
+      if len(self._seen_invocations) > 512:
+        self._seen_invocations = {
+            k: t for k, t in self._seen_invocations.items() if now - t < 60
+        }
+      if src in self._seen_invocations:
+        return
+      self._seen_invocations[src] = now
+    await super().invoke(ctx)
 
   async def is_owner(self, user: discord.abc.User) -> bool:
     if OWNER_ID and user.id == OWNER_ID:
