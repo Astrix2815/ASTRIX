@@ -1998,7 +1998,7 @@ class MuseumGame(commands.Cog):
         unlocked_arms=unlocked_arms,
         fragments=player.get("fragments") or {},
     )
-    emb, fls = view.build_payload()
+    emb, fls = await asyncio.to_thread(view.build_payload)
     message = await ctx.send(embed=emb, files=fls, view=view)
     view.message = message
     return message
@@ -2936,7 +2936,7 @@ class MuseumGame(commands.Cog):
     view = MuseumView(
         self, ctx.author.id, player, display_name=ctx.author.display_name
     )
-    embed, files = view.build_payload(player=player)
+    embed, files = await asyncio.to_thread(view.build_payload, player)
     await ctx.send(embed=embed, files=files, view=view)
 
   @commands.hybrid_command(
@@ -2965,7 +2965,7 @@ class MuseumGame(commands.Cog):
           break
       else:
         view.cat_key = "characters"
-    embed, files = view.build_payload()
+    embed, files = await asyncio.to_thread(view.build_payload)
     message = await ctx.send(embed=embed, files=files, view=view)
     view.message = message
 
