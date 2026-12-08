@@ -3412,13 +3412,13 @@ class MuseumGame(commands.Cog):
       if elapsed < 43200:
         rem_h = max(1, int((43200 - elapsed) // 3600) + 1)
         return await ctx.send(
-            f"🗳️ Vote for ASTRIX: {VOTE_URL}\\n"
+            f"🗳️ Vote for ASTRIX: {VOTE_URL}\n"
             f"⏳ Your next verified vote reward will be available in **~{rem_h}h**."
         )
 
     await ctx.send(
         "🗳️ Thanks for supporting ASTRIX! Vote here: "
-        f"{VOTE_URL}\\n"
+        f"{VOTE_URL}\n"
         "🔒 Rewards are granted after the vote is verified. "
         "Automatic vote verification is being prepared; this command does "
         "not grant Coins or items by itself."
