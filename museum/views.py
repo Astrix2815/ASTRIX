@@ -337,26 +337,6 @@ def _open_entry_art(entry: dict) -> Image.Image | None:
   return None
 
 
-def _draw_corner_brackets(
-    draw,
-    x0: int,
-    y0: int,
-    x1: int,
-    y1: int,
-    color,
-    length: int = 18,
-    width: int = 3,
-):
-  draw.line([(x0, y0), (x0 + length, y0)], fill=color, width=width)
-  draw.line([(x0, y0), (x0, y0 + length)], fill=color, width=width)
-  draw.line([(x1 - length, y0), (x1, y0)], fill=color, width=width)
-  draw.line([(x1, y0), (x1, y0 + length)], fill=color, width=width)
-  draw.line([(x0, y1 - length), (x0, y1)], fill=color, width=width)
-  draw.line([(x0, y1), (x0 + length, y1)], fill=color, width=width)
-  draw.line([(x1 - length, y1), (x1, y1)], fill=color, width=width)
-  draw.line([(x1, y1 - length), (x1, y1)], fill=color, width=width)
-
-
 def _render_clean_team_banner(banner_entries: list[dict]) -> bytes:
   image = _stitch_renderers.render_team_banner(
       banner_entries, image_loader=_open_entry_art
@@ -1122,7 +1102,7 @@ class PullBannerView(discord.ui.View):
     embed = discord.Embed(
         title="ASTRIX  /  ASTRAL SUMMON",
         description=description,
-        color=discord.Color.from_rgb(157, 126, 255),
+        color=discord.Color.from_rgb(*_ui.PRIMARY),
     )
     embed.add_field(name="Pity Tracker", value=self._build_pity_line()[:1024], inline=False)
     embed.add_field(
@@ -1540,7 +1520,7 @@ class MuseumShopView(discord.ui.View):
             "and permanent museum utilities.\n"
             "Select an item above to inspect its cost, ownership and effect."
         ),
-        color=discord.Color.from_rgb(155, 123, 255),
+        color=discord.Color.from_rgb(*_ui.PRIMARY),
     )
     embed.add_field(
         name="YOUR WALLET",
@@ -2821,7 +2801,7 @@ class TeamView(discord.ui.View):
             f"Editing Slot {self.selected_slot + 1} • "
             f"Synergy: **×{total_synergy:.2f}**"
         ),
-        color=discord.Color.from_rgb(138, 104, 232),
+        color=discord.Color.from_rgb(*_ui.SECONDARY),
     )
 
     lineup_lines = []
@@ -3787,7 +3767,7 @@ class MuseumHubView(discord.ui.View):
             f"Welcome back, **{self.display_name}**.\n"
             "Choose a destination from the menu below to open its interactive panel."
         ),
-        color=discord.Color.from_rgb(88, 104, 190),
+        color=discord.Color.from_rgb(*_ui.PRIMARY),
     )
     embed.add_field(
         name="💠 Your Resources",
