@@ -1067,13 +1067,16 @@ async def on_command_error(ctx: commands.Context, error):
 
 
 if __name__ == "__main__":
-  token = (
-      os.getenv("DISCORD_TOKEN")
-      or os.getenv("BOT_TOKEN")
-      or os.getenv("TOKEN")
-  )
+  from museum.runtime_config import resolve_discord_token
+
+  token, token_source = resolve_discord_token()
   if not token:
     raise RuntimeError(
-        "Missing DISCORD_TOKEN (or BOT_TOKEN / TOKEN) environment variable."
+        "ASTRIX cannot start: no non-empty Discord token was found. "
+        "Checked DISCORD_TOKEN, BOT_TOKEN and TOKEN. "
+        "In Railway, add one of these exact variable names to the "
+        "ASTRIX service's Variables, then redeploy. "
+        "Do not paste the token into source code or logs."
     )
+  print(f"[ASTRIX] Discord token loaded from {token_source}.")
   bot.run(token)
