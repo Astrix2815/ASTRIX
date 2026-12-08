@@ -1890,7 +1890,8 @@
       "Cantarella",
       "Lucy",
       "Mourning Aix Sonata",
-      "Rover"
+      "Rover",
+      "Fruitful Hook"
     ],
     "displayed": [
       "Into the Unreachable Veil",
@@ -1906,7 +1907,7 @@
       "Castorice"
     ],
     "stones": {
-      "rough": 2,
+      "rough": 1,
       "astral": 0,
       "primordial": 0
     },
@@ -1929,15 +1930,15 @@
       "first_restoration",
       "mythic_5",
       "legendary_owner",
-      "mythic_owner",
       "collector_30",
+      "mythic_owner",
       "tycoon_10k"
     ],
     "equipped_title": "Curator",
     "expedition_end": null,
     "dig_start": null,
     "expeditions_claimed": 2,
-    "stones_cracked": 2,
+    "stones_cracked": 3,
     "pity": 0,
     "streak": 1,
     "daily_streak": 1,
@@ -1952,12 +1953,12 @@
     "equipped_armaments": {
       "Castorice": "Sweat Now, Cry Less"
     },
-    "astral_shards": 0,
+    "astral_shards": 3,
     "daily_quests": {
       "date": "2026-12-08",
       "progress": {
         "claim_expedition": 1,
-        "dig_or_geode": 1,
+        "dig_or_geode": 2,
         "astral_pulls": 0
       },
       "claimed": []
