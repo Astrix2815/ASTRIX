@@ -1,7 +1,7 @@
 {
   "918815309547307009": {
-    "coins": 55506695,
-    "museum_lv": 102,
+    "coins": 55301695,
+    "museum_lv": 104,
     "dig_lv": 100,
     "dig_start": "2026-12-08T14:12:55.030092",
     "expedition_end": "2026-12-08T14:12:55.030092",
@@ -1413,7 +1413,9 @@
       "Black Swan",
       "Blade",
       "Boothill",
-      "Cipher"
+      "Cipher",
+      "Fugue",
+      "Gilgamesh"
     ],
     "stones": {
       "rough": 51,
