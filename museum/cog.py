@@ -1691,8 +1691,10 @@ class MuseumGame(commands.Cog):
       if key == "auto_curate":
         self._auto_curate_displays(player)
       notes = self._evaluate_achievements(player)
+      auto_logs = self._run_auto_upgrade(player)
       await self._save_data(data)
-      extra = ("\n" + "\n".join(notes)) if notes else ""
+      extra_lines = auto_logs + notes
+      extra = ("\n" + "\n".join(extra_lines)) if extra_lines else ""
       return f"🎉 Purchased **{it['emoji']} {it['name']}**!{extra}"
 
     amount = max(1, min(50, int(qty)))
@@ -2605,11 +2607,13 @@ class MuseumGame(commands.Cog):
       player.setdefault("item_toggles", {})[target_id] = not cur
       if target_id == "auto_curate" and not cur:
         self._auto_curate_displays(player)
+      auto_logs = self._run_auto_upgrade(player) if target_id == "auto_upgrade" and not cur else []
       await self._save_data(data)
       state_txt = "ON" if not cur else "OFF"
+      extra = "\n" + "\n".join(auto_logs) if auto_logs else ""
       return await ctx.send(
           f"🔁 Toggled **{SHOP_ITEMS[target_id]['name']}** ->"
-          f" **`{state_txt}`**."
+          f" **`{state_txt}`**.{extra}"
       )
 
     if act == "use":
