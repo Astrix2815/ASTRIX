@@ -800,7 +800,7 @@ class PullBannerView(discord.ui.View):
       ]
     else:
       items = sorted(
-          items, key=lambda e: self._rarity_rank(e.get("rarity", "Common"))
+          items, key=lambda e: self._rarity_rank(e.get("rarity", "Common")), reverse=True
       )
     return items
 
