@@ -1276,16 +1276,6 @@ class MuseumView(discord.ui.View):
         ),
         color=discord.Color.from_rgb(*_ui.PRIMARY),
     )
-    if chunk:
-      lines = []
-      for index, name in enumerate(chunk, start=self.page*self.PER_PAGE+1):
-        info = pool.get(name, {})
-        lines.append(f"`{index:02d}` **{name}**  •  {info.get('game','HSR')} / {info.get('rarity','Common')}")
-      embed.add_field(name="On Display", value="\n".join(lines), inline=False)
-    elif self.search_query:
-      embed.add_field(name="No matching exhibits", value="Try another name or clear the search.", inline=False)
-    else:
-      embed.add_field(name="Your exhibition is empty", value="Restore entries, then use **Auto Curate** to place them on display.", inline=False)
     gallery = self._build_museum_gallery(p, names, self.page, max_slots, synergy)
     embed.set_image(url="attachment://astrix_museum_exhibition.jpg")
     embed.set_footer(text=f"Page {self.page + 1}/{pages}  •  Search the full restored gallery • Highlighted entries are on display")
@@ -2220,16 +2210,7 @@ class MuseumIndexView(discord.ui.View):
         color=discord.Color.from_rgb(*_ui.PRIMARY),
     )
 
-    if chunk:
-      page_lines = []
-      for offset, item in enumerate(chunk, start=start + 1):
-        page_lines.append(
-            f"`{offset:02d}` **{item.get('name', 'Unknown')}**  •  "
-            f"{item.get('game', 'HSR')} / {item.get('rarity', 'Common')}"
-        )
-      embed.add_field(name="This Page", value="\n".join(page_lines), inline=False)
-    else:
-      embed.add_field(name="No entries found", value="Try clearing a filter or changing your search.", inline=False)
+    embed.set_footer(text=f"◀   PAGE {self.page + 1}/{total_pages}   ▶")
 
     files: list[discord.File] = []
     grid_file = self._build_index_grid(chunk)
@@ -3318,18 +3299,7 @@ class UnlockedCollectionView(discord.ui.View):
         color=discord.Color.from_rgb(*_ui.PRIMARY),
     )
 
-    if chunk:
-      page_lines = []
-      for offset, item in enumerate(chunk, start=start + 1):
-        is_owned = bool(item.get("is_unlocked")) or re.sub(r"[^a-z0-9]", "", str(item.get("name") or "").lower()) in self.owned_names
-        state = "Owned" if is_owned else "Missing"
-        page_lines.append(
-            f"`{offset:02d}` **{item.get('name', 'Unknown')}**  •  "
-            f"{item.get('game', 'HSR')} / {item.get('rarity', 'Common')}  —  {state}"
-        )
-      embed.add_field(name="Collection Entries", value="\n".join(page_lines), inline=False)
-    else:
-      embed.add_field(name="No matching entries", value="Try another status, game, or search filter.", inline=False)
+    embed.set_footer(text=f"◀   PAGE {self.page + 1}/{total_pages}   ▶")
 
     files: list[discord.File] = []
     grid_file = self._build_grid_file(chunk)
@@ -3628,11 +3598,14 @@ class MuseumHubView(discord.ui.View):
               self.cog, self.uid, interaction.user, embed, entries, player,
               avatar_bytes=avatar_bytes,
           )
-          target_view.add_accessible_summary(embed)
-          dashboard = target_view._render_profile_dashboard()
+          embed.clear_fields()
+          embed.title = None
+          embed.description = None
+          dashboard = target_view._render_profile_dashboard("overview")
           target_view.overview_image = dashboard
-          embed.set_image(url="attachment://astrix_profile_dashboard.png")
-          files = [discord.File(io.BytesIO(dashboard), filename="astrix_profile_dashboard.png")]
+          embed.set_image(url="attachment://astrix_profile_page.png")
+          embed.set_footer(text="◀   PROFILE   •   1/5   ▶")
+          files = [discord.File(io.BytesIO(dashboard), filename="astrix_profile_page.png")]
 
         elif destination == "index":
           target_view = MuseumIndexView(self.cog, int(self.uid))
