@@ -997,21 +997,36 @@ async def help_cmd(ctx: commands.Context):
 
 @bot.command(name="admin_instance", aliases=["instance"], hidden=True)
 async def instance_cmd(ctx: commands.Context):
-  """Owner-only: show which running copy of the bot answered.
-
-  If two different instance ids answer the same command, two copies of the
-  bot are running with the same token (that is why replies appear twice).
-  """
+  """Owner-only runtime identity diagnostic for duplicate bot responses."""
   if not await _is_bot_owner(ctx.author):
     return
+
   up = int(time.time() - STARTED_AT)
   h, rem = divmod(up, 3600)
   m, sec = divmod(rem, 60)
+
+  # These Railway identifiers are non-secret and let us distinguish replicas,
+  # overlapping deployments, and separate services/environments.
+  railway_fields = (
+      ("project", "RAILWAY_PROJECT_ID"),
+      ("service", "RAILWAY_SERVICE_ID"),
+      ("environment", "RAILWAY_ENVIRONMENT_ID"),
+      ("deployment", "RAILWAY_DEPLOYMENT_ID"),
+      ("replica", "RAILWAY_REPLICA_ID"),
+      ("region", "RAILWAY_REPLICA_REGION"),
+  )
+  identity = [
+      f"{label} `{os.getenv(env_name, 'n/a')}`"
+      for label, env_name in railway_fields
+  ]
+
   await ctx.send(
-      f"🆔 Instance `{INSTANCE_ID}` • host `{platform.node()}` • pid"
-      f" `{os.getpid()}` • up `{h}h {m}m {sec}s` • latency"
-      f" `{round(bot.latency * 1000)}ms` • guilds `{len(bot.guilds)}`",
-      delete_after=30,
+      f"🆔 Instance `{INSTANCE_ID}` • host `{platform.node()}` • "
+      f"pid `{os.getpid()}` • up `{h}h {m}m {sec}s` • "
+      f"latency `{round(bot.latency * 1000)}ms` • "
+      f"guilds `{len(bot.guilds)}`\n"
+      + " • ".join(identity),
+      delete_after=60,
   )
 
 
