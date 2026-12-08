@@ -548,7 +548,14 @@ def evaluate_slot_loadout(
 def compute_team_loadout_buffs(
     team_slugs: list[str], equipped_armaments: dict[str, str] | None = None
 ) -> dict:
-  eq_map = equipped_armaments or {}
+  raw_eq_map = equipped_armaments if isinstance(equipped_armaments, dict) else {}
+  # Saved keys are display names (e.g. "Silver Wolf Lv.999"), while team
+  # entries are normalized slugs. Normalize both sides before loadout lookup.
+  eq_map = {
+      _norm_slug(str(key)): value
+      for key, value in raw_eq_map.items()
+      if value
+  }
   unique_slugs = []
   for s in team_slugs or []:
     c = _norm_slug(s)
