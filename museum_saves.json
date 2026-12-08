@@ -1,6 +1,6 @@
 {
   "918815309547307009": {
-    "coins": 54734997,
+    "coins": 54722997,
     "museum_lv": 100,
     "dig_lv": 100,
     "dig_start": null,
@@ -1435,21 +1435,21 @@
       "celestial_frame": true
     },
     "consumables": {
-      "fissure_beacon": 10
+      "fissure_beacon": 11
     },
     "achievements": [
+      "legendary_owner",
       "streak_7",
-      "first_restoration",
-      "mythic_5",
-      "mythic_owner",
-      "novice_curator",
       "collector_10",
-      "synergy_master",
-      "collector_30",
-      "tycoon_10k",
-      "geode_breaker",
+      "mythic_5",
+      "novice_curator",
       "expedition_10",
-      "legendary_owner"
+      "tycoon_10k",
+      "collector_30",
+      "mythic_owner",
+      "first_restoration",
+      "synergy_master",
+      "geode_breaker"
     ],
     "equipped_title": "Mythic Chosen",
     "expeditions_claimed": 7,
