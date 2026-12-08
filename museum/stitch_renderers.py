@@ -248,7 +248,7 @@ def render_museum_gallery(player, names, page, max_slots, synergy, pool, image_r
               21, ui.ON_SURFACE, True)
         _text(draw, (tx, y+91), f"{str(info.get('game') or 'HSR').upper()} • {str(info.get('section') or 'ARCHIVE').upper()[:18]}",
               11, ui.ON_MUTED, True, True)
-        draw.rounded_rectangle((tx, y+122, x+card_w if False else x+532, y+158),
+        draw.rounded_rectangle((tx, y+122, x+532, y+158),
                                radius=8, fill=ui.SURFACE_CARD, outline=accent, width=1)
         _text(draw, (tx+12, y+133), rarity.upper(), 12, accent, True, True)
         active = name in set(player.get("displayed", []) or [])
