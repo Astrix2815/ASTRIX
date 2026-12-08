@@ -3716,7 +3716,7 @@ class CuratorProfileView(discord.ui.View):
   def _render_profile_dashboard(self) -> bytes:
     """Render a balanced profile card: centered avatar, side stats, team below."""
     width, height = 1200, 960
-    canvas = Image.new("RGB", (width, height), _ui.SURFACE)
+    canvas = Image.new("RGBA", (width, height), (*_ui.SURFACE, 255))
     draw = ImageDraw.Draw(canvas)
     accent = _ui.PRIMARY
     panel = _ui.SURFACE_CARD
