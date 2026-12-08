@@ -84,6 +84,28 @@ def _paste_art(canvas, path, box, centering=(0.5, 0.15)):
         return False
 
 
+def _paste_full_art(canvas, art, box, bottom_align=True):
+    """Paste complete character artwork without cropping or stretching it."""
+    if art is None:
+        return False
+    x0, y0, x1, y1 = box
+    try:
+        fitted = ImageOps.contain(
+            art.convert("RGBA"), (x1-x0, y1-y0),
+            method=Image.Resampling.LANCZOS,
+        )
+        px = x0 + (x1-x0-fitted.width)//2
+        py = y1-fitted.height if bottom_align else y0 + (y1-y0-fitted.height)//2
+        canvas.alpha_composite(
+            Image.new("RGBA", (x1-x0, y1-y0), (*ui.SURFACE_SLOT, 255)),
+            (x0, y0),
+        )
+        canvas.alpha_composite(fitted, (px, py))
+        return True
+    except Exception:
+        return False
+
+
 def render_index_grid(items, title, metrics, page, total_pages, image_resolver):
     """Eight-card, four-column archive layout matching ASTRIX_STITCH_UI/index.html."""
     width, height = 1200, 770
@@ -268,7 +290,7 @@ def render_museum_gallery(player, names, page, max_slots, synergy, pool, image_r
 
 def render_team_banner(entries, image_loader, team_buffs=None):
     """Four-slot team lineup plus the compact buff summary from the Stitch design."""
-    width, height = 1200, 760
+    width, height = 1200, 790
     image = _base(width, height, "ACTIVE TEAM", "YOUR ACTIVE TEAM",
                   "Interactive slot, character & armament loadout preview")
     draw = ImageDraw.Draw(image, "RGBA")
@@ -282,14 +304,14 @@ def render_team_banner(entries, image_loader, team_buffs=None):
         selected = bool(entry.get("selected"))
         rarity = str(entry.get("rarity") or "Common")
         accent = ui.PRIMARY if selected else RARITY.get(rarity, ui.OUTLINE)
-        draw.rounded_rectangle((x, top, x+card_w, top+326), radius=15,
+        draw.rounded_rectangle((x, top, x+card_w, top+356), radius=15,
                                fill=ui.SURFACE_LOW, outline=accent,
                                width=3 if selected else 1)
         _text(draw, (x+14, top+12), f"SLOT 0{i+1}  •  {'SELECTED' if selected else 'ACTIVE'}",
               10, accent, True, True)
         _text(draw, (x+card_w-62, top+12), f"LV.{entry.get('level',80)}",
               10, ui.ON_MUTED, True, True)
-        art_box = (x+10, top+38, x+card_w-10, top+190)
+        art_box = (x+10, top+38, x+card_w-10, top+252)
         if not entry.get("empty"):
             art = None
             try:
@@ -298,27 +320,32 @@ def render_team_banner(entries, image_loader, team_buffs=None):
                 art = None
             if art is not None:
                 try:
-                    thumb = ImageOps.fit(art.convert("RGB"), (art_box[2]-art_box[0], art_box[3]-art_box[1]),
-                                         method=Image.Resampling.LANCZOS, centering=(0.5,0.14))
-                    image.paste(thumb, (art_box[0], art_box[1]))
-                except Exception:
-                    pass
+                    _paste_full_art(image, art, art_box, bottom_align=True)
                 finally:
                     try: art.close()
                     except Exception: pass
             else:
-                _paste_art(image, entry.get("image_path") or entry.get("local_image"), art_box)
+                fallback_path = entry.get("image_path") or entry.get("local_image")
+                if fallback_path and os.path.isfile(str(fallback_path)):
+                    try:
+                        with Image.open(fallback_path) as src:
+                            _paste_full_art(image, src, art_box, bottom_align=True)
+                    except Exception:
+                        pass
+                else:
+                    draw.rounded_rectangle(art_box, radius=10, fill=ui.SURFACE_SLOT,
+                                           outline=ui.OUTLINE, width=1)
         else:
             draw.rounded_rectangle(art_box, radius=10, fill=ui.SURFACE_SLOT,
                                    outline=ui.OUTLINE, width=1)
-            _text(draw, (x+94, top+102), "EMPTY", 12, ui.ON_SUBTLE, True, True)
+            _text(draw, (x+94, top+132), "EMPTY", 12, ui.ON_SUBTLE, True, True)
         name = "EMPTY SLOT" if entry.get("empty") else entry.get("name", "Unknown")
-        _text(draw, (x+14, top+204), _fit_text(draw, name, _font(17, True), card_w-28, 28),
+        _text(draw, (x+14, top+264), _fit_text(draw, name, _font(17, True), card_w-28, 28),
               17, ui.ON_SURFACE, True)
-        _text(draw, (x+14, top+232), f"{str(entry.get('game') or '—').upper()}  •  {rarity.upper()}",
+        _text(draw, (x+14, top+289), f"{str(entry.get('game') or '—').upper()}  •  {rarity.upper()}",
               10, accent, True, True)
-        _text(draw, (x+14, top+258), "ARMAMENT", 9, ui.ON_SUBTLE, True, True)
-        _text(draw, (x+14, top+276), _fit_text(draw, entry.get("armament") or "No Armament",
+        _text(draw, (x+14, top+314), "ARMAMENT", 9, ui.ON_SUBTLE, True, True)
+        _text(draw, (x+14, top+332), _fit_text(draw, entry.get("armament") or "No Armament",
               _font(12, True), card_w-28, 28), 12, ui.ON_MUTED, True)
     # Lower stat strip mirrors the source HTML's Coin / Drop Luck / Synergy / Extra Drop.
     buffs = team_buffs or {}
@@ -330,10 +357,10 @@ def render_team_banner(entries, image_loader, team_buffs=None):
     ]
     for i, (label, value) in enumerate(labels):
         x = 38+i*284
-        draw.rounded_rectangle((x, 565, x+270, 632), radius=11,
+        draw.rounded_rectangle((x, 590, x+270, 657), radius=11,
                                fill=ui.SURFACE_CARD, outline=ui.OUTLINE, width=1)
-        _text(draw, (x+14, 575), label, 10, ui.ON_MUTED, True, True)
-        _text(draw, (x+14, 596), value, 18, ui.SECONDARY, True)
+        _text(draw, (x+14, 600), label, 10, ui.ON_MUTED, True, True)
+        _text(draw, (x+14, 621), value, 18, ui.SECONDARY, True)
     return image.convert("RGB")
 
 def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, achievement_total,
