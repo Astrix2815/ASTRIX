@@ -631,7 +631,7 @@ class PullBannerView(discord.ui.View):
   def _get_tier_rates(self) -> list[tuple[str, float]]:
     cfg = PULL_CONFIG.get(self.currency, PULL_CONFIG["coins"])
     weights_map = cfg.get("tier_weights") or _get_tier_weight_map()
-    ordered_tiers = [t for t in TIER_ORDER if t in weights_map] + [
+    ordered_tiers = [t for t in reversed(TIER_ORDER) if t in weights_map] + [
         t for t in weights_map if t not in TIER_ORDER
     ]
     raw_weights = {
