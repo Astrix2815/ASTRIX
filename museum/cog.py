@@ -1979,14 +1979,22 @@ class MuseumGame(commands.Cog):
 
     unlocked_entries: list[dict] = []
     owned_norm = {_norm_slug(name) for name in (unlocked_chars + unlocked_arms)}
-    for name, info in pool.items():
-      section = str(info.get("section") or "Characters")
+    seen_entries: set[str] = set()
+    for ent in self.index_entries:
+      if not isinstance(ent, dict) or not ent.get("name"):
+        continue
+      name = str(ent["name"]).strip()
+      slug = _norm_slug(name)
+      if not slug or slug in seen_entries:
+        continue
+      seen_entries.add(slug)
+      info = pool.get(name) or {}
+      section = str(info.get("section") or ent.get("section") or "Characters")
       sec_low = section.strip().lower()
       is_arm = sec_low in ARMAMENT_SECTIONS
-      is_char = sec_low == "characters" or _norm_slug(name) in CHARACTER_ALIASES
+      is_char = sec_low == "characters" or slug in CHARACTER_ALIASES
       if not (is_arm or is_char):
         continue
-      ent = index_by_slug.get(_norm_slug(name)) or {}
       game = info.get("game") or ent.get("game") or "HSR"
       unlocked_entries.append({
           "name": name, "game": game, "section": section,
@@ -1995,7 +2003,7 @@ class MuseumGame(commands.Cog):
           "lore": ent.get("lore") or f"{section}: {name}.",
           "local_image": info.get("local_image") or ent.get("local_image"),
           "image_url": info.get("image_url") or ent.get("image_url"),
-          "is_unlocked": _norm_slug(name) in owned_norm,
+          "is_unlocked": slug in owned_norm,
       })
 
     if callable(UnlockedCollectionView):

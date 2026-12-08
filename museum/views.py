@@ -2903,6 +2903,26 @@ class TeamView(discord.ui.View):
     return embed, files
 
 
+class _UnlockNameSearchModal(discord.ui.Modal, title="Search Collection"):
+  query_input = discord.ui.TextInput(label="Name / Keyword", placeholder="Search characters or armaments...", required=False, max_length=80)
+
+  def __init__(self, collection_view: "UnlockedCollectionView"):
+    super().__init__()
+    self.collection_view = collection_view
+    if collection_view.search_query:
+      self.query_input.default = collection_view.search_query
+
+  async def on_submit(self, interaction: discord.Interaction):
+    if str(interaction.user.id) != self.collection_view.requester_id:
+      return await interaction.response.send_message("❌ Only the command requester can search this collection.", ephemeral=True)
+    self.collection_view.search_query = self.query_input.value.strip()
+    self.collection_view.page = 0
+    self.collection_view.cursor = 0
+    self.collection_view._rebuild_controls()
+    embed, files = await asyncio.to_thread(self.collection_view.build_payload)
+    await interaction.response.edit_message(embed=embed, attachments=files, view=self.collection_view)
+
+
 class UnlockedCollectionView(discord.ui.View):
 
   TYPE_FILTERS = [
@@ -2942,6 +2962,7 @@ class UnlockedCollectionView(discord.ui.View):
     self.type_filter = "All"
     self.status_filter = "Unlocked"
     self.game_filter = "All"
+    self.search_query = ""
     self.page = 0
     self.per_page = 8
     self.cursor = 0
@@ -2987,11 +3008,10 @@ class UnlockedCollectionView(discord.ui.View):
       items = [e for e in items if not (e.get("is_unlocked") or re.sub(r"[^a-z0-9]", "", str(e.get("name") or "").lower()) in self.owned_names)]
 
     if self.game_filter != "All":
-      items = [
-          e
-          for e in items
-          if str(e.get("game") or "").upper() == self.game_filter.upper()
-      ]
+      items = [e for e in items if str(e.get("game") or "").upper() == self.game_filter.upper()]
+    query = self.search_query.strip().lower()
+    if query:
+      items = [e for e in items if query in str(e.get("name") or "").lower() or query in str(e.get("subtitle") or "").lower()]
     return items
 
   def _resolve_entry_image(self, item: dict) -> tuple[str | None, str | None]:
@@ -3173,6 +3193,7 @@ class UnlockedCollectionView(discord.ui.View):
         disabled=(self.page >= total_pages - 1),
         row=3,
     )
+    search_btn = discord.ui.Button(label="Search", emoji="🔎", style=discord.ButtonStyle.primary, row=4)
     detail_btn = discord.ui.Button(
         label="Hide Detail" if self.show_detail else "Detail",
         emoji="🖼️",
@@ -3209,6 +3230,11 @@ class UnlockedCollectionView(discord.ui.View):
       emb, fls = await asyncio.to_thread(self.build_payload)
       await interaction.message.edit(embed=emb, attachments=fls, view=self)
 
+    async def _on_search(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      await interaction.response.send_modal(_UnlockNameSearchModal(self))
+
     async def _on_detail(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
@@ -3227,6 +3253,7 @@ class UnlockedCollectionView(discord.ui.View):
       self.type_filter = "All"
       self.status_filter = "Unlocked"
       self.game_filter = "All"
+      self.search_query = ""
       self.page = 0
       self.cursor = 0
       self._rebuild_controls()
@@ -3235,10 +3262,11 @@ class UnlockedCollectionView(discord.ui.View):
 
     prev_btn.callback = _on_prev
     next_btn.callback = _on_next
+    search_btn.callback = _on_search
     detail_btn.callback = _on_detail
     reset_btn.callback = _on_reset
 
-    for b in (prev_btn, next_btn, detail_btn, reset_btn):
+    for b in (prev_btn, next_btn, search_btn, detail_btn, reset_btn):
       self.add_item(b)
 
   def _build_grid_file(self, chunk: list[dict]) -> discord.File | None:
@@ -3294,6 +3322,8 @@ class UnlockedCollectionView(discord.ui.View):
     if self.game_filter != "All":
       meta.append(f"Game: **{self.game_filter}**")
     meta.append(f"Status: **{self.status_filter}**")
+    if self.search_query:
+      meta.append(f"Search: **`{self.search_query}`**")
     meta.append(f"Page **`{self.page + 1}/{total_pages}`**")
 
     embed = discord.Embed(
