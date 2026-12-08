@@ -1172,7 +1172,7 @@ class HelpMenuView(discord.ui.View):
     self._sync_controls()
     await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
-  @discord.ui.button(label="Home", emoji="⌂", style=discord.ButtonStyle.secondary, row=1, custom_id="astrix_help_home")
+  @discord.ui.button(label="Home", emoji="🏠", style=discord.ButtonStyle.secondary, row=1, custom_id="astrix_help_home")
   async def btn_home(self, interaction: discord.Interaction, button: discord.ui.Button):
     if not await self._check_owner(interaction):
       return
