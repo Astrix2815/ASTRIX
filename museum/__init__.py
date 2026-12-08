@@ -1,6 +1,6 @@
-from discord.ext import commands
-from museum.cog import MuseumGame
+"""ASTRIX museum package.
 
-
-async def setup(bot: commands.Bot):
-  await bot.add_cog(MuseumGame(bot))
+Keep package initialization side-effect free. The Discord extension is
+`museum.cog`; importing it here causes stale View classes to be captured
+before bot.py finishes reloading museum.views.
+"""
