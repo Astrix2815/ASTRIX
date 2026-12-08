@@ -19,7 +19,7 @@ from museum.config import (
     TIER_ORDER,
 )
 from museum.catalog import get_canonical_character_rarity
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 from museum import ui_assets as _ui
 from museum import stitch_renderers as _stitch_renderers
 from museum.ui_assets import render_panel_image
