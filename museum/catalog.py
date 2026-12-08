@@ -20,6 +20,18 @@ SLUG_ALIASES = {
     "mblade": "blade",
 }
 
+# Prefer dedicated variant/abbreviated assets when present; canonical artwork
+# remains the fallback when a variant-specific file does not exist.
+ARTWORK_SLUG_ALIASES = {
+    "silverwolflv999": "sw999",
+    "sw999": "sw999",
+    "danhengpt": "danhengpt",
+    "himekonova": "himekonova",
+    "robinsummer": "robinsummer",
+    "waveflair": "waveflair",
+    "mblade": "mblade",
+}
+
 GAME_BY_SLUG = {
     "furina": "GI",
     "neuvillette": "GI",
@@ -2155,9 +2167,12 @@ def _character_art_slug_candidates(name: str) -> list[str]:
       candidates.append(value)
 
   add(slug)
+  # Exact display variants may map to a shortened on-disk filename such as
+  # Silver Wolf LV.999 -> sw999.png. Try that before the base character art.
+  add(ARTWORK_SLUG_ALIASES.get(slug, ""))
   add(base_slug)
 
-  # Resolve explicit short filenames (e.g. sw999.png) and their canonical art.
+  # Resolve canonical names and any remaining registered aliases.
   for current in tuple(candidates):
     add(SLUG_ALIASES.get(current, ""))
 
