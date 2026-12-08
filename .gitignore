@@ -18,3 +18,6 @@ museum_saves.json
 museum_saves.json.bak
 museum_saves.json.tmp
 data/
+
+# generated UI panels (rebuilt on first use)
+assets/ui/

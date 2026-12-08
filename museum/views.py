@@ -19,13 +19,14 @@ from museum.config import (
     TIER_ORDER,
 )
 from museum.catalog import get_canonical_character_rarity
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageOps
+from museum import ui_assets as _ui
 from museum.ui_assets import render_panel_image
 
 def _panel_discord_file(kind: str, headline: str, subtitle: str, metrics: list[str], width: int = 960, filename: str | None = None) -> tuple[discord.File, bytes]:
   image = render_panel_image(kind, headline, subtitle, metrics, width=width)
   buffer = io.BytesIO()
-  image.save(buffer, format="PNG", optimize=True)
+  image.save(buffer, format="PNG", compress_level=3)
   payload = buffer.getvalue()
   return discord.File(io.BytesIO(payload), filename=filename or f"astrix_{kind}.png"), payload
 
@@ -82,7 +83,8 @@ RELIC_CURIO_SECTIONS = frozenset({
 })
 
 _REMOTE_IMG_BYTES_CACHE: dict[str, bytes] = {}
-_REMOTE_IMG_FAIL_CACHE: set[str] = set()
+_REMOTE_IMG_FAIL_CACHE: dict[str, float] = {}
+_REMOTE_IMG_FAIL_TTL = 120.0
 _ART_WALK_CACHE: dict[str, tuple[float, list[str]]] = {}
 _ART_WALK_TTL = 30.0
 _AUTO_TIER_CACHE: dict[str, str] = {}
@@ -227,29 +229,8 @@ def safe_add_fields(
     embed.add_field(name=field_name, value=chunk, inline=inline)
 
 
-def _load_pil_font(size: int, bold: bool = False):
-  candidates = []
-  if bold:
-    candidates.extend([
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
-        "C:/Windows/Fonts/arialbd.ttf",
-        "C:/Windows/Fonts/segoeuib.ttf",
-    ])
-  else:
-    candidates.extend([
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-        "C:/Windows/Fonts/arial.ttf",
-        "C:/Windows/Fonts/segoeui.ttf",
-    ])
-  for path in candidates:
-    if os.path.isfile(path):
-      try:
-        return ImageFont.truetype(path, size=size)
-      except Exception:
-        pass
-  return ImageFont.load_default()
+def _load_pil_font(size: int, bold: bool = False, mono: bool = False):
+  return _ui.load_font(int(size), bool(bold), bool(mono))
 
 
 def _wrap_text_to_width(
@@ -314,8 +295,11 @@ def _fetch_remote_bytes(url: str) -> bytes | None:
     return None
   if url in _REMOTE_IMG_BYTES_CACHE:
     return _REMOTE_IMG_BYTES_CACHE[url]
-  if url in _REMOTE_IMG_FAIL_CACHE:
-    return None
+  failed_at = _REMOTE_IMG_FAIL_CACHE.get(url)
+  if failed_at is not None:
+    if time.monotonic() - failed_at < _REMOTE_IMG_FAIL_TTL:
+      return None
+    _REMOTE_IMG_FAIL_CACHE.pop(url, None)
   try:
     req = Request(url, headers={"User-Agent": "ASTRIX-Bot/1.0"})
     with urlopen(req, timeout=0.5) as resp:
@@ -327,7 +311,7 @@ def _fetch_remote_bytes(url: str) -> bytes | None:
           _REMOTE_IMG_BYTES_CACHE[url] = data
           return data
   except Exception:
-    _REMOTE_IMG_FAIL_CACHE.add(url)
+    _REMOTE_IMG_FAIL_CACHE[url] = time.monotonic()
   return None
 
 
@@ -379,30 +363,41 @@ def _render_clean_team_banner(banner_entries: list[dict]) -> bytes:
   total_w = pad_x * 2 + card_w * 4 + gap * 3
   total_h = pad_y * 2 + card_h
 
-  bg_color = (17, 16, 24, 255)
-  panel_color = (26, 24, 36, 255)
-  inner_frame_bg = (21, 19, 30, 255)
-  empty_panel_color = (22, 20, 31, 255)
-  accent_selected = (168, 126, 255, 255)
-  text_primary = (238, 235, 248, 255)
-  text_secondary = (182, 178, 202, 255)
-  text_muted = (158, 155, 182, 255)
+  # ASTRIX Discord UI System tokens.
+  bg_color = (*_ui.SURFACE, 255)
+  panel_color = (*_ui.SURFACE_CARD, 255)
+  inner_frame_bg = (*_ui.SURFACE_SLOT, 255)
+  empty_panel_color = (*_ui.SURFACE_LOW, 255)
+  accent_selected = (*_ui.PRIMARY, 255)
+  text_primary = (*_ui.ON_SURFACE, 255)
+  text_secondary = (*_ui.ON_MUTED, 255)
+  text_muted = (*_ui.ON_SUBTLE, 255)
 
   canvas = Image.new("RGBA", (total_w, total_h), bg_color)
   draw = ImageDraw.Draw(canvas)
 
+  # Faint dot grid and a gradient accent line, as in the design.
+  for gx in range(10, total_w, 20):
+    for gy in range(10, total_h, 20):
+      draw.point((gx, gy), fill=(*_ui.SECONDARY, 30))
+  for gx in range(total_w):
+    top = _ui._gradient_color(
+        (_ui.SECONDARY, _ui.PRIMARY, _ui.SECONDARY), gx / max(1, total_w - 1)
+    )
+    draw.line([(gx, 0), (gx, 3)], fill=(*top, 220))
+
   f_title = _load_pil_font(22, bold=True)
-  f_sub = _load_pil_font(15, bold=True)
+  f_sub = _load_pil_font(15, bold=True, mono=True)
   f_body = _load_pil_font(15, bold=False)
   f_plus = _load_pil_font(62, bold=True)
 
   rarity_colors = {
-      "Mythic": (255, 196, 61, 255),
-      "Legendary": (132, 114, 245, 255),
-      "Epic": (122, 184, 255, 255),
-      "Rare": (94, 226, 178, 255),
-      "Uncommon": (110, 214, 128, 255),
-      "Common": (156, 166, 188, 255),
+      "Mythic": (*_ui.RARITY_MYTHIC, 255),
+      "Legendary": (*_ui.RARITY_LEGENDARY, 255),
+      "Epic": (*_ui.RARITY_EPIC, 255),
+      "Rare": (*_ui.RARITY_RARE, 255),
+      "Uncommon": (*_ui.STATUS_OK, 255),
+      "Common": (*_ui.ON_MUTED, 255),
   }
 
   for idx in range(4):
@@ -437,7 +432,7 @@ def _render_clean_team_banner(banner_entries: list[dict]) -> bytes:
           y0 + inset,
           x1 - inset,
           y1 - inset,
-          accent_selected if is_selected else (92, 88, 122, 255),
+          accent_selected if is_selected else (*_ui.OUTLINE, 255),
           length=20,
           width=3 if is_selected else 2,
       )
@@ -502,7 +497,7 @@ def _render_clean_team_banner(banner_entries: list[dict]) -> bytes:
       draw.rounded_rectangle(
           [art_x0 + 3, art_y0 + 3, art_x0 + art_w - 3, art_y0 + art_h - 3],
           radius=10,
-          fill=(38, 36, 52, 255),
+          fill=(*_ui.SURFACE_ELEVATED, 255),
       )
 
     _draw_corner_brackets(
