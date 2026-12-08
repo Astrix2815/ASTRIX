@@ -337,9 +337,9 @@ def _open_entry_art(entry: dict) -> Image.Image | None:
   return None
 
 
-def _render_clean_team_banner(banner_entries: list[dict]) -> bytes:
+def _render_clean_team_banner(banner_entries: list[dict], team_buffs: dict | None = None) -> bytes:
   image = _stitch_renderers.render_team_banner(
-      banner_entries, image_loader=_open_entry_art
+      banner_entries, image_loader=_open_entry_art, team_buffs=team_buffs
   )
   return _stitch_renderers.to_png_bytes(image)
 
@@ -2454,7 +2454,7 @@ class TeamView(discord.ui.View):
     self._art_cache[cache_key] = url
     return url
 
-  def _render_cached_banner(self, banner_entries: list[dict]) -> bytes:
+  def _render_cached_banner(self, banner_entries: list[dict], team_buffs: dict | None = None) -> bytes:
     sig = tuple(
         (
             entry.get("name", ""),
@@ -2468,11 +2468,12 @@ class TeamView(discord.ui.View):
         )
         for entry in banner_entries
     )
+    sig = (sig, tuple(sorted((team_buffs or {}).items())))
     cached = self._banner_cache.get(sig)
     if cached is not None:
       return cached
 
-    raw = _render_clean_team_banner(banner_entries)
+    raw = _render_clean_team_banner(banner_entries, team_buffs)
     if len(self._banner_cache) >= 24:
       self._banner_cache.clear()
     self._banner_cache[sig] = raw
@@ -2899,7 +2900,7 @@ class TeamView(discord.ui.View):
     files: list[discord.File] = []
     if banner_entries:
       try:
-        raw_png = self._render_cached_banner(banner_entries)
+        raw_png = self._render_cached_banner(banner_entries, team_buffs)
         files.append(
             discord.File(io.BytesIO(raw_png), filename="team_banner.png")
         )
