@@ -12,15 +12,15 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 _ROOT = os.path.dirname(os.path.dirname(__file__))
 ASSET_DIR = os.path.join(_ROOT, "assets", "ui")
 _SIZE = (1200, 440)
-_ASSET_VERSION = "v5"
+_ASSET_VERSION = "v6"
 _THEMES = {
-    "profile": ((8, 13, 29), (34, 22, 67), (164, 132, 255), "CURATOR PROFILE", "YOUR MULTIVERSE JOURNEY"),
-    "index": ((7, 18, 31), (12, 55, 70), (79, 213, 226), "MULTIVERSE CODEX", "EXPLORE THE ASTRIX ARCHIVE"),
-    "museum": ((18, 10, 34), (55, 24, 65), (222, 174, 255), "MULTIVERSE MUSEUM", "CURATE  /  DISPLAY  /  ASCEND"),
-    "unlock": ((7, 14, 30), (24, 37, 69), (111, 169, 255), "PERSONAL COLLECTION", "EVERY DISCOVERY HAS A PLACE"),
-    "team": ((8, 17, 31), (18, 47, 67), (93, 220, 190), "TEAM CONFIGURATION", "BUILD YOUR MULTIVERSE LINEUP"),
-    "shop": ((20, 13, 29), (58, 33, 54), (255, 190, 112), "ASTRAL EXCHANGE", "UPGRADE YOUR COLLECTION"),
-    "pull": ((12, 10, 30), (47, 27, 78), (177, 142, 255), "ASTRAL SUMMON", "CALL FORTH YOUR NEXT DISCOVERY"),
+    "profile": ((16, 17, 29), (28, 25, 48), (155, 123, 255), "CURATOR PROFILE", "YOUR MULTIVERSE JOURNEY"),
+    "index": ((16, 17, 29), (22, 32, 48), (85, 200, 232), "MULTIVERSE CODEX", "EXPLORE THE ASTRIX ARCHIVE"),
+    "museum": ((16, 17, 29), (31, 24, 45), (155, 123, 255), "MULTIVERSE MUSEUM", "CURATE  /  DISPLAY  /  ASCEND"),
+    "unlock": ((16, 17, 29), (23, 29, 47), (85, 200, 232), "PERSONAL COLLECTION", "EVERY DISCOVERY HAS A PLACE"),
+    "team": ((16, 17, 29), (21, 35, 43), (93, 205, 184), "TEAM CONFIGURATION", "BUILD YOUR MULTIVERSE LINEUP"),
+    "shop": ((16, 17, 29), (37, 29, 39), (224, 174, 112), "ASTRAL EXCHANGE", "UPGRADE YOUR COLLECTION"),
+    "pull": ((16, 17, 29), (32, 25, 48), (155, 123, 255), "ASTRAL SUMMON", "CALL FORTH YOUR NEXT DISCOVERY"),
 }
 
 
