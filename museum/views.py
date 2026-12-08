@@ -2089,7 +2089,7 @@ class MuseumIndexView(discord.ui.View):
         self.cursor = 0
         self._rebuild_controls()
         emb, fls = await asyncio.to_thread(self.build_payload)
-        await interaction.message.edit(embed=emb, attachments=fls, view=self)
+        await interaction.message.edit(embeds=emb, attachments=fls, view=self)
 
       btn.callback = _switch_tab
       self.add_item(btn)
@@ -2129,7 +2129,7 @@ class MuseumIndexView(discord.ui.View):
       self.cursor = 0
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+      await interaction.message.edit(embeds=emb, attachments=fls, view=self)
 
     game_select.callback = _on_game_select
     self.add_item(game_select)
@@ -2165,7 +2165,7 @@ class MuseumIndexView(discord.ui.View):
       self.cursor = 0
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+      await interaction.message.edit(embeds=emb, attachments=fls, view=self)
 
     tier_select.callback = _on_tier_select
     self.add_item(tier_select)
@@ -2199,7 +2199,7 @@ class MuseumIndexView(discord.ui.View):
         self.show_detail = True
         self._rebuild_controls()
         emb, fls = await asyncio.to_thread(self.build_payload)
-        await interaction.message.edit(embed=emb, attachments=fls, view=self)
+        await interaction.message.edit(embeds=emb, attachments=fls, view=self)
 
       entry_select.callback = _on_entry_select
       self.add_item(entry_select)
@@ -2246,7 +2246,7 @@ class MuseumIndexView(discord.ui.View):
       self.cursor = 0
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+      await interaction.message.edit(embeds=emb, attachments=fls, view=self)
 
     async def _on_next(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -2256,7 +2256,7 @@ class MuseumIndexView(discord.ui.View):
       self.cursor = 0
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+      await interaction.message.edit(embeds=emb, attachments=fls, view=self)
 
     async def _on_search(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -2270,7 +2270,7 @@ class MuseumIndexView(discord.ui.View):
       self.show_detail = not self.show_detail
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+      await interaction.message.edit(embeds=emb, attachments=fls, view=self)
 
     async def _on_reset(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -2283,7 +2283,7 @@ class MuseumIndexView(discord.ui.View):
       self.cursor = 0
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+      await interaction.message.edit(embeds=emb, attachments=fls, view=self)
 
     prev_btn.callback = _on_prev
     next_btn.callback = _on_next
@@ -2302,27 +2302,27 @@ class MuseumIndexView(discord.ui.View):
       return False
     return True
 
-  def _build_index_grid(self, chunk: list[dict], detail_item: dict | None = None) -> discord.File | None:
+  def _resolve_index_art(self, item: dict) -> str | None:
+    path = item.get("local_image")
+    if not (path and os.path.isfile(path)):
+      path = _find_image_file_by_stems(str(item.get("name") or ""),
+                                       str(item.get("game") or "HSR"))
+    return path if path and os.path.isfile(path) else None
+
+  def _build_index_grid(self, chunk: list[dict]) -> discord.File | None:
     items = self.get_filtered()
     total_pages = max(1, (len(items) + self.per_page - 1) // self.per_page)
     tab_label = next((label for key, label, _ in self.CATEGORY_TABS if key == self.cat_key), self.cat_key.title())
     metrics = [f"CATALOG  {len(self._category_items())}", f"RESULTS  {len(items)}",
                f"GAME  {self.game_filter}", f"RARITY  {self.tier_filter}"]
     cache_key = (self.cat_key, self.game_filter, self.tier_filter, self.search_query,
-                 self.page, tuple(str(item.get("name") or "") for item in chunk),
-                 str((detail_item or {}).get("name") or ""))
+                 self.page, tuple(str(item.get("name") or "") for item in chunk))
     cached = self._grid_cache.get(cache_key)
     if cached is not None:
       return discord.File(io.BytesIO(cached), filename="astrix_index_codex.jpg")
-    def resolve_art(item: dict) -> str | None:
-      path = item.get("local_image")
-      if not (path and os.path.isfile(path)):
-        path = _find_image_file_by_stems(str(item.get("name") or ""),
-                                         str(item.get("game") or "HSR"))
-      return path if path and os.path.isfile(path) else None
     image = _stitch_renderers.render_index_grid(
-        chunk, tab_label.upper(), metrics, self.page, total_pages, resolve_art,
-        detail_item=detail_item, detail_resolver=resolve_art)
+        chunk, tab_label.upper(), metrics, self.page, total_pages,
+        self._resolve_index_art)
     buffer = io.BytesIO()
     image.save(buffer, format="JPEG", quality=88, optimize=False, subsampling=1)
     payload = buffer.getvalue()
@@ -2330,7 +2330,14 @@ class MuseumIndexView(discord.ui.View):
     self._grid_cache[cache_key] = payload
     return discord.File(io.BytesIO(payload), filename="astrix_index_codex.jpg")
 
-  def build_payload(self) -> tuple[discord.Embed, list[discord.File]]:
+  def _build_detail_banner(self, detail_item: dict) -> discord.File:
+    image = _stitch_renderers.render_index_detail_banner(
+        detail_item, detail_resolver=self._resolve_index_art)
+    buffer = io.BytesIO()
+    image.save(buffer, format="JPEG", quality=92, optimize=True, subsampling=0)
+    return discord.File(io.BytesIO(buffer.getvalue()), filename="astrix_index_detail.jpg")
+
+  def build_payload(self) -> tuple[list[discord.Embed], list[discord.File]]:
     items = self.get_filtered()
     total_pages = max(1, (len(items) + self.per_page - 1) // self.per_page)
     self.page = max(0, min(self.page, total_pages - 1))
@@ -2351,12 +2358,21 @@ class MuseumIndexView(discord.ui.View):
     selected = chunk[self.cursor] if self.show_detail and chunk else None
     if selected:
       embed.description = (f"{len(items):,} entries • Page {self.page + 1}/{total_pages}"
-                           f"\n**Selected:** {selected.get('name', 'Unknown')} — full artwork and notes below")
-    grid_file = self._build_index_grid(chunk, detail_item=selected)
+                           f"\n**Selected:** {selected.get('name', 'Unknown')} — detail artwork is shown in the separate panel below.")
+    grid_file = self._build_index_grid(chunk)
     files = [grid_file] if grid_file else []
-    if grid_file: embed.set_image(url="attachment://astrix_index_codex.jpg")
+    embed.set_image(url="attachment://astrix_index_codex.jpg") if grid_file else None
+    embeds = [embed]
+    if selected:
+      detail_file = self._build_detail_banner(selected)
+      detail_embed = discord.Embed(
+          title=f"🖼️ Character Detail — {selected.get('name', 'Unknown')}",
+          color=discord.Color.from_rgb(*_ui.PRIMARY))
+      detail_embed.set_image(url="attachment://astrix_index_detail.jpg")
+      embeds.append(detail_embed)
+      files.append(detail_file)
     embed.set_footer(text=f"◀   PAGE {self.page + 1}/{total_pages}   ▶")
-    return embed, files
+    return embeds, files
 class AchievementsView(discord.ui.View):
 
   PER_PAGE = 5
