@@ -1905,6 +1905,7 @@ class MuseumGame(commands.Cog):
         self, requester_id=ctx.author.id, target_user=target,
         overview_embed=embed, entries=showcase_entries, player=player,
     )
+    view.add_accessible_summary(embed)
     overview_image = view._render_profile_dashboard()
     view.overview_image = overview_image
     embed.set_image(url="attachment://astrix_profile_dashboard.png")
