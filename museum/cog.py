@@ -1,4 +1,1955 @@
+from datetime import datetime, timedelta
+import copy
+from functools import lru_cache
+import hashlib
+import io
+import json
+import os
+import random
+import re
+import discord
+from discord.ext import commands, tasks
+from museum import pity as pity_lib
+from museum.abilities import (
+    compute_team_loadout_buffs,
+    format_character_display_name,
+    get_team_buffs,
+)
+from museum.config import (
+    ACHIEVEMENT_MAP,
+    ACHIEVEMENTS,
+    AUTO_EVENT_NAMES,
+    DAILY_QUESTS,
+    GEODE_STONES,
+    PULL_CONFIG,
+    SHARD_CURRENCY,
+    SHOP_ITEMS,
+    TIER_CONFIG,
+    TIER_ORDER,
+    TITLE_TO_ACH,
+    VOTE_URL,
+)
+from museum.storage import SaveStorage
+from museum.economy import daily_streak_for_claim, expedition_elapsed_hours
+from museum.ui_assets import render_panel_image
+from museum.views import (
+    AchievementsView,
+    MuseumIndexView,
+    MuseumShopView,
+    MuseumView,
+    PullBannerView,
+    MuseumHubView,
+    CuratorProfileView,
+    safe_add_fields,
+)
+
+try:
+  from museum.views import UnlockedCollectionView
+except Exception:
+  UnlockedCollectionView = None
+
+try:
+  from museum.catalog import (
+      build_registry,
+      get_canonical_character_rarity,
+  )
+except Exception:
+  build_registry = None
+  get_canonical_character_rarity = None
+
+CHARACTER_ALIASES: dict[str, str] = {
+    "sw999": "Silver Wolf Lv.999",
+    "silverwolflv999": "Silver Wolf Lv.999",
+    "danhengil": "Dan Heng • Imbibitor Lunae",
+    "danhengpt": "Dan Heng • Permansor Terrae",
+    "himekonova": "Himeko • Nova",
+    "robinsummer": "Robin • Summeretto",
+    "waveflair": "Aventurine • Waveflair",
+    "theherta": "The Herta",
+    "janedoe": "Jane Doe",
+    "zhuyuan": "Zhu Yuan",
+    "mblade": "Mortenax Blade",
+    "sparxie": "Sparxie",
+    "hyacine": "Hyacine",
+}
+
+ARMAMENT_SECTIONS = frozenset({
+    "armaments",
+    "weapons",
+    "light cones",
+    "lightcones",
+    "w-engines",
+    "wengines",
+    "signature",
+    "signatures",
+})
+
+# Khai báo sẵn tên nhân vật & vũ khí cho từng game trước (chưa có ảnh vẫn hoạt động).
+# Khi có file ảnh mới thêm vào thư mục, hệ thống tự quét và gắn ảnh vào sau.
+PRELOADED_ROSTER: dict[str, dict[str, list[str]]] = {
+    "HSR": {
+        "Characters": [
+            "Jing Yuan",
+            "Kafka",
+            "Phainon",
+            "Robin",
+            "Robin • Summeretto",
+            "Silver Wolf",
+            "Silver Wolf Lv.999",
+            "Sparkle",
+            "Sunday",
+            "Saber",
+            "Acheron",
+            "Firefly",
+            "Himeko",
+            "Himeko • Nova",
+            "Blade",
+            "Boothill",
+            "Dan Heng • Imbibitor Lunae",
+            "The Herta",
+            "Hyacine",
+            "Aventurine",
+            "Aglaea",
+            "Castorice",
+            "Cipher",
+            "Cyrene",
+        ],
+        "Light Cones": [
+            "Before Dawn",
+            "Patience Is All You Need",
+            "Thus Burns the Dawn",
+            "Flowing Nightglow",
+            "Incessant Rain",
+            "Earthly Escapade",
+            "A Grounded Ascent",
+            "Along the Passing Shore",
+            "Where Shall I Go Today",
+            "Into the Unreachable Veil",
+            "Baptism of Pure Thought",
+            "Sailing Towards a Second Life",
+        ],
+    },
+    "GI": {
+        "Characters": [
+            "Hu Tao",
+            "Furina",
+            "Arlecchino",
+            "Neuvillette",
+            "Raiden Shogun",
+            "Nahida",
+            "Yelan",
+            "Zhongli",
+            "Kazuha",
+            "Alhaitham",
+            "Navia",
+            "Mavuika",
+        ],
+        "Weapons": [
+            "Staff of Homa",
+            "Splendor of Tranquil Waters",
+            "Crimson Moon's Semblance",
+            "Tome of the Eternal Flow",
+            "Engulfing Lightning",
+            "A Thousand Floating Dreams",
+            "Aqua Simulacra",
+            "Freedom-Sworn",
+        ],
+    },
+    "WUWA": {
+        "Characters": [
+            "Camellya",
+            "The Shorekeeper",
+            "Changli",
+            "Jinhsi",
+            "Jiyan",
+            "Zhezhi",
+            "Carlotta",
+            "Zani",
+            "Aalto",
+            "Baizhi",
+            "Calcharo",
+            "Encore",
+        ],
+        "Weapons": [
+            "Red Spring",
+            "Stellar Symphony",
+            "Blazing Brilliance",
+            "Ages of Harvest",
+            "Verdant Summit",
+            "Rime-Draped Sprouts",
+            "The Last Dance",
+            "Blazing Justice",
+        ],
+    },
+    "ZZZ": {
+        "Characters": [
+            "Hoshimi Miyabi",
+            "Ellen Joe",
+            "Zhu Yuan",
+            "Jane Doe",
+            "Qingyi",
+            "Caesar",
+            "Burnice",
+            "Yanagi",
+            "Lighter",
+            "Evelyn",
+            "Astra Yao",
+            "Anby",
+        ],
+        "W-Engines": [
+            "Hailstorm Shrine",
+            "Deep Sea Visitor",
+            "Riot Suppressor",
+            "Sharpgaze",
+            "Ice-Jade Teapot",
+            "Tusks of Fury",
+            "Flamemaker Shaker",
+            "Timeweaver",
+        ],
+    },
+    "AE": {
+        "Characters": [
+            "Endministrator",
+            "Perlica",
+            "Chen Qianyu",
+            "Wulfgard",
+            "Avywenna",
+            "Gilberta",
+            "Lifeng",
+            "Snowshine",
+            "Da Pan",
+            "Ember",
+            "Ardelia",
+            "Pogranichnik",
+        ],
+        "Armaments": [
+            "Thermite Cutter",
+            "Wedge",
+            "Grand Vision",
+            "JET",
+            "Forge of the Sky",
+            "Never Rest",
+            "Crucible",
+            "Oath",
+        ],
+    },
+}
+
+
+@lru_cache(maxsize=2048)
+def _norm_slug(text: str) -> str:
+  return re.sub(r"[^a-z0-9]", "", (text or "").strip().lower())
+
+
+def _item_tier_key(game: str, section: str, name: str) -> str:
+  sec_low = (section or "Characters").strip().lower()
+  sec_group = "armaments" if sec_low in ARMAMENT_SECTIONS else sec_low
+  return (
+      f"{(game or 'HSR').strip().upper()}::{sec_group}::{_norm_slug(name)}"
+  )
+
+
+def _default_registry() -> tuple[dict[str, dict], list[dict]]:
+  entries = [
+      {
+          "name": "Sunday",
+          "game": "HSR",
+          "section": "Characters",
+          "rarity": "Legendary",
+          "subtitle": "Harmony • Support",
+          "lore": (
+              "Harmony Support • SPD 134+/160+, Crit DMG 180-220%+ • 4pc"
+              " Sacerdos' Relived Ordeal + 2pc Lushaka/Broken Keel."
+          ),
+      },
+      {
+          "name": "Robin",
+          "game": "HSR",
+          "section": "Characters",
+          "rarity": "Legendary",
+          "subtitle": "Harmony • FuA / Hypercarry",
+          "lore": (
+              "Harmony Support • ATK 3000-4400+, SPD 120+, ERR Rope • FuA &"
+              " Hypercarry buffer."
+          ),
+      },
+      {
+          "name": "Saber",
+          "game": "HSR",
+          "section": "Characters",
+          "rarity": "Mythic",
+          "subtitle": "Destruction • Carry",
+          "lore": (
+              "Destruction DPS • ATK 2600-3000+, Crit Rate 80-100%, Crit DMG"
+              " 150-180%+, SPD 135 • 4pc Wavestrider Captain."
+          ),
+      },
+      {
+          "name": "A Grounded Ascent",
+          "game": "HSR",
+          "section": "Light Cones",
+          "rarity": "Mythic",
+          "subtitle": "Sunday",
+          "lore": "5-star Harmony Light Cone • Energy & DMG boost on Skill/Ult.",
+      },
+      {
+          "name": "Sacerdos' Relived Ordeal",
+          "game": "HSR",
+          "section": "Relics",
+          "rarity": "Epic",
+          "subtitle": "Support Cavern Set",
+          "lore": (
+              "4-pc Cavern Relic • Boosts ally Crit DMG when using Skill on a"
+              " single target."
+          ),
+      },
+      {
+          "name": "Wavestrider Captain",
+          "game": "HSR",
+          "section": "Relics",
+          "rarity": "Mythic",
+          "subtitle": "Destruction / Crit Cavern Set",
+          "lore": (
+              "4-pc Cavern Relic • Boosts Crit DMG and ATK stacking when"
+              " triggered by allies/abilities."
+          ),
+      },
+      {
+          "name": "The Wind-Soaring Valorous",
+          "game": "HSR",
+          "section": "Relics",
+          "rarity": "Legendary",
+          "subtitle": "Follow-Up / DPS Cavern Set",
+          "lore": (
+              "4-pc Cavern Relic • Grants ATK% and boosts Follow-Up Attack"
+              " DMG plus Ultimate DMG."
+          ),
+      },
+      {
+          "name": "Longevous Disciple",
+          "game": "HSR",
+          "section": "Relics",
+          "rarity": "Epic",
+          "subtitle": "HP-Scaling Cavern Set",
+          "lore": (
+              "4-pc Cavern Relic • Increases Max HP and stacks Crit Rate when"
+              " taking hits or losing HP."
+          ),
+      },
+      {
+          "name": "Eagle of Twilight Line",
+          "game": "HSR",
+          "section": "Relics",
+          "rarity": "Epic",
+          "subtitle": "Wind / Action Advance Cavern Set",
+          "lore": (
+              "4-pc Cavern Relic • Boosts Wind DMG and advances wearer action"
+              " after using Ultimate."
+          ),
+      },
+      {
+          "name": "Lushaka, the Sunken Seas",
+          "game": "HSR",
+          "section": "Relics",
+          "rarity": "Epic",
+          "subtitle": "ERR / Support Planar Set",
+          "lore": (
+              "2-pc Planar Ornament • Grants Energy Regeneration Rate and buffs"
+              " ATK for slot 1 ally."
+          ),
+      },
+      {
+          "name": "Duran, Dynasty of Running Wolves",
+          "game": "HSR",
+          "section": "Relics",
+          "rarity": "Legendary",
+          "subtitle": "Follow-Up Planar Set",
+          "lore": (
+              "2-pc Planar Ornament • Stacks Follow-Up DMG and grants Crit DMG"
+              " at max stacks."
+          ),
+      },
+      {
+          "name": "Broken Keel",
+          "game": "HSR",
+          "section": "Relics",
+          "rarity": "Rare",
+          "subtitle": "Effect RES / Team Crit DMG Planar",
+          "lore": (
+              "2-pc Planar Ornament • Grants Effect RES and boosts all allies'"
+              " Crit DMG once threshold is met."
+          ),
+      },
+      {
+          "name": "Rutilant Arena",
+          "game": "HSR",
+          "section": "Relics",
+          "rarity": "Legendary",
+          "subtitle": "Basic / Skill DPS Planar Set",
+          "lore": (
+              "2-pc Planar Ornament • Boosts Crit Rate and enhances Basic ATK &"
+              " Skill DMG at 70%+ Crit Rate."
+          ),
+      },
+      {
+          "name": "Ruan Mei's Oddity",
+          "game": "HSR",
+          "section": "Curios",
+          "rarity": "Mythic",
+          "subtitle": "Simulated Universe Curio",
+          "lore": (
+              "Simulated Universe Curio • Grants potent combat/blessings"
+              " advantage in runs."
+          ),
+      },
+      {
+          "name": "Cosmic Big Lotto",
+          "game": "HSR",
+          "section": "Curios",
+          "rarity": "Legendary",
+          "subtitle": "Simulated Universe Curio",
+          "lore": (
+              "Simulated Universe Curio • High-risk, high-reward draw for"
+              " Cosmic Fragments and Curios."
+          ),
+      },
+      {
+          "name": "Angel Type I to III",
+          "game": "HSR",
+          "section": "Curios",
+          "rarity": "Epic",
+          "subtitle": "Simulated Universe Curio",
+          "lore": (
+              "Simulated Universe Curio • Boosts offensive output and"
+              " blessing synergy."
+          ),
+      },
+  ]
+  pool = {
+      e["name"]: {
+          "game": e["game"],
+          "rarity": e["rarity"],
+          "section": e["section"],
+          "local_image": e.get("local_image"),
+      }
+      for e in entries
+  }
+  return pool, entries
+
+
+class MuseumGame(commands.Cog):
+
+  def __init__(self, bot: commands.Bot):
+    globals()["discord"] = discord
+    self.bot = bot
+    self.save_file = "museum_saves.json"
+    self.storage = SaveStorage(self.save_file)
+    self.tier_store_file = os.path.join("data", "balanced_tiers.json")
+    self.github_token = os.getenv("GITHUB_TOKEN") or os.getenv("astrix_save")
+    self.github_repo = os.getenv("GITHUB_REPO", "")
+    self.github_raw = os.getenv("GITHUB_RAW_BASE", "").rstrip("/")
+    try:
+      self.event_channel_id = int((os.getenv("EVENT_CHANNEL_ID") or "0").strip())
+    except ValueError:
+      self.event_channel_id = 0
+
+    self.artifact_pool: dict[str, dict] = {}
+    self.index_entries: list[dict] = []
+    self._registry_synced = False
+    self._tier_cache_key: tuple[int, int] | None = None
+    self._by_tier: dict[str, list[str]] = {}
+    self._all_pool_keys: list[str] = []
+    self._alias_cache: dict[str, dict[str, str]] | None = None
+
+    self._sync_character_registry(force=True)
+    self.auto_geode_event_task.start()
+
+  async def cog_load(self):
+    # Kéo save mới nhất từ GitHub một lần khi bot khởi động (tránh rollback khi
+    # container được tạo lại từ image cũ rồi ghi đè backup trên GitHub).
+    if getattr(self.bot, "_astrix_save_pulled", False):
+      return
+    if not (self.storage.github_token and self.storage.github_repo):
+      return
+    try:
+      res = await self.storage.pull_from_github()
+      if res:
+        print(f"[ASTRIX] Pulled {len(res)} save entries from GitHub.")
+    except Exception as e:
+      print(f"[ASTRIX] GitHub startup pull warning: {e}")
+    self.bot._astrix_save_pulled = True
+
+  def cog_unload(self):
+    self.auto_geode_event_task.cancel()
+
+  @staticmethod
+  def _is_duplicate_in_team(
+      team: list[str], candidate: str, exclude_idx: int | None = None
+  ) -> int | None:
+    cand_norm = _norm_slug(format_character_display_name(candidate))
+    if not cand_norm:
+      return None
+    for idx, member in enumerate(team):
+      if exclude_idx is not None and idx == exclude_idx:
+        continue
+      if not isinstance(member, str) or not member.strip():
+        continue
+      if _norm_slug(format_character_display_name(member)) == cand_norm:
+        return idx
+    return None
+
+  def _refresh_tier_cache(self):
+    key = (id(self.artifact_pool), len(self.artifact_pool))
+    if self._tier_cache_key == key:
+      return
+    by_tier: dict[str, list[str]] = {t: [] for t in TIER_ORDER}
+    all_keys: list[str] = []
+    for k, v in self.artifact_pool.items():
+      all_keys.append(k)
+      r = v.get("rarity", "Common")
+      if r in by_tier:
+        by_tier[r].append(k)
+      else:
+        by_tier["Common"].append(k)
+    self._by_tier = by_tier
+    self._all_pool_keys = all_keys
+    self._tier_cache_key = key
+
+  def _merge_preloaded_roster(self):
+    if not isinstance(self.artifact_pool, dict):
+      self.artifact_pool = {}
+    if not isinstance(self.index_entries, list):
+      self.index_entries = []
+
+    existing_slugs = {_norm_slug(k) for k in self.artifact_pool.keys()}
+    default_tier = (
+        TIER_ORDER[len(TIER_ORDER) // 2] if TIER_ORDER else "Common"
+    )
+
+    for game_code, sections in PRELOADED_ROSTER.items():
+      for sec_name, names in sections.items():
+        is_arm = sec_name.lower() in ARMAMENT_SECTIONS
+        for raw_name in names:
+          clean_name = " ".join(str(raw_name).strip().split())
+          sl = _norm_slug(clean_name)
+          if not clean_name or sl in existing_slugs:
+            continue
+          existing_slugs.add(sl)
+          subtitle = (
+              f"{game_code} Armament / Signature"
+              if is_arm
+              else f"{game_code} Character"
+          )
+          lore = (
+              f"{subtitle} — {clean_name}. Image will attach automatically when"
+              " added."
+          )
+          self.artifact_pool[clean_name] = {
+              "game": game_code,
+              "rarity": default_tier,
+              "section": sec_name,
+              "local_image": None,
+          }
+          self.index_entries.append({
+              "name": clean_name,
+              "game": game_code,
+              "section": sec_name,
+              "rarity": default_tier,
+              "subtitle": subtitle,
+              "lore": lore,
+              "local_image": None,
+          })
+
+  def _load_saved_tiers(self) -> dict[str, str]:
+    saved: dict[str, str] = {}
+    if os.path.isfile(self.tier_store_file):
+      try:
+        with open(self.tier_store_file, "r", encoding="utf-8") as f:
+          raw = json.load(f)
+        if isinstance(raw, dict):
+          saved = {
+              str(k): str(v) for k, v in raw.items() if v in TIER_ORDER
+          }
+      except Exception:
+        saved = {}
+
+    try:
+      save_data = self.storage.load()
+      if isinstance(save_data, dict) and isinstance(
+          save_data.get("_assigned_tiers"), dict
+      ):
+        for k, v in save_data["_assigned_tiers"].items():
+          if v in TIER_ORDER and k not in saved:
+            saved[str(k)] = str(v)
+    except Exception:
+      pass
+    return saved
+
+  def _persist_tiers(self, tier_map: dict[str, str]):
+    # Also keep the tier map inside the main save, which is backed up to
+    # GitHub. The local data/ file is lost whenever the container is rebuilt,
+    # which used to reshuffle item rarities after a redeploy.
+    try:
+      save_data = self.storage.load()
+      if (
+          isinstance(save_data, dict)
+          and save_data
+          and save_data.get("_assigned_tiers") != tier_map
+      ):
+        save_data["_assigned_tiers"] = dict(tier_map)
+        self.storage.save_sync(save_data)
+    except Exception as e:
+      print(f"[ASTRIX] Tier persist warning: {e}")
+    try:
+      os.makedirs(os.path.dirname(self.tier_store_file), exist_ok=True)
+      with open(self.tier_store_file, "w", encoding="utf-8") as f:
+        json.dump(tier_map, f, ensure_ascii=False, indent=2, sort_keys=True)
+    except Exception:
+      pass
+
+  def _apply_balanced_tiers(self):
+    """Keep catalog rarity authoritative; balance only entries without metadata."""
+    if not TIER_ORDER or not isinstance(self.artifact_pool, dict):
+      return
+
+    tiers = list(TIER_ORDER)
+    saved = self._load_saved_tiers()
+    index_by_slug: dict[str, dict] = {}
+    for ent in self.index_entries:
+      if isinstance(ent, dict) and ent.get("name"):
+        sl = _norm_slug(str(ent["name"]))
+        if sl and sl not in index_by_slug:
+          index_by_slug[sl] = ent
+
+    counts: dict[tuple[str, str, str], int] = {}
+    pending: list[tuple[str, dict, str, str, str]] = []
+    for name, info in self.artifact_pool.items():
+      if not isinstance(info, dict):
+        continue
+      game_up = str(info.get("game") or "HSR").upper()
+      sec_str = str(info.get("section") or "Characters")
+      sec_grp = (
+          "armaments"
+          if sec_str.strip().lower() in ARMAMENT_SECTIONS
+          else sec_str.strip().lower()
+      )
+      key = _item_tier_key(game_up, sec_str, name)
+      current = info.get("rarity")
+      canonical = (
+          get_canonical_character_rarity(name)
+          if sec_str.strip().lower() in {"character", "characters"}
+          and callable(get_canonical_character_rarity)
+          else None
+      )
+
+      # Curated catalog rarity always wins over historical auto-balanced data.
+      if canonical in tiers:
+        chosen = canonical
+      elif current in tiers:
+        chosen = current
+      elif saved.get(key) in tiers:
+        chosen = saved[key]
+      else:
+        chosen = None
+
+      if chosen:
+        info["rarity"] = chosen
+        saved[key] = chosen
+        counts[(game_up, sec_grp, chosen)] = (
+            counts.get((game_up, sec_grp, chosen), 0) + 1
+        )
+        ent = index_by_slug.get(_norm_slug(name))
+        if isinstance(ent, dict):
+          ent["rarity"] = chosen
+      else:
+        pending.append((name, info, game_up, sec_grp, key))
+
+    changed = False
+    for name, info, game_up, sec_grp, key in pending:
+      chosen = min(
+          tiers,
+          key=lambda tier: (
+              counts.get((game_up, sec_grp, tier), 0),
+              tiers.index(tier),
+          ),
+      )
+      info["rarity"] = chosen
+      saved[key] = chosen
+      counts[(game_up, sec_grp, chosen)] = (
+          counts.get((game_up, sec_grp, chosen), 0) + 1
+      )
+      ent = index_by_slug.get(_norm_slug(name))
+      if isinstance(ent, dict):
+        ent["rarity"] = chosen
+      changed = True
+
+    if changed:
+      self._persist_tiers(saved)
+
+  def _sync_image_assets_to_registry(self):
+    if not isinstance(self.artifact_pool, dict):
+      self.artifact_pool = {}
+    if not isinstance(self.index_entries, list):
+      self.index_entries = []
+
+    slug_to_pool_name: dict[str, str] = {}
+    for name in self.artifact_pool.keys():
+      sl = _norm_slug(name)
+      if sl and sl not in slug_to_pool_name:
+        slug_to_pool_name[sl] = name
+
+    index_by_slug: dict[str, dict] = {}
+    for ent in self.index_entries:
+      if isinstance(ent, dict) and ent.get("name"):
+        sl = _norm_slug(str(ent["name"]))
+        if sl and sl not in index_by_slug:
+          index_by_slug[sl] = ent
+
+    exts = (".png", ".jpg", ".jpeg", ".webp")
+    roots = ["images", "assets"]
+    default_tier = (
+        TIER_ORDER[len(TIER_ORDER) // 2] if TIER_ORDER else "Common"
+    )
+
+    for root_dir in roots:
+      if not os.path.isdir(root_dir):
+        continue
+      for game_dir in sorted(os.listdir(root_dir)):
+        char_dir = os.path.join(root_dir, game_dir, "character")
+        if not os.path.isdir(char_dir):
+          continue
+        game_code = game_dir.upper()
+        for fname in sorted(os.listdir(char_dir)):
+          if not fname.lower().endswith(exts):
+            continue
+          full_path = os.path.join(char_dir, fname)
+          stem = os.path.splitext(fname)[0]
+          sl = _norm_slug(stem)
+          if not sl:
+            continue
+
+          aliased_target = CHARACTER_ALIASES.get(sl)
+          existing_name = (
+              aliased_target
+              if aliased_target and aliased_target in self.artifact_pool
+              else slug_to_pool_name.get(sl)
+          )
+          if existing_name:
+            self.artifact_pool[existing_name]["local_image"] = full_path
+            self.artifact_pool[existing_name]["section"] = "Characters"
+            target_sl = _norm_slug(existing_name)
+            if target_sl in index_by_slug:
+              index_by_slug[target_sl]["local_image"] = full_path
+            if sl in index_by_slug:
+              index_by_slug[sl]["local_image"] = full_path
+            continue
+
+          disp_name = aliased_target or " ".join(
+              part.capitalize()
+              for part in re.split(r"[_\-\s]+", stem.strip())
+              if part
+          )
+          if not disp_name:
+            continue
+
+          rarity = "Mythic" if sl == "sw999" else default_tier
+          self.artifact_pool[disp_name] = {
+              "game": game_code,
+              "rarity": rarity,
+              "section": "Characters",
+              "local_image": full_path,
+          }
+          slug_to_pool_name[sl] = disp_name
+          slug_to_pool_name[_norm_slug(disp_name)] = disp_name
+
+          disp_sl = _norm_slug(disp_name)
+          if disp_sl in index_by_slug:
+            index_by_slug[disp_sl]["local_image"] = full_path
+          elif sl not in index_by_slug:
+            new_ent = {
+                "name": disp_name,
+                "game": game_code,
+                "section": "Characters",
+                "rarity": rarity,
+                "subtitle": f"{game_code} Character",
+                "lore": f"Character from {game_code} ({disp_name}).",
+                "local_image": full_path,
+            }
+            self.index_entries.append(new_ent)
+            index_by_slug[disp_sl] = new_ent
+
+  def _sync_character_registry(self, force: bool = False):
+    if self._registry_synced and not force:
+      return
+    loaded_from_catalog = False
+    if callable(build_registry):
+      try:
+        pool, entries = build_registry()
+        if pool and entries:
+          self.artifact_pool = pool
+          self.index_entries = entries
+          loaded_from_catalog = True
+      except Exception as e:
+        print(f"[Catalog Registry Warning]: {e}")
+
+    if not loaded_from_catalog:
+      self.artifact_pool, self.index_entries = _default_registry()
+
+    self._merge_preloaded_roster()
+    self._sync_image_assets_to_registry()
+    self._apply_balanced_tiers()
+    self._registry_synced = True
+    self._tier_cache_key = None
+    self._refresh_tier_cache()
+
+  def _load_saves(self) -> dict:
+    data = self.storage.load()
+    if isinstance(data, dict) and isinstance(data.get("_cmd_aliases"), dict):
+      self._alias_cache = data["_cmd_aliases"]
+    elif self._alias_cache is None:
+      self._alias_cache = {}
+    return data
+
+  async def _save_data(self, data: dict):
+    if isinstance(data, dict) and isinstance(data.get("_cmd_aliases"), dict):
+      self._alias_cache = data["_cmd_aliases"]
+    await self.storage.save(data)
+
+  def _get_aliases_cached(self) -> dict[str, dict[str, str]]:
+    if self._alias_cache is not None:
+      return self._alias_cache
+    data = self._load_saves()
+    return self._alias_cache if isinstance(self._alias_cache, dict) else {}
+
+  def _shard_key(self) -> str:
+    return SHARD_CURRENCY.get("key", "astral_shards")
+
+  def _ensure_daily_quests(self, player: dict) -> dict:
+    today_str = datetime.now().date().isoformat()
+    dq = player.get("daily_quests")
+    if not isinstance(dq, dict) or dq.get("date") != today_str:
+      dq = {
+          "date": today_str,
+          "progress": {q["id"]: 0 for q in DAILY_QUESTS},
+          "claimed": [],
+      }
+      player["daily_quests"] = dq
+    dq.setdefault("progress", {})
+    dq.setdefault("claimed", [])
+    for q in DAILY_QUESTS:
+      dq["progress"].setdefault(q["id"], 0)
+    return dq
+
+  def _add_quest_progress(self, player: dict, quest_id: str, amount: int = 1):
+    if amount <= 0:
+      return
+    dq = self._ensure_daily_quests(player)
+    dq["progress"][quest_id] = dq["progress"].get(quest_id, 0) + int(amount)
+
+  def _get_player(self, uid: str, data: dict) -> dict:
+    shard_k = self._shard_key()
+    if uid not in data or not isinstance(data[uid], dict):
+      data[uid] = {
+          "started": False,
+          "coins": 500,
+          shard_k: 0,
+          "museum_lv": 1,
+          "dig_lv": 1,
+          "fragments": {},
+          "completed": [],
+          "displayed": [],
+          "team": [],
+          "equipped_armaments": {},
+          "stones": {"rough": 1, "astral": 0, "primordial": 0},
+          "profile_showcase": [],
+          "owned_items": [],
+          "item_toggles": {},
+          "consumables": {},
+          "achievements": [],
+          "equipped_title": None,
+          "expedition_end": None,
+          "dig_start": None,
+          "expeditions_claimed": 0,
+          "stones_cracked": 0,
+          "pity": 0,
+          "pity_tiers": {"Epic": 0, "Legendary": 0, "Mythic": 0},
+          "streak": 0,
+          "daily_streak": 0,
+          "last_daily": None,
+          "last_vote": None,
+          "last_income_claim": datetime.now().isoformat(),
+      }
+    p = data[uid]
+    p.setdefault("coins", 500)
+    p.setdefault(shard_k, 0)
+    p.setdefault("museum_lv", 1)
+    p.setdefault("dig_lv", 1)
+    p.setdefault("fragments", {})
+    p.setdefault("completed", [])
+    p.setdefault("profile_showcase", [])
+    p.setdefault("displayed", [])
+    p.setdefault("team", [])
+    p.setdefault("equipped_armaments", {})
+    p.setdefault("stones", {"rough": 0, "astral": 0, "primordial": 0})
+    p.setdefault("owned_items", [])
+    p.setdefault("item_toggles", {})
+    p.setdefault("consumables", {})
+    p.setdefault("achievements", [])
+    p.setdefault("equipped_title", None)
+    p.setdefault("expedition_end", None)
+    p.setdefault("stones_cracked", 0)
+    p.setdefault("pity", 0)
+    if not isinstance(p.get("pity_tiers"), dict):
+      p["pity_tiers"] = {
+          "Epic": max(0, int(p.get("pity") or 0)),
+          "Legendary": 0,
+          "Mythic": 0,
+      }
+    self._ensure_daily_quests(p)
+
+    if p.get("streak") is None and p.get("daily_streak") is not None:
+      p["streak"] = p["daily_streak"]
+    p.setdefault("streak", 0)
+    p.setdefault("daily_streak", p["streak"])
+
+    if p.get("expedition_end") is None and p.get("dig_start"):
+      p["expedition_end"] = p["dig_start"]
+    elif p.get("dig_start") is None and p.get("expedition_end"):
+      p["dig_start"] = p["expedition_end"]
+
+    return p
+
+  def _is_completed_item(self, player: dict, item_name: str) -> bool:
+    completed = player.get("completed") or []
+    if item_name in completed:
+      return True
+    target_norm = _norm_slug(item_name)
+    return any(
+        isinstance(x, str) and _norm_slug(x) == target_norm for x in completed
+    )
+
+  def _find_pool_entry(
+      self, query: str, allowed_sections: set[str] | frozenset[str] | None = None
+  ) -> tuple[str | None, dict]:
+    self._sync_character_registry()
+    q = (query or "").strip().lower()
+    if not q:
+      return None, {}
+    q_norm = _norm_slug(q)
+
+    aliased = CHARACTER_ALIASES.get(q_norm)
+    search_terms = [q]
+    if aliased:
+      search_terms.insert(0, aliased.lower())
+
+    candidates = []
+    for name, info in self.artifact_pool.items():
+      if allowed_sections:
+        sec = str(info.get("section") or "").lower()
+        if sec not in allowed_sections:
+          continue
+      candidates.append((name, info, name.lower(), _norm_slug(name)))
+
+    for term in search_terms:
+      t_norm = _norm_slug(term)
+      for name, info, n_low, n_slug in candidates:
+        if n_low == term or n_slug == t_norm:
+          return name, info
+
+    for term in search_terms:
+      t_norm = _norm_slug(term)
+      for name, info, n_low, n_slug in candidates:
+        if n_low.startswith(term) or n_slug.startswith(t_norm):
+          return name, info
+
+    for term in search_terms:
+      t_norm = _norm_slug(term)
+      for name, info, n_low, n_slug in candidates:
+        if term in n_low or (t_norm and t_norm in n_slug):
+          return name, info
+
+    if not allowed_sections or "characters" in allowed_sections:
+      resolved = aliased or (
+          format_character_display_name(query)
+          if q_norm in CHARACTER_ALIASES
+          else None
+      )
+      if resolved:
+        fallback_info = {
+            "game": "HSR",
+            "rarity": "Mythic" if q_norm == "sw999" else "Legendary",
+            "section": "Characters",
+        }
+        self.artifact_pool.setdefault(resolved, fallback_info)
+        self._tier_cache_key = None
+        return resolved, fallback_info
+
+    return None, {}
+
+  def get_unlocked_characters(self, player: dict) -> list[str]:
+    self._sync_character_registry()
+    completed = [
+        x for x in (player.get("completed") or []) if isinstance(x, str)
+    ]
+    chars = []
+    for name in completed:
+      sec = str(self.artifact_pool.get(name, {}).get("section") or "").lower()
+      disp = format_character_display_name(name)
+      if (
+          sec == "characters" or _norm_slug(name) in CHARACTER_ALIASES
+      ) and disp not in chars:
+        chars.append(disp)
+    return chars
+
+  def get_unlocked_armaments(self, player: dict) -> list[str]:
+    self._sync_character_registry()
+    completed = [
+        x for x in (player.get("completed") or []) if isinstance(x, str)
+    ]
+    arms = []
+    for name in completed:
+      sec = str(self.artifact_pool.get(name, {}).get("section") or "").lower()
+      if sec in ARMAMENT_SECTIONS and name not in arms:
+        arms.append(name)
+    return arms
+
+  def _get_team_buffs(self, player: dict) -> dict:
+    team = [
+        x for x in (player.get("team") or []) if isinstance(x, str) and x
+    ][:4]
+    eq_map = (
+        player.get("equipped_armaments")
+        if isinstance(player.get("equipped_armaments"), dict)
+        else {}
+    )
+    if eq_map:
+      return compute_team_loadout_buffs(team, eq_map)
+    return get_team_buffs(team)
+
+  def _has_active_item(self, player: dict, item_id: str) -> bool:
+    if item_id not in player.get("owned_items", []):
+      return False
+    it_cfg = SHOP_ITEMS.get(item_id, {})
+    if it_cfg.get("toggleable"):
+      return bool(player.get("item_toggles", {}).get(item_id, True))
+    return True
+
+  def _get_title_buff(self, player: dict) -> tuple[str | None, float]:
+    eq = player.get("equipped_title")
+    if eq and eq in TITLE_TO_ACH:
+      ach = TITLE_TO_ACH[eq]
+      if ach["id"] in player.get("achievements", []):
+        return ach["buff_type"], float(ach["buff_val"])
+    return None, 0.0
+
+  def _compute_synergy(self, player: dict) -> float:
+    displayed = player.get("displayed", [])
+    if not displayed:
+      base = 1.0
+    else:
+      pool = self.artifact_pool
+      games = {
+          pool.get(name, {}).get("game")
+          for name in displayed
+          if pool.get(name, {}).get("game")
+      }
+      if len(games) >= 3:
+        base = 1.50
+      elif len(games) == 2:
+        base = 1.25
+      else:
+        base = 1.0
+    team_buffs = self._get_team_buffs(player)
+    return round(base + float(team_buffs.get("synergy_flat", 0.0)), 2)
+
+  def _auto_curate_displays(self, player: dict):
+    if not self._has_active_item(player, "auto_curate"):
+      return
+    max_slots = player["museum_lv"] + 2
+    pool = self.artifact_pool
+    best = sorted(
+        player["completed"],
+        key=lambda n: (
+            TIER_ORDER.index(pool.get(n, {}).get("rarity", "Common"))
+            if pool.get(n, {}).get("rarity", "Common") in TIER_ORDER
+            else 0
+        ),
+        reverse=True,
+    )
+    player["displayed"] = best[:max_slots]
+
+  def _run_auto_upgrade(self, player: dict) -> list[str]:
+    if not self._has_active_item(player, "auto_upgrade"):
+      return []
+    logs = []
+    m_ups = 0
+    while (
+        player["coins"] >= player["museum_lv"] * 1000
+        and player["museum_lv"] < 100
+    ):
+      cost = player["museum_lv"] * 1000
+      player["coins"] -= cost
+      player["museum_lv"] += 1
+      m_ups += 1
+    if m_ups > 0:
+      logs.append(
+          f"⚙️ Auto-upgraded Museum **+{m_ups} Lv** (now"
+          f" **Lv.{player['museum_lv']}**)"
+      )
+
+    d_ups = 0
+    while player["coins"] >= player["dig_lv"] * 800 and player["dig_lv"] < 100:
+      cost = player["dig_lv"] * 800
+      player["coins"] -= cost
+      player["dig_lv"] += 1
+      d_ups += 1
+    if d_ups > 0:
+      logs.append(
+          f"⚙️ Auto-upgraded Excavation **+{d_ups} Lv** (now"
+          f" **Lv.{player['dig_lv']}**)"
+      )
+
+    if m_ups > 0:
+      self._auto_curate_displays(player)
+    return logs
+
+  def _evaluate_achievements(self, player: dict) -> list[str]:
+    unlocked = set(player.get("achievements", []))
+    newly = []
+
+    def unlock(aid: str):
+      if aid not in unlocked and aid in ACHIEVEMENT_MAP:
+        unlocked.add(aid)
+        ach = ACHIEVEMENT_MAP[aid]
+        player["coins"] += ach["reward_coins"]
+        if not player.get("equipped_title"):
+          player["equipped_title"] = ach["title"]
+        newly.append(
+            f"🏆 **{ach['name']}** (`{ach['title']}`) —"
+            f" +{ach['reward_coins']:,} Coins"
+        )
+
+    completed = player.get("completed", [])
+    pool = self.artifact_pool
+    mythic_cnt = sum(
+        1 for k in completed if pool.get(k, {}).get("rarity") == "Mythic"
+    )
+    legendary_cnt = sum(
+        1 for k in completed if pool.get(k, {}).get("rarity") == "Legendary"
+    )
+
+    if player.get("started"):
+      unlock("novice_curator")
+    if len(completed) >= 1:
+      unlock("first_restoration")
+    if len(completed) >= 10:
+      unlock("collector_10")
+    if len(completed) >= 30:
+      unlock("collector_30")
+    if legendary_cnt >= 1:
+      unlock("legendary_owner")
+    if mythic_cnt >= 1:
+      unlock("mythic_owner")
+    if mythic_cnt >= 5:
+      unlock("mythic_5")
+    if self._compute_synergy(player) >= 1.50:
+      unlock("synergy_master")
+    if player.get("expeditions_claimed", 0) >= 10:
+      unlock("expedition_10")
+    if max(player.get("streak", 0), player.get("daily_streak", 0)) >= 7:
+      unlock("streak_7")
+    if player.get("coins", 0) >= 10000:
+      unlock("tycoon_10k")
+    if player.get("stones_cracked", 0) >= 10:
+      unlock("geode_breaker")
+
+    player["achievements"] = list(unlocked)
+    return newly
+
+  def _get_pull_cost(self, currency: str, count: int) -> int:
+    cur = "shards" if currency == "shards" else "coins"
+    cfg = PULL_CONFIG.get(cur, PULL_CONFIG["coins"])
+    single = int(cfg.get("single", 450 if cur == "coins" else 6))
+    ten = int(cfg.get("ten", single * 9))
+    fifty = int(cfg.get("fifty", ten * 5))
+    n = max(1, int(count))
+    fifties, rem_after_50 = divmod(n, 50)
+    tens, rem = divmod(rem_after_50, 10)
+    return fifties * fifty + tens * ten + rem * single
+
+  def _roll_item(
+      self,
+      luck_mult: float = 1.0,
+      min_tier: str = "Common",
+      currency: str = "coins",
+      max_tier: str | None = None,
+  ) -> str:
+    self._refresh_tier_cache()
+    min_idx = TIER_ORDER.index(min_tier) if min_tier in TIER_ORDER else 0
+    max_idx = TIER_ORDER.index(max_tier) if max_tier in TIER_ORDER else len(TIER_ORDER) - 1
+    if max_idx < min_idx:
+      max_idx = min_idx
+    allowed = TIER_ORDER[min_idx : max_idx + 1]
+    safe_luck = max(0.1, float(luck_mult))
+    cur_cfg = PULL_CONFIG.get(
+        "shards" if currency == "shards" else "coins", PULL_CONFIG["coins"]
+    )
+    base_weights = cur_cfg.get("tier_weights") or {
+        t: TIER_CONFIG[t]["weight"] for t in TIER_ORDER
+    }
+
+    weights = [
+        max(
+            0.0,
+            float(base_weights.get(t, TIER_CONFIG[t]["weight"]))
+            * (
+                safe_luck
+                if t in ("Rare", "Epic", "Legendary", "Mythic")
+                else 1.0
+            ),
+        )
+        for t in allowed
+    ]
+    if sum(weights) <= 0:
+      weights = [1.0 for _ in allowed]
+    tier = random.choices(allowed, weights=weights, k=1)[0]
+    pool = self._by_tier.get(tier) or self._all_pool_keys
+
+    if currency == "shards" and len(pool) > 1:
+      char_boost = float(cur_cfg.get("character_boost", 1.25))
+      arm_boost = float(cur_cfg.get("armament_boost", 1.25))
+      item_weights = []
+      for name in pool:
+        sec = str(self.artifact_pool.get(name, {}).get("section") or "").lower()
+        if sec in ARMAMENT_SECTIONS:
+          item_weights.append(arm_boost)
+        elif sec == "characters":
+          item_weights.append(char_boost)
+        else:
+          item_weights.append(1.0)
+      return random.choices(pool, weights=item_weights, k=1)[0]
+
+    return random.choice(pool)
+
+  async def run_supply_pull(
+      self,
+      uid: str,
+      count: int = 1,
+      data: dict | None = None,
+      currency: str = "coins",
+  ) -> dict:
+    self._sync_character_registry()
+    pull_count = max(1, min(100, int(count)))
+    cur_type = (
+        "shards"
+        if str(currency or "coins").strip().lower()
+        in ("shards", "shard", "astral_shards", "astral")
+        else "coins"
+    )
+    shard_k = self._shard_key()
+    shard_label = SHARD_CURRENCY.get("name", "Astral Shards")
+    cost = self._get_pull_cost(cur_type, pull_count)
+
+    if data is None:
+      data = self._load_saves()
+    player = self._get_player(uid, data)
+    player["started"] = True
+
+    if cur_type == "shards":
+      bal = int(player.get(shard_k, 0))
+      if bal < cost:
+        return {
+            "error": (
+                f"❌ Need **{cost:,} {shard_label}** for **{pull_count}x**"
+                f" pull (Balance: **{bal:,}**)."
+            ),
+            "player": player,
+        }
+      player[shard_k] = bal - cost
+      unit_name = shard_label
+    else:
+      bal = int(player.get("coins", 0))
+      if bal < cost:
+        return {
+            "error": (
+                f"❌ Need **{cost:,} Coins** for **{pull_count}x** pull"
+                f" (Balance: **{bal:,}**)."
+            ),
+            "player": player,
+        }
+      player["coins"] = bal - cost
+      unit_name = "Coins"
+
+    ev = self._get_active_event(data)
+    b_type, b_val = self._get_title_buff(player)
+    team_buffs = self._get_team_buffs(player)
+    has_charm = self._has_active_item(player, "luck_charm")
+    has_ledger = self._has_active_item(player, "vault_ledger")
+    luck_mult = (
+        1.0
+        + (b_val if b_type == "luck" else 0.0)
+        + (0.15 if has_charm else 0.0)
+        + float(team_buffs.get("luck_mult", 0.0))
+    ) * (ev["multiplier"] if ev else 1.0)
+    dup_coins = 90 if has_ledger else 40
+
+    results = []
+    pulled_entries: list[dict] = []
+    unlocked_any = False
+    unlocked_items: list[str] = []
+    dup_count = 0
+    dup_earned = 0
+    tier_counts: dict[str, int] = {t: 0 for t in TIER_ORDER}
+    completed_set = set(player["completed"])
+    fragments = player["fragments"]
+    pity_caps = pity_lib.clean_caps(
+        PULL_CONFIG.get(cur_type, PULL_CONFIG["coins"]).get("pity_caps")
+    )
+    pity_counters = pity_lib.read_counters(player, pity_caps)
+    cur_cfg_p = PULL_CONFIG.get(cur_type, PULL_CONFIG["coins"])
+    soft_cfg = pity_lib.clean_soft(cur_cfg_p.get("soft_pity"), pity_caps)
+    tw = cur_cfg_p.get("tier_weights") or {}
+    tw_total = sum(float(v) for v in tw.values()) or 100.0
+    soft_base = float(tw.get(soft_cfg["tier"], 0.0)) / tw_total if soft_cfg else 0.0
+    coins = int(player["coins"])
+    pool = self.artifact_pool
+
+    for _ in range(pull_count):
+      min_t = pity_lib.step(pity_counters, pity_caps)
+      if soft_cfg and random.random() < pity_lib.soft_force_chance(
+          pity_counters, soft_cfg, soft_base
+      ):
+        if TIER_ORDER.index(soft_cfg["tier"]) > TIER_ORDER.index(min_t):
+          min_t = soft_cfg["tier"]
+      roll_min, roll_max = pity_lib.roll_bounds(min_t, cur_type)
+      item = self._roll_item(
+          luck_mult, min_tier=roll_min, currency=cur_type, max_tier=roll_max
+      )
+      info = pool.get(item, {})
+      r = info.get("rarity", "Common")
+      if r in tier_counts:
+        tier_counts[r] += 1
+      pity_lib.resolve(pity_counters, pity_caps, r)
+      emoji = TIER_CONFIG.get(r, TIER_CONFIG["Common"])["emoji"]
+
+      if item in completed_set:
+        coins += dup_coins
+        dup_count += 1
+        dup_earned += dup_coins
+        pulled_entries.append({
+            "name": item,
+            "game": info.get("game", "HSR"),
+            "rarity": r,
+            "emoji": emoji,
+            "tag": f"+{dup_coins} Coins",
+            "local_image": info.get("local_image"),
+        })
+        if pull_count <= 10:
+          results.append(
+              f"{emoji} **{item}** (Duplicate -> +{dup_coins} Coins)"
+          )
+      else:
+        cur = fragments.get(item, 0) + 1
+        if cur >= 3:
+          fragments.pop(item, None)
+          completed_set.add(item)
+          player["completed"].append(item)
+          unlocked_any = True
+          unlocked_items.append(f"{emoji} **{item}**")
+          pulled_entries.append({
+              "name": item,
+              "game": info.get("game", "HSR"),
+              "rarity": r,
+              "emoji": emoji,
+              "tag": "3/3 UNLOCKED",
+              "local_image": info.get("local_image"),
+          })
+          if pull_count <= 10:
+            results.append(f"{emoji} ✨ **UNLOCKED: {item}** (3/3)!")
+        else:
+          fragments[item] = cur
+          pulled_entries.append({
+              "name": item,
+              "game": info.get("game", "HSR"),
+              "rarity": r,
+              "emoji": emoji,
+              "tag": f"{cur}/3",
+              "local_image": info.get("local_image"),
+          })
+          if pull_count <= 10:
+            results.append(f"{emoji} **{item}** (`{cur}/3`)")
+
+    pity_lib.write_counters(player, pity_counters)
+    pity_line = pity_lib.format_line(pity_counters, pity_caps)
+    player["coins"] = coins
+    self._add_quest_progress(player, "astral_pulls", pull_count)
+
+    if unlocked_any:
+      self._auto_curate_displays(player)
+    notes = self._evaluate_achievements(player)
+    await self._save_data(data)
+
+    if pull_count > 10:
+      tier_summary = " • ".join(
+          f"{TIER_CONFIG[t]['emoji']} {t}: **{tier_counts[t]}**"
+          for t in reversed(TIER_ORDER)
+          if tier_counts[t] > 0
+      )
+      results = [
+          f"📊 **Rarity Breakdown:** {tier_summary or 'None'}",
+          f"✨ **Newly Unlocked (3/3):** {len(unlocked_items)}",
+          f"♻️ **Duplicates:** **{dup_count}** (+**{dup_earned:,}** Coins)",
+      ]
+      if unlocked_items:
+        results.append("🏺 " + ", ".join(unlocked_items[:20]))
+
+    summary_lines = [
+        f"**x{pull_count}** (-{cost:,} {unit_name}) • Pity: {pity_line}"
+    ]
+    summary_lines.extend(results)
+    if notes:
+      summary_lines.extend(notes)
+
+    cur_bal_txt = (
+        f"{player.get(shard_k, 0):,} {shard_label}"
+        if cur_type == "shards"
+        else f"{player['coins']:,} Coins"
+    )
+    embed = discord.Embed(
+        title=f"📦 Astral Supply Crate x{pull_count}",
+        description=(
+            f"Spent: **{cost:,} {unit_name}** • Pity: {pity_line} • Balance:"
+            f" **{cur_bal_txt}**"
+        ),
+        color=discord.Color.purple(),
+    )
+    safe_add_fields(embed, "🎲 Pull Results", results)
+    if notes:
+      safe_add_fields(embed, "🏆 Unlocked", notes)
+
+    return {
+        "count": pull_count,
+        "cost": cost,
+        "currency": cur_type,
+        "pity": player["pity"],
+        "pity_tiers": dict(pity_counters),
+        "results": results,
+        "entries": pulled_entries,
+        "notes": notes,
+        "summary": "\n".join(summary_lines),
+        "embed": embed,
+        "player": player,
+    }
+
+  async def run_pull_action(
+      self,
+      uid: str,
+      count: int = 1,
+      currency: str = "coins",
+      channel: discord.abc.Messageable | None = None,
+  ) -> dict:
+    return await self.run_supply_pull(
+        str(uid), count=count, data=None, currency=currency
+    )
+
+  @tasks.loop(hours=2)
+  async def auto_geode_event_task(self):
+    try:
+      await self._run_auto_geode_event()
+    except Exception as e:
+      print(f"[ASTRIX] auto_geode_event_task error: {type(e).__name__}: {e}")
+
+  async def _run_auto_geode_event(self):
+    data = self._load_saves()
+    if self._get_active_event(data):
+      return
+    if random.random() < 0.45:
+      ev_name = random.choice(AUTO_EVENT_NAMES)
+      msg = await self.set_global_event(
+          multiplier=2.0, hours=1.0, name=ev_name, auto_triggered=True
+      )
+      channel = (
+          self.bot.get_channel(self.event_channel_id)
+          if self.event_channel_id
+          else None
+      )
+      if not channel:
+        for g in self.bot.guilds:
+          if (
+              g.system_channel
+              and g.system_channel.permissions_for(g.me).send_messages
+          ):
+            channel = g.system_channel
+            break
+      if channel:
+        embed = discord.Embed(
+            title=f"🌋 ARCHAEOLOGICAL GEODE EVENT: {ev_name}!",
+            description=(
+                f"{msg}\n"
+                "• **Primordial Relic Core** (`🌟`) unlocked in `a geode` & `a"
+                " crack`!\n"
+                "• **100% Geode Stone drop** on every expedition claim (`a"
+                " claim`)!"
+            ),
+            color=discord.Color.orange(),
+        )
+        await channel.send(embed=embed)
+
+  @auto_geode_event_task.before_loop
+  async def _before_auto_event(self):
+    await self.bot.wait_until_ready()
+
+  def _get_active_event(self, data: dict) -> dict | None:
+    ev = data.get("_global_event")
+    if not isinstance(ev, dict):
+      return None
+    ends_at_str = ev.get("ends_at")
+    if not ends_at_str:
+      return None
+    ends_at = datetime.fromisoformat(ends_at_str)
+    now = datetime.now()
+    if now >= ends_at:
+      return None
+    rem = ends_at - now
+    hrs, rem_sec = divmod(int(rem.total_seconds()), 3600)
+    mins, _ = divmod(rem_sec, 60)
+    return {
+        "name": ev.get("name", "Multiverse Fever"),
+        "multiplier": float(ev.get("multiplier", 2.0)),
+        "time_left": f"{hrs}h {mins}m",
+    }
+
+  def _get_fissure_cooldown_left(self, data: dict) -> str | None:
+    cd_str = data.get("_fissure_cooldown_until")
+    if not cd_str:
+      return None
+    cd_until = datetime.fromisoformat(cd_str)
+    now = datetime.now()
+    if now >= cd_until:
+      return None
+    rem = cd_until - now
+    hrs, rem_sec = divmod(int(rem.total_seconds()), 3600)
+    mins, _ = divmod(rem_sec, 60)
+    return f"{hrs}h {mins}m"
+
+  def _format_hms(self, total_seconds: float) -> str:
+    sec = max(0, int(total_seconds))
+    hrs, rem = divmod(sec, 3600)
+    mins, secs = divmod(rem, 60)
+    if hrs > 0:
+      return f"{hrs}h {mins}m"
+    if mins > 0:
+      return f"{mins}m {secs}s"
+    return f"{secs}s"
+
+  def get_cooldowns_lines(self, uid: str, player: dict, data: dict) -> list[str]:
+    now = datetime.now()
+    lines: list[str] = []
+
+    ev = self._get_active_event(data)
+    if ev:
+      lines.append(
+          f"🎉 **Global Event:** `{ev['name']}` (`x{ev['multiplier']:.2f}`)"
+          f" — `{ev['time_left']}` left"
+      )
+    else:
+      lines.append("🎉 **Global Event:** *None active*")
+
+    fissure_cd = self._get_fissure_cooldown_left(data)
+    lines.append(
+        f"🏮 **Fissure Beacon:** ⏳ `{fissure_cd}`"
+        if fissure_cd
+        else "🏮 **Fissure Beacon:** ✅ Ready"
+    )
+
+    exp_raw = player.get("expedition_end") or player.get("dig_start")
+    if exp_raw:
+      try:
+        elapsed = (now - datetime.fromisoformat(exp_raw)).total_seconds()
+        cap_hrs = 36.0 if self._has_active_item(player, "afk_radar") else 24.0
+        capped_sec = min(cap_hrs * 3600, max(0.0, elapsed))
+        lines.append(
+            "⛏️ **Expedition (`a claim`):** 🔄 Active"
+            f" (`{capped_sec / 3600:.1f}h / {cap_hrs:g}h`)"
+        )
+      except Exception:
+        lines.append("⛏️ **Expedition (`a claim`):** 🔄 Active")
+    else:
+      lines.append("⛏️ **Expedition (`a dig`):** ✅ Ready")
+
+    today_str = now.date().isoformat()
+    if player.get("last_daily") == today_str:
+      tomorrow = datetime.combine(
+          now.date() + timedelta(days=1), datetime.min.time()
+      )
+      rem_daily = (tomorrow - now).total_seconds()
+      lines.append(
+          f"📅 **Daily Check-In:** ⏳ `{self._format_hms(rem_daily)}`"
+      )
+    else:
+      lines.append("📅 **Daily Check-In:** ✅ Ready")
+
+    last_v = player.get("last_vote")
+    if last_v:
+      try:
+        elapsed_v = (now - datetime.fromisoformat(last_v)).total_seconds()
+        if elapsed_v < 43200:
+          lines.append(
+              "🗳️ **Vote Reward:** ⏳"
+              f" `{self._format_hms(43200 - elapsed_v)}`"
+          )
+        else:
+          lines.append("🗳️ **Vote Reward:** ✅ Ready")
+      except Exception:
+        lines.append("🗳️ **Vote Reward:** ✅ Ready")
+    else:
+      lines.append("🗳️ **Vote Reward:** ✅ Ready")
+
+    return lines
+
+  async def set_global_event(
+      self,
+      multiplier: float,
+      hours: float,
+      name: str = "Multiverse Fever",
+      auto_triggered: bool = False,
+  ) -> str:
+    data = self._load_saves()
+    if multiplier <= 1.0 or hours <= 0:
+      data.pop("_global_event", None)
+      await self._save_data(data)
+      return (
+          "🛑 **Global Event Ended.** Drop rates and Coin income returned to"
+          " normal."
+      )
+
+    ends_at = datetime.now() + timedelta(hours=hours)
+    data["_global_event"] = {
+        "name": name,
+        "multiplier": round(multiplier, 2),
+        "ends_at": ends_at.isoformat(),
+    }
+    await self._save_data(data)
+    return (
+        f"🎉 **Global Event Started: `{name}`!**\n"
+        f"• **Bonus:** **x{multiplier:.2f}** Museum Coin Income & Rare+ Drop"
+        " Luck\n"
+        f"• **Duration:** **{hours:g} hour(s)**"
+    )
+
+  async def process_shop_buy(
+      self,
+      uid: str,
+      item_id: str,
+      qty: int = 1,
+      channel: discord.abc.Messageable | None = None,
+  ) -> str:
+    key = item_id.strip().lower()
+    if key not in SHOP_ITEMS:
+      valid_ids = ", ".join(f"`{k}`" for k in SHOP_ITEMS)
+      return f"❌ Unknown shop item `{item_id}`. Valid IDs: {valid_ids}."
+    it = SHOP_ITEMS[key]
+    data = self._load_saves()
+    player = self._get_player(uid, data)
+    player["started"] = True
+
+    currency = str(it.get("currency", "coins")).lower()
+    wallet_key = self._shard_key() if currency == "shards" else "coins"
+    currency_label = SHARD_CURRENCY.get("name", "Astral Shards") if currency == "shards" else "Coins"
+    balance = int(player.get(wallet_key, 0))
+
+    if not it.get("consumable"):
+      if key in player.get("owned_items", []):
+        return f"ℹ️ You already own **{it['name']}**!"
+      if balance < it["cost"]:
+        return (
+            f"❌ Need **{it['cost']:,} {currency_label}** for **{it['name']}** "
+            f"(Balance: **{balance:,}**)."
+        )
+      player[wallet_key] = balance - int(it["cost"])
+      player.setdefault("owned_items", []).append(key)
+      if it.get("toggleable"):
+        player.setdefault("item_toggles", {})[key] = True
+      if key == "auto_curate":
+        self._auto_curate_displays(player)
+      notes = self._evaluate_achievements(player)
+      await self._save_data(data)
+      extra = ("\n" + "\n".join(notes)) if notes else ""
+      return f"🎉 Purchased **{it['emoji']} {it['name']}**!{extra}"
+
+    amount = max(1, min(50, int(qty)))
+    total_cost = int(it["cost"]) * amount
+    if balance < total_cost:
+      return (
+          f"❌ Need **{total_cost:,} {currency_label}** for "
+          f"**{amount}x {it['name']}** (Balance: **{balance:,}**)."
+      )
+
+    player[wallet_key] = balance - total_cost
+    player["consumables"][key] = player["consumables"].get(key, 0) + amount
+    notes = self._evaluate_achievements(player)
+    await self._save_data(data)
+    extra = ("\n" + "\n".join(notes)) if notes else ""
+    return (
+        f"🛍️ Purchased **{amount}x {it['emoji']} {it['name']}** for"
+        f" **{total_cost:,} {currency_label}**! Use with `a shop use {key}`.{extra}"
+    )
+
+  async def grant_full_unlock(self, uid: str) -> str:
+    self._sync_character_registry(force=True)
+    data = self._load_saves()
+    player = self._get_player(uid, data)
+    shard_k = self._shard_key()
+
+    player["started"] = True
+    player["coins"] += 999999
+    player[shard_k] = int(player.get(shard_k, 0)) + 500
+    player["museum_lv"] = max(player["museum_lv"], 20)
+    player["dig_lv"] = max(player["dig_lv"], 20)
+    player["fragments"] = {}
+    player["completed"] = list(self._all_pool_keys)
+    player["owned_items"] = [
+        k for k, v in SHOP_ITEMS.items() if not v.get("consumable")
+    ]
+    player["item_toggles"] = {k: True for k in player["owned_items"]}
+    player["consumables"] = {
+        k: 10 for k, v in SHOP_ITEMS.items() if v.get("consumable")
+    }
+    player["achievements"] = [a["id"] for a in ACHIEVEMENTS]
+    player["equipped_title"] = "Mythic Chosen"
+    player["stones"] = {"rough": 50, "astral": 50, "primordial": 50}
+
+    max_slots = player["museum_lv"] + 2
+    pool = self.artifact_pool
+    sorted_best = sorted(
+        player["completed"],
+        key=lambda n: (
+            TIER_ORDER.index(pool.get(n, {}).get("rarity", "Common"))
+            if pool.get(n, {}).get("rarity", "Common") in TIER_ORDER
+            else 0
+        ),
+        reverse=True,
+    )
+    player["displayed"] = sorted_best[:max_slots]
+
+    await self._save_data(data)
+    return (
+        "👑 **Owner Full-Unlock Complete!**\n"
+        f"• **Unlocked Items:** {len(player['completed'])} /"
+        f" {len(pool)} (100%)\n"
+        f"• **Achievements:** {len(player['achievements'])} /"
+        f" {len(ACHIEVEMENTS)} (100%)\n"
+        f"• **Shop Passes & Items:** Unlocked + 10x consumables\n"
+        f"• **Museum & Excavation:** Lv.{player['museum_lv']} /"
+        f" Lv.{player['dig_lv']}\n"
+        f"• **Balance:** {player['coins']:,} Coins •"
+        f" {player[shard_k]:,} {SHARD_CURRENCY.get('name', 'Astral Shards')}"
+    )
+
+  @commands.Cog.listener()
+  async def on_message(self, message: discord.Message):
+    if message.author.bot or not message.guild:
+      return
+    content = message.content
+    if not (content.startswith("a ") or content.startswith("A ")):
+      return
+    matched = content[:2]
+    rest = content[2:].lstrip()
+    if not rest:
+      return
+    parts = rest.split(maxsplit=1)
+    cmd_word = parts[0].lower()
+    tail = f" {parts[1]}" if len(parts) > 1 else ""
+
+    cmd_aliases = self._get_aliases_cached()
+    g_map = cmd_aliases.get(str(message.guild.id))
+    if not g_map:
+      return
+    target = g_map.get(cmd_word)
+    if target:
+      try:
+        rewritten = copy.copy(message)
+        rewritten.content = f"{matched}{target}{tail}"
+      except Exception:
+        return
+      ctx = await self.bot.get_context(rewritten)
+      if ctx.valid:
+        await self.bot.invoke(ctx)
+
+  @commands.hybrid_command(
+      name="alias",
+      aliases=["cmdalias"],
+      description="Create or manage custom command shortcuts for this server",
+  )
+  async def alias_cmd(
+      self,
+      ctx: commands.Context,
+      action: str = "",
+      command_name: str = "",
+      *,
+      shortcut: str = "",
+  ):
+    if not ctx.guild:
+      return await ctx.send("❌ Command shortcuts only work inside a server.")
+
+    data = self._load_saves()
+    all_aliases = data.setdefault("_cmd_aliases", {})
+    g_map: dict[str, str] = all_aliases.setdefault(str(ctx.guild.id), {})
+    act = action.strip().lower()
+
+    if not act or act == "list":
+      if not g_map:
+        return await ctx.send(
+            "📭 No custom command shortcuts set yet.\n"
+            "• Add one: `a alias set <command> <shortcut>` (e.g. `a alias set"
+            " progress pro`)\n"
+            "• Remove: `a alias del <shortcut>`"
+        )
+      lines = [f"• `a {v}` → `a {k}`" for k, v in sorted(g_map.items())]
+      embed = discord.Embed(
+          title="⌨️ Server Custom Command Shortcuts",
+          description="\n".join(lines),
+          color=discord.Color.blurple(),
+      )
+      return await ctx.send(embed=embed)
+
+    if (
+        not ctx.author.guild_permissions.manage_guild
+        and not await self.bot.is_owner(ctx.author)
+    ):
+      return await ctx.send(
+          "❌ You need **Manage Server** permission to edit command shortcuts."
+      )
+
+    tgt = command_name.strip().lower()
+    sc = shortcut.strip().lower()
+
+    if act in ("set", "add"):
+      if not tgt or not sc:
+        return await ctx.send(
+            "❌ Usage: `a alias set <command> <shortcut>` (e.g. `a alias set"
+            " progress pro`)."
+        )
+      base_cmd_name = tgt.split()[0]
+      if not self.bot.get_command(base_cmd_name):
+        return await ctx.send(
+            f"❌ Target command `a {base_cmd_name}` does not exist."
+        )
+      if self.bot.get_command(sc.split()[0]):
+        return await ctx.send(
+            f"❌ `a {sc}` already exists as a built-in command! Pick another"
+            " shortcut."
+        )
+      g_map[sc] = tgt
+      await self._save_data(data)
+      return await ctx.send(f"✅ Shortcut saved: **`a {tgt}`** → **`a {sc}`**!")
+
+    if act in ("del", "delete", "remove"):
+      key_to_del = (
+          tgt
+          if tgt in g_map
+          else next((k for k, v in g_map.items() if v == tgt), "")
+      )
+      if not key_to_del:
+        return await ctx.send(f"❌ Shortcut `{tgt}` not found.")
+      del g_map[key_to_del]
+      await self._save_data(data)
+      return await ctx.send(f"🗑️ Removed shortcut **`a {key_to_del}`**.")
+
+    return await ctx.send(
+        "❌ Valid actions: `list`, `set <command> <shortcut>`, `del <shortcut>`."
+    )
+
+  @commands.hybrid_command(
+      name="profile",
+      aliases=["p"],
+      description="View your full Multiverse Museum Curator Profile",
+  )
+  async def profile_cmd(
+      self, ctx: commands.Context, member: discord.Member | None = None
+  ):
+    self._sync_character_registry()
+    target = member or ctx.author
+    data = self._load_saves()
+    player = self._get_player(str(target.id), data)
+    before_ach = set(player.get("achievements", []))
+    notes = self._evaluate_achievements(player)
+    if notes or set(player.get("achievements", [])) != before_ach:
+      await self._save_data(data)
+
+    total_pool = max(1, len(self.artifact_pool))
+    done_cnt = len(player.get("completed", []))
+    streak_val = max(player.get("streak", 0), player.get("daily_streak", 0))
+    embed = discord.Embed(
+        title=f"✦ {target.display_name}  /  Curator Profile",
+        description=(
+            f"**{player.get('equipped_title') or 'Unassigned'}**  •  "
+            f"Level {player.get('museum_lv', 1)} Curator\n"
+            f"Your identity, active team and multiverse progress."
+        ),
+        color=discord.Color.from_rgb(115, 91, 190),
+    )
+    showcase_entries = []
+    for item_name in player.get("completed", []):
+      info = self.artifact_pool.get(item_name) or {}
+      if not info:
+        continue
+      showcase_entries.append({
+          "name": item_name,
+          "game": info.get("game", "HSR"),
+          "rarity": info.get("rarity", "Common"),
+          "section": info.get("section", "Characters"),
+          "local_image": info.get("local_image"),
+          "image_url": info.get("image_url"),
+      })
+    profile_panel = render_panel_image(
+        "profile", f"{target.display_name.upper()}  /  CURATOR",
+        f"TITLE  {player.get('equipped_title') or 'UNASSIGNED'}  •  COLLECTION OVERVIEW",
+        [f"COINS  {int(player.get('coins', 0)):,}", f"SHARDS  {int(player.get(shard_k, 0)):,}", f"RESTORED  {done_cnt}/{total_pool}", f"STREAK  {streak_val} DAYS"],
+        width=1200,
+    )
+    profile_buffer = io.BytesIO()
+    profile_panel.save(profile_buffer, format="PNG", optimize=True)
+    overview_image = profile_buffer.getvalue()
+    embed.set_image(url="attachment://astrix_profile.png")
     view = CuratorProfileView(
+        self, requester_id=ctx.author.id, target_user=target,
+        overview_embed=embed, entries=showcase_entries, player=player,
+        overview_image=overview_image,
+    )
+    await ctx.send(
+        embed=embed,
+        files=[discord.File(io.BytesIO(overview_image), filename="astrix_profile_dashboard.png")],
+        view=view,
+    )
+
+  @commands.hybrid_command(
+      name="unlock",
+      aliases=["u"],
+      description=(
+          "Browse unlocked characters & armaments with detail & image previews"
+      ),
+  )
+  async def unlock_cmd(
+      self, ctx: commands.Context, member: discord.Member | None = None
+  ):
+    self._sync_character_registry()
+    target = member or ctx.author
+    data = self._load_saves()
+    player = self._get_player(str(target.id), data)
+    pool = self.artifact_pool
+
+    index_by_slug = {
+        _norm_slug(str(e.get("name", ""))): e
+        for e in self.index_entries
+        if isinstance(e, dict) and e.get("name")
+    }
+
+    unlocked_chars = self.get_unlocked_characters(player)
+    unlocked_arms = self.get_unlocked_armaments(player)
+
+    unlocked_entries: list[dict] = []
+    owned_norm = {_norm_slug(name) for name i    view = CuratorProfileView(
         self, requester_id=ctx.author.id, target_user=target,
         overview_embed=embed, entries=showcase_entries, player=player,
     )
