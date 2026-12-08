@@ -447,8 +447,11 @@ class ExtraMuseumCommands(commands.Cog):
       )
 
     eq_map = player.setdefault("equipped_armaments", {})
-    c_norm = _norm_slug(c_disp)
-    for k in [k for k in eq_map if _norm_slug(k) == c_norm]:
+    c_norm = _norm_slug(format_character_display_name(c_disp))
+    for k in [
+        k for k in eq_map
+        if _norm_slug(format_character_display_name(str(k))) == c_norm
+    ]:
       del eq_map[k]
     eq_map[c_disp] = arm_name
     await cog._save_data(data)
@@ -473,13 +476,16 @@ class ExtraMuseumCommands(commands.Cog):
         self._resolve_character(cog, character_name)
         or format_character_display_name(character_name.strip())
     )
-    c_norm = _norm_slug(c_disp)
+    c_norm = _norm_slug(format_character_display_name(c_disp))
     data = cog._load_saves()
     player = cog._get_player(str(ctx.author.id), data)
     eq = player.get("equipped_armaments") or {}
 
     removed = None
-    for k in [k for k in list(eq.keys()) if _norm_slug(k) == c_norm]:
+    for k in [
+        k for k in list(eq.keys())
+        if _norm_slug(format_character_display_name(str(k))) == c_norm
+    ]:
       removed = eq.pop(k)
       break
 
@@ -501,8 +507,9 @@ class ExtraMuseumCommands(commands.Cog):
     data = cog._load_saves()
     player = cog._get_player(str(ctx.author.id), data)
     player["team"] = []
+    player["equipped_armaments"] = {}
     await cog._save_data(data)
-    await ctx.send("🗑️ Cleared your active team!")
+    await ctx.send("🗑️ Cleared your active team and equipped armaments!")
 
 
 async def setup(bot: commands.Bot):
