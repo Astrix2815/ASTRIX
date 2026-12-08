@@ -3604,7 +3604,7 @@ class CuratorProfileView(discord.ui.View):
       for label, value in items:
         draw.text((x, y), label, fill=muted, font=f_label)
         draw.text((x, y+23), value, fill=primary, font=f_value)
-        y += 66
+        y += 55
     draw_stats(left_stats, 76, 270)
     draw_stats(right_stats, 848, 270)
 
@@ -3634,7 +3634,7 @@ class CuratorProfileView(discord.ui.View):
     draw.text(((width-(name_box[2]-name_box[0]))//2, 426), display_name[:24],
               fill=primary, font=f_name)
     equipped = str(p.get("equipped_title") or "Unassigned")
-    title_text = f"✦  {equipped.upper()}  ✦"
+    title_text = f"✦  {equipped.upper()[:24]}  ✦"
     title_box = draw.textbbox((0, 0), title_text, font=f_title)
     draw.text(((width-(title_box[2]-title_box[0]))//2, 474), title_text,
               fill=(207, 183, 255), font=f_title)
@@ -3670,7 +3670,7 @@ class CuratorProfileView(discord.ui.View):
         draw.text((x+104, y+64), "+", fill=(102, 104, 145), font=_load_pil_font(54, True))
         draw.text((x+72, y+142), f"EMPTY SLOT {index+1}", fill=muted, font=f_label)
 
-    draw.text((58, 850), "ASTRIX  •  EVERY WORLD HAS A STORY", fill=muted, font=f_small)
+    draw.text((58, 866), "ASTRIX  •  EVERY WORLD HAS A STORY", fill=muted, font=f_small)
     output = io.BytesIO()
     canvas.save(output, format="PNG", optimize=True)
     return output.getvalue()
