@@ -35,11 +35,17 @@ def _reload_museum_modules():
     print(f"[ASTRIX] Failed to reload museum package: {type(exc).__name__}: {exc}")
     traceback.print_exc()
 
+  # Reload dependencies before the modules that capture their objects.
+  # museum.__init__ is intentionally side-effect free; museum.cog is reloaded
+  # by Discord's reload_extension() after these dependencies are refreshed.
   submodules = [
       "museum.config",
       "museum.storage",
+      "museum.pity",
+      "museum.economy",
       "museum.abilities",
       "museum.catalog",
+      "museum.ui_assets",
       "museum.views",
   ]
   for mod_name in submodules:
