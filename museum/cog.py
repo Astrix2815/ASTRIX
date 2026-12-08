@@ -1899,8 +1899,7 @@ class MuseumGame(commands.Cog):
         overview_embed=embed, entries=showcase_entries, player=player,
         avatar_bytes=avatar_bytes,
     )
-    # Render the same first page used by arrow navigation. This keeps the
-    # command response on the current Profile carousel API.
+    # Render the full Stitch Profile dashboard with its multi-select detail menu.
     first_embed, first_files = await asyncio.to_thread(view._build_tab_payload)
     message = await ctx.send(
         embed=first_embed,
