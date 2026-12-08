@@ -4065,7 +4065,7 @@ class MuseumHubView(discord.ui.View):
                   f"Level {player.get('museum_lv', 1)} Curator\n"
                   "Your identity, active team and multiverse progress."
               ),
-              color=discord.Color.from_rgb(115, 91, 190),
+              color=discord.Color.from_rgb(*_ui.PRIMARY),
           )
           pool = getattr(self.cog, "artifact_pool", {}) or {}
           entries = []
