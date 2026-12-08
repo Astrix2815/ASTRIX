@@ -1,7 +1,7 @@
 {
   "918815309547307009": {
-    "coins": 55722996,
-    "museum_lv": 100,
+    "coins": 55521996,
+    "museum_lv": 102,
     "dig_lv": 100,
     "dig_start": "2026-12-08T14:07:58.978851",
     "expedition_end": "2026-12-08T14:07:58.978851",
@@ -1411,7 +1411,9 @@
       "Ashveil",
       "Aventurine",
       "Black Swan",
-      "Blade"
+      "Blade",
+      "Boothill",
+      "Cipher"
     ],
     "stones": {
       "rough": 50,
