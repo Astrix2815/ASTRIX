@@ -1,0 +1,14 @@
+# secrets — never commit tokens
+.env
+.env.*
+*.pem
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# runtime leftovers written by the bot
+*.tmp
+*.bak

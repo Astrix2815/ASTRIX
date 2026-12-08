@@ -1,0 +1,83 @@
+# ASTRIX — Discord bot
+
+Bot Discord gồm 2 phần:
+- **Tra cứu build nhân vật** (`a hsr`, `a gi`, `a wuwa`, `a zzz`, `a ae`)
+- **Multiverse Museum**: đào relic (AFK), gacha (pull), shop, thành tựu, team…
+
+Prefix: `a ` (hoặc `A `, hoặc @mention). Hầu hết lệnh cũng có dạng slash `/`.
+
+## Biến môi trường
+
+| Biến | Bắt buộc | Ý nghĩa |
+|---|---|---|
+| `DISCORD_TOKEN` (hoặc `BOT_TOKEN`/`TOKEN`) | Có | Token bot |
+| `OWNER_ID` | Nên có | ID Discord của chủ bot, dùng lệnh `a owner`, `a admin_*` |
+| `GITHUB_TOKEN` (hoặc `astrix_save`) | Để backup save | Token GitHub có quyền ghi Contents |
+| `GITHUB_REPO` | Để backup save | Dạng `owner/repo` |
+| `GITHUB_BRANCH` | Không | Mặc định `main` |
+| `EVENT_CHANNEL_ID` | Không | Kênh nhận thông báo event tự động |
+| `PORT` | Không | Cổng web giữ bot sống (mặc định 10000, Dockerfile đặt 7860) |
+
+**Không bao giờ commit token vào repo.** Chỉ đặt trong phần Variables/Secrets của nơi deploy.
+
+## Cấu trúc
+
+```
+bot.py            # khởi động bot, lệnh tra cứu build, panel owner, xử lý lỗi
+museum/
+  cog.py          # lệnh game chính, admin_*
+  extra_cog.py    # team, cooldowns, stats
+  views.py        # các menu/nút (embed tương tác)
+  catalog.py      # danh sách nhân vật/vũ khí/relic và quét ảnh
+  config.py       # tỉ lệ gacha, pity, giá shop, thành tựu
+  pity.py         # logic pity (thuần Python, có test)
+  storage.py      # đọc/ghi save, backup lên GitHub
+tests/            # python -m unittest discover -s tests
+hsr/ gi/ wuwa/ zzz/ ae/   # ảnh build cho lệnh tra cứu (tên file = tên nhân vật)
+images/<game>/character|lightcone/   # ảnh cho game museum
+```
+
+## Thêm nhân vật / ảnh
+
+- Ảnh build: thả vào `hsr/`, `gi/`, … (png/webp/jpg), tên file là tên tra cứu.
+- Ảnh museum: nhân vật vào `images/<game>/character/`, vũ khí vào
+  `images/<game>/lightcone/` (hoặc `weapon`, `wengine`, `armaments`).
+  Dùng `_` hoặc `-` giữa các từ (`hu_tao.png` → "Hu Tao").
+- Sau khi upload cần **deploy lại** bot (ảnh nằm trong image Docker).
+
+## Gacha
+
+Tỉ lệ và pity nằm trong `museum/config.py` (`PULL_CONFIG`). Pity là *hard pity* theo
+từng hạng, đếm riêng: Epic 10 • Legendary 50 • Mythic 100. Trúng một hạng sẽ reset
+các bộ đếm mà hạng đó thỏa mãn (Mythic reset cả ba).
+
+Tỉ lệ Coins: Common 55 • Rare 28 • Epic 12 • Legendary 4 • Mythic 1 (%).
+Tỉ lệ Shards (cao cấp hơn): 45 • 28 • 16 • 8 • 3 (%).
+
+**Soft pity Mythic** (`soft_pity` trong config): từ pull 75, tỉ lệ Mythic cộng thêm
++1 điểm % mỗi pull (pull 75 = 2%, pull 99 = 26%), pull 100 chắc chắn Mythic.
+Chỉnh `start`/`step` trong `PULL_CONFIG` để cân lại; đặt `soft_pity` rỗng để tắt.
+
+## Lưu dữ liệu
+
+- Save: `museum_saves.json` (có bản `.bak`), ghi nguyên tử rồi đẩy backup lên GitHub.
+- Khi lưu, bot **gộp theo từng người chơi** với bản mới nhất trên đĩa, nên lệnh của
+  người này không ghi đè thay đổi của người khác.
+- Khi khởi động, bot kéo save mới nhất từ GitHub (nếu có `GITHUB_TOKEN` + `GITHUB_REPO`).
+- Nên để repo ở chế độ **private** vì file save chứa ID người chơi.
+
+## Chạy 2 bản cùng lúc = trả lời bị lặp
+
+Nếu mọi lệnh được trả lời 2 lần, rất có thể có 2 bản bot chạy chung một token
+(ví dụ bản cũ ở Render/Hugging Face + bản mới ở Railway). Chủ bot gõ `a admin_instance`:
+nếu thấy 2 `Instance` id khác nhau thì tắt bản không dùng (hoặc Reset Token).
+
+## Lệnh owner
+
+`a owner` (qua DM) mở panel đầy đủ: `admin_give/take/set/info/ach/resetcd/backup/skip/event/reset/unlock_all/instance`.
+
+## Test
+
+```
+python -m unittest discover -s tests -v
+```

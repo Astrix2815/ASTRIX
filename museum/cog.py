@@ -9,6 +9,7 @@ import random
 import re
 import discord
 from discord.ext import commands, tasks
+from museum import pity as pity_lib
 from museum.abilities import (
     compute_team_loadout_buffs,
     format_character_display_name,
@@ -577,6 +578,20 @@ class MuseumGame(commands.Cog):
     return saved
 
   def _persist_tiers(self, tier_map: dict[str, str]):
+    # Also keep the tier map inside the main save, which is backed up to
+    # GitHub. The local data/ file is lost whenever the container is rebuilt,
+    # which used to reshuffle item rarities after a redeploy.
+    try:
+      save_data = self.storage.load()
+      if (
+          isinstance(save_data, dict)
+          and save_data
+          and save_data.get("_assigned_tiers") != tier_map
+      ):
+        save_data["_assigned_tiers"] = dict(tier_map)
+        self.storage.save_sync(save_data)
+    except Exception as e:
+      print(f"[ASTRIX] Tier persist warning: {e}")
     try:
       os.makedirs(os.path.dirname(self.tier_store_file), exist_ok=True)
       with open(self.tier_store_file, "w", encoding="utf-8") as f:
@@ -845,6 +860,7 @@ class MuseumGame(commands.Cog):
           "expeditions_claimed": 0,
           "stones_cracked": 0,
           "pity": 0,
+          "pity_tiers": {"Epic": 0, "Legendary": 0, "Mythic": 0},
           "streak": 0,
           "daily_streak": 0,
           "last_daily": None,
@@ -870,6 +886,12 @@ class MuseumGame(commands.Cog):
     p.setdefault("expedition_end", None)
     p.setdefault("stones_cracked", 0)
     p.setdefault("pity", 0)
+    if not isinstance(p.get("pity_tiers"), dict):
+      p["pity_tiers"] = {
+          "Epic": max(0, int(p.get("pity") or 0)),
+          "Legendary": 0,
+          "Mythic": 0,
+      }
     self._ensure_daily_quests(p)
 
     if p.get("streak") is None and p.get("daily_streak") is not None:
@@ -1263,25 +1285,31 @@ class MuseumGame(commands.Cog):
     tier_counts: dict[str, int] = {t: 0 for t in TIER_ORDER}
     completed_set = set(player["completed"])
     fragments = player["fragments"]
-    pity = int(player.get("pity", 0))
-    pity_cap = PullBannerView.PITY_CAP
+    pity_caps = pity_lib.clean_caps(
+        PULL_CONFIG.get(cur_type, PULL_CONFIG["coins"]).get("pity_caps")
+    )
+    pity_counters = pity_lib.read_counters(player, pity_caps)
+    cur_cfg_p = PULL_CONFIG.get(cur_type, PULL_CONFIG["coins"])
+    soft_cfg = pity_lib.clean_soft(cur_cfg_p.get("soft_pity"), pity_caps)
+    tw = cur_cfg_p.get("tier_weights") or {}
+    tw_total = sum(float(v) for v in tw.values()) or 100.0
+    soft_base = float(tw.get(soft_cfg["tier"], 0.0)) / tw_total if soft_cfg else 0.0
     coins = int(player["coins"])
     pool = self.artifact_pool
 
     for _ in range(pull_count):
-      pity += 1
-      if pity >= pity_cap:
-        min_t = "Epic"
-        pity = 0
-      else:
-        min_t = "Common"
+      min_t = pity_lib.step(pity_counters, pity_caps)
+      if soft_cfg and random.random() < pity_lib.soft_force_chance(
+          pity_counters, soft_cfg, soft_base
+      ):
+        if TIER_ORDER.index(soft_cfg["tier"]) > TIER_ORDER.index(min_t):
+          min_t = soft_cfg["tier"]
       item = self._roll_item(luck_mult, min_tier=min_t, currency=cur_type)
       info = pool.get(item, {})
       r = info.get("rarity", "Common")
       if r in tier_counts:
         tier_counts[r] += 1
-      if r in ("Epic", "Legendary", "Mythic"):
-        pity = 0
+      pity_lib.resolve(pity_counters, pity_caps, r)
       emoji = TIER_CONFIG.get(r, TIER_CONFIG["Common"])["emoji"]
 
       if item in completed_set:
@@ -1331,7 +1359,8 @@ class MuseumGame(commands.Cog):
           if pull_count <= 10:
             results.append(f"{emoji} **{item}** (`{cur}/3`)")
 
-    player["pity"] = pity
+    pity_lib.write_counters(player, pity_counters)
+    pity_line = pity_lib.format_line(pity_counters, pity_caps)
     player["coins"] = coins
     self._add_quest_progress(player, "astral_pulls", pull_count)
 
@@ -1355,8 +1384,7 @@ class MuseumGame(commands.Cog):
         results.append("🏺 " + ", ".join(unlocked_items[:20]))
 
     summary_lines = [
-        f"**x{pull_count}** (-{cost:,} {unit_name}) • Pity:"
-        f" **{player['pity']}/{pity_cap}**"
+        f"**x{pull_count}** (-{cost:,} {unit_name}) • Pity: {pity_line}"
     ]
     summary_lines.extend(results)
     if notes:
@@ -1370,8 +1398,8 @@ class MuseumGame(commands.Cog):
     embed = discord.Embed(
         title=f"📦 Astral Supply Crate x{pull_count}",
         description=(
-            f"Spent: **{cost:,} {unit_name}** • Pity:"
-            f" **{player['pity']}/{pity_cap}** • Balance: **{cur_bal_txt}**"
+            f"Spent: **{cost:,} {unit_name}** • Pity: {pity_line} • Balance:"
+            f" **{cur_bal_txt}**"
         ),
         color=discord.Color.purple(),
     )
@@ -1384,6 +1412,7 @@ class MuseumGame(commands.Cog):
         "cost": cost,
         "currency": cur_type,
         "pity": player["pity"],
+        "pity_tiers": dict(pity_counters),
         "results": results,
         "entries": pulled_entries,
         "notes": notes,
@@ -2983,6 +3012,7 @@ class MuseumGame(commands.Cog):
           "Open Supply Crates x1, x10, or x50 with Coins or Astral Shards"
       ),
   )
+  @commands.cooldown(1, 3.0, commands.BucketType.user)
   async def pull_cmd(
       self,
       ctx: commands.Context,
@@ -3094,6 +3124,7 @@ class MuseumGame(commands.Cog):
       name="crack",
       description="Crack open Ancient Geode Stones for Rare+ relics",
   )
+  @commands.cooldown(1, 3.0, commands.BucketType.user)
   async def crack_cmd(
       self, ctx: commands.Context, stone_type: str = "", count: int = 1
   ):

@@ -1,9 +1,22 @@
 import asyncio
 import base64
+import copy
 import json
 import os
 import shutil
 import aiohttp
+
+
+class SaveDict(dict):
+  """Dict returned by SaveStorage.load().
+
+  Remembers a snapshot of what was loaded, so save() can tell which top-level
+  keys (players) this caller actually changed and merge only those into the
+  newest file on disk. That stops one command from overwriting another
+  player's changes that were saved while it was awaiting something.
+  """
+
+  _astrix_base: dict | None = None
 
 
 class SaveStorage:
@@ -151,6 +164,14 @@ class SaveStorage:
       self._gh_sync_task = loop.create_task(self._drain_github_queue())
 
   def load(self) -> dict:
+    data = self._read_disk()
+    if not data:
+      return data
+    snap = SaveDict(data)
+    snap._astrix_base = copy.deepcopy(data)
+    return snap
+
+  def _read_disk(self) -> dict:
     for path in (self.save_file, self.backup_file):
       if os.path.exists(path) and os.path.getsize(path) > 0:
         try:
@@ -175,10 +196,43 @@ class SaveStorage:
     return {}
 
   async def save(self, data: dict):
+    self.save_sync(data)
+
+  def save_sync(self, data: dict):
     if not isinstance(data, dict):
       print("[Storage Save Aborted]: data is not a dict.")
       return
 
+    self._merge_into_latest(data)
     serialized = json.dumps(data, ensure_ascii=False, indent=2)
     self._write_local_atomic(serialized)
     self._schedule_github_sync(serialized)
+
+  def _merge_into_latest(self, data: dict) -> None:
+    """Merge this caller's changes (per top-level key) with the newest save.
+
+    Keys the caller did not touch are refreshed from disk, keys it changed,
+    added or deleted win. Falls back to a plain full write on any problem.
+    """
+    base = getattr(data, "_astrix_base", None)
+    if not isinstance(base, dict):
+      return
+    try:
+      latest = self._read_disk()
+      if not latest:
+        return  # nothing usable on disk: keep the caller's full state
+      for key in list(data.keys()):
+        mine = data[key]
+        if key not in base or mine != base[key]:
+          continue  # added or changed by this caller: it wins
+        if key in latest and latest[key] != mine:
+          data[key] = latest[key]  # someone else changed it meanwhile
+        elif key not in latest:
+          del data[key]  # someone else deleted it meanwhile
+      for key, theirs in latest.items():
+        if key not in data and key not in base:
+          data[key] = theirs  # added by someone else meanwhile
+      if isinstance(data, SaveDict):
+        data._astrix_base = copy.deepcopy(dict(data))
+    except Exception as e:
+      print(f"[Storage Merge Warning]: {e}")
