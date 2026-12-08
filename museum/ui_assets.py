@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 _ROOT = os.path.dirname(os.path.dirname(__file__))
 ASSET_DIR = os.path.join(_ROOT, "assets", "ui")
 _SIZE = (1200, 440)
-_ASSET_VERSION = "v3"
+_ASSET_VERSION = "v4"
 _THEMES = {
     "profile": ((8, 13, 29), (34, 22, 67), (164, 132, 255), "CURATOR PROFILE", "YOUR MULTIVERSE JOURNEY"),
     "index": ((7, 18, 31), (12, 55, 70), (79, 213, 226), "MULTIVERSE CODEX", "EXPLORE THE ASTRIX ARCHIVE"),
@@ -69,9 +69,9 @@ def _build_background(key: str, theme: tuple) -> Image.Image:
     draw.ellipse((965, 90, 1225, 350), outline=(*accent, 42), width=2)
     draw.polygon(((1095, 125), (1165, 220), (1095, 315), (1025, 220)), outline=(*accent, 135), fill=(*accent, 15))
     draw.ellipse((1084, 209, 1106, 231), fill=(*accent, 220))
-    draw.text((92, 78), "A S T R I X   /   MULTIVERSE ARCHIVE", font=_font(18, True), fill=(*accent, 245))
+    draw.text((92, 78), "A S T R I X   /   MULTIVERSE ARCHIVE", font=_font(22, True), fill=(*accent, 245))
     draw.text((90, 126), title, font=_font(43, True), fill=(247, 247, 255, 255))
-    draw.text((94, 190), subtitle, font=_font(19), fill=(191, 202, 226, 255))
+    draw.text((94, 190), subtitle, font=_font(23), fill=(191, 202, 226, 255))
     return image.convert("RGB")
 
 
@@ -102,9 +102,9 @@ def render_panel_image(
     # Headline and subtitle sit on a translucent glass panel, not over the artwork.
     if headline:
         draw.rounded_rectangle((84, 242, 1116, 300), radius=14, fill=(5, 9, 22, 190), outline=(*accent, 90), width=1)
-        draw.text((104, 256), str(headline)[:66], font=_font(23, True), fill=(249, 248, 255, 255))
+        draw.text((104, 256), str(headline)[:66], font=_font(30, True), fill=(249, 248, 255, 255))
     if subtitle:
-        draw.text((96, 311), str(subtitle)[:104], font=_font(15), fill=(197, 207, 229, 255))
+        draw.text((96, 311), str(subtitle)[:104], font=_font(20), fill=(197, 207, 229, 255))
 
     labels = [str(value)[:30] for value in metrics[:4] if value]
     if labels:
@@ -114,7 +114,7 @@ def render_panel_image(
         for index, label in enumerate(labels):
             x = left + index * (chip_w + gap)
             draw.rounded_rectangle((x, 354, x + chip_w, 397), radius=12, fill=(8, 13, 29, 225), outline=(*accent, 150), width=1)
-            draw.text((x + 13, 367), label, font=_font(14, True), fill=(241, 243, 255, 255))
+            draw.text((x + 13, 367), label, font=_font(18, True), fill=(241, 243, 255, 255))
 
     if width != image.width:
         height = int(image.height * width / image.width)
