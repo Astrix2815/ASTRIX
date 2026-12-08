@@ -27,7 +27,7 @@ class StitchRendererTests(unittest.TestCase):
             lambda name, info: None,
         )
         self.assertEqual(index.size, (1200, 770))
-        self.assertEqual(unlock.size, (1200, 790))
+        self.assertEqual(unlock.size, (1200, 850))
         self.assertEqual(museum.size, (1200, 820))
 
     def test_full_art_is_contained_without_cropping(self):
@@ -51,7 +51,7 @@ class StitchRendererTests(unittest.TestCase):
             total=10, achievement_total=20, shard_key="astral_shards",
             find_image=lambda name, info: None,
         )
-        self.assertEqual(team.size, (1200, 790))
+        self.assertEqual(team.size, (1200, 850))
         self.assertEqual(profile.size, (1200, 820))
         for tab in ("overview", "team", "resources", "progression"):
             page = render_profile_dashboard(
