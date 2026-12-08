@@ -27,7 +27,7 @@ class TeamViewLogicTests(unittest.TestCase):
 
   def test_populated_team_payload_keeps_character_banner(self):
     with tempfile.TemporaryDirectory() as temp_dir:
-      art_path = os.path.join(temp_dir, "SilverWolf.jpg")
+      art_path = os.path.join(temp_dir, "SilverWolf.png")
       Image.new("RGBA", (80, 160), (220, 180, 90, 255)).save(art_path)
 
       class FakeCog:
