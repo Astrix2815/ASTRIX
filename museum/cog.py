@@ -1177,10 +1177,14 @@ class MuseumGame(commands.Cog):
       luck_mult: float = 1.0,
       min_tier: str = "Common",
       currency: str = "coins",
+      max_tier: str | None = None,
   ) -> str:
     self._refresh_tier_cache()
     min_idx = TIER_ORDER.index(min_tier) if min_tier in TIER_ORDER else 0
-    allowed = TIER_ORDER[min_idx:]
+    max_idx = TIER_ORDER.index(max_tier) if max_tier in TIER_ORDER else len(TIER_ORDER) - 1
+    if max_idx < min_idx:
+      max_idx = min_idx
+    allowed = TIER_ORDER[min_idx : max_idx + 1]
     safe_luck = max(0.1, float(luck_mult))
     cur_cfg = PULL_CONFIG.get(
         "shards" if currency == "shards" else "coins", PULL_CONFIG["coins"]
@@ -1312,7 +1316,10 @@ class MuseumGame(commands.Cog):
       ):
         if TIER_ORDER.index(soft_cfg["tier"]) > TIER_ORDER.index(min_t):
           min_t = soft_cfg["tier"]
-      item = self._roll_item(luck_mult, min_tier=min_t, currency=cur_type)
+      roll_min, roll_max = pity_lib.roll_bounds(min_t, cur_type)
+      item = self._roll_item(
+          luck_mult, min_tier=roll_min, currency=cur_type, max_tier=roll_max
+      )
       info = pool.get(item, {})
       r = info.get("rarity", "Common")
       if r in tier_counts:
@@ -1641,15 +1648,20 @@ class MuseumGame(commands.Cog):
     player = self._get_player(uid, data)
     player["started"] = True
 
+    currency = str(it.get("currency", "coins")).lower()
+    wallet_key = self._shard_key() if currency == "shards" else "coins"
+    currency_label = SHARD_CURRENCY.get("name", "Astral Shards") if currency == "shards" else "Coins"
+    balance = int(player.get(wallet_key, 0))
+
     if not it.get("consumable"):
       if key in player.get("owned_items", []):
         return f"ℹ️ You already own **{it['name']}**!"
-      if player["coins"] < it["cost"]:
+      if balance < it["cost"]:
         return (
-            f"❌ Need **{it['cost']:,} Coins** for **{it['name']}** (Balance:"
-            f" **{player['coins']:,}**)."
+            f"❌ Need **{it['cost']:,} {currency_label}** for **{it['name']}** "
+            f"(Balance: **{balance:,}**)."
         )
-      player["coins"] -= it["cost"]
+      player[wallet_key] = balance - int(it["cost"])
       player.setdefault("owned_items", []).append(key)
       if it.get("toggleable"):
         player.setdefault("item_toggles", {})[key] = True
@@ -1662,20 +1674,20 @@ class MuseumGame(commands.Cog):
 
     amount = max(1, min(50, int(qty)))
     total_cost = int(it["cost"]) * amount
-    if player["coins"] < total_cost:
+    if balance < total_cost:
       return (
-          f"❌ Need **{total_cost:,} Coins** for **{amount}x {it['name']}**"
-          f" (Balance: **{player['coins']:,}**)."
+          f"❌ Need **{total_cost:,} {currency_label}** for "
+          f"**{amount}x {it['name']}** (Balance: **{balance:,}**)."
       )
 
-    player["coins"] -= total_cost
+    player[wallet_key] = balance - total_cost
     player["consumables"][key] = player["consumables"].get(key, 0) + amount
     notes = self._evaluate_achievements(player)
     await self._save_data(data)
     extra = ("\n" + "\n".join(notes)) if notes else ""
     return (
         f"🛍️ Purchased **{amount}x {it['emoji']} {it['name']}** for"
-        f" **{total_cost:,} Coins**! Use with `a shop use {key}`.{extra}"
+        f" **{total_cost:,} {currency_label}**! Use with `a shop use {key}`.{extra}"
     )
 
   async def grant_full_unlock(self, uid: str) -> str:

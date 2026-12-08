@@ -1486,7 +1486,8 @@ class MuseumShopView(discord.ui.View):
           else (" [Owned]" if owned else "")
       )
       label = f"{cfg['name']}{status}"[:100]
-      desc = f"{cfg['cost']:,} Coins • {cfg['category']}"[:100]
+      currency_label = "Astral Shards" if str(cfg.get("currency", "coins")).lower() == "shards" else "Coins"
+      desc = f"{cfg['cost']:,} {currency_label} • {cfg['category']}"[:100]
       options.append(
           discord.SelectOption(
               label=label,
@@ -1509,13 +1510,16 @@ class MuseumShopView(discord.ui.View):
     owned = self.selected_id in self.player.get("owned_items", [])
     cons_cnt = self.player.get("consumables", {}).get(self.selected_id, 0)
 
+    currency = str(cfg.get("currency", "coins")).lower()
+    wallet_key = getattr(self.cog, "_shard_key", lambda: "astral_shards")() if currency == "shards" else "coins"
+    currency_label = "Shards" if currency == "shards" else "Coins"
     buy_btn = discord.ui.Button(
-        label=f"Buy ({cfg.get('cost', 0):,} Coins)",
+        label=f"Buy ({cfg.get('cost', 0):,} {currency_label})",
         style=discord.ButtonStyle.success,
         emoji="🛍️",
         disabled=(
             (not cfg.get("consumable") and owned)
-            or (self.player.get("coins", 0) < cfg.get("cost", 0))
+            or (self.player.get(wallet_key, 0) < cfg.get("cost", 0))
         ),
         row=1,
     )
@@ -1587,7 +1591,8 @@ class MuseumShopView(discord.ui.View):
     embed = discord.Embed(
         title="🛒 ASTRIX — Multiverse Museum Shop",
         description=(
-            f"💰 Balance: **{self.player.get('coins', 0):,} Coins**\n"
+            f"💰 Coins: **{self.player.get('coins', 0):,}** • "
+            f"💠 Astral Shards: **{self.player.get(getattr(self.cog, '_shard_key', lambda: 'astral_shards')(), 0):,}**\n"
             "Quick CLI: `a shop buy <id>` • `a shop toggle <id>` • `a shop"
             " use fissure_beacon`"
         ),
@@ -1600,7 +1605,7 @@ class MuseumShopView(discord.ui.View):
         ),
         value=(
             f"**Category:** `{cfg.get('category', 'Item')}` • **Price:**"
-            f" **{cfg.get('cost', 0):,} Coins** • **Status:** {own_status}\n"
+            f" **{cfg.get('cost', 0):,} {'Astral Shards' if str(cfg.get('currency', 'coins')).lower() == 'shards' else 'Coins'}** • **Status:** {own_status}\n"
             f"{cfg.get('desc', '')}"
         ),
         inline=False,
