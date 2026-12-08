@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - "feature/**"
   pull_request:
     branches:
       - main
@@ -15,6 +14,13 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            bot.py
+            museum
+            tests
+            requirements.txt
+          sparse-checkout-cone-mode: true
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
