@@ -30,6 +30,7 @@ from museum.config import (
     VOTE_URL,
 )
 from museum.storage import SaveStorage
+from museum.economy import daily_streak_for_claim, expedition_elapsed_hours
 from museum.views import (
     AchievementsView,
     MuseumIndexView,
@@ -2725,14 +2726,14 @@ class MuseumGame(commands.Cog):
     shard_name = SHARD_CURRENCY.get("name", "Astral Shards")
 
     max_hrs = 36.0 if has_radar else 24.0
-    elapsed_hrs = min(
-        max_hrs,
-        max(
-            0.05,
-            (datetime.now() - datetime.fromisoformat(start_str)).total_seconds()
-            / 3600,
-        ),
+    elapsed_hrs = expedition_elapsed_hours(
+        start_str, max_hours=max_hrs, minimum_seconds=180
     )
+    if elapsed_hrs is None:
+      return await ctx.send(
+          "⏳ Your expedition needs at least **3 minutes** before it can be "
+          "claimed. Your expedition is still active."
+      )
     player["expedition_end"] = None
     player["dig_start"] = None
     player["expeditions_claimed"] = player.get("expeditions_claimed", 0) + 1
@@ -3370,13 +3371,18 @@ class MuseumGame(commands.Cog):
   async def daily_cmd(self, ctx: commands.Context):
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
-    today = datetime.now().date().isoformat()
+    today_date = datetime.now().date()
+    today = today_date.isoformat()
     if player.get("last_daily") == today:
       return await ctx.send(
           "⏳ You already claimed today's Daily reward! Come back tomorrow."
       )
+    cur_streak = daily_streak_for_claim(
+        player.get("last_daily"),
+        max(player.get("streak", 0), player.get("daily_streak", 0)),
+        today=today_date,
+    )
     player["last_daily"] = today
-    cur_streak = max(player.get("streak", 0), player.get("daily_streak", 0)) + 1
     player["streak"] = cur_streak
     player["daily_streak"] = cur_streak
     daily_table = (300, 350, 400, 450, 500, 600, 1000)
