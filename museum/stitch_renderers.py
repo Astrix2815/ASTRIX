@@ -35,8 +35,8 @@ def _fit_text(draw, value, font, max_width: int, max_chars: int = 40) -> str:
 
 
 def _base(width: int, height: int, eyebrow: str, title: str, subtitle: str):
-    image = Image.new("RGB", (width, height), ui.SURFACE)
-    draw = ImageDraw.Draw(image)
+    image = Image.new("RGBA", (width, height), (*ui.SURFACE, 255))
+    draw = ImageDraw.Draw(image, "RGBA")
     draw.rounded_rectangle((18, 18, width-18, height-18), radius=24,
                            fill=ui.SURFACE, outline=ui.OUTLINE, width=2)
     for x in range(30, width-24, 24):
@@ -122,7 +122,7 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver):
               ui.ON_SUBTLE, True, True)
     _text(draw, (width-190, height-42), f"PAGE  {page+1}/{total_pages}", 14,
           ui.SECONDARY, True, True)
-    return image
+    return image.convert("RGB")
 
 
 def render_unlock_grid(items, title, metrics, page, total_pages, image_resolver):
@@ -161,7 +161,7 @@ def render_unlock_grid(items, title, metrics, page, total_pages, image_resolver)
         _text(draw, (x+28, y+365), status, 15, status_color, True, True)
     _text(draw, (width-190, height-42), f"PAGE  {page+1}/{total_pages}", 14,
           ui.SECONDARY, True, True)
-    return image
+    return image.convert("RGB")
 
 
 def render_museum_gallery(player, names, page, max_slots, synergy, pool, image_resolver):
@@ -204,7 +204,7 @@ def render_museum_gallery(player, names, page, max_slots, synergy, pool, image_r
               ui.ON_SUBTLE, True, True)
     _text(draw, (width-190, height-42), f"PAGE  {page+1}/{max(1,(len(names)+3)//4)}",
           14, ui.SECONDARY, True, True)
-    return image
+    return image.convert("RGB")
 
 
 def render_team_banner(entries, image_loader):
@@ -253,7 +253,7 @@ def render_team_banner(entries, image_loader):
         arm = str(entry.get("armament") or "NO ARMAMENT")
         _text(draw, (x+14, top+274), _fit_text(draw, arm, _font(12,True), card_w-28, 32),
               12, ui.ON_MUTED, True)
-    return image
+    return image.convert("RGB")
 
 
 def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, achievement_total,
@@ -339,7 +339,7 @@ def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, ac
         _text(draw,(x+14,top+235),str(info.get("game") or "MULTIVERSE").upper(),
               12,ui.ON_MUTED,True,True)
     _text(draw,(48,1000),"ASTRIX  •  MULTIVERSE ARCHIVE",12,ui.ON_SUBTLE,True,True)
-    return image
+    return image.convert("RGB")
 
 
 def to_png_bytes(image):
