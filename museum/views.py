@@ -3718,12 +3718,12 @@ class CuratorProfileView(discord.ui.View):
     width, height = 1200, 960
     canvas = Image.new("RGB", (width, height), (12, 14, 27))
     draw = ImageDraw.Draw(canvas)
-    accent = (157, 126, 255)
-    panel = (25, 29, 49)
-    panel_alt = (20, 24, 42)
-    primary = (245, 244, 255)
-    secondary = (174, 184, 211)
-    muted = (119, 134, 168)
+    accent = _ui.PRIMARY
+    panel = _ui.SURFACE_CARD
+    panel_alt = _ui.SURFACE_LOW
+    primary = _ui.ON_SURFACE
+    secondary = _ui.ON_MUTED
+    muted = _ui.ON_SUBTLE
     f_brand = _load_pil_font(22, True)
     f_name = _load_pil_font(46, True)
     f_title = _load_pil_font(24, True)
@@ -3731,8 +3731,8 @@ class CuratorProfileView(discord.ui.View):
     f_value = _load_pil_font(27, True)
     f_small = _load_pil_font(18, False)
 
-    draw.rounded_rectangle((22, 22, 1178, 938), radius=28, fill=(16, 19, 35),
-                           outline=(83, 76, 133), width=2)
+    draw.rounded_rectangle((22, 22, 1178, 938), radius=28, fill=_ui.SURFACE,
+                           outline=_ui.OUTLINE, width=2)
     draw.text((58, 48), "A S T R I X   /   MULTIVERSE ARCHIVE", fill=accent, font=f_brand)
     draw.text((58, 82), "CURATOR PROFILE", fill=primary, font=f_name)
     draw.text((60, 128), "YOUR IDENTITY  •  YOUR TEAM  •  YOUR JOURNEY", fill=secondary, font=f_small)
@@ -3740,7 +3740,7 @@ class CuratorProfileView(discord.ui.View):
     # Side panels frame the centered identity instead of competing with it.
     left_box, right_box = (48, 190, 380, 610), (820, 190, 1152, 610)
     for box in (left_box, right_box):
-      draw.rounded_rectangle(box, radius=22, fill=panel, outline=(76, 78, 116), width=2)
+      draw.rounded_rectangle(box, radius=22, fill=panel, outline=_ui.OUTLINE, width=2)
     draw.text((76, 218), "RESOURCES", fill=accent, font=f_title)
     draw.text((848, 218), "PROGRESSION", fill=accent, font=f_title)
 
@@ -3778,7 +3778,7 @@ class CuratorProfileView(discord.ui.View):
     avatar_size = 220
     avatar_x, avatar_y = (width-avatar_size)//2, 190
     draw.ellipse((avatar_x-8, avatar_y-8, avatar_x+avatar_size+8, avatar_y+avatar_size+8),
-                 fill=(31, 29, 57), outline=accent, width=5)
+                 fill=_ui.SURFACE_ELEVATED, outline=accent, width=5)
     avatar_bytes = self.avatar_bytes
     if avatar_bytes:
       try:
@@ -3792,7 +3792,7 @@ class CuratorProfileView(discord.ui.View):
         avatar_bytes = None
     if not avatar_bytes:
       draw.ellipse((avatar_x, avatar_y, avatar_x+avatar_size, avatar_y+avatar_size),
-                   fill=(39, 42, 68))
+                   fill=_ui.SURFACE_SLOT)
       draw.text((avatar_x+66, avatar_y+90), "ASTRIX", fill=primary, font=f_title)
 
     display_name = str(getattr(self.target_user, "display_name", "Curator"))
@@ -3803,7 +3803,7 @@ class CuratorProfileView(discord.ui.View):
     title_text = f"✦  {equipped.upper()[:24]}  ✦"
     title_box = draw.textbbox((0, 0), title_text, font=f_title)
     draw.text(((width-(title_box[2]-title_box[0]))//2, 474), title_text,
-              fill=(207, 183, 255), font=f_title)
+              fill=_ui.SECONDARY, font=f_title)
 
     # Team is the visual anchor below the avatar.
     draw.text((58, 630), "ACTIVE TEAM", fill=accent, font=f_title)
@@ -3833,7 +3833,7 @@ class CuratorProfileView(discord.ui.View):
         draw.text((x+14, y+187), str(info.get("game") or "MULTIVERSE").upper(),
                   fill=secondary, font=f_small)
       else:
-        draw.text((x+104, y+64), "+", fill=(102, 104, 145), font=_load_pil_font(54, True))
+        draw.text((x+104, y+64), "+", fill=_ui.ON_SUBTLE, font=_load_pil_font(54, True))
         draw.text((x+72, y+142), f"EMPTY SLOT {index+1}", fill=muted, font=f_label)
 
     draw.text((58, 914), "ASTRIX  •  EVERY WORLD HAS A STORY", fill=muted, font=f_small)
