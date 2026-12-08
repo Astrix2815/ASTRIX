@@ -3307,3 +3307,134 @@ class UnlockedCollectionView(discord.ui.View):
         embed.set_thumbnail(url=remote_url)
 
     return embed, files
+
+
+class CuratorProfileView(discord.ui.View):
+
+  def __init__(
+      self, cog, requester_id: int | str, target_user,
+      overview_embed: discord.Embed, entries: list[dict], player: dict,
+  ):
+    super().__init__(timeout=900)
+    self.cog = cog
+    self.requester_id = str(requester_id)
+    self.target_user = target_user
+    self.overview_embed = overview_embed
+    self.entries = list(entries or [])
+    self.player = dict(player or {})
+    self.active_tab = "overview"
+    self._rebuild_controls()
+
+  def _is_owner(self, interaction: discord.Interaction) -> bool:
+    return str(interaction.user.id) == self.requester_id
+
+  def _rebuild_controls(self):
+    self.clear_items()
+    overview_btn = discord.ui.Button(
+        label="Overview", emoji="📊",
+        style=discord.ButtonStyle.primary if self.active_tab == "overview" else discord.ButtonStyle.secondary,
+        row=0,
+    )
+    showcase_btn = discord.ui.Button(
+        label="Showcase", emoji="🖼️",
+        style=discord.ButtonStyle.primary if self.active_tab == "showcase" else discord.ButtonStyle.secondary,
+        row=0,
+    )
+
+    async def _overview(interaction: discord.Interaction):
+      if not self._is_owner(interaction):
+        return await interaction.response.send_message("❌ Open your own profile to navigate this panel.", ephemeral=True)
+      self.active_tab = "overview"
+      self._rebuild_controls()
+      await interaction.response.edit_message(embed=self.overview_embed, attachments=[], view=self)
+
+    async def _showcase(interaction: discord.Interaction):
+      if not self._is_owner(interaction):
+        return await interaction.response.send_message("❌ Open your own profile to navigate this panel.", ephemeral=True)
+      self.active_tab = "showcase"
+      self._rebuild_controls()
+      embed, files = self._build_showcase()
+      await interaction.response.edit_message(embed=embed, attachments=files, view=self)
+
+    overview_btn.callback = _overview
+    showcase_btn.callback = _showcase
+    self.add_item(overview_btn)
+    self.add_item(showcase_btn)
+
+    if self.active_tab == "showcase" and self.requester_id == str(self.target_user.id):
+      options = []
+      featured = set(self.player.get("profile_showcase", []))
+      for entry in self.entries[:25]:
+        name = str(entry.get("name") or "")
+        if not name:
+          continue
+        rarity = str(entry.get("rarity") or "Common")
+        options.append(discord.SelectOption(
+            label=name[:100], value=name,
+            description=f"{entry.get('game', 'HSR')} • {rarity}"[:100],
+            default=name in featured,
+        ))
+      if options:
+        select = discord.ui.Select(
+            placeholder="Choose up to 3 owned items for your Showcase...",
+            options=options, min_values=0, max_values=min(3, len(options)), row=1,
+        )
+
+        async def _save_showcase(interaction: discord.Interaction):
+          if not self._is_owner(interaction):
+            return await interaction.response.send_message("❌ Only the account owner can edit this Showcase.", ephemeral=True)
+          selected = interaction.data.get("values", [])[:3]
+          data = self.cog._load_saves()
+          player = self.cog._get_player(self.requester_id, data)
+          owned = set(player.get("completed", []))
+          player["profile_showcase"] = [name for name in selected if name in owned][:3]
+          await self.cog._save_data(data)
+          self.player = player
+          self._rebuild_controls()
+          embed, files = self._build_showcase()
+          await interaction.response.edit_message(embed=embed, attachments=files, view=self)
+          await interaction.followup.send("✨ Showcase updated.", ephemeral=True)
+
+        select.callback = _save_showcase
+        self.add_item(select)
+
+  def _build_showcase(self) -> tuple[discord.Embed, list[discord.File]]:
+    data = self.cog._load_saves()
+    player = self.cog._get_player(self.requester_id if self.requester_id == str(self.target_user.id) else str(self.target_user.id), data)
+    self.player = player
+    featured = list(player.get("profile_showcase", []))[:3]
+    embed = discord.Embed(
+        title=f"🖼️ {self.target_user.display_name}'s Showcase",
+        description="A curated display of owned entries from the Multiverse Museum.",
+        color=discord.Color.from_rgb(115, 91, 190),
+    )
+    embed.set_thumbnail(url=self.target_user.display_avatar.url)
+    files: list[discord.File] = []
+    if not featured:
+      embed.add_field(
+          name="No Featured Items",
+          value="This curator has not selected any showcase entries yet.",
+          inline=False,
+      )
+      return embed, files
+
+    by_name = {str(e.get("name")): e for e in self.entries}
+    for index, name in enumerate(featured, start=1):
+      entry = by_name.get(name, {})
+      embed.add_field(
+          name=f"{index}. {name}",
+          value=f"**Game:** {entry.get('game', 'Unknown')} • **Rarity:** {entry.get('rarity', 'Unknown')} • **Type:** {entry.get('section', 'Entry')}",
+          inline=False,
+      )
+    selected_entry = by_name.get(featured[0], {})
+    image_path = selected_entry.get("local_image")
+    if image_path and os.path.isfile(image_path):
+      try:
+        safe_name = re.sub(r"[^a-zA-Z0-9._-]", "_", os.path.basename(image_path))
+        files.append(discord.File(image_path, filename=safe_name))
+        embed.set_image(url=f"attachment://{safe_name}")
+      except Exception:
+        pass
+    elif selected_entry.get("image_url"):
+      embed.set_image(url=selected_entry["image_url"])
+    return embed, files

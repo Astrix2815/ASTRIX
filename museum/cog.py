@@ -37,6 +37,7 @@ from museum.views import (
     MuseumShopView,
     MuseumView,
     PullBannerView,
+    CuratorProfileView,
     safe_add_fields,
 )
 
@@ -1932,7 +1933,24 @@ class MuseumGame(commands.Cog):
         ),
         inline=False,
     )
-    await ctx.send(embed=embed)
+    showcase_entries = []
+    for item_name in player.get("completed", []):
+      info = self.artifact_pool.get(item_name) or {}
+      if not info:
+        continue
+      showcase_entries.append({
+          "name": item_name,
+          "game": info.get("game", "HSR"),
+          "rarity": info.get("rarity", "Common"),
+          "section": info.get("section", "Characters"),
+          "local_image": info.get("local_image"),
+          "image_url": info.get("image_url"),
+      })
+    view = CuratorProfileView(
+        self, requester_id=ctx.author.id, target_user=target,
+        overview_embed=embed, entries=showcase_entries, player=player,
+    )
+    await ctx.send(embed=embed, view=view)
 
   @commands.hybrid_command(
       name="unlock",
