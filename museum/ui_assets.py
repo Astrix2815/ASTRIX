@@ -12,7 +12,9 @@ import os
 import random
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
-from museum.stitch_ui import gradient_bar
+from museum import stitch_ui as _stitch_ui
+
+gradient_bar = _stitch_ui.gradient_bar
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSET_DIR = os.path.join(_ROOT, "assets", "ui")
@@ -20,24 +22,24 @@ FONT_DIR = os.path.join(_ROOT, "assets", "fonts")
 _SIZE = (1200, 440)
 _ASSET_VERSION = "v8-stitch"
 
-# Design tokens (from the ASTRIX Discord UI System).
-SURFACE = (11, 14, 20)
-SURFACE_LOW = (17, 22, 34)
-SURFACE_CARD = (22, 28, 44)
-SURFACE_ELEVATED = (30, 38, 59)
-SURFACE_SLOT = (13, 17, 26)
-OUTLINE = (39, 49, 73)
-OUTLINE_SUBTLE = (29, 37, 56)
-PRIMARY = (230, 184, 92)
-SECONDARY = (92, 225, 230)
-ON_SURFACE = (241, 245, 249)
-ON_MUTED = (148, 163, 184)
-ON_SUBTLE = (138, 153, 176)
-RARITY_MYTHIC = (245, 196, 81)
-RARITY_LEGENDARY = (242, 140, 82)
-RARITY_EPIC = (167, 139, 250)
-RARITY_RARE = (96, 165, 250)
-STATUS_OK = (52, 211, 153)
+# One source of truth for every Pillow-rendered Discord panel.
+SURFACE = _stitch_ui.SURFACE
+SURFACE_LOW = _stitch_ui.SURFACE_LOW
+SURFACE_CARD = _stitch_ui.SURFACE_CARD
+SURFACE_ELEVATED = _stitch_ui.SURFACE_ELEVATED
+SURFACE_SLOT = _stitch_ui.SURFACE_SLOT
+OUTLINE = _stitch_ui.OUTLINE
+OUTLINE_SUBTLE = _stitch_ui.OUTLINE_SUBTLE
+PRIMARY = _stitch_ui.PRIMARY
+SECONDARY = _stitch_ui.SECONDARY
+ON_SURFACE = _stitch_ui.ON_SURFACE
+ON_MUTED = _stitch_ui.ON_MUTED
+ON_SUBTLE = _stitch_ui.ON_SUBTLE
+RARITY_MYTHIC = _stitch_ui.MYTHIC
+RARITY_LEGENDARY = _stitch_ui.LEGENDARY
+RARITY_EPIC = _stitch_ui.EPIC
+RARITY_RARE = _stitch_ui.RARE
+STATUS_OK = _stitch_ui.SUCCESS
 
 # key -> (accent, 3-stop top gradient, eyebrow, title, subtitle)
 _THEMES = {
