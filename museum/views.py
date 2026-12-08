@@ -3421,6 +3421,7 @@ class CuratorProfileView(discord.ui.View):
     self.entries = list(entries or [])
     self.player = dict(player or {})
     self.selected_details: list[str] = []
+    self.active_section = "profile"
     self.message = None
     self._rebuild_controls()
 
@@ -3568,32 +3569,98 @@ class CuratorProfileView(discord.ui.View):
         out.append(("🏆 Achievements", "\n".join(lines)[:1024]))
     return out
 
+  def _navigation_sections(self) -> list[str]:
+    return ["profile"] + list(self.selected_details)
+
   def _build_tab_payload(self) -> tuple[discord.Embed, list[discord.File]]:
     image_bytes = self._render_profile_dashboard()
     self.overview_image = image_bytes
+    sections = {
+        "profile": ("🪪", "Curator Profile", None),
+        "buffs": ("⚡", "Buffs & Effects", "buffs"),
+        "stats": ("📊", "Account Stats", "stats"),
+        "resources": ("💎", "Resources", "resources"),
+        "progression": ("🏛️", "Progression", "progression"),
+        "team": ("👥", "Active Team", "team"),
+        "collection": ("📚", "Collection", "collection"),
+        "achievements": ("🏆", "Achievements", "achievements"),
+    }
+    if self.active_section not in self._navigation_sections():
+      self.active_section = "profile"
+    emoji, label, detail_key = sections[self.active_section]
     embed = discord.Embed(
-        title=f"✦ {self.target_user.display_name}  /  Curator Profile",
-        description=(f"**{self.player.get('equipped_title') or 'Unassigned'}**  •  "
-                     f"Curator Level **{int(self.player.get('museum_lv', 1) or 1)}**\n"
-                     "Full curator dashboard • Select multiple sections below to inspect details."),
+        title=f"{emoji} {self.target_user.display_name}  /  {label}",
+        description=(
+            f"**{self.player.get('equipped_title') or 'Unassigned'}**  •  "
+            f"Curator Level **{int(self.player.get('museum_lv', 1) or 1)}**\n"
+            "Use the arrows to browse sections. Select multiple sections below to enable them."
+        ),
         color=discord.Color.from_rgb(*_ui.PRIMARY),
     )
     embed.set_image(url="attachment://astrix_profile_page.png")
-    for field_name, field_value in self._format_details()[:7]:
-      embed.add_field(name=field_name, value=field_value, inline=False)
-    embed.set_footer(text="Choose one or more detail sections from the multi-select menu below.")
+    if detail_key:
+      details = dict(self._format_details())
+      embed.add_field(
+          name=label,
+          value=details.get(label, "No details recorded for this section.")[:1024],
+          inline=False,
+      )
+    sections_now = self._navigation_sections()
+    position = sections_now.index(self.active_section) + 1
+    embed.set_footer(
+        text=f"SECTION {position}/{len(sections_now)}  •  Profile overview + {len(self.selected_details)} enabled detail section(s)"
+    )
     return embed, [discord.File(io.BytesIO(image_bytes), filename="astrix_profile_page.png")]
 
   def _rebuild_controls(self):
     self.clear_items()
+    sections = self._navigation_sections()
+    current = sections.index(self.active_section) if self.active_section in sections else 0
+
+    previous = discord.ui.Button(
+        emoji="◀", style=discord.ButtonStyle.secondary,
+        disabled=(current == 0), row=0,
+    )
+    next_button = discord.ui.Button(
+        emoji="▶", style=discord.ButtonStyle.secondary,
+        disabled=(current >= len(sections)-1), row=0,
+    )
+
+    async def _move(interaction: discord.Interaction, step: int):
+      if not self._is_owner(interaction):
+        return await interaction.response.send_message(
+            "Only the person who opened this Profile can use its controls.",
+            ephemeral=True,
+        )
+      current_sections = self._navigation_sections()
+      idx = current_sections.index(self.active_section) if self.active_section in current_sections else 0
+      idx = max(0, min(len(current_sections)-1, idx + step))
+      self.active_section = current_sections[idx]
+      self._rebuild_controls()
+      embed, files = await asyncio.to_thread(self._build_tab_payload)
+      await interaction.response.edit_message(embed=embed, attachments=files, view=self)
+
+    async def _previous(interaction: discord.Interaction):
+      await _move(interaction, -1)
+
+    async def _next(interaction: discord.Interaction):
+      await _move(interaction, 1)
+
+    previous.callback = _previous
+    next_button.callback = _next
+    self.add_item(previous)
+    self.add_item(next_button)
+
     options = [
-        discord.SelectOption(label=label, value=key, emoji=emoji,
-                             description=description, default=key in self.selected_details)
+        discord.SelectOption(
+            label=label, value=key, emoji=emoji,
+            description=description, default=key in self.selected_details,
+        )
         for key, label, emoji, description in self.DETAIL_OPTIONS
     ]
     select = discord.ui.Select(
-        placeholder="Show detailed profile sections (select multiple)...",
-        min_values=0, max_values=len(options), options=options, row=0,
+        placeholder="Enable detail pages (multi-select)...",
+        min_values=0, max_values=len(options), options=options, row=1,
     )
 
     async def _select_details(interaction: discord.Interaction):
@@ -3604,6 +3671,8 @@ class CuratorProfileView(discord.ui.View):
         )
       selected = interaction.data.get("values", [])
       self.selected_details = [key for key, *_ in self.DETAIL_OPTIONS if key in selected]
+      if self.active_section not in self._navigation_sections():
+        self.active_section = "profile"
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self._build_tab_payload)
       await interaction.response.edit_message(embed=embed, attachments=files, view=self)
