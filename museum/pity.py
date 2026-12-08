@@ -74,7 +74,7 @@ def resolve(counters: dict[str, int], caps: dict[str, int], rarity: str) -> None
       counters[tier] = 0
 
 
-DEFAULT_SOFT_PITY = {"tier": "Mythic", "start": 75, "step": 1.0}
+DEFAULT_SOFT_PITY = {"tier": "Mythic", "start": 80, "step": 3.0}
 
 
 def clean_soft(cfg: dict | None, caps: dict[str, int]) -> dict | None:
@@ -101,9 +101,9 @@ def soft_force_chance(
 
   Call after `step()`. The counter is then the 1-based pull number since the
   last reset. From `start` on, the target chance is
-  base + (pull - start + 1) * step percentage points, so with base 1%,
-  start 75, step 1: pull 75 = 2%, pull 99 = 26%. Because the natural roll
-  still happens, the forcing chance is solved so the *total* equals the target.
+  max(base, (pull - start + 1) * step) percentage points, so with start 80,
+  step 3: pull 80 = 3%, pull 99 = 60%. Because the natural roll still
+  happens, the forcing chance is solved so the *total* equals the target.
   """
   if not soft:
     return 0.0
@@ -111,7 +111,7 @@ def soft_force_chance(
   if n < soft["start"]:
     return 0.0
   base = min(max(float(base_chance), 0.0), 0.99)
-  target = min(1.0, base + (n - soft["start"] + 1) * soft["step"] / 100.0)
+  target = min(1.0, max(base, (n - soft["start"] + 1) * soft["step"] / 100.0))
   return max(0.0, (target - base) / (1.0 - base))
 
 

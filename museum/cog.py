@@ -3379,7 +3379,8 @@ class MuseumGame(commands.Cog):
     cur_streak = max(player.get("streak", 0), player.get("daily_streak", 0)) + 1
     player["streak"] = cur_streak
     player["daily_streak"] = cur_streak
-    reward = 250 + cur_streak * 40
+    daily_table = (300, 350, 400, 450, 500, 600, 1000)
+    reward = daily_table[(cur_streak - 1) % len(daily_table)]
     player["coins"] += reward
     notes = self._evaluate_achievements(player)
     await self._save_data(data)
