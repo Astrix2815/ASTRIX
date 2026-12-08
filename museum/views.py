@@ -2885,8 +2885,18 @@ class UnlockedCollectionView(discord.ui.View):
     self.unlocked_chars: list[str] = list(unlocked_chars or [])
     self.unlocked_arms: list[str] = list(unlocked_arms or [])
     self.fragments: dict = dict(fragments or {})
+    self.owned_names = {
+        re.sub(r"[^a-z0-9]", "", str(e.get("name") or "").lower())
+        for e in self.entries if e.get("is_unlocked")
+    }
+    if not self.owned_names:
+      self.owned_names = {
+          re.sub(r"[^a-z0-9]", "", str(n).lower())
+          for n in (self.unlocked_chars + self.unlocked_arms)
+      }
 
     self.type_filter = "All"
+    self.status_filter = "Unlocked"
     self.game_filter = "All"
     self.page = 0
     self.per_page = 8
@@ -2926,6 +2936,11 @@ class UnlockedCollectionView(discord.ui.View):
       items = [e for e in items if not self._is_armament_entry(e)]
     elif self.type_filter == "Armaments":
       items = [e for e in items if self._is_armament_entry(e)]
+
+    if self.status_filter == "Unlocked":
+      items = [e for e in items if e.get("is_unlocked") or re.sub(r"[^a-z0-9]", "", str(e.get("name") or "").lower()) in self.owned_names]
+    elif self.status_filter == "Missing":
+      items = [e for e in items if not (e.get("is_unlocked") or re.sub(r"[^a-z0-9]", "", str(e.get("name") or "").lower()) in self.owned_names)]
 
     if self.game_filter != "All":
       items = [
@@ -3002,7 +3017,28 @@ class UnlockedCollectionView(discord.ui.View):
       btn.callback = _on_type
       self.add_item(btn)
 
-    # Row 1: Game filter select
+    status_options = [
+        discord.SelectOption(label="All Entries", value="All", emoji="🌌", default=self.status_filter == "All"),
+        discord.SelectOption(label="Unlocked", value="Unlocked", emoji="✅", default=self.status_filter == "Unlocked"),
+        discord.SelectOption(label="Missing", value="Missing", emoji="🔒", default=self.status_filter == "Missing"),
+    ]
+    status_select = discord.ui.Select(placeholder="Collection status...", options=status_options, row=1)
+
+    async def _on_status(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      await interaction.response.defer()
+      self.status_filter = interaction.data["values"][0]
+      self.page = 0
+      self.cursor = 0
+      self._rebuild_controls()
+      emb, fls = await asyncio.to_thread(self.build_payload)
+      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+
+    status_select.callback = _on_status
+    self.add_item(status_select)
+
+    # Row 2: Game filter select
     games = self._available_games()
     game_options = [
         discord.SelectOption(
@@ -3024,7 +3060,7 @@ class UnlockedCollectionView(discord.ui.View):
     game_select = discord.ui.Select(
         placeholder="Filter unlocked by Game...",
         options=game_options[:25],
-        row=1,
+        row=2,
     )
 
     async def _on_game(interaction: discord.Interaction):
@@ -3061,7 +3097,7 @@ class UnlockedCollectionView(discord.ui.View):
       entry_select = discord.ui.Select(
           placeholder="Select unlocked item to view image & detail...",
           options=entry_options,
-          row=2,
+          row=4,
       )
 
       async def _on_entry(interaction: discord.Interaction):
@@ -3145,6 +3181,7 @@ class UnlockedCollectionView(discord.ui.View):
       if not interaction.response.is_done():
         await interaction.response.defer()
       self.type_filter = "All"
+      self.status_filter = "Unlocked"
       self.game_filter = "All"
       self.page = 0
       self.cursor = 0
@@ -3159,6 +3196,42 @@ class UnlockedCollectionView(discord.ui.View):
 
     for b in (prev_btn, next_btn, detail_btn, reset_btn):
       self.add_item(b)
+
+  def _build_grid_file(self, chunk: list[dict]) -> discord.File | None:
+    if not chunk:
+      return None
+    tile_w, tile_h, cols = 190, 228, 4
+    rows = max(1, (len(chunk) + cols - 1) // cols)
+    canvas = Image.new("RGB", (cols * tile_w, rows * tile_h), (14, 16, 30))
+    draw = ImageDraw.Draw(canvas)
+    font = ImageFont.load_default()
+    rarity_colors = {"Common": (145,151,166), "Rare": (70,145,230), "Epic": (164,105,245), "Legendary": (242,157,72), "Mythic": (247,205,82)}
+    for idx, item in enumerate(chunk):
+      x, y = (idx % cols) * tile_w, (idx // cols) * tile_h
+      rarity = str(item.get("rarity") or "Common")
+      border = rarity_colors.get(rarity, rarity_colors["Common"])
+      draw.rounded_rectangle((x+6,y+6,x+tile_w-6,y+tile_h-6), radius=12, fill=(30,34,54), outline=border, width=3)
+      image_path, _ = self._resolve_entry_image(item)
+      if image_path and os.path.isfile(image_path):
+        try:
+          with Image.open(image_path) as source:
+            thumb = ImageOps.fit(source.convert("RGB"), (tile_w-28,154), method=Image.Resampling.LANCZOS)
+          canvas.paste(thumb, (x+14,y+14))
+        except Exception:
+          image_path = None
+      if not image_path:
+        draw.rectangle((x+14,y+14,x+tile_w-14,y+168), fill=(42,47,72))
+        draw.text((x+25,y+82), "ARTWORK PENDING", fill=(150,155,180), font=font)
+      name = str(item.get("name") or "Unknown")
+      if len(name) > 24: name = name[:21] + "..."
+      draw.text((x+14,y+176), name, fill=(245,244,255), font=font)
+      draw.text((x+14,y+194), f"{item.get('game','HSR')} • {rarity}", fill=border, font=font)
+      unlocked = bool(item.get("is_unlocked")) or re.sub(r"[^a-z0-9]", "", str(item.get("name") or "").lower()) in self.owned_names
+      draw.text((x+14,y+210), "UNLOCKED" if unlocked else "LOCKED", fill=(111,220,170) if unlocked else (165,169,190), font=font)
+    buffer = io.BytesIO()
+    canvas.save(buffer, format="JPEG", quality=86, optimize=True)
+    buffer.seek(0)
+    return discord.File(buffer, filename="astrix_collection_grid.jpg")
 
   def build_payload(self) -> tuple[discord.Embed, list[discord.File]]:
     items = self.get_filtered()
@@ -3176,6 +3249,7 @@ class UnlockedCollectionView(discord.ui.View):
       meta.append(f"Type: **{self.type_filter}**")
     if self.game_filter != "All":
       meta.append(f"Game: **{self.game_filter}**")
+    meta.append(f"Status: **{self.status_filter}**")
     meta.append(f"Page **`{self.page + 1}/{total_pages}`**")
 
     embed = discord.Embed(
@@ -3206,6 +3280,10 @@ class UnlockedCollectionView(discord.ui.View):
       )
 
     files: list[discord.File] = []
+    grid_file = self._build_grid_file(chunk)
+    if grid_file:
+      files.append(grid_file)
+      embed.set_image(url="attachment://astrix_collection_grid.jpg")
     if self.show_detail and chunk:
       cur = chunk[self.cursor]
       c_name = str(cur.get("name") or "Unknown")
@@ -3224,8 +3302,8 @@ class UnlockedCollectionView(discord.ui.View):
       if loc_img and os.path.isfile(loc_img):
         safe_f = re.sub(r"[^a-zA-Z0-9._-]", "_", os.path.basename(loc_img))
         files.append(discord.File(loc_img, filename=safe_f))
-        embed.set_image(url=f"attachment://{safe_f}")
+        embed.set_thumbnail(url=f"attachment://{safe_f}")
       elif remote_url:
-        embed.set_image(url=remote_url)
+        embed.set_thumbnail(url=remote_url)
 
     return embed, files

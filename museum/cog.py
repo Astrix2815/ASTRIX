@@ -1960,35 +1960,24 @@ class MuseumGame(commands.Cog):
     unlocked_arms = self.get_unlocked_armaments(player)
 
     unlocked_entries: list[dict] = []
-    for c_name in unlocked_chars:
-      info = pool.get(c_name) or {}
-      ent = index_by_slug.get(_norm_slug(c_name)) or {}
-      rarity = info.get("rarity") or ent.get("rarity") or "Common"
+    owned_norm = {_norm_slug(name) for name in (unlocked_chars + unlocked_arms)}
+    for name, info in pool.items():
+      section = str(info.get("section") or "Characters")
+      sec_low = section.strip().lower()
+      is_arm = sec_low in ARMAMENT_SECTIONS
+      is_char = sec_low == "characters" or _norm_slug(name) in CHARACTER_ALIASES
+      if not (is_arm or is_char):
+        continue
+      ent = index_by_slug.get(_norm_slug(name)) or {}
       game = info.get("game") or ent.get("game") or "HSR"
       unlocked_entries.append({
-          "name": c_name,
-          "game": game,
-          "section": "Characters",
-          "rarity": rarity,
-          "subtitle": ent.get("subtitle") or f"{game} Character",
-          "lore": ent.get("lore") or f"Unlocked character: {c_name}.",
+          "name": name, "game": game, "section": section,
+          "rarity": info.get("rarity") or ent.get("rarity") or "Common",
+          "subtitle": ent.get("subtitle") or f"{game} {section}",
+          "lore": ent.get("lore") or f"{section}: {name}.",
           "local_image": info.get("local_image") or ent.get("local_image"),
-      })
-
-    for w_name in unlocked_arms:
-      info = pool.get(w_name) or {}
-      ent = index_by_slug.get(_norm_slug(w_name)) or {}
-      rarity = info.get("rarity") or ent.get("rarity") or "Common"
-      game = info.get("game") or ent.get("game") or "HSR"
-      sec = info.get("section") or ent.get("section") or "Armaments"
-      unlocked_entries.append({
-          "name": w_name,
-          "game": game,
-          "section": sec,
-          "rarity": rarity,
-          "subtitle": ent.get("subtitle") or f"{game} {sec}",
-          "lore": ent.get("lore") or f"Unlocked armament: {w_name}.",
-          "local_image": info.get("local_image") or ent.get("local_image"),
+          "image_url": info.get("image_url") or ent.get("image_url"),
+          "is_unlocked": _norm_slug(name) in owned_norm,
       })
 
     if callable(UnlockedCollectionView):
