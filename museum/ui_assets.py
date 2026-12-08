@@ -17,7 +17,7 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSET_DIR = os.path.join(_ROOT, "assets", "ui")
 FONT_DIR = os.path.join(_ROOT, "assets", "fonts")
 _SIZE = (1200, 440)
-_ASSET_VERSION = "v7"
+_ASSET_VERSION = "v8-stitch"
 
 # Design tokens (from the ASTRIX Discord UI System).
 SURFACE = (11, 14, 20)
@@ -144,9 +144,7 @@ def _build_background(key: str, theme: tuple) -> Image.Image:
     draw.rounded_rectangle((28, 24, width - 28, height - 24), radius=22, outline=(*OUTLINE, 255), width=2)
 
     # Gradient accent line along the top edge (design: from-x via-y to-z).
-    for x in range(48, width - 48):
-        color = _gradient_color(stops, (x - 48) / (width - 96))
-        draw.line([(x, 25), (x, 28)], fill=(*color, 215))
+    gradient_bar(draw, width, 25, stops, height=4, inset=48)
 
     # Orbital geometry and diamond emblem on the right.
     draw.ellipse((915, 40, 1275, 400), outline=(*accent, 52), width=2)

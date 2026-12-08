@@ -44,6 +44,7 @@ def _reload_museum_modules():
       "museum.economy",
       "museum.abilities",
       "museum.catalog",
+      "museum.stitch_ui",
       "museum.ui_assets",
       "museum.views",
   ]
