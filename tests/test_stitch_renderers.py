@@ -11,11 +11,11 @@ class StitchRendererTests(unittest.TestCase):
         items = [
             {"name": f"Character {i}", "game": "HSR", "rarity": "Epic",
              "section": "Characters", "is_unlocked": i % 2 == 0}
-            for i in range(4)
+            for i in range(8)
         ]
         index = render_index_grid(items, "CHARACTERS", ["CATALOG 4", "RESULTS 4"],
                                   0, 1, lambda item: None)
-        unlock = render_unlock_grid(items, "Curator", ["OWNED 2", "CATALOG 4"],
+        unlock = render_unlock_grid(items[:6], "Curator", ["OWNED 2", "CATALOG 4"],
                                     0, 1, lambda item: None)
         museum = render_museum_gallery(
             {"museum_lv": 1, "displayed": ["Exhibit 1"]},
