@@ -20,6 +20,15 @@ from museum.config import (
 )
 from museum.catalog import get_canonical_character_rarity
 from PIL import Image, ImageDraw, ImageFont, ImageOps
+from museum.ui_assets import render_panel_image
+
+def _panel_discord_file(kind: str, headline: str, subtitle: str, metrics: list[str], width: int = 960, filename: str | None = None) -> tuple[discord.File, bytes]:
+  image = render_panel_image(kind, headline, subtitle, metrics, width=width)
+  buffer = io.BytesIO()
+  image.save(buffer, format="PNG", optimize=True)
+  payload = buffer.getvalue()
+  return discord.File(io.BytesIO(payload), filename=filename or f"astrix_{kind}.png"), payload
+
 
 GITHUB_OWNER_REPO = "chillchill1825-png/ASTRIX"
 GITHUB_BRANCH = "main"
@@ -1359,6 +1368,44 @@ class MuseumView(discord.ui.View):
       return False
     return True
 
+  def _build_museum_gallery(self, player: dict, displayed: list[str], pool: dict, max_slots: int, synergy: float) -> discord.File:
+    panel = render_panel_image("museum", f"{self.display_name.upper()}  /  CURATOR HALL", "Your rarest discoveries take the stage in the Multiverse Museum", [f"MUSEUM  LV.{player.get('museum_lv', 1)}", f"DISPLAYED  {len(displayed)}/{max_slots}", f"SYNERGY  x{synergy:.2f}", f"COINS  {int(player.get('coins', 0)):,}"], width=900)
+    card_w, card_h, cols = 300, 250, 3
+    rows = max(1, (len(displayed[:max_slots]) + cols - 1) // cols) if displayed else 0
+    canvas = Image.new("RGB", (900, panel.height + rows * card_h), (14, 13, 27))
+    canvas.paste(panel, (0, 0))
+    draw = ImageDraw.Draw(canvas)
+    font = ImageFont.load_default()
+    rarity_colors = {"Common": (145,151,166), "Rare": (70,145,230), "Epic": (164,105,245), "Legendary": (242,157,72), "Mythic": (247,205,82)}
+    for idx, name in enumerate(displayed[:max_slots]):
+      x, y = (idx % cols) * card_w, panel.height + (idx // cols) * card_h
+      info = pool.get(name, {})
+      rarity = str(info.get("rarity") or "Common")
+      accent = rarity_colors.get(rarity, rarity_colors["Common"])
+      draw.rounded_rectangle((x+10,y+10,x+card_w-10,y+card_h-10), radius=18, fill=(31,31,52), outline=accent, width=4)
+      image_path = info.get("local_image")
+      if not (image_path and os.path.isfile(image_path)):
+        image_path = _find_image_file_by_stems(name, str(info.get("game") or "HSR"))
+      if image_path and os.path.isfile(image_path):
+        try:
+          with Image.open(image_path) as source:
+            thumb = ImageOps.fit(source.convert("RGB"), (card_w-40,150), method=Image.Resampling.LANCZOS)
+          canvas.paste(thumb, (x+20,y+20))
+        except Exception:
+          image_path = None
+      if not image_path:
+        draw.rounded_rectangle((x+20,y+20,x+card_w-20,y+170), radius=10, fill=(44,45,70))
+        draw.text((x+72,y+88), "ARTWORK PENDING", fill=(165,170,194), font=font)
+      label = str(name)
+      if len(label) > 30: label = label[:27] + "..."
+      draw.text((x+20,y+182), label, fill=(246,245,255), font=font)
+      draw.text((x+20,y+205), f"{info.get('game', 'HSR')}  /  {rarity}", fill=accent, font=font)
+      draw.text((x+20,y+226), f"PEDESTAL  {idx+1}", fill=(169,176,202), font=font)
+    buffer = io.BytesIO()
+    canvas.save(buffer, format="JPEG", quality=88, optimize=True)
+    buffer.seek(0)
+    return discord.File(buffer, filename="astrix_museum_gallery.jpg")
+
   def build_payload(
       self, player: dict | None = None
   ) -> tuple[discord.Embed, list[discord.File]]:
@@ -1400,7 +1447,9 @@ class MuseumView(discord.ui.View):
           ),
           inline=False,
       )
-    return embed, []
+    gallery = self._build_museum_gallery(p, displayed, pool, max_slots, synergy)
+    embed.set_image(url="attachment://astrix_museum_gallery.jpg")
+    return embed, [gallery]
 
   @discord.ui.button(
       label="Auto Curate", style=discord.ButtonStyle.primary, emoji="✨"
@@ -2201,16 +2250,20 @@ class MuseumIndexView(discord.ui.View):
     return True
 
   def _build_index_grid(self, chunk: list[dict]) -> discord.File | None:
-    if not chunk:
-      return None
+    items = self.get_filtered()
+    tab_label = next((label for key, label, _ in self.CATEGORY_TABS if key == self.cat_key), self.cat_key.title())
+    total_pages = max(1, (len(items) + self.per_page - 1) // self.per_page)
+    panel = render_panel_image("index", f"{tab_label}  /  PAGE {self.page + 1} OF {total_pages}", "Search the archive • Select an entry below to inspect its details", [f"CATALOG  {len(self._category_items())}", f"RESULTS  {len(items)}", f"GAME  {self.game_filter}", f"RARITY  {self.tier_filter}"], width=760)
     tile_w, tile_h, cols = 190, 228, 4
-    rows = max(1, (len(chunk) + cols - 1) // cols)
-    canvas = Image.new("RGB", (cols * tile_w, rows * tile_h), (14, 16, 30))
+    rows = max(1, (len(chunk) + cols - 1) // cols) if chunk else 0
+    header_h = panel.height
+    canvas = Image.new("RGB", (cols * tile_w, header_h + rows * tile_h), (14, 16, 30))
+    canvas.paste(panel, (0, 0))
     draw = ImageDraw.Draw(canvas)
     font = ImageFont.load_default()
     rarity_colors = {"Common": (145,151,166), "Rare": (70,145,230), "Epic": (164,105,245), "Legendary": (242,157,72), "Mythic": (247,205,82)}
     for idx, item in enumerate(chunk):
-      x, y = (idx % cols) * tile_w, (idx // cols) * tile_h
+      x, y = (idx % cols) * tile_w, header_h + (idx // cols) * tile_h
       rarity = str(item.get("rarity") or "Common")
       border = rarity_colors.get(rarity, rarity_colors["Common"])
       draw.rounded_rectangle((x+6,y+6,x+tile_w-6,y+tile_h-6), radius=12, fill=(30,34,54), outline=border, width=3)
@@ -2235,9 +2288,9 @@ class MuseumIndexView(discord.ui.View):
       if len(section) > 25: section = section[:22] + "..."
       draw.text((x+14,y+210), section, fill=(175,180,202), font=font)
     buffer = io.BytesIO()
-    canvas.save(buffer, format="JPEG", quality=86, optimize=True)
+    canvas.save(buffer, format="JPEG", quality=88, optimize=True)
     buffer.seek(0)
-    return discord.File(buffer, filename="astrix_index_grid.jpg")
+    return discord.File(buffer, filename="astrix_index_codex.jpg")
 
   def build_payload(self) -> tuple[discord.Embed, list[discord.File]]:
     items = self.get_filtered()
@@ -3270,16 +3323,20 @@ class UnlockedCollectionView(discord.ui.View):
       self.add_item(b)
 
   def _build_grid_file(self, chunk: list[dict]) -> discord.File | None:
-    if not chunk:
-      return None
+    items = self.get_filtered()
+    total_pages = max(1, (len(items) + self.per_page - 1) // self.per_page)
+    pct = (len(self.unlocked_chars) + len(self.unlocked_arms)) / max(1, len(self.entries)) * 100
+    panel = render_panel_image("unlock", f"{self.target_user.display_name.upper()}  /  COLLECTION", "Your discoveries, missing entries and collection completion", [f"OWNED  {len(self.unlocked_chars) + len(self.unlocked_arms)}", f"CATALOG  {len(self.entries)}", f"COMPLETE  {pct:.1f}%", f"PAGE  {self.page + 1}/{total_pages}"], width=760)
     tile_w, tile_h, cols = 190, 228, 4
-    rows = max(1, (len(chunk) + cols - 1) // cols)
-    canvas = Image.new("RGB", (cols * tile_w, rows * tile_h), (14, 16, 30))
+    rows = max(1, (len(chunk) + cols - 1) // cols) if chunk else 0
+    header_h = panel.height
+    canvas = Image.new("RGB", (cols * tile_w, header_h + rows * tile_h), (14, 16, 30))
+    canvas.paste(panel, (0, 0))
     draw = ImageDraw.Draw(canvas)
     font = ImageFont.load_default()
     rarity_colors = {"Common": (145,151,166), "Rare": (70,145,230), "Epic": (164,105,245), "Legendary": (242,157,72), "Mythic": (247,205,82)}
     for idx, item in enumerate(chunk):
-      x, y = (idx % cols) * tile_w, (idx // cols) * tile_h
+      x, y = (idx % cols) * tile_w, header_h + (idx // cols) * tile_h
       rarity = str(item.get("rarity") or "Common")
       border = rarity_colors.get(rarity, rarity_colors["Common"])
       draw.rounded_rectangle((x+6,y+6,x+tile_w-6,y+tile_h-6), radius=12, fill=(30,34,54), outline=border, width=3)
@@ -3301,9 +3358,9 @@ class UnlockedCollectionView(discord.ui.View):
       unlocked = bool(item.get("is_unlocked")) or re.sub(r"[^a-z0-9]", "", str(item.get("name") or "").lower()) in self.owned_names
       draw.text((x+14,y+210), "UNLOCKED" if unlocked else "LOCKED", fill=(111,220,170) if unlocked else (165,169,190), font=font)
     buffer = io.BytesIO()
-    canvas.save(buffer, format="JPEG", quality=86, optimize=True)
+    canvas.save(buffer, format="JPEG", quality=88, optimize=True)
     buffer.seek(0)
-    return discord.File(buffer, filename="astrix_collection_grid.jpg")
+    return discord.File(buffer, filename="astrix_personal_collection.jpg")
 
   def build_payload(self) -> tuple[discord.Embed, list[discord.File]]:
     items = self.get_filtered()
@@ -3390,12 +3447,14 @@ class CuratorProfileView(discord.ui.View):
   def __init__(
       self, cog, requester_id: int | str, target_user,
       overview_embed: discord.Embed, entries: list[dict], player: dict,
+      overview_image: bytes | None = None,
   ):
     super().__init__(timeout=900)
     self.cog = cog
     self.requester_id = str(requester_id)
     self.target_user = target_user
     self.overview_embed = overview_embed
+    self.overview_image = overview_image
     self.entries = list(entries or [])
     self.player = dict(player or {})
     self.active_tab = "overview"
@@ -3422,7 +3481,8 @@ class CuratorProfileView(discord.ui.View):
         return await interaction.response.send_message("❌ Open your own profile to navigate this panel.", ephemeral=True)
       self.active_tab = "overview"
       self._rebuild_controls()
-      await interaction.response.edit_message(embed=self.overview_embed, attachments=[], view=self)
+      files = [discord.File(io.BytesIO(self.overview_image), filename="astrix_profile.png")] if self.overview_image else []
+      await interaction.response.edit_message(embed=self.overview_embed, attachments=files, view=self)
 
     async def _showcase(interaction: discord.Interaction):
       if not self._is_owner(interaction):
@@ -3490,6 +3550,9 @@ class CuratorProfileView(discord.ui.View):
     )
     embed.set_thumbnail(url=self.target_user.display_avatar.url)
     files: list[discord.File] = []
+    panel_file, _ = _panel_discord_file("profile", f"{self.target_user.display_name.upper()}  /  SHOWCASE", "A curated display of your most treasured discoveries", [f"FEATURED  {len(self.player.get('profile_showcase', []))}/3", "PERSONAL COLLECTION"], width=960, filename="astrix_showcase.png")
+    files.append(panel_file)
+    embed.set_image(url="attachment://astrix_showcase.png")
     if not featured:
       embed.add_field(
           name="No Featured Items",
