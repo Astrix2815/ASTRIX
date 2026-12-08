@@ -3581,7 +3581,7 @@ class UnlockedCollectionView(discord.ui.View):
          f"COMPLETION  {pct:.1f}%", f"PAGE  {self.page + 1}/{total_pages}"],
         width=1200,
     )
-    tile_w, tile_h, cols = 600, 390, 2
+    tile_w, tile_h, cols = 600, 430, 2
     rows = max(1, (len(chunk) + cols - 1) // cols) if chunk else 0
     header_h = panel.height
     canvas = Image.new("RGB", (1200, header_h + rows * tile_h), (12, 15, 29))
@@ -3607,7 +3607,7 @@ class UnlockedCollectionView(discord.ui.View):
           canvas.paste(thumb, (x+32,y+28))
         except Exception:
           image_path = None
-      text_x = x + 278
+      text_x = x + 310
       if not image_path:
         draw.text((text_x,y+100), "ARTWORK UNAVAILABLE", fill=(174,181,205), font=small_font)
       name = str(item.get("name") or "Unknown")
