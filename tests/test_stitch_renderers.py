@@ -40,7 +40,6 @@ class StitchRendererTests(unittest.TestCase):
         index = render_index_grid(
             [{"name": "Silver Wolf", "game": "HSR", "rarity": "Legendary"}],
             "CHARACTERS", ["CATALOG 1"], 0, 1, lambda item: None,
-            detail_item={"name": "Silver Wolf"},
         )
         self.assertEqual(index.size, (1200, 770))
 
