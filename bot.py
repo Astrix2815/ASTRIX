@@ -835,7 +835,6 @@ class HelpMenuView(discord.ui.View):
               "• Mix relics from different games to trigger **Multiverse"
               " Synergy** (**x1.25** for 2 games, **x1.50** for 3+ games) and"
               " click **⬆️ Upgrade (+1 Lv)** when you have enough Coins.\n"
-              "• Toggle `auto_upgrade`, `auto_curate` and other passes via `a shop toggle <item_id>`."
           ),
           inline=False,
       )
@@ -856,7 +855,6 @@ class HelpMenuView(discord.ui.View):
           name="5️⃣ Step 5: Pull Crates, Crack Geodes & Shop Upgrades",
           value=(
               "• Use `a pull 10` (default Coins), `a pull 50 shards`, or `a pull 50 coins`; `a summon` is an alias. Results sort Mythic → Common and support Game/Tier filters.\n"
-              
               "• Check `a event` for active **Geode Surges**, then run `a crack"
               " rough` / `astral` / `primordial` to appraise Geode Stones.\n"
               "• Visit `a shop` to buy permanent passes/buffs (`auto_curate`,"
