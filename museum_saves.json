@@ -1455,7 +1455,9 @@
     "expeditions_claimed": 7,
     "stones_cracked": 0,
     "pity": 1,
-    "team": [],
+    "team": [
+      "Silver Wolf Lv.999"
+    ],
     "stats": {
       "expeditions_claimed": 0,
       "gacha_pulls": 0,
