@@ -491,6 +491,12 @@ if "_find_image_file_by_stems" not in globals():
 
   def _find_image_file_by_stems(name: str, game: str = "HSR") -> str | None:
     slug = re.sub(r"[^a-z0-9]", "", (name or "").lower())
+    # Character variants such as "Silver Wolf LV.999" reuse the base
+    # character artwork when no dedicated variant image exists.
+    base_slug = re.sub(r"(?:lv|level)\d+$", "", slug)
+    slug_candidates = tuple(dict.fromkeys(
+        value for value in (slug, base_slug) if value
+    ))
     g_slug = re.sub(r"[^a-z0-9]", "", (game or "").lower())
     search_dirs = [
         f"assets/{g_slug}/character",
@@ -515,7 +521,8 @@ if "_find_image_file_by_stems" not in globals():
             "",
             os.path.splitext(os.path.basename(full_path))[0].lower(),
         )
-        if stem == slug or (slug and slug in stem):
+        if any(stem == candidate or candidate in stem
+               for candidate in slug_candidates):
           return full_path
     return None
 
