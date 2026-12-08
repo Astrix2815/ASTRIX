@@ -1,0 +1,50 @@
+"""Small, deterministic helpers for economy timers and streaks."""
+from datetime import date, datetime, timedelta
+
+
+def expedition_elapsed_hours(
+    started_at: str,
+    *,
+    max_hours: float,
+    minimum_seconds: int = 180,
+    now: datetime | None = None,
+) -> float | None:
+  """Return capped expedition duration, or None until its minimum duration.
+
+  Stored timestamps are currently local naive datetimes. Aware timestamps are
+  normalized against an aware current time when supplied.
+  """
+  try:
+    started = datetime.fromisoformat(str(started_at))
+    current = now or datetime.now(started.tzinfo)
+    if started.tzinfo is None and current.tzinfo is not None:
+      started = started.replace(tzinfo=current.tzinfo)
+    elif started.tzinfo is not None and current.tzinfo is None:
+      current = current.replace(tzinfo=started.tzinfo)
+    elapsed = (current - started).total_seconds()
+  except (TypeError, ValueError, OverflowError):
+    return None
+
+  if elapsed < minimum_seconds:
+    return None
+  return min(max(0.0, float(max_hours)), elapsed / 3600.0)
+
+
+def daily_streak_for_claim(
+    last_claim: str | None,
+    current_streak: int,
+    *,
+    today: date | None = None,
+) -> int:
+  """Increment only on consecutive calendar days; otherwise restart at one."""
+  today = today or date.today()
+  try:
+    previous = date.fromisoformat(str(last_claim))
+  except (TypeError, ValueError):
+    return 1
+
+  if previous == today:
+    return max(1, int(current_streak))
+  if previous == today - timedelta(days=1):
+    return max(0, int(current_streak)) + 1
+  return 1

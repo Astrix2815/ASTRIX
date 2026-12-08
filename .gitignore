@@ -12,3 +12,9 @@ venv/
 # runtime leftovers written by the bot
 *.tmp
 *.bak
+
+# ASTRIX runtime player data — never commit live saves
+museum_saves.json
+museum_saves.json.bak
+museum_saves.json.tmp
+data/

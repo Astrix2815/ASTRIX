@@ -122,3 +122,10 @@ def format_line(counters: dict[str, int], caps: dict[str, int]) -> str:
       if tier in caps
   ]
   return " • ".join(parts)
+
+
+def roll_bounds(min_tier: str, currency: str) -> tuple[str, str | None]:
+  """Coins Epic pity is exact; higher pity tiers retain priority."""
+  if currency == "coins" and min_tier == "Epic":
+    return "Epic", "Epic"
+  return min_tier, None

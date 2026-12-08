@@ -37,8 +37,7 @@ PULL_CONFIG = {
         "character_boost": 1.0,
         "armament_boost": 1.0,
         "pity_caps": {"Epic": 10, "Legendary": 50, "Mythic": 100},
-        # Soft pity: pull 80 = 3%, moi pull sau +3 diem % (pull 99 = 60%), pull 100 chac chan.
-        "soft_pity": {"tier": "Mythic", "start": 80, "step": 3.0},
+        # Coins keep the Mythic base rate at 1%; only hard Mythic pity applies.
     },
     "shards": {
         "single": 6,
@@ -132,7 +131,7 @@ SHOP_ITEMS = {
     "afk_radar": {
         "name": "AFK Expedition Radar",
         "emoji": "📡",
-        "cost": 25000,
+        "cost": 35,
         "category": "Pass",
         "toggleable": True,
         "consumable": False,
@@ -140,11 +139,12 @@ SHOP_ITEMS = {
             "Extends AFK expedition cap from **24h -> 36h** and boosts"
             " expedition Coin income by **+20%**."
         ),
+        "currency": "shards",
     },
     "luck_charm": {
         "name": "Astral Luck Charm",
         "emoji": "🍀",
-        "cost": 20000,
+        "cost": 30,
         "category": "Buff",
         "toggleable": True,
         "consumable": False,
@@ -152,11 +152,12 @@ SHOP_ITEMS = {
             "Grants **+15%** higher Rare+ drop weight and **+10%** full-item"
             " Geode crack chance."
         ),
+        "currency": "shards",
     },
     "vault_ledger": {
         "name": "Curator's Vault Ledger",
         "emoji": "📒",
-        "cost": 30000,
+        "cost": 40,
         "category": "Buff",
         "toggleable": True,
         "consumable": False,
@@ -164,11 +165,12 @@ SHOP_ITEMS = {
             "Boosts Museum passive income by **+20%** and increases duplicate"
             " Coin payouts."
         ),
+        "currency": "shards",
     },
     "auto_curate": {
         "name": "Auto-Curate Pedestals",
         "emoji": "🖼️",
-        "cost": 10000,
+        "cost": 25,
         "category": "Automation",
         "toggleable": True,
         "consumable": False,
@@ -176,11 +178,12 @@ SHOP_ITEMS = {
             "Automatically slots your highest-rarity completed relics into"
             " Museum display slots."
         ),
+        "currency": "shards",
     },
     "auto_upgrade": {
         "name": "Auto-Upgrade Engine",
         "emoji": "⚙️",
-        "cost": 35000,
+        "cost": 45,
         "category": "Automation",
         "toggleable": True,
         "consumable": False,
@@ -188,15 +191,17 @@ SHOP_ITEMS = {
             "Automatically upgrades Museum & Excavation levels when claiming"
             " expeditions if affordable."
         ),
+        "currency": "shards",
     },
     "celestial_frame": {
         "name": "Celestial Display Frame",
         "emoji": "✨",
-        "cost": 5000,
+        "cost": 15,
         "category": "Cosmetic",
         "toggleable": True,
         "consumable": False,
         "desc": "Adds an **Astral Frame** theme & golden glow to your Museum.",
+        "currency": "shards",
     },
     "fissure_beacon": {
         "name": "Fissure Beacon",
