@@ -1399,7 +1399,9 @@ class MuseumView(discord.ui.View):
   def _get_displayed(self, player: dict | None = None) -> list[str]:
     p = player or self.player
     pool = getattr(self.cog, "artifact_pool", {}) or {}
-    names = [x for x in (p.get("displayed") or []) if isinstance(x, str) and x in pool]
+    # Browse the full restored gallery; displayed entries are visually highlighted.
+    source = p.get("completed") or p.get("displayed") or []
+    names = [x for x in source if isinstance(x, str) and x in pool]
     query = self.search_query.casefold()
     if query:
       names = [name for name in names if query in name.casefold()]
@@ -1411,7 +1413,7 @@ class MuseumView(discord.ui.View):
         "museum", f"{self.display_name.upper()}  /  CURATOR HALL",
         "A FOUR-PIECE VIEW OF YOUR MULTIVERSE EXHIBITION",
         [f"MUSEUM  LV.{player.get('museum_lv', 1)}",
-         f"DISPLAYED  {len(player.get('displayed', []))}/{max_slots}",
+         f"ON DISPLAY  {len(player.get('displayed', []))}/{max_slots}",
          f"SYNERGY  x{synergy:.2f}",
          f"PAGE  {page + 1}"],
         width=1200,
@@ -1470,9 +1472,10 @@ class MuseumView(discord.ui.View):
       draw.rounded_rectangle((text_x,y+152,text_x+210,y+190), radius=10,
                              fill=(accent[0],accent[1],accent[2]))
       draw.text((text_x+12,y+162), rarity.upper(), fill=(15,18,29), font=meta_font)
-      draw.text((text_x,y+230), f"PEDESTAL  {page*self.PER_PAGE+slot+1:02d}",
-                fill=(185,193,216), font=small_font)
-      draw.text((text_x,y+264), "ASTRIX  /  MULTIVERSE ARCHIVE",
+      display_state = "ON DISPLAY" if name in set(player.get("displayed", [])) else "ARCHIVE"
+      draw.text((text_x,y+230), display_state,
+                fill=(207,183,255) if display_state == "ON DISPLAY" else (185,193,216), font=small_font)
+      draw.text((text_x,y+264), f"ENTRY  {page*self.PER_PAGE+slot+1:02d}  /  ASTRIX",
                 fill=(128,143,174), font=small_font)
     buffer = io.BytesIO()
     canvas.save(buffer, format="JPEG", quality=91, optimize=True)
@@ -1492,7 +1495,7 @@ class MuseumView(discord.ui.View):
     embed = discord.Embed(
         title=f"🏛️ {self.display_name}'s Multiverse Museum",
         description=(
-            f"**Lv.{p.get('museum_lv', 1)}**  •  **{len(displayed_all)}/{max_slots}** pedestals filled"
+            f"**Lv.{p.get('museum_lv', 1)}**  •  **{len(displayed_all)}/{max_slots}** entries on display"
             f"  •  **x{synergy:.2f}** collection synergy\n"
             f"Showing **{len(chunk)}** of **{len(names)}** matching displays"
             + (f" for `{self.search_query}`" if self.search_query else "")
@@ -1511,7 +1514,7 @@ class MuseumView(discord.ui.View):
       embed.add_field(name="Your exhibition is empty", value="Restore entries, then use **Auto Curate** to place them on display.", inline=False)
     gallery = self._build_museum_gallery(p, names, self.page, max_slots, synergy)
     embed.set_image(url="attachment://astrix_museum_exhibition.jpg")
-    embed.set_footer(text=f"Page {self.page + 1}/{pages}  •  Search only filters your displayed pedestals")
+    embed.set_footer(text=f"Page {self.page + 1}/{pages}  •  Search the full restored gallery • Highlighted entries are on display")
     return embed, [gallery]
 
   def _rebuild_controls(self):
