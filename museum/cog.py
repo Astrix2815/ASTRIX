@@ -28,9 +28,10 @@ from museum.config import (
     TIER_ORDER,
     TITLE_TO_ACH,
     VOTE_URL,
+    DIG_REST_HOURS,
 )
 from museum.storage import SaveStorage
-from museum.economy import daily_streak_for_claim, expedition_elapsed_hours
+from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments
 
 from museum.views import (
     AchievementsView,
@@ -1517,6 +1518,22 @@ class MuseumGame(commands.Cog):
         "time_left": f"{hrs}h {mins}m",
     }
 
+  def _get_dig_rest_left(self, player: dict) -> str | None:
+    until = player.get("_dig_rest_until")
+    if not until:
+      return None
+    try:
+      end = datetime.fromisoformat(str(until))
+    except (TypeError, ValueError):
+      return None
+    now = datetime.now(end.tzinfo)
+    if now >= end:
+      return None
+    rem = end - now
+    hrs, rem_sec = divmod(int(rem.total_seconds()), 3600)
+    mins, _ = divmod(rem_sec, 60)
+    return f"{hrs}h {mins}m"
+
   def _get_fissure_cooldown_left(self, data: dict) -> str | None:
     cd_str = data.get("_fissure_cooldown_until")
     if not cd_str:
@@ -2671,6 +2688,11 @@ class MuseumGame(commands.Cog):
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
     player["started"] = True
+    rest_left = self._get_dig_rest_left(player)
+    if rest_left:
+      return await ctx.send(
+          f"😴 Your crew is recovering after the last claim. Try `a dig` again in **{rest_left}**."
+      )
     if player.get("expedition_end") or player.get("dig_start"):
       return await ctx.send(
           "⛏️ Your expedition team is already digging! Use `a claim` to collect"
@@ -2717,6 +2739,7 @@ class MuseumGame(commands.Cog):
       )
     player["expedition_end"] = None
     player["dig_start"] = None
+    player["_dig_rest_until"] = (datetime.now() + timedelta(hours=DIG_REST_HOURS)).isoformat()
     player["expeditions_claimed"] = player.get("expeditions_claimed", 0) + 1
     self._add_quest_progress(player, "claim_expedition", 1)
     self._add_quest_progress(player, "dig_or_geode", 1)
@@ -3009,23 +3032,7 @@ class MuseumGame(commands.Cog):
     player["started"] = True
     await self._save_data(data)
 
-    c_tok = (count or "").strip().lower()
-    cur_tok = (currency or "").strip().lower()
-    if c_tok in ("shards", "shard", "astral_shards", "astral"):
-      cur_type = "shards"
-      roll_cnt = 1
-    else:
-      cur_type = (
-          "shards"
-          if cur_tok in ("shards", "shard", "astral_shards", "astral")
-          else "coins"
-      )
-      if c_tok.isdigit():
-        roll_cnt = max(1, min(100, int(c_tok)))
-      elif c_tok == "":
-        roll_cnt = 1
-      else:
-        roll_cnt = 1
+    roll_cnt, cur_type = parse_pull_arguments(count, currency)
 
     res = await self.run_supply_pull(
         uid, count=roll_cnt, data=data, currency=cur_type
