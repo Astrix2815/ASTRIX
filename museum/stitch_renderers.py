@@ -123,7 +123,7 @@ def _paste_full_art(canvas, art, box, bottom_align=True):
 def render_index_grid(items, title, metrics, page, total_pages, image_resolver,
                       detail_item=None, detail_resolver=None):
     """Eight-entry archive with readable side-by-side cards and an optional detail panel."""
-    width, height = 1200, 1090 if detail_item else 770
+    width, height = 1200, 1840 if detail_item else 770
     image = _base(width, height, "ARCHIVE INDEX", "MULTIVERSE CATALOG",
                   "Filter the archive • Choose an entry with the Discord controls below")
     draw = ImageDraw.Draw(image, "RGBA")
@@ -166,7 +166,7 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver,
         accent = RARITY.get(rarity, ui.ON_MUTED)
         draw.rounded_rectangle((x, y, x+card_w, y+card_h), radius=13,
                                fill=ui.SURFACE_LOW, outline=ui.OUTLINE, width=1)
-        art_box = (x+10, y+40, x+118, y+244)
+        art_box = (x+10, y+38, x+150, y+244)
         if not _paste_art(image, image_resolver(item), art_box):
             draw.rounded_rectangle(art_box, radius=9, fill=ui.SURFACE_SLOT,
                                    outline=(*accent, 110), width=1)
@@ -174,7 +174,7 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver,
         draw.rounded_rectangle((x+14, y+12, x+58, y+34), radius=6,
                                fill=ui.SURFACE_ELEVATED)
         _text(draw, (x+20, y+17), f"#{page*8+i+1:03d}", 10, ui.ON_MUTED, True, True)
-        tx = x+130
+        tx = x+162
         _text(draw, (tx, y+18), rarity.upper()[:12], 10, accent, True, True)
         name = _fit_text(draw, item.get("name", "Unknown"), _font(16, True),
                          card_w-142, 24)
@@ -198,40 +198,40 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver,
                                fill=ui.SURFACE_LOW, outline=ui.PRIMARY, width=2)
         _text(draw, (62, panel_top+18), "SELECTED CHARACTER  /  FULL DETAIL",
               12, ui.PRIMARY, True, True)
-        art_box = (62, panel_top+48, 382, height-52)
+        art_box = (250, panel_top+58, 950, panel_top+790)
         art_path = detail_resolver(detail_item) if callable(detail_resolver) else None
         if not _paste_art(image, art_path, art_box):
             draw.rounded_rectangle(art_box, radius=10, fill=ui.SURFACE_SLOT,
                                    outline=ui.OUTLINE, width=1)
             _text(draw, (128, panel_top+160), "ARTWORK UNAVAILABLE", 11,
                   ui.ON_SUBTLE, True, True)
-        tx = 410
+        tx = 72
         name = str(detail_item.get("name") or "Unknown")
         rarity = str(detail_item.get("rarity") or "Common")
         game = str(detail_item.get("game") or "HSR").upper()
         section = str(detail_item.get("section") or detail_item.get("subtitle") or "Archive")
-        _text(draw, (tx, panel_top+58), _fit_text(draw, name, _font(30, True), 700, 54),
+        _text(draw, (72, panel_top+866), _fit_text(draw, name, _font(30, True), 1050, 54),
               30, ui.ON_SURFACE, True)
-        _text(draw, (tx, panel_top+112), f"{game}  •  {rarity.upper()}  •  {section.upper()}",
-              13, RARITY.get(rarity, ui.SECONDARY), True, True)
+        _text(draw, (72, panel_top+910), f"{game}  •  {rarity.upper()}  •  {section.upper()}",
+              14, RARITY.get(rarity, ui.SECONDARY), True, True)
         lore = str(detail_item.get("lore") or detail_item.get("subtitle") or
                    "No additional description available.").strip()
         words, line, lines = lore.split(), "", []
         body_font = _font(17)
         for word in words:
             candidate = f"{line} {word}".strip()
-            if draw.textlength(candidate, font=body_font) <= 700:
+            if draw.textlength(candidate, font=body_font) <= 1040:
                 line = candidate
             else:
                 if line:
                     lines.append(line)
                 line = word
-            if len(lines) >= 5:
+            if len(lines) >= 7:
                 break
-        if line and len(lines) < 6:
+        if line and len(lines) < 8:
             lines.append(line)
         for j, line in enumerate(lines[:6]):
-            _text(draw, (tx, panel_top+158+j*29), line, 17, ui.ON_MUTED)
+            _text(draw, (72, panel_top+954+j*29), line, 17, ui.ON_MUTED)
         _text(draw, (tx, height-66), "Use the entry selector to switch the highlighted character.",
               11, ui.SECONDARY, True, True)
 
@@ -241,7 +241,7 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver,
 
 def render_unlock_grid(items, title, metrics, page, total_pages, image_resolver):
     """Six-card, three-column roster matching ASTRIX_STITCH_UI/unlock.html."""
-    width, height = 1200, 790
+    width, height = 1200, 850
     image = _base(width, height, "UNLOCKED COLLECTION",
                   f"{str(title or 'CURATOR').upper()}'S UNLOCKED ROSTER",
                   "Unlocked characters, armaments & shard restoration progress")
@@ -268,14 +268,14 @@ def render_unlock_grid(items, title, metrics, page, total_pages, image_resolver)
         owned = bool(item.get("is_unlocked"))
         draw.rounded_rectangle((x, y, x+card_w, y+card_h), radius=13,
                                fill=ui.SURFACE_LOW, outline=ui.OUTLINE, width=1)
-        art_box = (x+10, y+10, x+112, y+160)
+        art_box = (x+10, y+10, x+154, y+262)
         if not _paste_art(image, image_resolver(item), art_box):
             draw.rounded_rectangle(art_box, radius=9, fill=ui.SURFACE_SLOT,
                                    outline=(*accent, 120), width=1)
             _text(draw, (x+28, y+76), "UNIT ART", 10, ui.ON_SUBTLE, True, True)
         _text(draw, (x+12, y+12), f"LV.{int(item.get('level',80) or 80)}",
               9, accent, True, True)
-        tx = x+126
+        tx = x+214
         _text(draw, (tx, y+18), f"{str(item.get('game') or 'HSR').upper()} • {str(item.get('section') or 'CHARACTER').upper()[:14]}",
               10, ui.ON_MUTED, True, True)
         _text(draw, (tx, y+40), rarity.upper(), 11, accent, True, True)
@@ -298,7 +298,7 @@ def render_unlock_grid(items, title, metrics, page, total_pages, image_resolver)
 
 def render_museum_gallery(player, names, page, max_slots, synergy, pool, image_resolver):
     """Two-column exhibition hall with header KPIs and a compact active-games rail."""
-    width, height = 1200, 820
+    width, height = 1200, 900
     image = _base(width, height, "MULTIVERSE MUSEUM",
                   f"{str(player.get('museum_name') or 'CURATOR').upper()}'S EXHIBITION HALL",
                   "Multi-Game Synergy • Curate, display and upgrade your restored discoveries")
@@ -321,11 +321,11 @@ def render_museum_gallery(player, names, page, max_slots, synergy, pool, image_r
         info = pool.get(name, {}) or {}
         rarity = str(info.get("rarity") or "Common")
         accent = RARITY.get(rarity, ui.ON_MUTED)
-        art_box = (x+10, y+10, x+204, y+232)
+        art_box = (x+10, y+10, x+244, y+232)
         if not _paste_art(image, image_resolver(name, info), art_box):
             draw.rounded_rectangle(art_box, radius=10, fill=ui.SURFACE_SLOT)
             _text(draw, (x+48, y+112), "RELIC ART", 11, ui.ON_SUBTLE, True, True)
-        tx = x+218
+        tx = x+258
         _text(draw, (tx, y+26), f"EXHIBIT  {page*4+i+1:02d}", 10,
               ui.ON_SUBTLE, True, True)
         _text(draw, (tx, y+54), _fit_text(draw, name, _font(21, True), 294, 34),
@@ -362,17 +362,17 @@ def render_team_banner(entries, image_loader, team_buffs=None):
 
     for i in range(4):
         col, row = i % 2, i // 2
-        x, y = 38 + col*568, 212 + row*184
+        x, y = 38 + col*568, 212 + row*210
         entry = entries[i] if i < len(entries) else {"empty": True}
         selected = bool(entry.get("selected"))
         rarity = str(entry.get("rarity") or "Common")
         accent = ui.PRIMARY if selected else RARITY.get(rarity, ui.OUTLINE)
-        draw.rounded_rectangle((x, y, x+548, y+168), radius=14,
+        draw.rounded_rectangle((x, y, x+548, y+194), radius=14,
                                fill=ui.SURFACE_LOW, outline=accent,
                                width=3 if selected else 1)
         _text(draw, (x+14, y+10), f"SLOT 0{i+1}  •  {'SELECTED' if selected else 'ACTIVE'}",
               10, accent, True, True)
-        art_box = (x+12, y+34, x+172, y+156)
+        art_box = (x+12, y+34, x+222, y+182)
         if not entry.get("empty"):
             art = None
             try:
@@ -396,7 +396,7 @@ def render_team_banner(entries, image_loader, team_buffs=None):
                 else:
                     draw.rounded_rectangle(art_box, radius=9, fill=ui.SURFACE_SLOT,
                                            outline=ui.OUTLINE, width=1)
-            tx = x+188
+            tx = x+238
             _text(draw, (tx, y+40), _fit_text(draw, entry.get("name", "Unknown"),
                   _font(19, True), 335, 34), 19, ui.ON_SURFACE, True)
             _text(draw, (tx, y+72), f"{str(entry.get('game') or '—').upper()}  •  {rarity.upper()}",
@@ -536,19 +536,19 @@ def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, ac
         draw.rounded_rectangle((832, 405, 832+fill_w, 420), radius=7, fill=ui.SUCCESS)
 
     # Active team: 2x2 cards with full portraits on the left and readable captions on the right.
-    team_box = (36, 468, 1164, 790)
+    team_box = (36, 468, 1164, 870)
     panel(team_box)
     label(58, 488, "♧  ACTIVE TEAM LINEUP", ui.PRIMARY, 14)
     label(900, 490, f"{len(team)}/4 DEPLOYED", ui.SECONDARY, 11)
-    card_w, card_h, gap = 548, 112, 12
+    card_w, card_h, gap = 548, 142, 12
     for i in range(4):
         col, row = i % 2, i // 2
-        x, y = 56 + col*(card_w+gap), 526 + row*124
+        x, y = 56 + col*(card_w+gap), 526 + row*154
         member = team[i] if i < len(team) else None
         draw.rounded_rectangle((x, y, x+card_w, y+card_h), radius=12,
                                fill=ui.SURFACE_CARD, outline=ui.OUTLINE, width=1)
         label(x+12, y+8, f"SLOT 0{i+1}", ui.ON_MUTED, 8)
-        art_box = (x+12, y+28, x+154, y+104)
+        art_box = (x+12, y+30, x+202, y+132)
         if member:
             info = pool.get(member) or {}
             art_path = info.get("local_image") or find_image(member, info)
