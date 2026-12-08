@@ -856,7 +856,7 @@ class HelpMenuView(discord.ui.View):
       embed.add_field(
           name="5️⃣ Step 5: Pull Crates, Crack Geodes & Shop Upgrades",
           value=(
-              "• Use `a pull` / `a pull 10` (or `a pull shards` / `a pull 10"
+              "• Use `a pull 10` (default Coins), `a pull 50 shards`, or `a pull 50 coins` (or `a pull shards` / `a pull 10"
               " shards`) to roll with **Coins** or **Astral Shards**, filter"
               " by Game/Tier, and inspect item details.\n"
               "• Check `a event` for active **Geode Surges**, then run `a crack"
@@ -895,18 +895,18 @@ class HelpMenuView(discord.ui.View):
               "• `a unlock` / `a u` / `/unlock` — View unlocked characters &"
               " weapons and shard progress\n"
               "• `a start` / `/start` — Create profile & claim Starter Gift\n"
-              "• `a dig` / `/dig` — Start an expedition (up to 24h AFK)\n"
-              "• `a claim` / `/claim` — Collect Coins, fragments & Geode"
+              "• `a dig` / `a exc` / `/dig` — Start an expedition (up to 24h AFK)\n"
+              "• `a claim` / `a collect` / `/claim` — Collect Coins, fragments & Geode"
               " stones\n"
-              "• `a museum` / `/museum` — **Auto Curate**, **Upgrade (+1 Lv)**"
+              "• `a museum` / `a m` / `/museum` — **Auto Curate**, **Upgrade (+1 Lv)**"
               " & manage displays\n"
               "• `a team` / `/team` — Interactive slot/character/armament"
               " selector & banner (`set` / `equip` / `unequip` / `clear`)\n"
               "• `a team equip <char> | <arm>` / `a team unequip <char>` —"
               " Equip or remove an unlocked Armament\n"
-              "• `a shop` / `/shop` — Buy (`x1`/`x5`/`x10`), toggle or use"
+              "• `a shop` / `a store` / `/shop` — Buy (`x1`/`x5`/`x10`), toggle or use"
               " items (`fissure_beacon` has 6h cooldown)\n"
-              "• `a index [query]` / `/index` — Filter by tab/game/tier, search"
+              "• `a index` / `a dex` / `/index` — Filter by tab/game/tier, search"
               " by name & inspect details\n"
               "• `a progress` / `a pro` / `/progress` — Track restoration"
               " progress\n"
@@ -918,10 +918,10 @@ class HelpMenuView(discord.ui.View):
       embed.add_field(
           name="🪨 Pulls, Archaeological Events & Geode Stones",
           value=(
-              "• `a pull [1|10] [shards]` / `/pull` — Pull using **Coins** or"
+              "• `a pull [count] [coins|shards]` / `/pull` — Pull using **Coins** or"
               " **Astral Shards**, then filter by Game/Tier & toggle **View"
               " Detail**\n"
-              "• `a event` / `/event` — Check active Server Geode Event &"
+              "• `a event` / `a ev` / `/event` — Check active Server Geode Event &"
               " crack open **Rough / Astral / Primordial Geodes**\n"
               "• `a crack [rough|astral|primordial] [1|5]` / `/crack` —"
               " Appraise & crack Ancient Geode Stones for instant relics"
