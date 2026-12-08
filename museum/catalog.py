@@ -2139,59 +2139,81 @@ def _candidate_games(info: dict | None) -> list[str]:
   return ordered
 
 
-def find_local_character_art(name: str, info: dict | None = None) -> str | None:
-  root_dir = _project_root()
-  raw_name = (name or "").strip()
-  slug = re.sub(r"[^a-z0-9]", "", raw_name.lower())
+def _character_art_slug_candidates(name: str) -> list[str]:
+  """Build ordered filename keys for canonical names, aliases and level variants."""
+  slug = norm_key(name)
   if not slug:
-    return None
+    return []
 
+  # Strip only a trailing level marker; never alter the stored/display name.
+  base_slug = re.sub(r"(?:lv|level)\d+$", "", slug)
+  candidates: list[str] = []
+
+  def add(value: str) -> None:
+    value = norm_key(value)
+    if value and value not in candidates:
+      candidates.append(value)
+
+  add(slug)
+  add(base_slug)
+
+  # Resolve explicit short filenames (e.g. sw999.png) and their canonical art.
+  for current in tuple(candidates):
+    add(SLUG_ALIASES.get(current, ""))
+
+  # Include reverse aliases so either the short or canonical filename works.
+  for current in tuple(candidates):
+    for alias_key, canonical_slug in SLUG_ALIASES.items():
+      if norm_key(canonical_slug) == current:
+        add(alias_key)
+
+  # Display names may differ substantially from their actual asset stems.
+  for current in tuple(candidates):
+    for roster_slug, record in KNOWN_CHAR_DATA.items():
+      if record and norm_key(str(record[0])) == current:
+        add(roster_slug)
+
+  return candidates
+
+
+def find_local_character_art(name: str, info: dict | None = None) -> str | None:
+  """Resolve character art through one shared, case-insensitive asset index."""
   loc_img = info.get("local_image") if isinstance(info, dict) else None
   if loc_img and os.path.isfile(loc_img):
     return loc_img
 
+  candidates = _character_art_slug_candidates(name)
+  if not candidates:
+    return None
+
+  img_map = build_image_index()
   games_to_try = _candidate_games(info)
-  for g in games_to_try:
-    for base in (root_dir, os.getcwd()):
-      char_dir = os.path.join(base, "images", g, "character")
-      if os.path.isdir(char_dir):
-        for ext in SUPPORTED_IMAGE_EXTS:
-          direct = os.path.join(char_dir, f"{slug}{ext}")
-          if os.path.isfile(direct):
-            return direct
-        found = scan_dir_for_slug(
-            char_dir,
-            slug,
-            skip_dirs={"lightcone", "light_cones", "weapons", "armaments"},
-        )
-        if found:
+
+  # Prefer an exact variant file, then its canonical/base artwork.
+  for game in games_to_try:
+    game_key = game.upper()
+    for candidate in candidates:
+      for index_key in (f"{game_key}:character", game_key):
+        found = img_map.get((index_key, candidate))
+        if found and os.path.isfile(found):
           return found
 
-      for fallback_folder in (
-          os.path.join(base, "images", g),
-          os.path.join(base, g),
-      ):
-        found = scan_dir_for_slug(
-            fallback_folder,
-            slug,
-            skip_dirs={
-                "lightcone",
-                "light_cones",
-                "weapons",
-                "armaments",
-                "character",
-            },
-        )
-        if found:
-          return found
+  # Keep the broader catalog matcher as a fallback for older asset layouts.
+  for game in games_to_try:
+    for candidate in candidates:
+      found = find_local_image(img_map, game, candidate, folder_hint="character")
+      if found and os.path.isfile(found):
+        return found
 
+  # Support legacy cached artwork, including canonical aliases.
   cache_dir = "/tmp/astrix_char_cache"
   if os.path.isdir(cache_dir):
-    for g in games_to_try:
-      for ext in SUPPORTED_IMAGE_EXTS:
-        cached_path = os.path.join(cache_dir, f"{g}_{slug}{ext}")
-        if os.path.isfile(cached_path) and os.path.getsize(cached_path) > 0:
-          return cached_path
+    for game in games_to_try:
+      for candidate in candidates:
+        for ext in SUPPORTED_IMAGE_EXTS:
+          cached_path = os.path.join(cache_dir, f"{game}_{candidate}{ext}")
+          if os.path.isfile(cached_path) and os.path.getsize(cached_path) > 0:
+            return cached_path
 
   return None
 
@@ -2205,7 +2227,13 @@ def resolve_character_art_url(
     name: str, info: dict | None = None, cog=None
 ) -> str | None:
   if isinstance(info, dict) and info.get("image_url"):
-    return info["image_url"]
+    image_url = info["image_url"]
+    if isinstance(image_url, str) and image_url.startswith(("http://", "https://")):
+      return image_url
+
+  local_path = find_local_character_art(name, info)
+  if not local_path:
+    return None
 
   raw_base = (getattr(cog, "github_raw", "") or "").strip().rstrip("/")
   if not raw_base:
@@ -2213,17 +2241,13 @@ def resolve_character_art_url(
         f"https://raw.githubusercontent.com/{GITHUB_OWNER_REPO}/{GITHUB_BRANCH}"
     )
 
-  raw_name = (name or "").strip()
-  slug = re.sub(r"[^a-z0-9]", "", raw_name.lower())
-  if not slug:
+  try:
+    relative_path = os.path.relpath(local_path, _project_root()).replace(os.sep, "/")
+    if relative_path.startswith("../") or relative_path == "..":
+      return None
+    return f"{raw_base}/{quote(relative_path, safe='/')}"
+  except Exception:
     return None
-
-  game = (
-      (info.get("game") or "hsr").strip().lower()
-      if isinstance(info, dict)
-      else "hsr"
-  )
-  return f"{raw_base}/images/{game}/character/{quote(slug + '.png')}"
 
 
 def resolve_index_image_url(
