@@ -3889,9 +3889,14 @@ class MuseumHubView(discord.ui.View):
         if target_view is None or embed is None:
           raise ValueError("Unknown ASTRIX destination")
         target_view.message = interaction.message
-        await interaction.message.edit(
-            content=None, embed=embed, attachments=files, view=target_view
-        )
+        if isinstance(embed, list):
+          await interaction.message.edit(
+              content=None, embeds=embed, attachments=files, view=target_view
+          )
+        else:
+          await interaction.message.edit(
+              content=None, embed=embed, attachments=files, view=target_view
+          )
       except Exception as exc:
         await interaction.followup.send(
             f"Could not open that ASTRIX screen ({type(exc).__name__}). "
