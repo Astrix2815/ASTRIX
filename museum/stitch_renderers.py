@@ -266,7 +266,7 @@ def render_museum_gallery(player, names, page, max_slots, synergy, pool, image_r
           12, ui.SECONDARY, True, True)
     return image.convert("RGB")
 
-def render_team_banner(entries, image_loader):
+def render_team_banner(entries, image_loader, team_buffs=None):
     """Four-slot team lineup plus the compact buff summary from the Stitch design."""
     width, height = 1200, 760
     image = _base(width, height, "ACTIVE TEAM", "YOUR ACTIVE TEAM",
@@ -321,8 +321,13 @@ def render_team_banner(entries, image_loader):
         _text(draw, (x+14, top+276), _fit_text(draw, entry.get("armament") or "No Armament",
               _font(12, True), card_w-28, 28), 12, ui.ON_MUTED, True)
     # Lower stat strip mirrors the source HTML's Coin / Drop Luck / Synergy / Extra Drop.
-    labels = [("COIN BUFF", "—"), ("DROP LUCK", "—"),
-              ("TEAM SYNERGY", "—"), ("EXTRA DROP", "—")]
+    buffs = team_buffs or {}
+    labels = [
+        ("COIN BUFF", f"+{float(buffs.get('coin_mult', 0) or 0)*100:.1f}%"),
+        ("DROP LUCK", f"+{float(buffs.get('luck_mult', 0) or 0)*100:.1f}%"),
+        ("TEAM SYNERGY", f"+{float(buffs.get('synergy_flat', 0) or 0):.2f}×"),
+        ("EXTRA DROP", f"+{int(buffs.get('extra_drop', 0) or 0)}"),
+    ]
     for i, (label, value) in enumerate(labels):
         x = 38+i*284
         draw.rounded_rectangle((x, 565, x+270, 632), radius=11,
