@@ -1,0 +1,189 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <title>ASTRIX — Multiverse Museum Banner</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        surface: '#0B0E14',
+        'surface-low': '#111622',
+        'surface-card': '#161C2C',
+        'surface-elevated': '#1E263B',
+        'surface-slot': '#0D111A',
+        outline: '#273149',
+        'outline-subtle': '#1D2538',
+        primary: '#E6B85C',
+        'primary-dim': 'rgba(230, 184, 92, 0.14)',
+        secondary: '#5CE1E6',
+        'secondary-dim': 'rgba(92, 225, 230, 0.12)',
+        'on-surface': '#F1F5F9',
+        'on-muted': '#94A3B8',
+        'on-subtle': '#8A99B0',
+        'rarity-mythic': '#F5C451',
+        'rarity-legendary': '#F28C52',
+        'rarity-epic': '#A78BFA',
+        'rarity-rare': '#60A5FA',
+        'status-ok': '#34D399',
+      },
+      fontFamily: {
+        display: ['"Space Grotesk"', 'sans-serif'],
+        body: ['"Plus Jakarta Sans"', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'monospace'],
+      },
+    },
+  },
+};
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .bg-astral-grid {
+      background-image: radial-gradient(rgba(230, 184, 92, 0.08) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased m-0 p-0">
+  <div class="w-[1040px] bg-surface bg-astral-grid p-6 relative overflow-hidden">
+    <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-secondary via-primary to-secondary opacity-80"></div>
+
+    <!-- Header: Exhibition Hall Identity + 3 Core KPIs -->
+    <header class="flex items-center justify-between gap-6 pb-5 border-b border-outline-subtle">
+      <div class="flex flex-col gap-1.5">
+        <div class="flex items-center gap-2">
+          <span class="font-mono text-[11px] uppercase tracking-widest text-primary">ASTRIX // Multiverse Museum</span>
+          <span class="px-2 py-0.5 rounded bg-secondary-dim border border-secondary/30 text-secondary font-mono text-[11px] font-semibold">AUTO CURATE: ON</span>
+          <span class="px-2 py-0.5 rounded bg-primary-dim border border-primary/30 text-primary font-mono text-[11px] font-semibold">UPGRADE (+1 LV)</span>
+        </div>
+        <h1 class="font-display text-3xl font-bold tracking-tight text-on-surface">Silver&#39;s Exhibition Hall</h1>
+        <p class="text-xs text-on-muted">Multi-Game Synergy: <span class="text-on-surface font-medium">×1.25</span> (2 games) • <span class="text-secondary font-medium">×1.50</span> (3+ games) + <span class="text-primary font-medium">0.10× Team</span></p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2.5 shrink-0">
+        <div class="bg-surface-card border border-outline rounded-xl px-4 py-2.5">
+          <div class="font-mono text-[10px] text-on-muted uppercase">Museum Lv</div>
+          <div class="font-display text-xl font-bold text-on-surface tabular-nums">Lv. 100</div>
+        </div>
+        <div class="bg-surface-card border border-outline rounded-xl px-4 py-2.5">
+          <div class="font-mono text-[10px] text-on-muted uppercase">On Display</div>
+          <div class="font-display text-xl font-bold text-primary tabular-nums">102 / 102</div>
+        </div>
+        <div class="bg-surface-card border border-outline rounded-xl px-4 py-2.5">
+          <div class="font-mono text-[10px] text-on-muted uppercase">Total Synergy</div>
+          <div class="font-display text-xl font-bold text-secondary tabular-nums">×1.60</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main 2x2 Exhibition Pedestals (Empty Relic Art Frames + Sample Stats) -->
+    <section id="pedestal-grid" class="grid grid-cols-2 gap-4 py-5"></section>
+
+    <!-- Bottom Gallery Bar: Synergy Tags + Interactive Page Navigation -->
+    <footer class="bg-surface-low border border-outline-subtle rounded-2xl px-4 py-3 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-2.5">
+        <span class="material-symbols-outlined text-secondary text-lg">auto_awesome</span>
+        <span class="text-xs font-medium text-on-surface">Active Games:</span>
+        <div class="flex items-center gap-1.5 font-mono text-[11px]">
+          <span class="px-2 py-0.5 rounded bg-surface-card border border-outline text-on-surface">WuWa</span>
+          <span class="px-2 py-0.5 rounded bg-surface-card border border-outline text-on-surface">HSR</span>
+          <span class="px-2 py-0.5 rounded bg-surface-card border border-outline text-on-surface">ZZZ</span>
+          <span class="px-2 py-0.5 rounded bg-surface-card border border-outline text-on-surface">GI</span>
+          <span class="px-2 py-0.5 rounded bg-surface-card border border-outline text-on-surface">AE</span>
+        </div>
+        <span class="font-mono text-xs text-on-muted tabular-nums ml-2">Showing <strong id="showing-range" class="text-on-surface">1–4</strong> of <strong class="text-on-surface">1,295</strong></span>
+      </div>
+
+      <!-- Pagination Controls -->
+      <div class="flex items-center gap-2">
+        <button id="btn-prev" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-surface-card border border-outline text-xs font-mono text-on-muted hover:text-on-surface hover:border-primary/50 transition-colors cursor-pointer">
+          <span class="material-symbols-outlined text-sm">chevron_left</span>
+          Prev
+        </button>
+        <div class="px-3.5 py-1.5 rounded-lg bg-surface-elevated border border-outline font-mono text-xs font-semibold text-on-surface tabular-nums">
+          Page <span id="page-num" class="text-primary">1</span> / 26
+        </div>
+        <button id="btn-next" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-surface-card border border-outline text-xs font-mono text-on-surface hover:border-primary/50 transition-colors cursor-pointer">
+          Next
+          <span class="material-symbols-outlined text-sm">chevron_right</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const pages = [
+      [
+        { slot: '#01', name: 'Acheron', game: 'HSR • Character', rarity: 'MYTHIC', badgeClass: 'bg-rarity-mythic/15 border-rarity-mythic/40 text-rarity-mythic', borderClass: 'border-rarity-mythic/40', income: '+18.5% Coin/hr', lv: 'Lv. 100' },
+        { slot: '#02', name: 'Jinhsi', game: 'WuWa • Character', rarity: 'MYTHIC', badgeClass: 'bg-rarity-mythic/15 border-rarity-mythic/40 text-rarity-mythic', borderClass: 'border-rarity-mythic/40', income: '+17.5% Coin/hr', lv: 'Lv. 100' },
+        { slot: '#03', name: 'Miyabi', game: 'ZZZ • Character', rarity: 'LEGENDARY', badgeClass: 'bg-rarity-legendary/15 border-rarity-legendary/40 text-rarity-legendary', borderClass: 'border-rarity-legendary/40', income: '+15.0% Coin/hr', lv: 'Lv. 100' },
+        { slot: '#04', name: 'Zhongli', game: 'GI • Character', rarity: 'MYTHIC', badgeClass: 'bg-rarity-mythic/15 border-rarity-mythic/40 text-rarity-mythic', borderClass: 'border-rarity-mythic/40', income: '+19.0% Coin/hr', lv: 'Lv. 100' },
+      ],
+      [
+        { slot: '#05', name: 'Laevatain', game: 'AE • Character', rarity: 'MYTHIC', badgeClass: 'bg-rarity-mythic/15 border-rarity-mythic/40 text-rarity-mythic', borderClass: 'border-rarity-mythic/40', income: '+18.0% Coin/hr', lv: 'Lv. 100' },
+        { slot: '#06', name: 'Aglaea', game: 'HSR • Character', rarity: 'EPIC', badgeClass: 'bg-rarity-epic/15 border-rarity-epic/40 text-rarity-epic', borderClass: 'border-rarity-epic/40', income: '+11.0% Coin/hr', lv: 'Lv. 100' },
+        { slot: '#07', name: 'Changli', game: 'WuWa • Character', rarity: 'LEGENDARY', badgeClass: 'bg-rarity-legendary/15 border-rarity-legendary/40 text-rarity-legendary', borderClass: 'border-rarity-legendary/40', income: '+14.5% Coin/hr', lv: 'Lv. 100' },
+        { slot: '#08', name: 'Shenhe', game: 'GI • Character', rarity: 'EPIC', badgeClass: 'bg-rarity-epic/15 border-rarity-epic/40 text-rarity-epic', borderClass: 'border-rarity-epic/40', income: '+10.5% Coin/hr', lv: 'Lv. 100' },
+      ]
+    ];
+
+    let currentPage = 0;
+
+    function renderPage(idx) {
+      const items = pages[idx];
+      const grid = document.getElementById('pedestal-grid');
+      grid.innerHTML = items.map(item => `
+        <div class="bg-surface-low border border-outline rounded-2xl p-3.5 flex items-stretch gap-4">
+          <div class="w-32 h-36 rounded-xl bg-surface-slot border-2 border-dashed ${item.borderClass} flex flex-col items-center justify-center relative shrink-0">
+            <span class="absolute top-1.5 left-2 font-mono text-[10px] text-on-subtle">${item.slot}</span>
+            <span class="material-symbols-outlined text-on-subtle/60 text-3xl">crop_original</span>
+            <span class="font-mono text-[10px] text-on-subtle mt-1">RELIC ART</span>
+          </div>
+          <div class="flex-1 flex flex-col justify-between py-0.5 min-w-0">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-[11px] text-on-muted truncate">${item.game}</span>
+                <span class="px-2 py-0.5 rounded border font-mono text-[10px] font-bold shrink-0 ${item.badgeClass}">${item.rarity}</span>
+              </div>
+              <h3 class="font-display text-xl font-bold text-on-surface truncate mt-1">${item.name}</h3>
+              <div class="inline-flex items-center gap-1 font-mono text-[11px] text-status-ok mt-1">
+                <span class="material-symbols-outlined text-xs">verified</span>
+                3/3 Restored
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-outline-subtle font-mono text-xs tabular-nums">
+              <div>
+                <div class="text-[10px] text-on-subtle">PASSIVE</div>
+                <div class="text-primary font-semibold">${item.income}</div>
+              </div>
+              <div>
+                <div class="text-[10px] text-on-subtle">PEDESTAL</div>
+                <div class="text-on-surface font-semibold">${item.lv}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('page-num').textContent = String(idx + 1);
+      const start = idx * 4 + 1;
+      const end = start + 3;
+      document.getElementById('showing-range').textContent = `${start}–${end}`;
+    }
+
+    document.getElementById('btn-prev').addEventListener('click', () => {
+      currentPage = (currentPage - 1 + pages.length) % pages.length;
+      renderPage(currentPage);
+    });
+
+    document.getElementById('btn-next').addEventListener('click', () => {
+      currentPage = (currentPage + 1) % pages.length;
+      renderPage(currentPage);
+    });
+
+    renderPage(0);
+  </script>
+
+
+</body></html>

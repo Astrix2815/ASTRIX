@@ -1,0 +1,233 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <title>ASTRIX — Multiverse Index Banner</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        surface: '#0B0E14',
+        'surface-low': '#111622',
+        'surface-card': '#161C2C',
+        'surface-elevated': '#1E263B',
+        'surface-slot': '#0D111A',
+        outline: '#273149',
+        'outline-subtle': '#1D2538',
+        primary: '#E6B85C',
+        'primary-dim': 'rgba(230, 184, 92, 0.14)',
+        secondary: '#5CE1E6',
+        'secondary-dim': 'rgba(92, 225, 230, 0.12)',
+        'on-surface': '#F1F5F9',
+        'on-muted': '#94A3B8',
+        'on-subtle': '#8A99B0',
+        'rarity-mythic': '#F5C451',
+        'rarity-legendary': '#F28C52',
+        'rarity-epic': '#A78BFA',
+        'rarity-rare': '#60A5FA',
+        'status-ok': '#34D399',
+      },
+      fontFamily: {
+        display: ['"Space Grotesk"', 'sans-serif'],
+        body: ['"Plus Jakarta Sans"', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'monospace'],
+      },
+    },
+  },
+};
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .bg-astral-grid {
+      background-image: radial-gradient(rgba(92, 225, 230, 0.07) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased m-0 p-0">
+  <div class="w-[1040px] bg-surface bg-astral-grid p-6 relative overflow-hidden">
+    <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-secondary via-rarity-epic to-primary opacity-80"></div>
+
+    <!-- Header -->
+    <header class="flex items-center justify-between gap-6 pb-4 border-b border-outline-subtle">
+      <div class="flex flex-col gap-1">
+        <div class="flex items-center gap-2.5">
+          <span class="font-mono text-[11px] uppercase tracking-widest text-secondary">ASTRIX // Archive Index</span>
+          <span class="px-2 py-0.5 rounded bg-surface-elevated border border-outline text-on-muted font-mono text-[11px]">FILTER: ALL GAMES • ALL TIERS</span>
+        </div>
+        <h1 class="font-display text-3xl font-bold tracking-tight text-on-surface">Multiverse Catalog</h1>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div class="bg-surface-card border border-outline rounded-xl px-4 py-2 text-right">
+          <div class="font-mono text-[10px] text-on-muted uppercase">Discovered</div>
+          <div class="font-display text-xl font-bold text-status-ok tabular-nums">1,295 / 1,295</div>
+        </div>
+        <div class="bg-surface-card border border-outline rounded-xl px-4 py-2 text-right">
+          <div class="font-mono text-[10px] text-on-muted uppercase">Page</div>
+          <div class="font-display text-xl font-bold text-on-surface tabular-nums">1 / 162</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Tab / Game / Tier Filter Bar -->
+    <div class="flex items-center justify-between gap-4 py-3.5 border-b border-outline-subtle">
+      <div class="flex items-center gap-1.5">
+        <span class="px-2.5 py-1 rounded-lg bg-primary-dim border border-primary/30 font-mono text-xs text-primary font-semibold">Tab: All</span>
+        <span class="px-2 py-1 rounded-lg bg-surface-card border border-outline font-mono text-[11px] text-on-surface tabular-nums">WuWa <strong class="text-primary">260</strong></span>
+        <span class="px-2 py-1 rounded-lg bg-surface-card border border-outline font-mono text-[11px] text-on-surface tabular-nums">HSR <strong class="text-secondary">285</strong></span>
+        <span class="px-2 py-1 rounded-lg bg-surface-card border border-outline font-mono text-[11px] text-on-surface tabular-nums">ZZZ <strong class="text-rarity-epic">240</strong></span>
+        <span class="px-2 py-1 rounded-lg bg-surface-card border border-outline font-mono text-[11px] text-on-surface tabular-nums">GI <strong class="text-rarity-legendary">310</strong></span>
+        <span class="px-2 py-1 rounded-lg bg-surface-card border border-outline font-mono text-[11px] text-on-surface tabular-nums">AE <strong class="text-status-ok">200</strong></span>
+      </div>
+      <div class="flex items-center gap-2.5 font-mono text-[11px] tabular-nums">
+        <span class="flex items-center gap-1 text-rarity-mythic"><span class="w-2 h-2 rounded-full bg-rarity-mythic"></span>Mythic 48</span>
+        <span class="flex items-center gap-1 text-rarity-legendary"><span class="w-2 h-2 rounded-full bg-rarity-legendary"></span>Legend 184</span>
+        <span class="flex items-center gap-1 text-rarity-epic"><span class="w-2 h-2 rounded-full bg-rarity-epic"></span>Epic 410</span>
+        <span class="flex items-center gap-1 text-rarity-rare"><span class="w-2 h-2 rounded-full bg-rarity-rare"></span>Rare 653</span>
+      </div>
+    </div>
+
+    <!-- 4x2 Catalog Grid (Empty Thumbnail Slots + Sample Data) -->
+    <section class="grid grid-cols-4 gap-3 pt-4">
+      <!-- Entry 1 -->
+      <div class="bg-surface-low border border-outline rounded-xl p-2.5 flex flex-col gap-2">
+        <div class="h-24 rounded-lg bg-surface-slot border border-dashed border-rarity-mythic/40 flex flex-col items-center justify-center relative">
+          <span class="absolute top-1.5 left-2 font-mono text-[10px] text-on-subtle">#001</span>
+          <span class="absolute top-1.5 right-2 font-mono text-[10px] text-rarity-mythic font-semibold">MYTHIC</span>
+          <span class="material-symbols-outlined text-on-subtle/60 text-2xl">image_search</span>
+          <span class="font-mono text-[10px] text-on-subtle">PORTRAIT</span>
+        </div>
+        <div>
+          <div class="font-display text-sm font-bold text-on-surface truncate">Acheron</div>
+          <div class="flex items-center justify-between font-mono text-[11px] text-on-muted mt-0.5 tabular-nums">
+            <span>HSR</span>
+            <span class="text-status-ok">3/3 Frags</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Entry 2 -->
+      <div class="bg-surface-low border border-outline rounded-xl p-2.5 flex flex-col gap-2">
+        <div class="h-24 rounded-lg bg-surface-slot border border-dashed border-rarity-mythic/40 flex flex-col items-center justify-center relative">
+          <span class="absolute top-1.5 left-2 font-mono text-[10px] text-on-subtle">#002</span>
+          <span class="absolute top-1.5 right-2 font-mono text-[10px] text-rarity-mythic font-semibold">MYTHIC</span>
+          <span class="material-symbols-outlined text-on-subtle/60 text-2xl">image_search</span>
+          <span class="font-mono text-[10px] text-on-subtle">PORTRAIT</span>
+        </div>
+        <div>
+          <div class="font-display text-sm font-bold text-on-surface truncate">Jinhsi</div>
+          <div class="flex items-center justify-between font-mono text-[11px] text-on-muted mt-0.5 tabular-nums">
+            <span>WuWa</span>
+            <span class="text-status-ok">3/3 Frags</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Entry 3 -->
+      <div class="bg-surface-low border border-outline rounded-xl p-2.5 flex flex-col gap-2">
+        <div class="h-24 rounded-lg bg-surface-slot border border-dashed border-rarity-legendary/40 flex flex-col items-center justify-center relative">
+          <span class="absolute top-1.5 left-2 font-mono text-[10px] text-on-subtle">#003</span>
+          <span class="absolute top-1.5 right-2 font-mono text-[10px] text-rarity-legendary font-semibold">LEGEND</span>
+          <span class="material-symbols-outlined text-on-subtle/60 text-2xl">image_search</span>
+          <span class="font-mono text-[10px] text-on-subtle">PORTRAIT</span>
+        </div>
+        <div>
+          <div class="font-display text-sm font-bold text-on-surface truncate">Changli</div>
+          <div class="flex items-center justify-between font-mono text-[11px] text-on-muted mt-0.5 tabular-nums">
+            <span>WuWa</span>
+            <span class="text-status-ok">3/3 Frags</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Entry 4 -->
+      <div class="bg-surface-low border border-outline rounded-xl p-2.5 flex flex-col gap-2">
+        <div class="h-24 rounded-lg bg-surface-slot border border-dashed border-rarity-mythic/40 flex flex-col items-center justify-center relative">
+          <span class="absolute top-1.5 left-2 font-mono text-[10px] text-on-subtle">#004</span>
+          <span class="absolute top-1.5 right-2 font-mono text-[10px] text-rarity-mythic font-semibold">MYTHIC</span>
+          <span class="material-symbols-outlined text-on-subtle/60 text-2xl">image_search</span>
+          <span class="font-mono text-[10px] text-on-subtle">PORTRAIT</span>
+        </div>
+        <div>
+          <div class="font-display text-sm font-bold text-on-surface truncate">Laevatain</div>
+          <div class="flex items-center justify-between font-mono text-[11px] text-on-muted mt-0.5 tabular-nums">
+            <span>AE</span>
+            <span class="text-status-ok">3/3 Frags</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Entry 5 -->
+      <div class="bg-surface-low border border-outline rounded-xl p-2.5 flex flex-col gap-2">
+        <div class="h-24 rounded-lg bg-surface-slot border border-dashed border-rarity-mythic/40 flex flex-col items-center justify-center relative">
+          <span class="absolute top-1.5 left-2 font-mono text-[10px] text-on-subtle">#005</span>
+          <span class="absolute top-1.5 right-2 font-mono text-[10px] text-rarity-mythic font-semibold">MYTHIC</span>
+          <span class="material-symbols-outlined text-on-subtle/60 text-2xl">image_search</span>
+          <span class="font-mono text-[10px] text-on-subtle">PORTRAIT</span>
+        </div>
+        <div>
+          <div class="font-display text-sm font-bold text-on-surface truncate">Zhongli</div>
+          <div class="flex items-center justify-between font-mono text-[11px] text-on-muted mt-0.5 tabular-nums">
+            <span>GI</span>
+            <span class="text-status-ok">3/3 Frags</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Entry 6 -->
+      <div class="bg-surface-low border border-outline rounded-xl p-2.5 flex flex-col gap-2">
+        <div class="h-24 rounded-lg bg-surface-slot border border-dashed border-rarity-legendary/40 flex flex-col items-center justify-center relative">
+          <span class="absolute top-1.5 left-2 font-mono text-[10px] text-on-subtle">#006</span>
+          <span class="absolute top-1.5 right-2 font-mono text-[10px] text-rarity-legendary font-semibold">LEGEND</span>
+          <span class="material-symbols-outlined text-on-subtle/60 text-2xl">image_search</span>
+          <span class="font-mono text-[10px] text-on-subtle">PORTRAIT</span>
+        </div>
+        <div>
+          <div class="font-display text-sm font-bold text-on-surface truncate">Shenhe</div>
+          <div class="flex items-center justify-between font-mono text-[11px] text-on-muted mt-0.5 tabular-nums">
+            <span>GI</span>
+            <span class="text-primary">2/3 Frags</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Entry 7 -->
+      <div class="bg-surface-low border border-outline rounded-xl p-2.5 flex flex-col gap-2">
+        <div class="h-24 rounded-lg bg-surface-slot border border-dashed border-rarity-epic/40 flex flex-col items-center justify-center relative">
+          <span class="absolute top-1.5 left-2 font-mono text-[10px] text-on-subtle">#007</span>
+          <span class="absolute top-1.5 right-2 font-mono text-[10px] text-rarity-epic font-semibold">EPIC</span>
+          <span class="material-symbols-outlined text-on-subtle/60 text-2xl">image_search</span>
+          <span class="font-mono text-[10px] text-on-subtle">PORTRAIT</span>
+        </div>
+        <div>
+          <div class="font-display text-sm font-bold text-on-surface truncate">Miyabi</div>
+          <div class="flex items-center justify-between font-mono text-[11px] text-on-muted mt-0.5 tabular-nums">
+            <span>ZZZ</span>
+            <span class="text-status-ok">3/3 Frags</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Entry 8 -->
+      <div class="bg-surface-low border border-outline rounded-xl p-2.5 flex flex-col gap-2">
+        <div class="h-24 rounded-lg bg-surface-slot border border-dashed border-rarity-rare/40 flex flex-col items-center justify-center relative">
+          <span class="absolute top-1.5 left-2 font-mono text-[10px] text-on-subtle">#008</span>
+          <span class="absolute top-1.5 right-2 font-mono text-[10px] text-rarity-rare font-semibold">RARE</span>
+          <span class="material-symbols-outlined text-on-subtle/60 text-2xl">image_search</span>
+          <span class="font-mono text-[10px] text-on-subtle">PORTRAIT</span>
+        </div>
+        <div>
+          <div class="font-display text-sm font-bold text-on-surface truncate">Endministrator</div>
+          <div class="flex items-center justify-between font-mono text-[11px] text-on-muted mt-0.5 tabular-nums">
+            <span>AE</span>
+            <span class="text-on-subtle">1/3 Frags</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+
+</body></html>
