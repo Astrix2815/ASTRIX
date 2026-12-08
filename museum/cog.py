@@ -1385,6 +1385,7 @@ class MuseumGame(commands.Cog):
 
     if unlocked_any:
       self._auto_curate_displays(player)
+    auto_logs = self._run_auto_upgrade(player)
     notes = self._evaluate_achievements(player)
     await self._save_data(data)
 
@@ -1406,6 +1407,8 @@ class MuseumGame(commands.Cog):
         f"**x{pull_count}** (-{cost:,} {unit_name}) • Pity: {pity_line}"
     ]
     summary_lines.extend(results)
+    if auto_logs:
+      summary_lines.extend(auto_logs)
     if notes:
       summary_lines.extend(notes)
 
@@ -2029,6 +2032,8 @@ class MuseumGame(commands.Cog):
           )
       dq["claimed"] = list(claimed)
       if newly_claimed:
+        auto_logs = self._run_auto_upgrade(player)
+        newly_claimed.extend(auto_logs)
         self._evaluate_achievements(player)
         await self._save_data(data)
 
@@ -3218,6 +3223,7 @@ class MuseumGame(commands.Cog):
 
     if unlocked_any:
       self._auto_curate_displays(player)
+    auto_logs = self._run_auto_upgrade(player)
     notes = self._evaluate_achievements(player)
     await self._save_data(data)
 
@@ -3226,6 +3232,8 @@ class MuseumGame(commands.Cog):
         color=discord.Color.gold(),
     )
     safe_add_fields(embed, "🎲 Appraisal Results", lines)
+    if auto_logs:
+      safe_add_fields(embed, "⚙️ Auto-Pass Actions", auto_logs)
     if notes:
       safe_add_fields(embed, "🏆 Unlocked", notes)
 
@@ -3377,12 +3385,13 @@ class MuseumGame(commands.Cog):
     daily_table = (300, 350, 400, 450, 500, 600, 1000)
     reward = daily_table[(cur_streak - 1) % len(daily_table)]
     player["coins"] += reward
+    auto_logs = self._run_auto_upgrade(player)
     notes = self._evaluate_achievements(player)
     await self._save_data(data)
     await ctx.send(
         f"📅 **Daily Check-In (Streak: {cur_streak} days)!** Claimed"
         f" **+{reward:,} Coins**.\n"
-        + ("\n".join(notes) if notes else "")
+        + ("\n".join(auto_logs + notes) if auto_logs or notes else "")
     )
 
   @commands.hybrid_command(
