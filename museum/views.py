@@ -4056,8 +4056,12 @@ class MuseumHubView(discord.ui.View):
                 "local_image": info.get("local_image"),
                 "image_url": info.get("image_url"),
             })
+          avatar_bytes = await asyncio.to_thread(
+              _fetch_remote_bytes, str(interaction.user.display_avatar.url)
+          )
           target_view = CuratorProfileView(
-              self.cog, self.uid, interaction.user, embed, entries, player
+              self.cog, self.uid, interaction.user, embed, entries, player,
+              avatar_bytes=avatar_bytes,
           )
           target_view.add_accessible_summary(embed)
           dashboard = target_view._render_profile_dashboard()
