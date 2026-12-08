@@ -3679,7 +3679,7 @@ class CuratorProfileView(discord.ui.View):
   def __init__(
       self, cog, requester_id: int | str, target_user,
       overview_embed: discord.Embed, entries: list[dict], player: dict,
-      overview_image: bytes | None = None,
+      overview_image: bytes | None = None, avatar_bytes: bytes | None = None,
   ):
     super().__init__(timeout=900)
     self.cog = cog
@@ -3687,6 +3687,7 @@ class CuratorProfileView(discord.ui.View):
     self.target_user = target_user
     self.overview_embed = overview_embed
     self.overview_image = overview_image
+    self.avatar_bytes = avatar_bytes
     self.entries = list(entries or [])
     self.player = dict(player or {})
     self.active_tab = "overview"
@@ -3761,7 +3762,7 @@ class CuratorProfileView(discord.ui.View):
     avatar_x, avatar_y = (width-avatar_size)//2, 190
     draw.ellipse((avatar_x-8, avatar_y-8, avatar_x+avatar_size+8, avatar_y+avatar_size+8),
                  fill=(31, 29, 57), outline=accent, width=5)
-    avatar_bytes = _fetch_remote_bytes(str(getattr(self.target_user.display_avatar, "url", "")))
+    avatar_bytes = self.avatar_bytes
     if avatar_bytes:
       try:
         with Image.open(io.BytesIO(avatar_bytes)) as avatar_src:
