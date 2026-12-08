@@ -1,6 +1,6 @@
 import unittest
 
-from museum.abilities import compute_team_loadout_buffs
+from museum.abilities import compute_team_loadout_buffs, get_character_ability
 from museum.views import _normalize_team_slots, _team_banner_cache_signature
 
 
@@ -28,6 +28,10 @@ class TeamViewLogicTests(unittest.TestCase):
     )
     self.assertEqual(_normalize_team_slots([]), ["", "", "", ""])
 
+  def test_display_name_resolves_to_variant_ability(self):
+    ability = get_character_ability("Silver Wolf Lv.999")
+    self.assertEqual(ability["name"], "Lv.999 Root Access")
+
   def test_display_name_armament_key_contributes_to_loadout(self):
     result = compute_team_loadout_buffs(
         ["Silver Wolf Lv.999"],
@@ -36,7 +40,7 @@ class TeamViewLogicTests(unittest.TestCase):
     self.assertTrue(result["slots"][0]["loadout"]["equipped"])
     self.assertEqual(
         result["slots"][0]["loadout"]["label"],
-        "Lv.999 Root Access",
+        "Signature (Moderate Gap)",
     )
 
 
