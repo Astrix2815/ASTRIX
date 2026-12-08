@@ -1921,16 +1921,25 @@ class _IndexNameSearchModal(discord.ui.Modal, title="Search Museum Index by Name
       self.query_input.default = index_view.search_query
 
   async def on_submit(self, interaction: discord.Interaction):
-    await interaction.response.defer()
-    self.index_view.search_query = self.query_input.value.strip()
-    self.index_view.page = 0
-    self.index_view.cursor = 0
-    self.index_view.show_detail = True
-    self.index_view._rebuild_controls()
-    emb, fls = await asyncio.to_thread(self.index_view.build_payload)
-    await interaction.message.edit(
-        embed=emb, attachments=fls, view=self.index_view
-    )
+    view = self.index_view
+    if not await view._check_owner(interaction):
+      return
+    view.search_query = self.query_input.value.strip()
+    view.page = 0
+    view.cursor = 0
+    view.show_detail = True
+    view._rebuild_controls()
+    emb, fls = await asyncio.to_thread(view.build_payload)
+    message = getattr(view, "message", None) or getattr(interaction, "message", None)
+    if message is None:
+      return await interaction.response.send_message(
+          "I couldn't reconnect this search to its original Index panel. Please run /index again.",
+          ephemeral=True,
+      )
+    if not interaction.response.is_done():
+      await interaction.response.defer()
+    await message.edit(embed=emb, attachments=fls, view=view)
+    view.message = message
 
 
 class MuseumIndexView(discord.ui.View):
@@ -3191,14 +3200,27 @@ class _UnlockNameSearchModal(discord.ui.Modal, title="Search Collection"):
       self.query_input.default = collection_view.search_query
 
   async def on_submit(self, interaction: discord.Interaction):
-    if str(interaction.user.id) != self.collection_view.requester_id:
-      return await interaction.response.send_message("❌ Only the command requester can search this collection.", ephemeral=True)
-    self.collection_view.search_query = self.query_input.value.strip()
-    self.collection_view.page = 0
-    self.collection_view.cursor = 0
-    self.collection_view._rebuild_controls()
-    embed, files = await asyncio.to_thread(self.collection_view.build_payload)
-    await interaction.response.edit_message(embed=embed, attachments=files, view=self.collection_view)
+    view = self.collection_view
+    if str(interaction.user.id) != view.requester_id:
+      return await interaction.response.send_message(
+          "❌ Only the command requester can search this collection.",
+          ephemeral=True,
+      )
+    view.search_query = self.query_input.value.strip()
+    view.page = 0
+    view.cursor = 0
+    view._rebuild_controls()
+    embed, files = await asyncio.to_thread(view.build_payload)
+    message = getattr(view, "message", None) or getattr(interaction, "message", None)
+    if message is None:
+      return await interaction.response.send_message(
+          "I couldn't reconnect this search to its original Collection panel. Please run /unlock again.",
+          ephemeral=True,
+      )
+    if not interaction.response.is_done():
+      await interaction.response.defer()
+    await message.edit(embed=embed, attachments=files, view=view)
+    view.message = message
 
 
 class UnlockedCollectionView(discord.ui.View):
@@ -4136,6 +4158,7 @@ class MuseumHubView(discord.ui.View):
 
         if target_view is None or embed is None:
           raise ValueError("Unknown ASTRIX destination")
+        target_view.message = interaction.message
         await interaction.message.edit(
             content=None, embed=embed, attachments=files, view=target_view
         )
