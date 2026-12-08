@@ -1520,7 +1520,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 507643,
+    "coins": 503863,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
@@ -1606,7 +1606,7 @@
       "Oathsworn Eye": 1,
       "Khravengger": 1,
       "Tribbie": 1,
-      "Riot Suppressor Mark VI": 1,
+      "Riot Suppressor Mark VI": 2,
       "Puffer Electro": 2,
       "Hunter's Path": 1,
       "Compound Bow": 1,
@@ -1655,7 +1655,6 @@
       "Iuno": 2,
       "Cruising in the Stellar Sea": 1,
       "Hormone Punk": 1,
-      "EndlessCollapse": 2,
       "Ibis Piercer": 2,
       "Cashflow Supervision": 1,
       "SpectralTrigger": 1,
@@ -1864,7 +1863,6 @@
       "AetherStrike": 1,
       "The Stringless": 1,
       "Zhao": 1,
-      "Vortex Vanquisher": 2,
       "Aventurine • Waveflair": 2,
       "time-waits-for-no-one-full": 2,
       "brigand's calling": 1,
@@ -1921,7 +1919,7 @@
       "the-birth-of-the-self-full": 1,
       "flickers-in-the-mist": 1,
       "Victory In a Blink": 1,
-      "WildfireMark": 1,
+      "WildfireMark": 2,
       "Slice of Time": 1,
       "Seer's Jade Ledger": 1,
       "Cyno": 1,
@@ -1938,7 +1936,10 @@
       "Hamayumi": 1,
       "Makhaira Aquamarine": 1,
       "Flower-Wreathed Feathers": 1,
-      "Holiday Thermae Escapade": 1
+      "Holiday Thermae Escapade": 1,
+      "Dahlia": 1,
+      "Peak Patrol Song": 1,
+      "Tidebreaking Courage": 1
     },
     "completed": [
       "Into the Unreachable Veil",
@@ -2065,7 +2066,9 @@
       "Long Road Leads Home",
       "RomanceinFarewell",
       "Kagura's Verity",
-      "Moonlight Lullaby"
+      "Moonlight Lullaby",
+      "Vortex Vanquisher",
+      "EndlessCollapse"
     ],
     "displayed": [
       "Into the Unreachable Veil",
@@ -2113,7 +2116,7 @@
     "dig_start": null,
     "expeditions_claimed": 2,
     "stones_cracked": 3,
-    "pity": 2,
+    "pity": 6,
     "streak": 1,
     "daily_streak": 1,
     "last_daily": "2026-12-07",
@@ -2133,7 +2136,7 @@
       "progress": {
         "claim_expedition": 1,
         "dig_or_geode": 2,
-        "astral_pulls": 300
+        "astral_pulls": 310
       },
       "claimed": [
         "claim_expedition"
