@@ -50,9 +50,9 @@ class CharacterArtworkResolutionTests(unittest.TestCase):
 
   def test_level_variants_fall_back_to_base_character_art(self):
     cases = {
-        "Silver Wolf LV.999": "silverwolf.jpg",
-        "SilverWolfLV999": "silverwolf.jpg",
-        "Silver Wolf Level999": "silverwolf.jpg",
+        "Silver Wolf LV.999": "sw999.png",
+        "SilverWolfLV999": "sw999.png",
+        "Silver Wolf Level999": "sw999.png",
         "sw999": "sw999.png",
     }
     for name, expected_filename in cases.items():
@@ -75,7 +75,7 @@ class CharacterArtworkResolutionTests(unittest.TestCase):
   def test_fallback_url_uses_real_filename_and_extension(self):
     url = catalog.resolve_character_art_url("Silver Wolf LV.999", {"game": "HSR"})
     self.assertIsNotNone(url)
-    self.assertTrue(url.lower().endswith("/images/hsr/character/silverwolf.jpg"))
+    self.assertTrue(url.lower().endswith("/images/hsr/character/sw999.png"))
     self.assertNotIn("silverwolflv999.png", url.lower())
 
 
