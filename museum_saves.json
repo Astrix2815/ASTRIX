@@ -1,10 +1,10 @@
 {
   "918815309547307009": {
-    "coins": 55521996,
+    "coins": 55506695,
     "museum_lv": 102,
     "dig_lv": 100,
-    "dig_start": "2026-12-08T14:07:58.978851",
-    "expedition_end": "2026-12-08T14:07:58.978851",
+    "dig_start": "2026-12-08T14:12:55.030092",
+    "expedition_end": "2026-12-08T14:12:55.030092",
     "started": true,
     "last_daily": "2026-12-08",
     "daily_streak": 3,
@@ -1416,7 +1416,7 @@
       "Cipher"
     ],
     "stones": {
-      "rough": 50,
+      "rough": 51,
       "astral": 50,
       "primordial": 50
     },
@@ -1440,23 +1440,23 @@
       "fissure_beacon": 10
     },
     "achievements": [
-      "novice_curator",
-      "first_restoration",
-      "collector_10",
-      "collector_30",
-      "legendary_owner",
-      "mythic_owner",
-      "mythic_5",
-      "synergy_master",
-      "expedition_10",
       "streak_7",
+      "first_restoration",
+      "mythic_owner",
+      "collector_10",
       "tycoon_10k",
-      "geode_breaker"
+      "legendary_owner",
+      "synergy_master",
+      "geode_breaker",
+      "novice_curator",
+      "collector_30",
+      "mythic_5",
+      "expedition_10"
     ],
     "equipped_title": "Mythic Chosen",
-    "expeditions_claimed": 7,
+    "expeditions_claimed": 8,
     "stones_cracked": 0,
-    "pity": 1,
+    "pity": 4,
     "team": [
       "Silver Wolf Lv.999",
       "Qingxiao",
@@ -1469,21 +1469,21 @@
       "pity_epic": 0
     },
     "equipped_armaments": {},
-    "astral_shards": 9999402,
+    "astral_shards": 9999404,
     "daily_quests": {
       "date": "2026-12-08",
       "progress": {
-        "claim_expedition": 4,
-        "dig_or_geode": 4,
-        "astral_pulls": 54
+        "claim_expedition": 5,
+        "dig_or_geode": 5,
+        "astral_pulls": 105
       },
       "claimed": []
     },
     "profile_showcase": [],
     "pity_tiers": {
-      "Epic": 1,
-      "Legendary": 1,
-      "Mythic": 1
+      "Epic": 4,
+      "Legendary": 29,
+      "Mythic": 52
     }
   },
   "1363471714691977227": {
