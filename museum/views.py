@@ -1,3 +1,1938 @@
+import asyncio
+from datetime import datetime, timedelta
+import hashlib
+import io
+import json
+import os
+import random
+import re
+import time
+from urllib.parse import quote
+from urllib.request import Request, urlopen
+import discord
+from museum.config import (
+    ACHIEVEMENTS,
+    GEODE_STONES,
+    PULL_CONFIG,
+    SHOP_ITEMS,
+    TIER_CONFIG,
+    TIER_ORDER,
+)
+from museum.catalog import get_canonical_character_rarity
+from PIL import Image, ImageDraw, ImageFont, ImageOps
+from museum.ui_assets import render_panel_image
+
+def _panel_discord_file(kind: str, headline: str, subtitle: str, metrics: list[str], width: int = 960, filename: str | None = None) -> tuple[discord.File, bytes]:
+  image = render_panel_image(kind, headline, subtitle, metrics, width=width)
+  buffer = io.BytesIO()
+  image.save(buffer, format="PNG", optimize=True)
+  payload = buffer.getvalue()
+  return discord.File(io.BytesIO(payload), filename=filename or f"astrix_{kind}.png"), payload
+
+
+GITHUB_OWNER_REPO = "chillchill1825-png/ASTRIX"
+GITHUB_BRANCH = "main"
+
+try:
+  from museum.abilities import (
+      compute_team_loadout_buffs as _compute_team_loadout_buffs,
+      evaluate_slot_loadout as _evaluate_slot_loadout,
+      format_character_display_name as _format_character_display_name,
+      get_character_ability as _get_character_ability,
+  )
+except Exception:
+  _compute_team_loadout_buffs = None
+  _evaluate_slot_loadout = None
+  _format_character_display_name = None
+  _get_character_ability = None
+
+DEFAULT_FALLBACK_CHARACTERS = [
+    "Sunday",
+    "Robin",
+    "Saber",
+    "Firefly",
+    "Silver Wolf",
+    "Jing Yuan",
+    "Hu Tao",
+    "The Herta",
+]
+
+SUPPORTED_GAMES = ["HSR", "GI", "WUWA", "ZZZ", "AE"]
+
+ARMAMENT_SECTIONS = frozenset({
+    "armaments",
+    "weapons",
+    "light cones",
+    "lightcones",
+    "w-engines",
+    "wengines",
+    "signature",
+    "signatures",
+})
+
+RELIC_CURIO_SECTIONS = frozenset({
+    "relics",
+    "relic",
+    "curios",
+    "curio",
+    "artifacts",
+    "artifact",
+    "curios & relics",
+    "relics & curios",
+})
+
+_REMOTE_IMG_BYTES_CACHE: dict[str, bytes] = {}
+_REMOTE_IMG_FAIL_CACHE: set[str] = set()
+_ART_WALK_CACHE: dict[str, tuple[float, list[str]]] = {}
+_ART_WALK_TTL = 30.0
+_AUTO_TIER_CACHE: dict[str, str] = {}
+_AUTO_TIER_FILE = os.path.join("data", "auto_assigned_tiers.json")
+
+
+def _load_persisted_tiers() -> dict[str, str]:
+  global _AUTO_TIER_CACHE
+  if _AUTO_TIER_CACHE:
+    return _AUTO_TIER_CACHE
+  if os.path.isfile(_AUTO_TIER_FILE):
+    try:
+      with open(_AUTO_TIER_FILE, "r", encoding="utf-8") as f:
+        loaded = json.load(f)
+      if isinstance(loaded, dict):
+        _AUTO_TIER_CACHE = {
+            str(k): str(v) for k, v in loaded.items() if isinstance(v, str)
+        }
+    except Exception:
+      pass
+  return _AUTO_TIER_CACHE
+
+
+def _save_persisted_tiers() -> None:
+  try:
+    os.makedirs(os.path.dirname(_AUTO_TIER_FILE), exist_ok=True)
+    with open(_AUTO_TIER_FILE, "w", encoding="utf-8") as f:
+      json.dump(_AUTO_TIER_CACHE, f, ensure_ascii=False, indent=2)
+  except Exception:
+    pass
+
+
+def _get_tier_weight_map() -> dict[str, float]:
+  default_weights = {
+      "Mythic": 0.1,
+      "Legendary": 2.9,
+      "Epic": 12.0,
+      "Rare": 25.0,
+      "Uncommon": 25.0,
+      "Common": 35.0,
+  }
+  order = (
+      list(TIER_ORDER)
+      if TIER_ORDER
+      else ["Mythic", "Legendary", "Epic", "Rare", "Uncommon", "Common"]
+  )
+  weights: dict[str, float] = {}
+  for t in order:
+    w = TIER_CONFIG.get(t, {}).get("weight")
+    if w is not None:
+      try:
+        weights[t] = max(0.0, float(w))
+        continue
+      except Exception:
+        pass
+    weights[t] = default_weights.get(t, 5.0)
+  return weights
+
+
+def assign_auto_tier(
+    key: str,
+    existing_rarity: str | None = None,
+    force_reroll: bool = False,
+) -> str:
+  valid_tiers = set(TIER_CONFIG.keys()) | {
+      "Mythic",
+      "Legendary",
+      "Epic",
+      "Rare",
+      "Uncommon",
+      "Common",
+  }
+  # "Common" is a valid catalog value, not a signal to reroll.
+  if (
+      not force_reroll
+      and existing_rarity
+      and existing_rarity in valid_tiers
+  ):
+    return existing_rarity
+
+  tiers_store = _load_persisted_tiers()
+  norm_key = re.sub(r"[^a-z0-9_]+", "_", (key or "").strip().lower()).strip("_")
+  if not force_reroll and norm_key and norm_key in tiers_store:
+    cached_t = tiers_store[norm_key]
+    if cached_t in valid_tiers:
+      return cached_t
+
+  w_map = _get_tier_weight_map()
+  candidates = list(w_map.keys())
+  weights = [max(0.0, w_map[t]) for t in candidates]
+  if sum(weights) <= 0:
+    chosen = "Common"
+  else:
+    seed_val = int(
+        hashlib.md5(f"{norm_key}:{time.time_ns()}".encode("utf-8")).hexdigest(),
+        16,
+    )
+    rng = random.Random(seed_val)
+    chosen = rng.choices(candidates, weights=weights, k=1)[0]
+
+  if norm_key:
+    tiers_store[norm_key] = chosen
+    _save_persisted_tiers()
+  return chosen
+
+
+def _prettify_stem_name(stem: str) -> str:
+  cleaned = re.sub(r"[-_]+", " ", (stem or "").strip())
+  cleaned = re.sub(r"\s+", " ", cleaned).strip()
+  if not cleaned:
+    return "Unknown"
+  return " ".join(w.capitalize() if w.islower() else w for w in cleaned.split(" "))
+
+
+def safe_add_fields(
+    embed: discord.Embed,
+    title: str,
+    lines: list[str],
+    inline: bool = False,
+):
+  if not lines:
+    embed.add_field(name=title, value="*None*", inline=inline)
+    return
+
+  chunks = []
+  cur = ""
+  for line in lines:
+    line_str = str(line)
+    if len(line_str) > 1000:
+      line_str = line_str[:997] + "..."
+    candidate = f"{cur}\n{line_str}" if cur else line_str
+    if len(candidate) > 1020:
+      chunks.append(cur)
+      cur = line_str
+    else:
+      cur = candidate
+  if cur:
+    chunks.append(cur)
+
+  for idx, chunk in enumerate(chunks):
+    field_name = title if idx == 0 else f"{title} (cont. {idx + 1})"
+    embed.add_field(name=field_name, value=chunk, inline=inline)
+
+
+def _load_pil_font(size: int, bold: bool = False):
+  candidates = []
+  if bold:
+    candidates.extend([
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        "C:/Windows/Fonts/arialbd.ttf",
+        "C:/Windows/Fonts/segoeuib.ttf",
+    ])
+  else:
+    candidates.extend([
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+        "C:/Windows/Fonts/arial.ttf",
+        "C:/Windows/Fonts/segoeui.ttf",
+    ])
+  for path in candidates:
+    if os.path.isfile(path):
+      try:
+        return ImageFont.truetype(path, size=size)
+      except Exception:
+        pass
+  return ImageFont.load_default()
+
+
+def _wrap_text_to_width(
+    draw, text: str, font, max_w: int, max_lines: int = 4
+) -> list[str]:
+  txt = " ".join((text or "").split()).strip()
+  if not txt or max_lines <= 0:
+    return []
+
+  words = txt.split(" ")
+  lines: list[str] = []
+  cur = ""
+  truncated = False
+
+  for w in words:
+    trial = f"{cur} {w}".strip() if cur else w
+    box = draw.textbbox((0, 0), trial, font=font)
+    if (box[2] - box[0]) <= max_w:
+      cur = trial
+    else:
+      if cur:
+        lines.append(cur)
+        if len(lines) >= max_lines:
+          truncated = True
+          break
+        cur = w
+      else:
+        clipped = w
+        while clipped:
+          c_box = draw.textbbox((0, 0), clipped + "…", font=font)
+          if (c_box[2] - c_box[0]) <= max_w or len(clipped) <= 1:
+            break
+          clipped = clipped[:-1]
+        lines.append(clipped + ("…" if len(w) > 1 else ""))
+        if len(lines) >= max_lines:
+          truncated = True
+          cur = ""
+          break
+        cur = ""
+
+  if not truncated and cur:
+    lines.append(cur)
+
+  if len(lines) > max_lines:
+    lines = lines[:max_lines]
+    truncated = True
+
+  if truncated and lines:
+    last = lines[-1].rstrip("…")
+    while last:
+      t_box = draw.textbbox((0, 0), last + "…", font=font)
+      if (t_box[2] - t_box[0]) <= max_w or len(last) <= 1:
+        break
+      last = last[:-1]
+    lines[-1] = (last + "…") if last else "…"
+
+  return lines
+
+
+def _fetch_remote_bytes(url: str) -> bytes | None:
+  if not url or not url.startswith(("http://", "https://")):
+    return None
+  if url in _REMOTE_IMG_BYTES_CACHE:
+    return _REMOTE_IMG_BYTES_CACHE[url]
+  if url in _REMOTE_IMG_FAIL_CACHE:
+    return None
+  try:
+    req = Request(url, headers={"User-Agent": "ASTRIX-Bot/1.0"})
+    with urlopen(req, timeout=0.5) as resp:
+      if resp.status == 200:
+        data = resp.read()
+        if data:
+          if len(_REMOTE_IMG_BYTES_CACHE) >= 64:
+            _REMOTE_IMG_BYTES_CACHE.clear()
+          _REMOTE_IMG_BYTES_CACHE[url] = data
+          return data
+  except Exception:
+    _REMOTE_IMG_FAIL_CACHE.add(url)
+  return None
+
+
+def _open_entry_art(entry: dict) -> Image.Image | None:
+  img_path = entry.get("image_path") or entry.get("local_image")
+  if img_path and os.path.isfile(img_path):
+    try:
+      with Image.open(img_path) as src:
+        return src.convert("RGB")
+    except Exception:
+      pass
+
+  img_url = entry.get("image_url")
+  if isinstance(img_url, str) and img_url.startswith(("http://", "https://")):
+    raw = _fetch_remote_bytes(img_url)
+    if raw:
+      try:
+        with Image.open(io.BytesIO(raw)) as src:
+          return src.convert("RGB")
+      except Exception:
+        pass
+  return None
+
+
+def _draw_corner_brackets(
+    draw,
+    x0: int,
+    y0: int,
+    x1: int,
+    y1: int,
+    color,
+    length: int = 18,
+    width: int = 3,
+):
+  draw.line([(x0, y0), (x0 + length, y0)], fill=color, width=width)
+  draw.line([(x0, y0), (x0, y0 + length)], fill=color, width=width)
+  draw.line([(x1 - length, y0), (x1, y0)], fill=color, width=width)
+  draw.line([(x1, y0), (x1, y0 + length)], fill=color, width=width)
+  draw.line([(x0, y1 - length), (x0, y1)], fill=color, width=width)
+  draw.line([(x0, y1), (x0 + length, y1)], fill=color, width=width)
+  draw.line([(x1 - length, y1), (x1, y1)], fill=color, width=width)
+  draw.line([(x1, y1 - length), (x1, y1)], fill=color, width=width)
+
+
+def _render_clean_team_banner(banner_entries: list[dict]) -> bytes:
+  card_w, card_h = 340, 420
+  gap = 20
+  pad_x, pad_y = 20, 18
+  total_w = pad_x * 2 + card_w * 4 + gap * 3
+  total_h = pad_y * 2 + card_h
+
+  bg_color = (17, 16, 24, 255)
+  panel_color = (26, 24, 36, 255)
+  inner_frame_bg = (21, 19, 30, 255)
+  empty_panel_color = (22, 20, 31, 255)
+  accent_selected = (168, 126, 255, 255)
+  text_primary = (238, 235, 248, 255)
+  text_secondary = (182, 178, 202, 255)
+  text_muted = (158, 155, 182, 255)
+
+  canvas = Image.new("RGBA", (total_w, total_h), bg_color)
+  draw = ImageDraw.Draw(canvas)
+
+  f_title = _load_pil_font(22, bold=True)
+  f_sub = _load_pil_font(15, bold=True)
+  f_body = _load_pil_font(15, bold=False)
+  f_plus = _load_pil_font(62, bold=True)
+
+  rarity_colors = {
+      "Mythic": (255, 196, 61, 255),
+      "Legendary": (132, 114, 245, 255),
+      "Epic": (122, 184, 255, 255),
+      "Rare": (94, 226, 178, 255),
+      "Uncommon": (110, 214, 128, 255),
+      "Common": (156, 166, 188, 255),
+  }
+
+  for idx in range(4):
+    entry = banner_entries[idx] if idx < len(banner_entries) else {"empty": True}
+    x0 = pad_x + idx * (card_w + gap)
+    y0 = pad_y
+    x1 = x0 + card_w
+    y1 = y0 + card_h
+
+    is_empty = bool(entry.get("empty"))
+    is_selected = bool(entry.get("selected"))
+    rarity = entry.get("rarity", "Common")
+    frame_color = (
+        accent_selected
+        if is_selected
+        else rarity_colors.get(rarity, rarity_colors["Common"])
+    )
+
+    draw.rounded_rectangle(
+        [x0, y0, x1, y1],
+        radius=16,
+        fill=empty_panel_color if is_empty else panel_color,
+        outline=frame_color,
+        width=4 if is_selected else 2,
+    )
+
+    if is_empty:
+      inset = 16
+      _draw_corner_brackets(
+          draw,
+          x0 + inset,
+          y0 + inset,
+          x1 - inset,
+          y1 - inset,
+          accent_selected if is_selected else (92, 88, 122, 255),
+          length=20,
+          width=3 if is_selected else 2,
+      )
+      plus_txt = "+"
+      slot_txt = f"SLOT {idx + 1}"
+      p_box = draw.textbbox((0, 0), plus_txt, font=f_plus)
+      s_box = draw.textbbox((0, 0), slot_txt, font=f_sub)
+      center_y = y0 + card_h // 2
+      draw.text(
+          (x0 + (card_w - (p_box[2] - p_box[0])) // 2, center_y - 54),
+          plus_txt,
+          fill=accent_selected if is_selected else text_primary,
+          font=f_plus,
+      )
+      draw.text(
+          (x0 + (card_w - (s_box[2] - s_box[0])) // 2, center_y + 22),
+          slot_txt,
+          fill=accent_selected if is_selected else text_muted,
+          font=f_sub,
+      )
+      continue
+
+    art_pad = 10
+    art_x0 = x0 + art_pad
+    art_y0 = y0 + art_pad
+    art_w = card_w - art_pad * 2
+    art_h = 334
+
+    draw.rounded_rectangle(
+        [art_x0, art_y0, art_x0 + art_w, art_y0 + art_h],
+        radius=12,
+        fill=inner_frame_bg,
+        outline=frame_color,
+        width=2,
+    )
+
+    art_placed = False
+    rgb_src = _open_entry_art(entry)
+    if rgb_src is not None:
+      try:
+        inner_pad = 3
+        iw = art_w - inner_pad * 2
+        ih = art_h - inner_pad * 2
+        fitted = ImageOps.fit(
+            rgb_src,
+            (iw, ih),
+            method=Image.Resampling.LANCZOS,
+            centering=(0.5, 0.15),
+        )
+        mask = Image.new("L", (iw, ih), 0)
+        ImageDraw.Draw(mask).rounded_rectangle(
+            [0, 0, iw, ih], radius=10, fill=255
+        )
+        canvas.paste(fitted, (art_x0 + inner_pad, art_y0 + inner_pad), mask)
+        art_placed = True
+      except Exception:
+        art_placed = False
+      finally:
+        rgb_src.close()
+
+    if not art_placed:
+      draw.rounded_rectangle(
+          [art_x0 + 3, art_y0 + 3, art_x0 + art_w - 3, art_y0 + art_h - 3],
+          radius=10,
+          fill=(38, 36, 52, 255),
+      )
+
+    _draw_corner_brackets(
+        draw,
+        art_x0 + 6,
+        art_y0 + 6,
+        art_x0 + art_w - 6,
+        art_y0 + art_h - 6,
+        frame_color,
+        length=14,
+        width=2,
+    )
+
+    cur_y = art_y0 + art_h + 9
+    max_txt_w = card_w - 24
+
+    for nl in _wrap_text_to_width(
+        draw, entry.get("name", ""), f_title, max_txt_w, max_lines=1
+    ):
+      draw.text((x0 + 12, cur_y), nl, fill=text_primary, font=f_title)
+      cur_y += 26
+
+    ab_desc = (entry.get("ability_desc") or "").strip()
+    if ab_desc:
+      rem_h = max(0, (y1 - 8) - cur_y)
+      max_desc_lines = max(1, min(2, rem_h // 18))
+      for dl in _wrap_text_to_width(
+          draw, ab_desc, f_body, max_txt_w, max_lines=max_desc_lines
+      ):
+        draw.text((x0 + 12, cur_y), dl, fill=text_secondary, font=f_body)
+        cur_y += 18
+
+  out = io.BytesIO()
+  canvas.convert("RGB").save(out, format="PNG", compress_level=1)
+  return out.getvalue()
+
+
+if "format_character_display_name" not in globals():
+
+  def format_character_display_name(name: str) -> str:
+    if callable(_format_character_display_name):
+      try:
+        return _format_character_display_name(name)
+      except Exception:
+        pass
+    return (name or "").strip()
+
+
+if "get_character_ability" not in globals():
+
+  def get_character_ability(name: str) -> dict:
+    if callable(_get_character_ability):
+      try:
+        res = _get_character_ability(name)
+        if isinstance(res, dict):
+          return res
+      except Exception:
+        pass
+    return {"name": "Field Buff", "desc": "Boosts expedition output."}
+
+
+if "evaluate_slot_loadout" not in globals():
+
+  def evaluate_slot_loadout(member_name: str, wep_name: str | None) -> dict:
+    if callable(_evaluate_slot_loadout):
+      try:
+        res = _evaluate_slot_loadout(member_name, wep_name)
+        if isinstance(res, dict):
+          return res
+      except Exception:
+        pass
+    return {"label": "Equipped" if wep_name else "None"}
+
+
+if "compute_team_loadout_buffs" not in globals():
+
+  def compute_team_loadout_buffs(team: list[str], eq_map: dict) -> dict:
+    if callable(_compute_team_loadout_buffs):
+      try:
+        res = _compute_team_loadout_buffs(team, eq_map)
+        if isinstance(res, dict):
+          return res
+      except Exception:
+        pass
+    return {
+        "coin_mult": 0.0,
+        "luck_mult": 0.0,
+        "synergy_flat": 0.0,
+        "extra_drop": 0,
+    }
+
+
+def _walk_art_folder(folder: str) -> list[str]:
+  now = time.monotonic()
+  cached = _ART_WALK_CACHE.get(folder)
+  if cached and (now - cached[0]) < _ART_WALK_TTL:
+    return cached[1]
+  exts = (".png", ".jpg", ".jpeg", ".webp")
+  found: list[str] = []
+  for root, _, files in os.walk(folder):
+    for fn in files:
+      if fn.lower().endswith(exts):
+        found.append(os.path.join(root, fn))
+  _ART_WALK_CACHE[folder] = (now, found)
+  return found
+
+
+def _scan_local_image_entries(
+    game_filter: str | None = None,
+) -> list[dict]:
+  roots = ["images", "assets"]
+  skip_markers = (
+      "lightcone",
+      "light_cones",
+      "weapons",
+      "weapon",
+      "armaments",
+      "armament",
+      "relics",
+      "curios",
+  )
+  entries: list[dict] = []
+  seen_keys: set[tuple[str, str]] = set()
+
+  for base_root in roots:
+    if not os.path.isdir(base_root):
+      continue
+    for full_path in _walk_art_folder(base_root):
+      rel_parts = [
+          p.lower()
+          for p in os.path.normpath(full_path).split(os.sep)
+          if p
+      ]
+      low_path = "/".join(rel_parts)
+      if any(m in rel_parts for m in skip_markers):
+        continue
+
+      detected_game = None
+      for g in SUPPORTED_GAMES:
+        if g.lower() in rel_parts:
+          detected_game = g
+          break
+      if not detected_game:
+        detected_game = "HSR"
+
+      if game_filter and game_filter != "All":
+        if detected_game.upper() != game_filter.upper():
+          continue
+
+      stem = os.path.splitext(os.path.basename(full_path))[0]
+      if not stem or stem.startswith("."):
+        continue
+      norm_stem = re.sub(r"[^a-z0-9]", "", stem.lower())
+      dedup_key = (detected_game.upper(), norm_stem)
+      if dedup_key in seen_keys:
+        continue
+      seen_keys.add(dedup_key)
+
+      disp_name = format_character_display_name(_prettify_stem_name(stem))
+      canonical_tier = get_canonical_character_rarity(stem)
+      tier = canonical_tier or assign_auto_tier(
+          f"{detected_game.lower()}_{norm_stem}",
+          existing_rarity=None,
+      )
+      entries.append({
+          "name": disp_name,
+          "game": detected_game,
+          "section": "Characters",
+          "rarity": tier,
+          "subtitle": f"{detected_game} Character",
+          "lore": f"Auto-indexed {detected_game} character from local media.",
+          "local_image": full_path,
+          "image_url": (
+              f"https://raw.githubusercontent.com/{GITHUB_OWNER_REPO}/{GITHUB_BRANCH}/"
+              f"{low_path}"
+          ),
+      })
+  return entries
+
+
+if "_find_image_file_by_stems" not in globals():
+
+  def _find_image_file_by_stems(name: str, game: str = "HSR") -> str | None:
+    slug = re.sub(r"[^a-z0-9]", "", (name or "").lower())
+    g_slug = re.sub(r"[^a-z0-9]", "", (game or "").lower())
+    search_dirs = [
+        f"assets/{g_slug}/character",
+        f"images/{g_slug}/character",
+        f"assets/{g_slug}",
+        f"images/{g_slug}",
+        "assets/characters",
+        "images/characters",
+        "assets",
+        "images",
+    ]
+    skip_markers = ("lightcone", "light_cones", "weapons", "armaments")
+    for folder in search_dirs:
+      if not os.path.isdir(folder):
+        continue
+      for full_path in _walk_art_folder(folder):
+        low_path = full_path.replace("\\", "/").lower()
+        if any(f"/{m}/" in low_path for m in skip_markers):
+          continue
+        stem = re.sub(
+            r"[^a-z0-9]",
+            "",
+            os.path.splitext(os.path.basename(full_path))[0].lower(),
+        )
+        if stem == slug or (slug and slug in stem):
+          return full_path
+    return None
+
+
+if "find_local_character_art" not in globals():
+
+  def find_local_character_art(name: str, info: dict | None = None) -> str | None:
+    local_img = (info or {}).get("local_image")
+    if local_img and os.path.isfile(local_img):
+      return local_img
+    return _find_image_file_by_stems(name, (info or {}).get("game", "HSR"))
+
+
+if "find_character_art" not in globals():
+
+  def find_character_art(name: str, info: dict | None = None) -> str | None:
+    return find_local_character_art(name, info)
+
+
+if "resolve_character_art_url" not in globals():
+
+  def resolve_character_art_url(
+      name: str, info: dict | None = None, cog=None
+  ) -> str | None:
+    url = (info or {}).get("image_url") or (info or {}).get("art_url")
+    if isinstance(url, str) and url.startswith(("http://", "https://")):
+      return url
+    return None
+
+
+if "render_team_banner" not in globals():
+
+  def render_team_banner(banner_entries: list[dict], max_slots: int = 4) -> bytes:
+    return _render_clean_team_banner((banner_entries or [])[:max_slots])
+
+
+class PullBannerView(discord.ui.View):
+
+  SINGLE_COST = int(PULL_CONFIG.get("coins", {}).get("single", 450))
+  PITY_CAP = 10
+  TIER_FILTERS = ["All", "Mythic", "Legendary", "Epic", "Rare", "Common"]
+  CURRENCY_CHOICES = [
+      ("coins", "Coins", "🪙"),
+      ("shards", "Astral Shards", "💠"),
+  ]
+
+  def __init__(
+      self,
+      cog=None,
+      user_id: int | str = 0,
+      results: list[dict | str] | None = None,
+      currency: str = "coins",
+      title: str = "✨ Astral Pull Showcase",
+      description: str = "",
+      **kwargs,
+  ):
+    super().__init__(timeout=900)
+    self.cog = cog
+    self.uid = str(user_id)
+    raw_results = (
+        results
+        if results is not None
+        else (kwargs.get("entries") or kwargs.get("items") or [])
+    )
+    self.results = list(raw_results)
+    cur_raw = currency or kwargs.get("cur") or kwargs.get("mode") or "coins"
+    cur_low = str(cur_raw).strip().lower()
+    self.currency = (
+        "shards"
+        if cur_low in ("shards", "shard", "astral_shards", "astral")
+        else "coins"
+    )
+    self.title = title
+    self.description = description
+    self.game_filter = "All"
+    self.tier_filter = "All"
+    self.page = 0
+    self.per_page = 4
+    self.cursor = 0
+    self.show_detail = False
+    self._rebuild_controls()
+
+  async def _check_owner(self, interaction: discord.Interaction) -> bool:
+    if self.uid and self.uid != "0" and str(interaction.user.id) != self.uid:
+      await interaction.response.send_message(
+          "❌ This pull banner belongs to another curator.", ephemeral=True
+      )
+      return False
+    return True
+
+  def _pack_cost(self, count: int) -> int:
+    if self.cog and hasattr(self.cog, "_get_pull_cost"):
+      try:
+        return int(self.cog._get_pull_cost(self.currency, count))
+      except Exception:
+        pass
+    cfg = PULL_CONFIG.get(self.currency, PULL_CONFIG["coins"])
+    single = int(cfg.get("single", 450 if self.currency == "coins" else 6))
+    ten = int(cfg.get("ten", single * 9))
+    fifty = int(cfg.get("fifty", ten * 5))
+    if count == 50:
+      return fifty
+    if count == 10:
+      return ten
+    return single * max(1, int(count))
+
+  def _currency_short(self) -> str:
+    return "Shards" if self.currency == "shards" else "Coins"
+
+  def _currency_label(self) -> str:
+    return "Astral Shards" if self.currency == "shards" else "Coins"
+
+  def _get_tier_rates(self) -> list[tuple[str, float]]:
+    cfg = PULL_CONFIG.get(self.currency, PULL_CONFIG["coins"])
+    weights_map = cfg.get("tier_weights") or _get_tier_weight_map()
+    ordered_tiers = [t for t in TIER_ORDER if t in weights_map] + [
+        t for t in weights_map if t not in TIER_ORDER
+    ]
+    raw_weights = {
+        t: max(0.0, float(weights_map.get(t, 0.0))) for t in ordered_tiers
+    }
+    total_w = sum(raw_weights.values())
+    if total_w <= 0:
+      return [(t, 0.0) for t in ordered_tiers]
+    return [(t, (raw_weights[t] / total_w) * 100.0) for t in ordered_tiers]
+
+  def _format_rate_pct(self, pct: float) -> str:
+    if 0 < pct < 0.1:
+      return f"{pct:.2f}%"
+    return f"{pct:.1f}%"
+
+  def _build_pity_line(self) -> str:
+    cfg = PULL_CONFIG.get(self.currency, PULL_CONFIG["coins"])
+    pity_caps = cfg.get("pity_caps") or {
+        "Epic": self.PITY_CAP,
+        "Legendary": 50,
+        "Mythic": 100,
+    }
+    player_pity = {}
+    if (
+        self.cog
+        and hasattr(self.cog, "_load_saves")
+        and hasattr(self.cog, "_get_player")
+    ):
+      try:
+        p = self.cog._get_player(self.uid, self.cog._load_saves())
+        if isinstance(p.get("pity_tiers"), dict):
+          player_pity = p["pity_tiers"]
+        elif "pity" in p:
+          player_pity = {"Epic": int(p.get("pity", 0))}
+      except Exception:
+        player_pity = {}
+
+    parts = []
+    for tier_name in ("Epic", "Legendary", "Mythic"):
+      if tier_name in pity_caps:
+        cap = int(pity_caps[tier_name])
+        cur = int(player_pity.get(tier_name, 0))
+        parts.append(f"{tier_name}: **{cur}/{cap}**")
+    soft = cfg.get("soft_pity") or {}
+    soft_note = (
+        f"\nSoft pity: {soft.get('tier', 'Mythic')} tăng +{soft.get('step', 1):g}%"
+        f" mỗi pull từ pull {soft.get('start')}"
+        if soft.get("start")
+        else ""
+    )
+    return (
+        "Pity: " + " • ".join(parts) + soft_note
+        if parts
+        else f"Pity: **{0}/{self.PITY_CAP}**"
+    )
+
+  def _build_rates_and_counts_line(self, all_items: list[dict]) -> str:
+    tier_counts: dict[str, int] = {}
+    for it in all_items:
+      r = str(it.get("rarity", "Common"))
+      tier_counts[r] = tier_counts.get(r, 0) + 1
+
+    rates = self._get_tier_rates()
+    seg = []
+    for t_name, pct in rates:
+      em = TIER_CONFIG.get(t_name, {}).get("emoji", "•")
+      cnt = tier_counts.get(t_name, 0)
+      seg.append(f"{em} {t_name} (`{self._format_rate_pct(pct)}`): **{cnt}**")
+    return "Rates: " + " • ".join(seg)
+
+  @staticmethod
+  def _rarity_rank(rarity: str) -> int:
+    order = (
+        list(TIER_ORDER)
+        if TIER_ORDER
+        else ["Mythic", "Legendary", "Epic", "Rare", "Uncommon", "Common"]
+    )
+    try:
+      return order.index(rarity)
+    except ValueError:
+      return len(order)
+
+  def _normalized_entries(self) -> list[dict]:
+    pool = getattr(self.cog, "artifact_pool", {}) or {} if self.cog else {}
+    raw_base = (
+        (getattr(self.cog, "github_raw", "") or "").strip().rstrip("/")
+        if self.cog
+        else ""
+    )
+    if not raw_base:
+      raw_base = (
+          f"https://raw.githubusercontent.com/{GITHUB_OWNER_REPO}/{GITHUB_BRANCH}"
+      )
+
+    out = []
+    for entry in self.results:
+      if isinstance(entry, str):
+        clean_name = re.sub(r"\s*\(.*?\)\s*$", "", entry).strip()
+        raw_name = clean_name if clean_name in pool else entry
+        info = pool.get(raw_name, {})
+        name = raw_name or entry
+        tag = ""
+      elif isinstance(entry, dict):
+        name = entry.get("name") or entry.get("item") or "Unknown"
+        info = {**pool.get(name, {}), **entry}
+        tag = str(info.get("tag") or "")
+      else:
+        continue
+
+      game = str(info.get("game") or "HSR")
+      sec = str(info.get("section") or "").lower()
+      loc = info.get("local_image") or _find_image_file_by_stems(name, game)
+      img_url = info.get("image_url")
+      if not img_url and name:
+        slug = re.sub(r"[^a-z0-9]", "", name.lower())
+        folder = (
+            "images/hsr/lightcone"
+            if (game.lower() == "hsr" and ("cone" in sec or "weapon" in sec))
+            else f"images/{game.lower()}/character"
+        )
+        img_url = f"{raw_base}/{folder}/{quote(f'{slug}.png')}"
+
+      rarity = assign_auto_tier(
+          f"{game.lower()}_{re.sub(r'[^a-z0-9]', '', name.lower())}",
+          existing_rarity=info.get("rarity"),
+      )
+
+      out.append({
+          "name": name,
+          "game": game,
+          "rarity": rarity,
+          "section": info.get("section", ""),
+          "tag": tag,
+          "local_image": loc,
+          "image_url": img_url,
+      })
+    return out
+
+  def _available_games(self, entries: list[dict]) -> list[str]:
+    seen = set()
+    games = []
+    for g in SUPPORTED_GAMES:
+      seen.add(g.upper())
+      games.append(g)
+    for it in entries:
+      g = str(it.get("game") or "").strip()
+      if g and g.upper() not in seen:
+        seen.add(g.upper())
+        games.append(g)
+    return games[:24]
+
+  def get_filtered(self) -> list[dict]:
+    items = self._normalized_entries()
+    if self.game_filter != "All":
+      items = [
+          e
+          for e in items
+          if str(e.get("game") or "").upper() == self.game_filter.upper()
+      ]
+    if self.tier_filter != "All":
+      items = [
+          e
+          for e in items
+          if str(e.get("rarity", "Common")).lower()
+          == self.tier_filter.lower()
+      ]
+    else:
+      items = sorted(
+          items, key=lambda e: self._rarity_rank(e.get("rarity", "Common"))
+      )
+    return items
+
+  async def _do_pull_count(self, interaction: discord.Interaction, count: int):
+    if not await self._check_owner(interaction):
+      return
+    if not self.cog or not hasattr(self.cog, "run_pull_action"):
+      return await interaction.response.send_message(
+          "❌ Pull handler unavailable.", ephemeral=True
+      )
+    res = await self.cog.run_pull_action(
+        self.uid,
+        count=count,
+        currency=self.currency,
+        channel=interaction.channel,
+    )
+    if res.get("error"):
+      return await interaction.response.send_message(
+          res["error"], ephemeral=True
+      )
+    if not interaction.response.is_done():
+      await interaction.response.defer()
+    self.results = list(res.get("entries") or res.get("results") or [])
+    self.description = str(res.get("summary") or "")
+    self.page = 0
+    self.cursor = 0
+    self._rebuild_controls()
+    emb, fls = await asyncio.to_thread(self.build_payload)
+    await interaction.message.edit(embed=emb, attachments=fls, view=self)
+
+  def _rebuild_controls(self):
+    self.clear_items()
+    all_items = self._normalized_entries()
+    filtered = self.get_filtered()
+    total_pages = max(1, (len(filtered) + self.per_page - 1) // self.per_page)
+    self.page = max(0, min(self.page, total_pages - 1))
+    start = self.page * self.per_page
+    chunk = filtered[start : start + self.per_page]
+    self.cursor = max(0, min(self.cursor, max(0, len(chunk) - 1)))
+
+    cur_options = []
+    for c_key, c_label, c_emoji in self.CURRENCY_CHOICES:
+      c_single = (
+          self._pack_cost(1)
+          if self.currency == c_key
+          else int(
+              PULL_CONFIG.get(c_key, {}).get(
+                  "single", 450 if c_key == "coins" else 6
+              )
+          )
+      )
+      cur_options.append(
+          discord.SelectOption(
+              label=f"Currency: {c_label}"[:100],
+              value=c_key,
+              emoji=c_emoji,
+              description=f"x1 costs {c_single:,} {c_label}"[:100],
+              default=(self.currency == c_key),
+          )
+      )
+    cur_select = discord.ui.Select(
+        placeholder="Choose Roll Currency...",
+        options=cur_options,
+        row=0,
+    )
+
+    async def _on_currency(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      if not interaction.response.is_done():
+        await interaction.response.defer()
+      self.currency = interaction.data["values"][0]
+      self._rebuild_controls()
+      emb, fls = await asyncio.to_thread(self.build_payload)
+      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+
+    cur_select.callback = _on_currency
+    self.add_item(cur_select)
+
+    games = self._available_games(all_items)
+    game_options = [
+        discord.SelectOption(
+            label="Game: All",
+            value="All",
+            emoji="🌐",
+            default=(self.game_filter == "All"),
+        )
+    ]
+    for g in games:
+      game_options.append(
+          discord.SelectOption(
+              label=f"Game: {g}"[:100],
+              value=g[:100],
+              emoji="🎮",
+              default=(self.game_filter.upper() == g.upper()),
+          )
+      )
+    game_select = discord.ui.Select(
+        placeholder="Filter by Game...",
+        options=game_options[:25],
+        row=1,
+    )
+
+    async def _on_game(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      if not interaction.response.is_done():
+        await interaction.response.defer()
+      self.game_filter = interaction.data["values"][0]
+      self.page = 0
+      self.cursor = 0
+      self._rebuild_controls()
+      emb, fls = await asyncio.to_thread(self.build_payload)
+      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+
+    game_select.callback = _on_game
+    self.add_item(game_select)
+
+    tier_rates = dict(self._get_tier_rates())
+    tier_options = []
+    for t_name in self.TIER_FILTERS:
+      em = "🌈" if t_name == "All" else TIER_CONFIG[t_name]["emoji"]
+      rate_desc = (
+          "Show all tiers (High -> Low)"
+          if t_name == "All"
+          else f"Rate: {self._format_rate_pct(tier_rates.get(t_name, 0.0))}"
+      )
+      tier_options.append(
+          discord.SelectOption(
+              label=(
+                  f"Tier: {t_name}"
+                  if t_name != "All"
+                  else "Tier: All (High -> Low)"
+              ),
+              value=t_name,
+              emoji=em,
+              description=rate_desc[:100],
+              default=(self.tier_filter == t_name),
+          )
+      )
+    tier_select = discord.ui.Select(
+        placeholder="Filter by Tier...",
+        options=tier_options,
+        row=2,
+    )
+
+    async def _on_tier(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      if not interaction.response.is_done():
+        await interaction.response.defer()
+      self.tier_filter = interaction.data["values"][0]
+      self.page = 0
+      self.cursor = 0
+      self._rebuild_controls()
+      emb, fls = await asyncio.to_thread(self.build_payload)
+      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+
+    tier_select.callback = _on_tier
+    self.add_item(tier_select)
+
+    if chunk:
+      entry_options = []
+      for idx, it in enumerate(chunk):
+        r = it.get("rarity", "Common")
+        em = TIER_CONFIG.get(r, TIER_CONFIG["Common"])["emoji"]
+        tag_txt = f" • {it['tag']}" if it.get("tag") else ""
+        entry_options.append(
+            discord.SelectOption(
+                label=it.get("name", f"Item {idx + 1}")[:100],
+                value=str(idx),
+                emoji=em,
+                description=f"[{it.get('game', 'HSR')}] {r}{tag_txt}"[:100],
+                default=(idx == self.cursor),
+            )
+        )
+      entry_select = discord.ui.Select(
+          placeholder="Select an item to view detail...",
+          options=entry_options,
+          row=3,
+      )
+
+      async def _on_entry(interaction: discord.Interaction):
+        if not await self._check_owner(interaction):
+          return
+        if not interaction.response.is_done():
+          await interaction.response.defer()
+        self.cursor = int(interaction.data["values"][0])
+        self.show_detail = True
+        self._rebuild_controls()
+        emb, fls = await asyncio.to_thread(self.build_payload)
+        await interaction.message.edit(embed=emb, attachments=fls, view=self)
+
+      entry_select.callback = _on_entry
+      self.add_item(entry_select)
+
+    c_short = self._currency_short()
+    b1 = discord.ui.Button(
+        label=f"x1 ({self._pack_cost(1):,} {c_short})"[:80],
+        emoji="🎲",
+        style=discord.ButtonStyle.success,
+        row=4,
+    )
+    b10 = discord.ui.Button(
+        label=f"x10 ({self._pack_cost(10):,} {c_short})"[:80],
+        emoji="✨",
+        style=discord.ButtonStyle.success,
+        row=4,
+    )
+    b50 = discord.ui.Button(
+        label=f"x50 ({self._pack_cost(50):,} {c_short})"[:80],
+        emoji="🌟",
+        style=discord.ButtonStyle.primary,
+        row=4,
+    )
+    prev_btn = discord.ui.Button(
+        label="Prev",
+        emoji="◀️",
+        style=discord.ButtonStyle.secondary,
+        disabled=(self.page <= 0),
+        row=4,
+    )
+    next_btn = discord.ui.Button(
+        label="Next",
+        emoji="▶️",
+        style=discord.ButtonStyle.secondary,
+        disabled=(self.page >= total_pages - 1),
+        row=4,
+    )
+
+    async def _on_p1(interaction: discord.Interaction):
+      await self._do_pull_count(interaction, 1)
+
+    async def _on_p10(interaction: discord.Interaction):
+      await self._do_pull_count(interaction, 10)
+
+    async def _on_p50(interaction: discord.Interaction):
+      await self._do_pull_count(interaction, 50)
+
+    async def _on_prev(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      if not interaction.response.is_done():
+        await interaction.response.defer()
+      self.page = max(0, self.page - 1)
+      self.cursor = 0
+      self._rebuild_controls()
+      emb, fls = await asyncio.to_thread(self.build_payload)
+      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+
+    async def _on_next(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      if not interaction.response.is_done():
+        await interaction.response.defer()
+      self.page = min(total_pages - 1, self.page + 1)
+      self.cursor = 0
+      self._rebuild_controls()
+      emb, fls = await asyncio.to_thread(self.build_payload)
+      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+
+    b1.callback = _on_p1
+    b10.callback = _on_p10
+    b50.callback = _on_p50
+    prev_btn.callback = _on_prev
+    next_btn.callback = _on_next
+    for b in (b1, b10, b50, prev_btn, next_btn):
+      self.add_item(b)
+
+  def build_payload(self) -> tuple[discord.Embed, list[discord.File]]:
+    all_items = self._normalized_entries()
+    items = self.get_filtered()
+    total_pages = max(1, (len(items) + self.per_page - 1) // self.per_page)
+    self.page = max(0, min(self.page, total_pages - 1))
+    start = self.page * self.per_page
+    chunk = items[start : start + self.per_page]
+    self.cursor = max(0, min(self.cursor, max(0, len(chunk) - 1)))
+
+    filters_txt = [self._currency_label()]
+    if self.game_filter != "All":
+      filters_txt.append(self.game_filter)
+    if self.tier_filter != "All":
+      filters_txt.append(self.tier_filter)
+    else:
+      filters_txt.append("Rarity: highest first")
+
+    rate_lines = []
+    for tier_name, pct in self._get_tier_rates():
+      emoji = TIER_CONFIG.get(tier_name, {}).get("emoji", "•")
+      count = sum(1 for entry in all_items if str(entry.get("rarity", "Common")) == tier_name)
+      rate_lines.append(f"{emoji} **{tier_name}**  {self._format_rate_pct(pct)}  ·  {count} in pool")
+
+    description = (self.description.strip() + "\n\n") if self.description.strip() else ""
+    description += (
+        f"Choose a summon pack below. Your view shows **{len(chunk)}** of **{len(items)}** results.\n"
+        f"**Active filters:** {'  ·  '.join(filters_txt)}\n"
+        f"**Page:** {self.page + 1} / {total_pages}"
+    )
+    embed = discord.Embed(
+        title="ASTRIX  /  ASTRAL SUMMON",
+        description=description,
+        color=discord.Color.from_rgb(157, 126, 255),
+    )
+    embed.add_field(name="Pity Tracker", value=self._build_pity_line()[:1024], inline=False)
+    embed.add_field(
+        name="Summon Rates  /  Pool",
+        value="\n".join(rate_lines)[:1024] if rate_lines else "No rate data available.",
+        inline=True,
+    )
+    embed.add_field(
+        name="Pool Size",
+        value=f"**{len(all_items):,}** entries\n**{len(items):,}** match current filters",
+        inline=True,
+    )
+
+    if chunk:
+      page_lines = []
+      for index, item in enumerate(chunk):
+        rarity = str(item.get("rarity") or "Common")
+        emoji = TIER_CONFIG.get(rarity, TIER_CONFIG["Common"])["emoji"]
+        selected = "▸ " if self.show_detail and index == self.cursor else ""
+        tag = f"  ·  {item['tag']}" if item.get("tag") else ""
+        page_lines.append(
+            f"{selected}{index + 1:02d}  {emoji} **{item.get('name', 'Unknown')}**"
+            f"  {item.get('game', 'HSR')}  ·  {rarity}{tag}"
+        )
+      embed.add_field(
+          name=f"Summon Results  /  {start + 1}–{start + len(chunk)}",
+          value="\n".join(page_lines)[:1024],
+          inline=False,
+      )
+    else:
+      embed.add_field(
+          name="No matching entries",
+          value="Change the game or rarity filter to view more results.",
+          inline=False,
+      )
+
+    panel_file, _ = _panel_discord_file(
+        "pull",
+        "ASTRAL SUMMON  /  RESULTS",
+        "SUMMON  •  DISCOVER  •  COMPLETE YOUR COLLECTION",
+        [
+            f"POOL  {len(all_items):,}",
+            f"RESULTS  {len(items):,}",
+            f"CURRENCY  {self._currency_short().upper()}",
+            f"PAGE  {self.page + 1}/{total_pages}",
+        ],
+        width=1200,
+        filename="astrix_astral_summon.png",
+    )
+    files: list[discord.File] = [panel_file]
+    embed.set_image(url="attachment://astrix_astral_summon.png")
+
+    if self.show_detail and chunk:
+      current = chunk[self.cursor]
+      tag_line = f"\n**Status:** {current['tag']}" if current.get("tag") else ""
+      section_line = f"\n**Section:** {current['section']}" if current.get("section") else ""
+      embed.add_field(
+          name=f"Selected Discovery  /  {current.get('name', 'Unknown')}",
+          value=(
+              f"**Game:** {current.get('game', 'HSR')}  ·  "
+              f"**Rarity:** **{current.get('rarity', 'Common')}**"
+              f"{section_line}{tag_line}"
+          ),
+          inline=False,
+      )
+      local_image = current.get("local_image")
+      if local_image and os.path.isfile(local_image):
+        safe_name = re.sub(r"[^a-zA-Z0-9._-]", "_", os.path.basename(local_image))
+        files.append(discord.File(local_image, filename=safe_name))
+        embed.set_thumbnail(url=f"attachment://{safe_name}")
+      elif current.get("image_url"):
+        embed.set_thumbnail(url=current["image_url"])
+
+    embed.set_footer(text="ASTRIX  •  Your next discovery is one summon away")
+    return embed, files
+
+
+class _MuseumSearchModal(discord.ui.Modal, title="Search your exhibition"):
+  query = discord.ui.TextInput(
+      label="Entry name",
+      placeholder="Search characters, weapons or relics...",
+      required=False,
+      max_length=80,
+  )
+
+  def __init__(self, view):
+    super().__init__()
+    self.gallery_view = view
+
+  async def on_submit(self, interaction: discord.Interaction):
+    view = self.gallery_view
+    if not await view._check_owner(interaction):
+      return
+    view.search_query = str(self.query.value or "").strip()
+    view.page = 0
+    view._rebuild_controls()
+    embed, files = view.build_payload()
+    await interaction.response.edit_message(embed=embed, attachments=files, view=view)
+
+
+class MuseumView(discord.ui.View):
+  """Searchable four-card gallery of the curator's restored collection."""
+
+  PER_PAGE = 4
+
+  def __init__(self, cog, user_id: int, player: dict, display_name: str = "Curator"):
+    super().__init__(timeout=900)
+    self.cog = cog
+    self.uid = str(user_id)
+    self.player = player
+    self.display_name = display_name
+    self.page = 0
+    self.search_query = ""
+    self._rebuild_controls()
+
+  async def _check_owner(self, interaction: discord.Interaction) -> bool:
+    if str(interaction.user.id) != self.uid:
+      await interaction.response.send_message(
+          "❌ Run `a museum` yourself to manage your own exhibition.",
+          ephemeral=True,
+      )
+      return False
+    return True
+
+  def _get_displayed(self, player: dict | None = None) -> list[str]:
+    p = player or self.player
+    pool = getattr(self.cog, "artifact_pool", {}) or {}
+    # Browse the full restored gallery; displayed entries are visually highlighted.
+    source = p.get("completed") or p.get("displayed") or []
+    names = [x for x in source if isinstance(x, str) and x in pool]
+    query = self.search_query.casefold()
+    if query:
+      names = [name for name in names if query in name.casefold()]
+    return names
+
+  def _build_museum_gallery(self, player: dict, names: list[str], page: int,
+                            max_slots: int, synergy: float) -> discord.File:
+    panel = render_panel_image(
+        "museum", f"{self.display_name.upper()}  /  CURATOR HALL",
+        "A FOUR-PIECE VIEW OF YOUR MULTIVERSE EXHIBITION",
+        [f"MUSEUM  LV.{player.get('museum_lv', 1)}",
+         f"ON DISPLAY  {len(player.get('displayed', []))}/{max_slots}",
+         f"SYNERGY  x{synergy:.2f}",
+         f"PAGE  {page + 1}"],
+        width=1200,
+    )
+    card_w, card_h, cols = 600, 360, 2
+    shown = names[page * self.PER_PAGE:(page + 1) * self.PER_PAGE]
+    canvas = Image.new("RGB", (1200, panel.height + 2 * card_h), (12, 15, 29))
+    canvas.paste(panel, (0, 0))
+    draw = ImageDraw.Draw(canvas)
+    title_font = _load_pil_font(30, True)
+    meta_font = _load_pil_font(22, True)
+    small_font = _load_pil_font(19, False)
+    rarity_colors = {
+        "Common": (145,151,166), "Rare": (70,145,230),
+        "Epic": (164,105,245), "Legendary": (242,157,72),
+        "Mythic": (247,205,82),
+    }
+    pool = getattr(self.cog, "artifact_pool", {}) or {}
+    for slot in range(self.PER_PAGE):
+      name = shown[slot] if slot < len(shown) else None
+      col, row = slot % cols, slot // cols
+      x, y = col * card_w, panel.height + row * card_h
+      if not name:
+        draw.rounded_rectangle((x+18,y+18,x+card_w-18,y+card_h-18), radius=18,
+                               fill=(20,25,42), outline=(58,65,91), width=2)
+        draw.text((x+42,y+48), f"EMPTY DISPLAY  /  {page*self.PER_PAGE+slot+1}",
+                  fill=(130,142,171), font=meta_font)
+        draw.text((x+42,y+90), "Restore an entry and curate it here.",
+                  fill=(163,174,198), font=small_font)
+        continue
+      info = pool.get(name, {})
+      rarity = str(info.get("rarity") or "Common")
+      accent = rarity_colors.get(rarity, rarity_colors["Common"])
+      draw.rounded_rectangle((x+18,y+18,x+card_w-18,y+card_h-18), radius=18,
+                             fill=(25,30,49), outline=accent, width=3)
+      art_box = (x+34,y+34,x+250,y+326)
+      draw.rounded_rectangle(art_box, radius=12, fill=(39,45,68))
+      image_path = info.get("local_image")
+      if not (image_path and os.path.isfile(image_path)):
+        image_path = _find_image_file_by_stems(name, str(info.get("game") or "HSR"))
+      if image_path and os.path.isfile(image_path):
+        try:
+          with Image.open(image_path) as source:
+            thumb = ImageOps.fit(source.convert("RGB"), (art_box[2]-art_box[0]-8, art_box[3]-art_box[1]-8),
+                                 method=Image.Resampling.LANCZOS, centering=(0.5,0.16))
+          canvas.paste(thumb, (art_box[0]+4, art_box[1]+4))
+        except Exception:
+          image_path = None
+      if not image_path:
+        draw.text((x+54,y+165), "NO ARTWORK", fill=(174,181,205), font=meta_font)
+      text_x = x + 278
+      for line_no, line in enumerate(_wrap_text_to_width(draw, str(name), title_font, 286, max_lines=2)):
+        draw.text((text_x,y+48+line_no*38), line, fill=(248,247,255), font=title_font)
+      game = str(info.get("game") or "HSR")
+      section = str(info.get("section") or "Entry")
+      draw.text((text_x,y+132), f"{game}  /  {section[:18]}", fill=(184,196,221), font=small_font)
+      draw.rounded_rectangle((text_x,y+172,text_x+230,y+216), radius=10,
+                             fill=(accent[0],accent[1],accent[2]))
+      draw.text((text_x+14,y+182), rarity.upper(), fill=(15,18,29), font=meta_font)
+      display_state = "ON DISPLAY" if name in set(player.get("displayed", [])) else "ARCHIVE"
+      draw.text((text_x,y+248), display_state,
+                fill=(207,183,255) if display_state == "ON DISPLAY" else (185,193,216), font=small_font)
+      draw.text((text_x,y+286), f"ENTRY  {page*self.PER_PAGE+slot+1:02d}  /  ASTRIX",
+                fill=(128,143,174), font=small_font)
+    buffer = io.BytesIO()
+    canvas.save(buffer, format="JPEG", quality=91, optimize=True)
+    buffer.seek(0)
+    return discord.File(buffer, filename="astrix_museum_exhibition.jpg")
+
+  def build_payload(self, player: dict | None = None) -> tuple[discord.Embed, list[discord.File]]:
+    p = player or self.player
+    pool = getattr(self.cog, "artifact_pool", {}) or {}
+    displayed_all = [x for x in (p.get("displayed") or []) if isinstance(x, str) and x in pool]
+    names = self._get_displayed(p)
+    max_slots = int(p.get("museum_lv", 1)) + 2
+    synergy = self.cog._compute_synergy(p) if hasattr(self.cog, "_compute_synergy") else 1.0
+    pages = max(1, (len(names) + self.PER_PAGE - 1) // self.PER_PAGE)
+    self.page = max(0, min(self.page, pages - 1))
+    chunk = names[self.page*self.PER_PAGE:(self.page+1)*self.PER_PAGE]
+    embed = discord.Embed(
+        title=f"🏛️ {self.display_name}'s Multiverse Museum",
+        description=(
+            f"**Lv.{p.get('museum_lv', 1)}**  •  **{len(displayed_all)}/{max_slots}** entries on display"
+            f"  •  **x{synergy:.2f}** collection synergy\n"
+            f"Showing **{len(chunk)}** of **{len(names)}** matching displays"
+            + (f" for `{self.search_query}`" if self.search_query else "")
+        ),
+        color=discord.Color.from_rgb(115, 91, 190),
+    )
+    if chunk:
+      lines = []
+      for index, name in enumerate(chunk, start=self.page*self.PER_PAGE+1):
+        info = pool.get(name, {})
+        lines.append(f"`{index:02d}` **{name}**  •  {info.get('game','HSR')} / {info.get('rarity','Common')}")
+      embed.add_field(name="On Display", value="\n".join(lines), inline=False)
+    elif self.search_query:
+      embed.add_field(name="No matching exhibits", value="Try another name or clear the search.", inline=False)
+    else:
+      embed.add_field(name="Your exhibition is empty", value="Restore entries, then use **Auto Curate** to place them on display.", inline=False)
+    gallery = self._build_museum_gallery(p, names, self.page, max_slots, synergy)
+    embed.set_image(url="attachment://astrix_museum_exhibition.jpg")
+    embed.set_footer(text=f"Page {self.page + 1}/{pages}  •  Search the full restored gallery • Highlighted entries are on display")
+    return embed, [gallery]
+
+  def _rebuild_controls(self):
+    self.clear_items()
+    p = self.player
+    names = self._get_displayed(p)
+    pages = max(1, (len(names) + self.PER_PAGE - 1) // self.PER_PAGE)
+    self.page = max(0, min(self.page, pages - 1))
+    prev_btn = discord.ui.Button(label="Previous", emoji="◀", style=discord.ButtonStyle.secondary, row=0, disabled=self.page <= 0)
+    next_btn = discord.ui.Button(label="Next", emoji="▶", style=discord.ButtonStyle.secondary, row=0, disabled=self.page >= pages - 1)
+    search_btn = discord.ui.Button(label="Search", emoji="🔎", style=discord.ButtonStyle.primary, row=0)
+    clear_btn = discord.ui.Button(label="Clear Search", emoji="✖", style=discord.ButtonStyle.secondary, row=0, disabled=not self.search_query)
+    auto_btn = discord.ui.Button(label="Auto Curate", emoji="✨", style=discord.ButtonStyle.success, row=1)
+    upgrade_btn = discord.ui.Button(label="Upgrade Museum", emoji="⬆️", style=discord.ButtonStyle.primary, row=1)
+    refresh_btn = discord.ui.Button(label="Refresh", emoji="🔄", style=discord.ButtonStyle.secondary, row=1)
+
+    async def change_page(interaction: discord.Interaction, delta: int):
+      if not await self._check_owner(interaction): return
+      self.page += delta
+      self._rebuild_controls()
+      embed, files = self.build_payload()
+      await interaction.response.edit_message(embed=embed, attachments=files, view=self)
+
+    async def search(interaction: discord.Interaction):
+      if not await self._check_owner(interaction): return
+      await interaction.response.send_modal(_MuseumSearchModal(self))
+
+    async def clear_search(interaction: discord.Interaction):
+      if not await self._check_owner(interaction): return
+      self.search_query = ""
+      self.page = 0
+      self._rebuild_controls()
+      embed, files = self.build_payload()
+      await interaction.response.edit_message(embed=embed, attachments=files, view=self)
+
+    async def auto_curate(interaction: discord.Interaction):
+      if not await self._check_owner(interaction): return
+      await interaction.response.defer()
+      data = self.cog._load_saves()
+      player = self.cog._get_player(self.uid, data)
+      if hasattr(self.cog, "_auto_curate_displays"): self.cog._auto_curate_displays(player)
+      self.player = player
+      self.page = 0
+      await self.cog._save_data(data)
+      self._rebuild_controls()
+      embed, files = self.build_payload(player)
+      await interaction.message.edit(embed=embed, attachments=files, view=self)
+
+    async def upgrade(interaction: discord.Interaction):
+      if not await self._check_owner(interaction): return
+      data = self.cog._load_saves()
+      player = self.cog._get_player(self.uid, data)
+      cost = int(player.get("museum_lv", 1)) * 1000
+      if int(player.get("coins", 0)) < cost:
+        return await interaction.response.send_message(
+            f"❌ Need **{cost:,} Coins** to upgrade (Balance: **{int(player.get('coins', 0)):,}**).",
+            ephemeral=True,
+        )
+      await interaction.response.defer()
+      player["coins"] = int(player.get("coins", 0)) - cost
+      player["museum_lv"] = int(player.get("museum_lv", 1)) + 1
+      if hasattr(self.cog, "_auto_curate_displays"): self.cog._auto_curate_displays(player)
+      self.player = player
+      self.page = 0
+      await self.cog._save_data(data)
+      self._rebuild_controls()
+      embed, files = self.build_payload(player)
+      await interaction.message.edit(embed=embed, attachments=files, view=self)
+
+    async def refresh(interaction: discord.Interaction):
+      if not await self._check_owner(interaction): return
+      await interaction.response.defer()
+      data = self.cog._load_saves()
+      self.player = self.cog._get_player(self.uid, data)
+      self._rebuild_controls()
+      embed, files = self.build_payload()
+      await interaction.message.edit(embed=embed, attachments=files, view=self)
+
+    prev_btn.callback = lambda i: change_page(i, -1)
+    next_btn.callback = lambda i: change_page(i, 1)
+    search_btn.callback = search
+    clear_btn.callback = clear_search
+    auto_btn.callback = auto_curate
+    upgrade_btn.callback = upgrade
+    refresh_btn.callback = refresh
+    for item in (prev_btn, next_btn, search_btn, clear_btn, auto_btn, upgrade_btn, refresh_btn):
+      self.add_item(item)
+
+
+class MuseumShopView(discord.ui.View):
+
+  def __init__(self, cog, user_id: int, player: dict):
+    super().__init__(timeout=900)
+    self.cog = cog
+    self.uid = str(user_id)
+    self.player = player
+    self.selected_id = next(iter(SHOP_ITEMS.keys()), "afk_radar")
+    self._rebuild_controls()
+
+  def _rebuild_controls(self):
+    self.clear_items()
+
+    options = []
+    for item_id, cfg in SHOP_ITEMS.items():
+      owned = item_id in self.player.get("owned_items", [])
+      cons_cnt = self.player.get("consumables", {}).get(item_id, 0)
+      status = (
+          f" (x{cons_cnt})"
+          if cfg.get("consumable")
+          else (" [Owned]" if owned else "")
+      )
+      label = f"{cfg['name']}{status}"[:100]
+      currency_label = "Astral Shards" if str(cfg.get("currency", "coins")).lower() == "shards" else "Coins"
+      desc = f"{cfg['cost']:,} {currency_label} • {cfg['category']}"[:100]
+      options.append(
+          discord.SelectOption(
+              label=label,
+              value=item_id,
+              description=desc,
+              emoji=cfg.get("emoji"),
+              default=(item_id == self.selected_id),
+          )
+      )
+
+    select = discord.ui.Select(
+        placeholder="Choose a Pass, Buff, or Item...",
+        options=options[:25],
+        row=0,
+    )
+    select.callback = self._on_select
+    self.add_item(select)
+
+    cfg = SHOP_ITEMS.get(self.selected_id, {})
+    owned = self.selected_id in self.player.get("owned_items", [])
+    cons_cnt = self.player.get("consumables", {}).get(self.selected_id, 0)
+
+    currency = str(cfg.get("currency", "coins")).lower()
+    wallet_key = getattr(self.cog, "_shard_key", lambda: "astral_shards")() if currency == "shards" else "coins"
+    currency_label = "Shards" if currency == "shards" else "Coins"
+    buy_btn = discord.ui.Button(
+        label=f"Buy ({cfg.get('cost', 0):,} {currency_label})",
+        style=discord.ButtonStyle.success,
+        emoji="🛍️",
+        disabled=(
+            (not cfg.get("consumable") and owned)
+            or (self.player.get(wallet_key, 0) < cfg.get("cost", 0))
+        ),
+        row=1,
+    )
+    buy_btn.callback = self._on_buy
+    self.add_item(buy_btn)
+
+    if cfg.get("toggleable"):
+      enabled = bool(
+          self.player.get("item_toggles", {}).get(self.selected_id, True)
+      )
+      toggle_btn = discord.ui.Button(
+          label=f"Toggle: {'ON' if enabled else 'OFF'}",
+          style=(
+              discord.ButtonStyle.primary
+              if enabled
+              else discord.ButtonStyle.secondary
+          ),
+          emoji="🔁",
+          disabled=not owned,
+          row=1,
+      )
+      toggle_btn.callback = self._on_toggle
+      self.add_item(toggle_btn)
+
+    if cfg.get("consumable"):
+      use_btn = discord.ui.Button(
+          label=f"Use Item ({cons_cnt})",
+          style=discord.ButtonStyle.danger,
+          emoji="🏮",
+          disabled=cons_cnt <= 0,
+          row=1,
+      )
+      use_btn.callback = self._on_use
+      self.add_item(use_btn)
+
+  async def _check_owner(self, interaction: discord.Interaction) -> bool:
+    if str(interaction.user.id) != self.uid:
+      await interaction.response.send_message(
+          "❌ Run `a shop` or `/shop` yourself to use this shop menu.",
+          ephemeral=True,
+      )
+      return False
+    return True
+
+  def _refresh_player(self):
+    data = self.cog._load_saves()
+    self.player = self.cog._get_player(self.uid, data)
+
+  def build_embed(self) -> discord.Embed:
+    self._refresh_player()
+    cfg = SHOP_ITEMS.get(self.selected_id, {})
+    owned = self.selected_id in self.player.get("owned_items", [])
+    cons_cnt = self.player.get("consumables", {}).get(self.selected_id, 0)
+    toggled = bool(
+        self.player.get("item_toggles", {}).get(self.selected_id, True)
+    )
+
+    if cfg.get("consumable"):
+      own_status = f"Consumable Stock: **{cons_cnt}**"
+    elif owned:
+      own_status = (
+          f"Owned (`{'ON' if toggled else 'OFF'}`)"
+          if cfg.get("toggleable")
+          else "Owned"
+      )
+    else:
+      own_status = "Not Owned"
+
+    shard_key = getattr(self.cog, "_shard_key", lambda: "astral_shards")()
+    coins = int(self.player.get("coins", 0) or 0)
+    shards = int(self.player.get(shard_key, 0) or 0)
+    currency = str(cfg.get("currency", "coins")).lower()
+    price_label = "Astral Shards" if currency == "shards" else "Coins"
+    price = int(cfg.get("cost", 0) or 0)
+    balance = shards if currency == "shards" else coins
+    can_afford = balance >= price
+    category = str(cfg.get("category", "Item")).replace("_", " ").title()
+
+    embed = discord.Embed(
+        title="✦ ASTRIX  /  ASTRAL EXCHANGE",
+        description=(
+            "A curated marketplace for collection upgrades, expedition tools "
+            "and permanent museum utilities.\n"
+            "Select an item above to inspect its cost, ownership and effect."
+        ),
+        color=discord.Color.from_rgb(155, 123, 255),
+    )
+    embed.add_field(
+        name="YOUR WALLET",
+        value=f"**{coins:,}**  Coins\n**{shards:,}**  Astral Shards",
+        inline=True,
+    )
+    embed.add_field(
+        name="SELECTED ITEM",
+        value=f"**{cfg.get('name', self.selected_id)}**\n{category}",
+        inline=True,
+    )
+    embed.add_field(
+        name="PRICE  /  OWNERSHIP",
+        value=(
+            f"**{price:,} {price_label}**\n"
+            f"{own_status}\n"
+            f"{'You can afford this item.' if can_afford else f'You need {price - balance:,} more {price_label}.'}"
+        ),
+        inline=True,
+    )
+    description = str(cfg.get("desc", "")).strip() or "No additional description is available."
+    embed.add_field(
+        name="ITEM INTEL",
+        value=description[:1024],
+        inline=False,
+    )
+    action_hints = []
+    if cfg.get("consumable"):
+      action_hints.append(f"Use the **Use Item** button when you have stock ({cons_cnt}).")
+    if cfg.get("toggleable"):
+      action_hints.append("Use **Toggle** to enable or disable this owned upgrade.")
+    if not cfg.get("consumable") and not owned:
+      action_hints.append("Purchase once to permanently add this upgrade to your account.")
+    embed.add_field(
+        name="HOW TO USE",
+        value="\n".join(action_hints) or "This item is managed automatically after purchase.",
+        inline=False,
+    )
+    embed.set_footer(text="ASTRIX  •  Select an item to preview  •  Purchases are saved to your curator profile")
+    return embed
+
+  async def _on_select(self, interaction: discord.Interaction):
+    if not await self._check_owner(interaction):
+      return
+    self.selected_id = interaction.data["values"][0]
+    self._rebuild_controls()
+    await interaction.response.edit_message(
+        embed=self.build_embed(), view=self
+    )
+
+  async def _on_buy(self, interaction: discord.Interaction):
+    if not await self._check_owner(interaction):
+      return
+    msg = await self.cog.process_shop_buy(
+        self.uid, self.selected_id, channel=interaction.channel
+    )
+    self._rebuild_controls()
+    await interaction.response.edit_message(
+        embed=self.build_embed(), view=self
+    )
+    await interaction.followup.send(msg, ephemeral=True)
+
+  async def _on_toggle(self, interaction: discord.Interaction):
+    if not await self._check_owner(interaction):
+      return
+    data = self.cog._load_saves()
+    player = self.cog._get_player(self.uid, data)
+    if self.selected_id not in player.get("owned_items", []):
+      return await interaction.response.send_message(
+          "❌ You don't own this item yet.", ephemeral=True
+      )
+    cur = bool(player.get("item_toggles", {}).get(self.selected_id, True))
+    player.setdefault("item_toggles", {})[self.selected_id] = not cur
+    if self.selected_id == "auto_curate" and not cur:
+      self.cog._auto_curate_displays(player)
+    await self.cog._save_data(data)
+    self._rebuild_controls()
+    await interaction.response.edit_message(
+        embed=self.build_embed(), view=self
+    )
+
+  async def _on_use(self, interaction: discord.Interaction):
+    if not await self._check_owner(interaction):
+      return
+    if self.selected_id != "fissure_beacon":
+      return await interaction.response.send_message(
+          "❌ Cannot use this item directly.", ephemeral=True
+      )
+    data = self.cog._load_saves()
+    player = self.cog._get_player(self.uid, data)
+    cnt = player.get("consumables", {}).get("fissure_beacon", 0)
+    if cnt <= 0:
+      return await interaction.response.send_message(
+          "❌ Out of **Fissure Beacon**.", ephemeral=True
+      )
+    if hasattr(self.cog, "_get_active_event"):
+      active_ev = self.cog._get_active_event(data)
+      if active_ev:
+        return await interaction.response.send_message(
+            f"⏳ Global Event (**{active_ev['name']}**) is already active"
+            f" (`{active_ev['time_left']}` left).",
+            ephemeral=True,
+        )
+    if hasattr(self.cog, "_get_fissure_cooldown_left"):
+      cd_left = self.cog._get_fissure_cooldown_left(data)
+      if cd_left:
+        return await interaction.response.send_message(
+            f"⏳ **Fissure Beacon** is on cooldown (**{cd_left}** left).",
+            ephemeral=True,
+        )
+
+    player["consumables"]["fissure_beacon"] = cnt - 1
+    data["_fissure_cooldown_until"] = (
+        datetime.now() + timedelta(hours=6)
+    ).isoformat()
+    await self.cog._save_data(data)
+    ev_msg = await self.cog.set_global_event(
+        multiplier=2.0,
+        hours=2.0,
+        name=f"{interaction.user.display_name}'s Geode Fissure",
+    )
+    self._rebuild_controls()
+    await interaction.response.edit_message(
+        embed=self.build_embed(), view=self
+    )
+    await interaction.followup.send(
+        f"🏮 Ignited **Fissure Beacon**! ({cnt - 1} left)\n{ev_msg}",
+        ephemeral=True,
+    )
+
+
+class _IndexNameSearchModal(discord.ui.Modal, title="Search Museum Index by Name"):
+  query_input = discord.ui.TextInput(
+      label="Name / Keyword",
+      placeholder="e.g. Black Swan, Excalibur, Geode...",
+      required=True,
+      max_length=80,
+  )
+
+  def __init__(self, index_view: "MuseumIndexView"):
+    super().__init__()
+    self.index_view = index_view
+    if index_view.search_query:
+      self.query_input.default = index_view.search_query
+
+  async def on_submit(self, interaction: discord.Interaction):
+    await interaction.response.defer()
+    self.index_view.search_query = self.query_input.value.strip()
+    self.index_view.page = 0
+    self.index_view.cursor = 0
+    self.index_view.show_detail = True
+    self.index_view._rebuild_controls()
+    emb, fls = await asyncio.to_thread(self.index_view.build_payload)
+    await interaction.message.edit(
+        embed=emb, attachments=fls, view=self.index_view
+    )
+
+
 class MuseumIndexView(discord.ui.View):
 
   CATEGORY_TABS = [
