@@ -212,17 +212,23 @@ class SaveStorage:
     # JSON merge, backup and atomic file I/O are blocking operations. Run them
     # off the Discord event loop and serialize writers to preserve save merges.
     async with self._save_lock:
-      await asyncio.to_thread(self.save_sync, data)
+      serialized = await asyncio.to_thread(self.save_sync, data, False)
+      if serialized:
+        # This runs on the event loop, allowing the debounced GitHub sync
+        # task to be scheduled after the disk write completed in the worker.
+        self._schedule_github_sync(serialized)
 
-  def save_sync(self, data: dict):
+  def save_sync(self, data: dict, schedule_github: bool = True) -> str | None:
     if not isinstance(data, dict):
       print("[Storage Save Aborted]: data is not a dict.")
-      return
+      return None
 
     self._merge_into_latest(data)
     serialized = json.dumps(data, ensure_ascii=False, indent=2)
     self._write_local_atomic(serialized)
-    self._schedule_github_sync(serialized)
+    if schedule_github:
+      self._schedule_github_sync(serialized)
+    return serialized
 
   def _merge_into_latest(self, data: dict) -> None:
     """Merge this caller's changes (per top-level key) with the newest save.
