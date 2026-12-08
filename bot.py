@@ -831,6 +831,7 @@ class HelpMenuView(discord.ui.View):
               " pro`).\n"
               "• Open `a museum` and click **✨ Auto Curate** (or `a museum"
               " auto`) to place your highest-rarity relics onto pedestals.\n"
+              "• Toggle Auto-Upgrade with `a shop toggle auto_upgrade`; other toggleable passes use the same syntax.\n"
               "• Mix relics from different games to trigger **Multiverse"
               " Synergy** (**x1.25** for 2 games, **x1.50** for 3+ games) and"
               " click **⬆️ Upgrade (+1 Lv)** when you have enough Coins."
@@ -853,9 +854,8 @@ class HelpMenuView(discord.ui.View):
       embed.add_field(
           name="5️⃣ Step 5: Pull Crates, Crack Geodes & Shop Upgrades",
           value=(
-              "• Use `a pull 10` (default Coins), `a pull 50 shards`, or `a pull 50 coins` (or `a pull shards` / `a pull 10"
-              " shards`) to roll with **Coins** or **Astral Shards**, filter"
-              " by Game/Tier, and inspect item details.\n"
+              "• Use `a pull 10` (default Coins), `a pull 50 shards`, or `a pull 50 coins`; `a summon` is an alias. Results sort Mythic → Common and support Game/Tier filters."
+              
               "• Check `a event` for active **Geode Surges**, then run `a crack"
               " rough` / `astral` / `primordial` to appraise Geode Stones.\n"
               "• Visit `a shop` to buy permanent passes/buffs (`auto_curate`,"
@@ -901,7 +901,7 @@ class HelpMenuView(discord.ui.View):
               " selector & banner (`set` / `equip` / `unequip` / `clear`)\n"
               "• `a team equip <char> | <arm>` / `a team unequip <char>` —"
               " Equip or remove an unlocked Armament\n"
-              "• `a shop` / `a store` / `/shop` — Buy (`x1`/`x5`/`x10`), toggle or use"
+              "• `a shop` / `a store` / `/shop` — Buy, toggle ON/OFF or use items"
               " items (`fissure_beacon` has 6h cooldown)\n"
               "• `a index` / `a dex` / `/index` — Filter by tab/game/tier, search"
               " by name & inspect details\n"
@@ -915,7 +915,7 @@ class HelpMenuView(discord.ui.View):
       embed.add_field(
           name="🪨 Pulls, Archaeological Events & Geode Stones",
           value=(
-              "• `a pull [count] [coins|shards]` / `/pull` — Pull using **Coins** or"
+              "• `a pull [count] [coins|shards]` / `a summon` / `/pull` — Pull using **Coins** or"
               " **Astral Shards**, then filter by Game/Tier & toggle **View"
               " Detail**\n"
               "• `a event` / `a ev` / `/event` — Check active Server Geode Event &"
