@@ -1520,7 +1520,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 503863,
+    "coins": 499993,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
@@ -1691,7 +1691,7 @@
       "Inert Salsotto": 1,
       "TrainingRectifier": 1,
       "cohesive-traction": 1,
-      "Deepwood Memories": 1,
+      "Deepwood Memories": 2,
       "Sparkle": 1,
       "Starlight Engine": 1,
       "Snow-Tombed Starsilver": 1,
@@ -1834,7 +1834,7 @@
       "Knight's Extolment": 1,
       "Frontier Recon Kit": 1,
       "Silver Wolf Lv.999": 2,
-      "day-one-of-my-new-life-full": 1,
+      "day-one-of-my-new-life-full": 2,
       "Thundering Fury": 1,
       "Jinhsi": 1,
       "SkullThrasher": 2,
@@ -1874,7 +1874,7 @@
       "Tamayuratei no Ohanashi": 1,
       "Everlasting Moonglow": 1,
       "Angel in the Shell": 1,
-      "EverbrightPolestar": 1,
+      "EverbrightPolestar": 2,
       "Colors for Tomorrow": 1,
       "Wandering Evenstar": 1,
       "Dilucragnvindr": 2,
@@ -1939,7 +1939,12 @@
       "Holiday Thermae Escapade": 1,
       "Dahlia": 1,
       "Peak Patrol Song": 1,
-      "Tidebreaking Courage": 1
+      "Tidebreaking Courage": 1,
+      "Aria": 1,
+      "Silvershower Heartstrings": 1,
+      "Originium Pulse Array": 1,
+      "Crimson Moon Casket": 1,
+      "Ukinamiyuzuha": 1
     },
     "completed": [
       "Into the Unreachable Veil",
@@ -2116,7 +2121,7 @@
     "dig_start": null,
     "expeditions_claimed": 2,
     "stones_cracked": 3,
-    "pity": 6,
+    "pity": 0,
     "streak": 1,
     "daily_streak": 1,
     "last_daily": "2026-12-07",
@@ -2136,7 +2141,7 @@
       "progress": {
         "claim_expedition": 1,
         "dig_or_geode": 2,
-        "astral_pulls": 310
+        "astral_pulls": 320
       },
       "claimed": [
         "claim_expedition"
