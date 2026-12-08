@@ -36,6 +36,7 @@ PULL_CONFIG = {
         },
         "character_boost": 1.0,
         "armament_boost": 1.0,
+        "pity_caps": {"Epic": 10, "Legendary": 50, "Mythic": 100},
     },
     "shards": {
         "single": 6,
@@ -50,6 +51,7 @@ PULL_CONFIG = {
         },
         "character_boost": 1.25,
         "armament_boost": 1.25,
+        "pity_caps": {"Epic": 10, "Legendary": 50, "Mythic": 100},
     },
 }
 

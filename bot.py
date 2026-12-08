@@ -1,7 +1,11 @@
 import importlib
 import os
+import platform
 import re
+import secrets
 import sys
+import time
+import traceback
 from aiohttp import web
 import discord
 from discord import app_commands
@@ -63,6 +67,9 @@ async def _start_web_server():
   except Exception as e:
     print(f"[ASTRIX] Keep-alive server warning: {e}")
 
+
+INSTANCE_ID = secrets.token_hex(3)
+STARTED_AT = time.time()
 
 intents = discord.Intents.default()
 intents.message_content = True
@@ -611,6 +618,8 @@ def _build_owner_secret_embed() -> discord.Embed:
   embed.add_field(
       name="⚙️ Maintenance Commands",
       value=(
+          "• `a admin_instance` — Show which running copy answered (spot"
+          " duplicate bots)\n"
           "• `a reload` — Hot-reload museum extension\n"
           "• `a sync` — Sync global slash commands\n"
           "• `a owner` — Open this panel via DM"
@@ -979,18 +988,80 @@ async def help_cmd(ctx: commands.Context):
   await ctx.send(embed=view.build_embed(), view=view)
 
 
+@bot.command(name="admin_instance", aliases=["instance"], hidden=True)
+async def instance_cmd(ctx: commands.Context):
+  """Owner-only: show which running copy of the bot answered.
+
+  If two different instance ids answer the same command, two copies of the
+  bot are running with the same token (that is why replies appear twice).
+  """
+  if not await _is_bot_owner(ctx.author):
+    return
+  up = int(time.time() - STARTED_AT)
+  h, rem = divmod(up, 3600)
+  m, sec = divmod(rem, 60)
+  await ctx.send(
+      f"🆔 Instance `{INSTANCE_ID}` • host `{platform.node()}` • pid"
+      f" `{os.getpid()}` • up `{h}h {m}m {sec}s` • latency"
+      f" `{round(bot.latency * 1000)}ms` • guilds `{len(bot.guilds)}`",
+      delete_after=30,
+  )
+
+
 @bot.event
 async def on_ready():
-  print(f"[ASTRIX] Logged in as {bot.user} (ID: {bot.user.id})")
+  print(
+      f"[ASTRIX] Logged in as {bot.user} (ID: {bot.user.id}) • instance"
+      f" {INSTANCE_ID} • host {platform.node()} • pid {os.getpid()}"
+  )
 
 
 @bot.event
 async def on_command_error(ctx: commands.Context, error):
   if isinstance(error, (commands.CommandNotFound, commands.NotOwner)):
     return
+  if isinstance(error, commands.CommandOnCooldown):
+    return await ctx.send(
+        f"⏳ Slow down! Try again in **{error.retry_after:.1f}s**.",
+        delete_after=5,
+    )
+  if isinstance(error, commands.MissingRequiredArgument):
+    return await ctx.send(
+        f"❌ Missing `{error.param.name}`. See `a help` for the usage.",
+        delete_after=12,
+    )
+  if isinstance(
+      error,
+      (
+          commands.BadArgument,
+          commands.BadUnionArgument,
+          commands.TooManyArguments,
+          commands.UserInputError,
+      ),
+  ):
+    return await ctx.send(
+        "❌ Invalid input. See `a help` for the usage.", delete_after=12
+    )
+  if isinstance(error, commands.MissingPermissions):
+    return await ctx.send("❌ You don't have permission.", delete_after=10)
+  if isinstance(error, commands.CheckFailure):
+    return
+
   orig = getattr(error, "original", error)
+  # Full details go to the server log, not to the channel.
+  print(
+      f"[ASTRIX] Error in command {ctx.command} (user {ctx.author.id},"
+      f" guild {getattr(ctx.guild, 'id', None)}): {type(orig).__name__}: {orig}"
+  )
+  traceback.print_exception(type(orig), orig, orig.__traceback__)
+  detail = ""
+  try:
+    if await _is_bot_owner(ctx.author):
+      detail = f"\n`{type(orig).__name__}: {str(orig)[:300]}`"
+  except Exception:
+    pass
   await ctx.send(
-      f"⚠️ Error in `{ctx.command}`: `{type(orig).__name__}: {orig}`",
+      f"⚠️ Something went wrong with `{ctx.command}`. Please try again.{detail}",
       delete_after=15,
   )
 
