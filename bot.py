@@ -817,12 +817,9 @@ class HelpMenuView(discord.ui.View):
       embed.add_field(
           name="2️⃣ Step 2: Start AFK Expedition (`a dig` -> `a claim`)",
           value=(
-              "• Run `a dig` to send your team out on an expedition (accumulates"
-              " rewards offline up to **24 hours**).\n"
-              "• Come back later (after 1h–24h) and run `a claim` to collect"
-              " **Coins**, **relic fragments**, and **Ancient Geode Stones**.\n"
-              "• Immediately run `a dig` again so your expedition timer is"
-              " always running!"
+              "• Run `a dig` (alias `a exc`) to dispatch an expedition for up to **24h**.\n"
+              "• Run `a claim` (alias `a collect`) to collect Coins, fragments and Geode Stones.\n"
+              "• After claiming, your crew rests for **12h** before the next dig; check `a cd`."
           ),
           inline=False,
       )
