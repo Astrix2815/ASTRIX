@@ -85,267 +85,357 @@ def _paste_art(canvas, path, box, centering=(0.5, 0.15)):
 
 
 def render_index_grid(items, title, metrics, page, total_pages, image_resolver):
-    """Four portrait catalog cards, matching the Stitch Index card grid."""
-    width, height = 1200, 590
-    image = _base(width, height, "MULTIVERSE INDEX", title,
-                  "Browse the archive • Select an entry below for its full details")
-    draw = ImageDraw.Draw(image)
-    _metric_strip(draw, metrics, width, 150)
-    left, gap, card_w, card_h, top = 38, 12, 273, 338, 208
-    for i in range(4):
-        x = left + i*(card_w+gap)
+    """Eight-card, four-column archive layout matching ASTRIX_STITCH_UI/index.html."""
+    width, height = 1200, 770
+    image = _base(width, height, "ARCHIVE INDEX", "MULTIVERSE CATALOG",
+                  "Filter the archive • Choose an entry with the Discord controls below")
+    draw = ImageDraw.Draw(image, "RGBA")
+
+    # Header counters and the horizontal category/filter rail.
+    for i, label in enumerate((metrics or [])[:1] + [f"PAGE  {page+1}/{max(1,total_pages)}"]):
+        x = 720 + i * 208
+        draw.rounded_rectangle((x, 48, x+194, 112), radius=12,
+                               fill=ui.SURFACE_CARD, outline=ui.OUTLINE, width=1)
+        _text(draw, (x+14, 57), ("DISCOVERED" if i == 0 else "PAGE"), 11,
+              ui.ON_MUTED, True, True)
+        value = str(label).split("  ", 1)[-1] if "  " in str(label) else str(label)
+        _text(draw, (x+14, 78), _fit_text(draw, value, _font(22, True), 166, 20),
+              22, ui.SUCCESS if i == 0 else ui.ON_SURFACE, True)
+
+    draw.line((38, 145, width-38, 145), fill=ui.OUTLINE_SUBTLE, width=2)
+    _text(draw, (42, 160), f"TAB: {str(title).upper()}", 13, ui.PRIMARY, True, True)
+    rail = [str(x) for x in (metrics or [])[2:4]]
+    for i, label in enumerate(rail):
+        x = 280 + i*220
+        draw.rounded_rectangle((x, 153, x+204, 185), radius=8,
+                               fill=ui.SURFACE_CARD, outline=ui.OUTLINE, width=1)
+        _text(draw, (x+10, 161), label, 12, ui.ON_SURFACE, True, True)
+    legend = [("MYTHIC", ui.MYTHIC), ("LEGEND", ui.LEGENDARY),
+              ("EPIC", ui.EPIC), ("RARE", ui.RARE)]
+    lx = 760
+    for label, color in legend:
+        draw.ellipse((lx, 164, lx+9, 173), fill=color)
+        _text(draw, (lx+14, 160), label, 10, color, True, True)
+        lx += 105
+
+    left, gap, card_w, card_h = 38, 12, 270, 254
+    top = 205
+    for i in range(8):
+        col, row = i % 4, i // 4
+        x, y = left + col*(card_w+gap), top + row*(card_h+12)
         item = items[i] if i < len(items) else None
         if not item:
-            draw.rounded_rectangle((x, top, x+card_w, top+card_h), radius=16,
-                                   fill=ui.SURFACE_LOW, outline=ui.OUTLINE, width=2)
-            _text(draw, (x+18, top+145), "NO ENTRY", 16, ui.ON_SUBTLE, True, True)
             continue
         rarity = str(item.get("rarity") or "Common")
         accent = RARITY.get(rarity, ui.ON_MUTED)
-        draw.rounded_rectangle((x, top, x+card_w, top+card_h), radius=16,
-                               fill=ui.SURFACE_CARD, outline=accent, width=2)
-        art_box = (x+10, top+10, x+card_w-10, top+222)
+        draw.rounded_rectangle((x, y, x+card_w, y+card_h), radius=13,
+                               fill=ui.SURFACE_LOW, outline=ui.OUTLINE, width=1)
+        art_box = (x+10, y+10, x+card_w-10, y+145)
         if not _paste_art(image, image_resolver(item), art_box):
-            draw.rounded_rectangle(art_box, radius=12, fill=ui.SURFACE_SLOT)
-            _text(draw, (x+75, top+105), "ARTWORK", 15, ui.ON_SUBTLE, True, True)
-        name_font = _font(18, True)
-        name = _fit_text(draw, item.get("name", "Unknown"), name_font, card_w-28, 34)
-        _text(draw, (x+14, top+232), name, 18, ui.ON_SURFACE, True)
-        _text(draw, (x+14, top+260), f"{str(item.get('game') or 'HSR').upper()}  •  {rarity.upper()}",
-              13, accent, True, True)
-        section = _fit_text(draw, item.get("section") or item.get("subtitle") or "Archive entry",
-                            _font(13), card_w-28, 40)
-        _text(draw, (x+14, top+285), section, 13, ui.ON_MUTED)
-        draw.rounded_rectangle((x+14, top+310, x+card_w-14, top+330), radius=7,
+            draw.rounded_rectangle(art_box, radius=9, fill=ui.SURFACE_SLOT,
+                                   outline=(*accent, 110), width=1)
+            _text(draw, (x+100, y+65), "PORTRAIT", 12, ui.ON_SUBTLE, True, True)
+        draw.rounded_rectangle((x+14, y+14, x+58, y+36), radius=6,
                                fill=ui.SURFACE_ELEVATED)
-        _text(draw, (x+22, top+311), f"ENTRY  {page*4+i+1:02d}", 11,
-              ui.ON_SUBTLE, True, True)
-    _text(draw, (width-190, height-42), f"PAGE  {page+1}/{total_pages}", 14,
-          ui.SECONDARY, True, True)
+        _text(draw, (x+20, y+19), f"#{page*8+i+1:03d}", 10, ui.ON_MUTED, True, True)
+        draw.rounded_rectangle((x+card_w-102, y+14, x+card_w-14, y+36), radius=6,
+                               fill=ui.SURFACE_ELEVATED, outline=accent, width=1)
+        _text(draw, (x+card_w-94, y+19), rarity.upper()[:12], 10, accent, True, True)
+        name = _fit_text(draw, item.get("name", "Unknown"), _font(17, True),
+                         card_w-26, 30)
+        _text(draw, (x+13, y+154), name, 17, ui.ON_SURFACE, True)
+        game = str(item.get("game") or "HSR").upper()
+        section = str(item.get("section") or item.get("subtitle") or "ARCHIVE")
+        _text(draw, (x+13, y+181), f"{game}  •  {section[:20].upper()}", 10,
+              ui.ON_MUTED, True, True)
+        fragments = item.get("fragments", item.get("fragment_count", ""))
+        fragment_text = f"{fragments}/3 FRAGS" if fragments != "" else "ARCHIVE ENTRY"
+        _text(draw, (x+13, y+216), str(fragment_text), 10, ui.SECONDARY, True, True)
+    _text(draw, (width-235, height-28), f"PAGE  {page+1}/{max(1,total_pages)}",
+          12, ui.SECONDARY, True, True)
     return image.convert("RGB")
 
-
 def render_unlock_grid(items, title, metrics, page, total_pages, image_resolver):
-    """Two-column ownership cards with a strong owned/locked state."""
-    width, height = 1200, 900
-    image = _base(width, height, "PERSONAL COLLECTION", title,
-                  "Your roster at a glance • Ownership state is always visible")
-    draw = ImageDraw.Draw(image)
-    _metric_strip(draw, metrics, width, 150)
-    left, gap, card_w, card_h, top = 38, 16, 554, 314, 208
-    for i in range(4):
-        x = left + (i % 2)*(card_w+gap)
-        y = top + (i // 2)*(card_h+14)
+    """Six-card, three-column roster matching ASTRIX_STITCH_UI/unlock.html."""
+    width, height = 1200, 790
+    image = _base(width, height, "UNLOCKED COLLECTION",
+                  f"{str(title or 'CURATOR').upper()}'S UNLOCKED ROSTER",
+                  "Unlocked characters, armaments & shard restoration progress")
+    draw = ImageDraw.Draw(image, "RGBA")
+    # Two compact collection counters at the upper right, as in the source layout.
+    for i, label in enumerate((metrics or [])[1:3]):
+        x = 770 + i*190
+        draw.rounded_rectangle((x, 48, x+176, 110), radius=11,
+                               fill=ui.SURFACE_CARD, outline=ui.OUTLINE, width=1)
+        _text(draw, (x+12, 57), ("CHARACTERS" if i == 0 else "WEAPONS"),
+              10, ui.ON_MUTED, True, True)
+        value = str(label).split("  ", 1)[-1] if "  " in str(label) else str(label)
+        _text(draw, (x+12, 78), _fit_text(draw, value, _font(21, True), 150, 18),
+              21, ui.PRIMARY if i == 0 else ui.SECONDARY, True)
+    left, gap, card_w, card_h, top = 38, 14, 365, 276, 148
+    for i in range(6):
+        col, row = i % 3, i // 3
+        x, y = left + col*(card_w+gap), top + row*(card_h+14)
         item = items[i] if i < len(items) else None
         if not item:
             continue
         rarity = str(item.get("rarity") or "Common")
         accent = RARITY.get(rarity, ui.ON_MUTED)
         owned = bool(item.get("is_unlocked"))
-        draw.rounded_rectangle((x, y, x+card_w, y+card_h), radius=18,
-                               fill=ui.SURFACE_CARD, outline=accent, width=2)
-        art_box = (x+12, y+12, x+188, y+card_h-12)
+        draw.rounded_rectangle((x, y, x+card_w, y+card_h), radius=13,
+                               fill=ui.SURFACE_LOW, outline=ui.OUTLINE, width=1)
+        art_box = (x+10, y+10, x+112, y+160)
         if not _paste_art(image, image_resolver(item), art_box):
-            draw.rounded_rectangle(art_box, radius=12, fill=ui.SURFACE_SLOT)
-            _text(draw, (x+48, y+145), "NO ARTWORK", 13, ui.ON_SUBTLE, True, True)
-        text_x = x+208
-        name_font = _font(23, True)
-        name = _fit_text(draw, item.get("name", "Unknown"), name_font, 320, 42)
-        _text(draw, (text_x, y+34), name, 23, ui.ON_SURFACE, True)
-        _text(draw, (text_x, y+82),
-              f"{str(item.get('game') or 'HSR').upper()}  •  {rarity.upper()}",
-              15, accent, True, True)
-        section = _fit_text(draw, item.get("section") or item.get("subtitle") or "Collection entry",
-                            _font(15), 310, 38)
-        _text(draw, (text_x, y+122), section, 15, ui.ON_MUTED)
+            draw.rounded_rectangle(art_box, radius=9, fill=ui.SURFACE_SLOT,
+                                   outline=(*accent, 120), width=1)
+            _text(draw, (x+28, y+76), "UNIT ART", 10, ui.ON_SUBTLE, True, True)
+        _text(draw, (x+12, y+12), f"LV.{int(item.get('level',80) or 80)}",
+              9, accent, True, True)
+        tx = x+126
+        _text(draw, (tx, y+18), f"{str(item.get('game') or 'HSR').upper()} • {str(item.get('section') or 'CHARACTER').upper()[:14]}",
+              10, ui.ON_MUTED, True, True)
+        _text(draw, (tx, y+40), rarity.upper(), 11, accent, True, True)
+        _text(draw, (tx, y+66), _fit_text(draw, item.get('name', 'Unknown'),
+              _font(17, True), card_w-140, 24), 17, ui.ON_SURFACE, True)
+        effects = item.get("effects") or item.get("bonus") or ""
+        if effects:
+            _text(draw, (tx, y+96), _fit_text(draw, effects, _font(10), card_w-142, 30),
+                  10, ui.ON_MUTED)
         status_color = ui.SUCCESS if owned else ui.ON_MUTED
-        status = "✓  OWNED" if owned else "◈  NOT DISCOVERED"
-        draw.rounded_rectangle((text_x, y+194, x+card_w-16, y+250), radius=10,
-                               fill=ui.SURFACE_ELEVATED, outline=status_color, width=2)
-        _text(draw, (text_x+14, y+211), status, 16, status_color, True, True)
-        _text(draw, (text_x, y+276), f"ENTRY  {page*4+i+1:02d}", 12,
-              ui.ON_SUBTLE, True, True)
-    _text(draw, (width-190, height-42), f"PAGE  {page+1}/{total_pages}", 14,
-          ui.SECONDARY, True, True)
+        status = "✓ RESTORED" if owned else "◈ NOT RESTORED"
+        draw.line((tx, y+190, x+card_w-12, y+190), fill=ui.OUTLINE_SUBTLE, width=1)
+        _text(draw, (tx, y+204), status, 10, status_color, True, True)
+        fragments = item.get("fragments", item.get("fragment_count", 0))
+        _text(draw, (tx, y+229), f"{fragments}/3 FRAGMENTS", 10,
+              ui.SECONDARY, True, True)
+    _text(draw, (width-230, height-24), f"PAGE  {page+1}/{max(1,total_pages)}",
+          12, ui.SECONDARY, True, True)
     return image.convert("RGB")
 
 def render_museum_gallery(player, names, page, max_slots, synergy, pool, image_resolver):
-    """Two-column exhibition layout with large artwork and display-state chips."""
-    width, height = 1200, 1000
+    """Two-column exhibition hall with header KPIs and a compact active-games rail."""
+    width, height = 1200, 820
     image = _base(width, height, "MULTIVERSE MUSEUM",
-                  f"{str(player.get('museum_name') or 'CURATOR').upper()}  /  EXHIBITION",
-                  "Curate your discoveries • Your active displays contribute to collection synergy")
-    draw = ImageDraw.Draw(image)
+                  f"{str(player.get('museum_name') or 'CURATOR').upper()}'S EXHIBITION HALL",
+                  "Multi-Game Synergy • Curate, display and upgrade your restored discoveries")
+    draw = ImageDraw.Draw(image, "RGBA")
+    metrics = [f"MUSEUM LV  {player.get('museum_lv',1)}",
+               f"ON DISPLAY  {len(player.get('displayed',[]))}/{max_slots}",
+               f"TOTAL SYNERGY  x{synergy:.2f}"]
+    _metric_strip(draw, metrics, width, 150)
     shown = names[page*4:(page+1)*4]
-    _metric_strip(draw, [f"MUSEUM  LV.{player.get('museum_lv',1)}",
-                         f"ON DISPLAY  {len(player.get('displayed',[]))}/{max_slots}",
-                         f"SYNERGY  x{synergy:.2f}", f"PAGE  {page+1}"], width, 150)
     for i in range(4):
-        x = 38 + (i % 2)*568
-        y = 215 + (i // 2)*372
+        col, row = i % 2, i // 2
+        x, y = 38 + col*568, 215 + row*258
         name = shown[i] if i < len(shown) else None
-        draw.rounded_rectangle((x, y, x+548, y+350), radius=18,
-                               fill=ui.SURFACE_CARD, outline=ui.OUTLINE, width=2)
+        draw.rounded_rectangle((x, y, x+548, y+242), radius=15,
+                               fill=ui.SURFACE_LOW, outline=ui.OUTLINE, width=1)
         if not name:
-            _text(draw, (x+34, y+145), f"EMPTY PEDESTAL  /  {page*4+i+1:02d}",
-                  18, ui.ON_SUBTLE, True, True)
+            _text(draw, (x+34, y+105), f"EMPTY PEDESTAL  /  {page*4+i+1:02d}",
+                  14, ui.ON_SUBTLE, True, True)
             continue
-        info = pool.get(name, {})
+        info = pool.get(name, {}) or {}
         rarity = str(info.get("rarity") or "Common")
         accent = RARITY.get(rarity, ui.ON_MUTED)
-        _paste_art(image, image_resolver(name, info), (x+12, y+12, x+220, y+338))
-        _text(draw, (x+242, y+38), _fit_text(draw, name, _font(25, True), 280, 32),
-              25, ui.ON_SURFACE, True)
-        _text(draw, (x+242, y+92),
-              f"{str(info.get('game') or 'HSR').upper()}  /  {str(info.get('section') or 'ENTRY')[:18]}",
-              14, ui.ON_MUTED, True, True)
-        draw.rounded_rectangle((x+242, y+132, x+510, y+176), radius=9,
-                               fill=ui.SURFACE_ELEVATED, outline=accent, width=2)
-        _text(draw, (x+256, y+143), rarity.upper(), 16, accent, True, True)
-        active = name in set(player.get("displayed", []))
-        state = "●  ON DISPLAY" if active else "○  ARCHIVE"
-        _text(draw, (x+242, y+210), state, 16, ui.SUCCESS if active else ui.ON_MUTED, True)
-        _text(draw, (x+242, y+278), f"EXHIBIT  {page*4+i+1:02d}", 13,
+        art_box = (x+10, y+10, x+174, y+232)
+        if not _paste_art(image, image_resolver(name, info), art_box):
+            draw.rounded_rectangle(art_box, radius=10, fill=ui.SURFACE_SLOT)
+            _text(draw, (x+48, y+112), "RELIC ART", 11, ui.ON_SUBTLE, True, True)
+        tx = x+194
+        _text(draw, (tx, y+26), f"EXHIBIT  {page*4+i+1:02d}", 10,
               ui.ON_SUBTLE, True, True)
-    _text(draw, (width-190, height-42), f"PAGE  {page+1}/{max(1,(len(names)+3)//4)}",
-          14, ui.SECONDARY, True, True)
+        _text(draw, (tx, y+54), _fit_text(draw, name, _font(21, True), 320, 34),
+              21, ui.ON_SURFACE, True)
+        _text(draw, (tx, y+91), f"{str(info.get('game') or 'HSR').upper()} • {str(info.get('section') or 'ARCHIVE').upper()[:18]}",
+              11, ui.ON_MUTED, True, True)
+        draw.rounded_rectangle((tx, y+122, x+532, y+158),
+                               radius=8, fill=ui.SURFACE_CARD, outline=accent, width=1)
+        _text(draw, (tx+12, y+133), rarity.upper(), 12, accent, True, True)
+        active = name in set(player.get("displayed", []) or [])
+        _text(draw, (tx, y+184), "● ON DISPLAY" if active else "○ ARCHIVE",
+              11, ui.SUCCESS if active else ui.ON_MUTED, True, True)
+    games = sorted({str(pool.get(n, {}).get("game") or "HSR").upper() for n in names})
+    _text(draw, (44, 748), "ACTIVE GAMES", 11, ui.SECONDARY, True, True)
+    gx = 170
+    for game in games[:7]:
+        draw.rounded_rectangle((gx, 740, gx+76, 768), radius=7,
+                               fill=ui.SURFACE_CARD, outline=ui.OUTLINE, width=1)
+        _text(draw, (gx+10, 748), game, 10, ui.ON_SURFACE, True, True)
+        gx += 86
+    _text(draw, (width-230, 748), f"PAGE  {page+1}/{max(1,(len(names)+3)//4)}",
+          12, ui.SECONDARY, True, True)
     return image.convert("RGB")
 
-
-def render_team_banner(entries, image_loader):
-    """Four equal portrait slots with selected-slot focus and clear equipment info."""
-    width, height = 1200, 560
-    image = _base(width, height, "ACTIVE TEAM", "YOUR ACTIVE LINEUP",
-                  "Select a slot below to equip a character and armament")
-    draw = ImageDraw.Draw(image)
-    _metric_strip(draw, [f"ACTIVE  {sum(1 for e in entries if not e.get('empty'))}/4",
-                         "TEAM MANAGEMENT", "4 CHARACTER SLOTS"], width, 150)
+def render_team_banner(entries, image_loader, team_buffs=None):
+    """Four-slot team lineup plus the compact buff summary from the Stitch design."""
+    width, height = 1200, 760
+    image = _base(width, height, "ACTIVE TEAM", "YOUR ACTIVE TEAM",
+                  "Interactive slot, character & armament loadout preview")
+    draw = ImageDraw.Draw(image, "RGBA")
+    active_count = sum(1 for e in entries if not e.get("empty"))
+    _metric_strip(draw, [f"ACTIVE SLOTS  {active_count}/4",
+                         "EDIT WITH DISCORD CONTROLS", "CHARACTER + ARMAMENT"], width, 150)
     card_w, gap, top = 270, 14, 212
     for i in range(4):
         x = 38 + i*(card_w+gap)
         entry = entries[i] if i < len(entries) else {"empty": True}
         selected = bool(entry.get("selected"))
-        accent = ui.PRIMARY if selected else RARITY.get(str(entry.get("rarity") or "Common"), ui.OUTLINE)
-        draw.rounded_rectangle((x, top, x+card_w, top+300), radius=16,
-                               fill=ui.SURFACE_CARD, outline=accent, width=3 if selected else 2)
-        if entry.get("empty"):
-            _text(draw, (x+90, top+92), "+", 64, accent, True)
-            _text(draw, (x+68, top+188), f"EMPTY SLOT {i+1}", 14, ui.ON_MUTED, True, True)
-            continue
-        art = None
-        try:
-            art = image_loader(entry)
-        except Exception:
+        rarity = str(entry.get("rarity") or "Common")
+        accent = ui.PRIMARY if selected else RARITY.get(rarity, ui.OUTLINE)
+        draw.rounded_rectangle((x, top, x+card_w, top+326), radius=15,
+                               fill=ui.SURFACE_LOW, outline=accent,
+                               width=3 if selected else 1)
+        _text(draw, (x+14, top+12), f"SLOT 0{i+1}  •  {'SELECTED' if selected else 'ACTIVE'}",
+              10, accent, True, True)
+        _text(draw, (x+card_w-62, top+12), f"LV.{entry.get('level',80)}",
+              10, ui.ON_MUTED, True, True)
+        art_box = (x+10, top+38, x+card_w-10, top+190)
+        if not entry.get("empty"):
             art = None
-        if art is not None:
             try:
-                art = art.convert("RGB")
-                thumb = ImageOps.fit(art, (card_w-20, 202), method=Image.Resampling.LANCZOS,
-                                     centering=(0.5, 0.14))
-                image.paste(thumb, (x+10, top+10))
+                art = image_loader(entry)
             except Exception:
-                pass
-            finally:
-                try: art.close()
-                except Exception: pass
+                art = None
+            if art is not None:
+                try:
+                    thumb = ImageOps.fit(art.convert("RGB"), (art_box[2]-art_box[0], art_box[3]-art_box[1]),
+                                         method=Image.Resampling.LANCZOS, centering=(0.5,0.14))
+                    image.paste(thumb, (art_box[0], art_box[1]))
+                except Exception:
+                    pass
+                finally:
+                    try: art.close()
+                    except Exception: pass
+            else:
+                _paste_art(image, entry.get("image_path") or entry.get("local_image"), art_box)
         else:
-            path = entry.get("image_path")
-            _paste_art(image, path, (x+10, top+10, x+card_w-10, top+212))
-        _text(draw, (x+14, top+224), _fit_text(draw, entry.get("name",""), _font(17,True), card_w-28, 28),
+            draw.rounded_rectangle(art_box, radius=10, fill=ui.SURFACE_SLOT,
+                                   outline=ui.OUTLINE, width=1)
+            _text(draw, (x+94, top+102), "EMPTY", 12, ui.ON_SUBTLE, True, True)
+        name = "EMPTY SLOT" if entry.get("empty") else entry.get("name", "Unknown")
+        _text(draw, (x+14, top+204), _fit_text(draw, name, _font(17, True), card_w-28, 28),
               17, ui.ON_SURFACE, True)
-        _text(draw, (x+14, top+251), f"{str(entry.get('game') or 'HSR').upper()}  •  {str(entry.get('rarity') or 'Common').upper()}",
-              12, accent, True, True)
-        arm = str(entry.get("armament") or "NO ARMAMENT")
-        _text(draw, (x+14, top+274), _fit_text(draw, arm, _font(12,True), card_w-28, 32),
-              12, ui.ON_MUTED, True)
+        _text(draw, (x+14, top+232), f"{str(entry.get('game') or '—').upper()}  •  {rarity.upper()}",
+              10, accent, True, True)
+        _text(draw, (x+14, top+258), "ARMAMENT", 9, ui.ON_SUBTLE, True, True)
+        _text(draw, (x+14, top+276), _fit_text(draw, entry.get("armament") or "No Armament",
+              _font(12, True), card_w-28, 28), 12, ui.ON_MUTED, True)
+    # Lower stat strip mirrors the source HTML's Coin / Drop Luck / Synergy / Extra Drop.
+    buffs = team_buffs or {}
+    labels = [
+        ("COIN BUFF", f"+{float(buffs.get('coin_mult', 0) or 0)*100:.1f}%"),
+        ("DROP LUCK", f"+{float(buffs.get('luck_mult', 0) or 0)*100:.1f}%"),
+        ("TEAM SYNERGY", f"+{float(buffs.get('synergy_flat', 0) or 0):.2f}×"),
+        ("EXTRA DROP", f"+{int(buffs.get('extra_drop', 0) or 0)}"),
+    ]
+    for i, (label, value) in enumerate(labels):
+        x = 38+i*284
+        draw.rounded_rectangle((x, 565, x+270, 632), radius=11,
+                               fill=ui.SURFACE_CARD, outline=ui.OUTLINE, width=1)
+        _text(draw, (x+14, 575), label, 10, ui.ON_MUTED, True, True)
+        _text(draw, (x+14, 596), value, 18, ui.SECONDARY, True)
     return image.convert("RGB")
-
 
 def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, achievement_total,
                              shard_key, find_image):
-    """Hybrid profile: centered identity, side stats, progress and active team."""
-    width, height = 1200, 1040
-    image = _base(width, height, "CURATOR PROFILE", f"{display_name}  /  PROFILE",
-                  "Identity • resources • progression • active team")
-    draw = ImageDraw.Draw(image)
+    """Three-column profile dashboard and four-slot team strip from Stitch profile.html."""
+    width, height = 1200, 820
+    image = Image.new("RGBA", (width, height), (*ui.SURFACE, 255))
+    draw = ImageDraw.Draw(image, "RGBA")
+    # Keep the same dotted background and thin multicolor top rule as the HTML mock.
+    for x in range(24, width-20, 20):
+        for y in range(24, height-20, 20):
+            draw.point((x,y), fill=(*ui.SECONDARY, 22))
+    ui.gradient_bar(draw, width, 18, (ui.PRIMARY, ui.SECONDARY, ui.PRIMARY), height=5, inset=24)
     stones = player.get("stones") or {}
     shards = int(player.get(shard_key, player.get("astral_shards", player.get("shards", 0))) or 0)
     restored = len(player.get("completed", []) or [])
-    rate = restored / max(1, total)
+    rate = restored/max(1,total)
     streak = max(int(player.get("streak",0) or 0), int(player.get("daily_streak",0) or 0))
-    _metric_strip(draw, [f"COINS  {int(player.get('coins',0)):,}",
-                         f"SHARDS  {shards:,}", f"RESTORED  {restored}/{total}",
-                         f"STREAK  {streak} DAYS"], width, 150)
-    # Side stat panels frame a central avatar and identity.
-    for box in ((38, 218, 350, 622), (850, 218, 1162, 622)):
-        draw.rounded_rectangle(box, radius=18, fill=ui.SURFACE_CARD, outline=ui.OUTLINE, width=2)
-    _text(draw, (62, 242), "RESOURCES", 20, ui.PRIMARY, True)
-    _text(draw, (874, 242), "PROGRESSION", 20, ui.PRIMARY, True)
-    left = [("ROUGH GEODES", stones.get("rough",0)), ("ASTRAL GEODES", stones.get("astral",0)),
-            ("PRIMORDIAL CORES", stones.get("primordial",0))]
-    right = [("COLLECTION", f"{rate*100:.1f}%"), ("ACHIEVEMENTS", f"{len(player.get('achievements',[]) or [])}/{achievement_total}"),
-             ("MUSEUM", f"LEVEL {int(player.get('museum_lv',1) or 1)}"),
-             ("EXCAVATION", f"LEVEL {int(player.get('dig_lv',1) or 1)}")]
-    y=292
-    for label,value in left:
-        _text(draw,(62,y),label,13,ui.ON_MUTED,True,True)
-        _text(draw,(62,y+23),f"{int(value or 0):,}",24,ui.ON_SURFACE,True)
-        y+=92
-    y=292
-    for label,value in right:
-        _text(draw,(874,y),label,13,ui.ON_MUTED,True,True)
-        _text(draw,(874,y+23),value,23,ui.ON_SURFACE,True)
-        y+=76
-    avatar_size=210
+    title = str(player.get("equipped_title") or "Unassigned")
+    # Three balanced columns: resources / centered identity / progression.
+    boxes = [(28,28,404,410),(414,28,786,410),(796,28,1172,410)]
+    for box in boxes:
+        draw.rounded_rectangle(box, radius=18, fill=ui.SURFACE_LOW, outline=ui.OUTLINE, width=1)
+    _text(draw,(52,48),"RESOURCES  /  VAULT",13,ui.ON_MUTED,True,True)
+    resource_rows = [("COINS",int(player.get("coins",0) or 0),ui.PRIMARY),
+                     ("ASTRAL SHARDS",shards,ui.SECONDARY)]
+    y=86
+    for label,value,color in resource_rows:
+        draw.rounded_rectangle((48,y,384,y+54),radius=10,fill=ui.SURFACE_CARD,outline=ui.OUTLINE,width=1)
+        _text(draw,(62,y+9),label,10,ui.ON_MUTED,True,True)
+        _text(draw,(62,y+27),f"{value:,}",18,color,True,True)
+        y+=64
+    for i,(label,key,color) in enumerate((("ROUGH","rough",ui.ON_SURFACE),
+            ("ASTRAL","astral",ui.SECONDARY),("PRIMORDIAL","primordial",ui.MYTHIC))):
+        x=48+i*112
+        draw.rounded_rectangle((x,224,x+104,284),radius=8,fill=ui.SURFACE_CARD,outline=ui.OUTLINE_SUBTLE,width=1)
+        _text(draw,(x+8,234),label,9,color,True,True)
+        _text(draw,(x+8,253),f"{int(stones.get(key,0) or 0):,}",14,ui.ON_SURFACE,True)
+    _text(draw,(52,316),"DAILY STREAK",10,ui.ON_MUTED,True,True)
+    _text(draw,(52,338),f"{streak} DAYS",22,ui.PRIMARY,True)
+    # Center identity panel.
+    _text(draw,(446,48),"ASTRIX  /  CURATOR PROFILE",11,ui.SECONDARY,True,True)
+    avatar_size=104
     ax=(width-avatar_size)//2
-    draw.ellipse((ax-7,245,ax+avatar_size+7,245+avatar_size+14),
-                 fill=ui.SURFACE_ELEVATED, outline=ui.PRIMARY, width=5)
+    draw.ellipse((ax-4,82,ax+avatar_size+4,82+avatar_size+8),
+                 fill=ui.SURFACE_ELEVATED,outline=ui.PRIMARY,width=3)
     if avatar_bytes:
         try:
             with Image.open(io.BytesIO(avatar_bytes)) as src:
-                avatar=ImageOps.fit(src.convert("RGB"),(avatar_size,avatar_size),
-                                    method=Image.Resampling.LANCZOS)
+                avatar=ImageOps.fit(src.convert("RGB"),(avatar_size,avatar_size),method=Image.Resampling.LANCZOS)
             mask=Image.new("L",(avatar_size,avatar_size),0)
             ImageDraw.Draw(mask).ellipse((0,0,avatar_size-1,avatar_size-1),fill=255)
-            image.paste(avatar,(ax,252),mask)
+            image.paste(avatar,(ax,86),mask)
         except Exception:
             pass
-    equipped=str(player.get("equipped_title") or "Unassigned")
-    name_font=_font(30,True)
-    _text(draw,(width//2-draw.textlength(str(display_name)[:22],font=name_font)//2,475),
-          str(display_name)[:22],30,ui.ON_SURFACE,True)
-    title_font=_font(15,True,True)
-    title=f"✦  {equipped.upper()[:26]}  ✦"
-    _text(draw,(width//2-draw.textlength(title,font=title_font)//2,520),title,15,ui.SECONDARY,True,True)
-    # Progress bar is deliberately prominent and legible.
-    draw.rounded_rectangle((390,566,810,604),radius=12,fill=ui.SURFACE_SLOT,outline=ui.OUTLINE,width=1)
-    fill_w=int(416*min(1.0,max(0.0,rate)))
-    if fill_w:
-        draw.rounded_rectangle((392,568,392+fill_w,602),radius=10,fill=ui.PRIMARY)
-    _text(draw,(430,575),f"COLLECTION COMPLETION  {rate*100:.1f}%",14,ui.ON_SURFACE,True,True)
-    _text(draw,(48,660),"ACTIVE TEAM LINEUP",20,ui.SECONDARY,True,True)
+    name_font=_font(23,True)
+    name=str(display_name or "Curator")[:24]
+    _text(draw,(width//2-draw.textlength(name,font=name_font)//2,210),name,23,ui.ON_SURFACE,True)
+    title_text=f"✦ {title.upper()[:25]} ✦"
+    _text(draw,(width//2-draw.textlength(title_text,font=_font(11,True,True))//2,248),
+          title_text,11,ui.MYTHIC,True,True)
+    _text(draw,(width//2-52,278),f"LEVEL {int(player.get('museum_lv',1) or 1)} CURATOR",
+          10,ui.PRIMARY,True,True)
+    draw.rounded_rectangle((454,316,746,338),radius=8,fill=ui.SURFACE_SLOT,outline=ui.OUTLINE,width=1)
+    fw=int(288*min(1,max(0,rate)))
+    if fw: draw.rounded_rectangle((456,318,456+fw,336),radius=7,fill=ui.SUCCESS)
+    _text(draw,(468,344),f"COLLECTION  {rate*100:.1f}%",10,ui.ON_MUTED,True,True)
+    _text(draw,(812,48),"PROGRESSION  /  ARCHIVE",13,ui.ON_MUTED,True,True)
+    right_rows=[("RESTORED",f"{restored:,} / {total:,}",ui.SUCCESS),
+        ("MUSEUM & DIG",f"Lv.{int(player.get('museum_lv',1) or 1)} • Lv.{int(player.get('dig_lv',1) or 1)}",ui.PRIMARY),
+        ("ACHIEVEMENTS",f"{len(player.get('achievements',[]) or [])}/{achievement_total}",ui.MYTHIC),
+        ("TEAM SYNERGY",str(player.get("team_synergy","—")),ui.SECONDARY)]
+    y=88
+    for label,value,color in right_rows:
+        draw.rounded_rectangle((814,y,1154,y+60),radius=9,fill=ui.SURFACE_CARD,outline=ui.OUTLINE,width=1)
+        _text(draw,(830,y+9),label,10,ui.ON_MUTED,True,True)
+        _text(draw,(830,y+30),_fit_text(draw,value,_font(16,True),300,24),16,color,True)
+        y+=72
+    # Active team section.
+    _text(draw,(42,446),"ACTIVE TEAM LINEUP",15,ui.SECONDARY,True,True)
     team=[str(x) for x in (player.get("team") or []) if isinstance(x,str) and x][:4]
-    card_w,gap,top=270,14,704
+    card_w,gap,top=270,14,480
     for i in range(4):
         x=38+i*(card_w+gap)
-        draw.rounded_rectangle((x,top,x+card_w,top+270),radius=16,
-                               fill=ui.SURFACE_CARD,outline=ui.OUTLINE,width=2)
+        draw.rounded_rectangle((x,top,x+card_w,top+270),radius=13,
+                               fill=ui.SURFACE_LOW,outline=ui.OUTLINE,width=1)
         if i>=len(team):
-            _text(draw,(x+82,top+100),"+",58,ui.ON_SUBTLE,True)
-            _text(draw,(x+64,top+190),f"EMPTY SLOT {i+1}",13,ui.ON_MUTED,True,True)
+            _text(draw,(x+92,top+104),"+",46,ui.ON_SUBTLE,True)
+            _text(draw,(x+72,top+176),f"EMPTY SLOT {i+1}",10,ui.ON_MUTED,True,True)
             continue
-        name=team[i]
-        info=pool.get(name,{})
-        path=info.get("local_image") or find_image(name,info)
-        if not _paste_art(image,path,(x+10,top+10,x+card_w-10,top+190)):
-            _text(draw,(x+88,top+82),"NO ART",14,ui.ON_SUBTLE,True,True)
-        _text(draw,(x+14,top+204),_fit_text(draw,name,_font(16,True),card_w-28,28),
-              16,ui.ON_SURFACE,True)
-        _text(draw,(x+14,top+235),str(info.get("game") or "MULTIVERSE").upper(),
-              12,ui.ON_MUTED,True,True)
-    _text(draw,(48,1000),"ASTRIX  •  MULTIVERSE ARCHIVE",12,ui.ON_SUBTLE,True,True)
+        member=team[i]
+        info=pool.get(member,{}) or {}
+        art_path=info.get("local_image") or find_image(member,info)
+        if not _paste_art(image,art_path,(x+10,top+10,x+card_w-10,top+172)):
+            draw.rounded_rectangle((x+10,top+10,x+card_w-10,top+172),radius=9,fill=ui.SURFACE_SLOT)
+            _text(draw,(x+94,top+82),"CHARACTER ART",10,ui.ON_SUBTLE,True,True)
+        _text(draw,(x+14,top+184),_fit_text(draw,member,_font(15,True),card_w-28,26),15,ui.ON_SURFACE,True)
+        _text(draw,(x+14,top+213),f"{str(info.get('game') or 'HSR').upper()}  •  {str(info.get('rarity') or 'Common').upper()}",
+              10,ui.ON_MUTED,True,True)
+        arm=str(info.get("armament") or "No Armament")
+        _text(draw,(x+14,top+238),_fit_text(draw,f"ARM  {arm}",_font(10),card_w-28,30),10,ui.SECONDARY)
     return image.convert("RGB")
-
 
 def to_png_bytes(image):
     output = io.BytesIO()

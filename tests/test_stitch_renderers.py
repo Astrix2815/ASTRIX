@@ -11,11 +11,11 @@ class StitchRendererTests(unittest.TestCase):
         items = [
             {"name": f"Character {i}", "game": "HSR", "rarity": "Epic",
              "section": "Characters", "is_unlocked": i % 2 == 0}
-            for i in range(4)
+            for i in range(8)
         ]
         index = render_index_grid(items, "CHARACTERS", ["CATALOG 4", "RESULTS 4"],
                                   0, 1, lambda item: None)
-        unlock = render_unlock_grid(items, "Curator", ["OWNED 2", "CATALOG 4"],
+        unlock = render_unlock_grid(items[:6], "Curator", ["OWNED 2", "CATALOG 4"],
                                     0, 1, lambda item: None)
         museum = render_museum_gallery(
             {"museum_lv": 1, "displayed": ["Exhibit 1"]},
@@ -24,9 +24,9 @@ class StitchRendererTests(unittest.TestCase):
              "Exhibit 2": {"game": "GI", "rarity": "Rare"}},
             lambda name, info: None,
         )
-        self.assertEqual(index.size, (1200, 590))
-        self.assertEqual(unlock.size, (1200, 900))
-        self.assertEqual(museum.size, (1200, 1000))
+        self.assertEqual(index.size, (1200, 770))
+        self.assertEqual(unlock.size, (1200, 790))
+        self.assertEqual(museum.size, (1200, 820))
 
     def test_team_and_profile_layouts(self):
         team = render_team_banner(
@@ -41,8 +41,8 @@ class StitchRendererTests(unittest.TestCase):
             total=10, achievement_total=20, shard_key="astral_shards",
             find_image=lambda name, info: None,
         )
-        self.assertEqual(team.size, (1200, 560))
-        self.assertEqual(profile.size, (1200, 1040))
+        self.assertEqual(team.size, (1200, 760))
+        self.assertEqual(profile.size, (1200, 820))
 
 
 if __name__ == "__main__":
