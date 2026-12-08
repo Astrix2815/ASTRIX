@@ -4,12 +4,14 @@ on:
   push:
     branches:
       - main
+      - feature/astrix-full-upgrade-2026-12
   pull_request:
     branches:
       - main
 
 jobs:
   unit-tests:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
