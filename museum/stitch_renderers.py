@@ -92,7 +92,7 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver):
     draw = ImageDraw.Draw(image, "RGBA")
 
     # Header counters and the horizontal category/filter rail.
-    for i, label in enumerate((metrics or [])[:2]):
+    for i, label in enumerate((metrics or [])[:1] + [f"PAGE  {page+1}/{max(1,total_pages)}"]):
         x = 720 + i * 208
         draw.rounded_rectangle((x, 48, x+194, 112), radius=12,
                                fill=ui.SURFACE_CARD, outline=ui.OUTLINE, width=1)
@@ -163,7 +163,7 @@ def render_unlock_grid(items, title, metrics, page, total_pages, image_resolver)
                   "Unlocked characters, armaments & shard restoration progress")
     draw = ImageDraw.Draw(image, "RGBA")
     # Two compact collection counters at the upper right, as in the source layout.
-    for i, label in enumerate((metrics or [])[:2]):
+    for i, label in enumerate((metrics or [])[1:3]):
         x = 770 + i*190
         draw.rounded_rectangle((x, 48, x+176, 110), radius=11,
                                fill=ui.SURFACE_CARD, outline=ui.OUTLINE, width=1)
