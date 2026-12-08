@@ -12,6 +12,7 @@ import os
 import random
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from museum.stitch_ui import gradient_bar
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSET_DIR = os.path.join(_ROOT, "assets", "ui")
