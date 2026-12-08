@@ -1715,7 +1715,7 @@ class MuseumIndexView(discord.ui.View):
     self.tier_filter = "All"
     self.search_query = ""
     self.page = 0
-    self.per_page = 4
+    self.per_page = 8
     self.cursor = 0
     self.show_detail = True
     self._url_cache: dict[tuple, str | None] = {}
@@ -2984,7 +2984,7 @@ class UnlockedCollectionView(discord.ui.View):
     self.game_filter = "All"
     self.search_query = ""
     self.page = 0
-    self.per_page = 4
+    self.per_page = 6
     self.cursor = 0
     self.show_detail = True
     self._rebuild_controls()
