@@ -1426,10 +1426,11 @@ class MuseumView(discord.ui.View):
 
     async def change_page(interaction: discord.Interaction, delta: int):
       if not await self._check_owner(interaction): return
+      await interaction.response.defer()
       self.page += delta
       self._rebuild_controls()
-      embed, files = self.build_payload()
-      await interaction.response.edit_message(embed=embed, attachments=files, view=self)
+      embed, files = await asyncio.to_thread(self.build_payload)
+      await interaction.message.edit(embed=embed, attachments=files, view=self)
 
     async def search(interaction: discord.Interaction):
       if not await self._check_owner(interaction): return
@@ -1437,11 +1438,12 @@ class MuseumView(discord.ui.View):
 
     async def clear_search(interaction: discord.Interaction):
       if not await self._check_owner(interaction): return
+      await interaction.response.defer()
       self.search_query = ""
       self.page = 0
       self._rebuild_controls()
-      embed, files = self.build_payload()
-      await interaction.response.edit_message(embed=embed, attachments=files, view=self)
+      embed, files = await asyncio.to_thread(self.build_payload)
+      await interaction.message.edit(embed=embed, attachments=files, view=self)
 
     async def auto_curate(interaction: discord.Interaction):
       if not await self._check_owner(interaction): return
@@ -1453,7 +1455,7 @@ class MuseumView(discord.ui.View):
       self.page = 0
       await self.cog._save_data(data)
       self._rebuild_controls()
-      embed, files = self.build_payload(player)
+      embed, files = await asyncio.to_thread(self.build_payload, player)
       await interaction.message.edit(embed=embed, attachments=files, view=self)
 
     async def upgrade(interaction: discord.Interaction):
@@ -1483,7 +1485,7 @@ class MuseumView(discord.ui.View):
       data = self.cog._load_saves()
       self.player = self.cog._get_player(self.uid, data)
       self._rebuild_controls()
-      embed, files = self.build_payload()
+      embed, files = await asyncio.to_thread(self.build_payload)
       await interaction.message.edit(embed=embed, attachments=files, view=self)
 
     prev_btn.callback = lambda i: change_page(i, -1)
@@ -3805,7 +3807,7 @@ class MuseumHubView(discord.ui.View):
 
         elif destination == "index":
           target_view = MuseumIndexView(self.cog, int(self.uid))
-          embed, files = target_view.build_payload()
+          embed, files = await asyncio.to_thread(target_view.build_payload)
 
         elif destination == "collection":
           unlocked_chars = self.cog.get_unlocked_characters(player)
@@ -3837,7 +3839,7 @@ class MuseumHubView(discord.ui.View):
               entries=entries, unlocked_chars=unlocked_chars,
               unlocked_arms=unlocked_arms, fragments=player.get("fragments") or {},
           )
-          embed, files = target_view.build_payload()
+          embed, files = await asyncio.to_thread(target_view.build_payload)
 
         elif destination == "pull":
           target_view = PullBannerView(self.cog, user_id=int(self.uid))
@@ -3848,7 +3850,7 @@ class MuseumHubView(discord.ui.View):
               self.cog, int(self.uid), player,
               display_name=interaction.user.display_name,
           )
-          embed, files = target_view.build_payload(player=player)
+          embed, files = await asyncio.to_thread(target_view.build_payload, player)
 
         elif destination == "shop":
           target_view = MuseumShopView(self.cog, int(self.uid), player)
