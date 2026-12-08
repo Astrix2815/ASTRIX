@@ -2052,11 +2052,26 @@ def normalize_section(raw_section: str) -> str:
   return "Characters"
 
 
-def infer_rarity(slug: str, raw_rarity=None) -> str:
-  s = slug.lower()
+def get_canonical_character_rarity(name: str) -> str | None:
+  """Return the curated rarity for a known character, independent of UI state."""
+  slug = norm_key(name)
+  if not slug:
+    return None
+  candidates = [slug]
+  alias = SLUG_ALIASES.get(slug)
+  if alias:
+    candidates.append(norm_key(alias))
   for tier in reversed(TIER_ORDER):
-    if s in POPULARITY_TIERS.get(tier, set()):
+    tier_names = POPULARITY_TIERS.get(tier, set())
+    if any(candidate in tier_names for candidate in candidates):
       return tier
+  return None
+
+
+def infer_rarity(slug: str, raw_rarity=None) -> str:
+  canonical = get_canonical_character_rarity(slug)
+  if canonical:
+    return canonical
   if isinstance(raw_rarity, int) or (
       isinstance(raw_rarity, str) and raw_rarity.isdigit()
   ):
