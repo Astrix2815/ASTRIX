@@ -1385,8 +1385,8 @@ class MuseumGame(commands.Cog):
 
     if unlocked_any:
       self._auto_curate_displays(player)
-    auto_logs = self._run_auto_upgrade(player)
     notes = self._evaluate_achievements(player)
+    auto_logs = self._run_auto_upgrade(player)
     await self._save_data(data)
 
     if pull_count > 10:
@@ -2032,9 +2032,9 @@ class MuseumGame(commands.Cog):
           )
       dq["claimed"] = list(claimed)
       if newly_claimed:
+        self._evaluate_achievements(player)
         auto_logs = self._run_auto_upgrade(player)
         newly_claimed.extend(auto_logs)
-        self._evaluate_achievements(player)
         await self._save_data(data)
 
     lines = []
@@ -2828,8 +2828,8 @@ class MuseumGame(commands.Cog):
         else ""
     )
 
-    auto_logs = self._run_auto_upgrade(player)
     notes = self._evaluate_achievements(player)
+    auto_logs = self._run_auto_upgrade(player)
     await self._save_data(data)
 
     embed = discord.Embed(
