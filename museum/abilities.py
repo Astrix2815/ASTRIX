@@ -429,6 +429,18 @@ def _norm_slug(slug: str) -> str:
   return re.sub(r"[^a-z0-9]", "", (slug or "").strip().lower())
 
 
+_DISPLAY_NAME_TO_KEY = {
+    _norm_slug(display_name): key
+    for key, display_name in DISPLAY_NAMES.items()
+}
+
+
+def _character_key(name: str) -> str:
+  """Accept either an internal slug/alias or the character's display name."""
+  normalized = _norm_slug(name)
+  return _DISPLAY_NAME_TO_KEY.get(normalized, normalized)
+
+
 def format_character_display_name(raw_name: str) -> str:
   cleaned = (raw_name or "").strip()
   if not cleaned:
@@ -442,14 +454,14 @@ def format_character_display_name(raw_name: str) -> str:
 
 
 def get_character_ability(slug: str) -> dict:
-  clean = _norm_slug(slug)
+  clean = _character_key(slug)
   return CHARACTER_ABILITIES.get(clean, DEFAULT_ABILITY)
 
 
 def evaluate_slot_loadout(
     char_slug: str, armament_name: str | None = None
 ) -> dict:
-  c_slug = _norm_slug(char_slug)
+  c_slug = _character_key(char_slug)
   w_slug = _norm_slug(armament_name)
   role, sig_gap, sig_list = CHAR_ARMAMENT_PROFILES.get(
       c_slug, ("dps", "moderate", [])
@@ -552,13 +564,13 @@ def compute_team_loadout_buffs(
   # Saved keys are display names (e.g. "Silver Wolf Lv.999"), while team
   # entries are normalized slugs. Normalize both sides before loadout lookup.
   eq_map = {
-      _norm_slug(str(key)): value
+      _character_key(str(key)): value
       for key, value in raw_eq_map.items()
       if value
   }
   unique_slugs = []
   for s in team_slugs or []:
-    c = _norm_slug(s)
+    c = _character_key(s)
     if c and c not in unique_slugs:
       unique_slugs.append(c)
   unique_slugs = unique_slugs[:4]
