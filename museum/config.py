@@ -86,6 +86,46 @@ DAILY_QUESTS = [
         "reward_coins": 600,
         "reward_shards": 1,
     },
+    {
+        "id": "museum_upgrade",
+        "name": "Curator's Duty",
+        "desc": "Upgrade your Museum 1 time.",
+        "target": 1,
+        "reward_coins": 300,
+        "reward_shards": 0,
+    },
+    {
+        "id": "restore_relic",
+        "name": "Artifact Restoration",
+        "desc": "Restore (complete) 1 relic.",
+        "target": 1,
+        "reward_coins": 400,
+        "reward_shards": 0,
+    },
+    {
+        "id": "multiverse_explorer",
+        "name": "Multiverse Explorer",
+        "desc": "Find relic fragments from 2 different games.",
+        "target": 2,
+        "reward_coins": 400,
+        "reward_shards": 0,
+    },
+    {
+        "id": "geode_crack",
+        "name": "Geode Appraiser",
+        "desc": "Crack 1 Geode.",
+        "target": 1,
+        "reward_coins": 300,
+        "reward_shards": 0,
+    },
+    {
+        "id": "museum_collector",
+        "name": "Museum Collector",
+        "desc": "Place a relic on a Museum pedestal.",
+        "target": 1,
+        "reward_coins": 300,
+        "reward_shards": 0,
+    },
 ]
 
 GEODE_STONES = {

@@ -10,6 +10,7 @@ import re
 import discord
 from discord.ext import commands, tasks
 from museum import pity as pity_lib
+from museum import progress as progress_lib
 from museum import theme
 from museum import ui_assets
 from museum.abilities import (
@@ -829,6 +830,20 @@ class MuseumGame(commands.Cog):
     dq.setdefault("claimed", [])
     for q in DAILY_QUESTS:
       dq["progress"].setdefault(q["id"], 0)
+    # Quests measured against a start-of-day baseline (no extra hooks needed).
+    if not isinstance(dq.get("base"), dict):
+      dq["base"] = progress_lib.snapshot_base(player)
+    try:
+      derived = progress_lib.derive_quest_progress(
+          dq["base"],
+          player,
+          lambda n: (self.artifact_pool.get(n) or {}).get("game"),
+      )
+      for qid, val in derived.items():
+        if qid in dq["progress"]:
+          dq["progress"][qid] = max(int(dq["progress"][qid]), int(val))
+    except Exception as e:
+      print(f"[Quest derive warning]: {e}")
     return dq
 
   def _add_quest_progress(self, player: dict, quest_id: str, amount: int = 1):
@@ -1932,6 +1947,16 @@ class MuseumGame(commands.Cog):
         ),
         inline=False,
     )
+    showcase = progress_lib.showcase_clean(player)
+    if showcase:
+      lines = []
+      for n in showcase:
+        r = (self.artifact_pool.get(n) or {}).get("rarity", "Common")
+        em = TIER_CONFIG.get(r, TIER_CONFIG["Common"])["emoji"]
+        lines.append(f"{em} **{format_character_display_name(n)}**")
+      embed.add_field(
+          name="🌟 Showcase", value=" • ".join(lines)[:1024], inline=False
+      )
     embed.set_footer(text="ASTRIX • Every world has a story")
     ui_assets.set_banner(embed, "profile")
     await ctx.send(embed=embed, file=ui_assets.banner_file("profile"))
@@ -3178,6 +3203,7 @@ class MuseumGame(commands.Cog):
     player["stones"][key] -= count
     player["stones_cracked"] = player.get("stones_cracked", 0) + count
     self._add_quest_progress(player, "dig_or_geode", count)
+    self._add_quest_progress(player, "geode_crack", count)
 
     has_charm = self._has_active_item(player, "luck_charm")
     full_chance = min(
@@ -3287,6 +3313,111 @@ class MuseumGame(commands.Cog):
         f"🌋 **ACTIVE EVENT: `{ev['name']}`** (`x{ev['multiplier']:.2f}`"
         f" multiplier)\n⏳ Time Remaining: **{ev['time_left']}**\n"
         "• **Primordial Relic Core (`🌟`)** unlocked in `a geode`!"
+    )
+
+  @commands.hybrid_command(
+      name="collection",
+      aliases=["cb", "milestones"],
+      description="Collection milestones: claim bonuses for restoring relics",
+  )
+  async def collection_cmd(self, ctx: commands.Context):
+    data = self._load_saves()
+    player = self._get_player(str(ctx.author.id), data)
+    player["started"] = True
+    restored = len(player.get("completed", []))
+    shard_k = self._shard_key()
+    shard_emoji = SHARD_CURRENCY.get("emoji", "💠")
+    got = progress_lib.claim_milestones(player, restored, shard_k)
+    if got:
+      self._evaluate_achievements(player)
+      await self._save_data(data)
+    lines = []
+    for m in progress_lib.milestone_status(
+        restored, player.get("collection_claimed", [])
+    ):
+      mark = "✅" if m["claimed"] else ("🎁" if m["ready"] else "🔒")
+      shard_txt = f" + {m['shards']} {shard_emoji}" if m["shards"] else ""
+      lines.append(
+          f"{mark} **{m['need']} relics** — {m['coins']:,} Coins{shard_txt}"
+      )
+    embed = discord.Embed(
+        title="🏛️ Collection Milestones",
+        description=(
+            f"Relics restored: **{restored}**\n"
+            f"`{theme.progress_bar(restored, progress_lib.COLLECTION_MILESTONES[-1][0])}`"
+            "\n\n" + "\n".join(lines)
+        ),
+        color=discord.Color(theme.BRAND_COLOR),
+    )
+    if got:
+      embed.add_field(
+          name="🎉 Just claimed",
+          value=", ".join(f"{m['need']} relics" for m in got),
+          inline=False,
+      )
+    embed.set_footer(text="Rewards are paid automatically when you open this.")
+    await ctx.send(embed=embed)
+
+  @commands.hybrid_command(
+      name="showcase",
+      aliases=["sc"],
+      description="Pin up to 5 restored relics/characters to your profile",
+  )
+  async def showcase_cmd(
+      self, ctx: commands.Context, action: str = "", *, name: str = ""
+  ):
+    data = self._load_saves()
+    player = self._get_player(str(ctx.author.id), data)
+    act = action.strip().lower()
+    cur = progress_lib.showcase_clean(player)
+
+    if act in ("add", "pin", "set") and name.strip():
+      match, _ = self._find_pool_entry(name)
+      if not match:
+        return await ctx.send(f"❌ No entry named `{name}`.")
+      err = progress_lib.showcase_add(player, match)
+      msgs = {
+          "not_owned": f"❌ You haven't restored **{match}** yet.",
+          "duplicate": f"ℹ️ **{match}** is already in your showcase.",
+          "full": (
+              f"❌ Showcase is full ({progress_lib.SHOWCASE_MAX}). Use"
+              " `a showcase remove <name>` first."
+          ),
+      }
+      if err:
+        return await ctx.send(msgs[err])
+      await self._save_data(data)
+      return await ctx.send(f"🌟 Pinned **{match}** to your showcase!")
+
+    if act in ("remove", "rm", "unpin") and name.strip():
+      match, _ = self._find_pool_entry(name)
+      if not match or match not in cur:
+        return await ctx.send("❌ That entry isn't in your showcase.")
+      player["showcase"] = [n for n in cur if n != match]
+      await self._save_data(data)
+      return await ctx.send(f"🗑️ Removed **{match}** from your showcase.")
+
+    if act == "clear":
+      player["showcase"] = []
+      await self._save_data(data)
+      return await ctx.send("🗑️ Showcase cleared.")
+
+    lines = []
+    for i, n in enumerate(cur, 1):
+      r = (self.artifact_pool.get(n) or {}).get("rarity", "Common")
+      em = TIER_CONFIG.get(r, TIER_CONFIG["Common"])["emoji"]
+      lines.append(f"`{i}.` {em} **{format_character_display_name(n)}** ({r})")
+    await ctx.send(
+        embed=discord.Embed(
+            title="🌟 Your Showcase",
+            description=(
+                "\n".join(lines)
+                or "*Empty.* Pin restored entries with `a showcase add <name>`."
+            )
+            + "\n\n`a showcase add <name>` • `remove <name>` • `clear`"
+            f" — max {progress_lib.SHOWCASE_MAX}, shown on `a profile`.",
+            color=discord.Color(theme.BRAND_COLOR),
+        )
     )
 
   @commands.hybrid_command(
