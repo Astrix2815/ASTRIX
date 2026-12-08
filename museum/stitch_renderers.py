@@ -166,7 +166,7 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver,
         accent = RARITY.get(rarity, ui.ON_MUTED)
         draw.rounded_rectangle((x, y, x+card_w, y+card_h), radius=13,
                                fill=ui.SURFACE_LOW, outline=ui.OUTLINE, width=1)
-        art_box = (x+10, y+40, x+108, y+244)
+        art_box = (x+10, y+40, x+118, y+244)
         if not _paste_art(image, image_resolver(item), art_box):
             draw.rounded_rectangle(art_box, radius=9, fill=ui.SURFACE_SLOT,
                                    outline=(*accent, 110), width=1)
@@ -174,19 +174,19 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver,
         draw.rounded_rectangle((x+14, y+12, x+58, y+34), radius=6,
                                fill=ui.SURFACE_ELEVATED)
         _text(draw, (x+20, y+17), f"#{page*8+i+1:03d}", 10, ui.ON_MUTED, True, True)
-        tx = x+120
+        tx = x+130
         _text(draw, (tx, y+18), rarity.upper()[:12], 10, accent, True, True)
         name = _fit_text(draw, item.get("name", "Unknown"), _font(16, True),
-                         card_w-132, 24)
+                         card_w-142, 24)
         _text(draw, (tx, y+48), name, 16, ui.ON_SURFACE, True)
         game = str(item.get("game") or "HSR").upper()
         section = str(item.get("section") or item.get("subtitle") or "ARCHIVE")
         _text(draw, (tx, y+82), game, 11, ui.SECONDARY, True, True)
-        _text(draw, (tx, y+104), _fit_text(draw, section, _font(11), card_w-132, 26),
+        _text(draw, (tx, y+104), _fit_text(draw, section, _font(11), card_w-142, 26),
               11, ui.ON_MUTED)
         subtitle = str(item.get("subtitle") or item.get("lore") or "")
         if subtitle:
-            _text(draw, (tx, y+140), _fit_text(draw, subtitle, _font(10), card_w-132, 42),
+            _text(draw, (tx, y+140), _fit_text(draw, subtitle, _font(10), card_w-142, 42),
                   10, ui.ON_MUTED)
         fragments = item.get("fragments", item.get("fragment_count", ""))
         fragment_text = f"{fragments}/3 FRAGS" if fragments != "" else "ARCHIVE ENTRY"
