@@ -123,7 +123,7 @@ def _paste_full_art(canvas, art, box, bottom_align=True):
 def render_index_grid(items, title, metrics, page, total_pages, image_resolver,
                       detail_item=None, detail_resolver=None):
     """Eight-entry archive with readable side-by-side cards and an optional detail panel."""
-    width, height = 1200, 1090 if detail_item else 770
+    width, height = 1200, 1530 if detail_item else 770
     image = _base(width, height, "ARCHIVE INDEX", "MULTIVERSE CATALOG",
                   "Filter the archive • Choose an entry with the Discord controls below")
     draw = ImageDraw.Draw(image, "RGBA")
@@ -194,45 +194,59 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver,
 
     if detail_item:
         panel_top = 780
-        draw.rounded_rectangle((38, panel_top, width-38, height-28), radius=16,
+        draw.rounded_rectangle((38, panel_top, width-38, height-28), radius=18,
                                fill=ui.SURFACE_LOW, outline=ui.PRIMARY, width=2)
-        _text(draw, (62, panel_top+18), "SELECTED CHARACTER  /  FULL DETAIL",
-              12, ui.PRIMARY, True, True)
-        art_box = (62, panel_top+48, 382, height-52)
+        _text(draw, (width//2-170, panel_top+18), "SELECTED CHARACTER  /  FULL DETAIL",
+              13, ui.PRIMARY, True, True)
+
+        # A dedicated centered portrait stage: never place the full-art preview beside text.
+        art_box = (300, panel_top+52, 900, panel_top+510)
+        draw.rounded_rectangle((art_box[0]-12, art_box[1]-8, art_box[2]+12, art_box[3]+8),
+                               radius=14, fill=ui.SURFACE_SLOT, outline=ui.OUTLINE, width=1)
         art_path = detail_resolver(detail_item) if callable(detail_resolver) else None
         if not _paste_art(image, art_path, art_box):
-            draw.rounded_rectangle(art_box, radius=10, fill=ui.SURFACE_SLOT,
-                                   outline=ui.OUTLINE, width=1)
-            _text(draw, (128, panel_top+160), "ARTWORK UNAVAILABLE", 11,
-                  ui.ON_SUBTLE, True, True)
-        tx = 410
+            _text(draw, (width//2-92, panel_top+260), "ARTWORK UNAVAILABLE",
+                  12, ui.ON_SUBTLE, True, True)
+
+        # Caption is a separate full-width block below the artwork; long lore wraps naturally.
         name = str(detail_item.get("name") or "Unknown")
         rarity = str(detail_item.get("rarity") or "Common")
         game = str(detail_item.get("game") or "HSR").upper()
         section = str(detail_item.get("section") or detail_item.get("subtitle") or "Archive")
-        _text(draw, (tx, panel_top+58), _fit_text(draw, name, _font(30, True), 700, 54),
-              30, ui.ON_SURFACE, True)
-        _text(draw, (tx, panel_top+112), f"{game}  •  {rarity.upper()}  •  {section.upper()}",
-              13, RARITY.get(rarity, ui.SECONDARY), True, True)
+        title_font = _font(28, True)
+        name_width = draw.textlength(name, font=title_font)
+        _text(draw, (max(62, int((width-name_width)/2)), panel_top+530),
+              _fit_text(draw, name, title_font, width-124, 60), 28, ui.ON_SURFACE, True)
+
+        meta = f"{game}  •  {rarity.upper()}  •  {section.upper()}"
+        meta_font = _font(13, True, True)
+        meta_width = draw.textlength(meta, font=meta_font)
+        _text(draw, (max(62, int((width-meta_width)/2)), panel_top+572),
+              _fit_text(draw, meta, meta_font, width-124, 110), 13,
+              RARITY.get(rarity, ui.SECONDARY), True, True)
+
         lore = str(detail_item.get("lore") or detail_item.get("subtitle") or
                    "No additional description available.").strip()
-        words, line, lines = lore.split(), "", []
         body_font = _font(17)
-        for word in words:
+        max_text_width = width-150
+        lines, line = [], ""
+        for word in lore.split():
             candidate = f"{line} {word}".strip()
-            if draw.textlength(candidate, font=body_font) <= 700:
+            if draw.textlength(candidate, font=body_font) <= max_text_width:
                 line = candidate
             else:
                 if line:
                     lines.append(line)
                 line = word
-            if len(lines) >= 5:
-                break
-        if line and len(lines) < 6:
+        if line:
             lines.append(line)
-        for j, line in enumerate(lines[:6]):
-            _text(draw, (tx, panel_top+158+j*29), line, 17, ui.ON_MUTED)
-        _text(draw, (tx, height-66), "Use the entry selector to switch the highlighted character.",
+        # Keep the caption readable while allowing several wrapped lines.
+        for j, caption_line in enumerate(lines[:7]):
+            line_width = draw.textlength(caption_line, font=body_font)
+            _text(draw, (int((width-line_width)/2), panel_top+612+j*27),
+                  caption_line, 17, ui.ON_MUTED)
+        _text(draw, (width//2-205, height-55),
+              "Use the entry selector to switch the highlighted character.",
               11, ui.SECONDARY, True, True)
 
     _text(draw, (width-235, height-28), f"PAGE  {page+1}/{max(1,total_pages)}",
