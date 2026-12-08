@@ -703,6 +703,7 @@ def _build_owner_secret_embed() -> discord.Embed:
 
 
 @bot.command(name="owner", hidden=True)
+@commands.dm_only()
 async def owner_panel_cmd(ctx: commands.Context):
   if not await _is_bot_owner(ctx.author):
     return
@@ -736,21 +737,10 @@ async def sync_tree_cmd(ctx: commands.Context):
 
 class HelpMenuView(discord.ui.View):
 
-  def __init__(self, uid: str, is_owner: bool = False):
+  def __init__(self, uid: str):
     super().__init__(timeout=600)
     self.uid = uid
-    self.is_owner = is_owner
     self.mode = "overview"
-
-    if self.is_owner:
-      owner_btn = discord.ui.Button(
-          label="Owner Panel",
-          style=discord.ButtonStyle.danger,
-          emoji="🔐",
-          row=1,
-      )
-      owner_btn.callback = self._on_owner_secret
-      self.add_item(owner_btn)
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
     if str(interaction.user.id) != self.uid:
@@ -1036,23 +1026,9 @@ class HelpMenuView(discord.ui.View):
     self.mode = "museum"
     await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
-  async def _on_owner_secret(self, interaction: discord.Interaction):
-    if not await _is_bot_owner(interaction.user):
-      return await interaction.response.send_message(
-          "❌ This control panel is restricted to the Bot Owner.",
-          ephemeral=True,
-      )
-    await interaction.response.send_message(
-        embed=_build_owner_secret_embed(),
-        view=OwnerSecretView(),
-        ephemeral=True,
-    )
-
-
 @bot.hybrid_command(name="help", description="Show ASTRIX commands and guide")
 async def help_cmd(ctx: commands.Context):
-  is_owner = await _is_bot_owner(ctx.author)
-  view = HelpMenuView(str(ctx.author.id), is_owner=is_owner)
+  view = HelpMenuView(str(ctx.author.id))
   await ctx.send(embed=view.build_embed(), view=view)
 
 
