@@ -88,6 +88,41 @@ RELIC_CURIO_SECTIONS = frozenset({
     "relics & curios",
 })
 
+def _normalize_team_slots(raw_team) -> list[str]:
+  """Preserve slot positions; blank entries must never shift later characters."""
+  raw = raw_team if isinstance(raw_team, list) else []
+  slots = [
+      format_character_display_name(value.strip())
+      if isinstance(value, str) and value.strip()
+      else ""
+      for value in raw[:4]
+  ]
+  return slots + [""] * (4 - len(slots))
+
+
+def _team_banner_cache_signature(banner_entries: list[dict], team_buffs: dict | None):
+  """Build a hashable signature from only the scalar stats drawn on the banner."""
+  entry_sig = tuple(
+      (
+          entry.get("name", ""),
+          entry.get("game", ""),
+          entry.get("rarity", ""),
+          entry.get("image_path") or "",
+          entry.get("image_url") or "",
+          entry.get("armament", ""),
+          bool(entry.get("empty")),
+          bool(entry.get("selected")),
+      )
+      for entry in banner_entries
+  )
+  buffs = team_buffs if isinstance(team_buffs, dict) else {}
+  buff_sig = tuple(
+      (key, str(buffs.get(key, 0)))
+      for key in ("coin_mult", "luck_mult", "synergy_flat", "extra_drop")
+  )
+  return entry_sig, buff_sig
+
+
 _REMOTE_IMG_BYTES_CACHE: dict[str, bytes] = {}
 _REMOTE_IMG_FAIL_CACHE: dict[str, float] = {}
 _REMOTE_IMG_FAIL_TTL = 30.0
@@ -2507,20 +2542,7 @@ class TeamView(discord.ui.View):
     return url
 
   def _render_cached_banner(self, banner_entries: list[dict], team_buffs: dict | None = None) -> bytes:
-    sig = tuple(
-        (
-            entry.get("name", ""),
-            entry.get("game", ""),
-            entry.get("rarity", ""),
-            entry.get("image_path") or "",
-            entry.get("image_url") or "",
-            entry.get("armament", ""),
-            bool(entry.get("empty")),
-            bool(entry.get("selected")),
-        )
-        for entry in banner_entries
-    )
-    sig = (sig, tuple(sorted((team_buffs or {}).items())))
+    sig = _team_banner_cache_signature(banner_entries, team_buffs)
     cached = self._banner_cache.get(sig)
     if cached is not None:
       return cached
@@ -2576,6 +2598,10 @@ class TeamView(discord.ui.View):
         out.append(name)
     return out[:24]
 
+  def _get_team_slots(self, player: dict | None = None) -> list[str]:
+    source = player if isinstance(player, dict) else self.player
+    return _normalize_team_slots(source.get("team"))
+
   def _get_slot_member(self, team: list[str], idx: int) -> str | None:
     if 0 <= idx < len(team):
       val = team[idx]
@@ -2589,19 +2615,15 @@ class TeamView(discord.ui.View):
     eq = player.get("equipped_armaments") or {}
     if member_name in eq and eq[member_name]:
       return str(eq[member_name])
-    norm_m = re.sub(r"[^a-z0-9]", "", member_name.lower())
+    norm_m = self._norm_char_key(member_name)
     for k, v in eq.items():
-      if v and re.sub(r"[^a-z0-9]", "", str(k).lower()) == norm_m:
+      if v and self._norm_char_key(str(k)) == norm_m:
         return str(v)
     return None
 
   def _rebuild_controls(self):
     self.clear_items()
-    team = [
-        format_character_display_name(x)
-        for x in (self.player.get("team") or [])
-        if isinstance(x, str) and x
-    ][:4]
+    team = self._get_team_slots()
     self.selected_slot = max(0, min(3, int(self.selected_slot)))
     active_member = self._get_slot_member(team, self.selected_slot)
 
@@ -2668,13 +2690,7 @@ class TeamView(discord.ui.View):
       chosen = interaction.data["values"][0]
       data = self.cog._load_saves()
       player = self.cog._get_player(self.uid, data)
-      cur_team = [
-          format_character_display_name(x)
-          for x in (player.get("team") or [])
-          if isinstance(x, str) and x
-      ][:4]
-      while len(cur_team) < 4:
-        cur_team.append("")
+      cur_team = self._get_team_slots(player)
 
       if chosen != "__EMPTY__":
         chosen_disp = format_character_display_name(chosen)
@@ -2691,7 +2707,7 @@ class TeamView(discord.ui.View):
 
       await self._safe_defer(interaction)
       cur_team[self.selected_slot] = "" if chosen == "__EMPTY__" else chosen
-      player["team"] = [x for x in cur_team if x][:4]
+      player["team"] = cur_team
       self.player = player
       await self.cog._save_data(data)
       emb, fls = await self.build_payload_async(player=player)
@@ -2739,11 +2755,7 @@ class TeamView(discord.ui.View):
         return
       data = self.cog._load_saves()
       player = self.cog._get_player(self.uid, data)
-      cur_team = [
-          format_character_display_name(x)
-          for x in (player.get("team") or [])
-          if isinstance(x, str) and x
-      ][:4]
+      cur_team = self._get_team_slots(player)
       member = self._get_slot_member(cur_team, self.selected_slot)
       if not member:
         return await interaction.response.send_message(
@@ -2831,11 +2843,7 @@ class TeamView(discord.ui.View):
   ) -> tuple[discord.Embed, list[discord.File]]:
     player = player if player is not None else self._refresh_player()
     pool = getattr(self.cog, "artifact_pool", {}) or {}
-    team = [
-        format_character_display_name(x)
-        for x in (player.get("team") or [])
-        if isinstance(x, str) and x
-    ][:4]
+    team = self._get_team_slots(player)
     eq_map = (
         player.get("equipped_armaments")
         if isinstance(player.get("equipped_armaments"), dict)
@@ -2931,9 +2939,9 @@ class TeamView(discord.ui.View):
         try:
           fallback_png = _stitch_renderers.to_png_bytes(
               _stitch_renderers.render_team_banner(
-                  [{"empty": True, "selected": i == self.selected_slot} for i in range(4)],
+                  banner_entries,
                   image_loader=lambda entry: None,
-                  team_buffs=None,
+                  team_buffs=team_buffs,
               )
           )
           files.append(discord.File(io.BytesIO(fallback_png), filename="team_banner.png"))
