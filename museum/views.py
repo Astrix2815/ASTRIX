@@ -3685,14 +3685,7 @@ class MuseumHubView(discord.ui.View):
               self.cog, self.uid, interaction.user, embed, entries, player,
               avatar_bytes=avatar_bytes,
           )
-          embed.clear_fields()
-          embed.title = None
-          embed.description = None
-          dashboard = await asyncio.to_thread(target_view._render_profile_dashboard, "overview")
-          target_view.overview_image = dashboard
-          embed.set_image(url="attachment://astrix_profile_page.png")
-          embed.set_footer(text="◀   PROFILE   •   1/5   ▶")
-          files = [discord.File(io.BytesIO(dashboard), filename="astrix_profile_page.png")]
+          embed, files = await asyncio.to_thread(target_view._build_tab_payload)
 
         elif destination == "index":
           target_view = MuseumIndexView(self.cog, int(self.uid))
