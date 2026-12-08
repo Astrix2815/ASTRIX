@@ -589,7 +589,7 @@ def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, ac
                 draw.rounded_rectangle(art_box, radius=8, fill=ui.SURFACE_SLOT,
                                        outline=ui.OUTLINE, width=1)
             tx = x+214
-            member_name = _fit_text(draw, member, _font(16, True), 362, 30)
+            member_name = _fit_text(draw, member, _font(16, True), 310, 30)
             _text(draw, (tx, y+28), member_name, 16, ui.ON_SURFACE, True)
             game = str(info.get("game") or "HSR").upper()
             rarity = str(info.get("rarity") or "Common").upper()
@@ -597,7 +597,7 @@ def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, ac
                   RARITY.get(info.get("rarity", "Common"), ui.ON_MUTED), True, True)
             arm = (player.get("equipped_armaments") or {}).get(member) or info.get("armament") or "No Armament"
             _text(draw, (tx, y+78), _fit_text(draw, f"ARMAMENT  {arm}",
-                  _font(10, True, True), 362, 34), 10, ui.SECONDARY, True, True)
+                  _font(10, True, True), 310, 34), 10, ui.SECONDARY, True, True)
         else:
             draw.rounded_rectangle(art_box, radius=8, fill=ui.SURFACE_SLOT,
                                    outline=ui.OUTLINE_SUBTLE, width=1)
