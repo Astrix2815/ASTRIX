@@ -25,7 +25,7 @@ class StitchRendererTests(unittest.TestCase):
             lambda name, info: None,
         )
         self.assertEqual(index.size, (1200, 590))
-        self.assertEqual(unlock.size, (1200, 650))
+        self.assertEqual(unlock.size, (1200, 900))
         self.assertEqual(museum.size, (1200, 1000))
 
     def test_team_and_profile_layouts(self):
