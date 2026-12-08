@@ -33,6 +33,8 @@ class SaveStorage:
       self.github_debounce = 20.0
     self._gh_sync_task: asyncio.Task | None = None
     self._pending_serialized: str | None = None
+    # Serialize disk writes so concurrent commands cannot race while merging saves.
+    self._save_lock = asyncio.Lock()
 
   def normalize_player(self, raw_player: dict | None) -> dict:
     p = dict(raw_player) if isinstance(raw_player, dict) else {}
@@ -204,7 +206,13 @@ class SaveStorage:
     return {}
 
   async def save(self, data: dict):
-    self.save_sync(data)
+    if not isinstance(data, dict):
+      print("[Storage Save Aborted]: data is not a dict.")
+      return
+    # JSON merge, backup and atomic file I/O are blocking operations. Run them
+    # off the Discord event loop and serialize writers to preserve save merges.
+    async with self._save_lock:
+      await asyncio.to_thread(self.save_sync, data)
 
   def save_sync(self, data: dict):
     if not isinstance(data, dict):
