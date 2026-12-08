@@ -3535,7 +3535,7 @@ class CuratorProfileView(discord.ui.View):
           await self.cog._save_data(data)
           self.player = player
           self._rebuild_controls()
-          embed, files = self._build_showcase()
+          embed, files = await asyncio.to_thread(self._build_showcase)
           await interaction.response.edit_message(embed=embed, attachments=files, view=self)
           await interaction.followup.send("✨ Showcase updated.", ephemeral=True)
 
