@@ -3544,10 +3544,138 @@ class CuratorProfileView(discord.ui.View):
   def _is_owner(self, interaction: discord.Interaction) -> bool:
     return str(interaction.user.id) == self.requester_id
 
+  def _render_profile_dashboard(self) -> bytes:
+    """Render a balanced profile card: centered avatar, side stats, team below."""
+    width, height = 1200, 900
+    canvas = Image.new("RGB", (width, height), (12, 14, 27))
+    draw = ImageDraw.Draw(canvas)
+    accent = (157, 126, 255)
+    panel = (25, 29, 49)
+    panel_alt = (20, 24, 42)
+    primary = (245, 244, 255)
+    secondary = (174, 184, 211)
+    muted = (119, 134, 168)
+    f_brand = _load_pil_font(18, True)
+    f_name = _load_pil_font(34, True)
+    f_title = _load_pil_font(18, True)
+    f_label = _load_pil_font(15, True)
+    f_value = _load_pil_font(20, True)
+    f_small = _load_pil_font(13, False)
+
+    draw.rounded_rectangle((22, 22, 1178, 878), radius=28, fill=(16, 19, 35),
+                           outline=(83, 76, 133), width=2)
+    draw.text((58, 48), "A S T R I X   /   MULTIVERSE ARCHIVE", fill=accent, font=f_brand)
+    draw.text((58, 82), "CURATOR PROFILE", fill=primary, font=f_name)
+    draw.text((60, 128), "YOUR IDENTITY  •  YOUR TEAM  •  YOUR JOURNEY", fill=secondary, font=f_small)
+
+    # Side panels frame the centered identity instead of competing with it.
+    left_box, right_box = (48, 190, 380, 570), (820, 190, 1152, 570)
+    for box in (left_box, right_box):
+      draw.rounded_rectangle(box, radius=22, fill=panel, outline=(76, 78, 116), width=2)
+    draw.text((76, 218), "RESOURCES", fill=accent, font=f_title)
+    draw.text((848, 218), "PROGRESSION", fill=accent, font=f_title)
+
+    p = self.player
+    stones = p.get("stones") or {}
+    shard_key = self.cog._shard_key() if hasattr(self.cog, "_shard_key") else "astral_shards"
+    shards = int(p.get(shard_key, p.get("astral_shards", p.get("shards", 0))) or 0)
+    left_stats = [
+        ("COINS", f"{int(p.get('coins', 0)):,}"),
+        ("ASTRAL SHARDS", f"{shards:,}"),
+        ("ROUGH GEODES", str(int(stones.get("rough", 0) or 0))),
+        ("ASTRAL GEODES", str(int(stones.get("astral", 0) or 0))),
+        ("PRIMORDIAL CORES", str(int(stones.get("primordial", 0) or 0))),
+    ]
+    total = max(1, len(getattr(self.cog, "artifact_pool", {}) or {}))
+    restored = len(p.get("completed", []) or [])
+    streak = max(int(p.get("streak", 0) or 0), int(p.get("daily_streak", 0) or 0))
+    right_stats = [
+        ("RESTORED", f"{restored:,} / {total:,}"),
+        ("COLLECTION RATE", f"{restored / total * 100:.1f}%"),
+        ("ACHIEVEMENTS", f"{len(p.get('achievements', []) or [])} / {len(ACHIEVEMENTS)}"),
+        ("MUSEUM LEVEL", f"Lv. {int(p.get('museum_lv', 1) or 1)}"),
+        ("EXCAVATION LEVEL", f"Lv. {int(p.get('dig_lv', 1) or 1)}"),
+        ("DAILY STREAK", f"{streak} days"),
+    ]
+    def draw_stats(items, x, y):
+      for label, value in items:
+        draw.text((x, y), label, fill=muted, font=f_label)
+        draw.text((x, y+23), value, fill=primary, font=f_value)
+        y += 66
+    draw_stats(left_stats, 76, 270)
+    draw_stats(right_stats, 848, 270)
+
+    # Center avatar and player title.
+    avatar_size = 220
+    avatar_x, avatar_y = (width-avatar_size)//2, 190
+    draw.ellipse((avatar_x-8, avatar_y-8, avatar_x+avatar_size+8, avatar_y+avatar_size+8),
+                 fill=(31, 29, 57), outline=accent, width=5)
+    avatar_bytes = _fetch_remote_bytes(str(getattr(self.target_user.display_avatar, "url", "")))
+    if avatar_bytes:
+      try:
+        with Image.open(io.BytesIO(avatar_bytes)) as avatar_src:
+          avatar = ImageOps.fit(avatar_src.convert("RGB"), (avatar_size, avatar_size),
+                                method=Image.Resampling.LANCZOS)
+        mask = Image.new("L", (avatar_size, avatar_size), 0)
+        ImageDraw.Draw(mask).ellipse((0, 0, avatar_size-1, avatar_size-1), fill=255)
+        canvas.paste(avatar, (avatar_x, avatar_y), mask)
+      except Exception:
+        avatar_bytes = None
+    if not avatar_bytes:
+      draw.ellipse((avatar_x, avatar_y, avatar_x+avatar_size, avatar_y+avatar_size),
+                   fill=(39, 42, 68))
+      draw.text((avatar_x+66, avatar_y+90), "ASTRIX", fill=primary, font=f_title)
+
+    display_name = str(getattr(self.target_user, "display_name", "Curator"))
+    name_box = draw.textbbox((0, 0), display_name[:24], font=f_name)
+    draw.text(((width-(name_box[2]-name_box[0]))//2, 426), display_name[:24],
+              fill=primary, font=f_name)
+    equipped = str(p.get("equipped_title") or "Unassigned")
+    title_text = f"✦  {equipped.upper()}  ✦"
+    title_box = draw.textbbox((0, 0), title_text, font=f_title)
+    draw.text(((width-(title_box[2]-title_box[0]))//2, 474), title_text,
+              fill=(207, 183, 255), font=f_title)
+
+    # Team is the visual anchor below the avatar.
+    draw.text((58, 612), "ACTIVE TEAM", fill=accent, font=f_title)
+    team = [str(x) for x in (p.get("team") or []) if isinstance(x, str) and x][:4]
+    card_w, card_h, gap = 264, 210, 18
+    start_x = (width - (card_w*4 + gap*3)) // 2
+    for index in range(4):
+      x, y = start_x + index*(card_w+gap), 650
+      draw.rounded_rectangle((x, y, x+card_w, y+card_h), radius=16,
+                             fill=panel_alt, outline=(86, 82, 132), width=2)
+      if index < len(team):
+        char_name = team[index]
+        info = (getattr(self.cog, "artifact_pool", {}) or {}).get(char_name, {})
+        image_path = info.get("local_image") or _find_image_file_by_stems(
+            char_name, str(info.get("game") or "HSR"))
+        if image_path and os.path.isfile(image_path):
+          try:
+            with Image.open(image_path) as source:
+              thumb = ImageOps.fit(source.convert("RGB"), (card_w-20, 142),
+                                   method=Image.Resampling.LANCZOS, centering=(0.5, 0.12))
+            canvas.paste(thumb, (x+10, y+10))
+          except Exception:
+            image_path = None
+        if not image_path:
+          draw.text((x+76, y+64), "NO ARTWORK", fill=muted, font=f_small)
+        draw.text((x+14, y+164), char_name[:27], fill=primary, font=f_label)
+        draw.text((x+14, y+187), str(info.get("game") or "MULTIVERSE").upper(),
+                  fill=secondary, font=f_small)
+      else:
+        draw.text((x+104, y+64), "+", fill=(102, 104, 145), font=_load_pil_font(54, True))
+        draw.text((x+72, y+142), f"EMPTY SLOT {index+1}", fill=muted, font=f_label)
+
+    draw.text((58, 850), "ASTRIX  •  EVERY WORLD HAS A STORY", fill=muted, font=f_small)
+    output = io.BytesIO()
+    canvas.save(output, format="PNG", optimize=True)
+    return output.getvalue()
+
   def _rebuild_controls(self):
     self.clear_items()
     overview_btn = discord.ui.Button(
-        label="Overview", emoji="📊",
+        label="Overview", emoji="🪪",
         style=discord.ButtonStyle.primary if self.active_tab == "overview" else discord.ButtonStyle.secondary,
         row=0,
     )
@@ -3562,7 +3690,9 @@ class CuratorProfileView(discord.ui.View):
         return await interaction.response.send_message("❌ Open your own profile to navigate this panel.", ephemeral=True)
       self.active_tab = "overview"
       self._rebuild_controls()
-      files = [discord.File(io.BytesIO(self.overview_image), filename="astrix_profile.png")] if self.overview_image else []
+      self.overview_image = self._render_profile_dashboard()
+      self.overview_embed.set_image(url="attachment://astrix_profile_dashboard.png")
+      files = [discord.File(io.BytesIO(self.overview_image), filename="astrix_profile_dashboard.png")]
       await interaction.response.edit_message(embed=self.overview_embed, attachments=files, view=self)
 
     async def _showcase(interaction: discord.Interaction):
@@ -3621,7 +3751,8 @@ class CuratorProfileView(discord.ui.View):
 
   def _build_showcase(self) -> tuple[discord.Embed, list[discord.File]]:
     data = self.cog._load_saves()
-    player = self.cog._get_player(self.requester_id if self.requester_id == str(self.target_user.id) else str(self.target_user.id), data)
+    target_id = str(self.target_user.id)
+    player = self.cog._get_player(target_id, data)
     self.player = player
     featured = list(player.get("profile_showcase", []))[:3]
     embed = discord.Embed(
@@ -3631,15 +3762,18 @@ class CuratorProfileView(discord.ui.View):
     )
     embed.set_thumbnail(url=self.target_user.display_avatar.url)
     files: list[discord.File] = []
-    panel_file, _ = _panel_discord_file("profile", f"{self.target_user.display_name.upper()}  /  SHOWCASE", "A curated display of your most treasured discoveries", [f"FEATURED  {len(self.player.get('profile_showcase', []))}/3", "PERSONAL COLLECTION"], width=960, filename="astrix_showcase.png")
+    panel_file, _ = _panel_discord_file(
+        "profile", f"{self.target_user.display_name.upper()}  /  SHOWCASE",
+        "A curated display of your most treasured discoveries",
+        [f"FEATURED  {len(featured)}/3", "PERSONAL COLLECTION"],
+        width=960, filename="astrix_showcase.png",
+    )
     files.append(panel_file)
     embed.set_image(url="attachment://astrix_showcase.png")
     if not featured:
-      embed.add_field(
-          name="No Featured Items",
-          value="This curator has not selected any showcase entries yet.",
-          inline=False,
-      )
+      embed.add_field(name="No Featured Items",
+                      value="This curator has not selected any showcase entries yet.",
+                      inline=False)
       return embed, files
 
     by_name = {str(e.get("name")): e for e in self.entries}
