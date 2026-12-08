@@ -1520,7 +1520,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 622049,
+    "coins": 624703,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
@@ -1776,7 +1776,7 @@
       "Tremor Trigram Vessel": 1,
       "Engulfing Lightning": 1,
       "Messenger": 2,
-      "[Reverb] Mark I": 1,
+      "[Reverb] Mark I": 2,
       "Flowing Nightglow": 1,
       "Long Road Leads Home": 1,
       "Originium Resonance Matrix": 1,
@@ -1785,7 +1785,10 @@
       "Rin Tohsaka": 1,
       "FirstlightsHerald": 1,
       "Zani": 1,
-      "DaybreakersSpine": 1
+      "DaybreakersSpine": 1,
+      "Reel Projector": 1,
+      "Prospector's Shovel": 1,
+      "Knight of Purity Palace": 1
     },
     "completed": [
       "Into the Unreachable Veil",
@@ -1903,7 +1906,7 @@
       "Castorice"
     ],
     "stones": {
-      "rough": 1,
+      "rough": 2,
       "astral": 0,
       "primordial": 0
     },
@@ -1922,18 +1925,18 @@
     },
     "achievements": [
       "novice_curator",
+      "collector_10",
+      "first_restoration",
+      "mythic_5",
       "legendary_owner",
       "mythic_owner",
-      "tycoon_10k",
       "collector_30",
-      "mythic_5",
-      "collector_10",
-      "first_restoration"
+      "tycoon_10k"
     ],
     "equipped_title": "Curator",
-    "expedition_end": "2026-12-07T05:54:25.358052",
-    "dig_start": "2026-12-07T05:54:25.358052",
-    "expeditions_claimed": 1,
+    "expedition_end": null,
+    "dig_start": null,
+    "expeditions_claimed": 2,
     "stones_cracked": 2,
     "pity": 0,
     "streak": 1,
@@ -1951,11 +1954,11 @@
     },
     "astral_shards": 0,
     "daily_quests": {
-      "date": "2026-12-07",
+      "date": "2026-12-08",
       "progress": {
-        "claim_expedition": 0,
-        "dig_or_geode": 0,
-        "astral_pulls": 783
+        "claim_expedition": 1,
+        "dig_or_geode": 1,
+        "astral_pulls": 0
       },
       "claimed": []
     }
