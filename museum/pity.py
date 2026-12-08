@@ -74,6 +74,47 @@ def resolve(counters: dict[str, int], caps: dict[str, int], rarity: str) -> None
       counters[tier] = 0
 
 
+DEFAULT_SOFT_PITY = {"tier": "Mythic", "start": 75, "step": 1.0}
+
+
+def clean_soft(cfg: dict | None, caps: dict[str, int]) -> dict | None:
+  """Validate a soft-pity config; None disables it."""
+  if not isinstance(cfg, dict):
+    return None
+  tier = cfg.get("tier", "Mythic")
+  if tier not in caps:
+    return None
+  try:
+    start = int(cfg.get("start", 0))
+    step = float(cfg.get("step", 0))
+  except (TypeError, ValueError):
+    return None
+  if start < 1 or start >= caps[tier] or step <= 0:
+    return None
+  return {"tier": tier, "start": start, "step": step}
+
+
+def soft_force_chance(
+    counters: dict[str, int], soft: dict | None, base_chance: float
+) -> float:
+  """Probability (0..1) to force the soft-pity tier on this pull.
+
+  Call after `step()`. The counter is then the 1-based pull number since the
+  last reset. From `start` on, the target chance is
+  base + (pull - start + 1) * step percentage points, so with base 1%,
+  start 75, step 1: pull 75 = 2%, pull 99 = 26%. Because the natural roll
+  still happens, the forcing chance is solved so the *total* equals the target.
+  """
+  if not soft:
+    return 0.0
+  n = counters.get(soft["tier"], 0)
+  if n < soft["start"]:
+    return 0.0
+  base = min(max(float(base_chance), 0.0), 0.99)
+  target = min(1.0, base + (n - soft["start"] + 1) * soft["step"] / 100.0)
+  return max(0.0, (target - base) / (1.0 - base))
+
+
 def format_line(counters: dict[str, int], caps: dict[str, int]) -> str:
   parts = [
       f"{tier} **{counters.get(tier, 0)}/{caps[tier]}**"

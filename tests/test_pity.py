@@ -82,5 +82,46 @@ class PityTests(unittest.TestCase):
     self.assertEqual(pity.clean_caps(None), pity.DEFAULT_PITY_CAPS)
 
 
+class SoftPityTests(unittest.TestCase):
+  SOFT = {"tier": "Mythic", "start": 75, "step": 1.0}
+
+  def total(self, n, base=0.01):
+    c = {"Mythic": n}
+    q = pity.soft_force_chance(c, self.SOFT, base)
+    return q + (1 - q) * base
+
+  def test_matches_report_numbers(self):
+    self.assertEqual(pity.soft_force_chance({"Mythic": 74}, self.SOFT, 0.01), 0.0)
+    self.assertAlmostEqual(self.total(75), 0.02)
+    self.assertAlmostEqual(self.total(76), 0.03)
+    self.assertAlmostEqual(self.total(99), 0.26)
+
+  def test_clean_soft_rejects_bad_config(self):
+    caps = {"Epic": 10, "Legendary": 50, "Mythic": 100}
+    self.assertIsNone(pity.clean_soft({"start": 100, "step": 1}, caps))
+    self.assertIsNone(pity.clean_soft({"start": 75, "step": 0}, caps))
+    self.assertIsNone(pity.clean_soft(None, caps))
+    self.assertIsNotNone(pity.clean_soft(self.SOFT, caps))
+
+  def test_simulated_mythic_rate_and_cap(self):
+    random.seed(7)
+    caps = {"Epic": 10, "Legendary": 50, "Mythic": 100}
+    c = {t: 0 for t in caps}
+    gaps, since = [], 0
+    for _ in range(200000):
+      since += 1
+      floor = pity.step(c, caps)
+      if random.random() < pity.soft_force_chance(c, self.SOFT, 0.01):
+        floor = "Mythic"
+      got = "Mythic" if floor == "Mythic" or random.random() < 0.01 else "Common"
+      pity.resolve(c, caps, got)
+      if got == "Mythic":
+        gaps.append(since)
+        since = 0
+    self.assertLessEqual(max(gaps), 100)
+    avg = sum(gaps) / len(gaps)
+    self.assertTrue(40 < avg < 60, avg)
+
+
 if __name__ == "__main__":
   unittest.main()

@@ -51,6 +51,13 @@ Tỉ lệ và pity nằm trong `museum/config.py` (`PULL_CONFIG`). Pity là *har
 từng hạng, đếm riêng: Epic 10 • Legendary 50 • Mythic 100. Trúng một hạng sẽ reset
 các bộ đếm mà hạng đó thỏa mãn (Mythic reset cả ba).
 
+Tỉ lệ Coins: Common 55 • Rare 28 • Epic 12 • Legendary 4 • Mythic 1 (%).
+Tỉ lệ Shards (cao cấp hơn): 45 • 28 • 16 • 8 • 3 (%).
+
+**Soft pity Mythic** (`soft_pity` trong config): từ pull 75, tỉ lệ Mythic cộng thêm
++1 điểm % mỗi pull (pull 75 = 2%, pull 99 = 26%), pull 100 chắc chắn Mythic.
+Chỉnh `start`/`step` trong `PULL_CONFIG` để cân lại; đặt `soft_pity` rỗng để tắt.
+
 ## Lưu dữ liệu
 
 - Save: `museum_saves.json` (có bản `.bak`), ghi nguyên tử rồi đẩy backup lên GitHub.

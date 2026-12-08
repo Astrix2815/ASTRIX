@@ -28,30 +28,34 @@ PULL_CONFIG = {
         "ten": 4050,  # ~9x giá 1 pull
         "fifty": 20000,  # ~44.4x giá 1 pull
         "tier_weights": {
-            "Common": 52.0,
-            "Rare": 26.5,
-            "Epic": 13.0,
-            "Legendary": 6.5,
-            "Mythic": 2.0,
+            "Common": 55.0,
+            "Rare": 28.0,
+            "Epic": 12.0,
+            "Legendary": 4.0,
+            "Mythic": 1.0,
         },
         "character_boost": 1.0,
         "armament_boost": 1.0,
         "pity_caps": {"Epic": 10, "Legendary": 50, "Mythic": 100},
+        # Soft pity: tu pull 75 Mythic +1 diem % moi pull, pull 100 chac chan.
+        "soft_pity": {"tier": "Mythic", "start": 75, "step": 1.0},
     },
     "shards": {
         "single": 6,
         "ten": 54,  # ~9x giá 1 pull
         "fifty": 265,  # ~44.2x giá 1 pull
         "tier_weights": {
-            "Common": 42.0,
-            "Rare": 27.0,
-            "Epic": 17.5,
-            "Legendary": 9.8,
-            "Mythic": 3.7,
+            "Common": 45.0,
+            "Rare": 28.0,
+            "Epic": 16.0,
+            "Legendary": 8.0,
+            "Mythic": 3.0,
         },
         "character_boost": 1.25,
         "armament_boost": 1.25,
         "pity_caps": {"Epic": 10, "Legendary": 50, "Mythic": 100},
+        # Soft pity: tu pull 75 Mythic +1 diem % moi pull, pull 100 chac chan.
+        "soft_pity": {"tier": "Mythic", "start": 75, "step": 1.0},
     },
 }
 

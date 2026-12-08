@@ -860,8 +860,15 @@ class PullBannerView(discord.ui.View):
         cap = int(pity_caps[tier_name])
         cur = int(player_pity.get(tier_name, 0))
         parts.append(f"{tier_name}: **{cur}/{cap}**")
+    soft = cfg.get("soft_pity") or {}
+    soft_note = (
+        f"\nSoft pity: {soft.get('tier', 'Mythic')} tăng +{soft.get('step', 1):g}%"
+        f" mỗi pull từ pull {soft.get('start')}"
+        if soft.get("start")
+        else ""
+    )
     return (
-        "Pity: " + " • ".join(parts)
+        "Pity: " + " • ".join(parts) + soft_note
         if parts
         else f"Pity: **{0}/{self.PITY_CAP}**"
     )

@@ -1289,11 +1289,21 @@ class MuseumGame(commands.Cog):
         PULL_CONFIG.get(cur_type, PULL_CONFIG["coins"]).get("pity_caps")
     )
     pity_counters = pity_lib.read_counters(player, pity_caps)
+    cur_cfg_p = PULL_CONFIG.get(cur_type, PULL_CONFIG["coins"])
+    soft_cfg = pity_lib.clean_soft(cur_cfg_p.get("soft_pity"), pity_caps)
+    tw = cur_cfg_p.get("tier_weights") or {}
+    tw_total = sum(float(v) for v in tw.values()) or 100.0
+    soft_base = float(tw.get(soft_cfg["tier"], 0.0)) / tw_total if soft_cfg else 0.0
     coins = int(player["coins"])
     pool = self.artifact_pool
 
     for _ in range(pull_count):
       min_t = pity_lib.step(pity_counters, pity_caps)
+      if soft_cfg and random.random() < pity_lib.soft_force_chance(
+          pity_counters, soft_cfg, soft_base
+      ):
+        if TIER_ORDER.index(soft_cfg["tier"]) > TIER_ORDER.index(min_t):
+          min_t = soft_cfg["tier"]
       item = self._roll_item(luck_mult, min_tier=min_t, currency=cur_type)
       info = pool.get(item, {})
       r = info.get("rarity", "Common")
