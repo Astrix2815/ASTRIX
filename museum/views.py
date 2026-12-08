@@ -18,6 +18,7 @@ from museum.config import (
     TIER_CONFIG,
     TIER_ORDER,
 )
+from museum.catalog import get_canonical_character_rarity
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 GITHUB_OWNER_REPO = "chillchill1825-png/ASTRIX"
@@ -145,11 +146,11 @@ def assign_auto_tier(
       "Uncommon",
       "Common",
   }
+  # "Common" is a valid catalog value, not a signal to reroll.
   if (
       not force_reroll
       and existing_rarity
       and existing_rarity in valid_tiers
-      and existing_rarity != "Common"
   ):
     return existing_rarity
 
@@ -652,7 +653,8 @@ def _scan_local_image_entries(
       seen_keys.add(dedup_key)
 
       disp_name = format_character_display_name(_prettify_stem_name(stem))
-      tier = assign_auto_tier(
+      canonical_tier = get_canonical_character_rarity(stem)
+      tier = canonical_tier or assign_auto_tier(
           f"{detected_game.lower()}_{norm_stem}",
           existing_rarity=None,
       )
@@ -1814,7 +1816,8 @@ class MuseumIndexView(discord.ui.View):
       g = str(item.get("game") or "HSR").strip()
       n = str(item.get("name") or "").strip()
       norm_n = re.sub(r"[^a-z0-9]", "", n.lower())
-      tier = assign_auto_tier(
+      canonical_tier = get_canonical_character_rarity(n)
+      tier = canonical_tier or assign_auto_tier(
           f"{g.lower()}_{norm_n}",
           existing_rarity=item.get("rarity"),
       )
