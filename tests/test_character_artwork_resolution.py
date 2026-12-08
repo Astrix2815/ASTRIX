@@ -48,7 +48,7 @@ class CharacterArtworkResolutionTests(unittest.TestCase):
         self.assertIsNotNone(path, f"No artwork resolved for alias: {alias}")
         self.assertTrue(os.path.isfile(path), path)
 
-  def test_level_variants_fall_back_to_base_character_art(self):
+  def test_level_variants_prefer_dedicated_art_and_fall_back_to_base(self):
     cases = {
         "Silver Wolf LV.999": "sw999.png",
         "SilverWolfLV999": "sw999.png",
