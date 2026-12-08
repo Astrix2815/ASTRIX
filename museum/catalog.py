@@ -24,6 +24,7 @@ SLUG_ALIASES = {
 # remains the fallback when a variant-specific file does not exist.
 ARTWORK_SLUG_ALIASES = {
     "silverwolflv999": "sw999",
+    "silverwolflevel999": "sw999",
     "sw999": "sw999",
     "danhengpt": "danhengpt",
     "himekonova": "himekonova",
