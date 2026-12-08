@@ -3430,8 +3430,13 @@ class CuratorProfileView(discord.ui.View):
   def _render_profile_dashboard(self, tab: str | None = None) -> bytes:
     shard_key = self.cog._shard_key() if hasattr(self.cog, "_shard_key") else "astral_shards"
     pool = getattr(self.cog, "artifact_pool", {}) or {}
+    render_player = dict(self.player)
+    try:
+      render_player["synergy"] = self.cog._compute_synergy(self.player)
+    except Exception:
+      render_player["synergy"] = 1.0
     image = _stitch_renderers.render_profile_dashboard(
-        player=self.player,
+        player=render_player,
         display_name=str(getattr(self.target_user, "display_name", "Curator")),
         avatar_bytes=self.avatar_bytes,
         pool=pool,
