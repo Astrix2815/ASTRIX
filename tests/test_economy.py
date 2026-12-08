@@ -1,0 +1,70 @@
+import unittest
+from datetime import date, datetime, timedelta
+
+from _loader import load
+
+economy = load("economy")
+
+
+class ExpeditionTimerTests(unittest.TestCase):
+
+  def test_cannot_claim_before_minimum_duration(self):
+    now = datetime(2026, 12, 8, 12, 0, 0)
+    started = (now - timedelta(seconds=179)).isoformat()
+    self.assertIsNone(economy.expedition_elapsed_hours(
+        started, max_hours=24, now=now
+    ))
+
+  def test_claim_allowed_at_minimum_duration(self):
+    now = datetime(2026, 12, 8, 12, 0, 0)
+    started = (now - timedelta(seconds=180)).isoformat()
+    self.assertAlmostEqual(
+        economy.expedition_elapsed_hours(started, max_hours=24, now=now),
+        180 / 3600,
+    )
+
+  def test_duration_is_capped(self):
+    now = datetime(2026, 12, 8, 12, 0, 0)
+    started = (now - timedelta(hours=40)).isoformat()
+    self.assertEqual(
+        economy.expedition_elapsed_hours(started, max_hours=24, now=now),
+        24,
+    )
+
+  def test_invalid_timestamp_is_rejected(self):
+    self.assertIsNone(economy.expedition_elapsed_hours(
+        "not-a-timestamp", max_hours=24
+    ))
+
+
+class DailyStreakTests(unittest.TestCase):
+
+  def test_consecutive_day_increments(self):
+    today = date(2026, 12, 8)
+    self.assertEqual(
+        economy.daily_streak_for_claim("2026-12-07", 4, today=today), 5
+    )
+
+  def test_missed_day_resets_streak(self):
+    today = date(2026, 12, 8)
+    self.assertEqual(
+        economy.daily_streak_for_claim("2026-12-06", 20, today=today), 1
+    )
+
+  def test_first_claim_starts_at_one(self):
+    self.assertEqual(economy.daily_streak_for_claim(None, 0, today=date(2026, 12, 8)), 1)
+
+  def test_same_day_does_not_increment(self):
+    today = date(2026, 12, 8)
+    self.assertEqual(
+        economy.daily_streak_for_claim("2026-12-08", 7, today=today), 7
+    )
+
+  def test_invalid_previous_date_resets(self):
+    self.assertEqual(
+        economy.daily_streak_for_claim("broken", 12, today=date(2026, 12, 8)), 1
+    )
+
+
+if __name__ == "__main__":
+  unittest.main()
