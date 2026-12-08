@@ -253,7 +253,7 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver,
 
     _text(draw, (width-235, height-28), f"PAGE  {page+1}/{max(1,total_pages)}",
           12, ui.SECONDARY, True, True)
-    return image.convert("RGB)
+    return image.convert("RGB")
 
 def render_unlock_grid(items, title, metrics, page, total_pages, image_resolver):
     """Six-card, three-column roster matching ASTRIX_STITCH_UI/unlock.html."""
