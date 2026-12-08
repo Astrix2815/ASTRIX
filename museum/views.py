@@ -18,7 +18,12 @@ from museum.config import (
     TIER_CONFIG,
     TIER_ORDER,
 )
-from museum.catalog import get_canonical_character_rarity
+from museum.catalog import (
+    get_canonical_character_rarity,
+    find_local_character_art,
+    find_character_art,
+    resolve_character_art_url,
+)
 from PIL import Image, ImageDraw, ImageOps
 from museum import ui_assets as _ui
 from museum import stitch_renderers as _stitch_renderers
@@ -490,6 +495,13 @@ def _scan_local_image_entries(
 if "_find_image_file_by_stems" not in globals():
 
   def _find_image_file_by_stems(name: str, game: str = "HSR") -> str | None:
+    # Use the catalog's shared alias/variant resolver before legacy stem scanning.
+    try:
+      catalog_match = find_local_character_art(name, {"game": game})
+      if catalog_match and os.path.isfile(catalog_match):
+        return catalog_match
+    except Exception:
+      pass
     slug = re.sub(r"[^a-z0-9]", "", (name or "").lower())
     # Character variants such as "Silver Wolf LV.999" reuse the base
     # character artwork when no dedicated variant image exists.
