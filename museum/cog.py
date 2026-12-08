@@ -1,3 +1,4 @@
+import asyncio
 from datetime import datetime, timedelta
 import copy
 from functools import lru_cache
@@ -40,6 +41,7 @@ from museum.views import (
     PullBannerView,
     MuseumHubView,
     CuratorProfileView,
+    _fetch_remote_bytes,
     safe_add_fields,
 )
 
@@ -1898,9 +1900,13 @@ class MuseumGame(commands.Cog):
           "local_image": info.get("local_image"),
           "image_url": info.get("image_url"),
       })
+    avatar_bytes = await asyncio.to_thread(
+        _fetch_remote_bytes, str(target.display_avatar.url)
+    )
     view = CuratorProfileView(
         self, requester_id=ctx.author.id, target_user=target,
         overview_embed=embed, entries=showcase_entries, player=player,
+        avatar_bytes=avatar_bytes,
     )
     view.add_accessible_summary(embed)
     overview_image = view._render_profile_dashboard()
