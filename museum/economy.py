@@ -48,3 +48,29 @@ def daily_streak_for_claim(
   if previous == today - timedelta(days=1):
     return max(0, int(current_streak)) + 1
   return 1
+
+
+def parse_pull_arguments(count: str | None, currency: str | None = "coins") -> tuple[int, str]:
+  """Accept 'a pull 50 shards', 'a pull shards 50', and default to Coins."""
+  count_token = str(count or "").strip().lower()
+  currency_token = str(currency or "").strip().lower()
+  shard_tokens = {"shard", "shards", "astral", "astral_shard", "astral_shards"}
+  coin_tokens = {"coin", "coins", "c"}
+
+  if count_token in shard_tokens | coin_tokens:
+    selected_currency = "shards" if count_token in shard_tokens else "coins"
+    amount_token = currency_token
+    if amount_token in shard_tokens | coin_tokens or not amount_token:
+      amount_token = "1"
+  else:
+    selected_currency = "shards" if currency_token in shard_tokens else "coins"
+    amount_token = count_token or "1"
+    if amount_token in shard_tokens | coin_tokens:
+      selected_currency = "shards" if amount_token in shard_tokens else "coins"
+      amount_token = "1"
+
+  try:
+    amount = int(amount_token)
+  except (TypeError, ValueError):
+    amount = 1
+  return max(1, min(100, amount)), selected_currency
