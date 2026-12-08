@@ -91,3 +91,12 @@ nếu thấy 2 `Instance` id khác nhau thì tắt bản không dùng (hoặc Re
 ```
 python -m unittest discover -s tests -v
 ```
+
+
+## Gameplay quick reference
+
+- Pulls default to Coins: `a pull 10`; choose currency explicitly with `a pull 50 shards` or `a pull 50 coins`. `a summon` is an alias.
+- Pull results are ordered from highest rarity to lowest (Mythic → Common).
+- Shortcuts: `a exc` (dig), `a collect` (claim), `a m` (museum), `a store` (shop), `a dex` (index), `a ev` (event), `a open` (crack).
+- Toggle owned passes with `a shop toggle <item_id>`, for example `a shop toggle auto_upgrade`. This applies to all toggleable passes.
+- After claiming an expedition, the crew has a **12-hour recovery period** before the next `a dig`. Check `a cd` for remaining time.
