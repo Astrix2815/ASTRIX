@@ -430,7 +430,6 @@ def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, ac
             draw.rounded_rectangle((x, 438, x+184, 548), radius=14, fill=ui.SURFACE_CARD, outline=ui.OUTLINE, width=1)
             _text(draw, (x+14, 458), label, 11, ui.ON_MUTED, True, True)
             _text(draw, (x+14, 494), value, 20, color, True)
-        _text(draw, (562, 676), "USE THE ARROWS BELOW TO EXPLORE YOUR PROFILE", 13, ui.ON_SUBTLE, True, True)
 
     elif tab == "resources":
         _text(draw, (54, 54), "RESOURCE VAULT", 30, ui.ON_SURFACE, True)
