@@ -24,9 +24,9 @@ SHARD_CURRENCY = {
 
 PULL_CONFIG = {
     "coins": {
-        "single": 450,
-        "ten": 4050,  # ~9x giá 1 pull
-        "fifty": 20000,  # ~44.4x giá 1 pull
+        "single": 500,
+        "ten": 4500,  # giam 10% so voi mua le
+        "fifty": 21000,  # giam ~16% so voi mua le
         "tier_weights": {
             "Common": 55.0,
             "Rare": 28.0,
@@ -37,25 +37,25 @@ PULL_CONFIG = {
         "character_boost": 1.0,
         "armament_boost": 1.0,
         "pity_caps": {"Epic": 10, "Legendary": 50, "Mythic": 100},
-        # Soft pity: tu pull 75 Mythic +1 diem % moi pull, pull 100 chac chan.
-        "soft_pity": {"tier": "Mythic", "start": 75, "step": 1.0},
+        # Soft pity: pull 80 = 3%, moi pull sau +3 diem % (pull 99 = 60%), pull 100 chac chan.
+        "soft_pity": {"tier": "Mythic", "start": 80, "step": 3.0},
     },
     "shards": {
         "single": 6,
         "ten": 54,  # ~9x giá 1 pull
-        "fifty": 265,  # ~44.2x giá 1 pull
+        "fifty": 260,  # ~13% off
         "tier_weights": {
-            "Common": 45.0,
-            "Rare": 28.0,
-            "Epic": 16.0,
-            "Legendary": 8.0,
-            "Mythic": 3.0,
+            "Common": 42.0,
+            "Rare": 27.0,
+            "Epic": 17.5,
+            "Legendary": 9.8,
+            "Mythic": 3.7,
         },
         "character_boost": 1.25,
         "armament_boost": 1.25,
         "pity_caps": {"Epic": 10, "Legendary": 50, "Mythic": 100},
-        # Soft pity: tu pull 75 Mythic +1 diem % moi pull, pull 100 chac chan.
-        "soft_pity": {"tier": "Mythic", "start": 75, "step": 1.0},
+        # Soft pity: pull 80 = 3%, moi pull sau +3 diem % (pull 99 = 60%), pull 100 chac chan.
+        "soft_pity": {"tier": "Mythic", "start": 80, "step": 3.0},
     },
 }
 
@@ -65,24 +65,24 @@ DAILY_QUESTS = [
         "name": "Field Claim",
         "desc": "Claim expedition rewards 1 time.",
         "target": 1,
-        "reward_coins": 600,
-        "reward_shards": 2,
+        "reward_coins": 400,
+        "reward_shards": 1,
     },
     {
         "id": "dig_or_geode",
         "name": "Relic Excavation",
         "desc": "Excavate or crack geodes 3 times.",
         "target": 3,
-        "reward_coins": 800,
-        "reward_shards": 3,
+        "reward_coins": 500,
+        "reward_shards": 1,
     },
     {
         "id": "astral_pulls",
         "name": "Astral Pulls",
         "desc": "Perform 10 pulls in total.",
         "target": 10,
-        "reward_coins": 1000,
-        "reward_shards": 4,
+        "reward_coins": 600,
+        "reward_shards": 1,
     },
 ]
 
@@ -132,7 +132,7 @@ SHOP_ITEMS = {
     "afk_radar": {
         "name": "AFK Expedition Radar",
         "emoji": "📡",
-        "cost": 3500,
+        "cost": 25000,
         "category": "Pass",
         "toggleable": True,
         "consumable": False,
@@ -144,7 +144,7 @@ SHOP_ITEMS = {
     "luck_charm": {
         "name": "Astral Luck Charm",
         "emoji": "🍀",
-        "cost": 4000,
+        "cost": 20000,
         "category": "Buff",
         "toggleable": True,
         "consumable": False,
@@ -156,7 +156,7 @@ SHOP_ITEMS = {
     "vault_ledger": {
         "name": "Curator's Vault Ledger",
         "emoji": "📒",
-        "cost": 5000,
+        "cost": 30000,
         "category": "Buff",
         "toggleable": True,
         "consumable": False,
@@ -168,7 +168,7 @@ SHOP_ITEMS = {
     "auto_curate": {
         "name": "Auto-Curate Pedestals",
         "emoji": "🖼️",
-        "cost": 3000,
+        "cost": 10000,
         "category": "Automation",
         "toggleable": True,
         "consumable": False,
@@ -180,7 +180,7 @@ SHOP_ITEMS = {
     "auto_upgrade": {
         "name": "Auto-Upgrade Engine",
         "emoji": "⚙️",
-        "cost": 6500,
+        "cost": 35000,
         "category": "Automation",
         "toggleable": True,
         "consumable": False,
@@ -192,7 +192,7 @@ SHOP_ITEMS = {
     "celestial_frame": {
         "name": "Celestial Display Frame",
         "emoji": "✨",
-        "cost": 2500,
+        "cost": 5000,
         "category": "Cosmetic",
         "toggleable": True,
         "consumable": False,
@@ -201,7 +201,7 @@ SHOP_ITEMS = {
     "fissure_beacon": {
         "name": "Fissure Beacon",
         "emoji": "🏮",
-        "cost": 8500,
+        "cost": 12000,
         "category": "Consumable",
         "toggleable": False,
         "consumable": True,

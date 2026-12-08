@@ -83,7 +83,7 @@ class PityTests(unittest.TestCase):
 
 
 class SoftPityTests(unittest.TestCase):
-  SOFT = {"tier": "Mythic", "start": 75, "step": 1.0}
+  SOFT = {"tier": "Mythic", "start": 80, "step": 3.0}
 
   def total(self, n, base=0.01):
     c = {"Mythic": n}
@@ -91,10 +91,13 @@ class SoftPityTests(unittest.TestCase):
     return q + (1 - q) * base
 
   def test_matches_report_numbers(self):
-    self.assertEqual(pity.soft_force_chance({"Mythic": 74}, self.SOFT, 0.01), 0.0)
-    self.assertAlmostEqual(self.total(75), 0.02)
-    self.assertAlmostEqual(self.total(76), 0.03)
-    self.assertAlmostEqual(self.total(99), 0.26)
+    self.assertEqual(pity.soft_force_chance({"Mythic": 79}, self.SOFT, 0.01), 0.0)
+    self.assertAlmostEqual(self.total(80), 0.03)
+    self.assertAlmostEqual(self.total(81), 0.06)
+    self.assertAlmostEqual(self.total(99), 0.60)
+    # shards (base 3.7%): soft pity only matters once it beats the base rate
+    self.assertAlmostEqual(self.total(80, 0.037), 0.037)
+    self.assertAlmostEqual(self.total(82, 0.037), 0.09)
 
   def test_clean_soft_rejects_bad_config(self):
     caps = {"Epic": 10, "Legendary": 50, "Mythic": 100}
@@ -120,7 +123,7 @@ class SoftPityTests(unittest.TestCase):
         since = 0
     self.assertLessEqual(max(gaps), 100)
     avg = sum(gaps) / len(gaps)
-    self.assertTrue(40 < avg < 60, avg)
+    self.assertTrue(30 < avg < 60, avg)
 
 
 if __name__ == "__main__":

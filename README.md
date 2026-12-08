@@ -52,10 +52,11 @@ từng hạng, đếm riêng: Epic 10 • Legendary 50 • Mythic 100. Trúng m�
 các bộ đếm mà hạng đó thỏa mãn (Mythic reset cả ba).
 
 Tỉ lệ Coins: Common 55 • Rare 28 • Epic 12 • Legendary 4 • Mythic 1 (%).
-Tỉ lệ Shards (cao cấp hơn): 45 • 28 • 16 • 8 • 3 (%).
+Tỉ lệ Shards (tách riêng, giữ nguyên): 42 • 27 • 17.5 • 9.8 • 3.7 (%).
+Giá pull: Coins 500 / 4.500 / 21.000, Shards 6 / 54 / 260 (x1 / x10 / x50).
 
-**Soft pity Mythic** (`soft_pity` trong config): từ pull 75, tỉ lệ Mythic cộng thêm
-+1 điểm % mỗi pull (pull 75 = 2%, pull 99 = 26%), pull 100 chắc chắn Mythic.
+**Soft pity Mythic** (`soft_pity` trong config): pull 80 = 3%, mỗi pull sau
++3 điểm % (pull 99 = 60%), pull 100 chắc chắn Mythic.
 Chỉnh `start`/`step` trong `PULL_CONFIG` để cân lại; đặt `soft_pity` rỗng để tắt.
 
 ## Lưu dữ liệu
