@@ -1884,7 +1884,7 @@ class MuseumGame(commands.Cog):
             f"Level {player.get('museum_lv', 1)} Curator\n"
             "Your identity, active team and multiverse progress."
         ),
-        color=discord.Color.from_rgb(115, 91, 190),
+        color=discord.Color.from_rgb(230, 184, 92),
     )
     showcase_entries = []
     for item_name in player.get("completed", []):
