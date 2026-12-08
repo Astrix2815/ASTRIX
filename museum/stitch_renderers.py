@@ -337,7 +337,7 @@ def render_team_banner(entries, image_loader, team_buffs=None):
     return image.convert("RGB")
 
 def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, achievement_total,
-                             shard_key, find_image, tab="overview"):
+                             shard_key, find_image, tab="overview", image_loader=None):
     """Image-first profile pages. Each page is a full canvas; navigation lives in Discord."""
     width, height = 1200, 820
     tab = str(tab or "overview").lower()
@@ -367,6 +367,11 @@ def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, ac
         while len(entries) < 4:
             entries.append({"empty": True})
         def load_art(entry):
+            if callable(image_loader):
+                try:
+                    return image_loader(entry)
+                except Exception:
+                    return None
             path = entry.get("image_path")
             if not path or not os.path.isfile(path):
                 return None
