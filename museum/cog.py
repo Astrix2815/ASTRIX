@@ -1879,13 +1879,12 @@ class MuseumGame(commands.Cog):
 
     total_pool = max(1, len(self.artifact_pool))
     done_cnt = len(player.get("completed", []))
-    streak_val = max(player.get("streak", 0), player.get("daily_streak", 0))
     embed = discord.Embed(
         title=f"✦ {target.display_name}  /  Curator Profile",
         description=(
             f"**{player.get('equipped_title') or 'Unassigned'}**  •  "
             f"Level {player.get('museum_lv', 1)} Curator\n"
-            f"Your identity, active team and multiverse progress."
+            "Your identity, active team and multiverse progress."
         ),
         color=discord.Color.from_rgb(115, 91, 190),
     )
@@ -1941,14 +1940,26 @@ class MuseumGame(commands.Cog):
     unlocked_arms = self.get_unlocked_armaments(player)
 
     unlocked_entries: list[dict] = []
-    owned_norm = {_norm_slug(name) for name i    view = CuratorProfileView(
-        self, requester_id=ctx.author.id, target_user=target,
-        overview_embed=embed, entries=showcase_entries, player=player,
-    )
-    overview_image = view._render_profile_dashboard()
-    view.overview_image = overview_image
-    embed.set_image(url="attachment://astrix_profile_dashboard.png")
-
+    owned_norm = {_norm_slug(name) for name in (unlocked_chars + unlocked_arms)}
+    seen_entries: set[str] = set()
+    for ent in self.index_entries:
+      if not isinstance(ent, dict) or not ent.get("name"):
+        continue
+      name = str(ent["name"]).strip()
+      slug = _norm_slug(name)
+      if not slug or slug in seen_entries:
+        continue
+      seen_entries.add(slug)
+      info = pool.get(name) or {}
+      section = str(info.get("section") or ent.get("section") or "Characters")
+      sec_low = section.strip().lower()
+      is_arm = sec_low in ARMAMENT_SECTIONS
+      is_char = sec_low == "characters" or slug in CHARACTER_ALIASES
+      if not (is_arm or is_char):
+        continue
+      game = info.get("game") or ent.get("game") or "HSR"
+      unlocked_entries.append({
+          "name": name, "game": game, "section": section,
           "rarity": info.get("rarity") or ent.get("rarity") or "Common",
           "subtitle": ent.get("subtitle") or f"{game} {section}",
           "lore": ent.get("lore") or f"{section}: {name}.",
