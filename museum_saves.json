@@ -1520,7 +1520,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 499993,
+    "coins": 500343,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
@@ -2089,7 +2089,7 @@
       "Castorice"
     ],
     "stones": {
-      "rough": 1,
+      "rough": 2,
       "astral": 0,
       "primordial": 0
     },
@@ -2125,7 +2125,7 @@
     "streak": 1,
     "daily_streak": 1,
     "last_daily": "2026-12-07",
-    "last_vote": "2026-12-07T08:08:58.306733",
+    "last_vote": "2026-12-08T03:09:10.490605",
     "last_income_claim": "2026-12-06T03:55:23.301775",
     "stats": {
       "expeditions_claimed": 0,
