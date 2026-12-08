@@ -3397,33 +3397,33 @@ class MuseumGame(commands.Cog):
     )
 
   @commands.hybrid_command(
-      name="vote", description="Vote for ASTRIX & claim a free Supply Crate"
+      name="vote", description="Vote for ASTRIX and open the voting page"
   )
   async def vote_cmd(self, ctx: commands.Context):
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
     now = datetime.now()
     last_v = player.get("last_vote")
-    if last_v and (now - datetime.fromisoformat(last_v)).total_seconds() < 43200:
-      rem_h = (
-          int(
-              (43200 - (now - datetime.fromisoformat(last_v)).total_seconds())
-              // 3600
-          )
-          + 1
-      )
-      return await ctx.send(
-          f"🗳️ Vote link: {VOTE_URL}\n⏳ You can claim your next Vote reward in"
-          f" **~{rem_h}h**."
-      )
-    player["last_vote"] = now.isoformat()
-    player["coins"] += 350
-    player["stones"]["rough"] = player["stones"].get("rough", 0) + 1
-    await self._save_data(data)
+    if last_v:
+      try:
+        elapsed = (now - datetime.fromisoformat(last_v)).total_seconds()
+      except (TypeError, ValueError):
+        elapsed = 43200
+      if elapsed < 43200:
+        rem_h = max(1, int((43200 - elapsed) // 3600) + 1)
+        return await ctx.send(
+            f"🗳️ Vote for ASTRIX: {VOTE_URL}\\n"
+            f"⏳ Your next verified vote reward will be available in **~{rem_h}h**."
+        )
+
     await ctx.send(
-        f"🗳️ Thank you for voting at {VOTE_URL}! Claimed **+350 Coins** &"
-        " **1x 🪨 Rough Geode Stone**."
+        "🗳️ Thanks for supporting ASTRIX! Vote here: "
+        f"{VOTE_URL}\\n"
+        "🔒 Rewards are granted after the vote is verified. "
+        "Automatic vote verification is being prepared; this command does "
+        "not grant Coins or items by itself."
     )
+
 
 
 async def setup(bot: commands.Bot):
