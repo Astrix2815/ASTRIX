@@ -1275,76 +1275,104 @@ class PullBannerView(discord.ui.View):
     chunk = items[start : start + self.per_page]
     self.cursor = max(0, min(self.cursor, max(0, len(chunk) - 1)))
 
-    filters_txt = [f"Currency: **{self._currency_label()}**"]
+    filters_txt = [self._currency_label()]
     if self.game_filter != "All":
-      filters_txt.append(f"Game: **{self.game_filter}**")
+      filters_txt.append(self.game_filter)
     if self.tier_filter != "All":
-      filters_txt.append(f"Tier: **{self.tier_filter}**")
+      filters_txt.append(self.tier_filter)
     else:
-      filters_txt.append("Sort: **High -> Low**")
+      filters_txt.append("Rarity: highest first")
 
-    desc_parts = []
-    if self.description:
-      desc_parts.append(self.description)
-    desc_parts.append(
-        f"{self._build_pity_line()}\n{self._build_rates_and_counts_line(all_items)}"
+    rate_lines = []
+    for tier_name, pct in self._get_tier_rates():
+      emoji = TIER_CONFIG.get(tier_name, {}).get("emoji", "•")
+      count = sum(1 for entry in all_items if str(entry.get("rarity", "Common")) == tier_name)
+      rate_lines.append(f"{emoji} **{tier_name}**  {self._format_rate_pct(pct)}  ·  {count} in pool")
+
+    description = (self.description.strip() + "\n\n") if self.description.strip() else ""
+    description += (
+        f"Choose a summon pack below. Your view shows **{len(chunk)}** of **{len(items)}** results.\n"
+        f"**Active filters:** {'  ·  '.join(filters_txt)}\n"
+        f"**Page:** {self.page + 1} / {total_pages}"
     )
-    desc_parts.append(
-        f"{' • '.join(filters_txt)} • Page **`{self.page + 1}/{total_pages}`**"
+    embed = discord.Embed(
+        title="ASTRIX  /  ASTRAL SUMMON",
+        description=description,
+        color=discord.Color.from_rgb(157, 126, 255),
+    )
+    embed.add_field(name="Pity Tracker", value=self._build_pity_line()[:1024], inline=False)
+    embed.add_field(
+        name="Summon Rates  /  Pool",
+        value="\n".join(rate_lines)[:1024] if rate_lines else "No rate data available.",
+        inline=True,
+    )
+    embed.add_field(
+        name="Pool Size",
+        value=f"**{len(all_items):,}** entries\n**{len(items):,}** match current filters",
+        inline=True,
     )
 
     if chunk:
-      lines = []
-      for i, it in enumerate(chunk):
-        r = it.get("rarity", "Common")
-        em = TIER_CONFIG.get(r, TIER_CONFIG["Common"])["emoji"]
-        mark = "👉 " if (self.show_detail and i == self.cursor) else ""
-        tag_str = f" `{it['tag']}`" if it.get("tag") else ""
-        lines.append(
-            f"{mark}{em} **{it['name']}** `[{it['game']}]` • *{r}*{tag_str}"
+      page_lines = []
+      for index, item in enumerate(chunk):
+        rarity = str(item.get("rarity") or "Common")
+        emoji = TIER_CONFIG.get(rarity, TIER_CONFIG["Common"])["emoji"]
+        selected = "▸ " if self.show_detail and index == self.cursor else ""
+        tag = f"  ·  {item['tag']}" if item.get("tag") else ""
+        page_lines.append(
+            f"{selected}{index + 1:02d}  {emoji} **{item.get('name', 'Unknown')}**"
+            f"  {item.get('game', 'HSR')}  ·  {rarity}{tag}"
         )
-      desc_parts.append("\n".join(lines))
-    else:
-      if self.tier_filter != "All":
-        em = TIER_CONFIG.get(self.tier_filter, {}).get("emoji", "")
-        g_txt = (
-            f" in **{self.game_filter}**" if self.game_filter != "All" else ""
-        )
-        desc_parts.append(
-            f"**0** items in {em} **{self.tier_filter}**{g_txt}."
-        )
-      else:
-        desc_parts.append("**0** items match this filter.")
-
-    embed = discord.Embed(
-        title=self.title,
-        description="\n\n".join(desc_parts),
-        color=discord.Color.gold(),
-    )
-
-    files: list[discord.File] = []
-    if self.show_detail and chunk:
-      cur = chunk[self.cursor]
-      tag_line = f"\n**Status:** `{cur['tag']}`" if cur.get("tag") else ""
-      sec_line = (
-          f"\n**Section:** `{cur['section']}`" if cur.get("section") else ""
-      )
       embed.add_field(
-          name=f"🔎 Detail: {cur['name']}",
+          name=f"Summon Results  /  {start + 1}–{start + len(chunk)}",
+          value="\n".join(page_lines)[:1024],
+          inline=False,
+      )
+    else:
+      embed.add_field(
+          name="No matching entries",
+          value="Change the game or rarity filter to view more results.",
+          inline=False,
+      )
+
+    panel_file, _ = _panel_discord_file(
+        "pull",
+        "ASTRAL SUMMON  /  RESULTS",
+        "SUMMON  •  DISCOVER  •  COMPLETE YOUR COLLECTION",
+        [
+            f"POOL  {len(all_items):,}",
+            f"RESULTS  {len(items):,}",
+            f"CURRENCY  {self._currency_short().upper()}",
+            f"PAGE  {self.page + 1}/{total_pages}",
+        ],
+        width=1200,
+        filename="astrix_astral_summon.png",
+    )
+    files: list[discord.File] = [panel_file]
+    embed.set_image(url="attachment://astrix_astral_summon.png")
+
+    if self.show_detail and chunk:
+      current = chunk[self.cursor]
+      tag_line = f"\n**Status:** {current['tag']}" if current.get("tag") else ""
+      section_line = f"\n**Section:** {current['section']}" if current.get("section") else ""
+      embed.add_field(
+          name=f"Selected Discovery  /  {current.get('name', 'Unknown')}",
           value=(
-              f"**Game:** `{cur['game']}` • **Rarity:**"
-              f" **{cur['rarity']}**{sec_line}{tag_line}"
+              f"**Game:** {current.get('game', 'HSR')}  ·  "
+              f"**Rarity:** **{current.get('rarity', 'Common')}**"
+              f"{section_line}{tag_line}"
           ),
           inline=False,
       )
-      loc_img = cur.get("local_image")
-      if loc_img and os.path.isfile(loc_img):
-        safe_f = re.sub(r"[^a-zA-Z0-9._-]", "_", os.path.basename(loc_img))
-        files.append(discord.File(loc_img, filename=safe_f))
-        embed.set_image(url=f"attachment://{safe_f}")
-      elif cur.get("image_url"):
-        embed.set_image(url=cur["image_url"])
+      local_image = current.get("local_image")
+      if local_image and os.path.isfile(local_image):
+        safe_name = re.sub(r"[^a-zA-Z0-9._-]", "_", os.path.basename(local_image))
+        files.append(discord.File(local_image, filename=safe_name))
+        embed.set_thumbnail(url=f"attachment://{safe_name}")
+      elif current.get("image_url"):
+        embed.set_thumbnail(url=current["image_url"])
 
+    embed.set_footer(text="ASTRIX  •  Your next discovery is one summon away")
     return embed, files
 
 
@@ -2306,10 +2334,10 @@ class MuseumIndexView(discord.ui.View):
         row=4,
     )
     reset_btn = discord.ui.Button(
-        label="Reset",
-        emoji="♻️",
-        style=discord.ButtonStyle.danger,
-        row=4,
+        label="Clear Filters",
+        emoji="↺",
+        style=discord.ButtonStyle.secondary,
+        row=0,
     )
 
     async def _on_prev(interaction: discord.Interaction):
@@ -3452,10 +3480,10 @@ class UnlockedCollectionView(discord.ui.View):
         row=3,
     )
     reset_btn = discord.ui.Button(
-        label="Reset",
-        emoji="♻️",
-        style=discord.ButtonStyle.danger,
-        row=3,
+        label="Clear Filters",
+        emoji="↺",
+        style=discord.ButtonStyle.secondary,
+        row=0,
     )
 
     async def _on_prev(interaction: discord.Interaction):
@@ -3669,7 +3697,7 @@ class CuratorProfileView(discord.ui.View):
 
   def _render_profile_dashboard(self) -> bytes:
     """Render a balanced profile card: centered avatar, side stats, team below."""
-    width, height = 1200, 900
+    width, height = 1200, 960
     canvas = Image.new("RGB", (width, height), (12, 14, 27))
     draw = ImageDraw.Draw(canvas)
     accent = (157, 126, 255)
@@ -3685,14 +3713,14 @@ class CuratorProfileView(discord.ui.View):
     f_value = _load_pil_font(27, True)
     f_small = _load_pil_font(18, False)
 
-    draw.rounded_rectangle((22, 22, 1178, 878), radius=28, fill=(16, 19, 35),
+    draw.rounded_rectangle((22, 22, 1178, 938), radius=28, fill=(16, 19, 35),
                            outline=(83, 76, 133), width=2)
     draw.text((58, 48), "A S T R I X   /   MULTIVERSE ARCHIVE", fill=accent, font=f_brand)
     draw.text((58, 82), "CURATOR PROFILE", fill=primary, font=f_name)
     draw.text((60, 128), "YOUR IDENTITY  •  YOUR TEAM  •  YOUR JOURNEY", fill=secondary, font=f_small)
 
     # Side panels frame the centered identity instead of competing with it.
-    left_box, right_box = (48, 190, 380, 570), (820, 190, 1152, 570)
+    left_box, right_box = (48, 190, 380, 610), (820, 190, 1152, 610)
     for box in (left_box, right_box):
       draw.rounded_rectangle(box, radius=22, fill=panel, outline=(76, 78, 116), width=2)
     draw.text((76, 218), "RESOURCES", fill=accent, font=f_title)
@@ -3760,12 +3788,12 @@ class CuratorProfileView(discord.ui.View):
               fill=(207, 183, 255), font=f_title)
 
     # Team is the visual anchor below the avatar.
-    draw.text((58, 612), "ACTIVE TEAM", fill=accent, font=f_title)
+    draw.text((58, 630), "ACTIVE TEAM", fill=accent, font=f_title)
     team = [str(x) for x in (p.get("team") or []) if isinstance(x, str) and x][:4]
     card_w, card_h, gap = 264, 210, 18
     start_x = (width - (card_w*4 + gap*3)) // 2
     for index in range(4):
-      x, y = start_x + index*(card_w+gap), 650
+      x, y = start_x + index*(card_w+gap), 665
       draw.rounded_rectangle((x, y, x+card_w, y+card_h), radius=16,
                              fill=panel_alt, outline=(86, 82, 132), width=2)
       if index < len(team):
@@ -3790,7 +3818,7 @@ class CuratorProfileView(discord.ui.View):
         draw.text((x+104, y+64), "+", fill=(102, 104, 145), font=_load_pil_font(54, True))
         draw.text((x+72, y+142), f"EMPTY SLOT {index+1}", fill=muted, font=f_label)
 
-    draw.text((58, 866), "ASTRIX  •  EVERY WORLD HAS A STORY", fill=muted, font=f_small)
+    draw.text((58, 914), "ASTRIX  •  EVERY WORLD HAS A STORY", fill=muted, font=f_small)
     output = io.BytesIO()
     canvas.save(output, format="PNG", optimize=True)
     return output.getvalue()

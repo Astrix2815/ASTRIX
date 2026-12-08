@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 _ROOT = os.path.dirname(os.path.dirname(__file__))
 ASSET_DIR = os.path.join(_ROOT, "assets", "ui")
 _SIZE = (1200, 440)
-_ASSET_VERSION = "v4"
+_ASSET_VERSION = "v5"
 _THEMES = {
     "profile": ((8, 13, 29), (34, 22, 67), (164, 132, 255), "CURATOR PROFILE", "YOUR MULTIVERSE JOURNEY"),
     "index": ((7, 18, 31), (12, 55, 70), (79, 213, 226), "MULTIVERSE CODEX", "EXPLORE THE ASTRIX ARCHIVE"),
@@ -20,6 +20,7 @@ _THEMES = {
     "unlock": ((7, 14, 30), (24, 37, 69), (111, 169, 255), "PERSONAL COLLECTION", "EVERY DISCOVERY HAS A PLACE"),
     "team": ((8, 17, 31), (18, 47, 67), (93, 220, 190), "TEAM CONFIGURATION", "BUILD YOUR MULTIVERSE LINEUP"),
     "shop": ((20, 13, 29), (58, 33, 54), (255, 190, 112), "ASTRAL EXCHANGE", "UPGRADE YOUR COLLECTION"),
+    "pull": ((12, 10, 30), (47, 27, 78), (177, 142, 255), "ASTRAL SUMMON", "CALL FORTH YOUR NEXT DISCOVERY"),
 }
 
 
