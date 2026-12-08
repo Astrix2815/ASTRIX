@@ -1,10 +1,10 @@
 {
   "918815309547307009": {
-    "coins": 54734427,
+    "coins": 54735407,
     "museum_lv": 100,
     "dig_lv": 100,
-    "dig_start": "2026-12-08T03:56:29.603272",
-    "expedition_end": "2026-12-08T03:56:29.603272",
+    "dig_start": null,
+    "expedition_end": null,
     "started": true,
     "last_daily": "2026-12-08",
     "daily_streak": 3,
@@ -1414,7 +1414,7 @@
       "AzureOath"
     ],
     "stones": {
-      "rough": 51,
+      "rough": 52,
       "astral": 52,
       "primordial": 51
     },
@@ -1438,7 +1438,7 @@
       "fissure_beacon": 10
     },
     "achievements": [
-      "tycoon_10k",
+      "first_restoration",
       "collector_10",
       "mythic_owner",
       "streak_7",
@@ -1448,11 +1448,11 @@
       "novice_curator",
       "mythic_5",
       "collector_30",
-      "first_restoration",
+      "tycoon_10k",
       "synergy_master"
     ],
     "equipped_title": "Mythic Chosen",
-    "expeditions_claimed": 6,
+    "expeditions_claimed": 7,
     "stones_cracked": 0,
     "pity": 0,
     "team": [
@@ -1468,8 +1468,8 @@
     "daily_quests": {
       "date": "2026-12-08",
       "progress": {
-        "claim_expedition": 3,
-        "dig_or_geode": 3,
+        "claim_expedition": 4,
+        "dig_or_geode": 4,
         "astral_pulls": 53
       },
       "claimed": []
