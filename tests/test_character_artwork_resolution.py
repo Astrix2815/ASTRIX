@@ -1,55 +1,81 @@
 import os
+import tempfile
 import unittest
+from unittest.mock import patch
 
-from museum.catalog import (
-    KNOWN_CHAR_DATA,
-    SLUG_ALIASES,
-    find_local_character_art,
-    resolve_character_art_url,
-)
+import museum.catalog as catalog
 
 
 class CharacterArtworkResolutionTests(unittest.TestCase):
+  def setUp(self):
+    self.temp_dir = tempfile.TemporaryDirectory()
+    self.images_dir = os.path.join(self.temp_dir.name, "images")
+    self.character_dir = os.path.join(self.images_dir, "hsr", "character")
+    os.makedirs(self.character_dir, exist_ok=True)
+
+    # Mirror the real repository's mix of abbreviated, canonical and mixed-case
+    # filenames without depending on CI's sparse checkout of the image assets.
+    for filename in (
+        "SilverWolf.jpg",
+        "sw999.png",
+        "DanHengPT.png",
+        "HimekoNova.jpg",
+        "RobinSummer.png",
+        "Waveflair.jpg",
+        "mblade.png",
+        "DanHengIL.png",
+    ):
+      with open(os.path.join(self.character_dir, filename), "wb") as image:
+        image.write(b"test-image")
+
+    self.root_patch = patch.object(catalog, "_project_root", return_value=self.temp_dir.name)
+    self.images_patch = patch.object(catalog, "_images_root_dir", return_value=self.images_dir)
+    self.root_patch.start()
+    self.images_patch.start()
+    self.old_cache = catalog._IMG_INDEX_CACHE
+    catalog._IMG_INDEX_CACHE = None
+
+  def tearDown(self):
+    catalog._IMG_INDEX_CACHE = self.old_cache
+    self.root_patch.stop()
+    self.images_patch.stop()
+    self.temp_dir.cleanup()
+
   def test_every_registered_short_name_resolves_to_existing_art(self):
-    for alias in SLUG_ALIASES:
+    for alias in catalog.SLUG_ALIASES:
       with self.subTest(alias=alias):
-        path = find_local_character_art(alias, {"game": "HSR"})
+        path = catalog.find_local_character_art(alias, {"game": "HSR"})
         self.assertIsNotNone(path, f"No artwork resolved for alias: {alias}")
         self.assertTrue(os.path.isfile(path), path)
 
   def test_level_variants_fall_back_to_base_character_art(self):
     cases = {
-        "Silver Wolf LV.999": "silverwolf",
-        "SilverWolfLV999": "silverwolf",
-        "Silver Wolf Level999": "silverwolf",
-        "sw999": "sw999",
+        "Silver Wolf LV.999": "silverwolf.jpg",
+        "SilverWolfLV999": "silverwolf.jpg",
+        "Silver Wolf Level999": "silverwolf.jpg",
+        "sw999": "sw999.png",
     }
-    for name, expected_stem in cases.items():
+    for name, expected_filename in cases.items():
       with self.subTest(name=name):
-        path = find_local_character_art(name, {"game": "HSR"})
+        path = catalog.find_local_character_art(name, {"game": "HSR"})
         self.assertIsNotNone(path, f"No artwork resolved for {name}")
         self.assertTrue(os.path.isfile(path), path)
-        self.assertEqual(
-            "".join(ch for ch in os.path.splitext(os.path.basename(path))[0].lower()
-                    if ch.isalnum()),
-            expected_stem,
-        )
+        self.assertEqual(os.path.basename(path).lower(), expected_filename)
 
   def test_curated_display_name_maps_to_real_asset_stem(self):
     display_name = next(
-        str(record[0]) for record in KNOWN_CHAR_DATA.values()
-        if record and "danheng" in str(record[0]).lower()
-        and "imbibitor" in str(record[0]).lower()
+        str(record[0]) for record in catalog.KNOWN_CHAR_DATA.values()
+        if record and "danhengimbibitorlunae" in catalog.norm_key(str(record[0]))
     )
-    path = find_local_character_art(display_name, {"game": "HSR"})
+    path = catalog.find_local_character_art(display_name, {"game": "HSR"})
     self.assertIsNotNone(path)
     self.assertTrue(os.path.isfile(path))
-    self.assertIn("danhengil", os.path.basename(path).lower())
+    self.assertEqual(os.path.basename(path).lower(), "danhengil.png")
 
   def test_fallback_url_uses_real_filename_and_extension(self):
-    url = resolve_character_art_url("Silver Wolf LV.999", {"game": "HSR"})
+    url = catalog.resolve_character_art_url("Silver Wolf LV.999", {"game": "HSR"})
     self.assertIsNotNone(url)
-    self.assertTrue(url.lower().endswith((".jpg", ".jpeg", ".png", ".webp")))
+    self.assertTrue(url.lower().endswith("/images/hsr/character/silverwolf.jpg"))
     self.assertNotIn("silverwolflv999.png", url.lower())
 
 
