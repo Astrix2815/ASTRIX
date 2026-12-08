@@ -123,7 +123,7 @@ def _paste_full_art(canvas, art, box, bottom_align=True):
 def render_index_grid(items, title, metrics, page, total_pages, image_resolver,
                       detail_item=None, detail_resolver=None):
     """Eight-entry archive with readable side-by-side cards and an optional detail panel."""
-    width, height = 1200, 1840 if detail_item else 770
+    width, height = 1200, 2020 if detail_item else 770
     image = _base(width, height, "ARCHIVE INDEX", "MULTIVERSE CATALOG",
                   "Filter the archive • Choose an entry with the Discord controls below")
     draw = ImageDraw.Draw(image, "RGBA")
@@ -177,16 +177,16 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver,
         tx = x+162
         _text(draw, (tx, y+18), rarity.upper()[:12], 10, accent, True, True)
         name = _fit_text(draw, item.get("name", "Unknown"), _font(16, True),
-                         card_w-142, 24)
+                         card_w-174, 24)
         _text(draw, (tx, y+48), name, 16, ui.ON_SURFACE, True)
         game = str(item.get("game") or "HSR").upper()
         section = str(item.get("section") or item.get("subtitle") or "ARCHIVE")
         _text(draw, (tx, y+82), game, 11, ui.SECONDARY, True, True)
-        _text(draw, (tx, y+104), _fit_text(draw, section, _font(11), card_w-142, 26),
+        _text(draw, (tx, y+104), _fit_text(draw, section, _font(11), card_w-174, 26),
               11, ui.ON_MUTED)
         subtitle = str(item.get("subtitle") or item.get("lore") or "")
         if subtitle:
-            _text(draw, (tx, y+140), _fit_text(draw, subtitle, _font(10), card_w-142, 42),
+            _text(draw, (tx, y+140), _fit_text(draw, subtitle, _font(10), card_w-174, 42),
                   10, ui.ON_MUTED)
         fragments = item.get("fragments", item.get("fragment_count", ""))
         fragment_text = f"{fragments}/3 FRAGS" if fragments != "" else "ARCHIVE ENTRY"
@@ -210,9 +210,13 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver,
         rarity = str(detail_item.get("rarity") or "Common")
         game = str(detail_item.get("game") or "HSR").upper()
         section = str(detail_item.get("section") or detail_item.get("subtitle") or "Archive")
-        _text(draw, (72, panel_top+866), _fit_text(draw, name, _font(30, True), 1050, 54),
+        name_font = _font(30, True)
+        display_name = _fit_text(draw, name, name_font, 1050, 54)
+        _text(draw, (int((width-draw.textlength(display_name, font=name_font))/2), panel_top+866), display_name,
               30, ui.ON_SURFACE, True)
-        _text(draw, (72, panel_top+910), f"{game}  •  {rarity.upper()}  •  {section.upper()}",
+        meta_text = f"{game}  •  {rarity.upper()}  •  {section.upper()}"
+        meta_font = _font(14, True, True)
+        _text(draw, (int((width-draw.textlength(meta_text, font=meta_font))/2), panel_top+910), meta_text,
               14, RARITY.get(rarity, ui.SECONDARY), True, True)
         lore = str(detail_item.get("lore") or detail_item.get("subtitle") or
                    "No additional description available.").strip()
@@ -230,8 +234,9 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver,
                 break
         if line and len(lines) < 8:
             lines.append(line)
-        for j, line in enumerate(lines[:6]):
-            _text(draw, (72, panel_top+954+j*29), line, 17, ui.ON_MUTED)
+        for j, line in enumerate(lines[:8]):
+            font_width = draw.textlength(line, font=body_font)
+            _text(draw, (int((width-font_width)/2), panel_top+954+j*29), line, 17, ui.ON_MUTED)
         _text(draw, (tx, height-66), "Use the entry selector to switch the highlighted character.",
               11, ui.SECONDARY, True, True)
 
@@ -280,10 +285,10 @@ def render_unlock_grid(items, title, metrics, page, total_pages, image_resolver)
               10, ui.ON_MUTED, True, True)
         _text(draw, (tx, y+40), rarity.upper(), 11, accent, True, True)
         _text(draw, (tx, y+66), _fit_text(draw, item.get('name', 'Unknown'),
-              _font(17, True), card_w-140, 24), 17, ui.ON_SURFACE, True)
+              _font(17, True), card_w-200, 24), 17, ui.ON_SURFACE, True)
         effects = item.get("effects") or item.get("bonus") or ""
         if effects:
-            _text(draw, (tx, y+96), _fit_text(draw, effects, _font(10), card_w-142, 30),
+            _text(draw, (tx, y+96), _fit_text(draw, effects, _font(10), card_w-200, 30),
                   10, ui.ON_MUTED)
         status_color = ui.SUCCESS if owned else ui.ON_MUTED
         status = "✓ RESTORED" if owned else "◈ NOT RESTORED"
@@ -298,7 +303,7 @@ def render_unlock_grid(items, title, metrics, page, total_pages, image_resolver)
 
 def render_museum_gallery(player, names, page, max_slots, synergy, pool, image_resolver):
     """Two-column exhibition hall with header KPIs and a compact active-games rail."""
-    width, height = 1200, 900
+    width, height = 1200, 820
     image = _base(width, height, "MULTIVERSE MUSEUM",
                   f"{str(player.get('museum_name') or 'CURATOR').upper()}'S EXHIBITION HALL",
                   "Multi-Game Synergy • Curate, display and upgrade your restored discoveries")
@@ -352,7 +357,7 @@ def render_museum_gallery(player, names, page, max_slots, synergy, pool, image_r
 
 def render_team_banner(entries, image_loader, team_buffs=None):
     """Four-slot team layout with large portraits beside readable loadout details."""
-    width, height = 1200, 790
+    width, height = 1200, 850
     image = _base(width, height, "ACTIVE TEAM", "YOUR ACTIVE TEAM",
                   "Interactive slot, character & armament loadout preview")
     draw = ImageDraw.Draw(image, "RGBA")
@@ -424,16 +429,16 @@ def render_team_banner(entries, image_loader, team_buffs=None):
     ]
     for i, (label, value) in enumerate(labels):
         x = 38+i*284
-        draw.rounded_rectangle((x, 610, x+270, 677), radius=11,
+        draw.rounded_rectangle((x, 690, x+270, 757), radius=11,
                                fill=ui.SURFACE_CARD, outline=ui.OUTLINE, width=1)
-        _text(draw, (x+14, 620), label, 10, ui.ON_MUTED, True, True)
-        _text(draw, (x+14, 641), value, 18, ui.SECONDARY, True)
+        _text(draw, (x+14, 700), label, 10, ui.ON_MUTED, True, True)
+        _text(draw, (x+14, 721), value, 18, ui.SECONDARY, True)
     return image.convert("RGB")
 
 def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, achievement_total,
                              shard_key, find_image, tab="overview", image_loader=None):
     """Render the complete Stitch Profile dashboard in one persistent view."""
-    width, height = 1200, 820
+    width, height = 1200, 900
     stones = player.get("stones") or {}
     shards = int(player.get(shard_key, player.get("astral_shards", player.get("shards", 0))) or 0)
     restored = len(player.get("completed", []) or [])
@@ -583,7 +588,7 @@ def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, ac
             if not loaded:
                 draw.rounded_rectangle(art_box, radius=8, fill=ui.SURFACE_SLOT,
                                        outline=ui.OUTLINE, width=1)
-            tx = x+166
+            tx = x+214
             member_name = _fit_text(draw, member, _font(16, True), 362, 30)
             _text(draw, (tx, y+28), member_name, 16, ui.ON_SURFACE, True)
             game = str(info.get("game") or "HSR").upper()
