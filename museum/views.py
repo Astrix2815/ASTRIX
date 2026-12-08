@@ -1268,12 +1268,7 @@ class MuseumView(discord.ui.View):
     chunk = names[self.page*self.PER_PAGE:(self.page+1)*self.PER_PAGE]
     embed = discord.Embed(
         title=f"🏛️ {self.display_name}'s Multiverse Museum",
-        description=(
-            f"**Lv.{p.get('museum_lv', 1)}**  •  **{len(displayed_all)}/{max_slots}** entries on display"
-            f"  •  **x{synergy:.2f}** collection synergy\n"
-            f"Showing **{len(chunk)}** of **{len(names)}** matching displays"
-            + (f" for `{self.search_query}`" if self.search_query else "")
-        ),
+        description=f"Level {p.get('museum_lv', 1)} • {len(displayed_all)}/{max_slots} exhibits • ×{synergy:.2f} synergy",
         color=discord.Color.from_rgb(*_ui.PRIMARY),
     )
     gallery = self._build_museum_gallery(p, names, self.page, max_slots, synergy)
@@ -1707,7 +1702,7 @@ class MuseumIndexView(discord.ui.View):
     self.page = 0
     self.per_page = 8
     self.cursor = 0
-    self.show_detail = True
+    self.show_detail = False
     self._url_cache: dict[tuple, str | None] = {}
     self._rebuild_controls()
 
@@ -2202,11 +2197,7 @@ class MuseumIndexView(discord.ui.View):
 
     embed = discord.Embed(
         title=f"📚 ASTRIX Museum Index — {tab_label}{extra_meta}",
-        description=(
-            f"Catalog: **{len(self._category_items())}** entries • Showing "
-            f"**{len(chunk)}** of **{len(items)}** filtered • Page "
-            f"**`{self.page + 1}/{total_pages}`**"
-        ),
+        description=f"{len(items):,} matching entries • Page {self.page + 1}/{total_pages}",
         color=discord.Color.from_rgb(*_ui.PRIMARY),
     )
 
@@ -2949,7 +2940,7 @@ class UnlockedCollectionView(discord.ui.View):
     self.page = 0
     self.per_page = 6
     self.cursor = 0
-    self.show_detail = True
+    self.show_detail = False
     self._rebuild_controls()
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
@@ -3307,7 +3298,7 @@ class UnlockedCollectionView(discord.ui.View):
 
     embed = discord.Embed(
         title=f"🔓 {self.target_user.display_name}'s Unlocked Collection",
-        description=" • ".join(meta),
+        description=f"{len(items):,} entries • Page {self.page + 1}/{total_pages}",
         color=discord.Color.from_rgb(*_ui.PRIMARY),
     )
 
