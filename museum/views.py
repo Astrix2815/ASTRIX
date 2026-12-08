@@ -3396,22 +3396,21 @@ class UnlockedCollectionView(discord.ui.View):
 
 
 class CuratorProfileView(discord.ui.View):
-  """Compact image-first profile with arrow navigation between full-screen sections."""
+  """Full Stitch Profile dashboard with multi-select detail sections."""
 
-  TABS = ("overview", "team", "resources", "progression", "showcase")
-  TAB_LABELS = {
-      "overview": "PROFILE",
-      "team": "ACTIVE TEAM",
-      "resources": "RESOURCES",
-      "progression": "PROGRESSION",
-      "showcase": "SHOWCASE",
-  }
+  DETAIL_OPTIONS = (
+      ("buffs", "Buffs & Effects", "⚡", "Title, team and active item buffs"),
+      ("stats", "Account Stats", "📊", "Curator and collection statistics"),
+      ("resources", "Resources", "💎", "Coins, shards, geodes and consumables"),
+      ("progression", "Progression", "🏛️", "Museum, excavation and achievements"),
+      ("team", "Active Team", "👥", "Characters, armaments and team bonuses"),
+      ("collection", "Collection", "📚", "Restored entries and fragments"),
+      ("achievements", "Achievements", "🏆", "Unlocked achievements and title"),
+  )
 
-  def __init__(
-      self, cog, requester_id: int | str, target_user,
-      overview_embed: discord.Embed, entries: list[dict], player: dict,
-      overview_image: bytes | None = None, avatar_bytes: bytes | None = None,
-  ):
+  def __init__(self, cog, requester_id: int | str, target_user,
+               overview_embed: discord.Embed, entries: list[dict], player: dict,
+               overview_image: bytes | None = None, avatar_bytes: bytes | None = None):
     super().__init__(timeout=900)
     self.cog = cog
     self.requester_id = str(requester_id)
@@ -3421,168 +3420,194 @@ class CuratorProfileView(discord.ui.View):
     self.avatar_bytes = avatar_bytes
     self.entries = list(entries or [])
     self.player = dict(player or {})
-    self.active_tab = "overview"
+    self.selected_details: list[str] = []
+    self.message = None
     self._rebuild_controls()
 
   def _is_owner(self, interaction: discord.Interaction) -> bool:
     return str(interaction.user.id) == self.requester_id
 
   def _render_profile_dashboard(self, tab: str | None = None) -> bytes:
-    player = self.player
     shard_key = self.cog._shard_key() if hasattr(self.cog, "_shard_key") else "astral_shards"
     pool = getattr(self.cog, "artifact_pool", {}) or {}
     image = _stitch_renderers.render_profile_dashboard(
-        player=player,
+        player=self.player,
         display_name=str(getattr(self.target_user, "display_name", "Curator")),
         avatar_bytes=self.avatar_bytes,
         pool=pool,
         total=max(1, len(pool)),
         achievement_total=len(ACHIEVEMENTS),
         shard_key=shard_key,
-        find_image=lambda name, info: _find_image_file_by_stems(
-            name, str(info.get("game") or "HSR")
-        ),
-        tab=tab or self.active_tab,
+        find_image=lambda name, info: _find_image_file_by_stems(name, str(info.get("game") or "HSR")),
+        tab="overview",
         image_loader=_open_entry_art,
     )
     return _stitch_renderers.to_png_bytes(image)
 
+  def _format_details(self) -> list[tuple[str, str]]:
+    p = self.player
+    pool = getattr(self.cog, "artifact_pool", {}) or {}
+    shard_key = self.cog._shard_key() if hasattr(self.cog, "_shard_key") else "astral_shards"
+    shards = int(p.get(shard_key, p.get("astral_shards", p.get("shards", 0))) or 0)
+    stones = p.get("stones") or {}
+    completed = list(p.get("completed") or [])
+    fragments = p.get("fragments") or {}
+    team = [str(x) for x in (p.get("team") or []) if isinstance(x, str) and x][:4]
+    equipped = p.get("equipped_armaments") if isinstance(p.get("equipped_armaments"), dict) else {}
+    out = []
+
+    for key in self.selected_details:
+      if key == "buffs":
+        lines = []
+        try:
+          buff_type, buff_val = self.cog._get_title_buff(p)
+          if buff_type and buff_val:
+            lines.extend([f"Equipped Title: **{p.get('equipped_title')}**",
+                          f"Title buff: **{buff_type.replace('_', ' ').title()} +{buff_val:g}**"])
+          else:
+            lines.append(f"Equipped Title: **{p.get('equipped_title') or 'None'}** (no active title buff)")
+        except Exception:
+          lines.append(f"Equipped Title: **{p.get('equipped_title') or 'None'}**")
+        try:
+          for k, v in (self.cog._get_team_buffs(p) or {}).items():
+            if isinstance(v, (int, float)) and v:
+              lines.append(f"{str(k).replace('_', ' ').title()}: **{v:+g}**")
+        except Exception:
+          lines.append("Team buffs: unavailable")
+        owned = list(p.get("owned_items") or [])
+        toggles = p.get("item_toggles") or {}
+        active = [x for x in owned if toggles.get(x) is not False]
+        if active:
+          lines.append("Active owned effects: " + ", ".join(active[:12]))
+        out.append(("⚡ Buffs & Effects", "\n".join(lines or ["No active buffs recorded."])[:1024]))
+
+      elif key == "stats":
+        total = max(1, len(pool))
+        rate = len(completed) / total * 100
+        lines = [
+            f"Curator Level: **{int(p.get('museum_lv', 1) or 1)}**",
+            f"Excavation Level: **{int(p.get('dig_lv', 1) or 1)}**",
+            f"Restored: **{len(completed):,}/{total:,}** ({rate:.1f}%)",
+            f"Fragmented entries: **{len(fragments):,}**",
+            f"Daily streak: **{max(int(p.get('streak', 0) or 0), int(p.get('daily_streak', 0) or 0))} days**",
+            f"Pull pity: **{int(p.get('pity', 0) or 0)}**",
+        ]
+        pity = p.get("pity_tiers") or {}
+        if pity:
+          lines.append("Tier pity: " + " • ".join(f"{k}: {v}" for k, v in pity.items()))
+        out.append(("📊 Account Stats", "\n".join(lines)[:1024]))
+
+      elif key == "resources":
+        lines = [
+            f"Coins: **{int(p.get('coins', 0) or 0):,}**",
+            f"Astral Shards: **{shards:,}**",
+            f"Rough Geodes: **{int(stones.get('rough', 0) or 0):,}**",
+            f"Astral Geodes: **{int(stones.get('astral', 0) or 0):,}**",
+            f"Primordial Cores: **{int(stones.get('primordial', 0) or 0):,}**",
+        ]
+        cons = p.get("consumables") or {}
+        if cons:
+          lines.append("Consumables: " + ", ".join(f"{k} ×{v}" for k, v in list(cons.items())[:10]))
+        out.append(("💎 Resources", "\n".join(lines)[:1024]))
+
+      elif key == "progression":
+        achievements = list(p.get("achievements") or [])
+        displayed = list(p.get("displayed") or [])
+        try:
+          synergy = self.cog._compute_synergy(p)
+        except Exception:
+          synergy = None
+        lines = [
+            f"Museum: **Lv.{int(p.get('museum_lv', 1) or 1)}**",
+            f"Excavation: **Lv.{int(p.get('dig_lv', 1) or 1)}**",
+            f"Restored: **{len(completed):,}/{max(1, len(pool)):,}**",
+            f"Achievements: **{len(achievements):,}/{len(ACHIEVEMENTS):,}**",
+            f"Displayed exhibits: **{len(displayed):,}**",
+        ]
+        if synergy is not None:
+          lines.append(f"Museum synergy: **×{synergy:.2f}**")
+        out.append(("🏛️ Progression", "\n".join(lines)[:1024]))
+
+      elif key == "team":
+        lines = []
+        if not team:
+          lines.append("No active team assigned.")
+        for i, member in enumerate(team, 1):
+          info = pool.get(member) or {}
+          arm = equipped.get(member) or info.get("armament") or "None"
+          lines.append(f"**Slot {i}: {member}**\n{info.get('game', 'Unknown')} • {info.get('rarity', 'Unknown')} • Armament: {arm}")
+        try:
+          buffs = self.cog._get_team_buffs(p) or {}
+          bonuses = [f"{str(k).replace('_', ' ').title()}: {v}" for k, v in buffs.items() if v]
+          if bonuses:
+            lines.append("**Team bonuses**\n" + " • ".join(bonuses))
+        except Exception:
+          pass
+        out.append(("👥 Active Team", "\n".join(lines)[:1024]))
+
+      elif key == "collection":
+        lines = [f"Restored entries: **{len(completed):,}**"]
+        if completed:
+          lines.append("**Recently restored**\n" + "\n".join(f"• {x}" for x in completed[-12:]))
+        if fragments:
+          partial = sorted(fragments.items(), key=lambda x: int(x[1] or 0), reverse=True)[:10]
+          lines.append("**Fragments in progress**\n" + "\n".join(f"• {n} — {c}/3" for n, c in partial))
+        out.append(("📚 Collection", "\n".join(lines)[:1024]))
+
+      elif key == "achievements":
+        unlocked = list(p.get("achievements") or [])
+        lines = [f"Unlocked: **{len(unlocked):,}/{len(ACHIEVEMENTS):,}**",
+                 f"Equipped title: **{p.get('equipped_title') or 'None'}**"]
+        if unlocked:
+          lines.append("**Unlocked achievements**\n" + "\n".join(f"• {x}" for x in unlocked[:15]))
+        out.append(("🏆 Achievements", "\n".join(lines)[:1024]))
+    return out
+
   def _build_tab_payload(self) -> tuple[discord.Embed, list[discord.File]]:
-    if self.active_tab == "showcase":
-      return self._build_showcase()
-    image_bytes = self._render_profile_dashboard(self.active_tab)
+    image_bytes = self._render_profile_dashboard()
     self.overview_image = image_bytes
-    embed = discord.Embed(color=discord.Color.from_rgb(*_ui.PRIMARY))
+    embed = discord.Embed(
+        title=f"✦ {self.target_user.display_name}  /  Curator Profile",
+        description=(f"**{self.player.get('equipped_title') or 'Unassigned'}**  •  "
+                     f"Curator Level **{int(self.player.get('museum_lv', 1) or 1)}**\n"
+                     "Full curator dashboard • Select multiple sections below to inspect details."),
+        color=discord.Color.from_rgb(*_ui.PRIMARY),
+    )
     embed.set_image(url="attachment://astrix_profile_page.png")
-    page = self.TABS.index(self.active_tab) + 1
-    embed.set_footer(text=f"◀   {self.TAB_LABELS[self.active_tab]}   •   {page}/{len(self.TABS)}   ▶")
+    for field_name, field_value in self._format_details()[:7]:
+      embed.add_field(name=field_name, value=field_value, inline=False)
+    embed.set_footer(text="Choose one or more detail sections from the multi-select menu below.")
     return embed, [discord.File(io.BytesIO(image_bytes), filename="astrix_profile_page.png")]
 
   def _rebuild_controls(self):
     self.clear_items()
-    previous = discord.ui.Button(
-        emoji="◀",
-        style=discord.ButtonStyle.secondary,
-        row=0,
-    )
-    current_btn = discord.ui.Button(
-        label=self.TAB_LABELS[self.active_tab],
-        style=discord.ButtonStyle.primary,
-        disabled=True,
-        row=0,
-    )
-    following = discord.ui.Button(
-        emoji="▶",
-        style=discord.ButtonStyle.secondary,
-        row=0,
+    options = [
+        discord.SelectOption(label=label, value=key, emoji=emoji,
+                             description=description, default=key in self.selected_details)
+        for key, label, emoji, description in self.DETAIL_OPTIONS
+    ]
+    select = discord.ui.Select(
+        placeholder="Show detailed profile sections (select multiple)...",
+        min_values=0, max_values=len(options), options=options, row=0,
     )
 
-    async def _navigate(interaction: discord.Interaction, step: int):
+    async def _select_details(interaction: discord.Interaction):
       if not self._is_owner(interaction):
         return await interaction.response.send_message(
-            "❌ Open your own profile to navigate this panel.", ephemeral=True
+            "Only the person who opened this Profile can use its controls.",
+            ephemeral=True,
         )
-      self.active_tab = self.TABS[(self.TABS.index(self.active_tab) + step) % len(self.TABS)]
+      selected = interaction.data.get("values", [])
+      self.selected_details = [key for key, *_ in self.DETAIL_OPTIONS if key in selected]
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self._build_tab_payload)
       await interaction.response.edit_message(embed=embed, attachments=files, view=self)
 
-    async def _previous(interaction: discord.Interaction):
-      await _navigate(interaction, -1)
+    select.callback = _select_details
+    self.add_item(select)
 
-    async def _next(interaction: discord.Interaction):
-      await _navigate(interaction, 1)
-
-    previous.callback = _previous
-    following.callback = _next
-    self.add_item(previous)
-    self.add_item(current_btn)
-    self.add_item(following)
-
-    if self.active_tab == "showcase" and self.requester_id == str(self.target_user.id):
-      options = []
-      featured = set(self.player.get("profile_showcase", []))
-      ordered_entries = sorted(
-          self.entries,
-          key=lambda entry: str(entry.get("name") or "") not in featured,
-      )
-      for entry in ordered_entries[:25]:
-        name = str(entry.get("name") or "")
-        if not name:
-          continue
-        rarity = str(entry.get("rarity") or "Common")
-        options.append(discord.SelectOption(
-            label=name[:100], value=name,
-            description=f"{entry.get('game', 'HSR')} • {rarity}"[:100],
-            default=name in featured,
-        ))
-      if options:
-        select = discord.ui.Select(
-            placeholder="Select up to 3 showcase entries...",
-            options=options, min_values=0, max_values=min(3, len(options)), row=1,
-        )
-
-        async def _save_showcase(interaction: discord.Interaction):
-          if not self._is_owner(interaction):
-            return await interaction.response.send_message(
-                "❌ Only the account owner can edit this Showcase.", ephemeral=True
-            )
-          selected = interaction.data.get("values", [])[:3]
-          data = self.cog._load_saves()
-          player = self.cog._get_player(self.requester_id, data)
-          owned = set(player.get("completed", []))
-          player["profile_showcase"] = [name for name in selected if name in owned][:3]
-          await self.cog._save_data(data)
-          self.player = player
-          self._rebuild_controls()
-          embed, files = await asyncio.to_thread(self._build_showcase)
-          await interaction.response.edit_message(embed=embed, attachments=files, view=self)
-          await interaction.followup.send("✨ Showcase updated.", ephemeral=True)
-
-        select.callback = _save_showcase
-        self.add_item(select)
-
-  def _build_showcase(self) -> tuple[discord.Embed, list[discord.File]]:
-    data = self.cog._load_saves()
-    target_id = str(self.target_user.id)
-    player = self.cog._get_player(target_id, data)
-    self.player = player
-    featured = list(player.get("profile_showcase", []))[:3]
-    embed = discord.Embed(color=discord.Color.from_rgb(*_ui.PRIMARY))
-    embed.set_thumbnail(url=self.target_user.display_avatar.url)
-    files: list[discord.File] = []
-    panel_file, _ = _panel_discord_file(
-        "profile", f"{self.target_user.display_name.upper()} / SHOWCASE",
-        "FEATURED COLLECTION",
-        [f"FEATURED {len(featured)}/3"],
-        width=1200, filename="astrix_showcase.png",
-    )
-    files.append(panel_file)
-    embed.set_image(url="attachment://astrix_showcase.png")
-    embed.set_footer(text="◀   SHOWCASE   •   5/5   ▶")
-    if not featured:
-      return embed, files
-
-    by_name = {str(e.get("name")): e for e in self.entries}
-    for index, name in enumerate(featured, start=1):
-      entry = by_name.get(name, {})
-      embed.add_field(
-          name=f"{index}. {name}",
-          value=f"{entry.get('game', 'Unknown')} • {entry.get('rarity', 'Unknown')} • {entry.get('section', 'Entry')}",
-          inline=True,
-      )
-    selected_entry = by_name.get(featured[0], {})
-    image_path = selected_entry.get("local_image")
-    if image_path and os.path.isfile(image_path):
-      try:
-        safe_name = re.sub(r"[^a-zA-Z0-9._-]", "_", os.path.basename(image_path))
-        files.append(discord.File(image_path, filename=safe_name))
-        embed.set_image(url=f"attachment://{safe_name}")
-      except Exception:
-        pass
-    elif selected_entry.get("image_url"):
-      embed.set_image(url=selected_entry["image_url"])
-    return embed, files
+  def build_payload(self) -> tuple[discord.Embed, list[discord.File]]:
+    return self._build_tab_payload()
 
 
 class MuseumHubView(discord.ui.View):
