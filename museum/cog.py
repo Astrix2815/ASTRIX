@@ -1902,21 +1902,13 @@ class MuseumGame(commands.Cog):
           "local_image": info.get("local_image"),
           "image_url": info.get("image_url"),
       })
-    profile_panel = render_panel_image(
-        "profile", f"{target.display_name.upper()}  /  CURATOR",
-        f"TITLE  {player.get('equipped_title') or 'UNASSIGNED'}  •  COLLECTION OVERVIEW",
-        [f"COINS  {int(player.get('coins', 0)):,}", f"SHARDS  {int(player.get(shard_k, 0)):,}", f"RESTORED  {done_cnt}/{total_pool}", f"STREAK  {streak_val} DAYS"],
-        width=1200,
-    )
-    profile_buffer = io.BytesIO()
-    profile_panel.save(profile_buffer, format="PNG", optimize=True)
-    overview_image = profile_buffer.getvalue()
-    embed.set_image(url="attachment://astrix_profile.png")
     view = CuratorProfileView(
         self, requester_id=ctx.author.id, target_user=target,
         overview_embed=embed, entries=showcase_entries, player=player,
-        overview_image=overview_image,
     )
+    overview_image = view._render_profile_dashboard()
+    view.overview_image = overview_image
+    embed.set_image(url="attachment://astrix_profile_dashboard.png")
     await ctx.send(
         embed=embed,
         files=[discord.File(io.BytesIO(overview_image), filename="astrix_profile_dashboard.png")],
