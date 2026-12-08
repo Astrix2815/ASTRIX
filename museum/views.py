@@ -2200,6 +2200,45 @@ class MuseumIndexView(discord.ui.View):
       return False
     return True
 
+  def _build_index_grid(self, chunk: list[dict]) -> discord.File | None:
+    if not chunk:
+      return None
+    tile_w, tile_h, cols = 190, 228, 4
+    rows = max(1, (len(chunk) + cols - 1) // cols)
+    canvas = Image.new("RGB", (cols * tile_w, rows * tile_h), (14, 16, 30))
+    draw = ImageDraw.Draw(canvas)
+    font = ImageFont.load_default()
+    rarity_colors = {"Common": (145,151,166), "Rare": (70,145,230), "Epic": (164,105,245), "Legendary": (242,157,72), "Mythic": (247,205,82)}
+    for idx, item in enumerate(chunk):
+      x, y = (idx % cols) * tile_w, (idx // cols) * tile_h
+      rarity = str(item.get("rarity") or "Common")
+      border = rarity_colors.get(rarity, rarity_colors["Common"])
+      draw.rounded_rectangle((x+6,y+6,x+tile_w-6,y+tile_h-6), radius=12, fill=(30,34,54), outline=border, width=3)
+      image_path = item.get("local_image")
+      if not (image_path and os.path.isfile(image_path)):
+        image_path = _find_image_file_by_stems(str(item.get("name") or ""), str(item.get("game") or "HSR"))
+      if image_path and os.path.isfile(image_path):
+        try:
+          with Image.open(image_path) as source:
+            thumb = ImageOps.fit(source.convert("RGB"), (tile_w-28,154), method=Image.Resampling.LANCZOS)
+          canvas.paste(thumb, (x+14,y+14))
+        except Exception:
+          image_path = None
+      if not image_path:
+        draw.rectangle((x+14,y+14,x+tile_w-14,y+168), fill=(42,47,72))
+        draw.text((x+25,y+82), "ARTWORK PENDING", fill=(150,155,180), font=font)
+      name = str(item.get("name") or "Unknown")
+      if len(name) > 24: name = name[:21] + "..."
+      draw.text((x+14,y+176), name, fill=(245,244,255), font=font)
+      draw.text((x+14,y+194), f"{item.get('game','HSR')} • {rarity}", fill=border, font=font)
+      section = str(item.get("section") or item.get("subtitle") or "Museum Entry")
+      if len(section) > 25: section = section[:22] + "..."
+      draw.text((x+14,y+210), section, fill=(175,180,202), font=font)
+    buffer = io.BytesIO()
+    canvas.save(buffer, format="JPEG", quality=86, optimize=True)
+    buffer.seek(0)
+    return discord.File(buffer, filename="astrix_index_grid.jpg")
+
   def build_payload(self) -> tuple[discord.Embed, list[discord.File]]:
     items = self.get_filtered()
     total_pages = max(1, (len(items) + self.per_page - 1) // self.per_page)
@@ -2224,8 +2263,9 @@ class MuseumIndexView(discord.ui.View):
     embed = discord.Embed(
         title=f"📚 ASTRIX Museum Index — {tab_label}{extra_meta}",
         description=(
-            f"Showing **{len(chunk)}** of **{len(items)}** entries • Page"
-            f" **`{self.page + 1}/{total_pages}`**"
+            f"Catalog: **{len(self._category_items())}** entries • Showing "
+            f"**{len(chunk)}** of **{len(items)}** filtered • Page "
+            f"**`{self.page + 1}/{total_pages}`**"
         ),
         color=discord.Color.blurple(),
     )
@@ -2242,6 +2282,10 @@ class MuseumIndexView(discord.ui.View):
     safe_add_fields(embed, "Entries", lines)
 
     files: list[discord.File] = []
+    grid_file = self._build_index_grid(chunk)
+    if grid_file:
+      files.append(grid_file)
+      embed.set_image(url="attachment://astrix_index_grid.jpg")
     if self.show_detail and chunk:
       cur_item = chunk[self.cursor]
       sec_display = self._format_section_label(cur_item.get("section"))
@@ -2258,11 +2302,11 @@ class MuseumIndexView(discord.ui.View):
       if loc_img and os.path.exists(loc_img):
         safe_f = re.sub(r"[^a-zA-Z0-9._-]", "_", os.path.basename(loc_img))
         files.append(discord.File(loc_img, filename=safe_f))
-        embed.set_image(url=f"attachment://{safe_f}")
+        embed.set_thumbnail(url=f"attachment://{safe_f}")
       else:
         gh_url = self._resolve_image_url(cur_item)
         if gh_url:
-          embed.set_image(url=gh_url)
+          embed.set_thumbnail(url=gh_url)
 
     return embed, files
 
