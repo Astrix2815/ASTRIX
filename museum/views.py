@@ -1369,40 +1369,59 @@ class MuseumView(discord.ui.View):
     return True
 
   def _build_museum_gallery(self, player: dict, displayed: list[str], pool: dict, max_slots: int, synergy: float) -> discord.File:
-    panel = render_panel_image("museum", f"{self.display_name.upper()}  /  CURATOR HALL", "Your rarest discoveries take the stage in the Multiverse Museum", [f"MUSEUM  LV.{player.get('museum_lv', 1)}", f"DISPLAYED  {len(displayed)}/{max_slots}", f"SYNERGY  x{synergy:.2f}", f"COINS  {int(player.get('coins', 0)):,}"], width=900)
-    card_w, card_h, cols = 300, 250, 3
-    rows = max(1, (len(displayed[:max_slots]) + cols - 1) // cols) if displayed else 0
-    canvas = Image.new("RGB", (900, panel.height + rows * card_h), (14, 13, 27))
+    panel = render_panel_image(
+        "museum", f"{self.display_name.upper()}  /  CURATOR HALL",
+        "YOUR MULTIVERSE EXHIBITION  •  RARITY  •  COLLECTION SYNERGY",
+        [f"MUSEUM  LV.{player.get('museum_lv', 1)}",
+         f"DISPLAYED  {len(displayed)}/{max_slots}",
+         f"SYNERGY  x{synergy:.2f}",
+         f"COINS  {int(player.get('coins', 0)):,}"],
+        width=1200,
+    )
+    card_w, card_h, cols = 400, 340, 3
+    shown = displayed[:max_slots]
+    rows = max(1, (len(shown) + cols - 1) // cols) if shown else 0
+    canvas = Image.new("RGB", (1200, panel.height + rows * card_h), (12, 15, 29))
     canvas.paste(panel, (0, 0))
     draw = ImageDraw.Draw(canvas)
-    font = ImageFont.load_default()
-    rarity_colors = {"Common": (145,151,166), "Rare": (70,145,230), "Epic": (164,105,245), "Legendary": (242,157,72), "Mythic": (247,205,82)}
-    for idx, name in enumerate(displayed[:max_slots]):
+    title_font = _load_pil_font(22, True)
+    meta_font = _load_pil_font(17, True)
+    small_font = _load_pil_font(15, False)
+    rarity_colors = {
+        "Common": (145,151,166), "Rare": (70,145,230),
+        "Epic": (164,105,245), "Legendary": (242,157,72),
+        "Mythic": (247,205,82),
+    }
+    for idx, name in enumerate(shown):
       x, y = (idx % cols) * card_w, panel.height + (idx // cols) * card_h
       info = pool.get(name, {})
       rarity = str(info.get("rarity") or "Common")
       accent = rarity_colors.get(rarity, rarity_colors["Common"])
-      draw.rounded_rectangle((x+10,y+10,x+card_w-10,y+card_h-10), radius=18, fill=(31,31,52), outline=accent, width=4)
+      draw.rounded_rectangle((x+12,y+10,x+card_w-12,y+card_h-10), radius=18, fill=(25,30,49), outline=accent, width=4)
+      draw.rounded_rectangle((x+26,y+24,x+card_w-26,y+250), radius=12, fill=(39,45,68))
       image_path = info.get("local_image")
       if not (image_path and os.path.isfile(image_path)):
         image_path = _find_image_file_by_stems(name, str(info.get("game") or "HSR"))
       if image_path and os.path.isfile(image_path):
         try:
           with Image.open(image_path) as source:
-            thumb = ImageOps.fit(source.convert("RGB"), (card_w-40,150), method=Image.Resampling.LANCZOS)
-          canvas.paste(thumb, (x+20,y+20))
+            thumb = ImageOps.fit(source.convert("RGB"), (card_w-52,226), method=Image.Resampling.LANCZOS, centering=(0.5,0.18))
+          canvas.paste(thumb, (x+26,y+24))
         except Exception:
           image_path = None
       if not image_path:
-        draw.rounded_rectangle((x+20,y+20,x+card_w-20,y+170), radius=10, fill=(44,45,70))
-        draw.text((x+72,y+88), "ARTWORK PENDING", fill=(165,170,194), font=font)
-      label = str(name)
-      if len(label) > 30: label = label[:27] + "..."
-      draw.text((x+20,y+182), label, fill=(246,245,255), font=font)
-      draw.text((x+20,y+205), f"{info.get('game', 'HSR')}  /  {rarity}", fill=accent, font=font)
-      draw.text((x+20,y+226), f"PEDESTAL  {idx+1}", fill=(169,176,202), font=font)
+        draw.text((x+105,y+124), "ARTWORK UNAVAILABLE", fill=(174,181,205), font=meta_font)
+      draw.text((x+28,y+262), str(name)[:34], fill=(248,247,255), font=title_font)
+      game = str(info.get("game") or "HSR")
+      draw.text((x+28,y+296), f"{game}  /  {rarity.upper()}", fill=accent, font=meta_font)
+      draw.text((x+270,y+298), f"PEDESTAL  {idx+1}", fill=(185,193,216), font=small_font)
+    if not shown:
+      draw = ImageDraw.Draw(canvas)
+      empty_font = _load_pil_font(24, True)
+      draw.text((80, panel.height + 55), "YOUR EXHIBITION IS EMPTY", fill=(230,232,246), font=empty_font)
+      draw.text((80, panel.height + 105), "Use Auto Curate to place your restored entries on display.", fill=(174,183,208), font=meta_font)
     buffer = io.BytesIO()
-    canvas.save(buffer, format="JPEG", quality=88, optimize=True)
+    canvas.save(buffer, format="JPEG", quality=92, optimize=True)
     buffer.seek(0)
     return discord.File(buffer, filename="astrix_museum_gallery.jpg")
 
@@ -1788,7 +1807,7 @@ class MuseumIndexView(discord.ui.View):
     self.tier_filter = "All"
     self.search_query = ""
     self.page = 0
-    self.per_page = 8
+    self.per_page = 6
     self.cursor = 0
     self.show_detail = True
     self._url_cache: dict[tuple, str | None] = {}
@@ -2236,42 +2255,48 @@ class MuseumIndexView(discord.ui.View):
     items = self.get_filtered()
     tab_label = next((label for key, label, _ in self.CATEGORY_TABS if key == self.cat_key), self.cat_key.title())
     total_pages = max(1, (len(items) + self.per_page - 1) // self.per_page)
-    panel = render_panel_image("index", f"{tab_label}  /  PAGE {self.page + 1} OF {total_pages}", "Search the archive • Select an entry below to inspect its details", [f"CATALOG  {len(self._category_items())}", f"RESULTS  {len(items)}", f"GAME  {self.game_filter}", f"RARITY  {self.tier_filter}"], width=760)
-    tile_w, tile_h, cols = 190, 228, 4
+    panel = render_panel_image(
+        "index", f"{tab_label.upper()}  /  ARCHIVE PAGE {self.page + 1} OF {total_pages}",
+        "MULTIVERSE CODEX  •  BROWSE THE ARTWORK  •  SELECT A CARD FOR DETAILS",
+        [f"CATALOG  {len(self._category_items())}", f"RESULTS  {len(items)}",
+         f"GAME  {self.game_filter}", f"RARITY  {self.tier_filter}"],
+        width=1200,
+    )
+    tile_w, tile_h, cols = 400, 310, 3
     rows = max(1, (len(chunk) + cols - 1) // cols) if chunk else 0
     header_h = panel.height
-    canvas = Image.new("RGB", (cols * tile_w, header_h + rows * tile_h), (14, 16, 30))
+    canvas = Image.new("RGB", (1200, header_h + rows * tile_h), (12, 15, 29))
     canvas.paste(panel, (0, 0))
     draw = ImageDraw.Draw(canvas)
-    font = ImageFont.load_default()
+    title_font = _load_pil_font(22, True)
+    meta_font = _load_pil_font(17, True)
     rarity_colors = {"Common": (145,151,166), "Rare": (70,145,230), "Epic": (164,105,245), "Legendary": (242,157,72), "Mythic": (247,205,82)}
     for idx, item in enumerate(chunk):
       x, y = (idx % cols) * tile_w, header_h + (idx // cols) * tile_h
       rarity = str(item.get("rarity") or "Common")
       border = rarity_colors.get(rarity, rarity_colors["Common"])
-      draw.rounded_rectangle((x+6,y+6,x+tile_w-6,y+tile_h-6), radius=12, fill=(30,34,54), outline=border, width=3)
+      draw.rounded_rectangle((x+12,y+10,x+tile_w-12,y+tile_h-10), radius=18, fill=(25,30,49), outline=border, width=4)
+      art_box = (x+26,y+24,x+tile_w-26,y+228)
+      draw.rounded_rectangle(art_box, radius=12, fill=(39,45,68))
       image_path = item.get("local_image")
       if not (image_path and os.path.isfile(image_path)):
         image_path = _find_image_file_by_stems(str(item.get("name") or ""), str(item.get("game") or "HSR"))
       if image_path and os.path.isfile(image_path):
         try:
           with Image.open(image_path) as source:
-            thumb = ImageOps.fit(source.convert("RGB"), (tile_w-28,154), method=Image.Resampling.LANCZOS)
-          canvas.paste(thumb, (x+14,y+14))
+            thumb = ImageOps.fit(source.convert("RGB"), (tile_w-52,204), method=Image.Resampling.LANCZOS, centering=(0.5,0.18))
+          canvas.paste(thumb, (x+26,y+24))
         except Exception:
           image_path = None
       if not image_path:
-        draw.rectangle((x+14,y+14,x+tile_w-14,y+168), fill=(42,47,72))
-        draw.text((x+25,y+82), "ARTWORK PENDING", fill=(150,155,180), font=font)
+        draw.text((x+105,y+112), "ARTWORK UNAVAILABLE", fill=(174,181,205), font=meta_font)
       name = str(item.get("name") or "Unknown")
-      if len(name) > 24: name = name[:21] + "..."
-      draw.text((x+14,y+176), name, fill=(245,244,255), font=font)
-      draw.text((x+14,y+194), f"{item.get('game','HSR')} • {rarity}", fill=border, font=font)
+      draw.text((x+28,y+240), name[:34], fill=(248,247,255), font=title_font)
+      draw.text((x+28,y+273), f"{str(item.get('game') or 'HSR')}  /  {rarity.upper()}", fill=border, font=meta_font)
       section = str(item.get("section") or item.get("subtitle") or "Museum Entry")
-      if len(section) > 25: section = section[:22] + "..."
-      draw.text((x+14,y+210), section, fill=(175,180,202), font=font)
+      draw.text((x+220,y+273), section[:22], fill=(190,198,220), font=meta_font)
     buffer = io.BytesIO()
-    canvas.save(buffer, format="JPEG", quality=88, optimize=True)
+    canvas.save(buffer, format="JPEG", quality=92, optimize=True)
     buffer.seek(0)
     return discord.File(buffer, filename="astrix_index_codex.jpg")
 
@@ -2991,7 +3016,7 @@ class UnlockedCollectionView(discord.ui.View):
     self.game_filter = "All"
     self.search_query = ""
     self.page = 0
-    self.per_page = 8
+    self.per_page = 6
     self.cursor = 0
     self.show_detail = True
     self._rebuild_controls()
@@ -3220,7 +3245,7 @@ class UnlockedCollectionView(discord.ui.View):
         disabled=(self.page >= total_pages - 1),
         row=3,
     )
-    search_btn = discord.ui.Button(label="Search", emoji="🔎", style=discord.ButtonStyle.primary, row=4)
+    search_btn = discord.ui.Button(label="Search", emoji="🔎", style=discord.ButtonStyle.primary, row=3)
     detail_btn = discord.ui.Button(
         label="Hide Detail" if self.show_detail else "Detail",
         emoji="🖼️",
@@ -3299,40 +3324,53 @@ class UnlockedCollectionView(discord.ui.View):
   def _build_grid_file(self, chunk: list[dict]) -> discord.File | None:
     items = self.get_filtered()
     total_pages = max(1, (len(items) + self.per_page - 1) // self.per_page)
-    pct = (len(self.unlocked_chars) + len(self.unlocked_arms)) / max(1, len(self.entries)) * 100
-    panel = render_panel_image("unlock", f"{self.target_user.display_name.upper()}  /  COLLECTION", "Your discoveries, missing entries and collection completion", [f"OWNED  {len(self.unlocked_chars) + len(self.unlocked_arms)}", f"CATALOG  {len(self.entries)}", f"COMPLETE  {pct:.1f}%", f"PAGE  {self.page + 1}/{total_pages}"], width=760)
-    tile_w, tile_h, cols = 190, 228, 4
+    owned = len(self.unlocked_chars) + len(self.unlocked_arms)
+    pct = owned / max(1, len(self.entries)) * 100
+    panel = render_panel_image(
+        "unlock", f"{self.target_user.display_name.upper()}  /  COLLECTION",
+        "CHARACTER ARCHIVE  •  ARMAMENTS  •  COMPLETION TRACKER",
+        [f"OWNED  {owned}", f"CATALOG  {len(self.entries)}",
+         f"COMPLETION  {pct:.1f}%", f"PAGE  {self.page + 1}/{total_pages}"],
+        width=1200,
+    )
+    tile_w, tile_h, cols = 400, 310, 3
     rows = max(1, (len(chunk) + cols - 1) // cols) if chunk else 0
     header_h = panel.height
-    canvas = Image.new("RGB", (cols * tile_w, header_h + rows * tile_h), (14, 16, 30))
+    canvas = Image.new("RGB", (1200, header_h + rows * tile_h), (12, 15, 29))
     canvas.paste(panel, (0, 0))
     draw = ImageDraw.Draw(canvas)
-    font = ImageFont.load_default()
+    title_font = _load_pil_font(22, True)
+    meta_font = _load_pil_font(17, True)
+    status_font = _load_pil_font(16, True)
     rarity_colors = {"Common": (145,151,166), "Rare": (70,145,230), "Epic": (164,105,245), "Legendary": (242,157,72), "Mythic": (247,205,82)}
     for idx, item in enumerate(chunk):
       x, y = (idx % cols) * tile_w, header_h + (idx // cols) * tile_h
       rarity = str(item.get("rarity") or "Common")
       border = rarity_colors.get(rarity, rarity_colors["Common"])
-      draw.rounded_rectangle((x+6,y+6,x+tile_w-6,y+tile_h-6), radius=12, fill=(30,34,54), outline=border, width=3)
+      unlocked = bool(item.get("is_unlocked")) or re.sub(r"[^a-z0-9]", "", str(item.get("name") or "").lower()) in self.owned_names
+      draw.rounded_rectangle((x+12,y+10,x+tile_w-12,y+tile_h-10), radius=18, fill=(25,30,49), outline=border, width=4)
+      art_box = (x+26,y+24,x+tile_w-26,y+228)
+      draw.rounded_rectangle(art_box, radius=12, fill=(39,45,68))
       image_path, _ = self._resolve_entry_image(item)
       if image_path and os.path.isfile(image_path):
         try:
           with Image.open(image_path) as source:
-            thumb = ImageOps.fit(source.convert("RGB"), (tile_w-28,154), method=Image.Resampling.LANCZOS)
-          canvas.paste(thumb, (x+14,y+14))
+            thumb = ImageOps.fit(source.convert("RGB"), (tile_w-52,204), method=Image.Resampling.LANCZOS, centering=(0.5,0.18))
+          canvas.paste(thumb, (x+26,y+24))
         except Exception:
           image_path = None
       if not image_path:
-        draw.rectangle((x+14,y+14,x+tile_w-14,y+168), fill=(42,47,72))
-        draw.text((x+25,y+82), "ARTWORK PENDING", fill=(150,155,180), font=font)
+        pending = "ARTWORK UNAVAILABLE"
+        draw.text((x+100,y+112), pending, fill=(174,181,205), font=meta_font)
       name = str(item.get("name") or "Unknown")
-      if len(name) > 24: name = name[:21] + "..."
-      draw.text((x+14,y+176), name, fill=(245,244,255), font=font)
-      draw.text((x+14,y+194), f"{item.get('game','HSR')} • {rarity}", fill=border, font=font)
-      unlocked = bool(item.get("is_unlocked")) or re.sub(r"[^a-z0-9]", "", str(item.get("name") or "").lower()) in self.owned_names
-      draw.text((x+14,y+210), "UNLOCKED" if unlocked else "LOCKED", fill=(111,220,170) if unlocked else (165,169,190), font=font)
+      draw.text((x+28,y+240), name[:34], fill=(248,247,255), font=title_font)
+      game = str(item.get("game") or "HSR")
+      draw.text((x+28,y+273), f"{game}  /  {rarity.upper()}", fill=border, font=meta_font)
+      status = "OWNED  ✓" if unlocked else "NOT YET FOUND  ·  LOCKED"
+      status_color = (105,224,170) if unlocked else (176,184,207)
+      draw.text((x+235,y+273), status, fill=status_color, font=status_font)
     buffer = io.BytesIO()
-    canvas.save(buffer, format="JPEG", quality=88, optimize=True)
+    canvas.save(buffer, format="JPEG", quality=92, optimize=True)
     buffer.seek(0)
     return discord.File(buffer, filename="astrix_personal_collection.jpg")
 
