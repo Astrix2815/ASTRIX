@@ -3313,9 +3313,11 @@ class UnlockedCollectionView(discord.ui.View):
     chunk = items[start : start + self.per_page]
     self.cursor = max(0, min(self.cursor, max(0, len(chunk) - 1)))
 
+    total_chars = sum(1 for e in self.entries if not self._is_armament_entry(e))
+    total_arms = sum(1 for e in self.entries if self._is_armament_entry(e))
     meta = [
-        f"🧙 Characters: **{len(self.unlocked_chars)}**",
-        f"⚔️ Armaments: **{len(self.unlocked_arms)}**",
+        f"🧙 Characters: **{len(self.unlocked_chars)}/{total_chars}**",
+        f"⚔️ Armaments: **{len(self.unlocked_arms)}/{total_arms}**",
     ]
     if self.type_filter != "All":
       meta.append(f"Type: **{self.type_filter}**")
@@ -3438,7 +3440,11 @@ class CuratorProfileView(discord.ui.View):
     if self.active_tab == "showcase" and self.requester_id == str(self.target_user.id):
       options = []
       featured = set(self.player.get("profile_showcase", []))
-      for entry in self.entries[:25]:
+      ordered_entries = sorted(
+          self.entries,
+          key=lambda entry: str(entry.get("name") or "") not in featured,
+      )
+      for entry in ordered_entries[:25]:
         name = str(entry.get("name") or "")
         if not name:
           continue

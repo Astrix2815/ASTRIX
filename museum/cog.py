@@ -859,6 +859,7 @@ class MuseumGame(commands.Cog):
           "team": [],
           "equipped_armaments": {},
           "stones": {"rough": 1, "astral": 0, "primordial": 0},
+          "profile_showcase": [],
           "owned_items": [],
           "item_toggles": {},
           "consumables": {},
@@ -883,6 +884,7 @@ class MuseumGame(commands.Cog):
     p.setdefault("dig_lv", 1)
     p.setdefault("fragments", {})
     p.setdefault("completed", [])
+    p.setdefault("profile_showcase", [])
     p.setdefault("displayed", [])
     p.setdefault("team", [])
     p.setdefault("equipped_armaments", {})
