@@ -1966,41 +1966,17 @@ class MuseumGame(commands.Cog):
           "is_unlocked": slug in owned_norm,
       })
 
-    if callable(UnlockedCollectionView):
-      view = UnlockedCollectionView(
-          self,
-          requester_id=ctx.author.id,
-          target_user=target,
-          entries=unlocked_entries,
-          unlocked_chars=unlocked_chars,
-          unlocked_arms=unlocked_arms,
-          fragments=player.get("fragments") or {},
-      )
-      emb, fls = view.build_payload()
-      return await ctx.send(embed=emb, files=fls, view=view)
-
-    embed = discord.Embed(
-        title=f"🔓 {target.display_name}'s Unlocked & Shard Progress",
-        description=(
-            f"🧙 Unlocked Characters: **{len(unlocked_chars)}** •"
-            f" ⚔️ Unlocked Weapons: **{len(unlocked_arms)}**"
-        ),
-        color=discord.Color.blurple(),
+    view = UnlockedCollectionView(
+        self,
+        requester_id=ctx.author.id,
+        target_user=target,
+        entries=unlocked_entries,
+        unlocked_chars=unlocked_chars,
+        unlocked_arms=unlocked_arms,
+        fragments=player.get("fragments") or {},
     )
-    char_lines = [f"✅ **{c}**" for c in unlocked_chars[:25]]
-    if len(unlocked_chars) > 25:
-      char_lines.append(f"*...and {len(unlocked_chars) - 25} more*")
-    safe_add_fields(
-        embed, f"🧙 Unlocked Characters ({len(unlocked_chars)})", char_lines
-    )
-
-    arm_lines = [f"✅ **{w}**" for w in unlocked_arms[:25]]
-    if len(unlocked_arms) > 25:
-      arm_lines.append(f"*...and {len(unlocked_arms) - 25} more*")
-    safe_add_fields(
-        embed, f"⚔️ Unlocked Weapons / Armaments ({len(unlocked_arms)})", arm_lines
-    )
-    await ctx.send(embed=embed)
+    emb, fls = view.build_payload()
+    return await ctx.send(embed=emb, files=fls, view=view)
 
   @commands.hybrid_command(
       name="quest",
