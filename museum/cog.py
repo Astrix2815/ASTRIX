@@ -1875,15 +1875,7 @@ class MuseumGame(commands.Cog):
     if notes or set(player.get("achievements", [])) != before_ach:
       await self._save_data(data)
 
-    total_pool = max(1, len(self.artifact_pool))
-    done_cnt = len(player.get("completed", []))
     embed = discord.Embed(
-        title=f"✦ {target.display_name}  /  Curator Profile",
-        description=(
-            f"**{player.get('equipped_title') or 'Unassigned'}**  •  "
-            f"Level {player.get('museum_lv', 1)} Curator\n"
-            "Your identity, active team and multiverse progress."
-        ),
         color=discord.Color.from_rgb(230, 184, 92),
     )
     showcase_entries = []
@@ -1907,13 +1899,12 @@ class MuseumGame(commands.Cog):
         overview_embed=embed, entries=showcase_entries, player=player,
         avatar_bytes=avatar_bytes,
     )
-    view.add_accessible_summary(embed)
-    overview_image = view._render_profile_dashboard()
-    view.overview_image = overview_image
-    embed.set_image(url="attachment://astrix_profile_dashboard.png")
+    # Render the same first page used by arrow navigation. This keeps the
+    # command response on the current Profile carousel API.
+    first_embed, first_files = await asyncio.to_thread(view._build_tab_payload)
     message = await ctx.send(
-        embed=embed,
-        files=[discord.File(io.BytesIO(overview_image), filename="astrix_profile_dashboard.png")],
+        embed=first_embed,
+        files=first_files,
         view=view,
     )
     view.message = message
