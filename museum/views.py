@@ -2225,7 +2225,7 @@ class MuseumIndexView(discord.ui.View):
         row=4,
     )
     detail_btn = discord.ui.Button(
-        label="Hide Detail" if self.show_detail else "Detail",
+        label="Hide Detail" if self.show_detail else "View Detail",
         emoji="🖼️",
         style=discord.ButtonStyle.success,
         disabled=(len(chunk) == 0),
