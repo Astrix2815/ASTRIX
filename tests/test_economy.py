@@ -37,6 +37,27 @@ class ExpeditionTimerTests(unittest.TestCase):
     ))
 
 
+class PullArgumentTests(unittest.TestCase):
+
+  def test_count_then_shards(self):
+    self.assertEqual(economy.parse_pull_arguments("50", "shards"), (50, "shards"))
+
+  def test_count_then_coins(self):
+    self.assertEqual(economy.parse_pull_arguments("50", "coins"), (50, "coins"))
+
+  def test_currency_then_count(self):
+    self.assertEqual(economy.parse_pull_arguments("shards", "50"), (50, "shards"))
+
+  def test_defaults_to_one_coin_pull(self):
+    self.assertEqual(economy.parse_pull_arguments("", "coins"), (1, "coins"))
+
+  def test_invalid_count_falls_back_to_one(self):
+    self.assertEqual(economy.parse_pull_arguments("many", "shards"), (1, "shards"))
+
+  def test_count_is_capped_at_one_hundred(self):
+    self.assertEqual(economy.parse_pull_arguments("500", "coins"), (100, "coins"))
+
+
 class DailyStreakTests(unittest.TestCase):
 
   def test_consecutive_day_increments(self):
