@@ -1879,63 +1879,14 @@ class MuseumGame(commands.Cog):
 
     total_pool = max(1, len(self.artifact_pool))
     done_cnt = len(player.get("completed", []))
-    pct = (done_cnt / total_pool) * 100
-    synergy = self._compute_synergy(player)
-    team = [
-        format_character_display_name(x)
-        for x in (player.get("team") or [])
-        if isinstance(x, str) and x
-    ][:4]
-    team_str = ", ".join(f"**{m}**" for m in team) if team else "*Empty*"
-    st = player.get("stones", {})
-    streak_val = max(player.get("streak", 0), player.get("daily_streak", 0))
-    shard_k = self._shard_key()
-    shard_emoji = SHARD_CURRENCY.get("emoji", "💠")
-    shard_name = SHARD_CURRENCY.get("name", "Astral Shards")
-
     embed = discord.Embed(
-        title=f"🪪 {target.display_name}'s Curator Profile",
+        title=f"✦ {target.display_name}  /  Curator Profile",
         description=(
-            f"🎖️ **Title:** `{player.get('equipped_title') or 'None'}`\n"
-            f"💰 **Coins:** **{player.get('coins', 0):,}** •"
-            f" {shard_emoji} **{shard_name}:**"
-            f" **{player.get(shard_k, 0):,}** • 🔥 **Streak:**"
-            f" **{streak_val}d**"
+            f"**{player.get('equipped_title') or 'Unassigned'}**  •  "
+            f"Level {player.get('museum_lv', 1)} Curator\n"
+            "Your identity, active team and multiverse progress."
         ),
-        color=discord.Color.gold(),
-    )
-    embed.set_thumbnail(url=target.display_avatar.url)
-    embed.add_field(
-        name="🏛️ Museum & Excavation",
-        value=(
-            f"• **Museum Level:** `Lv.{player.get('museum_lv', 1)}`"
-            f" ({len(player.get('displayed', []))}/{player.get('museum_lv', 1) + 2}"
-            " slots)\n"
-            f"• **Excavation Level:** `Lv.{player.get('dig_lv', 1)}`"
-            f" ({player.get('expeditions_claimed', 0)} claimed)\n"
-            f"• **Synergy Bonus:** `x{synergy:.2f}`"
-        ),
-        inline=True,
-    )
-    embed.add_field(
-        name="📚 Collection & Milestones",
-        value=(
-            f"• **Restored:** **{done_cnt}/{total_pool}** (`{pct:.1f}%`)\n"
-            f"• **In-Progress:** **{len(player.get('fragments', {}))}**"
-            " fragments\n"
-            f"• **Achievements:** **{len(player.get('achievements', []))}**"
-            f"/{len(ACHIEVEMENTS)}"
-        ),
-        inline=True,
-    )
-    embed.add_field(
-        name="👥 Active Team & Geodes",
-        value=(
-            f"• **Team:** {team_str}\n"
-            f"• **Geodes:** 🪨 `{st.get('rough', 0)}` • 💎"
-            f" `{st.get('astral', 0)}` • 🌟 `{st.get('primordial', 0)}`"
-        ),
-        inline=False,
+        color=discord.Color.from_rgb(115, 91, 190),
     )
     showcase_entries = []
     for item_name in player.get("completed", []):
@@ -1950,24 +1901,16 @@ class MuseumGame(commands.Cog):
           "local_image": info.get("local_image"),
           "image_url": info.get("image_url"),
       })
-    profile_panel = render_panel_image(
-        "profile", f"{target.display_name.upper()}  /  CURATOR",
-        f"TITLE  {player.get('equipped_title') or 'UNASSIGNED'}  •  COLLECTION OVERVIEW",
-        [f"COINS  {int(player.get('coins', 0)):,}", f"SHARDS  {int(player.get(shard_k, 0)):,}", f"RESTORED  {done_cnt}/{total_pool}", f"STREAK  {streak_val} DAYS"],
-        width=1200,
-    )
-    profile_buffer = io.BytesIO()
-    profile_panel.save(profile_buffer, format="PNG", optimize=True)
-    overview_image = profile_buffer.getvalue()
-    embed.set_image(url="attachment://astrix_profile.png")
     view = CuratorProfileView(
         self, requester_id=ctx.author.id, target_user=target,
         overview_embed=embed, entries=showcase_entries, player=player,
-        overview_image=overview_image,
     )
+    overview_image = view._render_profile_dashboard()
+    view.overview_image = overview_image
+    embed.set_image(url="attachment://astrix_profile_dashboard.png")
     await ctx.send(
         embed=embed,
-        files=[discord.File(io.BytesIO(overview_image), filename="astrix_profile.png")],
+        files=[discord.File(io.BytesIO(overview_image), filename="astrix_profile_dashboard.png")],
         view=view,
     )
 

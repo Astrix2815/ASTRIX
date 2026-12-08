@@ -20,7 +20,7 @@ EXTRA_MUSEUM_EXTENSIONS = ["museum.extra_cog"]
 
 
 def _reload_museum_modules():
-  for pkg_name in ("museum", "museum.views"):
+  for pkg_name in ("museum",):
     try:
       if pkg_name in sys.modules:
         importlib.reload(sys.modules[pkg_name])
@@ -103,7 +103,6 @@ class AstrixBot(commands.Bot):
           await self.reload_extension(ext)
         else:
           await self.load_extension(ext)
-        _reload_museum_modules()
         self.loaded_museum_ext = ext
         print(f"[ASTRIX] Loaded extension: {ext}")
 

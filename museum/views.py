@@ -1348,170 +1348,259 @@ class PullBannerView(discord.ui.View):
     return embed, files
 
 
-class MuseumView(discord.ui.View):
+class _MuseumSearchModal(discord.ui.Modal, title="Search your exhibition"):
+  query = discord.ui.TextInput(
+      label="Entry name",
+      placeholder="Search characters, weapons or relics...",
+      required=False,
+      max_length=80,
+  )
 
-  def __init__(
-      self, cog, user_id: int, player: dict, display_name: str = "Curator"
-  ):
+  def __init__(self, view):
+    super().__init__()
+    self.gallery_view = view
+
+  async def on_submit(self, interaction: discord.Interaction):
+    view = self.gallery_view
+    if not await view._check_owner(interaction):
+      return
+    view.search_query = str(self.query.value or "").strip()
+    view.page = 0
+    view._rebuild_controls()
+    embed, files = view.build_payload()
+    await interaction.response.edit_message(embed=embed, attachments=files, view=view)
+
+
+class MuseumView(discord.ui.View):
+  """Searchable four-card gallery of the curator's restored collection."""
+
+  PER_PAGE = 4
+
+  def __init__(self, cog, user_id: int, player: dict, display_name: str = "Curator"):
     super().__init__(timeout=900)
     self.cog = cog
     self.uid = str(user_id)
     self.player = player
     self.display_name = display_name
+    self.page = 0
+    self.search_query = ""
+    self._rebuild_controls()
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
     if str(interaction.user.id) != self.uid:
       await interaction.response.send_message(
-          "❌ Run `a museum` yourself to manage your own museum.",
+          "❌ Run `a museum` yourself to manage your own exhibition.",
           ephemeral=True,
       )
       return False
     return True
 
-  def _build_museum_gallery(self, player: dict, displayed: list[str], pool: dict, max_slots: int, synergy: float) -> discord.File:
+  def _get_displayed(self, player: dict | None = None) -> list[str]:
+    p = player or self.player
+    pool = getattr(self.cog, "artifact_pool", {}) or {}
+    # Browse the full restored gallery; displayed entries are visually highlighted.
+    source = p.get("completed") or p.get("displayed") or []
+    names = [x for x in source if isinstance(x, str) and x in pool]
+    query = self.search_query.casefold()
+    if query:
+      names = [name for name in names if query in name.casefold()]
+    return names
+
+  def _build_museum_gallery(self, player: dict, names: list[str], page: int,
+                            max_slots: int, synergy: float) -> discord.File:
     panel = render_panel_image(
         "museum", f"{self.display_name.upper()}  /  CURATOR HALL",
-        "YOUR MULTIVERSE EXHIBITION  •  RARITY  •  COLLECTION SYNERGY",
+        "A FOUR-PIECE VIEW OF YOUR MULTIVERSE EXHIBITION",
         [f"MUSEUM  LV.{player.get('museum_lv', 1)}",
-         f"DISPLAYED  {len(displayed)}/{max_slots}",
+         f"ON DISPLAY  {len(player.get('displayed', []))}/{max_slots}",
          f"SYNERGY  x{synergy:.2f}",
-         f"COINS  {int(player.get('coins', 0)):,}"],
+         f"PAGE  {page + 1}"],
         width=1200,
     )
-    card_w, card_h, cols = 400, 340, 3
-    shown = displayed[:max_slots]
-    rows = max(1, (len(shown) + cols - 1) // cols) if shown else 0
-    canvas = Image.new("RGB", (1200, panel.height + rows * card_h), (12, 15, 29))
+    card_w, card_h, cols = 600, 360, 2
+    shown = names[page * self.PER_PAGE:(page + 1) * self.PER_PAGE]
+    canvas = Image.new("RGB", (1200, panel.height + 2 * card_h), (12, 15, 29))
     canvas.paste(panel, (0, 0))
     draw = ImageDraw.Draw(canvas)
-    title_font = _load_pil_font(22, True)
+    title_font = _load_pil_font(24, True)
     meta_font = _load_pil_font(17, True)
-    small_font = _load_pil_font(15, False)
+    small_font = _load_pil_font(14, False)
     rarity_colors = {
         "Common": (145,151,166), "Rare": (70,145,230),
         "Epic": (164,105,245), "Legendary": (242,157,72),
         "Mythic": (247,205,82),
     }
-    for idx, name in enumerate(shown):
-      x, y = (idx % cols) * card_w, panel.height + (idx // cols) * card_h
+    pool = getattr(self.cog, "artifact_pool", {}) or {}
+    for slot in range(self.PER_PAGE):
+      name = shown[slot] if slot < len(shown) else None
+      col, row = slot % cols, slot // cols
+      x, y = col * card_w, panel.height + row * card_h
+      if not name:
+        draw.rounded_rectangle((x+18,y+18,x+card_w-18,y+card_h-18), radius=18,
+                               fill=(20,25,42), outline=(58,65,91), width=2)
+        draw.text((x+42,y+48), f"EMPTY DISPLAY  /  {page*self.PER_PAGE+slot+1}",
+                  fill=(130,142,171), font=meta_font)
+        draw.text((x+42,y+90), "Restore an entry and curate it here.",
+                  fill=(163,174,198), font=small_font)
+        continue
       info = pool.get(name, {})
       rarity = str(info.get("rarity") or "Common")
       accent = rarity_colors.get(rarity, rarity_colors["Common"])
-      draw.rounded_rectangle((x+12,y+10,x+card_w-12,y+card_h-10), radius=18, fill=(25,30,49), outline=accent, width=4)
-      draw.rounded_rectangle((x+26,y+24,x+card_w-26,y+250), radius=12, fill=(39,45,68))
+      draw.rounded_rectangle((x+18,y+18,x+card_w-18,y+card_h-18), radius=18,
+                             fill=(25,30,49), outline=accent, width=3)
+      art_box = (x+34,y+34,x+250,y+326)
+      draw.rounded_rectangle(art_box, radius=12, fill=(39,45,68))
       image_path = info.get("local_image")
       if not (image_path and os.path.isfile(image_path)):
         image_path = _find_image_file_by_stems(name, str(info.get("game") or "HSR"))
       if image_path and os.path.isfile(image_path):
         try:
           with Image.open(image_path) as source:
-            thumb = ImageOps.fit(source.convert("RGB"), (card_w-52,226), method=Image.Resampling.LANCZOS, centering=(0.5,0.18))
-          canvas.paste(thumb, (x+26,y+24))
+            thumb = ImageOps.fit(source.convert("RGB"), (art_box[2]-art_box[0]-8, art_box[3]-art_box[1]-8),
+                                 method=Image.Resampling.LANCZOS, centering=(0.5,0.16))
+          canvas.paste(thumb, (art_box[0]+4, art_box[1]+4))
         except Exception:
           image_path = None
       if not image_path:
-        draw.text((x+105,y+124), "ARTWORK UNAVAILABLE", fill=(174,181,205), font=meta_font)
-      draw.text((x+28,y+262), str(name)[:34], fill=(248,247,255), font=title_font)
+        draw.text((x+54,y+165), "NO ARTWORK", fill=(174,181,205), font=meta_font)
+      text_x = x + 278
+      draw.text((text_x,y+62), str(name)[:34], fill=(248,247,255), font=title_font)
       game = str(info.get("game") or "HSR")
-      draw.text((x+28,y+296), f"{game}  /  {rarity.upper()}", fill=accent, font=meta_font)
-      draw.text((x+270,y+298), f"PEDESTAL  {idx+1}", fill=(185,193,216), font=small_font)
-    if not shown:
-      draw = ImageDraw.Draw(canvas)
-      empty_font = _load_pil_font(24, True)
-      draw.text((80, panel.height + 55), "YOUR EXHIBITION IS EMPTY", fill=(230,232,246), font=empty_font)
-      draw.text((80, panel.height + 105), "Use Auto Curate to place your restored entries on display.", fill=(174,183,208), font=meta_font)
+      section = str(info.get("section") or "Entry")
+      draw.text((text_x,y+112), f"{game}  /  {section[:22]}", fill=(184,196,221), font=small_font)
+      draw.rounded_rectangle((text_x,y+152,text_x+210,y+190), radius=10,
+                             fill=(accent[0],accent[1],accent[2]))
+      draw.text((text_x+12,y+162), rarity.upper(), fill=(15,18,29), font=meta_font)
+      display_state = "ON DISPLAY" if name in set(player.get("displayed", [])) else "ARCHIVE"
+      draw.text((text_x,y+230), display_state,
+                fill=(207,183,255) if display_state == "ON DISPLAY" else (185,193,216), font=small_font)
+      draw.text((text_x,y+264), f"ENTRY  {page*self.PER_PAGE+slot+1:02d}  /  ASTRIX",
+                fill=(128,143,174), font=small_font)
     buffer = io.BytesIO()
-    canvas.save(buffer, format="JPEG", quality=92, optimize=True)
+    canvas.save(buffer, format="JPEG", quality=91, optimize=True)
     buffer.seek(0)
-    return discord.File(buffer, filename="astrix_museum_gallery.jpg")
+    return discord.File(buffer, filename="astrix_museum_exhibition.jpg")
 
-  def build_payload(
-      self, player: dict | None = None
-  ) -> tuple[discord.Embed, list[discord.File]]:
+  def build_payload(self, player: dict | None = None) -> tuple[discord.Embed, list[discord.File]]:
     p = player or self.player
     pool = getattr(self.cog, "artifact_pool", {}) or {}
-    displayed = [x for x in (p.get("displayed") or []) if isinstance(x, str)]
+    displayed_all = [x for x in (p.get("displayed") or []) if isinstance(x, str) and x in pool]
+    names = self._get_displayed(p)
     max_slots = int(p.get("museum_lv", 1)) + 2
-    synergy = (
-        self.cog._compute_synergy(p)
-        if hasattr(self.cog, "_compute_synergy")
-        else 1.0
-    )
-
+    synergy = self.cog._compute_synergy(p) if hasattr(self.cog, "_compute_synergy") else 1.0
+    pages = max(1, (len(names) + self.PER_PAGE - 1) // self.PER_PAGE)
+    self.page = max(0, min(self.page, pages - 1))
+    chunk = names[self.page*self.PER_PAGE:(self.page+1)*self.PER_PAGE]
     embed = discord.Embed(
         title=f"🏛️ {self.display_name}'s Multiverse Museum",
         description=(
-            f"Level: **Lv.{p.get('museum_lv', 1)}** • Slots:"
-            f" **{len(displayed)}/{max_slots}** • Synergy:"
-            f" **x{synergy:.2f}** • Coins: **{int(p.get('coins', 0)):,}**"
+            f"**Lv.{p.get('museum_lv', 1)}**  •  **{len(displayed_all)}/{max_slots}** entries on display"
+            f"  •  **x{synergy:.2f}** collection synergy\n"
+            f"Showing **{len(chunk)}** of **{len(names)}** matching displays"
+            + (f" for `{self.search_query}`" if self.search_query else "")
         ),
-        color=discord.Color.blurple(),
+        color=discord.Color.from_rgb(115, 91, 190),
     )
-    if not displayed:
-      embed.add_field(name="Empty Pedestals", value="Use **Auto Curate** or collect more entries to fill your museum.", inline=False)
-    gallery = self._build_museum_gallery(p, displayed, pool, max_slots, synergy)
-    embed.set_image(url="attachment://astrix_museum_gallery.jpg")
+    if chunk:
+      lines = []
+      for index, name in enumerate(chunk, start=self.page*self.PER_PAGE+1):
+        info = pool.get(name, {})
+        lines.append(f"`{index:02d}` **{name}**  •  {info.get('game','HSR')} / {info.get('rarity','Common')}")
+      embed.add_field(name="On Display", value="\n".join(lines), inline=False)
+    elif self.search_query:
+      embed.add_field(name="No matching exhibits", value="Try another name or clear the search.", inline=False)
+    else:
+      embed.add_field(name="Your exhibition is empty", value="Restore entries, then use **Auto Curate** to place them on display.", inline=False)
+    gallery = self._build_museum_gallery(p, names, self.page, max_slots, synergy)
+    embed.set_image(url="attachment://astrix_museum_exhibition.jpg")
+    embed.set_footer(text=f"Page {self.page + 1}/{pages}  •  Search the full restored gallery • Highlighted entries are on display")
     return embed, [gallery]
 
-  @discord.ui.button(
-      label="Auto Curate", style=discord.ButtonStyle.primary, emoji="✨"
-  )
-  async def btn_auto(
-      self, interaction: discord.Interaction, button: discord.ui.Button
-  ):
-    if not await self._check_owner(interaction):
-      return
-    await interaction.response.defer()
-    data = self.cog._load_saves()
-    p = self.cog._get_player(self.uid, data)
-    if hasattr(self.cog, "_auto_curate_displays"):
-      self.cog._auto_curate_displays(p)
-    self.player = p
-    await self.cog._save_data(data)
-    emb, fls = self.build_payload(player=p)
-    await interaction.message.edit(embed=emb, attachments=fls, view=self)
+  def _rebuild_controls(self):
+    self.clear_items()
+    p = self.player
+    names = self._get_displayed(p)
+    pages = max(1, (len(names) + self.PER_PAGE - 1) // self.PER_PAGE)
+    self.page = max(0, min(self.page, pages - 1))
+    prev_btn = discord.ui.Button(label="Previous", emoji="◀", style=discord.ButtonStyle.secondary, row=0, disabled=self.page <= 0)
+    next_btn = discord.ui.Button(label="Next", emoji="▶", style=discord.ButtonStyle.secondary, row=0, disabled=self.page >= pages - 1)
+    search_btn = discord.ui.Button(label="Search", emoji="🔎", style=discord.ButtonStyle.primary, row=0)
+    clear_btn = discord.ui.Button(label="Clear Search", emoji="✖", style=discord.ButtonStyle.secondary, row=0, disabled=not self.search_query)
+    auto_btn = discord.ui.Button(label="Auto Curate", emoji="✨", style=discord.ButtonStyle.success, row=1)
+    upgrade_btn = discord.ui.Button(label="Upgrade Museum", emoji="⬆️", style=discord.ButtonStyle.primary, row=1)
+    refresh_btn = discord.ui.Button(label="Refresh", emoji="🔄", style=discord.ButtonStyle.secondary, row=1)
 
-  @discord.ui.button(
-      label="Upgrade (+1 Lv)", style=discord.ButtonStyle.success, emoji="⬆️"
-  )
-  async def btn_upgrade(
-      self, interaction: discord.Interaction, button: discord.ui.Button
-  ):
-    if not await self._check_owner(interaction):
-      return
-    data = self.cog._load_saves()
-    p = self.cog._get_player(self.uid, data)
-    cost = int(p.get("museum_lv", 1)) * 1000
-    if int(p.get("coins", 0)) < cost:
-      return await interaction.response.send_message(
-          f"❌ Need **{cost:,} Coins** to upgrade Museum (Balance:"
-          f" **{int(p.get('coins', 0)):,}**).",
-          ephemeral=True,
-      )
-    await interaction.response.defer()
-    p["coins"] = int(p.get("coins", 0)) - cost
-    p["museum_lv"] = int(p.get("museum_lv", 1)) + 1
-    if hasattr(self.cog, "_auto_curate_displays"):
-      self.cog._auto_curate_displays(p)
-    self.player = p
-    await self.cog._save_data(data)
-    emb, fls = self.build_payload(player=p)
-    await interaction.message.edit(embed=emb, attachments=fls, view=self)
+    async def change_page(interaction: discord.Interaction, delta: int):
+      if not await self._check_owner(interaction): return
+      self.page += delta
+      self._rebuild_controls()
+      embed, files = self.build_payload()
+      await interaction.response.edit_message(embed=embed, attachments=files, view=self)
 
-  @discord.ui.button(
-      label="Refresh", style=discord.ButtonStyle.secondary, emoji="🔄"
-  )
-  async def btn_refresh(
-      self, interaction: discord.Interaction, button: discord.ui.Button
-  ):
-    if not await self._check_owner(interaction):
-      return
-    await interaction.response.defer()
-    data = self.cog._load_saves()
-    p = self.cog._get_player(self.uid, data)
-    self.player = p
-    emb, fls = self.build_payload(player=p)
-    await interaction.message.edit(embed=emb, attachments=fls, view=self)
+    async def search(interaction: discord.Interaction):
+      if not await self._check_owner(interaction): return
+      await interaction.response.send_modal(_MuseumSearchModal(self))
+
+    async def clear_search(interaction: discord.Interaction):
+      if not await self._check_owner(interaction): return
+      self.search_query = ""
+      self.page = 0
+      self._rebuild_controls()
+      embed, files = self.build_payload()
+      await interaction.response.edit_message(embed=embed, attachments=files, view=self)
+
+    async def auto_curate(interaction: discord.Interaction):
+      if not await self._check_owner(interaction): return
+      await interaction.response.defer()
+      data = self.cog._load_saves()
+      player = self.cog._get_player(self.uid, data)
+      if hasattr(self.cog, "_auto_curate_displays"): self.cog._auto_curate_displays(player)
+      self.player = player
+      self.page = 0
+      await self.cog._save_data(data)
+      self._rebuild_controls()
+      embed, files = self.build_payload(player)
+      await interaction.message.edit(embed=embed, attachments=files, view=self)
+
+    async def upgrade(interaction: discord.Interaction):
+      if not await self._check_owner(interaction): return
+      data = self.cog._load_saves()
+      player = self.cog._get_player(self.uid, data)
+      cost = int(player.get("museum_lv", 1)) * 1000
+      if int(player.get("coins", 0)) < cost:
+        return await interaction.response.send_message(
+            f"❌ Need **{cost:,} Coins** to upgrade (Balance: **{int(player.get('coins', 0)):,}**).",
+            ephemeral=True,
+        )
+      await interaction.response.defer()
+      player["coins"] = int(player.get("coins", 0)) - cost
+      player["museum_lv"] = int(player.get("museum_lv", 1)) + 1
+      if hasattr(self.cog, "_auto_curate_displays"): self.cog._auto_curate_displays(player)
+      self.player = player
+      self.page = 0
+      await self.cog._save_data(data)
+      self._rebuild_controls()
+      embed, files = self.build_payload(player)
+      await interaction.message.edit(embed=embed, attachments=files, view=self)
+
+    async def refresh(interaction: discord.Interaction):
+      if not await self._check_owner(interaction): return
+      await interaction.response.defer()
+      data = self.cog._load_saves()
+      self.player = self.cog._get_player(self.uid, data)
+      self._rebuild_controls()
+      embed, files = self.build_payload()
+      await interaction.message.edit(embed=embed, attachments=files, view=self)
+
+    prev_btn.callback = lambda i: change_page(i, -1)
+    next_btn.callback = lambda i: change_page(i, 1)
+    search_btn.callback = search
+    clear_btn.callback = clear_search
+    auto_btn.callback = auto_curate
+    upgrade_btn.callback = upgrade
+    refresh_btn.callback = refresh
+    for item in (prev_btn, next_btn, search_btn, clear_btn, auto_btn, upgrade_btn, refresh_btn):
+      self.add_item(item)
 
 
 class MuseumShopView(discord.ui.View):
@@ -3457,10 +3546,138 @@ class CuratorProfileView(discord.ui.View):
   def _is_owner(self, interaction: discord.Interaction) -> bool:
     return str(interaction.user.id) == self.requester_id
 
+  def _render_profile_dashboard(self) -> bytes:
+    """Render a balanced profile card: centered avatar, side stats, team below."""
+    width, height = 1200, 900
+    canvas = Image.new("RGB", (width, height), (12, 14, 27))
+    draw = ImageDraw.Draw(canvas)
+    accent = (157, 126, 255)
+    panel = (25, 29, 49)
+    panel_alt = (20, 24, 42)
+    primary = (245, 244, 255)
+    secondary = (174, 184, 211)
+    muted = (119, 134, 168)
+    f_brand = _load_pil_font(18, True)
+    f_name = _load_pil_font(34, True)
+    f_title = _load_pil_font(18, True)
+    f_label = _load_pil_font(15, True)
+    f_value = _load_pil_font(20, True)
+    f_small = _load_pil_font(13, False)
+
+    draw.rounded_rectangle((22, 22, 1178, 878), radius=28, fill=(16, 19, 35),
+                           outline=(83, 76, 133), width=2)
+    draw.text((58, 48), "A S T R I X   /   MULTIVERSE ARCHIVE", fill=accent, font=f_brand)
+    draw.text((58, 82), "CURATOR PROFILE", fill=primary, font=f_name)
+    draw.text((60, 128), "YOUR IDENTITY  •  YOUR TEAM  •  YOUR JOURNEY", fill=secondary, font=f_small)
+
+    # Side panels frame the centered identity instead of competing with it.
+    left_box, right_box = (48, 190, 380, 570), (820, 190, 1152, 570)
+    for box in (left_box, right_box):
+      draw.rounded_rectangle(box, radius=22, fill=panel, outline=(76, 78, 116), width=2)
+    draw.text((76, 218), "RESOURCES", fill=accent, font=f_title)
+    draw.text((848, 218), "PROGRESSION", fill=accent, font=f_title)
+
+    p = self.player
+    stones = p.get("stones") or {}
+    shard_key = self.cog._shard_key() if hasattr(self.cog, "_shard_key") else "astral_shards"
+    shards = int(p.get(shard_key, p.get("astral_shards", p.get("shards", 0))) or 0)
+    left_stats = [
+        ("COINS", f"{int(p.get('coins', 0)):,}"),
+        ("ASTRAL SHARDS", f"{shards:,}"),
+        ("ROUGH GEODES", str(int(stones.get("rough", 0) or 0))),
+        ("ASTRAL GEODES", str(int(stones.get("astral", 0) or 0))),
+        ("PRIMORDIAL CORES", str(int(stones.get("primordial", 0) or 0))),
+    ]
+    total = max(1, len(getattr(self.cog, "artifact_pool", {}) or {}))
+    restored = len(p.get("completed", []) or [])
+    streak = max(int(p.get("streak", 0) or 0), int(p.get("daily_streak", 0) or 0))
+    right_stats = [
+        ("RESTORED", f"{restored:,} / {total:,}"),
+        ("COLLECTION RATE", f"{restored / total * 100:.1f}%"),
+        ("ACHIEVEMENTS", f"{len(p.get('achievements', []) or [])} / {len(ACHIEVEMENTS)}"),
+        ("MUSEUM LEVEL", f"Lv. {int(p.get('museum_lv', 1) or 1)}"),
+        ("EXCAVATION LEVEL", f"Lv. {int(p.get('dig_lv', 1) or 1)}"),
+        ("DAILY STREAK", f"{streak} days"),
+    ]
+    def draw_stats(items, x, y):
+      for label, value in items:
+        draw.text((x, y), label, fill=muted, font=f_label)
+        draw.text((x, y+23), value, fill=primary, font=f_value)
+        y += 55
+    draw_stats(left_stats, 76, 270)
+    draw_stats(right_stats, 848, 270)
+
+    # Center avatar and player title.
+    avatar_size = 220
+    avatar_x, avatar_y = (width-avatar_size)//2, 190
+    draw.ellipse((avatar_x-8, avatar_y-8, avatar_x+avatar_size+8, avatar_y+avatar_size+8),
+                 fill=(31, 29, 57), outline=accent, width=5)
+    avatar_bytes = _fetch_remote_bytes(str(getattr(self.target_user.display_avatar, "url", "")))
+    if avatar_bytes:
+      try:
+        with Image.open(io.BytesIO(avatar_bytes)) as avatar_src:
+          avatar = ImageOps.fit(avatar_src.convert("RGB"), (avatar_size, avatar_size),
+                                method=Image.Resampling.LANCZOS)
+        mask = Image.new("L", (avatar_size, avatar_size), 0)
+        ImageDraw.Draw(mask).ellipse((0, 0, avatar_size-1, avatar_size-1), fill=255)
+        canvas.paste(avatar, (avatar_x, avatar_y), mask)
+      except Exception:
+        avatar_bytes = None
+    if not avatar_bytes:
+      draw.ellipse((avatar_x, avatar_y, avatar_x+avatar_size, avatar_y+avatar_size),
+                   fill=(39, 42, 68))
+      draw.text((avatar_x+66, avatar_y+90), "ASTRIX", fill=primary, font=f_title)
+
+    display_name = str(getattr(self.target_user, "display_name", "Curator"))
+    name_box = draw.textbbox((0, 0), display_name[:24], font=f_name)
+    draw.text(((width-(name_box[2]-name_box[0]))//2, 426), display_name[:24],
+              fill=primary, font=f_name)
+    equipped = str(p.get("equipped_title") or "Unassigned")
+    title_text = f"✦  {equipped.upper()[:24]}  ✦"
+    title_box = draw.textbbox((0, 0), title_text, font=f_title)
+    draw.text(((width-(title_box[2]-title_box[0]))//2, 474), title_text,
+              fill=(207, 183, 255), font=f_title)
+
+    # Team is the visual anchor below the avatar.
+    draw.text((58, 612), "ACTIVE TEAM", fill=accent, font=f_title)
+    team = [str(x) for x in (p.get("team") or []) if isinstance(x, str) and x][:4]
+    card_w, card_h, gap = 264, 210, 18
+    start_x = (width - (card_w*4 + gap*3)) // 2
+    for index in range(4):
+      x, y = start_x + index*(card_w+gap), 650
+      draw.rounded_rectangle((x, y, x+card_w, y+card_h), radius=16,
+                             fill=panel_alt, outline=(86, 82, 132), width=2)
+      if index < len(team):
+        char_name = team[index]
+        info = (getattr(self.cog, "artifact_pool", {}) or {}).get(char_name, {})
+        image_path = info.get("local_image") or _find_image_file_by_stems(
+            char_name, str(info.get("game") or "HSR"))
+        if image_path and os.path.isfile(image_path):
+          try:
+            with Image.open(image_path) as source:
+              thumb = ImageOps.fit(source.convert("RGB"), (card_w-20, 142),
+                                   method=Image.Resampling.LANCZOS, centering=(0.5, 0.12))
+            canvas.paste(thumb, (x+10, y+10))
+          except Exception:
+            image_path = None
+        if not image_path:
+          draw.text((x+76, y+64), "NO ARTWORK", fill=muted, font=f_small)
+        draw.text((x+14, y+164), char_name[:27], fill=primary, font=f_label)
+        draw.text((x+14, y+187), str(info.get("game") or "MULTIVERSE").upper(),
+                  fill=secondary, font=f_small)
+      else:
+        draw.text((x+104, y+64), "+", fill=(102, 104, 145), font=_load_pil_font(54, True))
+        draw.text((x+72, y+142), f"EMPTY SLOT {index+1}", fill=muted, font=f_label)
+
+    draw.text((58, 866), "ASTRIX  •  EVERY WORLD HAS A STORY", fill=muted, font=f_small)
+    output = io.BytesIO()
+    canvas.save(output, format="PNG", optimize=True)
+    return output.getvalue()
+
   def _rebuild_controls(self):
     self.clear_items()
     overview_btn = discord.ui.Button(
-        label="Overview", emoji="📊",
+        label="Overview", emoji="🪪",
         style=discord.ButtonStyle.primary if self.active_tab == "overview" else discord.ButtonStyle.secondary,
         row=0,
     )
@@ -3475,7 +3692,9 @@ class CuratorProfileView(discord.ui.View):
         return await interaction.response.send_message("❌ Open your own profile to navigate this panel.", ephemeral=True)
       self.active_tab = "overview"
       self._rebuild_controls()
-      files = [discord.File(io.BytesIO(self.overview_image), filename="astrix_profile.png")] if self.overview_image else []
+      self.overview_image = self._render_profile_dashboard()
+      self.overview_embed.set_image(url="attachment://astrix_profile_dashboard.png")
+      files = [discord.File(io.BytesIO(self.overview_image), filename="astrix_profile_dashboard.png")]
       await interaction.response.edit_message(embed=self.overview_embed, attachments=files, view=self)
 
     async def _showcase(interaction: discord.Interaction):
@@ -3534,7 +3753,8 @@ class CuratorProfileView(discord.ui.View):
 
   def _build_showcase(self) -> tuple[discord.Embed, list[discord.File]]:
     data = self.cog._load_saves()
-    player = self.cog._get_player(self.requester_id if self.requester_id == str(self.target_user.id) else str(self.target_user.id), data)
+    target_id = str(self.target_user.id)
+    player = self.cog._get_player(target_id, data)
     self.player = player
     featured = list(player.get("profile_showcase", []))[:3]
     embed = discord.Embed(
@@ -3544,15 +3764,18 @@ class CuratorProfileView(discord.ui.View):
     )
     embed.set_thumbnail(url=self.target_user.display_avatar.url)
     files: list[discord.File] = []
-    panel_file, _ = _panel_discord_file("profile", f"{self.target_user.display_name.upper()}  /  SHOWCASE", "A curated display of your most treasured discoveries", [f"FEATURED  {len(self.player.get('profile_showcase', []))}/3", "PERSONAL COLLECTION"], width=960, filename="astrix_showcase.png")
+    panel_file, _ = _panel_discord_file(
+        "profile", f"{self.target_user.display_name.upper()}  /  SHOWCASE",
+        "A curated display of your most treasured discoveries",
+        [f"FEATURED  {len(featured)}/3", "PERSONAL COLLECTION"],
+        width=960, filename="astrix_showcase.png",
+    )
     files.append(panel_file)
     embed.set_image(url="attachment://astrix_showcase.png")
     if not featured:
-      embed.add_field(
-          name="No Featured Items",
-          value="This curator has not selected any showcase entries yet.",
-          inline=False,
-      )
+      embed.add_field(name="No Featured Items",
+                      value="This curator has not selected any showcase entries yet.",
+                      inline=False)
       return embed, files
 
     by_name = {str(e.get("name")): e for e in self.entries}
@@ -3626,17 +3849,14 @@ class MuseumHubView(discord.ui.View):
           total = max(1, len(getattr(self.cog, "artifact_pool", {})))
           completed = list(player.get("completed", []))
           embed = discord.Embed(
-              title=f"🪪 {interaction.user.display_name} • Curator Profile",
+              title=f"✦ {interaction.user.display_name}  /  Curator Profile",
               description=(
-                  f"🎖️ Title: **{player.get('equipped_title') or 'None'}**\n"
-                  f"💰 Coins: **{int(player.get('coins', 0)):,}** • "
-                  f"💠 Shards: **{int(player.get('astral_shards', player.get('shards', 0))):,}**\n"
-                  f"🏛️ Museum: **Lv.{player.get('museum_lv', 1)}** • "
-                  f"📚 Restored: **{len(completed)}/{total}**"
+                  f"**{player.get('equipped_title') or 'Unassigned'}**  •  "
+                  f"Level {player.get('museum_lv', 1)} Curator\n"
+                  "Your identity, active team and multiverse progress."
               ),
               color=discord.Color.from_rgb(115, 91, 190),
           )
-          embed.set_thumbnail(url=interaction.user.display_avatar.url)
           pool = getattr(self.cog, "artifact_pool", {}) or {}
           entries = []
           for name in completed:
@@ -3651,6 +3871,10 @@ class MuseumHubView(discord.ui.View):
           target_view = CuratorProfileView(
               self.cog, self.uid, interaction.user, embed, entries, player
           )
+          dashboard = target_view._render_profile_dashboard()
+          target_view.overview_image = dashboard
+          embed.set_image(url="attachment://astrix_profile_dashboard.png")
+          files = [discord.File(io.BytesIO(dashboard), filename="astrix_profile_dashboard.png")]
 
         elif destination == "index":
           target_view = MuseumIndexView(self.cog, int(self.uid))
