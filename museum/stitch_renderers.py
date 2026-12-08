@@ -122,8 +122,8 @@ def _paste_full_art(canvas, art, box, bottom_align=True):
 
 def render_index_grid(items, title, metrics, page, total_pages, image_resolver,
                       detail_item=None, detail_resolver=None):
-    """Eight-entry archive with readable side-by-side cards and an optional detail panel."""
-    width, height = 1200, 1090 if detail_item else 770
+    """Eight-entry archive with a dedicated, centered full-art detail view."""
+    width, height = 1200, 1600 if detail_item else 770
     image = _base(width, height, "ARCHIVE INDEX", "MULTIVERSE CATALOG",
                   "Filter the archive • Choose an entry with the Discord controls below")
     draw = ImageDraw.Draw(image, "RGBA")
@@ -194,50 +194,66 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver,
 
     if detail_item:
         panel_top = 780
-        draw.rounded_rectangle((38, panel_top, width-38, height-28), radius=16,
+        draw.rounded_rectangle((38, panel_top, width-38, height-28), radius=18,
                                fill=ui.SURFACE_LOW, outline=ui.PRIMARY, width=2)
-        _text(draw, (62, panel_top+18), "SELECTED CHARACTER  /  FULL DETAIL",
-              12, ui.PRIMARY, True, True)
-        art_box = (62, panel_top+48, 382, height-52)
+        _text(draw, (62, panel_top+20), "SELECTED CHARACTER  /  FULL ARTWORK",
+              13, ui.PRIMARY, True, True)
+
+        # The detail portrait is its own large, centered visual—not a side panel.
+        art_box = (250, panel_top+58, 950, panel_top+610)
         art_path = detail_resolver(detail_item) if callable(detail_resolver) else None
         if not _paste_art(image, art_path, art_box):
-            draw.rounded_rectangle(art_box, radius=10, fill=ui.SURFACE_SLOT,
+            draw.rounded_rectangle(art_box, radius=12, fill=ui.SURFACE_SLOT,
                                    outline=ui.OUTLINE, width=1)
-            _text(draw, (128, panel_top+160), "ARTWORK UNAVAILABLE", 11,
+            _text(draw, (430, panel_top+320), "ARTWORK UNAVAILABLE", 14,
                   ui.ON_SUBTLE, True, True)
-        tx = 410
+
+        # Caption sits directly below the centered image, with clear hierarchy.
         name = str(detail_item.get("name") or "Unknown")
         rarity = str(detail_item.get("rarity") or "Common")
         game = str(detail_item.get("game") or "HSR").upper()
         section = str(detail_item.get("section") or detail_item.get("subtitle") or "Archive")
-        _text(draw, (tx, panel_top+58), _fit_text(draw, name, _font(30, True), 700, 54),
-              30, ui.ON_SURFACE, True)
-        _text(draw, (tx, panel_top+112), f"{game}  •  {rarity.upper()}  •  {section.upper()}",
-              13, RARITY.get(rarity, ui.SECONDARY), True, True)
+        name_font = _font(32, True)
+        name_text = _fit_text(draw, name, name_font, 980, 60)
+        name_x = (width-int(draw.textlength(name_text, font=name_font)))//2
+        _text(draw, (name_x, panel_top+630), name_text, 32, ui.ON_SURFACE, True)
+
+        meta = f"{game}  •  {rarity.upper()}  •  {section.upper()}"
+        meta_font = _font(14, True, True)
+        meta = _fit_text(draw, meta, meta_font, 980, 90)
+        meta_x = (width-int(draw.textlength(meta, font=meta_font)))//2
+        _text(draw, (meta_x, panel_top+678), meta, 14,
+              RARITY.get(rarity, ui.SECONDARY), True, True)
+
         lore = str(detail_item.get("lore") or detail_item.get("subtitle") or
                    "No additional description available.").strip()
-        words, line, lines = lore.split(), "", []
         body_font = _font(17)
+        max_width = 980
+        words, line, lines = lore.split(), "", []
         for word in words:
             candidate = f"{line} {word}".strip()
-            if draw.textlength(candidate, font=body_font) <= 700:
+            if draw.textlength(candidate, font=body_font) <= max_width:
                 line = candidate
             else:
                 if line:
                     lines.append(line)
                 line = word
-            if len(lines) >= 5:
+            if len(lines) >= 3:
                 break
-        if line and len(lines) < 6:
+        if line and len(lines) < 4:
             lines.append(line)
-        for j, line in enumerate(lines[:6]):
-            _text(draw, (tx, panel_top+158+j*29), line, 17, ui.ON_MUTED)
-        _text(draw, (tx, height-66), "Use the entry selector to switch the highlighted character.",
-              11, ui.SECONDARY, True, True)
+        for j, caption_line in enumerate(lines[:4]):
+            line_x = (width-int(draw.textlength(caption_line, font=body_font)))//2
+            _text(draw, (line_x, panel_top+720+j*28), caption_line, 17, ui.ON_MUTED)
+
+        hint = "SELECT ANOTHER ENTRY BELOW TO VIEW ITS FULL ARTWORK"
+        hint_font = _font(10, True, True)
+        hint_x = (width-int(draw.textlength(hint, font=hint_font)))//2
+        _text(draw, (hint_x, height-58), hint, 10, ui.SECONDARY, True, True)
 
     _text(draw, (width-235, height-28), f"PAGE  {page+1}/{max(1,total_pages)}",
           12, ui.SECONDARY, True, True)
-    return image.convert("RGB")
+    return image.convert("RGB)
 
 def render_unlock_grid(items, title, metrics, page, total_pages, image_resolver):
     """Six-card, three-column roster matching ASTRIX_STITCH_UI/unlock.html."""
