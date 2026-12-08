@@ -2333,7 +2333,7 @@ class AchievementsView(discord.ui.View):
             f"Equipped title: **{self.equipped_title or 'Unassigned'}**\n"
             "Earn milestones to unlock titles and permanent bonuses."
         ),
-        color=discord.Color.from_rgb(155, 123, 255),
+        color=discord.Color.from_rgb(*_ui.PRIMARY),
     )
     for ach in chunk:
       done = ach["id"] in self.unlocked
