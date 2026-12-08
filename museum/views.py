@@ -1351,7 +1351,7 @@ class PullBannerView(discord.ui.View):
 class _MuseumSearchModal(discord.ui.Modal, title="Search your exhibition"):
   query = discord.ui.TextInput(
       label="Entry name",
-      placeholder="Search displayed characters, weapons or relics...",
+      placeholder="Search characters, weapons or relics...",
       required=False,
       max_length=80,
   )
@@ -1359,7 +1359,6 @@ class _MuseumSearchModal(discord.ui.Modal, title="Search your exhibition"):
   def __init__(self, view):
     super().__init__()
     self.gallery_view = view
-    self.query.default = view.search_query
 
   async def on_submit(self, interaction: discord.Interaction):
     view = self.gallery_view
@@ -1373,7 +1372,7 @@ class _MuseumSearchModal(discord.ui.Modal, title="Search your exhibition"):
 
 
 class MuseumView(discord.ui.View):
-  """Paged four-card exhibition for the curator's displayed collection."""
+  """Searchable four-card gallery of the curator's restored collection."""
 
   PER_PAGE = 4
 
