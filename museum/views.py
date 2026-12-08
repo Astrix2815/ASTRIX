@@ -2855,8 +2855,20 @@ class TeamView(discord.ui.View):
             discord.File(io.BytesIO(raw_png), filename="team_banner.png")
         )
         embed.set_image(url="attachment://team_banner.png")
-      except Exception:
-        pass
+      except Exception as exc:
+        print(f"[ASTRIX] Team banner render failed for user {self.uid}: {type(exc).__name__}: {exc}")
+        try:
+          fallback_png = _stitch_renderers.to_png_bytes(
+              _stitch_renderers.render_team_banner(
+                  [{"empty": True, "selected": i == self.selected_slot} for i in range(4)],
+                  image_loader=lambda entry: None,
+                  team_buffs=None,
+              )
+          )
+          files.append(discord.File(io.BytesIO(fallback_png), filename="team_banner.png"))
+          embed.set_image(url="attachment://team_banner.png")
+        except Exception as fallback_exc:
+          print(f"[ASTRIX] Team banner fallback failed: {type(fallback_exc).__name__}: {fallback_exc}")
 
     return embed, files
 
