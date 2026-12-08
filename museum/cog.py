@@ -1912,11 +1912,12 @@ class MuseumGame(commands.Cog):
     overview_image = view._render_profile_dashboard()
     view.overview_image = overview_image
     embed.set_image(url="attachment://astrix_profile_dashboard.png")
-    await ctx.send(
+    message = await ctx.send(
         embed=embed,
         files=[discord.File(io.BytesIO(overview_image), filename="astrix_profile_dashboard.png")],
         view=view,
     )
+    view.message = message
 
   @commands.hybrid_command(
       name="unlock",
@@ -1982,7 +1983,9 @@ class MuseumGame(commands.Cog):
         fragments=player.get("fragments") or {},
     )
     emb, fls = view.build_payload()
-    return await ctx.send(embed=emb, files=fls, view=view)
+    message = await ctx.send(embed=emb, files=fls, view=view)
+    view.message = message
+    return message
 
   @commands.hybrid_command(
       name="quest",
@@ -2648,7 +2651,8 @@ class MuseumGame(commands.Cog):
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
     view = MuseumHubView(self, ctx.author.id, ctx.author.display_name)
-    await ctx.send(embed=view.build_home_embed(player), view=view)
+    message = await ctx.send(embed=view.build_home_embed(player), view=view)
+    view.message = message
 
   @commands.hybrid_command(
       name="start",
@@ -2931,7 +2935,8 @@ class MuseumGame(commands.Cog):
       else:
         view.cat_key = "characters"
     embed, files = view.build_payload()
-    await ctx.send(embed=embed, files=files, view=view)
+    message = await ctx.send(embed=embed, files=files, view=view)
+    view.message = message
 
   @commands.hybrid_command(
       name="progress",
