@@ -2090,7 +2090,7 @@ class MuseumIndexView(discord.ui.View):
     )
     reset_btn = discord.ui.Button(
         label="Clear Filters",
-        emoji="↺",
+        emoji="🔄",
         style=discord.ButtonStyle.secondary,
         row=0,
     )
@@ -3223,7 +3223,7 @@ class UnlockedCollectionView(discord.ui.View):
     )
     reset_btn = discord.ui.Button(
         label="Clear Filters",
-        emoji="↺",
+        emoji="🔄",
         style=discord.ButtonStyle.secondary,
         row=0,
     )
