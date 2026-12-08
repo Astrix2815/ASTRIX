@@ -2581,9 +2581,7 @@ class TeamView(discord.ui.View):
         if len(out) >= 24:
           break
 
-    if not out:
-      out = list(DEFAULT_FALLBACK_CHARACTERS)
-
+    # Never offer locked fallback characters: dropdown options must be owned.
     return out[:24]
 
   def _get_unlocked_by_sections(self, sections: set[str]) -> list[str]:
@@ -2694,6 +2692,11 @@ class TeamView(discord.ui.View):
 
       if chosen != "__EMPTY__":
         chosen_disp = format_character_display_name(chosen)
+        if hasattr(self.cog, "_is_completed_item") and not self.cog._is_completed_item(player, chosen_disp):
+          return await interaction.response.send_message(
+              f"❌ You haven't restored **{chosen_disp}** (3/3) yet!",
+              ephemeral=True,
+          )
         dup_slot = self._find_duplicate_slot(
             cur_team, chosen_disp, self.selected_slot
         )
@@ -2872,8 +2875,8 @@ class TeamView(discord.ui.View):
     for idx in range(4):
       is_selected = idx == self.selected_slot
       prefix = "▸ " if is_selected else " "
-      if idx < len(team):
-        member_name = team[idx]
+      member_name = self._get_slot_member(team, idx)
+      if member_name:
         info = pool.get(member_name) or next(
             (
                 v
