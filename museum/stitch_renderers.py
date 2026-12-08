@@ -380,7 +380,11 @@ def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, ac
                     return src.convert("RGB")
             except Exception:
                 return None
-        return render_team_banner(entries, load_art)
+        team_image = render_team_banner(entries, load_art)
+        # Keep every Profile carousel page at the same full-canvas dimensions.
+        page = Image.new("RGB", (width, height), ui.SURFACE)
+        page.paste(team_image.convert("RGB"), (0, (height - team_image.height) // 2))
+        return page
 
     image = Image.new("RGBA", (width, height), (*ui.SURFACE, 255))
     draw = ImageDraw.Draw(image, "RGBA")
