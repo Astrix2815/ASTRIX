@@ -165,6 +165,7 @@ class ExtraMuseumCommands(commands.Cog):
     dig_rem = self._find_first_remaining(
         [player, data],
         [
+            "_dig_rest_until",
             "dig_cooldown_until",
             "dig_until",
             "expedition_end",
