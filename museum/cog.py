@@ -1593,7 +1593,12 @@ class MuseumGame(commands.Cog):
       except Exception:
         lines.append("⛏️ **Expedition (`a claim`):** 🔄 Active")
     else:
-      lines.append("⛏️ **Expedition (`a dig`):** ✅ Ready")
+      rest_left = self._get_dig_rest_left(player)
+      lines.append(
+          f"⛏️ **Dig Recovery:** ⏳ `{rest_left}` remaining"
+          if rest_left
+          else "⛏️ **Expedition (`a dig`):** ✅ Ready"
+      )
 
     today_str = now.date().isoformat()
     if player.get("last_daily") == today_str:
@@ -3396,8 +3401,8 @@ class MuseumGame(commands.Cog):
     daily_table = (300, 350, 400, 450, 500, 600, 1000)
     reward = daily_table[(cur_streak - 1) % len(daily_table)]
     player["coins"] += reward
-    auto_logs = self._run_auto_upgrade(player)
     notes = self._evaluate_achievements(player)
+    auto_logs = self._run_auto_upgrade(player)
     await self._save_data(data)
     await ctx.send(
         f"📅 **Daily Check-In (Streak: {cur_streak} days)!** Claimed"
