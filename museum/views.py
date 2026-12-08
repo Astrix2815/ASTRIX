@@ -3600,11 +3600,12 @@ class CuratorProfileView(discord.ui.View):
     embed.set_image(url="attachment://astrix_profile_page.png")
     if detail_key:
       details = dict(self._format_details())
-      embed.add_field(
-          name=label,
-          value=details.get(label, "No details recorded for this section.")[:1024],
-          inline=False,
+      detail_value = next(
+          (value for field_name, value in self._format_details()
+           if field_name.endswith(label)),
+          "No details recorded for this section.",
       )
+      embed.add_field(name=label, value=detail_value[:1024], inline=False)
     sections_now = self._navigation_sections()
     position = sections_now.index(self.active_section) + 1
     embed.set_footer(
@@ -3619,11 +3620,11 @@ class CuratorProfileView(discord.ui.View):
 
     previous = discord.ui.Button(
         emoji="◀", style=discord.ButtonStyle.secondary,
-        disabled=(current == 0), row=0,
+        row=0,
     )
     next_button = discord.ui.Button(
         emoji="▶", style=discord.ButtonStyle.secondary,
-        disabled=(current >= len(sections)-1), row=0,
+        row=0,
     )
 
     async def _move(interaction: discord.Interaction, step: int):
@@ -3634,7 +3635,7 @@ class CuratorProfileView(discord.ui.View):
         )
       current_sections = self._navigation_sections()
       idx = current_sections.index(self.active_section) if self.active_section in current_sections else 0
-      idx = max(0, min(len(current_sections)-1, idx + step))
+      idx = (idx + step) % len(current_sections)
       self.active_section = current_sections[idx]
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self._build_tab_payload)
