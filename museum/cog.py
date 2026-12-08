@@ -38,6 +38,7 @@ from museum.views import (
     MuseumShopView,
     MuseumView,
     PullBannerView,
+    MuseumHubView,
     CuratorProfileView,
     safe_add_fields,
 )
@@ -2713,6 +2714,18 @@ class MuseumGame(commands.Cog):
 
     view = MuseumShopView(self, ctx.author.id, player)
     await ctx.send(embed=view.build_embed(), view=view)
+
+  @commands.hybrid_command(
+      name="menu",
+      aliases=["hub"],
+      description="Open the unified ASTRIX navigation hub",
+  )
+  async def menu_cmd(self, ctx: commands.Context):
+    self._sync_character_registry()
+    data = self._load_saves()
+    player = self._get_player(str(ctx.author.id), data)
+    view = MuseumHubView(self, ctx.author.id, ctx.author.display_name)
+    await ctx.send(embed=view.build_home_embed(player), view=view)
 
   @commands.hybrid_command(
       name="start",

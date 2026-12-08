@@ -1,21 +1,25 @@
-"""Generated visual panels for ASTRIX's Discord collection interfaces.
+"""ASTRIX's shared visual language for Discord-generated panels.
 
-The PNG templates are created locally on first use, then reused by the bot.
+Panel files are versioned so deployed instances regenerate assets after a UI update.
 """
 from __future__ import annotations
 
+import math
 import os
 import random
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 _ROOT = os.path.dirname(os.path.dirname(__file__))
 ASSET_DIR = os.path.join(_ROOT, "assets", "ui")
-_SIZE = (1200, 420)
+_SIZE = (1200, 440)
+_ASSET_VERSION = "v3"
 _THEMES = {
-    "profile": ((12, 16, 35), (31, 24, 66), (151, 111, 255), "CURATOR PROFILE", "YOUR MULTIVERSE JOURNEY"),
-    "index": ((9, 20, 35), (17, 48, 70), (77, 205, 226), "MULTIVERSE CODEX", "EXPLORE THE ASTRIX ARCHIVE"),
-    "museum": ((25, 15, 35), (54, 27, 65), (211, 167, 255), "MULTIVERSE MUSEUM", "CURATE • DISPLAY • ASCEND"),
-    "unlock": ((10, 17, 31), (29, 35, 65), (112, 164, 255), "PERSONAL COLLECTION", "TRACK EVERY DISCOVERY"),
+    "profile": ((8, 13, 29), (34, 22, 67), (164, 132, 255), "CURATOR PROFILE", "YOUR MULTIVERSE JOURNEY"),
+    "index": ((7, 18, 31), (12, 55, 70), (79, 213, 226), "MULTIVERSE CODEX", "EXPLORE THE ASTRIX ARCHIVE"),
+    "museum": ((18, 10, 34), (55, 24, 65), (222, 174, 255), "MULTIVERSE MUSEUM", "CURATE  /  DISPLAY  /  ASCEND"),
+    "unlock": ((7, 14, 30), (24, 37, 69), (111, 169, 255), "PERSONAL COLLECTION", "EVERY DISCOVERY HAS A PLACE"),
+    "team": ((8, 17, 31), (18, 47, 67), (93, 220, 190), "TEAM CONFIGURATION", "BUILD YOUR MULTIVERSE LINEUP"),
+    "shop": ((20, 13, 29), (58, 33, 54), (255, 190, 112), "ASTRAL EXCHANGE", "UPGRADE YOUR COLLECTION"),
 }
 
 
@@ -23,6 +27,7 @@ def _font(size: int, bold: bool = False):
     candidates = [
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
         "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
+        "C:/Windows/Fonts/arialbd.ttf" if bold else "C:/Windows/Fonts/arial.ttf",
     ]
     for path in candidates:
         if os.path.isfile(path):
@@ -33,39 +38,51 @@ def _font(size: int, bold: bool = False):
     return ImageFont.load_default()
 
 
+def _build_background(key: str, theme: tuple) -> Image.Image:
+    start, end, accent, title, subtitle = theme
+    image = Image.new("RGB", _SIZE)
+    pixels = image.load()
+    for y in range(_SIZE[1]):
+        for x in range(_SIZE[0]):
+            t = min(1.0, max(0.0, (x / _SIZE[0]) * .66 + (y / _SIZE[1]) * .34))
+            wave = (math.sin((x + y * .7) / 125) + 1) * 1.5
+            pixels[x, y] = tuple(max(0, min(255, int(start[i] * (1-t) + end[i] * t + wave))) for i in range(3))
+
+    # Soft accent bloom, kept behind the typography.
+    glow = Image.new("RGBA", _SIZE, (0, 0, 0, 0))
+    gd = ImageDraw.Draw(glow)
+    gd.ellipse((760, -240, 1390, 390), fill=(*accent, 42))
+    gd.ellipse((900, -100, 1260, 260), fill=(*accent, 24))
+    glow = glow.filter(ImageFilter.GaussianBlur(55))
+    image = Image.alpha_composite(image.convert("RGBA"), glow)
+    draw = ImageDraw.Draw(image, "RGBA")
+
+    # Fine star field and restrained orbital geometry.
+    rng = random.Random(f"astrix-{_ASSET_VERSION}-{key}")
+    for _ in range(115):
+        x, y = rng.randrange(50, 1150), rng.randrange(35, 405)
+        radius = rng.choice((1, 1, 1, 2))
+        draw.ellipse((x-radius, y-radius, x+radius, y+radius), fill=(222, 232, 255, rng.randrange(28, 105)))
+    draw.rounded_rectangle((28, 24, 1172, 416), radius=28, outline=(*accent, 95), width=2)
+    draw.rounded_rectangle((52, 52, 58, 386), radius=3, fill=(*accent, 210))
+    draw.ellipse((915, 40, 1275, 400), outline=(*accent, 60), width=2)
+    draw.ellipse((965, 90, 1225, 350), outline=(*accent, 42), width=2)
+    draw.polygon(((1095, 125), (1165, 220), (1095, 315), (1025, 220)), outline=(*accent, 135), fill=(*accent, 15))
+    draw.ellipse((1084, 209, 1106, 231), fill=(*accent, 220))
+    draw.text((92, 78), "A S T R I X   /   MULTIVERSE ARCHIVE", font=_font(18, True), fill=(*accent, 245))
+    draw.text((90, 126), title, font=_font(43, True), fill=(247, 247, 255, 255))
+    draw.text((94, 190), subtitle, font=_font(19), fill=(191, 202, 226, 255))
+    return image.convert("RGB")
+
+
 def ensure_ui_assets() -> dict[str, str]:
     os.makedirs(ASSET_DIR, exist_ok=True)
     paths = {}
-    for key, (start, end, accent, title, subtitle) in _THEMES.items():
-        path = os.path.join(ASSET_DIR, f"{key}_panel.png")
+    for key, theme in _THEMES.items():
+        path = os.path.join(ASSET_DIR, f"{key}_panel_{_ASSET_VERSION}.png")
         paths[key] = path
-        if os.path.isfile(path):
-            continue
-        image = Image.new("RGB", _SIZE)
-        pixels = image.load()
-        for y in range(_SIZE[1]):
-            for x in range(_SIZE[0]):
-                t = min(1.0, max(0.0, (x / _SIZE[0]) * 0.62 + (y / _SIZE[1]) * 0.38))
-                pixels[x, y] = tuple(int(start[i] * (1 - t) + end[i] * t) for i in range(3))
-        draw = ImageDraw.Draw(image, "RGBA")
-        draw.rounded_rectangle((38, 34, 1162, 386), radius=30, outline=(*accent, 105), width=2)
-        draw.rounded_rectangle((62, 74, 72, 346), radius=5, fill=(*accent, 190))
-        for bounds, alpha in [((-250, -250, 1370, 350), 48), ((835, -190, 1310, 285), 32), ((910, -115, 1240, 215), 25)]:
-            draw.ellipse(bounds, outline=(*accent, alpha), width=3 if alpha == 48 else 2)
-        rng = random.Random(key)
-        for _ in range(95):
-            x, y = rng.randrange(90, 1125), rng.randrange(45, 375)
-            radius = rng.choice((1, 1, 2, 2, 3))
-            draw.ellipse((x-radius, y-radius, x+radius, y+radius), fill=(220, 230, 255, rng.randrange(35, 115)))
-        cx, cy = 1000, 195
-        draw.ellipse((cx-100, cy-100, cx+100, cy+100), outline=(*accent, 95), width=3)
-        draw.ellipse((cx-72, cy-72, cx+72, cy+72), outline=(*accent, 65), width=2)
-        draw.polygon(((cx, cy-60), (cx+48, cy), (cx, cy+60), (cx-48, cy)), outline=(*accent, 200), fill=(*accent, 18))
-        draw.ellipse((cx-12, cy-12, cx+12, cy+12), fill=(*accent, 225))
-        draw.text((112, 105), "A S T R I X   /   ARCHIVE SYSTEM", font=_font(20, True), fill=(*accent, 235))
-        draw.text((108, 145), title, font=_font(48, True), fill=(246, 245, 255, 255))
-        draw.text((112, 218), subtitle, font=_font(21), fill=(186, 194, 220, 255))
-        image.save(path, format="PNG", optimize=True)
+        if not os.path.isfile(path):
+            _build_background(key, theme).save(path, format="PNG", optimize=True)
     return paths
 
 
@@ -81,24 +98,24 @@ def render_panel_image(
     image = Image.open(paths[key]).convert("RGB")
     draw = ImageDraw.Draw(image, "RGBA")
     accent = _THEMES[key][2]
+
+    # Headline and subtitle sit on a translucent glass panel, not over the artwork.
     if headline:
-        text = str(headline)[:58]
-        draw.rounded_rectangle((104, 252, 1090, 290), radius=10, fill=(8, 10, 24, 170))
-        draw.text((116, 258), text, font=_font(23, True), fill=(248, 247, 255, 255))
+        draw.rounded_rectangle((84, 242, 1116, 300), radius=14, fill=(5, 9, 22, 190), outline=(*accent, 90), width=1)
+        draw.text((104, 256), str(headline)[:66], font=_font(23, True), fill=(249, 248, 255, 255))
     if subtitle:
-        draw.text((112, 295), str(subtitle)[:90], font=_font(15), fill=(197, 204, 226, 255))
-    labels = [str(value)[:28] for value in metrics[:4] if value]
+        draw.text((96, 311), str(subtitle)[:104], font=_font(15), fill=(197, 207, 229, 255))
+
+    labels = [str(value)[:30] for value in metrics[:4] if value]
     if labels:
         gap = 12
-        available = 960
-        chip_w = max(150, min(available // len(labels) - gap, 280))
-        x = 112
-        for label in labels:
-            draw.rounded_rectangle((x, 326, x + chip_w, 365), radius=11, fill=(13, 17, 36, 220), outline=(*accent, 170), width=2)
-            draw.text((x + 12, 338), label, font=_font(15, True), fill=(239, 240, 255, 255))
-            x += chip_w + gap
-            if x + chip_w > 1100:
-                break
+        left, right = 94, 1106
+        chip_w = (right - left - gap * (len(labels) - 1)) // len(labels)
+        for index, label in enumerate(labels):
+            x = left + index * (chip_w + gap)
+            draw.rounded_rectangle((x, 354, x + chip_w, 397), radius=12, fill=(8, 13, 29, 225), outline=(*accent, 150), width=1)
+            draw.text((x + 13, 367), label, font=_font(14, True), fill=(241, 243, 255, 255))
+
     if width != image.width:
         height = int(image.height * width / image.width)
         image = image.resize((width, height), Image.Resampling.LANCZOS)

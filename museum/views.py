@@ -3575,3 +3575,189 @@ class CuratorProfileView(discord.ui.View):
     elif selected_entry.get("image_url"):
       embed.set_image(url=selected_entry["image_url"])
     return embed, files
+
+
+class MuseumHubView(discord.ui.View):
+  """Unified entry point for ASTRIX's existing interactive game screens."""
+
+  MENU_OPTIONS = [
+      ("profile", "Curator Profile", "🪪", "Your collection, stats and showcase"),
+      ("index", "Multiverse Index", "📚", "Browse characters, armaments and relics"),
+      ("collection", "My Collection", "🔓", "Owned entries and missing discoveries"),
+      ("pull", "Summon", "🎲", "View rates, pity and summon options"),
+      ("museum", "Museum", "🏛️", "Manage your exhibition and upgrades"),
+      ("shop", "Astral Shop", "🛒", "Browse and manage shop items"),
+      ("team", "Team Builder", "👥", "Arrange your active lineup and equipment"),
+      ("achievements", "Achievements", "🏅", "Milestones and curator titles"),
+  ]
+
+  def __init__(self, cog, user_id: int | str, display_name: str = "Curator"):
+    super().__init__(timeout=900)
+    self.cog = cog
+    self.uid = str(user_id)
+    self.display_name = display_name
+    self._rebuild_controls()
+
+  def _rebuild_controls(self):
+    self.clear_items()
+    options = [
+        discord.SelectOption(label=label, value=key, emoji=emoji, description=desc)
+        for key, label, emoji, desc in self.MENU_OPTIONS
+    ]
+    select = discord.ui.Select(
+        placeholder="Choose an ASTRIX destination...",
+        min_values=1, max_values=1, options=options, row=0,
+    )
+
+    async def _open_destination(interaction: discord.Interaction):
+      if str(interaction.user.id) != self.uid:
+        return await interaction.response.send_message(
+            "Only the curator who opened this menu can use its navigation.",
+            ephemeral=True,
+        )
+      await interaction.response.defer()
+      try:
+        data = self.cog._load_saves()
+        player = self.cog._get_player(self.uid, data)
+        destination = interaction.data.get("values", [""])[0]
+        target_view, embed, files = None, None, []
+
+        if destination == "profile":
+          total = max(1, len(getattr(self.cog, "artifact_pool", {})))
+          completed = list(player.get("completed", []))
+          embed = discord.Embed(
+              title=f"🪪 {interaction.user.display_name} • Curator Profile",
+              description=(
+                  f"🎖️ Title: **{player.get('equipped_title') or 'None'}**\n"
+                  f"💰 Coins: **{int(player.get('coins', 0)):,}** • "
+                  f"💠 Shards: **{int(player.get('astral_shards', player.get('shards', 0))):,}**\n"
+                  f"🏛️ Museum: **Lv.{player.get('museum_lv', 1)}** • "
+                  f"📚 Restored: **{len(completed)}/{total}**"
+              ),
+              color=discord.Color.from_rgb(115, 91, 190),
+          )
+          embed.set_thumbnail(url=interaction.user.display_avatar.url)
+          pool = getattr(self.cog, "artifact_pool", {}) or {}
+          entries = []
+          for name in completed:
+            info = pool.get(name) or {}
+            entries.append({
+                "name": name, "game": info.get("game", "Unknown"),
+                "rarity": info.get("rarity", "Common"),
+                "section": info.get("section", "Entry"),
+                "local_image": info.get("local_image"),
+                "image_url": info.get("image_url"),
+            })
+          target_view = CuratorProfileView(
+              self.cog, self.uid, interaction.user, embed, entries, player
+          )
+
+        elif destination == "index":
+          target_view = MuseumIndexView(self.cog, int(self.uid))
+          embed, files = target_view.build_payload()
+
+        elif destination == "collection":
+          unlocked_chars = self.cog.get_unlocked_characters(player)
+          unlocked_arms = self.cog.get_unlocked_armaments(player)
+          owned = {
+              re.sub(r"[^a-z0-9]", "", str(name).lower())
+              for name in unlocked_chars + unlocked_arms
+          }
+          pool = getattr(self.cog, "artifact_pool", {}) or {}
+          entries = []
+          for item in getattr(self.cog, "index_entries", []):
+            if not isinstance(item, dict) or not item.get("name"):
+              continue
+            name = str(item["name"]).strip()
+            info = pool.get(name) or {}
+            section = str(info.get("section") or item.get("section") or "Characters")
+            entries.append({
+                "name": name, "game": info.get("game") or item.get("game") or "HSR",
+                "section": section,
+                "rarity": info.get("rarity") or item.get("rarity") or "Common",
+                "subtitle": item.get("subtitle") or f"{section} • {name}",
+                "lore": item.get("lore") or "",
+                "local_image": info.get("local_image") or item.get("local_image"),
+                "image_url": info.get("image_url") or item.get("image_url"),
+                "is_unlocked": re.sub(r"[^a-z0-9]", "", name.lower()) in owned,
+            })
+          target_view = UnlockedCollectionView(
+              self.cog, requester_id=self.uid, target_user=interaction.user,
+              entries=entries, unlocked_chars=unlocked_chars,
+              unlocked_arms=unlocked_arms, fragments=player.get("fragments") or {},
+          )
+          embed, files = target_view.build_payload()
+
+        elif destination == "pull":
+          target_view = PullBannerView(self.cog, user_id=int(self.uid))
+          embed, files = target_view.build_payload()
+
+        elif destination == "museum":
+          target_view = MuseumView(
+              self.cog, int(self.uid), player,
+              display_name=interaction.user.display_name,
+          )
+          embed, files = target_view.build_payload(player=player)
+
+        elif destination == "shop":
+          target_view = MuseumShopView(self.cog, int(self.uid), player)
+          embed = target_view.build_embed()
+
+        elif destination == "team":
+          target_view = TeamView(
+              self.cog, int(self.uid), player,
+              display_name=interaction.user.display_name,
+          )
+          embed, files = target_view.build_payload(player=player)
+
+        elif destination == "achievements":
+          target_view = AchievementsView(
+              int(self.uid), player.get("achievements", []),
+              player.get("equipped_title"),
+          )
+          embed = target_view.build_embed()
+
+        if target_view is None or embed is None:
+          raise ValueError("Unknown ASTRIX destination")
+        await interaction.message.edit(
+            content=None, embed=embed, attachments=files, view=target_view
+        )
+      except Exception as exc:
+        await interaction.followup.send(
+            f"Could not open that ASTRIX screen ({type(exc).__name__}). "
+            "Run a menu again and choose another section.",
+            ephemeral=True,
+        )
+
+    select.callback = _open_destination
+    self.add_item(select)
+
+  def build_home_embed(self, player: dict) -> discord.Embed:
+    total = max(1, len(getattr(self.cog, "artifact_pool", {})))
+    completed = len(player.get("completed", []))
+    shard_key = self.cog._shard_key() if hasattr(self.cog, "_shard_key") else "shards"
+    embed = discord.Embed(
+        title="✦ ASTRIX • MULTIVERSE CONTROL CENTER",
+        description=(
+            f"Welcome back, **{self.display_name}**.\n"
+            "Choose a destination from the menu below to open its interactive panel."
+        ),
+        color=discord.Color.from_rgb(88, 104, 190),
+    )
+    embed.add_field(
+        name="💠 Your Resources",
+        value=f"**{int(player.get('coins', 0)):,}** Coins\n**{int(player.get(shard_key, 0)):,}** Astral Shards",
+        inline=True,
+    )
+    embed.add_field(
+        name="📚 Collection Progress",
+        value=f"**{completed}/{total}** restored • **{completed / total * 100:.1f}%**",
+        inline=True,
+    )
+    embed.add_field(
+        name="🏛️ Progression",
+        value=f"Museum **Lv.{player.get('museum_lv', 1)}**\nAchievements **{len(player.get('achievements', []))}**",
+        inline=True,
+    )
+    embed.set_footer(text="ASTRIX • One menu for your entire Multiverse journey")
+    return embed
