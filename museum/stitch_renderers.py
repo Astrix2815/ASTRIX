@@ -120,9 +120,8 @@ def _paste_full_art(canvas, art, box, bottom_align=True):
         return False
 
 
-def render_index_grid(items, title, metrics, page, total_pages, image_resolver,
-                      detail_item=None, detail_resolver=None):
-    """Eight-entry archive with readable side-by-side cards and an optional detail panel."""
+def render_index_grid(items, title, metrics, page, total_pages, image_resolver):
+    """Render the eight-entry archive grid; character details use a separate banner."""
     width, height = 1200, 770
     image = _base(width, height, "ARCHIVE INDEX", "MULTIVERSE CATALOG",
                   "Filter the archive • Choose an entry with the Discord controls below")
