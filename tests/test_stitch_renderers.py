@@ -3,7 +3,7 @@ import unittest
 from PIL import Image
 
 from museum.stitch_renderers import (
-    render_index_grid, render_unlock_grid, render_museum_gallery,
+    render_index_grid, render_index_detail_banner, render_unlock_grid, render_museum_gallery,
     render_team_banner, render_profile_dashboard, _paste_full_art,
 )
 
@@ -29,6 +29,20 @@ class StitchRendererTests(unittest.TestCase):
         self.assertEqual(index.size, (1200, 770))
         self.assertEqual(unlock.size, (1200, 850))
         self.assertEqual(museum.size, (1200, 820))
+
+    def test_index_detail_uses_a_separate_full_resolution_banner(self):
+        detail = render_index_detail_banner(
+            {"name": "Silver Wolf", "game": "HSR", "rarity": "Legendary",
+             "section": "Characters", "lore": "A genius hacker."},
+            lambda item: None,
+        )
+        self.assertEqual(detail.size, (1200, 900))
+        index = render_index_grid(
+            [{"name": "Silver Wolf", "game": "HSR", "rarity": "Legendary"}],
+            "CHARACTERS", ["CATALOG 1"], 0, 1, lambda item: None,
+            detail_item={"name": "Silver Wolf"},
+        )
+        self.assertEqual(index.size, (1200, 770))
 
     def test_full_art_is_contained_without_cropping(self):
         canvas = Image.new("RGBA", (140, 140), (0, 0, 0, 255))
