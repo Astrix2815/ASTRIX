@@ -2435,7 +2435,7 @@ class MuseumIndexView(discord.ui.View):
             f"`{offset:02d}` **{item.get('name', 'Unknown')}**  •  "
             f"{item.get('game', 'HSR')} / {item.get('rarity', 'Common')}"
         )
-      embed.add_field(name="This Page", value="\\n".join(page_lines), inline=False)
+      embed.add_field(name="This Page", value="\n".join(page_lines), inline=False)
     else:
       embed.add_field(name="No entries found", value="Try clearing a filter or changing your search.", inline=False)
 
@@ -3520,7 +3520,7 @@ class UnlockedCollectionView(discord.ui.View):
             f"`{offset:02d}` **{item.get('name', 'Unknown')}**  •  "
             f"{item.get('game', 'HSR')} / {item.get('rarity', 'Common')}  —  {state}"
         )
-      embed.add_field(name="Collection Entries", value="\\n".join(page_lines), inline=False)
+      embed.add_field(name="Collection Entries", value="\n".join(page_lines), inline=False)
     else:
       embed.add_field(name="No matching entries", value="Try another status, game, or search filter.", inline=False)
 
