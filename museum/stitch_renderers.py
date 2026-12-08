@@ -126,16 +126,16 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver):
 
 
 def render_unlock_grid(items, title, metrics, page, total_pages, image_resolver):
-    """Three-column ownership cards with a strong owned/locked state."""
-    width, height = 1200, 650
+    """Two-column ownership cards with a strong owned/locked state."""
+    width, height = 1200, 900
     image = _base(width, height, "PERSONAL COLLECTION", title,
                   "Your roster at a glance • Ownership state is always visible")
     draw = ImageDraw.Draw(image)
     _metric_strip(draw, metrics, width, 150)
-    left, gap, card_w, card_h, top = 38, 14, 365, 420, 208
+    left, gap, card_w, card_h, top = 38, 16, 554, 314, 208
     for i in range(4):
-        x = left + (i % 3)*(card_w+gap)
-        y = top + (i // 3)*(card_h+14)
+        x = left + (i % 2)*(card_w+gap)
+        y = top + (i // 2)*(card_h+14)
         item = items[i] if i < len(items) else None
         if not item:
             continue
@@ -144,25 +144,30 @@ def render_unlock_grid(items, title, metrics, page, total_pages, image_resolver)
         owned = bool(item.get("is_unlocked"))
         draw.rounded_rectangle((x, y, x+card_w, y+card_h), radius=18,
                                fill=ui.SURFACE_CARD, outline=accent, width=2)
-        art_box = (x+12, y+12, x+card_w-12, y+270)
+        art_box = (x+12, y+12, x+188, y+card_h-12)
         if not _paste_art(image, image_resolver(item), art_box):
             draw.rounded_rectangle(art_box, radius=12, fill=ui.SURFACE_SLOT)
-            _text(draw, (x+135, y+125), "NO ARTWORK", 14, ui.ON_SUBTLE, True, True)
-        name_font = _font(20, True)
-        name = _fit_text(draw, item.get("name", "Unknown"), name_font, card_w-28, 42)
-        _text(draw, (x+16, y+282), name, 20, ui.ON_SURFACE, True)
-        _text(draw, (x+16, y+314),
+            _text(draw, (x+48, y+145), "NO ARTWORK", 13, ui.ON_SUBTLE, True, True)
+        text_x = x+208
+        name_font = _font(23, True)
+        name = _fit_text(draw, item.get("name", "Unknown"), name_font, 320, 42)
+        _text(draw, (text_x, y+34), name, 23, ui.ON_SURFACE, True)
+        _text(draw, (text_x, y+82),
               f"{str(item.get('game') or 'HSR').upper()}  •  {rarity.upper()}",
-              14, accent, True, True)
+              15, accent, True, True)
+        section = _fit_text(draw, item.get("section") or item.get("subtitle") or "Collection entry",
+                            _font(15), 310, 38)
+        _text(draw, (text_x, y+122), section, 15, ui.ON_MUTED)
         status_color = ui.SUCCESS if owned else ui.ON_MUTED
         status = "✓  OWNED" if owned else "◈  NOT DISCOVERED"
-        draw.rounded_rectangle((x+14, y+354, x+card_w-14, y+398), radius=10,
+        draw.rounded_rectangle((text_x, y+194, x+card_w-16, y+250), radius=10,
                                fill=ui.SURFACE_ELEVATED, outline=status_color, width=2)
-        _text(draw, (x+28, y+365), status, 15, status_color, True, True)
+        _text(draw, (text_x+14, y+211), status, 16, status_color, True, True)
+        _text(draw, (text_x, y+276), f"ENTRY  {page*4+i+1:02d}", 12,
+              ui.ON_SUBTLE, True, True)
     _text(draw, (width-190, height-42), f"PAGE  {page+1}/{total_pages}", 14,
           ui.SECONDARY, True, True)
     return image.convert("RGB")
-
 
 def render_museum_gallery(player, names, page, max_slots, synergy, pool, image_resolver):
     """Two-column exhibition layout with large artwork and display-state chips."""
