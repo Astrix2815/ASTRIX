@@ -1,3 +1,5 @@
+import asyncio
+import difflib
 import importlib
 import os
 import platform
@@ -6,10 +8,11 @@ import secrets
 import sys
 import time
 import traceback
+from datetime import datetime, timedelta, timezone
 from aiohttp import web
 import discord
 from discord import app_commands
-from discord.ext import commands
+from discord.ext import commands, tasks
 
 _raw_owner = (os.getenv("OWNER_ID") or os.getenv("BOT_OWNER_ID") or "0").strip()
 OWNER_ID = int(_raw_owner) if _raw_owner.isdigit() else 0
@@ -167,6 +170,7 @@ class AstrixBot(commands.Bot):
 
 
 bot = AstrixBot()
+_feedback_lock = asyncio.Lock()
 
 
 @bot.before_invoke
@@ -735,302 +739,473 @@ async def sync_tree_cmd(ctx: commands.Context):
   await ctx.send(f"✅ Synced **{len(synced)}** slash commands.", delete_after=8)
 
 
-class HelpMenuView(discord.ui.View):
+def _feedback_category(raw: str) -> str | None:
+  key = re.sub(r"[^a-z]", "", (raw or "").lower())
+  aliases = {
+      "featurerequest": "Feature Request", "feature": "Feature Request",
+      "suggestion": "Feature Request", "balancechange": "Balance Change",
+      "balance": "Balance Change", "bugreport": "Bug Report",
+      "bug": "Bug Report", "uiux": "UI/UX", "ux": "UI/UX",
+      "ui": "UI/UX", "other": "Other",
+  }
+  return aliases.get(key)
 
+
+def _feedback_normalize(value: str) -> str:
+  return re.sub(r"[^a-z0-9]", "", (value or "").lower())
+
+
+def _feedback_find_duplicate(records: list[dict], category: str, title: str, details: str) -> dict | None:
+  title_key = _feedback_normalize(title)
+  body_key = _feedback_normalize(title + " " + details)
+  for record in reversed(records):
+    if not isinstance(record, dict) or record.get("category") != category or record.get("duplicate_of"):
+      continue
+    old_title = _feedback_normalize(str(record.get("title") or ""))
+    old_body = _feedback_normalize(str(record.get("title") or "") + " " + str(record.get("details") or ""))
+    title_ratio = difflib.SequenceMatcher(None, title_key, old_title).ratio()
+    body_ratio = difflib.SequenceMatcher(None, body_key, old_body).ratio()
+    if (len(title_key) >= 12 and title_ratio >= 0.90) or body_ratio >= 0.94:
+      return record
+  return None
+
+
+def _parse_feedback_time(value) -> datetime | None:
+  if not value:
+    return None
+  try:
+    parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    return parsed.replace(tzinfo=timezone.utc) if parsed.tzinfo is None else parsed
+  except (TypeError, ValueError):
+    return None
+
+
+class SuggestionModal(discord.ui.Modal):
+  def __init__(self, source_url: str | None = None):
+    super().__init__(title="ASTRIX • Suggestions & Feedback", timeout=300)
+    self.source_url = source_url
+    self.category = discord.ui.TextInput(
+        label="Category",
+        placeholder="Feature Request / Balance Change / Bug Report / UI/UX / Other",
+        max_length=32,
+    )
+    self.title_input = discord.ui.TextInput(
+        label="Short title", placeholder="A clear one-line summary", max_length=90
+    )
+    self.details = discord.ui.TextInput(
+        label="Describe your idea or issue",
+        style=discord.TextStyle.paragraph,
+        placeholder="What should change? Why would it improve ASTRIX?",
+        max_length=1500,
+    )
+    self.game = discord.ui.TextInput(
+        label="Related game or feature (optional)",
+        placeholder="e.g. Museum, Team, HSR, Pull system",
+        required=False,
+        max_length=60,
+    )
+    for item in (self.category, self.title_input, self.details, self.game):
+      self.add_item(item)
+
+  async def on_submit(self, interaction: discord.Interaction):
+    category = _feedback_category(self.category.value)
+    if category is None:
+      return await interaction.response.send_message(
+          "Please use: Feature Request, Balance Change, Bug Report, UI/UX, or Other.",
+          ephemeral=True,
+      )
+    title = " ".join(self.title_input.value.split())
+    details = self.details.value.strip()
+    if len(title) < 4 or len(details) < 12:
+      return await interaction.response.send_message(
+          "Please provide a title (at least 4 characters) and more detail (at least 12 characters).",
+          ephemeral=True,
+      )
+
+    await interaction.response.defer(ephemeral=True, thinking=True)
+    async with _feedback_lock:
+      cog = bot.get_cog("MuseumGame")
+      if cog is None:
+        return await interaction.followup.send(
+            "The feedback system is temporarily unavailable. Please try again later.",
+            ephemeral=True,
+        )
+      data = cog._load_saves()
+      records = data.get("_suggestions", [])
+      if not isinstance(records, list):
+        records = []
+      now = datetime.now(timezone.utc)
+      recent = []
+      for item in records[-30:]:
+        created = _parse_feedback_time(item.get("created_at")) if isinstance(item, dict) else None
+        if (isinstance(item, dict) and str(item.get("user_id")) == str(interaction.user.id)
+            and created is not None and (now - created).total_seconds() < 120):
+          recent.append(item)
+      if recent:
+        return await interaction.followup.send(
+            "Please wait two minutes before submitting another suggestion.",
+            ephemeral=True,
+        )
+
+      duplicate = _feedback_find_duplicate(records, category, title, details)
+      suggestion_id = secrets.token_hex(3).upper()
+      record = {
+          "id": suggestion_id,
+          "category": category,
+          "title": title,
+          "details": details,
+          "game": self.game.value.strip(),
+          "user_id": str(interaction.user.id),
+          "username": str(interaction.user),
+          "guild_id": str(interaction.guild_id) if interaction.guild_id else None,
+          "channel_id": str(interaction.channel_id) if interaction.channel_id else None,
+          "source_url": self.source_url,
+          "created_at": now.isoformat(),
+          "status": "open",
+          "duplicate_of": duplicate.get("id") if duplicate else None,
+      }
+      records.append(record)
+      if duplicate:
+        duplicate["duplicate_count"] = int(duplicate.get("duplicate_count", 0)) + 1
+      data["_suggestions"] = records[-1500:]
+      await cog._save_data(data)
+
+    if duplicate:
+      confirmation = (
+          f"Thanks! Your feedback #{suggestion_id} was saved and linked to "
+          f"similar suggestion #{duplicate['id']}. This helps us see how many "
+          "players want the same change."
+      )
+    else:
+      confirmation = (
+          f"Thanks! Your feedback #{suggestion_id} has been saved for review. "
+          "Your submission is private."
+      )
+    await interaction.followup.send(confirmation, ephemeral=True)
+
+
+def _build_feedback_digest(records: list[dict], since: datetime | None) -> str:
+  pending = []
+  for item in records:
+    if not isinstance(item, dict):
+      continue
+    created = _parse_feedback_time(item.get("created_at"))
+    if created is not None and (since is None or created > since):
+      pending.append(item)
+  if not pending:
+    return ""
+
+  by_id = {str(item.get("id")): item for item in records
+           if isinstance(item, dict) and item.get("id")}
+  category_counts: dict[str, int] = {}
+  duplicate_counts: dict[str, int] = {}
+  for item in pending:
+    category = str(item.get("category") or "Other")
+    category_counts[category] = category_counts.get(category, 0) + 1
+    if item.get("duplicate_of"):
+      root_id = str(item["duplicate_of"])
+      duplicate_counts[root_id] = duplicate_counts.get(root_id, 0) + 1
+
+  lines = ["## ASTRIX • Feedback digest", f"New submissions: {len(pending)}", "", "**By category**"]
+  for category, count in sorted(category_counts.items(), key=lambda pair: (-pair[1], pair[0])):
+    lines.append(f"• {category}: {count}")
+
+  roots: dict[str, dict] = {}
+  for item in pending:
+    root_id = str(item.get("duplicate_of") or item.get("id") or "")
+    root = by_id.get(root_id, item)
+    if root_id:
+      roots[root_id] = root
+
+  lines.extend(["", "**Suggestions to review**"])
+  for root_id, item in list(roots.items())[:12]:
+    similar = duplicate_counts.get(root_id, 0) + int(item.get("duplicate_count", 0))
+    title = str(item.get("title") or "Untitled")[:100]
+    category = str(item.get("category") or "Other")
+    game = str(item.get("game") or "General")
+    details = " ".join(str(item.get("details") or "").split())[:220]
+    user_id = str(item.get("user_id") or "")
+    lines.append(f"**#{root_id} · {category} · {game}** — {title}")
+    if similar:
+      lines.append(f"Similar submissions: {similar}")
+    lines.append(details)
+    if user_id:
+      lines.append(f"Submitted by user ID: {user_id}")
+    if item.get("source_url"):
+      lines.append(str(item["source_url"]))
+    lines.append("")
+
+  content = "\n".join(lines).strip()
+  if len(content) > 1850:
+    content = content[:1800].rsplit("\n", 1)[0] + "\n\n…More feedback is stored in ASTRIX."
+  return content
+
+
+async def _deliver_feedback_digest(force: bool = False) -> bool:
+  if not OWNER_ID:
+    return False
+  async with _feedback_lock:
+    cog = bot.get_cog("MuseumGame")
+    if cog is None:
+      return False
+    data = cog._load_saves()
+    records = data.get("_suggestions", [])
+    if not isinstance(records, list) or not records:
+      return False
+    now = datetime.now(timezone.utc)
+    last_digest = _parse_feedback_time(data.get("_feedback_digest_at"))
+    if not force:
+      if last_digest is not None:
+        if now - last_digest < timedelta(days=7):
+          return False
+      else:
+        first_submission = min(
+            (stamp for item in records if isinstance(item, dict)
+             for stamp in [_parse_feedback_time(item.get("created_at"))] if stamp is not None),
+            default=None,
+        )
+        if first_submission is None or now - first_submission < timedelta(days=7):
+          return False
+
+    report = _build_feedback_digest(records, last_digest)
+    if not report:
+      return False
+    try:
+      owner = bot.get_user(OWNER_ID) or await bot.fetch_user(OWNER_ID)
+      await owner.send(report, allowed_mentions=discord.AllowedMentions.none())
+    except (discord.Forbidden, discord.HTTPException, discord.NotFound) as exc:
+      print(f"[ASTRIX] Feedback digest DM failed: {exc}")
+      return False
+    data["_feedback_digest_at"] = now.isoformat()
+    await cog._save_data(data)
+    return True
+
+
+@tasks.loop(hours=24)
+async def feedback_digest_scheduler():
+  await _deliver_feedback_digest()
+
+
+@feedback_digest_scheduler.before_loop
+async def _before_feedback_digest():
+  await bot.wait_until_ready()
+
+
+class HelpMenuView(discord.ui.View):
   def __init__(self, uid: str):
     super().__init__(timeout=600)
     self.uid = uid
-    self.mode = "overview"
+    self.mode = "home"
+    self._sync_controls()
+
+  def _sync_controls(self):
+    for item in self.children:
+      if isinstance(item, discord.ui.Button):
+        if item.custom_id == "astrix_help_home":
+          item.disabled = self.mode == "home"
+        elif item.custom_id == "astrix_help_feedback":
+          item.disabled = self.mode != "suggestions"
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
     if str(interaction.user.id) != self.uid:
       await interaction.response.send_message(
-          "❌ Run `a help` or `/help` to open your own help menu.",
-          ephemeral=True,
+          "Run a help command to open your own Help Center.", ephemeral=True
       )
       return False
     return True
 
   def build_embed(self) -> discord.Embed:
-    if self.mode == "lookups":
+    if self.mode == "build":
       embed = discord.Embed(
-          title="🔎 ASTRIX — Character Lookup Commands",
-          description=(
-              "Use prefix **`a <cmd> <name>`** or slash **`/<cmd> <name>`**."
-          ),
-          color=discord.Color.from_rgb(0, 168, 255),
+          title="🔎 Build Guide",
+          description="Find a character build by game. Use a game command followed by a character name.",
+          color=discord.Color.from_rgb(74, 144, 226),
       )
       embed.add_field(
-          name="🎮 Supported Games",
+          name="🎮 Supported games",
           value=(
-              "• `a hsr <name>` / `/hsr` — Honkai: Star Rail\n"
-              "• `a gi <name>` / `/gi` — Genshin Impact\n"
-              "• `a wuwa <name>` / `/wuwa` — Wuthering Waves\n"
-              "• `a zzz <name>` / `/zzz` — Zenless Zone Zero\n"
-              "• `a ae <name>` / `/ae` — Arknights: Endfield"
+              "• a hsr <name> — Honkai: Star Rail\n"
+              "• a gi <name> — Genshin Impact\n"
+              "• a wuwa <name> — Wuthering Waves\n"
+              "• a zzz <name> — Zenless Zone Zero\n"
+              "• a ae <name> — Arknights: Endfield"
           ),
           inline=False,
       )
       embed.add_field(
-          name="💡 Roster & Search Tips",
+          name="⌕ Search tips",
           value=(
-              "• Run `a <game>` (without a name) to browse the paginated"
-              " character roster.\n"
-              "• Name matching is case-insensitive and ignores spaces/symbols"
-              " (e.g., `sw999`, `danhengil`, `furina`)."
+              "Run a game command without a name to browse its character roster. "
+              "Search ignores case, spaces and most symbols. Examples: sw999, "
+              "danhengil, furina."
           ),
           inline=False,
       )
-      return embed
-
-    if self.mode == "guide":
-      embed = discord.Embed(
-          title="📖 ASTRIX Museum — How to Play & Command Order",
-          description=(
-              "Follow this step-by-step loop to grow your Museum, boost passive"
-              " Coin income, and unlock rare characters/relics:"
-          ),
-          color=discord.Color.teal(),
-      )
-      embed.add_field(
-          name="1️⃣ Step 1: Initialize & Claim Freebies (First Time / Daily)",
-          value=(
-              "• Run `a start` once to create your profile & claim your"
-              " **Starter Gift**.\n"
-              "• Run `a daily` every 24h (keeps your streak bonus) and `a vote`"
-              " every 12h for free Coins, Astral Shards & Supply Crates.\n"
-              "• Check `a q` (`a q claim`) to finish & claim quick Daily"
-              " Quests."
-          ),
-          inline=False,
-      )
-      embed.add_field(
-          name="2️⃣ Step 2: Start AFK Expedition (`a dig` -> `a claim`)",
-          value=(
-              "• Run `a dig` (alias `a exc`) to dispatch an expedition for up to **24h**.\n"
-              "• Run `a claim` (alias `a collect`) to collect Coins, fragments and Geode Stones.\n"
-              "• After claiming, your crew rests for **12h** before the next dig; check `a cd`."
-          ),
-          inline=False,
-      )
-      embed.add_field(
-          name="3️⃣ Step 3: Display Relics & Build Synergy (`a museum`)",
-          value=(
-              "• Collecting **3/3 fragments** automatically restores a relic"
-              " (check `a inv`, `a unlock` / `a u`, or `a progress` / `a"
-              " pro`).\n"
-              "• Open `a museum` and click **✨ Auto Curate** (or `a museum"
-              " auto`) to place your highest-rarity relics onto pedestals.\n"
-              "• Toggle Auto-Upgrade with `a shop toggle auto_upgrade`; other toggleable passes use the same syntax.\n"
-              "• Mix relics from different games to trigger **Multiverse"
-              " Synergy** (**x1.25** for 2 games, **x1.50** for 3+ games) and"
-              " click **⬆️ Upgrade (+1 Lv)** when you have enough Coins.\n"
-          ),
-          inline=False,
-      )
-      embed.add_field(
-          name="4️⃣ Step 4: Equip Your 4-Character Team & Armaments (`a team`)",
-          value=(
-              "• Open `a team` (or use `a team set <1-4> <character>`) to"
-              " pick a slot and assign unlocked characters with live banner"
-              " & buff previews.\n"
-              "• Use the armament dropdown in `a team` or `a team equip"
-              " <character> | <armament>` to equip unlocked weapons/cones &"
-              " check loadout status; use `a team unequip <character>` or `a"
-              " team clear` when needed."
-          ),
-          inline=False,
-      )
-      embed.add_field(
-          name="5️⃣ Step 5: Pull Crates, Crack Geodes & Shop Upgrades",
-          value=(
-              "• Use `a pull 10` (default Coins), `a pull 50 shards`, or `a pull 50 coins`; `a summon` is an alias. Results sort Mythic → Common and support Game/Tier filters.\n"
-              "• Check `a event` for active **Geode Surges**, then run `a crack"
-              " rough` / `astral` / `primordial` to appraise Geode Stones.\n"
-              "• Visit `a shop` to buy permanent passes/buffs (`auto_curate`,"
-              " `afk_radar`, `fissure_beacon`, etc.) and `a ach` + `a title"
-              " <name>` to equip stat-boosting Titles."
-          ),
-          inline=False,
-      )
-      embed.set_footer(
-          text=(
-              "Recommended Routine: a daily -> a q claim -> a claim -> a dig ->"
-              " a museum -> a team"
-          )
-      )
+      embed.set_footer(text="ASTRIX • Build Database")
       return embed
 
     if self.mode == "museum":
       embed = discord.Embed(
-          title="🏛️ ASTRIX — Multiverse Museum & Archaeological Gacha",
-          description=(
-              "Excavate relics from expeditions (`a dig` -> `a claim`), collect"
-              " 3/3 fragments to restore relics, display them in your Museum"
-              " for multi-game Synergy (**x1.25** for 2 games, **x1.50** for"
-              " 3+ games), equip team characters & armaments, roll crates with"
-              " Coins or Astral Shards, and crack **Ancient Geode Stones**."
-          ),
-          color=discord.Color.gold(),
+          title="🏛️ Museum Guide",
+          description="Explore, excavate, restore relics, curate your collection and build a team across the multiverse.",
+          color=discord.Color.from_rgb(194, 151, 65),
       )
       embed.add_field(
-          name="🧭 Core Loop & Collection",
+          name="① Start your journey",
           value=(
-              "• `a profile` / `a p` / `/profile` — View your Curator Profile,"
-              " stats, team & Geodes\n"
-              "• `a unlock` / `a u` / `/unlock` — View unlocked characters &"
-              " weapons and shard progress\n"
-              "• `a start` / `/start` — Create profile & claim Starter Gift\n"
-              "• `a dig` / `a exc` / `/dig` — Start an expedition (up to 24h AFK)\n"
-              "• `a claim` / `a collect` / `/claim` — Collect Coins, fragments & Geode"
-              " stones\n"
-              "• `a museum` / `a m` / `/museum` — **Auto Curate**, **Upgrade (+1 Lv)**"
-              " & manage displays\n"
-              "• `a team` / `/team` — Interactive slot/character/armament"
-              " selector & banner (`set` / `equip` / `unequip` / `clear`)\n"
-              "• `a team equip <char> | <arm>` / `a team unequip <char>` —"
-              " Equip or remove an unlocked Armament\n"
-              "• `a shop` / `a store` / `/shop` — Buy, toggle ON/OFF or use items"
-              " items (`fissure_beacon` has 6h cooldown)\n"
-              "• `a index` / `a dex` / `/index` — Filter by tab/game/tier, search"
-              " by name & inspect details\n"
-              "• `a progress` / `a pro` / `/progress` — Track restoration"
-              " progress\n"
-              "• `a inv` / `/inventory` — View fragments, Geodes & unlocked"
-              " items"
+              "a start — Create your profile and claim the Starter Gift\n"
+              "a daily — Claim daily Coins and maintain your streak\n"
+              "a q → a q claim — View and claim Daily Quests\n"
+              "a profile / a p — View your Curator Profile"
           ),
           inline=False,
       )
       embed.add_field(
-          name="🪨 Pulls, Archaeological Events & Geode Stones",
+          name="② Expeditions & collection",
           value=(
-              "• `a pull [count] [coins|shards]` / `a summon` / `/pull` — Pull using **Coins** or"
-              " **Astral Shards**, then filter by Game/Tier & toggle **View"
-              " Detail**\n"
-              "• `a event` / `a ev` / `/event` — Check active Server Geode Event &"
-              " crack open **Rough / Astral / Primordial Geodes**\n"
-              "• `a crack [rough|astral|primordial] [1|5]` / `/crack` —"
-              " Appraise & crack Ancient Geode Stones for instant relics"
+              "a dig / a exc — Send your crew on an expedition (up to 24h)\n"
+              "a claim / a collect — Collect Coins, fragments and Geode Stones\n"
+              "After claiming, your crew has a 12h recovery period; check a cd\n"
+              "Collect 3/3 fragments to restore an entry; check a inv, a unlock or a progress"
           ),
           inline=False,
       )
       embed.add_field(
-          name="🏅 Quests, Titles, Rankings & Utilities",
+          name="③ Museum, team & upgrades",
           value=(
-              "• `a q` / `a quests` / `/quest` (`a q claim`) — View & claim"
-              " Daily Quests\n"
-              "• `a achievements` / `a ach` / `a titles` — Unlock milestones &"
-              " equip Titles for Luck/Coin buffs\n"
-              "• `a title <name>` — Equip an unlocked Title\n"
-              "• `a top` / `a lb` — View server Coins, Collection & Income"
-              " leaderboards\n"
-              "• `a bal` / `/balance` — Check Coins, Astral Shards, Title,"
-              " Geodes & cooldowns\n"
-              "• `a cooldowns` / `a cd` / `/cooldowns` — View active events &"
-              " cooldown timers\n"
-              "• `a daily` / `/daily` — Claim daily rewards & streak bonus\n"
-              "• `a vote` / `/vote` — Vote & claim rewards (12h cooldown)\n"
-              "• `a alias` (`set` / `del` / `list`) — Custom server command"
-              " shortcuts"
+              "a museum / a m — Curate displays and upgrade your Museum\n"
+              "Use Auto Curate to place your highest-rarity relics automatically\n"
+              "Display relics from 2 games for x1.25 synergy, or 3+ games for x1.50\n"
+              "a team — Set up four character slots and equip unlocked armaments\n"
+              "a shop / a store — Buy and toggle permanent passes and buffs"
           ),
           inline=False,
       )
+      embed.add_field(
+          name="④ Pulls, Geodes & progression",
+          value=(
+              "a pull 10 — Pull with Coins; use a pull 50 shards for Astral Shards\n"
+              "a crack rough / astral / primordial — Appraise Geode Stones\n"
+              "a event / a ev — Check active Geode events\n"
+              "a ach and a title <name> — Unlock and equip achievement titles\n"
+              "a top / a lb — View leaderboards • a bal — Check balances"
+          ),
+          inline=False,
+      )
+      embed.add_field(
+          name="⌘ More commands",
+          value="a index / a dex • a progress / a pro • a inv • a cooldowns / a cd • a vote • a alias",
+          inline=False,
+      )
+      embed.set_footer(text="Recommended loop: start → dig → claim → curate → team → pull")
+      return embed
+
+    if self.mode == "suggestions":
+      embed = discord.Embed(
+          title="💡 Suggestions & Feedback",
+          description="Help shape ASTRIX. Send feature ideas, balance feedback, bug reports or interface improvements. Submissions are private and reviewed by the owner.",
+          color=discord.Color.from_rgb(74, 176, 132),
+      )
+      embed.add_field(
+          name="What can you send?",
+          value=(
+              "✨ Feature Request — New systems or quality-of-life ideas\n"
+              "⚖️ Balance Change — Economy, rates, rewards or progression\n"
+              "🐛 Bug Report — Something broken or behaving incorrectly\n"
+              "🎨 UI/UX — Layout, readability and interaction improvements\n"
+              "💬 Other — Anything else that could improve ASTRIX"
+          ),
+          inline=False,
+      )
+      embed.add_field(
+          name="How it works",
+          value="Press Send Suggestion and include a clear title and details. Similar submissions are grouped so the owner can see which ideas matter to multiple players. A weekly digest is sent privately to the owner.",
+          inline=False,
+      )
+      embed.set_footer(text="ASTRIX • Community feedback")
       return embed
 
     embed = discord.Embed(
-        title="✨ ASTRIX — Command Guide",
-        description=(
-            "Choose a category below to view **Character Lookups**, **Museum"
-            " Commands**, or a step-by-step **How to Play** guide."
-        ),
-        color=discord.Color.green(),
+        title="✦ ASTRIX  |  Help Center",
+        description="Everything you need to explore ASTRIX, improve your builds and help shape the next updates.\n\nChoose a section below to get started.",
+        color=discord.Color.from_rgb(105, 115, 220),
     )
     embed.add_field(
-        name="🔎 Character Lookups",
-        value="`a hsr` • `a gi` • `a wuwa` • `a zzz` • `a ae`",
+        name="🔎  Build Guide",
+        value="Character build lookup across supported games, with searchable rosters.",
         inline=False,
     )
     embed.add_field(
-        name="🏛️ Multiverse Museum, Pulls & Archaeological Events",
-        value=(
-            "`a profile` (`a p`) • `a unlock` (`a u`) • `a start` • `a dig`"
-            " • `a claim` • `a museum` • `a team` (`equip` / `unequip`) • `a"
-            " shop` • `a pull` (`shards`) • `a event`\n`a crack` • `a"
-            " index` • `a progress` (`a pro`) • `a inv` • `a q` • `a ach`"
-            " • `a title` • `a top` • `a bal` • `a cd` • `a daily` • `a"
-            " vote` • `a alias`"
-        ),
+        name="🏛️  Museum Guide",
+        value="How to play, collect relics, manage your Museum, build teams and progress.",
         inline=False,
     )
     embed.add_field(
-        name="📖 Quick Start Order",
-        value=(
-            "`a start` ➡️ `a dig` ➡️ *(wait)* ➡️ `a claim` ➡️ `a museum` ➡️ `a"
-            " team` (`equip`) ➡️ `a pull` / `a crack` ➡️ `a q claim`\nClick"
-            " **How to Play** below for the full gameplay loop."
-        ),
+        name="💡  Suggestions & Feedback",
+        value="Share ideas, report bugs and help improve ASTRIX.",
         inline=False,
     )
+    embed.set_footer(text="ASTRIX • Use the buttons below to navigate")
     return embed
 
-  @discord.ui.button(
-      label="Overview", style=discord.ButtonStyle.secondary, emoji="📋", row=0
-  )
-  async def btn_overview(
-      self, interaction: discord.Interaction, button: discord.ui.Button
-  ):
+  @discord.ui.button(label="Build Guide", emoji="🔎", style=discord.ButtonStyle.primary, row=0, custom_id="astrix_help_build")
+  async def btn_build(self, interaction: discord.Interaction, button: discord.ui.Button):
     if not await self._check_owner(interaction):
       return
-    self.mode = "overview"
+    self.mode = "build"
+    self._sync_controls()
     await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
-  @discord.ui.button(
-      label="How to Play",
-      style=discord.ButtonStyle.primary,
-      emoji="📖",
-      row=0,
-  )
-  async def btn_guide(
-      self, interaction: discord.Interaction, button: discord.ui.Button
-  ):
-    if not await self._check_owner(interaction):
-      return
-    self.mode = "guide"
-    await interaction.response.edit_message(embed=self.build_embed(), view=self)
-
-  @discord.ui.button(
-      label="Character Lookups",
-      style=discord.ButtonStyle.primary,
-      emoji="🔎",
-      row=0,
-  )
-  async def btn_lookups(
-      self, interaction: discord.Interaction, button: discord.ui.Button
-  ):
-    if not await self._check_owner(interaction):
-      return
-    self.mode = "lookups"
-    await interaction.response.edit_message(embed=self.build_embed(), view=self)
-
-  @discord.ui.button(
-      label="Museum & Events",
-      style=discord.ButtonStyle.success,
-      emoji="🏛️",
-      row=0,
-  )
-  async def btn_museum(
-      self, interaction: discord.Interaction, button: discord.ui.Button
-  ):
+  @discord.ui.button(label="Museum Guide", emoji="🏛️", style=discord.ButtonStyle.primary, row=0, custom_id="astrix_help_museum")
+  async def btn_museum(self, interaction: discord.Interaction, button: discord.ui.Button):
     if not await self._check_owner(interaction):
       return
     self.mode = "museum"
+    self._sync_controls()
     await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
-@bot.hybrid_command(name="help", description="Show ASTRIX commands and guide")
+  @discord.ui.button(label="Suggestions", emoji="💡", style=discord.ButtonStyle.success, row=0, custom_id="astrix_help_suggestions")
+  async def btn_suggestions(self, interaction: discord.Interaction, button: discord.ui.Button):
+    if not await self._check_owner(interaction):
+      return
+    self.mode = "suggestions"
+    self._sync_controls()
+    await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+  @discord.ui.button(label="Home", emoji="⌂", style=discord.ButtonStyle.secondary, row=1, custom_id="astrix_help_home")
+  async def btn_home(self, interaction: discord.Interaction, button: discord.ui.Button):
+    if not await self._check_owner(interaction):
+      return
+    self.mode = "home"
+    self._sync_controls()
+    await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+  @discord.ui.button(label="Send Suggestion", emoji="✍️", style=discord.ButtonStyle.success, row=1, custom_id="astrix_help_feedback")
+  async def btn_feedback(self, interaction: discord.Interaction, button: discord.ui.Button):
+    if not await self._check_owner(interaction):
+      return
+    if self.mode != "suggestions":
+      return await interaction.response.send_message("Open Suggestions first to submit feedback.", ephemeral=True)
+    source_url = interaction.message.jump_url if interaction.message else None
+    await interaction.response.send_modal(SuggestionModal(source_url))
+
+
+@bot.hybrid_command(name="help", description="Open the ASTRIX Help Center")
 async def help_cmd(ctx: commands.Context):
   view = HelpMenuView(str(ctx.author.id))
   await ctx.send(embed=view.build_embed(), view=view)
 
+
+@bot.command(name="feedback_digest", hidden=True)
+@commands.dm_only()
+async def feedback_digest_cmd(ctx: commands.Context):
+  if not await _is_bot_owner(ctx.author):
+    return
+  sent = await _deliver_feedback_digest(force=True)
+  if sent:
+    await ctx.send("Feedback digest sent to your DMs.")
+  else:
+    await ctx.send("No new feedback to summarize, or the feedback store is unavailable.")
 
 @bot.command(name="admin_instance", aliases=["instance"], hidden=True)
 async def instance_cmd(ctx: commands.Context):
@@ -1073,6 +1248,8 @@ async def on_ready():
       f"[ASTRIX] Logged in as {bot.user} (ID: {bot.user.id}) • instance"
       f" {INSTANCE_ID} • host {platform.node()} • pid {os.getpid()}"
   )
+  if not feedback_digest_scheduler.is_running():
+    feedback_digest_scheduler.start()
 
 
 @bot.event
