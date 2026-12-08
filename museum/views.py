@@ -3391,6 +3391,7 @@ class CuratorProfileView(discord.ui.View):
             name, str(info.get("game") or "HSR")
         ),
         tab=tab or self.active_tab,
+        image_loader=_open_entry_art,
     )
     return _stitch_renderers.to_png_bytes(image)
 
