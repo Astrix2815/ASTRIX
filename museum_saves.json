@@ -1,14 +1,14 @@
 {
   "918815309547307009": {
-    "coins": 54659157,
+    "coins": 54659527,
     "museum_lv": 100,
     "dig_lv": 100,
     "dig_start": "2026-12-07T22:43:38.016414",
     "expedition_end": "2026-12-07T22:43:38.016414",
     "started": true,
-    "last_daily": "2026-12-07",
-    "daily_streak": 2,
-    "streak": 2,
+    "last_daily": "2026-12-08",
+    "daily_streak": 3,
+    "streak": 3,
     "last_vote": "2026-12-04T12:07:39.969624",
     "last_income_claim": "2026-12-04T12:07:39.969624",
     "fragments": {},
@@ -1438,18 +1438,18 @@
       "fissure_beacon": 10
     },
     "achievements": [
-      "mythic_owner",
-      "mythic_5",
-      "legendary_owner",
       "tycoon_10k",
-      "first_restoration",
-      "synergy_master",
+      "mythic_owner",
       "expedition_10",
-      "novice_curator",
       "geode_breaker",
-      "collector_30",
+      "mythic_5",
+      "first_restoration",
+      "novice_curator",
       "streak_7",
-      "collector_10"
+      "collector_10",
+      "synergy_master",
+      "legendary_owner",
+      "collector_30"
     ],
     "equipped_title": "Mythic Chosen",
     "expeditions_claimed": 3,
@@ -1466,11 +1466,11 @@
     "equipped_armaments": {},
     "astral_shards": 9999165,
     "daily_quests": {
-      "date": "2026-12-07",
+      "date": "2026-12-08",
       "progress": {
-        "claim_expedition": 1,
-        "dig_or_geode": 1,
-        "astral_pulls": 564
+        "claim_expedition": 0,
+        "dig_or_geode": 0,
+        "astral_pulls": 0
       },
       "claimed": []
     }
