@@ -2546,6 +2546,7 @@ class MuseumGame(commands.Cog):
 
   @commands.hybrid_command(
       name="shop",
+      aliases=["store"],
       description="Browse Passes, Buffs & Items or buy/toggle/use them",
   )
   async def shop_cmd(
@@ -2667,6 +2668,7 @@ class MuseumGame(commands.Cog):
 
   @commands.hybrid_command(
       name="start",
+      aliases=["begin"],
       description="Create your Museum profile & claim Starter Gift",
   )
   async def start_cmd(self, ctx: commands.Context):
@@ -2687,7 +2689,7 @@ class MuseumGame(commands.Cog):
     )
 
   @commands.hybrid_command(
-      name="dig", description="Start an AFK excavation expedition"
+      name="dig", aliases=["exc"], description="Start an AFK excavation expedition"
   )
   async def dig_cmd(self, ctx: commands.Context):
     data = self._load_saves()
@@ -2715,6 +2717,7 @@ class MuseumGame(commands.Cog):
 
   @commands.hybrid_command(
       name="claim",
+      aliases=["collect"],
       description="Collect Coins, fragments & Geode stones from your expedition",
   )
   async def claim_cmd(self, ctx: commands.Context):
@@ -2846,6 +2849,7 @@ class MuseumGame(commands.Cog):
 
   @commands.hybrid_command(
       name="museum",
+      aliases=["m"],
       description="View your Museum displays, level & passive income",
   )
   async def museum_cmd(self, ctx: commands.Context, action: str = ""):
@@ -2928,6 +2932,7 @@ class MuseumGame(commands.Cog):
 
   @commands.hybrid_command(
       name="index",
+      aliases=["dex"],
       description=(
           "Browse or search Weapons, Light Cones, Artifacts & Characters"
       ),
@@ -3019,6 +3024,7 @@ class MuseumGame(commands.Cog):
 
   @commands.hybrid_command(
       name="pull",
+      aliases=["summon"],
       description=(
           "Open Supply Crates x1, x10, or x50 with Coins or Astral Shards"
       ),
@@ -3117,6 +3123,7 @@ class MuseumGame(commands.Cog):
 
   @commands.hybrid_command(
       name="crack",
+      aliases=["open"],
       description="Crack open Ancient Geode Stones for Rare+ relics",
   )
   @commands.cooldown(1, 3.0, commands.BucketType.user)
@@ -3247,7 +3254,7 @@ class MuseumGame(commands.Cog):
     await ctx.send(embed=embed, files=files)
 
   @commands.hybrid_command(
-      name="event", description="Check active Server Geode Event & rates"
+      name="event", aliases=["ev"], description="Check active Server Geode Event & rates"
   )
   async def event_cmd(self, ctx: commands.Context):
     data = self._load_saves()
