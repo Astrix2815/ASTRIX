@@ -1,10 +1,10 @@
 {
   "918815309547307009": {
-    "coins": 54709352,
+    "coins": 54710332,
     "museum_lv": 100,
     "dig_lv": 100,
-    "dig_start": "2026-12-08T02:25:04.692082",
-    "expedition_end": "2026-12-08T02:25:04.692082",
+    "dig_start": null,
+    "expedition_end": null,
     "started": true,
     "last_daily": "2026-12-08",
     "daily_streak": 3,
@@ -1415,7 +1415,7 @@
     ],
     "stones": {
       "rough": 50,
-      "astral": 51,
+      "astral": 52,
       "primordial": 51
     },
     "owned_items": [
@@ -1452,7 +1452,7 @@
       "first_restoration"
     ],
     "equipped_title": "Mythic Chosen",
-    "expeditions_claimed": 4,
+    "expeditions_claimed": 5,
     "stones_cracked": 0,
     "pity": 6,
     "team": [
@@ -1464,12 +1464,12 @@
       "pity_epic": 0
     },
     "equipped_armaments": {},
-    "astral_shards": 9999165,
+    "astral_shards": 9999167,
     "daily_quests": {
       "date": "2026-12-08",
       "progress": {
-        "claim_expedition": 1,
-        "dig_or_geode": 1,
+        "claim_expedition": 2,
+        "dig_or_geode": 2,
         "astral_pulls": 0
       },
       "claimed": []
