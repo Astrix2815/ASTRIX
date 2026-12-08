@@ -9,7 +9,7 @@ class UIAssetTests(unittest.TestCase):
     paths = ensure_ui_assets()
     self.assertEqual(set(paths), {"profile", "index", "museum", "unlock", "team", "shop"})
     for path in paths.values():
-      self.assertIn("_v3.png", path)
+      self.assertIn("_v4.png", path)
       self.assertTrue(os.path.isfile(path))
       self.assertGreater(os.path.getsize(path), 1000)
 
