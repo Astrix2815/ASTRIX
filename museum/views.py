@@ -3408,9 +3408,7 @@ class CuratorProfileView(discord.ui.View):
 
   def _rebuild_controls(self):
     self.clear_items()
-    current = self.TABS.index(self.active_tab)
     previous = discord.ui.Button(
-        label="",
         emoji="◀",
         style=discord.ButtonStyle.secondary,
         row=0,
@@ -3422,7 +3420,6 @@ class CuratorProfileView(discord.ui.View):
         row=0,
     )
     following = discord.ui.Button(
-        label="",
         emoji="▶",
         style=discord.ButtonStyle.secondary,
         row=0,
@@ -3435,7 +3432,7 @@ class CuratorProfileView(discord.ui.View):
         )
       self.active_tab = self.TABS[(self.TABS.index(self.active_tab) + step) % len(self.TABS)]
       self._rebuild_controls()
-      embed, files = self._build_tab_payload()
+      embed, files = await asyncio.to_thread(self._build_tab_payload)
       await interaction.response.edit_message(embed=embed, attachments=files, view=self)
 
     async def _previous(interaction: discord.Interaction):
@@ -3614,7 +3611,7 @@ class MuseumHubView(discord.ui.View):
           embed.clear_fields()
           embed.title = None
           embed.description = None
-          dashboard = target_view._render_profile_dashboard("overview")
+          dashboard = await asyncio.to_thread(target_view._render_profile_dashboard, "overview")
           target_view.overview_image = dashboard
           embed.set_image(url="attachment://astrix_profile_page.png")
           embed.set_footer(text="◀   PROFILE   •   1/5   ▶")
