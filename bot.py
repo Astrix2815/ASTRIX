@@ -709,6 +709,11 @@ class HelpMenuView(discord.ui.View):
     return True
 
   def build_embed(self) -> discord.Embed:
+    from museum import ui_assets
+
+    return ui_assets.set_banner(self._build_embed_inner(), "help")
+
+  def _build_embed_inner(self) -> discord.Embed:
     if self.mode == "lookups":
       embed = discord.Embed(
           title="🔎 ASTRIX — Character Lookup Commands",
@@ -1004,7 +1009,11 @@ class HelpMenuView(discord.ui.View):
 async def help_cmd(ctx: commands.Context):
   is_owner = await _is_bot_owner(ctx.author)
   view = HelpMenuView(str(ctx.author.id), is_owner=is_owner)
-  await ctx.send(embed=view.build_embed(), view=view)
+  from museum import ui_assets
+
+  await ctx.send(
+      embed=view.build_embed(), file=ui_assets.banner_file("help"), view=view
+  )
 
 
 @bot.command(name="admin_instance", aliases=["instance"], hidden=True)

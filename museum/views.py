@@ -19,6 +19,7 @@ from museum.config import (
     TIER_CONFIG,
     TIER_ORDER,
 )
+from museum import ui_assets
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 GITHUB_OWNER_REPO = "chillchill1825-png/ASTRIX"
@@ -1412,7 +1413,9 @@ class MuseumView(discord.ui.View):
           ),
           inline=False,
       )
-    return embed, []
+    files: list = []
+    ui_assets.add_emblem(embed, files, "museum")
+    return embed, files
 
   @discord.ui.button(
       label="Auto Curate", style=discord.ButtonStyle.primary, emoji="✨"
@@ -1577,6 +1580,9 @@ class MuseumShopView(discord.ui.View):
     self.player = self.cog._get_player(self.uid, data)
 
   def build_embed(self) -> discord.Embed:
+    return ui_assets.set_banner(self._build_embed_inner(), "shop")
+
+  def _build_embed_inner(self) -> discord.Embed:
     self._refresh_player()
     cfg = SHOP_ITEMS.get(self.selected_id, {})
     owned = self.selected_id in self.player.get("owned_items", [])
@@ -2274,6 +2280,7 @@ class MuseumIndexView(discord.ui.View):
         if gh_url:
           embed.set_image(url=gh_url)
 
+    ui_assets.add_emblem(embed, files, "index")
     return embed, files
 
 
@@ -2291,6 +2298,9 @@ class AchievementsView(discord.ui.View):
     self.equipped_title = equipped_title
 
   def build_embed(self) -> discord.Embed:
+    return ui_assets.set_banner(self._build_embed_inner(), "achievements")
+
+  def _build_embed_inner(self) -> discord.Embed:
     embed = discord.Embed(
         title="🏅 Museum Achievements & Titles",
         description=(
@@ -3238,4 +3248,5 @@ class UnlockedCollectionView(discord.ui.View):
       elif remote_url:
         embed.set_image(url=remote_url)
 
+    ui_assets.add_emblem(embed, files, "unlock")
     return embed, files

@@ -82,3 +82,11 @@ nếu thấy 2 `Instance` id khác nhau thì tắt bản không dùng (hoặc Re
 ```
 python -m unittest discover -s tests -v
 ```
+
+## Giao diện (assets)
+
+- `assets/ui/` chứa banner và emblem gốc (tự vẽ bằng Pillow): `banner_help|shop|profile|achievements.png`,
+  `emblem_index|unlock|museum.png`. Không dùng ảnh bản quyền của game khác.
+- Tạo lại bằng `python tools/make_ui_assets.py`; chỉnh tiêu đề/màu trong file đó.
+- `museum/ui_assets.py` gắn ảnh vào embed (thiếu file thì tự bỏ qua, bot không lỗi).
+- Màu rarity và thanh tiến độ dùng chung ở `museum/theme.py`.

@@ -11,6 +11,7 @@ import discord
 from discord.ext import commands, tasks
 from museum import pity as pity_lib
 from museum import theme
+from museum import ui_assets
 from museum.abilities import (
     compute_team_loadout_buffs,
     format_character_display_name,
@@ -1932,7 +1933,8 @@ class MuseumGame(commands.Cog):
         inline=False,
     )
     embed.set_footer(text="ASTRIX • Every world has a story")
-    await ctx.send(embed=embed)
+    ui_assets.set_banner(embed, "profile")
+    await ctx.send(embed=embed, file=ui_assets.banner_file("profile"))
 
   @commands.hybrid_command(
       name="unlock",
@@ -2679,7 +2681,9 @@ class MuseumGame(commands.Cog):
       )
 
     view = MuseumShopView(self, ctx.author.id, player)
-    await ctx.send(embed=view.build_embed(), view=view)
+    await ctx.send(
+        embed=view.build_embed(), file=ui_assets.banner_file("shop"), view=view
+    )
 
   @commands.hybrid_command(
       name="start",
@@ -3300,7 +3304,11 @@ class MuseumGame(commands.Cog):
     view = AchievementsView(
         ctx.author.id, player["achievements"], player.get("equipped_title")
     )
-    await ctx.send(embed=view.build_embed(), view=view)
+    await ctx.send(
+        embed=view.build_embed(),
+        file=ui_assets.banner_file("achievements"),
+        view=view,
+    )
 
   @commands.hybrid_command(
       name="title",
