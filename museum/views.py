@@ -1428,25 +1428,8 @@ class MuseumView(discord.ui.View):
         ),
         color=discord.Color.blurple(),
     )
-    if displayed:
-      lines = []
-      for idx, name in enumerate(displayed[:max_slots], start=1):
-        info = pool.get(name, {})
-        r = info.get("rarity", "Common")
-        em = TIER_CONFIG.get(r, TIER_CONFIG["Common"])["emoji"]
-        lines.append(
-            f"`#{idx}` {em} **{name}** `[{info.get('game', 'HSR')} • {r}]`"
-        )
-      safe_add_fields(embed, "🏺 Displayed Relics", lines)
-    else:
-      embed.add_field(
-          name="🏺 Displayed Relics",
-          value=(
-              "*No relics displayed yet.* Use `a museum auto` or `a pull` to"
-              " collect relics."
-          ),
-          inline=False,
-      )
+    if not displayed:
+      embed.add_field(name="Empty Pedestals", value="Use **Auto Curate** or collect more entries to fill your museum.", inline=False)
     gallery = self._build_museum_gallery(p, displayed, pool, max_slots, synergy)
     embed.set_image(url="attachment://astrix_museum_gallery.jpg")
     return embed, [gallery]
@@ -2323,16 +2306,7 @@ class MuseumIndexView(discord.ui.View):
         color=discord.Color.blurple(),
     )
 
-    lines = []
-    for i, item in enumerate(chunk):
-      r = item.get("rarity", "Common")
-      em = TIER_CONFIG.get(r, TIER_CONFIG["Common"])["emoji"]
-      mark = "👉 " if i == self.cursor else ""
-      lines.append(
-          f"{mark}{em} **{item.get('name')}** `[{item.get('game', 'HSR')}]` —"
-          f" {item.get('subtitle', '')}"
-      )
-    safe_add_fields(embed, "Entries", lines)
+    embed.add_field(name="Browse", value="Choose a category, filter, or select a card below to open its detail.", inline=False)
 
     files: list[discord.File] = []
     grid_file = self._build_index_grid(chunk)
@@ -3391,26 +3365,8 @@ class UnlockedCollectionView(discord.ui.View):
         color=discord.Color.blurple(),
     )
 
-    if chunk:
-      lines = []
-      for i, item in enumerate(chunk):
-        r = item.get("rarity", "Common")
-        em = TIER_CONFIG.get(r, TIER_CONFIG["Common"])["emoji"]
-        mark = "👉 " if (self.show_detail and i == self.cursor) else ""
-        lines.append(
-            f"{mark}{em} **{item.get('name')}** `[{item.get('game', 'HSR')}]` •"
-            f" *{r}*"
-        )
-      safe_add_fields(embed, "Unlocked Entries", lines)
-    else:
-      embed.add_field(
-          name="Unlocked Entries",
-          value=(
-              "*No unlocked entries match this filter yet.* Use `a pull` or `a"
-              " geode` to unlock more!"
-          ),
-          inline=False,
-      )
+    if not chunk:
+      embed.add_field(name="No matching entries", value="Try another status, game, or search filter.", inline=False)
 
     files: list[discord.File] = []
     grid_file = self._build_grid_file(chunk)
