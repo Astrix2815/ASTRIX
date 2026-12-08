@@ -46,9 +46,13 @@ except Exception:
   UnlockedCollectionView = None
 
 try:
-  from museum.catalog import build_registry
+  from museum.catalog import (
+      build_registry,
+      get_canonical_character_rarity,
+  )
 except Exception:
   build_registry = None
+  get_canonical_character_rarity = None
 
 CHARACTER_ALIASES: dict[str, str] = {
     "sw999": "Silver Wolf Lv.999",
@@ -601,11 +605,12 @@ class MuseumGame(commands.Cog):
       pass
 
   def _apply_balanced_tiers(self):
+    """Keep catalog rarity authoritative; balance only entries without metadata."""
     if not TIER_ORDER or not isinstance(self.artifact_pool, dict):
       return
+
     tiers = list(TIER_ORDER)
     saved = self._load_saved_tiers()
-
     index_by_slug: dict[str, dict] = {}
     for ent in self.index_entries:
       if isinstance(ent, dict) and ent.get("name"):
@@ -614,7 +619,7 @@ class MuseumGame(commands.Cog):
           index_by_slug[sl] = ent
 
     counts: dict[tuple[str, str, str], int] = {}
-    all_items: list[tuple[str, dict]] = []
+    pending: list[tuple[str, dict, str, str, str]] = []
     for name, info in self.artifact_pool.items():
       if not isinstance(info, dict):
         continue
@@ -625,53 +630,55 @@ class MuseumGame(commands.Cog):
           if sec_str.strip().lower() in ARMAMENT_SECTIONS
           else sec_str.strip().lower()
       )
-      t_key = _item_tier_key(game_up, sec_str, name)
-      all_items.append((name, info))
-      if t_key in saved and saved[t_key] in tiers:
-        grp = (game_up, sec_grp, saved[t_key])
-        counts[grp] = counts.get(grp, 0) + 1
+      key = _item_tier_key(game_up, sec_str, name)
+      current = info.get("rarity")
+      canonical = (
+          get_canonical_character_rarity(name)
+          if sec_str.strip().lower() in {"character", "characters"}
+          and callable(get_canonical_character_rarity)
+          else None
+      )
 
-    all_items.sort(
-        key=lambda pair: hashlib.sha256(
-            _item_tier_key(
-                str(pair[1].get("game") or "HSR"),
-                str(pair[1].get("section") or "Characters"),
-                pair[0],
-            ).encode("utf-8")
-        ).hexdigest()
-    )
+      # Curated catalog rarity always wins over historical auto-balanced data.
+      if canonical in tiers:
+        chosen = canonical
+      elif current in tiers:
+        chosen = current
+      elif saved.get(key) in tiers:
+        chosen = saved[key]
+      else:
+        chosen = None
+
+      if chosen:
+        info["rarity"] = chosen
+        saved[key] = chosen
+        counts[(game_up, sec_grp, chosen)] = (
+            counts.get((game_up, sec_grp, chosen), 0) + 1
+        )
+        ent = index_by_slug.get(_norm_slug(name))
+        if isinstance(ent, dict):
+          ent["rarity"] = chosen
+      else:
+        pending.append((name, info, game_up, sec_grp, key))
 
     changed = False
-    for name, info in all_items:
-      game_up = str(info.get("game") or "HSR").upper()
-      sec_str = str(info.get("section") or "Characters")
-      sec_grp = (
-          "armaments"
-          if sec_str.strip().lower() in ARMAMENT_SECTIONS
-          else sec_str.strip().lower()
+    for name, info, game_up, sec_grp, key in pending:
+      chosen = min(
+          tiers,
+          key=lambda tier: (
+              counts.get((game_up, sec_grp, tier), 0),
+              tiers.index(tier),
+          ),
       )
-      t_key = _item_tier_key(game_up, sec_str, name)
-
-      if t_key in saved and saved[t_key] in tiers:
-        chosen_tier = saved[t_key]
-      else:
-        chosen_tier = min(
-            tiers,
-            key=lambda t: (
-                counts.get((game_up, sec_grp, t), 0),
-                tiers.index(t),
-            ),
-        )
-        saved[t_key] = chosen_tier
-        counts[(game_up, sec_grp, chosen_tier)] = (
-            counts.get((game_up, sec_grp, chosen_tier), 0) + 1
-        )
-        changed = True
-
-      info["rarity"] = chosen_tier
+      info["rarity"] = chosen
+      saved[key] = chosen
+      counts[(game_up, sec_grp, chosen)] = (
+          counts.get((game_up, sec_grp, chosen), 0) + 1
+      )
       ent = index_by_slug.get(_norm_slug(name))
       if isinstance(ent, dict):
-        ent["rarity"] = chosen_tier
+        ent["rarity"] = chosen
+      changed = True
 
     if changed:
       self._persist_tiers(saved)
