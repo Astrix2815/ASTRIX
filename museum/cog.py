@@ -43,10 +43,7 @@ from museum.views import (
     safe_add_fields,
 )
 
-try:
-  from museum.views import UnlockedCollectionView
-except Exception:
-  UnlockedCollectionView = None
+from museum.views import UnlockedCollectionView
 
 try:
   from museum.catalog import (
