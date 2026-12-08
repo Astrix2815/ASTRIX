@@ -2965,8 +2965,8 @@ class MuseumGame(commands.Cog):
           break
       else:
         view.cat_key = "characters"
-    embed, files = await asyncio.to_thread(view.build_payload)
-    message = await ctx.send(embed=embed, files=files, view=view)
+    embeds, files = await asyncio.to_thread(view.build_payload)
+    message = await ctx.send(embeds=embeds, files=files, view=view)
     view.message = message
 
   @commands.hybrid_command(

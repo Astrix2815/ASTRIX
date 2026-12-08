@@ -120,10 +120,9 @@ def _paste_full_art(canvas, art, box, bottom_align=True):
         return False
 
 
-def render_index_grid(items, title, metrics, page, total_pages, image_resolver,
-                      detail_item=None, detail_resolver=None):
-    """Eight-entry archive with readable side-by-side cards and an optional detail panel."""
-    width, height = 1200, 2020 if detail_item else 770
+def render_index_grid(items, title, metrics, page, total_pages, image_resolver):
+    """Render the eight-entry archive grid; character details use a separate banner."""
+    width, height = 1200, 770
     image = _base(width, height, "ARCHIVE INDEX", "MULTIVERSE CATALOG",
                   "Filter the archive • Choose an entry with the Discord controls below")
     draw = ImageDraw.Draw(image, "RGBA")
@@ -192,56 +191,53 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver,
         fragment_text = f"{fragments}/3 FRAGS" if fragments != "" else "ARCHIVE ENTRY"
         _text(draw, (tx, y+218), str(fragment_text), 10, ui.SECONDARY, True, True)
 
-    if detail_item:
-        panel_top = 780
-        draw.rounded_rectangle((38, panel_top, width-38, height-28), radius=16,
-                               fill=ui.SURFACE_LOW, outline=ui.PRIMARY, width=2)
-        _text(draw, (62, panel_top+18), "SELECTED CHARACTER  /  FULL DETAIL",
-              12, ui.PRIMARY, True, True)
-        art_box = (250, panel_top+58, 950, panel_top+790)
-        art_path = detail_resolver(detail_item) if callable(detail_resolver) else None
-        if not _paste_art(image, art_path, art_box):
-            draw.rounded_rectangle(art_box, radius=10, fill=ui.SURFACE_SLOT,
-                                   outline=ui.OUTLINE, width=1)
-            _text(draw, (128, panel_top+160), "ARTWORK UNAVAILABLE", 11,
-                  ui.ON_SUBTLE, True, True)
-        tx = 72
-        name = str(detail_item.get("name") or "Unknown")
-        rarity = str(detail_item.get("rarity") or "Common")
-        game = str(detail_item.get("game") or "HSR").upper()
-        section = str(detail_item.get("section") or detail_item.get("subtitle") or "Archive")
-        name_font = _font(30, True)
-        display_name = _fit_text(draw, name, name_font, 1050, 54)
-        _text(draw, (int((width-draw.textlength(display_name, font=name_font))/2), panel_top+866), display_name,
-              30, ui.ON_SURFACE, True)
-        meta_text = f"{game}  •  {rarity.upper()}  •  {section.upper()}"
-        meta_font = _font(14, True, True)
-        _text(draw, (int((width-draw.textlength(meta_text, font=meta_font))/2), panel_top+910), meta_text,
-              14, RARITY.get(rarity, ui.SECONDARY), True, True)
-        lore = str(detail_item.get("lore") or detail_item.get("subtitle") or
-                   "No additional description available.").strip()
-        words, line, lines = lore.split(), "", []
-        body_font = _font(17)
-        for word in words:
-            candidate = f"{line} {word}".strip()
-            if draw.textlength(candidate, font=body_font) <= 1040:
-                line = candidate
-            else:
-                if line:
-                    lines.append(line)
-                line = word
-            if len(lines) >= 7:
-                break
-        if line and len(lines) < 8:
-            lines.append(line)
-        for j, line in enumerate(lines[:8]):
-            font_width = draw.textlength(line, font=body_font)
-            _text(draw, (int((width-font_width)/2), panel_top+954+j*29), line, 17, ui.ON_MUTED)
-        _text(draw, (tx, height-66), "Use the entry selector to switch the highlighted character.",
-              11, ui.SECONDARY, True, True)
-
     _text(draw, (width-235, height-28), f"PAGE  {page+1}/{max(1,total_pages)}",
           12, ui.SECONDARY, True, True)
+    return image.convert("RGB")
+
+
+def render_index_detail_banner(detail_item, detail_resolver=None):
+    """Dedicated full-resolution detail artwork banner, separate from the index grid."""
+    width, height = 1200, 900
+    name = str(detail_item.get("name") or "Unknown")
+    rarity = str(detail_item.get("rarity") or "Common")
+    game = str(detail_item.get("game") or "HSR").upper()
+    section = str(detail_item.get("section") or detail_item.get("subtitle") or "Archive")
+    image = _base(width, height, "CHARACTER DETAIL", name.upper(),
+                  f"{game}  •  {rarity.upper()}  •  {section.upper()}")
+    draw = ImageDraw.Draw(image, "RGBA")
+    draw.rounded_rectangle((38, 160, width-38, height-28), radius=18,
+                           fill=ui.SURFACE_LOW, outline=RARITY.get(rarity, ui.PRIMARY), width=2)
+    art_path = detail_resolver(detail_item) if callable(detail_resolver) else None
+    art_box = (270, 176, 930, 690)
+    if not _paste_art(image, art_path, art_box):
+        draw.rounded_rectangle(art_box, radius=12, fill=ui.SURFACE_SLOT,
+                               outline=ui.OUTLINE, width=1)
+        _text(draw, (465, 420), "ARTWORK UNAVAILABLE", 16, ui.ON_SUBTLE, True, True)
+    title_font = _font(34, True)
+    shown_name = _fit_text(draw, name, title_font, 1080, 56)
+    _text(draw, (int((width-draw.textlength(shown_name, font=title_font))/2), 710),
+          shown_name, 34, ui.ON_SURFACE, True)
+    meta = f"{game}  •  {rarity.upper()}  •  {section.upper()}"
+    meta_font = _font(15, True, True)
+    _text(draw, (int((width-draw.textlength(meta, font=meta_font))/2), 758),
+          meta, 15, RARITY.get(rarity, ui.SECONDARY), True, True)
+    lore = str(detail_item.get("lore") or detail_item.get("subtitle") or
+               "No additional description available.").strip()
+    body_font = _font(16)
+    words, line, lines = lore.split(), "", []
+    for word in words:
+        candidate = f"{line} {word}".strip()
+        if draw.textlength(candidate, font=body_font) <= 1040:
+            line = candidate
+        else:
+            if line: lines.append(line)
+            line = word
+        if len(lines) >= 3: break
+    if line and len(lines) < 4: lines.append(line)
+    for i, line in enumerate(lines[:4]):
+        w = draw.textlength(line, font=body_font)
+        _text(draw, (int((width-w)/2), 792+i*22), line, 16, ui.ON_MUTED)
     return image.convert("RGB")
 
 def render_unlock_grid(items, title, metrics, page, total_pages, image_resolver):
