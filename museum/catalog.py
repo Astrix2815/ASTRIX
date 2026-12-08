@@ -2061,6 +2061,11 @@ def get_canonical_character_rarity(name: str) -> str | None:
   alias = SLUG_ALIASES.get(slug)
   if alias:
     candidates.append(norm_key(alias))
+  # Resolve curated display names (for example, Dan Heng • Imbibitor Lunae)
+  # back to the canonical roster slug before looking up its tier.
+  for roster_slug, record in KNOWN_CHAR_DATA.items():
+    if record and norm_key(str(record[0])) == slug:
+      candidates.append(roster_slug)
   for tier in reversed(TIER_ORDER):
     tier_names = POPULARITY_TIERS.get(tier, set())
     if any(candidate in tier_names for candidate in candidates):
