@@ -1,8 +1,10 @@
 import unittest
 
+from PIL import Image
+
 from museum.stitch_renderers import (
     render_index_grid, render_unlock_grid, render_museum_gallery,
-    render_team_banner, render_profile_dashboard,
+    render_team_banner, render_profile_dashboard, _paste_full_art,
 )
 
 
@@ -28,6 +30,14 @@ class StitchRendererTests(unittest.TestCase):
         self.assertEqual(unlock.size, (1200, 790))
         self.assertEqual(museum.size, (1200, 820))
 
+    def test_full_art_is_contained_without_cropping(self):
+        canvas = Image.new("RGBA", (140, 140), (0, 0, 0, 255))
+        portrait = Image.new("RGBA", (40, 100), (240, 30, 30, 255))
+        self.assertTrue(_paste_full_art(canvas, portrait, (20, 20, 120, 120)))
+        # Portrait is scaled to 40x100 and centered; side pixels remain slot background.
+        self.assertEqual(canvas.getpixel((22, 70)), (13, 17, 26, 255))
+        self.assertEqual(canvas.getpixel((70, 70)), (240, 30, 30, 255))
+
     def test_team_and_profile_layouts(self):
         team = render_team_banner(
             [{"empty": False, "name": "Silver Wolf", "game": "HSR",
@@ -41,7 +51,7 @@ class StitchRendererTests(unittest.TestCase):
             total=10, achievement_total=20, shard_key="astral_shards",
             find_image=lambda name, info: None,
         )
-        self.assertEqual(team.size, (1200, 760))
+        self.assertEqual(team.size, (1200, 790))
         self.assertEqual(profile.size, (1200, 820))
         for tab in ("overview", "team", "resources", "progression"):
             page = render_profile_dashboard(
