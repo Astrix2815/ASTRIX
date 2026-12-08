@@ -2285,7 +2285,7 @@ class MuseumIndexView(discord.ui.View):
     grid_file = self._build_index_grid(chunk)
     if grid_file:
       files.append(grid_file)
-      embed.set_image(url="attachment://astrix_index_grid.jpg")
+      embed.set_image(url="attachment://astrix_index_codex.jpg")
     if self.show_detail and chunk:
       cur_item = chunk[self.cursor]
       sec_display = self._format_section_label(cur_item.get("section"))
@@ -3359,7 +3359,7 @@ class UnlockedCollectionView(discord.ui.View):
     grid_file = self._build_grid_file(chunk)
     if grid_file:
       files.append(grid_file)
-      embed.set_image(url="attachment://astrix_collection_grid.jpg")
+      embed.set_image(url="attachment://astrix_personal_collection.jpg")
     if self.show_detail and chunk:
       cur = chunk[self.cursor]
       c_name = str(cur.get("name") or "Unknown")
