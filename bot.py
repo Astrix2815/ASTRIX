@@ -20,14 +20,20 @@ EXTRA_MUSEUM_EXTENSIONS = ["museum.extra_cog"]
 
 
 def _reload_museum_modules():
-  for pkg_name in ("museum",):
-    try:
-      if pkg_name in sys.modules:
-        importlib.reload(sys.modules[pkg_name])
-      else:
-        importlib.import_module(pkg_name)
-    except Exception:
-      pass
+  """Reload museum modules before reloading the cog.
+
+  Keep the dependency order explicit and never hide a failed reload: a stale
+  views module can otherwise leave old Discord UI classes active while the
+  extension appears to reload successfully.
+  """
+  try:
+    if "museum" in sys.modules:
+      importlib.reload(sys.modules["museum"])
+    else:
+      importlib.import_module("museum")
+  except Exception as exc:
+    print(f"[ASTRIX] Failed to reload museum package: {type(exc).__name__}: {exc}")
+    traceback.print_exc()
 
   submodules = [
       "museum.config",
@@ -37,14 +43,15 @@ def _reload_museum_modules():
       "museum.views",
   ]
   for mod_name in submodules:
-    if "museum" not in sys.modules:
-      break
     mod = sys.modules.get(mod_name)
-    if mod is not None:
-      try:
-        importlib.reload(mod)
-      except Exception:
-        pass
+    if mod is None:
+      continue
+    try:
+      importlib.reload(mod)
+      print(f"[ASTRIX] Reloaded module: {mod_name}")
+    except Exception as exc:
+      print(f"[ASTRIX] Failed to reload {mod_name}: {type(exc).__name__}: {exc}")
+      traceback.print_exc()
 
   for mod_name, mod in list(sys.modules.items()):
     if (mod_name == "museum" or mod_name.startswith("museum.")) and mod is not None:
