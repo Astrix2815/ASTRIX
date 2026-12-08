@@ -337,104 +337,138 @@ def render_team_banner(entries, image_loader, team_buffs=None):
     return image.convert("RGB")
 
 def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, achievement_total,
-                             shard_key, find_image):
-    """Three-column profile dashboard and four-slot team strip from Stitch profile.html."""
+                             shard_key, find_image, tab="overview", image_loader=None):
+    """Image-first profile pages. Each page is a full canvas; navigation lives in Discord."""
     width, height = 1200, 820
-    image = Image.new("RGBA", (width, height), (*ui.SURFACE, 255))
-    draw = ImageDraw.Draw(image, "RGBA")
-    # Keep the same dotted background and thin multicolor top rule as the HTML mock.
-    for x in range(24, width-20, 20):
-        for y in range(24, height-20, 20):
-            draw.point((x,y), fill=(*ui.SECONDARY, 22))
-    ui.gradient_bar(draw, width, 18, (ui.PRIMARY, ui.SECONDARY, ui.PRIMARY), height=5, inset=24)
+    tab = str(tab or "overview").lower()
     stones = player.get("stones") or {}
     shards = int(player.get(shard_key, player.get("astral_shards", player.get("shards", 0))) or 0)
     restored = len(player.get("completed", []) or [])
-    rate = restored/max(1,total)
-    streak = max(int(player.get("streak",0) or 0), int(player.get("daily_streak",0) or 0))
-    title = str(player.get("equipped_title") or "Unassigned")
-    # Three balanced columns: resources / centered identity / progression.
-    boxes = [(28,28,404,410),(414,28,786,410),(796,28,1172,410)]
-    for box in boxes:
-        draw.rounded_rectangle(box, radius=18, fill=ui.SURFACE_LOW, outline=ui.OUTLINE, width=1)
-    _text(draw,(52,48),"RESOURCES  /  VAULT",13,ui.ON_MUTED,True,True)
-    resource_rows = [("COINS",int(player.get("coins",0) or 0),ui.PRIMARY),
-                     ("ASTRAL SHARDS",shards,ui.SECONDARY)]
-    y=86
-    for label,value,color in resource_rows:
-        draw.rounded_rectangle((48,y,384,y+54),radius=10,fill=ui.SURFACE_CARD,outline=ui.OUTLINE,width=1)
-        _text(draw,(62,y+9),label,10,ui.ON_MUTED,True,True)
-        _text(draw,(62,y+27),f"{value:,}",18,color,True,True)
-        y+=64
-    for i,(label,key,color) in enumerate((("ROUGH","rough",ui.ON_SURFACE),
-            ("ASTRAL","astral",ui.SECONDARY),("PRIMORDIAL","primordial",ui.MYTHIC))):
-        x=48+i*112
-        draw.rounded_rectangle((x,224,x+104,284),radius=8,fill=ui.SURFACE_CARD,outline=ui.OUTLINE_SUBTLE,width=1)
-        _text(draw,(x+8,234),label,9,color,True,True)
-        _text(draw,(x+8,253),f"{int(stones.get(key,0) or 0):,}",14,ui.ON_SURFACE,True)
-    _text(draw,(52,316),"DAILY STREAK",10,ui.ON_MUTED,True,True)
-    _text(draw,(52,338),f"{streak} DAYS",22,ui.PRIMARY,True)
-    # Center identity panel.
-    _text(draw,(446,48),"ASTRIX  /  CURATOR PROFILE",11,ui.SECONDARY,True,True)
-    avatar_size=104
-    ax=(width-avatar_size)//2
-    draw.ellipse((ax-4,82,ax+avatar_size+4,82+avatar_size+8),
-                 fill=ui.SURFACE_ELEVATED,outline=ui.PRIMARY,width=3)
-    if avatar_bytes:
-        try:
-            with Image.open(io.BytesIO(avatar_bytes)) as src:
-                avatar=ImageOps.fit(src.convert("RGB"),(avatar_size,avatar_size),method=Image.Resampling.LANCZOS)
-            mask=Image.new("L",(avatar_size,avatar_size),0)
-            ImageDraw.Draw(mask).ellipse((0,0,avatar_size-1,avatar_size-1),fill=255)
-            image.paste(avatar,(ax,86),mask)
-        except Exception:
-            pass
-    name_font=_font(23,True)
-    name=str(display_name or "Curator")[:24]
-    _text(draw,(width//2-draw.textlength(name,font=name_font)//2,210),name,23,ui.ON_SURFACE,True)
-    title_text=f"✦ {title.upper()[:25]} ✦"
-    _text(draw,(width//2-draw.textlength(title_text,font=_font(11,True,True))//2,248),
-          title_text,11,ui.MYTHIC,True,True)
-    _text(draw,(width//2-52,278),f"LEVEL {int(player.get('museum_lv',1) or 1)} CURATOR",
-          10,ui.PRIMARY,True,True)
-    draw.rounded_rectangle((454,316,746,338),radius=8,fill=ui.SURFACE_SLOT,outline=ui.OUTLINE,width=1)
-    fw=int(288*min(1,max(0,rate)))
-    if fw: draw.rounded_rectangle((456,318,456+fw,336),radius=7,fill=ui.SUCCESS)
-    _text(draw,(468,344),f"COLLECTION  {rate*100:.1f}%",10,ui.ON_MUTED,True,True)
-    _text(draw,(812,48),"PROGRESSION  /  ARCHIVE",13,ui.ON_MUTED,True,True)
-    right_rows=[("RESTORED",f"{restored:,} / {total:,}",ui.SUCCESS),
-        ("MUSEUM & DIG",f"Lv.{int(player.get('museum_lv',1) or 1)} • Lv.{int(player.get('dig_lv',1) or 1)}",ui.PRIMARY),
-        ("ACHIEVEMENTS",f"{len(player.get('achievements',[]) or [])}/{achievement_total}",ui.MYTHIC),
-        ("TEAM SYNERGY",str(player.get("team_synergy","—")),ui.SECONDARY)]
-    y=88
-    for label,value,color in right_rows:
-        draw.rounded_rectangle((814,y,1154,y+60),radius=9,fill=ui.SURFACE_CARD,outline=ui.OUTLINE,width=1)
-        _text(draw,(830,y+9),label,10,ui.ON_MUTED,True,True)
-        _text(draw,(830,y+30),_fit_text(draw,value,_font(16,True),300,24),16,color,True)
-        y+=72
-    # Active team section.
-    _text(draw,(42,446),"ACTIVE TEAM LINEUP",15,ui.SECONDARY,True,True)
-    team=[str(x) for x in (player.get("team") or []) if isinstance(x,str) and x][:4]
-    card_w,gap,top=270,14,480
-    for i in range(4):
-        x=38+i*(card_w+gap)
-        draw.rounded_rectangle((x,top,x+card_w,top+270),radius=13,
-                               fill=ui.SURFACE_LOW,outline=ui.OUTLINE,width=1)
-        if i>=len(team):
-            _text(draw,(x+92,top+104),"+",46,ui.ON_SUBTLE,True)
-            _text(draw,(x+72,top+176),f"EMPTY SLOT {i+1}",10,ui.ON_MUTED,True,True)
-            continue
-        member=team[i]
-        info=pool.get(member,{}) or {}
-        art_path=info.get("local_image") or find_image(member,info)
-        if not _paste_art(image,art_path,(x+10,top+10,x+card_w-10,top+172)):
-            draw.rounded_rectangle((x+10,top+10,x+card_w-10,top+172),radius=9,fill=ui.SURFACE_SLOT)
-            _text(draw,(x+94,top+82),"CHARACTER ART",10,ui.ON_SUBTLE,True,True)
-        _text(draw,(x+14,top+184),_fit_text(draw,member,_font(15,True),card_w-28,26),15,ui.ON_SURFACE,True)
-        _text(draw,(x+14,top+213),f"{str(info.get('game') or 'HSR').upper()}  •  {str(info.get('rarity') or 'Common').upper()}",
-              10,ui.ON_MUTED,True,True)
-        arm=str(info.get("armament") or "No Armament")
-        _text(draw,(x+14,top+238),_fit_text(draw,f"ARM  {arm}",_font(10),card_w-28,30),10,ui.SECONDARY)
+    rate = restored / max(1, total)
+    streak = max(int(player.get("streak", 0) or 0), int(player.get("daily_streak", 0) or 0))
+    name = str(display_name or "Curator")[:28]
+    title = str(player.get("equipped_title") or "Unassigned")[:32]
+    level = int(player.get("museum_lv", 1) or 1)
+
+    if tab == "team":
+        team = [str(x) for x in (player.get("team") or []) if isinstance(x, str) and x][:4]
+        entries = []
+        for member in team:
+            info = pool.get(member) or {}
+            path = info.get("local_image") or find_image(member, info)
+            entries.append({
+                "name": member, "game": info.get("game", "HSR"),
+                "rarity": info.get("rarity", "Common"),
+                "image_path": path if path and os.path.isfile(str(path)) else None,
+                "image_url": path if isinstance(path, str) and path.startswith(("http://", "https://")) else None,
+                "armament": info.get("armament") or "",
+                "empty": False,
+            })
+        while len(entries) < 4:
+            entries.append({"empty": True})
+        def load_art(entry):
+            if callable(image_loader):
+                try:
+                    return image_loader(entry)
+                except Exception:
+                    return None
+            path = entry.get("image_path")
+            if not path or not os.path.isfile(path):
+                return None
+            try:
+                with Image.open(path) as src:
+                    return src.convert("RGB")
+            except Exception:
+                return None
+        return render_team_banner(entries, load_art)
+
+    image = Image.new("RGBA", (width, height), (*ui.SURFACE, 255))
+    draw = ImageDraw.Draw(image, "RGBA")
+    for x in range(24, width-20, 22):
+        for y in range(24, height-20, 22):
+            draw.point((x, y), fill=(*ui.SECONDARY, 20))
+    ui.gradient_bar(draw, width, 18, (ui.PRIMARY, ui.SECONDARY, ui.PRIMARY), height=6, inset=20)
+
+    if tab == "overview":
+        # Large avatar-led hero: remove the crowded top labels and let the image lead.
+        draw.rounded_rectangle((28, 32, 1172, 788), radius=26,
+                               fill=ui.SURFACE_LOW, outline=ui.OUTLINE, width=2)
+        avatar_box = (58, 58, 510, 762)
+        draw.rounded_rectangle(avatar_box, radius=22, fill=ui.SURFACE_SLOT,
+                               outline=ui.OUTLINE, width=2)
+        avatar_ok = False
+        if avatar_bytes:
+            try:
+                with Image.open(io.BytesIO(avatar_bytes)) as src:
+                    art = ImageOps.fit(src.convert("RGB"), (avatar_box[2]-avatar_box[0], avatar_box[3]-avatar_box[1]),
+                                       method=Image.Resampling.LANCZOS, centering=(0.5, 0.35))
+                mask = Image.new("L", art.size, 0)
+                ImageDraw.Draw(mask).rounded_rectangle((0, 0, art.width-1, art.height-1), radius=18, fill=255)
+                image.paste(art, (avatar_box[0], avatar_box[1]), mask)
+                avatar_ok = True
+            except Exception:
+                avatar_ok = False
+        if not avatar_ok:
+            draw.ellipse((170, 250, 398, 478), fill=ui.SURFACE_ELEVATED, outline=ui.PRIMARY, width=4)
+            _text(draw, (230, 344), "ASTRIX", 30, ui.ON_MUTED, True, True)
+
+        _text(draw, (558, 108), name, 46, ui.ON_SURFACE, True)
+        _text(draw, (562, 174), title.upper(), 18, ui.MYTHIC, True, True)
+        _text(draw, (562, 244), f"CURATOR LEVEL  {level}", 17, ui.SECONDARY, True, True)
+        draw.rounded_rectangle((560, 306, 1138, 330), radius=12, fill=ui.SURFACE_SLOT, outline=ui.OUTLINE, width=1)
+        fill_w = int(574 * min(1.0, max(0.0, rate)))
+        if fill_w:
+            draw.rounded_rectangle((560, 306, 560+fill_w, 330), radius=12, fill=ui.SUCCESS)
+        _text(draw, (562, 350), f"{restored:,} / {max(1,total):,} DISCOVERIES RESTORED", 15, ui.ON_MUTED, True, True)
+        stats = [
+            ("COINS", f"{int(player.get('coins', 0) or 0):,}", ui.PRIMARY),
+            ("ASTRAL SHARDS", f"{shards:,}", ui.SECONDARY),
+            ("DAILY STREAK", f"{streak} DAYS", ui.SUCCESS),
+        ]
+        for i, (label, value, color) in enumerate(stats):
+            x = 558 + i*198
+            draw.rounded_rectangle((x, 438, x+184, 548), radius=14, fill=ui.SURFACE_CARD, outline=ui.OUTLINE, width=1)
+            _text(draw, (x+14, 458), label, 11, ui.ON_MUTED, True, True)
+            _text(draw, (x+14, 494), value, 20, color, True)
+
+    elif tab == "resources":
+        _text(draw, (54, 54), "RESOURCE VAULT", 30, ui.ON_SURFACE, True)
+        _text(draw, (58, 100), name.upper(), 14, ui.ON_MUTED, True, True)
+        values = [
+            ("COINS", f"{int(player.get('coins', 0) or 0):,}", ui.PRIMARY),
+            ("ASTRAL SHARDS", f"{shards:,}", ui.SECONDARY),
+            ("ROUGH GEODES", f"{int(stones.get('rough', 0) or 0):,}", ui.ON_SURFACE),
+            ("ASTRAL GEODES", f"{int(stones.get('astral', 0) or 0):,}", ui.SECONDARY),
+            ("PRIMORDIAL GEODES", f"{int(stones.get('primordial', 0) or 0):,}", ui.MYTHIC),
+            ("DAILY STREAK", f"{streak} DAYS", ui.SUCCESS),
+        ]
+        for i, (label, value, color) in enumerate(values):
+            col, row = i % 3, i // 3
+            x, y = 48 + col*376, 178 + row*280
+            draw.rounded_rectangle((x, y, x+344, y+232), radius=20, fill=ui.SURFACE_LOW, outline=ui.OUTLINE, width=2)
+            draw.rounded_rectangle((x+22, y+22, x+322, y+210), radius=15, fill=ui.SURFACE_CARD, outline=ui.OUTLINE_SUBTLE, width=1)
+            _text(draw, (x+48, y+70), label, 14, ui.ON_MUTED, True, True)
+            _text(draw, (x+48, y+122), value, 34, color, True)
+
+    elif tab == "progression":
+        _text(draw, (54, 54), "CURATOR PROGRESSION", 30, ui.ON_SURFACE, True)
+        _text(draw, (58, 100), "COLLECTION • MUSEUM • ACHIEVEMENTS", 14, ui.ON_MUTED, True, True)
+        achievements = len(player.get("achievements", []) or [])
+        rows = [
+            ("COLLECTION RESTORED", f"{restored:,} / {max(1,total):,}", f"{rate*100:.1f}%", ui.SUCCESS),
+            ("MUSEUM LEVEL", f"LEVEL {level}", "MUSEUM", ui.PRIMARY),
+            ("EXCAVATION LEVEL", f"LEVEL {int(player.get('dig_lv', 1) or 1)}", "EXPEDITION", ui.SECONDARY),
+            ("ACHIEVEMENTS", f"{achievements:,} / {achievement_total:,}", "MILESTONES", ui.MYTHIC),
+        ]
+        for i, (label, value, note, color) in enumerate(rows):
+            x, y = 54, 166 + i*146
+            draw.rounded_rectangle((x, y, 1146, y+116), radius=16, fill=ui.SURFACE_LOW, outline=ui.OUTLINE, width=1)
+            _text(draw, (x+28, y+20), label, 13, ui.ON_MUTED, True, True)
+            _text(draw, (x+28, y+54), value, 26, color, True)
+            _text(draw, (900, y+56), note, 13, ui.ON_SUBTLE, True, True)
+    else:
+        _text(draw, (54, 54), "CURATOR PROFILE", 30, ui.ON_SURFACE, True)
+        _text(draw, (58, 100), name.upper(), 14, ui.ON_MUTED, True, True)
     return image.convert("RGB")
 
 def to_png_bytes(image):
