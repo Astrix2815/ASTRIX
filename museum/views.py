@@ -1070,6 +1070,81 @@ class PullBannerView(discord.ui.View):
     for b in (b1, b10, b50, prev_btn, next_btn):
       self.add_item(b)
 
+  def _build_index_detail_file(self, item: dict) -> discord.File:
+    """Render a large character artwork with its full-width description below."""
+    width, height = 1200, 1040
+    background = tuple(getattr(_ui, "SURFACE", (18, 22, 34)))
+    panel = tuple(getattr(_ui, "SURFACE_CARD", (28, 34, 48)))
+    accent = tuple(getattr(_ui, "PRIMARY", (120, 100, 220)))
+    canvas = Image.new("RGB", (width, height), background)
+    draw = ImageDraw.Draw(canvas)
+
+    def font(size: int):
+      for path in (
+          "assets/fonts/DejaVuSans.ttf",
+          "assets/fonts/DejaVuSans-Bold.ttf",
+      ):
+        if os.path.isfile(path):
+          try:
+            return ImageFont.truetype(path, size)
+          except Exception:
+            pass
+      return ImageFont.load_default()
+
+    # Large artwork occupies most of the panel.
+    art_box = (28, 28, width - 28, 700)
+    draw.rounded_rectangle(art_box, radius=22, fill=panel, outline=accent, width=3)
+    art_item = dict(item)
+    art_item["image_url"] = art_item.get("image_url") or self._resolve_image_url(item)
+    art = _open_entry_art(art_item)
+    if art is not None:
+      try:
+        fitted = ImageOps.contain(art.convert("RGB"), (art_box[2]-art_box[0]-28, art_box[3]-art_box[1]-28))
+        x = (width - fitted.width) // 2
+        y = art_box[1] + ((art_box[3]-art_box[1])-fitted.height) // 2
+        canvas.paste(fitted, (x, y))
+      except Exception:
+        art = None
+    if art is None:
+      label = "ARTWORK UNAVAILABLE"
+      box = draw.textbbox((0, 0), label, font=font(30))
+      draw.text(((width-(box[2]-box[0]))//2, 340), label, font=font(30), fill=(150, 155, 170))
+
+    # Full-width information block directly beneath the artwork.
+    draw.rounded_rectangle((28, 722, width-28, height-28), radius=22, fill=panel, outline=accent, width=2)
+    name = str(item.get("name") or "Unknown")
+    rarity = str(item.get("rarity") or "Common")
+    section = self._format_section_label(item.get("section"))
+    game = str(item.get("game") or "HSR")
+    draw.text((62, 752), name[:58], font=font(38), fill=(245, 246, 250))
+    draw.text((64, 808), f"{game}  •  {rarity}  •  {section}", font=font(21), fill=accent)
+
+    lore = str(item.get("lore") or item.get("subtitle") or "No additional description available.").strip()
+    max_width = width - 128
+    lines, current = [], ""
+    body_font = font(22)
+    for word in lore.split():
+      candidate = f"{current} {word}".strip()
+      if draw.textbbox((0, 0), candidate, font=body_font)[2] <= max_width:
+        current = candidate
+      else:
+        if current:
+          lines.append(current)
+        current = word
+      if len(lines) >= 5:
+        break
+    if current and len(lines) < 6:
+      lines.append(current)
+    if len(lines) >= 6 and len(" ".join(lines)) < len(lore):
+      lines[-1] = lines[-1].rstrip(" .") + "…"
+    for index, line in enumerate(lines[:6]):
+      draw.text((64, 856 + index*27), line, font=body_font, fill=(220, 224, 235))
+
+    buffer = io.BytesIO()
+    canvas.save(buffer, format="PNG", optimize=True)
+    buffer.seek(0)
+    return discord.File(buffer, filename="astrix_index_detail.png")
+
   def build_payload(self) -> tuple[discord.Embed, list[discord.File]]:
     all_items = self._normalized_entries()
     items = self.get_filtered()
@@ -2204,31 +2279,17 @@ class MuseumIndexView(discord.ui.View):
     embed.set_footer(text=f"◀   PAGE {self.page + 1}/{total_pages}   ▶")
 
     files: list[discord.File] = []
-    grid_file = self._build_index_grid(chunk)
-    if grid_file:
-      files.append(grid_file)
-      embed.set_image(url="attachment://astrix_index_codex.jpg")
     if self.show_detail and chunk:
       cur_item = chunk[self.cursor]
-      sec_display = self._format_section_label(cur_item.get("section"))
-      embed.add_field(
-          name=f"🔎 Detail: {cur_item.get('name')}",
-          value=(
-              f"**Rarity:** {cur_item.get('rarity', 'Common')} •"
-              f" **Section:** {sec_display}\n"
-              f"{cur_item.get('lore', 'No additional details.')}"
-          ),
-          inline=False,
-      )
-      loc_img = cur_item.get("local_image")
-      if loc_img and os.path.exists(loc_img):
-        safe_f = re.sub(r"[^a-zA-Z0-9._-]", "_", os.path.basename(loc_img))
-        files.append(discord.File(loc_img, filename=safe_f))
-        embed.set_thumbnail(url=f"attachment://{safe_f}")
-      else:
-        gh_url = self._resolve_image_url(cur_item)
-        if gh_url:
-          embed.set_thumbnail(url=gh_url)
+      detail_file = self._build_index_detail_file(cur_item)
+      files.append(detail_file)
+      embed.description = f"Viewing {cur_item.get('name', 'Unknown')} • Detail {self.cursor + 1}/{len(chunk)}"
+      embed.set_image(url="attachment://astrix_index_detail.png")
+    else:
+      grid_file = self._build_index_grid(chunk)
+      if grid_file:
+        files.append(grid_file)
+        embed.set_image(url="attachment://astrix_index_codex.jpg")
 
     return embed, files
 
