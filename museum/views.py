@@ -1491,7 +1491,7 @@ class MuseumView(discord.ui.View):
           image_path = None
       if not image_path:
         draw.text((x+54,y+165), "NO ARTWORK", fill=(174,181,205), font=meta_font)
-      text_x = x + 278
+      text_x = x + 310
       for line_no, line in enumerate(_wrap_text_to_width(draw, str(name), title_font, 286, max_lines=2)):
         draw.text((text_x,y+48+line_no*38), line, fill=(248,247,255), font=title_font)
       game = str(info.get("game") or "HSR")
@@ -2424,7 +2424,7 @@ class MuseumIndexView(discord.ui.View):
          f"GAME  {self.game_filter}", f"RARITY  {self.tier_filter}"],
         width=1200,
     )
-    tile_w, tile_h, cols = 600, 390, 2
+    tile_w, tile_h, cols = 600, 430, 2
     rows = max(1, (len(chunk) + cols - 1) // cols) if chunk else 0
     header_h = panel.height
     canvas = Image.new("RGB", (1200, header_h + rows * tile_h), (12, 15, 29))
@@ -2438,8 +2438,8 @@ class MuseumIndexView(discord.ui.View):
       x, y = (idx % cols) * tile_w, header_h + (idx // cols) * tile_h
       rarity = str(item.get("rarity") or "Common")
       border = rarity_colors.get(rarity, rarity_colors["Common"])
-      draw.rounded_rectangle((x+14,y+12,x+tile_w-14,y+tile_h-12), radius=22, fill=(25,30,49), outline=border, width=4)
-      art_box = (x+28,y+28,x+252,y+362)
+      draw.rounded_rectangle((x+14,y+12,x+tile_w-14,y+tile_h-12), radius=22, fill=(25,30,49), outline=border, width=3)
+      art_box = (x+28,y+24,x+292,y+406)
       draw.rounded_rectangle(art_box, radius=14, fill=(39,45,68))
       image_path = item.get("local_image")
       if not (image_path and os.path.isfile(image_path)):
@@ -2447,23 +2447,23 @@ class MuseumIndexView(discord.ui.View):
       if image_path and os.path.isfile(image_path):
         try:
           with Image.open(image_path) as source:
-            thumb = ImageOps.fit(source.convert("RGB"), (216,326), method=Image.Resampling.LANCZOS, centering=(0.5,0.16))
-          canvas.paste(thumb, (x+32,y+32))
+            thumb = ImageOps.fit(source.convert("RGB"), (256,376), method=Image.Resampling.LANCZOS, centering=(0.5,0.16))
+          canvas.paste(thumb, (x+32,y+28))
         except Exception:
           image_path = None
-      text_x = x + 278
+      text_x = x + 310
       if not image_path:
         draw.text((text_x,y+100), "ARTWORK UNAVAILABLE", fill=(174,181,205), font=small_font)
       name = str(item.get("name") or "Unknown")
-      for line_no, line in enumerate(_wrap_text_to_width(draw, name, title_font, 286, max_lines=2)):
+      for line_no, line in enumerate(_wrap_text_to_width(draw, name, title_font, 250, max_lines=2)):
         draw.text((text_x,y+48+line_no*39), line, fill=(248,247,255), font=title_font)
       game = str(item.get("game") or "HSR")
-      draw.text((text_x,y+145), f"{game}  /  {rarity.upper()}", fill=border, font=meta_font)
+      draw.text((text_x,y+158), f"{game}  /  {rarity.upper()}", fill=border, font=meta_font)
       section = str(item.get("section") or item.get("subtitle") or "Museum Entry")
-      for line_no, line in enumerate(_wrap_text_to_width(draw, section, small_font, 286, max_lines=2)):
-        draw.text((text_x,y+190+line_no*26), line, fill=(190,198,220), font=small_font)
-      draw.rounded_rectangle((text_x,y+292,text_x+250,y+338), radius=12, fill=(12,18,34), outline=border, width=2)
-      draw.text((text_x+14,y+302), f"ARCHIVE ENTRY  {self.page*self.per_page+idx+1:02d}", fill=(225,229,245), font=small_font)
+      for line_no, line in enumerate(_wrap_text_to_width(draw, section, small_font, 250, max_lines=2)):
+        draw.text((text_x,y+204+line_no*26), line, fill=(190,198,220), font=small_font)
+      draw.rounded_rectangle((text_x,y+332,text_x+270,y+382), radius=12, fill=(12,18,34), outline=border, width=2)
+      draw.text((text_x+14,y+345), f"ENTRY  {self.page*self.per_page+idx+1:02d}", fill=(225,229,245), font=small_font)
     buffer = io.BytesIO()
     canvas.save(buffer, format="JPEG", quality=92, optimize=True)
     buffer.seek(0)
@@ -3597,28 +3597,28 @@ class UnlockedCollectionView(discord.ui.View):
       border = rarity_colors.get(rarity, rarity_colors["Common"])
       unlocked = bool(item.get("is_unlocked")) or re.sub(r"[^a-z0-9]", "", str(item.get("name") or "").lower()) in self.owned_names
       draw.rounded_rectangle((x+14,y+12,x+tile_w-14,y+tile_h-12), radius=22, fill=(25,30,49), outline=border, width=4)
-      art_box = (x+28,y+28,x+252,y+362)
+      art_box = (x+28,y+24,x+292,y+406)
       draw.rounded_rectangle(art_box, radius=14, fill=(39,45,68))
       image_path, _ = self._resolve_entry_image(item)
       if image_path and os.path.isfile(image_path):
         try:
           with Image.open(image_path) as source:
-            thumb = ImageOps.fit(source.convert("RGB"), (216,326), method=Image.Resampling.LANCZOS, centering=(0.5,0.16))
-          canvas.paste(thumb, (x+32,y+32))
+            thumb = ImageOps.fit(source.convert("RGB"), (256,376), method=Image.Resampling.LANCZOS, centering=(0.5,0.16))
+          canvas.paste(thumb, (x+32,y+28))
         except Exception:
           image_path = None
       text_x = x + 278
       if not image_path:
         draw.text((text_x,y+100), "ARTWORK UNAVAILABLE", fill=(174,181,205), font=small_font)
       name = str(item.get("name") or "Unknown")
-      for line_no, line in enumerate(_wrap_text_to_width(draw, name, title_font, 286, max_lines=2)):
+      for line_no, line in enumerate(_wrap_text_to_width(draw, name, title_font, 250, max_lines=2)):
         draw.text((text_x,y+48+line_no*39), line, fill=(248,247,255), font=title_font)
       game = str(item.get("game") or "HSR")
-      draw.text((text_x,y+145), f"{game}  /  {rarity.upper()}", fill=border, font=meta_font)
+      draw.text((text_x,y+158), f"{game}  /  {rarity.upper()}", fill=border, font=meta_font)
       status = "OWNED  ✓" if unlocked else "NOT YET FOUND  ·  LOCKED"
       status_color = (105,224,170) if unlocked else (190,198,220)
-      draw.rounded_rectangle((text_x,y+292,text_x+286,y+340), radius=12, fill=(12,18,34), outline=status_color, width=2)
-      draw.text((text_x+12,y+303), status, fill=status_color, font=small_font)
+      draw.rounded_rectangle((text_x,y+332,text_x+270,y+382), radius=12, fill=(12,18,34), outline=status_color, width=2)
+      draw.text((text_x+12,y+345), status, fill=status_color, font=small_font)
     buffer = io.BytesIO()
     canvas.save(buffer, format="JPEG", quality=92, optimize=True)
     buffer.seek(0)
