@@ -20,6 +20,15 @@ Prefix: `a ` (hoặc `A `, hoặc @mention). Hầu hết lệnh cũng có dạng
 
 **Không bao giờ commit token vào repo.** Chỉ đặt trong phần Variables/Secrets của nơi deploy.
 
+### Railway quick setup
+
+1. Open the Railway project and select the service that runs ASTRIX.
+2. Open **Variables** and add `DISCORD_TOKEN` with your bot token as its value.
+3. Apply the pending changes / redeploy the service.
+4. In the deployment logs, look for `[ASTRIX] Discord token loaded from DISCORD_TOKEN.`
+
+The application checks `DISCORD_TOKEN`, `BOT_TOKEN`, then `TOKEN`. Variable names are case-sensitive. A token stored in a different Railway service, a different environment, or only in a local `.env` file is not available to this process. The bot never prints the token value.
+
 ## Cấu trúc
 
 ```

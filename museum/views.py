@@ -789,7 +789,7 @@ class PullBannerView(discord.ui.View):
     self.game_filter = "All"
     self.tier_filter = "All"
     self.page = 0
-    self.per_page = 10
+    self.per_page = 4
     self.cursor = 0
     self.show_detail = False
     self._rebuild_controls()
@@ -1729,28 +1729,63 @@ class MuseumShopView(discord.ui.View):
     else:
       own_status = "Not Owned"
 
+    shard_key = getattr(self.cog, "_shard_key", lambda: "astral_shards")()
+    coins = int(self.player.get("coins", 0) or 0)
+    shards = int(self.player.get(shard_key, 0) or 0)
+    currency = str(cfg.get("currency", "coins")).lower()
+    price_label = "Astral Shards" if currency == "shards" else "Coins"
+    price = int(cfg.get("cost", 0) or 0)
+    balance = shards if currency == "shards" else coins
+    can_afford = balance >= price
+    category = str(cfg.get("category", "Item")).replace("_", " ").title()
+
     embed = discord.Embed(
-        title="🛒 ASTRIX — Multiverse Museum Shop",
+        title="✦ ASTRIX  /  ASTRAL EXCHANGE",
         description=(
-            f"💰 Coins: **{self.player.get('coins', 0):,}** • "
-            f"💠 Astral Shards: **{self.player.get(getattr(self.cog, '_shard_key', lambda: 'astral_shards')(), 0):,}**\n"
-            "Quick CLI: `a shop buy <id>` • `a shop toggle <id>` • `a shop"
-            " use fissure_beacon`"
+            "A curated marketplace for collection upgrades, expedition tools "
+            "and permanent museum utilities.\n"
+            "Select an item above to inspect its cost, ownership and effect."
         ),
-        color=discord.Color.gold(),
+        color=discord.Color.from_rgb(155, 123, 255),
     )
     embed.add_field(
-        name=(
-            f"{cfg.get('emoji', '📦')} {cfg.get('name', self.selected_id)}"
-            f" (`{self.selected_id}`)"
-        ),
+        name="YOUR WALLET",
+        value=f"**{coins:,}**  Coins\n**{shards:,}**  Astral Shards",
+        inline=True,
+    )
+    embed.add_field(
+        name="SELECTED ITEM",
+        value=f"**{cfg.get('name', self.selected_id)}**\n{category}",
+        inline=True,
+    )
+    embed.add_field(
+        name="PRICE  /  OWNERSHIP",
         value=(
-            f"**Category:** `{cfg.get('category', 'Item')}` • **Price:**"
-            f" **{cfg.get('cost', 0):,} {'Astral Shards' if str(cfg.get('currency', 'coins')).lower() == 'shards' else 'Coins'}** • **Status:** {own_status}\n"
-            f"{cfg.get('desc', '')}"
+            f"**{price:,} {price_label}**\n"
+            f"{own_status}\n"
+            f"{'You can afford this item.' if can_afford else f'You need {price - balance:,} more {price_label}.'}"
         ),
+        inline=True,
+    )
+    description = str(cfg.get("desc", "")).strip() or "No additional description is available."
+    embed.add_field(
+        name="ITEM INTEL",
+        value=description[:1024],
         inline=False,
     )
+    action_hints = []
+    if cfg.get("consumable"):
+      action_hints.append(f"Use the **Use Item** button when you have stock ({cons_cnt}).")
+    if cfg.get("toggleable"):
+      action_hints.append("Use **Toggle** to enable or disable this owned upgrade.")
+    if not cfg.get("consumable") and not owned:
+      action_hints.append("Purchase once to permanently add this upgrade to your account.")
+    embed.add_field(
+        name="HOW TO USE",
+        value="\n".join(action_hints) or "This item is managed automatically after purchase.",
+        inline=False,
+    )
+    embed.set_footer(text="ASTRIX  •  Select an item to preview  •  Purchases are saved to your curator profile")
     return embed
 
   async def _on_select(self, interaction: discord.Interaction):
@@ -2471,6 +2506,8 @@ class MuseumIndexView(discord.ui.View):
 
 class AchievementsView(discord.ui.View):
 
+  PER_PAGE = 5
+
   def __init__(
       self,
       user_id: int,
@@ -2481,26 +2518,81 @@ class AchievementsView(discord.ui.View):
     self.uid = str(user_id)
     self.unlocked = set(unlocked_ids or [])
     self.equipped_title = equipped_title
+    self.page = 0
+    self.total_pages = max(1, (len(ACHIEVEMENTS) + self.PER_PAGE - 1) // self.PER_PAGE)
+    self.prev_button = discord.ui.Button(
+        label="Previous", emoji="◀", style=discord.ButtonStyle.secondary,
+        row=1, disabled=True,
+    )
+    self.next_button = discord.ui.Button(
+        label="Next", emoji="▶", style=discord.ButtonStyle.primary,
+        row=1, disabled=self.total_pages <= 1,
+    )
+    self.prev_button.callback = self._on_prev
+    self.next_button.callback = self._on_next
+    self.add_item(self.prev_button)
+    self.add_item(self.next_button)
+
+  async def _check_owner(self, interaction: discord.Interaction) -> bool:
+    if str(interaction.user.id) != self.uid:
+      await interaction.response.send_message(
+          "Only the curator who opened this achievement page can navigate it.",
+          ephemeral=True,
+      )
+      return False
+    return True
+
+  def _sync_pagination(self):
+    self.total_pages = max(1, (len(ACHIEVEMENTS) + self.PER_PAGE - 1) // self.PER_PAGE)
+    self.page = max(0, min(self.page, self.total_pages - 1))
+    self.prev_button.disabled = self.page <= 0
+    self.next_button.disabled = self.page >= self.total_pages - 1
+
+  async def _on_prev(self, interaction: discord.Interaction):
+    if not await self._check_owner(interaction):
+      return
+    self.page = max(0, self.page - 1)
+    self._sync_pagination()
+    await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+  async def _on_next(self, interaction: discord.Interaction):
+    if not await self._check_owner(interaction):
+      return
+    self.page = min(self.total_pages - 1, self.page + 1)
+    self._sync_pagination()
+    await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
   def build_embed(self) -> discord.Embed:
+    self._sync_pagination()
+    start = self.page * self.PER_PAGE
+    chunk = ACHIEVEMENTS[start:start + self.PER_PAGE]
+    progress = len(self.unlocked)
+    percent = progress / max(1, len(ACHIEVEMENTS)) * 100
     embed = discord.Embed(
-        title="🏅 Museum Achievements & Titles",
+        title="✦ ASTRIX  /  ACHIEVEMENT ARCHIVE",
         description=(
-            f"Unlocked: **{len(self.unlocked)}/{len(ACHIEVEMENTS)}** •"
-            f" Equipped Title: `{self.equipped_title or 'None'}`\nEquip a"
-            " title with `a title <name>`."
+            f"**{progress} / {len(ACHIEVEMENTS)}** milestones completed  ·  "
+            f"**{percent:.1f}%**\n"
+            f"Equipped title: **{self.equipped_title or 'Unassigned'}**\n"
+            "Earn milestones to unlock titles and permanent bonuses."
         ),
-        color=discord.Color.gold(),
+        color=discord.Color.from_rgb(155, 123, 255),
     )
-    lines = []
-    for ach in ACHIEVEMENTS:
+    for ach in chunk:
       done = ach["id"] in self.unlocked
-      status = "✅" if done else "🔒"
-      lines.append(
-          f"{status} **{ach['name']}** (`{ach['title']}`) — *{ach['buff_text']}*"
-          f"\n└ {ach['desc']}"
+      status = "UNLOCKED" if done else "LOCKED"
+      icon = "✦" if done else "◇"
+      embed.add_field(
+          name=f"{icon}  {ach['name']}  ·  {status}",
+          value=(
+              f"Title: **{ach['title']}**  ·  Bonus: *{ach['buff_text']}*\n"
+              f"{ach['desc']}"
+          ),
+          inline=False,
       )
-    safe_add_fields(embed, "Milestones", lines)
+    embed.set_footer(
+        text=f"ASTRIX ARCHIVE  •  PAGE {self.page + 1}/{self.total_pages}  •  Equip with a title <name>"
+    )
     return embed
 
 
