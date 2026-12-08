@@ -1,7 +1,11 @@
+import os
+import tempfile
 import unittest
 
+from PIL import Image
+
 from museum.abilities import compute_team_loadout_buffs, get_character_ability
-from museum.views import _normalize_team_slots, _team_banner_cache_signature
+from museum.views import TeamView, _normalize_team_slots, _team_banner_cache_signature
 
 
 class TeamViewLogicTests(unittest.TestCase):
@@ -20,6 +24,37 @@ class TeamViewLogicTests(unittest.TestCase):
     # This used to raise TypeError: unhashable type: 'list' because the entire
     # buff dictionary (including its nested slots list) was used as a cache key.
     self.assertIsInstance(hash(signature), int)
+
+  def test_populated_team_payload_keeps_character_banner(self):
+    with tempfile.TemporaryDirectory() as temp_dir:
+      art_path = os.path.join(temp_dir, "SilverWolf.jpg")
+      Image.new("RGBA", (80, 160), (220, 180, 90, 255)).save(art_path)
+
+      class FakeCog:
+        artifact_pool = {
+            "Silver Wolf Lv.999": {
+                "game": "HSR",
+                "rarity": "Mythic",
+                "section": "Characters",
+                "local_image": art_path,
+            }
+        }
+
+        def _compute_synergy(self, player):
+          return 1.0
+
+      player = {
+          "team": ["Silver Wolf Lv.999"],
+          "completed": ["Silver Wolf Lv.999"],
+          "equipped_armaments": {},
+      }
+      view = TeamView(FakeCog(), 123, player, display_name="Tester")
+      embed, files = view.build_payload(player=player)
+
+      self.assertEqual(len(files), 1)
+      self.assertEqual(files[0].filename, "team_banner.png")
+      self.assertEqual(embed.image.url, "attachment://team_banner.png")
+      self.assertGreater(len(files[0].fp.getvalue()), 1000)
 
   def test_empty_slots_do_not_shift_later_characters(self):
     self.assertEqual(
