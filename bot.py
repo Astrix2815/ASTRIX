@@ -1,4 +1,3 @@
-import asyncio
 import importlib
 import os
 import platform
@@ -151,6 +150,22 @@ class AstrixBot(commands.Bot):
 
 bot = AstrixBot()
 
+
+@bot.before_invoke
+async def _defer_slash_commands(ctx: commands.Context):
+  """Acknowledge slash commands immediately.
+
+  Discord drops a slash interaction that is not answered within 3 seconds
+  ("The application did not respond"). Rendering panels, reading the save file
+  or a cold start can exceed that, so defer first; replies become follow-ups.
+  """
+  interaction = ctx.interaction
+  if interaction is not None and not interaction.response.is_done():
+    try:
+      await ctx.defer()
+    except discord.HTTPException as exc:
+      print(f"[ASTRIX] defer skipped: {exc}")
+
 GAME_FOLDERS = {
     "hsr": "Honkai: Star Rail",
     "gi": "Genshin Impact",
@@ -191,27 +206,53 @@ def _format_character_name(stem: str) -> str:
   return stem.replace("-", " ").replace("_", " ").title()
 
 
-def _get_game_files(game_code: str) -> list[tuple[str, str]]:
-  root_dir = os.path.dirname(os.path.abspath(__file__))
-  candidates = [
-      os.path.join(root_dir, game_code),
-      os.path.join(root_dir, "images", game_code),
-      game_code,
-      os.path.join("images", game_code),
-  ]
-  base_dir = next((p for p in candidates if os.path.exists(p)), None)
-  if not base_dir:
-    return []
+_GAME_FILES_CACHE: dict[str, tuple[float, str, list[tuple[str, str]]]] = {}
+_GAME_FILES_TTL = 60.0
 
+
+def _scan_image_dir(base_dir: str) -> list[tuple[str, str]]:
   entries = []
   for dirpath, _, filenames in os.walk(base_dir):
     for fname in sorted(filenames, key=lambda s: s.lower()):
       if fname.startswith("."):
         continue
       full_path = os.path.join(dirpath, fname)
-      if os.path.isfile(full_path) and fname.lower().endswith(SUPPORTED_EXTS):
+      if fname.lower().endswith(SUPPORTED_EXTS) and os.path.isfile(full_path):
         stem = os.path.splitext(fname)[0]
         entries.append((stem, full_path))
+  return entries
+
+
+def _get_game_files(game_code: str) -> list[tuple[str, str]]:
+  """List build-card images for a game (cached for a minute).
+
+  The first folder that actually contains images wins; an empty top-level
+  ``gi/`` or ``zzz/`` (only a .gitkeep) falls back to ``images/<game>/character``
+  instead of making the lookup look empty.
+  """
+  now = time.monotonic()
+  cached = _GAME_FILES_CACHE.get(game_code)
+  if cached and now - cached[0] < _GAME_FILES_TTL:
+    return cached[2]
+
+  root_dir = os.path.dirname(os.path.abspath(__file__))
+  candidates = [
+      os.path.join(root_dir, game_code),
+      os.path.join(root_dir, "images", game_code, "character"),
+      os.path.join(root_dir, "images", game_code),
+      game_code,
+      os.path.join("images", game_code),
+  ]
+  entries: list[tuple[str, str]] = []
+  used = ""
+  for path in candidates:
+    if not os.path.isdir(path):
+      continue
+    entries = _scan_image_dir(path)
+    if entries:
+      used = path
+      break
+  _GAME_FILES_CACHE[game_code] = (now, used, entries)
   return entries
 
 

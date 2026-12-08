@@ -27,6 +27,10 @@ class SaveStorage:
     self.github_token = os.getenv("GITHUB_TOKEN") or os.getenv("astrix_save")
     self.github_repo = os.getenv("GITHUB_REPO", "")
     self.github_branch = os.getenv("GITHUB_BRANCH", "main")
+    try:
+      self.github_debounce = max(0.0, float(os.getenv("GITHUB_SYNC_DEBOUNCE", "20")))
+    except ValueError:
+      self.github_debounce = 20.0
     self._gh_sync_task: asyncio.Task | None = None
     self._pending_serialized: str | None = None
 
@@ -146,6 +150,10 @@ class SaveStorage:
   async def _drain_github_queue(self):
     try:
       while self._pending_serialized is not None:
+        # Debounce: wait so a burst of saves becomes ONE commit with the
+        # newest data instead of one GitHub round-trip (and commit) per save.
+        if self.github_debounce > 0:
+          await asyncio.sleep(self.github_debounce)
         payload = self._pending_serialized
         self._pending_serialized = None
         await self._push_once(payload)

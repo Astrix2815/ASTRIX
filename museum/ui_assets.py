@@ -1,90 +1,207 @@
 """ASTRIX's shared visual language for Discord-generated panels.
 
-Panel files are versioned so deployed instances regenerate assets after a UI update.
+The look follows the "ASTRIX Discord UI System" design: deep navy surface with a
+faint dot grid, a gradient accent line on top, mono eyebrow labels, display
+titles and bordered "card" chips. Panel files are versioned so deployed
+instances regenerate assets after a UI update.
 """
 from __future__ import annotations
 
-import math
+import functools
 import os
 import random
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
-_ROOT = os.path.dirname(os.path.dirname(__file__))
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSET_DIR = os.path.join(_ROOT, "assets", "ui")
+FONT_DIR = os.path.join(_ROOT, "assets", "fonts")
 _SIZE = (1200, 440)
-_ASSET_VERSION = "v6"
+_ASSET_VERSION = "v7"
+
+# Design tokens (from the ASTRIX Discord UI System).
+SURFACE = (11, 14, 20)
+SURFACE_LOW = (17, 22, 34)
+SURFACE_CARD = (22, 28, 44)
+SURFACE_ELEVATED = (30, 38, 59)
+SURFACE_SLOT = (13, 17, 26)
+OUTLINE = (39, 49, 73)
+OUTLINE_SUBTLE = (29, 37, 56)
+PRIMARY = (230, 184, 92)
+SECONDARY = (92, 225, 230)
+ON_SURFACE = (241, 245, 249)
+ON_MUTED = (148, 163, 184)
+ON_SUBTLE = (138, 153, 176)
+RARITY_MYTHIC = (245, 196, 81)
+RARITY_LEGENDARY = (242, 140, 82)
+RARITY_EPIC = (167, 139, 250)
+RARITY_RARE = (96, 165, 250)
+STATUS_OK = (52, 211, 153)
+
+# key -> (accent, 3-stop top gradient, eyebrow, title, subtitle)
 _THEMES = {
-    "profile": ((16, 17, 29), (28, 25, 48), (155, 123, 255), "CURATOR PROFILE", "YOUR MULTIVERSE JOURNEY"),
-    "index": ((16, 17, 29), (22, 32, 48), (85, 200, 232), "MULTIVERSE CODEX", "EXPLORE THE ASTRIX ARCHIVE"),
-    "museum": ((16, 17, 29), (31, 24, 45), (155, 123, 255), "MULTIVERSE MUSEUM", "CURATE  /  DISPLAY  /  ASCEND"),
-    "unlock": ((16, 17, 29), (23, 29, 47), (85, 200, 232), "PERSONAL COLLECTION", "EVERY DISCOVERY HAS A PLACE"),
-    "team": ((16, 17, 29), (21, 35, 43), (93, 205, 184), "TEAM CONFIGURATION", "BUILD YOUR MULTIVERSE LINEUP"),
-    "shop": ((16, 17, 29), (37, 29, 39), (224, 174, 112), "ASTRAL EXCHANGE", "UPGRADE YOUR COLLECTION"),
-    "pull": ((16, 17, 29), (32, 25, 48), (155, 123, 255), "ASTRAL SUMMON", "CALL FORTH YOUR NEXT DISCOVERY"),
+    "profile": (PRIMARY, (PRIMARY, SECONDARY, PRIMARY), "CURATOR PROFILE", "YOUR MULTIVERSE JOURNEY"),
+    "index": (SECONDARY, (SECONDARY, RARITY_EPIC, PRIMARY), "ARCHIVE INDEX", "MULTIVERSE CATALOG"),
+    "museum": (PRIMARY, (SECONDARY, PRIMARY, SECONDARY), "MULTIVERSE MUSEUM", "CURATE  /  DISPLAY  /  ASCEND"),
+    "unlock": (PRIMARY, (PRIMARY, STATUS_OK, SECONDARY), "UNLOCKED COLLECTION", "EVERY DISCOVERY HAS A PLACE"),
+    "team": (SECONDARY, (SECONDARY, PRIMARY, SECONDARY), "ACTIVE TEAM", "BUILD YOUR MULTIVERSE LINEUP"),
+    "shop": (PRIMARY, (PRIMARY, RARITY_LEGENDARY, PRIMARY), "ASTRAL EXCHANGE", "UPGRADE YOUR COLLECTION"),
+    "pull": (RARITY_EPIC, (RARITY_EPIC, SECONDARY, PRIMARY), "ASTRAL SUMMON", "CALL FORTH YOUR NEXT DISCOVERY"),
+}
+
+_FONT_FILES = {
+    (False, False): "DejaVuSans.ttf",
+    (True, False): "DejaVuSans-Bold.ttf",
+    (False, True): "DejaVuSansMono.ttf",
+    (True, True): "DejaVuSansMono-Bold.ttf",
+}
+_SYSTEM_FONTS = {
+    (False, False): (
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+        "C:/Windows/Fonts/segoeui.ttf",
+        "C:/Windows/Fonts/arial.ttf",
+    ),
+    (True, False): (
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        "C:/Windows/Fonts/segoeuib.ttf",
+        "C:/Windows/Fonts/arialbd.ttf",
+    ),
+    (False, True): (
+        "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+        "C:/Windows/Fonts/consola.ttf",
+    ),
+    (True, True): (
+        "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf",
+        "C:/Windows/Fonts/consolab.ttf",
+    ),
 }
 
 
-def _font(size: int, bold: bool = False):
-    candidates = [
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
-        "C:/Windows/Fonts/arialbd.ttf" if bold else "C:/Windows/Fonts/arial.ttf",
-    ]
+@functools.lru_cache(maxsize=64)
+def load_font(size: int, bold: bool = False, mono: bool = False):
+    """Load a TrueType font.
+
+    Bundled fonts in ``assets/fonts`` come first: slim Docker images ship no
+    system fonts at all, which used to leave Pillow on its tiny bitmap font.
+    """
+    key = (bool(bold), bool(mono))
+    candidates = [os.path.join(FONT_DIR, _FONT_FILES[key]), *_SYSTEM_FONTS[key]]
     for path in candidates:
         if os.path.isfile(path):
             try:
                 return ImageFont.truetype(path, size)
             except Exception:
-                pass
-    return ImageFont.load_default()
+                continue
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:  # very old Pillow
+        return ImageFont.load_default()
+
+
+def _lerp(a, b, t: float):
+    return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
+
+
+def _gradient_color(stops, t: float):
+    t = min(1.0, max(0.0, t))
+    seg = t * (len(stops) - 1)
+    idx = min(int(seg), len(stops) - 2)
+    return _lerp(stops[idx], stops[idx + 1], seg - idx)
 
 
 def _build_background(key: str, theme: tuple) -> Image.Image:
-    start, end, accent, title, subtitle = theme
-    image = Image.new("RGB", _SIZE)
-    pixels = image.load()
-    for y in range(_SIZE[1]):
-        for x in range(_SIZE[0]):
-            t = min(1.0, max(0.0, (x / _SIZE[0]) * .66 + (y / _SIZE[1]) * .34))
-            wave = (math.sin((x + y * .7) / 125) + 1) * 1.5
-            pixels[x, y] = tuple(max(0, min(255, int(start[i] * (1-t) + end[i] * t + wave))) for i in range(3))
+    accent, stops, eyebrow, subtitle = theme
+    width, height = _SIZE
+    image = Image.new("RGBA", _SIZE, (*SURFACE, 255))
 
-    # Soft accent bloom, kept behind the typography.
+    # Soft accent bloom behind the artwork side, kept away from the type.
     glow = Image.new("RGBA", _SIZE, (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)
-    gd.ellipse((760, -240, 1390, 390), fill=(*accent, 42))
-    gd.ellipse((900, -100, 1260, 260), fill=(*accent, 24))
-    glow = glow.filter(ImageFilter.GaussianBlur(55))
-    image = Image.alpha_composite(image.convert("RGBA"), glow)
+    gd.ellipse((780, -230, 1380, 370), fill=(*accent, 34))
+    gd.ellipse((940, -80, 1250, 230), fill=(*accent, 20))
+    glow = glow.filter(ImageFilter.GaussianBlur(52))
+    image = Image.alpha_composite(image, glow)
+
     draw = ImageDraw.Draw(image, "RGBA")
 
-    # Fine star field and restrained orbital geometry.
+    # Dot grid (the "astral grid").
+    for gx in range(30, width - 20, 20):
+        for gy in range(30, height - 20, 20):
+            draw.point((gx, gy), fill=(*SECONDARY, 38))
+
+    # Fine star field.
     rng = random.Random(f"astrix-{_ASSET_VERSION}-{key}")
-    for _ in range(115):
-        x, y = rng.randrange(50, 1150), rng.randrange(35, 405)
-        radius = rng.choice((1, 1, 1, 2))
-        draw.ellipse((x-radius, y-radius, x+radius, y+radius), fill=(222, 232, 255, rng.randrange(28, 105)))
-    draw.rounded_rectangle((28, 24, 1172, 416), radius=28, outline=(*accent, 95), width=2)
-    draw.rounded_rectangle((52, 52, 58, 386), radius=3, fill=(*accent, 210))
-    draw.ellipse((915, 40, 1275, 400), outline=(*accent, 60), width=2)
-    draw.ellipse((965, 90, 1225, 350), outline=(*accent, 42), width=2)
-    draw.polygon(((1095, 125), (1165, 220), (1095, 315), (1025, 220)), outline=(*accent, 135), fill=(*accent, 15))
-    draw.ellipse((1084, 209, 1106, 231), fill=(*accent, 220))
-    draw.text((92, 78), "A S T R I X   /   MULTIVERSE ARCHIVE", font=_font(22, True), fill=(*accent, 245))
-    draw.text((90, 126), title, font=_font(43, True), fill=(247, 247, 255, 255))
-    draw.text((94, 190), subtitle, font=_font(23), fill=(191, 202, 226, 255))
+    for _ in range(70):
+        x, y = rng.randrange(640, 1160), rng.randrange(40, 400)
+        radius = rng.choice((1, 1, 2))
+        draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill=(222, 232, 255, rng.randrange(30, 110)))
+
+    # Panel frame.
+    draw.rounded_rectangle((28, 24, width - 28, height - 24), radius=22, outline=(*OUTLINE, 255), width=2)
+
+    # Gradient accent line along the top edge (design: from-x via-y to-z).
+    for x in range(48, width - 48):
+        color = _gradient_color(stops, (x - 48) / (width - 96))
+        draw.line([(x, 25), (x, 28)], fill=(*color, 215))
+
+    # Orbital geometry and diamond emblem on the right.
+    draw.ellipse((915, 40, 1275, 400), outline=(*accent, 52), width=2)
+    draw.ellipse((975, 100, 1215, 340), outline=(*accent, 40), width=2)
+    diamond = ((1095, 130), (1160, 220), (1095, 310), (1030, 220))
+    draw.line([*diamond, diamond[0]], fill=(*accent, 150), width=2)
+    draw.ellipse((1085, 210, 1105, 230), fill=(*accent, 230))
+
+    # Eyebrow, title and rarity legend.
+    draw.text((92, 74), f"ASTRIX // {eyebrow}", font=load_font(19, True, True), fill=(*accent, 255))
+    draw.text((90, 112), subtitle, font=load_font(40, True), fill=(*ON_SURFACE, 255))
+    legend_x = 94
+    for label, color in (
+        ("MYTHIC", RARITY_MYTHIC),
+        ("LEGEND", RARITY_LEGENDARY),
+        ("EPIC", RARITY_EPIC),
+        ("RARE", RARITY_RARE),
+    ):
+        draw.ellipse((legend_x, 184, legend_x + 10, 194), fill=(*color, 255))
+        draw.text((legend_x + 16, 179), label, font=load_font(14, False, True), fill=(*ON_MUTED, 255))
+        legend_x += 16 + int(draw.textlength(label, font=load_font(14, False, True))) + 24
     return image.convert("RGB")
 
 
+_BASE_CACHE: dict[str, Image.Image] = {}
+
+
 def ensure_ui_assets() -> dict[str, str]:
+    """Make sure every versioned panel PNG exists on disk and return their paths."""
     os.makedirs(ASSET_DIR, exist_ok=True)
     paths = {}
     for key, theme in _THEMES.items():
         path = os.path.join(ASSET_DIR, f"{key}_panel_{_ASSET_VERSION}.png")
         paths[key] = path
         if not os.path.isfile(path):
-            _build_background(key, theme).save(path, format="PNG", optimize=True)
+            image = _build_background(key, theme)
+            _BASE_CACHE[key] = image
+            tmp = f"{path}.tmp"
+            image.save(tmp, format="PNG")
+            os.replace(tmp, path)
     return paths
+
+
+def _get_base(key: str) -> Image.Image:
+    """Return the panel background, built once per process and then reused."""
+    cached = _BASE_CACHE.get(key)
+    if cached is None:
+        paths = ensure_ui_assets()
+        try:
+            with Image.open(paths[key]) as src:
+                cached = src.convert("RGB")
+        except Exception:
+            cached = _build_background(key, _THEMES[key])
+        _BASE_CACHE[key] = cached
+    return cached.copy()
 
 
 def render_panel_image(
@@ -94,28 +211,30 @@ def render_panel_image(
     metrics: tuple[str, ...] | list[str] = (),
     width: int = 960,
 ) -> Image.Image:
-    paths = ensure_ui_assets()
-    key = kind if kind in paths else "index"
-    image = Image.open(paths[key]).convert("RGB")
+    key = kind if kind in _THEMES else "index"
+    image = _get_base(key)
     draw = ImageDraw.Draw(image, "RGBA")
-    accent = _THEMES[key][2]
+    accent = _THEMES[key][0]
 
-    # Headline and subtitle sit on a translucent glass panel, not over the artwork.
+    # Headline sits on an elevated card with an accent tick, not over the artwork.
     if headline:
-        draw.rounded_rectangle((84, 242, 1116, 300), radius=14, fill=(5, 9, 22, 190), outline=(*accent, 90), width=1)
-        draw.text((104, 256), str(headline)[:66], font=_font(30, True), fill=(249, 248, 255, 255))
+        draw.rounded_rectangle((84, 226, 1116, 292), radius=14, fill=(*SURFACE_CARD, 240), outline=(*OUTLINE, 255), width=1)
+        draw.rounded_rectangle((84, 238, 89, 280), radius=2, fill=(*accent, 255))
+        draw.text((108, 244), str(headline)[:66], font=load_font(30, True), fill=(*ON_SURFACE, 255))
     if subtitle:
-        draw.text((96, 311), str(subtitle)[:104], font=_font(20), fill=(197, 207, 229, 255))
+        draw.text((96, 304), str(subtitle)[:104], font=load_font(19), fill=(*ON_MUTED, 255))
 
     labels = [str(value)[:30] for value in metrics[:4] if value]
     if labels:
         gap = 12
         left, right = 94, 1106
         chip_w = (right - left - gap * (len(labels) - 1)) // len(labels)
+        font = load_font(17, True, True)
         for index, label in enumerate(labels):
             x = left + index * (chip_w + gap)
-            draw.rounded_rectangle((x, 354, x + chip_w, 397), radius=12, fill=(8, 13, 29, 225), outline=(*accent, 150), width=1)
-            draw.text((x + 13, 367), label, font=_font(18, True), fill=(241, 243, 255, 255))
+            draw.rounded_rectangle((x, 350, x + chip_w, 394), radius=12, fill=(*SURFACE_CARD, 255), outline=(*OUTLINE, 255), width=1)
+            draw.ellipse((x + 12, 367, x + 20, 375), fill=(*accent, 255))
+            draw.text((x + 28, 362), label, font=font, fill=(*ON_SURFACE, 255))
 
     if width != image.width:
         height = int(image.height * width / image.width)

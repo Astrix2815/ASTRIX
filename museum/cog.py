@@ -2,7 +2,6 @@ import asyncio
 from datetime import datetime, timedelta
 import copy
 from functools import lru_cache
-import hashlib
 import io
 import json
 import os
@@ -32,7 +31,7 @@ from museum.config import (
 )
 from museum.storage import SaveStorage
 from museum.economy import daily_streak_for_claim, expedition_elapsed_hours
-from museum.ui_assets import render_panel_image
+
 from museum.views import (
     AchievementsView,
     MuseumIndexView,
@@ -817,7 +816,7 @@ class MuseumGame(commands.Cog):
   def _get_aliases_cached(self) -> dict[str, dict[str, str]]:
     if self._alias_cache is not None:
       return self._alias_cache
-    data = self._load_saves()
+    self._load_saves()  # populates self._alias_cache
     return self._alias_cache if isinstance(self._alias_cache, dict) else {}
 
   def _shard_key(self) -> str:
