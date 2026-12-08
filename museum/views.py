@@ -3847,17 +3847,14 @@ class MuseumHubView(discord.ui.View):
           total = max(1, len(getattr(self.cog, "artifact_pool", {})))
           completed = list(player.get("completed", []))
           embed = discord.Embed(
-              title=f"🪪 {interaction.user.display_name} • Curator Profile",
+              title=f"✦ {interaction.user.display_name}  /  Curator Profile",
               description=(
-                  f"🎖️ Title: **{player.get('equipped_title') or 'None'}**\n"
-                  f"💰 Coins: **{int(player.get('coins', 0)):,}** • "
-                  f"💠 Shards: **{int(player.get('astral_shards', player.get('shards', 0))):,}**\n"
-                  f"🏛️ Museum: **Lv.{player.get('museum_lv', 1)}** • "
-                  f"📚 Restored: **{len(completed)}/{total}**"
+                  f"**{player.get('equipped_title') or 'Unassigned'}**  •  "
+                  f"Level {player.get('museum_lv', 1)} Curator\n"
+                  "Your identity, active team and multiverse progress."
               ),
               color=discord.Color.from_rgb(115, 91, 190),
           )
-          embed.set_thumbnail(url=interaction.user.display_avatar.url)
           pool = getattr(self.cog, "artifact_pool", {}) or {}
           entries = []
           for name in completed:
@@ -3872,6 +3869,10 @@ class MuseumHubView(discord.ui.View):
           target_view = CuratorProfileView(
               self.cog, self.uid, interaction.user, embed, entries, player
           )
+          dashboard = target_view._render_profile_dashboard()
+          target_view.overview_image = dashboard
+          embed.set_image(url="attachment://astrix_profile_dashboard.png")
+          files = [discord.File(io.BytesIO(dashboard), filename="astrix_profile_dashboard.png")]
 
         elif destination == "index":
           target_view = MuseumIndexView(self.cog, int(self.uid))
