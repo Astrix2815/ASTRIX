@@ -381,16 +381,27 @@ class ExtraMuseumCommands(commands.Cog):
           f"❌ You haven't restored **{char_disp}** (`3/3`) yet!"
       )
 
+    raw_team = player.get("team")
     team = [
-        format_character_display_name(x)
-        for x in (player.get("team") or [])
-        if x
-    ][:4]
-    while len(team) < 4:
-      team.append("")
+        format_character_display_name(x.strip())
+        if isinstance(x, str) and x.strip()
+        else ""
+        for x in (raw_team[:4] if isinstance(raw_team, list) else [])
+    ]
+    team.extend([""] * (4 - len(team)))
+
+    duplicate_slot = (
+        cog._is_duplicate_in_team(team, char_disp, exclude_idx=slot - 1)
+        if hasattr(cog, "_is_duplicate_in_team")
+        else None
+    )
+    if duplicate_slot is not None:
+      return await ctx.send(
+          f"❌ **{char_disp}** is already assigned to **Slot {duplicate_slot + 1}**."
+      )
 
     team[slot - 1] = char_disp
-    player["team"] = [x for x in team if x][:4]
+    player["team"] = team
     await cog._save_data(data)
     await ctx.send(f"✅ Set **Slot {slot}** to **{char_disp}**!")
 
