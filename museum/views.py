@@ -1369,40 +1369,59 @@ class MuseumView(discord.ui.View):
     return True
 
   def _build_museum_gallery(self, player: dict, displayed: list[str], pool: dict, max_slots: int, synergy: float) -> discord.File:
-    panel = render_panel_image("museum", f"{self.display_name.upper()}  /  CURATOR HALL", "Your rarest discoveries take the stage in the Multiverse Museum", [f"MUSEUM  LV.{player.get('museum_lv', 1)}", f"DISPLAYED  {len(displayed)}/{max_slots}", f"SYNERGY  x{synergy:.2f}", f"COINS  {int(player.get('coins', 0)):,}"], width=900)
-    card_w, card_h, cols = 300, 250, 3
-    rows = max(1, (len(displayed[:max_slots]) + cols - 1) // cols) if displayed else 0
-    canvas = Image.new("RGB", (900, panel.height + rows * card_h), (14, 13, 27))
+    panel = render_panel_image(
+        "museum", f"{self.display_name.upper()}  /  CURATOR HALL",
+        "YOUR MULTIVERSE EXHIBITION  •  RARITY  •  COLLECTION SYNERGY",
+        [f"MUSEUM  LV.{player.get('museum_lv', 1)}",
+         f"DISPLAYED  {len(displayed)}/{max_slots}",
+         f"SYNERGY  x{synergy:.2f}",
+         f"COINS  {int(player.get('coins', 0)):,}"],
+        width=1200,
+    )
+    card_w, card_h, cols = 400, 340, 3
+    shown = displayed[:max_slots]
+    rows = max(1, (len(shown) + cols - 1) // cols) if shown else 0
+    canvas = Image.new("RGB", (1200, panel.height + rows * card_h), (12, 15, 29))
     canvas.paste(panel, (0, 0))
     draw = ImageDraw.Draw(canvas)
-    font = ImageFont.load_default()
-    rarity_colors = {"Common": (145,151,166), "Rare": (70,145,230), "Epic": (164,105,245), "Legendary": (242,157,72), "Mythic": (247,205,82)}
-    for idx, name in enumerate(displayed[:max_slots]):
+    title_font = _load_pil_font(22, True)
+    meta_font = _load_pil_font(17, True)
+    small_font = _load_pil_font(15, False)
+    rarity_colors = {
+        "Common": (145,151,166), "Rare": (70,145,230),
+        "Epic": (164,105,245), "Legendary": (242,157,72),
+        "Mythic": (247,205,82),
+    }
+    for idx, name in enumerate(shown):
       x, y = (idx % cols) * card_w, panel.height + (idx // cols) * card_h
       info = pool.get(name, {})
       rarity = str(info.get("rarity") or "Common")
       accent = rarity_colors.get(rarity, rarity_colors["Common"])
-      draw.rounded_rectangle((x+10,y+10,x+card_w-10,y+card_h-10), radius=18, fill=(31,31,52), outline=accent, width=4)
+      draw.rounded_rectangle((x+12,y+10,x+card_w-12,y+card_h-10), radius=18, fill=(25,30,49), outline=accent, width=4)
+      draw.rounded_rectangle((x+26,y+24,x+card_w-26,y+250), radius=12, fill=(39,45,68))
       image_path = info.get("local_image")
       if not (image_path and os.path.isfile(image_path)):
         image_path = _find_image_file_by_stems(name, str(info.get("game") or "HSR"))
       if image_path and os.path.isfile(image_path):
         try:
           with Image.open(image_path) as source:
-            thumb = ImageOps.fit(source.convert("RGB"), (card_w-40,150), method=Image.Resampling.LANCZOS)
-          canvas.paste(thumb, (x+20,y+20))
+            thumb = ImageOps.fit(source.convert("RGB"), (card_w-52,226), method=Image.Resampling.LANCZOS, centering=(0.5,0.18))
+          canvas.paste(thumb, (x+26,y+24))
         except Exception:
           image_path = None
       if not image_path:
-        draw.rounded_rectangle((x+20,y+20,x+card_w-20,y+170), radius=10, fill=(44,45,70))
-        draw.text((x+72,y+88), "ARTWORK PENDING", fill=(165,170,194), font=font)
-      label = str(name)
-      if len(label) > 30: label = label[:27] + "..."
-      draw.text((x+20,y+182), label, fill=(246,245,255), font=font)
-      draw.text((x+20,y+205), f"{info.get('game', 'HSR')}  /  {rarity}", fill=accent, font=font)
-      draw.text((x+20,y+226), f"PEDESTAL  {idx+1}", fill=(169,176,202), font=font)
+        draw.text((x+105,y+124), "ARTWORK UNAVAILABLE", fill=(174,181,205), font=meta_font)
+      draw.text((x+28,y+262), str(name)[:34], fill=(248,247,255), font=title_font)
+      game = str(info.get("game") or "HSR")
+      draw.text((x+28,y+296), f"{game}  /  {rarity.upper()}", fill=accent, font=meta_font)
+      draw.text((x+270,y+298), f"PEDESTAL  {idx+1}", fill=(185,193,216), font=small_font)
+    if not shown:
+      draw = ImageDraw.Draw(canvas)
+      empty_font = _load_pil_font(24, True)
+      draw.text((80, panel.height + 55), "YOUR EXHIBITION IS EMPTY", fill=(230,232,246), font=empty_font)
+      draw.text((80, panel.height + 105), "Use Auto Curate to place your restored entries on display.", fill=(174,183,208), font=meta_font)
     buffer = io.BytesIO()
-    canvas.save(buffer, format="JPEG", quality=88, optimize=True)
+    canvas.save(buffer, format="JPEG", quality=92, optimize=True)
     buffer.seek(0)
     return discord.File(buffer, filename="astrix_museum_gallery.jpg")
 
