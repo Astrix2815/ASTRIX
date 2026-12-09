@@ -34,7 +34,8 @@ from museum.storage import SaveStorage
 from museum.automation import build_best_armament_loadout
 from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments
 from museum.resonance import (
-    build_armament_embed,
+    build_database_embed,
+    build_recommendation_embed,
     get_recommendations,
     owned_recommendations,
 )
@@ -3752,7 +3753,7 @@ class MuseumGame(commands.Cog):
   async def weapon_cmd(self, ctx: commands.Context, *, character: str = ""):
     if not character.strip():
       return await ctx.send("Usage: `a weapon <character>` — e.g. `a weapon Acheron`.")
-    embed = build_armament_embed(discord, character, self.artifact_pool)
+    embed = build_recommendation_embed(discord, character, self.artifact_pool)
     if embed is None:
       from museum.resonance import character_matches
       matches = character_matches(character)
@@ -3792,6 +3793,34 @@ class MuseumGame(commands.Cog):
     embed.set_footer(text="A signature match marks a Special Bond candidate; it does not change combat stats.")
     await ctx.send(embed=embed)
 
+
+  @commands.hybrid_command(
+      name="synergy",
+      aliases=["resonance"],
+      description="Inspect a character's weapon and Curio synergy",
+  )
+  async def synergy_cmd(self, ctx: commands.Context, *, character: str = ""):
+    if not character.strip():
+      return await ctx.send("Usage: `a synergy <character>`.")
+    data = get_recommendations(character)
+    if not data:
+      return await ctx.send(f"❌ Character **{character}** is not in the curated roster yet.")
+    embed = build_recommendation_embed(discord, character, self.artifact_pool)
+    embed.title = f"✧ {data['name']} — Astral Resonance"
+    if data.get("curated"):
+      embed.description = (
+          f"**Game:** {data['game']}\n"
+          "The primary pairing and alternatives shown are ASTRIX-curated. "
+          "Use the linked source guide to check current game-version changes."
+      )
+    else:
+      embed.description = (
+          f"**Game:** {data['game']}\n"
+          "This character is indexed, but ASTRIX has not verified a local "
+          "weapon/gear pairing yet. Open the current source guide below."
+      )
+    embed.set_footer(text="Special Bond is a collection/display feature, not a gameplay stat multiplier.")
+    await ctx.send(embed=embed)
 
 async def setup(bot: commands.Bot):
   globals()["discord"] = discord
