@@ -417,7 +417,7 @@ def render_index_detail_banner(detail_item, detail_resolver=None):
     chips = [(game, ui.SECONDARY), (rarity.upper(), accent), (section.upper(), ui.PRIMARY)]
     if fragments != "":
         chips.append((f"FRAGMENTS  {fragments}/3", ui.SECONDARY))
-    image = _base(width, height, "CHARACTER DETAIL", name.upper(),
+    image = _base(width, height, "ARCHIVE DETAIL", name.upper(),
                   f"{game}  •  {rarity.upper()}  •  {section.upper()}", chips=chips)
     draw = ImageDraw.Draw(image, "RGBA")
 
