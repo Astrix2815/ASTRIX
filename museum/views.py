@@ -1408,6 +1408,7 @@ class MuseumView(discord.ui.View):
     self.category_filter = "All"
     self.game_filter = "All"
     self.tier_filter = "All"
+    self.sort_order = "az"
     self.message = None
     self._gallery_cache: dict[tuple, bytes] = {}
     self._rebuild_controls()
@@ -1475,7 +1476,7 @@ class MuseumView(discord.ui.View):
     query = self.search_query.casefold()
     if query:
       names = [name for name in names if query in name.casefold()]
-    return names
+    return sorted(names, key=str.casefold, reverse=self.sort_order == "za")
 
   def _build_museum_gallery(self, player: dict, names: list[str], page: int,
                             max_slots: int, synergy: float) -> discord.File:
@@ -1550,6 +1551,7 @@ class MuseumView(discord.ui.View):
     self.category_filter = getattr(self, "category_filter", "All")
     self.game_filter = getattr(self, "game_filter", "All")
     self.tier_filter = getattr(self, "tier_filter", "All")
+    self.sort_order = getattr(self, "sort_order", "az")
     self.search_query = getattr(self, "search_query", "")
     self.page = getattr(self, "page", 0)
     self.player = getattr(self, "player", {}) or {}
@@ -1583,8 +1585,12 @@ class MuseumView(discord.ui.View):
             ("All", "🌐"), ("Curios", "🏺"), ("Armaments", "⚔️")
         )
     ]
+    category_options.extend([
+        discord.SelectOption(label="Sort: A–Z", value="__SORT_AZ__", emoji="🔤", default=self.sort_order == "az"),
+        discord.SelectOption(label="Sort: Z–A", value="__SORT_ZA__", emoji="🔠", default=self.sort_order == "za"),
+    ])
     category_select = discord.ui.Select(
-        placeholder="Filter by Exhibit Type...",
+        placeholder="Exhibit Type / Alphabetical Sort...",
         options=category_options,
         row=0,
     )
@@ -1593,9 +1599,15 @@ class MuseumView(discord.ui.View):
       if not await self._check_owner(interaction):
         return
       await interaction.response.defer()
-      self.category_filter = interaction.data["values"][0]
-      self.game_filter = "All"
-      self.tier_filter = "All"
+      selected_filter = interaction.data["values"][0]
+      if selected_filter == "__SORT_AZ__":
+        self.sort_order = "az"
+      elif selected_filter == "__SORT_ZA__":
+        self.sort_order = "za"
+      else:
+        self.category_filter = selected_filter
+        self.game_filter = "All"
+        self.tier_filter = "All"
       self.page = 0
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload)
@@ -1923,6 +1935,7 @@ class InventoryView(discord.ui.View):
     self.display_name = display_name
     self.category = "armaments"
     self.search_query = ""
+    self.sort_order = "az"
     self.page = 0
     self.message = None
     # Open the first category that actually contains something owned. A new
@@ -2048,12 +2061,9 @@ class InventoryView(discord.ui.View):
               "detail": "Consumable",
           })
 
-    tier_rank = {tier: idx for idx, tier in enumerate(TIER_ORDER)}
     entries.sort(
-        key=lambda entry: (
-            -tier_rank.get(entry.get("rarity", "Common"), 0),
-            str(entry.get("name") or "").casefold(),
-        )
+        key=lambda entry: str(entry.get("name") or "").casefold(),
+        reverse=self.sort_order == "za",
     )
     query = self.search_query.strip().casefold()
     if query:
@@ -2115,8 +2125,12 @@ class InventoryView(discord.ui.View):
         )
         for key, label, emoji in self.CATEGORIES
     ]
+    category_options.extend([
+        discord.SelectOption(label="Sort: A–Z", value="__SORT_AZ__", emoji="🔤", default=self.sort_order == "az"),
+        discord.SelectOption(label="Sort: Z–A", value="__SORT_ZA__", emoji="🔠", default=self.sort_order == "za"),
+    ])
     category_select = discord.ui.Select(
-        placeholder="Choose Inventory Category...",
+        placeholder="Inventory Category / Alphabetical Sort...",
         options=category_options,
         row=0,
     )
@@ -2125,7 +2139,13 @@ class InventoryView(discord.ui.View):
       if not await self._check_owner(interaction):
         return
       await interaction.response.defer()
-      self.category = interaction.data["values"][0]
+      selected_filter = interaction.data["values"][0]
+      if selected_filter == "__SORT_AZ__":
+        self.sort_order = "az"
+      elif selected_filter == "__SORT_ZA__":
+        self.sort_order = "za"
+      else:
+        self.category = selected_filter
       self.page = 0
       self._rebuild_controls()
       await interaction.message.edit(embed=self.build_embed(), view=self)
@@ -2592,6 +2612,7 @@ class MuseumIndexView(discord.ui.View):
     self.cat_key = "characters"
     self.game_filter = "All"
     self.tier_filter = "All"
+    self.sort_order = "az"
     self.search_query = ""
     self.page = 0
     self.per_page = 8
@@ -2749,7 +2770,7 @@ class MuseumIndexView(discord.ui.View):
     return games[:20]
 
   def get_filtered(self) -> list[dict]:
-    key = (self.cat_key, self.game_filter, self.tier_filter, self.search_query)
+    key = (self.cat_key, self.game_filter, self.tier_filter, self.search_query, self.sort_order)
     cached = self._filtered_cache.get(key)
     if cached is not None:
       return cached
@@ -2788,7 +2809,7 @@ class MuseumIndexView(discord.ui.View):
           or q in str(e.get("section") or "").lower()
       ]
 
-    return base_items
+    return sorted(base_items, key=lambda e: str(e.get("name") or "").casefold(), reverse=self.sort_order == "za")
 
   def _rebuild_controls(self):
     self.clear_items()
@@ -2886,8 +2907,12 @@ class MuseumIndexView(discord.ui.View):
               default=(self.tier_filter == t_name),
           )
       )
+    tier_options.extend([
+        discord.SelectOption(label="Sort: A–Z", value="__SORT_AZ__", emoji="🔤", default=self.sort_order == "az"),
+        discord.SelectOption(label="Sort: Z–A", value="__SORT_ZA__", emoji="🔠", default=self.sort_order == "za"),
+    ])
     tier_select = discord.ui.Select(
-        placeholder="Select Rarity Tier (Mythic -> Common)...",
+        placeholder="Rarity / Alphabetical Sort...",
         options=tier_options,
         row=2,
     )
@@ -2896,7 +2921,13 @@ class MuseumIndexView(discord.ui.View):
       if not await self._check_owner(interaction):
         return
       await interaction.response.defer()
-      self.tier_filter = interaction.data["values"][0]
+      selected_filter = interaction.data["values"][0]
+      if selected_filter == "__SORT_AZ__":
+        self.sort_order = "az"
+      elif selected_filter == "__SORT_ZA__":
+        self.sort_order = "za"
+      else:
+        self.tier_filter = selected_filter
       self.page = 0
       self.cursor = 0
       self._rebuild_controls()
@@ -4110,6 +4141,7 @@ class UnlockedCollectionView(discord.ui.View):
     self.type_filter = "All"
     self.status_filter = "Unlocked"
     self.game_filter = "All"
+    self.sort_order = "az"
     self.search_query = ""
     self.page = 0
     self.per_page = 6
@@ -4160,7 +4192,7 @@ class UnlockedCollectionView(discord.ui.View):
     query = self.search_query.strip().lower()
     if query:
       items = [e for e in items if query in str(e.get("name") or "").lower() or query in str(e.get("subtitle") or "").lower()]
-    return items
+    return sorted(items, key=lambda e: str(e.get("name") or "").casefold(), reverse=self.sort_order == "za")
 
   def _resolve_entry_image(self, item: dict) -> tuple[str | None, str | None]:
     name = str(item.get("name") or "").strip()
@@ -4221,6 +4253,8 @@ class UnlockedCollectionView(discord.ui.View):
         discord.SelectOption(label="All Entries", value="All", emoji="🌌", default=self.status_filter == "All"),
         discord.SelectOption(label="Unlocked", value="Unlocked", emoji="✅", default=self.status_filter == "Unlocked"),
         discord.SelectOption(label="Missing", value="Missing", emoji="🔒", default=self.status_filter == "Missing"),
+        discord.SelectOption(label="Sort: A–Z", value="__SORT_AZ__", emoji="🔤", default=self.sort_order == "az"),
+        discord.SelectOption(label="Sort: Z–A", value="__SORT_ZA__", emoji="🔠", default=self.sort_order == "za"),
     ]
     status_select = discord.ui.Select(placeholder="Collection status...", options=status_options, row=1)
 
@@ -4228,7 +4262,13 @@ class UnlockedCollectionView(discord.ui.View):
       if not await self._check_owner(interaction):
         return
       await interaction.response.defer()
-      self.status_filter = interaction.data["values"][0]
+      selected_filter = interaction.data["values"][0]
+      if selected_filter == "__SORT_AZ__":
+        self.sort_order = "az"
+      elif selected_filter == "__SORT_ZA__":
+        self.sort_order = "za"
+      else:
+        self.status_filter = selected_filter
       self.page = 0
       self.cursor = 0
       self._rebuild_controls()
