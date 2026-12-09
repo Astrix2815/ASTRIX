@@ -867,7 +867,7 @@ def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
 
     def panel(box, heading, accent=ui.PRIMARY):
         _panel(draw, box, heading, accent)
-        return box[0] + 22, box[1] + 54, box[2] - 22
+        return box[0] + 22, box[1] + 54, box[2] - box[0] - 44
 
     def body(x, y, width, value, size=17, color=None, max_lines=5, bold=False):
         lines = _wrap(draw, str(value or "Not indexed yet"), _font(size, bold), width, max_lines)
