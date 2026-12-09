@@ -12,7 +12,7 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
             "bot.py": (ROOT / "bot.py").read_text(encoding="utf-8"),
             "museum/cog.py": (ROOT / "museum" / "cog.py").read_text(encoding="utf-8"),
         }
-        forbidden = {"build", "characterbuild", "hsr", "gi", "wuwa", "zzz", "ae", "synergy", "resonance"}
+        forbidden = {"build", "characterbuild"}
         for filename, source in sources.items():
             tree = ast.parse(source, filename=filename)
             for node in ast.walk(tree):
@@ -39,19 +39,22 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("Multiverse Museum — Player Guide", source)
         self.assertNotIn("Build Guide", source)
         self.assertNotIn("`a build", source)
+        for command in ("hsr", "gi", "wuwa", "zzz", "ae"):
+            self.assertIn(f'name="{command}"', source)
+        self.assertIn("Build Image Archive", source)
 
     def test_armament_recommendations_use_local_catalog_only(self):
         source = (ROOT / "museum" / "resonance.py").read_text(encoding="utf-8")
         self.assertIn("KNOWN_CHAR_DATA", source)
-        self.assertNotIn("museum.build_guides", source)
-        self.assertNotIn("resolve_build_guide", source)
-        self.assertNotIn("list_game_guides", source)
+        self.assertIn("museum.build_guides", source)
+        self.assertIn("resolve_build_guide", source)
+        self.assertIn("source-specific searches", source)
 
     def test_auto_equip_keeps_local_recommendation_lookup_wired(self):
         source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
         self.assertIn("get_recommendations,", source)
         self.assertIn("recommendation_lookup=get_recommendations", source)
-        self.assertIn("build_armament_embed", source)
+        self.assertIn("build_recommendation_embed", source)
 
     def test_owner_check_helper_remains_available(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
