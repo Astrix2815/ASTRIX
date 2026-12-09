@@ -25,11 +25,15 @@ class AstralResonanceEngineTests(unittest.TestCase):
             {"HSR": 94, "GI": 129, "WUWA": 61, "ZZZ": 66, "AE": 36},
         )
         self.assertEqual(len(CHARACTER_DIRECTORY), 386)
+        self.assertEqual(
+            stats["verified_by_game"],
+            {"HSR": 94, "GI": 129, "WUWA": 61, "ZZZ": 63, "AE": 28},
+        )
 
     def test_current_curated_profiles_are_separate_from_external_build_directory(self):
         stats = get_directory_stats()
         self.assertEqual(stats["curated"], 49)
-        self.assertGreaterEqual(stats["weapon_family_verified"], 340)
+        self.assertGreaterEqual(stats["weapon_family_verified"], 375)
         self.assertEqual(
             stats["weapon_family_pending"] + stats["weapon_family_verified"],
             stats["total"],
