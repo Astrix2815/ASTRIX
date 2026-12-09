@@ -12,7 +12,7 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
             "bot.py": (ROOT / "bot.py").read_text(encoding="utf-8"),
             "museum/cog.py": (ROOT / "museum" / "cog.py").read_text(encoding="utf-8"),
         }
-        forbidden = {"build", "characterbuild", "hsr", "gi", "wuwa", "zzz", "ae"}
+        forbidden = {"build", "characterbuild", "hsr", "gi", "wuwa", "zzz", "ae", "synergy", "resonance"}
         for filename, source in sources.items():
             tree = ast.parse(source, filename=filename)
             for node in ast.walk(tree):
@@ -39,6 +39,14 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("Multiverse Museum — Player Guide", source)
         self.assertNotIn("Build Guide", source)
         self.assertNotIn("`a build", source)
+        self.assertNotIn("Build Guide", source)
+
+    def test_armament_recommendations_use_local_catalog_only(self):
+        source = (ROOT / "museum" / "resonance.py").read_text(encoding="utf-8")
+        self.assertIn("KNOWN_CHAR_DATA", source)
+        self.assertNotIn("museum.build_guides", source)
+        self.assertNotIn("resolve_build_guide", source)
+        self.assertNotIn("list_game_guides", source)
 
 
 if __name__ == "__main__":
