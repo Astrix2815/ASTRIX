@@ -25,9 +25,23 @@ class AstralResonanceEngineTests(unittest.TestCase):
     def test_current_curated_profiles_are_separate_from_external_build_directory(self):
         stats = get_directory_stats()
         self.assertEqual(stats["curated"], 49)
+        self.assertGreaterEqual(stats["weapon_family_verified"], 86)
         self.assertEqual(
-            stats["weapon_family_pending"] + stats["curated"],
+            stats["weapon_family_pending"] + stats["weapon_family_verified"],
             stats["total"],
+        )
+
+    def test_full_hsr_roster_has_verified_light_cone_path_restrictions(self):
+        for name in ("Acheron", "Kafka", "Silver Wolf Lv.999", "Aha", "Robin"):
+            with self.subTest(name=name):
+                self.assertIsNotNone(get_character_profile(f"HSR {name}")["weapon_class"])
+        self.assertEqual(
+            get_character_profile("HSR Acheron")["weapon_class"],
+            "Nihility",
+        )
+        self.assertEqual(
+            get_character_profile("HSR Silver Wolf Lv.999")["weapon_class"],
+            "Elation",
         )
 
     def test_game_prefix_resolves_duplicate_names(self):
