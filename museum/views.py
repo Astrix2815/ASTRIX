@@ -1408,6 +1408,7 @@ class MuseumView(discord.ui.View):
     self.category_filter = "All"
     self.game_filter = "All"
     self.tier_filter = "All"
+    self.sort_order = "az"
     self.message = None
     self._gallery_cache: dict[tuple, bytes] = {}
     self._rebuild_controls()
@@ -1475,7 +1476,7 @@ class MuseumView(discord.ui.View):
     query = self.search_query.casefold()
     if query:
       names = [name for name in names if query in name.casefold()]
-    return names
+    return sorted(names, key=str.casefold, reverse=self.sort_order == "za")
 
   def _build_museum_gallery(self, player: dict, names: list[str], page: int,
                             max_slots: int, synergy: float) -> discord.File:
@@ -1550,6 +1551,7 @@ class MuseumView(discord.ui.View):
     self.category_filter = getattr(self, "category_filter", "All")
     self.game_filter = getattr(self, "game_filter", "All")
     self.tier_filter = getattr(self, "tier_filter", "All")
+    self.sort_order = getattr(self, "sort_order", "az")
     self.search_query = getattr(self, "search_query", "")
     self.page = getattr(self, "page", 0)
     self.player = getattr(self, "player", {}) or {}
@@ -1583,8 +1585,12 @@ class MuseumView(discord.ui.View):
             ("All", "🌐"), ("Curios", "🏺"), ("Armaments", "⚔️")
         )
     ]
+    category_options.extend([
+        discord.SelectOption(label="Sort: A–Z", value="__SORT_AZ__", emoji="🔤", default=self.sort_order == "az"),
+        discord.SelectOption(label="Sort: Z–A", value="__SORT_ZA__", emoji="🔠", default=self.sort_order == "za"),
+    ])
     category_select = discord.ui.Select(
-        placeholder="Filter by Exhibit Type...",
+        placeholder="Exhibit Type / Alphabetical Sort...",
         options=category_options,
         row=0,
     )
@@ -1593,9 +1599,15 @@ class MuseumView(discord.ui.View):
       if not await self._check_owner(interaction):
         return
       await interaction.response.defer()
-      self.category_filter = interaction.data["values"][0]
-      self.game_filter = "All"
-      self.tier_filter = "All"
+      selected_filter = interaction.data["values"][0]
+      if selected_filter == "__SORT_AZ__":
+        self.sort_order = "az"
+      elif selected_filter == "__SORT_ZA__":
+        self.sort_order = "za"
+      else:
+        self.category_filter = selected_filter
+        self.game_filter = "All"
+        self.tier_filter = "All"
       self.page = 0
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload)
@@ -1923,6 +1935,7 @@ class InventoryView(discord.ui.View):
     self.display_name = display_name
     self.category = "armaments"
     self.search_query = ""
+    self.sort_order = "az"
     self.page = 0
     self.message = None
     # Open the first category that actually contains something owned. A new
@@ -2048,12 +2061,9 @@ class InventoryView(discord.ui.View):
               "detail": "Consumable",
           })
 
-    tier_rank = {tier: idx for idx, tier in enumerate(TIER_ORDER)}
     entries.sort(
-        key=lambda entry: (
-            -tier_rank.get(entry.get("rarity", "Common"), 0),
-            str(entry.get("name") or "").casefold(),
-        )
+        key=lambda entry: str(entry.get("name") or "").casefold(),
+        reverse=self.sort_order == "za",
     )
     query = self.search_query.strip().casefold()
     if query:
@@ -2115,8 +2125,12 @@ class InventoryView(discord.ui.View):
         )
         for key, label, emoji in self.CATEGORIES
     ]
+    category_options.extend([
+        discord.SelectOption(label="Sort: A–Z", value="__SORT_AZ__", emoji="🔤", default=self.sort_order == "az"),
+        discord.SelectOption(label="Sort: Z–A", value="__SORT_ZA__", emoji="🔠", default=self.sort_order == "za"),
+    ])
     category_select = discord.ui.Select(
-        placeholder="Choose Inventory Category...",
+        placeholder="Inventory Category / Alphabetical Sort...",
         options=category_options,
         row=0,
     )
@@ -2125,7 +2139,13 @@ class InventoryView(discord.ui.View):
       if not await self._check_owner(interaction):
         return
       await interaction.response.defer()
-      self.category = interaction.data["values"][0]
+      selected_filter = interaction.data["values"][0]
+      if selected_filter == "__SORT_AZ__":
+        self.sort_order = "az"
+      elif selected_filter == "__SORT_ZA__":
+        self.sort_order = "za"
+      else:
+        self.category = selected_filter
       self.page = 0
       self._rebuild_controls()
       await interaction.message.edit(embed=self.build_embed(), view=self)
@@ -2592,6 +2612,7 @@ class MuseumIndexView(discord.ui.View):
     self.cat_key = "characters"
     self.game_filter = "All"
     self.tier_filter = "All"
+    self.sort_order = "az"
     self.search_query = ""
     self.page = 0
     self.per_page = 8
@@ -2749,7 +2770,7 @@ class MuseumIndexView(discord.ui.View):
     return games[:20]
 
   def get_filtered(self) -> list[dict]:
-    key = (self.cat_key, self.game_filter, self.tier_filter, self.search_query)
+    key = (self.cat_key, self.game_filter, self.tier_filter, self.search_query, self.sort_order)
     cached = self._filtered_cache.get(key)
     if cached is not None:
       return cached
@@ -2788,7 +2809,7 @@ class MuseumIndexView(discord.ui.View):
           or q in str(e.get("section") or "").lower()
       ]
 
-    return base_items
+    return sorted(base_items, key=lambda e: str(e.get("name") or "").casefold(), reverse=self.sort_order == "za")
 
   def _rebuild_controls(self):
     self.clear_items()
@@ -2886,8 +2907,12 @@ class MuseumIndexView(discord.ui.View):
               default=(self.tier_filter == t_name),
           )
       )
+    tier_options.extend([
+        discord.SelectOption(label="Sort: A–Z", value="__SORT_AZ__", emoji="🔤", default=self.sort_order == "az"),
+        discord.SelectOption(label="Sort: Z–A", value="__SORT_ZA__", emoji="🔠", default=self.sort_order == "za"),
+    ])
     tier_select = discord.ui.Select(
-        placeholder="Select Rarity Tier (Mythic -> Common)...",
+        placeholder="Rarity / Alphabetical Sort...",
         options=tier_options,
         row=2,
     )
@@ -2896,7 +2921,13 @@ class MuseumIndexView(discord.ui.View):
       if not await self._check_owner(interaction):
         return
       await interaction.response.defer()
-      self.tier_filter = interaction.data["values"][0]
+      selected_filter = interaction.data["values"][0]
+      if selected_filter == "__SORT_AZ__":
+        self.sort_order = "az"
+      elif selected_filter == "__SORT_ZA__":
+        self.sort_order = "za"
+      else:
+        self.tier_filter = selected_filter
       self.page = 0
       self.cursor = 0
       self._rebuild_controls()
@@ -3223,6 +3254,39 @@ class _TeamArmamentSearchModal(discord.ui.Modal, title="Search Armaments"):
     if not await view._check_owner(interaction):
       return
     view.armament_search_query = str(self.query_input.value or "").strip()
+    view.armament_page = 0
+    view._rebuild_controls()
+    message = getattr(view, "message", None) or getattr(interaction, "message", None)
+    if message is None:
+      return await interaction.response.send_message(
+          "I couldn't reconnect this search to the original Team panel. Run a team command again.",
+          ephemeral=True,
+      )
+    if not interaction.response.is_done():
+      await interaction.response.defer()
+    embed, files = await view.build_payload_async(player=view.player)
+    await message.edit(embed=embed, attachments=files, view=view)
+    view.message = message
+
+
+class _TeamCharacterSearchModal(discord.ui.Modal, title="Search Characters"):
+  query_input = discord.ui.TextInput(
+      label="Character name", placeholder="Enter a character name...",
+      required=False, max_length=80,
+  )
+
+  def __init__(self, team_view: "TeamView"):
+    super().__init__()
+    self.team_view = team_view
+    if team_view.character_search_query:
+      self.query_input.default = team_view.character_search_query
+
+  async def on_submit(self, interaction: discord.Interaction):
+    view = self.team_view
+    if not await view._check_owner(interaction):
+      return
+    view.character_search_query = str(self.query_input.value or "").strip()
+    view.character_page = 0
     view._rebuild_controls()
     message = getattr(view, "message", None) or getattr(interaction, "message", None)
     if message is None:
@@ -3252,7 +3316,10 @@ class TeamView(discord.ui.View):
     self.player = player
     self.display_name = display_name
     self.selected_slot = 0
+    self.character_search_query = ""
     self.armament_search_query = ""
+    self.character_page = 0
+    self.armament_page = 0
     self.message = None
     self._art_cache: dict[str, str | None] = {}
     self._banner_cache: dict[tuple, bytes] = {}
@@ -3376,15 +3443,16 @@ class TeamView(discord.ui.View):
 
     if not out:
       for name, info in pool.items():
-        if str((info or {}).get("section") or "").lower() == "characters":
+        if str((info or {}).get("section") or "").strip().lower() in {"characters", "character"}:
           disp = format_character_display_name(name)
           if disp and disp not in out:
             out.append(disp)
-        if len(out) >= 24:
-          break
 
+    query = self.character_search_query.strip().casefold()
+    if query:
+      out = [name for name in out if query in name.casefold()]
     # Never offer locked fallback characters: dropdown options must be owned.
-    return out[:24]
+    return sorted(out, key=str.casefold)
 
   def _get_unlocked_by_sections(
       self, sections: set[str], query: str = "", limit: int | None = 24
@@ -3413,6 +3481,7 @@ class TeamView(discord.ui.View):
           or query.casefold() in name.casefold()
       ]
       out.sort(key=search_rank)
+    out.sort(key=str.casefold)
     if limit is not None:
       return out[:limit]
     return out
@@ -3475,6 +3544,9 @@ class TeamView(discord.ui.View):
     self.add_item(slot_select)
 
     char_choices = self._get_character_choices()
+    char_pages = max(1, (len(char_choices) + 22) // 23)
+    self.character_page = max(0, min(self.character_page, char_pages - 1))
+    visible_chars = char_choices[self.character_page * 23:(self.character_page + 1) * 23]
     char_opts = [
         discord.SelectOption(
             label="[Empty Slot]",
@@ -3483,7 +3555,7 @@ class TeamView(discord.ui.View):
             default=(active_member is None),
         )
     ]
-    for cname in char_choices[:24]:
+    for cname in visible_chars:
       char_opts.append(
           discord.SelectOption(
               label=cname[:100],
@@ -3497,7 +3569,7 @@ class TeamView(discord.ui.View):
       )
     char_select = discord.ui.Select(
         placeholder=(
-            f"2) Equip Character -> Slot {self.selected_slot + 1}..."
+            f"2) Character · {self.character_page + 1}/{char_pages} · Slot {self.selected_slot + 1}"
         ),
         options=char_opts,
         row=1,
@@ -3545,7 +3617,9 @@ class TeamView(discord.ui.View):
     unlocked_arms = self._get_unlocked_by_sections(
         set(ARMAMENT_SECTIONS), query=self.armament_search_query, limit=None
     )
-    visible_arms = unlocked_arms[:24]
+    arm_pages = max(1, (len(unlocked_arms) + 22) // 23)
+    self.armament_page = max(0, min(self.armament_page, arm_pages - 1))
+    visible_arms = unlocked_arms[self.armament_page * 23:(self.armament_page + 1) * 23]
     cur_wep = (
         self._get_equipped_for_member(self.player, active_member)
         if active_member
@@ -3580,8 +3654,8 @@ class TeamView(discord.ui.View):
     )
     arm_select = discord.ui.Select(
         placeholder=(
-            "3) Equip Armament ->"
-            f" {active_member or f'Slot {self.selected_slot + 1}'}{search_label}..."
+            f"3) Armament · {self.armament_page + 1}/{arm_pages} -> "
+            f"{active_member or f'Slot {self.selected_slot + 1}'}{search_label}"
         )[:150],
         options=arm_opts,
         disabled=(active_member is None),
@@ -3647,12 +3721,9 @@ class TeamView(discord.ui.View):
         row=3,
         disabled=(active_member is None),
     )
-    clear_armament_search_btn = discord.ui.Button(
-        label="Clear Search",
-        style=discord.ButtonStyle.secondary,
-        emoji="✖",
-        row=3,
-        disabled=not self.armament_search_query,
+    search_character_btn = discord.ui.Button(
+        label="Search Character", style=discord.ButtonStyle.primary,
+        emoji="🔎", row=3,
     )
 
     async def _on_search_armament(interaction: discord.Interaction):
@@ -3660,13 +3731,10 @@ class TeamView(discord.ui.View):
         return
       await interaction.response.send_modal(_TeamArmamentSearchModal(self))
 
-    async def _on_clear_armament_search(interaction: discord.Interaction):
+    async def _on_search_character(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
-      await self._safe_defer(interaction)
-      self.armament_search_query = ""
-      emb, fls = await self.build_payload_async(player=self.player)
-      await self._apply_message_update(interaction, emb, fls)
+      await interaction.response.send_modal(_TeamCharacterSearchModal(self))
 
     async def _on_guide(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -3724,12 +3792,12 @@ class TeamView(discord.ui.View):
     clear_btn.callback = _on_clear
     refresh_btn.callback = _on_refresh
     search_armament_btn.callback = _on_search_armament
-    clear_armament_search_btn.callback = _on_clear_armament_search
+    search_character_btn.callback = _on_search_character
     self.add_item(guide_btn)
     self.add_item(clear_btn)
     self.add_item(refresh_btn)
     self.add_item(search_armament_btn)
-    self.add_item(clear_armament_search_btn)
+    self.add_item(search_character_btn)
 
     auto_equip_owned = "auto_equip_best" in self.player.get("owned_items", [])
     auto_equip_enabled = bool(
@@ -3779,6 +3847,39 @@ class TeamView(discord.ui.View):
       await interaction.followup.send(status, ephemeral=True)
 
     auto_equip_btn.callback = _on_auto_equip_toggle
+
+    async def _on_roster_page(interaction: discord.Interaction, target: str, delta: int):
+      if not await self._check_owner(interaction):
+        return
+      await self._safe_defer(interaction)
+      if target == "character":
+        choices = self._get_character_choices()
+        pages = max(1, (len(choices) + 22) // 23)
+        self.character_page = max(0, min(pages - 1, self.character_page + delta))
+      else:
+        choices = self._get_unlocked_by_sections(
+            set(ARMAMENT_SECTIONS), query=self.armament_search_query, limit=None
+        )
+        pages = max(1, (len(choices) + 22) // 23)
+        self.armament_page = max(0, min(pages - 1, self.armament_page + delta))
+      emb, fls = await self.build_payload_async(player=self.player)
+      await self._apply_message_update(interaction, emb, fls)
+
+    for label, emoji, target, delta, disabled in (
+        ("Char ◀", "⬆️", "character", -1, self.character_page <= 0),
+        ("Char ▶", "⬇️", "character", 1, self.character_page >= char_pages - 1),
+        ("Arm ◀", "⬆️", "armament", -1, self.armament_page <= 0),
+        ("Arm ▶", "⬇️", "armament", 1, self.armament_page >= arm_pages - 1),
+    ):
+      page_btn = discord.ui.Button(
+          label=label, emoji=emoji, style=discord.ButtonStyle.secondary,
+          row=4, disabled=disabled,
+      )
+      async def _page_callback(interaction: discord.Interaction, t=target, d=delta):
+        await _on_roster_page(interaction, t, d)
+      page_btn.callback = _page_callback
+      self.add_item(page_btn)
+
     self.add_item(auto_equip_btn)
 
   def build_payload(
@@ -4040,6 +4141,7 @@ class UnlockedCollectionView(discord.ui.View):
     self.type_filter = "All"
     self.status_filter = "Unlocked"
     self.game_filter = "All"
+    self.sort_order = "az"
     self.search_query = ""
     self.page = 0
     self.per_page = 6
@@ -4090,7 +4192,7 @@ class UnlockedCollectionView(discord.ui.View):
     query = self.search_query.strip().lower()
     if query:
       items = [e for e in items if query in str(e.get("name") or "").lower() or query in str(e.get("subtitle") or "").lower()]
-    return items
+    return sorted(items, key=lambda e: str(e.get("name") or "").casefold(), reverse=self.sort_order == "za")
 
   def _resolve_entry_image(self, item: dict) -> tuple[str | None, str | None]:
     name = str(item.get("name") or "").strip()
@@ -4151,6 +4253,8 @@ class UnlockedCollectionView(discord.ui.View):
         discord.SelectOption(label="All Entries", value="All", emoji="🌌", default=self.status_filter == "All"),
         discord.SelectOption(label="Unlocked", value="Unlocked", emoji="✅", default=self.status_filter == "Unlocked"),
         discord.SelectOption(label="Missing", value="Missing", emoji="🔒", default=self.status_filter == "Missing"),
+        discord.SelectOption(label="Sort: A–Z", value="__SORT_AZ__", emoji="🔤", default=self.sort_order == "az"),
+        discord.SelectOption(label="Sort: Z–A", value="__SORT_ZA__", emoji="🔠", default=self.sort_order == "za"),
     ]
     status_select = discord.ui.Select(placeholder="Collection status...", options=status_options, row=1)
 
@@ -4158,7 +4262,13 @@ class UnlockedCollectionView(discord.ui.View):
       if not await self._check_owner(interaction):
         return
       await interaction.response.defer()
-      self.status_filter = interaction.data["values"][0]
+      selected_filter = interaction.data["values"][0]
+      if selected_filter == "__SORT_AZ__":
+        self.sort_order = "az"
+      elif selected_filter == "__SORT_ZA__":
+        self.sort_order = "za"
+      else:
+        self.status_filter = selected_filter
       self.page = 0
       self.cursor = 0
       self._rebuild_controls()
