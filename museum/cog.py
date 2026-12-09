@@ -34,7 +34,6 @@ from museum.storage import SaveStorage
 from museum.automation import build_best_armament_loadout
 from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments
 from museum.resonance import (
-    build_database_embed,
     build_recommendation_embed,
     get_recommendations,
     owned_recommendations,
@@ -3761,24 +3760,6 @@ class MuseumGame(commands.Cog):
       return await ctx.send(f"❌ I couldn't identify **{character}**. {hint}")
     await ctx.send(embed=embed)
 
-  @commands.hybrid_command(
-      name="build",
-      aliases=["characterbuild"],
-      description="Search multi-source build guides and ASTRIX pairings for any indexed character",
-  )
-  async def build_cmd(self, ctx: commands.Context, *, character: str = ""):
-    if not character.strip():
-      return await ctx.send(embed=build_database_embed(discord))
-    embed = build_recommendation_embed(discord, character, self.artifact_pool)
-    if embed is None:
-      return await ctx.send(
-          f"❌ I couldn't resolve **{character}** to one supported character. "
-          "Try a game prefix for duplicate names, e.g. "
-          "`a build ZZZ Lucy`, `a build WUWA Lucy`, or run `a build` "
-          "to browse all five game databases."
-      )
-    embed.title = f"✧ {embed.title.split('—', 1)[0].strip('✦ ').strip()} — Recommended Build"
-    await ctx.send(embed=embed)
 
   @commands.hybrid_command(
       name="recommend",
