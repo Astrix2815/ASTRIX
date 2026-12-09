@@ -368,6 +368,13 @@ DYNAMIC_BOND_PRIORITY = (
 )
 
 
+BOND_MEMBER_ALIASES = {
+    "raiden": "raidenshogun",
+    "astra": "astrayao",
+    "shorekeeper": "theshorekeeper",
+}
+
+
 def get_active_cross_game_bonds(team_keys: list[str]) -> list[dict]:
     """Return fixed and trait-discovered ASTRIX collection Bonds.
 
@@ -375,7 +382,10 @@ def get_active_cross_game_bonds(team_keys: list[str]) -> list[dict]:
     with a shared distinctive mechanic. They are deterministic, collection-only
     effects and never alter combat/economy stats.
     """
-    present = {_norm_key(key) for key in (team_keys or ()) if key}
+    present = {
+        BOND_MEMBER_ALIASES.get(_norm_key(key), _norm_key(key))
+        for key in (team_keys or ()) if key
+    }
     active = [
         dict(bond) for bond in CROSS_GAME_BONDS
         if {_norm_key(member) for member in bond["members"]}.issubset(present)
