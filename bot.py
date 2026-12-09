@@ -1082,7 +1082,20 @@ class HelpMenuView(discord.ui.View):
           inline=False,
       )
       embed.add_field(
-          name="④ Pulls, Geodes & progression",
+          name="④ Armament Resonance & character builds",
+          value=(
+              "a weapon <character> — View signature armament and alternatives\n"
+              "a build <character> — View recommended armament and Curios\n"
+              "a synergy <character> — Inspect the character's resonance pairing\n"
+              "a recommend — Match your owned armaments to recommended characters\n"
+              "a equipweapon <character> | <armament> — Equip an owned armament\n"
+              "a unequipweapon <character> — Remove the equipped armament\n"
+              "a loadout — View all equipped armaments and Signature Bonds"
+          ),
+          inline=False,
+      )
+      embed.add_field(
+          name="⑤ Pulls, Geodes & progression",
           value=(
               "a pull 10 — Pull with Coins; use a pull 50 shards for Astral Shards\n"
               "a crack rough / astral / primordial — Appraise Geode Stones\n"
