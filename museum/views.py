@@ -1631,6 +1631,8 @@ class MuseumView(discord.ui.View):
       ))
     game_select = discord.ui.Select(
         placeholder="Filter by Game...",
+        min_values=1,
+        max_values=1,
         options=game_options,
         row=1,
     )
@@ -2813,6 +2815,11 @@ class MuseumIndexView(discord.ui.View):
 
   def _rebuild_controls(self):
     self.clear_items()
+    # Keep persisted filter state valid before constructing Discord defaults.
+    if self.tier_filter not in self.TIER_FILTERS:
+      self.tier_filter = "All"
+    if self.sort_order not in {"az", "za"}:
+      self.sort_order = "az"
     cat_base = self._category_items()
     items = self.get_filtered()
     total_pages = max(1, (len(items) + self.per_page - 1) // self.per_page)
@@ -2892,7 +2899,9 @@ class MuseumIndexView(discord.ui.View):
     self.add_item(game_select)
 
     tier_options = []
-    for t_name in self.TIER_FILTERS:
+    # Select exactly one default by index, never by a loose state comparison.
+    active_tier_index = self.TIER_FILTERS.index(self.tier_filter)
+    for tier_index, t_name in enumerate(self.TIER_FILTERS):
       em = "🌈" if t_name == "All" else TIER_CONFIG[t_name]["emoji"]
       tier_options.append(
           discord.SelectOption(
@@ -2904,7 +2913,7 @@ class MuseumIndexView(discord.ui.View):
                   if t_name == "All"
                   else f"Filter {t_name} entries"
               ),
-              default=(self.tier_filter == t_name),
+              default=(tier_index == active_tier_index),
           )
       )
     # Discord single-select menus may have at most one default option.
@@ -2917,6 +2926,8 @@ class MuseumIndexView(discord.ui.View):
     sort_label = "A–Z" if self.sort_order == "az" else "Z–A"
     tier_select = discord.ui.Select(
         placeholder=f"Rarity / Sort: {sort_label}",
+        min_values=1,
+        max_values=1,
         options=tier_options,
         row=2,
     )
@@ -2958,6 +2969,8 @@ class MuseumIndexView(discord.ui.View):
         )
       entry_select = discord.ui.Select(
           placeholder="Select an entry on this page to inspect...",
+          min_values=1,
+          max_values=1,
           options=entry_options,
           row=3,
       )
