@@ -422,7 +422,6 @@ class RosterPaginatorView(discord.ui.View):
   @discord.ui.button(
       label="Search",
       style=discord.ButtonStyle.primary,
-      emoji="🔎",
       custom_id="roster_search",
       row=1,
   )
@@ -436,7 +435,6 @@ class RosterPaginatorView(discord.ui.View):
   @discord.ui.button(
       label="Clear search",
       style=discord.ButtonStyle.secondary,
-      emoji="↺",
       custom_id="roster_clear_search",
       row=1,
   )
