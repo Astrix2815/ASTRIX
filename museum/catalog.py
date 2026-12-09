@@ -2065,6 +2065,7 @@ def normalize_section(raw_section: str) -> str:
       "relic sets",
       "relics & curios",
       "curios & relics",
+      "curios (relics)",
   }:
     return "Curios"
   if sec in {"geodes", "geode"}:
