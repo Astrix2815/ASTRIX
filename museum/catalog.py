@@ -2282,18 +2282,27 @@ def resolve_index_image_url(
   if not name:
     return None
 
-  slug = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
   game = (item.get("game") or "hsr").strip().lower()
   sec = normalize_section(item.get("section") or "")
+  local_path = item.get("local_image")
+  if isinstance(local_path, str) and os.path.isfile(local_path):
+    try:
+      relative_path = os.path.relpath(local_path, _project_root()).replace(os.sep, "/")
+      if not relative_path.startswith("../") and relative_path != "..":
+        return f"{raw_base}/{quote(relative_path, safe='/')}"
+    except (OSError, ValueError):
+      pass
 
-  if game == "hsr":
-    if sec == "Armaments" or cat_key == "armaments":
-      folder = "images/hsr/lightcone"
-    else:
-      folder = "images/hsr/character"
+  is_armament = (
+      sec == "Armaments"
+      or cat_key == "armaments"
+      or sec.lower() in {"weapons", "light cones", "lightcones", "w-engines", "wengines"}
+  )
+  if is_armament:
+    folder = "images/hsr/lightcone" if game == "hsr" else f"images/{game}/weapon"
   else:
     folder = f"images/{game}/character"
-
+  slug = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
   return f"{raw_base}/{folder}/{quote(slug + '.png')}"
 
 
