@@ -526,7 +526,7 @@ def render_museum_gallery(player, names, page, max_slots, synergy, pool, image_r
         section = str((pool.get(name) or {}).get("section") or "").strip().lower()
         return section in {
             "curios", "curio", "relics", "relic", "artifacts", "artifact",
-            "relic sets", "relics & curios", "curios & relics",
+            "relic sets", "relics & curios", "curios & relics", "curios (relics)",
             "armaments", "armament", "weapons", "weapon",
             "light cones", "light cone", "lightcone", "lightcones",
             "w-engines", "wengine", "wengines", "signature", "signatures",
