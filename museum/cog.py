@@ -3919,11 +3919,13 @@ class MuseumGame(commands.Cog):
     )
     if not isinstance(art_url, str) or not art_url.startswith(("https://", "http://")):
       art_url = None
+    art_path = character_info.get("local_image") or character_info.get("image_path")
     view = BuildGuideView(
-        data, owner_id=ctx.author.id, art_url=art_url,
+        data, owner_id=ctx.author.id, art_url=art_url, art_path=art_path,
         initial_tab=1, archive_mode="weapon",
     )
-    await ctx.send(view=view)
+    embed, file = view.build_payload()
+    await ctx.send(embed=embed, file=file, view=view)
 
 
   @commands.hybrid_command(
@@ -3956,9 +3958,10 @@ class MuseumGame(commands.Cog):
     )
     if not isinstance(art_url, str) or not art_url.startswith(("https://", "http://")):
       art_url = None
-    view = BuildGuideView(data, owner_id=ctx.author.id, art_url=art_url)
-    # Components V2 LayoutView must be sent on its own, without a legacy embed.
-    await ctx.send(view=view)
+    art_path = character_info.get("local_image") or character_info.get("image_path")
+    view = BuildGuideView(data, owner_id=ctx.author.id, art_url=art_url, art_path=art_path)
+    embed, file = view.build_payload()
+    await ctx.send(embed=embed, file=file, view=view)
 
 
   @commands.hybrid_command(
