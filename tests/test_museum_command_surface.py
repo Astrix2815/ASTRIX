@@ -56,7 +56,7 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("resolve_build_guide", source)
         self.assertIn("source-specific searches", source)
         guide_sources = (ROOT / "museum" / "build_guides.py").read_text(encoding="utf-8")
-        for domain in ("starrailpedia.com", "wavekit.net", "zenless-builds.com", "enfieldbuild.com", "endfieldtools.dev"):
+        for domain in ("starrailpedia.com", "genshin-build.com", "wavekit.net", "zenless-builds.com", "gachakits.com/zzz", "enfieldbuild.com", "endfieldtools.dev"):
             self.assertIn(domain, guide_sources)
 
     def test_all_386_game_name_forms_have_multiple_source_links(self):
