@@ -42,6 +42,8 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         for command in ("hsr", "gi", "wuwa", "zzz", "ae"):
             self.assertIn(f'name="{command}"', source)
         self.assertIn("Build Image Archive", source)
+        self.assertIn('item.disabled = self.mode == "build"', source)
+        self.assertIn("from discord import app_commands", source)
 
     def test_armament_recommendations_use_local_catalog_only(self):
         source = (ROOT / "museum" / "resonance.py").read_text(encoding="utf-8")
@@ -49,12 +51,20 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("museum.build_guides", source)
         self.assertIn("resolve_build_guide", source)
         self.assertIn("source-specific searches", source)
+        guide_sources = (ROOT / "museum" / "build_guides.py").read_text(encoding="utf-8")
+        for domain in ("starrailpedia.com", "wavekit.net", "zenless-builds.com", "enfieldbuild.com"):
+            self.assertIn(domain, guide_sources)
 
     def test_auto_equip_keeps_local_recommendation_lookup_wired(self):
         source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
         self.assertIn("get_recommendations,", source)
         self.assertIn("recommendation_lookup=get_recommendations", source)
         self.assertIn("build_recommendation_embed", source)
+
+    def test_ashveil_signature_matches_current_reference(self):
+        source = (ROOT / "museum" / "catalog.py").read_text(encoding="utf-8")
+        self.assertIn('"The Finale of a Lie", "Baptism of Pure Thought"', source)
+        self.assertNotIn("Ashveil's Signature Light Cone", source)
 
     def test_owner_check_helper_remains_available(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
