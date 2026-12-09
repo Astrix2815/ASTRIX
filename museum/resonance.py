@@ -7,7 +7,7 @@ made-up signature, equipment set, ranking or combat bonus.
 from __future__ import annotations
 
 from museum.catalog import KNOWN_CHAR_DATA, GAME_BY_SLUG, norm_key
-from museum.build_guides import resolve_build_guide, list_game_guides
+from museum.build_guides import (\n    resolve_build_guide,\n    make_build_guide_lookup,\n    get_all_build_records,\n    list_game_guides,\n)
 
 
 def _match_character(query: str):
@@ -70,9 +70,13 @@ def get_recommendations(query: str):
     slug, record = match
     name, weapons, curios, lore = record
     game = GAME_BY_SLUG.get(slug, "HSR")
-    guide = resolve_build_guide(name, preferred_game=game)
+    guide = make_build_guide_lookup(name, game)
     if not guide:
-        guide = resolve_build_guide(slug, preferred_game=game)
+        guide = resolve_build_guide(name, preferred_game=game)
+    if not guide:
+        # ASTRIX-only alternate forms still receive a named lookup card across
+        # the correct game's sources, but are never passed off as canonical.
+        guide = make_build_guide_lookup(name, game)
     return {
         "slug": slug,
         "name": name,
@@ -100,18 +104,22 @@ def build_database_embed(discord):
     sources = list_game_guides()
     lines = []
     for item in sources:
+        source_links = " · ".join(
+            f"[{source['name']}]({source['index_url']})"
+            for source in item.get("sources", [])
+        )
         lines.append(
-            f"**{item['name']}** · **{item['character_count']}** indexed "
-            f"characters\n[Open build database]({item['index_url']}) "
-            f"· Source update: {item['updated']}"
+            f"**{item['name']}** · **{item['character_count']}** indexed names/forms"
+            f"\n{source_links}"
         )
     embed = discord.Embed(
         title="✧ ASTRIX Build Database",
         description=(
-            "Browse character builds across all five supported games. "
-            "Use `a build <character>` to open a character-specific guide. "
-            "If a local pairing has not been verified, ASTRIX links the "
-            "source guide instead of guessing."
+            "Search the full ASTRIX build index across all five supported games. "
+            "Use `a build <character>` for a character-specific card with links "
+            "to multiple independent build databases. If a source does not publish "
+            "a guide for an ASTRIX-only form, its name is searched at each source "
+            "instead of borrowing another character's build."
         ),
         color=discord.Color.from_rgb(155, 123, 255),
     )
@@ -138,8 +146,19 @@ def build_database_embed(discord):
         ),
         inline=False,
     )
+    indexed_records = get_all_build_records()
+    embed.add_field(
+        name="Indexed Character / Form Entries",
+        value=(
+            f"**{len(indexed_records)}** entries · "
+            "Every entry has source-specific lookup links. "
+            "Counts include alternate ASTRIX forms and are not a claim that "
+            "every form is a separate playable character."
+        ),
+        inline=False,
+    )
     embed.set_footer(
-        text="External guides are maintained by their respective theorycrafting teams."
+        text="Research links only · Verify patch/version and team context before investing."
     )
     return embed
 
@@ -198,18 +217,18 @@ def build_recommendation_embed(discord, query: str, pool: dict | None = None):
             inline=False,
         )
 
-    guide_url = data.get("guide_url")
-    if guide_url:
-        source = data.get("source", "Build Guide")
-        updated = data.get("source_updated")
-        update_text = f" · Source updated: {updated}" if updated else ""
-        equipment = data.get("equipment", "weapons and equipment")
+    source_rows = [
+        f"[{source['name']}]({source['url']})"
+        for source in data.get("sources", [])
+    ]
+    if source_rows:
         embed.add_field(
-            name="↗ Current Full Build Guide",
+            name=f"↗ Cross-check this build · {len(source_rows)} sources",
             value=(
-                f"[Open {source} — {data.get('name', query)}]({guide_url})"
-                f"{update_text}\nIncludes current {equipment.lower()}, "
-                "build notes and team recommendations where available."
+                " · ".join(source_rows)
+                + "\nThese are source-specific searches for this exact character name. "
+                  "A search result is not treated as a confirmed build unless the source "
+                  "has published one."
             ),
             inline=False,
         )
