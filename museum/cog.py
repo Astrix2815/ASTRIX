@@ -32,7 +32,7 @@ from museum.config import (
 )
 from museum.storage import SaveStorage
 from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments
-from museum.resonance import build_recommendation_embed, get_recommendations, owned_recommendations
+from museum.resonance import (\n    build_database_embed,\n    build_recommendation_embed,\n    get_recommendations,\n    owned_recommendations,\n)
 
 from museum.views import (
     AchievementsView,
@@ -3695,10 +3695,15 @@ class MuseumGame(commands.Cog):
   )
   async def build_cmd(self, ctx: commands.Context, *, character: str = ""):
     if not character.strip():
-      return await ctx.send("Usage: `a build <character>`.")
+      return await ctx.send(embed=build_database_embed(discord))
     embed = build_recommendation_embed(discord, character, self.artifact_pool)
     if embed is None:
-      return await ctx.send(f"❌ Character **{character}** is not in the curated roster yet.")
+      return await ctx.send(
+          f"❌ I couldn't resolve **{character}** to one supported character. "
+          "Try a game prefix for duplicate names, e.g. "
+          "`a build ZZZ Lucy`, `a build WUWA Lucy`, or run `a build` "
+          "to browse all five game databases."
+      )
     embed.title = f"✧ {embed.title.split('—', 1)[0].strip('✦ ').strip()} — Recommended Build"
     await ctx.send(embed=embed)
 
@@ -3711,7 +3716,7 @@ class MuseumGame(commands.Cog):
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
     owned = self.get_unlocked_armaments(player)
-    matches = owned_recommendations(owned)
+    matches = owned_recommendations(owned, self.get_unlocked_characters(player))
     if not matches:
       return await ctx.send(
           "No owned armaments currently match the curated recommendations. "
@@ -3746,12 +3751,18 @@ class MuseumGame(commands.Cog):
       return await ctx.send(f"❌ Character **{character}** is not in the curated roster yet.")
     embed = build_recommendation_embed(discord, character, self.artifact_pool)
     embed.title = f"✧ {data['name']} — Astral Resonance"
-    embed.description = (
-        f"**Game:** {data['game']}\n"
-        "The signature is the primary bond; listed alternatives are curated "
-        "fallbacks. Suggested Curios are shown as a set pairing. "
-        "ASTRIX does not invent numerical combat bonuses."
-    )
+    if data.get("curated"):
+      embed.description = (
+          f"**Game:** {data['game']}\n"
+          "The primary pairing and alternatives shown are ASTRIX-curated. "
+          "Use the linked source guide to check current game-version changes."
+      )
+    else:
+      embed.description = (
+          f"**Game:** {data['game']}\n"
+          "This character is indexed, but ASTRIX has not verified a local "
+          "weapon/gear pairing yet. Open the current source guide below."
+      )
     embed.set_footer(text="Special Bond is a collection/display feature, not a gameplay stat multiplier.")
     await ctx.send(embed=embed)
 
