@@ -533,6 +533,7 @@ for _slug_key, _profile in ASTRAL_CHARACTER_PROFILES.items():
     _directory_key = f"{_game}:{_canonical_slug}"
     _profile["slug"] = _canonical_slug
     _profile["status"] = "astrix_curated"
+    _profile["signature_mode"] = "curated"
     _profile["sources"] = {
         "HSR": "https://www.prydwen.gg/star-rail/characters",
         "GI": "https://keqingmains.com/",
@@ -1064,7 +1065,18 @@ for _family, _names in _EXTRA_HSR_WEAPONS.items():
 
 
 def _score_candidate(profile: dict, weapon: dict) -> dict:
-    is_signature = _norm(weapon["name"]) == _norm(profile.get("signature", ""))
+    # Only explicitly curated records are labelled as Signatures. Generated
+    # family-fit choices remain ASTRIX Primary Fits, not source-game claims.
+    is_signature = (
+        profile.get("signature_mode") != "astrix_generated"
+        and bool(profile.get("signature"))
+        and _norm(weapon["name"]) == _norm(profile.get("signature", ""))
+    )
+    is_primary_fit = (
+        profile.get("signature_mode") == "astrix_generated"
+        and bool(profile.get("primary_fit"))
+        and _norm(weapon["name"]) == _norm(profile.get("primary_fit", ""))
+    )
     is_alt = _norm(weapon["name"]) in {
         _norm(item) for item in profile.get("alternatives", ())
     }
@@ -1089,8 +1101,11 @@ def _score_candidate(profile: dict, weapon: dict) -> dict:
         components[key] * SCORE_WEIGHTS[key] for key in SCORE_WEIGHTS
     ))
     if is_signature:
-        tier = "Signature"
-        reason = profile.get("signature_note", "Designed around this character's ASTRIX role.")
+        tier = "Curated Signature"
+        reason = profile.get("signature_note", "Curated Signature candidate for this character.")
+    elif is_primary_fit:
+        tier = "ASTRIX Primary Fit"
+        reason = profile.get("primary_fit_note", "Top ASTRIX-scored option within the verified weapon family; not a source-game Signature.")
     elif is_alt:
         tier = "Strong Alternative"
         reason = "ASTRIX-scored alternative; a strong option without requiring Signature."
@@ -1100,14 +1115,14 @@ def _score_candidate(profile: dict, weapon: dict) -> dict:
     return {
         "name": weapon["name"], "score": score, "tier": tier,
         "reason": reason, "components": components,
-        "is_signature": is_signature, "is_alternative": is_alt,
+        "is_signature": is_signature, "is_primary_fit": is_primary_fit,
+        "is_alternative": is_alt,
         "weapon_class": weapon["weapon_class"], "game": weapon["game"],
     }
 
 
-# Assign an ASTRIX Signature to every verified character that has at
-# least one same-game, same-family item in the ASTRIX weapon pool. These are
-# ASTRIX design assignments, not claims about official source-game signatures.
+# Assign an ASTRIX Primary Fit when no curated Signature exists. Do not
+# write this generated recommendation into the Signature field.
 for _profile in CHARACTER_DIRECTORY.values():
     if not _profile.get("weapon_class") or _profile.get("signature"):
         continue
@@ -1123,15 +1138,15 @@ for _profile in CHARACTER_DIRECTORY.values():
         key=lambda pair: (pair[0]["score"], pair[1]["name"].lower()),
         reverse=True,
     )
-    _profile["signature"] = _ranked[0][1]["name"]
+    _profile["primary_fit"] = _ranked[0][1]["name"]
     _profile["alternatives"] = [
         pair[1]["name"] for pair in _ranked[1:6]
     ]
     _profile["bond"] = f"{_profile['name']} · Perfect Synchronization"
-    _profile["signature_note"] = (
-        "ASTRIX-assigned primary weapon selected from the character's legal "
-        "weapon family using ASTRIX stat/effect/uptime/role fit. It is not a "
-        "claim that this is the source game's official Signature."
+    _profile["primary_fit_note"] = (
+        "ASTRIX-scored primary recommendation selected only from the "
+        "character's verified legal weapon family. This is not a source-game "
+        "Signature and does not replace a researched Signature entry."
     )
     _profile["signature_mode"] = "astrix_generated"
 
@@ -1157,7 +1172,11 @@ def rank_compatible_weapons(character: str, candidates: list[str] | None = None)
         and item["weapon_class"] == profile["weapon_class"]
     ]
     ranked = [_score_candidate(profile, item) for item in compatible]
-    return sorted(ranked, key=lambda item: (item["score"], item["is_signature"]), reverse=True)
+    return sorted(
+        ranked,
+        key=lambda item: (item["score"], item["is_signature"], item["is_primary_fit"]),
+        reverse=True,
+    )
 
 
 def evaluate_weapon(character: str, weapon_name: str) -> dict:
@@ -1202,6 +1221,7 @@ def recommend_from_inventory(
             "score": best_owned["score"] if best_owned else None,
             "tier": best_owned["tier"] if best_owned else "Missing",
             "is_signature": bool(best_owned and best_owned["is_signature"]),
+            "is_primary_fit": bool(best_owned and best_owned["is_primary_fit"]),
             "weapon_class": profile["weapon_class"],
             "reason": best_owned["reason"] if best_owned else "No owned weapon of the correct family was found.",
             "missing": best_owned is None,
@@ -1269,10 +1289,15 @@ def active_character_bonds(character: str) -> list[dict]:
         return []
     bonds = []
     if profile.get("bond"):
+        generated = profile.get("signature_mode") == "astrix_generated"
         bonds.append({
             "name": profile["bond"],
-            "type": "signature",
-            "effect": "Unlocks the Perfect Synchronization display, a unique frame glow and Resonance collection milestone.",
+            "type": "primary_fit" if generated else "signature",
+            "effect": (
+                "ASTRIX Primary Fit bond: a collection-only frame glow and Resonance milestone; not a source-game Signature."
+                if generated else
+                "Curated Signature bond: unlocks the Perfect Synchronization display, a unique frame glow and Resonance collection milestone."
+            ),
             "combat_effect": False,
         })
     for bond in CROSS_GAME_BOND_CANDIDATES:
@@ -1340,9 +1365,17 @@ def claim_signature_bond(player: dict, character: str, weapon: str) -> dict:
     current = int(player.get("resonance_exp") or 0)
     if key in bonds:
         return {"awarded": False, "amount": 0, "total": current}
+    fit = evaluate_weapon(character, weapon)
+    if not fit.get("compatible") or not (
+        fit.get("is_signature") or fit.get("is_primary_fit")
+    ):
+        return {"awarded": False, "amount": 0, "total": current}
     bonds.append(key)
     player["resonance_exp"] = current + 100
-    return {"awarded": True, "amount": 100, "total": current + 100}
+    return {
+        "awarded": True, "amount": 100, "total": current + 100,
+        "bond_type": "signature" if fit.get("is_signature") else "primary_fit",
+    }
 
 
 def get_directory_stats() -> dict:
@@ -1357,11 +1390,14 @@ def get_directory_stats() -> dict:
                   if item.get("status") == "astrix_curated")
     verified = sum(verified_by_game.values())
     signature_assigned = sum(1 for item in CHARACTER_DIRECTORY.values()
-                             if item.get("signature"))
+                             if item.get("signature") and item.get("signature_mode") != "astrix_generated")
+    primary_fit_assigned = sum(1 for item in CHARACTER_DIRECTORY.values()
+                               if item.get("primary_fit"))
     return {
         "total": len(CHARACTER_DIRECTORY),
         "curated": curated,
         "signature_assigned": signature_assigned,
+        "primary_fit_assigned": primary_fit_assigned,
         "weapon_family_verified": verified,
         "weapon_family_pending": len(CHARACTER_DIRECTORY) - verified,
         "by_game": games,

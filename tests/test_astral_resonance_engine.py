@@ -35,7 +35,8 @@ class AstralResonanceEngineTests(unittest.TestCase):
         stats = get_directory_stats()
         self.assertEqual(stats["curated"], 49)
         self.assertGreaterEqual(stats["weapon_family_verified"], 383)
-        self.assertGreaterEqual(stats["signature_assigned"], 381)
+        self.assertEqual(stats["signature_assigned"], 49)
+        self.assertGreaterEqual(stats["primary_fit_assigned"], 330)
         self.assertEqual(
             stats["weapon_family_pending"] + stats["weapon_family_verified"],
             stats["total"],
@@ -85,9 +86,22 @@ class AstralResonanceEngineTests(unittest.TestCase):
         )[0]
         self.assertFalse(good["missing"])
         self.assertEqual(good["weapon"], "Along the Passing Shore")
+        self.assertTrue(good["is_signature"])
         bad = recommend_from_inventory(["Engulfing Lightning"], ["Acheron"])[0]
         self.assertTrue(bad["missing"])
         self.assertEqual(bad["weapon_class"], "Nihility")
+
+    def test_inventory_recommendation_marks_generated_primary_fit_without_calling_it_signature(self):
+        generated = next(
+            item for item in CHARACTER_DIRECTORY.values()
+            if item.get("signature_mode") == "astrix_generated"
+        )
+        result = recommend_from_inventory(
+            [generated["primary_fit"]], [f"{generated['game']} {generated['name']}"]
+        )[0]
+        self.assertEqual(result["weapon"], generated["primary_fit"])
+        self.assertFalse(result["is_signature"])
+        self.assertTrue(result["is_primary_fit"])
 
     def test_wrong_weapon_gets_no_museum_buff_or_special_bond(self):
         result = evaluate_slot_loadout("Acheron", "Engulfing Lightning")
@@ -170,8 +184,29 @@ class AstralResonanceEngineTests(unittest.TestCase):
         self.assertEqual(discovered[0]["partner"], "GI Zhongli")
         self.assertFalse(discovered[0]["combat_effect"])
 
-    def test_signature_resonance_exp_is_awarded_once(self):
+    def test_generated_family_fit_is_not_mislabeled_as_a_source_signature(self):
+        generated = next(
+            item for item in CHARACTER_DIRECTORY.values()
+            if item.get("signature_mode") == "astrix_generated"
+        )
+        character = f"{generated['game']} {generated['name']}"
+        self.assertNotIn("signature", generated)
+        self.assertTrue(generated.get("primary_fit"))
+        fit = evaluate_weapon(character, generated["primary_fit"])
+        self.assertTrue(fit["compatible"])
+        self.assertFalse(fit["is_signature"])
+        self.assertTrue(fit["is_primary_fit"])
+        loadout = evaluate_slot_loadout(character, generated["primary_fit"])
+        self.assertEqual(loadout["match_type"], "primary_fit")
+        self.assertEqual(
+            loadout["special_bond"]["description"],
+            "Character × ASTRIX Primary Fit",
+        )
+
+    def test_signature_resonance_exp_is_awarded_once_and_rejects_other_compatible_items(self):
         player = {"resonance_exp": 0, "resonance_bonds": []}
+        rejected = claim_signature_bond(player, "Acheron", "Eyes of the Prey")
+        self.assertFalse(rejected["awarded"])
         first = claim_signature_bond(player, "Acheron", "Along the Passing Shore")
         second = claim_signature_bond(player, "Acheron", "Along the Passing Shore")
         self.assertTrue(first["awarded"])
