@@ -145,6 +145,21 @@ class AstralResonanceEngineTests(unittest.TestCase):
         self.assertEqual(storm["partner"], "GI Raiden Shogun")
         self.assertFalse(storm["combat_effect"])
 
+    def test_inventory_recommendations_keep_duplicate_names_scoped_to_their_games(self):
+        matches = recommend_from_inventory(
+            [],
+            ["WUWA Lucy", "ZZZ Lucy"],
+        )
+        lucy_matches = [item for item in matches if item["name"] == "Lucy"]
+        self.assertEqual({item["game"] for item in lucy_matches}, {"WUWA", "ZZZ"})
+        self.assertEqual(len(lucy_matches), 2)
+
+    def test_inventory_recommendations_do_not_cross_rank_duplicate_game_weapons(self):
+        wuwa = recommend_from_inventory([], ["WUWA Lucy"])
+        zzz = recommend_from_inventory([], ["ZZZ Lucy"])
+        self.assertEqual({item["game"] for item in wuwa}, {"WUWA"})
+        self.assertEqual({item["game"] for item in zzz}, {"ZZZ"})
+
     def test_signature_resonance_exp_is_awarded_once(self):
         player = {"resonance_exp": 0, "resonance_bonds": []}
         first = claim_signature_bond(player, "Acheron", "Along the Passing Shore")
