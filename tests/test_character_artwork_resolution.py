@@ -80,6 +80,25 @@ class CharacterArtworkResolutionTests(unittest.TestCase):
     self.assertNotIn("chillchill1825-png", url.lower())
     self.assertNotIn("silverwolflv999.png", url.lower())
 
+  def test_index_armament_url_uses_exact_local_asset_and_weapon_folder(self):
+    weapon_dir = os.path.join(self.images_dir, "gi", "weapon")
+    os.makedirs(weapon_dir, exist_ok=True)
+    weapon_path = os.path.join(weapon_dir, "Aquila Favonia.png")
+    with open(weapon_path, "wb") as image:
+      image.write(b"test-image")
+
+    url = catalog.resolve_index_image_url(
+        {
+            "name": "Aquila Favonia",
+            "game": "GI",
+            "section": "Armaments",
+            "local_image": weapon_path,
+        },
+        cat_key="armaments",
+    )
+    self.assertTrue(url.endswith("/images/gi/weapon/Aquila%20Favonia.png"))
+
+
 
 if __name__ == "__main__":
   unittest.main()
