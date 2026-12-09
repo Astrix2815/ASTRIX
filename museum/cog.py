@@ -2984,6 +2984,10 @@ class MuseumGame(commands.Cog):
     dig_chance = float(SHARD_CURRENCY.get("dig_drop_chance", 0.14))
     if ev:
       dig_chance = min(0.50, dig_chance * 1.35)
+    dig_chance = min(
+        0.50,
+        dig_chance + float(team_buffs.get("geode_chance", 0.0)),
+    )
     if random.random() < dig_chance:
       s_min = int(SHARD_CURRENCY.get("dig_min", 1))
       s_max = max(s_min, int(SHARD_CURRENCY.get("dig_max", 2)))
@@ -2991,6 +2995,11 @@ class MuseumGame(commands.Cog):
       player[shard_k] = int(player.get(shard_k, 0)) + shard_earned
 
     drops = max(1, min(5, int(elapsed_hrs // 3) + 1)) + extra_frags
+    bond_fragment_chance = min(
+        0.10, max(0.0, float(team_buffs.get("bonus_fragment_chance", 0.0)))
+    )
+    bond_bonus_fragment = int(random.random() < bond_fragment_chance)
+    drops += bond_bonus_fragment
     found_lines = []
     unlocked_any = False
     completed_set = set(player["completed"])
@@ -3049,6 +3058,33 @@ class MuseumGame(commands.Cog):
         color=discord.Color.green(),
     )
     safe_add_fields(embed, "📦 Excavated Relics", found_lines)
+    active_bonds = team_buffs.get("cross_game_bonds") or []
+    if active_bonds:
+      bond_lines = []
+      for bond in active_bonds:
+        effects = bond.get("archaeology_buff") or {}
+        effect_labels = []
+        if effects.get("luck_mult"):
+          effect_labels.append(f"+{effects['luck_mult']:.1%} Luck")
+        if effects.get("coin_mult"):
+          effect_labels.append(f"+{effects['coin_mult']:.1%} Coins")
+        if effects.get("geode_chance"):
+          effect_labels.append(f"+{effects['geode_chance']:.1%} Geode chance")
+        if effects.get("bonus_fragment_chance"):
+          effect_labels.append(
+              f"+{effects['bonus_fragment_chance']:.1%} bonus Fragment chance"
+          )
+        if effects.get("synergy_flat"):
+          effect_labels.append(f"+{effects['synergy_flat']:.2f} Museum Synergy")
+        bond_lines.append(
+            f"✦ **{bond['name']}** · {' / '.join(effect_labels) or 'Museum discovery'}"
+        )
+      safe_add_fields(embed, "🌌 Active Archaeology Bonds", bond_lines)
+    if bond_bonus_fragment:
+      safe_add_fields(
+          embed, "✨ Resonance Discovery",
+          ["An active Multiverse Bond uncovered an additional Fragment."],
+      )
     automation_logs = auto_equip_logs + auto_logs
     if automation_logs:
       safe_add_fields(embed, "⚙️ Auto-Pass Actions", automation_logs)
