@@ -552,12 +552,23 @@ def evaluate_slot_loadout(
     match_type = "overperforming"
     label = str(standout.get("label", "Overperforming Signature"))
 
+  special_bond = None
+  if is_primary_bis:
+    special_bond = {
+        "name": "Perfect Synchronization",
+        "title": "ASTRAL RESONANCE · SPECIAL BOND",
+        "description": "Character × Signature Armament",
+        "visual_effect": "A signature-link glow frames the character and weapon.",
+        "effect_type": "collection_visual",
+    }
+
   return {
       "equipped": True,
       "match_type": match_type,
       "label": label,
       "role": role,
       "sig_gap": sig_gap,
+      "special_bond": special_bond,
       "buff": buff,
   }
 
