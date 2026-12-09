@@ -51,10 +51,19 @@ try:
   from museum.catalog import (
       build_registry,
       get_canonical_character_rarity,
+      normalize_section,
   )
 except Exception:
   build_registry = None
   get_canonical_character_rarity = None
+
+  def normalize_section(section: str) -> str:
+    normalized = (section or "").strip().lower()
+    if normalized in {"armament", "armaments", "weapon", "weapons", "light cone", "light cones", "lightcone", "w-engine", "w-engines", "wengine", "wengines", "signature", "signatures"}:
+      return "Armaments"
+    if normalized in {"curio", "curios", "relic", "relics", "artifact", "artifacts", "relic set", "relic sets"}:
+      return "Curios"
+    return "Characters"
 
 CHARACTER_ALIASES: dict[str, str] = {
     "sw999": "Silver Wolf Lv.999",
@@ -461,9 +470,14 @@ class MuseumGame(commands.Cog):
     self._alias_cache: dict[str, dict[str, str]] | None = None
 
     self._sync_character_registry(force=True)
-    self.auto_geode_event_task.start()
 
   async def cog_load(self):
+    # discord.py calls cog_load inside the bot's asynchronous extension
+    # lifecycle. Start tasks here, never in __init__: constructors are also
+    # used by synchronous tooling/tests that do not have a running event loop.
+    if not self.auto_geode_event_task.is_running():
+      self.auto_geode_event_task.start()
+
     # Kéo save mới nhất từ GitHub một lần khi bot khởi động (tránh rollback khi
     # container được tạo lại từ image cũ rồi ghi đè backup trên GitHub).
     if getattr(self.bot, "_astrix_save_pulled", False):
@@ -1046,9 +1060,42 @@ class MuseumGame(commands.Cog):
     arms = []
     for name in completed:
       sec = str(self.artifact_pool.get(name, {}).get("section") or "").lower()
-      if sec in ARMAMENT_SECTIONS and name not in arms:
+      if normalize_section(sec) == "Armaments" and name not in arms:
         arms.append(name)
     return arms
+
+  def _museum_exhibit_names(self, player: dict) -> list[str]:
+    """Restored Museum exhibits are Curios and Armaments, never Characters."""
+    pool = self.artifact_pool if isinstance(self.artifact_pool, dict) else {}
+    completed = player.get("completed") if isinstance(player, dict) else []
+    names: list[str] = []
+    seen: set[str] = set()
+    for raw_name in completed or []:
+      if not isinstance(raw_name, str) or raw_name in seen:
+        continue
+      info = pool.get(raw_name) or {}
+      section = normalize_section(str(info.get("section") or ""))
+      if section in {"Curios", "Armaments"}:
+        names.append(raw_name)
+        seen.add(raw_name)
+    return names
+
+  def _curate_museum_displays(self, player: dict) -> list[str]:
+    """Select only eligible Curios / Armaments for the Museum pedestals."""
+    pool = self.artifact_pool if isinstance(self.artifact_pool, dict) else {}
+    candidates = self._museum_exhibit_names(player)
+    best = sorted(
+        candidates,
+        key=lambda name: (
+            TIER_ORDER.index(pool.get(name, {}).get("rarity", "Common"))
+            if pool.get(name, {}).get("rarity", "Common") in TIER_ORDER
+            else 0
+        ),
+        reverse=True,
+    )
+    max_slots = max(0, int(player.get("museum_lv", 1) or 1) + 2)
+    player["displayed"] = best[:max_slots]
+    return list(player["displayed"])
 
   def _get_team_buffs(self, player: dict) -> dict:
     team = [
@@ -1102,18 +1149,7 @@ class MuseumGame(commands.Cog):
   def _auto_curate_displays(self, player: dict):
     if not self._has_active_item(player, "auto_curate"):
       return
-    max_slots = player["museum_lv"] + 2
-    pool = self.artifact_pool
-    best = sorted(
-        player["completed"],
-        key=lambda n: (
-            TIER_ORDER.index(pool.get(n, {}).get("rarity", "Common"))
-            if pool.get(n, {}).get("rarity", "Common") in TIER_ORDER
-            else 0
-        ),
-        reverse=True,
-    )
-    player["displayed"] = best[:max_slots]
+    self._curate_museum_displays(player)
 
   def _run_auto_upgrade(self, player: dict) -> list[str]:
     if not self._has_active_item(player, "auto_upgrade"):
@@ -1806,18 +1842,7 @@ class MuseumGame(commands.Cog):
     player["equipped_title"] = "Mythic Chosen"
     player["stones"] = {"rough": 50, "astral": 50, "primordial": 50}
 
-    max_slots = player["museum_lv"] + 2
-    pool = self.artifact_pool
-    sorted_best = sorted(
-        player["completed"],
-        key=lambda n: (
-            TIER_ORDER.index(pool.get(n, {}).get("rarity", "Common"))
-            if pool.get(n, {}).get("rarity", "Common") in TIER_ORDER
-            else 0
-        ),
-        reverse=True,
-    )
-    player["displayed"] = sorted_best[:max_slots]
+    self._curate_museum_displays(player)
 
     await self._save_data(data)
     return (
@@ -3002,34 +3027,31 @@ class MuseumGame(commands.Cog):
         )
 
       if act in ("auto", "optimize"):
-        max_slots = player["museum_lv"] + 2
-        pool = self.artifact_pool
-        best = sorted(
-            player["completed"],
-            key=lambda n: (
-                TIER_ORDER.index(pool.get(n, {}).get("rarity", "Common"))
-                if pool.get(n, {}).get("rarity", "Common") in TIER_ORDER
-                else 0
-            ),
-            reverse=True,
-        )
-        player["displayed"] = best[:max_slots]
+        selected = self._curate_museum_displays(player)
         await self._save_data(data)
         return await ctx.send(
-            f"✨ Auto-equipped your top **{len(player['displayed'])}** relics"
-            " onto Museum pedestals!"
+            f"✨ Curated **{len(selected)}** Curios / Armaments onto Museum pedestals."
         )
 
-      max_slots = player["museum_lv"] + 2
-      if not player["displayed"] and player["completed"]:
-        player["displayed"] = player["completed"][:max_slots]
+      max_slots = max(0, int(player.get("museum_lv", 1) or 1) + 2)
+      eligible = set(self._museum_exhibit_names(player))
+      displayed = [
+          name for name in (player.get("displayed") or [])
+          if isinstance(name, str) and name in eligible
+      ][:max_slots]
+      if not displayed and eligible:
+        displayed = self._museum_exhibit_names(player)[:max_slots]
+      if list(player.get("displayed") or []) != displayed:
+        player["displayed"] = displayed
         await self._save_data(data)
+      museum_player = copy.deepcopy(player)
 
-      view = MuseumView(
-          self, ctx.author.id, player, display_name=ctx.author.display_name
-      )
-      embed, files = await asyncio.to_thread(view.build_payload, player)
-      await ctx.send(embed=embed, files=files, view=view)
+    # Artwork composition must not hold the player's economy lock.
+    view = MuseumView(
+        self, ctx.author.id, museum_player, display_name=ctx.author.display_name
+    )
+    embed, files = await asyncio.to_thread(view.build_payload, museum_player)
+    await ctx.send(embed=embed, files=files, view=view)
 
   @commands.hybrid_command(
       name="index",
