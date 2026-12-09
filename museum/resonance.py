@@ -151,6 +151,19 @@ def build_recommendation_embed(discord, query: str, pool: dict | None = None):
                 value=" · ".join(data["focus"]).replace("_", " ").title(),
                 inline=False,
             )
+    bond_lines = []
+    for bond in data.get("bonds", []):
+        if bond["type"] == "cross_game_candidate":
+            bond_lines.append(
+                f"**{bond['name']}** · Partner: {bond['partner']}\n"
+                f"{bond['theme']}\n✧ {bond['effect']} · Collection only"
+            )
+    if bond_lines:
+        embed.add_field(
+            name="✧ Cross-Game Bond Discoveries",
+            value="\n\n".join(bond_lines),
+            inline=False,
+        )
     if data.get("reference_url"):
         embed.add_field(
             name="↗ External reference · not the ASTRIX ranking",
