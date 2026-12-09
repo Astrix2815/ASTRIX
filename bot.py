@@ -392,7 +392,11 @@ class RosterPaginatorView(discord.ui.View):
     body = (
         ", ".join(f"`{name}`" for name in chunk)
         if chunk
-        else f"No character cards found in `{self.game_code}/`."
+        else (
+            f"No close matches for **{self.search_query}**. Try a shorter name."
+            if self.search_query
+            else f"No character cards found in `{self.game_code}/`."
+        )
     )
     embed = discord.Embed(
         title=f"📊 {self.game_title} — Character Roster",
