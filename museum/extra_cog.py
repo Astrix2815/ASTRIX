@@ -374,35 +374,38 @@ class ExtraMuseumCommands(commands.Cog):
     if not char_disp:
       return await ctx.send(f"❌ Unknown character `{character_name}`.")
 
-    data = cog._load_saves()
-    player = cog._get_player(str(ctx.author.id), data)
-    if not self._is_unlocked(cog, player, char_disp):
-      return await ctx.send(
-          f"❌ You haven't restored **{char_disp}** (`3/3`) yet!"
-      )
+    error = None
+    async with cog._user_lock(ctx.author.id):
+      data = cog._load_saves()
+      player = cog._get_player(str(ctx.author.id), data)
+      if not self._is_unlocked(cog, player, char_disp):
+        error = f"❌ You haven't restored **{char_disp}** (`3/3`) yet!"
+      else:
+        raw_team = player.get("team")
+        team = [
+            format_character_display_name(x.strip())
+            if isinstance(x, str) and x.strip()
+            else ""
+            for x in (raw_team[:4] if isinstance(raw_team, list) else [])
+        ]
+        team.extend([""] * (4 - len(team)))
 
-    raw_team = player.get("team")
-    team = [
-        format_character_display_name(x.strip())
-        if isinstance(x, str) and x.strip()
-        else ""
-        for x in (raw_team[:4] if isinstance(raw_team, list) else [])
-    ]
-    team.extend([""] * (4 - len(team)))
-
-    duplicate_slot = (
-        cog._is_duplicate_in_team(team, char_disp, exclude_idx=slot - 1)
-        if hasattr(cog, "_is_duplicate_in_team")
-        else None
-    )
-    if duplicate_slot is not None:
-      return await ctx.send(
-          f"❌ **{char_disp}** is already assigned to **Slot {duplicate_slot + 1}**."
-      )
-
-    team[slot - 1] = char_disp
-    player["team"] = team
-    await cog._save_data(data)
+        duplicate_slot = (
+            cog._is_duplicate_in_team(team, char_disp, exclude_idx=slot - 1)
+            if hasattr(cog, "_is_duplicate_in_team")
+            else None
+        )
+        if duplicate_slot is not None:
+          error = (
+              f"❌ **{char_disp}** is already assigned to"
+              f" **Slot {duplicate_slot + 1}**."
+          )
+        else:
+          team[slot - 1] = char_disp
+          player["team"] = team
+          await cog._save_data(data)
+    if error:
+      return await ctx.send(error)
     await ctx.send(f"✅ Set **Slot {slot}** to **{char_disp}**!")
 
   @team_cmd.command(
@@ -435,26 +438,26 @@ class ExtraMuseumCommands(commands.Cog):
     if not arm_name:
       return await ctx.send(f"❌ Unknown armament `{w_part}`.")
 
-    data = cog._load_saves()
-    player = cog._get_player(str(ctx.author.id), data)
-    if not self._is_unlocked(cog, player, c_disp):
-      return await ctx.send(
-          f"❌ You haven't restored **{c_disp}** (`3/3`) yet!"
-      )
-    if not self._is_unlocked(cog, player, arm_name):
-      return await ctx.send(
-          f"❌ You haven't restored **{arm_name}** (`3/3`) yet!"
-      )
-
-    eq_map = player.setdefault("equipped_armaments", {})
-    c_norm = _norm_slug(format_character_display_name(c_disp))
-    for k in [
-        k for k in eq_map
-        if _norm_slug(format_character_display_name(str(k))) == c_norm
-    ]:
-      del eq_map[k]
-    eq_map[c_disp] = arm_name
-    await cog._save_data(data)
+    error = None
+    async with cog._user_lock(ctx.author.id):
+      data = cog._load_saves()
+      player = cog._get_player(str(ctx.author.id), data)
+      if not self._is_unlocked(cog, player, c_disp):
+        error = f"❌ You haven't restored **{c_disp}** (`3/3`) yet!"
+      elif not self._is_unlocked(cog, player, arm_name):
+        error = f"❌ You haven't restored **{arm_name}** (`3/3`) yet!"
+      else:
+        eq_map = player.setdefault("equipped_armaments", {})
+        c_norm = _norm_slug(format_character_display_name(c_disp))
+        for k in [
+            k for k in eq_map
+            if _norm_slug(format_character_display_name(str(k))) == c_norm
+        ]:
+          del eq_map[k]
+        eq_map[c_disp] = arm_name
+        await cog._save_data(data)
+    if error:
+      return await ctx.send(error)
     await ctx.send(f"⚔️ Equipped **{arm_name}** onto **{c_disp}**!")
 
   @team_cmd.command(
@@ -477,19 +480,20 @@ class ExtraMuseumCommands(commands.Cog):
         or format_character_display_name(character_name.strip())
     )
     c_norm = _norm_slug(format_character_display_name(c_disp))
-    data = cog._load_saves()
-    player = cog._get_player(str(ctx.author.id), data)
-    eq = player.get("equipped_armaments") or {}
+    async with cog._user_lock(ctx.author.id):
+      data = cog._load_saves()
+      player = cog._get_player(str(ctx.author.id), data)
+      eq = player.get("equipped_armaments") or {}
 
-    removed = None
-    for k in [
-        k for k in list(eq.keys())
-        if _norm_slug(format_character_display_name(str(k))) == c_norm
-    ]:
-      removed = eq.pop(k)
-      break
+      removed = None
+      for k in [
+          k for k in list(eq.keys())
+          if _norm_slug(format_character_display_name(str(k))) == c_norm
+      ]:
+        removed = eq.pop(k)
+        break
 
-    await cog._save_data(data)
+      await cog._save_data(data)
     if removed:
       return await ctx.send(
           f"🔓 Unequipped **{removed}** from **{c_disp}**."
@@ -504,11 +508,12 @@ class ExtraMuseumCommands(commands.Cog):
     cog = self._get_museum()
     if not cog:
       return await ctx.send("❌ Museum module is not loaded yet.")
-    data = cog._load_saves()
-    player = cog._get_player(str(ctx.author.id), data)
-    player["team"] = []
-    player["equipped_armaments"] = {}
-    await cog._save_data(data)
+    async with cog._user_lock(ctx.author.id):
+      data = cog._load_saves()
+      player = cog._get_player(str(ctx.author.id), data)
+      player["team"] = []
+      player["equipped_armaments"] = {}
+      await cog._save_data(data)
     await ctx.send("🗑️ Cleared your active team and equipped armaments!")
 
 
