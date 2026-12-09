@@ -656,7 +656,7 @@ ASTRAL_WEAPON_TRAITS = {
     "incessantrain": {"tags": ("debuff", "defense_shred", "crit"), "stat_tags": ("effect_hit", "crit"), "uptime": 86, "flexibility": 88, "role": "Debuff Specialist"},
     "beforethetutorialmissionstarts": {"tags": ("energy", "debuff", "uptime"), "stat_tags": ("energy", "effect_hit"), "uptime": 94, "flexibility": 92, "role": "Debuff Specialist"},
     "resolutionshinesaspearlsofsweat": {"tags": ("debuff", "defense_shred"), "stat_tags": ("effect_hit", "energy"), "uptime": 88, "flexibility": 90, "role": "Debuff Specialist"},
-    "eyes of the prey": {"tags": ("dot", "effect_hit", "debuff"), "stat_tags": ("effect_hit", "dot"), "uptime": 90, "flexibility": 90, "role": "DoT Enabler"},
+    "eyesoftheprey": {"tags": ("dot", "effect_hit", "debuff"), "stat_tags": ("effect_hit", "dot"), "uptime": 90, "flexibility": 90, "role": "DoT Enabler"},
     "onthefallofanaeon": {"tags": ("attack", "burst", "break"), "stat_tags": ("attack", "break"), "uptime": 88, "flexibility": 91, "role": "Carry"},
     "thecatch": {"tags": ("burst", "energy", "crit"), "stat_tags": ("energy", "crit"), "uptime": 94, "flexibility": 92, "role": "Energy Burst Carry"},
     "fleuvecendreferryman": {"tags": ("energy", "skill", "uptime"), "stat_tags": ("energy", "hp"), "uptime": 94, "flexibility": 90, "role": "HP-Swing Support"},
