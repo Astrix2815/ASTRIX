@@ -602,7 +602,7 @@ KNOWN_CHAR_DATA = {
     ),
     "mblade": (
         "Mortenax Blade",
-        ["Reforged in Hellfire", "The Unreachable Side"],
+        ["Reforged in Hellfire", "Lies Dance on the Breeze"],
         ["Pioneer Diver of Dead Waters", "Duran, Dynasty of Running Wolves"],
         (
             "Scorched Nihility incarnation wielding hellfire debuffs and"
