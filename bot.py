@@ -1126,9 +1126,27 @@ class HelpMenuView(discord.ui.View):
     if self.mode == "build":
       # Build Image Archive is intentionally left as the existing image lookup UI.
       embed = discord.Embed(
-          title="🔎 Character Build Image Archive",
-          description="Browse the five game-specific image archives. These commands display your existing local character build artwork; they do not alter Museum collection or player saves.",
+          title="✦ Build & Weapon Archive",
+          description="Explore ASTRIX character build dossiers and compatible Armament recommendations. These research guides are separate from your owned Museum collection and do not change your saved loadout.",
           color=discord.Color.from_rgb(74, 144, 226),
+      )
+      embed.add_field(
+          name="✦ Character Build Guide",
+          value=(
+              "`a build` — Open the searchable character directory; filter by game, search, and select a character.\n"
+              "`a build <character>` — Open the four-part Build dossier (Overview, Equipment, Synergy, Advanced).\n"
+              "Aliases: `a charbuild`, `a loadoutguide`."
+          ),
+          inline=False,
+      )
+      embed.add_field(
+          name="⚔️ Weapon / Armament Guide",
+          value=(
+              "`a weapon <character>` — Open the Weapon Archive on the Equipment tab to compare the Signature Armament and compatible alternatives.\n"
+              "Aliases: `a armament`, `a lightcone`, `a wengine`.\n"
+              "Example: `a weapon Acheron`."
+          ),
+          inline=False,
       )
       embed.add_field(
           name="🎮 Character build image commands",
@@ -1208,7 +1226,8 @@ class HelpMenuView(discord.ui.View):
               "`a team set <slot> <character>` — Assign an unlocked character\n"
               "`a team equip <character> | <armament>` — Equip an owned Armament\n"
               "`a team unequip <character>` — Remove an equipped Armament\n"
-              "`a weapon <character>` — Compare Signature and alternative Armaments\n"
+              "`a build [character]` — Browse the searchable Build Archive or open a four-part character dossier\n"
+              "`a weapon <character>` — Compare Signature and compatible alternative Armaments\n"
               "`a synergy <character>` — Explore team synergy and Astral Bonds\n"
               "`a recommend` — Match owned Armaments to your restored characters"
           ),
@@ -1276,8 +1295,8 @@ class HelpMenuView(discord.ui.View):
         color=discord.Color.from_rgb(155, 123, 255),
     )
     embed.add_field(
-        name="01  /  🔎 Character Build Image Archive",
-        value="Open saved character build artwork or browse the five game-specific image archives. This archive is separate from your Museum collection.",
+        name="01  /  ✦ Build & Weapon Archive",
+        value="Use `a build` to browse character dossiers, `a build <character>` for the four-part guide, or `a weapon <character>` to compare Signature and compatible Armaments. The five game-specific image archives remain available in this section too.",
         inline=False,
     )
     embed.add_field(
@@ -1293,7 +1312,7 @@ class HelpMenuView(discord.ui.View):
     embed.set_footer(text="ASTRIX • Choose a section with the buttons below")
     return embed
 
-  @discord.ui.button(label="Build Image Archive", emoji="🔎", style=discord.ButtonStyle.primary, row=0, custom_id="astrix_help_build")
+  @discord.ui.button(label="Build & Weapon", emoji="⚔️", style=discord.ButtonStyle.primary, row=0, custom_id="astrix_help_build")
   async def btn_build(self, interaction: discord.Interaction, button: discord.ui.Button):
     if not await self._check_owner(interaction):
       return
