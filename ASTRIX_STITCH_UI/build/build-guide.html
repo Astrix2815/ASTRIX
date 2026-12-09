@@ -1,0 +1,462 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <title>ASTRIX — Character Build Guide</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        surface: '#0B0E14',
+        'surface-low': '#111622',
+        'surface-card': '#161C2C',
+        'surface-elevated': '#1E263B',
+        'surface-slot': '#0D111A',
+        outline: '#273149',
+        'outline-subtle': '#1D2538',
+        primary: '#E6B85C',
+        'primary-dim': 'rgba(230, 184, 92, 0.14)',
+        secondary: '#5CE1E6',
+        'secondary-dim': 'rgba(92, 225, 230, 0.12)',
+        'on-surface': '#F1F5F9',
+        'on-muted': '#94A3B8',
+        'on-subtle': '#8A99B0',
+        'rarity-mythic': '#F5C451',
+        'rarity-legendary': '#F28C52',
+        'rarity-epic': '#A78BFA',
+        'rarity-rare': '#60A5FA',
+        'status-ok': '#34D399',
+      },
+      fontFamily: {
+        display: ['"Space Grotesk"', 'sans-serif'],
+        body: ['"Plus Jakarta Sans"', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'monospace'],
+      },
+    },
+  },
+};
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .bg-astral-grid {
+      background-image: radial-gradient(rgba(92, 225, 230, 0.07) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased m-0 p-0">
+  <div class="w-[1040px] bg-surface bg-astral-grid p-6 relative overflow-hidden">
+    <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-secondary to-primary opacity-80"></div>
+
+    <!-- Persistent Character Context Bar (Never forces user to memorize previous page) -->
+    <header class="flex items-center justify-between gap-5 pb-4 border-b border-outline-subtle">
+      <div class="flex items-center gap-4">
+        <!-- Empty Character Artwork Frame -->
+        <div class="w-16 h-16 rounded-xl bg-surface-slot border-2 border-dashed border-primary/60 flex flex-col items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-on-subtle text-xl">person_outline</span>
+          <span class="font-mono text-[8px] text-on-subtle uppercase">Art</span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-[11px] uppercase tracking-wider text-secondary">Honkai: Star Rail</span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-elevated border border-outline font-mono text-[10px] font-semibold text-on-surface">
+              <span class="material-symbols-outlined text-xs text-primary">bolt</span>
+              Burst Carry
+            </span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-primary-dim border border-primary/40 font-mono text-[10px] font-bold text-rarity-mythic">
+              <span class="material-symbols-outlined text-xs" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              S+ • 96/100
+            </span>
+          </div>
+          <h1 class="font-display text-2xl font-bold tracking-tight text-on-surface mt-0.5">Acheron — Build Guide</h1>
+        </div>
+      </div>
+
+      <!-- Step Navigation Tabs -->
+      <nav aria-label="Build sections" class="flex items-center gap-1.5 bg-surface-low border border-outline-subtle rounded-xl p-1">
+        <button type="button" data-tab="0" class="tab-btn px-3 py-1.5 rounded-lg font-mono text-xs font-semibold transition-colors cursor-pointer">A. Overview</button>
+        <button type="button" data-tab="1" class="tab-btn px-3 py-1.5 rounded-lg font-mono text-xs font-semibold transition-colors cursor-pointer">B. Equipment</button>
+        <button type="button" data-tab="2" class="tab-btn px-3 py-1.5 rounded-lg font-mono text-xs font-semibold transition-colors cursor-pointer">C. Synergy</button>
+        <button type="button" data-tab="3" class="tab-btn px-3 py-1.5 rounded-lg font-mono text-xs font-semibold transition-colors cursor-pointer">D. Advanced</button>
+      </nav>
+    </header>
+
+    <!-- Main Dynamic Content Area -->
+    <main class="py-5">
+      <!-- SECTION A: BUILD OVERVIEW (Visible First) -->
+      <section id="panel-0" class="tab-panel grid grid-cols-12 gap-5 items-stretch">
+        <!-- Large Character Artwork Slot (4 cols) -->
+        <div class="col-span-4 bg-surface-low border border-outline rounded-2xl p-4 flex flex-col items-center justify-center">
+          <div class="w-full h-64 rounded-xl bg-surface-slot border-2 border-dashed border-rarity-mythic/50 flex flex-col items-center justify-center relative">
+            <span class="absolute top-2.5 left-3 font-mono text-[10px] text-on-subtle">CHARACTER ARTWORK</span>
+            <span class="absolute top-2.5 right-3 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rarity-mythic/15 border border-rarity-mythic/40 font-mono text-[10px] font-bold text-rarity-mythic">
+              <span class="material-symbols-outlined text-xs" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              MYTHIC
+            </span>
+            <span class="material-symbols-outlined text-on-subtle/60 text-4xl">add_photo_alternate</span>
+            <span class="font-mono text-[11px] text-on-subtle mt-1.5">Acheron • HSR</span>
+          </div>
+        </div>
+
+        <!-- Concise Overview Summary (8 cols) -->
+        <div class="col-span-8 flex flex-col justify-between gap-4">
+          <div class="bg-surface-low border border-outline rounded-2xl p-5 flex flex-col gap-4">
+            <div class="flex items-start justify-between gap-4">
+              <div>
+                <div class="font-mono text-xs text-secondary uppercase tracking-wider">Recommended Build</div>
+                <h2 class="font-display text-2xl font-bold text-on-surface mt-1">Nihility Burst Finisher</h2>
+                <p class="text-sm text-on-muted mt-1 max-w-prose">Tập trung tích tầng debuff từ đồng đội để tung Ultimate dồn sát thương diện rộng.</p>
+              </div>
+              <div class="bg-surface-card border border-primary/40 rounded-xl px-4 py-2.5 text-right shrink-0">
+                <div class="font-mono text-[10px] text-on-muted uppercase">Đánh giá nhanh</div>
+                <div class="font-display text-2xl font-bold text-primary tabular-nums">96 / 100</div>
+                <div class="font-mono text-[10px] text-status-ok font-semibold">S+ • Rất đáng đầu tư</div>
+              </div>
+            </div>
+
+            <!-- Key Role & Quick Highlights (No raw stat dump) -->
+            <div class="grid grid-cols-3 gap-3 pt-3 border-t border-outline-subtle">
+              <div class="bg-surface-card border border-outline rounded-xl p-3">
+                <div class="flex items-center gap-1.5 font-mono text-[10px] text-on-muted uppercase">
+                  <span class="material-symbols-outlined text-sm text-primary">swords</span>
+                  Vai trò đội hình
+                </div>
+                <div class="font-display text-sm font-bold text-on-surface mt-1">Burst Carry / Finisher</div>
+              </div>
+              <div class="bg-surface-card border border-outline rounded-xl p-3">
+                <div class="flex items-center gap-1.5 font-mono text-[10px] text-on-muted uppercase">
+                  <span class="material-symbols-outlined text-sm text-secondary">category</span>
+                  Nhánh vũ khí
+                </div>
+                <div class="font-display text-sm font-bold text-on-surface mt-1">Nihility (Khóa nhánh)</div>
+              </div>
+              <div class="bg-surface-card border border-outline rounded-xl p-3">
+                <div class="flex items-center gap-1.5 font-mono text-[10px] text-on-muted uppercase">
+                  <span class="material-symbols-outlined text-sm text-status-ok">auto_awesome</span>
+                  Điểm mạnh chính
+                </div>
+                <div class="font-display text-sm font-bold text-on-surface mt-1">Dồn sát thương nhanh</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Jump Hints -->
+          <div class="grid grid-cols-3 gap-3">
+            <button type="button" data-jump="1" class="bg-surface-low hover:bg-surface-card border border-outline rounded-xl p-3 text-left transition-colors cursor-pointer">
+              <div class="flex items-center justify-between font-mono text-xs font-semibold text-primary">
+                <span>B. Trang bị đề xuất</span>
+                <span class="material-symbols-outlined text-sm">arrow_forward</span>
+              </div>
+              <div class="text-xs text-on-muted mt-1">Vũ khí, bộ di vật &amp; chỉ số</div>
+            </button>
+            <button type="button" data-jump="2" class="bg-surface-low hover:bg-surface-card border border-outline rounded-xl p-3 text-left transition-colors cursor-pointer">
+              <div class="flex items-center justify-between font-mono text-xs font-semibold text-secondary">
+                <span>C. Đội hình phối hợp</span>
+                <span class="material-symbols-outlined text-sm">arrow_forward</span>
+              </div>
+              <div class="text-xs text-on-muted mt-1">Best Team &amp; Cross-Game Bond</div>
+            </button>
+            <button type="button" data-jump="3" class="bg-surface-low hover:bg-surface-card border border-outline rounded-xl p-3 text-left transition-colors cursor-pointer">
+              <div class="flex items-center justify-between font-mono text-xs font-semibold text-on-surface">
+                <span>D. Thông tin nâng cao</span>
+                <span class="material-symbols-outlined text-sm">arrow_forward</span>
+              </div>
+              <div class="text-xs text-on-muted mt-1">Rotation, Skill &amp; tính toán</div>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION B: RECOMMENDED EQUIPMENT -->
+      <section id="panel-1" class="tab-panel hidden flex flex-col gap-3">
+        <!-- Row 1: Best Weapon & Alternative Weapon -->
+        <div class="grid grid-cols-2 gap-3.5">
+          <div class="bg-surface-low border border-primary/50 rounded-2xl p-4 flex items-start justify-between gap-3">
+            <div class="flex items-start gap-3">
+              <div class="w-11 h-11 rounded-xl bg-primary-dim border border-primary/40 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-primary text-xl">workspace_premium</span>
+              </div>
+              <div>
+                <div class="font-mono text-[10px] text-on-muted uppercase">Best Weapon (Vũ khí tốt nhất)</div>
+                <h3 class="font-display text-base font-bold text-on-surface mt-0.5">Along the Passing Shore</h3>
+                <p class="text-xs text-on-muted mt-1">Tối ưu tốc độ vòng lặp Burst và sát thương Ultimate.</p>
+              </div>
+            </div>
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary-dim border border-primary/40 font-mono text-[10px] font-bold text-primary shrink-0">
+              <span class="material-symbols-outlined text-xs">looks_one</span>
+              P1 • 96/100
+            </span>
+          </div>
+
+          <div class="bg-surface-low border border-outline rounded-2xl p-4 flex items-start justify-between gap-3">
+            <div class="flex items-start gap-3">
+              <div class="w-11 h-11 rounded-xl bg-secondary-dim border border-secondary/30 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-secondary text-xl">swap_horiz</span>
+              </div>
+              <div>
+                <div class="font-mono text-[10px] text-on-muted uppercase">Alternative (Vũ khí thay thế)</div>
+                <h3 class="font-display text-base font-bold text-on-surface mt-0.5">Good Night and Sleep Well</h3>
+                <p class="text-xs text-on-muted mt-1">Lựa chọn mạnh không cần Trấn; xếp sau là Incessant Rain.</p>
+              </div>
+            </div>
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-secondary-dim border border-secondary/30 font-mono text-[10px] font-bold text-secondary shrink-0">
+              <span class="material-symbols-outlined text-xs">looks_two</span>
+              P2 • 89/100
+            </span>
+          </div>
+        </div>
+
+        <!-- Row 2: Best Set, Main Stats, Substats -->
+        <div class="grid grid-cols-3 gap-3.5">
+          <div class="bg-surface-low border border-outline rounded-2xl p-4 flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2 font-mono text-[10px] text-on-muted uppercase">
+                <span class="material-symbols-outlined text-primary text-base">shield</span>
+                Best Set
+              </div>
+              <span class="px-2 py-0.5 rounded bg-surface-elevated border border-outline font-mono text-[10px] font-bold text-on-surface">CORE • 4PC</span>
+            </div>
+            <h3 class="font-display text-sm font-bold text-on-surface">Pioneer Diver of Dead Waters</h3>
+            <p class="text-xs text-on-muted">Tăng CRIT và sát thương lên mục tiêu dính debuff.</p>
+          </div>
+
+          <div class="bg-surface-low border border-outline rounded-2xl p-4 flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2 font-mono text-[10px] text-on-muted uppercase">
+                <span class="material-symbols-outlined text-secondary text-base">tune</span>
+                Main Stats
+              </div>
+              <span class="px-2 py-0.5 rounded bg-surface-elevated border border-outline font-mono text-[10px] font-bold text-secondary">ƯU TIÊN CAO</span>
+            </div>
+            <ul class="text-xs text-on-surface space-y-1 font-mono">
+              <li>• Body: <strong class="text-primary">CRIT DMG / Rate</strong></li>
+              <li>• Feet: <strong class="text-primary">ATK% / SPD</strong></li>
+              <li>• Sphere/Rope: <strong class="text-primary">Lightning / ATK%</strong></li>
+            </ul>
+          </div>
+
+          <div class="bg-surface-low border border-outline rounded-2xl p-4 flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2 font-mono text-[10px] text-on-muted uppercase">
+                <span class="material-symbols-outlined text-status-ok text-base">checklist</span>
+                Substats
+              </div>
+              <span class="px-2 py-0.5 rounded bg-surface-elevated border border-outline font-mono text-[10px] font-bold text-status-ok">THỨ TỰ</span>
+            </div>
+            <div class="font-mono text-xs text-on-surface space-y-1">
+              <div>1. <strong class="text-primary">CRIT Rate / CRIT DMG</strong></div>
+              <div>2. <strong class="text-on-surface">ATK%</strong></div>
+              <div>3. <strong class="text-on-muted">SPD (đạt mốc lượt)</strong></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION C: TEAM SYNERGY -->
+      <section id="panel-2" class="tab-panel hidden flex flex-col gap-3.5">
+        <!-- Team Mode Selector (Preserved across tab switches) -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <button type="button" data-team="best" class="team-toggle px-3 py-1.5 rounded-lg border font-mono text-xs font-semibold cursor-pointer">★ Best Team</button>
+            <button type="button" data-team="alt" class="team-toggle px-3 py-1.5 rounded-lg border font-mono text-xs font-semibold cursor-pointer">◈ Alternative &amp; Cross-Game Bond</button>
+          </div>
+          <span class="font-mono text-xs text-on-muted">Chọn đội hình để xem vai trò &amp; lý do phối hợp</span>
+        </div>
+
+        <!-- Team Content Box -->
+        <div id="team-best" class="bg-surface-low border border-outline rounded-2xl p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between border-b border-outline-subtle pb-2.5">
+            <h3 class="font-display text-base font-bold text-on-surface flex items-center gap-2">
+              <span class="material-symbols-outlined text-primary text-lg">groups</span>
+              Đội hình tối ưu (Nihility Double Setup)
+            </h3>
+            <span class="px-2.5 py-0.5 rounded bg-primary-dim border border-primary/40 font-mono text-[10px] font-bold text-primary">SYNERGY S+</span>
+          </div>
+          <p class="text-xs text-on-muted">Hai đồng đội Nihility gắn debuff liên tục giúp Acheron nạp đầy Ultimate trong 1–2 lượt và kích hoạt tối đa nội tại.</p>
+          <div class="grid grid-cols-4 gap-3">
+            <div class="bg-surface-card border border-outline rounded-xl p-3">
+              <div class="font-mono text-[10px] text-primary font-bold">SLOT 1 • CARRY</div>
+              <div class="font-display text-sm font-bold text-on-surface mt-1">Acheron</div>
+              <div class="text-[11px] text-on-muted mt-0.5">Dồn sát thương Ultimate</div>
+            </div>
+            <div class="bg-surface-card border border-outline rounded-xl p-3">
+              <div class="font-mono text-[10px] text-secondary font-bold">SLOT 2 • DEBUFF</div>
+              <div class="font-display text-sm font-bold text-on-surface mt-1">Silver Wolf</div>
+              <div class="text-[11px] text-on-muted mt-0.5">Giảm DEF &amp; gắn điểm yếu</div>
+            </div>
+            <div class="bg-surface-card border border-outline rounded-xl p-3">
+              <div class="font-mono text-[10px] text-secondary font-bold">SLOT 3 • DEBUFF</div>
+              <div class="font-display text-sm font-bold text-on-surface mt-1">Pela</div>
+              <div class="text-[11px] text-on-muted mt-0.5">Giảm DEF diện rộng, nạp nhanh</div>
+            </div>
+            <div class="bg-surface-card border border-outline rounded-xl p-3">
+              <div class="font-mono text-[10px] text-status-ok font-bold">SLOT 4 • SUSTAIN</div>
+              <div class="font-display text-sm font-bold text-on-surface mt-1">Aventurine</div>
+              <div class="text-[11px] text-on-muted mt-0.5">Tạo khiên &amp; phụ gắn debuff</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="team-alt" class="hidden bg-surface-low border border-outline rounded-2xl p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between border-b border-outline-subtle pb-2.5">
+            <h3 class="font-display text-base font-bold text-on-surface flex items-center gap-2">
+              <span class="material-symbols-outlined text-secondary text-lg">hub</span>
+              Đội hình thay thế &amp; Cross-Game Bond
+            </h3>
+            <span class="px-2.5 py-0.5 rounded bg-secondary-dim border border-secondary/30 font-mono text-[10px] font-bold text-secondary">BOND ACTIVE</span>
+          </div>
+          <p class="text-xs text-on-muted">Phối hợp tốt với các nhân vật hỗ trợ tạo trạng thái bất lợi hoặc kích hoạt hiệu ứng Cross-Game Bond trong ASTRIX.</p>
+          <div class="grid grid-cols-3 gap-3">
+            <div class="bg-surface-card border border-outline rounded-xl p-3">
+              <div class="font-mono text-[10px] text-rarity-mythic font-bold">BOND • STORMBORN BLADES</div>
+              <div class="font-display text-sm font-bold text-on-surface mt-1">Raiden Shogun (GI)</div>
+              <div class="text-[11px] text-on-muted mt-0.5">Đồng bộ nhịp Burst hệ Lôi</div>
+            </div>
+            <div class="bg-surface-card border border-outline rounded-xl p-3">
+              <div class="font-mono text-[10px] text-secondary font-bold">BOND • NULLSPACE ACCORD</div>
+              <div class="font-display text-sm font-bold text-on-surface mt-1">Zhongli (GI)</div>
+              <div class="text-[11px] text-on-muted mt-0.5">Khống chế &amp; giảm kháng địch</div>
+            </div>
+            <div class="bg-surface-card border border-outline rounded-xl p-3">
+              <div class="font-mono text-[10px] text-status-ok font-bold">F2P • DEBUFF</div>
+              <div class="font-display text-sm font-bold text-on-surface mt-1">Guinaifen (HSR)</div>
+              <div class="text-[11px] text-on-muted mt-0.5">Dễ kiếm, tích tầng ổn định</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION D: ADVANCED INFORMATION (Collapsible / Scoped for Deep Players) -->
+      <section id="panel-3" class="tab-panel hidden grid grid-cols-2 gap-3.5">
+        <div class="bg-surface-low border border-outline rounded-2xl p-4 flex flex-col gap-3">
+          <div>
+            <div class="font-mono text-[10px] text-primary uppercase font-bold">Rotation (Chuỗi kỹ năng)</div>
+            <div class="font-mono text-xs text-on-surface bg-surface-card border border-outline-subtle rounded-lg px-3 py-2 mt-1">
+              Debuff Setup → Trigger Status → Skill → Ultimate Finisher
+            </div>
+          </div>
+          <div>
+            <div class="font-mono text-[10px] text-secondary uppercase font-bold">Skill Priority (Thứ tự nâng)</div>
+            <div class="font-mono text-xs text-on-surface bg-surface-card border border-outline-subtle rounded-lg px-3 py-2 mt-1">
+              Ultimate &gt; Skill &gt; Talent &gt; Basic Attack
+            </div>
+          </div>
+          <div>
+            <div class="font-mono text-[10px] text-status-ok uppercase font-bold">Situational (Khuyến nghị tình huống)</div>
+            <p class="text-xs text-on-muted mt-1">Dùng Giày ATK% nếu đi cùng đồng đội kéo lượt (Sparkle/Bronya); dùng Giày SPD nếu đi đội hình thuần debuff.</p>
+          </div>
+        </div>
+
+        <div class="bg-surface-low border border-outline rounded-2xl p-4 flex flex-col gap-3">
+          <div>
+            <div class="font-mono text-[10px] text-on-muted uppercase font-bold">Detailed Calculations (Chi tiết điểm vũ khí)</div>
+            <div class="grid grid-cols-5 gap-1.5 mt-1.5 font-mono text-center">
+              <div class="bg-surface-card border border-outline-subtle rounded-lg p-1.5"><span class="text-[9px] text-on-subtle block">STATS</span><strong class="text-xs text-primary">100</strong></div>
+              <div class="bg-surface-card border border-outline-subtle rounded-lg p-1.5"><span class="text-[9px] text-on-subtle block">EFFECT</span><strong class="text-xs text-primary">100</strong></div>
+              <div class="bg-surface-card border border-outline-subtle rounded-lg p-1.5"><span class="text-[9px] text-on-subtle block">UPTIME</span><strong class="text-xs text-secondary">92</strong></div>
+              <div class="bg-surface-card border border-outline-subtle rounded-lg p-1.5"><span class="text-[9px] text-on-subtle block">ROLE</span><strong class="text-xs text-status-ok">100</strong></div>
+              <div class="bg-surface-card border border-outline-subtle rounded-lg p-1.5"><span class="text-[9px] text-on-subtle block">FLEX</span><strong class="text-xs text-on-surface">78</strong></div>
+            </div>
+          </div>
+          <div>
+            <div class="font-mono text-[10px] text-on-muted uppercase font-bold">Build Alternatives (Lựa chọn khác)</div>
+            <ul class="text-xs text-on-muted space-y-1 mt-1 font-mono">
+              <li>• #3 Eyes of the Prey <strong class="text-on-surface">(87/100)</strong></li>
+              <li>• #4 Before the Tutorial Mission Starts <strong class="text-on-surface">(83/100)</strong></li>
+              <li>• #5 Resolution Shines As Pearls of Sweat <strong class="text-on-surface">(82/100)</strong></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation Footer: Back / Next + State Indicator -->
+    <footer class="bg-surface-low border border-outline-subtle rounded-2xl px-4 py-2.5 flex items-center justify-between">
+      <div class="font-mono text-xs text-on-muted">
+        Bước <strong id="step-num" class="text-primary">1</strong> / 4 • <span id="step-label" class="text-on-surface">A. Build Overview</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-back" type="button" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-surface-card border border-outline font-mono text-xs font-semibold text-on-muted hover:text-on-surface cursor-pointer">
+          <span class="material-symbols-outlined text-sm">arrow_back</span>
+          Back
+        </button>
+        <button id="btn-next" type="button" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-primary-dim border border-primary/50 font-mono text-xs font-semibold text-primary hover:bg-primary/20 cursor-pointer">
+          Next
+          <span class="material-symbols-outlined text-sm">arrow_forward</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const stepNames = ['A. Build Overview', 'B. Recommended Equipment', 'C. Team Synergy', 'D. Advanced Information'];
+    let currentTab = 0;
+    let selectedTeam = 'best';
+
+    function updateTabs() {
+      document.querySelectorAll('.tab-panel').forEach((el, idx) => {
+        el.classList.toggle('hidden', idx !== currentTab);
+      });
+      document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
+        const active = idx === currentTab;
+        btn.className = active
+          ? 'tab-btn px-3 py-1.5 rounded-lg font-mono text-xs font-semibold bg-primary-dim border border-primary/40 text-primary cursor-pointer'
+          : 'tab-btn px-3 py-1.5 rounded-lg font-mono text-xs font-semibold text-on-muted hover:text-on-surface border border-transparent cursor-pointer';
+      });
+      document.getElementById('step-num').textContent = String(currentTab + 1);
+      document.getElementById('step-label').textContent = stepNames[currentTab];
+      document.getElementById('btn-back').disabled = currentTab === 0;
+      document.getElementById('btn-back').classList.toggle('cursor-not-allowed', currentTab === 0);
+      document.getElementById('btn-back').classList.toggle('text-on-subtle', currentTab === 0);
+      document.getElementById('btn-next').disabled = currentTab === stepNames.length - 1;
+      document.getElementById('btn-next').classList.toggle('cursor-not-allowed', currentTab === stepNames.length - 1);
+      document.getElementById('btn-next').classList.toggle('text-on-subtle', currentTab === stepNames.length - 1);
+    }
+
+    function updateTeam() {
+      document.getElementById('team-best').classList.toggle('hidden', selectedTeam !== 'best');
+      document.getElementById('team-alt').classList.toggle('hidden', selectedTeam !== 'alt');
+      document.querySelectorAll('.team-toggle').forEach(btn => {
+        const active = btn.dataset.team === selectedTeam;
+        btn.className = active
+          ? 'team-toggle px-3 py-1.5 rounded-lg border border-primary/50 bg-primary-dim text-primary font-mono text-xs font-semibold cursor-pointer'
+          : 'team-toggle px-3 py-1.5 rounded-lg border border-outline bg-surface-card text-on-muted font-mono text-xs font-semibold cursor-pointer';
+      });
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentTab = Number(btn.dataset.tab);
+        updateTabs();
+      });
+    });
+
+    document.querySelectorAll('[data-jump]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentTab = Number(btn.dataset.jump);
+        updateTabs();
+      });
+    });
+
+    document.querySelectorAll('.team-toggle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedTeam = btn.dataset.team;
+        updateTeam();
+      });
+    });
+
+    document.getElementById('btn-back').addEventListener('click', () => {
+      if (currentTab > 0) { currentTab--; updateTabs(); }
+    });
+
+    document.getElementById('btn-next').addEventListener('click', () => {
+      if (currentTab < stepNames.length - 1) { currentTab++; updateTabs(); }
+    });
+
+    updateTabs();
+    updateTeam();
+  </script>
+
+
+</body></html>
