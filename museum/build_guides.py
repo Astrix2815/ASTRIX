@@ -181,7 +181,8 @@ GAME_BUILD_SOURCES = {
         {"name": "Prydwen", "domain": "prydwen.gg", "index_url": "https://www.prydwen.gg/star-rail/characters"},
         {"name": "KQM Star Rail", "domain": "hsr.keqingmains.com", "index_url": "https://hsr.keqingmains.com/"},
         {"name": "HSR Build", "domain": "hsr-build.com", "index_url": "https://hsr-build.com/"},
-        {"name": "KQM Theorycrafting Library", "domain": "srl.keqingmains.com", "index_url": "https://srl.keqingmains.com/"},
+        {"name": "StarRailPedia", "domain": "starrailpedia.com", "index_url": "https://starrailpedia.com/en/guides/"},
+        {"name": "HSR Atlas", "domain": "hsratlas.com", "index_url": "https://hsratlas.com/data"},
     ],
     "GI": [
         {"name": "KeqingMains", "domain": "keqingmains.com", "index_url": "https://keqingmains.com/"},
@@ -193,7 +194,7 @@ GAME_BUILD_SOURCES = {
         {"name": "Prydwen", "domain": "prydwen.gg", "index_url": "https://www.prydwen.gg/wuthering-waves/characters"},
         {"name": "WaveKit", "domain": "wavekit.net", "index_url": "https://wavekit.net/characters/"},
         {"name": "WutheringDB", "domain": "wutheringdb.com", "index_url": "https://wutheringdb.com/en"},
-        {"name": "WuWaBuilds", "domain": "wuwa.build", "index_url": "https://wuwa.build/"},
+        {"name": "WuWaBuilds", "domain": "wuwa.build", "index_url": "https://wuwa.build/builds"},
     ],
     "ZZZ": [
         {"name": "Icy Veins", "domain": "icy-veins.com/zenless-zone-zero", "index_url": "https://www.icy-veins.com/zenless-zone-zero/agents"},
@@ -202,8 +203,9 @@ GAME_BUILD_SOURCES = {
         {"name": "ZenlessDB", "domain": "zenlessdb.com", "index_url": "https://zenlessdb.com/"},
     ],
     "AE": [
+        {"name": "Endfield Build", "domain": "enfieldbuild.com", "index_url": "https://www.enfieldbuild.com/builds"},
         {"name": "Endfield.gg", "domain": "endfield.gg", "index_url": "https://endfield.gg/builds/"},
-        {"name": "Endfield Hub", "domain": "endfieldhub.org", "index_url": "https://endfieldhub.org/tools/operator-builds"},
+        {"name": "Endfield Hub", "domain": "endfieldhub.org", "index_url": "https://endfieldhub.org/database"},
         {"name": "Prydwen", "domain": "prydwen.gg", "index_url": "https://www.prydwen.gg/arknights-endfield/characters"},
     ],
 }
