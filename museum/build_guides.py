@@ -186,7 +186,7 @@ GAME_BUILD_SOURCES = {
     ],
     "GI": [
         {"name": "KeqingMains", "domain": "keqingmains.com", "index_url": "https://keqingmains.com/"},
-        {"name": "Prydwen", "domain": "prydwen.gg", "index_url": "https://www.prydwen.gg/genshin/characters"},
+        {"name": "Prydwen", "domain": "prydwen.gg", "index_url": "https://www.prydwen.gg/genshin-impact/characters"},
         {"name": "GenshinDB", "domain": "genshindb.com", "index_url": "https://genshindb.com/"},
         {"name": "Genshin.gg", "domain": "genshin.gg", "index_url": "https://genshin.gg/"},
     ],
