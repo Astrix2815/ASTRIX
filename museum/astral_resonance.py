@@ -762,15 +762,17 @@ for _item in CHARACTER_DIRECTORY.values():
 
 AE_WEAPON_CLASS_INDEX = {
     "Akekuri": "Sword", "Alesh": "Sword", "Antal": "Arts Unit",
-    "Arclight": "Sword", "Ardelia": "Arts Unit", "Avywenna": "Polearm",
-    "Camille": "Polearm", "Catcher": "Greatsword", "Chen Qianyu": "Sword",
-    "Da Pan": "Greatsword", "Ember": "Greatsword", "Endministrator": "Sword",
-    "Estella": "Polearm", "Fluorite": "Handcannon", "Gilberta": "Arts Unit",
+    "Arcane": "Arts Unit", "Arclight": "Sword", "Ardelia": "Arts Unit",
+    "Argent Flow": "Sword", "Avywenna": "Polearm", "Camille": "Polearm",
+    "Catcher": "Greatsword", "Chen Qianyu": "Sword", "Da Pan": "Greatsword",
+    "Ember": "Greatsword", "Endministrator": "Sword", "Estella": "Polearm",
+    "Fluorite": "Handcannon", "Gilberta": "Arts Unit", "Kay": "Polearm",
     "Laevatain": "Sword", "Last Rite": "Greatsword", "Lifeng": "Polearm",
-    "Mi Fu": "Greatsword", "Perlica": "Arts Unit", "Pogranichnik": "Sword",
-    "Rossi": "Sword", "Snowshine": "Greatsword", "Tangtang": "Handcannon",
-    "Wulfgard": "Handcannon", "Xaihi": "Arts Unit", "Yvonne": "Handcannon",
-    "Zhuang Fangyi": "Arts Unit",
+    "Liino": "Polearm", "Mi Fu": "Greatsword", "Mimino": "Handcannon",
+    "Perlica": "Arts Unit", "Pogranichnik": "Sword", "Purrchena": "Sword",
+    "Rossi": "Sword", "Si": "Greatsword", "Snowshine": "Greatsword",
+    "Tangtang": "Handcannon", "Typhoeus": "Arts Unit", "Wulfgard": "Handcannon",
+    "Xaihi": "Arts Unit", "Yvonne": "Handcannon", "Zhuang Fangyi": "Arts Unit",
 }
 AE_CLASS_DEFAULTS = {
     "Sword": ("Flexible Guard", ("physical", "skill", "team_combo"), ("Attack", "Skill Output", "Team Utility")),
