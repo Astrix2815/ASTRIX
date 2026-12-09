@@ -3935,7 +3935,8 @@ class MuseumGame(commands.Cog):
     if not isinstance(art_url, str) or not art_url.startswith(("https://", "http://")):
       art_url = None
     view = BuildGuideView(data, owner_id=ctx.author.id, art_url=art_url)
-    await ctx.send(embed=view.build_embed(), view=view)
+    # Components V2 LayoutView must be sent on its own, without a legacy embed.
+    await ctx.send(view=view)
 
 
   @commands.hybrid_command(
