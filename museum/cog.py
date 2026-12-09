@@ -3702,6 +3702,11 @@ class MuseumGame(commands.Cog):
       is_signature = bool(
           signature_name and _norm_slug(signature_name) == _norm_slug(arm_name)
       )
+      primary = rec.get("primary") if rec else None
+      primary_name = primary.get("name") if isinstance(primary, dict) else primary
+      is_primary_fit = bool(
+          primary_name and _norm_slug(primary_name) == _norm_slug(arm_name)
+      )
       alternatives = rec.get("alternatives", []) if rec else []
       is_alternative = any(
           _norm_slug(item.get("name", "") if isinstance(item, dict) else item)
@@ -3711,13 +3716,14 @@ class MuseumGame(commands.Cog):
 
       player.setdefault("equipped_armaments", {})[char_name] = arm_name
       note = ""
-      if is_signature:
+      if is_signature or is_primary_fit:
         from museum.astral_resonance import claim_signature_bond
         bond_name = (rec or {}).get("bond", "Perfect Synchronization")
         reward = claim_signature_bond(player, char_name, arm_name)
+        bond_kind = "Curated Signature" if is_signature else "ASTRIX Primary Fit"
         if reward["awarded"]:
           note = (
-              f"\n✦ **{bond_name} activated!** +{reward['amount']} Resonance EXP "
+              f"\n✦ **{bond_name} activated!** ({bond_kind}) +{reward['amount']} Resonance EXP "
               "(first activation only)."
           )
         else:
@@ -3780,11 +3786,18 @@ class MuseumGame(commands.Cog):
       is_signature = bool(
           signature_name and _norm_slug(signature_name) == _norm_slug(armament)
       )
+      primary = rec.get("primary") if rec else None
+      primary_name = primary.get("name") if isinstance(primary, dict) else primary
+      is_primary_fit = bool(
+          primary_name and _norm_slug(primary_name) == _norm_slug(armament)
+      )
       fit = evaluate_weapon(character, armament)
       score = f" · {fit['score']}/100" if fit.get("compatible") else ""
       status = (
           f"✦ **{(rec or {}).get('bond', 'Perfect Synchronization')}**"
-          if is_signature else ("◈ Strong Alternative" if fit.get("is_alternative") else "Equipped")
+          if (is_signature or is_primary_fit) else (
+              "◈ Strong Alternative" if fit.get("is_alternative") else "Equipped"
+          )
       )
       lines.append(f"**{character}** → {armament}{score} · {status}")
     embed = discord.Embed(
@@ -3796,7 +3809,7 @@ class MuseumGame(commands.Cog):
         name="Astral Resonance Progress",
         value=(
             f"**{int(player.get('resonance_exp') or 0)} EXP** · "
-            f"**{len(player.get('resonance_bonds') or [])}** Signature Bonds claimed"
+            f"**{len(player.get('resonance_bonds') or [])}** Special Bonds claimed"
         ),
         inline=False,
     )
