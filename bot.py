@@ -501,10 +501,21 @@ async def _send_character_lookup(
         for stem, _ in files
         if _normalize_key(clean_query) in _normalize_key(stem)
     ][:8]
+    if not suggestions:
+      close_keys = set(difflib.get_close_matches(
+          _normalize_key(clean_query),
+          [_normalize_key(stem) for stem, _ in files],
+          n=8,
+          cutoff=0.42,
+      ))
+      suggestions = [
+          stem for stem, _ in files
+          if _normalize_key(stem) in close_keys
+      ][:8]
     hint = (
         f"\nDid you mean: {', '.join(f'`{s}`' for s in suggestions)}?"
         if suggestions
-        else f"\nRun `a {game_code}` to see all available characters."
+        else f"\nRun `a {game_code}` and press Search to browse the roster."
     )
     return await ctx.send(
         f"❌ Could not find `{clean_query}` in **{game_title}**.{hint}"
