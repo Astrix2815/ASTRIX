@@ -301,6 +301,56 @@ def _find_character_file(game_code: str, query: str) -> tuple[str | None, str]:
   return None, _format_character_name(q_clean)
 
 
+class RosterSearchModal(discord.ui.Modal):
+  """A low-friction, typo-tolerant search for long character rosters."""
+
+  def __init__(self, roster_view):
+    super().__init__(title="Find a character", timeout=180)
+    self.roster_view = roster_view
+    self.query = discord.ui.TextInput(
+        label="Character name or part of a name",
+        placeholder="e.g. silver wolf, ach, firefly…",
+        min_length=1,
+        max_length=64,
+        required=True,
+    )
+    self.add_item(self.query)
+
+  async def on_submit(self, interaction: discord.Interaction):
+    view = self.roster_view
+    if str(interaction.user.id) != view.uid:
+      return await interaction.response.send_message(
+          "Please run the roster command yourself to search your list.",
+          ephemeral=True,
+      )
+    raw = str(self.query.value or "").strip()
+    key = _normalize_key(raw)
+    exact = [name for name in view.all_stems if _normalize_key(name) == key]
+    partial = [
+        name for name in view.all_stems
+        if key and key in _normalize_key(name)
+    ]
+    matches = exact or partial
+    if not matches and key:
+      # Fuzzy suggestions help when a name is misspelled or hard to remember.
+      ranked = difflib.get_close_matches(
+          key,
+          [_normalize_key(name) for name in view.all_stems],
+          n=8,
+          cutoff=0.42,
+      )
+      ranked_keys = set(ranked)
+      matches = [
+          name for name in view.all_stems
+          if _normalize_key(name) in ranked_keys
+      ]
+    view.stems = matches
+    view.search_query = raw
+    view.page = 0
+    view._sync_buttons()
+    await interaction.response.edit_message(embed=view.build_embed(), view=view)
+
+
 class RosterPaginatorView(discord.ui.View):
 
   def __init__(self, uid: str, game_code: str, stems: list[str]):
@@ -308,10 +358,12 @@ class RosterPaginatorView(discord.ui.View):
     self.uid = uid
     self.game_code = game_code
     self.game_title = GAME_FOLDERS[game_code]
-    self.stems = stems
+    self.all_stems = list(stems)
+    self.stems = list(stems)
+    self.search_query = ""
     self.per_page = ROSTER_PER_PAGE
-    self.total_pages = max(1, (len(stems) + self.per_page - 1) // self.per_page)
-    self.page = 0
+    self.total_pages = max(1, (len(self.stems) + self.per_page - 1) // self.per_page)
+    self.page = min(self.page, self.total_pages - 1)
     self._sync_buttons()
 
   def _sync_buttons(self):
@@ -343,10 +395,11 @@ class RosterPaginatorView(discord.ui.View):
     embed = discord.Embed(
         title=f"📊 {self.game_title} — Character Roster",
         description=(
-            f"Use `a {self.game_code} <name>` or `/{self.game_code} <name>` to"
-            " view a build card.\n"
-            f"Showing **{start + 1}–{min(end, len(self.stems))}** of"
-            f" **{len(self.stems)}** • Page **`{self.page + 1}/{self.total_pages}`**"
+            f"Use `a {self.game_code} <name>` or press **Search** to find a character.\n"
+            + (f"Search: **{self.search_query}** · " if self.search_query else "")
+            + (f"Showing **{start + 1}–{min(end, len(self.stems))}** of **{len(self.stems)}**"
+               if self.stems else "No close matches. Try a shorter name or spelling.")
+            + f" • Page **`{self.page + 1}/{self.total_pages}`**"
         ),
         color=discord.Color.from_rgb(0, 168, 255),
     )
@@ -359,6 +412,38 @@ class RosterPaginatorView(discord.ui.View):
     )
     embed.set_footer(text=f"ASTRIX Database • {self.game_title}")
     return embed
+
+  @discord.ui.button(
+      label="Search",
+      style=discord.ButtonStyle.primary,
+      emoji="🔎",
+      custom_id="roster_search",
+      row=1,
+  )
+  async def on_search(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await self._check_owner(interaction):
+      return
+    await interaction.response.send_modal(RosterSearchModal(self))
+
+  @discord.ui.button(
+      label="Clear search",
+      style=discord.ButtonStyle.secondary,
+      emoji="↺",
+      custom_id="roster_clear_search",
+      row=1,
+  )
+  async def on_clear_search(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await self._check_owner(interaction):
+      return
+    self.stems = list(self.all_stems)
+    self.search_query = ""
+    self.page = 0
+    self._sync_buttons()
+    await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
   @discord.ui.button(
       label="Prev",
