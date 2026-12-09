@@ -13,7 +13,7 @@ from copy import deepcopy
 
 from museum.build_guides import GUIDE_ROSTERS
 
-RESONANCE_VERSION = "1.0.0"
+RESONANCE_VERSION = "1.1.0"
 SCORE_WEIGHTS = {
     "stat_fit": 0.25,
     "passive_fit": 0.30,
@@ -1431,8 +1431,11 @@ def get_directory_stats() -> dict:
                              if item.get("signature") and item.get("signature_mode") != "astrix_generated")
     primary_fit_assigned = sum(1 for item in CHARACTER_DIRECTORY.values()
                                if item.get("primary_fit"))
+    from museum.buff_research import CROSS_GAME_BONDS
     return {
         "total": len(CHARACTER_DIRECTORY),
+        "cross_game_bonds": len(CROSS_GAME_BONDS),
+        "cross_game_bond_target": max(1, len(CHARACTER_DIRECTORY) // 10),
         "curated": curated,
         "signature_assigned": signature_assigned,
         "primary_fit_assigned": primary_fit_assigned,
