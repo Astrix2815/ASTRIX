@@ -39,7 +39,6 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("Multiverse Museum — Player Guide", source)
         self.assertNotIn("Build Guide", source)
         self.assertNotIn("`a build", source)
-        self.assertNotIn("Build Guide", source)
 
     def test_armament_recommendations_use_local_catalog_only(self):
         source = (ROOT / "museum" / "resonance.py").read_text(encoding="utf-8")
