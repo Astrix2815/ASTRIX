@@ -1079,7 +1079,7 @@ class HelpMenuView(discord.ui.View):
               "a museum / a m — Curate displays and upgrade your Museum\n"
               "Use Auto Curate to place your highest-rarity relics automatically\n"
               "Display relics from 2 games for x1.25 synergy, or 3+ games for x1.50\n"
-              "a team — Set up four character slots and equip unlocked armaments\n"
+              "a team — Set up four slots, equip armaments and toggle Auto Equip Best\n"
               "a shop / a store — Buy passes and control their ON/OFF switches\n"
               "a shop toggle auto_curate / auto_upgrade / auto_equip_best — Toggle automation passes"
           ),
