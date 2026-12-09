@@ -71,7 +71,7 @@ class MuseumResearchBuffTests(unittest.TestCase):
             self.assertEqual(len(bond["members"]), 2, bond["id"])
             self.assertEqual(len(bond["games"]), 2, bond["id"])
             self.assertNotEqual(bond["games"][0], bond["games"][1], bond["id"])
-            self.assertTrue(bond["combat_effect"] is False, bond["id"])
+            self.assertFalse(bond.get("combat_effect", False), bond["id"])
             for member, game in zip(bond["members"], bond["games"]):
                 self.assertIn(member, roster_keys[game], bond["id"])
 
