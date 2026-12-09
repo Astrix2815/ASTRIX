@@ -2418,6 +2418,7 @@ class MuseumShopView(discord.ui.View):
     if not await self._check_owner(interaction):
       return
     self.selected_id = interaction.data["values"][0]
+    self._refresh_player()
     self._rebuild_controls()
     await interaction.response.edit_message(
         embed=self.build_embed(), view=self
@@ -2430,6 +2431,7 @@ class MuseumShopView(discord.ui.View):
     msg = await self.cog.process_shop_buy(
         self.uid, self.selected_id, channel=interaction.channel
     )
+    self._refresh_player()
     self._rebuild_controls()
     await interaction.edit_original_response(
         embed=self.build_embed(), view=self
@@ -2518,6 +2520,7 @@ class MuseumShopView(discord.ui.View):
         hours=2.0,
         name=f"{interaction.user.display_name}'s Geode Fissure",
     )
+    self._refresh_player()
     self._rebuild_controls()
     await interaction.edit_original_response(
         embed=self.build_embed(), view=self
