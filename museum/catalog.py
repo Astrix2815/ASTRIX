@@ -296,7 +296,7 @@ KNOWN_CHAR_DATA = {
     ),
     "ashveil": (
         "Ashveil",
-        ["Ashveil's Signature Light Cone", "Baptism of Pure Thought"],
+        ["The Finale of a Lie", "Baptism of Pure Thought"],
         ["The Ashblazing Grand Duke", "Duran, Dynasty of Running Wolves"],
         (
             "Lightning Hunt specialist who weaves rapid follow-up executions"
