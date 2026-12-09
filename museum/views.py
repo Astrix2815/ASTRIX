@@ -2907,12 +2907,16 @@ class MuseumIndexView(discord.ui.View):
               default=(self.tier_filter == t_name),
           )
       )
+    # Discord single-select menus may have at most one default option.
+    # The active rarity is the sole default; show the sort state in the
+    # placeholder instead of marking a second default option.
     tier_options.extend([
-        discord.SelectOption(label="Sort: A–Z", value="__SORT_AZ__", emoji="🔤", default=self.sort_order == "az"),
-        discord.SelectOption(label="Sort: Z–A", value="__SORT_ZA__", emoji="🔠", default=self.sort_order == "za"),
+        discord.SelectOption(label="Sort: A–Z", value="__SORT_AZ__", emoji="🔤"),
+        discord.SelectOption(label="Sort: Z–A", value="__SORT_ZA__", emoji="🔠"),
     ])
+    sort_label = "A–Z" if self.sort_order == "az" else "Z–A"
     tier_select = discord.ui.Select(
-        placeholder="Rarity / Alphabetical Sort...",
+        placeholder=f"Rarity / Sort: {sort_label}",
         options=tier_options,
         row=2,
     )
