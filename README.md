@@ -100,3 +100,12 @@ python -m unittest discover -s tests -v
 - Shortcuts: `a exc` (dig), `a collect` (claim), `a m` (museum), `a store` (shop), `a dex` (index), `a ev` (event), `a open` (crack).
 - Toggle owned passes with `a shop toggle <item_id>`, for example `a shop toggle auto_upgrade`. This applies to all toggleable passes.
 - After claiming an expedition, the crew has a **12-hour recovery period** before the next `a dig`. Check `a cd` for remaining time.
+
+
+## ASTRIX command guide
+
+- Run `a guide` (or `/guide`) for the in-bot command guide. Index and Museum also have a **Guide** button.
+- Prefix commands start with `a `: `a index`, `a museum`, `a team`, `a equip`, `a unequip`.
+- Equip syntax: `a equip <character> | <armament>` (the `|` may be omitted when the character name is recognised). Both entries must be restored.
+- The Museum is an exhibition for **Curios and Armaments only**. Characters are browsed in `a index` and placed in `a team`; they are never Museum exhibits.
+- `a index` is the searchable Codex: Characters, Armaments, Curios/Relics and Geodes. Choose an entry and press **View Detail** for the separate artwork banner.
