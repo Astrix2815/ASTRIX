@@ -315,8 +315,8 @@ class ExtraMuseumCommands(commands.Cog):
     embed.add_field(
         name="📚 Index & Collection",
         value=(
-            "`a index [name]` — browse Characters, Armaments, Curios and Geodes\\n"
-            "`a unlock` — your restored Characters/Armaments and fragments\\n"
+            "`a index [name]` — browse Characters, Armaments, Curios and Geodes\n"
+            "`a unlock` — your restored Characters/Armaments and fragments\n"
             "`a progress` / `a inv` — restoration progress and inventory"
         ),
         inline=False,
@@ -324,9 +324,9 @@ class ExtraMuseumCommands(commands.Cog):
     embed.add_field(
         name="🏛️ Museum Exhibition",
         value=(
-            "`a museum` — browse your exhibition\\n"
-            "`a museum auto` — curate eligible exhibits\\n"
-            "`a museum upgrade` / `a museum max` — add pedestal capacity\\n"
+            "`a museum` — browse your exhibition\n"
+            "`a museum auto` — curate eligible exhibits\n"
+            "`a museum upgrade` / `a museum max` — add pedestal capacity\n"
             "**Museum displays Curios + Armaments only. Characters never appear here.**"
         ),
         inline=False,
@@ -334,10 +334,10 @@ class ExtraMuseumCommands(commands.Cog):
     embed.add_field(
         name="⚔️ Team & Armament Equipment",
         value=(
-            "`a team` — edit the four-character lineup with the selectors\\n"
-            "`a team set <slot> <character>` — assign a character\\n"
-            "`a equip <character> | <armament>` — equip a restored Armament\\n"
-            "`a unequip <character>` — remove that character's Armament\\n"
+            "`a team` — edit the four-character lineup with the selectors\n"
+            "`a team set <slot> <character>` — assign a character\n"
+            "`a equip <character> | <armament>` — equip a restored Armament\n"
+            "`a unequip <character>` — remove that character's Armament\n"
             "Example: `a equip Firefly | Whereabouts Should Dreams Rest`"
         ),
         inline=False,
@@ -345,8 +345,8 @@ class ExtraMuseumCommands(commands.Cog):
     embed.add_field(
         name="🎲 Gameplay",
         value=(
-            "`a pull 10` or `a pull 10 shards` — summon\\n"
-            "`a dig` → `a claim` — expedition and rewards\\n"
+            "`a pull 10` or `a pull 10 shards` — summon\n"
+            "`a dig` → `a claim` — expedition and rewards\n"
             "`a daily` / `a q` / `a shop` / `a ach` — daily play, quests, shop and titles"
         ),
         inline=False,
