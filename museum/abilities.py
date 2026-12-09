@@ -458,7 +458,7 @@ def evaluate_slot_loadout(
               "alt_match" if fit.get("is_alternative") else "compatible"
           )
       ),
-      "label": "Curated Signature" if is_signature else (
+      "label": "Signature (Moderate Gap)" if is_signature else (
           "ASTRIX Primary Fit" if is_primary_fit else (
               "Alt / F2P Match" if fit.get("is_alternative") else "Compatible Armament"
           )
