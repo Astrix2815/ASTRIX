@@ -360,7 +360,7 @@ CHAR_ARMAMENT_PROFILES: dict[str, tuple[str, str, list[str]]] = {
     "theherta": ("dps", "moderate", ["Into the Unreachable Veil", "Today Is Another Peaceful Day"]),
     "kafka": ("subdps", "moderate", ["Patience Is All You Need", "Why Does the Ocean Sing"]),
     "silverwolf": ("subdps", "moderate", ["Incessant Rain", "Before the Tutorial Mission Starts"]),
-    "sw999": ("subdps", "moderate", ["Admin Overflow Override", "Before the Tutorial Mission Starts"]),
+    "sw999": ("subdps", "moderate", ["Welcome to the Cosmic City", "Today's Good Luck", "Mushy Shroomy's Adventures", "A Little Getaway"]),
     "furina": ("subdps", "moderate", ["Splendor of Tranquil Waters", "Fleuve Cendre Ferryman"]),
     "raiden": ("subdps", "moderate", ["Engulfing Lightning", "The Catch"]),
     "shorekeeper": ("support", "low", ["Stellar Symphony", "Variation"]),
@@ -429,16 +429,57 @@ def _norm_slug(slug: str) -> str:
   return re.sub(r"[^a-z0-9]", "", (slug or "").strip().lower())
 
 
+try:
+  from museum.catalog import KNOWN_CHAR_DATA as _KNOWN_CHAR_DATA
+  _CATALOG_DISPLAY_TO_KEY = {
+      _norm_slug(record[0]): key
+      for key, record in _KNOWN_CHAR_DATA.items()
+  }
+  _CATALOG_PAIRINGS = {
+      _norm_slug(key): record
+      for key, record in _KNOWN_CHAR_DATA.items()
+  }
+except Exception:
+  _CATALOG_DISPLAY_TO_KEY = {}
+  _CATALOG_PAIRINGS = {}
+
+
 _DISPLAY_NAME_TO_KEY = {
     _norm_slug(display_name): key
     for key, display_name in DISPLAY_NAMES.items()
 }
 
+# Retired item names remain accepted as aliases for the canonical catalogue
+# item, so old saves still resolve without displaying a false second weapon.
+_ARMAMENT_KEY_ALIASES = {
+    "adminoverflowoverride": "welcometothecosmiccity",
+}
+
+
+def _armament_key(name: str | None) -> str:
+  key = _norm_slug(name or "")
+  return _ARMAMENT_KEY_ALIASES.get(key, key)
+
+
+def _resolve_armament_profile(c_slug: str) -> tuple[str, str, list[str]]:
+  manual = CHAR_ARMAMENT_PROFILES.get(c_slug)
+  catalog_record = _CATALOG_PAIRINGS.get(_norm_slug(c_slug))
+  if catalog_record:
+    weapons = [str(item) for item in (catalog_record[1] or []) if item]
+    if weapons:
+      role, gap = (manual[0], manual[1]) if manual else ("dps", "moderate")
+      # The researched Museum catalog is the canonical weapon list. Keep the
+      # ASTRIX RPG role/gap tuning, but do not let stale manual names override it.
+      return role, gap, weapons
+  if manual:
+    return manual
+  return "dps", "moderate", []
+
 
 def _character_key(name: str) -> str:
   """Accept either an internal slug/alias or the character's display name."""
   normalized = _norm_slug(name)
-  return _DISPLAY_NAME_TO_KEY.get(normalized, normalized)
+  return _DISPLAY_NAME_TO_KEY.get(normalized, _CATALOG_DISPLAY_TO_KEY.get(normalized, normalized))
 
 
 def format_character_display_name(raw_name: str) -> str:
@@ -462,10 +503,8 @@ def evaluate_slot_loadout(
     char_slug: str, armament_name: str | None = None
 ) -> dict:
   c_slug = _character_key(char_slug)
-  w_slug = _norm_slug(armament_name)
-  role, sig_gap, sig_list = CHAR_ARMAMENT_PROFILES.get(
-      c_slug, ("dps", "moderate", [])
-  )
+  w_slug = _armament_key(armament_name)
+  role, sig_gap, sig_list = _resolve_armament_profile(c_slug)
 
   if not w_slug:
     return {
@@ -482,7 +521,7 @@ def evaluate_slot_loadout(
         },
     }
 
-  norm_sigs = [_norm_slug(w) for w in sig_list if w]
+  norm_sigs = [_armament_key(w) for w in sig_list if w]
   is_primary_bis = bool(norm_sigs and w_slug == norm_sigs[0])
   is_alt_bis = bool(w_slug in norm_sigs[1:])
 
