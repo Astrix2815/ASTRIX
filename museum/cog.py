@@ -3688,7 +3688,8 @@ class MuseumGame(commands.Cog):
 
       from museum.astral_resonance import evaluate_weapon
       from museum.resonance import get_recommendations
-      fit = evaluate_weapon(char_name, arm_name)
+      character_query = f"{char_game} {char_name}" if char_game else char_name
+      fit = evaluate_weapon(character_query, arm_name)
       if fit.get("status") == "incompatible":
         return await ctx.send(
             f"❌ **{arm_name}** is a **{fit.get('weapon_class')}** weapon, "
@@ -3696,7 +3697,7 @@ class MuseumGame(commands.Cog):
             "ASTRAL RESONANCE blocks mismatched weapon families."
         )
 
-      rec = get_recommendations(char_name)
+      rec = get_recommendations(character_query)
       signature = rec.get("signature") if rec else None
       signature_name = signature.get("name") if isinstance(signature, dict) else signature
       is_signature = bool(
@@ -3719,7 +3720,7 @@ class MuseumGame(commands.Cog):
       if is_signature or is_primary_fit:
         from museum.astral_resonance import claim_signature_bond
         bond_name = (rec or {}).get("bond", "Perfect Synchronization")
-        reward = claim_signature_bond(player, char_name, arm_name)
+        reward = claim_signature_bond(player, character_query, arm_name)
         bond_kind = "Curated Signature" if is_signature else "ASTRIX Primary Fit"
         if reward["awarded"]:
           note = (
@@ -3780,7 +3781,10 @@ class MuseumGame(commands.Cog):
     from museum.astral_resonance import evaluate_weapon
     lines = []
     for character, armament in equipped.items():
-      rec = get_recommendations(character)
+      char_info = self.artifact_pool.get(character, {})
+      char_game = str(char_info.get("game") or "").upper()
+      character_query = f"{char_game} {character}" if char_game else character
+      rec = get_recommendations(character_query)
       signature = rec.get("signature") if rec else None
       signature_name = signature.get("name") if isinstance(signature, dict) else signature
       is_signature = bool(
@@ -3791,7 +3795,7 @@ class MuseumGame(commands.Cog):
       is_primary_fit = bool(
           primary_name and _norm_slug(primary_name) == _norm_slug(armament)
       )
-      fit = evaluate_weapon(character, armament)
+      fit = evaluate_weapon(character_query, armament)
       score = f" · {fit['score']}/100" if fit.get("compatible") else ""
       status = (
           f"✦ **{(rec or {}).get('bond', 'Perfect Synchronization')}**"
