@@ -673,6 +673,48 @@ for _item in CHARACTER_DIRECTORY.values():
             "stat_priority": _priority, "status": "weapon_family_verified",
         })
 
+ZZZ_WEAPON_CLASS_INDEX = {
+    "Alice": "Anomaly", "Anby": "Stun", "Anby Soldier 0": "Attack",
+    "Anton": "Attack", "Aria": "Anomaly", "Banyue": "Rupture",
+    "Ben": "Defense", "Billy": "Attack", "Burnice": "Anomaly",
+    "Cecilia": "Support", "Cissia": "Attack", "Corin": "Attack",
+    "Dialyn": "Stun", "Evelyn": "Attack", "Grace": "Anomaly",
+    "Harumasa": "Attack", "Hugo": "Attack", "Jane Doe": "Anomaly",
+    "Ju Fufu": "Stun", "Koleda": "Stun", "Lighter": "Stun",
+    "Lucia": "Support", "Lucy": "Support", "Lycaon": "Stun",
+    "Manato": "Rupture", "Miyabi": "Anomaly", "Nangong Yu": "Stun",
+    "Nekomata": "Attack", "Nicole": "Support",
+    "Orphie and Magus": "Attack", "Pan Yinhu": "Defense",
+    "Phoenix": "Anomaly", "Piper": "Anomaly", "Promeia": "Anomaly",
+    "Pulchra": "Stun", "Pyrois": "Attack", "Qingyi": "Stun",
+    "Remielle": "Anomaly", "Rina": "Support", "Roxy": "Stun",
+    "Seed": "Attack", "Seth": "Defense", "Severian": "Attack",
+    "Sigrid": "Attack", "Soldier 11": "Attack", "Soukaku": "Support",
+    "Sunbringer": "Armorer", "Sunna": "Support", "The Storyteller": "Support",
+    "Trigger": "Stun", "Velina": "Anomaly", "Vivian": "Anomaly",
+    "Ye Shunguang": "Attack", "Yidhari": "Rupture", "Yixuan": "Rupture",
+    "Yuzuha": "Support", "Zhao": "Defense", "Zhu Yuan": "Attack",
+}
+ZZZ_CLASS_DEFAULTS = {
+    "Attack": ("Field Carry", ("attack", "crit", "field_time"), ("Critical", "Attack", "Uptime")),
+    "Stun": ("Stun Enabler", ("impact", "daze", "team_amp"), ("Impact", "Daze Uptime", "Energy")),
+    "Anomaly": ("Anomaly Enabler", ("anomaly", "status", "burst"), ("Anomaly Output", "Anomaly Build", "Uptime")),
+    "Support": ("Team Support", ("team_amp", "energy", "off_field"), ("Energy", "Team Amplification", "Uptime")),
+    "Defense": ("Defensive Support", ("shield", "defense", "team_sustain"), ("Defense", "Shield Uptime", "Team Utility")),
+    "Rupture": ("Rupture Carry", ("rupture", "burst", "finisher"), ("Rupture Output", "Critical", "Burst")),
+    "Armorer": ("Armored Support", ("armor", "team_sustain", "team_amp"), ("Armor", "Team Amplification", "Uptime")),
+}
+for _item in CHARACTER_DIRECTORY.values():
+    if _item["game"] == "ZZZ" and _item["name"] in ZZZ_WEAPON_CLASS_INDEX:
+        _family = ZZZ_WEAPON_CLASS_INDEX[_item["name"]]
+        _role, _focus, _priority = ZZZ_CLASS_DEFAULTS[_family]
+        _item["weapon_class"] = _family
+        if _item.get("status") != "astrix_curated":
+            _item.update({
+                "role": _role, "focus": _focus, "stat_priority": _priority,
+                "status": "weapon_family_verified",
+            })
+
 # ASTRIX-native weapon traits. Stat/effect tags and trigger uptime are our
 # own scoring inputs; original-game numbers are never copied into this model.
 ASTRAL_WEAPON_TRAITS = {
@@ -789,6 +831,30 @@ for _family, _names in _EXTRA_GI_WEAPONS.items():
             "stat_tags": tuple(GI_CLASS_DEFAULTS[_family][1][:2]),
             "uptime": 78, "flexibility": 90,
             "role": GI_CLASS_DEFAULTS[_family][0],
+        })
+
+_EXTRA_ZZZ_WEAPONS = {
+    "Attack": ("The Brimstone", "Starlight Engine", "Cannon Rotor",
+               "Street Superstar", "Marcato Desire"),
+    "Stun": ("Hellfire Gears", "Steam Oven", "The Restrained",
+             "Six Shooter", "Precious Fossilized Core"),
+    "Anomaly": ("Fusion Compiler", "Weeping Gemini", "Electro-Lip Gloss",
+                "Rainforest Gourmet", "Roaring Ride"),
+    "Support": ("Weeping Cradle", "Kaboom the Cannon", "Slice of Time",
+                "Bashful Demon", "Reverb Mark III"),
+    "Defense": ("Bunny Band", "Original Transmorpher", "Spring Embrace",
+                "Big Cylinder", "Tusks of Fury"),
+    "Rupture": ("Qingming Birdcage", "Severed Innocence"),
+}
+for _family, _names in _EXTRA_ZZZ_WEAPONS.items():
+    for _name in _names:
+        WEAPON_DIRECTORY.setdefault(_norm(_name), {
+            "name": _name, "game": "ZZZ", "weapon_class": _family,
+            "kind": "compatible",
+            "tags": tuple(ZZZ_CLASS_DEFAULTS[_family][1][:2]),
+            "stat_tags": tuple(ZZZ_CLASS_DEFAULTS[_family][1][:2]),
+            "uptime": 78, "flexibility": 90,
+            "role": ZZZ_CLASS_DEFAULTS[_family][0],
         })
 
 _EXTRA_HSR_WEAPONS = {
