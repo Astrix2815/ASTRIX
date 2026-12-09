@@ -1633,11 +1633,11 @@ class MuseumView(discord.ui.View):
       if not await self._check_owner(interaction):
         return
       await interaction.response.send_message(
-          "**Museum Guide**\\n"
-          "• Museum exhibits are **Curios and Armaments only**; Characters are never displayed here.\\n"
-          "• **Search** finds a restored Curio or Armament; **Previous/Next** browses the archive.\\n"
-          "• **Auto Curate** fills pedestals with your highest-rarity eligible exhibits.\\n"
-          "• **Upgrade Museum** costs Coins and increases pedestal capacity.\\n"
+          "**Museum Guide**\n"
+          "• Museum exhibits are **Curios and Armaments only**; Characters are never displayed here.\n"
+          "• **Search** finds a restored Curio or Armament; **Previous/Next** browses the archive.\n"
+          "• **Auto Curate** fills pedestals with your highest-rarity eligible exhibits.\n"
+          "• **Upgrade Museum** costs Coins and increases pedestal capacity.\n"
           "• Use `a index` for Characters and `a team` to manage your lineup.",
           ephemeral=True,
       )
@@ -2267,12 +2267,12 @@ class MuseumIndexView(discord.ui.View):
       if not await self._check_owner(interaction):
         return
       await interaction.response.send_message(
-          "**Index Guide**\\n"
-          "• **Characters** = playable characters and variants.\\n"
-          "• **Armaments** = Light Cones, Weapons and W-Engines.\\n"
-          "• **Relics & Curios** = Curio/relic sets and archive curios.\\n"
-          "• **Geodes** = excavation stones and pull requirements.\\n"
-          "• Select a tab, filter by Game/Rarity, use **Name** to search, then **View Detail** for the separate artwork banner.\\n"
+          "**Index Guide**\n"
+          "• **Characters** = playable characters and variants.\n"
+          "• **Armaments** = Light Cones, Weapons and W-Engines.\n"
+          "• **Relics & Curios** = Curio/relic sets and archive curios.\n"
+          "• **Geodes** = excavation stones and pull requirements.\n"
+          "• Select a tab, filter by Game/Rarity, use **Name** to search, then **View Detail** for the separate artwork banner.\n"
           "• Museum is a separate exhibition for **Curios + Armaments only**; it never displays Characters.",
           ephemeral=True,
       )
