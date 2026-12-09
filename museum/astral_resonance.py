@@ -836,6 +836,11 @@ ASTRAL_WEAPON_TRAITS = {
     "momentofvictory": {"tags": ("shield", "defense", "aggro"), "stat_tags": ("defense", "shield"), "uptime": 94, "flexibility": 86, "role": "Defensive Support"},
     "dayoneofmynewlife": {"tags": ("shield", "team_sustain", "defense"), "stat_tags": ("defense", "team_sustain"), "uptime": 100, "flexibility": 92, "role": "Defensive Support"},
     "landauschoice": {"tags": ("shield", "defense", "aggro"), "stat_tags": ("defense", "hp"), "uptime": 90, "flexibility": 86, "role": "Defensive Support"},
+    "forgebornscathe": {"tags": ("heat", "basic_attack", "burst", "ultimate"), "stat_tags": ("intellect", "heat", "attack"), "uptime": 94, "flexibility": 80, "role": "Heat Burst Carry"},
+    "umbraltorch": {"tags": ("heat", "reaction", "burst", "skill"), "stat_tags": ("intellect", "heat"), "uptime": 84, "flexibility": 88, "role": "Heat Burst Carry"},
+    "whitenightnova": {"tags": ("arts", "reaction", "team_amp"), "stat_tags": ("arts", "intellect"), "uptime": 78, "flexibility": 90, "role": "Arts / Team Support"},
+    "wavetide": {"tags": ("combo", "attack", "skill"), "stat_tags": ("attack", "intellect"), "uptime": 88, "flexibility": 92, "role": "Heat Burst Carry"},
+    "fortmaker": {"tags": ("energy", "ultimate", "resource"), "stat_tags": ("intellect", "energy"), "uptime": 96, "flexibility": 90, "role": "Heat Burst Carry"},
 }
 
 def _weapon_traits(name: str, kind: str, character: dict) -> dict:
@@ -944,6 +949,31 @@ for _family, _names in _EXTRA_ZZZ_WEAPONS.items():
             "stat_tags": tuple(ZZZ_CLASS_DEFAULTS[_family][1][:2]),
             "uptime": 78, "flexibility": 90,
             "role": ZZZ_CLASS_DEFAULTS[_family][0],
+        })
+
+_EXTRA_AE_WEAPONS = {
+    "Sword": ("Forgeborn Scathe", "Umbral Torch", "White Night Nova",
+              "Wave Tide", "Fortmaker", "Thermite Cutter", "Eminent Repute",
+              "Grand Vision", "Never Rest", "Chimeric Justice"),
+    "Greatsword": ("Khravengger", "Sundered Prince", "Thunderberge",
+                   "Former Finery", "Exemplar", "Industry 0.1", "Quencher"),
+    "Polearm": ("JET", "Valiant", "Mountain Bearer", "Cohesive Traction",
+                "Pathfinder's Beacon", "Aggeloslayer", "Opero 77"),
+    "Handcannon": ("Wedge", "Clannibal", "Artzy Tyrannical", "Hypernova Auto",
+                   "Long Road", "Peco 5", "Navigator"),
+    "Arts Unit": ("Detonation Unit", "Type 42: Solemn Phalanx", "Oblivion",
+                  "Stanza of Memorials", "Chivalric Virtues",
+                  "Dreams of the Starry Beach", "Opus: Etch Figure"),
+}
+for _family, _names in _EXTRA_AE_WEAPONS.items():
+    for _name in _names:
+        WEAPON_DIRECTORY.setdefault(_norm(_name), {
+            "name": _name, "game": "AE", "weapon_class": _family,
+            "kind": "compatible",
+            "tags": tuple(AE_CLASS_DEFAULTS[_family][1][:2]),
+            "stat_tags": tuple(AE_CLASS_DEFAULTS[_family][1][:2]),
+            "uptime": 78, "flexibility": 90,
+            "role": AE_CLASS_DEFAULTS[_family][0],
         })
 
 _EXTRA_HSR_WEAPONS = {
