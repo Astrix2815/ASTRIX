@@ -117,7 +117,12 @@ def get_game_source(game: str) -> dict | None:
 
 def list_game_guides() -> list[dict]:
     return [
-        {"game": game, **source, "character_count": len(GUIDE_ROSTERS.get(game, ()))}
+        {
+            "game": game,
+            **source,
+            "character_count": len(GUIDE_ROSTERS.get(game, ())),
+            "sources": GAME_BUILD_SOURCES.get(game, []),
+        }
         for game, source in GAME_GUIDE_SOURCES.items()
     ]
 
