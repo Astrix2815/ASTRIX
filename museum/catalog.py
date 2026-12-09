@@ -274,7 +274,7 @@ KNOWN_CHAR_DATA = {
     "anaxa": (
         "Anaxa",
         ["Life Should Be Cast to Flames", "Eternal Calculus"],
-        ["Scholar Lost in Erudition", "Rutilant Arena"],
+        ["As Navigator Isee Sees It", "Fallen Star Anchorage", "The Wondrous BananAmusement Park"],
         (
             "Grove of Epiphany scholar who implants every Weakness type onto"
             " foes and chains multi-target Erudition skills."
@@ -471,8 +471,8 @@ KNOWN_CHAR_DATA = {
     ),
     "gilamesh": (
         "Gilgamesh",
-        ["I Am As You Behold", "A Thankless Coronation", "Gate of Babylon"],
-        ["Scholar Lost in Erudition", "Cosmic Life Sciences Institute", "Inert Salsotto"],
+        ["I Am As You Behold", "A Thankless Coronation", "Thus Burns the Dawn", "Gate of Babylon"],
+        ["Scholar Lost in Erudition", "Cosmic Life Sciences Institute", "City of Converging Stars", "Izumo Gensei and Takama Divine Realm"],
         (
             "King of Heroes unleashing Gate of Babylon volleys and royal joint"
             " follow-up assaults."
@@ -607,7 +607,7 @@ KNOWN_CHAR_DATA = {
     "mblade": (
         "Mortenax Blade",
         ["Reforged in Hellfire", "Lies Dance on the Breeze", "Before the Tutorial Mission Starts", "Resolution Shines As Pearls of Sweat", "Holiday Thermae Escapade"],
-        ["Divine-Querying Master Smith", "Bone Collection's Serene Demesne", "Sprightly Vonwacq"],
+        ["Divine-Querying Master Smith", "Sprightly Vonwacq", "Bone Collection's Serene Demesne"],
         (
             "Scorched Nihility incarnation wielding hellfire debuffs and"
             " relentless follow-up pressure."
@@ -700,7 +700,7 @@ KNOWN_CHAR_DATA = {
     "saber": (
         "Saber",
         ["A Thankless Coronation", "On the Fall of an Aeon", "Thus Burns the Dawn", "Excalibur's Radiance"],
-        ["Wavestrider Captain", "Cosmic Life Sciences Institute", "Izumo Gensei and Takama Divine Realm"],
+        ["Wavestrider Captain", "Cosmic Life Sciences Institute", "Izumo Gensei and Takama Divine Realm", "Inert Salsotto"],
         (
             "King of Knights wielding Excalibur to unleash massive Wind"
             " Destruction waves fueled by Core Resonance."
@@ -753,7 +753,7 @@ KNOWN_CHAR_DATA = {
     ),
     "sw999": (
         "Silver Wolf Lv.999",
-        ["Welcome to the Cosmic City", "Today's Good Luck", "Mushy Shroomy's Adventures"],
+        ["Welcome to the Cosmic City", "Today's Good Luck", "Mushy Shroomy's Adventures", "A Little Getaway", "Admin Overflow Override"],
         ["Ever-Glorious Magical Girl", "Diviner of Distant Reach", "Punklorde Stage Zero", "Admin Overflow Override"],
         (
             "Overclocked Level 999 anomaly variant of Silver Wolf archived in"
@@ -783,7 +783,7 @@ KNOWN_CHAR_DATA = {
     ),
     "waveflair": (
         "Aventurine • Waveflair",
-        ["Summer Rides the Surf", "Welcome to the Cosmic City", "Today's Good Luck", "A Little Getaway", "Tidebreaker Wager"],
+        ["Summer Rides the Surf", "Today's Good Luck", "Welcome to the Cosmic City", "Until the Flowers Bloom Again", "A Little Getaway", "Mushy Shroomy's Adventures", "Tidebreaker Wager"],
         ["Ever-Glorious Magical Girl", "Punklorde Stage Zero"],
         (
             "Sun-drenched coastal Preservation variant fortifying allies with"
