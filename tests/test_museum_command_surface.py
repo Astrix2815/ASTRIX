@@ -54,7 +54,7 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("resolve_build_guide", source)
         self.assertIn("source-specific searches", source)
         guide_sources = (ROOT / "museum" / "build_guides.py").read_text(encoding="utf-8")
-        for domain in ("starrailpedia.com", "wavekit.net", "zenless-builds.com", "enfieldbuild.com"):
+        for domain in ("starrailpedia.com", "wavekit.net", "zenless-builds.com", "enfieldbuild.com", "endfieldtools.dev"):
             self.assertIn(domain, guide_sources)
 
     def test_auto_equip_keeps_local_recommendation_lookup_wired(self):
@@ -73,6 +73,8 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         mblade = source.split('"mblade": (', 1)[1].split("    ),", 1)[0]
         self.assertIn("Lies Dance on the Breeze", mblade)
         self.assertNotIn("The Unreachable Side", mblade)
+        self.assertIn("Divine-Querying Master Smith", mblade)
+
     def test_silver_wolf_lv999_uses_elation_cones_and_relics(self):
         source = (ROOT / "museum" / "catalog.py").read_text(encoding="utf-8")
         sw999 = source.split('"sw999": (', 1)[1].split('    ),', 1)[0]
@@ -82,6 +84,7 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("Ever-Glorious Magical Girl", sw999)
         self.assertNotIn("Before the Tutorial Mission Starts", sw999)
         self.assertNotIn("Genius of Brilliant Stars", sw999)
+
     def test_signature_and_relic_pairings_match_verified_guides(self):
         source = (ROOT / "museum" / "catalog.py").read_text(encoding="utf-8")
         gilgamesh = source.split('"gilamesh": (', 1)[1].split('    ),', 1)[0]
@@ -97,6 +100,7 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         mblade = source.split('"mblade": (', 1)[1].split('    ),', 1)[0]
         self.assertIn("Divine-Querying Master Smith", mblade)
         self.assertIn("Bone Collection's Serene Demesne", mblade)
+
     def test_owner_check_helper_remains_available(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
         self.assertIn("async def _is_bot_owner(", source)
