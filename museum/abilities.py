@@ -14,7 +14,7 @@ try:
 except ImportError:
   Image = ImageDraw = ImageFont = None
 
-GITHUB_OWNER_REPO = "chillchill1825-png/ASTRIX"
+GITHUB_OWNER_REPO = "Astrix2815/ASTRIX"
 GITHUB_BRANCH = "main"
 SUPPORTED_IMAGE_EXTS = (".jpg", ".png", ".webp", ".jpeg")
 
