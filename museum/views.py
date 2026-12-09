@@ -1397,7 +1397,18 @@ class MuseumView(discord.ui.View):
     pool = getattr(self.cog, "artifact_pool", {}) or {}
     # Browse the full restored gallery; displayed entries are visually highlighted.
     source = p.get("completed") or p.get("displayed") or []
-    names = [x for x in source if isinstance(x, str) and x in pool]
+    names = []
+    for name in source:
+      if not isinstance(name, str) or name not in pool:
+        continue
+      section = str((pool.get(name) or {}).get("section") or "").strip().lower()
+      # The Museum is an exhibition for Curios and Armaments only.
+      # Characters and standalone Relics remain in the Index/Collection.
+      is_curio = section in {
+          "curio", "curios", "curios & relics", "relics & curios",
+      }
+      if is_curio or section in ARMAMENT_SECTIONS:
+        names.append(name)
     query = self.search_query.casefold()
     if query:
       names = [name for name in names if query in name.casefold()]
@@ -2882,10 +2893,15 @@ class TeamView(discord.ui.View):
       if not await self._check_owner(interaction):
         return
       msg = (
-          "**Team Quick Guide**\n"
-          "• Use dropdown 1 to pick **Slot 1–4**, dropdown 2 to equip a"
-          " character, dropdown 3 to equip an armament.\n"
-          "• **Clear Team**: clear all slots & armaments.\n"
+          "**Team Quick Guide**\\n"
+          "1. Use **dropdown 1** to choose a team slot (Slot 1–4).\\n"
+          "2. Use **dropdown 2** to equip a character you have restored.\\n"
+          "3. Use **dropdown 3** to equip one of your restored Armaments to "
+          "that character. Only Armaments you own appear in this list.\\n"
+          "4. To remove an equipped Armament, choose **[Unequip Armament]** "
+          "in dropdown 3. Add a character to the slot first.\\n"
+          "• **Clear Team** removes all characters and their equipped "
+          "Armaments. **Refresh** reloads your saved team.\\n"
           "• CLI shortcuts: `a team set <slot> <character>` • `a team clear`."
       )
       if interaction.response.is_done():
