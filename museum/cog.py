@@ -32,6 +32,7 @@ from museum.config import (
 )
 from museum.storage import SaveStorage
 from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments
+from museum.resonance import build_recommendation_embed, get_recommendations, owned_recommendations
 
 from museum.views import (
     AchievementsView,
@@ -3570,6 +3571,89 @@ class MuseumGame(commands.Cog):
     )
 
 
+
+  @commands.hybrid_command(
+      name="weapon",
+      aliases=["armament", "lightcone", "wengine"],
+      description="Find signature and alternative armaments for a character",
+  )
+  async def weapon_cmd(self, ctx: commands.Context, *, character: str = ""):
+    if not character.strip():
+      return await ctx.send("Usage: `a weapon <character>` — e.g. `a weapon Acheron`.")
+    embed = build_recommendation_embed(discord, character, self.artifact_pool)
+    if embed is None:
+      from museum.resonance import character_matches
+      matches = character_matches(character)
+      hint = ", ".join(matches[:8]) if matches else "Try the character's full name."
+      return await ctx.send(f"❌ I couldn't identify **{character}**. {hint}")
+    await ctx.send(embed=embed)
+
+  @commands.hybrid_command(
+      name="build",
+      aliases=["characterbuild"],
+      description="View a character's recommended armament and Curios",
+  )
+  async def build_cmd(self, ctx: commands.Context, *, character: str = ""):
+    if not character.strip():
+      return await ctx.send("Usage: `a build <character>`.")
+    embed = build_recommendation_embed(discord, character, self.artifact_pool)
+    if embed is None:
+      return await ctx.send(f"❌ Character **{character}** is not in the curated roster yet.")
+    embed.title = f"✧ {embed.title.split('—', 1)[0].strip('✦ ').strip()} — Recommended Build"
+    await ctx.send(embed=embed)
+
+  @commands.hybrid_command(
+      name="recommend",
+      aliases=["rec", "myweapons"],
+      description="Match your owned armaments to curated character recommendations",
+  )
+  async def recommend_cmd(self, ctx: commands.Context):
+    data = self._load_saves()
+    player = self._get_player(str(ctx.author.id), data)
+    owned = self.get_unlocked_armaments(player)
+    matches = owned_recommendations(owned)
+    if not matches:
+      return await ctx.send(
+          "No owned armaments currently match the curated recommendations. "
+          "Unlock more items, then try `a recommend` again."
+      )
+    lines = []
+    for item in matches[:20]:
+      if item["has_signature"]:
+        status = f"✦ Signature owned: **{item['signature']}**"
+      else:
+        status = "◈ Alternative owned: " + ", ".join(f"**{x}**" for x in item["owned_alternatives"])
+      lines.append(f"**{item['name']}** · {item['game']}\n{status}")
+    embed = discord.Embed(
+        title="✧ Your Armament Resonance",
+        description="Characters whose recommended armaments are already in your collection.",
+        color=discord.Color.from_rgb(85, 200, 232),
+    )
+    embed.description += "\n\n" + "\n\n".join(lines)
+    embed.set_footer(text="A signature match marks a Special Bond candidate; it does not change combat stats.")
+    await ctx.send(embed=embed)
+
+  @commands.hybrid_command(
+      name="synergy",
+      aliases=["resonance"],
+      description="Inspect a character's weapon and Curio synergy",
+  )
+  async def synergy_cmd(self, ctx: commands.Context, *, character: str = ""):
+    if not character.strip():
+      return await ctx.send("Usage: `a synergy <character>`.")
+    data = get_recommendations(character)
+    if not data:
+      return await ctx.send(f"❌ Character **{character}** is not in the curated roster yet.")
+    embed = build_recommendation_embed(discord, character, self.artifact_pool)
+    embed.title = f"✧ {data['name']} — Astral Resonance"
+    embed.description = (
+        f"**Game:** {data['game']}\n"
+        "The signature is the primary bond; listed alternatives are curated "
+        "fallbacks. Suggested Curios are shown as a set pairing. "
+        "ASTRIX does not invent numerical combat bonuses."
+    )
+    embed.set_footer(text="Special Bond is a collection/display feature, not a gameplay stat multiplier.")
+    await ctx.send(embed=embed)
 
 async def setup(bot: commands.Bot):
   globals()["discord"] = discord
