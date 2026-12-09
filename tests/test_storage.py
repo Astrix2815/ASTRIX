@@ -75,9 +75,11 @@ class StorageMergeTests(unittest.TestCase):
       asyncio.run(self.st.save(a))
     self.assertEqual(self._disk()["1"]["coins"], 130)
 
-  def test_plain_dict_falls_back_to_full_write(self):
+  def test_plain_dict_adds_but_never_drops_players(self):
+    # A dict that did not come from load() has no snapshot, so it must not
+    # replace the existing save with a smaller one (data-integrity guard).
     asyncio.run(self.st.save({"9": {"coins": 9}}))
-    self.assertEqual(list(self._disk()), ["9"])
+    self.assertEqual(sorted(self._disk()), ["1", "2", "9"])
 
   def test_missing_file_is_created(self):
     os.remove(self.path)
@@ -171,3 +173,177 @@ class GithubPushGuardTests(unittest.TestCase):
         self.addCleanup(setattr, storage.aiohttp, attr, original)
     self.assertIsNone(asyncio.run(self.st.pull_from_github()))
     self.assertTrue(self.st.last_pull_failed)
+
+
+def _clear_github_env():
+  for var in ("GITHUB_TOKEN", "astrix_save", "GITHUB_REPO"):
+    os.environ.pop(var, None)
+
+
+class CorruptSaveTests(unittest.TestCase):
+
+  def setUp(self):
+    self.tmp = tempfile.TemporaryDirectory()
+    self.path = os.path.join(self.tmp.name, "saves.json")
+    self.bak = self.path + ".bak"
+    _clear_github_env()
+    self.st = storage.SaveStorage(self.path)
+    self.good = {str(i): {"coins": i} for i in range(1, 6)}
+
+  def tearDown(self):
+    self.tmp.cleanup()
+
+  def _write(self, path, text):
+    with open(path, "w", encoding="utf-8") as f:
+      f.write(text)
+
+  def _corrupt_copies(self):
+    return [n for n in os.listdir(self.tmp.name) if ".corrupt-" in n]
+
+  def test_missing_files_still_mean_empty(self):
+    self.assertEqual(self.st.load(), {})
+
+  def test_corrupt_main_falls_back_to_bak_and_keeps_corrupt_copy(self):
+    self._write(self.bak, json.dumps(self.good))
+    self._write(self.path, '{"1": {"coins": 1')  # truncated
+    loaded = self.st.load()
+    self.assertEqual(set(loaded), set(self.good))
+    self.assertEqual(len(self._corrupt_copies()), 1)
+    # the good backup is still intact and a later save keeps all players
+    loaded["1"]["coins"] = 99
+    asyncio.run(self.st.save(loaded))
+    with open(self.path, encoding="utf-8") as f:
+      disk = json.load(f)
+    self.assertEqual(len(disk), 5)
+    self.assertEqual(disk["1"]["coins"], 99)
+
+  def test_both_corrupt_raises_and_keeps_files(self):
+    self._write(self.path, "{broken")
+    self._write(self.bak, "[1, 2")
+    with self.assertRaises(storage.SaveCorruptError):
+      self.st.load()
+    self.assertGreaterEqual(len(self._corrupt_copies()), 2)
+    with open(self.path, encoding="utf-8") as f:
+      self.assertEqual(f.read(), "{broken")  # untouched
+
+  def test_save_refuses_to_overwrite_unreadable_save_with_fresh_data(self):
+    self._write(self.path, "{broken")
+    self._write(self.bak, "{broken too")
+    with self.assertRaises(storage.SaveCorruptError):
+      asyncio.run(self.st.save({"1": {"coins": 1}}))
+    with open(self.path, encoding="utf-8") as f:
+      self.assertEqual(f.read(), "{broken")
+
+  def test_non_object_json_is_treated_as_corrupt(self):
+    self._write(self.path, "[1, 2, 3]")
+    with self.assertRaises(storage.SaveCorruptError):
+      self.st.load()
+
+  def test_dict_without_snapshot_cannot_shrink_the_save(self):
+    self._write(self.path, json.dumps(self.good))
+    asyncio.run(self.st.save({}))
+    asyncio.run(self.st.save({"1": {"coins": 7}}))
+    with open(self.path, encoding="utf-8") as f:
+      disk = json.load(f)
+    self.assertEqual(set(disk), set(self.good))
+    self.assertEqual(disk["1"]["coins"], 7)
+
+  def test_truncated_main_does_not_clobber_good_bak(self):
+    self._write(self.bak, json.dumps(self.good))
+    self._write(self.path, '{"1": {"coins": 1')
+    self.st._write_local_atomic(json.dumps({"1": {"coins": 2}}))
+    with open(self.bak, encoding="utf-8") as f:
+      self.assertEqual(len(json.load(f)), 5)
+    self.assertEqual(len(self._corrupt_copies()), 1)
+
+
+class _FakeResp:
+  def __init__(self, status, body=None, text=""):
+    self.status, self._body, self._text = status, body, text
+
+  async def json(self):
+    return self._body
+
+  async def text(self):
+    return self._text
+
+  async def __aenter__(self):
+    return self
+
+  async def __aexit__(self, *exc):
+    return False
+
+
+class _FakeSession:
+  calls: list = []
+  responses: list = []
+
+  def __init__(self, *a, **kw):
+    pass
+
+  async def __aenter__(self):
+    return self
+
+  async def __aexit__(self, *exc):
+    return False
+
+  def get(self, url, headers=None, **kw):
+    type(self).calls.append((url, dict(headers or {})))
+    return type(self).responses.pop(0)
+
+
+class GithubPullFallbackTests(unittest.TestCase):
+
+  def setUp(self):
+    self.tmp = tempfile.TemporaryDirectory()
+    self.path = os.path.join(self.tmp.name, "saves.json")
+    os.environ["GITHUB_TOKEN"] = "t"
+    os.environ["GITHUB_REPO"] = "o/r"
+    self.st = storage.SaveStorage(self.path)
+    self._orig = storage.aiohttp
+    fake = type("A", (), {})()
+    fake.ClientSession = _FakeSession
+    fake.ClientTimeout = lambda **kw: None
+    storage.aiohttp = fake
+    _FakeSession.calls, _FakeSession.responses = [], []
+    self.payload = {str(i): {"coins": i} for i in range(1, 4)}
+
+  def tearDown(self):
+    storage.aiohttp = self._orig
+    _clear_github_env()
+    self.tmp.cleanup()
+
+  def test_inline_content_still_works(self):
+    import base64
+    enc = base64.b64encode(json.dumps(self.payload).encode()).decode()
+    _FakeSession.responses = [_FakeResp(200, {"content": enc, "size": 10})]
+    res = asyncio.run(self.st.pull_from_github())
+    self.assertEqual(set(res), set(self.payload))
+    self.assertEqual(len(_FakeSession.calls), 1)
+
+  def test_large_file_uses_raw_fallback(self):
+    _FakeSession.responses = [
+        _FakeResp(200, {"content": "", "size": 2_000_000}),
+        _FakeResp(200, text=json.dumps(self.payload)),
+    ]
+    res = asyncio.run(self.st.pull_from_github())
+    self.assertEqual(set(res), set(self.payload))
+    self.assertFalse(self.st.last_pull_failed)
+    self.assertEqual(
+        _FakeSession.calls[1][1]["Accept"], "application/vnd.github.raw")
+    with open(self.path, encoding="utf-8") as f:
+      self.assertEqual(set(json.load(f)), set(self.payload))
+
+  def test_raw_fallback_failure_marks_pull_failed(self):
+    _FakeSession.responses = [
+        _FakeResp(200, {"content": "", "size": 2_000_000}),
+        _FakeResp(500, text="boom"),
+    ]
+    self.assertIsNone(asyncio.run(self.st.pull_from_github()))
+    self.assertTrue(self.st.last_pull_failed)
+    self.assertFalse(os.path.exists(self.path))
+
+  def test_empty_remote_file_is_not_a_failure(self):
+    _FakeSession.responses = [_FakeResp(200, {"content": "", "size": 0})]
+    self.assertIsNone(asyncio.run(self.st.pull_from_github()))
+    self.assertFalse(self.st.last_pull_failed)
