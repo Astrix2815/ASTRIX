@@ -3712,14 +3712,12 @@ class MuseumGame(commands.Cog):
       player.setdefault("equipped_armaments", {})[char_name] = arm_name
       note = ""
       if is_signature:
+        from museum.astral_resonance import claim_signature_bond
         bond_name = (rec or {}).get("bond", "Perfect Synchronization")
-        bond_key = f"{_norm_slug(char_name)}:{_norm_slug(arm_name)}"
-        claimed = player.setdefault("resonance_bonds", [])
-        if bond_key not in claimed:
-          player["resonance_exp"] = int(player.get("resonance_exp") or 0) + 100
-          claimed.append(bond_key)
+        reward = claim_signature_bond(player, char_name, arm_name)
+        if reward["awarded"]:
           note = (
-              f"\n✦ **{bond_name} activated!** +100 Resonance EXP "
+              f"\n✦ **{bond_name} activated!** +{reward['amount']} Resonance EXP "
               "(first activation only)."
           )
         else:
