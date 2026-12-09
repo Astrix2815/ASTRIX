@@ -122,6 +122,7 @@ def get_recommendations(query: str):
         "alternatives": alternatives,
         "ranked_weapons": ranked,
         "curated": profile.get("status") == "astrix_curated",
+        "weapon_family_verified": bool(profile.get("weapon_class")),
         "game_name": source.get("name", profile["game"]),
         "reference_url": source.get("index_url"),
         "bonds": active_character_bonds(profile["name"]),
