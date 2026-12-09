@@ -2852,7 +2852,7 @@ class MuseumGame(commands.Cog):
       )
 
     view = MuseumShopView(self, ctx.author.id, player)
-    await ctx.send(embed=view.build_embed(), view=view)
+    await ctx.send(view=view)
 
   @commands.hybrid_command(
       name="menu",
