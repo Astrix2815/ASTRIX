@@ -47,7 +47,7 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn('item.disabled = self.mode == "build"', source)
         self.assertIn("from discord import app_commands", source)
 
-    def test_armament_recommendations_use_local_catalog_only(self):
+    def test_armament_recommendations_use_catalog_and_source_fallback(self):
         source = (ROOT / "museum" / "resonance.py").read_text(encoding="utf-8")
         self.assertIn("KNOWN_CHAR_DATA", source)
         self.assertIn("museum.build_guides", source)
@@ -73,6 +73,15 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         mblade = source.split('"mblade": (', 1)[1].split("    ),", 1)[0]
         self.assertIn("Lies Dance on the Breeze", mblade)
         self.assertNotIn("The Unreachable Side", mblade)
+    def test_silver_wolf_lv999_uses_elation_cones_and_relics(self):
+        source = (ROOT / "museum" / "catalog.py").read_text(encoding="utf-8")
+        sw999 = source.split('"sw999": (', 1)[1].split('    ),', 1)[0]
+        self.assertIn("Welcome to the Cosmic City", sw999)
+        self.assertIn("Today's Good Luck", sw999)
+        self.assertIn("Mushy Shroomy's Adventures", sw999)
+        self.assertIn("Ever-Glorious Magical Girl", sw999)
+        self.assertNotIn("Before the Tutorial Mission Starts", sw999)
+        self.assertNotIn("Genius of Brilliant Stars", sw999)
     def test_owner_check_helper_remains_available(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
         self.assertIn("async def _is_bot_owner(", source)
