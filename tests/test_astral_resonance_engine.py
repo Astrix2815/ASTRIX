@@ -160,6 +160,16 @@ class AstralResonanceEngineTests(unittest.TestCase):
         self.assertEqual({item["game"] for item in wuwa}, {"WUWA"})
         self.assertEqual({item["game"] for item in zzz}, {"ZZZ"})
 
+    def test_character_synergy_lookup_includes_trait_discovered_cross_game_bonds(self):
+        bonds = active_character_bonds("HSR Acheron")
+        discovered = [
+            item for item in bonds
+            if item.get("discovered") and item["name"] == "Nullspace Accord"
+        ]
+        self.assertTrue(discovered)
+        self.assertEqual(discovered[0]["partner"], "GI Zhongli")
+        self.assertFalse(discovered[0]["combat_effect"])
+
     def test_signature_resonance_exp_is_awarded_once(self):
         player = {"resonance_exp": 0, "resonance_bonds": []}
         first = claim_signature_bond(player, "Acheron", "Along the Passing Shore")
