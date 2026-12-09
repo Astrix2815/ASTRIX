@@ -2411,6 +2411,7 @@ class MuseumGame(commands.Cog):
     for k in list(eq.keys()):
       if _norm_slug(str(k)) == target or _norm_slug(str(eq[k])) == target:
         del eq[k]
+    self._auto_equip_best_armaments(player)
     return f"**{display}** (revoked)" if had else f"*did not own {display}*"
 
   async def admin_reset_cooldowns(self, uid: str) -> str:
@@ -3007,8 +3008,10 @@ class MuseumGame(commands.Cog):
           fragments[item_name] = cur
           found_lines.append(f"• 🧩 **{item_name}** Fragment (`{cur}/3`)")
 
+    auto_equip_logs = []
     if unlocked_any:
       self._auto_curate_displays(player)
+      auto_equip_logs = self._auto_equip_best_armaments(player)
 
     stone_msg = ""
     if ev or random.random() < 0.40:
