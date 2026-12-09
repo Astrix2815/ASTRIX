@@ -10,7 +10,6 @@ from museum.catalog import KNOWN_CHAR_DATA, GAME_BY_SLUG, norm_key
 from museum.build_guides import (
     resolve_build_guide,
     make_build_guide_lookup,
-    get_all_build_records,
     list_game_guides,
 )
 
@@ -103,64 +102,6 @@ def _equipment_label(game: str) -> str:
         "ZZZ": "Suggested Drive Discs",
         "AE": "Suggested Gear Sets",
     }.get(game, "Suggested Equipment")
-
-
-def build_database_embed(discord):
-    sources = list_game_guides()
-    embed = discord.Embed(
-        title="✧ ASTRIX Build Database",
-        description=(
-            "Search the full ASTRIX build index across all five supported games. "
-            "Use `a build <character>` for a character-specific card with links "
-            "to multiple independent build databases. If a source does not publish "
-            "a guide for an ASTRIX-only form, its name is searched at each source "
-            "instead of borrowing another character's build."
-        ),
-        color=discord.Color.from_rgb(155, 123, 255),
-    )
-    local_counts: dict[str, int] = {}
-    for slug in KNOWN_CHAR_DATA:
-        local_game = GAME_BY_SLUG.get(slug, "HSR")
-        local_counts[local_game] = local_counts.get(local_game, 0) + 1
-    local_total = sum(local_counts.values())
-    local_summary = " · ".join(
-        f"{game}: {local_counts.get(game, 0)}"
-        for game in ("HSR", "GI", "WUWA", "ZZZ", "AE")
-    )
-    for item in sources:
-        source_links = " · ".join(
-            f"[{source['name']}]({source['index_url']})"
-            for source in item.get("sources", [])
-        )
-        embed.add_field(
-            name=f"{item['name']} · {item['character_count']} indexed names/forms",
-            value=source_links,
-            inline=False,
-        )
-    embed.add_field(
-        name="ASTRIX Local Pairing Coverage",
-        value=(
-            f"**{local_total}** manually curated character pairings "
-            f"({local_summary}). The other indexed characters open their "
-            "source-specific searches; ASTRIX does not fill missing data with guesses."
-        ),
-        inline=False,
-    )
-    indexed_records = get_all_build_records()
-    embed.add_field(
-        name="Indexed Character / Form Entries",
-        value=(
-            f"**{len(indexed_records)}** entries · "
-            "Every entry has source-specific lookup links. "
-            "Counts include alternate ASTRIX forms and are not a claim that "
-            "every form is a separate playable character."
-        ),
-        inline=False,
-    )
-    embed.set_footer(
-        text="Research links only · Verify patch/version and team context before investing."
-    )
-    return embed
 
 
 def build_recommendation_embed(discord, query: str, pool: dict | None = None):
