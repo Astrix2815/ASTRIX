@@ -4686,7 +4686,7 @@ class CuratorProfileView(discord.ui.View):
       selected = (interaction.data or {}).get("values", [])
       self.selected_details = [key for key, *_ in self.DETAIL_OPTIONS if key in selected]
       self.active_section = self._normalize_section(self.active_section)
-      await self._refresh(interaction)
+      await self._refresh_profile(interaction)
 
     select.callback = _select_details
     self.add_item(select)
