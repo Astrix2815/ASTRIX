@@ -260,6 +260,60 @@ CROSS_GAME_BONDS = (
 )
 
 
+# ASTRIX-original cross-universe Bonds. Pairings are deliberately not limited to
+# canon factions, worlds or even serious relationships: shared combat motifs,
+# professions, visual motifs and light-hearted parallels are all valid.
+# They are explicitly Museum discoveries, never claims of canon interaction.
+def _cross_game_bond(bond_id, name, members, games, shared_theme, special_effect, style="serious"):
+    return {
+        "id": bond_id,
+        "name": name,
+        "members": tuple(members),
+        "games": tuple(games),
+        "shared_theme": shared_theme,
+        "special_effect": special_effect,
+        "effect_type": "collection_visual",
+        "bond_style": style,
+        "origin": "ASTRIX original multiverse pairing",
+        "combat_effect": False,
+    }
+
+
+CROSS_GAME_BONDS = CROSS_GAME_BONDS + (
+    _cross_game_bond("cross_tiny_demolition_committee", "Tiny Demolition Committee", ["hook","klee"], ["HSR","GI"], "Two pint-sized troublemakers with an impressive talent for turning a quiet afternoon into a crater. A playful size-and-explosives joke, not a canon relationship.", "A tiny warning sign flashes before a harmless cartoon explosion pops between the frames.", "playful"),
+    _cross_game_bond("cross_gentle_guardian_protocol", "Gentle Guardian Protocol", ["clara","ben"], ["HSR","ZZZ"], "A gentle soul paired with a towering protector: one brings trust, the other brings the reassuring wall of safety.", "A warm mechanical shield unfolds around both portraits.", "serious"),
+    _cross_game_bond("cross_stage_voltage", "Stage Voltage", ["serval","rina"], ["HSR","ZZZ"], "Musicians with electric flair: one rocks the stage, the other conducts a more eerie performance.", "A neon soundwave travels between the frames.", "playful"),
+    _cross_game_bond("cross_streetlight_showtime", "Streetlight Showtime", ["guinaifen","lucy"], ["HSR","ZZZ"], "Street performers who know that a crowd, a little chaos and perfect timing can turn a street corner into a stage.", "A pair of spotlights sweep across the collection display.", "playful"),
+    _cross_game_bond("cross_cybernetic_cowpokes", "Cybernetic Cowpokes", ["boothill","billy"], ["HSR","ZZZ"], "Two gun-slinging cyborg showmen who would turn a simple target practice session into a full action serial.", "A comic-book panel frame snaps around both portraits.", "playful"),
+    _cross_game_bond("cross_dragonfield_commanders", "Dragonfield Commanders", ["danheng","jiyan"], ["HSR","WUWA"], "Quiet dragon-linked warriors whose strength is matched by a disciplined sense of duty.", "A spectral dragon coils around the paired frames.", "serious"),
+    _cross_game_bond("cross_blade_and_blaze", "Blade and Blaze", ["jingliu","changli"], ["HSR","WUWA"], "Two formidable swordmasters whose styles contrast like winter frost and a controlled flame.", "An ice-crystal edge and a flame arc cross above the portraits.", "serious"),
+    _cross_game_bond("cross_memory_snapshots", "Memory Snapshots", ["march7th","yangyang"], ["HSR","WUWA"], "Bright travellers tied to memories, discovery and the small moments worth keeping.", "A floating photo strip develops between the frames.", "serious"),
+    _cross_game_bond("cross_off_duty_club", "The Off-Duty Club", ["qingque","encore"], ["HSR","WUWA"], "A professional at finding a break meets a playful soul who can turn any task into an adventure. Productivity is pending.", "A tiny 'On Break' placard swings between the portraits.", "playful"),
+    _cross_game_bond("cross_procurement_duel", "Procurement Duel", ["asta","dori"], ["HSR","GI"], "A well-funded station manager and a famously resourceful merchant compare shopping lists. The budget may not survive.", "A receipt scroll unrolls across the display.", "playful"),
+    _cross_game_bond("cross_receipts_and_debt", "Receipts & Debt", ["topazandnumby","dori"], ["HSR","GI"], "A debt-collection specialist and a merchant meet over ledgers, margins and a suspiciously long invoice.", "A golden ledger stamps both frames with 'PAID?'", "playful"),
+    _cross_game_bond("cross_suspicious_prescriptions", "Suspicious Prescriptions", ["luocha","baizhu"], ["HSR","GI"], "Two travelling healers with merchant instincts and enough mystery to make every prescription feel like a side quest.", "A medicine cabinet opens with a soft jade glow.", "playful"),
+    _cross_game_bond("cross_little_green_clinic", "Little Green Clinic", ["bailu","verina"], ["HSR","WUWA"], "Young healers whose gentle approach hides a remarkable amount of restorative power.", "A small garden of luminous leaves blooms between the portraits.", "serious"),
+    _cross_game_bond("cross_general_staff_meeting", "General Staff Meeting", ["jingyuan","jiyan"], ["HSR","WUWA"], "Two composed commanders who understand that winning a battle starts long before the first strike.", "A tactical star map links both frames.", "serious"),
+    _cross_game_bond("cross_celestial_commanders", "Celestial Commanders", ["feixiao","jinhsi"], ["HSR","WUWA"], "Leaders with decisive presence, strategic instincts and the burden of protecting their people.", "A radiant command seal forms above the pair.", "serious"),
+    _cross_game_bond("cross_scammers_anonymous", "Scammers Anonymous", ["sampo","nicole"], ["HSR","ZZZ"], "Two hustlers who can turn a simple introduction into a negotiation. Neither should be allowed near the same wallet.", "A fake contract appears, then vanishes in a puff of glitter.", "playful"),
+    _cross_game_bond("cross_worldwalker_dispatch", "Worldwalker Dispatch", ["welt","roveraero"], ["HSR","WUWA"], "Experienced and newly arrived travellers linked by journeys across unfamiliar worlds and the responsibility of moving forward.", "A star-gate opens behind both portraits.", "serious"),
+    _cross_game_bond("cross_interstellar_idols", "Interstellar Idols", ["robin","astrayao"], ["HSR","ZZZ"], "Two celebrated singers whose performances can change the mood of an entire crowd.", "A constellation-shaped microphone glows between the frames.", "serious"),
+    _cross_game_bond("cross_strings_across_stars", "Strings Across Stars", ["robin","ciaccona"], ["HSR","WUWA"], "A vocalist and a violinist: two different instruments, one shared language of music.", "Musical notes flow between the portraits like a ribbon.", "serious"),
+    _cross_game_bond("cross_puppetmasters_strings", "Puppetmasters' Strings", ["kafka","yinlin"], ["HSR","WUWA"], "Two poised manipulators whose imagery and combat identities revolve around strings, control and making others move.", "Fine violet threads connect the two frames.", "serious"),
+    _cross_game_bond("cross_archive_of_tides", "Archive of Tides", ["blackswan","theshorekeeper"], ["HSR","WUWA"], "Keepers of memories and echoes, each treating the past as something that can guide the future.", "A luminous memory tide washes across both portraits.", "serious"),
+    _cross_game_bond("cross_bravado_and_bravery", "Bravado & Bravery", ["mydei","aratakiitto"], ["HSR","GI"], "Larger-than-life fighters who meet every challenge with confidence first and questions later.", "A bold comic-style impact burst appears behind the pair.", "playful"),
+    _cross_game_bond("cross_ancient_sovereign_echo", "Ancient Sovereign Echo", ["castorice","neuvillette"], ["HSR","GI"], "Two figures carrying powers and responsibilities that feel older than the worlds around them.", "A dark water-and-starlight halo surrounds both frames.", "serious"),
+    _cross_game_bond("cross_impossible_research_group", "The Impossible Research Group", ["anaxa","alhaitham"], ["HSR","GI"], "Analytical minds who would rather challenge a premise than accept an easy answer.", "Equations assemble into a shared geometric seal.", "serious"),
+    _cross_game_bond("cross_poets_of_the_wind", "Poets of the Wind", ["argenti","venti"], ["HSR","GI"], "A knight devoted to beauty meets a bard who can turn almost anything into a song.", "Rose petals and wind-borne notes circle the pair.", "playful"),
+    _cross_game_bond("cross_stagecraft_and_dreams", "Stagecraft & Dreams", ["misha","lyney"], ["HSR","GI"], "A dreamer and a magician whose worlds are built from wonder, performance and a little misdirection.", "A velvet curtain opens to reveal both portraits.", "serious"),
+    _cross_game_bond("cross_interstellar_justice", "Interstellar Justice", ["hanya","zhuyuan"], ["HSR","ZZZ"], "Dedicated law enforcers from very different systems, united by duty and the paperwork that follows.", "A luminous case file locks into place between them.", "serious"),
+    _cross_game_bond("cross_automaton_enforcement", "Automaton Enforcement Unit", ["xueyi","qingyi"], ["HSR","ZZZ"], "Artificial bodies, precise judgement and a shared question of what justice means beyond the machinery.", "A mechanical iris scans both portraits.", "serious"),
+    _cross_game_bond("cross_finale_of_the_sea", "Finale of the Sea", ["hysilens","furina"], ["HSR","GI"], "A dramatic oceanic performer meets a theatrical icon: every entrance deserves a proper finale.", "A curtain of shimmering water rises behind the frames.", "playful"),
+    _cross_game_bond("cross_comic_hero_union", "Comic Hero Union", ["rappa","billystarlight"], ["HSR","ZZZ"], "A self-styled ninja and a heroic robot share an enthusiasm for larger-than-life action scenes.", "A manga-style speedline bursts across the display.", "playful"),
+    _cross_game_bond("cross_heatwave_duo", "Heatwave Duo", ["laevatain","burnice"], ["AE","ZZZ"], "Two fire-forward specialists whose idea of turning up the heat should come with a safety briefing.", "A molten-orange halo pulses between the portraits.", "playful"),
+    _cross_game_bond("cross_garden_of_recovery", "Garden of Recovery", ["ardelia","verina"], ["AE","WUWA"], "Two restorative specialists who bring calm, care and a little green life to difficult expeditions.", "A small luminous greenhouse grows around the pair.", "serious"),
+)
+
 def _norm_key(value: str) -> str:
     return "".join(ch for ch in str(value or "").lower() if ch.isalnum())
 
