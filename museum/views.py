@@ -2118,6 +2118,11 @@ class InventoryView(discord.ui.View):
 
   def _rebuild_controls(self):
     self.clear_items()
+    # Keep category and sort in separate single-select menus. Combining them
+    # creates two default options in one component (Discord error 50035).
+    self.category = self.category if self.category in {key for key, _, _ in self.CATEGORIES} else "armaments"
+    self.sort_order = self.sort_order if self.sort_order in {"az", "za"} else "az"
+
     category_options = [
         discord.SelectOption(
             label=label,
@@ -2127,12 +2132,10 @@ class InventoryView(discord.ui.View):
         )
         for key, label, emoji in self.CATEGORIES
     ]
-    category_options.extend([
-        discord.SelectOption(label="Sort: A–Z", value="__SORT_AZ__", emoji="🔤", default=self.sort_order == "az"),
-        discord.SelectOption(label="Sort: Z–A", value="__SORT_ZA__", emoji="🔠", default=self.sort_order == "za"),
-    ])
     category_select = discord.ui.Select(
-        placeholder="Inventory Category / Alphabetical Sort...",
+        placeholder="Choose inventory category...",
+        min_values=1,
+        max_values=1,
         options=category_options,
         row=0,
     )
@@ -2141,13 +2144,9 @@ class InventoryView(discord.ui.View):
       if not await self._check_owner(interaction):
         return
       await interaction.response.defer()
-      selected_filter = interaction.data["values"][0]
-      if selected_filter == "__SORT_AZ__":
-        self.sort_order = "az"
-      elif selected_filter == "__SORT_ZA__":
-        self.sort_order = "za"
-      else:
-        self.category = selected_filter
+      selected_category = (interaction.data or {}).get("values", [""])[0]
+      if selected_category in {key for key, _, _ in self.CATEGORIES}:
+        self.category = selected_category
       self.page = 0
       self._rebuild_controls()
       await interaction.message.edit(embed=self.build_embed(), view=self)
@@ -2155,23 +2154,55 @@ class InventoryView(discord.ui.View):
     category_select.callback = _on_category
     self.add_item(category_select)
 
+    sort_options = [
+        discord.SelectOption(
+            label="Sort: A–Z", value="az", emoji="🔤",
+            default=self.sort_order == "az",
+        ),
+        discord.SelectOption(
+            label="Sort: Z–A", value="za", emoji="🔠",
+            default=self.sort_order == "za",
+        ),
+    ]
+    sort_select = discord.ui.Select(
+        placeholder="Sort inventory alphabetically...",
+        min_values=1,
+        max_values=1,
+        options=sort_options,
+        row=1,
+    )
+
+    async def _on_sort(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      await interaction.response.defer()
+      selected_sort = (interaction.data or {}).get("values", [""])[0]
+      if selected_sort in {"az", "za"}:
+        self.sort_order = selected_sort
+      self.page = 0
+      self._rebuild_controls()
+      await interaction.message.edit(embed=self.build_embed(), view=self)
+
+    sort_select.callback = _on_sort
+    self.add_item(sort_select)
+
     entries = self._get_category_entries()
     pages = max(1, (len(entries) + self.PER_PAGE - 1) // self.PER_PAGE)
     self.page = max(0, min(self.page, pages - 1))
     search_btn = discord.ui.Button(
-        label="Search", emoji="🔎", style=discord.ButtonStyle.primary, row=1
+        label="Search", emoji="🔎", style=discord.ButtonStyle.primary, row=2
     )
     clear_btn = discord.ui.Button(
         label="Clear Search", emoji="✖", style=discord.ButtonStyle.secondary,
-        row=1, disabled=not self.search_query,
+        row=2, disabled=not self.search_query,
     )
     prev_btn = discord.ui.Button(
         label="Prev", emoji="◀", style=discord.ButtonStyle.secondary,
-        row=1, disabled=self.page <= 0,
+        row=2, disabled=self.page <= 0,
     )
     next_btn = discord.ui.Button(
         label="Next", emoji="▶", style=discord.ButtonStyle.secondary,
-        row=1, disabled=self.page >= pages - 1,
+        row=2, disabled=self.page >= pages - 1,
     )
 
     async def _on_search(interaction: discord.Interaction):
