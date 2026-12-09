@@ -461,9 +461,15 @@ class MuseumGame(commands.Cog):
     self._alias_cache: dict[str, dict[str, str]] | None = None
 
     self._sync_character_registry(force=True)
-    self.auto_geode_event_task.start()
 
   async def cog_load(self):
+    # discord.py calls cog_load from its async extension lifecycle. Start the
+    # background loop here rather than in __init__, where no event loop is
+    # guaranteed to exist (and where synchronous test/utility construction
+    # must remain safe).
+    if not self.auto_geode_event_task.is_running():
+      self.auto_geode_event_task.start()
+
     # Kéo save mới nhất từ GitHub một lần khi bot khởi động (tránh rollback khi
     # container được tạo lại từ image cũ rồi ghi đè backup trên GitHub).
     if getattr(self.bot, "_astrix_save_pulled", False):
