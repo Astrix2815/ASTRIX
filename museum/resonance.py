@@ -115,7 +115,29 @@ def build_database_embed(discord):
         ),
         color=discord.Color.from_rgb(155, 123, 255),
     )
-    embed.add_field(name="Build Guide Archives", value="\n\n".join(lines), inline=False)
+    local_counts: dict[str, int] = {}
+    for slug in KNOWN_CHAR_DATA:
+        local_game = GAME_BY_SLUG.get(slug, "HSR")
+        local_counts[local_game] = local_counts.get(local_game, 0) + 1
+    local_total = sum(local_counts.values())
+    local_summary = " · ".join(
+        f"{game}: {local_counts.get(game, 0)}"
+        for game in ("HSR", "GI", "WUWA", "ZZZ", "AE")
+    )
+    embed.add_field(
+        name="Build Guide Archives",
+        value="\n\n".join(lines),
+        inline=False,
+    )
+    embed.add_field(
+        name="ASTRIX Local Pairing Coverage",
+        value=(
+            f"**{local_total}** manually curated character pairings "
+            f"({local_summary}). The other indexed characters open their "
+            "current source guide; ASTRIX does not fill missing data with guesses."
+        ),
+        inline=False,
+    )
     embed.set_footer(
         text="External guides are maintained by their respective theorycrafting teams."
     )
