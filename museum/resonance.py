@@ -45,13 +45,16 @@ def get_recommendations(query: str):
     signature = next(
         (item for item in ranked if item.get("is_signature")), None
     )
-    alternatives = [
-        item for item in ranked if not item.get("is_signature")
-    ][:5]
+    primary = ranked[0] if ranked and signature is None else None
+    alternatives = (
+        [item for item in ranked if not item.get("is_signature")][:5]
+        if signature else ranked[1:6]
+    )
     source = GAME_GUIDE_SOURCES.get(profile["game"], {})
     return {
         **profile,
         "signature": signature,
+        "primary": primary,
         "alternatives": alternatives,
         "ranked_weapons": ranked,
         "curated": profile.get("status") == "astrix_curated",
@@ -121,10 +124,21 @@ def build_recommendation_embed(discord, query: str, pool: dict | None = None):
                 ),
                 inline=False,
             )
+        elif data.get("primary"):
+            primary = data["primary"]
+            embed.add_field(
+                name="✦ ASTRIX Primary Recommendation",
+                value=(
+                    f"**{primary['name']}** · **{primary['score']}/100**\n"
+                    f"{primary['reason']}\n"
+                    "No Signature has been assigned; this is a flexible ASTRIX pick."
+                ),
+                inline=False,
+            )
         else:
             embed.add_field(
-                name="✦ Signature Weapon",
-                value="Not curated yet for this character. No Signature is invented.",
+                name="✦ Weapon Recommendation",
+                value="No compatible weapon is indexed for this family yet.",
                 inline=False,
             )
         alternatives = data.get("alternatives", [])
