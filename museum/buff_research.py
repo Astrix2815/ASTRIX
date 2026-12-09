@@ -335,4 +335,6 @@ def get_active_cross_game_bonds(team_keys: list[str]) -> list[dict]:
                 "combat_effect": False,
             })
             known_pairs.add(pair)
+            if len(active) >= 5:
+                return active
     return active
