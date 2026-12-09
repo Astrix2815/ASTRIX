@@ -114,6 +114,12 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         mblade = source.split('"mblade": (', 1)[1].split('    ),', 1)[0]
         self.assertIn("Divine-Querying Master Smith", mblade)
         self.assertIn("Bone Collection's Serene Demesne", mblade)
+        self.assertLess(mblade.index("Sprightly Vonwacq"), mblade.index("Bone Collection's Serene Demesne"))
+        himeko_nova = source.split('\"himekonova\": (', 1)[1].split('    ),', 1)[0]
+        self.assertIn("As Navigator Isee Sees It", himeko_nova)
+        self.assertIn("Fallen Star Anchorage", himeko_nova)
+        waveflair = source.split('\"waveflair\": (', 1)[1].split('    ),', 1)[0]
+        self.assertIn("Until the Flowers Bloom Again", waveflair)
 
     def test_owner_check_helper_remains_available(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
