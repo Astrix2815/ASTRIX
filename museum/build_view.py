@@ -111,7 +111,7 @@ class BuildGuideView(discord.ui.LayoutView):
                 "### Explore this build\n"
                 "Use the tabs above or **Next** below to open Equipment, Team Synergy and Advanced details."
             ),
-        ])
+        ]
         return discord.ui.Container(*children, accent_colour=self.GOLD)
 
     def _equipment(self):
