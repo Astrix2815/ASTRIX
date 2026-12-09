@@ -3891,10 +3891,25 @@ class TeamView(discord.ui.View):
         )
         if wep_name:
           lineup_lines.append(f" └ {wep_name}")
+        score_text = (
+            f" · {eval_info['weapon_score']}/100"
+            if eval_info.get("weapon_score") is not None else ""
+        )
         armament_lines.append(
             f"{prefix}**{member_name}** · {wep_name or 'None'}"
             f" `[{eval_info.get('label', 'Equipped' if wep_name else 'None')}]`"
+            f"{score_text}"
         )
+        if eval_info.get("match_type") == "incompatible":
+          armament_lines.append(
+              "  ⚠️ Weapon family mismatch — no Resonance bonus is applied."
+          )
+        elif eval_info.get("match_type") in {
+            "character_weapon_family_unverified", "weapon_type_unverified"
+        }:
+          armament_lines.append(
+              "  Weapon family not verified — no compatibility bonus is applied."
+          )
         if eval_info.get("special_bond"):
           bond = eval_info["special_bond"]
           armament_lines.append(
