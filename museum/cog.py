@@ -34,7 +34,6 @@ from museum.storage import SaveStorage
 from museum.automation import build_best_armament_loadout
 from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments
 from museum.resonance import (
-    build_database_embed,
     build_recommendation_embed,
     get_recommendations,
     owned_recommendations,
