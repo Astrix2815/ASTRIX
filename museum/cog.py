@@ -910,6 +910,8 @@ class MuseumGame(commands.Cog):
           "displayed": [],
           "team": [],
           "equipped_armaments": {},
+          "resonance_exp": 0,
+          "resonance_bonds": [],
           "stones": {"rough": 1, "astral": 0, "primordial": 0},
           "profile_showcase": [],
           "owned_items": [],
@@ -940,6 +942,8 @@ class MuseumGame(commands.Cog):
     p.setdefault("displayed", [])
     p.setdefault("team", [])
     p.setdefault("equipped_armaments", {})
+    p.setdefault("resonance_exp", 0)
+    p.setdefault("resonance_bonds", [])
     p.setdefault("stones", {"rough": 0, "astral": 0, "primordial": 0})
     p.setdefault("owned_items", [])
     p.setdefault("item_toggles", {})
@@ -3681,18 +3685,58 @@ class MuseumGame(commands.Cog):
         return await ctx.send(
             f"❌ **{char_name}** belongs to {char_game}, but **{arm_name}** belongs to {arm_game}."
         )
-      player.setdefault("equipped_armaments", {})[char_name] = arm_name
-      await self._save_data(data)
+
+      from museum.astral_resonance import evaluate_weapon
       from museum.resonance import get_recommendations
+      fit = evaluate_weapon(char_name, arm_name)
+      if fit.get("status") == "incompatible":
+        return await ctx.send(
+            f"❌ **{arm_name}** is a **{fit.get('weapon_class')}** weapon, "
+            f"but **{char_name}** requires **{fit.get('character_class')}**. "
+            "ASTRAL RESONANCE blocks mismatched weapon families."
+        )
+
       rec = get_recommendations(char_name)
-      is_signature = bool(rec and rec.get("signature") and
-                          _norm_slug(rec["signature"]) == _norm_slug(arm_name))
+      signature = rec.get("signature") if rec else None
+      signature_name = signature.get("name") if isinstance(signature, dict) else signature
+      is_signature = bool(
+          signature_name and _norm_slug(signature_name) == _norm_slug(arm_name)
+      )
+      alternatives = rec.get("alternatives", []) if rec else []
+      is_alternative = any(
+          _norm_slug(item.get("name", "") if isinstance(item, dict) else item)
+          == _norm_slug(arm_name)
+          for item in alternatives
+      )
+
+      player.setdefault("equipped_armaments", {})[char_name] = arm_name
+      note = ""
       if is_signature:
-        note = "\n✦ **Special Bond activated!** This is the curated signature pairing."
-      elif rec and any(_norm_slug(x) == _norm_slug(arm_name) for x in rec["alternatives"]):
-        note = "\n◈ Curated alternative equipped. Signature Bond remains inactive."
+        bond_name = (rec or {}).get("bond", "Perfect Synchronization")
+        bond_key = f"{_norm_slug(char_name)}:{_norm_slug(arm_name)}"
+        claimed = player.setdefault("resonance_bonds", [])
+        if bond_key not in claimed:
+          player["resonance_exp"] = int(player.get("resonance_exp") or 0) + 100
+          claimed.append(bond_key)
+          note = (
+              f"\n✦ **{bond_name} activated!** +100 Resonance EXP "
+              "(first activation only)."
+          )
+        else:
+          note = f"\n✦ **{bond_name}** active · Resonance reward already claimed."
+      elif is_alternative:
+        note = "\n◈ Strong ASTRIX alternative equipped. Signature Bond remains inactive."
+      elif fit.get("compatible"):
+        note = (
+            f"\nASTRAL RESONANCE fit: **{fit.get('score', 0)}/100** · "
+            "compatible weapon family."
+        )
       else:
-        note = "\nArmament equipped. No curated signature bond is associated with this pairing."
+        note = (
+            "\n⚠️ Weapon family is not verified in the ASTRIX index yet. "
+            "Equipped without compatibility bonus; no mismatch was assumed."
+        )
+      await self._save_data(data)
       await ctx.send(f"⚔️ **{arm_name}** is now equipped by **{char_name}**.{note}")
 
   @commands.hybrid_command(
