@@ -1,8 +1,11 @@
 import unittest
 
 from museum.abilities import compute_team_loadout_buffs, get_character_ability
+from museum.astral_resonance import active_character_bonds
+from museum.build_guides import GUIDE_ROSTERS
 from museum.buff_research import (
     PAIR_SYNERGIES,
+    CROSS_GAME_BONDS,
     PAIR_SYNERGY_CAPS,
     get_active_pair_synergies,
     get_active_cross_game_bonds,
@@ -50,6 +53,45 @@ class MuseumResearchBuffTests(unittest.TestCase):
         self.assertEqual(discovered["effect_type"], "collection_visual")
         self.assertFalse(discovered["combat_effect"])
         self.assertIn("debuff", discovered["id"])
+
+    def test_multiverse_bond_catalog_reaches_one_tenth_of_the_character_directory(self):
+        total_characters = sum(len(names) for names in GUIDE_ROSTERS.values())
+        self.assertGreaterEqual(len(CROSS_GAME_BONDS), total_characters // 10)
+        self.assertEqual(len({bond["id"] for bond in CROSS_GAME_BONDS}), len(CROSS_GAME_BONDS))
+
+    def test_every_curated_multiverse_bond_uses_real_cross_game_roster_members(self):
+        roster_keys = {
+            game: {
+                "".join(ch for ch in name.lower() if ch.isalnum())
+                for name in names
+            }
+            for game, names in GUIDE_ROSTERS.items()
+        }
+        for bond in CROSS_GAME_BONDS:
+            self.assertEqual(len(bond["members"]), 2, bond["id"])
+            self.assertEqual(len(bond["games"]), 2, bond["id"])
+            self.assertNotEqual(bond["games"][0], bond["games"][1], bond["id"])
+            self.assertTrue(bond["combat_effect"] is False, bond["id"])
+            for member, game in zip(bond["members"], bond["games"]):
+                self.assertIn(member, roster_keys[game], bond["id"])
+
+    def test_playful_bonds_are_labelled_and_visible_from_character_lookup(self):
+        playful = next(
+            bond for bond in CROSS_GAME_BONDS
+            if bond["id"] == "cross_tiny_demolition_committee"
+        )
+        self.assertEqual(playful["bond_style"], "playful")
+        self.assertIn(
+            "Tiny Demolition Committee",
+            [bond["name"] for bond in active_character_bonds("HSR Hook")],
+        )
+        self.assertIn(
+            "Klee",
+            next(
+                bond["partner"] for bond in active_character_bonds("HSR Hook")
+                if bond["name"] == "Tiny Demolition Committee"
+            ),
+        )
 
     def test_unknown_characters_keep_the_safe_default_ability(self):
         self.assertEqual(
