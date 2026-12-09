@@ -388,10 +388,14 @@ def _fetch_remote_bytes(url: str) -> bytes | None:
     _REMOTE_IMG_FAIL_CACHE.pop(url, None)
   try:
     req = Request(url, headers={"User-Agent": "ASTRIX-Bot/1.0"})
-    with urlopen(req, timeout=4.0) as resp:
+    with urlopen(req, timeout=1.8) as resp:
       if resp.status == 200:
-        data = resp.read()
-        if data:
+        content_length = resp.headers.get("Content-Length")
+        if content_length and int(content_length) > 6 * 1024 * 1024:
+          _REMOTE_IMG_FAIL_CACHE[url] = time.monotonic()
+          return None
+        data = resp.read(6 * 1024 * 1024 + 1)
+        if data and len(data) <= 6 * 1024 * 1024:
           if len(_REMOTE_IMG_BYTES_CACHE) >= 64:
             _REMOTE_IMG_BYTES_CACHE.clear()
           _REMOTE_IMG_BYTES_CACHE[url] = data
@@ -675,7 +679,7 @@ class PullBannerView(discord.ui.View):
       description: str = "",
       **kwargs,
   ):
-    super().__init__(timeout=14400)
+    super().__init__(timeout=43200)
     self.cog = cog
     self.uid = str(user_id)
     raw_results = (
@@ -1398,7 +1402,7 @@ class MuseumView(discord.ui.View):
   PER_PAGE = 4
 
   def __init__(self, cog, user_id: int, player: dict, display_name: str = "Curator"):
-    super().__init__(timeout=14400)
+    super().__init__(timeout=43200)
     self.cog = cog
     self.uid = str(user_id)
     self.player = player
@@ -1930,7 +1934,7 @@ class InventoryView(discord.ui.View):
   PER_PAGE = 8
 
   def __init__(self, cog, user_id: int, player: dict, display_name: str = "Curator"):
-    super().__init__(timeout=14400)
+    super().__init__(timeout=43200)
     self.cog = cog
     self.uid = str(user_id)
     self.player = player
@@ -2237,7 +2241,7 @@ class InventoryView(discord.ui.View):
 class MuseumShopView(discord.ui.View):
 
   def __init__(self, cog, user_id: int, player: dict):
-    super().__init__(timeout=14400)
+    super().__init__(timeout=43200)
     self.cog = cog
     self.uid = str(user_id)
     self.player = player
@@ -2639,7 +2643,7 @@ class MuseumIndexView(discord.ui.View):
   ]
 
   def __init__(self, cog, user_id: int):
-    super().__init__(timeout=14400)
+    super().__init__(timeout=43200)
     self.cog = cog
     self.uid = str(user_id)
     self.cat_key = "characters"
@@ -3201,7 +3205,7 @@ class AchievementsView(discord.ui.View):
       unlocked_ids: list[str],
       equipped_title: str | None,
   ):
-    super().__init__(timeout=14400)
+    super().__init__(timeout=43200)
     self.uid = str(user_id)
     self.unlocked = set(unlocked_ids or [])
     self.equipped_title = equipped_title
@@ -3358,7 +3362,7 @@ class TeamView(discord.ui.View):
       player: dict,
       display_name: str = "Curator",
   ):
-    super().__init__(timeout=14400)
+    super().__init__(timeout=43200)
     self.cog = cog
     self.uid = str(user_id)
     self.player = player
@@ -3834,7 +3838,7 @@ class TeamView(discord.ui.View):
       if not await self._check_owner(interaction):
         return
       await self._safe_defer(interaction)
-      player = self._refresh_player()
+      player = await asyncio.to_thread(self._refresh_player)
       emb, fls = await self.build_payload_async(player=player)
       await self._apply_message_update(interaction, emb, fls)
 
@@ -4170,7 +4174,7 @@ class UnlockedCollectionView(discord.ui.View):
       unlocked_arms: list[str] | None = None,
       fragments: dict | None = None,
   ):
-    super().__init__(timeout=14400)
+    super().__init__(timeout=43200)
     self.cog = cog
     self.requester_id = str(requester_id)
     self.target_user = target_user
@@ -4197,6 +4201,7 @@ class UnlockedCollectionView(discord.ui.View):
     self.per_page = 6
     self.cursor = 0
     self.show_detail = False
+    self._filtered_cache: dict[tuple, list[dict]] = {}
     self._rebuild_controls()
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
@@ -4226,23 +4231,47 @@ class UnlockedCollectionView(discord.ui.View):
     return sec in ARMAMENT_SECTIONS or "weapon" in sec or "cone" in sec
 
   def get_filtered(self) -> list[dict]:
+    cache_key = (
+        self.type_filter, self.status_filter, self.game_filter,
+        self.sort_order, self.search_query.strip().casefold(),
+    )
+    cached = self._filtered_cache.get(cache_key)
+    if cached is not None:
+      return cached
+
     items = list(self.entries)
     if self.type_filter == "Characters":
       items = [e for e in items if not self._is_armament_entry(e)]
     elif self.type_filter == "Armaments":
       items = [e for e in items if self._is_armament_entry(e)]
 
-    if self.status_filter == "Unlocked":
-      items = [e for e in items if e.get("is_unlocked") or re.sub(r"[^a-z0-9]", "", str(e.get("name") or "").lower()) in self.owned_names]
-    elif self.status_filter == "Missing":
-      items = [e for e in items if not (e.get("is_unlocked") or re.sub(r"[^a-z0-9]", "", str(e.get("name") or "").lower()) in self.owned_names)]
+    if self.status_filter != "All":
+      want_unlocked = self.status_filter == "Unlocked"
+      items = [
+          e for e in items
+          if bool(e.get("is_unlocked") or
+                  re.sub(r"[^a-z0-9]", "", str(e.get("name") or "").lower()) in self.owned_names)
+          == want_unlocked
+      ]
 
     if self.game_filter != "All":
-      items = [e for e in items if str(e.get("game") or "").upper() == self.game_filter.upper()]
-    query = self.search_query.strip().lower()
+      game = self.game_filter.upper()
+      items = [e for e in items if str(e.get("game") or "").upper() == game]
+    query = self.search_query.strip().casefold()
     if query:
-      items = [e for e in items if query in str(e.get("name") or "").lower() or query in str(e.get("subtitle") or "").lower()]
-    return sorted(items, key=lambda e: str(e.get("name") or "").casefold(), reverse=self.sort_order == "za")
+      items = [
+          e for e in items
+          if query in str(e.get("name") or "").casefold()
+          or query in str(e.get("subtitle") or "").casefold()
+      ]
+    result = sorted(
+        items, key=lambda e: str(e.get("name") or "").casefold(),
+        reverse=self.sort_order == "za",
+    )
+    if len(self._filtered_cache) >= 24:
+      self._filtered_cache.clear()
+    self._filtered_cache[cache_key] = result
+    return result
 
   def _resolve_entry_image(self, item: dict) -> tuple[str | None, str | None]:
     name = str(item.get("name") or "").strip()
@@ -4610,7 +4639,7 @@ class CuratorProfileView(discord.ui.View):
   def __init__(self, cog, requester_id: int | str, target_user,
                overview_embed: discord.Embed, entries: list[dict], player: dict,
                overview_image: bytes | None = None, avatar_bytes: bytes | None = None):
-    super().__init__(timeout=14400)
+    super().__init__(timeout=43200)
     self.cog = cog
     self.requester_id = str(requester_id)
     self.target_user = target_user
@@ -4950,7 +4979,7 @@ class MuseumHubView(discord.ui.View):
   ]
 
   def __init__(self, cog, user_id: int | str, display_name: str = "Curator"):
-    super().__init__(timeout=14400)
+    super().__init__(timeout=43200)
     self.cog = cog
     self.uid = str(user_id)
     self.display_name = display_name
@@ -4985,7 +5014,7 @@ class MuseumHubView(discord.ui.View):
         )
       await interaction.response.defer()
       try:
-        data = self.cog._load_saves()
+        data = await asyncio.to_thread(self.cog._load_saves)
         player = self.cog._get_player(self.uid, data)
         destination = interaction.data.get("values", [""])[0]
         target_view, embed, files = None, None, []
