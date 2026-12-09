@@ -429,15 +429,23 @@ def evaluate_slot_loadout(
     buff = {"coin_mult": 0.02, "luck_mult": 0.02, "synergy_flat": 0.01, "extra_drop": 0}
 
   is_signature = bool(fit.get("is_signature"))
+  is_primary_fit = bool(fit.get("is_primary_fit"))
   special_bond = None
-  if is_signature:
+  if is_signature or is_primary_fit:
     from museum.astral_resonance import get_character_profile
     character_profile = get_character_profile(char_slug) or {}
     special_bond = {
         "name": character_profile.get("bond", "Perfect Synchronization"),
         "title": "ASTRAL RESONANCE · SPECIAL BOND",
-        "description": "Character × Signature Weapon",
-        "visual_effect": "A unique signature-link glow frames the character and weapon.",
+        "description": (
+            "Character × Curated Signature"
+            if is_signature else "Character × ASTRIX Primary Fit"
+        ),
+        "visual_effect": (
+            "A unique signature-link glow frames the character and weapon."
+            if is_signature else
+            "A distinct ASTRIX resonance-link glow frames the character and primary-fit weapon."
+        ),
         "effect_type": "collection_visual",
         "resonance_exp": 100,
         "combat_effect": False,
@@ -446,10 +454,14 @@ def evaluate_slot_loadout(
   return {
       "equipped": True,
       "match_type": "signature" if is_signature else (
-          "alt_match" if fit.get("is_alternative") else "compatible"
+          "primary_fit" if is_primary_fit else (
+              "alt_match" if fit.get("is_alternative") else "compatible"
+          )
       ),
-      "label": "Signature (Moderate Gap)" if is_signature else (
-          "Alt / F2P Match" if fit.get("is_alternative") else "Compatible Armament"
+      "label": "Curated Signature" if is_signature else (
+          "ASTRIX Primary Fit" if is_primary_fit else (
+              "Alt / F2P Match" if fit.get("is_alternative") else "Compatible Armament"
+          )
       ),
       "role": fit.get("tier"),
       "weapon_class": fit.get("weapon_class"),
