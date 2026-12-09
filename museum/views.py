@@ -3837,7 +3837,7 @@ class TeamView(discord.ui.View):
     ]
     embed.add_field(
         name="Research-Backed Pairings",
-        value="\\n".join(active_pair_lines) if active_pair_lines else (
+        value="\n".join(active_pair_lines) if active_pair_lines else (
             "No researched pair bonus is active. Individual passives and "
             "equipped Armament bonuses still apply."
         ),
@@ -3851,7 +3851,7 @@ class TeamView(discord.ui.View):
     ]
     embed.add_field(
         name="Cross-Game Astral Bonds · Collection",
-        value="\\n\\n".join(cross_bond_lines) if cross_bond_lines else (
+        value="\n\n".join(cross_bond_lines) if cross_bond_lines else (
             "Mix characters from different universes to discover special "
             "collection Bonds. These are ASTRIX-only visual effects and do "
             "not alter source-game combat stats."
