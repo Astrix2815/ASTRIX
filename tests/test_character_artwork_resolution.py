@@ -76,6 +76,8 @@ class CharacterArtworkResolutionTests(unittest.TestCase):
     url = catalog.resolve_character_art_url("Silver Wolf LV.999", {"game": "HSR"})
     self.assertIsNotNone(url)
     self.assertTrue(url.lower().endswith("/images/hsr/character/sw999.png"))
+    self.assertIn("raw.githubusercontent.com/astrix2815/astrix/", url.lower())
+    self.assertNotIn("chillchill1825-png", url.lower())
     self.assertNotIn("silverwolflv999.png", url.lower())
 
 
