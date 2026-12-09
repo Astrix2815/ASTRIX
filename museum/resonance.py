@@ -275,10 +275,11 @@ def build_recommendation_embed(discord, query: str, pool: dict | None = None):
             )
     bond_lines = []
     for bond in data.get("bonds", []):
-        if bond["type"] == "cross_game_candidate":
+        if bond["type"] in {"cross_game_candidate", "cross_game_catalog"}:
+            style = " · Playful" if bond.get("bond_style") == "playful" else ""
             bond_lines.append(
-                f"**{bond['name']}** · Partner: {bond['partner']}\n"
-                f"{bond['theme']}\n✧ {bond['effect']} · Collection only"
+                f"**{bond['name']}** · Partner: {bond['partner']}{style}\n"
+                f"{bond['theme']}\n✧ {bond['effect']} · ASTRIX collection Bond only"
             )
     if bond_lines:
         embed.add_field(
