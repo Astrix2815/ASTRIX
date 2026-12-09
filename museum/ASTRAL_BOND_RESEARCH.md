@@ -26,8 +26,10 @@ For lore-aware relationship research, Star Rail Ties is a useful unofficial inde
 - **39 curated Bonds:** the first catalog target is approximately one Bond per ten indexed characters. The existing seven were retained and 32 new cross-game entries were added.
 - **Cross-franchise by design:** every curated catalog entry is validated against the canonical roster and joins two different supported games.
 - **No invented canon:** all new cross-universe pairings are labelled as ASTRIX-original Museum discoveries. They do not claim that the characters met in their source stories.
-- **Collection reward only:** curated cross-game Bonds create a name, theme and visual display effect. They do not grant combat stats or economy buffs.
-- **Gameplay synergies stay separate:** the source-backed `PAIR_SYNERGIES` table is the only layer that adds team buffs. Its small ASTRIX reward values are balance decisions, not copied source-game stats, and are capped independently.
+- **Collection + archaeology reward:** curated cross-game Bonds retain their visual identity and grant small Museum perks when both members are on the active team. Perks cover Rare+ discovery luck, Coin yield, Geode discovery chance, bonus Fragment chance and Museum Synergy.
+- **Independent caps:** cross-game Bond perks are capped separately at +10% Coin yield, +12% Luck, +10% Geode chance, +10% bonus Fragment chance and +0.10 Museum Synergy. These are ASTRIX balance values, not copied source-game stats.
+- **No combat yet:** no Bond grants ATK, DEF, HP, Crit, damage, speed or other combat effects. A future combat layer can be added without changing the current archaeology reward pipeline.
+- **Gameplay synergies stay separate:** the source-backed `PAIR_SYNERGIES` table remains distinct from cross-universe Bonds. It continues to apply its own small ASTRIX Museum bonuses with independent caps.
 - **Dynamic discoveries:** compatible shared mechanics may still reveal additional collection-only Bonds for curated character profiles. These are labelled as discovered and remain separate from the 39-entry fixed catalog.
 - **Future game support:** add a game's canonical roster first, then add explicitly reviewed Bond entries using its normalized character names and game code. The matching logic does not assume a fixed list of franchises.
 - **Alias compatibility:** legacy shorthand names are normalized to canonical roster identities so existing saved teams and command inputs keep activating the same Bonds.
