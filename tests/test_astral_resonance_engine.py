@@ -28,14 +28,14 @@ class AstralResonanceEngineTests(unittest.TestCase):
         self.assertEqual(len(CHARACTER_DIRECTORY), 386)
         self.assertEqual(
             stats["verified_by_game"],
-            {"HSR": 94, "GI": 129, "WUWA": 61, "ZZZ": 63, "AE": 28},
+            {"HSR": 94, "GI": 129, "WUWA": 61, "ZZZ": 63, "AE": 36},
         )
 
     def test_current_curated_profiles_are_separate_from_external_build_directory(self):
         stats = get_directory_stats()
         self.assertEqual(stats["curated"], 49)
-        self.assertGreaterEqual(stats["weapon_family_verified"], 375)
-        self.assertGreaterEqual(stats["signature_assigned"], 373)
+        self.assertGreaterEqual(stats["weapon_family_verified"], 383)
+        self.assertGreaterEqual(stats["signature_assigned"], 381)
         self.assertEqual(
             stats["weapon_family_pending"] + stats["weapon_family_verified"],
             stats["total"],
@@ -134,6 +134,9 @@ class AstralResonanceEngineTests(unittest.TestCase):
         self.assertEqual(get_character_profile("WUWA Camellya")["weapon_class"], "Sword")
         self.assertEqual(get_character_profile("ZZZ Miyabi")["weapon_class"], "Anomaly")
         self.assertEqual(get_character_profile("AE Perlica")["weapon_class"], "Arts Unit")
+        self.assertEqual(get_character_profile("AE Kay")["weapon_class"], "Polearm")
+        self.assertEqual(get_character_profile("AE Purrchena")["weapon_class"], "Sword")
+        self.assertEqual(get_character_profile("AE Si")["weapon_class"], "Greatsword")
 
     def test_character_synergy_lookup_shows_cross_game_bond_partner(self):
         bonds = active_character_bonds("Acheron")
