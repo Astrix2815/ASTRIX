@@ -2158,8 +2158,10 @@ class MuseumIndexView(discord.ui.View):
         for name, info in pool.items()
     ]
     if self.cat_key == "characters":
-      return self._merge_auto_characters(base)
-    return base
+      characters = [item for item in base if normalize_section(item.get("section")) == "Characters"]
+      return self._merge_auto_characters(characters)
+    target_section = "Armaments" if self.cat_key == "light_cones" else "Curios"
+    return [item for item in base if normalize_section(item.get("section")) == target_section]
 
   def _available_games(self, base_items: list[dict]) -> list[str]:
     seen = set()
