@@ -9,6 +9,7 @@ from museum.buff_research import (
   get_active_pair_synergies,
   get_active_cross_game_bonds,
 )
+from museum.astral_resonance import evaluate_weapon as _evaluate_astral_weapon
 
 try:
   from PIL import Image, ImageDraw, ImageFont
@@ -466,19 +467,14 @@ def get_character_ability(slug: str) -> dict:
 def evaluate_slot_loadout(
     char_slug: str, armament_name: str | None = None
 ) -> dict:
-  c_slug = _character_key(char_slug)
-  w_slug = _norm_slug(armament_name)
-  role, sig_gap, sig_list = CHAR_ARMAMENT_PROFILES.get(
-      c_slug, ("dps", "moderate", [])
-  )
-
-  if not w_slug:
+  """Evaluate a weapon using ASTRIX's own compatibility and scoring rules."""
+  if not armament_name:
     return {
         "equipped": False,
         "match_type": "none",
         "label": "No Armament",
-        "role": role,
-        "sig_gap": sig_gap,
+        "weapon_score": None,
+        "special_bond": None,
         "buff": {
             "coin_mult": 0.0,
             "luck_mult": 0.0,
@@ -487,87 +483,66 @@ def evaluate_slot_loadout(
         },
     }
 
-  norm_sigs = [_norm_slug(w) for w in sig_list if w]
-  is_primary_bis = bool(norm_sigs and w_slug == norm_sigs[0])
-  is_alt_bis = bool(w_slug in norm_sigs[1:])
-
-  if is_primary_bis:
-    if role == "dps" and sig_gap == "high":
-      buff = {
-          "coin_mult": 0.15,
-          "luck_mult": 0.12,
-          "synergy_flat": 0.08,
-          "extra_drop": 1,
-      }
-      match_type, label = "bis_high", "BIS Signature (High Impact)"
-    elif role == "support" or sig_gap == "low":
-      buff = {
-          "coin_mult": 0.05,
-          "luck_mult": 0.05,
-          "synergy_flat": 0.08,
-          "extra_drop": 0,
-      }
-      match_type, label = "bis_low", "Signature (Low Gap)"
-    else:
-      buff = {
-          "coin_mult": 0.09,
-          "luck_mult": 0.08,
-          "synergy_flat": 0.05,
-          "extra_drop": 0,
-      }
-      match_type, label = "bis_moderate", "Signature (Moderate Gap)"
-  elif is_alt_bis:
-    buff = {
-        "coin_mult": 0.04,
-        "luck_mult": 0.04,
-        "synergy_flat": 0.02,
-        "extra_drop": 0,
+  fit = _evaluate_astral_weapon(char_slug, armament_name)
+  if not fit.get("compatible"):
+    status = fit.get("status", "weapon_type_unverified")
+    label = (
+        "Incompatible Weapon"
+        if status == "incompatible"
+        else "Compatibility Unverified"
+    )
+    return {
+        "equipped": True,
+        "match_type": status,
+        "label": label,
+        "weapon_score": None,
+        "compatibility": fit,
+        "special_bond": None,
+        "buff": {
+            "coin_mult": 0.0,
+            "luck_mult": 0.0,
+            "synergy_flat": 0.0,
+            "extra_drop": 0,
+        },
     }
-    match_type, label = "alt_match", "Alt / F2P Match"
+
+  score = int(fit.get("score", 0))
+  if score >= 92:
+    buff = {"coin_mult": 0.08, "luck_mult": 0.06, "synergy_flat": 0.05, "extra_drop": 0}
+  elif score >= 85:
+    buff = {"coin_mult": 0.06, "luck_mult": 0.04, "synergy_flat": 0.03, "extra_drop": 0}
+  elif score >= 75:
+    buff = {"coin_mult": 0.04, "luck_mult": 0.03, "synergy_flat": 0.02, "extra_drop": 0}
   else:
-    buff = {
-        "coin_mult": 0.02,
-        "luck_mult": 0.02,
-        "synergy_flat": 0.0,
-        "extra_drop": 0,
-    }
-    match_type, label = "off_meta", "Off-Set Armament"
+    buff = {"coin_mult": 0.02, "luck_mult": 0.02, "synergy_flat": 0.01, "extra_drop": 0}
 
-  standout = OVERPERFORMING_ARMAMENTS.get(w_slug)
-  if standout and is_primary_bis:
-    buff = {
-        "coin_mult": max(
-            buff["coin_mult"], float(standout.get("coin_mult", 0.0))
-        ),
-        "luck_mult": max(
-            buff["luck_mult"], float(standout.get("luck_mult", 0.0))
-        ),
-        "synergy_flat": max(
-            buff["synergy_flat"], float(standout.get("synergy_flat", 0.0))
-        ),
-        "extra_drop": max(
-            buff["extra_drop"], int(standout.get("extra_drop", 0))
-        ),
-    }
-    match_type = "overperforming"
-    label = str(standout.get("label", "Overperforming Signature"))
-
+  is_signature = bool(fit.get("is_signature"))
   special_bond = None
-  if is_primary_bis:
+  if is_signature:
+    from museum.astral_resonance import get_character_profile
+    character_profile = get_character_profile(char_slug) or {}
     special_bond = {
-        "name": "Perfect Synchronization",
+        "name": character_profile.get("bond", "Perfect Synchronization"),
         "title": "ASTRAL RESONANCE · SPECIAL BOND",
-        "description": "Character × Signature Armament",
-        "visual_effect": "A signature-link glow frames the character and weapon.",
+        "description": "Character × Signature Weapon",
+        "visual_effect": "A unique signature-link glow frames the character and weapon.",
         "effect_type": "collection_visual",
+        "resonance_exp": 100,
+        "combat_effect": False,
     }
 
   return {
       "equipped": True,
-      "match_type": match_type,
-      "label": label,
-      "role": role,
-      "sig_gap": sig_gap,
+      "match_type": "signature" if is_signature else (
+          "alt_match" if fit.get("is_alternative") else "compatible"
+      ),
+      "label": "Signature (Moderate Gap)" if is_signature else (
+          "Alt / F2P Match" if fit.get("is_alternative") else "Compatible Armament"
+      ),
+      "role": fit.get("tier"),
+      "weapon_class": fit.get("weapon_class"),
+      "weapon_score": score,
+      "reason": fit.get("reason"),
       "special_bond": special_bond,
       "buff": buff,
   }
