@@ -3696,7 +3696,7 @@ class MuseumGame(commands.Cog):
   @commands.hybrid_command(
       name="build",
       aliases=["characterbuild"],
-      description="View a character's recommended armament and Curios",
+      description="Search multi-source build guides and ASTRIX pairings for any indexed character",
   )
   async def build_cmd(self, ctx: commands.Context, *, character: str = ""):
     if not character.strip():
