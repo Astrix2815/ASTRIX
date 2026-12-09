@@ -3836,7 +3836,12 @@ class MuseumGame(commands.Cog):
       return await ctx.send("Usage: `a synergy <character>`.")
     data = get_recommendations(character)
     if not data:
-      return await ctx.send(f"❌ Character **{character}** is not in the curated roster yet.")
+      from museum.resonance import character_matches
+      matches = character_matches(character)
+      hint = ", ".join(matches[:8]) if matches else "Try a shorter name or add a game prefix."
+      return await ctx.send(
+          f"❌ I couldn't identify **{character}**. Suggestions: {hint}"
+      )
     embed = build_recommendation_embed(discord, character, self.artifact_pool)
     embed.title = f"✧ {data['name']} — Astral Resonance"
     if data.get("curated"):
