@@ -8,6 +8,7 @@ from museum.astral_resonance import (
     get_directory_stats,
     rank_compatible_weapons,
     recommend_from_inventory,
+    claim_signature_bond,
 )
 from museum.abilities import evaluate_slot_loadout
 
@@ -25,7 +26,7 @@ class AstralResonanceEngineTests(unittest.TestCase):
     def test_current_curated_profiles_are_separate_from_external_build_directory(self):
         stats = get_directory_stats()
         self.assertEqual(stats["curated"], 49)
-        self.assertGreaterEqual(stats["weapon_family_verified"], 86)
+        self.assertGreaterEqual(stats["weapon_family_verified"], 220)
         self.assertEqual(
             stats["weapon_family_pending"] + stats["weapon_family_verified"],
             stats["total"],
@@ -91,11 +92,37 @@ class AstralResonanceEngineTests(unittest.TestCase):
         self.assertFalse(result["special_bond"]["combat_effect"])
         self.assertEqual(result["special_bond"]["resonance_exp"], 100)
 
+    def test_endfield_laevatain_uses_sword_and_rejects_greatsword(self):
+        profile = get_character_profile("AE Laevatain")
+        self.assertEqual(profile["weapon_class"], "Sword")
+        self.assertEqual(profile["signature"], "Forgeborn Scathe")
+        self.assertTrue(evaluate_weapon("Laevatain", "Forgeborn Scathe")["compatible"])
+        self.assertEqual(
+            evaluate_weapon("Laevatain", "Khravengger")["status"],
+            "incompatible",
+        )
+
+    def test_cross_game_weapon_family_indices_cover_multiple_rosters(self):
+        self.assertEqual(get_character_profile("GI Aino")["weapon_class"], "Claymore")
+        self.assertEqual(get_character_profile("WUWA Camellya")["weapon_class"], "Sword")
+        self.assertEqual(get_character_profile("ZZZ Miyabi")["weapon_class"], "Anomaly")
+        self.assertEqual(get_character_profile("AE Perlica")["weapon_class"], "Arts Unit")
+
+    def test_signature_resonance_exp_is_awarded_once(self):
+        player = {"resonance_exp": 0, "resonance_bonds": []}
+        first = claim_signature_bond(player, "Acheron", "Along the Passing Shore")
+        second = claim_signature_bond(player, "Acheron", "Along the Passing Shore")
+        self.assertTrue(first["awarded"])
+        self.assertEqual(first["amount"], 100)
+        self.assertFalse(second["awarded"])
+        self.assertEqual(player["resonance_exp"], 100)
+        self.assertEqual(len(player["resonance_bonds"]), 1)
+
     def test_unverified_character_has_no_guessed_weapon_suggestions(self):
-        profile = get_character_profile("Aino")
+        profile = get_character_profile("GI Dori")
         self.assertIsNotNone(profile)
         self.assertIsNone(profile.get("weapon_class"))
-        self.assertEqual(rank_compatible_weapons("Aino"), [])
+        self.assertEqual(rank_compatible_weapons("GI Dori"), [])
 
 
 if __name__ == "__main__":
