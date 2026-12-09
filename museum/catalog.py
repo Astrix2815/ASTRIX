@@ -33,6 +33,15 @@ ARTWORK_SLUG_ALIASES = {
     "mblade": "mblade",
 }
 
+# Curated database labels that intentionally differ from the artwork filename.
+# Values point to real stems already present in the repository.
+ARTWORK_NAME_ALIASES = {
+    "ashveilssignaturelightcone": "Ashveil - The Finale of a Lie",
+    "gateofbabylon": "Gilgamesh - I Am As You Behold",
+    "adminoverflowoverride": "Silver Wolf LV.999 - Welcome to the Cosmic City",
+    "tidebreakerwager": "Aventurine • Waveflair - Summer Rides the Surf",
+}
+
 GAME_BY_SLUG = {
     "furina": "GI",
     "neuvillette": "GI",
@@ -2008,7 +2017,7 @@ WEAPON_DESCRIPTIONS = {
     ),
 }
 
-_IMG_INDEX_CACHE: tuple[tuple[str, float], dict[tuple[str, str], str]] | None = (
+_IMG_INDEX_CACHE: tuple[tuple[str, ...], dict[tuple[str, str], str]] | None = (
     None
 )
 _REGISTRY_CACHE: (
@@ -2025,11 +2034,34 @@ def _images_root_dir() -> str:
   return root_images
 
 
-def _images_dir_signature(base_images: str) -> tuple[str, float]:
-  try:
-    return (base_images, os.path.getmtime(base_images))
-  except Exception:
-    return (base_images, 0.0)
+def _image_search_roots(base_images: str | None = None) -> list[tuple[str, str | None]]:
+  """Return current image roots, including legacy game-level asset folders."""
+  root_images = base_images or _images_root_dir()
+  roots: list[tuple[str, str | None]] = []
+  if os.path.isdir(root_images):
+    roots.append((root_images, None))
+  project_root = _project_root()
+  for game in SUPPORTED_GAMES:
+    legacy_root = os.path.join(project_root, game.lower())
+    if os.path.isdir(legacy_root):
+      roots.append((legacy_root, game.upper()))
+  return roots
+
+
+def _images_dir_signature(base_images: str) -> tuple[str, ...]:
+  """Invalidate the shared image map when files are added to any asset folder."""
+  signature: list[str] = []
+  for root, _ in _image_search_roots(base_images):
+    for current, dirs, _files in os.walk(root):
+      dirs.sort()
+      try:
+        stat = os.stat(current)
+        signature.append(
+            f"{current}|{stat.st_mtime_ns}|{len(dirs)}"
+        )
+      except OSError:
+        signature.append(f"{current}|missing")
+  return tuple(signature)
 
 
 def norm_key(text: str) -> str:
@@ -2058,6 +2090,8 @@ def normalize_section(raw_section: str) -> str:
       "artifacts",
       "artifact",
       "relic sets",
+      "relics & curios",
+      "curios & relics",
   }:
     return "Curios"
   if sec in {"geodes", "geode"}:
@@ -2269,8 +2303,13 @@ def resolve_character_art_url(
 def resolve_index_image_url(
     item: dict, cat_key: str = "characters", cog=None
 ) -> str | None:
-  if item.get("image_url"):
-    return item["image_url"]
+  """Return a verified local-art URL or a supplied URL; never guess filenames."""
+  if not isinstance(item, dict):
+    return None
+
+  name = str(item.get("name") or "").strip()
+  if not name:
+    return None
 
   raw_base = (getattr(cog, "github_raw", "") or "").strip().rstrip("/")
   if not raw_base:
@@ -2278,13 +2317,14 @@ def resolve_index_image_url(
         f"https://raw.githubusercontent.com/{GITHUB_OWNER_REPO}/{GITHUB_BRANCH}"
     )
 
-  name = (item.get("name") or "").strip()
-  if not name:
-    return None
-
-  game = (item.get("game") or "hsr").strip().lower()
-  sec = normalize_section(item.get("section") or "")
-  local_path = item.get("local_image")
+  info = dict(item)
+  if not info.get("section"):
+    info["section"] = (
+        "Armaments" if cat_key in {"armaments", "light_cones"}
+        else "Curios" if cat_key in {"relics", "curios"}
+        else "Characters"
+    )
+  local_path = find_local_artwork(name, info)
   if isinstance(local_path, str) and os.path.isfile(local_path):
     try:
       relative_path = os.path.relpath(local_path, _project_root()).replace(os.sep, "/")
@@ -2293,17 +2333,10 @@ def resolve_index_image_url(
     except (OSError, ValueError):
       pass
 
-  is_armament = (
-      sec == "Armaments"
-      or cat_key == "armaments"
-      or sec.lower() in {"weapons", "light cones", "lightcones", "w-engines", "wengines"}
-  )
-  if is_armament:
-    folder = "images/hsr/lightcone" if game == "hsr" else f"images/{game}/weapon"
-  else:
-    folder = f"images/{game}/character"
-  slug = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
-  return f"{raw_base}/{folder}/{quote(slug + '.png')}"
+  image_url = item.get("image_url")
+  if isinstance(image_url, str) and image_url.startswith(("http://", "https://")):
+    return image_url
+  return None
 
 
 def filter_catalog_items(
@@ -2384,6 +2417,7 @@ def filter_catalog_items(
 
 
 def build_image_index() -> dict[tuple[str, str], str]:
+  """Index images by game, category and normalized filename."""
   global _IMG_INDEX_CACHE
   base_images = _images_root_dir()
   sig = _images_dir_signature(base_images)
@@ -2391,32 +2425,41 @@ def build_image_index() -> dict[tuple[str, str], str]:
     return _IMG_INDEX_CACHE[1]
 
   img_map: dict[tuple[str, str], str] = {}
-  if not os.path.exists(base_images):
-    _IMG_INDEX_CACHE = (sig, img_map)
-    return img_map
+  for root_base, legacy_game in _image_search_roots(base_images):
+    for root, dirs, files in os.walk(root_base):
+      dirs.sort()
+      rel = os.path.relpath(root, root_base)
+      rel_parts = [] if rel == "." else rel.split(os.sep)
+      if legacy_game:
+        game_code = legacy_game
+        sub_folder = rel_parts[0].lower() if rel_parts else ""
+      else:
+        game_code = (
+            rel_parts[0].upper()
+            if rel_parts
+            else "HSR"
+        )
+        sub_folder = rel_parts[1].lower() if len(rel_parts) > 1 else ""
 
-  for root, _, files in os.walk(base_images):
-    rel = os.path.relpath(root, base_images)
-    parts = rel.split(os.sep)
-    game_code = parts[0].upper() if parts and parts[0] != "." else "HSR"
-    sub_folder = parts[1].lower() if len(parts) > 1 else ""
+      for fname in sorted(files, key=str.casefold):
+        if fname.startswith(".") or not fname.lower().endswith(
+            SUPPORTED_IMAGE_EXTS
+        ):
+          continue
+        full_path = os.path.join(root, fname)
+        stem = os.path.splitext(fname)[0]
+        clean_stem = re.split(r"\s*[·•|]\s*", stem)[0].strip()
+        norm_full = norm_key(stem)
+        norm_clean = norm_key(clean_stem)
+        if not norm_full:
+          continue
 
-    for fname in files:
-      if fname.startswith(".") or not fname.lower().endswith(
-          SUPPORTED_IMAGE_EXTS
-      ):
-        continue
-      full_path = os.path.join(root, fname)
-      stem = os.path.splitext(fname)[0]
-      clean_stem = re.split(r"\s*[·•|]\s*", stem)[0].strip()
-      norm_full = norm_key(stem)
-      norm_clean = norm_key(clean_stem)
-
-      img_map[(game_code, norm_clean)] = full_path
-      img_map[(game_code, norm_full)] = full_path
-      if sub_folder:
-        img_map[(f"{game_code}:{sub_folder}", norm_clean)] = full_path
-        img_map[(f"{game_code}:{sub_folder}", norm_full)] = full_path
+        # Keep first deterministic match for duplicate names.
+        img_map.setdefault((game_code, norm_clean), full_path)
+        img_map.setdefault((game_code, norm_full), full_path)
+        if sub_folder:
+          img_map.setdefault((f"{game_code}:{sub_folder}", norm_clean), full_path)
+          img_map.setdefault((f"{game_code}:{sub_folder}", norm_full), full_path)
 
   _IMG_INDEX_CACHE = (sig, img_map)
   return img_map
@@ -2425,25 +2468,88 @@ def build_image_index() -> dict[tuple[str, str], str]:
 def find_local_image(
     img_map: dict, game_code: str, item_name: str, folder_hint: str = ""
 ) -> str | None:
-  g = game_code.upper()
+  """Find a local asset by exact normalized name, then safe deterministic aliases."""
+  g = str(game_code or "HSR").upper()
   norm = norm_key(item_name)
-  candidates = [norm] if norm else []
-  if norm in SLUG_ALIASES and SLUG_ALIASES[norm] not in candidates:
-    candidates.append(SLUG_ALIASES[norm])
-  for alias_k, alias_v in SLUG_ALIASES.items():
-    if alias_v == norm and alias_k not in candidates:
-      candidates.insert(0, alias_k)
+  if not norm:
+    return None
 
-  for cand in candidates:
-    if folder_hint and (f"{g}:{folder_hint}", cand) in img_map:
-      return img_map[(f"{g}:{folder_hint}", cand)]
-    if (g, cand) in img_map:
-      return img_map[(g, cand)]
-  for cand in candidates:
-    for (k_game, k_norm), path in img_map.items():
-      if k_game.startswith(g) and cand and (cand in k_norm or k_norm in cand):
-        return path
+  candidates: list[str] = []
+
+  def add_candidate(value: str) -> None:
+    value = norm_key(value)
+    if value and value not in candidates:
+      candidates.append(value)
+
+  # Curated alternate labels must be tried before fuzzy matching.
+  add_candidate(ARTWORK_NAME_ALIASES.get(norm, ""))
+  add_candidate(norm)
+  add_candidate(ARTWORK_SLUG_ALIASES.get(norm, ""))
+  add_candidate(SLUG_ALIASES.get(norm, ""))
+  for alias_key, alias_value in SLUG_ALIASES.items():
+    if norm_key(alias_value) == norm:
+      add_candidate(alias_key)
+
+  preferred_keys = []
+  if folder_hint:
+    preferred_keys.append(f"{g}:{folder_hint.lower()}")
+  preferred_keys.append(g)
+  for candidate in candidates:
+    for key in preferred_keys:
+      found = img_map.get((key, candidate))
+      if found and os.path.isfile(found):
+        return found
+
+  # Some assets include the owner and/or game in the filename:
+  # e.g. "Robin • Summeretto - Rise and Sing · Honkai Star Rail.webp".
+  # Match the requested title as a sufficiently specific substring.
+  search_keys = [f"{g}:{folder_hint.lower()}"] if folder_hint else []
+  search_keys.append(g)
+  scored: list[tuple[int, int, str]] = []
+  for candidate in candidates:
+    if len(candidate) < 6:
+      continue
+    for key in search_keys:
+      for (indexed_game, indexed_name), path in img_map.items():
+        if indexed_game != key or candidate not in indexed_name:
+          continue
+        scored.append((-len(candidate), len(indexed_name), path))
+  for _, _, path in sorted(set(scored)):
+    if os.path.isfile(path):
+      return path
   return None
+
+
+def find_local_artwork(name: str, info: dict | None = None) -> str | None:
+  """Resolve local Character, Armament or Curio artwork using its game/category."""
+  record = info if isinstance(info, dict) else {}
+  local_path = record.get("local_image")
+  if isinstance(local_path, str) and os.path.isfile(local_path):
+    return local_path
+
+  section = normalize_section(str(record.get("section") or "Characters"))
+  game = str(record.get("game") or "HSR").strip().upper() or "HSR"
+  if section == "Characters":
+    return find_local_character_art(name, {**record, "game": game})
+
+  img_map = build_image_index()
+  if section == "Armaments":
+    hints = (
+        ("lightcone", "lightcones", "weapon", "weapons", "w-engine", "wengines", "armaments")
+        if game == "HSR"
+        else ("weapon", "weapons", "w-engine", "wengines", "armaments", "lightcone")
+    )
+  elif section == "Curios":
+    hints = ("relic", "relics", "curio", "curios", "artifact", "artifacts")
+  else:
+    hints = ("character", "weapon", "lightcone", "relic")
+
+  for hint in hints:
+    found = find_local_image(img_map, game, name, folder_hint=hint)
+    if found and os.path.isfile(found):
+      return found
+  found = find_local_image(img_map, game, name)
+  return found if found and os.path.isfile(found) else None
 
 
 def get_weapon_desc(

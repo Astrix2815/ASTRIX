@@ -23,7 +23,9 @@ from museum.catalog import (
     get_canonical_character_rarity,
     find_local_character_art,
     find_character_art,
+    find_local_artwork,
     resolve_character_art_url,
+    resolve_index_image_url,
 )
 from PIL import Image, ImageDraw, ImageOps
 from museum import ui_assets as _ui
@@ -572,10 +574,14 @@ def _scan_local_image_entries(
 
 if "_find_image_file_by_stems" not in globals():
 
-  def _find_image_file_by_stems(name: str, game: str = "HSR") -> str | None:
-    # Use the catalog's shared alias/variant resolver before legacy stem scanning.
+  def _find_image_file_by_stems(
+      name: str, game: str = "HSR", section: str = "Characters"
+  ) -> str | None:
+    # Use the shared category-aware resolver before legacy character scanning.
     try:
-      catalog_match = find_local_character_art(name, {"game": game})
+      catalog_match = find_local_artwork(
+          name, {"game": game, "section": section}
+      )
       if catalog_match and os.path.isfile(catalog_match):
         return catalog_match
     except Exception:
@@ -813,16 +819,6 @@ class PullBannerView(discord.ui.View):
 
   def _normalized_entries(self) -> list[dict]:
     pool = getattr(self.cog, "artifact_pool", {}) or {} if self.cog else {}
-    raw_base = (
-        (getattr(self.cog, "github_raw", "") or "").strip().rstrip("/")
-        if self.cog
-        else ""
-    )
-    if not raw_base:
-      raw_base = (
-          f"https://raw.githubusercontent.com/{GITHUB_OWNER_REPO}/{GITHUB_BRANCH}"
-      )
-
     out = []
     for entry in self.results:
       if isinstance(entry, str):
@@ -839,28 +835,21 @@ class PullBannerView(discord.ui.View):
         continue
 
       game = str(info.get("game") or "HSR")
-      sec = str(info.get("section") or "").lower()
-      loc = info.get("local_image") or _find_image_file_by_stems(name, game)
-      img_url = info.get("image_url")
-      if not img_url and loc and os.path.isfile(loc):
-        try:
-          project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-          relative_path = os.path.relpath(loc, project_root).replace(os.sep, "/")
-          if not relative_path.startswith("../") and relative_path != "..":
-            img_url = f"{raw_base}/{quote(relative_path, safe='/')}"
-        except (OSError, ValueError):
-          pass
-      if not img_url and name:
-        slug = re.sub(r"[^a-z0-9]", "", name.lower())
-        is_armament = any(token in sec for token in (
-            "cone", "weapon", "armament", "w-engine", "wengine", "lightcone"
-        ))
-        folder = (
-            "images/hsr/lightcone" if game.lower() == "hsr" and is_armament
-            else f"images/{game.lower()}/weapon" if is_armament
-            else f"images/{game.lower()}/character"
-        )
-        img_url = f"{raw_base}/{folder}/{quote(f'{slug}.png')}"
+      section = str(info.get("section") or "Characters")
+      loc = info.get("local_image") or find_local_artwork(
+          name, {**info, "game": game, "section": section}
+      )
+      img_url = resolve_index_image_url(
+          {**info, "name": name, "game": game, "section": section, "local_image": loc},
+          cat_key=(
+              "armaments"
+              if any(token in section.casefold() for token in (
+                  "armament", "weapon", "cone", "w-engine", "wengine", "lightcone"
+              ))
+              else "characters"
+          ),
+          cog=self.cog,
+      )
 
       rarity = assign_auto_tier(
           f"{game.lower()}_{re.sub(r'[^a-z0-9]', '', name.lower())}",
@@ -1487,7 +1476,7 @@ class MuseumView(discord.ui.View):
     def resolve_art(name: str, info: dict) -> str | None:
       path = info.get("local_image")
       if not (path and os.path.isfile(path)):
-        path = _find_image_file_by_stems(name, str(info.get("game") or "HSR"))
+        path = find_local_artwork(name, info)
       return path if path and os.path.isfile(path) else None
     image = _stitch_renderers.render_museum_gallery(
         render_player, names, page, max_slots, synergy, pool, resolve_art)
@@ -2448,51 +2437,21 @@ class MuseumIndexView(discord.ui.View):
     self._rebuild_controls()
 
   def _resolve_image_url(self, item: dict) -> str | None:
-    if item.get("image_url"):
-      return item["image_url"]
-
-    name = (item.get("name") or "").strip()
+    name = str(item.get("name") or "").strip()
     if not name:
       return None
-
-    game = (item.get("game") or "hsr").strip().lower()
-    sec = (item.get("section") or "").strip().lower()
-    key = (name.lower(), game, sec, self.cat_key)
-    if key in self._url_cache:
-      return self._url_cache[key]
-
-    raw_base = (getattr(self.cog, "github_raw", "") or "").strip().rstrip("/")
-    if not raw_base:
-      raw_base = (
-          f"https://raw.githubusercontent.com/{GITHUB_OWNER_REPO}/{GITHUB_BRANCH}"
+    game = str(item.get("game") or "HSR").strip().upper()
+    section = str(item.get("section") or (
+        "Armaments" if self.cat_key == "light_cones" else
+        "Curios" if self.cat_key == "relics" else "Characters"
+    ))
+    key = (name.casefold(), game, section.casefold(), self.cat_key)
+    if key not in self._url_cache:
+      resolved_item = {**item, "name": name, "game": game, "section": section}
+      self._url_cache[key] = resolve_index_image_url(
+          resolved_item, cat_key=self.cat_key, cog=self.cog
       )
-
-    local_path = item.get("local_image")
-    if isinstance(local_path, str) and os.path.isfile(local_path):
-      try:
-        project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        relative_path = os.path.relpath(local_path, project_root).replace(os.sep, "/")
-        if not relative_path.startswith("../") and relative_path != "..":
-          url = f"{raw_base}/{quote(relative_path, safe='/')}"
-          self._url_cache[key] = url
-          return url
-      except (OSError, ValueError):
-        pass
-
-    slug = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
-    is_armament = (
-        any(token in sec for token in ("cone", "weapon", "armament", "w-engine", "wengines", "lightcone"))
-        or self.cat_key in {"armaments", "light_cones"}
-    )
-    if is_armament:
-      folder = "images/hsr/lightcone" if game == "hsr" else f"images/{game}/weapon"
-    else:
-      folder = f"images/{game}/character"
-
-    fname = quote(f"{slug}.png")
-    url = f"{raw_base}/{folder}/{fname}"
-    self._url_cache[key] = url
-    return url
+    return self._url_cache[key]
 
   def _format_section_label(self, raw_section: str | None) -> str:
     sec_low = (raw_section or "").strip().lower()
@@ -2913,10 +2872,13 @@ class MuseumIndexView(discord.ui.View):
     return True
 
   def _resolve_index_art(self, item: dict) -> str | None:
-    path = item.get("local_image")
-    if not (path and os.path.isfile(path)):
-      path = _find_image_file_by_stems(str(item.get("name") or ""),
-                                       str(item.get("game") or "HSR"))
+    path = find_local_artwork(
+        str(item.get("name") or ""),
+        {**item, "section": item.get("section") or (
+            "Armaments" if self.cat_key == "light_cones" else
+            "Curios" if self.cat_key == "relics" else "Characters"
+        )},
+    )
     return path if path and os.path.isfile(path) else None
 
   def _build_index_grid(self, chunk: list[dict]) -> discord.File | None:
@@ -3842,33 +3804,21 @@ class UnlockedCollectionView(discord.ui.View):
     return items
 
   def _resolve_entry_image(self, item: dict) -> tuple[str | None, str | None]:
-    loc = item.get("local_image")
-    if loc and os.path.isfile(loc):
-      return loc, None
     name = str(item.get("name") or "").strip()
-    game = str(item.get("game") or "HSR").strip()
-    found = _find_image_file_by_stems(name, game)
-    if found and os.path.isfile(found):
-      return found, None
-
-    url = item.get("image_url")
-    if not url and name:
-      raw_base = (
-          (getattr(self.cog, "github_raw", "") or "").strip().rstrip("/")
-          if self.cog
-          else ""
-      )
-      if not raw_base:
-        raw_base = (
-            f"https://raw.githubusercontent.com/{GITHUB_OWNER_REPO}/{GITHUB_BRANCH}"
-        )
-      slug = re.sub(r"[^a-z0-9]", "", name.lower())
-      folder = (
-          "images/hsr/lightcone"
-          if (game.lower() == "hsr" and self._is_armament_entry(item))
-          else f"images/{game.lower()}/character"
-      )
-      url = f"{raw_base}/{folder}/{quote(f'{slug}.png')}"
+    if not name:
+      return None, None
+    section = str(item.get("section") or (
+        "Armaments" if self._is_armament_entry(item) else "Characters"
+    ))
+    info = {**item, "section": section}
+    local_path = find_local_artwork(name, info)
+    if local_path and os.path.isfile(local_path):
+      return local_path, None
+    url = resolve_index_image_url(
+        info,
+        cat_key="armaments" if self._is_armament_entry(item) else "characters",
+        cog=self.cog,
+    )
     return None, url
 
   def _rebuild_controls(self):
@@ -4251,7 +4201,7 @@ class CuratorProfileView(discord.ui.View):
         total=max(1, len(pool)),
         achievement_total=len(ACHIEVEMENTS),
         shard_key=shard_key,
-        find_image=lambda name, info: _find_image_file_by_stems(name, str(info.get("game") or "HSR")),
+        find_image=lambda name, info: find_local_artwork(name, info),
         tab=tab,
         image_loader=_open_entry_art,
     )
