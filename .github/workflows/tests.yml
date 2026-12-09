@@ -21,6 +21,8 @@ jobs:
             bot.py
             museum
             tests
+            tools
+            assets
             requirements.txt
           sparse-checkout-cone-mode: true
       - name: Set up Python
@@ -32,6 +34,6 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
       - name: Compile Python modules
-        run: python -m compileall -q bot.py museum tests
+        run: python -m compileall -q bot.py museum tests tools
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
