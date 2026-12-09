@@ -3773,19 +3773,36 @@ class MuseumGame(commands.Cog):
     if not equipped:
       return await ctx.send("Your loadout is empty. Use `a equipweapon <character> | <armament>`.")
     from museum.resonance import get_recommendations
+    from museum.astral_resonance import evaluate_weapon
     lines = []
     for character, armament in equipped.items():
       rec = get_recommendations(character)
-      is_signature = bool(rec and rec.get("signature") and
-                          _norm_slug(rec["signature"]) == _norm_slug(armament))
-      status = "✦ Special Bond" if is_signature else "Equipped"
-      lines.append(f"**{character}** → {armament} · {status}")
+      signature = rec.get("signature") if rec else None
+      signature_name = signature.get("name") if isinstance(signature, dict) else signature
+      is_signature = bool(
+          signature_name and _norm_slug(signature_name) == _norm_slug(armament)
+      )
+      fit = evaluate_weapon(character, armament)
+      score = f" · {fit['score']}/100" if fit.get("compatible") else ""
+      status = (
+          f"✦ **{(rec or {}).get('bond', 'Perfect Synchronization')}**"
+          if is_signature else ("◈ Strong Alternative" if fit.get("is_alternative") else "Equipped")
+      )
+      lines.append(f"**{character}** → {armament}{score} · {status}")
     embed = discord.Embed(
         title="⚔️ Your Armament Loadout",
         description="\n".join(lines),
         color=discord.Color.from_rgb(155, 123, 255),
     )
-    embed.set_footer(text="Special Bond is a collection milestone; it grants no invented combat stats.")
+    embed.add_field(
+        name="Astral Resonance Progress",
+        value=(
+            f"**{int(player.get('resonance_exp') or 0)} EXP** · "
+            f"**{len(player.get('resonance_bonds') or [])}** Signature Bonds claimed"
+        ),
+        inline=False,
+    )
+    embed.set_footer(text="Signature Bonds grant collection Resonance EXP once; they do not force combat loadouts.")
     await ctx.send(embed=embed)
 
   @commands.hybrid_command(
