@@ -1224,6 +1224,15 @@ class HelpMenuView(discord.ui.View):
           ),
           inline=False,
       )
+      embed.add_field(
+          name="07  /  Interactive Control Center",
+          value=(
+              "`a menu` — Open the live navigation hub for Profile, Index, "
+              "Collection, Summon, Museum, Shop, Team and Achievements. "
+              "You can also press **Open Interactive Hub** below."
+          ),
+          inline=False,
+      )
       embed.set_footer(text="ASTRIX • Explore → Excavate → Restore → Curate → Strengthen")
       return embed
 
@@ -1260,7 +1269,9 @@ class HelpMenuView(discord.ui.View):
         description=(
             "Welcome to the **Multiverse Museum**. Choose a guide below to get started, "
             "learn the collection loop or send feedback.\n\n"
-            "**New Curator?** Start with `a start`, then claim your daily reward with `a daily`."
+            "**New Curator?** Start with `a start`, then claim your daily reward with `a daily`. "
+            "Press **Open Interactive Hub** to launch the live Profile, Index, Collection, "
+            "Summon, Museum, Shop, Team and Achievements panels."
         ),
         color=discord.Color.from_rgb(155, 123, 255),
     )
@@ -1305,6 +1316,32 @@ class HelpMenuView(discord.ui.View):
     self.mode = "suggestions"
     self._sync_controls()
     await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+  @discord.ui.button(label="Open Interactive Hub", style=discord.ButtonStyle.primary, row=1, custom_id="astrix_help_hub")
+  async def btn_hub(self, interaction: discord.Interaction, button: discord.ui.Button):
+    if not await self._check_owner(interaction):
+      return
+    cog = bot.get_cog("MuseumGame")
+    if cog is None:
+      return await interaction.response.send_message(
+          "The Museum systems are still loading. Please try again in a moment.",
+          ephemeral=True,
+      )
+    try:
+      from museum.views import MuseumHubView
+      data = cog._load_saves()
+      player = cog._get_player(self.uid, data)
+      hub = MuseumHubView(cog, self.uid, interaction.user.display_name)
+      await interaction.response.send_message(
+          embed=hub.build_home_embed(player), view=hub
+      )
+      hub.message = await interaction.original_response()
+    except Exception as exc:
+      await interaction.response.send_message(
+          f"Could not open the Interactive Hub ({type(exc).__name__}). "
+          "You can still use the documented `a ...` commands.",
+          ephemeral=True,
+      )
 
   @discord.ui.button(label="Home", emoji="🏠", style=discord.ButtonStyle.secondary, row=1, custom_id="astrix_help_home")
   async def btn_home(self, interaction: discord.Interaction, button: discord.ui.Button):
