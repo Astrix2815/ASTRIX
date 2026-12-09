@@ -3909,12 +3909,18 @@ class MuseumGame(commands.Cog):
           "The primary pairing and alternatives shown are ASTRIX-curated. "
           "Use the linked source guide to check current game-version changes."
       )
+    elif data.get("weapon_family_verified") and data.get("signature_mode") == "astrix_generated":
+      embed.description = (
+          f"**Game:** {data['game']} · **Weapon family:** {data['weapon_class']}\n"
+          "ASTRIX has assigned a primary weapon and alternatives from this "
+          "legal family using its own stat/effect/uptime/role model. This is "
+          "an ASTRIX Signature assignment, not a source-game official ranking."
+      )
     elif data.get("weapon_family_verified"):
       embed.description = (
           f"**Game:** {data['game']} · **Weapon family:** {data['weapon_class']}\n"
-          "The legal weapon family is verified. ASTRIX ranks compatible items "
-          "using its own stat/effect/uptime/role model; a manual Signature "
-          "and Special Bond are still pending for this character."
+          "The legal weapon family is verified, but no compatible weapon pool "
+          "is indexed yet. ASTRIX will not invent a weapon of the wrong type."
       )
     else:
       embed.description = (

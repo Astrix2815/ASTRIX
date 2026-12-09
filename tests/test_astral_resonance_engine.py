@@ -12,6 +12,7 @@ from museum.astral_resonance import (
     active_character_bonds,
     ASTRAL_CHARACTER_PROFILES,
     PROFILE_NAME_ALIASES,
+    CHARACTER_DIRECTORY,
 )
 from museum.abilities import evaluate_slot_loadout
 
@@ -34,6 +35,7 @@ class AstralResonanceEngineTests(unittest.TestCase):
         stats = get_directory_stats()
         self.assertEqual(stats["curated"], 49)
         self.assertGreaterEqual(stats["weapon_family_verified"], 375)
+        self.assertGreaterEqual(stats["signature_assigned"], 373)
         self.assertEqual(
             stats["weapon_family_pending"] + stats["weapon_family_verified"],
             stats["total"],
@@ -98,6 +100,15 @@ class AstralResonanceEngineTests(unittest.TestCase):
         self.assertEqual(result["special_bond"]["name"], "Perfect Synchronization")
         self.assertFalse(result["special_bond"]["combat_effect"])
         self.assertEqual(result["special_bond"]["resonance_exp"], 100)
+
+    def test_every_assigned_signature_obeys_the_character_weapon_family(self):
+        for item in CHARACTER_DIRECTORY.values():
+            if not item.get("signature"):
+                continue
+            character = f"{item['game']} {item['name']}"
+            with self.subTest(character=character, signature=item["signature"]):
+                result = evaluate_weapon(character, item["signature"])
+                self.assertTrue(result.get("compatible"), result)
 
     def test_every_curated_signature_and_alternative_matches_character_weapon_family(self):
         for slug, profile in ASTRAL_CHARACTER_PROFILES.items():
