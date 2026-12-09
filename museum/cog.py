@@ -3853,7 +3853,19 @@ class MuseumGame(commands.Cog):
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
     owned = self.get_unlocked_armaments(player)
-    matches = owned_recommendations(owned, self.get_unlocked_characters(player))
+    owned_character_keys = []
+    for raw_name in (player.get("completed") or []):
+      if not isinstance(raw_name, str):
+        continue
+      info = self.artifact_pool.get(raw_name, {})
+      if str(info.get("section") or "").lower() != "characters":
+        continue
+      display_name = format_character_display_name(raw_name)
+      game_code = str(info.get("game") or "").upper()
+      qualified = f"{game_code} {display_name}" if game_code else display_name
+      if qualified not in owned_character_keys:
+        owned_character_keys.append(qualified)
+    matches = owned_recommendations(owned, owned_character_keys)
     if not matches:
       return await ctx.send(
           "No compatible owned armaments were found for your verified character weapon families. "
@@ -3871,7 +3883,7 @@ class MuseumGame(commands.Cog):
             f"✦ **{item['weapon']}** · **{item['score']}/100** "
             f"· {item['tier']}"
         )
-      lines.append(f"**{item['name']}** · {item['game']}\\n{status}")
+      lines.append(f"**{item['name']}** · {item['game']}\n{status}")
     embed = discord.Embed(
         title="✧ Your Armament Resonance",
         description=(
@@ -3880,7 +3892,7 @@ class MuseumGame(commands.Cog):
         ),
         color=discord.Color.from_rgb(85, 200, 232),
     )
-    embed.description += "\\n\\n" + "\\n\\n".join(lines)
+    embed.description += "\n\n" + "\n\n".join(lines)
     embed.set_footer(text="ASTRIX fit score · Signature is optional; compatible alternatives remain valid.")
     await ctx.send(embed=embed)
 

@@ -145,6 +145,31 @@ class AstralResonanceEngineTests(unittest.TestCase):
         self.assertEqual(storm["partner"], "GI Raiden Shogun")
         self.assertFalse(storm["combat_effect"])
 
+    def test_inventory_recommendations_keep_duplicate_names_scoped_to_their_games(self):
+        matches = recommend_from_inventory(
+            [],
+            ["WUWA Lucy", "ZZZ Lucy"],
+        )
+        lucy_matches = [item for item in matches if item["name"] == "Lucy"]
+        self.assertEqual({item["game"] for item in lucy_matches}, {"WUWA", "ZZZ"})
+        self.assertEqual(len(lucy_matches), 2)
+
+    def test_inventory_recommendations_do_not_cross_rank_duplicate_game_weapons(self):
+        wuwa = recommend_from_inventory([], ["WUWA Lucy"])
+        zzz = recommend_from_inventory([], ["ZZZ Lucy"])
+        self.assertEqual({item["game"] for item in wuwa}, {"WUWA"})
+        self.assertEqual({item["game"] for item in zzz}, {"ZZZ"})
+
+    def test_character_synergy_lookup_includes_trait_discovered_cross_game_bonds(self):
+        bonds = active_character_bonds("HSR Acheron")
+        discovered = [
+            item for item in bonds
+            if item.get("discovered") and item["name"] == "Nullspace Accord"
+        ]
+        self.assertTrue(discovered)
+        self.assertEqual(discovered[0]["partner"], "GI Zhongli")
+        self.assertFalse(discovered[0]["combat_effect"])
+
     def test_signature_resonance_exp_is_awarded_once(self):
         player = {"resonance_exp": 0, "resonance_bonds": []}
         first = claim_signature_bond(player, "Acheron", "Along the Passing Shore")
@@ -155,11 +180,15 @@ class AstralResonanceEngineTests(unittest.TestCase):
         self.assertEqual(player["resonance_exp"], 100)
         self.assertEqual(len(player["resonance_bonds"]), 1)
 
-    def test_unverified_character_has_no_guessed_weapon_suggestions(self):
-        profile = get_character_profile("ZZZ Cecilia")
-        self.assertIsNotNone(profile)
-        self.assertIsNone(profile.get("weapon_class"))
-        self.assertEqual(rank_compatible_weapons("ZZZ Cecilia"), [])
+    def test_unverified_zzz_entries_have_no_guessed_weapon_or_signature(self):
+        for name in ("Cecilia", "Hugie", "The Storyteller"):
+            with self.subTest(name=name):
+                query = f"ZZZ {name}"
+                profile = get_character_profile(query)
+                self.assertIsNotNone(profile)
+                self.assertIsNone(profile.get("weapon_class"))
+                self.assertFalse(profile.get("signature"))
+                self.assertEqual(rank_compatible_weapons(query), [])
 
 
 if __name__ == "__main__":

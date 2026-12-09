@@ -1186,12 +1186,16 @@ def recommend_from_inventory(
     for profile in CHARACTER_DIRECTORY.values():
         if not profile.get("weapon_class"):
             continue
-        if owned_characters is not None and _norm(profile["name"]) not in char_keys:
+        qualified_name = f"{profile['game']} {profile['name']}"
+        if owned_characters is not None and not (
+            _norm(profile["name"]) in char_keys
+            or _norm(qualified_name) in char_keys
+        ):
             continue
         candidates = [name for name in owned.values() if _norm(name) in WEAPON_DIRECTORY]
-        ranked_owned = rank_compatible_weapons(profile["name"], candidates)
+        ranked_owned = rank_compatible_weapons(qualified_name, candidates)
         best_owned = ranked_owned[0] if ranked_owned else None
-        best_catalog = rank_compatible_weapons(profile["name"])
+        best_catalog = rank_compatible_weapons(qualified_name)
         results.append({
             "name": profile["name"], "game": profile["game"],
             "weapon": best_owned["name"] if best_owned else None,
@@ -1287,6 +1291,43 @@ def active_character_bonds(character: str) -> list[dict]:
                     "effect": bond["effect"],
                     "combat_effect": False,
                 })
+
+    # Surface procedural collection Bonds with curated characters in other games.
+    try:
+        from museum.buff_research import get_active_cross_game_bonds
+        source_slug = next(
+            (
+                slug for slug, candidate in ASTRAL_CHARACTER_PROFILES.items()
+                if candidate["game"] == profile["game"]
+                and _norm(PROFILE_NAME_ALIASES.get(slug, slug)) == _norm(profile["name"])
+            ),
+            None,
+        )
+        if source_slug:
+            for other_slug, other in ASTRAL_CHARACTER_PROFILES.items():
+                if other_slug == source_slug or other["game"] == profile["game"]:
+                    continue
+                discovered = [
+                    item for item in get_active_cross_game_bonds([source_slug, other_slug])
+                    if item.get("discovered")
+                ]
+                for item in discovered:
+                    other_profile = get_character_profile(
+                        f"{other['game']} {other_slug}"
+                    ) or {}
+                    bonds.append({
+                        "name": item["name"],
+                        "type": "cross_game_candidate",
+                        "partner": f"{other['game']} {other_profile.get('name', other_slug)}",
+                        "theme": item["shared_theme"],
+                        "effect": item["special_effect"],
+                        "combat_effect": False,
+                        "discovered": True,
+                    })
+                    if sum(1 for entry in bonds if entry.get("discovered")) >= 5:
+                        return bonds
+    except Exception:
+        pass
     return bonds
 
 
