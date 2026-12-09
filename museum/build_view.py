@@ -36,12 +36,16 @@ class BuildGuideView(discord.ui.LayoutView):
     GOLD = discord.Colour.from_rgb(230, 184, 92)
     CYAN = discord.Colour.from_rgb(92, 225, 230)
 
-    def __init__(self, data: dict, owner_id: int, art_url: str | None = None):
+    def __init__(
+        self, data: dict, owner_id: int, art_url: str | None = None,
+        *, initial_tab: int = 0, archive_mode: str = "build",
+    ):
         super().__init__(timeout=900)
         self.data = data or {}
         self.owner_id = str(owner_id)
         self.art_url = art_url
-        self.tab = 0
+        self.archive_mode = "weapon" if archive_mode == "weapon" else "build"
+        self.tab = max(0, min(3, int(initial_tab)))
         self.team_mode = "best"
         self._rebuild()
 
@@ -63,7 +67,8 @@ class BuildGuideView(discord.ui.LayoutView):
         role = _clean(d.get("role"), "Role pending")
         best = d.get("signature") or d.get("primary")
         score = _score_label(best)
-        title = f"# ✦ {_clean(d.get('name'), 'Character')} — BUILD ARCHIVE"
+        archive_title = "WEAPON ARCHIVE" if self.archive_mode == "weapon" else "BUILD ARCHIVE"
+        title = f"# ✦ {_clean(d.get('name'), 'Character')} — {archive_title}"
         context = (
             f"`{game.upper()}`  ·  **{role}**  ·  **ASTRIX // CHARACTER PROFILE**\n"
             f"> {score} · Weapon-fit reference, not a full combat simulation"
@@ -72,7 +77,8 @@ class BuildGuideView(discord.ui.LayoutView):
 
     def _header(self):
         title, context, _ = self._base_parts()
-        identity = f"**ASTRIX // BUILD ARCHIVE**  ·  `PROFILE`\n{title}\n{context}"
+        archive_title = "WEAPON ARCHIVE" if self.archive_mode == "weapon" else "BUILD ARCHIVE"
+        identity = f"**ASTRIX // {archive_title}**  ·  `PROFILE`\n{title}\n{context}"
         if self.art_url:
             return discord.ui.Section(
                 self._text(identity),
