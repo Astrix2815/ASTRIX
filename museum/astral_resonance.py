@@ -702,11 +702,23 @@ def _score_candidate(profile: dict, weapon: dict) -> dict:
     is_alt = _norm(weapon["name"]) in {
         _norm(item) for item in profile.get("alternatives", ())
     }
-    stat_fit = 94 if is_signature else (90 if is_alt else 72)
-    passive_fit = 94 if is_signature else (87 if is_alt else 68)
-    uptime = 90 if is_signature else (88 if is_alt else 70)
-    role_fit = 96 if is_signature else (90 if is_alt else 74)
-    flexibility = 78 if is_signature else (88 if is_alt else 76)
+    if is_signature:
+        stat_fit, passive_fit, uptime, role_fit, flexibility = 94, 94, 90, 96, 78
+    elif is_alt:
+        stat_fit, passive_fit, uptime, role_fit, flexibility = 90, 87, 88, 90, 88
+    else:
+        character_tags = set(profile.get("focus", ()))
+        weapon_tags = set(weapon.get("tags", ()))
+        overlap = (
+            len(character_tags & weapon_tags) / len(character_tags)
+            if character_tags else 0.0
+        )
+        same_role = profile.get("role") == weapon.get("role")
+        stat_fit = round(55 + 40 * overlap)
+        passive_fit = round(50 + 45 * overlap)
+        uptime = 72
+        role_fit = 88 if same_role else 64
+        flexibility = 82
     components = {
         "stat_fit": stat_fit,
         "passive_fit": passive_fit,
