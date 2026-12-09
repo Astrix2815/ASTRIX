@@ -347,3 +347,50 @@ class GithubPullFallbackTests(unittest.TestCase):
     _FakeSession.responses = [_FakeResp(200, {"content": "", "size": 0})]
     self.assertIsNone(asyncio.run(self.st.pull_from_github()))
     self.assertFalse(self.st.last_pull_failed)
+
+
+class CogSaveLockAuditTests(unittest.TestCase):
+  """Static guard: every cog function that saves must hold a player lock.
+
+  Reads museum/cog.py as text (no discord import). Functions in KNOWN_UNLOCKED
+  are documented gaps (see the Task B report); a NEW function that calls
+  _save_data without a lock fails this test.
+  """
+
+  # `*_locked` bodies are only ever called from a wrapper that holds the lock.
+  WRAPPED = {
+      "_run_supply_pull_locked", "_process_shop_buy_locked", "_quest_cmd_locked",
+      "_claim_cmd_locked", "_crack_cmd_locked", "_daily_cmd_locked", "_save_data",
+  }
+  KNOWN_UNLOCKED = {
+      "set_global_event",       # global key only; last-writer-wins is benign
+      "grant_full_unlock",      # called from admin flows
+      "alias_cmd",              # guild-wide alias map, not per player
+      "admin_reset_cooldowns", "admin_ach_cmd", "admin_skip_cmd",
+      "admin_reset_cmd",        # owner-only admin tools
+      "pull_cmd",               # `started` flag only; owned by Task A
+  }
+
+  def test_unlocked_savers_match_allowlist(self):
+    import ast
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    with open(os.path.join(root, "museum", "cog.py"), encoding="utf-8") as f:
+      src = f.read()
+    lines = src.splitlines()
+    unlocked = set()
+    for cls in ast.parse(src).body:
+      if not isinstance(cls, ast.ClassDef):
+        continue
+      for fn in cls.body:
+        if not isinstance(fn, ast.AsyncFunctionDef):
+          continue
+        body = "\n".join(lines[fn.lineno - 1:fn.end_lineno])
+        if "_save_data(" in body and "_user_lock(" not in body:
+          unlocked.add(fn.name)
+    self.assertEqual(unlocked - self.WRAPPED, self.KNOWN_UNLOCKED)
+
+  def test_global_lock_is_taken_before_user_lock(self):
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    with open(os.path.join(root, "museum", "cog.py"), encoding="utf-8") as f:
+      src = f.read()
+    self.assertIn("async with self._global_lock():\n          async with self._user_lock(", src)

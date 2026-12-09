@@ -829,6 +829,16 @@ class MuseumGame(commands.Cog):
       lock = locks[key] = asyncio.Lock()
     return lock
 
+  def _global_lock(self) -> asyncio.Lock:
+    """Lock for data shared by ALL players (global event, fissure cooldown).
+
+    Lock order: always take this one BEFORE a _user_lock, never the reverse.
+    """
+    lock = self.__dict__.get("_global_lock_obj")
+    if lock is None:
+      lock = self.__dict__["_global_lock_obj"] = asyncio.Lock()
+    return lock
+
   def _load_saves(self) -> dict:
     data = self.storage.load()
     if isinstance(data, dict) and isinstance(data.get("_cmd_aliases"), dict):
@@ -1947,12 +1957,13 @@ class MuseumGame(commands.Cog):
   ):
     self._sync_character_registry()
     target = member or ctx.author
-    data = self._load_saves()
-    player = self._get_player(str(target.id), data)
-    before_ach = set(player.get("achievements", []))
-    notes = self._evaluate_achievements(player)
-    if notes or set(player.get("achievements", [])) != before_ach:
-      await self._save_data(data)
+    async with self._user_lock(target.id):
+      data = self._load_saves()
+      player = self._get_player(str(target.id), data)
+      before_ach = set(player.get("achievements", []))
+      notes = self._evaluate_achievements(player)
+      if notes or set(player.get("achievements", [])) != before_ach:
+        await self._save_data(data)
 
     embed = discord.Embed(
         color=discord.Color.from_rgb(230, 184, 92),
@@ -2335,77 +2346,79 @@ class MuseumGame(commands.Cog):
   async def admin_give_cmd(
       self, ctx: commands.Context, user: discord.Member, *, args: str = ""
   ):
-    amount, name = self._admin_split_amount_name(args)
-    if amount is None or not name:
-      return await ctx.send(
-          "❌ Usage: `a admin_give @user <amount> <name>`\n"
-          "Name = `coins`, `astral shards`, `rough`/`astral`/`primordial`, a"
-          " shop item, or a character/armament (amount = fragments, `3` ="
-          " full unlock). Amount accepts `50k` / `5m`.",
-          delete_after=25,
-      )
-    if amount <= 0:
-      return await ctx.send(
-          "❌ Amount must be positive. Use `a admin_take` to remove things.",
-          delete_after=15,
-      )
-    amount = min(amount, 1_000_000_000_000)
+    async with self._user_lock(user.id):
+      amount, name = self._admin_split_amount_name(args)
+      if amount is None or not name:
+        return await ctx.send(
+            "❌ Usage: `a admin_give @user <amount> <name>`\n"
+            "Name = `coins`, `astral shards`, `rough`/`astral`/`primordial`, a"
+            " shop item, or a character/armament (amount = fragments, `3` ="
+            " full unlock). Amount accepts `50k` / `5m`.",
+            delete_after=25,
+        )
+      if amount <= 0:
+        return await ctx.send(
+            "❌ Amount must be positive. Use `a admin_take` to remove things.",
+            delete_after=15,
+        )
+      amount = min(amount, 1_000_000_000_000)
 
-    self._sync_character_registry()
-    target = self._admin_resolve_target(name)
-    if not target:
-      return await ctx.send(
-          f"❌ Unknown name `{name}`. Try `coins`, `astral shards`, `rough`,"
-          " `astral`, `primordial`, a shop item id, or a character/armament"
-          " name.",
-          delete_after=15,
-      )
-    kind, key, display = target
+      self._sync_character_registry()
+      target = self._admin_resolve_target(name)
+      if not target:
+        return await ctx.send(
+            f"❌ Unknown name `{name}`. Try `coins`, `astral shards`, `rough`,"
+            " `astral`, `primordial`, a shop item id, or a character/armament"
+            " name.",
+            delete_after=15,
+        )
+      kind, key, display = target
 
-    data = self._load_saves()
-    player = self._get_player(str(user.id), data)
-    player["started"] = True
-    summary = self._admin_apply_give(player, kind, key, display, amount)
-    self._evaluate_achievements(player)
-    await self._save_data(data)
-    await ctx.send(
-        f"✅ Gave {summary} to {user.mention}.",
-        delete_after=15,
-        allowed_mentions=discord.AllowedMentions.none(),
-    )
+      data = self._load_saves()
+      player = self._get_player(str(user.id), data)
+      player["started"] = True
+      summary = self._admin_apply_give(player, kind, key, display, amount)
+      self._evaluate_achievements(player)
+      await self._save_data(data)
+      await ctx.send(
+          f"✅ Gave {summary} to {user.mention}.",
+          delete_after=15,
+          allowed_mentions=discord.AllowedMentions.none(),
+      )
 
   @commands.command(name="admin_take", hidden=True)
   @commands.is_owner()
   async def admin_take_cmd(
       self, ctx: commands.Context, user: discord.Member, *, args: str = ""
   ):
-    amount, name = self._admin_split_amount_name(args)
-    if not name:
-      return await ctx.send(
-          "❌ Usage: `a admin_take @user <amount> <name>` (amount is ignored"
-          " for passes and characters/armaments, which are revoked).",
-          delete_after=20,
-      )
-    self._sync_character_registry()
-    target = self._admin_resolve_target(name)
-    if not target:
-      return await ctx.send(f"❌ Unknown name `{name}`.", delete_after=15)
-    kind, key, display = target
-    if amount is None:
-      amount = 1
-    if amount <= 0:
-      return await ctx.send("❌ Amount must be positive.", delete_after=15)
-    amount = min(amount, 1_000_000_000_000)
+    async with self._user_lock(user.id):
+      amount, name = self._admin_split_amount_name(args)
+      if not name:
+        return await ctx.send(
+            "❌ Usage: `a admin_take @user <amount> <name>` (amount is ignored"
+            " for passes and characters/armaments, which are revoked).",
+            delete_after=20,
+        )
+      self._sync_character_registry()
+      target = self._admin_resolve_target(name)
+      if not target:
+        return await ctx.send(f"❌ Unknown name `{name}`.", delete_after=15)
+      kind, key, display = target
+      if amount is None:
+        amount = 1
+      if amount <= 0:
+        return await ctx.send("❌ Amount must be positive.", delete_after=15)
+      amount = min(amount, 1_000_000_000_000)
 
-    data = self._load_saves()
-    player = self._get_player(str(user.id), data)
-    summary = self._admin_apply_take(player, kind, key, display, amount)
-    await self._save_data(data)
-    await ctx.send(
-        f"🧹 Took {summary} from {user.mention}.",
-        delete_after=15,
-        allowed_mentions=discord.AllowedMentions.none(),
-    )
+      data = self._load_saves()
+      player = self._get_player(str(user.id), data)
+      summary = self._admin_apply_take(player, kind, key, display, amount)
+      await self._save_data(data)
+      await ctx.send(
+          f"🧹 Took {summary} from {user.mention}.",
+          delete_after=15,
+          allowed_mentions=discord.AllowedMentions.none(),
+      )
 
   @commands.command(name="admin_set", hidden=True)
   @commands.is_owner()
@@ -2416,50 +2429,51 @@ class MuseumGame(commands.Cog):
       field: str = "",
       value: str = "",
   ):
-    shard_k = self._shard_key()
-    fields: dict[str, tuple[str, str]] = {
-        "coins": ("coins", "Coins"),
-        "coin": ("coins", "Coins"),
-        "shards": (shard_k, "Astral Shards"),
-        "shard": (shard_k, "Astral Shards"),
-        "museum_lv": ("museum_lv", "Museum Lv"),
-        "museum": ("museum_lv", "Museum Lv"),
-        "dig_lv": ("dig_lv", "Dig Lv"),
-        "dig": ("dig_lv", "Dig Lv"),
-        "streak": ("daily_streak", "Daily Streak"),
-        "rough": ("stones:rough", "Rough Geodes"),
-        "astral": ("stones:astral", "Astral Geodes"),
-        "primordial": ("stones:primordial", "Primordial Cores"),
-    }
-    f_key = (field or "").strip().lower().replace(" ", "_")
-    val = self._admin_parse_amount(value)
-    if f_key not in fields or val is None or val < 0:
-      return await ctx.send(
-          "❌ Usage: `a admin_set @user <field> <value>`\nFields: "
-          + ", ".join(f"`{k}`" for k in (
-              "coins", "shards", "rough", "astral", "primordial",
-              "museum_lv", "dig_lv", "streak",
-          )),
-          delete_after=20,
-      )
-    path, label = fields[f_key]
-    val = min(val, 1_000_000_000_000)
-    if path in ("museum_lv", "dig_lv"):
-      val = max(1, min(val, 999))
+    async with self._user_lock(user.id):
+      shard_k = self._shard_key()
+      fields: dict[str, tuple[str, str]] = {
+          "coins": ("coins", "Coins"),
+          "coin": ("coins", "Coins"),
+          "shards": (shard_k, "Astral Shards"),
+          "shard": (shard_k, "Astral Shards"),
+          "museum_lv": ("museum_lv", "Museum Lv"),
+          "museum": ("museum_lv", "Museum Lv"),
+          "dig_lv": ("dig_lv", "Dig Lv"),
+          "dig": ("dig_lv", "Dig Lv"),
+          "streak": ("daily_streak", "Daily Streak"),
+          "rough": ("stones:rough", "Rough Geodes"),
+          "astral": ("stones:astral", "Astral Geodes"),
+          "primordial": ("stones:primordial", "Primordial Cores"),
+      }
+      f_key = (field or "").strip().lower().replace(" ", "_")
+      val = self._admin_parse_amount(value)
+      if f_key not in fields or val is None or val < 0:
+        return await ctx.send(
+            "❌ Usage: `a admin_set @user <field> <value>`\nFields: "
+            + ", ".join(f"`{k}`" for k in (
+                "coins", "shards", "rough", "astral", "primordial",
+                "museum_lv", "dig_lv", "streak",
+            )),
+            delete_after=20,
+        )
+      path, label = fields[f_key]
+      val = min(val, 1_000_000_000_000)
+      if path in ("museum_lv", "dig_lv"):
+        val = max(1, min(val, 999))
 
-    data = self._load_saves()
-    player = self._get_player(str(user.id), data)
-    player["started"] = True
-    if path.startswith("stones:"):
-      player.setdefault("stones", {})[path.split(":", 1)[1]] = val
-    else:
-      player[path] = val
-    await self._save_data(data)
-    await ctx.send(
-        f"🛠️ Set **{label}** of {user.mention} to **{val:,}**.",
-        delete_after=15,
-        allowed_mentions=discord.AllowedMentions.none(),
-    )
+      data = self._load_saves()
+      player = self._get_player(str(user.id), data)
+      player["started"] = True
+      if path.startswith("stones:"):
+        player.setdefault("stones", {})[path.split(":", 1)[1]] = val
+      else:
+        player[path] = val
+      await self._save_data(data)
+      await ctx.send(
+          f"🛠️ Set **{label}** of {user.mention} to **{val:,}**.",
+          delete_after=15,
+          allowed_mentions=discord.AllowedMentions.none(),
+      )
 
   @commands.command(name="admin_info", hidden=True)
   @commands.is_owner()
@@ -2659,17 +2673,21 @@ class MuseumGame(commands.Cog):
         return await ctx.send(
             f"❌ That item cannot be toggled. Valid toggles: {opts}."
         )
-      if target_id not in player.get("owned_items", []):
-        return await ctx.send(
-            f"❌ You don't own **{SHOP_ITEMS[target_id]['name']}** yet! Buy"
-            f" it with `a shop buy {target_id}`."
-        )
-      cur = player.get("item_toggles", {}).get(target_id, True)
-      player.setdefault("item_toggles", {})[target_id] = not cur
-      if target_id == "auto_curate" and not cur:
-        self._auto_curate_displays(player)
-      auto_logs = self._run_auto_upgrade(player) if target_id == "auto_upgrade" and not cur else []
-      await self._save_data(data)
+      async with self._user_lock(ctx.author.id):
+        # Reload under the lock so a concurrent claim/pull is not overwritten.
+        data = self._load_saves()
+        player = self._get_player(str(ctx.author.id), data)
+        if target_id not in player.get("owned_items", []):
+          return await ctx.send(
+              f"❌ You don't own **{SHOP_ITEMS[target_id]['name']}** yet! Buy"
+              f" it with `a shop buy {target_id}`."
+          )
+        cur = player.get("item_toggles", {}).get(target_id, True)
+        player.setdefault("item_toggles", {})[target_id] = not cur
+        if target_id == "auto_curate" and not cur:
+          self._auto_curate_displays(player)
+        auto_logs = self._run_auto_upgrade(player) if target_id == "auto_upgrade" and not cur else []
+        await self._save_data(data)
       state_txt = "ON" if not cur else "OFF"
       extra = "\n" + "\n".join(auto_logs) if auto_logs else ""
       return await ctx.send(
@@ -2679,30 +2697,41 @@ class MuseumGame(commands.Cog):
 
     if act == "use":
       if target_id == "fissure_beacon":
-        cnt = player.get("consumables", {}).get("fissure_beacon", 0)
-        if cnt <= 0:
-          return await ctx.send(
-              "❌ You have no **Fissure Beacon**! Buy one with `a shop buy"
-              " fissure_beacon`."
-          )
-        active_ev = self._get_active_event(data)
-        if active_ev:
-          return await ctx.send(
-              f"⏳ A Global Event (**{active_ev['name']}**) is already active"
-              f" (`{active_ev['time_left']}` left)! Wait for it to end before"
-              " igniting a **Fissure Beacon**."
-          )
-        cd_left = self._get_fissure_cooldown_left(data)
-        if cd_left:
-          return await ctx.send(
-              f"⏳ **Fissure Beacon** is on cooldown! Try again in"
-              f" **{cd_left}**."
-          )
-        player["consumables"]["fissure_beacon"] = cnt - 1
-        data["_fissure_cooldown_until"] = (
-            datetime.now() + timedelta(hours=6)
-        ).isoformat()
-        await self._save_data(data)
+        # The cooldown / active event are shared by ALL players, so a global
+        # lock (taken first) makes check -> reserve atomic across players; the
+        # user lock protects this player's beacon count.
+        err = None
+        async with self._global_lock():
+          async with self._user_lock(ctx.author.id):
+            data = self._load_saves()
+            player = self._get_player(str(ctx.author.id), data)
+            cnt = player.get("consumables", {}).get("fissure_beacon", 0)
+            active_ev = self._get_active_event(data)
+            cd_left = self._get_fissure_cooldown_left(data)
+            if cnt <= 0:
+              err = (
+                  "❌ You have no **Fissure Beacon**! Buy one with `a shop buy"
+                  " fissure_beacon`."
+              )
+            elif active_ev:
+              err = (
+                  f"⏳ A Global Event (**{active_ev['name']}**) is already active"
+                  f" (`{active_ev['time_left']}` left)! Wait for it to end before"
+                  " igniting a **Fissure Beacon**."
+              )
+            elif cd_left:
+              err = (
+                  f"⏳ **Fissure Beacon** is on cooldown! Try again in"
+                  f" **{cd_left}**."
+              )
+            else:
+              player["consumables"]["fissure_beacon"] = cnt - 1
+              data["_fissure_cooldown_until"] = (
+                  datetime.now() + timedelta(hours=6)
+              ).isoformat()
+              await self._save_data(data)
+        if err:
+          return await ctx.send(err)
         ev_msg = await self.set_global_event(
             multiplier=2.0,
             hours=2.0,
@@ -2737,48 +2766,50 @@ class MuseumGame(commands.Cog):
       description="Create your Museum profile & claim Starter Gift",
   )
   async def start_cmd(self, ctx: commands.Context):
-    data = self._load_saves()
-    player = self._get_player(str(ctx.author.id), data)
-    if player["started"]:
-      return await ctx.send(
-          "🏛️ Your Museum is already active! Try `a dig`, `a museum`, `a"
-          " shop`, or `a index`."
+    async with self._user_lock(ctx.author.id):
+      data = self._load_saves()
+      player = self._get_player(str(ctx.author.id), data)
+      if player["started"]:
+        return await ctx.send(
+            "🏛️ Your Museum is already active! Try `a dig`, `a museum`, `a"
+            " shop`, or `a index`."
+        )
+      player["started"] = True
+      notes = self._evaluate_achievements(player)
+      await self._save_data(data)
+      await ctx.send(
+          "🏛️ **Welcome to the Multiverse Museum!** Claimed **500 Coins** &"
+          " **1x 🪨 Rough Geode Stone**.\n"
+          + ("\n".join(notes) if notes else "")
       )
-    player["started"] = True
-    notes = self._evaluate_achievements(player)
-    await self._save_data(data)
-    await ctx.send(
-        "🏛️ **Welcome to the Multiverse Museum!** Claimed **500 Coins** &"
-        " **1x 🪨 Rough Geode Stone**.\n"
-        + ("\n".join(notes) if notes else "")
-    )
 
   @commands.hybrid_command(
       name="dig", aliases=["exc"], description="Start an AFK excavation expedition"
   )
   async def dig_cmd(self, ctx: commands.Context):
-    data = self._load_saves()
-    player = self._get_player(str(ctx.author.id), data)
-    player["started"] = True
-    rest_left = self._get_dig_rest_left(player)
-    if rest_left:
-      return await ctx.send(
-          f"😴 Your crew is recovering after the last claim. Try `a dig` again in **{rest_left}**."
+    async with self._user_lock(ctx.author.id):
+      data = self._load_saves()
+      player = self._get_player(str(ctx.author.id), data)
+      player["started"] = True
+      rest_left = self._get_dig_rest_left(player)
+      if rest_left:
+        return await ctx.send(
+            f"😴 Your crew is recovering after the last claim. Try `a dig` again in **{rest_left}**."
+        )
+      if player.get("expedition_end") or player.get("dig_start"):
+        return await ctx.send(
+            "⛏️ Your expedition team is already digging! Use `a claim` to collect"
+            " rewards."
+        )
+      now_iso = datetime.now().isoformat()
+      player["expedition_end"] = now_iso
+      player["dig_start"] = now_iso
+      await self._save_data(data)
+      cap_hrs = 36 if self._has_active_item(player, "afk_radar") else 24
+      await ctx.send(
+          "⛏️ **Expedition Dispatched!** Your crew is excavating the Multiverse"
+          f" (AFK cap: **{cap_hrs}h**). Run `a claim` anytime!"
       )
-    if player.get("expedition_end") or player.get("dig_start"):
-      return await ctx.send(
-          "⛏️ Your expedition team is already digging! Use `a claim` to collect"
-          " rewards."
-      )
-    now_iso = datetime.now().isoformat()
-    player["expedition_end"] = now_iso
-    player["dig_start"] = now_iso
-    await self._save_data(data)
-    cap_hrs = 36 if self._has_active_item(player, "afk_radar") else 24
-    await ctx.send(
-        "⛏️ **Expedition Dispatched!** Your crew is excavating the Multiverse"
-        f" (AFK cap: **{cap_hrs}h**). Run `a claim` anytime!"
-    )
 
   @commands.hybrid_command(
       name="claim",
@@ -2922,82 +2953,83 @@ class MuseumGame(commands.Cog):
       description="View your Museum displays, level & passive income",
   )
   async def museum_cmd(self, ctx: commands.Context, action: str = ""):
-    self._sync_character_registry()
-    data = self._load_saves()
-    player = self._get_player(str(ctx.author.id), data)
-    act = action.strip().lower()
+    async with self._user_lock(ctx.author.id):
+      self._sync_character_registry()
+      data = self._load_saves()
+      player = self._get_player(str(ctx.author.id), data)
+      act = action.strip().lower()
 
-    if act in ("upgrade", "max"):
-      if act == "max":
-        ups = 0
-        spent = 0
-        while (
-            player["coins"] >= player["museum_lv"] * 1000
-            and player["museum_lv"] < 100
-        ):
-          c = player["museum_lv"] * 1000
-          player["coins"] -= c
-          spent += c
-          player["museum_lv"] += 1
-          ups += 1
-        if ups == 0:
-          need = player["museum_lv"] * 1000
+      if act in ("upgrade", "max"):
+        if act == "max":
+          ups = 0
+          spent = 0
+          while (
+              player["coins"] >= player["museum_lv"] * 1000
+              and player["museum_lv"] < 100
+          ):
+            c = player["museum_lv"] * 1000
+            player["coins"] -= c
+            spent += c
+            player["museum_lv"] += 1
+            ups += 1
+          if ups == 0:
+            need = player["museum_lv"] * 1000
+            return await ctx.send(
+                f"❌ Not enough Coins to upgrade (Need **{need:,}**, Balance:"
+                f" **{player['coins']:,}**)."
+            )
+          self._auto_curate_displays(player)
+          await self._save_data(data)
           return await ctx.send(
-              f"❌ Not enough Coins to upgrade (Need **{need:,}**, Balance:"
+              f"🏛️ Bulk-upgraded Museum **+{ups} Lv** to"
+              f" **Lv.{player['museum_lv']}** (Spent **{spent:,} Coins**)! Max"
+              f" slots: **{player['museum_lv'] + 2}**."
+          )
+
+        cost = player["museum_lv"] * 1000
+        if player["coins"] < cost:
+          return await ctx.send(
+              f"❌ Upgrade requires **{cost:,} Coins** (Balance:"
               f" **{player['coins']:,}**)."
           )
+        player["coins"] -= cost
+        player["museum_lv"] += 1
         self._auto_curate_displays(player)
         await self._save_data(data)
         return await ctx.send(
-            f"🏛️ Bulk-upgraded Museum **+{ups} Lv** to"
-            f" **Lv.{player['museum_lv']}** (Spent **{spent:,} Coins**)! Max"
+            f"🏛️ Upgraded Museum to **Lv.{player['museum_lv']}**! Max display"
             f" slots: **{player['museum_lv'] + 2}**."
         )
 
-      cost = player["museum_lv"] * 1000
-      if player["coins"] < cost:
-        return await ctx.send(
-            f"❌ Upgrade requires **{cost:,} Coins** (Balance:"
-            f" **{player['coins']:,}**)."
+      if act in ("auto", "optimize"):
+        max_slots = player["museum_lv"] + 2
+        pool = self.artifact_pool
+        best = sorted(
+            player["completed"],
+            key=lambda n: (
+                TIER_ORDER.index(pool.get(n, {}).get("rarity", "Common"))
+                if pool.get(n, {}).get("rarity", "Common") in TIER_ORDER
+                else 0
+            ),
+            reverse=True,
         )
-      player["coins"] -= cost
-      player["museum_lv"] += 1
-      self._auto_curate_displays(player)
-      await self._save_data(data)
-      return await ctx.send(
-          f"🏛️ Upgraded Museum to **Lv.{player['museum_lv']}**! Max display"
-          f" slots: **{player['museum_lv'] + 2}**."
-      )
+        player["displayed"] = best[:max_slots]
+        await self._save_data(data)
+        return await ctx.send(
+            f"✨ Auto-equipped your top **{len(player['displayed'])}** relics"
+            " onto Museum pedestals!"
+        )
 
-    if act in ("auto", "optimize"):
       max_slots = player["museum_lv"] + 2
-      pool = self.artifact_pool
-      best = sorted(
-          player["completed"],
-          key=lambda n: (
-              TIER_ORDER.index(pool.get(n, {}).get("rarity", "Common"))
-              if pool.get(n, {}).get("rarity", "Common") in TIER_ORDER
-              else 0
-          ),
-          reverse=True,
-      )
-      player["displayed"] = best[:max_slots]
-      await self._save_data(data)
-      return await ctx.send(
-          f"✨ Auto-equipped your top **{len(player['displayed'])}** relics"
-          " onto Museum pedestals!"
-      )
+      if not player["displayed"] and player["completed"]:
+        player["displayed"] = player["completed"][:max_slots]
+        await self._save_data(data)
 
-    max_slots = player["museum_lv"] + 2
-    if not player["displayed"] and player["completed"]:
-      player["displayed"] = player["completed"][:max_slots]
-      await self._save_data(data)
-
-    view = MuseumView(
-        self, ctx.author.id, player, display_name=ctx.author.display_name
-    )
-    embed, files = await asyncio.to_thread(view.build_payload, player)
-    await ctx.send(embed=embed, files=files, view=view)
+      view = MuseumView(
+          self, ctx.author.id, player, display_name=ctx.author.display_name
+      )
+      embed, files = await asyncio.to_thread(view.build_payload, player)
+      await ctx.send(embed=embed, files=files, view=view)
 
   @commands.hybrid_command(
       name="index",
@@ -3145,51 +3177,52 @@ class MuseumGame(commands.Cog):
       description="View & buy Geode Stones for gacha pulls",
   )
   async def geode_cmd(self, ctx: commands.Context, buy_tier: str = ""):
-    data = self._load_saves()
-    player = self._get_player(str(ctx.author.id), data)
-    ev = self._get_active_event(data)
+    async with self._user_lock(ctx.author.id):
+      data = self._load_saves()
+      player = self._get_player(str(ctx.author.id), data)
+      ev = self._get_active_event(data)
 
-    if buy_tier:
-      key = buy_tier.strip().lower()
-      if key not in GEODE_STONES:
-        return await ctx.send("❌ Valid stones: `rough`, `astral`, `primordial`.")
-      st = GEODE_STONES[key]
-      if st["event_only"] and not ev:
+      if buy_tier:
+        key = buy_tier.strip().lower()
+        if key not in GEODE_STONES:
+          return await ctx.send("❌ Valid stones: `rough`, `astral`, `primordial`.")
+        st = GEODE_STONES[key]
+        if st["event_only"] and not ev:
+          return await ctx.send(
+              "🔒 **Primordial Relic Core** is only available during an active"
+              " Geode Event!"
+          )
+        if player["coins"] < st["cost"]:
+          return await ctx.send(
+              f"❌ Need **{st['cost']:,} Coins** (Balance: **{player['coins']:,}**)."
+          )
+        player["coins"] -= st["cost"]
+        player["stones"][key] = player["stones"].get(key, 0) + 1
+        await self._save_data(data)
         return await ctx.send(
-            "🔒 **Primordial Relic Core** is only available during an active"
-            " Geode Event!"
+            f"🛍️ Purchased **1x {st['emoji']} {st['name']}**! Crack it with `a"
+            f" crack {key}`."
         )
-      if player["coins"] < st["cost"]:
-        return await ctx.send(
-            f"❌ Need **{st['cost']:,} Coins** (Balance: **{player['coins']:,}**)."
-        )
-      player["coins"] -= st["cost"]
-      player["stones"][key] = player["stones"].get(key, 0) + 1
-      await self._save_data(data)
-      return await ctx.send(
-          f"🛍️ Purchased **1x {st['emoji']} {st['name']}**! Crack it with `a"
-          f" crack {key}`."
-      )
 
-    embed = discord.Embed(
-        title="💎 Archaeological Geode Gacha & Inventory",
-        description=(
-            "Inventory: 🪨 Rough:"
-            f" **{player['stones'].get('rough', 0)}** | 💎 Astral:"
-            f" **{player['stones'].get('astral', 0)}** | 🌟 Primordial:"
-            f" **{player['stones'].get('primordial', 0)}**\nBuy: `a geode"
-            " <rough|astral|primordial>` • Open: `a crack <type> [1|5]`"
-        ),
-        color=discord.Color.purple(),
-    )
-    for st in GEODE_STONES.values():
-      lock_tag = " **[EVENT ONLY]**" if st["event_only"] and not ev else ""
-      embed.add_field(
-          name=f"{st['emoji']} {st['name']} — {st['cost']:,} Coins{lock_tag}",
-          value=st["desc"],
-          inline=False,
+      embed = discord.Embed(
+          title="💎 Archaeological Geode Gacha & Inventory",
+          description=(
+              "Inventory: 🪨 Rough:"
+              f" **{player['stones'].get('rough', 0)}** | 💎 Astral:"
+              f" **{player['stones'].get('astral', 0)}** | 🌟 Primordial:"
+              f" **{player['stones'].get('primordial', 0)}**\nBuy: `a geode"
+              " <rough|astral|primordial>` • Open: `a crack <type> [1|5]`"
+          ),
+          color=discord.Color.purple(),
       )
-    await ctx.send(embed=embed)
+      for st in GEODE_STONES.values():
+        lock_tag = " **[EVENT ONLY]**" if st["event_only"] and not ev else ""
+        embed.add_field(
+            name=f"{st['emoji']} {st['name']} — {st['cost']:,} Coins{lock_tag}",
+            value=st["desc"],
+            inline=False,
+        )
+      await ctx.send(embed=embed)
 
   @commands.hybrid_command(
       name="crack",
@@ -3352,12 +3385,13 @@ class MuseumGame(commands.Cog):
       description="View Achievements & equip Titles",
   )
   async def ach_cmd(self, ctx: commands.Context):
-    data = self._load_saves()
-    player = self._get_player(str(ctx.author.id), data)
-    before_ach = set(player.get("achievements", []))
-    notes = self._evaluate_achievements(player)
-    if notes or set(player.get("achievements", [])) != before_ach:
-      await self._save_data(data)
+    async with self._user_lock(ctx.author.id):
+      data = self._load_saves()
+      player = self._get_player(str(ctx.author.id), data)
+      before_ach = set(player.get("achievements", []))
+      notes = self._evaluate_achievements(player)
+      if notes or set(player.get("achievements", [])) != before_ach:
+        await self._save_data(data)
     view = AchievementsView(
         ctx.author.id, player["achievements"], player.get("equipped_title")
     )
@@ -3368,33 +3402,34 @@ class MuseumGame(commands.Cog):
       description="Equip an unlocked Achievement Title for stat buffs",
   )
   async def title_cmd(self, ctx: commands.Context, *, title_name: str = ""):
-    data = self._load_saves()
-    player = self._get_player(str(ctx.author.id), data)
-    unlocked = [
-        ACHIEVEMENT_MAP[a]["title"]
-        for a in player.get("achievements", [])
-        if a in ACHIEVEMENT_MAP
-    ]
-    if not unlocked:
-      return await ctx.send("🔒 No Titles unlocked yet! Check `a ach`.")
-    if not title_name:
-      idx = (
-          (unlocked.index(player["equipped_title"]) + 1) % len(unlocked)
-          if player["equipped_title"] in unlocked
-          else 0
+    async with self._user_lock(ctx.author.id):
+      data = self._load_saves()
+      player = self._get_player(str(ctx.author.id), data)
+      unlocked = [
+          ACHIEVEMENT_MAP[a]["title"]
+          for a in player.get("achievements", [])
+          if a in ACHIEVEMENT_MAP
+      ]
+      if not unlocked:
+        return await ctx.send("🔒 No Titles unlocked yet! Check `a ach`.")
+      if not title_name:
+        idx = (
+            (unlocked.index(player["equipped_title"]) + 1) % len(unlocked)
+            if player["equipped_title"] in unlocked
+            else 0
+        )
+        chosen = unlocked[idx]
+      else:
+        q_low = title_name.lower()
+        chosen = next((t for t in unlocked if q_low in t.lower()), None)
+        if not chosen:
+          return await ctx.send(f"❌ Title `{title_name}` not unlocked.")
+      player["equipped_title"] = chosen
+      await self._save_data(data)
+      await ctx.send(
+          f"🎖️ Equipped Title **`{chosen}`** — Buff:"
+          f" **{TITLE_TO_ACH[chosen]['buff_text']}**"
       )
-      chosen = unlocked[idx]
-    else:
-      q_low = title_name.lower()
-      chosen = next((t for t in unlocked if q_low in t.lower()), None)
-      if not chosen:
-        return await ctx.send(f"❌ Title `{title_name}` not unlocked.")
-    player["equipped_title"] = chosen
-    await self._save_data(data)
-    await ctx.send(
-        f"🎖️ Equipped Title **`{chosen}`** — Buff:"
-        f" **{TITLE_TO_ACH[chosen]['buff_text']}**"
-    )
 
   @commands.hybrid_command(
       name="top",
