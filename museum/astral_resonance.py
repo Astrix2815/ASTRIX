@@ -667,20 +667,31 @@ def recommend_from_inventory(
     for profile in CHARACTER_DIRECTORY.values():
         if profile.get("status") != "astrix_curated":
             continue
-        if char_keys and _norm(profile["name"]) not in char_keys:
+        if owned_characters is not None and _norm(profile["name"]) not in char_keys:
             continue
         candidates = [name for name in owned.values() if _norm(name) in WEAPON_DIRECTORY]
-        ranked = rank_compatible_weapons(profile["name"], candidates)
-        if not ranked:
-            continue
-        best = ranked[0]
+        ranked_owned = rank_compatible_weapons(profile["name"], candidates)
+        best_owned = ranked_owned[0] if ranked_owned else None
+        best_catalog = rank_compatible_weapons(profile["name"])
         results.append({
             "name": profile["name"], "game": profile["game"],
-            "weapon": best["name"], "score": best["score"],
-            "tier": best["tier"], "is_signature": best["is_signature"],
-            "weapon_class": best["weapon_class"], "reason": best["reason"],
+            "weapon": best_owned["name"] if best_owned else None,
+            "score": best_owned["score"] if best_owned else None,
+            "tier": best_owned["tier"] if best_owned else "Missing",
+            "is_signature": bool(best_owned and best_owned["is_signature"]),
+            "weapon_class": profile["weapon_class"],
+            "reason": best_owned["reason"] if best_owned else "No owned weapon of the correct family was found.",
+            "missing": best_owned is None,
+            "suggested_next": best_catalog[0]["name"] if best_catalog else None,
         })
-    return sorted(results, key=lambda item: (item["score"], item["is_signature"]), reverse=True)
+    return sorted(
+        results,
+        key=lambda item: (
+            item["missing"],
+            -(item["score"] or 0),
+            item["name"].lower(),
+        ),
+    )
 
 
 def active_character_bonds(character: str) -> list[dict]:
