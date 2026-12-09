@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from urllib.parse import quote_plus
 
 GAME_GUIDE_SOURCES = {
     "HSR": {"name": "Honkai: Star Rail", "source": "Prydwen",
@@ -163,13 +164,93 @@ def resolve_build_guide(query: str, preferred_game: str | None = None) -> dict |
     code, canonical_name = matches[0]
     source = GAME_GUIDE_SOURCES[code]
     profile_slug = _PROFILE_SLUG_OVERRIDES.get((code, canonical_name), _slug(canonical_name))
+    return make_build_guide_lookup(canonical_name, code)
+
+
+# Independent source directories used for character-by-character build lookups.
+# These are research references, not claims that every site has a guide for
+# every ASTRIX variant. Google site-restricted queries keep missing/renamed
+# pages discoverable without manufacturing a direct profile URL.
+GAME_BUILD_SOURCES = {
+    "HSR": [
+        {"name": "Prydwen", "domain": "prydwen.gg", "index_url": "https://www.prydwen.gg/star-rail/characters"},
+        {"name": "KQM Star Rail", "domain": "hsr.keqingmains.com", "index_url": "https://hsr.keqingmains.com/"},
+        {"name": "StarRailBuilds", "domain": "starrailbuilds.com", "index_url": "https://www.starrailbuilds.com/"},
+        {"name": "KQM Theorycrafting Library", "domain": "srl.keqingmains.com", "index_url": "https://srl.keqingmains.com/"},
+    ],
+    "GI": [
+        {"name": "KeqingMains", "domain": "keqingmains.com", "index_url": "https://keqingmains.com/"},
+        {"name": "Prydwen", "domain": "prydwen.gg", "index_url": "https://www.prydwen.gg/genshin/characters"},
+        {"name": "Genshin Impact Helper", "domain": "genshin-impact-helper.github.io", "index_url": "https://genshin-impact-helper.github.io/"},
+        {"name": "Genshin.gg", "domain": "genshin.gg", "index_url": "https://genshin.gg/"},
+    ],
+    "WUWA": [
+        {"name": "Prydwen", "domain": "prydwen.gg", "index_url": "https://www.prydwen.gg/wuthering-waves/characters"},
+        {"name": "WaveKit", "domain": "wavekit.net", "index_url": "https://wavekit.net/characters/"},
+        {"name": "WutheringDB", "domain": "wutheringdb.com", "index_url": "https://wutheringdb.com/en"},
+        {"name": "WuWaBuilds", "domain": "wuwa.build", "index_url": "https://wuwa.build/"},
+    ],
+    "ZZZ": [
+        {"name": "Icy Veins", "domain": "icy-veins.com/zenless-zone-zero", "index_url": "https://www.icy-veins.com/zenless-zone-zero/agents"},
+        {"name": "Zenless Builds", "domain": "zenless-builds.com", "index_url": "https://zenless-builds.com/en"},
+        {"name": "Prydwen", "domain": "prydwen.gg", "index_url": "https://www.prydwen.gg/zenless/characters"},
+        {"name": "ZenlessDB", "domain": "zenlessdb.com", "index_url": "https://zenlessdb.com/"},
+    ],
+    "AE": [
+        {"name": "EndfieldBuild", "domain": "enfieldbuild.com", "index_url": "https://enfieldbuild.com/builds"},
+        {"name": "Endfield.gg", "domain": "endfield.gg", "index_url": "https://endfield.gg/builds/"},
+        {"name": "Endfield Hub", "domain": "endfieldhub.org", "index_url": "https://endfieldhub.org/tools/operator-builds"},
+        {"name": "Prydwen", "domain": "prydwen.gg", "index_url": "https://www.prydwen.gg/arknights-endfield/characters"},
+    ],
+}
+
+
+def make_build_guide_lookup(name: str, game: str) -> dict | None:
+    """Build one character's multi-site lookup card without inventing a build."""
+    game = str(game or "").upper()
+    metadata = GAME_GUIDE_SOURCES.get(game)
+    sources = GAME_BUILD_SOURCES.get(game)
+    clean_name = str(name or "").strip()
+    if not metadata or not sources or not clean_name:
+        return None
+
+    search_phrase = quote_plus(f'"{clean_name}" {metadata["name"]} character build guide')
+    source_links = []
+    for source in sources:
+        query = quote_plus(f'site:{source["domain"]} "{clean_name}" build')
+        source_links.append({
+            "name": source["name"],
+            "domain": source["domain"],
+            "url": f"https://www.google.com/search?q={query}",
+            "index_url": source["index_url"],
+            "kind": "site_search",
+        })
+
     return {
-        "name": canonical_name,
-        "game": code,
-        "game_name": source["name"],
-        "source": source["source"],
-        "source_updated": source["updated"],
-        "equipment": source["equipment"],
-        "guide_url": source["profile_base"] + profile_slug,
-        "index_url": source["index_url"],
+        "name": clean_name,
+        "game": game,
+        "game_name": metadata["name"],
+        "source": sources[0]["name"],
+        "equipment": metadata["equipment"],
+        "guide_url": source_links[0]["url"],
+        "index_url": metadata["index_url"],
+        "sources": source_links,
+        "is_direct_guide": False,
+        "search_url": f"https://www.google.com/search?q={search_phrase}",
     }
+
+
+def get_all_build_records() -> list[dict]:
+    """Return all 386 indexed ASTRIX name/form entries with multi-site links."""
+    records = []
+    for game, names in GUIDE_ROSTERS.items():
+        for name in names:
+            guide = make_build_guide_lookup(name, game)
+            if guide:
+                records.append({
+                    "name": name,
+                    "game": game,
+                    "sources": guide["sources"],
+                    "is_direct_guide": False,
+                })
+    return records
