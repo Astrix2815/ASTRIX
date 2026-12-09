@@ -1707,8 +1707,10 @@ class MuseumView(discord.ui.View):
     auto_curate_owned = "auto_curate" in self.player.get("owned_items", [])
     auto_curate_enabled = bool(self.player.get("item_toggles", {}).get("auto_curate", True))
     curate_toggle_btn = discord.ui.Button(
-        label=f"Auto-Curate: {'ON' if auto_curate_enabled else 'OFF'}"
-        if auto_curate_owned else "Auto-Curate: LOCKED",
+        label=(
+            f"Auto-Curate: {'ON' if auto_curate_enabled else 'OFF'}"
+            if auto_curate_owned else "Auto-Curate: LOCKED"
+        ),
         emoji="🖼️",
         style=discord.ButtonStyle.primary if auto_curate_owned and auto_curate_enabled else discord.ButtonStyle.secondary,
         disabled=not auto_curate_owned,
@@ -1717,8 +1719,10 @@ class MuseumView(discord.ui.View):
     auto_upgrade_owned = "auto_upgrade" in self.player.get("owned_items", [])
     auto_upgrade_enabled = bool(self.player.get("item_toggles", {}).get("auto_upgrade", True))
     upgrade_toggle_btn = discord.ui.Button(
-        label=f"Auto-Upgrade: {'ON' if auto_upgrade_enabled else 'OFF'}"
-        if auto_upgrade_owned else "Auto-Upgrade: LOCKED",
+        label=(
+            f"Auto-Upgrade: {'ON' if auto_upgrade_enabled else 'OFF'}"
+            if auto_upgrade_owned else "Auto-Upgrade: LOCKED"
+        ),
         emoji="⚙️",
         style=discord.ButtonStyle.primary if auto_upgrade_owned and auto_upgrade_enabled else discord.ButtonStyle.secondary,
         disabled=not auto_upgrade_owned,
