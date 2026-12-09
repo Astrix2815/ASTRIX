@@ -607,12 +607,29 @@ def compute_team_loadout_buffs(
 
   amp_mult = 1.0 + team_amp
   return {
-      "geode_chance": round(bond_bonus["geode_chance"] + armament_bonus["geode_chance"], 4),
-      "bonus_fragment_chance": round(bond_bonus["bonus_fragment_chance"] + armament_bonus["bonus_fragment_chance"], 4),
-      "extra_drop": total_extra_drop + pair_bonus["extra_drop"] + armament_bonus["extra_drop"],
-      "coin_mult": round(total_coin * amp_mult + pair_bonus["coin_mult"] + bond_bonus["coin_mult"] + armament_bonus["coin_mult"], 4),
-      "luck_mult": round(total_luck * amp_mult + pair_bonus["luck_mult"] + bond_bonus["luck_mult"] + armament_bonus["luck_mult"], 4),
-      "synergy_flat": round(total_synergy * amp_mult + pair_bonus["synergy_flat"] + bond_bonus["synergy_flat"] + armament_bonus["synergy_flat"], 4),
+      "coin_mult": round(
+          total_coin * amp_mult + pair_bonus["coin_mult"]
+          + bond_bonus["coin_mult"] + armament_bonus["coin_mult"], 4
+      ),
+      "luck_mult": round(
+          total_luck * amp_mult + pair_bonus["luck_mult"]
+          + bond_bonus["luck_mult"] + armament_bonus["luck_mult"], 4
+      ),
+      "synergy_flat": round(
+          total_synergy * amp_mult + pair_bonus["synergy_flat"]
+          + bond_bonus["synergy_flat"] + armament_bonus["synergy_flat"], 4
+      ),
+      "extra_drop": (
+          total_extra_drop + pair_bonus["extra_drop"]
+          + armament_bonus["extra_drop"]
+      ),
+      "geode_chance": round(
+          bond_bonus["geode_chance"] + armament_bonus["geode_chance"], 4
+      ),
+      "bonus_fragment_chance": round(
+          bond_bonus["bonus_fragment_chance"]
+          + armament_bonus["bonus_fragment_chance"], 4
+      ),
       "bond_bonus": bond_bonus,
       "armament_bonus": armament_bonus,
       "team_amp": round(team_amp, 4),
@@ -656,6 +673,7 @@ def get_team_buffs(team_slugs: list[str]) -> dict:
       "geode_chance": full.get("geode_chance", 0.0),
       "bonus_fragment_chance": full.get("bonus_fragment_chance", 0.0),
       "bond_bonus": full.get("bond_bonus", {}),
+      "armament_bonus": full.get("armament_bonus", {}),
       "cross_game_bonds": full.get("cross_game_bonds", []),
   }
 
