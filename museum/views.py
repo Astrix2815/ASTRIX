@@ -4556,6 +4556,8 @@ class CuratorProfileView(discord.ui.View):
             f"Fragmented entries: **{len(fragments):,}**",
             f"Daily streak: **{max(int(p.get('streak', 0) or 0), int(p.get('daily_streak', 0) or 0))} days**",
             f"Pull pity: **{int(p.get('pity', 0) or 0)}**",
+            f"Astral Resonance: **{int(p.get('resonance_exp', 0) or 0):,} EXP**",
+            f"Signature Bonds claimed: **{len(p.get('resonance_bonds') or [])}**",
         ]
         pity = p.get("pity_tiers") or {}
         if pity:
