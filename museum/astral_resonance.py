@@ -710,11 +710,13 @@ GI_CLASS_DEFAULTS = {
 for _item in CHARACTER_DIRECTORY.values():
     if _item["game"] == "GI" and _item["name"] in GI_WEAPON_CLASS_INDEX:
         _family = GI_WEAPON_CLASS_INDEX[_item["name"]]
-        _role, _focus, _priority = GI_CLASS_DEFAULTS[_family]
-        _item.update({
-            "weapon_class": _family, "role": _role, "focus": _focus,
-            "stat_priority": _priority, "status": "weapon_family_verified",
-        })
+        _item["weapon_class"] = _family
+        if _item.get("status") != "astrix_curated":
+            _role, _focus, _priority = GI_CLASS_DEFAULTS[_family]
+            _item.update({
+                "role": _role, "focus": _focus, "stat_priority": _priority,
+                "status": "weapon_family_verified",
+            })
 
 WUWA_WEAPON_CLASS_INDEX = {
     "Aalto": "Pistols", "Augusta": "Broadblade", "Baizhi": "Rectifier",
