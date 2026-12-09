@@ -40,10 +40,14 @@ def _match_character(query: str):
 
 def character_matches(query: str) -> list[str]:
     q = norm_key(query)
+    if not q:
+        return []
+    from museum.pairings import get_all_pairing_records
+
     return sorted({
-        str(record[0])
-        for slug, record in KNOWN_CHAR_DATA.items()
-        if q and (q in norm_key(slug) or q in norm_key(str(record[0])))
+        str(record["name"])
+        for record in get_all_pairing_records()
+        if q in norm_key(str(record["name"]))
     })
 
 
@@ -224,22 +228,34 @@ def owned_recommendations(
         if owned_characters is not None
         else None
     )
+    from museum.pairings import get_all_pairing_records
+
     results = []
-    for slug, record in KNOWN_CHAR_DATA.items():
-        name, weapons, _, _ = record
+    seen = set()
+    for record in get_all_pairing_records():
+        name = record["name"]
+        slug = record["slug"]
+        weapons = record.get("weapons") or []
         if not weapons:
             continue
-        if owned_char_keys is not None and norm_key(name) not in owned_char_keys:
+        if owned_char_keys is not None and not (
+            norm_key(name) in owned_char_keys or norm_key(slug) in owned_char_keys
+        ):
             continue
         signature = norm_key(weapons[0])
         alternatives = [weapon for weapon in weapons[1:] if norm_key(weapon) in owned]
         has_signature = signature in owned
         if has_signature or alternatives:
+            key = norm_key(name)
+            if key in seen:
+                continue
+            seen.add(key)
             results.append({
                 "name": name,
                 "signature": weapons[0],
                 "has_signature": has_signature,
                 "owned_alternatives": alternatives,
-                "game": GAME_BY_SLUG.get(slug, "HSR"),
+                "game": record["game"],
+                "research_status": record["status"],
             })
     return results
