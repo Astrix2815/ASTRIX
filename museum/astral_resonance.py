@@ -701,16 +701,81 @@ def recommend_from_inventory(
     )
 
 
+CROSS_GAME_BOND_CANDIDATES = (
+    {
+        "id": "stormbound_blades", "name": "Stormbound Blades",
+        "members": (("HSR", "Acheron"), ("GI", "Raiden Shogun")),
+        "theme": "Lightning-aligned warriors and decisive burst timing.",
+        "effect": "Violet storm arcs connect both character displays.",
+    },
+    {
+        "id": "eternal_aftershock", "name": "Eternal Aftershock",
+        "members": (("HSR", "Kafka"), ("ZZZ", "Burnice")),
+        "theme": "Persistent damage pressure and controlled detonations.",
+        "effect": "A pulsing ember-and-static trail links the pair.",
+    },
+    {
+        "id": "unbroken_aegis", "name": "Unbroken Aegis",
+        "members": (("HSR", "Aventurine"), ("GI", "Zhongli")),
+        "theme": "Layered protection and defensive control.",
+        "effect": "A layered golden barrier frames both characters.",
+    },
+    {
+        "id": "celestial_chorus", "name": "Celestial Chorus",
+        "members": (("HSR", "Sunday"), ("ZZZ", "Astra Yao")),
+        "theme": "Celestial performance, rhythm and team tempo.",
+        "effect": "A constellation-like music staff pulses between the portraits.",
+    },
+    {
+        "id": "keepers_of_memory", "name": "Keepers of Memory",
+        "members": (("HSR", "Cyrene"), ("WUWA", "The Shorekeeper")),
+        "theme": "Memory, preservation and guardianship across worlds.",
+        "effect": "A soft memory-ribbon circles the pair's display frames.",
+    },
+    {
+        "id": "ghost_protocol", "name": "Ghost Protocol",
+        "members": (("HSR", "Silver Wolf"), ("ZZZ", "Nicole")),
+        "theme": "Trickery, infiltration and clever resource manipulation.",
+        "effect": "A holographic glitch-link flickers between the portraits.",
+    },
+    {
+        "id": "infinite_research", "name": "Infinite Research",
+        "members": (("HSR", "Ruan Mei"), ("GI", "Nahida")),
+        "theme": "Curiosity, research and understanding of living systems.",
+        "effect": "A luminous data-flower unfolds around the two portraits.",
+    },
+)
+
+
 def active_character_bonds(character: str) -> list[dict]:
     profile = get_character_profile(character)
     if not profile:
         return []
-    return [{
-        "name": profile["bond"],
-        "type": "signature",
-        "effect": "Unlocks the Perfect Synchronization display, a unique frame glow and Resonance collection milestone.",
-        "combat_effect": False,
-    }] if profile.get("bond") else []
+    bonds = []
+    if profile.get("bond"):
+        bonds.append({
+            "name": profile["bond"],
+            "type": "signature",
+            "effect": "Unlocks the Perfect Synchronization display, a unique frame glow and Resonance collection milestone.",
+            "combat_effect": False,
+        })
+    for bond in CROSS_GAME_BOND_CANDIDATES:
+        for game, member in bond["members"]:
+            if profile["game"] == game and _norm(profile["name"]) == _norm(member):
+                partner = next(
+                    f"{other_game} {other_name}"
+                    for other_game, other_name in bond["members"]
+                    if (other_game, other_name) != (game, member)
+                )
+                bonds.append({
+                    "name": bond["name"],
+                    "type": "cross_game_candidate",
+                    "partner": partner,
+                    "theme": bond["theme"],
+                    "effect": bond["effect"],
+                    "combat_effect": False,
+                })
+    return bonds
 
 
 def get_directory_stats() -> dict:
