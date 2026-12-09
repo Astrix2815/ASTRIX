@@ -466,14 +466,29 @@ class ExtraMuseumCommands(commands.Cog):
     if not cog:
       return await ctx.send("❌ Museum module is not loaded yet.")
     raw = (args or "").strip()
-    if "|" not in raw:
+    c_part = w_part = ""
+    if "|" in raw:
+      c_part, w_part = [part.strip() for part in raw.split("|", 1)]
+    else:
+      # Also accept `a equip Firefly Whereabouts Should Dreams Rest`: match
+      # the longest known character prefix so multi-word names stay intact.
+      pool = getattr(cog, "artifact_pool", {}) or {}
+      character_names = [
+          format_character_display_name(str(name))
+          for name, info in pool.items()
+          if str((info or {}).get("section") or "").strip().lower() == "characters"
+      ] + list(CHARACTER_ALIASES.values())
+      for candidate in sorted(set(character_names), key=len, reverse=True):
+        if raw.casefold().startswith(candidate.casefold() + " "):
+          c_part = candidate
+          w_part = raw[len(candidate):].strip()
+          break
+    if not c_part or not w_part:
       return await ctx.send(
           "❌ Usage: `a equip <character> | <armament>` (example: "
-          "`a equip Firefly | Whereabouts Should Dreams Rest`)."
+          "`a equip Firefly | Whereabouts Should Dreams Rest`). You can also "
+          "omit `|` when the character name is recognised."
       )
-    c_part, w_part = [part.strip() for part in raw.split("|", 1)]
-    if not c_part or not w_part:
-      return await ctx.send("❌ Enter both a character and an Armament name.")
 
     cog._sync_character_registry()
     c_disp = self._resolve_character(cog, c_part)
