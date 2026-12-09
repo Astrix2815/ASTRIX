@@ -299,6 +299,62 @@ class ExtraMuseumCommands(commands.Cog):
     await ctx.send(embed=embed)
 
   @commands.hybrid_command(
+      name="guide",
+      aliases=["help"],
+      description="Show the ASTRIX command guide and gameplay quick-start",
+  )
+  async def guide_cmd(self, ctx: commands.Context):
+    embed = discord.Embed(
+        title="✦ ASTRIX Field Guide",
+        description=(
+            "Use prefix **`a `** (example: `a index`) or the matching slash command. "
+            "Start with `a start` once, then choose a module below."
+        ),
+        color=discord.Color.from_rgb(155, 123, 255),
+    )
+    embed.add_field(
+        name="📚 Index & Collection",
+        value=(
+            "`a index [name]` — browse Characters, Armaments, Curios and Geodes\\n"
+            "`a unlock` — your restored Characters/Armaments and fragments\\n"
+            "`a progress` / `a inv` — restoration progress and inventory"
+        ),
+        inline=False,
+    )
+    embed.add_field(
+        name="🏛️ Museum Exhibition",
+        value=(
+            "`a museum` — browse your exhibition\\n"
+            "`a museum auto` — curate eligible exhibits\\n"
+            "`a museum upgrade` / `a museum max` — add pedestal capacity\\n"
+            "**Museum displays Curios + Armaments only. Characters never appear here.**"
+        ),
+        inline=False,
+    )
+    embed.add_field(
+        name="⚔️ Team & Armament Equipment",
+        value=(
+            "`a team` — edit the four-character lineup with the selectors\\n"
+            "`a team set <slot> <character>` — assign a character\\n"
+            "`a equip <character> | <armament>` — equip a restored Armament\\n"
+            "`a unequip <character>` — remove that character's Armament\\n"
+            "Example: `a equip Firefly | Whereabouts Should Dreams Rest`"
+        ),
+        inline=False,
+    )
+    embed.add_field(
+        name="🎲 Gameplay",
+        value=(
+            "`a pull 10` or `a pull 10 shards` — summon\\n"
+            "`a dig` → `a claim` — expedition and rewards\\n"
+            "`a daily` / `a q` / `a shop` / `a ach` — daily play, quests, shop and titles"
+        ),
+        inline=False,
+    )
+    embed.set_footer(text="ASTRIX • Multiverse Archive")
+    await ctx.send(embed=embed)
+
+  @commands.hybrid_command(
       name="stats",
       description="View quick summary of your Museum, geodes & shop buffs",
   )
@@ -405,57 +461,97 @@ class ExtraMuseumCommands(commands.Cog):
     await cog._save_data(data)
     await ctx.send(f"✅ Set **Slot {slot}** to **{char_disp}**!")
 
+  async def _equip_armament_action(self, ctx: commands.Context, args: str):
+    cog = self._get_museum()
+    if not cog:
+      return await ctx.send("❌ Museum module is not loaded yet.")
+    raw = (args or "").strip()
+    if "|" not in raw:
+      return await ctx.send(
+          "❌ Usage: `a equip <character> | <armament>` (example: "
+          "`a equip Firefly | Whereabouts Should Dreams Rest`)."
+      )
+    c_part, w_part = [part.strip() for part in raw.split("|", 1)]
+    if not c_part or not w_part:
+      return await ctx.send("❌ Enter both a character and an Armament name.")
+
+    cog._sync_character_registry()
+    c_disp = self._resolve_character(cog, c_part)
+    if not c_disp:
+      return await ctx.send(f"❌ Unknown character `{c_part}`.")
+    arm_name = self._resolve_armament(cog, w_part)
+    if not arm_name:
+      return await ctx.send(f"❌ Unknown Armament `{w_part}`.")
+
+    async with cog._user_lock(ctx.author.id):
+      data = cog._load_saves()
+      player = cog._get_player(str(ctx.author.id), data)
+      if not self._is_unlocked(cog, player, c_disp):
+        return await ctx.send(
+            f"❌ You haven't restored **{c_disp}** (`3/3`) yet!"
+        )
+      if not self._is_unlocked(cog, player, arm_name):
+        return await ctx.send(
+            f"❌ You haven't restored **{arm_name}** (`3/3`) yet!"
+        )
+      eq_map = player.setdefault("equipped_armaments", {})
+      c_norm = _norm_slug(format_character_display_name(c_disp))
+      for key in list(eq_map):
+        if _norm_slug(format_character_display_name(str(key))) == c_norm:
+          del eq_map[key]
+      eq_map[c_disp] = arm_name
+      await cog._save_data(data)
+    await ctx.send(f"⚔️ Equipped **{arm_name}** onto **{c_disp}**!")
+
   @team_cmd.command(
       name="equip",
       aliases=["wep", "weapon", "arm"],
       description="Equip an unlocked Armament onto a character",
   )
   async def team_equip_cmd(self, ctx: commands.Context, *, args: str = ""):
+    return await self._equip_armament_action(ctx, args)
+
+  @commands.hybrid_command(
+      name="equip",
+      aliases=["equip_armament", "equip_weapon", "arm_equip"],
+      description="Equip an unlocked Armament onto a restored character",
+  )
+  async def equip_cmd(self, ctx: commands.Context, *, args: str = ""):
+    return await self._equip_armament_action(ctx, args)
+
+  @commands.hybrid_command(
+      name="unequip",
+      aliases=["unequip_armament", "remove_wep"],
+      description="Unequip an Armament from a character",
+  )
+  async def unequip_cmd(
+      self, ctx: commands.Context, *, character_name: str = ""
+  ):
     cog = self._get_museum()
     if not cog:
       return await ctx.send("❌ Museum module is not loaded yet.")
-    raw = (args or "").strip()
-    if not raw or ("|" not in raw and len(raw.split()) < 2):
-      return await ctx.send(
-          "❌ Usage: `a team equip <character> | <armament>` (e.g. `a team"
-          " equip Firefly | Whereabouts Should Dreams Rest`)."
-      )
-    if "|" in raw:
-      c_part, w_part = [p.strip() for p in raw.split("|", 1)]
-    else:
-      parts = raw.split()
-      c_part, w_part = parts[0], " ".join(parts[1:])
-
+    if not character_name.strip():
+      return await ctx.send("❌ Usage: `a unequip <character>`.")
     cog._sync_character_registry()
-    c_disp = self._resolve_character(cog, c_part)
-    if not c_disp:
-      return await ctx.send(f"❌ Unknown character `{c_part}`.")
-
-    arm_name = self._resolve_armament(cog, w_part)
-    if not arm_name:
-      return await ctx.send(f"❌ Unknown armament `{w_part}`.")
-
-    data = cog._load_saves()
-    player = cog._get_player(str(ctx.author.id), data)
-    if not self._is_unlocked(cog, player, c_disp):
-      return await ctx.send(
-          f"❌ You haven't restored **{c_disp}** (`3/3`) yet!"
-      )
-    if not self._is_unlocked(cog, player, arm_name):
-      return await ctx.send(
-          f"❌ You haven't restored **{arm_name}** (`3/3`) yet!"
-      )
-
-    eq_map = player.setdefault("equipped_armaments", {})
+    c_disp = (
+        self._resolve_character(cog, character_name)
+        or format_character_display_name(character_name.strip())
+    )
     c_norm = _norm_slug(format_character_display_name(c_disp))
-    for k in [
-        k for k in eq_map
-        if _norm_slug(format_character_display_name(str(k))) == c_norm
-    ]:
-      del eq_map[k]
-    eq_map[c_disp] = arm_name
-    await cog._save_data(data)
-    await ctx.send(f"⚔️ Equipped **{arm_name}** onto **{c_disp}**!")
+    async with cog._user_lock(ctx.author.id):
+      data = cog._load_saves()
+      player = cog._get_player(str(ctx.author.id), data)
+      eq = player.setdefault("equipped_armaments", {})
+      removed = None
+      for key in list(eq):
+        if _norm_slug(format_character_display_name(str(key))) == c_norm:
+          removed = eq.pop(key)
+          break
+      if removed:
+        await cog._save_data(data)
+    if removed:
+      return await ctx.send(f"🔓 Unequipped **{removed}** from **{c_disp}**.")
+    return await ctx.send(f"ℹ️ No Armament equipped on **{c_disp}**.")
 
   @team_cmd.command(
       name="unequip",
