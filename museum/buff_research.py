@@ -260,10 +260,79 @@ CROSS_GAME_BONDS = (
 )
 
 
+def _norm_key(value: str) -> str:
+    return "".join(ch for ch in str(value or "").lower() if ch.isalnum())
+
+
+DYNAMIC_BOND_TRAITS = {
+    "dot": ("Afterglow Covenant", "Persistent damage and timed detonations.", "An ember trail pulses between the two collection frames."),
+    "shield": ("Aegis Constellation", "Protection, barriers and safe carry windows.", "A layered prism shield forms around the paired frames."),
+    "summon": ("Twin Star Manifest", "Summons, companions and coordinated extra actions.", "Two spectral companions orbit the paired portraits."),
+    "debuff": ("Nullspace Accord", "Debuffs, vulnerability and controlled enemy setup.", "A violet fracture-line links the character frames."),
+    "break": ("Fracture Alliance", "Break windows, stagger and burst conversion.", "A crystalline fault-line flashes between the portraits."),
+    "follow_up": ("Echo Circuit", "Follow-up attacks and coordinated action chains.", "A repeating afterimage loops between the frames."),
+    "reaction": ("Prismatic Reaction", "Elemental reactions and status conversion.", "A rotating elemental prism appears around both portraits."),
+    "elation": ("Laughing Beyond Worlds", "Unpredictable combos, Elation and surprise triggers.", "A playful constellation spark jumps between the frames."),
+    "combo": ("Twin Crescendo", "Combo chains and repeated team triggers.", "Two synchronized starbursts pulse in sequence."),
+    "healing": ("Lifeline Accord", "Recovery, sustain and resource restoration.", "A soft restorative halo connects both frames."),
+    "lightning": ("Storm Convergence", "Lightning affinity and decisive burst timing.", "Violet storm arcs connect both portraits."),
+    "fire": ("Kindled Worlds", "Fire affinity and escalating pressure.", "A warm solar flare circles the paired frames."),
+    "ice": ("Frozen Equinox", "Ice affinity and controlled tempo.", "A crystalline frost ring surrounds both portraits."),
+    "wind": ("Wandering Tempest", "Wind affinity, mobility and quick rotations.", "A flowing wind ribbon links the portraits."),
+}
+DYNAMIC_BOND_PRIORITY = (
+    "dot", "summon", "shield", "debuff", "break", "follow_up",
+    "reaction", "elation", "combo", "healing", "lightning", "fire", "ice", "wind",
+)
+
+
 def get_active_cross_game_bonds(team_keys: list[str]) -> list[dict]:
-    """Return ASTRIX fan-made collection bonds for cross-game team members."""
-    present = set(team_keys or ())
-    return [
-        bond for bond in CROSS_GAME_BONDS
-        if set(bond["members"]).issubset(present)
+    """Return fixed and trait-discovered ASTRIX collection Bonds.
+
+    Procedural discoveries require two curated characters from different games
+    with a shared distinctive mechanic. They are deterministic, collection-only
+    effects and never alter combat/economy stats.
+    """
+    present = {_norm_key(key) for key in (team_keys or ()) if key}
+    active = [
+        dict(bond) for bond in CROSS_GAME_BONDS
+        if {_norm_key(member) for member in bond["members"]}.issubset(present)
     ]
+    known_pairs = {
+        frozenset(_norm_key(member) for member in bond["members"])
+        for bond in active
+    }
+    try:
+        from museum.astral_resonance import ASTRAL_CHARACTER_PROFILES
+    except Exception:
+        return active
+
+    curated = [
+        (slug, profile) for slug, profile in ASTRAL_CHARACTER_PROFILES.items()
+        if _norm_key(slug) in present
+    ]
+    for index, (left_slug, left) in enumerate(curated):
+        for right_slug, right in curated[index + 1:]:
+            if left.get("game") == right.get("game"):
+                continue
+            pair = frozenset((_norm_key(left_slug), _norm_key(right_slug)))
+            if pair in known_pairs:
+                continue
+            shared = set(left.get("focus", ())) & set(right.get("focus", ()))
+            trait = next((key for key in DYNAMIC_BOND_PRIORITY if key in shared), None)
+            if not trait:
+                continue
+            name, theme, effect = DYNAMIC_BOND_TRAITS[trait]
+            active.append({
+                "id": f"dynamic_{trait}_{'_'.join(sorted(pair))}",
+                "name": name,
+                "members": (left_slug, right_slug),
+                "games": (left["game"], right["game"]),
+                "shared_theme": theme,
+                "special_effect": effect,
+                "effect_type": "collection_visual",
+                "discovered": True,
+                "combat_effect": False,
+            })
+            known_pairs.add(pair)
+    return active
