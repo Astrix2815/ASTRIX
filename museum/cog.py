@@ -38,6 +38,7 @@ from museum.resonance import (
     get_recommendations,
     owned_recommendations,
 )
+from museum.build_view import BuildGuideView
 
 from museum.views import (
     AchievementsView,
@@ -3920,14 +3921,21 @@ class MuseumGame(commands.Cog):
       matches = character_matches(character)
       hint = ", ".join(matches[:8]) if matches else "Try a shorter name or a game prefix."
       return await ctx.send(f"❌ I couldn't identify **{character}**. {hint}")
-    embed = build_recommendation_embed(discord, character, self.artifact_pool)
-    if embed is None:
-      return await ctx.send(f"❌ No build reference is available for **{character}** yet.")
-    embed.title = f"✦ {data['name']} — Build Overview"
-    embed.set_footer(
-        text="ASTRIX Build System · ASTRIX scores and effects; game sources are references only."
+    # Resolve artwork from the live character registry; the guide remains usable
+    # when a portrait is missing or a source URL is unavailable.
+    _, character_info = self._find_pool_entry(
+        data.get("name", character), allowed_sections={"characters"}
     )
-    await ctx.send(embed=embed)
+    art_url = (
+        character_info.get("image_url")
+        or character_info.get("art_url")
+        or data.get("image_url")
+        or data.get("art_url")
+    )
+    if not isinstance(art_url, str) or not art_url.startswith(("https://", "http://")):
+      art_url = None
+    view = BuildGuideView(data, owner_id=ctx.author.id, art_url=art_url)
+    await ctx.send(embed=view.build_embed(), view=view)
 
 
   @commands.hybrid_command(
