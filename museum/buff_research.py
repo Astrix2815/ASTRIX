@@ -417,7 +417,7 @@ def _with_archaeology_effects(bonds: list[dict]) -> list[dict]:
         item = dict(bond)
         item["archaeology_buff"] = _archaeology_bond_buff(item)
         item["combat_effect"] = False
-        item["effect_type"] = "archaeology"
+        item["reward_type"] = "archaeology"
         enriched.append(item)
     return enriched
 
