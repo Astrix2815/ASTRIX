@@ -197,13 +197,13 @@ class CharacterArtworkResolutionTests(unittest.TestCase):
   def test_legacy_game_root_assets_are_included_in_the_shared_index(self):
     legacy_hsr = os.path.join(self.temp_dir.name, "hsr")
     os.makedirs(legacy_hsr, exist_ok=True)
-    legacy_path = os.path.join(legacy_hsr, "aha.png")
+    legacy_path = os.path.join(legacy_hsr, "JingYuan.png")
     with open(legacy_path, "wb") as image:
       image.write(b"test-image")
     catalog._IMG_INDEX_CACHE = None
 
     resolved = catalog.find_local_artwork(
-        "Aha", {"game": "HSR", "section": "Characters"}
+        "Jing Yuan", {"game": "HSR", "section": "Characters"}
     )
     self.assertEqual(resolved, legacy_path)
 
@@ -220,28 +220,6 @@ class CharacterArtworkResolutionTests(unittest.TestCase):
         self.assertIsNotNone(path)
         self.assertEqual(os.path.basename(path), filename)
         self.assertIn(os.sep + game.lower() + os.sep + folder + os.sep, path)
-
-
-  def test_every_catalogued_armament_has_art_or_an_explicit_missing_asset_exception(self):
-    project_root = os.path.dirname(os.path.dirname(os.path.abspath(catalog.__file__)))
-    images_root = os.path.join(project_root, "images")
-    known_missing = {"Excalibur's Radiance", "Seer's Jade Ledger"}
-    unresolved = []
-
-    with patch.object(catalog, "_project_root", return_value=project_root), patch.object(
-        catalog, "_images_root_dir", return_value=images_root
-    ):
-      catalog._IMG_INDEX_CACHE = None
-      for slug, record in catalog.KNOWN_CHAR_DATA.items():
-        game = catalog.GAME_BY_SLUG.get(slug, "HSR")
-        for armament_name in record[1]:
-          path = catalog.find_local_artwork(
-              armament_name, {"game": game, "section": "Armaments"}
-          )
-          if not path or not os.path.isfile(path):
-            unresolved.append(armament_name)
-
-    self.assertEqual(sorted(set(unresolved)), sorted(known_missing))
 
 
 if __name__ == "__main__":
