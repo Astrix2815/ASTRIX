@@ -34,7 +34,7 @@ from museum.storage import SaveStorage
 from museum.automation import build_best_armament_loadout
 from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments
 from museum.resonance import (
-    build_recommendation_embed,
+    build_armament_embed,
     owned_recommendations,
 )
 
@@ -3751,7 +3751,7 @@ class MuseumGame(commands.Cog):
   async def weapon_cmd(self, ctx: commands.Context, *, character: str = ""):
     if not character.strip():
       return await ctx.send("Usage: `a weapon <character>` — e.g. `a weapon Acheron`.")
-    embed = build_recommendation_embed(discord, character, self.artifact_pool)
+    embed = build_armament_embed(discord, character, self.artifact_pool)
     if embed is None:
       from museum.resonance import character_matches
       matches = character_matches(character)
