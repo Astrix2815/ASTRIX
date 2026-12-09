@@ -1847,7 +1847,7 @@ class MuseumView(discord.ui.View):
       state = "ON" if not current else "OFF"
       message = f"{SHOP_ITEMS[item_id]['name']} is now {state}."
       if action_logs:
-        message += "\\n" + "\\n".join(action_logs)
+        message += "\n" + "\n".join(action_logs)
       await interaction.followup.send(message, ephemeral=True)
 
     search_btn.callback = search
