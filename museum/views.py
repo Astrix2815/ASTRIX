@@ -1524,6 +1524,14 @@ class MuseumView(discord.ui.View):
     return embed, [gallery]
 
   def _rebuild_controls(self):
+    # Keep construction resilient for tests and any restored persistent view
+    # instances created without running the normal constructor.
+    self.category_filter = getattr(self, "category_filter", "All")
+    self.game_filter = getattr(self, "game_filter", "All")
+    self.tier_filter = getattr(self, "tier_filter", "All")
+    self.search_query = getattr(self, "search_query", "")
+    self.page = getattr(self, "page", 0)
+    self.player = getattr(self, "player", {}) or {}
     self.clear_items()
     pool = getattr(self.cog, "artifact_pool", {}) or {}
     owned = [
