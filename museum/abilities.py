@@ -7,6 +7,7 @@ from urllib.request import Request, urlopen
 from museum.buff_research import (
   PAIR_SYNERGY_CAPS,
   get_active_pair_synergies,
+  get_active_cross_game_bonds,
 )
 
 try:
@@ -619,6 +620,7 @@ def compute_team_loadout_buffs(
   # Museum bonuses. The source confirms the mechanic/pairing; these values
   # are ASTRIX balance numbers and are never copied from combat percentages.
   active_pairs = get_active_pair_synergies(unique_slugs)
+  active_cross_game_bonds = get_active_cross_game_bonds(unique_slugs)
   pair_totals = {
       "coin_mult": 0.0,
       "luck_mult": 0.0,
@@ -655,6 +657,17 @@ def compute_team_loadout_buffs(
               "source_url": rule["source_url"],
           }
           for rule in active_pairs
+      ],
+      "cross_game_bonds": [
+          {
+              "id": bond["id"],
+              "name": bond["name"],
+              "games": bond["games"],
+              "shared_theme": bond["shared_theme"],
+              "special_effect": bond["special_effect"],
+              "effect_type": bond["effect_type"],
+          }
+          for bond in active_cross_game_bonds
       ],
       "slots": slot_details,
   }
