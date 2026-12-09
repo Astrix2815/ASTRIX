@@ -37,7 +37,7 @@ def _panel_discord_file(kind: str, headline: str, subtitle: str, metrics: list[s
   return discord.File(io.BytesIO(payload), filename=filename or f"astrix_{kind}.png"), payload
 
 
-GITHUB_OWNER_REPO = "chillchill1825-png/ASTRIX"
+GITHUB_OWNER_REPO = "Astrix2815/ASTRIX"
 GITHUB_BRANCH = "main"
 
 try:
@@ -1392,23 +1392,35 @@ class MuseumView(discord.ui.View):
       return False
     return True
 
+  def _is_museum_exhibit(self, name: str, pool: dict | None = None) -> bool:
+    source_pool = pool if isinstance(pool, dict) else (
+        getattr(self.cog, "artifact_pool", {}) or {}
+    )
+    info = source_pool.get(name) or {}
+    section = str(info.get("section") or "").strip().lower()
+    return section in {
+        "curio", "curios", "curios & relics", "relics & curios",
+    } or section in ARMAMENT_SECTIONS
+
+  def _get_active_displayed(self, player: dict | None = None) -> list[str]:
+    p = player or self.player
+    pool = getattr(self.cog, "artifact_pool", {}) or {}
+    return [
+        name for name in (p.get("displayed") or [])
+        if isinstance(name, str) and name in pool
+        and self._is_museum_exhibit(name, pool)
+    ]
+
   def _get_displayed(self, player: dict | None = None) -> list[str]:
     p = player or self.player
     pool = getattr(self.cog, "artifact_pool", {}) or {}
     # Browse the full restored gallery; displayed entries are visually highlighted.
     source = p.get("completed") or p.get("displayed") or []
-    names = []
-    for name in source:
-      if not isinstance(name, str) or name not in pool:
-        continue
-      section = str((pool.get(name) or {}).get("section") or "").strip().lower()
-      # The Museum is an exhibition for Curios and Armaments only.
-      # Characters and standalone Relics remain in the Index/Collection.
-      is_curio = section in {
-          "curio", "curios", "curios & relics", "relics & curios",
-      }
-      if is_curio or section in ARMAMENT_SECTIONS:
-        names.append(name)
+    names = [
+        name for name in source
+        if isinstance(name, str) and name in pool
+        and self._is_museum_exhibit(name, pool)
+    ]
     query = self.search_query.casefold()
     if query:
       names = [name for name in names if query in name.casefold()]
@@ -1417,8 +1429,11 @@ class MuseumView(discord.ui.View):
   def _build_museum_gallery(self, player: dict, names: list[str], page: int,
                             max_slots: int, synergy: float) -> discord.File:
     pool = getattr(self.cog, "artifact_pool", {}) or {}
+    active_displayed = self._get_active_displayed(player)
+    render_player = dict(player)
+    render_player["displayed"] = active_displayed
     cache_key = (page, max_slots, round(float(synergy), 4), tuple(names),
-                 tuple(player.get("displayed") or []), int(player.get("museum_lv", 1) or 1))
+                 tuple(active_displayed), int(player.get("museum_lv", 1) or 1))
     cached = self._gallery_cache.get(cache_key)
     if cached is not None:
       return discord.File(io.BytesIO(cached), filename="astrix_museum_exhibition.jpg")
@@ -1428,7 +1443,7 @@ class MuseumView(discord.ui.View):
         path = _find_image_file_by_stems(name, str(info.get("game") or "HSR"))
       return path if path and os.path.isfile(path) else None
     image = _stitch_renderers.render_museum_gallery(
-        player, names, page, max_slots, synergy, pool, resolve_art)
+        render_player, names, page, max_slots, synergy, pool, resolve_art)
     buffer = io.BytesIO()
     image.save(buffer, format="JPEG", quality=88, optimize=False, subsampling=1)
     payload = buffer.getvalue()
@@ -1439,7 +1454,7 @@ class MuseumView(discord.ui.View):
   def build_payload(self, player: dict | None = None) -> tuple[discord.Embed, list[discord.File]]:
     p = player or self.player
     pool = getattr(self.cog, "artifact_pool", {}) or {}
-    displayed_all = [x for x in (p.get("displayed") or []) if isinstance(x, str) and x in pool]
+    displayed_all = self._get_active_displayed(p)
     names = self._get_displayed(p)
     max_slots = int(p.get("museum_lv", 1)) + 2
     synergy = self.cog._compute_synergy(p) if hasattr(self.cog, "_compute_synergy") else 1.0
