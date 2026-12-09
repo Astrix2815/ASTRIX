@@ -2934,9 +2934,13 @@ class TeamView(discord.ui.View):
           "that character. Only Armaments you own appear in this list.\n"
           "4. To remove an equipped Armament, choose **[Unequip Armament]** "
           "in dropdown 3. Add a character to the slot first.\n"
-          "• **Clear Team** removes all characters and their equipped "
-          "Armaments. **Refresh** reloads your saved team.\n"
-          "• CLI shortcuts: `a team set <slot> <character>` • `a team clear`."
+          "5. **Prefix commands:** `a team set <slot> <character>` assigns a "
+          "character; `a team equip <character> | <armament>` equips an "
+          "Armament; `a team unequip <character>` removes it.\\n"
+          "   Example: `a team equip Firefly | Whereabouts Should Dreams Rest`.\\n"
+          "   Both the character and Armament must be restored first.\\n"
+          "6. **Clear Team** removes all characters and equipped Armaments. "
+          "**Refresh** reloads your saved team."
       )
       if interaction.response.is_done():
         await interaction.followup.send(msg, ephemeral=True)
