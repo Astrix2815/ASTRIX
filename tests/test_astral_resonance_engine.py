@@ -86,9 +86,22 @@ class AstralResonanceEngineTests(unittest.TestCase):
         )[0]
         self.assertFalse(good["missing"])
         self.assertEqual(good["weapon"], "Along the Passing Shore")
+        self.assertTrue(good["is_signature"])
         bad = recommend_from_inventory(["Engulfing Lightning"], ["Acheron"])[0]
         self.assertTrue(bad["missing"])
         self.assertEqual(bad["weapon_class"], "Nihility")
+
+    def test_inventory_recommendation_marks_generated_primary_fit_without_calling_it_signature(self):
+        generated = next(
+            item for item in CHARACTER_DIRECTORY.values()
+            if item.get("signature_mode") == "astrix_generated"
+        )
+        result = recommend_from_inventory(
+            [generated["primary_fit"]], [generated["name"]]
+        )[0]
+        self.assertEqual(result["weapon"], generated["primary_fit"])
+        self.assertFalse(result["is_signature"])
+        self.assertTrue(result["is_primary_fit"])
 
     def test_wrong_weapon_gets_no_museum_buff_or_special_bond(self):
         result = evaluate_slot_loadout("Acheron", "Engulfing Lightning")
