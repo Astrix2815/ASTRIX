@@ -1008,6 +1008,8 @@ class HelpMenuView(discord.ui.View):
       if isinstance(item, discord.ui.Button):
         if item.custom_id == "astrix_help_home":
           item.disabled = self.mode == "home"
+        elif item.custom_id == "astrix_help_build":
+          item.disabled = self.mode == "build"
         elif item.custom_id == "astrix_help_feedback":
           item.disabled = self.mode != "suggestions"
 
@@ -1161,6 +1163,7 @@ class HelpMenuView(discord.ui.View):
     self.mode = "build"
     self._sync_controls()
     await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
   @discord.ui.button(label="Museum Guide", emoji="🏛️", style=discord.ButtonStyle.primary, row=0, custom_id="astrix_help_museum")
   async def btn_museum(self, interaction: discord.Interaction, button: discord.ui.Button):
     if not await self._check_owner(interaction):
