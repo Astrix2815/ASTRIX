@@ -1469,9 +1469,9 @@ class MuseumView(discord.ui.View):
     p = player or self.player
     pool = getattr(self.cog, "artifact_pool", {}) or {}
     # Museum displays Curios + Armaments only; playable Characters stay in Index/Team.
-    source = p.get("completed") or p.get("displayed") or []
+    source = list(p.get("completed") or []) + list(p.get("displayed") or [])
     names = [
-        name for name in source
+        name for name in dict.fromkeys(source)
         if isinstance(name, str)
         and name in pool
         and normalize_section(str((pool.get(name) or {}).get("section") or ""))
@@ -1510,17 +1510,20 @@ class MuseumView(discord.ui.View):
     ]
     shown = names[page * self.PER_PAGE:(page + 1) * self.PER_PAGE]
     displayed = tuple(name for name in (player.get("displayed") or []) if name in names)
-    art_revisions = tuple(
+    exhibit_tokens = tuple(
         (
             name,
+            str((pool.get(name) or {}).get("game") or ""),
+            str((pool.get(name) or {}).get("section") or ""),
+            str((pool.get(name) or {}).get("rarity") or ""),
             _image_revision(self._resolve_museum_art_path(name, pool.get(name) or {})),
         )
         for name in shown
     )
     cache_key = (
-        "museum-gallery-v2", self.uid, page, max_slots, round(float(synergy), 4),
+        "museum-gallery-v3", self.uid, page, max_slots, round(float(synergy), 4),
         tuple(names), displayed, int(player.get("museum_lv", 1) or 1),
-        str(player.get("museum_name") or ""), art_revisions,
+        str(player.get("museum_name") or ""), exhibit_tokens,
     )
     cached = self._gallery_cache.get(cache_key) or _render_cache_get(cache_key)
     if cached is not None:
@@ -1545,7 +1548,7 @@ class MuseumView(discord.ui.View):
     p = player or self.player
     pool = getattr(self.cog, "artifact_pool", {}) or {}
     eligible = {
-        name for name in (p.get("completed") or [])
+        name for name in (list(p.get("completed") or []) + list(p.get("displayed") or []))
         if isinstance(name, str)
         and name in pool
         and normalize_section(str((pool.get(name) or {}).get("section") or ""))
@@ -2559,7 +2562,7 @@ class MuseumIndexView(discord.ui.View):
     )
     cache_key = (
         "index-grid-v3", self.cat_key, self.game_filter, self.tier_filter,
-        self.search_query, self.page, art_tokens,
+        self.search_query, self.page, len(self._category_items()), len(items), art_tokens,
     )
     cached = self._grid_cache.get(cache_key) or _render_cache_get(cache_key)
     if cached is not None:
