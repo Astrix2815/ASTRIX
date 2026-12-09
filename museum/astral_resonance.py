@@ -462,12 +462,12 @@ ASTRAL_CHARACTER_PROFILES = {
         "bond": "Lyra's Overture",
     },
     "laevatain": {
-        "game": "AE", "weapon_class": "Greatsword", "role": "Heat Burst Carry",
-        "focus": ("heat", "burst", "reaction", "skill"),
-        "stat_priority": ("Heat Output", "Skill Output", "Ultimate Readiness"),
-        "signature": "Twilight Flame Armament",
-        "alternatives": ("Khravengger", "Sundered Prince", "Thunderberge"),
-        "signature_note": "Supports Heat stacking and decisive burst windows.",
+        "game": "AE", "weapon_class": "Sword", "role": "Heat Burst Carry",
+        "focus": ("heat", "basic_attack", "burst", "ultimate"),
+        "stat_priority": ("Heat Output", "Basic Attack Output", "Ultimate Readiness"),
+        "signature": "Forgeborn Scathe",
+        "alternatives": ("Umbral Torch", "White Night Nova", "Wave Tide", "Fortmaker"),
+        "signature_note": "A sword built around Heat pressure and the post-Ultimate attack window.",
         "bond": "Ashen Crown",
     },
     "endministrator": {
@@ -700,6 +700,38 @@ for _item in CHARACTER_DIRECTORY.values():
     if _item["game"] == "WUWA" and _item["name"] in WUWA_WEAPON_CLASS_INDEX:
         _family = WUWA_WEAPON_CLASS_INDEX[_item["name"]]
         _role, _focus, _priority = WUWA_CLASS_DEFAULTS[_family]
+        _item["weapon_class"] = _family
+        if _item.get("status") != "astrix_curated":
+            _item.update({
+                "role": _role, "focus": _focus, "stat_priority": _priority,
+                "status": "weapon_family_verified",
+            })
+
+AE_WEAPON_CLASS_INDEX = {
+    "Akekuri": "Sword", "Alesh": "Sword", "Antal": "Arts Unit",
+    "Arcane": "Arts Unit", "Arclight": "Sword", "Ardelia": "Arts Unit",
+    "Argent Flow": "Sword", "Avywenna": "Polearm", "Camille": "Polearm",
+    "Catcher": "Greatsword", "Chen Qianyu": "Sword", "Da Pan": "Greatsword",
+    "Ember": "Greatsword", "Endministrator": "Sword", "Estella": "Polearm",
+    "Fluorite": "Handcannon", "Gilberta": "Arts Unit", "Kay": "Polearm",
+    "Laevatain": "Sword", "Last Rite": "Greatsword", "Lifeng": "Polearm",
+    "Liino": "Polearm", "Mi Fu": "Greatsword", "Mimino": "Handcannon",
+    "Perlica": "Arts Unit", "Pogranichnik": "Sword", "Purrchena": "Greatsword",
+    "Rossi": "Sword", "Si": "Greatsword", "Snowshine": "Greatsword",
+    "Tangtang": "Handcannon", "Typhoeus": "Arts Unit", "Wulfgard": "Handcannon",
+    "Xaihi": "Arts Unit", "Yvonne": "Handcannon", "Zhuang Fangyi": "Arts Unit",
+}
+AE_CLASS_DEFAULTS = {
+    "Sword": ("Flexible Guard", ("physical", "skill", "team_combo"), ("Attack", "Skill Output", "Team Utility")),
+    "Greatsword": ("Heavy Striker / Defender", ("heavy_attack", "stagger", "burst"), ("Strength", "Stagger", "Burst")),
+    "Polearm": ("Skill Enabler", ("skill", "combo", "energy"), ("Skill Output", "Energy", "Attack")),
+    "Handcannon": ("Ranged Arts Enabler", ("arts", "reaction", "ranged"), ("Arts Intensity", "Attack", "Reaction Uptime")),
+    "Arts Unit": ("Arts / Team Support", ("arts", "team_amp", "energy"), ("Intellect", "Arts Intensity", "Team Amplification")),
+}
+for _item in CHARACTER_DIRECTORY.values():
+    if _item["game"] == "AE" and _item["name"] in AE_WEAPON_CLASS_INDEX:
+        _family = AE_WEAPON_CLASS_INDEX[_item["name"]]
+        _role, _focus, _priority = AE_CLASS_DEFAULTS[_family]
         _item["weapon_class"] = _family
         if _item.get("status") != "astrix_curated":
             _item.update({
