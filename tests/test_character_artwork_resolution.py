@@ -23,6 +23,7 @@ class CharacterArtworkResolutionTests(unittest.TestCase):
     # game-suffixed and mixed-case image filenames without depending on CI assets.
     for filename in (
         "SilverWolf.jpg",
+        "aha.png",
         "sw999.png",
         "DanHengPT.png",
         "HimekoNova.jpg",
@@ -161,6 +162,17 @@ class CharacterArtworkResolutionTests(unittest.TestCase):
         stem = os.path.splitext(os.path.basename(path))[0]
         self.assertIn(catalog.norm_key(expected_stem), catalog.norm_key(stem))
 
+  def test_armament_lookup_never_falls_back_to_same_named_character_art(self):
+    character_path = os.path.join(self.character_dir, "aha.png")
+    weapon_path = catalog.find_local_artwork(
+        "Aha", {"game": "HSR", "section": "Armaments"}
+    )
+    character_art = catalog.find_local_artwork(
+        "Aha", {"game": "HSR", "section": "Characters"}
+    )
+    self.assertIsNone(weapon_path)
+    self.assertEqual(character_art, character_path)
+
   def test_nonexistent_artwork_does_not_generate_a_phantom_raw_url(self):
     url = catalog.resolve_index_image_url(
         {"name": "Definitely Missing Custom Weapon", "game": "HSR", "section": "Armaments"},
@@ -208,6 +220,28 @@ class CharacterArtworkResolutionTests(unittest.TestCase):
         self.assertIsNotNone(path)
         self.assertEqual(os.path.basename(path), filename)
         self.assertIn(os.sep + game.lower() + os.sep + folder + os.sep, path)
+
+
+  def test_every_catalogued_armament_has_art_or_an_explicit_missing_asset_exception(self):
+    project_root = os.path.dirname(os.path.dirname(os.path.abspath(catalog.__file__)))
+    images_root = os.path.join(project_root, "images")
+    known_missing = {"Excalibur's Radiance", "Seer's Jade Ledger"}
+    unresolved = []
+
+    with patch.object(catalog, "_project_root", return_value=project_root), patch.object(
+        catalog, "_images_root_dir", return_value=images_root
+    ):
+      catalog._IMG_INDEX_CACHE = None
+      for slug, record in catalog.KNOWN_CHAR_DATA.items():
+        game = catalog.GAME_BY_SLUG.get(slug, "HSR")
+        for armament_name in record[1]:
+          path = catalog.find_local_artwork(
+              armament_name, {"game": game, "section": "Armaments"}
+          )
+          if not path or not os.path.isfile(path):
+            unresolved.append(armament_name)
+
+    self.assertEqual(sorted(set(unresolved)), sorted(known_missing))
 
 
 if __name__ == "__main__":

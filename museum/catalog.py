@@ -2432,7 +2432,7 @@ def build_image_index() -> dict[tuple[str, str], str]:
       rel_parts = [] if rel == "." else rel.split(os.sep)
       if legacy_game:
         game_code = legacy_game
-        sub_folder = rel_parts[0].lower() if rel_parts else ""
+        sub_folder = rel_parts[0].lower() if rel_parts else "character"
       else:
         game_code = (
             rel_parts[0].upper()
@@ -2491,9 +2491,11 @@ def find_local_image(
       add_candidate(alias_key)
 
   preferred_keys = []
-  if folder_hint:
-    preferred_keys.append(f"{g}:{folder_hint.lower()}")
-  preferred_keys.append(g)
+  normalized_hint = folder_hint.strip().lower()
+  if normalized_hint:
+    preferred_keys.append(f"{g}:{normalized_hint}")
+  if not normalized_hint:
+    preferred_keys.append(g)
   for candidate in candidates:
     for key in preferred_keys:
       found = img_map.get((key, candidate))
@@ -2503,8 +2505,7 @@ def find_local_image(
   # Some assets include the owner and/or game in the filename:
   # e.g. "Robin • Summeretto - Rise and Sing · Honkai Star Rail.webp".
   # Match the requested title as a sufficiently specific substring.
-  search_keys = [f"{g}:{folder_hint.lower()}"] if folder_hint else []
-  search_keys.append(g)
+  search_keys = [f"{g}:{normalized_hint}"] if normalized_hint else [g]
   scored: list[tuple[int, int, str]] = []
   for candidate in candidates:
     if len(candidate) < 6:
@@ -2548,8 +2549,9 @@ def find_local_artwork(name: str, info: dict | None = None) -> str | None:
     found = find_local_image(img_map, game, name, folder_hint=hint)
     if found and os.path.isfile(found):
       return found
-  found = find_local_image(img_map, game, name)
-  return found if found and os.path.isfile(found) else None
+  # Do not fall through to another category: a similarly named character
+  # image is not a valid substitute for a missing Light Cone or Curio.
+  return None
 
 
 def get_weapon_desc(

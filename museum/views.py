@@ -1183,7 +1183,22 @@ class PullBannerView(discord.ui.View):
     art_box = (28, 28, width - 28, 700)
     draw.rounded_rectangle(art_box, radius=22, fill=panel, outline=accent, width=3)
     art_item = dict(item)
-    art_item["image_url"] = art_item.get("image_url") or self._resolve_image_url(item)
+    art_name = str(art_item.get("name") or "").strip()
+    art_section = str(art_item.get("section") or "Characters")
+    art_item["local_image"] = art_item.get("local_image") or find_local_artwork(
+        art_name, {**art_item, "section": art_section}
+    )
+    art_item["image_url"] = art_item.get("image_url") or resolve_index_image_url(
+        {**art_item, "name": art_name, "section": art_section},
+        cat_key=(
+            "armaments"
+            if any(token in art_section.casefold() for token in (
+                "armament", "weapon", "cone", "w-engine", "wengines", "lightcone"
+            ))
+            else "characters"
+        ),
+        cog=getattr(self, "cog", None),
+    )
     art = _open_entry_art(art_item)
     if art is not None:
       try:
