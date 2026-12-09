@@ -2011,12 +2011,17 @@ class InventoryView(discord.ui.View):
       for item_id, config in SHOP_ITEMS.items():
         quantity = max(0, int(consumables.get(item_id, 0) or 0))
         if item_id in owned and not config.get("consumable"):
+          if config.get("toggleable"):
+            state = "ON" if (self.player.get("item_toggles") or {}).get(item_id, True) else "OFF"
+            state_label = f"{config.get('category', 'Item')} • {state}"
+          else:
+            state_label = f"{config.get('category', 'Item')} • Owned"
           entries.append({
               "name": str(config.get("name") or item_id.replace("_", " ").title()),
               "emoji": str(config.get("emoji") or "🎒"),
               "rarity": "Common",
               "quantity": 1,
-              "detail": f"{config.get('category', 'Item')} • Owned",
+              "detail": state_label,
           })
         elif quantity > 0:
           entries.append({
@@ -3675,7 +3680,10 @@ class TeamView(discord.ui.View):
           "equips an Armament; `a team unequip <character>` removes it.\n"
           "   Example: `a team equip Firefly | Whereabouts Should Dreams Rest`. "
           "Both the character and Armament must be restored first.\n"
-          "7. **Clear Team** removes all characters and equipped Armaments. "
+          "7. Use **Auto Equip Best** to toggle automatic same-game armament "
+          "assignment for all restored characters. It prefers curated signatures, "
+          "then alternatives, then owned catalogue matches.\n"
+          "8. **Clear Team** removes all characters and equipped Armaments. "
           "**Refresh** reloads your saved team."
       )
       if interaction.response.is_done():
@@ -3716,6 +3724,56 @@ class TeamView(discord.ui.View):
     self.add_item(search_armament_btn)
     self.add_item(clear_armament_search_btn)
 
+    auto_equip_owned = "auto_equip_best" in self.player.get("owned_items", [])
+    auto_equip_enabled = bool(
+        self.player.get("item_toggles", {}).get("auto_equip_best", True)
+    )
+    auto_equip_btn = discord.ui.Button(
+        label=(
+            f"Auto Equip Best: {'ON' if auto_equip_enabled else 'OFF'}"
+            if auto_equip_owned else "Auto Equip Best: LOCKED"
+        ),
+        emoji="⚔️",
+        style=(
+            discord.ButtonStyle.primary
+            if auto_equip_owned and auto_equip_enabled
+            else discord.ButtonStyle.secondary
+        ),
+        disabled=not auto_equip_owned,
+        row=4,
+    )
+
+    async def _on_auto_equip_toggle(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      await self._safe_defer(interaction)
+      logs = []
+      error = None
+      async with _player_lock(self.cog, self.uid):
+        data = self.cog._load_saves()
+        player = self.cog._get_player(self.uid, data)
+        if "auto_equip_best" not in player.get("owned_items", []):
+          error = "You need to own Auto-Equip Best Armaments before enabling it."
+        else:
+          current = bool(player.get("item_toggles", {}).get("auto_equip_best", True))
+          player.setdefault("item_toggles", {})["auto_equip_best"] = not current
+          if not current:
+            logs = self.cog._auto_equip_best_armaments(player)
+          await self.cog._save_data(data)
+      if error:
+        return await interaction.followup.send(error, ephemeral=True)
+      self.player = player
+      emb, fls = await self.build_payload_async(player=player)
+      await self._apply_message_update(interaction, emb, fls)
+      state = "ON" if not current else "OFF"
+      status = f"Auto-Equip Best is now **{state}**."
+      if logs:
+        status += "\n" + "\n".join(logs)
+      await interaction.followup.send(status, ephemeral=True)
+
+    auto_equip_btn.callback = _on_auto_equip_toggle
+    self.add_item(auto_equip_btn)
+
   def build_payload(
       self, player: dict | None = None
   ) -> tuple[discord.Embed, list[discord.File]]:
@@ -3738,7 +3796,8 @@ class TeamView(discord.ui.View):
         title=f"👥 {self.display_name}'s Active Team",
         description=(
             f"Editing Slot {self.selected_slot + 1} • "
-            f"Synergy: **×{total_synergy:.2f}**"
+            f"Synergy: **×{total_synergy:.2f}**\n"
+            f"Auto-Equip Best: **{('ON' if self.cog._has_active_item(player, 'auto_equip_best') else 'OFF') if hasattr(self.cog, '_has_active_item') and 'auto_equip_best' in (player.get('owned_items') or []) else 'LOCKED'}**"
             + (
                 f"\nArmament search: **{self.armament_search_query}**"
                 if self.armament_search_query else ""
@@ -4396,9 +4455,20 @@ class CuratorProfileView(discord.ui.View):
           lines.append("Team buffs: unavailable")
         owned = list(p.get("owned_items") or [])
         toggles = p.get("item_toggles") or {}
-        active = [x for x in owned if toggles.get(x) is not False]
-        if active:
-          lines.append("Active owned effects: " + ", ".join(active[:12]))
+        owned_effects = []
+        for item_id in owned:
+          config = SHOP_ITEMS.get(item_id)
+          if not config:
+            continue
+          if config.get("toggleable"):
+            state = "ON" if toggles.get(item_id, True) else "OFF"
+          else:
+            state = "ACTIVE"
+          owned_effects.append(f"• **{config.get('name', item_id)}** · ({state})")
+        if owned_effects:
+          lines.append("**Owned Passes & Effects**\n" + "\n".join(owned_effects[:12]))
+          if len(owned_effects) > 12:
+            lines.append(f"+ {len(owned_effects) - 12} more owned effect(s)")
         out.append(("⚡ Buffs & Effects", "\n".join(lines or ["No active buffs recorded."])[:1024]))
 
       elif key == "stats":
