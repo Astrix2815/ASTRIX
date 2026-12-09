@@ -53,6 +53,10 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("recommendation_lookup=get_recommendations", source)
         self.assertIn("build_armament_embed", source)
 
+    def test_owner_check_helper_remains_available(self):
+        source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        self.assertIn("async def _is_bot_owner(", source)
+
 
 if __name__ == "__main__":
     unittest.main()
