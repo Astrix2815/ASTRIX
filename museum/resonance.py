@@ -12,6 +12,7 @@ from museum.build_guides import (
     make_build_guide_lookup,
     list_game_guides,
 )
+from museum.pairings import get_pairing_record
 
 
 def _match_character(query: str):
@@ -51,46 +52,13 @@ def get_character_record(query: str):
 
 
 def get_recommendations(query: str):
-    match = _match_character(query)
-    if not match:
-        guide = resolve_build_guide(query)
-        if not guide:
-            return None
-        return {
-            "slug": norm_key(guide["name"]),
-            "name": guide["name"],
-            "game": guide["game"],
-            "signature": None,
-            "alternatives": [],
-            "curios": [],
-            "lore": (
-                "No ASTRIX-curated weapon and gear pairing has been reviewed "
-                "for this character yet. Use the source-specific build searches."
-            ),
-            "curated": False,
-            **guide,
-        }
-
-    slug, record = match
-    name, weapons, curios, lore = record
-    game = GAME_BY_SLUG.get(slug, "HSR")
-    guide = make_build_guide_lookup(name, game)
-    if not guide:
-        guide = resolve_build_guide(name, preferred_game=game)
-    if not guide:
-        # ASTRIX-only alternate forms still receive a named lookup card across
-        # the correct game's sources, but are never passed off as canonical.
-        guide = make_build_guide_lookup(name, game)
+    """Resolve the complete Museum pairing record without guessing missing data."""
+    data = get_pairing_record(query)
+    if not data:
+        return None
     return {
-        "slug": slug,
-        "name": name,
-        "game": game,
-        "signature": weapons[0] if weapons else None,
-        "alternatives": list(weapons[1:]),
-        "curios": list(curios),
-        "lore": lore,
-        "curated": True,
-        **(guide or {}),
+        **data,
+        "curated": bool(data.get("catalog_curated") or data.get("research_backed")),
     }
 
 
@@ -111,9 +79,11 @@ def build_recommendation_embed(discord, query: str, pool: dict | None = None):
 
     game = data["game"]
     game_name = data.get("game_name", game)
+    version = data.get("version") or "current"
+    reviewed = data.get("reviewed")
     embed = discord.Embed(
-        title=f"✦ {data['name']} — Armament Guide",
-        description=f"**{game_name}** · {data['lore']}",
+        title=f"✦ {data['name']} — Armament & Team Guide",
+        description=f"**{game_name} · v{version}**\n{data.get('lore') or 'Character build and compatibility reference.'}",
         color=discord.Color.from_rgb(155, 123, 255),
     )
 
@@ -121,20 +91,22 @@ def build_recommendation_embed(discord, query: str, pool: dict | None = None):
         signature = data["signature"]
         meta = (pool or {}).get(signature, {})
         rarity = meta.get("rarity", "Signature / Primary")
+        provenance = (
+            "Cross-checked research"
+            if data.get("research_backed")
+            else "Existing ASTRIX catalog pairing"
+        )
         embed.add_field(
-            name="✦ ASTRIX Signature / Primary",
-            value=(
-                f"**{signature}**\n{rarity} · Curated ASTRIX starting point. "
-                "Check the linked current guide for patch changes."
-            ),
+            name="✦ Primary Armament",
+            value=f"**{signature}**\n{rarity} · {provenance}",
             inline=False,
         )
     else:
         embed.add_field(
-            name="◈ ASTRIX Curated Pairing",
+            name="◈ Pairing status",
             value=(
-                "Not yet verified in the local ASTRIX database. "
-                "No signature weapon or equipment set has been guessed."
+                "This name/form is indexed, but no character-specific armament "
+                "pairing has been verified in ASTRIX. No signature or gear is guessed."
             ),
             inline=False,
         )
@@ -144,44 +116,100 @@ def build_recommendation_embed(discord, query: str, pool: dict | None = None):
         for index, weapon in enumerate(data["alternatives"], 1):
             meta = (pool or {}).get(weapon, {})
             rarity = meta.get("rarity", "Alternative")
-            lines.append(f"**{index}. {weapon}**\n{rarity} · Curated alternative")
+            lines.append(f"**{index}. {weapon}** · {rarity}")
         embed.add_field(
             name="◈ Alternative Armaments",
-            value="\n\n".join(lines),
+            value="\n".join(lines)[:1024],
             inline=False,
         )
 
-    if data.get("curios"):
+    if data.get("gear_sets") or data.get("curios"):
+        sets = data.get("gear_sets") or data.get("curios") or []
         embed.add_field(
             name=f"⌘ {_equipment_label(game)}",
-            value="\n".join(f"• {item}" for item in data["curios"]),
+            value="\n".join(f"• {item}" for item in sets)[:1024],
+            inline=False,
+        )
+
+    if data.get("role"):
+        embed.add_field(name="Combat role", value=str(data["role"])[:1024], inline=True)
+
+    stats = []
+    if data.get("main_stats"):
+        stats.append("**Main stats**\n" + "\n".join(f"• {item}" for item in data["main_stats"]))
+    if data.get("substats"):
+        stats.append("**Substats**\n" + " › ".join(data["substats"]))
+    if stats:
+        embed.add_field(name="Build priorities", value="\n\n".join(stats)[:1024], inline=False)
+
+    teams = data.get("teams") or []
+    if teams:
+        team_lines = []
+        for team in teams[:4]:
+            members = team.get("members") or []
+            kind = team.get("kind", "reference")
+            label = team.get("label", "Team")
+            team_lines.append(f"**{label}** ({kind.replace('_', ' ')})\n" + " · ".join(members))
+        embed.add_field(
+            name="Team compositions",
+            value="\n\n".join(team_lines)[:1024],
+            inline=False,
+        )
+
+    if data.get("team_synergy"):
+        embed.add_field(
+            name="Team synergy",
+            value="\n".join(f"• {line}" for line in data["team_synergy"])[:1024],
+            inline=False,
+        )
+
+    if data.get("buff_compatibility"):
+        embed.add_field(
+            name="Buff / passive compatibility",
+            value="\n".join(f"• {line}" for line in data["buff_compatibility"])[:1024],
+            inline=False,
+        )
+
+    if data.get("research_note"):
+        embed.add_field(
+            name="Research note",
+            value=str(data["research_note"])[:1024],
             inline=False,
         )
 
     source_rows = [
         f"[{source['name']}]({source['url']})"
-        for source in data.get("sources", [])
+        for source in data.get("sources", [])[:5]
     ]
     if source_rows:
         embed.add_field(
-            name=f"↗ Cross-check this build · {len(source_rows)} sources",
+            name=f"↗ Build directories · {len(source_rows)}",
             value=(
                 " · ".join(source_rows)
-                + "\nThese are source-specific searches for this exact character name. "
-                  "A search result is not treated as a confirmed build unless the source "
-                  "has published one."
-            ),
+                + "\nThese open source-specific searches; a search result is not treated as a verified build."
+            )[:1024],
             inline=False,
         )
-    elif data.get("index_url"):
+
+    evidence_rows = [
+        f"[{source['name']}]({source['url']})"
+        for source in data.get("evidence", [])[:4]
+    ]
+    if evidence_rows:
         embed.add_field(
-            name="↗ Game Build Archive",
-            value=f"[Open character guides]({data['index_url']})",
+            name="Research references",
+            value=(" · ".join(evidence_rows) + f"\nChecked: {reviewed or 'not individually reviewed'}")[:1024],
+            inline=False,
+        )
+    elif data.get("status") == "astrix_curated":
+        embed.add_field(
+            name="Research status",
+            value="Existing ASTRIX catalog entry. This is not marked as a fresh, multi-source review.",
             inline=False,
         )
 
     embed.set_footer(
-        text="ASTRIX Resonance · Curated data is not a live damage simulation or ranking."
+        text="ASTRIX Pairing Research · Observed teams are evidence samples, not universal DPS guarantees."
     )
     return embed
 
