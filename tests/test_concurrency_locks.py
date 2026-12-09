@@ -30,7 +30,7 @@ class SamePlayerConcurrencyTests(unittest.IsolatedAsyncioTestCase):
         self.cog, self._tmp, self._old = fakes.make_cog()
 
     def tearDown(self):
-        self.fakes.cleanup(self._tmp, self._old)
+        self.fakes.cleanup(self._tmp, self._old, self.cog)
 
     def _player(self):
         return self.cog._load_saves()[str(UID)]
