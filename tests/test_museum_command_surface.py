@@ -47,6 +47,12 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertNotIn("resolve_build_guide", source)
         self.assertNotIn("list_game_guides", source)
 
+    def test_auto_equip_keeps_local_recommendation_lookup_wired(self):
+        source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+        self.assertIn("get_recommendations,", source)
+        self.assertIn("recommendation_lookup=get_recommendations", source)
+        self.assertIn("build_armament_embed", source)
+
 
 if __name__ == "__main__":
     unittest.main()
