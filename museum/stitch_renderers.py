@@ -826,3 +826,174 @@ def to_png_bytes(image):
     output = io.BytesIO()
     image.save(output, format="PNG", optimize=True)
     return output.getvalue()
+
+
+
+# --- Build / Weapon Stitch pages ------------------------------------------------
+
+def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
+                      weapon_mode: bool = False):
+    """Render the four supplied Stitch Build screens as real ASTRIX archive artwork."""
+    d = data if isinstance(data, dict) else {}
+    tab = max(0, min(3, int(tab)))
+    name = str(d.get("name") or "Character")
+    game = str(d.get("game_name") or d.get("game") or "UNKNOWN").upper()
+    role = str(d.get("role") or "Role pending")
+    weapon = d.get("signature") or d.get("primary") or {}
+    weapon_name = str(weapon.get("name") or "No verified weapon fit") if isinstance(weapon, dict) else "No verified weapon fit"
+    score = weapon.get("score") if isinstance(weapon, dict) else None
+    score_label = f"{score}/100" if score is not None else "NOT SCORED"
+    focus = d.get("focus") or d.get("stat_priority") or []
+    if isinstance(focus, str):
+        focus = [focus]
+    chips = [(game, ui.SECONDARY), (role.upper(), ui.PRIMARY)]
+    if weapon_mode:
+        eyebrow, title = "WEAPON ARCHIVE", "ARMAMENT RESONANCE"
+        subtitle = "Compatibility-locked weapon ranking • ASTRIX design score"
+        chips.append((str(d.get("weapon_class") or "FAMILY UNVERIFIED").upper(), ui.SUCCESS))
+        if score is not None:
+            chips.append((f"TOP FIT  {score_label}", ui.MYTHIC))
+    else:
+        eyebrow = ("BUILD OVERVIEW", "BUILD EQUIPMENT", "BUILD SYNERGY", "BUILD ADVANCED")[tab]
+        title = name.upper()
+        subtitle = ("Personal build profile • ASTRIX Multiverse Museum" if tab == 0 else
+                    "Weapon compatibility • equipment affinity • stat priorities" if tab == 1 else
+                    "Team role blueprint • synergy • cross-game bonds" if tab == 2 else
+                    "Combat loop • skill order • scoring methodology")
+        chips.append((f"PAGE  0{tab+1}/04", ui.SECONDARY))
+    image = _base(1200, 850, eyebrow, title, subtitle, chips=chips)
+    draw = ImageDraw.Draw(image, "RGBA")
+    top, bottom = CONTENT_TOP, 814
+
+    def panel(box, heading, accent=ui.PRIMARY):
+        _panel(draw, box, heading, accent)
+        return box[0] + 22, box[1] + 54, box[2] - 22
+
+    def body(x, y, width, value, size=17, color=None, max_lines=5, bold=False):
+        lines = _wrap(draw, str(value or "Not indexed yet"), _font(size, bold), width, max_lines)
+        return _draw_lines(draw, x, y, lines, size, color or ui.ON_MUTED, bold, leading=int(size*1.42))
+
+    if weapon_mode:
+        # Dedicated weapon archive: signature/primary hero + ranked alternatives + score breakdown.
+        hero = (38, top, 1162, 365)
+        x, y, w = panel(hero, "BEST COMPATIBLE WEAPON", ui.MYTHIC)
+        art_box = (x, y+4, x+235, hero[3]-22)
+        if not _paste_art(image, art_path, art_box):
+            _placeholder(draw, art_box, "CHARACTER ART")
+        tx, tw = x+260, w-(x+260)
+        body(tx, y+4, tw, weapon_name, 28, ui.ON_SURFACE, 2, True)
+        body(tx, y+88, tw, f"{score_label}  •  {str(weapon.get('tier') or 'ASTRIX FIT').upper() if isinstance(weapon, dict) else 'UNRANKED'}", 22, ui.MYTHIC, 1, True)
+        body(tx, y+132, tw, weapon.get("reason", "Weapon family or candidate has not been verified.") if isinstance(weapon, dict) else "No compatible candidate is indexed.", 17, ui.ON_MUTED, 4)
+        _stat_row(draw, tx, y+236, tw, "sword", "WEAPON FAMILY", d.get("weapon_class") or "Unverified", ui.SECONDARY, size=19, height=42)
+        left = (38, 390, 716, 814)
+        right = (738, 390, 1162, 814)
+        x, y, w = panel(left, "RANKED ALTERNATIVES", ui.SECONDARY)
+        alternatives = d.get("alternatives") or []
+        ranked = [weapon] if isinstance(weapon, dict) and weapon else []
+        ranked += [a for a in alternatives if isinstance(a, dict)]
+        if not ranked:
+            body(x, y, w, "No verified compatible weapon candidates are available.", 17, max_lines=5)
+        for i, item in enumerate(ranked[:6]):
+            yy = y+i*54
+            _text(draw, (x, yy), f"{i+1:02d}", 15, ui.SECONDARY, True, True)
+            _text(draw, (x+42, yy), _fit_text(draw, item.get("name","Unknown"), _font(17,True), w-150), 17, ui.ON_SURFACE, True)
+            _text_right(draw, x+w, yy, f"{item.get('score','—')}/100", 16, ui.MYTHIC, True, True)
+            reason = str(item.get("reason") or "")
+            if reason:
+                body(x+42, yy+23, w-50, reason, 13, ui.ON_SUBTLE, 1)
+            if i < min(5,len(ranked)-1):
+                draw.line((x, yy+48, x+w, yy+48), fill=ui.OUTLINE_SUBTLE, width=1)
+        x, y, w = panel(right, "FIT SCORE BREAKDOWN", ui.PRIMARY)
+        components = weapon.get("components", {}) if isinstance(weapon, dict) else {}
+        for i,(key,label) in enumerate((("stat_fit","STATS"),("passive_fit","EFFECT"),("condition_uptime","UPTIME"),("role_fit","ROLE"),("flexibility","FLEX"))):
+            val = components.get(key) if isinstance(components,dict) else None
+            _stat_row(draw,x,y+i*62,w,"gem",label, f"{val}/100" if val is not None else "NOT SCORED", ui.SECONDARY, size=18,height=48)
+        return image.convert("RGB")
+
+    if tab == 0:
+        # Stitch overview: portrait-led identity + build snapshot + clear navigation.
+        portrait = (38, top, 430, bottom)
+        x,y,w = panel(portrait, "CHARACTER PROFILE", ui.SECONDARY)
+        art_box=(x,y+2,portrait[2]-18,bottom-76)
+        if not _paste_art(image, art_path, art_box):
+            _placeholder(draw, art_box, "CHARACTER ARTWORK")
+        _text_center(draw,(portrait[0]+portrait[2])//2,bottom-56,role.upper(),15,ui.SECONDARY,True,True)
+        right=(450,top,1162,520)
+        x,y,w=panel(right,"RECOMMENDED BUILD",ui.MYTHIC)
+        body(x,y,w,name,25,ui.ON_SURFACE,1,True)
+        body(x,y+48,w,f"{game}  •  {role}",16,ui.SECONDARY,1,True)
+        body(x,y+92,w,weapon_name,21,ui.ON_SURFACE,2,True)
+        body(x,y+150,w,weapon.get("reason","A verified weapon fit is not available yet.") if isinstance(weapon,dict) else "No verified weapon fit.",16,ui.ON_MUTED,3)
+        _stat_row(draw,x,y+244,w,"star","WEAPON FIT",score_label,ui.MYTHIC,size=21,height=48)
+        snap=(450,540,1162,814)
+        x,y,w=panel(snap,"BUILD SNAPSHOT",ui.PRIMARY)
+        focus_text="  •  ".join(str(v).replace("_"," ").title() for v in focus[:4]) if focus else "Not indexed"
+        _stat_row(draw,x,y,w,"shield","WEAPON FAMILY",d.get("weapon_class") or "Unverified",ui.SECONDARY,size=17,height=42)
+        _stat_row(draw,x,y+48,w,"gem","GAMEPLAY FOCUS",focus_text,ui.PRIMARY,size=16,height=42)
+        body(x,y+112,w,"EQUIPMENT  →  SYNERGY  →  ADVANCED",14,ui.SECONDARY,1,True)
+    elif tab == 1:
+        left=(38,top,570,814); right=(590,top,1162,814)
+        x,y,w=panel(left,"WEAPON RANKING",ui.MYTHIC)
+        if not _paste_art(image,art_path,(x,y+4,x+150,top+300)):
+            _placeholder(draw,(x,y+4,x+150,top+300),"CHARACTER ART")
+        tx=x+174; tw=w-174
+        body(tx,y+4,tw,weapon_name,22,ui.ON_SURFACE,3,True)
+        body(tx,y+86,tw,score_label,25,ui.MYTHIC,1,True)
+        body(tx,y+132,tw,weapon.get("reason","No verified weapon-fit rationale.") if isinstance(weapon,dict) else "No verified weapon fit.",15,ui.ON_MUTED,5)
+        alternatives=d.get("alternatives") or []
+        yy=top+330
+        _section_title(draw,x,yy,"ALTERNATIVE WEAPONS",ui.SECONDARY)
+        for i,item in enumerate([a for a in alternatives if isinstance(a,dict)][:5]):
+            ry=yy+30+i*58
+            _text(draw,(x,ry),f"0{i+1}",14,ui.SECONDARY,True,True)
+            _text(draw,(x+38,ry),_fit_text(draw,item.get("name","Unknown"),_font(16,True),w-150),16,ui.ON_SURFACE,True)
+            _text_right(draw,x+w,ry,f"{item.get('score','—')}/100",15,ui.MYTHIC,True,True)
+            body(x+38,ry+22,w-40,item.get("reason",""),13,ui.ON_SUBTLE,1)
+        x,y,w=panel(right,"EQUIPMENT AFFINITY & STAT PRIORITY",ui.SECONDARY)
+        body(x,y,w,d.get("equipment_affinity","No equipment affinity has been curated yet."),16,ui.ON_MUTED,4)
+        stats=d.get("stat_priority") or []
+        if isinstance(stats,str): stats=[stats]
+        _section_title(draw,x,y+116,"ASTRIX STAT PRIORITY",ui.PRIMARY)
+        for i,val in enumerate(stats[:6]):
+            _stat_row(draw,x,y+150+i*54,w,"gem",f"PRIORITY {i+1}",val,ui.SECONDARY,size=17,height=44)
+        _section_title(draw,x,y+490,"FOCUS TAGS",ui.PRIMARY)
+        body(x,y+522,w,"  •  ".join(str(v).replace("_"," ").title() for v in focus) or "Not indexed",15,ui.ON_MUTED,3)
+    elif tab == 2:
+        left=(38,top,770,814); right=(790,top,1162,814)
+        x,y,w=panel(left,"TEAM SYNERGY BLUEPRINT",ui.CYAN)
+        _text(draw,(x,y),"01  CORE CHARACTER",15,ui.SECONDARY,True,True)
+        body(x+26,y+30,w-26,name,22,ui.ON_SURFACE,1,True)
+        synergies=d.get("team_synergy") or []
+        if isinstance(synergies,str): synergies=[synergies]
+        _section_title(draw,x,y+92,"ASTRIX SYNERGY LOGIC",ui.PRIMARY)
+        for i,line in enumerate(synergies[:5]):
+            body(x+8,y+126+i*82,w-16,f"0{i+1}  {line}",16,ui.ON_MUTED,3)
+        if not synergies:
+            body(x+8,y+130,w-16,"No character-specific team pairing has been curated. This panel shows the role logic only; it does not invent teammate names.",16,ui.ON_MUTED,5)
+        _section_title(draw,x,y+555,"ROLE",ui.SECONDARY)
+        body(x+8,y+590,w-16,role,20,ui.ON_SURFACE,1,True)
+        x,y,w=panel(right,"CROSS-GAME BONDS",ui.CYAN)
+        bonds=[b for b in (d.get("bonds") or []) if isinstance(b,dict)]
+        if not bonds:
+            body(x,y,w,"No Cross-Game Bond is recorded for this character.",16,ui.ON_MUTED,5)
+        for i,b in enumerate(bonds[:5]):
+            yy=y+i*125
+            body(x,yy,w,b.get("name","ASTRIX BOND"),17,ui.SECONDARY,1,True)
+            body(x,yy+28,w,b.get("partner") or b.get("description") or "Partner not indexed",16,ui.ON_SURFACE,2)
+            body(x,yy+70,w,b.get("theme") or b.get("effect") or "Collection / lore connection",13,ui.ON_SUBTLE,2)
+    else:
+        left=(38,top,770,814); right=(790,top,1162,814)
+        x,y,w=panel(left,"COMBAT LOOP & SKILL PRIORITY",ui.MYTHIC)
+        body(x,y,w,"ROTATION / COMBAT LOOP",14,ui.SECONDARY,1,True)
+        body(x,y+34,w,d.get("combat_loop","Combat loop has not been curated yet."),19,ui.ON_SURFACE,5,True)
+        _section_title(draw,x,y+190,"SKILL PRIORITY",ui.PRIMARY)
+        body(x,y+226,w,d.get("skill_priority","Skill priority has not been curated yet."),18,ui.ON_SURFACE,4)
+        _section_title(draw,x,y+380,"EQUIPMENT AFFINITY",ui.SECONDARY)
+        body(x,y+416,w,d.get("equipment_affinity","No equipment affinity has been curated yet."),16,ui.ON_MUTED,5)
+        x,y,w=panel(right,"WEAPON FIT METHODOLOGY",ui.PRIMARY)
+        components=weapon.get("components",{}) if isinstance(weapon,dict) else {}
+        for i,(key,label) in enumerate((("stat_fit","STATS"),("passive_fit","EFFECT"),("condition_uptime","UPTIME"),("role_fit","ROLE"),("flexibility","FLEX"))):
+            val=components.get(key) if isinstance(components,dict) else None
+            _stat_row(draw,x,y+i*66,w,"gem",label,f"{val}/100" if val is not None else "NOT SCORED",ui.SECONDARY,size=18,height=50)
+        body(x,y+355,w,"ASTRIX design score only. It is not a source-game damage or DPS simulation.",14,ui.ON_SUBTLE,3)
+    return image.convert("RGB")
