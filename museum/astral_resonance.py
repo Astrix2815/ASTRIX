@@ -1118,6 +1118,7 @@ def _score_candidate(profile: dict, weapon: dict) -> dict:
         "is_signature": is_signature, "is_primary_fit": is_primary_fit,
         "is_alternative": is_alt,
         "weapon_class": weapon["weapon_class"], "game": weapon["game"],
+        "weapon_tags": tuple(weapon.get("tags", ())),
     }
 
 
