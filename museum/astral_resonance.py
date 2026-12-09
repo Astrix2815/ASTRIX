@@ -590,6 +590,7 @@ def get_character_profile(query: str) -> dict | None:
 # deliberately remain blocked until their Path is confirmed.
 HSR_WEAPON_CLASS_INDEX = {
     "Acheron": "Nihility", "Aglaea": "Remembrance", "Aha": "Elation",
+    "March 7th Evernight": "Remembrance",
     "Anaxa": "Erudition", "Archer": "Hunt", "Argenti": "Erudition",
     "Arlan": "Destruction", "Ashveil": "Hunt", "Asta": "Harmony",
     "Aventurine": "Preservation", "Aventurine Waveflair": "Elation",
@@ -684,7 +685,14 @@ GI_WEAPON_CLASS_INDEX.update({
     "Xilonen": "Sword", "Xingqiu": "Sword", "Xinyan": "Claymore",
     "Yae Miko": "Catalyst", "Yanfei": "Catalyst", "Yaoyao": "Polearm",
     "Yelan": "Bow", "Yoimiya": "Bow", "Yun Jin": "Polearm",
-    "Zibai": "Sword",
+    "Zibai": "Sword", "Ifa": "Catalyst", "Ineffa": "Polearm",
+    "Jahoda": "Bow", "Nefer": "Catalyst", "Varesa": "Catalyst",
+    "Venti": "Bow", "Wanderer": "Catalyst", "Xiangling": "Polearm",
+    "Xiao": "Polearm", "Yumemizuki Mizuki": "Catalyst",
+    "Traveler Anemo": "Sword", "Traveler Cryo": "Sword",
+    "Traveler Dendro": "Sword", "Traveler Electro": "Sword",
+    "Traveler Geo": "Sword", "Traveler Hydro": "Sword",
+    "Traveler Pyro": "Sword",
 })
 GI_CLASS_DEFAULTS = {
     "Sword": ("Flexible Duelist", ("skill", "crit", "field_time"), ("Critical", "Skill Output", "Uptime")),
@@ -708,7 +716,8 @@ WUWA_WEAPON_CLASS_INDEX = {
     "Cantarella": "Rectifier", "Carlotta": "Pistols", "Cartethyia": "Sword",
     "Changli": "Sword", "Chixia": "Pistols", "Ciaccona": "Pistols",
     "Danjin": "Sword", "Encore": "Rectifier", "Jianxin": "Gauntlets",
-    "Jinhsi": "Broadblade", "Jiyan": "Broadblade", "Lumi": "Broadblade",
+    "Jinhsi": "Broadblade", "Jiyan": "Broadblade", "Lingyang": "Gauntlets",
+    "Lumi": "Broadblade",
     "Mortefi": "Pistols", "Phoebe": "Rectifier", "Phrolova": "Rectifier",
     "Qiuyuan": "Sword", "Roccia": "Gauntlets", "Rover Aero": "Sword",
     "Rover Electro": "Sword", "Rover Havoc": "Sword",
@@ -787,6 +796,7 @@ ZZZ_WEAPON_CLASS_INDEX = {
     "Sigrid": "Attack", "Soldier 11": "Attack", "Soukaku": "Support",
     "Norma": "Stun", "Sunbringer": "Armorer", "Sunna": "Support",
     "Trigger": "Stun", "Velina": "Anomaly", "Vivian": "Anomaly",
+    "Yanagi": "Anomaly",
     "Ye Shunguang": "Attack", "Yidhari": "Rupture", "Yixuan": "Rupture",
     "Yuzuha": "Support", "Zhao": "Defense", "Zhu Yuan": "Attack",
 }
