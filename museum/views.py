@@ -26,6 +26,8 @@ from museum.catalog import (
     find_character_art,
     resolve_character_art_url,
     normalize_section,
+    build_image_index,
+    find_local_image,
 )
 from PIL import Image, ImageDraw, ImageOps
 from museum import ui_assets as _ui
@@ -81,6 +83,22 @@ def _image_revision(path: str | None) -> tuple:
     return (path, stat.st_size, stat.st_mtime_ns)
   except OSError:
     return (path,)
+
+def _resolve_catalog_art_path(name: str, game: str, section: str, local_image=None, image_index=None) -> str | None:
+  if local_image and os.path.isfile(str(local_image)):
+    return str(local_image)
+  normalized = normalize_section(section)
+  if normalized in {"Armaments", "Curios"}:
+    try:
+      image_index = image_index if image_index is not None else build_image_index()
+      hint = "lightcone" if normalized == "Armaments" else "relic"
+      path = find_local_image(image_index, game, name, folder_hint=hint)
+      if path and os.path.isfile(path):
+        return path
+    except Exception:
+      pass
+  path = _find_image_file_by_stems(name, game)
+  return path if path and os.path.isfile(path) else None
 
 def _panel_discord_file(kind: str, headline: str, subtitle: str, metrics: list[str], width: int = 960, filename: str | None = None) -> tuple[discord.File, bytes]:
   image = render_panel_image(kind, headline, subtitle, metrics, width=width)
@@ -1435,6 +1453,7 @@ class MuseumView(discord.ui.View):
     self.search_query = ""
     self._gallery_cache: dict[tuple, bytes] = {}
     self._art_path_cache: dict[tuple, str | None] = {}
+    self._catalog_image_index: dict | None = None
     self._rebuild_controls()
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
@@ -1463,6 +1482,23 @@ class MuseumView(discord.ui.View):
       names = [name for name in names if query in name.casefold()]
     return names
 
+  def _resolve_museum_art_path(self, name: str, info: dict) -> str | None:
+    key = (name, str(info.get("game") or "HSR"), str(info.get("section") or ""), str(info.get("local_image") or ""))
+    if key in self._art_path_cache:
+      return self._art_path_cache[key]
+    if self._catalog_image_index is None:
+      try:
+        self._catalog_image_index = build_image_index()
+      except Exception:
+        self._catalog_image_index = {}
+    path = _resolve_catalog_art_path(
+        name, key[1], key[2], info.get("local_image"), self._catalog_image_index
+    )
+    if len(self._art_path_cache) >= 512:
+      self._art_path_cache.clear()
+    self._art_path_cache[key] = path
+    return path
+
   def _build_museum_gallery(self, player: dict, names: list[str], page: int,
                             max_slots: int, synergy: float) -> discord.File:
     pool = getattr(self.cog, "artifact_pool", {}) or {}
@@ -1477,11 +1513,7 @@ class MuseumView(discord.ui.View):
     art_revisions = tuple(
         (
             name,
-            _image_revision(
-                (pool.get(name) or {}).get("local_image")
-                if os.path.isfile(str((pool.get(name) or {}).get("local_image") or ""))
-                else _find_image_file_by_stems(name, str((pool.get(name) or {}).get("game") or "HSR"))
-            ),
+            _image_revision(self._resolve_museum_art_path(name, pool.get(name) or {})),
         )
         for name in shown
     )
@@ -1496,10 +1528,7 @@ class MuseumView(discord.ui.View):
       return discord.File(io.BytesIO(cached), filename="astrix_museum_exhibition.jpg")
 
     def resolve_art(name: str, info: dict) -> str | None:
-      path = info.get("local_image")
-      if not (path and os.path.isfile(path)):
-        path = _find_image_file_by_stems(name, str(info.get("game") or "HSR"))
-      return path if path and os.path.isfile(path) else None
+      return self._resolve_museum_art_path(name, info)
 
     image = _stitch_renderers.render_museum_gallery(
         player, names, page, max_slots, synergy, pool, resolve_art)
@@ -2007,6 +2036,7 @@ class MuseumIndexView(discord.ui.View):
     self._filtered_cache: dict[tuple, list[dict]] = {}
     self._grid_cache: dict[tuple, bytes] = {}
     self._art_path_cache: dict[tuple, str | None] = {}
+    self._catalog_image_index: dict | None = None
     self._rebuild_controls()
 
   def _resolve_image_url(self, item: dict) -> str | None:
@@ -2497,9 +2527,14 @@ class MuseumIndexView(discord.ui.View):
     )
     if key in self._art_path_cache:
       return self._art_path_cache[key]
-    path = item.get("local_image")
-    if not (path and os.path.isfile(path)):
-      path = _find_image_file_by_stems(key[0], key[1])
+    if self._catalog_image_index is None:
+      try:
+        self._catalog_image_index = build_image_index()
+      except Exception:
+        self._catalog_image_index = {}
+    path = _resolve_catalog_art_path(
+        key[0], key[1], key[2], item.get("local_image"), self._catalog_image_index
+    )
     resolved = path if path and os.path.isfile(path) else None
     if len(self._art_path_cache) >= 512:
       self._art_path_cache.clear()
