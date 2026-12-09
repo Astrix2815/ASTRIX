@@ -1321,30 +1321,40 @@ class HelpMenuView(discord.ui.View):
   async def btn_hub(self, interaction: discord.Interaction, button: discord.ui.Button):
     if not await self._check_owner(interaction):
       return
-    cog = bot.get_cog("MuseumGame")
-    if cog is None:
-      return await interaction.response.send_message(
-          "The Museum systems are still loading. Please try again in a moment.",
-          ephemeral=True,
-      )
     try:
+      # Acknowledge the component immediately; loading saves or rendering the
+      # hub must not consume Discord's three-second interaction window.
+      await interaction.response.defer(ephemeral=True, thinking=True)
+      cog = bot.get_cog("MuseumGame")
+      if cog is None:
+        return await interaction.followup.send(
+            "The Museum systems are still loading. Please try again in a moment.",
+            ephemeral=True,
+        )
       from museum.views import MuseumHubView
       data = cog._load_saves()
       player = cog._get_player(self.uid, data)
       hub = MuseumHubView(cog, self.uid, interaction.user.display_name)
-      await interaction.response.send_message(
-          embed=hub.build_home_embed(player), view=hub
+      hub.message = await interaction.followup.send(
+          embed=hub.build_home_embed(player), view=hub,
+          ephemeral=True, wait=True,
       )
-      hub.message = await interaction.original_response()
+    except (discord.NotFound, discord.InteractionsNotFound):
+      # The user may have clicked an old message after its interaction token
+      # expired. Do not attempt a second response with the same expired token.
+      print("[ASTRIX] Interactive Hub click arrived after its interaction expired.")
     except Exception as exc:
       message = (
           f"Could not open the Interactive Hub ({type(exc).__name__}). "
           "You can still use the documented `a ...` commands."
       )
-      if interaction.response.is_done():
-        await interaction.followup.send(message, ephemeral=True)
-      else:
-        await interaction.response.send_message(message, ephemeral=True)
+      try:
+        if interaction.response.is_done():
+          await interaction.followup.send(message, ephemeral=True)
+        else:
+          await interaction.response.send_message(message, ephemeral=True)
+      except (discord.NotFound, discord.HTTPException):
+        print(f"[ASTRIX] Could not report Interactive Hub error: {exc}")
 
   @discord.ui.button(label="Home", emoji="🏠", style=discord.ButtonStyle.secondary, row=1, custom_id="astrix_help_home")
   async def btn_home(self, interaction: discord.Interaction, button: discord.ui.Button):
