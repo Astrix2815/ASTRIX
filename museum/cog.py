@@ -3893,18 +3893,37 @@ class MuseumGame(commands.Cog):
   @commands.hybrid_command(
       name="weapon",
       aliases=["armament", "lightcone", "wengine"],
-      description="View ASTRIX weapon compatibility, Signature and best alternatives",
+      description="Open the ASTRIX Weapon Archive for Signature and compatible alternatives",
   )
   async def weapon_cmd(self, ctx: commands.Context, *, character: str = ""):
     if not character.strip():
       return await ctx.send("Usage: `a weapon <character>` — e.g. `a weapon Acheron`.")
-    embed = build_recommendation_embed(discord, character, self.artifact_pool)
-    if embed is None:
+    self._sync_character_registry()
+    data = get_recommendations(character)
+    if not data:
       from museum.resonance import character_matches
       matches = character_matches(character)
       hint = ", ".join(matches[:8]) if matches else "Try the character's full name."
       return await ctx.send(f"❌ I couldn't identify **{character}**. {hint}")
-    await ctx.send(embed=embed)
+
+    # Weapon and Build now share the same Stitch / Components V2 dossier.
+    # Weapon opens directly on Equipment; the remaining tabs stay available.
+    _, character_info = self._find_pool_entry(
+        data.get("name", character), allowed_sections={"characters"}
+    )
+    art_url = (
+        character_info.get("image_url")
+        or character_info.get("art_url")
+        or data.get("image_url")
+        or data.get("art_url")
+    )
+    if not isinstance(art_url, str) or not art_url.startswith(("https://", "http://")):
+      art_url = None
+    view = BuildGuideView(
+        data, owner_id=ctx.author.id, art_url=art_url,
+        initial_tab=1, archive_mode="weapon",
+    )
+    await ctx.send(view=view)
 
 
   @commands.hybrid_command(
