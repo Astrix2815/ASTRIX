@@ -37,6 +37,66 @@ def character_matches(query: str) -> list[str]:
     return sorted(set(suggestions))
 
 
+def _astrix_play_pattern(profile: dict) -> dict:
+    role = str(profile.get("role", "")).lower()
+    focus = set(profile.get("focus", ()))
+    if "healing" in focus or "healer" in role:
+        loop = "Stabilize the team → restore resources → refresh sustain before the next pressure window."
+        skill_order = "Healing / Support Skill → Core Passive → Ultimate → Basic Attack"
+    elif "shield" in focus or "defensive" in role or "mitigation" in role:
+        loop = "Establish protection → absorb the enemy burst → convert the safe window into a counter or team push."
+        skill_order = "Protection Skill → Core Passive → Counter / Ultimate → Basic Attack"
+    elif "dot" in focus or "detonator" in role:
+        loop = "Apply damage-over-time → build stacks → detonate or amplify → refresh before uptime falls."
+        skill_order = "Application Skill → Detonation / Ultimate → Core Passive → Basic Attack"
+    elif "break" in focus or "break" in role:
+        loop = "Prepare the break window → trigger break → cash out the burst → rebuild the next window."
+        skill_order = "Break Setup → Burst Skill → Ultimate → Basic Attack"
+    elif "summon" in focus or "summon" in role:
+        loop = "Deploy summon → build resonance stacks → synchronize the summon with the team's burst window."
+        skill_order = "Summon Skill → Stack Builder → Ultimate / Finisher → Refresh"
+    elif "debuff" in focus or "enabler" in role or "anomaly" in focus or "reaction" in focus:
+        loop = "Apply the setup effect → trigger the reaction / status → let the carry cash out → reapply."
+        skill_order = "Setup / Debuff Skill → Trigger → Core Passive → Ultimate"
+    elif "support" in role or "amplifier" in role:
+        loop = "Apply team amplification → refresh it before the carry window → use spare actions to feed resources."
+        skill_order = "Core Passive → Team Skill → Ultimate → Basic Attack"
+    else:
+        loop = "Build resources → enter the damage window → use the finisher → reset and repeat."
+        skill_order = "Core Passive → Main Damage Skill → Ultimate → Basic Attack"
+
+    synergy = []
+    if "team_amp" in focus:
+        synergy.append("Pair with a primary carry to convert amplification into burst.")
+    if "debuff" in focus or "defense_shred" in focus:
+        synergy.append("Pair with a finisher that benefits from enemy vulnerability.")
+    if "break" in focus or "super_break" in focus:
+        synergy.append("Pair with a break-focused damage dealer or a break-window extender.")
+    if "dot" in focus:
+        synergy.append("Pair with a DoT applier or detonator to maintain layered pressure.")
+    if "shield" in focus or "team_sustain" in focus:
+        synergy.append("Pair with a high-risk carry that benefits from safe field time.")
+    if "reaction" in focus or "anomaly" in focus:
+        synergy.append("Pair with a reliable setup partner that triggers the same status / reaction loop.")
+    if "follow_up" in focus or "coordinated_attack" in focus:
+        synergy.append("Pair with allies that generate frequent coordinated actions.")
+    if "summon" in focus:
+        synergy.append("Pair with summon buffers or units that generate extra summon triggers.")
+    if "elation" in focus or "combo" in focus:
+        synergy.append("Pair with combo enablers and resource generators.")
+    if not synergy:
+        synergy.append("Pair with one setup/support unit and one complementary damage or utility role.")
+
+    return {
+        "combat_loop": loop,
+        "skill_priority": skill_order,
+        "team_synergy": synergy[:3],
+        "equipment_affinity": " / ".join(
+            str(value) for value in profile.get("stat_priority", ())
+        ) or "Balance the main role stat, uptime and resource flow.",
+    }
+
+
 def get_recommendations(query: str):
     profile = get_character_profile(query)
     if not profile:
@@ -51,8 +111,10 @@ def get_recommendations(query: str):
         if signature else ranked[1:6]
     )
     source = GAME_GUIDE_SOURCES.get(profile["game"], {})
+    play_pattern = _astrix_play_pattern(profile)
     return {
         **profile,
+        **play_pattern,
         "signature": signature,
         "primary": primary,
         "alternatives": alternatives,
@@ -180,6 +242,30 @@ def build_recommendation_embed(discord, query: str, pool: dict | None = None):
             embed.add_field(
                 name="ASTRIX Gameplay Focus",
                 value=" · ".join(data["focus"]).replace("_", " ").title(),
+                inline=False,
+            )
+        if data.get("combat_loop"):
+            embed.add_field(
+                name="ASTRIX Combat Loop",
+                value=data["combat_loop"],
+                inline=False,
+            )
+        if data.get("skill_priority"):
+            embed.add_field(
+                name="Skill Priority",
+                value=data["skill_priority"],
+                inline=True,
+            )
+        if data.get("equipment_affinity"):
+            embed.add_field(
+                name=_equipment_label(game),
+                value=data["equipment_affinity"],
+                inline=True,
+            )
+        if data.get("team_synergy"):
+            embed.add_field(
+                name="Team Synergy",
+                value="\\n".join(f"• {line}" for line in data["team_synergy"]),
                 inline=False,
             )
     bond_lines = []
