@@ -1271,18 +1271,21 @@ def claim_signature_bond(player: dict, character: str, weapon: str) -> dict:
 
 def get_directory_stats() -> dict:
     games = {}
+    verified_by_game = {}
     for item in CHARACTER_DIRECTORY.values():
         game = item["game"]
         games[game] = games.get(game, 0) + 1
+        if item.get("weapon_class"):
+            verified_by_game[game] = verified_by_game.get(game, 0) + 1
     curated = sum(1 for item in CHARACTER_DIRECTORY.values()
                   if item.get("status") == "astrix_curated")
-    verified = sum(1 for item in CHARACTER_DIRECTORY.values()
-                   if item.get("weapon_class"))
+    verified = sum(verified_by_game.values())
     return {
         "total": len(CHARACTER_DIRECTORY),
         "curated": curated,
         "weapon_family_verified": verified,
         "weapon_family_pending": len(CHARACTER_DIRECTORY) - verified,
         "by_game": games,
+        "verified_by_game": verified_by_game,
         "version": RESONANCE_VERSION,
     }
