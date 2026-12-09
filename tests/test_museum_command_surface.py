@@ -39,6 +39,8 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("Multiverse Museum — Player Guide", source)
         self.assertNotIn("Build Guide", source)
         self.assertNotIn("`a build", source)
+        resonance = (ROOT / "museum" / "resonance.py").read_text(encoding="utf-8")
+        self.assertNotIn("build_database_embed", resonance)
         for command in ("hsr", "gi", "wuwa", "zzz", "ae"):
             self.assertIn(f'name="{command}"', source)
         self.assertIn("Build Image Archive", source)
