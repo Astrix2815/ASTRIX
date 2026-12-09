@@ -652,11 +652,11 @@ for _item in CHARACTER_DIRECTORY.values():
 # ASTRIX-native weapon traits. Stat/effect tags and trigger uptime are our
 # own scoring inputs; original-game numbers are never copied into this model.
 ASTRAL_WEAPON_TRAITS = {
-    "goodnightandsleepwell": {"tags": ("dot", "debuff", "damage"), "stat_tags": ("attack", "damage"), "uptime": 91, "flexibility": 84, "role": "DoT Enabler"},
-    "incessantrain": {"tags": ("debuff", "defense_shred", "crit"), "stat_tags": ("effect_hit", "crit"), "uptime": 86, "flexibility": 88, "role": "Debuff Specialist"},
-    "beforethetutorialmissionstarts": {"tags": ("energy", "debuff", "uptime"), "stat_tags": ("energy", "effect_hit"), "uptime": 94, "flexibility": 92, "role": "Debuff Specialist"},
-    "resolutionshinesaspearlsofsweat": {"tags": ("debuff", "defense_shred"), "stat_tags": ("effect_hit", "energy"), "uptime": 88, "flexibility": 90, "role": "Debuff Specialist"},
-    "eyesoftheprey": {"tags": ("dot", "effect_hit", "debuff"), "stat_tags": ("effect_hit", "dot"), "uptime": 90, "flexibility": 90, "role": "DoT Enabler"},
+    "goodnightandsleepwell": {"tags": ("burst", "debuff", "crit", "finisher"), "stat_tags": ("burst", "crit", "damage"), "uptime": 82, "flexibility": 85, "role": "Burst Carry"},
+    "incessantrain": {"tags": ("debuff", "defense_shred", "crit", "burst"), "stat_tags": ("debuff", "crit", "burst"), "uptime": 86, "flexibility": 88, "role": "Burst Carry"},
+    "beforethetutorialmissionstarts": {"tags": ("debuff", "energy", "uptime", "burst"), "stat_tags": ("energy", "debuff", "burst"), "uptime": 92, "flexibility": 90, "role": "Burst Carry"},
+    "resolutionshinesaspearlsofsweat": {"tags": ("debuff", "defense_shred", "team_amp", "burst"), "stat_tags": ("debuff", "burst"), "uptime": 88, "flexibility": 90, "role": "Burst Carry"},
+    "eyesoftheprey": {"tags": ("debuff", "dot", "crit", "burst"), "stat_tags": ("debuff", "crit"), "uptime": 90, "flexibility": 90, "role": "Burst Carry"},
     "onthefallofanaeon": {"tags": ("attack", "burst", "break"), "stat_tags": ("attack", "break"), "uptime": 88, "flexibility": 91, "role": "Carry"},
     "thecatch": {"tags": ("burst", "energy", "crit"), "stat_tags": ("energy", "crit"), "uptime": 94, "flexibility": 92, "role": "Energy Burst Carry"},
     "fleuvecendreferryman": {"tags": ("energy", "skill", "uptime"), "stat_tags": ("energy", "hp"), "uptime": 94, "flexibility": 90, "role": "HP-Swing Support"},
