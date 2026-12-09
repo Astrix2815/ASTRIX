@@ -4,7 +4,16 @@ import copy
 import json
 import os
 import shutil
+import time
 import aiohttp
+
+
+class SaveCorruptError(RuntimeError):
+  """A non-empty save file exists but neither it nor its .bak can be read.
+
+  Raised instead of returning {} so a later save can never replace good (but
+  momentarily unreadable) data with an empty / one-player file.
+  """
 
 
 class SaveDict(dict):
@@ -75,12 +84,48 @@ class SaveStorage:
         data[key] = self.normalize_player(val)
     return data
 
+  def _looks_complete(self, path: str) -> bool:
+    """Cheap check that a JSON object file was not truncated mid-write."""
+    try:
+      size = os.path.getsize(path)
+      if size <= 0:
+        return False
+      with open(path, "rb") as f:
+        f.seek(max(0, size - 64))
+        return f.read().rstrip().endswith(b"}")
+    except OSError:
+      return False
+
+  def _quarantine(self, path: str, move: bool = False) -> str | None:
+    """Keep an unreadable file as <path>.corrupt-<timestamp> (copy, or move)."""
+    if not (os.path.exists(path) and os.path.getsize(path) > 0):
+      return None
+    dest = f"{path}.corrupt-{time.strftime('%Y%m%d-%H%M%S')}"
+    n = 1
+    while os.path.exists(dest):
+      dest = f"{path}.corrupt-{time.strftime('%Y%m%d-%H%M%S')}-{n}"
+      n += 1
+    try:
+      if move:
+        os.replace(path, dest)
+      else:
+        shutil.copy2(path, dest)
+    except Exception as e:
+      print(f"[Storage ALERT]: could not keep a copy of corrupt {path}: {e}")
+      return None
+    print(f"[Storage ALERT]: {path} is unreadable; copy kept at {dest}")
+    return dest
+
   def _write_local_atomic(self, serialized: str):
-    if os.path.exists(self.save_file) and os.path.getsize(self.save_file) > 0:
+    # Only refresh the .bak from a main file that looks intact, otherwise a
+    # truncated/corrupt main would overwrite the last good backup.
+    if self._looks_complete(self.save_file):
       try:
         shutil.copy2(self.save_file, self.backup_file)
       except Exception as e:
         print(f"[Storage Backup Warning]: {e}")
+    elif os.path.exists(self.save_file) and os.path.getsize(self.save_file) > 0:
+      self._quarantine(self.save_file, move=True)
 
     tmp_file = f"{self.save_file}.tmp"
     with open(tmp_file, "w", encoding="utf-8") as f:
@@ -112,9 +157,17 @@ class SaveStorage:
             return None
           body = await resp.json()
           content_b64 = (body.get("content") or "").strip()
-          if not content_b64:
+          if content_b64:
+            raw_text = base64.b64decode(content_b64).decode("utf-8")
+          elif int(body.get("size") or 0) > 0:
+            # The contents API returns empty `content` for files over ~1 MB.
+            # Ask for the raw bytes of the same file instead.
+            raw_text = await self._fetch_raw_text(session, url, headers)
+            if raw_text is None:
+              self.last_pull_failed = True
+              return None
+          else:
             return None
-          raw_text = base64.b64decode(content_b64).decode("utf-8")
           parsed = json.loads(raw_text)
           if isinstance(parsed, dict) and len(parsed) > 0:
             normalized = self._normalize_loaded_dict(parsed)
@@ -125,6 +178,16 @@ class SaveStorage:
       print(f"[GitHub Pull Error]: {e}")
       self.last_pull_failed = True
     return None
+
+  async def _fetch_raw_text(self, session, url: str, headers: dict) -> str | None:
+    raw_headers = dict(headers)
+    raw_headers["Accept"] = "application/vnd.github.raw"
+    async with session.get(url, headers=raw_headers) as resp:
+      if resp.status != 200:
+        txt = await resp.text()
+        print(f"[GitHub Raw Pull Status {resp.status}]: {txt[:200]}")
+        return None
+      return await resp.text()
 
   async def _push_once(self, serialized: str):
     if not (self.github_token and self.github_repo):
@@ -192,15 +255,34 @@ class SaveStorage:
     return snap
 
   def _read_disk(self) -> dict:
+    """Return the saved data, {} only when there is genuinely nothing saved.
+
+    A non-empty save/.bak that cannot be parsed is NOT "empty": it is kept as
+    .corrupt-<timestamp> and SaveCorruptError is raised (unless GitHub can
+    restore it) so the next save cannot overwrite it with a near-empty file.
+    """
+    unreadable: list[str] = []
+    main_bad = False
     for path in (self.save_file, self.backup_file):
       if os.path.exists(path) and os.path.getsize(path) > 0:
         try:
           with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
-            if isinstance(data, dict) and len(data) > 0:
+          if isinstance(data, dict):
+            if len(data) > 0:
+              if main_bad:
+                # Main was corrupt but the backup is fine: keep the corrupt
+                # main aside (so it cannot clobber .bak on the next save).
+                self._quarantine(self.save_file, move=True)
+                print(f"[Storage ALERT]: restored saves from {path}.")
               return self._normalize_loaded_dict(data)
+            continue  # a valid but empty object: nothing to lose
+          raise ValueError("save file is not a JSON object")
         except Exception as e:
           print(f"[Storage Load Warning {path}]: {e}")
+          unreadable.append(path)
+          if path == self.save_file:
+            main_bad = True
 
     if self.github_token and self.github_repo:
       try:
@@ -213,6 +295,14 @@ class SaveStorage:
       except Exception as e:
         print(f"[Storage Sync Pull Warning]: {e}")
 
+    if unreadable:
+      kept = [self._quarantine(p) for p in unreadable]
+      raise SaveCorruptError(
+          "Save data exists but cannot be read ("
+          + ", ".join(unreadable)
+          + "); refusing to continue with an empty save. Copies: "
+          + ", ".join(k for k in kept if k)
+      )
     return {}
 
   async def save(self, data: dict):
@@ -234,11 +324,26 @@ class SaveStorage:
       return None
 
     self._merge_into_latest(data)
+    self._protect_unsnapshotted(data)
     serialized = json.dumps(data, ensure_ascii=False, indent=2)
     self._write_local_atomic(serialized)
     if schedule_github:
       self._schedule_github_sync(serialized)
     return serialized
+
+  def _protect_unsnapshotted(self, data: dict) -> None:
+    """Never let a dict that did not come from load() shrink the save.
+
+    Such a dict carries no snapshot, so a missing key cannot be told apart
+    from "never loaded": restore those keys from disk instead of dropping them.
+    An unreadable non-empty save raises SaveCorruptError (nothing is written).
+    """
+    if isinstance(getattr(data, "_astrix_base", None), dict):
+      return
+    latest = self._read_disk()  # may raise SaveCorruptError: refuse to write
+    for key, theirs in latest.items():
+      if key not in data:
+        data[key] = theirs
 
   def _merge_into_latest(self, data: dict) -> None:
     """Merge this caller's changes (per top-level key) with the newest save.
@@ -266,5 +371,9 @@ class SaveStorage:
           data[key] = theirs  # added by someone else meanwhile
       if isinstance(data, SaveDict):
         data._astrix_base = copy.deepcopy(dict(data))
+    except SaveCorruptError as e:
+      # `data` came from an earlier successful load(), so it is the complete
+      # state; the unreadable file was already copied aside by _read_disk.
+      print(f"[Storage ALERT]: {e}")
     except Exception as e:
       print(f"[Storage Merge Warning]: {e}")
