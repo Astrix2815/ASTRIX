@@ -3895,7 +3895,7 @@ class MuseumHubView(discord.ui.View):
 
         elif destination == "pull":
           target_view = PullBannerView(self.cog, user_id=int(self.uid))
-          embed, files = target_view.build_payload()
+          embed, files = await asyncio.to_thread(target_view.build_payload)
 
         elif destination == "museum":
           target_view = MuseumView(
@@ -3913,7 +3913,7 @@ class MuseumHubView(discord.ui.View):
               self.cog, int(self.uid), player,
               display_name=interaction.user.display_name,
           )
-          embed, files = target_view.build_payload(player=player)
+          embed, files = await asyncio.to_thread(target_view.build_payload, player=player)
 
         elif destination == "achievements":
           target_view = AchievementsView(
