@@ -32,7 +32,12 @@ from museum.config import (
 )
 from museum.storage import SaveStorage
 from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments
-from museum.resonance import (\n    build_database_embed,\n    build_recommendation_embed,\n    get_recommendations,\n    owned_recommendations,\n)
+from museum.resonance import (
+    build_database_embed,
+    build_recommendation_embed,
+    get_recommendations,
+    owned_recommendations,
+)
 
 from museum.views import (
     AchievementsView,
