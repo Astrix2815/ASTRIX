@@ -137,6 +137,33 @@ class MuseumResearchBuffTests(unittest.TestCase):
             "Multiverse Resonance",
         )
 
+    def test_armament_archaeology_rewards_are_applied_and_capped_separately(self):
+        result = compute_team_loadout_buffs(
+            ["Silver Wolf Lv.999", "Acheron", "Kafka", "Sampo"],
+            {
+                "Silver Wolf Lv.999": "Admin Overflow Override",
+                "Acheron": "Along the Passing Shore",
+                "Kafka": "Reforged Remembrance",
+                "Sampo": "Incessant Rain",
+            },
+        )
+        self.assertTrue(result["armament_bonus"])
+        self.assertLessEqual(result["armament_bonus"]["coin_mult"], 0.12)
+        self.assertLessEqual(result["armament_bonus"]["luck_mult"], 0.12)
+        self.assertLessEqual(result["armament_bonus"]["synergy_flat"], 0.08)
+        self.assertLessEqual(result["armament_bonus"]["geode_chance"], 0.08)
+        self.assertLessEqual(result["armament_bonus"]["bonus_fragment_chance"], 0.08)
+        self.assertLessEqual(result["armament_bonus"]["extra_drop"], 2)
+        self.assertTrue(result["slots"][0]["loadout"]["archaeology_buff"])
+        self.assertFalse(result["slots"][0]["loadout"]["combat_effect"])
+
+    def test_incompatible_armament_receives_no_archaeology_rewards(self):
+        result = compute_team_loadout_buffs(
+            ["Acheron"], {"Acheron": "Engulfing Lightning"}
+        )
+        self.assertEqual(result["armament_bonus"]["luck_mult"], 0.0)
+        self.assertEqual(result["armament_bonus"]["geode_chance"], 0.0)
+        self.assertEqual(result["armament_bonus"]["bonus_fragment_chance"], 0.0)
 
 if __name__ == "__main__":
     unittest.main()
