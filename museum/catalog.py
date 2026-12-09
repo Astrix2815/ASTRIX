@@ -37,8 +37,10 @@ ARTWORK_SLUG_ALIASES = {
 # Values point to real stems already present in the repository.
 ARTWORK_NAME_ALIASES = {
     "ashveilssignaturelightcone": "Ashveil - The Finale of a Lie",
+    "thefinaleofalie": "Ashveil - The Finale of a Lie",
     "gateofbabylon": "Gilgamesh - I Am As You Behold",
     "adminoverflowoverride": "Silver Wolf LV.999 - Welcome to the Cosmic City",
+    "welcometothecosmiccity": "Silver Wolf LV.999 - Welcome to the Cosmic City",
     "tidebreakerwager": "Aventurine • Waveflair - Summer Rides the Surf",
 }
 
@@ -749,8 +751,8 @@ KNOWN_CHAR_DATA = {
     ),
     "sw999": (
         "Silver Wolf Lv.999",
-        ["Admin Overflow Override", "Before the Tutorial Mission Starts"],
-        ["Genius of Brilliant Stars", "Punklorde Stage Zero"],
+        ["Welcome to the Cosmic City", "Today's Good Luck", "Mushy Shroomy's Adventures"],
+        ["Ever-Glorious Magical Girl", "Diviner of Distant Reach", "Punklorde Stage Zero"],
         (
             "Overclocked Level 999 anomaly variant of Silver Wolf archived in"
             " ASTRIX's special vault."
