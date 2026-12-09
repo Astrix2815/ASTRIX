@@ -794,7 +794,7 @@ def recommend_from_inventory(
     char_keys = {_norm(name) for name in owned_characters or []}
     results = []
     for profile in CHARACTER_DIRECTORY.values():
-        if profile.get("status") != "astrix_curated":
+        if not profile.get("weapon_class"):
             continue
         if owned_characters is not None and _norm(profile["name"]) not in char_keys:
             continue
@@ -907,10 +907,13 @@ def get_directory_stats() -> dict:
         games[game] = games.get(game, 0) + 1
     curated = sum(1 for item in CHARACTER_DIRECTORY.values()
                   if item.get("status") == "astrix_curated")
+    verified = sum(1 for item in CHARACTER_DIRECTORY.values()
+                   if item.get("weapon_class"))
     return {
         "total": len(CHARACTER_DIRECTORY),
         "curated": curated,
-        "weapon_family_pending": len(CHARACTER_DIRECTORY) - curated,
+        "weapon_family_verified": verified,
+        "weapon_family_pending": len(CHARACTER_DIRECTORY) - verified,
         "by_game": games,
         "version": RESONANCE_VERSION,
     }
