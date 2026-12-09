@@ -221,6 +221,42 @@ CROSS_GAME_BONDS = (
         "special_effect": "A layered golden barrier frames the pair.",
         "effect_type": "collection_visual",
     },
+    {
+        "id": "cross_celestial_chorus",
+        "name": "Celestial Chorus",
+        "members": ("sunday", "astra"),
+        "games": ("HSR", "ZZZ"),
+        "shared_theme": "Celestial performance, rhythm and team tempo.",
+        "special_effect": "A constellation music staff pulses between the portraits.",
+        "effect_type": "collection_visual",
+    },
+    {
+        "id": "cross_keepers_of_memory",
+        "name": "Keepers of Memory",
+        "members": ("cyrene", "shorekeeper"),
+        "games": ("HSR", "WUWA"),
+        "shared_theme": "Memory, preservation and guardianship across worlds.",
+        "special_effect": "A luminous memory ribbon circles both frames.",
+        "effect_type": "collection_visual",
+    },
+    {
+        "id": "cross_ghost_protocol",
+        "name": "Ghost Protocol",
+        "members": ("silverwolf", "nicole"),
+        "games": ("HSR", "ZZZ"),
+        "shared_theme": "Infiltration, trickery and clever resource manipulation.",
+        "special_effect": "A holographic glitch-link flickers between portraits.",
+        "effect_type": "collection_visual",
+    },
+    {
+        "id": "cross_infinite_research",
+        "name": "Infinite Research",
+        "members": ("ruanmei", "nahida"),
+        "games": ("HSR", "GI"),
+        "shared_theme": "Curiosity, research and understanding of living systems.",
+        "special_effect": "A luminous data-flower unfolds around both portraits.",
+        "effect_type": "collection_visual",
+    },
 )
 
 
