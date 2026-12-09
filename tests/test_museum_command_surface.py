@@ -118,6 +118,10 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         himeko_nova = source.split('\"himekonova\": (', 1)[1].split('    ),', 1)[0]
         self.assertIn("As Navigator Isee Sees It", himeko_nova)
         self.assertIn("Fallen Star Anchorage", himeko_nova)
+        anaxa = source.split('"anaxa": (', 1)[1].split('"archer": (', 1)[0]
+        self.assertIn("Scholar Lost in Erudition", anaxa)
+        self.assertIn("Izumo Gensei and Takama Divine Realm", anaxa)
+        self.assertNotIn("As Navigator Isee Sees It", anaxa)
         waveflair = source.split('\"waveflair\": (', 1)[1].split('    ),', 1)[0]
         self.assertIn("Until the Flowers Bloom Again", waveflair)
 
