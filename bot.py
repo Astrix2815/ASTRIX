@@ -188,6 +188,10 @@ async def _defer_slash_commands(ctx: commands.Context):
     except discord.HTTPException as exc:
       print(f"[ASTRIX] defer skipped: {exc}")
 
+async def _is_bot_owner(user: discord.abc.User) -> bool:
+  return await bot.is_owner(user)
+
+
 class OwnerSecretView(discord.ui.View):
 
   def __init__(self):
