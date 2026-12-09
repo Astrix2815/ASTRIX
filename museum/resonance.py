@@ -91,9 +91,11 @@ def _astrix_play_pattern(profile: dict) -> dict:
         "combat_loop": loop,
         "skill_priority": skill_order,
         "team_synergy": synergy[:3],
-        "equipment_affinity": " / ".join(
-            str(value) for value in profile.get("stat_priority", ())
-        ) or "Balance the main role stat, uptime and resource flow.",
+        "equipment_affinity": (
+            "Choose set effects that reinforce "
+            + " / ".join(str(tag).replace("_", " ") for tag in profile.get("focus", ()))
+            + " while preserving rotation uptime; do not sacrifice the character's core stat priorities."
+        ),
     }
 
 
@@ -234,8 +236,8 @@ def build_recommendation_embed(discord, query: str, pool: dict | None = None):
             )
         if data.get("stat_priority"):
             embed.add_field(
-                name=_equipment_label(game),
-                value="**Priority:** " + " → ".join(data["stat_priority"]),
+                name="Stat Priority",
+                value=" → ".join(data["stat_priority"]),
                 inline=False,
             )
         if data.get("focus"):
@@ -258,7 +260,7 @@ def build_recommendation_embed(discord, query: str, pool: dict | None = None):
             )
         if data.get("equipment_affinity"):
             embed.add_field(
-                name=_equipment_label(game),
+                name="Equipment Affinity",
                 value=data["equipment_affinity"],
                 inline=True,
             )
