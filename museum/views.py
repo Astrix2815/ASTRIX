@@ -1522,6 +1522,23 @@ class MuseumView(discord.ui.View):
         ),
         color=discord.Color.from_rgb(*_ui.PRIMARY),
     )
+    automation_states = []
+    for item_id, label in (
+        ("auto_curate", "Auto-Curate Pedestals"),
+        ("auto_upgrade", "Auto-Upgrade Engine"),
+    ):
+      is_owned = item_id in (p.get("owned_items") or [])
+      is_active = (
+          self.cog._has_active_item(p, item_id)
+          if hasattr(self.cog, "_has_active_item") else False
+      )
+      state = "ON" if is_active else ("OFF" if is_owned else "LOCKED")
+      automation_states.append(f"**{label}** · {state}")
+    embed.add_field(
+        name="AUTOMATION STATUS",
+        value="\n".join(automation_states) + "\nUse the switches below or manage all passes in Shop.",
+        inline=False,
+    )
     gallery = self._build_museum_gallery(p, names, self.page, max_slots, synergy)
     embed.set_image(url="attachment://astrix_museum_exhibition.jpg")
     embed.set_footer(text=f"Page {self.page + 1}/{pages} • Search and filter restored Curios & Armaments • Highlighted entries are on display")
@@ -1673,14 +1690,39 @@ class MuseumView(discord.ui.View):
             and not self.search_query
         ),
     )
+    curate_active = (
+        self.cog._has_active_item(self.player, "auto_curate")
+        if hasattr(self.cog, "_has_active_item") else False
+    )
     auto_btn = discord.ui.Button(
-        label="Auto Curate", emoji="✨", style=discord.ButtonStyle.success, row=4
+        label="Curate Now", emoji="✨", style=discord.ButtonStyle.success,
+        disabled=not curate_active, row=4
     )
     upgrade_btn = discord.ui.Button(
         label="Upgrade Museum", emoji="⬆️", style=discord.ButtonStyle.primary, row=4
     )
     refresh_btn = discord.ui.Button(
         label="Refresh", emoji="🔄", style=discord.ButtonStyle.secondary, row=4
+    )
+    auto_curate_owned = "auto_curate" in self.player.get("owned_items", [])
+    auto_curate_enabled = bool(self.player.get("item_toggles", {}).get("auto_curate", True))
+    curate_toggle_btn = discord.ui.Button(
+        label=f"Auto-Curate: {'ON' if auto_curate_enabled else 'OFF'}"
+        if auto_curate_owned else "Auto-Curate: LOCKED",
+        emoji="🖼️",
+        style=discord.ButtonStyle.primary if auto_curate_owned and auto_curate_enabled else discord.ButtonStyle.secondary,
+        disabled=not auto_curate_owned,
+        row=4,
+    )
+    auto_upgrade_owned = "auto_upgrade" in self.player.get("owned_items", [])
+    auto_upgrade_enabled = bool(self.player.get("item_toggles", {}).get("auto_upgrade", True))
+    upgrade_toggle_btn = discord.ui.Button(
+        label=f"Auto-Upgrade: {'ON' if auto_upgrade_enabled else 'OFF'}"
+        if auto_upgrade_owned else "Auto-Upgrade: LOCKED",
+        emoji="⚙️",
+        style=discord.ButtonStyle.primary if auto_upgrade_owned and auto_upgrade_enabled else discord.ButtonStyle.secondary,
+        disabled=not auto_upgrade_owned,
+        row=4,
     )
 
     async def search(interaction: discord.Interaction):
@@ -1774,6 +1816,36 @@ class MuseumView(discord.ui.View):
       embed, files = await asyncio.to_thread(self.build_payload)
       await interaction.message.edit(embed=embed, attachments=files, view=self)
 
+    async def toggle_automation(interaction: discord.Interaction, item_id: str):
+      if not await self._check_owner(interaction):
+        return
+      await interaction.response.defer()
+      action_logs = []
+      async with _player_lock(self.cog, self.uid):
+        data = self.cog._load_saves()
+        player = self.cog._get_player(self.uid, data)
+        if item_id not in player.get("owned_items", []):
+          return await interaction.followup.send(
+              "You need to own this pass before toggling it.", ephemeral=True
+          )
+        current = bool(player.get("item_toggles", {}).get(item_id, True))
+        player.setdefault("item_toggles", {})[item_id] = not current
+        if not current:
+          if item_id == "auto_curate":
+            self.cog._auto_curate_displays(player)
+          elif item_id == "auto_upgrade":
+            action_logs.extend(self.cog._run_auto_upgrade(player))
+        await self.cog._save_data(data)
+      self.player = player
+      self._rebuild_controls()
+      embed, files = await asyncio.to_thread(self.build_payload, player)
+      await interaction.message.edit(embed=embed, attachments=files, view=self)
+      state = "ON" if not current else "OFF"
+      message = f"{SHOP_ITEMS[item_id]['name']} is now {state}."
+      if action_logs:
+        message += "\\n" + "\\n".join(action_logs)
+      await interaction.followup.send(message, ephemeral=True)
+
     search_btn.callback = search
     clear_btn.callback = clear_search
     prev_btn.callback = lambda i: change_page(i, -1)
@@ -1781,10 +1853,13 @@ class MuseumView(discord.ui.View):
     auto_btn.callback = auto_curate
     upgrade_btn.callback = upgrade
     refresh_btn.callback = refresh
+    curate_toggle_btn.callback = lambda i: toggle_automation(i, "auto_curate")
+    upgrade_toggle_btn.callback = lambda i: toggle_automation(i, "auto_upgrade")
     clear_filters_btn.callback = clear_filters
     for item in (
         search_btn, clear_btn, prev_btn, next_btn, clear_filters_btn,
-        auto_btn, upgrade_btn, refresh_btn,
+        auto_btn, upgrade_btn, refresh_btn, curate_toggle_btn,
+        upgrade_toggle_btn,
     ):
       self.add_item(item)
 
