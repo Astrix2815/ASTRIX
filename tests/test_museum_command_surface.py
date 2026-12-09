@@ -49,12 +49,16 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn('item.disabled = self.mode == "build"', source)
         self.assertIn("from discord import app_commands", source)
 
-    def test_armament_recommendations_use_catalog_and_source_fallback(self):
+    def test_armament_recommendations_are_astrix_native_and_separate_from_source_builds(self):
         source = (ROOT / "museum" / "resonance.py").read_text(encoding="utf-8")
-        self.assertIn("KNOWN_CHAR_DATA", source)
-        self.assertIn("museum.build_guides", source)
-        self.assertIn("resolve_build_guide", source)
-        self.assertIn("source-specific searches", source)
+        engine = (ROOT / "museum" / "astral_resonance.py").read_text(encoding="utf-8")
+        self.assertIn("museum.astral_resonance", source)
+        self.assertNotIn("KNOWN_CHAR_DATA", source)
+        self.assertIn("ASTRAL_CHARACTER_PROFILES", engine)
+        self.assertIn("SCORE_WEIGHTS", engine)
+        self.assertIn("weapon_class", engine)
+        self.assertIn("rank_compatible_weapons", source)
+        self.assertIn("External game guides are references only", source)
         guide_sources = (ROOT / "museum" / "build_guides.py").read_text(encoding="utf-8")
         for domain in ("starrailpedia.com", "genshin-build.com", "wavekit.net", "zenless-builds.com", "gachakits.com/zzz", "enfieldbuild.com", "endfieldtools.dev"):
             self.assertIn(domain, guide_sources)

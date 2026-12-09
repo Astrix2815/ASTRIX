@@ -1,187 +1,297 @@
-"""ASTRIX Astral Resonance: curated pairings plus current external build guides.
+"""Command-facing adapters for the ASTRIX-native Astral Resonance engine.
 
-The local catalog is intentionally conservative: a character without a
-reviewed ASTRIX weapon/gear pairing receives multiple source-specific
-lookup links instead of a made-up signature, gear set, ranking or combat bonus.
+External build sites are linked only as reference material. Weapon rankings,
+compatibility scores, roles and equipment priorities come from ASTRIX's own
+resonance database, not source-game tier lists.
 """
 from __future__ import annotations
 
-from museum.catalog import KNOWN_CHAR_DATA, GAME_BY_SLUG, norm_key
-from museum.build_guides import (
-    resolve_build_guide,
-    make_build_guide_lookup,
-    list_game_guides,
+from museum.astral_resonance import (
+    CHARACTER_DIRECTORY,
+    get_character_profile,
+    rank_compatible_weapons,
+    recommend_from_inventory,
+    active_character_bonds,
+    get_directory_stats,
 )
-
-
-def _match_character(query: str):
-    q = norm_key(query)
-    if not q:
-        return None
-    exact = []
-    partial = []
-    for slug, record in KNOWN_CHAR_DATA.items():
-        name = str(record[0])
-        keys = {norm_key(slug), norm_key(name)}
-        if q in keys:
-            exact.append((slug, record))
-        elif any(q in key or key in q for key in keys if key):
-            partial.append((slug, record))
-    matches = exact or partial
-    if len(matches) == 1:
-        return matches[0]
-    if matches:
-        matches.sort(key=lambda item: len(str(item[1][0])))
-        if len(str(matches[0][1][0])) < len(str(matches[1][1][0])):
-            return matches[0]
-    return None
+from museum.build_guides import GAME_GUIDE_SOURCES
 
 
 def character_matches(query: str) -> list[str]:
-    q = norm_key(query)
-    return sorted({
-        str(record[0])
-        for slug, record in KNOWN_CHAR_DATA.items()
-        if q and (q in norm_key(slug) or q in norm_key(str(record[0])))
-    })
+    raw = str(query or "").strip().lower()
+    if not raw:
+        return []
+    matches = [
+        item for item in CHARACTER_DIRECTORY.values()
+        if raw in item["name"].lower()
+    ]
+    by_name = {}
+    for item in matches:
+        by_name.setdefault(item["name"].lower(), []).append(item)
+    suggestions = []
+    for group in by_name.values():
+        if len(group) > 1:
+            suggestions.extend(f"{item['game']} {item['name']}" for item in group)
+        else:
+            suggestions.append(group[0]["name"])
+    return sorted(set(suggestions))
 
 
-def get_character_record(query: str):
-    return _match_character(query)
+def _astrix_play_pattern(profile: dict) -> dict:
+    role = str(profile.get("role", "")).lower()
+    focus = set(profile.get("focus", ()))
+    if "healing" in focus or "healer" in role:
+        loop = "Stabilize the team → restore resources → refresh sustain before the next pressure window."
+        skill_order = "Healing / Support Skill → Core Passive → Ultimate → Basic Attack"
+    elif "shield" in focus or "defensive" in role or "mitigation" in role:
+        loop = "Establish protection → absorb the enemy burst → convert the safe window into a counter or team push."
+        skill_order = "Protection Skill → Core Passive → Counter / Ultimate → Basic Attack"
+    elif "dot" in focus or "detonator" in role:
+        loop = "Apply damage-over-time → build stacks → detonate or amplify → refresh before uptime falls."
+        skill_order = "Application Skill → Detonation / Ultimate → Core Passive → Basic Attack"
+    elif "break" in focus or "break" in role:
+        loop = "Prepare the break window → trigger break → cash out the burst → rebuild the next window."
+        skill_order = "Break Setup → Burst Skill → Ultimate → Basic Attack"
+    elif "summon" in focus or "summon" in role:
+        loop = "Deploy summon → build resonance stacks → synchronize the summon with the team's burst window."
+        skill_order = "Summon Skill → Stack Builder → Ultimate / Finisher → Refresh"
+    elif "debuff" in focus or "enabler" in role or "anomaly" in focus or "reaction" in focus:
+        loop = "Apply the setup effect → trigger the reaction / status → let the carry cash out → reapply."
+        skill_order = "Setup / Debuff Skill → Trigger → Core Passive → Ultimate"
+    elif "support" in role or "amplifier" in role:
+        loop = "Apply team amplification → refresh it before the carry window → use spare actions to feed resources."
+        skill_order = "Core Passive → Team Skill → Ultimate → Basic Attack"
+    else:
+        loop = "Build resources → enter the damage window → use the finisher → reset and repeat."
+        skill_order = "Core Passive → Main Damage Skill → Ultimate → Basic Attack"
+
+    synergy = []
+    if "team_amp" in focus:
+        synergy.append("Pair with a primary carry to convert amplification into burst.")
+    if "debuff" in focus or "defense_shred" in focus:
+        synergy.append("Pair with a finisher that benefits from enemy vulnerability.")
+    if "break" in focus or "super_break" in focus:
+        synergy.append("Pair with a break-focused damage dealer or a break-window extender.")
+    if "dot" in focus:
+        synergy.append("Pair with a DoT applier or detonator to maintain layered pressure.")
+    if "shield" in focus or "team_sustain" in focus:
+        synergy.append("Pair with a high-risk carry that benefits from safe field time.")
+    if "reaction" in focus or "anomaly" in focus:
+        synergy.append("Pair with a reliable setup partner that triggers the same status / reaction loop.")
+    if "follow_up" in focus or "coordinated_attack" in focus:
+        synergy.append("Pair with allies that generate frequent coordinated actions.")
+    if "summon" in focus:
+        synergy.append("Pair with summon buffers or units that generate extra summon triggers.")
+    if "elation" in focus or "combo" in focus:
+        synergy.append("Pair with combo enablers and resource generators.")
+    if not synergy:
+        synergy.append("Pair with one setup/support unit and one complementary damage or utility role.")
+
+    return {
+        "combat_loop": loop,
+        "skill_priority": skill_order,
+        "team_synergy": synergy[:3],
+        "equipment_affinity": (
+            "Choose set effects that reinforce "
+            + " / ".join(str(tag).replace("_", " ") for tag in profile.get("focus", ()))
+            + " while preserving rotation uptime; do not sacrifice the character's core stat priorities."
+        ),
+    }
 
 
 def get_recommendations(query: str):
-    match = _match_character(query)
-    if not match:
-        guide = resolve_build_guide(query)
-        if not guide:
-            return None
-        return {
-            "slug": norm_key(guide["name"]),
-            "name": guide["name"],
-            "game": guide["game"],
-            "signature": None,
-            "alternatives": [],
-            "curios": [],
-            "lore": (
-                "No ASTRIX-curated weapon and gear pairing has been reviewed "
-                "for this character yet. Use the source-specific build searches."
-            ),
-            "curated": False,
-            **guide,
-        }
-
-    slug, record = match
-    name, weapons, curios, lore = record
-    game = GAME_BY_SLUG.get(slug, "HSR")
-    guide = make_build_guide_lookup(name, game)
-    if not guide:
-        guide = resolve_build_guide(name, preferred_game=game)
-    if not guide:
-        # ASTRIX-only alternate forms still receive a named lookup card across
-        # the correct game's sources, but are never passed off as canonical.
-        guide = make_build_guide_lookup(name, game)
+    profile = get_character_profile(query)
+    if not profile:
+        return None
+    ranked = rank_compatible_weapons(profile["name"])
+    signature = next(
+        (item for item in ranked if item.get("is_signature")), None
+    )
+    primary = ranked[0] if ranked and signature is None else None
+    alternatives = (
+        [item for item in ranked if not item.get("is_signature")][:5]
+        if signature else ranked[1:6]
+    )
+    source = GAME_GUIDE_SOURCES.get(profile["game"], {})
+    play_pattern = _astrix_play_pattern(profile)
     return {
-        "slug": slug,
-        "name": name,
-        "game": game,
-        "signature": weapons[0] if weapons else None,
-        "alternatives": list(weapons[1:]),
-        "curios": list(curios),
-        "lore": lore,
-        "curated": True,
-        **(guide or {}),
+        **profile,
+        **play_pattern,
+        "signature": signature,
+        "primary": primary,
+        "alternatives": alternatives,
+        "ranked_weapons": ranked,
+        "curated": profile.get("status") == "astrix_curated",
+        "weapon_family_verified": bool(profile.get("weapon_class")),
+        "game_name": source.get("name", profile["game"]),
+        "reference_url": source.get("index_url"),
+        "bonds": active_character_bonds(profile["name"]),
     }
+
+
+def _score_breakdown(item: dict) -> str:
+    components = item.get("components", {})
+    labels = (
+        ("stat_fit", "Stats"),
+        ("passive_fit", "Effect"),
+        ("condition_uptime", "Uptime"),
+        ("role_fit", "Role"),
+        ("flexibility", "Flex"),
+    )
+    return " · ".join(
+        f"{label} {components.get(key, 0)}"
+        for key, label in labels
+    )
 
 
 def _equipment_label(game: str) -> str:
     return {
-        "HSR": "Suggested Relics / Planar Ornaments",
-        "GI": "Suggested Artifact Sets",
-        "WUWA": "Suggested Echo Sets",
-        "ZZZ": "Suggested Drive Discs",
-        "AE": "Suggested Gear Sets",
-    }.get(game, "Suggested Equipment")
+        "HSR": "ASTRIX Focus Modules / Relic Affinity",
+        "GI": "ASTRIX Artifact Affinity",
+        "WUWA": "ASTRIX Echo Affinity",
+        "ZZZ": "ASTRIX Drive Affinity",
+        "AE": "ASTRIX Gear Affinity",
+    }.get(game, "ASTRIX Equipment Affinity")
 
 
 def build_recommendation_embed(discord, query: str, pool: dict | None = None):
     data = get_recommendations(query)
     if not data:
         return None
-
     game = data["game"]
-    game_name = data.get("game_name", game)
     embed = discord.Embed(
-        title=f"✦ {data['name']} — Armament Guide",
-        description=f"**{game_name}** · {data['lore']}",
+        title=f"✦ {data['name']} — Astral Resonance",
+        description=(
+            f"**{data.get('game_name', game)}** · **{data.get('role', 'Unassigned Role')}**\n"
+            "ASTRIX-native weapon fit. External game guides are references only."
+        ),
         color=discord.Color.from_rgb(155, 123, 255),
     )
-
-    if data.get("signature"):
-        signature = data["signature"]
-        meta = (pool or {}).get(signature, {})
-        rarity = meta.get("rarity", "Signature / Primary")
+    if not data.get("weapon_class"):
         embed.add_field(
-            name="✦ ASTRIX Signature / Primary",
+            name="Weapon compatibility",
             value=(
-                f"**{signature}**\n{rarity} · Curated ASTRIX starting point. "
-                "Check the linked current guide for patch changes."
+                "This character is in the 386-character directory, but its legal "
+                "weapon family has not been verified yet. ASTRIX will not show "
+                "a guessed or potentially incompatible weapon."
             ),
+            inline=False,
+        )
+        embed.add_field(
+            name="Research status",
+            value="Weapon family pending · no fabricated Signature, alternatives or score.",
             inline=False,
         )
     else:
         embed.add_field(
-            name="◈ ASTRIX Curated Pairing",
-            value=(
-                "Not yet verified in the local ASTRIX database. "
-                "No signature weapon or equipment set has been guessed."
-            ),
-            inline=False,
+            name="Weapon family lock",
+            value=f"**{data['weapon_class']}** · only this family can be recommended.",
+            inline=True,
         )
-
-    if data.get("alternatives"):
-        lines = []
-        for index, weapon in enumerate(data["alternatives"], 1):
-            meta = (pool or {}).get(weapon, {})
-            rarity = meta.get("rarity", "Alternative")
-            lines.append(f"**{index}. {weapon}**\n{rarity} · Curated alternative")
         embed.add_field(
-            name="◈ Alternative Armaments",
-            value="\n\n".join(lines),
-            inline=False,
+            name="ASTRIX role",
+            value=f"**{data.get('role', 'Flexible')}**",
+            inline=True,
         )
-
-    if data.get("curios"):
+        signature = data.get("signature")
+        if signature:
+            embed.add_field(
+                name="✦ Signature Weapon",
+                value=(
+                    f"**{signature['name']}** · **{signature['score']}/100**\n"
+                    f"{signature['reason']}\n"
+                    f"*{_score_breakdown(signature)}*\n"
+                    f"Special Bond: **{data.get('bond', 'Perfect Synchronization')}**"
+                ),
+                inline=False,
+            )
+        elif data.get("primary"):
+            primary = data["primary"]
+            embed.add_field(
+                name="✦ ASTRIX Primary Recommendation",
+                value=(
+                    f"**{primary['name']}** · **{primary['score']}/100**\n"
+                    f"{primary['reason']}\n"
+                    f"*{_score_breakdown(primary)}*\n"
+                    "No Signature has been assigned; this is a flexible ASTRIX pick."
+                ),
+                inline=False,
+            )
+        else:
+            embed.add_field(
+                name="✦ Weapon Recommendation",
+                value="No compatible weapon is indexed for this family yet.",
+                inline=False,
+            )
+        alternatives = data.get("alternatives", [])
+        if alternatives:
+            lines = [
+                f"**{index}. {item['name']}** · **{item['score']}/100** · {item['tier']}\n"
+                f"{item['reason']}\n*{_score_breakdown(item)}*"
+                for index, item in enumerate(alternatives, 1)
+            ]
+            embed.add_field(
+                name="◈ Best Alternatives · ASTRIX ranking",
+                value="\n\n".join(lines),
+                inline=False,
+            )
+        if data.get("stat_priority"):
+            embed.add_field(
+                name="Stat Priority",
+                value=" → ".join(data["stat_priority"]),
+                inline=False,
+            )
+        if data.get("focus"):
+            embed.add_field(
+                name="ASTRIX Gameplay Focus",
+                value=" · ".join(data["focus"]).replace("_", " ").title(),
+                inline=False,
+            )
+        if data.get("combat_loop"):
+            embed.add_field(
+                name="ASTRIX Combat Loop",
+                value=data["combat_loop"],
+                inline=False,
+            )
+        if data.get("skill_priority"):
+            embed.add_field(
+                name="Skill Priority",
+                value=data["skill_priority"],
+                inline=True,
+            )
+        if data.get("equipment_affinity"):
+            embed.add_field(
+                name="Equipment Affinity",
+                value=data["equipment_affinity"],
+                inline=True,
+            )
+        if data.get("team_synergy"):
+            embed.add_field(
+                name="Team Synergy",
+                value="\n".join(f"• {line}" for line in data["team_synergy"]),
+                inline=False,
+            )
+    bond_lines = []
+    for bond in data.get("bonds", []):
+        if bond["type"] == "cross_game_candidate":
+            bond_lines.append(
+                f"**{bond['name']}** · Partner: {bond['partner']}\n"
+                f"{bond['theme']}\n✧ {bond['effect']} · Collection only"
+            )
+    if bond_lines:
         embed.add_field(
-            name=f"⌘ {_equipment_label(game)}",
-            value="\n".join(f"• {item}" for item in data["curios"]),
+            name="✧ Cross-Game Bond Discoveries",
+            value="\n\n".join(bond_lines),
             inline=False,
         )
-
-    source_rows = [
-        f"[{source['name']}]({source['url']})"
-        for source in data.get("sources", [])
-    ]
-    if source_rows:
+    if data.get("reference_url"):
         embed.add_field(
-            name=f"↗ Cross-check this build · {len(source_rows)} sources",
-            value=(
-                " · ".join(source_rows)
-                + "\nThese are source-specific searches for this exact character name. "
-                  "A search result is not treated as a confirmed build unless the source "
-                  "has published one."
-            ),
+            name="↗ External reference · not the ASTRIX ranking",
+            value=f"[Open {data.get('game_name', game)} reference]({data['reference_url']})",
             inline=False,
         )
-    elif data.get("index_url"):
-        embed.add_field(
-            name="↗ Game Build Archive",
-            value=f"[Open character guides]({data['index_url']})",
-            inline=False,
-        )
-
     embed.set_footer(
-        text="ASTRIX Resonance · Curated data is not a live damage simulation or ranking."
+        text="ASTRIX Resonance · Scores are ASTRIX design values, not source-game DPS simulations."
     )
     return embed
 
@@ -190,28 +300,8 @@ def owned_recommendations(
     owned_names: list[str],
     owned_characters: list[str] | None = None,
 ):
-    owned = {norm_key(item) for item in owned_names}
-    owned_char_keys = (
-        {norm_key(item) for item in owned_characters}
-        if owned_characters is not None
-        else None
-    )
-    results = []
-    for slug, record in KNOWN_CHAR_DATA.items():
-        name, weapons, _, _ = record
-        if not weapons:
-            continue
-        if owned_char_keys is not None and norm_key(name) not in owned_char_keys:
-            continue
-        signature = norm_key(weapons[0])
-        alternatives = [weapon for weapon in weapons[1:] if norm_key(weapon) in owned]
-        has_signature = signature in owned
-        if has_signature or alternatives:
-            results.append({
-                "name": name,
-                "signature": weapons[0],
-                "has_signature": has_signature,
-                "owned_alternatives": alternatives,
-                "game": GAME_BY_SLUG.get(slug, "HSR"),
-            })
-    return results
+    return recommend_from_inventory(owned_names, owned_characters)
+
+
+def resonance_database_status() -> dict:
+    return get_directory_stats()

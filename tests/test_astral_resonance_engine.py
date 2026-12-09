@@ -1,0 +1,152 @@
+import unittest
+
+from museum.astral_resonance import (
+    CHARACTER_DIRECTORY,
+    SCORE_WEIGHTS,
+    evaluate_weapon,
+    get_character_profile,
+    get_directory_stats,
+    rank_compatible_weapons,
+    recommend_from_inventory,
+    claim_signature_bond,
+    active_character_bonds,
+    ASTRAL_CHARACTER_PROFILES,
+    PROFILE_NAME_ALIASES,
+)
+from museum.abilities import evaluate_slot_loadout
+
+
+class AstralResonanceEngineTests(unittest.TestCase):
+    def test_all_386_roster_entries_are_preserved_with_duplicate_names_scoped_by_game(self):
+        stats = get_directory_stats()
+        self.assertEqual(stats["total"], 386)
+        self.assertEqual(
+            stats["by_game"],
+            {"HSR": 94, "GI": 129, "WUWA": 61, "ZZZ": 66, "AE": 36},
+        )
+        self.assertEqual(len(CHARACTER_DIRECTORY), 386)
+        self.assertEqual(
+            stats["verified_by_game"],
+            {"HSR": 94, "GI": 129, "WUWA": 61, "ZZZ": 63, "AE": 28},
+        )
+
+    def test_current_curated_profiles_are_separate_from_external_build_directory(self):
+        stats = get_directory_stats()
+        self.assertEqual(stats["curated"], 49)
+        self.assertGreaterEqual(stats["weapon_family_verified"], 375)
+        self.assertEqual(
+            stats["weapon_family_pending"] + stats["weapon_family_verified"],
+            stats["total"],
+        )
+
+    def test_full_hsr_roster_has_verified_light_cone_path_restrictions(self):
+        for name in ("Acheron", "Kafka", "Silver Wolf Lv.999", "Aha", "Robin"):
+            with self.subTest(name=name):
+                self.assertIsNotNone(get_character_profile(f"HSR {name}")["weapon_class"])
+        self.assertEqual(
+            get_character_profile("HSR Acheron")["weapon_class"],
+            "Nihility",
+        )
+        self.assertEqual(
+            get_character_profile("HSR Silver Wolf Lv.999")["weapon_class"],
+            "Elation",
+        )
+
+    def test_game_prefix_resolves_duplicate_names(self):
+        self.assertIsNone(get_character_profile("Lucy"))
+        self.assertEqual(get_character_profile("ZZZ Lucy")["game"], "ZZZ")
+        self.assertEqual(get_character_profile("WUWA Lucy")["game"], "WUWA")
+
+    def test_legal_weapon_family_is_a_hard_constraint(self):
+        fit = evaluate_weapon("Acheron", "Along the Passing Shore")
+        self.assertTrue(fit["compatible"])
+        mismatch = evaluate_weapon("Acheron", "Engulfing Lightning")
+        self.assertFalse(mismatch["compatible"])
+        self.assertEqual(mismatch["status"], "incompatible")
+
+    def test_signature_is_not_automatically_a_100_and_alternatives_remain_viable(self):
+        ranked = rank_compatible_weapons("Acheron")
+        signature = next(item for item in ranked if item["is_signature"])
+        alternatives = [item for item in ranked if item["is_alternative"]]
+        self.assertLess(signature["score"], 100)
+        self.assertTrue(alternatives)
+        self.assertGreaterEqual(alternatives[0]["score"], 80)
+        self.assertLessEqual(alternatives[0]["score"], signature["score"])
+
+    def test_score_weights_are_explicit_and_sum_to_one(self):
+        self.assertAlmostEqual(sum(SCORE_WEIGHTS.values()), 1.0)
+
+    def test_inventory_recommendation_never_offers_wrong_weapon_family(self):
+        good = recommend_from_inventory(
+            ["Along the Passing Shore", "Engulfing Lightning"],
+            ["Acheron"],
+        )[0]
+        self.assertFalse(good["missing"])
+        self.assertEqual(good["weapon"], "Along the Passing Shore")
+        bad = recommend_from_inventory(["Engulfing Lightning"], ["Acheron"])[0]
+        self.assertTrue(bad["missing"])
+        self.assertEqual(bad["weapon_class"], "Nihility")
+
+    def test_wrong_weapon_gets_no_museum_buff_or_special_bond(self):
+        result = evaluate_slot_loadout("Acheron", "Engulfing Lightning")
+        self.assertEqual(result["match_type"], "incompatible")
+        self.assertIsNone(result["special_bond"])
+        self.assertEqual(result["buff"]["coin_mult"], 0.0)
+
+    def test_signature_activates_collection_bond_without_claiming_combat_effect(self):
+        result = evaluate_slot_loadout("Acheron", "Along the Passing Shore")
+        self.assertEqual(result["special_bond"]["name"], "Perfect Synchronization")
+        self.assertFalse(result["special_bond"]["combat_effect"])
+        self.assertEqual(result["special_bond"]["resonance_exp"], 100)
+
+    def test_every_curated_signature_and_alternative_matches_character_weapon_family(self):
+        for slug, profile in ASTRAL_CHARACTER_PROFILES.items():
+            character = PROFILE_NAME_ALIASES.get(slug, slug)
+            items = [profile["signature"], *profile["alternatives"]]
+            for weapon in items:
+                with self.subTest(character=character, weapon=weapon):
+                    result = evaluate_weapon(character, weapon)
+                    self.assertTrue(result.get("compatible"), result)
+
+    def test_endfield_laevatain_uses_sword_and_rejects_greatsword(self):
+        profile = get_character_profile("AE Laevatain")
+        self.assertEqual(profile["weapon_class"], "Sword")
+        self.assertEqual(profile["signature"], "Forgeborn Scathe")
+        self.assertTrue(evaluate_weapon("Laevatain", "Forgeborn Scathe")["compatible"])
+        self.assertEqual(
+            evaluate_weapon("Laevatain", "Khravengger")["status"],
+            "incompatible",
+        )
+
+    def test_cross_game_weapon_family_indices_cover_multiple_rosters(self):
+        self.assertEqual(get_character_profile("GI Aino")["weapon_class"], "Claymore")
+        self.assertEqual(get_character_profile("WUWA Camellya")["weapon_class"], "Sword")
+        self.assertEqual(get_character_profile("ZZZ Miyabi")["weapon_class"], "Anomaly")
+        self.assertEqual(get_character_profile("AE Perlica")["weapon_class"], "Arts Unit")
+
+    def test_character_synergy_lookup_shows_cross_game_bond_partner(self):
+        bonds = active_character_bonds("Acheron")
+        storm = next(item for item in bonds if item["name"] == "Stormbound Blades")
+        self.assertEqual(storm["type"], "cross_game_candidate")
+        self.assertEqual(storm["partner"], "GI Raiden Shogun")
+        self.assertFalse(storm["combat_effect"])
+
+    def test_signature_resonance_exp_is_awarded_once(self):
+        player = {"resonance_exp": 0, "resonance_bonds": []}
+        first = claim_signature_bond(player, "Acheron", "Along the Passing Shore")
+        second = claim_signature_bond(player, "Acheron", "Along the Passing Shore")
+        self.assertTrue(first["awarded"])
+        self.assertEqual(first["amount"], 100)
+        self.assertFalse(second["awarded"])
+        self.assertEqual(player["resonance_exp"], 100)
+        self.assertEqual(len(player["resonance_bonds"]), 1)
+
+    def test_unverified_character_has_no_guessed_weapon_suggestions(self):
+        profile = get_character_profile("ZZZ Cecilia")
+        self.assertIsNotNone(profile)
+        self.assertIsNone(profile.get("weapon_class"))
+        self.assertEqual(rank_compatible_weapons("ZZZ Cecilia"), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
