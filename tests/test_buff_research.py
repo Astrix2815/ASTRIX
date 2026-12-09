@@ -5,6 +5,7 @@ from museum.buff_research import (
     PAIR_SYNERGIES,
     PAIR_SYNERGY_CAPS,
     get_active_pair_synergies,
+    get_active_cross_game_bonds,
 )
 
 
@@ -41,6 +42,14 @@ class MuseumResearchBuffTests(unittest.TestCase):
             self.assertTrue(rule["source_note"])
             self.assertTrue(rule["buff"])
             self.assertIn("museum_effect", rule)
+
+    def test_shared_mechanics_can_discover_new_cross_game_collection_bonds(self):
+        bonds = get_active_cross_game_bonds(["acheron", "zhongli"])
+        discovered = next(item for item in bonds if item.get("discovered"))
+        self.assertEqual(discovered["name"], "Nullspace Accord")
+        self.assertEqual(discovered["effect_type"], "collection_visual")
+        self.assertFalse(discovered["combat_effect"])
+        self.assertIn("debuff", discovered["id"])
 
     def test_unknown_characters_keep_the_safe_default_ability(self):
         self.assertEqual(
