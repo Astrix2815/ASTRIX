@@ -3158,7 +3158,7 @@ class MuseumGame(commands.Cog):
           currency=cur_type,
           description=res["error"],
       )
-      emb, fls = view.build_payload()
+      emb, fls = await asyncio.to_thread(view.build_payload)
       return await ctx.send(res["error"], embed=emb, files=fls, view=view)
 
     view = PullBannerView(
@@ -3168,7 +3168,7 @@ class MuseumGame(commands.Cog):
         currency=cur_type,
         description=res.get("summary") or "",
     )
-    emb, fls = view.build_payload()
+    emb, fls = await asyncio.to_thread(view.build_payload)
     await ctx.send(embed=emb, files=fls, view=view)
 
   @commands.hybrid_command(

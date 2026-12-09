@@ -331,6 +331,48 @@ def _wrap_text_to_width(
   return lines
 
 
+def _player_lock(cog, uid: str):
+  """Per-player async lock if the cog provides one, else a no-op context.
+
+  Use as ``async with _player_lock(self.cog, uid):`` around load -> mutate -> save.
+  Never hold it across a defer or any network call.
+  """
+  getter = getattr(cog, "_user_lock", None)
+  if callable(getter):
+    try:
+      lock = getter(uid)
+      if hasattr(lock, "__aenter__"):
+        return lock
+    except Exception:
+      pass
+  return _NullAsyncLock()
+
+
+def _global_lock(cog):
+  """Lock for data shared by all players (fissure cooldown / global event).
+
+  Uses cog._global_lock() when the cog provides it (Task B), else a no-op.
+  Always take it BEFORE _player_lock, never after.
+  """
+  getter = getattr(cog, "_global_lock", None)
+  if callable(getter):
+    try:
+      lock = getter()
+      if hasattr(lock, "__aenter__"):
+        return lock
+    except Exception:
+      pass
+  return _NullAsyncLock()
+
+
+class _NullAsyncLock:
+  async def __aenter__(self):
+    return self
+
+  async def __aexit__(self, *exc):
+    return False
+
+
 def _fetch_remote_bytes(url: str) -> bytes | None:
   if not url or not url.startswith(("http://", "https://")):
     return None
@@ -861,8 +903,11 @@ class PullBannerView(discord.ui.View):
   async def _do_pull_count(self, interaction: discord.Interaction, count: int):
     if not await self._check_owner(interaction):
       return
+    # Respond inside Discord's 3 s window BEFORE the pull (load/save/RNG) runs.
+    if not interaction.response.is_done():
+      await interaction.response.defer()
     if not self.cog or not hasattr(self.cog, "run_pull_action"):
-      return await interaction.response.send_message(
+      return await interaction.followup.send(
           "❌ Pull handler unavailable.", ephemeral=True
       )
     res = await self.cog.run_pull_action(
@@ -872,11 +917,7 @@ class PullBannerView(discord.ui.View):
         channel=interaction.channel,
     )
     if res.get("error"):
-      return await interaction.response.send_message(
-          res["error"], ephemeral=True
-      )
-    if not interaction.response.is_done():
-      await interaction.response.defer()
+      return await interaction.followup.send(res["error"], ephemeral=True)
     self.results = list(res.get("entries") or res.get("results") or [])
     self.description = str(res.get("summary") or "")
     self.page = 0
@@ -1317,11 +1358,13 @@ class _MuseumSearchModal(discord.ui.Modal, title="Search your exhibition"):
     view = self.gallery_view
     if not await view._check_owner(interaction):
       return
+    if not interaction.response.is_done():
+      await interaction.response.defer()
     view.search_query = str(self.query.value or "").strip()
     view.page = 0
     view._rebuild_controls()
-    embed, files = view.build_payload()
-    await interaction.response.edit_message(embed=embed, attachments=files, view=view)
+    embed, files = await asyncio.to_thread(view.build_payload)
+    await interaction.edit_original_response(embed=embed, attachments=files, view=view)
 
 
 class MuseumView(discord.ui.View):
@@ -1440,35 +1483,42 @@ class MuseumView(discord.ui.View):
     async def auto_curate(interaction: discord.Interaction):
       if not await self._check_owner(interaction): return
       await interaction.response.defer()
-      data = self.cog._load_saves()
-      player = self.cog._get_player(self.uid, data)
-      if hasattr(self.cog, "_auto_curate_displays"): self.cog._auto_curate_displays(player)
+      async with _player_lock(self.cog, self.uid):
+        data = self.cog._load_saves()
+        player = self.cog._get_player(self.uid, data)
+        if hasattr(self.cog, "_auto_curate_displays"): self.cog._auto_curate_displays(player)
+        await self.cog._save_data(data)
       self.player = player
       self.page = 0
-      await self.cog._save_data(data)
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload, player)
       await interaction.message.edit(embed=embed, attachments=files, view=self)
 
     async def upgrade(interaction: discord.Interaction):
       if not await self._check_owner(interaction): return
-      data = self.cog._load_saves()
-      player = self.cog._get_player(self.uid, data)
-      cost = int(player.get("museum_lv", 1)) * 1000
-      if int(player.get("coins", 0)) < cost:
-        return await interaction.response.send_message(
-            f"❌ Need **{cost:,} Coins** to upgrade (Balance: **{int(player.get('coins', 0)):,}**).",
-            ephemeral=True,
-        )
+      # Defer first; the load -> check -> mutate -> save below happens after it,
+      # under the player lock, so a concurrent claim/pull is not overwritten.
       await interaction.response.defer()
-      player["coins"] = int(player.get("coins", 0)) - cost
-      player["museum_lv"] = int(player.get("museum_lv", 1)) + 1
-      if hasattr(self.cog, "_auto_curate_displays"): self.cog._auto_curate_displays(player)
+      error = None
+      async with _player_lock(self.cog, self.uid):
+        data = self.cog._load_saves()
+        player = self.cog._get_player(self.uid, data)
+        cost = int(player.get("museum_lv", 1)) * 1000
+        if int(player.get("coins", 0)) < cost:
+          error = (
+              f"❌ Need **{cost:,} Coins** to upgrade (Balance: **{int(player.get('coins', 0)):,}**)."
+          )
+        else:
+          player["coins"] = int(player.get("coins", 0)) - cost
+          player["museum_lv"] = int(player.get("museum_lv", 1)) + 1
+          if hasattr(self.cog, "_auto_curate_displays"): self.cog._auto_curate_displays(player)
+          await self.cog._save_data(data)
+      if error:
+        return await interaction.followup.send(error, ephemeral=True)
       self.player = player
       self.page = 0
-      await self.cog._save_data(data)
       self._rebuild_controls()
-      embed, files = self.build_payload(player)
+      embed, files = await asyncio.to_thread(self.build_payload, player)
       await interaction.message.edit(embed=embed, attachments=files, view=self)
 
     async def refresh(interaction: discord.Interaction):
@@ -1687,11 +1737,12 @@ class MuseumShopView(discord.ui.View):
   async def _on_buy(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
+    await interaction.response.defer()
     msg = await self.cog.process_shop_buy(
         self.uid, self.selected_id, channel=interaction.channel
     )
     self._rebuild_controls()
-    await interaction.response.edit_message(
+    await interaction.edit_original_response(
         embed=self.build_embed(), view=self
     )
     await interaction.followup.send(msg, ephemeral=True)
@@ -1699,64 +1750,71 @@ class MuseumShopView(discord.ui.View):
   async def _on_toggle(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
-    data = self.cog._load_saves()
-    player = self.cog._get_player(self.uid, data)
-    if self.selected_id not in player.get("owned_items", []):
-      return await interaction.response.send_message(
-          "❌ You don't own this item yet.", ephemeral=True
-      )
-    cur = bool(player.get("item_toggles", {}).get(self.selected_id, True))
-    player.setdefault("item_toggles", {})[self.selected_id] = not cur
-    if self.selected_id == "auto_curate" and not cur:
-      self.cog._auto_curate_displays(player)
-    await self.cog._save_data(data)
+    await interaction.response.defer()
+    async with _player_lock(self.cog, self.uid):
+      data = self.cog._load_saves()
+      player = self.cog._get_player(self.uid, data)
+      if self.selected_id not in player.get("owned_items", []):
+        return await interaction.followup.send(
+            "❌ You don't own this item yet.", ephemeral=True
+        )
+      cur = bool(player.get("item_toggles", {}).get(self.selected_id, True))
+      player.setdefault("item_toggles", {})[self.selected_id] = not cur
+      if self.selected_id == "auto_curate" and not cur:
+        self.cog._auto_curate_displays(player)
+      await self.cog._save_data(data)
     self._rebuild_controls()
-    await interaction.response.edit_message(
+    await interaction.edit_original_response(
         embed=self.build_embed(), view=self
     )
 
   async def _on_use(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
+    await interaction.response.defer()
     if self.selected_id != "fissure_beacon":
-      return await interaction.response.send_message(
+      return await interaction.followup.send(
           "❌ Cannot use this item directly.", ephemeral=True
       )
-    data = self.cog._load_saves()
-    player = self.cog._get_player(self.uid, data)
-    cnt = player.get("consumables", {}).get("fissure_beacon", 0)
-    if cnt <= 0:
-      return await interaction.response.send_message(
-          "❌ Out of **Fissure Beacon**.", ephemeral=True
-      )
-    if hasattr(self.cog, "_get_active_event"):
-      active_ev = self.cog._get_active_event(data)
-      if active_ev:
-        return await interaction.response.send_message(
-            f"⏳ Global Event (**{active_ev['name']}**) is already active"
-            f" (`{active_ev['time_left']}` left).",
-            ephemeral=True,
-        )
-    if hasattr(self.cog, "_get_fissure_cooldown_left"):
-      cd_left = self.cog._get_fissure_cooldown_left(data)
-      if cd_left:
-        return await interaction.response.send_message(
-            f"⏳ **Fissure Beacon** is on cooldown (**{cd_left}** left).",
-            ephemeral=True,
-        )
-
-    player["consumables"]["fissure_beacon"] = cnt - 1
-    data["_fissure_cooldown_until"] = (
-        datetime.now() + timedelta(hours=6)
-    ).isoformat()
-    await self.cog._save_data(data)
+    cnt = 0
+    # Cooldown/active event are shared by ALL players: global lock first, then
+    # the player lock (same order as the cog) so two players cannot both pass.
+    async with _global_lock(self.cog):
+      async with _player_lock(self.cog, self.uid):
+        data = self.cog._load_saves()
+        player = self.cog._get_player(self.uid, data)
+        cnt = player.get("consumables", {}).get("fissure_beacon", 0)
+        if cnt <= 0:
+          return await interaction.followup.send(
+              "❌ Out of **Fissure Beacon**.", ephemeral=True
+          )
+        if hasattr(self.cog, "_get_active_event"):
+          active_ev = self.cog._get_active_event(data)
+          if active_ev:
+            return await interaction.followup.send(
+                f"⏳ Global Event (**{active_ev['name']}**) is already active"
+                f" (`{active_ev['time_left']}` left).",
+                ephemeral=True,
+            )
+        if hasattr(self.cog, "_get_fissure_cooldown_left"):
+          cd_left = self.cog._get_fissure_cooldown_left(data)
+          if cd_left:
+            return await interaction.followup.send(
+                f"⏳ **Fissure Beacon** is on cooldown (**{cd_left}** left).",
+                ephemeral=True,
+            )
+        player["consumables"]["fissure_beacon"] = cnt - 1
+        data["_fissure_cooldown_until"] = (
+            datetime.now() + timedelta(hours=6)
+        ).isoformat()
+        await self.cog._save_data(data)
     ev_msg = await self.cog.set_global_event(
         multiplier=2.0,
         hours=2.0,
         name=f"{interaction.user.display_name}'s Geode Fissure",
     )
     self._rebuild_controls()
-    await interaction.response.edit_message(
+    await interaction.edit_original_response(
         embed=self.build_embed(), view=self
     )
     await interaction.followup.send(
@@ -1783,6 +1841,8 @@ class _IndexNameSearchModal(discord.ui.Modal, title="Search Museum Index by Name
     view = self.index_view
     if not await view._check_owner(interaction):
       return
+    if not interaction.response.is_done():
+      await interaction.response.defer()
     view.search_query = self.query_input.value.strip()
     view.page = 0
     view.cursor = 0
@@ -1791,12 +1851,10 @@ class _IndexNameSearchModal(discord.ui.Modal, title="Search Museum Index by Name
     emb, fls = await asyncio.to_thread(view.build_payload)
     message = getattr(view, "message", None) or getattr(interaction, "message", None)
     if message is None:
-      return await interaction.response.send_message(
+      return await interaction.followup.send(
           "I couldn't reconnect this search to its original Index panel. Please run /index again.",
           ephemeral=True,
       )
-    if not interaction.response.is_done():
-      await interaction.response.defer()
     await message.edit(embed=emb, attachments=fls, view=view)
     view.message = message
 
@@ -2702,34 +2760,36 @@ class TeamView(discord.ui.View):
     async def _on_char_select(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
-      chosen = interaction.data["values"][0]
-      data = self.cog._load_saves()
-      player = self.cog._get_player(self.uid, data)
-      cur_team = self._get_team_slots(player)
-
-      if chosen != "__EMPTY__":
-        chosen_disp = format_character_display_name(chosen)
-        if hasattr(self.cog, "_is_completed_item") and not self.cog._is_completed_item(player, chosen_disp):
-          return await interaction.response.send_message(
-              f"❌ You haven't restored **{chosen_disp}** (3/3) yet!",
-              ephemeral=True,
-          )
-        dup_slot = self._find_duplicate_slot(
-            cur_team, chosen_disp, self.selected_slot
-        )
-        if dup_slot is not None:
-          return await interaction.response.send_message(
-              f"❌ **{chosen_disp}** is already in **Slot {dup_slot + 1}**! A"
-              " team cannot have duplicate characters.",
-              ephemeral=True,
-          )
-        chosen = chosen_disp
-
       await self._safe_defer(interaction)
-      cur_team[self.selected_slot] = "" if chosen == "__EMPTY__" else chosen
-      player["team"] = cur_team
+      chosen = interaction.data["values"][0]
+      error = None
+      # load -> validate -> mutate -> save under the player lock, after the defer.
+      async with _player_lock(self.cog, self.uid):
+        data = self.cog._load_saves()
+        player = self.cog._get_player(self.uid, data)
+        cur_team = self._get_team_slots(player)
+
+        if chosen != "__EMPTY__":
+          chosen_disp = format_character_display_name(chosen)
+          if hasattr(self.cog, "_is_completed_item") and not self.cog._is_completed_item(player, chosen_disp):
+            error = f"❌ You haven't restored **{chosen_disp}** (3/3) yet!"
+          else:
+            dup_slot = self._find_duplicate_slot(
+                cur_team, chosen_disp, self.selected_slot
+            )
+            if dup_slot is not None:
+              error = (
+                  f"❌ **{chosen_disp}** is already in **Slot {dup_slot + 1}**! A"
+                  " team cannot have duplicate characters."
+              )
+          chosen = chosen_disp
+        if error is None:
+          cur_team[self.selected_slot] = "" if chosen == "__EMPTY__" else chosen
+          player["team"] = cur_team
+          await self.cog._save_data(data)
+      if error:
+        return await interaction.followup.send(error, ephemeral=True)
       self.player = player
-      await self.cog._save_data(data)
       emb, fls = await self.build_payload_async(player=player)
       await self._apply_message_update(interaction, emb, fls)
 
@@ -2773,23 +2833,26 @@ class TeamView(discord.ui.View):
     async def _on_arm_select(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
-      data = self.cog._load_saves()
-      player = self.cog._get_player(self.uid, data)
-      cur_team = self._get_team_slots(player)
-      member = self._get_slot_member(cur_team, self.selected_slot)
-      if not member:
-        return await interaction.response.send_message(
-            "❌ Equip a character to this slot first.", ephemeral=True
-        )
       await self._safe_defer(interaction)
       chosen_w = interaction.data["values"][0]
-      eq_map = player.setdefault("equipped_armaments", {})
-      if chosen_w == "__NONE__":
-        eq_map.pop(member, None)
-      else:
-        eq_map[member] = chosen_w
+      error = None
+      async with _player_lock(self.cog, self.uid):
+        data = self.cog._load_saves()
+        player = self.cog._get_player(self.uid, data)
+        cur_team = self._get_team_slots(player)
+        member = self._get_slot_member(cur_team, self.selected_slot)
+        if not member:
+          error = "❌ Equip a character to this slot first."
+        else:
+          eq_map = player.setdefault("equipped_armaments", {})
+          if chosen_w == "__NONE__":
+            eq_map.pop(member, None)
+          else:
+            eq_map[member] = chosen_w
+          await self.cog._save_data(data)
+      if error:
+        return await interaction.followup.send(error, ephemeral=True)
       self.player = player
-      await self.cog._save_data(data)
       emb, fls = await self.build_payload_async(player=player)
       await self._apply_message_update(interaction, emb, fls)
 
@@ -2834,12 +2897,13 @@ class TeamView(discord.ui.View):
       if not await self._check_owner(interaction):
         return
       await self._safe_defer(interaction)
-      data = self.cog._load_saves()
-      player = self.cog._get_player(self.uid, data)
-      player["team"] = []
-      player["equipped_armaments"] = {}
+      async with _player_lock(self.cog, self.uid):
+        data = self.cog._load_saves()
+        player = self.cog._get_player(self.uid, data)
+        player["team"] = []
+        player["equipped_armaments"] = {}
+        await self.cog._save_data(data)
       self.player = player
-      await self.cog._save_data(data)
       emb, fls = await self.build_payload_async(player=player)
       await self._apply_message_update(interaction, emb, fls)
 
@@ -2988,6 +3052,8 @@ class _UnlockNameSearchModal(discord.ui.Modal, title="Search Collection"):
           "❌ Only the command requester can search this collection.",
           ephemeral=True,
       )
+    if not interaction.response.is_done():
+      await interaction.response.defer()
     view.search_query = self.query_input.value.strip()
     view.page = 0
     view.cursor = 0
@@ -2995,12 +3061,10 @@ class _UnlockNameSearchModal(discord.ui.Modal, title="Search Collection"):
     embed, files = await asyncio.to_thread(view.build_payload)
     message = getattr(view, "message", None) or getattr(interaction, "message", None)
     if message is None:
-      return await interaction.response.send_message(
+      return await interaction.followup.send(
           "I couldn't reconnect this search to its original Collection panel. Please run /unlock again.",
           ephemeral=True,
       )
-    if not interaction.response.is_done():
-      await interaction.response.defer()
     await message.edit(embed=embed, attachments=files, view=view)
     view.message = message
 
@@ -3851,7 +3915,7 @@ class MuseumHubView(discord.ui.View):
 
         elif destination == "pull":
           target_view = PullBannerView(self.cog, user_id=int(self.uid))
-          embed, files = target_view.build_payload()
+          embed, files = await asyncio.to_thread(target_view.build_payload)
 
         elif destination == "museum":
           target_view = MuseumView(
@@ -3869,7 +3933,7 @@ class MuseumHubView(discord.ui.View):
               self.cog, int(self.uid), player,
               display_name=interaction.user.display_name,
           )
-          embed, files = target_view.build_payload(player=player)
+          embed, files = await asyncio.to_thread(target_view.build_payload, player=player)
 
         elif destination == "achievements":
           target_view = AchievementsView(
