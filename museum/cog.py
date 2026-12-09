@@ -3029,7 +3029,7 @@ class MuseumGame(commands.Cog):
 
     stone_msg = ""
     geode_drop_chance = min(
-        0.85,
+        0.58,  # 40% base + the maximum 18% combined Bond/Armament bonus.
         max(0.0, 0.40 + float(team_buffs.get("geode_chance", 0.0))),
     )
     if ev or random.random() < geode_drop_chance:
