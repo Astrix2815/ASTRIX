@@ -180,13 +180,13 @@ GAME_BUILD_SOURCES = {
     "HSR": [
         {"name": "Prydwen", "domain": "prydwen.gg", "index_url": "https://www.prydwen.gg/star-rail/characters"},
         {"name": "KQM Star Rail", "domain": "hsr.keqingmains.com", "index_url": "https://hsr.keqingmains.com/"},
-        {"name": "StarRailBuilds", "domain": "starrailbuilds.com", "index_url": "https://www.starrailbuilds.com/"},
+        {"name": "HSR Build", "domain": "hsr-build.com", "index_url": "https://hsr-build.com/"},
         {"name": "KQM Theorycrafting Library", "domain": "srl.keqingmains.com", "index_url": "https://srl.keqingmains.com/"},
     ],
     "GI": [
         {"name": "KeqingMains", "domain": "keqingmains.com", "index_url": "https://keqingmains.com/"},
         {"name": "Prydwen", "domain": "prydwen.gg", "index_url": "https://www.prydwen.gg/genshin/characters"},
-        {"name": "Genshin Impact Helper", "domain": "genshin-impact-helper.github.io", "index_url": "https://genshin-impact-helper.github.io/"},
+        {"name": "GenshinDB", "domain": "genshindb.com", "index_url": "https://genshindb.com/"},
         {"name": "Genshin.gg", "domain": "genshin.gg", "index_url": "https://genshin.gg/"},
     ],
     "WUWA": [
@@ -202,7 +202,6 @@ GAME_BUILD_SOURCES = {
         {"name": "ZenlessDB", "domain": "zenlessdb.com", "index_url": "https://zenlessdb.com/"},
     ],
     "AE": [
-        {"name": "EndfieldBuild", "domain": "enfieldbuild.com", "index_url": "https://enfieldbuild.com/builds"},
         {"name": "Endfield.gg", "domain": "endfield.gg", "index_url": "https://endfield.gg/builds/"},
         {"name": "Endfield Hub", "domain": "endfieldhub.org", "index_url": "https://endfieldhub.org/tools/operator-builds"},
         {"name": "Prydwen", "domain": "prydwen.gg", "index_url": "https://www.prydwen.gg/arknights-endfield/characters"},
