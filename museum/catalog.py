@@ -753,11 +753,21 @@ KNOWN_CHAR_DATA = {
     ),
     "sw999": (
         "Silver Wolf Lv.999",
-        ["Welcome to the Cosmic City", "Today's Good Luck", "Mushy Shroomy's Adventures", "A Little Getaway", "Admin Overflow Override"],
-        ["Ever-Glorious Magical Girl", "Diviner of Distant Reach", "Punklorde Stage Zero", "Admin Overflow Override"],
+        [
+            "Welcome to the Cosmic City",
+            "Summer Rides the Surf",
+            "Today's Good Luck",
+            "A Little Getaway",
+            "Mushy Shroomy's Adventures",
+        ],
+        [
+            "Ever-Glorious Magical Girl",
+            "Diviner of Distant Reach",
+            "Punklorde Stage Zero",
+        ],
         (
-            "Overclocked Level 999 anomaly variant of Silver Wolf archived in"
-            " ASTRIX's special vault."
+            "Overclocked Level 999 Elation form whose build depends on Punchline"
+            " generation, Speed thresholds and allies spending Skill Points."
         ),
     ),
     "theherta": (
