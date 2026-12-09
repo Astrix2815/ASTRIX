@@ -1,8 +1,8 @@
-# ASTRIX — Discord bot
+# ASTRIX — Multiverse Museum Discord Game
 
-Bot Discord gồm 2 phần:
-- **Tra cứu build nhân vật** (`a hsr`, `a gi`, `a wuwa`, `a zzz`, `a ae`)
-- **Multiverse Museum**: đào relic (AFK), gacha (pull), shop, thành tựu, team…
+ASTRIX là trò chơi Discord **Multiverse Museum**: khám phá archive, khai quật expedition, thu thập và phục hồi nhân vật/Armaments/Curios, trưng bày hiện vật, phát triển đội hình, quản lý tài nguyên và tham gia event.
+
+Dữ liệu build và ảnh tham khảo hiện có được giữ lại trong repository để phục vụ dữ liệu Museum; bot không còn mở một nhóm lệnh tra cứu build độc lập.
 
 Prefix: `a ` (hoặc `A `, hoặc @mention). Hầu hết lệnh cũng có dạng slash `/`.
 
@@ -32,7 +32,7 @@ The application checks `DISCORD_TOKEN`, `BOT_TOKEN`, then `TOKEN`. Variable name
 ## Cấu trúc
 
 ```
-bot.py            # khởi động bot, lệnh tra cứu build, panel owner, xử lý lỗi
+bot.py            # khởi động bot, Help Center Museum, panel owner, xử lý lỗi
 museum/
   cog.py          # lệnh game chính, admin_*
   extra_cog.py    # team, cooldowns, stats
@@ -42,14 +42,14 @@ museum/
   pity.py         # logic pity (thuần Python, có test)
   storage.py      # đọc/ghi save, backup lên GitHub
 tests/            # python -m unittest discover -s tests
-hsr/ gi/ wuwa/ zzz/ ae/   # ảnh build cho lệnh tra cứu (tên file = tên nhân vật)
-images/<game>/character|lightcone/   # ảnh cho game museum
+hsr/ gi/ wuwa/ zzz/ ae/   # dữ liệu/ảnh build hiện có — giữ nguyên, không còn lệnh lookup riêng
+images/<game>/character|lightcone/   # artwork nhân vật và Armaments của Museum
 ```
 
 ## Thêm nhân vật / ảnh
 
-- Ảnh build: thả vào `hsr/`, `gi/`, … (png/webp/jpg), tên file là tên tra cứu.
-- Ảnh museum: nhân vật vào `images/<game>/character/`, vũ khí vào
+- Dữ liệu/ảnh build cũ trong `hsr/`, `gi/`, … được giữ nguyên để không mất tài nguyên đã có.
+- Artwork Museum: nhân vật vào `images/<game>/character/`, vũ khí vào
   `images/<game>/lightcone/` (hoặc `weapon`, `wengine`, `armaments`).
   Dùng `_` hoặc `-` giữa các từ (`hu_tao.png` → "Hu Tao").
 - Sau khi upload cần **deploy lại** bot (ảnh nằm trong image Docker).
