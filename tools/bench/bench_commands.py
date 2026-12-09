@@ -25,13 +25,13 @@ import fakes  # noqa: E402  (needs discord.py)
 COMMANDS = ["pull", "claim", "daily", "profile", "index", "museum", "team", "unlock"]
 
 
-def command_callable(cog, name):
-    """Return the raw callback for a cog command, or None if it does not exist."""
-    cmd = getattr(cog, f"{name}_cmd", None)
-    cb = getattr(cmd, "callback", None)
-    if cb is None:
-        return None
-    return lambda ctx: cb(cog, ctx)
+def command_callable(cogs, name):
+    """Return a callable running the raw callback of ``<name>_cmd`` on whichever cog has it."""
+    for cog in cogs:
+        cb = getattr(getattr(cog, f"{name}_cmd", None), "callback", None)
+        if cb is not None:
+            return lambda ctx, cog=cog, cb=cb: cb(cog, ctx)
+    return None
 
 
 async def lag_monitor(stop, samples):
@@ -54,10 +54,10 @@ async def run_once(call, users):
     return wall, samples, errors
 
 
-async def bench(cog, name, users, rounds):
-    call = command_callable(cog, name)
+async def bench(cogs, name, users, rounds):
+    call = command_callable(cogs, name)
     if call is None:
-        return {"status": "not measured (command not found on cog)"}
+        return {"status": "not measured (command not found on any cog)"}
     walls, lags = [], []
     for _ in range(rounds):
         wall, samples, errors = await run_once(call, users)
@@ -73,12 +73,15 @@ async def bench(cog, name, users, rounds):
 
 
 async def main_async(rounds):
+    from museum.extra_cog import ExtraMuseumCommands  # `team` lives here
     cog, tmp, old = fakes.make_cog()
+    cog.bot.get_cog = lambda n: cog if n == "MuseumGame" else None  # ExtraMuseumCommands._get_museum()
+    cogs = [cog, ExtraMuseumCommands(cog.bot)]
     out = {}
     try:
         for name in COMMANDS:
             for users in (1, 5, 20):
-                out[f"{name}@{users}"] = await bench(cog, name, users, rounds)
+                out[f"{name}@{users}"] = await bench(cogs, name, users, rounds)
         out["lookup"] = {"status": "not measured (lives in bot.py, not the cog)"}
     finally:
         fakes.cleanup(tmp, old)

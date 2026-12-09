@@ -68,6 +68,13 @@ def make_cog():
     bot = MagicMock()
     bot.get_user.return_value = None
     cog = MuseumGame(bot)
+    # MuseumGame hard-codes a RELATIVE save path. Background save threads can finish
+    # after cleanup() has chdir()ed back (e.g. when one command raises and gather()
+    # returns early), which would write into the real museum_saves.json. Pin the
+    # storage to an absolute path inside the temp dir so that can never happen.
+    from museum.storage import SaveStorage
+    cog.save_file = os.path.join(tmp.name, "museum_saves.json")
+    cog.storage = SaveStorage(cog.save_file)
     return cog, tmp, old
 
 
