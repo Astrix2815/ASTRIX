@@ -1018,7 +1018,7 @@ class HelpMenuView(discord.ui.View):
     if self.mode == "build":
       embed = discord.Embed(
           title="🔎 Build Guide",
-          description="Find a character build by game. Use a game command followed by a character name.",
+          description="Browse the five game build archives with `a build`, or open a character guide with `a build <character>`. Prefix the game when names are ambiguous.",
           color=discord.Color.from_rgb(74, 144, 226),
       )
       embed.add_field(
@@ -1035,9 +1035,10 @@ class HelpMenuView(discord.ui.View):
       embed.add_field(
           name="⌕ Search tips",
           value=(
-              "Run a game command without a name to browse its character roster. "
-              "Search ignores case, spaces and most symbols. Examples: sw999, "
-              "danhengil, furina."
+              "Run a game command without a name to browse its local image roster. "
+              "For source-backed full builds, run `a build` to browse all five game "
+              "archives, or `a build Furina` / `a build ZZZ Lucy` for a character. "
+              "Search ignores case, spaces and most symbols."
           ),
           inline=False,
       )
@@ -1085,7 +1086,7 @@ class HelpMenuView(discord.ui.View):
           name="④ Armament Resonance & character builds",
           value=(
               "a weapon <character> — View signature armament and alternatives\n"
-              "a build <character> — View recommended armament and Curios\n"
+              "a build — Browse all 5 game build databases; a build <character> — Open a character guide\n"
               "a synergy <character> — Inspect the character's resonance pairing\n"
               "a recommend — Match your owned armaments to recommended characters\n"
               "a equipweapon <character> | <armament> — Equip an owned armament\n"
