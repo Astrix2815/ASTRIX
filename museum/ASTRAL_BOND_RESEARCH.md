@@ -85,3 +85,11 @@ F2P choices still receive useful rewards according to their own tags and fit
 score. Incompatible or unverified weapons receive no archaeology reward.
 Armament rewards have independent team caps and are kept separate from
 character abilities, same-game Pair Synergies and cross-game Bonds.
+
+
+## Expedition reward integration notes
+
+- Armament and Bond Coin/Luck/Museum Synergy budgets are calculated independently and then combined in the team result.
+- Geode Chance increases the Geode Stone drop roll; Astral Shards retain their separate excavation chance.
+- Bond bonus Fragment chance (up to 10%) and Armament bonus Fragment chance (up to 8%) combine to a maximum 18% team roll.
+- Armament and Bond effects remain archaeology/economy rewards only; they do not alter source-game combat stats.
