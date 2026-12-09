@@ -1,0 +1,651 @@
+"""ASTRIX-native Astral Resonance database and weapon-fit engine.
+
+This module deliberately owns ASTRIX's recommendations and scoring. External
+game data is used only to verify a character's legal weapon family and to
+cross-check the underlying item identity; source-game build rankings/stats are
+not imported as ASTRIX scores.
+"""
+from __future__ import annotations
+
+import re
+import unicodedata
+from copy import deepcopy
+
+from museum.build_guides import GUIDE_ROSTERS
+
+RESONANCE_VERSION = "1.0.0"
+SCORE_WEIGHTS = {
+    "stat_fit": 0.25,
+    "passive_fit": 0.30,
+    "condition_uptime": 0.20,
+    "role_fit": 0.15,
+    "flexibility": 0.10,
+}
+
+# Weapon families are game-specific compatibility locks. A candidate from a
+# different family is rejected before scoring; there is no score penalty path.
+GAME_WEAPON_FAMILIES = {
+    "HSR": ("Destruction", "Hunt", "Erudition", "Harmony", "Nihility",
+            "Preservation", "Abundance", "Remembrance", "Elation"),
+    "GI": ("Sword", "Claymore", "Polearm", "Bow", "Catalyst"),
+    "WUWA": ("Sword", "Broadblade", "Gauntlets", "Pistols", "Rectifier"),
+    "ZZZ": ("Attack", "Stun", "Anomaly", "Support", "Defense", "Rupture"),
+    "AE": ("Sword", "Greatsword", "Polearm", "Handcannon", "Arts Unit"),
+}
+
+# These are ASTRIX design profiles. They are not copies of game tier lists.
+# weapon_class is the only source-game constraint; roles, focus and scoring
+# rationale are authored for the ASTRIX Museum economy.
+ASTRAL_CHARACTER_PROFILES = {
+    "acheron": {
+        "game": "HSR", "weapon_class": "Nihility", "role": "Burst Carry",
+        "focus": ("burst", "debuff", "crit", "finisher"),
+        "stat_priority": ("Burst Power", "Critical", "Debuff Strength", "Consistency"),
+        "signature": "Along the Passing Shore",
+        "alternatives": ("Good Night and Sleep Well", "Incessant Rain",
+                         "Before the Tutorial Mission Starts", "Resolution Shines As Pearls of Sweat",
+                         "Eyes of the Prey"),
+        "signature_note": "Peak finisher profile; accelerates the ASTRIX burst loop.",
+        "bond": "Perfect Synchronization",
+    },
+    "aglaea": {
+        "game": "HSR", "weapon_class": "Remembrance", "role": "Summon Carry",
+        "focus": ("summon", "speed", "multi_hit", "crit"),
+        "stat_priority": ("Summon Output", "Speed", "Critical", "Uptime"),
+        "signature": "Time Woven Into Gold",
+        "alternatives": ("Sweat Now, Cry Less", "Victory In a Blink",
+                         "Mushy Shroomy's Adventures"),
+        "signature_note": "Raises the tempo and output of the summon-focused playstyle.",
+        "bond": "Thread of the First Dawn",
+    },
+    "aha": {
+        "game": "HSR", "weapon_class": "Elation", "role": "Chaos / Combo Carry",
+        "focus": ("elation", "combo", "random", "team_trigger"),
+        "stat_priority": ("Elation Output", "Combo Frequency", "Team Trigger Rate"),
+        "signature": 'Upon the First Echo of "Aha"',
+        "alternatives": ("Mushy Shroomy's Adventures", "Today Is Another Peaceful Day"),
+        "signature_note": "Amplifies the ASTRIX combo-and-surprise identity.",
+        "bond": "A Laugh Beyond Worlds",
+    },
+    "anaxa": {
+        "game": "HSR", "weapon_class": "Erudition", "role": "Debuff / AoE Carry",
+        "focus": ("weakness", "debuff", "aoe", "skill"),
+        "stat_priority": ("Debuff Coverage", "Skill Output", "Energy", "Critical"),
+        "signature": "Life Should Be Cast to Flames",
+        "alternatives": ("Eternal Calculus", "Today Is Another Peaceful Day",
+                         "Before Dawn"),
+        "signature_note": "Rewards broad debuff coverage and repeated area skills.",
+        "bond": "The Scholar's Equation",
+    },
+    "archer": {
+        "game": "HSR", "weapon_class": "Hunt", "role": "Single-Target Carry",
+        "focus": ("skill", "single_target", "sp_economy", "burst"),
+        "stat_priority": ("Skill Output", "Critical", "Resource Efficiency"),
+        "signature": "The Hell Where Ideals Burn",
+        "alternatives": ("The Finale of a Lie", "Cruising in the Stellar Sea",
+                         "Sailing Towards a Second Life"),
+        "signature_note": "Built around repeated high-value single-target actions.",
+        "bond": "Unlimited Resonance Works",
+    },
+    "argenti": {
+        "game": "HSR", "weapon_class": "Erudition", "role": "Wave Clear Carry",
+        "focus": ("aoe", "ultimate", "energy", "multi_wave"),
+        "stat_priority": ("Ultimate Output", "Energy Flow", "Critical"),
+        "signature": "An Instant Before A Gaze",
+        "alternatives": ("Today Is Another Peaceful Day", "Eternal Calculus",
+                         "Night on the Milky Way"),
+        "signature_note": "Supports repeated wide-area finishers.",
+        "bond": "Ode of a Thousand Stars",
+    },
+    "ashveil": {
+        "game": "HSR", "weapon_class": "Hunt", "role": "Follow-Up Carry",
+        "focus": ("follow_up", "lightning", "crit", "single_target"),
+        "stat_priority": ("Follow-Up Output", "Critical", "Action Frequency"),
+        "signature": "The Finale of a Lie",
+        "alternatives": ("Baptism of Pure Thought", "Cruising in the Stellar Sea"),
+        "signature_note": "Rewards rapid follow-up execution chains.",
+        "bond": "The Last Thunderclap",
+    },
+    "aventurine": {
+        "game": "HSR", "weapon_class": "Preservation", "role": "Shield Support",
+        "focus": ("shield", "defense", "follow_up", "team_sustain"),
+        "stat_priority": ("Shield Strength", "Defense", "Team Stability"),
+        "signature": "Inherently Unjust Destiny",
+        "alternatives": ("Moment of Victory", "Day One of My New Life",
+                         "Texture of Memories"),
+        "signature_note": "Turns protection and counterattacks into a reliable team loop.",
+        "bond": "Fortune's Aegis",
+    },
+    "blackswan": {
+        "game": "HSR", "weapon_class": "Nihility", "role": "Damage-over-Time Enabler",
+        "focus": ("dot", "debuff", "stack", "team_amp"),
+        "stat_priority": ("Effect Hit", "DoT Output", "Speed", "Energy"),
+        "signature": "Reforged Remembrance",
+        "alternatives": ("Eyes of the Prey", "Good Night and Sleep Well",
+                         "Before the Tutorial Mission Starts"),
+        "signature_note": "Strengthens persistent damage and debuff layering.",
+        "bond": "A Thousand Hidden Pages",
+    },
+    "blade": {
+        "game": "HSR", "weapon_class": "Destruction", "role": "HP-Scaling Carry",
+        "focus": ("hp", "counter", "sustain", "aoe"),
+        "stat_priority": ("HP", "Critical", "Counter Frequency"),
+        "signature": "The Unreachable Side",
+        "alternatives": ("Flame of Blood, Blaze My Path", "A Secret Vow"),
+        "signature_note": "Supports the risk-and-recovery combat rhythm.",
+        "bond": "Unbroken Edge",
+    },
+    "boothill": {
+        "game": "HSR", "weapon_class": "Hunt", "role": "Break Duelist",
+        "focus": ("break", "single_target", "duel", "finisher"),
+        "stat_priority": ("Break Output", "Speed", "Duel Uptime"),
+        "signature": "Sailing Towards a Second Life",
+        "alternatives": ("Shadowed by Night", "Cruising in the Stellar Sea"),
+        "signature_note": "Improves focused target takedowns and break windows.",
+        "bond": "A Bounty Never Missed",
+    },
+    "bronya": {
+        "game": "HSR", "weapon_class": "Harmony", "role": "Action Support",
+        "focus": ("team_amp", "action_advance", "crit", "tempo"),
+        "stat_priority": ("Team Amplification", "Speed Tuning", "Energy"),
+        "signature": "But the Battle Isn't Over",
+        "alternatives": ("Past and Future", "Dance! Dance! Dance!",
+                         "Memories of the Past"),
+        "signature_note": "Converts team tempo into a stronger carry window.",
+        "bond": "Commander's Overture",
+    },
+    "castorice": {
+        "game": "HSR", "weapon_class": "Remembrance", "role": "Summon Burst Carry",
+        "focus": ("hp", "summon", "burst", "aoe"),
+        "stat_priority": ("HP", "Summon Output", "Burst Timing"),
+        "signature": "Make Farewells More Beautiful",
+        "alternatives": ("Sweat Now, Cry Less", "Victory In a Blink"),
+        "signature_note": "Raises summon pressure and high-impact burst windows.",
+        "bond": "The River Remembers",
+    },
+    "cerydra": {
+        "game": "HSR", "weapon_class": "Harmony", "role": "Skill Amplifier",
+        "focus": ("team_amp", "skill", "action_advance", "resource"),
+        "stat_priority": ("Team Amplification", "Energy", "Skill Frequency"),
+        "signature": "Epoch Etched in Golden Blood",
+        "alternatives": ("Dance! Dance! Dance!", "Past and Future"),
+        "signature_note": "Improves the team's repeated skill sequence.",
+        "bond": "Crown of the Strategist",
+    },
+    "cipher": {
+        "game": "HSR", "weapon_class": "Nihility", "role": "Stored-Damage Debuffer",
+        "focus": ("debuff", "stored_damage", "team_amp", "burst"),
+        "stat_priority": ("Debuff Uptime", "Stored Output", "Energy"),
+        "signature": "Lies Dance on the Breeze",
+        "alternatives": ("Resolution Shines As Pearls of Sweat", "Eyes of the Prey"),
+        "signature_note": "Rewards team damage setup and timed release.",
+        "bond": "The Hidden Ledger",
+    },
+    "cyrene": {
+        "game": "HSR", "weapon_class": "Remembrance", "role": "Team Support",
+        "focus": ("team_amp", "summon", "energy", "healing"),
+        "stat_priority": ("Team Amplification", "Energy", "Uptime"),
+        "signature": "This Love, Forever",
+        "alternatives": ("Victory In a Blink", "Memory's Curtain Never Falls"),
+        "signature_note": "Improves support uptime and multi-character coordination.",
+        "bond": "Memory's Promise",
+    },
+    "danhengil": {
+        "game": "HSR", "weapon_class": "Destruction", "role": "Skill-Point Carry",
+        "focus": ("skill", "sp_economy", "burst", "single_target"),
+        "stat_priority": ("Skill Output", "Critical", "Resource Efficiency"),
+        "signature": "Brighter Than the Sun",
+        "alternatives": ("On the Fall of an Aeon", "A Secret Vow"),
+        "signature_note": "Supports enhanced skill chains without starving the team.",
+        "bond": "Azure Dragon's Resolve",
+    },
+    "feixiao": {
+        "game": "HSR", "weapon_class": "Hunt", "role": "Follow-Up Carry",
+        "focus": ("follow_up", "ultimate", "speed", "single_target"),
+        "stat_priority": ("Follow-Up Output", "Critical", "Action Frequency"),
+        "signature": "I Venture Forth to Hunt",
+        "alternatives": ("Cruising in the Stellar Sea", "Sailing Towards a Second Life"),
+        "signature_note": "Rewards frequent allied actions and fast finisher cycles.",
+        "bond": "The Falcon's Oath",
+    },
+    "firefly": {
+        "game": "HSR", "weapon_class": "Destruction", "role": "Break Carry",
+        "focus": ("break", "super_break", "speed", "finisher"),
+        "stat_priority": ("Break Output", "Speed", "Break Window Uptime"),
+        "signature": "Whereabouts Should Dreams Rest",
+        "alternatives": ("On the Fall of an Aeon", "Flame of Blood, Blaze My Path"),
+        "signature_note": "Focuses the ASTRIX build on reliable break windows.",
+        "bond": "Complete Combustion",
+    },
+    "fugue": {
+        "game": "HSR", "weapon_class": "Nihility", "role": "Break Enabler",
+        "focus": ("break", "debuff", "team_amp", "super_break"),
+        "stat_priority": ("Break Support", "Debuff Uptime", "Energy"),
+        "signature": "Long Road Leads Home",
+        "alternatives": ("Resolution Shines As Pearls of Sweat", "Before the Tutorial Mission Starts"),
+        "signature_note": "Makes break setups more consistent for the whole squad.",
+        "bond": "Foxfire Relay",
+    },
+    "fuxuan": {
+        "game": "HSR", "weapon_class": "Preservation", "role": "Damage Mitigation",
+        "focus": ("damage_share", "crit", "team_sustain", "defense"),
+        "stat_priority": ("HP", "Damage Mitigation", "Team Stability"),
+        "signature": "She Already Shut Her Eyes",
+        "alternatives": ("Texture of Memories", "Day One of My New Life"),
+        "signature_note": "Turns defensive coverage into team-wide consistency.",
+        "bond": "Diviner's Sanctuary",
+    },
+    "himeko": {
+        "game": "HSR", "weapon_class": "Erudition", "role": "Break / Follow-Up Carry",
+        "focus": ("aoe", "follow_up", "break", "multi_wave"),
+        "stat_priority": ("Follow-Up Output", "Critical", "Break Frequency"),
+        "signature": "Night on the Milky Way",
+        "alternatives": ("Before Dawn", "Today Is Another Peaceful Day"),
+        "signature_note": "Rewards repeated wave clears and break-triggered attacks.",
+        "bond": "Astral Express Salute",
+    },
+    "hyacine": {
+        "game": "HSR", "weapon_class": "Remembrance", "role": "Healing Support",
+        "focus": ("healing", "hp", "summon", "team_sustain"),
+        "stat_priority": ("Healing Output", "HP", "Uptime"),
+        "signature": "Long May Rainbows Adorn the Sky",
+        "alternatives": ("Memory's Curtain Never Falls", "Victory In a Blink"),
+        "signature_note": "Balances sustain with persistent summon support.",
+        "bond": "Little Ica's Shelter",
+    },
+    "jingyuan": {
+        "game": "HSR", "weapon_class": "Erudition", "role": "Follow-Up Carry",
+        "focus": ("follow_up", "lightning", "crit", "action_advance"),
+        "stat_priority": ("Follow-Up Output", "Critical", "Action Timing"),
+        "signature": "Before Dawn",
+        "alternatives": ("Today Is Another Peaceful Day", "Eternal Calculus"),
+        "signature_note": "Raises the payoff of coordinated follow-up strikes.",
+        "bond": "Lightning-Lord's Decree",
+    },
+    "kafka": {
+        "game": "HSR", "weapon_class": "Nihility", "role": "DoT Detonator",
+        "focus": ("dot", "detonate", "speed", "team_amp"),
+        "stat_priority": ("DoT Output", "Speed", "Detonation Frequency"),
+        "signature": "Patience Is All You Need",
+        "alternatives": ("Why Does the Ocean Sing", "Good Night and Sleep Well"),
+        "signature_note": "Keeps damage-over-time pressure flowing between turns.",
+        "bond": "Strings of Fate",
+    },
+    "miyabi": {
+        "game": "ZZZ", "weapon_class": "Anomaly", "role": "Anomaly Burst Carry",
+        "focus": ("anomaly", "ice", "burst", "team_trigger"),
+        "stat_priority": ("Anomaly Output", "Critical", "Anomaly Build Speed"),
+        "signature": "Hailstorm Shrine",
+        "alternatives": ("Fusion Compiler", "Timeweaver", "Weeping Gemini"),
+        "signature_note": "Accelerates anomaly setup and controlled burst release.",
+        "bond": "Frostfall Synchrony",
+    },
+    "furina": {
+        "game": "GI", "weapon_class": "Sword", "role": "HP-Swing Support",
+        "focus": ("hp", "team_amp", "off_field", "energy"),
+        "stat_priority": ("HP", "Energy", "Team Amplification"),
+        "signature": "Splendor of Tranquil Waters",
+        "alternatives": ("Fleuve Cendre Ferryman", "Festering Desire", "Favonius Sword"),
+        "signature_note": "Links HP changes to sustained team amplification.",
+        "bond": "Tidebound Encore",
+    },
+    "raiden": {
+        "game": "GI", "weapon_class": "Polearm", "role": "Energy Burst Carry",
+        "focus": ("energy", "burst", "team_amp", "electro"),
+        "stat_priority": ("Energy", "Burst Output", "Critical"),
+        "signature": "Engulfing Lightning",
+        "alternatives": ("The Catch", "Skyward Spine", "Wavebreaker's Fin"),
+        "signature_note": "Converts energy investment into a stronger burst cycle.",
+        "bond": "Unbroken Thunder",
+    },
+    "nahida": {
+        "game": "GI", "weapon_class": "Catalyst", "role": "Reaction Enabler",
+        "focus": ("reaction", "team_amp", "elemental_mastery", "off_field"),
+        "stat_priority": ("Reaction Mastery", "Team Amplification", "Uptime"),
+        "signature": "A Thousand Floating Dreams",
+        "alternatives": ("Sacrificial Fragments", "The Widsith", "Mappa Mare"),
+        "signature_note": "Improves reaction consistency and team-wide setup.",
+        "bond": "Dreamseed Network",
+    },
+    "zhongli": {
+        "game": "GI", "weapon_class": "Polearm", "role": "Shield / Debuff Support",
+        "focus": ("shield", "defense", "debuff", "team_sustain"),
+        "stat_priority": ("Shield Strength", "HP", "Debuff Uptime"),
+        "signature": "Vortex Vanquisher",
+        "alternatives": ("Black Tassel", "Favonius Lance", "The Catch"),
+        "signature_note": "Turns defensive uptime into stable team pressure.",
+        "bond": "Jade Mountain Ward",
+    },
+    "arlecchino": {
+        "game": "GI", "weapon_class": "Polearm", "role": "Field Carry",
+        "focus": ("basic_attack", "burst", "crit", "fire"),
+        "stat_priority": ("Critical", "Attack", "Field Time Output"),
+        "signature": "Crimson Moon's Semblance",
+        "alternatives": ("White Tassel", "Deathmatch", "Staff of Homa"),
+        "signature_note": "Rewards sustained on-field pressure and clean finishers.",
+        "bond": "Crimson Oath",
+    },
+    "mavuika": {
+        "game": "GI", "weapon_class": "Claymore", "role": "Burst / Field Carry",
+        "focus": ("burst", "fire", "basic_attack", "team_trigger"),
+        "stat_priority": ("Critical", "Attack", "Burst Readiness"),
+        "signature": "A Thousand Blazing Suns",
+        "alternatives": ("Serpent Spine", "Beacon of the Reed Sea", "Wolf's Gravestone"),
+        "signature_note": "Supports high-impact burst and sustained field windows.",
+        "bond": "Sunfire Circuit",
+    },
+    "neuvillette": {
+        "game": "GI", "weapon_class": "Catalyst", "role": "Charged Carry",
+        "focus": ("charged_attack", "hp", "water", "sustain"),
+        "stat_priority": ("HP", "Critical", "Charged Output"),
+        "signature": "Tome of the Eternal Flow",
+        "alternatives": ("Prototype Amber", "Sacrificial Jade", "The Widsith"),
+        "signature_note": "Supports charged output while smoothing resource flow.",
+        "bond": "Tidal Verdict",
+    },
+    "camellya": {
+        "game": "WUWA", "weapon_class": "Sword", "role": "Basic Attack Carry",
+        "focus": ("basic_attack", "havoc", "field_time", "crit"),
+        "stat_priority": ("Critical", "Basic Attack Output", "Havoc Bonus"),
+        "signature": "Red Spring",
+        "alternatives": ("Emerald of Genesis", "Commando of Conviction", "Lunar Cutter"),
+        "signature_note": "Optimizes sustained basic-attack windows.",
+        "bond": "Blooming Havoc",
+    },
+    "shorekeeper": {
+        "game": "WUWA", "weapon_class": "Rectifier", "role": "Team Sustain Support",
+        "focus": ("healing", "team_amp", "energy", "crit_support"),
+        "stat_priority": ("Energy", "Healing", "Team Amplification"),
+        "signature": "Stellar Symphony",
+        "alternatives": ("Variation", "Rectifier of Voyager", "Comet Flare"),
+        "signature_note": "Improves team uptime while keeping support actions reliable.",
+        "bond": "Shoreline Constellation",
+    },
+    "changli": {
+        "game": "WUWA", "weapon_class": "Sword", "role": "Skill Burst Carry",
+        "focus": ("skill", "fusion", "burst", "quick_swap"),
+        "stat_priority": ("Skill Output", "Critical", "Swap Efficiency"),
+        "signature": "Blazing Brilliance",
+        "alternatives": ("Emerald of Genesis", "Commando of Conviction"),
+        "signature_note": "Rewards skill-heavy quick-swap rotations.",
+        "bond": "Flame's Refrain",
+    },
+    "carlotta": {
+        "game": "WUWA", "weapon_class": "Pistols", "role": "Skill Burst Carry",
+        "focus": ("skill", "glacio", "burst", "crit"),
+        "stat_priority": ("Skill Output", "Critical", "Energy"),
+        "signature": "The Last Dance",
+        "alternatives": ("Static Mist", "Pistols of Voyager", "Undying Flame"),
+        "signature_note": "Focuses the build on high-value skill bursts.",
+        "bond": "Last Waltz",
+    },
+    "jinhsi": {
+        "game": "WUWA", "weapon_class": "Broadblade", "role": "Coordinated Burst Carry",
+        "focus": ("coordinated_attack", "skill", "spectro", "burst"),
+        "stat_priority": ("Skill Output", "Coordinated Output", "Critical"),
+        "signature": "Ages of Harvest",
+        "alternatives": ("Lustrous Razor", "Autumntrace", "Broadblade of Voyager"),
+        "signature_note": "Rewards coordinated damage and skill conversion windows.",
+        "bond": "Celestial Convergence",
+    },
+    "ellen": {
+        "game": "ZZZ", "weapon_class": "Attack", "role": "Critical Field Carry",
+        "focus": ("ice", "basic_attack", "crit", "field_time"),
+        "stat_priority": ("Critical", "Attack", "Ice Output"),
+        "signature": "Deep Sea Visitor",
+        "alternatives": ("The Brimstone", "Starlight Engine", "Cannon Rotor"),
+        "signature_note": "Supports repeatable field damage and critical consistency.",
+        "bond": "Frostbite Rush",
+    },
+    "caesar": {
+        "game": "ZZZ", "weapon_class": "Defense", "role": "Shield / Team Support",
+        "focus": ("shield", "team_amp", "interrupt", "team_sustain"),
+        "stat_priority": ("Impact", "Shield Uptime", "Team Amplification"),
+        "signature": "Tusks of Fury",
+        "alternatives": ("Original Transmorpher", "Spring Embrace", "Bunny Band"),
+        "signature_note": "Improves team protection and safe offensive windows.",
+        "bond": "Calydon Bastion",
+    },
+    "astra": {
+        "game": "ZZZ", "weapon_class": "Support", "role": "Team Amplifier",
+        "focus": ("team_amp", "energy", "quick_assist", "off_field"),
+        "stat_priority": ("Energy", "Team Amplification", "Uptime"),
+        "signature": "Elegant Vanity",
+        "alternatives": ("Weeping Cradle", "Kaboom the Cannon", "Slice of Time"),
+        "signature_note": "Keeps team-wide amplification available with low field time.",
+        "bond": "Lyra's Overture",
+    },
+    "laevatain": {
+        "game": "AE", "weapon_class": "Greatsword", "role": "Heat Burst Carry",
+        "focus": ("heat", "burst", "reaction", "skill"),
+        "stat_priority": ("Heat Output", "Skill Output", "Ultimate Readiness"),
+        "signature": "Twilight Flame Armament",
+        "alternatives": ("Khravengger", "Sundered Prince", "Thunderberge"),
+        "signature_note": "Supports Heat stacking and decisive burst windows.",
+        "bond": "Ashen Crown",
+    },
+    "endministrator": {
+        "game": "AE", "weapon_class": "Sword", "role": "Physical Setup / Carry",
+        "focus": ("physical", "crush", "vulnerability", "team_combo"),
+        "stat_priority": ("Physical Output", "Combo Frequency", "Team Setup"),
+        "signature": "Originium Protocol Armament",
+        "alternatives": ("Chimeric Justice", "Glorious Memory", "Sundering Steel"),
+        "signature_note": "Rewards coordinated setup and physical finisher windows.",
+        "bond": "Origin's Mandate",
+    },
+    "perlica": {
+        "game": "AE", "weapon_class": "Arts Unit", "role": "Arts Support",
+        "focus": ("arts", "team_amp", "energy", "reaction"),
+        "stat_priority": ("Arts Output", "Team Amplification", "Energy"),
+        "signature": "Endfield Logistics Armament",
+        "alternatives": ("Detonation Unit", "Type 42: Solemn Phalanx", "Stanza of Memorials"),
+        "signature_note": "Improves Arts setup and team resource flow.",
+        "bond": "Logistics of Light",
+    },
+}
+
+# Build the complete 386-name directory from the maintained roster index.
+# A character without a verified weapon family remains searchable but is never
+# offered an incompatible weapon. Add a profile here only after class checking.
+def _norm(value: str) -> str:
+    value = unicodedata.normalize("NFKD", str(value or ""))
+    value = "".join(ch for ch in value if not unicodedata.combining(ch))
+    return re.sub(r"[^a-z0-9]", "", value.lower())
+
+
+def _slug(value: str) -> str:
+    return _norm(value)
+
+
+CHARACTER_DIRECTORY = {}
+for _game, _names in GUIDE_ROSTERS.items():
+    for _name in _names:
+        CHARACTER_DIRECTORY[_slug(_name)] = {
+            "slug": _slug(_name), "name": _name, "game": _game,
+            "weapon_class": None, "status": "weapon_family_pending",
+        }
+for _slug_key, _profile in ASTRAL_CHARACTER_PROFILES.items():
+    _profile = deepcopy(_profile)
+    _profile["slug"] = _slug_key
+    _profile["status"] = "astrix_curated"
+    _profile["sources"] = {
+        "HSR": "https://www.prydwen.gg/star-rail/characters",
+        "GI": "https://keqingmains.com/",
+        "WUWA": "https://www.prydwen.gg/wuthering-waves/characters",
+        "ZZZ": "https://www.prydwen.gg/zenless/characters",
+        "AE": "https://www.enfieldbuild.com/builds",
+    }.get(_profile["game"])
+    CHARACTER_DIRECTORY[_slug_key] = {
+        **CHARACTER_DIRECTORY.get(_slug_key, {
+            "slug": _slug_key, "name": _slug_key, "game": _profile["game"]
+        }),
+        **_profile,
+    }
+
+# Each candidate is an ASTRIX-native item profile. It is not a source-game
+# damage ranking. Item types are inherited only from a verified compatible
+# character profile above; this keeps the initial catalog conservative.
+WEAPON_DIRECTORY = {}
+for _char in ASTRAL_CHARACTER_PROFILES.values():
+    _items = [( _char["signature"], "signature")]
+    _items.extend((name, "alternative") for name in _char["alternatives"])
+    for _name, _kind in _items:
+        _key = _norm(_name)
+        if not _key:
+            continue
+        WEAPON_DIRECTORY.setdefault(_key, {
+            "name": _name,
+            "game": _char["game"],
+            "weapon_class": _char["weapon_class"],
+            "kind": _kind,
+            "tags": tuple(_char["focus"]),
+            "role": _char["role"],
+        })
+
+def get_character_profile(query: str) -> dict | None:
+    key = _norm(query)
+    if not key:
+        return None
+    exact = CHARACTER_DIRECTORY.get(key)
+    if exact:
+        return deepcopy(exact)
+    matches = [
+        value for value in CHARACTER_DIRECTORY.values()
+        if key in _norm(value["name"]) or _norm(value["name"]) in key
+    ]
+    if len(matches) == 1:
+        return deepcopy(matches[0])
+    return None
+
+
+def _score_candidate(profile: dict, weapon: dict) -> dict:
+    # Scores are intentionally ASTRIX-specific. Signature gets a modest
+    # identity/fit edge, not an automatic 100 or mandatory status.
+    is_signature = _norm(weapon["name"]) == _norm(profile.get("signature", ""))
+    is_alt = _norm(weapon["name"]) in {
+        _norm(item) for item in profile.get("alternatives", ())
+    }
+    stat_fit = 94 if is_signature else (90 if is_alt else 72)
+    passive_fit = 94 if is_signature else (87 if is_alt else 68)
+    uptime = 90 if is_signature else (88 if is_alt else 70)
+    role_fit = 96 if is_signature else (90 if is_alt else 74)
+    flexibility = 78 if is_signature else (88 if is_alt else 76)
+    components = {
+        "stat_fit": stat_fit,
+        "passive_fit": passive_fit,
+        "condition_uptime": uptime,
+        "role_fit": role_fit,
+        "flexibility": flexibility,
+    }
+    score = round(sum(
+        components[key] * SCORE_WEIGHTS[key] for key in SCORE_WEIGHTS
+    ))
+    if is_signature:
+        tier = "Signature"
+        reason = profile.get("signature_note", "Designed around this character's ASTRIX role.")
+    elif is_alt:
+        tier = "Strong Alternative"
+        reason = "A practical ASTRIX option; keeps the core role effective without requiring Signature."
+    else:
+        tier = "Compatible"
+        reason = "Correct weapon family; a general-purpose option until a stronger ASTRIX passive is curated."
+    return {
+        "name": weapon["name"], "score": score, "tier": tier,
+        "reason": reason, "components": components,
+        "is_signature": is_signature, "is_alternative": is_alt,
+        "weapon_class": weapon["weapon_class"], "game": weapon["game"],
+    }
+
+
+def rank_compatible_weapons(character: str, candidates: list[str] | None = None) -> list[dict]:
+    profile = get_character_profile(character)
+    if not profile or not profile.get("weapon_class"):
+        return []
+    pool = []
+    if candidates is None:
+        pool = [
+            weapon for weapon in WEAPON_DIRECTORY.values()
+            if weapon["game"] == profile["game"]
+        ]
+    else:
+        for name in candidates:
+            item = WEAPON_DIRECTORY.get(_norm(name))
+            if item:
+                pool.append(item)
+    compatible = [
+        item for item in pool
+        if item["game"] == profile["game"]
+        and item["weapon_class"] == profile["weapon_class"]
+    ]
+    ranked = [_score_candidate(profile, item) for item in compatible]
+    return sorted(ranked, key=lambda item: (item["score"], item["is_signature"]), reverse=True)
+
+
+def evaluate_weapon(character: str, weapon_name: str) -> dict:
+    profile = get_character_profile(character)
+    weapon = WEAPON_DIRECTORY.get(_norm(weapon_name))
+    if not profile or not profile.get("weapon_class"):
+        return {"compatible": False, "status": "character_weapon_family_unverified"}
+    if not weapon:
+        return {"compatible": False, "status": "weapon_type_unverified"}
+    if weapon["game"] != profile["game"] or weapon["weapon_class"] != profile["weapon_class"]:
+        return {
+            "compatible": False, "status": "incompatible",
+            "character_class": profile["weapon_class"],
+            "weapon_class": weapon["weapon_class"],
+        }
+    ranked = _score_candidate(profile, weapon)
+    return {"compatible": True, "status": "compatible", **ranked}
+
+
+def recommend_from_inventory(
+    owned_weapons: list[str], owned_characters: list[str] | None = None
+) -> list[dict]:
+    owned = {_norm(name): name for name in owned_weapons or []}
+    char_keys = {_norm(name) for name in owned_characters or []}
+    results = []
+    for profile in CHARACTER_DIRECTORY.values():
+        if profile.get("status") != "astrix_curated":
+            continue
+        if char_keys and _norm(profile["name"]) not in char_keys:
+            continue
+        candidates = [name for name in owned.values() if _norm(name) in WEAPON_DIRECTORY]
+        ranked = rank_compatible_weapons(profile["name"], candidates)
+        if not ranked:
+            continue
+        best = ranked[0]
+        results.append({
+            "name": profile["name"], "game": profile["game"],
+            "weapon": best["name"], "score": best["score"],
+            "tier": best["tier"], "is_signature": best["is_signature"],
+            "weapon_class": best["weapon_class"], "reason": best["reason"],
+        })
+    return sorted(results, key=lambda item: (item["score"], item["is_signature"]), reverse=True)
+
+
+def active_character_bonds(character: str) -> list[dict]:
+    profile = get_character_profile(character)
+    if not profile:
+        return []
+    return [{
+        "name": profile["bond"],
+        "type": "signature",
+        "effect": "Unlocks the Perfect Synchronization display, a unique frame glow and Resonance collection milestone.",
+        "combat_effect": False,
+    }] if profile.get("bond") else []
+
+
+def get_directory_stats() -> dict:
+    games = {}
+    for item in CHARACTER_DIRECTORY.values():
+        game = item["game"]
+        games[game] = games.get(game, 0) + 1
+    curated = sum(1 for item in CHARACTER_DIRECTORY.values()
+                  if item.get("status") == "astrix_curated")
+    return {
+        "total": len(CHARACTER_DIRECTORY),
+        "curated": curated,
+        "weapon_family_pending": len(CHARACTER_DIRECTORY) - curated,
+        "by_game": games,
+        "version": RESONANCE_VERSION,
+    }
