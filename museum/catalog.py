@@ -5,7 +5,7 @@ import re
 from urllib.parse import quote
 from museum.config import TIER_ORDER
 
-GITHUB_OWNER_REPO = "chillchill1825-png/ASTRIX"
+GITHUB_OWNER_REPO = "Astrix2815/ASTRIX"
 GITHUB_BRANCH = "main"
 SUPPORTED_IMAGE_EXTS = (".jpg", ".png", ".webp", ".jpeg")
 SUPPORTED_GAMES = ["HSR", "GI", "WUWA", "ZZZ", "AE"]
