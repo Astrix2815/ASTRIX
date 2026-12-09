@@ -13,7 +13,7 @@ from copy import deepcopy
 
 from museum.build_guides import GUIDE_ROSTERS
 
-RESONANCE_VERSION = "1.0.0"
+RESONANCE_VERSION = "1.1.0"
 SCORE_WEIGHTS = {
     "stat_fit": 0.25,
     "passive_fit": 0.30,
@@ -1317,6 +1317,44 @@ def active_character_bonds(character: str) -> list[dict]:
                     "combat_effect": False,
                 })
 
+    # Surface the full curated ASTRIX multiverse catalog for every roster
+    # character, including entries that do not yet have a weapon/build profile.
+    try:
+        from museum.buff_research import CROSS_GAME_BONDS
+        known_names = {entry.get("name") for entry in bonds}
+        profile_key = _norm(profile["name"])
+        for bond in CROSS_GAME_BONDS:
+            members = tuple(bond.get("members", ()))
+            games = tuple(bond.get("games", ()))
+            for index, member in enumerate(members):
+                if index >= len(games):
+                    continue
+                if games[index] != profile["game"] or _norm(member) != profile_key:
+                    continue
+                partner_index = 1 - index
+                partner_slug = members[partner_index]
+                partner_game = games[partner_index]
+                partner_profile = get_character_profile(
+                    f"{partner_game} {partner_slug}"
+                ) or {}
+                if bond["name"] in known_names:
+                    continue
+                bonds.append({
+                    "name": bond["name"],
+                    "type": "cross_game_catalog",
+                    "partner": (
+                        f"{partner_game} {partner_profile.get('name', partner_slug)}"
+                    ),
+                    "theme": bond["shared_theme"],
+                    "effect": bond["special_effect"],
+                    "bond_style": bond.get("bond_style", "serious"),
+                    "origin": bond.get("origin", "ASTRIX original multiverse pairing"),
+                    "combat_effect": False,
+                })
+                known_names.add(bond["name"])
+    except Exception:
+        pass
+
     # Surface procedural collection Bonds with curated characters in other games.
     try:
         from museum.buff_research import get_active_cross_game_bonds
@@ -1393,8 +1431,11 @@ def get_directory_stats() -> dict:
                              if item.get("signature") and item.get("signature_mode") != "astrix_generated")
     primary_fit_assigned = sum(1 for item in CHARACTER_DIRECTORY.values()
                                if item.get("primary_fit"))
+    from museum.buff_research import CROSS_GAME_BONDS
     return {
         "total": len(CHARACTER_DIRECTORY),
+        "cross_game_bonds": len(CROSS_GAME_BONDS),
+        "cross_game_bond_target": max(1, len(CHARACTER_DIRECTORY) // 10),
         "curated": curated,
         "signature_assigned": signature_assigned,
         "primary_fit_assigned": primary_fit_assigned,
