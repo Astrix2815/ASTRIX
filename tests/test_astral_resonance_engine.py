@@ -67,14 +67,30 @@ class AstralResonanceEngineTests(unittest.TestCase):
         self.assertFalse(mismatch["compatible"])
         self.assertEqual(mismatch["status"], "incompatible")
 
-    def test_signature_is_not_automatically_a_100_and_alternatives_remain_viable(self):
+    def test_curated_signature_is_guaranteed_first_and_alternatives_remain_viable(self):
         ranked = rank_compatible_weapons("Acheron")
         signature = next(item for item in ranked if item["is_signature"])
         alternatives = [item for item in ranked if item["is_alternative"]]
-        self.assertLess(signature["score"], 100)
+        self.assertEqual(signature["score"], 100)
         self.assertTrue(alternatives)
-        self.assertGreaterEqual(alternatives[0]["score"], 80)
-        self.assertLessEqual(alternatives[0]["score"], signature["score"])
+        self.assertGreaterEqual(alternatives[0]["raw_score"], 80)
+        self.assertLess(alternatives[0]["score"], signature["score"])
+
+    def test_every_curated_signature_outranks_all_compatible_weapons_across_five_games(self):
+        games = {"HSR", "GI", "WUWA", "ZZZ", "AE"}
+        checked = 0
+        for slug, profile in ASTRAL_CHARACTER_PROFILES.items():
+            if profile.get("game") not in games or not profile.get("signature"):
+                continue
+            character = PROFILE_NAME_ALIASES.get(slug, slug)
+            ranked = rank_compatible_weapons(f"{profile['game']} {character}")
+            signature = next((item for item in ranked if item["is_signature"]), None)
+            self.assertIsNotNone(signature, character)
+            self.assertEqual(signature["score"], 100)
+            self.assertTrue(all(item["score"] < 100 for item in ranked if not item["is_signature"]))
+            self.assertEqual(ranked[0]["name"], profile["signature"])
+            checked += 1
+        self.assertEqual(checked, 49)
 
     def test_score_weights_are_explicit_and_sum_to_one(self):
         self.assertAlmostEqual(sum(SCORE_WEIGHTS.values()), 1.0)
