@@ -1337,11 +1337,14 @@ class HelpMenuView(discord.ui.View):
       )
       hub.message = await interaction.original_response()
     except Exception as exc:
-      await interaction.response.send_message(
+      message = (
           f"Could not open the Interactive Hub ({type(exc).__name__}). "
-          "You can still use the documented `a ...` commands.",
-          ephemeral=True,
+          "You can still use the documented `a ...` commands."
       )
+      if interaction.response.is_done():
+        await interaction.followup.send(message, ephemeral=True)
+      else:
+        await interaction.response.send_message(message, ephemeral=True)
 
   @discord.ui.button(label="Home", emoji="🏠", style=discord.ButtonStyle.secondary, row=1, custom_id="astrix_help_home")
   async def btn_home(self, interaction: discord.Interaction, button: discord.ui.Button):
