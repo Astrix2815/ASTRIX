@@ -13,7 +13,7 @@ from copy import deepcopy
 
 from museum.build_guides import GUIDE_ROSTERS
 
-RESONANCE_VERSION = "1.1.0"
+RESONANCE_VERSION = "1.2.0"
 SCORE_WEIGHTS = {
     "stat_fit": 0.25,
     "passive_fit": 0.30,
@@ -1097,9 +1097,24 @@ def _score_candidate(profile: dict, weapon: dict) -> dict:
         "role_fit": role_fit,
         "flexibility": flexibility,
     }
-    score = round(sum(
+    raw_score = round(sum(
         components[key] * SCORE_WEIGHTS[key] for key in SCORE_WEIGHTS
     ))
+
+    # Curated Signature guarantee: when a character has a verified Signature
+    # in the legal weapon directory, it must rank strictly above every other
+    # compatible weapon. Keep the underlying ASTRIX fit score for transparency;
+    # apply only a narrow ranking ceiling to non-Signature candidates.
+    signature_name = profile.get("signature")
+    signature_record = WEAPON_DIRECTORY.get(_norm(signature_name)) if signature_name else None
+    has_verified_signature = bool(
+        signature_record
+        and signature_record.get("game") == profile.get("game")
+        and signature_record.get("weapon_class") == profile.get("weapon_class")
+    )
+    score = 100 if is_signature else (
+        min(raw_score, 99) if has_verified_signature else raw_score
+    )
     if is_signature:
         tier = "Curated Signature"
         reason = profile.get("signature_note", "Curated Signature candidate for this character.")
@@ -1113,8 +1128,8 @@ def _score_candidate(profile: dict, weapon: dict) -> dict:
         tier = "Compatible"
         reason = "Correct weapon family; scored by ASTRIX stat/effect fit, trigger uptime and role flexibility."
     return {
-        "name": weapon["name"], "score": score, "tier": tier,
-        "reason": reason, "components": components,
+        "name": weapon["name"], "score": score, "raw_score": raw_score,
+        "tier": tier, "reason": reason, "components": components,
         "is_signature": is_signature, "is_primary_fit": is_primary_fit,
         "is_alternative": is_alt,
         "weapon_class": weapon["weapon_class"], "game": weapon["game"],
