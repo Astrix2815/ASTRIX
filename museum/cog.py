@@ -3916,7 +3916,7 @@ class MuseumGame(commands.Cog):
     self._sync_character_registry()
     if not character.strip():
       picker = BuildCharacterPickerView(self, ctx.author.id)
-      picker.message = await ctx.send(embed=picker.build_embed(), view=picker)
+      picker.message = await ctx.send(view=picker)
       return
     data = get_recommendations(character)
     if not data:
