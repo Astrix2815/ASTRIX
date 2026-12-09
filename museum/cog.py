@@ -3808,7 +3808,7 @@ class MuseumGame(commands.Cog):
   @commands.hybrid_command(
       name="weapon",
       aliases=["armament", "lightcone", "wengine"],
-      description="View locally curated Armament and Curio pairings for a Museum character",
+      description="View ASTRIX weapon compatibility, Signature and best alternatives",
   )
   async def weapon_cmd(self, ctx: commands.Context, *, character: str = ""):
     if not character.strip():
@@ -3825,7 +3825,7 @@ class MuseumGame(commands.Cog):
   @commands.hybrid_command(
       name="build",
       aliases=["charbuild", "loadoutguide"],
-      description="View a character's curated weapon and equipment build",
+      description="View an ASTRIX-native weapon and equipment build",
   )
   async def build_cmd(self, ctx: commands.Context, *, character: str = ""):
     if not character.strip():
@@ -3841,7 +3841,7 @@ class MuseumGame(commands.Cog):
       return await ctx.send(f"❌ No build reference is available for **{character}** yet.")
     embed.title = f"✦ {data['name']} — Build Overview"
     embed.set_footer(
-        text="ASTRIX Build Reference · Source-backed recommendations; no invented stats."
+        text="ASTRIX Build System · ASTRIX scores and effects; game sources are references only."
     )
     await ctx.send(embed=embed)
 
