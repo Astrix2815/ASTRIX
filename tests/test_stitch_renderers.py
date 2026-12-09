@@ -118,7 +118,11 @@ def _items(n):
 
 def _all_pages(n):
     """Every page with long data (n=8) or empty data (n=0)."""
-    # Museum fixtures must carry real exhibition categories: Characters are excluded.\n    pool = {LONG: {"game": "GI", "rarity": "Mythic", "section": "Curios"},\n            "Unit 1": {"game": "HSR", "section": "Armaments"}}
+    # Museum fixtures use Curios and Armaments; Characters are excluded.
+    pool = {
+        LONG: {"game": "GI", "rarity": "Mythic", "section": "Curios"},
+        "Unit 1": {"game": "HSR", "section": "Armaments"},
+    }
     player = {"coins": 123456789, "astral_shards": 999999999, "completed": ["x"] * n,
               "museum_lv": 42, "team": [LONG, "Unit 1"] if n else [], "achievements": [],
               "stones": {"rough": 123456789}, "streak": 365,
