@@ -59,6 +59,23 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         )[0]
         self.assertNotIn("Owner Panel", help_view)
 
+    def test_help_opens_the_existing_interactive_museum_hub_without_replacing_commands(self):
+        source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        help_view = source.split("class HelpMenuView", 1)[1].split(
+            '@bot.hybrid_command(name="help"', 1
+        )[0]
+        self.assertIn('custom_id="astrix_help_hub"', help_view)
+        self.assertIn("from museum.views import MuseumHubView", help_view)
+        self.assertIn("MuseumHubView(cog, self.uid, interaction.user.display_name)", help_view)
+        self.assertIn('`a menu`', help_view)
+        self.assertIn("`a synergy <character>`", help_view)
+        self.assertIn("`a team set <slot> <character>`", help_view)
+        self.assertIn("`a index`", help_view)
+        self.assertIn("`a unlock`", help_view)
+        self.assertIn("`a profile`", help_view)
+        self.assertNotIn("Owner Panel", help_view)
+        self.assertIn("interaction.response.send_message(", help_view)
+
     def test_hsr_roster_pagination_buttons_omit_problematic_arrow_emojis(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
         roster = source.split("class RosterPaginatorView", 1)[1].split(
