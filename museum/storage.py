@@ -31,6 +31,11 @@ class SaveStorage:
       self.github_debounce = max(0.0, float(os.getenv("GITHUB_SYNC_DEBOUNCE", "20")))
     except ValueError:
       self.github_debounce = 20.0
+    # True when the startup pull from GitHub failed (timeout, 5xx, rate limit).
+    # Pushing then could overwrite the newer remote backup with a stale local
+    # file, so pushes stay off until the next restart pulls successfully.
+    self.last_pull_failed = False
+    self.push_blocked = False
     self._gh_sync_task: asyncio.Task | None = None
     self._pending_serialized: str | None = None
     # Serialize disk writes so concurrent commands cannot race while merging saves.
@@ -93,6 +98,7 @@ class SaveStorage:
         "Authorization": f"token {self.github_token}",
         "Accept": "application/vnd.github.v3+json",
     }
+    self.last_pull_failed = False
     try:
       timeout = aiohttp.ClientTimeout(total=12)
       async with aiohttp.ClientSession(timeout=timeout) as session:
@@ -102,6 +108,7 @@ class SaveStorage:
           if resp.status != 200:
             txt = await resp.text()
             print(f"[GitHub Pull Status {resp.status}]: {txt[:200]}")
+            self.last_pull_failed = True
             return None
           body = await resp.json()
           content_b64 = (body.get("content") or "").strip()
@@ -116,6 +123,7 @@ class SaveStorage:
             return normalized
     except Exception as e:
       print(f"[GitHub Pull Error]: {e}")
+      self.last_pull_failed = True
     return None
 
   async def _push_once(self, serialized: str):
@@ -164,6 +172,8 @@ class SaveStorage:
 
   def _schedule_github_sync(self, serialized: str):
     if not (self.github_token and self.github_repo):
+      return
+    if self.push_blocked:
       return
     self._pending_serialized = serialized
     try:

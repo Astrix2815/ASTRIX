@@ -1133,17 +1133,9 @@ class PullBannerView(discord.ui.View):
     canvas = Image.new("RGB", (width, height), background)
     draw = ImageDraw.Draw(canvas)
 
-    def font(size: int):
-      for path in (
-          "assets/fonts/DejaVuSans.ttf",
-          "assets/fonts/DejaVuSans-Bold.ttf",
-      ):
-        if os.path.isfile(path):
-          try:
-            return ImageFont.truetype(path, size)
-          except Exception:
-            pass
-      return ImageFont.load_default()
+    def font(size: int, bold: bool = False):
+      # Bundled fonts, resolved from the repo root (not the working directory).
+      return _ui.load_font(int(size), bold)
 
     # Large artwork occupies most of the panel.
     art_box = (28, 28, width - 28, 700)
