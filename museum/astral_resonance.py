@@ -1291,6 +1291,40 @@ def active_character_bonds(character: str) -> list[dict]:
                     "effect": bond["effect"],
                     "combat_effect": False,
                 })
+
+    # Surface procedural collection Bonds with curated characters in other games.
+    try:
+        from museum.buff_research import get_active_cross_game_bonds
+        source_slug = next(
+            (
+                slug for slug, candidate in ASTRAL_CHARACTER_PROFILES.items()
+                if candidate["game"] == profile["game"]
+                and _norm(PROFILE_NAME_ALIASES.get(slug, slug)) == _norm(profile["name"])
+            ),
+            None,
+        )
+        if source_slug:
+            for other_slug, other in ASTRAL_CHARACTER_PROFILES.items():
+                if other_slug == source_slug or other["game"] == profile["game"]:
+                    continue
+                discovered = [
+                    item for item in get_active_cross_game_bonds([source_slug, other_slug])
+                    if item.get("discovered")
+                ]
+                for item in discovered:
+                    bonds.append({
+                        "name": item["name"],
+                        "type": "cross_game_candidate",
+                        "partner": f"{other['game']} {other.get('name', other_slug)}",
+                        "theme": item["shared_theme"],
+                        "effect": item["special_effect"],
+                        "combat_effect": False,
+                        "discovered": True,
+                    })
+                    if sum(1 for entry in bonds if entry.get("discovered")) >= 5:
+                        return bonds
+    except Exception:
+        pass
     return bonds
 
 
