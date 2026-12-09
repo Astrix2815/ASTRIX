@@ -1473,17 +1473,13 @@
     "equipped_armaments": {},
     "astral_shards": 9999407,
     "daily_quests": {
-      "date": "2026-12-08",
+      "date": "2026-12-09",
       "progress": {
-        "claim_expedition": 5,
-        "dig_or_geode": 5,
-        "astral_pulls": 105
+        "claim_expedition": 0,
+        "dig_or_geode": 0,
+        "astral_pulls": 0
       },
-      "claimed": [
-        "claim_expedition",
-        "astral_pulls",
-        "dig_or_geode"
-      ]
+      "claimed": []
     },
     "profile_showcase": [],
     "pity_tiers": {
