@@ -111,3 +111,63 @@ class SaveSyncTests(unittest.TestCase):
         disk = json.load(f)
       self.assertEqual(disk["_assigned_tiers"], {"HSR|characters|x": "Epic"})
       self.assertEqual(disk["1"]["coins"], 1)
+
+
+class GithubPushGuardTests(unittest.TestCase):
+
+  def setUp(self):
+    self.tmp = tempfile.TemporaryDirectory()
+    self.path = os.path.join(self.tmp.name, "saves.json")
+    with open(self.path, "w", encoding="utf-8") as f:
+      json.dump({"1": {"coins": 100}}, f)
+    os.environ["GITHUB_REPO"] = "owner/repo"
+    os.environ["GITHUB_TOKEN"] = "dummy-token"
+    self.st = storage.SaveStorage(self.path)
+
+  def tearDown(self):
+    for var in ("GITHUB_TOKEN", "GITHUB_REPO"):
+      os.environ.pop(var, None)
+    self.tmp.cleanup()
+
+  def test_blocked_push_is_not_queued(self):
+    self.st.push_blocked = True
+    self.st._schedule_github_sync("{}")
+    self.assertIsNone(self.st._pending_serialized)
+
+  def test_unblocked_push_is_queued(self):
+    async def run():
+      self.st.github_debounce = 0
+      self.st._schedule_github_sync('{"1": {}}')
+      queued = self.st._pending_serialized
+      if self.st._gh_sync_task:
+        self.st._gh_sync_task.cancel()
+      return queued
+
+    self.assertEqual(asyncio.run(run()), '{"1": {}}')
+
+  def test_pull_error_marks_failure(self):
+    async def boom(*args, **kwargs):
+      raise RuntimeError("network down")
+
+    class _Session:
+      def __init__(self, *a, **k):
+        pass
+
+      async def __aenter__(self):
+        raise RuntimeError("network down")
+
+      async def __aexit__(self, *a):
+        return False
+
+    for attr, value in (
+        ("ClientTimeout", lambda **k: None),
+        ("ClientSession", _Session),
+    ):
+      original = getattr(storage.aiohttp, attr, None)
+      setattr(storage.aiohttp, attr, value)
+      if original is None:
+        self.addCleanup(delattr, storage.aiohttp, attr)
+      else:
+        self.addCleanup(setattr, storage.aiohttp, attr, original)
+    self.assertIsNone(asyncio.run(self.st.pull_from_github()))
+    self.assertTrue(self.st.last_pull_failed)

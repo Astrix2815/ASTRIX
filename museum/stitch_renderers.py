@@ -29,13 +29,18 @@ def _text(draw, xy, value, size=18, color=None, bold=False, mono=False):
 
 
 def _fit_text(draw, value, font, max_width: int, max_chars: int = 40) -> str:
-    value = " ".join(str(value or "").split())[:max_chars]
+    raw = " ".join(str(value or "").split())
+    value = raw
+    if len(raw) > max_chars:
+        # Mark the cut so a long name never ends mid-word without an ellipsis.
+        value = raw[:max(1, max_chars - 1)].rstrip() + "…"
     while value and draw.textlength(value, font=font) > max_width:
         value = value[:-2].rstrip() + "…"
     return value
 
 
-def _base(width: int, height: int, eyebrow: str, title: str, subtitle: str):
+def _base(width: int, height: int, eyebrow: str, title: str, subtitle: str,
+          title_max_width: int | None = None):
     image = Image.new("RGBA", (width, height), (*ui.SURFACE, 255))
     draw = ImageDraw.Draw(image, "RGBA")
     draw.rounded_rectangle((18, 18, width-18, height-18), radius=24,
@@ -47,7 +52,8 @@ def _base(width: int, height: int, eyebrow: str, title: str, subtitle: str):
                     height=5, inset=24)
     _text(draw, (48, 42), f"ASTRIX  /  {eyebrow.upper()}", 17, ui.SECONDARY, True, True)
     title_font = _font(36, True)
-    _text(draw, (46, 72), _fit_text(draw, title, title_font, width-100, 58),
+    _text(draw, (46, 72),
+          _fit_text(draw, title, title_font, title_max_width or width-100, 58),
           36, ui.ON_SURFACE, True)
     _text(draw, (48, 122), subtitle, 16, ui.ON_MUTED)
     return image
@@ -225,19 +231,27 @@ def render_index_detail_banner(detail_item, detail_resolver=None):
     lore = str(detail_item.get("lore") or detail_item.get("subtitle") or
                "No additional description available.").strip()
     body_font = _font(16)
-    words, line, lines = lore.split(), "", []
-    for word in words:
+    max_lines, max_w = 4, 1040
+    lines, line, truncated = [], "", False
+    for word in lore.split():
         candidate = f"{line} {word}".strip()
-        if draw.textlength(candidate, font=body_font) <= 1040:
+        if draw.textlength(candidate, font=body_font) <= max_w:
             line = candidate
-        else:
+        elif len(lines) < max_lines - 1:
             if line: lines.append(line)
             line = word
-        if len(lines) >= 3: break
-    if line and len(lines) < 4: lines.append(line)
-    for i, line in enumerate(lines[:4]):
+        else:
+            truncated = True
+            break
+    if line: lines.append(line)
+    if truncated and lines:
+        last = lines[-1]
+        while last and draw.textlength(last + "…", font=body_font) > max_w:
+            last = last[:-1].rstrip()
+        lines[-1] = last + "…"
+    for i, line in enumerate(lines[:max_lines]):
         w = draw.textlength(line, font=body_font)
-        _text(draw, (int((width-w)/2), 792+i*22), line, 16, ui.ON_MUTED)
+        _text(draw, (int((width-w)/2), 790+i*21), line, 16, ui.ON_MUTED)
     return image.convert("RGB")
 
 def render_unlock_grid(items, title, metrics, page, total_pages, image_resolver):
@@ -245,7 +259,8 @@ def render_unlock_grid(items, title, metrics, page, total_pages, image_resolver)
     width, height = 1200, 850
     image = _base(width, height, "UNLOCKED COLLECTION",
                   f"{str(title or 'CURATOR').upper()}'S UNLOCKED ROSTER",
-                  "Unlocked characters, armaments & shard restoration progress")
+                  "Unlocked characters, armaments & shard restoration progress",
+                  title_max_width=700)  # keep clear of the counters at x=770
     draw = ImageDraw.Draw(image, "RGBA")
     # Two compact collection counters at the upper right, as in the source layout.
     for i, label in enumerate((metrics or [])[1:3]):
@@ -541,7 +556,7 @@ def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, ac
     panel(team_box)
     label(58, 488, "♧  ACTIVE TEAM LINEUP", ui.PRIMARY, 14)
     label(900, 490, f"{len(team)}/4 DEPLOYED", ui.SECONDARY, 11)
-    card_w, card_h, gap = 548, 142, 12
+    card_w, card_h, gap = 540, 142, 12
     for i in range(4):
         col, row = i % 2, i // 2
         x, y = 56 + col*(card_w+gap), 526 + row*154

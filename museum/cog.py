@@ -470,12 +470,26 @@ class MuseumGame(commands.Cog):
       return
     if not (self.storage.github_token and self.storage.github_repo):
       return
-    try:
-      res = await self.storage.pull_from_github()
-      if res:
-        print(f"[ASTRIX] Pulled {len(res)} save entries from GitHub.")
-    except Exception as e:
-      print(f"[ASTRIX] GitHub startup pull warning: {e}")
+    res = None
+    for attempt in range(2):
+      try:
+        res = await self.storage.pull_from_github()
+      except Exception as e:
+        print(f"[ASTRIX] GitHub startup pull warning: {e}")
+        self.storage.last_pull_failed = True
+      if res or not self.storage.last_pull_failed:
+        break
+      if attempt == 0:
+        await asyncio.sleep(3)
+    if res:
+      print(f"[ASTRIX] Pulled {len(res)} save entries from GitHub.")
+    elif self.storage.last_pull_failed:
+      self.storage.push_blocked = True
+      print(
+          "[ASTRIX] WARNING: GitHub startup pull failed. Auto-backup pushes are"
+          " paused so a stale local save cannot overwrite the remote backup;"
+          " restart the bot once GitHub is reachable."
+      )
     self.bot._astrix_save_pulled = True
 
   def cog_unload(self):
@@ -800,6 +814,20 @@ class MuseumGame(commands.Cog):
     self._registry_synced = True
     self._tier_cache_key = None
     self._refresh_tier_cache()
+
+  def _user_lock(self, uid) -> asyncio.Lock:
+    """One lock per player so load -> check -> save cannot interleave.
+
+    Without it a double click (or two commands) by the same player both read
+    the old balance, both pass the check and the later save wins (double spend,
+    double claim). Different players never wait for each other.
+    """
+    locks = self.__dict__.setdefault("_user_locks", {})
+    key = str(uid)
+    lock = locks.get(key)
+    if lock is None:
+      lock = locks[key] = asyncio.Lock()
+    return lock
 
   def _load_saves(self) -> dict:
     data = self.storage.load()
@@ -1237,6 +1265,18 @@ class MuseumGame(commands.Cog):
       data: dict | None = None,
       currency: str = "coins",
   ) -> dict:
+    async with self._user_lock(uid):
+      return await self._run_supply_pull_locked(
+          uid, count=count, data=data, currency=currency
+      )
+
+  async def _run_supply_pull_locked(
+      self,
+      uid: str,
+      count: int = 1,
+      data: dict | None = None,
+      currency: str = "coins",
+  ) -> dict:
     self._sync_character_registry()
     pull_count = max(1, min(100, int(count)))
     cur_type = (
@@ -1667,6 +1707,18 @@ class MuseumGame(commands.Cog):
       qty: int = 1,
       channel: discord.abc.Messageable | None = None,
   ) -> str:
+    async with self._user_lock(uid):
+      return await self._process_shop_buy_locked(
+          uid, item_id, qty=qty, channel=channel
+      )
+
+  async def _process_shop_buy_locked(
+      self,
+      uid: str,
+      item_id: str,
+      qty: int = 1,
+      channel: discord.abc.Messageable | None = None,
+  ) -> str:
     key = item_id.strip().lower()
     if key not in SHOP_ITEMS:
       valid_ids = ", ".join(f"`{k}`" for k in SHOP_ITEMS)
@@ -2009,6 +2061,10 @@ class MuseumGame(commands.Cog):
       description="View & claim quick Daily Quests",
   )
   async def quest_cmd(self, ctx: commands.Context, action: str = ""):
+    async with self._user_lock(ctx.author.id):
+      return await self._quest_cmd_locked(ctx, action)
+
+  async def _quest_cmd_locked(self, ctx: commands.Context, action: str = ""):
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
     player["started"] = True
@@ -2730,6 +2786,10 @@ class MuseumGame(commands.Cog):
       description="Collect Coins, fragments & Geode stones from your expedition",
   )
   async def claim_cmd(self, ctx: commands.Context):
+    async with self._user_lock(ctx.author.id):
+      return await self._claim_cmd_locked(ctx)
+
+  async def _claim_cmd_locked(self, ctx: commands.Context):
     self._sync_character_registry()
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
@@ -3054,8 +3114,9 @@ class MuseumGame(commands.Cog):
 
     roll_cnt, cur_type = parse_pull_arguments(count, currency)
 
+    # data=None: load fresh state under the player's lock (not a stale copy).
     res = await self.run_supply_pull(
-        uid, count=roll_cnt, data=data, currency=cur_type
+        uid, count=roll_cnt, data=None, currency=cur_type
     )
     if res.get("error"):
       view = PullBannerView(
@@ -3137,6 +3198,12 @@ class MuseumGame(commands.Cog):
   )
   @commands.cooldown(1, 3.0, commands.BucketType.user)
   async def crack_cmd(
+      self, ctx: commands.Context, stone_type: str = "", count: int = 1
+  ):
+    async with self._user_lock(ctx.author.id):
+      return await self._crack_cmd_locked(ctx, stone_type, count)
+
+  async def _crack_cmd_locked(
       self, ctx: commands.Context, stone_type: str = "", count: int = 1
   ):
     self._sync_character_registry()
@@ -3382,6 +3449,10 @@ class MuseumGame(commands.Cog):
       name="daily", description="Claim daily Coins & streak bonus"
   )
   async def daily_cmd(self, ctx: commands.Context):
+    async with self._user_lock(ctx.author.id):
+      return await self._daily_cmd_locked(ctx)
+
+  async def _daily_cmd_locked(self, ctx: commands.Context):
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
     today_date = datetime.now().date()

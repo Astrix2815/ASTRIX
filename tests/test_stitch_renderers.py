@@ -80,3 +80,23 @@ class StitchRendererTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StitchTextFitTests(unittest.TestCase):
+    def test_long_names_get_an_ellipsis_instead_of_a_silent_cut(self):
+        from PIL import ImageDraw
+        from museum.stitch_renderers import _fit_text, _font
+        draw = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+        long_name = "Hu Tao of the Wangsheng Funeral Parlor"
+        fitted = _fit_text(draw, long_name, _font(16, True), 2000, 30)
+        self.assertTrue(fitted.endswith("…"))
+        self.assertLessEqual(len(fitted), 30)
+        self.assertEqual(_fit_text(draw, "Aino", _font(16, True), 2000, 30), "Aino")
+
+    def test_long_lore_is_wrapped_and_ellipsized_inside_the_panel(self):
+        item = {"name": "Silver Wolf", "game": "HSR", "rarity": "Legendary",
+                "section": "Characters", "lore": "word " * 400}
+        banner = render_index_detail_banner(item, lambda i: None)
+        self.assertEqual(banner.size, (1200, 900))
+        # Nothing may be drawn over the panel's bottom border row area below it.
+        self.assertEqual(banner.getpixel((600, 889)), banner.getpixel((600, 895)))
