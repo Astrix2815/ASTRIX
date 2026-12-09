@@ -82,6 +82,21 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("Ever-Glorious Magical Girl", sw999)
         self.assertNotIn("Before the Tutorial Mission Starts", sw999)
         self.assertNotIn("Genius of Brilliant Stars", sw999)
+    def test_signature_and_relic_pairings_match_verified_guides(self):
+        source = (ROOT / "museum" / "catalog.py").read_text(encoding="utf-8")
+        gilgamesh = source.split('"gilamesh": (', 1)[1].split('    ),', 1)[0]
+        self.assertIn("I Am As You Behold", gilgamesh)
+        saber = source.split('"saber": (', 1)[1].split('    ),', 1)[0]
+        self.assertIn("A Thankless Coronation", saber)
+        self.assertIn("Cosmic Life Sciences Institute", saber)
+        waveflair = source.split('"waveflair": (', 1)[1].split('    ),', 1)[0]
+        self.assertIn("Summer Rides the Surf", waveflair)
+        self.assertIn("Ever-Glorious Magical Girl", waveflair)
+        robin = source.split('"robinsummer": (', 1)[1].split('    ),', 1)[0]
+        self.assertIn("World-Remaking Deliverer", robin)
+        mblade = source.split('"mblade": (', 1)[1].split('    ),', 1)[0]
+        self.assertIn("Divine-Querying Master Smith", mblade)
+        self.assertIn("Bone Collection's Serene Demesne", mblade)
     def test_owner_check_helper_remains_available(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
         self.assertIn("async def _is_bot_owner(", source)
