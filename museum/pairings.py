@@ -172,7 +172,7 @@ PAIRING_RESEARCH = {
         ],
         "research_note": "The version 3.8 references agree on Red Spring, Havoc Eclipse and Nightmare: Crownless. A different guide's alternative weapon ranking is not merged into the primary list unless the same option is independently supported.",
     },
-    "shorekeeper": {
+    "theshorekeeper": {
         "game": "WUWA",
         "version": "3.8",
         "reviewed": "2026-12-09",
@@ -243,7 +243,7 @@ PAIRING_RESEARCH = {
         ],
         "research_note": "This is a live run-data snapshot. Hailstorm Shrine and Branch & Blade Song appear in the reference run; Puffer Electro is the observed 2-piece set. Treat partner ranking as sample size dependent.",
     },
-    "astra": {
+    "astrayao": {
         "game": "ZZZ",
         "version": "3.3",
         "reviewed": "2026-12-09",
