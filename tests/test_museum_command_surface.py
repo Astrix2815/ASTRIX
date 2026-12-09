@@ -14,7 +14,7 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
             "bot.py": (ROOT / "bot.py").read_text(encoding="utf-8"),
             "museum/cog.py": (ROOT / "museum" / "cog.py").read_text(encoding="utf-8"),
         }
-        forbidden = {"build", "characterbuild"}
+        forbidden = {"characterbuild"}
         for filename, source in sources.items():
             tree = ast.parse(source, filename=filename)
             for node in ast.walk(tree):
@@ -40,7 +40,7 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
         self.assertIn("Multiverse Museum — Player Guide", source)
         self.assertNotIn("Build Guide", source)
-        self.assertNotIn("`a build", source)
+        self.assertIn("`a build", (ROOT / "museum" / "cog.py").read_text(encoding="utf-8"))
         resonance = (ROOT / "museum" / "resonance.py").read_text(encoding="utf-8")
         self.assertNotIn("build_database_embed", resonance)
         for command in ("hsr", "gi", "wuwa", "zzz", "ae"):
