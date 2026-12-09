@@ -133,5 +133,64 @@ class DeferFirstTests(unittest.IsolatedAsyncioTestCase):
     self.assertEqual(saved["u"]["museum_lv"], 2)
 
 
+class FissureBeaconRaceTests(unittest.IsolatedAsyncioTestCase):
+  async def test_two_players_cannot_both_use_the_shared_cooldown(self):
+    import copy
+    from datetime import datetime, timedelta
+
+    store = {
+        "1": {"consumables": {"fissure_beacon": 1}},
+        "2": {"consumables": {"fissure_beacon": 1}},
+    }
+    locks = {}
+    glock = asyncio.Lock()
+    ignited = []
+
+    class Cog:
+      def _user_lock(self, uid):
+        return locks.setdefault(str(uid), asyncio.Lock())
+
+      def _global_lock(self):
+        return glock
+
+      def _load_saves(self):
+        return copy.deepcopy(store)
+
+      def _get_player(self, uid, data):
+        return data[str(uid)]
+
+      def _get_active_event(self, data):
+        return None
+
+      def _get_fissure_cooldown_left(self, data):
+        until = data.get("_fissure_cooldown_until")
+        if until and datetime.fromisoformat(until) > datetime.now():
+          return "6h"
+        return None
+
+      async def _save_data(self, data):
+        await asyncio.sleep(0.01)  # disk write: lets the other task interleave
+        store.clear()
+        store.update(copy.deepcopy(data))
+
+      async def set_global_event(self, **kw):
+        ignited.append(1)
+        return "event"
+
+    def make_view(uid):
+      v = views.MuseumShopView.__new__(views.MuseumShopView)
+      v.cog, v.uid, v.selected_id = Cog(), uid, "fissure_beacon"
+      v._rebuild_controls = lambda: None
+      v.build_embed = lambda: None
+      return v
+
+    i1, i2 = _Order("1"), _Order("2")
+    await asyncio.gather(
+        make_view("1")._on_use(i1), make_view("2")._on_use(i2)
+    )
+    self.assertEqual(len(ignited), 1)  # only one player may ignite per cooldown
+    self.assertIn("_fissure_cooldown_until", store)
+
+
 if __name__ == "__main__":
   unittest.main()

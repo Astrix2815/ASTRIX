@@ -348,6 +348,23 @@ def _player_lock(cog, uid: str):
   return _NullAsyncLock()
 
 
+def _global_lock(cog):
+  """Lock for data shared by all players (fissure cooldown / global event).
+
+  Uses cog._global_lock() when the cog provides it (Task B), else a no-op.
+  Always take it BEFORE _player_lock, never after.
+  """
+  getter = getattr(cog, "_global_lock", None)
+  if callable(getter):
+    try:
+      lock = getter()
+      if hasattr(lock, "__aenter__"):
+        return lock
+    except Exception:
+      pass
+  return _NullAsyncLock()
+
+
 class _NullAsyncLock:
   async def __aenter__(self):
     return self
@@ -1760,34 +1777,37 @@ class MuseumShopView(discord.ui.View):
           "❌ Cannot use this item directly.", ephemeral=True
       )
     cnt = 0
-    async with _player_lock(self.cog, self.uid):
-      data = self.cog._load_saves()
-      player = self.cog._get_player(self.uid, data)
-      cnt = player.get("consumables", {}).get("fissure_beacon", 0)
-      if cnt <= 0:
-        return await interaction.followup.send(
-            "❌ Out of **Fissure Beacon**.", ephemeral=True
-        )
-      if hasattr(self.cog, "_get_active_event"):
-        active_ev = self.cog._get_active_event(data)
-        if active_ev:
+    # Cooldown/active event are shared by ALL players: global lock first, then
+    # the player lock (same order as the cog) so two players cannot both pass.
+    async with _global_lock(self.cog):
+      async with _player_lock(self.cog, self.uid):
+        data = self.cog._load_saves()
+        player = self.cog._get_player(self.uid, data)
+        cnt = player.get("consumables", {}).get("fissure_beacon", 0)
+        if cnt <= 0:
           return await interaction.followup.send(
-              f"⏳ Global Event (**{active_ev['name']}**) is already active"
-              f" (`{active_ev['time_left']}` left).",
-              ephemeral=True,
+              "❌ Out of **Fissure Beacon**.", ephemeral=True
           )
-      if hasattr(self.cog, "_get_fissure_cooldown_left"):
-        cd_left = self.cog._get_fissure_cooldown_left(data)
-        if cd_left:
-          return await interaction.followup.send(
-              f"⏳ **Fissure Beacon** is on cooldown (**{cd_left}** left).",
-              ephemeral=True,
-          )
-      player["consumables"]["fissure_beacon"] = cnt - 1
-      data["_fissure_cooldown_until"] = (
-          datetime.now() + timedelta(hours=6)
-      ).isoformat()
-      await self.cog._save_data(data)
+        if hasattr(self.cog, "_get_active_event"):
+          active_ev = self.cog._get_active_event(data)
+          if active_ev:
+            return await interaction.followup.send(
+                f"⏳ Global Event (**{active_ev['name']}**) is already active"
+                f" (`{active_ev['time_left']}` left).",
+                ephemeral=True,
+            )
+        if hasattr(self.cog, "_get_fissure_cooldown_left"):
+          cd_left = self.cog._get_fissure_cooldown_left(data)
+          if cd_left:
+            return await interaction.followup.send(
+                f"⏳ **Fissure Beacon** is on cooldown (**{cd_left}** left).",
+                ephemeral=True,
+            )
+        player["consumables"]["fissure_beacon"] = cnt - 1
+        data["_fissure_cooldown_until"] = (
+            datetime.now() + timedelta(hours=6)
+        ).isoformat()
+        await self.cog._save_data(data)
     ev_msg = await self.cog.set_global_event(
         multiplier=2.0,
         hours=2.0,
