@@ -376,49 +376,68 @@ def get_character_ability(slug: str) -> dict:
   return CHARACTER_ABILITIES.get(clean, DEFAULT_ABILITY)
 
 
+def _armament_archaeology_buff(fit: dict) -> dict:
+  """Translate curated armament traits into small, non-combat Museum rewards."""
+  tags = {str(tag).lower() for tag in fit.get("weapon_tags", ())}
+  reward = {
+      "coin_mult": 0.0, "luck_mult": 0.0, "synergy_flat": 0.0,
+      "extra_drop": 0, "geode_chance": 0.0,
+      "bonus_fragment_chance": 0.0,
+  }
+  # Each tag family contributes a small amount; team-level caps prevent stacking abuse.
+  if tags & {"debuff", "defense_shred", "reaction", "mastery", "crit", "precision"}:
+    reward["luck_mult"] += 0.012
+    reward["geode_chance"] += 0.008
+  if tags & {"energy", "resource", "uptime", "tempo"}:
+    reward["coin_mult"] += 0.012
+    reward["bonus_fragment_chance"] += 0.008
+  if tags & {"healing", "shield", "defense", "team_sustain", "hp"}:
+    reward["geode_chance"] += 0.012
+    reward["bonus_fragment_chance"] += 0.008
+  if tags & {"team_amp", "support", "combo", "follow_up", "reaction"}:
+    reward["synergy_flat"] += 0.012
+    reward["coin_mult"] += 0.006
+  if tags & {"aoe", "multi_wave", "break", "finisher", "burst", "ultimate"}:
+    reward["extra_drop"] += 1
+    reward["luck_mult"] += 0.006
+  score = int(fit.get("score", 0))
+  quality = 1.0 if score >= 90 else 0.8 if score >= 82 else 0.6 if score >= 72 else 0.4
+  is_signature = bool(fit.get("is_signature") or fit.get("is_primary_fit"))
+  for key in ("coin_mult", "luck_mult", "synergy_flat", "geode_chance", "bonus_fragment_chance"):
+    reward[key] = round(reward[key] * quality * (1.2 if is_signature else 1.0), 4)
+  reward["extra_drop"] = int(bool(reward["extra_drop"]) and quality >= 0.8)
+  return reward
+
+
 def evaluate_slot_loadout(
     char_slug: str, armament_name: str | None = None
 ) -> dict:
-  """Evaluate a weapon using ASTRIX's own compatibility and scoring rules."""
+  """Evaluate a weapon and grant its ASTRIX archaeology resonance."""
+  empty_buff = {
+      "coin_mult": 0.0, "luck_mult": 0.0, "synergy_flat": 0.0,
+      "extra_drop": 0, "geode_chance": 0.0,
+      "bonus_fragment_chance": 0.0,
+  }
   if not armament_name:
     return {
-        "equipped": False,
-        "match_type": "none",
-        "label": "No Armament",
-        "weapon_score": None,
-        "special_bond": None,
-        "buff": {
-            "coin_mult": 0.0,
-            "luck_mult": 0.0,
-            "synergy_flat": 0.0,
-            "extra_drop": 0,
-        },
+        "equipped": False, "match_type": "none", "label": "No Armament",
+        "weapon_score": None, "special_bond": None, "buff": empty_buff,
+        "archaeology_buff": dict(empty_buff),
     }
 
   fit = _evaluate_astral_weapon(char_slug, armament_name)
   if not fit.get("compatible"):
     status = fit.get("status", "weapon_type_unverified")
-    label = (
-        "Incompatible Weapon"
-        if status == "incompatible"
-        else "Compatibility Unverified"
-    )
     return {
-        "equipped": True,
-        "match_type": status,
-        "label": label,
-        "weapon_score": None,
-        "compatibility": fit,
-        "special_bond": None,
-        "buff": {
-            "coin_mult": 0.0,
-            "luck_mult": 0.0,
-            "synergy_flat": 0.0,
-            "extra_drop": 0,
-        },
+        "equipped": True, "match_type": status,
+        "label": "Incompatible Weapon" if status == "incompatible" else "Compatibility Unverified",
+        "weapon_score": None, "compatibility": fit, "special_bond": None,
+        "buff": dict(empty_buff), "archaeology_buff": dict(empty_buff),
     }
 
   score = int(fit.get("score", 0))
+  # Preserve the existing ASTRIX loadout scoring bonuses while adding a distinct
+  # trait-driven archaeology layer. These are Museum rewards, never combat stats.
   if score >= 92:
     buff = {"coin_mult": 0.08, "luck_mult": 0.06, "synergy_flat": 0.05, "extra_drop": 0}
   elif score >= 85:
@@ -428,27 +447,21 @@ def evaluate_slot_loadout(
   else:
     buff = {"coin_mult": 0.02, "luck_mult": 0.02, "synergy_flat": 0.01, "extra_drop": 0}
 
+  archaeology_buff = _armament_archaeology_buff(fit)
+  special_bond = None
   is_signature = bool(fit.get("is_signature"))
   is_primary_fit = bool(fit.get("is_primary_fit"))
-  special_bond = None
   if is_signature or is_primary_fit:
     from museum.astral_resonance import get_character_profile
     character_profile = get_character_profile(char_slug) or {}
     special_bond = {
         "name": character_profile.get("bond", "Perfect Synchronization"),
         "title": "ASTRAL RESONANCE · SPECIAL BOND",
-        "description": (
-            "Character × Curated Signature"
-            if is_signature else "Character × ASTRIX Primary Fit"
-        ),
-        "visual_effect": (
-            "A unique signature-link glow frames the character and weapon."
-            if is_signature else
-            "A distinct ASTRIX resonance-link glow frames the character and primary-fit weapon."
-        ),
-        "effect_type": "collection_visual",
-        "resonance_exp": 100,
+        "description": "Character × Curated Signature" if is_signature else "Character × ASTRIX Primary Fit",
+        "visual_effect": "A unique signature-link glow frames the character and weapon." if is_signature else "A distinct ASTRIX resonance-link glow frames the character and primary-fit weapon.",
+        "effect_type": "collection_visual", "resonance_exp": 100,
         "combat_effect": False,
+        "archaeology_buff": dict(archaeology_buff),
     }
 
   return {
@@ -463,14 +476,13 @@ def evaluate_slot_loadout(
               "Alt / F2P Match" if fit.get("is_alternative") else "Compatible Armament"
           )
       ),
-      "role": fit.get("tier"),
-      "weapon_class": fit.get("weapon_class"),
-      "weapon_score": score,
-      "reason": fit.get("reason"),
-      "special_bond": special_bond,
-      "buff": buff,
+      "role": fit.get("tier"), "weapon_class": fit.get("weapon_class"),
+      "weapon_score": score, "reason": fit.get("reason"),
+      "weapon_tags": list(fit.get("weapon_tags", ())),
+      "special_bond": special_bond, "buff": buff,
+      "archaeology_buff": archaeology_buff,
+      "combat_effect": False,
   }
-
 
 def compute_team_loadout_buffs(
     team_slugs: list[str], equipped_armaments: dict[str, str] | None = None
@@ -495,6 +507,11 @@ def compute_team_loadout_buffs(
   total_synergy = 0.0
   total_extra_drop = 0
   team_amp = 0.0
+  armament_totals = {
+      "coin_mult": 0.0, "luck_mult": 0.0, "synergy_flat": 0.0,
+      "extra_drop": 0, "geode_chance": 0.0,
+      "bonus_fragment_chance": 0.0,
+  }
   slot_details = []
 
   for idx, slug in enumerate(unique_slugs):
@@ -503,6 +520,9 @@ def compute_team_loadout_buffs(
     wep = eq_map.get(slug) or eq_map.get(str(idx + 1))
     loadout = evaluate_slot_loadout(slug, wep)
     wb = loadout["buff"]
+    for key in armament_totals:
+      value = (loadout.get("archaeology_buff") or {}).get(key, 0)
+      armament_totals[key] += int(value) if key == "extra_drop" else float(value)
 
     total_coin += float(b.get("coin_mult", 0.0)) + float(
         wb.get("coin_mult", 0.0)
@@ -574,6 +594,16 @@ def compute_team_loadout_buffs(
       key: round(min(cap, max(0.0, bond_totals[key])), 4)
       for key, cap in bond_caps.items()
   }
+  armament_caps = {
+      "coin_mult": 0.12, "luck_mult": 0.12, "synergy_flat": 0.08,
+      "extra_drop": 2, "geode_chance": 0.08,
+      "bonus_fragment_chance": 0.08,
+  }
+  armament_bonus = {
+      key: min(cap, max(0, int(armament_totals[key]))) if key == "extra_drop"
+      else round(min(cap, max(0.0, armament_totals[key])), 4)
+      for key, cap in armament_caps.items()
+  }
 
   amp_mult = 1.0 + team_amp
   return {
@@ -581,9 +611,14 @@ def compute_team_loadout_buffs(
       "luck_mult": round(total_luck * amp_mult + pair_bonus["luck_mult"] + bond_bonus["luck_mult"], 4),
       "synergy_flat": round(total_synergy * amp_mult + pair_bonus["synergy_flat"] + bond_bonus["synergy_flat"], 4),
       "extra_drop": total_extra_drop + pair_bonus["extra_drop"],
-      "geode_chance": bond_bonus["geode_chance"],
-      "bonus_fragment_chance": bond_bonus["bonus_fragment_chance"],
+      "geode_chance": round(bond_bonus["geode_chance"] + armament_bonus["geode_chance"], 4),
+      "bonus_fragment_chance": round(bond_bonus["bonus_fragment_chance"] + armament_bonus["bonus_fragment_chance"], 4),
+      "extra_drop": total_extra_drop + pair_bonus["extra_drop"] + armament_bonus["extra_drop"],
+      "coin_mult": round(total_coin * amp_mult + pair_bonus["coin_mult"] + bond_bonus["coin_mult"] + armament_bonus["coin_mult"], 4),
+      "luck_mult": round(total_luck * amp_mult + pair_bonus["luck_mult"] + bond_bonus["luck_mult"] + armament_bonus["luck_mult"], 4),
+      "synergy_flat": round(total_synergy * amp_mult + pair_bonus["synergy_flat"] + bond_bonus["synergy_flat"] + armament_bonus["synergy_flat"], 4),
       "bond_bonus": bond_bonus,
+      "armament_bonus": armament_bonus,
       "team_amp": round(team_amp, 4),
       "pair_bonus": pair_bonus,
       "pair_synergies": [
