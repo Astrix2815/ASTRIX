@@ -170,11 +170,15 @@ class AstralResonanceEngineTests(unittest.TestCase):
         self.assertEqual(player["resonance_exp"], 100)
         self.assertEqual(len(player["resonance_bonds"]), 1)
 
-    def test_unverified_character_has_no_guessed_weapon_suggestions(self):
-        profile = get_character_profile("ZZZ Cecilia")
-        self.assertIsNotNone(profile)
-        self.assertIsNone(profile.get("weapon_class"))
-        self.assertEqual(rank_compatible_weapons("ZZZ Cecilia"), [])
+    def test_unverified_zzz_entries_have_no_guessed_weapon_or_signature(self):
+        for name in ("Cecilia", "Hugie", "The Storyteller"):
+            with self.subTest(name=name):
+                query = f"ZZZ {name}"
+                profile = get_character_profile(query)
+                self.assertIsNotNone(profile)
+                self.assertIsNone(profile.get("weapon_class"))
+                self.assertFalse(profile.get("signature"))
+                self.assertEqual(rank_compatible_weapons(query), [])
 
 
 if __name__ == "__main__":
