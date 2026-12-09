@@ -68,6 +68,11 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn('"The Finale of a Lie", "Baptism of Pure Thought"', source)
         self.assertNotIn("Ashveil's Signature Light Cone", source)
 
+    def test_mortenax_blade_uses_nihility_light_cones(self):
+        source = (ROOT / "museum" / "catalog.py").read_text(encoding="utf-8")
+        mblade = source.split('"mblade": (', 1)[1].split("    ),", 1)[0]
+        self.assertIn("Lies Dance on the Breeze", mblade)
+        self.assertNotIn("The Unreachable Side", mblade)
     def test_owner_check_helper_remains_available(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
         self.assertIn("async def _is_bot_owner(", source)
