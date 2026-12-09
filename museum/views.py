@@ -3843,6 +3843,21 @@ class TeamView(discord.ui.View):
         ),
         inline=True,
     )
+    cross_bond_lines = [
+        f"**{bond['name']}** · {bond['games'][0]} × {bond['games'][1]}\n"
+        f"{bond['shared_theme']}\n"
+        f"✧ {bond['special_effect']}"
+        for bond in team_buffs.get("cross_game_bonds", [])
+    ]
+    embed.add_field(
+        name="Cross-Game Astral Bonds · Collection",
+        value="\\n\\n".join(cross_bond_lines) if cross_bond_lines else (
+            "Mix characters from different universes to discover special "
+            "collection Bonds. These are ASTRIX-only visual effects and do "
+            "not alter source-game combat stats."
+        ),
+        inline=False,
+    )
 
 
     lineup_lines = []
