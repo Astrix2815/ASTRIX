@@ -114,6 +114,26 @@ class AutoEquipBestTests(unittest.TestCase):
         )
         self.assertEqual(result, {"Aster": "Aster Signature"})
 
+    def test_curated_signature_is_allocated_before_stale_existing_equip(self):
+        pool = {
+            "Aster": {"game": "HSR", "section": "Characters", "rarity": "Mythic"},
+            "Beryl": {"game": "HSR", "section": "Characters", "rarity": "Epic"},
+            "Aster Signature": {
+                "game": "HSR", "section": "Light Cones", "rarity": "Legendary",
+            },
+        }
+        def lookup(name):
+            if name == "Aster":
+                return {"game": "HSR", "signature": "Aster Signature", "alternatives": []}
+            return None
+        result = automation.build_best_armament_loadout(
+            ["Aster", "Beryl"],
+            ["Aster Signature"],
+            pool, lookup, self.tier_order,
+            current_equipped={"Beryl": "Aster Signature"},
+        )
+        self.assertEqual(result, {"Aster": "Aster Signature"})
+
     def test_every_automation_pass_is_persistent_and_toggleable(self):
         automation_items = {
             key: item for key, item in config.SHOP_ITEMS.items()
