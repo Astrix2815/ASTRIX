@@ -649,8 +649,63 @@ for _item in CHARACTER_DIRECTORY.values():
                 "status": "weapon_family_verified",
             })
 
-# Item metadata is ASTRIX-owned. Profiles authored above seed Signature and
-# Alternative identities; additional HSR items broaden the legal class pools.
+# ASTRIX-native weapon traits. Stat/effect tags and trigger uptime are our
+# own scoring inputs; original-game numbers are never copied into this model.
+ASTRAL_WEAPON_TRAITS = {
+    "goodnightandsleepwell": {"tags": ("dot", "debuff", "damage"), "stat_tags": ("attack", "damage"), "uptime": 91, "flexibility": 84, "role": "DoT Enabler"},
+    "incessantrain": {"tags": ("debuff", "defense_shred", "crit"), "stat_tags": ("effect_hit", "crit"), "uptime": 86, "flexibility": 88, "role": "Debuff Specialist"},
+    "beforethetutorialmissionstarts": {"tags": ("energy", "debuff", "uptime"), "stat_tags": ("energy", "effect_hit"), "uptime": 94, "flexibility": 92, "role": "Debuff Specialist"},
+    "resolutionshinesaspearlsofsweat": {"tags": ("debuff", "defense_shred"), "stat_tags": ("effect_hit", "energy"), "uptime": 88, "flexibility": 90, "role": "Debuff Specialist"},
+    "eyes of the prey": {"tags": ("dot", "effect_hit", "debuff"), "stat_tags": ("effect_hit", "dot"), "uptime": 90, "flexibility": 90, "role": "DoT Enabler"},
+    "onthefallofanaeon": {"tags": ("attack", "burst", "break"), "stat_tags": ("attack", "break"), "uptime": 88, "flexibility": 91, "role": "Carry"},
+    "thecatch": {"tags": ("burst", "energy", "crit"), "stat_tags": ("energy", "crit"), "uptime": 94, "flexibility": 92, "role": "Energy Burst Carry"},
+    "fleuvecendreferryman": {"tags": ("energy", "skill", "uptime"), "stat_tags": ("energy", "hp"), "uptime": 94, "flexibility": 90, "role": "HP-Swing Support"},
+    "sacrificialfragments": {"tags": ("reaction", "skill", "mastery"), "stat_tags": ("mastery", "skill"), "uptime": 88, "flexibility": 86, "role": "Reaction Enabler"},
+    "blacktassel": {"tags": ("shield", "hp", "defense"), "stat_tags": ("hp", "defense"), "uptime": 100, "flexibility": 90, "role": "Shield / Debuff Support"},
+    "whitetassel": {"tags": ("basic_attack", "crit", "field_time"), "stat_tags": ("crit", "attack"), "uptime": 100, "flexibility": 82, "role": "Field Carry"},
+    "serpentspine": {"tags": ("crit", "field_time", "damage"), "stat_tags": ("crit", "damage"), "uptime": 82, "flexibility": 88, "role": "Burst / Field Carry"},
+    "prototypeamber": {"tags": ("hp", "energy", "healing"), "stat_tags": ("hp", "energy"), "uptime": 96, "flexibility": 92, "role": "Charged Carry"},
+    "emeraldofgenesis": {"tags": ("crit", "energy", "skill"), "stat_tags": ("crit", "energy"), "uptime": 94, "flexibility": 92, "role": "Basic Attack Carry"},
+    "commandoofconviction": {"tags": ("attack", "skill", "field_time"), "stat_tags": ("attack", "skill"), "uptime": 88, "flexibility": 84, "role": "Skill Burst Carry"},
+    "staticmist": {"tags": ("crit", "team_amp", "energy"), "stat_tags": ("crit", "energy"), "uptime": 90, "flexibility": 88, "role": "Skill Burst Carry"},
+    "variation": {"tags": ("energy", "healing", "team_amp"), "stat_tags": ("energy", "healing"), "uptime": 96, "flexibility": 92, "role": "Team Sustain Support"},
+    "thebrimstone": {"tags": ("attack", "basic_attack", "burst"), "stat_tags": ("attack", "crit"), "uptime": 88, "flexibility": 88, "role": "Critical Field Carry"},
+    "starlightengine": {"tags": ("attack", "quick_assist", "field_time"), "stat_tags": ("attack", "crit"), "uptime": 82, "flexibility": 90, "role": "Critical Field Carry"},
+    "weepingcradle": {"tags": ("team_amp", "energy", "off_field"), "stat_tags": ("energy", "team_amp"), "uptime": 96, "flexibility": 94, "role": "Team Amplifier"},
+    "kaboomthecannon": {"tags": ("team_amp", "energy", "support"), "stat_tags": ("energy", "team_amp"), "uptime": 90, "flexibility": 92, "role": "Team Amplifier"},
+    "tusksoffury": {"tags": ("shield", "team_amp", "interrupt"), "stat_tags": ("impact", "defense"), "uptime": 90, "flexibility": 86, "role": "Shield / Team Support"},
+    "bunnyband": {"tags": ("shield", "hp", "team_sustain"), "stat_tags": ("hp", "defense"), "uptime": 94, "flexibility": 90, "role": "Shield / Team Support"},
+    "khravengger": {"tags": ("heat", "burst", "skill"), "stat_tags": ("attack", "heat"), "uptime": 82, "flexibility": 88, "role": "Heat Burst Carry"},
+    "sunderedprince": {"tags": ("physical", "burst", "defense"), "stat_tags": ("attack", "defense"), "uptime": 86, "flexibility": 90, "role": "Physical Setup / Carry"},
+    "detonationunit": {"tags": ("arts", "reaction", "team_amp"), "stat_tags": ("intellect", "arts"), "uptime": 88, "flexibility": 86, "role": "Arts Support"},
+    "type42solemnphalanx": {"tags": ("arts", "team_amp", "energy"), "stat_tags": ("intellect", "energy"), "uptime": 90, "flexibility": 88, "role": "Arts Support"},
+}
+
+def _weapon_traits(name: str, kind: str, character: dict) -> dict:
+    explicit = ASTRAL_WEAPON_TRAITS.get(_norm(name))
+    if explicit:
+        return dict(explicit)
+    if kind == "signature":
+        return {
+            "tags": tuple(character["focus"]),
+            "stat_tags": tuple(character["focus"]),
+            "uptime": 92,
+            "flexibility": 78,
+            "role": character["role"],
+        }
+    # Unknown alternatives receive a neutral class-compatible profile, never
+    # a source-game stat claim. The score remains lower until hand-reviewed.
+    family_defaults = HSR_CLASS_DEFAULTS.get(character["weapon_class"], None)
+    return {
+        "tags": tuple(family_defaults[1]) if family_defaults else tuple(character["focus"][:2]),
+        "stat_tags": tuple(family_defaults[1]) if family_defaults else tuple(character["focus"][:2]),
+        "uptime": 72,
+        "flexibility": 88,
+        "role": family_defaults[0] if family_defaults else "Flexible",
+    }
+
+
+# ASTRIX weapon records are separated from source-game build data.
 WEAPON_DIRECTORY = {}
 for _char in ASTRAL_CHARACTER_PROFILES.values():
     _items = [(_char["signature"], "signature")]
@@ -661,7 +716,7 @@ for _char in ASTRAL_CHARACTER_PROFILES.values():
             WEAPON_DIRECTORY.setdefault(_key, {
                 "name": _name, "game": _char["game"],
                 "weapon_class": _char["weapon_class"], "kind": _kind,
-                "tags": tuple(_char["focus"]), "role": _char["role"],
+                **_weapon_traits(_name, _kind, _char),
             })
 
 _EXTRA_HSR_WEAPONS = {
@@ -691,34 +746,27 @@ for _family, _names in _EXTRA_HSR_WEAPONS.items():
         WEAPON_DIRECTORY.setdefault(_norm(_name), {
             "name": _name, "game": "HSR", "weapon_class": _family,
             "kind": "compatible", "tags": tuple(HSR_CLASS_DEFAULTS[_family][1]),
+            "stat_tags": tuple(HSR_CLASS_DEFAULTS[_family][1]),
+            "uptime": 78, "flexibility": 90,
             "role": HSR_CLASS_DEFAULTS[_family][0],
         })
 
 
 def _score_candidate(profile: dict, weapon: dict) -> dict:
-    # Scores are intentionally ASTRIX-specific. Signature gets a modest
-    # identity/fit edge, not an automatic 100 or mandatory status.
     is_signature = _norm(weapon["name"]) == _norm(profile.get("signature", ""))
     is_alt = _norm(weapon["name"]) in {
         _norm(item) for item in profile.get("alternatives", ())
     }
-    if is_signature:
-        stat_fit, passive_fit, uptime, role_fit, flexibility = 94, 94, 90, 96, 78
-    elif is_alt:
-        stat_fit, passive_fit, uptime, role_fit, flexibility = 90, 87, 88, 90, 88
-    else:
-        character_tags = set(profile.get("focus", ()))
-        weapon_tags = set(weapon.get("tags", ()))
-        overlap = (
-            len(character_tags & weapon_tags) / len(character_tags)
-            if character_tags else 0.0
-        )
-        same_role = profile.get("role") == weapon.get("role")
-        stat_fit = round(55 + 40 * overlap)
-        passive_fit = round(50 + 45 * overlap)
-        uptime = 72
-        role_fit = 88 if same_role else 64
-        flexibility = 82
+    focus = set(profile.get("focus", ()))
+    stat_tags = set(weapon.get("stat_tags", weapon.get("tags", ())))
+    effect_tags = set(weapon.get("tags", ()))
+    stat_overlap = len(focus & stat_tags) / len(focus) if focus else 0.0
+    effect_overlap = len(focus & effect_tags) / len(focus) if focus else 0.0
+    stat_fit = round(50 + 50 * stat_overlap)
+    passive_fit = round(45 + 55 * effect_overlap)
+    uptime = int(weapon.get("uptime", 72))
+    role_fit = 100 if weapon.get("role") == profile.get("role") else 68
+    flexibility = int(weapon.get("flexibility", 82))
     components = {
         "stat_fit": stat_fit,
         "passive_fit": passive_fit,
@@ -734,10 +782,10 @@ def _score_candidate(profile: dict, weapon: dict) -> dict:
         reason = profile.get("signature_note", "Designed around this character's ASTRIX role.")
     elif is_alt:
         tier = "Strong Alternative"
-        reason = "A practical ASTRIX option; keeps the core role effective without requiring Signature."
+        reason = "ASTRIX-scored alternative; a strong option without requiring Signature."
     else:
         tier = "Compatible"
-        reason = "Correct weapon family; a general-purpose option until a stronger ASTRIX passive is curated."
+        reason = "Correct weapon family; scored by ASTRIX stat/effect fit, trigger uptime and role flexibility."
     return {
         "name": weapon["name"], "score": score, "tier": tier,
         "reason": reason, "components": components,
