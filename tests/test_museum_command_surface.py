@@ -115,6 +115,13 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("Divine-Querying Master Smith", mblade)
         self.assertIn("Bone Collection's Serene Demesne", mblade)
 
+    def test_profile_refresh_does_not_override_discord_view_internal_method(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        self.assertIn("async def _refresh_profile(", source)
+        self.assertNotIn("async def _refresh(", source)
+        self.assertNotIn("self._refresh(interaction)", source)
+        self.assertIn("detail_file = self._build_detail_banner(selected)", source)
+        self.assertNotIn("_build_index_detail_file(cur_item)", source)
     def test_owner_check_helper_remains_available(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
         self.assertIn("async def _is_bot_owner(", source)

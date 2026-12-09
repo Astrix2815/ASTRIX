@@ -4624,7 +4624,7 @@ class CuratorProfileView(discord.ui.View):
     )
     return True
 
-  async def _refresh(self, interaction: discord.Interaction):
+  async def _refresh_profile(self, interaction: discord.Interaction):
     """Defer already happened: render off the loop, then edit the same message."""
     try:
       self._rebuild_controls()
@@ -4661,7 +4661,7 @@ class CuratorProfileView(discord.ui.View):
       values = (interaction.data or {}).get("values") or []
       if values and values[0] in self._navigation_sections():
         self.active_section = values[0]
-      await self._refresh(interaction)
+      await self._refresh_profile(interaction)
 
     nav.callback = _on_section
     self.add_item(nav)
@@ -4686,7 +4686,7 @@ class CuratorProfileView(discord.ui.View):
       selected = (interaction.data or {}).get("values", [])
       self.selected_details = [key for key, *_ in self.DETAIL_OPTIONS if key in selected]
       self.active_section = self._normalize_section(self.active_section)
-      await self._refresh(interaction)
+      await self._refresh_profile(interaction)
 
     select.callback = _select_details
     self.add_item(select)
