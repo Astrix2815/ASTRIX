@@ -3080,6 +3080,34 @@ class MuseumGame(commands.Cog):
             f"✦ **{bond['name']}** · {' / '.join(effect_labels) or 'Museum discovery'}"
         )
       safe_add_fields(embed, "🌌 Active Archaeology Bonds", bond_lines)
+    active_armaments = [
+        slot for slot in (team_buffs.get("slots") or [])
+        if slot.get("armament")
+        and (slot.get("loadout") or {}).get("equipped")
+    ]
+    if active_armaments:
+      armament_lines = []
+      for slot in active_armaments:
+        loadout = slot.get("loadout") or {}
+        effects = loadout.get("archaeology_buff") or {}
+        labels = []
+        if effects.get("luck_mult"):
+          labels.append(f"+{effects['luck_mult']:.1%} Luck")
+        if effects.get("coin_mult"):
+          labels.append(f"+{effects['coin_mult']:.1%} Coins")
+        if effects.get("geode_chance"):
+          labels.append(f"+{effects['geode_chance']:.1%} Geode chance")
+        if effects.get("bonus_fragment_chance"):
+          labels.append(f"+{effects['bonus_fragment_chance']:.1%} Fragment chance")
+        if effects.get("synergy_flat"):
+          labels.append(f"+{effects['synergy_flat']:.3f} Museum Synergy")
+        if effects.get("extra_drop"):
+          labels.append(f"+{effects['extra_drop']} extra find")
+        armament_lines.append(
+            f"⚒️ **{slot.get('slug', 'Character')}** → {slot['armament']} · "
+            f"{' / '.join(labels) or 'Compatible resonance'}"
+        )
+      safe_add_fields(embed, "⚒️ Equipped Armament Resonance", armament_lines)
     if bond_bonus_fragment:
       safe_add_fields(
           embed, "✨ Resonance Discovery",
