@@ -43,7 +43,7 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("Explore the Collection", source)
         self.assertIn("Expeditions & Restoration", source)
         self.assertIn("Team, Armaments & Resonance", source)
-        self.assertNotIn("Build Guide", source)
+        self.assertIn("Character Build Guide", source)
         self.assertIn("`a build", (ROOT / "museum" / "cog.py").read_text(encoding="utf-8"))
         resonance = (ROOT / "museum" / "resonance.py").read_text(encoding="utf-8")
         self.assertNotIn("build_database_embed", resonance)
