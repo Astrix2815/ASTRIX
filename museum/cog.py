@@ -2984,10 +2984,8 @@ class MuseumGame(commands.Cog):
     dig_chance = float(SHARD_CURRENCY.get("dig_drop_chance", 0.14))
     if ev:
       dig_chance = min(0.50, dig_chance * 1.35)
-    dig_chance = min(
-        0.50,
-        dig_chance + float(team_buffs.get("geode_chance", 0.0)),
-    )
+    # Astral Shards use their own excavation chance. Geode Chance is
+    # applied separately to the Geode Stone roll below.
     if random.random() < dig_chance:
       s_min = int(SHARD_CURRENCY.get("dig_min", 1))
       s_max = max(s_min, int(SHARD_CURRENCY.get("dig_max", 2)))
@@ -2995,10 +2993,13 @@ class MuseumGame(commands.Cog):
       player[shard_k] = int(player.get(shard_k, 0)) + shard_earned
 
     drops = max(1, min(5, int(elapsed_hrs // 3) + 1)) + extra_frags
-    bond_fragment_chance = min(
-        0.10, max(0.0, float(team_buffs.get("bonus_fragment_chance", 0.0)))
+    # Bond and Armament Fragment bonuses have separate caps (10% + 8%).
+    # Preserve both budgets in the combined Expedition roll.
+    resonance_fragment_chance = min(
+        0.18,
+        max(0.0, float(team_buffs.get("bonus_fragment_chance", 0.0))),
     )
-    bond_bonus_fragment = int(random.random() < bond_fragment_chance)
+    bond_bonus_fragment = int(random.random() < resonance_fragment_chance)
     drops += bond_bonus_fragment
     found_lines = []
     unlocked_any = False
@@ -3027,7 +3028,11 @@ class MuseumGame(commands.Cog):
       auto_equip_logs = self._auto_equip_best_armaments(player)
 
     stone_msg = ""
-    if ev or random.random() < 0.40:
+    geode_drop_chance = min(
+        0.85,
+        max(0.0, 0.40 + float(team_buffs.get("geode_chance", 0.0))),
+    )
+    if ev or random.random() < geode_drop_chance:
       s_key = random.choices(
           ["rough", "astral", "primordial"],
           weights=[60, 30, 10] if ev else [75, 22, 3],
