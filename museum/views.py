@@ -3409,7 +3409,7 @@ class TeamView(discord.ui.View):
 
   def _refresh_player(self) -> dict:
     if hasattr(self.cog, "_load_saves") and hasattr(self.cog, "_get_player"):
-      data = self.cog._load_saves()
+      data = await asyncio.to_thread(self.cog._load_saves)
       self.player = self.cog._get_player(self.uid, data)
     return self.player
 
@@ -3635,7 +3635,7 @@ class TeamView(discord.ui.View):
       error = None
       # load -> validate -> mutate -> save under the player lock, after the defer.
       async with _player_lock(self.cog, self.uid):
-        data = self.cog._load_saves()
+        data = await asyncio.to_thread(self.cog._load_saves)
         player = self.cog._get_player(self.uid, data)
         cur_team = self._get_team_slots(player)
 
@@ -3726,7 +3726,7 @@ class TeamView(discord.ui.View):
         )
       error = None
       async with _player_lock(self.cog, self.uid):
-        data = self.cog._load_saves()
+        data = await asyncio.to_thread(self.cog._load_saves)
         player = self.cog._get_player(self.uid, data)
         cur_team = self._get_team_slots(player)
         member = self._get_slot_member(cur_team, self.selected_slot)
@@ -3825,7 +3825,7 @@ class TeamView(discord.ui.View):
         return
       await self._safe_defer(interaction)
       async with _player_lock(self.cog, self.uid):
-        data = self.cog._load_saves()
+        data = await asyncio.to_thread(self.cog._load_saves)
         player = self.cog._get_player(self.uid, data)
         player["team"] = []
         player["equipped_armaments"] = {}
@@ -3879,7 +3879,7 @@ class TeamView(discord.ui.View):
       logs = []
       error = None
       async with _player_lock(self.cog, self.uid):
-        data = self.cog._load_saves()
+        data = await asyncio.to_thread(self.cog._load_saves)
         player = self.cog._get_player(self.uid, data)
         if "auto_equip_best" not in player.get("owned_items", []):
           error = "You need to own Auto-Equip Best Armaments before enabling it."
