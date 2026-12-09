@@ -53,36 +53,6 @@ GUIDE_ROSTERS = {
     for game, raw in _ROSTER_TEXT.items()
 }
 
-_PROFILE_SLUG_OVERRIDES = {
-    ("HSR", "Dan Heng Imbibitor Lunae"): "dan-heng-imbibitor-lunae",
-    ("HSR", "Dan Heng Permansor Terrae"): "dan-heng-permansor-terrae",
-    ("HSR", "March 7th Evernight"): "march-7th-evernight",
-    ("HSR", "March 7th The Hunt"): "march-7th-the-hunt",
-    ("HSR", "Silver Wolf Lv 999"): "silver-wolf-999",
-    ("HSR", "Tingyun Fugue"): "tingyun-fugue",
-    ("HSR", "Topaz and Numby"): "topaz-and-numby",
-    ("GI", "Hu Tao"): "hu-tao",
-    ("GI", "Kaedehara Kazuha"): "kaedehara-kazuha",
-    ("GI", "Kamisato Ayaka"): "kamisato-ayaka",
-    ("GI", "Kamisato Ayato"): "kamisato-ayato",
-    ("GI", "Kuki Shinobu"): "kuki-shinobu",
-    ("GI", "Raiden Shogun"): "raiden-shogun",
-    ("GI", "Sangonomiya Kokomi"): "sangonomiya-kokomi",
-    ("GI", "Shikanoin Heizou"): "shikanoin-heizou",
-    ("GI", "Yumemizuki Mizuki"): "yumemizuki-mizuki",
-    ("WUWA", "The Shorekeeper"): "the-shorekeeper",
-    ("WUWA", "Xiangli Yao"): "xiangli-yao",
-    ("ZZZ", "Anby Soldier 0"): "anby-soldier-0",
-    ("ZZZ", "Billy Starlight"): "billy-starlight",
-    ("ZZZ", "Jane Doe"): "jane-doe",
-    ("ZZZ", "Orphie and Magus"): "orphie-and-magus",
-    ("AE", "Da Pan"): "da-pan",
-    ("AE", "Argent Flow"): "argent-flow",
-    ("AE", "Chen Qianyu"): "chen-qianyu",
-    ("AE", "Last Rite"): "last-rite",
-    ("AE", "Mi Fu"): "mi-fu",
-    ("AE", "Zhuang Fangyi"): "zhuang-fangyi",
-}
 
 _GAME_PREFIXES = {
     "hsr": "HSR", "star rail": "HSR",
@@ -107,10 +77,6 @@ def _key(value: str) -> str:
     value = "".join(ch for ch in value if not unicodedata.combining(ch))
     return re.sub(r"[^a-z0-9]", "", value.lower())
 
-def _slug(value: str) -> str:
-    value = unicodedata.normalize("NFKD", str(value or ""))
-    value = "".join(ch for ch in value if not unicodedata.combining(ch))
-    return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
 
 def get_game_source(game: str) -> dict | None:
     return GAME_GUIDE_SOURCES.get(str(game or "").upper())
@@ -167,8 +133,6 @@ def resolve_build_guide(query: str, preferred_game: str | None = None) -> dict |
         return None
 
     code, canonical_name = matches[0]
-    source = GAME_GUIDE_SOURCES[code]
-    profile_slug = _PROFILE_SLUG_OVERRIDES.get((code, canonical_name), _slug(canonical_name))
     return make_build_guide_lookup(canonical_name, code)
 
 
@@ -206,7 +170,7 @@ GAME_BUILD_SOURCES = {
         {"name": "Endfield Build", "domain": "enfieldbuild.com", "index_url": "https://www.enfieldbuild.com/builds"},
         {"name": "Endfield.gg", "domain": "endfield.gg", "index_url": "https://endfield.gg/builds/"},
         {"name": "Endfield Hub", "domain": "endfieldhub.org", "index_url": "https://endfieldhub.org/tools/operator-builds"},
-        {"name": "Prydwen", "domain": "prydwen.gg", "index_url": "https://www.prydwen.gg/arknights-endfield/characters"},
+        {"name": "EndfieldTools", "domain": "endfieldtools.dev", "index_url": "https://endfieldtools.dev/database/"},
     ],
 }
 
