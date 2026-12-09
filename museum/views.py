@@ -3799,6 +3799,20 @@ class TeamView(discord.ui.View):
         else 1.0
     )
 
+    embed = discord.Embed(
+        title=f"👥 {self.display_name}'s Active Team",
+        description=(
+            f"Editing Slot {self.selected_slot + 1} • "
+            f"Synergy: **×{total_synergy:.2f}**\n"
+            f"Auto-Equip Best: **{('ON' if self.cog._has_active_item(player, 'auto_equip_best') else 'OFF') if hasattr(self.cog, '_has_active_item') and 'auto_equip_best' in (player.get('owned_items') or []) else 'LOCKED'}**"
+            + (
+                f"\nArmament search: **{self.armament_search_query}**"
+                if self.armament_search_query else ""
+            )
+        ),
+        color=discord.Color.from_rgb(*_ui.SECONDARY),
+    )
+
     # Show the live Museum economy effects and any research-backed team
     # pairing so players can see why a particular lineup is rewarding.
     museum_bonus_lines = [
@@ -3830,19 +3844,6 @@ class TeamView(discord.ui.View):
         inline=True,
     )
 
-    embed = discord.Embed(
-        title=f"👥 {self.display_name}'s Active Team",
-        description=(
-            f"Editing Slot {self.selected_slot + 1} • "
-            f"Synergy: **×{total_synergy:.2f}**\n"
-            f"Auto-Equip Best: **{('ON' if self.cog._has_active_item(player, 'auto_equip_best') else 'OFF') if hasattr(self.cog, '_has_active_item') and 'auto_equip_best' in (player.get('owned_items') or []) else 'LOCKED'}**"
-            + (
-                f"\nArmament search: **{self.armament_search_query}**"
-                if self.armament_search_query else ""
-            )
-        ),
-        color=discord.Color.from_rgb(*_ui.SECONDARY),
-    )
 
     lineup_lines = []
     armament_lines = []
