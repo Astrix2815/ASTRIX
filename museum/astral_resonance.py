@@ -1186,12 +1186,16 @@ def recommend_from_inventory(
     for profile in CHARACTER_DIRECTORY.values():
         if not profile.get("weapon_class"):
             continue
-        if owned_characters is not None and _norm(profile["name"]) not in char_keys:
+        qualified_name = f"{profile['game']} {profile['name']}"
+        if owned_characters is not None and not (
+            _norm(profile["name"]) in char_keys
+            or _norm(qualified_name) in char_keys
+        ):
             continue
         candidates = [name for name in owned.values() if _norm(name) in WEAPON_DIRECTORY]
-        ranked_owned = rank_compatible_weapons(profile["name"], candidates)
+        ranked_owned = rank_compatible_weapons(qualified_name, candidates)
         best_owned = ranked_owned[0] if ranked_owned else None
-        best_catalog = rank_compatible_weapons(profile["name"])
+        best_catalog = rank_compatible_weapons(qualified_name)
         results.append({
             "name": profile["name"], "game": profile["game"],
             "weapon": best_owned["name"] if best_owned else None,
