@@ -452,9 +452,8 @@ class RosterPaginatorView(discord.ui.View):
     await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
   @discord.ui.button(
-      label="Prev",
+      label="Previous",
       style=discord.ButtonStyle.secondary,
-      emoji="◀️",
       custom_id="roster_prev",
   )
   async def on_prev(
@@ -469,7 +468,6 @@ class RosterPaginatorView(discord.ui.View):
   @discord.ui.button(
       label="Next",
       style=discord.ButtonStyle.secondary,
-      emoji="▶️",
       custom_id="roster_next",
   )
   async def on_next(
@@ -1111,6 +1109,10 @@ class HelpMenuView(discord.ui.View):
           item.disabled = self.mode == "home"
         elif item.custom_id == "astrix_help_build":
           item.disabled = self.mode == "build"
+        elif item.custom_id == "astrix_help_museum":
+          item.disabled = self.mode == "museum"
+        elif item.custom_id == "astrix_help_suggestions":
+          item.disabled = self.mode == "suggestions"
         elif item.custom_id == "astrix_help_feedback":
           item.disabled = self.mode != "suggestions"
 
@@ -1124,6 +1126,7 @@ class HelpMenuView(discord.ui.View):
 
   def build_embed(self) -> discord.Embed:
     if self.mode == "build":
+      # Build Image Archive is intentionally left as the existing image lookup UI.
       embed = discord.Embed(
           title="🔎 Character Build Image Archive",
           description="Browse the five game-specific image archives. These commands display your existing local character build artwork; they do not alter Museum collection or player saves.",
@@ -1132,11 +1135,11 @@ class HelpMenuView(discord.ui.View):
       embed.add_field(
           name="🎮 Character build image commands",
           value=(
-              "• a hsr <name> — Honkai: Star Rail\n"
-              "• a gi <name> — Genshin Impact\n"
-              "• a wuwa <name> — Wuthering Waves\n"
-              "• a zzz <name> — Zenless Zone Zero\n"
-              "• a ae <name> — Arknights: Endfield"
+              "`a hsr <name>` — Honkai: Star Rail\n"
+              "`a gi <name>` — Genshin Impact\n"
+              "`a wuwa <name>` — Wuthering Waves\n"
+              "`a zzz <name>` — Zenless Zone Zero\n"
+              "`a ae <name>` — Arknights: Endfield"
           ),
           inline=False,
       )
@@ -1147,90 +1150,108 @@ class HelpMenuView(discord.ui.View):
       )
       embed.set_footer(text="ASTRIX • Character Build Image Archive")
       return embed
+
     if self.mode == "museum":
       embed = discord.Embed(
-          title="🏛️ Multiverse Museum — Player Guide",
-          description="Your collection is the core of ASTRIX. Explore, excavate, restore entries, curate exhibits and strengthen your four-member team.",
-          color=discord.Color.from_rgb(194, 151, 65),
+          title="🏛️ Multiverse Museum | How to Play",
+          description=(
+              "Your collection is the heart of ASTRIX. Start as a Curator, explore the archive, "
+              "send expeditions, restore entries and build a team.\n\n"
+              "**Recommended loop**\n"
+              "`a start` → `a daily` → `a dig` → `a claim` → "
+              "`a unlock` → `a museum` → improve your team."
+          ),
+          color=discord.Color.from_rgb(155, 123, 255),
       )
       embed.add_field(
-          name="① Begin & daily progression",
+          name="01  /  Start & Daily Progress",
           value=(
-              "`a start` — Create your curator profile and claim the starter gift\n"
+              "`a start` — Create your Curator profile and claim the starter gift\n"
               "`a daily` — Claim daily Coins and maintain your streak\n"
               "`a q` / `a q claim` — Complete and claim daily quests\n"
-              "`a profile` — View your curator profile and progress"
+              "`a profile` — View your level, resources and collection stats"
           ),
           inline=False,
       )
       embed.add_field(
-          name="② Expeditions & restoration",
+          name="02  /  Explore the Collection",
+          value=(
+              "`a index` — Search and explore the Multiverse Codex\n"
+              "`a unlock` / `a inv` — Browse owned entries and fragments\n"
+              "`a progress` — Track unlocked, missing and restored entries\n"
+              "`a ach` / `a title` — View achievements and equip player titles"
+          ),
+          inline=False,
+      )
+      embed.add_field(
+          name="03  /  Expeditions & Restoration",
           value=(
               "`a dig` — Send your crew on an expedition\n"
-              "`a claim` — Collect expedition rewards\n"
-              "`a inv` / `a unlock` — Browse owned entries and fragments\n"
-              "`a index` — Explore the Museum archive\n"
-              "`a progress` — Track collection and restoration progress"
+              "`a claim` — Collect completed expedition rewards\n"
+              "Use fragments and restoration progress to expand your collection. "
+              "Check **Unlock** and **Progress** to see what you own and what remains."
           ),
           inline=False,
       )
       embed.add_field(
-          name="③ Museum & economy",
+          name="04  /  Museum & Economy",
           value=(
               "`a museum` — Curate exhibits and upgrade your Museum\n"
-              "`a shop` — Buy automation passes and toggle each pass ON/OFF\n"
-              "`a bal` — Check Coins and Astral Shards\n"
-              "`a pull` / `a crack` — Use the gacha and appraise Geodes"
+              "`a shop` — Purchase automation passes and toggle each pass ON/OFF\n"
+              "`a bal` — Check Coins, Astral Shards and Geodes\n"
+              "`a pull` / `a crack` — Summon entries and appraise Geodes"
           ),
           inline=False,
       )
       embed.add_field(
-          name="④ Team & Armaments",
+          name="05  /  Team, Armaments & Resonance",
           value=(
-              "`a team` — View your four-character team and Auto Equip Best\n"
+              "`a team` — View your four-member team and Auto Equip Best\n"
               "`a team set <slot> <character>` — Assign an unlocked character\n"
               "`a team equip <character> | <armament>` — Equip an owned Armament\n"
               "`a team unequip <character>` — Remove an equipped Armament\n"
-              "`a weapon <character>` — Inspect signature and alternative Armaments\n"
-              "`a synergy <character>` — View character and team Resonance links\n"
-              "`a build <character>` — View the source-linked weapon and equipment build\n"
+              "`a weapon <character>` — Compare Signature and alternative Armaments\n"
+              "`a synergy <character>` — Explore team synergy and Astral Bonds\n"
               "`a recommend` — Match owned Armaments to your restored characters"
           ),
           inline=False,
       )
       embed.add_field(
-          name="⑤ Events & achievements",
+          name="06  /  Events & Community",
           value=(
               "`a event` — Check active Museum events\n"
-              "`a ach` / `a title` — View achievements and equip titles\n"
-              "`a top` — View curator leaderboards\n"
-              "`a cooldowns` / `a vote` — Check cooldowns and vote rewards"
+              "`a top` — View Curator leaderboards\n"
+              "`a cooldowns` / `a vote` — Check cooldowns and vote rewards\n"
+              "Need a new feature or found a problem? Open **Suggestions** in this Help Center."
           ),
           inline=False,
       )
-      embed.set_footer(text="ASTRIX • Recommended loop: dig → claim → restore → curate → improve your team")
+      embed.set_footer(text="ASTRIX • Explore → Excavate → Restore → Curate → Strengthen")
       return embed
 
     if self.mode == "suggestions":
       embed = discord.Embed(
           title="💡 Suggestions & Feedback",
-          description="Share feature ideas, balance feedback, bug reports or interface improvements. Submissions are private and reviewed by the owner.",
-          color=discord.Color.from_rgb(74, 176, 132),
+          description=(
+              "Help shape the next version of ASTRIX. Send a clear idea, report a bug or "
+              "suggest an improvement. Your submission is private and reviewed by the owner."
+          ),
+          color=discord.Color.from_rgb(85, 200, 232),
       )
       embed.add_field(
           name="What can you send?",
           value=(
-              "✨ Feature Request — New Museum systems or quality-of-life ideas\n"
-              "⚖️ Balance Change — Economy, rates, rewards or progression\n"
-              "🐛 Bug Report — Something broken or behaving incorrectly\n"
-              "🎨 UI/UX — Layout, readability and interaction improvements\n"
-              "💬 Other — Anything else that could improve ASTRIX"
+              "✨ **Feature Request** — New Museum systems or quality-of-life ideas\n"
+              "⚖️ **Balance Change** — Economy, rates, rewards or progression\n"
+              "🐛 **Bug Report** — Something broken or behaving incorrectly\n"
+              "🎨 **UI/UX** — Layout, readability and interaction improvements\n"
+              "💬 **Other** — Anything else that could improve ASTRIX"
           ),
           inline=False,
       )
       embed.add_field(
           name="How it works",
-          value="Press Send Suggestion and include a clear title and details. Similar submissions are grouped for review.",
+          value="Press **Send Suggestion** and include a short title plus enough detail to reproduce or understand the idea. Similar submissions are grouped for review.",
           inline=False,
       )
       embed.set_footer(text="ASTRIX • Community feedback")
@@ -1238,25 +1259,29 @@ class HelpMenuView(discord.ui.View):
 
     embed = discord.Embed(
         title="✦ ASTRIX | Help Center",
-        description="A player guide for the Multiverse Museum: collect, restore, curate, build your team and progress. Choose a section below.",
-        color=discord.Color.from_rgb(105, 115, 220),
+        description=(
+            "Welcome to the **Multiverse Museum**. Choose a guide below to get started, "
+            "learn the collection loop or send feedback.\n\n"
+            "**New Curator?** Start with `a start`, then claim your daily reward with `a daily`."
+        ),
+        color=discord.Color.from_rgb(155, 123, 255),
     )
     embed.add_field(
-        name="🔎 Character Build Image Archive",
-        value="Open saved character build images and browse the five game-specific image folders.",
+        name="01  /  🔎 Character Build Image Archive",
+        value="Open saved character build artwork or browse the five game-specific image archives. This archive is separate from your Museum collection.",
         inline=False,
     )
     embed.add_field(
-        name="🏛️ Multiverse Museum",
-        value="Gameplay commands, collection, expeditions, exhibits, team management and progression.",
+        name="02  /  🏛️ Multiverse Museum Guide",
+        value="Everything about gameplay: daily progression, expeditions, restoration, collection, exhibits, economy, teams, Armaments and Resonance.",
         inline=False,
     )
     embed.add_field(
-        name="💡 Suggestions & Feedback",
-        value="Share ideas, report bugs and help improve ASTRIX.",
+        name="03  /  💡 Suggestions & Feedback",
+        value="Send feature requests, balance ideas, bug reports and interface improvements directly for review.",
         inline=False,
     )
-    embed.set_footer(text="ASTRIX • Use the buttons below to navigate")
+    embed.set_footer(text="ASTRIX • Choose a section with the buttons below")
     return embed
 
   @discord.ui.button(label="Build Image Archive", emoji="🔎", style=discord.ButtonStyle.primary, row=0, custom_id="astrix_help_build")

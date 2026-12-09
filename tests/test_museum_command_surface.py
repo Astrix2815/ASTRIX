@@ -36,9 +36,13 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
                                 f"{filename} still registers removed lookup command",
                             )
 
-    def test_help_center_is_museum_first(self):
+    def test_help_center_has_three_clear_sections_and_merged_museum_guide(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
-        self.assertIn("Multiverse Museum — Player Guide", source)
+        self.assertIn("Multiverse Museum | How to Play", source)
+        self.assertIn("Recommended loop", source)
+        self.assertIn("Explore the Collection", source)
+        self.assertIn("Expeditions & Restoration", source)
+        self.assertIn("Team, Armaments & Resonance", source)
         self.assertNotIn("Build Guide", source)
         self.assertIn("`a build", (ROOT / "museum" / "cog.py").read_text(encoding="utf-8"))
         resonance = (ROOT / "museum" / "resonance.py").read_text(encoding="utf-8")
@@ -46,8 +50,29 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         for command in ("hsr", "gi", "wuwa", "zzz", "ae"):
             self.assertIn(f'name="{command}"', source)
         self.assertIn("Build Image Archive", source)
+        self.assertIn("Suggestions & Feedback", source)
         self.assertIn('item.disabled = self.mode == "build"', source)
+        self.assertIn('item.disabled = self.mode == "museum"', source)
         self.assertIn("from discord import app_commands", source)
+        help_view = source.split("class HelpMenuView", 1)[1].split(
+            '@bot.hybrid_command(name="help"', 1
+        )[0]
+        self.assertNotIn("Owner Panel", help_view)
+
+    def test_hsr_roster_pagination_buttons_omit_problematic_arrow_emojis(self):
+        source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        roster = source.split("class RosterPaginatorView", 1)[1].split(
+            "async def _send_character_lookup", 1
+        )[0]
+        for custom_id, callback in (
+            ('custom_id="roster_prev"', "async def on_prev"),
+            ('custom_id="roster_next"', "async def on_next"),
+        ):
+            marker = roster.index(custom_id)
+            decorator_start = roster.rfind("@discord.ui.button", 0, marker)
+            callback_end = roster.index(callback, marker)
+            decorator = roster[decorator_start:callback_end]
+            self.assertNotIn("emoji=", decorator)
 
     def test_armament_recommendations_are_astrix_native_and_separate_from_source_builds(self):
         source = (ROOT / "museum" / "resonance.py").read_text(encoding="utf-8")
