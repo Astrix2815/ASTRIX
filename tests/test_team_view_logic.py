@@ -101,3 +101,43 @@ class TeamViewLogicTests(unittest.TestCase):
 
 if __name__ == "__main__":
   unittest.main()
+
+
+  def test_equipped_armament_grants_trait_driven_archaeology_rewards(self):
+    result = compute_team_loadout_buffs(
+        ["Silver Wolf Lv.999"],
+        {"Silver Wolf Lv.999": "Admin Overflow Override"},
+    )
+    slot = result["slots"][0]["loadout"]
+    self.assertTrue(slot["equipped"])
+    self.assertTrue(slot["archaeology_buff"])
+    self.assertFalse(slot["combat_effect"])
+    self.assertIn("geode_chance", result)
+    self.assertIn("armament_bonus", result)
+
+  def test_incompatible_armament_has_no_archaeology_reward(self):
+    result = compute_team_loadout_buffs(
+        ["Silver Wolf Lv.999"],
+        {"Silver Wolf Lv.999": "Aquila Favonia"},
+    )
+    slot = result["slots"][0]["loadout"]
+    self.assertEqual(slot["archaeology_buff"]["luck_mult"], 0.0)
+    self.assertEqual(slot["archaeology_buff"]["geode_chance"], 0.0)
+
+  def test_armament_rewards_obey_independent_team_caps(self):
+    result = compute_team_loadout_buffs(
+        ["Silver Wolf Lv.999", "Acheron", "Kafka", "Sampo"],
+        {
+          "Silver Wolf Lv.999": "Admin Overflow Override",
+          "Acheron": "Along the Passing Shore",
+          "Kafka": "Reforged Remembrance",
+          "Sampo": "Incessant Rain",
+        },
+    )
+    bonus = result["armament_bonus"]
+    self.assertLessEqual(bonus["coin_mult"], 0.12)
+    self.assertLessEqual(bonus["luck_mult"], 0.12)
+    self.assertLessEqual(bonus["synergy_flat"], 0.08)
+    self.assertLessEqual(bonus["geode_chance"], 0.08)
+    self.assertLessEqual(bonus["bonus_fragment_chance"], 0.08)
+    self.assertLessEqual(bonus["extra_drop"], 2)

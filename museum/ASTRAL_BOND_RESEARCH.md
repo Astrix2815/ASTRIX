@@ -59,3 +59,29 @@ Automated tests verify:
 - [Prydwen — HSR character guides](https://www.prydwen.gg/star-rail/characters), [KeqingMains](https://keqingmains.com/), [Prydwen — Wuthering Waves](https://www.prydwen.gg/wuthering-waves/characters), [Prydwen — Zenless Zone Zero](https://www.prydwen.gg/zenless/characters), [Endfield Hub](https://endfieldhub.org/tools/operator-builds) — role and combat-mechanic reference points for game-specific synergy research.
 
 **Important distinction:** the research references support the design framework and source-game mechanics. The 39 cross-franchise pairings themselves are original ASTRIX creative content, not official/canon relationships.
+
+
+## Equipped Armament Archaeology Resonance
+
+Equipped armaments now contribute a second, trait-driven reward layer to the
+current Museum loop. The existing compatibility/score layer remains intact;
+the new layer translates ASTRIX weapon tags into small rewards:
+
+- Debuff, defense-shred, reaction, mastery and precision traits improve Luck
+  and Geode discovery.
+- Energy, resource, uptime and tempo traits improve Coin yield and bonus
+  Fragment discovery.
+- Healing, shield, defense and sustain traits improve Geode and Fragment
+  discovery.
+- Team amplification, support, combo and follow-up traits improve Museum
+  Synergy and Coin yield.
+- Area, multi-wave, break, finisher and burst traits can grant a capped extra
+  expedition find.
+
+These are ASTRIX archaeology rewards, not source-game combat stats. A curated
+Signature or ASTRIX Primary Fit receives a modest resonance multiplier and
+retains its display Bond/Resonance EXP identity. Compatible alternatives and
+F2P choices still receive useful rewards according to their own tags and fit
+score. Incompatible or unverified weapons receive no archaeology reward.
+Armament rewards have independent team caps and are kept separate from
+character abilities, same-game Pair Synergies and cross-game Bonds.
