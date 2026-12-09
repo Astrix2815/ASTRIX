@@ -10,6 +10,8 @@ from museum.astral_resonance import (
     recommend_from_inventory,
     claim_signature_bond,
     active_character_bonds,
+    ASTRAL_CHARACTER_PROFILES,
+    PROFILE_NAME_ALIASES,
 )
 from museum.abilities import evaluate_slot_loadout
 
@@ -92,6 +94,15 @@ class AstralResonanceEngineTests(unittest.TestCase):
         self.assertEqual(result["special_bond"]["name"], "Perfect Synchronization")
         self.assertFalse(result["special_bond"]["combat_effect"])
         self.assertEqual(result["special_bond"]["resonance_exp"], 100)
+
+    def test_every_curated_signature_and_alternative_matches_character_weapon_family(self):
+        for slug, profile in ASTRAL_CHARACTER_PROFILES.items():
+            character = PROFILE_NAME_ALIASES.get(slug, slug)
+            items = [profile["signature"], *profile["alternatives"]]
+            for weapon in items:
+                with self.subTest(character=character, weapon=weapon):
+                    result = evaluate_weapon(character, weapon)
+                    self.assertTrue(result.get("compatible"), result)
 
     def test_endfield_laevatain_uses_sword_and_rejects_greatsword(self):
         profile = get_character_profile("AE Laevatain")
