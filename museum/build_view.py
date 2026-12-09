@@ -90,9 +90,6 @@ class BuildGuideView(discord.ui.LayoutView):
         children = [
             self._header(),
             discord.ui.Separator(),
-        ]
-        children.extend([
-            discord.ui.Separator(),
             self._text(
                 "## Recommended Build\n"
                 f"### {_clean(d.get('build_name') or d.get('build_path') or d.get('weapon_class'), 'Build profile pending')}\n"
@@ -460,13 +457,13 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
         game_label = self.GAME_LABELS.get(self.game_filter, self.game_filter)
         query_line = f"  ·  **SEARCH:** `{self.search_query[:60]}`" if self.search_query else ""
         summary = (
-            f"# ✦ ASTRIX // BUILD ARCHIVE\\n"
-            f"## Character Selection\\n"
-            f"`{game_label.upper()}`{query_line}\\n"
-            f"**{len(entries):,} CHARACTERS FOUND**  ·  PAGE **{self.page + 1}/{pages}**\\n"
-            f"━━━━━━━━━━━━━━━━━━━━\\n"
-            + "\\n".join(lines)
-            + "\\n\\n*Select a character below to open its four-part Build dossier.*"
+            f"# ✦ ASTRIX // BUILD ARCHIVE\n"
+            f"## Character Selection\n"
+            f"`{game_label.upper()}`{query_line}\n"
+            f"**{len(entries):,} CHARACTERS FOUND**  ·  PAGE **{self.page + 1}/{pages}**\n"
+            f"━━━━━━━━━━━━━━━━━━━━\n"
+            + "\n".join(lines)
+            + "\n\n*Select a character below to open its four-part Build dossier.*"
         )
         return discord.ui.Container(
             discord.ui.TextDisplay(summary),
@@ -498,8 +495,7 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
             placeholder="Filter characters by game...",
             min_values=1,
             max_values=1,
-            options=game_options,
-            row=0,
+            options=game_options
         )
 
         async def choose_game(interaction: discord.Interaction):
@@ -512,7 +508,7 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
             await interaction.response.edit_message(view=self)
 
         game_select.callback = choose_game
-        self.add_item(game_select)
+        self.add_item(discord.ui.ActionRow(game_select))
 
         if chunk:
             character_options = []
@@ -533,8 +529,7 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
                 placeholder="Select a character to open its Build Guide...",
                 min_values=1,
                 max_values=1,
-                options=character_options,
-                row=1,
+                options=character_options
             )
 
             async def choose_character(interaction: discord.Interaction):
@@ -572,25 +567,24 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
                 try:
                     await interaction.message.edit(
                         content=f"✦ Opened the Build Guide for **{profile.get('name')}**.",
-                        embed=None,
                         view=None,
                     )
                 except (discord.HTTPException, AttributeError):
                     pass
 
             character_select.callback = choose_character
-            self.add_item(character_select)
+            self.add_item(discord.ui.ActionRow(character_select))
 
         search_button = discord.ui.Button(
-            label="Search", emoji="🔎", style=discord.ButtonStyle.primary, row=2
+            label="Search", emoji="🔎", style=discord.ButtonStyle.primary
         )
         clear_button = discord.ui.Button(
             label="Clear Search", emoji="✖", style=discord.ButtonStyle.secondary,
-            row=2, disabled=not self.search_query,
+            disabled=not self.search_query,
         )
         previous = discord.ui.Button(
             label="Prev", emoji="◀", style=discord.ButtonStyle.secondary,
-            row=2, disabled=self.page <= 0,
+ disabled=self.page <= 0,
         )
         next_button = discord.ui.Button(
             label="Next", emoji="▶", style=discord.ButtonStyle.secondary,
@@ -620,5 +614,4 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
         clear_button.callback = clear_search
         previous.callback = lambda interaction: change_page(interaction, -1)
         next_button.callback = lambda interaction: change_page(interaction, 1)
-        for button in (search_button, clear_button, previous, next_button):
-            self.add_item(button)
+        self.add_item(discord.ui.ActionRow(search_button, clear_button, previous, next_button))
