@@ -196,12 +196,20 @@ def build_recommendation_embed(discord, query: str, pool: dict | None = None):
         signature = data.get("signature")
         if signature:
             embed.add_field(
-                name="✦ Signature Weapon",
+                name=(
+                    "✦ ASTRIX Signature · Auto-assigned"
+                    if data.get("signature_mode") == "astrix_generated"
+                    else "✦ ASTRIX Signature · Curated"
+                ),
                 value=(
                     f"**{signature['name']}** · **{signature['score']}/100**\n"
                     f"{signature['reason']}\n"
                     f"*{_score_breakdown(signature)}*\n"
-                    f"Special Bond: **{data.get('bond', 'Perfect Synchronization')}**"
+                    + (
+                        "ASTRIX family-fit assignment; not the source game's official Signature.\n"
+                        if data.get("signature_mode") == "astrix_generated" else ""
+                    )
+                    + f"Special Bond: **{data.get('bond', 'Perfect Synchronization')}**"
                 ),
                 inline=False,
             )
