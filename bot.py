@@ -218,8 +218,7 @@ SUPPORTED_EXTS = (".png", ".webp", ".jpg", ".jpeg")
 ROSTER_PER_PAGE = 35
 
 
-async def _is_bot_owner(user: discord.abc.User) -> bool:
-  return await bot.is_owner(user)
+
 
 
 def _normalize_key(text: str) -> str:
@@ -1031,10 +1030,10 @@ class HelpMenuView(discord.ui.View):
       embed.add_field(
           name="🎮 Character build image commands",
           value=(
-              "• a hsr <name> — Honkai: Star Rail\\n"
-              "• a gi <name> — Genshin Impact\\n"
-              "• a wuwa <name> — Wuthering Waves\\n"
-              "• a zzz <name> — Zenless Zone Zero\\n"
+              "• a hsr <name> — Honkai: Star Rail\n"
+              "• a gi <name> — Genshin Impact\n"
+              "• a wuwa <name> — Wuthering Waves\n"
+              "• a zzz <name> — Zenless Zone Zero\n"
               "• a ae <name> — Arknights: Endfield"
           ),
           inline=False,
