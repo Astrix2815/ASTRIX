@@ -2893,15 +2893,15 @@ class TeamView(discord.ui.View):
       if not await self._check_owner(interaction):
         return
       msg = (
-          "**Team Quick Guide**\\n"
-          "1. Use **dropdown 1** to choose a team slot (Slot 1–4).\\n"
-          "2. Use **dropdown 2** to equip a character you have restored.\\n"
+          "**Team Quick Guide**\n"
+          "1. Use **dropdown 1** to choose a team slot (Slot 1–4).\n"
+          "2. Use **dropdown 2** to equip a character you have restored.\n"
           "3. Use **dropdown 3** to equip one of your restored Armaments to "
-          "that character. Only Armaments you own appear in this list.\\n"
+          "that character. Only Armaments you own appear in this list.\n"
           "4. To remove an equipped Armament, choose **[Unequip Armament]** "
-          "in dropdown 3. Add a character to the slot first.\\n"
+          "in dropdown 3. Add a character to the slot first.\n"
           "• **Clear Team** removes all characters and their equipped "
-          "Armaments. **Refresh** reloads your saved team.\\n"
+          "Armaments. **Refresh** reloads your saved team.\n"
           "• CLI shortcuts: `a team set <slot> <character>` • `a team clear`."
       )
       if interaction.response.is_done():
