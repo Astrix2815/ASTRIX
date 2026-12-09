@@ -284,7 +284,6 @@ class RosterPaginatorView(discord.ui.View):
   @discord.ui.button(
       label="Prev",
       style=discord.ButtonStyle.secondary,
-      emoji="◀️",
       custom_id="roster_prev",
   )
   async def on_prev(
@@ -299,7 +298,6 @@ class RosterPaginatorView(discord.ui.View):
   @discord.ui.button(
       label="Next",
       style=discord.ButtonStyle.secondary,
-      emoji="▶️",
       custom_id="roster_next",
   )
   async def on_next(
