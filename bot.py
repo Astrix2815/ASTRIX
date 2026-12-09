@@ -1339,7 +1339,7 @@ class HelpMenuView(discord.ui.View):
           embed=hub.build_home_embed(player), view=hub,
           ephemeral=True, wait=True,
       )
-    except (discord.NotFound, discord.InteractionsNotFound):
+    except discord.NotFound:
       # The user may have clicked an old message after its interaction token
       # expired. Do not attempt a second response with the same expired token.
       print("[ASTRIX] Interactive Hub click arrived after its interaction expired.")
