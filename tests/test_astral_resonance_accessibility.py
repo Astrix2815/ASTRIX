@@ -2,7 +2,7 @@ import pathlib
 import unittest
 
 from museum.buff_research import get_active_cross_game_bonds
-from museum.abilities import compute_team_loadout_buffs
+from museum.abilities import compute_team_loadout_buffs, evaluate_slot_loadout
 
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -18,6 +18,14 @@ class AstralResonanceAccessibilityTests(unittest.TestCase):
         for bond in get_active_cross_game_bonds(["kafka", "burnice"]):
             self.assertEqual(bond["effect_type"], "collection_visual")
             self.assertIn("visual", bond["effect_type"])
+
+    def test_signature_equipment_activates_perfect_synchronization(self):
+        result = evaluate_slot_loadout("acheron", "Along the Passing Shore")
+        self.assertEqual(
+            result["special_bond"]["name"],
+            "Perfect Synchronization",
+        )
+        self.assertEqual(result["special_bond"]["effect_type"], "collection_visual")
 
     def test_team_calculation_exposes_cross_game_bond_metadata(self):
         result = compute_team_loadout_buffs(["acheron", "raiden"], {})
