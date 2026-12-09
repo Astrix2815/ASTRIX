@@ -30,6 +30,7 @@ For lore-aware relationship research, Star Rail Ties is a useful unofficial inde
 - **Gameplay synergies stay separate:** the source-backed `PAIR_SYNERGIES` table is the only layer that adds team buffs. Its small ASTRIX reward values are balance decisions, not copied source-game stats, and are capped independently.
 - **Dynamic discoveries:** compatible shared mechanics may still reveal additional collection-only Bonds for curated character profiles. These are labelled as discovered and remain separate from the 39-entry fixed catalog.
 - **Future game support:** add a game's canonical roster first, then add explicitly reviewed Bond entries using its normalized character names and game code. The matching logic does not assume a fixed list of franchises.
+- **Alias compatibility:** legacy shorthand names are normalized to canonical roster identities so existing saved teams and command inputs keep activating the same Bonds.
 
 ## Bond catalog themes
 
