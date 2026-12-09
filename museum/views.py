@@ -3409,7 +3409,7 @@ class TeamView(discord.ui.View):
 
   def _refresh_player(self) -> dict:
     if hasattr(self.cog, "_load_saves") and hasattr(self.cog, "_get_player"):
-      data = await asyncio.to_thread(self.cog._load_saves)
+      data = self.cog._load_saves()
       self.player = self.cog._get_player(self.uid, data)
     return self.player
 
