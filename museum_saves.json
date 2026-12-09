@@ -1470,7 +1470,9 @@
       "gacha_pulls": 0,
       "pity_epic": 0
     },
-    "equipped_armaments": {},
+    "equipped_armaments": {
+      "Silver Wolf Lv.999": "Silver Wolf LV.999 - Welcome to the Cosmic City"
+    },
     "astral_shards": 9999407,
     "daily_quests": {
       "date": "2026-12-09",
