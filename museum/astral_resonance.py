@@ -1205,6 +1205,20 @@ def active_character_bonds(character: str) -> list[dict]:
     return bonds
 
 
+def claim_signature_bond(player: dict, character: str, weapon: str) -> dict:
+    """Grant one collection Resonance EXP reward per unique character/signature."""
+    if not isinstance(player, dict):
+        return {"awarded": False, "amount": 0, "total": 0}
+    bonds = player.setdefault("resonance_bonds", [])
+    key = f"{_norm(character)}:{_norm(weapon)}"
+    current = int(player.get("resonance_exp") or 0)
+    if key in bonds:
+        return {"awarded": False, "amount": 0, "total": current}
+    bonds.append(key)
+    player["resonance_exp"] = current + 100
+    return {"awarded": True, "amount": 100, "total": current + 100}
+
+
 def get_directory_stats() -> dict:
     games = {}
     for item in CHARACTER_DIRECTORY.values():
