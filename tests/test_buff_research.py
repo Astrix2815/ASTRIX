@@ -75,6 +75,44 @@ class MuseumResearchBuffTests(unittest.TestCase):
             for member, game in zip(bond["members"], bond["games"]):
                 self.assertIn(member, roster_keys[game], bond["id"])
 
+    def test_active_multiverse_bonds_gain_archaeology_only_rewards(self):
+        bonds = get_active_cross_game_bonds(["Hook", "Klee"])
+        bond = next(item for item in bonds if item["name"] == "Tiny Demolition Committee")
+        self.assertEqual(bond["reward_type"], "archaeology")
+        self.assertEqual(bond["effect_type"], "collection_visual")
+        self.assertFalse(bond["combat_effect"])
+        self.assertGreater(bond["archaeology_buff"].get("luck_mult", 0), 0)
+        self.assertGreater(bond["archaeology_buff"].get("coin_mult", 0), 0)
+
+    def test_archaeology_bond_bonuses_flow_into_expedition_team_buffs(self):
+        result = compute_team_loadout_buffs(["Hook", "Klee"], {})
+        self.assertGreater(result["luck_mult"], 0)
+        self.assertGreater(result["coin_mult"], 0)
+        self.assertGreater(result["bond_bonus"]["luck_mult"], 0)
+        self.assertGreater(result["bond_bonus"]["coin_mult"], 0)
+        self.assertTrue(
+            any(
+                bond["name"] == "Tiny Demolition Committee"
+                for bond in result["cross_game_bonds"]
+            )
+        )
+        self.assertFalse(
+            next(
+                bond for bond in result["cross_game_bonds"]
+                if bond["name"] == "Tiny Demolition Committee"
+            )["combat_effect"]
+        )
+
+    def test_archaeology_bond_effects_are_capped_independently(self):
+        result = compute_team_loadout_buffs(
+            ["Hook", "Klee", "Asta", "Dori"], {}
+        )
+        self.assertLessEqual(result["bond_bonus"]["coin_mult"], 0.10)
+        self.assertLessEqual(result["bond_bonus"]["luck_mult"], 0.12)
+        self.assertLessEqual(result["bond_bonus"]["geode_chance"], 0.10)
+        self.assertLessEqual(result["bond_bonus"]["bonus_fragment_chance"], 0.10)
+        self.assertLessEqual(result["bond_bonus"]["synergy_flat"], 0.10)
+
     def test_playful_bonds_are_labelled_and_visible_from_character_lookup(self):
         playful = next(
             bond for bond in CROSS_GAME_BONDS
