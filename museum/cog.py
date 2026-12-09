@@ -3890,7 +3890,7 @@ class MuseumGame(commands.Cog):
   @commands.hybrid_command(
       name="synergy",
       aliases=["resonance"],
-      description="Inspect a character's weapon and Curio synergy",
+      description="Inspect Signature Bonds, Cross-Game discoveries and ASTRIX team synergy",
   )
   async def synergy_cmd(self, ctx: commands.Context, *, character: str = ""):
     if not character.strip():
