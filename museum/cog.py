@@ -3802,18 +3802,27 @@ class MuseumGame(commands.Cog):
       )
     lines = []
     for item in matches[:20]:
-      if item["has_signature"]:
-        status = f"✦ Signature owned: **{item['signature']}**"
+      if item.get("missing"):
+        status = (
+            f"⚠️ No owned **{item['weapon_class']}** weapon"
+            + (f" · next ASTRIX pick: **{item['suggested_next']}**" if item.get("suggested_next") else "")
+        )
       else:
-        status = "◈ Alternative owned: " + ", ".join(f"**{x}**" for x in item["owned_alternatives"])
-      lines.append(f"**{item['name']}** · {item['game']}\n{status}")
+        status = (
+            f"✦ **{item['weapon']}** · **{item['score']}/100** "
+            f"· {item['tier']}"
+        )
+      lines.append(f"**{item['name']}** · {item['game']}\\n{status}")
     embed = discord.Embed(
         title="✧ Your Armament Resonance",
-        description="Characters whose recommended armaments are already in your collection.",
+        description=(
+            "ASTRIX matched your owned characters with weapons in your Inventory. "
+            "Wrong weapon families are excluded; missing matches are shown separately."
+        ),
         color=discord.Color.from_rgb(85, 200, 232),
     )
-    embed.description += "\n\n" + "\n\n".join(lines)
-    embed.set_footer(text="A signature match marks a Special Bond candidate; it does not change combat stats.")
+    embed.description += "\\n\\n" + "\\n\\n".join(lines)
+    embed.set_footer(text="ASTRIX fit score · Signature is optional; compatible alternatives remain valid.")
     await ctx.send(embed=embed)
 
 
