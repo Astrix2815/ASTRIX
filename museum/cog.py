@@ -1896,6 +1896,7 @@ class MuseumGame(commands.Cog):
     player["achievements"] = [a["id"] for a in ACHIEVEMENTS]
     player["equipped_title"] = "Mythic Chosen"
     player["stones"] = {"rough": 50, "astral": 50, "primordial": 50}
+    self._auto_equip_best_armaments(player)
 
     max_slots = player["museum_lv"] + 2
     pool = self.artifact_pool
