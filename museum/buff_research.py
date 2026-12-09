@@ -188,3 +188,46 @@ def get_active_pair_synergies(team_keys: list[str]) -> list[dict]:
         for rule in PAIR_SYNERGIES
         if set(rule["members"]).issubset(present)
     ]
+
+
+# ASTRIX-only Cross-Game Bonds. These are collection/display discoveries, not
+# claims that the source games share a canon team or combat interaction.
+# No combat/economy buff is granted: the reward is a named visual Bond.
+CROSS_GAME_BONDS = (
+    {
+        "id": "cross_stormbound_blades",
+        "name": "Stormbound Blades",
+        "members": ("acheron", "raiden"),
+        "games": ("HSR", "GI"),
+        "shared_theme": "Lightning-aligned sword users with burst-focused combat identities.",
+        "special_effect": "A violet storm arc links the two character frames.",
+        "effect_type": "collection_visual",
+    },
+    {
+        "id": "cross_eternal_aftershock",
+        "name": "Eternal Aftershock",
+        "members": ("kafka", "burnice"),
+        "games": ("HSR", "ZZZ"),
+        "shared_theme": "Damage-over-time and persistent off-field pressure.",
+        "special_effect": "A pulsing ember-and-static trail appears between the frames.",
+        "effect_type": "collection_visual",
+    },
+    {
+        "id": "cross_unbroken_aegis",
+        "name": "Unbroken Aegis",
+        "members": ("aventurine", "zhongli"),
+        "games": ("HSR", "GI"),
+        "shared_theme": "Team protection through durable shield-based support.",
+        "special_effect": "A layered golden barrier frames the pair.",
+        "effect_type": "collection_visual",
+    },
+)
+
+
+def get_active_cross_game_bonds(team_keys: list[str]) -> list[dict]:
+    """Return ASTRIX fan-made collection bonds for cross-game team members."""
+    present = set(team_keys or ())
+    return [
+        bond for bond in CROSS_GAME_BONDS
+        if set(bond["members"]).issubset(present)
+    ]
