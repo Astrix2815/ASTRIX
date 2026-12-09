@@ -218,9 +218,9 @@ def get_active_pair_synergies(team_keys: list[str]) -> list[dict]:
     ]
 
 
-# ASTRIX-only Cross-Game Bonds. These are collection/display discoveries, not
-# claims that the source games share a canon team or combat interaction.
-# No combat/economy buff is granted: the reward is a named visual Bond.
+# ASTRIX-only Cross-Game Bonds. These are Museum discoveries, not claims that
+# the source games share a canon team or combat interaction. Active Bonds grant
+# small, capped archaeology/economy perks; they never grant combat stats.
 CROSS_GAME_BONDS = (
     {
         "id": "cross_stormbound_blades",
@@ -292,6 +292,7 @@ CROSS_GAME_BONDS = (
 # canon factions, worlds or even serious relationships: shared combat motifs,
 # professions, visual motifs and light-hearted parallels are all valid.
 # They are explicitly Museum discoveries, never claims of canon interaction.
+# Their archaeology perks are derived from the shared theme and capped centrally.
 def _cross_game_bond(bond_id, name, members, games, shared_theme, special_effect, style="serious"):
     return {
         "id": bond_id,
@@ -425,8 +426,9 @@ def _with_archaeology_effects(bonds: list[dict]) -> list[dict]:
 def get_active_cross_game_bonds(team_keys: list[str]) -> list[dict]:
     """Return active cross-game Bonds with collection and archaeology effects.
 
-    Bonds are ASTRIX-original Museum discoveries. Their small perks affect only
-    excavation rewards; they never grant combat stats or claim source-game canon.
+    Bonds are ASTRIX-original Museum discoveries. Their small, capped perks feed
+    expedition luck, Coins, Geode chances, bonus Fragments and Museum Synergy.
+    They never grant combat stats or claim source-game canon.
     """
     present = {
         BOND_MEMBER_ALIASES.get(_norm_key(key), _norm_key(key))
