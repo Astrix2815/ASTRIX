@@ -585,6 +585,116 @@ def get_character_profile(query: str) -> dict | None:
 
 
 
+# HSR character Path is the Light Cone compatibility lock. The index below
+# was checked against a current character-path reference; unresolved variants
+# deliberately remain blocked until their Path is confirmed.
+HSR_WEAPON_CLASS_INDEX = {
+    "Acheron": "Nihility", "Aglaea": "Remembrance", "Aha": "Elation",
+    "Anaxa": "Erudition", "Archer": "Hunt", "Argenti": "Erudition",
+    "Arlan": "Destruction", "Ashveil": "Hunt", "Asta": "Harmony",
+    "Aventurine": "Preservation", "Aventurine Waveflair": "Elation",
+    "Bailu": "Abundance", "Black Swan": "Nihility", "Blade": "Destruction",
+    "Boothill": "Hunt", "Bronya": "Harmony", "Castorice": "Remembrance",
+    "Cerydra": "Harmony", "Cipher": "Nihility", "Clara": "Destruction",
+    "Cyrene": "Remembrance", "Dan Heng": "Hunt",
+    "Dan Heng Imbibitor Lunae": "Destruction",
+    "Dan Heng Permansor Terrae": "Preservation", "Dr Ratio": "Hunt",
+    "Evanescia": "Elation", "Feixiao": "Hunt", "Firefly": "Destruction",
+    "Fu Xuan": "Preservation", "Gallagher": "Abundance",
+    "Gepard": "Preservation", "Gilgamesh": "Destruction",
+    "Guinaifen": "Nihility", "Hanya": "Harmony", "Herta": "Erudition",
+    "Himeko": "Erudition", "Himeko Nova": "Erudition", "Hook": "Destruction",
+    "Huohuo": "Abundance", "Hyacine": "Remembrance", "Hysilens": "Nihility",
+    "Jade": "Erudition", "Jiaoqiu": "Nihility", "Jing Yuan": "Erudition",
+    "Jingliu": "Destruction", "Kafka": "Nihility", "Lingsha": "Abundance",
+    "Luka": "Nihility", "Luocha": "Abundance", "Lynx": "Abundance",
+    "March 7th": "Preservation", "March 7th The Hunt": "Hunt",
+    "Misha": "Destruction", "Mortenax Blade": "Nihility", "Moze": "Hunt",
+    "Mydei": "Destruction", "Natasha": "Abundance", "Pearl": "Elation",
+    "Pela": "Nihility", "Phainon": "Destruction", "Qingque": "Erudition",
+    "Rappa": "Erudition", "Rin Tohsaka": "Erudition", "Robin": "Harmony",
+    "Robin Summeretto": "Remembrance", "Ruan Mei": "Harmony",
+    "Saber": "Destruction", "Sampo": "Nihility", "Seele": "Hunt",
+    "Serval": "Erudition", "Silver Wolf": "Nihility",
+    "Silver Wolf Lv 999": "Elation", "Sparkle": "Harmony",
+    "Sparxie": "Elation", "Sunday": "Harmony", "Sushang": "Hunt",
+    "The Dahlia": "Nihility", "The Herta": "Erudition",
+    "Tingyun": "Harmony", "Tingyun Fugue": "Nihility",
+    "Topaz and Numby": "Hunt", "Trailblazer Destruction": "Destruction",
+    "Trailblazer Elation": "Elation", "Trailblazer Harmony": "Harmony",
+    "Trailblazer Preservation": "Preservation",
+    "Trailblazer Remembrance": "Remembrance", "Tribbie": "Harmony",
+    "Welt": "Nihility", "Xueyi": "Destruction", "Yanqing": "Hunt",
+    "Yao Guang": "Elation", "Yukong": "Harmony", "Yunli": "Destruction",
+}
+HSR_CLASS_DEFAULTS = {
+    "Destruction": ("Carry", ("burst", "single_target", "aoe"), ("Burst Output", "Critical", "Uptime")),
+    "Hunt": ("Precision Carry", ("single_target", "crit", "finisher"), ("Critical", "Single-Target Output", "Speed")),
+    "Erudition": ("Area Carry", ("aoe", "multi_target", "ultimate"), ("Area Output", "Critical", "Energy")),
+    "Harmony": ("Team Support", ("team_amp", "tempo", "energy"), ("Team Amplification", "Energy", "Uptime")),
+    "Nihility": ("Debuff Specialist", ("debuff", "dot", "team_amp"), ("Debuff Uptime", "Effect Hit", "Energy")),
+    "Preservation": ("Defensive Support", ("shield", "defense", "team_sustain"), ("Shield Strength", "Defense", "Uptime")),
+    "Abundance": ("Healing Support", ("healing", "hp", "team_sustain"), ("Healing Output", "HP", "Energy")),
+    "Remembrance": ("Summon Specialist", ("summon", "team_amp", "burst"), ("Summon Output", "Energy", "Uptime")),
+    "Elation": ("Combo Specialist", ("elation", "combo", "team_trigger"), ("Elation Output", "Combo Frequency", "Team Trigger Rate")),
+}
+for _item in CHARACTER_DIRECTORY.values():
+    if _item["game"] == "HSR" and _item["name"] in HSR_WEAPON_CLASS_INDEX:
+        _family = HSR_WEAPON_CLASS_INDEX[_item["name"]]
+        _role, _focus, _priority = HSR_CLASS_DEFAULTS[_family]
+        _item["weapon_class"] = _family
+        if _item.get("status") != "astrix_curated":
+            _item.update({
+                "role": _role, "focus": _focus, "stat_priority": _priority,
+                "status": "weapon_family_verified",
+            })
+
+# Item metadata is ASTRIX-owned. Profiles authored above seed Signature and
+# Alternative identities; additional HSR items broaden the legal class pools.
+WEAPON_DIRECTORY = {}
+for _char in ASTRAL_CHARACTER_PROFILES.values():
+    _items = [(_char["signature"], "signature")]
+    _items.extend((name, "alternative") for name in _char["alternatives"])
+    for _name, _kind in _items:
+        _key = _norm(_name)
+        if _key:
+            WEAPON_DIRECTORY.setdefault(_key, {
+                "name": _name, "game": _char["game"],
+                "weapon_class": _char["weapon_class"], "kind": _kind,
+                "tags": tuple(_char["focus"]), "role": _char["role"],
+            })
+
+_EXTRA_HSR_WEAPONS = {
+    "Abundance": ("Echoes of the Coffin", "Night of Fright", "Shared Feeling",
+                  "Quid Pro Quo", "What Is Real?"),
+    "Preservation": ("Moment of Victory", "Day One of My New Life",
+                     "Texture of Memories", "Landau's Choice", "Concert for Two"),
+    "Harmony": ("Dance! Dance! Dance!", "Memories of the Past",
+                "Meshing Cogs", "Past and Future", "Carve the Moon, Weave the Clouds"),
+    "Hunt": ("Cruising in the Stellar Sea", "Swordplay", "In the Night",
+             "Sleep Like the Dead", "Only Silence Remains"),
+    "Erudition": ("Eternal Calculus", "Today Is Another Peaceful Day",
+                  "Before Dawn", "Night on the Milky Way", "Geniuses' Repose"),
+    "Nihility": ("Eyes of the Prey", "Before the Tutorial Mission Starts",
+                 "Resolution Shines As Pearls of Sweat", "Good Night and Sleep Well",
+                 "Incessant Rain"),
+    "Destruction": ("On the Fall of an Aeon", "A Secret Vow",
+                    "The Unreachable Side", "Flame of Blood, Blaze My Path",
+                    "The Moles Welcome You"),
+    "Remembrance": ("Memory's Curtain Never Falls", "Victory In a Blink",
+                    "Time Woven Into Gold", "Make Farewells More Beautiful"),
+    "Elation": ("Mushy Shroomy's Adventures", 'Upon the First Echo of "Aha"',
+                "Elation Brimming With Blessings", "Today's Good Luck"),
+}
+for _family, _names in _EXTRA_HSR_WEAPONS.items():
+    for _name in _names:
+        WEAPON_DIRECTORY.setdefault(_norm(_name), {
+            "name": _name, "game": "HSR", "weapon_class": _family,
+            "kind": "compatible", "tags": tuple(HSR_CLASS_DEFAULTS[_family][1]),
+            "role": HSR_CLASS_DEFAULTS[_family][0],
+        })
+
+
 def _score_candidate(profile: dict, weapon: dict) -> dict:
     # Scores are intentionally ASTRIX-specific. Signature gets a modest
     # identity/fit edge, not an automatic 100 or mandatory status.
