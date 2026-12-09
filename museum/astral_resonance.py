@@ -491,10 +491,11 @@ ASTRAL_CHARACTER_PROFILES = {
 }
 
 PROFILE_NAME_ALIASES = {
-    "aha": "Aeon Aha",
-    "miyabi": "Hoshimi Miyabi",
+    "aha": "Aha",
+    "miyabi": "Miyabi",
     "shorekeeper": "The Shorekeeper",
-    "ellen": "Ellen Joe",
+    "ellen": "Ellen",
+    "fugue": "Tingyun Fugue",
     "astra": "Astra Yao",
     "raiden": "Raiden Shogun",
     "danhengil": "Dan Heng Imbibitor Lunae",
@@ -518,14 +519,17 @@ def _slug(value: str) -> str:
 CHARACTER_DIRECTORY = {}
 for _game, _names in GUIDE_ROSTERS.items():
     for _name in _names:
-        CHARACTER_DIRECTORY[_slug(_name)] = {
-            "slug": _slug(_name), "name": _name, "game": _game,
+        _slug_name = _slug(_name)
+        CHARACTER_DIRECTORY[f"{_game}:{_slug_name}"] = {
+            "slug": _slug_name, "name": _name, "game": _game,
             "weapon_class": None, "status": "weapon_family_pending",
         }
 for _slug_key, _profile in ASTRAL_CHARACTER_PROFILES.items():
     _profile = deepcopy(_profile)
     _canonical_name = PROFILE_NAME_ALIASES.get(_slug_key, _slug_key)
     _canonical_slug = _slug(_canonical_name)
+    _game = _profile["game"]
+    _directory_key = f"{_game}:{_canonical_slug}"
     _profile["slug"] = _canonical_slug
     _profile["status"] = "astrix_curated"
     _profile["sources"] = {
@@ -534,49 +538,51 @@ for _slug_key, _profile in ASTRAL_CHARACTER_PROFILES.items():
         "WUWA": "https://www.prydwen.gg/wuthering-waves/characters",
         "ZZZ": "https://www.prydwen.gg/zenless/characters",
         "AE": "https://www.enfieldbuild.com/builds",
-    }.get(_profile["game"])
-    CHARACTER_DIRECTORY[_canonical_slug] = {
-        **CHARACTER_DIRECTORY.get(_canonical_slug, {
-            "slug": _canonical_slug, "name": _canonical_name, "game": _profile["game"]
-        }),
-        **_profile,
-    }
+    }.get(_game)
+    _base = CHARACTER_DIRECTORY.get(_directory_key, {
+        "slug": _canonical_slug, "name": _canonical_name, "game": _game
+    })
+    CHARACTER_DIRECTORY[_directory_key] = {**_base, **_profile}
 
-# Each candidate is an ASTRIX-native item profile. It is not a source-game
-# damage ranking. Item types are inherited only from a verified compatible
-# character profile above; this keeps the initial catalog conservative.
-WEAPON_DIRECTORY = {}
-for _char in ASTRAL_CHARACTER_PROFILES.values():
-    _items = [( _char["signature"], "signature")]
-    _items.extend((name, "alternative") for name in _char["alternatives"])
-    for _name, _kind in _items:
-        _key = _norm(_name)
-        if not _key:
-            continue
-        WEAPON_DIRECTORY.setdefault(_key, {
-            "name": _name,
-            "game": _char["game"],
-            "weapon_class": _char["weapon_class"],
-            "kind": _kind,
-            "tags": tuple(_char["focus"]),
-            "role": _char["role"],
-        })
 
 def get_character_profile(query: str) -> dict | None:
-    key = _norm(query)
-    if not key:
+    raw = str(query or "").strip()
+    if not raw:
         return None
-    key = _norm(PROFILE_NAME_ALIASES.get(key, query))
-    exact = CHARACTER_DIRECTORY.get(key)
-    if exact:
-        return deepcopy(exact)
+    game = None
+    lowered = raw.lower()
+    prefixes = {
+        "hsr": "HSR", "star rail": "HSR", "gi": "GI",
+        "genshin": "GI", "genshin impact": "GI",
+        "wuwa": "WUWA", "wuthering waves": "WUWA",
+        "zzz": "ZZZ", "zenless": "ZZZ", "zenless zone zero": "ZZZ",
+        "ae": "AE", "endfield": "AE", "arknights endfield": "AE",
+    }
+    for prefix, code in sorted(prefixes.items(), key=lambda item: len(item[0]), reverse=True):
+        if lowered.startswith(prefix + " "):
+            game = code
+            raw = raw[len(prefix):].strip()
+            break
+    key = _norm(raw)
+    alias_name = PROFILE_NAME_ALIASES.get(key)
+    if alias_name:
+        key = _norm(alias_name)
     matches = [
-        value for value in CHARACTER_DIRECTORY.values()
-        if key in _norm(value["name"]) or _norm(value["name"]) in key
+        item for item in CHARACTER_DIRECTORY.values()
+        if (not game or item["game"] == game)
+        and _norm(item["name"]) == key
     ]
-    if len(matches) == 1:
-        return deepcopy(matches[0])
-    return None
+    if not matches:
+        matches = [
+            item for item in CHARACTER_DIRECTORY.values()
+            if (not game or item["game"] == game)
+            and key
+            and (key in _norm(item["name"]) or _norm(item["name"]) in key)
+        ]
+    if len(matches) != 1:
+        return None
+    return deepcopy(matches[0])
+
 
 
 def _score_candidate(profile: dict, weapon: dict) -> dict:
