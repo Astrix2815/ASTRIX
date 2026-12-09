@@ -143,25 +143,32 @@ def resolve_build_guide(query: str, preferred_game: str | None = None) -> dict |
 GAME_BUILD_SOURCES = {
     "HSR": [
         {"name": "Prydwen", "domain": "prydwen.gg", "index_url": "https://www.prydwen.gg/star-rail/characters"},
+        {"name": "HSR Build", "domain": "hsr-build.com", "index_url": "https://www.hsr-build.com/builds"},
+        {"name": "GachaFans", "domain": "gachafans.com/hsr", "index_url": "https://gachafans.com/hsr/builds"},
         {"name": "KQM Star Rail", "domain": "hsr.keqingmains.com", "index_url": "https://hsr.keqingmains.com/"},
-        {"name": "HSR Build", "domain": "hsr-build.com", "index_url": "https://hsr-build.com/"},
         {"name": "StarRailPedia", "domain": "starrailpedia.com", "index_url": "https://starrailpedia.com/en/guides/"},
         {"name": "HSR Atlas", "domain": "hsratlas.com", "index_url": "https://hsratlas.com/data"},
     ],
     "GI": [
         {"name": "KeqingMains", "domain": "keqingmains.com", "index_url": "https://keqingmains.com/"},
-        {"name": "Prydwen", "domain": "prydwen.gg", "index_url": "https://www.prydwen.gg/genshin-impact/characters"},
         {"name": "Genshin Build", "domain": "genshin-build.com", "index_url": "https://genshin-build.com/"},
+        {"name": "Genshin.Build", "domain": "genshin.build", "index_url": "https://genshin.build/"},
+        {"name": "GachaFans", "domain": "gachafans.com/genshin", "index_url": "https://gachafans.com/genshin/builds"},
+        {"name": "Prydwen", "domain": "prydwen.gg", "index_url": "https://www.prydwen.gg/genshin-impact/characters"},
         {"name": "GenshinDB", "domain": "genshindb.com", "index_url": "https://genshindb.com/"},
         {"name": "Genshin.gg", "domain": "genshin.gg", "index_url": "https://genshin.gg/"},
     ],
     "WUWA": [
+        {"name": "WuWa Build", "domain": "wuwabuild.com", "index_url": "https://www.wuwabuild.com/"},
+        {"name": "Wuthering Waves Wiki", "domain": "wuwawiki.com", "index_url": "https://wuwawiki.com/"},
+        {"name": "WutheringWaves.gg", "domain": "wutheringwaves.gg", "index_url": "https://wutheringwaves.gg/"},
         {"name": "WaveKit", "domain": "wavekit.net", "index_url": "https://wavekit.net/characters/"},
         {"name": "WutheringDB", "domain": "wutheringdb.com", "index_url": "https://wutheringdb.com/en"},
         {"name": "WuWaBuilds", "domain": "wuwa.build", "index_url": "https://wuwa.build/builds"},
         {"name": "Prydwen", "domain": "prydwen.gg", "index_url": "https://www.prydwen.gg/wuthering-waves/characters"},
     ],
     "ZZZ": [
+        {"name": "ZZZ Analytics", "domain": "zzz.analytics.moe", "index_url": "https://zzz.analytics.moe/tier-list"},
         {"name": "Zenless Builds", "domain": "zenless-builds.com", "index_url": "https://zenless-builds.com/en"},
         {"name": "GachaKits", "domain": "gachakits.com/zzz", "index_url": "https://gachakits.com/zzz/"},
         {"name": "ZenlessDB", "domain": "zenlessdb.com", "index_url": "https://zenlessdb.com/"},
@@ -169,6 +176,7 @@ GAME_BUILD_SOURCES = {
     ],
     "AE": [
         {"name": "Endfield Build", "domain": "enfieldbuild.com", "index_url": "https://www.enfieldbuild.com/builds"},
+        {"name": "GachaFans", "domain": "gachafans.com/endfield", "index_url": "https://gachafans.com/endfield/builds"},
         {"name": "Endfield.gg", "domain": "endfield.gg", "index_url": "https://endfield.gg/builds/"},
         {"name": "Endfield Hub", "domain": "endfieldhub.org", "index_url": "https://endfieldhub.org/tools/operator-builds"},
         {"name": "EndfieldTools", "domain": "endfieldtools.dev", "index_url": "https://endfieldtools.dev/database/"},
