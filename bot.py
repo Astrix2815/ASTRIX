@@ -1036,8 +1036,9 @@ class HelpMenuView(discord.ui.View):
           name="⌕ Search tips",
           value=(
               "Run a game command without a name to browse its local image roster. "
-              "For source-backed full builds, run `a build` to browse all five game "
-              "archives, or `a build Furina` / `a build ZZZ Lucy` for a character. "
+              "Run `a build` to browse all five game archives and source sites, "
+              "or `a build Furina` / `a build ZZZ Lucy` for a character-specific "
+              "multi-source lookup. "
               "Search ignores case, spaces and most symbols."
           ),
           inline=False,
@@ -1086,7 +1087,7 @@ class HelpMenuView(discord.ui.View):
           name="④ Armament Resonance & character builds",
           value=(
               "a weapon <character> — View signature armament and alternatives\n"
-              "a build — Browse all 5 game build databases; a build <character> — Open a character guide\n"
+              "a build — Browse all 5 game databases; a build <character> — Compare multiple build sources\n"
               "a synergy <character> — Inspect the character's resonance pairing\n"
               "a recommend — Match your owned armaments to recommended characters\n"
               "a equipweapon <character> | <armament> — Equip an owned armament\n"
