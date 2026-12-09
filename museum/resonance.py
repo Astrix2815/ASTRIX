@@ -70,7 +70,7 @@ def _equipment_label(game: str) -> str:
     }.get(game, "Suggested Equipment")
 
 
-def build_recommendation_embed(discord, query: str, pool: dict | None = None):
+def build_armament_embed(discord, query: str, pool: dict | None = None):
     data = get_recommendations(query)
     if not data:
         return None
