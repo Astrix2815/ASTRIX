@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import discord
+import io
 
 from museum.astral_resonance import CHARACTER_DIRECTORY
 from museum.resonance import get_recommendations
@@ -28,397 +29,97 @@ def _name(item):
     return _clean(item)
 
 
-class BuildGuideView(discord.ui.LayoutView):
-    """Discord-native translation of ASTRIX_STITCH_UI/build screens."""
-
+class BuildGuideView(discord.ui.View):
+    """Image-first Stitch archive with native Discord navigation controls."""
     TABS = ("overview", "equipment", "synergy", "advanced")
-    LABELS = ("A. Overview", "B. Equipment", "C. Synergy", "D. Advanced")
-    GOLD = discord.Colour.from_rgb(230, 184, 92)
-    CYAN = discord.Colour.from_rgb(92, 225, 230)
+    LABELS = ("Overview", "Equipment", "Synergy", "Advanced")
 
-    def __init__(
-        self, data: dict, owner_id: int, art_url: str | None = None,
-        *, initial_tab: int = 0, archive_mode: str = "build",
-    ):
+    def __init__(self, data: dict, owner_id: int, art_url: str | None = None,
+                 *, art_path: str | None = None, initial_tab: int = 0,
+                 archive_mode: str = "build"):
         super().__init__(timeout=900)
         self.data = data or {}
         self.owner_id = str(owner_id)
         self.art_url = art_url
+        self.art_path = art_path
         self.archive_mode = "weapon" if archive_mode == "weapon" else "build"
         self.tab = max(0, min(3, int(initial_tab)))
-        self.team_mode = "best"
+        self.message = None
         self._rebuild()
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if str(interaction.user.id) != self.owner_id:
             await interaction.response.send_message(
-                "This Build Guide belongs to another curator. Run `a build` to open your own.",
+                "This archive belongs to another curator. Open your own with a build command.",
                 ephemeral=True,
             )
             return False
         return True
 
-    def _text(self, content: str):
-        return discord.ui.TextDisplay(content)
+    def build_payload(self):
+        from museum import stitch_renderers
+        image = stitch_renderers.render_build_page(
+            self.data, tab=self.tab, art_path=self.art_path,
+            weapon_mode=(self.archive_mode == "weapon"),
+        )
+        payload = stitch_renderers.to_png_bytes(image)
+        filename = "astrix_weapon_archive.png" if self.archive_mode == "weapon" else f"astrix_build_{self.TABS[self.tab]}.png"
+        file = discord.File(io.BytesIO(payload), filename=filename)
+        title = f"ASTRIX {'Weapon' if self.archive_mode == 'weapon' else 'Build'} Archive · {self.data.get('name','Character')}"
+        embed = discord.Embed(
+            title=title,
+            description=(
+                "ASTRIX-native compatibility and design research. Scores are not source-game DPS simulations."
+                if self.archive_mode == "weapon" else
+                f"{self.data.get('game_name') or self.data.get('game') or 'Unknown game'} · {self.data.get('role') or 'Role pending'} · Page {self.tab+1}/4"
+            ),
+            color=discord.Colour.from_rgb(155, 123, 255),
+        )
+        embed.set_image(url=f"attachment://{filename}")
+        embed.set_footer(text="ASTRIX MULTIVERSE MUSEUM  •  Stitch artwork + interactive Discord controls")
+        return embed, file
 
-    def _base_parts(self):
-        d = self.data
-        game = _clean(d.get("game_name") or d.get("game"))
-        role = _clean(d.get("role"), "Role pending")
-        best = d.get("signature") or d.get("primary")
-        score = _score_label(best)
-        archive_title = "WEAPON ARCHIVE" if self.archive_mode == "weapon" else "BUILD ARCHIVE"
-        title = f"# ✦ {_clean(d.get('name'), 'Character')} — {archive_title}"
-        context = (
-            f"`{game.upper()}`  ·  **{role}**  ·  **ASTRIX // CHARACTER PROFILE**\n"
-            f"> {score} · Weapon-fit reference, not a full combat simulation"
-        )
-        return title, context, best
-
-    def _header(self):
-        title, context, _ = self._base_parts()
-        archive_title = "WEAPON ARCHIVE" if self.archive_mode == "weapon" else "BUILD ARCHIVE"
-        identity = f"**ASTRIX // {archive_title}**  ·  `PROFILE`\n{title}\n{context}"
-        if self.art_url:
-            return discord.ui.Section(
-                self._text(identity),
-                accessory=discord.ui.Thumbnail(url=self.art_url, description=f"{_clean(self.data.get('name'))} character artwork"),
-            )
-        return self._text(identity)
-
-    def _overview(self):
-        d = self.data
-        _, _, best = self._base_parts()
-        focus = d.get("focus") or d.get("stat_priority") or []
-        focus_text = " · ".join(str(x).replace("_", " ").title() for x in focus[:4])
-        if not focus_text:
-            focus_text = _clean(d.get("weapon_class"), "Build research pending")
-        score = _score_label(best)
-        role = _clean(d.get("role"), "Role pending")
-        game = _clean(d.get("game_name") or d.get("game"))
-        build_name = _clean(
-            d.get("build_name") or d.get("build_path") or d.get("weapon_class"),
-            "Recommended build profile pending",
-        )
-        summary = _clean(
-            d.get("build_summary") or d.get("description"),
-            "ASTRIX is still collecting verified build data for this character.",
-        )
-        art = self._header()
-        return discord.ui.Container(
-            art,
-            discord.ui.Separator(),
-            self._text(
-                "## ✦ RECOMMENDED BUILD\n"
-                f"### {build_name}\n{summary}"
-            ),
-            self._text(
-                "### QUICK EVALUATION\n"
-                f"**{score}**\n"
-                "_ASTRIX weapon-fit reference — not a full combat or DPS simulation._"
-            ),
-            discord.ui.Separator(),
-            self._text(
-                "### BUILD SNAPSHOT\n"
-                f"**Formation Role**  ·  {role}\n"
-                f"**Weapon Branch**  ·  {_clean(d.get('weapon_class'), 'Not verified')}\n"
-                f"**Main Focus**  ·  {focus_text}\n"
-                f"**Game**  ·  {game}"
-            ),
-            discord.ui.Separator(),
-            self._text(
-                "### EXPLORE THIS BUILD\n"
-                "Use **B. Equipment** for weapons, sets and stats; "
-                "**C. Synergy** for team pairings and Cross-Game Bonds; "
-                "**D. Advanced** for rotation, skill priority and detailed fit calculations."
-            ),
-            accent_colour=self.GOLD,
-        )
-    def _equipment(self):
-        d = self.data
-        signature = d.get("signature")
-        primary = d.get("primary")
-        best = signature or primary
-        best_title = "Best Weapon (Signature)" if signature else "Best ASTRIX Weapon Fit"
-        if isinstance(best, dict):
-            best_block = (
-                f"**{_name(best)}**\n"
-                f"{_clean(best.get('reason'), 'Primary compatible weapon in the ASTRIX index.')}\n"
-                f"**P1 · {_score_label(best)}**"
-            )
-        else:
-            best_block = "Weapon-family verification or compatible candidates are still pending."
-        alternatives = d.get("alternatives") or []
-        alt_lines = []
-        for idx, item in enumerate(alternatives[:4], start=2):
-            reason = item.get("reason") if isinstance(item, dict) else None
-            alt_lines.append(
-                f"**P{idx} · {_name(item)}**  ·  {_score_label(item)}\n"
-                f"{_clean(reason, 'Compatible alternative; review its passive and conditions.')}"
-            )
-        alt_block = "\n\n".join(alt_lines) or "No verified alternative is indexed yet."
-        set_name = d.get("best_set") or d.get("equipment_set")
-        set_block = (
-            f"**CORE · {set_name}**\n{_clean(d.get('set_reason'), 'Recommended equipment set.')}"
-            if set_name else
-            "**SET DATA PENDING**\nA verified best set has not been indexed. A set is not being guessed."
-        )
-        stats = d.get("main_stats") or d.get("main_stat_priority")
-        if isinstance(stats, dict):
-            stats_lines = [f"• **{slot}** · {value}" for slot, value in stats.items()]
-        elif isinstance(stats, (list, tuple)):
-            stats_lines = [f"• **{item}**" for item in stats[:8]]
-        else:
-            stats_lines = []
-        stats_block = "\n".join(stats_lines) or "Slot-by-slot main stats are not verified yet."
-        substats = d.get("substats") or d.get("stat_priority") or []
-        if isinstance(substats, str):
-            substats = [substats]
-        sub_block = "\n".join(
-            f"**{idx}.** {item}" for idx, item in enumerate(substats[:6], start=1)
-        ) or "No verified substat priority yet."
-        return discord.ui.Container(
-            self._header(),
-            discord.ui.Separator(),
-            self._text(
-                f"## ⚔️ {best_title}\n{best_block}"
-            ),
-            self._text(
-                f"## ⇄ Alternative Weapon\n{alt_block}"
-            ),
-            discord.ui.Separator(),
-            self._text(
-                f"## 🛡️ Best Set\n{set_block}"
-            ),
-            self._text(
-                f"## 🎚️ Main Stats · Priority\n{stats_block}"
-            ),
-            self._text(
-                f"## ☷ Substats · Order\n{sub_block}"
-            ),
-            accent_colour=self.GOLD,
-        )
-    def _synergy(self):
-        d = self.data
-        children = [self._header(), discord.ui.Separator()]
-        if self.team_mode == "best":
-            team = d.get("best_team") or d.get("team") or []
-            if isinstance(team, dict):
-                team = team.get("members") or team.get("characters") or []
-            if team:
-                slots = []
-                for idx, member in enumerate(team[:4], start=1):
-                    if isinstance(member, dict):
-                        name = _clean(member.get("name"))
-                        role = _clean(member.get("role"), "FLEX")
-                        reason = _clean(member.get("reason"), "Team role")
-                    else:
-                        name, role, reason = _clean(member), "TEAMMATE", "Recommended teammate"
-                    slots.append(f"**SLOT {idx} · {role.upper()}**\n### {name}\n{reason}")
-                team_text = "\n\n".join(slots)
-            else:
-                role = _clean(d.get("role"), "Flexible")
-                team_text = (
-                    f"**SLOT 1 · CARRY**\n### {_clean(d.get('name'))}\n{role}\n\n"
-                    "**SLOT 2 · SETUP**\nApply the debuff, reaction, break or resource trigger this build needs.\n\n"
-                    "**SLOT 3 · AMPLIFIER**\nExtend the damage window or improve uptime.\n\n"
-                    "**SLOT 4 · SUSTAIN**\nKeep the formation stable."
-                )
-            reasons = d.get("team_synergy") or d.get("team_reason") or []
-            if isinstance(reasons, str):
-                reasons = [reasons]
-            reason_text = "\n".join(f"• {line}" for line in reasons[:6]) or (
-                "Character-specific team reasoning is not curated yet. "
-                "The role slots above are guidance, not invented teammate names."
-            )
-            children.extend([
-                self._text(
-                    "## ★ Best Team — Role Blueprint\n"
-                    "**PRIORITY #1 · TEAM SYNERGY**\n"
-                    f"{_clean(d.get('team_name'), 'Recommended Formation')}"
-                ),
-                self._text(team_text),
-                discord.ui.Separator(),
-                self._text("### Why this formation works\n" + reason_text),
-            ])
-        else:
-            bonds = [
-                bond for bond in (d.get("bonds") or [])
-                if isinstance(bond, dict)
-                and bond.get("type") in {"cross_game_candidate", "cross_game_catalog"}
-            ]
-            bond_lines = []
-            for bond in bonds[:6]:
-                bond_lines.append(
-                    f"**BOND · {_clean(bond.get('name'), 'Cross-Game Bond')}**\n"
-                    f"### {_clean(bond.get('partner'), 'Partner pending')}\n"
-                    f"{_clean(bond.get('theme'), 'Theme pending')}\n"
-                    f"_{_clean(bond.get('effect'), 'Collection/lore link only')}_"
-                )
-            alt_teams = d.get("alternative_teams") or d.get("team_alternatives") or []
-            alt_lines = []
-            for team in alt_teams[:4] if isinstance(alt_teams, list) else []:
-                if isinstance(team, dict):
-                    alt_lines.append(
-                        f"**{_clean(team.get('name'), 'Alternative Team')}**\n"
-                        f"{_clean(team.get('reason'), 'Alternative formation')}"
-                    )
-                else:
-                    alt_lines.append(f"**{_clean(team)}**")
-            children.append(self._text(
-                "## ◈ Alternative Team & Cross-Game Bond\n"
-                "Alternative pairings are displayed only when character-specific data is curated. "
-                "Cross-Game Bonds are separate from in-game team mechanics."
-            ))
-            if alt_lines:
-                children.append(self._text("### Alternative Formations\n" + "\n\n".join(alt_lines)))
-            children.append(self._text(
-                "### ASTRIX Cross-Game Bonds\n"
-                + ("\n\n".join(bond_lines) if bond_lines else "No Cross-Game Bond is recorded for this character yet.")
-            ))
-        children.extend([
-            discord.ui.Separator(),
-            self._text(
-                "_Cross-Game Bonds are collection/lore links. They do not grant combat buffs "
-                "or replace in-game team synergy._"
-            ),
-        ])
-        return discord.ui.Container(*children, accent_colour=self.CYAN)
-    def _advanced(self):
-        d = self.data
-        best = d.get("signature") or d.get("primary")
-        components = (best or {}).get("components") if isinstance(best, dict) else {}
-        labels = (
-            ("stat_fit", "STATS"),
-            ("passive_fit", "EFFECT"),
-            ("condition_uptime", "UPTIME"),
-            ("role_fit", "ROLE"),
-            ("flexibility", "FLEX"),
-        )
-        score_text = (
-            "\n".join(f"**{label}**  ·  {components.get(key, '—')}" for key, label in labels)
-            if components else "No component score breakdown is available for this weapon yet."
-        )
-        rotation = d.get("combat_loop") or d.get("rotation")
-        skills = d.get("skill_priority") or d.get("talent_priority")
-        situational = d.get("situational_recommendations") or d.get("situational") or d.get("equipment_affinity")
-        ranked = d.get("ranked_weapons") or []
-        alternatives = d.get("alternatives") or []
-        extra = [
-            item for item in ranked
-            if isinstance(item, dict) and item not in alternatives and item != best
-        ]
-        ranking = "\n".join(
-            f"**#{idx + 3} {_name(item)}**  ·  {_score_label(item)}"
-            for idx, item in enumerate(extra[:6])
-        ) or "No additional verified weapon rankings are indexed."
-        return discord.ui.Container(
-            self._header(),
-            discord.ui.Separator(),
-            self._text(
-                "## ⟳ Rotation (Combat Loop)\n"
-                f"{_clean(rotation, 'Rotation research pending for this character.')}"
-            ),
-            self._text(
-                "## ⬆ Skill Priority\n"
-                f"{_clean(skills, 'Skill priority has not been verified yet.')}"
-            ),
-            discord.ui.Separator(),
-            self._text(
-                "## 💡 Situational Recommendations\n"
-                f"{_clean(situational, 'No verified situational recommendations yet.')}"
-            ),
-            self._text(
-                "## ⌘ Detailed Calculations · Weapon Fit\n"
-                f"{score_text}\n\n"
-                "_ASTRIX design score; not a source-game damage simulation._"
-            ),
-            self._text(
-                f"## ◈ Build Alternatives · Extended Ranking\n{ranking}"
-            ),
-            accent_colour=self.GOLD,
-        )
-    def _build_container(self):
-        return (
-            self._overview(),
-            self._equipment(),
-            self._synergy(),
-            self._advanced(),
-        )[self.tab]
+    async def _refresh(self, interaction: discord.Interaction):
+        embed, file = self.build_payload()
+        await interaction.response.edit_message(embed=embed, attachments=[file], view=self)
 
     def _rebuild(self):
         self.clear_items()
-        self.add_item(self._build_container())
-
-        tab_buttons = []
-        for idx, label in enumerate(self.LABELS):
+        labels = ("Weapon Ranking",) if self.archive_mode == "weapon" else self.LABELS
+        for idx, label in enumerate(labels):
+            selected_tab = 1 if self.archive_mode == "weapon" else idx
             button = discord.ui.Button(
                 label=label,
-                style=discord.ButtonStyle.primary if idx == self.tab else discord.ButtonStyle.secondary,
-                custom_id=f"astrix_build_tab_{idx}",
+                style=discord.ButtonStyle.primary if selected_tab == self.tab else discord.ButtonStyle.secondary,
+                row=0,
+                custom_id=f"astrix_{self.archive_mode}_tab_{selected_tab}",
             )
-
-            async def select_tab(interaction: discord.Interaction, selected=idx):
+            async def select_tab(interaction: discord.Interaction, selected=selected_tab):
                 self.tab = selected
                 self._rebuild()
-                await interaction.response.edit_message(view=self)
-
+                await self._refresh(interaction)
             button.callback = select_tab
-            tab_buttons.append(button)
-        self.add_item(discord.ui.ActionRow(*tab_buttons))
-
-        if self.tab == 2:
-            modes = []
-            for mode, label in (("best", "★ Best Team"), ("alt", "◈ Alternative & Bond")):
-                button = discord.ui.Button(
-                    label=label,
-                    style=discord.ButtonStyle.primary if self.team_mode == mode else discord.ButtonStyle.secondary,
-                    custom_id=f"astrix_build_team_{mode}",
-                )
-
-                async def select_mode(interaction: discord.Interaction, selected=mode):
-                    self.team_mode = selected
-                    self._rebuild()
-                    await interaction.response.edit_message(view=self)
-
-                button.callback = select_mode
-                modes.append(button)
-            self.add_item(discord.ui.ActionRow(*modes))
-
-        back = discord.ui.Button(
-            label="Back",
-            emoji="◀",
-            style=discord.ButtonStyle.secondary,
-            disabled=self.tab == 0,
-            custom_id="astrix_build_back",
-        )
-        next_button = discord.ui.Button(
-            label="Next",
-            emoji="▶",
-            style=discord.ButtonStyle.primary,
-            disabled=self.tab == 3,
-            custom_id="astrix_build_next",
-        )
-
-        async def go_back(interaction: discord.Interaction):
-            self.tab = max(0, self.tab - 1)
-            self._rebuild()
-            await interaction.response.edit_message(view=self)
-
-        async def go_next(interaction: discord.Interaction):
-            self.tab = min(3, self.tab + 1)
-            self._rebuild()
-            await interaction.response.edit_message(view=self)
-
-        back.callback = go_back
-        next_button.callback = go_next
-        self.add_item(discord.ui.ActionRow(back, next_button))
+            self.add_item(button)
+        if self.archive_mode == "build":
+            back = discord.ui.Button(label="Previous", emoji="◀", style=discord.ButtonStyle.secondary, row=1, disabled=self.tab == 0)
+            nxt = discord.ui.Button(label="Next", emoji="▶", style=discord.ButtonStyle.primary, row=1, disabled=self.tab == 3)
+            async def go_back(interaction: discord.Interaction):
+                self.tab = max(0, self.tab-1)
+                self._rebuild()
+                await self._refresh(interaction)
+            async def go_next(interaction: discord.Interaction):
+                self.tab = min(3, self.tab+1)
+                self._rebuild()
+                await self._refresh(interaction)
+            back.callback = go_back
+            nxt.callback = go_next
+            self.add_item(back)
+            self.add_item(nxt)
 
     async def on_timeout(self):
-        for item in self.walk_children():
+        for item in self.children:
             if isinstance(item, discord.ui.Button):
                 item.disabled = True
-
 
 
 class _BuildSearchModal(discord.ui.Modal, title="Search Characters"):
