@@ -142,10 +142,10 @@ class AstralResonanceEngineTests(unittest.TestCase):
         self.assertEqual(len(player["resonance_bonds"]), 1)
 
     def test_unverified_character_has_no_guessed_weapon_suggestions(self):
-        profile = get_character_profile("GI Dori")
+        profile = get_character_profile("ZZZ Cecilia")
         self.assertIsNotNone(profile)
         self.assertIsNone(profile.get("weapon_class"))
-        self.assertEqual(rank_compatible_weapons("GI Dori"), [])
+        self.assertEqual(rank_compatible_weapons("ZZZ Cecilia"), [])
 
 
 if __name__ == "__main__":
