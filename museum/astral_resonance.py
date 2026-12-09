@@ -649,6 +649,30 @@ for _item in CHARACTER_DIRECTORY.values():
                 "status": "weapon_family_verified",
             })
 
+GI_WEAPON_CLASS_INDEX = {
+    "Aino": "Claymore", "Albedo": "Sword", "Alhaitham": "Sword",
+    "Aloy": "Bow", "Alyosha": "Polearm", "Amber": "Bow",
+    "Arataki Itto": "Claymore", "Arlecchino": "Polearm",
+    "Baizhu": "Catalyst", "Barbara": "Catalyst", "Beidou": "Claymore",
+    "Bennett": "Sword", "Candace": "Polearm", "Charlotte": "Catalyst",
+    "Chasca": "Bow",
+}
+GI_CLASS_DEFAULTS = {
+    "Sword": ("Flexible Duelist", ("skill", "crit", "field_time"), ("Critical", "Skill Output", "Uptime")),
+    "Claymore": ("Heavy Striker", ("heavy_attack", "burst", "break"), ("Attack", "Burst Output", "Break")),
+    "Polearm": ("Rapid Striker", ("burst", "skill", "field_time"), ("Critical", "Attack", "Energy")),
+    "Bow": ("Precision Carry", ("ranged", "crit", "finisher"), ("Critical", "Attack", "Precision")),
+    "Catalyst": ("Elemental Specialist", ("reaction", "elemental_mastery", "team_amp"), ("Reaction Mastery", "Elemental Output", "Uptime")),
+}
+for _item in CHARACTER_DIRECTORY.values():
+    if _item["game"] == "GI" and _item["name"] in GI_WEAPON_CLASS_INDEX:
+        _family = GI_WEAPON_CLASS_INDEX[_item["name"]]
+        _role, _focus, _priority = GI_CLASS_DEFAULTS[_family]
+        _item.update({
+            "weapon_class": _family, "role": _role, "focus": _focus,
+            "stat_priority": _priority, "status": "weapon_family_verified",
+        })
+
 # ASTRIX-native weapon traits. Stat/effect tags and trigger uptime are our
 # own scoring inputs; original-game numbers are never copied into this model.
 ASTRAL_WEAPON_TRAITS = {
@@ -743,6 +767,29 @@ for _char in ASTRAL_CHARACTER_PROFILES.values():
                 "weapon_class": _char["weapon_class"], "kind": _kind,
                 **_weapon_traits(_name, _kind, _char),
             })
+
+_EXTRA_GI_WEAPONS = {
+    "Sword": ("Aquila Favonia", "Amenoma Kageuchi", "Favonius Sword",
+              "Sacrificial Sword", "The Flute"),
+    "Claymore": ("Wolf's Gravestone", "Serpent Spine", "Favonius Greatsword",
+                 "Whiteblind", "Prototype Archaic"),
+    "Polearm": ("Engulfing Lightning", "The Catch", "Favonius Lance",
+                "Deathmatch", "Black Tassel"),
+    "Bow": ("Aqua Simulacra", "Favonius Warbow", "The Stringless",
+            "Sacrificial Bow", "Slingshot"),
+    "Catalyst": ("A Thousand Floating Dreams", "Prototype Amber", "The Widsith",
+                 "Sacrificial Fragments", "Favonius Codex"),
+}
+for _family, _names in _EXTRA_GI_WEAPONS.items():
+    for _name in _names:
+        WEAPON_DIRECTORY.setdefault(_norm(_name), {
+            "name": _name, "game": "GI", "weapon_class": _family,
+            "kind": "compatible",
+            "tags": tuple(GI_CLASS_DEFAULTS[_family][1][:2]),
+            "stat_tags": tuple(GI_CLASS_DEFAULTS[_family][1][:2]),
+            "uptime": 78, "flexibility": 90,
+            "role": GI_CLASS_DEFAULTS[_family][0],
+        })
 
 _EXTRA_HSR_WEAPONS = {
     "Abundance": ("Echoes of the Coffin", "Night of Fright", "Shared Feeling",
