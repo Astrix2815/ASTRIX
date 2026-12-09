@@ -2999,8 +2999,8 @@ class MuseumGame(commands.Cog):
         0.18,
         max(0.0, float(team_buffs.get("bonus_fragment_chance", 0.0))),
     )
-    bond_bonus_fragment = int(random.random() < resonance_fragment_chance)
-    drops += bond_bonus_fragment
+    resonance_bonus_fragment = int(random.random() < resonance_fragment_chance)
+    drops += resonance_bonus_fragment
     found_lines = []
     unlocked_any = False
     completed_set = set(player["completed"])
@@ -3113,10 +3113,10 @@ class MuseumGame(commands.Cog):
             f"{' / '.join(labels) or 'Compatible resonance'}"
         )
       safe_add_fields(embed, "⚒️ Equipped Armament Resonance", armament_lines)
-    if bond_bonus_fragment:
+    if resonance_bonus_fragment:
       safe_add_fields(
           embed, "✨ Resonance Discovery",
-          ["An active Multiverse Bond uncovered an additional Fragment."],
+          ["Your active team Resonance uncovered an additional Fragment."],
       )
     automation_logs = auto_equip_logs + auto_logs
     if automation_logs:
