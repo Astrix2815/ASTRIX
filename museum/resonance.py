@@ -64,6 +64,21 @@ def get_recommendations(query: str):
     }
 
 
+def _score_breakdown(item: dict) -> str:
+    components = item.get("components", {})
+    labels = (
+        ("stat_fit", "Stats"),
+        ("passive_fit", "Effect"),
+        ("condition_uptime", "Uptime"),
+        ("role_fit", "Role"),
+        ("flexibility", "Flex"),
+    )
+    return " · ".join(
+        f"{label} {components.get(key, 0)}"
+        for key, label in labels
+    )
+
+
 def _equipment_label(game: str) -> str:
     return {
         "HSR": "ASTRIX Focus Modules / Relic Affinity",
@@ -120,6 +135,7 @@ def build_recommendation_embed(discord, query: str, pool: dict | None = None):
                 value=(
                     f"**{signature['name']}** · **{signature['score']}/100**\n"
                     f"{signature['reason']}\n"
+                    f"*{_score_breakdown(signature)}*\n"
                     f"Special Bond: **{data.get('bond', 'Perfect Synchronization')}**"
                 ),
                 inline=False,
@@ -131,6 +147,7 @@ def build_recommendation_embed(discord, query: str, pool: dict | None = None):
                 value=(
                     f"**{primary['name']}** · **{primary['score']}/100**\n"
                     f"{primary['reason']}\n"
+                    f"*{_score_breakdown(primary)}*\n"
                     "No Signature has been assigned; this is a flexible ASTRIX pick."
                 ),
                 inline=False,
@@ -145,7 +162,7 @@ def build_recommendation_embed(discord, query: str, pool: dict | None = None):
         if alternatives:
             lines = [
                 f"**{index}. {item['name']}** · **{item['score']}/100** · {item['tier']}\n"
-                f"{item['reason']}"
+                f"{item['reason']}\n*{_score_breakdown(item)}*"
                 for index, item in enumerate(alternatives, 1)
             ]
             embed.add_field(
