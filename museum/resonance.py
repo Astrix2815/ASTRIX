@@ -1,13 +1,18 @@
 """ASTRIX Astral Resonance: curated pairings plus current external build guides.
 
 The local catalog is intentionally conservative: a character without a
-reviewed ASTRIX weapon/gear pairing receives a direct guide link instead of a
-made-up signature, equipment set, ranking or combat bonus.
+reviewed ASTRIX weapon/gear pairing receives multiple source-specific
+lookup links instead of a made-up signature, gear set, ranking or combat bonus.
 """
 from __future__ import annotations
 
 from museum.catalog import KNOWN_CHAR_DATA, GAME_BY_SLUG, norm_key
-from museum.build_guides import (\n    resolve_build_guide,\n    make_build_guide_lookup,\n    get_all_build_records,\n    list_game_guides,\n)
+from museum.build_guides import (
+    resolve_build_guide,
+    make_build_guide_lookup,
+    get_all_build_records,
+    list_game_guides,
+)
 
 
 def _match_character(query: str):
@@ -61,7 +66,7 @@ def get_recommendations(query: str):
             "curios": [],
             "lore": (
                 "No ASTRIX-curated weapon and gear pairing has been reviewed "
-                "for this character yet. Use the linked current build guide."
+                "for this character yet. Use the source-specific build searches."
             ),
             "curated": False,
             **guide,
