@@ -196,19 +196,11 @@ def build_recommendation_embed(discord, query: str, pool: dict | None = None):
         signature = data.get("signature")
         if signature:
             embed.add_field(
-                name=(
-                    "✦ ASTRIX Signature · Auto-assigned"
-                    if data.get("signature_mode") == "astrix_generated"
-                    else "✦ ASTRIX Signature · Curated"
-                ),
+                name="✦ Curated Signature Candidate",
                 value=(
                     f"**{signature['name']}** · **{signature['score']}/100**\n"
                     f"{signature['reason']}\n"
                     f"*{_score_breakdown(signature)}*\n"
-                    + (
-                        "ASTRIX family-fit assignment; not the source game's official Signature.\n"
-                        if data.get("signature_mode") == "astrix_generated" else ""
-                    )
                     + f"Special Bond: **{data.get('bond', 'Perfect Synchronization')}**"
                 ),
                 inline=False,
@@ -216,12 +208,13 @@ def build_recommendation_embed(discord, query: str, pool: dict | None = None):
         elif data.get("primary"):
             primary = data["primary"]
             embed.add_field(
-                name="✦ ASTRIX Primary Recommendation",
+                name="✦ ASTRIX Primary Fit · Not a Signature",
                 value=(
                     f"**{primary['name']}** · **{primary['score']}/100**\n"
                     f"{primary['reason']}\n"
                     f"*{_score_breakdown(primary)}*\n"
-                    "No Signature has been assigned; this is a flexible ASTRIX pick."
+                    "No curated Signature is recorded for this character. This is the highest-ranked ASTRIX option within the verified weapon family.\n"
+                    f"Special Bond: **{data.get('bond', 'Perfect Synchronization')}**"
                 ),
                 inline=False,
             )
