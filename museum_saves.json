@@ -1,6 +1,6 @@
 {
   "918815309547307009": {
-    "coins": 55303195,
+    "coins": 55312195,
     "museum_lv": 104,
     "dig_lv": 100,
     "dig_start": "2026-12-08T14:12:55.030092",
@@ -1442,23 +1442,23 @@
       "fissure_beacon": 10
     },
     "achievements": [
-      "mythic_5",
-      "collector_30",
-      "geode_breaker",
       "synergy_master",
-      "collector_10",
-      "legendary_owner",
-      "streak_7",
       "expedition_10",
       "mythic_owner",
+      "novice_curator",
       "tycoon_10k",
+      "mythic_5",
+      "collector_30",
+      "streak_7",
+      "geode_breaker",
       "first_restoration",
-      "novice_curator"
+      "legendary_owner",
+      "collector_10"
     ],
     "equipped_title": "Mythic Chosen",
     "expeditions_claimed": 8,
     "stones_cracked": 0,
-    "pity": 4,
+    "pity": 0,
     "team": [
       "Silver Wolf Lv.999",
       "Qingxiao",
@@ -1473,21 +1473,21 @@
     "equipped_armaments": {
       "Silver Wolf Lv.999": "Silver Wolf LV.999 - Welcome to the Cosmic City"
     },
-    "astral_shards": 9999407,
+    "astral_shards": 9998887,
     "daily_quests": {
       "date": "2026-12-09",
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 0
+        "astral_pulls": 100
       },
       "claimed": []
     },
     "profile_showcase": [],
     "pity_tiers": {
-      "Epic": 4,
-      "Legendary": 29,
-      "Mythic": 52
+      "Epic": 0,
+      "Legendary": 0,
+      "Mythic": 0
     }
   },
   "1363471714691977227": {
