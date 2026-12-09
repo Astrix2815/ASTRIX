@@ -326,9 +326,11 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
                 )
                 if not isinstance(art_url, str) or not art_url.startswith(("https://", "http://")):
                     art_url = None
-                guide = BuildGuideView(data, owner_id=interaction.user.id, art_url=art_url)
+                art_path = character_info.get("local_image") or character_info.get("image_path")
+                guide = BuildGuideView(data, owner_id=interaction.user.id, art_url=art_url, art_path=art_path)
+                embed, file = guide.build_payload()
                 await interaction.response.defer()
-                await interaction.followup.send(view=guide)
+                await interaction.followup.send(embed=embed, file=file, view=guide)
                 try:
                     await interaction.message.edit(
                         content=f"✦ Opened the Build Guide for **{profile.get('name')}**.",
