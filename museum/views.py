@@ -3223,6 +3223,39 @@ class _TeamArmamentSearchModal(discord.ui.Modal, title="Search Armaments"):
     if not await view._check_owner(interaction):
       return
     view.armament_search_query = str(self.query_input.value or "").strip()
+    view.armament_page = 0
+    view._rebuild_controls()
+    message = getattr(view, "message", None) or getattr(interaction, "message", None)
+    if message is None:
+      return await interaction.response.send_message(
+          "I couldn't reconnect this search to the original Team panel. Run a team command again.",
+          ephemeral=True,
+      )
+    if not interaction.response.is_done():
+      await interaction.response.defer()
+    embed, files = await view.build_payload_async(player=view.player)
+    await message.edit(embed=embed, attachments=files, view=view)
+    view.message = message
+
+
+class _TeamCharacterSearchModal(discord.ui.Modal, title="Search Characters"):
+  query_input = discord.ui.TextInput(
+      label="Character name", placeholder="Enter a character name...",
+      required=False, max_length=80,
+  )
+
+  def __init__(self, team_view: "TeamView"):
+    super().__init__()
+    self.team_view = team_view
+    if team_view.character_search_query:
+      self.query_input.default = team_view.character_search_query
+
+  async def on_submit(self, interaction: discord.Interaction):
+    view = self.team_view
+    if not await view._check_owner(interaction):
+      return
+    view.character_search_query = str(self.query_input.value or "").strip()
+    view.character_page = 0
     view._rebuild_controls()
     message = getattr(view, "message", None) or getattr(interaction, "message", None)
     if message is None:
@@ -3252,7 +3285,10 @@ class TeamView(discord.ui.View):
     self.player = player
     self.display_name = display_name
     self.selected_slot = 0
+    self.character_search_query = ""
     self.armament_search_query = ""
+    self.character_page = 0
+    self.armament_page = 0
     self.message = None
     self._art_cache: dict[str, str | None] = {}
     self._banner_cache: dict[tuple, bytes] = {}
@@ -3376,15 +3412,16 @@ class TeamView(discord.ui.View):
 
     if not out:
       for name, info in pool.items():
-        if str((info or {}).get("section") or "").lower() == "characters":
+        if str((info or {}).get("section") or "").strip().lower() in {"characters", "character"}:
           disp = format_character_display_name(name)
           if disp and disp not in out:
             out.append(disp)
-        if len(out) >= 24:
-          break
 
+    query = self.character_search_query.strip().casefold()
+    if query:
+      out = [name for name in out if query in name.casefold()]
     # Never offer locked fallback characters: dropdown options must be owned.
-    return out[:24]
+    return sorted(out, key=str.casefold)
 
   def _get_unlocked_by_sections(
       self, sections: set[str], query: str = "", limit: int | None = 24
@@ -3413,6 +3450,7 @@ class TeamView(discord.ui.View):
           or query.casefold() in name.casefold()
       ]
       out.sort(key=search_rank)
+    out.sort(key=str.casefold)
     if limit is not None:
       return out[:limit]
     return out
@@ -3475,6 +3513,9 @@ class TeamView(discord.ui.View):
     self.add_item(slot_select)
 
     char_choices = self._get_character_choices()
+    char_pages = max(1, (len(char_choices) + 22) // 23)
+    self.character_page = max(0, min(self.character_page, char_pages - 1))
+    visible_chars = char_choices[self.character_page * 23:(self.character_page + 1) * 23]
     char_opts = [
         discord.SelectOption(
             label="[Empty Slot]",
@@ -3483,7 +3524,7 @@ class TeamView(discord.ui.View):
             default=(active_member is None),
         )
     ]
-    for cname in char_choices[:24]:
+    for cname in visible_chars:
       char_opts.append(
           discord.SelectOption(
               label=cname[:100],
@@ -3497,7 +3538,7 @@ class TeamView(discord.ui.View):
       )
     char_select = discord.ui.Select(
         placeholder=(
-            f"2) Equip Character -> Slot {self.selected_slot + 1}..."
+            f"2) Character · {self.character_page + 1}/{char_pages} · Slot {self.selected_slot + 1}"
         ),
         options=char_opts,
         row=1,
@@ -3545,7 +3586,9 @@ class TeamView(discord.ui.View):
     unlocked_arms = self._get_unlocked_by_sections(
         set(ARMAMENT_SECTIONS), query=self.armament_search_query, limit=None
     )
-    visible_arms = unlocked_arms[:24]
+    arm_pages = max(1, (len(unlocked_arms) + 22) // 23)
+    self.armament_page = max(0, min(self.armament_page, arm_pages - 1))
+    visible_arms = unlocked_arms[self.armament_page * 23:(self.armament_page + 1) * 23]
     cur_wep = (
         self._get_equipped_for_member(self.player, active_member)
         if active_member
@@ -3580,8 +3623,8 @@ class TeamView(discord.ui.View):
     )
     arm_select = discord.ui.Select(
         placeholder=(
-            "3) Equip Armament ->"
-            f" {active_member or f'Slot {self.selected_slot + 1}'}{search_label}..."
+            f"3) Armament · {self.armament_page + 1}/{arm_pages} -> "
+            f"{active_member or f'Slot {self.selected_slot + 1}'}{search_label}"
         )[:150],
         options=arm_opts,
         disabled=(active_member is None),
@@ -3647,12 +3690,9 @@ class TeamView(discord.ui.View):
         row=3,
         disabled=(active_member is None),
     )
-    clear_armament_search_btn = discord.ui.Button(
-        label="Clear Search",
-        style=discord.ButtonStyle.secondary,
-        emoji="✖",
-        row=3,
-        disabled=not self.armament_search_query,
+    search_character_btn = discord.ui.Button(
+        label="Search Character", style=discord.ButtonStyle.primary,
+        emoji="🔎", row=3,
     )
 
     async def _on_search_armament(interaction: discord.Interaction):
@@ -3660,13 +3700,10 @@ class TeamView(discord.ui.View):
         return
       await interaction.response.send_modal(_TeamArmamentSearchModal(self))
 
-    async def _on_clear_armament_search(interaction: discord.Interaction):
+    async def _on_search_character(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
-      await self._safe_defer(interaction)
-      self.armament_search_query = ""
-      emb, fls = await self.build_payload_async(player=self.player)
-      await self._apply_message_update(interaction, emb, fls)
+      await interaction.response.send_modal(_TeamCharacterSearchModal(self))
 
     async def _on_guide(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -3724,12 +3761,12 @@ class TeamView(discord.ui.View):
     clear_btn.callback = _on_clear
     refresh_btn.callback = _on_refresh
     search_armament_btn.callback = _on_search_armament
-    clear_armament_search_btn.callback = _on_clear_armament_search
+    search_character_btn.callback = _on_search_character
     self.add_item(guide_btn)
     self.add_item(clear_btn)
     self.add_item(refresh_btn)
     self.add_item(search_armament_btn)
-    self.add_item(clear_armament_search_btn)
+    self.add_item(search_character_btn)
 
     auto_equip_owned = "auto_equip_best" in self.player.get("owned_items", [])
     auto_equip_enabled = bool(
@@ -3779,6 +3816,39 @@ class TeamView(discord.ui.View):
       await interaction.followup.send(status, ephemeral=True)
 
     auto_equip_btn.callback = _on_auto_equip_toggle
+
+    async def _on_roster_page(interaction: discord.Interaction, target: str, delta: int):
+      if not await self._check_owner(interaction):
+        return
+      await self._safe_defer(interaction)
+      if target == "character":
+        choices = self._get_character_choices()
+        pages = max(1, (len(choices) + 22) // 23)
+        self.character_page = max(0, min(pages - 1, self.character_page + delta))
+      else:
+        choices = self._get_unlocked_by_sections(
+            set(ARMAMENT_SECTIONS), query=self.armament_search_query, limit=None
+        )
+        pages = max(1, (len(choices) + 22) // 23)
+        self.armament_page = max(0, min(pages - 1, self.armament_page + delta))
+      emb, fls = await self.build_payload_async(player=self.player)
+      await self._apply_message_update(interaction, emb, fls)
+
+    for label, emoji, target, delta, disabled in (
+        ("Char ◀", "⬆️", "character", -1, self.character_page <= 0),
+        ("Char ▶", "⬇️", "character", 1, self.character_page >= char_pages - 1),
+        ("Arm ◀", "⬆️", "armament", -1, self.armament_page <= 0),
+        ("Arm ▶", "⬇️", "armament", 1, self.armament_page >= arm_pages - 1),
+    ):
+      page_btn = discord.ui.Button(
+          label=label, emoji=emoji, style=discord.ButtonStyle.secondary,
+          row=4, disabled=disabled,
+      )
+      async def _page_callback(interaction: discord.Interaction, t=target, d=delta):
+        await _on_roster_page(interaction, t, d)
+      page_btn.callback = _page_callback
+      self.add_item(page_btn)
+
     self.add_item(auto_equip_btn)
 
   def build_payload(
