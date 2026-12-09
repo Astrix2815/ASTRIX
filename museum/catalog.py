@@ -679,7 +679,7 @@ KNOWN_CHAR_DATA = {
     "robinsummer": (
         "Robin • Summeretto",
         ["Rise and Sing", "Long May Rainbows Adorn the Sky"],
-        ["Sacerdos' Relived Ordeal", "Amphoreus, The Eternal Land"],
+        ["World-Remaking Deliverer", "Amphoreus, The Eternal Land"],
         (
             "Summer Remembrance variant accompanied by Summer Songbirds to"
             " restore Energy and advance allies."
