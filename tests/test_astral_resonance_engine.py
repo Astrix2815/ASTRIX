@@ -9,6 +9,7 @@ from museum.astral_resonance import (
     rank_compatible_weapons,
     recommend_from_inventory,
     claim_signature_bond,
+    active_character_bonds,
 )
 from museum.abilities import evaluate_slot_loadout
 
@@ -26,7 +27,7 @@ class AstralResonanceEngineTests(unittest.TestCase):
     def test_current_curated_profiles_are_separate_from_external_build_directory(self):
         stats = get_directory_stats()
         self.assertEqual(stats["curated"], 49)
-        self.assertGreaterEqual(stats["weapon_family_verified"], 220)
+        self.assertGreaterEqual(stats["weapon_family_verified"], 340)
         self.assertEqual(
             stats["weapon_family_pending"] + stats["weapon_family_verified"],
             stats["total"],
@@ -107,6 +108,13 @@ class AstralResonanceEngineTests(unittest.TestCase):
         self.assertEqual(get_character_profile("WUWA Camellya")["weapon_class"], "Sword")
         self.assertEqual(get_character_profile("ZZZ Miyabi")["weapon_class"], "Anomaly")
         self.assertEqual(get_character_profile("AE Perlica")["weapon_class"], "Arts Unit")
+
+    def test_character_synergy_lookup_shows_cross_game_bond_partner(self):
+        bonds = active_character_bonds("Acheron")
+        storm = next(item for item in bonds if item["name"] == "Stormbound Blades")
+        self.assertEqual(storm["type"], "cross_game_candidate")
+        self.assertEqual(storm["partner"], "GI Raiden Shogun")
+        self.assertFalse(storm["combat_effect"])
 
     def test_signature_resonance_exp_is_awarded_once(self):
         player = {"resonance_exp": 0, "resonance_bonds": []}
