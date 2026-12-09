@@ -147,7 +147,7 @@ def build_database_embed(discord):
         value=(
             f"**{local_total}** manually curated character pairings "
             f"({local_summary}). The other indexed characters open their "
-            "current source guide; ASTRIX does not fill missing data with guesses."
+            "source-specific searches; ASTRIX does not fill missing data with guesses."
         ),
         inline=False,
     )
