@@ -3799,6 +3799,37 @@ class TeamView(discord.ui.View):
         else 1.0
     )
 
+    # Show the live Museum economy effects and any research-backed team
+    # pairing so players can see why a particular lineup is rewarding.
+    museum_bonus_lines = [
+        f"🪙 Coins: **+{team_buffs.get('coin_mult', 0.0):.0%}**",
+        f"🍀 Rare+ discovery: **+{team_buffs.get('luck_mult', 0.0):.0%}**",
+        f"✨ Museum synergy: **+{team_buffs.get('synergy_flat', 0.0):.2f}×**",
+        f"🧩 Bonus fragments: **+{int(team_buffs.get('extra_drop', 0))}**",
+    ]
+    if team_buffs.get("team_amp"):
+      museum_bonus_lines.append(
+          f"📣 Team ability amplification: **+{team_buffs['team_amp']:.0%}**"
+      )
+    embed.add_field(
+        name="Museum Buffs · Live",
+        value="\\n".join(museum_bonus_lines),
+        inline=True,
+    )
+    active_pair_lines = [
+        f"**{pair['name']}** — {pair['museum_effect']} "
+        f"([Research]({pair['source_url']}))"
+        for pair in team_buffs.get("pair_synergies", [])
+    ]
+    embed.add_field(
+        name="Research-Backed Pairings",
+        value="\\n".join(active_pair_lines) if active_pair_lines else (
+            "No researched pair bonus is active. Individual passives and "
+            "equipped Armament bonuses still apply."
+        ),
+        inline=True,
+    )
+
     embed = discord.Embed(
         title=f"👥 {self.display_name}'s Active Team",
         description=(
