@@ -215,7 +215,7 @@ DISPLAY_NAME_OVERRIDES = {
 }
 
 SUPPORTED_EXTS = (".png", ".webp", ".jpg", ".jpeg")
-ROSTER_PER_PAGE = 35
+ROSTER_PER_PAGE = 20
 
 
 
@@ -362,11 +362,13 @@ class RosterPaginatorView(discord.ui.View):
     self.stems = list(stems)
     self.search_query = ""
     self.per_page = ROSTER_PER_PAGE
-    self.total_pages = max(1, (len(self.stems) + self.per_page - 1) // self.per_page)
-    self.page = min(self.page, self.total_pages - 1)
+    self.page = 0
+    self.total_pages = 1
     self._sync_buttons()
 
   def _sync_buttons(self):
+    self.total_pages = max(1, (len(self.stems) + self.per_page - 1) // self.per_page)
+    self.page = min(self.page, self.total_pages - 1)
     for child in self.children:
       if isinstance(child, discord.ui.Button):
         if child.custom_id == "roster_prev":
