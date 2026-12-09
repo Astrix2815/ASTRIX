@@ -841,11 +841,22 @@ class PullBannerView(discord.ui.View):
       sec = str(info.get("section") or "").lower()
       loc = info.get("local_image") or _find_image_file_by_stems(name, game)
       img_url = info.get("image_url")
+      if not img_url and loc and os.path.isfile(loc):
+        try:
+          project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+          relative_path = os.path.relpath(loc, project_root).replace(os.sep, "/")
+          if not relative_path.startswith("../") and relative_path != "..":
+            img_url = f"{raw_base}/{quote(relative_path, safe='/')}"
+        except (OSError, ValueError):
+          pass
       if not img_url and name:
         slug = re.sub(r"[^a-z0-9]", "", name.lower())
+        is_armament = any(token in sec for token in (
+            "cone", "weapon", "armament", "w-engine", "wengine", "lightcone"
+        ))
         folder = (
-            "images/hsr/lightcone"
-            if (game.lower() == "hsr" and ("cone" in sec or "weapon" in sec))
+            "images/hsr/lightcone" if game.lower() == "hsr" and is_armament
+            else f"images/{game.lower()}/weapon" if is_armament
             else f"images/{game.lower()}/character"
         )
         img_url = f"{raw_base}/{folder}/{quote(f'{slug}.png')}"
@@ -1941,17 +1952,25 @@ class MuseumIndexView(discord.ui.View):
           f"https://raw.githubusercontent.com/{GITHUB_OWNER_REPO}/{GITHUB_BRANCH}"
       )
 
+    local_path = item.get("local_image")
+    if isinstance(local_path, str) and os.path.isfile(local_path):
+      try:
+        project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        relative_path = os.path.relpath(local_path, project_root).replace(os.sep, "/")
+        if not relative_path.startswith("../") and relative_path != "..":
+          url = f"{raw_base}/{quote(relative_path, safe='/')}"
+          self._url_cache[key] = url
+          return url
+      except (OSError, ValueError):
+        pass
+
     slug = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
-    if game == "hsr":
-      if (
-          "cone" in sec
-          or "weapon" in sec
-          or "armament" in sec
-          or self.cat_key == "light_cones"
-      ):
-        folder = "images/hsr/lightcone"
-      else:
-        folder = "images/hsr/character"
+    is_armament = (
+        any(token in sec for token in ("cone", "weapon", "armament", "w-engine", "wengines", "lightcone"))
+        or self.cat_key in {"armaments", "light_cones"}
+    )
+    if is_armament:
+      folder = "images/hsr/lightcone" if game == "hsr" else f"images/{game}/weapon"
     else:
       folder = f"images/{game}/character"
 
