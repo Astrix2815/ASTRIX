@@ -205,7 +205,7 @@ GAME_BUILD_SOURCES = {
     "AE": [
         {"name": "Endfield Build", "domain": "enfieldbuild.com", "index_url": "https://www.enfieldbuild.com/builds"},
         {"name": "Endfield.gg", "domain": "endfield.gg", "index_url": "https://endfield.gg/builds/"},
-        {"name": "Endfield Hub", "domain": "endfieldhub.org", "index_url": "https://endfieldhub.org/database"},
+        {"name": "Endfield Hub", "domain": "endfieldhub.org", "index_url": "https://endfieldhub.org/tools/operator-builds"},
         {"name": "Prydwen", "domain": "prydwen.gg", "index_url": "https://www.prydwen.gg/arknights-endfield/characters"},
     ],
 }
