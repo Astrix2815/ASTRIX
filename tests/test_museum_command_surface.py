@@ -1,0 +1,45 @@
+import ast
+import pathlib
+import unittest
+
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+
+
+class MuseumCommandSurfaceTests(unittest.TestCase):
+    def test_external_build_lookup_commands_are_not_registered(self):
+        sources = {
+            "bot.py": (ROOT / "bot.py").read_text(encoding="utf-8"),
+            "museum/cog.py": (ROOT / "museum" / "cog.py").read_text(encoding="utf-8"),
+        }
+        forbidden = {"build", "characterbuild", "hsr", "gi", "wuwa", "zzz", "ae"}
+        for filename, source in sources.items():
+            tree = ast.parse(source, filename=filename)
+            for node in ast.walk(tree):
+                if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    continue
+                for decorator in node.decorator_list:
+                    if not isinstance(decorator, ast.Call):
+                        continue
+                    name = None
+                    if isinstance(decorator.func, ast.Attribute):
+                        name = decorator.func.attr
+                    if name not in {"command", "hybrid_command"}:
+                        continue
+                    for keyword in decorator.keywords:
+                        if keyword.arg == "name" and isinstance(keyword.value, ast.Constant):
+                            self.assertNotIn(
+                                keyword.value.value,
+                                forbidden,
+                                f"{filename} still registers removed lookup command",
+                            )
+
+    def test_help_center_is_museum_first(self):
+        source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        self.assertIn("Multiverse Museum — Player Guide", source)
+        self.assertNotIn("Build Guide", source)
+        self.assertNotIn("`a build", source)
+
+
+if __name__ == "__main__":
+    unittest.main()
