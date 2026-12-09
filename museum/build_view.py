@@ -37,7 +37,7 @@ class BuildGuideView(discord.ui.View):
     def __init__(self, data: dict, owner_id: int, art_url: str | None = None,
                  *, art_path: str | None = None, initial_tab: int = 0,
                  archive_mode: str = "build"):
-        super().__init__(timeout=900)
+        super().__init__(timeout=43200)
         self.data = data or {}
         self.owner_id = str(owner_id)
         self.art_url = art_url
@@ -163,7 +163,7 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
     }
 
     def __init__(self, cog, owner_id: int, initial_query: str = ""):
-        super().__init__(timeout=900)
+        super().__init__(timeout=43200)
         self.cog = cog
         self.owner_id = str(owner_id)
         self.game_filter = "All"
