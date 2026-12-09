@@ -190,7 +190,21 @@ SHOP_ITEMS = {
         "consumable": False,
         "desc": (
             "Automatically upgrades Museum & Excavation levels when claiming"
-            " expeditions if affordable."
+            " expedition or daily rewards, whenever affordable."
+        ),
+        "currency": "shards",
+    },
+    "auto_equip_best": {
+        "name": "Auto-Equip Best Armaments",
+        "emoji": "⚔️",
+        "cost": 60,
+        "category": "Automation",
+        "toggleable": True,
+        "consumable": False,
+        "desc": (
+            "Automatically equips each restored character with the best owned "
+            "same-game armament. Prefers curated signature weapons, then curated "
+            "alternatives, then the highest-rarity armament listed for that character."
         ),
         "currency": "shards",
     },
