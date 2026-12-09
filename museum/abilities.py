@@ -607,10 +607,6 @@ def compute_team_loadout_buffs(
 
   amp_mult = 1.0 + team_amp
   return {
-      "coin_mult": round(total_coin * amp_mult + pair_bonus["coin_mult"] + bond_bonus["coin_mult"], 4),
-      "luck_mult": round(total_luck * amp_mult + pair_bonus["luck_mult"] + bond_bonus["luck_mult"], 4),
-      "synergy_flat": round(total_synergy * amp_mult + pair_bonus["synergy_flat"] + bond_bonus["synergy_flat"], 4),
-      "extra_drop": total_extra_drop + pair_bonus["extra_drop"],
       "geode_chance": round(bond_bonus["geode_chance"] + armament_bonus["geode_chance"], 4),
       "bonus_fragment_chance": round(bond_bonus["bonus_fragment_chance"] + armament_bonus["bonus_fragment_chance"], 4),
       "extra_drop": total_extra_drop + pair_bonus["extra_drop"] + armament_bonus["extra_drop"],
