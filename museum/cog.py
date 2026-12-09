@@ -3762,6 +3762,30 @@ class MuseumGame(commands.Cog):
 
 
   @commands.hybrid_command(
+      name="build",
+      aliases=["charbuild", "loadoutguide"],
+      description="View a character's curated weapon and equipment build",
+  )
+  async def build_cmd(self, ctx: commands.Context, *, character: str = ""):
+    if not character.strip():
+      return await ctx.send("Usage: `a build <character>` — e.g. `a build Acheron`.")
+    data = get_recommendations(character)
+    if not data:
+      from museum.resonance import character_matches
+      matches = character_matches(character)
+      hint = ", ".join(matches[:8]) if matches else "Try a shorter name or a game prefix."
+      return await ctx.send(f"❌ I couldn't identify **{character}**. {hint}")
+    embed = build_recommendation_embed(discord, character, self.artifact_pool)
+    if embed is None:
+      return await ctx.send(f"❌ No build reference is available for **{character}** yet.")
+    embed.title = f"✦ {data['name']} — Build Overview"
+    embed.set_footer(
+        text="ASTRIX Build Reference · Source-backed recommendations; no invented stats."
+    )
+    await ctx.send(embed=embed)
+
+
+  @commands.hybrid_command(
       name="recommend",
       aliases=["rec", "myweapons"],
       description="Match your owned armaments to curated character recommendations",
