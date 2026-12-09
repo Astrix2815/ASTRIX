@@ -1,7 +1,9 @@
 import asyncio
+from collections import OrderedDict
 from datetime import datetime, timedelta
 import hashlib
 import io
+import threading
 import json
 import os
 import random
@@ -23,11 +25,62 @@ from museum.catalog import (
     find_local_character_art,
     find_character_art,
     resolve_character_art_url,
+    normalize_section,
 )
 from PIL import Image, ImageDraw, ImageOps
 from museum import ui_assets as _ui
 from museum import stitch_renderers as _stitch_renderers
 from museum.ui_assets import render_panel_image
+
+# Bounded shared render cache: repeated commands reuse the same Pillow output.
+_RENDER_BYTES_CACHE: OrderedDict[tuple, tuple[float, bytes]] = OrderedDict()
+_RENDER_BYTES_CACHE_LOCK = threading.RLock()
+_RENDER_BYTES_CACHE_TTL = 900.0
+_RENDER_BYTES_CACHE_MAX_ITEMS = 40
+_RENDER_BYTES_CACHE_MAX_BYTES = 40 * 1024 * 1024
+_RENDER_BYTES_CACHE_BYTES = 0
+
+def _render_cache_get(key: tuple) -> bytes | None:
+  global _RENDER_BYTES_CACHE_BYTES
+  now = time.monotonic()
+  with _RENDER_BYTES_CACHE_LOCK:
+    entry = _RENDER_BYTES_CACHE.get(key)
+    if entry is None:
+      return None
+    created, payload = entry
+    if now - created > _RENDER_BYTES_CACHE_TTL:
+      _RENDER_BYTES_CACHE.pop(key, None)
+      _RENDER_BYTES_CACHE_BYTES -= len(payload)
+      return None
+    _RENDER_BYTES_CACHE.move_to_end(key)
+    return payload
+
+def _render_cache_put(key: tuple, payload: bytes):
+  global _RENDER_BYTES_CACHE_BYTES
+  if not payload or len(payload) > 8 * 1024 * 1024:
+    return
+  now = time.monotonic()
+  with _RENDER_BYTES_CACHE_LOCK:
+    old = _RENDER_BYTES_CACHE.pop(key, None)
+    if old:
+      _RENDER_BYTES_CACHE_BYTES -= len(old[1])
+    _RENDER_BYTES_CACHE[key] = (now, payload)
+    _RENDER_BYTES_CACHE_BYTES += len(payload)
+    while (
+        len(_RENDER_BYTES_CACHE) > _RENDER_BYTES_CACHE_MAX_ITEMS
+        or _RENDER_BYTES_CACHE_BYTES > _RENDER_BYTES_CACHE_MAX_BYTES
+    ):
+      _, (_, removed) = _RENDER_BYTES_CACHE.popitem(last=False)
+      _RENDER_BYTES_CACHE_BYTES -= len(removed)
+
+def _image_revision(path: str | None) -> tuple:
+  if not path:
+    return ()
+  try:
+    stat = os.stat(path)
+    return (path, stat.st_size, stat.st_mtime_ns)
+  except OSError:
+    return (path,)
 
 def _panel_discord_file(kind: str, headline: str, subtitle: str, metrics: list[str], width: int = 960, filename: str | None = None) -> tuple[discord.File, bytes]:
   image = render_panel_image(kind, headline, subtitle, metrics, width=width)
@@ -1381,6 +1434,7 @@ class MuseumView(discord.ui.View):
     self.page = 0
     self.search_query = ""
     self._gallery_cache: dict[tuple, bytes] = {}
+    self._art_path_cache: dict[tuple, str | None] = {}
     self._rebuild_controls()
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
@@ -1395,9 +1449,15 @@ class MuseumView(discord.ui.View):
   def _get_displayed(self, player: dict | None = None) -> list[str]:
     p = player or self.player
     pool = getattr(self.cog, "artifact_pool", {}) or {}
-    # Browse the full restored gallery; displayed entries are visually highlighted.
+    # Museum displays Curios + Armaments only; playable Characters stay in Index/Team.
     source = p.get("completed") or p.get("displayed") or []
-    names = [x for x in source if isinstance(x, str) and x in pool]
+    names = [
+        name for name in source
+        if isinstance(name, str)
+        and name in pool
+        and normalize_section(str((pool.get(name) or {}).get("section") or ""))
+        in {"Curios", "Armaments"}
+    ]
     query = self.search_query.casefold()
     if query:
       names = [name for name in names if query in name.casefold()]
@@ -1406,29 +1466,66 @@ class MuseumView(discord.ui.View):
   def _build_museum_gallery(self, player: dict, names: list[str], page: int,
                             max_slots: int, synergy: float) -> discord.File:
     pool = getattr(self.cog, "artifact_pool", {}) or {}
-    cache_key = (page, max_slots, round(float(synergy), 4), tuple(names),
-                 tuple(player.get("displayed") or []), int(player.get("museum_lv", 1) or 1))
-    cached = self._gallery_cache.get(cache_key)
+    names = [
+        name for name in names
+        if name in pool
+        and normalize_section(str((pool.get(name) or {}).get("section") or ""))
+        in {"Curios", "Armaments"}
+    ]
+    shown = names[page * self.PER_PAGE:(page + 1) * self.PER_PAGE]
+    displayed = tuple(name for name in (player.get("displayed") or []) if name in names)
+    art_revisions = tuple(
+        (
+            name,
+            _image_revision(
+                (pool.get(name) or {}).get("local_image")
+                if os.path.isfile(str((pool.get(name) or {}).get("local_image") or ""))
+                else _find_image_file_by_stems(name, str((pool.get(name) or {}).get("game") or "HSR"))
+            ),
+        )
+        for name in shown
+    )
+    cache_key = (
+        "museum-gallery-v2", self.uid, page, max_slots, round(float(synergy), 4),
+        tuple(names), displayed, int(player.get("museum_lv", 1) or 1),
+        str(player.get("museum_name") or ""), art_revisions,
+    )
+    cached = self._gallery_cache.get(cache_key) or _render_cache_get(cache_key)
     if cached is not None:
+      self._gallery_cache[cache_key] = cached
       return discord.File(io.BytesIO(cached), filename="astrix_museum_exhibition.jpg")
+
     def resolve_art(name: str, info: dict) -> str | None:
       path = info.get("local_image")
       if not (path and os.path.isfile(path)):
         path = _find_image_file_by_stems(name, str(info.get("game") or "HSR"))
       return path if path and os.path.isfile(path) else None
+
     image = _stitch_renderers.render_museum_gallery(
         player, names, page, max_slots, synergy, pool, resolve_art)
     buffer = io.BytesIO()
-    image.save(buffer, format="JPEG", quality=88, optimize=False, subsampling=1)
+    image.save(buffer, format="JPEG", quality=86, optimize=False, subsampling=1)
     payload = buffer.getvalue()
-    if len(self._gallery_cache) >= 12: self._gallery_cache.clear()
+    if len(self._gallery_cache) >= 12:
+      self._gallery_cache.clear()
     self._gallery_cache[cache_key] = payload
+    _render_cache_put(cache_key, payload)
     return discord.File(io.BytesIO(payload), filename="astrix_museum_exhibition.jpg")
 
   def build_payload(self, player: dict | None = None) -> tuple[discord.Embed, list[discord.File]]:
     p = player or self.player
     pool = getattr(self.cog, "artifact_pool", {}) or {}
-    displayed_all = [x for x in (p.get("displayed") or []) if isinstance(x, str) and x in pool]
+    eligible = {
+        name for name in (p.get("completed") or [])
+        if isinstance(name, str)
+        and name in pool
+        and normalize_section(str((pool.get(name) or {}).get("section") or ""))
+        in {"Curios", "Armaments"}
+    }
+    displayed_all = [
+        name for name in (p.get("displayed") or [])
+        if isinstance(name, str) and name in eligible
+    ]
     names = self._get_displayed(p)
     max_slots = int(p.get("museum_lv", 1)) + 2
     synergy = self.cog._compute_synergy(p) if hasattr(self.cog, "_compute_synergy") else 1.0
@@ -1458,6 +1555,7 @@ class MuseumView(discord.ui.View):
     auto_btn = discord.ui.Button(label="Auto Curate", emoji="✨", style=discord.ButtonStyle.success, row=1)
     upgrade_btn = discord.ui.Button(label="Upgrade Museum", emoji="⬆️", style=discord.ButtonStyle.primary, row=1)
     refresh_btn = discord.ui.Button(label="Refresh", emoji="🔄", style=discord.ButtonStyle.secondary, row=1)
+    guide_btn = discord.ui.Button(label="Guide", emoji="❓", style=discord.ButtonStyle.secondary, row=2)
 
     async def change_page(interaction: discord.Interaction, delta: int):
       if not await self._check_owner(interaction): return
@@ -1486,7 +1584,8 @@ class MuseumView(discord.ui.View):
       async with _player_lock(self.cog, self.uid):
         data = self.cog._load_saves()
         player = self.cog._get_player(self.uid, data)
-        if hasattr(self.cog, "_auto_curate_displays"): self.cog._auto_curate_displays(player)
+        if hasattr(self.cog, "_curate_museum_displays"):
+          self.cog._curate_museum_displays(player)
         await self.cog._save_data(data)
       self.player = player
       self.page = 0
@@ -1530,6 +1629,20 @@ class MuseumView(discord.ui.View):
       embed, files = await asyncio.to_thread(self.build_payload)
       await interaction.message.edit(embed=embed, attachments=files, view=self)
 
+    async def guide(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      await interaction.response.send_message(
+          "**Museum Guide**\\n"
+          "• Museum exhibits are **Curios and Armaments only**; Characters are never displayed here.\\n"
+          "• **Search** finds a restored Curio or Armament; **Previous/Next** browses the archive.\\n"
+          "• **Auto Curate** fills pedestals with your highest-rarity eligible exhibits.\\n"
+          "• **Upgrade Museum** costs Coins and increases pedestal capacity.\\n"
+          "• Use `a index` for Characters and `a team` to manage your lineup.",
+          ephemeral=True,
+      )
+
+    guide_btn.callback = guide
     prev_btn.callback = lambda i: change_page(i, -1)
     next_btn.callback = lambda i: change_page(i, 1)
     search_btn.callback = search
@@ -1537,7 +1650,7 @@ class MuseumView(discord.ui.View):
     auto_btn.callback = auto_curate
     upgrade_btn.callback = upgrade
     refresh_btn.callback = refresh
-    for item in (prev_btn, next_btn, search_btn, clear_btn, auto_btn, upgrade_btn, refresh_btn):
+    for item in (prev_btn, next_btn, search_btn, clear_btn, auto_btn, upgrade_btn, refresh_btn, guide_btn):
       self.add_item(item)
 
 
@@ -1855,7 +1968,7 @@ class _IndexNameSearchModal(discord.ui.Modal, title="Search Museum Index by Name
           "I couldn't reconnect this search to its original Index panel. Please run /index again.",
           ephemeral=True,
       )
-    await message.edit(embed=emb, attachments=fls, view=view)
+    await message.edit(embeds=emb, attachments=fls, view=view)
     view.message = message
 
 
@@ -1893,6 +2006,7 @@ class MuseumIndexView(discord.ui.View):
     self._category_cache: dict[str, list[dict]] = {}
     self._filtered_cache: dict[tuple, list[dict]] = {}
     self._grid_cache: dict[tuple, bytes] = {}
+    self._art_path_cache: dict[tuple, str | None] = {}
     self._rebuild_controls()
 
   def _resolve_image_url(self, item: dict) -> str | None:
@@ -2014,8 +2128,7 @@ class MuseumIndexView(discord.ui.View):
             for e in entries
             if e.get("section", "Characters").strip().lower() in sec_filter
         ]
-        base = matched if matched else list(entries)
-        return self._merge_auto_characters(base)
+        return self._merge_auto_characters(matched)
       elif self.cat_key == "light_cones":
         sec_filter = {"light cones", "light cone", "weapons", "weapon"} | set(
             ARMAMENT_SECTIONS
@@ -2028,7 +2141,7 @@ class MuseumIndexView(discord.ui.View):
           for e in entries
           if e.get("section", "Characters").strip().lower() in sec_filter
       ]
-      return matched if matched else list(entries)
+      return matched
 
     pool = getattr(self.cog, "artifact_pool", {}) or {}
     base = [
@@ -2143,6 +2256,27 @@ class MuseumIndexView(discord.ui.View):
 
       btn.callback = _switch_tab
       self.add_item(btn)
+
+    guide_btn = discord.ui.Button(
+        label="Guide", emoji="❓", style=discord.ButtonStyle.secondary, row=4
+    )
+
+    async def _on_guide(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      await interaction.response.send_message(
+          "**Index Guide**\\n"
+          "• **Characters** = playable characters and variants.\\n"
+          "• **Armaments** = Light Cones, Weapons and W-Engines.\\n"
+          "• **Relics & Curios** = Curio/relic sets and archive curios.\\n"
+          "• **Geodes** = excavation stones and pull requirements.\\n"
+          "• Select a tab, filter by Game/Rarity, use **Name** to search, then **View Detail** for the separate artwork banner.\\n"
+          "• Museum is a separate exhibition for **Curios + Armaments only**; it never displays Characters.",
+          ephemeral=True,
+      )
+
+    guide_btn.callback = _on_guide
+    self.add_item(guide_btn)
 
     games = self._available_games(cat_base)
     game_options = [
@@ -2353,11 +2487,22 @@ class MuseumIndexView(discord.ui.View):
     return True
 
   def _resolve_index_art(self, item: dict) -> str | None:
+    key = (
+        str(item.get("name") or ""),
+        str(item.get("game") or "HSR"),
+        str(item.get("section") or ""),
+        str(item.get("local_image") or ""),
+    )
+    if key in self._art_path_cache:
+      return self._art_path_cache[key]
     path = item.get("local_image")
     if not (path and os.path.isfile(path)):
-      path = _find_image_file_by_stems(str(item.get("name") or ""),
-                                       str(item.get("game") or "HSR"))
-    return path if path and os.path.isfile(path) else None
+      path = _find_image_file_by_stems(key[0], key[1])
+    resolved = path if path and os.path.isfile(path) else None
+    if len(self._art_path_cache) >= 512:
+      self._art_path_cache.clear()
+    self._art_path_cache[key] = resolved
+    return resolved
 
   def _build_index_grid(self, chunk: list[dict]) -> discord.File | None:
     items = self.get_filtered()
@@ -2365,27 +2510,53 @@ class MuseumIndexView(discord.ui.View):
     tab_label = next((label for key, label, _ in self.CATEGORY_TABS if key == self.cat_key), self.cat_key.title())
     metrics = [f"CATALOG  {len(self._category_items())}", f"RESULTS  {len(items)}",
                f"GAME  {self.game_filter}", f"RARITY  {self.tier_filter}"]
-    cache_key = (self.cat_key, self.game_filter, self.tier_filter, self.search_query,
-                 self.page, tuple(str(item.get("name") or "") for item in chunk))
-    cached = self._grid_cache.get(cache_key)
+    art_tokens = tuple(
+        (
+            str(item.get("name") or ""),
+            str(item.get("game") or ""),
+            str(item.get("section") or ""),
+            str(item.get("rarity") or ""),
+            _image_revision(self._resolve_index_art(item)),
+        )
+        for item in chunk
+    )
+    cache_key = (
+        "index-grid-v3", self.cat_key, self.game_filter, self.tier_filter,
+        self.search_query, self.page, art_tokens,
+    )
+    cached = self._grid_cache.get(cache_key) or _render_cache_get(cache_key)
     if cached is not None:
+      self._grid_cache[cache_key] = cached
       return discord.File(io.BytesIO(cached), filename="astrix_index_codex.jpg")
     image = _stitch_renderers.render_index_grid(
         chunk, tab_label.upper(), metrics, self.page, total_pages,
         self._resolve_index_art)
     buffer = io.BytesIO()
-    image.save(buffer, format="JPEG", quality=88, optimize=False, subsampling=1)
+    image.save(buffer, format="JPEG", quality=84, optimize=False, subsampling=1)
     payload = buffer.getvalue()
-    if len(self._grid_cache) >= 12: self._grid_cache.clear()
+    if len(self._grid_cache) >= 12:
+      self._grid_cache.clear()
     self._grid_cache[cache_key] = payload
+    _render_cache_put(cache_key, payload)
     return discord.File(io.BytesIO(payload), filename="astrix_index_codex.jpg")
 
   def _build_detail_banner(self, detail_item: dict) -> discord.File:
-    image = _stitch_renderers.render_index_detail_banner(
-        detail_item, detail_resolver=self._resolve_index_art)
-    buffer = io.BytesIO()
-    image.save(buffer, format="JPEG", quality=92, optimize=True, subsampling=0)
-    return discord.File(io.BytesIO(buffer.getvalue()), filename="astrix_index_detail.jpg")
+    art_path = self._resolve_index_art(detail_item)
+    cache_key = (
+        "index-detail-v2", str(detail_item.get("name") or ""),
+        str(detail_item.get("game") or ""), str(detail_item.get("section") or ""),
+        str(detail_item.get("rarity") or ""), str(detail_item.get("lore") or ""),
+        _image_revision(art_path),
+    )
+    payload = _render_cache_get(cache_key)
+    if payload is None:
+      image = _stitch_renderers.render_index_detail_banner(
+          detail_item, detail_resolver=self._resolve_index_art)
+      buffer = io.BytesIO()
+      image.save(buffer, format="JPEG", quality=90, optimize=False, subsampling=1)
+      payload = buffer.getvalue()
+      _render_cache_put(cache_key, payload)
+    return discord.File(io.BytesIO(payload), filename="astrix_index_detail.jpg")
 
   def build_payload(self) -> tuple[list[discord.Embed], list[discord.File]]:
     items = self.get_filtered()
@@ -2416,7 +2587,7 @@ class MuseumIndexView(discord.ui.View):
     if selected:
       detail_file = self._build_detail_banner(selected)
       detail_embed = discord.Embed(
-          title=f"🖼️ Character Detail — {selected.get('name', 'Unknown')}",
+          title=f"🖼️ Archive Detail — {selected.get('name', 'Unknown')}",
           color=discord.Color.from_rgb(*_ui.PRIMARY))
       detail_embed.set_image(url="attachment://astrix_index_detail.jpg")
       embeds.append(detail_embed)
