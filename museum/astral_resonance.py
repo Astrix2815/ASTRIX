@@ -29,7 +29,7 @@ GAME_WEAPON_FAMILIES = {
             "Preservation", "Abundance", "Remembrance", "Elation"),
     "GI": ("Sword", "Claymore", "Polearm", "Bow", "Catalyst"),
     "WUWA": ("Sword", "Broadblade", "Gauntlets", "Pistols", "Rectifier"),
-    "ZZZ": ("Attack", "Stun", "Anomaly", "Support", "Defense", "Rupture"),
+    "ZZZ": ("Attack", "Stun", "Anomaly", "Support", "Defense", "Rupture", "Armorer"),
     "AE": ("Sword", "Greatsword", "Polearm", "Handcannon", "Arts Unit"),
 }
 
@@ -677,7 +677,7 @@ ZZZ_WEAPON_CLASS_INDEX = {
     "Alice": "Anomaly", "Anby": "Stun", "Anby Soldier 0": "Attack",
     "Anton": "Attack", "Aria": "Anomaly", "Banyue": "Rupture",
     "Ben": "Defense", "Billy": "Attack", "Burnice": "Anomaly",
-    "Cecilia": "Support", "Cissia": "Attack", "Corin": "Attack",
+    "Cissia": "Attack", "Claret": "Armorer", "Corin": "Attack",
     "Dialyn": "Stun", "Evelyn": "Attack", "Grace": "Anomaly",
     "Harumasa": "Attack", "Hugo": "Attack", "Jane Doe": "Anomaly",
     "Ju Fufu": "Stun", "Koleda": "Stun", "Lighter": "Stun",
@@ -690,7 +690,7 @@ ZZZ_WEAPON_CLASS_INDEX = {
     "Remielle": "Anomaly", "Rina": "Support", "Roxy": "Stun",
     "Seed": "Attack", "Seth": "Defense", "Severian": "Attack",
     "Sigrid": "Attack", "Soldier 11": "Attack", "Soukaku": "Support",
-    "Sunbringer": "Armorer", "Sunna": "Support", "The Storyteller": "Support",
+    "Norma": "Stun", "Sunbringer": "Armorer", "Sunna": "Support",
     "Trigger": "Stun", "Velina": "Anomaly", "Vivian": "Anomaly",
     "Ye Shunguang": "Attack", "Yidhari": "Rupture", "Yixuan": "Rupture",
     "Yuzuha": "Support", "Zhao": "Defense", "Zhu Yuan": "Attack",
