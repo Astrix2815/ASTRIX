@@ -225,7 +225,7 @@ CROSS_GAME_BONDS = (
     {
         "id": "cross_stormbound_blades",
         "name": "Stormbound Blades",
-        "members": ("acheron", "raiden"),
+        "members": ("acheron", "raidenshogun"),
         "games": ("HSR", "GI"),
         "shared_theme": "Lightning-aligned sword users with burst-focused combat identities.",
         "special_effect": "A violet storm arc links the two character frames.",
@@ -252,7 +252,7 @@ CROSS_GAME_BONDS = (
     {
         "id": "cross_celestial_chorus",
         "name": "Celestial Chorus",
-        "members": ("sunday", "astra"),
+        "members": ("sunday", "astrayao"),
         "games": ("HSR", "ZZZ"),
         "shared_theme": "Celestial performance, rhythm and team tempo.",
         "special_effect": "A constellation music staff pulses between the portraits.",
@@ -261,7 +261,7 @@ CROSS_GAME_BONDS = (
     {
         "id": "cross_keepers_of_memory",
         "name": "Keepers of Memory",
-        "members": ("cyrene", "shorekeeper"),
+        "members": ("cyrene", "theshorekeeper"),
         "games": ("HSR", "WUWA"),
         "shared_theme": "Memory, preservation and guardianship across worlds.",
         "special_effect": "A luminous memory ribbon circles both frames.",
