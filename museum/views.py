@@ -3895,6 +3895,12 @@ class TeamView(discord.ui.View):
             f"{prefix}**{member_name}** · {wep_name or 'None'}"
             f" `[{eval_info.get('label', 'Equipped' if wep_name else 'None')}]`"
         )
+        if eval_info.get("special_bond"):
+          bond = eval_info["special_bond"]
+          armament_lines.append(
+              f"  ✦ **{bond['title']}** · {bond['name']}\n"
+              f"  {bond['description']} · Collection visual only"
+          )
         lineup_lines.append(f" {ab_short}")
 
         img_ref = self._resolve_character_image(member_name, info)
