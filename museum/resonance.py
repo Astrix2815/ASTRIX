@@ -21,10 +21,20 @@ def character_matches(query: str) -> list[str]:
     raw = str(query or "").strip().lower()
     if not raw:
         return []
-    return sorted({
-        item["name"] for item in CHARACTER_DIRECTORY.values()
+    matches = [
+        item for item in CHARACTER_DIRECTORY.values()
         if raw in item["name"].lower()
-    })
+    ]
+    by_name = {}
+    for item in matches:
+        by_name.setdefault(item["name"].lower(), []).append(item)
+    suggestions = []
+    for group in by_name.values():
+        if len(group) > 1:
+            suggestions.extend(f"{item['game']} {item['name']}" for item in group)
+        else:
+            suggestions.append(group[0]["name"])
+    return sorted(set(suggestions))
 
 
 def get_recommendations(query: str):
