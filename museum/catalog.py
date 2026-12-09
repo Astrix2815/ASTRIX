@@ -274,7 +274,7 @@ KNOWN_CHAR_DATA = {
     "anaxa": (
         "Anaxa",
         ["Life Should Be Cast to Flames", "Eternal Calculus"],
-        ["As Navigator Isee Sees It", "Fallen Star Anchorage", "The Wondrous BananAmusement Park"],
+        ["Scholar Lost in Erudition", "Izumo Gensei and Takama Divine Realm"],
         (
             "Grove of Epiphany scholar who implants every Weakness type onto"
             " foes and chains multi-target Erudition skills."
@@ -502,7 +502,7 @@ KNOWN_CHAR_DATA = {
     "himekonova": (
         "Himeko • Nova",
         ["A Star That Lights the Night", "Into the Unreachable Veil"],
-        ["Scholar Lost in Erudition", "Rutilant Arena"],
+        ["As Navigator Isee Sees It", "Fallen Star Anchorage", "The Wondrous BananAmusement Park"],
         (
             "Awakened Astral Trailblazer form wielding dual Verdict and"
             " Decimation modes alongside Express companions."
