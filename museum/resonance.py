@@ -103,7 +103,8 @@ def get_recommendations(query: str):
     profile = get_character_profile(query)
     if not profile:
         return None
-    ranked = rank_compatible_weapons(profile["name"])
+    character_key = f"{profile['game']} {profile['name']}"
+    ranked = rank_compatible_weapons(character_key)
     signature = next(
         (item for item in ranked if item.get("is_signature")), None
     )
@@ -125,7 +126,7 @@ def get_recommendations(query: str):
         "weapon_family_verified": bool(profile.get("weapon_class")),
         "game_name": source.get("name", profile["game"]),
         "reference_url": source.get("index_url"),
-        "bonds": active_character_bonds(profile["name"]),
+        "bonds": active_character_bonds(character_key),
     }
 
 
