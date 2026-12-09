@@ -262,6 +262,52 @@ ASTRAL_CHARACTER_PROFILES = {
         "signature_note": "Raises the payoff of coordinated follow-up strikes.",
         "bond": "Lightning-Lord's Decree",
     },
+    "silverwolf": {
+        "game": "HSR", "weapon_class": "Nihility", "role": "Debuff / Utility Support",
+        "focus": ("debuff", "defense_shred", "team_amp", "weakness"),
+        "stat_priority": ("Debuff Uptime", "Energy", "Team Utility"),
+        "signature": "Incessant Rain",
+        "alternatives": ("Before the Tutorial Mission Starts", "Resolution Shines As Pearls of Sweat",
+                         "Eyes of the Prey"),
+        "signature_note": "Rewards consistent debuff application and team setup.",
+        "bond": "Punklorde Protocol",
+    },
+    "sw999": {
+        "game": "HSR", "weapon_class": "Elation", "role": "Elation Combo Support",
+        "focus": ("elation", "combo", "team_trigger", "resource"),
+        "stat_priority": ("Elation Output", "Team Trigger Rate", "Resource Flow"),
+        "signature": "Admin Overflow Override",
+        "alternatives": ("Upon the First Echo of \"Aha\"", "Mushy Shroomy's Adventures"),
+        "signature_note": "An ASTRIX-native Light Cone concept designed for Lv.999's Museum role.",
+        "bond": "Root Access: Perfect Synchronization",
+    },
+    "sunday": {
+        "game": "HSR", "weapon_class": "Harmony", "role": "Turn-Tempo Support",
+        "focus": ("action_advance", "team_amp", "summon", "energy"),
+        "stat_priority": ("Team Amplification", "Energy", "Speed Tuning"),
+        "signature": "A Grounded Ascent",
+        "alternatives": ("But the Battle Isn't Over", "Past and Future", "Dance! Dance! Dance!"),
+        "signature_note": "Supports tempo control and stronger carry turns.",
+        "bond": "Choir of the Last Dawn",
+    },
+    "sparkle": {
+        "game": "HSR", "weapon_class": "Harmony", "role": "Skill-Point Support",
+        "focus": ("sp_economy", "crit", "action_advance", "team_amp"),
+        "stat_priority": ("Critical Support", "Skill-Point Flow", "Speed"),
+        "signature": "Earthly Escapade",
+        "alternatives": ("Dance! Dance! Dance!", "Past and Future", "Carve the Moon, Weave the Clouds"),
+        "signature_note": "Turns resource headroom into more flexible carry turns.",
+        "bond": "The Masked Encore",
+    },
+    "ruanmei": {
+        "game": "HSR", "weapon_class": "Harmony", "role": "Break / Team Amplifier",
+        "focus": ("break", "team_amp", "uptime", "debuff"),
+        "stat_priority": ("Break Support", "Energy", "Buff Uptime"),
+        "signature": "Past Self in Mirror",
+        "alternatives": ("Memories of the Past", "Meshing Cogs", "Dance! Dance! Dance!"),
+        "signature_note": "Raises team efficiency and keeps amplification online.",
+        "bond": "Resonant Refrain",
+    },
     "kafka": {
         "game": "HSR", "weapon_class": "Nihility", "role": "DoT Detonator",
         "focus": ("dot", "detonate", "speed", "team_amp"),
@@ -444,6 +490,17 @@ ASTRAL_CHARACTER_PROFILES = {
     },
 }
 
+PROFILE_NAME_ALIASES = {
+    "miyabi": "Hoshimi Miyabi",
+    "shorekeeper": "The Shorekeeper",
+    "ellen": "Ellen Joe",
+    "astra": "Astra Yao",
+    "raiden": "Raiden Shogun",
+    "danhengil": "Dan Heng Imbibitor Lunae",
+    "robinsummer": "Robin Summeretto",
+    "sw999": "Silver Wolf Lv 999",
+}
+
 # Build the complete 386-name directory from the maintained roster index.
 # A character without a verified weapon family remains searchable but is never
 # offered an incompatible weapon. Add a profile here only after class checking.
@@ -466,7 +523,9 @@ for _game, _names in GUIDE_ROSTERS.items():
         }
 for _slug_key, _profile in ASTRAL_CHARACTER_PROFILES.items():
     _profile = deepcopy(_profile)
-    _profile["slug"] = _slug_key
+    _canonical_name = PROFILE_NAME_ALIASES.get(_slug_key, _slug_key)
+    _canonical_slug = _slug(_canonical_name)
+    _profile["slug"] = _canonical_slug
     _profile["status"] = "astrix_curated"
     _profile["sources"] = {
         "HSR": "https://www.prydwen.gg/star-rail/characters",
@@ -475,9 +534,9 @@ for _slug_key, _profile in ASTRAL_CHARACTER_PROFILES.items():
         "ZZZ": "https://www.prydwen.gg/zenless/characters",
         "AE": "https://www.enfieldbuild.com/builds",
     }.get(_profile["game"])
-    CHARACTER_DIRECTORY[_slug_key] = {
-        **CHARACTER_DIRECTORY.get(_slug_key, {
-            "slug": _slug_key, "name": _slug_key, "game": _profile["game"]
+    CHARACTER_DIRECTORY[_canonical_slug] = {
+        **CHARACTER_DIRECTORY.get(_canonical_slug, {
+            "slug": _canonical_slug, "name": _canonical_name, "game": _profile["game"]
         }),
         **_profile,
     }
@@ -506,6 +565,7 @@ def get_character_profile(query: str) -> dict | None:
     key = _norm(query)
     if not key:
         return None
+    key = _norm(PROFILE_NAME_ALIASES.get(key, query))
     exact = CHARACTER_DIRECTORY.get(key)
     if exact:
         return deepcopy(exact)
