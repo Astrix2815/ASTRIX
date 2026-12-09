@@ -780,7 +780,7 @@ for _item in CHARACTER_DIRECTORY.values():
 ZZZ_WEAPON_CLASS_INDEX = {
     "Alice": "Anomaly", "Anby": "Stun", "Anby Soldier 0": "Attack",
     "Anton": "Attack", "Aria": "Anomaly", "Banyue": "Rupture",
-    "Ben": "Defense", "Billy": "Attack", "Burnice": "Anomaly",
+    "Ben": "Defense", "Billy": "Attack", "Billy Starlight": "Attack", "Burnice": "Anomaly",
     "Cissia": "Attack", "Claret": "Armorer", "Corin": "Attack",
     "Dialyn": "Stun", "Evelyn": "Attack", "Grace": "Anomaly",
     "Harumasa": "Attack", "Hugo": "Attack", "Jane Doe": "Anomaly",
