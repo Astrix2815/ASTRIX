@@ -2104,17 +2104,11 @@ class MuseumGame(commands.Cog):
   async def unlock_cmd(
       self, ctx: commands.Context, member: discord.Member | None = None
   ):
-    self._sync_character_registry()
+    await asyncio.to_thread(self._sync_character_registry)
     target = member or ctx.author
-    data = self._load_saves()
+    data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(str(target.id), data)
     pool = self.artifact_pool
-
-    index_by_slug = {
-        _norm_slug(str(e.get("name", ""))): e
-        for e in self.index_entries
-        if isinstance(e, dict) and e.get("name")
-    }
 
     unlocked_chars = self.get_unlocked_characters(player)
     unlocked_arms = self.get_unlocked_armaments(player)
@@ -3223,7 +3217,7 @@ class MuseumGame(commands.Cog):
       ),
   )
   async def index_cmd(self, ctx: commands.Context, *, query: str = ""):
-    self._sync_character_registry()
+    await asyncio.to_thread(self._sync_character_registry)
     view = MuseumIndexView(self, ctx.author.id)
     if query:
       q = query.strip().lower()
