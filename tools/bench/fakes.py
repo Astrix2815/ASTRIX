@@ -64,20 +64,27 @@ def make_cog():
     from museum.cog import MuseumGame
     old = os.getcwd()
     tmp = tempfile.TemporaryDirectory()
-    os.chdir(tmp.name)
-    bot = MagicMock()
-    bot.get_user.return_value = None
-    cog = MuseumGame(bot)
-    # MuseumGame hard-codes a RELATIVE save path. Background save threads can finish
-    # after cleanup() has chdir()ed back (e.g. when one command raises and gather()
-    # returns early), which would write into the real museum_saves.json. Pin the
-    # storage to an absolute path inside the temp dir so that can never happen.
-    from museum.storage import SaveStorage
-    cog.save_file = os.path.join(tmp.name, "museum_saves.json")
-    cog.storage = SaveStorage(cog.save_file)
-    return cog, tmp, old
+    try:
+        os.chdir(tmp.name)
+        bot = MagicMock()
+        bot.get_user.return_value = None
+        cog = MuseumGame(bot)
+        # Pin save storage to the temporary directory; tests cannot touch live saves.
+        from museum.storage import SaveStorage
+        cog.save_file = os.path.join(tmp.name, "museum_saves.json")
+        cog.storage = SaveStorage(cog.save_file)
+        return cog, tmp, old
+    except Exception:
+        os.chdir(old)
+        tmp.cleanup()
+        raise
 
 
-def cleanup(tmp, old):
+def cleanup(tmp, old, cog=None):
+    if cog is not None:
+        try:
+            cog.cog_unload()
+        except Exception:
+            pass
     os.chdir(old)
     tmp.cleanup()
