@@ -267,7 +267,7 @@ def build_recommendation_embed(discord, query: str, pool: dict | None = None):
         if data.get("team_synergy"):
             embed.add_field(
                 name="Team Synergy",
-                value="\\n".join(f"• {line}" for line in data["team_synergy"]),
+                value="\n".join(f"• {line}" for line in data["team_synergy"]),
                 inline=False,
             )
     bond_lines = []
