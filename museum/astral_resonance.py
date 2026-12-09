@@ -1103,6 +1103,37 @@ def _score_candidate(profile: dict, weapon: dict) -> dict:
     }
 
 
+# Assign an ASTRIX Signature to every verified character that has at
+# least one same-game, same-family item in the ASTRIX weapon pool. These are
+# ASTRIX design assignments, not claims about official source-game signatures.
+for _profile in CHARACTER_DIRECTORY.values():
+    if not _profile.get("weapon_class") or _profile.get("signature"):
+        continue
+    _pool = [
+        _weapon for _weapon in WEAPON_DIRECTORY.values()
+        if _weapon["game"] == _profile["game"]
+        and _weapon["weapon_class"] == _profile["weapon_class"]
+    ]
+    if not _pool:
+        continue
+    _ranked = sorted(
+        ((_score_candidate(_profile, _weapon), _weapon) for _weapon in _pool),
+        key=lambda pair: (pair[0]["score"], pair[1]["name"].lower()),
+        reverse=True,
+    )
+    _profile["signature"] = _ranked[0][1]["name"]
+    _profile["alternatives"] = [
+        pair[1]["name"] for pair in _ranked[1:6]
+    ]
+    _profile["bond"] = f"{_profile['name']} · Perfect Synchronization"
+    _profile["signature_note"] = (
+        "ASTRIX-assigned primary weapon selected from the character's legal "
+        "weapon family using ASTRIX stat/effect/uptime/role fit. It is not a "
+        "claim that this is the source game's official Signature."
+    )
+    _profile["signature_mode"] = "astrix_generated"
+
+
 def rank_compatible_weapons(character: str, candidates: list[str] | None = None) -> list[dict]:
     profile = get_character_profile(character)
     if not profile or not profile.get("weapon_class"):
@@ -1282,9 +1313,12 @@ def get_directory_stats() -> dict:
     curated = sum(1 for item in CHARACTER_DIRECTORY.values()
                   if item.get("status") == "astrix_curated")
     verified = sum(verified_by_game.values())
+    signature_assigned = sum(1 for item in CHARACTER_DIRECTORY.values()
+                             if item.get("signature"))
     return {
         "total": len(CHARACTER_DIRECTORY),
         "curated": curated,
+        "signature_assigned": signature_assigned,
         "weapon_family_verified": verified,
         "weapon_family_pending": len(CHARACTER_DIRECTORY) - verified,
         "by_game": games,
