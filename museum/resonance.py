@@ -107,16 +107,6 @@ def _equipment_label(game: str) -> str:
 
 def build_database_embed(discord):
     sources = list_game_guides()
-    lines = []
-    for item in sources:
-        source_links = " · ".join(
-            f"[{source['name']}]({source['index_url']})"
-            for source in item.get("sources", [])
-        )
-        lines.append(
-            f"**{item['name']}** · **{item['character_count']}** indexed names/forms"
-            f"\n{source_links}"
-        )
     embed = discord.Embed(
         title="✧ ASTRIX Build Database",
         description=(
@@ -137,11 +127,16 @@ def build_database_embed(discord):
         f"{game}: {local_counts.get(game, 0)}"
         for game in ("HSR", "GI", "WUWA", "ZZZ", "AE")
     )
-    embed.add_field(
-        name="Build Guide Archives",
-        value="\n\n".join(lines),
-        inline=False,
-    )
+    for item in sources:
+        source_links = " · ".join(
+            f"[{source['name']}]({source['index_url']})"
+            for source in item.get("sources", [])
+        )
+        embed.add_field(
+            name=f"{item['name']} · {item['character_count']} indexed names/forms",
+            value=source_links,
+            inline=False,
+        )
     embed.add_field(
         name="ASTRIX Local Pairing Coverage",
         value=(
