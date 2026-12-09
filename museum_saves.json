@@ -1,14 +1,14 @@
 {
   "918815309547307009": {
-    "coins": 55316695,
+    "coins": 55534282,
     "museum_lv": 104,
     "dig_lv": 100,
-    "dig_start": "2026-12-08T14:12:55.030092",
-    "expedition_end": "2026-12-08T14:12:55.030092",
+    "dig_start": null,
+    "expedition_end": null,
     "started": true,
-    "last_daily": "2026-12-08",
-    "daily_streak": 3,
-    "streak": 3,
+    "last_daily": "2026-12-09",
+    "daily_streak": 4,
+    "streak": 4,
     "last_vote": "2026-12-04T12:07:39.969624",
     "last_income_claim": "2026-12-04T12:07:39.969624",
     "fragments": {},
@@ -1420,7 +1420,7 @@
     "stones": {
       "rough": 51,
       "astral": 50,
-      "primordial": 50
+      "primordial": 51
     },
     "owned_items": [
       "afk_radar",
@@ -1456,7 +1456,7 @@
       "collector_10"
     ],
     "equipped_title": "Mythic Chosen",
-    "expeditions_claimed": 8,
+    "expeditions_claimed": 9,
     "stones_cracked": 0,
     "pity": 2,
     "team": [
@@ -1477,8 +1477,8 @@
     "daily_quests": {
       "date": "2026-12-09",
       "progress": {
-        "claim_expedition": 0,
-        "dig_or_geode": 0,
+        "claim_expedition": 1,
+        "dig_or_geode": 1,
         "astral_pulls": 150
       },
       "claimed": []
@@ -1488,7 +1488,8 @@
       "Epic": 2,
       "Legendary": 5,
       "Mythic": 9
-    }
+    },
+    "_dig_rest_until": "2026-12-09T16:46:07.290160"
   },
   "1363471714691977227": {
     "coins": 1500,
