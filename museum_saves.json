@@ -2051,7 +2051,7 @@
       "When She Decided to See"
     ],
     "team": [
-      "Xiangliyao",
+      "Jiyan",
       "Taoqi",
       "Yangyangxuanling",
       "Castorice"
@@ -2105,15 +2105,19 @@
     },
     "astral_shards": 5,
     "daily_quests": {
-      "date": "2026-12-08",
+      "date": "2026-12-09",
       "progress": {
-        "claim_expedition": 1,
-        "dig_or_geode": 2,
-        "astral_pulls": 320
+        "claim_expedition": 0,
+        "dig_or_geode": 0,
+        "astral_pulls": 0
       },
-      "claimed": [
-        "claim_expedition"
-      ]
+      "claimed": []
+    },
+    "profile_showcase": [],
+    "pity_tiers": {
+      "Epic": 0,
+      "Legendary": 0,
+      "Mythic": 0
     }
   },
   "_cmd_aliases": {
