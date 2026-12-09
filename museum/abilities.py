@@ -549,12 +549,41 @@ def compute_team_loadout_buffs(
       for key, value in pair_totals.items()
   }
 
+  # Cross-universe Bonds now reward the current archaeology loop. Keep their
+  # budget separate from source-backed same-game team synergies.
+  bond_totals = {
+      "coin_mult": 0.0,
+      "luck_mult": 0.0,
+      "synergy_flat": 0.0,
+      "geode_chance": 0.0,
+      "bonus_fragment_chance": 0.0,
+  }
+  for bond in active_cross_game_bonds:
+    for key, value in (bond.get("archaeology_buff") or {}).items():
+      if key in bond_totals:
+        bond_totals[key] += float(value)
+
+  bond_caps = {
+      "coin_mult": 0.10,
+      "luck_mult": 0.12,
+      "synergy_flat": 0.10,
+      "geode_chance": 0.10,
+      "bonus_fragment_chance": 0.10,
+  }
+  bond_bonus = {
+      key: round(min(cap, max(0.0, bond_totals[key])), 4)
+      for key, cap in bond_caps.items()
+  }
+
   amp_mult = 1.0 + team_amp
   return {
-      "coin_mult": round(total_coin * amp_mult + pair_bonus["coin_mult"], 4),
-      "luck_mult": round(total_luck * amp_mult + pair_bonus["luck_mult"], 4),
-      "synergy_flat": round(total_synergy * amp_mult + pair_bonus["synergy_flat"], 4),
+      "coin_mult": round(total_coin * amp_mult + pair_bonus["coin_mult"] + bond_bonus["coin_mult"], 4),
+      "luck_mult": round(total_luck * amp_mult + pair_bonus["luck_mult"] + bond_bonus["luck_mult"], 4),
+      "synergy_flat": round(total_synergy * amp_mult + pair_bonus["synergy_flat"] + bond_bonus["synergy_flat"], 4),
       "extra_drop": total_extra_drop + pair_bonus["extra_drop"],
+      "geode_chance": bond_bonus["geode_chance"],
+      "bonus_fragment_chance": bond_bonus["bonus_fragment_chance"],
+      "bond_bonus": bond_bonus,
       "team_amp": round(team_amp, 4),
       "pair_bonus": pair_bonus,
       "pair_synergies": [
@@ -576,6 +605,8 @@ def compute_team_loadout_buffs(
               "shared_theme": bond["shared_theme"],
               "special_effect": bond["special_effect"],
               "effect_type": bond["effect_type"],
+              "archaeology_buff": bond.get("archaeology_buff", {}),
+              "combat_effect": False,
           }
           for bond in active_cross_game_bonds
       ],
@@ -591,6 +622,10 @@ def get_team_buffs(team_slugs: list[str]) -> dict:
       "synergy_flat": full["synergy_flat"],
       "extra_drop": full["extra_drop"],
       "team_amp": full["team_amp"],
+      "geode_chance": full.get("geode_chance", 0.0),
+      "bonus_fragment_chance": full.get("bonus_fragment_chance", 0.0),
+      "bond_bonus": full.get("bond_bonus", {}),
+      "cross_game_bonds": full.get("cross_game_bonds", []),
   }
 
 
