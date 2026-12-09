@@ -7,6 +7,34 @@ Only entries with an explicit source are activated as pair synergies.
 from __future__ import annotations
 
 RESEARCH_VERSION = "2026-12-09"
+BOND_RESEARCH_REFERENCES = (
+    {
+        "name": "HoYoverse — Honkai: Star Rail Version 3.7 announcement",
+        "url": "https://www.hoyoverse.com/en-us/news/160640",
+        "use": (
+            "Official Currency Wars description: characters can activate Bond effects "
+            "through shared combat types or factions. ASTRIX borrows the flexible "
+            "multi-tag design principle, not the game's numeric effects."
+        ),
+    },
+    {
+        "name": "Star Rail Ties — sourced character relationship graph",
+        "url": "https://ties.catforest.dev/en/starrail",
+        "use": (
+            "Cross-checking model for relationship categories: voice-line mentions, "
+            "story connections, shared groups and direct relationships. This is an "
+            "unofficial fan index; ASTRIX-original cross-universe pairings are labelled as such."
+        ),
+    },
+    {
+        "name": "HoYoWiki — Factions",
+        "url": "https://wiki.hoyolab.com/pc/hsr/entry/967?crawler=Googlebot&lang=",
+        "use": (
+            "Faction alliances, rivalries and shared beliefs are useful examples "
+            "of relationship types beyond simple same-team combat compatibility."
+        ),
+    },
+)
 
 RESEARCH_SOURCES = {
     "HSR": {
