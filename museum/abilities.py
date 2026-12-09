@@ -4,13 +4,17 @@ import os
 import re
 from urllib.parse import quote
 from urllib.request import Request, urlopen
+from museum.buff_research import (
+  PAIR_SYNERGY_CAPS,
+  get_active_pair_synergies,
+)
 
 try:
   from PIL import Image, ImageDraw, ImageFont
 except ImportError:
   Image = ImageDraw = ImageFont = None
 
-GITHUB_OWNER_REPO = "chillchill1825-png/ASTRIX"
+GITHUB_OWNER_REPO = "Astrix2815/ASTRIX"
 GITHUB_BRANCH = "main"
 SUPPORTED_IMAGE_EXTS = (".jpg", ".png", ".webp", ".jpeg")
 
@@ -607,16 +611,51 @@ def compute_team_loadout_buffs(
         "slot": idx + 1,
         "slug": slug,
         "armament": wep,
+        "ability": ab,
         "loadout": loadout,
     })
 
+  # Source-backed original-game synergies are translated into small ASTRIX
+  # Museum bonuses. The source confirms the mechanic/pairing; these values
+  # are ASTRIX balance numbers and are never copied from combat percentages.
+  active_pairs = get_active_pair_synergies(unique_slugs)
+  pair_totals = {
+      "coin_mult": 0.0,
+      "luck_mult": 0.0,
+      "synergy_flat": 0.0,
+      "extra_drop": 0,
+  }
+  for rule in active_pairs:
+    for key in pair_totals:
+      value = rule.get("buff", {}).get(key, 0)
+      pair_totals[key] += int(value) if key == "extra_drop" else float(value)
+
+  pair_bonus = {
+      key: min(float(PAIR_SYNERGY_CAPS.get(key, value)), float(value))
+      if key != "extra_drop"
+      else min(int(PAIR_SYNERGY_CAPS.get(key, value)), int(value))
+      for key, value in pair_totals.items()
+  }
+
   amp_mult = 1.0 + team_amp
   return {
-      "coin_mult": round(total_coin * amp_mult, 4),
-      "luck_mult": round(total_luck * amp_mult, 4),
-      "synergy_flat": round(total_synergy * amp_mult, 4),
-      "extra_drop": total_extra_drop,
+      "coin_mult": round(total_coin * amp_mult + pair_bonus["coin_mult"], 4),
+      "luck_mult": round(total_luck * amp_mult + pair_bonus["luck_mult"], 4),
+      "synergy_flat": round(total_synergy * amp_mult + pair_bonus["synergy_flat"], 4),
+      "extra_drop": total_extra_drop + pair_bonus["extra_drop"],
       "team_amp": round(team_amp, 4),
+      "pair_bonus": pair_bonus,
+      "pair_synergies": [
+          {
+              "id": rule["id"],
+              "name": rule["name"],
+              "game": rule["game"],
+              "description": rule["description"],
+              "museum_effect": rule["museum_effect"],
+              "source_url": rule["source_url"],
+          }
+          for rule in active_pairs
+      ],
       "slots": slot_details,
   }
 
