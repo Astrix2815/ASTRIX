@@ -3573,6 +3573,106 @@ class MuseumGame(commands.Cog):
 
 
   @commands.hybrid_command(
+      name="equipweapon",
+      aliases=["equiparmament", "equipcone"],
+      description="Equip an owned armament to one of your characters",
+  )
+  async def equipweapon_cmd(self, ctx: commands.Context, *, loadout: str = ""):
+    if "|" not in loadout:
+      return await ctx.send(
+          "Usage: `a equipweapon <character> | <armament>`\n"
+          "Example: `a equipweapon Acheron | Along the Passing Shore`"
+      )
+    character, weapon = (part.strip() for part in loadout.split("|", 1))
+    if not character or not weapon:
+      return await ctx.send("Please provide both a character and an armament.")
+    async with self._user_lock(ctx.author.id):
+      data = self._load_saves()
+      player = self._get_player(str(ctx.author.id), data)
+      char_match = self._find_pool_entry(character, {"characters"})
+      if not char_match[0]:
+        return await ctx.send(f"❌ I couldn't find character **{character}**.")
+      char_name, char_info = char_match
+      owned_chars = {_norm_slug(x) for x in self.get_unlocked_characters(player)}
+      if _norm_slug(char_name) not in owned_chars:
+        return await ctx.send(f"🔒 You must unlock **{char_name}** before equipping an armament.")
+      arm_match = self._find_pool_entry(weapon, ARMAMENT_SECTIONS)
+      if not arm_match[0]:
+        return await ctx.send(f"❌ I couldn't find armament **{weapon}** in the ASTRIX catalog.")
+      arm_name, arm_info = arm_match
+      owned_arms = {_norm_slug(x) for x in self.get_unlocked_armaments(player)}
+      if _norm_slug(arm_name) not in owned_arms:
+        return await ctx.send(f"🔒 You don't own **{arm_name}** yet.")
+      char_game = str(char_info.get("game") or "").upper()
+      arm_game = str(arm_info.get("game") or "").upper()
+      if char_game and arm_game and char_game != arm_game:
+        return await ctx.send(
+            f"❌ **{char_name}** belongs to {char_game}, but **{arm_name}** belongs to {arm_game}."
+        )
+      player.setdefault("equipped_armaments", {})[char_name] = arm_name
+      await self._save_data(data)
+      from museum.resonance import get_recommendations
+      rec = get_recommendations(char_name)
+      is_signature = bool(rec and rec.get("signature") and
+                          _norm_slug(rec["signature"]) == _norm_slug(arm_name))
+      if is_signature:
+        note = "\n✦ **Special Bond activated!** This is the curated signature pairing."
+      elif rec and any(_norm_slug(x) == _norm_slug(arm_name) for x in rec["alternatives"]):
+        note = "\n◈ Curated alternative equipped. Signature Bond remains inactive."
+      else:
+        note = "\nArmament equipped. No curated signature bond is associated with this pairing."
+      await ctx.send(f"⚔️ **{arm_name}** is now equipped by **{char_name}**.{note}")
+
+  @commands.hybrid_command(
+      name="unequipweapon",
+      aliases=["unequiparmament", "unequipcone"],
+      description="Unequip the armament from one of your characters",
+  )
+  async def unequipweapon_cmd(self, ctx: commands.Context, *, character: str = ""):
+    if not character.strip():
+      return await ctx.send("Usage: `a unequipweapon <character>`.")
+    async with self._user_lock(ctx.author.id):
+      data = self._load_saves()
+      player = self._get_player(str(ctx.author.id), data)
+      char_match = self._find_pool_entry(character, {"characters"})
+      if not char_match[0]:
+        return await ctx.send(f"❌ I couldn't find character **{character}**.")
+      char_name = char_match[0]
+      equipped = player.setdefault("equipped_armaments", {})
+      removed = equipped.pop(char_name, None)
+      if not removed:
+        return await ctx.send(f"**{char_name}** has no armament equipped.")
+      await self._save_data(data)
+      await ctx.send(f"↩️ Unequipped **{removed}** from **{char_name}**.")
+
+  @commands.hybrid_command(
+      name="loadout",
+      aliases=["myloadout", "armamentloadout"],
+      description="View your equipped character armaments and signature bonds",
+  )
+  async def loadout_cmd(self, ctx: commands.Context):
+    data = self._load_saves()
+    player = self._get_player(str(ctx.author.id), data)
+    equipped = player.get("equipped_armaments") or {}
+    if not equipped:
+      return await ctx.send("Your loadout is empty. Use `a equipweapon <character> | <armament>`.")
+    from museum.resonance import get_recommendations
+    lines = []
+    for character, armament in equipped.items():
+      rec = get_recommendations(character)
+      is_signature = bool(rec and rec.get("signature") and
+                          _norm_slug(rec["signature"]) == _norm_slug(armament))
+      status = "✦ Special Bond" if is_signature else "Equipped"
+      lines.append(f"**{character}** → {armament} · {status}")
+    embed = discord.Embed(
+        title="⚔️ Your Armament Loadout",
+        description="\n".join(lines),
+        color=discord.Color.from_rgb(155, 123, 255),
+    )
+    embed.set_footer(text="Special Bond is a collection milestone; it grants no invented combat stats.")
+    await ctx.send(embed=embed)
+
+  @commands.hybrid_command(
       name="weapon",
       aliases=["armament", "lightcone", "wengine"],
       description="Find signature and alternative armaments for a character",
