@@ -1172,7 +1172,11 @@ def rank_compatible_weapons(character: str, candidates: list[str] | None = None)
         and item["weapon_class"] == profile["weapon_class"]
     ]
     ranked = [_score_candidate(profile, item) for item in compatible]
-    return sorted(ranked, key=lambda item: (item["score"], item["is_signature"]), reverse=True)
+    return sorted(
+        ranked,
+        key=lambda item: (item["score"], item["is_signature"], item["is_primary_fit"]),
+        reverse=True,
+    )
 
 
 def evaluate_weapon(character: str, weapon_name: str) -> dict:
@@ -1213,6 +1217,7 @@ def recommend_from_inventory(
             "score": best_owned["score"] if best_owned else None,
             "tier": best_owned["tier"] if best_owned else "Missing",
             "is_signature": bool(best_owned and best_owned["is_signature"]),
+            "is_primary_fit": bool(best_owned and best_owned["is_primary_fit"]),
             "weapon_class": profile["weapon_class"],
             "reason": best_owned["reason"] if best_owned else "No owned weapon of the correct family was found.",
             "missing": best_owned is None,
