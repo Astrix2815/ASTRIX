@@ -38,6 +38,7 @@ from museum.views import (
     MuseumIndexView,
     MuseumShopView,
     MuseumView,
+    InventoryView,
     PullBannerView,
     MuseumHubView,
     CuratorProfileView,
@@ -1085,8 +1086,36 @@ class MuseumGame(commands.Cog):
         return ach["buff_type"], float(ach["buff_val"])
     return None, 0.0
 
+  def _museum_category_for_name(self, name: str) -> str | None:
+    """Return the only two exhibit categories allowed in the Museum."""
+    info = self.artifact_pool.get(name) or {}
+    section = str(info.get("section") or "").strip().lower()
+    if section in ARMAMENT_SECTIONS:
+      return "Armaments"
+    if section in {
+        "curio", "curios", "curios & relics", "relics & curios",
+    }:
+      return "Curios"
+    return None
+
+  def _museum_eligible_names(self, names) -> list[str]:
+    """Keep only restored Curios and Armaments in the Museum's exhibit set."""
+    if not isinstance(names, (list, tuple, set)):
+      return []
+    eligible: list[str] = []
+    seen: set[str] = set()
+    for name in names:
+      if (
+          isinstance(name, str)
+          and name not in seen
+          and self._museum_category_for_name(name)
+      ):
+        seen.add(name)
+        eligible.append(name)
+    return eligible
+
   def _compute_synergy(self, player: dict) -> float:
-    displayed = player.get("displayed", [])
+    displayed = self._museum_eligible_names(player.get("displayed", []))
     if not displayed:
       base = 1.0
     else:
@@ -1111,7 +1140,7 @@ class MuseumGame(commands.Cog):
     max_slots = player["museum_lv"] + 2
     pool = self.artifact_pool
     best = sorted(
-        player["completed"],
+        self._museum_eligible_names(player.get("completed", [])),
         key=lambda n: (
             TIER_ORDER.index(pool.get(n, {}).get("rarity", "Common"))
             if pool.get(n, {}).get("rarity", "Common") in TIER_ORDER
@@ -1815,7 +1844,7 @@ class MuseumGame(commands.Cog):
     max_slots = player["museum_lv"] + 2
     pool = self.artifact_pool
     sorted_best = sorted(
-        player["completed"],
+        self._museum_eligible_names(player.get("completed", [])),
         key=lambda n: (
             TIER_ORDER.index(pool.get(n, {}).get("rarity", "Common"))
             if pool.get(n, {}).get("rarity", "Common") in TIER_ORDER
@@ -3011,7 +3040,7 @@ class MuseumGame(commands.Cog):
         max_slots = player["museum_lv"] + 2
         pool = self.artifact_pool
         best = sorted(
-            player["completed"],
+            self._museum_eligible_names(player.get("completed", [])),
             key=lambda n: (
                 TIER_ORDER.index(pool.get(n, {}).get("rarity", "Common"))
                 if pool.get(n, {}).get("rarity", "Common") in TIER_ORDER
@@ -3027,15 +3056,20 @@ class MuseumGame(commands.Cog):
         )
 
       max_slots = player["museum_lv"] + 2
-      if not player["displayed"] and player["completed"]:
-        player["displayed"] = player["completed"][:max_slots]
+      valid_displayed = self._museum_eligible_names(player.get("displayed", []))
+      if valid_displayed != player.get("displayed", []):
+        player["displayed"] = valid_displayed
+        await self._save_data(data)
+      eligible_completed = self._museum_eligible_names(player.get("completed", []))
+      if not player["displayed"] and eligible_completed:
+        player["displayed"] = eligible_completed[:max_slots]
         await self._save_data(data)
 
       view = MuseumView(
           self, ctx.author.id, player, display_name=ctx.author.display_name
       )
       embed, files = await asyncio.to_thread(view.build_payload, player)
-      await ctx.send(embed=embed, files=files, view=view)
+      view.message = await ctx.send(embed=embed, files=files, view=view)
 
   @commands.hybrid_command(
       name="index",
@@ -3099,35 +3133,20 @@ class MuseumGame(commands.Cog):
   @commands.hybrid_command(
       name="inv",
       aliases=["inventory"],
-      description="View your fragments, Geode stones & unlocked items",
+      description="Browse your owned Armaments, Curios, Geodes, fragments & items",
   )
   async def inv_cmd(self, ctx: commands.Context):
+    self._sync_character_registry()
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
-    st = player["stones"]
-    cons = player.get("consumables", {})
-    perms = player.get("owned_items", [])
-    shard_k = self._shard_key()
-    shard_emoji = SHARD_CURRENCY.get("emoji", "💠")
-    shard_name = SHARD_CURRENCY.get("name", "Astral Shards")
-    embed = discord.Embed(
-        title=f"🎒 {ctx.author.display_name}'s Inventory",
-        description=(
-            f"💰 Coins: **{player['coins']:,}** • {shard_emoji}"
-            f" {shard_name}: **{player.get(shard_k, 0):,}**\n🪨 Rough Geode:"
-            f" **{st.get('rough', 0)}** | 💎 Astral Geode:"
-            f" **{st.get('astral', 0)}** | 🌟 Primordial Core:"
-            f" **{st.get('primordial', 0)}**\n🏮 Fissure Beacons:"
-            f" **{cons.get('fissure_beacon', 0)}** • Passes/Buffs:"
-            f" **{len(perms)}**"
-        ),
-        color=discord.Color.gold(),
+    view = InventoryView(
+        self,
+        ctx.author.id,
+        player,
+        display_name=ctx.author.display_name,
     )
-    comp_lines = [f"✅ **{name}**" for name in player["completed"][:20]]
-    safe_add_fields(
-        embed, f"🏺 Unlocked Relics ({len(player['completed'])})", comp_lines
-    )
-    await ctx.send(embed=embed)
+    message = await ctx.send(embed=view.build_embed(), view=view)
+    view.message = message
 
   @commands.hybrid_command(
       name="pull",

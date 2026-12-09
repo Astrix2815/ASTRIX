@@ -14,6 +14,7 @@ from museum.config import (
     ACHIEVEMENTS,
     GEODE_STONES,
     PULL_CONFIG,
+    SHARD_CURRENCY,
     SHOP_ITEMS,
     TIER_CONFIG,
     TIER_ORDER,
@@ -1371,11 +1372,20 @@ class _MuseumSearchModal(discord.ui.Modal, title="Search your exhibition"):
       return
     if not interaction.response.is_done():
       await interaction.response.defer()
+    message = getattr(view, "message", None) or getattr(interaction, "message", None)
+    if message is None:
+      return await interaction.response.send_message(
+          "The original Museum panel is no longer available. Run a museum command again.",
+          ephemeral=True,
+      )
+    if not interaction.response.is_done():
+      await interaction.response.defer()
     view.search_query = str(self.query.value or "").strip()
     view.page = 0
     view._rebuild_controls()
     embed, files = await asyncio.to_thread(view.build_payload)
-    await interaction.edit_original_response(embed=embed, attachments=files, view=view)
+    await message.edit(embed=embed, attachments=files, view=view)
+    view.message = message
 
 
 class MuseumView(discord.ui.View):
@@ -1391,6 +1401,10 @@ class MuseumView(discord.ui.View):
     self.display_name = display_name
     self.page = 0
     self.search_query = ""
+    self.category_filter = "All"
+    self.game_filter = "All"
+    self.tier_filter = "All"
+    self.message = None
     self._gallery_cache: dict[tuple, bytes] = {}
     self._rebuild_controls()
 
@@ -1403,15 +1417,20 @@ class MuseumView(discord.ui.View):
       return False
     return True
 
-  def _is_museum_exhibit(self, name: str, pool: dict | None = None) -> bool:
+  def _museum_category(self, name: str, pool: dict | None = None) -> str | None:
     source_pool = pool if isinstance(pool, dict) else (
         getattr(self.cog, "artifact_pool", {}) or {}
     )
     info = source_pool.get(name) or {}
     section = str(info.get("section") or "").strip().lower()
-    return section in {
-        "curio", "curios", "curios & relics", "relics & curios",
-    } or section in ARMAMENT_SECTIONS
+    if section in ARMAMENT_SECTIONS:
+      return "Armaments"
+    if section in {"curio", "curios", "curios & relics", "relics & curios"}:
+      return "Curios"
+    return None
+
+  def _is_museum_exhibit(self, name: str, pool: dict | None = None) -> bool:
+    return self._museum_category(name, pool) is not None
 
   def _get_active_displayed(self, player: dict | None = None) -> list[str]:
     p = player or self.player
@@ -1432,6 +1451,23 @@ class MuseumView(discord.ui.View):
         if isinstance(name, str) and name in pool
         and self._is_museum_exhibit(name, pool)
     ]
+    if self.category_filter != "All":
+      names = [
+          name for name in names
+          if self._museum_category(name, pool) == self.category_filter
+      ]
+    if self.game_filter != "All":
+      names = [
+          name for name in names
+          if str((pool.get(name) or {}).get("game") or "").upper()
+          == self.game_filter.upper()
+      ]
+    if self.tier_filter != "All":
+      names = [
+          name for name in names
+          if str((pool.get(name) or {}).get("rarity") or "Common").lower()
+          == self.tier_filter.lower()
+      ]
     query = self.search_query.casefold()
     if query:
       names = [name for name in names if query in name.casefold()]
@@ -1474,42 +1510,175 @@ class MuseumView(discord.ui.View):
     chunk = names[self.page*self.PER_PAGE:(self.page+1)*self.PER_PAGE]
     embed = discord.Embed(
         title=f"🏛️ {self.display_name}'s Multiverse Museum",
-        description=f"Level {p.get('museum_lv', 1)} • {len(displayed_all)}/{max_slots} exhibits • ×{synergy:.2f} synergy",
+        description=(
+            f"Level {p.get('museum_lv', 1)} • {len(displayed_all)}/{max_slots} exhibits • "
+            f"×{synergy:.2f} synergy\n"
+            f"{len(names)} matching entries • Type: {self.category_filter} • "
+            f"Game: {self.game_filter} • Rarity: {self.tier_filter}"
+        ),
         color=discord.Color.from_rgb(*_ui.PRIMARY),
     )
     gallery = self._build_museum_gallery(p, names, self.page, max_slots, synergy)
     embed.set_image(url="attachment://astrix_museum_exhibition.jpg")
-    embed.set_footer(text=f"Page {self.page + 1}/{pages}  •  Search the full restored gallery • Highlighted entries are on display")
+    embed.set_footer(text=f"Page {self.page + 1}/{pages} • Search and filter restored Curios & Armaments • Highlighted entries are on display")
     return embed, [gallery]
 
   def _rebuild_controls(self):
     self.clear_items()
-    p = self.player
-    names = self._get_displayed(p)
+    pool = getattr(self.cog, "artifact_pool", {}) or {}
+    owned = [
+        name for name in (self.player.get("completed") or self.player.get("displayed") or [])
+        if isinstance(name, str) and name in pool and self._is_museum_exhibit(name, pool)
+    ]
+    category_owned = [
+        name for name in owned
+        if self.category_filter == "All"
+        or self._museum_category(name, pool) == self.category_filter
+    ]
+    games = sorted({
+        str((pool.get(name) or {}).get("game") or "HSR")
+        for name in category_owned
+    }, key=str.casefold)
+    names = self._get_displayed(self.player)
     pages = max(1, (len(names) + self.PER_PAGE - 1) // self.PER_PAGE)
     self.page = max(0, min(self.page, pages - 1))
-    prev_btn = discord.ui.Button(label="Previous", emoji="◀", style=discord.ButtonStyle.secondary, row=0, disabled=self.page <= 0)
-    next_btn = discord.ui.Button(label="Next", emoji="▶", style=discord.ButtonStyle.secondary, row=0, disabled=self.page >= pages - 1)
-    search_btn = discord.ui.Button(label="Search", emoji="🔎", style=discord.ButtonStyle.primary, row=0)
-    clear_btn = discord.ui.Button(label="Clear Search", emoji="✖", style=discord.ButtonStyle.secondary, row=0, disabled=not self.search_query)
-    auto_btn = discord.ui.Button(label="Auto Curate", emoji="✨", style=discord.ButtonStyle.success, row=1)
-    upgrade_btn = discord.ui.Button(label="Upgrade Museum", emoji="⬆️", style=discord.ButtonStyle.primary, row=1)
-    refresh_btn = discord.ui.Button(label="Refresh", emoji="🔄", style=discord.ButtonStyle.secondary, row=1)
 
-    async def change_page(interaction: discord.Interaction, delta: int):
-      if not await self._check_owner(interaction): return
+    category_options = [
+        discord.SelectOption(
+            label=f"Type: {value}",
+            value=value,
+            emoji=emoji,
+            default=(self.category_filter == value),
+        )
+        for value, emoji in (
+            ("All", "🌐"), ("Curios", "🏺"), ("Armaments", "⚔️")
+        )
+    ]
+    category_select = discord.ui.Select(
+        placeholder="Filter by Exhibit Type...",
+        options=category_options,
+        row=0,
+    )
+
+    async def _on_category(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
       await interaction.response.defer()
-      self.page += delta
+      self.category_filter = interaction.data["values"][0]
+      self.game_filter = "All"
+      self.tier_filter = "All"
+      self.page = 0
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload)
       await interaction.message.edit(embed=embed, attachments=files, view=self)
 
+    category_select.callback = _on_category
+    self.add_item(category_select)
+
+    game_options = [
+        discord.SelectOption(
+            label="Game: All", value="All", emoji="🌐",
+            description="Show all supported games",
+            default=(self.game_filter == "All"),
+        )
+    ]
+    for game in games[:24]:
+      game_options.append(discord.SelectOption(
+          label=f"Game: {game}"[:100], value=game[:100], emoji="🎮",
+          description=f"Show {game} exhibits"[:100],
+          default=(self.game_filter.upper() == game.upper()),
+      ))
+    game_select = discord.ui.Select(
+        placeholder="Filter by Game...",
+        options=game_options,
+        row=1,
+    )
+
+    async def _on_game(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      await interaction.response.defer()
+      self.game_filter = interaction.data["values"][0]
+      self.page = 0
+      self._rebuild_controls()
+      embed, files = await asyncio.to_thread(self.build_payload)
+      await interaction.message.edit(embed=embed, attachments=files, view=self)
+
+    game_select.callback = _on_game
+    self.add_item(game_select)
+
+    tier_options = [
+        discord.SelectOption(
+            label=f"Rarity: {tier}",
+            value=tier,
+            emoji=("🌈" if tier == "All" else TIER_CONFIG.get(tier, {}).get("emoji", "⚪")),
+            description=("Show every rarity" if tier == "All" else f"Show {tier} exhibits"),
+            default=(self.tier_filter == tier),
+        )
+        for tier in ["All", *reversed(TIER_ORDER)]
+    ]
+    tier_select = discord.ui.Select(
+        placeholder="Filter by Rarity...",
+        options=tier_options,
+        row=2,
+    )
+
+    async def _on_tier(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      await interaction.response.defer()
+      self.tier_filter = interaction.data["values"][0]
+      self.page = 0
+      self._rebuild_controls()
+      embed, files = await asyncio.to_thread(self.build_payload)
+      await interaction.message.edit(embed=embed, attachments=files, view=self)
+
+    tier_select.callback = _on_tier
+    self.add_item(tier_select)
+
+    search_btn = discord.ui.Button(
+        label="Search", emoji="🔎", style=discord.ButtonStyle.primary, row=3
+    )
+    clear_btn = discord.ui.Button(
+        label="Clear Search", emoji="✖", style=discord.ButtonStyle.secondary,
+        row=3, disabled=not self.search_query,
+    )
+    prev_btn = discord.ui.Button(
+        label="Previous", emoji="◀", style=discord.ButtonStyle.secondary,
+        row=3, disabled=self.page <= 0,
+    )
+    next_btn = discord.ui.Button(
+        label="Next", emoji="▶", style=discord.ButtonStyle.secondary,
+        row=3, disabled=self.page >= pages - 1,
+    )
+    clear_filters_btn = discord.ui.Button(
+        label="Clear Filters", emoji="🔄", style=discord.ButtonStyle.secondary,
+        row=3,
+        disabled=(
+            self.category_filter == "All"
+            and self.game_filter == "All"
+            and self.tier_filter == "All"
+            and not self.search_query
+        ),
+    )
+    auto_btn = discord.ui.Button(
+        label="Auto Curate", emoji="✨", style=discord.ButtonStyle.success, row=4
+    )
+    upgrade_btn = discord.ui.Button(
+        label="Upgrade Museum", emoji="⬆️", style=discord.ButtonStyle.primary, row=4
+    )
+    refresh_btn = discord.ui.Button(
+        label="Refresh", emoji="🔄", style=discord.ButtonStyle.secondary, row=4
+    )
+
     async def search(interaction: discord.Interaction):
-      if not await self._check_owner(interaction): return
+      if not await self._check_owner(interaction):
+        return
       await interaction.response.send_modal(_MuseumSearchModal(self))
 
     async def clear_search(interaction: discord.Interaction):
-      if not await self._check_owner(interaction): return
+      if not await self._check_owner(interaction):
+        return
       await interaction.response.defer()
       self.search_query = ""
       self.page = 0
@@ -1517,13 +1686,37 @@ class MuseumView(discord.ui.View):
       embed, files = await asyncio.to_thread(self.build_payload)
       await interaction.message.edit(embed=embed, attachments=files, view=self)
 
+    async def clear_filters(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      await interaction.response.defer()
+      self.category_filter = "All"
+      self.game_filter = "All"
+      self.tier_filter = "All"
+      self.search_query = ""
+      self.page = 0
+      self._rebuild_controls()
+      embed, files = await asyncio.to_thread(self.build_payload)
+      await interaction.message.edit(embed=embed, attachments=files, view=self)
+
+    async def change_page(interaction: discord.Interaction, delta: int):
+      if not await self._check_owner(interaction):
+        return
+      await interaction.response.defer()
+      self.page = max(0, min(pages - 1, self.page + delta))
+      self._rebuild_controls()
+      embed, files = await asyncio.to_thread(self.build_payload)
+      await interaction.message.edit(embed=embed, attachments=files, view=self)
+
     async def auto_curate(interaction: discord.Interaction):
-      if not await self._check_owner(interaction): return
+      if not await self._check_owner(interaction):
+        return
       await interaction.response.defer()
       async with _player_lock(self.cog, self.uid):
         data = self.cog._load_saves()
         player = self.cog._get_player(self.uid, data)
-        if hasattr(self.cog, "_auto_curate_displays"): self.cog._auto_curate_displays(player)
+        if hasattr(self.cog, "_auto_curate_displays"):
+          self.cog._auto_curate_displays(player)
         await self.cog._save_data(data)
       self.player = player
       self.page = 0
@@ -1532,9 +1725,8 @@ class MuseumView(discord.ui.View):
       await interaction.message.edit(embed=embed, attachments=files, view=self)
 
     async def upgrade(interaction: discord.Interaction):
-      if not await self._check_owner(interaction): return
-      # Defer first; the load -> check -> mutate -> save below happens after it,
-      # under the player lock, so a concurrent claim/pull is not overwritten.
+      if not await self._check_owner(interaction):
+        return
       await interaction.response.defer()
       error = None
       async with _player_lock(self.cog, self.uid):
@@ -1543,12 +1735,14 @@ class MuseumView(discord.ui.View):
         cost = int(player.get("museum_lv", 1)) * 1000
         if int(player.get("coins", 0)) < cost:
           error = (
-              f"❌ Need **{cost:,} Coins** to upgrade (Balance: **{int(player.get('coins', 0)):,}**)."
+              f"❌ Need {cost:,} Coins to upgrade "
+              f"(Balance: {int(player.get('coins', 0)):,})."
           )
         else:
           player["coins"] = int(player.get("coins", 0)) - cost
           player["museum_lv"] = int(player.get("museum_lv", 1)) + 1
-          if hasattr(self.cog, "_auto_curate_displays"): self.cog._auto_curate_displays(player)
+          if hasattr(self.cog, "_auto_curate_displays"):
+            self.cog._auto_curate_displays(player)
           await self.cog._save_data(data)
       if error:
         return await interaction.followup.send(error, ephemeral=True)
@@ -1559,7 +1753,8 @@ class MuseumView(discord.ui.View):
       await interaction.message.edit(embed=embed, attachments=files, view=self)
 
     async def refresh(interaction: discord.Interaction):
-      if not await self._check_owner(interaction): return
+      if not await self._check_owner(interaction):
+        return
       await interaction.response.defer()
       data = self.cog._load_saves()
       self.player = self.cog._get_player(self.uid, data)
@@ -1567,16 +1762,328 @@ class MuseumView(discord.ui.View):
       embed, files = await asyncio.to_thread(self.build_payload)
       await interaction.message.edit(embed=embed, attachments=files, view=self)
 
-    prev_btn.callback = lambda i: change_page(i, -1)
-    next_btn.callback = lambda i: change_page(i, 1)
     search_btn.callback = search
     clear_btn.callback = clear_search
+    prev_btn.callback = lambda i: change_page(i, -1)
+    next_btn.callback = lambda i: change_page(i, 1)
     auto_btn.callback = auto_curate
     upgrade_btn.callback = upgrade
     refresh_btn.callback = refresh
-    for item in (prev_btn, next_btn, search_btn, clear_btn, auto_btn, upgrade_btn, refresh_btn):
+    clear_filters_btn.callback = clear_filters
+    for item in (
+        search_btn, clear_btn, prev_btn, next_btn, clear_filters_btn,
+        auto_btn, upgrade_btn, refresh_btn,
+    ):
       self.add_item(item)
 
+
+
+class _InventorySearchModal(discord.ui.Modal, title="Search Inventory"):
+  query_input = discord.ui.TextInput(
+      label="Item name / keyword",
+      placeholder="Search Armaments, Curios, Geodes or items...",
+      required=False,
+      max_length=80,
+  )
+
+  def __init__(self, inventory_view: "InventoryView"):
+    super().__init__()
+    self.inventory_view = inventory_view
+    if inventory_view.search_query:
+      self.query_input.default = inventory_view.search_query
+
+  async def on_submit(self, interaction: discord.Interaction):
+    view = self.inventory_view
+    if not await view._check_owner(interaction):
+      return
+    view.search_query = str(self.query_input.value or "").strip()
+    view.page = 0
+    view._rebuild_controls()
+    embed = view.build_embed()
+    message = getattr(view, "message", None) or getattr(interaction, "message", None)
+    if message is None:
+      return await interaction.response.send_message(
+          "I couldn't reconnect this search to the original Inventory panel. Run a inv command again.",
+          ephemeral=True,
+      )
+    if not interaction.response.is_done():
+      await interaction.response.defer()
+    await message.edit(embed=embed, view=view)
+    view.message = message
+
+
+class InventoryView(discord.ui.View):
+  """Paginated list of a curator's owned Armaments, Curios, Geodes and items."""
+
+  CATEGORIES = [
+      ("armaments", "Armaments", "⚔️"),
+      ("curios", "Curios", "🏺"),
+      ("geodes", "Geodes", "💎"),
+      ("fragments", "Fragments", "🧩"),
+      ("items", "Passes & Items", "🎒"),
+  ]
+  PER_PAGE = 8
+
+  def __init__(self, cog, user_id: int, player: dict, display_name: str = "Curator"):
+    super().__init__(timeout=14400)
+    self.cog = cog
+    self.uid = str(user_id)
+    self.player = player
+    self.display_name = display_name
+    self.category = "armaments"
+    self.search_query = ""
+    self.page = 0
+    self.message = None
+    # Open the first category that actually contains something owned. A new
+    # curator usually starts with Geodes, not an empty Armaments list.
+    for category_key, _, _ in self.CATEGORIES:
+      self.category = category_key
+      if self._get_category_entries():
+        break
+    else:
+      self.category = "armaments"
+    self._rebuild_controls()
+
+  async def _check_owner(self, interaction: discord.Interaction) -> bool:
+    if str(interaction.user.id) != self.uid:
+      await interaction.response.send_message(
+          "Run a inventory command yourself to view your own items.",
+          ephemeral=True,
+      )
+      return False
+    return True
+
+  def _get_category_entries(self) -> list[dict]:
+    pool = getattr(self.cog, "artifact_pool", {}) or {}
+    entries: list[dict] = []
+    completed = self.player.get("completed") or []
+    if not isinstance(completed, list):
+      completed = []
+
+    if self.category in {"armaments", "curios"}:
+      for name in dict.fromkeys(x for x in completed if isinstance(x, str)):
+        info = pool.get(name) or {}
+        section = str(info.get("section") or "").strip().lower()
+        is_armament = section in ARMAMENT_SECTIONS
+        is_curio = section in {
+            "curio", "curios", "curios & relics", "relics & curios",
+        }
+        if (self.category == "armaments" and not is_armament) or (
+            self.category == "curios" and not is_curio
+        ):
+          continue
+        rarity = str(info.get("rarity") or "Common")
+        game = str(info.get("game") or "ASTRAL")
+        entries.append({
+            "name": name,
+            "emoji": "⚔️" if self.category == "armaments" else "🏺",
+            "rarity": rarity,
+            "quantity": 1,
+            "detail": f"{game} • {section.title()} • Restored",
+        })
+
+    elif self.category == "geodes":
+      stones = self.player.get("stones") or {}
+      if not isinstance(stones, dict):
+        stones = {}
+      for stone_key, config in GEODE_STONES.items():
+        quantity = max(0, int(stones.get(stone_key, 0) or 0))
+        if quantity <= 0:
+          continue
+        entries.append({
+            "name": str(config.get("name") or stone_key.title()),
+            "emoji": str(config.get("emoji") or "💎"),
+            "rarity": str(config.get("min_tier") or "Common"),
+            "quantity": quantity,
+            "detail": f"Minimum rarity: {config.get('min_tier', 'Common')} • Use a crack command",
+        })
+
+    elif self.category == "fragments":
+      fragments = self.player.get("fragments") or {}
+      if not isinstance(fragments, dict):
+        fragments = {}
+      for name, raw_count in fragments.items():
+        quantity = max(0, int(raw_count or 0))
+        if quantity <= 0:
+          continue
+        info = pool.get(name) or {}
+        rarity = str(info.get("rarity") or "Common")
+        entries.append({
+            "name": str(name),
+            "emoji": "🧩",
+            "rarity": rarity,
+            "quantity": quantity,
+            "detail": f"{info.get('game', 'Unknown game')} • {quantity}/3 fragments",
+        })
+
+    elif self.category == "items":
+      owned = set(self.player.get("owned_items") or [])
+      consumables = self.player.get("consumables") or {}
+      if not isinstance(consumables, dict):
+        consumables = {}
+      for item_id, config in SHOP_ITEMS.items():
+        quantity = max(0, int(consumables.get(item_id, 0) or 0))
+        if item_id in owned and not config.get("consumable"):
+          entries.append({
+              "name": str(config.get("name") or item_id.replace("_", " ").title()),
+              "emoji": str(config.get("emoji") or "🎒"),
+              "rarity": "Common",
+              "quantity": 1,
+              "detail": f"{config.get('category', 'Item')} • Owned",
+          })
+        elif quantity > 0:
+          entries.append({
+              "name": str(config.get("name") or item_id.replace("_", " ").title()),
+              "emoji": str(config.get("emoji") or "🎒"),
+              "rarity": "Common",
+              "quantity": quantity,
+              "detail": f"{config.get('category', 'Consumable')} • Consumable",
+          })
+      for item_id, raw_count in consumables.items():
+        if item_id in SHOP_ITEMS:
+          continue
+        quantity = max(0, int(raw_count or 0))
+        if quantity > 0:
+          entries.append({
+              "name": str(item_id).replace("_", " ").title(),
+              "emoji": "🎒",
+              "rarity": "Common",
+              "quantity": quantity,
+              "detail": "Consumable",
+          })
+
+    tier_rank = {tier: idx for idx, tier in enumerate(TIER_ORDER)}
+    entries.sort(
+        key=lambda entry: (
+            -tier_rank.get(entry.get("rarity", "Common"), 0),
+            str(entry.get("name") or "").casefold(),
+        )
+    )
+    query = self.search_query.strip().casefold()
+    if query:
+      entries = [
+          entry for entry in entries
+          if query in str(entry.get("name") or "").casefold()
+          or query in str(entry.get("detail") or "").casefold()
+      ]
+    return entries
+
+  def build_embed(self) -> discord.Embed:
+    entries = self._get_category_entries()
+    total_pages = max(1, (len(entries) + self.PER_PAGE - 1) // self.PER_PAGE)
+    self.page = max(0, min(self.page, total_pages - 1))
+    start = self.page * self.PER_PAGE
+    chunk = entries[start:start + self.PER_PAGE]
+    category_label, category_emoji = next(
+        ((label, emoji) for key, label, emoji in self.CATEGORIES if key == self.category),
+        ("Inventory", "🎒"),
+    )
+    shard_key = SHARD_CURRENCY.get("key", "astral_shards")
+    lines = []
+    for entry in chunk:
+      quantity_label = f"x{entry['quantity']}"
+      rarity = entry.get("rarity", "Common")
+      rarity_emoji = TIER_CONFIG.get(rarity, TIER_CONFIG["Common"])["emoji"]
+      lines.append(
+          f"{entry.get('emoji', rarity_emoji)} {rarity_emoji} **{entry['name']}** • {quantity_label}\n"
+          f"   {entry.get('detail', rarity)}"
+      )
+    balance = (
+        f"💰 Coins: **{int(self.player.get('coins', 0)):,}** • "
+        f"{SHARD_CURRENCY.get('emoji', '💠')} {SHARD_CURRENCY.get('name', 'Astral Shards')}: "
+        f"**{int(self.player.get(shard_key, 0)):,}**"
+    )
+    query_line = f"\nSearch: **{self.search_query}**" if self.search_query else ""
+    body = "\n".join(lines) if lines else "*No owned entries found in this category.*"
+    embed = discord.Embed(
+        title=f"🎒 {self.display_name}'s Inventory",
+        description=(
+            f"{balance}\n\n"
+            f"**{category_emoji} {category_label}** • {len(entries):,} items"
+            f"{query_line}\n\n{body}\n\n"
+            f"Page {self.page + 1}/{total_pages} • {len(entries):,} items total"
+        ),
+        color=discord.Color.from_rgb(*_ui.PRIMARY),
+    )
+    embed.set_footer(text="ASTRIX • Your owned items, sorted by rarity")
+    return embed
+
+  def _rebuild_controls(self):
+    self.clear_items()
+    category_options = [
+        discord.SelectOption(
+            label=label,
+            value=key,
+            emoji=emoji,
+            default=(self.category == key),
+        )
+        for key, label, emoji in self.CATEGORIES
+    ]
+    category_select = discord.ui.Select(
+        placeholder="Choose Inventory Category...",
+        options=category_options,
+        row=0,
+    )
+
+    async def _on_category(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      await interaction.response.defer()
+      self.category = interaction.data["values"][0]
+      self.page = 0
+      self._rebuild_controls()
+      await interaction.message.edit(embed=self.build_embed(), view=self)
+
+    category_select.callback = _on_category
+    self.add_item(category_select)
+
+    entries = self._get_category_entries()
+    pages = max(1, (len(entries) + self.PER_PAGE - 1) // self.PER_PAGE)
+    self.page = max(0, min(self.page, pages - 1))
+    search_btn = discord.ui.Button(
+        label="Search", emoji="🔎", style=discord.ButtonStyle.primary, row=1
+    )
+    clear_btn = discord.ui.Button(
+        label="Clear Search", emoji="✖", style=discord.ButtonStyle.secondary,
+        row=1, disabled=not self.search_query,
+    )
+    prev_btn = discord.ui.Button(
+        label="Prev", emoji="◀", style=discord.ButtonStyle.secondary,
+        row=1, disabled=self.page <= 0,
+    )
+    next_btn = discord.ui.Button(
+        label="Next", emoji="▶", style=discord.ButtonStyle.secondary,
+        row=1, disabled=self.page >= pages - 1,
+    )
+
+    async def _on_search(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      await interaction.response.send_modal(_InventorySearchModal(self))
+
+    async def _on_clear(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      await interaction.response.defer()
+      self.search_query = ""
+      self.page = 0
+      self._rebuild_controls()
+      await interaction.message.edit(embed=self.build_embed(), view=self)
+
+    async def _on_page(interaction: discord.Interaction, delta: int):
+      if not await self._check_owner(interaction):
+        return
+      await interaction.response.defer()
+      self.page = max(0, min(pages - 1, self.page + delta))
+      self._rebuild_controls()
+      await interaction.message.edit(embed=self.build_embed(), view=self)
+
+    search_btn.callback = _on_search
+    clear_btn.callback = _on_clear
+    prev_btn.callback = lambda i: _on_page(i, -1)
+    next_btn.callback = lambda i: _on_page(i, 1)
+    for item in (search_btn, clear_btn, prev_btn, next_btn):
+      self.add_item(item)
 
 class MuseumShopView(discord.ui.View):
 
@@ -2560,6 +3067,39 @@ class AchievementsView(discord.ui.View):
     return embed
 
 
+class _TeamArmamentSearchModal(discord.ui.Modal, title="Search Armaments"):
+  query_input = discord.ui.TextInput(
+      label="Armament name",
+      placeholder="Enter the weapon / Light Cone / W-Engine name...",
+      required=False,
+      max_length=80,
+  )
+
+  def __init__(self, team_view: "TeamView"):
+    super().__init__()
+    self.team_view = team_view
+    if team_view.armament_search_query:
+      self.query_input.default = team_view.armament_search_query
+
+  async def on_submit(self, interaction: discord.Interaction):
+    view = self.team_view
+    if not await view._check_owner(interaction):
+      return
+    view.armament_search_query = str(self.query_input.value or "").strip()
+    view._rebuild_controls()
+    message = getattr(view, "message", None) or getattr(interaction, "message", None)
+    if message is None:
+      return await interaction.response.send_message(
+          "I couldn't reconnect this search to the original Team panel. Run a team command again.",
+          ephemeral=True,
+      )
+    if not interaction.response.is_done():
+      await interaction.response.defer()
+    embed, files = await view.build_payload_async(player=view.player)
+    await message.edit(embed=embed, attachments=files, view=view)
+    view.message = message
+
+
 class TeamView(discord.ui.View):
 
   def __init__(
@@ -2575,6 +3115,8 @@ class TeamView(discord.ui.View):
     self.player = player
     self.display_name = display_name
     self.selected_slot = 0
+    self.armament_search_query = ""
+    self.message = None
     self._art_cache: dict[str, str | None] = {}
     self._banner_cache: dict[tuple, bytes] = {}
     self._rebuild_controls()
@@ -2599,7 +3141,10 @@ class TeamView(discord.ui.View):
       fls: list[discord.File],
   ):
     self._rebuild_controls()
-    await interaction.message.edit(embed=emb, attachments=fls, view=self)
+    message = getattr(interaction, "message", None) or self.message
+    if message is not None:
+      await message.edit(embed=emb, attachments=fls, view=self)
+      self.message = message
 
   async def build_payload_async(
       self, player: dict | None = None
@@ -2704,7 +3249,9 @@ class TeamView(discord.ui.View):
     # Never offer locked fallback characters: dropdown options must be owned.
     return out[:24]
 
-  def _get_unlocked_by_sections(self, sections: set[str]) -> list[str]:
+  def _get_unlocked_by_sections(
+      self, sections: set[str], query: str = "", limit: int | None = 24
+  ) -> list[str]:
     pool = getattr(self.cog, "artifact_pool", {}) or {}
     completed = [
         x for x in (self.player.get("completed") or []) if isinstance(x, str)
@@ -2714,7 +3261,24 @@ class TeamView(discord.ui.View):
       sec = str((pool.get(name) or {}).get("section") or "").lower()
       if sec in sections and name not in out:
         out.append(name)
-    return out[:24]
+    normalized_query = self._norm_char_key(query) if query else ""
+    if normalized_query:
+      def search_rank(name: str):
+        normalized_name = self._norm_char_key(name)
+        if normalized_name == normalized_query:
+          return (0, name.casefold())
+        if normalized_name.startswith(normalized_query):
+          return (1, name.casefold())
+        return (2, name.casefold())
+      out = [
+          name for name in out
+          if normalized_query in self._norm_char_key(name)
+          or query.casefold() in name.casefold()
+      ]
+      out.sort(key=search_rank)
+    if limit is not None:
+      return out[:limit]
+    return out
 
   def _get_team_slots(self, player: dict | None = None) -> list[str]:
     source = player if isinstance(player, dict) else self.player
@@ -2841,7 +3405,10 @@ class TeamView(discord.ui.View):
     char_select.callback = _on_char_select
     self.add_item(char_select)
 
-    unlocked_arms = self._get_unlocked_by_sections(set(ARMAMENT_SECTIONS))
+    unlocked_arms = self._get_unlocked_by_sections(
+        set(ARMAMENT_SECTIONS), query=self.armament_search_query, limit=None
+    )
+    visible_arms = unlocked_arms[:24]
     cur_wep = (
         self._get_equipped_for_member(self.player, active_member)
         if active_member
@@ -2856,7 +3423,7 @@ class TeamView(discord.ui.View):
             default=(cur_wep is None),
         )
     ]
-    for wname in unlocked_arms[:24]:
+    for wname in visible_arms:
       arm_opts.append(
           discord.SelectOption(
               label=wname[:100],
@@ -2865,11 +3432,20 @@ class TeamView(discord.ui.View):
               default=(bool(cur_wep) and cur_wep.lower() == wname.lower()),
           )
       )
+    if not visible_arms and active_member is not None:
+      arm_opts.append(discord.SelectOption(
+          label="[No matching Armaments]",
+          value="__NO_MATCH__",
+          description="Use Search Armament to change the search",
+      ))
+    search_label = (
+        f" • {len(unlocked_arms)} result(s)" if self.armament_search_query else ""
+    )
     arm_select = discord.ui.Select(
         placeholder=(
             "3) Equip Armament ->"
-            f" {active_member or f'Slot {self.selected_slot + 1}'}..."
-        ),
+            f" {active_member or f'Slot {self.selected_slot + 1}'}{search_label}..."
+        )[:150],
         options=arm_opts,
         disabled=(active_member is None),
         row=2,
@@ -2880,6 +3456,11 @@ class TeamView(discord.ui.View):
         return
       await self._safe_defer(interaction)
       chosen_w = interaction.data["values"][0]
+      if chosen_w == "__NO_MATCH__":
+        return await interaction.followup.send(
+            "No Armaments matched that name. Try a shorter keyword.",
+            ephemeral=True,
+        )
       error = None
       async with _player_lock(self.cog, self.uid):
         data = self.cog._load_saves()
@@ -2922,6 +3503,33 @@ class TeamView(discord.ui.View):
         emoji="🔄",
         row=3,
     )
+    search_armament_btn = discord.ui.Button(
+        label="Search Armament",
+        style=discord.ButtonStyle.primary,
+        emoji="🔎",
+        row=3,
+        disabled=(active_member is None),
+    )
+    clear_armament_search_btn = discord.ui.Button(
+        label="Clear Search",
+        style=discord.ButtonStyle.secondary,
+        emoji="✖",
+        row=3,
+        disabled=not self.armament_search_query,
+    )
+
+    async def _on_search_armament(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      await interaction.response.send_modal(_TeamArmamentSearchModal(self))
+
+    async def _on_clear_armament_search(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      await self._safe_defer(interaction)
+      self.armament_search_query = ""
+      emb, fls = await self.build_payload_async(player=self.player)
+      await self._apply_message_update(interaction, emb, fls)
 
     async def _on_guide(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -2932,14 +3540,17 @@ class TeamView(discord.ui.View):
           "2. Use **dropdown 2** to equip a character you have restored.\n"
           "3. Use **dropdown 3** to equip one of your restored Armaments to "
           "that character. Only Armaments you own appear in this list.\n"
-          "4. To remove an equipped Armament, choose **[Unequip Armament]** "
+          "4. Use **Search Armament** to find a weapon by name, then choose "
+          "the matching result in dropdown 3. **Clear Search** restores the "
+          "full list.\n"
+          "5. To remove an equipped Armament, choose **[Unequip Armament]** "
           "in dropdown 3. Add a character to the slot first.\n"
-          "5. **Prefix commands:** `a team set <slot> <character>` assigns a "
-          "character; `a team equip <character> | <armament>` equips an "
-          "Armament; `a team unequip <character>` removes it.\\n"
-          "   Example: `a team equip Firefly | Whereabouts Should Dreams Rest`.\\n"
-          "   Both the character and Armament must be restored first.\\n"
-          "6. **Clear Team** removes all characters and equipped Armaments. "
+          "6. **Prefix commands:** `a team set <slot> <character>` "
+          "assigns a character; `a team equip <character> | <armament>` "
+          "equips an Armament; `a team unequip <character>` removes it.\n"
+          "   Example: `a team equip Firefly | Whereabouts Should Dreams Rest`. "
+          "Both the character and Armament must be restored first.\n"
+          "7. **Clear Team** removes all characters and equipped Armaments. "
           "**Refresh** reloads your saved team."
       )
       if interaction.response.is_done():
@@ -2972,9 +3583,13 @@ class TeamView(discord.ui.View):
     guide_btn.callback = _on_guide
     clear_btn.callback = _on_clear
     refresh_btn.callback = _on_refresh
+    search_armament_btn.callback = _on_search_armament
+    clear_armament_search_btn.callback = _on_clear_armament_search
     self.add_item(guide_btn)
     self.add_item(clear_btn)
     self.add_item(refresh_btn)
+    self.add_item(search_armament_btn)
+    self.add_item(clear_armament_search_btn)
 
   def build_payload(
       self, player: dict | None = None
@@ -2999,6 +3614,10 @@ class TeamView(discord.ui.View):
         description=(
             f"Editing Slot {self.selected_slot + 1} • "
             f"Synergy: **×{total_synergy:.2f}**"
+            + (
+                f"\nArmament search: **{self.armament_search_query}**"
+                if self.armament_search_query else ""
+            )
         ),
         color=discord.Color.from_rgb(*_ui.SECONDARY),
     )

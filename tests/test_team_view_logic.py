@@ -79,5 +79,25 @@ class TeamViewLogicTests(unittest.TestCase):
     )
 
 
+  def test_armament_search_finds_owned_items_beyond_initial_dropdown_page(self):
+    class FakeCog:
+      artifact_pool = {
+          "Firefly": {"section": "Characters"},
+          "Alpha Blade": {"section": "Armaments"},
+          "Beta Sword": {"section": "Weapons"},
+          "Gamma W-Engine": {"section": "W-Engines"},
+      }
+
+    player = {
+        "team": ["Firefly"],
+        "completed": ["Firefly", "Alpha Blade", "Beta Sword", "Gamma W-Engine"],
+        "equipped_armaments": {},
+    }
+    view = TeamView(FakeCog(), 123, player, display_name="Tester")
+    results = view._get_unlocked_by_sections(
+        {"armaments", "weapons", "w-engines"}, query="gamma", limit=None
+    )
+    self.assertEqual(results, ["Gamma W-Engine"])
+
 if __name__ == "__main__":
   unittest.main()

@@ -353,7 +353,7 @@ class ExtraMuseumCommands(commands.Cog):
       embed, files = await view.build_payload_async(player=player)
     else:
       embed, files = view.build_payload(player=player)
-    await ctx.send(embed=embed, files=files, view=view)
+    view.message = await ctx.send(embed=embed, files=files, view=view)
 
   @team_cmd.command(
       name="set",
