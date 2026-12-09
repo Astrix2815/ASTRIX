@@ -1138,7 +1138,7 @@ class HelpMenuView(discord.ui.View):
       )
       embed.add_field(
           name="⌕ Browse & search",
-          value="Run a game command without a name to browse its local image roster. Add a character name to open its saved build image. Search ignores case, spaces and most symbols.",
+          value="Run a game command without a name to browse its local image roster. Press Search to filter by a full or partial name; spelling suggestions are shown for close matches. Add a character name to open its saved build image.",
           inline=False,
       )
       embed.set_footer(text="ASTRIX • Character Build Image Archive")
@@ -1188,6 +1188,8 @@ class HelpMenuView(discord.ui.View):
               "`a team equip <character> | <armament>` — Equip an owned Armament\n"
               "`a team unequip <character>` — Remove an equipped Armament\n"
               "`a weapon <character>` — Inspect signature and alternative Armaments\n"
+              "`a synergy <character>` — View character and team Resonance links\n"
+              "`a build <character>` — View the source-linked weapon and equipment build\n"
               "`a recommend` — Match owned Armaments to your restored characters"
           ),
           inline=False,
