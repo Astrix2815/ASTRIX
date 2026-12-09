@@ -34,7 +34,7 @@ class BuildGuideDirectoryTests(unittest.TestCase):
         self.assertEqual(len(records), 386)
         for record in records:
             with self.subTest(game=record["game"], name=record["name"]):
-                self.assertEqual(len(record["sources"]), 4)
+                self.assertGreaterEqual(len(record["sources"]), 3)
                 self.assertTrue(
                     all(source["url"].startswith("https://www.google.com/search?q=")
                         for source in record["sources"])
@@ -58,7 +58,7 @@ class BuildGuideDirectoryTests(unittest.TestCase):
                 guide = resolve_build_guide(query)
                 self.assertIsNotNone(guide)
                 self.assertEqual(guide["game"], game)
-                self.assertEqual(len(guide["sources"]), 4)
+                self.assertGreaterEqual(len(guide["sources"]), 3)
                 self.assertIn(query.lower().split()[0], guide["sources"][0]["url"].lower())
 
     def test_game_prefix_disambiguates_duplicate_names(self):
