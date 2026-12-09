@@ -2,6 +2,8 @@ import ast
 import pathlib
 import unittest
 
+from museum.build_guides import GAME_BUILD_SOURCES, GUIDE_ROSTERS, get_all_build_records, resolve_build_guide
+
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
@@ -57,6 +59,18 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         for domain in ("starrailpedia.com", "wavekit.net", "zenless-builds.com", "enfieldbuild.com", "endfieldtools.dev"):
             self.assertIn(domain, guide_sources)
 
+    def test_all_386_game_name_forms_have_multiple_source_links(self):
+        self.assertEqual(sum(len(names) for names in GUIDE_ROSTERS.values()), 386)
+        records = get_all_build_records()
+        self.assertEqual(len(records), 386)
+        for game, sources in GAME_BUILD_SOURCES.items():
+            self.assertGreaterEqual(len(sources), 3, game)
+        self.assertTrue(all(len(record["sources"]) >= 3 for record in records))
+
+    def test_build_guide_lookup_handles_game_prefixes_and_aliases(self):
+        self.assertEqual(resolve_build_guide("ZZZ Lucy")["game"], "ZZZ")
+        self.assertEqual(resolve_build_guide("WUWA Lucy")["game"], "WUWA")
+        self.assertEqual(resolve_build_guide("Silver Wolf Lv.999")["game"], "HSR")
     def test_auto_equip_keeps_local_recommendation_lookup_wired(self):
         source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
         self.assertIn("get_recommendations,", source)
