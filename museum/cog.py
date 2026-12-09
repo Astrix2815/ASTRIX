@@ -38,7 +38,7 @@ from museum.resonance import (
     get_recommendations,
     owned_recommendations,
 )
-from museum.build_view import BuildGuideView
+from museum.build_view import BuildCharacterPickerView, BuildGuideView
 
 from museum.views import (
     AchievementsView,
@@ -3913,8 +3913,11 @@ class MuseumGame(commands.Cog):
       description="View an ASTRIX-native weapon and equipment build",
   )
   async def build_cmd(self, ctx: commands.Context, *, character: str = ""):
+    self._sync_character_registry()
     if not character.strip():
-      return await ctx.send("Usage: `a build <character>` — e.g. `a build Acheron`.")
+      picker = BuildCharacterPickerView(self, ctx.author.id)
+      picker.message = await ctx.send(embed=picker.build_embed(), view=picker)
+      return
     data = get_recommendations(character)
     if not data:
       from museum.resonance import character_matches
