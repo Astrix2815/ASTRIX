@@ -3,6 +3,9 @@ from __future__ import annotations
 
 import discord
 
+from museum.astral_resonance import CHARACTER_DIRECTORY
+from museum.resonance import get_recommendations
+
 
 def _clean(value, fallback="Not indexed yet"):
     text = str(value or "").strip()
@@ -356,3 +359,264 @@ class BuildGuideView(discord.ui.LayoutView):
         for item in self.walk_children():
             if isinstance(item, discord.ui.Button):
                 item.disabled = True
+
+
+
+class _BuildSearchModal(discord.ui.Modal, title="Search Characters"):
+    query = discord.ui.TextInput(
+        label="Character name",
+        placeholder="Search by character name, alias, or game...",
+        required=False,
+        max_length=80,
+    )
+
+    def __init__(self, picker: "BuildCharacterPickerView"):
+        super().__init__()
+        self.picker = picker
+        if picker.search_query:
+            self.query.default = picker.search_query
+
+    async def on_submit(self, interaction: discord.Interaction):
+        if str(interaction.user.id) != self.picker.owner_id:
+            return await interaction.response.send_message(
+                "This character picker belongs to another curator.", ephemeral=True
+            )
+        self.picker.search_query = str(self.query.value or "").strip()
+        self.picker.page = 0
+        self.picker._rebuild()
+        await interaction.response.defer()
+        if self.picker.message:
+            await self.picker.message.edit(
+                embed=self.picker.build_embed(), view=self.picker
+            )
+
+
+class BuildCharacterPickerView(discord.ui.View):
+    """Searchable, paginated character directory that opens the Stitch Build Guide."""
+
+    PER_PAGE = 25
+    GAME_LABELS = {
+        "All": "All Games",
+        "HSR": "Honkai: Star Rail",
+        "GI": "Genshin Impact",
+        "WUWA": "Wuthering Waves",
+        "ZZZ": "Zenless Zone Zero",
+        "AE": "Arknights: Endfield",
+    }
+
+    def __init__(self, cog, owner_id: int, initial_query: str = ""):
+        super().__init__(timeout=900)
+        self.cog = cog
+        self.owner_id = str(owner_id)
+        self.game_filter = "All"
+        self.search_query = str(initial_query or "").strip()
+        self.page = 0
+        self.message = None
+        self._rebuild()
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if str(interaction.user.id) != self.owner_id:
+            await interaction.response.send_message(
+                "This Build character picker belongs to another curator. Run `a build` to open your own.",
+                ephemeral=True,
+            )
+            return False
+        return True
+
+    def _entries(self):
+        query = self.search_query.casefold().strip()
+        entries = []
+        seen = set()
+        for key, profile in CHARACTER_DIRECTORY.items():
+            name = str(profile.get("name") or "").strip()
+            game = str(profile.get("game") or "").upper()
+            if not name or not game:
+                continue
+            identity = (game, name.casefold())
+            if identity in seen:
+                continue
+            seen.add(identity)
+            if self.game_filter != "All" and game != self.game_filter:
+                continue
+            if query and query not in name.casefold() and query not in game.casefold():
+                continue
+            entries.append((key, profile))
+        entries.sort(key=lambda item: (item[1].get("name", "").casefold(), item[1].get("game", "")))
+        return entries
+
+    def build_embed(self):
+        entries = self._entries()
+        pages = max(1, (len(entries) + self.PER_PAGE - 1) // self.PER_PAGE)
+        self.page = max(0, min(self.page, pages - 1))
+        start = self.page * self.PER_PAGE
+        chunk = entries[start:start + self.PER_PAGE]
+        lines = []
+        for _, profile in chunk[:12]:
+            game = str(profile.get("game") or "").upper()
+            status = "Curated" if profile.get("status") == "astrix_curated" else (
+                "Weapon family verified" if profile.get("weapon_class") else "Research pending"
+            )
+            lines.append(
+                f"• **{profile.get('name')}** · `{game}` · {status}"
+            )
+        if len(chunk) > 12:
+            lines.append(f"*+ {len(chunk) - 12} more characters available in the selector below.*")
+        if not lines:
+            lines = ["*No characters match this search. Try another keyword or clear the search.*"]
+        query_line = f"\nSearch: **{self.search_query}**" if self.search_query else ""
+        game_label = self.GAME_LABELS.get(self.game_filter, self.game_filter)
+        return discord.Embed(
+            title="✦ ASTRIX · Build Character Archive",
+            description=(
+                "Choose a character to open its interactive Build Guide.\n"
+                f"**Game:** {game_label}{query_line}\n\n"
+                + "\n".join(lines)
+                + f"\n\n**{len(entries):,} characters** · Page **{self.page + 1}/{pages}**"
+            ),
+            color=discord.Colour.from_rgb(155, 123, 255),
+        ).set_footer(text="ASTRIX • Search, filter by game, then select a character")
+
+    def _rebuild(self):
+        self.clear_items()
+        entries = self._entries()
+        pages = max(1, (len(entries) + self.PER_PAGE - 1) // self.PER_PAGE)
+        self.page = max(0, min(self.page, pages - 1))
+        start = self.page * self.PER_PAGE
+        chunk = entries[start:start + self.PER_PAGE]
+
+        game_options = [
+            discord.SelectOption(
+                label=self.GAME_LABELS.get(code, code),
+                value=code,
+                default=self.game_filter == code,
+            )
+            for code in ("All", "HSR", "GI", "WUWA", "ZZZ", "AE")
+        ]
+        game_select = discord.ui.Select(
+            placeholder="Filter characters by game...",
+            min_values=1,
+            max_values=1,
+            options=game_options,
+            row=0,
+        )
+
+        async def choose_game(interaction: discord.Interaction):
+            if not await self.interaction_check(interaction):
+                return
+            selected = interaction.data.get("values", ["All"])[0]
+            self.game_filter = selected if selected in self.GAME_LABELS else "All"
+            self.page = 0
+            self._rebuild()
+            await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+        game_select.callback = choose_game
+        self.add_item(game_select)
+
+        if chunk:
+            character_options = []
+            for key, profile in chunk:
+                name = str(profile.get("name") or "Unknown")
+                game = str(profile.get("game") or "—").upper()
+                status = "Curated" if profile.get("status") == "astrix_curated" else (
+                    "Weapon verified" if profile.get("weapon_class") else "Research pending"
+                )
+                character_options.append(
+                    discord.SelectOption(
+                        label=name[:100],
+                        value=key[:100],
+                        description=f"{game} · {status}"[:100],
+                    )
+                )
+            character_select = discord.ui.Select(
+                placeholder="Select a character to open its Build Guide...",
+                min_values=1,
+                max_values=1,
+                options=character_options,
+                row=1,
+            )
+
+            async def choose_character(interaction: discord.Interaction):
+                if not await self.interaction_check(interaction):
+                    return
+                selected_key = interaction.data.get("values", [""])[0]
+                profile = CHARACTER_DIRECTORY.get(selected_key)
+                if not profile:
+                    return await interaction.response.send_message(
+                        "That character entry is no longer available. Refresh `a build` and try again.",
+                        ephemeral=True,
+                    )
+                query = f"{profile.get('game')} {profile.get('name')}"
+                data = get_recommendations(query)
+                if not data:
+                    return await interaction.response.send_message(
+                        "I couldn't load this character's Build profile. Please try again later.",
+                        ephemeral=True,
+                    )
+                _, character_info = self.cog._find_pool_entry(
+                    data.get("name", profile.get("name")),
+                    allowed_sections={"characters"},
+                )
+                art_url = (
+                    character_info.get("image_url")
+                    or character_info.get("art_url")
+                    or data.get("image_url")
+                    or data.get("art_url")
+                )
+                if not isinstance(art_url, str) or not art_url.startswith(("https://", "http://")):
+                    art_url = None
+                guide = BuildGuideView(data, owner_id=interaction.user.id, art_url=art_url)
+                await interaction.response.defer()
+                await interaction.followup.send(view=guide)
+                try:
+                    await interaction.message.edit(
+                        content=f"✦ Opened the Build Guide for **{profile.get('name')}**.",
+                        embed=None,
+                        view=None,
+                    )
+                except (discord.HTTPException, AttributeError):
+                    pass
+
+            character_select.callback = choose_character
+            self.add_item(character_select)
+
+        search_button = discord.ui.Button(
+            label="Search", emoji="🔎", style=discord.ButtonStyle.primary, row=2
+        )
+        clear_button = discord.ui.Button(
+            label="Clear Search", emoji="✖", style=discord.ButtonStyle.secondary,
+            row=2, disabled=not self.search_query,
+        )
+        previous = discord.ui.Button(
+            label="Prev", emoji="◀", style=discord.ButtonStyle.secondary,
+            row=2, disabled=self.page <= 0,
+        )
+        next_button = discord.ui.Button(
+            label="Next", emoji="▶", style=discord.ButtonStyle.secondary,
+            row=2, disabled=self.page >= pages - 1,
+        )
+
+        async def open_search(interaction: discord.Interaction):
+            if await self.interaction_check(interaction):
+                await interaction.response.send_modal(_BuildSearchModal(self))
+
+        async def clear_search(interaction: discord.Interaction):
+            if not await self.interaction_check(interaction):
+                return
+            self.search_query = ""
+            self.page = 0
+            self._rebuild()
+            await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+        async def change_page(interaction: discord.Interaction, delta: int):
+            if not await self.interaction_check(interaction):
+                return
+            self.page = max(0, min(pages - 1, self.page + delta))
+            self._rebuild()
+            await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+        search_button.callback = open_search
+        clear_button.callback = clear_search
+        previous.callback = lambda interaction: change_page(interaction, -1)
+        next_button.callback = lambda interaction: change_page(interaction, 1)
+        for button in (search_button, clear_button, previous, next_button):
+            self.add_item(button)
