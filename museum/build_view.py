@@ -63,13 +63,22 @@ class BuildGuideView(discord.ui.LayoutView):
         role = _clean(d.get("role"), "Role pending")
         best = d.get("signature") or d.get("primary")
         score = _score_label(best)
-        title = f"# ✦ {_clean(d.get('name'), 'Character')} — Build Guide"
+        title = f"# ✦ {_clean(d.get('name'), 'Character')} — BUILD ARCHIVE"
         context = (
-            f"`{game.upper()}`  ·  **{role}**  ·  "
-            f"**ASTRIX BUILD SYSTEM**\n"
+            f"`{game.upper()}`  ·  **{role}**  ·  **ASTRIX // CHARACTER PROFILE**\n"
             f"> {score} · Weapon-fit reference, not a full combat simulation"
         )
         return title, context, best
+
+    def _header(self):
+        title, context, _ = self._base_parts()
+        identity = f"**ASTRIX // BUILD ARCHIVE**  ·  `PROFILE`\n{title}\n{context}"
+        if self.art_url:
+            return discord.ui.Section(
+                self._text(identity),
+                accessory=discord.ui.Thumbnail(url=self.art_url, description=f"{_clean(self.data.get('name'))} character artwork"),
+            )
+        return self._text(identity)
 
     def _overview(self):
         d = self.data
@@ -79,20 +88,9 @@ class BuildGuideView(discord.ui.LayoutView):
         if not focus_text:
             focus_text = _clean(" / ".join(d.get("stat_priority") or []), "Research profile pending")
         children = [
-            self._text(title + "\n" + context),
+            self._header(),
             discord.ui.Separator(),
         ]
-        if self.art_url:
-            children.append(
-                discord.ui.Section(
-                    self._text(
-                        f"## CHARACTER ARTWORK\n"
-                        f"**{_clean(d.get('name'), 'Character')}** · {_clean(d.get('game'))}\n"
-                        f"{_clean(d.get('role'), 'Role pending')}"
-                    ),
-                    accessory=discord.ui.Thumbnail(url=self.art_url, description=f"{_clean(d.get('name'))} artwork"),
-                )
-            )
         children.extend([
             discord.ui.Separator(),
             self._text(
@@ -152,7 +150,7 @@ class BuildGuideView(discord.ui.LayoutView):
         substats = d.get("substats") or d.get("stat_priority") or []
         sub_text = " → ".join(str(x) for x in substats) if substats else "No verified substat priority yet."
         children = [
-            self._text(title + "\n" + context),
+            self._header(),
             discord.ui.Separator(),
             self._text(
                 f"## ⚔️ {best_title}\n{best_text}\n\n"
@@ -174,7 +172,7 @@ class BuildGuideView(discord.ui.LayoutView):
         d = self.data
         title, context, _ = self._base_parts()
         children = [
-            self._text(title + "\n" + context),
+            self._header(),
             discord.ui.Separator(),
         ]
         if self.team_mode == "best":
@@ -255,7 +253,7 @@ class BuildGuideView(discord.ui.LayoutView):
             for idx, item in enumerate(extra[:5])
         ) or "No additional verified weapon rankings are indexed."
         children = [
-            self._text(title + "\n" + context),
+            self._header(),
             discord.ui.Separator(),
             self._text(
                 "## ⟳ Rotation · Combat Loop\n"
@@ -386,12 +384,10 @@ class _BuildSearchModal(discord.ui.Modal, title="Search Characters"):
         self.picker._rebuild()
         await interaction.response.defer()
         if self.picker.message:
-            await self.picker.message.edit(
-                embed=self.picker.build_embed(), view=self.picker
-            )
+            await self.picker.message.edit(view=self.picker)
 
 
-class BuildCharacterPickerView(discord.ui.View):
+class BuildCharacterPickerView(discord.ui.LayoutView):
     """Searchable, paginated character directory that opens the Stitch Build Guide."""
 
     PER_PAGE = 25
@@ -444,40 +440,46 @@ class BuildCharacterPickerView(discord.ui.View):
         entries.sort(key=lambda item: (item[1].get("name", "").casefold(), item[1].get("game", "")))
         return entries
 
-    def build_embed(self):
+    def _build_container(self):
         entries = self._entries()
         pages = max(1, (len(entries) + self.PER_PAGE - 1) // self.PER_PAGE)
         self.page = max(0, min(self.page, pages - 1))
         start = self.page * self.PER_PAGE
         chunk = entries[start:start + self.PER_PAGE]
         lines = []
-        for _, profile in chunk[:12]:
+        for index, (_, profile) in enumerate(chunk[:12], start=start + 1):
             game = str(profile.get("game") or "").upper()
-            status = "Curated" if profile.get("status") == "astrix_curated" else (
-                "Weapon family verified" if profile.get("weapon_class") else "Research pending"
+            status = "CURATED" if profile.get("status") == "astrix_curated" else (
+                "WEAPON VERIFIED" if profile.get("weapon_class") else "RESEARCH PENDING"
             )
-            lines.append(
-                f"• **{profile.get('name')}** · `{game}` · {status}"
-            )
+            lines.append(f"`{index:03}`  **{profile.get('name')}**  ·  `{game}`  ·  {status}")
         if len(chunk) > 12:
-            lines.append(f"*+ {len(chunk) - 12} more characters available in the selector below.*")
+            lines.append(f"*+ {len(chunk) - 12} more entries are available in the character selector.*")
         if not lines:
-            lines = ["*No characters match this search. Try another keyword or clear the search.*"]
-        query_line = f"\nSearch: **{self.search_query}**" if self.search_query else ""
+            lines = ["*No records match this search. Change the game filter or clear the query.*"]
         game_label = self.GAME_LABELS.get(self.game_filter, self.game_filter)
-        return discord.Embed(
-            title="✦ ASTRIX · Build Character Archive",
-            description=(
-                "Choose a character to open its interactive Build Guide.\n"
-                f"**Game:** {game_label}{query_line}\n\n"
-                + "\n".join(lines)
-                + f"\n\n**{len(entries):,} characters** · Page **{self.page + 1}/{pages}**"
+        query_line = f"  ·  **SEARCH:** `{self.search_query[:60]}`" if self.search_query else ""
+        summary = (
+            f"# ✦ ASTRIX // BUILD ARCHIVE\\n"
+            f"## Character Selection\\n"
+            f"`{game_label.upper()}`{query_line}\\n"
+            f"**{len(entries):,} CHARACTERS FOUND**  ·  PAGE **{self.page + 1}/{pages}**\\n"
+            f"━━━━━━━━━━━━━━━━━━━━\\n"
+            + "\\n".join(lines)
+            + "\\n\\n*Select a character below to open its four-part Build dossier.*"
+        )
+        return discord.ui.Container(
+            discord.ui.TextDisplay(summary),
+            discord.ui.Separator(),
+            discord.ui.TextDisplay(
+                "**ARCHIVE CONTROLS**  ·  Filter by game, search by character name, "
+                "then select an entry. Your filters stay active while paging."
             ),
-            color=discord.Colour.from_rgb(155, 123, 255),
-        ).set_footer(text="ASTRIX • Search, filter by game, then select a character")
-
+            accent_colour=discord.Colour.from_rgb(230, 184, 92),
+        )
     def _rebuild(self):
         self.clear_items()
+        self.add_item(self._build_container())
         entries = self._entries()
         pages = max(1, (len(entries) + self.PER_PAGE - 1) // self.PER_PAGE)
         self.page = max(0, min(self.page, pages - 1))
@@ -507,7 +509,7 @@ class BuildCharacterPickerView(discord.ui.View):
             self.game_filter = selected if selected in self.GAME_LABELS else "All"
             self.page = 0
             self._rebuild()
-            await interaction.response.edit_message(embed=self.build_embed(), view=self)
+            await interaction.response.edit_message(view=self)
 
         game_select.callback = choose_game
         self.add_item(game_select)
@@ -605,14 +607,14 @@ class BuildCharacterPickerView(discord.ui.View):
             self.search_query = ""
             self.page = 0
             self._rebuild()
-            await interaction.response.edit_message(embed=self.build_embed(), view=self)
+            await interaction.response.edit_message(view=self)
 
         async def change_page(interaction: discord.Interaction, delta: int):
             if not await self.interaction_check(interaction):
                 return
             self.page = max(0, min(pages - 1, self.page + delta))
             self._rebuild()
-            await interaction.response.edit_message(embed=self.build_embed(), view=self)
+            await interaction.response.edit_message(view=self)
 
         search_button.callback = open_search
         clear_button.callback = clear_search
