@@ -2160,7 +2160,7 @@ class MuseumShopView(discord.ui.View):
     buy_btn.callback = self._on_buy
     self.add_item(buy_btn)
 
-    if cfg.get("toggleable"):
+    if cfg.get("toggleable") and cfg.get("category") != "Automation":
       enabled = bool(
           self.player.get("item_toggles", {}).get(self.selected_id, True)
       )
@@ -2188,6 +2188,38 @@ class MuseumShopView(discord.ui.View):
       )
       use_btn.callback = self._on_use
       self.add_item(use_btn)
+
+    # Keep every Automation pass switch visible together, not hidden behind
+    # the selected-item dropdown.
+    automation_items = [
+        (item_id, item_cfg)
+        for item_id, item_cfg in SHOP_ITEMS.items()
+        if item_cfg.get("category") == "Automation" and item_cfg.get("toggleable")
+    ]
+    short_labels = {
+        "auto_curate": "Auto Curate",
+        "auto_upgrade": "Auto Upgrade",
+        "auto_equip_best": "Equip Best",
+    }
+    for item_id, item_cfg in automation_items[:5]:
+      is_owned = item_id in self.player.get("owned_items", [])
+      enabled = bool(self.player.get("item_toggles", {}).get(item_id, True))
+      state = ("ON" if enabled else "OFF") if is_owned else "LOCKED"
+      control = discord.ui.Button(
+          label=f"{short_labels.get(item_id, item_cfg['name'])}: {state}"[:80],
+          style=(
+              discord.ButtonStyle.primary
+              if is_owned and enabled
+              else discord.ButtonStyle.secondary
+          ),
+          emoji=item_cfg.get("emoji"),
+          disabled=not is_owned,
+          row=2,
+      )
+      control.callback = lambda interaction, target=item_id: self._toggle_item(
+          interaction, target
+      )
+      self.add_item(control)
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
     if str(interaction.user.id) != self.uid:
@@ -2269,8 +2301,10 @@ class MuseumShopView(discord.ui.View):
     action_hints = []
     if cfg.get("consumable"):
       action_hints.append(f"Use the **Use Item** button when you have stock ({cons_cnt}).")
-    if cfg.get("toggleable"):
-      action_hints.append("Use **Toggle** to enable or disable this owned upgrade.")
+    if cfg.get("toggleable") and cfg.get("category") != "Automation":
+      action_hints.append("Use Toggle to enable or disable this owned upgrade.")
+    if cfg.get("category") == "Automation":
+      action_hints.append("Use the dedicated ON/OFF buttons below to control every Automation pass.")
     if not cfg.get("consumable") and not owned:
       action_hints.append("Purchase once to permanently add this upgrade to your account.")
     embed.add_field(
@@ -2278,6 +2312,21 @@ class MuseumShopView(discord.ui.View):
         value="\n".join(action_hints) or "This item is managed automatically after purchase.",
         inline=False,
     )
+    automation_lines = []
+    for item_id, item_cfg in SHOP_ITEMS.items():
+      if item_cfg.get("category") != "Automation" or not item_cfg.get("toggleable"):
+        continue
+      is_owned = item_id in self.player.get("owned_items", [])
+      state = (
+          "ON" if self.player.get("item_toggles", {}).get(item_id, True) else "OFF"
+      ) if is_owned else "LOCKED"
+      automation_lines.append(f"**{item_cfg['name']}** · {state}")
+    if automation_lines:
+      embed.add_field(
+          name="AUTOMATION SWITCHBOARD",
+          value="\n".join(automation_lines),
+          inline=False,
+      )
     embed.set_footer(text="ASTRIX  •  Select an item to preview  •  Purchases are saved to your curator profile")
     return embed
 
@@ -2304,25 +2353,41 @@ class MuseumShopView(discord.ui.View):
     await interaction.followup.send(msg, ephemeral=True)
 
   async def _on_toggle(self, interaction: discord.Interaction):
+    return await self._toggle_item(interaction, self.selected_id)
+
+  async def _toggle_item(self, interaction: discord.Interaction, item_id: str):
     if not await self._check_owner(interaction):
       return
     await interaction.response.defer()
+    auto_logs = []
     async with _player_lock(self.cog, self.uid):
       data = self.cog._load_saves()
       player = self.cog._get_player(self.uid, data)
-      if self.selected_id not in player.get("owned_items", []):
+      if item_id not in player.get("owned_items", []):
         return await interaction.followup.send(
             "❌ You don't own this item yet.", ephemeral=True
         )
-      cur = bool(player.get("item_toggles", {}).get(self.selected_id, True))
-      player.setdefault("item_toggles", {})[self.selected_id] = not cur
-      if self.selected_id == "auto_curate" and not cur:
-        self.cog._auto_curate_displays(player)
+      cur = bool(player.get("item_toggles", {}).get(item_id, True))
+      player.setdefault("item_toggles", {})[item_id] = not cur
+      if not cur:
+        if item_id == "auto_curate":
+          self.cog._auto_curate_displays(player)
+        elif item_id == "auto_upgrade":
+          auto_logs.extend(self.cog._run_auto_upgrade(player))
+        elif item_id == "auto_equip_best":
+          auto_logs.extend(self.cog._auto_equip_best_armaments(player))
       await self.cog._save_data(data)
+    self.selected_id = item_id
+    self.player = player
     self._rebuild_controls()
     await interaction.edit_original_response(
         embed=self.build_embed(), view=self
     )
+    state = "ON" if not cur else "OFF"
+    message = f"🔁 **{SHOP_ITEMS[item_id]['name']}** is now **{state}**."
+    if auto_logs:
+      message += "\n" + "\n".join(auto_logs)
+    await interaction.followup.send(message, ephemeral=True)
 
   async def _on_use(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
