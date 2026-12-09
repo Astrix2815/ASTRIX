@@ -673,6 +673,40 @@ for _item in CHARACTER_DIRECTORY.values():
             "stat_priority": _priority, "status": "weapon_family_verified",
         })
 
+WUWA_WEAPON_CLASS_INDEX = {
+    "Aalto": "Pistols", "Augusta": "Broadblade", "Baizhi": "Rectifier",
+    "Brant": "Pistols", "Calcharo": "Broadblade", "Camellya": "Sword",
+    "Cantarella": "Rectifier", "Carlotta": "Pistols", "Cartethyia": "Sword",
+    "Changli": "Sword", "Chixia": "Pistols", "Ciaccona": "Pistols",
+    "Danjin": "Sword", "Encore": "Rectifier", "Jianxin": "Gauntlets",
+    "Jinhsi": "Broadblade", "Jiyan": "Broadblade", "Lumi": "Broadblade",
+    "Mortefi": "Pistols", "Phoebe": "Rectifier", "Phrolova": "Rectifier",
+    "Qiuyuan": "Sword", "Roccia": "Gauntlets", "Rover Aero": "Sword",
+    "Rover Electro": "Sword", "Rover Havoc": "Sword",
+    "Rover Spectro": "Sword", "Sanhua": "Sword", "Taoqi": "Broadblade",
+    "The Shorekeeper": "Rectifier", "Verina": "Rectifier",
+    "Xiangli Yao": "Gauntlets", "Yangyang": "Sword", "Yinlin": "Rectifier",
+    "Youhu": "Gauntlets", "Yuanwu": "Gauntlets", "Zani": "Gauntlets",
+    "Zhezhi": "Rectifier",
+}
+WUWA_CLASS_DEFAULTS = {
+    "Sword": ("Quick-Swap Duelist", ("skill", "crit", "quick_swap"), ("Critical", "Skill Output", "Swap Efficiency")),
+    "Broadblade": ("Heavy Burst Carry", ("heavy_attack", "burst", "skill"), ("Critical", "Heavy Output", "Energy")),
+    "Gauntlets": ("Combo Striker", ("basic_attack", "combo", "crit"), ("Critical", "Combo Output", "Attack")),
+    "Pistols": ("Ranged Precision Carry", ("ranged", "crit", "skill"), ("Critical", "Attack", "Skill Output")),
+    "Rectifier": ("Resonance Support / Carry", ("team_amp", "energy", "skill"), ("Energy", "Team Amplification", "Skill Output")),
+}
+for _item in CHARACTER_DIRECTORY.values():
+    if _item["game"] == "WUWA" and _item["name"] in WUWA_WEAPON_CLASS_INDEX:
+        _family = WUWA_WEAPON_CLASS_INDEX[_item["name"]]
+        _role, _focus, _priority = WUWA_CLASS_DEFAULTS[_family]
+        _item["weapon_class"] = _family
+        if _item.get("status") != "astrix_curated":
+            _item.update({
+                "role": _role, "focus": _focus, "stat_priority": _priority,
+                "status": "weapon_family_verified",
+            })
+
 ZZZ_WEAPON_CLASS_INDEX = {
     "Alice": "Anomaly", "Anby": "Stun", "Anby Soldier 0": "Attack",
     "Anton": "Attack", "Aria": "Anomaly", "Banyue": "Rupture",
@@ -831,6 +865,29 @@ for _family, _names in _EXTRA_GI_WEAPONS.items():
             "stat_tags": tuple(GI_CLASS_DEFAULTS[_family][1][:2]),
             "uptime": 78, "flexibility": 90,
             "role": GI_CLASS_DEFAULTS[_family][0],
+        })
+
+_EXTRA_WUWA_WEAPONS = {
+    "Sword": ("Emerald of Genesis", "Blazing Brilliance", "Red Spring",
+              "Commando of Conviction", "Lumingloss"),
+    "Broadblade": ("Ages of Harvest", "Lustrous Razor", "Verdant Summit",
+                   "Autumntrace", "Discord"),
+    "Gauntlets": ("Abyss Surges", "Verity's Handle", "Amity Accord",
+                  "Gauntlets of Voyager"),
+    "Pistols": ("Static Mist", "The Last Dance", "Undying Flame",
+                "Thunderbolt", "Pistols of Voyager"),
+    "Rectifier": ("Stellar Symphony", "Rime-Draped Sprouts", "Stringmaster",
+                  "Cosmic Ripples", "Rectifier of Voyager"),
+}
+for _family, _names in _EXTRA_WUWA_WEAPONS.items():
+    for _name in _names:
+        WEAPON_DIRECTORY.setdefault(_norm(_name), {
+            "name": _name, "game": "WUWA", "weapon_class": _family,
+            "kind": "compatible",
+            "tags": tuple(WUWA_CLASS_DEFAULTS[_family][1][:2]),
+            "stat_tags": tuple(WUWA_CLASS_DEFAULTS[_family][1][:2]),
+            "uptime": 78, "flexibility": 90,
+            "role": WUWA_CLASS_DEFAULTS[_family][0],
         })
 
 _EXTRA_ZZZ_WEAPONS = {
