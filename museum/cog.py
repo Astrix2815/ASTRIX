@@ -3770,7 +3770,7 @@ class MuseumGame(commands.Cog):
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
     equipped = player.get("equipped_armaments") or {}
-    if not equipped:
+    if not equipped and not int(player.get("resonance_exp") or 0):
       return await ctx.send("Your loadout is empty. Use `a equipweapon <character> | <armament>`.")
     from museum.resonance import get_recommendations
     from museum.astral_resonance import evaluate_weapon
