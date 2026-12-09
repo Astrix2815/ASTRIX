@@ -222,7 +222,9 @@ def make_build_guide_lookup(name: str, game: str) -> dict | None:
     search_phrase = quote_plus(f'"{clean_name}" {metadata["name"]} character build guide')
     source_links = []
     for source in sources:
-        query = quote_plus(f'site:{source["domain"]} "{clean_name}" build')
+        query = quote_plus(
+            f'site:{source["domain"]} "{clean_name}" "{metadata["name"]}" build'
+        )
         source_links.append({
             "name": source["name"],
             "domain": source["domain"],
