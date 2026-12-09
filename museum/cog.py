@@ -3910,7 +3910,7 @@ class MuseumGame(commands.Cog):
   @commands.hybrid_command(
       name="build",
       aliases=["charbuild", "loadoutguide"],
-      description="View an ASTRIX-native weapon and equipment build",
+      description="Open the searchable Build archive with `a build` or a character guide with `a build <character>`",
   )
   async def build_cmd(self, ctx: commands.Context, *, character: str = ""):
     self._sync_character_registry()
