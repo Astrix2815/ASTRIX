@@ -1312,10 +1312,13 @@ def active_character_bonds(character: str) -> list[dict]:
                     if item.get("discovered")
                 ]
                 for item in discovered:
+                    other_profile = get_character_profile(
+                        f"{other['game']} {other_slug}"
+                    ) or {}
                     bonds.append({
                         "name": item["name"],
                         "type": "cross_game_candidate",
-                        "partner": f"{other['game']} {other.get('name', other_slug)}",
+                        "partner": f"{other['game']} {other_profile.get('name', other_slug)}",
                         "theme": item["shared_theme"],
                         "effect": item["special_effect"],
                         "combat_effect": False,
