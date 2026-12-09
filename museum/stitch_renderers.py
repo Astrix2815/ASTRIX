@@ -521,11 +521,21 @@ def render_unlock_grid(items, title, metrics, page, total_pages, image_resolver)
 # --- Museum --------------------------------------------------------------------
 
 def render_museum_gallery(player, names, page, max_slots, synergy, pool, image_resolver):
-    """Two-column exhibition hall with header KPIs and a compact active-games rail."""
+    """Two-column Museum containing Curios and Armaments, never Characters."""
+    def museum_eligible(name):
+        section = str((pool.get(name) or {}).get("section") or "").strip().lower()
+        return section in {
+            "curios", "curio", "relics", "relic", "artifacts", "artifact",
+            "relic sets", "armaments", "armament", "weapons", "weapon",
+            "light cones", "light cone", "lightcone", "lightcones",
+            "w-engines", "wengine", "wengines", "signature", "signatures",
+        }
+    names = [name for name in names if museum_eligible(name)]
+    displayed = {name for name in (player.get("displayed", []) or []) if name in names}
     width, height = 1200, 820
     total_pages = max(1, (len(names)+3)//4)
     chips = [(f"MUSEUM LV  {player.get('museum_lv',1)}", ui.PRIMARY),
-             (f"ON DISPLAY  {len(player.get('displayed',[]))}/{max_slots}", ui.SUCCESS),
+             (f"ON DISPLAY  {len(displayed)}/{max_slots}", ui.SUCCESS),
              (f"TOTAL SYNERGY  x{synergy:.2f}", ui.SECONDARY),
              (f"PAGE  {page+1}/{total_pages}", ui.SECONDARY)]
     image = _base(width, height, "MULTIVERSE MUSEUM",
@@ -534,7 +544,7 @@ def render_museum_gallery(player, names, page, max_slots, synergy, pool, image_r
                   chips=chips)
     draw = ImageDraw.Draw(image, "RGBA")
     shown = names[page*4:(page+1)*4]
-    displayed = set(player.get("displayed", []) or [])
+
     card_w, card_h = 556, 272
     for i in range(4):
         col, row = i % 2, i // 2
@@ -551,7 +561,7 @@ def render_museum_gallery(player, names, page, max_slots, synergy, pool, image_r
         ui.corner_frame(draw, (x, y, x+card_w, y+card_h), accent=accent, corner=12)
         art_box = (x+10, y+10, x+262, y+card_h-10)
         if not _paste_art(image, image_resolver(name, info), art_box):
-            _placeholder(draw, art_box, "RELIC ART")
+            _placeholder(draw, art_box, "EXHIBIT ART")
         tx, tw = x+278, card_w-292
         _section_title(draw, tx, y+18, f"EXHIBIT  {page*4+i+1:02d}", ui.ON_SUBTLE, 14)
         ny = _draw_lines(draw, tx, y+46, _wrap(draw, name, _font(22, True), tw, 2),
