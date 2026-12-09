@@ -31,6 +31,7 @@ from museum.config import (
     DIG_REST_HOURS,
 )
 from museum.storage import SaveStorage
+from museum.automation import build_best_armament_loadout
 from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments
 from museum.resonance import (
     build_database_embed,
@@ -1191,6 +1192,47 @@ class MuseumGame(commands.Cog):
       self._auto_curate_displays(player)
     return logs
 
+  def _auto_equip_best_armaments(self, player: dict) -> list[str]:
+    """Rebuild the owned-character loadout when the automation pass is active."""
+    if not self._has_active_item(player, "auto_equip_best"):
+      return []
+    characters = self.get_unlocked_characters(player)
+    armaments = self.get_unlocked_armaments(player)
+    current = player.get("equipped_armaments")
+    if not isinstance(current, dict):
+      current = {}
+    selected = build_best_armament_loadout(
+        unlocked_characters=characters,
+        unlocked_armaments=armaments,
+        artifact_pool=self.artifact_pool,
+        recommendation_lookup=get_recommendations,
+        tier_order=TIER_ORDER,
+        current_equipped=current,
+    )
+    old_by_character = {
+        _norm_slug(character): str(armament)
+        for character, armament in current.items()
+        if isinstance(character, str) and isinstance(armament, str)
+    }
+    player["equipped_armaments"] = selected
+    changed = [
+        (character, armament)
+        for character, armament in selected.items()
+        if _norm_slug(old_by_character.get(_norm_slug(character), "")) != _norm_slug(armament)
+    ]
+    if not changed:
+      return []
+    lines = [
+        f"• **{character}** → {armament}"
+        for character, armament in changed[:8]
+    ]
+    if len(changed) > 8:
+      lines.append(f"• Plus **{len(changed) - 8}** more character(s).")
+    return [
+        f"⚔️ Auto-Equip Best assigned **{len(changed)}** character(s):",
+        *lines,
+    ]
+
   def _evaluate_achievements(self, player: dict) -> list[str]:
     unlocked = set(player.get("achievements", []))
     newly = []
@@ -1474,8 +1516,10 @@ class MuseumGame(commands.Cog):
     player["coins"] = coins
     self._add_quest_progress(player, "astral_pulls", pull_count)
 
+    auto_equip_logs = []
     if unlocked_any:
       self._auto_curate_displays(player)
+      auto_equip_logs = self._auto_equip_best_armaments(player)
     notes = self._evaluate_achievements(player)
     auto_logs = self._run_auto_upgrade(player)
     await self._save_data(data)
@@ -1498,6 +1542,8 @@ class MuseumGame(commands.Cog):
         f"**x{pull_count}** (-{cost:,} {unit_name}) • Pity: {pity_line}"
     ]
     summary_lines.extend(results)
+    if auto_equip_logs:
+      summary_lines.extend(auto_equip_logs)
     if auto_logs:
       summary_lines.extend(auto_logs)
     if notes:
@@ -1798,10 +1844,14 @@ class MuseumGame(commands.Cog):
         player.setdefault("item_toggles", {})[key] = True
       if key == "auto_curate":
         self._auto_curate_displays(player)
+      auto_equip_logs = (
+          self._auto_equip_best_armaments(player)
+          if key == "auto_equip_best" else []
+      )
       notes = self._evaluate_achievements(player)
       auto_logs = self._run_auto_upgrade(player)
       await self._save_data(data)
-      extra_lines = auto_logs + notes
+      extra_lines = auto_equip_logs + auto_logs + notes
       extra = ("\n" + "\n".join(extra_lines)) if extra_lines else ""
       return f"🎉 Purchased **{it['emoji']} {it['name']}**!{extra}"
 
@@ -2286,6 +2336,10 @@ class MuseumGame(commands.Cog):
         player.setdefault("item_toggles", {})[key] = True
       if key == "auto_curate":
         self._auto_curate_displays(player)
+      elif key == "auto_upgrade":
+        self._run_auto_upgrade(player)
+      elif key == "auto_equip_best":
+        self._auto_equip_best_armaments(player)
       return f"**{display}** (pass unlocked)"
     # kind == "entry": character / armament / relic
     if self._is_completed_item(player, display):
@@ -2296,6 +2350,7 @@ class MuseumGame(commands.Cog):
       frags.pop(display, None)
       player.setdefault("completed", []).append(display)
       self._auto_curate_displays(player)
+      self._auto_equip_best_armaments(player)
       return f"**{display}** (3/3 — fully unlocked)"
     frags[display] = cur
     return f"**+{amount} fragment(s) of {display}** ({cur}/3)"
@@ -2725,12 +2780,17 @@ class MuseumGame(commands.Cog):
           )
         cur = player.get("item_toggles", {}).get(target_id, True)
         player.setdefault("item_toggles", {})[target_id] = not cur
-        if target_id == "auto_curate" and not cur:
-          self._auto_curate_displays(player)
-        auto_logs = self._run_auto_upgrade(player) if target_id == "auto_upgrade" and not cur else []
+        auto_action_logs = []
+        if not cur:
+          if target_id == "auto_curate":
+            self._auto_curate_displays(player)
+          elif target_id == "auto_upgrade":
+            auto_action_logs.extend(self._run_auto_upgrade(player))
+          elif target_id == "auto_equip_best":
+            auto_action_logs.extend(self._auto_equip_best_armaments(player))
         await self._save_data(data)
       state_txt = "ON" if not cur else "OFF"
-      extra = "\n" + "\n".join(auto_logs) if auto_logs else ""
+      extra = "\n" + "\n".join(auto_action_logs) if auto_action_logs else ""
       return await ctx.send(
           f"🔁 Toggled **{SHOP_ITEMS[target_id]['name']}** ->"
           f" **`{state_txt}`**.{extra}"
@@ -2982,8 +3042,9 @@ class MuseumGame(commands.Cog):
         color=discord.Color.green(),
     )
     safe_add_fields(embed, "📦 Excavated Relics", found_lines)
-    if auto_logs:
-      safe_add_fields(embed, "⚙️ Auto-Pass Actions", auto_logs)
+    automation_logs = auto_equip_logs + auto_logs
+    if automation_logs:
+      safe_add_fields(embed, "⚙️ Auto-Pass Actions", automation_logs)
     if notes:
       safe_add_fields(embed, "🏆 Unlocked", notes)
     await ctx.send(embed=embed)
@@ -3368,8 +3429,10 @@ class MuseumGame(commands.Cog):
           " geode!"
       )
 
+    auto_equip_logs = []
     if unlocked_any:
       self._auto_curate_displays(player)
+      auto_equip_logs = self._auto_equip_best_armaments(player)
     auto_logs = self._run_auto_upgrade(player)
     notes = self._evaluate_achievements(player)
     await self._save_data(data)
@@ -3379,8 +3442,9 @@ class MuseumGame(commands.Cog):
         color=discord.Color.gold(),
     )
     safe_add_fields(embed, "🎲 Appraisal Results", lines)
-    if auto_logs:
-      safe_add_fields(embed, "⚙️ Auto-Pass Actions", auto_logs)
+    automation_logs = auto_equip_logs + auto_logs
+    if automation_logs:
+      safe_add_fields(embed, "⚙️ Auto-Pass Actions", automation_logs)
     if notes:
       safe_add_fields(embed, "🏆 Unlocked", notes)
 
