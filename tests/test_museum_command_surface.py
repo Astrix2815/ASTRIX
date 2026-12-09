@@ -2,6 +2,8 @@ import ast
 import pathlib
 import unittest
 
+from museum.build_guides import GAME_BUILD_SOURCES, GUIDE_ROSTERS, get_all_build_records, resolve_build_guide
+
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
@@ -12,7 +14,7 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
             "bot.py": (ROOT / "bot.py").read_text(encoding="utf-8"),
             "museum/cog.py": (ROOT / "museum" / "cog.py").read_text(encoding="utf-8"),
         }
-        forbidden = {"build", "characterbuild", "hsr", "gi", "wuwa", "zzz", "ae", "synergy", "resonance"}
+        forbidden = {"build", "characterbuild"}
         for filename, source in sources.items():
             tree = ast.parse(source, filename=filename)
             for node in ast.walk(tree):
@@ -39,19 +41,79 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("Multiverse Museum — Player Guide", source)
         self.assertNotIn("Build Guide", source)
         self.assertNotIn("`a build", source)
+        resonance = (ROOT / "museum" / "resonance.py").read_text(encoding="utf-8")
+        self.assertNotIn("build_database_embed", resonance)
+        for command in ("hsr", "gi", "wuwa", "zzz", "ae"):
+            self.assertIn(f'name="{command}"', source)
+        self.assertIn("Build Image Archive", source)
+        self.assertIn('item.disabled = self.mode == "build"', source)
+        self.assertIn("from discord import app_commands", source)
 
-    def test_armament_recommendations_use_local_catalog_only(self):
+    def test_armament_recommendations_use_catalog_and_source_fallback(self):
         source = (ROOT / "museum" / "resonance.py").read_text(encoding="utf-8")
         self.assertIn("KNOWN_CHAR_DATA", source)
-        self.assertNotIn("museum.build_guides", source)
-        self.assertNotIn("resolve_build_guide", source)
-        self.assertNotIn("list_game_guides", source)
+        self.assertIn("museum.build_guides", source)
+        self.assertIn("resolve_build_guide", source)
+        self.assertIn("source-specific searches", source)
+        guide_sources = (ROOT / "museum" / "build_guides.py").read_text(encoding="utf-8")
+        for domain in ("starrailpedia.com", "genshin-build.com", "wavekit.net", "zenless-builds.com", "gachakits.com/zzz", "enfieldbuild.com", "endfieldtools.dev"):
+            self.assertIn(domain, guide_sources)
 
+    def test_all_386_game_name_forms_have_multiple_source_links(self):
+        self.assertEqual(sum(len(names) for names in GUIDE_ROSTERS.values()), 386)
+        records = get_all_build_records()
+        self.assertEqual(len(records), 386)
+        for game, sources in GAME_BUILD_SOURCES.items():
+            self.assertGreaterEqual(len(sources), 3, game)
+        self.assertTrue(all(len(record["sources"]) >= 3 for record in records))
+
+    def test_build_guide_lookup_handles_game_prefixes_and_aliases(self):
+        self.assertEqual(resolve_build_guide("ZZZ Lucy")["game"], "ZZZ")
+        self.assertEqual(resolve_build_guide("WUWA Lucy")["game"], "WUWA")
+        self.assertEqual(resolve_build_guide("Silver Wolf Lv.999")["game"], "HSR")
     def test_auto_equip_keeps_local_recommendation_lookup_wired(self):
         source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
         self.assertIn("get_recommendations,", source)
         self.assertIn("recommendation_lookup=get_recommendations", source)
-        self.assertIn("build_armament_embed", source)
+        self.assertIn("build_recommendation_embed", source)
+
+    def test_ashveil_signature_matches_current_reference(self):
+        source = (ROOT / "museum" / "catalog.py").read_text(encoding="utf-8")
+        self.assertIn('"The Finale of a Lie", "Baptism of Pure Thought"', source)
+        self.assertNotIn("Ashveil's Signature Light Cone", source)
+
+    def test_mortenax_blade_uses_nihility_light_cones(self):
+        source = (ROOT / "museum" / "catalog.py").read_text(encoding="utf-8")
+        mblade = source.split('"mblade": (', 1)[1].split("    ),", 1)[0]
+        self.assertIn("Lies Dance on the Breeze", mblade)
+        self.assertNotIn("The Unreachable Side", mblade)
+        self.assertIn("Divine-Querying Master Smith", mblade)
+
+    def test_silver_wolf_lv999_uses_elation_cones_and_relics(self):
+        source = (ROOT / "museum" / "catalog.py").read_text(encoding="utf-8")
+        sw999 = source.split('"sw999": (', 1)[1].split('    ),', 1)[0]
+        self.assertIn("Welcome to the Cosmic City", sw999)
+        self.assertIn("Today's Good Luck", sw999)
+        self.assertIn("Mushy Shroomy's Adventures", sw999)
+        self.assertIn("Ever-Glorious Magical Girl", sw999)
+        self.assertNotIn("Before the Tutorial Mission Starts", sw999)
+        self.assertNotIn("Genius of Brilliant Stars", sw999)
+
+    def test_signature_and_relic_pairings_match_verified_guides(self):
+        source = (ROOT / "museum" / "catalog.py").read_text(encoding="utf-8")
+        gilgamesh = source.split('"gilamesh": (', 1)[1].split('    ),', 1)[0]
+        self.assertIn("I Am As You Behold", gilgamesh)
+        saber = source.split('"saber": (', 1)[1].split('    ),', 1)[0]
+        self.assertIn("A Thankless Coronation", saber)
+        self.assertIn("Cosmic Life Sciences Institute", saber)
+        waveflair = source.split('"waveflair": (', 1)[1].split('    ),', 1)[0]
+        self.assertIn("Summer Rides the Surf", waveflair)
+        self.assertIn("Ever-Glorious Magical Girl", waveflair)
+        robin = source.split('"robinsummer": (', 1)[1].split('    ),', 1)[0]
+        self.assertIn("World-Remaking Deliverer", robin)
+        mblade = source.split('"mblade": (', 1)[1].split('    ),', 1)[0]
+        self.assertIn("Divine-Querying Master Smith", mblade)
+        self.assertIn("Bone Collection's Serene Demesne", mblade)
 
     def test_owner_check_helper_remains_available(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")

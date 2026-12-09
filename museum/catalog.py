@@ -37,9 +37,13 @@ ARTWORK_SLUG_ALIASES = {
 # Values point to real stems already present in the repository.
 ARTWORK_NAME_ALIASES = {
     "ashveilssignaturelightcone": "Ashveil - The Finale of a Lie",
+    "thefinaleofalie": "Ashveil - The Finale of a Lie",
     "gateofbabylon": "Gilgamesh - I Am As You Behold",
+    "iamasyoubehold": "Gilgamesh - I Am As You Behold",
     "adminoverflowoverride": "Silver Wolf LV.999 - Welcome to the Cosmic City",
+    "welcometothecosmiccity": "Silver Wolf LV.999 - Welcome to the Cosmic City",
     "tidebreakerwager": "Aventurine • Waveflair - Summer Rides the Surf",
+    "summerridesthesurf": "Aventurine • Waveflair - Summer Rides the Surf",
 }
 
 GAME_BY_SLUG = {
@@ -296,7 +300,7 @@ KNOWN_CHAR_DATA = {
     ),
     "ashveil": (
         "Ashveil",
-        ["Ashveil's Signature Light Cone", "Baptism of Pure Thought"],
+        ["The Finale of a Lie", "Baptism of Pure Thought"],
         ["The Ashblazing Grand Duke", "Duran, Dynasty of Running Wolves"],
         (
             "Lightning Hunt specialist who weaves rapid follow-up executions"
@@ -467,8 +471,8 @@ KNOWN_CHAR_DATA = {
     ),
     "gilamesh": (
         "Gilgamesh",
-        ["Gate of Babylon", "A Thankless Coronation"],
-        ["Scholar Lost in Erudition", "Inert Salsotto"],
+        ["I Am As You Behold", "A Thankless Coronation", "Gate of Babylon"],
+        ["Scholar Lost in Erudition", "Cosmic Life Sciences Institute", "Inert Salsotto"],
         (
             "King of Heroes unleashing Gate of Babylon volleys and royal joint"
             " follow-up assaults."
@@ -602,8 +606,8 @@ KNOWN_CHAR_DATA = {
     ),
     "mblade": (
         "Mortenax Blade",
-        ["Reforged in Hellfire", "The Unreachable Side"],
-        ["Pioneer Diver of Dead Waters", "Duran, Dynasty of Running Wolves"],
+        ["Reforged in Hellfire", "Lies Dance on the Breeze", "Before the Tutorial Mission Starts", "Resolution Shines As Pearls of Sweat", "Holiday Thermae Escapade"],
+        ["Divine-Querying Master Smith", "Bone Collection's Serene Demesne", "Sprightly Vonwacq"],
         (
             "Scorched Nihility incarnation wielding hellfire debuffs and"
             " relentless follow-up pressure."
@@ -648,7 +652,7 @@ KNOWN_CHAR_DATA = {
     "remembrance": (
         "Trailblazer (Remembrance)",
         ["This Love, Forever", "Victory In a Blink"],
-        ["Sacerdos' Relived Ordeal", "Amphoreus, The Eternal Land"],
+        ["World-Remaking Deliverer", "Amphoreus, The Eternal Land"],
         (
             "Trailblazer accompanied by Mem, granting allies immediate action"
             " advance and True Damage amplification."
@@ -675,7 +679,7 @@ KNOWN_CHAR_DATA = {
     "robinsummer": (
         "Robin • Summeretto",
         ["Rise and Sing", "Long May Rainbows Adorn the Sky"],
-        ["Sacerdos' Relived Ordeal", "Amphoreus, The Eternal Land"],
+        ["World-Remaking Deliverer", "Amphoreus, The Eternal Land"],
         (
             "Summer Remembrance variant accompanied by Summer Songbirds to"
             " restore Energy and advance allies."
@@ -695,8 +699,8 @@ KNOWN_CHAR_DATA = {
     ),
     "saber": (
         "Saber",
-        ["Excalibur's Radiance", "A Thankless Coronation"],
-        ["Wavestrider Captain", "Rutilant Arena"],
+        ["A Thankless Coronation", "On the Fall of an Aeon", "Thus Burns the Dawn", "Excalibur's Radiance"],
+        ["Wavestrider Captain", "Cosmic Life Sciences Institute", "Izumo Gensei and Takama Divine Realm"],
         (
             "King of Knights wielding Excalibur to unleash massive Wind"
             " Destruction waves fueled by Core Resonance."
@@ -749,8 +753,8 @@ KNOWN_CHAR_DATA = {
     ),
     "sw999": (
         "Silver Wolf Lv.999",
-        ["Admin Overflow Override", "Before the Tutorial Mission Starts"],
-        ["Genius of Brilliant Stars", "Punklorde Stage Zero"],
+        ["Welcome to the Cosmic City", "Today's Good Luck", "Mushy Shroomy's Adventures"],
+        ["Ever-Glorious Magical Girl", "Diviner of Distant Reach", "Punklorde Stage Zero", "Admin Overflow Override"],
         (
             "Overclocked Level 999 anomaly variant of Silver Wolf archived in"
             " ASTRIX's special vault."
@@ -779,8 +783,8 @@ KNOWN_CHAR_DATA = {
     ),
     "waveflair": (
         "Aventurine • Waveflair",
-        ["Tidebreaker Wager", "Inherently Unjust Destiny"],
-        ["Knight of Purity Palace", "Broken Keel"],
+        ["Summer Rides the Surf", "Welcome to the Cosmic City", "Today's Good Luck", "A Little Getaway", "Tidebreaker Wager"],
+        ["Ever-Glorious Magical Girl", "Punklorde Stage Zero"],
         (
             "Sun-drenched coastal Preservation variant fortifying allies with"
             " layered wager shields and counter-attacks."

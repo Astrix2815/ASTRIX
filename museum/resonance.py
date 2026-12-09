@@ -1,7 +1,17 @@
-"""ASTRIX Museum Armament recommendations backed by the local catalog."""
+"""ASTRIX Astral Resonance: curated pairings plus current external build guides.
+
+The local catalog is intentionally conservative: a character without a
+reviewed ASTRIX weapon/gear pairing receives multiple source-specific
+lookup links instead of a made-up signature, gear set, ranking or combat bonus.
+"""
 from __future__ import annotations
 
 from museum.catalog import KNOWN_CHAR_DATA, GAME_BY_SLUG, norm_key
+from museum.build_guides import (
+    resolve_build_guide,
+    make_build_guide_lookup,
+    list_game_guides,
+)
 
 
 def _match_character(query: str):
@@ -41,22 +51,46 @@ def get_character_record(query: str):
 
 
 def get_recommendations(query: str):
-    """Return only locally curated Museum pairings; never invent external data."""
     match = _match_character(query)
     if not match:
-        return None
+        guide = resolve_build_guide(query)
+        if not guide:
+            return None
+        return {
+            "slug": norm_key(guide["name"]),
+            "name": guide["name"],
+            "game": guide["game"],
+            "signature": None,
+            "alternatives": [],
+            "curios": [],
+            "lore": (
+                "No ASTRIX-curated weapon and gear pairing has been reviewed "
+                "for this character yet. Use the source-specific build searches."
+            ),
+            "curated": False,
+            **guide,
+        }
 
     slug, record = match
     name, weapons, curios, lore = record
+    game = GAME_BY_SLUG.get(slug, "HSR")
+    guide = make_build_guide_lookup(name, game)
+    if not guide:
+        guide = resolve_build_guide(name, preferred_game=game)
+    if not guide:
+        # ASTRIX-only alternate forms still receive a named lookup card across
+        # the correct game's sources, but are never passed off as canonical.
+        guide = make_build_guide_lookup(name, game)
     return {
         "slug": slug,
         "name": name,
-        "game": GAME_BY_SLUG.get(slug, "HSR"),
+        "game": game,
         "signature": weapons[0] if weapons else None,
         "alternatives": list(weapons[1:]),
         "curios": list(curios),
         "lore": lore,
         "curated": True,
+        **(guide or {}),
     }
 
 
@@ -70,7 +104,7 @@ def _equipment_label(game: str) -> str:
     }.get(game, "Suggested Equipment")
 
 
-def build_armament_embed(discord, query: str, pool: dict | None = None):
+def build_recommendation_embed(discord, query: str, pool: dict | None = None):
     data = get_recommendations(query)
     if not data:
         return None
@@ -78,7 +112,7 @@ def build_armament_embed(discord, query: str, pool: dict | None = None):
     game = data["game"]
     game_name = data.get("game_name", game)
     embed = discord.Embed(
-        title=f"✦ {data['name']} — Museum Armament Pairing",
+        title=f"✦ {data['name']} — Armament Guide",
         description=f"**{game_name}** · {data['lore']}",
         color=discord.Color.from_rgb(155, 123, 255),
     )
@@ -90,7 +124,8 @@ def build_armament_embed(discord, query: str, pool: dict | None = None):
         embed.add_field(
             name="✦ ASTRIX Signature / Primary",
             value=(
-                f"**{signature}**\n{rarity} · Curated ASTRIX Armament for this character."
+                f"**{signature}**\n{rarity} · Curated ASTRIX starting point. "
+                "Check the linked current guide for patch changes."
             ),
             inline=False,
         )
@@ -123,8 +158,30 @@ def build_armament_embed(discord, query: str, pool: dict | None = None):
             inline=False,
         )
 
+    source_rows = [
+        f"[{source['name']}]({source['url']})"
+        for source in data.get("sources", [])
+    ]
+    if source_rows:
+        embed.add_field(
+            name=f"↗ Cross-check this build · {len(source_rows)} sources",
+            value=(
+                " · ".join(source_rows)
+                + "\nThese are source-specific searches for this exact character name. "
+                  "A search result is not treated as a confirmed build unless the source "
+                  "has published one."
+            ),
+            inline=False,
+        )
+    elif data.get("index_url"):
+        embed.add_field(
+            name="↗ Game Build Archive",
+            value=f"[Open character guides]({data['index_url']})",
+            inline=False,
+        )
+
     embed.set_footer(
-        text="ASTRIX Museum · Recommendations use the local curated catalog; no combat stats are invented."
+        text="ASTRIX Resonance · Curated data is not a live damage simulation or ranking."
     )
     return embed
 
