@@ -3856,7 +3856,7 @@ class MuseumGame(commands.Cog):
     matches = owned_recommendations(owned, self.get_unlocked_characters(player))
     if not matches:
       return await ctx.send(
-          "No owned armaments currently match the curated recommendations. "
+          "No compatible owned armaments were found for your verified character weapon families. "
           "Unlock more items, then try `a recommend` again."
       )
     lines = []
@@ -3909,11 +3909,18 @@ class MuseumGame(commands.Cog):
           "The primary pairing and alternatives shown are ASTRIX-curated. "
           "Use the linked source guide to check current game-version changes."
       )
+    elif data.get("weapon_family_verified"):
+      embed.description = (
+          f"**Game:** {data['game']} · **Weapon family:** {data['weapon_class']}\n"
+          "The legal weapon family is verified. ASTRIX ranks compatible items "
+          "using its own stat/effect/uptime/role model; a manual Signature "
+          "and Special Bond are still pending for this character."
+      )
     else:
       embed.description = (
           f"**Game:** {data['game']}\n"
-          "This character is indexed, but ASTRIX has not verified a local "
-          "weapon/gear pairing yet. Open the current source guide below."
+          "This character is indexed, but its legal weapon family is not "
+          "verified yet. ASTRIX will not guess or recommend a mismatched weapon."
       )
     embed.set_footer(text="Special Bond is a collection/display feature, not a gameplay stat multiplier.")
     await ctx.send(embed=embed)
