@@ -491,6 +491,7 @@ ASTRAL_CHARACTER_PROFILES = {
 }
 
 PROFILE_NAME_ALIASES = {
+    "aha": "Aeon Aha",
     "miyabi": "Hoshimi Miyabi",
     "shorekeeper": "The Shorekeeper",
     "ellen": "Ellen Joe",
