@@ -189,8 +189,8 @@ SHOP_ITEMS = {
         "toggleable": True,
         "consumable": False,
         "desc": (
-            "Automatically upgrades Museum & Excavation levels when claiming"
-            " expedition or daily rewards, whenever affordable."
+            "Automatically spends available Coins on Museum and Excavation "
+            "upgrades after reward, pull, appraisal or purchase actions."
         ),
         "currency": "shards",
     },
