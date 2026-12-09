@@ -138,12 +138,25 @@ def build_best_armament_loadout(
                 char_key,
             )
 
-    # Preserve valid current equips only for unlocked characters with no
-    # eligible replacement. These occupy their single owned armament.
+    # Allocate curated pairings before preserving old non-curated equips.
+    # This prevents a stale generic equip on one character from consuming a
+    # signature weapon that another character should receive.
     result: dict[str, str] = {}
     reserved: set[str] = set()
+    for char_key in sorted(char_priority, key=lambda item: char_priority[item]):
+        char_name = char_records[char_key][0]
+        for candidate in candidates_by_char[char_key]:
+            item_key, item_name = candidate[3], candidate[4]
+            if item_key in reserved:
+                continue
+            result[char_name] = item_name
+            reserved.add(item_key)
+            break
+
+    # Keep valid existing equips only where no curated/catalogue candidate
+    # could be assigned, and only if another character has not claimed them.
     for char_key, (char_name, char_info) in char_records.items():
-        if candidates_by_char.get(char_key):
+        if char_name in result:
             continue
         old_name = current_by_char.get(char_key)
         old_item = owned_arms.get(_key(old_name)) if old_name else None
@@ -155,17 +168,5 @@ def build_best_armament_loadout(
         if game and item_game and game == item_game and _key(item_name) not in reserved:
             result[char_name] = item_name
             reserved.add(_key(item_name))
-
-    # Signature owners are allocated before alternatives and generic owner
-    # matches. Within the same class, prefer stronger catalog rarity.
-    for char_key in sorted(char_priority, key=lambda item: char_priority[item]):
-        char_name = char_records[char_key][0]
-        for candidate in candidates_by_char[char_key]:
-            item_key, item_name = candidate[3], candidate[4]
-            if item_key in reserved:
-                continue
-            result[char_name] = item_name
-            reserved.add(item_key)
-            break
 
     return result
