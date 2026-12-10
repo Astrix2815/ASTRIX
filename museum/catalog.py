@@ -1197,6 +1197,10 @@ CHARACTER_DESCRIPTIONS = {
     "sethlowell": "Seth Lowell is an earnest officer of the Criminal Investigation Special Response Team, committed to protecting the innocent.",
     "vesper": "Vesper is an entry in the newer New Eridu Agent archive; keep its biography limited to details confirmed by the in-game Agent record.",
     "zhao": "Zhao is a newer New Eridu Agent whose role and affiliations should be taken from the current in-game character archive.",
+    "dilucragnvindr": "Diluc Ragnvindr is the owner of the Dawn Winery and a secret protector of Mondstadt who acts beyond the Knights' reach.",
+    "dionaktzlein": "Diona Kätzlein is the Cat's Tail bartender who despises alcohol and wishes to ruin Mondstadt's wine industry despite her talent.",
+    "kaeyaalberich": "Kaeya Alberich is the Cavalry Captain of the Knights of Favonius, a charismatic strategist whose hidden past complicates his loyalties.",
+    "evanescia": "Evanescia is a mysterious figure whose path through the evolving cosmos is tied to the newest developments in the Trailblazer's journey.",
 }
 
 CURIO_SETS = [
