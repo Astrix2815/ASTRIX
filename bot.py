@@ -1101,20 +1101,48 @@ class HelpMenuView(discord.ui.View):
     self._sync_controls()
 
   def _sync_controls(self):
+    # Museum category buttons should not occupy the Help Center until the
+    # user opens Museum Guide. Re-attach the same button instances so their
+    # callbacks and row positions remain intact.
+    category_ids = {
+        "astrix_help_museum_start",
+        "astrix_help_museum_collection",
+        "astrix_help_museum_expedition",
+        "astrix_help_museum_economy",
+        "astrix_help_museum_team",
+        "astrix_help_museum_events",
+        "astrix_help_museum_controls",
+    }
+    category_items = [
+        item for item in self.children
+        if isinstance(item, discord.ui.Button) and item.custom_id in category_ids
+    ]
+    # On the first sync, also include category buttons that were detached by
+    # a previous sync; keep stable references on the view instance.
+    if not hasattr(self, "_museum_category_items"):
+      self._museum_category_items = tuple(category_items)
+    show_categories = self.mode == "museum" or self.mode.startswith("museum_")
+    for item in self._museum_category_items:
+      if show_categories and item not in self.children:
+        self.add_item(item)
+      elif not show_categories and item in self.children:
+        self.remove_item(item)
+
     for item in self.children:
-      if isinstance(item, discord.ui.Button):
-        if item.custom_id == "astrix_help_home":
-          item.disabled = self.mode == "home"
-        elif item.custom_id == "astrix_help_build":
-          item.disabled = self.mode == "build"
-        elif item.custom_id == "astrix_help_museum":
-          item.disabled = self.mode == "museum"
-        elif item.custom_id == "astrix_help_suggestions":
-          item.disabled = self.mode == "suggestions"
-        elif item.custom_id == "astrix_help_feedback":
-          item.disabled = self.mode != "suggestions"
-        elif item.custom_id.startswith("astrix_help_museum_"):
-          item.disabled = self.mode == item.custom_id.removeprefix("astrix_help_")
+      if not isinstance(item, discord.ui.Button):
+        continue
+      if item.custom_id == "astrix_help_home":
+        item.disabled = self.mode == "home"
+      elif item.custom_id == "astrix_help_build":
+        item.disabled = self.mode == "build"
+      elif item.custom_id == "astrix_help_museum":
+        item.disabled = self.mode == "museum"
+      elif item.custom_id == "astrix_help_suggestions":
+        item.disabled = self.mode == "suggestions"
+      elif item.custom_id == "astrix_help_feedback":
+        item.disabled = self.mode != "suggestions"
+      elif item.custom_id in category_ids:
+        item.disabled = self.mode == item.custom_id.removeprefix("astrix_help_")
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
     if str(interaction.user.id) != self.uid:
@@ -1171,65 +1199,69 @@ class HelpMenuView(discord.ui.View):
 
     if self.mode == "museum":
       embed = discord.Embed(
-          title="🏛️ Multiverse Museum | How to Play",
-          description="Chọn một mục bên dưới để xem lệnh cần thiết. Mỗi trang chỉ hiển thị cú pháp ngắn gọn.",
+          title="🏛️ Multiverse Museum | Command Guide",
+          description="Choose a category below to view its commands. Each page keeps the command list short and easy to scan.",
           color=discord.Color.from_rgb(155, 123, 255),
       )
-      embed.add_field(name="Bắt đầu nhanh", value="`a start` → `a daily` → `a dig` → `a claim` → `a unlock`\\n`a index` — Mở danh mục tra cứu", inline=False)
-      embed.set_footer(text="ASTRIX • Chọn danh mục bằng các nút bên dưới")
+      embed.add_field(
+          name="Quick Start",
+          value="`a start` → `a daily` → `a dig` → `a claim` → `a unlock`\\n`a index` — Browse the collection database",
+          inline=False,
+      )
+      embed.set_footer(text="ASTRIX • Select a category below")
       return embed
 
     museum_pages = {
         "museum_start": ("01 / Start & Daily", [
-            "`a start` — Tạo hồ sơ Curator", "`a daily` — Nhận thưởng ngày",
-            "`a q` — Xem nhiệm vụ ngày", "`a q claim` — Nhận thưởng nhiệm vụ",
-            "`a profile` — Hồ sơ và tiến trình", "`a stats` — Tóm tắt tài khoản",
+            "`a start` — Create your Curator profile", "`a daily` — Claim daily rewards",
+            "`a q` — View daily quests", "`a q claim` — Claim quest rewards",
+            "`a profile` — View your profile and progress", "`a stats` — View account statistics",
         ]),
         "museum_collection": ("02 / Collection", [
-            "`a index [tên]` — Tra cứu dữ liệu", "`a unlock` — Bộ sưu tập",
-            "`a inv` — Vật phẩm sở hữu", "`a progress` — Tiến độ phục chế",
-            "`a ach` — Thành tựu", "`a title [tên]` — Trang bị danh hiệu",
+            "`a index [name]` — Browse the collection database", "`a unlock` — Open your collection",
+            "`a inv` — View owned items", "`a progress` — View restoration progress",
+            "`a ach` — View achievements", "`a title [name]` — Equip a title",
         ]),
         "museum_expedition": ("03 / Expeditions", [
-            "`a dig` — Bắt đầu khai quật", "`a claim` — Nhận kết quả",
-            "`a q` — Theo dõi nhiệm vụ khai quật",
+            "`a dig` — Start an expedition", "`a claim` — Claim expedition results",
+            "`a q` — Track expedition quests",
         ]),
         "museum_economy": ("04 / Museum & Economy", [
-            "`a museum` — Quản lý bảo tàng", "`a shop` — Mua và bật/tắt Pass",
-            "`a bal` — Xem số dư", "`a pull [1/10/50] [coins/shards]` — Triệu hồi",
-            "`a geode` — Xem Geode", "`a geode <rough|astral|primordial>` — Mua Geode",
-            "`a crack <type> [1/5]` — Mở Geode",
+            "`a museum` — Manage your Museum", "`a shop` — Buy and toggle Passes",
+            "`a bal` — View your balance", "`a pull [1/10/50] [coins/shards]` — Summon items",
+            "`a geode` — View Geodes", "`a geode <rough|astral|primordial>` — Buy a Geode",
+            "`a crack <type> [1/5]` — Open Geodes",
         ]),
         "museum_team": ("05 / Team & Armaments", [
-            "`a team` — Xem đội hình", "`a team set <slot> <character>` — Chọn nhân vật",
-            "`a team equip <character> | <armament>` — Trang bị",
-            "`a team unequip <character>` — Tháo trang bị", "`a team clear` — Xóa đội hình",
-            "`a equipweapon <character> | <armament>` — Trang bị Armament",
-            "`a unequipweapon <character>` — Tháo Armament",
-            "`a loadout` — Xem trang bị", "`a build [character]` — Build Archive",
-            "`a weapon <character>` — Weapon Archive",
-            "`a synergy <character>` / `a recommend` — Gợi ý phối hợp",
+            "`a team` — View your team", "`a team set <slot> <character>` — Set a character",
+            "`a team equip <character> | <armament>` — Equip an Armament",
+            "`a team unequip <character>` — Unequip an Armament", "`a team clear` — Clear your team",
+            "`a equipweapon <character> | <armament>` — Equip an Armament",
+            "`a unequipweapon <character>` — Unequip an Armament",
+            "`a loadout` — View equipped gear", "`a build [character]` — Open the Build Archive",
+            "`a weapon <character>` — Open the Weapon Archive",
+            "`a synergy <character>` / `a recommend` — View team recommendations",
         ]),
         "museum_events": ("06 / Events & Community", [
-            "`a event` — Sự kiện", "`a top` — Bảng xếp hạng",
-            "`a cooldowns` — Bộ đếm và thời gian hồi", "`a vote` — Thưởng vote",
-            "`a alias list` — Xem shortcut", "`a alias set/del` — Quản lý shortcut (Manage Server)",
+            "`a event` — View events", "`a top` — View the leaderboard",
+            "`a cooldowns` — View timers and cooldowns", "`a vote` — Claim vote rewards",
+            "`a alias list` — View command shortcuts", "`a alias set/del` — Manage shortcuts (Manage Server)",
         ]),
         "museum_controls": ("07 / Interactive & Accessibility", [
-            "`a menu` — Mở Interactive Hub", "`a accessibility` — Xem trạng thái",
-            "`a accessibility on` — Bật Text-first", "`a accessibility off` — Tắt Text-first",
-            "`a a11y` — Alias của accessibility",
+            "`a menu` — Open the Interactive Hub", "`a accessibility` — View accessibility settings",
+            "`a accessibility on` — Enable Text-first mode", "`a accessibility off` — Disable Text-first mode",
+            "`a a11y` — Accessibility alias",
         ]),
     }
     if self.mode in museum_pages:
       page_title, lines = museum_pages[self.mode]
       embed = discord.Embed(
           title=f"🏛️ Museum Guide • {page_title}",
-          description="Chỉ hiển thị lệnh chính. Bấm danh mục khác để chuyển trang.",
+          description="Core commands only. Select another category to switch pages.",
           color=discord.Color.from_rgb(155, 123, 255),
       )
       embed.add_field(name="Commands", value="\n".join(lines), inline=False)
-      embed.set_footer(text="ASTRIX • Museum Guide")
+      embed.set_footer(text="ASTRIX • Museum Command Guide")
       return embed
 
     if self.mode == "suggestions":
@@ -1394,11 +1426,16 @@ class HelpMenuView(discord.ui.View):
       except (discord.NotFound, discord.HTTPException):
         print(f"[ASTRIX] Could not report Interactive Hub error: {exc}")
 
-  @discord.ui.button(label="Home", emoji="🏠", style=discord.ButtonStyle.secondary, row=1, custom_id="astrix_help_home")
+  @discord.ui.button(label="Back", emoji="↩️", style=discord.ButtonStyle.secondary, row=1, custom_id="astrix_help_home")
   async def btn_home(self, interaction: discord.Interaction, button: discord.ui.Button):
     if not await self._check_owner(interaction):
       return
-    self.mode = "home"
+    # Back from a command category returns to the Museum category menu;
+    # Back from the Museum menu (or another Help section) returns to Help Home.
+    if self.mode.startswith("museum_"):
+      self.mode = "museum"
+    else:
+      self.mode = "home"
     self._sync_controls()
     await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
