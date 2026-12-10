@@ -36,7 +36,7 @@ class AccessibleTextPager(discord.ui.View):
         # game codes, counts and player-generated values untouched.
         for label in (
             "Game:", "Section:", "Rarity:", "Status:", "Fragments:",
-            "Quantity:", "Details:", "Category:", "Result:",
+            "Quantity:", "Details:", "Category:", "Result:", "Reward:",
             "Armament:", "Character:",
         ):
             if label in line:
@@ -214,7 +214,10 @@ def build_accessible_overview_embed(
     progress = quest_state.get("progress") if isinstance(quest_state.get("progress"), dict) else {}
     claimed = set(quest_state.get("claimed") if isinstance(quest_state.get("claimed"), list) else [])
 
-    mode_label = "Enabled" if bool(player.get("accessible_mode")) else "Disabled"
+    locale = normalize_language(player.get("language", "en"))
+    mode_label = ui_text(
+        locale, "Enabled" if bool(player.get("accessible_mode")) else "Disabled"
+    )
     embed = discord.Embed(
         title="ASTRIX — Accessible Overview",
         description=(
