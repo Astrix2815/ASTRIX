@@ -962,18 +962,34 @@ def _build_owner_secret_embed() -> discord.Embed:
   return embed
 
 
-@bot.command(name="owner", hidden=True)
-@commands.dm_only()
+@bot.command(name="owner", aliases=["ownerpanel"], hidden=True)
 async def owner_panel_cmd(ctx: commands.Context):
+  """Open the private owner panel from either a server channel or DM."""
   if not await _is_bot_owner(ctx.author):
-    return
+    return await ctx.reply(
+        "❌ Owner access denied. Check that Railway's OWNER_ID matches your Discord user ID.",
+        mention_author=False,
+        delete_after=15,
+    )
+  try:
+    await ctx.author.send(
+        embed=_build_owner_secret_embed(), view=OwnerSecretView()
+    )
+  except discord.Forbidden:
+    return await ctx.reply(
+        "❌ I can't DM you. Enable direct messages from server members, then run `a owner` again.",
+        mention_author=False,
+        delete_after=15,
+    )
   try:
     await ctx.message.delete()
-  except Exception:
+  except (discord.Forbidden, discord.HTTPException):
     pass
-  await ctx.author.send(
-      embed=_build_owner_secret_embed(), view=OwnerSecretView()
-  )
+  if ctx.guild is not None:
+    try:
+      await ctx.send("📬 Owner panel sent to your DMs.", delete_after=8)
+    except discord.HTTPException:
+      pass
 
 
 @bot.command(name="reload", hidden=True)
