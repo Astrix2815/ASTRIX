@@ -1588,8 +1588,8 @@ class MuseumView(discord.ui.View):
         )
     ]
     category_options.extend([
-        discord.SelectOption(label="Sort: A–Z", value="__SORT_AZ__", emoji="🔤", default=self.sort_order == "az"),
-        discord.SelectOption(label="Sort: Z–A", value="__SORT_ZA__", emoji="🔠", default=self.sort_order == "za"),
+        discord.SelectOption(label="Sort: A–Z", value="__SORT_AZ__", emoji="🔤"),
+        discord.SelectOption(label="Sort: Z–A", value="__SORT_ZA__", emoji="🔠"),
     ])
     category_select = discord.ui.Select(
         placeholder="Exhibit Type / Alphabetical Sort...",
