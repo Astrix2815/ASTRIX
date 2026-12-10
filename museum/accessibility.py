@@ -140,17 +140,15 @@ class AccessibleTextPager(discord.ui.View):
         parts = [ui_text(locale, self.title_text)]
         if self.description_text:
             parts.append(ui_text(locale, self.description_text))
-        parts.append(
-            ui_text(locale, f"Page {self.page + 1} of {self.total_pages}. "
-                            f"Showing {shown_start}-{shown_end} of {len(self.entries)}.")
-        )
+        page_label = ui_text(locale, f"Page {self.page + 1} of {self.total_pages}")
+        range_label = ui_text(locale, f"Showing {shown_start}-{shown_end}/{len(self.entries)}")
+        parts.append(f"{page_label}. {range_label}.")
         if chunk:
             parts.extend(f"Entry {shown_start + index}: {line}" for index, line in enumerate(chunk))
         else:
             parts.append(ui_text(locale, self.empty_message))
         parts.append(
-            ui_text(locale, "Controls: First page, Previous page, Next page, Last page, "
-                            "and Compact view or Show details.")
+            ui_text(locale, "Controls: First page, Previous page, Next page, Last page, and Compact view or Show details.")
         )
         content = "\n\n".join(parts)
         return content[:1997].rstrip() + "..." if len(content) > 2000 else content
