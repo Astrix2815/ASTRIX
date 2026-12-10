@@ -1570,7 +1570,8 @@
     "_dig_rest_until": "2026-12-09T16:46:07.290160",
     "resonance_exp": 0,
     "resonance_bonds": [],
-    "accessible_mode": false
+    "accessible_mode": false,
+    "language": "vi"
   },
   "1363471714691977227": {
     "coins": 1500,
@@ -1608,7 +1609,8 @@
       "expeditions_claimed": 0,
       "gacha_pulls": 0,
       "pity_epic": 0
-    }
+    },
+    "language": "en"
   },
   "_global_event": {
     "name": "Silver's Geode Fissure",
@@ -1617,9 +1619,9 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 412733,
-    "museum_lv": 13,
-    "dig_lv": 1,
+    "coins": 3333,
+    "museum_lv": 31,
+    "dig_lv": 8,
     "fragments": {
       "resolution-shines-as-pearls-of-sweat-full": 2,
       "Variation": 2,
@@ -2311,25 +2313,29 @@
     "owned_items": [
       "luck_charm",
       "vault_ledger",
-      "afk_radar"
+      "afk_radar",
+      "auto_equip_best",
+      "auto_upgrade"
     ],
     "item_toggles": {
       "luck_charm": true,
       "vault_ledger": true,
-      "afk_radar": true
+      "afk_radar": true,
+      "auto_equip_best": true,
+      "auto_upgrade": true
     },
     "consumables": {
       "fissure_beacon": 3
     },
     "achievements": [
-      "first_restoration",
-      "mythic_5",
       "novice_curator",
-      "collector_10",
       "collector_30",
+      "mythic_5",
       "tycoon_10k",
+      "first_restoration",
+      "legendary_owner",
       "mythic_owner",
-      "legendary_owner"
+      "collector_10"
     ],
     "equipped_title": "Curator",
     "expedition_end": "2026-12-10T03:57:34.344776",
@@ -2348,9 +2354,14 @@
       "pity_epic": 0
     },
     "equipped_armaments": {
-      "Castorice": "Sweat Now, Cry Less"
+      "Aventurine • Waveflair": "Today's Good Luck",
+      "Hyacine": "Memory's Curtain Never Falls",
+      "Himeko • Nova": "Into the Unreachable Veil",
+      "Jiaoqiu": "Those Many Springs",
+      "Trailblazer (Elation)": "Tomorrow, Together",
+      "Trailblazer (Harmony)": "Memories of the Past"
     },
-    "astral_shards": 98185,
+    "astral_shards": 98080,
     "daily_quests": {
       "date": "2026-12-10",
       "progress": {
@@ -2368,7 +2379,8 @@
     },
     "resonance_exp": 0,
     "resonance_bonds": [],
-    "accessible_mode": false
+    "accessible_mode": false,
+    "language": "en"
   },
   "_cmd_aliases": {
     "1570691654027972699": {
