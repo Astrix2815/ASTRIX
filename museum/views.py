@@ -494,10 +494,11 @@ def _open_entry_art(entry: dict) -> Image.Image | None:
   return None
 
 
-def _render_clean_team_banner(banner_entries: list[dict], team_buffs: dict | None = None) -> bytes:
+def _render_clean_team_banner(banner_entries: list[dict], team_buffs: dict | None = None,
+                              language: str = "en") -> bytes:
   image = _stitch_renderers.render_team_banner(
       banner_entries, image_loader=_open_entry_art, team_buffs=team_buffs,
-      _locale=self.language
+      _locale=language
   )
   return _stitch_renderers.to_png_bytes(image)
 
@@ -724,8 +725,9 @@ if "resolve_character_art_url" not in globals():
 
 if "render_team_banner" not in globals():
 
-  def render_team_banner(banner_entries: list[dict], max_slots: int = 4) -> bytes:
-    return _render_clean_team_banner((banner_entries or [])[:max_slots])
+  def render_team_banner(banner_entries: list[dict], max_slots: int = 4,
+                         language: str = "en") -> bytes:
+    return _render_clean_team_banner((banner_entries or [])[:max_slots], language=language)
 
 
 class PullBannerView(discord.ui.View):
@@ -3565,12 +3567,13 @@ class TeamView(discord.ui.View):
     return url
 
   def _render_cached_banner(self, banner_entries: list[dict], team_buffs: dict | None = None) -> bytes:
-    sig = _team_banner_cache_signature(banner_entries, team_buffs)
+    self.language = _saved_locale(self.cog, self.uid)
+    sig = (self.language, _team_banner_cache_signature(banner_entries, team_buffs))
     cached = self._banner_cache.get(sig)
     if cached is not None:
       return cached
 
-    raw = _render_clean_team_banner(banner_entries, team_buffs)
+    raw = _render_clean_team_banner(banner_entries, team_buffs, language=self.language)
     if len(self._banner_cache) >= 24:
       self._banner_cache.clear()
     self._banner_cache[sig] = raw
@@ -4215,7 +4218,7 @@ class TeamView(discord.ui.View):
                   banner_entries,
                   image_loader=lambda entry: None,
                   team_buffs=team_buffs,
-                  _locale=self.player.get("language", "en"),
+                  _locale=self.language,
               )
           )
           files.append(discord.File(io.BytesIO(fallback_png), filename="team_banner.png"))
