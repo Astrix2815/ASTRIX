@@ -33,6 +33,16 @@ from museum import stitch_renderers as _stitch_renderers
 from museum.ui_assets import render_panel_image
 from museum.i18n import LANGUAGES, language_text, normalize_language, localize_embed, localize_view, ui_text
 
+
+def _saved_locale(cog, user_id):
+  try:
+    data = cog._load_saves()
+    player = cog._get_player(str(user_id), data)
+    return normalize_language(player.get("language"))
+  except Exception as exc:
+    print(f"[ASTRIX] Banner locale lookup fallback: {type(exc).__name__}: {exc}")
+    return "en"
+
 def _panel_discord_file(kind: str, headline: str, subtitle: str, metrics: list[str], width: int = 960, filename: str | None = None) -> tuple[discord.File, bytes]:
   image = render_panel_image(kind, headline, subtitle, metrics, width=width)
   buffer = io.BytesIO()
@@ -486,7 +496,8 @@ def _open_entry_art(entry: dict) -> Image.Image | None:
 
 def _render_clean_team_banner(banner_entries: list[dict], team_buffs: dict | None = None) -> bytes:
   image = _stitch_renderers.render_team_banner(
-      banner_entries, image_loader=_open_entry_art, team_buffs=team_buffs
+      banner_entries, image_loader=_open_entry_art, team_buffs=team_buffs,
+      _locale=self.player.get("language", "en")
   )
   return _stitch_renderers.to_png_bytes(image)
 
@@ -1555,7 +1566,8 @@ class MuseumView(discord.ui.View):
         path = find_local_artwork(name, info)
       return path if path and os.path.isfile(path) else None
     image = _stitch_renderers.render_museum_gallery(
-        render_player, names, page, max_slots, synergy, pool, resolve_art)
+        render_player, names, page, max_slots, synergy, pool, resolve_art,
+        _locale=render_player.get("language", "en"))
     buffer = io.BytesIO()
     image.save(buffer, format="JPEG", quality=88, optimize=False, subsampling=1)
     payload = buffer.getvalue()
@@ -2698,6 +2710,7 @@ class MuseumIndexView(discord.ui.View):
     super().__init__(timeout=43200)
     self.cog = cog
     self.uid = str(user_id)
+    self.language = _saved_locale(cog, self.uid)
     self.cat_key = "characters"
     self.game_filter = "All"
     self.tier_filter = "All"
@@ -3225,7 +3238,7 @@ class MuseumIndexView(discord.ui.View):
       return discord.File(io.BytesIO(cached), filename="astrix_index_codex.jpg")
     image = _stitch_renderers.render_index_grid(
         chunk, tab_label.upper(), metrics, self.page, total_pages,
-        self._resolve_index_art)
+        self._resolve_index_art, _locale=self.language)
     buffer = io.BytesIO()
     image.save(buffer, format="JPEG", quality=88, optimize=False, subsampling=1)
     payload = buffer.getvalue()
@@ -3235,7 +3248,7 @@ class MuseumIndexView(discord.ui.View):
 
   def _build_detail_banner(self, detail_item: dict) -> discord.File:
     image = _stitch_renderers.render_index_detail_banner(
-        detail_item, detail_resolver=self._resolve_index_art)
+        detail_item, detail_resolver=self._resolve_index_art, _locale=self.language)
     buffer = io.BytesIO()
     image.save(buffer, format="JPEG", quality=92, optimize=True, subsampling=0)
     return discord.File(io.BytesIO(buffer.getvalue()), filename="astrix_index_detail.jpg")
@@ -4194,6 +4207,7 @@ class TeamView(discord.ui.View):
                   banner_entries,
                   image_loader=lambda entry: None,
                   team_buffs=team_buffs,
+                  _locale=self.player.get("language", "en"),
               )
           )
           files.append(discord.File(io.BytesIO(fallback_png), filename="team_banner.png"))
@@ -4258,6 +4272,7 @@ class UnlockedCollectionView(discord.ui.View):
     super().__init__(timeout=43200)
     self.cog = cog
     self.requester_id = str(requester_id)
+    self.language = _saved_locale(cog, self.requester_id)
     self.target_user = target_user
     self.entries: list[dict] = list(entries or [])
     self.unlocked_chars: list[str] = list(unlocked_chars or [])
@@ -4630,7 +4645,7 @@ class UnlockedCollectionView(discord.ui.View):
         [f"OWNED  {owned}", f"CHARACTERS  {len(self.unlocked_chars)}/{total_chars}",
          f"ARMAMENTS  {len(self.unlocked_arms)}/{total_arms}",
          f"COMPLETION  {owned/max(1,len(self.entries))*100:.1f}%"],
-        self.page, total_pages, resolve_art,
+        self.page, total_pages, resolve_art, _locale=self.language,
     )
     buffer = io.BytesIO()
     image.save(buffer, format="JPEG", quality=92, optimize=True)
@@ -4765,6 +4780,7 @@ class CuratorProfileView(discord.ui.View):
         find_image=lambda name, info: find_local_artwork(name, info),
         tab=tab,
         image_loader=_open_entry_art,
+        _locale=render_player.get("language", "en"),
     )
     data = _stitch_renderers.to_png_bytes(image)
     self._dashboard_cache[tab] = data
