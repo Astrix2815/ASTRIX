@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source_language": "en",
   "target_language": "vi",
-  "description_count": 20,
+  "description_count": 40,
   "translations": {
     "A wandering swordswoman who cuts through the silence between worlds, carrying memories that refuse to fade.": "Một nữ kiếm sĩ phiêu du, chém xuyên khoảng lặng giữa các thế giới và mang theo những ký ức không bao giờ phai nhạt.",
     "An elegant Chrysos Heir whose golden threads bind duty, beauty, and the fate of Amphoreus.": "Một Chrysos Heir thanh nhã, với những sợi chỉ vàng kết nối trách nhiệm, vẻ đẹp và vận mệnh của Amphoreus.",
@@ -23,6 +23,26 @@
     "The awakened Vidyadhara form of Dan Heng, a reserved guardian forced to confront the legacy of a life that was never truly his.": "Hình thái Vidyadhara thức tỉnh của Dan Heng, một hộ vệ trầm lặng buộc phải đối diện với di sản từ cuộc đời vốn chưa từng thực sự thuộc về mình.",
     "A quiet and watchful wanderer who values distance and self-control, yet never turns away from those who need protection.": "Một lữ khách trầm lặng, luôn cảnh giác và coi trọng khoảng cách cùng khả năng tự chủ, nhưng chưa bao giờ ngoảnh mặt trước những người cần được bảo vệ.",
     "An embodiment of the path of Elation, where laughter, unpredictability, and the joy of the unexpected defy every rule.": "Hiện thân của Con Đường Hoan Lạc, nơi tiếng cười, sự khó đoán và niềm vui bất ngờ thách thức mọi quy luật.",
-    "A mysterious figure wrapped in the hush of remembrance, carrying the weight of forgotten hours and an uncertain destiny.": "Một nhân vật bí ẩn chìm trong tĩnh lặng của hồi ức, mang theo sức nặng của những tháng ngày bị lãng quên và một định mệnh bất định."
+    "A mysterious figure wrapped in the hush of remembrance, carrying the weight of forgotten hours and an uncertain destiny.": "Một nhân vật bí ẩn chìm trong tĩnh lặng của hồi ức, mang theo sức nặng của những tháng ngày bị lãng quên và một định mệnh bất định.",
+    "The bold and forthright Merlin's Claw, a peerless warrior whose fierce spirit refuses to yield even to her own fate.": "Merlin's Claw táo bạo và thẳng thắn, một chiến binh vô song với tinh thần mãnh liệt không chịu khuất phục, ngay cả trước số phận của chính mình.",
+    "A gentle yet resolute girl who fights for the chance to choose her own future beyond the armor of SAM.": "Một cô gái dịu dàng nhưng kiên định, chiến đấu để giành lấy quyền tự quyết định tương lai của mình, vượt ra ngoài bộ giáp SAM.",
+    "A survivor who reclaimed her identity after losing everything, now moving forward with quiet strength and hard-won hope.": "Một người sống sót đã tìm lại bản ngã sau khi mất đi tất cả, giờ đây tiếp tục tiến bước bằng sức mạnh thầm lặng và niềm hy vọng đánh đổi bằng biết bao gian khó.",
+    "The confident Master Diviner of the Luofu, whose foresight and unwavering logic guide her through impossible decisions.": "Đại Chiêm Tinh Sư tự tin của Luofu, người dùng khả năng tiên tri và lý trí kiên định để đưa ra những quyết định tưởng chừng bất khả thi.",
+    "A proud and formidable warrior whose immense strength is matched by an unyielding sense of honor.": "Một chiến binh kiêu hãnh và đáng gờm, sở hữu sức mạnh phi thường cùng tinh thần danh dự không gì lay chuyển.",
+    "A manifestation of the Harmony, embodying the power of unity, shared purpose, and voices moving as one.": "Hiện thân của Hòa Hợp, đại diện cho sức mạnh đoàn kết, mục tiêu chung và những tiếng nói cùng hòa thành một.",
+    "A brilliant and adventurous navigator who repaired an old star rail and now guides the Astral Express toward the unknown.": "Một hoa tiêu tài năng và ưa phiêu lưu, người đã sửa chữa tuyến đường sắt vũ trụ cũ và giờ dẫn dắt Astral Express tiến về miền đất chưa biết.",
+    "A renewed expression of Himeko's pioneering spirit, carrying the same curiosity that drives her toward distant horizons.": "Một biểu hiện mới của tinh thần tiên phong nơi Himeko, vẫn mang trong mình sự tò mò thôi thúc cô hướng đến những chân trời xa.",
+    "A timid young Foxian whose courage grows each time she faces the spirits and fears that follow her.": "Một cô gái Hồ Ly trẻ tuổi nhút nhát, nhưng lòng can đảm lại lớn dần mỗi khi cô đối mặt với những linh hồn và nỗi sợ luôn bám theo mình.",
+    "A warm-hearted healer whose kindness brings comfort to others, even when the burden of caring weighs heavily on her.": "Một người chữa trị có tấm lòng ấm áp, luôn đem lại sự an ủi cho người khác, ngay cả khi gánh nặng chăm sóc mọi người đè nặng lên cô.",
+    "A poised Chrysos Heir whose connection to the tides carries both the calm of the sea and the force of its depths.": "Một Chrysos Heir điềm tĩnh, có mối liên kết với thủy triều, mang trong mình cả sự tĩnh lặng của biển cả lẫn sức mạnh nơi đáy sâu.",
+    "An elegant and calculating Stoneheart who understands the value of every desire and never makes an investment without a plan.": "Một Stoneheart thanh lịch và đầy toan tính, thấu hiểu giá trị của mọi khát vọng và không bao giờ đầu tư mà thiếu một kế hoạch.",
+    "A smiling Foxian healer and counselor whose culinary remedies conceal a keen mind and a talent for subtle schemes.": "Một thầy thuốc và cố vấn Hồ Ly luôn mỉm cười, những phương thuốc ẩm thực của anh che giấu trí tuệ sắc sảo cùng tài bày mưu kín đáo.",
+    "A legendary swordswoman whose cold discipline and fractured memories are all that remain of a once-glorious past.": "Một nữ kiếm sĩ huyền thoại, với kỷ luật lạnh lùng và những ký ức vụn vỡ là tất cả những gì còn sót lại từ quá khứ huy hoàng.",
+    "The relaxed yet perceptive general of the Luofu, whose strategic patience conceals the mind of a master tactician.": "Vị tướng quân Luofu có vẻ ung dung nhưng vô cùng tinh tường, ẩn sau sự kiên nhẫn chiến lược là tư duy của một bậc thầy thao lược.",
+    "A composed and enigmatic Stellaron Hunter who treats danger like a performance and speaks as though fate is already written.": "Một Thợ Săn Stellaron điềm tĩnh và bí ẩn, xem hiểm nguy như một màn trình diễn và nói chuyện như thể số phận đã được định đoạt.",
+    "A perceptive Vidyadhara healer whose refined manner and keen senses help her uncover what others overlook.": "Một thầy thuốc Vidyadhara nhạy bén, với phong thái tinh tế và giác quan sắc sảo giúp cô phát hiện những điều người khác bỏ qua.",
+    "A courteous traveling merchant carrying a mysterious coffin, whose healing skill and hidden purpose invite more questions than answers.": "Một thương nhân lữ hành lịch thiệp mang theo chiếc quan tài bí ẩn; tài chữa trị và mục đích được che giấu của anh gợi lên nhiều câu hỏi hơn là lời giải đáp.",
+    "A battle-worn swordsman shaped by centuries of suffering, whose quiet menace reflects a past he cannot leave behind.": "Một kiếm sĩ dạn dày chiến trận, được tôi luyện qua hàng thế kỷ đau khổ; mối đe dọa âm thầm nơi anh phản chiếu quá khứ không thể buông bỏ.",
+    "A fierce Chrysos Heir who embraces hardship without hesitation, driven by the will to reclaim what was lost.": "Một Chrysos Heir quả cảm, không chút do dự đón nhận gian khổ, được thôi thúc bởi ý chí giành lại những gì đã mất."
   }
 }
