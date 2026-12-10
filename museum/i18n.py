@@ -31274,3 +31274,80 @@ for _locale, _phrases in _DYNAMIC_EXTRA.items():
 PHRASES.setdefault("zh-CN", {}).update({
     "❌ **{name}** is already assigned to **Slot {slot}**.": "❌ **{name}** 已分配到 **位置 {slot}**。",
 })
+
+
+# Bond Archive navigation and dynamic search summaries.
+_BOND_ARCHIVE_PHRASES = {
+  "vi": {
+    "Only the curator who opened this Bond Archive can search it.": "Chỉ người quản lý đã mở Kho lưu trữ Liên kết mới có thể tìm kiếm.",
+    "Only the curator who opened this Bond Archive can use its controls.": "Chỉ người quản lý đã mở Kho lưu trữ Liên kết mới có thể sử dụng các nút điều khiển.",
+    "🔎 **SEARCH:** `{query}`  ·  **{count} MATCHES**\n": "🔎 **TÌM KIẾM:** `{query}`  ·  **{count} KẾT QUẢ**\n",
+    "**{count} CATALOGUED BONDS**  ·  Same-world factions and serious multiverse themes\n": "**{count} LIÊN KẾT ĐÃ LƯU TRỮ**  ·  Phe phái cùng thế giới và chủ đề đa vũ trụ\n",
+    "No Bond entries match this search.": "Không có liên kết nào khớp với nội dung tìm kiếm.",
+    "✦ ASTRIX  /  BOND ARCHIVE": "✦ ASTRIX  /  KHO LƯU TRỮ LIÊN KẾT",
+    "{count} Bonds  ·  {summary}  ·  Page {page}/{pages}": "{count} Liên kết  ·  {summary}  ·  Trang {page}/{pages}",
+    "Previous": "Trước",
+    "Next": "Tiếp",
+    "Close": "Đóng",
+    "Search Character": "Tìm nhân vật",
+    "Clear Search": "Xóa tìm kiếm"
+  },
+  "ja": {
+    "Only the curator who opened this Bond Archive can search it.": "このボンドアーカイブを開いたキュレーターのみ検索できます。",
+    "Only the curator who opened this Bond Archive can use its controls.": "このボンドアーカイブを開いたキュレーターのみ操作できます。",
+    "🔎 **SEARCH:** `{query}`  ·  **{count} MATCHES**\n": "🔎 **検索：** `{query}`  ·  **{count} 件一致**\n",
+    "**{count} CATALOGUED BONDS**  ·  Same-world factions and serious multiverse themes\n": "**登録済みボンド {count} 件**  ·  同じ世界の勢力と本格的なマルチバーステーマ\n",
+    "No Bond entries match this search.": "検索条件に一致するボンドはありません。",
+    "✦ ASTRIX  /  BOND ARCHIVE": "✦ ASTRIX  /  ボンドアーカイブ",
+    "{count} Bonds  ·  {summary}  ·  Page {page}/{pages}": "ボンド {count} 件  ·  {summary}  ·  ページ {page}/{pages}",
+    "Previous": "前へ",
+    "Next": "次へ",
+    "Close": "閉じる",
+    "Search Character": "キャラクター検索",
+    "Clear Search": "検索をクリア"
+  },
+  "zh-CN": {
+    "Only the curator who opened this Bond Archive can search it.": "只有打开此羁绊档案的馆长才能搜索。",
+    "Only the curator who opened this Bond Archive can use its controls.": "只有打开此羁绊档案的馆长才能使用这些控件。",
+    "🔎 **SEARCH:** `{query}`  ·  **{count} MATCHES**\n": "🔎 **搜索：** `{query}`  ·  **{count} 个匹配项**\n",
+    "**{count} CATALOGUED BONDS**  ·  Same-world factions and serious multiverse themes\n": "**已收录 {count} 条羁绊**  ·  同世界阵营与深度多元宇宙主题\n",
+    "No Bond entries match this search.": "没有符合此搜索条件的羁绊条目。",
+    "✦ ASTRIX  /  BOND ARCHIVE": "✦ ASTRIX  /  羁绊档案",
+    "{count} Bonds  ·  {summary}  ·  Page {page}/{pages}": "{count} 条羁绊  ·  {summary}  ·  第 {page}/{pages} 页",
+    "Previous": "上一页",
+    "Next": "下一页",
+    "Close": "关闭",
+    "Search Character": "搜索角色",
+    "Clear Search": "清除搜索"
+  },
+  "hi": {
+    "Only the curator who opened this Bond Archive can search it.": "केवल इस बॉन्ड आर्काइव को खोलने वाला क्यूरेटर खोज सकता है।",
+    "Only the curator who opened this Bond Archive can use its controls.": "केवल इस बॉन्ड आर्काइव को खोलने वाला क्यूरेटर इसके नियंत्रणों का उपयोग कर सकता है।",
+    "🔎 **SEARCH:** `{query}`  ·  **{count} MATCHES**\n": "🔎 **खोज:** `{query}`  ·  **{count} परिणाम**\n",
+    "**{count} CATALOGUED BONDS**  ·  Same-world factions and serious multiverse themes\n": "**{count} सूचीबद्ध बॉन्ड**  ·  समान दुनिया के गुट और गंभीर मल्टीवर्स विषय\n",
+    "No Bond entries match this search.": "इस खोज से कोई बॉन्ड प्रविष्टि मेल नहीं खाती।",
+    "✦ ASTRIX  /  BOND ARCHIVE": "✦ ASTRIX  /  बॉन्ड आर्काइव",
+    "{count} Bonds  ·  {summary}  ·  Page {page}/{pages}": "{count} बॉन्ड  ·  {summary}  ·  पृष्ठ {page}/{pages}",
+    "Previous": "पिछला",
+    "Next": "अगला",
+    "Close": "बंद करें",
+    "Search Character": "पात्र खोजें",
+    "Clear Search": "खोज साफ़ करें"
+  },
+  "ko": {
+    "Only the curator who opened this Bond Archive can search it.": "본드 아카이브를 연 큐레이터만 검색할 수 있습니다.",
+    "Only the curator who opened this Bond Archive can use its controls.": "본드 아카이브를 연 큐레이터만 조작할 수 있습니다.",
+    "🔎 **SEARCH:** `{query}`  ·  **{count} MATCHES**\n": "🔎 **검색:** `{query}`  ·  **일치 {count}개**\n",
+    "**{count} CATALOGUED BONDS**  ·  Same-world factions and serious multiverse themes\n": "**등록된 본드 {count}개**  ·  동일 세계 세력 및 심층 멀티버스 테마\n",
+    "No Bond entries match this search.": "검색과 일치하는 본드 항목이 없습니다.",
+    "✦ ASTRIX  /  BOND ARCHIVE": "✦ ASTRIX  /  본드 아카이브",
+    "{count} Bonds  ·  {summary}  ·  Page {page}/{pages}": "본드 {count}개  ·  {summary}  ·  {page}/{pages} 페이지",
+    "Previous": "이전",
+    "Next": "다음",
+    "Close": "닫기",
+    "Search Character": "캐릭터 검색",
+    "Clear Search": "검색 지우기"
+  }
+}
+for _locale, _phrases in _BOND_ARCHIVE_PHRASES.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
