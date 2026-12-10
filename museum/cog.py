@@ -4409,6 +4409,7 @@ class MuseumGame(commands.Cog):
         entries=entries,
         query=character.strip(),
         game_meta=game_meta,
+        language=normalize_language(self._get_player(str(ctx.author.id), self._load_saves()).get("language")),
     )
     if character.strip() and not view.filtered_entries:
       q = normalize(character)
@@ -4456,9 +4457,10 @@ class BondArchiveView(discord.ui.View):
   """Single-message Bond Archive with in-place pagination and character search."""
 
   def __init__(self, user_id: int, entries: list[dict], query: str,
-               game_meta: dict[str, tuple[str, str]]):
+               game_meta: dict[str, tuple[str, str]], language: str = "en"):
     super().__init__(timeout=600)
     self.user_id = str(user_id)
+    self.language = normalize_language(language)
     self.entries = entries or []
     self.query = query
     self.game_meta = game_meta
