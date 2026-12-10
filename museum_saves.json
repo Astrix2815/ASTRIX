@@ -1619,7 +1619,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 3333,
+    "coins": 5893,
     "museum_lv": 31,
     "dig_lv": 8,
     "fragments": {
@@ -1627,7 +1627,7 @@
       "Variation": 2,
       "Serpent Spine": 1,
       "Tome of the Eternal Flow": 2,
-      "Rutilant Arena": 1,
+      "Rutilant Arena": 2,
       "Inherently Unjust Destiny": 2,
       "Poet of Mourning Collapse": 2,
       "Emerald of Genesis": 1,
@@ -1768,7 +1768,7 @@
       "Sturdy Bone": 1,
       "SwordOfNight": 1,
       "Favonius Greatsword": 1,
-      "Cinnabar Spindle": 1,
+      "Cinnabar Spindle": 2,
       "Chaotic Metal": 2,
       "Long Night's Oath": 1,
       "BroadbladeOfVoyager": 2,
@@ -1968,7 +1968,7 @@
       "She Already Shut Her Eyes": 1,
       "Vodyanitsa": 1,
       "Luciaelowen": 1,
-      "eyes-of-the-prey-full": 1,
+      "eyes-of-the-prey-full": 2,
       "[Magnetic Storm] Charlie": 2,
       "The Simmering Pot": 1,
       "Yunjin": 1,
@@ -1981,7 +1981,7 @@
       "Opus-Etch-Figure": 1,
       "glorious-memory": 1,
       "Prototype Starglitter": 2,
-      "Missive Windspear": 1,
+      "Missive Windspear": 2,
       "Obsidian Codex": 1,
       "fermata-full": 2,
       "the-birth-of-the-self-full": 1,
@@ -2001,7 +2001,7 @@
       "Housekeeper": 1,
       "Kaeyaalberich": 1,
       "RimeDrapedSprouts": 1,
-      "Hamayumi": 1,
+      "Hamayumi": 2,
       "Makhaira Aquamarine": 1,
       "Flower-Wreathed Feathers": 1,
       "Holiday Thermae Escapade": 1,
@@ -2037,7 +2037,7 @@
       "Solar Pearl": 1,
       "Yanagi": 2,
       "Snowshine": 1,
-      "Terra-Seismic Frame": 1,
+      "Terra-Seismic Frame": 2,
       "Forge of the Sky": 1,
       "Etheric Overdrive Disc": 1,
       "Steam Oven": 1,
@@ -2068,11 +2068,10 @@
       "Thus Burns the Dawn": 1,
       "Beacon of the Reed Sea": 1,
       "Fang of the Mountain King": 1,
-      "Subspace ASC Center": 2,
       "Fu Xuan": 1,
       "Vesper": 1,
       "nowhere-to-run-full": 1,
-      "Astral Vulture's Crimson Plumage": 1,
+      "Astral Vulture's Crimson Plumage": 2,
       "quencher": 1,
       "Flamewing's Shadow": 1,
       "Talos-II Sovereign Reliquary": 1,
@@ -2123,12 +2122,20 @@
       "Wuling Core Module": 1,
       "Law of Harmony": 1,
       "The Shorekeeper": 1,
-      "Moonlit Clouds": 1,
+      "Moonlit Clouds": 2,
       "Sky-Dock Flight Harness": 1,
       "Hunter's Bow": 1,
       "Freedom-to-Proselytize": 1,
       "[Lunar] Pleniluna": 1,
-      "Skyward Atlas": 1
+      "Skyward Atlas": 1,
+      "Caesar": 1,
+      "Unfinished Reverie": 1,
+      "Gilgamesh": 1,
+      "Requiem Araneae": 1,
+      "Castorice": 1,
+      "RelativisticJet": 1,
+      "Kagotsurube Isshin": 1,
+      "Crescent Pike": 1
     },
     "completed": [
       "Into the Unreachable Veil",
@@ -2290,7 +2297,8 @@
       "Zani",
       "Iuno",
       "Aegis Protocol Gear",
-      "Nahida"
+      "Nahida",
+      "Subspace ASC Center"
     ],
     "displayed": [
       "Into the Unreachable Veil",
@@ -2316,28 +2324,29 @@
       "luck_charm": true,
       "vault_ledger": true,
       "afk_radar": true,
-      "auto_equip_best": true,
-      "auto_upgrade": true
+      "auto_equip_best": false,
+      "auto_upgrade": false,
+      "auto_curate": false
     },
     "consumables": {
       "fissure_beacon": 3
     },
     "achievements": [
-      "novice_curator",
-      "collector_30",
-      "mythic_5",
       "tycoon_10k",
       "first_restoration",
-      "legendary_owner",
+      "novice_curator",
       "mythic_owner",
-      "collector_10"
+      "legendary_owner",
+      "collector_10",
+      "collector_30",
+      "mythic_5"
     ],
     "equipped_title": "Curator",
     "expedition_end": "2026-12-10T03:57:34.344776",
     "dig_start": "2026-12-10T03:57:34.344776",
     "expeditions_claimed": 2,
     "stones_cracked": 3,
-    "pity": 3,
+    "pity": 0,
     "streak": 2,
     "daily_streak": 2,
     "last_daily": "2026-12-08",
@@ -2356,26 +2365,27 @@
       "Trailblazer (Elation)": "Tomorrow, Together",
       "Trailblazer (Harmony)": "Memories of the Past"
     },
-    "astral_shards": 98080,
+    "astral_shards": 97820,
     "daily_quests": {
       "date": "2026-12-10",
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 652
+        "astral_pulls": 703
       },
       "claimed": []
     },
     "profile_showcase": [],
     "pity_tiers": {
-      "Epic": 3,
-      "Legendary": 3,
-      "Mythic": 3
+      "Epic": 0,
+      "Legendary": 1,
+      "Mythic": 13
     },
     "resonance_exp": 0,
     "resonance_bonds": [],
     "accessible_mode": false,
-    "language": "en"
+    "language": "en",
+    "automation_defaults_off_v1": true
   },
   "_cmd_aliases": {
     "1570691654027972699": {
