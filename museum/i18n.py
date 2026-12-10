@@ -8979,6 +8979,28 @@ def ui_text(language: str | None, value: str) -> str:
         if folded == source.strip().casefold():
             return translated
 
+    # Match explicitly registered UI templates while preserving inserted values
+    # such as game names, counts, page numbers and player-generated search text.
+    for source, translated in phrases.items():
+        if "{" not in source or "}" not in source:
+            continue
+        tokens = re.split(r"(\\{[^{}]+\\})", source)
+        pattern = "^" + "".join(
+            "(.+?)" if token.startswith("{") and token.endswith("}")
+            else re.escape(token)
+            for token in tokens
+        ) + "$"
+        match = re.match(pattern, value, flags=re.DOTALL | re.IGNORECASE)
+        if match:
+            result = translated
+            placeholders = [
+                token for token in tokens
+                if token.startswith("{") and token.endswith("}")
+            ]
+            for placeholder, captured in zip(placeholders, match.groups()):
+                result = result.replace(placeholder, captured, 1)
+            return result
+
     # Prefix translations are allowed only when the source phrase itself
     # explicitly ends in punctuation, so ordinary words never match prose.
     for source, translated in sorted(phrases.items(), key=lambda pair: len(pair[0]), reverse=True):
@@ -30555,4 +30577,33 @@ PHRASES.setdefault("hi", {}).update({
     "Entries": "प्रविष्टियाँ",
     "Search the catalog...": "कैटलॉग खोजें...",
     "Only the command requester can search this collection.": "केवल कमांड शुरू करने वाला उपयोगकर्ता इस संग्रह को खोज सकता है।",
+})
+
+
+# Hindi dynamic UI templates: preserve counts, names and active filter values.
+PHRASES.setdefault("hi", {}).update({
+    "Game: {g}": "गेम: {g}",
+    "Tier: {t_name}": "दुर्लभता: {t_name}",
+    "Rarity / Sort: {sort_label}": "दुर्लभता / क्रम: {sort_label}",
+    "Game: **{self.game_filter}**": "गेम: **{self.game_filter}**",
+    "Tier: **{self.tier_filter}**": "दुर्लभता: **{self.tier_filter}**",
+    "Search: **`{self.search_query}`**": "खोज: **`{self.search_query}`**",
+    "Type: **{self.type_filter}**": "प्रकार: **{self.type_filter}**",
+    "Status: **{self.status_filter}**": "स्थिति: **{self.status_filter}**",
+    "Page **`{self.page + 1}/{total_pages}`**": "पृष्ठ **`{self.page + 1}/{total_pages}`**",
+    "{len(items):,} matching entries • Page {self.page + 1}/{total_pages}": "{len(items):,} मेल खाने वाली प्रविष्टियाँ • पृष्ठ {self.page + 1}/{total_pages}",
+    "{len(items):,} entries • Page {self.page + 1}/{total_pages}": "{len(items):,} प्रविष्टियाँ • पृष्ठ {self.page + 1}/{total_pages}",
+    "◀   PAGE {self.page + 1}/{total_pages}   ▶": "◀   पृष्ठ {self.page + 1}/{total_pages}   ▶",
+    "OWNED  {owned}": "प्राप्त  {owned}",
+    "CHARACTERS  {len(self.unlocked_chars)}/{total_chars}": "पात्र  {len(self.unlocked_chars)}/{total_chars}",
+    "ARMAMENTS  {len(self.unlocked_arms)}/{total_arms}": "हथियार  {len(self.unlocked_arms)}/{total_arms}",
+    "COMPLETION  {owned/max(1,len(self.entries))*100:.1f}%": "पूर्णता  {owned/max(1,len(self.entries))*100:.1f}%",
+    "🧙 Characters: **{len(self.unlocked_chars)}/{total_chars}**": "🧙 पात्र: **{len(self.unlocked_chars)}/{total_chars}**",
+    "⚔️ Armaments: **{len(self.unlocked_arms)}/{total_arms}**": "⚔️ हथियार: **{len(self.unlocked_arms)}/{total_arms}**",
+    "Restored: **{len(completed):,}/{total:,}** ({rate:.1f}%)": "पुनर्स्थापित: **{len(completed):,}/{total:,}** ({rate:.1f}%)",
+    "Fragmented entries: **{len(fragments):,}**": "खंडित प्रविष्टियाँ: **{len(fragments):,}**",
+    "Restored: **{len(completed):,}/{max(1, len(pool)):,}**": "पुनर्स्थापित: **{len(completed):,}/{max(1, len(pool)):,}**",
+    "Achievements: **{len(achievements):,}/{len(ACHIEVEMENTS):,}**": "उपलब्धियाँ: **{len(achievements):,}/{len(ACHIEVEMENTS):,}**",
+    "Displayed exhibits: **{len(displayed):,}**": "प्रदर्शित वस्तुएँ: **{len(displayed):,}**",
+    "Museum synergy: **×{synergy:.2f}**": "संग्रहालय तालमेल: **×{synergy:.2f}**",
 })
