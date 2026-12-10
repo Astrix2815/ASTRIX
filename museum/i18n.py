@@ -30928,3 +30928,45 @@ PHRASES.setdefault("ja", {})["Shards"] = "欠片"
 PHRASES.setdefault("vi", {})["Shards"] = "Mảnh vỡ"
 PHRASES.setdefault("zh-CN", {})["Shards"] = "碎片"
 PHRASES.setdefault("hi", {})["Shards"] = "शार्ड"
+
+
+# Localize generated catalog fallback copy while preserving canonical game/name values.
+_CATALOG_FALLBACK_COPY = {
+    "vi": {
+        "A verified in-game description is not available for this item yet.": "Hiện chưa có mô tả gốc trong trò chơi đã được xác minh cho vật phẩm này.",
+        "Restorable {game} entry.": "Mục {game} có thể khôi phục.",
+        "Curio set equipped by {cname}.": "Bộ Di Vật được {cname} trang bị.",
+        "Curio set from {g_code}.": "Bộ Di Vật từ {g_code}.",
+        "Playable character from {g_code}.": "Nhân vật có thể chơi từ {g_code}.",
+    },
+    "ja": {
+        "A verified in-game description is not available for this item yet.": "このアイテムのゲーム内公式説明はまだ確認されていません。",
+        "Restorable {game} entry.": "{game}の復元可能な項目です。",
+        "Curio set equipped by {cname}.": "{cname}が装備する遺物セット。",
+        "Curio set from {g_code}.": "{g_code}の遺物セット。",
+        "Playable character from {g_code}.": "{g_code}のプレイアブルキャラクター。",
+    },
+    "zh-CN": {
+        "A verified in-game description is not available for this item yet.": "目前尚无经过核实的该物品游戏内原始描述。",
+        "Restorable {game} entry.": "{game} 的可修复条目。",
+        "Curio set equipped by {cname}.": "{cname} 装备的遗器套装。",
+        "Curio set from {g_code}.": "来自 {g_code} 的遗器套装。",
+        "Playable character from {g_code}.": "来自 {g_code} 的可玩角色。",
+    },
+    "hi": {
+        "A verified in-game description is not available for this item yet.": "इस वस्तु का सत्यापित इन-गेम मूल विवरण अभी उपलब्ध नहीं है।",
+        "Restorable {game} entry.": "{game} की पुनर्स्थापित की जा सकने वाली प्रविष्टि।",
+        "Curio set equipped by {cname}.": "{cname} द्वारा सुसज्जित Curio सेट।",
+        "Curio set from {g_code}.": "{g_code} का Curio सेट।",
+        "Playable character from {g_code}.": "{g_code} का खेलने योग्य पात्र।",
+    },
+    "ko": {
+        "A verified in-game description is not available for this item yet.": "이 아이템의 검증된 공식 게임 내 설명이 아직 없습니다.",
+        "Restorable {game} entry.": "{game} 복원 가능한 항목입니다.",
+        "Curio set equipped by {cname}.": "{cname}이(가) 장착한 기물 세트.",
+        "Curio set from {g_code}.": "{g_code}의 기물 세트.",
+        "Playable character from {g_code}.": "{g_code}의 플레이어블 캐릭터.",
+    },
+}
+for _locale, _entries in _CATALOG_FALLBACK_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_entries)
