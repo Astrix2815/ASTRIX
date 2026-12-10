@@ -2446,7 +2446,7 @@ class MuseumGame(commands.Cog):
         return f"*already owns {display}*"
       owned.append(key)
       if it.get("toggleable"):
-        player.setdefault("item_toggles", {})[key] = True
+        player.setdefault("item_toggles", {})[key] = self._item_toggle_default(key)
       if key == "auto_curate":
         self._auto_curate_displays(player)
       elif key == "auto_upgrade":
