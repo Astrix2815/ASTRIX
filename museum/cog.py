@@ -4495,13 +4495,14 @@ class BondArchiveView(discord.ui.View):
   def build_embed(self) -> discord.Embed:
     self._sync()
     game_order = (
-        ("HSR", "🚂"), ("GI", "🌿"), ("WUWA", "🌊"),
-        ("ZZZ", "⚡"), ("AE", "⚙️"),
+        ("HSR", "🚂", "HSR"), ("GI", "🌿", "Genshin"),
+        ("WUWA", "🌊", "WuWa"), ("ZZZ", "⚡", "ZZZ"),
+        ("AE", "⚙️", "Endfield"),
     )
     links = []
-    for code, icon in game_order:
+    for code, icon, label in game_order:
       url = self.game_links.get(code)
-      links.append(f"[{icon} {code}]({url})" if url else f"{icon} {code}")
+      links.append(f"[{icon} {label}]({url})" if url else f"{icon} {label}")
     heading = (
         f"🔎 **Search:** {self.query[:80]}\n"
         if self.query else
