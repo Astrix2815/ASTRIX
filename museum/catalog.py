@@ -2170,7 +2170,7 @@ def _load_weapon_description_catalog() -> dict[str, dict[str, dict]]:
     with open(compressed_path, "r", encoding="ascii") as handle:
       compressed = base64.b64decode(handle.read().strip())
     payload = json.loads(gzip.decompress(compressed).decode("utf-8"))
-    records = payload.get("data", {}).get("english", {}).get("weapons", {})
+    records = payload.get("data", {}).get("English", {}).get("weapons", {})
     if isinstance(records, dict):
       game_records = result.setdefault("GI", {})
       for record in records.values():
