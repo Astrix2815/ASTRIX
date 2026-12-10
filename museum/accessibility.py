@@ -265,19 +265,19 @@ def build_accessible_overview_content(
     language: str | None = None,
 ) -> str:
     """Build a linear, plain-text overview for assistive technology."""
+    locale = normalize_language(language or player.get("language", "en"))
     embed = build_accessible_overview_embed(
         display_name=display_name, player=player, total_entries=total_entries,
         shard_key=shard_key, shard_name=shard_name,
         daily_quests=daily_quests, compact=compact,
     )
+    embed = localize_embed(embed, locale)
     parts = [embed.title or "", embed.description or ""]
     for field in embed.fields:
         parts.append(f"{field.name}.\n{field.value}")
     if embed.footer and embed.footer.text:
         parts.append(embed.footer.text)
-    content = "\\n\\n".join(part for part in parts if part)
-    locale = normalize_language(language or player.get("language", "en"))
-    content = ui_text(locale, content)
+    content = "\n\n".join(part for part in parts if part)
     return content[:1997].rstrip() + "..." if len(content) > 2000 else content
 
 
