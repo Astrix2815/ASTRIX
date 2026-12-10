@@ -907,7 +907,6 @@ CHARACTER_DESCRIPTIONS = {
     "danhengil": "The awakened Vidyadhara form of Dan Heng, a reserved guardian forced to confront the legacy of a life that was never truly his.",
     "danhengpt": "A quiet and watchful wanderer who values distance and self-control, yet never turns away from those who need protection.",
     "elation": "An embodiment of the path of Elation, where laughter, unpredictability, and the joy of the unexpected defy every rule.",
-    "evan": "A curious newcomer whose journey across unfamiliar worlds is shaped by courage, discovery, and the bonds made along the way.",
     "evernight": "A mysterious figure wrapped in the hush of remembrance, carrying the weight of forgotten hours and an uncertain destiny.",
     "feixiao": "The bold and forthright Merlin's Claw, a peerless warrior whose fierce spirit refuses to yield even to her own fate.",
     "firefly": "A gentle yet resolute girl who fights for the chance to choose her own future beyond the armor of SAM.",
