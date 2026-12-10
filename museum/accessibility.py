@@ -7,6 +7,7 @@ are never communicated by color alone.
 from __future__ import annotations
 
 import discord
+from museum.config import DAILY_QUESTS, SHARD_CURRENCY
 
 
 class AccessibleTextPager(discord.ui.View):
