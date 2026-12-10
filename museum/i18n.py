@@ -30892,3 +30892,39 @@ PHRASES.setdefault("hi", {}).update({
     "No researched pair bonus is active. Individual passives and equipped Armament bonuses still apply.": "कोई शोधित जोड़ी बोनस सक्रिय नहीं है। व्यक्तिगत निष्क्रिय प्रभाव और सुसज्जित हथियारों के बोनस फिर भी लागू होते हैं।",
     "Mix characters from different universes to discover special collection Bonds. These are ASTRIX-only visual effects and do not alter source-game combat stats.": "विशेष संग्रह बॉन्ड खोजने के लिए अलग-अलग ब्रह्मांडों के पात्रों को मिलाएँ। ये केवल ASTRIX के दृश्य प्रभाव हैं और मूल गेम के युद्ध आँकड़ों को नहीं बदलते।",
 })
+
+
+# Korean UI coverage audit: fill labels that were still falling back to English.
+PHRASES.setdefault("ko", {}).update({
+    "ASTRIX  /  ASTRAL SUMMON": "ASTRIX / 성운 소환",
+    "Armament name": "무기 이름",
+    "Collection status...": "컬렉션 상태...",
+    "Curate Now": "지금 전시하기",
+    "Enable detail pages (multi-select)...": "상세 페이지 활성화 (복수 선택)...",
+    "Entry name": "항목 이름",
+    "Equip character to selected slot": "선택한 슬롯에 캐릭터 장착",
+    "Filter by Game...": "게임별 필터...",
+    "Filter by Rarity...": "희귀도별 필터...",
+    "Filter by Tier...": "등급별 필터...",
+    "Guide": "가이드",
+    "Hide Detail": "상세 정보 숨기기",
+    "Name / Keyword": "이름 / 키워드",
+    "Remove armament from slot character": "슬롯 캐릭터의 무기 해제",
+    "Search Armament": "무기 검색",
+    "Search Armaments, Curios, Geodes or items...": "무기, 기물, 지오드 또는 아이템 검색...",
+    "Search Characters": "캐릭터 검색",
+    "Search by character name, alias, or game...": "캐릭터 이름, 별칭 또는 게임으로 검색...",
+    "Search characters or armaments...": "캐릭터 또는 무기 검색...",
+    "Select an entry on this page to inspect...": "이 페이지에서 확인할 항목 선택...",
+    "Select slot to edit character & armament": "캐릭터와 무기를 편집할 슬롯 선택",
+    "Select unlocked item to view image & detail...": "해금된 항목을 선택해 이미지 및 상세 정보 보기...",
+    "Sort inventory alphabetically...": "인벤토리를 가나다순으로 정렬...",
+    "Sort: Z–A": "정렬: Z–A",
+    "[Empty Slot]": "[빈 슬롯]",
+    "[No matching Armaments]": "[일치하는 무기 없음]",
+    "Shards": "파편",
+})
+PHRASES.setdefault("ja", {})["Shards"] = "欠片"
+PHRASES.setdefault("vi", {})["Shards"] = "Mảnh vỡ"
+PHRASES.setdefault("zh-CN", {})["Shards"] = "碎片"
+PHRASES.setdefault("hi", {})["Shards"] = "शार्ड"
