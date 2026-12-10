@@ -53,8 +53,8 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         ui = (ROOT / "museum" / "stitch_ui.py").read_text(encoding="utf-8")
         renderer = (ROOT / "museum" / "stitch_renderers.py").read_text(encoding="utf-8")
         import re
-        defined = set(re.findall(r"^([A-Z][A-Z0-9_]*)\\s*=", ui, re.MULTILINE))
-        used = set(re.findall(r"\\bui\\.([A-Z][A-Z0-9_]*)", renderer))
+        defined = set(re.findall(r"^([A-Z][A-Z0-9_]*)\s*=", ui, re.MULTILINE))
+        used = set(re.findall(r"\bui\.([A-Z][A-Z0-9_]*)", renderer))
         self.assertFalse(used - defined, f"Missing Stitch UI colors: {sorted(used - defined)}")
 
     def test_hub_recovers_when_original_menu_message_is_not_found(self):
