@@ -11,7 +11,7 @@ from PIL import Image
 from museum.astral_resonance import CHARACTER_DIRECTORY
 from museum.catalog import find_local_character_art
 from museum.resonance import get_recommendations
-from museum.i18n import normalize_language
+from museum.i18n import normalize_language, ui_text, localize_modal
 
 
 def _norm_asset_name(value: str) -> str:
@@ -218,7 +218,8 @@ class _BuildSearchModal(discord.ui.Modal, title="Search Characters"):
     )
 
     def __init__(self, picker: "BuildCharacterPickerView"):
-        super().__init__()
+        super().__init__(title=ui_text(picker.language, "Search Characters"))
+        localize_modal(self, picker.language)
         self.picker = picker
         if picker.search_query:
             self.query.default = picker.search_query
@@ -253,6 +254,11 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
         super().__init__(timeout=43200)
         self.cog = cog
         self.owner_id = str(owner_id)
+        try:
+            player = cog._get_player(self.owner_id, cog._load_saves())
+            self.language = normalize_language(player.get("language"))
+        except Exception:
+            self.language = "en"
         self.game_filter = "All"
         self.search_query = str(initial_query or "").strip()
         self.page = 0
