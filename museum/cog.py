@@ -2189,7 +2189,6 @@ class MuseumGame(commands.Cog):
             f"{entry['name']} — Game: {entry['game']} — "
             f"Section: {entry['section']} — Rarity: {entry['rarity']} — {status}"
         )
-      restored_count = len(unlocked_chars) + len(unlocked_arms)
       text_view = AccessibleTextPager(
           requester_id=ctx.author.id,
           title=f"ASTRIX — {target.display_name}'s Collection",
@@ -2306,7 +2305,7 @@ class MuseumGame(commands.Cog):
           description=(
               "Daily tasks progress automatically. Use the quest claim command "
               "to collect rewards when a task is ready."
-              + (("\\n" + "\\n".join(newly_claimed)) if newly_claimed else "")
+              + (("\n" + "\n".join(newly_claimed)) if newly_claimed else "")
           ),
           entries=accessible_lines,
           per_page=8,
