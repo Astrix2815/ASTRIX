@@ -9222,7 +9222,7 @@ def ui_text(language: str | None, value: str) -> str:
 
     # Resolve a few high-visibility UI templates before legacy catalog entries
     # so newer wording wins over older, less consistent translations.
-    page_match = re.fullmatch(r"Page (\\d+) of (\\d+)", value.strip())
+    page_match = re.fullmatch(r"Page (\d+) of (\d+)", value.strip())
     if page_match:
         page, total = page_match.groups()
         return {
