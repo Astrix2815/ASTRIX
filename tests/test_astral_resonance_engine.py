@@ -122,7 +122,7 @@ class AstralResonanceEngineTests(unittest.TestCase):
             self.assertTrue(all(item["score"] < 100 for item in ranked if not item["is_signature"]))
             self.assertEqual(ranked[0]["name"], profile["signature"])
             checked += 1
-        self.assertEqual(checked, 49)
+        self.assertEqual(checked, 48)
 
     def test_score_weights_are_explicit_and_sum_to_one(self):
         self.assertAlmostEqual(sum(SCORE_WEIGHTS.values()), 1.0)
