@@ -293,7 +293,7 @@ CROSS_GAME_BONDS = (
 # professions, visual motifs and light-hearted parallels are all valid.
 # They are explicitly Museum discoveries, never claims of canon interaction.
 # Their archaeology perks are derived from the shared theme and capped centrally.
-def _cross_game_bond(bond_id, name, members, games, shared_theme, special_effect, style="serious"):
+def _cross_game_bond(bond_id, name, members, games, shared_theme, special_effect, style="serious", bond_type="ASTRIX THEME"):
     return {
         "id": bond_id,
         "name": name,
@@ -304,6 +304,7 @@ def _cross_game_bond(bond_id, name, members, games, shared_theme, special_effect
         "effect_type": "collection_visual",
         "bond_style": style,
         "origin": "ASTRIX original multiverse pairing",
+        "bond_type": bond_type,
         "combat_effect": False,
     }
 
@@ -401,50 +402,50 @@ CROSS_GAME_BONDS = CROSS_GAME_BONDS + (
         "same_hsr_stellaron_hunters", "Stellaron Hunter Dossier",
         ["kafka", "silverwolf", "blade", "firefly"], ["HSR"] * 4,
         "Four known Stellaron Hunters bound by Elio's scripts: infiltration, pursuit, combat and the search for a future beyond predetermined fate.",
-        "A sealed Stellaron file opens beneath a branching script of red stars.",
+        "A sealed Stellaron file opens beneath a branching script of red stars.",, bond_type="CANON FACTION"
     ),
     _cross_game_bond(
         "same_hsr_astral_express", "Astral Express Crew",
         ["himeko", "welt", "march7th", "danheng"], ["HSR"] * 4,
         "The Express's core companions share the Trailblaze: Himeko's navigation, Welt's experience, March's curiosity and Dan Heng's steady watch.",
-        "A silver rail of starlight carries four cabin lights across the archive.",
+        "A silver rail of starlight carries four cabin lights across the archive.",, bond_type="CANON FACTION"
     ),
     _cross_game_bond(
         "same_gi_knights_favonius", "Knights of Favonius",
         ["jean", "amber", "lisa", "kaeya"], ["GI"] * 4,
         "Four Mondstadt knights serving the same institution through leadership, reconnaissance, knowledge and intelligence.",
-        "The Knights' crest forms over a map of Mondstadt.",
+        "The Knights' crest forms over a map of Mondstadt.",, bond_type="CANON FACTION"
     ),
     _cross_game_bond(
         "same_wuwa_black_shores", "Black Shores Network",
         ["theshorekeeper", "camellya", "aalto", "encore"], ["WUWA"] * 4,
         "Black Shores personnel linked by their work across the Tethys system: guardianship, field testing, intelligence and consultation.",
-        "A Tethys-like data ocean illuminates four connected signal points.",
+        "A Tethys-like data ocean illuminates four connected signal points.",, bond_type="CANON FACTION"
     ),
     _cross_game_bond(
         "same_zzz_cunning_hares", "Cunning Hares Case File",
         ["nicole", "anby", "billy", "nekomata"], ["ZZZ"] * 4,
         "A found-family odd-job agency whose members take Hollow commissions and rely on one another to see difficult jobs through.",
-        "A New Eridu case board connects four agent dossiers with a single contract seal.",
+        "A New Eridu case board connects four agent dossiers with a single contract seal.",, bond_type="CANON FACTION"
     ),
     # Serious ASTRIX thematic Bonds: these are cross-world parallels, not canon ties.
     _cross_game_bond(
         "multi_research_minds_trio", "The Living Research Archive",
         ["ruanmei", "nahida", "alhaitham"], ["HSR", "GI", "GI"],
         "Three analytical minds who study life, knowledge and systems from radically different disciplines; their shared thread is rigorous inquiry, not a shared organization.",
-        "A layered research diagram grows into a luminous three-point archive seal.",
+        "A layered research diagram grows into a luminous three-point archive seal.",, bond_type="CROSS-WORLD THEME"
     ),
     _cross_game_bond(
         "multi_memory_guardians_trio", "Keepers of the Unwritten",
         ["march7th", "blackswan", "theshorekeeper"], ["HSR", "HSR", "WUWA"],
         "A memory-seeker, a Memokeeper and a guardian of the Tethys system meet around preservation, recovered identity and the weight of the past.",
-        "Three memory fragments orbit a quiet central star.",
+        "Three memory fragments orbit a quiet central star.",, bond_type="CROSS-WORLD THEME"
     ),
     _cross_game_bond(
         "multi_justice_trio", "The Weight of the Law",
         ["hanya", "jean", "zhuyuan"], ["HSR", "GI", "ZZZ"],
         "Three public servants carry the burden of order in very different systems: adjudication, civic protection and Hollow-related law enforcement.",
-        "Three jurisdiction seals align over a shared balance of light.",
+        "Three jurisdiction seals align over a shared balance of light.",, bond_type="CROSS-WORLD THEME"
     ),
 )
  
