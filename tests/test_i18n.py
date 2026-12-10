@@ -99,6 +99,18 @@ class LocalizationTests(unittest.TestCase):
                         self.assertIn("HSR", translated)
             self.assertEqual(ui_text("vi", cases[0][0]), vietnamese_expected)
 
+
+    def test_default_registry_fallback_lore_exists_in_all_locales(self):
+        from museum.cog import _default_registry
+        _, entries = _default_registry()
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            pack = i18n._load_catalog_localization_pack(locale)
+            for entry in entries:
+                lore = str(entry.get("lore") or "").strip()
+                if lore:
+                    with self.subTest(locale=locale, item=entry.get("name")):
+                        self.assertTrue(pack.get(lore), "Missing translated fallback lore")
+
     def test_catalog_description_uses_prebuilt_pack_without_network(self):
         source = "A wandering swordswoman"
         source_key = i18n._catalog_source_key(source)
