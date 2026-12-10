@@ -75,7 +75,7 @@ Chỉnh `start`/`step` trong `PULL_CONFIG` để cân lại; đặt `soft_pity` 
 - Save: `museum_saves.json` (có bản `.bak`), ghi nguyên tử rồi đẩy backup lên GitHub.
 - Khi lưu, bot **gộp theo từng người chơi** với bản mới nhất trên đĩa, nên lệnh của
   người này không ghi đè thay đổi của người khác.
-- Khi khởi động, bot kéo save mới nhất từ GitHub (nếu có `GITHUB_TOKEN` + `GITHUB_REPO`).
+- Khi khởi động, bot kéo save mới nhất từ GitHub (nếu có `GITHUB_TOKEN_data` + `GITHUB_REPO_data` (tên cũ vẫn được hỗ trợ)).
 - Nên để repo ở chế độ **private** vì file save chứa ID người chơi.
 
 ## Chạy 2 bản cùng lúc = trả lời bị lặp
