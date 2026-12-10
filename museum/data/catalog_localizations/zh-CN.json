@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source_language": "en",
   "target_language": "zh-CN",
-  "description_count": 354,
+  "description_count": 358,
   "complete": false,
   "progress_note": "Translated directly from English source descriptions; translation is in progress.",
   "translations": {
@@ -359,6 +359,10 @@
     "Increases Break Effect by 60%. Using Ultimate grants +24% team DMG for 3 turns, recovers 1 SP at 150%+ Break Effect, and restores 10 Energy per wave.": "击破特攻提高60%。施放终结技后使全队造成的伤害提高24%，持续3回合；击破特攻达到150%或以上时恢复1个战技点，每波次恢复10点能量。",
     "Increases Skill DMG by 24% when ally HP changes (up to 3 stacks) and boosts Max HP by 28% when other allies' HP fluctuates.": "我方目标生命值发生变化时，战技伤害提高24%，最多叠加3层；其他我方目标生命值波动时，生命上限提高28%。",
     "Increases Max HP by 16%. Charged Attack DMG increases by 14% per HP fluctuation stack (up to 3 stacks) and restores 8 Energy at max stacks.": "生命上限提高16%。每层生命值波动使重击伤害提高14%，最多叠加3层；达到满层时恢复8点能量。",
-    "Grants a Bond of Life equal to 25% Max HP on Charged Attack hit and increases DMG dealt by up to 36% while Bond of Life is active.": "重击命中时获得相当于生命上限25%的生命之契；生命之契存在期间，造成的伤害最多提高36%。"
+    "Grants a Bond of Life equal to 25% Max HP on Charged Attack hit and increases DMG dealt by up to 36% while Bond of Life is active.": "重击命中时获得相当于生命上限25%的生命之契；生命之契存在期间，造成的伤害最多提高36%。",
+    "Increases CRIT DMG by 20% and ATK by 28% when using an Elemental Skill or Burst, extended during Nightsoul's Blessing.": "施放元素战技或元素爆发时，暴击伤害提高20%、攻击力提高28%；处于夜魂加持状态期间，效果持续时间延长。",
+    "Increases CRIT DMG by 48%. Using an EX Special Attack or triggering Shatter boosts Ice DMG by 20% (up to 2 stacks).": "暴击伤害提高48%。发动强化特殊技或触发碎冰时，冰属性伤害提高20%，最多叠加2层。",
+    "Increases ATK by 12% and Basic Attack DMG by up to 40% when dealing Basic Attack DMG or consuming Concerto Energy.": "攻击力提高12%。造成普攻伤害或消耗协奏能量时，普攻伤害最多提高40%。",
+    "Increases Max HP by 12% and restores Concerto Energy when casting Resonance Liberation, boosting nearby allies' ATK by 14%.": "生命上限提高12%。施放共鸣解放时恢复协奏能量，并使附近我方角色攻击力提高14%。"
   }
 }
