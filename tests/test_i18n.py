@@ -335,6 +335,33 @@ class LocalizationTests(unittest.TestCase):
             self.assertEqual(ui_text(locale, "Mythic Chosen"), "Mythic Chosen")
 
 
+    def test_accessibility_pager_footer_templates_are_localized(self):
+        expected = {
+            "vi": ("Trang 2/3", "Đang hiển thị 9-16/19"),
+            "ja": ("ページ 2/3", "9-16/19 件を表示"),
+            "zh-CN": ("第 2/3 页", "显示 9-16/19"),
+            "hi": ("पृष्ठ 2/3", "9-16/19 दिखाए जा रहे हैं"),
+            "ko": ("페이지 2/3", "9-16/19개 표시 중"),
+        }
+        for locale, (page, shown) in expected.items():
+            with self.subTest(locale=locale):
+                self.assertEqual(ui_text(locale, "Page 2 of 3"), page)
+                self.assertEqual(ui_text(locale, "Showing 9-16/19"), shown)
+
+    def test_owner_panel_labels_are_localized(self):
+        expected = {
+            "vi": "Bảng điều khiển bí mật của chủ sở hữu",
+            "ja": "オーナー専用シークレットコントロールパネル",
+            "zh-CN": "所有者专用秘密控制面板",
+            "hi": "गुप्त मालिक नियंत्रण पैनल",
+            "ko": "소유자 전용 비밀 제어 패널",
+        }
+        for locale, translated in expected.items():
+            with self.subTest(locale=locale):
+                self.assertIn(translated, ui_text(locale, "🔐 ASTRIX — Secret Owner Control Panel"))
+                self.assertEqual(ui_text(locale, "Mythic Chosen"), "Mythic Chosen")
+
+
 if __name__ == "__main__":
     unittest.main()
 
