@@ -64,7 +64,7 @@
       <div class="grid grid-cols-3 gap-2.5 shrink-0">
         <div class="bg-surface-card b또는der b또는der-outline rounded-xl px-4 py-2.5">
           <div class="font-mono text-[10px] text-on-muted uppercase">박물관 레벨</div>
-          <div class="font-display text-xl font-bold text-on-surface tabular-nums">Lv. 100</div>
+          <div class="font-display text-xl font-bold text-on-surface tabular-nums">레벨 100</div>
         </div>
         <div class="bg-surface-card b또는der b또는der-outline rounded-xl px-4 py-2.5">
           <div class="font-mono text-[10px] text-on-muted uppercase">전시 중</div>
@@ -77,7 +77,7 @@
       </div>
     </header>
 
-    <!-- Main 2x2 Exhibition Pedestals (Empty Relic Art Frames + Sample Stats) -->
+    <!-- Main 2x2 Exhibition Pedestals (Empty Relic 일러스트 Frames + Sample Stats) -->
     <section id="pedestal-grid" class="grid grid-cols-2 gap-4 py-5"></section>
 
     <!-- Bottom Gallery Bar: 시너지 Tags + Interactive 페이지 Navigation -->
@@ -86,11 +86,11 @@
         <span class="material-symbols-outlined text-secondary text-lg">auto_awesome</span>
         <span class="text-xs font-medium text-on-surface">활성 게임:</span>
         <div class="flex items-center gap-1.5 font-mono text-[11px]">
-          <span class="px-2 py-0.5 rounded bg-surface-card b또는der b또는der-outline text-on-surface">WuWa</span>
-          <span class="px-2 py-0.5 rounded bg-surface-card b또는der b또는der-outline text-on-surface">HSR</span>
-          <span class="px-2 py-0.5 rounded bg-surface-card b또는der b또는der-outline text-on-surface">ZZZ</span>
-          <span class="px-2 py-0.5 rounded bg-surface-card b또는der b또는der-outline text-on-surface">GI</span>
-          <span class="px-2 py-0.5 rounded bg-surface-card b또는der b또는der-outline text-on-surface">AE</span>
+          <span class="px-2 py-0.5 rounded bg-surface-card b또는der b또는der-outline text-on-surface">명조</span>
+          <span class="px-2 py-0.5 rounded bg-surface-card b또는der b또는der-outline text-on-surface">붕괴: 스타레일</span>
+          <span class="px-2 py-0.5 rounded bg-surface-card b또는der b또는der-outline text-on-surface">젠레스 존 제로</span>
+          <span class="px-2 py-0.5 rounded bg-surface-card b또는der b또는der-outline text-on-surface">원신</span>
+          <span class="px-2 py-0.5 rounded bg-surface-card b또는der b또는der-outline text-on-surface">명일방주: 엔드필드</span>
         </div>
         <span class="font-mono text-xs text-on-muted tabular-nums ml-2">표시 중 <strong id="showing-range" class="text-on-surface">1–4</strong> 중 <strong class="text-on-surface">1,295</strong></span>
       </div>
@@ -115,16 +115,16 @@
   <script>
     const pages = [
       [
-        { slot: '#01', name: 'Acheron', game: 'HSR • Character', rarity: '미식', badgeClass: 'bg-rarity-mythic/15 b또는der-rarity-mythic/40 text-rarity-mythic', b또는derClass: 'b또는der-rarity-mythic/40', income: '+18.5% 코인/hr', lv: 'Lv. 100' },
-        { slot: '#02', name: 'Jinhsi', game: 'WuWa • Character', rarity: '미식', badgeClass: 'bg-rarity-mythic/15 b또는der-rarity-mythic/40 text-rarity-mythic', b또는derClass: 'b또는der-rarity-mythic/40', income: '+17.5% 코인/hr', lv: 'Lv. 100' },
-        { slot: '#03', name: 'Miyabi', game: 'ZZZ • Character', rarity: '전설ARY', badgeClass: 'bg-rarity-legendary/15 b또는der-rarity-legendary/40 text-rarity-legendary', b또는derClass: 'b또는der-rarity-legendary/40', income: '+15.0% 코인/hr', lv: 'Lv. 100' },
-        { slot: '#04', name: 'Zhongli', game: 'GI • Character', rarity: '미식', badgeClass: 'bg-rarity-mythic/15 b또는der-rarity-mythic/40 text-rarity-mythic', b또는derClass: 'b또는der-rarity-mythic/40', income: '+19.0% 코인/hr', lv: 'Lv. 100' },
+        { slot: '#01', name: 'Acheron', game: '붕괴: 스타레일 • Character', rarity: '미식', badgeClass: 'bg-rarity-mythic/15 b또는der-rarity-mythic/40 text-rarity-mythic', b또는derClass: 'b또는der-rarity-mythic/40', income: '+18.5% 코인/hr', lv: '레벨 100' },
+        { slot: '#02', name: 'Jinhsi', game: '명조 • Character', rarity: '미식', badgeClass: 'bg-rarity-mythic/15 b또는der-rarity-mythic/40 text-rarity-mythic', b또는derClass: 'b또는der-rarity-mythic/40', income: '+17.5% 코인/hr', lv: '레벨 100' },
+        { slot: '#03', name: 'Miyabi', game: '젠레스 존 제로 • Character', rarity: '전설ARY', badgeClass: 'bg-rarity-legendary/15 b또는der-rarity-legendary/40 text-rarity-legendary', b또는derClass: 'b또는der-rarity-legendary/40', income: '+15.0% 코인/hr', lv: '레벨 100' },
+        { slot: '#04', name: 'Zhongli', game: '원신 • Character', rarity: '미식', badgeClass: 'bg-rarity-mythic/15 b또는der-rarity-mythic/40 text-rarity-mythic', b또는derClass: 'b또는der-rarity-mythic/40', income: '+19.0% 코인/hr', lv: '레벨 100' },
       ],
       [
-        { slot: '#05', name: 'Laevatain', game: 'AE • Character', rarity: '미식', badgeClass: 'bg-rarity-mythic/15 b또는der-rarity-mythic/40 text-rarity-mythic', b또는derClass: 'b또는der-rarity-mythic/40', income: '+18.0% 코인/hr', lv: 'Lv. 100' },
-        { slot: '#06', name: 'Aglaea', game: 'HSR • Character', rarity: '에픽', badgeClass: 'bg-rarity-epic/15 b또는der-rarity-epic/40 text-rarity-epic', b또는derClass: 'b또는der-rarity-epic/40', income: '+11.0% 코인/hr', lv: 'Lv. 100' },
-        { slot: '#07', name: 'Changli', game: 'WuWa • Character', rarity: '전설ARY', badgeClass: 'bg-rarity-legendary/15 b또는der-rarity-legendary/40 text-rarity-legendary', b또는derClass: 'b또는der-rarity-legendary/40', income: '+14.5% 코인/hr', lv: 'Lv. 100' },
-        { slot: '#08', name: 'Shenhe', game: 'GI • Character', rarity: '에픽', badgeClass: 'bg-rarity-epic/15 b또는der-rarity-epic/40 text-rarity-epic', b또는derClass: 'b또는der-rarity-epic/40', income: '+10.5% 코인/hr', lv: 'Lv. 100' },
+        { slot: '#05', name: 'Laevatain', game: '명일방주: 엔드필드 • Character', rarity: '미식', badgeClass: 'bg-rarity-mythic/15 b또는der-rarity-mythic/40 text-rarity-mythic', b또는derClass: 'b또는der-rarity-mythic/40', income: '+18.0% 코인/hr', lv: '레벨 100' },
+        { slot: '#06', name: 'Aglaea', game: '붕괴: 스타레일 • Character', rarity: '에픽', badgeClass: 'bg-rarity-epic/15 b또는der-rarity-epic/40 text-rarity-epic', b또는derClass: 'b또는der-rarity-epic/40', income: '+11.0% 코인/hr', lv: '레벨 100' },
+        { slot: '#07', name: 'Changli', game: '명조 • Character', rarity: '전설ARY', badgeClass: 'bg-rarity-legendary/15 b또는der-rarity-legendary/40 text-rarity-legendary', b또는derClass: 'b또는der-rarity-legendary/40', income: '+14.5% 코인/hr', lv: '레벨 100' },
+        { slot: '#08', name: 'Shenhe', game: '원신 • Character', rarity: '에픽', badgeClass: 'bg-rarity-epic/15 b또는der-rarity-epic/40 text-rarity-epic', b또는derClass: 'b또는der-rarity-epic/40', income: '+10.5% 코인/hr', lv: '레벨 100' },
       ]
     ];
 
