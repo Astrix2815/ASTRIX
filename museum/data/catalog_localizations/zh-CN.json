@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source_language": "en",
   "target_language": "zh-CN",
-  "description_count": 171,
+  "description_count": 191,
   "complete": false,
   "progress_note": "Translated directly from English source descriptions; translation is in progress.",
   "translations": {
@@ -176,6 +176,26 @@
     "Yoimiya is the Queen of the Summer Festival in Inazuma, a fireworks maker whose warmth brings people together.": "宵宫是稻妻的夏祭女王，也是一位烟花匠人，以温暖热情凝聚人心。",
     "Yumemizuki Mizuki is a clinical psychologist and inn owner, combining professional insight with gentle hospitality.": "梦见月瑞希是一位临床心理学家兼旅馆老板，将专业洞察与温柔待客之道结合起来。",
     "Yun Jin is the celebrated director and star performer of the Yun-Han Opera Troupe, preserving Liyue's theatrical traditions.": "云堇是云翰社备受赞誉的班主与台柱，致力于传承璃月戏曲传统。",
-    "Zibai is a figure tied to Liyue's ancient lunar history, connecting current events with forgotten legends.": "兹白与璃月古老的月之历史息息相关，将当下事件与被遗忘的传说联系起来。"
+    "Zibai is a figure tied to Liyue's ancient lunar history, connecting current events with forgotten legends.": "兹白与璃月古老的月之历史息息相关，将当下事件与被遗忘的传说联系起来。",
+    "Flins is a mysterious figure from Nod-Krai whose duties and history are tied to the region's conflict with the Wild Hunt.": "菲林斯是来自挪德卡莱的神秘人物，其职责与过往都与当地对抗狂猎的冲突紧密相连。",
+    "Aalto is a witty Information Broker and Black Shores member, trading in secrets while keeping his own motives hidden.": "秋水是风趣机敏的情报掮客，也是黑海岸成员，以秘密交易为生，同时隐藏着自己的真实目的。",
+    "Baizhi is a Huaxu Academy researcher whose calm intellect and bond with her Remnant Creature You'tan guide her work.": "白芷是华胥研究院的研究员，冷静的头脑以及与残象优昙的羁绊指引着她的研究。",
+    "Calcharo is the ruthless leader of the Ghost Hounds, a mercenary organization that accepts dangerous contracts.": "卡卡罗是幽灵猎犬佣兵团冷酷无情的首领，专门承接危险的委托。",
+    "Carlotta is the refined eldest daughter of the Montelli family, balancing artistic taste with formidable resolve.": "珂莱塔是蒙特利家族优雅的大女儿，兼具艺术品味与坚定意志。",
+    "Ciaccona is a wandering musician whose melodies connect her to the people and mysteries of Rinascita.": "夏空是一位流浪乐师，她的旋律将自己与黎那汐塔的人们及种种谜团联系起来。",
+    "Galbrena is a formidable Resonator whose story is intertwined with the dangers and secrets surrounding the Black Shores.": "嘉贝莉娜是一位强大的共鸣者，她的故事与黑海岸周围的危险和秘密交织在一起。",
+    "Jianxin is a Taoist martial artist raised in the wilderness, pursuing spiritual understanding through disciplined practice.": "鉴心是在荒野中长大的道门武术家，通过严谨修行追寻精神层面的领悟。",
+    "Lingyang is a young liondance performer from Jinzhou whose sincerity and enthusiasm help him connect with others.": "凌阳是来自今州的年轻舞狮表演者，凭借真诚与热情与他人建立联系。",
+    "Mortefi is a researcher at Huaxu Academy whose temper and brilliance drive his work on Tacetite applications.": "莫特斐是华胥研究院的研究员，火爆脾气与卓越才智推动着他对声骸应用的研究。",
+    "Rover is an amnesiac traveler who awakens in an unfamiliar world and becomes central to its struggle against the Lament.": "漂泊者是一位失去记忆的旅人，在陌生世界中苏醒，并逐渐成为对抗悲鸣的关键人物。",
+    "Verina is a gentle botanist whose connection to plants allows her to nurture life and support her companions.": "维里奈是一位温柔的植物学家，能够与植物建立联系，以此培育生命并支援同伴。",
+    "Xiangli Yao is a rigorous Huaxu Academy researcher whose mechanical expertise and rational outlook shape his work.": "相里要是华胥研究院严谨的研究员，精通机械技术，理性思维塑造了他的研究方式。",
+    "Yangyang is a gentle Outrider who guides newcomers through the world with patience and a strong sense of duty.": "秧秧是一位温柔的巡尉，以耐心和强烈的责任感引导初来乍到者熟悉这个世界。",
+    "Yinlin is an undercover Patroller whose sharp instincts and mastery of her puppet, Zapstring, make her a formidable investigator.": "吟霖是一位卧底巡尉，凭借敏锐直觉以及对人偶「悬丝」的娴熟操控，成为令人敬畏的调查者。",
+    "Yuanwu is a seasoned martial artist and boxing gym owner whose calm strength supports the people of Jinzhou.": "渊武是一位经验丰富的武术家兼拳馆馆主，以沉稳力量守护今州居民。",
+    "Zhezhi is a reserved commission painter whose quiet dedication and artistic sensitivity bring her creations to life.": "折枝是一位内敛的委托画师，以安静的专注和细腻的艺术感受力赋予作品生命。",
+    "Encore is a cheerful young girl accompanied by two Woolies, whose imagination turns every adventure into a story.": "安可是一位开朗的少女，身边有两只羊咩相伴；丰富的想象力让每场冒险都变成故事。",
+    "Jiyan is the resolute general of the Midnight Rangers, a skilled healer of the battlefield who protects Jinzhou.": "忌炎是夜归军坚定的将军，也是战场上的能手，始终守护着今州。",
+    "Changli is a strategic counselor to the Jinzhou Magistrate, whose patience and foresight guide her intricate plans.": "长离是今州令尹的战略顾问，以耐心与远见谋划周密布局。"
   }
 }
