@@ -25,9 +25,16 @@ from museum.build_i18n import build_text, build_catalog_text
 
 _BANNER_LOCALE = ContextVar("astrix_banner_locale", default="en")
 def _banner_text(value):
-    # Normalize styled Discord usernames (Mathematical Bold/Italic alphabets)
-    # before Pillow measures or draws them, preventing missing-glyph tofu.
+    # Normalize styled Discord usernames before Pillow measures or draws them.
     return unicodedata.normalize("NFKC", build_text(_BANNER_LOCALE.get(), str(value)))
+
+
+def _catalog_banner_text(value):
+    """Translate exact offline catalog prose, then apply fixed UI localization."""
+    locale = _BANNER_LOCALE.get()
+    source = str(value or "")
+    translated = translate_catalog_description(locale, source)
+    return build_catalog_text(locale, translated or source)
 def _localized_banner(fn):
     @wraps(fn)
     def wrapped(*args, **kwargs):
@@ -448,7 +455,7 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver):
         section = str(item.get("section") or item.get("subtitle") or "ARCHIVE")
         sy = _draw_lines(draw, tx, ny+28, _wrap(draw, section, _font(MIN_TEXT_PX), tw, 2),
                          MIN_TEXT_PX, ui.ON_MUTED, leading=17)
-        subtitle = str(item.get("subtitle") or item.get("lore") or "")
+        subtitle = _catalog_banner_text(item.get("subtitle") or item.get("lore") or "")
         if subtitle and subtitle != section:
             room = max(0, (y + card_h - 44 - (sy + 8)) // 17)
             if room:
@@ -575,7 +582,7 @@ def render_unlock_grid(items, title, metrics, page, total_pages, image_resolver)
         ny = _draw_lines(draw, tx, my+26,
                          _wrap(draw, item.get('name', 'Unknown'), _font(18, True), tw, 2),
                          18, ui.ON_SURFACE, True, leading=22)
-        effects = item.get("effects") or item.get("bonus") or ""
+        effects = _catalog_banner_text(item.get("effects") or item.get("bonus") or "")
         status_y = y + card_h - 62
         if effects:
             room = max(0, (status_y - 10 - (ny + 6)) // 17)
@@ -695,7 +702,7 @@ def _team_slot(image, draw, box, index, entry, image_loader, show_state=True):
     if ability is not None or desc is not None:
         _text(draw, (tx, py), "PASSIVE  /  ARMAMENT", MIN_TEXT_PX, ui.ON_SUBTLE, True, True)
         ability = str(ability or "Passive")
-        desc = str(desc or "Boosts expedition output.")
+        desc = _catalog_banner_text(desc or "Boosts expedition output.")
         arm_lines = _wrap(draw, f"ARM  {arm}", _font(14, True), tw, 2)
         arm_y = y1 - 14 - len(arm_lines) * 18
         room = max(1, (arm_y - 6 - (py + 22)) // 18)
@@ -959,7 +966,8 @@ def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
         return build_catalog_text(locale, translated or source)
 
     def body(x, y, width, value, size=17, color=None, max_lines=5, bold=False):
-        lines = _wrap(draw, str(value or "Not indexed yet"), _font(size, bold), width, max_lines)
+        shown = _banner_text(value or "Not indexed yet")
+        lines = _wrap(draw, shown, _font(size, bold), width, max_lines)
         return _draw_lines(draw, x, y, lines, size, color or ui.ON_MUTED, bold, leading=int(size*1.42))
 
     if weapon_mode:

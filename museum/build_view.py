@@ -142,7 +142,7 @@ class BuildGuideView(discord.ui.View):
             description=(
                 build_text(self.language, "ASTRIX-native compatibility and design research. Scores are not source-game DPS simulations.")
                 if self.archive_mode == "weapon" else
-                f"{self.data.get('game_name') or self.data.get('game') or 'Unknown game'} · {self.data.get('role') or 'Role pending'} · {build_text(self.language, 'Page')} {self.tab+1}/4"
+                f"{self.data.get('game_name') or self.data.get('game') or 'Unknown game'} · {build_text(self.language, self.data.get('role') or 'Role pending')} · {build_text(self.language, 'Page')} {self.tab+1}/4"
             ),
             color=discord.Colour.from_rgb(155, 123, 255),
         )

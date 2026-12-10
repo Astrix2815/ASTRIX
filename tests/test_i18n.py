@@ -1,4 +1,7 @@
 import unittest
+import json
+import re
+from pathlib import Path
 from unittest.mock import patch
 
 from museum import i18n
@@ -53,6 +56,28 @@ class FakeView:
 
 
 class LocalizationTests(unittest.TestCase):
+    def test_all_weapon_catalog_descriptions_exist_in_all_locales(self):
+        source = json.loads(
+            (Path(__file__).resolve().parents[1] / "museum" / "data" / "weapon_descriptions.json")
+            .read_text(encoding="utf-8")
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            pack = i18n._load_catalog_localization_pack(locale)
+            for game, records in source.get("games", {}).items():
+                for weapon in records.values():
+                    description = str(weapon.get("description") or "").strip()
+                    if description:
+                        with self.subTest(locale=locale, game=game, weapon=weapon.get("name")):
+                            self.assertTrue(pack.get(description), "Missing translated weapon description")
+
+    def test_all_curated_character_descriptions_exist_in_all_locales(self):
+        from museum.catalog import CHARACTER_DESCRIPTIONS
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            pack = i18n._load_catalog_localization_pack(locale)
+            for character, description in CHARACTER_DESCRIPTIONS.items():
+                with self.subTest(locale=locale, character=character):
+                    self.assertTrue(pack.get(description), "Missing translated character description")
+
     def test_catalog_description_uses_prebuilt_pack_without_network(self):
         source = "A wandering swordswoman"
         source_key = i18n._catalog_source_key(source)
@@ -78,6 +103,32 @@ class LocalizationTests(unittest.TestCase):
         with patch("museum.i18n._load_catalog_localization_pack", return_value={}):
             source = "A verified original description."
             self.assertEqual(translate_catalog_description("zh-CN", source), source)
+
+
+    def test_static_discord_control_copy_is_localized_for_every_locale(self):
+        root = Path(__file__).resolve().parents[1]
+        pattern = re.compile(
+            r"""(?:label|placeholder|title|description|content)\s*=\s*["']([^"'\n]{3,140})["']|"""
+            r"""(?:TextDisplay|Button|SelectOption|TextInput|Embed)\s*\(\s*["']([^"'\n]{3,140})["']"""
+        )
+        sources = (
+            "museum/cog.py", "museum/extra_cog.py",
+            "museum/views.py", "museum/build_view.py",
+        )
+        candidates = set()
+        for relative in sources:
+            source = (root / relative).read_text(encoding="utf-8")
+            for match in pattern.finditer(source):
+                value = match.group(1) or match.group(2)
+                if not value or value.startswith("astrix") or value == "A–Z" or re.fullmatch(r"[0-9 /.-]+", value):
+                    continue
+                candidates.add(value)
+        missing = []
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for source in sorted(candidates):
+                if ui_text(locale, source) == source:
+                    missing.append((locale, source))
+        self.assertEqual(missing, [], "Untranslated static Discord UI copy: " + repr(missing[:40]))
 
     def test_build_search_help_is_fully_translated(self):
         title = ui_text("vi", "⌕ Browse & search")
