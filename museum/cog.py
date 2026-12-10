@@ -953,6 +953,11 @@ class MuseumGame(commands.Cog):
     p.setdefault("accessible_mode", False)
     p["language"] = normalize_language(p.get("language"))
     p.setdefault("item_toggles", {})
+    if not p.get("automation_defaults_off_v1"):
+      for automation_id, automation_cfg in SHOP_ITEMS.items():
+        if automation_cfg.get("category") == "Automation" and automation_cfg.get("toggleable"):
+          p["item_toggles"][automation_id] = False
+      p["automation_defaults_off_v1"] = True
     p.setdefault("consumables", {})
     p.setdefault("achievements", [])
     p.setdefault("equipped_title", None)
@@ -1086,12 +1091,20 @@ class MuseumGame(commands.Cog):
       return compute_team_loadout_buffs(team, eq_map)
     return get_team_buffs(team)
 
+  def _item_toggle_default(self, item_id: str) -> bool:
+    # Automation passes must be explicitly enabled by the player.
+    return SHOP_ITEMS.get(item_id, {}).get("category") != "Automation"
+
   def _has_active_item(self, player: dict, item_id: str) -> bool:
     if item_id not in player.get("owned_items", []):
       return False
     it_cfg = SHOP_ITEMS.get(item_id, {})
     if it_cfg.get("toggleable"):
-      return bool(player.get("item_toggles", {}).get(item_id, True))
+      return bool(
+          player.get("item_toggles", {}).get(
+              item_id, self._item_toggle_default(item_id)
+          )
+      )
     return True
 
   def _get_title_buff(self, player: dict) -> tuple[str | None, float]:
@@ -1864,7 +1877,7 @@ class MuseumGame(commands.Cog):
       player[wallet_key] = balance - int(it["cost"])
       player.setdefault("owned_items", []).append(key)
       if it.get("toggleable"):
-        player.setdefault("item_toggles", {})[key] = True
+        player.setdefault("item_toggles", {})[key] = self._item_toggle_default(key)
       if key == "auto_curate":
         self._auto_curate_displays(player)
       auto_equip_logs = (
@@ -1912,7 +1925,7 @@ class MuseumGame(commands.Cog):
     player["owned_items"] = [
         k for k, v in SHOP_ITEMS.items() if not v.get("consumable")
     ]
-    player["item_toggles"] = {k: True for k in player["owned_items"]}
+    player["item_toggles"] = {k: self._item_toggle_default(k) for k in player["owned_items"]}
     player["consumables"] = {
         k: 10 for k, v in SHOP_ITEMS.items() if v.get("consumable")
     }
@@ -2879,7 +2892,7 @@ class MuseumGame(commands.Cog):
               f"❌ You don't own **{SHOP_ITEMS[target_id]['name']}** yet! Buy"
               f" it with `a shop buy {target_id}`."
           )
-        cur = player.get("item_toggles", {}).get(target_id, True)
+        cur = player.get("item_toggles", {}).get(target_id, self._item_toggle_default(target_id))
         player.setdefault("item_toggles", {})[target_id] = not cur
         auto_action_logs = []
         if not cur:
