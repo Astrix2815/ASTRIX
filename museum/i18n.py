@@ -1648,8 +1648,8 @@ PHRASES["hi"].update({
 })
 
 
-// Hindi coverage expansion: navigation, collection, index, profile, builds,
-// weapons, rewards, errors, confirmations, and command feedback.
+# Hindi coverage expansion: navigation, collection, index, profile, builds,
+# weapons, rewards, errors, confirmations, and command feedback.
 PHRASES["hi"].update({
     "Curator Profile": "क्यूरेटर प्रोफ़ाइल",
     "Multiverse Index": "मल्टीवर्स सूची",
@@ -1882,8 +1882,8 @@ PHRASES["zh-CN"].update({
 
 
 
-// Additional Hindi terminology for command help, weapon/build panels,
-// progression, shop, museum, and interaction feedback.
+# Additional Hindi terminology for command help, weapon/build panels,
+# progression, shop, museum, and interaction feedback.
 PHRASES["hi"].update({
     "Help & Commands": "सहायता और कमांड",
     "Command Help": "कमांड सहायता",
