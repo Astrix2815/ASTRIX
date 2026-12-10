@@ -1323,6 +1323,8 @@ class PullBannerView(discord.ui.View):
     return discord.File(buffer, filename="astrix_index_detail.png")
 
   def build_payload(self) -> tuple[discord.Embed, list[discord.File]]:
+    if self.cog is not None:
+      self.language = _saved_locale(self.cog, self.uid)
     all_items = self._normalized_entries()
     items = self.get_filtered()
     total_pages = max(1, (len(items) + self.per_page - 1) // self.per_page)
