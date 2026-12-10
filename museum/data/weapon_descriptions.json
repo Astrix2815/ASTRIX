@@ -1852,6 +1852,58 @@
         "short_description": "Across the vast skies and seas of clouds, the extolment for the knights echoes in quiet reverence.",
         "source": "malu-no996/ZenlessData:FileCfg/WeaponTemplateTb.json + TextMap/TextMap_ENTemplateTb.json"
       }
+    },
+    "WUWA": {
+      "abysssurges": {
+        "name": "Abyss Surges",
+        "description": "Increases Energy Regen by 12.8%. When hitting a target with Resonance Skill, increases Basic Attack DMG Bonus by 10% for 8s. When hitting a target with Basic Attacks, increases Resonance Skill DMG Bonus by 10% for 8s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "aetherstrike": {
+        "name": "Aether Strike",
+        "description": "Casting Resonance Liberation increases ATK by 7.2% and grants 10.8% Resonance Liberation DMG Bonus for 15s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "agesofharvest": {
+        "name": "Ages of Harvest",
+        "description": "Grants 12% Attribute DMG Bonus. Casting Intro Skill gives the equipper Ageless Marking, which grants 24% Resonance Skill DMG Bonus for 12s. Casting Resonance Skill gives the equipper Ethereal Endowment, which grants 24% Resonance Skill DMG Bonus for 12s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "amityaccord": {
+        "name": "Amity Accord",
+        "description": "When Intro Skill is released, increases Resonance Liberation DMG Bonus by 20%, lasting for 15s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "augment": {
+        "name": "Augment",
+        "description": "When Resonance Liberation is released, increases the caster's ATK by 15%, lasting for 15s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "aureatezenith": {
+        "name": "Aureate Zenith",
+        "description": "Casting Resonance Liberation increases ATK by 7.2% and grants 10.8% Heavy Attack DMG Bonus for 15s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "autumntrace": {
+        "name": "Autumntrace",
+        "description": "Increases ATK by 4% upon dealing Basic Attack DMG or Heavy Attack DMG, stacking up to 5 time(s). This effect lasts for 7s and can be triggered 1 time(s) every 1s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "beguilingmelody": {
+        "name": "Beguiling Melody",
+        "description": "When Intro Skill is cast, restores 4 Concerto Energy. When Outro Skill is cast, restores 4 Resonance Energy.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "blazingbrilliance": {
+        "name": "Blazing Brilliance",
+        "description": "ATK increased by 12%. The equipper gains 1 stack of Searing Feather upon dealing damage (once every 0.5s), and 5 stacks upon casting Resonance Skill. Each stack grants 4% Resonance Skill DMG Bonus, up to 14 stacks. All stacks expire 12s after reaching max stacks.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "blazingjustice": {
+        "name": "Blazing Justice",
+        "description": "Increases ATK by 12%. Casting Basic Attack grants the following effects: Dealing damage ignores 8% of the target's DEF and amplifies Spectro Frazzle DMG dealt by 50% for 6s. Retriggering the effect resets its duration.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      }
     }
   }
 }
