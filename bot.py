@@ -1383,8 +1383,9 @@ class HelpMenuView(discord.ui.View):
             "`a unequipweapon <character>` — Unequip an Armament",
             "`a loadout` — View equipped gear", "`a build [character]` — Open the Build Archive",
             "`a weapon <character>` — Open the Weapon Archive",
-            "`a synergy` — List all Bonds and their characters",
-            "`a synergy <character>` / `a recommend` — View character/team recommendations",
+            "`a synergy` — Browse the Bond directory",
+            "`a synergy <character>` — Search Bonds by character name",
+            "`a recommend <character>` — View character/team recommendations",
         ]),
         "museum_events": ("06 / Events & Community", [
             "`a event` — View events", "`a top` — View the leaderboard",
