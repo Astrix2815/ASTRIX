@@ -36,6 +36,12 @@ class BuildLocalizationTests(unittest.TestCase):
             "Healing / Support Skill → Core Passive → Ultimate → Basic Attack",
         )
 
+    def test_curated_character_weapon_notes_are_localized(self):
+        note = "Peak finisher profile; accelerates the ASTRIX burst loop."
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            with self.subTest(locale=locale):
+                self.assertNotEqual(build_text(locale, note), note)
+
     def test_dynamic_equipment_affinity_template_preserves_focus(self):
         translated = build_catalog_text(
             "vi",
