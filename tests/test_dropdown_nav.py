@@ -189,14 +189,19 @@ class ProfileDropdownTests(unittest.IsolatedAsyncioTestCase):
 
 @unittest.skipUnless(HAVE_DISCORD, "discord.py not installed")
 class HubDropdownTests(unittest.IsolatedAsyncioTestCase):
-    async def test_hub_is_one_dropdown_on_row_0_with_all_destinations(self):
+    async def test_hub_has_one_destination_dropdown_and_a_language_shortcut(self):
         hub = views.MuseumHubView(_cog(), OWNER)
-        self.assertEqual(len(hub.children), 1)
-        sel = hub.children[0]
+        selects = [child for child in hub.children if isinstance(child, discord.ui.Select)]
+        buttons = [child for child in hub.children if isinstance(child, discord.ui.Button)]
+        self.assertEqual(len(selects), 1)
+        self.assertEqual(len(buttons), 1)
+        sel = selects[0]
         self.assertEqual(sel.row, 0)
         self.assertEqual([o.value for o in sel.options],
                          [k for k, *_ in views.MuseumHubView.MENU_OPTIONS])
         self.assertTrue(all(o.emoji and o.description for o in sel.options))
+        self.assertEqual(buttons[0].row, 1)
+        self.assertEqual(buttons[0].emoji.name, "🌐")
 
     async def test_hub_rejects_other_users_without_deferring(self):
         hub = views.MuseumHubView(_cog(), OWNER)
