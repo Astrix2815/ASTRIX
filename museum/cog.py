@@ -2008,7 +2008,7 @@ class MuseumGame(commands.Cog):
 
   @commands.hybrid_command(
       name="alias",
-      aliases=["cmdalias"],
+      aliases=["cmdalias", "al"],
       description="Create or manage custom command shortcuts for this server",
   )
   async def alias_cmd(
@@ -3836,6 +3836,7 @@ class MuseumGame(commands.Cog):
 
   @commands.hybrid_command(
       name="title",
+      aliases=["ttl"],
       description="Equip an unlocked Achievement Title for stat buffs",
   )
   async def title_cmd(self, ctx: commands.Context, *, title_name: str = ""):
@@ -3918,7 +3919,7 @@ class MuseumGame(commands.Cog):
     )
 
   @commands.hybrid_command(
-      name="daily", description="Claim daily Coins & streak bonus"
+      name="daily", aliases=["dy"], description="Claim daily Coins & streak bonus"
   )
   async def daily_cmd(self, ctx: commands.Context):
     async with self._user_lock(ctx.author.id):
@@ -3954,7 +3955,7 @@ class MuseumGame(commands.Cog):
     )
 
   @commands.hybrid_command(
-      name="vote", description="Vote for ASTRIX and open the voting page"
+      name="vote", aliases=["vt"], description="Vote for ASTRIX and open the voting page"
   )
   async def vote_cmd(self, ctx: commands.Context):
     data = self._load_saves()
@@ -3985,7 +3986,7 @@ class MuseumGame(commands.Cog):
 
   @commands.hybrid_command(
       name="equipweapon",
-      aliases=["equiparmament", "equipcone"],
+      aliases=["eqw", "equiparmament", "equipcone"],
       description="Equip an owned armament to one of your characters",
   )
   async def equipweapon_cmd(self, ctx: commands.Context, *, loadout: str = ""):
@@ -4081,7 +4082,7 @@ class MuseumGame(commands.Cog):
 
   @commands.hybrid_command(
       name="unequipweapon",
-      aliases=["unequiparmament", "unequipcone"],
+      aliases=["uqw", "unequiparmament", "unequipcone"],
       description="Unequip the armament from one of your characters",
   )
   async def unequipweapon_cmd(self, ctx: commands.Context, *, character: str = ""):
@@ -4120,7 +4121,7 @@ class MuseumGame(commands.Cog):
 
   @commands.hybrid_command(
       name="loadout",
-      aliases=["myloadout", "armamentloadout"],
+      aliases=["lo", "myloadout", "armamentloadout"],
       description="View your equipped character armaments and signature bonds",
   )
   async def loadout_cmd(self, ctx: commands.Context):
@@ -4309,7 +4310,7 @@ class MuseumGame(commands.Cog):
 
   @commands.hybrid_command(
       name="synergy",
-      aliases=["resonance"],
+      aliases=["syn", "resonance"],
       description="Browse and search the ASTRIX Bond Archive",
   )
   async def synergy_cmd(self, ctx: commands.Context, *, character: str = ""):
