@@ -2530,6 +2530,9 @@ class MuseumShopView(discord.ui.View):
       )
       self.add_item(control)
 
+    # Re-apply the saved locale whenever controls are rebuilt after interaction.
+    localize_view(self, self.player.get("language"))
+
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
     if str(interaction.user.id) != self.uid:
       await interaction.response.send_message(
@@ -2637,7 +2640,7 @@ class MuseumShopView(discord.ui.View):
           inline=False,
       )
     embed.set_footer(text="ASTRIX  •  Select an item to preview  •  Purchases are saved to your curator profile")
-    return embed
+    return localize_embed(embed, self.player.get("language"))
 
   async def _on_select(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
