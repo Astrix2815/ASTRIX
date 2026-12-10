@@ -362,6 +362,24 @@ class LocalizationTests(unittest.TestCase):
                 self.assertEqual(ui_text(locale, "Mythic Chosen"), "Mythic Chosen")
 
 
+    def test_multiline_help_command_descriptions_translate_without_changing_syntax(self):
+        embed = FakeEmbed()
+        embed._fields = [{
+            "name": "Commands",
+            "value": (
+                "`a start` — Create your Curator profile\\n"
+                "`a daily` — Claim daily rewards"
+            ),
+            "inline": False,
+        }]
+        localized = localize_embed(embed, "vi")
+        self.assertIn("`a start`", localized._fields[0]["value"])
+        self.assertIn("Tạo hồ sơ Giám tuyển", localized._fields[0]["value"])
+        self.assertIn("`a daily`", localized._fields[0]["value"])
+        self.assertIn("Nhận phần thưởng hằng ngày", localized._fields[0]["value"])
+        self.assertIn("Create your Curator profile", embed._fields[0]["value"])
+
+
 if __name__ == "__main__":
     unittest.main()
 
