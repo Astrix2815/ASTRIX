@@ -20,6 +20,29 @@ class BuildLocalizationTests(unittest.TestCase):
                 self.assertNotEqual(build_text(locale, "TEAM SYNERGY BLUEPRINT"), "TEAM SYNERGY BLUEPRINT")
                 self.assertNotEqual(build_text(locale, "WEAPON FIT METHODOLOGY"), "WEAPON FIT METHODOLOGY")
 
+
+    def test_all_build_banner_fallback_copy_is_localized(self):
+        phrases = (
+            "BEST COMPATIBLE WEAPON", "FIT SCORE BREAKDOWN", "BUILD OVERVIEW",
+            "BUILD EQUIPMENT", "BUILD SYNERGY", "BUILD ADVANCED",
+            "CHARACTER PROFILE", "RECOMMENDED BUILD", "BUILD SNAPSHOT",
+            "WEAPON FAMILY", "GAMEPLAY FOCUS", "ALTERNATIVE WEAPONS",
+            "EQUIPMENT AFFINITY & STAT PRIORITY", "ASTRIX STAT PRIORITY",
+            "FOCUS TAGS", "TEAM SYNERGY BLUEPRINT", "CORE CHARACTER",
+            "ASTRIX SYNERGY LOGIC", "CROSS-GAME BONDS",
+            "COMBAT LOOP & SKILL PRIORITY", "ROTATION / COMBAT LOOP",
+            "SKILL PRIORITY", "WEAPON FIT METHODOLOGY",
+            "No verified compatible weapon candidates are available.",
+            "No equipment affinity has been curated yet.",
+            "Combat loop has not been curated yet.",
+            "Skill priority has not been curated yet.",
+            "ASTRIX design score only. It is not a source-game damage or DPS simulation.",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(build_text(locale, phrase), phrase)
+
     def test_dynamic_build_confirmation_preserves_character_name(self):
         self.assertEqual(
             build_text("vi", "✦ Opened the Build Guide for **Acheron**."),
