@@ -1497,7 +1497,7 @@ class _MuseumSearchModal(discord.ui.Modal, title="Search your exhibition"):
   )
 
   def __init__(self, view):
-    super().__init__(title=ui_text(_saved_locale(view.cog, view.uid)))
+    super().__init__(title=ui_text(_saved_locale(view.cog, view.uid), "Search your exhibition"))
     localize_modal(self, _saved_locale(view.cog, view.uid))
     self.gallery_view = view
 
@@ -2039,7 +2039,7 @@ class _InventorySearchModal(discord.ui.Modal, title="Search Inventory"):
   )
 
   def __init__(self, inventory_view: "InventoryView"):
-    super().__init__(title=ui_text(_saved_locale(inventory_view.cog, inventory_view.uid)))
+    super().__init__(title=ui_text(_saved_locale(inventory_view.cog, inventory_view.uid), "Search Inventory"))
     localize_modal(self, _saved_locale(inventory_view.cog, inventory_view.uid))
     self.inventory_view = inventory_view
     if inventory_view.search_query:
@@ -2768,7 +2768,7 @@ class _IndexNameSearchModal(discord.ui.Modal, title="Search Museum Index by Name
   )
 
   def __init__(self, index_view: "MuseumIndexView"):
-    super().__init__(title=ui_text(index_view.language))
+    super().__init__(title=ui_text(index_view.language, "Search Museum Index by Name"))
     localize_modal(self, index_view.language)
     self.index_view = index_view
     if index_view.search_query:
@@ -3554,7 +3554,7 @@ class _TeamArmamentSearchModal(discord.ui.Modal, title="Search Armaments"):
   )
 
   def __init__(self, team_view: "TeamView"):
-    super().__init__(title=ui_text(_saved_locale(team_view.cog, team_view.uid)))
+    super().__init__(title=ui_text(_saved_locale(team_view.cog, team_view.uid), "Search Armaments"))
     localize_modal(self, _saved_locale(team_view.cog, team_view.uid))
     self.team_view = team_view
     if team_view.armament_search_query:
@@ -3587,7 +3587,7 @@ class _TeamCharacterSearchModal(discord.ui.Modal, title="Search Characters"):
   )
 
   def __init__(self, team_view: "TeamView"):
-    super().__init__(title=ui_text(_saved_locale(team_view.cog, team_view.uid)))
+    super().__init__(title=ui_text(_saved_locale(team_view.cog, team_view.uid), "Search Characters"))
     localize_modal(self, _saved_locale(team_view.cog, team_view.uid))
     self.team_view = team_view
     if team_view.character_search_query:
@@ -4405,7 +4405,7 @@ class _UnlockNameSearchModal(discord.ui.Modal, title="Search Collection"):
   query_input = discord.ui.TextInput(label="Name / Keyword", placeholder="Search characters or armaments...", required=False, max_length=80)
 
   def __init__(self, collection_view: "UnlockedCollectionView"):
-    super().__init__(title=ui_text(collection_view.language))
+    super().__init__(title=ui_text(collection_view.language, "Search Collection"))
     localize_modal(self, collection_view.language)
     self.collection_view = collection_view
     if collection_view.search_query:
