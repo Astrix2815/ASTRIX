@@ -1555,7 +1555,8 @@ class MuseumView(discord.ui.View):
     active_displayed = self._get_active_displayed(player)
     render_player = dict(player)
     render_player["displayed"] = active_displayed
-    cache_key = (page, max_slots, round(float(synergy), 4), tuple(names),
+    banner_locale = normalize_language(player.get("language", "en"))
+    cache_key = (banner_locale, page, max_slots, round(float(synergy), 4), tuple(names),
                  tuple(active_displayed), int(player.get("museum_lv", 1) or 1))
     cached = self._gallery_cache.get(cache_key)
     if cached is not None:
@@ -3231,7 +3232,8 @@ class MuseumIndexView(discord.ui.View):
     tab_label = next((label for key, label, _ in self.CATEGORY_TABS if key == self.cat_key), self.cat_key.title())
     metrics = [f"CATALOG  {len(self._category_items())}", f"RESULTS  {len(items)}",
                f"GAME  {self.game_filter}", f"RARITY  {self.tier_filter}"]
-    cache_key = (self.cat_key, self.game_filter, self.tier_filter, self.search_query,
+    self.language = _saved_locale(self.cog, self.uid)
+    cache_key = (self.language, self.cat_key, self.game_filter, self.tier_filter, self.search_query,
                  self.page, tuple(str(item.get("name") or "") for item in chunk))
     cached = self._grid_cache.get(cache_key)
     if cached is not None:
@@ -3247,6 +3249,7 @@ class MuseumIndexView(discord.ui.View):
     return discord.File(io.BytesIO(payload), filename="astrix_index_codex.jpg")
 
   def _build_detail_banner(self, detail_item: dict) -> discord.File:
+    self.language = _saved_locale(self.cog, self.uid)
     image = _stitch_renderers.render_index_detail_banner(
         detail_item, detail_resolver=self._resolve_index_art, _locale=self.language)
     buffer = io.BytesIO()
@@ -4623,6 +4626,7 @@ class UnlockedCollectionView(discord.ui.View):
       self.add_item(b)
 
   def _build_grid_file(self, chunk: list[dict]) -> discord.File | None:
+    self.language = _saved_locale(self.cog, self.requester_id)
     items = self.get_filtered()
     total_pages = max(1, (len(items) + self.per_page - 1) // self.per_page)
     total_chars = sum(1 for entry in self.entries if not self._is_armament_entry(entry))
@@ -4758,6 +4762,10 @@ class CuratorProfileView(discord.ui.View):
     return str(interaction.user.id) == self.requester_id
 
   def _render_profile_dashboard(self, tab: str | None = None) -> bytes:
+    latest_locale = _saved_locale(self.cog, self.requester_id)
+    if normalize_language(self.player.get("language")) != latest_locale:
+      self.player["language"] = latest_locale
+      self._dashboard_cache.clear()
     tab = tab if tab in self._tab_keys() else "overview"
     cached = self._dashboard_cache.get(tab)
     if cached is not None:
