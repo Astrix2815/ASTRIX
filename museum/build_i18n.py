@@ -1595,3 +1595,64 @@ for _locale, _entries in _BUILD_BANNER_COPY.items():
 
 # Preserve the established Hindi wording used by the shared Components V2 localization tests.
 PHRASES.setdefault("hi", {})["Character Selection"] = "पात्र चुनें"
+
+_STITCH_REMAINING_COPY = {
+    "vi": {
+        "✓ RESTORED": "✓ ĐÃ KHÔI PHỤC",
+        "◈ NOT RESTORED": "◈ CHƯA KHÔI PHỤC",
+        "Multi-Game Synergy • Curate, display and upgrade your restored discoveries": "Tương trợ đa trò chơi • Trưng bày và nâng cấp những khám phá đã khôi phục",
+        "EMPTY PEDESTAL": "BỆ TRƯNG BÀY TRỐNG",
+        "Passive": "Nội tại",
+        "Boosts expedition output.": "Tăng hiệu suất thám hiểm.",
+        "Assign from Team Builder": "Chọn từ Trình tạo đội"
+    },
+    "ja": {
+        "✓ RESTORED": "✓ 修復済み",
+        "◈ NOT RESTORED": "◈ 未修復",
+        "Multi-Game Synergy • Curate, display and upgrade your restored discoveries": "マルチゲームのシナジー • 修復した発見を展示・強化",
+        "EMPTY PEDESTAL": "空の展示台",
+        "Passive": "パッシブ",
+        "Boosts expedition output.": "遠征の成果を高める。",
+        "Assign from Team Builder": "チームビルダーから割り当て"
+    },
+    "zh-CN": {
+        "✓ RESTORED": "✓ 已修复",
+        "◈ NOT RESTORED": "◈ 未修复",
+        "Multi-Game Synergy • Curate, display and upgrade your restored discoveries": "多游戏协同 • 展示并升级已修复的发现",
+        "EMPTY PEDESTAL": "空展台",
+        "Passive": "被动",
+        "Boosts expedition output.": "提高远征产出。",
+        "Assign from Team Builder": "从队伍编辑器分配"
+    },
+    "hi": {
+        "✓ RESTORED": "✓ पुनर्स्थापित",
+        "◈ NOT RESTORED": "◈ पुनर्स्थापित नहीं",
+        "Multi-Game Synergy • Curate, display and upgrade your restored discoveries": "कई गेम का तालमेल • पुनर्स्थापित खोजों को प्रदर्शित और अपग्रेड करें",
+        "EMPTY PEDESTAL": "खाली मंच",
+        "Passive": "निष्क्रिय क्षमता",
+        "Boosts expedition output.": "अभियान का आउटपुट बढ़ाता है।",
+        "Assign from Team Builder": "टीम बिल्डर से निर्धारित करें"
+    },
+    "ko": {
+        "MULTIVERSE CATALOG": "멀티버스 도감",
+        "Filter the archive • Choose an entry with the Discord controls below": "아카이브를 필터링하고 아래 Discord 컨트롤로 항목을 선택하세요",
+        "NO ENTRIES MATCH THESE FILTERS": "필터와 일치하는 항목이 없습니다",
+        "Unlocked characters, armaments & shard restoration progress": "해금 캐릭터, 무기 및 조각 복원 진행도",
+        "✓ RESTORED": "✓ 복원 완료",
+        "◈ NOT RESTORED": "◈ 복원되지 않음",
+        "NOTHING UNLOCKED ON THIS PAGE YET": "이 페이지에는 아직 해금된 항목이 없습니다",
+        "Multi-Game Synergy • Curate, display and upgrade your restored discoveries": "멀티 게임 시너지 • 복원한 발견물을 전시하고 강화하세요",
+        "EMPTY PEDESTAL": "빈 전시대",
+        "RELIC ART": "유물 아트",
+        "ON DISPLAY": "전시 중",
+        "ACTIVE GAMES": "활성 게임",
+        "YOUR ACTIVE TEAM": "현재 팀",
+        "Boosts expedition output.": "탐험 성과를 높입니다.",
+        "COIN BUFF": "코인 버프",
+        "DROP LUCK": "드롭 행운",
+        "EXTRA DROP": "추가 드롭",
+        "PROGRESSION  /  ARCHIVE": "진행도 / 아카이브"
+    }
+}
+for _locale, _entries in _STITCH_REMAINING_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_entries)
