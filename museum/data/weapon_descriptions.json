@@ -2353,6 +2353,56 @@
         "name": "Training Gauntlets",
         "description": "Increases ATK by 4%.",
         "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "trainingpistols": {
+        "name": "Training Pistols",
+        "description": "Increases ATK by 4%.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "trainingrectifier": {
+        "name": "Training Rectifier",
+        "description": "Increases ATK by 4%.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "trainingsword": {
+        "name": "Training Sword",
+        "description": "Increases ATK by 4%.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "tyrobroadblade": {
+        "name": "Tyro Broadblade",
+        "description": "Increases ATK by 5%.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "tyrogauntlets": {
+        "name": "Tyro Gauntlets",
+        "description": "Increases ATK by 5%.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "tyropistols": {
+        "name": "Tyro Pistols",
+        "description": "Increases ATK by 5%.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "tyrorectifier": {
+        "name": "Tyro Rectifier",
+        "description": "Increases ATK by 5%.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "tyrosword": {
+        "name": "Tyro Sword",
+        "description": "Increases ATK by 5%.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "undyingflame": {
+        "name": "Undying Flame",
+        "description": "When Intro Skill is released, increases Resonance Skill DMG Bonus by 20% for 15s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "unflickeringvalor": {
+        "name": "Unflickering Valor",
+        "description": "Increase Crit Rate by 8%. Casting Resonance Liberation grants 24% Basic Attack DMG Bonus for 10s. Dealing Basic Attack DMG grants 24% Basic Attack DMG Bonus for 4s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
       }
     }
   }
