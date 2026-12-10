@@ -20845,3 +20845,37 @@ PHRASES["vi"].update({
     "ASTRIX-native compatibility and design research.": "Nghiên cứu thiết kế và độ tương thích nội bộ của ASTRIX.",
     "No character-specific team pairing has been curated.": "Chưa có đội hình kết hợp riêng cho nhân vật này.",
 })
+
+
+# Additional Hindi localization: catalog, combat, inventory, exploration and account interfaces.
+PHRASES.setdefault("hi", {}).update({
+    "Weapon Statistics": "हथियार के आँकड़े",
+    "Character Traits": "पात्र की विशेषताएँ",
+    "Character Equipment": "पात्र उपकरण",
+    "Build Statistics": "बिल्ड के आँकड़े",
+    "Rename Build": "बिल्ड का नाम बदलें",
+    "Search Equipment": "उपकरण खोजें",
+    "Filter by Faction": "गुट के अनुसार फ़िल्टर करें",
+    "All Roles": "सभी भूमिकाएँ",
+    "Sort by power": "शक्ति के अनुसार क्रमबद्ध करें",
+    "Sort ascending": "आरोही क्रम में",
+    "Sort descending": "अवरोही क्रम में",
+    "Total Equipment": "कुल उपकरण",
+    "Equipment Inventory": "उपकरण इन्वेंटरी",
+    "Evolution Materials": "विकास सामग्री",
+    "Resource Map": "संसाधन मानचित्र",
+    "Area Completion": "क्षेत्र पूर्णता",
+    "Boss Records": "बॉस रिकॉर्ड",
+    "Challenge Records": "चुनौती रिकॉर्ड",
+    "Defense Power": "रक्षा शक्ति",
+    "Health Points": "स्वास्थ्य अंक",
+    "Passive Effects": "निष्क्रिय प्रभाव",
+    "Skill Duration": "कौशल अवधि",
+    "Main Damage Dealer": "मुख्य नुकसान पहुँचाने वाला",
+    "Sub Damage Dealer": "द्वितीयक नुकसान पहुँचाने वाला",
+    "Defensive Support": "रक्षात्मक सहायक",
+    "Audio Settings": "ऑडियो सेटिंग",
+    "Refreshing": "रीफ़्रेश हो रहा है",
+    "Yes, Continue": "हाँ, जारी रखें",
+    "No, Go Back": "नहीं, वापस जाएँ",
+})
