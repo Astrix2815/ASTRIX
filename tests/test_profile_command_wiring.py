@@ -31,6 +31,22 @@ class ProfileCommandWiringTests(unittest.TestCase):
             with self.subTest(path=path.name):
                 self.assertNotIn(".add_accessible_summary(", source)
 
+    def test_profile_dashboard_copy_is_localized_for_all_supported_languages(self):
+        root = Path(__file__).resolve().parents[1]
+        i18n_source = (root / "museum" / "i18n.py").read_text(encoding="utf-8")
+        view_source = (root / "museum" / "views.py").read_text(encoding="utf-8")
+        for phrase in (
+            "Curator Level",
+            "Pick a section from the first menu. Use the second menu to add more detail sections.",
+            "Choose a profile section...",
+            "Enable detail pages (multi-select)...",
+            "ACTIVE TEAM LINEUP",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, i18n_source)
+        self.assertIn("ui_text(self.player.get('language'), 'Curator Level')", view_source)
+        self.assertIn('ui_text(locale, line) for line in value.splitlines()', view_source)
+
 
 if __name__ == "__main__":
     unittest.main()
