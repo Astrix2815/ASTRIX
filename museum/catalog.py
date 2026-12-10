@@ -954,7 +954,7 @@ CHARACTER_DESCRIPTIONS = {
     "mavuika": "A fearless leader whose warmth and conviction inspire her people to face even the darkest trials together.",
     "miyabi": "The disciplined chief of Section 6, a master swordswoman whose cool precision is guided by an uncompromising sense of duty.",
     "camellya": "A capricious Bloom Bearer whose playful charm and dangerous impulses conceal an intense hunger for freedom.",
-    "shorekeeper": "A quiet guardian of the Black Shores whose devotion to humanity is expressed through patience, sacrifice, and unwavering care."
+    "shorekeeper": "A quiet guardian of the Black Shores whose devotion to humanity is expressed through patience, sacrifice, and unwavering care.",
     "aino": "Aino is a curious young engineer from Nod-Krai whose inventions and practical ingenuity support her companions.",
     "albedo": "Albedo is the reclusive Chief Alchemist of the Knights of Favonius, pursuing the mysteries of life through patient research.",
     "alhaitham": "Alhaitham is the Akademiya's rational-minded Scribe, relying on sharp analysis and independence rather than convention.",
