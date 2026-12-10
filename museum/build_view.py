@@ -39,11 +39,9 @@ def _find_uploaded_build_art(profile: dict) -> str | None:
     for current, dirs, files in os.walk(game_root):
         rel_parts = os.path.relpath(current, game_root).replace(os.sep, "/").lower().split("/")
         rel_parts = [] if rel_parts == ["."] else rel_parts
-        # Ignore ordinary character/weapon artwork; build assets belong at the
-        # game-folder root or in a clearly named build/guide subfolder.
-        # Root-level files are often ordinary character portraits, not build cards.
-        # Only explicitly named build/guide folders may supply a dedicated guide image.
-        if not rel_parts or not any(part in {"build", "builds", "guide", "guides"} for part in rel_parts):
+        # Legacy game-folder root files are Build uploads. Nested folders
+        # are eligible only when explicitly named build/guide.
+        if rel_parts and not any(part in {"build", "builds", "guide", "guides"} for part in rel_parts):
             dirs[:] = []
             continue
         dirs.sort(key=str.casefold)
