@@ -497,7 +497,7 @@ def _open_entry_art(entry: dict) -> Image.Image | None:
 def _render_clean_team_banner(banner_entries: list[dict], team_buffs: dict | None = None) -> bytes:
   image = _stitch_renderers.render_team_banner(
       banner_entries, image_loader=_open_entry_art, team_buffs=team_buffs,
-      _locale=self.player.get("language", "en")
+      _locale=self.language
   )
   return _stitch_renderers.to_png_bytes(image)
 
@@ -1557,7 +1557,8 @@ class MuseumView(discord.ui.View):
     active_displayed = self._get_active_displayed(player)
     render_player = dict(player)
     render_player["displayed"] = active_displayed
-    banner_locale = normalize_language(player.get("language", "en"))
+    banner_locale = _saved_locale(self.cog, self.uid)
+    render_player["language"] = banner_locale
     cache_key = (banner_locale, page, max_slots, round(float(synergy), 4), tuple(names),
                  tuple(active_displayed), int(player.get("museum_lv", 1) or 1))
     cached = self._gallery_cache.get(cache_key)
