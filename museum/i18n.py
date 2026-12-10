@@ -133,6 +133,84 @@ PHRASES = {
 },
 }
 
+
+# Extended offline UI catalog. These entries intentionally cover interface copy,
+# navigation, common command feedback and accessibility labels. Any phrase not
+# listed here safely remains in its source language; no external translation
+# provider is contacted.
+PHRASES["vi"].update({
+    "Language Settings":"Cài đặt ngôn ngữ","Current language":"Ngôn ngữ hiện tại",
+    "Select a language from the menu below.":"Chọn ngôn ngữ trong menu bên dưới.",
+    "Choose the language used by ASTRIX for your account. Your choice is saved and only affects you.":"Chọn ngôn ngữ ASTRIX sử dụng cho tài khoản của bạn. Lựa chọn được lưu và chỉ ảnh hưởng đến bạn.",
+    "Only the person who opened this menu can change its language.":"Chỉ người mở menu này mới có thể thay đổi ngôn ngữ.",
+    "Your Museum is already active!":"Bảo tàng của bạn đã hoạt động!",
+    "No active expedition!":"Không có chuyến thám hiểm nào đang hoạt động!",
+    "Your expedition team is already digging!":"Đội thám hiểm của bạn đang khai quật!",
+    "You need to own this pass before toggling it.":"Bạn cần sở hữu thẻ này trước khi bật hoặc tắt.",
+    "You don't own this item yet.":"Bạn chưa sở hữu vật phẩm này.",
+    "No entries found.":"Không tìm thấy mục nào.",
+    "No results found.":"Không tìm thấy kết quả.",
+    "Run a menu again and choose another section.":"Hãy mở lại menu và chọn mục khác.",
+    "Only the curator who opened this menu can use its navigation.":"Chỉ người giám tuyển mở menu này mới có thể sử dụng điều hướng.",
+    "Choose a destination from the menu below to open its interactive panel.":"Chọn một mục bên dưới để mở giao diện tương tác.",
+    "Current Team":"Đội hình hiện tại","Team Slots":"Vị trí đội hình",
+    "Select a character":"Chọn nhân vật","Select an armament":"Chọn vũ khí",
+    "No character selected":"Chưa chọn nhân vật","No armament equipped":"Chưa trang bị vũ khí",
+    "Daily Reward":"Quà hằng ngày","Vote Reward":"Quà bình chọn",
+    "Expedition Dispatched!":"Đã cử đội thám hiểm!","Claim Rewards":"Nhận phần thưởng",
+    "Not enough Coins.":"Không đủ Xu.","Purchase successful!":"Mua thành công!",
+    "Settings":"Cài đặt","Enabled":"Đã bật","Disabled":"Đã tắt",
+    "On":"Bật","Off":"Tắt","Yes":"Có","No":"Không",
+})
+PHRASES["ja"].update({
+    "Language Settings":"言語設定","Current language":"現在の言語",
+    "Select a language from the menu below.":"下のメニューから言語を選択してください。",
+    "Choose the language used by ASTRIX for your account. Your choice is saved and only affects you.":"ASTRIXで使用する言語を選択してください。設定は保存され、あなたにのみ適用されます。",
+    "Only the person who opened this menu can change its language.":"このメニューを開いたユーザーのみ言語を変更できます。",
+    "Your Museum is already active!":"ミュージアムはすでに有効です！",
+    "No active expedition!":"進行中の遠征はありません！",
+    "Your expedition team is already digging!":"遠征チームはすでに発掘中です！",
+    "You need to own this pass before toggling it.":"切り替えるにはこのパスを所持している必要があります。",
+    "You don't own this item yet.":"このアイテムはまだ所持していません。",
+    "No entries found.":"項目が見つかりません。","No results found.":"結果が見つかりません。",
+    "Current Team":"現在のチーム","Team Slots":"チーム枠","Select a character":"キャラクターを選択",
+    "Select an armament":"装備を選択","Daily Reward":"デイリー報酬","Vote Reward":"投票報酬",
+    "Expedition Dispatched!":"遠征に出発しました！","Claim Rewards":"報酬を受け取る",
+    "Not enough Coins.":"コインが不足しています。","Purchase successful!":"購入しました！",
+    "Settings":"設定","Enabled":"有効","Disabled":"無効","On":"オン","Off":"オフ","Yes":"はい","No":"いいえ",
+})
+PHRASES["zh-CN"].update({
+    "Language Settings":"语言设置","Current language":"当前语言",
+    "Select a language from the menu below.":"请从下方菜单选择语言。",
+    "Choose the language used by ASTRIX for your account. Your choice is saved and only affects you.":"选择 ASTRIX 在你的账户中使用的语言。设置将自动保存，且仅影响你本人。",
+    "Only the person who opened this menu can change its language.":"只有打开此菜单的用户才能更改语言。",
+    "Your Museum is already active!":"你的博物馆已经启用！","No active expedition!":"当前没有进行中的远征！",
+    "Your expedition team is already digging!":"你的远征队伍已经开始挖掘！",
+    "You need to own this pass before toggling it.":"拥有此通行证后才能切换状态。",
+    "You don't own this item yet.":"你尚未拥有此物品。","No entries found.":"没有找到条目。",
+    "No results found.":"没有找到结果。","Current Team":"当前队伍","Team Slots":"队伍位置",
+    "Select a character":"选择角色","Select an armament":"选择武装","Daily Reward":"每日奖励",
+    "Vote Reward":"投票奖励","Expedition Dispatched!":"远征队伍已出发！","Claim Rewards":"领取奖励",
+    "Not enough Coins.":"金币不足。","Purchase successful!":"购买成功！",
+    "Settings":"设置","Enabled":"已启用","Disabled":"已停用","On":"开启","Off":"关闭","Yes":"是","No":"否",
+})
+PHRASES["hi"].update({
+    "Language Settings":"भाषा सेटिंग","Current language":"वर्तमान भाषा",
+    "Select a language from the menu below.":"नीचे दिए गए मेनू से भाषा चुनें।",
+    "Choose the language used by ASTRIX for your account. Your choice is saved and only affects you.":"अपने खाते के लिए ASTRIX की भाषा चुनें। आपकी पसंद सेव होगी और केवल आप पर लागू होगी।",
+    "Only the person who opened this menu can change its language.":"केवल इस मेनू को खोलने वाला व्यक्ति भाषा बदल सकता है।",
+    "Your Museum is already active!":"आपका संग्रहालय पहले से सक्रिय है!","No active expedition!":"कोई सक्रिय अभियान नहीं है!",
+    "Your expedition team is already digging!":"आपकी अभियान टीम पहले से खुदाई कर रही है!",
+    "You need to own this pass before toggling it.":"इसे चालू या बंद करने से पहले यह पास आपके पास होना चाहिए।",
+    "You don't own this item yet.":"यह वस्तु अभी आपके पास नहीं है।","No entries found.":"कोई प्रविष्टि नहीं मिली।",
+    "No results found.":"कोई परिणाम नहीं मिला।","Current Team":"वर्तमान टीम","Team Slots":"टीम स्लॉट",
+    "Select a character":"पात्र चुनें","Select an armament":"हथियार चुनें","Daily Reward":"दैनिक इनाम",
+    "Vote Reward":"वोट इनाम","Expedition Dispatched!":"अभियान रवाना हो गया!","Claim Rewards":"इनाम प्राप्त करें",
+    "Not enough Coins.":"पर्याप्त सिक्के नहीं हैं।","Purchase successful!":"खरीद सफल रही!",
+    "Settings":"सेटिंग","Enabled":"चालू","Disabled":"बंद","On":"चालू","Off":"बंद","Yes":"हाँ","No":"नहीं",
+})
+
+
 def normalize_language(language: str | None) -> str:
     value = str(language or "en").strip()
     aliases = {
