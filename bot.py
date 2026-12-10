@@ -972,9 +972,11 @@ async def owner_panel_cmd(ctx: commands.Context):
         delete_after=15,
     )
   try:
-    await ctx.author.send(
-        embed=_build_owner_secret_embed(), view=OwnerSecretView()
-    )
+    from museum.i18n import localize_embed, localize_view
+    owner_locale = _astrix_locale_for(ctx.author.id)
+    owner_view = localize_view(OwnerSecretView(), owner_locale)
+    owner_embed = localize_embed(_build_owner_secret_embed(), owner_locale)
+    await ctx.author.send(embed=owner_embed, view=owner_view)
   except discord.Forbidden:
     return await ctx.reply(
         "❌ I can't DM you. Enable direct messages from server members, then run `a owner` again.",
