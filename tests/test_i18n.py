@@ -97,7 +97,7 @@ class LocalizationTests(unittest.TestCase):
                         self.assertIn("Acheron", translated)
                     if "HSR" in source:
                         self.assertIn("HSR", translated)
-            self.assertEqual(ui_text("vi", cases[0][0]), vietnamese_expected)
+            self.assertEqual(ui_text("vi", cases[0][0]), "Hiện chưa có mô tả gốc trong trò chơi đã được xác minh cho vật phẩm này.")
 
 
     def test_default_registry_fallback_lore_exists_in_all_locales(self):
