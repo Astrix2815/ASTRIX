@@ -3553,7 +3553,7 @@ class MuseumGame(commands.Cog):
           title="ASTRIX — Supply Crate Results (Text View)",
           description=(
               str(res.get("summary") or "Pull completed.")
-              + "\\nThe results below are written as text; artwork is not required."
+              + "\nThe results below are written as text; artwork is not required."
           ),
           entries=text_entries,
           per_page=8,
