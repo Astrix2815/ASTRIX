@@ -118,7 +118,7 @@ class AstrixContext(commands.Context):
   async def send(self, content=None, **kwargs):
     language = "en"
     try:
-      cog = self.cog
+      cog = self.cog or self.bot.get_cog("MuseumGame")
       if cog is not None and hasattr(cog, "_load_saves"):
         data = cog._load_saves()
         player = cog._get_player(str(self.author.id), data)
