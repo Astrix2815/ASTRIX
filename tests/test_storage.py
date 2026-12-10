@@ -276,6 +276,7 @@ class _FakeResp:
 
 class _FakeSession:
   calls: list = []
+  put_calls: list = []
   responses: list = []
 
   def __init__(self, *a, **kw):
@@ -289,6 +290,10 @@ class _FakeSession:
 
   def get(self, url, headers=None, **kw):
     type(self).calls.append((url, dict(headers or {})))
+    return type(self).responses.pop(0)
+
+  def put(self, url, headers=None, json=None, **kw):
+    type(self).put_calls.append((url, dict(headers or {}), json))
     return type(self).responses.pop(0)
 
 
@@ -305,7 +310,7 @@ class GithubPullFallbackTests(unittest.TestCase):
     fake.ClientSession = _FakeSession
     fake.ClientTimeout = lambda **kw: None
     storage.aiohttp = fake
-    _FakeSession.calls, _FakeSession.responses = [], []
+    _FakeSession.calls, _FakeSession.put_calls, _FakeSession.responses = [], [], []
     self.payload = {str(i): {"coins": i} for i in range(1, 4)}
 
   def tearDown(self):
@@ -347,6 +352,24 @@ class GithubPullFallbackTests(unittest.TestCase):
     self.assertIsNone(asyncio.run(self.st.pull_from_github()))
     self.assertTrue(self.st.last_pull_failed)
     self.assertFalse(os.path.exists(self.path))
+
+
+  def test_empty_private_repo_is_seeded_from_local_save(self):
+    with open(self.path, "w", encoding="utf-8") as f:
+      json.dump(self.payload, f)
+    self.st.github_remote_missing = True
+    _FakeSession.responses = [
+        _FakeResp(200, {"private": True, "default_branch": "main"}),
+        _FakeResp(404, text="Not Found"),
+        _FakeResp(201, {"content": {"sha": "created"}}),
+    ]
+    self.assertTrue(asyncio.run(self.st.seed_github_backup_from_local()))
+    self.assertEqual(len(_FakeSession.put_calls), 1)
+    payload = _FakeSession.put_calls[0][2]
+    self.assertNotIn("branch", payload)
+    decoded = json.loads(__import__("base64").b64decode(payload["content"]).decode())
+    self.assertEqual(set(decoded), set(self.payload))
+    self.assertFalse(self.st.github_remote_missing)
 
   def test_empty_remote_file_is_not_a_failure(self):
     _FakeSession.responses = [
