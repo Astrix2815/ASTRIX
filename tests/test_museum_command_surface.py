@@ -49,6 +49,23 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         )
         self.assertIn("asyncio.to_thread(guide.build_payload)", picker)
 
+    def test_build_synergy_renderer_has_every_referenced_ui_color(self):
+        ui = (ROOT / "museum" / "stitch_ui.py").read_text(encoding="utf-8")
+        renderer = (ROOT / "museum" / "stitch_renderers.py").read_text(encoding="utf-8")
+        import re
+        defined = set(re.findall(r"^([A-Z][A-Z0-9_]*)\s*=", ui, re.MULTILINE))
+        used = set(re.findall(r"\bui\.([A-Z][A-Z0-9_]*)", renderer))
+        self.assertFalse(used - defined, f"Missing Stitch UI colors: {sorted(used - defined)}")
+
+    def test_hub_recovers_when_original_menu_message_is_not_found(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        hub = source.split("class MuseumHubView", 1)[1].split(
+            "def build_home_embed", 1
+        )[0]
+        self.assertIn("except discord.NotFound:", hub)
+        self.assertIn("await interaction.followup.send(**payload)", hub)
+        self.assertIn("if source_message is None:", hub)
+
     def test_external_build_lookup_commands_are_not_registered(self):
         sources = {
             "bot.py": (ROOT / "bot.py").read_text(encoding="utf-8"),
