@@ -48,28 +48,36 @@ def _saved_locale(cog, user_id):
 
 
 def _view_locale(view) -> str:
-  """Resolve the saved locale for any Museum view or nested interaction handler."""
-  try:
-    direct = getattr(view, "language", None)
-    if direct:
-      return normalize_language(direct)
-    player = getattr(view, "player", None)
-    if isinstance(player, dict) and player.get("language"):
-      return normalize_language(player.get("language"))
-    cog = getattr(view, "cog", None) or getattr(view, "museum", None)
-    uid = (
-        getattr(view, "uid", None)
-        or getattr(view, "user_id", None)
-        or getattr(view, "owner_id", None)
-    )
-    if cog is not None and uid is not None:
-      data = cog._load_saves()
-      player = cog._get_player(str(uid), data)
-      return normalize_language(player.get("language"))
-  except Exception:
-    pass
+  """Resolve the saved locale from a view, modal, or its owning parent view."""
+  candidates = [view]
+  for attr in ("index_view", "picker", "team_view", "inventory_view", "collection_view", "parent_view", "view"):
+    try:
+      nested = getattr(view, attr, None)
+      if nested is not None and nested not in candidates:
+        candidates.append(nested)
+    except Exception:
+      pass
+  for candidate in candidates:
+    try:
+      direct = getattr(candidate, "language", None)
+      if direct:
+        return normalize_language(direct)
+      player = getattr(candidate, "player", None)
+      if isinstance(player, dict) and player.get("language"):
+        return normalize_language(player.get("language"))
+      cog = getattr(candidate, "cog", None) or getattr(candidate, "museum", None)
+      uid = (
+          getattr(candidate, "uid", None)
+          or getattr(candidate, "user_id", None)
+          or getattr(candidate, "owner_id", None)
+      )
+      if cog is not None and uid is not None:
+        data = cog._load_saves()
+        player = cog._get_player(str(uid), data)
+        return normalize_language(player.get("language"))
+    except Exception:
+      continue
   return "en"
-
 
 async def _localized_interaction_send(interaction, language, content=None, **kwargs):
   """Translate ephemeral feedback and all accompanying Discord UI payloads."""
