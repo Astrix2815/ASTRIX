@@ -86,6 +86,15 @@ class MuseumResearchBuffTests(unittest.TestCase):
             for bond in CROSS_GAME_BONDS
         ))
 
+    def test_four_member_same_world_bond_resolves_canonical_kazuha_name(self):
+        active = get_active_cross_game_bonds(
+            ["Raiden Shogun", "Kujou Sara", "Kazuha", "Bennett"]
+        )
+        self.assertIn(
+            "Shogun's Grand Formation",
+            [bond["name"] for bond in active],
+        )
+
     def test_active_multiverse_bonds_gain_archaeology_only_rewards(self):
         bonds = get_active_cross_game_bonds(["Hook", "Klee"])
         bond = next(item for item in bonds if item["name"] == "Tiny Demolition Committee")
