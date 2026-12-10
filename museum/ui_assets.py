@@ -59,7 +59,11 @@ _FONT_FILES = {
     (True, True): "DejaVuSansMono-Bold.ttf",
 }
 _SYSTEM_FONTS = {
+    # Noto CJK must precede bundled DejaVu: DejaVu has no CJK glyphs, and
+    # Pillow does not automatically fall back when a glyph is missing.
     (False, False): (
+        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+        "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
         "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
         "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
@@ -67,6 +71,8 @@ _SYSTEM_FONTS = {
         "C:/Windows/Fonts/arial.ttf",
     ),
     (True, False): (
+        "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
+        "/usr/share/fonts/truetype/noto/NotoSansCJK-Bold.ttc",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
         "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf",
         "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
@@ -92,7 +98,15 @@ def load_font(size: int, bold: bool = False, mono: bool = False):
     system fonts at all, which used to leave Pillow on its tiny bitmap font.
     """
     key = (bool(bold), bool(mono))
-    candidates = [os.path.join(FONT_DIR, _FONT_FILES[key]), *_SYSTEM_FONTS[key]]
+    # For proportional UI text, try the system's full-Unicode Noto CJK font
+    # before bundled DejaVu. DejaVu remains a fallback on developer machines
+    # without Noto installed. Monospace labels remain DejaVu for visual rhythm.
+    system_candidates = list(_SYSTEM_FONTS[key])
+    candidates = (
+        system_candidates + [os.path.join(FONT_DIR, _FONT_FILES[key])]
+        if not mono
+        else [os.path.join(FONT_DIR, _FONT_FILES[key]), *system_candidates]
+    )
     for path in candidates:
         if os.path.isfile(path):
             try:
