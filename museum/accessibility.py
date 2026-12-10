@@ -30,6 +30,7 @@ class AccessibleTextPager(discord.ui.View):
         self.per_page = max(1, min(12, int(per_page)))
         self.empty_message = empty_message
         self.page = 0
+        self.show_details = True
         self._sync_buttons()
 
     @property
@@ -48,13 +49,14 @@ class AccessibleTextPager(discord.ui.View):
     def _sync_buttons(self) -> None:
         self.previous_page.disabled = self.page <= 0
         self.next_page.disabled = self.page >= self.total_pages - 1
+        self.toggle_details.label = "Compact view" if self.show_details else "Show details"
 
     def build_embed(self) -> discord.Embed:
         start = self.page * self.per_page
         chunk = self.entries[start:start + self.per_page]
         embed = discord.Embed(
             title=self.title_text,
-            description=self.description_text,
+            description=(self.description_text if self.show_details else self.description_text[:220].rstrip() + ("..." if len(self.description_text) > 220 else "")),
             color=discord.Color.from_rgb(85, 200, 232),
         )
 
@@ -67,7 +69,9 @@ class AccessibleTextPager(discord.ui.View):
             current: list[str] = []
             current_len = 0
             for raw_line in chunk:
-                line = raw_line if len(raw_line) <= 600 else raw_line[:597] + "..."
+                if not self.show_details:
+                raw_line = raw_line.split(" — ", 1)[0]
+            line = raw_line if len(raw_line) <= 600 else raw_line[:597] + "..."
                 extra = len(line) + (1 if current else 0)
                 if current and current_len + extra > 900:
                     groups.append(current)
@@ -87,7 +91,7 @@ class AccessibleTextPager(discord.ui.View):
             text=(
                 f"Page {self.page + 1} of {self.total_pages} • "
                 f"Showing {shown_start}-{shown_end} of {len(self.entries)} entries • "
-                "Use Previous page and Next page buttons."
+                "Use Previous/Next page and Compact/Show details buttons."
             )
         )
         return embed
@@ -119,6 +123,20 @@ class AccessibleTextPager(discord.ui.View):
         await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
 
+    @discord.ui.button(
+        label="Compact view",
+        style=discord.ButtonStyle.primary,
+        custom_id="astrix_accessible_toggle_details",
+        row=1,
+    )
+    async def toggle_details(
+        self, interaction: discord.Interaction, button: discord.ui.Button
+    ):
+        self.show_details = not self.show_details
+        self._sync_buttons()
+        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+
 def build_accessible_overview_embed(
     *,
     display_name: str,
@@ -127,6 +145,7 @@ def build_accessible_overview_embed(
     shard_key: str = "astral_shards",
     shard_name: str = "Astral Shards",
     daily_quests: list[dict] | None = None,
+    compact: bool = False,
 ) -> discord.Embed:
     completed = player.get("completed") if isinstance(player.get("completed"), list) else []
     fragments = player.get("fragments") if isinstance(player.get("fragments"), dict) else {}
@@ -166,23 +185,24 @@ def build_accessible_overview_embed(
         inline=False,
     )
     team_lines = [f"Slot {i}: {name}" for i, name in enumerate(team[:4], 1) if name]
-    embed.add_field(
-        name="Active Team",
-        value="\n".join(team_lines) if team_lines else "No characters assigned.",
-        inline=False,
-    )
-    embed.add_field(
-        name="Progression",
-        value=(
-            f"Museum Level: {int(player.get('museum_lv', 1) or 1)}\n"
-            f"Excavation Level: {int(player.get('dig_lv', 1) or 1)}\n"
-            f"Daily Streak: {int(player.get('streak', player.get('daily_streak', 0)) or 0)} days\n"
-            f"Equipped Title: {player.get('equipped_title') or 'None'}"
-        ),
-        inline=False,
-    )
-
-    if daily_quests:
+    if not compact:
+        embed.add_field(
+            name="Active Team",
+            value="\n".join(team_lines) if team_lines else "No characters assigned.",
+            inline=False,
+        )
+        embed.add_field(
+            name="Progression",
+            value=(
+                f"Museum Level: {int(player.get('museum_lv', 1) or 1)}\n"
+                f"Excavation Level: {int(player.get('dig_lv', 1) or 1)}\n"
+                f"Daily Streak: {int(player.get('streak', player.get('daily_streak', 0)) or 0)} days\n"
+                f"Equipped Title: {player.get('equipped_title') or 'None'}"
+            ),
+            inline=False,
+        )
+    
+        if daily_quests and not compact:
         quest_lines = []
         for quest in daily_quests:
             qid = str(quest.get("id", ""))
