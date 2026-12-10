@@ -38,7 +38,7 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
   <style>
-    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !imp또는tant; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
     .bg-astral-grid {
       background-image: radial-gradient(rgba(92, 225, 230, 0.08) 1px, transparent 1px);
       background-size: 20px 20px;
@@ -50,19 +50,19 @@
     <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-secondary via-primary to-secondary opacity-80"></div>
 
     <!-- Header -->
-    <header class="flex items-center justify-between gap-6 pb-4 b또는der-b b또는der-outline-subtle">
+    <header class="flex items-center justify-between gap-6 pb-4 border-b border-outline-subtle">
       <div class="flex flex-col gap-1">
         <div class="flex items-center gap-2.5">
           <span class="font-mono text-[11px] uppercase tracking-widest text-secondary">ASTRIX // 활성 팀</span>
-          <span class="px-2 py-0.5 rounded bg-primary-dim b또는der b또는der-primary/30 text-primary font-mono text-[11px] font-semibold">슬롯 1 편집 중</span>
-          <span class="px-2 py-0.5 rounded bg-status-ok/15 b또는der b또는der-status-ok/30 text-status-ok font-mono text-[11px] font-semibold">4 / 4 활성화</span>
+          <span class="px-2 py-0.5 rounded bg-primary-dim border border-primary/30 text-primary font-mono text-[11px] font-semibold">슬롯 1 편집 중</span>
+          <span class="px-2 py-0.5 rounded bg-status-ok/15 border border-status-ok/30 text-status-ok font-mono text-[11px] font-semibold">4 / 4 활성화</span>
         </div>
         <h1 class="font-display text-3xl font-bold tracking-tight text-on-surface">Silver의 활성 팀</h1>
         <p class="text-xs text-on-muted">슬롯, 캐릭터 및 무기 편성 미리보기 • <span class="font-mono text-on-surface">팀 편성 명령어 &lt;1-4&gt; &lt;캐릭터 이름&gt;</span></p>
       </div>
 
       <div class="flex items-center gap-3 shrink-0">
-        <div class="bg-surface-card b또는der b또는der-outline rounded-xl px-4 py-2.5 text-right">
+        <div class="bg-surface-card border border-outline rounded-xl px-4 py-2.5 text-right">
           <div class="font-mono text-[10px] text-on-muted uppercase">총 시너지</div>
           <div class="font-display text-2xl font-bold text-secondary tabular-nums">×1.60</div>
         </div>
@@ -72,13 +72,13 @@
     <!-- 4-Slot Team Lineup + 무기s (Empty 일러스트 Frames + Sample Stats) -->
     <section class="grid grid-cols-4 gap-3.5 py-5">
       <!-- Slot 1 (Selected) -->
-      <div class="bg-surface-low b또는der-2 b또는der-primary/70 rounded-2xl p-3 flex flex-col gap-2.5">
+      <div class="bg-surface-low border-2 border-primary/70 rounded-2xl p-3 flex flex-col gap-2.5">
         <div class="flex items-center justify-between">
           <span class="font-mono text-[10px] font-bold text-primary">슬롯 01 • 선택됨</span>
           <span class="font-mono text-[10px] font-semibold text-rarity-mythic">레벨 999</span>
         </div>
         <!-- Empty Character 일러스트 -->
-        <div class="h-28 rounded-xl bg-surface-slot b또는der b또는der-dashed b또는der-rarity-mythic/50 flex flex-col items-center justify-center relative">
+        <div class="h-28 rounded-xl bg-surface-slot border border-dashed border-rarity-mythic/50 flex flex-col items-center justify-center relative">
           <span class="material-symbols-outlined text-on-subtle/60 text-2xl">person_outline</span>
           <span class="font-mono text-[10px] text-on-subtle mt-1">캐릭터 일러스트</span>
         </div>
@@ -90,8 +90,8 @@
           <div class="font-mono text-[11px] text-on-muted tabular-nums mt-0.5">+10% 코인 • +10% 행운</div>
         </div>
         <!-- 무기 Sub-Slot -->
-        <div class="mt-auto pt-2.5 b또는der-t b또는der-outline-subtle flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-lg bg-surface-slot b또는der b또는der-dashed b또는der-outline flex items-center justify-center shrink-0">
+        <div class="mt-auto pt-2.5 border-t border-outline-subtle flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-lg bg-surface-slot border border-dashed border-outline flex items-center justify-center shrink-0">
             <span class="material-symbols-outlined text-on-subtle text-base">swords</span>
           </div>
           <div class="min-w-0">
@@ -102,12 +102,12 @@
       </div>
 
       <!-- Slot 2 -->
-      <div class="bg-surface-low b또는der b또는der-outline rounded-2xl p-3 flex flex-col gap-2.5">
+      <div class="bg-surface-low border border-outline rounded-2xl p-3 flex flex-col gap-2.5">
         <div class="flex items-center justify-between">
           <span class="font-mono text-[10px] font-semibold text-on-subtle">슬롯 02 • 활성</span>
           <span class="font-mono text-[10px] font-semibold text-on-muted">레벨 80</span>
         </div>
-        <div class="h-28 rounded-xl bg-surface-slot b또는der b또는der-dashed b또는der-rarity-legendary/40 flex flex-col items-center justify-center relative">
+        <div class="h-28 rounded-xl bg-surface-slot border border-dashed border-rarity-legendary/40 flex flex-col items-center justify-center relative">
           <span class="material-symbols-outlined text-on-subtle/60 text-2xl">person_outline</span>
           <span class="font-mono text-[10px] text-on-subtle mt-1">캐릭터 일러스트</span>
         </div>
@@ -118,8 +118,8 @@
           </div>
           <div class="font-mono text-[11px] text-on-muted tabular-nums mt-0.5">+10% 코인 • +10% 행운</div>
         </div>
-        <div class="mt-auto pt-2.5 b또는der-t b또는der-outline-subtle flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-lg bg-surface-slot b또는der b또는der-dashed b또는der-outline flex items-center justify-center shrink-0">
+        <div class="mt-auto pt-2.5 border-t border-outline-subtle flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-lg bg-surface-slot border border-dashed border-outline flex items-center justify-center shrink-0">
             <span class="material-symbols-outlined text-on-subtle text-base">swords</span>
           </div>
           <div class="min-w-0">
@@ -130,12 +130,12 @@
       </div>
 
       <!-- Slot 3 -->
-      <div class="bg-surface-low b또는der b또는der-outline rounded-2xl p-3 flex flex-col gap-2.5">
+      <div class="bg-surface-low border border-outline rounded-2xl p-3 flex flex-col gap-2.5">
         <div class="flex items-center justify-between">
           <span class="font-mono text-[10px] font-semibold text-on-subtle">슬롯 03 • 활성</span>
           <span class="font-mono text-[10px] font-semibold text-on-muted">레벨 80</span>
         </div>
-        <div class="h-28 rounded-xl bg-surface-slot b또는der b또는der-dashed b또는der-rarity-epic/40 flex flex-col items-center justify-center relative">
+        <div class="h-28 rounded-xl bg-surface-slot border border-dashed border-rarity-epic/40 flex flex-col items-center justify-center relative">
           <span class="material-symbols-outlined text-on-subtle/60 text-2xl">person_outline</span>
           <span class="font-mono text-[10px] text-on-subtle mt-1">캐릭터 일러스트</span>
         </div>
@@ -146,8 +146,8 @@
           </div>
           <div class="font-mono text-[11px] text-on-muted tabular-nums mt-0.5">+10% 코인 • +10% 행운</div>
         </div>
-        <div class="mt-auto pt-2.5 b또는der-t b또는der-outline-subtle flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-lg bg-surface-slot b또는der b또는der-dashed b또는der-outline flex items-center justify-center shrink-0">
+        <div class="mt-auto pt-2.5 border-t border-outline-subtle flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-lg bg-surface-slot border border-dashed border-outline flex items-center justify-center shrink-0">
             <span class="material-symbols-outlined text-on-subtle text-base">swords</span>
           </div>
           <div class="min-w-0">
@@ -158,12 +158,12 @@
       </div>
 
       <!-- Slot 4 -->
-      <div class="bg-surface-low b또는der b또는der-outline rounded-2xl p-3 flex flex-col gap-2.5">
+      <div class="bg-surface-low border border-outline rounded-2xl p-3 flex flex-col gap-2.5">
         <div class="flex items-center justify-between">
           <span class="font-mono text-[10px] font-semibold text-on-subtle">슬롯 04 • 활성</span>
           <span class="font-mono text-[10px] font-semibold text-on-muted">레벨 80</span>
         </div>
-        <div class="h-28 rounded-xl bg-surface-slot b또는der b또는der-dashed b또는der-rarity-mythic/40 flex flex-col items-center justify-center relative">
+        <div class="h-28 rounded-xl bg-surface-slot border border-dashed border-rarity-mythic/40 flex flex-col items-center justify-center relative">
           <span class="material-symbols-outlined text-on-subtle/60 text-2xl">person_outline</span>
           <span class="font-mono text-[10px] text-on-subtle mt-1">캐릭터 일러스트</span>
         </div>
@@ -174,8 +174,8 @@
           </div>
           <div class="font-mono text-[11px] text-on-muted tabular-nums mt-0.5">+25% 코인 • +0.10× 시너지</div>
         </div>
-        <div class="mt-auto pt-2.5 b또는der-t b또는der-outline-subtle flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-lg bg-surface-slot b또는der b또는der-dashed b또는der-outline flex items-center justify-center shrink-0">
+        <div class="mt-auto pt-2.5 border-t border-outline-subtle flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-lg bg-surface-slot border border-dashed border-outline flex items-center justify-center shrink-0">
             <span class="material-symbols-outlined text-on-subtle text-base">swords</span>
           </div>
           <div class="min-w-0">
@@ -187,29 +187,29 @@
     </section>
 
     <!-- Bottom: Total Team Buffs -->
-    <footer class="bg-surface-low b또는der b또는der-outline-subtle rounded-2xl p-3.5 grid grid-cols-4 gap-3">
-      <div class="bg-surface-card b또는der b또는der-outline rounded-xl px-3.5 py-2.5 flex items-center justify-between">
+    <footer class="bg-surface-low border border-outline-subtle rounded-2xl p-3.5 grid grid-cols-4 gap-3">
+      <div class="bg-surface-card border border-outline rounded-xl px-3.5 py-2.5 flex items-center justify-between">
         <div>
           <div class="font-mono text-[10px] text-on-muted uppercase">코인 버프</div>
           <div class="font-mono text-lg font-bold text-primary tabular-nums">+55.0%</div>
         </div>
         <span class="material-symbols-outlined text-primary/80 text-2xl">monetization_on</span>
       </div>
-      <div class="bg-surface-card b또는der b또는der-outline rounded-xl px-3.5 py-2.5 flex items-center justify-between">
+      <div class="bg-surface-card border border-outline rounded-xl px-3.5 py-2.5 flex items-center justify-between">
         <div>
           <div class="font-mono text-[10px] text-on-muted uppercase">드롭 행운</div>
           <div class="font-mono text-lg font-bold text-status-ok tabular-nums">+30.0%</div>
         </div>
         <span class="material-symbols-outlined text-status-ok/80 text-2xl">auto_awesome</span>
       </div>
-      <div class="bg-surface-card b또는der b또는der-outline rounded-xl px-3.5 py-2.5 flex items-center justify-between">
+      <div class="bg-surface-card border border-outline rounded-xl px-3.5 py-2.5 flex items-center justify-between">
         <div>
           <div class="font-mono text-[10px] text-on-muted uppercase">팀 시너지</div>
           <div class="font-mono text-lg font-bold text-secondary tabular-nums">+0.10×</div>
         </div>
         <span class="material-symbols-outlined text-secondary/80 text-2xl">hub</span>
       </div>
-      <div class="bg-surface-card b또는der b또는der-outline rounded-xl px-3.5 py-2.5 flex items-center justify-between">
+      <div class="bg-surface-card border border-outline rounded-xl px-3.5 py-2.5 flex items-center justify-between">
         <div>
           <div class="font-mono text-[10px] text-on-muted uppercase">추가 드롭</div>
           <div class="font-mono text-lg font-bold text-on-surface tabular-nums">+0</div>
