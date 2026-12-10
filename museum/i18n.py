@@ -9282,20 +9282,39 @@ def localize_embed(embed, language: str | None):
         source = copy.deepcopy(embed)
     localized = copy.deepcopy(source)
     locale = normalize_language(language)
+
+    def _localize_embed_copy(value):
+        if not isinstance(value, str) or not value or locale == "en":
+            return value
+        exact = ui_text(locale, value)
+        if exact != value:
+            return exact
+        # Translate registered descriptions after command syntax, preserving
+        # player names, game names, item names and raw command tokens.
+        rendered = []
+        for line in value.splitlines():
+            stripped = line.lstrip()
+            if " — " in line and "`" in stripped[:4]:
+                command, description = line.rsplit(" — ", 1)
+                rendered.append(command + " — " + ui_text(locale, description))
+            else:
+                rendered.append(ui_text(locale, line))
+        return "\\n".join(rendered) if len(rendered) > 1 else (rendered[0] if rendered else value)
+
     if locale != "en":
         for attr in ("title", "description"):
             value = getattr(localized, attr, None)
             if value:
-                setattr(localized, attr, ui_text(locale, value))
+                setattr(localized, attr, _localize_embed_copy(value))
         for field in getattr(localized, "_fields", []):
-            field["name"] = ui_text(locale, field.get("name", ""))
-            field["value"] = ui_text(locale, field.get("value", ""))
+            field["name"] = _localize_embed_copy(field.get("name", ""))
+            field["value"] = _localize_embed_copy(field.get("value", ""))
         footer = getattr(localized, "_footer", {})
         if footer.get("text"):
-            footer["text"] = ui_text(locale, footer["text"])
+            footer["text"] = _localize_embed_copy(footer["text"])
         author = getattr(localized, "_author", {})
         if author.get("name"):
-            author["name"] = ui_text(locale, author["name"])
+            author["name"] = _localize_embed_copy(author["name"])
     # Retain the clone alongside its source to prevent Python id reuse while
     # this bounded cache entry is alive.
     _EMBED_SOURCE_CACHE[id(localized)] = (localized, source)
