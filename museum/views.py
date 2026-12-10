@@ -1261,20 +1261,22 @@ class PullBannerView(discord.ui.View):
       self.add_item(b)
 
   def _build_index_detail_file(self, item: dict) -> discord.File:
-    """Render a large character artwork with its full-width description below."""
-    width, height = 1200, 1040
+    """Render artwork with a comfortably readable, full-width description."""
+    width, height = 1200, 1200
     background = tuple(getattr(_ui, "SURFACE", (18, 22, 34)))
     panel = tuple(getattr(_ui, "SURFACE_CARD", (28, 34, 48)))
     accent = tuple(getattr(_ui, "PRIMARY", (120, 100, 220)))
     canvas = Image.new("RGB", (width, height), background)
     draw = ImageDraw.Draw(canvas)
 
-    def font(size: int, bold: bool = False):
-      # Bundled fonts, resolved from the repo root (not the working directory).
+    def font(size: int, bold: bool = False, sample: str = ""):
+      # Select Noto CJK for Japanese/Chinese/Korean text; keep Latin on the
+      # same clean sans-serif family used elsewhere in ASTRIX.
+      if sample and hasattr(_ui, "font_for_text"):
+        return _ui.font_for_text(sample, int(size), bold, False)
       return _ui.load_font(int(size), bold)
 
-    # Large artwork occupies most of the panel.
-    art_box = (28, 28, width - 28, 700)
+    art_box = (28, 28, width - 28, 660)
     draw.rounded_rectangle(art_box, radius=22, fill=panel, outline=accent, width=3)
     art_item = dict(item)
     art_name = str(art_item.get("name") or "").strip()
@@ -1296,46 +1298,69 @@ class PullBannerView(discord.ui.View):
     art = _open_entry_art(art_item)
     if art is not None:
       try:
-        fitted = ImageOps.contain(art.convert("RGB"), (art_box[2]-art_box[0]-28, art_box[3]-art_box[1]-28))
+        fitted = ImageOps.contain(
+            art.convert("RGB"),
+            (art_box[2] - art_box[0] - 28, art_box[3] - art_box[1] - 28),
+        )
         x = (width - fitted.width) // 2
-        y = art_box[1] + ((art_box[3]-art_box[1])-fitted.height) // 2
+        y = art_box[1] + ((art_box[3] - art_box[1]) - fitted.height) // 2
         canvas.paste(fitted, (x, y))
       except Exception:
         art = None
     if art is None:
       label = "ARTWORK UNAVAILABLE"
-      box = draw.textbbox((0, 0), label, font=font(30))
-      draw.text(((width-(box[2]-box[0]))//2, 340), label, font=font(30), fill=(150, 155, 170))
+      label_font = font(30, sample=label)
+      box = draw.textbbox((0, 0), label, font=label_font)
+      draw.text(((width - (box[2] - box[0])) // 2, 320), label,
+                font=label_font, fill=(150, 155, 170))
 
-    # Full-width information block directly beneath the artwork.
-    draw.rounded_rectangle((28, 722, width-28, height-28), radius=22, fill=panel, outline=accent, width=2)
+    # Give the text panel almost half the image height. This remains legible
+    # after Discord scales the attachment down in the message preview.
+    draw.rounded_rectangle((28, 680, width - 28, height - 28), radius=22,
+                           fill=panel, outline=accent, width=2)
     name = str(item.get("name") or "Unknown")
     rarity = str(item.get("rarity") or "Common")
     section = self._format_section_label(item.get("section"))
     game = str(item.get("game") or "HSR")
-    draw.text((62, 752), name[:58], font=font(38), fill=(245, 246, 250))
-    draw.text((64, 808), f"{game}  •  {rarity}  •  {section}", font=font(21), fill=accent)
+    name_font = font(42, True, name)
+    draw.text((62, 706), name[:58], font=name_font, fill=(245, 246, 250))
+    meta = f"{game}  •  {rarity}  •  {section}"
+    draw.text((64, 770), meta, font=font(25, True, meta), fill=accent)
 
-    lore = str(item.get("lore") or item.get("subtitle") or "No additional description available.").strip()
+    lore = str(item.get("lore") or item.get("subtitle") or
+               "No additional description available.").strip()
     max_width = width - 128
-    lines, current = [], ""
-    body_font = font(22)
-    for word in lore.split():
-      candidate = f"{current} {word}".strip()
-      if draw.textbbox((0, 0), candidate, font=body_font)[2] <= max_width:
+    body_font = font(30, sample=lore)
+    lines: list[str] = []
+    current = ""
+
+    def fits(value: str) -> bool:
+      return draw.textbbox((0, 0), value, font=body_font)[2] <= max_width
+
+    # Word wrapping for Latin text, character wrapping for CJK/no-space text.
+    tokens = list(lore) if any("\u3000" <= ch <= "\u9fff" or
+                               "\u3040" <= ch <= "\u30ff" for ch in lore) else lore.split()
+    for token in tokens:
+      candidate = current + token if tokens and isinstance(tokens[0], str) and len(tokens[0]) == 1 and any(
+          "\u3000" <= ch <= "\u9fff" or "\u3040" <= ch <= "\u30ff" for ch in lore
+      ) else f"{current} {token}".strip()
+      if fits(candidate):
         current = candidate
       else:
         if current:
           lines.append(current)
-        current = word
-      if len(lines) >= 5:
+        current = token
+      if len(lines) >= 9:
         break
-    if current and len(lines) < 6:
+    if current and len(lines) < 10:
       lines.append(current)
-    if len(lines) >= 6 and len(" ".join(lines)) < len(lore):
+    if len(lines) >= 10 or (lines and len(" ".join(lines)) < len(lore)):
+      lines = lines[:10]
       lines[-1] = lines[-1].rstrip(" .") + "…"
-    for index, line in enumerate(lines[:6]):
-      draw.text((64, 856 + index*27), line, font=body_font, fill=(220, 224, 235))
+
+    for index, line in enumerate(lines[:10]):
+      draw.text((64, 820 + index * 34), line,
+                font=body_font, fill=(220, 224, 235))
 
     buffer = io.BytesIO()
     canvas.save(buffer, format="PNG", optimize=True)
