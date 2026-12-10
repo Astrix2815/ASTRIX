@@ -104,6 +104,7 @@ class StitchRendererTests(unittest.TestCase):
             "ja": "アーカイブ索引",
             "zh-CN": "档案索引",
             "hi": "अभिलेख सूची",
+            "ko": "기록관 색인",
         }
         for locale, translated in expected.items():
             R._TEXT_LOG = []
