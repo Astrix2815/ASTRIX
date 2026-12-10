@@ -330,6 +330,23 @@ for _locale, _entries in _HELP_LABELS.items():
     PHRASES.setdefault(_locale, {}).update(_entries)
 
 # Shared status, settings and Help Center feedback copy.
+# Remaining search and selection prompts shared by the Build and Bond archives.
+PHRASES["vi"].update({
+    "Select a character to open its Build Guide...":"Chọn nhân vật để mở hướng dẫn Build...",
+    "Enter a character name, e.g. Kafka or Jean":"Nhập tên nhân vật, ví dụ Kafka hoặc Jean",
+})
+PHRASES["ja"].update({
+    "Select a character to open its Build Guide...":"キャラクターを選択してビルドガイドを開く...",
+    "Enter a character name, e.g. Kafka or Jean":"キャラクター名を入力（例：Kafka、Jean）",
+})
+PHRASES["zh-CN"].update({
+    "Select a character to open its Build Guide...":"选择角色以打开配装指南...",
+    "Enter a character name, e.g. Kafka or Jean":"输入角色名称，例如 Kafka 或 Jean",
+})
+PHRASES["hi"].update({
+    "Select a character to open its Build Guide...":"Build गाइड खोलने के लिए पात्र चुनें...",
+    "Enter a character name, e.g. Kafka or Jean":"पात्र का नाम दर्ज करें, जैसे Kafka या Jean",
+})
 # Small structural labels that appear inside dynamic Build archive summaries.
 PHRASES["vi"].update({"BUILD ARCHIVE":"KHO BUILD","CHARACTERS FOUND":"NHÂN VẬT ĐƯỢC TÌM THẤY","PAGE":"TRANG"})
 PHRASES["ja"].update({"BUILD ARCHIVE":"ビルドアーカイブ","CHARACTERS FOUND":"キャラクターが見つかりました","PAGE":"ページ"})
