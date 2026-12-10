@@ -2178,16 +2178,10 @@ def build_stem_candidates(raw_name: str, slug: str) -> list[str]:
 
 
 def _candidate_games(info: dict | None) -> list[str]:
-  game = (
-      (info.get("game") or "hsr").strip().lower()
-      if isinstance(info, dict)
-      else "hsr"
-  )
-  ordered: list[str] = []
-  for g in (game, "hsr", "gi", "wuwa", "zzz", "ae"):
-    if g and g not in ordered:
-      ordered.append(g)
-  return ordered
+  """Only search the explicitly requested game; cross-game artwork is never a fallback."""
+  raw_game = info.get("game") if isinstance(info, dict) else None
+  game = str(raw_game or "HSR").strip().upper()
+  return [game] if game in SUPPORTED_GAMES else []
 
 
 def _character_art_slug_candidates(name: str) -> list[str]:
@@ -2232,10 +2226,8 @@ def _character_art_slug_candidates(name: str) -> list[str]:
 
 def find_local_character_art(name: str, info: dict | None = None) -> str | None:
   """Resolve character art through one shared, case-insensitive asset index."""
-  loc_img = info.get("local_image") if isinstance(info, dict) else None
-  if loc_img and os.path.isfile(loc_img):
-    return loc_img
-
+  # Do not trust a cached local_image blindly: old registry entries may point
+  # at legacy root-level Build cards. Resolve through the game/character index.
   candidates = _character_art_slug_candidates(name)
   if not candidates:
     return None
@@ -2247,7 +2239,7 @@ def find_local_character_art(name: str, info: dict | None = None) -> str | None:
   for game in games_to_try:
     game_key = game.upper()
     for candidate in candidates:
-      for index_key in (f"{game_key}:character", game_key):
+      for index_key in (f"{game_key}:character",):
         found = img_map.get((index_key, candidate))
         if found and os.path.isfile(found):
           return found
@@ -2436,7 +2428,9 @@ def build_image_index() -> dict[tuple[str, str], str]:
       rel_parts = [] if rel == "." else rel.split(os.sep)
       if legacy_game:
         game_code = legacy_game
-        sub_folder = rel_parts[0].lower() if rel_parts else "character"
+        # Legacy <game>/<name>.png files are uploaded Build cards, not Index
+        # character portraits. Character art must live in <game>/character/.
+        sub_folder = rel_parts[0].lower() if rel_parts else "build"
       else:
         game_code = (
             rel_parts[0].upper()
@@ -2528,10 +2522,8 @@ def find_local_image(
 def find_local_artwork(name: str, info: dict | None = None) -> str | None:
   """Resolve local Character, Armament or Curio artwork using its game/category."""
   record = info if isinstance(info, dict) else {}
-  local_path = record.get("local_image")
-  if isinstance(local_path, str) and os.path.isfile(local_path):
-    return local_path
-
+  # Resolve from the requested game's category index instead of trusting
+  # legacy local_image pointers, which may reference Build uploads.
   section = normalize_section(str(record.get("section") or "Characters"))
   game = str(record.get("game") or "HSR").strip().upper() or "HSR"
   if section == "Characters":
