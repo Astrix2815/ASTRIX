@@ -110,6 +110,17 @@ async def _localized_response_edit(interaction, language, **kwargs):
   return await interaction.response.edit_message(**kwargs)
 
 
+async def _localized_message_edit(message, language, **kwargs):
+  locale = normalize_language(language)
+  if kwargs.get("embed") is not None:
+    kwargs["embed"] = localize_embed(kwargs["embed"], locale)
+  if isinstance(kwargs.get("embeds"), (list, tuple)):
+    kwargs["embeds"] = [localize_embed(item, locale) for item in kwargs["embeds"]]
+  if kwargs.get("view") is not None:
+    localize_view(kwargs["view"], locale)
+  return await message.edit(**kwargs)
+
+
 async def _localized_original_edit(interaction, language, **kwargs):
   locale = normalize_language(language)
   if kwargs.get("embed") is not None:
@@ -1095,7 +1106,7 @@ class PullBannerView(discord.ui.View):
     self.cursor = 0
     self._rebuild_controls()
     emb, fls = await asyncio.to_thread(self.build_payload)
-    await interaction.message.edit(embed=emb, attachments=fls, view=self)
+    await _localized_message_edit(interaction.message, _view_locale(self), embed=emb, attachments=fls, view=self)
 
   def _rebuild_controls(self):
     self.clear_items()
@@ -5526,7 +5537,7 @@ class MuseumHubView(discord.ui.View):
       child.disabled = True
     if self.message is not None:
       try:
-        await self.message.edit(view=self)
+        await _localized_message_edit(self.message, _view_locale(self), view=self)
       except Exception:
         pass
 
