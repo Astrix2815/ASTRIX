@@ -435,11 +435,12 @@ def localize_embed(embed, language: str | None):
     """
     if embed is None:
         return embed
-    source = _EMBED_SOURCE_CACHE.get(id(embed))
-    if source is None:
-        source = copy.deepcopy(embed)
-    else:
+    cached = _EMBED_SOURCE_CACHE.get(id(embed))
+    if cached is not None and cached[0] is embed:
+        source = cached[1]
         _EMBED_SOURCE_CACHE.move_to_end(id(embed))
+    else:
+        source = copy.deepcopy(embed)
     localized = copy.deepcopy(source)
     locale = normalize_language(language)
     if locale != "en":
@@ -456,7 +457,9 @@ def localize_embed(embed, language: str | None):
         author = getattr(localized, "_author", {})
         if author.get("name"):
             author["name"] = ui_text(locale, author["name"])
-    _EMBED_SOURCE_CACHE[id(localized)] = source
+    # Retain the clone alongside its source to prevent Python id reuse while
+    # this bounded cache entry is alive.
+    _EMBED_SOURCE_CACHE[id(localized)] = (localized, source)
     _EMBED_SOURCE_CACHE.move_to_end(id(localized))
     while len(_EMBED_SOURCE_CACHE) > _EMBED_SOURCE_CACHE_LIMIT:
         _EMBED_SOURCE_CACHE.popitem(last=False)
