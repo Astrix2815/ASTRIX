@@ -4,7 +4,7 @@ from unittest.mock import patch
 import discord
 
 from museum import abilities, pity
-from museum.accessibility import AccessibleTextPager, build_accessible_overview_embed
+from museum.accessibility import (\n    AccessibleTextPager, build_accessible_overview_embed,\n    build_accessible_overview_content,\n)
 from museum.config import DAILY_QUESTS, PULL_CONFIG
 
 
@@ -38,6 +38,31 @@ class AccessibleOverviewTests(unittest.TestCase):
         self.assertIn("In progress", rendered)
         self.assertIn("color alone", embed.description)
 
+    def test_plain_text_overview_is_linear_and_screen_reader_friendly(self):
+        content = build_accessible_overview_content(
+            display_name="Tester",
+            player={
+                "accessible_mode": True,
+                "coins": 2500,
+                "astral_shards": 7,
+                "completed": ["Acheron"],
+                "fragments": {"Robin": 2},
+                "team": ["Acheron"],
+                "museum_lv": 4,
+                "dig_lv": 2,
+                "streak": 3,
+                "equipped_title": "Astral Curator",
+            },
+            total_entries=100,
+            daily_quests=DAILY_QUESTS,
+        )
+        self.assertIn("Resources.", content)
+        self.assertIn("Coins: 2,500", content)
+        self.assertIn("Collection.", content)
+        self.assertIn("Acheron", content)
+        self.assertIn("Active Team.", content)
+        self.assertLessEqual(len(content), 2000)
+
 
 
 class AccessiblePagerTests(unittest.TestCase):
@@ -63,6 +88,27 @@ class AccessiblePagerTests(unittest.TestCase):
         self.assertIn("Entry 9", second_text)
         self.assertIn("Entry 16", second_text)
         self.assertIn("Page 2 of 3", second_page.footer.text)
+
+    def test_plain_text_pager_exposes_all_pages_without_exceeding_discord_limit(self):
+        entries = [f"Entry {index} — " + ("Readable details. " * 24) for index in range(1, 19)]
+        pager = AccessibleTextPager(
+            requester_id=123,
+            title="Accessible catalogue",
+            description="Long text entries must remain reachable without overflowing a Discord message.",
+            entries=entries,
+            per_page=8,
+        )
+        rendered = []
+        for page in range(pager.total_pages):
+            pager.page = page
+            content = pager.build_content()
+            self.assertLessEqual(len(content), 2000)
+            rendered.append(content)
+        combined = "\\n".join(rendered)
+        for index in range(1, 19):
+            self.assertIn(f"Entry {index}:", combined)
+        labels = {item.label for item in pager.children}
+        self.assertTrue({"First page", "Previous page", "Next page", "Last page"}.issubset(labels))
 
     def test_empty_accessible_list_has_an_explicit_empty_state(self):
         pager = AccessibleTextPager(
