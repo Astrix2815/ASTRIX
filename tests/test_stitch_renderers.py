@@ -9,6 +9,26 @@ from museum.stitch_renderers import (
 
 
 class StitchRendererTests(unittest.TestCase):
+    def test_stylized_discord_display_name_is_normalized_for_all_banners(self):
+        from museum import stitch_renderers as R
+        styled = "𝐀𝐡𝐚 𝐓𝐡𝐞 𝐀𝐞𝐨𝐧"
+        self.assertEqual(R._banner_text(styled), "Aha The Aeon")
+        R._TEXT_LOG = []
+        try:
+            render_profile_dashboard(
+                player={"coins": 0, "astral_shards": 0, "completed": [],
+                        "museum_lv": 1, "team": [], "achievements": []},
+                display_name=styled, avatar_bytes=None, pool={}, total=1,
+                achievement_total=0, shard_key="astral_shards",
+                find_image=lambda name, info: None,
+            )
+            drawn = " ".join(entry[2] for entry in R._TEXT_LOG)
+            self.assertIn("Aha The Aeon", drawn)
+            self.assertNotIn(styled, drawn)
+        finally:
+            R._TEXT_LOG = None
+
+
     def test_index_unlock_and_museum_layouts(self):
         items = [
             {"name": f"Character {i}", "game": "HSR", "rarity": "Epic",
