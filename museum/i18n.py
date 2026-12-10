@@ -19758,8 +19758,8 @@ PHRASES["vi"].update({
 })
 
 
-// Korean localization expansion batch: command center, weapon details, builds,
-// events, account feedback and additional navigation. English source keys stay unchanged.
+# Korean localization expansion batch: command center, weapon details, builds,
+# events, account feedback and additional navigation. English source keys stay unchanged.
 PHRASES["ko"].update({
     "Help & Commands": "도움말 및 명령어",
     "Available Commands": "사용 가능한 명령어",
@@ -19883,8 +19883,8 @@ PHRASES["ko"].update({
 })
 
 
-// Korean localization expansion batch 2: additional weapon taxonomy, detailed
-// combat terminology, collection states, profile, progression and UI feedback.
+# Korean localization expansion batch 2: additional weapon taxonomy, detailed
+# combat terminology, collection states, profile, progression and UI feedback.
 PHRASES["ko"].update({
     "Weapon Category": "무기 카테고리",
     "Weapon Archetype": "무기 유형",
