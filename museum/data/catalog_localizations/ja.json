@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source_language": "en",
   "target_language": "ja",
-  "description_count": 552,
+  "description_count": 565,
   "translations": {
     "A wandering swordswoman who cuts through the silence between worlds, carrying memories that refuse to fade.": "世界の狭間にある静寂を斬り裂き、決して色あせない記憶を胸に旅する剣士。",
     "An elegant Chrysos Heir whose golden threads bind duty, beauty, and the fate of Amphoreus.": "黄金の糸で使命、美しさ、アンフォレウスの運命を結び合わせる、気品ある黄金裔。",
@@ -555,6 +555,19 @@
     "When the Resonator's HP is above 80%, increases ATK by 12%. When the Resonator's HP is below 40%, restores their HP by 5%, for dealing Basic Attack DMG or Heavy Attack DMG. This effect can be triggered 1 time(s) every 8s.": "共鳴者のHPが80%を超えている場合、攻撃力が12%アップする。HPが40%未満の場合、通常攻撃ダメージまたは重撃ダメージを与えるとHPを5%回復する。この効果は8秒に1回発動可能。",
     "When Intro Skill is released, increases ATK by 8%, lasting for 10s.": "変奏スキルを発動すると、攻撃力が10秒間8%アップする。",
     "When Resonance Skill is released, restores Resonance Energy by 8. This effect can be triggered 1 time every 20s.": "共鳴スキルを発動すると、共鳴エネルギーを8回復する。この効果は20秒に1回発動可能。",
-    "When Resonance Skill is released, restores Concerto Energy by 8. This effect can be triggered 1 time every 20s.": "共鳴スキルを発動すると、協奏エネルギーを8回復する。この効果は20秒に1回発動可能。"
+    "When Resonance Skill is released, restores Concerto Energy by 8. This effect can be triggered 1 time every 20s.": "共鳴スキルを発動すると、協奏エネルギーを8回復する。この効果は20秒に1回発動可能。",
+    "Casting Resonance Liberation increases the Resonator's Healing Bonus by 16% for 15s.": "共鳴解放を発動すると、共鳴者の回復効果が15秒間16%アップする。",
+    "Casting the Resonance Skill grants 6 Resonance Energy and increases ATK by 10%, lasting for 16s. This effect can be triggered once every 20s.": "共鳴スキルを発動すると、共鳴エネルギーを6回復し、攻撃力が16秒間10%アップする。この効果は20秒に1回発動可能。",
+    "When hitting a target with Basic Attacks or Heavy Attacks, increases Healing Bonus by 3%, stacking up to 3 time(s). This effect lasts for 8s and can be triggered 1 time(s) every 0.6s.": "通常攻撃または重撃が敵に命中すると、回復効果が3%アップする。最大3スタックまで重ねられ、8秒間持続する。0.6秒に1回発動可能。",
+    "When Intro Skill is released, increases ATK by 15% for 15s.": "変奏スキルを発動すると、攻撃力が15秒間15%アップする。",
+    "Increases Energy Regen by 12.8%. When hitting a target with Basic Attacks, increases Basic Attack DMG Bonus by 3.2%, stacking up to 5 time(s). This effect lasts for 8s and can be triggered 1 time(s) every 0.5s.": "共鳴効率が12.8%アップ。通常攻撃が敵に命中すると、通常攻撃ダメージが3.2%アップする。最大5スタックまで重ねられ、8秒間持続する。0.5秒に1回発動可能。",
+    "When Intro Skill is released, increases ATK by 8% and DEF by 15%, lasting for 15s.": "変奏スキルを発動すると、攻撃力が8%、防御力が15秒間15%アップする。",
+    "Increases ATK by 12%. After dealing Basic Attack DMG, the wielder gains 20% Spectro DMG Bonus for 4s. Each time after the wielder inflicts Tune Strain - Shifting on the target, they gain 20% Basic Attack DMG Amplification and their Basic Attack DMG ignores 10% of the target's DEF for 6s.": "攻撃力が12%アップ。通常攻撃ダメージを与えると、装備者の回折ダメージが4秒間20%アップする。装備者が敵に「調律異常・転換」を付与するたびに、通常攻撃ダメージが6秒間20%増幅し、通常攻撃ダメージが敵の防御力を10%無視する。",
+    "Max HP is increased by 12%. 15s after casting Intro Skill or Basic Attacks, ignores 8% of the target's DEF. If the target has Aero Erosion, DMG taken is amplified by 20%.": "最大HPが12%アップ。変奏スキルまたは通常攻撃を発動してから15秒後、敵の防御力を8%無視する。敵が気動侵蝕状態の場合、受けるダメージが20%増幅する。",
+    "ATK is increased by 12%. Casting Echo Skill within 10s after casting Echo Skill or Basic Attack grants 1 stack of \"Bamboo Cleaver\", which grants 30% Heavy Attack DMG Bonus to the wielder. This effect can be triggered by Echoes of the same name once only, stacking up to 2 times, lasting for 12s. Casting Echo Skill at max stacks does not reset the duration. This effect can be triggered once every 10s and ends early if the wielder is switched off the field. Casting Intro Skill grants 20% Echo Skill DMG Bonus to all Resonators in the team for 30s. Effects of the same name cannot be stacked.": "攻撃力が12%アップ。音骸スキルまたは通常攻撃を発動してから10秒以内に音骸スキルを発動すると、「竹割り」を1スタック獲得し、装備者の重撃ダメージが30%アップする。同名の音骸による発動は1回のみで、最大2スタックまで重ねられ、12秒間持続する。最大スタック時に音骸スキルを発動しても持続時間はリセットされない。この効果は10秒に1回発動可能で、装備者が退場すると早期終了する。変奏スキルを発動すると、チーム内全員の音骸スキルダメージが30秒間20%アップする。同名の効果は重複しない。",
+    "Increases Energy Regen by 12.8%. When Resonance Skill is released, increases ATK by 6%, stacking up to 2 times for 10s.": "共鳴効率が12.8%アップ。共鳴スキルを発動すると、攻撃力が10秒間6%アップする。最大2スタックまで重ねられる。",
+    "Increase All-Attribute DMG Bonus by 12%. When inflicting Tune Repture - Shifting or Fusion Burst, the wielder's Resonance Liberation DMG ignores 32% DEF and 10% Fusion RES on targets for 8s.": "全属性ダメージが12%アップ。「調律崩壊・転換」または「融合爆発」を付与すると、装備者の共鳴解放ダメージが8秒間、敵の防御力を32%、焦熱耐性を10%無視する。",
+    "Dealing DMG to enemies with Negative Statuses increases the wielder's ATK by 4% for 10s. Can trigger 1 time per second, up to 4 stacks.": "負の状態異常が付与された敵にダメージを与えると、装備者の攻撃力が10秒間4%アップする。1秒に1回発動可能で、最大4スタックまで重ねられる。",
+    "Increases ATK by 12%. When the wielder inflicts Fusion Burst Effect or Tune Strain - Shifting on the target, it increases their Resonance Liberation DMG Bonus by 36% for 5s. Under this effect, when Resonators in the team inflict Fusion Burst Effect or Tune Strain - Shifting, their ATK is increased by 24% for 15s. Effects of the same name cannot be stacked.": "攻撃力が12%アップ。装備者が敵に「融合爆発」または「調律異常・転換」を付与すると、共鳴解放ダメージが5秒間36%アップする。この効果中、チーム内の共鳴者が「融合爆発」または「調律異常・転換」を付与すると、その共鳴者の攻撃力が15秒間24%アップする。同名の効果は重複しない。"
   }
 }
