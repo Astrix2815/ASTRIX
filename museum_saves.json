@@ -1443,9 +1443,9 @@
       "afk_radar": true,
       "luck_charm": true,
       "vault_ledger": true,
-      "auto_curate": true,
+      "auto_curate": false,
       "auto_upgrade": true,
-      "auto_equip_best": true,
+      "auto_equip_best": false,
       "celestial_frame": true
     },
     "consumables": {
@@ -1571,7 +1571,8 @@
     "resonance_exp": 0,
     "resonance_bonds": [],
     "accessible_mode": false,
-    "language": "vi"
+    "language": "vi",
+    "automation_defaults_off_v1": true
   },
   "1363471714691977227": {
     "coins": 1500,
@@ -1619,7 +1620,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 5893,
+    "coins": 8593,
     "museum_lv": 31,
     "dig_lv": 8,
     "fragments": {
@@ -1702,7 +1703,6 @@
       "Khravengger": 1,
       "Tribbie": 1,
       "Riot Suppressor Mark VI": 2,
-      "Puffer Electro": 2,
       "Hunter's Path": 1,
       "Compound Bow": 1,
       "Hyperion Vanguard Rig": 1,
@@ -1720,7 +1720,7 @@
       "Chimeric-Justice": 2,
       "Pearl": 1,
       "On the Fall of an Aeon": 2,
-      "Rappa": 1,
+      "Rappa": 2,
       "Sigrika": 2,
       "Mortenax Blade - Reforged in hellfire": 1,
       "Sword of Descension": 2,
@@ -1787,7 +1787,6 @@
       "AzureOath": 1,
       "Kraken's Cradle": 1,
       "Portable Power Saw": 1,
-      "Mortenax Blade": 2,
       "Trailblazing Star": 1,
       "DefiersThorn": 1,
       "Breezeborne Refrain": 1,
@@ -1836,11 +1835,10 @@
       "Before the Tutorial Mission Starts": 1,
       "Tremor Trigram Vessel": 1,
       "Engulfing Lightning": 2,
-      "Messenger": 2,
       "[Reverb] Mark I": 2,
       "Flowing Nightglow": 1,
-      "Originium Resonance Matrix": 1,
-      "Hero of Triumphant Song": 1,
+      "Originium Resonance Matrix": 2,
+      "Hero of Triumphant Song": 2,
       "Discord": 1,
       "Rin Tohsaka": 1,
       "FirstlightsHerald": 1,
@@ -1966,7 +1964,7 @@
       "Mouun's Moon": 1,
       "she-already-shut-her-eyes-full": 1,
       "She Already Shut Her Eyes": 1,
-      "Vodyanitsa": 1,
+      "Vodyanitsa": 2,
       "Luciaelowen": 1,
       "eyes-of-the-prey-full": 2,
       "[Magnetic Storm] Charlie": 2,
@@ -1989,7 +1987,6 @@
       "Victory In a Blink": 1,
       "WildfireMark": 2,
       "Slice of Time": 1,
-      "Seer's Jade Ledger": 2,
       "Cyno": 1,
       "Lushaka, the Sunken Seas": 1,
       "TyroPistols": 1,
@@ -2057,7 +2054,7 @@
       "Thermo-Arts Conduit": 1,
       "Aggeloslayer": 1,
       "OceansGift": 1,
-      "Reforged Remembrance": 1,
+      "Reforged Remembrance": 2,
       "Lumidouce Elegy": 1,
       "Huohuo": 2,
       "Kirara": 1,
@@ -2078,7 +2075,7 @@
       "Aventurine": 1,
       "Burnice": 1,
       "Freedom Blues": 2,
-      "Hellfire Gears": 1,
+      "Hellfire Gears": 2,
       "Etherlight Spindlelute": 1,
       "This Love, Forever": 1,
       "Dan Heng • Permansor Terrae": 1,
@@ -2107,8 +2104,8 @@
       "PulsationBracer": 1,
       "Rectifier25": 1,
       "Da Pan": 1,
-      "Hu Tao": 1,
-      "Soukaku": 1,
+      "Hu Tao": 2,
+      "Soukaku": 2,
       "Range Gauge": 1,
       "Flame of Blood, Blaze My Path": 1,
       "Sandrone": 1,
@@ -2128,14 +2125,21 @@
       "Freedom-to-Proselytize": 1,
       "[Lunar] Pleniluna": 1,
       "Skyward Atlas": 1,
-      "Caesar": 1,
+      "Caesar": 2,
       "Unfinished Reverie": 1,
       "Gilgamesh": 1,
       "Requiem Araneae": 1,
       "Castorice": 1,
       "RelativisticJet": 1,
       "Kagotsurube Isshin": 1,
-      "Crescent Pike": 1
+      "Crescent Pike": 1,
+      "Valley IV Survey Set": 1,
+      "Though Worlds Apart": 1,
+      "Dreams-of-the-Starry-Beach": 1,
+      "Prisoner in Deep Confinement": 1,
+      "Eternal Calculus": 1,
+      "Hailstorm Shrine": 1,
+      "Xilonen": 1
     },
     "completed": [
       "Into the Unreachable Veil",
@@ -2298,7 +2302,11 @@
       "Iuno",
       "Aegis Protocol Gear",
       "Nahida",
-      "Subspace ASC Center"
+      "Subspace ASC Center",
+      "Messenger",
+      "Puffer Electro",
+      "Seer's Jade Ledger",
+      "Mortenax Blade"
     ],
     "displayed": [
       "Into the Unreachable Veil",
@@ -2365,13 +2373,13 @@
       "Trailblazer (Elation)": "Tomorrow, Together",
       "Trailblazer (Harmony)": "Memories of the Past"
     },
-    "astral_shards": 97820,
+    "astral_shards": 97560,
     "daily_quests": {
       "date": "2026-12-10",
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 703
+        "astral_pulls": 753
       },
       "claimed": []
     },
@@ -2379,7 +2387,7 @@
     "pity_tiers": {
       "Epic": 0,
       "Legendary": 1,
-      "Mythic": 13
+      "Mythic": 1
     },
     "resonance_exp": 0,
     "resonance_bonds": [],
