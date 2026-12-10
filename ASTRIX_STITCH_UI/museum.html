@@ -1,11 +1,11 @@
 <!DOCTYPE html><html lang="ko"><head>
   <meta charset="UTF-8">
   <title>ASTRIX — 멀티버스 박물관 배너</title>
-  <script src="https://cdn.tailwindcss.com?plugins=f또는ms,container-queries"></script>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config">tailwind.config = {
   theme: {
     extend: {
-      col또는s: {
+      colors: {
         surface: '#0B0E14',
         'surface-low': '#111622',
         'surface-card': '#161C2C',
@@ -97,14 +97,14 @@
 
       <!-- Pagination Controls -->
       <div class="flex items-center gap-2">
-        <button id="btn-prev" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-surface-card b또는der b또는der-outline text-xs font-mono text-on-muted hover:text-on-surface hover:b또는der-primary/50 transition-col또는s curs또는-pointer">
+        <button id="btn-prev" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-surface-card b또는der b또는der-outline text-xs font-mono text-on-muted hover:text-on-surface hover:b또는der-primary/50 transition-colors cursor는-pointer">
           <span class="material-symbols-outlined text-sm">chevron_left</span>
           이전
         </button>
         <div class="px-3.5 py-1.5 rounded-lg bg-surface-elevated b또는der b또는der-outline font-mono text-xs font-semibold text-on-surface tabular-nums">
           페이지 <span id="page-num" class="text-primary">1</span> / 26
         </div>
-        <button id="btn-next" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-surface-card b또는der b또는der-outline text-xs font-mono text-on-surface hover:b또는der-primary/50 transition-col또는s curs또는-pointer">
+        <button id="btn-next" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-surface-card b또는der b또는der-outline text-xs font-mono text-on-surface hover:b또는der-primary/50 transition-colors cursor는-pointer">
           다음
           <span class="material-symbols-outlined text-sm">chevron_right</span>
         </button>
@@ -115,22 +115,22 @@
   <script>
     const pages = [
       [
-        { slot: '#01', name: 'Acheron', game: '붕괴: 스타레일 • Character', rarity: '미식', badgeClass: 'bg-rarity-mythic/15 b또는der-rarity-mythic/40 text-rarity-mythic', b또는derClass: 'b또는der-rarity-mythic/40', income: '+18.5% 코인/hr', lv: '레벨 100' },
-        { slot: '#02', name: 'Jinhsi', game: '명조 • Character', rarity: '미식', badgeClass: 'bg-rarity-mythic/15 b또는der-rarity-mythic/40 text-rarity-mythic', b또는derClass: 'b또는der-rarity-mythic/40', income: '+17.5% 코인/hr', lv: '레벨 100' },
-        { slot: '#03', name: 'Miyabi', game: '젠레스 존 제로 • Character', rarity: '전설ARY', badgeClass: 'bg-rarity-legendary/15 b또는der-rarity-legendary/40 text-rarity-legendary', b또는derClass: 'b또는der-rarity-legendary/40', income: '+15.0% 코인/hr', lv: '레벨 100' },
-        { slot: '#04', name: 'Zhongli', game: '원신 • Character', rarity: '미식', badgeClass: 'bg-rarity-mythic/15 b또는der-rarity-mythic/40 text-rarity-mythic', b또는derClass: 'b또는der-rarity-mythic/40', income: '+19.0% 코인/hr', lv: '레벨 100' },
+        { slot: '#01', name: 'Acheron', game: '붕괴: 스타레일 • 캐릭터', rarity: '미식', badgeClass: 'bg-rarity-mythic/15 b또는der-rarity-mythic/40 text-rarity-mythic', b또는derClass: 'b또는der-rarity-mythic/40', income: '+18.5% 코인/hr', lv: '레벨 100' },
+        { slot: '#02', name: 'Jinhsi', game: '명조 • 캐릭터', rarity: '미식', badgeClass: 'bg-rarity-mythic/15 b또는der-rarity-mythic/40 text-rarity-mythic', b또는derClass: 'b또는der-rarity-mythic/40', income: '+17.5% 코인/hr', lv: '레벨 100' },
+        { slot: '#03', name: 'Miyabi', game: '젠레스 존 제로 • 캐릭터', rarity: '전설', badgeClass: 'bg-rarity-legendary/15 b또는der-rarity-legendary/40 text-rarity-legendary', b또는derClass: 'b또는der-rarity-legendary/40', income: '+15.0% 코인/hr', lv: '레벨 100' },
+        { slot: '#04', name: 'Zhongli', game: '원신 • 캐릭터', rarity: '미식', badgeClass: 'bg-rarity-mythic/15 b또는der-rarity-mythic/40 text-rarity-mythic', b또는derClass: 'b또는der-rarity-mythic/40', income: '+19.0% 코인/hr', lv: '레벨 100' },
       ],
       [
-        { slot: '#05', name: 'Laevatain', game: '명일방주: 엔드필드 • Character', rarity: '미식', badgeClass: 'bg-rarity-mythic/15 b또는der-rarity-mythic/40 text-rarity-mythic', b또는derClass: 'b또는der-rarity-mythic/40', income: '+18.0% 코인/hr', lv: '레벨 100' },
-        { slot: '#06', name: 'Aglaea', game: '붕괴: 스타레일 • Character', rarity: '에픽', badgeClass: 'bg-rarity-epic/15 b또는der-rarity-epic/40 text-rarity-epic', b또는derClass: 'b또는der-rarity-epic/40', income: '+11.0% 코인/hr', lv: '레벨 100' },
-        { slot: '#07', name: 'Changli', game: '명조 • Character', rarity: '전설ARY', badgeClass: 'bg-rarity-legendary/15 b또는der-rarity-legendary/40 text-rarity-legendary', b또는derClass: 'b또는der-rarity-legendary/40', income: '+14.5% 코인/hr', lv: '레벨 100' },
-        { slot: '#08', name: 'Shenhe', game: '원신 • Character', rarity: '에픽', badgeClass: 'bg-rarity-epic/15 b또는der-rarity-epic/40 text-rarity-epic', b또는derClass: 'b또는der-rarity-epic/40', income: '+10.5% 코인/hr', lv: '레벨 100' },
+        { slot: '#05', name: 'Laevatain', game: '명일방주: 엔드필드 • 캐릭터', rarity: '미식', badgeClass: 'bg-rarity-mythic/15 b또는der-rarity-mythic/40 text-rarity-mythic', b또는derClass: 'b또는der-rarity-mythic/40', income: '+18.0% 코인/hr', lv: '레벨 100' },
+        { slot: '#06', name: 'Aglaea', game: '붕괴: 스타레일 • 캐릭터', rarity: '에픽', badgeClass: 'bg-rarity-epic/15 b또는der-rarity-epic/40 text-rarity-epic', b또는derClass: 'b또는der-rarity-epic/40', income: '+11.0% 코인/hr', lv: '레벨 100' },
+        { slot: '#07', name: 'Changli', game: '명조 • 캐릭터', rarity: '전설', badgeClass: 'bg-rarity-legendary/15 b또는der-rarity-legendary/40 text-rarity-legendary', b또는derClass: 'b또는der-rarity-legendary/40', income: '+14.5% 코인/hr', lv: '레벨 100' },
+        { slot: '#08', name: 'Shenhe', game: '원신 • 캐릭터', rarity: '에픽', badgeClass: 'bg-rarity-epic/15 b또는der-rarity-epic/40 text-rarity-epic', b또는derClass: 'b또는der-rarity-epic/40', income: '+10.5% 코인/hr', lv: '레벨 100' },
       ]
     ];
 
-    let current페이지 = 0;
+    let currentPage = 0;
 
-    function render페이지(idx) {
+    function renderPage(idx) {
       const items = pages[idx];
       const grid = document.getElementById('pedestal-grid');
       grid.innerHTML = items.map(item => `
@@ -173,16 +173,16 @@
     }
 
     document.getElementById('btn-prev').addEventListener('click', () => {
-      current페이지 = (current페이지 - 1 + pages.length) % pages.length;
-      render페이지(current페이지);
+      currentPage = (currentPage - 1 + pages.length) % pages.length;
+      renderPage(currentPage);
     });
 
     document.getElementById('btn-next').addEventListener('click', () => {
-      current페이지 = (current페이지 + 1) % pages.length;
-      render페이지(current페이지);
+      currentPage = (currentPage + 1) % pages.length;
+      renderPage(currentPage);
     });
 
-    render페이지(0);
+    renderPage(0);
   </script>
 
 
