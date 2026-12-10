@@ -1209,7 +1209,7 @@ def normalize_language(language: str | None) -> str:
     aliases = {
         "english": "en", "en-us": "en", "en-gb": "en", "vietnamese": "vi", "vn": "vi", "vi-vn": "vi",
         "japanese": "ja", "jp": "ja", "ja-jp": "ja", "chinese": "zh-CN", "zh": "zh-CN", "zh-cn": "zh-CN",
-        "hindi": "hi", "in": "hi", "hi-in": "hi",
+        "hindi": "hi", "in": "hi", "hi-in": "hi", "korean": "ko", "kr": "ko", "ko-kr": "ko",
     }
     value = aliases.get(value.casefold(), value)
     return value if value in LANGUAGES else "en"
