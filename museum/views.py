@@ -5296,8 +5296,16 @@ class MuseumHubView(discord.ui.View):
     select.callback = _open_destination
     self.add_item(select)
 
+    try:
+      hub_data = self.cog._load_saves()
+      hub_player = hub_data.get(self.uid, {}) if isinstance(hub_data, dict) else {}
+      hub_language = normalize_language(
+          hub_player.get("language") if isinstance(hub_player, dict) else "en"
+      )
+    except Exception:
+      hub_language = "en"
     language_btn = discord.ui.Button(
-        label=language_text("en", "button"), emoji="🌐",
+        label=language_text(hub_language, "button"), emoji="🌐",
         style=discord.ButtonStyle.secondary, row=1,
     )
 
