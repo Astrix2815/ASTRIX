@@ -330,6 +330,11 @@ for _locale, _entries in _HELP_LABELS.items():
     PHRASES.setdefault(_locale, {}).update(_entries)
 
 # Shared status, settings and Help Center feedback copy.
+# Small structural labels that appear inside dynamic Build archive summaries.
+PHRASES["vi"].update({"BUILD ARCHIVE":"KHO BUILD","CHARACTERS FOUND":"NHÂN VẬT ĐƯỢC TÌM THẤY","PAGE":"TRANG","SEARCH":"TÌM KIẾM"})
+PHRASES["ja"].update({"BUILD ARCHIVE":"ビルドアーカイブ","CHARACTERS FOUND":"キャラクターが見つかりました","PAGE":"ページ","SEARCH":"検索"})
+PHRASES["zh-CN"].update({"BUILD ARCHIVE":"配装图鉴","CHARACTERS FOUND":"找到的角色","PAGE":"页","SEARCH":"搜索"})
+PHRASES["hi"].update({"BUILD ARCHIVE":"बिल्ड आर्काइव","CHARACTERS FOUND":"पात्र मिले","PAGE":"पृष्ठ","SEARCH":"खोज"})
 # Exact screen copy for the newer Components V2 Build archive.
 PHRASES["vi"].update({
     "Character Selection":"Chọn nhân vật","Weapon Ranking":"Xếp hạng vũ khí","Search Characters":"Tìm nhân vật",
