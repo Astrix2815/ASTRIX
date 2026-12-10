@@ -1620,7 +1620,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 32623,
+    "coins": 32213,
     "museum_lv": 31,
     "dig_lv": 8,
     "fragments": {
@@ -2409,7 +2409,7 @@
     "dig_start": "2026-12-10T03:57:34.344776",
     "expeditions_claimed": 2,
     "stones_cracked": 3,
-    "pity": 3,
+    "pity": 4,
     "streak": 2,
     "daily_streak": 2,
     "last_daily": "2026-12-08",
@@ -2434,15 +2434,15 @@
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 1154
+        "astral_pulls": 1155
       },
       "claimed": []
     },
     "profile_showcase": [],
     "pity_tiers": {
-      "Epic": 3,
-      "Legendary": 6,
-      "Mythic": 23
+      "Epic": 4,
+      "Legendary": 7,
+      "Mythic": 24
     },
     "resonance_exp": 0,
     "resonance_bonds": [],
