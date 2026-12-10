@@ -64,6 +64,19 @@ class LocalizationTests(unittest.TestCase):
         self.assertNotIn("Browse", description)
         self.assertIn("Tìm kiếm", description)
 
+    def test_components_v2_labels_translate_for_every_supported_locale(self):
+        expected = {
+            "vi": "Chọn nhân vật",
+            "ja": "キャラクター選択",
+            "zh-CN": "角色选择",
+            "hi": "पात्र चुनें",
+        }
+        for locale, translated in expected.items():
+            view = FakeView()
+            localize_view(view, locale)
+            self.assertEqual(view.children[1].children[0].content, translated)
+            self.assertEqual(ui_text(locale, "Acheron"), "Acheron")
+
     def test_embed_can_switch_locale_back_to_english(self):
         original = FakeEmbed()
         localized = localize_embed(original, "vi")
