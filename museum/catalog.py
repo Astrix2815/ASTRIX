@@ -3,6 +3,7 @@ import json
 import os
 import re
 from urllib.parse import quote
+from PIL import Image
 from museum.config import TIER_ORDER
 
 GITHUB_OWNER_REPO = "Astrix2815/ASTRIX"
@@ -2177,6 +2178,18 @@ def build_stem_candidates(raw_name: str, slug: str) -> list[str]:
   return candidates
 
 
+def _legacy_root_asset_category(path: str) -> str:
+  """Separate wide legacy Build cards from portrait character artwork."""
+  try:
+    with Image.open(path) as image:
+      width, height = image.size
+      return "build" if width > 0 and height > 0 and width / height >= 1.25 else "character"
+  except Exception:
+    # Preserve compatibility with older opaque/test assets: unknown files are
+    # not assumed to be Build cards.
+    return "character"
+
+
 def _candidate_games(info: dict | None) -> list[str]:
   """Only search the explicitly requested game; cross-game artwork is never a fallback."""
   raw_game = info.get("game") if isinstance(info, dict) else None
@@ -2428,9 +2441,9 @@ def build_image_index() -> dict[tuple[str, str], str]:
       rel_parts = [] if rel == "." else rel.split(os.sep)
       if legacy_game:
         game_code = legacy_game
-        # Legacy <game>/<name>.png files are uploaded Build cards, not Index
-        # character portraits. Character art must live in <game>/character/.
-        sub_folder = rel_parts[0].lower() if rel_parts else "build"
+        # Legacy root assets are mixed: portrait artwork belongs to Index,
+        # landscape cards belong to Build. Explicit subfolders stay authoritative.
+        sub_folder = rel_parts[0].lower() if rel_parts else ""
       else:
         game_code = (
             rel_parts[0].upper()
@@ -2445,6 +2458,7 @@ def build_image_index() -> dict[tuple[str, str], str]:
         ):
           continue
         full_path = os.path.join(root, fname)
+        asset_folder = sub_folder or _legacy_root_asset_category(full_path)
         stem = os.path.splitext(fname)[0]
         clean_stem = re.split(r"\s*[·•|]\s*", stem)[0].strip()
         norm_full = norm_key(stem)
@@ -2456,8 +2470,8 @@ def build_image_index() -> dict[tuple[str, str], str]:
         img_map.setdefault((game_code, norm_clean), full_path)
         img_map.setdefault((game_code, norm_full), full_path)
         if sub_folder:
-          img_map.setdefault((f"{game_code}:{sub_folder}", norm_clean), full_path)
-          img_map.setdefault((f"{game_code}:{sub_folder}", norm_full), full_path)
+          img_map.setdefault((f"{game_code}:{asset_folder}", norm_clean), full_path)
+          img_map.setdefault((f"{game_code}:{asset_folder}", norm_full), full_path)
 
   _IMG_INDEX_CACHE = (sig, img_map)
   return img_map
