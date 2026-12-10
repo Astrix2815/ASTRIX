@@ -4407,11 +4407,25 @@ class MuseumGame(commands.Cog):
       return await ctx.send(f"🔎 **No Bonds found for “{query[:80]}”.**\n{hint}")
 
     results.sort(key=lambda entry: entry.casefold())
-    page_size = 5
-    pages = [
-        results[index:index + page_size]
-        for index in range(0, len(results), page_size)
-    ] or [[]]
+    # Keep each page comfortably below Discord's 4,096-character description
+    # cap even when a Bond contains five linked character names.
+    pages = []
+    current_page = []
+    current_length = 0
+    for entry in results:
+      entry_length = len(entry) + 2
+      if current_page and (
+          len(current_page) >= 4 or current_length + entry_length > 2700
+      ):
+        pages.append(current_page)
+        current_page = []
+        current_length = 0
+      current_page.append(entry)
+      current_length += entry_length
+    if current_page:
+      pages.append(current_page)
+    if not pages:
+      pages = [[]]
     game_links = {
         code: meta.get("index_url")
         for code, meta in GAME_GUIDE_SOURCES.items()
