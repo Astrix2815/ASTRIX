@@ -97,6 +97,33 @@ class StitchRendererTests(unittest.TestCase):
             )
             self.assertEqual(page.size, (1200, 900), tab)
 
+
+    def test_all_static_banner_labels_are_localized_for_five_locales(self):
+        from museum.build_i18n import build_text
+        phrases = (
+            "ARCHIVE INDEX", "MULTIVERSE CATALOG",
+            "Filter the archive • Choose an entry with the Discord controls below",
+            "ARCHIVE ENTRY", "NO ENTRIES MATCH THESE FILTERS", "CHARACTER DETAIL",
+            "ARTWORK UNAVAILABLE", "LORE", "UNLOCKED COLLECTION",
+            "Unlocked characters, armaments & shard restoration progress",
+            "UNIT ART", "✓ RESTORED", "◈ NOT RESTORED",
+            "NOTHING UNLOCKED ON THIS PAGE YET", "MULTIVERSE MUSEUM",
+            "Multi-Game Synergy • Curate, display and upgrade your restored discoveries",
+            "EMPTY PEDESTAL", "RELIC ART", "ON DISPLAY", "ACTIVE GAMES",
+            "NONE YET", "ACTIVE TEAM", "YOUR ACTIVE TEAM",
+            "Interactive slot, character & armament loadout preview",
+            "EDIT WITH DISCORD CONTROLS", "CHARACTER + ARMAMENT",
+            "No character assigned to this slot", "PASSIVE  /  ARMAMENT",
+            "Passive", "Boosts expedition output.", "No Armament",
+            "COIN BUFF", "DROP LUCK", "TEAM SYNERGY", "EXTRA DROP",
+            "CURATOR PROFILE", "RESOURCES  /  VAULT", "PROGRESSION  /  ARCHIVE",
+            "COLLECTION", "Assign from Team Builder",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(build_text(locale, phrase), phrase)
+
     def test_banner_text_is_localized_for_each_saved_language(self):
         from museum import stitch_renderers as R
         expected = {
