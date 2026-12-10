@@ -37,6 +37,14 @@ class PersistentSaveMigrationTests(unittest.TestCase):
         storage = SaveStorage(str(source))
       self.assertEqual(Path(storage.save_file).read_text(encoding="utf-8"), '{"123": {"coins": 2}}')
 
+  def test_github_backup_path_is_repository_relative_when_volume_path_is_absolute(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      data = Path(tmp) / "volume"
+      with patch.dict(os.environ, {"ASTRIX_DATA_DIR": str(data), "GITHUB_REPO": "owner/private-saves"}, clear=False):
+        storage = SaveStorage("museum_saves.json")
+      self.assertEqual(storage.save_file, str(data / "museum_saves.json"))
+      self.assertEqual(storage.github_save_path, "museum_saves.json")
+
   def test_public_source_repository_is_never_used_for_save_sync(self):
     with patch.dict(os.environ, {"GITHUB_REPO": "Astrix2815/ASTRIX"}, clear=False):
       storage = SaveStorage("museum_saves.json")
