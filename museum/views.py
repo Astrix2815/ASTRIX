@@ -82,7 +82,7 @@ async def _localized_interaction_send(interaction, language, content=None, **kwa
     kwargs["embeds"] = [localize_embed(item, locale) for item in kwargs["embeds"]]
   if kwargs.get("view") is not None:
     localize_view(kwargs["view"], locale)
-  return await _localized_interaction_send(interaction, _view_locale(self), content, **kwargs)
+  return await interaction.response.send_message(content, **kwargs)
 
 
 async def _localized_followup_send(interaction, language, content=None, **kwargs):
@@ -96,7 +96,7 @@ async def _localized_followup_send(interaction, language, content=None, **kwargs
     kwargs["embeds"] = [localize_embed(item, locale) for item in kwargs["embeds"]]
   if kwargs.get("view") is not None:
     localize_view(kwargs["view"], locale)
-  return await _localized_followup_send(interaction, _view_locale(self), content, **kwargs)
+  return await interaction.followup.send(content, **kwargs)
 
 
 async def _localized_response_edit(interaction, language, **kwargs):
@@ -107,7 +107,7 @@ async def _localized_response_edit(interaction, language, **kwargs):
     kwargs["embeds"] = [localize_embed(item, locale) for item in kwargs["embeds"]]
   if kwargs.get("view") is not None:
     localize_view(kwargs["view"], locale)
-  return await _localized_response_edit(interaction, _view_locale(self), **kwargs)
+  return await interaction.response.edit_message(**kwargs)
 
 
 async def _localized_original_edit(interaction, language, **kwargs):
@@ -118,7 +118,7 @@ async def _localized_original_edit(interaction, language, **kwargs):
     kwargs["embeds"] = [localize_embed(item, locale) for item in kwargs["embeds"]]
   if kwargs.get("view") is not None:
     localize_view(kwargs["view"], locale)
-  return await _localized_original_edit(interaction, _view_locale(self), **kwargs)
+  return await interaction.edit_original_response(**kwargs)
 
 
 def _panel_discord_file(kind: str, headline: str, subtitle: str, metrics: list[str], width: int = 960, filename: str | None = None, language: str = "en") -> tuple[discord.File, bytes]:
