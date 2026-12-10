@@ -22,6 +22,7 @@ from museum.config import (
 from museum.catalog import (
     get_canonical_character_rarity,
     CHARACTER_DESCRIPTIONS,
+    get_character_description,
     find_local_character_art,
     find_character_art,
     find_local_artwork,
@@ -638,9 +639,8 @@ def _scan_local_image_entries(
           "rarity": tier,
           "subtitle": f"{detected_game} Character",
           "lore": (
-              CHARACTER_DESCRIPTIONS.get(norm_stem)
-              or CHARACTER_DESCRIPTIONS.get(f"{norm_stem}-{detected_game.lower()}")
-              or f"{disp_name} is part of the {detected_game} character archive."
+              get_character_description(disp_name, stem, norm_stem)
+              or ""
           ),
           "local_image": full_path,
           "image_url": (
@@ -2782,6 +2782,18 @@ class MuseumIndexView(discord.ui.View):
           existing_rarity=item.get("rarity"),
       )
       updated = {**item, "game": g, "rarity": tier}
+      curated_description = get_character_description(
+          n,
+          item.get("canonical_name"),
+          item.get("slug"),
+          item.get("id"),
+          item.get("character_description"),
+      )
+      if curated_description:
+        # The curated character biography must replace legacy build advice,
+        # generic archive text, or stale imported descriptions in the Index.
+        updated["lore"] = curated_description
+        updated["character_description"] = curated_description
       if not updated.get("subtitle"):
         updated["subtitle"] = f"{g} Character"
       merged.append(updated)
