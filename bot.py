@@ -1204,6 +1204,8 @@ class HelpMenuView(discord.ui.View):
             "`a team` — Xem đội hình", "`a team set <slot> <character>` — Chọn nhân vật",
             "`a team equip <character> | <armament>` — Trang bị",
             "`a team unequip <character>` — Tháo trang bị", "`a team clear` — Xóa đội hình",
+            "`a equipweapon <character> | <armament>` — Trang bị Armament",
+            "`a unequipweapon <character>` — Tháo Armament",
             "`a loadout` — Xem trang bị", "`a build [character]` — Build Archive",
             "`a weapon <character>` — Weapon Archive",
             "`a synergy <character>` / `a recommend` — Gợi ý phối hợp",
