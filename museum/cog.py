@@ -509,6 +509,11 @@ class MuseumGame(commands.Cog):
           " paused so a stale local save cannot overwrite the remote backup;"
           " restart the bot once GitHub is reachable."
       )
+    elif self.storage.github_remote_missing:
+      # First-time setup: seed the empty private repository from the existing
+      # persistent volume instead of waiting for a future player save event.
+      if await self.storage.seed_github_backup_from_local():
+        print("[ASTRIX] Seeded the private GitHub backup from the persistent local save.")
     self.bot._astrix_save_pulled = True
 
   def cog_unload(self):
