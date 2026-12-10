@@ -2153,6 +2153,56 @@
         "name": "Ocean's Gift",
         "description": "Dealing DMG to enemies with Spectro Frazzle increases the wielder's Spectro DMG by 6%, gaining 1 stack per second for 6s, stacking up to 4 times.",
         "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "originitetypei": {
+        "name": "Originite: Type I",
+        "description": "When Resonance Skill is released, restores HP by 3%. This effect can be triggered 1 time(s) every 12s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "originitetypeii": {
+        "name": "Originite: Type II",
+        "description": "When Resonance Liberation is released, restores HP by 5%. This effect can be triggered 1 time every 20s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "originitetypeiii": {
+        "name": "Originite: Type III",
+        "description": "When Counter Attack is released, restores HP by 1.6%. This effect can be triggered 1 time(s) every 6s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "originitetypeiv": {
+        "name": "Originite: Type IV",
+        "description": "When hitting a target with Basic Attacks, restores HP by 0.5%. This effect can be triggered 1 time(s) every 3s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "originitetypev": {
+        "name": "Originite: Type V",
+        "description": "When Intro Skill is released, restores HP by 5%. This effect can be triggered 1 time(s) every 20s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "overture": {
+        "name": "Overture",
+        "description": "When Resonance Skill is released, restores Concerto Energy by 8. This effect can be triggered 1 time every 20s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "phasichomogenizer": {
+        "name": "Phasic Homogenizer",
+        "description": "Increases ATK by 12%. After a Resonator in the team casts a Tune Break skill, it grants 20% All-Attribute DMG Bonus to the wielder for 14s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "pistols26": {
+        "name": "Pistols#26",
+        "description": "When the Resonator takes no damage, increases ATK by 6% every 5s, stacking up to 2 time(s). This effect lasts for 8s. When the Resonator takes damage, reduces the number of stacks by 1 and restores their HP by 5%.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "pistolsofnight": {
+        "name": "Pistols of Night",
+        "description": "When Intro Skill is released, increases ATK by 8%, lasting for 10s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "pistolsofvoyager": {
+        "name": "Pistols of Voyager",
+        "description": "When Resonance Skill is released, restores Resonance Energy by 8. This effect can be triggered 1 time(s) every 20s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
       }
     }
   }
