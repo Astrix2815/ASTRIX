@@ -4318,32 +4318,58 @@ class MuseumGame(commands.Cog):
       bonds = list(CROSS_GAME_BONDS)
       if not bonds:
         return await ctx.send("No Astral Bonds are currently catalogued.")
-      pages = [bonds[i:i + 12] for i in range(0, len(bonds), 12)]
+      game_icons = {"HSR": "🚂", "GI": "🌿", "ZZZ": "⚡"}
+      entries = []
+      for bond_index, bond in enumerate(bonds, 1):
+        members = []
+        for index, member in enumerate(bond.get("members", ())):
+          games = bond.get("games") or ()
+          game = games[index] if index < len(games) else "?"
+          profile = next(
+              (item for item in CHARACTER_DIRECTORY.values()
+               if item.get("game") == game and item.get("slug") == str(member).lower()),
+              {},
+          )
+          display = profile.get("name") or str(member).replace("_", " ").title()
+          members.append(f"{game_icons.get(game, '🎮')} **{display}** · {game}")
+        bond_name = bond.get("name") or "Unnamed Bond"
+        style = " · 🎭 Playful" if bond.get("bond_style") == "playful" else ""
+        theme = bond.get("shared_theme") or "A shared multiverse connection."
+        entries.append(
+            f"**{bond_index:02d}. ✦ {bond_name}{style}**\\n"
+            f"{'  ↔  '.join(members)}\\n"
+            f"_{theme}_"
+        )
+
+      # Keep every message comfortably below Discord's 4,096-character embed
+      # description limit, while preserving a simple numbered list.
+      pages = []
+      current = []
+      current_length = 0
+      for entry in entries:
+        extra = len(entry) + (2 if current else 0)
+        if current and current_length + extra > 3400:
+          pages.append(current)
+          current = []
+          current_length = 0
+        current.append(entry)
+        current_length += len(entry) + (2 if len(current) > 1 else 0)
+      if current:
+        pages.append(current)
+
       for page_no, chunk in enumerate(pages, 1):
         embed = discord.Embed(
-            title=f"✧ ASTRIX Bond Archive · {page_no}/{len(pages)}",
-            description="Every catalogued Bond and its linked characters. Bonds are Museum collection discoveries, not combat-stat effects.",
+            title=f"✦ ASTRIX Bond Archive · {page_no}/{len(pages)}",
+            description=(
+                "A directory of every discovered Bond and its linked characters.\\n"
+                "🚂 HSR  ·  🌿 Genshin  ·  ⚡ ZZZ\\n\\n"
+                + "\\n\\n".join(chunk)
+            ),
             color=discord.Color.from_rgb(155, 123, 255),
         )
-        for bond in chunk:
-          members = []
-          for index, member in enumerate(bond.get("members", ())):
-            games = bond.get("games") or ()
-            game = games[index] if index < len(games) else "?"
-            profile = next(
-                (item for item in CHARACTER_DIRECTORY.values()
-                 if item.get("game") == game and item.get("slug") == str(member).lower()),
-                {},
-            )
-            display = profile.get("name") or str(member).replace("_", " ").title()
-            members.append(f"**{display}** ({game})")
-          style = " · Playful" if bond.get("bond_style") == "playful" else ""
-          embed.add_field(
-              name=f"{bond.get('name', 'Unnamed Bond')}{style}",
-              value=" ↔ ".join(members) + f"\n{bond.get('shared_theme', 'ASTRIX multiverse pairing')}",
-              inline=False,
-          )
-        embed.set_footer(text=f"{len(bonds)} Bonds · Use a synergy character argument for details")
+        embed.set_footer(
+            text=f"{len(bonds)} Bonds total · Page {page_no}/{len(pages)} · a synergy <character> for character details"
+        )
         await ctx.send(embed=embed)
       return
     data = get_recommendations(character)
