@@ -4089,6 +4089,7 @@ class TeamView(discord.ui.View):
           "8. **Clear Team** removes all characters and equipped Armaments. "
           "**Refresh** reloads your saved team."
       )
+      msg = ui_text(_saved_locale(self.cog, self.uid), msg)
       if interaction.response.is_done():
         await interaction.followup.send(msg, ephemeral=True)
       else:
