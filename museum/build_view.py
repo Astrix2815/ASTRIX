@@ -113,7 +113,7 @@ class BuildGuideView(discord.ui.View):
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if str(interaction.user.id) != self.owner_id:
             await interaction.response.send_message(
-                "This archive belongs to another curator. Open your own with a build command.",
+                build_text(self.language, "This archive belongs to another curator. Open your own with a build command."),
                 ephemeral=True,
             )
             return False
@@ -230,7 +230,7 @@ class _BuildSearchModal(discord.ui.Modal, title="Search Characters"):
     async def on_submit(self, interaction: discord.Interaction):
         if str(interaction.user.id) != self.picker.owner_id:
             return await interaction.response.send_message(
-                "This character picker belongs to another curator.", ephemeral=True
+                build_text(self.picker.language, "This character picker belongs to another curator."), ephemeral=True
             )
         await interaction.response.defer()
         self.picker.search_query = str(self.query.value or "").strip()
@@ -271,7 +271,7 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if str(interaction.user.id) != self.owner_id:
             await interaction.response.send_message(
-                "This Build character picker belongs to another curator. Run `a build` to open your own.",
+                build_text(self.language, "This Build character picker belongs to another curator. Run `a build` to open your own."),
                 ephemeral=True,
             )
             return False
@@ -399,7 +399,7 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
                 profile = CHARACTER_DIRECTORY.get(selected_key)
                 if not profile:
                     return await interaction.response.send_message(
-                        "That character entry is no longer available. Refresh `a build` and try again.",
+                        build_text(self.language, "That character entry is no longer available. Refresh `a build` and try again."),
                         ephemeral=True,
                     )
                 # Acknowledge before profile lookup and Stitch image rendering.
@@ -408,7 +408,7 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
                 data = await asyncio.to_thread(get_recommendations, query)
                 if not data:
                     return await interaction.followup.send(
-                        "I couldn't load this character's Build profile. Please try again later.",
+                        build_text(self.language, "I couldn't load this character's Build profile. Please try again later."),
                         ephemeral=True,
                     )
                 _, character_info = self.cog._find_pool_entry(
@@ -444,7 +444,7 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
                 await interaction.followup.send(embed=embed, file=file, view=guide)
                 try:
                     await interaction.message.edit(
-                        content=f"✦ Opened the Build Guide for **{profile.get('name')}**.",
+                        content=build_text(self.language, f"✦ Opened the Build Guide for **{profile.get('name')}**."),
                         view=None,
                     )
                 except (discord.HTTPException, AttributeError):
