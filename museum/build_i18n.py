@@ -916,3 +916,19 @@ def build_text(language, value):
     """Translate fixed Build Archive UI copy; preserve unknown/game data."""
     locale = normalize_language(language)
     return ui_text(locale, str(value)) if locale != "en" else str(value)
+
+
+def build_catalog_text(language, value):
+    """Translate generated Build prose, including its dynamic focus-tag list."""
+    locale = normalize_language(language)
+    source = str(value or "")
+    prefix = "Choose set effects that reinforce "
+    suffix = " while preserving rotation uptime; do not sacrifice the character's core stat priorities."
+    if source.startswith(prefix) and source.endswith(suffix):
+        focus = source[len(prefix):-len(suffix)]
+        focus = " / ".join(
+            build_text(locale, part.strip().replace("_", " "))
+            for part in focus.split(" / ")
+        )
+        source = prefix + focus + suffix
+    return build_text(locale, source)
