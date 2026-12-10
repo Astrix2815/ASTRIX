@@ -16,7 +16,7 @@ class StorageMergeTests(unittest.TestCase):
     self.path = os.path.join(self.tmp.name, "saves.json")
     with open(self.path, "w", encoding="utf-8") as f:
       json.dump({"1": {"coins": 100}, "2": {"coins": 200}}, f)
-    for var in ("GITHUB_TOKEN", "astrix_save", "GITHUB_REPO"):
+    for var in ("GITHUB_TOKEN_data", "GITHUB_REPO_data", "GITHUB_TOKEN", "astrix_save", "GITHUB_REPO"):
       os.environ.pop(var, None)
     self.st = storage.SaveStorage(self.path)
 
@@ -103,7 +103,7 @@ class SaveSyncTests(unittest.TestCase):
       path = os.path.join(tmp, "saves.json")
       with open(path, "w", encoding="utf-8") as f:
         json.dump({"1": {"coins": 1}}, f)
-      for var in ("GITHUB_TOKEN", "astrix_save", "GITHUB_REPO"):
+      for var in ("GITHUB_TOKEN_data", "GITHUB_REPO_data", "GITHUB_TOKEN", "astrix_save", "GITHUB_REPO"):
         os.environ.pop(var, None)
       st = storage.SaveStorage(path)
       d = st.load()
@@ -122,12 +122,12 @@ class GithubPushGuardTests(unittest.TestCase):
     self.path = os.path.join(self.tmp.name, "saves.json")
     with open(self.path, "w", encoding="utf-8") as f:
       json.dump({"1": {"coins": 100}}, f)
-    os.environ["GITHUB_REPO"] = "owner/repo"
-    os.environ["GITHUB_TOKEN"] = "dummy-token"
+    os.environ["GITHUB_REPO_data"] = "owner/repo"
+    os.environ["GITHUB_TOKEN_data"] = "dummy-token"
     self.st = storage.SaveStorage(self.path)
 
   def tearDown(self):
-    for var in ("GITHUB_TOKEN", "GITHUB_REPO"):
+    for var in ("GITHUB_TOKEN_data", "GITHUB_REPO_data", "GITHUB_TOKEN", "GITHUB_REPO"):
       os.environ.pop(var, None)
     self.tmp.cleanup()
 
@@ -176,7 +176,7 @@ class GithubPushGuardTests(unittest.TestCase):
 
 
 def _clear_github_env():
-  for var in ("GITHUB_TOKEN", "astrix_save", "GITHUB_REPO"):
+  for var in ("GITHUB_TOKEN_data", "GITHUB_REPO_data", "GITHUB_TOKEN", "astrix_save", "GITHUB_REPO"):
     os.environ.pop(var, None)
 
 
@@ -297,8 +297,8 @@ class GithubPullFallbackTests(unittest.TestCase):
   def setUp(self):
     self.tmp = tempfile.TemporaryDirectory()
     self.path = os.path.join(self.tmp.name, "saves.json")
-    os.environ["GITHUB_TOKEN"] = "t"
-    os.environ["GITHUB_REPO"] = "o/r"
+    os.environ["GITHUB_TOKEN_data"] = "t"
+    os.environ["GITHUB_REPO_data"] = "o/r"
     self.st = storage.SaveStorage(self.path)
     self._orig = storage.aiohttp
     fake = type("A", (), {})()
@@ -316,13 +316,17 @@ class GithubPullFallbackTests(unittest.TestCase):
   def test_inline_content_still_works(self):
     import base64
     enc = base64.b64encode(json.dumps(self.payload).encode()).decode()
-    _FakeSession.responses = [_FakeResp(200, {"content": enc, "size": 10})]
+    _FakeSession.responses = [
+        _FakeResp(200, {"private": True}),
+        _FakeResp(200, {"content": enc, "size": 10}),
+    ]
     res = asyncio.run(self.st.pull_from_github())
     self.assertEqual(set(res), set(self.payload))
     self.assertEqual(len(_FakeSession.calls), 1)
 
   def test_large_file_uses_raw_fallback(self):
     _FakeSession.responses = [
+        _FakeResp(200, {"private": True}),
         _FakeResp(200, {"content": "", "size": 2_000_000}),
         _FakeResp(200, text=json.dumps(self.payload)),
     ]
@@ -336,6 +340,7 @@ class GithubPullFallbackTests(unittest.TestCase):
 
   def test_raw_fallback_failure_marks_pull_failed(self):
     _FakeSession.responses = [
+        _FakeResp(200, {"private": True}),
         _FakeResp(200, {"content": "", "size": 2_000_000}),
         _FakeResp(500, text="boom"),
     ]
@@ -344,7 +349,10 @@ class GithubPullFallbackTests(unittest.TestCase):
     self.assertFalse(os.path.exists(self.path))
 
   def test_empty_remote_file_is_not_a_failure(self):
-    _FakeSession.responses = [_FakeResp(200, {"content": "", "size": 0})]
+    _FakeSession.responses = [
+        _FakeResp(200, {"private": True}),
+        _FakeResp(200, {"content": "", "size": 0}),
+    ]
     self.assertIsNone(asyncio.run(self.st.pull_from_github()))
     self.assertFalse(self.st.last_pull_failed)
 
