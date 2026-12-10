@@ -70,10 +70,10 @@ class AutoEquipBestTests(unittest.TestCase):
 
     def test_scores_are_compared_only_within_the_characters_game(self):
         result = automation.build_best_armament_loadout(
-            ["Luna"], ["Luna Signature", "Wrong Game"],
+            ["Aster"], ["Aster Signature", "Wrong Game"],
             self.pool, self._ranked, self.tier_order,
         )
-        self.assertEqual(result, {"Luna": "Luna Signature"})
+        self.assertEqual(result, {"Aster": "Aster Signature"})
 
     def test_highest_scored_owned_item_wins_not_highest_rarity(self):
         result = automation.build_best_armament_loadout(
