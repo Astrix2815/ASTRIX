@@ -1203,6 +1203,46 @@ CHARACTER_DESCRIPTIONS = {
     "evanescia": "Evanescia is a mysterious figure whose path through the evolving cosmos is tied to the newest developments in the Trailblazer's journey.",
 }
 
+
+# Display-name aliases for character records whose artwork/catalog slug differs.
+CHARACTER_DESCRIPTION_ALIASES = {
+    "danhengimbibitorlunae": "danhengil",
+    "danhengpermansorterrae": "danhengpt",
+    "silverwolflv999": "sw999",
+    "silverwolflevel999": "sw999",
+    "robin summeretto": "robinsummer",
+    "aventurinewaveflair": "waveflair",
+    "mortenaxblade": "mblade",
+    "hoshimimiyabi": "miyabi",
+    "ellenjoe": "ellen",
+    "raidenshogun": "raiden",
+    "weltyang": "welt",
+    "aeonaha": "aha",
+}
+
+
+def get_character_description(name: str, *aliases: str) -> str:
+    """Resolve curated character prose from display names, slugs, and aliases."""
+    normalized_descriptions = {
+        re.sub(r"[^a-z0-9]", "", str(key).casefold()): value
+        for key, value in CHARACTER_DESCRIPTIONS.items()
+    }
+    for candidate in (name, *aliases):
+        key = re.sub(r"[^a-z0-9]", "", str(candidate or "").casefold())
+        if not key:
+            continue
+        description = normalized_descriptions.get(key)
+        if description:
+            return description
+        alias_key = CHARACTER_DESCRIPTION_ALIASES.get(key)
+        if alias_key:
+            description = normalized_descriptions.get(
+                re.sub(r"[^a-z0-9]", "", alias_key.casefold())
+            )
+            if description:
+                return description
+    return ""
+
 CURIO_SETS = [
     # ==================== HSR ====================
     (
@@ -2792,8 +2832,8 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
         "section": "Characters",
         "rarity": rarity,
         "subtitle": ", ".join(wpns[:1]),
-        "lore": CHARACTER_DESCRIPTIONS.get(slug, lore),
-        "character_description": CHARACTER_DESCRIPTIONS.get(slug, lore),
+        "lore": get_character_description(slug, cname) or lore,
+        "character_description": get_character_description(slug, cname) or lore,
         "gameplay_desc": lore,
         "local_image": local_char_img,
     }
@@ -2915,6 +2955,14 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
             and e["section"] == "Characters"
             for e in index_entries
         ):
+          curated_description = get_character_description(
+              cname, c_slug, rec.get("canonical_name"), rec.get("slug")
+          )
+          fallback_description = (
+              rec.get("character_description") or rec.get("description")
+              or rec.get("title", f"Playable character from {g_code}.")
+          )
+          description = curated_description or fallback_description
           index_entries.append({
               "name": cname,
               "game": g_code,
@@ -2923,16 +2971,8 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
               "subtitle": (
                   f"{rec.get('element', '')} {rec.get('path', '')}".strip()
               ),
-              "lore": CHARACTER_DESCRIPTIONS.get(
-                  c_slug,
-                  rec.get("character_description") or rec.get("description")
-                  or rec.get("title", f"Playable character from {g_code}."),
-              ),
-              "character_description": CHARACTER_DESCRIPTIONS.get(
-                  c_slug,
-                  rec.get("character_description") or rec.get("description")
-                  or rec.get("title", f"Playable character from {g_code}."),
-              ),
+              "lore": description,
+              "character_description": description,
               "gameplay_desc": rec.get("gameplay_desc") or rec.get("combat_description"),
               "image_url": rec.get("image"),
               "local_image": find_local_image(
