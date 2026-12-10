@@ -49,6 +49,10 @@ class SaveStorage:
 
     self.save_file = save_file
     self.backup_file = f"{save_file}.bak"
+    # The on-disk path may be absolute (for example /data/museum_saves.json),
+    # but GitHub Contents API paths are repository-relative.
+    self.github_save_path = os.path.basename(save_file)
+    self._github_repo_private: bool | None = None
     self.github_token = os.getenv("GITHUB_TOKEN") or os.getenv("astrix_save")
     self.github_repo = os.getenv("GITHUB_REPO", "").strip()
     # Never upload player saves into the public source repository. Use a
@@ -165,7 +169,7 @@ class SaveStorage:
     if not (self.github_token and self.github_repo):
       return None
     url = (
-        f"https://api.github.com/repos/{self.github_repo}/contents/{self.save_file}"
+        f"https://api.github.com/repos/{self.github_repo}/contents/{self.github_save_path}"
         f"?ref={self.github_branch}"
     )
     headers = {
@@ -176,6 +180,9 @@ class SaveStorage:
     try:
       timeout = aiohttp.ClientTimeout(total=12)
       async with aiohttp.ClientSession(timeout=timeout) as session:
+        if not await self._github_repository_is_private(session, headers):
+          print("[GitHub Pull Blocked]: save repository is missing, inaccessible, or not private.")
+          return None
         async with session.get(url, headers=headers) as resp:
           if resp.status == 404:
             return None
@@ -208,6 +215,26 @@ class SaveStorage:
       self.last_pull_failed = True
     return None
 
+  async def _github_repository_is_private(self, session, headers: dict) -> bool:
+    """Allow player-save sync only to a repository GitHub confirms is private."""
+    if self._github_repo_private is False:
+      return False
+    url = f"https://api.github.com/repos/{self.github_repo}"
+    try:
+      async with session.get(url, headers=headers) as resp:
+        if resp.status != 200:
+          print(f"[GitHub Privacy Check Status {resp.status}]: private save repo could not be verified.")
+          return False
+        metadata = await resp.json()
+        is_private = metadata.get("private") is True
+        self._github_repo_private = is_private
+        if not is_private:
+          print("[GitHub Sync Blocked]: GITHUB_REPO is public; player saves will not be uploaded.")
+        return is_private
+    except Exception as e:
+      print(f"[GitHub Privacy Check Error]: {e}")
+      return False
+
   async def _fetch_raw_text(self, session, url: str, headers: dict) -> str | None:
     raw_headers = dict(headers)
     raw_headers["Accept"] = "application/vnd.github.raw"
@@ -221,7 +248,7 @@ class SaveStorage:
   async def _push_once(self, serialized: str):
     if not (self.github_token and self.github_repo):
       return
-    url = f"https://api.github.com/repos/{self.github_repo}/contents/{self.save_file}"
+    url = f"https://api.github.com/repos/{self.github_repo}/contents/{self.github_save_path}"
     headers = {
         "Authorization": f"token {self.github_token}",
         "Accept": "application/vnd.github.v3+json",
@@ -229,6 +256,9 @@ class SaveStorage:
     try:
       timeout = aiohttp.ClientTimeout(total=12)
       async with aiohttp.ClientSession(timeout=timeout) as session:
+        if not await self._github_repository_is_private(session, headers):
+          print("[GitHub Sync Blocked]: save repository is missing, inaccessible, or not private.")
+          return
         sha = None
         params = {"ref": self.github_branch}
         async with session.get(url, headers=headers, params=params) as resp:
