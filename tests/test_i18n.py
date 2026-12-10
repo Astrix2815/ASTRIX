@@ -351,3 +351,31 @@ class BondArchiveLocalizationTests(unittest.TestCase):
                 with self.subTest(locale=locale, source=source):
                     self.assertNotEqual(translated, source)
                     self.assertIn(value, translated)
+
+
+class AccessibilityLocalizationTests(unittest.TestCase):
+    def test_accessible_controls_and_dynamic_rows_are_translated(self):
+        samples = (
+            "These pages belong to another curator. Run the command yourself.",
+            "Run the command yourself to control your Accessibility Mode.",
+            "Turn Accessibility OFF first to open the visual Museum Hub.",
+            "ASTRIX — Accessible Overview",
+            "Resources",
+            "Active Team",
+            "Previous page",
+            "Next page",
+            "Compact view",
+            "Show details",
+            "Open Visual Hub",
+            "Turn accessibility OFF",
+            "Turn accessibility ON",
+            "Status: Restored",
+            "Status: In progress (2/3 fragments)",
+            "No catalogue entries are available.",
+            "Page 1 of 4 • Showing 1-8 of 30 • Previous/Next and Compact/Show details",
+            "Firefly — Game: HSR — Section: Characters — Rarity: Legendary — Status: Restored",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for source in samples:
+                with self.subTest(locale=locale, source=source):
+                    self.assertNotEqual(ui_text(locale, source), source)
