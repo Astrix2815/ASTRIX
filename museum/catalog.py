@@ -3054,25 +3054,36 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
 
     w_sec = _weapon_section_for_game(game)
     for idx, w in enumerate(wpns):
+      wname = w.get("name", "") if isinstance(w, dict) else str(w)
+      if not wname:
+        continue
+      w_source_desc = (
+          w.get("description") or w.get("desc") or w.get("lore")
+          if isinstance(w, dict) else None
+      )
       w_rarity = (
           rarity
           if idx == 0
           else ("Epic" if rarity in ("Mythic", "Legendary") else "Rare")
       )
-      w_key = (game, w)
+      w_key = (game, wname)
       if w_key not in weapons_seen:
         weapons_seen[w_key] = {
-            "name": w,
+            "name": wname,
             "game": game,
             "section": w_sec,
             "rarity": w_rarity,
             "owners": [cname],
+            "source_description": w_source_desc,
             "local_image": find_local_image(
-                img_map, game, w, folder_hint="lightcone"
+                img_map, game, wname, folder_hint="lightcone"
             ),
         }
-      elif cname not in weapons_seen[w_key]["owners"]:
-        weapons_seen[w_key]["owners"].append(cname)
+      else:
+        if w_source_desc and not weapons_seen[w_key].get("source_description"):
+          weapons_seen[w_key]["source_description"] = w_source_desc
+        if cname not in weapons_seen[w_key]["owners"]:
+          weapons_seen[w_key]["owners"].append(cname)
 
     s_sec = _relic_section_for_game(game)
     for idx, s in enumerate(sets):
@@ -3178,6 +3189,12 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
         w_sec = _weapon_section_for_game(g_code)
         for idx, w in enumerate(rec.get("weapons", [])):
           wname = w["name"] if isinstance(w, dict) else str(w)
+          if not wname:
+            continue
+          w_source_desc = (
+              w.get("description") or w.get("desc") or w.get("lore")
+              if isinstance(w, dict) else None
+          )
           w_rarity = rarity if idx == 0 else "Epic"
           w_key = (g_code, wname)
           if w_key not in weapons_seen:
@@ -3187,12 +3204,16 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
                 "section": w_sec,
                 "rarity": w_rarity,
                 "owners": [cname],
+                "source_description": w_source_desc,
                 "local_image": find_local_image(
                     img_map, g_code, wname, folder_hint="lightcone"
                 ),
             }
-          elif cname not in weapons_seen[w_key]["owners"]:
-            weapons_seen[w_key]["owners"].append(cname)
+          else:
+            if w_source_desc and not weapons_seen[w_key].get("source_description"):
+              weapons_seen[w_key]["source_description"] = w_source_desc
+            if cname not in weapons_seen[w_key]["owners"]:
+              weapons_seen[w_key]["owners"].append(cname)
 
         s_sec = _relic_section_for_game(g_code)
         for s in rec.get("sets", []):
@@ -3271,7 +3292,12 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
         if info["owners"]
         else f"Universal {info['section'][:-1]}"
     )
-    info["lore"] = get_weapon_desc(wname, info["owners"], info["game"])
+    info["lore"] = (
+        str(info.get("source_description")).strip()
+        if info.get("source_description")
+        else get_weapon_desc(wname, info["owners"], info["game"])
+    )
+    info["weapon_description"] = info["lore"]
     if not info.get("local_image"):
       info["local_image"] = find_local_image(
           img_map, info["game"], wname, folder_hint="lightcone"
