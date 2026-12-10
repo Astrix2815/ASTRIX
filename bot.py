@@ -1171,11 +1171,11 @@ class HelpMenuView(discord.ui.View):
 
     if self.mode == "museum":
       embed = discord.Embed(
-          title="🏛️ Multiverse Museum",
+          title="🏛️ Multiverse Museum | How to Play",
           description="Chọn một mục bên dưới để xem lệnh cần thiết. Mỗi trang chỉ hiển thị cú pháp ngắn gọn.",
           color=discord.Color.from_rgb(155, 123, 255),
       )
-      embed.add_field(name="Bắt đầu nhanh", value="`a start` → `a daily` → `a dig` → `a claim` → `a unlock`", inline=False)
+      embed.add_field(name="Bắt đầu nhanh", value="`a start` → `a daily` → `a dig` → `a claim` → `a unlock`\\n`a index` — Mở danh mục tra cứu", inline=False)
       embed.set_footer(text="ASTRIX • Chọn danh mục bằng các nút bên dưới")
       return embed
 
