@@ -78,6 +78,27 @@ class LocalizationTests(unittest.TestCase):
                 with self.subTest(locale=locale, character=character):
                     self.assertTrue(pack.get(description), "Missing translated character description")
 
+
+    def test_generated_catalog_fallback_copy_is_localized(self):
+        cases = (
+            ("A verified in-game description is not available for this item yet.",
+             "Hiện chưa có mô tả gốc trong trò chơi đã được xác minh cho vật phẩm này."),
+            ("Restorable HSR entry.", None),
+            ("Curio set equipped by Acheron.", None),
+            ("Curio set from HSR.", None),
+            ("Playable character from HSR.", None),
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for source, vietnamese_expected in cases:
+                with self.subTest(locale=locale, source=source):
+                    translated = ui_text(locale, source)
+                    self.assertNotEqual(translated, source)
+                    if "Acheron" in source:
+                        self.assertIn("Acheron", translated)
+                    if "HSR" in source:
+                        self.assertIn("HSR", translated)
+            self.assertEqual(ui_text("vi", cases[0][0]), vietnamese_expected)
+
     def test_catalog_description_uses_prebuilt_pack_without_network(self):
         source = "A wandering swordswoman"
         source_key = i18n._catalog_source_key(source)
