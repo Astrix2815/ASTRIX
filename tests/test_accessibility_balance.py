@@ -9,6 +9,7 @@ from museum.accessibility import (
     build_accessible_overview_content,
 )
 from museum.config import DAILY_QUESTS, PULL_CONFIG
+from museum.i18n import ui_text
 
 
 class AccessibleOverviewTests(unittest.TestCase):
@@ -69,6 +70,17 @@ class AccessibleOverviewTests(unittest.TestCase):
 
 
 class AccessiblePagerTests(unittest.TestCase):
+    def test_navigation_labels_are_translated_in_all_supported_locales(self):
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            with self.subTest(locale=locale):
+                self.assertNotEqual(ui_text(locale, "First page"), "First page")
+                self.assertNotEqual(ui_text(locale, "Last page"), "Last page")
+                self.assertNotEqual(ui_text(locale, "Page 2 of 5"), "Page 2 of 5")
+                self.assertNotEqual(
+                    ui_text(locale, "Showing 9-16/40"),
+                    "Showing 9-16/40",
+                )
+
     def test_long_lists_are_paginated_without_truncating_the_catalogue(self):
         entries = [f"Entry {index} — Game: HSR — Rarity: Mythic — Status: Locked" for index in range(1, 20)]
         pager = AccessibleTextPager(
