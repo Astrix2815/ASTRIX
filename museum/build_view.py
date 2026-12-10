@@ -8,6 +8,7 @@ import os
 import re
 
 from museum.astral_resonance import CHARACTER_DIRECTORY
+from museum.catalog import find_local_character_art
 from museum.resonance import get_recommendations
 from museum.i18n import normalize_language
 
@@ -40,7 +41,9 @@ def _find_uploaded_build_art(profile: dict) -> str | None:
         rel_parts = [] if rel_parts == ["."] else rel_parts
         # Ignore ordinary character/weapon artwork; build assets belong at the
         # game-folder root or in a clearly named build/guide subfolder.
-        if rel_parts and not any(part in {"build", "builds", "guide", "guides"} for part in rel_parts):
+        # Root-level files are often ordinary character portraits, not build cards.
+        # Only explicitly named build/guide folders may supply a dedicated guide image.
+        if not rel_parts or not any(part in {"build", "builds", "guide", "guides"} for part in rel_parts):
             dirs[:] = []
             continue
         dirs.sort(key=str.casefold)
@@ -393,9 +396,14 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
                     art_url = None
                 # Dedicated build cards uploaded under ./<game>/ (or ./<game>/builds)
                 # must take precedence over the character portrait used by Museum.
+                # Resolve portrait by BOTH game and character identity. Never trust a
+                # name-only pool match: duplicate names across games can cross-wire art.
                 art_path = _find_uploaded_build_art(profile)
                 if not art_path:
-                    art_path = character_info.get("local_image") or character_info.get("image_path")
+                    art_path = find_local_character_art(
+                        profile.get("name", data.get("name", "")),
+                        {"game": profile.get("game", data.get("game"))},
+                    )
                 guide = BuildGuideView(data, owner_id=interaction.user.id, art_url=art_url, art_path=art_path)
                 embed, file = await asyncio.to_thread(guide.build_payload)
                 await interaction.followup.send(embed=embed, file=file, view=guide)
