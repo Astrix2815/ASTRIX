@@ -484,6 +484,18 @@ def evaluate_slot_loadout(
       "combat_effect": False,
   }
 
+# Global caps apply only to the Character Ability layer (including team
+# amplification). Pair Synergy, Cross-game Bond and Armament bonuses keep
+# their independently documented budgets below.
+CHARACTER_TEAM_BUFF_CAPS = {
+    "coin_mult": 0.60,
+    "luck_mult": 0.60,
+    "synergy_flat": 0.50,
+    "extra_drop": 3,
+    "team_amp": 0.35,
+}
+
+
 def compute_team_loadout_buffs(
     team_slugs: list[str], equipped_armaments: dict[str, str] | None = None
 ) -> dict:
@@ -605,22 +617,34 @@ def compute_team_loadout_buffs(
       for key, cap in armament_caps.items()
   }
 
-  amp_mult = 1.0 + team_amp
+  # Clamp team amplification and the amplified Character Ability totals
+  # before adding independent Pair/Bond/Armament budgets. This prevents a
+  # four-slot stack from making one team mandatory for economy progression.
+  safe_team_amp = min(
+      CHARACTER_TEAM_BUFF_CAPS["team_amp"], max(0.0, team_amp)
+  )
+  amp_mult = 1.0 + safe_team_amp
+  character_bonus = {
+      "coin_mult": min(CHARACTER_TEAM_BUFF_CAPS["coin_mult"], max(0.0, total_coin * amp_mult)),
+      "luck_mult": min(CHARACTER_TEAM_BUFF_CAPS["luck_mult"], max(0.0, total_luck * amp_mult)),
+      "synergy_flat": min(CHARACTER_TEAM_BUFF_CAPS["synergy_flat"], max(0.0, total_synergy * amp_mult)),
+      "extra_drop": min(CHARACTER_TEAM_BUFF_CAPS["extra_drop"], max(0, total_extra_drop)),
+  }
   return {
       "coin_mult": round(
-          total_coin * amp_mult + pair_bonus["coin_mult"]
+          character_bonus["coin_mult"] + pair_bonus["coin_mult"]
           + bond_bonus["coin_mult"] + armament_bonus["coin_mult"], 4
       ),
       "luck_mult": round(
-          total_luck * amp_mult + pair_bonus["luck_mult"]
+          character_bonus["luck_mult"] + pair_bonus["luck_mult"]
           + bond_bonus["luck_mult"] + armament_bonus["luck_mult"], 4
       ),
       "synergy_flat": round(
-          total_synergy * amp_mult + pair_bonus["synergy_flat"]
+          character_bonus["synergy_flat"] + pair_bonus["synergy_flat"]
           + bond_bonus["synergy_flat"] + armament_bonus["synergy_flat"], 4
       ),
       "extra_drop": (
-          total_extra_drop + pair_bonus["extra_drop"]
+          character_bonus["extra_drop"] + pair_bonus["extra_drop"]
           + armament_bonus["extra_drop"]
       ),
       "geode_chance": round(
@@ -632,7 +656,8 @@ def compute_team_loadout_buffs(
       ),
       "bond_bonus": bond_bonus,
       "armament_bonus": armament_bonus,
-      "team_amp": round(team_amp, 4),
+      "team_amp": round(safe_team_amp, 4),
+      "character_bonus": character_bonus,
       "pair_bonus": pair_bonus,
       "pair_synergies": [
           {
