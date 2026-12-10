@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import io
 import os
+import unicodedata
 from functools import lru_cache
 from PIL import Image, ImageDraw, ImageOps, ImageFont
 from museum import stitch_ui as ui
@@ -23,7 +24,9 @@ from museum.i18n import normalize_language, ui_text
 
 _BANNER_LOCALE = ContextVar("astrix_banner_locale", default="en")
 def _banner_text(value):
-    return ui_text(_BANNER_LOCALE.get(), str(value))
+    # Normalize styled Discord usernames (Mathematical Bold/Italic alphabets)
+    # before Pillow measures or draws them, preventing missing-glyph tofu.
+    return unicodedata.normalize("NFKC", ui_text(_BANNER_LOCALE.get(), str(value)))
 def _localized_banner(fn):
     @wraps(fn)
     def wrapped(*args, **kwargs):
@@ -90,7 +93,7 @@ def _display_font(value, size: int, bold: bool = False):
             "/usr/share/fonts/opentype/noto/NotoSansDevanagari-Bold.ttf" if bold else
             "/usr/share/fonts/opentype/noto/NotoSansDevanagari-Regular.ttf",
         )
-    elif any(ord(char) > 127 for char in text):
+    elif any(0x2E80 <= ord(char) <= 0x9FFF or 0xF900 <= ord(char) <= 0xFAFF or 0x20000 <= ord(char) <= 0x3134F for char in text):
         candidates = (
             "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc" if bold else
             "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
