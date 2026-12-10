@@ -32920,6 +32920,7 @@ for _locale, _entries in _PROFILE_BANNER_EXACT.items():
 _ACCESSIBLE_PAGER_COPY = {
     "vi": {
         "Page {page} of {pages}": "Trang {page}/{pages}",
+        "Continued: ": "Tiếp tục: ",
         "ASTRIX — Armament Loadout": "ASTRIX — Trang bị vũ khí",
         "ASTRIX — Restoration Progress": "ASTRIX — Tiến độ khôi phục",
         "Configure screen-reader-friendly text-first Museum screens": "Cấu hình giao diện Bảo tàng dạng văn bản thân thiện với trình đọc màn hình",
@@ -32935,6 +32936,7 @@ _ACCESSIBLE_PAGER_COPY = {
     },
     "ja": {
         "Page {page} of {pages}": "ページ {page}/{pages}",
+        "Continued: ": "続き: ",
         "ASTRIX — Armament Loadout": "ASTRIX — 武器ロードアウト",
         "ASTRIX — Restoration Progress": "ASTRIX — 復元進行状況",
         "Configure screen-reader-friendly text-first Museum screens": "スクリーンリーダー対応のテキスト優先ミュージアム画面を設定",
@@ -32950,6 +32952,7 @@ _ACCESSIBLE_PAGER_COPY = {
     },
     "zh-CN": {
         "Page {page} of {pages}": "第 {page}/{pages} 页",
+        "Continued: ": "续：",
         "ASTRIX — Armament Loadout": "ASTRIX — 武器配置",
         "ASTRIX — Restoration Progress": "ASTRIX — 修复进度",
         "Configure screen-reader-friendly text-first Museum screens": "配置适合屏幕阅读器的文本优先博物馆界面",
@@ -32965,6 +32968,7 @@ _ACCESSIBLE_PAGER_COPY = {
     },
     "hi": {
         "Page {page} of {pages}": "पृष्ठ {page}/{pages}",
+        "Continued: ": "जारी: ",
         "ASTRIX — Armament Loadout": "ASTRIX — हथियार लोडआउट",
         "ASTRIX — Restoration Progress": "ASTRIX — पुनर्स्थापन प्रगति",
         "Configure screen-reader-friendly text-first Museum screens": "स्क्रीन रीडर के अनुकूल टेक्स्ट-प्रथम संग्रहालय स्क्रीन कॉन्फ़िगर करें",
@@ -32980,6 +32984,7 @@ _ACCESSIBLE_PAGER_COPY = {
     },
     "ko": {
         "Page {page} of {pages}": "페이지 {page}/{pages}",
+        "Continued: ": "이어서: ",
         "ASTRIX — Armament Loadout": "ASTRIX — 무장 장착 구성",
         "ASTRIX — Restoration Progress": "ASTRIX — 복원 진행 상황",
         "Configure screen-reader-friendly text-first Museum screens": "스크린 리더 친화적인 텍스트 우선 박물관 화면 설정",
