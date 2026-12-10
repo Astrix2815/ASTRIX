@@ -1267,14 +1267,25 @@ class MuseumGame(commands.Cog):
     current = player.get("equipped_armaments")
     if not isinstance(current, dict):
       current = {}
+    team_keys = {_norm_slug(name) for name in characters}
+    outside_team = {
+        name: armament for name, armament in current.items()
+        if isinstance(name, str) and _norm_slug(name) not in team_keys
+        and isinstance(armament, str) and armament.strip()
+    }
+    reserved_outside = {_norm_slug(armament) for armament in outside_team.values()}
+    available_armaments = [
+        name for name in armaments if _norm_slug(name) not in reserved_outside
+    ]
     selected = build_best_armament_loadout(
         unlocked_characters=characters,
-        unlocked_armaments=armaments,
+        unlocked_armaments=available_armaments,
         artifact_pool=self.artifact_pool,
         recommendation_lookup=get_recommendations,
         tier_order=TIER_ORDER,
         current_equipped=current,
     )
+    selected = {**outside_team, **selected}
     old_by_character = {
         _norm_slug(character): str(armament)
         for character, armament in current.items()
@@ -4352,7 +4363,8 @@ class MuseumGame(commands.Cog):
     if ctx.interaction and not ctx.interaction.response.is_done():
       await ctx.interaction.response.defer(thinking=True)
     if not character.strip():
-      from museum.buff_research import CROSS_GAME_BONDS, BOND_MEMBER_ALIASES
+      from museum.buff_research import CROSS_GAME_BONDS
+      from museum.astral_resonance import CHARACTER_DIRECTORY
       bonds = list(CROSS_GAME_BONDS)
       if not bonds:
         return await ctx.send("No Astral Bonds are currently catalogued.")
@@ -4368,8 +4380,11 @@ class MuseumGame(commands.Cog):
           for index, member in enumerate(bond.get("members", ())):
             games = bond.get("games") or ()
             game = games[index] if index < len(games) else "?"
-            from museum.astral_resonance import get_character_profile
-            profile = get_character_profile(f"{game} {member}") or {}
+            profile = next(
+                (item for item in CHARACTER_DIRECTORY.values()
+                 if item.get("game") == game and item.get("slug") == str(member).lower()),
+                {},
+            )
             display = profile.get("name") or str(member).replace("_", " ").title()
             members.append(f"**{display}** ({game})")
           style = " · Playful" if bond.get("bond_style") == "playful" else ""
