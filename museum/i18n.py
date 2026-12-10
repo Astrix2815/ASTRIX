@@ -330,6 +330,59 @@ for _locale, _entries in _HELP_LABELS.items():
     PHRASES.setdefault(_locale, {}).update(_entries)
 
 # Shared status, settings and Help Center feedback copy.
+# Exact screen copy for the newer Components V2 Build archive.
+PHRASES["vi"].update({
+    "Character Selection":"Chọn nhân vật","Weapon Ranking":"Xếp hạng vũ khí","Search Characters":"Tìm nhân vật",
+    "Character name":"Tên nhân vật","Search by character name, alias, or game...":"Tìm theo tên nhân vật, biệt danh hoặc trò chơi...",
+    "Filter characters by game...":"Lọc nhân vật theo trò chơi...","All Games":"Tất cả trò chơi",
+    "Curated":"Đã biên soạn","Weapon verified":"Vũ khí đã xác minh","Research pending":"Đang chờ nghiên cứu",
+    "ARCHIVE CONTROLS":"ĐIỀU KHIỂN DANH MỤC",
+    "Filter by game, search by character name, then select an entry. Your filters stay active while paging.":"Lọc theo trò chơi, tìm tên nhân vật rồi chọn mục cần xem. Bộ lọc sẽ được giữ nguyên khi chuyển trang.",
+    "Select a character below to open its four-part Build dossier.":"Chọn nhân vật bên dưới để mở hồ sơ Build gồm bốn phần.",
+    "No records match this search. Change the game filter or clear the query.":"Không có nhân vật phù hợp. Hãy đổi bộ lọc trò chơi hoặc xóa nội dung tìm kiếm.",
+    "more entries are available in the character selector.":"mục khác có trong danh sách chọn nhân vật.",
+    "This character picker belongs to another curator. Run a build command to open your own.":"Danh sách nhân vật này thuộc về người giám tuyển khác. Hãy dùng lệnh build để mở danh sách của bạn.",
+    "This archive belongs to another curator. Open your own with a build command.":"Danh mục này thuộc về người giám tuyển khác. Hãy dùng lệnh build để mở danh mục của bạn.",
+    "That character entry is no longer available. Refresh a build and try again.":"Nhân vật này hiện không còn trong danh mục. Hãy làm mới bằng lệnh a build rồi thử lại.",
+})
+PHRASES["ja"].update({
+    "Character Selection":"キャラクター選択","Weapon Ranking":"武器ランキング","Search Characters":"キャラクターを検索",
+    "Character name":"キャラクター名","Search by character name, alias, or game...":"キャラクター名、別名、ゲーム名で検索...",
+    "Filter characters by game...":"ゲームでキャラクターを絞り込む...","All Games":"すべてのゲーム",
+    "Curated":"編集済み","Weapon verified":"武器確認済み","Research pending":"調査中","ARCHIVE CONTROLS":"アーカイブ操作",
+    "Filter by game, search by character name, then select an entry. Your filters stay active while paging.":"ゲームで絞り込み、キャラクター名で検索して項目を選択してください。ページを移動してもフィルターは維持されます。",
+    "Select a character below to open its four-part Build dossier.":"下からキャラクターを選択すると、4部構成のビルド資料が開きます。",
+    "No records match this search. Change the game filter or clear the query.":"一致するキャラクターがありません。ゲームの絞り込みを変更するか、検索語を消してください。",
+    "more entries are available in the character selector.":"件の項目をキャラクター選択画面で確認できます。",
+    "This character picker belongs to another curator. Run a build command to open your own.":"このキャラクター一覧は別のキュレーター用です。build コマンドで自分の一覧を開いてください。",
+    "This archive belongs to another curator. Open your own with a build command.":"このアーカイブは別のキュレーター用です。build コマンドで自分のアーカイブを開いてください。",
+    "That character entry is no longer available. Refresh a build and try again.":"このキャラクターは現在利用できません。a build を再実行してから、もう一度お試しください。",
+})
+PHRASES["zh-CN"].update({
+    "Character Selection":"角色选择","Weapon Ranking":"武器排行","Search Characters":"搜索角色","Character name":"角色名称",
+    "Search by character name, alias, or game...":"按角色名称、别名或游戏搜索...","Filter characters by game...":"按游戏筛选角色...",
+    "All Games":"所有游戏","Curated":"已整理","Weapon verified":"武器已验证","Research pending":"等待研究","ARCHIVE CONTROLS":"图鉴控制",
+    "Filter by game, search by character name, then select an entry. Your filters stay active while paging.":"先按游戏筛选，再搜索角色名称并选择条目。翻页时会保留当前筛选条件。",
+    "Select a character below to open its four-part Build dossier.":"选择下方角色以打开包含四个部分的配装档案。",
+    "No records match this search. Change the game filter or clear the query.":"没有找到符合条件的角色。请更改游戏筛选条件或清空搜索内容。",
+    "more entries are available in the character selector.":"个条目可在角色选择器中查看。",
+    "This character picker belongs to another curator. Run a build command to open your own.":"此角色列表属于其他馆长。请运行 build 指令打开自己的列表。",
+    "This archive belongs to another curator. Open your own with a build command.":"此图鉴属于其他馆长。请运行 build 指令打开自己的图鉴。",
+    "That character entry is no longer available. Refresh a build and try again.":"该角色条目已不可用。请重新运行 a build 后再试。",
+})
+PHRASES["hi"].update({
+    "Character Selection":"पात्र चुनें","Weapon Ranking":"हथियार रैंकिंग","Search Characters":"पात्र खोजें","Character name":"पात्र का नाम",
+    "Search by character name, alias, or game...":"पात्र के नाम, उपनाम या गेम से खोजें...","Filter characters by game...":"गेम के अनुसार पात्र फ़िल्टर करें...",
+    "All Games":"सभी गेम","Curated":"संपादित","Weapon verified":"हथियार सत्यापित","Research pending":"शोध लंबित","ARCHIVE CONTROLS":"आर्काइव नियंत्रण",
+    "Filter by game, search by character name, then select an entry. Your filters stay active while paging.":"पहले गेम फ़िल्टर करें, फिर पात्र का नाम खोजकर प्रविष्टि चुनें। पेज बदलने पर फ़िल्टर बने रहेंगे।",
+    "Select a character below to open its four-part Build dossier.":"चार भागों वाली Build जानकारी खोलने के लिए नीचे पात्र चुनें।",
+    "No records match this search. Change the game filter or clear the query.":"इस खोज से कोई पात्र नहीं मिला। गेम फ़िल्टर बदलें या खोज मिटाएँ।",
+    "more entries are available in the character selector.":"और प्रविष्टियाँ पात्र चयन सूची में उपलब्ध हैं।",
+    "This character picker belongs to another curator. Run a build command to open your own.":"यह पात्र सूची किसी अन्य क्यूरेटर की है। अपनी सूची खोलने के लिए build कमांड चलाएँ।",
+    "This archive belongs to another curator. Open your own with a build command.":"यह आर्काइव किसी अन्य क्यूरेटर का है। अपना आर्काइव खोलने के लिए build कमांड चलाएँ।",
+    "That character entry is no longer available. Refresh a build and try again.":"यह पात्र अब उपलब्ध नहीं है। a build फिर चलाकर कोशिश करें।",
+})
+
 _SHARED_UI_COPY = {
 "vi": {
 "ASTRIX • Language preference is saved per user":"ASTRIX • Ngôn ngữ được lưu riêng cho từng người dùng",
