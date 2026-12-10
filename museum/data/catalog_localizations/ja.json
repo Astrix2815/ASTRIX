@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source_language": "en",
   "target_language": "ja",
-  "description_count": 498,
+  "description_count": 517,
   "translations": {
     "A wandering swordswoman who cuts through the silence between worlds, carrying memories that refuse to fade.": "世界の狭間にある静寂を斬り裂き、決して色あせない記憶を胸に旅する剣士。",
     "An elegant Chrysos Heir whose golden threads bind duty, beauty, and the fate of Amphoreus.": "黄金の糸で使命、美しさ、アンフォレウスの運命を結び合わせる、気品ある黄金裔。",
@@ -501,6 +501,25 @@
     "This W-Engine with an integrated heating element offers a significant combat boost by reaching extreme temperatures, allowing the user to effortlessly break through the enemy's defenses. This cobalt blue flame, burning quietly, is darkly beautiful, but be sure to keep your distance and avoid touching it.": "加熱装置を内蔵したこのWエンジンは、極めて高い温度に達することで戦闘能力を大幅に高め、敵の防御を容易に突破できる。静かに燃えるコバルトブルーの炎は妖しい美しさを放つが、近づきすぎたり触れたりしないよう注意。",
     "A W-Engine with a built-in heating component. When operating at high speeds, it resembles a blazing blue flame.": "加熱装置を内蔵したWエンジン。高速稼働時には、燃え盛る青い炎のように見える。",
     "A custom-made W-Engine designed for street music lovers. It sacrifices cooling components to make space for high-end speaker modules, ensuring your fans, both Ethereal and human, hear your every word.\n——From the streets to the Hollows, superstars are never short of flowers and applause. The bars they spit are so flaming hot, they add the perfect heat to any battlefield.": "ストリートミュージックを愛する者のために作られた特注Wエンジン。冷却部品を削って高性能スピーカーモジュールを搭載し、エーテリアスも人間のファンも、使用者の言葉を聞き逃さない。\n――街角からホロウまで、スーパースターに花束と拍手はつきもの。放つリリックは燃えるように熱く、どんな戦場にも最高の熱気をもたらす。",
-    "A custom-made W-Engine designed for urban music lovers. It sacrifices heat dissipation components for improved sound quality.": "都会の音楽愛好家のために作られた特注Wエンジン。放熱部品を犠牲にして音質を高めている。"
+    "A custom-made W-Engine designed for urban music lovers. It sacrifices heat dissipation components for improved sound quality.": "都会の音楽愛好家のために作られた特注Wエンジン。放熱部品を犠牲にして音質を高めている。",
+    "A special W-Engine equipped with a high-speed camera module. The best choice for in-Hollow photography enthusiasts.": "高速カメラモジュールを搭載した特殊なWエンジン。ホロウでの写真撮影を楽しむ人に最適。",
+    "A consumer-class W-Engine launched by an exotic pet fan club to promote pet culture. Due to its cute appearance, it was once a very popular model.": "ペット文化を広めるため、珍しいペット愛好家クラブが発売した一般向けWエンジン。かわいらしい見た目から、かつて大きな人気を博した。",
+    "A damage-type W-Engine made of special Etheric matter. When its user is attacked, it builds up energy.": "特殊なエーテル物質で作られたダメージ型Wエンジン。使用者が攻撃を受けるとエネルギーを蓄積する。",
+    "The W-Engine, with its bright colors and great performance, saw poor sales at first because it resembled a toy. But with its reasonable price, it slowly gained a positive reputation.": "鮮やかな色彩と優れた性能を備えたこのWエンジンは、おもちゃのような見た目のせいで当初は売れ行きが振るわなかった。しかし手頃な価格もあり、徐々に評判を高めていった。",
+    "Gather 'round, mortals! Turn up the music!": "人間ども、集まれ！音楽のボリュームを上げろ！",
+    "Pick it up and play another thunk-thud concerto!": "拾い上げて、もう一曲「ドン・ドスン」協奏曲を奏でよう！",
+    "Countless threads of Sword Will echo through this tiny stretch of sky.": "無数の剣意の糸が、この小さな空間にこだましている。",
+    "\"Spicy without the burn, rich without the grease, bold on the first bite, with a sweet finish.\" Copy this review and leave a good review and photo to redeem one serving of Waifei Peninsula's handmade beef meatballs at Simmer hot pot.": "「辛さは控えめ、コクは豊かで脂っこくない。一口目から力強い味わいが広がり、後味はほんのり甘い。」このレビューをコピーし、好意的なレビューと写真を投稿すると、火鍋店「Simmer」でワイフェイ半島特製手作り牛肉団子を一皿受け取れます。",
+    "Whoa, that's hot! Seriously hot! But it's so good!": "うわっ、辛い！本当に辛い！でも、すごくおいしい！",
+    "Originally a rev-enhanced W-Engine, it has been modified by Anton with the most expensive rotary drill parts that allow it to exceed its output limits.": "もとは回転数を強化したWエンジン。アントンが最高級のロータリードリル部品を使って改造し、出力限界を超えられるようにした。",
+    "An intricate W-Engine developed by Section 6 and later modified with extra features. It can control Ether particles to form an energy field. This model is favored by Soukaku.": "第6課が開発し、後に追加機能を施した精巧なWエンジン。エーテル粒子を制御してエネルギーフィールドを形成でき、蒼角に愛用されている。",
+    "An energy W-Engine modded from spare parts of a truck's engine. It converts the original cylinder into an energy storage unit, which is highly advantageous.": "トラックのエンジンの予備部品を改造したエネルギー型Wエンジン。元のシリンダーをエネルギー貯蔵ユニットに転用しており、非常に実用的だ。",
+    "\"Don't press things you've never seen before\" is a lesson it will teach.": "「見たことのないものをむやみに押してはいけない」――それを教えてくれる一品。",
+    "Pressing acupoints is like cooking. Striking the fatal acupoint is like setting the stove on fire, bringing disaster.": "ツボを押すのは料理に似ている。急所を突くのは、かまどに火をつけて災いを招くようなものだ。",
+    "A flame both fierce and faithful, burning without end.": "激しくも忠実な炎。絶えることなく燃え続ける。",
+    "In chasing illusions, she was entranced by the light that pierced through the mist.": "幻影を追い求めるうち、彼女は霧を貫く光に心を奪われた。",
+    "Hail falls before the shrine, waking her. The blizzard is coming.": "祠の前に雹が降り、彼女を目覚めさせる。吹雪が迫っている。",
+    "A functional W-Engine with ultra-high power capacity. Modified by Koleda, its energy level has almost exceeded the safety limit.": "超高出力を誇る実用型Wエンジン。クレタによる改造で、エネルギー量は安全限界をほぼ超えている。",
+    "A special W-Engine with a powerful temperature control system. Modified by Lycaon, it has the capability to quickly create extremely cold environments.": "強力な温度制御システムを備えた特殊なWエンジン。ライカンの改造により、瞬時に極低温の環境を作り出せる。"
   }
 }
