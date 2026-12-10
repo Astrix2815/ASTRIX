@@ -81,15 +81,15 @@ class AccessibleTextPager(discord.ui.View):
             # Split oversized records across pages instead of silently slicing
             # them at 1,500 characters. Mark continuation pieces explicitly.
             if len(line) > line_budget:
+                localized_continuation = ui_text(locale, "Continued: ")
                 pieces = textwrap.wrap(
                     line,
-                    width=line_budget,
+                    width=max(1, line_budget - len(localized_continuation)),
                     break_long_words=True,
                     break_on_hyphens=False,
                     replace_whitespace=False,
                     drop_whitespace=True,
                 )
-                localized_continuation = ui_text(locale, "Continued: ")
                 line_parts = [
                     piece if index == 0 else localized_continuation + piece
                     for index, piece in enumerate(pieces)
@@ -98,10 +98,8 @@ class AccessibleTextPager(discord.ui.View):
                 line_parts = [line]
 
             for part in line_parts:
-                # A continuation prefix can add characters; enforce the same
-                # budget after adding it, without discarding source text.
-                if len(part) > line_budget:
-                    part = part[:line_budget]
+                # Every wrapped part, including its continuation prefix, is
+                # already within the measured per-line budget.
                 extra = len(part) + (1 if current else 0)
                 if current and (len(current) >= self.per_page or current_size + extra > budget):
                     chunks.append(current)
