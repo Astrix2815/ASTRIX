@@ -377,26 +377,57 @@ class _NullAsyncLock:
     return False
 
 
+def _is_valid_profile_avatar(payload: bytes | None) -> bool:
+  if not payload:
+    return False
+  try:
+    with Image.open(io.BytesIO(payload)) as avatar:
+      avatar.verify()
+    return True
+  except Exception:
+    return False
+
+
 async def _read_profile_avatar(member) -> bytes | None:
-  """Load the member's server avatar first, then global/default avatar safely."""
+  """Prefer a static PNG of the server avatar, then try Discord's other avatars."""
   assets = []
-  for attr in ("guild_avatar", "display_avatar", "avatar", "default_avatar"):
+  # Explicitly prioritize the server-specific profile avatar. Animated guild
+  # avatars are converted to a static PNG so Pillow can render them reliably.
+  guild_asset = getattr(member, "guild_avatar", None)
+  if guild_asset is not None:
+    try:
+      if guild_asset.is_animated():
+        guild_asset = guild_asset.with_static_format("png")
+    except Exception:
+      pass
+    assets.append(guild_asset)
+
+  for attr in ("display_avatar", "avatar", "default_avatar"):
     asset = getattr(member, attr, None)
     if asset is None:
       continue
+    try:
+      if asset.is_animated():
+        asset = asset.with_static_format("png")
+    except Exception:
+      pass
+    assets.append(asset)
+
+  seen = set()
+  for asset in assets:
     url = str(getattr(asset, "url", "") or "")
-    if url and all(url != existing[0] for existing in assets):
-      assets.append((url, asset))
-  for url, asset in assets:
+    if not url or url in seen:
+      continue
+    seen.add(url)
     try:
       payload = await asyncio.wait_for(asset.read(), timeout=9.0)
-      if payload:
+      if _is_valid_profile_avatar(payload):
         return payload
     except Exception:
       pass
     try:
       payload = await asyncio.to_thread(_fetch_remote_bytes, url)
-      if payload:
+      if _is_valid_profile_avatar(payload):
         return payload
     except Exception:
       pass
