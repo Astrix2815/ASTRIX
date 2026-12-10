@@ -35,7 +35,7 @@ def _find_uploaded_build_art(profile: dict) -> str | None:
     extensions = {".png", ".jpg", ".jpeg", ".webp"}
     matches = []
     for current, dirs, files in os.walk(game_root):
-        rel_parts = os.path.relpath(current, game_root).replace("\\\\", "/").lower().split("/")
+        rel_parts = os.path.relpath(current, game_root).replace(os.sep, "/").lower().split("/")
         rel_parts = [] if rel_parts == ["."] else rel_parts
         # Ignore ordinary character/weapon artwork; build assets belong at the
         # game-folder root or in a clearly named build/guide subfolder.
