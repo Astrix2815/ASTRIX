@@ -951,6 +951,11 @@ def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
         _panel(draw, box, heading, accent)
         return box[0] + 22, box[1] + 54, box[2] - box[0] - 44
 
+    def catalog_text(value):
+        """Translate catalog prose when an offline localization exists."""
+        source = str(value or "")
+        return translate_catalog_description(_BANNER_LOCALE.get(), source) or source
+
     def body(x, y, width, value, size=17, color=None, max_lines=5, bold=False):
         lines = _wrap(draw, str(value or "Not indexed yet"), _font(size, bold), width, max_lines)
         return _draw_lines(draw, x, y, lines, size, color or ui.ON_MUTED, bold, leading=int(size*1.42))
@@ -965,7 +970,7 @@ def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
         tx, tw = x+260, w-(x+260)
         body(tx, y+4, tw, weapon_name, 28, ui.ON_SURFACE, 2, True)
         body(tx, y+88, tw, f"{score_label}  •  {str(weapon.get('tier') or 'ASTRIX FIT').upper() if isinstance(weapon, dict) else 'UNRANKED'}", 22, ui.MYTHIC, 1, True)
-        body(tx, y+132, tw, weapon.get("reason", "Weapon family or candidate has not been verified.") if isinstance(weapon, dict) else "No compatible candidate is indexed.", 17, ui.ON_MUTED, 4)
+        body(tx, y+132, tw, catalog_text(weapon.get("reason", "Weapon family or candidate has not been verified.")) if isinstance(weapon, dict) else "No compatible candidate is indexed.", 17, ui.ON_MUTED, 4)
         _stat_row(draw, tx, y+236, tw, "sword", "WEAPON FAMILY", d.get("weapon_class") or "Unverified", ui.SECONDARY, size=19, height=42)
         left = (38, 390, 716, 814)
         right = (738, 390, 1162, 814)
@@ -982,7 +987,7 @@ def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
             _text_right(draw, x+w, yy, f"{item.get('score','—')}/100", 16, ui.MYTHIC, True, True)
             reason = str(item.get("reason") or "")
             if reason:
-                body(x+42, yy+23, w-50, reason, 13, ui.ON_SUBTLE, 1)
+                body(x+42, yy+23, w-50, catalog_text(reason), 13, ui.ON_SUBTLE, 1)
             if i < min(5,len(ranked)-1):
                 draw.line((x, yy+48, x+w, yy+48), fill=ui.OUTLINE_SUBTLE, width=1)
         x, y, w = panel(right, "FIT SCORE BREAKDOWN", ui.PRIMARY)
@@ -1005,7 +1010,7 @@ def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
         body(x,y,w,name,25,ui.ON_SURFACE,1,True)
         body(x,y+48,w,f"{game}  •  {role}",16,ui.SECONDARY,1,True)
         body(x,y+92,w,weapon_name,21,ui.ON_SURFACE,2,True)
-        body(x,y+150,w,weapon.get("reason","A verified weapon fit is not available yet.") if isinstance(weapon,dict) else "No verified weapon fit.",16,ui.ON_MUTED,3)
+        body(x,y+150,w,catalog_text(weapon.get("reason","A verified weapon fit is not available yet.")) if isinstance(weapon,dict) else "No verified weapon fit.",16,ui.ON_MUTED,3)
         _stat_row(draw,x,y+244,w,"star","WEAPON FIT",score_label,ui.MYTHIC,size=21,height=48)
         snap=(450,540,1162,814)
         x,y,w=panel(snap,"BUILD SNAPSHOT",ui.PRIMARY)
@@ -1021,7 +1026,7 @@ def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
         tx=x+174; tw=w-174
         body(tx,y+4,tw,weapon_name,22,ui.ON_SURFACE,3,True)
         body(tx,y+86,tw,score_label,25,ui.MYTHIC,1,True)
-        body(tx,y+132,tw,weapon.get("reason","No verified weapon-fit rationale.") if isinstance(weapon,dict) else "No verified weapon fit.",15,ui.ON_MUTED,5)
+        body(tx,y+132,tw,catalog_text(weapon.get("reason","No verified weapon-fit rationale.")) if isinstance(weapon,dict) else "No verified weapon fit.",15,ui.ON_MUTED,5)
         alternatives=d.get("alternatives") or []
         yy=top+330
         _section_title(draw,x,yy,"ALTERNATIVE WEAPONS",ui.SECONDARY)
@@ -1032,7 +1037,7 @@ def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
             _text_right(draw,x+w,ry,f"{item.get('score','—')}/100",15,ui.MYTHIC,True,True)
             body(x+38,ry+22,w-40,item.get("reason",""),13,ui.ON_SUBTLE,1)
         x,y,w=panel(right,"EQUIPMENT AFFINITY & STAT PRIORITY",ui.SECONDARY)
-        body(x,y,w,d.get("equipment_affinity","No equipment affinity has been curated yet."),16,ui.ON_MUTED,4)
+        body(x,y,w,catalog_text(d.get("equipment_affinity","No equipment affinity has been curated yet.")),16,ui.ON_MUTED,4)
         stats=d.get("stat_priority") or []
         if isinstance(stats,str): stats=[stats]
         _section_title(draw,x,y+116,"ASTRIX STAT PRIORITY",ui.PRIMARY)
@@ -1049,7 +1054,7 @@ def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
         if isinstance(synergies,str): synergies=[synergies]
         _section_title(draw,x,y+92,"ASTRIX SYNERGY LOGIC",ui.PRIMARY)
         for i,line in enumerate(synergies[:5]):
-            body(x+8,y+126+i*82,w-16,f"0{i+1}  {line}",16,ui.ON_MUTED,3)
+            body(x+8,y+126+i*82,w-16,f"0{i+1}  {catalog_text(line)}",16,ui.ON_MUTED,3)
         if not synergies:
             body(x+8,y+130,w-16,"No character-specific team pairing has been curated. This panel shows the role logic only; it does not invent teammate names.",16,ui.ON_MUTED,5)
         _section_title(draw,x,y+555,"ROLE",ui.SECONDARY)
@@ -1061,17 +1066,17 @@ def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
         for i,b in enumerate(bonds[:5]):
             yy=y+i*125
             body(x,yy,w,b.get("name","ASTRIX BOND"),17,ui.SECONDARY,1,True)
-            body(x,yy+28,w,b.get("partner") or b.get("description") or "Partner not indexed",16,ui.ON_SURFACE,2)
-            body(x,yy+70,w,b.get("theme") or b.get("effect") or "Collection / lore connection",13,ui.ON_SUBTLE,2)
+            body(x,yy+28,w,b.get("partner") or catalog_text(b.get("description")) or "Partner not indexed",16,ui.ON_SURFACE,2)
+            body(x,yy+70,w,catalog_text(b.get("theme") or b.get("effect") or "Collection / lore connection"),13,ui.ON_SUBTLE,2)
     else:
         left=(38,top,770,814); right=(790,top,1162,814)
         x,y,w=panel(left,"COMBAT LOOP & SKILL PRIORITY",ui.MYTHIC)
         body(x,y,w,"ROTATION / COMBAT LOOP",14,ui.SECONDARY,1,True)
-        body(x,y+34,w,d.get("combat_loop","Combat loop has not been curated yet."),19,ui.ON_SURFACE,5,True)
+        body(x,y+34,w,catalog_text(d.get("combat_loop","Combat loop has not been curated yet.")),19,ui.ON_SURFACE,5,True)
         _section_title(draw,x,y+190,"SKILL PRIORITY",ui.PRIMARY)
-        body(x,y+226,w,d.get("skill_priority","Skill priority has not been curated yet."),18,ui.ON_SURFACE,4)
+        body(x,y+226,w,catalog_text(d.get("skill_priority","Skill priority has not been curated yet.")),18,ui.ON_SURFACE,4)
         _section_title(draw,x,y+380,"EQUIPMENT AFFINITY",ui.SECONDARY)
-        body(x,y+416,w,d.get("equipment_affinity","No equipment affinity has been curated yet."),16,ui.ON_MUTED,5)
+        body(x,y+416,w,catalog_text(d.get("equipment_affinity","No equipment affinity has been curated yet.")),16,ui.ON_MUTED,5)
         x,y,w=panel(right,"WEAPON FIT METHODOLOGY",ui.PRIMARY)
         components=weapon.get("components",{}) if isinstance(weapon,dict) else {}
         for i,(key,label) in enumerate((("stat_fit","STATS"),("passive_fit","EFFECT"),("condition_uptime","UPTIME"),("role_fit","ROLE"),("flexibility","FLEX"))):
