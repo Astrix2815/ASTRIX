@@ -77,6 +77,35 @@ class StitchRendererTests(unittest.TestCase):
             )
             self.assertEqual(page.size, (1200, 900), tab)
 
+    def test_banner_text_is_localized_for_each_saved_language(self):
+        from museum import stitch_renderers as R
+        expected = {
+            "vi": "DANH MỤC LƯU TRỮ",
+            "ja": "アーカイブ索引",
+            "zh-CN": "档案索引",
+            "hi": "अभिलेख सूची",
+        }
+        for locale, translated in expected.items():
+            R._TEXT_LOG = []
+            try:
+                image = render_index_grid(
+                    [], "CHARACTERS", ["CATALOG 0", "RESULTS 0"], 0, 1,
+                    lambda item: None, _locale=locale,
+                )
+                rendered = " ".join(entry[2] for entry in R._TEXT_LOG)
+                self.assertIn(translated, rendered, locale)
+                self.assertEqual(image.size, (1200, 770))
+            finally:
+                R._TEXT_LOG = None
+
+    def test_hindi_banner_uses_devanagari_font_when_available(self):
+        import os
+        from museum.stitch_renderers import _display_font
+        font = _display_font("अभिलेख सूची", 16, True)
+        path = getattr(font, "path", "")
+        if os.path.isfile("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf"):
+            self.assertIn("NotoSansDevanagari", path)
+
 
 if __name__ == "__main__":
     unittest.main()
