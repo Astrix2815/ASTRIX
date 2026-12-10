@@ -426,6 +426,7 @@ DYNAMIC_BOND_PRIORITY = (
 
 BOND_MEMBER_ALIASES = {
     "raiden": "raidenshogun",
+    "kazuha": "kaedeharakazuha",
     "astra": "astrayao",
     "shorekeeper": "theshorekeeper",
 }
@@ -485,16 +486,14 @@ def get_active_cross_game_bonds(team_keys: list[str]) -> list[dict]:
     expedition luck, Coins, Geode chances, bonus Fragments and Museum Synergy.
     They never grant combat stats or claim source-game canon.
     """
-    present = {
-        BOND_MEMBER_ALIASES.get(_norm_key(key), _norm_key(key))
-        for key in (team_keys or ()) if key
-    }
+    canonical = lambda value: BOND_MEMBER_ALIASES.get(_norm_key(value), _norm_key(value))
+    present = {canonical(key) for key in (team_keys or ()) if key}
     active = [
         dict(bond) for bond in CROSS_GAME_BONDS
-        if {_norm_key(member) for member in bond["members"]}.issubset(present)
+        if {canonical(member) for member in bond["members"]}.issubset(present)
     ]
     known_pairs = {
-        frozenset(_norm_key(member) for member in bond["members"])
+        frozenset(canonical(member) for member in bond["members"])
         for bond in active
     }
     try:
