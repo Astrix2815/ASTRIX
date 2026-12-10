@@ -4431,8 +4431,8 @@ class _BondSearchModal(discord.ui.Modal, title="Search Bond Archive"):
   )
 
   def __init__(self, archive: "BondArchiveView"):
-    super().__init__(title=ui_text(normalize_language(getattr(archive, "language", "en")), "Search Bond Archive"))
-    localize_modal(self, normalize_language(getattr(archive, "language", "en")), "Search Bond Archive")
+    super().__init__(title=ui_text(normalize_language(getattr(archive, "language", "en"))))
+    localize_modal(self, normalize_language(getattr(archive, "language", "en")))
     self.archive = archive
     if archive.query:
       self.query.default = archive.query
