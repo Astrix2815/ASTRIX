@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source_language": "en",
   "target_language": "ja",
-  "description_count": 449,
+  "description_count": 465,
   "translations": {
     "A wandering swordswoman who cuts through the silence between worlds, carrying memories that refuse to fade.": "世界の狭間にある静寂を斬り裂き、決して色あせない記憶を胸に旅する剣士。",
     "An elegant Chrysos Heir whose golden threads bind duty, beauty, and the fate of Amphoreus.": "黄金の糸で使命、美しさ、アンフォレウスの運命を結び合わせる、気品ある黄金裔。",
@@ -452,6 +452,22 @@
     "A W-Engine with a powerful temperature control system. Modified by Lycaon, it has the capability to quickly create extremely cold environments.": "強力な温度制御システムを備えたWエンジン。ライカンの改造により、瞬時に極低温の環境を作り出せる。",
     "A violent W-Engine that can ignite flames with a siphon. It deals simple and crude burn damage, encouraging relentless, bone-crushing follow-up attacks.": "サイフォンで炎を発生させる攻撃的なWエンジン。単純かつ荒々しい燃焼ダメージを与え、容赦ない追撃で相手を叩きのめす戦い方を促す。",
     "Modified by Burnice, this W-Engine uses a special fuel as its power source to boost combustion performance to the max.": "バーニスによって改造されたWエンジン。特殊燃料を動力源として使用し、燃焼性能を最大限まで高めている。",
-    "The latest W-Engine that possesses a hypercalculation core. It can compile operational codes for machines at top speed. This model is favored by Grace.": "超演算コアを搭載した最新型Wエンジン。機械の動作コードを驚異的な速度でコンパイルでき、グレースに愛用されている。"
+    "The latest W-Engine that possesses a hypercalculation core. It can compile operational codes for machines at top speed. This model is favored by Grace.": "超演算コアを搭載した最新型Wエンジン。機械の動作コードを驚異的な速度でコンパイルでき、グレースに愛用されている。",
+    "A W-Engine that prioritizes damage output over noise reduction. It can indiscriminately deal considerable damage to all units nearby. Its designer compares it to the full moon. Bright moonlight can interrupt people's sleep, and nothing can be done about it. But the moonlight does not bother anyone on purpose — you just have to get used to it.": "静音性よりも火力を優先したWエンジン。周囲のあらゆる対象に無差別に大ダメージを与えられる。設計者はこれを満月にたとえている。明るい月光は人々の眠りを妨げることがあるが、それは仕方のないこと。月明かりに悪気はないのだから、慣れるしかない。",
+    "A W-Engine that prioritizes damage output over noise reduction. It can indiscriminately deal considerable damage to all units nearby.": "静音性よりも火力を優先したWエンジン。周囲のあらゆる対象に無差別に大きなダメージを与えられる。",
+    "A W-Engine with excellent sonic and thermal energy usage, capable of hitting its target with a double whammy. Those hit, be it intentionally or not, have a chance to be diagnosed with snow blindness. The exact cause remains unknown, so obtaining insurance compensation after falling victim to this malady is close to impossible. There was a poor Hollow investigator who learned it the hard way.": "音響エネルギーと熱エネルギーを効率よく利用し、標的に二重の打撃を与えるWエンジン。意図的かどうかにかかわらず、攻撃を受けた者は雪盲症と診断されることがある。原因は未だ不明で、この症状に見舞われても保険金を受け取るのはほぼ不可能。身をもってそれを知った哀れなホロウ調査員もいた。",
+    "A W-Engine with excellent sonic and thermal energy usage, capable of hitting its target with a double whammy.": "音響エネルギーと熱エネルギーを効率よく利用し、標的に二重の打撃を与えるWエンジン。",
+    "This high-capacity portable W-Engine can collect dissipated energy from its surroundings, thus enhancing the combat effectiveness of its operator. It is a perfect choice for novice explorers who are worried that their W-Engine may run out of power during expeditions.": "大容量の携帯型Wエンジン。周囲に散逸したエネルギーを回収し、使用者の戦闘能力を高める。探索中にWエンジンの電力切れを心配する初心者に最適な選択肢だ。",
+    "A high-capacity portable W-Engine that can collect dissipated energy from its surroundings, thus enhancing the combat effectiveness of its operator.": "周囲に散逸したエネルギーを回収し、使用者の戦闘能力を高める大容量携帯型Wエンジン。",
+    "This special W-Engine features a built-in sonic generator that converts collected energy into penetrating infrasound waves, thereby boosting its damage output. However, to activate this function, the operator needs to charge up enough power, and the first step of charging up is to use up any remaining energy in the W-Engine.": "集めたエネルギーを貫通力の高い超低周波に変換する、音波発生装置内蔵の特殊なWエンジン。これにより攻撃力が上昇する。ただし機能を起動するには十分な電力を蓄える必要があり、その充電の第一段階として、まずWエンジンに残っているエネルギーを使い切らなければならない。",
+    "A special W-Engine featuring a built-in sonic generator that boosts its damage output.": "攻撃力を高める音波発生装置を内蔵した特殊なWエンジン。",
+    "A standardized W-Engine with balanced performance. Despite lacking any particular tendencies, it enhances its owner's and it's owner's teammates' combat effectiveness in all aspects. For novice explorers who have not figured out their preferred combat style, this W-Engine is an excellent choice.": "性能のバランスが取れた標準型Wエンジン。際立った特徴こそないものの、使用者とチームメンバーの戦闘能力をあらゆる面で高める。自分の戦闘スタイルがまだ定まっていない初心者の探索者にとって、優れた選択肢となる。",
+    "A standardized W-Engine with balanced performance that enhances its owner's and their teammates' combat effectiveness in all aspects.": "性能のバランスが取れ、使用者とチームメンバーの戦闘能力を総合的に高める標準型Wエンジン。",
+    "This special W-Engine features motion capture algorithms that monitor the status of the operator's teammates, enabling it to send signals to coordinate tactical movements and enhance the overall combat competency of the squad. However, this premise assumes that everyone can keep up with its signals instead of stepping on other members' toes...": "チームメンバーの状態を監視するモーションキャプチャアルゴリズムを搭載した特殊なWエンジン。信号を送って戦術的な動きを連携させ、部隊全体の戦闘能力を高める。ただし、全員がその信号についていき、仲間の足を引っ張らないことが前提となる……。",
+    "A special W-Engine that features motion capture algorithms, which enhance the overall combat competency of your squad.": "モーションキャプチャアルゴリズムを搭載し、部隊全体の戦闘能力を高める特殊なWエンジン。",
+    "An energy-storage type W-Engine with a unique operation circuit. It will absorb scattered energy up to a certain amount before unleashing it, dealing some extra impact. It's impossible to control when that energy is unleashed, but when it is, it'll give you the joy of winning a prize draw.": "独自の動作回路を備えたエネルギー蓄積型Wエンジン。周囲に散らばったエネルギーを一定量まで吸収してから一気に放出し、追加の衝撃を与える。放出のタイミングは制御できないが、その瞬間には抽選に当たったような喜びを味わえる。",
+    "An energy-storage type W-Engine with a unique operation circuit. It will absorb scattered energy up to a certain amount before unleashing it all at once.": "独自の動作回路を備えたエネルギー蓄積型Wエンジン。散らばったエネルギーを一定量まで吸収し、一度に放出する。",
+    "A tactical W-Engine that locates enemies using high-frequency sound waves. Once it has marked its targets, it will activate its aiming aid to make the operator's precision attack more deadly. While this feature increases the operator's efficiency in battles, it may occasionally attract curious Ethereals from afar.": "高周波音波で敵の位置を特定する戦術型Wエンジン。標的をマーキングすると照準補助機能が作動し、使用者の精密攻撃をより致命的なものにする。戦闘効率を高める一方で、遠くにいる好奇心旺盛なエーテリアスを引き寄せてしまうこともある。",
+    "A tactical W-Engine that locates enemies using high-frequency sound waves. Its aiming aid can make its operator's precision attack more deadly.": "高周波音波で敵の位置を特定し、照準補助によって使用者の精密攻撃を強化する戦術型Wエンジン。"
   }
 }
