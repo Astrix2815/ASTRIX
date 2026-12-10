@@ -35,15 +35,23 @@ def _font(size: int, bold: bool = False, mono: bool = False):
     return load_font(size, bold, mono)
 
 
+def _font_for_text(value, size: int, bold: bool = False, mono: bool = False):
+    """Choose a glyph-complete font for CJK and other non-Latin display names."""
+    value = str(value or "")
+    if any(ord(char) > 127 for char in value):
+        return _display_font(value, size, bold)
+    return _font(size, bold, mono)
+
+
 def _text(draw, xy, value, size=18, color=None, bold=False, mono=False):
-    font = _font(size, bold, mono)
+    font = _font_for_text(value, size, bold, mono)
     draw.text(xy, str(value), font=font, fill=color or ui.ON_SURFACE)
     if _TEXT_LOG is not None and str(value):
         _TEXT_LOG.append((draw.textbbox(xy, str(value), font=font), size, str(value)))
 
 
 def _text_center(draw, cx, y, value, size, color=None, bold=False, mono=False):
-    font = _font(size, bold, mono)
+    font = _font_for_text(value, size, bold, mono)
     _text(draw, (int(cx - draw.textlength(str(value), font=font) / 2), y),
           value, size, color, bold, mono)
 
@@ -76,13 +84,16 @@ def _text_center_font(draw, cx, y, value, font, color=None):
 
 
 def _text_right(draw, right, y, value, size, color=None, bold=False, mono=False):
-    font = _font(size, bold, mono)
+    font = _font_for_text(value, size, bold, mono)
     _text(draw, (int(right - draw.textlength(str(value), font=font)), y),
           value, size, color, bold, mono)
 
 
 def _fit_text(draw, value, font, max_width: int, max_chars: int = 40) -> str:
     raw = " ".join(str(value or "").split())
+    if any(ord(char) > 127 for char in raw):
+        font = _display_font(raw, getattr(font, "size", NAME_TEXT_PX),
+                             "Bold" in str(getattr(font, "getname", lambda: ("", ""))()[1]))
     value = raw
     if len(raw) > max_chars:
         # Mark the cut so a long name never ends mid-word without an ellipsis.
@@ -102,8 +113,15 @@ def _fit_size(draw, value, max_width: int, size: int, min_size: int = MIN_TEXT_P
 
 
 def _wrap(draw, value, font, max_width: int, max_lines: int) -> list[str]:
-    """Word-wrap into at most ``max_lines`` lines; the last line gets an ellipsis if cut."""
-    words = " ".join(str(value or "").split()).split(" ")
+    """Word-wrap with a glyph-complete font; the last line gets an ellipsis if cut."""
+    raw = str(value or "")
+    if any(ord(char) > 127 for char in raw):
+        try:
+            font_name = font.getname()[1]
+        except Exception:
+            font_name = ""
+        font = _display_font(raw, getattr(font, "size", NAME_TEXT_PX), "Bold" in font_name)
+    words = " ".join(raw.split()).split(" ")
     lines: list[str] = []
     line = ""
     truncated = False
