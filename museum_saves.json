@@ -1570,7 +1570,7 @@
     "_dig_rest_until": "2026-12-09T16:46:07.290160",
     "resonance_exp": 0,
     "resonance_bonds": [],
-    "accessible_mode": true
+    "accessible_mode": false
   },
   "1363471714691977227": {
     "coins": 1500,
