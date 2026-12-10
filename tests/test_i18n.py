@@ -111,6 +111,34 @@ class LocalizationTests(unittest.TestCase):
                     with self.subTest(locale=locale, item=entry.get("name")):
                         self.assertTrue(pack.get(lore), "Missing translated fallback lore")
 
+
+    def test_shop_view_sends_localized_initial_embed_and_controls(self):
+        from museum.views import MuseumShopView
+
+        player = {
+            "coins": 1000, "astral_shards": 20, "language": "vi",
+            "owned_items": [], "consumables": {}, "item_toggles": {},
+        }
+
+        class FakeShopCog:
+            def _load_saves(self):
+                return {}
+
+            def _get_player(self, uid, data):
+                return player
+
+            def _item_toggle_default(self, item_id):
+                return False
+
+            def _shard_key(self):
+                return "astral_shards"
+
+        view = MuseumShopView(FakeShopCog(), 123, player)
+        embed = view.build_embed()
+        self.assertIn("Chợ tuyển chọn", embed.description)
+        self.assertNotIn("A curated marketplace", embed.description)
+        self.assertNotEqual(view.children[0].placeholder, "Choose a Pass, Buff, or Item...")
+
     def test_catalog_description_uses_prebuilt_pack_without_network(self):
         source = "A wandering swordswoman"
         source_key = i18n._catalog_source_key(source)
