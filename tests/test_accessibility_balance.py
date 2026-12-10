@@ -4,7 +4,7 @@ from unittest.mock import patch
 import discord
 
 from museum import abilities, pity
-from museum.accessibility import build_accessible_overview_embed
+from museum.accessibility import AccessibleTextPager, build_accessible_overview_embed
 from museum.config import DAILY_QUESTS, PULL_CONFIG
 
 
@@ -37,6 +37,44 @@ class AccessibleOverviewTests(unittest.TestCase):
         self.assertIn("Silver Wolf Lv.999", rendered)
         self.assertIn("In progress", rendered)
         self.assertIn("color alone", embed.description)
+
+
+
+class AccessiblePagerTests(unittest.TestCase):
+    def test_long_lists_are_paginated_without_truncating_the_catalogue(self):
+        entries = [f"Entry {index} — Game: HSR — Rarity: Mythic — Status: Locked" for index in range(1, 20)]
+        pager = AccessibleTextPager(
+            requester_id=123,
+            title="Accessible catalogue",
+            description="Text-only entries.",
+            entries=entries,
+            per_page=8,
+        )
+        self.assertEqual(pager.total_pages, 3)
+        first_page = pager.build_embed()
+        first_text = " ".join(field.value for field in first_page.fields)
+        self.assertIn("Entry 1", first_text)
+        self.assertIn("Entry 8", first_text)
+        self.assertNotIn("Entry 9", first_text)
+        self.assertLessEqual(max(len(field.value) for field in first_page.fields), 1024)
+        pager.page = 1
+        second_page = pager.build_embed()
+        second_text = " ".join(field.value for field in second_page.fields)
+        self.assertIn("Entry 9", second_text)
+        self.assertIn("Entry 16", second_text)
+        self.assertIn("Page 2 of 3", second_page.footer.text)
+
+    def test_empty_accessible_list_has_an_explicit_empty_state(self):
+        pager = AccessibleTextPager(
+            requester_id=123,
+            title="Accessible inventory",
+            description="Your items.",
+            entries=[],
+            empty_message="Your inventory is empty.",
+        )
+        embed = pager.build_embed()
+        self.assertIn("Your inventory is empty.", embed.fields[0].value)
+        self.assertEqual(pager.total_pages, 1)
 
 
 class PullOddsTests(unittest.TestCase):
