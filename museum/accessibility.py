@@ -86,10 +86,14 @@ class AccessibleTextPager(discord.ui.View):
 
         shown_start = start + 1 if self.entries else 0
         shown_end = min(start + len(chunk), len(self.entries))
+        locale = getattr(self, "language", "en")
         embed.set_footer(
-            text=f"Page {self.page + 1} of {self.total_pages} • "
-                 f"Showing {shown_start}-{shown_end} of {len(self.entries)} • "
-                 "Previous/Next and Compact/Show details"
+            text=(
+                f"{ui_text(locale, 'Page')} {self.page + 1}/{self.total_pages} • "
+                f"{ui_text(locale, 'Showing')} {shown_start}-{shown_end}/{len(self.entries)} • "
+                f"{ui_text(locale, 'Previous')} / {ui_text(locale, 'Next')} • "
+                f"{ui_text(locale, 'Compact view')} / {ui_text(locale, 'Show details')}"
+            )
         )
         return localize_embed(embed, getattr(self, "language", "en"))
 
