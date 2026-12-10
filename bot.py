@@ -1367,13 +1367,13 @@ class HelpMenuView(discord.ui.View):
 
     museum_pages = {
         "museum_start": ("01 / Start & Daily", [
-            "`a start` — Create your Curator profile", "`a daily` (`a dy`) — Claim daily rewards",
-            "`a q` — View daily quests", "`a q claim` — Claim quest rewards",
-            "`a profile` — View your profile and progress", "`a stats` (`a st`) — View account statistics",
+            "`a start` (`a begin`) — Create your Curator profile", "`a daily` (`a dy`) — Claim daily rewards",
+            "`a q` (`a quest`) — View daily quests", "`a q claim` — Claim quest rewards",
+            "`a profile` (`a p`) — View your profile and progress", "`a stats` (`a st`) — View account statistics",
         ]),
         "museum_collection": ("02 / Collection", [
-            "`a index [name]` — Browse the collection database", "`a unlock` — Open your collection",
-            "`a inv` — View owned items", "`a progress` — View restoration progress",
+            "`a index [name]` (`a dex`) — Browse the collection database", "`a unlock` (`a u`) — Open your collection",
+            "`a inv` — View owned items", "`a progress` (`a pro`) — View restoration progress",
             "`a ach` — View achievements", "`a title [name]` (`a ttl`) — Equip a title",
         ]),
         "museum_expedition": ("03 / Expeditions", [
@@ -1381,32 +1381,32 @@ class HelpMenuView(discord.ui.View):
             "`a q` — Track expedition quests",
         ]),
         "museum_economy": ("04 / Museum & Economy", [
-            "`a museum` — Manage your Museum", "`a shop` — Buy and toggle Passes",
-            "`a bal` — View your balance", "`a pull [1/10/50] [coins/shards]` — Summon items",
-            "`a geode` — View Geodes", "`a geode <rough|astral|primordial>` — Buy a Geode",
-            "`a crack <type> [1/5]` — Open Geodes",
+            "`a museum` (`a m`) — Manage your Museum", "`a shop` (`a store`) — Buy and toggle Passes",
+            "`a bal` (`a balance`) — View your balance", "`a pull [1/10/50] [coins/shards]` (`a summon`) — Summon items",
+            "`a geode` (`a stones`) — View Geodes", "`a geode <rough|astral|primordial>` — Buy a Geode",
+            "`a crack <type> [1/5]` (`a open`) — Open Geodes",
         ]),
         "museum_team": ("05 / Team & Armaments", [
-            "`a team` — View your team", "`a team set <slot> <character>` — Set a character",
+            "`a team` (`a squad` / `a party`) — View your team", "`a team set <slot> <character>` (`a team add`) — Set a character",
             "`a team equip <character> | <armament>` — Equip an Armament",
             "`a team unequip <character>` — Unequip an Armament", "`a team clear` — Clear your team",
-            "`a equipweapon` / `a eqw <character> | <armament>` — Equip an Armament",
-            "`a unequipweapon` / `a uqw <character>` — Unequip an Armament",
-            "`a loadout` (`a lo`) — View equipped gear", "`a build [character]` — Open the Build Archive",
-            "`a weapon <character>` — Open the Weapon Archive",
+            "`a equipweapon <character> | <armament>` (`a eqw ...`) — Equip an Armament",
+            "`a unequipweapon <character>` (`a uqw ...`) — Unequip an Armament",
+            "`a loadout` (`a lo`) — View equipped gear", "`a build [character]` (`a charbuild` / `a loadoutguide`) — Open the Build Archive",
+            "`a weapon <character>` (`a armament` / `a lightcone` / `a wengine`) — Open the Weapon Archive",
             "`a synergy` (`a syn`) — Browse the Bond directory",
             "`a synergy <character>` — Search Bonds by character name",
-            "`a recommend <character>` — View character/team recommendations",
+            "`a recommend <character>` (`a rec`) — View character/team recommendations",
         ]),
         "museum_events": ("06 / Events & Community", [
-            "`a event` — View events", "`a top` — View the leaderboard",
-            "`a cooldowns` — View timers and cooldowns", "`a vote` (`a vt`) — Open the voting page",
+            "`a event` (`a ev`) — View events", "`a top` (`a lb`) — View the leaderboard",
+            "`a cooldowns` (`a cd`) — View timers and cooldowns", "`a vote` (`a vt`) — Open the voting page",
             "`a alias list` (`a al list`) — View command shortcuts", "`a alias set/del` — Manage shortcuts (Manage Server)",
         ]),
         "museum_controls": ("07 / Interactive & Accessibility", [
-            "`a menu` — Open the Interactive Hub", "`a accessibility` — View accessibility settings",
+            "`a menu` — Open the Interactive Hub", "`a accessibility` (`a a11y`) — View accessibility settings",
             "`a accessibility on` — Enable Text-first mode", "`a accessibility off` — Disable Text-first mode",
-            "`a a11y` — Accessibility alias",
+            "`a language` (`a lang`) — Choose your language",
         ]),
     }
     if self.mode in museum_pages:
