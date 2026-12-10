@@ -32880,6 +32880,9 @@ for _locale, _entries in _PROFILE_BANNER_EXACT.items():
 _ACCESSIBLE_PAGER_COPY = {
     "vi": {
         "Page {page} of {pages}": "Trang {page}/{pages}",
+        "ASTRIX — Armament Loadout": "ASTRIX — Trang bị vũ khí",
+        "ASTRIX — Restoration Progress": "ASTRIX — Tiến độ khôi phục",
+        "Configure screen-reader-friendly text-first Museum screens": "Cấu hình giao diện Bảo tàng dạng văn bản thân thiện với trình đọc màn hình",
         "Reward:": "Phần thưởng:",
         "Showing {start}-{end}/{total}": "Đang hiển thị {start}-{end}/{total}",
         "First page": "Trang đầu",
@@ -32892,6 +32895,9 @@ _ACCESSIBLE_PAGER_COPY = {
     },
     "ja": {
         "Page {page} of {pages}": "ページ {page}/{pages}",
+        "ASTRIX — Armament Loadout": "ASTRIX — 武器ロードアウト",
+        "ASTRIX — Restoration Progress": "ASTRIX — 復元進行状況",
+        "Configure screen-reader-friendly text-first Museum screens": "スクリーンリーダー対応のテキスト優先ミュージアム画面を設定",
         "Reward:": "報酬:",
         "Showing {start}-{end}/{total}": "{start}-{end}/{total} 件を表示",
         "First page": "最初のページ",
@@ -32904,6 +32910,9 @@ _ACCESSIBLE_PAGER_COPY = {
     },
     "zh-CN": {
         "Page {page} of {pages}": "第 {page}/{pages} 页",
+        "ASTRIX — Armament Loadout": "ASTRIX — 武器配置",
+        "ASTRIX — Restoration Progress": "ASTRIX — 修复进度",
+        "Configure screen-reader-friendly text-first Museum screens": "配置适合屏幕阅读器的文本优先博物馆界面",
         "Reward:": "奖励:",
         "Showing {start}-{end}/{total}": "显示 {start}-{end}/{total}",
         "First page": "第一页",
@@ -32916,8 +32925,11 @@ _ACCESSIBLE_PAGER_COPY = {
     },
     "hi": {
         "Page {page} of {pages}": "पृष्ठ {page}/{pages}",
+        "ASTRIX — Armament Loadout": "ASTRIX — हथियार लोडआउट",
+        "ASTRIX — Restoration Progress": "ASTRIX — पुनर्स्थापन प्रगति",
+        "Configure screen-reader-friendly text-first Museum screens": "स्क्रीन रीडर के अनुकूल टेक्स्ट-प्रथम संग्रहालय स्क्रीन कॉन्फ़िगर करें",
         "Reward:": "इनाम:",
-        "Showing {start}-{end}/{total}": "{start}-{end} दिखाए जा रहे हैं",
+        "Showing {start}-{end}/{total}": "{start}-{end}/{total} दिखाए जा रहे हैं",
         "First page": "पहला पृष्ठ",
         "Last page": "अंतिम पृष्ठ",
         "Controls: First page, Previous page, Next page, Last page, and Compact view or Show details.": "नियंत्रण: पहला पृष्ठ, पिछला पृष्ठ, अगला पृष्ठ, अंतिम पृष्ठ, संक्षिप्त दृश्य या विवरण दिखाएँ।",
@@ -32928,6 +32940,9 @@ _ACCESSIBLE_PAGER_COPY = {
     },
     "ko": {
         "Page {page} of {pages}": "페이지 {page}/{pages}",
+        "ASTRIX — Armament Loadout": "ASTRIX — 무장 장착 구성",
+        "ASTRIX — Restoration Progress": "ASTRIX — 복원 진행 상황",
+        "Configure screen-reader-friendly text-first Museum screens": "스크린 리더 친화적인 텍스트 우선 박물관 화면 설정",
         "Reward:": "보상:",
         "Showing {start}-{end}/{total}": "{start}-{end}/{total}개 표시 중",
         "First page": "첫 페이지",
