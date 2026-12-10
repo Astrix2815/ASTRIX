@@ -343,6 +343,61 @@ CROSS_GAME_BONDS = CROSS_GAME_BONDS + (
     _cross_game_bond("cross_garden_of_recovery", "Garden of Recovery", ["ardelia","verina"], ["AE","WUWA"], "Two restorative specialists who bring calm, care and a little green life to difficult expeditions.", "A small luminous greenhouse grows around the pair.", "serious"),
 )
 
+CROSS_GAME_BONDS = CROSS_GAME_BONDS + (
+    _cross_game_bond(
+        "same_hsr_black_swan_kafka_jiaoqiu_acheron", "Garden of Nihility",
+        ["blackswan", "kafka", "jiaoqiu", "acheron"], ["HSR"] * 4,
+        "Four architects of debuffs and damage-over-time pressure, turning every enemy weakness into a carefully timed finale.",
+        "A violet memory garden blooms, then fractures into a storm of black feathers.",
+    ),
+    _cross_game_bond(
+        "same_gi_raiden_sara_kazuha_bennett", "Shogun's Grand Formation",
+        ["raidenshogun", "kujousara", "kazuha", "bennett"], ["GI"] * 4,
+        "A coordinated burst window built around Raiden's energy engine, Sara's attack support, Kazuha's elemental amplification and Bennett's field.",
+        "A glowing Inazuman crest forms inside a circular burst sigil.",
+    ),
+    _cross_game_bond(
+        "same_zzz_miyabi_yanagi_soukaku_astra", "Hollow Zero Dream Team",
+        ["miyabi", "yanagi", "soukaku", "astrayao"], ["ZZZ"] * 4,
+        "A stylish squad combining Anomaly pressure, Disorder windows, team support and a stage-ready tempo.",
+        "A neon city grid lights up beneath four synchronized signal rings.",
+    ),
+    _cross_game_bond(
+        "same_wuwa_jinhsi_zhezhi_verina_yuanwu", "Sentinel's Resonance",
+        ["jinhsi", "zhezhi", "verina", "yuanwu"], ["WUWA"] * 4,
+        "A coordinated-attack formation that supports Jinhsi's Incandescence cycle with amplification, sustain and off-field hits.",
+        "A radiant sentinel sigil pulses as four spectral echoes orbit it.",
+    ),
+    _cross_game_bond(
+        "same_ae_laevatain_wulfgard_akekuri_ardelia", "Melt Queen Expedition",
+        ["laevatain", "wulfgard", "akekuri", "ardelia"], ["AE"] * 4,
+        "A complete Heat-focused expedition: Wulfgard builds Heat, Akekuri supports SP flow and Ardelia keeps the squad standing behind Laevatain.",
+        "A molten expedition crest unfolds over a four-point tactical map.",
+    ),
+    _cross_game_bond(
+        "multi_healers_five_worlds", "The Fivefold Lifeline",
+        ["bailu", "baizhu", "verina", "rina", "ardelia"],
+        ["HSR", "GI", "WUWA", "ZZZ", "AE"],
+        "Five restorative specialists from five worlds share one mission: nobody gets left behind.",
+        "Five colored streams converge into one protective constellation.",
+    ),
+    _cross_game_bond(
+        "multi_commanders_five_worlds", "The Multiverse Command Table",
+        ["jingyuan", "jean", "jiyan", "zhuyuan", "endministrator"],
+        ["HSR", "GI", "WUWA", "ZZZ", "AE"],
+        "Five decisive leaders and field commanders bring order, planning and responsibility to very different worlds.",
+        "A five-point star map connects the commanders around a shared table.",
+    ),
+    _cross_game_bond(
+        "multi_performers_four_worlds", "Curtain Call Across Worlds",
+        ["robin", "furina", "ciaccona", "astrayao"],
+        ["HSR", "GI", "WUWA", "ZZZ"],
+        "A singer, a theatrical star, a violinist and an idol prove that every universe deserves a spectacular encore.",
+        "A cosmic stage opens with a ribbon of notes and spotlights.",
+        "playful",
+    ),
+)
+
 def _norm_key(value: str) -> str:
     return "".join(ch for ch in str(value or "").lower() if ch.isalnum())
 
