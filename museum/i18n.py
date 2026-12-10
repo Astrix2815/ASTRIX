@@ -318,6 +318,16 @@ _HELP_COPY = {
 for _locale, _entries in _HELP_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_entries)
 
+# Help navigation and page labels are translated as complete UI labels.
+_HELP_LABELS = {
+"vi": {"Build & Weapon":"Build và Vũ khí","Museum Guide":"Hướng dẫn Bảo tàng","Suggestions":"Góp ý","Language":"Ngôn ngữ","Open Interactive Hub":"Mở Trung tâm tương tác","Send Suggestion":"Gửi đề xuất","Character Build Guide":"Hướng dẫn Build nhân vật","Weapon / Armament Guide":"Hướng dẫn Vũ khí","Quick Start":"Bắt đầu nhanh","Commands":"Lệnh","What can you send?":"Bạn có thể gửi nội dung gì?","How it works":"Cách hoạt động","Start":"Bắt đầu","Expeditions":"Thám hiểm","Economy":"Kinh tế","Events":"Sự kiện","Controls":"Điều khiển","01 / Start & Daily":"01 / Khởi đầu và hằng ngày","02 / Collection":"02 / Bộ sưu tập","03 / Expeditions":"03 / Thám hiểm","04 / Museum & Economy":"04 / Bảo tàng và kinh tế","05 / Team & Armaments":"05 / Đội hình và vũ khí","06 / Events & Community":"06 / Sự kiện và cộng đồng","07 / Interactive & Accessibility":"07 / Tương tác và trợ năng"},
+"ja": {"Build & Weapon":"ビルド・武器","Museum Guide":"ミュージアムガイド","Suggestions":"ご意見・提案","Language":"言語","Open Interactive Hub":"インタラクティブハブを開く","Send Suggestion":"提案を送信","Character Build Guide":"キャラクタービルドガイド","Weapon / Armament Guide":"武器ガイド","Quick Start":"クイックスタート","Commands":"コマンド","What can you send?":"送信できる内容","How it works":"利用方法","Start":"開始","Expeditions":"遠征","Economy":"経済","Events":"イベント","Controls":"操作","01 / Start & Daily":"01 / 開始・デイリー","02 / Collection":"02 / コレクション","03 / Expeditions":"03 / 遠征","04 / Museum & Economy":"04 / ミュージアム・経済","05 / Team & Armaments":"05 / チーム・装備","06 / Events & Community":"06 / イベント・コミュニティ","07 / Interactive & Accessibility":"07 / 操作・アクセシビリティ"},
+"zh-CN": {"Build & Weapon":"配装与武装","Museum Guide":"博物馆指南","Suggestions":"意见与建议","Language":"语言","Open Interactive Hub":"打开互动中心","Send Suggestion":"发送建议","Character Build Guide":"角色配装指南","Weapon / Armament Guide":"武装指南","Quick Start":"快速开始","Commands":"指令","What can you send?":"可以提交什么？","How it works":"使用方式","Start":"开始","Expeditions":"远征","Economy":"经济","Events":"活动","Controls":"操作","01 / Start & Daily":"01 / 开始与每日","02 / Collection":"02 / 收藏","03 / Expeditions":"03 / 远征","04 / Museum & Economy":"04 / 博物馆与经济","05 / Team & Armaments":"05 / 队伍与武装","06 / Events & Community":"06 / 活动与社区","07 / Interactive & Accessibility":"07 / 互动与无障碍"},
+"hi": {"Build & Weapon":"बिल्ड और हथियार","Museum Guide":"Museum मार्गदर्शिका","Suggestions":"सुझाव","Language":"भाषा","Open Interactive Hub":"इंटरैक्टिव हब खोलें","Send Suggestion":"सुझाव भेजें","Character Build Guide":"पात्र बिल्ड मार्गदर्शिका","Weapon / Armament Guide":"हथियार मार्गदर्शिका","Quick Start":"त्वरित शुरुआत","Commands":"कमांड","What can you send?":"आप क्या भेज सकते हैं?","How it works":"यह कैसे काम करता है","Start":"शुरू करें","Expeditions":"अभियान","Economy":"अर्थव्यवस्था","Events":"इवेंट","Controls":"नियंत्रण","01 / Start & Daily":"01 / शुरुआत और दैनिक","02 / Collection":"02 / संग्रह","03 / Expeditions":"03 / अभियान","04 / Museum & Economy":"04 / Museum और अर्थव्यवस्था","05 / Team & Armaments":"05 / टीम और हथियार","06 / Events & Community":"06 / इवेंट और समुदाय","07 / Interactive & Accessibility":"07 / इंटरैक्शन और सुगमता"},
+}
+for _locale, _entries in _HELP_LABELS.items():
+    PHRASES.setdefault(_locale, {}).update(_entries)
+
 def normalize_language(language: str | None) -> str:
     value = str(language or "en").strip()
     aliases = {
@@ -395,7 +405,7 @@ def localize_view(view, language: str | None):
         except Exception:
             pass
     for index, item in enumerate(getattr(view, "children", [])):
-        key = getattr(item, "custom_id", None) or f"item:{index}"
+        key = getattr(item, "custom_id", None) or f"item:{id(item)}"
         source = source_map.get(key)
         if source is None:
             source = {
