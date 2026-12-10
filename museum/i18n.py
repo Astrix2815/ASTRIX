@@ -349,18 +349,22 @@ def language_text(locale: str | None, key: str, **kwargs) -> str:
     return template.format(**kwargs)
 
 def ui_text(language: str | None, value: str) -> str:
-    """Translate known UI phrases while preserving unknown names and data."""
+    """Translate known UI phrases in one pass without re-translating output."""
     locale = normalize_language(language)
-    if locale == "en" or not isinstance(value, str):
+    if locale == "en" or not isinstance(value, str) or not value:
         return value
     phrases = PHRASES.get(locale, {})
-    # Longest-first prevents a short label replacing part of a longer phrase.
-    for source in sorted(phrases, key=len, reverse=True):
-        # Match whole UI words/phrases so labels such as "All" never corrupt
-        # unrelated words such as "Allow" or canonical names.
-        pattern = r"(?<![A-Za-z])" + re.escape(source) + r"(?![A-Za-z])"
-        value = re.sub(pattern, lambda _m, translated=phrases[source]: translated, value, flags=re.IGNORECASE)
-    return value
+    # A single longest-first substitution prevents partial phrase collisions
+    # and, critically, prevents translated words from being translated again.
+    sources = sorted(phrases, key=len, reverse=True)
+    lookup = {source.casefold(): translated for source, translated in phrases.items()}
+    pattern = r"(?<![A-Za-z])(" + "|".join(re.escape(source) for source in sources) + r")(?![A-Za-z])"
+    return re.sub(
+        pattern,
+        lambda match: lookup.get(match.group(0).casefold(), match.group(0)),
+        value,
+        flags=re.IGNORECASE,
+    )
 
 def localize_embed(embed, language: str | None):
     """Render embed copy from its original source for the requested locale."""
