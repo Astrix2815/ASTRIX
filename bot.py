@@ -43,6 +43,7 @@ def _reload_museum_modules():
   submodules = [
       "museum.config",
       "museum.storage",
+      "museum.i18n",
       "museum.pity",
       "museum.economy",
       "museum.abilities",
