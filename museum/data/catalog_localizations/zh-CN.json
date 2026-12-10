@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source_language": "en",
   "target_language": "zh-CN",
-  "description_count": 885,
+  "description_count": 901,
   "complete": false,
   "progress_note": "已核对 museum/data/weapon_descriptions.json：全部 86 件 Arknights: Endfield 武器描述均已收录于五种语言的离线翻译包。此状态仅说明武器描述已覆盖；其他目录文案仍按实际条目检查。",
   "translations": {
@@ -930,6 +930,22 @@
     "She began to think why she was selected for this mission. It was because of her mastery of the cryogenic Arts and adaptation to the icefields, but more importantly, it was her wildlands pathfinding skills.": "她开始思索自己为何被选中执行这项任务：不仅因为精通寒冰源石技艺、适应冰原环境，更因为她拥有荒野寻路的本领。",
     "[AUDIO LOG EXCERPT 1]\n\"AHEM— Talosian Calendar Year 15, ██ of ██. Day three after moving into the temporary shelters. QUIET, TORY! You're supposed to fix the chair, not bring down the house!": "[音频记录节选 1]\n“咳——塔罗斯历15年，██月██日。搬进临时避难所后的第三天。托里，安静！你是来修椅子的，不是来拆房子的！”",
     "Let me get this straight. Your team lost to Z7 in the combat drill 'cause you didn't graduate from a military school and Lil' Dodge wasn't your instructor?": "让我确认一下：你们队伍在对抗演习中输给了Z7，就因为你没上过军校，而且小道奇不是你的教官？",
-    "The little girl stretched. She placed the cake fork, decorated with a cute bow tie, at the side. She was dizzy and her mind swam. Where was she?": "小女孩伸了个懒腰，把装饰着可爱蝴蝶结的蛋糕叉放到一旁。她感到头晕目眩，思绪一片混乱。这里是哪里？"
+    "The little girl stretched. She placed the cake fork, decorated with a cute bow tie, at the side. She was dizzy and her mind swam. Where was she?": "小女孩伸了个懒腰，把装饰着可爱蝴蝶结的蛋糕叉放到一旁。她感到头晕目眩，思绪一片混乱。这里是哪里？",
+    "Harmony Support • SPD 134+/160+, Crit DMG 180-220%+ • 4pc Sacerdos' Relived Ordeal + 2pc Lushaka/Broken Keel.": "同谐辅助 • 速度 134+/160+、暴击伤害 180–220%+ • 4 件司铎的吟咏 + 2 件露莎卡/折断的龙骨。",
+    "Harmony Support • ATK 3000-4400+, SPD 120+, ERR Rope • FuA & Hypercarry buffer.": "同谐辅助 • 攻击力 3000–4400+、速度 120+、能量恢复绳 • 强化追加攻击与主输出。",
+    "Destruction DPS • ATK 2600-3000+, Crit Rate 80-100%, Crit DMG 150-180%+, SPD 135 • 4pc Wavestrider Captain.": "毁灭输出 • 攻击力 2600–3000+、暴击率 80–100%、暴击伤害 150–180%+、速度 135 • 4 件 Wavestrider Captain。",
+    "5-star Harmony Light Cone • Energy & DMG boost on Skill/Ult.": "五星同谐光锥 • 施放战技/终结技时提高能量与伤害。",
+    "4-pc Cavern Relic • Boosts ally Crit DMG when using Skill on a single target.": "隧洞遗器 4 件套 • 对单个目标施放战技时提高队友暴击伤害。",
+    "4-pc Cavern Relic • Boosts Crit DMG and ATK stacking when triggered by allies/abilities.": "隧洞遗器 4 件套 • 由队友/技能触发时叠加暴击伤害与攻击力。",
+    "4-pc Cavern Relic • Grants ATK% and boosts Follow-Up Attack DMG plus Ultimate DMG.": "隧洞遗器 4 件套 • 提高攻击力%，并强化追加攻击伤害与终结技伤害。",
+    "4-pc Cavern Relic • Increases Max HP and stacks Crit Rate when taking hits or losing HP.": "隧洞遗器 4 件套 • 提高生命上限，并在受击或生命值降低时叠加暴击率。",
+    "4-pc Cavern Relic • Boosts Wind DMG and advances wearer action after using Ultimate.": "隧洞遗器 4 件套 • 提高风属性伤害，并在施放终结技后提前行动。",
+    "2-pc Planar Ornament • Grants Energy Regeneration Rate and buffs ATK for slot 1 ally.": "位面饰品 2 件套 • 提高能量恢复效率，并强化一号位队友的攻击力。",
+    "2-pc Planar Ornament • Stacks Follow-Up DMG and grants Crit DMG at max stacks.": "位面饰品 2 件套 • 叠加追加攻击伤害，并在满层时提高暴击伤害。",
+    "2-pc Planar Ornament • Grants Effect RES and boosts all allies' Crit DMG once threshold is met.": "位面饰品 2 件套 • 提高效果抵抗，达到条件后强化全队暴击伤害。",
+    "2-pc Planar Ornament • Boosts Crit Rate and enhances Basic ATK & Skill DMG at 70%+ Crit Rate.": "位面饰品 2 件套 • 提高暴击率；暴击率达到 70%+ 时强化普攻与战技伤害。",
+    "Simulated Universe Curio • Grants potent combat/blessings advantage in runs.": "模拟宇宙奇物 • 在探索中提供强力战斗与祝福优势。",
+    "Simulated Universe Curio • High-risk, high-reward draw for Cosmic Fragments and Curios.": "模拟宇宙奇物 • 高风险、高回报，可获得宇宙碎片与奇物。",
+    "Simulated Universe Curio • Boosts offensive output and blessing synergy.": "模拟宇宙奇物 • 提高攻击输出并强化祝福协同。"
   }
 }
