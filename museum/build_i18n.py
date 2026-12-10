@@ -614,6 +614,41 @@ _COMMON_BUILD_PHRASES = {
 for _locale, _entries in _COMMON_BUILD_PHRASES.items():
     PHRASES.setdefault(_locale, {}).update(_entries)
 
+_EXTRA_DEFAULTS = {
+    "vi": {
+        "TOP FIT": "PHÙ HỢP NHẤT",
+        "Role pending": "Chưa xác định vai trò",
+        "Unknown game": "Trò chơi không xác định",
+        "Character": "Nhân vật"
+    },
+    "ja": {
+        "TOP FIT": "最適候補",
+        "Role pending": "役割未設定",
+        "Unknown game": "不明なゲーム",
+        "Character": "キャラクター"
+    },
+    "zh-CN": {
+        "TOP FIT": "最佳适配",
+        "Role pending": "定位待定",
+        "Unknown game": "未知游戏",
+        "Character": "角色"
+    },
+    "hi": {
+        "TOP FIT": "सर्वोत्तम अनुकूलता",
+        "Role pending": "भूमिका लंबित",
+        "Unknown game": "अज्ञात गेम",
+        "Character": "पात्र"
+    },
+    "ko": {
+        "TOP FIT": "최적 적합",
+        "Role pending": "역할 미지정",
+        "Unknown game": "알 수 없는 게임",
+        "Character": "캐릭터"
+    }
+}
+for _locale, _entries in _EXTRA_DEFAULTS.items():
+    PHRASES.setdefault(_locale, {}).update(_entries)
+
 for _locale, _entries in BUILD_PHRASES.items():
     PHRASES.setdefault(_locale, {}).update(_entries)
 
