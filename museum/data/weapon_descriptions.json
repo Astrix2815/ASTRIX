@@ -2573,6 +2573,12 @@
         "name": "Scale: Slasher",
         "description": "When Resonance Skill is released, restores Concerto Energy by 8. This effect can be triggered 1 time every 20s.",
         "source": "Wuthering Waves weapon alias; renamed Overture in Version 1.1"
+      },
+      "thepretentiouswaltz": {
+        "name": "The Pretentious Waltz",
+        "description": "This repository artwork is labeled “The Pretentious Waltz,” but no matching in-game Wuthering Waves weapon entry could be verified. Keep this entry flagged for asset review rather than treating the name as official.",
+        "source": "ASTRIX asset audit; no authoritative in-game match found",
+        "verification_status": "unverified"
       }
     }
   }
