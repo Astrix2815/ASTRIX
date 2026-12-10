@@ -9,6 +9,46 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
 class MuseumCommandSurfaceTests(unittest.TestCase):
+
+    def test_index_search_modal_edits_the_full_embed_list(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        modal = source.split("class _IndexNameSearchModal", 1)[1].split(
+            "class MuseumIndexView", 1
+        )[0]
+        self.assertIn("message.edit(embeds=emb", modal)
+        self.assertNotIn("message.edit(embed=emb", modal)
+
+
+    def test_index_search_scans_all_categories_and_matches_keyword_tokens(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        index = source.split("class MuseumIndexView", 1)[1].split(
+            "class AchievementsView", 1
+        )[0]
+        self.assertIn("def apply_search(self, query: str)", index)
+        self.assertIn("for tab_key, _, _ in self.CATEGORY_TABS", index)
+        self.assertIn("all(", index)
+        self.assertIn("token in haystack_tokens", index)
+        self.assertIn("query_tokens", index)
+        self.assertIn("view.apply_search(self.query_input.value)", source)
+
+    def test_build_buttons_defer_before_stitch_rendering(self):
+        source = (ROOT / "museum" / "build_view.py").read_text(encoding="utf-8")
+        refresh = source.split("async def _refresh", 1)[1].split(
+            "def _rebuild", 1
+        )[0]
+        self.assertLess(
+            refresh.index("interaction.response.defer"),
+            refresh.index("asyncio.to_thread(self.build_payload)"),
+        )
+        picker = source.split("async def choose_character", 1)[1].split(
+            "character_select.callback", 1
+        )[0]
+        self.assertLess(
+            picker.index("interaction.response.defer"),
+            picker.index("get_recommendations"),
+        )
+        self.assertIn("asyncio.to_thread(guide.build_payload)", picker)
+
     def test_external_build_lookup_commands_are_not_registered(self):
         sources = {
             "bot.py": (ROOT / "bot.py").read_text(encoding="utf-8"),

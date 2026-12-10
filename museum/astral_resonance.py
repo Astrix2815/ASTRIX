@@ -277,9 +277,13 @@ ASTRAL_CHARACTER_PROFILES = {
         "game": "HSR", "weapon_class": "Elation", "role": "Elation Combo Support",
         "focus": ("elation", "combo", "team_trigger", "resource"),
         "stat_priority": ("Elation Output", "Team Trigger Rate", "Resource Flow"),
-        "signature": "Admin Overflow Override",
-        "alternatives": ("Upon the First Echo of \"Aha\"", "Mushy Shroomy's Adventures"),
-        "signature_note": "An ASTRIX-native Light Cone concept designed for Lv.999's Museum role.",
+        "signature": "Welcome to the Cosmic City",
+        "alternatives": (
+            "Today's Good Luck", "Mushy Shroomy's Adventures",
+            "A Little Getaway", "Upon the First Echo of \"Aha\"",
+            "Admin Overflow Override",
+        ),
+        "signature_note": "Silver Wolf Lv.999's official in-game Signature Light Cone; the ASTRIX score remains a compatibility model, not a source-game DPS simulation.",
         "bond": "Root Access: Perfect Synchronization",
     },
     "sunday": {
@@ -475,18 +479,26 @@ ASTRAL_CHARACTER_PROFILES = {
         "game": "AE", "weapon_class": "Sword", "role": "Physical Setup / Carry",
         "focus": ("physical", "crush", "vulnerability", "team_combo"),
         "stat_priority": ("Physical Output", "Combo Frequency", "Team Setup"),
-        "signature": "Originium Protocol Armament",
-        "alternatives": ("Chimeric Justice", "Glorious Memory", "Sundering Steel"),
-        "signature_note": "Rewards coordinated setup and physical finisher windows.",
+        "signature": "Grand Vision",
+        "alternatives": (
+            "Eminent Repute", "Sundering Steel", "Rapid Ascent",
+            "Contingent Measure", "Originium Protocol Armament",
+        ),
+        "signature_note": "Endministrator's official signature Sword; its ASTRIX score is a fit model, not a source-game damage simulation.",
         "bond": "Origin's Mandate",
     },
     "perlica": {
         "game": "AE", "weapon_class": "Arts Unit", "role": "Arts Support",
         "focus": ("arts", "team_amp", "energy", "reaction"),
         "stat_priority": ("Arts Output", "Team Amplification", "Energy"),
-        "signature": "Endfield Logistics Armament",
-        "alternatives": ("Detonation Unit", "Type 42: Solemn Phalanx", "Stanza of Memorials"),
-        "signature_note": "Improves Arts setup and team resource flow.",
+        "signature": None,
+        "primary_fit": "Stanza of Memorials",
+        "signature_mode": "astrix_generated",
+        "alternatives": (
+            "Detonation Unit", "Wild Wanderer", "Oblivion",
+            "Type 42: Solemn Phalanx", "Endfield Logistics Armament",
+        ),
+        "primary_fit_note": "ASTRIX Primary Fit for Perlica's support role, selected from real Arts Unit weapons; not a source-game Signature.",
         "bond": "Logistics of Light",
     },
 }
@@ -533,7 +545,7 @@ for _slug_key, _profile in ASTRAL_CHARACTER_PROFILES.items():
     _directory_key = f"{_game}:{_canonical_slug}"
     _profile["slug"] = _canonical_slug
     _profile["status"] = "astrix_curated"
-    _profile["signature_mode"] = "curated"
+    _profile.setdefault("signature_mode", "curated")
     _profile["sources"] = {
         "HSR": "https://www.prydwen.gg/star-rail/characters",
         "GI": "https://keqingmains.com/",
@@ -1140,7 +1152,11 @@ def _score_candidate(profile: dict, weapon: dict) -> dict:
 # Assign an ASTRIX Primary Fit when no curated Signature exists. Do not
 # write this generated recommendation into the Signature field.
 for _profile in CHARACTER_DIRECTORY.values():
-    if not _profile.get("weapon_class") or _profile.get("signature"):
+    if (
+        not _profile.get("weapon_class")
+        or _profile.get("signature")
+        or _profile.get("primary_fit")
+    ):
         continue
     _pool = [
         _weapon for _weapon in WEAPON_DIRECTORY.values()
@@ -1190,7 +1206,7 @@ def rank_compatible_weapons(character: str, candidates: list[str] | None = None)
     ranked = [_score_candidate(profile, item) for item in compatible]
     return sorted(
         ranked,
-        key=lambda item: (item["score"], item["is_signature"], item["is_primary_fit"]),
+        key=lambda item: (item["is_signature"], item["is_primary_fit"], item["score"]),
         reverse=True,
     )
 

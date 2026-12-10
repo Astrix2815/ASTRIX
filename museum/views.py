@@ -1382,12 +1382,10 @@ class _MuseumSearchModal(discord.ui.Modal, title="Search your exhibition"):
       await interaction.response.defer()
     message = getattr(view, "message", None) or getattr(interaction, "message", None)
     if message is None:
-      return await interaction.response.send_message(
+      return await interaction.followup.send(
           "The original Museum panel is no longer available. Run a museum command again.",
           ephemeral=True,
       )
-    if not interaction.response.is_done():
-      await interaction.response.defer()
     view.search_query = str(self.query.value or "").strip()
     view.page = 0
     view._rebuild_controls()
@@ -2608,11 +2606,7 @@ class _IndexNameSearchModal(discord.ui.Modal, title="Search Museum Index by Name
       return
     if not interaction.response.is_done():
       await interaction.response.defer()
-    view.search_query = self.query_input.value.strip()
-    view.page = 0
-    view.cursor = 0
-    view.show_detail = True
-    view._rebuild_controls()
+    view.apply_search(self.query_input.value)
     emb, fls = await asyncio.to_thread(view.build_payload)
     message = getattr(view, "message", None) or getattr(interaction, "message", None)
     if message is None:
@@ -2620,7 +2614,7 @@ class _IndexNameSearchModal(discord.ui.Modal, title="Search Museum Index by Name
           "I couldn't reconnect this search to its original Index panel. Please run /index again.",
           ephemeral=True,
       )
-    await message.edit(embed=emb, attachments=fls, view=view)
+    await message.edit(embeds=emb, attachments=fls, view=view)
     view.message = message
 
 
@@ -2817,6 +2811,25 @@ class MuseumIndexView(discord.ui.View):
     self._filtered_cache[key] = result
     return result
 
+  def apply_search(self, query: str):
+    """Search all Index categories and open the first category with matches."""
+    self.search_query = str(query or "").strip()
+    self.page = 0
+    self.cursor = 0
+    self.show_detail = bool(self.search_query)
+    if not self.search_query:
+      self._rebuild_controls()
+      return
+    original_category = self.cat_key
+    for tab_key, _, _ in self.CATEGORY_TABS:
+      self.cat_key = tab_key
+      if self.get_filtered():
+        self._rebuild_controls()
+        return
+    self.cat_key = original_category
+    self.show_detail = False
+    self._rebuild_controls()
+
   def _compute_filtered(self) -> list[dict]:
     base_items = self._category_items()
 
@@ -2835,16 +2848,26 @@ class MuseumIndexView(discord.ui.View):
           == self.tier_filter.lower()
       ]
 
-    q = (self.search_query or "").strip().lower()
+    q = (self.search_query or "").strip().casefold()
     if q:
-      base_items = [
-          e
-          for e in base_items
-          if q in str(e.get("name") or "").lower()
-          or q in str(e.get("lore") or "").lower()
-          or q in str(e.get("subtitle") or "").lower()
-          or q in str(e.get("section") or "").lower()
-      ]
+      query_tokens = [token for token in re.findall(r"[a-z0-9]+", q) if len(token) > 1]
+      def _matches_search(entry: dict) -> bool:
+        aliases = entry.get("aliases") or entry.get("search_terms") or []
+        if isinstance(aliases, str):
+          aliases = [aliases]
+        fields = [
+            entry.get("name"), entry.get("lore"), entry.get("subtitle"),
+            entry.get("section"), entry.get("game"), entry.get("canonical_name"),
+            *aliases,
+        ]
+        haystack = " ".join(str(value or "") for value in fields).casefold()
+        if q in haystack:
+          return True
+        haystack_tokens = re.findall(r"[a-z0-9]+", haystack)
+        return bool(query_tokens) and all(
+            token in haystack_tokens for token in query_tokens
+        )
+      base_items = [entry for entry in base_items if _matches_search(entry)]
 
     return sorted(base_items, key=lambda e: str(e.get("name") or "").casefold(), reverse=self.sort_order == "za")
 
@@ -3305,17 +3328,17 @@ class _TeamArmamentSearchModal(discord.ui.Modal, title="Search Armaments"):
     view = self.team_view
     if not await view._check_owner(interaction):
       return
+    if not interaction.response.is_done():
+      await interaction.response.defer()
     view.armament_search_query = str(self.query_input.value or "").strip()
     view.armament_page = 0
     view._rebuild_controls()
     message = getattr(view, "message", None) or getattr(interaction, "message", None)
     if message is None:
-      return await interaction.response.send_message(
+      return await interaction.followup.send(
           "I couldn't reconnect this search to the original Team panel. Run a team command again.",
           ephemeral=True,
       )
-    if not interaction.response.is_done():
-      await interaction.response.defer()
     embed, files = await view.build_payload_async(player=view.player)
     await message.edit(embed=embed, attachments=files, view=view)
     view.message = message
@@ -3337,17 +3360,17 @@ class _TeamCharacterSearchModal(discord.ui.Modal, title="Search Characters"):
     view = self.team_view
     if not await view._check_owner(interaction):
       return
+    if not interaction.response.is_done():
+      await interaction.response.defer()
     view.character_search_query = str(self.query_input.value or "").strip()
     view.character_page = 0
     view._rebuild_controls()
     message = getattr(view, "message", None) or getattr(interaction, "message", None)
     if message is None:
-      return await interaction.response.send_message(
+      return await interaction.followup.send(
           "I couldn't reconnect this search to the original Team panel. Run a team command again.",
           ephemeral=True,
       )
-    if not interaction.response.is_done():
-      await interaction.response.defer()
     embed, files = await view.build_payload_async(player=view.player)
     await message.edit(embed=embed, attachments=files, view=view)
     view.message = message

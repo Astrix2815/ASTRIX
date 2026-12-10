@@ -3217,24 +3217,12 @@ class MuseumGame(commands.Cog):
       ),
   )
   async def index_cmd(self, ctx: commands.Context, *, query: str = ""):
+    if ctx.interaction and not ctx.interaction.response.is_done():
+      await ctx.interaction.response.defer(thinking=True)
     await asyncio.to_thread(self._sync_character_registry)
     view = MuseumIndexView(self, ctx.author.id)
     if query:
-      q = query.strip().lower()
-      for tab_key, _, _ in view.CATEGORY_TABS:
-        view.cat_key = tab_key
-        items = view.get_filtered()
-        found = next(
-            (i for i, e in enumerate(items) if q in e.get("name", "").lower()),
-            None,
-        )
-        if found is not None:
-          view.page = found // view.per_page
-          view.cursor = found % view.per_page
-          view.show_detail = True
-          break
-      else:
-        view.cat_key = "characters"
+      view.apply_search(query)
     embeds, files = await asyncio.to_thread(view.build_payload)
     message = await ctx.send(embeds=embeds, files=files, view=view)
     view.message = message
@@ -3890,10 +3878,12 @@ class MuseumGame(commands.Cog):
       description="Open the ASTRIX Weapon Archive for Signature and compatible alternatives",
   )
   async def weapon_cmd(self, ctx: commands.Context, *, character: str = ""):
+    if ctx.interaction and not ctx.interaction.response.is_done():
+      await ctx.interaction.response.defer(thinking=True)
     if not character.strip():
       return await ctx.send("Usage: `a weapon <character>` — e.g. `a weapon Acheron`.")
-    self._sync_character_registry()
-    data = get_recommendations(character)
+    await asyncio.to_thread(self._sync_character_registry)
+    data = await asyncio.to_thread(get_recommendations, character)
     if not data:
       from museum.resonance import character_matches
       matches = character_matches(character)
@@ -3918,7 +3908,7 @@ class MuseumGame(commands.Cog):
         data, owner_id=ctx.author.id, art_url=art_url, art_path=art_path,
         initial_tab=1, archive_mode="weapon",
     )
-    embed, file = view.build_payload()
+    embed, file = await asyncio.to_thread(view.build_payload)
     await ctx.send(embed=embed, file=file, view=view)
 
 
@@ -3928,12 +3918,14 @@ class MuseumGame(commands.Cog):
       description="Open the searchable Build archive with `a build` or a character guide with `a build <character>`",
   )
   async def build_cmd(self, ctx: commands.Context, *, character: str = ""):
-    self._sync_character_registry()
+    if ctx.interaction and not ctx.interaction.response.is_done():
+      await ctx.interaction.response.defer(thinking=True)
+    await asyncio.to_thread(self._sync_character_registry)
     if not character.strip():
       picker = BuildCharacterPickerView(self, ctx.author.id)
       picker.message = await ctx.send(view=picker)
       return
-    data = get_recommendations(character)
+    data = await asyncio.to_thread(get_recommendations, character)
     if not data:
       from museum.resonance import character_matches
       matches = character_matches(character)
@@ -3954,7 +3946,7 @@ class MuseumGame(commands.Cog):
       art_url = None
     art_path = character_info.get("local_image") or character_info.get("image_path")
     view = BuildGuideView(data, owner_id=ctx.author.id, art_url=art_url, art_path=art_path)
-    embed, file = view.build_payload()
+    embed, file = await asyncio.to_thread(view.build_payload)
     await ctx.send(embed=embed, file=file, view=view)
 
 
@@ -3964,6 +3956,8 @@ class MuseumGame(commands.Cog):
       description="Match your owned armaments to curated character recommendations",
   )
   async def recommend_cmd(self, ctx: commands.Context):
+    if ctx.interaction and not ctx.interaction.response.is_done():
+      await ctx.interaction.response.defer(thinking=True)
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
     owned = self.get_unlocked_armaments(player)
@@ -4017,6 +4011,8 @@ class MuseumGame(commands.Cog):
       description="Inspect Signature Bonds, Cross-Game discoveries and ASTRIX team synergy",
   )
   async def synergy_cmd(self, ctx: commands.Context, *, character: str = ""):
+    if ctx.interaction and not ctx.interaction.response.is_done():
+      await ctx.interaction.response.defer(thinking=True)
     if not character.strip():
       return await ctx.send("Usage: `a synergy <character>`.")
     data = get_recommendations(character)

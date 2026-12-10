@@ -1,6 +1,7 @@
 """ASTRIX Stitch Build Guide, rendered with Discord Components V2."""
 from __future__ import annotations
 
+import asyncio
 import discord
 import io
 
@@ -80,8 +81,11 @@ class BuildGuideView(discord.ui.View):
         return embed, file
 
     async def _refresh(self, interaction: discord.Interaction):
-        embed, file = self.build_payload()
-        await interaction.response.edit_message(embed=embed, attachments=[file], view=self)
+        # Acknowledge the component before rendering; image composition can
+        # exceed Discord's 3-second initial interaction deadline.
+        await interaction.response.defer()
+        embed, file = await asyncio.to_thread(self.build_payload)
+        await interaction.message.edit(embed=embed, attachments=[file], view=self)
 
     def _rebuild(self):
         self.clear_items()
@@ -141,10 +145,10 @@ class _BuildSearchModal(discord.ui.Modal, title="Search Characters"):
             return await interaction.response.send_message(
                 "This character picker belongs to another curator.", ephemeral=True
             )
+        await interaction.response.defer()
         self.picker.search_query = str(self.query.value or "").strip()
         self.picker.page = 0
         self.picker._rebuild()
-        await interaction.response.defer()
         if self.picker.message:
             await self.picker.message.edit(view=self.picker)
 
@@ -307,10 +311,12 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
                         "That character entry is no longer available. Refresh `a build` and try again.",
                         ephemeral=True,
                     )
+                # Acknowledge before profile lookup and Stitch image rendering.
+                await interaction.response.defer(thinking=True)
                 query = f"{profile.get('game')} {profile.get('name')}"
-                data = get_recommendations(query)
+                data = await asyncio.to_thread(get_recommendations, query)
                 if not data:
-                    return await interaction.response.send_message(
+                    return await interaction.followup.send(
                         "I couldn't load this character's Build profile. Please try again later.",
                         ephemeral=True,
                     )
@@ -328,8 +334,7 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
                     art_url = None
                 art_path = character_info.get("local_image") or character_info.get("image_path")
                 guide = BuildGuideView(data, owner_id=interaction.user.id, art_url=art_url, art_path=art_path)
-                embed, file = guide.build_payload()
-                await interaction.response.defer()
+                embed, file = await asyncio.to_thread(guide.build_payload)
                 await interaction.followup.send(embed=embed, file=file, view=guide)
                 try:
                     await interaction.message.edit(
