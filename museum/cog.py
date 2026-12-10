@@ -3023,7 +3023,7 @@ class MuseumGame(commands.Cog):
   @commands.hybrid_command(
       name="accessibility",
       aliases=["a11y"],
-      description="Enable or disable text-first accessible screens",
+      description="Configure screen-reader-friendly text-first Museum screens",
   )
   async def accessibility_cmd(self, ctx: commands.Context, mode: str = ""):
     async with self._user_lock(ctx.author.id):
