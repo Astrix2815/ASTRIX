@@ -3421,6 +3421,31 @@ class MuseumGame(commands.Cog):
         player["displayed"] = eligible_completed[:max_slots]
         await self._save_data(data)
 
+      if player.get("accessible_mode"):
+        displayed_lines = []
+        for name in player.get("displayed", []):
+          info = self.artifact_pool.get(name) or {}
+          displayed_lines.append(
+              f"{name} — Game: {info.get('game', 'Unknown')} — "
+              f"Rarity: {info.get('rarity', 'Unrated')} — "
+              f"Section: {info.get('section', 'Entry')}"
+          )
+        text_view = AccessibleTextPager(
+            requester_id=ctx.author.id,
+            title=f"ASTRIX — {ctx.author.display_name}'s Museum",
+            description=(
+                f"Museum Level: {int(player.get('museum_lv', 1) or 1)}. "
+                f"Display slots: {len(displayed_lines)} of {int(player.get('museum_lv', 1) or 1) + 2}. "
+                f"Restored entries: {len(player.get('completed', []))}."
+            ),
+            entries=displayed_lines,
+            per_page=8,
+            empty_message="No restored entries are currently displayed in your Museum.",
+        )
+        message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
+        text_view.message = message
+        return message
+
       view = MuseumView(
           self, ctx.author.id, player, display_name=ctx.author.display_name
       )
@@ -4252,6 +4277,30 @@ class MuseumGame(commands.Cog):
           )
       )
       lines.append(f"**{character}** → {armament}{score} · {status}")
+    if player.get("accessible_mode"):
+      resonance_text = (
+          f"Astral Resonance: {int(player.get('resonance_exp') or 0)} EXP. "
+          f"Special Bonds claimed: {len(player.get('resonance_bonds') or [])}."
+      )
+      text_view = AccessibleTextPager(
+          requester_id=ctx.author.id,
+          title="ASTRIX — Armament Loadout",
+          description=(
+              resonance_text
+              + " Signature Bonds grant collection Resonance EXP once; "
+              "they do not force combat loadouts."
+          ),
+          entries=[
+              line.replace("**", "").replace("✦", "").replace("◈", "").strip()
+              for line in lines
+          ],
+          per_page=6,
+          empty_message="No armaments are currently equipped.",
+      )
+      message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
+      text_view.message = message
+      return message
+
     embed = discord.Embed(
         title="⚔️ Your Armament Loadout",
         description="\n".join(lines),
