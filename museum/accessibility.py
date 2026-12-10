@@ -18,7 +18,7 @@ class AccessiblePagerSearchModal(discord.ui.Modal):
     def __init__(self, pager: "AccessibleTextPager"):
         self.pager = pager
         locale = getattr(pager, "language", "en")
-        super().__init__(title=ui_text(locale, "Search the archive"), timeout=300)
+        super().__init__(title=ui_text(locale, "Search"), timeout=300)
         self.query = discord.ui.TextInput(
             label=ui_text(locale, "Search"),
             placeholder=ui_text(locale, "Search"),
