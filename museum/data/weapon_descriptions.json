@@ -2403,6 +2403,46 @@
         "name": "Unflickering Valor",
         "description": "Increase Crit Rate by 8%. Casting Resonance Liberation grants 24% Basic Attack DMG Bonus for 10s. Dealing Basic Attack DMG grants 24% Basic Attack DMG Bonus for 4s.",
         "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "variation": {
+        "name": "Variation",
+        "description": "When Resonance Skill is released, restores Concerto Energy by 8. This effect can be triggered 1 time every 20s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "verdantsummit": {
+        "name": "Verdant Summit",
+        "description": "Increases the DMG Bonus of all Resonance Attributes by 12%. Every time Intro Skill or Resonance Liberation is cast, increases Heavy Attack DMG Bonus by 24%, stacking up to 2 time(s). This effect lasts for 14s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "verityshandle": {
+        "name": "Verity's Handle",
+        "description": "Gain 12% Attribute DMG Bonus. When using Resonance Liberation, the wielder gains 48% Resonance Liberation DMG Bonus for 8s. This effect can be extended by 5s each time Resonance Skills are cast, up to 3 times.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "waltzinmasquerade": {
+        "name": "Waltz in Masquerade",
+        "description": "Dealing DMG to enemies with Negative Statuses increases the wielder's ATK by 4% for 10s. This effect can be triggered 1 time per second, stackable up to 4 times.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "waningredshift": {
+        "name": "Waning Redshift",
+        "description": "Casting the Resonance Skill grants 6 Resonance Energy and increases ATK by 10%, lasting for 16s. This effect can be triggered once every 20s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "whispersofsirens": {
+        "name": "Whispers of Sirens",
+        "description": "Increases ATK by 12%. Casting Echo Skill within 10s after casting Intro Skill or Basic Attacks grants 1 stack of Gentle Dream. Echoes with the same name can only trigger this effect once, stacking up to 2 times, lasting for 10s. When reaching 2 stacks, casting Echo Skill no longer resets the duration of this effect. This effect activates up to once per 10s. Switching to another Resonator ends this effect early. With 1 stack: Grants 40% Basic Attack DMG Bonus. With 2 stacks: Ignores 12% of the target's Havoc RES.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "wildfiremark": {
+        "name": "Wildfire Mark",
+        "description": "Increases ATK by 12%. Performing Intro Skill or Resonance Liberation increases Resonance Liberation DMG by 24% for 6s. Dealing Heavy Attack DMG extends this effect by 4s, up to 1 time. Each successful extension gives 24% Fusion DMG Bonus to all Resonators in the team for 30s. Effects of the same name cannot be stacked.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "woodlandaria": {
+        "name": "Woodland Aria",
+        "description": "ATK is increased by 12%. Inflicting Aero Erosion on the target gives 24% Aero DMG Bonus for 10s. Hitting targets with Aero Erosion reduces their Aero RES by 10% for 20s. Effects of the same name cannot be stacked.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
       }
     }
   }
