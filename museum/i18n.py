@@ -352,6 +352,60 @@ PHRASES["vi"].update({"BUILD ARCHIVE":"KHO BUILD","CHARACTERS FOUND":"NHÂN VẬ
 PHRASES["ja"].update({"BUILD ARCHIVE":"ビルドアーカイブ","CHARACTERS FOUND":"キャラクターが見つかりました","PAGE":"ページ"})
 PHRASES["zh-CN"].update({"BUILD ARCHIVE":"配装图鉴","CHARACTERS FOUND":"找到的角色","PAGE":"页"})
 PHRASES["hi"].update({"BUILD ARCHIVE":"बिल्ड आर्काइव","CHARACTERS FOUND":"पात्र मिले","PAGE":"पृष्ठ"})
+# Exact embed titles and build-command help copy used by public commands.
+PHRASES["vi"].update({
+    "✦ ASTRIX  /  ASTRAL EXCHANGE":"✦ ASTRIX  /  SÀN GIAO DỊCH TINH TÚ",
+    "✦ ASTRIX  /  ACHIEVEMENT ARCHIVE":"✦ ASTRIX  /  KHO THÀNH TỰU",
+    "✦ ASTRIX  /  BOND ARCHIVE":"✦ ASTRIX  /  KHO LIÊN KẾT",
+    "⌨️ Server Custom Command Shortcuts":"⌨️ Phím tắt lệnh tùy chỉnh của máy chủ",
+    "⛏️ Expedition Rewards Claimed":"⛏️ Đã nhận thưởng thám hiểm",
+    "📊 Multiverse Restoration Progress":"📊 Tiến độ khôi phục Đa vũ trụ",
+    "💎 Archaeological Geode Gacha & Inventory":"💎 Gacha Geode khảo cổ và kho đồ",
+    "🏆 Multiverse Museum Leaderboard":"🏆 Bảng xếp hạng Bảo tàng Đa vũ trụ",
+    "⚔️ Your Armament Loadout":"⚔️ Bộ vũ khí của bạn",
+    "✧ Your Armament Resonance":"✧ Cộng hưởng vũ khí của bạn",
+    "Open the searchable Build archive with `a build` or a character guide with `a build <character>`":"Mở kho Build có thể tìm kiếm bằng `a build` hoặc xem hướng dẫn bằng `a build <character>`",
+})
+PHRASES["ja"].update({
+    "✦ ASTRIX  /  ASTRAL EXCHANGE":"✦ ASTRIX  /  星界取引所",
+    "✦ ASTRIX  /  ACHIEVEMENT ARCHIVE":"✦ ASTRIX  /  実績アーカイブ",
+    "✦ ASTRIX  /  BOND ARCHIVE":"✦ ASTRIX  /  ボンドアーカイブ",
+    "⌨️ Server Custom Command Shortcuts":"⌨️ サーバー用カスタムコマンドショートカット",
+    "⛏️ Expedition Rewards Claimed":"⛏️ 遠征報酬を受け取りました",
+    "📊 Multiverse Restoration Progress":"📊 マルチバース修復の進捗",
+    "💎 Archaeological Geode Gacha & Inventory":"💎 考古ジオードガチャとインベントリ",
+    "🏆 Multiverse Museum Leaderboard":"🏆 マルチバースミュージアムランキング",
+    "⚔️ Your Armament Loadout":"⚔️ 装備編成",
+    "✧ Your Armament Resonance":"✧ 装備共鳴",
+    "Open the searchable Build archive with `a build` or a character guide with `a build <character>`":"`a build` で検索可能なビルドアーカイブを開くか、`a build <character>` でキャラクターガイドを表示",
+})
+PHRASES["zh-CN"].update({
+    "✦ ASTRIX  /  ASTRAL EXCHANGE":"✦ ASTRIX  /  星界交易所",
+    "✦ ASTRIX  /  ACHIEVEMENT ARCHIVE":"✦ ASTRIX  /  成就图鉴",
+    "✦ ASTRIX  /  BOND ARCHIVE":"✦ ASTRIX  /  羁绊图鉴",
+    "⌨️ Server Custom Command Shortcuts":"⌨️ 服务器自定义指令快捷方式",
+    "⛏️ Expedition Rewards Claimed":"⛏️ 已领取远征奖励",
+    "📊 Multiverse Restoration Progress":"📊 多元宇宙修复进度",
+    "💎 Archaeological Geode Gacha & Inventory":"💎 考古晶石抽取与背包",
+    "🏆 Multiverse Museum Leaderboard":"🏆 多元宇宙博物馆排行榜",
+    "⚔️ Your Armament Loadout":"⚔️ 你的武装配置",
+    "✧ Your Armament Resonance":"✧ 你的武装共鸣",
+    "Open the searchable Build archive with `a build` or a character guide with `a build <character>`":"使用 `a build` 打开可搜索的配装图鉴，或使用 `a build <character>` 查看角色攻略",
+})
+PHRASES["hi"].update({
+    "✦ ASTRIX  /  ASTRAL EXCHANGE":"✦ ASTRIX  /  एस्ट्रल एक्सचेंज",
+    "✦ ASTRIX  /  ACHIEVEMENT ARCHIVE":"✦ ASTRIX  /  उपलब्धि आर्काइव",
+    "✦ ASTRIX  /  BOND ARCHIVE":"✦ ASTRIX  /  बंधन आर्काइव",
+    "⌨️ Server Custom Command Shortcuts":"⌨️ सर्वर कस्टम कमांड शॉर्टकट",
+    "⛏️ Expedition Rewards Claimed":"⛏️ अभियान पुरस्कार प्राप्त हुए",
+    "📊 Multiverse Restoration Progress":"📊 मल्टीवर्स पुनर्स्थापन प्रगति",
+    "💎 Archaeological Geode Gacha & Inventory":"💎 पुरातात्विक जियोड गाचा और इन्वेंटरी",
+    "🏆 Multiverse Museum Leaderboard":"🏆 मल्टीवर्स म्यूज़ियम लीडरबोर्ड",
+    "⚔️ Your Armament Loadout":"⚔️ आपका हथियार सेटअप",
+    "✧ Your Armament Resonance":"✧ आपका हथियार अनुनाद",
+    "Open the searchable Build archive with `a build` or a character guide with `a build <character>`":"खोजने योग्य Build आर्काइव के लिए `a build` चलाएँ या पात्र गाइड के लिए `a build <character>` चलाएँ",
+})
+
 # Help-center descriptions for every public Museum command.
 PHRASES["vi"].update({
     "Create or manage custom command shortcuts for this server":"Tạo hoặc quản lý phím tắt lệnh riêng cho máy chủ này",
