@@ -830,7 +830,7 @@ async def _disable_view_on_timeout(view):
   message = getattr(view, "message", None)
   if message is not None:
     try:
-      await message.edit(view=view)
+      await _localized_message_edit(message, _view_locale(self), view=view)
     except (discord.NotFound, discord.HTTPException):
       pass
 
@@ -1152,7 +1152,7 @@ class PullBannerView(discord.ui.View):
       self.currency = interaction.data["values"][0]
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+      await _localized_message_edit(interaction.message, _view_locale(self), embed=emb, attachments=fls, view=self)
 
     cur_select.callback = _on_currency
     self.add_item(cur_select)
@@ -1191,7 +1191,7 @@ class PullBannerView(discord.ui.View):
       self.cursor = 0
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+      await _localized_message_edit(interaction.message, _view_locale(self), embed=emb, attachments=fls, view=self)
 
     game_select.callback = _on_game
     self.add_item(game_select)
@@ -1234,7 +1234,7 @@ class PullBannerView(discord.ui.View):
       self.cursor = 0
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+      await _localized_message_edit(interaction.message, _view_locale(self), embed=emb, attachments=fls, view=self)
 
     tier_select.callback = _on_tier
     self.add_item(tier_select)
@@ -1269,7 +1269,7 @@ class PullBannerView(discord.ui.View):
         self.show_detail = True
         self._rebuild_controls()
         emb, fls = await asyncio.to_thread(self.build_payload)
-        await interaction.message.edit(embed=emb, attachments=fls, view=self)
+        await _localized_message_edit(interaction.message, _view_locale(self), embed=emb, attachments=fls, view=self)
 
       entry_select.callback = _on_entry
       self.add_item(entry_select)
@@ -1326,7 +1326,7 @@ class PullBannerView(discord.ui.View):
       self.cursor = 0
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+      await _localized_message_edit(interaction.message, _view_locale(self), embed=emb, attachments=fls, view=self)
 
     async def _on_next(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -1337,7 +1337,7 @@ class PullBannerView(discord.ui.View):
       self.cursor = 0
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+      await _localized_message_edit(interaction.message, _view_locale(self), embed=emb, attachments=fls, view=self)
 
     b1.callback = _on_p1
     b10.callback = _on_p10
@@ -1603,7 +1603,7 @@ class _MuseumSearchModal(discord.ui.Modal, title="Search your exhibition"):
     view.page = 0
     view._rebuild_controls()
     embed, files = await asyncio.to_thread(view.build_payload)
-    await message.edit(embed=embed, attachments=files, view=view)
+    await _localized_message_edit(message, _view_locale(self), embed=embed, attachments=files, view=view)
     view.message = message
 
 
@@ -1615,7 +1615,7 @@ class _MuseumSearchModal(discord.ui.Modal, title="Search your exhibition"):
     message = getattr(self, "message", None)
     if message is not None:
       try:
-        await message.edit(view=self)
+        await _localized_message_edit(message, _view_locale(self), view=self)
       except (discord.NotFound, discord.Forbidden, discord.HTTPException):
         pass
 
@@ -1841,7 +1841,7 @@ class MuseumView(discord.ui.View):
       self.page = 0
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embed=embed, attachments=files, view=self)
+      await _localized_message_edit(interaction.message, _view_locale(self), embed=embed, attachments=files, view=self)
 
     category_select.callback = _on_category
     self.add_item(category_select)
@@ -1875,7 +1875,7 @@ class MuseumView(discord.ui.View):
       self.page = 0
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embed=embed, attachments=files, view=self)
+      await _localized_message_edit(interaction.message, _view_locale(self), embed=embed, attachments=files, view=self)
 
     game_select.callback = _on_game
     self.add_item(game_select)
@@ -1904,7 +1904,7 @@ class MuseumView(discord.ui.View):
       self.page = 0
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embed=embed, attachments=files, view=self)
+      await _localized_message_edit(interaction.message, _view_locale(self), embed=embed, attachments=files, view=self)
 
     tier_select.callback = _on_tier
     self.add_item(tier_select)
@@ -1986,7 +1986,7 @@ class MuseumView(discord.ui.View):
       self.page = 0
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embed=embed, attachments=files, view=self)
+      await _localized_message_edit(interaction.message, _view_locale(self), embed=embed, attachments=files, view=self)
 
     async def clear_filters(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -1999,7 +1999,7 @@ class MuseumView(discord.ui.View):
       self.page = 0
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embed=embed, attachments=files, view=self)
+      await _localized_message_edit(interaction.message, _view_locale(self), embed=embed, attachments=files, view=self)
 
     async def change_page(interaction: discord.Interaction, delta: int):
       if not await self._check_owner(interaction):
@@ -2008,7 +2008,7 @@ class MuseumView(discord.ui.View):
       self.page = max(0, min(pages - 1, self.page + delta))
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embed=embed, attachments=files, view=self)
+      await _localized_message_edit(interaction.message, _view_locale(self), embed=embed, attachments=files, view=self)
 
     async def auto_curate(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -2024,7 +2024,7 @@ class MuseumView(discord.ui.View):
       self.page = 0
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload, player)
-      await interaction.message.edit(embed=embed, attachments=files, view=self)
+      await _localized_message_edit(interaction.message, _view_locale(self), embed=embed, attachments=files, view=self)
 
     async def upgrade(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -2052,7 +2052,7 @@ class MuseumView(discord.ui.View):
       self.page = 0
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload, player)
-      await interaction.message.edit(embed=embed, attachments=files, view=self)
+      await _localized_message_edit(interaction.message, _view_locale(self), embed=embed, attachments=files, view=self)
 
     async def refresh(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -2062,7 +2062,7 @@ class MuseumView(discord.ui.View):
       self.player = self.cog._get_player(self.uid, data)
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embed=embed, attachments=files, view=self)
+      await _localized_message_edit(interaction.message, _view_locale(self), embed=embed, attachments=files, view=self)
 
     async def toggle_automation(interaction: discord.Interaction, item_id: str):
       if not await self._check_owner(interaction):
@@ -2087,7 +2087,7 @@ class MuseumView(discord.ui.View):
       self.player = player
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload, player)
-      await interaction.message.edit(embed=embed, attachments=files, view=self)
+      await _localized_message_edit(interaction.message, _view_locale(self), embed=embed, attachments=files, view=self)
       state = "ON" if not current else "OFF"
       message = f"{SHOP_ITEMS[item_id]['name']} is now {state}."
       if action_logs:
@@ -2147,7 +2147,7 @@ class _InventorySearchModal(discord.ui.Modal, title="Search Inventory"):
       )
     if not interaction.response.is_done():
       await interaction.response.defer()
-    await message.edit(embed=embed, view=view)
+    await _localized_message_edit(message, _view_locale(self), embed=embed, view=view)
     view.message = message
 
 
@@ -2159,7 +2159,7 @@ class _InventorySearchModal(discord.ui.Modal, title="Search Inventory"):
     message = getattr(self, "message", None)
     if message is not None:
       try:
-        await message.edit(view=self)
+        await _localized_message_edit(message, _view_locale(self), view=self)
       except (discord.NotFound, discord.Forbidden, discord.HTTPException):
         pass
 
@@ -2395,7 +2395,7 @@ class InventoryView(discord.ui.View):
         self.category = selected_category
       self.page = 0
       self._rebuild_controls()
-      await interaction.message.edit(embed=self.build_embed(), view=self)
+      await _localized_message_edit(interaction.message, _view_locale(self), embed=self.build_embed(), view=self)
 
     category_select.callback = _on_category
     self.add_item(category_select)
@@ -2427,7 +2427,7 @@ class InventoryView(discord.ui.View):
         self.sort_order = selected_sort
       self.page = 0
       self._rebuild_controls()
-      await interaction.message.edit(embed=self.build_embed(), view=self)
+      await _localized_message_edit(interaction.message, _view_locale(self), embed=self.build_embed(), view=self)
 
     sort_select.callback = _on_sort
     self.add_item(sort_select)
@@ -2463,7 +2463,7 @@ class InventoryView(discord.ui.View):
       self.search_query = ""
       self.page = 0
       self._rebuild_controls()
-      await interaction.message.edit(embed=self.build_embed(), view=self)
+      await _localized_message_edit(interaction.message, _view_locale(self), embed=self.build_embed(), view=self)
 
     async def _on_page(interaction: discord.Interaction, delta: int):
       if not await self._check_owner(interaction):
@@ -2471,7 +2471,7 @@ class InventoryView(discord.ui.View):
       await interaction.response.defer()
       self.page = max(0, min(pages - 1, self.page + delta))
       self._rebuild_controls()
-      await interaction.message.edit(embed=self.build_embed(), view=self)
+      await _localized_message_edit(interaction.message, _view_locale(self), embed=self.build_embed(), view=self)
 
     search_btn.callback = _on_search
     clear_btn.callback = _on_clear
@@ -2488,7 +2488,7 @@ class InventoryView(discord.ui.View):
     message = getattr(self, "message", None)
     if message is not None:
       try:
-        await message.edit(view=self)
+        await _localized_message_edit(message, _view_locale(self), view=self)
       except (discord.NotFound, discord.Forbidden, discord.HTTPException):
         pass
 
@@ -2893,7 +2893,7 @@ class _IndexNameSearchModal(discord.ui.Modal, title="Search Museum Index by Name
           "I couldn't reconnect this search to its original Index panel. Please run /index again.",
           ephemeral=True,
       )
-    await message.edit(embeds=emb, attachments=fls, view=view)
+    await _localized_message_edit(message, _view_locale(self), embeds=emb, attachments=fls, view=view)
     view.message = message
 
 
@@ -2905,7 +2905,7 @@ class _IndexNameSearchModal(discord.ui.Modal, title="Search Museum Index by Name
     message = getattr(self, "message", None)
     if message is not None:
       try:
-        await message.edit(view=self)
+        await _localized_message_edit(message, _view_locale(self), view=self)
       except (discord.NotFound, discord.Forbidden, discord.HTTPException):
         pass
 
@@ -3234,7 +3234,7 @@ class MuseumIndexView(discord.ui.View):
         self.cursor = 0
         self._rebuild_controls()
         emb, fls = await asyncio.to_thread(self.build_payload)
-        await interaction.message.edit(embeds=emb, attachments=fls, view=self)
+        await _localized_message_edit(interaction.message, _view_locale(self), embeds=emb, attachments=fls, view=self)
 
       btn.callback = _switch_tab
       self.add_item(btn)
@@ -3274,7 +3274,7 @@ class MuseumIndexView(discord.ui.View):
       self.cursor = 0
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embeds=emb, attachments=fls, view=self)
+      await _localized_message_edit(interaction.message, _view_locale(self), embeds=emb, attachments=fls, view=self)
 
     game_select.callback = _on_game_select
     self.add_item(game_select)
@@ -3328,7 +3328,7 @@ class MuseumIndexView(discord.ui.View):
       self.cursor = 0
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embeds=emb, attachments=fls, view=self)
+      await _localized_message_edit(interaction.message, _view_locale(self), embeds=emb, attachments=fls, view=self)
 
     tier_select.callback = _on_tier_select
     self.add_item(tier_select)
@@ -3364,7 +3364,7 @@ class MuseumIndexView(discord.ui.View):
         self.show_detail = True
         self._rebuild_controls()
         emb, fls = await asyncio.to_thread(self.build_payload)
-        await interaction.message.edit(embeds=emb, attachments=fls, view=self)
+        await _localized_message_edit(interaction.message, _view_locale(self), embeds=emb, attachments=fls, view=self)
 
       entry_select.callback = _on_entry_select
       self.add_item(entry_select)
@@ -3411,7 +3411,7 @@ class MuseumIndexView(discord.ui.View):
       self.cursor = 0
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embeds=emb, attachments=fls, view=self)
+      await _localized_message_edit(interaction.message, _view_locale(self), embeds=emb, attachments=fls, view=self)
 
     async def _on_next(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -3421,7 +3421,7 @@ class MuseumIndexView(discord.ui.View):
       self.cursor = 0
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embeds=emb, attachments=fls, view=self)
+      await _localized_message_edit(interaction.message, _view_locale(self), embeds=emb, attachments=fls, view=self)
 
     async def _on_search(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -3435,7 +3435,7 @@ class MuseumIndexView(discord.ui.View):
       self.show_detail = not self.show_detail
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embeds=emb, attachments=fls, view=self)
+      await _localized_message_edit(interaction.message, _view_locale(self), embeds=emb, attachments=fls, view=self)
 
     async def _on_reset(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -3448,7 +3448,7 @@ class MuseumIndexView(discord.ui.View):
       self.cursor = 0
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embeds=emb, attachments=fls, view=self)
+      await _localized_message_edit(interaction.message, _view_locale(self), embeds=emb, attachments=fls, view=self)
 
     prev_btn.callback = _on_prev
     next_btn.callback = _on_next
@@ -3551,7 +3551,7 @@ class MuseumIndexView(discord.ui.View):
     message = getattr(self, "message", None)
     if message is not None:
       try:
-        await message.edit(view=self)
+        await _localized_message_edit(message, _view_locale(self), view=self)
       except (discord.NotFound, discord.Forbidden, discord.HTTPException):
         pass
 
@@ -3681,7 +3681,7 @@ class _TeamArmamentSearchModal(discord.ui.Modal, title="Search Armaments"):
           ephemeral=True,
       )
     embed, files = await view.build_payload_async(player=view.player)
-    await message.edit(embed=embed, attachments=files, view=view)
+    await _localized_message_edit(message, _view_locale(self), embed=embed, attachments=files, view=view)
     view.message = message
 
 
@@ -3714,7 +3714,7 @@ class _TeamCharacterSearchModal(discord.ui.Modal, title="Search Characters"):
           ephemeral=True,
       )
     embed, files = await view.build_payload_async(player=view.player)
-    await message.edit(embed=embed, attachments=files, view=view)
+    await _localized_message_edit(message, _view_locale(self), embed=embed, attachments=files, view=view)
     view.message = message
 
 
@@ -3726,7 +3726,7 @@ class _TeamCharacterSearchModal(discord.ui.Modal, title="Search Characters"):
     message = getattr(self, "message", None)
     if message is not None:
       try:
-        await message.edit(view=self)
+        await _localized_message_edit(message, _view_locale(self), view=self)
       except (discord.NotFound, discord.Forbidden, discord.HTTPException):
         pass
 
@@ -3776,7 +3776,7 @@ class TeamView(discord.ui.View):
     self._rebuild_controls()
     message = getattr(interaction, "message", None) or self.message
     if message is not None:
-      await message.edit(embed=emb, attachments=fls, view=self)
+      await _localized_message_edit(message, _view_locale(self), embed=emb, attachments=fls, view=self)
       self.message = message
 
   async def build_payload_async(
@@ -4536,7 +4536,7 @@ class _UnlockNameSearchModal(discord.ui.Modal, title="Search Collection"):
           "I couldn't reconnect this search to its original Collection panel. Please run /unlock again.",
           ephemeral=True,
       )
-    await message.edit(embed=embed, attachments=files, view=view)
+    await _localized_message_edit(message, _view_locale(self), embed=embed, attachments=files, view=view)
     view.message = message
 
 
@@ -4548,7 +4548,7 @@ class _UnlockNameSearchModal(discord.ui.Modal, title="Search Collection"):
     message = getattr(self, "message", None)
     if message is not None:
       try:
-        await message.edit(view=self)
+        await _localized_message_edit(message, _view_locale(self), view=self)
       except (discord.NotFound, discord.Forbidden, discord.HTTPException):
         pass
 
@@ -4720,7 +4720,7 @@ class UnlockedCollectionView(discord.ui.View):
         self.cursor = 0
         self._rebuild_controls()
         emb, fls = await asyncio.to_thread(self.build_payload)
-        await interaction.message.edit(embeds=emb, attachments=fls, view=self)
+        await _localized_message_edit(interaction.message, _view_locale(self), embeds=emb, attachments=fls, view=self)
 
       btn.callback = _on_type
       self.add_item(btn)
@@ -4751,7 +4751,7 @@ class UnlockedCollectionView(discord.ui.View):
       self.cursor = 0
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embeds=emb, attachments=fls, view=self)
+      await _localized_message_edit(interaction.message, _view_locale(self), embeds=emb, attachments=fls, view=self)
 
     status_select.callback = _on_status
     self.add_item(status_select)
@@ -4791,7 +4791,7 @@ class UnlockedCollectionView(discord.ui.View):
       self.cursor = 0
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embeds=emb, attachments=fls, view=self)
+      await _localized_message_edit(interaction.message, _view_locale(self), embeds=emb, attachments=fls, view=self)
 
     game_select.callback = _on_game
     self.add_item(game_select)
@@ -4827,7 +4827,7 @@ class UnlockedCollectionView(discord.ui.View):
         self.show_detail = True
         self._rebuild_controls()
         emb, fls = await asyncio.to_thread(self.build_payload)
-        await interaction.message.edit(embeds=emb, attachments=fls, view=self)
+        await _localized_message_edit(interaction.message, _view_locale(self), embeds=emb, attachments=fls, view=self)
 
       entry_select.callback = _on_entry
       self.add_item(entry_select)
@@ -4871,7 +4871,7 @@ class UnlockedCollectionView(discord.ui.View):
       self.cursor = 0
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embeds=emb, attachments=fls, view=self)
+      await _localized_message_edit(interaction.message, _view_locale(self), embeds=emb, attachments=fls, view=self)
 
     async def _on_next(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -4882,7 +4882,7 @@ class UnlockedCollectionView(discord.ui.View):
       self.cursor = 0
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embeds=emb, attachments=fls, view=self)
+      await _localized_message_edit(interaction.message, _view_locale(self), embeds=emb, attachments=fls, view=self)
 
     async def _on_search(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -4897,7 +4897,7 @@ class UnlockedCollectionView(discord.ui.View):
       self.show_detail = not self.show_detail
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embeds=emb, attachments=fls, view=self)
+      await _localized_message_edit(interaction.message, _view_locale(self), embeds=emb, attachments=fls, view=self)
 
     async def _on_reset(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -4912,7 +4912,7 @@ class UnlockedCollectionView(discord.ui.View):
       self.cursor = 0
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embeds=emb, attachments=fls, view=self)
+      await _localized_message_edit(interaction.message, _view_locale(self), embeds=emb, attachments=fls, view=self)
 
     prev_btn.callback = _on_prev
     next_btn.callback = _on_next
@@ -5031,7 +5031,7 @@ class UnlockedCollectionView(discord.ui.View):
     message = getattr(self, "message", None)
     if message is not None:
       try:
-        await message.edit(view=self)
+        await _localized_message_edit(message, _view_locale(self), view=self)
       except (discord.NotFound, discord.Forbidden, discord.HTTPException):
         pass
 
@@ -5506,7 +5506,7 @@ class LanguageSettingsView(discord.ui.View):
     message = getattr(self, "message", None)
     if message is not None:
       try:
-        await message.edit(view=self)
+        await _localized_message_edit(message, _view_locale(self), view=self)
       except (discord.NotFound, discord.Forbidden, discord.HTTPException):
         pass
 
@@ -5704,11 +5704,11 @@ class MuseumHubView(discord.ui.View):
         else:
           try:
             if isinstance(embed, list):
-              await source_message.edit(
+              await _localized_message_edit(source_message, _view_locale(self), 
                   content=None, embeds=embed, attachments=files, view=target_view
               )
             else:
-              await source_message.edit(
+              await _localized_message_edit(source_message, _view_locale(self), 
                   content=None, embed=embed, attachments=files, view=target_view
               )
             target_view.message = source_message
