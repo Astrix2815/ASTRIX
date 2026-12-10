@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source_language": "en",
   "target_language": "ja",
-  "description_count": 638,
+  "description_count": 657,
   "translations": {
     "A wandering swordswoman who cuts through the silence between worlds, carrying memories that refuse to fade.": "世界の狭間にある静寂を斬り裂き、決して色あせない記憶を胸に旅する剣士。",
     "An elegant Chrysos Heir whose golden threads bind duty, beauty, and the fate of Amphoreus.": "黄金の糸で使命、美しさ、アンフォレウスの運命を結び合わせる、気品ある黄金裔。",
@@ -641,6 +641,25 @@
     "From darkness she draws power to hunt and strike down evil; from the light she carries vows for the dead, the living, and her true targets.": "彼女は闇から力を得て悪を狩り、光には死者と生者、そして真に狙うべき者たちへの誓いを託す。",
     "A weapon of the Netherworld's endless night, where ten thousand souls lie silent until golden rays reveal the dreams buried beyond the Nether Gate.": "冥界の果てなき夜に属する武器。無数の魂が静かに眠り、黄金の光が冥門の向こうに埋もれた夢を照らし出す。",
     "A canopy that sheltered life and sealed the Evil Miasma, leaving the Blight Rain silent while the darkness remains trapped on its surface.": "命を守り、邪悪な瘴気を封じた天蓋。荒廃の雨を静めながら、その表面に闇を閉じ込めている。",
-    "This repository artwork is labeled “The Pretentious Waltz,” but no matching in-game Wuthering Waves weapon entry could be verified. Keep this entry flagged for asset review rather than treating the name as official.": "この項目の画像には「The Pretentious Waltz」と記載されていますが、鳴潮のゲーム内武器として一致する情報は確認できていません。正式名称として扱わず、アセット確認対象として保持してください。"
+    "This repository artwork is labeled “The Pretentious Waltz,” but no matching in-game Wuthering Waves weapon entry could be verified. Keep this entry flagged for asset review rather than treating the name as official.": "この項目の画像には「The Pretentious Waltz」と記載されていますが、鳴潮のゲーム内武器として一致する情報は確認できていません。正式名称として扱わず、アセット確認対象として保持してください。",
+    "A symbolic masterpiece of Hongshan Swordmancers, forged with modern metalworking technology and ancient Yanese swordcraft.": "現代の金属加工技術と古代炎国の剣術を融合させ、紅山剣匠が鍛え上げた象徴的な傑作。",
+    "A RAYTHEAN Industries standard-issue lance, engineered with weight reduction, adjustable balance, and custom tassels for precise handling.": "軽量化、調整可能な重心、精密な操作を可能にする特注の房飾りを備えた、レイシアン工業の標準支給ランス。",
+    "An Endfield Industries polearm with a customized powertrain and specifications built to deliver high output in the harshest operational conditions.": "過酷な作戦環境でも高い出力を発揮できるよう、専用の動力機構と仕様を採用したエンドフィールド工業製の長柄武器。",
+    "If you are concerned for the road, just look up again.\nWhen the stars look gently down, the heart would already be soaring.\nEvery thought and every whisper,\nbecomes a life experience that would never leave.": "道の先行きが気になるなら、もう一度空を見上げればいい。\n星々が優しく見守るとき、心はすでに空高く舞い上がっている。\nあらゆる思いも、ささやきも、\n決して消えることのない人生の経験となる。",
+    "A young girl smiles subtly.\n\"How?\"\n\"Right here, right now, I am alone...\"\n\"But it feels... very lively.\"": "少女はかすかに微笑む。\n「どうして？」\n「今ここにいる私は、一人きりなのに……」\n「でも……とても賑やかに感じる。」",
+    "\"Welt...?\"\n\"It's a... great name, right?\"\n\"Then...\"\n\"From now on, you are Welt.\"\n\"This Herrscher core... and the mission to protect the world...\"\n\"I'll leave them to you, Welt.\"": "「ヴェルト……？」\n「とても……いい名前でしょう？」\n「それなら……」\n「これからあなたはヴェルトよ。」\n「この律者のコアも……世界を守る使命も……」\n「あなたに託すわ、ヴェルト。」",
+    "Coursing 'tween the sea of stars,\nTHEY cruise with the speed of a rainbow's chromatic flash.\nA journey of hunting undying abominations,\ncollecting cures and miracles,\nand seeking deliverance.\nAkin to a vow unbroken, THEIR voyage will be,\nad infinitum.": "星々の海を駆け抜け、\n彼らは虹色の閃光のような速さで航行する。\n不死の怪物を狩り、\n治療法と奇跡を集め、\n救済を求める旅。\n決して破られぬ誓いのように、彼らの航海は\n永遠に続いていく。",
+    "Virtual or imagined, once something is truly felt, it stops being unreal. Everything a person touches in a lifetime is just a drop in the vast river of time. Still, I hope this song can carry you into a sweet delusion.": "仮想のものでも、想像上のものでも、心から感じた瞬間、それはもはや現実ではないとは言えない。人が一生のうちに触れるものは、広大な時の流れに浮かぶ一滴にすぎない。それでも、この歌があなたを甘美な幻想へと誘ってくれることを願っている。",
+    "A special W-Engine developed by the Flint family.": "フリント家が開発した特別な音動機。",
+    "A pumpkin-carved candleholder once dismissed as a poor horror prop, then embraced as a popular party and home decoration.": "カボチャを彫って作られた燭台。かつては安っぽいホラー小道具と見なされていたが、やがてパーティーや家庭で人気の装飾品となった。",
+    "A specially modified W-Engine that became an Inter-Knot favorite; its designer traded some functionality for a look people could not resist.": "特別に改造された音動機。インターノットで人気を博したこの装置は、設計者が一部の機能性を犠牲にしてでも、人々を虜にする外観を追求したもの。",
+    "A strange coffin-bearing figure is said to roam the Flint estate, leaving rumors of an immortal heir or the last resentment of an overworked assistant.": "棺を携えた奇妙な人物がフリント家の屋敷をさまよっているという。永遠の命を得た後継者なのか、それとも過労に倒れた助手の最後の怨念なのか、さまざまな噂が飛び交っている。",
+    "Beneath the crimson moon, the bloodline endures.": "紅い月の下、血脈は受け継がれる。",
+    "A Flint Workshop multi-frequency W-Engine custom-built for the three Sunbringers, matching their combat profiles while containing volatile Karma Core-derived Etheric matter.": "フリント工房が三人のサンブリンガーのために特注した多周波音動機。それぞれの戦闘特性に合わせて設計され、カルマコア由来の不安定なエーテル物質を内部に封じ込めている。",
+    "A weapon of quiet menace: its wielder remains unnervingly calm as the shackles close, despite the violence and bloodshed behind them.": "静かな威圧感を放つ武器。その使い手は、背後に暴力と流血があろうとも、枷が閉じる瞬間まで不気味なほど冷静さを保つ。",
+    "The night shimmers with dazzling colors as countless stars weave dreams into song.": "夜空はまばゆい色彩にきらめき、無数の星々が夢を歌へと紡いでいく。",
+    "If life is as fleeting as morning dew, then hold nothing back.": "命が朝露のようにはかないものなら、何ひとつ惜しまず力を尽くせ。",
+    "The deadliest predators disguise themselves as prey, weaving a web and waiting for their victims to fall into the trap.": "最も危険な捕食者は獲物の姿を装い、網を張り巡らせて、犠牲者が罠に落ちるのを待ち受ける。",
+    "A cost-effective W-Engine made for newcomers setting out to explore the Hollows.": "ホロウ探索に踏み出す初心者向けに作られた、コストパフォーマンスに優れた音動機。"
   }
 }
