@@ -2810,8 +2810,10 @@ def get_armament_metadata(
   }
 
 
-def _parse_weapon_asset_stem(stem: str) -> tuple[str, list[str]]:
-  """Resolve item titles without truncating owner tags or game suffixes."""
+def _parse_weapon_asset_stem(
+    stem: str, game_code: str = ""
+) -> tuple[str, list[str]]:
+  """Resolve item titles from source names without truncating owner tags."""
   clean_name = re.sub(
       r"\s*[·|]\s*(?:Honkai Star Rail|Genshin Impact|Wuthering Waves|"
       r"Zenless Zone Zero|Arknights:? Endfield)\s*$",
@@ -2819,20 +2821,46 @@ def _parse_weapon_asset_stem(stem: str) -> tuple[str, list[str]]:
       str(stem or ""),
       flags=re.IGNORECASE,
   ).strip()
-  if " - " not in clean_name:
-    return clean_name, []
+  clean_name = re.sub(r"\s*-\s*full$", "", clean_name, flags=re.IGNORECASE)
+  normalized_stem = norm_key(clean_name)
+  game = str(game_code or "").strip().upper()
 
-  owner_hint, _, item_hint = clean_name.rpartition(" - ")
-  owner_name = re.split(r"\s*[•|]\s*", owner_hint)[0].strip()
-  owner_slug = norm_key(owner_name)
-  if not owner_slug:
-    return clean_name, []
+  # Match the longest verified item title anywhere in owner-prefixed artwork.
+  # This handles names such as "Himeko • Nova A Star That Lights the Night"
+  # and "Aventurine • Waveflair - Summer Rides the Surf".
+  candidates = [
+      record
+      for record in WEAPON_CATALOG_DESCRIPTIONS.get(game, {}).values()
+      if isinstance(record, dict) and record.get("name")
+  ]
+  matches = [
+      record
+      for record in candidates
+      if norm_key(str(record.get("name"))) in normalized_stem
+  ]
+  if matches:
+    matched = max(matches, key=lambda item: len(norm_key(str(item["name"]))))
+    owner_hint = (
+        clean_name.split(" - ", 1)[0]
+        if " - " in clean_name
+        else clean_name.split("•", 1)[0]
+    )
+    owner_name = re.split(r"\s*[•|]\s*", owner_hint)[0].strip()
+    owner_slug = norm_key(owner_name)
+    owners = []
+    for slug, record in KNOWN_CHAR_DATA.items():
+      if record and owner_slug in {norm_key(slug), norm_key(str(record[0]))}:
+        owners = [str(record[0])]
+        break
+    return str(matched["name"]), owners
 
-  for slug, record in KNOWN_CHAR_DATA.items():
-    if not record:
-      continue
-    if owner_slug in {norm_key(slug), norm_key(str(record[0]))}:
-      return item_hint.strip(), [str(record[0])]
+  if " - " in clean_name:
+    owner_hint, _, item_hint = clean_name.rpartition(" - ")
+    owner_name = re.split(r"\s*[•|]\s*", owner_hint)[0].strip()
+    owner_slug = norm_key(owner_name)
+    for slug, record in KNOWN_CHAR_DATA.items():
+      if record and owner_slug in {norm_key(slug), norm_key(str(record[0]))}:
+        return item_hint.strip(), [str(record[0])]
   return clean_name, []
 
 
@@ -3083,7 +3111,7 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
           ):
             continue
           stem = os.path.splitext(fname)[0]
-          w_title, owners_init = _parse_weapon_asset_stem(stem)
+          w_title, owners_init = _parse_weapon_asset_stem(stem, g_code)
 
           full_p = os.path.join(root, fname)
           w_key = (g_code, w_title)
