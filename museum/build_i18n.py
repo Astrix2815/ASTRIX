@@ -287,7 +287,7 @@ BUILD_PHRASES = {
         "ASTRIX design score only. It is not a source-game damage or DPS simulation.": "此评分仅代表 ASTRIX 设计评分，并非原游戏伤害或 DPS 模拟。"
     },
     "hi": {
-        "Character Selection": "पात्र चयन",
+        "Character Selection": "पात्र चुनें",
         "CHARACTERS FOUND": "पात्र मिले",
         "PAGE": "पृष्ठ",
         "SEARCH": "खोज",
