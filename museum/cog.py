@@ -4336,8 +4336,8 @@ class MuseumGame(commands.Cog):
         style = " · 🎭 Playful" if bond.get("bond_style") == "playful" else ""
         theme = bond.get("shared_theme") or "A shared multiverse connection."
         entries.append(
-            f"**{bond_index:02d}. ✦ {bond_name}{style}**\\n"
-            f"{'  ↔  '.join(members)}\\n"
+            f"**{bond_index:02d}. ✦ {bond_name}{style}**\n"
+            f"{'  ↔  '.join(members)}\n"
             f"_{theme}_"
         )
 
@@ -4361,9 +4361,9 @@ class MuseumGame(commands.Cog):
         embed = discord.Embed(
             title=f"✦ ASTRIX Bond Archive · {page_no}/{len(pages)}",
             description=(
-                "A directory of every discovered Bond and its linked characters.\\n"
-                "🚂 HSR  ·  🌿 Genshin  ·  ⚡ ZZZ\\n\\n"
-                + "\\n\\n".join(chunk)
+                "A directory of every discovered Bond and its linked characters.\n"
+                "🚂 HSR  ·  🌿 Genshin  ·  ⚡ ZZZ\n\n"
+                + "\n\n".join(chunk)
             ),
             color=discord.Color.from_rgb(155, 123, 255),
         )
