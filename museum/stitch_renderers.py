@@ -66,13 +66,15 @@ def _font_for_text(value, size: int, bold: bool = False, mono: bool = False):
 
 
 def _text(draw, xy, value, size=18, color=None, bold=False, mono=False):
+    value = _banner_text(value)
     font = _font_for_text(value, size, bold, mono)
-    draw.text(xy, _banner_text(value), font=font, fill=color or ui.ON_SURFACE)
+    draw.text(xy, value, font=font, fill=color or ui.ON_SURFACE)
     if _TEXT_LOG is not None and str(value):
         _TEXT_LOG.append((draw.textbbox(xy, str(value), font=font), size, str(value)))
 
 
 def _text_center(draw, cx, y, value, size, color=None, bold=False, mono=False):
+    value = _banner_text(value)
     font = _font_for_text(value, size, bold, mono)
     _text(draw, (int(cx - draw.textlength(str(value), font=font) / 2), y),
           value, size, color, bold, mono)
@@ -97,9 +99,11 @@ def _display_font(value, size: int, bold: bool = False):
 
 
 def _text_center_font(draw, cx, y, value, font, color=None):
-    shown = _fit_text(draw, value, font, 1040, 200)
+    shown = _banner_text(value)
+    shown = _fit_text(draw, shown, font, 1040, 200)
+    if any(ord(char) > 127 for char in shown):
+        font = _display_font(shown, getattr(font, "size", NAME_TEXT_PX), True)
     x = int(cx - draw.textlength(shown, font=font) / 2)
-    shown = _banner_text(shown)
     draw.text((x, y), shown, font=font, fill=color or ui.ON_SURFACE)
     if _TEXT_LOG is not None and shown:
         _TEXT_LOG.append((draw.textbbox((x, y), shown, font=font),
@@ -107,13 +111,14 @@ def _text_center_font(draw, cx, y, value, font, color=None):
 
 
 def _text_right(draw, right, y, value, size, color=None, bold=False, mono=False):
+    value = _banner_text(value)
     font = _font_for_text(value, size, bold, mono)
     _text(draw, (int(right - draw.textlength(str(value), font=font)), y),
           value, size, color, bold, mono)
 
 
 def _fit_text(draw, value, font, max_width: int, max_chars: int = 40) -> str:
-    raw = " ".join(str(value or "").split())
+    raw = " ".join(_banner_text(value).split())
     if any(ord(char) > 127 for char in raw):
         font = _display_font(raw, getattr(font, "size", NAME_TEXT_PX),
                              "Bold" in str(getattr(font, "getname", lambda: ("", ""))()[1]))
@@ -137,7 +142,7 @@ def _fit_size(draw, value, max_width: int, size: int, min_size: int = MIN_TEXT_P
 
 def _wrap(draw, value, font, max_width: int, max_lines: int) -> list[str]:
     """Word-wrap with a glyph-complete font; the last line gets an ellipsis if cut."""
-    raw = str(value or "")
+    raw = _banner_text(value)
     if any(ord(char) > 127 for char in raw):
         try:
             font_name = font.getname()[1]
