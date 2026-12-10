@@ -2303,6 +2303,56 @@
         "name": "Stonard",
         "description": "When Resonance Skill is released, increases Resonance Liberation DMG Bonus by 18% for 15s.",
         "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "stringmaster": {
+        "name": "Stringmaster",
+        "description": "Grant 12% Attribute DMG Bonus. When dealing Resonance Skill DMG, increases ATK by 12%, stacking up to 2 time(s). This effect lasts for 5s. When the equipped Resonator is not on the field, increases their ATK by an additional 12%.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "sword18": {
+        "name": "Sword#18",
+        "description": "When HP drops below 40%, increases Heavy Attack DMG by 18% and restores HP by 5% when dealing Heavy Attack DMG. Triggers once every 8s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "swordofnight": {
+        "name": "Sword of Night",
+        "description": "When Intro Skill is released, increases ATK by 8% for 10s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "swordofvoyager": {
+        "name": "Sword of Voyager",
+        "description": "When Resonance Skill is released, restores Resonance Energy by 8. This effect can be triggered 1 time every 20s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "thelastdance": {
+        "name": "The Last Dance",
+        "description": "Increases ATK by 12%. Every time Intro Skill or Resonance Liberation is cast, Resonance Skill DMG Bonus increases by 48% for 5s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "thunderbolt": {
+        "name": "Thunderbolt",
+        "description": "When hitting a target with Basic Attacks or Heavy Attacks, increases Resonance Skill DMG Bonus by 7%, stacking up to 3 time(s). This effect lasts for 10s and can be triggered 1 time(s) every 1s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "thunderflaredominion": {
+        "name": "Thunderflare Dominion",
+        "description": "Increases ATK by 12%. Casting Intro Skill or Resonance Skill increases Heavy Attack DMG by 20% for 15s. Obtaining Shield allows Heavy Attack DMG to ignore 7.2% of the target's DEF for 7s, stacking up to 5 times. This effect is triggered once every 0.5s",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "tragicomedy": {
+        "name": "Tragicomedy",
+        "description": "Increases ATK by 12%. Every time Basic Attack or Intro Skill is cast, Heavy Attack DMG Bonus increases by 48% for 3s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "trainingbroadblade": {
+        "name": "Training Broadblade",
+        "description": "Increases ATK by 4%.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "traininggauntlets": {
+        "name": "Training Gauntlets",
+        "description": "Increases ATK by 4%.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
       }
     }
   }
