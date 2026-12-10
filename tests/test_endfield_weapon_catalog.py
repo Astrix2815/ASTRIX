@@ -13,7 +13,7 @@ class EndfieldWeaponCatalogTests(unittest.TestCase):
       "Darhoff 7", "Delivery Guaranteed", "Dessert Moment",
       "Detonation Unit", "Dreams of the Starry Beach", "Eminent Repute",
       "Exemplar", "Farsight", "Finchaser 3.0", "Finishing Call",
-      "Flickers in the Mist", "Fluorescent Roc", "Forgeborn Scathe",
+      "Flickers in the Mist", "Florescent Roc", "Forgeborn Scathe",
       "Former Finery", "Fortmaker", "Freedom to Proselytize",
       "Glorious Memory", "Golden Age", "Grand Vision", "Howling Guard",
       "Home Longing", "Hypernova Auto", "Industry 0.1", "Jade Vessel",
@@ -42,9 +42,9 @@ class EndfieldWeaponCatalogTests(unittest.TestCase):
       self.assertNotIn("verified in-game description is not available", description.lower())
       self.assertGreater(len(description), 100)
 
-  def test_misspelled_artwork_stem_resolves_to_canonical_weapon(self):
+  def test_artwork_stem_preserves_the_in_game_weapon_name(self):
     name, owners = catalog._parse_weapon_asset_stem("Florescent-Roc", "AE")
-    self.assertEqual(name, "Fluorescent Roc")
+    self.assertEqual(name, "Florescent Roc")
     self.assertEqual(owners, [])
 
   def test_non_roster_legacy_names_are_not_in_description_catalog(self):
