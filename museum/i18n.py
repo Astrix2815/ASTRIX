@@ -9220,6 +9220,27 @@ def ui_text(language: str | None, value: str) -> str:
     if locale == "en" or not isinstance(value, str) or not value:
         return value
 
+    # Resolve a few high-visibility UI templates before legacy catalog entries
+    # so newer wording wins over older, less consistent translations.
+    page_match = re.fullmatch(r"Page (\\d+) of (\\d+)", value.strip())
+    if page_match:
+        page, total = page_match.groups()
+        return {
+            "vi": f"Trang {page}/{total}",
+            "ja": f"ページ {page}/{total}",
+            "zh-CN": f"第 {page}/{total} 页",
+            "hi": f"पृष्ठ {page}/{total}",
+            "ko": f"페이지 {page}/{total}",
+        }.get(locale, value)
+    if value.strip() == "PROGRESSION  /  ARCHIVE":
+        return {
+            "vi": "TIẾN TRÌNH  /  LƯU TRỮ",
+            "ja": "進行状況  /  アーカイブ",
+            "zh-CN": "成长进度  /  档案",
+            "hi": "प्रगति  /  अभिलेख",
+            "ko": "진행 상황  /  아카이브",
+        }.get(locale, value)
+
     phrases = PHRASES.get(locale, {})
     folded = value.strip().casefold()
     for source, translated in phrases.items():
