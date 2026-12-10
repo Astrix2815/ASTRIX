@@ -1,5 +1,6 @@
 import ast
 import pathlib
+import re
 import unittest
 
 
@@ -9,23 +10,14 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 class ViewTimeoutCoverageTests(unittest.TestCase):
   def test_every_discord_view_disables_controls_on_timeout(self):
     source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
-    tree = ast.parse(source)
-    views = [
-        node for node in tree.body
-        if isinstance(node, ast.ClassDef)
-        and any(
-            isinstance(base, ast.Attribute) and base.attr == "View"
-            for base in node.bases
-        )
-    ]
-    self.assertGreaterEqual(len(views), 11)
-    missing = [
-        node.name for node in views
-        if not any(
-            isinstance(item, ast.AsyncFunctionDef) and item.name == "on_timeout"
-            for item in node.body
-        )
-    ]
+    classes = list(re.finditer(r"^class\\s+(\\w+)\\(discord\\.ui\\.View\\):", source, re.MULTILINE))
+    self.assertGreaterEqual(len(classes), 11)
+    missing = []
+    for index, match in enumerate(classes):
+      end = classes[index + 1].start() if index + 1 < len(classes) else len(source)
+      body = source[match.start():end]
+      if not re.search(r"^  async def on_timeout\\(", body, re.MULTILINE):
+        missing.append(match.group(1))
     self.assertEqual(missing, [], f"Views without timeout cleanup: {missing}")
 
 
