@@ -100,8 +100,8 @@ class LocalizationTests(unittest.TestCase):
     def test_static_discord_control_copy_is_localized_for_every_locale(self):
         root = Path(__file__).resolve().parents[1]
         pattern = re.compile(
-            r"""(?:label|placeholder|title|description|content)\\s*=\\s*["']([^"'\\n]{3,140})["']|"""
-            r"""(?:TextDisplay|Button|SelectOption|TextInput|Embed)\\s*\\(\\s*["']([^"'\\n]{3,140})["']"""
+            r"""(?:label|placeholder|title|description|content)\s*=\s*["']([^"'\n]{3,140})["']|"""
+            r"""(?:TextDisplay|Button|SelectOption|TextInput|Embed)\s*\(\s*["']([^"'\n]{3,140})["']"""
         )
         sources = (
             "museum/cog.py", "museum/extra_cog.py",
