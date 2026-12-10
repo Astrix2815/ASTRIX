@@ -31,7 +31,7 @@ from museum.config import (
     DIG_REST_HOURS,
 )
 from museum.storage import SaveStorage
-from museum.accessibility import build_accessible_overview_embed
+from museum.accessibility import AccessibleTextPager, build_accessible_overview_embed
 from museum.automation import build_best_armament_loadout
 from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments
 from museum.resonance import (
@@ -2171,40 +2171,41 @@ class MuseumGame(commands.Cog):
 
     viewer_player = self._get_player(str(ctx.author.id), data)
     if viewer_player.get("accessible_mode"):
-      text_embed = discord.Embed(
-          title=f"ASTRIX — {target.display_name}'s Collection",
-          description=(
-              f"Restored characters: {len(unlocked_chars)} • "
-              f"Restored armaments: {len(unlocked_arms)}. "
-              "Each entry states its game, rarity and ownership status."
-          ),
-          color=discord.Color.from_rgb(85, 200, 232),
-      )
+      fragment_lookup = {
+          _norm_slug(name): max(0, int(count or 0))
+          for name, count in (player.get("fragments") or {}).items()
+      }
       text_lines = []
       for entry in unlocked_entries:
+        slug = _norm_slug(entry["name"])
+        fragments_count = min(3, fragment_lookup.get(slug, 0))
         if entry["is_unlocked"]:
-          text_lines.append(
-              f"{entry['name']} — {entry['game']} — "
-              f"Rarity: {entry['rarity']} — Status: Restored"
-          )
-      if text_lines:
-        safe_add_fields(text_embed, "Restored Entries", text_lines[:25])
-      else:
-        text_embed.add_field(
-            name="Restored Entries",
-            value="No characters or armaments have been restored yet.",
-            inline=False,
+          status = "Status: Restored"
+        elif fragments_count:
+          status = f"Status: In progress ({fragments_count}/3 fragments)"
+        else:
+          status = "Status: Locked (0/3 fragments)"
+        text_lines.append(
+            f"{entry['name']} — Game: {entry['game']} — "
+            f"Section: {entry['section']} — Rarity: {entry['rarity']} — {status}"
         )
-      partial = [
-          f"{name}: {int(count)}/3 fragments"
-          for name, count in sorted((player.get("fragments") or {}).items())
-          if int(count or 0) > 0
-      ]
-      safe_add_fields(text_embed, "Partial Fragments", partial[:20])
-      text_embed.set_footer(
-          text="Text-first collection view. Rarity and ownership are stated in words."
+      restored_count = len(unlocked_chars) + len(unlocked_arms)
+      text_view = AccessibleTextPager(
+          requester_id=ctx.author.id,
+          title=f"ASTRIX — {target.display_name}'s Collection",
+          description=(
+              f"Restored characters: {len(unlocked_chars)}. "
+              f"Restored armaments: {len(unlocked_arms)}. "
+              f"Catalogue entries: {len(text_lines)}. "
+              "Every entry includes its game, section, rarity and restoration status."
+          ),
+          entries=text_lines,
+          per_page=8,
+          empty_message="No catalogue entries are available.",
       )
-      return await ctx.send(embed=text_embed)
+      message = await ctx.send(embed=text_view.build_embed(), view=text_view)
+      text_view.message = message
+      return message
 
     view = UnlockedCollectionView(
         self,
@@ -2281,6 +2282,39 @@ class MuseumGame(commands.Cog):
           f"  └ Reward: **+{q.get('reward_coins', 0):,} Coins** &"
           f" **+{q.get('reward_shards', 0)}** {shard_emoji} {shard_name}"
       )
+
+    if player.get("accessible_mode"):
+      accessible_lines = []
+      for quest in DAILY_QUESTS:
+        qid = quest["id"]
+        target_count = max(1, int(quest.get("target", 1)))
+        current_count = min(target_count, max(0, int(progress.get(qid, 0))))
+        if qid in claimed:
+          state_text = "Status: Claimed"
+        elif current_count >= target_count:
+          state_text = "Status: Ready to claim with a quest claim"
+        else:
+          state_text = f"Status: In progress ({current_count}/{target_count})"
+        accessible_lines.append(
+            f"{quest['name']} — {quest['desc']} — {state_text} — "
+            f"Reward: {int(quest.get('reward_coins', 0)):,} Coins and "
+            f"{int(quest.get('reward_shards', 0))} {shard_name}"
+        )
+      text_view = AccessibleTextPager(
+          requester_id=ctx.author.id,
+          title=f"ASTRIX — Daily Quests ({dq['date']})",
+          description=(
+              "Daily tasks progress automatically. Use the quest claim command "
+              "to collect rewards when a task is ready."
+              + (("\\n" + "\\n".join(newly_claimed)) if newly_claimed else "")
+          ),
+          entries=accessible_lines,
+          per_page=8,
+          empty_message="No daily quests are configured.",
+      )
+      message = await ctx.send(embed=text_view.build_embed(), view=text_view)
+      text_view.message = message
+      return message
 
     embed = discord.Embed(
         title=f"📋 Daily Quests ({dq['date']})",
@@ -3337,35 +3371,48 @@ class MuseumGame(commands.Cog):
     if player.get("accessible_mode"):
       q = (query or "").strip().casefold()
       rows = []
+      seen_index_entries = set()
       for entry in self.index_entries:
         if not isinstance(entry, dict) or not entry.get("name"):
           continue
-        name = str(entry.get("name") or "")
-        game = str(entry.get("game") or "Unknown")
-        section = str(entry.get("section") or "Entry")
-        rarity = str(entry.get("rarity") or "Unrated")
-        haystack = " ".join((name, game, section, rarity)).casefold()
-        if q and q not in haystack:
+        name = str(entry.get("name") or "").strip()
+        game = str(entry.get("game") or "Unknown").strip()
+        section = str(entry.get("section") or "Entry").strip()
+        rarity = str(entry.get("rarity") or "Unrated").strip()
+        aliases = entry.get("aliases") or entry.get("search_terms") or []
+        if isinstance(aliases, str):
+          aliases = [aliases]
+        search_text = " ".join([
+            name, game, section, rarity,
+            str(entry.get("subtitle") or ""),
+            str(entry.get("lore") or ""),
+            *(str(alias) for alias in aliases),
+        ]).casefold()
+        if q and q not in search_text:
           continue
-        rows.append(f"{name} — {game} — {section} — Rarity: {rarity}")
-      text_embed = discord.Embed(
+        identity = (name.casefold(), game.casefold(), section.casefold())
+        if identity in seen_index_entries:
+          continue
+        seen_index_entries.add(identity)
+        rows.append(
+            f"{name} — Game: {game} — Section: {section} — Rarity: {rarity}"
+        )
+      rows.sort(key=str.casefold)
+      text_view = AccessibleTextPager(
+          requester_id=ctx.author.id,
           title="ASTRIX — Multiverse Index (Text View)",
           description=(
               f"Found {len(rows)} entries"
               + (f' matching "{query}".' if q else ".")
-              + " Rarity is written explicitly, not represented by color alone."
+              + " Results are sorted A–Z. Rarity and category are stated in words."
           ),
-          color=discord.Color.from_rgb(85, 200, 232),
+          entries=rows,
+          per_page=8,
+          empty_message="No matching entries. Try a shorter name, game or category.",
       )
-      safe_add_fields(
-          text_embed, "Index Entries (first 20)",
-          rows[:20] or ["No matching entries. Try a shorter name or game."],
-      )
-      if len(rows) > 20:
-        text_embed.set_footer(
-            text=f"Showing 20 of {len(rows)} results. Narrow your search with a index <name or game>."
-        )
-      return await ctx.send(embed=text_embed)
+      message = await ctx.send(embed=text_view.build_embed(), view=text_view)
+      text_view.message = message
+      return message
     view = MuseumIndexView(self, ctx.author.id)
     if query:
       view.apply_search(query)
@@ -3417,6 +3464,35 @@ class MuseumGame(commands.Cog):
         player,
         display_name=ctx.author.display_name,
     )
+    if player.get("accessible_mode"):
+      category_lines = []
+      for category_key, category_label, _emoji in view.CATEGORIES:
+        view.category = category_key
+        for entry in view._get_category_entries():
+          category_lines.append(
+              f"Category: {category_label} — {entry['name']} — "
+              f"Quantity: {int(entry.get('quantity', 1) or 1)} — "
+              f"Rarity: {entry.get('rarity', 'Common')} — "
+              f"Details: {entry.get('detail', 'Owned')}"
+          )
+      category_lines.sort(key=str.casefold)
+      text_view = AccessibleTextPager(
+          requester_id=ctx.author.id,
+          title=f"ASTRIX — {ctx.author.display_name}'s Inventory",
+          description=(
+              f"Coins: {int(player.get('coins', 0) or 0):,}. "
+              f"{SHARD_CURRENCY.get('name', 'Astral Shards')}: "
+              f"{int(player.get(self._shard_key(), 0) or 0):,}. "
+              f"Owned inventory records: {len(category_lines)}. "
+              "Pass states are written as ON, OFF or Owned."
+          ),
+          entries=category_lines,
+          per_page=8,
+          empty_message="Your inventory is empty. Geodes and restored entries will appear here when owned.",
+      )
+      message = await ctx.send(embed=text_view.build_embed(), view=text_view)
+      text_view.message = message
+      return message
     message = await ctx.send(embed=view.build_embed(), view=view)
     view.message = message
 
