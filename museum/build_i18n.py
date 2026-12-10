@@ -474,6 +474,56 @@ BUILD_PHRASES = {
     }
 }
 
+_EXTRA_PHRASES = {
+    "vi": {
+        "This archive belongs to another curator. Open your own with a build command.": "Danh mục này thuộc về người khác. Hãy dùng lệnh build để mở danh mục của bạn.",
+        "This Build character picker belongs to another curator. Run `a build` to open your own.": "Danh sách nhân vật Build này thuộc về người khác. Hãy dùng `a build` để mở danh sách của bạn.",
+        "This character picker belongs to another curator.": "Danh sách chọn nhân vật này thuộc về người khác.",
+        "This character picker belongs to another curator. Run a build command to open your own.": "Danh sách nhân vật này thuộc về người khác. Hãy dùng lệnh build để mở danh sách của bạn.",
+        "That character entry is no longer available. Refresh `a build` and try again.": "Nhân vật này hiện không còn trong danh mục. Hãy làm mới bằng lệnh `a build` rồi thử lại.",
+        "I couldn't load this character's Build profile. Please try again later.": "Không thể tải hồ sơ Build của nhân vật này. Vui lòng thử lại sau.",
+        "✦ Opened the Build Guide for **{name}**.": "✦ Đã mở Hướng dẫn Build cho **{name}**."
+    },
+    "ja": {
+        "This archive belongs to another curator. Open your own with a build command.": "このアーカイブは別のユーザー用です。build コマンドで自分のアーカイブを開いてください。",
+        "This Build character picker belongs to another curator. Run `a build` to open your own.": "このビルド用キャラクター一覧は別のユーザー用です。`a build` で自分の一覧を開いてください。",
+        "This character picker belongs to another curator.": "このキャラクター選択一覧は別のユーザー用です。",
+        "This character picker belongs to another curator. Run a build command to open your own.": "このキャラクター一覧は別のユーザー用です。build コマンドで自分の一覧を開いてください。",
+        "That character entry is no longer available. Refresh `a build` and try again.": "このキャラクターは現在利用できません。`a build` を更新して再試行してください。",
+        "I couldn't load this character's Build profile. Please try again later.": "このキャラクターのビルドプロフィールを読み込めませんでした。後でもう一度お試しください。",
+        "✦ Opened the Build Guide for **{name}**.": "✦ **{name}** のビルドガイドを開きました。"
+    },
+    "zh-CN": {
+        "This archive belongs to another curator. Open your own with a build command.": "此图鉴属于其他馆长。请运行 build 指令打开自己的图鉴。",
+        "This Build character picker belongs to another curator. Run `a build` to open your own.": "此配装角色列表属于其他馆长。请运行 `a build` 打开自己的列表。",
+        "This character picker belongs to another curator.": "此角色选择器属于其他馆长。",
+        "This character picker belongs to another curator. Run a build command to open your own.": "此角色列表属于其他馆长。请运行 build 指令打开自己的列表。",
+        "That character entry is no longer available. Refresh `a build` and try again.": "该角色条目已不可用。请刷新 `a build` 后重试。",
+        "I couldn't load this character's Build profile. Please try again later.": "无法加载该角色的配装档案，请稍后重试。",
+        "✦ Opened the Build Guide for **{name}**.": "✦ 已打开 **{name}** 的配装指南。"
+    },
+    "hi": {
+        "This archive belongs to another curator. Open your own with a build command.": "यह आर्काइव किसी अन्य क्यूरेटर का है। अपना आर्काइव खोलने के लिए build कमांड चलाएँ।",
+        "This Build character picker belongs to another curator. Run `a build` to open your own.": "यह Build पात्र सूची किसी अन्य क्यूरेटर की है। अपनी सूची खोलने के लिए `a build` चलाएँ।",
+        "This character picker belongs to another curator.": "यह पात्र चयन सूची किसी अन्य क्यूरेटर की है।",
+        "This character picker belongs to another curator. Run a build command to open your own.": "यह पात्र सूची किसी अन्य क्यूरेटर की है। अपनी सूची खोलने के लिए build कमांड चलाएँ।",
+        "That character entry is no longer available. Refresh `a build` and try again.": "यह पात्र अब उपलब्ध नहीं है। `a build` रीफ़्रेश करके फिर कोशिश करें।",
+        "I couldn't load this character's Build profile. Please try again later.": "इस पात्र की Build प्रोफ़ाइल लोड नहीं हो सकी। कृपया बाद में फिर कोशिश करें।",
+        "✦ Opened the Build Guide for **{name}**.": "✦ **{name}** के लिए Build Guide खोल दी गई है।"
+    },
+    "ko": {
+        "This archive belongs to another curator. Open your own with a build command.": "이 아카이브는 다른 큐레이터의 것입니다. 빌드 명령어로 본인 아카이브를 여세요.",
+        "This Build character picker belongs to another curator. Run `a build` to open your own.": "이 빌드 캐릭터 선택기는 다른 큐레이터의 것입니다. `a build`를 실행해 본인 선택기를 여세요.",
+        "This character picker belongs to another curator.": "이 캐릭터 선택기는 다른 큐레이터의 것입니다.",
+        "This character picker belongs to another curator. Run a build command to open your own.": "이 캐릭터 선택기는 다른 큐레이터의 것입니다. 빌드 명령어로 본인 선택기를 여세요.",
+        "That character entry is no longer available. Refresh `a build` and try again.": "해당 캐릭터 항목은 더 이상 사용할 수 없습니다. `a build`를 새로고침한 후 다시 시도하세요.",
+        "I couldn't load this character's Build profile. Please try again later.": "캐릭터 빌드 프로필을 불러오지 못했습니다. 잠시 후 다시 시도하세요.",
+        "✦ Opened the Build Guide for **{name}**.": "✦ **{name}** 빌드 가이드를 열었습니다."
+    }
+}
+for _locale, _entries in _EXTRA_PHRASES.items():
+    PHRASES.setdefault(_locale, {}).update(_entries)
+
 for _locale, _entries in BUILD_PHRASES.items():
     PHRASES.setdefault(_locale, {}).update(_entries)
 
