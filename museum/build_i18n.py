@@ -932,3 +932,6 @@ def build_catalog_text(language, value):
         )
         source = prefix + focus + suffix
     return build_text(locale, source)
+
+# Preserve the established Hindi wording used by the shared Components V2 localization tests.
+PHRASES.setdefault("hi", {})["Character Selection"] = "पात्र चुनें"
