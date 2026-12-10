@@ -41,6 +41,7 @@ from museum.resonance import (
     owned_recommendations,
 )
 from museum.build_view import BuildCharacterPickerView, BuildGuideView
+from museum.catalog import find_local_character_art
 
 from museum.views import (
     AchievementsView,
@@ -4202,7 +4203,7 @@ class MuseumGame(commands.Cog):
     )
     if not isinstance(art_url, str) or not art_url.startswith(("https://", "http://")):
       art_url = None
-    art_path = character_info.get("local_image") or character_info.get("image_path")
+    art_path = find_local_character_art(data.get("name", character), {"game": data.get("game")})
     player_locale = self._get_player(str(ctx.author.id), self._load_saves()).get("language", "en")
     view = BuildGuideView(
         data, owner_id=ctx.author.id, art_url=art_url, art_path=art_path,
@@ -4244,7 +4245,7 @@ class MuseumGame(commands.Cog):
     )
     if not isinstance(art_url, str) or not art_url.startswith(("https://", "http://")):
       art_url = None
-    art_path = character_info.get("local_image") or character_info.get("image_path")
+    art_path = find_local_character_art(data.get("name", character), {"game": data.get("game")})
     player_locale = self._get_player(str(ctx.author.id), self._load_saves()).get("language", "en")
     view = BuildGuideView(data, owner_id=ctx.author.id, art_url=art_url, art_path=art_path, language=player_locale, cog=self)
     embed, file = await asyncio.to_thread(view.build_payload)
