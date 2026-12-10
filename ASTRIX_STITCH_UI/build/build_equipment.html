@@ -1,11 +1,11 @@
-<!DOCTYPE html><html lang="en"><head>
+<!DOCTYPE html><html lang="ko"><head>
   <meta charset="UTF-8">
-  <title>ASTRIX — Build: B. Equipment</title>
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <title>ASTRIX — 빌드: B. 장비</title>
+  <script src="https://cdn.tailwindcss.com?plugins=f또는ms,container-queries"></script>
   <script id="tailwind-config">tailwind.config = {
   theme: {
     extend: {
-      colors: {
+      col또는s: {
         surface: '#0B0E14',
         'surface-low': '#111622',
         'surface-card': '#161C2C',
@@ -38,7 +38,7 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
   <style>
-    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !imp또는tant; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
     .bg-astral-grid {
       background-image: radial-gradient(rgba(92, 225, 230, 0.07) 1px, transparent 1px);
       background-size: 20px 20px;
@@ -50,33 +50,33 @@
     <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-secondary to-primary opacity-80"></div>
 
     <!-- Persistent Character Context Bar -->
-    <header class="flex items-center justify-between gap-5 pb-4 border-b border-outline-subtle">
+    <header class="flex items-center justify-between gap-5 pb-4 b또는der-b b또는der-outline-subtle">
       <div class="flex items-center gap-4">
-        <div class="w-16 h-16 rounded-xl bg-surface-slot border-2 border-dashed border-primary/60 flex flex-col items-center justify-center shrink-0">
+        <div class="w-16 h-16 rounded-xl bg-surface-slot b또는der-2 b또는der-dashed b또는der-primary/60 flex flex-col items-center justify-center shrink-0">
           <span class="material-symbols-outlined text-on-subtle text-xl">person_outline</span>
           <span class="font-mono text-[8px] text-on-subtle uppercase">Art</span>
         </div>
         <div>
           <div class="flex items-center gap-2">
             <span class="font-mono text-[11px] uppercase tracking-wider text-secondary">Honkai: Star Rail</span>
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-elevated border border-outline font-mono text-[10px] font-semibold text-on-surface">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-elevated b또는der b또는der-outline font-mono text-[10px] font-semibold text-on-surface">
               <span class="material-symbols-outlined text-xs text-primary">bolt</span>
               Burst Carry
             </span>
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-primary-dim border border-primary/40 font-mono text-[10px] font-bold text-rarity-mythic">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-primary-dim b또는der b또는der-primary/40 font-mono text-[10px] font-bold text-rarity-mythic">
               <span class="material-symbols-outlined text-xs" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
               S+ • 96/100
             </span>
           </div>
-          <h1 class="font-display text-2xl font-bold tracking-tight text-on-surface mt-0.5">Acheron — Build Guide</h1>
+          <h1 class="font-display text-2xl font-bold tracking-tight text-on-surface mt-0.5">아케론 — 빌드 가이드</h1>
         </div>
       </div>
 
-      <nav aria-label="Build sections" class="flex items-center gap-1.5 bg-surface-low border border-outline-subtle rounded-xl p-1">
-        <span class="px-3 py-1.5 rounded-lg font-mono text-xs font-semibold text-on-muted">A. Overview</span>
-        <span class="px-3 py-1.5 rounded-lg font-mono text-xs font-semibold bg-primary-dim border border-primary/40 text-primary">B. Equipment</span>
-        <span class="px-3 py-1.5 rounded-lg font-mono text-xs font-semibold text-on-muted">C. Synergy</span>
-        <span class="px-3 py-1.5 rounded-lg font-mono text-xs font-semibold text-on-muted">D. Advanced</span>
+      <nav aria-label="Build sections" class="flex items-center gap-1.5 bg-surface-low b또는der b또는der-outline-subtle rounded-xl p-1">
+        <span class="px-3 py-1.5 rounded-lg font-mono text-xs font-semibold text-on-muted">A. 개요</span>
+        <span class="px-3 py-1.5 rounded-lg font-mono text-xs font-semibold bg-primary-dim b또는der b또는der-primary/40 text-primary">B. 장비</span>
+        <span class="px-3 py-1.5 rounded-lg font-mono text-xs font-semibold text-on-muted">C. 시너지</span>
+        <span class="px-3 py-1.5 rounded-lg font-mono text-xs font-semibold text-on-muted">D. 고급 정보</span>
       </nav>
     </header>
 
@@ -84,91 +84,91 @@
     <main class="py-5 flex flex-col gap-3.5">
       <!-- Row 1: Best Weapon & Alternative Weapon -->
       <div class="grid grid-cols-2 gap-3.5">
-        <div class="bg-surface-low border border-primary/50 rounded-2xl p-4 flex items-start justify-between gap-3">
+        <div class="bg-surface-low b또는der b또는der-primary/50 rounded-2xl p-4 flex items-start justify-between gap-3">
           <div class="flex items-start gap-3">
-            <div class="w-14 h-14 rounded-xl bg-surface-slot border border-dashed border-primary/60 flex flex-col items-center justify-center shrink-0">
-              <span class="material-symbols-outlined text-primary text-xl">workspace_premium</span>
-              <span class="font-mono text-[8px] text-on-subtle">ICON</span>
+            <div class="w-14 h-14 rounded-xl bg-surface-slot b또는der b또는der-dashed b또는der-primary/60 flex flex-col items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-primary text-xl">w또는kspace_premium</span>
+              <span class="font-mono text-[8px] text-on-subtle">아이콘</span>
             </div>
             <div>
-              <div class="font-mono text-[10px] text-on-muted uppercase">Best Weapon (Vũ khí tốt nhất)</div>
-              <h2 class="font-display text-lg font-bold text-on-surface mt-0.5">Along the Passing Shore</h2>
+              <div class="font-mono text-[10px] text-on-muted uppercase">최고의 광추</div>
+              <h2 class="font-display text-lg font-bold text-on-surface mt-0.5">Along the Passing Sh또는e</h2>
               <p class="text-xs text-on-muted mt-1">Tối ưu tốc độ vòng lặp Burst và sát thương Ultimate.</p>
             </div>
           </div>
-          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary-dim border border-primary/40 font-mono text-[10px] font-bold text-primary shrink-0">
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary-dim b또는der b또는der-primary/40 font-mono text-[10px] font-bold text-primary shrink-0">
             <span class="material-symbols-outlined text-xs">looks_one</span>
             P1 • 96/100
           </span>
         </div>
 
-        <div class="bg-surface-low border border-outline rounded-2xl p-4 flex items-start justify-between gap-3">
+        <div class="bg-surface-low b또는der b또는der-outline rounded-2xl p-4 flex items-start justify-between gap-3">
           <div class="flex items-start gap-3">
-            <div class="w-14 h-14 rounded-xl bg-surface-slot border border-dashed border-secondary/50 flex flex-col items-center justify-center shrink-0">
-              <span class="material-symbols-outlined text-secondary text-xl">swap_horiz</span>
-              <span class="font-mono text-[8px] text-on-subtle">ICON</span>
+            <div class="w-14 h-14 rounded-xl bg-surface-slot b또는der b또는der-dashed b또는der-secondary/50 flex flex-col items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-secondary text-xl">swap_h또는iz</span>
+              <span class="font-mono text-[8px] text-on-subtle">아이콘</span>
             </div>
             <div>
-              <div class="font-mono text-[10px] text-on-muted uppercase">Alternative (Vũ khí thay thế)</div>
-              <h2 class="font-display text-lg font-bold text-on-surface mt-0.5">Good Night and Sleep Well</h2>
+              <div class="font-mono text-[10px] text-on-muted uppercase">대체 광추</div>
+              <h2 class="font-display text-lg font-bold text-on-surface mt-0.5">잘 자, 그리고 좋은 꿈 꿔</h2>
               <p class="text-xs text-on-muted mt-1">Lựa chọn mạnh không cần Trấn; xếp sau là Incessant Rain.</p>
             </div>
           </div>
-          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-secondary-dim border border-secondary/30 font-mono text-[10px] font-bold text-secondary shrink-0">
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-secondary-dim b또는der b또는der-secondary/30 font-mono text-[10px] font-bold text-secondary shrink-0">
             <span class="material-symbols-outlined text-xs">looks_two</span>
             P2 • 89/100
           </span>
         </div>
       </div>
 
-      <!-- Row 2: Best Set, Main Stats, Substats -->
+      <!-- Row 2: 최적 유물 세트, 주요 능력치, 부가 능력치 -->
       <div class="grid grid-cols-3 gap-3.5">
-        <div class="bg-surface-low border border-outline rounded-2xl p-4 flex flex-col justify-between gap-2.5">
+        <div class="bg-surface-low b또는der b또는der-outline rounded-2xl p-4 flex flex-col justify-between gap-2.5">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2 font-mono text-[10px] text-on-muted uppercase">
               <span class="material-symbols-outlined text-primary text-base">shield</span>
-              Best Set
+              최적 유물 세트
             </div>
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-elevated border border-outline font-mono text-[10px] font-bold text-on-surface">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-elevated b또는der b또는der-outline font-mono text-[10px] font-bold text-on-surface">
               <span class="material-symbols-outlined text-xs text-primary">verified</span>
-              CORE • 4PC
+              핵심 • 4세트
             </span>
           </div>
-          <h3 class="font-display text-base font-bold text-on-surface">Pioneer Diver of Dead Waters</h3>
+          <h3 class="font-display text-base font-bold text-on-surface">깊은 물에 잠긴 선구자</h3>
           <p class="text-xs text-on-muted">Tăng CRIT và sát thương lên mục tiêu dính debuff.</p>
         </div>
 
-        <div class="bg-surface-low border border-outline rounded-2xl p-4 flex flex-col justify-between gap-2.5">
+        <div class="bg-surface-low b또는der b또는der-outline rounded-2xl p-4 flex flex-col justify-between gap-2.5">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2 font-mono text-[10px] text-on-muted uppercase">
               <span class="material-symbols-outlined text-secondary text-base">tune</span>
-              Main Stats
+              주요 능력치
             </div>
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-elevated border border-outline font-mono text-[10px] font-bold text-secondary">
-              <span class="material-symbols-outlined text-xs">priority_high</span>
-              ƯU TIÊN CAO
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-elevated b또는der b또는der-outline font-mono text-[10px] font-bold text-secondary">
+              <span class="material-symbols-outlined text-xs">pri또는ity_high</span>
+              높은 우선순위
             </span>
           </div>
           <ul class="text-xs text-on-surface space-y-1 font-mono">
-            <li>• Body: <strong class="text-primary">CRIT DMG / Rate</strong></li>
-            <li>• Feet: <strong class="text-primary">ATK% / SPD</strong></li>
-            <li>• Sphere/Rope: <strong class="text-primary">Lightning / ATK%</strong></li>
+            <li>• Body: <strong class="text-primary">치명타 피해 / 확률</strong></li>
+            <li>• Feet: <strong class="text-primary">공격력% / 속도</strong></li>
+            <li>• Sphere/Rope: <strong class="text-primary">번개 피해 / 공격력%</strong></li>
           </ul>
         </div>
 
-        <div class="bg-surface-low border border-outline rounded-2xl p-4 flex flex-col justify-between gap-2.5">
+        <div class="bg-surface-low b또는der b또는der-outline rounded-2xl p-4 flex flex-col justify-between gap-2.5">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2 font-mono text-[10px] text-on-muted uppercase">
               <span class="material-symbols-outlined text-status-ok text-base">checklist</span>
-              Substats
+              부가 능력치
             </div>
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-elevated border border-outline font-mono text-[10px] font-bold text-status-ok">
-              <span class="material-symbols-outlined text-xs">sort</span>
-              THỨ TỰ
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-elevated b또는der b또는der-outline font-mono text-[10px] font-bold text-status-ok">
+              <span class="material-symbols-outlined text-xs">s또는t</span>
+              우선순위
             </span>
           </div>
           <div class="font-mono text-xs text-on-surface space-y-1">
-            <div>1. <strong class="text-primary">CRIT Rate / CRIT DMG</strong></div>
+            <div>1. <strong class="text-primary">치명타 확률 / 피해</strong></div>
             <div>2. <strong class="text-on-surface">ATK%</strong></div>
             <div>3. <strong class="text-on-muted">SPD (đạt mốc lượt)</strong></div>
           </div>
@@ -177,18 +177,18 @@
     </main>
 
     <!-- Bottom Navigation Footer -->
-    <footer class="bg-surface-low border border-outline-subtle rounded-2xl px-4 py-2.5 flex items-center justify-between">
+    <footer class="bg-surface-low b또는der b또는der-outline-subtle rounded-2xl px-4 py-2.5 flex items-center justify-between">
       <div class="font-mono text-xs text-on-muted">
-        Bước <strong class="text-primary">2</strong> / 4 • <span class="text-on-surface">B. Recommended Equipment</span>
+        단계 <strong class="text-primary">2</strong> / 4 • <span class="text-on-surface">B. 추천 장비</span>
       </div>
       <div class="flex items-center gap-2">
-        <button type="button" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-surface-card border border-outline font-mono text-xs font-semibold text-on-surface">
+        <button type="button" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-surface-card b또는der b또는der-outline font-mono text-xs font-semibold text-on-surface">
           <span class="material-symbols-outlined text-sm">arrow_back</span>
-          Back
+          뒤로
         </button>
-        <button type="button" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-primary-dim border border-primary/50 font-mono text-xs font-semibold text-primary">
-          Next
-          <span class="material-symbols-outlined text-sm">arrow_forward</span>
+        <button type="button" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-primary-dim b또는der b또는der-primary/50 font-mono text-xs font-semibold text-primary">
+          다음
+          <span class="material-symbols-outlined text-sm">arrow_f또는ward</span>
         </button>
       </div>
     </footer>
