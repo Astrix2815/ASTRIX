@@ -2822,7 +2822,10 @@ def _parse_weapon_asset_stem(
       flags=re.IGNORECASE,
   ).strip()
   clean_name = re.sub(r"\s*-\s*full$", "", clean_name, flags=re.IGNORECASE)
-  normalized_stem = norm_key(clean_name)
+  # The art filename uses UK spelling; the in-game Light Cone title uses US spelling.
+  normalized_stem = norm_key(clean_name).replace(
+      "coloursfortomorrow", "colorsfortomorrow"
+  )
   game = str(game_code or "").strip().upper()
 
   # Match the longest verified item title anywhere in owner-prefixed artwork.
