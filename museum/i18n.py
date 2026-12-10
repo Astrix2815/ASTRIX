@@ -507,8 +507,26 @@ def localize_modal(modal, language: str | None):
     return modal
 
 
+def _walk_ui_components(view):
+    """Yield nested Discord UI items, including Components V2 containers."""
+    stack = list(getattr(view, "children", []) or [])
+    seen = set()
+    while stack:
+        item = stack.pop(0)
+        if item is None or id(item) in seen:
+            continue
+        seen.add(id(item))
+        yield item
+        children = getattr(item, "children", None)
+        if children:
+            stack.extend(list(children))
+        accessory = getattr(item, "accessory", None)
+        if accessory is not None:
+            stack.append(accessory)
+
+
 def localize_view(view, language: str | None):
-    """Render component copy from original labels so locale changes are reversible."""
+    """Localize traditional Views and nested Components V2 text components."""
     if view is None:
         return view
     locale = normalize_language(language)
@@ -518,36 +536,42 @@ def localize_view(view, language: str | None):
         try:
             view._astrix_i18n_sources = source_map
         except Exception:
-            pass
-    for item in getattr(view, "children", []):
-        key = getattr(item, "custom_id", None) or f"item:{id(item)}"
+            return view
+
+    for item in _walk_ui_components(view):
+        key = id(item)
         options = getattr(item, "options", []) or []
         option_ids = tuple(id(option) for option in options)
         source = source_map.get(key)
-        # A rebuilt Select can reuse its custom_id while receiving new labels
-        # and options. Refresh the snapshot when its component/options change.
-        if source is None or source.get("item_id") != id(item) or source.get("option_ids") != option_ids:
+        if source is None or source.get("item") is not item or source.get("option_ids") != option_ids:
             source = {
-                "item_id": id(item),
+                "item": item,
                 "option_ids": option_ids,
                 "label": getattr(item, "label", None),
                 "placeholder": getattr(item, "placeholder", None),
+                "content": getattr(item, "content", None),
+                "description": getattr(item, "description", None),
                 "options": [
-                    (option.label, option.description) for option in options
+                    (option.label, getattr(option, "description", None))
+                    for option in options
                 ],
             }
             source_map[key] = source
-        item.label = source["label"]
-        item.placeholder = source["placeholder"]
-        if locale != "en":
-            if source["label"]:
-                item.label = ui_text(locale, source["label"])
-            if source["placeholder"]:
-                item.placeholder = ui_text(locale, source["placeholder"])
+
+        for attr in ("label", "placeholder", "content", "description"):
+            original = source.get(attr)
+            if original is None:
+                continue
+            translated = ui_text(locale, original) if locale != "en" else original
+            try:
+                setattr(item, attr, translated)
+            except (AttributeError, TypeError):
+                pass
+
         for option, (label, description) in zip(options, source["options"]):
             option.label = ui_text(locale, label) if locale != "en" else label
-            option.description = (
-                ui_text(locale, description)
-                if locale != "en" and description else description
-            )
+            if description is not None:
+                option.description = (
+                    ui_text(locale, description) if locale != "en" else description
+                )
     return view
