@@ -6,6 +6,7 @@ from museum.build_guides import GUIDE_ROSTERS
 from museum.buff_research import (
     PAIR_SYNERGIES,
     CROSS_GAME_BONDS,
+    BOND_MEMBER_ALIASES,
     PAIR_SYNERGY_CAPS,
     get_active_pair_synergies,
     get_active_cross_game_bonds,
@@ -59,7 +60,7 @@ class MuseumResearchBuffTests(unittest.TestCase):
         self.assertGreaterEqual(len(CROSS_GAME_BONDS), total_characters // 10)
         self.assertEqual(len({bond["id"] for bond in CROSS_GAME_BONDS}), len(CROSS_GAME_BONDS))
 
-    def test_every_curated_multiverse_bond_uses_real_cross_game_roster_members(self):
+    def test_every_bond_uses_real_roster_members_and_keeps_combat_effects_disabled(self):
         roster_keys = {
             game: {
                 "".join(ch for ch in name.lower() if ch.isalnum())
@@ -68,12 +69,22 @@ class MuseumResearchBuffTests(unittest.TestCase):
             for game, names in GUIDE_ROSTERS.items()
         }
         for bond in CROSS_GAME_BONDS:
-            self.assertEqual(len(bond["members"]), 2, bond["id"])
-            self.assertEqual(len(bond["games"]), 2, bond["id"])
-            self.assertNotEqual(bond["games"][0], bond["games"][1], bond["id"])
+            self.assertGreaterEqual(len(bond["members"]), 2, bond["id"])
+            self.assertEqual(len(bond["members"]), len(bond["games"]), bond["id"])
             self.assertFalse(bond.get("combat_effect", False), bond["id"])
             for member, game in zip(bond["members"], bond["games"]):
-                self.assertIn(member, roster_keys[game], bond["id"])
+                slug = BOND_MEMBER_ALIASES.get(member, member)
+                self.assertIn(slug, roster_keys[game], bond["id"])
+
+    def test_bond_archive_supports_same_world_squads_and_five_world_discoveries(self):
+        self.assertTrue(any(
+            len(bond["members"]) >= 4 and len(set(bond["games"])) == 1
+            for bond in CROSS_GAME_BONDS
+        ))
+        self.assertTrue(any(
+            len(set(bond["games"])) == len(GUIDE_ROSTERS)
+            for bond in CROSS_GAME_BONDS
+        ))
 
     def test_active_multiverse_bonds_gain_archaeology_only_rewards(self):
         bonds = get_active_cross_game_bonds(["Hook", "Klee"])
