@@ -35,12 +35,44 @@ class AstralResonanceEngineTests(unittest.TestCase):
         stats = get_directory_stats()
         self.assertEqual(stats["curated"], 49)
         self.assertGreaterEqual(stats["weapon_family_verified"], 383)
-        self.assertEqual(stats["signature_assigned"], 49)
+        self.assertEqual(stats["signature_assigned"], 48)
         self.assertGreaterEqual(stats["primary_fit_assigned"], 330)
         self.assertEqual(
             stats["weapon_family_pending"] + stats["weapon_family_verified"],
             stats["total"],
         )
+
+
+    def test_silver_wolf_lv999_uses_her_official_signature_light_cone(self):
+        profile = get_character_profile("HSR Silver Wolf Lv.999")
+        self.assertEqual(profile["signature"], "Welcome to the Cosmic City")
+        signature = evaluate_weapon(
+            "HSR Silver Wolf Lv.999", "Welcome to the Cosmic City"
+        )
+        self.assertTrue(signature["compatible"])
+        self.assertTrue(signature["is_signature"])
+        self.assertEqual(signature["score"], 100)
+        astrix_concept = evaluate_weapon(
+            "HSR Silver Wolf Lv.999", "Admin Overflow Override"
+        )
+        self.assertTrue(astrix_concept["compatible"])
+        self.assertFalse(astrix_concept["is_signature"])
+
+    def test_endministrator_uses_grand_vision_as_official_signature(self):
+        profile = get_character_profile("AE Endministrator")
+        self.assertEqual(profile["signature"], "Grand Vision")
+        fit = evaluate_weapon("AE Endministrator", "Grand Vision")
+        self.assertTrue(fit["compatible"])
+        self.assertTrue(fit["is_signature"])
+
+    def test_perlica_has_an_astrix_primary_fit_not_a_fabricated_signature(self):
+        profile = get_character_profile("AE Perlica")
+        self.assertIsNone(profile.get("signature"))
+        self.assertEqual(profile["primary_fit"], "Stanza of Memorials")
+        ranked = rank_compatible_weapons("AE Perlica")
+        self.assertEqual(ranked[0]["name"], "Stanza of Memorials")
+        self.assertTrue(ranked[0]["is_primary_fit"])
+        self.assertFalse(ranked[0]["is_signature"])
 
     def test_full_hsr_roster_has_verified_light_cone_path_restrictions(self):
         for name in ("Acheron", "Kafka", "Silver Wolf Lv.999", "Aha", "Robin"):
@@ -143,7 +175,11 @@ class AstralResonanceEngineTests(unittest.TestCase):
     def test_every_curated_signature_and_alternative_matches_character_weapon_family(self):
         for slug, profile in ASTRAL_CHARACTER_PROFILES.items():
             character = PROFILE_NAME_ALIASES.get(slug, slug)
-            items = [profile["signature"], *profile["alternatives"]]
+            items = (
+                ([profile["signature"]] if profile.get("signature") else [])
+                + ([profile["primary_fit"]] if profile.get("primary_fit") else [])
+                + list(profile["alternatives"])
+            )
             for weapon in items:
                 with self.subTest(character=character, weapon=weapon):
                     result = evaluate_weapon(character, weapon)
