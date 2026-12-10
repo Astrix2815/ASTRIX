@@ -21,7 +21,7 @@ from museum.ui_assets import load_font
 from contextvars import ContextVar
 from functools import wraps
 from museum.i18n import normalize_language, ui_text, translate_catalog_description
-from museum.build_i18n import build_text
+from museum.build_i18n import build_text, build_catalog_text
 
 _BANNER_LOCALE = ContextVar("astrix_banner_locale", default="en")
 def _banner_text(value):
@@ -955,17 +955,8 @@ def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
         """Translate generated build prose and offline catalog descriptions."""
         locale = _BANNER_LOCALE.get()
         source = str(value or "")
-        prefix = "Choose set effects that reinforce "
-        suffix = " while preserving rotation uptime; do not sacrifice the character's core stat priorities."
-        if source.startswith(prefix) and source.endswith(suffix):
-            focus = source[len(prefix):-len(suffix)]
-            focus = " / ".join(
-                build_text(locale, part.strip().replace("_", " "))
-                for part in focus.split(" / ")
-            )
-            source = prefix + focus + suffix
         translated = translate_catalog_description(locale, source)
-        return build_text(locale, translated or source)
+        return build_catalog_text(locale, translated or source)
 
     def body(x, y, width, value, size=17, color=None, max_lines=5, bold=False):
         lines = _wrap(draw, str(value or "Not indexed yet"), _font(size, bold), width, max_lines)
