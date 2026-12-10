@@ -1,4 +1,3 @@
-import json
 import unittest
 from unittest.mock import patch
 
@@ -54,35 +53,30 @@ class FakeView:
 
 
 class LocalizationTests(unittest.TestCase):
-    def test_catalog_description_translation_is_cached_and_has_english_fallback(self):
-        class FakeResponse:
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *_args):
-                return False
-
-            def read(self):
-                return json.dumps([[["Một nữ kiếm sĩ lang thang", "A wandering swordswoman", None, None]]]).encode()
-
+    def test_catalog_description_uses_prebuilt_pack_without_network(self):
+        source = "A wandering swordswoman"
+        source_key = i18n._catalog_source_key(source)
         i18n._CATALOG_TRANSLATION_CACHE.clear()
-        with patch("museum.i18n.urllib.request.urlopen", return_value=FakeResponse()) as request:
-            first = translate_catalog_description(
-                "vi", "A wandering swordswoman"
-            )
-            second = translate_catalog_description(
-                "vi", "A wandering swordswoman"
-            )
+        with patch(
+            "museum.i18n._load_catalog_localization_pack",
+            return_value={source_key: "Một nữ kiếm sĩ lang thang"},
+        ) as loader:
+            first = translate_catalog_description("vi", source)
+            second = translate_catalog_description("vi", source)
         self.assertEqual(first, "Một nữ kiếm sĩ lang thang")
         self.assertEqual(second, first)
-        request.assert_called_once()
+        loader.assert_called_once_with("vi")
 
-        with patch("museum.i18n.urllib.request.urlopen") as request:
-            self.assertEqual(
-                translate_catalog_description("en", "A wandering swordswoman"),
-                "A wandering swordswoman",
-            )
-            request.assert_not_called()
+        with patch("museum.i18n._load_catalog_localization_pack") as loader:
+            self.assertEqual(translate_catalog_description("ja", source), source)
+            loader.assert_called_once_with("ja")
+            self.assertEqual(translate_catalog_description("en", source), source)
+
+    def test_catalog_description_falls_back_to_english_when_pack_missing(self):
+        i18n._CATALOG_TRANSLATION_CACHE.clear()
+        with patch("museum.i18n._load_catalog_localization_pack", return_value={}):
+            source = "A verified original description."
+            self.assertEqual(translate_catalog_description("zh-CN", source), source)
 
     def test_build_search_help_is_fully_translated(self):
         title = ui_text("vi", "⌕ Browse & search")
