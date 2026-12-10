@@ -169,6 +169,10 @@ class BuildGuideView(discord.ui.View):
         if self.archive_mode == "build":
             back = discord.ui.Button(label="Previous", emoji="◀", style=discord.ButtonStyle.secondary, row=1, disabled=self.tab == 0)
             nxt = discord.ui.Button(label="Next", emoji="▶", style=discord.ButtonStyle.primary, row=1, disabled=self.tab == 3)
+            search_character = discord.ui.Button(
+                label="Search Character", emoji="🔎",
+                style=discord.ButtonStyle.success, row=2,
+            )
             async def go_back(interaction: discord.Interaction):
                 self.tab = max(0, self.tab-1)
                 self._rebuild()
@@ -177,10 +181,21 @@ class BuildGuideView(discord.ui.View):
                 self.tab = min(3, self.tab+1)
                 self._rebuild()
                 await self._refresh(interaction)
+            async def open_character_search(interaction: discord.Interaction):
+                picker = BuildCharacterPickerView(self.cog, interaction.user.id)
+                await interaction.response.send_message(
+                    view=picker, ephemeral=True,
+                )
+                try:
+                    picker.message = await interaction.original_response()
+                except (discord.HTTPException, AttributeError):
+                    pass
             back.callback = go_back
             nxt.callback = go_next
+            search_character.callback = open_character_search
             self.add_item(back)
             self.add_item(nxt)
+            self.add_item(search_character)
 
     async def on_timeout(self):
         for item in self.children:
@@ -404,7 +419,13 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
                         profile.get("name", data.get("name", "")),
                         {"game": profile.get("game", data.get("game"))},
                     )
-                guide = BuildGuideView(data, owner_id=interaction.user.id, art_url=art_url, art_path=art_path)
+                player_locale = self.cog._get_player(
+                    str(interaction.user.id), self.cog._load_saves()
+                ).get("language", "en")
+                guide = BuildGuideView(
+                    data, owner_id=interaction.user.id, art_url=art_url,
+                    art_path=art_path, language=player_locale, cog=self.cog,
+                )
                 embed, file = await asyncio.to_thread(guide.build_payload)
                 await interaction.followup.send(embed=embed, file=file, view=guide)
                 try:
