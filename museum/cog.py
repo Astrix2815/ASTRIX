@@ -31,6 +31,7 @@ from museum.config import (
     DIG_REST_HOURS,
 )
 from museum.storage import SaveStorage
+from museum.i18n import LANGUAGES, normalize_language, language_text
 from museum.accessibility import AccessibleTextPager, AccessibleOverviewView, build_accessible_overview_embed
 from museum.automation import build_best_armament_loadout
 from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments
@@ -949,6 +950,7 @@ class MuseumGame(commands.Cog):
     p.setdefault("stones", {"rough": 0, "astral": 0, "primordial": 0})
     p.setdefault("owned_items", [])
     p.setdefault("accessible_mode", False)
+    p["language"] = normalize_language(p.get("language"))
     p.setdefault("item_toggles", {})
     p.setdefault("consumables", {})
     p.setdefault("achievements", [])
@@ -3255,6 +3257,20 @@ class MuseumGame(commands.Cog):
     if notes:
       safe_add_fields(embed, "🏆 Unlocked", notes)
     await ctx.send(embed=embed)
+
+  @commands.hybrid_command(
+      name="language",
+      aliases=["lang"],
+      description="Choose your preferred ASTRIX language",
+  )
+  async def language_cmd(self, ctx: commands.Context):
+    """Open the interactive per-user language selector."""
+    from museum.views import LanguageSettingsView
+    data = await asyncio.to_thread(self._load_saves)
+    player = self._get_player(str(ctx.author.id), data)
+    view = LanguageSettingsView(self, ctx.author.id, player.get("language", "en"))
+    embed = view.build_embed()
+    await ctx.send(embed=embed, view=view, ephemeral=bool(ctx.interaction))
 
   @commands.hybrid_command(
       name="museum",
