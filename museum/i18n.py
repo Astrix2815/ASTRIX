@@ -30607,3 +30607,31 @@ PHRASES.setdefault("hi", {}).update({
     "Displayed exhibits: **{len(displayed):,}**": "प्रदर्शित वस्तुएँ: **{len(displayed):,}**",
     "Museum synergy: **×{synergy:.2f}**": "संग्रहालय तालमेल: **×{synergy:.2f}**",
 })
+
+
+# Additional Hindi screen copy for Index filters, profile tabs and team guidance.
+PHRASES.setdefault("hi", {}).update({
+    "📚 ASTRIX Museum Index — {tab_label}{extra_meta}": "📚 ASTRIX संग्रहालय सूची — {tab_label}{extra_meta}",
+    "CATALOG  {len(self._category_items())}": "कैटलॉग  {len(self._category_items())}",
+    "RESULTS  {len(items)}": "परिणाम  {len(items)}",
+    "GAME  {self.game_filter}": "गेम  {self.game_filter}",
+    "RARITY  {self.tier_filter}": "दुर्लभता  {self.tier_filter}",
+    "Filter {g} entries": "{g} प्रविष्टियाँ फ़िल्टर करें",
+    "Filter {t_name} entries": "{t_name} प्रविष्टियाँ फ़िल्टर करें",
+    "Tier: {t_name}": "दुर्लभता: {t_name}",
+    "Rarity / Sort: {sort_label}": "दुर्लभता / क्रम: {sort_label}",
+    "Item {idx + 1}": "वस्तु {idx + 1}",
+    "🔎 Detail: {c_name}": "🔎 विवरण: {c_name}",
+    "⚡ Buffs & Effects": "⚡ बफ़ और प्रभाव",
+    "📊 Account Stats": "📊 खाते के आँकड़े",
+    "💎 Resources": "💎 संसाधन",
+    "👥 Active Team": "👥 सक्रिय टीम",
+    "📚 Collection": "📚 संग्रह",
+    "🏆 Achievements": "🏆 उपलब्धियाँ",
+    "No researched pair bonus is active. Individual passives and equipped Armament bonuses still apply.": "कोई शोधित जोड़ी बोनस सक्रिय नहीं है। व्यक्तिगत निष्क्रिय प्रभाव और सुसज्जित हथियारों के बोनस फिर भी लागू होते हैं।",
+    "Mix characters from different universes to discover special collection Bonds. These are ASTRIX-only visual effects and do not alter source-game combat stats.": "विशेष संग्रह बॉन्ड खोजने के लिए अलग-अलग ब्रह्मांडों के पात्रों को मिलाएँ। ये केवल ASTRIX के दृश्य प्रभाव हैं और मूल गेम के युद्ध आँकड़ों को नहीं बदलते।",
+    "No researched pair bonus is active.": "कोई शोधित जोड़ी बोनस सक्रिय नहीं है।",
+    "No characters assigned.": "कोई पात्र निर्धारित नहीं है।",
+    "No characters match this search.": "इस खोज से कोई पात्र मेल नहीं खाता।",
+    "No armaments match this search.": "इस खोज से कोई हथियार मेल नहीं खाता।",
+})
