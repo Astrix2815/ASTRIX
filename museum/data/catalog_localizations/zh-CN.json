@@ -4,7 +4,7 @@
   "target_language": "zh-CN",
   "description_count": 885,
   "complete": false,
-  "progress_note": "已新增 OBJ Arts Identifier 与 Sundered Prince 两件武器的完整简体中文长描述；其余 Endfield 武器长描述仍在处理中。",
+  "progress_note": "已核对 museum/data/weapon_descriptions.json：全部 86 件 Arknights: Endfield 武器描述均已收录于五种语言的离线翻译包。此状态仅说明武器描述已覆盖；其他目录文案仍按实际条目检查。",
   "translations": {
     "A wandering swordswoman who cuts through the silence between worlds, carrying memories that refuse to fade.": "一位游走四方的女剑士，斩破世界之间的寂静，背负着永不褪色的记忆。",
     "An elegant Chrysos Heir whose golden threads bind duty, beauty, and the fate of Amphoreus.": "一位优雅的黄金裔，金色丝线将职责、美与翁法罗斯的命运紧紧相连。",
