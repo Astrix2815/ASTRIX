@@ -1,8 +1,8 @@
 """Accessible, text-first Discord views for ASTRIX.
 
 Important information is rendered as native Discord text, not embedded in
-raster artwork. Every status is written explicitly so color and emoji are
-never the only way to understand an entry.
+raster artwork. Every status is written explicitly so rarity and completion
+are never communicated by color alone.
 """
 from __future__ import annotations
 
@@ -10,16 +10,11 @@ import discord
 
 
 class AccessibleTextPager(discord.ui.View):
-    """A screen-reader-friendly text list with clearly labelled page buttons."""
+    """Paginated text list with a compact/full-detail switch."""
 
     def __init__(
-        self,
-        *,
-        requester_id: int,
-        title: str,
-        description: str,
-        entries: list[str],
-        per_page: int = 8,
+        self, *, requester_id: int, title: str, description: str,
+        entries: list[str], per_page: int = 8,
         empty_message: str = "No entries found.",
     ):
         super().__init__(timeout=1800)
@@ -40,7 +35,7 @@ class AccessibleTextPager(discord.ui.View):
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if str(interaction.user.id) != self.requester_id:
             await interaction.response.send_message(
-                "These accessible pages belong to another curator. Run the command yourself to open your own view.",
+                "These pages belong to another curator. Run the command yourself.",
                 ephemeral=True,
             )
             return False
@@ -54,24 +49,24 @@ class AccessibleTextPager(discord.ui.View):
     def build_embed(self) -> discord.Embed:
         start = self.page * self.per_page
         chunk = self.entries[start:start + self.per_page]
+        description = self.description_text
+        if not self.show_details and len(description) > 220:
+            description = description[:217].rstrip() + "..."
         embed = discord.Embed(
             title=self.title_text,
-            description=(self.description_text if self.show_details else self.description_text[:220].rstrip() + ("..." if len(self.description_text) > 220 else "")),
+            description=description,
             color=discord.Color.from_rgb(85, 200, 232),
         )
-
         if not chunk:
             embed.add_field(name="Results", value=self.empty_message, inline=False)
         else:
-            # Discord fields are limited to 1024 characters. Split by complete
-            # entries so assistive readers never receive truncated list items.
             groups: list[list[str]] = []
             current: list[str] = []
             current_len = 0
             for raw_line in chunk:
                 if not self.show_details:
-                raw_line = raw_line.split(" — ", 1)[0]
-            line = raw_line if len(raw_line) <= 600 else raw_line[:597] + "..."
+                    raw_line = raw_line.split(" — ", 1)[0]
+                line = raw_line if len(raw_line) <= 600 else raw_line[:597] + "..."
                 extra = len(line) + (1 if current else 0)
                 if current and current_len + extra > 900:
                     groups.append(current)
@@ -88,64 +83,35 @@ class AccessibleTextPager(discord.ui.View):
         shown_start = start + 1 if self.entries else 0
         shown_end = min(start + len(chunk), len(self.entries))
         embed.set_footer(
-            text=(
-                f"Page {self.page + 1} of {self.total_pages} • "
-                f"Showing {shown_start}-{shown_end} of {len(self.entries)} entries • "
-                "Use Previous/Next page and Compact/Show details buttons."
-            )
+            text=f"Page {self.page + 1}/{self.total_pages} • "
+                 f"{shown_start}-{shown_end} of {len(self.entries)} • "
+                 "Previous/Next and Compact/Show details"
         )
         return embed
 
-    @discord.ui.button(
-        label="Previous page",
-        style=discord.ButtonStyle.secondary,
-        custom_id="astrix_accessible_previous",
-        row=0,
-    )
-    async def previous_page(
-        self, interaction: discord.Interaction, button: discord.ui.Button
-    ):
+    @discord.ui.button(label="Previous page", style=discord.ButtonStyle.secondary, row=0)
+    async def previous_page(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.page = max(0, self.page - 1)
         self._sync_buttons()
         await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
-    @discord.ui.button(
-        label="Next page",
-        style=discord.ButtonStyle.secondary,
-        custom_id="astrix_accessible_next",
-        row=0,
-    )
-    async def next_page(
-        self, interaction: discord.Interaction, button: discord.ui.Button
-    ):
+    @discord.ui.button(label="Next page", style=discord.ButtonStyle.secondary, row=0)
+    async def next_page(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.page = min(self.total_pages - 1, self.page + 1)
         self._sync_buttons()
         await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
-
-    @discord.ui.button(
-        label="Compact view",
-        style=discord.ButtonStyle.primary,
-        custom_id="astrix_accessible_toggle_details",
-        row=1,
-    )
-    async def toggle_details(
-        self, interaction: discord.Interaction, button: discord.ui.Button
-    ):
+    @discord.ui.button(label="Compact view", style=discord.ButtonStyle.primary, row=1)
+    async def toggle_details(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.show_details = not self.show_details
         self._sync_buttons()
         await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
 
 def build_accessible_overview_embed(
-    *,
-    display_name: str,
-    player: dict,
-    total_entries: int,
-    shard_key: str = "astral_shards",
-    shard_name: str = "Astral Shards",
-    daily_quests: list[dict] | None = None,
-    compact: bool = False,
+    *, display_name: str, player: dict, total_entries: int,
+    shard_key: str = "astral_shards", shard_name: str = "Astral Shards",
+    daily_quests: list[dict] | None = None, compact: bool = False,
 ) -> discord.Embed:
     completed = player.get("completed") if isinstance(player.get("completed"), list) else []
     fragments = player.get("fragments") if isinstance(player.get("fragments"), dict) else {}
@@ -157,10 +123,7 @@ def build_accessible_overview_embed(
 
     embed = discord.Embed(
         title="ASTRIX — Accessible Overview",
-        description=(
-            f"Text-first view for {display_name}. Important information is written "
-            "as text; rarity and completion are not communicated by color alone."
-        ),
+        description=f"Text view for {display_name}. Mode: {'ON' if player.get('accessible_mode') else 'OFF'}.",
         color=discord.Color.from_rgb(85, 200, 232),
     )
     embed.add_field(
@@ -171,21 +134,17 @@ def build_accessible_overview_embed(
             f"Rough Geode Stones: {int(stones.get('rough', 0) or 0)}\n"
             f"Astral Geode Stones: {int(stones.get('astral', 0) or 0)}\n"
             f"Primordial Relic Cores: {int(stones.get('primordial', 0) or 0)}"
-        ),
-        inline=False,
+        ), inline=False,
     )
-    pct = (len(completed) / max(1, int(total_entries))) * 100
+    pct = len(completed) / max(1, int(total_entries)) * 100
     embed.add_field(
-        name="Collection Progress",
-        value=(
-            f"Restored entries: {len(completed)} of {max(0, int(total_entries))} "
-            f"({pct:.1f}%)\n"
-            f"Entries with partial fragments: {len(fragments)}"
-        ),
+        name="Collection",
+        value=f"Restored: {len(completed)}/{max(0, int(total_entries))} ({pct:.1f}%)\n"
+              f"Partial fragment entries: {len(fragments)}",
         inline=False,
     )
-    team_lines = [f"Slot {i}: {name}" for i, name in enumerate(team[:4], 1) if name]
     if not compact:
+        team_lines = [f"Slot {i}: {name}" for i, name in enumerate(team[:4], 1) if name]
         embed.add_field(
             name="Active Team",
             value="\n".join(team_lines) if team_lines else "No characters assigned.",
@@ -198,28 +157,73 @@ def build_accessible_overview_embed(
                 f"Excavation Level: {int(player.get('dig_lv', 1) or 1)}\n"
                 f"Daily Streak: {int(player.get('streak', player.get('daily_streak', 0)) or 0)} days\n"
                 f"Equipped Title: {player.get('equipped_title') or 'None'}"
-            ),
-            inline=False,
+            ), inline=False,
         )
-    
-        if daily_quests and not compact:
-        quest_lines = []
-        for quest in daily_quests:
-            qid = str(quest.get("id", ""))
-            target = max(1, int(quest.get("target", 1)))
-            current = min(target, max(0, int(progress.get(qid, 0) or 0)))
-            status = "Claimed" if qid in claimed else (
-                "Ready to claim" if current >= target else "In progress"
+        if daily_quests:
+            quest_lines = []
+            for quest in daily_quests:
+                qid = str(quest.get("id", ""))
+                target = max(1, int(quest.get("target", 1)))
+                current = min(target, max(0, int(progress.get(qid, 0) or 0)))
+                status = "Claimed" if qid in claimed else (
+                    "Ready to claim" if current >= target else "In progress"
+                )
+                quest_lines.append(f"{quest.get('name', qid)}: {current}/{target} — {status}")
+            embed.add_field(
+                name="Daily Quests",
+                value="\n".join(quest_lines) if quest_lines else "No daily quests configured.",
+                inline=False,
             )
-            quest_lines.append(
-                f"{quest.get('name', qid)}: {current}/{target} — {status}"
-            )
-        embed.add_field(
-            name="Daily Quests",
-            value="\n".join(quest_lines) if quest_lines else "No daily quests configured.",
-            inline=False,
-        )
-    embed.set_footer(
-        text="Text-first view • Commands: a profile, a index, a unlock, a inv, a quest • Use a accessibility off for visual hub."
-    )
+    embed.set_footer(text="Use the buttons to switch mode or expand details. Commands: a index, a unlock, a inv, a quest.")
     return embed
+
+
+class AccessibleOverviewView(discord.ui.View):
+    """Overview with in-place compact/detail and accessibility mode controls."""
+
+    def __init__(self, cog, requester_id: int, display_name: str, player: dict, total_entries: int):
+        super().__init__(timeout=1800)
+        self.cog = cog
+        self.requester_id = str(requester_id)
+        self.display_name = display_name
+        self.player = player
+        self.total_entries = total_entries
+        self.compact = True
+        self._sync_buttons()
+
+    def _sync_buttons(self):
+        self.toggle_details.label = "Show details" if self.compact else "Hide details"
+        self.toggle_mode.label = "Turn accessibility OFF" if self.player.get("accessible_mode") else "Turn accessibility ON"
+
+    def build_embed(self):
+        embed = build_accessible_overview_embed(
+            display_name=self.display_name, player=self.player,
+            total_entries=self.total_entries,
+            shard_key=self.cog._shard_key(),
+            shard_name=SHARD_CURRENCY.get("name", "Astral Shards"),
+            daily_quests=DAILY_QUESTS, compact=self.compact,
+        )
+        return embed
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if str(interaction.user.id) != self.requester_id:
+            await interaction.response.send_message("Run the command yourself to control your Accessibility Mode.", ephemeral=True)
+            return False
+        return True
+
+    @discord.ui.button(label="Show details", style=discord.ButtonStyle.secondary, row=0)
+    async def toggle_details(self, interaction: discord.Interaction, button: discord.ui.Button):
+        self.compact = not self.compact
+        self._sync_buttons()
+        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+    @discord.ui.button(label="Turn accessibility ON", style=discord.ButtonStyle.primary, row=0)
+    async def toggle_mode(self, interaction: discord.Interaction, button: discord.ui.Button):
+        async with self.cog._user_lock(int(self.requester_id)):
+            data = self.cog._load_saves()
+            player = self.cog._get_player(self.requester_id, data)
+            player["accessible_mode"] = not bool(player.get("accessible_mode"))
+            await self.cog._save_data(data)
+            self.player = player
+        self._sync_buttons()
+        await interaction.response.edit_message(embed=self.build_embed(), view=self)
