@@ -3222,21 +3222,7 @@ class MuseumGame(commands.Cog):
     await asyncio.to_thread(self._sync_character_registry)
     view = MuseumIndexView(self, ctx.author.id)
     if query:
-      q = query.strip().lower()
-      for tab_key, _, _ in view.CATEGORY_TABS:
-        view.cat_key = tab_key
-        items = view.get_filtered()
-        found = next(
-            (i for i, e in enumerate(items) if q in e.get("name", "").lower()),
-            None,
-        )
-        if found is not None:
-          view.page = found // view.per_page
-          view.cursor = found % view.per_page
-          view.show_detail = True
-          break
-      else:
-        view.cat_key = "characters"
+      view.apply_search(query)
     embeds, files = await asyncio.to_thread(view.build_payload)
     message = await ctx.send(embeds=embeds, files=files, view=view)
     view.message = message
