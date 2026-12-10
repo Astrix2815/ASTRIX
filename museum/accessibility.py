@@ -151,7 +151,7 @@ class AccessibleTextPager(discord.ui.View):
             ui_text(locale, "Controls: First page, Previous page, Next page, Last page, "
                             "and Compact view or Show details.")
         )
-        content = "\\n\\n".join(parts)
+        content = "\n\n".join(parts)
         return content[:1997].rstrip() + "..." if len(content) > 2000 else content
 
     @discord.ui.button(label="First page", style=discord.ButtonStyle.secondary, row=0)
@@ -272,7 +272,7 @@ def build_accessible_overview_content(
     )
     parts = [embed.title or "", embed.description or ""]
     for field in embed.fields:
-        parts.append(f"{field.name}.\\n{field.value}")
+        parts.append(f"{field.name}.\n{field.value}")
     if embed.footer and embed.footer.text:
         parts.append(embed.footer.text)
     content = "\\n\\n".join(part for part in parts if part)
