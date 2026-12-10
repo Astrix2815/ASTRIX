@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source_language": "en",
   "target_language": "zh-CN",
-  "description_count": 358,
+  "description_count": 370,
   "complete": false,
   "progress_note": "Translated directly from English source descriptions; translation is in progress.",
   "translations": {
@@ -363,6 +363,18 @@
     "Increases CRIT DMG by 20% and ATK by 28% when using an Elemental Skill or Burst, extended during Nightsoul's Blessing.": "施放元素战技或元素爆发时，暴击伤害提高20%、攻击力提高28%；处于夜魂加持状态期间，效果持续时间延长。",
     "Increases CRIT DMG by 48%. Using an EX Special Attack or triggering Shatter boosts Ice DMG by 20% (up to 2 stacks).": "暴击伤害提高48%。发动强化特殊技或触发碎冰时，冰属性伤害提高20%，最多叠加2层。",
     "Increases ATK by 12% and Basic Attack DMG by up to 40% when dealing Basic Attack DMG or consuming Concerto Energy.": "攻击力提高12%。造成普攻伤害或消耗协奏能量时，普攻伤害最多提高40%。",
-    "Increases Max HP by 12% and restores Concerto Energy when casting Resonance Liberation, boosting nearby allies' ATK by 14%.": "生命上限提高12%。施放共鸣解放时恢复协奏能量，并使附近我方角色攻击力提高14%。"
+    "Increases Max HP by 12% and restores Concerto Energy when casting Resonance Liberation, boosting nearby allies' ATK by 14%.": "生命上限提高12%。施放共鸣解放时恢复协奏能量，并使附近我方角色攻击力提高14%。",
+    "A drop of strength condensed from time itself. All the seemingly insignificant moments come together to form the magnificent choir of fate.\n\"The hunter's eyes are the clearest when they pull back the bowstring with the arrow nocked.\"": "时间凝聚而成的一滴力量。所有看似微不足道的瞬间汇聚在一起，奏响命运的宏伟合唱。\n「猎手搭箭拉弓之时，双眼最为清明。」",
+    "A drop of strength condensed from time itself. All the seemingly insignificant moments come together to form the magnificent choir of fate.\n\"Life is the existence of order beyond a certain threshold. Its birth is the final answer to the silent universe, declaring the end to the era of old chaos.\"": "时间凝聚而成的一滴力量。所有看似微不足道的瞬间汇聚在一起，奏响命运的宏伟合唱。\n「生命，是秩序超越某个阈值后的存在。它的诞生，是对寂静宇宙给出的最终答案，宣告旧日混沌时代的终结。」",
+    "A drop of strength condensed from time itself. All the seemingly insignificant moments come together to form the magnificent choir of fate.\n\"The death of all things is as natural as their birth. Time erodes everything, turning all tangible entities to dust.\"": "时间凝聚而成的一滴力量。所有看似微不足道的瞬间汇聚在一起，奏响命运的宏伟合唱。\n「万物的死亡如同诞生一样自然。时间侵蚀一切，将所有有形之物化为尘埃。」",
+    "A drop of strength condensed from time itself. All the seemingly insignificant moments come together to form the magnificent choir of fate.\n\"Only those who aren't affected by time can survive in time.\"": "时间凝聚而成的一滴力量。所有看似微不足道的瞬间汇聚在一起，奏响命运的宏伟合唱。\n「唯有不受时间影响之人，才能在时间之中存续。」",
+    "A drop of strength condensed from time itself. All the seemingly insignificant moments come together to form the magnificent choir of fate.\n\"He stared into the void, hanging high like the dark sun at the end of all matter, or a mouth that answered all questions. It said: ███ █ ███ ██ The answer couldn't be expressed in any human language, but could be understood by all.\"": "时间凝聚而成的一滴力量。所有看似微不足道的瞬间汇聚在一起，奏响命运的宏伟合唱。\n「他凝视着虚空。它高悬于天际，如万物终末的黑暗太阳，又如一张能够回答所有问题的巨口。它说道：███ █ ███ ██。这个答案无法用任何人类语言表达，却能被所有人理解。」",
+    "A drop of strength condensed from time itself. All the seemingly insignificant moments come together to form the magnificent choir of fate.\n\"Fingers clutch to make a fist, strength is built via numbers. I give myself for something higher — the concept of us.\"": "时间凝聚而成的一滴力量。所有看似微不足道的瞬间汇聚在一起，奏响命运的宏伟合唱。\n「手指紧握，方能成拳；力量因众人而汇聚。我将自己奉献给更崇高的事物——『我们』这一概念。」",
+    "A drop of strength condensed from time itself. All the seemingly insignificant moments come together to form the magnificent choir of fate.\n\"Human extinction is inevitable, but the library will live on: Lonely, immobile, and hidden from the public. Its vast collection is useless, yet pure from corruption.\"": "时间凝聚而成的一滴力量。所有看似微不足道的瞬间汇聚在一起，奏响命运的宏伟合唱。\n「人类的灭绝不可避免，但图书馆仍将延续：孤独、静止，隐匿于世人视线之外。它浩瀚的藏书或许毫无用处，却不受腐化。」",
+    "A drop of strength condensed from time itself. All the seemingly insignificant moments come together to form the magnificent choir of fate. \n\"The battle has begun. Arrows are thirsty for blood.\"": "时间凝聚而成的一滴力量。所有看似微不足道的瞬间汇聚在一起，奏响命运的宏伟合唱。\n「战斗已经开始，箭矢渴望鲜血。」",
+    "A drop of strength condensed from time itself. All the seemingly insignificant moments come together to form the magnificent choir of fate. \n\"Everything tastes sweet for those desperate for water.\"": "时间凝聚而成的一滴力量。所有看似微不足道的瞬间汇聚在一起，奏响命运的宏伟合唱。\n「对于渴望水的人而言，一切尝起来都是甘甜的。」",
+    "A drop of strength condensed from time itself. All the seemingly insignificant moments come together to form the magnificent choir of fate. \n\"Absolute control comes from the ability to inflict total destruction.\"": "时间凝聚而成的一滴力量。所有看似微不足道的瞬间汇聚在一起，奏响命运的宏伟合唱。\n「绝对的掌控，源于施加彻底毁灭的能力。」",
+    "A drop of strength condensed from time itself. All the seemingly insignificant moments come together to form the magnificent choir of fate. \n\"If you ever doubt these walls will lead us to victory, just look at these brave souls standing atop them.\"": "时间凝聚而成的一滴力量。所有看似微不足道的瞬间汇聚在一起，奏响命运的宏伟合唱。\n「倘若你怀疑这些城墙能否带领我们走向胜利，就看看那些屹立于城墙之上的勇敢身影吧。」",
+    "A drop of strength condensed from time itself. All the seemingly insignificant moments come together to form the magnificent choir of fate. \n\"Those running away from the past think no one understands their despair. When they finally take a breather, they'll find their future selves staring right at them with bloodshot eyes.\"": "时间凝聚而成的一滴力量。所有看似微不足道的瞬间汇聚在一起，奏响命运的宏伟合唱。\n「逃避过去的人总以为无人理解他们的绝望。等他们终于停下来喘口气，便会发现未来的自己正瞪着布满血丝的双眼，直直地望着他们。」"
   }
 }
