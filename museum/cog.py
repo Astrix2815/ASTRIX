@@ -4309,126 +4309,235 @@ class MuseumGame(commands.Cog):
   @commands.hybrid_command(
       name="synergy",
       aliases=["resonance"],
-      description="Browse Astral Bonds or search by character name",
+      description="Browse the Bond Archive or search by character",
   )
   async def synergy_cmd(self, ctx: commands.Context, *, character: str = ""):
     if ctx.interaction and not ctx.interaction.response.is_done():
       await ctx.interaction.response.defer(thinking=True)
 
-    from museum.buff_research import CROSS_GAME_BONDS
+    from museum.buff_research import CROSS_GAME_BONDS, BOND_MEMBER_ALIASES
     from museum.astral_resonance import CHARACTER_DIRECTORY
+    from museum.build_guides import GAME_GUIDE_SOURCES, make_build_guide_lookup
 
     bonds = list(CROSS_GAME_BONDS)
     if not bonds:
-      return await ctx.send("✦ No Astral Bonds are currently catalogued.")
+      return await ctx.send("✦ The Bond Archive is empty.")
 
-    game_icons = {"HSR": "🚂", "GI": "🌿", "ZZZ": "⚡", "WUWA": "🌊", "AE": "⚙️"}
+    game_meta = {
+        "HSR": ("🚂", "Honkai: Star Rail"),
+        "GI": ("🌿", "Genshin Impact"),
+        "WUWA": ("🌊", "Wuthering Waves"),
+        "ZZZ": ("⚡", "Zenless Zone Zero"),
+        "AE": ("⚙️", "Arknights: Endfield"),
+    }
     def normalize(value: str) -> str:
       return re.sub(r"[^a-z0-9]", "", str(value or "").casefold())
 
-    # Build a searchable directory from the same canonical character records
-    # used by the Build/Weapon archive.
-    directory = []
+    directory = {}
     for profile in CHARACTER_DIRECTORY.values():
-      name = str(profile.get("name") or "").strip()
-      if name:
-        directory.append({
-            "name": name,
-            "game": str(profile.get("game") or "?"),
-            "slug": str(profile.get("slug") or ""),
-        })
+      game = str(profile.get("game") or "").upper()
+      slug = normalize(profile.get("slug") or profile.get("name"))
+      if game and slug:
+        directory[(game, slug)] = profile
+
+    def resolve_member(member: str, game: str):
+      slug = normalize(member)
+      slug = BOND_MEMBER_ALIASES.get(slug, slug)
+      profile = directory.get((game, slug))
+      if profile:
+        return str(profile.get("name") or member), profile
+      # Fallback: match the canonical display name within the specified game.
+      for item in CHARACTER_DIRECTORY.values():
+        if str(item.get("game") or "").upper() != game:
+          continue
+        if normalize(item.get("name")) == slug:
+          return str(item.get("name") or member), item
+      return str(member).replace("_", " ").title(), None
 
     query = character.strip()
-    matched_names = set()
-    if query:
-      q = normalize(query)
-      matched_names = {
-          item["name"] for item in directory
-          if q and (q in normalize(item["name"]) or normalize(item["name"]) in q)
-      }
-      # Also allow a direct member slug search when a display-name record is absent.
-      matched_names.update(
-          str(member).replace("_", " ").title()
-          for bond in bonds for member in bond.get("members", ())
-          if q and q in normalize(member)
-      )
-
-    def bond_members(bond):
-      rendered = []
-      member_names = []
-      for index, member in enumerate(bond.get("members", ())):
-        games = bond.get("games") or ()
-        game = games[index] if index < len(games) else "?"
-        profile = next(
-            (item for item in directory
-             if item["game"] == game and item["slug"].casefold() == str(member).casefold()),
-            {},
-        )
-        display = profile.get("name") or str(member).replace("_", " ").title()
-        member_names.append(display)
-        rendered.append(f"{game_icons.get(game, '🎮')} **{display}**  ·  {game}")
-      return rendered, member_names
-
+    q = normalize(query)
     results = []
     for bond in bonds:
-      rendered, names = bond_members(bond)
-      if query and not any(normalize(name) in {normalize(x) for x in matched_names} for name in names):
-        # Fallback substring match against the original member identifiers.
-        if not any(normalize(query) in normalize(member) for member in bond.get("members", ())):
+      members = []
+      names = []
+      member_games = []
+      for index, member in enumerate(bond.get("members", ())):
+        games = bond.get("games") or ()
+        game = str(games[index] if index < len(games) else "?").upper()
+        display, profile = resolve_member(str(member), game)
+        names.append(display)
+        member_games.append(game)
+        icon = game_meta.get(game, ("🎮", game))[0]
+        guide = make_build_guide_lookup(display, game) if game in GAME_GUIDE_SOURCES else None
+        character_url = (guide or {}).get("guide_url") or GAME_GUIDE_SOURCES.get(game, {}).get("index_url")
+        if character_url:
+          members.append(f"{icon} [{display}]({character_url})")
+        else:
+          members.append(f"{icon} **{display}**")
+
+      if q and not any(q in normalize(name) or normalize(name) in q for name in names):
+        raw_slugs = [normalize(member) for member in bond.get("members", ())]
+        if not any(q in slug or slug in q for slug in raw_slugs if slug):
           continue
-      bond_name = str(bond.get("name") or "Unnamed Bond")
-      style = "  ·  🎭 Playful" if bond.get("bond_style") == "playful" else ""
-      theme = str(bond.get("shared_theme") or "A shared multiverse connection.")
+
+      distinct_games = set(member_games)
+      if len(distinct_games) > 1:
+        category = f"🌌 **MULTIVERSE · {len(distinct_games)} WORLDS**"
+      else:
+        category = f"🏛️ **SAME-WORLD SQUAD · {member_games[0] if member_games else 'UNKNOWN'}**"
+      if bond.get("bond_style") == "playful":
+        category += "  ·  🎭 PLAYFUL"
+      name = str(bond.get("name") or "Unnamed Bond")
+      theme = str(bond.get("shared_theme") or "A newly catalogued connection.")
+      visual = str(bond.get("special_effect") or "A unique archive effect.")
+      members_text = "  ↔  ".join(members) if members else "🎮 Character records unavailable"
       results.append(
-          f"**✦ {bond_name}{style}**\n"
-          f"{'  ↔  '.join(rendered) if rendered else '🎮 Character data unavailable'}\n"
-          f"_{theme}_"
+          f"**✦ {name}**  ·  {category}\n"
+          f"👥 {members_text}\n"
+          f"> {theme[:220]}\n"
+          f"✨ *{visual[:150]}*"
       )
 
     if query and not results:
       suggestions = [
-          item["name"] for item in directory
-          if normalize(query) in normalize(item["name"])
-          or normalize(item["name"]) in normalize(query)
+          str(item.get("name")) for item in CHARACTER_DIRECTORY.values()
+          if q and (q in normalize(item.get("name")) or normalize(item.get("name")) in q)
       ][:8]
-      hint = " · ".join(suggestions) if suggestions else "Try a shorter name or check the spelling."
-      return await ctx.send(
-          f"🔎 **No Bonds found for “{query[:80]}”.**\n{hint}"
-      )
+      hint = " · ".join(dict.fromkeys(suggestions)) if suggestions else "Try a shorter name or include the game code."
+      return await ctx.send(f"🔎 **No Bonds found for “{query[:80]}”.**\n{hint}")
 
-    # Split into multiple Discord-safe embeds; every page stays below both
-    # the 4,096-character description and 6,000-character aggregate limits.
-    chunks = []
-    current = []
-    current_length = 0
-    for entry in results:
-      extra = len(entry) + (2 if current else 0)
-      if current and current_length + extra > 3200:
-        chunks.append(current)
-        current, current_length = [], 0
-      current.append(entry)
-      current_length += extra
-    if current:
-      chunks.append(current)
+    results.sort(key=lambda entry: entry.casefold())
+    page_size = 5
+    pages = [
+        results[index:index + page_size]
+        for index in range(0, len(results), page_size)
+    ] or [[]]
+    game_links = {
+        code: meta.get("index_url")
+        for code, meta in GAME_GUIDE_SOURCES.items()
+        if meta.get("index_url")
+    }
+    view = BondArchiveView(
+        user_id=ctx.author.id,
+        pages=pages,
+        query=query,
+        total_bonds=len(results),
+        game_links=game_links,
+    )
+    message = await ctx.send(embed=view.build_embed(), view=view)
+    view.message = message
 
-    for page_no, chunk in enumerate(chunks, 1):
-      heading = (
-          f"🔎 Search: {query[:70]}" if query
-          else "A directory of discovered Bonds and their linked characters."
+class BondArchiveView(discord.ui.View):
+  """Single-message, button-driven pagination for the ASTRIX Bond Archive."""
+
+  def __init__(self, user_id: int, pages: list[list[str]], query: str,
+               total_bonds: int, game_links: dict[str, str]):
+    super().__init__(timeout=600)
+    self.user_id = str(user_id)
+    self.pages = pages or [[]]
+    self.page = 0
+    self.query = query
+    self.total_bonds = total_bonds
+    self.game_links = game_links
+    self.message = None
+    self.previous_button = discord.ui.Button(
+        label="Previous", emoji="◀️", style=discord.ButtonStyle.secondary,
+        row=0, disabled=True,
+    )
+    self.page_button = discord.ui.Button(
+        label=f"1 / {len(self.pages)}", style=discord.ButtonStyle.secondary,
+        row=0, disabled=True,
+    )
+    self.next_button = discord.ui.Button(
+        label="Next", emoji="▶️", style=discord.ButtonStyle.primary,
+        row=0, disabled=len(self.pages) <= 1,
+    )
+    self.close_button = discord.ui.Button(
+        label="Close", emoji="✖️", style=discord.ButtonStyle.danger, row=0,
+    )
+    self.previous_button.callback = self._previous
+    self.next_button.callback = self._next
+    self.close_button.callback = self._close
+    self.add_item(self.previous_button)
+    self.add_item(self.page_button)
+    self.add_item(self.next_button)
+    self.add_item(self.close_button)
+
+  async def _owner(self, interaction: discord.Interaction) -> bool:
+    if str(interaction.user.id) != self.user_id:
+      await interaction.response.send_message(
+          "Only the curator who opened this Bond Archive can navigate it.",
+          ephemeral=True,
       )
-      embed = discord.Embed(
-          title=f"✦ ASTRIX Bond Archive  ·  {page_no}/{len(chunks)}",
-          description=(
-              f"{heading}\n"
-              "🚂 **HSR**   🌿 **Genshin**   ⚡ **ZZZ**   🌊 **WuWa**\n\n"
-              + "\n\n".join(chunk)
-          ),
-          color=discord.Color.from_rgb(155, 123, 255),
-      )
-      embed.set_footer(
-          text=f"{len(results)} matching Bonds · Use a synergy <character> to search"
-      )
-      await ctx.send(embed=embed)
+      return False
+    return True
+
+  def _sync(self):
+    self.page = max(0, min(self.page, len(self.pages) - 1))
+    self.previous_button.disabled = self.page == 0
+    self.next_button.disabled = self.page >= len(self.pages) - 1
+    self.page_button.label = f"{self.page + 1} / {len(self.pages)}"
+
+  def build_embed(self) -> discord.Embed:
+    self._sync()
+    game_order = (
+        ("HSR", "🚂"), ("GI", "🌿"), ("WUWA", "🌊"),
+        ("ZZZ", "⚡"), ("AE", "⚙️"),
+    )
+    links = []
+    for code, icon in game_order:
+      url = self.game_links.get(code)
+      links.append(f"[{icon} {code}]({url})" if url else f"{icon} {code}")
+    heading = (
+        f"🔎 **Search:** {self.query[:80]}\n"
+        if self.query else
+        "A curated directory of same-world squads and multiverse discoveries.\n"
+    )
+    description = (
+        heading
+        + "  ·  ".join(links)
+        + "\n\n"
+        + ("\n\n".join(self.pages[self.page]) or "No Bond entries on this page.")
+    )
+    embed = discord.Embed(
+        title="✦ ASTRIX  /  BOND ARCHIVE",
+        description=description[:4096],
+        color=discord.Color.from_rgb(155, 123, 255),
+    )
+    embed.set_footer(
+        text=f"{self.total_bonds} Bonds  ·  Page {self.page + 1}/{len(self.pages)}  ·  Character names link to research"
+    )
+    return embed
+
+  async def _previous(self, interaction: discord.Interaction):
+    if not await self._owner(interaction):
+      return
+    self.page = max(0, self.page - 1)
+    self._sync()
+    await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+  async def _next(self, interaction: discord.Interaction):
+    if not await self._owner(interaction):
+      return
+    self.page = min(len(self.pages) - 1, self.page + 1)
+    self._sync()
+    await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+  async def _close(self, interaction: discord.Interaction):
+    if not await self._owner(interaction):
+      return
+    await interaction.response.edit_message(view=None)
+
+  async def on_timeout(self):
+    for item in self.children:
+      if isinstance(item, discord.ui.Button):
+        item.disabled = True
+    if self.message:
+      try:
+        await self.message.edit(view=self)
+      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+        pass
+
 
 async def setup(bot: commands.Bot):
   globals()["discord"] = discord
