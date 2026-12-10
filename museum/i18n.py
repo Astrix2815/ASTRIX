@@ -4,6 +4,7 @@ Unknown/canonical game data is deliberately left untouched; only known UI
 phrases are translated, with English as the safe fallback.
 """
 import re
+import copy
 
 LANGUAGES = {
     "en": {"name": "English", "native": "English", "emoji": "🇬🇧"},
@@ -242,6 +243,81 @@ _BANNER_DEEP = {
 for _locale, _entries in _BANNER_DEEP.items():
     PHRASES.setdefault(_locale, {}).update(_entries)
 
+# Complete sentence-level translations for command help and interactive guidance.
+# Exact sentences are matched before shorter labels to prevent mixed-language copy.
+_HELP_COPY = {
+"vi": {
+"⌕ Browse & search":"⌕ Duyệt và tìm kiếm",
+"Run a game command without a name to browse its local image roster. Press Search to filter by a full or partial name; spelling suggestions are shown for close matches. Add a character name to open its saved build image.":"Dùng lệnh game mà không nhập tên nhân vật để xem danh sách ảnh có sẵn. Nhấn Tìm kiếm để lọc theo tên đầy đủ hoặc một phần tên. Nếu tên nhập gần đúng, ASTRIX sẽ gợi ý những kết quả phù hợp. Nhập tên nhân vật để mở ảnh hướng dẫn build đã lưu.",
+"Explore ASTRIX character build dossiers and compatible Armament recommendations. These research guides are separate from your owned Museum collection and do not change your saved loadout.":"Khám phá hồ sơ build nhân vật và các lựa chọn vũ khí tương thích do ASTRIX tổng hợp. Đây là tài liệu tham khảo riêng, không thuộc bộ sưu tập Bảo tàng và không làm thay đổi trang bị bạn đã lưu.",
+"Character build image commands":"Lệnh xem ảnh build nhân vật",
+"Run a help command to open your own Help Center.":"Hãy dùng lệnh help để mở Trung tâm trợ giúp của riêng bạn.",
+"Choose a section below. The Museum Guide is split into short, clickable command categories.":"Chọn một mục bên dưới. Hướng dẫn Bảo tàng được chia thành các nhóm lệnh ngắn, có thể mở bằng nút tương tác.",
+"Use Open Interactive Hub for the live game panels.":"Dùng Mở trung tâm tương tác để truy cập các giao diện trò chơi.",
+"Core commands only. Select another category to switch pages.":"Chỉ hiển thị các lệnh chính. Chọn nhóm khác để chuyển trang.",
+"Choose a category below to view its commands. Each page keeps the command list short and easy to scan.":"Chọn một nhóm bên dưới để xem các lệnh liên quan. Mỗi trang được trình bày ngắn gọn, dễ theo dõi.",
+"Help shape the next version of ASTRIX. Send a clear idea, report a bug or suggest an improvement. Your submission is private and reviewed by the owner.":"Góp phần hoàn thiện phiên bản ASTRIX tiếp theo bằng cách gửi ý tưởng, báo lỗi hoặc đề xuất cải tiến. Nội dung bạn gửi chỉ chủ bot xem xét.",
+"Press Send Suggestion and include a short title plus enough detail to reproduce or understand the idea. Similar submissions are grouped for review.":"Nhấn Gửi đề xuất, đặt tiêu đề ngắn và mô tả đủ chi tiết để người phát triển hiểu hoặc tái hiện vấn đề. Những đề xuất tương tự sẽ được nhóm lại để xem xét.",
+"Character dossiers, weapon comparisons and five game image archives.":"Hồ sơ nhân vật, so sánh vũ khí và kho ảnh của năm trò chơi.",
+"Seven short command categories. Open it, then choose a button.":"Bảy nhóm lệnh ngắn gọn. Mở hướng dẫn rồi chọn nhóm bằng nút bên dưới.",
+"Feature ideas, balance feedback and bug reports.":"Ý tưởng tính năng, góp ý cân bằng và báo lỗi.",
+"Press Send Suggestion":"Nhấn Gửi đề xuất",
+},
+"ja": {
+"⌕ Browse & search":"⌕ 閲覧・検索",
+"Run a game command without a name to browse its local image roster. Press Search to filter by a full or partial name; spelling suggestions are shown for close matches. Add a character name to open its saved build image.":"キャラクター名を指定せずにゲームコマンドを実行すると、保存済み画像一覧を閲覧できます。「検索」を押すと、名前の全部または一部で絞り込めます。入力名が近い場合は候補が表示されます。キャラクター名を指定すると、保存済みのビルド画像が開きます。",
+"Explore ASTRIX character build dossiers and compatible Armament recommendations. These research guides are separate from your owned Museum collection and do not change your saved loadout.":"ASTRIXのキャラクタービルド資料と相性の良い装備候補を確認できます。これらのガイドはミュージアムの所持コレクションとは別の参考資料で、保存済みの装備編成には影響しません。",
+"Character build image commands":"キャラクタービルド画像コマンド",
+"Run a help command to open your own Help Center.":"ヘルプコマンドを実行して、自分専用のヘルプセンターを開いてください。",
+"Choose a section below. The Museum Guide is split into short, clickable command categories.":"下から項目を選択してください。ミュージアムガイドは、ボタンで開ける短いコマンドカテゴリに分かれています。",
+"Use Open Interactive Hub for the live game panels.":"「インタラクティブハブを開く」からゲーム画面にアクセスできます。",
+"Core commands only. Select another category to switch pages.":"主要コマンドのみを表示しています。別のカテゴリを選ぶとページが切り替わります。",
+"Choose a category below to view its commands. Each page keeps the command list short and easy to scan.":"下からカテゴリを選ぶと関連コマンドを確認できます。各ページは見やすいよう簡潔にまとめています。",
+"Help shape the next version of ASTRIX. Send a clear idea, report a bug or suggest an improvement. Your submission is private and reviewed by the owner.":"ASTRIXの次のバージョンづくりにご協力ください。アイデア、バグ報告、改善案を送信できます。送信内容は非公開で、オーナーが確認します。",
+"Press Send Suggestion and include a short title plus enough detail to reproduce or understand the idea. Similar submissions are grouped for review.":"「提案を送信」を押し、短いタイトルと内容を理解・再現できるだけの詳細を入力してください。類似する提案はまとめて確認します。",
+"Character dossiers, weapon comparisons and five game image archives.":"キャラクター資料、武器比較、5つのゲームの画像アーカイブ。",
+"Seven short command categories. Open it, then choose a button.":"7つの簡潔なコマンドカテゴリ。開いてボタンを選択してください。",
+"Feature ideas, balance feedback and bug reports.":"機能のアイデア、バランス調整の意見、バグ報告。",
+"Press Send Suggestion":"「提案を送信」を押してください",
+},
+"zh-CN": {
+"⌕ Browse & search":"⌕ 浏览与搜索",
+"Run a game command without a name to browse its local image roster. Press Search to filter by a full or partial name; spelling suggestions are shown for close matches. Add a character name to open its saved build image.":"运行游戏指令时不填写角色名称，即可浏览本地图片列表。点击“搜索”可按完整名称或部分名称筛选；输入名称接近时，系统会提供匹配建议。输入角色名称即可打开已保存的配装图片。",
+"Explore ASTRIX character build dossiers and compatible Armament recommendations. These research guides are separate from your owned Museum collection and do not change your saved loadout.":"浏览 ASTRIX 角色配装档案及适配武装推荐。这些攻略资料独立于博物馆收藏，不会更改你已保存的装备配置。",
+"Character build image commands":"角色配装图片指令",
+"Run a help command to open your own Help Center.":"运行帮助指令以打开个人帮助中心。",
+"Choose a section below. The Museum Guide is split into short, clickable command categories.":"请从下方选择一个栏目。博物馆指南分为多个简短的指令分类，可点击按钮查看。",
+"Use Open Interactive Hub for the live game panels.":"点击“打开互动中心”进入游戏互动界面。",
+"Core commands only. Select another category to switch pages.":"这里只列出核心指令。选择其他分类即可切换页面。",
+"Choose a category below to view its commands. Each page keeps the command list short and easy to scan.":"选择下方分类以查看相关指令。每页内容简洁，方便快速浏览。",
+"Help shape the next version of ASTRIX. Send a clear idea, report a bug or suggest an improvement. Your submission is private and reviewed by the owner.":"帮助我们完善下一版 ASTRIX。你可以提交想法、报告问题或提出改进建议。提交内容仅供机器人所有者查看。",
+"Press Send Suggestion and include a short title plus enough detail to reproduce or understand the idea. Similar submissions are grouped for review.":"点击“发送建议”，填写简短标题，并提供足够的信息以便理解或复现问题。相似建议会归类后统一审核。",
+"Character dossiers, weapon comparisons and five game image archives.":"角色档案、武装对比以及五款游戏的图片库。",
+"Seven short command categories. Open it, then choose a button.":"七个简明指令分类。打开后点击对应按钮即可。",
+"Feature ideas, balance feedback and bug reports.":"功能建议、平衡性反馈与问题报告。",
+"Press Send Suggestion":"点击“发送建议”",
+},
+"hi": {
+"⌕ Browse & search":"⌕ ब्राउज़ और खोजें",
+"Run a game command without a name to browse its local image roster. Press Search to filter by a full or partial name; spelling suggestions are shown for close matches. Add a character name to open its saved build image.":"स्थानीय चित्र सूची देखने के लिए गेम कमांड बिना पात्र का नाम दिए चलाएँ। पूरे या आंशिक नाम से फ़िल्टर करने के लिए Search दबाएँ। मिलते-जुलते नामों के सुझाव भी दिखाए जाएँगे। पात्र का नाम देने पर उसका सहेजा गया बिल्ड चित्र खुलेगा।",
+"Explore ASTRIX character build dossiers and compatible Armament recommendations. These research guides are separate from your owned Museum collection and do not change your saved loadout.":"ASTRIX के पात्र बिल्ड विवरण और उपयुक्त हथियार सुझाव देखें। ये मार्गदर्शिकाएँ आपके Museum संग्रह से अलग हैं और आपके सहेजे गए उपकरणों को नहीं बदलतीं।",
+"Character build image commands":"पात्र बिल्ड चित्र कमांड",
+"Run a help command to open your own Help Center.":"अपना Help Center खोलने के लिए help कमांड चलाएँ।",
+"Choose a section below. The Museum Guide is split into short, clickable command categories.":"नीचे एक अनुभाग चुनें। Museum Guide छोटे कमांड समूहों में बाँटा गया है, जिन्हें बटन से खोला जा सकता है।",
+"Use Open Interactive Hub for the live game panels.":"गेम के इंटरैक्टिव पैनल खोलने के लिए Open Interactive Hub चुनें।",
+"Core commands only. Select another category to switch pages.":"यहाँ केवल मुख्य कमांड हैं। दूसरा समूह चुनकर पेज बदलें।",
+"Choose a category below to view its commands. Each page keeps the command list short and easy to scan.":"कमांड देखने के लिए नीचे एक समूह चुनें। हर पेज को संक्षिप्त और आसानी से पढ़ने योग्य रखा गया है।",
+"Help shape the next version of ASTRIX. Send a clear idea, report a bug or suggest an improvement. Your submission is private and reviewed by the owner.":"ASTRIX के अगले संस्करण को बेहतर बनाने में मदद करें। अपना विचार, बग रिपोर्ट या सुधार सुझाव भेजें। आपका संदेश निजी रहेगा और केवल मालिक इसकी समीक्षा करेगा।",
+"Press Send Suggestion and include a short title plus enough detail to reproduce or understand the idea. Similar submissions are grouped for review.":"Send Suggestion दबाएँ और छोटा शीर्षक तथा समस्या समझने या दोहराने के लिए पर्याप्त विवरण दें। मिलते-जुलते सुझावों की एक साथ समीक्षा की जाएगी।",
+"Character dossiers, weapon comparisons and five game image archives.":"पात्र विवरण, हथियार तुलना और पाँच गेम की चित्र सूची।",
+"Seven short command categories. Open it, then choose a button.":"सात संक्षिप्त कमांड समूह। खोलें और बटन चुनें।",
+"Feature ideas, balance feedback and bug reports.":"नई सुविधाओं के विचार, संतुलन सुझाव और बग रिपोर्ट।",
+"Press Send Suggestion":"Send Suggestion दबाएँ",
+},
+}
+for _locale, _entries in _HELP_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_entries)
+
 def normalize_language(language: str | None) -> str:
     value = str(language or "en").strip()
     aliases = {
@@ -277,35 +353,73 @@ def ui_text(language: str | None, value: str) -> str:
     return value
 
 def localize_embed(embed, language: str | None):
-    """Translate visible embed copy in-place; leave artwork and canonical names intact."""
-    if normalize_language(language) == "en" or embed is None:
+    """Render embed copy from its original source for the requested locale."""
+    if embed is None:
         return embed
+    source = getattr(embed, "_astrix_i18n_source", None)
+    if source is None:
+        source = copy.deepcopy(embed)
+    localized = copy.deepcopy(source)
+    try:
+        localized._astrix_i18n_source = source
+    except Exception:
+        pass
+    locale = normalize_language(language)
+    if locale == "en":
+        return localized
     for attr in ("title", "description"):
-        value = getattr(embed, attr, None)
+        value = getattr(localized, attr, None)
         if value:
-            setattr(embed, attr, ui_text(language, value))
-    for field in getattr(embed, "_fields", []):
-        field["name"] = ui_text(language, field.get("name", ""))
-        field["value"] = ui_text(language, field.get("value", ""))
-    footer = getattr(embed, "_footer", {})
+            setattr(localized, attr, ui_text(locale, value))
+    for field in getattr(localized, "_fields", []):
+        field["name"] = ui_text(locale, field.get("name", ""))
+        field["value"] = ui_text(locale, field.get("value", ""))
+    footer = getattr(localized, "_footer", {})
     if footer.get("text"):
-        footer["text"] = ui_text(language, footer["text"])
-    author = getattr(embed, "_author", {})
+        footer["text"] = ui_text(locale, footer["text"])
+    author = getattr(localized, "_author", {})
     if author.get("name"):
-        author["name"] = ui_text(language, author["name"])
-    return embed
+        author["name"] = ui_text(locale, author["name"])
+    return localized
 
 def localize_view(view, language: str | None):
-    """Translate labels, placeholders and select-option copy on a Discord view."""
-    if normalize_language(language) == "en" or view is None:
+    """Render component copy from original labels so locale changes are reversible."""
+    if view is None:
         return view
-    for item in getattr(view, "children", []):
-        if getattr(item, "label", None):
-            item.label = ui_text(language, item.label)
-        if getattr(item, "placeholder", None):
-            item.placeholder = ui_text(language, item.placeholder)
-        for option in getattr(item, "options", []) or []:
-            option.label = ui_text(language, option.label)
-            if option.description:
-                option.description = ui_text(language, option.description)
+    locale = normalize_language(language)
+    source_map = getattr(view, "_astrix_i18n_sources", None)
+    if source_map is None:
+        source_map = {}
+        try:
+            view._astrix_i18n_sources = source_map
+        except Exception:
+            pass
+    for index, item in enumerate(getattr(view, "children", [])):
+        key = getattr(item, "custom_id", None) or f"item:{index}"
+        source = source_map.get(key)
+        if source is None:
+            source = {
+                "label": getattr(item, "label", None),
+                "placeholder": getattr(item, "placeholder", None),
+                "options": [
+                    (option.label, option.description)
+                    for option in (getattr(item, "options", []) or [])
+                ],
+            }
+            source_map[key] = source
+        item.label = source["label"]
+        item.placeholder = source["placeholder"]
+        if locale != "en":
+            if source["label"]:
+                item.label = ui_text(locale, source["label"])
+            if source["placeholder"]:
+                item.placeholder = ui_text(locale, source["placeholder"])
+        for option, (label, description) in zip(
+            getattr(item, "options", []) or [], source["options"]
+        ):
+            option.label = ui_text(locale, label) if locale != "en" else label
+            option.description = (
+                ui_text(locale, description)
+                if locale != "en" and description else description
+            )
     return view
