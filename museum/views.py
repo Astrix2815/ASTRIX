@@ -34,7 +34,7 @@ from PIL import Image, ImageDraw, ImageOps
 from museum import ui_assets as _ui
 from museum import stitch_renderers as _stitch_renderers
 from museum.ui_assets import render_panel_image
-from museum.i18n import LANGUAGES, language_text, normalize_language, localize_embed, localize_view, ui_text, translate_catalog_description
+from museum.i18n import LANGUAGES, language_text, normalize_language, localize_embed, localize_view, localize_modal, ui_text, translate_catalog_description
 
 
 def _saved_locale(cog, user_id):
@@ -1497,7 +1497,8 @@ class _MuseumSearchModal(discord.ui.Modal, title="Search your exhibition"):
   )
 
   def __init__(self, view):
-    super().__init__()
+    super().__init__(title=ui_text(_saved_locale(view.cog, view.uid), "Search your exhibition"))
+    localize_modal(self, _saved_locale(view.cog, view.uid), "Search your exhibition")
     self.gallery_view = view
 
   async def on_submit(self, interaction: discord.Interaction):
@@ -2038,7 +2039,8 @@ class _InventorySearchModal(discord.ui.Modal, title="Search Inventory"):
   )
 
   def __init__(self, inventory_view: "InventoryView"):
-    super().__init__()
+    super().__init__(title=ui_text(_saved_locale(inventory_view.cog, inventory_view.uid), "Search Inventory"))
+    localize_modal(self, _saved_locale(inventory_view.cog, inventory_view.uid), "Search Inventory")
     self.inventory_view = inventory_view
     if inventory_view.search_query:
       self.query_input.default = inventory_view.search_query
@@ -2766,7 +2768,8 @@ class _IndexNameSearchModal(discord.ui.Modal, title="Search Museum Index by Name
   )
 
   def __init__(self, index_view: "MuseumIndexView"):
-    super().__init__()
+    super().__init__(title=ui_text(index_view.language, "Search Museum Index by Name"))
+    localize_modal(self, index_view.language, "Search Museum Index by Name")
     self.index_view = index_view
     if index_view.search_query:
       self.query_input.default = index_view.search_query
@@ -3551,7 +3554,8 @@ class _TeamArmamentSearchModal(discord.ui.Modal, title="Search Armaments"):
   )
 
   def __init__(self, team_view: "TeamView"):
-    super().__init__()
+    super().__init__(title=ui_text(_saved_locale(team_view.cog, team_view.uid), "Search Armaments"))
+    localize_modal(self, _saved_locale(team_view.cog, team_view.uid), "Search Armaments")
     self.team_view = team_view
     if team_view.armament_search_query:
       self.query_input.default = team_view.armament_search_query
@@ -3583,7 +3587,8 @@ class _TeamCharacterSearchModal(discord.ui.Modal, title="Search Characters"):
   )
 
   def __init__(self, team_view: "TeamView"):
-    super().__init__()
+    super().__init__(title=ui_text(_saved_locale(team_view.cog, team_view.uid), "Search Characters"))
+    localize_modal(self, _saved_locale(team_view.cog, team_view.uid), "Search Characters")
     self.team_view = team_view
     if team_view.character_search_query:
       self.query_input.default = team_view.character_search_query
@@ -4399,7 +4404,8 @@ class _UnlockNameSearchModal(discord.ui.Modal, title="Search Collection"):
   query_input = discord.ui.TextInput(label="Name / Keyword", placeholder="Search characters or armaments...", required=False, max_length=80)
 
   def __init__(self, collection_view: "UnlockedCollectionView"):
-    super().__init__()
+    super().__init__(title=ui_text(collection_view.language, "Search Collection"))
+    localize_modal(self, collection_view.language, "Search Collection")
     self.collection_view = collection_view
     if collection_view.search_query:
       self.query_input.default = collection_view.search_query
