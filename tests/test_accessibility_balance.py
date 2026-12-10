@@ -148,6 +148,21 @@ class AccessiblePagerTests(unittest.TestCase):
         self.assertIn("TAIL-CONTENT", combined)
         self.assertIn("Continued:", combined)
 
+    def test_accessible_pager_search_filters_and_can_be_cleared(self):
+        pager = AccessibleTextPager(
+            requester_id=123,
+            title="Accessible catalogue",
+            description="Searchable entries.",
+            entries=["Acheron — HSR — Mythic", "Jane Doe — ZZZ — Epic", "Kafka — HSR — Legendary"],
+        )
+        self.assertFalse(pager.show_details)
+        pager.apply_search("hsr")
+        self.assertEqual(pager.entries, ["Acheron — HSR — Mythic", "Kafka — HSR — Legendary"])
+        self.assertEqual(pager.page, 0)
+        self.assertIn("Showing results for", pager.build_content())
+        pager.apply_search("")
+        self.assertEqual(len(pager.entries), 3)
+
     def test_empty_accessible_list_has_an_explicit_empty_state(self):
         pager = AccessibleTextPager(
             requester_id=123,
