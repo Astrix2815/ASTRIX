@@ -1,6 +1,10 @@
 import unittest
 
-from museum.catalog import WEAPON_CATALOG_DESCRIPTIONS, get_weapon_desc
+from museum.catalog import (
+    WEAPON_CATALOG_DESCRIPTIONS,
+    _parse_weapon_asset_stem,
+    get_weapon_desc,
+)
 
 
 class WeaponDescriptionCatalogTests(unittest.TestCase):
@@ -34,6 +38,19 @@ class WeaponDescriptionCatalogTests(unittest.TestCase):
         self.assertTrue(description)
         self.assertNotIn("associated with", description)
         self.assertNotIn("armament catalog", description)
+
+  def test_owner_tagged_light_cone_assets_keep_the_weapon_title(self):
+    title, owners = _parse_weapon_asset_stem(
+        "Aventurine • Waveflair - Summer Rides the Surf · Honkai Star Rail"
+    )
+    self.assertEqual(title, "Summer Rides the Surf")
+    self.assertEqual(owners, ["Aventurine"])
+
+    title, owners = _parse_weapon_asset_stem(
+        "A Dream Scented in Wheat · Honkai Star Rail"
+    )
+    self.assertEqual(title, "A Dream Scented in Wheat")
+    self.assertEqual(owners, [])
 
   def test_missing_description_is_not_replaced_with_generic_lore(self):
     self.assertEqual(
