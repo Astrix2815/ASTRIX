@@ -32,6 +32,20 @@ class AccessibleTextPager(discord.ui.View):
 
     def _display_entry(self, raw_line: str) -> str:
         line = ui_text(getattr(self, "language", "en"), str(raw_line))
+        # Translate field labels and fixed status words while leaving names,
+        # game codes, counts and player-generated values untouched.
+        for label in (
+            "Game:", "Section:", "Rarity:", "Status:", "Fragments:",
+            "Quantity:", "Details:", "Category:", "Result:",
+            "Armament:", "Character:",
+        ):
+            if label in line:
+                line = line.replace(label, ui_text(getattr(self, "language", "en"), label))
+        for status in ("Restored", "Locked", "In progress", "Ready to claim", "Claimed", "None equipped", "Empty"):
+            if status in line:
+                line = line.replace(status, ui_text(getattr(self, "language", "en"), status))
+        if line.startswith("Slot "):
+            line = ui_text(getattr(self, "language", "en"), "Slot") + line[4:]
         if not self.show_details:
             line = line.split(" — ", 1)[0]
         return line
@@ -144,7 +158,10 @@ class AccessibleTextPager(discord.ui.View):
         range_label = ui_text(locale, f"Showing {shown_start}-{shown_end}/{len(self.entries)}")
         parts.append(f"{page_label}. {range_label}.")
         if chunk:
-            parts.extend(f"Entry {shown_start + index}: {line}" for index, line in enumerate(chunk))
+            parts.extend(
+                f"{ui_text(locale, f'Entry {shown_start + index}')}: {line}"
+                for index, line in enumerate(chunk)
+            )
         else:
             parts.append(ui_text(locale, self.empty_message))
         parts.append(
