@@ -31218,3 +31218,55 @@ _PHRASES_EXTRA = {
 }
 for _locale, _phrases in _PHRASES_EXTRA.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+# Remaining dynamic templates for cooldown and quick-stat command output.
+_DYNAMIC_EXTRA = {
+"vi": {
+"❌ Unknown character `{character_name}`.": "❌ Không tìm thấy nhân vật `{character_name}`.",
+"❌ Usage: `a team equip <character> | <armament>` (e.g. `a team equip Firefly | Whereabouts Should Dreams Rest`).": "❌ Cách dùng: `a team equip <character> | <armament>` (ví dụ: `a team equip Firefly | Whereabouts Should Dreams Rest`).",
+"🎉 **Global Event:** `{name}` (`x{mult}`) — `{time}` left": "🎉 **Sự kiện toàn cầu:** `{name}` (`x{mult}`) — còn `{time}`", "🎉 **Global Event:** *None active*": "🎉 **Sự kiện toàn cầu:** *Không có sự kiện đang diễn ra*",
+"🏮 **Fissure Beacon:** ⏳ `{remaining}`": "🏮 **Đèn hiệu Khe Nứt:** ⏳ `{remaining}`", "🏮 **Fissure Beacon:** ✅ Ready": "🏮 **Đèn hiệu Khe Nứt:** ✅ Sẵn sàng",
+"⛏️ **Excavation / Dig:** ⏳ `{remaining}`": "⛏️ **Khai quật / Đào:** ⏳ `{remaining}`", "⛏️ **Excavation / Dig:** 🔄 In Progress": "⛏️ **Khai quật / Đào:** 🔄 Đang tiến hành", "⛏️ **Excavation / Dig:** ✅ Ready": "⛏️ **Khai quật / Đào:** ✅ Sẵn sàng",
+"🎁 **Daily Reward:** ⏳ `{remaining}`": "🎁 **Phần thưởng hằng ngày:** ⏳ `{remaining}`", "🎁 **Daily Reward:** ✅ Ready": "🎁 **Phần thưởng hằng ngày:** ✅ Sẵn sàng", "🗳️ **Vote Reward:** ⏳ `{remaining}`": "🗳️ **Phần thưởng bình chọn:** ⏳ `{remaining}`", "🗳️ **Vote Reward:** ✅ Ready": "🗳️ **Phần thưởng bình chọn:** ✅ Sẵn sàng", "🎒 **Consumables:** {items}": "🎒 **Vật phẩm tiêu hao:** {items}",
+"📌 **{display_name} Quick Stats** *(Tip: use `a p` for full profile)*\n• Title: `{title}` • Museum: **Lv.{museum_lv}** | Dig: **Lv.{dig_lv}**\n• Completed: **{completed}** | Team: **{team_count}/4** | Stones: 🪨{rough} / 💎{astral} / 🌟{primordial}\n• Shop Buffs/Passes Owned: **{owned}**": "📌 **Thống kê nhanh của {display_name}** *(Mẹo: dùng `a p` để xem hồ sơ đầy đủ)*\n• Danh hiệu: `{title}` • Bảo tàng: **Cấp {museum_lv}** | Đào: **Cấp {dig_lv}**\n• Hoàn thành: **{completed}** | Đội hình: **{team_count}/4** | Đá: 🪨{rough} / 💎{astral} / 🌟{primordial}\n• Hiệu ứng/Vé cửa hàng sở hữu: **{owned}**",
+},
+"ja": {
+"❌ Unknown character `{character_name}`.": "❌ キャラクター `{character_name}` が見つかりません。",
+"❌ Usage: `a team equip <character> | <armament>` (e.g. `a team equip Firefly | Whereabouts Should Dreams Rest`).": "❌ 使用方法：`a team equip <character> | <armament>`（例：`a team equip Firefly | Whereabouts Should Dreams Rest`）。",
+"🎉 **Global Event:** `{name}` (`x{mult}`) — `{time}` left": "🎉 **グローバルイベント：** `{name}`（`x{mult}`）— 残り `{time}`", "🎉 **Global Event:** *None active*": "🎉 **グローバルイベント：** *開催中のイベントなし*",
+"🏮 **Fissure Beacon:** ⏳ `{remaining}`": "🏮 **フィッシャービーコン：** ⏳ `{remaining}`", "🏮 **Fissure Beacon:** ✅ Ready": "🏮 **フィッシャービーコン：** ✅ 準備完了",
+"⛏️ **Excavation / Dig:** ⏳ `{remaining}`": "⛏️ **発掘：** ⏳ `{remaining}`", "⛏️ **Excavation / Dig:** 🔄 In Progress": "⛏️ **発掘：** 🔄 進行中", "⛏️ **Excavation / Dig:** ✅ Ready": "⛏️ **発掘：** ✅ 準備完了",
+"🎁 **Daily Reward:** ⏳ `{remaining}`": "🎁 **デイリー報酬：** ⏳ `{remaining}`", "🎁 **Daily Reward:** ✅ Ready": "🎁 **デイリー報酬：** ✅ 準備完了", "🗳️ **Vote Reward:** ⏳ `{remaining}`": "🗳️ **投票報酬：** ⏳ `{remaining}`", "🗳️ **Vote Reward:** ✅ Ready": "🗳️ **投票報酬：** ✅ 準備完了", "🎒 **Consumables:** {items}": "🎒 **消耗品：** {items}",
+"📌 **{display_name} Quick Stats** *(Tip: use `a p` for full profile)*\n• Title: `{title}` • Museum: **Lv.{museum_lv}** | Dig: **Lv.{dig_lv}**\n• Completed: **{completed}** | Team: **{team_count}/4** | Stones: 🪨{rough} / 💎{astral} / 🌟{primordial}\n• Shop Buffs/Passes Owned: **{owned}**": "📌 **{display_name} のクイック統計** *(ヒント：全プロフィールは `a p` を使用)*\n• 称号：`{title}` • ミュージアム：**Lv.{museum_lv}** | 発掘：**Lv.{dig_lv}**\n• 完了：**{completed}** | チーム：**{team_count}/4** | ストーン：🪨{rough} / 💎{astral} / 🌟{primordial}\n• 所持ショップバフ／パス：**{owned}**",
+},
+"zh-CN": {
+"❌ Unknown character `{character_name}`.": "❌ 未找到角色 `{character_name}`。",
+"❌ Usage: `a team equip <character> | <armament>` (e.g. `a team equip Firefly | Whereabouts Should Dreams Rest`).": "❌ 用法：`a team equip <character> | <armament>`（例如：`a team equip Firefly | Whereabouts Should Dreams Rest`）。",
+"🎉 **Global Event:** `{name}` (`x{mult}`) — `{time}` left": "🎉 **全球活动：** `{name}`（`x{mult}`）— 剩余 `{time}`", "🎉 **Global Event:** *None active*": "🎉 **全球活动：** *当前没有活动*",
+"🏮 **Fissure Beacon:** ⏳ `{remaining}`": "🏮 **裂隙信标：** ⏳ `{remaining}`", "🏮 **Fissure Beacon:** ✅ Ready": "🏮 **裂隙信标：** ✅ 就绪",
+"⛏️ **Excavation / Dig:** ⏳ `{remaining}`": "⛏️ **挖掘：** ⏳ `{remaining}`", "⛏️ **Excavation / Dig:** 🔄 In Progress": "⛏️ **挖掘：** 🔄 进行中", "⛏️ **Excavation / Dig:** ✅ Ready": "⛏️ **挖掘：** ✅ 就绪",
+"🎁 **Daily Reward:** ⏳ `{remaining}`": "🎁 **每日奖励：** ⏳ `{remaining}`", "🎁 **Daily Reward:** ✅ Ready": "🎁 **每日奖励：** ✅ 就绪", "🗳️ **Vote Reward:** ⏳ `{remaining}`": "🗳️ **投票奖励：** ⏳ `{remaining}`", "🗳️ **Vote Reward:** ✅ Ready": "🗳️ **投票奖励：** ✅ 就绪", "🎒 **Consumables:** {items}": "🎒 **消耗品：** {items}",
+"📌 **{display_name} Quick Stats** *(Tip: use `a p` for full profile)*\n• Title: `{title}` • Museum: **Lv.{museum_lv}** | Dig: **Lv.{dig_lv}**\n• Completed: **{completed}** | Team: **{team_count}/4** | Stones: 🪨{rough} / 💎{astral} / 🌟{primordial}\n• Shop Buffs/Passes Owned: **{owned}**": "📌 **{display_name} 的快速统计** *(提示：使用 `a p` 查看完整档案)*\n• 称号：`{title}` • 博物馆：**Lv.{museum_lv}** | 挖掘：**Lv.{dig_lv}**\n• 已完成：**{completed}** | 队伍：**{team_count}/4** | 晶石：🪨{rough} / 💎{astral} / 🌟{primordial}\n• 已拥有商店增益/通行证：**{owned}**",
+},
+"hi": {
+"❌ Unknown character `{character_name}`.": "❌ पात्र `{character_name}` नहीं मिला।",
+"❌ Usage: `a team equip <character> | <armament>` (e.g. `a team equip Firefly | Whereabouts Should Dreams Rest`).": "❌ उपयोग: `a team equip <character> | <armament>` (उदाहरण: `a team equip Firefly | Whereabouts Should Dreams Rest`)।",
+"🎉 **Global Event:** `{name}` (`x{mult}`) — `{time}` left": "🎉 **वैश्विक इवेंट:** `{name}` (`x{mult}`) — `{time}` शेष", "🎉 **Global Event:** *None active*": "🎉 **वैश्विक इवेंट:** *कोई सक्रिय इवेंट नहीं*",
+"🏮 **Fissure Beacon:** ⏳ `{remaining}`": "🏮 **फिशर बीकन:** ⏳ `{remaining}`", "🏮 **Fissure Beacon:** ✅ Ready": "🏮 **फिशर बीकन:** ✅ तैयार",
+"⛏️ **Excavation / Dig:** ⏳ `{remaining}`": "⛏️ **खुदाई:** ⏳ `{remaining}`", "⛏️ **Excavation / Dig:** 🔄 In Progress": "⛏️ **खुदाई:** 🔄 जारी है", "⛏️ **Excavation / Dig:** ✅ Ready": "⛏️ **खुदाई:** ✅ तैयार",
+"🎁 **Daily Reward:** ⏳ `{remaining}`": "🎁 **दैनिक पुरस्कार:** ⏳ `{remaining}`", "🎁 **Daily Reward:** ✅ Ready": "🎁 **दैनिक पुरस्कार:** ✅ तैयार", "🗳️ **Vote Reward:** ⏳ `{remaining}`": "🗳️ **वोट पुरस्कार:** ⏳ `{remaining}`", "🗳️ **Vote Reward:** ✅ Ready": "🗳️ **वोट पुरस्कार:** ✅ तैयार", "🎒 **Consumables:** {items}": "🎒 **उपभोग्य वस्तुएँ:** {items}",
+"📌 **{display_name} Quick Stats** *(Tip: use `a p` for full profile)*\n• Title: `{title}` • Museum: **Lv.{museum_lv}** | Dig: **Lv.{dig_lv}**\n• Completed: **{completed}** | Team: **{team_count}/4** | Stones: 🪨{rough} / 💎{astral} / 🌟{primordial}\n• Shop Buffs/Passes Owned: **{owned}**": "📌 **{display_name} के त्वरित आँकड़े** *(सुझाव: पूरी प्रोफ़ाइल के लिए `a p` चलाएँ)*\n• उपाधि: `{title}` • संग्रहालय: **Lv.{museum_lv}** | खुदाई: **Lv.{dig_lv}**\n• पूर्ण: **{completed}** | टीम: **{team_count}/4** | पत्थर: 🪨{rough} / 💎{astral} / 🌟{primordial}\n• स्वामित्व वाले दुकान बफ/पास: **{owned}**",
+},
+"ko": {
+"❌ Unknown character `{character_name}`.": "❌ 캐릭터 `{character_name}`을(를) 찾을 수 없습니다.",
+"❌ Usage: `a team equip <character> | <armament>` (e.g. `a team equip Firefly | Whereabouts Should Dreams Rest`).": "❌ 사용법: `a team equip <character> | <armament>` (예: `a team equip Firefly | Whereabouts Should Dreams Rest`).",
+"🎉 **Global Event:** `{name}` (`x{mult}`) — `{time}` left": "🎉 **글로벌 이벤트:** `{name}` (`x{mult}`) — 남은 시간 `{time}`", "🎉 **Global Event:** *None active*": "🎉 **글로벌 이벤트:** *진행 중인 이벤트 없음*",
+"🏮 **Fissure Beacon:** ⏳ `{remaining}`": "🏮 **균열 신호기:** ⏳ `{remaining}`", "🏮 **Fissure Beacon:** ✅ Ready": "🏮 **균열 신호기:** ✅ 준비 완료",
+"⛏️ **Excavation / Dig:** ⏳ `{remaining}`": "⛏️ **발굴:** ⏳ `{remaining}`", "⛏️ **Excavation / Dig:** 🔄 In Progress": "⛏️ **발굴:** 🔄 진행 중", "⛏️ **Excavation / Dig:** ✅ Ready": "⛏️ **발굴:** ✅ 준비 완료",
+"🎁 **Daily Reward:** ⏳ `{remaining}`": "🎁 **일일 보상:** ⏳ `{remaining}`", "🎁 **Daily Reward:** ✅ Ready": "🎁 **일일 보상:** ✅ 준비 완료", "🗳️ **Vote Reward:** ⏳ `{remaining}`": "🗳️ **투표 보상:** ⏳ `{remaining}`", "🗳️ **Vote Reward:** ✅ Ready": "🗳️ **투표 보상:** ✅ 준비 완료", "🎒 **Consumables:** {items}": "🎒 **소모품:** {items}",
+"📌 **{display_name} Quick Stats** *(Tip: use `a p` for full profile)*\n• Title: `{title}` • Museum: **Lv.{museum_lv}** | Dig: **Lv.{dig_lv}**\n• Completed: **{completed}** | Team: **{team_count}/4** | Stones: 🪨{rough} / 💎{astral} / 🌟{primordial}\n• Shop Buffs/Passes Owned: **{owned}**": "📌 **{display_name} 빠른 통계** *(팁: 전체 프로필은 `a p` 사용)*\n• 칭호: `{title}` • 박물관: **Lv.{museum_lv}** | 발굴: **Lv.{dig_lv}**\n• 완료: **{completed}** | 팀: **{team_count}/4** | 스톤: 🪨{rough} / 💎{astral} / 🌟{primordial}\n• 보유 상점 버프/패스: **{owned}**",
+},
+}
+for _locale, _phrases in _DYNAMIC_EXTRA.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
