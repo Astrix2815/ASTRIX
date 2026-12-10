@@ -1,4 +1,6 @@
 import unittest
+import json
+from pathlib import Path
 from unittest.mock import patch
 
 from museum import i18n
@@ -53,6 +55,20 @@ class FakeView:
 
 
 class LocalizationTests(unittest.TestCase):
+    def test_all_weapon_catalog_descriptions_exist_in_all_locales(self):
+        source = json.loads(
+            (Path(__file__).resolve().parents[1] / "museum" / "data" / "weapon_descriptions.json")
+            .read_text(encoding="utf-8")
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            pack = i18n._load_catalog_localization_pack(locale)
+            for game, records in source.get("games", {}).items():
+                for weapon in records.values():
+                    description = str(weapon.get("description") or "").strip()
+                    if description:
+                        with self.subTest(locale=locale, game=game, weapon=weapon.get("name")):
+                            self.assertTrue(pack.get(description), "Missing translated weapon description")
+
     def test_catalog_description_uses_prebuilt_pack_without_network(self):
         source = "A wandering swordswoman"
         source_key = i18n._catalog_source_key(source)
