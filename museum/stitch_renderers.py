@@ -48,6 +48,33 @@ def _text_center(draw, cx, y, value, size, color=None, bold=False, mono=False):
           value, size, color, bold, mono)
 
 
+def _display_font(value, size: int, bold: bool = False):
+    """Use a CJK-capable font for server nicknames containing non-ASCII glyphs."""
+    if any(ord(char) > 127 for char in str(value or "")):
+        candidates = (
+            "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc" if bold else
+            "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+            "/usr/share/fonts/truetype/noto/NotoSansCJK-Bold.ttc" if bold else
+            "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
+        )
+        for path in candidates:
+            if os.path.isfile(path):
+                try:
+                    return ImageFont.truetype(path, size)
+                except Exception:
+                    continue
+    return _font(size, bold)
+
+
+def _text_center_font(draw, cx, y, value, font, color=None):
+    shown = _fit_text(draw, value, font, 1040, 200)
+    x = int(cx - draw.textlength(shown, font=font) / 2)
+    draw.text((x, y), shown, font=font, fill=color or ui.ON_SURFACE)
+    if _TEXT_LOG is not None and shown:
+        _TEXT_LOG.append((draw.textbbox((x, y), shown, font=font),
+                          getattr(font, "size", NAME_TEXT_PX), shown))
+
+
 def _text_right(draw, right, y, value, size, color=None, bold=False, mono=False):
     font = _font(size, bold, mono)
     _text(draw, (int(right - draw.textlength(str(value), font=font)), y),
@@ -148,7 +175,7 @@ def _chip_row(draw, chips, width: int, y: int, size: int = 14, height: int = 30,
 def _title_strip(draw, width: int, y: int, title: str, size: int = 34,
                  max_width: int | None = None):
     """Centered title with gold rules and diamonds on each side."""
-    font = _font(size, True)
+    font = _display_font(title, size, True)
     shown = _fit_text(draw, title, font, max_width or width - 300, 80)
     tw = draw.textlength(shown, font=font)
     left, right = int((width - tw) / 2), int((width + tw) / 2)
@@ -158,7 +185,9 @@ def _title_strip(draw, width: int, y: int, title: str, size: int = 34,
         draw.line((right + 26, mid, width - 60, mid), fill=(*ui.PRIMARY, 140), width=1)
         ui.diamond(draw, (left - 18, mid), 5, fill=ui.PRIMARY)
         ui.diamond(draw, (right + 18, mid), 5, fill=ui.PRIMARY)
-    _text(draw, (left, y), shown, size, ui.ON_SURFACE, True)
+    draw.text((left, y), shown, font=font, fill=ui.ON_SURFACE)
+    if _TEXT_LOG is not None and shown:
+        _TEXT_LOG.append((draw.textbbox((left, y), shown, font=font), size, shown))
 
 
 def _base(width: int, height: int, eyebrow: str, title: str, subtitle: str,
@@ -746,8 +775,9 @@ def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, ac
         side = (38, CONTENT_TOP, 380, height-36)
         _panel(draw, side, "CURATOR", ui.SECONDARY)
         _circle_avatar(image, draw, avatar_bytes, (209, CONTENT_TOP + 180), 110)
-        _text_center(draw, 209, CONTENT_TOP + 318,
-                     _fit_text(draw, name, _font(22, True), 300), 22, ui.ON_SURFACE, True)
+        name_font = _display_font(name, 22, True)
+        shown_name = _fit_text(draw, name, name_font, 300)
+        _text_center_font(draw, 209, CONTENT_TOP + 318, shown_name, name_font, ui.ON_SURFACE)
         _draw_lines(draw, 58, CONTENT_TOP + 356,
                     _wrap(draw, title.upper(), _font(14, True, True), 300, 2), 14, ui.MYTHIC, True, True)
         progress_bar(58, height - 100, 302)
