@@ -33182,3 +33182,95 @@ _HELP_COMMAND_COPY = {
 }
 for _locale, _entries in _HELP_COMMAND_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Interactive Hub destinations and Help Center category page headings.
+_HUB_AND_HELP_COPY = {
+    "vi": {
+        "Curator Profile": "Hồ sơ Giám tuyển",
+        "Multiverse Index": "Chỉ mục Đa vũ trụ",
+        "My Collection": "Bộ sưu tập của tôi",
+        "Summon": "Triệu hồi",
+        "Your collection, stats and showcase": "Bộ sưu tập, thống kê và vật phẩm trưng bày của bạn",
+        "Browse characters, armaments and relics": "Duyệt nhân vật, vũ khí và di vật",
+        "Owned entries and missing discoveries": "Mục đã sở hữu và khám phá còn thiếu",
+        "View rates, pity and summon options": "Xem tỷ lệ, bảo hiểm và tùy chọn triệu hồi",
+        "Museum Guide • 01 / Start & Daily": "Hướng dẫn Museum • 01 / Bắt đầu và hằng ngày",
+        "Museum Guide • 02 / Collection": "Hướng dẫn Museum • 02 / Bộ sưu tập",
+        "Museum Guide • 03 / Expeditions": "Hướng dẫn Museum • 03 / Thám hiểm",
+        "Museum Guide • 04 / Museum & Economy": "Hướng dẫn Museum • 04 / Museum và Kinh tế",
+        "Museum Guide • 05 / Team & Armaments": "Hướng dẫn Museum • 05 / Đội hình và Vũ khí",
+        "Museum Guide • 06 / Events & Community": "Hướng dẫn Museum • 06 / Sự kiện và Cộng đồng",
+        "Museum Guide • 07 / Interactive & Accessibility": "Hướng dẫn Museum • 07 / Tương tác và Hỗ trợ tiếp cận"
+    },
+    "ja": {
+        "Curator Profile": "キュレータープロフィール",
+        "Multiverse Index": "マルチバース索引",
+        "My Collection": "マイコレクション",
+        "Summon": "召喚",
+        "Your collection, stats and showcase": "コレクション・統計・ショーケース",
+        "Browse characters, armaments and relics": "キャラクター・装備・遺物を閲覧",
+        "Owned entries and missing discoveries": "所持済み項目と未発見項目",
+        "View rates, pity and summon options": "確率・天井・召喚オプションを確認",
+        "Museum Guide • 01 / Start & Daily": "Museumガイド • 01 / 開始とデイリー",
+        "Museum Guide • 02 / Collection": "Museumガイド • 02 / コレクション",
+        "Museum Guide • 03 / Expeditions": "Museumガイド • 03 / 遠征",
+        "Museum Guide • 04 / Museum & Economy": "Museumガイド • 04 / Museumと経済",
+        "Museum Guide • 05 / Team & Armaments": "Museumガイド • 05 / チームと装備",
+        "Museum Guide • 06 / Events & Community": "Museumガイド • 06 / イベントとコミュニティ",
+        "Museum Guide • 07 / Interactive & Accessibility": "Museumガイド • 07 / インタラクティブとアクセシビリティ"
+    },
+    "zh-CN": {
+        "Curator Profile": "馆长档案",
+        "Multiverse Index": "多元宇宙索引",
+        "My Collection": "我的收藏",
+        "Summon": "召唤",
+        "Your collection, stats and showcase": "你的收藏、统计数据与展示内容",
+        "Browse characters, armaments and relics": "浏览角色、武装与遗物",
+        "Owned entries and missing discoveries": "已拥有条目与尚未发现的内容",
+        "View rates, pity and summon options": "查看概率、保底与召唤选项",
+        "Museum Guide • 01 / Start & Daily": "博物馆指南 • 01 / 开始与每日",
+        "Museum Guide • 02 / Collection": "博物馆指南 • 02 / 收藏",
+        "Museum Guide • 03 / Expeditions": "博物馆指南 • 03 / 远征",
+        "Museum Guide • 04 / Museum & Economy": "博物馆指南 • 04 / 博物馆与经济",
+        "Museum Guide • 05 / Team & Armaments": "博物馆指南 • 05 / 队伍与武装",
+        "Museum Guide • 06 / Events & Community": "博物馆指南 • 06 / 活动与社区",
+        "Museum Guide • 07 / Interactive & Accessibility": "博物馆指南 • 07 / 交互与无障碍"
+    },
+    "hi": {
+        "Curator Profile": "क्यूरेटर प्रोफ़ाइल",
+        "Multiverse Index": "मल्टीवर्स सूची",
+        "My Collection": "मेरा संग्रह",
+        "Summon": "समन",
+        "Your collection, stats and showcase": "आपका संग्रह, आँकड़े और शोकेस",
+        "Browse characters, armaments and relics": "पात्र, हथियार और अवशेष देखें",
+        "Owned entries and missing discoveries": "स्वामित्व वाली और अनुपलब्ध प्रविष्टियाँ",
+        "View rates, pity and summon options": "दरें, पिटी और समन विकल्प देखें",
+        "Museum Guide • 01 / Start & Daily": "Museum गाइड • 01 / शुरुआत और दैनिक",
+        "Museum Guide • 02 / Collection": "Museum गाइड • 02 / संग्रह",
+        "Museum Guide • 03 / Expeditions": "Museum गाइड • 03 / अभियान",
+        "Museum Guide • 04 / Museum & Economy": "Museum गाइड • 04 / Museum और अर्थव्यवस्था",
+        "Museum Guide • 05 / Team & Armaments": "Museum गाइड • 05 / टीम और हथियार",
+        "Museum Guide • 06 / Events & Community": "Museum गाइड • 06 / इवेंट और समुदाय",
+        "Museum Guide • 07 / Interactive & Accessibility": "Museum गाइड • 07 / इंटरैक्टिव और सुलभता"
+    },
+    "ko": {
+        "Curator Profile": "큐레이터 프로필",
+        "Multiverse Index": "멀티버스 인덱스",
+        "My Collection": "내 컬렉션",
+        "Summon": "소환",
+        "Your collection, stats and showcase": "내 컬렉션, 통계 및 쇼케이스",
+        "Browse characters, armaments and relics": "캐릭터, 장비 및 유물 둘러보기",
+        "Owned entries and missing discoveries": "보유 항목 및 미발견 항목",
+        "View rates, pity and summon options": "확률, 천장 및 소환 옵션 보기",
+        "Museum Guide • 01 / Start & Daily": "Museum 가이드 • 01 / 시작 및 일일",
+        "Museum Guide • 02 / Collection": "Museum 가이드 • 02 / 컬렉션",
+        "Museum Guide • 03 / Expeditions": "Museum 가이드 • 03 / 탐험",
+        "Museum Guide • 04 / Museum & Economy": "Museum 가이드 • 04 / Museum 및 경제",
+        "Museum Guide • 05 / Team & Armaments": "Museum 가이드 • 05 / 팀 및 장비",
+        "Museum Guide • 06 / Events & Community": "Museum 가이드 • 06 / 이벤트 및 커뮤니티",
+        "Museum Guide • 07 / Interactive & Accessibility": "Museum 가이드 • 07 / 인터랙티브 및 접근성"
+    }
+}
+for _locale, _entries in _HUB_AND_HELP_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_entries)
