@@ -1113,6 +1113,8 @@ class HelpMenuView(discord.ui.View):
           item.disabled = self.mode == "suggestions"
         elif item.custom_id == "astrix_help_feedback":
           item.disabled = self.mode != "suggestions"
+        elif item.custom_id.startswith("astrix_help_museum_"):
+          item.disabled = self.mode == item.custom_id.removeprefix("astrix_help_")
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
     if str(interaction.user.id) != self.uid:
@@ -1170,102 +1172,64 @@ class HelpMenuView(discord.ui.View):
     if self.mode == "museum":
       embed = discord.Embed(
           title="🏛️ Multiverse Museum | How to Play",
-          description=(
-              "Your collection is the heart of ASTRIX. Start as a Curator, explore the archive, "
-              "send expeditions, restore entries and build a team.\n\n"
-              "**Recommended loop**\n"
-              "`a start` → `a daily` → `a dig` → `a claim` → "
-              "`a unlock` → `a museum` → improve your team."
-          ),
+          description="Chọn một mục bên dưới để xem lệnh cần thiết. Mỗi trang chỉ hiển thị cú pháp ngắn gọn.",
           color=discord.Color.from_rgb(155, 123, 255),
       )
-      embed.add_field(
-          name="01  /  Start & Daily Progress",
-          value=(
-              "`a start` — Create your Curator profile and claim the starter gift\n"
-              "`a daily` — Claim daily Coins and maintain your streak\n"
-              "`a q` / `a q claim` — Complete and claim daily quests\n"
-              "`a profile` — View your level, resources and collection stats\n"
-              "`a stats` — Quick summary of your Museum, Geodes, team and Passes"
-          ),
-          inline=False,
+      embed.add_field(name="Bắt đầu nhanh", value="`a start` → `a daily` → `a dig` → `a claim` → `a unlock`\\n`a index` — Mở danh mục tra cứu", inline=False)
+      embed.set_footer(text="ASTRIX • Chọn danh mục bằng các nút bên dưới")
+      return embed
+
+    museum_pages = {
+        "museum_start": ("01 / Start & Daily", [
+            "`a start` — Tạo hồ sơ Curator", "`a daily` — Nhận thưởng ngày",
+            "`a q` — Xem nhiệm vụ ngày", "`a q claim` — Nhận thưởng nhiệm vụ",
+            "`a profile` — Hồ sơ và tiến trình", "`a stats` — Tóm tắt tài khoản",
+        ]),
+        "museum_collection": ("02 / Collection", [
+            "`a index [tên]` — Tra cứu dữ liệu", "`a unlock` — Bộ sưu tập",
+            "`a inv` — Vật phẩm sở hữu", "`a progress` — Tiến độ phục chế",
+            "`a ach` — Thành tựu", "`a title [tên]` — Trang bị danh hiệu",
+        ]),
+        "museum_expedition": ("03 / Expeditions", [
+            "`a dig` — Bắt đầu khai quật", "`a claim` — Nhận kết quả",
+            "`a q` — Theo dõi nhiệm vụ khai quật",
+        ]),
+        "museum_economy": ("04 / Museum & Economy", [
+            "`a museum` — Quản lý bảo tàng", "`a shop` — Mua và bật/tắt Pass",
+            "`a bal` — Xem số dư", "`a pull [1/10/50] [coins/shards]` — Triệu hồi",
+            "`a geode` — Xem Geode", "`a geode <rough|astral|primordial>` — Mua Geode",
+            "`a crack <type> [1/5]` — Mở Geode",
+        ]),
+        "museum_team": ("05 / Team & Armaments", [
+            "`a team` — Xem đội hình", "`a team set <slot> <character>` — Chọn nhân vật",
+            "`a team equip <character> | <armament>` — Trang bị",
+            "`a team unequip <character>` — Tháo trang bị", "`a team clear` — Xóa đội hình",
+            "`a equipweapon <character> | <armament>` — Trang bị Armament",
+            "`a unequipweapon <character>` — Tháo Armament",
+            "`a loadout` — Xem trang bị", "`a build [character]` — Build Archive",
+            "`a weapon <character>` — Weapon Archive",
+            "`a synergy <character>` / `a recommend` — Gợi ý phối hợp",
+        ]),
+        "museum_events": ("06 / Events & Community", [
+            "`a event` — Sự kiện", "`a top` — Bảng xếp hạng",
+            "`a cooldowns` — Bộ đếm và thời gian hồi", "`a vote` — Thưởng vote",
+            "`a alias list` — Xem shortcut", "`a alias set/del` — Quản lý shortcut (Manage Server)",
+        ]),
+        "museum_controls": ("07 / Interactive & Accessibility", [
+            "`a menu` — Mở Interactive Hub", "`a accessibility` — Xem trạng thái",
+            "`a accessibility on` — Bật Text-first", "`a accessibility off` — Tắt Text-first",
+            "`a a11y` — Alias của accessibility",
+        ]),
+    }
+    if self.mode in museum_pages:
+      page_title, lines = museum_pages[self.mode]
+      embed = discord.Embed(
+          title=f"🏛️ Museum Guide • {page_title}",
+          description="Chỉ hiển thị lệnh chính. Bấm danh mục khác để chuyển trang.",
+          color=discord.Color.from_rgb(155, 123, 255),
       )
-      embed.add_field(
-          name="02  /  Explore the Collection",
-          value=(
-              "`a index` — Search and explore the Multiverse Codex\n"
-              "`a unlock` / `a inv` — Browse owned entries and fragments\n"
-              "`a progress` — Track unlocked, missing and restored entries\n"
-              "`a ach` — View achievements and unlocked Titles\n"
-              "`a title [name]` — Equip an unlocked Title (omit name to cycle)"
-          ),
-          inline=False,
-      )
-      embed.add_field(
-          name="03  /  Expeditions & Restoration",
-          value=(
-              "`a dig` — Send your crew on an expedition\n"
-              "`a claim` — Collect completed expedition rewards\n"
-              "Use fragments and restoration progress to expand your collection. "
-              "Check **Unlock** and **Progress** to see what you own and what remains."
-          ),
-          inline=False,
-      )
-      embed.add_field(
-          name="04  /  Museum & Economy",
-          value=(
-              "`a museum` — Curate exhibits and upgrade your Museum\n"
-              "`a shop` — Purchase automation passes and toggle each pass ON/OFF\n"
-              "`a bal` — Check Coins, Astral Shards and Geodes\n"
-              "`a pull` — Summon entries with Coins or Astral Shards\n"
-              "`a geode` — View Geode Stones; `a geode <rough|astral|primordial>` to buy\n"
-              "`a crack <type> [1|5]` — Appraise Geodes"
-          ),
-          inline=False,
-      )
-      embed.add_field(
-          name="05  /  Team, Armaments & Resonance",
-          value=(
-              "`a team` — View your four-member team and Auto Equip Best\n"
-              "`a team set <slot> <character>` — Assign an unlocked character\n"
-              "`a team equip <character> | <armament>` — Equip an owned Armament\n"
-              "`a team unequip <character>` — Remove an equipped Armament\n"
-              "`a team clear` — Clear your active team and equipped Armaments\n"
-              "`a equipweapon <character> | <armament>` — Equip an owned, compatible Armament\n"
-              "`a unequipweapon <character>` — Remove that character's Armament\n"
-              "`a loadout` — View equipped Armaments and Signature Bonds\n"
-              "`a build [character]` — Browse the searchable Build Archive or open a four-part character dossier\n"
-              "`a weapon <character>` — Compare Signature and compatible alternative Armaments\n"
-              "`a synergy <character>` — Explore team synergy and Astral Bonds\n"
-              "`a recommend` — Match owned Armaments to your restored characters"
-          ),
-          inline=False,
-      )
-      embed.add_field(
-          name="06  /  Events & Community",
-          value=(
-              "`a event` — Check active Museum events\n"
-              "`a top` — View Curator leaderboards\n"
-              "`a cooldowns` — View active events, timers and consumables\n"
-              "`a vote` — Open voting and check vote rewards\n"
-              "`a alias list` — View server command shortcuts\n"
-              "`a alias set <command> <shortcut>` / `a alias del <shortcut>` — Manage shortcuts (Manage Server permission)\n"
-              "Need a new feature or found a problem? Open **Suggestions** in this Help Center."
-          ),
-          inline=False,
-      )
-      embed.add_field(
-          name="07  /  Interactive Control Center",
-          value=(
-              "`a menu` — Open the live navigation hub for Profile, Index, "
-              "Collection, Summon, Museum, Shop, Team and Achievements. "
-              "You can also press **Open Interactive Hub** below.\n"
-              "`a accessibility` — View the text-first overview and current mode\n"
-              "`a accessibility on|off` — Enable readable text-first screens or return to visual mode (alias: `a a11y`)."
-          ),
-          inline=False,
-      )
-      embed.set_footer(text="ASTRIX • Explore → Excavate → Restore → Curate → Strengthen")
+      embed.add_field(name="Commands", value="\n".join(lines), inline=False)
+      embed.set_footer(text="ASTRIX • Museum Guide")
       return embed
 
     if self.mode == "suggestions":
@@ -1299,29 +1263,15 @@ class HelpMenuView(discord.ui.View):
     embed = discord.Embed(
         title="✦ ASTRIX | Help Center",
         description=(
-            "Welcome to the **Multiverse Museum**. Choose a guide below to get started, "
-            "learn the collection loop or send feedback.\n\n"
-            "**New Curator?** Start with `a start`, then claim your daily reward with `a daily`. "
-            "Press **Open Interactive Hub** to launch the live Profile, Index, Collection, "
-            "Summon, Museum, Shop, Team and Achievements panels."
+            "Choose a section below. The Museum Guide is split into short, clickable command categories.\n\n"
+            "**New Curator:** `a start` → `a daily` → `a dig` → `a claim`. "
+            "Use **Open Interactive Hub** for the live game panels."
         ),
         color=discord.Color.from_rgb(155, 123, 255),
     )
-    embed.add_field(
-        name="01  /  ✦ Build & Weapon Archive",
-        value="Use `a build` to browse character dossiers, `a build <character>` for the four-part guide, or `a weapon <character>` to compare Signature and compatible Armaments. The five game-specific image archives remain available in this section too.",
-        inline=False,
-    )
-    embed.add_field(
-        name="02  /  🏛️ Multiverse Museum Guide",
-        value="Everything about gameplay: daily progression, expeditions, restoration, collection, exhibits, economy, teams, Armaments and Resonance.",
-        inline=False,
-    )
-    embed.add_field(
-        name="03  /  💡 Suggestions & Feedback",
-        value="Send feature requests, balance ideas, bug reports and interface improvements directly for review.",
-        inline=False,
-    )
+    embed.add_field(name="⚔️ Build & Weapon Archive", value="Character dossiers, weapon comparisons and five game image archives.", inline=True)
+    embed.add_field(name="🏛️ Museum Guide", value="Seven short command categories. Open it, then choose a button.", inline=True)
+    embed.add_field(name="💡 Suggestions", value="Feature ideas, balance feedback and bug reports.", inline=True)
     embed.set_footer(text="ASTRIX • Choose a section with the buttons below")
     return embed
 
@@ -1338,6 +1288,62 @@ class HelpMenuView(discord.ui.View):
     if not await self._check_owner(interaction):
       return
     self.mode = "museum"
+    self._sync_controls()
+    await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+  @discord.ui.button(label="Start", emoji="🌱", style=discord.ButtonStyle.secondary, row=2, custom_id="astrix_help_museum_start")
+  async def btn_museum_start(self, interaction: discord.Interaction, button: discord.ui.Button):
+    if not await self._check_owner(interaction):
+      return
+    self.mode = "museum_start"
+    self._sync_controls()
+    await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+  @discord.ui.button(label="Collection", emoji="📚", style=discord.ButtonStyle.secondary, row=2, custom_id="astrix_help_museum_collection")
+  async def btn_museum_collection(self, interaction: discord.Interaction, button: discord.ui.Button):
+    if not await self._check_owner(interaction):
+      return
+    self.mode = "museum_collection"
+    self._sync_controls()
+    await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+  @discord.ui.button(label="Expeditions", emoji="⛏️", style=discord.ButtonStyle.secondary, row=2, custom_id="astrix_help_museum_expedition")
+  async def btn_museum_expedition(self, interaction: discord.Interaction, button: discord.ui.Button):
+    if not await self._check_owner(interaction):
+      return
+    self.mode = "museum_expedition"
+    self._sync_controls()
+    await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+  @discord.ui.button(label="Economy", emoji="💎", style=discord.ButtonStyle.secondary, row=2, custom_id="astrix_help_museum_economy")
+  async def btn_museum_economy(self, interaction: discord.Interaction, button: discord.ui.Button):
+    if not await self._check_owner(interaction):
+      return
+    self.mode = "museum_economy"
+    self._sync_controls()
+    await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+  @discord.ui.button(label="Team", emoji="⚔️", style=discord.ButtonStyle.secondary, row=2, custom_id="astrix_help_museum_team")
+  async def btn_museum_team(self, interaction: discord.Interaction, button: discord.ui.Button):
+    if not await self._check_owner(interaction):
+      return
+    self.mode = "museum_team"
+    self._sync_controls()
+    await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+  @discord.ui.button(label="Events", emoji="🎉", style=discord.ButtonStyle.secondary, row=3, custom_id="astrix_help_museum_events")
+  async def btn_museum_events(self, interaction: discord.Interaction, button: discord.ui.Button):
+    if not await self._check_owner(interaction):
+      return
+    self.mode = "museum_events"
+    self._sync_controls()
+    await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+  @discord.ui.button(label="Controls", emoji="🎛️", style=discord.ButtonStyle.secondary, row=3, custom_id="astrix_help_museum_controls")
+  async def btn_museum_controls(self, interaction: discord.Interaction, button: discord.ui.Button):
+    if not await self._check_owner(interaction):
+      return
+    self.mode = "museum_controls"
     self._sync_controls()
     await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
