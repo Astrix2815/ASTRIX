@@ -2,6 +2,7 @@ import os
 import tempfile
 import unittest
 from unittest.mock import patch
+from PIL import Image
 
 from museum import catalog
 
@@ -32,8 +33,8 @@ class CatalogArtworkIsolationTests(unittest.TestCase):
       os.makedirs(character_root)
       root_build = os.path.join(game_root, "ember.png")
       character_art = os.path.join(character_root, "ember.png")
-      open(root_build, "wb").close()
-      open(character_art, "wb").close()
+      Image.new("RGB", (1200, 675)).save(root_build)
+      Image.new("RGB", (600, 900)).save(character_art)
       with patch.object(catalog, "_image_search_roots", return_value=[(game_root, "AE")]):
         with patch.object(catalog, "_images_dir_signature", return_value=("test",)):
           with patch.object(catalog, "_IMG_INDEX_CACHE", None):
