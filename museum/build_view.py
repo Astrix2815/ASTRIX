@@ -12,6 +12,7 @@ from museum.astral_resonance import CHARACTER_DIRECTORY
 from museum.catalog import find_local_character_art
 from museum.resonance import get_recommendations
 from museum.i18n import normalize_language, ui_text, localize_modal, localize_view
+from museum.build_i18n import build_text
 
 
 def _norm_asset_name(value: str) -> str:
@@ -112,7 +113,7 @@ class BuildGuideView(discord.ui.View):
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if str(interaction.user.id) != self.owner_id:
             await interaction.response.send_message(
-                "This archive belongs to another curator. Open your own with a build command.",
+                build_text(self.language, "This archive belongs to another curator. Open your own with a build command."),
                 ephemeral=True,
             )
             return False
@@ -134,18 +135,19 @@ class BuildGuideView(discord.ui.View):
         payload = stitch_renderers.to_png_bytes(image)
         filename = "astrix_weapon_archive.png" if self.archive_mode == "weapon" else f"astrix_build_{self.TABS[self.tab]}.png"
         file = discord.File(io.BytesIO(payload), filename=filename)
-        title = f"ASTRIX {'Weapon' if self.archive_mode == 'weapon' else 'Build'} Archive · {self.data.get('name','Character')}"
+        archive_title = build_text(self.language, 'Weapon Archive' if self.archive_mode == 'weapon' else 'Build Archive')
+        title = f"ASTRIX {archive_title} · {self.data.get('name','Character')}"
         embed = discord.Embed(
             title=title,
             description=(
-                "ASTRIX-native compatibility and design research. Scores are not source-game DPS simulations."
+                build_text(self.language, "ASTRIX-native compatibility and design research. Scores are not source-game DPS simulations.")
                 if self.archive_mode == "weapon" else
-                f"{self.data.get('game_name') or self.data.get('game') or 'Unknown game'} · {self.data.get('role') or 'Role pending'} · Page {self.tab+1}/4"
+                f"{self.data.get('game_name') or self.data.get('game') or 'Unknown game'} · {self.data.get('role') or 'Role pending'} · {build_text(self.language, 'Page')} {self.tab+1}/4"
             ),
             color=discord.Colour.from_rgb(155, 123, 255),
         )
         embed.set_image(url=f"attachment://{filename}")
-        embed.set_footer(text="ASTRIX MULTIVERSE MUSEUM  •  Stitch artwork + interactive Discord controls")
+        embed.set_footer(text=build_text(self.language, "ASTRIX MULTIVERSE MUSEUM  •  Stitch artwork + interactive Discord controls"))
         return embed, file
 
     async def _refresh(self, interaction: discord.Interaction):
@@ -228,7 +230,7 @@ class _BuildSearchModal(discord.ui.Modal, title="Search Characters"):
     async def on_submit(self, interaction: discord.Interaction):
         if str(interaction.user.id) != self.picker.owner_id:
             return await interaction.response.send_message(
-                "This character picker belongs to another curator.", ephemeral=True
+                build_text(self.picker.language, "This character picker belongs to another curator."), ephemeral=True
             )
         await interaction.response.defer()
         self.picker.search_query = str(self.query.value or "").strip()
@@ -269,7 +271,7 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if str(interaction.user.id) != self.owner_id:
             await interaction.response.send_message(
-                "This Build character picker belongs to another curator. Run `a build` to open your own.",
+                build_text(self.language, "This Build character picker belongs to another curator. Run `a build` to open your own."),
                 ephemeral=True,
             )
             return False
@@ -305,31 +307,30 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
         lines = []
         for index, (_, profile) in enumerate(chunk[:12], start=start + 1):
             game = str(profile.get("game") or "").upper()
-            status = "CURATED" if profile.get("status") == "astrix_curated" else (
-                "WEAPON VERIFIED" if profile.get("weapon_class") else "RESEARCH PENDING"
-            )
+            status = build_text(self.language, "Curated" if profile.get("status") == "astrix_curated" else (
+                "Weapon verified" if profile.get("weapon_class") else "Research pending"
+            ))
             lines.append(f"`{index:03}`  **{profile.get('name')}**  ·  `{game}`  ·  {status}")
         if len(chunk) > 12:
-            lines.append(f"*+ {len(chunk) - 12} more entries are available in the character selector.*")
+            lines.append(f"*+ {len(chunk) - 12} {build_text(self.language, 'more entries are available in the character selector.')}*")
         if not lines:
-            lines = ["*No records match this search. Change the game filter or clear the query.*"]
-        game_label = self.GAME_LABELS.get(self.game_filter, self.game_filter)
-        query_line = f"  ·  **SEARCH:** `{self.search_query[:60]}`" if self.search_query else ""
+            lines = [f"*{build_text(self.language, 'No records match this search. Change the game filter or clear the query.')}*"]
+        game_label = build_text(self.language, self.GAME_LABELS.get(self.game_filter, self.game_filter))
+        query_line = f"  ·  **{build_text(self.language, 'SEARCH')}:** `{self.search_query[:60]}`" if self.search_query else ""
         summary = (
             f"# ✦ ASTRIX // BUILD ARCHIVE\n"
-            f"## Character Selection\n"
+            f"## {build_text(self.language, 'Character Selection')}\n"
             f"`{game_label.upper()}`{query_line}\n"
-            f"**{len(entries):,} CHARACTERS FOUND**  ·  PAGE **{self.page + 1}/{pages}**\n"
+            f"**{len(entries):,} {build_text(self.language, 'CHARACTERS FOUND')}**  ·  {build_text(self.language, 'PAGE')} **{self.page + 1}/{pages}**\n"
             f"━━━━━━━━━━━━━━━━━━━━\n"
             + "\n".join(lines)
-            + "\n\n*Select a character below to open its four-part Build dossier.*"
+            + f"\n\n*{build_text(self.language, 'Select a character below to open its four-part Build dossier.')}*"
         )
         return discord.ui.Container(
             discord.ui.TextDisplay(summary),
             discord.ui.Separator(),
             discord.ui.TextDisplay(
-                "**ARCHIVE CONTROLS**  ·  Filter by game, search by character name, "
-                "then select an entry. Your filters stay active while paging."
+                f"**{build_text(self.language, 'ARCHIVE CONTROLS')}**  ·  {build_text(self.language, 'Filter by game, search by character name, then select an entry. Your filters stay active while paging.')}"
             ),
             accent_colour=discord.Colour.from_rgb(230, 184, 92),
         )
@@ -398,7 +399,7 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
                 profile = CHARACTER_DIRECTORY.get(selected_key)
                 if not profile:
                     return await interaction.response.send_message(
-                        "That character entry is no longer available. Refresh `a build` and try again.",
+                        build_text(self.language, "That character entry is no longer available. Refresh `a build` and try again."),
                         ephemeral=True,
                     )
                 # Acknowledge before profile lookup and Stitch image rendering.
@@ -407,7 +408,7 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
                 data = await asyncio.to_thread(get_recommendations, query)
                 if not data:
                     return await interaction.followup.send(
-                        "I couldn't load this character's Build profile. Please try again later.",
+                        build_text(self.language, "I couldn't load this character's Build profile. Please try again later."),
                         ephemeral=True,
                     )
                 _, character_info = self.cog._find_pool_entry(
@@ -443,7 +444,7 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
                 await interaction.followup.send(embed=embed, file=file, view=guide)
                 try:
                     await interaction.message.edit(
-                        content=f"✦ Opened the Build Guide for **{profile.get('name')}**.",
+                        content=build_text(self.language, f"✦ Opened the Build Guide for **{profile.get('name')}**."),
                         view=None,
                     )
                 except (discord.HTTPException, AttributeError):
