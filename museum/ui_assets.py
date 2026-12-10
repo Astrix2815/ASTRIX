@@ -262,8 +262,9 @@ def render_panel_image(
 ) -> Image.Image:
     from museum.i18n import normalize_language, ui_text
     language = normalize_language(language)
-    headline, subtitle = ui_text(language, headline), ui_text(language, subtitle)
-    metrics = [ui_text(language, str(value)) for value in metrics]
+    headline = unicodedata.normalize("NFKC", ui_text(language, headline))
+    subtitle = unicodedata.normalize("NFKC", ui_text(language, subtitle))
+    metrics = [unicodedata.normalize("NFKC", ui_text(language, str(value))) for value in metrics]
     key = kind if kind in _THEMES else "index"
     image = _get_base(key, language)
     draw = ImageDraw.Draw(image, "RGBA")
