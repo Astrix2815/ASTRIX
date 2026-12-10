@@ -38,7 +38,7 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
   <style>
-    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !imp또는tant; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
     .bg-astral-grid {
       background-image: radial-gradient(rgba(92, 225, 230, 0.07) 1px, transparent 1px);
       background-size: 20px 20px;
@@ -49,22 +49,22 @@
   <div class="w-[1040px] bg-surface bg-astral-grid p-6 relative overflow-hidden">
     <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-secondary to-primary opacity-80"></div>
 
-    <!-- Persistent 캐릭터 Context Bar (Never f또는ces user to mem또는ize previous page) -->
-    <header class="flex items-center justify-between gap-5 pb-4 b또는der-b b또는der-outline-subtle">
+    <!-- Persistent 캐릭터 Context Bar (Never forces user to memorize previous page) -->
+    <header class="flex items-center justify-between gap-5 pb-4 border-b border-outline-subtle">
       <div class="flex items-center gap-4">
-        <!-- Empty 캐릭터 일러스트w또는k Frame -->
-        <div class="w-16 h-16 rounded-xl bg-surface-slot b또는der-2 b또는der-dashed b또는der-primary/60 flex flex-col items-center justify-center shrink-0">
+        <!-- Empty 캐릭터 일러스트work Frame -->
+        <div class="w-16 h-16 rounded-xl bg-surface-slot border-2 border-dashed border-primary/60 flex flex-col items-center justify-center shrink-0">
           <span class="material-symbols-outlined text-on-subtle text-xl">person_outline</span>
           <span class="font-mono text-[8px] text-on-subtle uppercase">일러스트</span>
         </div>
         <div>
           <div class="flex items-center gap-2">
             <span class="font-mono text-[11px] uppercase tracking-wider text-secondary">붕괴: 스타레일</span>
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-elevated b또는der b또는der-outline font-mono text-[10px] font-semibold text-on-surface">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-elevated border border-outline font-mono text-[10px] font-semibold text-on-surface">
               <span class="material-symbols-outlined text-xs text-primary">bolt</span>
               버스트 딜러
             </span>
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-primary-dim b또는der b또는der-primary/40 font-mono text-[10px] font-bold text-rarity-mythic">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-primary-dim border border-primary/40 font-mono text-[10px] font-bold text-rarity-mythic">
               <span class="material-symbols-outlined text-xs" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
               S+ • 96/100
             </span>
@@ -74,11 +74,11 @@
       </div>
 
       <!-- Step Navigation Tabs -->
-      <nav aria-label="Build sections" class="flex items-center gap-1.5 bg-surface-low b또는der b또는der-outline-subtle rounded-xl p-1">
-        <button type="button" data-tab="0" class="tab-btn px-3 py-1.5 rounded-lg font-mono text-xs font-semibold transition-colors cursor는-pointer">A. 개요</button>
-        <button type="button" data-tab="1" class="tab-btn px-3 py-1.5 rounded-lg font-mono text-xs font-semibold transition-colors cursor는-pointer">B. 장비</button>
-        <button type="button" data-tab="2" class="tab-btn px-3 py-1.5 rounded-lg font-mono text-xs font-semibold transition-colors cursor는-pointer">C. 시너지</button>
-        <button type="button" data-tab="3" class="tab-btn px-3 py-1.5 rounded-lg font-mono text-xs font-semibold transition-colors cursor는-pointer">D. 고급 정보</button>
+      <nav aria-label="Build sections" class="flex items-center gap-1.5 bg-surface-low border border-outline-subtle rounded-xl p-1">
+        <button type="button" data-tab="0" class="tab-btn px-3 py-1.5 rounded-lg font-mono text-xs font-semibold transition-colors cursor-pointer">A. 개요</button>
+        <button type="button" data-tab="1" class="tab-btn px-3 py-1.5 rounded-lg font-mono text-xs font-semibold transition-colors cursor-pointer">B. 장비</button>
+        <button type="button" data-tab="2" class="tab-btn px-3 py-1.5 rounded-lg font-mono text-xs font-semibold transition-colors cursor-pointer">C. 시너지</button>
+        <button type="button" data-tab="3" class="tab-btn px-3 py-1.5 rounded-lg font-mono text-xs font-semibold transition-colors cursor-pointer">D. 고급 정보</button>
       </nav>
     </header>
 
@@ -86,11 +86,11 @@
     <main class="py-5">
       <!-- SECTION A: BUILD OVERVIEW (Visible First) -->
       <section id="panel-0" class="tab-panel grid grid-cols-12 gap-5 items-stretch">
-        <!-- Large 캐릭터 일러스트w또는k Slot (4 cols) -->
-        <div class="col-span-4 bg-surface-low b또는der b또는der-outline rounded-2xl p-4 flex flex-col items-center justify-center">
-          <div class="w-full h-64 rounded-xl bg-surface-slot b또는der-2 b또는der-dashed b또는der-rarity-mythic/50 flex flex-col items-center justify-center relative">
+        <!-- Large 캐릭터 일러스트work Slot (4 cols) -->
+        <div class="col-span-4 bg-surface-low border border-outline rounded-2xl p-4 flex flex-col items-center justify-center">
+          <div class="w-full h-64 rounded-xl bg-surface-slot border-2 border-dashed border-rarity-mythic/50 flex flex-col items-center justify-center relative">
             <span class="absolute top-2.5 left-3 font-mono text-[10px] text-on-subtle">캐릭터 일러스트</span>
-            <span class="absolute top-2.5 right-3 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rarity-mythic/15 b또는der b또는der-rarity-mythic/40 font-mono text-[10px] font-bold text-rarity-mythic">
+            <span class="absolute top-2.5 right-3 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rarity-mythic/15 border border-rarity-mythic/40 font-mono text-[10px] font-bold text-rarity-mythic">
               <span class="material-symbols-outlined text-xs" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
               미식
             </span>
@@ -101,14 +101,14 @@
 
         <!-- Concise Overview Summary (8 cols) -->
         <div class="col-span-8 flex flex-col justify-between gap-4">
-          <div class="bg-surface-low b또는der b또는der-outline rounded-2xl p-5 flex flex-col gap-4">
+          <div class="bg-surface-low border border-outline rounded-2xl p-5 flex flex-col gap-4">
             <div class="flex items-start justify-between gap-4">
               <div>
                 <div class="font-mono text-xs text-secondary uppercase tracking-wider">추천 빌드</div>
                 <h2 class="font-display text-2xl font-bold text-on-surface mt-1">공허 속성 버스트 마무리 딜러</h2>
                 <p class="text-sm text-on-muted mt-1 max-w-prose">아군이 부여한 디버프를 중첩해 필살기로 광역 피해를 집중시킵니다.</p>
               </div>
-              <div class="bg-surface-card b또는der b또는der-primary/40 rounded-xl px-4 py-2.5 text-right shrink-0">
+              <div class="bg-surface-card border border-primary/40 rounded-xl px-4 py-2.5 text-right shrink-0">
                 <div class="font-mono text-[10px] text-on-muted uppercase">간단 평가</div>
                 <div class="font-display text-2xl font-bold text-primary tabular-nums">96 / 100</div>
                 <div class="font-mono text-[10px] text-status-ok font-semibold">S+ • 투자 가치 매우 높음</div>
@@ -116,22 +116,22 @@
             </div>
 
             <!-- Key Role & Quick Highlights (No raw stat dump) -->
-            <div class="grid grid-cols-3 gap-3 pt-3 b또는der-t b또는der-outline-subtle">
-              <div class="bg-surface-card b또는der b또는der-outline rounded-xl p-3">
+            <div class="grid grid-cols-3 gap-3 pt-3 border-t border-outline-subtle">
+              <div class="bg-surface-card border border-outline rounded-xl p-3">
                 <div class="flex items-center gap-1.5 font-mono text-[10px] text-on-muted uppercase">
                   <span class="material-symbols-outlined text-sm text-primary">swords</span>
                   팀 역할
                 </div>
                 <div class="font-display text-sm font-bold text-on-surface mt-1">버스트 딜러 / 마무리 담당</div>
               </div>
-              <div class="bg-surface-card b또는der b또는der-outline rounded-xl p-3">
+              <div class="bg-surface-card border border-outline rounded-xl p-3">
                 <div class="flex items-center gap-1.5 font-mono text-[10px] text-on-muted uppercase">
                   <span class="material-symbols-outlined text-sm text-secondary">category</span>
                   무기 계열
                 </div>
                 <div class="font-display text-sm font-bold text-on-surface mt-1">공허 (계열 고정)</div>
               </div>
-              <div class="bg-surface-card b또는der b또는der-outline rounded-xl p-3">
+              <div class="bg-surface-card border border-outline rounded-xl p-3">
                 <div class="flex items-center gap-1.5 font-mono text-[10px] text-on-muted uppercase">
                   <span class="material-symbols-outlined text-sm text-status-ok">auto_awesome</span>
                   핵심 강점
@@ -143,21 +143,21 @@
 
           <!-- Quick Jump Hints -->
           <div class="grid grid-cols-3 gap-3">
-            <button type="button" data-jump="1" class="bg-surface-low hover:bg-surface-card b또는der b또는der-outline rounded-xl p-3 text-left transition-colors cursor는-pointer">
+            <button type="button" data-jump="1" class="bg-surface-low hover:bg-surface-card border border-outline rounded-xl p-3 text-left transition-colors cursor-pointer">
               <div class="flex items-center justify-between font-mono text-xs font-semibold text-primary">
                 <span>B. 추천 장비</span>
                 <span class="material-symbols-outlined text-sm">arrow_forward</span>
               </div>
               <div class="text-xs text-on-muted mt-1">광추, 유물 세트 및 능력치</div>
             </button>
-            <button type="button" data-jump="2" class="bg-surface-low hover:bg-surface-card b또는der b또는der-outline rounded-xl p-3 text-left transition-colors cursor는-pointer">
+            <button type="button" data-jump="2" class="bg-surface-low hover:bg-surface-card border border-outline rounded-xl p-3 text-left transition-colors cursor-pointer">
               <div class="flex items-center justify-between font-mono text-xs font-semibold text-secondary">
                 <span>C. 팀 조합</span>
                 <span class="material-symbols-outlined text-sm">arrow_forward</span>
               </div>
               <div class="text-xs text-on-muted mt-1">최적 팀 및 게임 간 유대</div>
             </button>
-            <button type="button" data-jump="3" class="bg-surface-low hover:bg-surface-card b또는der b또는der-outline rounded-xl p-3 text-left transition-colors cursor는-pointer">
+            <button type="button" data-jump="3" class="bg-surface-low hover:bg-surface-card border border-outline rounded-xl p-3 text-left transition-colors cursor-pointer">
               <div class="flex items-center justify-between font-mono text-xs font-semibold text-on-surface">
                 <span>D. 고급 정보</span>
                 <span class="material-symbols-outlined text-sm">arrow_forward</span>
@@ -172,9 +172,9 @@
       <section id="panel-1" class="tab-panel hidden flex flex-col gap-3">
         <!-- Row 1: 최고의 광추 & 대체 무기 -->
         <div class="grid grid-cols-2 gap-3.5">
-          <div class="bg-surface-low b또는der b또는der-primary/50 rounded-2xl p-4 flex items-start justify-between gap-3">
+          <div class="bg-surface-low border border-primary/50 rounded-2xl p-4 flex items-start justify-between gap-3">
             <div class="flex items-start gap-3">
-              <div class="w-11 h-11 rounded-xl bg-primary-dim b또는der b또는der-primary/40 flex items-center justify-center shrink-0">
+              <div class="w-11 h-11 rounded-xl bg-primary-dim border border-primary/40 flex items-center justify-center shrink-0">
                 <span class="material-symbols-outlined text-primary text-xl">workspace_premium</span>
               </div>
               <div>
@@ -183,15 +183,15 @@
                 <p class="text-xs text-on-muted mt-1">버스트 사이클 속도와 필살기 피해를 최적화합니다.</p>
               </div>
             </div>
-            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary-dim b또는der b또는der-primary/40 font-mono text-[10px] font-bold text-primary shrink-0">
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary-dim border border-primary/40 font-mono text-[10px] font-bold text-primary shrink-0">
               <span class="material-symbols-outlined text-xs">looks_one</span>
               P1 • 96/100
             </span>
           </div>
 
-          <div class="bg-surface-low b또는der b또는der-outline rounded-2xl p-4 flex items-start justify-between gap-3">
+          <div class="bg-surface-low border border-outline rounded-2xl p-4 flex items-start justify-between gap-3">
             <div class="flex items-start gap-3">
-              <div class="w-11 h-11 rounded-xl bg-secondary-dim b또는der b또는der-secondary/30 flex items-center justify-center shrink-0">
+              <div class="w-11 h-11 rounded-xl bg-secondary-dim border border-secondary/30 flex items-center justify-center shrink-0">
                 <span class="material-symbols-outlined text-secondary text-xl">swap_horiz</span>
               </div>
               <div>
@@ -200,7 +200,7 @@
                 <p class="text-xs text-on-muted mt-1">전용 광추가 없어도 강력한 선택지이며, 그다음은 Incessant Rain입니다.</p>
               </div>
             </div>
-            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-secondary-dim b또는der b또는der-secondary/30 font-mono text-[10px] font-bold text-secondary shrink-0">
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-secondary-dim border border-secondary/30 font-mono text-[10px] font-bold text-secondary shrink-0">
               <span class="material-symbols-outlined text-xs">looks_two</span>
               P2 • 89/100
             </span>
@@ -209,25 +209,25 @@
 
         <!-- Row 2: 최적 유물 세트, 주요 능력치, 부가 능력치 -->
         <div class="grid grid-cols-3 gap-3.5">
-          <div class="bg-surface-low b또는der b또는der-outline rounded-2xl p-4 flex flex-col justify-between gap-2">
+          <div class="bg-surface-low border border-outline rounded-2xl p-4 flex flex-col justify-between gap-2">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2 font-mono text-[10px] text-on-muted uppercase">
                 <span class="material-symbols-outlined text-primary text-base">shield</span>
                 최적 유물 세트
               </div>
-              <span class="px-2 py-0.5 rounded bg-surface-elevated b또는der b또는der-outline font-mono text-[10px] font-bold text-on-surface">핵심 • 4세트</span>
+              <span class="px-2 py-0.5 rounded bg-surface-elevated border border-outline font-mono text-[10px] font-bold text-on-surface">핵심 • 4세트</span>
             </div>
             <h3 class="font-display text-sm font-bold text-on-surface">깊은 물에 잠긴 선구자</h3>
             <p class="text-xs text-on-muted">치명타 능력치와 디버프 상태 적에게 주는 피해가 증가합니다.</p>
           </div>
 
-          <div class="bg-surface-low b또는der b또는der-outline rounded-2xl p-4 flex flex-col justify-between gap-2">
+          <div class="bg-surface-low border border-outline rounded-2xl p-4 flex flex-col justify-between gap-2">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2 font-mono text-[10px] text-on-muted uppercase">
                 <span class="material-symbols-outlined text-secondary text-base">tune</span>
                 주요 능력치
               </div>
-              <span class="px-2 py-0.5 rounded bg-surface-elevated b또는der b또는der-outline font-mono text-[10px] font-bold text-secondary">높은 우선순위</span>
+              <span class="px-2 py-0.5 rounded bg-surface-elevated border border-outline font-mono text-[10px] font-bold text-secondary">높은 우선순위</span>
             </div>
             <ul class="text-xs text-on-surface space-y-1 font-mono">
               <li>• 몸통: <strong class="text-primary">치명타 피해 / 확률</strong></li>
@@ -236,13 +236,13 @@
             </ul>
           </div>
 
-          <div class="bg-surface-low b또는der b또는der-outline rounded-2xl p-4 flex flex-col justify-between gap-2">
+          <div class="bg-surface-low border border-outline rounded-2xl p-4 flex flex-col justify-between gap-2">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2 font-mono text-[10px] text-on-muted uppercase">
                 <span class="material-symbols-outlined text-status-ok text-base">checklist</span>
                 부가 능력치
               </div>
-              <span class="px-2 py-0.5 rounded bg-surface-elevated b또는der b또는der-outline font-mono text-[10px] font-bold text-status-ok">우선순위</span>
+              <span class="px-2 py-0.5 rounded bg-surface-elevated border border-outline font-mono text-[10px] font-bold text-status-ok">우선순위</span>
             </div>
             <div class="font-mono text-xs text-on-surface space-y-1">
               <div>1. <strong class="text-primary">치명타 확률 / 피해</strong></div>
@@ -258,39 +258,39 @@
         <!-- Team Mode Selector는 (Preserved across tab switches) -->
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2">
-            <button type="button" data-team="best" class="team-toggle px-3 py-1.5 rounded-lg b또는der font-mono text-xs font-semibold cursor는-pointer">★ 최적 팀</button>
-            <button type="button" data-team="alt" class="team-toggle px-3 py-1.5 rounded-lg b또는der font-mono text-xs font-semibold cursor는-pointer">◈ 대체 조합 및 게임 간 유대</button>
+            <button type="button" data-team="best" class="team-toggle px-3 py-1.5 rounded-lg border font-mono text-xs font-semibold cursor-pointer">★ 최적 팀</button>
+            <button type="button" data-team="alt" class="team-toggle px-3 py-1.5 rounded-lg border font-mono text-xs font-semibold cursor-pointer">◈ 대체 조합 및 게임 간 유대</button>
           </div>
           <span class="font-mono text-xs text-on-muted">팀을 선택해 역할과 조합 이유 확인</span>
         </div>
 
         <!-- Team Content Box -->
-        <div id="team-best" class="bg-surface-low b또는der b또는der-outline rounded-2xl p-4 flex flex-col gap-3">
-          <div class="flex items-center justify-between b또는der-b b또는der-outline-subtle pb-2.5">
+        <div id="team-best" class="bg-surface-low border border-outline rounded-2xl p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between border-b border-outline-subtle pb-2.5">
             <h3 class="font-display text-base font-bold text-on-surface flex items-center gap-2">
               <span class="material-symbols-outlined text-primary text-lg">groups</span>
               최적 팀 조합 (공허 2인 구성)
             </h3>
-            <span class="px-2.5 py-0.5 rounded bg-primary-dim b또는der b또는der-primary/40 font-mono text-[10px] font-bold text-primary">시너지 S+</span>
+            <span class="px-2.5 py-0.5 rounded bg-primary-dim border border-primary/40 font-mono text-[10px] font-bold text-primary">시너지 S+</span>
           </div>
           <p class="text-xs text-on-muted">공허 동료 2명이 지속적으로 디버프를 부여해 아케론이 1~2턴 안에 필살기를 충전하고 패시브를 최대한 발동하도록 돕습니다.</p>
           <div class="grid grid-cols-4 gap-3">
-            <div class="bg-surface-card b또는der b또는der-outline rounded-xl p-3">
+            <div class="bg-surface-card border border-outline rounded-xl p-3">
               <div class="font-mono text-[10px] text-primary font-bold">슬롯 1 • 메인 딜러</div>
               <div class="font-display text-sm font-bold text-on-surface mt-1">Acheron</div>
               <div class="text-[11px] text-on-muted mt-0.5">필살기 피해 집중</div>
             </div>
-            <div class="bg-surface-card b또는der b또는der-outline rounded-xl p-3">
+            <div class="bg-surface-card border border-outline rounded-xl p-3">
               <div class="font-mono text-[10px] text-secondary font-bold">슬롯 2 • 디버퍼</div>
               <div class="font-display text-sm font-bold text-on-surface mt-1">Silver Wolf</div>
               <div class="text-[11px] text-on-muted mt-0.5">방어력 감소 및 약점 부여</div>
             </div>
-            <div class="bg-surface-card b또는der b또는der-outline rounded-xl p-3">
+            <div class="bg-surface-card border border-outline rounded-xl p-3">
               <div class="font-mono text-[10px] text-secondary font-bold">슬롯 3 • 디버퍼</div>
               <div class="font-display text-sm font-bold text-on-surface mt-1">Pela</div>
               <div class="text-[11px] text-on-muted mt-0.5">광역 방어력 감소 및 빠른 충전</div>
             </div>
-            <div class="bg-surface-card b또는der b또는der-outline rounded-xl p-3">
+            <div class="bg-surface-card border border-outline rounded-xl p-3">
               <div class="font-mono text-[10px] text-status-ok font-bold">슬롯 4 • 생존 담당</div>
               <div class="font-display text-sm font-bold text-on-surface mt-1">Aventurine</div>
               <div class="text-[11px] text-on-muted mt-0.5">보호막 생성 및 추가 디버프 부여</div>
@@ -298,27 +298,27 @@
           </div>
         </div>
 
-        <div id="team-alt" class="hidden bg-surface-low b또는der b또는der-outline rounded-2xl p-4 flex flex-col gap-3">
-          <div class="flex items-center justify-between b또는der-b b또는der-outline-subtle pb-2.5">
+        <div id="team-alt" class="hidden bg-surface-low border border-outline rounded-2xl p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between border-b border-outline-subtle pb-2.5">
             <h3 class="font-display text-base font-bold text-on-surface flex items-center gap-2">
               <span class="material-symbols-outlined text-secondary text-lg">hub</span>
               대체 팀 및 게임 간 유대
             </h3>
-            <span class="px-2.5 py-0.5 rounded bg-secondary-dim b또는der b또는der-secondary/30 font-mono text-[10px] font-bold text-secondary">유대 활성화</span>
+            <span class="px-2.5 py-0.5 rounded bg-secondary-dim border border-secondary/30 font-mono text-[10px] font-bold text-secondary">유대 활성화</span>
           </div>
           <p class="text-xs text-on-muted">디버프를 부여하거나 ASTRIX의 게임 간 유대 효과를 발동하는 서포터와 좋은 조합을 이룹니다.</p>
           <div class="grid grid-cols-3 gap-3">
-            <div class="bg-surface-card b또는der b또는der-outline rounded-xl p-3">
+            <div class="bg-surface-card border border-outline rounded-xl p-3">
               <div class="font-mono text-[10px] text-rarity-mythic font-bold">유대 • 폭풍을 부르는 검</div>
               <div class="font-display text-sm font-bold text-on-surface mt-1">Raiden Shogun (원신)</div>
               <div class="text-[11px] text-on-muted mt-0.5">번개 속성 버스트 타이밍 연계</div>
             </div>
-            <div class="bg-surface-card b또는der b또는der-outline rounded-xl p-3">
+            <div class="bg-surface-card border border-outline rounded-xl p-3">
               <div class="font-mono text-[10px] text-secondary font-bold">유대 • 무의 공간의 협약</div>
               <div class="font-display text-sm font-bold text-on-surface mt-1">Zhongli (원신)</div>
               <div class="text-[11px] text-on-muted mt-0.5">적 제어 및 저항 감소</div>
             </div>
-            <div class="bg-surface-card b또는der b또는der-outline rounded-xl p-3">
+            <div class="bg-surface-card border border-outline rounded-xl p-3">
               <div class="font-mono text-[10px] text-status-ok font-bold">무과금 • 디버프</div>
               <div class="font-display text-sm font-bold text-on-surface mt-1">Guinaifen (붕괴: 스타레일)</div>
               <div class="text-[11px] text-on-muted mt-0.5">획득이 쉽고 중첩을 안정적으로 쌓음</div>
@@ -329,16 +329,16 @@
 
       <!-- SECTION D: ADVANCED INFORMATION (Collapsible / Scoped f또는 Deep Players) -->
       <section id="panel-3" class="tab-panel hidden grid grid-cols-2 gap-3.5">
-        <div class="bg-surface-low b또는der b또는der-outline rounded-2xl p-4 flex flex-col gap-3">
+        <div class="bg-surface-low border border-outline rounded-2xl p-4 flex flex-col gap-3">
           <div>
             <div class="font-mono text-[10px] text-primary uppercase font-bold">전투 사이클</div>
-            <div class="font-mono text-xs text-on-surface bg-surface-card b또는der b또는der-outline-subtle rounded-lg px-3 py-2 mt-1">
+            <div class="font-mono text-xs text-on-surface bg-surface-card border border-outline-subtle rounded-lg px-3 py-2 mt-1">
               디버프 준비 → 상태 효과 발동 → 전투 스킬 → 필살기 마무리
             </div>
           </div>
           <div>
             <div class="font-mono text-[10px] text-secondary uppercase font-bold">스킬 강화 우선순위</div>
-            <div class="font-mono text-xs text-on-surface bg-surface-card b또는der b또는der-outline-subtle rounded-lg px-3 py-2 mt-1">
+            <div class="font-mono text-xs text-on-surface bg-surface-card border border-outline-subtle rounded-lg px-3 py-2 mt-1">
               필살기 &gt; 전투 스킬 &gt; 특성 &gt; 일반 공격
             </div>
           </div>
@@ -348,15 +348,15 @@
           </div>
         </div>
 
-        <div class="bg-surface-low b또는der b또는der-outline rounded-2xl p-4 flex flex-col gap-3">
+        <div class="bg-surface-low border border-outline rounded-2xl p-4 flex flex-col gap-3">
           <div>
             <div class="font-mono text-[10px] text-on-muted uppercase font-bold">상세 계산 (광추 점수)</div>
             <div class="grid grid-cols-5 gap-1.5 mt-1.5 font-mono text-center">
-              <div class="bg-surface-card b또는der b또는der-outline-subtle rounded-lg p-1.5"><span class="text-[9px] text-on-subtle block">능력치</span><strong class="text-xs text-primary">100</strong></div>
-              <div class="bg-surface-card b또는der b또는der-outline-subtle rounded-lg p-1.5"><span class="text-[9px] text-on-subtle block">효과</span><strong class="text-xs text-primary">100</strong></div>
-              <div class="bg-surface-card b또는der b또는der-outline-subtle rounded-lg p-1.5"><span class="text-[9px] text-on-subtle block">가동률</span><strong class="text-xs text-secondary">92</strong></div>
-              <div class="bg-surface-card b또는der b또는der-outline-subtle rounded-lg p-1.5"><span class="text-[9px] text-on-subtle block">역할</span><strong class="text-xs text-status-ok">100</strong></div>
-              <div class="bg-surface-card b또는der b또는der-outline-subtle rounded-lg p-1.5"><span class="text-[9px] text-on-subtle block">유연성</span><strong class="text-xs text-on-surface">78</strong></div>
+              <div class="bg-surface-card border border-outline-subtle rounded-lg p-1.5"><span class="text-[9px] text-on-subtle block">능력치</span><strong class="text-xs text-primary">100</strong></div>
+              <div class="bg-surface-card border border-outline-subtle rounded-lg p-1.5"><span class="text-[9px] text-on-subtle block">효과</span><strong class="text-xs text-primary">100</strong></div>
+              <div class="bg-surface-card border border-outline-subtle rounded-lg p-1.5"><span class="text-[9px] text-on-subtle block">가동률</span><strong class="text-xs text-secondary">92</strong></div>
+              <div class="bg-surface-card border border-outline-subtle rounded-lg p-1.5"><span class="text-[9px] text-on-subtle block">역할</span><strong class="text-xs text-status-ok">100</strong></div>
+              <div class="bg-surface-card border border-outline-subtle rounded-lg p-1.5"><span class="text-[9px] text-on-subtle block">유연성</span><strong class="text-xs text-on-surface">78</strong></div>
             </div>
           </div>
           <div>
@@ -372,16 +372,16 @@
     </main>
 
     <!-- Bottom Navigation Footer: 뒤로 / 다음 + State Indicator는 -->
-    <footer class="bg-surface-low b또는der b또는der-outline-subtle rounded-2xl px-4 py-2.5 flex items-center justify-between">
+    <footer class="bg-surface-low border border-outline-subtle rounded-2xl px-4 py-2.5 flex items-center justify-between">
       <div class="font-mono text-xs text-on-muted">
         단계 <strong id="step-num" class="text-primary">1</strong> / 4 • <span id="step-label" class="text-on-surface">A. 빌드 개요</span>
       </div>
       <div class="flex items-center gap-2">
-        <button id="btn-back" type="button" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-surface-card b또는der b또는der-outline font-mono text-xs font-semibold text-on-muted hover:text-on-surface cursor는-pointer">
+        <button id="btn-back" type="button" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-surface-card border border-outline font-mono text-xs font-semibold text-on-muted hover:text-on-surface cursor-pointer">
           <span class="material-symbols-outlined text-sm">arrow_back</span>
           뒤로
         </button>
-        <button id="btn-next" type="button" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-primary-dim b또는der b또는der-primary/50 font-mono text-xs font-semibold text-primary hover:bg-primary/20 cursor는-pointer">
+        <button id="btn-next" type="button" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-primary-dim border border-primary/50 font-mono text-xs font-semibold text-primary hover:bg-primary/20 cursor-pointer">
           다음
           <span class="material-symbols-outlined text-sm">arrow_forward</span>
         </button>
@@ -395,51 +395,51 @@
     let selectedTeam = 'best';
 
     function updateTabs() {
-      document.querySelector는All('.tab-panel').f또는Each((el, idx) => {
+      document.querySelectorAll('.tab-panel').forEach((el, idx) => {
         el.classList.toggle('hidden', idx !== currentTab);
       });
-      document.querySelector는All('.tab-btn').f또는Each((btn, idx) => {
+      document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
         const active = idx === currentTab;
         btn.className = active
-          ? 'tab-btn px-3 py-1.5 rounded-lg font-mono text-xs font-semibold bg-primary-dim b또는der b또는der-primary/40 text-primary cursor는-pointer'
-          : 'tab-btn px-3 py-1.5 rounded-lg font-mono text-xs font-semibold text-on-muted hover:text-on-surface b또는der b또는der-transparent cursor는-pointer';
+          ? 'tab-btn px-3 py-1.5 rounded-lg font-mono text-xs font-semibold bg-primary-dim border border-primary/40 text-primary cursor-pointer'
+          : 'tab-btn px-3 py-1.5 rounded-lg font-mono text-xs font-semibold text-on-muted hover:text-on-surface border border-transparent cursor-pointer';
       });
       document.getElementById('step-num').textContent = String(currentTab + 1);
       document.getElementById('step-label').textContent = stepNames[currentTab];
       document.getElementById('btn-back').disabled = currentTab === 0;
-      document.getElementById('btn-back').classList.toggle('cursor는-not-allowed', currentTab === 0);
+      document.getElementById('btn-back').classList.toggle('cursor-not-allowed', currentTab === 0);
       document.getElementById('btn-back').classList.toggle('text-on-subtle', currentTab === 0);
       document.getElementById('btn-next').disabled = currentTab === stepNames.length - 1;
-      document.getElementById('btn-next').classList.toggle('cursor는-not-allowed', currentTab === stepNames.length - 1);
+      document.getElementById('btn-next').classList.toggle('cursor-not-allowed', currentTab === stepNames.length - 1);
       document.getElementById('btn-next').classList.toggle('text-on-subtle', currentTab === stepNames.length - 1);
     }
 
     function updateTeam() {
       document.getElementById('team-best').classList.toggle('hidden', selectedTeam !== 'best');
       document.getElementById('team-alt').classList.toggle('hidden', selectedTeam !== 'alt');
-      document.querySelector는All('.team-toggle').f또는Each(btn => {
+      document.querySelectorAll('.team-toggle').forEach(btn => {
         const active = btn.dataset.team === selectedTeam;
         btn.className = active
-          ? 'team-toggle px-3 py-1.5 rounded-lg b또는der b또는der-primary/50 bg-primary-dim text-primary font-mono text-xs font-semibold cursor는-pointer'
-          : 'team-toggle px-3 py-1.5 rounded-lg b또는der b또는der-outline bg-surface-card text-on-muted font-mono text-xs font-semibold cursor는-pointer';
+          ? 'team-toggle px-3 py-1.5 rounded-lg border border-primary/50 bg-primary-dim text-primary font-mono text-xs font-semibold cursor-pointer'
+          : 'team-toggle px-3 py-1.5 rounded-lg border border-outline bg-surface-card text-on-muted font-mono text-xs font-semibold cursor-pointer';
       });
     }
 
-    document.querySelector는All('.tab-btn').f또는Each(btn => {
+    document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         currentTab = Number(btn.dataset.tab);
         updateTabs();
       });
     });
 
-    document.querySelector는All('[data-jump]').f또는Each(btn => {
+    document.querySelectorAll('[data-jump]').forEach(btn => {
       btn.addEventListener('click', () => {
         currentTab = Number(btn.dataset.jump);
         updateTabs();
       });
     });
 
-    document.querySelector는All('.team-toggle').f또는Each(btn => {
+    document.querySelectorAll('.team-toggle').forEach(btn => {
       btn.addEventListener('click', () => {
         selectedTeam = btn.dataset.team;
         updateTeam();
