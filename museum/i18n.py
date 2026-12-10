@@ -32843,35 +32843,30 @@ for _locale, _entries in _OWNER_UI_COPY.items():
 _PROFILE_BANNER_EXACT = {
     "vi": {
         "🔐 ASTRIX — Secret Owner Control Panel": "🔐 ASTRIX — Bảng điều khiển bí mật của chủ sở hữu",
-        "Reward:": "Phần thưởng:",
         "👑 Give / Take / Set (by name)": "👑 Cấp / Thu hồi / Thiết lập (theo tên)",
         "🧰 Admin Tools": "🧰 Công cụ quản trị",
         "⚙️ Maintenance Commands": "⚙️ Lệnh bảo trì",
     },
     "ja": {
         "🔐 ASTRIX — Secret Owner Control Panel": "🔐 ASTRIX — オーナー専用シークレットコントロールパネル",
-        "Reward:": "報酬:",
         "👑 Give / Take / Set (by name)": "👑 付与 / 削除 / 設定（名前指定）",
         "🧰 Admin Tools": "🧰 管理ツール",
         "⚙️ Maintenance Commands": "⚙️ メンテナンスコマンド",
     },
     "zh-CN": {
         "🔐 ASTRIX — Secret Owner Control Panel": "🔐 ASTRIX — 所有者专用秘密控制面板",
-        "Reward:": "奖励:",
         "👑 Give / Take / Set (by name)": "👑 发放 / 扣除 / 设置（按名称）",
         "🧰 Admin Tools": "🧰 管理工具",
         "⚙️ Maintenance Commands": "⚙️ 维护指令",
     },
     "hi": {
         "🔐 ASTRIX — Secret Owner Control Panel": "🔐 ASTRIX — गुप्त मालिक नियंत्रण पैनल",
-        "Reward:": "इनाम:",
         "👑 Give / Take / Set (by name)": "👑 नाम से दें / हटाएँ / सेट करें",
         "🧰 Admin Tools": "🧰 एडमिन टूल",
         "⚙️ Maintenance Commands": "⚙️ रखरखाव कमांड",
     },
     "ko": {
         "🔐 ASTRIX — Secret Owner Control Panel": "🔐 ASTRIX — 소유자 전용 비밀 제어 패널",
-        "Reward:": "보상:",
         "👑 Give / Take / Set (by name)": "👑 이름으로 지급 / 회수 / 설정",
         "🧰 Admin Tools": "🧰 관리 도구",
         "⚙️ Maintenance Commands": "⚙️ 유지 관리 명령어",
@@ -32885,6 +32880,7 @@ for _locale, _entries in _PROFILE_BANNER_EXACT.items():
 _ACCESSIBLE_PAGER_COPY = {
     "vi": {
         "Page {page} of {pages}": "Trang {page}/{pages}",
+        "Reward:": "Phần thưởng:",
         "Showing {start}-{end}/{total}": "Đang hiển thị {start}-{end}/{total}",
         "First page": "Trang đầu",
         "Last page": "Trang cuối",
@@ -32896,6 +32892,7 @@ _ACCESSIBLE_PAGER_COPY = {
     },
     "ja": {
         "Page {page} of {pages}": "ページ {page}/{pages}",
+        "Reward:": "報酬:",
         "Showing {start}-{end}/{total}": "{start}-{end}/{total} 件を表示",
         "First page": "最初のページ",
         "Last page": "最後のページ",
@@ -32907,6 +32904,7 @@ _ACCESSIBLE_PAGER_COPY = {
     },
     "zh-CN": {
         "Page {page} of {pages}": "第 {page}/{pages} 页",
+        "Reward:": "奖励:",
         "Showing {start}-{end}/{total}": "显示 {start}-{end}/{total}",
         "First page": "第一页",
         "Last page": "最后一页",
@@ -32918,6 +32916,7 @@ _ACCESSIBLE_PAGER_COPY = {
     },
     "hi": {
         "Page {page} of {pages}": "पृष्ठ {page}/{pages}",
+        "Reward:": "इनाम:",
         "Showing {start}-{end}/{total}": "{start}-{end} दिखाए जा रहे हैं",
         "First page": "पहला पृष्ठ",
         "Last page": "अंतिम पृष्ठ",
@@ -32929,6 +32928,7 @@ _ACCESSIBLE_PAGER_COPY = {
     },
     "ko": {
         "Page {page} of {pages}": "페이지 {page}/{pages}",
+        "Reward:": "보상:",
         "Showing {start}-{end}/{total}": "{start}-{end}/{total}개 표시 중",
         "First page": "첫 페이지",
         "Last page": "마지막 페이지",
