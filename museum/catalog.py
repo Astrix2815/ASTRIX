@@ -2810,6 +2810,32 @@ def get_armament_metadata(
   }
 
 
+def _parse_weapon_asset_stem(stem: str) -> tuple[str, list[str]]:
+  """Resolve item titles without truncating owner tags or game suffixes."""
+  clean_name = re.sub(
+      r"\s*[·|]\s*(?:Honkai Star Rail|Genshin Impact|Wuthering Waves|"
+      r"Zenless Zone Zero|Arknights:? Endfield)\s*$",
+      "",
+      str(stem or ""),
+      flags=re.IGNORECASE,
+  ).strip()
+  if " - " not in clean_name:
+    return clean_name, []
+
+  owner_hint, _, item_hint = clean_name.rpartition(" - ")
+  owner_name = re.split(r"\s*[•|]\s*", owner_hint)[0].strip()
+  owner_slug = norm_key(owner_name)
+  if not owner_slug:
+    return clean_name, []
+
+  for slug, record in KNOWN_CHAR_DATA.items():
+    if not record:
+      continue
+    if owner_slug in {norm_key(slug), norm_key(str(record[0]))}:
+      return item_hint.strip(), [str(record[0])]
+  return clean_name, []
+
+
 def build_registry() -> tuple[dict[str, dict], list[dict]]:
   global _REGISTRY_CACHE
   base_images = _images_root_dir()
@@ -3057,16 +3083,7 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
           ):
             continue
           stem = os.path.splitext(fname)[0]
-          clean_name = re.split(r"\s*[·•|]\s*", stem)[0].strip()
-          if (
-              " - " in clean_name
-              and norm_key(clean_name.split(" - ", 1)[0]) in KNOWN_CHAR_DATA
-          ):
-            char_hint, w_title = clean_name.split(" - ", 1)
-            owners_init = [KNOWN_CHAR_DATA[norm_key(char_hint)][0]]
-          else:
-            w_title = clean_name
-            owners_init = []
+          w_title, owners_init = _parse_weapon_asset_stem(stem)
 
           full_p = os.path.join(root, fname)
           w_key = (g_code, w_title)
