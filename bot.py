@@ -1388,6 +1388,35 @@ class HelpMenuView(discord.ui.View):
     self._sync_controls()
     await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
+  @discord.ui.button(label="Language", emoji="🌐", style=discord.ButtonStyle.secondary, row=1, custom_id="astrix_help_language")
+  async def btn_language(self, interaction: discord.Interaction, button: discord.ui.Button):
+    if not await self._check_owner(interaction):
+      return
+    await interaction.response.defer(ephemeral=True, thinking=True)
+    cog = bot.get_cog("MuseumGame")
+    if cog is None:
+      return await interaction.followup.send(
+          "The Museum systems are still loading. Please try again in a moment.",
+          ephemeral=True,
+      )
+    try:
+      from museum.views import LanguageSettingsView
+      data = await asyncio.to_thread(cog._load_saves)
+      player = cog._get_player(self.uid, data)
+      language_view = LanguageSettingsView(
+          cog, self.uid, player.get("language", "en")
+      )
+      await interaction.followup.send(
+          embed=language_view.build_embed(),
+          view=language_view,
+          ephemeral=True,
+      )
+    except Exception as exc:
+      await interaction.followup.send(
+          f"Could not open Language Settings ({type(exc).__name__}). Please use `a language` instead.",
+          ephemeral=True,
+      )
+
   @discord.ui.button(label="Open Interactive Hub", style=discord.ButtonStyle.primary, row=1, custom_id="astrix_help_hub")
   async def btn_hub(self, interaction: discord.Interaction, button: discord.ui.Button):
     if not await self._check_owner(interaction):
