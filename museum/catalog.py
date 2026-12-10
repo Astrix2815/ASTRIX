@@ -2469,7 +2469,7 @@ def build_image_index() -> dict[tuple[str, str], str]:
         # Keep first deterministic match for duplicate names.
         img_map.setdefault((game_code, norm_clean), full_path)
         img_map.setdefault((game_code, norm_full), full_path)
-        if sub_folder:
+        if asset_folder:
           img_map.setdefault((f"{game_code}:{asset_folder}", norm_clean), full_path)
           img_map.setdefault((f"{game_code}:{asset_folder}", norm_full), full_path)
 
