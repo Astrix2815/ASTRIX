@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source_language": "en",
   "target_language": "hi",
-  "description_count": 1244,
+  "description_count": 1260,
   "translations": {
     "A wandering swordswoman who cuts through the silence between worlds, carrying memories that refuse to fade.": "एक भटकती तलवारबाज़, जो दुनियाओं के बीच पसरे मौन को चीरती है और ऐसी यादें सँजोए चलती है जो कभी धुँधली नहीं पड़तीं।",
     "An elegant Chrysos Heir whose golden threads bind duty, beauty, and the fate of Amphoreus.": "एक सुरुचिपूर्ण क्राइसॉस उत्तराधिकारी, जिसके सुनहरे धागे कर्तव्य, सौंदर्य और एम्फोरियस की नियति को एक साथ बाँधते हैं।",
@@ -1489,6 +1489,22 @@
     "Increases ATK by 12%. Casting Echo Skill within 10s after casting Intro Skill or Basic Attacks grants 1 stack of Gentle Dream. Echoes with the same name can only trigger this effect once, stacking up to 2 times, lasting for 10s. When reaching 2 stacks, casting Echo Skill no longer resets the duration of this effect. This effect activates up to once per 10s. Switching to another Resonator ends this effect early. With 1 stack: Grants 40% Basic Attack DMG Bonus. With 2 stacks: Ignores 12% of the target's Havoc RES.": "ATK 12% बढ़ता है। Intro Skill या बेसिक अटैक के 10 सेकंड के भीतर Echo Skill इस्तेमाल करने पर Gentle Dream का 1 स्टैक मिलता है; अधिकतम 2 स्टैक और अवधि 10 सेकंड। 1 स्टैक पर बेसिक अटैक DMG बोनस 40% मिलता है; 2 स्टैक पर लक्ष्य की Havoc RES का 12% अनदेखा होता है। दूसरे रेज़ोनेटर पर स्विच करने से प्रभाव समाप्त होता है।",
     "Increases ATK by 12%. Performing Intro Skill or Resonance Liberation increases Resonance Liberation DMG by 24% for 6s. Dealing Heavy Attack DMG extends this effect by 4s, up to 1 time. Each successful extension gives 24% Fusion DMG Bonus to all Resonators in the team for 30s. Effects of the same name cannot be stacked.": "ATK 12% बढ़ता है। Intro Skill या रेज़ोनेंस लिबरेशन से 6 सेकंड के लिए रेज़ोनेंस लिबरेशन DMG 24% बढ़ता है। हेवी अटैक DMG देने पर अवधि 4 सेकंड बढ़ती है। हर सफल विस्तार से टीम के सभी रेज़ोनेटर का Fusion DMG बोनस 30 सेकंड के लिए 24% बढ़ता है।",
     "ATK is increased by 12%. Inflicting Aero Erosion on the target gives 24% Aero DMG Bonus for 10s. Hitting targets with Aero Erosion reduces their Aero RES by 10% for 20s. Effects of the same name cannot be stacked.": "ATK 12% बढ़ता है। लक्ष्य पर Aero Erosion लगाने से 10 सेकंड के लिए Aero DMG बोनस 24% मिलता है। Aero Erosion वाले लक्ष्य को मारने पर 20 सेकंड के लिए उसकी Aero RES 10% घटती है। समान नाम वाले प्रभाव स्टैक नहीं होते।",
-    "This repository artwork is labeled “The Pretentious Waltz,” but no matching in-game Wuthering Waves weapon entry could be verified. Keep this entry flagged for asset review rather than treating the name as official.": "इस रिपॉज़िटरी की कलाकृति पर “The Pretentious Waltz” नाम लिखा है, लेकिन Wuthering Waves में इस नाम का कोई मेल खाता हथियार सत्यापित नहीं हुआ है। इसे आधिकारिक हथियार मानने के बजाय एसेट समीक्षा के लिए चिह्नित रखें।"
+    "This repository artwork is labeled “The Pretentious Waltz,” but no matching in-game Wuthering Waves weapon entry could be verified. Keep this entry flagged for asset review rather than treating the name as official.": "इस रिपॉज़िटरी की कलाकृति पर “The Pretentious Waltz” नाम लिखा है, लेकिन Wuthering Waves में इस नाम का कोई मेल खाता हथियार सत्यापित नहीं हुआ है। इसे आधिकारिक हथियार मानने के बजाय एसेट समीक्षा के लिए चिह्नित रखें।",
+    "Harmony Support • SPD 134+/160+, Crit DMG 180-220%+ • 4pc Sacerdos' Relived Ordeal + 2pc Lushaka/Broken Keel.": "Harmony सपोर्ट • SPD 134+/160+, Crit DMG 180–220%+ • 4pc Sacerdos' Relived Ordeal + 2pc Lushaka/Broken Keel.",
+    "Harmony Support • ATK 3000-4400+, SPD 120+, ERR Rope • FuA & Hypercarry buffer.": "Harmony सपोर्ट • ATK 3000–4400+, SPD 120+, ERR Rope • FuA और हाइपरकैरी बफ़र।",
+    "Destruction DPS • ATK 2600-3000+, Crit Rate 80-100%, Crit DMG 150-180%+, SPD 135 • 4pc Wavestrider Captain.": "Destruction DPS • ATK 2600–3000+, Crit Rate 80–100%, Crit DMG 150–180%+, SPD 135 • 4pc Wavestrider Captain.",
+    "5-star Harmony Light Cone • Energy & DMG boost on Skill/Ult.": "5-स्टार Harmony Light Cone • Skill/Ultimate पर Energy और DMG बढ़ाता है।",
+    "4-pc Cavern Relic • Boosts ally Crit DMG when using Skill on a single target.": "4pc Cavern Relic • एक लक्ष्य पर Skill इस्तेमाल करने पर सहयोगियों का Crit DMG बढ़ाता है।",
+    "4-pc Cavern Relic • Boosts Crit DMG and ATK stacking when triggered by allies/abilities.": "4pc Cavern Relic • सहयोगियों/क्षमताओं से सक्रिय होने पर Crit DMG और ATK स्टैक करता है।",
+    "4-pc Cavern Relic • Grants ATK% and boosts Follow-Up Attack DMG plus Ultimate DMG.": "4pc Cavern Relic • ATK% बढ़ाता है और Follow-Up Attack तथा Ultimate DMG को मजबूत करता है।",
+    "4-pc Cavern Relic • Increases Max HP and stacks Crit Rate when taking hits or losing HP.": "4pc Cavern Relic • Max HP बढ़ाता है और हिट खाने या HP घटने पर Crit Rate स्टैक करता है।",
+    "4-pc Cavern Relic • Boosts Wind DMG and advances wearer action after using Ultimate.": "4pc Cavern Relic • Wind DMG बढ़ाता है और Ultimate के बाद पहनने वाले की कार्रवाई आगे करता है।",
+    "2-pc Planar Ornament • Grants Energy Regeneration Rate and buffs ATK for slot 1 ally.": "2pc Planar Ornament • Energy Regeneration Rate बढ़ाता है और पहले स्लॉट वाले सहयोगी का ATK बढ़ाता है।",
+    "2-pc Planar Ornament • Stacks Follow-Up DMG and grants Crit DMG at max stacks.": "2pc Planar Ornament • Follow-Up DMG स्टैक करता है और अधिकतम स्टैक पर Crit DMG देता है।",
+    "2-pc Planar Ornament • Grants Effect RES and boosts all allies' Crit DMG once threshold is met.": "2pc Planar Ornament • Effect RES बढ़ाता है और शर्त पूरी होने पर सभी सहयोगियों का Crit DMG बढ़ाता है।",
+    "2-pc Planar Ornament • Boosts Crit Rate and enhances Basic ATK & Skill DMG at 70%+ Crit Rate.": "2pc Planar Ornament • Crit Rate बढ़ाता है और 70%+ Crit Rate पर Basic ATK व Skill DMG मजबूत करता है।",
+    "Simulated Universe Curio • Grants potent combat/blessings advantage in runs.": "Simulated Universe Curio • अभियानों में युद्ध और Blessing का मज़बूत लाभ देता है।",
+    "Simulated Universe Curio • High-risk, high-reward draw for Cosmic Fragments and Curios.": "Simulated Universe Curio • Cosmic Fragments और Curios के लिए उच्च जोखिम, उच्च इनाम वाला विकल्प।",
+    "Simulated Universe Curio • Boosts offensive output and blessing synergy.": "Simulated Universe Curio • आक्रामक आउटपुट और Blessing तालमेल बढ़ाता है।"
   }
 }
