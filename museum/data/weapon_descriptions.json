@@ -1953,6 +1953,56 @@
         "name": "Commando of Conviction",
         "description": "When Intro Skill is released, increases ATK by 15% for 15s.",
         "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "cosmicripples": {
+        "name": "Cosmic Ripples",
+        "description": "Increases Energy Regen by 12.8%. When hitting a target with Basic Attacks, increases Basic Attack DMG Bonus by 3.2%, stacking up to 5 time(s). This effect lasts for 8s and can be triggered 1 time(s) every 0.5s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "dauntlessevernight": {
+        "name": "Dauntless Evernight",
+        "description": "When Intro Skill is released, increases ATK by 8% and DEF by 15%, lasting for 15s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "daybreakersspine": {
+        "name": "Daybreaker's Spine",
+        "description": "Increases ATK by 12%. After dealing Basic Attack DMG, the wielder gains 20% Spectro DMG Bonus for 4s. Each time after the wielder inflicts Tune Strain - Shifting on the target, they gain 20% Basic Attack DMG Amplification and their Basic Attack DMG ignores 10% of the target's DEF for 6s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "defiersthorn": {
+        "name": "Defier's Thorn",
+        "description": "Max HP is increased by 12%. 15s after casting Intro Skill or Basic Attacks, ignores 8% of the target's DEF. If the target has Aero Erosion, DMG taken is amplified by 20%.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "discord": {
+        "name": "Discord",
+        "description": "When Resonance Skill is released, restores Concerto Energy by 8. This effect can be triggered 1 time every 20s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "emeraldsentence": {
+        "name": "Emerald Sentence",
+        "description": "ATK is increased by 12%. Casting Echo Skill within 10s after casting Echo Skill or Basic Attack grants 1 stack of \"Bamboo Cleaver\", which grants 30% Heavy Attack DMG Bonus to the wielder. This effect can be triggered by Echoes of the same name once only, stacking up to 2 times, lasting for 12s. Casting Echo Skill at max stacks does not reset the duration. This effect can be triggered once every 10s and ends early if the wielder is switched off the field. Casting Intro Skill grants 20% Echo Skill DMG Bonus to all Resonators in the team for 30s. Effects of the same name cannot be stacked.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "emeraldofgenesis": {
+        "name": "Emerald of Genesis",
+        "description": "Increases Energy Regen by 12.8%. When Resonance Skill is released, increases ATK by 6%, stacking up to 2 times for 10s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "endlesscollapse": {
+        "name": "Endless Collapse",
+        "description": "Casting the Resonance Skill grants 6 Resonance Energy and increases ATK by 10% for 16s. This effect can be triggered once every 20s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "everbrightpolestar": {
+        "name": "Everbright Polestar",
+        "description": "Increase All-Attribute DMG Bonus by 12%. When inflicting Tune Repture - Shifting or Fusion Burst, the wielder's Resonance Liberation DMG ignores 32% DEF and 10% Fusion RES on targets for 8s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "fablesofwisdom": {
+        "name": "Fables of Wisdom",
+        "description": "Dealing DMG to enemies with Negative Statuses increases the wielder's ATK by 4% for 10s. Can trigger 1 time per second, up to 4 stacks.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
       }
     }
   }
