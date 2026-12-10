@@ -392,7 +392,7 @@ PHRASES["vi"].update({
     "EQUIPMENT AFFINITY":"ĐỘ PHÙ HỢP TRANG BỊ","WEAPON FIT METHODOLOGY":"PHƯƠNG PHÁP ĐÁNH GIÁ VŨ KHÍ",
 })
 PHRASES["ja"].update({
-    "ARCHIVE INDEX":"アーカイブ図鑑","MULTIVERSE CATALOG":"マルチバースカタログ","NO ART":"画像なし",
+    "ARCHIVE INDEX":"アーカイブ索引","MULTIVERSE CATALOG":"マルチバースカタログ","NO ART":"画像なし",
     "ARCHIVE ENTRY":"アーカイブ項目","NO ENTRIES MATCH THESE FILTERS":"条件に一致する項目はありません",
     "MYTHIC":"神話","LEGENDARY":"伝説","EPIC":"エピック","RARE":"レア","CHARACTER DETAIL":"キャラクター詳細",
     "SECTION":"セクション","FRAGMENTS":"欠片","LORE":"設定","No additional description available.":"追加説明はありません。",
@@ -454,7 +454,7 @@ PHRASES["zh-CN"].update({
     "WEAPON FIT METHODOLOGY":"武器适配评估方法",
 })
 PHRASES["hi"].update({
-    "ARCHIVE INDEX":"आर्काइव सूची","MULTIVERSE CATALOG":"मल्टीवर्स कैटलॉग","NO ART":"चित्र उपलब्ध नहीं","ARCHIVE ENTRY":"आर्काइव प्रविष्टि",
+    "ARCHIVE INDEX":"अभिलेख सूची","MULTIVERSE CATALOG":"मल्टीवर्स कैटलॉग","NO ART":"चित्र उपलब्ध नहीं","ARCHIVE ENTRY":"आर्काइव प्रविष्टि",
     "NO ENTRIES MATCH THESE FILTERS":"इन फ़िल्टर से कोई प्रविष्टि नहीं मिली","MYTHIC":"मिथिक","LEGENDARY":"लेजेंडरी","EPIC":"एपिक","RARE":"रेयर",
     "CHARACTER DETAIL":"पात्र विवरण","SECTION":"अनुभाग","FRAGMENTS":"टुकड़े","LORE":"कथा","No additional description available.":"अतिरिक्त विवरण उपलब्ध नहीं है।",
     "UNLOCKED COLLECTION":"अनलॉक संग्रह","Unlocked characters, armaments & shard restoration progress":"अनलॉक पात्र, हथियार और शार्ड पुनर्स्थापन प्रगति",
