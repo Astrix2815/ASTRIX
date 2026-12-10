@@ -21,12 +21,13 @@ from museum.ui_assets import load_font
 from contextvars import ContextVar
 from functools import wraps
 from museum.i18n import normalize_language, ui_text, translate_catalog_description
+from museum.build_i18n import build_text
 
 _BANNER_LOCALE = ContextVar("astrix_banner_locale", default="en")
 def _banner_text(value):
     # Normalize styled Discord usernames (Mathematical Bold/Italic alphabets)
     # before Pillow measures or draws them, preventing missing-glyph tofu.
-    return unicodedata.normalize("NFKC", ui_text(_BANNER_LOCALE.get(), str(value)))
+    return unicodedata.normalize("NFKC", build_text(_BANNER_LOCALE.get(), str(value)))
 def _localized_banner(fn):
     @wraps(fn)
     def wrapped(*args, **kwargs):
