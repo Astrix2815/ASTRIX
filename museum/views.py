@@ -1748,7 +1748,7 @@ class MuseumView(discord.ui.View):
         label="Refresh", emoji="🔄", style=discord.ButtonStyle.secondary, row=4
     )
     auto_curate_owned = "auto_curate" in self.player.get("owned_items", [])
-    auto_curate_enabled = bool(self.player.get("item_toggles", {}).get("auto_curate", True))
+    auto_curate_enabled = bool(self.player.get("item_toggles", {}).get("auto_curate", False))
     curate_toggle_btn = discord.ui.Button(
         label=(
             f"Auto-Curate: {'ON' if auto_curate_enabled else 'OFF'}"
@@ -1760,7 +1760,7 @@ class MuseumView(discord.ui.View):
         row=4,
     )
     auto_upgrade_owned = "auto_upgrade" in self.player.get("owned_items", [])
-    auto_upgrade_enabled = bool(self.player.get("item_toggles", {}).get("auto_upgrade", True))
+    auto_upgrade_enabled = bool(self.player.get("item_toggles", {}).get("auto_upgrade", False))
     upgrade_toggle_btn = discord.ui.Button(
         label=(
             f"Auto-Upgrade: {'ON' if auto_upgrade_enabled else 'OFF'}"
@@ -1875,7 +1875,7 @@ class MuseumView(discord.ui.View):
           return await interaction.followup.send(
               "You need to own this pass before toggling it.", ephemeral=True
           )
-        current = bool(player.get("item_toggles", {}).get(item_id, True))
+        current = bool(player.get("item_toggles", {}).get(item_id, self.cog._item_toggle_default(item_id)))
         player.setdefault("item_toggles", {})[item_id] = not current
         if not current:
           if item_id == "auto_curate":
@@ -2060,7 +2060,7 @@ class InventoryView(discord.ui.View):
         quantity = max(0, int(consumables.get(item_id, 0) or 0))
         if item_id in owned and not config.get("consumable"):
           if config.get("toggleable"):
-            state = "ON" if (self.player.get("item_toggles") or {}).get(item_id, True) else "OFF"
+            state = "ON" if (self.player.get("item_toggles") or {}).get(item_id, self.cog._item_toggle_default(item_id)) else "OFF"
             state_label = f"{config.get('category', 'Item')} • {state}"
           else:
             state_label = f"{config.get('category', 'Item')} • Owned"
@@ -2328,7 +2328,7 @@ class MuseumShopView(discord.ui.View):
 
     if cfg.get("toggleable") and cfg.get("category") != "Automation":
       enabled = bool(
-          self.player.get("item_toggles", {}).get(self.selected_id, True)
+          self.player.get("item_toggles", {}).get(self.selected_id, self.cog._item_toggle_default(self.selected_id))
       )
       toggle_btn = discord.ui.Button(
           label=f"Toggle: {'ON' if enabled else 'OFF'}",
@@ -2369,7 +2369,7 @@ class MuseumShopView(discord.ui.View):
     }
     for item_id, item_cfg in automation_items[:5]:
       is_owned = item_id in self.player.get("owned_items", [])
-      enabled = bool(self.player.get("item_toggles", {}).get(item_id, True))
+      enabled = bool(self.player.get("item_toggles", {}).get(item_id, self.cog._item_toggle_default(item_id)))
       state = ("ON" if enabled else "OFF") if is_owned else "LOCKED"
       control = discord.ui.Button(
           label=f"{short_labels.get(item_id, item_cfg['name'])}: {state}"[:80],
@@ -2406,7 +2406,7 @@ class MuseumShopView(discord.ui.View):
     owned = self.selected_id in self.player.get("owned_items", [])
     cons_cnt = self.player.get("consumables", {}).get(self.selected_id, 0)
     toggled = bool(
-        self.player.get("item_toggles", {}).get(self.selected_id, True)
+        self.player.get("item_toggles", {}).get(self.selected_id, self.cog._item_toggle_default(self.selected_id))
     )
 
     if cfg.get("consumable"):
@@ -2484,7 +2484,7 @@ class MuseumShopView(discord.ui.View):
         continue
       is_owned = item_id in self.player.get("owned_items", [])
       state = (
-          "ON" if self.player.get("item_toggles", {}).get(item_id, True) else "OFF"
+          "ON" if self.player.get("item_toggles", {}).get(item_id, self.cog._item_toggle_default(item_id)) else "OFF"
       ) if is_owned else "LOCKED"
       automation_lines.append(f"**{item_cfg['name']}** · {state}")
     if automation_lines:
@@ -2535,7 +2535,7 @@ class MuseumShopView(discord.ui.View):
         return await interaction.followup.send(
             "❌ You don't own this item yet.", ephemeral=True
         )
-      cur = bool(player.get("item_toggles", {}).get(item_id, True))
+      cur = bool(player.get("item_toggles", {}).get(item_id, self.cog._item_toggle_default(item_id)))
       player.setdefault("item_toggles", {})[item_id] = not cur
       if not cur:
         if item_id == "auto_curate":
@@ -3905,7 +3905,7 @@ class TeamView(discord.ui.View):
 
     auto_equip_owned = "auto_equip_best" in self.player.get("owned_items", [])
     auto_equip_enabled = bool(
-        self.player.get("item_toggles", {}).get("auto_equip_best", True)
+        self.player.get("item_toggles", {}).get("auto_equip_best", False)
     )
     auto_equip_btn = discord.ui.Button(
         label=(
@@ -3934,7 +3934,7 @@ class TeamView(discord.ui.View):
         if "auto_equip_best" not in player.get("owned_items", []):
           error = "You need to own Auto-Equip Best Armaments before enabling it."
         else:
-          current = bool(player.get("item_toggles", {}).get("auto_equip_best", True))
+          current = bool(player.get("item_toggles", {}).get("auto_equip_best", False))
           player.setdefault("item_toggles", {})["auto_equip_best"] = not current
           if not current:
             logs = self.cog._auto_equip_best_armaments(player)
