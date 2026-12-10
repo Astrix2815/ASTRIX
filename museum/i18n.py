@@ -221,9 +221,14 @@ def normalize_language(language: str | None) -> str:
     value = aliases.get(value.casefold(), value)
     return value if value in LANGUAGES else "en"
 
-def language_text(language: str | None, key: str, **kwargs) -> str:
-    locale = normalize_language(language)
-    template = TEXT.get(locale, TEXT["en"]).get(key, TEXT["en"].get(key, key))
+def language_text(locale: str | None, key: str, **kwargs) -> str:
+    """Return a translated settings string.
+
+    The parameter is named locale so templates can safely use language=...
+    as a formatting value (for example, the saved-language confirmation).
+    """
+    normalized = normalize_language(locale)
+    template = TEXT.get(normalized, TEXT["en"]).get(key, TEXT["en"].get(key, key))
     return template.format(**kwargs)
 
 def ui_text(language: str | None, value: str) -> str:
