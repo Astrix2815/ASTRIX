@@ -86,13 +86,14 @@ class BuildGuideView(discord.ui.View):
 
     def __init__(self, data: dict, owner_id: int, art_url: str | None = None,
                  *, art_path: str | None = None, initial_tab: int = 0,
-                 archive_mode: str = "build"):
+                 archive_mode: str = "build", language: str = "en"):
         super().__init__(timeout=43200)
         self.data = data or {}
         self.owner_id = str(owner_id)
         self.art_url = art_url
         self.art_path = art_path
         self.archive_mode = "weapon" if archive_mode == "weapon" else "build"
+        self.language = normalize_language(language)
         self.tab = max(0, min(3, int(initial_tab)))
         self.message = None
         self._rebuild()
@@ -108,9 +109,11 @@ class BuildGuideView(discord.ui.View):
 
     def build_payload(self):
         from museum import stitch_renderers
+from museum.i18n import normalize_language
         image = stitch_renderers.render_build_page(
             self.data, tab=self.tab, art_path=self.art_path,
             weapon_mode=(self.archive_mode == "weapon"),
+            _locale=self.language,
         )
         payload = stitch_renderers.to_png_bytes(image)
         filename = "astrix_weapon_archive.png" if self.archive_mode == "weapon" else f"astrix_build_{self.TABS[self.tab]}.png"
