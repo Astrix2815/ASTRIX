@@ -21,7 +21,7 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSET_DIR = os.path.join(_ROOT, "assets", "ui")
 FONT_DIR = os.path.join(_ROOT, "assets", "fonts")
 _SIZE = (1200, 440)
-_ASSET_VERSION = "v9-unicode-names"
+_ASSET_VERSION = "v10-script-aware-noto-sans"
 
 # One source of truth for every Pillow-rendered Discord panel.
 SURFACE = _stitch_ui.SURFACE
@@ -91,6 +91,26 @@ _SYSTEM_FONTS = {
 }
 
 
+def _text_script(value: str) -> str:
+    """Return the writing system that needs a dedicated glyph-complete font."""
+    text = unicodedata.normalize("NFKC", str(value or ""))
+    codepoints = [ord(char) for char in text]
+    if any(0x0900 <= cp <= 0x097F for cp in codepoints):
+        return "devanagari"
+    # Include Japanese Hiragana/Katakana and Hangul as well as Han ideographs.
+    if any(
+        0x2E80 <= cp <= 0x2FFF or 0x3000 <= cp <= 0x30FF
+        or 0x31F0 <= cp <= 0x31FF or 0x3100 <= cp <= 0x312F
+        or 0x3130 <= cp <= 0x318F or 0x3190 <= cp <= 0x31EF
+        or 0x3400 <= cp <= 0x4DBF or 0x4E00 <= cp <= 0x9FFF
+        or 0xA960 <= cp <= 0xA97F or 0xAC00 <= cp <= 0xD7AF
+        or 0xD7B0 <= cp <= 0xD7FF or 0xF900 <= cp <= 0xFAFF
+        or 0x20000 <= cp <= 0x3134F for cp in codepoints
+    ):
+        return "cjk"
+    return "latin"
+
+
 @functools.lru_cache(maxsize=64)
 def load_font(size: int, bold: bool = False, mono: bool = False):
     """Load a TrueType font.
@@ -116,21 +136,22 @@ def load_font(size: int, bold: bool = False, mono: bool = False):
         return ImageFont.load_default()
 
 
-def _display_font_for_text(value: str, size: int, bold: bool = False, mono: bool = False):
-    text = unicodedata.normalize("NFKC", str(value or ""))
-    if any(0x0900 <= ord(char) <= 0x097F for char in text):
+def font_for_text(value: str, size: int, bold: bool = False, mono: bool = False):
+    """Use Noto Sans for CJK/Hindi and the matching Sans family for Latin UI."""
+    script = _text_script(value)
+    if script == "devanagari":
+        filename = "NotoSansDevanagari-Bold.ttf" if bold else "NotoSansDevanagari-Regular.ttf"
         candidates = (
-            "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf" if bold else
-            "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf",
-            "/usr/share/fonts/opentype/noto/NotoSansDevanagari-Bold.ttf" if bold else
-            "/usr/share/fonts/opentype/noto/NotoSansDevanagari-Regular.ttf",
+            os.path.join(FONT_DIR, filename),
+            f"/usr/share/fonts/truetype/noto/{filename}",
+            f"/usr/share/fonts/opentype/noto/{filename}",
         )
-    elif any(0x2E80 <= ord(char) <= 0x9FFF or 0xF900 <= ord(char) <= 0xFAFF or 0x20000 <= ord(char) <= 0x3134F for char in text):
+    elif script == "cjk":
+        filename = "NotoSansCJK-Bold.ttc" if bold else "NotoSansCJK-Regular.ttc"
         candidates = (
-            "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc" if bold else
-            "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
-            "/usr/share/fonts/truetype/noto/NotoSansCJK-Bold.ttc" if bold else
-            "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
+            os.path.join(FONT_DIR, filename),
+            f"/usr/share/fonts/opentype/noto/{filename}",
+            f"/usr/share/fonts/truetype/noto/{filename}",
         )
     else:
         return load_font(size, bold, mono)
@@ -141,6 +162,11 @@ def _display_font_for_text(value: str, size: int, bold: bool = False, mono: bool
             except Exception:
                 continue
     return load_font(size, bold, mono)
+
+
+def _display_font_for_text(value: str, size: int, bold: bool = False, mono: bool = False):
+    return font_for_text(value, size, bold, mono)
+
 
 def _lerp(a, b, t: float):
     return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
