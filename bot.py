@@ -139,6 +139,58 @@ class AstrixContext(commands.Context):
     return await super().send(content=content, **kwargs)
 
 
+def _install_interaction_localization():
+  """Localize Discord component replies with the invoking player's catalog."""
+  response_cls = discord.InteractionResponse
+  if getattr(response_cls, "_astrix_i18n_installed", False):
+    return
+
+  def _payload(interaction, args, kwargs):
+    try:
+      cog = interaction.client.get_cog("MuseumGame")
+      if cog is None:
+        return args, kwargs
+      data = cog._load_saves()
+      player = cog._get_player(str(interaction.user.id), data)
+      from museum.i18n import normalize_language, ui_text, localize_embed, localize_view
+      language = normalize_language(player.get("language"))
+      args = list(args)
+      if args and isinstance(args[0], str):
+        args[0] = ui_text(language, args[0])
+      elif isinstance(kwargs.get("content"), str):
+        kwargs["content"] = ui_text(language, kwargs["content"])
+      if kwargs.get("embed") is not None:
+        kwargs["embed"] = localize_embed(kwargs["embed"], language)
+      if kwargs.get("embeds"):
+        kwargs["embeds"] = [localize_embed(item, language) for item in kwargs["embeds"]]
+      if kwargs.get("view") is not None:
+        kwargs["view"] = localize_view(kwargs["view"], language)
+      return tuple(args), kwargs
+    except Exception as exc:
+      print(f"[ASTRIX] Interaction localization fallback: {type(exc).__name__}: {exc}")
+      return args, kwargs
+
+  original_send_message = response_cls.send_message
+  async def _send_message(self, *args, **kwargs):
+    args, kwargs = _payload(self._parent, args, kwargs)
+    return await original_send_message(self, *args, **kwargs)
+  response_cls.send_message = _send_message
+
+  original_edit_message = response_cls.edit_message
+  async def _edit_message(self, *args, **kwargs):
+    args, kwargs = _payload(self._parent, args, kwargs)
+    return await original_edit_message(self, *args, **kwargs)
+  response_cls.edit_message = _edit_message
+
+  interaction_cls = discord.Interaction
+  original_edit_original = interaction_cls.edit_original_response
+  async def _edit_original_response(self, *args, **kwargs):
+    args, kwargs = _payload(self, args, kwargs)
+    return await original_edit_original(self, *args, **kwargs)
+  interaction_cls.edit_original_response = _edit_original_response
+  response_cls._astrix_i18n_installed = True
+
+
 class AstrixBot(commands.Bot):
 
   def __init__(self):
@@ -190,6 +242,7 @@ class AstrixBot(commands.Bot):
     return False, err_msg
 
   async def setup_hook(self):
+    _install_interaction_localization()
     await _start_web_server()
     await self.load_museum_extension()
     try:
