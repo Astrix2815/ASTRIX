@@ -32837,3 +32837,40 @@ _OWNER_UI_COPY = {
 }
 for _locale, _entries in _OWNER_UI_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Exact Profile banner headings include their visual prefixes and separators.
+_PROFILE_BANNER_EXACT = {
+    "vi": {
+        "🔐 ASTRIX — Secret Owner Control Panel": "🔐 ASTRIX — Bảng điều khiển bí mật của chủ sở hữu",
+        "👑 Give / Take / Set (by name)": "👑 Cấp / Thu hồi / Thiết lập (theo tên)",
+        "🧰 Admin Tools": "🧰 Công cụ quản trị",
+        "⚙️ Maintenance Commands": "⚙️ Lệnh bảo trì",
+    },
+    "ja": {
+        "🔐 ASTRIX — Secret Owner Control Panel": "🔐 ASTRIX — オーナー専用シークレットコントロールパネル",
+        "👑 Give / Take / Set (by name)": "👑 付与 / 削除 / 設定（名前指定）",
+        "🧰 Admin Tools": "🧰 管理ツール",
+        "⚙️ Maintenance Commands": "⚙️ メンテナンスコマンド",
+    },
+    "zh-CN": {
+        "🔐 ASTRIX — Secret Owner Control Panel": "🔐 ASTRIX — 所有者专用秘密控制面板",
+        "👑 Give / Take / Set (by name)": "👑 发放 / 扣除 / 设置（按名称）",
+        "🧰 Admin Tools": "🧰 管理工具",
+        "⚙️ Maintenance Commands": "⚙️ 维护指令",
+    },
+    "hi": {
+        "🔐 ASTRIX — Secret Owner Control Panel": "🔐 ASTRIX — गुप्त मालिक नियंत्रण पैनल",
+        "👑 Give / Take / Set (by name)": "👑 नाम से दें / हटाएँ / सेट करें",
+        "🧰 Admin Tools": "🧰 एडमिन टूल",
+        "⚙️ Maintenance Commands": "⚙️ रखरखाव कमांड",
+    },
+    "ko": {
+        "🔐 ASTRIX — Secret Owner Control Panel": "🔐 ASTRIX — 소유자 전용 비밀 제어 패널",
+        "👑 Give / Take / Set (by name)": "👑 이름으로 지급 / 회수 / 설정",
+        "🧰 Admin Tools": "🧰 관리 도구",
+        "⚙️ Maintenance Commands": "⚙️ 유지 관리 명령어",
+    },
+}
+for _locale, _entries in _PROFILE_BANNER_EXACT.items():
+    PHRASES.setdefault(_locale, {}).update(_entries)
