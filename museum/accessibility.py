@@ -31,9 +31,12 @@ class AccessiblePagerSearchModal(discord.ui.Modal):
     async def on_submit(self, interaction: discord.Interaction) -> None:
         self.pager.apply_search(str(self.query.value or "").strip())
         self.pager._sync_buttons()
-        await interaction.response.edit_message(
-            content=self.pager.build_content(), embed=None, view=self.pager
-        )
+        await interaction.response.defer()
+        message = getattr(self.pager, "message", None)
+        if message is not None:
+            await message.edit(content=self.pager.build_content(), embed=None, view=self.pager)
+        else:
+            await interaction.followup.send(self.pager.build_content(), ephemeral=True)
 
 
 class AccessibleTextPager(discord.ui.View):
@@ -107,8 +110,14 @@ class AccessibleTextPager(discord.ui.View):
             + ui_text(locale, "Showing 9999-9999/9999")
             + "."
         )
-        header = "\\n\\n".join(part for part in (title, description, page_status, controls) if part)
-        # Reserve room for an entry prefix and separators as well.
+        search_status = (
+            f"{ui_text(locale, 'Showing results for')}: {self.search_query} (9999)"
+            if self.search_query else ""
+        )
+        header = "\\n\\n".join(
+            part for part in (title, description, search_status, page_status, controls) if part
+        )
+        # Reserve room for entry labels and separators as well.
         budget = max(80, 1950 - len(header) - 40)
         line_budget = max(24, budget - 24)
 
