@@ -936,7 +936,7 @@ class MuseumGame(commands.Cog):
     if view is not None:
       localize_view(view, language)
 
-    return await self._send_localized(ctx, content, **kwargs)
+    return await ctx.send(content, **kwargs)
 
   def _get_player(self, uid: str, data: dict) -> dict:
     shard_k = self._shard_key()
