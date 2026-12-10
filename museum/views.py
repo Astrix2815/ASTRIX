@@ -31,7 +31,7 @@ from PIL import Image, ImageDraw, ImageOps
 from museum import ui_assets as _ui
 from museum import stitch_renderers as _stitch_renderers
 from museum.ui_assets import render_panel_image
-from museum.i18n import LANGUAGES, language_text, normalize_language
+from museum.i18n import LANGUAGES, language_text, normalize_language, localize_embed, localize_view, ui_text
 
 def _panel_discord_file(kind: str, headline: str, subtitle: str, metrics: list[str], width: int = 960, filename: str | None = None) -> tuple[discord.File, bytes]:
   image = render_panel_image(kind, headline, subtitle, metrics, width=width)
@@ -5158,12 +5158,23 @@ class MuseumHubView(discord.ui.View):
 
   def _rebuild_controls(self):
     self.clear_items()
+    try:
+      hub_data = self.cog._load_saves()
+      hub_player = hub_data.get(self.uid, {}) if isinstance(hub_data, dict) else {}
+      self.language = normalize_language(hub_player.get("language") if isinstance(hub_player, dict) else "en")
+    except Exception:
+      self.language = "en"
     options = [
-        discord.SelectOption(label=label, value=key, emoji=emoji, description=desc)
+        discord.SelectOption(
+            label=ui_text(self.language, label),
+            value=key,
+            emoji=emoji,
+            description=ui_text(self.language, desc),
+        )
         for key, label, emoji, desc in self.MENU_OPTIONS
     ]
     select = discord.ui.Select(
-        placeholder="Choose an ASTRIX destination...",
+        placeholder=ui_text(self.language, "Choose an ASTRIX destination..."),
         min_values=1, max_values=1, options=options, row=0,
     )
 
@@ -5277,6 +5288,14 @@ class MuseumHubView(discord.ui.View):
 
         if target_view is None or embed is None:
           raise ValueError("Unknown ASTRIX destination")
+        # Apply the requester's saved locale to every Museum destination,
+        # including embeds and interactive component labels/options.
+        locale = normalize_language(player.get("language", "en"))
+        if isinstance(embed, list):
+          embed = [localize_embed(item, locale) for item in embed]
+        else:
+          embed = localize_embed(embed, locale)
+        localize_view(target_view, locale)
         async def _send_fresh_screen():
           # The original menu can disappear (for example, an old ephemeral
           # response). Keep the selected destination usable by sending a new
@@ -5312,8 +5331,7 @@ class MuseumHubView(discord.ui.View):
             await _send_fresh_screen()
       except Exception as exc:
         await interaction.followup.send(
-            f"Could not open that ASTRIX screen ({type(exc).__name__}). "
-            "Run a menu again and choose another section.",
+            ui_text(self.language, "Could not open that ASTRIX screen. Run a menu again and choose another section."),
             ephemeral=True,
         )
 
@@ -5355,8 +5373,9 @@ class MuseumHubView(discord.ui.View):
     total = max(1, len(getattr(self.cog, "artifact_pool", {})))
     completed = len(player.get("completed", []))
     shard_key = self.cog._shard_key() if hasattr(self.cog, "_shard_key") else "shards"
+    self.language = normalize_language(player.get("language", "en"))
     embed = discord.Embed(
-        title="✦ ASTRIX • MULTIVERSE CONTROL CENTER",
+        title=ui_text(self.language, "✦ ASTRIX • MULTIVERSE CONTROL CENTER"),
         description=(
             f"Welcome back, **{self.display_name}**.\n"
             "Choose a destination from the menu below to open its interactive panel."
@@ -5378,5 +5397,5 @@ class MuseumHubView(discord.ui.View):
         value=f"Museum **Lv.{player.get('museum_lv', 1)}**\nAchievements **{len(player.get('achievements', []))}**",
         inline=True,
     )
-    embed.set_footer(text="ASTRIX • One menu for your entire Multiverse journey")
-    return embed
+    embed.set_footer(text=ui_text(self.language, "ASTRIX • One menu for your entire Multiverse journey"))
+    return localize_embed(embed, self.language)
