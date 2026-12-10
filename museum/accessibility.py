@@ -7,6 +7,7 @@ are never communicated by color alone.
 from __future__ import annotations
 
 import discord
+import textwrap
 from museum.i18n import normalize_language, ui_text, localize_embed, localize_view
 from museum.config import DAILY_QUESTS, SHARD_CURRENCY
 
@@ -51,25 +52,64 @@ class AccessibleTextPager(discord.ui.View):
         return line
 
     def _page_chunks(self) -> list[list[str]]:
-        # Discord message content has a 2,000-character ceiling. Reserve room
-        # for the heading, description, page status and control instructions.
-        header_size = min(256, len(self.title_text)) + min(700, len(self.description_text)) + 180
-        budget = max(350, 1850 - header_size)
+        # Measure the actual localized header instead of guessing its size.
+        # Keep generous digit allowance for page/entry counters so translated
+        # text and long descriptions cannot push the final message over 2,000.
+        locale = getattr(self, "language", "en")
+        title = ui_text(locale, self.title_text)
+        description = ui_text(locale, self.description_text)
+        controls = ui_text(
+            locale,
+            "Controls: First page, Previous page, Next page, Last page, and Compact view or Show details.",
+        )
+        page_status = (
+            ui_text(locale, "Page 999 of 999")
+            + ". "
+            + ui_text(locale, "Showing 9999-9999/9999")
+            + "."
+        )
+        header = "\\n\\n".join(part for part in (title, description, page_status, controls) if part)
+        # Reserve room for an entry prefix and separators as well.
+        budget = max(80, 1950 - len(header) - 40)
+        line_budget = max(24, budget - 24)
+
         chunks: list[list[str]] = []
         current: list[str] = []
         current_size = 0
         for raw_line in self.entries:
             line = self._display_entry(raw_line)
-            if len(line) > 1500:
-                line = line[:1497].rstrip() + "..."
-            extra = len(line) + (1 if current else 0)
-            if current and (len(current) >= self.per_page or current_size + extra > budget):
-                chunks.append(current)
-                current = []
-                current_size = 0
-                extra = len(line)
-            current.append(line)
-            current_size += extra
+            # Split oversized records across pages instead of silently slicing
+            # them at 1,500 characters. Mark continuation pieces explicitly.
+            if len(line) > line_budget:
+                pieces = textwrap.wrap(
+                    line,
+                    width=line_budget,
+                    break_long_words=True,
+                    break_on_hyphens=False,
+                    replace_whitespace=False,
+                    drop_whitespace=True,
+                )
+                localized_continuation = ui_text(locale, "Continued: ")
+                line_parts = [
+                    piece if index == 0 else localized_continuation + piece
+                    for index, piece in enumerate(pieces)
+                ]
+            else:
+                line_parts = [line]
+
+            for part in line_parts:
+                # A continuation prefix can add characters; enforce the same
+                # budget after adding it, without discarding source text.
+                if len(part) > line_budget:
+                    part = part[:line_budget]
+                extra = len(part) + (1 if current else 0)
+                if current and (len(current) >= self.per_page or current_size + extra > budget):
+                    chunks.append(current)
+                    current = []
+                    current_size = 0
+                    extra = len(part)
+                current.append(part)
+                current_size += extra
         if current:
             chunks.append(current)
         return chunks or [[]]
