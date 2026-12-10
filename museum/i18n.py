@@ -8984,7 +8984,7 @@ def ui_text(language: str | None, value: str) -> str:
     for source, translated in phrases.items():
         if "{" not in source or "}" not in source:
             continue
-        tokens = re.split(r"(\\{[^{}]+\\})", source)
+        tokens = re.split(r"(\{[^{}]+\})", source)
         pattern = "^" + "".join(
             "(.+?)" if token.startswith("{") and token.endswith("}")
             else re.escape(token)
