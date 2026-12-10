@@ -7,6 +7,7 @@ are never communicated by color alone.
 from __future__ import annotations
 
 import discord
+from museum.i18n import normalize_language, ui_text, localize_embed, localize_view
 from museum.config import DAILY_QUESTS, SHARD_CURRENCY
 
 
@@ -36,7 +37,7 @@ class AccessibleTextPager(discord.ui.View):
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if str(interaction.user.id) != self.requester_id:
             await interaction.response.send_message(
-                "These pages belong to another curator. Run the command yourself.",
+                ui_text(getattr(self, "language", "en"), "These pages belong to another curator. Run the command yourself."),
                 ephemeral=True,
             )
             return False
@@ -46,6 +47,7 @@ class AccessibleTextPager(discord.ui.View):
         self.previous_page.disabled = self.page <= 0
         self.next_page.disabled = self.page >= self.total_pages - 1
         self.toggle_details.label = "Compact view" if self.show_details else "Show details"
+        localize_view(self, getattr(self, "language", "en"))
 
     def build_embed(self) -> discord.Embed:
         start = self.page * self.per_page
@@ -192,6 +194,7 @@ class AccessibleOverviewView(discord.ui.View):
         self.display_name = display_name
         self.player = player
         self.total_entries = total_entries
+        self.language = normalize_language(player.get("language", "en"))
         self.compact = True
         self._sync_buttons()
 
@@ -199,6 +202,7 @@ class AccessibleOverviewView(discord.ui.View):
         self.toggle_details.label = "Show details" if self.compact else "Hide details"
         self.toggle_mode.label = "Turn accessibility OFF" if self.player.get("accessible_mode") else "Turn accessibility ON"
         self.open_visual_hub.disabled = bool(self.player.get("accessible_mode"))
+        localize_view(self, self.language)
 
     def build_embed(self):
         embed = build_accessible_overview_embed(
@@ -212,7 +216,7 @@ class AccessibleOverviewView(discord.ui.View):
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if str(interaction.user.id) != self.requester_id:
-            await interaction.response.send_message("Run the command yourself to control your Accessibility Mode.", ephemeral=True)
+            await interaction.response.send_message(ui_text(self.language, "Run the command yourself to control your Accessibility Mode."), ephemeral=True)
             return False
         return True
 
@@ -226,13 +230,17 @@ class AccessibleOverviewView(discord.ui.View):
     async def open_visual_hub(self, interaction: discord.Interaction, button: discord.ui.Button):
         if self.player.get("accessible_mode"):
             return await interaction.response.send_message(
-                "Turn Accessibility OFF first to open the visual Museum Hub.", ephemeral=True
+                ui_text(self.language, "Turn Accessibility OFF first to open the visual Museum Hub."), ephemeral=True
             )
         from museum.views import MuseumHubView
         data = self.cog._load_saves()
         player = self.cog._get_player(self.requester_id, data)
         hub = MuseumHubView(self.cog, self.requester_id, self.display_name)
-        await interaction.response.edit_message(embed=hub.build_home_embed(player), view=hub)
+        locale = normalize_language(player.get("language", "en"))
+        localize_view(hub, locale)
+        await interaction.response.edit_message(
+            embed=localize_embed(hub.build_home_embed(player), locale), view=hub
+        )
         hub.message = interaction.message
 
     @discord.ui.button(label="Turn accessibility ON", style=discord.ButtonStyle.primary, row=0)
