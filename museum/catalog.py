@@ -2826,6 +2826,10 @@ def _parse_weapon_asset_stem(
   normalized_stem = norm_key(clean_name).replace(
       "coloursfortomorrow", "colorsfortomorrow"
   )
+  if game == "AE":
+    # One repository artwork filename contains a typo; resolve it to the
+    # canonical in-game item title without creating a duplicate catalog entry.
+    normalized_stem = normalized_stem.replace("florescentroc", "fluorescentroc")
   game = str(game_code or "").strip().upper()
 
   # Match the longest verified item title anywhere in owner-prefixed artwork.
@@ -3114,6 +3118,13 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
           ):
             continue
           stem = os.path.splitext(fname)[0]
+          if g_code == "AE" and norm_key(stem) in {
+              "contingentmeasure",
+              "phantomrain",
+          }:
+            # These legacy files do not correspond to any weapon in the
+            # verified 86-item Version 1.7 Endfield roster.
+            continue
           w_title, owners_init = _parse_weapon_asset_stem(stem, g_code)
 
           full_p = os.path.join(root, fname)
