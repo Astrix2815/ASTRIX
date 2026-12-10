@@ -231,6 +231,7 @@ def _chip_row(draw, chips, width: int, y: int, size: int = 14, height: int = 30,
 def _title_strip(draw, width: int, y: int, title: str, size: int = 34,
                  max_width: int | None = None):
     """Centered title with gold rules and diamonds on each side."""
+    title = _banner_text(title)
     font = _display_font(title, size, True)
     shown = _fit_text(draw, title, font, max_width or width - 300, 80)
     tw = draw.textlength(shown, font=font)
