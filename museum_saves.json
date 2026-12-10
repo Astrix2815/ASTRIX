@@ -2623,7 +2623,12 @@
       "Tomorrow, Together",
       "When She Decided to See"
     ],
-    "team": [],
+    "team": [
+      "Aeon ★ Aha",
+      "",
+      "",
+      ""
+    ],
     "stones": {
       "rough": 2,
       "astral": 0,
@@ -2640,7 +2645,7 @@
       "luck_charm": true,
       "vault_ledger": true,
       "afk_radar": true,
-      "auto_equip_best": false,
+      "auto_equip_best": true,
       "auto_upgrade": false,
       "auto_curate": false
     },
