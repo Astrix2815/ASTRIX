@@ -18,6 +18,17 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("message.edit(embeds=emb", modal)
         self.assertNotIn("message.edit(embed=emb", modal)
 
+
+    def test_index_search_scans_all_categories_and_matches_keyword_tokens(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        index = source.split("class MuseumIndexView", 1)[1].split(
+            "class AchievementsView", 1
+        )[0]
+        self.assertIn("def apply_search(self, query: str)", index)
+        self.assertIn("for tab_key, _, _ in self.CATEGORY_TABS", index)
+        self.assertIn("all(token in haystack_tokens for token in query_tokens)", index)
+        self.assertIn("view.apply_search(self.query_input.value)", source)
+
     def test_build_buttons_defer_before_stitch_rendering(self):
         source = (ROOT / "museum" / "build_view.py").read_text(encoding="utf-8")
         refresh = source.split("async def _refresh", 1)[1].split(
