@@ -989,7 +989,7 @@ def translate_catalog_description(language: str | None, value: str) -> str:
         if len(remaining) <= 3500:
             chunks.append(remaining)
             break
-        split_at = remaining.rfind("\\n", 0, 3500)
+        split_at = remaining.rfind("\n", 0, 3500)
         if split_at < 1200:
             split_at = remaining.rfind(". ", 0, 3500)
         if split_at < 1200:
@@ -1024,7 +1024,7 @@ def translate_catalog_description(language: str | None, value: str) -> str:
     except Exception:
         return source
 
-    result = "\\n".join(translated_chunks).strip()
+    result = "\n".join(translated_chunks).strip()
     if not result:
         return source
     with _CATALOG_TRANSLATION_LOCK:
