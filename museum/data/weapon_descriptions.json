@@ -2003,6 +2003,56 @@
         "name": "Fables of Wisdom",
         "description": "Dealing DMG to enemies with Negative Statuses increases the wielder's ATK by 4% for 10s. Can trigger 1 time per second, up to 4 stacks.",
         "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "featheredge": {
+        "name": "Feather Edge",
+        "description": "Casting Resonance Liberation increases ATK by 7.2% and grants 10.8% Resonance Liberation DMG Bonus for 15s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "forgeddwarfstar": {
+        "name": "Forged Dwarf Star",
+        "description": "Increases ATK by 12%. When the wielder inflicts Fusion Burst Effect or Tune Strain - Shifting on the target, it increases their Resonance Liberation DMG Bonus by 36% for 5s. Under this effect, when Resonators in the team inflict Fusion Burst Effect or Tune Strain - Shifting, their ATK is increased by 24% for 15s. Effects of the same name cannot be stacked.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "freezeframe": {
+        "name": "Freeze Frame",
+        "description": "Increases ATK by 12%. After inflicting Glacio Chafe on the target, the wielder gains 30% Glacio DMG Bonus for 12s, and all Resonators in the team gain 24% ATK increase for 30s. Effects of the same name cannot be stacked.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "frostburn": {
+        "name": "Frostburn",
+        "description": "ATK is increased by 12%. When the wielder applies Glacio Chafe, Glacio DMG is Amplified by 28%, and Resonance Liberation DMG ignores 10% of the target's DEF for 20s. If the wielder is the active Resonator in the team, Glacio Chafe DMG dealt to all targets within a certain range is Amplified by 20% for 6s. This effect can be triggered up to 1 time every 0.1s. Only the strongest effect of the same name applies.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "fusionaccretion": {
+        "name": "Fusion Accretion",
+        "description": "Casting the Resonance Skill grants 6 Resonance Energy and increases ATK by 10%, lasting for 16s. This effect can be triggered once every 20s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "gauntlets21d": {
+        "name": "Gauntlets#21D",
+        "description": "When the Resonator dashes or dodges, increases ATK by 8%. Increases Counter Attack DMG by 50% for 8s. When Counter Attack is performed, restores the Resonator's HP by 5%. This effect can be triggered 1 time(s) every 6s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "gauntletsofnight": {
+        "name": "Gauntlets of Night",
+        "description": "When Intro Skill is released, increases ATK by 8% for 10s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "gauntletsofvoyager": {
+        "name": "Gauntlets of Voyager",
+        "description": "When Resonance Skill is released, restores Resonance Energy by 8. This effect can be triggered 1 time every 20s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "guardianbroadblade": {
+        "name": "Guardian Broadblade",
+        "description": "The damage of Basic Attack and Heavy Attack is increased by 12%.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "guardiangauntlets": {
+        "name": "Guardian Gauntlets",
+        "description": "Increases Resonance Liberation DMG Bonus by 12%.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
       }
     }
   }
