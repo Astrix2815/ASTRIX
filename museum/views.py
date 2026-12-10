@@ -2620,7 +2620,7 @@ class _IndexNameSearchModal(discord.ui.Modal, title="Search Museum Index by Name
           "I couldn't reconnect this search to its original Index panel. Please run /index again.",
           ephemeral=True,
       )
-    await message.edit(embed=emb, attachments=fls, view=view)
+    await message.edit(embeds=emb, attachments=fls, view=view)
     view.message = message
 
 
