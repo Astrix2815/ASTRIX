@@ -2530,6 +2530,9 @@ class MuseumShopView(discord.ui.View):
       )
       self.add_item(control)
 
+    # Re-apply the saved locale whenever controls are rebuilt after interaction.
+    localize_view(self, self.player.get("language"))
+
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
     if str(interaction.user.id) != self.uid:
       await interaction.response.send_message(
@@ -2637,7 +2640,7 @@ class MuseumShopView(discord.ui.View):
           inline=False,
       )
     embed.set_footer(text="ASTRIX  •  Select an item to preview  •  Purchases are saved to your curator profile")
-    return embed
+    return localize_embed(embed, self.player.get("language"))
 
   async def _on_select(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
@@ -2656,6 +2659,7 @@ class MuseumShopView(discord.ui.View):
     msg = await self.cog.process_shop_buy(
         self.uid, self.selected_id, channel=interaction.channel
     )
+    msg = ui_text(self.player.get("language"), msg)
     self._refresh_player()
     self._rebuild_controls()
     await interaction.edit_original_response(
@@ -2676,7 +2680,8 @@ class MuseumShopView(discord.ui.View):
       player = self.cog._get_player(self.uid, data)
       if item_id not in player.get("owned_items", []):
         return await interaction.followup.send(
-            "❌ You don't own this item yet.", ephemeral=True
+            ui_text(player.get("language"), "❌ You don't own this item yet."),
+            ephemeral=True,
         )
       cur = bool(player.get("item_toggles", {}).get(item_id, self.cog._item_toggle_default(item_id)))
       player.setdefault("item_toggles", {})[item_id] = not cur
@@ -2695,7 +2700,10 @@ class MuseumShopView(discord.ui.View):
         embed=self.build_embed(), view=self
     )
     state = "ON" if not cur else "OFF"
-    message = f"🔁 **{SHOP_ITEMS[item_id]['name']}** is now **{state}**."
+    message = ui_text(
+        player.get("language"),
+        f"🔁 **{SHOP_ITEMS[item_id]['name']}** is now **{state}**.",
+    )
     if auto_logs:
       message += "\n" + "\n".join(auto_logs)
     await interaction.followup.send(message, ephemeral=True)
@@ -2706,7 +2714,8 @@ class MuseumShopView(discord.ui.View):
     await interaction.response.defer()
     if self.selected_id != "fissure_beacon":
       return await interaction.followup.send(
-          "❌ Cannot use this item directly.", ephemeral=True
+          ui_text(self.player.get("language"), "❌ Cannot use this item directly."),
+          ephemeral=True,
       )
     cnt = 0
     # Cooldown/active event are shared by ALL players: global lock first, then
@@ -2718,21 +2727,28 @@ class MuseumShopView(discord.ui.View):
         cnt = player.get("consumables", {}).get("fissure_beacon", 0)
         if cnt <= 0:
           return await interaction.followup.send(
-              "❌ Out of **Fissure Beacon**.", ephemeral=True
+              ui_text(player.get("language"), "❌ Out of **Fissure Beacon**."),
+              ephemeral=True,
           )
         if hasattr(self.cog, "_get_active_event"):
           active_ev = self.cog._get_active_event(data)
           if active_ev:
             return await interaction.followup.send(
-                f"⏳ Global Event (**{active_ev['name']}**) is already active"
-                f" (`{active_ev['time_left']}` left).",
+                ui_text(
+                    player.get("language"),
+                    f"⏳ Global Event (**{active_ev['name']}**) is already active"
+                    f" (`{active_ev['time_left']}` left).",
+                ),
                 ephemeral=True,
             )
         if hasattr(self.cog, "_get_fissure_cooldown_left"):
           cd_left = self.cog._get_fissure_cooldown_left(data)
           if cd_left:
             return await interaction.followup.send(
-                f"⏳ **Fissure Beacon** is on cooldown (**{cd_left}** left).",
+                ui_text(
+                    player.get("language"),
+                    f"⏳ **Fissure Beacon** is on cooldown (**{cd_left}** left).",
+                ),
                 ephemeral=True,
             )
         player["consumables"]["fissure_beacon"] = cnt - 1
@@ -2751,7 +2767,10 @@ class MuseumShopView(discord.ui.View):
         embed=self.build_embed(), view=self
     )
     await interaction.followup.send(
-        f"🏮 Ignited **Fissure Beacon**! ({cnt - 1} left)\n{ev_msg}",
+        ui_text(
+            self.player.get("language"),
+            f"🏮 Ignited **Fissure Beacon**! ({cnt - 1} left)\n{ev_msg}",
+        ),
         ephemeral=True,
     )
 

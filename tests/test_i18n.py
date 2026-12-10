@@ -78,6 +78,82 @@ class LocalizationTests(unittest.TestCase):
                 with self.subTest(locale=locale, character=character):
                     self.assertTrue(pack.get(description), "Missing translated character description")
 
+
+    def test_generated_catalog_fallback_copy_is_localized(self):
+        cases = (
+            ("A verified in-game description is not available for this item yet.",
+             "Hiện chưa có mô tả gốc trong trò chơi đã được xác minh cho vật phẩm này."),
+            ("Restorable HSR entry.", None),
+            ("Curio set equipped by Acheron.", None),
+            ("Curio set from HSR.", None),
+            ("Playable character from HSR.", None),
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for source, vietnamese_expected in cases:
+                with self.subTest(locale=locale, source=source):
+                    translated = ui_text(locale, source)
+                    self.assertNotEqual(translated, source)
+                    if "Acheron" in source:
+                        self.assertIn("Acheron", translated)
+                    if "HSR" in source:
+                        self.assertIn("HSR", translated)
+            self.assertEqual(ui_text("vi", cases[0][0]), "Hiện chưa có mô tả gốc trong trò chơi đã được xác minh cho vật phẩm này.")
+
+
+    def test_default_registry_fallback_lore_exists_in_all_locales(self):
+        from museum.cog import _default_registry
+        _, entries = _default_registry()
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            pack = i18n._load_catalog_localization_pack(locale)
+            for entry in entries:
+                lore = str(entry.get("lore") or "").strip()
+                if lore:
+                    with self.subTest(locale=locale, item=entry.get("name")):
+                        self.assertTrue(pack.get(lore), "Missing translated fallback lore")
+
+
+    def test_shop_view_sends_localized_initial_embed_and_controls(self):
+        from museum.views import MuseumShopView
+
+        player = {
+            "coins": 1000, "astral_shards": 20, "language": "vi",
+            "owned_items": [], "consumables": {}, "item_toggles": {},
+        }
+
+        class FakeShopCog:
+            def _load_saves(self):
+                return {}
+
+            def _get_player(self, uid, data):
+                return player
+
+            def _item_toggle_default(self, item_id):
+                return False
+
+            def _shard_key(self):
+                return "astral_shards"
+
+        view = MuseumShopView(FakeShopCog(), 123, player)
+        embed = view.build_embed()
+        self.assertIn("Chợ tuyển chọn", embed.description)
+        self.assertNotIn("A curated marketplace", embed.description)
+        self.assertNotEqual(view.children[0].placeholder, "Choose a Pass, Buff, or Item...")
+
+
+    def test_shop_transaction_feedback_is_localized_for_all_locales(self):
+        samples = (
+            "❌ You don't own this item yet.",
+            "❌ Cannot use this item directly.",
+            "❌ Out of **Fissure Beacon**.",
+            "🔁 **Auto Curate** is now **ON**.",
+            "❌ Need **1,000 Coins** for **Auto Curate** (Balance: **100**).",
+            "🎉 Purchased **🛠️ Auto Curate**!",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for source in samples:
+                with self.subTest(locale=locale, source=source):
+                    self.assertNotEqual(ui_text(locale, source), source)
+
     def test_catalog_description_uses_prebuilt_pack_without_network(self):
         source = "A wandering swordswoman"
         source_key = i18n._catalog_source_key(source)

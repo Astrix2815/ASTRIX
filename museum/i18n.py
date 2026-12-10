@@ -30928,3 +30928,187 @@ PHRASES.setdefault("ja", {})["Shards"] = "欠片"
 PHRASES.setdefault("vi", {})["Shards"] = "Mảnh vỡ"
 PHRASES.setdefault("zh-CN", {})["Shards"] = "碎片"
 PHRASES.setdefault("hi", {})["Shards"] = "शार्ड"
+
+
+# Localize generated catalog fallback copy while preserving canonical game/name values.
+_CATALOG_FALLBACK_COPY = {
+    "vi": {
+        "A verified in-game description is not available for this item yet.": "Hiện chưa có mô tả gốc trong trò chơi đã được xác minh cho vật phẩm này.",
+        "Restorable {game} entry.": "Mục {game} có thể khôi phục.",
+        "Curio set equipped by {cname}.": "Bộ Di Vật được {cname} trang bị.",
+        "Curio set from {g_code}.": "Bộ Di Vật từ {g_code}.",
+        "Playable character from {g_code}.": "Nhân vật có thể chơi từ {g_code}.",
+    },
+    "ja": {
+        "A verified in-game description is not available for this item yet.": "このアイテムのゲーム内公式説明はまだ確認されていません。",
+        "Restorable {game} entry.": "{game}の復元可能な項目です。",
+        "Curio set equipped by {cname}.": "{cname}が装備する遺物セット。",
+        "Curio set from {g_code}.": "{g_code}の遺物セット。",
+        "Playable character from {g_code}.": "{g_code}のプレイアブルキャラクター。",
+    },
+    "zh-CN": {
+        "A verified in-game description is not available for this item yet.": "目前尚无经过核实的该物品游戏内原始描述。",
+        "Restorable {game} entry.": "{game} 的可修复条目。",
+        "Curio set equipped by {cname}.": "{cname} 装备的遗器套装。",
+        "Curio set from {g_code}.": "来自 {g_code} 的遗器套装。",
+        "Playable character from {g_code}.": "来自 {g_code} 的可玩角色。",
+    },
+    "hi": {
+        "A verified in-game description is not available for this item yet.": "इस वस्तु का सत्यापित इन-गेम मूल विवरण अभी उपलब्ध नहीं है।",
+        "Restorable {game} entry.": "{game} की पुनर्स्थापित की जा सकने वाली प्रविष्टि।",
+        "Curio set equipped by {cname}.": "{cname} द्वारा सुसज्जित Curio सेट।",
+        "Curio set from {g_code}.": "{g_code} का Curio सेट।",
+        "Playable character from {g_code}.": "{g_code} का खेलने योग्य पात्र।",
+    },
+    "ko": {
+        "A verified in-game description is not available for this item yet.": "이 아이템의 검증된 공식 게임 내 설명이 아직 없습니다.",
+        "Restorable {game} entry.": "{game} 복원 가능한 항목입니다.",
+        "Curio set equipped by {cname}.": "{cname}이(가) 장착한 기물 세트.",
+        "Curio set from {g_code}.": "{g_code}의 기물 세트.",
+        "Playable character from {g_code}.": "{g_code}의 플레이어블 캐릭터.",
+    },
+}
+for _locale, _entries in _CATALOG_FALLBACK_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Complete the full multi-line marketplace description and its remaining fallback text.
+_SHOP_EMBED_COPY = {
+    "vi": {
+        "A curated marketplace for collection upgrades, expedition tools and permanent museum utilities.\nSelect an item above to inspect its cost, ownership and effect.": "Chợ tuyển chọn các vật phẩm nâng cấp bộ sưu tập, công cụ thám hiểm và tiện ích bảo tàng vĩnh viễn.\nChọn vật phẩm bên trên để xem giá, trạng thái sở hữu và hiệu ứng.",
+        "No additional description is available.": "Chưa có mô tả bổ sung cho vật phẩm này.",
+        "This item is managed automatically after purchase.": "Vật phẩm này được quản lý tự động sau khi mua.",
+        "Use the **Use Item** button when you have stock ({cons_cnt}).": "Dùng nút **Sử dụng vật phẩm** khi bạn có hàng trong kho ({cons_cnt}).",
+    },
+    "ja": {
+        "A curated marketplace for collection upgrades, expedition tools and permanent museum utilities.\nSelect an item above to inspect its cost, ownership and effect.": "コレクション強化、遠征ツール、恒久的な博物館機能を揃えた厳選ショップです。\n上のアイテムを選択して価格、所持状況、効果を確認してください。",
+        "No additional description is available.": "このアイテムの追加説明はありません。",
+        "This item is managed automatically after purchase.": "このアイテムは購入後、自動的に管理されます。",
+        "Use the **Use Item** button when you have stock ({cons_cnt}).": "在庫がある場合は **アイテムを使用** ボタンを押してください（{cons_cnt}個）。",
+    },
+    "zh-CN": {
+        "A curated marketplace for collection upgrades, expedition tools and permanent museum utilities.\nSelect an item above to inspect its cost, ownership and effect.": "精选商店提供收藏升级、远征工具与永久博物馆功能。\n选择上方物品即可查看价格、拥有状态与效果。",
+        "No additional description is available.": "暂无该物品的补充说明。",
+        "This item is managed automatically after purchase.": "购买后将自动管理此物品。",
+        "Use the **Use Item** button when you have stock ({cons_cnt}).": "有库存时，请使用 **使用物品** 按钮（{cons_cnt}）。",
+    },
+    "hi": {
+        "A curated marketplace for collection upgrades, expedition tools and permanent museum utilities.\nSelect an item above to inspect its cost, ownership and effect.": "संग्रह अपग्रेड, अभियान उपकरण और स्थायी संग्रहालय सुविधाओं का चुना हुआ बाज़ार।\nकीमत, स्वामित्व और प्रभाव देखने के लिए ऊपर कोई वस्तु चुनें।",
+        "No additional description is available.": "इस वस्तु का कोई अतिरिक्त विवरण उपलब्ध नहीं है।",
+        "This item is managed automatically after purchase.": "खरीद के बाद यह वस्तु अपने-आप प्रबंधित होती है।",
+        "Use the **Use Item** button when you have stock ({cons_cnt}).": "स्टॉक उपलब्ध होने पर **वस्तु उपयोग करें** बटन दबाएँ ({cons_cnt})।",
+    },
+    "ko": {
+        "A curated marketplace for collection upgrades, expedition tools and permanent museum utilities.\nSelect an item above to inspect its cost, ownership and effect.": "컬렉션 업그레이드, 탐험 도구 및 영구 박물관 기능을 엄선한 상점입니다.\n위에서 아이템을 선택해 가격, 보유 상태와 효과를 확인하세요.",
+        "No additional description is available.": "이 아이템에 대한 추가 설명이 없습니다.",
+        "This item is managed automatically after purchase.": "구매 후 이 아이템은 자동으로 관리됩니다.",
+        "Use the **Use Item** button when you have stock ({cons_cnt}).": "재고가 있으면 **아이템 사용** 버튼을 누르세요 ({cons_cnt}).",
+    },
+}
+for _locale, _entries in _SHOP_EMBED_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_entries)
+
+_SHOP_ACTION_COPY = {
+    "vi": {
+        "❌ Unknown shop item `{item_id}`. Valid IDs: {valid_ids}.": "❌ Không rõ vật phẩm cửa hàng `{item_id}`. Mã hợp lệ: {valid_ids}.",
+        "ℹ️ You already own **{name}**!": "ℹ️ Bạn đã sở hữu **{name}**!",
+        "❌ Need **{cost} {currency}** for **{name}** (Balance: **{balance}**).": "❌ Cần **{cost} {currency}** để mua **{name}** (Số dư: **{balance}**).",
+        "🎉 Purchased **{emoji} {name}**!{extra}": "🎉 Đã mua **{emoji} {name}**!{extra}",
+        "❌ Need **{total_cost} {currency}** for **{amount}x {name}** (Balance: **{balance}**).": "❌ Cần **{total_cost} {currency}** cho **{amount}x {name}** (Số dư: **{balance}**).",
+        "🛍️ Purchased **{amount}x {emoji} {name}** for **{total_cost} {currency}**! Use with `a shop use {key}`.{extra}": "🛍️ Đã mua **{amount}x {emoji} {name}** với giá **{total_cost} {currency}**! Dùng `a shop use {key}` để sử dụng.{extra}",
+        "❌ You don't own this item yet.": "❌ Bạn chưa sở hữu vật phẩm này.",
+        "🔁 **{name}** is now **{state}**.": "🔁 **{name}** hiện đã chuyển sang **{state}**.",
+        "❌ Cannot use this item directly.": "❌ Không thể sử dụng trực tiếp vật phẩm này.",
+        "❌ Out of **Fissure Beacon**.": "❌ Bạn đã hết **Fissure Beacon**.",
+        "⏳ Global Event (**{name}**) is already active (`{time_left}` left).": "⏳ Sự kiện toàn máy chủ (**{name}**) đang diễn ra (`{time_left}` còn lại).",
+        "⏳ **Fissure Beacon** is on cooldown (**{cd_left}** left).": "⏳ **Fissure Beacon** đang hồi chiêu (còn **{cd_left}**).",
+        "🏮 Ignited **Fissure Beacon**! ({count} left)\\n{event_message}": "🏮 Đã kích hoạt **Fissure Beacon**! (còn {count})\\n{event_message}"
+    },
+    "ja": {
+        "❌ Unknown shop item `{item_id}`. Valid IDs: {valid_ids}.": "❌ 不明なショップアイテム `{item_id}` です。有効なID: {valid_ids}。",
+        "ℹ️ You already own **{name}**!": "ℹ️ **{name}**はすでに所持しています！",
+        "❌ Need **{cost} {currency}** for **{name}** (Balance: **{balance}**).": "❌ **{name}**には **{cost} {currency}** が必要です（残高: **{balance}**）。",
+        "🎉 Purchased **{emoji} {name}**!{extra}": "🎉 **{emoji} {name}**を購入しました！{extra}",
+        "❌ Need **{total_cost} {currency}** for **{amount}x {name}** (Balance: **{balance}**).": "❌ **{amount}x {name}**には **{total_cost} {currency}** が必要です（残高: **{balance}**）。",
+        "🛍️ Purchased **{amount}x {emoji} {name}** for **{total_cost} {currency}**! Use with `a shop use {key}`.{extra}": "🛍️ **{amount}x {emoji} {name}**を **{total_cost} {currency}** で購入しました！`a shop use {key}` で使用できます。{extra}",
+        "❌ You don't own this item yet.": "❌ このアイテムはまだ所持していません。",
+        "🔁 **{name}** is now **{state}**.": "🔁 **{name}**を **{state}** に切り替えました。",
+        "❌ Cannot use this item directly.": "❌ このアイテムは直接使用できません。",
+        "❌ Out of **Fissure Beacon**.": "❌ **Fissure Beacon**の所持数がありません。",
+        "⏳ Global Event (**{name}**) is already active (`{time_left}` left).": "⏳ グローバルイベント（**{name}**）はすでに開催中です（残り `{time_left}`）。",
+        "⏳ **Fissure Beacon** is on cooldown (**{cd_left}** left).": "⏳ **Fissure Beacon**はクールダウン中です（残り **{cd_left}**）。",
+        "🏮 Ignited **Fissure Beacon**! ({count} left)\\n{event_message}": "🏮 **Fissure Beacon**を起動しました！（残り{count}個）\\n{event_message}"
+    },
+    "zh-CN": {
+        "❌ Unknown shop item `{item_id}`. Valid IDs: {valid_ids}.": "❌ 未知商店物品 `{item_id}`。有效 ID：{valid_ids}。",
+        "ℹ️ You already own **{name}**!": "ℹ️ 你已经拥有 **{name}**！",
+        "❌ Need **{cost} {currency}** for **{name}** (Balance: **{balance}**).": "❌ 购买 **{name}** 需要 **{cost} {currency}**（余额：**{balance}**）。",
+        "🎉 Purchased **{emoji} {name}**!{extra}": "🎉 已购买 **{emoji} {name}**！{extra}",
+        "❌ Need **{total_cost} {currency}** for **{amount}x {name}** (Balance: **{balance}**).": "❌ 购买 **{amount}x {name}** 需要 **{total_cost} {currency}**（余额：**{balance}**）。",
+        "🛍️ Purchased **{amount}x {emoji} {name}** for **{total_cost} {currency}**! Use with `a shop use {key}`.{extra}": "🛍️ 已花费 **{total_cost} {currency}** 购买 **{amount}x {emoji} {name}**！使用 `a shop use {key}` 即可使用。{extra}",
+        "❌ You don't own this item yet.": "❌ 你尚未拥有此物品。",
+        "🔁 **{name}** is now **{state}**.": "🔁 **{name}** 已切换为 **{state}**。",
+        "❌ Cannot use this item directly.": "❌ 无法直接使用此物品。",
+        "❌ Out of **Fissure Beacon**.": "❌ **Fissure Beacon** 已用完。",
+        "⏳ Global Event (**{name}**) is already active (`{time_left}` left).": "⏳ 全局活动（**{name}**）已经开始（剩余 `{time_left}`）。",
+        "⏳ **Fissure Beacon** is on cooldown (**{cd_left}** left).": "⏳ **Fissure Beacon** 正在冷却（剩余 **{cd_left}**）。",
+        "🏮 Ignited **Fissure Beacon**! ({count} left)\\n{event_message}": "🏮 已点燃 **Fissure Beacon**！（剩余 {count} 个）\\n{event_message}"
+    },
+    "hi": {
+        "❌ Unknown shop item `{item_id}`. Valid IDs: {valid_ids}.": "❌ अज्ञात शॉप आइटम `{item_id}`। मान्य ID: {valid_ids}।",
+        "ℹ️ You already own **{name}**!": "ℹ️ आपके पास **{name}** पहले से है!",
+        "❌ Need **{cost} {currency}** for **{name}** (Balance: **{balance}**).": "❌ **{name}** के लिए **{cost} {currency}** चाहिए (शेष: **{balance}**)।",
+        "🎉 Purchased **{emoji} {name}**!{extra}": "🎉 **{emoji} {name}** खरीदा गया!{extra}",
+        "❌ Need **{total_cost} {currency}** for **{amount}x {name}** (Balance: **{balance}**).": "❌ **{amount}x {name}** के लिए **{total_cost} {currency}** चाहिए (शेष: **{balance}**)।",
+        "🛍️ Purchased **{amount}x {emoji} {name}** for **{total_cost} {currency}**! Use with `a shop use {key}`.{extra}": "🛍️ **{amount}x {emoji} {name}** को **{total_cost} {currency}** में खरीदा गया! उपयोग के लिए `a shop use {key}` चलाएँ।{extra}",
+        "❌ You don't own this item yet.": "❌ आपके पास यह वस्तु अभी नहीं है।",
+        "🔁 **{name}** is now **{state}**.": "🔁 **{name}** अब **{state}** है।",
+        "❌ Cannot use this item directly.": "❌ इस वस्तु का सीधे उपयोग नहीं किया जा सकता।",
+        "❌ Out of **Fissure Beacon**.": "❌ **Fissure Beacon** का स्टॉक समाप्त है।",
+        "⏳ Global Event (**{name}**) is already active (`{time_left}` left).": "⏳ ग्लोबल इवेंट (**{name}**) पहले से सक्रिय है (`{time_left}` शेष)।",
+        "⏳ **Fissure Beacon** is on cooldown (**{cd_left}** left).": "⏳ **Fissure Beacon** कूलडाउन पर है (**{cd_left}** शेष)।",
+        "🏮 Ignited **Fissure Beacon**! ({count} left)\\n{event_message}": "🏮 **Fissure Beacon** सक्रिय किया गया! ({count} शेष)\\n{event_message}"
+    },
+    "ko": {
+        "❌ Unknown shop item `{item_id}`. Valid IDs: {valid_ids}.": "❌ 알 수 없는 상점 아이템 `{item_id}`입니다. 유효한 ID: {valid_ids}.",
+        "ℹ️ You already own **{name}**!": "ℹ️ **{name}**을(를) 이미 보유하고 있습니다!",
+        "❌ Need **{cost} {currency}** for **{name}** (Balance: **{balance}**).": "❌ **{name}** 구매에 **{cost} {currency}**가 필요합니다 (잔액: **{balance}**).",
+        "🎉 Purchased **{emoji} {name}**!{extra}": "🎉 **{emoji} {name}** 구매 완료!{extra}",
+        "❌ Need **{total_cost} {currency}** for **{amount}x {name}** (Balance: **{balance}**).": "❌ **{amount}x {name}** 구매에 **{total_cost} {currency}**가 필요합니다 (잔액: **{balance}**).",
+        "🛍️ Purchased **{amount}x {emoji} {name}** for **{total_cost} {currency}**! Use with `a shop use {key}`.{extra}": "🛍️ **{total_cost} {currency}**로 **{amount}x {emoji} {name}** 구매 완료! `a shop use {key}`로 사용할 수 있습니다.{extra}",
+        "❌ You don't own this item yet.": "❌ 아직 이 아이템을 보유하고 있지 않습니다.",
+        "🔁 **{name}** is now **{state}**.": "🔁 **{name}** 상태가 **{state}**(으)로 변경되었습니다.",
+        "❌ Cannot use this item directly.": "❌ 이 아이템은 직접 사용할 수 없습니다.",
+        "❌ Out of **Fissure Beacon**.": "❌ **Fissure Beacon** 재고가 없습니다.",
+        "⏳ Global Event (**{name}**) is already active (`{time_left}` left).": "⏳ 글로벌 이벤트 (**{name}**)가 이미 진행 중입니다 (`{time_left}` 남음).",
+        "⏳ **Fissure Beacon** is on cooldown (**{cd_left}** left).": "⏳ **Fissure Beacon** 재사용 대기 중입니다 (**{cd_left}** 남음).",
+        "🏮 Ignited **Fissure Beacon**! ({count} left)\\n{event_message}": "🏮 **Fissure Beacon** 발동 완료! ({count}개 남음)\\n{event_message}"
+    }
+}
+for _locale, _entries in _SHOP_ACTION_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_entries)
+
+_SHOP_ACTION_COPY_NO_EXTRA = {
+    "vi": {
+        "🎉 Purchased **{emoji} {name}**!": "🎉 Đã mua **{emoji} {name}**!",
+        "🛍️ Purchased **{amount}x {emoji} {name}** for **{total_cost} {currency}**! Use with `a shop use {key}`.": "🛍️ Đã mua **{amount}x {emoji} {name}** với giá **{total_cost} {currency}**! Dùng `a shop use {key}` để sử dụng."
+    },
+    "ja": {
+        "🎉 Purchased **{emoji} {name}**!": "🎉 **{emoji} {name}**を購入しました！",
+        "🛍️ Purchased **{amount}x {emoji} {name}** for **{total_cost} {currency}**! Use with `a shop use {key}`.": "🛍️ **{amount}x {emoji} {name}**を **{total_cost} {currency}** で購入しました！`a shop use {key}` で使用できます。"
+    },
+    "zh-CN": {
+        "🎉 Purchased **{emoji} {name}**!": "🎉 已购买 **{emoji} {name}**！",
+        "🛍️ Purchased **{amount}x {emoji} {name}** for **{total_cost} {currency}**! Use with `a shop use {key}`.": "🛍️ 已花费 **{total_cost} {currency}** 购买 **{amount}x {emoji} {name}**！使用 `a shop use {key}` 即可使用。"
+    },
+    "hi": {
+        "🎉 Purchased **{emoji} {name}**!": "🎉 **{emoji} {name}** खरीदा गया!",
+        "🛍️ Purchased **{amount}x {emoji} {name}** for **{total_cost} {currency}**! Use with `a shop use {key}`.": "🛍️ **{amount}x {emoji} {name}** को **{total_cost} {currency}** में खरीदा गया! उपयोग के लिए `a shop use {key}` चलाएँ।"
+    },
+    "ko": {
+        "🎉 Purchased **{emoji} {name}**!": "🎉 **{emoji} {name}** 구매 완료!",
+        "🛍️ Purchased **{amount}x {emoji} {name}** for **{total_cost} {currency}**! Use with `a shop use {key}`.": "🛍️ **{total_cost} {currency}**로 **{amount}x {emoji} {name}** 구매 완료! `a shop use {key}`로 사용할 수 있습니다."
+    }
+}
+for _locale, _entries in _SHOP_ACTION_COPY_NO_EXTRA.items():
+    PHRASES.setdefault(_locale, {}).update(_entries)

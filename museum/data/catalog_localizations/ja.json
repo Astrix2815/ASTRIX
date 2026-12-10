@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source_language": "en",
   "target_language": "ja",
-  "description_count": 870,
+  "description_count": 886,
   "translations": {
     "A wandering swordswoman who cuts through the silence between worlds, carrying memories that refuse to fade.": "世界の狭間にある静寂を斬り裂き、決して色あせない記憶を胸に旅する剣士。",
     "An elegant Chrysos Heir whose golden threads bind duty, beauty, and the fate of Amphoreus.": "黄金の糸で使命、美しさ、アンフォレウスの運命を結び合わせる、気品ある黄金裔。",
@@ -873,6 +873,22 @@
     "A symbolic masterpiece of Hongshan Swordmancers, forged with modern metalworking technology and ancient Yanese swordcraft.": "現代の金属加工技術と古代炎国の剣術を融合させ、紅山剣匠が鍛え上げた象徴的な傑作。",
     "A RAYTHEAN Industries standard-issue lance, engineered with weight reduction, adjustable balance, and custom tassels for precise handling.": "軽量化、調整可能な重心、精密な操作を可能にする特注の房飾りを備えた、レイシアン工業の標準支給ランス。",
     "An Endfield Industries polearm with a customized powertrain and specifications built to deliver high output in the harshest operational conditions.": "過酷な作戦環境でも高い出力を発揮できるよう、専用の動力機構と仕様を採用したエンドフィールド工業製の長柄武器。",
-    "We found this piece of rock on an unnamed peak and your Dad exhausted himself 3 times trying to dig it out. Don't worry, he's fine. Old man just needed more exercise.": "名もない峰でこの岩を見つけたの。 お父さんは掘り出そうとして3回もへとへとになってしまったけれど、心配しないで。 大丈夫よ。 年寄りにはちょうどいい運動だっただけ。 あなたのアーツユニットの設計図も見たわ。 本当に素晴らしかった。 あの白い金属なら、ユニットの目にぴったりね。 元気にしているといいわ。"
+    "We found this piece of rock on an unnamed peak and your Dad exhausted himself 3 times trying to dig it out. Don't worry, he's fine. Old man just needed more exercise.": "名もない峰でこの岩を見つけたの。 お父さんは掘り出そうとして3回もへとへとになってしまったけれど、心配しないで。 大丈夫よ。 年寄りにはちょうどいい運動だっただけ。 あなたのアーツユニットの設計図も見たわ。 本当に素晴らしかった。 あの白い金属なら、ユニットの目にぴったりね。 元気にしているといいわ。",
+    "Harmony Support • SPD 134+/160+, Crit DMG 180-220%+ • 4pc Sacerdos' Relived Ordeal + 2pc Lushaka/Broken Keel.": "調和サポート • 速度134+/160+、会心ダメージ180–220%以上 • 4セット「司祭の公演」+ 2セット「ルシャカ / 折れた竜骨」。",
+    "Harmony Support • ATK 3000-4400+, SPD 120+, ERR Rope • FuA & Hypercarry buffer.": "調和サポート • 攻撃力3000–4400以上、速度120以上、EP縄 • 追加攻撃とハイパーキャリーを支援。",
+    "Destruction DPS • ATK 2600-3000+, Crit Rate 80-100%, Crit DMG 150-180%+, SPD 135 • 4pc Wavestrider Captain.": "壊滅アタッカー • 攻撃力2600–3000以上、会心率80–100%、会心ダメージ150–180%以上、速度135 • 4セット「Wavestrider Captain」。",
+    "5-star Harmony Light Cone • Energy & DMG boost on Skill/Ult.": "星5調和光円錐 • 戦闘スキル / 必殺技使用時にEPとダメージを強化。",
+    "4-pc Cavern Relic • Boosts ally Crit DMG when using Skill on a single target.": "洞窟遺物4セット • 単体に戦闘スキルを使用すると味方の会心ダメージを強化。",
+    "4-pc Cavern Relic • Boosts Crit DMG and ATK stacking when triggered by allies/abilities.": "洞窟遺物4セット • 味方や能力の発動に応じて会心ダメージと攻撃力を累積強化。",
+    "4-pc Cavern Relic • Grants ATK% and boosts Follow-Up Attack DMG plus Ultimate DMG.": "洞窟遺物4セット • 攻撃力%を高め、追加攻撃ダメージと必殺技ダメージを強化。",
+    "4-pc Cavern Relic • Increases Max HP and stacks Crit Rate when taking hits or losing HP.": "洞窟遺物4セット • 最大HPを高め、被弾またはHP減少時に会心率を累積強化。",
+    "4-pc Cavern Relic • Boosts Wind DMG and advances wearer action after using Ultimate.": "洞窟遺物4セット • 風属性ダメージを高め、必殺技後に装備者の行動順を早める。",
+    "2-pc Planar Ornament • Grants Energy Regeneration Rate and buffs ATK for slot 1 ally.": "次元界オーナメント2セット • EP回復効率を高め、1番目の味方の攻撃力を強化。",
+    "2-pc Planar Ornament • Stacks Follow-Up DMG and grants Crit DMG at max stacks.": "次元界オーナメント2セット • 追加攻撃ダメージを累積し、最大時に会心ダメージを付与。",
+    "2-pc Planar Ornament • Grants Effect RES and boosts all allies' Crit DMG once threshold is met.": "次元界オーナメント2セット • 効果抵抗を高め、条件達成時に味方全体の会心ダメージを強化。",
+    "2-pc Planar Ornament • Boosts Crit Rate and enhances Basic ATK & Skill DMG at 70%+ Crit Rate.": "次元界オーナメント2セット • 会心率を高め、会心率70%以上で通常攻撃と戦闘スキルを強化。",
+    "Simulated Universe Curio • Grants potent combat/blessings advantage in runs.": "模擬宇宙の奇物 • 探索中の戦闘や祝福で大きな優位性を得る。",
+    "Simulated Universe Curio • High-risk, high-reward draw for Cosmic Fragments and Curios.": "模擬宇宙の奇物 • 宇宙の欠片と奇物を狙うハイリスク・ハイリターンの選択肢。",
+    "Simulated Universe Curio • Boosts offensive output and blessing synergy.": "模擬宇宙の奇物 • 攻撃性能と祝福のシナジーを高める。"
   }
 }

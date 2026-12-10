@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source_language": "en",
   "target_language": "ko",
-  "description_count": 929,
+  "description_count": 945,
   "translations": {
     "A wandering swordswoman who cuts through the silence between worlds, carrying memories that refuse to fade.": "세계 사이의 침묵을 가르며, 결코 사라지지 않을 기억을 품고 떠도는 검객.",
     "An elegant Chrysos Heir whose golden threads bind duty, beauty, and the fate of Amphoreus.": "황금빛 실로 사명과 아름다움, 암포레우스의 운명을 엮어 내는 우아한 황금의 후예.",
@@ -932,6 +932,22 @@
     "\"Well. Killed that young apprentice of mine, didn't you? Why? \"\n\"Oh. Ooooh. That was your apprentice? Ugh. It's all a misunderstanding. This is how it happened.": "“그래. 내 어린 제자를 죽였구나. 왜 그랬지?”\n“아, 아아! 그분이 당신 제자였어요? 이런, 오해가 있었던 겁니다. 어떻게 된 일인지 설명하죠.”",
     "She began to think why she was selected for this mission. It was because of her mastery of the cryogenic Arts and adaptation to the icefields, but more importantly, it was her wildlands pathfinding skills.": "그녀는 자신이 이 임무에 선발된 이유를 생각하기 시작했다. 빙결 오리지늄 아츠에 능숙하고 설원에 잘 적응하기 때문이기도 했지만, 무엇보다 황야에서 길을 찾는 능력이 뛰어났기 때문이었다.",
     "[AUDIO LOG EXCERPT 1]\n\"AHEM— Talosian Calendar Year 15, ██ of ██. Day three after moving into the temporary shelters. QUIET, TORY! You're supposed to fix the chair, not bring down the house!": "[음성 기록 발췌 1]\n“에헴— 탈로스력 15년, ██월 ██일. 임시 거처로 이사한 지 사흘째. 조용히 해, 토리! 의자를 고치라고 했지, 집을 무너뜨리라고 한 게 아니야!”",
-    "The little girl stretched. She placed the cake fork, decorated with a cute bow tie, at the side. She was dizzy and her mind swam. Where was she?": "어린 소녀가 기지개를 켰다. 귀여운 나비넥타이 장식이 달린 케이크 포크를 옆에 내려놓았다. 어지럽고 머릿속이 빙빙 돌았다. 여긴 어디지?"
+    "The little girl stretched. She placed the cake fork, decorated with a cute bow tie, at the side. She was dizzy and her mind swam. Where was she?": "어린 소녀가 기지개를 켰다. 귀여운 나비넥타이 장식이 달린 케이크 포크를 옆에 내려놓았다. 어지럽고 머릿속이 빙빙 돌았다. 여긴 어디지?",
+    "Harmony Support • SPD 134+/160+, Crit DMG 180-220%+ • 4pc Sacerdos' Relived Ordeal + 2pc Lushaka/Broken Keel.": "화합 서포터 • SPD 134+/160+, 치명타 피해 180–220%+ • 사제의 공훈 4세트 + 루샤카/부러진 용골 2세트.",
+    "Harmony Support • ATK 3000-4400+, SPD 120+, ERR Rope • FuA & Hypercarry buffer.": "화합 서포터 • 공격력 3000–4400+, SPD 120+, 에너지 회복 매듭 • 추가 공격 및 하이퍼캐리 버퍼.",
+    "Destruction DPS • ATK 2600-3000+, Crit Rate 80-100%, Crit DMG 150-180%+, SPD 135 • 4pc Wavestrider Captain.": "파멸 딜러 • 공격력 2600–3000+, 치명타 확률 80–100%, 치명타 피해 150–180%+, SPD 135 • Wavestrider Captain 4세트.",
+    "5-star Harmony Light Cone • Energy & DMG boost on Skill/Ult.": "5성 화합 광추 • 전투 스킬/필살기 사용 시 에너지와 피해 증가.",
+    "4-pc Cavern Relic • Boosts ally Crit DMG when using Skill on a single target.": "동굴 유물 4세트 • 단일 대상에게 전투 스킬 사용 시 아군의 치명타 피해 증가.",
+    "4-pc Cavern Relic • Boosts Crit DMG and ATK stacking when triggered by allies/abilities.": "동굴 유물 4세트 • 아군/능력 발동 시 치명타 피해와 공격력 중첩 증가.",
+    "4-pc Cavern Relic • Grants ATK% and boosts Follow-Up Attack DMG plus Ultimate DMG.": "동굴 유물 4세트 • 공격력%를 높이고 추가 공격 피해 및 필살기 피해 강화.",
+    "4-pc Cavern Relic • Increases Max HP and stacks Crit Rate when taking hits or losing HP.": "동굴 유물 4세트 • 최대 HP 증가, 피격 또는 HP 감소 시 치명타 확률 중첩.",
+    "4-pc Cavern Relic • Boosts Wind DMG and advances wearer action after using Ultimate.": "동굴 유물 4세트 • 바람 피해 증가, 필살기 사용 후 장착자의 행동 순서 앞당김.",
+    "2-pc Planar Ornament • Grants Energy Regeneration Rate and buffs ATK for slot 1 ally.": "차원 장신구 2세트 • 에너지 회복 효율 증가 및 첫 번째 슬롯 아군의 공격력 강화.",
+    "2-pc Planar Ornament • Stacks Follow-Up DMG and grants Crit DMG at max stacks.": "차원 장신구 2세트 • 추가 공격 피해 중첩, 최대 중첩 시 치명타 피해 증가.",
+    "2-pc Planar Ornament • Grants Effect RES and boosts all allies' Crit DMG once threshold is met.": "차원 장신구 2세트 • 효과 저항 증가, 조건 충족 시 모든 아군의 치명타 피해 강화.",
+    "2-pc Planar Ornament • Boosts Crit Rate and enhances Basic ATK & Skill DMG at 70%+ Crit Rate.": "차원 장신구 2세트 • 치명타 확률 증가, 70% 이상일 때 기본 공격 및 전투 스킬 피해 강화.",
+    "Simulated Universe Curio • Grants potent combat/blessings advantage in runs.": "시뮬레이션 우주 기물 • 탐험 중 전투와 축복에서 강력한 이점을 제공합니다.",
+    "Simulated Universe Curio • High-risk, high-reward draw for Cosmic Fragments and Curios.": "시뮬레이션 우주 기물 • 우주 조각과 기물을 노리는 고위험·고보상 선택지입니다.",
+    "Simulated Universe Curio • Boosts offensive output and blessing synergy.": "시뮬레이션 우주 기물 • 공격 성능과 축복 시너지를 높입니다."
   }
 }
