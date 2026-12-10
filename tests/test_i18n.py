@@ -64,6 +64,16 @@ class LocalizationTests(unittest.TestCase):
         self.assertNotIn("Browse", description)
         self.assertIn("Tìm kiếm", description)
 
+    def test_real_discord_layout_view_text_display_is_localized(self):
+        import discord
+        view = discord.ui.LayoutView()
+        text_display = discord.ui.TextDisplay("Character Selection")
+        view.add_item(discord.ui.Container(text_display))
+        localize_view(view, "vi")
+        self.assertEqual(text_display.content, "Chọn nhân vật")
+        localize_view(view, "en")
+        self.assertEqual(text_display.content, "Character Selection")
+
     def test_components_v2_labels_translate_for_every_supported_locale(self):
         expected = {
             "vi": "Chọn nhân vật",
