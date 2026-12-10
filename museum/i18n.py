@@ -30611,7 +30611,7 @@ PHRASES.setdefault("hi", {}).update({
 
 # Additional Hindi screen copy for Index filters, profile tabs and team guidance.
 PHRASES.setdefault("hi", {}).update({
-    "📚 ASTRIX Museum Index — {tab_label}{extra_meta}": "📚 ASTRIX संग्रहालय सूची — {tab_label}{extra_meta}",
+    "📚 ASTRIX Museum Index —": "📚 ASTRIX संग्रहालय सूची —",
     "CATALOG  {len(self._category_items())}": "कैटलॉग  {len(self._category_items())}",
     "RESULTS  {len(items)}": "परिणाम  {len(items)}",
     "GAME  {self.game_filter}": "गेम  {self.game_filter}",
