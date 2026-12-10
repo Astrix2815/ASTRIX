@@ -20,7 +20,7 @@ from museum import stitch_ui as ui
 from museum.ui_assets import load_font
 from contextvars import ContextVar
 from functools import wraps
-from museum.i18n import normalize_language, ui_text
+from museum.i18n import normalize_language, ui_text, translate_catalog_description
 
 _BANNER_LOCALE = ContextVar("astrix_banner_locale", default="en")
 def _banner_text(value):
@@ -479,7 +479,7 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver):
 @_localized_banner
 def render_index_detail_banner(detail_item, detail_resolver=None):
     """Dedicated full-resolution detail artwork banner, separate from the index grid."""
-    width, height = 1200, 900
+    width, height = 1200, 1080
     name = str(detail_item.get("name") or "Unknown")
     rarity = str(detail_item.get("rarity") or "Common")
     accent = RARITY.get(rarity, ui.PRIMARY)
@@ -518,10 +518,13 @@ def render_index_detail_banner(detail_item, detail_resolver=None):
     _section_title(draw, ix, ry + 16, "LORE", ui.SECONDARY, 14)
     lore = str(detail_item.get("lore") or detail_item.get("subtitle") or
                "No additional description available.").strip()
-    body_font = _font(16)
-    leading = 23
-    max_lines = max(1, (info_panel[3] - 18 - (ry + 46)) // leading)
-    _draw_lines(draw, ix, ry + 46, _wrap(draw, lore, body_font, iw, max_lines), 16,
+    # Translate catalog prose as well as the surrounding UI labels. The
+    # translator caches successful public-lore translations per locale.
+    lore = translate_catalog_description(_BANNER_LOCALE.get(), lore)
+    body_font = _display_font(lore, 25, False)
+    leading = 34
+    max_lines = max(1, (info_panel[3] - 22 - (ry + 46)) // leading)
+    _draw_lines(draw, ix, ry + 46, _wrap(draw, lore, body_font, iw, max_lines), 25,
                 ui.ON_MUTED, leading=leading)
     return image.convert("RGB")
 
