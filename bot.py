@@ -1367,14 +1367,14 @@ class HelpMenuView(discord.ui.View):
 
     museum_pages = {
         "museum_start": ("01 / Start & Daily", [
-            "`a start` — Create your Curator profile", "`a daily` — Claim daily rewards",
+            "`a start` — Create your Curator profile", "`a daily` (`a dy`) — Claim daily rewards",
             "`a q` — View daily quests", "`a q claim` — Claim quest rewards",
-            "`a profile` — View your profile and progress", "`a stats` — View account statistics",
+            "`a profile` — View your profile and progress", "`a stats` (`a st`) — View account statistics",
         ]),
         "museum_collection": ("02 / Collection", [
             "`a index [name]` — Browse the collection database", "`a unlock` — Open your collection",
             "`a inv` — View owned items", "`a progress` — View restoration progress",
-            "`a ach` — View achievements", "`a title [name]` — Equip a title",
+            "`a ach` — View achievements", "`a title [name]` (`a ttl`) — Equip a title",
         ]),
         "museum_expedition": ("03 / Expeditions", [
             "`a dig` — Start an expedition", "`a claim` — Claim expedition results",
@@ -1390,18 +1390,18 @@ class HelpMenuView(discord.ui.View):
             "`a team` — View your team", "`a team set <slot> <character>` — Set a character",
             "`a team equip <character> | <armament>` — Equip an Armament",
             "`a team unequip <character>` — Unequip an Armament", "`a team clear` — Clear your team",
-            "`a equipweapon <character> | <armament>` — Equip an Armament",
-            "`a unequipweapon <character>` — Unequip an Armament",
-            "`a loadout` — View equipped gear", "`a build [character]` — Open the Build Archive",
+            "`a equipweapon` / `a eqw <character> | <armament>` — Equip an Armament",
+            "`a unequipweapon` / `a uqw <character>` — Unequip an Armament",
+            "`a loadout` (`a lo`) — View equipped gear", "`a build [character]` — Open the Build Archive",
             "`a weapon <character>` — Open the Weapon Archive",
-            "`a synergy` — Browse the Bond directory",
+            "`a synergy` (`a syn`) — Browse the Bond directory",
             "`a synergy <character>` — Search Bonds by character name",
             "`a recommend <character>` — View character/team recommendations",
         ]),
         "museum_events": ("06 / Events & Community", [
             "`a event` — View events", "`a top` — View the leaderboard",
-            "`a cooldowns` — View timers and cooldowns", "`a vote` — Claim vote rewards",
-            "`a alias list` — View command shortcuts", "`a alias set/del` — Manage shortcuts (Manage Server)",
+            "`a cooldowns` — View timers and cooldowns", "`a vote` (`a vt`) — Open the voting page",
+            "`a alias list` (`a al list`) — View command shortcuts", "`a alias set/del` — Manage shortcuts (Manage Server)",
         ]),
         "museum_controls": ("07 / Interactive & Accessibility", [
             "`a menu` — Open the Interactive Hub", "`a accessibility` — View accessibility settings",
