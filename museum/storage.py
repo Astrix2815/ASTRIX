@@ -31,10 +31,38 @@ class SaveDict(dict):
 class SaveStorage:
 
   def __init__(self, save_file: str = "museum_saves.json"):
+    # Railway persistent volumes are mounted separately from the source tree.
+    # On the first volume-backed boot, migrate the existing source-tree save
+    # (and its backup, if present) before any read can create a blank file.
+    source_save_file = os.path.abspath(save_file)
+    data_dir = os.getenv("ASTRIX_DATA_DIR", "").strip()
+    if data_dir:
+      os.makedirs(data_dir, exist_ok=True)
+      persistent_save_file = os.path.join(data_dir, os.path.basename(save_file))
+      persistent_backup_file = f"{persistent_save_file}.bak"
+      if not os.path.exists(persistent_save_file):
+        if os.path.isfile(source_save_file):
+          shutil.copy2(source_save_file, persistent_save_file)
+        if os.path.isfile(f"{source_save_file}.bak") and not os.path.exists(persistent_backup_file):
+          shutil.copy2(f"{source_save_file}.bak", persistent_backup_file)
+      save_file = persistent_save_file
+
     self.save_file = save_file
     self.backup_file = f"{save_file}.bak"
     self.github_token = os.getenv("GITHUB_TOKEN") or os.getenv("astrix_save")
-    self.github_repo = os.getenv("GITHUB_REPO", "")
+    self.github_repo = os.getenv("GITHUB_REPO", "").strip()
+    # Never upload player saves into the public source repository. Use a
+    # separate private repository for optional off-volume backups.
+    if self.github_repo.casefold() in {
+        "astrix2815/astrix",
+        "chillchill1825-png/astrix",
+    }:
+      print(
+          "[Storage Security]: GitHub save sync disabled because GITHUB_REPO "
+          "points to the public ASTRIX source repository. Configure a private "
+          "save repository to enable remote backups."
+      )
+      self.github_repo = ""
     self.github_branch = os.getenv("GITHUB_BRANCH", "main")
     try:
       self.github_debounce = max(0.0, float(os.getenv("GITHUB_SYNC_DEBOUNCE", "20")))
