@@ -1,6 +1,9 @@
+import json
 import unittest
+from unittest.mock import patch
 
-from museum.i18n import localize_embed, localize_view, ui_text
+from museum import i18n
+from museum.i18n import localize_embed, localize_view, ui_text, translate_catalog_description
 
 
 class FakeEmbed:
@@ -51,6 +54,36 @@ class FakeView:
 
 
 class LocalizationTests(unittest.TestCase):
+    def test_catalog_description_translation_is_cached_and_has_english_fallback(self):
+        class FakeResponse:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def read(self):
+                return json.dumps([[["Một nữ kiếm sĩ lang thang", "A wandering swordswoman", None, None]]]).encode()
+
+        i18n._CATALOG_TRANSLATION_CACHE.clear()
+        with patch("museum.i18n.urllib.request.urlopen", return_value=FakeResponse()) as request:
+            first = translate_catalog_description(
+                "vi", "A wandering swordswoman"
+            )
+            second = translate_catalog_description(
+                "vi", "A wandering swordswoman"
+            )
+        self.assertEqual(first, "Một nữ kiếm sĩ lang thang")
+        self.assertEqual(second, first)
+        request.assert_called_once()
+
+        with patch("museum.i18n.urllib.request.urlopen") as request:
+            self.assertEqual(
+                translate_catalog_description("en", "A wandering swordswoman"),
+                "A wandering swordswoman",
+            )
+            request.assert_not_called()
+
     def test_build_search_help_is_fully_translated(self):
         title = ui_text("vi", "⌕ Browse & search")
         description = ui_text(
