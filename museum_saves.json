@@ -1449,7 +1449,7 @@
       "celestial_frame": true
     },
     "consumables": {
-      "fissure_beacon": 10
+      "fissure_beacon": 9
     },
     "achievements": [
       "first_restoration",
@@ -1611,9 +1611,9 @@
     }
   },
   "_global_event": {
-    "name": "Astral Rift Alignment",
+    "name": "Silver's Geode Fissure",
     "multiplier": 2.0,
-    "ends_at": "2026-12-10T03:10:20.708838"
+    "ends_at": "2026-12-10T06:03:09.330333"
   },
   "1360950298222399629": {
     "started": true,
@@ -3579,5 +3579,6 @@
     "ZZZ::armaments::riotsuppressormarkvi": "Common",
     "ZZZ::armaments::bashfuldemon": "Rare",
     "ZZZ::armaments::sharpgaze": "Epic"
-  }
+  },
+  "_fissure_cooldown_until": "2026-12-10T10:03:09.304751"
 }
