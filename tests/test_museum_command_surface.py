@@ -15,8 +15,8 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         modal = source.split("class _IndexNameSearchModal", 1)[1].split(
             "class MuseumIndexView", 1
         )[0]
-        self.assertIn("message.edit(embeds=emb", modal)
-        self.assertNotIn("message.edit(embed=emb", modal)
+        self.assertIn("_localized_message_edit(message, _view_locale(self), embeds=emb", modal)
+        self.assertNotIn("_localized_message_edit(message, _view_locale(self), embed=emb", modal)
 
 
     def test_index_search_scans_all_categories_and_matches_keyword_tokens(self):
@@ -63,7 +63,7 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
             "def build_home_embed", 1
         )[0]
         self.assertIn("except discord.NotFound:", hub)
-        self.assertIn("await interaction.followup.send(**payload)", hub)
+        self.assertIn("_localized_followup_send(interaction, _view_locale(self), **payload)", hub)
         self.assertIn("if source_message is None:", hub)
 
     def test_external_build_lookup_commands_are_not_registered(self):
