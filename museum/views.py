@@ -43,8 +43,8 @@ def _saved_locale(cog, user_id):
     print(f"[ASTRIX] Banner locale lookup fallback: {type(exc).__name__}: {exc}")
     return "en"
 
-def _panel_discord_file(kind: str, headline: str, subtitle: str, metrics: list[str], width: int = 960, filename: str | None = None) -> tuple[discord.File, bytes]:
-  image = render_panel_image(kind, headline, subtitle, metrics, width=width)
+def _panel_discord_file(kind: str, headline: str, subtitle: str, metrics: list[str], width: int = 960, filename: str | None = None, language: str = "en") -> tuple[discord.File, bytes]:
+  image = render_panel_image(kind, headline, subtitle, metrics, width=width, language=language)
   buffer = io.BytesIO()
   image.save(buffer, format="PNG", compress_level=3)
   payload = buffer.getvalue()
@@ -751,6 +751,7 @@ class PullBannerView(discord.ui.View):
     super().__init__(timeout=43200)
     self.cog = cog
     self.uid = str(user_id)
+    self.language = _saved_locale(cog, self.uid) if cog is not None else "en"
     raw_results = (
         results
         if results is not None
@@ -1402,6 +1403,7 @@ class PullBannerView(discord.ui.View):
         ],
         width=1200,
         filename="astrix_astral_summon.png",
+        language=self.language,
     )
     files: list[discord.File] = [panel_file]
     embed.set_image(url="attachment://astrix_astral_summon.png")
