@@ -1,6 +1,6 @@
 {
   "918815309547307009": {
-    "coins": 56542871,
+    "coins": 56551871,
     "museum_lv": 104,
     "dig_lv": 100,
     "dig_start": null,
@@ -1453,9 +1453,8 @@
     },
     "achievements": [
       "first_restoration",
-      "expedition_10",
       "mythic_5",
-      "streak_7",
+      "expedition_10",
       "geode_breaker",
       "novice_curator",
       "synergy_master",
@@ -1463,12 +1462,13 @@
       "collector_30",
       "tycoon_10k",
       "mythic_owner",
+      "streak_7",
       "legendary_owner"
     ],
     "equipped_title": "Mythic Chosen",
     "expeditions_claimed": 9,
     "stones_cracked": 0,
-    "pity": 1,
+    "pity": 0,
     "team": [
       "Silver Wolf Lv.999",
       "Qingxiao",
@@ -1551,21 +1551,21 @@
       "Trailblazer (Elation)": "Tomorrow, Together",
       "Trailblazer (Harmony)": "Past Self in Mirror"
     },
-    "astral_shards": 9998607,
+    "astral_shards": 9998087,
     "daily_quests": {
       "date": "2026-12-10",
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 101
+        "astral_pulls": 201
       },
       "claimed": []
     },
     "profile_showcase": [],
     "pity_tiers": {
-      "Epic": 1,
-      "Legendary": 7,
-      "Mythic": 13
+      "Epic": 0,
+      "Legendary": 0,
+      "Mythic": 25
     },
     "_dig_rest_until": "2026-12-09T16:46:07.290160",
     "resonance_exp": 0,
