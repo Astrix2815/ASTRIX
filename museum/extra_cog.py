@@ -44,6 +44,15 @@ class ExtraMuseumCommands(commands.Cog):
   def __init__(self, bot: commands.Bot):
     self.bot = bot
 
+  async def _send(self, ctx, cog, content=None, **kwargs):
+    """Route auxiliary command feedback through the player's locale."""
+    if cog is not None and hasattr(cog, "_send_localized"):
+      return await cog._send_localized(ctx, content, **kwargs)
+    from museum.i18n import ui_text
+    if isinstance(content, str):
+      content = ui_text("en", content)
+    return await ctx.send(content, **kwargs)
+
   def _get_museum(self):
     return self.bot.get_cog("MuseumGame")
 
@@ -280,7 +289,7 @@ class ExtraMuseumCommands(commands.Cog):
   async def cooldowns_cmd(self, ctx: commands.Context):
     cog = self._get_museum()
     if not cog:
-      return await ctx.send("❌ Museum module is not loaded yet.")
+      return await self._send(ctx, cog, "❌ Museum module is not loaded yet.")
 
     data = cog._load_saves()
     uid = str(ctx.author.id)
@@ -296,7 +305,7 @@ class ExtraMuseumCommands(commands.Cog):
         description="\n".join(lines) or "*No cooldown data found.*",
         color=discord.Color.teal(),
     )
-    await ctx.send(embed=embed)
+    await self._send(ctx, cog, embed=embed)
 
   @commands.hybrid_command(
       name="stats",
@@ -306,7 +315,7 @@ class ExtraMuseumCommands(commands.Cog):
   async def stats_cmd(self, ctx: commands.Context):
     cog = self._get_museum()
     if not cog:
-      return await ctx.send("❌ Museum module is not loaded yet.")
+      return await self._send(ctx, cog, "❌ Museum module is not loaded yet.")
     data = cog._load_saves()
     player = cog._get_player(str(ctx.author.id), data)
     stones = player.get("stones", {})
@@ -317,7 +326,7 @@ class ExtraMuseumCommands(commands.Cog):
         if x
     ]
     title = player.get("equipped_title") or "None"
-    await ctx.send(
+    await self._send(ctx, cog, 
         f"📌 **{ctx.author.display_name} Quick Stats** *(Tip: use `a p` for full"
         f" profile)*\n"
         f"• Title: `{title}` • Museum: **Lv.{player.get('museum_lv', 1)}** |"
@@ -339,7 +348,7 @@ class ExtraMuseumCommands(commands.Cog):
   async def team_cmd(self, ctx: commands.Context):
     cog = self._get_museum()
     if not cog:
-      return await ctx.send("❌ Museum module is not loaded yet.")
+      return await self._send(ctx, cog, "❌ Museum module is not loaded yet.")
     await ctx.defer()
     cog._sync_character_registry()
     data = cog._load_saves()
@@ -354,7 +363,7 @@ class ExtraMuseumCommands(commands.Cog):
       embed, files = await view.build_payload_async(player=player)
     else:
       embed, files = view.build_payload(player=player)
-    view.message = await ctx.send(embed=embed, files=files, view=view)
+    view.message = await self._send(ctx, cog, embed=embed, files=files, view=view)
 
   @team_cmd.command(
       name="set",
@@ -366,14 +375,14 @@ class ExtraMuseumCommands(commands.Cog):
   ):
     cog = self._get_museum()
     if not cog:
-      return await ctx.send("❌ Museum module is not loaded yet.")
+      return await self._send(ctx, cog, "❌ Museum module is not loaded yet.")
     if slot < 1 or slot > 4:
-      return await ctx.send("❌ Slot must be between **1** and **4**.")
+      return await self._send(ctx, cog, "❌ Slot must be between **1** and **4**.")
 
     cog._sync_character_registry()
     char_disp = self._resolve_character(cog, character_name)
     if not char_disp:
-      return await ctx.send(f"❌ Unknown character `{character_name}`.")
+      return await self._send(ctx, cog, f"❌ Unknown character `{character_name}`.")
 
     error = None
     async with cog._user_lock(ctx.author.id):
@@ -406,8 +415,8 @@ class ExtraMuseumCommands(commands.Cog):
           player["team"] = team
           await cog._save_data(data)
     if error:
-      return await ctx.send(error)
-    await ctx.send(f"✅ Set **Slot {slot}** to **{char_disp}**!")
+      return await self._send(ctx, cog, error)
+    await self._send(ctx, cog, f"✅ Set **Slot {slot}** to **{char_disp}**!")
 
   @team_cmd.command(
       name="equip",
@@ -417,10 +426,10 @@ class ExtraMuseumCommands(commands.Cog):
   async def team_equip_cmd(self, ctx: commands.Context, *, args: str = ""):
     cog = self._get_museum()
     if not cog:
-      return await ctx.send("❌ Museum module is not loaded yet.")
+      return await self._send(ctx, cog, "❌ Museum module is not loaded yet.")
     raw = (args or "").strip()
     if not raw or ("|" not in raw and len(raw.split()) < 2):
-      return await ctx.send(
+      return await self._send(ctx, cog, 
           "❌ Usage: `a team equip <character> | <armament>` (e.g. `a team"
           " equip Firefly | Whereabouts Should Dreams Rest`)."
       )
@@ -433,11 +442,11 @@ class ExtraMuseumCommands(commands.Cog):
     cog._sync_character_registry()
     c_disp = self._resolve_character(cog, c_part)
     if not c_disp:
-      return await ctx.send(f"❌ Unknown character `{c_part}`.")
+      return await self._send(ctx, cog, f"❌ Unknown character `{c_part}`.")
 
     arm_name = self._resolve_armament(cog, w_part)
     if not arm_name:
-      return await ctx.send(f"❌ Unknown armament `{w_part}`.")
+      return await self._send(ctx, cog, f"❌ Unknown armament `{w_part}`.")
 
     error = None
     async with cog._user_lock(ctx.author.id):
@@ -458,8 +467,8 @@ class ExtraMuseumCommands(commands.Cog):
         eq_map[c_disp] = arm_name
         await cog._save_data(data)
     if error:
-      return await ctx.send(error)
-    await ctx.send(f"⚔️ Equipped **{arm_name}** onto **{c_disp}**!")
+      return await self._send(ctx, cog, error)
+    await self._send(ctx, cog, f"⚔️ Equipped **{arm_name}** onto **{c_disp}**!")
 
   @team_cmd.command(
       name="unequip",
@@ -471,9 +480,9 @@ class ExtraMuseumCommands(commands.Cog):
   ):
     cog = self._get_museum()
     if not cog:
-      return await ctx.send("❌ Museum module is not loaded yet.")
+      return await self._send(ctx, cog, "❌ Museum module is not loaded yet.")
     if not character_name.strip():
-      return await ctx.send("❌ Usage: `a team unequip <character>`.")
+      return await self._send(ctx, cog, "❌ Usage: `a team unequip <character>`.")
 
     cog._sync_character_registry()
     c_disp = (
@@ -496,10 +505,10 @@ class ExtraMuseumCommands(commands.Cog):
 
       await cog._save_data(data)
     if removed:
-      return await ctx.send(
+      return await self._send(ctx, cog, 
           f"🔓 Unequipped **{removed}** from **{c_disp}**."
       )
-    return await ctx.send(f"ℹ️ No armament equipped on **{c_disp}**.")
+    return await self._send(ctx, cog, f"ℹ️ No armament equipped on **{c_disp}**.")
 
   @team_cmd.command(
       name="clear",
@@ -508,14 +517,14 @@ class ExtraMuseumCommands(commands.Cog):
   async def team_clear_cmd(self, ctx: commands.Context):
     cog = self._get_museum()
     if not cog:
-      return await ctx.send("❌ Museum module is not loaded yet.")
+      return await self._send(ctx, cog, "❌ Museum module is not loaded yet.")
     async with cog._user_lock(ctx.author.id):
       data = cog._load_saves()
       player = cog._get_player(str(ctx.author.id), data)
       player["team"] = []
       player["equipped_armaments"] = {}
       await cog._save_data(data)
-    await ctx.send("🗑️ Cleared your active team and equipped armaments!")
+    await self._send(ctx, cog, "🗑️ Cleared your active team and equipped armaments!")
 
 
 async def setup(bot: commands.Bot):
