@@ -2238,14 +2238,14 @@
       "fissure_beacon": 3
     },
     "achievements": [
-      "tycoon_10k",
       "first_restoration",
       "mythic_5",
       "novice_curator",
       "collector_10",
       "collector_30",
-      "legendary_owner",
-      "mythic_owner"
+      "tycoon_10k",
+      "mythic_owner",
+      "legendary_owner"
     ],
     "equipped_title": "Curator",
     "expedition_end": "2026-12-10T03:57:34.344776",
@@ -2266,7 +2266,7 @@
     "equipped_armaments": {
       "Castorice": "Sweat Now, Cry Less"
     },
-    "astral_shards": 5,
+    "astral_shards": 100005,
     "daily_quests": {
       "date": "2026-12-10",
       "progress": {
