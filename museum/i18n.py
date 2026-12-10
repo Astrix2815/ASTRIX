@@ -5,10 +5,10 @@ phrases are translated, with English as the safe fallback.
 """
 import re
 import copy
+import hashlib
 import json
 import threading
-import urllib.parse
-import urllib.request
+from pathlib import Path
 from collections import OrderedDict
 
 LANGUAGES = {
@@ -956,22 +956,45 @@ def language_text(locale: str | None, key: str, **kwargs) -> str:
 _CATALOG_TRANSLATION_CACHE = OrderedDict()
 _CATALOG_TRANSLATION_LOCK = threading.Lock()
 _CATALOG_TRANSLATION_CACHE_LIMIT = 2048
-_CATALOG_TRANSLATION_TARGETS = {"vi": "vi", "ja": "ja", "zh-CN": "zh-CN", "hi": "hi"}
+_CATALOG_LOCALIZATION_PACKS = {}
+_CATALOG_LOCALIZATION_PACKS_LOCK = threading.Lock()
+
+
+def _catalog_source_key(value: str) -> str:
+    return hashlib.sha256(str(value or "").strip().encode("utf-8")).hexdigest()
+
+
+def _load_catalog_localization_pack(locale: str) -> dict:
+    """Load a pre-generated, repository-stored translation pack once per process."""
+    with _CATALOG_LOCALIZATION_PACKS_LOCK:
+        cached = _CATALOG_LOCALIZATION_PACKS.get(locale)
+        if cached is not None:
+            return cached
+        path = (
+            Path(__file__).resolve().parent / "data" /
+            "catalog_localizations" / f"{locale}.json"
+        )
+        try:
+            with path.open("r", encoding="utf-8") as handle:
+                payload = json.load(handle)
+            translations = payload.get("translations", {}) if isinstance(payload, dict) else {}
+            pack = translations if isinstance(translations, dict) else {}
+        except (OSError, ValueError, TypeError):
+            pack = {}
+        _CATALOG_LOCALIZATION_PACKS[locale] = pack
+        return pack
 
 
 def translate_catalog_description(language: str | None, value: str) -> str:
-    """Translate public in-game catalog prose on demand, with a safe English fallback.
+    """Return a pre-generated offline translation for catalog prose.
 
-    UI labels continue to use the reviewed offline phrase catalog. This separate
-    path is only for long, public character/weapon lore paragraphs that cannot
-    reasonably be enumerated as fixed UI phrases. Successful results are cached
-    in memory; if the translation service is unavailable, the source text stays
-    intact rather than being replaced with a misleading partial translation.
+    No network request is made while a player opens an Index entry. If a pack
+    has not yet been generated or a specific description is missing, the
+    original English source is returned unchanged.
     """
     locale = normalize_language(language)
     source = str(value or "").strip()
-    target = _CATALOG_TRANSLATION_TARGETS.get(locale)
-    if not source or not target or locale == "en":
+    if not source or locale == "en":
         return source
 
     cache_key = (locale, source)
@@ -981,52 +1004,8 @@ def translate_catalog_description(language: str | None, value: str) -> str:
             _CATALOG_TRANSLATION_CACHE.move_to_end(cache_key)
             return cached
 
-    # Google Translate's public web endpoint accepts POST bodies. Keep chunks
-    # below its practical request limit and preserve paragraph boundaries.
-    chunks = []
-    remaining = source
-    while remaining:
-        if len(remaining) <= 3500:
-            chunks.append(remaining)
-            break
-        split_at = remaining.rfind("\n", 0, 3500)
-        if split_at < 1200:
-            split_at = remaining.rfind(". ", 0, 3500)
-        if split_at < 1200:
-            split_at = 3500
-        else:
-            split_at += 1
-        chunks.append(remaining[:split_at])
-        remaining = remaining[split_at:]
-
-    translated_chunks = []
-    try:
-        endpoint = (
-            "https://translate.googleapis.com/translate_a/single"
-            "?client=gtx&sl=en&tl=" + urllib.parse.quote(target) + "&dt=t"
-        )
-        for chunk in chunks:
-            body = urllib.parse.urlencode({"q": chunk}).encode("utf-8")
-            request = urllib.request.Request(
-                endpoint, data=body,
-                headers={"User-Agent": "ASTRIX-Discord-Bot/1.0"},
-                method="POST",
-            )
-            with urllib.request.urlopen(request, timeout=5) as response:
-                payload = json.loads(response.read().decode("utf-8"))
-            translated = "".join(
-                str(part[0]) for part in (payload[0] or [])
-                if isinstance(part, list) and part and part[0]
-            )
-            if not translated:
-                return source
-            translated_chunks.append(translated)
-    except Exception:
-        return source
-
-    result = "\n".join(translated_chunks).strip()
-    if not result:
-        return source
+    translated = _load_catalog_localization_pack(locale).get(_catalog_source_key(source))
+    result = str(translated).strip() if translated else source
     with _CATALOG_TRANSLATION_LOCK:
         _CATALOG_TRANSLATION_CACHE[cache_key] = result
         _CATALOG_TRANSLATION_CACHE.move_to_end(cache_key)
