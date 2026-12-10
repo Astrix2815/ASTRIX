@@ -59,18 +59,19 @@ class LocalizationTests(unittest.TestCase):
         i18n._CATALOG_TRANSLATION_CACHE.clear()
         with patch(
             "museum.i18n._load_catalog_localization_pack",
-            return_value={source_key: "Một nữ kiếm sĩ lang thang"},
+            side_effect=lambda locale: (
+                {source_key: "Một nữ kiếm sĩ lang thang"} if locale == "vi" else {}
+            ),
         ) as loader:
             first = translate_catalog_description("vi", source)
             second = translate_catalog_description("vi", source)
+            self.assertEqual(translate_catalog_description("ja", source), source)
+            self.assertEqual(translate_catalog_description("en", source), source)
         self.assertEqual(first, "Một nữ kiếm sĩ lang thang")
         self.assertEqual(second, first)
-        loader.assert_called_once_with("vi")
-
-        with patch("museum.i18n._load_catalog_localization_pack") as loader:
-            self.assertEqual(translate_catalog_description("ja", source), source)
-            loader.assert_called_once_with("ja")
-            self.assertEqual(translate_catalog_description("en", source), source)
+        loader.assert_any_call("vi")
+        loader.assert_any_call("ja")
+        self.assertEqual(loader.call_count, 2)
 
     def test_catalog_description_falls_back_to_english_when_pack_missing(self):
         i18n._CATALOG_TRANSLATION_CACHE.clear()
