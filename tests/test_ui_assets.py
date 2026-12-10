@@ -32,6 +32,14 @@ class UIAssetTests(unittest.TestCase):
     self.assertEqual(_text_script("हिन्दी"), "devanagari")
     self.assertEqual(_text_script("Tiếng Việt"), "latin")
 
+  def test_cjk_font_is_used_for_kana_and_hangul_when_installed(self):
+    import os
+    from museum.stitch_renderers import _display_font
+    font = _display_font("こんにちは 한국어", 18, False)
+    path = getattr(font, "path", "")
+    if os.path.isfile("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"):
+      self.assertIn("NotoSansCJK", path)
+
   def test_default_font_preserves_original_dejavu_typography(self):
     load_font.cache_clear()
     font = load_font(24, bold=False, mono=False)
