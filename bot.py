@@ -1264,7 +1264,7 @@ class HelpMenuView(discord.ui.View):
             "Choose a section below. The Museum Guide is split into short, clickable command categories.\n\n"
             "**New Curator:** `a start` → `a daily` → `a dig` → `a claim`. "
             "Use **Open Interactive Hub** for the live game panels."
-        )
+        ),
         color=discord.Color.from_rgb(155, 123, 255),
     )
     embed.add_field(name="⚔️ Build & Weapon Archive", value="Character dossiers, weapon comparisons and five game image archives.", inline=True)
