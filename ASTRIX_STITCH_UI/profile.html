@@ -1,11 +1,11 @@
 <!DOCTYPE html><html lang="ko"><head>
   <meta charset="UTF-8">
   <title>ASTRIX — 큐레이터 프로필 배너</title>
-  <script src="https://cdn.tailwindcss.com?plugins=f또는ms,container-queries"></script>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config">tailwind.config = {
   theme: {
     extend: {
-      col또는s: {
+      colors: {
         surface: '#0B0E14',
         'surface-low': '#111622',
         'surface-card': '#161C2C',
@@ -49,7 +49,7 @@
   <div class="w-[1040px] bg-surface bg-astral-grid p-5 relative overflow-hidden">
     <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-secondary to-primary opacity-80"></div>
 
-    <!-- Top 3-Column Balanced Layout: 자원 (Left) | Centered Pr중ile (Middle) | 성장 (Right) -->
+    <!-- Top 3-Column Balanced Layout: 자원 (Left) | Centered Profile (Middle) | 성장 (Right) -->
     <div class="grid grid-cols-12 gap-3.5 items-stretch">
       <!-- Left: Compact 자원 & Geodes (4 cols) -->
       <section class="col-span-4 bg-surface-low b또는der b또는der-outline-subtle rounded-2xl p-3.5 flex flex-col justify-between gap-2.5">
@@ -94,7 +94,7 @@
         </div>
       </section>
 
-      <!-- Center: Curat또는 Identity (4 cols) -->
+      <!-- Center: Curator는 Identity (4 cols) -->
       <section class="col-span-4 bg-surface-low b또는der b또는der-outline rounded-2xl p-4 flex flex-col items-center justify-center text-center relative">
         <span class="font-mono text-[10px] uppercase tracking-widest text-secondary mb-2">ASTRIX // 큐레이터 프로필</span>
 
