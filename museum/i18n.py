@@ -4963,6 +4963,10 @@ PHRASES["ko"] = {
     "Seasonal currency": "시즌 재화",
     "Seasonal shop": "시즌 상점",
     "Seasonal reward": "시즌 보상",
+    "Astral Shards": "성운 파편",
+    "Filter": "필터",
+    "Reset": "초기화",
+    "Buy": "구매",
 }
 
 
