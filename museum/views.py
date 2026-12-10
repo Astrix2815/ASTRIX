@@ -46,6 +46,81 @@ def _saved_locale(cog, user_id):
     print(f"[ASTRIX] Banner locale lookup fallback: {type(exc).__name__}: {exc}")
     return "en"
 
+
+def _view_locale(view) -> str:
+  """Resolve the saved locale for any Museum view or nested interaction handler."""
+  try:
+    direct = getattr(view, "language", None)
+    if direct:
+      return normalize_language(direct)
+    player = getattr(view, "player", None)
+    if isinstance(player, dict) and player.get("language"):
+      return normalize_language(player.get("language"))
+    cog = getattr(view, "cog", None) or getattr(view, "museum", None)
+    uid = (
+        getattr(view, "uid", None)
+        or getattr(view, "user_id", None)
+        or getattr(view, "owner_id", None)
+    )
+    if cog is not None and uid is not None:
+      data = cog._load_saves()
+      player = cog._get_player(str(uid), data)
+      return normalize_language(player.get("language"))
+  except Exception:
+    pass
+  return "en"
+
+
+async def _localized_interaction_send(interaction, language, content=None, **kwargs):
+  """Translate ephemeral feedback and all accompanying Discord UI payloads."""
+  locale = normalize_language(language)
+  if isinstance(content, str):
+    content = ui_text(locale, content)
+  if kwargs.get("embed") is not None:
+    kwargs["embed"] = localize_embed(kwargs["embed"], locale)
+  if isinstance(kwargs.get("embeds"), (list, tuple)):
+    kwargs["embeds"] = [localize_embed(item, locale) for item in kwargs["embeds"]]
+  if kwargs.get("view") is not None:
+    localize_view(kwargs["view"], locale)
+  return await _localized_interaction_send(interaction, _view_locale(self), content, **kwargs)
+
+
+async def _localized_followup_send(interaction, language, content=None, **kwargs):
+  """Translate follow-up feedback and all accompanying Discord UI payloads."""
+  locale = normalize_language(language)
+  if isinstance(content, str):
+    content = ui_text(locale, content)
+  if kwargs.get("embed") is not None:
+    kwargs["embed"] = localize_embed(kwargs["embed"], locale)
+  if isinstance(kwargs.get("embeds"), (list, tuple)):
+    kwargs["embeds"] = [localize_embed(item, locale) for item in kwargs["embeds"]]
+  if kwargs.get("view") is not None:
+    localize_view(kwargs["view"], locale)
+  return await _localized_followup_send(interaction, _view_locale(self), content, **kwargs)
+
+
+async def _localized_response_edit(interaction, language, **kwargs):
+  locale = normalize_language(language)
+  if kwargs.get("embed") is not None:
+    kwargs["embed"] = localize_embed(kwargs["embed"], locale)
+  if isinstance(kwargs.get("embeds"), (list, tuple)):
+    kwargs["embeds"] = [localize_embed(item, locale) for item in kwargs["embeds"]]
+  if kwargs.get("view") is not None:
+    localize_view(kwargs["view"], locale)
+  return await _localized_response_edit(interaction, _view_locale(self), **kwargs)
+
+
+async def _localized_original_edit(interaction, language, **kwargs):
+  locale = normalize_language(language)
+  if kwargs.get("embed") is not None:
+    kwargs["embed"] = localize_embed(kwargs["embed"], locale)
+  if isinstance(kwargs.get("embeds"), (list, tuple)):
+    kwargs["embeds"] = [localize_embed(item, locale) for item in kwargs["embeds"]]
+  if kwargs.get("view") is not None:
+    localize_view(kwargs["view"], locale)
+  return await _localized_original_edit(interaction, _view_locale(self), **kwargs)
+
+
 def _panel_discord_file(kind: str, headline: str, subtitle: str, metrics: list[str], width: int = 960, filename: str | None = None, language: str = "en") -> tuple[discord.File, bytes]:
   image = render_panel_image(kind, headline, subtitle, metrics, width=width, language=language)
   buffer = io.BytesIO()
@@ -798,7 +873,7 @@ class PullBannerView(discord.ui.View):
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
     if self.uid and self.uid != "0" and str(interaction.user.id) != self.uid:
-      await interaction.response.send_message(
+      await _localized_interaction_send(interaction, _view_locale(self), 
           "❌ This pull banner belongs to another curator.", ephemeral=True
       )
       return False
@@ -1003,7 +1078,7 @@ class PullBannerView(discord.ui.View):
     if not interaction.response.is_done():
       await interaction.response.defer()
     if not self.cog or not hasattr(self.cog, "run_pull_action"):
-      return await interaction.followup.send(
+      return await _localized_followup_send(interaction, _view_locale(self), 
           "❌ Pull handler unavailable.", ephemeral=True
       )
     res = await self.cog.run_pull_action(
@@ -1013,7 +1088,7 @@ class PullBannerView(discord.ui.View):
         channel=interaction.channel,
     )
     if res.get("error"):
-      return await interaction.followup.send(res["error"], ephemeral=True)
+      return await _localized_followup_send(interaction, _view_locale(self), res["error"], ephemeral=True)
     self.results = list(res.get("entries") or res.get("results") or [])
     self.description = str(res.get("summary") or "")
     self.page = 0
@@ -1509,7 +1584,7 @@ class _MuseumSearchModal(discord.ui.Modal, title="Search your exhibition"):
       await interaction.response.defer()
     message = getattr(view, "message", None) or getattr(interaction, "message", None)
     if message is None:
-      return await interaction.followup.send(
+      return await _localized_followup_send(interaction, _view_locale(self), 
           "The original Museum panel is no longer available. Run a museum command again.",
           ephemeral=True,
       )
@@ -1556,7 +1631,7 @@ class MuseumView(discord.ui.View):
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
     if str(interaction.user.id) != self.uid:
-      await interaction.response.send_message(
+      await _localized_interaction_send(interaction, _view_locale(self), 
           "❌ Run `a museum` yourself to manage your own exhibition.",
           ephemeral=True,
       )
@@ -1961,7 +2036,7 @@ class MuseumView(discord.ui.View):
             self.cog._auto_curate_displays(player)
           await self.cog._save_data(data)
       if error:
-        return await interaction.followup.send(error, ephemeral=True)
+        return await _localized_followup_send(interaction, _view_locale(self), error, ephemeral=True)
       self.player = player
       self.page = 0
       self._rebuild_controls()
@@ -1987,7 +2062,7 @@ class MuseumView(discord.ui.View):
         data = self.cog._load_saves()
         player = self.cog._get_player(self.uid, data)
         if item_id not in player.get("owned_items", []):
-          return await interaction.followup.send(
+          return await _localized_followup_send(interaction, _view_locale(self), 
               "You need to own this pass before toggling it.", ephemeral=True
           )
         current = bool(player.get("item_toggles", {}).get(item_id, self.cog._item_toggle_default(item_id)))
@@ -2006,7 +2081,7 @@ class MuseumView(discord.ui.View):
       message = f"{SHOP_ITEMS[item_id]['name']} is now {state}."
       if action_logs:
         message += "\n" + "\n".join(action_logs)
-      await interaction.followup.send(message, ephemeral=True)
+      await _localized_followup_send(interaction, _view_locale(self), message, ephemeral=True)
 
     search_btn.callback = search
     clear_btn.callback = clear_search
@@ -2055,7 +2130,7 @@ class _InventorySearchModal(discord.ui.Modal, title="Search Inventory"):
     embed = view.build_embed()
     message = getattr(view, "message", None) or getattr(interaction, "message", None)
     if message is None:
-      return await interaction.response.send_message(
+      return await _localized_interaction_send(interaction, _view_locale(self), 
           "I couldn't reconnect this search to the original Inventory panel. Run a inv command again.",
           ephemeral=True,
       )
@@ -2112,7 +2187,7 @@ class InventoryView(discord.ui.View):
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
     if str(interaction.user.id) != self.uid:
-      await interaction.response.send_message(
+      await _localized_interaction_send(interaction, _view_locale(self), 
           "Run a inventory command yourself to view your own items.",
           ephemeral=True,
       )
@@ -2535,7 +2610,7 @@ class MuseumShopView(discord.ui.View):
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
     if str(interaction.user.id) != self.uid:
-      await interaction.response.send_message(
+      await _localized_interaction_send(interaction, _view_locale(self), 
           "❌ Run `a shop` or `/shop` yourself to use this shop menu.",
           ephemeral=True,
       )
@@ -2648,7 +2723,7 @@ class MuseumShopView(discord.ui.View):
     self.selected_id = interaction.data["values"][0]
     self._refresh_player()
     self._rebuild_controls()
-    await interaction.response.edit_message(
+    await _localized_response_edit(interaction, _view_locale(self), 
         embed=self.build_embed(), view=self
     )
 
@@ -2662,10 +2737,10 @@ class MuseumShopView(discord.ui.View):
     msg = ui_text(self.player.get("language"), msg)
     self._refresh_player()
     self._rebuild_controls()
-    await interaction.edit_original_response(
+    await _localized_original_edit(interaction, _view_locale(self), 
         embed=self.build_embed(), view=self
     )
-    await interaction.followup.send(msg, ephemeral=True)
+    await _localized_followup_send(interaction, _view_locale(self), msg, ephemeral=True)
 
   async def _on_toggle(self, interaction: discord.Interaction):
     return await self._toggle_item(interaction, self.selected_id)
@@ -2679,7 +2754,7 @@ class MuseumShopView(discord.ui.View):
       data = self.cog._load_saves()
       player = self.cog._get_player(self.uid, data)
       if item_id not in player.get("owned_items", []):
-        return await interaction.followup.send(
+        return await _localized_followup_send(interaction, _view_locale(self), 
             ui_text(player.get("language"), "❌ You don't own this item yet."),
             ephemeral=True,
         )
@@ -2696,7 +2771,7 @@ class MuseumShopView(discord.ui.View):
     self.selected_id = item_id
     self.player = player
     self._rebuild_controls()
-    await interaction.edit_original_response(
+    await _localized_original_edit(interaction, _view_locale(self), 
         embed=self.build_embed(), view=self
     )
     state = "ON" if not cur else "OFF"
@@ -2706,14 +2781,14 @@ class MuseumShopView(discord.ui.View):
     )
     if auto_logs:
       message += "\n" + "\n".join(auto_logs)
-    await interaction.followup.send(message, ephemeral=True)
+    await _localized_followup_send(interaction, _view_locale(self), message, ephemeral=True)
 
   async def _on_use(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
     await interaction.response.defer()
     if self.selected_id != "fissure_beacon":
-      return await interaction.followup.send(
+      return await _localized_followup_send(interaction, _view_locale(self), 
           ui_text(self.player.get("language"), "❌ Cannot use this item directly."),
           ephemeral=True,
       )
@@ -2726,14 +2801,14 @@ class MuseumShopView(discord.ui.View):
         player = self.cog._get_player(self.uid, data)
         cnt = player.get("consumables", {}).get("fissure_beacon", 0)
         if cnt <= 0:
-          return await interaction.followup.send(
+          return await _localized_followup_send(interaction, _view_locale(self), 
               ui_text(player.get("language"), "❌ Out of **Fissure Beacon**."),
               ephemeral=True,
           )
         if hasattr(self.cog, "_get_active_event"):
           active_ev = self.cog._get_active_event(data)
           if active_ev:
-            return await interaction.followup.send(
+            return await _localized_followup_send(interaction, _view_locale(self), 
                 ui_text(
                     player.get("language"),
                     f"⏳ Global Event (**{active_ev['name']}**) is already active"
@@ -2744,7 +2819,7 @@ class MuseumShopView(discord.ui.View):
         if hasattr(self.cog, "_get_fissure_cooldown_left"):
           cd_left = self.cog._get_fissure_cooldown_left(data)
           if cd_left:
-            return await interaction.followup.send(
+            return await _localized_followup_send(interaction, _view_locale(self), 
                 ui_text(
                     player.get("language"),
                     f"⏳ **Fissure Beacon** is on cooldown (**{cd_left}** left).",
@@ -2763,10 +2838,10 @@ class MuseumShopView(discord.ui.View):
     )
     self._refresh_player()
     self._rebuild_controls()
-    await interaction.edit_original_response(
+    await _localized_original_edit(interaction, _view_locale(self), 
         embed=self.build_embed(), view=self
     )
-    await interaction.followup.send(
+    await _localized_followup_send(interaction, _view_locale(self), 
         ui_text(
             self.player.get("language"),
             f"🏮 Ignited **Fissure Beacon**! ({cnt - 1} left)\n{ev_msg}",
@@ -2803,7 +2878,7 @@ class _IndexNameSearchModal(discord.ui.Modal, title="Search Museum Index by Name
     emb, fls = await asyncio.to_thread(view.build_payload)
     message = getattr(view, "message", None) or getattr(interaction, "message", None)
     if message is None:
-      return await interaction.followup.send(
+      return await _localized_followup_send(interaction, _view_locale(self), 
           "I couldn't reconnect this search to its original Index panel. Please run /index again.",
           ephemeral=True,
       )
@@ -3375,7 +3450,7 @@ class MuseumIndexView(discord.ui.View):
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
     if str(interaction.user.id) != self.uid:
-      await interaction.response.send_message(
+      await _localized_interaction_send(interaction, _view_locale(self), 
           "❌ Run `a index` or `/index` yourself to browse.", ephemeral=True
       )
       return False
@@ -3500,7 +3575,7 @@ class AchievementsView(discord.ui.View):
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
     if str(interaction.user.id) != self.uid:
-      await interaction.response.send_message(
+      await _localized_interaction_send(interaction, _view_locale(self), 
           "Only the curator who opened this achievement page can navigate it.",
           ephemeral=True,
       )
@@ -3518,14 +3593,14 @@ class AchievementsView(discord.ui.View):
       return
     self.page = max(0, self.page - 1)
     self._sync_pagination()
-    await interaction.response.edit_message(embed=self.build_embed(), view=self)
+    await _localized_response_edit(interaction, _view_locale(self), embed=self.build_embed(), view=self)
 
   async def _on_next(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
     self.page = min(self.total_pages - 1, self.page + 1)
     self._sync_pagination()
-    await interaction.response.edit_message(embed=self.build_embed(), view=self)
+    await _localized_response_edit(interaction, _view_locale(self), embed=self.build_embed(), view=self)
 
   def build_embed(self) -> discord.Embed:
     self._sync_pagination()
@@ -3590,7 +3665,7 @@ class _TeamArmamentSearchModal(discord.ui.Modal, title="Search Armaments"):
     view._rebuild_controls()
     message = getattr(view, "message", None) or getattr(interaction, "message", None)
     if message is None:
-      return await interaction.followup.send(
+      return await _localized_followup_send(interaction, _view_locale(self), 
           "I couldn't reconnect this search to the original Team panel. Run a team command again.",
           ephemeral=True,
       )
@@ -3623,7 +3698,7 @@ class _TeamCharacterSearchModal(discord.ui.Modal, title="Search Characters"):
     view._rebuild_controls()
     message = getattr(view, "message", None) or getattr(interaction, "message", None)
     if message is None:
-      return await interaction.followup.send(
+      return await _localized_followup_send(interaction, _view_locale(self), 
           "I couldn't reconnect this search to the original Team panel. Run a team command again.",
           ephemeral=True,
       )
@@ -3670,7 +3745,7 @@ class TeamView(discord.ui.View):
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
     if str(interaction.user.id) != self.uid:
-      await interaction.response.send_message(
+      await _localized_interaction_send(interaction, _view_locale(self), 
           "❌ Run `a team` or `/team` yourself to manage your own team.",
           ephemeral=True,
       )
@@ -3950,7 +4025,7 @@ class TeamView(discord.ui.View):
           player["team"] = cur_team
           await self.cog._save_data(data)
       if error:
-        return await interaction.followup.send(error, ephemeral=True)
+        return await _localized_followup_send(interaction, _view_locale(self), error, ephemeral=True)
       self.player = player
       emb, fls = await self.build_payload_async(player=player)
       await self._apply_message_update(interaction, emb, fls)
@@ -4012,7 +4087,7 @@ class TeamView(discord.ui.View):
       await self._safe_defer(interaction)
       chosen_w = interaction.data["values"][0]
       if chosen_w == "__NO_MATCH__":
-        return await interaction.followup.send(
+        return await _localized_followup_send(interaction, _view_locale(self), 
             "No Armaments matched that name. Try a shorter keyword.",
             ephemeral=True,
         )
@@ -4032,7 +4107,7 @@ class TeamView(discord.ui.View):
             eq_map[member] = chosen_w
           await self.cog._save_data(data)
       if error:
-        return await interaction.followup.send(error, ephemeral=True)
+        return await _localized_followup_send(interaction, _view_locale(self), error, ephemeral=True)
       self.player = player
       emb, fls = await self.build_payload_async(player=player)
       await self._apply_message_update(interaction, emb, fls)
@@ -4110,9 +4185,9 @@ class TeamView(discord.ui.View):
       )
       msg = ui_text(_saved_locale(self.cog, self.uid), msg)
       if interaction.response.is_done():
-        await interaction.followup.send(msg, ephemeral=True)
+        await _localized_followup_send(interaction, _view_locale(self), msg, ephemeral=True)
       else:
-        await interaction.response.send_message(msg, ephemeral=True)
+        await _localized_interaction_send(interaction, _view_locale(self), msg, ephemeral=True)
 
     async def _on_clear(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -4183,7 +4258,7 @@ class TeamView(discord.ui.View):
           # The pass runs only when the player invokes a team command.
           await self.cog._save_data(data)
       if error:
-        return await interaction.followup.send(error, ephemeral=True)
+        return await _localized_followup_send(interaction, _view_locale(self), error, ephemeral=True)
       self.player = player
       emb, fls = await self.build_payload_async(player=player)
       await self._apply_message_update(interaction, emb, fls)
@@ -4191,7 +4266,7 @@ class TeamView(discord.ui.View):
       status = f"Auto-Equip Best is now **{state}**."
       if logs:
         status += "\n" + "\n".join(logs)
-      await interaction.followup.send(status, ephemeral=True)
+      await _localized_followup_send(interaction, _view_locale(self), status, ephemeral=True)
 
     auto_equip_btn.callback = _on_auto_equip_toggle
 
@@ -4433,7 +4508,7 @@ class _UnlockNameSearchModal(discord.ui.Modal, title="Search Collection"):
   async def on_submit(self, interaction: discord.Interaction):
     view = self.collection_view
     if str(interaction.user.id) != view.requester_id:
-      return await interaction.response.send_message(
+      return await _localized_interaction_send(interaction, _view_locale(self), 
           "❌ Only the command requester can search this collection.",
           ephemeral=True,
       )
@@ -4446,7 +4521,7 @@ class _UnlockNameSearchModal(discord.ui.Modal, title="Search Collection"):
     embed, files = await asyncio.to_thread(view.build_payload)
     message = getattr(view, "message", None) or getattr(interaction, "message", None)
     if message is None:
-      return await interaction.followup.send(
+      return await _localized_followup_send(interaction, _view_locale(self), 
           "I couldn't reconnect this search to its original Collection panel. Please run /unlock again.",
           ephemeral=True,
       )
@@ -4517,7 +4592,7 @@ class UnlockedCollectionView(discord.ui.View):
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
     if self.requester_id and str(interaction.user.id) != self.requester_id:
-      await interaction.response.send_message(
+      await _localized_interaction_send(interaction, _view_locale(self), 
           "❌ Only the command requester can navigate this unlocked list.",
           ephemeral=True,
       )
@@ -5216,7 +5291,7 @@ class CuratorProfileView(discord.ui.View):
   async def _deny_non_owner(self, interaction: discord.Interaction) -> bool:
     if self._is_owner(interaction):
       return False
-    await interaction.response.send_message(
+    await _localized_interaction_send(interaction, _view_locale(self), 
         "Only the person who opened this Profile can use its controls.",
         ephemeral=True,
     )
@@ -5227,9 +5302,9 @@ class CuratorProfileView(discord.ui.View):
     try:
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self._build_tab_payload)
-      await interaction.edit_original_response(embed=embed, attachments=files, view=self)
+      await _localized_original_edit(interaction, _view_locale(self), embed=embed, attachments=files, view=self)
     except Exception as exc:
-      await interaction.followup.send(
+      await _localized_followup_send(interaction, _view_locale(self), 
           f"Could not update the profile ({type(exc).__name__}). Try again.",
           ephemeral=True,
       )
@@ -5332,7 +5407,7 @@ class LanguageSettingsView(discord.ui.View):
 
     async def _select_language(interaction: discord.Interaction):
       if str(interaction.user.id) != self.uid:
-        return await interaction.response.send_message(
+        return await _localized_interaction_send(interaction, _view_locale(self), 
             language_text(self.language, "not_owner"), ephemeral=True
         )
       selected = normalize_language(interaction.data.get("values", ["en"])[0])
@@ -5349,7 +5424,7 @@ class LanguageSettingsView(discord.ui.View):
               selected, "saved", language=LANGUAGES[selected]["native"]
           )
       )
-      await interaction.edit_original_response(embed=embed, view=self)
+      await _localized_original_edit(interaction, _view_locale(self), embed=embed, view=self)
       self.message = interaction.message
 
     select.callback = _select_language
@@ -5371,7 +5446,7 @@ class LanguageSettingsView(discord.ui.View):
 
     async def _select_language(interaction: discord.Interaction):
       if str(interaction.user.id) != self.uid:
-        return await interaction.response.send_message(
+        return await _localized_interaction_send(interaction, _view_locale(self), 
             language_text(self.language, "not_owner"), ephemeral=True
         )
       selected = normalize_language(interaction.data.get("values", ["en"])[0])
@@ -5383,7 +5458,7 @@ class LanguageSettingsView(discord.ui.View):
         await self.cog._save_data(data)
       self.language = selected
       self._rebuild_select()
-      await interaction.edit_original_response(
+      await _localized_original_edit(interaction, _view_locale(self), 
           embed=self.build_embed(confirmation=language_text(
               selected, "saved", language=LANGUAGES[selected]["native"]
           )),
@@ -5479,7 +5554,7 @@ class MuseumHubView(discord.ui.View):
 
     async def _open_destination(interaction: discord.Interaction):
       if str(interaction.user.id) != self.uid:
-        return await interaction.response.send_message(
+        return await _localized_interaction_send(interaction, _view_locale(self), 
             "Only the curator who opened this menu can use its navigation.",
             ephemeral=True,
         )
@@ -5609,7 +5684,7 @@ class MuseumHubView(discord.ui.View):
             payload["embeds"] = embed
           else:
             payload["embed"] = embed
-          sent_message = await interaction.followup.send(**payload)
+          sent_message = await _localized_followup_send(interaction, _view_locale(self), **payload)
           target_view.message = sent_message
 
         source_message = interaction.message
@@ -5629,7 +5704,7 @@ class MuseumHubView(discord.ui.View):
           except discord.NotFound:
             await _send_fresh_screen()
       except Exception as exc:
-        await interaction.followup.send(
+        await _localized_followup_send(interaction, _view_locale(self), 
             ui_text(self.language, "Could not open that ASTRIX screen. Run a menu again and choose another section."),
             ephemeral=True,
         )
@@ -5652,7 +5727,7 @@ class MuseumHubView(discord.ui.View):
 
     async def _open_language_settings(interaction: discord.Interaction):
       if str(interaction.user.id) != self.uid:
-        return await interaction.response.send_message(
+        return await _localized_interaction_send(interaction, _view_locale(self), 
             "Only the curator who opened this menu can change their language.",
             ephemeral=True,
         )
@@ -5661,7 +5736,7 @@ class MuseumHubView(discord.ui.View):
       language_view = LanguageSettingsView(
           self.cog, self.uid, player.get("language", "en")
       )
-      await interaction.response.send_message(
+      await _localized_interaction_send(interaction, _view_locale(self), 
           embed=language_view.build_embed(), view=language_view, ephemeral=True
       )
 
