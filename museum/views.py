@@ -784,8 +784,8 @@ class PullBannerView(discord.ui.View):
         parts.append(f"{tier_name}: **{cur}/{cap}**")
     soft = cfg.get("soft_pity") or {}
     soft_note = (
-        f"\nSoft pity: {soft.get('tier', 'Mythic')} tăng +{soft.get('step', 1):g}%"
-        f" mỗi pull từ pull {soft.get('start')}"
+        f"\nSoft pity: {soft.get('tier', 'Mythic')} rate increases by {soft.get('step', 1):g}%"
+        f" per pull starting at pull {soft.get('start')}"
         if soft.get("start")
         else ""
     )
