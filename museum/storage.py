@@ -53,8 +53,16 @@ class SaveStorage:
     # but GitHub Contents API paths are repository-relative.
     self.github_save_path = os.path.basename(save_file)
     self._github_repo_private: bool | None = None
-    self.github_token = os.getenv("GITHUB_TOKEN") or os.getenv("astrix_save")
-    self.github_repo = os.getenv("GITHUB_REPO", "").strip()
+    # Prefer the dedicated private-backup variables; retain legacy names as fallbacks.
+    self.github_token = (
+        os.getenv("GITHUB_TOKEN_data")
+        or os.getenv("GITHUB_TOKEN")
+        or os.getenv("astrix_save")
+        or ""
+    ).strip()
+    self.github_repo = (
+        os.getenv("GITHUB_REPO_data") or os.getenv("GITHUB_REPO", "")
+    ).strip()
     # Never upload player saves into the public source repository. Use a
     # separate private repository for optional off-volume backups.
     if self.github_repo.casefold() in {
