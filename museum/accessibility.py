@@ -21,7 +21,7 @@ class AccessiblePagerSearchModal(discord.ui.Modal):
         super().__init__(title=ui_text(locale, "Search the archive"), timeout=300)
         self.query = discord.ui.TextInput(
             label=ui_text(locale, "Search"),
-            placeholder=ui_text(locale, "Search by name..."),
+            placeholder=ui_text(locale, "Search"),
             default=pager.search_query or None,
             required=False,
             max_length=100,
@@ -73,6 +73,12 @@ class AccessibleTextPager(discord.ui.View):
             self.entries = list(self.all_entries)
         self.page = 0
 
+    def _display_description(self) -> str:
+        description = ui_text(getattr(self, "language", "en"), self.description_text)
+        if not self.show_details and len(description) > 160:
+            return description[:157].rstrip() + "..."
+        return description
+
     def _display_entry(self, raw_line: str) -> str:
         line = ui_text(getattr(self, "language", "en"), str(raw_line))
         # Translate field labels and fixed status words while leaving names,
@@ -99,7 +105,7 @@ class AccessibleTextPager(discord.ui.View):
         # text and long descriptions cannot push the final message over 2,000.
         locale = getattr(self, "language", "en")
         title = ui_text(locale, self.title_text)
-        description = ui_text(locale, self.description_text)
+        description = self._display_description()
         controls = ui_text(
             locale,
             "Controls: First page, Previous page, Next page, Last page, and Compact view or Show details.",
@@ -187,9 +193,7 @@ class AccessibleTextPager(discord.ui.View):
         self.page = max(0, min(self.page, len(chunks) - 1))
         chunk = chunks[self.page]
         start = sum(len(part) for part in chunks[:self.page])
-        description = self.description_text
-        if not self.show_details and len(description) > 220:
-            description = description[:217].rstrip() + "..."
+        description = self._display_description()
         embed = discord.Embed(
             title=self.title_text,
             description=description,
@@ -238,8 +242,9 @@ class AccessibleTextPager(discord.ui.View):
         shown_end = shown_start + len(chunk) - 1 if self.entries else 0
         locale = getattr(self, "language", "en")
         parts = [ui_text(locale, self.title_text)]
-        if self.description_text:
-            parts.append(ui_text(locale, self.description_text))
+        description = self._display_description()
+        if description:
+            parts.append(description)
         if self.search_query:
             parts.append(f"{ui_text(locale, 'Showing results for')}: {self.search_query} ({len(self.entries)})")
         page_label = ui_text(locale, f"Page {self.page + 1} of {self.total_pages}")
