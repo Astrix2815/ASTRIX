@@ -2738,7 +2738,9 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
         "section": "Characters",
         "rarity": rarity,
         "subtitle": ", ".join(wpns[:1]),
-        "lore": lore,
+        "lore": CHARACTER_DESCRIPTIONS.get(slug, lore),
+        "character_description": CHARACTER_DESCRIPTIONS.get(slug, lore),
+        "gameplay_desc": lore,
         "local_image": local_char_img,
     }
     index_entries.append(char_entry)
