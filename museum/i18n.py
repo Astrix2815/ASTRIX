@@ -220,6 +220,15 @@ _BANNER_COPY = {
 for _locale, _entries in _BANNER_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_entries)
 
+
+_BANNER_EXTRA = {
+"vi":{"YOUR MULTIVERSE JOURNEY":"HÀNH TRÌNH ĐA VŨ TRỤ CỦA BẠN","EVERY DISCOVERY HAS A PLACE":"MỌI KHÁM PHÁ ĐỀU CÓ VỊ TRÍ RIÊNG","CURATE  /  DISPLAY  /  ASCEND":"SƯU TẦM  /  TRƯNG BÀY  /  THĂNG TIẾN","BUILD YOUR MULTIVERSE LINEUP":"XÂY DỰNG ĐỘI HÌNH ĐA VŨ TRỤ","ASTRAL EXCHANGE":"SÀN GIAO DỊCH TINH TÚ","UPGRADE YOUR COLLECTION":"NÂNG CẤP BỘ SƯU TẬP","CALL FORTH YOUR NEXT DISCOVERY":"TRIỆU HỒI KHÁM PHÁ TIẾP THEO","ASTRAL SUMMON":"TRIỆU HỒI TINH TÚ","SUMMON":"TRIỆU HỒI","DISCOVER":"KHÁM PHÁ","COMPLETE YOUR COLLECTION":"HOÀN THIỆN BỘ SƯU TẬP","POOL":"BỂ TRIỆU HỒI","CURRENCY":"TIỀN TỆ","MYTHIC":"THẦN THOẠI","LEGEND":"HUYỀN THOẠI","LEGENDARY":"HUYỀN THOẠI","EPIC":"SỬ THI","RARE":"HIẾM","COMMON":"PHỔ THÔNG"},
+"ja":{"YOUR MULTIVERSE JOURNEY":"あなたのマルチバースの旅","EVERY DISCOVERY HAS A PLACE":"すべての発見に居場所がある","CURATE  /  DISPLAY  /  ASCEND":"収集  /  展示  /  上昇","BUILD YOUR MULTIVERSE LINEUP":"マルチバースの編成を構築","ASTRAL EXCHANGE":"星界取引所","UPGRADE YOUR COLLECTION":"コレクションを強化","CALL FORTH YOUR NEXT DISCOVERY":"次の発見を呼び起こそう","ASTRAL SUMMON":"星界召喚","SUMMON":"召喚","DISCOVER":"発見","COMPLETE YOUR COLLECTION":"コレクションを完成","POOL":"召喚プール","CURRENCY":"通貨","MYTHIC":"神話","LEGEND":"伝説","LEGENDARY":"伝説","EPIC":"エピック","RARE":"レア","COMMON":"コモン"},
+"zh-CN":{"YOUR MULTIVERSE JOURNEY":"你的多元宇宙旅程","EVERY DISCOVERY HAS A PLACE":"每一次发现都有归属","CURATE  /  DISPLAY  /  ASCEND":"收藏  /  展示  /  进阶","BUILD YOUR MULTIVERSE LINEUP":"组建你的多元宇宙队伍","ASTRAL EXCHANGE":"星界交易所","UPGRADE YOUR COLLECTION":"升级你的收藏","CALL FORTH YOUR NEXT DISCOVERY":"召唤下一次发现","ASTRAL SUMMON":"星界召唤","SUMMON":"召唤","DISCOVER":"发现","COMPLETE YOUR COLLECTION":"完成你的收藏","POOL":"召唤池","CURRENCY":"货币","MYTHIC":"神话","LEGEND":"传说","LEGENDARY":"传说","EPIC":"史诗","RARE":"稀有","COMMON":"普通"},
+"hi":{"YOUR MULTIVERSE JOURNEY":"आपकी मल्टीवर्स यात्रा","EVERY DISCOVERY HAS A PLACE":"हर खोज का अपना स्थान है","CURATE  /  DISPLAY  /  ASCEND":"संग्रह  /  प्रदर्शन  /  उन्नति","BUILD YOUR MULTIVERSE LINEUP":"अपनी मल्टीवर्स टीम बनाएँ","ASTRAL EXCHANGE":"एस्ट्रल एक्सचेंज","UPGRADE YOUR COLLECTION":"अपना संग्रह अपग्रेड करें","CALL FORTH YOUR NEXT DISCOVERY":"अगली खोज को बुलाएँ","ASTRAL SUMMON":"एस्ट्रल समन","SUMMON":"समन","DISCOVER":"खोजें","COMPLETE YOUR COLLECTION":"अपना संग्रह पूरा करें","POOL":"पूल","CURRENCY":"मुद्रा","MYTHIC":"पौराणिक","LEGEND":"किंवदंती","LEGENDARY":"किंवदंती","EPIC":"महाकाव्य","RARE":"दुर्लभ","COMMON":"सामान्य"} }
+for _locale, _entries in _BANNER_EXTRA.items():
+    PHRASES.setdefault(_locale, {}).update(_entries)
+
 def normalize_language(language: str | None) -> str:
     value = str(language or "en").strip()
     aliases = {
