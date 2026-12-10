@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source_language": "en",
   "target_language": "ja",
-  "description_count": 536,
+  "description_count": 552,
   "translations": {
     "A wandering swordswoman who cuts through the silence between worlds, carrying memories that refuse to fade.": "世界の狭間にある静寂を斬り裂き、決して色あせない記憶を胸に旅する剣士。",
     "An elegant Chrysos Heir whose golden threads bind duty, beauty, and the fate of Amphoreus.": "黄金の糸で使命、美しさ、アンフォレウスの運命を結び合わせる、気品ある黄金裔。",
@@ -539,6 +539,22 @@
     "Art can save those drowning in life. Mortals gather together, music of different emotions collide, and the drying graffiti on the wall speaks of a thousand unique forms of agency.\nNow, turn up the music until the soundwaves crash the Hollow. Even if Ethereals don't have ears, let's make them feel the power of humanity!": "芸術は、人生に溺れる者たちを救うことができる。人々が集い、さまざまな感情を宿す音楽がぶつかり合い、壁に乾きかけたグラフィティは無数の個性を語る。\nさあ、音楽を上げて、音波でホロウを揺るがそう。エーテリアスに耳がなくとも、人間の力を思い知らせてやろう！",
     "It's not surprising when a film student does something outrageous, but this fan of Hollow-themed films from the renowned New Eridu film school still drew a rebuke from W-engine craftsmen: \"You DO know that W-Engines are for sound right, and not visuals?\"": "映画学科の学生が突飛なことをするのは珍しくない。だが、新エリー都の名門映画学校に通うホロウ映画ファンは、Wエンジン職人たちからこんな苦言を呈された。「Wエンジンは音のためのもので、映像のためじゃないって分かってるよね？」",
     "Bitterness and pain beget hope, and he devours them all.": "苦しみと痛みが希望を生み、彼はそのすべてを飲み込む。",
-    "Underneath the radiant splendor, her genuine self has never been hidden.": "まばゆい輝きの奥にあっても、彼女の本当の姿が隠されたことはない。"
+    "Underneath the radiant splendor, her genuine self has never been hidden.": "まばゆい輝きの奥にあっても、彼女の本当の姿が隠されたことはない。",
+    "Increases Energy Regen by 12.8%. When hitting a target with Resonance Skill, increases Basic Attack DMG Bonus by 10% for 8s. When hitting a target with Basic Attacks, increases Resonance Skill DMG Bonus by 10% for 8s.": "共鳴効率が12.8%アップ。共鳴スキルで敵に命中すると、通常攻撃ダメージが8秒間10%アップする。通常攻撃で敵に命中すると、共鳴スキルダメージが8秒間10%アップする。",
+    "Casting Resonance Liberation increases ATK by 7.2% and grants 10.8% Resonance Liberation DMG Bonus for 15s.": "共鳴解放を発動すると、攻撃力が7.2%アップし、共鳴解放ダメージが15秒間10.8%アップする。",
+    "Grants 12% Attribute DMG Bonus. Casting Intro Skill gives the equipper Ageless Marking, which grants 24% Resonance Skill DMG Bonus for 12s. Casting Resonance Skill gives the equipper Ethereal Endowment, which grants 24% Resonance Skill DMG Bonus for 12s.": "全属性ダメージが12%アップ。変奏スキルを発動すると、装備者に「不朽の刻印」を付与し、共鳴スキルダメージが12秒間24%アップする。共鳴スキルを発動すると、装備者に「幽玄の恩寵」を付与し、共鳴スキルダメージが12秒間24%アップする。",
+    "When Intro Skill is released, increases Resonance Liberation DMG Bonus by 20%, lasting for 15s.": "変奏スキルを発動すると、共鳴解放ダメージが15秒間20%アップする。",
+    "When Resonance Liberation is released, increases the caster's ATK by 15%, lasting for 15s.": "共鳴解放を発動すると、発動者の攻撃力が15秒間15%アップする。",
+    "Casting Resonance Liberation increases ATK by 7.2% and grants 10.8% Heavy Attack DMG Bonus for 15s.": "共鳴解放を発動すると、攻撃力が7.2%アップし、重撃ダメージが15秒間10.8%アップする。",
+    "Increases ATK by 4% upon dealing Basic Attack DMG or Heavy Attack DMG, stacking up to 5 time(s). This effect lasts for 7s and can be triggered 1 time(s) every 1s.": "通常攻撃ダメージまたは重撃ダメージを与えると、攻撃力が4%アップする。この効果は最大5スタックまで重ねられ、7秒間持続する。1秒に1回発動可能。",
+    "When Intro Skill is cast, restores 4 Concerto Energy. When Outro Skill is cast, restores 4 Resonance Energy.": "変奏スキルを発動すると、協奏エネルギーを4回復する。終奏スキルを発動すると、共鳴エネルギーを4回復する。",
+    "ATK increased by 12%. The equipper gains 1 stack of Searing Feather upon dealing damage (once every 0.5s), and 5 stacks upon casting Resonance Skill. Each stack grants 4% Resonance Skill DMG Bonus, up to 14 stacks. All stacks expire 12s after reaching max stacks.": "攻撃力が12%アップ。装備者がダメージを与えると「灼熱の羽根」を1スタック獲得する（0.5秒に1回）。共鳴スキルを発動すると5スタック獲得する。1スタックにつき共鳴スキルダメージが4%アップし、最大14スタックまで重ねられる。最大スタック到達から12秒後、すべてのスタックが消失する。",
+    "Increases ATK by 12%. Casting Basic Attack grants the following effects: Dealing damage ignores 8% of the target's DEF and amplifies Spectro Frazzle DMG dealt by 50% for 6s. Retriggering the effect resets its duration.": "攻撃力が12%アップ。通常攻撃を発動すると以下の効果を獲得する。与えるダメージが敵の防御力を8%無視し、スペクトロ・フラジールダメージが6秒間50%アップする。効果が再発動すると持続時間がリセットされる。",
+    "Providing Healing increases Resonance Skill DMG by 10% for 6s. When Rover Aero casts Resonance Skill Unbound Flow, Aero DMG dealt by nearby Resonators is amplified by 10% for 30s.": "回復を行うと、共鳴スキルダメージが6秒間10%アップする。漂泊者・気動が共鳴スキル「アンバウンドフロー」を発動すると、近くにいる共鳴者の気動ダメージが30秒間10%アップする。",
+    "Increases ATK by 12%. After a Resonator in the team casts a Tune Break skill, it grants a 12% ATK increase and 12% Basic Attack DMG Bonus to the wielder for 14s.": "攻撃力が12%アップ。チーム内の共鳴者が調律破壊スキルを発動すると、装備者の攻撃力と通常攻撃ダメージが14秒間12%アップする。",
+    "When the Resonator's HP is above 80%, increases ATK by 12%. When the Resonator's HP is below 40%, restores their HP by 5%, for dealing Basic Attack DMG or Heavy Attack DMG. This effect can be triggered 1 time(s) every 8s.": "共鳴者のHPが80%を超えている場合、攻撃力が12%アップする。HPが40%未満の場合、通常攻撃ダメージまたは重撃ダメージを与えるとHPを5%回復する。この効果は8秒に1回発動可能。",
+    "When Intro Skill is released, increases ATK by 8%, lasting for 10s.": "変奏スキルを発動すると、攻撃力が10秒間8%アップする。",
+    "When Resonance Skill is released, restores Resonance Energy by 8. This effect can be triggered 1 time every 20s.": "共鳴スキルを発動すると、共鳴エネルギーを8回復する。この効果は20秒に1回発動可能。",
+    "When Resonance Skill is released, restores Concerto Energy by 8. This effect can be triggered 1 time every 20s.": "共鳴スキルを発動すると、協奏エネルギーを8回復する。この効果は20秒に1回発動可能。"
   }
 }
