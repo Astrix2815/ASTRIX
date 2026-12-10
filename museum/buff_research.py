@@ -357,9 +357,9 @@ CROSS_GAME_BONDS = CROSS_GAME_BONDS + (
         "A glowing Inazuman crest forms inside a circular burst sigil.",
     ),
     _cross_game_bond(
-        "same_zzz_miyabi_yanagi_soukaku_astra", "Hollow Zero Dream Team",
-        ["miyabi", "yanagi", "soukaku", "astrayao"], ["ZZZ"] * 4,
-        "A stylish squad combining Anomaly pressure, Disorder windows, team support and a stage-ready tempo.",
+        "same_zzz_miyabi_yanagi_soukaku_astra", "Section 6 Dossier",
+        ["miyabi", "yanagi", "soukaku", "harumasa"], ["ZZZ"] * 4,
+        "A four-agent Section 6 archive file: sword discipline, Anomaly pressure, ice support and precise ranged follow-up.",
         "A neon city grid lights up beneath four synchronized signal rings.",
     ),
     _cross_game_bond(
