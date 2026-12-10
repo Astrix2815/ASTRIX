@@ -1185,7 +1185,8 @@ class HelpMenuView(discord.ui.View):
               "`a start` — Create your Curator profile and claim the starter gift\n"
               "`a daily` — Claim daily Coins and maintain your streak\n"
               "`a q` / `a q claim` — Complete and claim daily quests\n"
-              "`a profile` — View your level, resources and collection stats"
+              "`a profile` — View your level, resources and collection stats\n"
+              "`a stats` — Quick summary of your Museum, Geodes, team and Passes"
           ),
           inline=False,
       )
@@ -1195,7 +1196,8 @@ class HelpMenuView(discord.ui.View):
               "`a index` — Search and explore the Multiverse Codex\n"
               "`a unlock` / `a inv` — Browse owned entries and fragments\n"
               "`a progress` — Track unlocked, missing and restored entries\n"
-              "`a ach` / `a title` — View achievements and equip player titles"
+              "`a ach` — View achievements and unlocked Titles\n"
+              "`a title [name]` — Equip an unlocked Title (omit name to cycle)"
           ),
           inline=False,
       )
@@ -1215,7 +1217,9 @@ class HelpMenuView(discord.ui.View):
               "`a museum` — Curate exhibits and upgrade your Museum\n"
               "`a shop` — Purchase automation passes and toggle each pass ON/OFF\n"
               "`a bal` — Check Coins, Astral Shards and Geodes\n"
-              "`a pull` / `a crack` — Summon entries and appraise Geodes"
+              "`a pull` — Summon entries with Coins or Astral Shards\n"
+              "`a geode` — View Geode Stones; `a geode <rough|astral|primordial>` to buy\n"
+              "`a crack <type> [1|5]` — Appraise Geodes"
           ),
           inline=False,
       )
@@ -1226,6 +1230,10 @@ class HelpMenuView(discord.ui.View):
               "`a team set <slot> <character>` — Assign an unlocked character\n"
               "`a team equip <character> | <armament>` — Equip an owned Armament\n"
               "`a team unequip <character>` — Remove an equipped Armament\n"
+              "`a team clear` — Clear your active team and equipped Armaments\n"
+              "`a equipweapon <character> | <armament>` — Equip an owned, compatible Armament\n"
+              "`a unequipweapon <character>` — Remove that character's Armament\n"
+              "`a loadout` — View equipped Armaments and Signature Bonds\n"
               "`a build [character]` — Browse the searchable Build Archive or open a four-part character dossier\n"
               "`a weapon <character>` — Compare Signature and compatible alternative Armaments\n"
               "`a synergy <character>` — Explore team synergy and Astral Bonds\n"
@@ -1238,7 +1246,10 @@ class HelpMenuView(discord.ui.View):
           value=(
               "`a event` — Check active Museum events\n"
               "`a top` — View Curator leaderboards\n"
-              "`a cooldowns` / `a vote` — Check cooldowns and vote rewards\n"
+              "`a cooldowns` — View active events, timers and consumables\n"
+              "`a vote` — Open voting and check vote rewards\n"
+              "`a alias list` — View server command shortcuts\n"
+              "`a alias set <command> <shortcut>` / `a alias del <shortcut>` — Manage shortcuts (Manage Server permission)\n"
               "Need a new feature or found a problem? Open **Suggestions** in this Help Center."
           ),
           inline=False,
@@ -1248,7 +1259,9 @@ class HelpMenuView(discord.ui.View):
           value=(
               "`a menu` — Open the live navigation hub for Profile, Index, "
               "Collection, Summon, Museum, Shop, Team and Achievements. "
-              "You can also press **Open Interactive Hub** below."
+              "You can also press **Open Interactive Hub** below.\n"
+              "`a accessibility` — View the text-first overview and current mode\n"
+              "`a accessibility on|off` — Enable readable text-first screens or return to visual mode (alias: `a a11y`)."
           ),
           inline=False,
       )
