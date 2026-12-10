@@ -31,6 +31,7 @@ from PIL import Image, ImageDraw, ImageOps
 from museum import ui_assets as _ui
 from museum import stitch_renderers as _stitch_renderers
 from museum.ui_assets import render_panel_image
+from museum.i18n import LANGUAGES, language_text, normalize_language
 
 def _panel_discord_file(kind: str, headline: str, subtitle: str, metrics: list[str], width: int = 960, filename: str | None = None) -> tuple[discord.File, bytes]:
   image = render_panel_image(kind, headline, subtitle, metrics, width=width)
@@ -4989,6 +4990,115 @@ class CuratorProfileView(discord.ui.View):
     return self._build_tab_payload()
 
 
+class LanguageSettingsView(discord.ui.View):
+  """Interactive, persistent language selector scoped to one Discord user."""
+
+  def __init__(self, cog, user_id: int | str, language: str = "en"):
+    super().__init__(timeout=300)
+    self.cog = cog
+    self.uid = str(user_id)
+    self.language = normalize_language(language)
+    self.message = None
+    options = [
+        discord.SelectOption(
+            label=meta["name"],
+            value=code,
+            description=meta["native"],
+            emoji=meta["emoji"],
+            default=(code == self.language),
+        )
+        for code, meta in LANGUAGES.items()
+    ]
+    select = discord.ui.Select(
+        placeholder=language_text(self.language, "prompt"),
+        min_values=1,
+        max_values=1,
+        options=options,
+        row=0,
+    )
+
+    async def _select_language(interaction: discord.Interaction):
+      if str(interaction.user.id) != self.uid:
+        return await interaction.response.send_message(
+            language_text(self.language, "not_owner"), ephemeral=True
+        )
+      selected = normalize_language(interaction.data.get("values", ["en"])[0])
+      await interaction.response.defer()
+      async with self.cog._user_lock(self.uid):
+        data = await asyncio.to_thread(self.cog._load_saves)
+        player = self.cog._get_player(self.uid, data)
+        player["language"] = selected
+        await self.cog._save_data(data)
+      self.language = selected
+      self._rebuild_select()
+      embed = self.build_embed(
+          confirmation=language_text(
+              selected, "saved", language=LANGUAGES[selected]["native"]
+          )
+      )
+      await interaction.edit_original_response(embed=embed, view=self)
+      self.message = interaction.message
+
+    select.callback = _select_language
+    self.add_item(select)
+
+  def _rebuild_select(self):
+    self.clear_items()
+    options = [
+        discord.SelectOption(
+            label=meta["name"], value=code, description=meta["native"],
+            emoji=meta["emoji"], default=(code == self.language),
+        )
+        for code, meta in LANGUAGES.items()
+    ]
+    select = discord.ui.Select(
+        placeholder=language_text(self.language, "prompt"),
+        min_values=1, max_values=1, options=options, row=0,
+    )
+
+    async def _select_language(interaction: discord.Interaction):
+      if str(interaction.user.id) != self.uid:
+        return await interaction.response.send_message(
+            language_text(self.language, "not_owner"), ephemeral=True
+        )
+      selected = normalize_language(interaction.data.get("values", ["en"])[0])
+      await interaction.response.defer()
+      async with self.cog._user_lock(self.uid):
+        data = await asyncio.to_thread(self.cog._load_saves)
+        player = self.cog._get_player(self.uid, data)
+        player["language"] = selected
+        await self.cog._save_data(data)
+      self.language = selected
+      self._rebuild_select()
+      await interaction.edit_original_response(
+          embed=self.build_embed(confirmation=language_text(
+              selected, "saved", language=LANGUAGES[selected]["native"]
+          )),
+          view=self,
+      )
+
+    select.callback = _select_language
+    self.add_item(select)
+
+  def build_embed(self, confirmation: str | None = None) -> discord.Embed:
+    current = LANGUAGES[self.language]
+    description = language_text(self.language, "description")
+    if confirmation:
+      description += "\n\n" + confirmation
+    embed = discord.Embed(
+        title="✦ " + language_text(self.language, "title"),
+        description=description,
+        color=discord.Color.from_rgb(*_ui.PRIMARY),
+    )
+    embed.add_field(
+        name=language_text(self.language, "current"),
+        value=f"{current['emoji']} **{current['native']}**",
+        inline=False,
+    )
+    embed.set_footer(text="ASTRIX • Language preference is saved per user")
+    return embed
+
+
 class MuseumHubView(discord.ui.View):
   """Unified entry point for ASTRIX's existing interactive game screens."""
 
@@ -5185,6 +5295,29 @@ class MuseumHubView(discord.ui.View):
 
     select.callback = _open_destination
     self.add_item(select)
+
+    language_btn = discord.ui.Button(
+        label=language_text("en", "button"), emoji="🌐",
+        style=discord.ButtonStyle.secondary, row=1,
+    )
+
+    async def _open_language_settings(interaction: discord.Interaction):
+      if str(interaction.user.id) != self.uid:
+        return await interaction.response.send_message(
+            "Only the curator who opened this menu can change their language.",
+            ephemeral=True,
+        )
+      data = await asyncio.to_thread(self.cog._load_saves)
+      player = self.cog._get_player(self.uid, data)
+      language_view = LanguageSettingsView(
+          self.cog, self.uid, player.get("language", "en")
+      )
+      await interaction.response.send_message(
+          embed=language_view.build_embed(), view=language_view, ephemeral=True
+      )
+
+    language_btn.callback = _open_language_settings
+    self.add_item(language_btn)
 
   def build_home_embed(self, player: dict) -> discord.Embed:
     total = max(1, len(getattr(self.cog, "artifact_pool", {})))
