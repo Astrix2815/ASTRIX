@@ -52,6 +52,7 @@ from museum.views import (
     MuseumHubView,
     CuratorProfileView,
     _fetch_remote_bytes,
+    _read_profile_avatar,
     safe_add_fields,
 )
 
@@ -2109,27 +2110,7 @@ class MuseumGame(commands.Cog):
     # Prefer Discord's Asset.read(): it resolves server-specific avatars and
     # uses discord.py's authenticated HTTP session. Fall back to global/default
     # avatars if the guild avatar is unavailable or the CDN request fails.
-    avatar_bytes = None
-    avatar_assets = [
-        getattr(target, "display_avatar", None),
-        getattr(target, "avatar", None),
-        getattr(target, "default_avatar", None),
-    ]
-    seen_avatar_urls = set()
-    for avatar_asset in avatar_assets:
-      if avatar_asset is None:
-        continue
-      avatar_url = str(getattr(avatar_asset, "url", "") or "")
-      if avatar_url and avatar_url in seen_avatar_urls:
-        continue
-      if avatar_url:
-        seen_avatar_urls.add(avatar_url)
-      try:
-        avatar_bytes = await avatar_asset.read()
-        if avatar_bytes:
-          break
-      except Exception:
-        continue
+    avatar_bytes = await _read_profile_avatar(target)
     view = CuratorProfileView(
         self, requester_id=ctx.author.id, target_user=target,
         overview_embed=embed, entries=showcase_entries, player=player,
