@@ -1,4 +1,6 @@
+import base64
 import glob
+import gzip
 import json
 import os
 import re
@@ -2142,6 +2144,57 @@ WEAPON_DESCRIPTIONS = {
     ),
 }
 
+def _load_weapon_description_catalog() -> dict[str, dict[str, dict]]:
+  """Load offline, source-backed descriptions keyed by game and normalized name."""
+  result: dict[str, dict[str, dict]] = {}
+  data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+  catalog_path = os.path.join(data_dir, "weapon_descriptions.json")
+  try:
+    with open(catalog_path, "r", encoding="utf-8") as handle:
+      catalog = json.load(handle)
+    games = catalog.get("games", {}) if isinstance(catalog, dict) else {}
+    if isinstance(games, dict):
+      for game, records in games.items():
+        if not isinstance(records, dict):
+          continue
+        game_records = result.setdefault(str(game).upper(), {})
+        for key, record in records.items():
+          if isinstance(record, dict) and record.get("description"):
+            game_records[norm_key(str(key))] = record
+  except (OSError, ValueError, TypeError):
+    pass
+
+  # Genshin DB distributes its English weapon dataset as a gzip-compressed
+  # JSON payload. Keep it local so Museum never needs a runtime network call.
+  compressed_path = os.path.join(data_dir, "genshin_weapon_data.b64")
+  try:
+    with open(compressed_path, "r", encoding="ascii") as handle:
+      compressed = base64.b64decode(handle.read().strip())
+    payload = json.loads(gzip.decompress(compressed).decode("utf-8"))
+    records = payload.get("data", {}).get("english", {}).get("weapons", {})
+    if isinstance(records, dict):
+      game_records = result.setdefault("GI", {})
+      for record in records.values():
+        if not isinstance(record, dict):
+          continue
+        name = str(record.get("name") or "").strip()
+        description = str(
+            record.get("description") or record.get("descriptionRaw") or ""
+        ).strip()
+        if name and description:
+          game_records[norm_key(name)] = {
+              "name": name,
+              "description": description,
+              "source": "theBowja/genshin-db-dist English weapons dataset",
+          }
+  except (OSError, ValueError, TypeError, gzip.BadGzipFile):
+    pass
+  return result
+
+
+WEAPON_CATALOG_DESCRIPTIONS = _load_weapon_description_catalog()
+
+
 _IMG_INDEX_CACHE: tuple[tuple[str, ...], dict[tuple[str, str], str]] | None = (
     None
 )
@@ -2690,66 +2743,19 @@ def get_weapon_desc(
   clean_key = re.sub(r"[^a-z0-9 ]", "", weapon_name.lower()).strip()
   if clean_key in WEAPON_DESCRIPTIONS:
     return WEAPON_DESCRIPTIONS[clean_key]
-  game = game_code.upper()
-  type_label = {
-      "HSR": "Light Cone",
-      "GI": "weapon",
-      "WUWA": "weapon",
-      "ZZZ": "W-Engine",
-      "AE": "weapon",
-  }.get(game, "armament")
-  owner_text = ", ".join(owners[:3]) if owners else ""
-  if game == "HSR":
-    if owner_text:
-      return (
-          f'"{weapon_name}" is a Light Cone associated with {owner_text}. '
-          "Its illustrated memory and Path affiliation place it within the "
-          "world of the Astral Express and the wider cosmos."
-      )
-    return (
-        f'"{weapon_name}" is a Light Cone: a preserved image of a moment, '
-        "memory, or ideal that embodies a Path in the world of Honkai: Star Rail."
-    )
-  if game == "ZZZ":
-    if owner_text:
-      return (
-          f'"{weapon_name}" is a W-Engine associated with {owner_text}. '
-          "Its compact combat core is designed to channel specialized power "
-          "for an Agent in the dangerous Hollows of New Eridu."
-      )
-    return (
-        f'"{weapon_name}" is a W-Engine, a specialized combat power source '
-        "used by Agents to enhance their capabilities in New Eridu."
-    )
-  if game == "WUWA":
-    if owner_text:
-      return (
-          f'"{weapon_name}" is a weapon associated with {owner_text}, '
-          "reflecting the martial traditions and Resonance-driven conflicts "
-          "of Solaris-3."
-      )
-    return (
-        f'"{weapon_name}" is an armament from Solaris-3, where weapons and '
-        "their wielders are shaped by the aftermath of the Lament."
-    )
-  if game == "GI":
-    if owner_text:
-      return (
-          f'"{weapon_name}" is a Teyvat weapon associated with {owner_text}. '
-          "Its design and history belong to the cultures and legends that "
-          "shape the world of Teyvat."
-      )
-    return (
-        f'"{weapon_name}" is a weapon from Teyvat, reflecting the materials, '
-        "craftsmanship, and regional traditions found across the seven nations."
-    )
-  if game == "AE":
-    # Do not invent lore or mechanics when an Endfield weapon has no verified
-    # entry in the curated description table. Add a sourced description first.
-    return "A verified in-game description is not available for this weapon yet."
-  if owner_text:
-    return f'"{weapon_name}" is an {type_label} associated with {owner_text}.'
-  return f'"{weapon_name}" is an {type_label} recorded in the {game or "game"} armament catalog.'
+
+  game = str(game_code or "").strip().upper()
+  record = WEAPON_CATALOG_DESCRIPTIONS.get(game, {}).get(norm_key(weapon_name))
+  if isinstance(record, dict):
+    description = str(
+        record.get("description") or record.get("short_description") or ""
+    ).strip()
+    if description:
+      return description
+
+  # Missing source data must remain visibly missing, never be replaced with
+  # invented game-wide filler or a description inferred from the owner.
+  return "A verified in-game description is not available for this item yet."
 
 
 def get_armament_metadata(
