@@ -1559,7 +1559,7 @@ class MuseumGame(commands.Cog):
             f"Combined Rare+ base chance: **{rare_plus_base * 100:.2f}%**. "
             "Luck multiplies Rare+ weights; it does not add percentage points."
         ),
-        "Pity is shared between Coins and Astral Shards. Pulling with either currency advances the same counters.",
+        "Hard-pity counters are shared between Coins and Astral Shards. Astral Shard pulls also apply soft pity; Coin pulls advance the shared counter but do not run the soft-pity check.",
     ]
     summary_lines.extend(results)
     if auto_equip_logs:
@@ -3523,6 +3523,8 @@ class MuseumGame(commands.Cog):
         uid, count=roll_cnt, data=None, currency=cur_type
     )
     if res.get("error"):
+      if player.get("accessible_mode"):
+        return await ctx.send(str(res["error"]))
       view = PullBannerView(
           self,
           ctx.author.id,
@@ -3532,6 +3534,34 @@ class MuseumGame(commands.Cog):
       )
       emb, fls = await asyncio.to_thread(view.build_payload)
       return await ctx.send(res["error"], embed=emb, files=fls, view=view)
+
+    if player.get("accessible_mode"):
+      raw_entries = res.get("entries") or res.get("results") or []
+      text_entries = []
+      for entry in raw_entries:
+        if isinstance(entry, dict):
+          text_entries.append(
+              f"{entry.get('name', 'Unknown item')} — "
+              f"Game: {entry.get('game', 'Unknown')} — "
+              f"Rarity: {entry.get('rarity', 'Unrated')} — "
+              f"Result: {entry.get('tag', 'Pulled')}"
+          )
+        else:
+          text_entries.append(str(entry))
+      text_view = AccessibleTextPager(
+          requester_id=ctx.author.id,
+          title="ASTRIX — Supply Crate Results (Text View)",
+          description=(
+              str(res.get("summary") or "Pull completed.")
+              + "\\nThe results below are written as text; artwork is not required."
+          ),
+          entries=text_entries,
+          per_page=8,
+          empty_message="The pull completed, but no individual entries were returned.",
+      )
+      message = await ctx.send(embed=text_view.build_embed(), view=text_view)
+      text_view.message = message
+      return message
 
     view = PullBannerView(
         self,
