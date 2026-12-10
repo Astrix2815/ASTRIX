@@ -1474,6 +1474,18 @@ class _MuseumSearchModal(discord.ui.Modal, title="Search your exhibition"):
     view.message = message
 
 
+  async def on_timeout(self):
+    """Disable expired controls and update the attached message when possible."""
+    for child in self.children:
+      if hasattr(child, "disabled"):
+        child.disabled = True
+    message = getattr(self, "message", None)
+    if message is not None:
+      try:
+        await message.edit(view=self)
+      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+        pass
+
 class MuseumView(discord.ui.View):
   """Searchable four-card gallery of the curator's restored collection."""
 
@@ -2002,6 +2014,18 @@ class _InventorySearchModal(discord.ui.Modal, title="Search Inventory"):
     view.message = message
 
 
+  async def on_timeout(self):
+    """Disable expired controls and update the attached message when possible."""
+    for child in self.children:
+      if hasattr(child, "disabled"):
+        child.disabled = True
+    message = getattr(self, "message", None)
+    if message is not None:
+      try:
+        await message.edit(view=self)
+      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+        pass
+
 class InventoryView(discord.ui.View):
   """Paginated list of a curator's owned Armaments, Curios, Geodes and items."""
 
@@ -2318,6 +2342,18 @@ class InventoryView(discord.ui.View):
     next_btn.callback = lambda i: _on_page(i, 1)
     for item in (search_btn, clear_btn, prev_btn, next_btn):
       self.add_item(item)
+
+  async def on_timeout(self):
+    """Disable expired controls and update the attached message when possible."""
+    for child in self.children:
+      if hasattr(child, "disabled"):
+        child.disabled = True
+    message = getattr(self, "message", None)
+    if message is not None:
+      try:
+        await message.edit(view=self)
+      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+        pass
 
 class MuseumShopView(discord.ui.View):
 
@@ -2700,6 +2736,18 @@ class _IndexNameSearchModal(discord.ui.Modal, title="Search Museum Index by Name
     await message.edit(embeds=emb, attachments=fls, view=view)
     view.message = message
 
+
+  async def on_timeout(self):
+    """Disable expired controls and update the attached message when possible."""
+    for child in self.children:
+      if hasattr(child, "disabled"):
+        child.disabled = True
+    message = getattr(self, "message", None)
+    if message is not None:
+      try:
+        await message.edit(view=self)
+      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+        pass
 
 class MuseumIndexView(discord.ui.View):
 
@@ -3316,6 +3364,18 @@ class MuseumIndexView(discord.ui.View):
       files.append(detail_file)
     embed.set_footer(text=f"◀   PAGE {self.page + 1}/{total_pages}   ▶")
     return embeds, files
+  async def on_timeout(self):
+    """Disable expired controls and update the attached message when possible."""
+    for child in self.children:
+      if hasattr(child, "disabled"):
+        child.disabled = True
+    message = getattr(self, "message", None)
+    if message is not None:
+      try:
+        await message.edit(view=self)
+      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+        pass
+
 class AchievementsView(discord.ui.View):
 
   PER_PAGE = 5
@@ -3473,6 +3533,18 @@ class _TeamCharacterSearchModal(discord.ui.Modal, title="Search Characters"):
     await message.edit(embed=embed, attachments=files, view=view)
     view.message = message
 
+
+  async def on_timeout(self):
+    """Disable expired controls and update the attached message when possible."""
+    for child in self.children:
+      if hasattr(child, "disabled"):
+        child.disabled = True
+    message = getattr(self, "message", None)
+    if message is not None:
+      try:
+        await message.edit(view=self)
+      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+        pass
 
 class TeamView(discord.ui.View):
 
@@ -4279,6 +4351,18 @@ class _UnlockNameSearchModal(discord.ui.Modal, title="Search Collection"):
     view.message = message
 
 
+  async def on_timeout(self):
+    """Disable expired controls and update the attached message when possible."""
+    for child in self.children:
+      if hasattr(child, "disabled"):
+        child.disabled = True
+    message = getattr(self, "message", None)
+    if message is not None:
+      try:
+        await message.edit(view=self)
+      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+        pass
+
 class UnlockedCollectionView(discord.ui.View):
 
   TYPE_FILTERS = [
@@ -4742,6 +4826,18 @@ class UnlockedCollectionView(discord.ui.View):
     return embed, files
 
 
+  async def on_timeout(self):
+    """Disable expired controls and update the attached message when possible."""
+    for child in self.children:
+      if hasattr(child, "disabled"):
+        child.disabled = True
+    message = getattr(self, "message", None)
+    if message is not None:
+      try:
+        await message.edit(view=self)
+      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+        pass
+
 class CuratorProfileView(discord.ui.View):
   """Profile: one banner + one navigation dropdown (row 0) + a detail multi-select (row 1)."""
 
@@ -5204,6 +5300,18 @@ class LanguageSettingsView(discord.ui.View):
     embed.set_footer(text="ASTRIX • Language preference is saved per user")
     return embed
 
+
+  async def on_timeout(self):
+    """Disable expired controls and update the attached message when possible."""
+    for child in self.children:
+      if hasattr(child, "disabled"):
+        child.disabled = True
+    message = getattr(self, "message", None)
+    if message is not None:
+      try:
+        await message.edit(view=self)
+      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+        pass
 
 class MuseumHubView(discord.ui.View):
   """Unified entry point for ASTRIX's existing interactive game screens."""
