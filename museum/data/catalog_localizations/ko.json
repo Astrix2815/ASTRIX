@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source_language": "en",
   "target_language": "ko",
-  "description_count": 884,
+  "description_count": 891,
   "translations": {
     "A wandering swordswoman who cuts through the silence between worlds, carrying memories that refuse to fade.": "세계 사이의 침묵을 가르며, 결코 사라지지 않을 기억을 품고 떠도는 검객.",
     "An elegant Chrysos Heir whose golden threads bind duty, beauty, and the fate of Amphoreus.": "황금빛 실로 사명과 아름다움, 암포레우스의 운명을 엮어 내는 우아한 황금의 후예.",
@@ -887,6 +887,13 @@
     "When Hitting a target with Basic Attacks, restores HP by 0.5%. This effect can be triggered 1 time(s) every 3s.": "기본 공격으로 적을 명중시키면 HP를 0.5% 회복한다. 이 효과는 3초마다 1회 발동한다.",
     "\"So happy I got to see Pom-Pom in new clothes today! I like~\"\n\"Today's my birthday! I'm still as cute as ever.\"\n\"Today, I finally finally finally have a junior! Isn't that right, {NICKNAME}?\"\nWe click the shutter many times without thinking.\nDo we do that to capture the happiness at that moment?\nOr to capture ourselves at that moment?": "“오늘 새 옷을 입은 폼폼을 볼 수 있어서 정말 기뻐! 마음에 들어~”\n“오늘은 내 생일이야! 난 여전히 이렇게 귀엽다니까.”\n“오늘 드디어, 드디어, 드디어 후배가 생겼어! 그렇지, {NICKNAME}?”\n우리는 아무 생각 없이 셔터를 여러 번 누른다.\n그 순간의 행복을 담기 위해서일까?\n아니면 그 순간의 우리 자신을 담기 위해서일까?",
     "A special W-Engine modeled after a revolver. It can apparently load six bullet-shaped condensed Ether batteries, which release a significant amount of power when fired.": "리볼버를 본떠 제작한 특수 W-엔진. 탄환 모양으로 압축된 에테르 배터리 여섯 개를 장전할 수 있으며, 발사할 때 상당한 출력을 방출한다고 한다.",
-    "A W-Engine with a powerful temperature control system. Modified by Lycaon, it has the capability to quickly create extremely cold environments.": "강력한 온도 제어 시스템을 갖춘 W-엔진. 라이카온이 개조했으며, 주변을 순식간에 극저온 환경으로 만들 수 있다."
+    "A W-Engine with a powerful temperature control system. Modified by Lycaon, it has the capability to quickly create extremely cold environments.": "강력한 온도 제어 시스템을 갖춘 W-엔진. 라이카온이 개조했으며, 주변을 순식간에 극저온 환경으로 만들 수 있다.",
+    "The blazing sun falls, leaving the trapped beast with nowhere left to run.": "작열하던 태양이 저물고, 궁지에 몰린 짐승에게는 더 이상 달아날 곳이 남지 않았다.",
+    "Sit quietly, and listen to the wind's song.": "조용히 앉아 바람의 노래에 귀를 기울여라.",
+    "Nhe-nha ehn ne! (Through fire and flames for Lady Norma!)": "네-냐 엔 네! (노르마 아가씨를 위해 불길을 뚫고 나아가자!)",
+    "Drifting through the cracks of time in search of the light.": "빛을 찾아 시간의 틈새를 떠돈다.",
+    "Across the vast skies and seas of clouds, the extolment for the knights echoes in quiet reverence.": "드넓은 하늘과 구름의 바다 너머로, 기사들을 향한 찬사가 경건한 울림으로 메아리친다.",
+    "Finchaser 3.0": "핀체이서 3.0",
+    "Farsight": "원시"
   }
 }
