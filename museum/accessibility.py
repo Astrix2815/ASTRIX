@@ -90,7 +90,7 @@ class AccessibleTextPager(discord.ui.View):
                  f"Showing {shown_start}-{shown_end} of {len(self.entries)} • "
                  "Previous/Next and Compact/Show details"
         )
-        return embed
+        return localize_embed(embed, getattr(self, "language", "en"))
 
     @discord.ui.button(label="Previous page", style=discord.ButtonStyle.secondary, row=0)
     async def previous_page(self, interaction: discord.Interaction, button: discord.ui.Button):
@@ -212,7 +212,7 @@ class AccessibleOverviewView(discord.ui.View):
             shard_name=SHARD_CURRENCY.get("name", "Astral Shards"),
             daily_quests=DAILY_QUESTS, compact=self.compact,
         )
-        return embed
+        return localize_embed(embed, self.language)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if str(interaction.user.id) != self.requester_id:
