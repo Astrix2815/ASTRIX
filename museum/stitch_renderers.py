@@ -931,10 +931,10 @@ def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
     chips = [(game, ui.SECONDARY), (role.upper(), ui.PRIMARY)]
     if weapon_mode:
         eyebrow, title = "WEAPON ARCHIVE", "ARMAMENT RESONANCE"
-        subtitle = "Compatibility-locked weapon ranking • ASTRIX design score"
-        chips.append((str(d.get("weapon_class") or "FAMILY UNVERIFIED").upper(), ui.SUCCESS))
+        subtitle = _banner_text("Compatibility-locked weapon ranking • ASTRIX design score")
+        chips.append((_banner_text(str(d.get("weapon_class") or "FAMILY UNVERIFIED").upper()), ui.SUCCESS))
         if score is not None:
-            chips.append((f"TOP FIT  {score_label}", ui.MYTHIC))
+            chips.append((f"{_banner_text('TOP FIT')}  {score_label}", ui.MYTHIC))
     else:
         eyebrow = ("BUILD OVERVIEW", "BUILD EQUIPMENT", "BUILD SYNERGY", "BUILD ADVANCED")[tab]
         title = name.upper()
@@ -942,7 +942,7 @@ def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
                     "Weapon compatibility • equipment affinity • stat priorities" if tab == 1 else
                     "Team role blueprint • synergy • cross-game bonds" if tab == 2 else
                     "Combat loop • skill order • scoring methodology")
-        chips.append((f"PAGE  0{tab+1}/04", ui.SECONDARY))
+        chips.append((f"{_banner_text('PAGE')}  0{tab+1}/04", ui.SECONDARY))
     image = _base(1200, 850, eyebrow, title, subtitle, chips=chips)
     draw = ImageDraw.Draw(image, "RGBA")
     top, bottom = CONTENT_TOP, 814
@@ -1035,14 +1035,14 @@ def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
             _text(draw,(x,ry),f"0{i+1}",14,ui.SECONDARY,True,True)
             _text(draw,(x+38,ry),_fit_text(draw,item.get("name","Unknown"),_font(16,True),w-150),16,ui.ON_SURFACE,True)
             _text_right(draw,x+w,ry,f"{item.get('score','—')}/100",15,ui.MYTHIC,True,True)
-            body(x+38,ry+22,w-40,item.get("reason",""),13,ui.ON_SUBTLE,1)
+            body(x+38,ry+22,w-40,catalog_text(item.get("reason","")),13,ui.ON_SUBTLE,1)
         x,y,w=panel(right,"EQUIPMENT AFFINITY & STAT PRIORITY",ui.SECONDARY)
         body(x,y,w,catalog_text(d.get("equipment_affinity","No equipment affinity has been curated yet.")),16,ui.ON_MUTED,4)
         stats=d.get("stat_priority") or []
         if isinstance(stats,str): stats=[stats]
         _section_title(draw,x,y+116,"ASTRIX STAT PRIORITY",ui.PRIMARY)
         for i,val in enumerate(stats[:6]):
-            _stat_row(draw,x,y+150+i*54,w,"gem",f"PRIORITY {i+1}",val,ui.SECONDARY,size=17,height=44)
+            _stat_row(draw,x,y+150+i*54,w,"gem",f"{_banner_text('PRIORITY')} {i+1}",val,ui.SECONDARY,size=17,height=44)
         _section_title(draw,x,y+490,"FOCUS TAGS",ui.PRIMARY)
         body(x,y+522,w,"  •  ".join(str(v).replace("_"," ").title() for v in focus) or "Not indexed",15,ui.ON_MUTED,3)
     elif tab == 2:
@@ -1062,7 +1062,7 @@ def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
         x,y,w=panel(right,"CROSS-GAME BONDS",ui.CYAN)
         bonds=[b for b in (d.get("bonds") or []) if isinstance(b,dict)]
         if not bonds:
-            body(x,y,w,"No Cross-Game Bond is recorded for this character.",16,ui.ON_MUTED,5)
+            body(x,y,w,_banner_text("No Cross-Game Bond is recorded for this character."),16,ui.ON_MUTED,5)
         for i,b in enumerate(bonds[:5]):
             yy=y+i*125
             body(x,yy,w,b.get("name","ASTRIX BOND"),17,ui.SECONDARY,1,True)
@@ -1071,7 +1071,7 @@ def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
     else:
         left=(38,top,770,814); right=(790,top,1162,814)
         x,y,w=panel(left,"COMBAT LOOP & SKILL PRIORITY",ui.MYTHIC)
-        body(x,y,w,"ROTATION / COMBAT LOOP",14,ui.SECONDARY,1,True)
+        body(x,y,w,_banner_text("ROTATION / COMBAT LOOP"),14,ui.SECONDARY,1,True)
         body(x,y+34,w,catalog_text(d.get("combat_loop","Combat loop has not been curated yet.")),19,ui.ON_SURFACE,5,True)
         _section_title(draw,x,y+190,"SKILL PRIORITY",ui.PRIMARY)
         body(x,y+226,w,catalog_text(d.get("skill_priority","Skill priority has not been curated yet.")),18,ui.ON_SURFACE,4)
@@ -1082,5 +1082,5 @@ def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
         for i,(key,label) in enumerate((("stat_fit","STATS"),("passive_fit","EFFECT"),("condition_uptime","UPTIME"),("role_fit","ROLE"),("flexibility","FLEX"))):
             val=components.get(key) if isinstance(components,dict) else None
             _stat_row(draw,x,y+i*66,w,"gem",label,f"{val}/100" if val is not None else "NOT SCORED",ui.SECONDARY,size=18,height=50)
-        body(x,y+355,w,"ASTRIX design score only. It is not a source-game damage or DPS simulation.",14,ui.ON_SUBTLE,3)
+        body(x,y+355,w,_banner_text("ASTRIX design score only. It is not a source-game damage or DPS simulation."),14,ui.ON_SUBTLE,3)
     return image.convert("RGB")
