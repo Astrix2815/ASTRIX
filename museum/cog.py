@@ -927,7 +927,14 @@ class MuseumGame(commands.Cog):
     except Exception:
       language = "en"
 
-    if isinstance(content, str):
+    view = kwargs.get("view")
+    if isinstance(view, AccessibleTextPager):
+      # Render only after resolving the invoking player's locale. This keeps
+      # every page and follow-up interaction in the same language.
+      view.language = language
+      view._sync_buttons()
+      content = view.build_content()
+    elif isinstance(content, str):
       content = ui_text(language, content)
     embed = kwargs.get("embed")
     if embed is not None:
@@ -935,7 +942,6 @@ class MuseumGame(commands.Cog):
     embeds = kwargs.get("embeds")
     if isinstance(embeds, (list, tuple)):
       kwargs["embeds"] = [localize_embed(item, language) for item in embeds]
-    view = kwargs.get("view")
     if view is not None:
       localize_view(view, language)
 
