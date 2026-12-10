@@ -1,0 +1,47 @@
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from museum.storage import SaveStorage
+
+
+class PersistentSaveMigrationTests(unittest.TestCase):
+  def test_migrates_existing_save_and_backup_to_data_directory(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp) / "source"
+      data = Path(tmp) / "volume"
+      root.mkdir()
+      data.mkdir()
+      source = root / "museum_saves.json"
+      backup = root / "museum_saves.json.bak"
+      source.write_text('{"123": {"coins": 99}}', encoding="utf-8")
+      backup.write_text('{"123": {"coins": 98}}', encoding="utf-8")
+      with patch.dict(os.environ, {"ASTRIX_DATA_DIR": str(data)}, clear=False):
+        storage = SaveStorage(str(source))
+      self.assertEqual(Path(storage.save_file).read_text(encoding="utf-8"), source.read_text(encoding="utf-8"))
+      self.assertEqual(Path(storage.backup_file).read_text(encoding="utf-8"), backup.read_text(encoding="utf-8"))
+
+  def test_does_not_overwrite_existing_volume_save(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp) / "source"
+      data = Path(tmp) / "volume"
+      root.mkdir()
+      data.mkdir()
+      source = root / "museum_saves.json"
+      source.write_text('{"123": {"coins": 1}}', encoding="utf-8")
+      target = data / "museum_saves.json"
+      target.write_text('{"123": {"coins": 2}}', encoding="utf-8")
+      with patch.dict(os.environ, {"ASTRIX_DATA_DIR": str(data)}, clear=False):
+        storage = SaveStorage(str(source))
+      self.assertEqual(Path(storage.save_file).read_text(encoding="utf-8"), '{"123": {"coins": 2}}')
+
+  def test_public_source_repository_is_never_used_for_save_sync(self):
+    with patch.dict(os.environ, {"GITHUB_REPO": "Astrix2815/ASTRIX"}, clear=False):
+      storage = SaveStorage("museum_saves.json")
+    self.assertEqual(storage.github_repo, "")
+
+
+if __name__ == "__main__":
+  unittest.main()
