@@ -31,7 +31,7 @@ from museum.config import (
     DIG_REST_HOURS,
 )
 from museum.storage import SaveStorage
-from museum.i18n import LANGUAGES, normalize_language, language_text, ui_text, localize_embed, localize_view
+from museum.i18n import LANGUAGES, normalize_language, language_text, ui_text, localize_embed, localize_view, localize_modal
 from museum.accessibility import AccessibleTextPager, AccessibleOverviewView, build_accessible_overview_embed
 from museum.automation import build_best_armament_loadout
 from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments
@@ -4431,7 +4431,8 @@ class _BondSearchModal(discord.ui.Modal, title="Search Bond Archive"):
   )
 
   def __init__(self, archive: "BondArchiveView"):
-    super().__init__()
+    super().__init__(title=ui_text(normalize_language(getattr(archive, "language", "en")), "Search Bond Archive"))
+    localize_modal(self, normalize_language(getattr(archive, "language", "en")), "Search Bond Archive")
     self.archive = archive
     if archive.query:
       self.query.default = archive.query
