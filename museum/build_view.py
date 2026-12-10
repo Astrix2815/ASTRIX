@@ -9,6 +9,7 @@ import re
 
 from museum.astral_resonance import CHARACTER_DIRECTORY
 from museum.resonance import get_recommendations
+from museum.i18n import normalize_language
 
 
 def _norm_asset_name(value: str) -> str:
@@ -109,7 +110,6 @@ class BuildGuideView(discord.ui.View):
 
     def build_payload(self):
         from museum import stitch_renderers
-from museum.i18n import normalize_language
         image = stitch_renderers.render_build_page(
             self.data, tab=self.tab, art_path=self.art_path,
             weapon_mode=(self.archive_mode == "weapon"),
