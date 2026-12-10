@@ -67,6 +67,7 @@ class AccessibleTextPager(discord.ui.View):
             current: list[str] = []
             current_len = 0
             for raw_line in chunk:
+                raw_line = ui_text(getattr(self, "language", "en"), raw_line)
                 if not self.show_details:
                     raw_line = raw_line.split(" — ", 1)[0]
                 line = raw_line if len(raw_line) <= 600 else raw_line[:597] + "..."
