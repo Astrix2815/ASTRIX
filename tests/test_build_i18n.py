@@ -78,5 +78,56 @@ class BuildLocalizationTests(unittest.TestCase):
         self.assertEqual(build_text("vi", "Acheron"), "Acheron")
 
 
+    def test_profile_banner_artwork_copy_is_localized_for_all_supported_locales(self):
+        samples = {
+            "vi": {
+                "CURATOR LV.104": "GIÁM TUYỂN CẤP 104",
+                "STREAK  7D": "CHUỖI ĐIỂM DANH  7 NGÀY",
+                "COLLECTION  42.5%": "BỘ SƯU TẬP  42.5%",
+                "ACTIVE TEAM LINEUP": "ĐỘI HÌNH ĐANG SỬ DỤNG",
+                "RESOURCES  /  VAULT": "TÀI NGUYÊN  /  KHO LƯU TRỮ",
+                "PROGRESSION  /  ARCHIVE": "TIẾN TRÌNH  /  LƯU TRỮ",
+            },
+            "ja": {
+                "CURATOR LV.104": "キュレーター Lv.104",
+                "STREAK  7D": "連続ログイン  7日",
+                "COLLECTION  42.5%": "コレクション  42.5%",
+                "ACTIVE TEAM LINEUP": "現在のチーム編成",
+                "RESOURCES  /  VAULT": "リソース  /  保管庫",
+                "PROGRESSION  /  ARCHIVE": "進行状況  /  アーカイブ",
+            },
+            "zh-CN": {
+                "CURATOR LV.104": "馆长等级 104",
+                "STREAK  7D": "连续签到  7 天",
+                "COLLECTION  42.5%": "收藏进度  42.5%",
+                "ACTIVE TEAM LINEUP": "当前队伍阵容",
+                "RESOURCES  /  VAULT": "资源  /  仓库",
+                "PROGRESSION  /  ARCHIVE": "成长进度  /  档案",
+            },
+            "hi": {
+                "CURATOR LV.104": "क्यूरेटर स्तर 104",
+                "STREAK  7D": "लगातार उपस्थिति  7 दिन",
+                "COLLECTION  42.5%": "संग्रह  42.5%",
+                "ACTIVE TEAM LINEUP": "सक्रिय टीम संरचना",
+                "RESOURCES  /  VAULT": "संसाधन  /  भंडार",
+                "PROGRESSION  /  ARCHIVE": "प्रगति  /  अभिलेख",
+            },
+            "ko": {
+                "CURATOR LV.104": "큐레이터 레벨 104",
+                "STREAK  7D": "연속 출석  7일",
+                "COLLECTION  42.5%": "컬렉션  42.5%",
+                "ACTIVE TEAM LINEUP": "현재 팀 편성",
+                "RESOURCES  /  VAULT": "자원  /  보관함",
+                "PROGRESSION  /  ARCHIVE": "진행 상황  /  아카이브",
+            },
+        }
+        for locale, phrases in samples.items():
+            for source, expected in phrases.items():
+                with self.subTest(locale=locale, source=source):
+                    self.assertEqual(build_text(locale, source), expected)
+        for locale in samples:
+            self.assertEqual(build_text(locale, "Mythic Chosen"), "Mythic Chosen")
+
+
 if __name__ == "__main__":
     unittest.main()
