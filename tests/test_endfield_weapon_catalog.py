@@ -51,7 +51,7 @@ class EndfieldWeaponCatalogTests(unittest.TestCase):
     records = catalog.WEAPON_CATALOG_DESCRIPTIONS["AE"]
     self.assertNotIn("contingentmeasure", records)
     self.assertNotIn("phantomrain", records)
-    self.assertNotIn("florescentroc", records)
+    self.assertIn("florescentroc", records)
 
 
 if __name__ == "__main__":
