@@ -112,11 +112,39 @@ intents.message_content = True
 intents.members = True
 
 
+class AstrixContext(commands.Context):
+  """Localize command responses using the invoking player's offline catalog."""
+
+  async def send(self, content=None, **kwargs):
+    language = "en"
+    try:
+      cog = self.cog
+      if cog is not None and hasattr(cog, "_load_saves"):
+        data = cog._load_saves()
+        player = cog._get_player(str(self.author.id), data)
+        from museum.i18n import normalize_language, ui_text, localize_embed, localize_view
+        language = normalize_language(player.get("language"))
+        if isinstance(content, str):
+          content = ui_text(language, content)
+        elif isinstance(kwargs.get("content"), str):
+          kwargs["content"] = ui_text(language, kwargs["content"])
+        if kwargs.get("embed") is not None:
+          kwargs["embed"] = localize_embed(kwargs["embed"], language)
+        if kwargs.get("embeds"):
+          kwargs["embeds"] = [localize_embed(item, language) for item in kwargs["embeds"]]
+        if kwargs.get("view") is not None:
+          kwargs["view"] = localize_view(kwargs["view"], language)
+    except Exception as exc:
+      print(f"[ASTRIX] Response localization fallback: {type(exc).__name__}: {exc}")
+    return await super().send(content=content, **kwargs)
+
+
 class AstrixBot(commands.Bot):
 
   def __init__(self):
     super().__init__(
         command_prefix=commands.when_mentioned_or("a ", "A "),
+        context=AstrixContext,
         intents=intents,
         help_command=None,
         case_insensitive=True,
