@@ -140,6 +140,26 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertNotIn("Owner Panel", help_view)
         self.assertIn("interaction.response.send_message(", help_view)
 
+
+    def test_long_prefix_commands_have_short_aliases_and_help_documents_them(self):
+        cog = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+        extra = (ROOT / "museum" / "extra_cog.py").read_text(encoding="utf-8")
+        help_source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        for alias in (
+            'aliases=["ttl"]',
+            'aliases=["dy"]',
+            'aliases=["vt"]',
+            'aliases=["eqw", "equiparmament", "equipcone"]',
+            'aliases=["uqw", "unequiparmament", "unequipcone"]',
+            'aliases=["lo", "myloadout", "armamentloadout"]',
+            'aliases=["syn", "resonance"]',
+            'aliases=["cmdalias", "al"]',
+        ):
+            self.assertIn(alias, cog)
+        self.assertIn('aliases=["st"]', extra)
+        for shortcut in ("a dy", "a st", "a ttl", "a eqw", "a uqw", "a lo", "a syn", "a vt", "a al"):
+            self.assertIn(shortcut, help_source)
+
     def test_hsr_roster_pagination_buttons_omit_problematic_arrow_emojis(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
         roster = source.split("class RosterPaginatorView", 1)[1].split(
