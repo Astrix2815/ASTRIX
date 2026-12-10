@@ -139,6 +139,21 @@ class LocalizationTests(unittest.TestCase):
         self.assertNotIn("A curated marketplace", embed.description)
         self.assertNotEqual(view.children[0].placeholder, "Choose a Pass, Buff, or Item...")
 
+
+    def test_shop_transaction_feedback_is_localized_for_all_locales(self):
+        samples = (
+            "❌ You don't own this item yet.",
+            "❌ Cannot use this item directly.",
+            "❌ Out of **Fissure Beacon**.",
+            "🔁 **Auto Curate** is now **ON**.",
+            "❌ Need **1,000 Coins** for **Auto Curate** (Balance: **100**).",
+            "🎉 Purchased **🛠️ Auto Curate**!",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for source in samples:
+                with self.subTest(locale=locale, source=source):
+                    self.assertNotEqual(ui_text(locale, source), source)
+
     def test_catalog_description_uses_prebuilt_pack_without_network(self):
         source = "A wandering swordswoman"
         source_key = i18n._catalog_source_key(source)
