@@ -952,9 +952,20 @@ def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
         return box[0] + 22, box[1] + 54, box[2] - box[0] - 44
 
     def catalog_text(value):
-        """Translate catalog prose when an offline localization exists."""
+        """Translate generated build prose and offline catalog descriptions."""
+        locale = _BANNER_LOCALE.get()
         source = str(value or "")
-        return translate_catalog_description(_BANNER_LOCALE.get(), source) or source
+        prefix = "Choose set effects that reinforce "
+        suffix = " while preserving rotation uptime; do not sacrifice the character's core stat priorities."
+        if source.startswith(prefix) and source.endswith(suffix):
+            focus = source[len(prefix):-len(suffix)]
+            focus = " / ".join(
+                build_text(locale, part.strip().replace("_", " "))
+                for part in focus.split(" / ")
+            )
+            source = prefix + focus + suffix
+        translated = translate_catalog_description(locale, source)
+        return build_text(locale, translated or source)
 
     def body(x, y, width, value, size=17, color=None, max_lines=5, bold=False):
         lines = _wrap(draw, str(value or "Not indexed yet"), _font(size, bold), width, max_lines)
