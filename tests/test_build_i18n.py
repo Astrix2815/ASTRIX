@@ -1,6 +1,6 @@
 import unittest
 
-from museum.build_i18n import build_text
+from museum.build_i18n import build_text, build_catalog_text
 
 
 class BuildLocalizationTests(unittest.TestCase):
@@ -37,7 +37,7 @@ class BuildLocalizationTests(unittest.TestCase):
         )
 
     def test_dynamic_equipment_affinity_template_preserves_focus(self):
-        translated = build_text(
+        translated = build_catalog_text(
             "vi",
             "Choose set effects that reinforce team_amp / break while preserving rotation uptime; do not sacrifice the character's core stat priorities.",
         )
