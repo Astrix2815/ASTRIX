@@ -735,6 +735,19 @@ if "render_team_banner" not in globals():
     return _render_clean_team_banner((banner_entries or [])[:max_slots], language=language)
 
 
+async def _disable_view_on_timeout(view):
+  """Disable stale Discord controls and update the attached message when possible."""
+  for item in getattr(view, "children", []):
+    if hasattr(item, "disabled"):
+      item.disabled = True
+  message = getattr(view, "message", None)
+  if message is not None:
+    try:
+      await message.edit(view=view)
+    except (discord.NotFound, discord.HTTPException):
+      pass
+
+
 class PullBannerView(discord.ui.View):
 
   SINGLE_COST = int(PULL_CONFIG.get("coins", {}).get("single", 450))
@@ -1442,6 +1455,9 @@ class PullBannerView(discord.ui.View):
     return embed, files
 
 
+  async def on_timeout(self):
+    await _disable_view_on_timeout(self)
+
 class _MuseumSearchModal(discord.ui.Modal, title="Search your exhibition"):
   query = discord.ui.TextInput(
       label="Entry name",
@@ -1979,6 +1995,9 @@ class MuseumView(discord.ui.View):
       self.add_item(item)
 
 
+
+  async def on_timeout(self):
+    await _disable_view_on_timeout(self)
 
 class _InventorySearchModal(discord.ui.Modal, title="Search Inventory"):
   query_input = discord.ui.TextInput(
@@ -2704,6 +2723,9 @@ class MuseumShopView(discord.ui.View):
         ephemeral=True,
     )
 
+
+  async def on_timeout(self):
+    await _disable_view_on_timeout(self)
 
 class _IndexNameSearchModal(discord.ui.Modal, title="Search Museum Index by Name"):
   query_input = discord.ui.TextInput(
@@ -3467,6 +3489,9 @@ class AchievementsView(discord.ui.View):
     )
     return embed
 
+
+  async def on_timeout(self):
+    await _disable_view_on_timeout(self)
 
 class _TeamArmamentSearchModal(discord.ui.Modal, title="Search Armaments"):
   query_input = discord.ui.TextInput(
@@ -4317,6 +4342,9 @@ class TeamView(discord.ui.View):
 
     return embed, files
 
+
+  async def on_timeout(self):
+    await _disable_view_on_timeout(self)
 
 class _UnlockNameSearchModal(discord.ui.Modal, title="Search Collection"):
   query_input = discord.ui.TextInput(label="Name / Keyword", placeholder="Search characters or armaments...", required=False, max_length=80)
