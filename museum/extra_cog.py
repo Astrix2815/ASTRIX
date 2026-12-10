@@ -300,6 +300,7 @@ class ExtraMuseumCommands(commands.Cog):
 
   @commands.hybrid_command(
       name="stats",
+      aliases=["st"],
       description="View quick summary of your Museum, geodes & shop buffs",
   )
   async def stats_cmd(self, ctx: commands.Context):
