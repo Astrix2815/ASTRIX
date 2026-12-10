@@ -25,6 +25,22 @@ class CatalogArtworkIsolationTests(unittest.TestCase):
               catalog.find_local_character_art("Ember", {"game": "AE"})
           )
 
+  def test_legacy_game_root_is_classified_as_build_not_character(self):
+    with tempfile.TemporaryDirectory() as root:
+      game_root = os.path.join(root, "ae")
+      character_root = os.path.join(game_root, "character")
+      os.makedirs(character_root)
+      root_build = os.path.join(game_root, "ember.png")
+      character_art = os.path.join(character_root, "ember.png")
+      open(root_build, "wb").close()
+      open(character_art, "wb").close()
+      with patch.object(catalog, "_image_search_roots", return_value=[(game_root, "AE")]):
+        with patch.object(catalog, "_images_dir_signature", return_value=("test",)):
+          with patch.object(catalog, "_IMG_INDEX_CACHE", None):
+            image_index = catalog.build_image_index()
+      self.assertEqual(image_index[("AE:build", "ember")], root_build)
+      self.assertEqual(image_index[("AE:character", "ember")], character_art)
+
   def test_index_does_not_trust_legacy_local_image_pointer(self):
     with tempfile.NamedTemporaryFile(suffix=".png") as build_asset:
       with patch.object(catalog, "find_local_character_art", return_value=None):
