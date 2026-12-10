@@ -1620,7 +1620,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 58083,
+    "coins": 60873,
     "museum_lv": 31,
     "dig_lv": 8,
     "fragments": {
@@ -1653,7 +1653,7 @@
       "before-the-tutorial-mission-starts-full": 1,
       "Bloodmarrow Coffer": 1,
       "Lucilla": 2,
-      "Cerydra": 1,
+      "Cerydra": 2,
       "OriginiteTypeII": 2,
       "Qiuyuan": 1,
       "Rational-Farewell": 2,
@@ -1671,7 +1671,7 @@
       "Smelter Forge Gauntlets": 1,
       "Freezing Frost": 2,
       "Timeweaver": 2,
-      "Woodpecker Electro": 1,
+      "Woodpecker Electro": 2,
       "hey-over-here-full": 1,
       "Vourukasha's Glow": 2,
       "Lullaby": 1,
@@ -1876,7 +1876,7 @@
       "cruising-in-the-stellar-sea-full": 1,
       "Hymn of the Maelstrom": 1,
       "Gaming": 1,
-      "Knight's Extolment": 1,
+      "Knight's Extolment": 2,
       "Frontier Recon Kit": 1,
       "Silver Wolf Lv.999": 2,
       "day-one-of-my-new-life-full": 2,
@@ -1897,7 +1897,7 @@
       "Emerald Orb": 1,
       "Tragicomedy": 1,
       "White Iron Greatsword": 1,
-      "See You at the End": 1,
+      "See You at the End": 2,
       "AetherStrike": 1,
       "The Stringless": 1,
       "Zhao": 1,
@@ -1986,7 +1986,7 @@
       "Silver Wolf": 1,
       "Alhaitham": 1,
       "The First Great Magic": 1,
-      "Dragon's Bane": 1,
+      "Dragon's Bane": 2,
       "Anaxa": 2,
       "Sierra Gale": 2,
       "Mountain-Bracing Bolt": 1,
@@ -2049,7 +2049,7 @@
       "Rust": 1,
       "Sharpshooter's Oath": 1,
       "i-shall-be-my-own-sword-full": 2,
-      "A Grounded Ascent": 1,
+      "A Grounded Ascent": 2,
       "Iron Cavalry Against the Scourge": 1,
       "Aggeloi Ward Matrix": 1,
       "Baptism of Pure Thought": 1,
@@ -2067,7 +2067,6 @@
       "Flame of Blood, Blaze My Path": 1,
       "Sandrone": 1,
       "Chasca": 1,
-      "along-the-passing-shore-full": 2,
       "Camellya": 2,
       "Arcadia of Woven Dreams": 2,
       "Royal Grimoire": 2,
@@ -2198,7 +2197,19 @@
       "Original Transmorpher": 1,
       "postop-conversation-full": 1,
       "Mualani": 1,
-      "Note of Damnation": 1
+      "Note of Damnation": 1,
+      "Yesterday Calls": 1,
+      "Six Shooter": 1,
+      "Frosty Resolve": 1,
+      "OBJ-Arts-Identifier": 1,
+      "Durin": 1,
+      "Stringmaster": 1,
+      "Stellar Symphony": 1,
+      "Yunli": 1,
+      "Calcharo": 1,
+      "King's Squire": 1,
+      "Lies Dance on the Breeze": 1,
+      "Alley Hunter": 1
     },
     "completed": [
       "Into the Unreachable Veil",
@@ -2411,7 +2422,8 @@
       "Molten Rift",
       "The Ashblazing Grand Duke",
       "Unfinished Reverie",
-      "Billykid"
+      "Billykid",
+      "along-the-passing-shore-full"
     ],
     "displayed": [
       "Into the Unreachable Veil",
@@ -2459,7 +2471,7 @@
     "dig_start": "2026-12-10T03:57:34.344776",
     "expeditions_claimed": 2,
     "stones_cracked": 3,
-    "pity": 1,
+    "pity": 3,
     "streak": 2,
     "daily_streak": 2,
     "last_daily": "2026-12-08",
@@ -2478,21 +2490,21 @@
       "Trailblazer (Elation)": "Tomorrow, Together",
       "Trailblazer (Harmony)": "Memories of the Past"
     },
-    "astral_shards": 93394,
+    "astral_shards": 93134,
     "daily_quests": {
       "date": "2026-12-10",
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 1556
+        "astral_pulls": 1606
       },
       "claimed": []
     },
     "profile_showcase": [],
     "pity_tiers": {
-      "Epic": 1,
-      "Legendary": 4,
-      "Mythic": 24
+      "Epic": 3,
+      "Legendary": 5,
+      "Mythic": 30
     },
     "resonance_exp": 0,
     "resonance_bonds": [],
