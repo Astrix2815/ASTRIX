@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source_language": "en",
   "target_language": "vi",
-  "description_count": 40,
+  "description_count": 60,
   "translations": {
     "A wandering swordswoman who cuts through the silence between worlds, carrying memories that refuse to fade.": "Một nữ kiếm sĩ phiêu du, chém xuyên khoảng lặng giữa các thế giới và mang theo những ký ức không bao giờ phai nhạt.",
     "An elegant Chrysos Heir whose golden threads bind duty, beauty, and the fate of Amphoreus.": "Một Chrysos Heir thanh nhã, với những sợi chỉ vàng kết nối trách nhiệm, vẻ đẹp và vận mệnh của Amphoreus.",
@@ -43,6 +43,26 @@
     "A perceptive Vidyadhara healer whose refined manner and keen senses help her uncover what others overlook.": "Một thầy thuốc Vidyadhara nhạy bén, với phong thái tinh tế và giác quan sắc sảo giúp cô phát hiện những điều người khác bỏ qua.",
     "A courteous traveling merchant carrying a mysterious coffin, whose healing skill and hidden purpose invite more questions than answers.": "Một thương nhân lữ hành lịch thiệp mang theo chiếc quan tài bí ẩn; tài chữa trị và mục đích được che giấu của anh gợi lên nhiều câu hỏi hơn là lời giải đáp.",
     "A battle-worn swordsman shaped by centuries of suffering, whose quiet menace reflects a past he cannot leave behind.": "Một kiếm sĩ dạn dày chiến trận, được tôi luyện qua hàng thế kỷ đau khổ; mối đe dọa âm thầm nơi anh phản chiếu quá khứ không thể buông bỏ.",
-    "A fierce Chrysos Heir who embraces hardship without hesitation, driven by the will to reclaim what was lost.": "Một Chrysos Heir quả cảm, không chút do dự đón nhận gian khổ, được thôi thúc bởi ý chí giành lại những gì đã mất."
+    "A fierce Chrysos Heir who embraces hardship without hesitation, driven by the will to reclaim what was lost.": "Một Chrysos Heir quả cảm, không chút do dự đón nhận gian khổ, được thôi thúc bởi ý chí giành lại những gì đã mất.",
+    "An analytical and refined Stoneheart who seeks beauty in the remnants of civilization while guarding the principles she represents.": "Một Stoneheart tinh tế và giàu óc phân tích, tìm kiếm vẻ đẹp trong tàn tích văn minh, đồng thời bảo vệ những nguyên tắc mà cô đại diện.",
+    "A resolute Chrysos Heir who bears an immense burden and presses onward, determined to forge a future from a broken fate.": "Một Chrysos Heir kiên cường gánh vác trọng trách to lớn và tiếp tục tiến bước, quyết tâm kiến tạo tương lai từ một định mệnh tan vỡ.",
+    "A self-proclaimed ninja whose vivid imagination turns every mission into an epic tale of discipline, style, and justice.": "Một ninja tự xưng với trí tưởng tượng phong phú, biến mọi nhiệm vụ thành thiên anh hùng ca về kỷ luật, phong cách và công lý.",
+    "A presence devoted to preserving what time would erase, where every memory becomes a thread connecting past and future.": "Một hiện diện tận tâm gìn giữ những điều thời gian muốn xóa nhòa, nơi mỗi ký ức trở thành sợi chỉ kết nối quá khứ với tương lai.",
+    "A determined young hero whose courage and loyalty shine brightest when those around her are in danger.": "Một nữ anh hùng trẻ tuổi đầy quyết tâm, lòng dũng cảm và sự trung thành của cô tỏa sáng rực rỡ nhất khi những người xung quanh gặp nguy hiểm.",
+    "A celebrated Halovian singer whose gentle voice seeks to unite distant hearts through the power of music.": "Một ca sĩ Halovian nổi tiếng, dùng giọng hát dịu dàng và sức mạnh âm nhạc để kết nối những trái tim cách xa nhau.",
+    "A free-spirited new chapter for Robin, following the echoes of memory toward fresh inspiration and a melody of her own.": "Một chương mới đầy phóng khoáng của Robin, lần theo dư âm ký ức để tìm cảm hứng mới và giai điệu mang dấu ấn riêng.",
+    "An elegant and quietly driven Genius Society scholar whose fascination with life pushes the boundaries of creation.": "Một học giả Hội Thiên Tài thanh nhã, âm thầm đầy quyết tâm; niềm say mê sự sống thôi thúc cô vượt qua những giới hạn của sáng tạo.",
+    "A noble knight guided by an unwavering ideal of kingship, whose strength is inseparable from her sense of duty.": "Một hiệp sĩ cao quý được dẫn dắt bởi lý tưởng vương quyền bất biến, sức mạnh của cô luôn gắn liền với tinh thần trách nhiệm.",
+    "A fearless Wildfire fighter from the Underworld, quick to act and fiercely protective of those left behind.": "Một chiến binh Wildfire gan dạ đến từ Địa Khối, hành động nhanh chóng và hết lòng bảo vệ những người bị bỏ lại phía sau.",
+    "A playful master hacker who treats reality like a game system and every obstacle like code waiting to be rewritten.": "Một hacker bậc thầy tinh nghịch, xem thực tại như hệ thống trò chơi và mọi chướng ngại như những dòng mã đang chờ được viết lại.",
+    "A mischievous Masked Fool who delights in performance, deception, and turning the world into her personal stage.": "Một Kẻ Ngốc Đeo Mặt Nạ tinh quái, say mê trình diễn, đánh lừa người khác và biến cả thế giới thành sân khấu của riêng mình.",
+    "A flamboyant performer who thrives on spectacle, mischief, and the thrill of keeping everyone guessing.": "Một nghệ sĩ biểu diễn phô trương, luôn tỏa sáng giữa những màn phô diễn, trò tinh quái và cảm giác khiến mọi người phải đoán già đoán non.",
+    "A dignified idealist whose desire to create a peaceful world leads him to question the cost of control and salvation.": "Một người theo chủ nghĩa lý tưởng đầy phẩm giá, khao khát tạo nên thế giới hòa bình đến mức bắt đầu chất vấn cái giá của sự kiểm soát và cứu rỗi.",
+    "A legendary evolution of the galaxy's most playful hacker, treating even the impossible as another challenge to clear.": "Một hình thái tiến hóa huyền thoại của hacker tinh nghịch bậc nhất thiên hà, xem cả những điều bất khả thi cũng chỉ là thử thách cần vượt qua.",
+    "A brilliant and unapologetically eccentric Genius Society member who pursues only the mysteries worthy of her attention.": "Một thành viên Hội Thiên Tài xuất chúng và lập dị chẳng hề che giấu cá tính, chỉ theo đuổi những bí ẩn xứng đáng với sự chú ý của cô.",
+    "A lively Chrysos Heir whose many facets carry a shared devotion to the people and fate of Amphoreus.": "Một Chrysos Heir hoạt bát với nhiều khía cạnh tính cách, nhưng tất cả đều chung lòng tận tụy với người dân và vận mệnh Amphoreus.",
+    "A daring gambler who rides the crest of danger with a smile, turning shifting tides into his next calculated wager.": "Một tay cược liều lĩnh mỉm cười lướt trên đỉnh hiểm nguy, biến những con sóng đổi chiều thành ván cược được tính toán tiếp theo.",
+    "A bold and unconventional Seer Strategist who sees the threads of fate yet still dares to challenge their direction.": "Một Chiến lược gia Tiên tri táo bạo và khác biệt, nhìn thấy những sợi chỉ vận mệnh nhưng vẫn dám thách thức hướng đi của chúng.",
+    "A spirited sword hunter raised among the Xianzhou, whose blunt honesty and love of blades are matched by a strong sense of justice.": "Một nữ kiếm sĩ đầy nhiệt huyết lớn lên giữa Xianzhou; sự thẳng thắn và niềm say mê kiếm thuật của cô song hành cùng tinh thần chính nghĩa mạnh mẽ."
   }
 }
