@@ -14,8 +14,8 @@ Prefix: `a ` (hoặc `A `, hoặc @mention). Hầu hết lệnh cũng có dạng
 |---|---|---|
 | `DISCORD_TOKEN` (hoặc `BOT_TOKEN`/`TOKEN`) | Có | Token bot |
 | `OWNER_ID` | Nên có | ID Discord của chủ bot, dùng lệnh `a owner`, `a admin_*` |
-| `GITHUB_TOKEN` (hoặc `astrix_save`) | Để backup save | Token GitHub có quyền ghi Contents |
-| `GITHUB_REPO` | Để backup save | Dạng `owner/repo` |
+| `GITHUB_TOKEN_data` | Để backup save | Fine-grained token có quyền Contents: Read and write trên private save repository |
+| `GITHUB_REPO_data` | Để backup save | Dạng `owner/repo`, ví dụ `chillchill1825-png/astrix-player-data` |
 | `GITHUB_BRANCH` | Không | Mặc định `main` |
 | `EVENT_CHANNEL_ID` | Không | Kênh nhận thông báo event tự động |
 | `PORT` | Không | Cổng web giữ bot sống (mặc định 10000, Dockerfile đặt 7860) |
