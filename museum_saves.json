@@ -1443,9 +1443,9 @@
       "afk_radar": true,
       "luck_charm": true,
       "vault_ledger": true,
-      "auto_curate": false,
+      "auto_curate": true,
       "auto_upgrade": true,
-      "auto_equip_best": false,
+      "auto_equip_best": true,
       "celestial_frame": true
     },
     "consumables": {
