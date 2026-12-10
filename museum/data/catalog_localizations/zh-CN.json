@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source_language": "en",
   "target_language": "zh-CN",
-  "description_count": 404,
+  "description_count": 423,
   "complete": false,
   "progress_note": "Translated directly from English source descriptions; translation is in progress.",
   "translations": {
@@ -409,6 +409,25 @@
     "When Resonance Skill is released, increases Resonance Liberation DMG Bonus by 18% for 15s.": "施放共鸣技能时，共鸣解放伤害加成提高18%，持续15秒。",
     "When Intro Skill is released, increases the caster's ATK by 8% and HP by 10%, lasting for 15s.": "施放变奏技能时，施放者攻击力提高8%、生命值提高10%，持续15秒。",
     "When Intro Skill is released, increases Resonance Liberation DMG Bonus by 20%, lasting for 15s.": "施放变奏技能时，共鸣解放伤害加成提高20%，持续15秒。",
-    "When Intro Skill is released, restores HP by 5%. This effect can be triggered 1 time(s) every 20s.": "施放变奏技能时，回复5%生命值。该效果每20秒最多触发一次。"
+    "When Intro Skill is released, restores HP by 5%. This effect can be triggered 1 time(s) every 20s.": "施放变奏技能时，回复5%生命值。该效果每20秒最多触发一次。",
+    "Casting Resonance Liberation increases ATK by 7.2% and grants 10.8% Heavy Attack DMG Bonus for 15s.": "施放共鸣解放时，攻击力提高7.2%，并获得10.8%重击伤害加成，持续15秒。",
+    "When Resonance Skill is released, restores HP by 3%. This effect can be triggered 1 time(s) every 12s.": "施放共鸣技能时，回复3%生命值。该效果每12秒最多触发一次。",
+    "When Counter Attack is released, restores HP by 1.6%. This effect can be triggered 1 time(s) every 6s.": "施放逆势回击时，回复1.6%生命值。该效果每6秒最多触发一次。",
+    "A young girl smiles subtly.\n\"How?\"\n\"Right here, right now, I am alone...\"\n\"But it feels... very lively.\"": "少女浅浅一笑。\n「怎么了？」\n「此时此刻，我明明独自一人……」\n「却感觉……如此热闹。」",
+    "When Resonance Liberation is released, restores HP by 5%. This effect can be triggered 1 time every 20s.": "施放共鸣解放时，回复5%生命值。该效果每20秒最多触发一次。",
+    "Casting Resonance Liberation increases ATK by 7.2% and grants 10.8% Resonance Liberation DMG Bonus for 15s.": "施放共鸣解放时，攻击力提高7.2%，并获得10.8%共鸣解放伤害加成，持续15秒。",
+    "When Intro Skill is cast, restores 4 Concerto Energy. When Outro Skill is cast, restores 4 Resonance Energy.": "施放变奏技能时，回复4点协奏能量；施放延奏技能时，回复4点共鸣能量。",
+    "When the Resonator dashes or dodges, increases ATK by 4%, stacking up to 3 time(s). This effect lasts for 8s.": "共鸣者冲刺或闪避时，攻击力提高4%，最多叠加3层，持续8秒。",
+    "When Resonance Skill is released, restores Concerto Energy by 8. This effect can be triggered 1 time every 20s.": "施放共鸣技能时，回复8点协奏能量。该效果每20秒最多触发一次。",
+    "When Hitting a target with Basic Attacks, restores HP by 0.5%. This effect can be triggered 1 time(s) every 3s.": "普攻命中目标时，回复0.5%生命值。该效果每3秒最多触发一次。",
+    "A flower retreats into a gentle dream as its hopes freeze; it waits for a chance to bloom again and find peace.": "希望冻结之际，花朵退入温柔的梦境；它静候再次绽放、寻得安宁的时机。",
+    "When Resonance Skill is released, restores Resonance Energy by 8. This effect can be triggered 1 time every 20s.": "施放共鸣技能时，回复8点共鸣能量。该效果每20秒最多触发一次。",
+    "When Resonance Skill is released, restores Resonance Energy by 8. This effect can be triggered 1 time(s) every 20s.": "施放共鸣技能时，回复8点共鸣能量。该效果每20秒最多触发一次。",
+    "Increases ATK by 12%. Every time Basic Attack or Intro Skill is cast, Heavy Attack DMG Bonus increases by 48% for 3s.": "攻击力提高12%。每次施放普攻或变奏技能时，重击伤害加成提高48%，持续3秒。",
+    "The deadliest predators disguise themselves as prey, weaving a web and waiting for their victims to fall into the trap.": "最致命的捕食者往往伪装成猎物，织起蛛网，静待受害者落入陷阱。",
+    "Increases Energy Regen by 12.8%. When Resonance Skill is released, increases ATK by 6%, stacking up to 2 times for 10s.": "能量回复效率提高12.8%。施放共鸣技能时，攻击力提高6%，最多叠加2层，持续10秒。",
+    "When Resonance Skill is released, increases Basic Attack DMG and Heavy Attack DMG by 20% for 10s (1/s, stacks up to 1).": "施放共鸣技能时，普攻伤害与重击伤害提高20%，持续10秒（每秒最多触发1次，最多叠加1层）。",
+    "A pumpkin-carved candleholder once dismissed as a poor horror prop, then embraced as a popular party and home decoration.": "这款南瓜雕刻烛台曾被嫌弃为拙劣的恐怖道具，后来却成为派对与家居装饰中的热门选择。",
+    "\"Moles, moles,\"\n\"Leaving our holes,\"\n\"Smart moles fear naught foes,\"\n\"Moles, moles,\"\n\"Bite your toes!\"": "「鼹鼠呀，鼹鼠呀，\n离开洞穴出发啦，\n聪明鼹鼠不怕敌，\n鼹鼠呀，鼹鼠呀，\n咬住你的脚趾头！」"
   }
 }
