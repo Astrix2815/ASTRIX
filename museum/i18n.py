@@ -9369,6 +9369,10 @@ def localize_view(view, language: str | None):
     if view is None:
         return view
     locale = normalize_language(language)
+    try:
+        view.language = locale
+    except Exception:
+        pass
     source_map = getattr(view, "_astrix_i18n_sources", None)
     if source_map is None:
         source_map = {}
