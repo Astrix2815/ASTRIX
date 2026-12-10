@@ -1616,7 +1616,7 @@
   },
   "1360950298222399629": {
     "started": true,
-    "coins": 500673,
+    "coins": 482953,
     "museum_lv": 13,
     "dig_lv": 1,
     "fragments": {
@@ -1739,7 +1739,7 @@
       "Practiced Perfection": 1,
       "Youhu": 2,
       "Raven Bow": 1,
-      "Dan Heng • Imbibitor Lunae": 1,
+      "Dan Heng • Imbibitor Lunae": 2,
       "Traveler's Handy Sword": 1,
       "Moonweaver's Dawn": 1,
       "Buling": 2,
@@ -1759,7 +1759,6 @@
       "Detonation-Unit": 1,
       "Fortmaker": 2,
       "Snare Hook": 1,
-      "Welt": 2,
       "Void Thunder": 1,
       "TrainingBroadblade": 1,
       "Mydei": 1,
@@ -1780,7 +1779,7 @@
       "Favonius Greatsword": 1,
       "Shockstar Disco": 1,
       "Cinnabar Spindle": 1,
-      "Chaotic Metal": 1,
+      "Chaotic Metal": 2,
       "Long Night's Oath": 1,
       "Viridescent Venerer": 2,
       "BroadbladeOfVoyager": 1,
@@ -1822,7 +1821,7 @@
       "Thunder Metal": 2,
       "Jing Yuan": 1,
       "past-and-future-full": 1,
-      "brighter-than-the-sun-full": 1,
+      "brighter-than-the-sun-full": 2,
       "Mornye": 2,
       "Amphoreus, The Eternal Land": 1,
       "The Ashblazing Grand Duke": 1,
@@ -1938,7 +1937,6 @@
       "Flute of Ezpitzal": 1,
       "Fugue": 2,
       "Lynette": 2,
-      "Stonard": 2,
       "Thundering Pulse": 2,
       "Candlelit Scheme": 1,
       "OriginiteTypeI": 2,
@@ -1959,7 +1957,6 @@
       "AetherStrike": 1,
       "The Stringless": 1,
       "Zhao": 1,
-      "Aventurine • Waveflair": 2,
       "time-waits-for-no-one-full": 2,
       "brigand's calling": 1,
       "dessert-moment": 1,
@@ -1972,7 +1969,7 @@
       "Angel in the Shell": 1,
       "EverbrightPolestar": 2,
       "Colors for Tomorrow": 1,
-      "Wandering Evenstar": 1,
+      "Wandering Evenstar": 2,
       "Dilucragnvindr": 2,
       "Dance at Sunset": 1,
       "Blizzard Strayer": 1,
@@ -2040,7 +2037,9 @@
       "Silvershower Heartstrings": 1,
       "Originium Pulse Array": 1,
       "Crimson Moon Casket": 1,
-      "Ukinamiyuzuha": 1
+      "Ukinamiyuzuha": 1,
+      "indelible-promise-full": 1,
+      "Dazzled by a Flowery World": 1
     },
     "completed": [
       "Into the Unreachable Veil",
@@ -2169,7 +2168,10 @@
       "Kagura's Verity",
       "Moonlight Lullaby",
       "Vortex Vanquisher",
-      "EndlessCollapse"
+      "EndlessCollapse",
+      "Welt",
+      "Aventurine • Waveflair",
+      "Stonard"
     ],
     "displayed": [
       "Into the Unreachable Veil",
@@ -2204,20 +2206,20 @@
     },
     "achievements": [
       "mythic_5",
-      "tycoon_10k",
       "mythic_owner",
       "collector_10",
-      "collector_30",
       "novice_curator",
+      "legendary_owner",
+      "collector_30",
       "first_restoration",
-      "legendary_owner"
+      "tycoon_10k"
     ],
     "equipped_title": "Curator",
     "expedition_end": null,
     "dig_start": null,
     "expeditions_claimed": 2,
     "stones_cracked": 3,
-    "pity": 0,
+    "pity": 9,
     "streak": 2,
     "daily_streak": 2,
     "last_daily": "2026-12-08",
@@ -2233,20 +2235,22 @@
     },
     "astral_shards": 5,
     "daily_quests": {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
       "progress": {
         "claim_expedition": 0,
         "dig_or_geode": 0,
-        "astral_pulls": 0
+        "astral_pulls": 51
       },
       "claimed": []
     },
     "profile_showcase": [],
     "pity_tiers": {
-      "Epic": 0,
-      "Legendary": 0,
-      "Mythic": 0
-    }
+      "Epic": 9,
+      "Legendary": 16,
+      "Mythic": 22
+    },
+    "resonance_exp": 0,
+    "resonance_bonds": []
   },
   "_cmd_aliases": {
     "1570691654027972699": {
