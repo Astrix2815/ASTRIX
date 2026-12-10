@@ -4464,7 +4464,7 @@ class _BondSearchModal(discord.ui.Modal, title="Search Bond Archive"):
   async def on_submit(self, interaction: discord.Interaction):
     if str(interaction.user.id) != self.archive.user_id:
       return await interaction.response.send_message(
-          "Only the curator who opened this Bond Archive can search it.", ephemeral=True
+          ui_text(self.archive.language, "Only the curator who opened this Bond Archive can search it."), ephemeral=True
       )
     self.archive.query = str(self.query.value or "").strip()
     self.archive.page = 0
@@ -4526,6 +4526,7 @@ class BondArchiveView(discord.ui.View):
     ):
       self.add_item(item)
     self._sync()
+    localize_view(self, self.language)
 
   def _filter_entries(self):
     q = re.sub(r"[^a-z0-9]", "", self.query.casefold())
@@ -4553,7 +4554,7 @@ class BondArchiveView(discord.ui.View):
   async def _owner(self, interaction: discord.Interaction) -> bool:
     if str(interaction.user.id) != self.user_id:
       await interaction.response.send_message(
-          "Only the curator who opened this Bond Archive can use its controls.",
+          ui_text(self.language, "Only the curator who opened this Bond Archive can use its controls."),
           ephemeral=True,
       )
       return False
@@ -4574,16 +4575,16 @@ class BondArchiveView(discord.ui.View):
         for code in game_order
     )
     heading = (
-        f"🔎 **SEARCH:** `{self.query[:80]}`  ·  **{len(self.filtered_entries)} MATCHES**\n"
+        ui_text(self.language, f"🔎 **SEARCH:** `{self.query[:80]}`  ·  **{len(self.filtered_entries)} MATCHES**\n")
         if self.query else
-        f"**{len(self.entries)} CATALOGUED BONDS**  ·  Same-world factions and serious multiverse themes\n"
+        ui_text(self.language, f"**{len(self.entries)} CATALOGUED BONDS**  ·  Same-world factions and serious multiverse themes\n")
     )
     description = (
         heading + game_line + "\n\n"
-        + ("\n\n".join(self.pages[self.page]) or "No Bond entries match this search.")
+        + ("\n\n".join(self.pages[self.page]) or ui_text(self.language, "No Bond entries match this search."))
     )
     embed = discord.Embed(
-        title="✦ ASTRIX  /  BOND ARCHIVE",
+        title=ui_text(self.language, "✦ ASTRIX  /  BOND ARCHIVE"),
         description=description[:4096],
         color=discord.Color.from_rgb(155, 123, 255),
     )
@@ -4593,9 +4594,9 @@ class BondArchiveView(discord.ui.View):
       sizes[size] = sizes.get(size, 0) + 1
     size_summary = " · ".join(f"{count}×{size}" for size, count in sorted(sizes.items()))
     embed.set_footer(
-        text=f"{len(self.filtered_entries)} Bonds  ·  {size_summary or 'No matches'}  ·  Page {self.page + 1}/{len(self.pages)}"
+        text=ui_text(self.language, f"{len(self.filtered_entries)} Bonds  ·  {size_summary or 'No matches'}  ·  Page {self.page + 1}/{len(self.pages)}")
     )
-    return embed
+    return localize_embed(embed, self.language)
 
   async def _previous(self, interaction: discord.Interaction):
     if not await self._owner(interaction):
