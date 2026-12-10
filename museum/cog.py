@@ -2383,7 +2383,7 @@ class MuseumGame(commands.Cog):
           per_page=8,
           empty_message="No daily quests are configured.",
       )
-      message = await self._send_localized(ctx, embed=text_view.build_embed(), view=text_view)
+      message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
       text_view.message = message
       return message
 
@@ -3059,7 +3059,7 @@ class MuseumGame(commands.Cog):
           self, ctx.author.id, ctx.author.display_name, player,
           len(self.artifact_pool),
       )
-      message = await self._send_localized(ctx, embed=overview.build_embed(), view=overview)
+      message = await self._send_localized(ctx, content=overview.build_content(), view=overview)
       overview.message = message
       return message
     view = MuseumHubView(self, ctx.author.id, ctx.author.display_name)
@@ -3482,7 +3482,7 @@ class MuseumGame(commands.Cog):
           per_page=8,
           empty_message="No matching entries. Try a shorter name, game or category.",
       )
-      message = await self._send_localized(ctx, embed=text_view.build_embed(), view=text_view)
+      message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
       text_view.message = message
       return message
     view = MuseumIndexView(self, ctx.author.id)
@@ -3587,7 +3587,7 @@ class MuseumGame(commands.Cog):
           per_page=8,
           empty_message="Your inventory is empty. Geodes and restored entries will appear here when owned.",
       )
-      message = await self._send_localized(ctx, embed=text_view.build_embed(), view=text_view)
+      message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
       text_view.message = message
       return message
     message = await self._send_localized(ctx, embed=view.build_embed(), view=view)
@@ -3657,7 +3657,7 @@ class MuseumGame(commands.Cog):
           per_page=8,
           empty_message="The pull completed, but no individual entries were returned.",
       )
-      message = await self._send_localized(ctx, embed=text_view.build_embed(), view=text_view)
+      message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
       text_view.message = message
       return message
 
