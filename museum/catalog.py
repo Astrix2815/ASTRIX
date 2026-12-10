@@ -2827,10 +2827,6 @@ def _parse_weapon_asset_stem(
       "coloursfortomorrow", "colorsfortomorrow"
   )
   game = str(game_code or "").strip().upper()
-  if game == "AE":
-    # One repository artwork filename contains a typo; resolve it to the
-    # canonical in-game item title without creating a duplicate catalog entry.
-    normalized_stem = normalized_stem.replace("florescentroc", "fluorescentroc")
 
   # Match the longest verified item title anywhere in owner-prefixed artwork.
   # This handles names such as "Himeko • Nova A Star That Lights the Night"
