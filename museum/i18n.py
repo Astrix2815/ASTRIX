@@ -103,7 +103,7 @@ PHRASES = {
 "Level":"レベル","Rarity":"レアリティ","Game":"ゲーム","Collection":"コレクション","Progress":"進捗","Overview":"概要",
 "Equipment":"装備","Team":"チーム","Stats":"ステータス","Profile":"プロフィール","Inventory":"インベントリ","Shop":"ショップ",
 "Buy":"購入","Claim":"受け取る","Cancel":"キャンセル","Confirm":"確認","Loading...":"読み込み中...",
-"No entries found.":"項目が見つかりません。","No results found.":"結果が見つかりません。",,
+"No entries found.":"項目が見つかりません。","No results found.":"結果が見つかりません。",
 "Browse characters, armaments and relics":"キャラクター・武装・遺物を閲覧",
 "View rates, pity and summon options":"排出率・天井・召喚オプションを確認",
 "Browse and manage shop items":"ショップアイテムを閲覧・管理",
