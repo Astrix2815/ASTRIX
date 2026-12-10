@@ -161,7 +161,7 @@ def _astrix_localize_payload(language, args, kwargs):
   try:
     # Always pass through localization, including English, so a view or embed
     # previously rendered in another locale can be restored to its source copy.
-    from museum.i18n import ui_text, localize_embed, localize_view
+    from museum.i18n import ui_text, localize_embed, localize_view, localize_modal
     args = list(args)
     if args and isinstance(args[0], str):
       args[0] = ui_text(language, args[0])
@@ -198,6 +198,17 @@ def _install_interaction_localization():
     args, kwargs = _astrix_localize_payload(language, args, kwargs)
     return await original_edit_message(self, *args, **kwargs)
   response_cls.edit_message = _edit_message
+
+  original_send_modal = response_cls.send_modal
+  async def _send_modal(self, modal, *args, **kwargs):
+    language = _astrix_locale_for(self._parent.user.id)
+    try:
+      from museum.i18n import localize_modal
+      modal = localize_modal(modal, language)
+    except Exception as exc:
+      print(f"[ASTRIX] Modal localization fallback: {type(exc).__name__}: {exc}")
+    return await original_send_modal(self, modal, *args, **kwargs)
+  response_cls.send_modal = _send_modal
 
   interaction_cls = discord.Interaction
   original_edit_original = interaction_cls.edit_original_response
