@@ -33,7 +33,7 @@ from PIL import Image, ImageDraw, ImageOps
 from museum import ui_assets as _ui
 from museum import stitch_renderers as _stitch_renderers
 from museum.ui_assets import render_panel_image
-from museum.i18n import LANGUAGES, language_text, normalize_language, localize_embed, localize_view, ui_text
+from museum.i18n import LANGUAGES, language_text, normalize_language, localize_embed, localize_view, ui_text, translate_catalog_description
 
 
 def _saved_locale(cog, user_id):
@@ -1329,6 +1329,10 @@ class PullBannerView(discord.ui.View):
 
     lore = str(item.get("lore") or item.get("subtitle") or
                "No additional description available.").strip()
+    # Translate the curated character/weapon prose itself, not just its labels.
+    # The translator caches successful results and safely falls back to English
+    # when the external translation service cannot be reached.
+    lore = translate_catalog_description(getattr(self, "language", "en"), lore)
     max_width = width - 128
     body_font = font(30, sample=lore)
     lines: list[str] = []
