@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source_language": "en",
   "target_language": "zh-CN",
-  "description_count": 423,
+  "description_count": 440,
   "complete": false,
   "progress_note": "Translated directly from English source descriptions; translation is in progress.",
   "translations": {
@@ -428,6 +428,23 @@
     "Increases Energy Regen by 12.8%. When Resonance Skill is released, increases ATK by 6%, stacking up to 2 times for 10s.": "能量回复效率提高12.8%。施放共鸣技能时，攻击力提高6%，最多叠加2层，持续10秒。",
     "When Resonance Skill is released, increases Basic Attack DMG and Heavy Attack DMG by 20% for 10s (1/s, stacks up to 1).": "施放共鸣技能时，普攻伤害与重击伤害提高20%，持续10秒（每秒最多触发1次，最多叠加1层）。",
     "A pumpkin-carved candleholder once dismissed as a poor horror prop, then embraced as a popular party and home decoration.": "这款南瓜雕刻烛台曾被嫌弃为拙劣的恐怖道具，后来却成为派对与家居装饰中的热门选择。",
-    "\"Moles, moles,\"\n\"Leaving our holes,\"\n\"Smart moles fear naught foes,\"\n\"Moles, moles,\"\n\"Bite your toes!\"": "「鼹鼠呀，鼹鼠呀，\n离开洞穴出发啦，\n聪明鼹鼠不怕敌，\n鼹鼠呀，鼹鼠呀，\n咬住你的脚趾头！」"
+    "\"Moles, moles,\"\n\"Leaving our holes,\"\n\"Smart moles fear naught foes,\"\n\"Moles, moles,\"\n\"Bite your toes!\"": "「鼹鼠呀，鼹鼠呀，\n离开洞穴出发啦，\n聪明鼹鼠不怕敌，\n鼹鼠呀，鼹鼠呀，\n咬住你的脚趾头！」",
+    "A palm-sized masterpiece of interlocking mechanisms, its many forms unfolding like blossoms around a finely crafted core.": "这件掌心大小的杰作由精巧的联动机关构成，多重形态围绕精制核心层层展开，宛如绽放的花朵。",
+    "Wreathed in mist and cloud, this jade blade blends still water with the sky and carries a vow to cleanse a tarnished age.": "这柄玉刃云雾缭绕，将静水与苍穹融为一体，承载着涤荡污浊时代的誓言。",
+    "A symbolic masterpiece of Hongshan Swordmancers, forged with modern metalworking technology and ancient Yanese swordcraft.": "这件象征性的杰作出自红杉剑术师之手，融合现代金属加工技术与古老的炎式剑术锻造而成。",
+    "Forged of flowing wind and sheathed in an azure sky, this blade's stillness reflects the wielder's resolve, vow, and ideal.": "此刃仿佛由流风铸成、以碧空为鞘；它的沉静映照着持有者的决心、誓言与理想。",
+    "Increases ATK by 12%. Every time Intro Skill or Resonance Liberation is cast, Resonance Skill DMG Bonus increases by 48% for 5s.": "攻击力提高12%。每次施放变奏技能或共鸣解放时，共鸣技能伤害加成提高48%，持续5秒。",
+    "Casting the Resonance Skill grants 6 Resonance Energy and increases ATK by 10% for 16s. This effect can be triggered once every 20s.": "施放共鸣技能时，回复6点共鸣能量，并使攻击力提高10%，持续16秒。该效果每20秒最多触发一次。",
+    "A weapon of quiet menace: its wielder remains unnervingly calm as the shackles close, despite the violence and bloodshed behind them.": "一件暗藏威胁的武器：即使身后充斥暴力与血腥，枷锁逐渐收紧时，持有者依然冷静得令人不安。",
+    "Dealing DMG to enemies with Negative Statuses increases the wielder's ATK by 4% for 10s. Can trigger 1 time per second, up to 4 stacks.": "对处于负面状态的敌人造成伤害时，持有者攻击力提高4%，持续10秒。每秒最多触发一次，最多叠加4层。",
+    "When HP drops below 40%, increases Heavy Attack DMG by 18% and restores HP by 5% when dealing Heavy Attack DMG. Triggers once every 8s.": "生命值低于40%时，重击伤害提高18%；造成重击伤害时回复5%生命值。该效果每8秒最多触发一次。",
+    "A RAYTHEAN Industries standard-issue lance, engineered with weight reduction, adjustable balance, and custom tassels for precise handling.": "雷瑟安工业制式长枪，采用轻量化设计与可调节配重，并配有定制流苏，以实现精准操控。",
+    "A canopy that sheltered life and sealed the Evil Miasma, leaving the Blight Rain silent while the darkness remains trapped on its surface.": "曾庇护生命并封存恶瘴的穹顶，使灾厄之雨归于沉寂，而黑暗仍被禁锢在其表面。",
+    "Increases ATK by 12%. After a Resonator in the team casts a Tune Break skill, it grants 20% All-Attribute DMG Bonus to the wielder for 14s.": "攻击力提高12%。队伍中的共鸣者施放调谐破坏技能后，持有者获得20%全属性伤害加成，持续14秒。",
+    "A painter's scroll brought to life: dawn becomes paper, morning dew becomes ink, and a divine bird's cry heralds the sun beyond the clouds.": "一幅化为现实的画卷：黎明化作纸张，晨露化作墨水，神鸟的啼鸣宣告太阳自云海之外升起。",
+    "From darkness she draws power to hunt and strike down evil; from the light she carries vows for the dead, the living, and her true targets.": "她从黑暗中汲取力量，追猎并击溃邪恶；她从光明中承载誓言，献给逝者、生者，以及真正的目标。",
+    "A specially modified W-Engine that became an Inter-Knot favorite; its designer traded some functionality for a look people could not resist.": "一款经过特别改装、深受绳网上用户喜爱的音擎；设计师牺牲了部分功能性，换来了令人无法抗拒的外观。",
+    "Dealing DMG to enemies with Spectro Frazzle increases the wielder's Spectro DMG by 6%, gaining 1 stack per second for 6s, stacking up to 4 times.": "对处于光噪效应的敌人造成伤害时，持有者的衍射伤害提高6%，每秒获得1层，持续6秒，最多叠加4层。",
+    "An Endfield Industries polearm with a customized powertrain and specifications built to deliver high output in the harshest operational conditions.": "一柄由终末地工业制造的长柄武器，配备定制动力系统与专门规格，即使在最严苛的作业环境下也能保持高效输出。"
   }
 }
