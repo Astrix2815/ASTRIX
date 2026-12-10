@@ -32,7 +32,10 @@ from museum.config import (
 )
 from museum.storage import SaveStorage
 from museum.i18n import LANGUAGES, normalize_language, language_text, ui_text, localize_embed, localize_view, localize_modal
-from museum.accessibility import AccessibleTextPager, AccessibleOverviewView, build_accessible_overview_embed
+from museum.accessibility import (
+    AccessibleTextPager, AccessibleOverviewView,
+    build_accessible_overview_embed, build_accessible_overview_content,
+)
 from museum.automation import build_best_armament_loadout
 from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments
 from museum.resonance import (
@@ -924,7 +927,14 @@ class MuseumGame(commands.Cog):
     except Exception:
       language = "en"
 
-    if isinstance(content, str):
+    view = kwargs.get("view")
+    if isinstance(view, AccessibleTextPager):
+      # Render only after resolving the invoking player's locale. This keeps
+      # every page and follow-up interaction in the same language.
+      view.language = language
+      view._sync_buttons()
+      content = view.build_content()
+    elif isinstance(content, str):
       content = ui_text(language, content)
     embed = kwargs.get("embed")
     if embed is not None:
@@ -932,7 +942,6 @@ class MuseumGame(commands.Cog):
     embeds = kwargs.get("embeds")
     if isinstance(embeds, (list, tuple)):
       kwargs["embeds"] = [localize_embed(item, language) for item in embeds]
-    view = kwargs.get("view")
     if view is not None:
       localize_view(view, language)
 
@@ -2146,13 +2155,14 @@ class MuseumGame(commands.Cog):
 
     viewer_player = self._get_player(str(ctx.author.id), data)
     if viewer_player.get("accessible_mode"):
-      return await self._send_localized(ctx, embed=build_accessible_overview_embed(
+      return await self._send_localized(ctx, content=build_accessible_overview_content(
           display_name=target.display_name,
           player=player,
           total_entries=len(self.artifact_pool),
           shard_key=self._shard_key(),
           shard_name=SHARD_CURRENCY.get("name", "Astral Shards"),
           daily_quests=DAILY_QUESTS,
+          language=viewer_player.get("language", "en"),
       ))
 
     embed = discord.Embed(
@@ -2270,7 +2280,7 @@ class MuseumGame(commands.Cog):
           per_page=8,
           empty_message="No catalogue entries are available.",
       )
-      message = await self._send_localized(ctx, embed=text_view.build_embed(), view=text_view)
+      message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
       text_view.message = message
       return message
 
@@ -2379,7 +2389,7 @@ class MuseumGame(commands.Cog):
           per_page=8,
           empty_message="No daily quests are configured.",
       )
-      message = await self._send_localized(ctx, embed=text_view.build_embed(), view=text_view)
+      message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
       text_view.message = message
       return message
 
@@ -3013,7 +3023,7 @@ class MuseumGame(commands.Cog):
   @commands.hybrid_command(
       name="accessibility",
       aliases=["a11y"],
-      description="Enable or disable text-first accessible screens",
+      description="Configure screen-reader-friendly text-first Museum screens",
   )
   async def accessibility_cmd(self, ctx: commands.Context, mode: str = ""):
     async with self._user_lock(ctx.author.id):
@@ -3037,7 +3047,7 @@ class MuseumGame(commands.Cog):
           self, ctx.author.id, ctx.author.display_name, player,
           len(self.artifact_pool),
       )
-      message = await self._send_localized(ctx, embed=overview.build_embed(), view=overview)
+      message = await self._send_localized(ctx, content=overview.build_content(), view=overview)
       overview.message = message
       return message
 
@@ -3055,7 +3065,7 @@ class MuseumGame(commands.Cog):
           self, ctx.author.id, ctx.author.display_name, player,
           len(self.artifact_pool),
       )
-      message = await self._send_localized(ctx, embed=overview.build_embed(), view=overview)
+      message = await self._send_localized(ctx, content=overview.build_content(), view=overview)
       overview.message = message
       return message
     view = MuseumHubView(self, ctx.author.id, ctx.author.display_name)
@@ -3417,6 +3427,31 @@ class MuseumGame(commands.Cog):
         player["displayed"] = eligible_completed[:max_slots]
         await self._save_data(data)
 
+      if player.get("accessible_mode"):
+        displayed_lines = []
+        for name in player.get("displayed", []):
+          info = self.artifact_pool.get(name) or {}
+          displayed_lines.append(
+              f"{name} — Game: {info.get('game', 'Unknown')} — "
+              f"Rarity: {info.get('rarity', 'Unrated')} — "
+              f"Section: {info.get('section', 'Entry')}"
+          )
+        text_view = AccessibleTextPager(
+            requester_id=ctx.author.id,
+            title=f"ASTRIX — {ctx.author.display_name}'s Museum",
+            description=(
+                f"Museum Level: {int(player.get('museum_lv', 1) or 1)}. "
+                f"Display slots: {len(displayed_lines)} of {int(player.get('museum_lv', 1) or 1) + 2}. "
+                f"Restored entries: {len(player.get('completed', []))}."
+            ),
+            entries=displayed_lines,
+            per_page=8,
+            empty_message="No restored entries are currently displayed in your Museum.",
+        )
+        message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
+        text_view.message = message
+        return message
+
       view = MuseumView(
           self, ctx.author.id, player, display_name=ctx.author.display_name
       )
@@ -3478,7 +3513,7 @@ class MuseumGame(commands.Cog):
           per_page=8,
           empty_message="No matching entries. Try a shorter name, game or category.",
       )
-      message = await self._send_localized(ctx, embed=text_view.build_embed(), view=text_view)
+      message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
       text_view.message = message
       return message
     view = MuseumIndexView(self, ctx.author.id)
@@ -3506,6 +3541,31 @@ class MuseumGame(commands.Cog):
             player["fragments"].items(), key=lambda x: x[1], reverse=True
         )[:15]
     ]
+    if player.get("accessible_mode"):
+      fragment_lines = [
+          f"{name} — Fragments: {max(0, int(count or 0))}/3 — Status: In progress"
+          for name, count in sorted(
+              (player.get("fragments") or {}).items(),
+              key=lambda item: int(item[1] or 0),
+              reverse=True,
+          )
+      ]
+      text_view = AccessibleTextPager(
+          requester_id=ctx.author.id,
+          title="ASTRIX — Restoration Progress",
+          description=(
+              f"Restored entries: {done} of {total} ({pct:.1f}%). "
+              f"Entries in progress: {len(fragment_lines)}. "
+              "Each listed entry still needs fragments to complete restoration."
+          ),
+          entries=fragment_lines,
+          per_page=8,
+          empty_message="No entries are currently in progress.",
+      )
+      message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
+      text_view.message = message
+      return message
+
     embed = discord.Embed(
         title="📊 Multiverse Restoration Progress",
         description=(
@@ -3558,7 +3618,7 @@ class MuseumGame(commands.Cog):
           per_page=8,
           empty_message="Your inventory is empty. Geodes and restored entries will appear here when owned.",
       )
-      message = await self._send_localized(ctx, embed=text_view.build_embed(), view=text_view)
+      message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
       text_view.message = message
       return message
     message = await self._send_localized(ctx, embed=view.build_embed(), view=view)
@@ -3628,7 +3688,7 @@ class MuseumGame(commands.Cog):
           per_page=8,
           empty_message="The pull completed, but no individual entries were returned.",
       )
-      message = await self._send_localized(ctx, embed=text_view.build_embed(), view=text_view)
+      message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
       text_view.message = message
       return message
 
@@ -4149,6 +4209,36 @@ class MuseumGame(commands.Cog):
       player = self._get_player(str(ctx.author.id), data)
       logs = self._auto_equip_best_armaments(player, team_only=True)
       await self._save_data(data)
+    if player.get("accessible_mode"):
+      team = player.get("team") if isinstance(player.get("team"), list) else []
+      equipped = player.get("equipped_armaments") if isinstance(player.get("equipped_armaments"), dict) else {}
+      team_lines = []
+      for slot, character in enumerate(team[:4], 1):
+        if not character:
+          team_lines.append(f"Slot {slot} — Empty")
+          continue
+        armament = equipped.get(character)
+        team_lines.append(
+            f"Slot {slot} — Character: {character} — "
+            f"Armament: {armament or 'None equipped'}"
+        )
+      text_view = AccessibleTextPager(
+          requester_id=ctx.author.id,
+          title=f"ASTRIX — {ctx.author.display_name}'s Team",
+          description=(
+              f"Active team slots: {sum(bool(name) for name in team[:4])} of 4. "
+              f"Equipped armaments: {len(equipped)}. "
+              "Character names and equipment are written explicitly."
+          ),
+          entries=team_lines,
+          per_page=4,
+          empty_message="No characters are assigned to your team.",
+      )
+      message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
+      text_view.message = message
+      if logs:
+        await self._send_localized(ctx, "\n".join(logs), delete_after=20)
+      return message
     view = TeamView(self, ctx.author.id, player, display_name=ctx.author.display_name)
     embed, files = await view.build_payload_async(player=player)
     view.message = await self._send_localized(ctx, embed=embed, files=files, view=view)
@@ -4193,6 +4283,30 @@ class MuseumGame(commands.Cog):
           )
       )
       lines.append(f"**{character}** → {armament}{score} · {status}")
+    if player.get("accessible_mode"):
+      resonance_text = (
+          f"Astral Resonance: {int(player.get('resonance_exp') or 0)} EXP. "
+          f"Special Bonds claimed: {len(player.get('resonance_bonds') or [])}."
+      )
+      text_view = AccessibleTextPager(
+          requester_id=ctx.author.id,
+          title="ASTRIX — Armament Loadout",
+          description=(
+              resonance_text
+              + " Signature Bonds grant collection Resonance EXP once; "
+              "they do not force combat loadouts."
+          ),
+          entries=[
+              line.replace("**", "").replace("✦", "").replace("◈", "").strip()
+              for line in lines
+          ],
+          per_page=6,
+          empty_message="No armaments are currently equipped.",
+      )
+      message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
+      text_view.message = message
+      return message
+
     embed = discord.Embed(
         title="⚔️ Your Armament Loadout",
         description="\n".join(lines),
