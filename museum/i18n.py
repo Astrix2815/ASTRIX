@@ -131,6 +131,19 @@ PHRASES = {
 "Your identity, active team and multiverse progress.":"プロフィール、現在のチーム、マルチバースの進行状況。"
 },
 "zh-CN": {
+"ASTRIX • One menu for your entire Multiverse journey":"ASTRIX • 一个菜单，畅游整个多元宇宙",
+"restored":"已修复",
+"Could not open that ASTRIX screen. Run a menu again and choose another section.":"无法打开该 ASTRIX 界面。请重新打开菜单并选择其他栏目。",
+"Only the curator who opened this menu can use its navigation.":"只有打开此菜单的馆长才能使用导航功能。",
+"Only the curator who opened this menu can change their language.":"只有打开此菜单的馆长才能更改语言。",
+"Choose a destination from the menu below to open its interactive panel.":"从下方菜单选择一个目的地，打开对应的互动面板。",
+"Welcome back,":"欢迎回来，",
+"Unassigned":"未分配",
+"Character":"角色",
+"Weapon":"武器",
+"Page":"页码",
+"Your identity, active team and multiverse progress.":"你的身份、当前队伍与多元宇宙进度。",
+
 "Curator Profile":"馆长档案","Multiverse Index":"多元宇宙图鉴","My Collection":"我的收藏","Summon":"召唤",
 "Museum":"博物馆","Astral Shop":"星界商店","Team Builder":"队伍编成","Achievements":"成就",
 "Your collection, stats and showcase":"你的收藏、数据与展示","Browse characters, armaments and relics":"浏览角色、武装与遗物",
