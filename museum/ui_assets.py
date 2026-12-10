@@ -119,6 +119,32 @@ def load_font(size: int, bold: bool = False, mono: bool = False):
         return ImageFont.load_default()
 
 
+def _display_font_for_text(value: str, size: int, bold: bool = False, mono: bool = False):
+    text = str(value or "")
+    if any(0x0900 <= ord(char) <= 0x097F for char in text):
+        candidates = (
+            "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf" if bold else
+            "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf",
+            "/usr/share/fonts/opentype/noto/NotoSansDevanagari-Bold.ttf" if bold else
+            "/usr/share/fonts/opentype/noto/NotoSansDevanagari-Regular.ttf",
+        )
+    elif any(ord(char) > 127 for char in text):
+        candidates = (
+            "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc" if bold else
+            "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+            "/usr/share/fonts/truetype/noto/NotoSansCJK-Bold.ttc" if bold else
+            "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
+        )
+    else:
+        return load_font(size, bold, mono)
+    for path in candidates:
+        if os.path.isfile(path):
+            try:
+                return ImageFont.truetype(path, size)
+            except Exception:
+                continue
+    return load_font(size, bold, mono)
+
 def _lerp(a, b, t: float):
     return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
 
@@ -130,8 +156,10 @@ def _gradient_color(stops, t: float):
     return _lerp(stops[idx], stops[idx + 1], seg - idx)
 
 
-def _build_background(key: str, theme: tuple) -> Image.Image:
+def _build_background(key: str, theme: tuple, language: str = "en") -> Image.Image:
+    from museum.i18n import ui_text
     accent, stops, eyebrow, subtitle = theme
+    eyebrow, subtitle = ui_text(language, eyebrow), ui_text(language, subtitle)
     width, height = _SIZE
     image = Image.new("RGBA", _SIZE, (*SURFACE, 255))
 
@@ -171,8 +199,8 @@ def _build_background(key: str, theme: tuple) -> Image.Image:
     draw.ellipse((1085, 210, 1105, 230), fill=(*accent, 230))
 
     # Eyebrow, title and rarity legend.
-    draw.text((92, 74), f"ASTRIX // {eyebrow}", font=load_font(19, True, True), fill=(*accent, 255))
-    draw.text((90, 112), subtitle, font=load_font(40, True), fill=(*ON_SURFACE, 255))
+    draw.text((92, 74), f"ASTRIX // {eyebrow}", font=_display_font_for_text(f"ASTRIX // {eyebrow}", 19, True, True), fill=(*accent, 255))
+    draw.text((90, 112), subtitle, font=_display_font_for_text(subtitle, 40, True), fill=(*ON_SURFACE, 255))
     legend_x = 94
     for label, color in (
         ("MYTHIC", RARITY_MYTHIC),
@@ -181,12 +209,14 @@ def _build_background(key: str, theme: tuple) -> Image.Image:
         ("RARE", RARITY_RARE),
     ):
         draw.ellipse((legend_x, 184, legend_x + 10, 194), fill=(*color, 255))
-        draw.text((legend_x + 16, 179), label, font=load_font(14, False, True), fill=(*ON_MUTED, 255))
-        legend_x += 16 + int(draw.textlength(label, font=load_font(14, False, True))) + 24
+        label = ui_text(language, label)
+        legend_font = _display_font_for_text(label, 14, False, True)
+        draw.text((legend_x + 16, 179), label, font=legend_font, fill=(*ON_MUTED, 255))
+        legend_x += 16 + int(draw.textlength(label, font=legend_font)) + 24
     return image.convert("RGB")
 
 
-_BASE_CACHE: dict[str, Image.Image] = {}
+_BASE_CACHE: dict[tuple[str, str], Image.Image] = {}
 
 
 def ensure_ui_assets() -> dict[str, str]:
@@ -198,24 +228,30 @@ def ensure_ui_assets() -> dict[str, str]:
         paths[key] = path
         if not os.path.isfile(path):
             image = _build_background(key, theme)
-            _BASE_CACHE[key] = image
+            _BASE_CACHE[(key, "en")] = image
             tmp = f"{path}.tmp"
             image.save(tmp, format="PNG")
             os.replace(tmp, path)
     return paths
 
 
-def _get_base(key: str) -> Image.Image:
-    """Return the panel background, built once per process and then reused."""
-    cached = _BASE_CACHE.get(key)
+def _get_base(key: str, language: str = "en") -> Image.Image:
+    """Return a cached panel background for the requested language."""
+    from museum.i18n import normalize_language
+    language = normalize_language(language)
+    cache_key = (key, language)
+    cached = _BASE_CACHE.get(cache_key)
     if cached is None:
-        paths = ensure_ui_assets()
-        try:
-            with Image.open(paths[key]) as src:
-                cached = src.convert("RGB")
-        except Exception:
-            cached = _build_background(key, _THEMES[key])
-        _BASE_CACHE[key] = cached
+        if language == "en":
+            paths = ensure_ui_assets()
+            try:
+                with Image.open(paths[key]) as src:
+                    cached = src.convert("RGB")
+            except Exception:
+                cached = _build_background(key, _THEMES[key], language)
+        else:
+            cached = _build_background(key, _THEMES[key], language)
+        _BASE_CACHE[cache_key] = cached
     return cached.copy()
 
 
@@ -225,9 +261,14 @@ def render_panel_image(
     subtitle: str = "",
     metrics: tuple[str, ...] | list[str] = (),
     width: int = 960,
+    language: str = "en",
 ) -> Image.Image:
+    from museum.i18n import normalize_language, ui_text
+    language = normalize_language(language)
+    headline, subtitle = ui_text(language, headline), ui_text(language, subtitle)
+    metrics = [ui_text(language, str(value)) for value in metrics]
     key = kind if kind in _THEMES else "index"
-    image = _get_base(key)
+    image = _get_base(key, language)
     draw = ImageDraw.Draw(image, "RGBA")
     accent = _THEMES[key][0]
 
@@ -235,16 +276,16 @@ def render_panel_image(
     if headline:
         draw.rounded_rectangle((84, 226, 1116, 292), radius=14, fill=(*SURFACE_CARD, 240), outline=(*OUTLINE, 255), width=1)
         draw.rounded_rectangle((84, 238, 89, 280), radius=2, fill=(*accent, 255))
-        draw.text((108, 244), str(headline)[:66], font=load_font(30, True), fill=(*ON_SURFACE, 255))
+        draw.text((108, 244), str(headline)[:66], font=_display_font_for_text(str(headline)[:66], 30, True), fill=(*ON_SURFACE, 255))
     if subtitle:
-        draw.text((96, 304), str(subtitle)[:104], font=load_font(19), fill=(*ON_MUTED, 255))
+        draw.text((96, 304), str(subtitle)[:104], font=_display_font_for_text(str(subtitle)[:104], 19), fill=(*ON_MUTED, 255))
 
     labels = [str(value)[:30] for value in metrics[:4] if value]
     if labels:
         gap = 12
         left, right = 94, 1106
         chip_w = (right - left - gap * (len(labels) - 1)) // len(labels)
-        font = load_font(17, True, True)
+        font = _display_font_for_text(" ".join(labels), 17, True, True)
         for index, label in enumerate(labels):
             x = left + index * (chip_w + gap)
             draw.rounded_rectangle((x, 350, x + chip_w, 394), radius=12, fill=(*SURFACE_CARD, 255), outline=(*OUTLINE, 255), width=1)
