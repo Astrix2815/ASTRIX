@@ -66,6 +66,7 @@ class SaveStorage:
     p.setdefault("team", [])  # Danh sách slug/tên nhân vật tối đa 4 slot
     p.setdefault("achievements", [])
     p.setdefault("equipped_title", None)
+    p.setdefault("language", "en")
 
     stats = dict(p.get("stats") or {})
     stats.setdefault("expeditions_claimed", 0)
