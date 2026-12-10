@@ -545,7 +545,7 @@ for _slug_key, _profile in ASTRAL_CHARACTER_PROFILES.items():
     _directory_key = f"{_game}:{_canonical_slug}"
     _profile["slug"] = _canonical_slug
     _profile["status"] = "astrix_curated"
-    _profile["signature_mode"] = "curated"
+    _profile.setdefault("signature_mode", "curated")
     _profile["sources"] = {
         "HSR": "https://www.prydwen.gg/star-rail/characters",
         "GI": "https://keqingmains.com/",
