@@ -2265,7 +2265,7 @@ PHRASES = {
 "Overview":"概要",
 "Inventory":"所持品",
 "Loading...":"読み込み中...",
-"Your identity, active team and multiverse progress.":"プロフィール、現在のチーム、マルチバースの進行状況。"
+"Your identity, active team and multiverse progress.":"プロフィール、現在のチーム、マルチバースの進行状況。",
 
     "✦ ASTRIX • MULTIVERSE CONTROL CENTER": "✦ ASTRIX • マルチバース・コントロールセンター",
     "Coins": "コイン",
