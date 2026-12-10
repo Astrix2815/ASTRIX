@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source_language": "en",
   "target_language": "ko",
-  "description_count": 200,
+  "description_count": 205,
   "translations": {
     "A wandering swordswoman who cuts through the silence between worlds, carrying memories that refuse to fade.": "세계 사이의 침묵을 가르며, 결코 사라지지 않을 기억을 품고 떠도는 검객.",
     "An elegant Chrysos Heir whose golden threads bind duty, beauty, and the fate of Amphoreus.": "황금빛 실로 사명과 아름다움, 암포레우스의 운명을 엮어 내는 우아한 황금의 후예.",
@@ -203,6 +203,11 @@
     "Chixia is an energetic Jinzhou Patroller who approaches every mission with enthusiasm and a strong desire to protect her home.": "치샤는 모든 임무에 열정적으로 임하며 고향을 지키려는 의지가 강한 진주의 활기찬 순찰관이다.",
     "Danjin is a wandering sword-wielding Resonator whose pursuit of justice is driven by intense conviction.": "단근은 강한 신념을 바탕으로 정의를 추구하는 방랑 검술 공명자다.",
     "Encore is a cheerful Black Shores member who travels with her Woolies, blending imagination with powerful Resonance.": "앙코는 울리들과 함께 여행하며 풍부한 상상력과 강력한 공명 능력을 발휘하는 검은 해안의 명랑한 일원이다.",
-    "Iuno is a mysterious figure associated with Rinascita's unfolding events, connecting personal conviction with regional fate.": "이우노는 개인의 신념과 지역의 운명을 이어 주는, 리나시타에서 펼쳐지는 사건과 관련된 수수께끼의 인물이다."
+    "Iuno is a mysterious figure associated with Rinascita's unfolding events, connecting personal conviction with regional fate.": "이우노는 개인의 신념과 지역의 운명을 이어 주는, 리나시타에서 펼쳐지는 사건과 관련된 수수께끼의 인물이다.",
+    "Jinhsi is the Magistrate of Jinzhou, chosen by Sentinel Jué and entrusted with guiding the city through the Lament.": "금희는 감시자 각의 선택을 받아 비명을 헤쳐 나가도록 진주를 이끄는 영윤이다.",
+    "Jiyan is the steadfast General of the Midnight Rangers, leading Jinzhou's defense with strategic skill and personal resolve.": "기염은 뛰어난 전략과 굳은 결의로 진주의 방위를 이끄는 굳건한 야귀군 장군이다.",
+    "Lumi is a courier for Lollo Logistics, known for her upbeat attitude and determination to complete every delivery.": "루미는 밝은 태도와 모든 배송을 완수하려는 의지로 알려진 로로 물류의 배달원이다.",
+    "Lupa is a fierce gladiator from Septimont whose competitive spirit and loyalty drive her through the city's trials.": "루파는 승부욕과 충성심으로 도시의 시련을 헤쳐 나가는 셉티몬트 출신의 용맹한 검투사다.",
+    "Lynae is a Resonator whose journey belongs to the latest chapters of Solaris-3 and its expanding cast.": "리네는 솔라리스-3의 최신 이야기와 확장되는 등장인물들의 서사에 속한 공명자다."
   }
 }
