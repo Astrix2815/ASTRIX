@@ -1553,11 +1553,11 @@
     },
     "astral_shards": 9999127,
     "daily_quests": {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
       "progress": {
-        "claim_expedition": 1,
-        "dig_or_geode": 1,
-        "astral_pulls": 150
+        "claim_expedition": 0,
+        "dig_or_geode": 0,
+        "astral_pulls": 0
       },
       "claimed": []
     },
@@ -1569,7 +1569,8 @@
     },
     "_dig_rest_until": "2026-12-09T16:46:07.290160",
     "resonance_exp": 0,
-    "resonance_bonds": []
+    "resonance_bonds": [],
+    "accessible_mode": true
   },
   "1363471714691977227": {
     "coins": 1500,
