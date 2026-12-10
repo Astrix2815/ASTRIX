@@ -377,6 +377,32 @@ class _NullAsyncLock:
     return False
 
 
+async def _read_profile_avatar(member) -> bytes | None:
+  """Load the member's server avatar first, then global/default avatar safely."""
+  assets = []
+  for attr in ("guild_avatar", "display_avatar", "avatar", "default_avatar"):
+    asset = getattr(member, attr, None)
+    if asset is None:
+      continue
+    url = str(getattr(asset, "url", "") or "")
+    if url and all(url != existing[0] for existing in assets):
+      assets.append((url, asset))
+  for url, asset in assets:
+    try:
+      payload = await asyncio.wait_for(asset.read(), timeout=9.0)
+      if payload:
+        return payload
+    except Exception:
+      pass
+    try:
+      payload = await asyncio.to_thread(_fetch_remote_bytes, url)
+      if payload:
+        return payload
+    except Exception:
+      pass
+  return None
+
+
 def _fetch_remote_bytes(url: str) -> bytes | None:
   if not url or not url.startswith(("http://", "https://")):
     return None
@@ -389,7 +415,7 @@ def _fetch_remote_bytes(url: str) -> bytes | None:
     _REMOTE_IMG_FAIL_CACHE.pop(url, None)
   try:
     req = Request(url, headers={"User-Agent": "ASTRIX-Bot/1.0"})
-    with urlopen(req, timeout=1.8) as resp:
+    with urlopen(req, timeout=8.0) as resp:
       if resp.status == 200:
         content_length = resp.headers.get("Content-Length")
         if content_length and int(content_length) > 6 * 1024 * 1024:
@@ -5177,9 +5203,7 @@ class MuseumHubView(discord.ui.View):
                 "local_image": info.get("local_image"),
                 "image_url": info.get("image_url"),
             })
-          avatar_bytes = await asyncio.to_thread(
-              _fetch_remote_bytes, str(interaction.user.display_avatar.url)
-          )
+          avatar_bytes = await _read_profile_avatar(interaction.user)
           target_view = CuratorProfileView(
               self.cog, self.uid, interaction.user, embed, entries, player,
               avatar_bytes=avatar_bytes,
