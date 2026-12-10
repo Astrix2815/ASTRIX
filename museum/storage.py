@@ -305,6 +305,24 @@ class SaveStorage:
     return False
 
 
+  def _read_local_disk_only(self) -> dict:
+    """Read the mounted local save without making a GitHub request."""
+    unreadable = []
+    for path in (self.save_file, self.backup_file):
+      if not os.path.exists(path) or os.path.getsize(path) <= 0:
+        continue
+      try:
+        with open(path, "r", encoding="utf-8") as f:
+          data = json.load(f)
+        if isinstance(data, dict) and data:
+          return self._normalize_loaded_dict(data)
+      except Exception as e:
+        print(f"[GitHub Initial Backup] Local save read warning ({path}): {e}")
+        unreadable.append(path)
+    if unreadable:
+      raise SaveCorruptError("Cannot create backup because local save data is unreadable: " + ", ".join(unreadable))
+    return {}
+
   async def seed_github_backup_from_local(self) -> bool:
     """Create the first remote backup from the persistent local save, but only
     after GitHub confirmed that the private repository has no save file.
@@ -317,12 +335,16 @@ class SaveStorage:
     ):
       return False
     try:
-      local_data = await asyncio.to_thread(self._read_disk)
+      local_data = await asyncio.to_thread(self._read_local_disk_only)
       if not isinstance(local_data, dict) or not local_data:
+        print(f"[ASTRIX] Initial GitHub backup skipped: no player records found at {self.save_file}.")
         return False
+      print(f"[ASTRIX] Preparing initial private backup: {len(local_data)} player records from {self.save_file}.")
       normalized = self._normalize_loaded_dict(local_data)
       serialized = json.dumps(normalized, ensure_ascii=False, indent=2)
-      return await self._push_once(serialized)
+      pushed = await self._push_once(serialized)
+      print(f"[ASTRIX] Initial private GitHub backup result: {pushed}.")
+      return pushed
     except Exception as e:
       print(f"[GitHub Initial Backup Warning]: {e}")
       return False
