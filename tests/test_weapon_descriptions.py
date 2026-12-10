@@ -62,6 +62,16 @@ class WeaponDescriptionCatalogTests(unittest.TestCase):
     self.assertEqual(title, "A Secret Vow")
     self.assertEqual(owners, [])
 
+    title, owners = _parse_weapon_asset_stem(
+        "Pearl - Colours for Tomorrow · Honkai Star Rail", "HSR"
+    )
+    self.assertEqual(title, "Colors for Tomorrow")
+    self.assertEqual(owners, ["Pearl"])
+    self.assertNotEqual(
+        get_weapon_desc(title, [], "HSR"),
+        "A verified in-game description is not available for this item yet.",
+    )
+
   def test_missing_description_is_not_replaced_with_generic_lore(self):
     self.assertEqual(
         get_weapon_desc("Unverified Test Item", [], "AE"),
