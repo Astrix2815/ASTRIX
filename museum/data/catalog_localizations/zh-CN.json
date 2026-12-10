@@ -4,7 +4,7 @@
   "target_language": "zh-CN",
   "description_count": 898,
   "complete": false,
-  "progress_note": "已完成非 AE 游戏目录描述的简体中文本地化；HSR、ZZZ、WUWA 武器描述已逐项核对，无缺失。按要求暂不处理 Arknights: Endfield（AE）。",
+  "progress_note": "已完成非 AE 游戏武器描述的简体中文本地化，并新增 68 条角色档案简介翻译；Arknights: Endfield（AE）按要求暂不处理。",
   "translations": {
     "A wandering swordswoman who cuts through the silence between worlds, carrying memories that refuse to fade.": "一位游走四方的女剑士，斩破世界之间的寂静，背负着永不褪色的记忆。",
     "An elegant Chrysos Heir whose golden threads bind duty, beauty, and the fate of Amphoreus.": "一位优雅的黄金裔，金色丝线将职责、美与翁法罗斯的命运紧紧相连。",
