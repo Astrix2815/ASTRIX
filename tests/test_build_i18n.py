@@ -26,6 +26,25 @@ class BuildLocalizationTests(unittest.TestCase):
             "✦ Đã mở Hướng dẫn Build cho **Acheron**.",
         )
 
+    def test_generated_combat_copy_is_localized(self):
+        self.assertNotEqual(
+            build_text("vi", "Stabilize the team → restore resources → refresh sustain before the next pressure window."),
+            "Stabilize the team → restore resources → refresh sustain before the next pressure window.",
+        )
+        self.assertNotEqual(
+            build_text("ja", "Healing / Support Skill → Core Passive → Ultimate → Basic Attack"),
+            "Healing / Support Skill → Core Passive → Ultimate → Basic Attack",
+        )
+
+    def test_dynamic_equipment_affinity_template_preserves_focus(self):
+        translated = build_text(
+            "vi",
+            "Choose set effects that reinforce team_amp / break while preserving rotation uptime; do not sacrifice the character's core stat priorities.",
+        )
+        self.assertIn("khuếch đại đội hình", translated)
+        self.assertIn("phá vỡ", translated)
+        self.assertNotIn("Choose set effects", translated)
+
     def test_canonical_character_names_are_not_translated(self):
         self.assertEqual(build_text("vi", "Acheron"), "Acheron")
 
