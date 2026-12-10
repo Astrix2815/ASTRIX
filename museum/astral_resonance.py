@@ -1206,7 +1206,7 @@ def rank_compatible_weapons(character: str, candidates: list[str] | None = None)
     ranked = [_score_candidate(profile, item) for item in compatible]
     return sorted(
         ranked,
-        key=lambda item: (item["score"], item["is_signature"], item["is_primary_fit"]),
+        key=lambda item: (item["is_signature"], item["is_primary_fit"], item["score"]),
         reverse=True,
     )
 
