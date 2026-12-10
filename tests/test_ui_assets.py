@@ -9,7 +9,7 @@ class UIAssetTests(unittest.TestCase):
     paths = ensure_ui_assets()
     self.assertEqual(set(paths), {"profile", "index", "museum", "unlock", "team", "shop", "pull"})
     for path in paths.values():
-      self.assertIn("_v9-unicode-names.png", path)
+      self.assertIn("_v10-script-aware-noto-sans.png", path)
       self.assertTrue(os.path.isfile(path))
       self.assertGreater(os.path.getsize(path), 1000)
 
@@ -23,6 +23,14 @@ class UIAssetTests(unittest.TestCase):
     image = render_panel_image("unknown-panel", "TEST", width=600)
     self.assertEqual(image.width, 600)
 
+
+  def test_script_detection_covers_all_supported_non_latin_scripts(self):
+    from museum.ui_assets import _text_script
+    self.assertEqual(_text_script("こんにちは"), "cjk")
+    self.assertEqual(_text_script("你好"), "cjk")
+    self.assertEqual(_text_script("한국어"), "cjk")
+    self.assertEqual(_text_script("हिन्दी"), "devanagari")
+    self.assertEqual(_text_script("Tiếng Việt"), "latin")
 
   def test_default_font_preserves_original_dejavu_typography(self):
     load_font.cache_clear()
