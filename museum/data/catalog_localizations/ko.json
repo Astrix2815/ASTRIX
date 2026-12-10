@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source_language": "en",
   "target_language": "ko",
-  "description_count": 290,
+  "description_count": 310,
   "translations": {
     "A wandering swordswoman who cuts through the silence between worlds, carrying memories that refuse to fade.": "세계 사이의 침묵을 가르며, 결코 사라지지 않을 기억을 품고 떠도는 검객.",
     "An elegant Chrysos Heir whose golden threads bind duty, beauty, and the fate of Amphoreus.": "황금빛 실로 사명과 아름다움, 암포레우스의 운명을 엮어 내는 우아한 황금의 후예.",
@@ -293,6 +293,26 @@
     "Evanescia is a mysterious figure whose path through the evolving cosmos is tied to the newest developments in the Trailblazer's journey.": "에바네시아는 개척자의 여정에서 펼쳐지는 최신 전개와 변화하는 우주의 흐름에 얽힌 수수께끼의 인물이다.",
     "Gilgamesh is the legendary King of Heroes, whose overwhelming arsenal and royal pride define his appearance in the crossover roster.": "길가메시는 압도적인 무구와 왕으로서의 자부심으로 특징지어지는 전설적인 영웅왕이며, 크로스오버 명단에 등장한다.",
     "Jiaoqiu is a Foxian healer and counselor of the Xianzhou Yaoqing, whose culinary remedies conceal a keen mind and subtle schemes.": "초구는 예리한 지성과 은밀한 계략을 요리 처방 뒤에 감춘 선주 요청의 여우족 치유사이자 책사다.",
-    "Welt Yang is a former Anti-Entropy sovereign who travels with the Astral Express, carrying the experience and resolve of another world.": "웰트 양은 다른 세계에서 쌓은 경험과 결의를 간직한 채 은하열차와 함께 여행하는 전 역행의 지도자다."
+    "Welt Yang is a former Anti-Entropy sovereign who travels with the Astral Express, carrying the experience and resolve of another world.": "웰트 양은 다른 세계에서 쌓은 경험과 결의를 간직한 채 은하열차와 함께 여행하는 전 역행의 지도자다.",
+    "Yanqing is the gifted swordmaster lieutenant of the Xianzhou Luofu's Cloud Knights, devoted to perfecting his swordsmanship.": "연경은 검술을 완성하는 데 헌신하는 선주 나부 운기군의 재능 있는 검술 부장이다.",
+    "Aha is the Aeon of Elation, finding cosmic delight in absurdity, unpredictable events, and the punchline no one expects.": "아하는 부조리와 예측할 수 없는 사건, 누구도 예상하지 못한 결말에서 우주적인 즐거움을 찾는 환락의 에이언즈다.",
+    "Denia is a newer Resonator in the expanding Solaris-3 archive; use her in-game profile and story appearance as the source of truth.": "데니아는 확장되는 솔라리스-3 기록에 추가된 신규 공명자다. 자세한 정보는 게임 내 프로필과 스토리 등장을 기준으로 한다.",
+    "Hiyuki is a Resonator from the newer Solaris-3 roster whose role is connected to the latest regional conflicts and alliances.": "히유키는 최신 지역 분쟁과 동맹에 역할이 연결된 솔라리스-3의 신규 공명자다.",
+    "Hsin is an archive character whose official biography should be confirmed against the current Wuthering Waves story before adding specifics.": "신은 기록에 등재된 인물로, 구체적인 설정을 추가하기 전에 최신 『명조: 워더링 웨이브』 스토리에서 공식 프로필을 확인해야 한다.",
+    "Jingran is a figure in the expanding Solaris-3 roster; keep her background grounded in her official profile and story appearances.": "징란은 확장되는 솔라리스-3 인물진에 속한 인물이다. 배경 정보는 공식 프로필과 스토리 등장 내용에 근거해야 한다.",
+    "Lily is an entry in the newer Solaris-3 roster; retain only details confirmed by her in-game profile and story.": "릴리는 솔라리스-3의 신규 인물이다. 게임 내 프로필과 스토리에서 확인된 정보만 사용한다.",
+    "Lucilla is a character in the newer Solaris-3 roster whose background should be grounded in her official story introduction.": "루실라는 솔라리스-3의 신규 인물로, 배경은 공식 스토리 소개에 근거해 설명해야 한다.",
+    "Lucy is a Resonator in the expanded Solaris-3 archive; consult her in-game introduction for confirmed affiliations and background.": "루시는 확장된 솔라리스-3 기록에 포함된 공명자다. 소속과 배경은 게임 내 소개에서 확인해야 한다.",
+    "Luuk Herssen is a figure connected to the newer Solaris-3 narrative, with his role best verified through official story records.": "루크 헤르센은 솔라리스-3의 최신 서사와 관련된 인물로, 역할은 공식 스토리 기록을 통해 확인하는 것이 가장 정확하다.",
+    "Qingxiao is a character recorded in the expanded Solaris-3 archive; avoid assigning unverified affiliations beyond official material.": "칭샤오는 확장된 솔라리스-3 기록에 등재된 인물이다. 공식 자료에서 확인되지 않은 소속은 임의로 부여하지 않는다.",
+    "Rebecca is a newer Resonator whose story details should be taken from her in-game profile and current main-quest appearances.": "레베카는 신규 공명자로, 스토리 정보는 게임 내 프로필과 최신 메인 퀘스트 등장을 기준으로 한다.",
+    "Suisui is a character from the expanding Solaris-3 roster whose confirmed biography is found in her in-game introduction.": "수이수이는 확장되는 솔라리스-3 인물진에 속하며, 확인된 인물 정보는 게임 내 소개에서 찾아볼 수 있다.",
+    "Suoming is a figure in the newer Solaris-3 archive; keep her description tied to verified story details rather than speculation.": "쑤오밍은 솔라리스-3의 신규 기록에 등장하는 인물이다. 추측이 아닌 검증된 스토리 정보에 근거해 설명해야 한다.",
+    "The Shorekeeper is an ancient guardian of the Black Shores, devoted to protecting humanity and preserving its chance at a future.": "쇼어키퍼는 인류를 보호하고 미래의 가능성을 지키는 데 헌신하는 검은 해안의 고대 수호자다.",
+    "Yangyang's Xuanling entry is an alternate archive record; distinguish it from her standard profile and use the associated in-game story for details.": "양양의 현령 항목은 별도의 기록이다. 일반 프로필과 구분하고 관련 게임 내 스토리를 바탕으로 세부 정보를 확인해야 한다.",
+    "Pyrois is an entry in the expanding New Eridu Agent archive; verify the official Agent profile before assigning further personal lore.": "피로이스는 확장되는 뉴에리두 에이전트 기록에 포함된 인물이다. 추가적인 개인 설정을 부여하기 전에 공식 에이전트 프로필을 확인해야 한다.",
+    "Seth Lowell is an earnest officer of the Criminal Investigation Special Response Team, committed to protecting the innocent.": "세스 로웰은 무고한 사람들을 지키는 데 헌신하는 형사 특별 대응팀의 성실한 요원이다.",
+    "Vesper is an entry in the newer New Eridu Agent archive; keep its biography limited to details confirmed by the in-game Agent record.": "베스퍼는 뉴에리두의 신규 에이전트 기록에 포함된 인물이다. 인물 정보는 게임 내 에이전트 기록에서 확인된 내용으로 한정한다.",
+    "Zhao is a newer New Eridu Agent whose role and affiliations should be taken from the current in-game character archive.": "자오는 뉴에리두의 신규 에이전트로, 역할과 소속은 최신 게임 내 캐릭터 기록을 기준으로 한다."
   }
 }
