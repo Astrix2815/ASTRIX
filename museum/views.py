@@ -5303,7 +5303,7 @@ class CuratorProfileView(discord.ui.View):
           (f"{e} {l}" for k, l, e, _d in self.DETAIL_OPTIONS if k == section), label)
       detail_value = next(
           (value for field_name, value in self._format_details()
-           if field_name == detail_label),
+           if field_name == ui_text(self.player.get("language"), detail_label)),
           "No details recorded for this section.",
       )
       embed.add_field(name=label, value=detail_value[:1024], inline=False)
