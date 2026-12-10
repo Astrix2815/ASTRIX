@@ -221,6 +221,18 @@ def _install_interaction_localization():
       _ASTRIX_ACTIVE_LOCALE.reset(token)
   view_cls._scheduled_task = _scheduled_task
 
+  # Modal submissions are a separate Discord callback path from View buttons.
+  modal_cls = discord.ui.Modal
+  original_modal_task = modal_cls._scheduled_task
+  async def _modal_scheduled_task(self, interaction, *args, **kwargs):
+    locale = _astrix_locale_for(interaction.user.id)
+    token = _ASTRIX_ACTIVE_LOCALE.set(locale)
+    try:
+      return await original_modal_task(self, interaction, *args, **kwargs)
+    finally:
+      _ASTRIX_ACTIVE_LOCALE.reset(token)
+  modal_cls._scheduled_task = _modal_scheduled_task
+
   message_cls = discord.Message
   original_message_edit = message_cls.edit
   async def _message_edit(self, *args, **kwargs):
