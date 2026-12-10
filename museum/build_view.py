@@ -4,9 +4,58 @@ from __future__ import annotations
 import asyncio
 import discord
 import io
+import os
+import re
 
 from museum.astral_resonance import CHARACTER_DIRECTORY
 from museum.resonance import get_recommendations
+
+
+def _norm_asset_name(value: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", str(value or "").casefold())
+
+
+def _find_uploaded_build_art(profile: dict) -> str | None:
+    """Find a dedicated per-character build image without reusing character art.
+
+    Legacy game folders (for example ./zzz) may contain uploaded build cards.
+    Only inspect files at that folder's root or in explicit build/guide folders;
+    never select images from character-art directories.
+    """
+    game = str((profile or {}).get("game") or "").strip().lower()
+    name = str((profile or {}).get("name") or "").strip()
+    if not game or not name:
+        return None
+    project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    game_root = os.path.join(project_root, game)
+    if not os.path.isdir(game_root):
+        return None
+
+    target = _norm_asset_name(name)
+    extensions = {".png", ".jpg", ".jpeg", ".webp"}
+    matches = []
+    for current, dirs, files in os.walk(game_root):
+        rel_parts = os.path.relpath(current, game_root).replace("\\\\", "/").lower().split("/")
+        rel_parts = [] if rel_parts == ["."] else rel_parts
+        # Ignore ordinary character/weapon artwork; build assets belong at the
+        # game-folder root or in a clearly named build/guide subfolder.
+        if rel_parts and not any(part in {"build", "builds", "guide", "guides"} for part in rel_parts):
+            dirs[:] = []
+            continue
+        dirs.sort(key=str.casefold)
+        for filename in files:
+            stem, ext = os.path.splitext(filename)
+            if ext.lower() not in extensions or filename.startswith("."):
+                continue
+            normalized = _norm_asset_name(stem)
+            candidate = re.sub(r"(?:build|guide)$", "", normalized)
+            if normalized == target or candidate == target:
+                priority = 0 if not rel_parts else 1
+                matches.append((priority, filename.casefold(), os.path.join(current, filename)))
+    if not matches:
+        return None
+    matches.sort()
+    return matches[0][2]
 
 
 def _clean(value, fallback="Not indexed yet"):
@@ -332,7 +381,11 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
                 )
                 if not isinstance(art_url, str) or not art_url.startswith(("https://", "http://")):
                     art_url = None
-                art_path = character_info.get("local_image") or character_info.get("image_path")
+                # Dedicated build cards uploaded under ./<game>/ (or ./<game>/builds)
+                # must take precedence over the character portrait used by Museum.
+                art_path = _find_uploaded_build_art(profile)
+                if not art_path:
+                    art_path = character_info.get("local_image") or character_info.get("image_path")
                 guide = BuildGuideView(data, owner_id=interaction.user.id, art_url=art_url, art_path=art_path)
                 embed, file = await asyncio.to_thread(guide.build_payload)
                 await interaction.followup.send(embed=embed, file=file, view=guide)
