@@ -275,3 +275,44 @@ class LocalizationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AuxiliaryCommandLocalizationTests(unittest.TestCase):
+    def test_team_and_cooldown_feedback_are_translated_in_all_locales(self):
+        samples = (
+            "❌ Museum module is not loaded yet.",
+            "❌ Slot must be between **1** and **4**.",
+            "❌ Unknown character `Firefly`.",
+            "❌ Unknown armament `Whereabouts Should Dreams Rest`.",
+            "❌ You haven't restored **Firefly** (`3/3`) yet!",
+            "✅ Set **Slot 2** to **Firefly**!",
+            "⚔️ Equipped **Whereabouts Should Dreams Rest** onto **Firefly**!",
+            "🔓 Unequipped **Whereabouts Should Dreams Rest** from **Firefly**.",
+            "ℹ️ No armament equipped on **Firefly**.",
+            "🗑️ Cleared your active team and equipped armaments!",
+            "🎉 **Global Event:** *None active*",
+            "🏮 **Fissure Beacon:** ✅ Ready",
+            "⛏️ **Excavation / Dig:** 🔄 In Progress",
+            "🎁 **Daily Reward:** ✅ Ready",
+            "🗳️ **Vote Reward:** ✅ Ready",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for source in samples:
+                with self.subTest(locale=locale, source=source):
+                    self.assertNotEqual(ui_text(locale, source), source)
+
+    def test_dynamic_team_and_cooldown_templates_preserve_inserted_values(self):
+        samples = (
+            ("❌ Unknown character `Firefly`.", "Firefly"),
+            ("❌ Unknown armament `Whereabouts Should Dreams Rest`.", "Whereabouts Should Dreams Rest"),
+            ("❌ **Firefly** is already assigned to **Slot 3**.", "Firefly"),
+            ("⚔️ Equipped **Whereabouts Should Dreams Rest** onto **Firefly**!", "Firefly"),
+            ("🏮 **Fissure Beacon:** ⏳ `2h 30m`", "2h 30m"),
+            ("🎉 **Global Event:** `Astral Bloom` (`x2`) — `1h` left", "Astral Bloom"),
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for source, preserved in samples:
+                with self.subTest(locale=locale, source=source):
+                    translated = ui_text(locale, source)
+                    self.assertNotEqual(translated, source)
+                    self.assertIn(preserved, translated)
