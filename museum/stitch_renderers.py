@@ -17,6 +17,28 @@ from functools import lru_cache
 from PIL import Image, ImageDraw, ImageOps, ImageFont
 from museum import stitch_ui as ui
 from museum.ui_assets import load_font
+from contextvars import ContextVar
+from functools import wraps
+from museum.i18n import normalize_language, ui_text
+
+_BANNER_LOCALE = ContextVar("astrix_banner_locale", default="en")
+def _banner_text(value):
+    return ui_text(_BANNER_LOCALE.get(), str(value))
+def _localized_banner(fn):
+    @wraps(fn)
+    def wrapped(*args, **kwargs):
+        locale = kwargs.pop("_locale", None)
+        if locale is None:
+            for arg in args:
+                if isinstance(arg, dict) and arg.get("language"):
+                    locale = arg.get("language")
+                    break
+        token = _BANNER_LOCALE.set(normalize_language(locale))
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            _BANNER_LOCALE.reset(token)
+    return wrapped
 
 RARITY = {
     "Mythic": ui.MYTHIC, "Legendary": ui.LEGENDARY, "Epic": ui.EPIC,
@@ -45,7 +67,7 @@ def _font_for_text(value, size: int, bold: bool = False, mono: bool = False):
 
 def _text(draw, xy, value, size=18, color=None, bold=False, mono=False):
     font = _font_for_text(value, size, bold, mono)
-    draw.text(xy, str(value), font=font, fill=color or ui.ON_SURFACE)
+    draw.text(xy, _banner_text(value), font=font, fill=color or ui.ON_SURFACE)
     if _TEXT_LOG is not None and str(value):
         _TEXT_LOG.append((draw.textbbox(xy, str(value), font=font), size, str(value)))
 
@@ -77,6 +99,7 @@ def _display_font(value, size: int, bold: bool = False):
 def _text_center_font(draw, cx, y, value, font, color=None):
     shown = _fit_text(draw, value, font, 1040, 200)
     x = int(cx - draw.textlength(shown, font=font) / 2)
+    shown = _banner_text(shown)
     draw.text((x, y), shown, font=font, fill=color or ui.ON_SURFACE)
     if _TEXT_LOG is not None and shown:
         _TEXT_LOG.append((draw.textbbox((x, y), shown, font=font),
@@ -203,6 +226,7 @@ def _title_strip(draw, width: int, y: int, title: str, size: int = 34,
         draw.line((right + 26, mid, width - 60, mid), fill=(*ui.PRIMARY, 140), width=1)
         ui.diamond(draw, (left - 18, mid), 5, fill=ui.PRIMARY)
         ui.diamond(draw, (right + 18, mid), 5, fill=ui.PRIMARY)
+    shown = _banner_text(shown)
     draw.text((left, y), shown, font=font, fill=ui.ON_SURFACE)
     if _TEXT_LOG is not None and shown:
         _TEXT_LOG.append((draw.textbbox((left, y), shown, font=font), size, shown))
@@ -210,6 +234,8 @@ def _title_strip(draw, width: int, y: int, title: str, size: int = 34,
 
 def _base(width: int, height: int, eyebrow: str, title: str, subtitle: str,
           title_max_width: int | None = None, chips=None):
+    eyebrow, title, subtitle = map(_banner_text, (eyebrow, title, subtitle))
+    chips = [(_banner_text(label), color) for label, color in (chips or [])]
     image = Image.new("RGBA", (width, height), (*ui.SURFACE, 255))
     draw = ImageDraw.Draw(image, "RGBA")
     draw.rounded_rectangle((18, 18, width-18, height-18), radius=24,
@@ -382,6 +408,7 @@ def _circle_avatar(image, draw, avatar_bytes, center, radius, fallback="ASTRIX")
 
 # --- Index ---------------------------------------------------------------------
 
+@_localized_banner
 def render_index_grid(items, title, metrics, page, total_pages, image_resolver):
     """Render the eight-entry archive grid; character details use a separate banner."""
     width, height = 1200, 770
@@ -452,6 +479,7 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver):
     return image.convert("RGB")
 
 
+@_localized_banner
 def render_index_detail_banner(detail_item, detail_resolver=None):
     """Dedicated full-resolution detail artwork banner, separate from the index grid."""
     width, height = 1200, 900
@@ -503,6 +531,7 @@ def render_index_detail_banner(detail_item, detail_resolver=None):
 
 # --- Unlock --------------------------------------------------------------------
 
+@_localized_banner
 def render_unlock_grid(items, title, metrics, page, total_pages, image_resolver):
     """Six-card, three-column roster matching ASTRIX_STITCH_UI/unlock.html."""
     width, height = 1200, 850
@@ -567,6 +596,7 @@ def render_unlock_grid(items, title, metrics, page, total_pages, image_resolver)
 
 # --- Museum --------------------------------------------------------------------
 
+@_localized_banner
 def render_museum_gallery(player, names, page, max_slots, synergy, pool, image_resolver):
     """Two-column exhibition hall with header KPIs and a compact active-games rail."""
     width, height = 1200, 820
@@ -676,6 +706,7 @@ def _team_slot(image, draw, box, index, entry, image_loader, show_state=True):
                     14, ui.SECONDARY, True, leading=18)
 
 
+@_localized_banner
 def render_team_banner(entries, image_loader, team_buffs=None):
     """Four-slot team layout with large portraits beside readable loadout details."""
     width, height = 1200, 850
@@ -715,6 +746,7 @@ def render_team_banner(entries, image_loader, team_buffs=None):
 PROFILE_TABS = ("overview", "team", "resources", "progression")
 
 
+@_localized_banner
 def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, achievement_total,
                              shard_key, find_image, tab="overview", image_loader=None):
     """Profile banner. ``tab`` selects overview / team / resources / progression;
@@ -879,6 +911,7 @@ def to_png_bytes(image):
 
 # --- Build / Weapon Stitch pages ------------------------------------------------
 
+@_localized_banner
 def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
                       weapon_mode: bool = False):
     """Render the four supplied Stitch Build screens as real ASTRIX archive artwork."""
