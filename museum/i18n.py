@@ -463,6 +463,47 @@ def localize_embed(embed, language: str | None):
     return localized
 
 
+def localize_modal(modal, language: str | None):
+    """Localize modal titles and text inputs without losing their source labels."""
+    if modal is None:
+        return modal
+    locale = normalize_language(language)
+    source = getattr(modal, "_astrix_i18n_modal_source", None)
+    if source is None:
+        source = {
+            "title": getattr(modal, "title", None),
+            "children": {},
+        }
+        try:
+            modal._astrix_i18n_modal_source = source
+        except Exception:
+            pass
+    if source.get("title") is not None:
+        modal.title = (
+            ui_text(locale, source["title"]) if locale != "en"
+            else source["title"]
+        )
+    child_sources = source["children"]
+    for child in getattr(modal, "children", []):
+        key = id(child)
+        child_source = child_sources.get(key)
+        if child_source is None:
+            child_source = {
+                "label": getattr(child, "label", None),
+                "placeholder": getattr(child, "placeholder", None),
+                "default": getattr(child, "default", None),
+            }
+            child_sources[key] = child_source
+        for attr in ("label", "placeholder"):
+            value = child_source.get(attr)
+            if value is not None:
+                setattr(
+                    child, attr,
+                    ui_text(locale, value) if locale != "en" else value,
+                )
+    return modal
+
+
 def localize_view(view, language: str | None):
     """Render component copy from original labels so locale changes are reversible."""
     if view is None:
