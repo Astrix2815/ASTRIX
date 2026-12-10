@@ -53,6 +53,7 @@ class SaveStorage:
     # but GitHub Contents API paths are repository-relative.
     self.github_save_path = os.path.basename(save_file)
     self._github_repo_private: bool | None = None
+    self._github_default_branch: str | None = None
     # Prefer the dedicated private-backup variables; retain legacy names as fallbacks.
     self.github_token = (
         os.getenv("GITHUB_TOKEN_data")
@@ -236,6 +237,7 @@ class SaveStorage:
         metadata = await resp.json()
         is_private = metadata.get("private") is True
         self._github_repo_private = is_private
+        self._github_default_branch = str(metadata.get("default_branch") or "main")
         if not is_private:
           print("[GitHub Sync Blocked]: GITHUB_REPO is public; player saves will not be uploaded.")
         return is_private
@@ -276,8 +278,12 @@ class SaveStorage:
         payload = {
             "message": f"Update {self.save_file} (auto-backup)",
             "content": encoded,
-            "branch": self.github_branch,
         }
+        # On a newly-created empty repository there is no branch ref yet.
+        # Omitting `branch` lets GitHub create the first commit on its default
+        # branch. For a configured non-default branch, keep the explicit ref.
+        if self.github_branch != (self._github_default_branch or "main"):
+          payload["branch"] = self.github_branch
         if sha:
           payload["sha"] = sha
         async with session.put(url, headers=headers, json=payload) as put_resp:
