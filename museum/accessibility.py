@@ -12,6 +12,33 @@ from museum.i18n import normalize_language, ui_text, localize_embed, localize_vi
 from museum.config import DAILY_QUESTS, SHARD_CURRENCY
 
 
+class AccessiblePagerSearchModal(discord.ui.Modal):
+    """Small search dialog for long accessible lists."""
+
+    def __init__(self, pager: "AccessibleTextPager"):
+        self.pager = pager
+        locale = getattr(pager, "language", "en")
+        super().__init__(title=ui_text(locale, "Search"), timeout=300)
+        self.query = discord.ui.TextInput(
+            label=ui_text(locale, "Search"),
+            placeholder=ui_text(locale, "Search"),
+            default=pager.search_query or None,
+            required=False,
+            max_length=100,
+        )
+        self.add_item(self.query)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        self.pager.apply_search(str(self.query.value or "").strip())
+        self.pager._sync_buttons()
+        await interaction.response.defer()
+        message = getattr(self.pager, "message", None)
+        if message is not None:
+            await message.edit(content=self.pager.build_content(), embed=None, view=self.pager)
+        else:
+            await interaction.followup.send(self.pager.build_content(), ephemeral=True)
+
+
 class AccessibleTextPager(discord.ui.View):
     """Paginated text list with a compact/full-detail switch."""
 
@@ -24,12 +51,33 @@ class AccessibleTextPager(discord.ui.View):
         self.requester_id = str(requester_id)
         self.title_text = title
         self.description_text = str(description or "")[:900]
-        self.entries = [str(item) for item in entries]
+        self.all_entries = [str(item) for item in entries]
+        self.entries = list(self.all_entries)
+        self.search_query = ""
         self.per_page = max(1, min(12, int(per_page)))
         self.empty_message = empty_message
         self.page = 0
-        self.show_details = True
+        self.show_details = False
         self._sync_buttons()
+
+    def apply_search(self, query: str) -> None:
+        """Filter the full list without losing the original entries."""
+        self.search_query = str(query or "").strip()
+        if self.search_query:
+            needle = self.search_query.casefold()
+            self.entries = [
+                entry for entry in self.all_entries
+                if needle in entry.casefold()
+            ]
+        else:
+            self.entries = list(self.all_entries)
+        self.page = 0
+
+    def _display_description(self) -> str:
+        description = ui_text(getattr(self, "language", "en"), self.description_text)
+        if not self.show_details and len(description) > 160:
+            return description[:157].rstrip() + "..."
+        return description
 
     def _display_entry(self, raw_line: str) -> str:
         line = ui_text(getattr(self, "language", "en"), str(raw_line))
@@ -57,7 +105,7 @@ class AccessibleTextPager(discord.ui.View):
         # text and long descriptions cannot push the final message over 2,000.
         locale = getattr(self, "language", "en")
         title = ui_text(locale, self.title_text)
-        description = ui_text(locale, self.description_text)
+        description = self._display_description()
         controls = ui_text(
             locale,
             "Controls: First page, Previous page, Next page, Last page, and Compact view or Show details.",
@@ -68,8 +116,14 @@ class AccessibleTextPager(discord.ui.View):
             + ui_text(locale, "Showing 9999-9999/9999")
             + "."
         )
-        header = "\\n\\n".join(part for part in (title, description, page_status, controls) if part)
-        # Reserve room for an entry prefix and separators as well.
+        search_status = (
+            f"{ui_text(locale, 'Showing results for')}: {self.search_query} (9999)"
+            if self.search_query else ""
+        )
+        header = "\\n\\n".join(
+            part for part in (title, description, search_status, page_status, controls) if part
+        )
+        # Reserve room for entry labels and separators as well.
         budget = max(80, 1950 - len(header) - 40)
         line_budget = max(24, budget - 24)
 
@@ -139,9 +193,7 @@ class AccessibleTextPager(discord.ui.View):
         self.page = max(0, min(self.page, len(chunks) - 1))
         chunk = chunks[self.page]
         start = sum(len(part) for part in chunks[:self.page])
-        description = self.description_text
-        if not self.show_details and len(description) > 220:
-            description = description[:217].rstrip() + "..."
+        description = self._display_description()
         embed = discord.Embed(
             title=self.title_text,
             description=description,
@@ -190,8 +242,11 @@ class AccessibleTextPager(discord.ui.View):
         shown_end = shown_start + len(chunk) - 1 if self.entries else 0
         locale = getattr(self, "language", "en")
         parts = [ui_text(locale, self.title_text)]
-        if self.description_text:
-            parts.append(ui_text(locale, self.description_text))
+        description = self._display_description()
+        if description:
+            parts.append(description)
+        if self.search_query:
+            parts.append(f"{ui_text(locale, 'Showing results for')}: {self.search_query} ({len(self.entries)})")
         page_label = ui_text(locale, f"Page {self.page + 1} of {self.total_pages}")
         range_label = ui_text(locale, f"Showing {shown_start}-{shown_end}/{len(self.entries)}")
         parts.append(f"{page_label}. {range_label}.")
@@ -231,6 +286,10 @@ class AccessibleTextPager(discord.ui.View):
         self.page = self.total_pages - 1
         self._sync_buttons()
         await interaction.response.edit_message(content=self.build_content(), embed=None, view=self)
+
+    @discord.ui.button(label="Search", style=discord.ButtonStyle.secondary, row=1)
+    async def search_entries(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.send_modal(AccessiblePagerSearchModal(self))
 
     @discord.ui.button(label="Compact view", style=discord.ButtonStyle.primary, row=1)
     async def toggle_details(self, interaction: discord.Interaction, button: discord.ui.Button):
