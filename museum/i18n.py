@@ -1287,22 +1287,34 @@ def translate_catalog_description(language: str | None, value: str) -> str:
 
 
 def ui_text(language: str | None, value: str) -> str:
-    """Translate known UI phrases in one pass without re-translating output."""
+    """Translate UI labels safely without rewriting game data or user content.
+
+    Only a complete known phrase is translated. A small set of deliberately
+    punctuated prefixes (for example "Welcome back,") may be translated when
+    followed by dynamic text. This prevents words such as Character, Weapon,
+    Attack, or Build inside English descriptions from being rewritten.
+    """
     locale = normalize_language(language)
     if locale == "en" or not isinstance(value, str) or not value:
         return value
+
     phrases = PHRASES.get(locale, {})
-    # A single longest-first substitution prevents partial phrase collisions
-    # and, critically, prevents translated words from being translated again.
-    sources = sorted(phrases, key=len, reverse=True)
-    lookup = {source.casefold(): translated for source, translated in phrases.items()}
-    pattern = r"(?<![A-Za-z])(" + "|".join(re.escape(source) for source in sources) + r")(?![A-Za-z])"
-    return re.sub(
-        pattern,
-        lambda match: lookup.get(match.group(0).casefold(), match.group(0)),
-        value,
-        flags=re.IGNORECASE,
-    )
+    folded = value.strip().casefold()
+    for source, translated in phrases.items():
+        if folded == source.strip().casefold():
+            return translated
+
+    # Prefix translations are allowed only when the source phrase itself
+    # explicitly ends in punctuation, so ordinary words never match prose.
+    for source, translated in sorted(phrases.items(), key=lambda pair: len(pair[0]), reverse=True):
+        source_clean = source.rstrip()
+        if not source_clean or source_clean[-1] not in ",:：-–—":
+            continue
+        if value.casefold().startswith(source_clean.casefold()):
+            remainder = value[len(source_clean):]
+            if remainder and remainder[0].isspace():
+                return translated + remainder
+    return value
 
 _EMBED_SOURCE_CACHE = OrderedDict()
 _EMBED_SOURCE_CACHE_LIMIT = 512
