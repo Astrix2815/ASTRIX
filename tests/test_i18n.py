@@ -273,6 +273,68 @@ class LocalizationTests(unittest.TestCase):
         self.assertEqual(view.children[1].children[0].content, "Character Selection")
 
 
+    def test_cross_command_ui_copy_is_localized_in_all_five_languages(self):
+        cases = {
+            "vi": {
+                "Search your exhibition": "Tìm kiếm khu trưng bày",
+                "Search Inventory": "Tìm trong túi đồ",
+                "Filter by Game...": "Lọc theo trò chơi...",
+                "Choose inventory category...": "Chọn danh mục túi đồ...",
+                "Help Center": "Trung tâm trợ giúp",
+                "Open Interactive Hub": "Mở Trung tâm tương tác",
+                "Search Collection": "Tìm bộ sưu tập",
+                "Compact view": "Chế độ thu gọn",
+            },
+            "ja": {
+                "Search your exhibition": "展示品を検索",
+                "Search Inventory": "インベントリを検索",
+                "Filter by Game...": "ゲームで絞り込む...",
+                "Choose inventory category...": "インベントリカテゴリを選択...",
+                "Help Center": "ヘルプセンター",
+                "Open Interactive Hub": "インタラクティブハブを開く",
+                "Search Collection": "コレクションを検索",
+                "Compact view": "コンパクト表示",
+            },
+            "zh-CN": {
+                "Search your exhibition": "搜索展品",
+                "Search Inventory": "搜索背包",
+                "Filter by Game...": "按游戏筛选...",
+                "Choose inventory category...": "选择背包类别...",
+                "Help Center": "帮助中心",
+                "Open Interactive Hub": "打开交互中心",
+                "Search Collection": "搜索收藏",
+                "Compact view": "紧凑视图",
+            },
+            "hi": {
+                "Search your exhibition": "अपनी प्रदर्शनी खोजें",
+                "Search Inventory": "इन्वेंटरी खोजें",
+                "Filter by Game...": "गेम के अनुसार फ़िल्टर करें...",
+                "Choose inventory category...": "इन्वेंटरी श्रेणी चुनें...",
+                "Help Center": "सहायता केंद्र",
+                "Open Interactive Hub": "इंटरैक्टिव हब खोलें",
+                "Search Collection": "संग्रह खोजें",
+                "Compact view": "संक्षिप्त दृश्य",
+            },
+            "ko": {
+                "Search your exhibition": "전시품 검색",
+                "Search Inventory": "인벤토리 검색",
+                "Filter by Game...": "게임별 필터...",
+                "Choose inventory category...": "인벤토리 카테고리 선택...",
+                "Help Center": "도움말 센터",
+                "Open Interactive Hub": "인터랙티브 허브 열기",
+                "Search Collection": "컬렉션 검색",
+                "Compact view": "간략 보기",
+            },
+        }
+        for locale, phrases in cases.items():
+            for source, expected in phrases.items():
+                with self.subTest(locale=locale, source=source):
+                    self.assertEqual(ui_text(locale, source), expected)
+        # Player-generated names and titles must remain untouched.
+        for locale in cases:
+            self.assertEqual(ui_text(locale, "Mythic Chosen"), "Mythic Chosen")
+
+
 if __name__ == "__main__":
     unittest.main()
 
