@@ -44,6 +44,22 @@ class BondArchiveDataTests(unittest.TestCase):
             any(set(bond["games"]) == set(GUIDE_ROSTERS) for bond in CROSS_GAME_BONDS)
         )
 
+    def test_archive_includes_serious_three_member_bonds(self):
+        trios = [
+            bond for bond in CROSS_GAME_BONDS
+            if len(bond["members"]) == 3
+            and bond.get("bond_type") == "CROSS-WORLD THEME"
+        ]
+        self.assertGreaterEqual(len(trios), 3)
+
+    def test_canon_faction_records_are_explicitly_labelled(self):
+        factions = [
+            bond for bond in CROSS_GAME_BONDS
+            if bond.get("bond_type") == "CANON FACTION"
+        ]
+        self.assertGreaterEqual(len(factions), 5)
+        self.assertTrue(all(len(bond["members"]) >= 4 for bond in factions))
+
     def test_bond_ids_are_unique(self):
         ids = [bond["id"] for bond in CROSS_GAME_BONDS]
         self.assertEqual(len(ids), len(set(ids)))
