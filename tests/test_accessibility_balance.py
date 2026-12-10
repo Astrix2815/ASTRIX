@@ -36,7 +36,7 @@ class AccessibleOverviewTests(unittest.TestCase):
         self.assertIn("Coins: 1,200", rendered)
         self.assertIn("Silver Wolf Lv.999", rendered)
         self.assertIn("In progress", rendered)
-        self.assertIn("Rarity", embed.description)
+        self.assertIn("color alone", embed.description)
 
 
 class PullOddsTests(unittest.TestCase):
