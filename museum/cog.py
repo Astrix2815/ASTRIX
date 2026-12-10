@@ -31,6 +31,7 @@ from museum.config import (
     DIG_REST_HOURS,
 )
 from museum.storage import SaveStorage
+from museum.accessibility import build_accessible_overview_embed
 from museum.automation import build_best_armament_loadout
 from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments
 from museum.resonance import (
@@ -947,6 +948,7 @@ class MuseumGame(commands.Cog):
     p.setdefault("resonance_bonds", [])
     p.setdefault("stones", {"rough": 0, "astral": 0, "primordial": 0})
     p.setdefault("owned_items", [])
+    p.setdefault("accessible_mode", False)
     p.setdefault("item_toggles", {})
     p.setdefault("consumables", {})
     p.setdefault("achievements", [])
@@ -2061,6 +2063,17 @@ class MuseumGame(commands.Cog):
       if notes or set(player.get("achievements", [])) != before_ach:
         await self._save_data(data)
 
+    viewer_player = self._get_player(str(ctx.author.id), data)
+    if viewer_player.get("accessible_mode"):
+      return await ctx.send(embed=build_accessible_overview_embed(
+          display_name=target.display_name,
+          player=player,
+          total_entries=len(self.artifact_pool),
+          shard_key=self._shard_key(),
+          shard_name=SHARD_CURRENCY.get("name", "Astral Shards"),
+          daily_quests=DAILY_QUESTS,
+      ))
+
     embed = discord.Embed(
         color=discord.Color.from_rgb(230, 184, 92),
     )
@@ -2857,6 +2870,15 @@ class MuseumGame(commands.Cog):
     self._sync_character_registry()
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
+    if player.get("accessible_mode"):
+      return await ctx.send(embed=build_accessible_overview_embed(
+          display_name=ctx.author.display_name,
+          player=player,
+          total_entries=len(self.artifact_pool),
+          shard_key=self._shard_key(),
+          shard_name=SHARD_CURRENCY.get("name", "Astral Shards"),
+          daily_quests=DAILY_QUESTS,
+      ))
     view = MuseumHubView(self, ctx.author.id, ctx.author.display_name)
     message = await ctx.send(embed=view.build_home_embed(player), view=view)
     view.message = message
