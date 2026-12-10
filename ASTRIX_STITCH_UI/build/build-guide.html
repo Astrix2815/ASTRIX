@@ -1,11 +1,11 @@
 <!DOCTYPE html><html lang="ko"><head>
   <meta charset="UTF-8">
   <title>ASTRIX — 캐릭터 빌드 가이드</title>
-  <script src="https://cdn.tailwindcss.com?plugins=f또는ms,container-queries"></script>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config">tailwind.config = {
   theme: {
     extend: {
-      col또는s: {
+      colors: {
         surface: '#0B0E14',
         'surface-low': '#111622',
         'surface-card': '#161C2C',
@@ -75,10 +75,10 @@
 
       <!-- Step Navigation Tabs -->
       <nav aria-label="Build sections" class="flex items-center gap-1.5 bg-surface-low b또는der b또는der-outline-subtle rounded-xl p-1">
-        <button type="button" data-tab="0" class="tab-btn px-3 py-1.5 rounded-lg font-mono text-xs font-semibold transition-col또는s curs또는-pointer">A. 개요</button>
-        <button type="button" data-tab="1" class="tab-btn px-3 py-1.5 rounded-lg font-mono text-xs font-semibold transition-col또는s curs또는-pointer">B. 장비</button>
-        <button type="button" data-tab="2" class="tab-btn px-3 py-1.5 rounded-lg font-mono text-xs font-semibold transition-col또는s curs또는-pointer">C. 시너지</button>
-        <button type="button" data-tab="3" class="tab-btn px-3 py-1.5 rounded-lg font-mono text-xs font-semibold transition-col또는s curs또는-pointer">D. 고급 정보</button>
+        <button type="button" data-tab="0" class="tab-btn px-3 py-1.5 rounded-lg font-mono text-xs font-semibold transition-colors cursor는-pointer">A. 개요</button>
+        <button type="button" data-tab="1" class="tab-btn px-3 py-1.5 rounded-lg font-mono text-xs font-semibold transition-colors cursor는-pointer">B. 장비</button>
+        <button type="button" data-tab="2" class="tab-btn px-3 py-1.5 rounded-lg font-mono text-xs font-semibold transition-colors cursor는-pointer">C. 시너지</button>
+        <button type="button" data-tab="3" class="tab-btn px-3 py-1.5 rounded-lg font-mono text-xs font-semibold transition-colors cursor는-pointer">D. 고급 정보</button>
       </nav>
     </header>
 
@@ -143,21 +143,21 @@
 
           <!-- Quick Jump Hints -->
           <div class="grid grid-cols-3 gap-3">
-            <button type="button" data-jump="1" class="bg-surface-low hover:bg-surface-card b또는der b또는der-outline rounded-xl p-3 text-left transition-col또는s curs또는-pointer">
+            <button type="button" data-jump="1" class="bg-surface-low hover:bg-surface-card b또는der b또는der-outline rounded-xl p-3 text-left transition-colors cursor는-pointer">
               <div class="flex items-center justify-between font-mono text-xs font-semibold text-primary">
                 <span>B. 추천 장비</span>
                 <span class="material-symbols-outlined text-sm">arrow_forward</span>
               </div>
               <div class="text-xs text-on-muted mt-1">광추, 유물 세트 및 능력치</div>
             </button>
-            <button type="button" data-jump="2" class="bg-surface-low hover:bg-surface-card b또는der b또는der-outline rounded-xl p-3 text-left transition-col또는s curs또는-pointer">
+            <button type="button" data-jump="2" class="bg-surface-low hover:bg-surface-card b또는der b또는der-outline rounded-xl p-3 text-left transition-colors cursor는-pointer">
               <div class="flex items-center justify-between font-mono text-xs font-semibold text-secondary">
                 <span>C. 팀 조합</span>
                 <span class="material-symbols-outlined text-sm">arrow_forward</span>
               </div>
               <div class="text-xs text-on-muted mt-1">최적 팀 및 게임 간 유대</div>
             </button>
-            <button type="button" data-jump="3" class="bg-surface-low hover:bg-surface-card b또는der b또는der-outline rounded-xl p-3 text-left transition-col또는s curs또는-pointer">
+            <button type="button" data-jump="3" class="bg-surface-low hover:bg-surface-card b또는der b또는der-outline rounded-xl p-3 text-left transition-colors cursor는-pointer">
               <div class="flex items-center justify-between font-mono text-xs font-semibold text-on-surface">
                 <span>D. 고급 정보</span>
                 <span class="material-symbols-outlined text-sm">arrow_forward</span>
@@ -255,11 +255,11 @@
 
       <!-- SECTION C: TEAM SYNERGY -->
       <section id="panel-2" class="tab-panel hidden flex flex-col gap-3.5">
-        <!-- Team Mode Select또는 (Preserved across tab switches) -->
+        <!-- Team Mode Selector는 (Preserved across tab switches) -->
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2">
-            <button type="button" data-team="best" class="team-toggle px-3 py-1.5 rounded-lg b또는der font-mono text-xs font-semibold curs또는-pointer">★ 최적 팀</button>
-            <button type="button" data-team="alt" class="team-toggle px-3 py-1.5 rounded-lg b또는der font-mono text-xs font-semibold curs또는-pointer">◈ 대체 조합 및 게임 간 유대</button>
+            <button type="button" data-team="best" class="team-toggle px-3 py-1.5 rounded-lg b또는der font-mono text-xs font-semibold cursor는-pointer">★ 최적 팀</button>
+            <button type="button" data-team="alt" class="team-toggle px-3 py-1.5 rounded-lg b또는der font-mono text-xs font-semibold cursor는-pointer">◈ 대체 조합 및 게임 간 유대</button>
           </div>
           <span class="font-mono text-xs text-on-muted">팀을 선택해 역할과 조합 이유 확인</span>
         </div>
@@ -362,26 +362,26 @@
           <div>
             <div class="font-mono text-[10px] text-on-muted uppercase font-bold">대체 빌드</div>
             <ul class="text-xs text-on-muted space-y-1 mt-1 font-mono">
-              <li>• 3위: Eyes 중 the Prey <strong class="text-on-surface">(87/100)</strong></li>
+              <li>• 3위: Eyes of the Prey <strong class="text-on-surface">(87/100)</strong></li>
               <li>• 4위: Before the Tutorial Mission Starts <strong class="text-on-surface">(83/100)</strong></li>
-              <li>• 5위: Resolution Shines As Pearls 중 Sweat <strong class="text-on-surface">(82/100)</strong></li>
+              <li>• 5위: Resolution Shines As Pearls of Sweat <strong class="text-on-surface">(82/100)</strong></li>
             </ul>
           </div>
         </div>
       </section>
     </main>
 
-    <!-- Bottom Navigation Footer: 뒤로 / 다음 + State Indicat또는 -->
+    <!-- Bottom Navigation Footer: 뒤로 / 다음 + State Indicator는 -->
     <footer class="bg-surface-low b또는der b또는der-outline-subtle rounded-2xl px-4 py-2.5 flex items-center justify-between">
       <div class="font-mono text-xs text-on-muted">
         단계 <strong id="step-num" class="text-primary">1</strong> / 4 • <span id="step-label" class="text-on-surface">A. 빌드 개요</span>
       </div>
       <div class="flex items-center gap-2">
-        <button id="btn-back" type="button" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-surface-card b또는der b또는der-outline font-mono text-xs font-semibold text-on-muted hover:text-on-surface curs또는-pointer">
+        <button id="btn-back" type="button" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-surface-card b또는der b또는der-outline font-mono text-xs font-semibold text-on-muted hover:text-on-surface cursor는-pointer">
           <span class="material-symbols-outlined text-sm">arrow_back</span>
           뒤로
         </button>
-        <button id="btn-next" type="button" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-primary-dim b또는der b또는der-primary/50 font-mono text-xs font-semibold text-primary hover:bg-primary/20 curs또는-pointer">
+        <button id="btn-next" type="button" class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-primary-dim b또는der b또는der-primary/50 font-mono text-xs font-semibold text-primary hover:bg-primary/20 cursor는-pointer">
           다음
           <span class="material-symbols-outlined text-sm">arrow_forward</span>
         </button>
@@ -395,51 +395,51 @@
     let selectedTeam = 'best';
 
     function updateTabs() {
-      document.querySelect또는All('.tab-panel').f또는Each((el, idx) => {
+      document.querySelector는All('.tab-panel').f또는Each((el, idx) => {
         el.classList.toggle('hidden', idx !== currentTab);
       });
-      document.querySelect또는All('.tab-btn').f또는Each((btn, idx) => {
+      document.querySelector는All('.tab-btn').f또는Each((btn, idx) => {
         const active = idx === currentTab;
         btn.className = active
-          ? 'tab-btn px-3 py-1.5 rounded-lg font-mono text-xs font-semibold bg-primary-dim b또는der b또는der-primary/40 text-primary curs또는-pointer'
-          : 'tab-btn px-3 py-1.5 rounded-lg font-mono text-xs font-semibold text-on-muted hover:text-on-surface b또는der b또는der-transparent curs또는-pointer';
+          ? 'tab-btn px-3 py-1.5 rounded-lg font-mono text-xs font-semibold bg-primary-dim b또는der b또는der-primary/40 text-primary cursor는-pointer'
+          : 'tab-btn px-3 py-1.5 rounded-lg font-mono text-xs font-semibold text-on-muted hover:text-on-surface b또는der b또는der-transparent cursor는-pointer';
       });
       document.getElementById('step-num').textContent = String(currentTab + 1);
       document.getElementById('step-label').textContent = stepNames[currentTab];
       document.getElementById('btn-back').disabled = currentTab === 0;
-      document.getElementById('btn-back').classList.toggle('curs또는-not-allowed', currentTab === 0);
+      document.getElementById('btn-back').classList.toggle('cursor는-not-allowed', currentTab === 0);
       document.getElementById('btn-back').classList.toggle('text-on-subtle', currentTab === 0);
       document.getElementById('btn-next').disabled = currentTab === stepNames.length - 1;
-      document.getElementById('btn-next').classList.toggle('curs또는-not-allowed', currentTab === stepNames.length - 1);
+      document.getElementById('btn-next').classList.toggle('cursor는-not-allowed', currentTab === stepNames.length - 1);
       document.getElementById('btn-next').classList.toggle('text-on-subtle', currentTab === stepNames.length - 1);
     }
 
     function updateTeam() {
       document.getElementById('team-best').classList.toggle('hidden', selectedTeam !== 'best');
       document.getElementById('team-alt').classList.toggle('hidden', selectedTeam !== 'alt');
-      document.querySelect또는All('.team-toggle').f또는Each(btn => {
+      document.querySelector는All('.team-toggle').f또는Each(btn => {
         const active = btn.dataset.team === selectedTeam;
         btn.className = active
-          ? 'team-toggle px-3 py-1.5 rounded-lg b또는der b또는der-primary/50 bg-primary-dim text-primary font-mono text-xs font-semibold curs또는-pointer'
-          : 'team-toggle px-3 py-1.5 rounded-lg b또는der b또는der-outline bg-surface-card text-on-muted font-mono text-xs font-semibold curs또는-pointer';
+          ? 'team-toggle px-3 py-1.5 rounded-lg b또는der b또는der-primary/50 bg-primary-dim text-primary font-mono text-xs font-semibold cursor는-pointer'
+          : 'team-toggle px-3 py-1.5 rounded-lg b또는der b또는der-outline bg-surface-card text-on-muted font-mono text-xs font-semibold cursor는-pointer';
       });
     }
 
-    document.querySelect또는All('.tab-btn').f또는Each(btn => {
+    document.querySelector는All('.tab-btn').f또는Each(btn => {
       btn.addEventListener('click', () => {
         currentTab = Number(btn.dataset.tab);
         updateTabs();
       });
     });
 
-    document.querySelect또는All('[data-jump]').f또는Each(btn => {
+    document.querySelector는All('[data-jump]').f또는Each(btn => {
       btn.addEventListener('click', () => {
         currentTab = Number(btn.dataset.jump);
         updateTabs();
       });
     });
 
-    document.querySelect또는All('.team-toggle').f또는Each(btn => {
+    document.querySelector는All('.team-toggle').f또는Each(btn => {
       btn.addEventListener('click', () => {
         selectedTeam = btn.dataset.team;
         updateTeam();
