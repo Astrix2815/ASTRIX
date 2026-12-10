@@ -23,6 +23,7 @@ from museum.catalog import (
     get_canonical_character_rarity,
     CHARACTER_DESCRIPTIONS,
     get_character_description,
+    get_weapon_desc,
     find_local_character_art,
     find_character_art,
     find_local_artwork,
@@ -2961,6 +2962,25 @@ class MuseumIndexView(discord.ui.View):
           for e in entries
           if e.get("section", "Characters").strip().lower() in sec_filter
       ]
+      if self.cat_key == "light_cones":
+        # Use the dedicated, game-keyed weapon catalog instead of stale
+        # imported summaries or generic archive text in Index entries.
+        source_items = matched if matched else list(entries)
+        enriched = []
+        for entry in source_items:
+          item = dict(entry)
+          description = get_weapon_desc(
+              str(item.get("name") or ""),
+              item.get("owners") if isinstance(item.get("owners"), list) else [],
+              str(item.get("game") or "HSR"),
+          )
+          if description and not description.startswith(
+              "A verified in-game description is not available"
+          ):
+            item["lore"] = description
+            item["weapon_description"] = description
+          enriched.append(item)
+        return enriched
       return matched if matched else list(entries)
 
     pool = getattr(self.cog, "artifact_pool", {}) or {}
