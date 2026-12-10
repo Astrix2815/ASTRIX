@@ -4,7 +4,10 @@ from unittest.mock import patch
 import discord
 
 from museum import abilities, pity
-from museum.accessibility import (\n    AccessibleTextPager, build_accessible_overview_embed,\n    build_accessible_overview_content,\n)
+from museum.accessibility import (
+    AccessibleTextPager, build_accessible_overview_embed,
+    build_accessible_overview_content,
+)
 from museum.config import DAILY_QUESTS, PULL_CONFIG
 
 
