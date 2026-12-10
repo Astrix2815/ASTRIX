@@ -2890,18 +2890,72 @@ def get_weapon_desc(
   clean_key = re.sub(r"[^a-z0-9 ]", "", weapon_name.lower()).strip()
   if clean_key in WEAPON_DESCRIPTIONS:
     return WEAPON_DESCRIPTIONS[clean_key]
-  owner_txt = ", ".join(owners) if owners else "multiple characters"
+  game = game_code.upper()
   type_label = {
       "HSR": "Light Cone",
-      "GI": "Weapon",
-      "WUWA": "Weapon",
+      "GI": "weapon",
+      "WUWA": "weapon",
       "ZZZ": "W-Engine",
-      "AE": "Weapon",
-  }.get(game_code.upper(), "Armament")
-  return (
-      f"Signature / recommended {type_label} for **{owner_txt}** in"
-      f" {game_code.upper()}."
-  )
+      "AE": "weapon",
+  }.get(game, "armament")
+  owner_text = ", ".join(owners[:3]) if owners else ""
+  if game == "HSR":
+    if owner_text:
+      return (
+          f'"{weapon_name}" is a Light Cone associated with {owner_text}. '
+          "Its illustrated memory and Path affiliation place it within the "
+          "world of the Astral Express and the wider cosmos."
+      )
+    return (
+        f'"{weapon_name}" is a Light Cone: a preserved image of a moment, '
+        "memory, or ideal that embodies a Path in the world of Honkai: Star Rail."
+    )
+  if game == "ZZZ":
+    if owner_text:
+      return (
+          f'"{weapon_name}" is a W-Engine associated with {owner_text}. '
+          "Its compact combat core is designed to channel specialized power "
+          "for an Agent in the dangerous Hollows of New Eridu."
+      )
+    return (
+        f'"{weapon_name}" is a W-Engine, a specialized combat power source '
+        "used by Agents to enhance their capabilities in New Eridu."
+    )
+  if game == "WUWA":
+    if owner_text:
+      return (
+          f'"{weapon_name}" is a weapon associated with {owner_text}, '
+          "reflecting the martial traditions and Resonance-driven conflicts "
+          "of Solaris-3."
+      )
+    return (
+        f'"{weapon_name}" is an armament from Solaris-3, where weapons and '
+        "their wielders are shaped by the aftermath of the Lament."
+    )
+  if game == "GI":
+    if owner_text:
+      return (
+          f'"{weapon_name}" is a Teyvat weapon associated with {owner_text}. '
+          "Its design and history belong to the cultures and legends that "
+          "shape the world of Teyvat."
+      )
+    return (
+        f'"{weapon_name}" is a weapon from Teyvat, reflecting the materials, '
+        "craftsmanship, and regional traditions found across the seven nations."
+    )
+  if game == "AE":
+    if owner_text:
+      return (
+          f'"{weapon_name}" is an armament associated with {owner_text}, '
+          "built for the hazardous operations and tactical demands of Endfield."
+      )
+    return (
+        f'"{weapon_name}" is an armament from the Endfield setting, '
+        "part of the equipment used to face the dangers of Talos-II."
+    )
+  if owner_text:
+    return f'"{weapon_name}" is an {type_label} associated with {owner_text}.'
+  return f'"{weapon_name}" is an {type_label} recorded in the {game or "game"} armament catalog.'
 
 
 def get_armament_metadata(
