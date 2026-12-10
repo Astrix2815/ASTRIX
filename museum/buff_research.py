@@ -352,7 +352,7 @@ CROSS_GAME_BONDS = CROSS_GAME_BONDS + (
     ),
     _cross_game_bond(
         "same_gi_raiden_sara_kazuha_bennett", "Shogun's Grand Formation",
-        ["raidenshogun", "kujousara", "kazuha", "bennett"], ["GI"] * 4,
+        ["raidenshogun", "kujousara", "kaedeharakazuha", "bennett"], ["GI"] * 4,
         "A coordinated burst window built around Raiden's energy engine, Sara's attack support, Kazuha's elemental amplification and Bennett's field.",
         "A glowing Inazuman crest forms inside a circular burst sigil.",
     ),
