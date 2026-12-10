@@ -128,6 +128,26 @@ class AccessiblePagerTests(unittest.TestCase):
         labels = {item.label for item in pager.children}
         self.assertTrue({"First page", "Previous page", "Next page", "Last page"}.issubset(labels))
 
+    def test_long_header_and_oversized_entry_are_split_without_losing_tail(self):
+        long_entry = "START-CONTENT " + ("accessible details " * 180) + "TAIL-CONTENT"
+        pager = AccessibleTextPager(
+            requester_id=123,
+            title="Accessible catalogue " * 8,
+            description="Long description. " * 35,
+            entries=[long_entry],
+            per_page=8,
+        )
+        rendered = []
+        for page in range(pager.total_pages):
+            pager.page = page
+            content = pager.build_content()
+            self.assertLessEqual(len(content), 2000)
+            rendered.append(content)
+        combined = "\\n".join(rendered)
+        self.assertIn("START-CONTENT", combined)
+        self.assertIn("TAIL-CONTENT", combined)
+        self.assertIn("Continued:", combined)
+
     def test_empty_accessible_list_has_an_explicit_empty_state(self):
         pager = AccessibleTextPager(
             requester_id=123,
