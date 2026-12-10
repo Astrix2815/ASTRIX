@@ -33274,3 +33274,35 @@ _HUB_AND_HELP_COPY = {
 }
 for _locale, _entries in _HUB_AND_HELP_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Remaining Help Center home and image-archive descriptions.
+_HELP_HOME_COPY = {
+    "vi": {
+        "Choose a section below. The Museum Guide is split into short, clickable command categories.": "Chọn một mục bên dưới. Hướng dẫn Museum được chia thành các nhóm lệnh ngắn, có thể bấm để xem.",
+        "**New Curator:** `a start` → `a daily` → `a dig` → `a claim`. Use **Open Interactive Hub** for the live game panels.": "**Giám tuyển mới:** `a start` → `a daily` → `a dig` → `a claim`. Dùng **Mở Trung tâm tương tác** để mở các bảng trò chơi.",
+        "Run a game command without a name to browse its local image roster. Press Search to filter by a full or partial name; spelling suggestions are shown for close matches. Add a character name to open its saved build image.": "Chạy lệnh trò chơi không kèm tên để duyệt danh sách ảnh. Nhấn Tìm kiếm để lọc theo tên đầy đủ hoặc một phần; bot sẽ gợi ý cách viết gần đúng. Thêm tên nhân vật để mở ảnh build đã lưu."
+    },
+    "ja": {
+        "Choose a section below. The Museum Guide is split into short, clickable command categories.": "下から項目を選択してください。Museumガイドは短く操作しやすいコマンドカテゴリに分かれています。",
+        "**New Curator:** `a start` → `a daily` → `a dig` → `a claim`. Use **Open Interactive Hub** for the live game panels.": "**新規キュレーター:** `a start` → `a daily` → `a dig` → `a claim`。ライブゲームパネルには**インタラクティブハブを開く**を使用してください。",
+        "Run a game command without a name to browse its local image roster. Press Search to filter by a full or partial name; spelling suggestions are shown for close matches. Add a character name to open its saved build image.": "名前を付けずにゲームコマンドを実行すると画像一覧を表示します。検索で名前の全部または一部を絞り込めます。似た綴りも候補として表示されます。キャラクター名を指定すると保存済みビルド画像を開きます。"
+    },
+    "zh-CN": {
+        "Choose a section below. The Museum Guide is split into short, clickable command categories.": "选择下方栏目。博物馆指南按简短、可点击的指令类别划分。",
+        "**New Curator:** `a start` → `a daily` → `a dig` → `a claim`. Use **Open Interactive Hub** for the live game panels.": "**新馆长：** `a start` → `a daily` → `a dig` → `a claim`。使用**打开交互中心**进入实时游戏面板。",
+        "Run a game command without a name to browse its local image roster. Press Search to filter by a full or partial name; spelling suggestions are shown for close matches. Add a character name to open its saved build image.": "不输入名称运行游戏指令即可浏览本地图片列表。点击搜索可按完整名称或部分名称筛选；系统会为相近拼写提供建议。输入角色名称可打开已保存的配装图片。"
+    },
+    "hi": {
+        "Choose a section below. The Museum Guide is split into short, clickable command categories.": "नीचे अनुभाग चुनें। Museum गाइड छोटे और क्लिक करने योग्य कमांड समूहों में विभाजित है।",
+        "**New Curator:** `a start` → `a daily` → `a dig` → `a claim`. Use **Open Interactive Hub** for the live game panels.": "**नए क्यूरेटर:** `a start` → `a daily` → `a dig` → `a claim`। लाइव गेम पैनल के लिए **इंटरैक्टिव हब खोलें** चुनें।",
+        "Run a game command without a name to browse its local image roster. Press Search to filter by a full or partial name; spelling suggestions are shown for close matches. Add a character name to open its saved build image.": "स्थानीय चित्र सूची देखने के लिए गेम कमांड बिना नाम के चलाएँ। पूरा या आंशिक नाम खोजने के लिए Search दबाएँ; मिलते-जुलते नामों के सुझाव भी दिखेंगे। पात्र का नाम जोड़कर उसका सहेजा गया Build चित्र खोलें।"
+    },
+    "ko": {
+        "Choose a section below. The Museum Guide is split into short, clickable command categories.": "아래 항목을 선택하세요. Museum 가이드는 짧고 클릭 가능한 명령어 카테고리로 나뉩니다.",
+        "**New Curator:** `a start` → `a daily` → `a dig` → `a claim`. Use **Open Interactive Hub** for the live game panels.": "**신규 큐레이터:** `a start` → `a daily` → `a dig` → `a claim`. 실시간 게임 패널은 **인터랙티브 허브 열기**를 사용하세요.",
+        "Run a game command without a name to browse its local image roster. Press Search to filter by a full or partial name; spelling suggestions are shown for close matches. Add a character name to open its saved build image.": "이름 없이 게임 명령어를 실행하면 로컬 이미지 목록을 볼 수 있습니다. 검색을 눌러 전체 또는 일부 이름으로 필터링하세요. 비슷한 철자의 추천도 표시됩니다. 캐릭터 이름을 입력하면 저장된 빌드 이미지를 엽니다."
+    }
+}
+for _locale, _entries in _HELP_HOME_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_entries)
