@@ -2160,7 +2160,7 @@ def _load_weapon_description_catalog() -> dict[str, dict[str, dict]]:
         game_records = result.setdefault(str(game).upper(), {})
         for key, record in records.items():
           if isinstance(record, dict) and record.get("description"):
-            game_records[norm_key(str(key))] = record
+            game_records[re.sub(r"[^a-z0-9]", "", str(key).lower())] = record
   except (OSError, ValueError, TypeError):
     pass
 
@@ -2182,7 +2182,7 @@ def _load_weapon_description_catalog() -> dict[str, dict[str, dict]]:
             record.get("description") or record.get("descriptionRaw") or ""
         ).strip()
         if name and description:
-          game_records[norm_key(name)] = {
+          game_records[re.sub(r"[^a-z0-9]", "", name.lower())] = {
               "name": name,
               "description": description,
               "source": "theBowja/genshin-db-dist English weapons dataset",
