@@ -31,7 +31,7 @@ from museum.config import (
     DIG_REST_HOURS,
 )
 from museum.storage import SaveStorage
-from museum.i18n import LANGUAGES, normalize_language, language_text
+from museum.i18n import LANGUAGES, normalize_language, language_text, ui_text, localize_embed, localize_view
 from museum.accessibility import AccessibleTextPager, AccessibleOverviewView, build_accessible_overview_embed
 from museum.automation import build_best_armament_loadout
 from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments
@@ -832,6 +832,42 @@ class MuseumGame(commands.Cog):
     self._registry_synced = True
     self._tier_cache_key = None
     self._refresh_tier_cache()
+
+  async def cog_before_invoke(self, ctx: commands.Context):
+    """Apply each player's local translation catalog to command responses.
+
+    This is deliberately offline: unknown phrases remain unchanged in English,
+    while canonical names and player-entered text are not sent to any service.
+    """
+    try:
+      data = self._load_saves()
+      player = self._get_player(str(ctx.author.id), data)
+      language = normalize_language(player.get("language"))
+    except Exception:
+      language = "en"
+
+    original_send = ctx.send
+
+    async def localized_send(*args, **kwargs):
+      args = list(args)
+      if args and isinstance(args[0], str):
+        args[0] = ui_text(language, args[0])
+      elif isinstance(kwargs.get("content"), str):
+        kwargs["content"] = ui_text(language, kwargs["content"])
+      embed = kwargs.get("embed")
+      if embed is not None:
+        kwargs["embed"] = localize_embed(embed, language)
+      embeds = kwargs.get("embeds")
+      if embeds:
+        kwargs["embeds"] = [localize_embed(item, language) for item in embeds]
+      view = kwargs.get("view")
+      if view is not None:
+        kwargs["view"] = localize_view(view, language)
+      return await original_send(*args, **kwargs)
+
+    # discord.py Context instances are regular objects; this wrapper is scoped
+    # to the current invocation and never changes another player's context.
+    ctx.send = localized_send
 
   def _user_lock(self, uid) -> asyncio.Lock:
     """One lock per player so load -> check -> save cannot interleave.
@@ -2961,6 +2997,20 @@ class MuseumGame(commands.Cog):
 
     view = MuseumShopView(self, ctx.author.id, player)
     await ctx.send(view=view)
+
+  @commands.hybrid_command(
+      name="lang",
+      aliases=["language"],
+      description="Change your personal ASTRIX display language",
+  )
+  async def language_cmd(self, ctx: commands.Context):
+    data = self._load_saves()
+    player = self._get_player(str(ctx.author.id), data)
+    language = normalize_language(player.get("language"))
+    view = LanguageSettingsView(self, ctx.author.id, language)
+    message = await ctx.send(embed=view.build_embed(), view=view)
+    view.message = message
+    return message
 
   @commands.hybrid_command(
       name="accessibility",
