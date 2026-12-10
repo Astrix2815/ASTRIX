@@ -14,7 +14,7 @@ from __future__ import annotations
 import io
 import os
 from functools import lru_cache
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageDraw, ImageOps, ImageFont
 from museum import stitch_ui as ui
 from museum.ui_assets import load_font
 
