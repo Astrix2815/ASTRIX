@@ -524,6 +524,96 @@ _EXTRA_PHRASES = {
 for _locale, _entries in _EXTRA_PHRASES.items():
     PHRASES.setdefault(_locale, {}).update(_entries)
 
+_COMMON_BUILD_PHRASES = {
+    "vi": {
+        "Compatibility-locked weapon ranking • ASTRIX design score": "Xếp hạng vũ khí theo độ tương thích • điểm thiết kế ASTRIX",
+        "FAMILY UNVERIFIED": "DÒNG VŨ KHÍ CHƯA XÁC MINH",
+        "ASTRIX FIT": "ĐỘ PHÙ HỢP ASTRIX",
+        "UNRANKED": "CHƯA XẾP HẠNG",
+        "Unknown": "Không rõ",
+        "Unverified": "Chưa xác minh",
+        "A verified weapon fit is not available yet.": "Chưa có độ phù hợp vũ khí được xác minh.",
+        "Weapon family or candidate has not been verified.": "Dòng vũ khí hoặc ứng viên chưa được xác minh.",
+        "Partner not indexed": "Đối tác chưa được lập chỉ mục",
+        "Collection / lore connection": "Liên kết bộ sưu tập / cốt truyện",
+        "Not indexed": "Chưa được lập chỉ mục",
+        "PRIORITY": "ƯU TIÊN",
+        "EQUIPMENT  →  SYNERGY  →  ADVANCED": "TRANG BỊ → HIỆP LỰC → NÂNG CAO",
+        "01  CORE CHARACTER": "01  NHÂN VẬT CHỦ LỰC",
+        "No verified weapon-fit rationale.": "Chưa có giải thích được xác minh về độ phù hợp vũ khí."
+    },
+    "ja": {
+        "Compatibility-locked weapon ranking • ASTRIX design score": "互換性に基づく武器ランキング • ASTRIX設計スコア",
+        "FAMILY UNVERIFIED": "武器種未確認",
+        "ASTRIX FIT": "ASTRIX適性",
+        "UNRANKED": "未ランク",
+        "Unknown": "不明",
+        "Unverified": "未確認",
+        "A verified weapon fit is not available yet.": "検証済みの武器適性はまだありません。",
+        "Weapon family or candidate has not been verified.": "武器種または候補はまだ検証されていません。",
+        "Partner not indexed": "パートナー未登録",
+        "Collection / lore connection": "コレクション / 設定上のつながり",
+        "Not indexed": "未登録",
+        "PRIORITY": "優先度",
+        "EQUIPMENT  →  SYNERGY  →  ADVANCED": "装備 → シナジー → 詳細",
+        "01  CORE CHARACTER": "01  中心キャラクター",
+        "No verified weapon-fit rationale.": "武器適性の検証済み説明はありません。"
+    },
+    "zh-CN": {
+        "Compatibility-locked weapon ranking • ASTRIX design score": "基于适配锁定的武器排行 • ASTRIX 设计评分",
+        "FAMILY UNVERIFIED": "武器类型未验证",
+        "ASTRIX FIT": "ASTRIX 适配度",
+        "UNRANKED": "未排名",
+        "Unknown": "未知",
+        "Unverified": "未验证",
+        "A verified weapon fit is not available yet.": "暂无已验证的武器适配信息。",
+        "Weapon family or candidate has not been verified.": "武器类型或候选尚未验证。",
+        "Partner not indexed": "搭档尚未收录",
+        "Collection / lore connection": "收藏 / 设定关联",
+        "Not indexed": "尚未收录",
+        "PRIORITY": "优先级",
+        "EQUIPMENT  →  SYNERGY  →  ADVANCED": "装备 → 协同 → 进阶",
+        "01  CORE CHARACTER": "01  核心角色",
+        "No verified weapon-fit rationale.": "暂无已验证的武器适配说明。"
+    },
+    "hi": {
+        "Compatibility-locked weapon ranking • ASTRIX design score": "अनुकूलता-आधारित हथियार रैंकिंग • ASTRIX डिज़ाइन स्कोर",
+        "FAMILY UNVERIFIED": "हथियार श्रेणी असत्यापित",
+        "ASTRIX FIT": "ASTRIX अनुकूलता",
+        "UNRANKED": "रैंक नहीं किया गया",
+        "Unknown": "अज्ञात",
+        "Unverified": "असत्यापित",
+        "A verified weapon fit is not available yet.": "अभी कोई सत्यापित हथियार अनुकूलता उपलब्ध नहीं है।",
+        "Weapon family or candidate has not been verified.": "हथियार श्रेणी या उम्मीदवार सत्यापित नहीं है।",
+        "Partner not indexed": "साझेदार सूचीबद्ध नहीं",
+        "Collection / lore connection": "संग्रह / कथा संबंध",
+        "Not indexed": "सूचीबद्ध नहीं",
+        "PRIORITY": "प्राथमिकता",
+        "EQUIPMENT  →  SYNERGY  →  ADVANCED": "उपकरण → तालमेल → उन्नत",
+        "01  CORE CHARACTER": "01  मुख्य पात्र",
+        "No verified weapon-fit rationale.": "हथियार अनुकूलता का कोई सत्यापित कारण उपलब्ध नहीं।"
+    },
+    "ko": {
+        "Compatibility-locked weapon ranking • ASTRIX design score": "호환성 기반 무기 순위 • ASTRIX 설계 점수",
+        "FAMILY UNVERIFIED": "무기 계열 미검증",
+        "ASTRIX FIT": "ASTRIX 적합도",
+        "UNRANKED": "순위 없음",
+        "Unknown": "알 수 없음",
+        "Unverified": "미검증",
+        "A verified weapon fit is not available yet.": "아직 검증된 무기 적합도가 없습니다.",
+        "Weapon family or candidate has not been verified.": "무기 계열 또는 후보가 아직 검증되지 않았습니다.",
+        "Partner not indexed": "파트너 미등록",
+        "Collection / lore connection": "컬렉션 / 설정 연결",
+        "Not indexed": "미등록",
+        "PRIORITY": "우선순위",
+        "EQUIPMENT  →  SYNERGY  →  ADVANCED": "장비 → 시너지 → 고급",
+        "01  CORE CHARACTER": "01  핵심 캐릭터",
+        "No verified weapon-fit rationale.": "검증된 무기 적합성 설명이 없습니다."
+    }
+}
+for _locale, _entries in _COMMON_BUILD_PHRASES.items():
+    PHRASES.setdefault(_locale, {}).update(_entries)
+
 for _locale, _entries in BUILD_PHRASES.items():
     PHRASES.setdefault(_locale, {}).update(_entries)
 
