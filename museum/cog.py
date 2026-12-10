@@ -2155,6 +2155,43 @@ class MuseumGame(commands.Cog):
           "is_unlocked": slug in owned_norm,
       })
 
+    viewer_player = self._get_player(str(ctx.author.id), data)
+    if viewer_player.get("accessible_mode"):
+      text_embed = discord.Embed(
+          title=f"ASTRIX — {target.display_name}'s Collection",
+          description=(
+              f"Restored characters: {len(unlocked_chars)} • "
+              f"Restored armaments: {len(unlocked_arms)}. "
+              "Each entry states its game, rarity and ownership status."
+          ),
+          color=discord.Color.from_rgb(85, 200, 232),
+      )
+      text_lines = []
+      for entry in unlocked_entries:
+        if entry["is_unlocked"]:
+          text_lines.append(
+              f"{entry['name']} — {entry['game']} — "
+              f"Rarity: {entry['rarity']} — Status: Restored"
+          )
+      if text_lines:
+        safe_add_fields(text_embed, "Restored Entries", text_lines[:25])
+      else:
+        text_embed.add_field(
+            name="Restored Entries",
+            value="No characters or armaments have been restored yet.",
+            inline=False,
+        )
+      partial = [
+          f"{name}: {int(count)}/3 fragments"
+          for name, count in sorted((player.get("fragments") or {}).items())
+          if int(count or 0) > 0
+      ]
+      safe_add_fields(text_embed, "Partial Fragments", partial[:20])
+      text_embed.set_footer(
+          text="Text-first collection view. Rarity and ownership are stated in words."
+      )
+      return await ctx.send(embed=text_embed)
+
     view = UnlockedCollectionView(
         self,
         requester_id=ctx.author.id,
@@ -3280,6 +3317,40 @@ class MuseumGame(commands.Cog):
     if ctx.interaction and not ctx.interaction.response.is_done():
       await ctx.interaction.response.defer(thinking=True)
     await asyncio.to_thread(self._sync_character_registry)
+    data = self._load_saves()
+    player = self._get_player(str(ctx.author.id), data)
+    if player.get("accessible_mode"):
+      q = (query or "").strip().casefold()
+      rows = []
+      for entry in self.index_entries:
+        if not isinstance(entry, dict) or not entry.get("name"):
+          continue
+        name = str(entry.get("name") or "")
+        game = str(entry.get("game") or "Unknown")
+        section = str(entry.get("section") or "Entry")
+        rarity = str(entry.get("rarity") or "Unrated")
+        haystack = " ".join((name, game, section, rarity)).casefold()
+        if q and q not in haystack:
+          continue
+        rows.append(f"{name} — {game} — {section} — Rarity: {rarity}")
+      text_embed = discord.Embed(
+          title="ASTRIX — Multiverse Index (Text View)",
+          description=(
+              f"Found {len(rows)} entries"
+              + (f' matching "{query}".' if q else ".")
+              + " Rarity is written explicitly, not represented by color alone."
+          ),
+          color=discord.Color.from_rgb(85, 200, 232),
+      )
+      safe_add_fields(
+          text_embed, "Index Entries (first 20)",
+          rows[:20] or ["No matching entries. Try a shorter name or game."],
+      )
+      if len(rows) > 20:
+        text_embed.set_footer(
+            text=f"Showing 20 of {len(rows)} results. Narrow your search with a index <name or game>."
+        )
+      return await ctx.send(embed=text_embed)
     view = MuseumIndexView(self, ctx.author.id)
     if query:
       view.apply_search(query)
