@@ -21,6 +21,7 @@ def build_accessible_overview_embed(
     completed = player.get("completed") if isinstance(player.get("completed"), list) else []
     fragments = player.get("fragments") if isinstance(player.get("fragments"), dict) else {}
     team = player.get("team") if isinstance(player.get("team"), list) else []
+    stones = player.get("stones") if isinstance(player.get("stones"), dict) else {}
     quest_state = player.get("daily_quests") if isinstance(player.get("daily_quests"), dict) else {}
     progress = quest_state.get("progress") if isinstance(quest_state.get("progress"), dict) else {}
     claimed = set(quest_state.get("claimed") if isinstance(quest_state.get("claimed"), list) else [])
@@ -38,9 +39,9 @@ def build_accessible_overview_embed(
         value=(
             f"Coins: {int(player.get('coins', 0) or 0):,}\n"
             f"{shard_name}: {int(player.get(shard_key, 0) or 0):,}\n"
-            f"Rough Geode Stones: {int((player.get('stones') or {}).get('rough', 0) or 0)}\n"
-            f"Astral Geode Stones: {int((player.get('stones') or {}).get('astral', 0) or 0)}\n"
-            f"Primordial Relic Cores: {int((player.get('stones') or {}).get('primordial', 0) or 0)}"
+            f"Rough Geode Stones: {int(stones.get('rough', 0) or 0)}\n"
+            f"Astral Geode Stones: {int(stones.get('astral', 0) or 0)}\n"
+            f"Primordial Relic Cores: {int(stones.get('primordial', 0) or 0)}"
         ),
         inline=False,
     )
@@ -89,6 +90,6 @@ def build_accessible_overview_embed(
             inline=False,
         )
     embed.set_footer(
-        text="Text-first accessibility view • Use a accessibility off to return to the visual hub."
+        text="Text-first view • Commands: a profile, a index, a unlock, a inv, a quest • Use a accessibility off for visual hub."
     )
     return embed
