@@ -328,6 +328,60 @@ _HELP_LABELS = {
 for _locale, _entries in _HELP_LABELS.items():
     PHRASES.setdefault(_locale, {}).update(_entries)
 
+# Shared status, settings and Help Center feedback copy.
+_SHARED_UI_COPY = {
+"vi": {
+"ASTRIX • Language preference is saved per user":"ASTRIX • Ngôn ngữ được lưu riêng cho từng người dùng",
+"The Museum systems are still loading. Please try again in a moment.":"Hệ thống Bảo tàng đang khởi động. Vui lòng thử lại sau giây lát.",
+"Could not open Language Settings":"Không thể mở Cài đặt ngôn ngữ",
+"Please use a language command instead.":"Vui lòng dùng lệnh language để thay đổi ngôn ngữ.",
+"Only the curator who opened this menu can use its navigation.":"Chỉ người đã mở menu này mới có thể sử dụng các nút điều hướng.",
+"Only the person who opened this menu can change its language.":"Chỉ người mở menu này mới có thể thay đổi ngôn ngữ.",
+"ASTRIX • Choose a section with the buttons below":"ASTRIX • Chọn một mục bằng các nút bên dưới",
+"ASTRIX • Museum Command Guide":"ASTRIX • Hướng dẫn lệnh Bảo tàng",
+"ASTRIX • Community feedback":"ASTRIX • Góp ý cộng đồng",
+"ASTRIX • Character Build Image Archive":"ASTRIX • Kho ảnh Build nhân vật",
+},
+"ja": {
+"ASTRIX • Language preference is saved per user":"ASTRIX • 言語設定はユーザーごとに保存されます",
+"The Museum systems are still loading. Please try again in a moment.":"ミュージアムシステムを読み込み中です。少し待ってからもう一度お試しください。",
+"Could not open Language Settings":"言語設定を開けませんでした",
+"Please use a language command instead.":"language コマンドを使用してください。",
+"Only the curator who opened this menu can use its navigation.":"このメニューを開いたユーザーのみ操作できます。",
+"Only the person who opened this menu can change its language.":"このメニューを開いたユーザーのみ言語を変更できます。",
+"ASTRIX • Choose a section with the buttons below":"ASTRIX • 下のボタンから項目を選択",
+"ASTRIX • Museum Command Guide":"ASTRIX • ミュージアムコマンドガイド",
+"ASTRIX • Community feedback":"ASTRIX • コミュニティからのフィードバック",
+"ASTRIX • Character Build Image Archive":"ASTRIX • キャラクタービルド画像アーカイブ",
+},
+"zh-CN": {
+"ASTRIX • Language preference is saved per user":"ASTRIX • 语言设置将按用户分别保存",
+"The Museum systems are still loading. Please try again in a moment.":"博物馆系统仍在加载，请稍后重试。",
+"Could not open Language Settings":"无法打开语言设置",
+"Please use a language command instead.":"请改用 language 指令。",
+"Only the curator who opened this menu can use its navigation.":"只有打开此菜单的用户才能使用导航功能。",
+"Only the person who opened this menu can change its language.":"只有打开此菜单的用户才能更改语言。",
+"ASTRIX • Choose a section with the buttons below":"ASTRIX • 点击下方按钮选择栏目",
+"ASTRIX • Museum Command Guide":"ASTRIX • 博物馆指令指南",
+"ASTRIX • Community feedback":"ASTRIX • 社区反馈",
+"ASTRIX • Character Build Image Archive":"ASTRIX • 角色配装图片库",
+},
+"hi": {
+"ASTRIX • Language preference is saved per user":"ASTRIX • भाषा सेटिंग हर उपयोगकर्ता के लिए अलग सहेजी जाती है",
+"The Museum systems are still loading. Please try again in a moment.":"Museum सिस्टम अभी लोड हो रहे हैं। कृपया थोड़ी देर बाद फिर प्रयास करें।",
+"Could not open Language Settings":"भाषा सेटिंग नहीं खुल सकी",
+"Please use a language command instead.":"कृपया language कमांड का उपयोग करें।",
+"Only the curator who opened this menu can use its navigation.":"केवल इस मेनू को खोलने वाला क्यूरेटर ही नेविगेशन का उपयोग कर सकता है।",
+"Only the person who opened this menu can change its language.":"केवल इस मेनू को खोलने वाला व्यक्ति भाषा बदल सकता है।",
+"ASTRIX • Choose a section with the buttons below":"ASTRIX • नीचे दिए बटनों से अनुभाग चुनें",
+"ASTRIX • Museum Command Guide":"ASTRIX • Museum कमांड मार्गदर्शिका",
+"ASTRIX • Community feedback":"ASTRIX • समुदाय की प्रतिक्रिया",
+"ASTRIX • Character Build Image Archive":"ASTRIX • पात्र बिल्ड चित्र संग्रह",
+},
+}
+for _locale, _entries in _SHARED_UI_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_entries)
+
 def normalize_language(language: str | None) -> str:
     value = str(language or "en").strip()
     aliases = {
