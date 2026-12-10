@@ -492,3 +492,4 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
         previous.callback = lambda interaction: change_page(interaction, -1)
         next_button.callback = lambda interaction: change_page(interaction, 1)
         self.add_item(discord.ui.ActionRow(search_button, clear_button, previous, next_button))
+        localize_view(self, self.language)
