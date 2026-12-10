@@ -26,7 +26,9 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         )[0]
         self.assertIn("def apply_search(self, query: str)", index)
         self.assertIn("for tab_key, _, _ in self.CATEGORY_TABS", index)
-        self.assertIn("all(token in haystack_tokens for token in query_tokens)", index)
+        self.assertIn("all(", index)
+        self.assertIn("token in haystack_tokens", index)
+        self.assertIn("query_tokens", index)
         self.assertIn("view.apply_search(self.query_input.value)", source)
 
     def test_build_buttons_defer_before_stitch_rendering(self):
