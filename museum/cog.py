@@ -51,6 +51,7 @@ from museum.views import (
     PullBannerView,
     MuseumHubView,
     CuratorProfileView,
+    TeamView,
     _fetch_remote_bytes,
     _read_profile_avatar,
     safe_add_fields,
@@ -1214,11 +1215,18 @@ class MuseumGame(commands.Cog):
       self._auto_curate_displays(player)
     return logs
 
-  def _auto_equip_best_armaments(self, player: dict) -> list[str]:
-    """Rebuild the owned-character loadout when the automation pass is active."""
+  def _auto_equip_best_armaments(self, player: dict, team_only: bool = True) -> list[str]:
+    """Equip highest-scoring owned compatible armaments for current team only."""
     if not self._has_active_item(player, "auto_equip_best"):
       return []
-    characters = self.get_unlocked_characters(player)
+    team = [format_character_display_name(x) for x in (player.get("team") or [])
+            if isinstance(x, str) and x.strip()][:4]
+    if not team:
+      return ["No team members selected. Set your team first, then run a team command."]
+    owned_keys = {_norm_slug(x) for x in self.get_unlocked_characters(player)}
+    characters = [x for x in team if _norm_slug(x) in owned_keys]
+    if not characters:
+      return ["No restored characters found in your current team."]
     armaments = self.get_unlocked_armaments(player)
     current = player.get("equipped_armaments")
     if not isinstance(current, dict):
@@ -1251,7 +1259,7 @@ class MuseumGame(commands.Cog):
     if len(changed) > 8:
       lines.append(f"• Plus **{len(changed) - 8}** more character(s).")
     return [
-        f"⚔️ Auto-Equip Best assigned **{len(changed)}** character(s):",
+        f"⚔️ Auto-Equip Best assigned the highest-scoring owned Armament to **{len(changed)}** team member(s):",
         *lines,
     ]
 
@@ -1546,7 +1554,6 @@ class MuseumGame(commands.Cog):
     auto_equip_logs = []
     if unlocked_any:
       self._auto_curate_displays(player)
-      auto_equip_logs = self._auto_equip_best_armaments(player)
     notes = self._evaluate_achievements(player)
     auto_logs = self._run_auto_upgrade(player)
     await self._save_data(data)
@@ -1880,10 +1887,7 @@ class MuseumGame(commands.Cog):
         player.setdefault("item_toggles", {})[key] = self._item_toggle_default(key)
       if key == "auto_curate":
         self._auto_curate_displays(player)
-      auto_equip_logs = (
-          self._auto_equip_best_armaments(player)
-          if key == "auto_equip_best" else []
-      )
+      auto_equip_logs = []
       notes = self._evaluate_achievements(player)
       auto_logs = self._run_auto_upgrade(player)
       await self._save_data(data)
@@ -1932,7 +1936,6 @@ class MuseumGame(commands.Cog):
     player["achievements"] = [a["id"] for a in ACHIEVEMENTS]
     player["equipped_title"] = "Mythic Chosen"
     player["stones"] = {"rough": 50, "astral": 50, "primordial": 50}
-    self._auto_equip_best_armaments(player)
 
     max_slots = player["museum_lv"] + 2
     pool = self.artifact_pool
@@ -2452,8 +2455,7 @@ class MuseumGame(commands.Cog):
       elif key == "auto_upgrade":
         self._run_auto_upgrade(player)
       elif key == "auto_equip_best":
-        self._auto_equip_best_armaments(player)
-      return f"**{display}** (pass unlocked)"
+        return f"**{display}** (pass unlocked)"
     # kind == "entry": character / armament / relic
     if self._is_completed_item(player, display):
       return f"*already owns {display}*"
@@ -2463,7 +2465,6 @@ class MuseumGame(commands.Cog):
       frags.pop(display, None)
       player.setdefault("completed", []).append(display)
       self._auto_curate_displays(player)
-      self._auto_equip_best_armaments(player)
       return f"**{display}** (3/3 — fully unlocked)"
     frags[display] = cur
     return f"**+{amount} fragment(s) of {display}** ({cur}/3)"
@@ -2524,7 +2525,6 @@ class MuseumGame(commands.Cog):
     for k in list(eq.keys()):
       if _norm_slug(str(k)) == target or _norm_slug(str(eq[k])) == target:
         del eq[k]
-    self._auto_equip_best_armaments(player)
     return f"**{display}** (revoked)" if had else f"*did not own {display}*"
 
   async def admin_reset_cooldowns(self, uid: str) -> str:
@@ -2901,7 +2901,7 @@ class MuseumGame(commands.Cog):
           elif target_id == "auto_upgrade":
             auto_action_logs.extend(self._run_auto_upgrade(player))
           elif target_id == "auto_equip_best":
-            auto_action_logs.extend(self._auto_equip_best_armaments(player))
+            pass  # The pass runs only when the player invokes a team command.
         await self._save_data(data)
       state_txt = "ON" if not cur else "OFF"
       extra = "\n" + "\n".join(auto_action_logs) if auto_action_logs else ""
@@ -3173,7 +3173,6 @@ class MuseumGame(commands.Cog):
     auto_equip_logs = []
     if unlocked_any:
       self._auto_curate_displays(player)
-      auto_equip_logs = self._auto_equip_best_armaments(player)
 
     stone_msg = ""
     geode_drop_chance = min(
@@ -4092,6 +4091,23 @@ class MuseumGame(commands.Cog):
       await ctx.send(f"↩️ Unequipped **{removed}** from **{char_name}**.")
 
   @commands.hybrid_command(
+      name="team",
+      aliases=["squad"],
+      description="Open your team and equip its highest-scoring owned Armaments",
+  )
+  async def team_cmd(self, ctx: commands.Context):
+    async with self._user_lock(ctx.author.id):
+      data = self._load_saves()
+      player = self._get_player(str(ctx.author.id), data)
+      logs = self._auto_equip_best_armaments(player, team_only=True)
+      await self._save_data(data)
+    view = TeamView(self, ctx.author.id, player, display_name=ctx.author.display_name)
+    embed, files = await view.build_payload_async(player=player)
+    view.message = await ctx.send(embed=embed, files=files, view=view)
+    if logs:
+      await ctx.send("\n".join(logs), delete_after=20)
+
+  @commands.hybrid_command(
       name="loadout",
       aliases=["myloadout", "armamentloadout"],
       description="View your equipped character armaments and signature bonds",
@@ -4287,7 +4303,33 @@ class MuseumGame(commands.Cog):
     if ctx.interaction and not ctx.interaction.response.is_done():
       await ctx.interaction.response.defer(thinking=True)
     if not character.strip():
-      return await ctx.send("Usage: `a synergy <character>`.")
+      from museum.buff_research import CROSS_GAME_BONDS, BOND_MEMBER_ALIASES
+      bonds = list(CROSS_GAME_BONDS)
+      if not bonds:
+        return await ctx.send("No Astral Bonds are currently catalogued.")
+      pages = [bonds[i:i + 12] for i in range(0, len(bonds), 12)]
+      for page_no, chunk in enumerate(pages, 1):
+        embed = discord.Embed(
+            title=f"✧ ASTRIX Bond Archive · {page_no}/{len(pages)}",
+            description="Every catalogued Bond and its linked characters. Bonds are Museum collection discoveries, not combat-stat effects.",
+            color=discord.Color.from_rgb(155, 123, 255),
+        )
+        for bond in chunk:
+          members = []
+          for index, member in enumerate(bond.get("members", ())):
+            games = bond.get("games") or ()
+            game = games[index] if index < len(games) else "?"
+            display = BOND_MEMBER_ALIASES.get(str(member).lower(), str(member).replace("_", " ").title())
+            members.append(f"**{display}** ({game})")
+          style = " · Playful" if bond.get("bond_style") == "playful" else ""
+          embed.add_field(
+              name=f"{bond.get('name', 'Unnamed Bond')}{style}",
+              value=" ↔ ".join(members) + f"\n{bond.get('shared_theme', 'ASTRIX multiverse pairing')}",
+              inline=False,
+          )
+        embed.set_footer(text=f"{len(bonds)} Bonds · Use a synergy character argument for details")
+        await ctx.send(embed=embed)
+      return
     data = get_recommendations(character)
     if not data:
       from museum.resonance import character_matches
