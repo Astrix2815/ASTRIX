@@ -5,6 +5,7 @@ phrases are translated, with English as the safe fallback.
 """
 import re
 import copy
+from collections import OrderedDict
 
 LANGUAGES = {
     "en": {"name": "English", "native": "English", "emoji": "🇬🇧"},
@@ -420,35 +421,47 @@ def ui_text(language: str | None, value: str) -> str:
         flags=re.IGNORECASE,
     )
 
+_EMBED_SOURCE_CACHE = OrderedDict()
+_EMBED_SOURCE_CACHE_LIMIT = 512
+
+
 def localize_embed(embed, language: str | None):
-    """Render embed copy from its original source for the requested locale."""
+    """Render embed copy from its original source for the requested locale.
+
+    discord.Embed uses slots in supported discord.py versions, so attaching
+    arbitrary metadata to an Embed is not reliable. Keep a bounded source
+    cache keyed by the returned clone instead; this makes locale changes
+    reversible even when the same localized embed is edited again.
+    """
     if embed is None:
         return embed
-    source = getattr(embed, "_astrix_i18n_source", None)
+    source = _EMBED_SOURCE_CACHE.get(id(embed))
     if source is None:
         source = copy.deepcopy(embed)
+    else:
+        _EMBED_SOURCE_CACHE.move_to_end(id(embed))
     localized = copy.deepcopy(source)
-    try:
-        localized._astrix_i18n_source = source
-    except Exception:
-        pass
     locale = normalize_language(language)
-    if locale == "en":
-        return localized
-    for attr in ("title", "description"):
-        value = getattr(localized, attr, None)
-        if value:
-            setattr(localized, attr, ui_text(locale, value))
-    for field in getattr(localized, "_fields", []):
-        field["name"] = ui_text(locale, field.get("name", ""))
-        field["value"] = ui_text(locale, field.get("value", ""))
-    footer = getattr(localized, "_footer", {})
-    if footer.get("text"):
-        footer["text"] = ui_text(locale, footer["text"])
-    author = getattr(localized, "_author", {})
-    if author.get("name"):
-        author["name"] = ui_text(locale, author["name"])
+    if locale != "en":
+        for attr in ("title", "description"):
+            value = getattr(localized, attr, None)
+            if value:
+                setattr(localized, attr, ui_text(locale, value))
+        for field in getattr(localized, "_fields", []):
+            field["name"] = ui_text(locale, field.get("name", ""))
+            field["value"] = ui_text(locale, field.get("value", ""))
+        footer = getattr(localized, "_footer", {})
+        if footer.get("text"):
+            footer["text"] = ui_text(locale, footer["text"])
+        author = getattr(localized, "_author", {})
+        if author.get("name"):
+            author["name"] = ui_text(locale, author["name"])
+    _EMBED_SOURCE_CACHE[id(localized)] = source
+    _EMBED_SOURCE_CACHE.move_to_end(id(localized))
+    while len(_EMBED_SOURCE_CACHE) > _EMBED_SOURCE_CACHE_LIMIT:
+        _EMBED_SOURCE_CACHE.popitem(last=False)
     return localized
+
 
 def localize_view(view, language: str | None):
     """Render component copy from original labels so locale changes are reversible."""
@@ -462,16 +475,21 @@ def localize_view(view, language: str | None):
             view._astrix_i18n_sources = source_map
         except Exception:
             pass
-    for index, item in enumerate(getattr(view, "children", [])):
+    for item in getattr(view, "children", []):
         key = getattr(item, "custom_id", None) or f"item:{id(item)}"
+        options = getattr(item, "options", []) or []
+        option_ids = tuple(id(option) for option in options)
         source = source_map.get(key)
-        if source is None:
+        # A rebuilt Select can reuse its custom_id while receiving new labels
+        # and options. Refresh the snapshot when its component/options change.
+        if source is None or source.get("item_id") != id(item) or source.get("option_ids") != option_ids:
             source = {
+                "item_id": id(item),
+                "option_ids": option_ids,
                 "label": getattr(item, "label", None),
                 "placeholder": getattr(item, "placeholder", None),
                 "options": [
-                    (option.label, option.description)
-                    for option in (getattr(item, "options", []) or [])
+                    (option.label, option.description) for option in options
                 ],
             }
             source_map[key] = source
@@ -482,9 +500,7 @@ def localize_view(view, language: str | None):
                 item.label = ui_text(locale, source["label"])
             if source["placeholder"]:
                 item.placeholder = ui_text(locale, source["placeholder"])
-        for option, (label, description) in zip(
-            getattr(item, "options", []) or [], source["options"]
-        ):
+        for option, (label, description) in zip(options, source["options"]):
             option.label = ui_text(locale, label) if locale != "en" else label
             option.description = (
                 ui_text(locale, description)
