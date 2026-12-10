@@ -6,6 +6,7 @@ import discord
 import io
 import os
 import re
+from PIL import Image
 
 from museum.astral_resonance import CHARACTER_DIRECTORY
 from museum.catalog import find_local_character_art
@@ -39,8 +40,8 @@ def _find_uploaded_build_art(profile: dict) -> str | None:
     for current, dirs, files in os.walk(game_root):
         rel_parts = os.path.relpath(current, game_root).replace(os.sep, "/").lower().split("/")
         rel_parts = [] if rel_parts == ["."] else rel_parts
-        # Legacy game-folder root files are Build uploads. Nested folders
-        # are eligible only when explicitly named build/guide.
+        # Root-level legacy assets are mixed. Only wide images are Build cards;
+        # portrait files remain character artwork. Nested folders must be explicit.
         if rel_parts and not any(part in {"build", "builds", "guide", "guides"} for part in rel_parts):
             dirs[:] = []
             continue
@@ -49,6 +50,13 @@ def _find_uploaded_build_art(profile: dict) -> str | None:
             stem, ext = os.path.splitext(filename)
             if ext.lower() not in extensions or filename.startswith("."):
                 continue
+            if not rel_parts:
+                try:
+                    with Image.open(os.path.join(current, filename)) as image:
+                        if image.width / max(1, image.height) < 1.25:
+                            continue
+                except Exception:
+                    continue
             normalized = _norm_asset_name(stem)
             candidate = re.sub(r"(?:build|guide)$", "", normalized)
             if normalized == target or candidate == target:
