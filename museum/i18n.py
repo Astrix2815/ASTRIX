@@ -9299,7 +9299,7 @@ def localize_embed(embed, language: str | None):
                 rendered.append(command + " — " + ui_text(locale, description))
             else:
                 rendered.append(ui_text(locale, line))
-        return "\\n".join(rendered) if len(rendered) > 1 else (rendered[0] if rendered else value)
+        return "\n".join(rendered) if len(rendered) > 1 else (rendered[0] if rendered else value)
 
     if locale != "en":
         for attr in ("title", "description"):
