@@ -74,6 +74,7 @@ class AccessibleTextPager(discord.ui.View):
         return True
 
     def _sync_buttons(self) -> None:
+        self.page = max(0, min(self.page, self.total_pages - 1))
         self.first_page.disabled = self.page <= 0
         self.previous_page.disabled = self.page <= 0
         self.next_page.disabled = self.page >= self.total_pages - 1
@@ -198,10 +199,11 @@ def build_accessible_overview_embed(
     progress = quest_state.get("progress") if isinstance(quest_state.get("progress"), dict) else {}
     claimed = set(quest_state.get("claimed") if isinstance(quest_state.get("claimed"), list) else [])
 
+    mode_label = "Enabled" if bool(player.get("accessible_mode")) else "Disabled"
     embed = discord.Embed(
         title="ASTRIX — Accessible Overview",
         description=(
-            f"Text view for {display_name}. Accessibility: {player.get('accessible_mode')}. "
+            f"Text view for {display_name}. Accessibility mode: {mode_label}. "
             "Rarity and completion are stated in text, not by color alone."
         ),
         color=discord.Color.from_rgb(85, 200, 232),
@@ -254,7 +256,7 @@ def build_accessible_overview_embed(
                 value="\n".join(quest_lines) if quest_lines else "No daily quests configured.",
                 inline=False,
             )
-    embed.set_footer(text="Use the buttons to switch mode or expand details. Commands: a index, a unlock, a inv, a quest.")
+    embed.set_footer(text="Use the buttons to switch mode or expand details. Commands: a profile, a index, a unlock, a inv, a progress, a team, a quest, a language.")
     return embed
 
 
