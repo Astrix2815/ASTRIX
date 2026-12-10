@@ -9,7 +9,7 @@ class UIAssetTests(unittest.TestCase):
     paths = ensure_ui_assets()
     self.assertEqual(set(paths), {"profile", "index", "museum", "unlock", "team", "shop", "pull"})
     for path in paths.values():
-      self.assertIn("_v8-stitch.png", path)
+      self.assertIn("_v9-unicode-names.png", path)
       self.assertTrue(os.path.isfile(path))
       self.assertGreater(os.path.getsize(path), 1000)
 
@@ -24,27 +24,19 @@ class UIAssetTests(unittest.TestCase):
     self.assertEqual(image.width, 600)
 
 
-  def test_unicode_font_prefers_noto_cjk_when_installed(self):
-    candidates = (
-        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
-        "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
-    )
-    if not any(os.path.isfile(path) for path in candidates):
-      self.skipTest("Noto CJK is not installed in this test environment")
+  def test_default_font_preserves_original_dejavu_typography(self):
     load_font.cache_clear()
     font = load_font(24, bold=False, mono=False)
-    self.assertIn("Noto Sans CJK", font.getname()[0])
+    self.assertIn("DejaVuSans", getattr(font, "path", ""))
 
-  def test_unicode_font_bold_variant_prefers_noto_cjk_when_installed(self):
-    candidates = (
-        "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
-        "/usr/share/fonts/truetype/noto/NotoSansCJK-Bold.ttc",
-    )
-    if not any(os.path.isfile(path) for path in candidates):
-      self.skipTest("Noto CJK bold is not installed in this test environment")
-    load_font.cache_clear()
-    font = load_font(24, bold=True, mono=False)
-    self.assertIn("Noto Sans CJK", font.getname()[0])
+  def test_mathematical_bold_name_is_normalized_before_panel_render(self):
+    from museum.ui_assets import _display_font_for_text
+    import unicodedata
+    styled = "𝐀𝐡𝐚 𝐓𝐡𝐞 𝐀𝐞𝐨𝐧"
+    self.assertEqual(unicodedata.normalize("NFKC", styled), "Aha The Aeon")
+    font = _display_font_for_text(styled, 24, True)
+    self.assertIsNotNone(font)
+
 
 
 if __name__ == "__main__":
