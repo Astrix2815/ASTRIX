@@ -84,31 +84,9 @@ def _text_center(draw, cx, y, value, size, color=None, bold=False, mono=False):
 
 
 def _display_font(value, size: int, bold: bool = False):
-    """Select a font with glyph coverage for the actual script being rendered."""
-    text = str(value or "")
-    if any(0x0900 <= ord(char) <= 0x097F for char in text):
-        candidates = (
-            "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf" if bold else
-            "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf",
-            "/usr/share/fonts/opentype/noto/NotoSansDevanagari-Bold.ttf" if bold else
-            "/usr/share/fonts/opentype/noto/NotoSansDevanagari-Regular.ttf",
-        )
-    elif any(0x2E80 <= ord(char) <= 0x9FFF or 0xF900 <= ord(char) <= 0xFAFF or 0x20000 <= ord(char) <= 0x3134F for char in text):
-        candidates = (
-            "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc" if bold else
-            "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
-            "/usr/share/fonts/truetype/noto/NotoSansCJK-Bold.ttc" if bold else
-            "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
-        )
-    else:
-        return _font(size, bold)
-    for path in candidates:
-        if os.path.isfile(path):
-            try:
-                return ImageFont.truetype(path, size)
-            except Exception:
-                continue
-    return _font(size, bold)
+    """Use the shared script-aware Noto Sans font selector."""
+    from museum.ui_assets import font_for_text
+    return font_for_text(value, size, bold, False)
 
 
 def _text_center_font(draw, cx, y, value, font, color=None):
