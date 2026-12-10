@@ -2053,6 +2053,56 @@
         "name": "Guardian Gauntlets",
         "description": "Increases Resonance Liberation DMG Bonus by 12%.",
         "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "guardianpistols": {
+        "name": "Guardian Pistols",
+        "description": "Increases Resonance Skill DMG Bonus by 12%.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "guardianrectifier": {
+        "name": "Guardian Rectifier",
+        "description": "Increases Basic Attack and Heavy Attack DMG Bonus by 12%.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "guardiansword": {
+        "name": "Guardian Sword",
+        "description": "Increases Resonance Skill DMG by 12%.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "helioscleaver": {
+        "name": "Helios Cleaver",
+        "description": "Within 12s after Resonance Skill is cast, increases ATK by 3% every 2s, stacking up to 4 time(s). This effect can be triggered 1 time(s) every 12s. When the number of stacks reaches 4, all stacks will be reset within 6s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "hollowmirage": {
+        "name": "Hollow Mirage",
+        "description": "When Resonance Liberation is released, grants 3 stack(s) of Iron Armor. Each stack increases ATK and DEF by 3%, stacking up to 3 time(s). When the Resonator takes damage, reduces the number of stacks by 1.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "jinzhoukeeper": {
+        "name": "Jinzhou Keeper",
+        "description": "When Intro Skill is released, increases the caster's ATK by 8% and HP by 10%, lasting for 15s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "kumokiri": {
+        "name": "Kumokiri",
+        "description": "ATK is increased by 12%. When the wielder casts Intro Skill or inflicts Negative Statuses, they gain 8% Resonance Liberation DMG Bonus, stacking up to 3 times for 15s. At max stacks, when Resonators in the team inflict Negative Statuses, they gain 24% All-Attribute DMG Bonus for 15s. Effects of the same name cannot be stacked.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "lasershearer": {
+        "name": "Laser Shearer",
+        "description": "Increases ATK by 12%. Dealing damage to targets under Tune Strain - Interfered grants 24% Resonance Skill DMG Bonus for 3s. Retriggering the effect resets its duration.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "legendofdrunkenhero": {
+        "name": "Legend of Drunken Hero",
+        "description": "Dealing DMG to enemies with Negative Statuses increases the wielder's ATK by 4% for 10s. This effect can be triggered 1 time per second, stackable up to 4 times.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "letheanelegy": {
+        "name": "Lethean Elegy",
+        "description": "ATK is increased by 12%. Within 12s after dealing Echo Skill DMG, gain 32% Resonance Skill DMG Bonus and 32% Echo Skill DMG Amplification, and ignore 8% of the target's DEF when dealing damage.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
       }
     }
   }
