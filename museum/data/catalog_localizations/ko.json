@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source_language": "en",
   "target_language": "ko",
-  "description_count": 700,
+  "description_count": 720,
   "translations": {
     "A wandering swordswoman who cuts through the silence between worlds, carrying memories that refuse to fade.": "세계 사이의 침묵을 가르며, 결코 사라지지 않을 기억을 품고 떠도는 검객.",
     "An elegant Chrysos Heir whose golden threads bind duty, beauty, and the fate of Amphoreus.": "황금빛 실로 사명과 아름다움, 암포레우스의 운명을 엮어 내는 우아한 황금의 후예.",
@@ -703,6 +703,26 @@
     "When hitting a target with Basic Attacks or Heavy Attacks, increases Healing Bonus by 3%, stacking up to 3 time(s). This effect lasts for 8s and can be triggered 1 time(s) every 0.6s.": "일반 공격 또는 강공격으로 적을 명중시키면 치유 보너스가 3% 증가한다. 최대 3회 중첩되며, 8초 동안 지속된다. 0.6초마다 1회 발동할 수 있다.",
     "When Intro Skill is released, increases ATK by 15% for 15s.": "변주 스킬 발동 시 공격력이 15% 증가하며, 15초 동안 지속된다.",
     "Increases Energy Regen by 12.8%. When hitting a target with Basic Attacks, increases Basic Attack DMG Bonus by 3.2%, stacking up to 5 time(s). This effect lasts for 8s and can be triggered 1 time(s) every 0.5s.": "에너지 재생 효율이 12.8% 증가한다. 일반 공격으로 적을 명중시키면 일반 공격 피해 보너스가 3.2% 증가한다. 최대 5회 중첩되며, 8초 동안 지속된다. 0.5초마다 1회 발동할 수 있다.",
-    "When Intro Skill is released, increases ATK by 8% and DEF by 15%, lasting for 15s.": "변주 스킬 발동 시 공격력이 8%, 방어력이 15% 증가하며, 15초 동안 지속된다."
+    "When Intro Skill is released, increases ATK by 8% and DEF by 15%, lasting for 15s.": "변주 스킬 발동 시 공격력이 8%, 방어력이 15% 증가하며, 15초 동안 지속된다.",
+    "Increases ATK by 12%. After dealing Basic Attack DMG, the wielder gains 20% Spectro DMG Bonus for 4s. Each time after the wielder inflicts Tune Strain - Shifting on the target, they gain 20% Basic Attack DMG Amplification and their Basic Attack DMG ignores 10% of the target's DEF for 6s.": "공격력이 12% 증가한다. 일반 공격 피해를 준 후 장착자는 4초 동안 회절 피해 보너스 20%를 획득한다. 대상에게 '튠 스트레인·변이'를 부여할 때마다 일반 공격 피해 증폭이 20% 증가하고, 6초 동안 일반 공격 피해가 대상 방어력의 10%를 무시한다.",
+    "Max HP is increased by 12%. 15s after casting Intro Skill or Basic Attacks, ignores 8% of the target's DEF. If the target has Aero Erosion, DMG taken is amplified by 20%.": "최대 HP가 12% 증가한다. 변주 스킬 또는 일반 공격 발동 15초 후 대상의 방어력을 8% 무시한다. 대상에게 기류 침식이 부여되어 있다면 받는 피해가 20% 증폭된다.",
+    "ATK is increased by 12%. Casting Echo Skill within 10s after casting Echo Skill or Basic Attack grants 1 stack of \"Bamboo Cleaver\", which grants 30% Heavy Attack DMG Bonus to the wielder. This effect can be triggered by Echoes of the same name once only, stacking up to 2 times, lasting for 12s. Casting Echo Skill at max stacks does not reset the duration. This effect can be triggered once every 10s and ends early if the wielder is switched off the field. Casting Intro Skill grants 20% Echo Skill DMG Bonus to all Resonators in the team for 30s. Effects of the same name cannot be stacked.": "공격력이 12% 증가한다. 공명 스킬 또는 일반 공격 발동 후 10초 이내에 에코 스킬을 발동하면 '대나무 도살도' 1중첩을 획득하며, 장착자의 강공격 피해 보너스가 30% 증가한다. 같은 이름의 에코는 해당 효과를 한 번만 발동할 수 있고, 최대 2중첩까지 쌓이며 12초 동안 지속된다. 최대 중첩 상태에서 에코 스킬을 발동해도 지속 시간은 초기화되지 않는다. 해당 효과는 10초마다 1회 발동할 수 있으며, 장착자가 필드에서 교체되면 조기 종료된다. 변주 스킬 발동 시 팀 내 모든 공명자의 에코 스킬 피해 보너스가 20% 증가하며, 30초 동안 지속된다. 같은 이름의 효과는 중첩되지 않는다.",
+    "Increases Energy Regen by 12.8%. When Resonance Skill is released, increases ATK by 6%, stacking up to 2 times for 10s.": "에너지 재생 효율이 12.8% 증가한다. 공명 스킬 발동 시 공격력이 6% 증가하며, 10초 동안 최대 2회 중첩된다.",
+    "Casting the Resonance Skill grants 6 Resonance Energy and increases ATK by 10% for 16s. This effect can be triggered once every 20s.": "공명 스킬 발동 시 공명 에너지를 6 회복하고 공격력이 10% 증가하며, 16초 동안 지속된다. 해당 효과는 20초마다 1회 발동할 수 있다.",
+    "Increase All-Attribute DMG Bonus by 12%. When inflicting Tune Repture - Shifting or Fusion Burst, the wielder's Resonance Liberation DMG ignores 32% DEF and 10% Fusion RES on targets for 8s.": "모든 속성 피해 보너스가 12% 증가한다. 장착자가 '튠 리프트·변이' 또는 융합 폭발을 부여하면, 장착자의 공명 해방 피해가 8초 동안 대상 방어력의 32%와 융합 저항의 10%를 무시한다.",
+    "Dealing DMG to enemies with Negative Statuses increases the wielder's ATK by 4% for 10s. Can trigger 1 time per second, up to 4 stacks.": "부정적인 상태 이상에 걸린 적에게 피해를 주면 장착자의 공격력이 10초 동안 4% 증가한다. 1초마다 1회 발동할 수 있으며, 최대 4중첩된다.",
+    "Increases ATK by 12%. When the wielder inflicts Fusion Burst Effect or Tune Strain - Shifting on the target, it increases their Resonance Liberation DMG Bonus by 36% for 5s. Under this effect, when Resonators in the team inflict Fusion Burst Effect or Tune Strain - Shifting, their ATK is increased by 24% for 15s. Effects of the same name cannot be stacked.": "공격력이 12% 증가한다. 장착자가 대상에게 융합 폭발 효과 또는 '튠 스트레인·변이'를 부여하면 5초 동안 공명 해방 피해 보너스가 36% 증가한다. 이 효과가 지속되는 동안 팀 내 공명자가 융합 폭발 효과 또는 '튠 스트레인·변이'를 부여하면 공격력이 24% 증가하며, 15초 동안 지속된다. 같은 이름의 효과는 중첩되지 않는다.",
+    "Increases ATK by 12%. After inflicting Glacio Chafe on the target, the wielder gains 30% Glacio DMG Bonus for 12s, and all Resonators in the team gain 24% ATK increase for 30s. Effects of the same name cannot be stacked.": "공격력이 12% 증가한다. 대상에게 응결 침식을 부여한 후 장착자는 12초 동안 응결 피해 보너스 30%를 획득하고, 팀 내 모든 공명자의 공격력이 24% 증가한다. 30초 동안 지속되며, 같은 이름의 효과는 중첩되지 않는다.",
+    "ATK is increased by 12%. When the wielder applies Glacio Chafe, Glacio DMG is Amplified by 28%, and Resonance Liberation DMG ignores 10% of the target's DEF for 20s. If the wielder is the active Resonator in the team, Glacio Chafe DMG dealt to all targets within a certain range is Amplified by 20% for 6s. This effect can be triggered up to 1 time every 0.1s. Only the strongest effect of the same name applies.": "공격력이 12% 증가한다. 장착자가 응결 침식을 부여하면 응결 피해가 28% 증폭되고, 20초 동안 공명 해방 피해가 대상 방어력의 10%를 무시한다. 장착자가 팀의 필드 위 공명자일 경우, 일정 범위 내 모든 대상에게 가하는 응결 침식 피해가 6초 동안 20% 증폭된다. 해당 효과는 0.1초마다 최대 1회 발동할 수 있으며, 같은 이름의 효과 중 가장 강한 효과만 적용된다.",
+    "When the Resonator dashes or dodges, increases ATK by 8%. Increases Counter Attack DMG by 50% for 8s. When Counter Attack is performed, restores the Resonator's HP by 5%. This effect can be triggered 1 time(s) every 6s.": "공명자가 대시하거나 회피하면 공격력이 8% 증가한다. 8초 동안 반격 피해가 50% 증가한다. 반격을 발동하면 공명자의 HP를 5% 회복한다. 해당 효과는 6초마다 1회 발동할 수 있다.",
+    "When Intro Skill is released, increases ATK by 8% for 10s.": "변주 스킬 발동 시 공격력이 8% 증가하며, 10초 동안 지속된다.",
+    "The damage of Basic Attack and Heavy Attack is increased by 12%.": "일반 공격과 강공격 피해가 12% 증가한다.",
+    "Increases Resonance Liberation DMG Bonus by 12%.": "공명 해방 피해 보너스가 12% 증가한다.",
+    "Increases Resonance Skill DMG Bonus by 12%.": "공명 스킬 피해 보너스가 12% 증가한다.",
+    "Increases Basic Attack and Heavy Attack DMG Bonus by 12%.": "일반 공격 및 강공격 피해 보너스가 12% 증가한다.",
+    "Increases Resonance Skill DMG by 12%.": "공명 스킬 피해가 12% 증가한다.",
+    "Within 12s after Resonance Skill is cast, increases ATK by 3% every 2s, stacking up to 4 time(s). This effect can be triggered 1 time(s) every 12s. When the number of stacks reaches 4, all stacks will be reset within 6s.": "공명 스킬 발동 후 12초 동안 2초마다 공격력이 3% 증가하며, 최대 4회 중첩된다. 해당 효과는 12초마다 1회 발동할 수 있다. 4중첩에 도달하면 6초 이내에 모든 중첩이 초기화된다.",
+    "When Resonance Liberation is released, grants 3 stack(s) of Iron Armor. Each stack increases ATK and DEF by 3%, stacking up to 3 time(s). When the Resonator takes damage, reduces the number of stacks by 1.": "공명 해방 발동 시 '철갑' 3중첩을 획득한다. 중첩마다 공격력과 방어력이 3% 증가하며, 최대 3회 중첩된다. 공명자가 피해를 받으면 중첩이 1 감소한다.",
+    "When Intro Skill is released, increases the caster's ATK by 8% and HP by 10%, lasting for 15s.": "변주 스킬 발동 시 시전자의 공격력이 8%, HP가 10% 증가하며, 15초 동안 지속된다."
   }
 }
