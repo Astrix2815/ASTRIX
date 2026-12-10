@@ -915,6 +915,29 @@ class MuseumGame(commands.Cog):
     dq = self._ensure_daily_quests(player)
     dq["progress"][quest_id] = dq["progress"].get(quest_id, 0) + int(amount)
 
+  async def _send_localized(self, ctx, content=None, **kwargs):
+    """Send command feedback in the invoking player's configured language."""
+    try:
+      data = self._load_saves()
+      player = self._get_player(str(ctx.author.id), data)
+      language = normalize_language(player.get("language"))
+    except Exception:
+      language = "en"
+
+    if isinstance(content, str):
+      content = ui_text(language, content)
+    embed = kwargs.get("embed")
+    if embed is not None:
+      kwargs["embed"] = localize_embed(embed, language)
+    embeds = kwargs.get("embeds")
+    if isinstance(embeds, (list, tuple)):
+      kwargs["embeds"] = [localize_embed(item, language) for item in embeds]
+    view = kwargs.get("view")
+    if view is not None:
+      localize_view(view, language)
+
+    return await self._send_localized(ctx, content, **kwargs)
+
   def _get_player(self, uid: str, data: dict) -> dict:
     shard_k = self._shard_key()
     if uid not in data or not isinstance(data[uid], dict):
@@ -2033,7 +2056,7 @@ class MuseumGame(commands.Cog):
       shortcut: str = "",
   ):
     if not ctx.guild:
-      return await ctx.send("❌ Command shortcuts only work inside a server.")
+      return await self._send_localized(ctx, "❌ Command shortcuts only work inside a server.")
 
     data = self._load_saves()
     all_aliases = data.setdefault("_cmd_aliases", {})
@@ -2042,7 +2065,7 @@ class MuseumGame(commands.Cog):
 
     if not act or act == "list":
       if not g_map:
-        return await ctx.send(
+        return await self._send_localized(ctx, 
             "📭 No custom command shortcuts set yet.\n"
             "• Add one: `a alias set <command> <shortcut>` (e.g. `a alias set"
             " progress pro`)\n"
@@ -2054,13 +2077,13 @@ class MuseumGame(commands.Cog):
           description="\n".join(lines),
           color=discord.Color.blurple(),
       )
-      return await ctx.send(embed=embed)
+      return await self._send_localized(ctx, embed=embed)
 
     if (
         not ctx.author.guild_permissions.manage_guild
         and not await self.bot.is_owner(ctx.author)
     ):
-      return await ctx.send(
+      return await self._send_localized(ctx, 
           "❌ You need **Manage Server** permission to edit command shortcuts."
       )
 
@@ -2069,23 +2092,23 @@ class MuseumGame(commands.Cog):
 
     if act in ("set", "add"):
       if not tgt or not sc:
-        return await ctx.send(
+        return await self._send_localized(ctx, 
             "❌ Usage: `a alias set <command> <shortcut>` (e.g. `a alias set"
             " progress pro`)."
         )
       base_cmd_name = tgt.split()[0]
       if not self.bot.get_command(base_cmd_name):
-        return await ctx.send(
+        return await self._send_localized(ctx, 
             f"❌ Target command `a {base_cmd_name}` does not exist."
         )
       if self.bot.get_command(sc.split()[0]):
-        return await ctx.send(
+        return await self._send_localized(ctx, 
             f"❌ `a {sc}` already exists as a built-in command! Pick another"
             " shortcut."
         )
       g_map[sc] = tgt
       await self._save_data(data)
-      return await ctx.send(f"✅ Shortcut saved: **`a {tgt}`** → **`a {sc}`**!")
+      return await self._send_localized(ctx, f"✅ Shortcut saved: **`a {tgt}`** → **`a {sc}`**!")
 
     if act in ("del", "delete", "remove"):
       key_to_del = (
@@ -2094,12 +2117,12 @@ class MuseumGame(commands.Cog):
           else next((k for k, v in g_map.items() if v == tgt), "")
       )
       if not key_to_del:
-        return await ctx.send(f"❌ Shortcut `{tgt}` not found.")
+        return await self._send_localized(ctx, f"❌ Shortcut `{tgt}` not found.")
       del g_map[key_to_del]
       await self._save_data(data)
-      return await ctx.send(f"🗑️ Removed shortcut **`a {key_to_del}`**.")
+      return await self._send_localized(ctx, f"🗑️ Removed shortcut **`a {key_to_del}`**.")
 
-    return await ctx.send(
+    return await self._send_localized(ctx, 
         "❌ Valid actions: `list`, `set <command> <shortcut>`, `del <shortcut>`."
     )
 
@@ -2123,7 +2146,7 @@ class MuseumGame(commands.Cog):
 
     viewer_player = self._get_player(str(ctx.author.id), data)
     if viewer_player.get("accessible_mode"):
-      return await ctx.send(embed=build_accessible_overview_embed(
+      return await self._send_localized(ctx, embed=build_accessible_overview_embed(
           display_name=target.display_name,
           player=player,
           total_entries=len(self.artifact_pool),
@@ -2159,7 +2182,7 @@ class MuseumGame(commands.Cog):
     )
     # Render the full Stitch Profile dashboard with its multi-select detail menu.
     first_embed, first_files = await asyncio.to_thread(view._build_tab_payload)
-    message = await ctx.send(
+    message = await self._send_localized(ctx, 
         embed=first_embed,
         files=first_files,
         view=view,
@@ -2247,7 +2270,7 @@ class MuseumGame(commands.Cog):
           per_page=8,
           empty_message="No catalogue entries are available.",
       )
-      message = await ctx.send(embed=text_view.build_embed(), view=text_view)
+      message = await self._send_localized(ctx, embed=text_view.build_embed(), view=text_view)
       text_view.message = message
       return message
 
@@ -2261,7 +2284,7 @@ class MuseumGame(commands.Cog):
         fragments=player.get("fragments") or {},
     )
     emb, fls = await asyncio.to_thread(view.build_payload)
-    message = await ctx.send(embeds=emb, files=fls, view=view)
+    message = await self._send_localized(ctx, embeds=emb, files=fls, view=view)
     view.message = message
     return message
 
@@ -2356,7 +2379,7 @@ class MuseumGame(commands.Cog):
           per_page=8,
           empty_message="No daily quests are configured.",
       )
-      message = await ctx.send(embed=text_view.build_embed(), view=text_view)
+      message = await self._send_localized(ctx, embed=text_view.build_embed(), view=text_view)
       text_view.message = message
       return message
 
@@ -2370,7 +2393,7 @@ class MuseumGame(commands.Cog):
         color=discord.Color.teal(),
     )
     safe_add_fields(embed, "Today's Tasks", lines)
-    await ctx.send(embed=embed)
+    await self._send_localized(ctx, embed=embed)
 
   @commands.command(name="admin_unlock_all", hidden=True)
   @commands.is_owner()
@@ -2379,7 +2402,7 @@ class MuseumGame(commands.Cog):
   ):
     target = user or ctx.author
     summary = await self.grant_full_unlock(str(target.id))
-    await ctx.send(f"Target: {target.mention}\n{summary}", delete_after=15)
+    await self._send_localized(ctx, f"Target: {target.mention}\n{summary}", delete_after=15)
 
   @commands.command(name="admin_event", hidden=True)
   @commands.is_owner()
@@ -2392,7 +2415,7 @@ class MuseumGame(commands.Cog):
       name: str = "Multiverse Fever",
   ):
     msg = await self.set_global_event(multiplier, hours, name)
-    await ctx.send(msg)
+    await self._send_localized(ctx, msg)
 
   # ------------------------------------------------------------------
   # Admin helpers (dùng chung cho lệnh admin_* và Owner Panel)
@@ -2584,7 +2607,7 @@ class MuseumGame(commands.Cog):
     async with self._user_lock(user.id):
       amount, name = self._admin_split_amount_name(args)
       if amount is None or not name:
-        return await ctx.send(
+        return await self._send_localized(ctx, 
             "❌ Usage: `a admin_give @user <amount> <name>`\n"
             "Name = `coins`, `astral shards`, `rough`/`astral`/`primordial`, a"
             " shop item, or a character/armament (amount = fragments, `3` ="
@@ -2592,7 +2615,7 @@ class MuseumGame(commands.Cog):
             delete_after=25,
         )
       if amount <= 0:
-        return await ctx.send(
+        return await self._send_localized(ctx, 
             "❌ Amount must be positive. Use `a admin_take` to remove things.",
             delete_after=15,
         )
@@ -2601,7 +2624,7 @@ class MuseumGame(commands.Cog):
       self._sync_character_registry()
       target = self._admin_resolve_target(name)
       if not target:
-        return await ctx.send(
+        return await self._send_localized(ctx, 
             f"❌ Unknown name `{name}`. Try `coins`, `astral shards`, `rough`,"
             " `astral`, `primordial`, a shop item id, or a character/armament"
             " name.",
@@ -2615,7 +2638,7 @@ class MuseumGame(commands.Cog):
       summary = self._admin_apply_give(player, kind, key, display, amount)
       self._evaluate_achievements(player)
       await self._save_data(data)
-      await ctx.send(
+      await self._send_localized(ctx, 
           f"✅ Gave {summary} to {user.mention}.",
           delete_after=15,
           allowed_mentions=discord.AllowedMentions.none(),
@@ -2629,7 +2652,7 @@ class MuseumGame(commands.Cog):
     async with self._user_lock(user.id):
       amount, name = self._admin_split_amount_name(args)
       if not name:
-        return await ctx.send(
+        return await self._send_localized(ctx, 
             "❌ Usage: `a admin_take @user <amount> <name>` (amount is ignored"
             " for passes and characters/armaments, which are revoked).",
             delete_after=20,
@@ -2637,19 +2660,19 @@ class MuseumGame(commands.Cog):
       self._sync_character_registry()
       target = self._admin_resolve_target(name)
       if not target:
-        return await ctx.send(f"❌ Unknown name `{name}`.", delete_after=15)
+        return await self._send_localized(ctx, f"❌ Unknown name `{name}`.", delete_after=15)
       kind, key, display = target
       if amount is None:
         amount = 1
       if amount <= 0:
-        return await ctx.send("❌ Amount must be positive.", delete_after=15)
+        return await self._send_localized(ctx, "❌ Amount must be positive.", delete_after=15)
       amount = min(amount, 1_000_000_000_000)
 
       data = self._load_saves()
       player = self._get_player(str(user.id), data)
       summary = self._admin_apply_take(player, kind, key, display, amount)
       await self._save_data(data)
-      await ctx.send(
+      await self._send_localized(ctx, 
           f"🧹 Took {summary} from {user.mention}.",
           delete_after=15,
           allowed_mentions=discord.AllowedMentions.none(),
@@ -2683,7 +2706,7 @@ class MuseumGame(commands.Cog):
       f_key = (field or "").strip().lower().replace(" ", "_")
       val = self._admin_parse_amount(value)
       if f_key not in fields or val is None or val < 0:
-        return await ctx.send(
+        return await self._send_localized(ctx, 
             "❌ Usage: `a admin_set @user <field> <value>`\nFields: "
             + ", ".join(f"`{k}`" for k in (
                 "coins", "shards", "rough", "astral", "primordial",
@@ -2704,7 +2727,7 @@ class MuseumGame(commands.Cog):
       else:
         player[path] = val
       await self._save_data(data)
-      await ctx.send(
+      await self._send_localized(ctx, 
           f"🛠️ Set **{label}** of {user.mention} to **{val:,}**.",
           delete_after=15,
           allowed_mentions=discord.AllowedMentions.none(),
@@ -2752,7 +2775,7 @@ class MuseumGame(commands.Cog):
         description="\n".join(lines),
         color=discord.Color.dark_gold(),
     )
-    await ctx.send(embed=embed)
+    await self._send_localized(ctx, embed=embed)
 
   @commands.command(name="admin_ach", hidden=True)
   @commands.is_owner()
@@ -2761,7 +2784,7 @@ class MuseumGame(commands.Cog):
   ):
     q = _norm_slug(name)
     if not q:
-      return await ctx.send(
+      return await self._send_localized(ctx, 
           "❌ Usage: `a admin_ach @user <achievement id/name/title|all>`"
           " (no Coin reward is paid).",
           delete_after=20,
@@ -2776,7 +2799,7 @@ class MuseumGame(commands.Cog):
       ]
     if not chosen:
       ids = ", ".join(f"`{a['id']}`" for a in ACHIEVEMENTS)
-      return await ctx.send(
+      return await self._send_localized(ctx, 
           f"❌ Unknown achievement `{name}`. IDs: {ids}", delete_after=20
       )
     data = self._load_saves()
@@ -2791,7 +2814,7 @@ class MuseumGame(commands.Cog):
     if not player.get("equipped_title") and chosen:
       player["equipped_title"] = chosen[0]["title"]
     await self._save_data(data)
-    await ctx.send(
+    await self._send_localized(ctx, 
         f"🏆 Granted **{added}** achievement(s) to {user.mention}.",
         delete_after=15,
         allowed_mentions=discord.AllowedMentions.none(),
@@ -2804,7 +2827,7 @@ class MuseumGame(commands.Cog):
   ):
     target = user or ctx.author
     msg = await self.admin_reset_cooldowns(str(target.id))
-    await ctx.send(
+    await self._send_localized(ctx, 
         f"{msg} (Target: {target.mention})",
         delete_after=15,
         allowed_mentions=discord.AllowedMentions.none(),
@@ -2815,16 +2838,16 @@ class MuseumGame(commands.Cog):
   async def admin_backup_cmd(self, ctx: commands.Context):
     file = self.admin_make_backup_file()
     if file is None:
-      return await ctx.send("❌ No local save file found.", delete_after=10)
+      return await self._send_localized(ctx, "❌ No local save file found.", delete_after=10)
     try:
       await ctx.author.send("📦 Museum save backup:", file=file)
     except discord.Forbidden:
-      return await ctx.send(
+      return await self._send_localized(ctx, 
           "❌ I can't DM you. Enable DMs from server members.", delete_after=10
       )
     except discord.HTTPException as e:
-      return await ctx.send(f"❌ Could not send backup: `{e}`", delete_after=10)
-    await ctx.send("📬 Backup sent to your DMs.", delete_after=8)
+      return await self._send_localized(ctx, f"❌ Could not send backup: `{e}`", delete_after=10)
+    await self._send_localized(ctx, "📬 Backup sent to your DMs.", delete_after=8)
 
   @commands.command(name="admin_skip", hidden=True)
   @commands.is_owner()
@@ -2838,7 +2861,7 @@ class MuseumGame(commands.Cog):
     player["expedition_end"] = past_iso
     player["dig_start"] = past_iso
     await self._save_data(data)
-    await ctx.send(
+    await self._send_localized(ctx, 
         f"⏩ Fast-forwarded expedition of {target.mention} past the 24h cap!"
         " Run `a claim`.",
         delete_after=10,
@@ -2852,7 +2875,7 @@ class MuseumGame(commands.Cog):
     if str(user.id) in data:
       del data[str(user.id)]
       await self._save_data(data)
-    await ctx.send(
+    await self._send_localized(ctx, 
         f"🗑️ Reset Museum data for {user.mention}.", delete_after=10
     )
 
@@ -2881,7 +2904,7 @@ class MuseumGame(commands.Cog):
     if act == "buy":
       if not target_id:
         valid_ids = ", ".join(f"`{k}`" for k in SHOP_ITEMS)
-        return await ctx.send(
+        return await self._send_localized(ctx, 
             f"❌ Specify an item ID: `a shop buy <id> [qty]` ({valid_ids})."
         )
       parts = target_id.split()
@@ -2897,7 +2920,7 @@ class MuseumGame(commands.Cog):
       msg = await self.process_shop_buy(
           str(ctx.author.id), item_key, qty=qty, channel=ctx.channel
       )
-      return await ctx.send(msg)
+      return await self._send_localized(ctx, msg)
 
     if act == "toggle":
       toggleables = [k for k, v in SHOP_ITEMS.items() if v.get("toggleable")]
@@ -2905,7 +2928,7 @@ class MuseumGame(commands.Cog):
           "toggleable"
       ):
         opts = ", ".join(f"`{k}`" for k in toggleables)
-        return await ctx.send(
+        return await self._send_localized(ctx, 
             f"❌ That item cannot be toggled. Valid toggles: {opts}."
         )
       async with self._user_lock(ctx.author.id):
@@ -2913,7 +2936,7 @@ class MuseumGame(commands.Cog):
         data = self._load_saves()
         player = self._get_player(str(ctx.author.id), data)
         if target_id not in player.get("owned_items", []):
-          return await ctx.send(
+          return await self._send_localized(ctx, 
               f"❌ You don't own **{SHOP_ITEMS[target_id]['name']}** yet! Buy"
               f" it with `a shop buy {target_id}`."
           )
@@ -2930,7 +2953,7 @@ class MuseumGame(commands.Cog):
         await self._save_data(data)
       state_txt = "ON" if not cur else "OFF"
       extra = "\n" + "\n".join(auto_action_logs) if auto_action_logs else ""
-      return await ctx.send(
+      return await self._send_localized(ctx, 
           f"🔁 Toggled **{SHOP_ITEMS[target_id]['name']}** ->"
           f" **`{state_txt}`**.{extra}"
       )
@@ -2971,21 +2994,21 @@ class MuseumGame(commands.Cog):
               ).isoformat()
               await self._save_data(data)
         if err:
-          return await ctx.send(err)
+          return await self._send_localized(ctx, err)
         ev_msg = await self.set_global_event(
             multiplier=2.0,
             hours=2.0,
             name=f"{ctx.author.display_name}'s Geode Fissure",
         )
-        return await ctx.send(
+        return await self._send_localized(ctx, 
             f"🏮 Ignited **Fissure Beacon**! ({cnt - 1} left)\n{ev_msg}"
         )
-      return await ctx.send(
+      return await self._send_localized(ctx, 
           "❌ No usable action for that item. Try `a shop use fissure_beacon`."
       )
 
     view = MuseumShopView(self, ctx.author.id, player)
-    await ctx.send(embed=view.build_embed(), view=view)
+    await self._send_localized(ctx, embed=view.build_embed(), view=view)
 
   @commands.hybrid_command(
       name="accessibility",
@@ -3003,18 +3026,18 @@ class MuseumGame(commands.Cog):
       elif selected in {"off", "disable", "visual"}:
         player["accessible_mode"] = False
         await self._save_data(data)
-        return await ctx.send(
+        return await self._send_localized(ctx, 
             "Accessible text-first screens are now off. Use `a menu` for the visual Museum hub."
         )
       elif selected:
-        return await ctx.send(
+        return await self._send_localized(ctx, 
             "Use `a accessibility on` for text-first screens or `a accessibility off` for the visual hub."
         )
       overview = AccessibleOverviewView(
           self, ctx.author.id, ctx.author.display_name, player,
           len(self.artifact_pool),
       )
-      message = await ctx.send(embed=overview.build_embed(), view=overview)
+      message = await self._send_localized(ctx, embed=overview.build_embed(), view=overview)
       overview.message = message
       return message
 
@@ -3032,11 +3055,11 @@ class MuseumGame(commands.Cog):
           self, ctx.author.id, ctx.author.display_name, player,
           len(self.artifact_pool),
       )
-      message = await ctx.send(embed=overview.build_embed(), view=overview)
+      message = await self._send_localized(ctx, embed=overview.build_embed(), view=overview)
       overview.message = message
       return message
     view = MuseumHubView(self, ctx.author.id, ctx.author.display_name)
-    message = await ctx.send(embed=view.build_home_embed(player), view=view)
+    message = await self._send_localized(ctx, embed=view.build_home_embed(player), view=view)
     view.message = message
 
   @commands.hybrid_command(
@@ -3049,14 +3072,14 @@ class MuseumGame(commands.Cog):
       data = self._load_saves()
       player = self._get_player(str(ctx.author.id), data)
       if player["started"]:
-        return await ctx.send(
+        return await self._send_localized(ctx, 
             "🏛️ Your Museum is already active! Try `a dig`, `a museum`, `a"
             " shop`, or `a index`."
         )
       player["started"] = True
       notes = self._evaluate_achievements(player)
       await self._save_data(data)
-      await ctx.send(
+      await self._send_localized(ctx, 
           "🏛️ **Welcome to the Multiverse Museum!** Claimed **500 Coins** &"
           " **1x 🪨 Rough Geode Stone**.\n"
           + ("\n".join(notes) if notes else "")
@@ -3072,11 +3095,11 @@ class MuseumGame(commands.Cog):
       player["started"] = True
       rest_left = self._get_dig_rest_left(player)
       if rest_left:
-        return await ctx.send(
+        return await self._send_localized(ctx, 
             f"😴 Your crew is recovering after the last claim. Try `a dig` again in **{rest_left}**."
         )
       if player.get("expedition_end") or player.get("dig_start"):
-        return await ctx.send(
+        return await self._send_localized(ctx, 
             "⛏️ Your expedition team is already digging! Use `a claim` to collect"
             " rewards."
         )
@@ -3085,7 +3108,7 @@ class MuseumGame(commands.Cog):
       player["dig_start"] = now_iso
       await self._save_data(data)
       cap_hrs = 36 if self._has_active_item(player, "afk_radar") else 24
-      await ctx.send(
+      await self._send_localized(ctx, 
           "⛏️ **Expedition Dispatched!** Your crew is excavating the Multiverse"
           f" (AFK cap: **{cap_hrs}h**). Run `a claim` anytime!"
       )
@@ -3105,7 +3128,7 @@ class MuseumGame(commands.Cog):
     player = self._get_player(str(ctx.author.id), data)
     start_str = player.get("expedition_end") or player.get("dig_start")
     if not start_str:
-      return await ctx.send("❌ No active expedition! Run `a dig` first.")
+      return await self._send_localized(ctx, "❌ No active expedition! Run `a dig` first.")
 
     has_radar = self._has_active_item(player, "afk_radar")
     has_charm = self._has_active_item(player, "luck_charm")
@@ -3120,7 +3143,7 @@ class MuseumGame(commands.Cog):
         start_str, max_hours=max_hrs, minimum_seconds=180
     )
     if elapsed_hrs is None:
-      return await ctx.send(
+      return await self._send_localized(ctx, 
           "⏳ Your expedition needs at least **3 minutes** before it can be "
           "claimed. Your expedition is still active."
       )
@@ -3295,7 +3318,7 @@ class MuseumGame(commands.Cog):
       safe_add_fields(embed, "⚙️ Auto-Pass Actions", automation_logs)
     if notes:
       safe_add_fields(embed, "🏆 Unlocked", notes)
-    await ctx.send(embed=embed)
+    await self._send_localized(ctx, embed=embed)
 
   @commands.hybrid_command(
       name="language",
@@ -3309,7 +3332,7 @@ class MuseumGame(commands.Cog):
     player = self._get_player(str(ctx.author.id), data)
     view = LanguageSettingsView(self, ctx.author.id, player.get("language", "en"))
     embed = view.build_embed()
-    await ctx.send(embed=embed, view=view, ephemeral=bool(ctx.interaction))
+    await self._send_localized(ctx, embed=embed, view=view, ephemeral=bool(ctx.interaction))
 
   @commands.hybrid_command(
       name="museum",
@@ -3338,13 +3361,13 @@ class MuseumGame(commands.Cog):
             ups += 1
           if ups == 0:
             need = player["museum_lv"] * 1000
-            return await ctx.send(
+            return await self._send_localized(ctx, 
                 f"❌ Not enough Coins to upgrade (Need **{need:,}**, Balance:"
                 f" **{player['coins']:,}**)."
             )
           self._auto_curate_displays(player)
           await self._save_data(data)
-          return await ctx.send(
+          return await self._send_localized(ctx, 
               f"🏛️ Bulk-upgraded Museum **+{ups} Lv** to"
               f" **Lv.{player['museum_lv']}** (Spent **{spent:,} Coins**)! Max"
               f" slots: **{player['museum_lv'] + 2}**."
@@ -3352,7 +3375,7 @@ class MuseumGame(commands.Cog):
 
         cost = player["museum_lv"] * 1000
         if player["coins"] < cost:
-          return await ctx.send(
+          return await self._send_localized(ctx, 
               f"❌ Upgrade requires **{cost:,} Coins** (Balance:"
               f" **{player['coins']:,}**)."
           )
@@ -3360,7 +3383,7 @@ class MuseumGame(commands.Cog):
         player["museum_lv"] += 1
         self._auto_curate_displays(player)
         await self._save_data(data)
-        return await ctx.send(
+        return await self._send_localized(ctx, 
             f"🏛️ Upgraded Museum to **Lv.{player['museum_lv']}**! Max display"
             f" slots: **{player['museum_lv'] + 2}**."
         )
@@ -3379,7 +3402,7 @@ class MuseumGame(commands.Cog):
         )
         player["displayed"] = best[:max_slots]
         await self._save_data(data)
-        return await ctx.send(
+        return await self._send_localized(ctx, 
             f"✨ Auto-equipped your top **{len(player['displayed'])}** relics"
             " onto Museum pedestals!"
         )
@@ -3398,7 +3421,7 @@ class MuseumGame(commands.Cog):
           self, ctx.author.id, player, display_name=ctx.author.display_name
       )
       embed, files = await asyncio.to_thread(view.build_payload, player)
-      view.message = await ctx.send(embed=embed, files=files, view=view)
+      view.message = await self._send_localized(ctx, embed=embed, files=files, view=view)
 
   @commands.hybrid_command(
       name="index",
@@ -3455,14 +3478,14 @@ class MuseumGame(commands.Cog):
           per_page=8,
           empty_message="No matching entries. Try a shorter name, game or category.",
       )
-      message = await ctx.send(embed=text_view.build_embed(), view=text_view)
+      message = await self._send_localized(ctx, embed=text_view.build_embed(), view=text_view)
       text_view.message = message
       return message
     view = MuseumIndexView(self, ctx.author.id)
     if query:
       view.apply_search(query)
     embeds, files = await asyncio.to_thread(view.build_payload)
-    message = await ctx.send(embeds=embeds, files=files, view=view)
+    message = await self._send_localized(ctx, embeds=embeds, files=files, view=view)
     view.message = message
 
   @commands.hybrid_command(
@@ -3492,7 +3515,7 @@ class MuseumGame(commands.Cog):
         color=discord.Color.blue(),
     )
     safe_add_fields(embed, "🔨 Partial Fragments", frag_lines)
-    await ctx.send(embed=embed)
+    await self._send_localized(ctx, embed=embed)
 
   @commands.hybrid_command(
       name="inv",
@@ -3535,10 +3558,10 @@ class MuseumGame(commands.Cog):
           per_page=8,
           empty_message="Your inventory is empty. Geodes and restored entries will appear here when owned.",
       )
-      message = await ctx.send(embed=text_view.build_embed(), view=text_view)
+      message = await self._send_localized(ctx, embed=text_view.build_embed(), view=text_view)
       text_view.message = message
       return message
-    message = await ctx.send(embed=view.build_embed(), view=view)
+    message = await self._send_localized(ctx, embed=view.build_embed(), view=view)
     view.message = message
 
   @commands.hybrid_command(
@@ -3570,7 +3593,7 @@ class MuseumGame(commands.Cog):
     )
     if res.get("error"):
       if player.get("accessible_mode"):
-        return await ctx.send(str(res["error"]))
+        return await self._send_localized(ctx, str(res["error"]))
       view = PullBannerView(
           self,
           ctx.author.id,
@@ -3579,7 +3602,7 @@ class MuseumGame(commands.Cog):
           description=res["error"],
       )
       emb, fls = await asyncio.to_thread(view.build_payload)
-      return await ctx.send(res["error"], embed=emb, files=fls, view=view)
+      return await self._send_localized(ctx, res["error"], embed=emb, files=fls, view=view)
 
     if player.get("accessible_mode"):
       raw_entries = res.get("entries") or res.get("results") or []
@@ -3605,7 +3628,7 @@ class MuseumGame(commands.Cog):
           per_page=8,
           empty_message="The pull completed, but no individual entries were returned.",
       )
-      message = await ctx.send(embed=text_view.build_embed(), view=text_view)
+      message = await self._send_localized(ctx, embed=text_view.build_embed(), view=text_view)
       text_view.message = message
       return message
 
@@ -3617,7 +3640,7 @@ class MuseumGame(commands.Cog):
         description=res.get("summary") or "",
     )
     emb, fls = await asyncio.to_thread(view.build_payload)
-    await ctx.send(embed=emb, files=fls, view=view)
+    await self._send_localized(ctx, embed=emb, files=fls, view=view)
 
   @commands.hybrid_command(
       name="geode",
@@ -3633,21 +3656,21 @@ class MuseumGame(commands.Cog):
       if buy_tier:
         key = buy_tier.strip().lower()
         if key not in GEODE_STONES:
-          return await ctx.send("❌ Valid stones: `rough`, `astral`, `primordial`.")
+          return await self._send_localized(ctx, "❌ Valid stones: `rough`, `astral`, `primordial`.")
         st = GEODE_STONES[key]
         if st["event_only"] and not ev:
-          return await ctx.send(
+          return await self._send_localized(ctx, 
               "🔒 **Primordial Relic Core** is only available during an active"
               " Geode Event!"
           )
         if player["coins"] < st["cost"]:
-          return await ctx.send(
+          return await self._send_localized(ctx, 
               f"❌ Need **{st['cost']:,} Coins** (Balance: **{player['coins']:,}**)."
           )
         player["coins"] -= st["cost"]
         player["stones"][key] = player["stones"].get(key, 0) + 1
         await self._save_data(data)
-        return await ctx.send(
+        return await self._send_localized(ctx, 
             f"🛍️ Purchased **1x {st['emoji']} {st['name']}**! Crack it with `a"
             f" crack {key}`."
         )
@@ -3670,7 +3693,7 @@ class MuseumGame(commands.Cog):
             value=st["desc"],
             inline=False,
         )
-      await ctx.send(embed=embed)
+      await self._send_localized(ctx, embed=embed)
 
   @commands.hybrid_command(
       name="crack",
@@ -3703,7 +3726,7 @@ class MuseumGame(commands.Cog):
           break
 
     if key not in GEODE_STONES or player["stones"].get(key, 0) <= 0:
-      return await ctx.send(
+      return await self._send_localized(ctx, 
           "❌ You don't have that Geode Stone! Use `a geode` to buy or `a dig`"
           " to find them."
       )
@@ -3810,7 +3833,7 @@ class MuseumGame(commands.Cog):
       )
       files.append(discord.File(last_local_img, filename=safe_f))
       embed.set_thumbnail(url=f"attachment://{safe_f}")
-    await ctx.send(embed=embed, files=files)
+    await self._send_localized(ctx, embed=embed, files=files)
 
   @commands.hybrid_command(
       name="event", aliases=["ev"], description="Check active Server Geode Event & rates"
@@ -3819,11 +3842,11 @@ class MuseumGame(commands.Cog):
     data = self._load_saves()
     ev = self._get_active_event(data)
     if not ev:
-      return await ctx.send(
+      return await self._send_localized(ctx, 
           "💤 No active Global Event right now. Events trigger automatically,"
           " via `a shop use fissure_beacon`, or via Admin!"
       )
-    await ctx.send(
+    await self._send_localized(ctx, 
         f"🌋 **ACTIVE EVENT: `{ev['name']}`** (`x{ev['multiplier']:.2f}`"
         f" multiplier)\n⏳ Time Remaining: **{ev['time_left']}**\n"
         "• **Primordial Relic Core (`🌟`)** unlocked in `a geode`!"
@@ -3845,7 +3868,7 @@ class MuseumGame(commands.Cog):
     view = AchievementsView(
         ctx.author.id, player["achievements"], player.get("equipped_title")
     )
-    await ctx.send(embed=view.build_embed(), view=view)
+    await self._send_localized(ctx, embed=view.build_embed(), view=view)
 
   @commands.hybrid_command(
       name="title",
@@ -3862,7 +3885,7 @@ class MuseumGame(commands.Cog):
           if a in ACHIEVEMENT_MAP
       ]
       if not unlocked:
-        return await ctx.send("🔒 No Titles unlocked yet! Check `a ach`.")
+        return await self._send_localized(ctx, "🔒 No Titles unlocked yet! Check `a ach`.")
       if not title_name:
         idx = (
             (unlocked.index(player["equipped_title"]) + 1) % len(unlocked)
@@ -3874,10 +3897,10 @@ class MuseumGame(commands.Cog):
         q_low = title_name.lower()
         chosen = next((t for t in unlocked if q_low in t.lower()), None)
         if not chosen:
-          return await ctx.send(f"❌ Title `{title_name}` not unlocked.")
+          return await self._send_localized(ctx, f"❌ Title `{title_name}` not unlocked.")
       player["equipped_title"] = chosen
       await self._save_data(data)
-      await ctx.send(
+      await self._send_localized(ctx, 
           f"🎖️ Equipped Title **`{chosen}`** — Buff:"
           f" **{TITLE_TO_ACH[chosen]['buff_text']}**"
       )
@@ -3906,7 +3929,7 @@ class MuseumGame(commands.Cog):
         title="🏆 Multiverse Museum Leaderboard", color=discord.Color.gold()
     )
     safe_add_fields(embed, "Top 10 Curators", lines)
-    await ctx.send(embed=embed)
+    await self._send_localized(ctx, embed=embed)
 
   @commands.hybrid_command(
       name="bal",
@@ -3921,7 +3944,7 @@ class MuseumGame(commands.Cog):
     shard_k = self._shard_key()
     shard_emoji = SHARD_CURRENCY.get("emoji", "💠")
     shard_name = SHARD_CURRENCY.get("name", "Astral Shards")
-    await ctx.send(
+    await self._send_localized(ctx, 
         f"💰 **{ctx.author.display_name}'s Balance:** **{player['coins']:,}"
         f" Coins** • {shard_emoji} **{shard_name}:**"
         f" **{player.get(shard_k, 0):,}** | Streak: **{streak_val}d**\n🎖️"
@@ -3944,7 +3967,7 @@ class MuseumGame(commands.Cog):
     today_date = datetime.now().date()
     today = today_date.isoformat()
     if player.get("last_daily") == today:
-      return await ctx.send(
+      return await self._send_localized(ctx, 
           "⏳ You already claimed today's Daily reward! Come back tomorrow."
       )
     cur_streak = daily_streak_for_claim(
@@ -3961,7 +3984,7 @@ class MuseumGame(commands.Cog):
     notes = self._evaluate_achievements(player)
     auto_logs = self._run_auto_upgrade(player)
     await self._save_data(data)
-    await ctx.send(
+    await self._send_localized(ctx, 
         f"📅 **Daily Check-In (Streak: {cur_streak} days)!** Claimed"
         f" **+{reward:,} Coins**.\n"
         + ("\n".join(auto_logs + notes) if auto_logs or notes else "")
@@ -3982,12 +4005,12 @@ class MuseumGame(commands.Cog):
         elapsed = 43200
       if elapsed < 43200:
         rem_h = max(1, int((43200 - elapsed) // 3600) + 1)
-        return await ctx.send(
+        return await self._send_localized(ctx, 
             f"🗳️ Vote for ASTRIX: {VOTE_URL}\n"
             f"⏳ Your next verified vote reward will be available in **~{rem_h}h**."
         )
 
-    await ctx.send(
+    await self._send_localized(ctx, 
         "🗳️ Thanks for supporting ASTRIX! Vote here: "
         f"{VOTE_URL}\n"
         "🔒 Rewards are granted after the vote is verified. "
@@ -4004,34 +4027,34 @@ class MuseumGame(commands.Cog):
   )
   async def equipweapon_cmd(self, ctx: commands.Context, *, loadout: str = ""):
     if "|" not in loadout:
-      return await ctx.send(
+      return await self._send_localized(ctx, 
           "Usage: `a equipweapon <character> | <armament>`\n"
           "Example: `a equipweapon Acheron | Along the Passing Shore`"
       )
     character, weapon = (part.strip() for part in loadout.split("|", 1))
     if not character or not weapon:
-      return await ctx.send("Please provide both a character and an armament.")
+      return await self._send_localized(ctx, "Please provide both a character and an armament.")
     async with self._user_lock(ctx.author.id):
       data = self._load_saves()
       player = self._get_player(str(ctx.author.id), data)
       char_match = self._find_pool_entry(character, {"characters"})
       if not char_match[0]:
-        return await ctx.send(f"❌ I couldn't find character **{character}**.")
+        return await self._send_localized(ctx, f"❌ I couldn't find character **{character}**.")
       char_name, char_info = char_match
       owned_chars = {_norm_slug(x) for x in self.get_unlocked_characters(player)}
       if _norm_slug(char_name) not in owned_chars:
-        return await ctx.send(f"🔒 You must unlock **{char_name}** before equipping an armament.")
+        return await self._send_localized(ctx, f"🔒 You must unlock **{char_name}** before equipping an armament.")
       arm_match = self._find_pool_entry(weapon, ARMAMENT_SECTIONS)
       if not arm_match[0]:
-        return await ctx.send(f"❌ I couldn't find armament **{weapon}** in the ASTRIX catalog.")
+        return await self._send_localized(ctx, f"❌ I couldn't find armament **{weapon}** in the ASTRIX catalog.")
       arm_name, arm_info = arm_match
       owned_arms = {_norm_slug(x) for x in self.get_unlocked_armaments(player)}
       if _norm_slug(arm_name) not in owned_arms:
-        return await ctx.send(f"🔒 You don't own **{arm_name}** yet.")
+        return await self._send_localized(ctx, f"🔒 You don't own **{arm_name}** yet.")
       char_game = str(char_info.get("game") or "").upper()
       arm_game = str(arm_info.get("game") or "").upper()
       if char_game and arm_game and char_game != arm_game:
-        return await ctx.send(
+        return await self._send_localized(ctx, 
             f"❌ **{char_name}** belongs to {char_game}, but **{arm_name}** belongs to {arm_game}."
         )
 
@@ -4040,7 +4063,7 @@ class MuseumGame(commands.Cog):
       character_query = f"{char_game} {char_name}" if char_game else char_name
       fit = evaluate_weapon(character_query, arm_name)
       if fit.get("status") == "incompatible":
-        return await ctx.send(
+        return await self._send_localized(ctx, 
             f"❌ **{arm_name}** is a **{fit.get('weapon_class')}** weapon, "
             f"but **{char_name}** requires **{fit.get('character_class')}**. "
             "ASTRAL RESONANCE blocks mismatched weapon families."
@@ -4091,7 +4114,7 @@ class MuseumGame(commands.Cog):
             "Equipped without compatibility bonus; no mismatch was assumed."
         )
       await self._save_data(data)
-      await ctx.send(f"⚔️ **{arm_name}** is now equipped by **{char_name}**.{note}")
+      await self._send_localized(ctx, f"⚔️ **{arm_name}** is now equipped by **{char_name}**.{note}")
 
   @commands.hybrid_command(
       name="unequipweapon",
@@ -4100,20 +4123,20 @@ class MuseumGame(commands.Cog):
   )
   async def unequipweapon_cmd(self, ctx: commands.Context, *, character: str = ""):
     if not character.strip():
-      return await ctx.send("Usage: `a unequipweapon <character>`.")
+      return await self._send_localized(ctx, "Usage: `a unequipweapon <character>`.")
     async with self._user_lock(ctx.author.id):
       data = self._load_saves()
       player = self._get_player(str(ctx.author.id), data)
       char_match = self._find_pool_entry(character, {"characters"})
       if not char_match[0]:
-        return await ctx.send(f"❌ I couldn't find character **{character}**.")
+        return await self._send_localized(ctx, f"❌ I couldn't find character **{character}**.")
       char_name = char_match[0]
       equipped = player.setdefault("equipped_armaments", {})
       removed = equipped.pop(char_name, None)
       if not removed:
-        return await ctx.send(f"**{char_name}** has no armament equipped.")
+        return await self._send_localized(ctx, f"**{char_name}** has no armament equipped.")
       await self._save_data(data)
-      await ctx.send(f"↩️ Unequipped **{removed}** from **{char_name}**.")
+      await self._send_localized(ctx, f"↩️ Unequipped **{removed}** from **{char_name}**.")
 
   @commands.hybrid_command(
       name="team",
@@ -4128,9 +4151,9 @@ class MuseumGame(commands.Cog):
       await self._save_data(data)
     view = TeamView(self, ctx.author.id, player, display_name=ctx.author.display_name)
     embed, files = await view.build_payload_async(player=player)
-    view.message = await ctx.send(embed=embed, files=files, view=view)
+    view.message = await self._send_localized(ctx, embed=embed, files=files, view=view)
     if logs:
-      await ctx.send("\n".join(logs), delete_after=20)
+      await self._send_localized(ctx, "\n".join(logs), delete_after=20)
 
   @commands.hybrid_command(
       name="loadout",
@@ -4142,7 +4165,7 @@ class MuseumGame(commands.Cog):
     player = self._get_player(str(ctx.author.id), data)
     equipped = player.get("equipped_armaments") or {}
     if not equipped and not int(player.get("resonance_exp") or 0):
-      return await ctx.send("Your loadout is empty. Use `a equipweapon <character> | <armament>`.")
+      return await self._send_localized(ctx, "Your loadout is empty. Use `a equipweapon <character> | <armament>`.")
     from museum.resonance import get_recommendations
     from museum.astral_resonance import evaluate_weapon
     lines = []
@@ -4184,7 +4207,7 @@ class MuseumGame(commands.Cog):
         inline=False,
     )
     embed.set_footer(text="Signature Bonds grant collection Resonance EXP once; they do not force combat loadouts.")
-    await ctx.send(embed=embed)
+    await self._send_localized(ctx, embed=embed)
 
   @commands.hybrid_command(
       name="weapon",
@@ -4195,14 +4218,14 @@ class MuseumGame(commands.Cog):
     if ctx.interaction and not ctx.interaction.response.is_done():
       await ctx.interaction.response.defer(thinking=True)
     if not character.strip():
-      return await ctx.send("Usage: `a weapon <character>` — e.g. `a weapon Acheron`.")
+      return await self._send_localized(ctx, "Usage: `a weapon <character>` — e.g. `a weapon Acheron`.")
     await asyncio.to_thread(self._sync_character_registry)
     data = await asyncio.to_thread(get_recommendations, character)
     if not data:
       from museum.resonance import character_matches
       matches = character_matches(character)
       hint = ", ".join(matches[:8]) if matches else "Try the character's full name."
-      return await ctx.send(f"❌ I couldn't identify **{character}**. {hint}")
+      return await self._send_localized(ctx, f"❌ I couldn't identify **{character}**. {hint}")
 
     # Weapon and Build now share the same Stitch / Components V2 dossier.
     # Weapon opens directly on Equipment; the remaining tabs stay available.
@@ -4224,7 +4247,7 @@ class MuseumGame(commands.Cog):
         initial_tab=1, archive_mode="weapon", language=player_locale, cog=self,
     )
     embed, file = await asyncio.to_thread(view.build_payload)
-    await ctx.send(embed=embed, file=file, view=view)
+    await self._send_localized(ctx, embed=embed, file=file, view=view)
 
 
   @commands.hybrid_command(
@@ -4238,14 +4261,14 @@ class MuseumGame(commands.Cog):
     await asyncio.to_thread(self._sync_character_registry)
     if not character.strip():
       picker = BuildCharacterPickerView(self, ctx.author.id)
-      picker.message = await ctx.send(view=picker)
+      picker.message = await self._send_localized(ctx, view=picker)
       return
     data = await asyncio.to_thread(get_recommendations, character)
     if not data:
       from museum.resonance import character_matches
       matches = character_matches(character)
       hint = ", ".join(matches[:8]) if matches else "Try a shorter name or a game prefix."
-      return await ctx.send(f"❌ I couldn't identify **{character}**. {hint}")
+      return await self._send_localized(ctx, f"❌ I couldn't identify **{character}**. {hint}")
     # Resolve artwork from the live character registry; the guide remains usable
     # when a portrait is missing or a source URL is unavailable.
     _, character_info = self._find_pool_entry(
@@ -4263,7 +4286,7 @@ class MuseumGame(commands.Cog):
     player_locale = self._get_player(str(ctx.author.id), self._load_saves()).get("language", "en")
     view = BuildGuideView(data, owner_id=ctx.author.id, art_url=art_url, art_path=art_path, language=player_locale, cog=self)
     embed, file = await asyncio.to_thread(view.build_payload)
-    await ctx.send(embed=embed, file=file, view=view)
+    await self._send_localized(ctx, embed=embed, file=file, view=view)
 
 
   @commands.hybrid_command(
@@ -4291,7 +4314,7 @@ class MuseumGame(commands.Cog):
         owned_character_keys.append(qualified)
     matches = owned_recommendations(owned, owned_character_keys)
     if not matches:
-      return await ctx.send(
+      return await self._send_localized(ctx, 
           "No compatible owned armaments were found for your verified character weapon families. "
           "Unlock more items, then try `a recommend` again."
       )
@@ -4318,7 +4341,7 @@ class MuseumGame(commands.Cog):
     )
     embed.description += "\n\n" + "\n\n".join(lines)
     embed.set_footer(text="ASTRIX fit score · Signature is optional; compatible alternatives remain valid.")
-    await ctx.send(embed=embed)
+    await self._send_localized(ctx, embed=embed)
 
 
   @commands.hybrid_command(
@@ -4402,7 +4425,7 @@ class MuseumGame(commands.Cog):
       entries.append({"search_keys": search_keys, "rendered": rendered, "size": len(names)})
 
     if not entries:
-      return await ctx.send("✦ The Bond Archive is empty.")
+      return await self._send_localized(ctx, "✦ The Bond Archive is empty.")
 
     view = BondArchiveView(
         user_id=ctx.author.id,
@@ -4418,8 +4441,8 @@ class MuseumGame(commands.Cog):
           if q and (q in normalize(item.get("name")) or normalize(item.get("name")) in q)
       ][:8]
       hint = " · ".join(dict.fromkeys(suggestions)) if suggestions else "Try a shorter character name."
-      return await ctx.send(f"🔎 **No Bonds found for “{character[:80]}”.**\n{hint}")
-    message = await ctx.send(embed=view.build_embed(), view=view)
+      return await self._send_localized(ctx, f"🔎 **No Bonds found for “{character[:80]}”.**\n{hint}")
+    message = await self._send_localized(ctx, embed=view.build_embed(), view=view)
     view.message = message
 
 
