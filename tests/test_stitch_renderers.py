@@ -121,6 +121,18 @@ class StitchRendererTests(unittest.TestCase):
             rendered[locale] = image.tobytes()
         self.assertEqual(len(set(rendered.values())), len(expected))
 
+    def test_banner_attachment_payloads_stay_under_discord_default_limit(self):
+        import io
+        from museum.stitch_renderers import render_team_banner, render_index_grid
+        images = [
+            render_team_banner([{"name":"Silver Wolf","game":"HSR","rarity":"Legendary"}], lambda entry: None, _locale="vi"),
+            render_index_grid([], "CHARACTERS", ["CATALOG 0"], 0, 1, lambda item: None, _locale="ja"),
+        ]
+        for image in images:
+            buffer = io.BytesIO()
+            image.save(buffer, format="PNG", optimize=True)
+            self.assertLess(len(buffer.getvalue()), 20 * 1024 * 1024)
+
 
 if __name__ == "__main__":
     unittest.main()
