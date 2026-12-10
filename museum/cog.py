@@ -3813,7 +3813,6 @@ class MuseumGame(commands.Cog):
     auto_equip_logs = []
     if unlocked_any:
       self._auto_curate_displays(player)
-      auto_equip_logs = self._auto_equip_best_armaments(player)
     auto_logs = self._run_auto_upgrade(player)
     notes = self._evaluate_achievements(player)
     await self._save_data(data)
@@ -4369,7 +4368,9 @@ class MuseumGame(commands.Cog):
           for index, member in enumerate(bond.get("members", ())):
             games = bond.get("games") or ()
             game = games[index] if index < len(games) else "?"
-            display = BOND_MEMBER_ALIASES.get(str(member).lower(), str(member).replace("_", " ").title())
+            from museum.astral_resonance import get_character_profile
+            profile = get_character_profile(f"{game} {member}") or {}
+            display = profile.get("name") or str(member).replace("_", " ").title()
             members.append(f"**{display}** ({game})")
           style = " · Playful" if bond.get("bond_style") == "playful" else ""
           embed.add_field(
