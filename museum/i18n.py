@@ -30970,3 +30970,40 @@ _CATALOG_FALLBACK_COPY = {
 }
 for _locale, _entries in _CATALOG_FALLBACK_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Complete the full multi-line marketplace description and its remaining fallback text.
+_SHOP_EMBED_COPY = {
+    "vi": {
+        "A curated marketplace for collection upgrades, expedition tools and permanent museum utilities.\nSelect an item above to inspect its cost, ownership and effect.": "Chợ tuyển chọn các vật phẩm nâng cấp bộ sưu tập, công cụ thám hiểm và tiện ích bảo tàng vĩnh viễn.\nChọn vật phẩm bên trên để xem giá, trạng thái sở hữu và hiệu ứng.",
+        "No additional description is available.": "Chưa có mô tả bổ sung cho vật phẩm này.",
+        "This item is managed automatically after purchase.": "Vật phẩm này được quản lý tự động sau khi mua.",
+        "Use the **Use Item** button when you have stock ({cons_cnt}).": "Dùng nút **Sử dụng vật phẩm** khi bạn có hàng trong kho ({cons_cnt}).",
+    },
+    "ja": {
+        "A curated marketplace for collection upgrades, expedition tools and permanent museum utilities.\nSelect an item above to inspect its cost, ownership and effect.": "コレクション強化、遠征ツール、恒久的な博物館機能を揃えた厳選ショップです。\n上のアイテムを選択して価格、所持状況、効果を確認してください。",
+        "No additional description is available.": "このアイテムの追加説明はありません。",
+        "This item is managed automatically after purchase.": "このアイテムは購入後、自動的に管理されます。",
+        "Use the **Use Item** button when you have stock ({cons_cnt}).": "在庫がある場合は **アイテムを使用** ボタンを押してください（{cons_cnt}個）。",
+    },
+    "zh-CN": {
+        "A curated marketplace for collection upgrades, expedition tools and permanent museum utilities.\nSelect an item above to inspect its cost, ownership and effect.": "精选商店提供收藏升级、远征工具与永久博物馆功能。\n选择上方物品即可查看价格、拥有状态与效果。",
+        "No additional description is available.": "暂无该物品的补充说明。",
+        "This item is managed automatically after purchase.": "购买后将自动管理此物品。",
+        "Use the **Use Item** button when you have stock ({cons_cnt}).": "有库存时，请使用 **使用物品** 按钮（{cons_cnt}）。",
+    },
+    "hi": {
+        "A curated marketplace for collection upgrades, expedition tools and permanent museum utilities.\nSelect an item above to inspect its cost, ownership and effect.": "संग्रह अपग्रेड, अभियान उपकरण और स्थायी संग्रहालय सुविधाओं का चुना हुआ बाज़ार।\nकीमत, स्वामित्व और प्रभाव देखने के लिए ऊपर कोई वस्तु चुनें।",
+        "No additional description is available.": "इस वस्तु का कोई अतिरिक्त विवरण उपलब्ध नहीं है।",
+        "This item is managed automatically after purchase.": "खरीद के बाद यह वस्तु अपने-आप प्रबंधित होती है।",
+        "Use the **Use Item** button when you have stock ({cons_cnt}).": "स्टॉक उपलब्ध होने पर **वस्तु उपयोग करें** बटन दबाएँ ({cons_cnt})।",
+    },
+    "ko": {
+        "A curated marketplace for collection upgrades, expedition tools and permanent museum utilities.\nSelect an item above to inspect its cost, ownership and effect.": "컬렉션 업그레이드, 탐험 도구 및 영구 박물관 기능을 엄선한 상점입니다.\n위에서 아이템을 선택해 가격, 보유 상태와 효과를 확인하세요.",
+        "No additional description is available.": "이 아이템에 대한 추가 설명이 없습니다.",
+        "This item is managed automatically after purchase.": "구매 후 이 아이템은 자동으로 관리됩니다.",
+        "Use the **Use Item** button when you have stock ({cons_cnt}).": "재고가 있으면 **아이템 사용** 버튼을 누르세요 ({cons_cnt}).",
+    },
+}
+for _locale, _entries in _SHOP_EMBED_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_entries)
