@@ -74,6 +74,15 @@ class LocalizationTests(unittest.TestCase):
         self.assertEqual(restored.description, original.description)
         self.assertEqual(restored._fields, original._fields)
 
+    def test_nested_components_v2_text_is_localized_and_reversible(self):
+        view = FakeView()
+        localize_view(view, "vi")
+        self.assertEqual(view.children[1].children[0].content, "Chọn nhân vật")
+        self.assertEqual(view.children[1].children[1].content, "ĐIỀU KHIỂN DANH MỤC")
+        localize_view(view, "en")
+        self.assertEqual(view.children[1].children[0].content, "Character Selection")
+        self.assertEqual(view.children[1].children[1].content, "ARCHIVE CONTROLS")
+
     def test_view_can_switch_locale_back_to_english(self):
         view = FakeView()
         localize_view(view, "vi")
