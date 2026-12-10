@@ -25,7 +25,7 @@ class AccessibleTextPager(discord.ui.View):
         super().__init__(timeout=1800)
         self.requester_id = str(requester_id)
         self.title_text = title
-        self.description_text = description
+        self.description_text = str(description or "")[:900]
         self.entries = [str(item) for item in entries]
         self.per_page = max(1, min(12, int(per_page)))
         self.empty_message = empty_message
@@ -67,7 +67,7 @@ class AccessibleTextPager(discord.ui.View):
             current: list[str] = []
             current_len = 0
             for raw_line in chunk:
-                line = raw_line if len(raw_line) <= 900 else raw_line[:897] + "..."
+                line = raw_line if len(raw_line) <= 600 else raw_line[:597] + "..."
                 extra = len(line) + (1 if current else 0)
                 if current and current_len + extra > 900:
                     groups.append(current)
