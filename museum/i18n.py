@@ -5,6 +5,10 @@ phrases are translated, with English as the safe fallback.
 """
 import re
 import copy
+import json
+import threading
+import urllib.parse
+import urllib.request
 from collections import OrderedDict
 
 LANGUAGES = {
@@ -948,6 +952,88 @@ def language_text(locale: str | None, key: str, **kwargs) -> str:
     normalized = normalize_language(locale)
     template = TEXT.get(normalized, TEXT["en"]).get(key, TEXT["en"].get(key, key))
     return template.format(**kwargs)
+
+_CATALOG_TRANSLATION_CACHE = OrderedDict()
+_CATALOG_TRANSLATION_LOCK = threading.Lock()
+_CATALOG_TRANSLATION_CACHE_LIMIT = 2048
+_CATALOG_TRANSLATION_TARGETS = {"vi": "vi", "ja": "ja", "zh-CN": "zh-CN", "hi": "hi"}
+
+
+def translate_catalog_description(language: str | None, value: str) -> str:
+    """Translate public in-game catalog prose on demand, with a safe English fallback.
+
+    UI labels continue to use the reviewed offline phrase catalog. This separate
+    path is only for long, public character/weapon lore paragraphs that cannot
+    reasonably be enumerated as fixed UI phrases. Successful results are cached
+    in memory; if the translation service is unavailable, the source text stays
+    intact rather than being replaced with a misleading partial translation.
+    """
+    locale = normalize_language(language)
+    source = str(value or "").strip()
+    target = _CATALOG_TRANSLATION_TARGETS.get(locale)
+    if not source or not target or locale == "en":
+        return source
+
+    cache_key = (locale, source)
+    with _CATALOG_TRANSLATION_LOCK:
+        cached = _CATALOG_TRANSLATION_CACHE.get(cache_key)
+        if cached is not None:
+            _CATALOG_TRANSLATION_CACHE.move_to_end(cache_key)
+            return cached
+
+    # Google Translate's public web endpoint accepts POST bodies. Keep chunks
+    # below its practical request limit and preserve paragraph boundaries.
+    chunks = []
+    remaining = source
+    while remaining:
+        if len(remaining) <= 3500:
+            chunks.append(remaining)
+            break
+        split_at = remaining.rfind("\\n", 0, 3500)
+        if split_at < 1200:
+            split_at = remaining.rfind(". ", 0, 3500)
+        if split_at < 1200:
+            split_at = 3500
+        else:
+            split_at += 1
+        chunks.append(remaining[:split_at])
+        remaining = remaining[split_at:]
+
+    translated_chunks = []
+    try:
+        endpoint = (
+            "https://translate.googleapis.com/translate_a/single"
+            "?client=gtx&sl=en&tl=" + urllib.parse.quote(target) + "&dt=t"
+        )
+        for chunk in chunks:
+            body = urllib.parse.urlencode({"q": chunk}).encode("utf-8")
+            request = urllib.request.Request(
+                endpoint, data=body,
+                headers={"User-Agent": "ASTRIX-Discord-Bot/1.0"},
+                method="POST",
+            )
+            with urllib.request.urlopen(request, timeout=5) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            translated = "".join(
+                str(part[0]) for part in (payload[0] or [])
+                if isinstance(part, list) and part and part[0]
+            )
+            if not translated:
+                return source
+            translated_chunks.append(translated)
+    except Exception:
+        return source
+
+    result = "\\n".join(translated_chunks).strip()
+    if not result:
+        return source
+    with _CATALOG_TRANSLATION_LOCK:
+        _CATALOG_TRANSLATION_CACHE[cache_key] = result
+        _CATALOG_TRANSLATION_CACHE.move_to_end(cache_key)
+        while len(_CATALOG_TRANSLATION_CACHE) > _CATALOG_TRANSLATION_CACHE_LIMIT:
+            _CATALOG_TRANSLATION_CACHE.popitem(last=False)
+    return result
+
 
 def ui_text(language: str | None, value: str) -> str:
     """Translate known UI phrases in one pass without re-translating output."""
