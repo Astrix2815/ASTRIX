@@ -30990,7 +30990,7 @@ PHRASES.setdefault("zh-CN", {}).update({
 PHRASES.setdefault("hi", {}).update({
     "Status: Restored": "स्थिति: पुनर्स्थापित",
     "Status: In progress ({fragments_count}/3 fragments)": "स्थिति: प्रगति पर ({fragments_count}/3 टुकड़े)",
-    "Status: Locked (0/3 fragments)": "स्थिति: लॉक ({fragments_count}/3 टुकड़े)",
+    "Status: Locked (0/3 fragments)": "स्थिति: लॉक (0/3 टुकड़े)",
     "3/3 UNLOCKED": "3/3 अनलॉक",
     "UNLOCKED": "अनलॉक",
     "LOCKED": "लॉक",
