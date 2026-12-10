@@ -2203,6 +2203,56 @@
         "name": "Pistols of Voyager",
         "description": "When Resonance Skill is released, restores Resonance Energy by 8. This effect can be triggered 1 time(s) every 20s.",
         "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "pulsationbracer": {
+        "name": "Pulsation Bracer",
+        "description": "Increases ATK by 12%. Dealing damage to targets under Tune Strain - Interfered grants 6% Basic Attack DMG Bonus for 3s, stacking up to 4 times. This effect can be triggered 1 time(s) every 0.5s. Retriggering the effect resets its duration.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "radiancecleaver": {
+        "name": "Radiance Cleaver",
+        "description": "Increases ATK by 12%. Dealing damage to targets under Tune Strain - Interfered grants 24% Resonance Liberation DMG Bonus for 3s. Retriggering the effect resets its duration.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "radiantdawn": {
+        "name": "Radiant Dawn",
+        "description": "Casting Resonance Skill increases ATK by 9% and grants 9% Basic Attack DMG Bonus for 10s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "rectifier25": {
+        "name": "Rectifier#25",
+        "description": "When Resonance Skill is released, if the Resonator's HP is below 60%, restores their HP by 5%. This effect can be triggered 1 time(s) every 8s; if the Resonator's HP is above 60%, increases ATK by 12%, lasting for 10s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "rectifierofnight": {
+        "name": "Rectifier of Night",
+        "description": "When Intro Skill is released, increases ATK by 8%, lasting for 10s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "rectifierofvoyager": {
+        "name": "Rectifier of Voyager",
+        "description": "When Resonance Skill is released, restores Resonance Energy by 8. This effect can be triggered 1 time every 20s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "redspring": {
+        "name": "Red Spring",
+        "description": "Increase ATK by 12%. When dealing Basic Attack DMG, gain 10% Basic Attack DMG Bonus for 14s (up to 3 stacks, 1/s). When Concerto Energy is consumed, gain 40% Basic Attack DMG Bonus for 10s (1/s). Ends when switched off-field.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "relativisticjet": {
+        "name": "Relativistic Jet",
+        "description": "Casting the Resonance Skill grants 6 Resonance Energy and increases ATK by 10%, lasting for 16s. This effect can be triggered once every 20s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "rimedrapedsprouts": {
+        "name": "Rime-Draped Sprouts",
+        "description": "Increases ATK by 12%. Using Resonance Skill gives the equipped Resonator 12% Basic Attack DMG Bonus for 6s, stacking up to 3 times. When casting Outro Skill with 3 stacks, consume all stacks to give 52% DMG Bonus to the off-field Basic Attacks performed by the equipped Resonator, lasting for 27s.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
+      },
+      "romanceinfarewell": {
+        "name": "Romance in Farewell",
+        "description": "Dealing DMG to enemies with Negative Statuses increases the wielder's ATK by 4% for 10s. This effect can be triggered 1 time per second, stackable up to 4 times.",
+        "source": "k4wai1/un-waves-optimizer:libs/ww/stats/src/weapons"
       }
     }
   }
