@@ -158,9 +158,9 @@ def _astrix_locale_for(user_id):
 
 
 def _astrix_localize_payload(language, args, kwargs):
-  if not language or language == "en":
-    return args, kwargs
   try:
+    # Always pass through localization, including English, so a view or embed
+    # previously rendered in another locale can be restored to its source copy.
     from museum.i18n import ui_text, localize_embed, localize_view
     args = list(args)
     if args and isinstance(args[0], str):
