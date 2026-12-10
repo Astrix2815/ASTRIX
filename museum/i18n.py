@@ -31532,3 +31532,29 @@ _ACCESSIBILITY_PHRASES = {
 }
 for _locale, _phrases in _ACCESSIBILITY_PHRASES.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+_ACCESSIBILITY_FOOTER_LABELS = {
+  "vi": {
+    "Page": "Trang",
+    "Showing": "Đang hiển thị"
+  },
+  "ja": {
+    "Page": "ページ",
+    "Showing": "表示中"
+  },
+  "zh-CN": {
+    "Page": "页",
+    "Showing": "正在显示"
+  },
+  "hi": {
+    "Page": "पृष्ठ",
+    "Showing": "दिखा रहे हैं"
+  },
+  "ko": {
+    "Page": "페이지",
+    "Showing": "표시 중"
+  }
+}
+for _locale, _phrases in _ACCESSIBILITY_FOOTER_LABELS.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
