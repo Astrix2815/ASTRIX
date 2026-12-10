@@ -316,3 +316,38 @@ class AuxiliaryCommandLocalizationTests(unittest.TestCase):
                     translated = ui_text(locale, source)
                     self.assertNotEqual(translated, source)
                     self.assertIn(preserved, translated)
+
+
+class BondArchiveLocalizationTests(unittest.TestCase):
+    def test_bond_archive_controls_and_summaries_are_localized(self):
+        samples = (
+            "Only the curator who opened this Bond Archive can search it.",
+            "Only the curator who opened this Bond Archive can use its controls.",
+            "No Bond entries match this search.",
+            "✦ ASTRIX  /  BOND ARCHIVE",
+            "Previous",
+            "Next",
+            "Close",
+            "Search Character",
+            "Clear Search",
+            "🔎 **SEARCH:** `Kafka`  ·  **4 MATCHES**\n",
+            "**24 CATALOGUED BONDS**  ·  Same-world factions and serious multiverse themes\n",
+            "24 Bonds  ·  2×Small  ·  Page 1/6",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for source in samples:
+                with self.subTest(locale=locale, source=source):
+                    self.assertNotEqual(ui_text(locale, source), source)
+
+    def test_bond_search_templates_keep_query_and_counts(self):
+        samples = (
+            ("🔎 **SEARCH:** `Kafka`  ·  **4 MATCHES**\n", "Kafka"),
+            ("**24 CATALOGUED BONDS**  ·  Same-world factions and serious multiverse themes\n", "24"),
+            ("24 Bonds  ·  2×Small  ·  Page 1/6", "2×Small"),
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for source, value in samples:
+                translated = ui_text(locale, source)
+                with self.subTest(locale=locale, source=source):
+                    self.assertNotEqual(translated, source)
+                    self.assertIn(value, translated)
