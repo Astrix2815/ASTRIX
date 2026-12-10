@@ -3010,20 +3010,6 @@ class MuseumGame(commands.Cog):
     await ctx.send(view=view)
 
   @commands.hybrid_command(
-      name="lang",
-      aliases=["language"],
-      description="Change your personal ASTRIX display language",
-  )
-  async def language_cmd(self, ctx: commands.Context):
-    data = self._load_saves()
-    player = self._get_player(str(ctx.author.id), data)
-    language = normalize_language(player.get("language"))
-    view = LanguageSettingsView(self, ctx.author.id, language)
-    message = await ctx.send(embed=view.build_embed(), view=view)
-    view.message = message
-    return message
-
-  @commands.hybrid_command(
       name="accessibility",
       aliases=["a11y"],
       description="Enable or disable text-first accessible screens",
