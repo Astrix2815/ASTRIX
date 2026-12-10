@@ -83,7 +83,7 @@ def _text_center(draw, cx, y, value, size, color=None, bold=False, mono=False):
 def _display_font(value, size: int, bold: bool = False):
     """Select a font with glyph coverage for the actual script being rendered."""
     text = str(value or "")
-    if any("\\u0900" <= char <= "\\u097f" for char in text):
+    if any(0x0900 <= ord(char) <= 0x097F for char in text):
         candidates = (
             "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf" if bold else
             "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf",
