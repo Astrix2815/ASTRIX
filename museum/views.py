@@ -5141,15 +5141,39 @@ class MuseumHubView(discord.ui.View):
 
         if target_view is None or embed is None:
           raise ValueError("Unknown ASTRIX destination")
-        target_view.message = interaction.message
-        if isinstance(embed, list):
-          await interaction.message.edit(
-              content=None, embeds=embed, attachments=files, view=target_view
-          )
+        async def _send_fresh_screen():
+          # The original menu can disappear (for example, an old ephemeral
+          # response). Keep the selected destination usable by sending a new
+          # screen instead of returning a dead-end NotFound message.
+          payload = {
+              "content": None,
+              "files": files,
+              "view": target_view,
+              "ephemeral": True,
+          }
+          if isinstance(embed, list):
+            payload["embeds"] = embed
+          else:
+            payload["embed"] = embed
+          sent_message = await interaction.followup.send(**payload)
+          target_view.message = sent_message
+
+        source_message = interaction.message
+        if source_message is None:
+          await _send_fresh_screen()
         else:
-          await interaction.message.edit(
-              content=None, embed=embed, attachments=files, view=target_view
-          )
+          try:
+            if isinstance(embed, list):
+              await source_message.edit(
+                  content=None, embeds=embed, attachments=files, view=target_view
+              )
+            else:
+              await source_message.edit(
+                  content=None, embed=embed, attachments=files, view=target_view
+              )
+            target_view.message = source_message
+          except discord.NotFound:
+            await _send_fresh_screen()
       except Exception as exc:
         await interaction.followup.send(
             f"Could not open that ASTRIX screen ({type(exc).__name__}). "
