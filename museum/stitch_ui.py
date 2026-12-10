@@ -17,6 +17,7 @@ OUTLINE = (39, 49, 73)
 OUTLINE_SUBTLE = (29, 37, 56)
 PRIMARY = (230, 184, 92)
 SECONDARY = (92, 225, 230)
+CYAN = SECONDARY  # Backwards-compatible accent used by the Build Synergy renderer.
 ON_SURFACE = (241, 245, 249)
 ON_MUTED = (148, 163, 184)
 ON_SUBTLE = (138, 153, 176)
