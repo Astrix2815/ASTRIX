@@ -1449,6 +1449,11 @@ class MuseumGame(commands.Cog):
     tw = cur_cfg_p.get("tier_weights") or {}
     tw_total = sum(float(v) for v in tw.values()) or 100.0
     soft_base = float(tw.get(soft_cfg["tier"], 0.0)) / tw_total if soft_cfg else 0.0
+    base_probabilities = pity_lib.adjusted_tier_probabilities(tw, luck_mult)
+    rare_plus_base = sum(
+        base_probabilities.get(tier, 0.0)
+        for tier in ("Rare", "Epic", "Legendary", "Mythic")
+    )
     coins = int(player["coins"])
     pool = self.artifact_pool
 
@@ -1545,7 +1550,13 @@ class MuseumGame(commands.Cog):
         results.append("🏺 " + ", ".join(unlocked_items[:20]))
 
     summary_lines = [
-        f"**x{pull_count}** (-{cost:,} {unit_name}) • Pity: {pity_line}"
+        f"**x{pull_count}** (-{cost:,} {unit_name}) • Pity: {pity_line}",
+        (
+            f"Base Rare+ chance after Luck: **{rare_plus_base * 100:.2f}%** "
+            "(before pity). Luck multiplies Rare+ weights; it does not add "
+            "percentage points."
+        ),
+        "Pity is shared between Coins and Astral Shards. Pulling with either currency advances the same counters.",
     ]
     summary_lines.extend(results)
     if auto_equip_logs:
