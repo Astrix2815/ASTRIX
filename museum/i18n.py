@@ -1004,7 +1004,8 @@ def translate_catalog_description(language: str | None, value: str) -> str:
             _CATALOG_TRANSLATION_CACHE.move_to_end(cache_key)
             return cached
 
-    translated = _load_catalog_localization_pack(locale).get(_catalog_source_key(source))
+    pack = _load_catalog_localization_pack(locale)
+    translated = pack.get(_catalog_source_key(source)) or pack.get(source)
     result = str(translated).strip() if translated else source
     with _CATALOG_TRANSLATION_LOCK:
         _CATALOG_TRANSLATION_CACHE[cache_key] = result
