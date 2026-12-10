@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source_language": "en",
   "target_language": "ko",
-  "description_count": 180,
+  "description_count": 200,
   "translations": {
     "A wandering swordswoman who cuts through the silence between worlds, carrying memories that refuse to fade.": "세계 사이의 침묵을 가르며, 결코 사라지지 않을 기억을 품고 떠도는 검객.",
     "An elegant Chrysos Heir whose golden threads bind duty, beauty, and the fate of Amphoreus.": "황금빛 실로 사명과 아름다움, 암포레우스의 운명을 엮어 내는 우아한 황금의 후예.",
@@ -183,6 +183,26 @@
     "Ciaccona is a wandering musician whose melodies connect her to the people and mysteries of Rinascita.": "치아코나는 선율을 통해 리나시타의 사람들과 수수께끼에 이어지는 방랑 음악가다.",
     "Galbrena is a formidable Resonator whose story is intertwined with the dangers and secrets surrounding the Black Shores.": "갈브레나는 검은 해안을 둘러싼 위험과 비밀에 자신의 이야기가 얽혀 있는 강력한 공명자다.",
     "Jianxin is a Taoist martial artist raised in the wilderness, pursuing spiritual understanding through disciplined practice.": "건흔은 황야에서 자란 도가 무술가로, 엄격한 수련을 통해 정신적 깨달음을 추구한다.",
-    "Lingyang is a young liondance performer from Jinzhou whose sincerity and enthusiasm help him connect with others.": "능양은 진주 출신의 젊은 사자춤 공연자로, 진솔함과 열정으로 사람들과 교감한다."
+    "Lingyang is a young liondance performer from Jinzhou whose sincerity and enthusiasm help him connect with others.": "능양은 진주 출신의 젊은 사자춤 공연자로, 진솔함과 열정으로 사람들과 교감한다.",
+    "Mortefi is a Huaxu Academy researcher, a brilliant but short-tempered scholar specializing in Tacetite weaponry.": "모르테피는 탁석 무기를 전문으로 연구하는 화서학원의 천재적인 학자지만, 다혈질적인 면도 지녔다.",
+    "Qiuyuan is a wandering swordsman whose measured demeanor and martial discipline reflect a life shaped by the blade.": "추원은 절제된 태도와 무인의 규율에서 칼과 함께한 삶이 드러나는 방랑 검객이다.",
+    "Roccia is a theatrical member of the Fool's Troupe, using illusion and playful misdirection to support her companions.": "로치아는 환술과 장난스러운 속임수로 동료들을 돕는 광대 극단의 연극적인 단원이다.",
+    "Sigrika is a Resonator whose path is connected to the newer chapters of Solaris-3 and its regional conflicts.": "시그리카는 솔라리스-3의 새로운 이야기와 각 지역의 갈등에 여정이 연결된 공명자다.",
+    "Taoqi directs the Ministry of Development's border defense division, preferring calm administration to unnecessary conflict.": "도기는 불필요한 충돌보다 차분한 행정을 중시하는 개발부 국경 방위 부문의 책임자다.",
+    "Xiangli Yao is a brilliant Huaxu Academy researcher whose mastery of electromagnetism makes him a formidable fighter.": "상리요는 전자기학에 정통해 강력한 전투 능력까지 갖춘 화서학원의 뛰어난 연구원이다.",
+    "Yuanwu owns a boxing gym in Jinzhou, a disciplined martial artist who values steady training and honest strength.": "원무는 꾸준한 수련과 정직한 힘을 중시하는 규율 바른 무술가로, 진주에서 권투 도장을 운영한다.",
+    "Zhezhi is a shy commission painter whose artistic sensitivity allows her to bring imagined scenes to life.": "절지는 예술적 감수성으로 상상 속 장면을 현실에 구현하는 수줍음 많은 의뢰 화가다.",
+    "Aemeath is a Resonator connected to the latest Solaris-3 story developments; her role should be read in the current main quest.": "에메스는 솔라리스-3의 최신 이야기 전개와 관련된 공명자로, 현재 메인 퀘스트에서 그녀의 역할이 드러난다.",
+    "Augusta is a commanding figure of Septimont whose leadership and martial power shape the city's struggle for its future.": "아우구스타는 지도력과 무력을 바탕으로 도시의 미래를 위한 투쟁을 이끄는 셉티몬트의 위엄 있는 인물이다.",
+    "Brant is the charismatic captain of the Troupe of Fools, leading his crew with theatrical flair and genuine loyalty.": "브란트는 무대 위의 화려함과 진실한 의리로 단원들을 이끄는 광대 극단의 카리스마 넘치는 선장이다.",
+    "Buling is a character from the newer Solaris-3 roster whose personal history is best understood through her in-game story.": "불링은 솔라리스-3의 신규 인물로, 개인적인 과거는 게임 내 이야기를 통해 가장 잘 이해할 수 있다.",
+    "Cantarella heads the Fisalia family in Ragunna, wielding influence through elegance, secrets, and calculated decisions.": "칸타렐라는 우아함과 비밀, 치밀한 판단으로 영향력을 행사하는 라군나 피살리아 가문의 수장이다.",
+    "Cartethyia is a legendary figure of Rinascita whose identity and fate are central to the region's struggle against the Lament.": "카르테시아는 비명과 맞서는 지역의 투쟁에서 정체와 운명이 핵심이 되는 리나시타의 전설적인 인물이다.",
+    "Changli is the counselor of Jinzhou's magistrate, a brilliant strategist who uses foresight and patience to guide events.": "장리는 통찰력과 인내심으로 사건의 흐름을 이끄는 뛰어난 전략가이자 진주 영윤의 책사다.",
+    "Chisa is a Resonator whose abilities and personal journey are tied to the evolving story of Solaris-3.": "치사는 솔라리스-3의 변화하는 이야기와 능력 및 개인적인 여정이 연결된 공명자다.",
+    "Chixia is an energetic Jinzhou Patroller who approaches every mission with enthusiasm and a strong desire to protect her home.": "치샤는 모든 임무에 열정적으로 임하며 고향을 지키려는 의지가 강한 진주의 활기찬 순찰관이다.",
+    "Danjin is a wandering sword-wielding Resonator whose pursuit of justice is driven by intense conviction.": "단근은 강한 신념을 바탕으로 정의를 추구하는 방랑 검술 공명자다.",
+    "Encore is a cheerful Black Shores member who travels with her Woolies, blending imagination with powerful Resonance.": "앙코는 울리들과 함께 여행하며 풍부한 상상력과 강력한 공명 능력을 발휘하는 검은 해안의 명랑한 일원이다.",
+    "Iuno is a mysterious figure associated with Rinascita's unfolding events, connecting personal conviction with regional fate.": "이우노는 개인의 신념과 지역의 운명을 이어 주는, 리나시타에서 펼쳐지는 사건과 관련된 수수께끼의 인물이다."
   }
 }
