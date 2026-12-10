@@ -81,20 +81,30 @@ def _text_center(draw, cx, y, value, size, color=None, bold=False, mono=False):
 
 
 def _display_font(value, size: int, bold: bool = False):
-    """Use a CJK-capable font for server nicknames containing non-ASCII glyphs."""
-    if any(ord(char) > 127 for char in str(value or "")):
+    """Select a font with glyph coverage for the actual script being rendered."""
+    text = str(value or "")
+    if any("\\u0900" <= char <= "\\u097f" for char in text):
+        candidates = (
+            "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf" if bold else
+            "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf",
+            "/usr/share/fonts/opentype/noto/NotoSansDevanagari-Bold.ttf" if bold else
+            "/usr/share/fonts/opentype/noto/NotoSansDevanagari-Regular.ttf",
+        )
+    elif any(ord(char) > 127 for char in text):
         candidates = (
             "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc" if bold else
             "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
             "/usr/share/fonts/truetype/noto/NotoSansCJK-Bold.ttc" if bold else
             "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
         )
-        for path in candidates:
-            if os.path.isfile(path):
-                try:
-                    return ImageFont.truetype(path, size)
-                except Exception:
-                    continue
+    else:
+        return _font(size, bold)
+    for path in candidates:
+        if os.path.isfile(path):
+            try:
+                return ImageFont.truetype(path, size)
+            except Exception:
+                continue
     return _font(size, bold)
 
 
