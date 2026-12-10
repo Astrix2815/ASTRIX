@@ -84,8 +84,8 @@ class AccessibleTextPager(discord.ui.View):
         shown_start = start + 1 if self.entries else 0
         shown_end = min(start + len(chunk), len(self.entries))
         embed.set_footer(
-            text=f"Page {self.page + 1}/{self.total_pages} • "
-                 f"{shown_start}-{shown_end} of {len(self.entries)} • "
+            text=f"Page {self.page + 1} of {self.total_pages} • "
+                 f"Showing {shown_start}-{shown_end} of {len(self.entries)} • "
                  "Previous/Next and Compact/Show details"
         )
         return embed
@@ -124,7 +124,10 @@ def build_accessible_overview_embed(
 
     embed = discord.Embed(
         title="ASTRIX — Accessible Overview",
-        description=f"Text view for {display_name}. Mode: {'ON' if player.get('accessible_mode') else 'OFF'}.",
+        description=(
+            f"Text view for {display_name}. Accessibility: {player.get('accessible_mode')}. "
+            "Rarity and completion are stated in text, not by color alone."
+        ),
         color=discord.Color.from_rgb(85, 200, 232),
     )
     embed.add_field(
