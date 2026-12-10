@@ -2543,7 +2543,7 @@ class MuseumShopView(discord.ui.View):
         elif item_id == "auto_upgrade":
           auto_logs.extend(self.cog._run_auto_upgrade(player))
         elif item_id == "auto_equip_best":
-          auto_logs.extend(self.cog._auto_equip_best_armaments(player))
+          pass  # The pass runs only when the player invokes a team command.
       await self.cog._save_data(data)
     self.selected_id = item_id
     self.player = player
@@ -3859,9 +3859,10 @@ class TeamView(discord.ui.View):
           "equips an Armament; `a team unequip <character>` removes it.\n"
           "   Example: `a team equip Firefly | Whereabouts Should Dreams Rest`. "
           "Both the character and Armament must be restored first.\n"
-          "7. Use **Auto Equip Best** to toggle automatic same-game armament "
-          "assignment for all restored characters. It prefers curated signatures, "
-          "then alternatives, then owned catalogue matches.\n"
+          "7. **Auto Equip Best** applies only when you run `a team`. It equips "
+          "the highest-scoring owned compatible Armament for each current team "
+          "member using the ASTRIX Build ranking. It never equips locked items "
+          "or changes characters outside your team.\n"
           "8. **Clear Team** removes all characters and equipped Armaments. "
           "**Refresh** reloads your saved team."
       )
@@ -3936,8 +3937,7 @@ class TeamView(discord.ui.View):
         else:
           current = bool(player.get("item_toggles", {}).get("auto_equip_best", False))
           player.setdefault("item_toggles", {})["auto_equip_best"] = not current
-          if not current:
-            logs = self.cog._auto_equip_best_armaments(player)
+          # The pass runs only when the player invokes a team command.
           await self.cog._save_data(data)
       if error:
         return await interaction.followup.send(error, ephemeral=True)
