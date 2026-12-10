@@ -54,6 +54,7 @@ class SaveStorage:
     self.github_save_path = os.path.basename(save_file)
     self._github_repo_private: bool | None = None
     self._github_default_branch: str | None = None
+    self.github_remote_missing = False
     # Prefer the dedicated private-backup variables; retain legacy names as fallbacks.
     self.github_token = (
         os.getenv("GITHUB_TOKEN_data")
@@ -186,6 +187,7 @@ class SaveStorage:
         "Accept": "application/vnd.github.v3+json",
     }
     self.last_pull_failed = False
+    self.github_remote_missing = False
     try:
       timeout = aiohttp.ClientTimeout(total=12)
       async with aiohttp.ClientSession(timeout=timeout) as session:
@@ -194,6 +196,7 @@ class SaveStorage:
           return None
         async with session.get(url, headers=headers) as resp:
           if resp.status == 404:
+            self.github_remote_missing = True
             return None
           if resp.status != 200:
             txt = await resp.text()
@@ -255,9 +258,9 @@ class SaveStorage:
         return None
       return await resp.text()
 
-  async def _push_once(self, serialized: str):
+  async def _push_once(self, serialized: str) -> bool:
     if not (self.github_token and self.github_repo):
-      return
+      return False
     url = f"https://api.github.com/repos/{self.github_repo}/contents/{self.github_save_path}"
     headers = {
         "Authorization": f"token {self.github_token}",
@@ -268,12 +271,16 @@ class SaveStorage:
       async with aiohttp.ClientSession(timeout=timeout) as session:
         if not await self._github_repository_is_private(session, headers):
           print("[GitHub Sync Blocked]: save repository is missing, inaccessible, or not private.")
-          return
+          return False
         sha = None
         params = {"ref": self.github_branch}
         async with session.get(url, headers=headers, params=params) as resp:
           if resp.status == 200:
             sha = (await resp.json()).get("sha")
+          elif resp.status != 404:
+            txt = await resp.text()
+            print(f"[GitHub Sync Read Status {resp.status}]: {txt[:200]}")
+            return False
         encoded = base64.b64encode(serialized.encode("utf-8")).decode("utf-8")
         payload = {
             "message": f"Update {self.save_file} (auto-backup)",
@@ -290,8 +297,35 @@ class SaveStorage:
           if put_resp.status not in (200, 201):
             txt = await put_resp.text()
             print(f"[GitHub Sync Status {put_resp.status}]: {txt[:200]}")
+            return False
+          self.github_remote_missing = False
+          return True
     except Exception as e:
       print(f"[GitHub Sync Error]: {e}")
+    return False
+
+
+  async def seed_github_backup_from_local(self) -> bool:
+    """Create the first remote backup from the persistent local save, but only
+    after GitHub confirmed that the private repository has no save file.
+    """
+    if not (
+        self.github_remote_missing
+        and not self.last_pull_failed
+        and self.github_token
+        and self.github_repo
+    ):
+      return False
+    try:
+      local_data = await asyncio.to_thread(self._read_disk)
+      if not isinstance(local_data, dict) or not local_data:
+        return False
+      normalized = self._normalize_loaded_dict(local_data)
+      serialized = json.dumps(normalized, ensure_ascii=False, indent=2)
+      return await self._push_once(serialized)
+    except Exception as e:
+      print(f"[GitHub Initial Backup Warning]: {e}")
+      return False
 
   async def _drain_github_queue(self):
     try:
