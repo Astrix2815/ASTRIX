@@ -488,7 +488,15 @@ class MuseumGame(commands.Cog):
     if getattr(self.bot, "_astrix_save_pulled", False):
       return
     if not (self.storage.github_token and self.storage.github_repo):
+      print(
+          "[ASTRIX] Private GitHub backup is not configured: "
+          f"repo_set={bool(self.storage.github_repo)}, token_set={bool(self.storage.github_token)}."
+      )
       return
+    print(
+        "[ASTRIX] Checking private player backup: "
+        f"repo={self.storage.github_repo}, local_save={self.storage.save_file}."
+    )
     res = None
     for attempt in range(2):
       try:
