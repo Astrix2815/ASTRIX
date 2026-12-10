@@ -28,9 +28,26 @@ class FakeSelect:
         self.options = [FakeOption("Characters", "Browse characters, armaments and relics")]
 
 
+class FakeTextDisplay:
+    def __init__(self, content):
+        self.content = content
+        self.children = []
+
+
+class FakeContainer:
+    def __init__(self, children):
+        self.children = children
+
+
 class FakeView:
     def __init__(self):
-        self.children = [FakeSelect()]
+        self.children = [
+            FakeSelect(),
+            FakeContainer([
+                FakeTextDisplay("Character Selection"),
+                FakeTextDisplay("ARCHIVE CONTROLS"),
+            ]),
+        ]
 
 
 class LocalizationTests(unittest.TestCase):
@@ -66,6 +83,7 @@ class LocalizationTests(unittest.TestCase):
         self.assertEqual(view.children[0].label, "Search")
         self.assertEqual(view.children[0].placeholder, "Choose an ASTRIX destination...")
         self.assertEqual(view.children[0].options[0].label, "Characters")
+        self.assertEqual(view.children[1].children[0].content, "Character Selection")
 
 
 if __name__ == "__main__":
