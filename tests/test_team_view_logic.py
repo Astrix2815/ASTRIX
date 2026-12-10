@@ -75,7 +75,7 @@ class TeamViewLogicTests(unittest.TestCase):
     self.assertTrue(result["slots"][0]["loadout"]["equipped"])
     self.assertEqual(
         result["slots"][0]["loadout"]["label"],
-        "Signature (Moderate Gap)",
+        "Alt / F2P Match",
     )
 
 
