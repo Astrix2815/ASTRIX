@@ -4355,8 +4355,10 @@ class UnlockedCollectionView(discord.ui.View):
         discord.SelectOption(label="All Entries", value="All", emoji="🌌", default=self.status_filter == "All"),
         discord.SelectOption(label="Unlocked", value="Unlocked", emoji="✅", default=self.status_filter == "Unlocked"),
         discord.SelectOption(label="Missing", value="Missing", emoji="🔒", default=self.status_filter == "Missing"),
-        discord.SelectOption(label="Sort: A–Z", value="__SORT_AZ__", emoji="🔤", default=self.sort_order == "az"),
-        discord.SelectOption(label="Sort: Z–A", value="__SORT_ZA__", emoji="🔠", default=self.sort_order == "za"),
+        # Sorting shares this menu with the status filter. Keep sort options
+        # non-default so the single-select never submits two defaults.
+        discord.SelectOption(label="Sort: A–Z", value="__SORT_AZ__", emoji="🔤"),
+        discord.SelectOption(label="Sort: Z–A", value="__SORT_ZA__", emoji="🔠"),
     ]
     status_select = discord.ui.Select(placeholder="Collection status...", options=status_options, row=1)
 
