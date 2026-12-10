@@ -883,6 +883,80 @@ KNOWN_CHAR_DATA = {
     ),
 }
 
+
+# Character-first English introductions; gameplay summaries are retained separately.
+CHARACTER_DESCRIPTIONS = {
+    "acheron": "A wandering swordswoman who cuts through the silence between worlds, carrying memories that refuse to fade.",
+    "aglaea": "An elegant Chrysos Heir whose golden threads bind duty, beauty, and the fate of Amphoreus.",
+    "aha": "The ever-grinning Aeon of Elation, finding cosmic delight in surprises, absurdity, and the punchline no one sees coming.",
+    "anaxa": "A brilliant and uncompromising scholar who challenges accepted truths in pursuit of knowledge beyond convention.",
+    "archer": "A steadfast hero from another world, driven by an unshakable ideal to protect others even at great personal cost.",
+    "argenti": "A devoted Knight of Beauty whose sincere admiration for beauty inspires him to defend it wherever he travels.",
+    "ashveil": "A sharp-minded Lightning hunter whose cool confidence hides a ruthless instinct for turning every opening into an advantage.",
+    "aventurine": "A dazzling IPC strategist who wagers against impossible odds, masking a deeply guarded past behind an effortless smile.",
+    "blackswan": "A graceful Memokeeper who gathers the secrets of memory, reading the past as carefully as others read a book.",
+    "blade": "A haunted swordsman who walks toward death with quiet resolve, bound to an immortal past he cannot escape.",
+    "boothill": "A brash cyborg cowboy with a sharp tongue, a personal code, and a relentless pursuit of justice.",
+    "bronya": "A disciplined and compassionate leader who shoulders the hopes of Belobog while striving to build a better future.",
+    "castorice": "A solemn Chrysos Heir who walks beside death, bearing a fragile tenderness beneath her otherworldly calm.",
+    "cerydra": "A formidable ruler whose ambition and resolve shape the course of nations, never content to leave destiny to chance.",
+    "cipher": "A sly and elusive trickster who thrives on secrets, misdirection, and staying several steps ahead of everyone else.",
+    "cyrene": "A mysterious presence whose gentle warmth carries echoes of distant memories and a fate intertwined with Amphoreus.",
+    "danhengil": "The awakened Vidyadhara form of Dan Heng, a reserved guardian forced to confront the legacy of a life that was never truly his.",
+    "danhengpt": "A quiet and watchful wanderer who values distance and self-control, yet never turns away from those who need protection.",
+    "elation": "An embodiment of the path of Elation, where laughter, unpredictability, and the joy of the unexpected defy every rule.",
+    "evan": "A curious newcomer whose journey across unfamiliar worlds is shaped by courage, discovery, and the bonds made along the way.",
+    "evernight": "A mysterious figure wrapped in the hush of remembrance, carrying the weight of forgotten hours and an uncertain destiny.",
+    "feixiao": "The bold and forthright Merlin's Claw, a peerless warrior whose fierce spirit refuses to yield even to her own fate.",
+    "firefly": "A gentle yet resolute girl who fights for the chance to choose her own future beyond the armor of SAM.",
+    "fugue": "A survivor who reclaimed her identity after losing everything, now moving forward with quiet strength and hard-won hope.",
+    "fuxuan": "The confident Master Diviner of the Luofu, whose foresight and unwavering logic guide her through impossible decisions.",
+    "gilamesh": "A proud and formidable warrior whose immense strength is matched by an unyielding sense of honor.",
+    "harmony": "A manifestation of the Harmony, embodying the power of unity, shared purpose, and voices moving as one.",
+    "himeko": "A brilliant and adventurous navigator who repaired an old star rail and now guides the Astral Express toward the unknown.",
+    "himekonova": "A renewed expression of Himeko's pioneering spirit, carrying the same curiosity that drives her toward distant horizons.",
+    "huohuo": "A timid young Foxian whose courage grows each time she faces the spirits and fears that follow her.",
+    "hyacine": "A warm-hearted healer whose kindness brings comfort to others, even when the burden of caring weighs heavily on her.",
+    "hysilens": "A poised Chrysos Heir whose connection to the tides carries both the calm of the sea and the force of its depths.",
+    "jade": "An elegant and calculating Stoneheart who understands the value of every desire and never makes an investment without a plan.",
+    "jiaoqiu-hsr": "A smiling Foxian healer and counselor whose culinary remedies conceal a keen mind and a talent for subtle schemes.",
+    "jingliu": "A legendary swordswoman whose cold discipline and fractured memories are all that remain of a once-glorious past.",
+    "jingyuan": "The relaxed yet perceptive general of the Luofu, whose strategic patience conceals the mind of a master tactician.",
+    "kafka": "A composed and enigmatic Stellaron Hunter who treats danger like a performance and speaks as though fate is already written.",
+    "lingsha": "A perceptive Vidyadhara healer whose refined manner and keen senses help her uncover what others overlook.",
+    "luocha": "A courteous traveling merchant carrying a mysterious coffin, whose healing skill and hidden purpose invite more questions than answers.",
+    "mblade": "A battle-worn swordsman shaped by centuries of suffering, whose quiet menace reflects a past he cannot leave behind.",
+    "mydei": "A fierce Chrysos Heir who embraces hardship without hesitation, driven by the will to reclaim what was lost.",
+    "pearl": "An analytical and refined Stoneheart who seeks beauty in the remnants of civilization while guarding the principles she represents.",
+    "phainon": "A resolute Chrysos Heir who bears an immense burden and presses onward, determined to forge a future from a broken fate.",
+    "rappa": "A self-proclaimed ninja whose vivid imagination turns every mission into an epic tale of discipline, style, and justice.",
+    "remembrance": "A presence devoted to preserving what time would erase, where every memory becomes a thread connecting past and future.",
+    "rin": "A determined young hero whose courage and loyalty shine brightest when those around her are in danger.",
+    "robin": "A celebrated Halovian singer whose gentle voice seeks to unite distant hearts through the power of music.",
+    "robinsummer": "A free-spirited new chapter for Robin, following the echoes of memory toward fresh inspiration and a melody of her own.",
+    "ruanmei": "An elegant and quietly driven Genius Society scholar whose fascination with life pushes the boundaries of creation.",
+    "saber": "A noble knight guided by an unwavering ideal of kingship, whose strength is inseparable from her sense of duty.",
+    "seele": "A fearless Wildfire fighter from the Underworld, quick to act and fiercely protective of those left behind.",
+    "silverwolf": "A playful master hacker who treats reality like a game system and every obstacle like code waiting to be rewritten.",
+    "sparkle": "A mischievous Masked Fool who delights in performance, deception, and turning the world into her personal stage.",
+    "sparxie": "A flamboyant performer who thrives on spectacle, mischief, and the thrill of keeping everyone guessing.",
+    "sunday": "A dignified idealist whose desire to create a peaceful world leads him to question the cost of control and salvation.",
+    "sw999": "A legendary evolution of the galaxy's most playful hacker, treating even the impossible as another challenge to clear.",
+    "theherta": "A brilliant and unapologetically eccentric Genius Society member who pursues only the mysteries worthy of her attention.",
+    "tribbie": "A lively Chrysos Heir whose many facets carry a shared devotion to the people and fate of Amphoreus.",
+    "waveflair": "A daring gambler who rides the crest of danger with a smile, turning shifting tides into his next calculated wager.",
+    "yaoguang": "A bold and unconventional Seer Strategist who sees the threads of fate yet still dares to challenge their direction.",
+    "yunli": "A spirited sword hunter raised among the Xianzhou, whose blunt honesty and love of blades are matched by a strong sense of justice.",
+    "zhongli": "A composed and knowledgeable consultant whose calm wisdom conceals the memories of an ancient Geo Archon.",
+    "furina": "A theatrical former Hydro Archon whose flair for the stage masks years of sacrifice, loneliness, and hard-won courage.",
+    "neuvillette": "The reserved Chief Justice of Fontaine, whose measured judgment is tempered by a deepening understanding of human emotion.",
+    "arlecchino": "The formidable Knave of the Fatui, a calculating protector whose care for her House is as severe as her methods.",
+    "mavuika": "A fearless leader whose warmth and conviction inspire her people to face even the darkest trials together.",
+    "miyabi": "The disciplined chief of Section 6, a master swordswoman whose cool precision is guided by an uncompromising sense of duty.",
+    "camellya": "A capricious Bloom Bearer whose playful charm and dangerous impulses conceal an intense hunger for freedom.",
+    "shorekeeper": "A quiet guardian of the Black Shores whose devotion to humanity is expressed through patience, sacrifice, and unwavering care."
+}
+
 CURIO_SETS = [
     # ==================== HSR ====================
     (
@@ -2782,7 +2856,17 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
               "subtitle": (
                   f"{rec.get('element', '')} {rec.get('path', '')}".strip()
               ),
-              "lore": rec.get("title", f"Playable character from {g_code}."),
+              "lore": CHARACTER_DESCRIPTIONS.get(
+                  c_slug,
+                  rec.get("character_description") or rec.get("description")
+                  or rec.get("title", f"Playable character from {g_code}."),
+              ),
+              "character_description": CHARACTER_DESCRIPTIONS.get(
+                  c_slug,
+                  rec.get("character_description") or rec.get("description")
+                  or rec.get("title", f"Playable character from {g_code}."),
+              ),
+              "gameplay_desc": rec.get("gameplay_desc") or rec.get("combat_description"),
               "image_url": rec.get("image"),
               "local_image": find_local_image(
                   img_map, g_code, cname, folder_hint="character"
