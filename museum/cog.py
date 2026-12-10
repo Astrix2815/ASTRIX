@@ -2862,6 +2862,44 @@ class MuseumGame(commands.Cog):
     await ctx.send(view=view)
 
   @commands.hybrid_command(
+      name="accessibility",
+      aliases=["a11y"],
+      description="Enable or disable text-first accessible screens",
+  )
+  async def accessibility_cmd(self, ctx: commands.Context, mode: str = ""):
+    data = self._load_saves()
+    player = self._get_player(str(ctx.author.id), data)
+    selected = (mode or "").strip().lower()
+    if selected in {"on", "enable", "accessible", "text"}:
+      player["accessible_mode"] = True
+      await self._save_data(data)
+    elif selected in {"off", "disable", "visual"}:
+      player["accessible_mode"] = False
+      await self._save_data(data)
+      return await ctx.send(
+          "Accessible text-first screens are now off. Use `a menu` for the visual Museum hub."
+      )
+    elif selected:
+      return await ctx.send(
+          "Use `a accessibility on` for text-first screens or `a accessibility off` for the visual hub."
+      )
+    embed = build_accessible_overview_embed(
+        display_name=ctx.author.display_name,
+        player=player,
+        total_entries=len(self.artifact_pool),
+        shard_key=self._shard_key(),
+        shard_name=SHARD_CURRENCY.get("name", "Astral Shards"),
+        daily_quests=DAILY_QUESTS,
+    )
+    embed.description = (
+        f"Accessible mode: {'ON' if player.get('accessible_mode') else 'OFF'}. "
+        "This text-first overview avoids image-only information. "
+        "Enable it with `a accessibility on`; disable it with `a accessibility off`.\n\n"
+        + (embed.description or "")
+    )
+    return await ctx.send(embed=embed)
+
+  @commands.hybrid_command(
       name="menu",
       aliases=["hub"],
       description="Open the unified ASTRIX navigation hub",
