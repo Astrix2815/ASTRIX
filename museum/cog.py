@@ -4409,7 +4409,7 @@ class MuseumGame(commands.Cog):
         entries=entries,
         query=character.strip(),
         game_meta=game_meta,
-        language=normalize_language(self._get_player(str(ctx.author.id), self._load_saves()).get("language")),
+        language=normalize_language((self._get_player(str(ctx.author.id), self._load_saves()) or {}).get("language")),
     )
     if character.strip() and not view.filtered_entries:
       q = normalize(character)
