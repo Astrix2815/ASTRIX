@@ -137,9 +137,9 @@ class AccessibleTextPager(discord.ui.View):
         shown_start = sum(len(part) for part in chunks[:self.page]) + 1 if self.entries else 0
         shown_end = shown_start + len(chunk) - 1 if self.entries else 0
         locale = getattr(self, "language", "en")
-        parts = [self.title_text]
+        parts = [ui_text(locale, self.title_text)]
         if self.description_text:
-            parts.append(self.description_text)
+            parts.append(ui_text(locale, self.description_text))
         parts.append(
             ui_text(locale, f"Page {self.page + 1} of {self.total_pages}. "
                             f"Showing {shown_start}-{shown_end} of {len(self.entries)}.")
