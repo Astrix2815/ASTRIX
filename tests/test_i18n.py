@@ -1,0 +1,72 @@
+import unittest
+
+from museum.i18n import localize_embed, localize_view, ui_text
+
+
+class FakeEmbed:
+    __slots__ = ("title", "description", "_fields", "_footer", "_author")
+
+    def __init__(self):
+        self.title = "My Collection"
+        self.description = "Browse characters, armaments and relics"
+        self._fields = [{"name": "Characters", "value": "No entries found."}]
+        self._footer = {"text": "Page"}
+        self._author = {"name": "Curator Profile"}
+
+
+class FakeOption:
+    def __init__(self, label, description=None):
+        self.label = label
+        self.description = description
+
+
+class FakeSelect:
+    def __init__(self):
+        self.custom_id = "astrix:section"
+        self.label = "Search"
+        self.placeholder = "Choose an ASTRIX destination..."
+        self.options = [FakeOption("Characters", "Browse characters, armaments and relics")]
+
+
+class FakeView:
+    def __init__(self):
+        self.children = [FakeSelect()]
+
+
+class LocalizationTests(unittest.TestCase):
+    def test_build_search_help_is_fully_translated(self):
+        title = ui_text("vi", "⌕ Browse & search")
+        description = ui_text(
+            "vi",
+            "Run a game command without a name to browse its local image roster. "
+            "Press Search to filter by a full or partial name; spelling suggestions "
+            "are shown for close matches. Add a character name to open its saved build image.",
+        )
+        self.assertEqual(title, "⌕ Duyệt và tìm kiếm")
+        self.assertNotIn("Press Search", description)
+        self.assertNotIn("Browse", description)
+        self.assertIn("Tìm kiếm", description)
+
+    def test_embed_can_switch_locale_back_to_english(self):
+        original = FakeEmbed()
+        localized = localize_embed(original, "vi")
+        self.assertEqual(localized.title, "Bộ sưu tập của tôi")
+        self.assertEqual(localized._fields[0]["name"], "Nhân vật")
+        restored = localize_embed(localized, "en")
+        self.assertEqual(restored.title, original.title)
+        self.assertEqual(restored.description, original.description)
+        self.assertEqual(restored._fields, original._fields)
+
+    def test_view_can_switch_locale_back_to_english(self):
+        view = FakeView()
+        localize_view(view, "vi")
+        self.assertEqual(view.children[0].label, "Tìm kiếm")
+        self.assertEqual(view.children[0].options[0].label, "Nhân vật")
+        localize_view(view, "en")
+        self.assertEqual(view.children[0].label, "Search")
+        self.assertEqual(view.children[0].placeholder, "Choose an ASTRIX destination...")
+        self.assertEqual(view.children[0].options[0].label, "Characters")
+
+
+if __name__ == "__main__":
+    unittest.main()
