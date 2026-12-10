@@ -7856,6 +7856,76 @@ PHRASES.setdefault("ko", {}).update({
   "Equipped title: **{title}**": "장착한 칭호: **{title}**",
   "Restored: **{count}/{total}** ({rate}%)": "복원 완료: **{count}/{total}** ({rate}%)"
 })
+PHRASES.setdefault("vi", {}).update({
+  "{game} • {section} • Restored": "{game} • {section} • Đã khôi phục",
+  "{game} • {count}/3 fragments": "{game} • {count}/3 mảnh ghép",
+  "{category} • {state}": "{category} • {state}",
+  "{category} • Owned": "{category} • Đã sở hữu",
+  "{category} • Consumable": "{category} • Vật phẩm tiêu hao",
+  "Consumable Stock: **{count}**": "Kho vật phẩm tiêu hao: **{count}**",
+  "**Recently restored**": "**Mới khôi phục gần đây**",
+  "**Fragments in progress**": "**Mảnh ghép đang thu thập**",
+  "**Owned Passes & Effects**": "**Thẻ sở hữu & hiệu ứng**",
+  "**Team bonuses**": "**Thưởng đội hình**",
+  "**Unlocked achievements**": "**Thành tựu đã mở khóa**",
+  "No active team assigned.": "Chưa thiết lập đội hình hoạt động."
+})
+PHRASES.setdefault("ja", {}).update({
+  "{game} • {section} • Restored": "{game} • {section} • 修復済み",
+  "{game} • {count}/3 fragments": "{game} • 欠片 {count}/3",
+  "{category} • {state}": "{category} • {state}",
+  "{category} • Owned": "{category} • 所持済み",
+  "{category} • Consumable": "{category} • 消耗品",
+  "Consumable Stock: **{count}**": "消耗品の所持数：**{count}**",
+  "**Recently restored**": "**最近修復した項目**",
+  "**Fragments in progress**": "**収集中の欠片**",
+  "**Owned Passes & Effects**": "**所持パス＆効果**",
+  "**Team bonuses**": "**チームボーナス**",
+  "**Unlocked achievements**": "**解除済み実績**",
+  "No active team assigned.": "アクティブなチームが設定されていません。"
+})
+PHRASES.setdefault("zh-CN", {}).update({
+  "{game} • {section} • Restored": "{game} • {section} • 已修复",
+  "{game} • {count}/3 fragments": "{game} • 碎片 {count}/3",
+  "{category} • {state}": "{category} • {state}",
+  "{category} • Owned": "{category} • 已拥有",
+  "{category} • Consumable": "{category} • 消耗品",
+  "Consumable Stock: **{count}**": "消耗品库存：**{count}**",
+  "**Recently restored**": "**最近修复**",
+  "**Fragments in progress**": "**收集中碎片**",
+  "**Owned Passes & Effects**": "**已拥有的通行证与效果**",
+  "**Team bonuses**": "**队伍加成**",
+  "**Unlocked achievements**": "**已解锁成就**",
+  "No active team assigned.": "尚未设置当前队伍。"
+})
+PHRASES.setdefault("hi", {}).update({
+  "{game} • {section} • Restored": "{game} • {section} • पुनर्स्थापित",
+  "{game} • {count}/3 fragments": "{game} • {count}/3 अंश",
+  "{category} • {state}": "{category} • {state}",
+  "{category} • Owned": "{category} • स्वामित्व में",
+  "{category} • Consumable": "{category} • उपभोज्य वस्तु",
+  "Consumable Stock: **{count}**": "उपभोज्य वस्तुओं का भंडार: **{count}**",
+  "**Recently restored**": "**हाल ही में पुनर्स्थापित**",
+  "**Fragments in progress**": "**प्रगति में अंश**",
+  "**Owned Passes & Effects**": "**स्वामित्व वाले पास और प्रभाव**",
+  "**Team bonuses**": "**टीम बोनस**",
+  "**Unlocked achievements**": "**अनलॉक की गई उपलब्धियाँ**",
+  "No active team assigned.": "कोई सक्रिय टीम निर्धारित नहीं है।"
+})
+PHRASES.setdefault("ko", {}).update({
+  "{game} • {section} • Restored": "{game} • {section} • 복원 완료",
+  "{game} • {count}/3 fragments": "{game} • 파편 {count}/3",
+  "{category} • {state}": "{category} • {state}",
+  "{category} • Owned": "{category} • 보유",
+  "{category} • Consumable": "{category} • 소모품",
+  "Consumable Stock: **{count}**": "소모품 보유량: **{count}**",
+  "**Recently restored**": "**최근 복원**",
+  "**Fragments in progress**": "**수집 중인 파편**",
+  "**Owned Passes & Effects**": "**보유 패스 및 효과**",
+  "**Team bonuses**": "**팀 보너스**",
+  "**Unlocked achievements**": "**해금한 업적**",
+  "No active team assigned.": "활성 팀이 지정되지 않았습니다."
+})
 
 def normalize_language(language: str | None) -> str:
     value = str(language or "en").strip()
