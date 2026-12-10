@@ -1,0 +1,171 @@
+import unittest
+from unittest.mock import patch
+
+import discord
+
+from museum import abilities, pity
+from museum.accessibility import AccessibleTextPager, build_accessible_overview_embed
+from museum.config import DAILY_QUESTS, PULL_CONFIG
+
+
+class AccessibleOverviewTests(unittest.TestCase):
+    def test_overview_uses_text_labels_for_status_and_rarity_context(self):
+        embed = build_accessible_overview_embed(
+            display_name="Tester",
+            player={
+                "coins": 1200,
+                "astral_shards": 4,
+                "stones": {"rough": 1, "astral": 2, "primordial": 0},
+                "completed": ["Silver Wolf Lv.999"],
+                "fragments": {"Acheron": 2},
+                "team": ["Silver Wolf Lv.999"],
+                "museum_lv": 2,
+                "dig_lv": 3,
+                "streak": 5,
+                "daily_quests": {
+                    "progress": {"claim_expedition": 1},
+                    "claimed": [],
+                },
+            },
+            total_entries=100,
+            daily_quests=DAILY_QUESTS,
+        )
+        rendered = " ".join([embed.title, embed.description] + [
+            f"{field.name} {field.value}" for field in embed.fields
+        ])
+        self.assertIn("Coins: 1,200", rendered)
+        self.assertIn("Silver Wolf Lv.999", rendered)
+        self.assertIn("In progress", rendered)
+        self.assertIn("color alone", embed.description)
+
+
+
+class AccessiblePagerTests(unittest.TestCase):
+    def test_long_lists_are_paginated_without_truncating_the_catalogue(self):
+        entries = [f"Entry {index} — Game: HSR — Rarity: Mythic — Status: Locked" for index in range(1, 20)]
+        pager = AccessibleTextPager(
+            requester_id=123,
+            title="Accessible catalogue",
+            description="Text-only entries.",
+            entries=entries,
+            per_page=8,
+        )
+        self.assertEqual(pager.total_pages, 3)
+        first_page = pager.build_embed()
+        first_text = " ".join(field.value for field in first_page.fields)
+        self.assertIn("Entry 1", first_text)
+        self.assertIn("Entry 8", first_text)
+        self.assertNotIn("Entry 9", first_text)
+        self.assertLessEqual(max(len(field.value) for field in first_page.fields), 1024)
+        pager.page = 1
+        second_page = pager.build_embed()
+        second_text = " ".join(field.value for field in second_page.fields)
+        self.assertIn("Entry 9", second_text)
+        self.assertIn("Entry 16", second_text)
+        self.assertIn("Page 2 of 3", second_page.footer.text)
+
+    def test_empty_accessible_list_has_an_explicit_empty_state(self):
+        pager = AccessibleTextPager(
+            requester_id=123,
+            title="Accessible inventory",
+            description="Your items.",
+            entries=[],
+            empty_message="Your inventory is empty.",
+        )
+        embed = pager.build_embed()
+        self.assertIn("Your inventory is empty.", embed.fields[0].value)
+        self.assertEqual(pager.total_pages, 1)
+
+
+class PullOddsTests(unittest.TestCase):
+    def test_base_tier_probabilities_are_normalized(self):
+        weights = PULL_CONFIG["coins"]["tier_weights"]
+        odds = pity.adjusted_tier_probabilities(weights, 1.0)
+        self.assertAlmostEqual(sum(odds.values()), 1.0)
+        self.assertAlmostEqual(odds["Mythic"], 0.01)
+
+    def test_luck_changes_weights_not_percentage_points(self):
+        weights = PULL_CONFIG["coins"]["tier_weights"]
+        base = pity.adjusted_tier_probabilities(weights, 1.0)
+        boosted = pity.adjusted_tier_probabilities(weights, 1.5)
+        self.assertGreater(boosted["Mythic"], base["Mythic"])
+        self.assertLess(boosted["Common"], base["Common"])
+        self.assertAlmostEqual(sum(boosted.values()), 1.0)
+
+    def test_currency_does_not_create_separate_pity_counters(self):
+        player = {"pity_tiers": {"Epic": 4, "Legendary": 12, "Mythic": 70}}
+        caps = pity.clean_caps(PULL_CONFIG["coins"]["pity_caps"])
+        counters = pity.read_counters(player, caps)
+        floor = pity.step(counters, caps)
+        self.assertEqual(floor, "Common")
+        pity.write_counters(player, counters)
+        # The same player field is what either currency reads; no currency key exists.
+        self.assertEqual(player["pity_tiers"]["Epic"], 5)
+        self.assertNotIn("pity_coins", player)
+        self.assertNotIn("pity_shards", player)
+
+
+class TeamBuffCapTests(unittest.TestCase):
+    def test_character_team_layer_is_capped_without_amplifying_weapon_layer(self):
+        fake_ability = {
+            "name": "Test Ability",
+            "type": "Support",
+            "desc": "test",
+            "buff": {
+                "coin_mult": 0.50,
+                "luck_mult": 0.50,
+                "synergy_flat": 0.50,
+                "extra_drop": 2,
+                "team_amp": 0.50,
+            },
+        }
+        fake_loadout = {
+            "buff": {
+                "coin_mult": 0.08,
+                "luck_mult": 0.06,
+                "synergy_flat": 0.05,
+                "extra_drop": 0,
+            },
+            "archaeology_buff": {
+                "coin_mult": 0.0,
+                "luck_mult": 0.0,
+                "synergy_flat": 0.0,
+                "extra_drop": 0,
+                "geode_chance": 0.0,
+                "bonus_fragment_chance": 0.0,
+            },
+        }
+        with (
+            patch.object(abilities, "get_character_ability", return_value=fake_ability),
+            patch.object(abilities, "evaluate_slot_loadout", return_value=fake_loadout),
+            patch.object(abilities, "get_active_pair_synergies", return_value=[]),
+            patch.object(abilities, "get_active_cross_game_bonds", return_value=[]),
+        ):
+            result = abilities.compute_team_loadout_buffs(
+                ["one", "two", "three", "four"],
+                {"one": "Weapon", "two": "Weapon", "three": "Weapon", "four": "Weapon"},
+            )
+        self.assertEqual(result["team_amp"], 0.35)
+        self.assertEqual(result["character_bonus"]["coin_mult"], 0.60)
+        self.assertEqual(result["character_bonus"]["luck_mult"], 0.60)
+        self.assertEqual(result["character_bonus"]["synergy_flat"], 0.50)
+        self.assertEqual(result["character_bonus"]["extra_drop"], 3)
+        self.assertAlmostEqual(result["loadout_bonus"]["coin_mult"], 0.32)
+        self.assertAlmostEqual(result["loadout_bonus"]["luck_mult"], 0.24)
+        self.assertAlmostEqual(result["coin_mult"], 0.92)
+
+
+class DailyQuestBalanceTests(unittest.TestCase):
+    def test_daily_pull_quest_is_accessible_to_new_players(self):
+        quest = next(q for q in DAILY_QUESTS if q["id"] == "astral_pulls")
+        self.assertEqual(quest["target"], 1)
+        self.assertIn("1 Supply Crate pull", quest["desc"])
+
+    def test_excavation_quest_target_matches_claim_and_geode_progress_events(self):
+        quest = next(q for q in DAILY_QUESTS if q["id"] == "dig_or_geode")
+        self.assertEqual(quest["target"], 2)
+        self.assertIn("2", quest["desc"])
+
+
+if __name__ == "__main__":
+    unittest.main()

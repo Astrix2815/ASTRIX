@@ -115,6 +115,43 @@ def soft_force_chance(
   return max(0.0, (target - base) / (1.0 - base))
 
 
+def adjusted_tier_probabilities(
+    tier_weights: dict[str, float],
+    luck_mult: float = 1.0,
+    *,
+    min_tier: str = "Common",
+    max_tier: str | None = None,
+) -> dict[str, float]:
+  """Return the exact normalized tier odds used by the Supply Crate roll.
+
+  Luck multiplies Rare+ weights, not percentage points. Pity is deliberately
+  excluded; callers should label this as the current base chance before pity.
+  """
+  low = TIER_ORDER.index(min_tier) if min_tier in TIER_ORDER else 0
+  high = TIER_ORDER.index(max_tier) if max_tier in TIER_ORDER else len(TIER_ORDER) - 1
+  high = max(low, high)
+  allowed = TIER_ORDER[low:high + 1]
+  safe_luck = max(0.1, float(luck_mult))
+  weights = {
+      tier: max(0.0, float(tier_weights.get(tier, 0.0)))
+      * (safe_luck if tier in TIER_ORDER[1:] else 1.0)
+      for tier in allowed
+  }
+  total = sum(weights.values())
+  if total <= 0:
+    weights = {tier: 1.0 for tier in allowed}
+    total = float(len(allowed))
+  return {tier: value / total for tier, value in weights.items()}
+
+
+def format_probability_line(probabilities: dict[str, float]) -> str:
+  """Format a compact, explicit probability line for player-facing embeds."""
+  return " • ".join(
+      f"{tier}: {probabilities[tier] * 100:.2f}%"
+      for tier in TIER_ORDER if tier in probabilities
+  )
+
+
 def format_line(counters: dict[str, int], caps: dict[str, int]) -> str:
   parts = [
       f"{tier} **{counters.get(tier, 0)}/{caps[tier]}**"

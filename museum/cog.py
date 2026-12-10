@@ -31,6 +31,7 @@ from museum.config import (
     DIG_REST_HOURS,
 )
 from museum.storage import SaveStorage
+from museum.accessibility import AccessibleTextPager, build_accessible_overview_embed
 from museum.automation import build_best_armament_loadout
 from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments
 from museum.resonance import (
@@ -947,6 +948,7 @@ class MuseumGame(commands.Cog):
     p.setdefault("resonance_bonds", [])
     p.setdefault("stones", {"rough": 0, "astral": 0, "primordial": 0})
     p.setdefault("owned_items", [])
+    p.setdefault("accessible_mode", False)
     p.setdefault("item_toggles", {})
     p.setdefault("consumables", {})
     p.setdefault("achievements", [])
@@ -1447,6 +1449,11 @@ class MuseumGame(commands.Cog):
     tw = cur_cfg_p.get("tier_weights") or {}
     tw_total = sum(float(v) for v in tw.values()) or 100.0
     soft_base = float(tw.get(soft_cfg["tier"], 0.0)) / tw_total if soft_cfg else 0.0
+    base_probabilities = pity_lib.adjusted_tier_probabilities(tw, luck_mult)
+    rare_plus_base = sum(
+        base_probabilities.get(tier, 0.0)
+        for tier in ("Rare", "Epic", "Legendary", "Mythic")
+    )
     coins = int(player["coins"])
     pool = self.artifact_pool
 
@@ -1543,7 +1550,16 @@ class MuseumGame(commands.Cog):
         results.append("🏺 " + ", ".join(unlocked_items[:20]))
 
     summary_lines = [
-        f"**x{pull_count}** (-{cost:,} {unit_name}) • Pity: {pity_line}"
+        f"**x{pull_count}** (-{cost:,} {unit_name}) • Pity: {pity_line}",
+        (
+            "Base odds after active Luck/Event modifiers (before pity): "
+            + pity_lib.format_probability_line(base_probabilities)
+        ),
+        (
+            f"Combined Rare+ base chance: **{rare_plus_base * 100:.2f}%**. "
+            "Luck multiplies Rare+ weights; it does not add percentage points."
+        ),
+        "Hard-pity counters are shared between Coins and Astral Shards. Astral Shard pulls also apply soft pity; Coin pulls advance the shared counter but do not run the soft-pity check.",
     ]
     summary_lines.extend(results)
     if auto_equip_logs:
@@ -2061,6 +2077,17 @@ class MuseumGame(commands.Cog):
       if notes or set(player.get("achievements", [])) != before_ach:
         await self._save_data(data)
 
+    viewer_player = self._get_player(str(ctx.author.id), data)
+    if viewer_player.get("accessible_mode"):
+      return await ctx.send(embed=build_accessible_overview_embed(
+          display_name=target.display_name,
+          player=player,
+          total_entries=len(self.artifact_pool),
+          shard_key=self._shard_key(),
+          shard_name=SHARD_CURRENCY.get("name", "Astral Shards"),
+          daily_quests=DAILY_QUESTS,
+      ))
+
     embed = discord.Embed(
         color=discord.Color.from_rgb(230, 184, 92),
     )
@@ -2142,6 +2169,43 @@ class MuseumGame(commands.Cog):
           "is_unlocked": slug in owned_norm,
       })
 
+    viewer_player = self._get_player(str(ctx.author.id), data)
+    if viewer_player.get("accessible_mode"):
+      fragment_lookup = {
+          _norm_slug(name): max(0, int(count or 0))
+          for name, count in (player.get("fragments") or {}).items()
+      }
+      text_lines = []
+      for entry in unlocked_entries:
+        slug = _norm_slug(entry["name"])
+        fragments_count = min(3, fragment_lookup.get(slug, 0))
+        if entry["is_unlocked"]:
+          status = "Status: Restored"
+        elif fragments_count:
+          status = f"Status: In progress ({fragments_count}/3 fragments)"
+        else:
+          status = "Status: Locked (0/3 fragments)"
+        text_lines.append(
+            f"{entry['name']} — Game: {entry['game']} — "
+            f"Section: {entry['section']} — Rarity: {entry['rarity']} — {status}"
+        )
+      text_view = AccessibleTextPager(
+          requester_id=ctx.author.id,
+          title=f"ASTRIX — {target.display_name}'s Collection",
+          description=(
+              f"Restored characters: {len(unlocked_chars)}. "
+              f"Restored armaments: {len(unlocked_arms)}. "
+              f"Catalogue entries: {len(text_lines)}. "
+              "Every entry includes its game, section, rarity and restoration status."
+          ),
+          entries=text_lines,
+          per_page=8,
+          empty_message="No catalogue entries are available.",
+      )
+      message = await ctx.send(embed=text_view.build_embed(), view=text_view)
+      text_view.message = message
+      return message
+
     view = UnlockedCollectionView(
         self,
         requester_id=ctx.author.id,
@@ -2217,6 +2281,39 @@ class MuseumGame(commands.Cog):
           f"  └ Reward: **+{q.get('reward_coins', 0):,} Coins** &"
           f" **+{q.get('reward_shards', 0)}** {shard_emoji} {shard_name}"
       )
+
+    if player.get("accessible_mode"):
+      accessible_lines = []
+      for quest in DAILY_QUESTS:
+        qid = quest["id"]
+        target_count = max(1, int(quest.get("target", 1)))
+        current_count = min(target_count, max(0, int(progress.get(qid, 0))))
+        if qid in claimed:
+          state_text = "Status: Claimed"
+        elif current_count >= target_count:
+          state_text = "Status: Ready to claim with a quest claim"
+        else:
+          state_text = f"Status: In progress ({current_count}/{target_count})"
+        accessible_lines.append(
+            f"{quest['name']} — {quest['desc']} — {state_text} — "
+            f"Reward: {int(quest.get('reward_coins', 0)):,} Coins and "
+            f"{int(quest.get('reward_shards', 0))} {shard_name}"
+        )
+      text_view = AccessibleTextPager(
+          requester_id=ctx.author.id,
+          title=f"ASTRIX — Daily Quests ({dq['date']})",
+          description=(
+              "Daily tasks progress automatically. Use the quest claim command "
+              "to collect rewards when a task is ready."
+              + (("\n" + "\n".join(newly_claimed)) if newly_claimed else "")
+          ),
+          entries=accessible_lines,
+          per_page=8,
+          empty_message="No daily quests are configured.",
+      )
+      message = await ctx.send(embed=text_view.build_embed(), view=text_view)
+      text_view.message = message
+      return message
 
     embed = discord.Embed(
         title=f"📋 Daily Quests ({dq['date']})",
@@ -2849,6 +2946,45 @@ class MuseumGame(commands.Cog):
     await ctx.send(view=view)
 
   @commands.hybrid_command(
+      name="accessibility",
+      aliases=["a11y"],
+      description="Enable or disable text-first accessible screens",
+  )
+  async def accessibility_cmd(self, ctx: commands.Context, mode: str = ""):
+    async with self._user_lock(ctx.author.id):
+      data = self._load_saves()
+      player = self._get_player(str(ctx.author.id), data)
+      selected = (mode or "").strip().lower()
+      if selected in {"on", "enable", "accessible", "text"}:
+        player["accessible_mode"] = True
+        await self._save_data(data)
+      elif selected in {"off", "disable", "visual"}:
+        player["accessible_mode"] = False
+        await self._save_data(data)
+        return await ctx.send(
+            "Accessible text-first screens are now off. Use `a menu` for the visual Museum hub."
+        )
+      elif selected:
+        return await ctx.send(
+            "Use `a accessibility on` for text-first screens or `a accessibility off` for the visual hub."
+        )
+      embed = build_accessible_overview_embed(
+          display_name=ctx.author.display_name,
+          player=player,
+          total_entries=len(self.artifact_pool),
+          shard_key=self._shard_key(),
+          shard_name=SHARD_CURRENCY.get("name", "Astral Shards"),
+          daily_quests=DAILY_QUESTS,
+      )
+      embed.description = (
+          f"Accessible mode: {'ON' if player.get('accessible_mode') else 'OFF'}. "
+          "This text-first overview avoids image-only information. "
+          "Enable it with `a accessibility on`; disable it with `a accessibility off`.\n\n"
+          + (embed.description or "")
+      )
+      return await ctx.send(embed=embed)
+
+  @commands.hybrid_command(
       name="menu",
       aliases=["hub"],
       description="Open the unified ASTRIX navigation hub",
@@ -2857,6 +2993,15 @@ class MuseumGame(commands.Cog):
     self._sync_character_registry()
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
+    if player.get("accessible_mode"):
+      return await ctx.send(embed=build_accessible_overview_embed(
+          display_name=ctx.author.display_name,
+          player=player,
+          total_entries=len(self.artifact_pool),
+          shard_key=self._shard_key(),
+          shard_name=SHARD_CURRENCY.get("name", "Astral Shards"),
+          daily_quests=DAILY_QUESTS,
+      ))
     view = MuseumHubView(self, ctx.author.id, ctx.author.display_name)
     message = await ctx.send(embed=view.build_home_embed(player), view=view)
     view.message = message
@@ -3220,6 +3365,53 @@ class MuseumGame(commands.Cog):
     if ctx.interaction and not ctx.interaction.response.is_done():
       await ctx.interaction.response.defer(thinking=True)
     await asyncio.to_thread(self._sync_character_registry)
+    data = self._load_saves()
+    player = self._get_player(str(ctx.author.id), data)
+    if player.get("accessible_mode"):
+      q = (query or "").strip().casefold()
+      rows = []
+      seen_index_entries = set()
+      for entry in self.index_entries:
+        if not isinstance(entry, dict) or not entry.get("name"):
+          continue
+        name = str(entry.get("name") or "").strip()
+        game = str(entry.get("game") or "Unknown").strip()
+        section = str(entry.get("section") or "Entry").strip()
+        rarity = str(entry.get("rarity") or "Unrated").strip()
+        aliases = entry.get("aliases") or entry.get("search_terms") or []
+        if isinstance(aliases, str):
+          aliases = [aliases]
+        search_text = " ".join([
+            name, game, section, rarity,
+            str(entry.get("subtitle") or ""),
+            str(entry.get("lore") or ""),
+            *(str(alias) for alias in aliases),
+        ]).casefold()
+        if q and q not in search_text:
+          continue
+        identity = (name.casefold(), game.casefold(), section.casefold())
+        if identity in seen_index_entries:
+          continue
+        seen_index_entries.add(identity)
+        rows.append(
+            f"{name} — Game: {game} — Section: {section} — Rarity: {rarity}"
+        )
+      rows.sort(key=str.casefold)
+      text_view = AccessibleTextPager(
+          requester_id=ctx.author.id,
+          title="ASTRIX — Multiverse Index (Text View)",
+          description=(
+              f"Found {len(rows)} entries"
+              + (f' matching "{query}".' if q else ".")
+              + " Results are sorted A–Z. Rarity and category are stated in words."
+          ),
+          entries=rows,
+          per_page=8,
+          empty_message="No matching entries. Try a shorter name, game or category.",
+      )
+      message = await ctx.send(embed=text_view.build_embed(), view=text_view)
+      text_view.message = message
+      return message
     view = MuseumIndexView(self, ctx.author.id)
     if query:
       view.apply_search(query)
@@ -3271,6 +3463,35 @@ class MuseumGame(commands.Cog):
         player,
         display_name=ctx.author.display_name,
     )
+    if player.get("accessible_mode"):
+      category_lines = []
+      for category_key, category_label, _emoji in view.CATEGORIES:
+        view.category = category_key
+        for entry in view._get_category_entries():
+          category_lines.append(
+              f"Category: {category_label} — {entry['name']} — "
+              f"Quantity: {int(entry.get('quantity', 1) or 1)} — "
+              f"Rarity: {entry.get('rarity', 'Common')} — "
+              f"Details: {entry.get('detail', 'Owned')}"
+          )
+      category_lines.sort(key=str.casefold)
+      text_view = AccessibleTextPager(
+          requester_id=ctx.author.id,
+          title=f"ASTRIX — {ctx.author.display_name}'s Inventory",
+          description=(
+              f"Coins: {int(player.get('coins', 0) or 0):,}. "
+              f"{SHARD_CURRENCY.get('name', 'Astral Shards')}: "
+              f"{int(player.get(self._shard_key(), 0) or 0):,}. "
+              f"Owned inventory records: {len(category_lines)}. "
+              "Pass states are written as ON, OFF or Owned."
+          ),
+          entries=category_lines,
+          per_page=8,
+          empty_message="Your inventory is empty. Geodes and restored entries will appear here when owned.",
+      )
+      message = await ctx.send(embed=text_view.build_embed(), view=text_view)
+      text_view.message = message
+      return message
     message = await ctx.send(embed=view.build_embed(), view=view)
     view.message = message
 
@@ -3302,6 +3523,8 @@ class MuseumGame(commands.Cog):
         uid, count=roll_cnt, data=None, currency=cur_type
     )
     if res.get("error"):
+      if player.get("accessible_mode"):
+        return await ctx.send(str(res["error"]))
       view = PullBannerView(
           self,
           ctx.author.id,
@@ -3311,6 +3534,34 @@ class MuseumGame(commands.Cog):
       )
       emb, fls = await asyncio.to_thread(view.build_payload)
       return await ctx.send(res["error"], embed=emb, files=fls, view=view)
+
+    if player.get("accessible_mode"):
+      raw_entries = res.get("entries") or res.get("results") or []
+      text_entries = []
+      for entry in raw_entries:
+        if isinstance(entry, dict):
+          text_entries.append(
+              f"{entry.get('name', 'Unknown item')} — "
+              f"Game: {entry.get('game', 'Unknown')} — "
+              f"Rarity: {entry.get('rarity', 'Unrated')} — "
+              f"Result: {entry.get('tag', 'Pulled')}"
+          )
+        else:
+          text_entries.append(str(entry))
+      text_view = AccessibleTextPager(
+          requester_id=ctx.author.id,
+          title="ASTRIX — Supply Crate Results (Text View)",
+          description=(
+              str(res.get("summary") or "Pull completed.")
+              + "\nThe results below are written as text; artwork is not required."
+          ),
+          entries=text_entries,
+          per_page=8,
+          empty_message="The pull completed, but no individual entries were returned.",
+      )
+      message = await ctx.send(embed=text_view.build_embed(), view=text_view)
+      text_view.message = message
+      return message
 
     view = PullBannerView(
         self,

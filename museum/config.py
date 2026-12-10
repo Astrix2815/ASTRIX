@@ -71,17 +71,17 @@ DAILY_QUESTS = [
     {
         "id": "dig_or_geode",
         "name": "Relic Excavation",
-        "desc": "Excavate or crack geodes 3 times.",
-        "target": 3,
+        "desc": "Make 2 excavation or geode-cracking actions.",
+        "target": 2,
         "reward_coins": 500,
         "reward_shards": 1,
     },
     {
         "id": "astral_pulls",
-        "name": "Astral Pulls",
-        "desc": "Perform 10 pulls in total.",
-        "target": 10,
-        "reward_coins": 600,
+        "name": "Astral Pull",
+        "desc": "Perform 1 Supply Crate pull with Coins or Astral Shards.",
+        "target": 1,
+        "reward_coins": 300,
         "reward_shards": 1,
     },
 ]
