@@ -96,10 +96,17 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
     def test_help_center_has_three_clear_sections_and_merged_museum_guide(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
         self.assertIn("Multiverse Museum | How to Play", source)
-        self.assertIn("Recommended loop", source)
-        self.assertIn("Explore the Collection", source)
-        self.assertIn("Expeditions & Restoration", source)
-        self.assertIn("Team, Armaments & Resonance", source)
+        self.assertIn("museum_pages", source)
+        for category in (
+            "astrix_help_museum_start",
+            "astrix_help_museum_collection",
+            "astrix_help_museum_expedition",
+            "astrix_help_museum_economy",
+            "astrix_help_museum_team",
+            "astrix_help_museum_events",
+            "astrix_help_museum_controls",
+        ):
+            self.assertIn(category, source)
         self.assertIn("Character Build Guide", source)
         self.assertIn("`a build", (ROOT / "museum" / "cog.py").read_text(encoding="utf-8"))
         resonance = (ROOT / "museum" / "resonance.py").read_text(encoding="utf-8")
