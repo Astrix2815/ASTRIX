@@ -31087,3 +31087,28 @@ _SHOP_ACTION_COPY = {
 }
 for _locale, _entries in _SHOP_ACTION_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_entries)
+
+_SHOP_ACTION_COPY_NO_EXTRA = {
+    "vi": {
+        "🎉 Purchased **{emoji} {name}**!": "🎉 Đã mua **{emoji} {name}**!",
+        "🛍️ Purchased **{amount}x {emoji} {name}** for **{total_cost} {currency}**! Use with `a shop use {key}`.": "🛍️ Đã mua **{amount}x {emoji} {name}** với giá **{total_cost} {currency}**! Dùng `a shop use {key}` để sử dụng."
+    },
+    "ja": {
+        "🎉 Purchased **{emoji} {name}**!": "🎉 **{emoji} {name}**を購入しました！",
+        "🛍️ Purchased **{amount}x {emoji} {name}** for **{total_cost} {currency}**! Use with `a shop use {key}`.": "🛍️ **{amount}x {emoji} {name}**を **{total_cost} {currency}** で購入しました！`a shop use {key}` で使用できます。"
+    },
+    "zh-CN": {
+        "🎉 Purchased **{emoji} {name}**!": "🎉 已购买 **{emoji} {name}**！",
+        "🛍️ Purchased **{amount}x {emoji} {name}** for **{total_cost} {currency}**! Use with `a shop use {key}`.": "🛍️ 已花费 **{total_cost} {currency}** 购买 **{amount}x {emoji} {name}**！使用 `a shop use {key}` 即可使用。"
+    },
+    "hi": {
+        "🎉 Purchased **{emoji} {name}**!": "🎉 **{emoji} {name}** खरीदा गया!",
+        "🛍️ Purchased **{amount}x {emoji} {name}** for **{total_cost} {currency}**! Use with `a shop use {key}`.": "🛍️ **{amount}x {emoji} {name}** को **{total_cost} {currency}** में खरीदा गया! उपयोग के लिए `a shop use {key}` चलाएँ।"
+    },
+    "ko": {
+        "🎉 Purchased **{emoji} {name}**!": "🎉 **{emoji} {name}** 구매 완료!",
+        "🛍️ Purchased **{amount}x {emoji} {name}** for **{total_cost} {currency}**! Use with `a shop use {key}`.": "🛍️ **{total_cost} {currency}**로 **{amount}x {emoji} {name}** 구매 완료! `a shop use {key}`로 사용할 수 있습니다."
+    }
+}
+for _locale, _entries in _SHOP_ACTION_COPY_NO_EXTRA.items():
+    PHRASES.setdefault(_locale, {}).update(_entries)
