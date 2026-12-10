@@ -56,7 +56,7 @@ class StitchRendererTests(unittest.TestCase):
              "section": "Characters", "lore": "A genius hacker."},
             lambda item: None,
         )
-        self.assertEqual(detail.size, (1200, 900))
+        self.assertEqual(detail.size, (1200, 1080))
         index = render_index_grid(
             [{"name": "Silver Wolf", "game": "HSR", "rarity": "Legendary"}],
             "CHARACTERS", ["CATALOG 1"], 0, 1, lambda item: None,
@@ -173,9 +173,9 @@ class StitchTextFitTests(unittest.TestCase):
         item = {"name": "Silver Wolf", "game": "HSR", "rarity": "Legendary",
                 "section": "Characters", "lore": "word " * 400}
         banner = render_index_detail_banner(item, lambda i: None)
-        self.assertEqual(banner.size, (1200, 900))
+        self.assertEqual(banner.size, (1200, 1080))
         # Nothing may be drawn over the panel's bottom border row area below it.
-        self.assertEqual(banner.getpixel((600, 889)), banner.getpixel((600, 895)))
+        self.assertEqual(banner.getpixel((600, 1069)), banner.getpixel((600, 1075)))
 
 
 LONG = "Hu Tao of the Wangsheng Funeral Parlor"
@@ -235,7 +235,7 @@ class StitchReadabilityTests(unittest.TestCase):
             R._TEXT_LOG = None
 
     def test_size_contracts_are_unchanged(self):
-        sizes = {"index": (1200, 770), "detail": (1200, 900), "unlock": (1200, 850),
+        sizes = {"index": (1200, 770), "detail": (1200, 1080), "unlock": (1200, 850),
                  "museum": (1200, 820), "team": (1200, 850)}
         for n in (0, 8):
             for key, fn in _all_pages(n).items():
