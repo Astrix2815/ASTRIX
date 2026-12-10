@@ -156,7 +156,10 @@ def ui_text(language: str | None, value: str) -> str:
     phrases = PHRASES.get(locale, {})
     # Longest-first prevents a short label replacing part of a longer phrase.
     for source in sorted(phrases, key=len, reverse=True):
-        value = value.replace(source, phrases[source])
+        # Match whole UI words/phrases so labels such as "All" never corrupt
+        # unrelated words such as "Allow" or canonical names.
+        pattern = r"(?<![A-Za-z])" + re.escape(source) + r"(?![A-Za-z])"
+        value = re.sub(pattern, lambda _m, translated=phrases[source]: translated, value)
     return value
 
 def localize_embed(embed, language: str | None):
@@ -167,15 +170,15 @@ def localize_embed(embed, language: str | None):
         value = getattr(embed, attr, None)
         if value:
             setattr(embed, attr, ui_text(language, value))
-    for field in getattr(embed, "fields", []):
-        field.name = ui_text(language, field.name)
-        field.value = ui_text(language, field.value)
-    footer = getattr(embed, "footer", None)
-    if footer and footer.text:
-        embed.set_footer(text=ui_text(language, footer.text), icon_url=footer.icon_url)
-    author = getattr(embed, "author", None)
-    if author and author.name:
-        embed.set_author(name=ui_text(language, author.name), url=author.url, icon_url=author.icon_url)
+    for field in getattr(embed, "_fields", []):
+        field["name"] = ui_text(language, field.get("name", ""))
+        field["value"] = ui_text(language, field.get("value", ""))
+    footer = getattr(embed, "_footer", {})
+    if footer.get("text"):
+        footer["text"] = ui_text(language, footer["text"])
+    author = getattr(embed, "_author", {})
+    if author.get("name"):
+        author["name"] = ui_text(language, author["name"])
     return embed
 
 def localize_view(view, language: str | None):
