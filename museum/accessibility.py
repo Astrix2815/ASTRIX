@@ -21,7 +21,7 @@ class AccessiblePagerSearchModal(discord.ui.Modal):
         super().__init__(title=ui_text(locale, "Search the archive"), timeout=300)
         self.query = discord.ui.TextInput(
             label=ui_text(locale, "Search"),
-            placeholder=ui_text(locale, "Search by name"),
+            placeholder=ui_text(locale, "Search by name..."),
             default=pager.search_query or None,
             required=False,
             max_length=100,
@@ -171,7 +171,6 @@ class AccessibleTextPager(discord.ui.View):
         self.next_page.disabled = self.page >= self.total_pages - 1
         self.last_page.disabled = self.page >= self.total_pages - 1
         self.toggle_details.label = "Compact view" if self.show_details else "Show details"
-        self.clear_search.disabled = not bool(self.search_query)
         localize_view(self, getattr(self, "language", "en"))
 
     def build_embed(self) -> discord.Embed:
@@ -274,15 +273,9 @@ class AccessibleTextPager(discord.ui.View):
         self._sync_buttons()
         await interaction.response.edit_message(content=self.build_content(), embed=None, view=self)
 
-    @discord.ui.button(label="Search the archive", style=discord.ButtonStyle.secondary, row=1)
+    @discord.ui.button(label="Search", style=discord.ButtonStyle.secondary, row=1)
     async def search_entries(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.send_modal(AccessiblePagerSearchModal(self))
-
-    @discord.ui.button(label="Clear search", style=discord.ButtonStyle.secondary, row=1)
-    async def clear_search(self, interaction: discord.Interaction, button: discord.ui.Button):
-        self.apply_search("")
-        self._sync_buttons()
-        await interaction.response.edit_message(content=self.build_content(), embed=None, view=self)
 
     @discord.ui.button(label="Compact view", style=discord.ButtonStyle.primary, row=1)
     async def toggle_details(self, interaction: discord.Interaction, button: discord.ui.Button):
