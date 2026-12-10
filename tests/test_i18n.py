@@ -367,7 +367,7 @@ class LocalizationTests(unittest.TestCase):
         embed._fields = [{
             "name": "Commands",
             "value": (
-                "`a start` — Create your Curator profile\\n"
+                "`a start` — Create your Curator profile\n"
                 "`a daily` — Claim daily rewards"
             ),
             "inline": False,
