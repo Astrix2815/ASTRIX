@@ -70,6 +70,14 @@ class LocalizationTests(unittest.TestCase):
                         with self.subTest(locale=locale, game=game, weapon=weapon.get("name")):
                             self.assertTrue(pack.get(description), "Missing translated weapon description")
 
+    def test_all_curated_character_descriptions_exist_in_all_locales(self):
+        from museum.catalog import CHARACTER_DESCRIPTIONS
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            pack = i18n._load_catalog_localization_pack(locale)
+            for character, description in CHARACTER_DESCRIPTIONS.items():
+                with self.subTest(locale=locale, character=character):
+                    self.assertTrue(pack.get(description), "Missing translated character description")
+
     def test_catalog_description_uses_prebuilt_pack_without_network(self):
         source = "A wandering swordswoman"
         source_key = i18n._catalog_source_key(source)
