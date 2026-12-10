@@ -2208,8 +2208,8 @@
       "When She Decided to See"
     ],
     "team": [
-      "Jiyan",
-      "Galbrena",
+      "Jingliu",
+      "Aalto",
       "Yangyangxuanling",
       "Castorice"
     ],
@@ -2277,7 +2277,8 @@
       "Mythic": 45
     },
     "resonance_exp": 0,
-    "resonance_bonds": []
+    "resonance_bonds": [],
+    "accessible_mode": false
   },
   "_cmd_aliases": {
     "1570691654027972699": {
