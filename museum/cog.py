@@ -32,7 +32,9 @@ from museum.config import (
 )
 from museum.storage import SaveStorage
 from museum.i18n import LANGUAGES, normalize_language, language_text, ui_text, localize_embed, localize_view, localize_modal
-from museum.accessibility import (\n    AccessibleTextPager, AccessibleOverviewView,\n    build_accessible_overview_embed, build_accessible_overview_content,\n)
+from museum.accessibility import (
+    AccessibleTextPager, AccessibleOverviewView,\n    build_accessible_overview_embed, build_accessible_overview_content,
+)
 from museum.automation import build_best_armament_loadout
 from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments
 from museum.resonance import (
