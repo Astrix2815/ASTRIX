@@ -366,7 +366,9 @@ class AccessibleOverviewView(discord.ui.View):
         locale = normalize_language(player.get("language", "en"))
         localize_view(hub, locale)
         await interaction.response.edit_message(
-            embed=localize_embed(hub.build_home_embed(player), locale), view=hub
+            content=None,
+            embed=localize_embed(hub.build_home_embed(player), locale),
+            view=hub,
         )
         hub.message = interaction.message
 
