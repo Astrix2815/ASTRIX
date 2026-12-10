@@ -11,7 +11,7 @@ from PIL import Image
 from museum.astral_resonance import CHARACTER_DIRECTORY
 from museum.catalog import find_local_character_art
 from museum.resonance import get_recommendations
-from museum.i18n import normalize_language, ui_text, localize_modal
+from museum.i18n import normalize_language, ui_text, localize_modal, localize_view
 
 
 def _norm_asset_name(value: str) -> str:
@@ -202,6 +202,7 @@ class BuildGuideView(discord.ui.View):
             self.add_item(back)
             self.add_item(nxt)
             self.add_item(search_character)
+        localize_view(self, self.language)
 
     async def on_timeout(self):
         for item in self.children:
