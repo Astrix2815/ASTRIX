@@ -31,7 +31,7 @@ from museum.config import (
     DIG_REST_HOURS,
 )
 from museum.storage import SaveStorage
-from museum.accessibility import AccessibleTextPager, build_accessible_overview_embed
+from museum.accessibility import AccessibleTextPager, AccessibleOverviewView, build_accessible_overview_embed
 from museum.automation import build_best_armament_loadout
 from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments
 from museum.resonance import (
@@ -2968,21 +2968,13 @@ class MuseumGame(commands.Cog):
         return await ctx.send(
             "Use `a accessibility on` for text-first screens or `a accessibility off` for the visual hub."
         )
-      embed = build_accessible_overview_embed(
-          display_name=ctx.author.display_name,
-          player=player,
-          total_entries=len(self.artifact_pool),
-          shard_key=self._shard_key(),
-          shard_name=SHARD_CURRENCY.get("name", "Astral Shards"),
-          daily_quests=DAILY_QUESTS,
+      overview = AccessibleOverviewView(
+          self, ctx.author.id, ctx.author.display_name, player,
+          len(self.artifact_pool),
       )
-      embed.description = (
-          f"Accessible mode: {'ON' if player.get('accessible_mode') else 'OFF'}. "
-          "This text-first overview avoids image-only information. "
-          "Enable it with `a accessibility on`; disable it with `a accessibility off`.\n\n"
-          + (embed.description or "")
-      )
-      return await ctx.send(embed=embed)
+      message = await ctx.send(embed=overview.build_embed(), view=overview)
+      overview.message = message
+      return message
 
   @commands.hybrid_command(
       name="menu",
@@ -2994,14 +2986,13 @@ class MuseumGame(commands.Cog):
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
     if player.get("accessible_mode"):
-      return await ctx.send(embed=build_accessible_overview_embed(
-          display_name=ctx.author.display_name,
-          player=player,
-          total_entries=len(self.artifact_pool),
-          shard_key=self._shard_key(),
-          shard_name=SHARD_CURRENCY.get("name", "Astral Shards"),
-          daily_quests=DAILY_QUESTS,
-      ))
+      overview = AccessibleOverviewView(
+          self, ctx.author.id, ctx.author.display_name, player,
+          len(self.artifact_pool),
+      )
+      message = await ctx.send(embed=overview.build_embed(), view=overview)
+      overview.message = message
+      return message
     view = MuseumHubView(self, ctx.author.id, ctx.author.display_name)
     message = await ctx.send(embed=view.build_home_embed(player), view=view)
     view.message = message
