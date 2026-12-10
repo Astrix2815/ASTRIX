@@ -106,6 +106,21 @@ class StitchRendererTests(unittest.TestCase):
         if os.path.isfile("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf"):
             self.assertIn("NotoSansDevanagari", path)
 
+    def test_shared_panel_backgrounds_render_in_each_language(self):
+        from museum.ui_assets import render_panel_image
+        expected = {"vi", "ja", "zh-CN", "hi"}
+        rendered = {}
+        for locale in expected:
+            image = render_panel_image(
+                "pull", "ASTRAL SUMMON  /  RESULTS",
+                "SUMMON  •  DISCOVER  •  COMPLETE YOUR COLLECTION",
+                ["POOL  100", "RESULTS  10", "CURRENCY  COINS", "PAGE  1/2"],
+                width=1200, language=locale,
+            )
+            self.assertEqual(image.size, (1200, 440))
+            rendered[locale] = image.tobytes()
+        self.assertEqual(len(set(rendered.values())), len(expected))
+
 
 if __name__ == "__main__":
     unittest.main()
