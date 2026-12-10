@@ -372,7 +372,8 @@ class AccessibilityLocalizationTests(unittest.TestCase):
             "Status: Restored",
             "Status: In progress (2/3 fragments)",
             "No catalogue entries are available.",
-            "Page 1 of 4 • Showing 1-8 of 30 • Previous/Next and Compact/Show details",
+            "Page",
+            "Showing",
             "Firefly — Game: HSR — Section: Characters — Rarity: Legendary — Status: Restored",
         )
         for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
