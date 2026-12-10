@@ -5250,7 +5250,14 @@ class CuratorProfileView(discord.ui.View):
         if unlocked:
           lines.append("**Unlocked achievements**\n" + "\n".join(f"• {x}" for x in unlocked[:15]))
         out.append(("🏆 Achievements", "\n".join(lines)[:1024]))
-    return out
+    locale = self.player.get("language")
+    # Translate only registered UI phrases/templates, leaving character names,
+    # armament names and player-selected titles untouched.
+    return [
+        (ui_text(locale, title),
+         "\n".join(ui_text(locale, line) for line in value.splitlines()))
+        for title, value in out
+    ]
 
   def _tab_keys(self) -> list[str]:
     return [key for key, *_ in self.TAB_OPTIONS]
@@ -5284,9 +5291,9 @@ class CuratorProfileView(discord.ui.View):
     embed = discord.Embed(
         title=f"{emoji} {self.target_user.display_name}  /  {label}",
         description=(
-            f"**{self.player.get('equipped_title') or 'Unassigned'}**  •  "
-            f"Curator Level **{int(self.player.get('museum_lv', 1) or 1)}**\n"
-            "Pick a section from the first menu. Use the second menu to add more detail sections."
+            f"**{self.player.get('equipped_title') or ui_text(self.player.get('language'), 'Unassigned')}**  •  "
+            f"{ui_text(self.player.get('language'), 'Curator Level')} **{int(self.player.get('museum_lv', 1) or 1)}**\n"
+            f"{ui_text(self.player.get('language'), 'Pick a section from the first menu. Use the second menu to add more detail sections.')}"
         ),
         color=discord.Color.from_rgb(*_ui.PRIMARY),
     )
@@ -5303,7 +5310,10 @@ class CuratorProfileView(discord.ui.View):
     sections_now = self._navigation_sections()
     position = sections_now.index(section) + 1
     embed.set_footer(
-        text=f"SECTION {position}/{len(sections_now)}  •  {len(self.selected_details)} extra detail section(s) enabled"
+        text=ui_text(
+            self.player.get("language"),
+            f"SECTION {position}/{len(sections_now)}  •  {len(self.selected_details)} extra detail section(s) enabled",
+        )
     )
     return embed, [discord.File(io.BytesIO(image_bytes), filename="astrix_profile_page.png")]
 
