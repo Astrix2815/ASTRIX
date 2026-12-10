@@ -32880,23 +32880,53 @@ for _locale, _entries in _PROFILE_BANNER_EXACT.items():
 _ACCESSIBLE_PAGER_COPY = {
     "vi": {
         "Page {page} of {pages}": "Trang {page}/{pages}",
-        "Showing {start}-{end}/{total}": "Đang hiển thị {start}-{end}/{total}"
+        "Showing {start}-{end}/{total}": "Đang hiển thị {start}-{end}/{total}",
+        "First page": "Trang đầu",
+        "Last page": "Trang cuối",
+        "Controls: First page, Previous page, Next page, Last page, and Compact view or Show details.": "Điều khiển: Trang đầu, Trang trước, Trang tiếp, Trang cuối và Chế độ thu gọn hoặc Hiện chi tiết.",
+        "Enabled": "Đang bật",
+        "Disabled": "Đang tắt",
+        "Text view for {display_name}. Accessibility mode: {mode}. Rarity and completion are stated in text, not by color alone.": "Giao diện văn bản dành cho {display_name}. Chế độ trợ năng: {mode}. Độ hiếm và tiến độ được ghi bằng chữ, không chỉ bằng màu sắc."
     },
     "ja": {
         "Page {page} of {pages}": "ページ {page}/{pages}",
-        "Showing {start}-{end}/{total}": "{start}-{end}/{total} 件を表示"
+        "Showing {start}-{end}/{total}": "{start}-{end}/{total} 件を表示",
+        "First page": "最初のページ",
+        "Last page": "最後のページ",
+        "Controls: First page, Previous page, Next page, Last page, and Compact view or Show details.": "操作: 最初のページ、前のページ、次のページ、最後のページ、コンパクト表示、詳細表示。",
+        "Enabled": "有効",
+        "Disabled": "無効",
+        "Text view for {display_name}. Accessibility mode: {mode}. Rarity and completion are stated in text, not by color alone.": "{display_name} のテキスト表示です。アクセシビリティモード: {mode}。レア度と進行状況は色だけでなく文字でも表示されます。"
     },
     "zh-CN": {
         "Page {page} of {pages}": "第 {page}/{pages} 页",
-        "Showing {start}-{end}/{total}": "显示 {start}-{end}/{total}"
+        "Showing {start}-{end}/{total}": "显示 {start}-{end}/{total}",
+        "First page": "第一页",
+        "Last page": "最后一页",
+        "Controls: First page, Previous page, Next page, Last page, and Compact view or Show details.": "操作：第一页、上一页、下一页、最后一页，以及紧凑视图或显示详情。",
+        "Enabled": "已开启",
+        "Disabled": "已关闭",
+        "Text view for {display_name}. Accessibility mode: {mode}. Rarity and completion are stated in text, not by color alone.": "{display_name} 的文本视图。无障碍模式：{mode}。稀有度和完成状态会以文字说明，而不只依赖颜色。"
     },
     "hi": {
         "Page {page} of {pages}": "पृष्ठ {page}/{pages}",
-        "Showing {start}-{end}/{total}": "{start}-{end}/{total} दिखाए जा रहे हैं"
+        "Showing {start}-{end}/{total}": "{start}-{end} दिखाए जा रहे हैं",
+        "First page": "पहला पृष्ठ",
+        "Last page": "अंतिम पृष्ठ",
+        "Controls: First page, Previous page, Next page, Last page, and Compact view or Show details.": "नियंत्रण: पहला पृष्ठ, पिछला पृष्ठ, अगला पृष्ठ, अंतिम पृष्ठ, संक्षिप्त दृश्य या विवरण दिखाएँ।",
+        "Enabled": "चालू",
+        "Disabled": "बंद",
+        "Text view for {display_name}. Accessibility mode: {mode}. Rarity and completion are stated in text, not by color alone.": "{display_name} के लिए पाठ दृश्य। एक्सेसिबिलिटी मोड: {mode}। दुर्लभता और पूर्णता केवल रंग से नहीं, पाठ में भी बताई जाती है।"
     },
     "ko": {
         "Page {page} of {pages}": "페이지 {page}/{pages}",
-        "Showing {start}-{end}/{total}": "{start}-{end}/{total}개 표시 중"
+        "Showing {start}-{end}/{total}": "{start}-{end}/{total}개 표시 중",
+        "First page": "첫 페이지",
+        "Last page": "마지막 페이지",
+        "Controls: First page, Previous page, Next page, Last page, and Compact view or Show details.": "컨트롤: 첫 페이지, 이전 페이지, 다음 페이지, 마지막 페이지, 간략 보기 또는 세부 정보 표시.",
+        "Enabled": "켜짐",
+        "Disabled": "꺼짐",
+        "Text view for {display_name}. Accessibility mode: {mode}. Rarity and completion are stated in text, not by color alone.": "{display_name} 텍스트 보기입니다. 접근성 모드: {mode}. 희귀도와 완료 상태는 색상뿐 아니라 텍스트로도 표시됩니다."
     }
 }
 for _locale, _entries in _ACCESSIBLE_PAGER_COPY.items():
