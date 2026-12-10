@@ -87,7 +87,7 @@ class BuildGuideView(discord.ui.View):
 
     def __init__(self, data: dict, owner_id: int, art_url: str | None = None,
                  *, art_path: str | None = None, initial_tab: int = 0,
-                 archive_mode: str = "build", language: str = "en"):
+                 archive_mode: str = "build", language: str = "en", cog=None):
         super().__init__(timeout=43200)
         self.data = data or {}
         self.owner_id = str(owner_id)
@@ -95,6 +95,7 @@ class BuildGuideView(discord.ui.View):
         self.art_path = art_path
         self.archive_mode = "weapon" if archive_mode == "weapon" else "build"
         self.language = normalize_language(language)
+        self.cog = cog
         self.tab = max(0, min(3, int(initial_tab)))
         self.message = None
         self._rebuild()
@@ -110,6 +111,12 @@ class BuildGuideView(discord.ui.View):
 
     def build_payload(self):
         from museum import stitch_renderers
+        if self.cog is not None:
+            try:
+                latest = self.cog._get_player(self.owner_id, self.cog._load_saves())
+                self.language = normalize_language(latest.get("language", self.language))
+            except Exception as exc:
+                print(f"[ASTRIX] Build banner locale refresh fallback: {type(exc).__name__}: {exc}")
         image = stitch_renderers.render_build_page(
             self.data, tab=self.tab, art_path=self.art_path,
             weapon_mode=(self.archive_mode == "weapon"),
