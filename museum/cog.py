@@ -4203,9 +4203,10 @@ class MuseumGame(commands.Cog):
     if not isinstance(art_url, str) or not art_url.startswith(("https://", "http://")):
       art_url = None
     art_path = character_info.get("local_image") or character_info.get("image_path")
+    player_locale = self._get_player(str(ctx.author.id), self._load_saves()).get("language", "en")
     view = BuildGuideView(
         data, owner_id=ctx.author.id, art_url=art_url, art_path=art_path,
-        initial_tab=1, archive_mode="weapon",
+        initial_tab=1, archive_mode="weapon", language=player_locale,
     )
     embed, file = await asyncio.to_thread(view.build_payload)
     await ctx.send(embed=embed, file=file, view=view)
@@ -4244,7 +4245,8 @@ class MuseumGame(commands.Cog):
     if not isinstance(art_url, str) or not art_url.startswith(("https://", "http://")):
       art_url = None
     art_path = character_info.get("local_image") or character_info.get("image_path")
-    view = BuildGuideView(data, owner_id=ctx.author.id, art_url=art_url, art_path=art_path)
+    player_locale = self._get_player(str(ctx.author.id), self._load_saves()).get("language", "en")
+    view = BuildGuideView(data, owner_id=ctx.author.id, art_url=art_url, art_path=art_path, language=player_locale)
     embed, file = await asyncio.to_thread(view.build_payload)
     await ctx.send(embed=embed, file=file, view=view)
 
