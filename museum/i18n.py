@@ -32886,7 +32886,8 @@ _ACCESSIBLE_PAGER_COPY = {
         "Controls: First page, Previous page, Next page, Last page, and Compact view or Show details.": "Điều khiển: Trang đầu, Trang trước, Trang tiếp, Trang cuối và Chế độ thu gọn hoặc Hiện chi tiết.",
         "Enabled": "Đang bật",
         "Disabled": "Đang tắt",
-        "Text view for {display_name}. Accessibility mode: {mode}. Rarity and completion are stated in text, not by color alone.": "Giao diện văn bản dành cho {display_name}. Chế độ trợ năng: {mode}. Độ hiếm và tiến độ được ghi bằng chữ, không chỉ bằng màu sắc."
+        "Text view for {display_name}. Accessibility mode: {mode}. Rarity and completion are stated in text, not by color alone.": "Giao diện văn bản dành cho {display_name}. Chế độ trợ năng: {mode}. Độ hiếm và tiến độ được ghi bằng chữ, không chỉ bằng màu sắc.",
+        "Game:": "Trò chơi:", "Section:": "Danh mục:", "Rarity:": "Độ hiếm:", "Status:": "Trạng thái:", "Fragments:": "Mảnh:", "Quantity:": "Số lượng:", "Details:": "Chi tiết:", "Category:": "Loại:", "Result:": "Kết quả:", "Armament:": "Vũ khí:", "Character:": "Nhân vật:", "Slot": "Ô", "Entry {index}": "Mục {index}", "Restored": "Đã khôi phục", "Locked": "Đang khóa", "In progress": "Đang tiến hành", "Ready to claim": "Sẵn sàng nhận", "Claimed": "Đã nhận", "None equipped": "Chưa trang bị", "Empty": "Trống"
     },
     "ja": {
         "Page {page} of {pages}": "ページ {page}/{pages}",
@@ -32896,7 +32897,8 @@ _ACCESSIBLE_PAGER_COPY = {
         "Controls: First page, Previous page, Next page, Last page, and Compact view or Show details.": "操作: 最初のページ、前のページ、次のページ、最後のページ、コンパクト表示、詳細表示。",
         "Enabled": "有効",
         "Disabled": "無効",
-        "Text view for {display_name}. Accessibility mode: {mode}. Rarity and completion are stated in text, not by color alone.": "{display_name} のテキスト表示です。アクセシビリティモード: {mode}。レア度と進行状況は色だけでなく文字でも表示されます。"
+        "Text view for {display_name}. Accessibility mode: {mode}. Rarity and completion are stated in text, not by color alone.": "{display_name} のテキスト表示です。アクセシビリティモード: {mode}。レア度と進行状況は色だけでなく文字でも表示されます。",
+        "Game:": "ゲーム:", "Section:": "区分:", "Rarity:": "レア度:", "Status:": "状態:", "Fragments:": "欠片:", "Quantity:": "数量:", "Details:": "詳細:", "Category:": "カテゴリ:", "Result:": "結果:", "Armament:": "武器:", "Character:": "キャラクター:", "Slot": "枠", "Entry {index}": "項目 {index}", "Restored": "復元済み", "Locked": "ロック中", "In progress": "進行中", "Ready to claim": "受取可能", "Claimed": "受取済み", "None equipped": "未装備", "Empty": "空"
     },
     "zh-CN": {
         "Page {page} of {pages}": "第 {page}/{pages} 页",
@@ -32906,7 +32908,8 @@ _ACCESSIBLE_PAGER_COPY = {
         "Controls: First page, Previous page, Next page, Last page, and Compact view or Show details.": "操作：第一页、上一页、下一页、最后一页，以及紧凑视图或显示详情。",
         "Enabled": "已开启",
         "Disabled": "已关闭",
-        "Text view for {display_name}. Accessibility mode: {mode}. Rarity and completion are stated in text, not by color alone.": "{display_name} 的文本视图。无障碍模式：{mode}。稀有度和完成状态会以文字说明，而不只依赖颜色。"
+        "Text view for {display_name}. Accessibility mode: {mode}. Rarity and completion are stated in text, not by color alone.": "{display_name} 的文本视图。无障碍模式：{mode}。稀有度和完成状态会以文字说明，而不只依赖颜色。",
+        "Game:": "游戏:", "Section:": "类别:", "Rarity:": "稀有度:", "Status:": "状态:", "Fragments:": "碎片:", "Quantity:": "数量:", "Details:": "详情:", "Category:": "分类:", "Result:": "结果:", "Armament:": "武器:", "Character:": "角色:", "Slot": "槽位", "Entry {index}": "条目 {index}", "Restored": "已修复", "Locked": "已锁定", "In progress": "进行中", "Ready to claim": "可领取", "Claimed": "已领取", "None equipped": "未装备", "Empty": "空"
     },
     "hi": {
         "Page {page} of {pages}": "पृष्ठ {page}/{pages}",
@@ -32916,7 +32919,8 @@ _ACCESSIBLE_PAGER_COPY = {
         "Controls: First page, Previous page, Next page, Last page, and Compact view or Show details.": "नियंत्रण: पहला पृष्ठ, पिछला पृष्ठ, अगला पृष्ठ, अंतिम पृष्ठ, संक्षिप्त दृश्य या विवरण दिखाएँ।",
         "Enabled": "चालू",
         "Disabled": "बंद",
-        "Text view for {display_name}. Accessibility mode: {mode}. Rarity and completion are stated in text, not by color alone.": "{display_name} के लिए पाठ दृश्य। एक्सेसिबिलिटी मोड: {mode}। दुर्लभता और पूर्णता केवल रंग से नहीं, पाठ में भी बताई जाती है।"
+        "Text view for {display_name}. Accessibility mode: {mode}. Rarity and completion are stated in text, not by color alone.": "{display_name} के लिए पाठ दृश्य। एक्सेसिबिलिटी मोड: {mode}। दुर्लभता और पूर्णता केवल रंग से नहीं, पाठ में भी बताई जाती है।",
+        "Game:": "गेम:", "Section:": "श्रेणी:", "Rarity:": "दुर्लभता:", "Status:": "स्थिति:", "Fragments:": "टुकड़े:", "Quantity:": "मात्रा:", "Details:": "विवरण:", "Category:": "श्रेणी:", "Result:": "परिणाम:", "Armament:": "हथियार:", "Character:": "चरित्र:", "Slot": "स्थान", "Entry {index}": "प्रविष्टि {index}", "Restored": "पुनर्स्थापित", "Locked": "लॉक है", "In progress": "प्रगति पर", "Ready to claim": "दावा करने के लिए तैयार", "Claimed": "दावा किया गया", "None equipped": "कुछ सुसज्जित नहीं", "Empty": "खाली"
     },
     "ko": {
         "Page {page} of {pages}": "페이지 {page}/{pages}",
@@ -32926,7 +32930,8 @@ _ACCESSIBLE_PAGER_COPY = {
         "Controls: First page, Previous page, Next page, Last page, and Compact view or Show details.": "컨트롤: 첫 페이지, 이전 페이지, 다음 페이지, 마지막 페이지, 간략 보기 또는 세부 정보 표시.",
         "Enabled": "켜짐",
         "Disabled": "꺼짐",
-        "Text view for {display_name}. Accessibility mode: {mode}. Rarity and completion are stated in text, not by color alone.": "{display_name} 텍스트 보기입니다. 접근성 모드: {mode}. 희귀도와 완료 상태는 색상뿐 아니라 텍스트로도 표시됩니다."
+        "Text view for {display_name}. Accessibility mode: {mode}. Rarity and completion are stated in text, not by color alone.": "{display_name} 텍스트 보기입니다. 접근성 모드: {mode}. 희귀도와 완료 상태는 색상뿐 아니라 텍스트로도 표시됩니다.",
+        "Game:": "게임:", "Section:": "분류:", "Rarity:": "희귀도:", "Status:": "상태:", "Fragments:": "조각:", "Quantity:": "수량:", "Details:": "세부 정보:", "Category:": "범주:", "Result:": "결과:", "Armament:": "무장:", "Character:": "캐릭터:", "Slot": "슬롯", "Entry {index}": "항목 {index}", "Restored": "복원됨", "Locked": "잠김", "In progress": "진행 중", "Ready to claim": "수령 가능", "Claimed": "수령 완료", "None equipped": "장착 안 됨", "Empty": "비어 있음"
     }
 }
 for _locale, _entries in _ACCESSIBLE_PAGER_COPY.items():
