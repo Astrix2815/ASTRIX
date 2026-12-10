@@ -2261,7 +2261,7 @@ class MuseumGame(commands.Cog):
         fragments=player.get("fragments") or {},
     )
     emb, fls = await asyncio.to_thread(view.build_payload)
-    message = await ctx.send(embed=emb, files=fls, view=view)
+    message = await ctx.send(embeds=emb, files=fls, view=view)
     view.message = message
     return message
 
