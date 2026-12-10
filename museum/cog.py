@@ -1552,9 +1552,12 @@ class MuseumGame(commands.Cog):
     summary_lines = [
         f"**x{pull_count}** (-{cost:,} {unit_name}) • Pity: {pity_line}",
         (
-            f"Base Rare+ chance after Luck: **{rare_plus_base * 100:.2f}%** "
-            "(before pity). Luck multiplies Rare+ weights; it does not add "
-            "percentage points."
+            "Base odds after active Luck/Event modifiers (before pity): "
+            + pity_lib.format_probability_line(base_probabilities)
+        ),
+        (
+            f"Combined Rare+ base chance: **{rare_plus_base * 100:.2f}%**. "
+            "Luck multiplies Rare+ weights; it does not add percentage points."
         ),
         "Pity is shared between Coins and Astral Shards. Pulling with either currency advances the same counters.",
     ]
