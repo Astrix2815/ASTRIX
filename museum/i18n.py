@@ -31270,3 +31270,7 @@ _DYNAMIC_EXTRA = {
 }
 for _locale, _phrases in _DYNAMIC_EXTRA.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
+
+PHRASES.setdefault("zh-CN", {}).update({
+    "❌ **{name}** is already assigned to **Slot {slot}**.": "❌ **{name}** 已分配到 **位置 {slot}**。",
+})
