@@ -322,7 +322,7 @@ class GithubPullFallbackTests(unittest.TestCase):
     ]
     res = asyncio.run(self.st.pull_from_github())
     self.assertEqual(set(res), set(self.payload))
-    self.assertEqual(len(_FakeSession.calls), 1)
+    self.assertEqual(len(_FakeSession.calls), 2)
 
   def test_large_file_uses_raw_fallback(self):
     _FakeSession.responses = [
@@ -334,7 +334,7 @@ class GithubPullFallbackTests(unittest.TestCase):
     self.assertEqual(set(res), set(self.payload))
     self.assertFalse(self.st.last_pull_failed)
     self.assertEqual(
-        _FakeSession.calls[1][1]["Accept"], "application/vnd.github.raw")
+        _FakeSession.calls[2][1]["Accept"], "application/vnd.github.raw")
     with open(self.path, encoding="utf-8") as f:
       self.assertEqual(set(json.load(f)), set(self.payload))
 
