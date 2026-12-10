@@ -52,6 +52,16 @@ class WeaponDescriptionCatalogTests(unittest.TestCase):
     self.assertEqual(title, "A Dream Scented in Wheat")
     self.assertEqual(owners, [])
 
+    title, owners = _parse_weapon_asset_stem(
+        "Himeko • Nova A Star That Lights the Night", "HSR"
+    )
+    self.assertEqual(title, "A Star That Lights the Night")
+    self.assertEqual(owners, ["Himeko"])
+
+    title, owners = _parse_weapon_asset_stem("a-secret-vow-full", "HSR")
+    self.assertEqual(title, "A Secret Vow")
+    self.assertEqual(owners, [])
+
   def test_missing_description_is_not_replaced_with_generic_lore(self):
     self.assertEqual(
         get_weapon_desc("Unverified Test Item", [], "AE"),
