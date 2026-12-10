@@ -4307,108 +4307,126 @@ class MuseumGame(commands.Cog):
   @commands.hybrid_command(
       name="synergy",
       aliases=["resonance"],
-      description="Inspect Signature Bonds, Cross-Game discoveries and ASTRIX team synergy",
+      description="Browse Astral Bonds or search by character name",
   )
   async def synergy_cmd(self, ctx: commands.Context, *, character: str = ""):
     if ctx.interaction and not ctx.interaction.response.is_done():
       await ctx.interaction.response.defer(thinking=True)
-    if not character.strip():
-      from museum.buff_research import CROSS_GAME_BONDS
-      from museum.astral_resonance import CHARACTER_DIRECTORY
-      bonds = list(CROSS_GAME_BONDS)
-      if not bonds:
-        return await ctx.send("No Astral Bonds are currently catalogued.")
-      game_icons = {"HSR": "🚂", "GI": "🌿", "ZZZ": "⚡"}
-      entries = []
-      for bond_index, bond in enumerate(bonds, 1):
-        members = []
-        for index, member in enumerate(bond.get("members", ())):
-          games = bond.get("games") or ()
-          game = games[index] if index < len(games) else "?"
-          profile = next(
-              (item for item in CHARACTER_DIRECTORY.values()
-               if item.get("game") == game and item.get("slug") == str(member).lower()),
-              {},
-          )
-          display = profile.get("name") or str(member).replace("_", " ").title()
-          members.append(f"{game_icons.get(game, '🎮')} **{display}** · {game}")
-        bond_name = bond.get("name") or "Unnamed Bond"
-        style = " · 🎭 Playful" if bond.get("bond_style") == "playful" else ""
-        theme = bond.get("shared_theme") or "A shared multiverse connection."
-        entries.append(
-            f"**{bond_index:02d}. ✦ {bond_name}{style}**\n"
-            f"{'  ↔  '.join(members)}\n"
-            f"_{theme}_"
-        )
 
-      # Keep every message comfortably below Discord's 4,096-character embed
-      # description limit, while preserving a simple numbered list.
-      pages = []
-      current = []
-      current_length = 0
-      for entry in entries:
-        extra = len(entry) + (2 if current else 0)
-        if current and current_length + extra > 3400:
-          pages.append(current)
-          current = []
-          current_length = 0
-        current.append(entry)
-        current_length += len(entry) + (2 if len(current) > 1 else 0)
-      if current:
-        pages.append(current)
+    from museum.buff_research import CROSS_GAME_BONDS
+    from museum.astral_resonance import CHARACTER_DIRECTORY
 
-      for page_no, chunk in enumerate(pages, 1):
-        embed = discord.Embed(
-            title=f"✦ ASTRIX Bond Archive · {page_no}/{len(pages)}",
-            description=(
-                "A directory of every discovered Bond and its linked characters.\n"
-                "🚂 HSR  ·  🌿 Genshin  ·  ⚡ ZZZ\n\n"
-                + "\n\n".join(chunk)
-            ),
-            color=discord.Color.from_rgb(155, 123, 255),
+    bonds = list(CROSS_GAME_BONDS)
+    if not bonds:
+      return await ctx.send("✦ No Astral Bonds are currently catalogued.")
+
+    game_icons = {"HSR": "🚂", "GI": "🌿", "ZZZ": "⚡", "WUWA": "🌊", "AE": "⚙️"}
+    def normalize(value: str) -> str:
+      return re.sub(r"[^a-z0-9]", "", str(value or "").casefold())
+
+    # Build a searchable directory from the same canonical character records
+    # used by the Build/Weapon archive.
+    directory = []
+    for profile in CHARACTER_DIRECTORY.values():
+      name = str(profile.get("name") or "").strip()
+      if name:
+        directory.append({
+            "name": name,
+            "game": str(profile.get("game") or "?"),
+            "slug": str(profile.get("slug") or ""),
+        })
+
+    query = character.strip()
+    matched_names = set()
+    if query:
+      q = normalize(query)
+      matched_names = {
+          item["name"] for item in directory
+          if q and (q in normalize(item["name"]) or normalize(item["name"]) in q)
+      }
+      # Also allow a direct member slug search when a display-name record is absent.
+      matched_names.update(
+          str(member).replace("_", " ").title()
+          for bond in bonds for member in bond.get("members", ())
+          if q and q in normalize(member)
+      )
+
+    def bond_members(bond):
+      rendered = []
+      member_names = []
+      for index, member in enumerate(bond.get("members", ())):
+        games = bond.get("games") or ()
+        game = games[index] if index < len(games) else "?"
+        profile = next(
+            (item for item in directory
+             if item["game"] == game and item["slug"].casefold() == str(member).casefold()),
+            {},
         )
-        embed.set_footer(
-            text=f"{len(bonds)} Bonds total · Page {page_no}/{len(pages)} · a synergy <character> for character details"
-        )
-        await ctx.send(embed=embed)
-      return
-    data = get_recommendations(character)
-    if not data:
-      from museum.resonance import character_matches
-      matches = character_matches(character)
-      hint = ", ".join(matches[:8]) if matches else "Try a shorter name or add a game prefix."
+        display = profile.get("name") or str(member).replace("_", " ").title()
+        member_names.append(display)
+        rendered.append(f"{game_icons.get(game, '🎮')} **{display}**  ·  {game}")
+      return rendered, member_names
+
+    results = []
+    for bond in bonds:
+      rendered, names = bond_members(bond)
+      if query and not any(normalize(name) in {normalize(x) for x in matched_names} for name in names):
+        # Fallback substring match against the original member identifiers.
+        if not any(normalize(query) in normalize(member) for member in bond.get("members", ())):
+          continue
+      bond_name = str(bond.get("name") or "Unnamed Bond")
+      style = "  ·  🎭 Playful" if bond.get("bond_style") == "playful" else ""
+      theme = str(bond.get("shared_theme") or "A shared multiverse connection.")
+      results.append(
+          f"**✦ {bond_name}{style}**\n"
+          f"{'  ↔  '.join(rendered) if rendered else '🎮 Character data unavailable'}\n"
+          f"_{theme}_"
+      )
+
+    if query and not results:
+      suggestions = [
+          item["name"] for item in directory
+          if normalize(query) in normalize(item["name"])
+          or normalize(item["name"]) in normalize(query)
+      ][:8]
+      hint = " · ".join(suggestions) if suggestions else "Try a shorter name or check the spelling."
       return await ctx.send(
-          f"❌ I couldn't identify **{character}**. Suggestions: {hint}"
+          f"🔎 **No Bonds found for “{query[:80]}”.**\n{hint}"
       )
-    embed = build_recommendation_embed(discord, character, self.artifact_pool)
-    embed.title = f"✧ {data['name']} — Astral Resonance"
-    if data.get("curated"):
-      embed.description = (
-          f"**Game:** {data['game']}\n"
-          "The primary pairing and alternatives shown are ASTRIX-curated. "
-          "Use the linked source guide to check current game-version changes."
+
+    # Split into multiple Discord-safe embeds; every page stays below both
+    # the 4,096-character description and 6,000-character aggregate limits.
+    chunks = []
+    current = []
+    current_length = 0
+    for entry in results:
+      extra = len(entry) + (2 if current else 0)
+      if current and current_length + extra > 3200:
+        chunks.append(current)
+        current, current_length = [], 0
+      current.append(entry)
+      current_length += extra
+    if current:
+      chunks.append(current)
+
+    for page_no, chunk in enumerate(chunks, 1):
+      heading = (
+          f"🔎 Search: {query[:70]}" if query
+          else "A directory of discovered Bonds and their linked characters."
       )
-    elif data.get("weapon_family_verified") and data.get("signature_mode") == "astrix_generated":
-      embed.description = (
-          f"**Game:** {data['game']} · **Weapon family:** {data['weapon_class']}\n"
-          "ASTRIX has assigned a primary weapon and alternatives from this "
-          "legal family using its own stat/effect/uptime/role model. This is "
-          "an ASTRIX Signature assignment, not a source-game official ranking."
+      embed = discord.Embed(
+          title=f"✦ ASTRIX Bond Archive  ·  {page_no}/{len(chunks)}",
+          description=(
+              f"{heading}\n"
+              "🚂 **HSR**   🌿 **Genshin**   ⚡ **ZZZ**   🌊 **WuWa**\n\n"
+              + "\n\n".join(chunk)
+          ),
+          color=discord.Color.from_rgb(155, 123, 255),
       )
-    elif data.get("weapon_family_verified"):
-      embed.description = (
-          f"**Game:** {data['game']} · **Weapon family:** {data['weapon_class']}\n"
-          "The legal weapon family is verified, but no compatible weapon pool "
-          "is indexed yet. ASTRIX will not invent a weapon of the wrong type."
+      embed.set_footer(
+          text=f"{len(results)} matching Bonds · Use a synergy <character> to search"
       )
-    else:
-      embed.description = (
-          f"**Game:** {data['game']}\n"
-          "This character is indexed, but its legal weapon family is not "
-          "verified yet. ASTRIX will not guess or recommend a mismatched weapon."
-      )
-    embed.set_footer(text="Special Bond is a collection/display feature, not a gameplay stat multiplier.")
-    await ctx.send(embed=embed)
+      await ctx.send(embed=embed)
 
 async def setup(bot: commands.Bot):
   globals()["discord"] = discord
