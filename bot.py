@@ -1281,7 +1281,7 @@ class HelpMenuView(discord.ui.View):
 
     if self.mode == "museum":
       embed = discord.Embed(
-          title="🏛️ Multiverse Museum | Command Guide",
+          title="🏛️ Multiverse Museum | How to Play",
           description="Choose a category below to view its commands. Each page keeps the command list short and easy to scan.",
           color=discord.Color.from_rgb(155, 123, 255),
       )
