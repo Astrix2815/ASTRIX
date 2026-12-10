@@ -198,6 +198,7 @@ class AccessibleOverviewView(discord.ui.View):
     def _sync_buttons(self):
         self.toggle_details.label = "Show details" if self.compact else "Hide details"
         self.toggle_mode.label = "Turn accessibility OFF" if self.player.get("accessible_mode") else "Turn accessibility ON"
+        self.open_visual_hub.disabled = bool(self.player.get("accessible_mode"))
 
     def build_embed(self):
         embed = build_accessible_overview_embed(
@@ -220,6 +221,19 @@ class AccessibleOverviewView(discord.ui.View):
         self.compact = not self.compact
         self._sync_buttons()
         await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+    @discord.ui.button(label="Open Visual Hub", style=discord.ButtonStyle.success, row=1)
+    async def open_visual_hub(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if self.player.get("accessible_mode"):
+            return await interaction.response.send_message(
+                "Turn Accessibility OFF first to open the visual Museum Hub.", ephemeral=True
+            )
+        from museum.views import MuseumHubView
+        data = self.cog._load_saves()
+        player = self.cog._get_player(self.requester_id, data)
+        hub = MuseumHubView(self.cog, self.requester_id, self.display_name)
+        await interaction.response.edit_message(embed=hub.build_home_embed(player), view=hub)
+        hub.message = interaction.message
 
     @discord.ui.button(label="Turn accessibility ON", style=discord.ButtonStyle.primary, row=0)
     async def toggle_mode(self, interaction: discord.Interaction, button: discord.ui.Button):
