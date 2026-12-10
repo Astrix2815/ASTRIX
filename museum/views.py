@@ -4615,7 +4615,7 @@ class UnlockedCollectionView(discord.ui.View):
         self.cursor = 0
         self._rebuild_controls()
         emb, fls = await asyncio.to_thread(self.build_payload)
-        await interaction.message.edit(embed=emb, attachments=fls, view=self)
+        await interaction.message.edit(embeds=emb, attachments=fls, view=self)
 
       btn.callback = _on_type
       self.add_item(btn)
@@ -4646,7 +4646,7 @@ class UnlockedCollectionView(discord.ui.View):
       self.cursor = 0
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+      await interaction.message.edit(embeds=emb, attachments=fls, view=self)
 
     status_select.callback = _on_status
     self.add_item(status_select)
@@ -4686,7 +4686,7 @@ class UnlockedCollectionView(discord.ui.View):
       self.cursor = 0
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+      await interaction.message.edit(embeds=emb, attachments=fls, view=self)
 
     game_select.callback = _on_game
     self.add_item(game_select)
@@ -4722,7 +4722,7 @@ class UnlockedCollectionView(discord.ui.View):
         self.show_detail = True
         self._rebuild_controls()
         emb, fls = await asyncio.to_thread(self.build_payload)
-        await interaction.message.edit(embed=emb, attachments=fls, view=self)
+        await interaction.message.edit(embeds=emb, attachments=fls, view=self)
 
       entry_select.callback = _on_entry
       self.add_item(entry_select)
@@ -4766,7 +4766,7 @@ class UnlockedCollectionView(discord.ui.View):
       self.cursor = 0
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+      await interaction.message.edit(embeds=emb, attachments=fls, view=self)
 
     async def _on_next(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -4777,7 +4777,7 @@ class UnlockedCollectionView(discord.ui.View):
       self.cursor = 0
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+      await interaction.message.edit(embeds=emb, attachments=fls, view=self)
 
     async def _on_search(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -4792,7 +4792,7 @@ class UnlockedCollectionView(discord.ui.View):
       self.show_detail = not self.show_detail
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+      await interaction.message.edit(embeds=emb, attachments=fls, view=self)
 
     async def _on_reset(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -4807,7 +4807,7 @@ class UnlockedCollectionView(discord.ui.View):
       self.cursor = 0
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
-      await interaction.message.edit(embed=emb, attachments=fls, view=self)
+      await interaction.message.edit(embeds=emb, attachments=fls, view=self)
 
     prev_btn.callback = _on_prev
     next_btn.callback = _on_next
@@ -4849,7 +4849,7 @@ class UnlockedCollectionView(discord.ui.View):
     buffer.seek(0)
     return discord.File(buffer, filename="astrix_personal_collection.jpg")
 
-  def build_payload(self) -> tuple[discord.Embed, list[discord.File]]:
+  def build_payload(self) -> tuple[list[discord.Embed], list[discord.File]]:
     items = self.get_filtered()
     total_pages = max(1, (len(items) + self.per_page - 1) // self.per_page)
     self.page = max(0, min(self.page, total_pages - 1))
@@ -4872,42 +4872,50 @@ class UnlockedCollectionView(discord.ui.View):
       meta.append(f"Search: **`{self.search_query}`**")
     meta.append(f"Page **`{self.page + 1}/{total_pages}`**")
 
+    selected = chunk[self.cursor] if self.show_detail and chunk else None
     embed = discord.Embed(
         title=f"🔓 {self.target_user.display_name}'s Unlocked Collection",
         description=f"{len(items):,} entries • Page {self.page + 1}/{total_pages}",
         color=discord.Color.from_rgb(*_ui.PRIMARY),
     )
-
+    if selected:
+      embed.description = (
+          f"{len(items):,} entries • Page {self.page + 1}/{total_pages}"
+          f"\n**Selected:** {selected.get('name', 'Unknown')} — detail artwork is shown in the separate panel below."
+      )
     embed.set_footer(text=f"◀   PAGE {self.page + 1}/{total_pages}   ▶")
 
     files: list[discord.File] = []
+    embeds: list[discord.Embed] = [embed]
     grid_file = self._build_grid_file(chunk)
     if grid_file:
       files.append(grid_file)
       embed.set_image(url="attachment://astrix_personal_collection.jpg")
-    if self.show_detail and chunk:
-      cur = chunk[self.cursor]
-      c_name = str(cur.get("name") or "Unknown")
-      frag_cnt = int(self.fragments.get(c_name, 0) or 0)
-      frag_txt = f" • **Shards:** `{frag_cnt}`" if frag_cnt > 0 else ""
-      embed.add_field(
-          name=f"🔎 Detail: {c_name}",
-          value=(
-              f"**Game:** `{cur.get('game', 'HSR')}` • **Rarity:**"
-              f" **{cur.get('rarity', 'Common')}** • **Section:**"
-              f" `{cur.get('section', 'Characters')}`{frag_txt}"
-          ),
-          inline=False,
+    if selected:
+      detail_item = dict(selected)
+      detail_item["fragments"] = int(
+          self.fragments.get(str(selected.get("name") or ""), 0) or 0
       )
-      loc_img, remote_url = self._resolve_entry_image(cur)
-      if loc_img and os.path.isfile(loc_img):
-        safe_f = re.sub(r"[^a-zA-Z0-9._-]", "_", os.path.basename(loc_img))
-        files.append(discord.File(loc_img, filename=safe_f))
-        embed.set_thumbnail(url=f"attachment://{safe_f}")
-      elif remote_url:
-        embed.set_thumbnail(url=remote_url)
+      def _resolve_unlock_detail_art(item: dict) -> str | None:
+        local_path, _ = self._resolve_entry_image(item)
+        return local_path if local_path and os.path.isfile(local_path) else None
+      detail_image = _stitch_renderers.render_index_detail_banner(
+          detail_item, detail_resolver=_resolve_unlock_detail_art, _locale=self.language
+      )
+      buffer = io.BytesIO()
+      detail_image.save(buffer, format="JPEG", quality=92, optimize=True, subsampling=0)
+      detail_file = discord.File(
+          io.BytesIO(buffer.getvalue()), filename="astrix_unlock_detail.jpg"
+      )
+      detail_embed = discord.Embed(
+          title=f"🖼️ Collection Detail — {selected.get('name', 'Unknown')}",
+          color=discord.Color.from_rgb(*_ui.PRIMARY),
+      )
+      detail_embed.set_image(url="attachment://astrix_unlock_detail.jpg")
+      embeds.append(detail_embed)
+      files.append(detail_file)
 
-    return embed, files
+    return embeds, files
 
 
   async def on_timeout(self):
