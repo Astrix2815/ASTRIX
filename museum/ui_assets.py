@@ -94,8 +94,8 @@ _SYSTEM_FONTS = {
 def load_font(size: int, bold: bool = False, mono: bool = False):
     """Load a TrueType font.
 
-    Bundled fonts in ``assets/fonts`` come first: slim Docker images ship no
-    system fonts at all, which used to leave Pillow on its tiny bitmap font.
+    Prefer system Noto CJK fonts for proportional text so every screen can
+    render CJK glyphs. Bundled DejaVu fonts remain a portable fallback.
     """
     key = (bool(bold), bool(mono))
     # For proportional UI text, try the system's full-Unicode Noto CJK font
