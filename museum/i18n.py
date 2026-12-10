@@ -16035,3 +16035,35 @@ PHRASES["zh-CN"].update({
     "Language Settings": "语言设置",
     "Select Language": "选择语言"
 })
+
+# Additional Simplified Chinese player, profile, economy and system UI terms.
+PHRASES["zh-CN"].update({
+    "Curio Archive": "奇物档案",
+    "Items Collected": "已收集物品",
+    "Unlock Title": "解锁称号",
+    "Total Logins": "累计登录次数",
+    "Active Expedition": "进行中的远征",
+    "No Active Expedition": "当前没有进行中的远征",
+    "Check-In Successful": "签到成功",
+    "Consumable Item": "消耗品",
+    "Quest Board": "任务公告板",
+    "Quest Updated": "任务已更新",
+    "New Quest Available": "有新任务可接取",
+    "View Achievements": "查看成就",
+    "Requirement Met": "已满足条件",
+    "You Do Not Own This": "你尚未拥有此物品",
+    "This Belongs to Another Player": "此内容属于其他玩家",
+    "Only You Can Use This": "仅你可以使用此功能",
+    "Please Run the Command Again": "请重新运行指令",
+    "Show Artwork": "显示插画",
+    "Hide Artwork": "隐藏插画",
+    "Show Description": "显示描述",
+    "Hide Description": "隐藏描述",
+    "Shuffle": "打乱顺序",
+    "Data Synced": "数据已同步",
+    "Syncing Data": "正在同步数据",
+    "Please Wait Before Trying Again": "请稍候再试",
+    "Nothing to Claim": "没有可领取的奖励",
+    "Nothing to Equip": "没有可装备的物品",
+    "Nothing to Upgrade": "没有可升级的项目"
+})
