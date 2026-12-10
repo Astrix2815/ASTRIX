@@ -1199,6 +1199,106 @@ _CURATED_BUILD_NOTE_PHRASES = {
 for _locale, _entries in _CURATED_BUILD_NOTE_PHRASES.items():
     PHRASES.setdefault(_locale, {}).update(_entries)
 
+_BUILD_ROLE_AND_TIER_LABELS = {
+    "vi": {
+        "EQUIPMENT AFFINITY": "TƯƠNG THÍCH TRANG BỊ",
+        "Curated Signature": "Vũ khí đặc trưng đã biên soạn",
+        "ASTRIX Primary Fit": "Lựa chọn phù hợp chính ASTRIX",
+        "Strong Alternative": "Lựa chọn thay thế mạnh",
+        "Compatible": "Tương thích",
+        "Main DPS": "DPS chính",
+        "Sub DPS": "DPS phụ",
+        "Support": "Hỗ trợ",
+        "Sustain": "Duy trì",
+        "Healer": "Hồi phục",
+        "Shielder": "Tạo khiên",
+        "Buffer": "Cường hóa",
+        "Debuffer": "Suy yếu",
+        "Enabler": "Kích hoạt",
+        "Breaker": "Phá vỡ",
+        "Anomaly DPS": "DPS Dị thường",
+        "Flexible": "Linh hoạt"
+    },
+    "ja": {
+        "EQUIPMENT AFFINITY": "装備適性",
+        "Curated Signature": "編集済みシグネチャー",
+        "ASTRIX Primary Fit": "ASTRIX最適候補",
+        "Strong Alternative": "有力な代替候補",
+        "Compatible": "互換性あり",
+        "Main DPS": "メインアタッカー",
+        "Sub DPS": "サブアタッカー",
+        "Support": "サポート",
+        "Sustain": "耐久",
+        "Healer": "ヒーラー",
+        "Shielder": "シールド役",
+        "Buffer": "バッファー",
+        "Debuffer": "デバッファー",
+        "Enabler": "起動役",
+        "Breaker": "ブレイク役",
+        "Anomaly DPS": "異常アタッカー",
+        "Flexible": "汎用"
+    },
+    "zh-CN": {
+        "EQUIPMENT AFFINITY": "装备契合度",
+        "Curated Signature": "已整理专属武器",
+        "ASTRIX Primary Fit": "ASTRIX 首选适配",
+        "Strong Alternative": "强力替代选项",
+        "Compatible": "兼容",
+        "Main DPS": "主输出",
+        "Sub DPS": "副输出",
+        "Support": "支援",
+        "Sustain": "续航",
+        "Healer": "治疗",
+        "Shielder": "护盾",
+        "Buffer": "增益",
+        "Debuffer": "减益",
+        "Enabler": "辅助触发",
+        "Breaker": "破韧",
+        "Anomaly DPS": "异常输出",
+        "Flexible": "灵活"
+    },
+    "hi": {
+        "EQUIPMENT AFFINITY": "उपकरण सामंजस्य",
+        "Curated Signature": "चयनित सिग्नेचर",
+        "ASTRIX Primary Fit": "ASTRIX प्राथमिक अनुकूल विकल्प",
+        "Strong Alternative": "मज़बूत वैकल्पिक विकल्प",
+        "Compatible": "संगत",
+        "Main DPS": "मुख्य DPS",
+        "Sub DPS": "सहायक DPS",
+        "Support": "सपोर्ट",
+        "Sustain": "टिकाऊपन",
+        "Healer": "हीलर",
+        "Shielder": "शील्डर",
+        "Buffer": "बफ़र",
+        "Debuffer": "डिबफ़र",
+        "Enabler": "सक्रियकर्ता",
+        "Breaker": "ब्रेक भूमिका",
+        "Anomaly DPS": "Anomaly DPS",
+        "Flexible": "लचीला"
+    },
+    "ko": {
+        "EQUIPMENT AFFINITY": "장비 적합도",
+        "Curated Signature": "선별된 시그니처",
+        "ASTRIX Primary Fit": "ASTRIX 기본 적합 무기",
+        "Strong Alternative": "강력한 대안",
+        "Compatible": "호환 가능",
+        "Main DPS": "메인 딜러",
+        "Sub DPS": "서브 딜러",
+        "Support": "지원",
+        "Sustain": "유지력",
+        "Healer": "회복 담당",
+        "Shielder": "보호막 담당",
+        "Buffer": "강화 담당",
+        "Debuffer": "약화 담당",
+        "Enabler": "발동 지원",
+        "Breaker": "그로기 담당",
+        "Anomaly DPS": "이상 딜러",
+        "Flexible": "유연"
+    }
+}
+for _locale, _entries in _BUILD_ROLE_AND_TIER_LABELS.items():
+    PHRASES.setdefault(_locale, {}).update(_entries)
+
 for _locale, _entries in BUILD_PHRASES.items():
     PHRASES.setdefault(_locale, {}).update(_entries)
 
