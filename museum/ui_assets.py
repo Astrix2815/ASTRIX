@@ -10,6 +10,7 @@ from __future__ import annotations
 import functools
 import os
 import random
+import unicodedata
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from museum import stitch_ui as _stitch_ui
@@ -20,7 +21,7 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSET_DIR = os.path.join(_ROOT, "assets", "ui")
 FONT_DIR = os.path.join(_ROOT, "assets", "fonts")
 _SIZE = (1200, 440)
-_ASSET_VERSION = "v8-stitch"
+_ASSET_VERSION = "v9-unicode-names"
 
 # One source of truth for every Pillow-rendered Discord panel.
 SURFACE = _stitch_ui.SURFACE
@@ -101,12 +102,8 @@ def load_font(size: int, bold: bool = False, mono: bool = False):
     # For proportional UI text, try the system's full-Unicode Noto CJK font
     # before bundled DejaVu. DejaVu remains a fallback on developer machines
     # without Noto installed. Monospace labels remain DejaVu for visual rhythm.
-    system_candidates = list(_SYSTEM_FONTS[key])
-    candidates = (
-        system_candidates + [os.path.join(FONT_DIR, _FONT_FILES[key])]
-        if not mono
-        else [os.path.join(FONT_DIR, _FONT_FILES[key]), *system_candidates]
-    )
+    bundled = os.path.join(FONT_DIR, _FONT_FILES[key])
+    candidates = [bundled, *_SYSTEM_FONTS[key]]
     for path in candidates:
         if os.path.isfile(path):
             try:
@@ -120,7 +117,7 @@ def load_font(size: int, bold: bool = False, mono: bool = False):
 
 
 def _display_font_for_text(value: str, size: int, bold: bool = False, mono: bool = False):
-    text = str(value or "")
+    text = unicodedata.normalize("NFKC", str(value or ""))
     if any(0x0900 <= ord(char) <= 0x097F for char in text):
         candidates = (
             "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf" if bold else
@@ -128,7 +125,7 @@ def _display_font_for_text(value: str, size: int, bold: bool = False, mono: bool
             "/usr/share/fonts/opentype/noto/NotoSansDevanagari-Bold.ttf" if bold else
             "/usr/share/fonts/opentype/noto/NotoSansDevanagari-Regular.ttf",
         )
-    elif any(ord(char) > 127 for char in text):
+    elif any(0x2E80 <= ord(char) <= 0x9FFF or 0xF900 <= ord(char) <= 0xFAFF or 0x20000 <= ord(char) <= 0x3134F for char in text):
         candidates = (
             "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc" if bold else
             "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
