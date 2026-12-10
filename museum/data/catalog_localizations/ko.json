@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source_language": "en",
   "target_language": "ko",
-  "description_count": 160,
+  "description_count": 180,
   "translations": {
     "A wandering swordswoman who cuts through the silence between worlds, carrying memories that refuse to fade.": "세계 사이의 침묵을 가르며, 결코 사라지지 않을 기억을 품고 떠도는 검객.",
     "An elegant Chrysos Heir whose golden threads bind duty, beauty, and the fate of Amphoreus.": "황금빛 실로 사명과 아름다움, 암포레우스의 운명을 엮어 내는 우아한 황금의 후예.",
@@ -163,6 +163,26 @@
     "The Wanderer is a former Fatui Harbinger who abandoned his old identities and now seeks meaning beyond his written fate.": "방랑자는 과거의 정체성을 버린 전직 우인단 집행관으로, 정해진 운명 너머에서 새로운 의미를 찾고 있다.",
     "Wriothesley is administrator of the Fortress of Meropide, a pragmatic leader who maintains order beneath Fontaine.": "라이오슬리는 실용적인 방식으로 폰타인 지하의 질서를 유지하는 메로피드 요새의 관리관이다.",
     "Xiangling is the adventurous chef of Wanmin Restaurant, always experimenting with ingredients and unusual culinary ideas.": "향릉은 늘 새로운 식재료와 독특한 요리법을 실험하는 만민당의 모험심 넘치는 요리사다.",
-    "Xianyun, also known as Cloud Retainer, is an adeptus whose inventive genius and affection for her disciples shape her life.": "류운차풍진군으로도 알려진 선운은 발명에 대한 천재성과 제자들을 향한 애정으로 삶을 꾸려 가는 선인이다."
+    "Xianyun, also known as Cloud Retainer, is an adeptus whose inventive genius and affection for her disciples shape her life.": "류운차풍진군으로도 알려진 선운은 발명에 대한 천재성과 제자들을 향한 애정으로 삶을 꾸려 가는 선인이다.",
+    "Xilonen is a master Natlan engraver whose technical skill and cool confidence make her an indispensable artisan.": "실로닌은 뛰어난 기술과 침착한 자신감으로 없어서는 안 될 장인이 된 나타의 명망 높은 각공이다.",
+    "Xingqiu is the second son of the Feiyun Commerce Guild, a devoted reader and martial artist guided by chivalric ideals.": "행추는 협객의 도의를 따르는 독서광이자 무술가로, 비운 상회의 둘째 도련님이다.",
+    "Xinyan is a rock musician from Liyue who challenges convention with loud performances and belief in her art.": "신염은 열정적인 공연과 예술에 대한 신념으로 관습에 도전하는 리월 출신의 록 음악가다.",
+    "Yae Miko is the Guuji of the Grand Narukami Shrine, a cunning kitsune whose wit and influence extend across Inazuma.": "야에 미코는 재치와 영향력을 이나즈마 전역에 펼치는 영리한 여우족으로, 나루카미 다이샤의 궁사다.",
+    "Yanfei is a legal adviser in Liyue, a half-illuminated beast whose expertise resolves disputes through clear contracts.": "연비는 명확한 계약과 해박한 법률 지식으로 분쟁을 해결하는 리월의 법률 고문이자 반선수다.",
+    "Yaoyao is an attentive young disciple of the adepti, known for kindness and an instinct to care for everyone around her.": "요요는 상냥하고 주변 사람들을 살뜰히 보살피는 것으로 알려진 선인의 어린 제자다.",
+    "Yelan is a mysterious intelligence operative who works beyond Liyue's government, gathering secrets with precision.": "야란은 리월의 공식 기관 바깥에서 활동하며 치밀하게 비밀을 수집하는 수수께끼의 정보 요원이다.",
+    "Yoimiya is the Queen of the Summer Festival in Inazuma, a fireworks maker whose warmth brings people together.": "요이미야는 사람들을 하나로 모으는 따뜻한 성품을 지닌 불꽃 장인으로, 이나즈마 여름 축제의 여왕이다.",
+    "Yumemizuki Mizuki is a clinical psychologist and inn owner, combining professional insight with gentle hospitality.": "유메미즈키 미즈키는 전문적인 통찰과 다정한 환대를 겸비한 임상심리사이자 여관 주인이다.",
+    "Yun Jin is the celebrated director and star performer of the Yun-Han Opera Troupe, preserving Liyue's theatrical traditions.": "운근은 리월의 전통 연극을 이어 가는 운한사회의 저명한 단장이자 간판 배우다.",
+    "Zibai is a figure tied to Liyue's ancient lunar history, connecting current events with forgotten legends.": "자백은 리월의 고대 달의 역사와 관련된 인물로, 현재의 사건을 잊힌 전설과 이어 준다.",
+    "Flins is a mysterious figure from Nod-Krai whose duties and history are tied to the region's conflict with the Wild Hunt.": "플린스는 노드크라이 출신의 수수께끼 같은 인물로, 그의 임무와 과거는 지역을 위협하는 와일드 헌트와 얽혀 있다.",
+    "Aalto is a witty Information Broker and Black Shores member, trading in secrets while keeping his own motives hidden.": "알토는 자신의 목적은 감춘 채 비밀을 거래하는 재치 넘치는 정보상이며 검은 해안의 일원이다.",
+    "Baizhi is a Huaxu Academy researcher whose calm intellect and bond with her Remnant Creature You'tan guide her work.": "백지는 차분한 지성과 잔상 생물 유탄과의 유대를 바탕으로 연구하는 화서학원 연구원이다.",
+    "Calcharo is the ruthless leader of the Ghost Hounds, a mercenary organization that accepts dangerous contracts.": "칼차로는 위험한 의뢰를 맡는 용병 조직 고스트 하운즈의 냉혹한 수장이다.",
+    "Carlotta is the refined eldest daughter of the Montelli family, balancing artistic taste with formidable resolve.": "카를로타는 예술적 안목과 강인한 결의를 겸비한 몬텔리 가문의 우아한 장녀다.",
+    "Ciaccona is a wandering musician whose melodies connect her to the people and mysteries of Rinascita.": "치아코나는 선율을 통해 리나시타의 사람들과 수수께끼에 이어지는 방랑 음악가다.",
+    "Galbrena is a formidable Resonator whose story is intertwined with the dangers and secrets surrounding the Black Shores.": "갈브레나는 검은 해안을 둘러싼 위험과 비밀에 자신의 이야기가 얽혀 있는 강력한 공명자다.",
+    "Jianxin is a Taoist martial artist raised in the wilderness, pursuing spiritual understanding through disciplined practice.": "건흔은 황야에서 자란 도가 무술가로, 엄격한 수련을 통해 정신적 깨달음을 추구한다.",
+    "Lingyang is a young liondance performer from Jinzhou whose sincerity and enthusiasm help him connect with others.": "능양은 진주 출신의 젊은 사자춤 공연자로, 진솔함과 열정으로 사람들과 교감한다."
   }
 }
