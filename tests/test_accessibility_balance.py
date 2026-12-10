@@ -75,6 +75,9 @@ class AccessiblePagerTests(unittest.TestCase):
             with self.subTest(locale=locale):
                 self.assertNotEqual(ui_text(locale, "First page"), "First page")
                 self.assertNotEqual(ui_text(locale, "Last page"), "Last page")
+                self.assertNotEqual(ui_text(locale, "Game:"), "Game:")
+                self.assertNotEqual(ui_text(locale, "Status:"), "Status:")
+                self.assertNotEqual(ui_text(locale, "Entry 4"), "Entry 4")
                 self.assertNotEqual(ui_text(locale, "Page 2 of 5"), "Page 2 of 5")
                 self.assertNotEqual(
                     ui_text(locale, "Showing 9-16/40"),
