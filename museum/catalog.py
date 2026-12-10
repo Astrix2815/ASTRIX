@@ -1210,7 +1210,7 @@ CHARACTER_DESCRIPTION_ALIASES = {
     "danhengpermansorterrae": "danhengpt",
     "silverwolflv999": "sw999",
     "silverwolflevel999": "sw999",
-    "robin summeretto": "robinsummer",
+    "robinsummeretto": "robinsummer",
     "aventurinewaveflair": "waveflair",
     "mortenaxblade": "mblade",
     "hoshimimiyabi": "miyabi",
