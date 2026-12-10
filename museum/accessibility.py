@@ -30,9 +30,39 @@ class AccessibleTextPager(discord.ui.View):
         self.show_details = True
         self._sync_buttons()
 
+    def _display_entry(self, raw_line: str) -> str:
+        line = ui_text(getattr(self, "language", "en"), str(raw_line))
+        if not self.show_details:
+            line = line.split(" — ", 1)[0]
+        return line
+
+    def _page_chunks(self) -> list[list[str]]:
+        # Discord message content has a 2,000-character ceiling. Reserve room
+        # for the heading, description, page status and control instructions.
+        header_size = min(256, len(self.title_text)) + min(700, len(self.description_text)) + 180
+        budget = max(350, 1850 - header_size)
+        chunks: list[list[str]] = []
+        current: list[str] = []
+        current_size = 0
+        for raw_line in self.entries:
+            line = self._display_entry(raw_line)
+            if len(line) > 1500:
+                line = line[:1497].rstrip() + "..."
+            extra = len(line) + (1 if current else 0)
+            if current and (len(current) >= self.per_page or current_size + extra > budget):
+                chunks.append(current)
+                current = []
+                current_size = 0
+                extra = len(line)
+            current.append(line)
+            current_size += extra
+        if current:
+            chunks.append(current)
+        return chunks or [[]]
+
     @property
     def total_pages(self) -> int:
-        return max(1, (len(self.entries) + self.per_page - 1) // self.per_page)
+        return len(self._page_chunks())
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if str(interaction.user.id) != self.requester_id:
@@ -44,14 +74,18 @@ class AccessibleTextPager(discord.ui.View):
         return True
 
     def _sync_buttons(self) -> None:
+        self.first_page.disabled = self.page <= 0
         self.previous_page.disabled = self.page <= 0
         self.next_page.disabled = self.page >= self.total_pages - 1
+        self.last_page.disabled = self.page >= self.total_pages - 1
         self.toggle_details.label = "Compact view" if self.show_details else "Show details"
         localize_view(self, getattr(self, "language", "en"))
 
     def build_embed(self) -> discord.Embed:
-        start = self.page * self.per_page
-        chunk = self.entries[start:start + self.per_page]
+        chunks = self._page_chunks()
+        self.page = max(0, min(self.page, len(chunks) - 1))
+        chunk = chunks[self.page]
+        start = sum(len(part) for part in chunks[:self.page])
         description = self.description_text
         if not self.show_details and len(description) > 220:
             description = description[:217].rstrip() + "..."
@@ -67,9 +101,6 @@ class AccessibleTextPager(discord.ui.View):
             current: list[str] = []
             current_len = 0
             for raw_line in chunk:
-                raw_line = ui_text(getattr(self, "language", "en"), raw_line)
-                if not self.show_details:
-                    raw_line = raw_line.split(" — ", 1)[0]
                 line = raw_line if len(raw_line) <= 600 else raw_line[:597] + "..."
                 extra = len(line) + (1 if current else 0)
                 if current and current_len + extra > 900:
@@ -97,23 +128,61 @@ class AccessibleTextPager(discord.ui.View):
         )
         return localize_embed(embed, getattr(self, "language", "en"))
 
+    def build_content(self) -> str:
+        """Return a plain-message version that screen readers can read linearly."""
+        chunks = self._page_chunks()
+        self.page = max(0, min(self.page, len(chunks) - 1))
+        chunk = chunks[self.page]
+        shown_start = sum(len(part) for part in chunks[:self.page]) + 1 if self.entries else 0
+        shown_end = shown_start + len(chunk) - 1 if self.entries else 0
+        locale = getattr(self, "language", "en")
+        parts = [self.title_text]
+        if self.description_text:
+            parts.append(self.description_text)
+        parts.append(
+            ui_text(locale, f"Page {self.page + 1} of {self.total_pages}. "
+                            f"Showing {shown_start}-{shown_end} of {len(self.entries)}.")
+        )
+        if chunk:
+            parts.extend(f"Entry {shown_start + index}: {line}" for index, line in enumerate(chunk))
+        else:
+            parts.append(ui_text(locale, self.empty_message))
+        parts.append(
+            ui_text(locale, "Controls: First page, Previous page, Next page, Last page, "
+                            "and Compact view or Show details.")
+        )
+        content = "\\n\\n".join(parts)
+        return content[:1997].rstrip() + "..." if len(content) > 2000 else content
+
+    @discord.ui.button(label="First page", style=discord.ButtonStyle.secondary, row=0)
+    async def first_page(self, interaction: discord.Interaction, button: discord.ui.Button):
+        self.page = 0
+        self._sync_buttons()
+        await interaction.response.edit_message(content=self.build_content(), embed=None, view=self)
+
     @discord.ui.button(label="Previous page", style=discord.ButtonStyle.secondary, row=0)
     async def previous_page(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.page = max(0, self.page - 1)
         self._sync_buttons()
-        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+        await interaction.response.edit_message(content=self.build_content(), embed=None, view=self)
 
     @discord.ui.button(label="Next page", style=discord.ButtonStyle.secondary, row=0)
     async def next_page(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.page = min(self.total_pages - 1, self.page + 1)
         self._sync_buttons()
-        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+        await interaction.response.edit_message(content=self.build_content(), embed=None, view=self)
+
+    @discord.ui.button(label="Last page", style=discord.ButtonStyle.secondary, row=0)
+    async def last_page(self, interaction: discord.Interaction, button: discord.ui.Button):
+        self.page = self.total_pages - 1
+        self._sync_buttons()
+        await interaction.response.edit_message(content=self.build_content(), embed=None, view=self)
 
     @discord.ui.button(label="Compact view", style=discord.ButtonStyle.primary, row=1)
     async def toggle_details(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.show_details = not self.show_details
         self._sync_buttons()
-        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+        await interaction.response.edit_message(content=self.build_content(), embed=None, view=self)
 
 
 def build_accessible_overview_embed(
@@ -189,6 +258,29 @@ def build_accessible_overview_embed(
     return embed
 
 
+def build_accessible_overview_content(
+    *, display_name: str, player: dict, total_entries: int,
+    shard_key: str = "astral_shards", shard_name: str = "Astral Shards",
+    daily_quests: list[dict] | None = None, compact: bool = False,
+    language: str | None = None,
+) -> str:
+    """Build a linear, plain-text overview for assistive technology."""
+    embed = build_accessible_overview_embed(
+        display_name=display_name, player=player, total_entries=total_entries,
+        shard_key=shard_key, shard_name=shard_name,
+        daily_quests=daily_quests, compact=compact,
+    )
+    parts = [embed.title or "", embed.description or ""]
+    for field in embed.fields:
+        parts.append(f"{field.name}.\\n{field.value}")
+    if embed.footer and embed.footer.text:
+        parts.append(embed.footer.text)
+    content = "\\n\\n".join(part for part in parts if part)
+    locale = normalize_language(language or player.get("language", "en"))
+    content = ui_text(locale, content)
+    return content[:1997].rstrip() + "..." if len(content) > 2000 else content
+
+
 class AccessibleOverviewView(discord.ui.View):
     """Overview with in-place compact/detail and accessibility mode controls."""
 
@@ -208,6 +300,16 @@ class AccessibleOverviewView(discord.ui.View):
         self.toggle_mode.label = "Turn accessibility OFF" if self.player.get("accessible_mode") else "Turn accessibility ON"
         self.open_visual_hub.disabled = bool(self.player.get("accessible_mode"))
         localize_view(self, self.language)
+
+    def build_content(self):
+        return build_accessible_overview_content(
+            display_name=self.display_name, player=self.player,
+            total_entries=self.total_entries,
+            shard_key=self.cog._shard_key(),
+            shard_name=SHARD_CURRENCY.get("name", "Astral Shards"),
+            daily_quests=DAILY_QUESTS, compact=self.compact,
+            language=self.language,
+        )
 
     def build_embed(self):
         embed = build_accessible_overview_embed(
@@ -229,7 +331,7 @@ class AccessibleOverviewView(discord.ui.View):
     async def toggle_details(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.compact = not self.compact
         self._sync_buttons()
-        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+        await interaction.response.edit_message(content=self.build_content(), embed=None, view=self)
 
     @discord.ui.button(label="Open Visual Hub", style=discord.ButtonStyle.success, row=1)
     async def open_visual_hub(self, interaction: discord.Interaction, button: discord.ui.Button):
@@ -257,4 +359,4 @@ class AccessibleOverviewView(discord.ui.View):
             await self.cog._save_data(data)
             self.player = player
         self._sync_buttons()
-        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+        await interaction.response.edit_message(content=self.build_content(), embed=None, view=self)
