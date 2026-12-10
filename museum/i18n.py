@@ -32874,3 +32874,30 @@ _PROFILE_BANNER_EXACT = {
 }
 for _locale, _entries in _PROFILE_BANNER_EXACT.items():
     PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Accessible pager footer templates.
+_ACCESSIBLE_PAGER_COPY = {
+    "vi": {
+        "Page {page} of {pages}": "Trang {page}/{pages}",
+        "Showing {start}-{end}/{total}": "Đang hiển thị {start}-{end}/{total}"
+    },
+    "ja": {
+        "Page {page} of {pages}": "ページ {page}/{pages}",
+        "Showing {start}-{end}/{total}": "{start}-{end}/{total} 件を表示"
+    },
+    "zh-CN": {
+        "Page {page} of {pages}": "第 {page}/{pages} 页",
+        "Showing {start}-{end}/{total}": "显示 {start}-{end}/{total}"
+    },
+    "hi": {
+        "Page {page} of {pages}": "पृष्ठ {page}/{pages}",
+        "Showing {start}-{end}/{total}": "{start}-{end}/{total} दिखाए जा रहे हैं"
+    },
+    "ko": {
+        "Page {page} of {pages}": "페이지 {page}/{pages}",
+        "Showing {start}-{end}/{total}": "{start}-{end}/{total}개 표시 중"
+    }
+}
+for _locale, _entries in _ACCESSIBLE_PAGER_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_entries)
