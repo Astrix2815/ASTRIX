@@ -5,7 +5,7 @@ import unittest
 from PIL import Image
 
 from museum.abilities import compute_team_loadout_buffs, get_character_ability
-from museum.views import TeamView, _normalize_team_slots, _team_banner_cache_signature
+from museum.views import TeamView, _normalize_team_slots, _team_banner_cache_signature, _render_clean_team_banner
 
 
 class TeamViewLogicTests(unittest.TestCase):
@@ -43,6 +43,12 @@ class TeamViewLogicTests(unittest.TestCase):
         def _compute_synergy(self, player):
           return 1.0
 
+        def _load_saves(self):
+          return {}
+
+        def _get_player(self, user_id, data):
+          return {"language": "vi"}
+
       player = {
           "team": ["Silver Wolf Lv.999"],
           "completed": ["Silver Wolf Lv.999"],
@@ -55,6 +61,11 @@ class TeamViewLogicTests(unittest.TestCase):
       self.assertEqual(files[0].filename, "team_banner.png")
       self.assertEqual(embed.image.url, "attachment://team_banner.png")
       self.assertGreater(len(files[0].fp.getvalue()), 1000)
+
+  def test_clean_team_banner_accepts_locale_without_view_instance(self):
+    raw = _render_clean_team_banner([{"empty": True}], language="vi")
+    self.assertIsInstance(raw, bytes)
+    self.assertGreater(len(raw), 1000)
 
   def test_empty_slots_do_not_shift_later_characters(self):
     self.assertEqual(
