@@ -1428,8 +1428,13 @@ class HelpMenuView(discord.ui.LayoutView):
       title = category[1] if category else "Museum Commands"
       self._header(f"🏛️ {title}", "Choose an action on the right. Commands requiring arguments show their usage instead of running with missing information.")
       for label, description, command_name, runnable in self.MUSEUM_COMMANDS[self.mode]:
+        usage_text = description.split("Usage: ", 1)[1] if "Usage: " in description else label
+        if command_name == "weapon":
+          usage_text = "a weapon <character>"
+        elif command_name == "recommend":
+          usage_text = "a recommend <character>"
         callback = ((lambda i, name=command_name: self._run_command(i, name)) if runnable
-                    else (lambda i, usage=label: self._show_usage(i, usage)))
+                    else (lambda i, usage=usage_text: self._show_usage(i, usage)))
         self._section(label, description, "Run" if runnable else "Usage", callback,
             "▶️" if runnable else "ℹ️",
             discord.ButtonStyle.success if runnable else discord.ButtonStyle.secondary)
