@@ -2765,7 +2765,7 @@ class GeodeSectionView(discord.ui.LayoutView):
       return
     self.selected_stone = interaction.data["values"][0]
     self._render()
-    await interaction.response.edit_message(view=self)
+    await interaction.response.edit_message(view=self, attachments=self.banner_files)
 
   async def _buy(self, interaction: discord.Interaction, stone_key: str):
     if not await self._check_owner(interaction):
@@ -2911,7 +2911,7 @@ class _TeamSlotSectionModal(discord.ui.Modal):
       return await interaction.response.send_message(f"❌ {error}", ephemeral=True)
     parent.player = player
     parent._render()
-    await interaction.response.edit_message(view=parent)
+    await interaction.response.edit_message(view=parent, attachments=parent.banner_files)
 
 
 class SectionedTeamView(discord.ui.LayoutView):
@@ -3044,7 +3044,7 @@ class SectionedTeamView(discord.ui.LayoutView):
       await self.cog._save_data(data)
     self.player = player
     self._render()
-    await interaction.response.edit_message(view=self)
+    await interaction.response.edit_message(view=self, attachments=self.banner_files)
 
   async def _clear_team(self, interaction):
     if not await self._check_owner(interaction):
@@ -3057,7 +3057,7 @@ class SectionedTeamView(discord.ui.LayoutView):
       await self.cog._save_data(data)
     self.player = player
     self._render()
-    await interaction.response.edit_message(view=self)
+    await interaction.response.edit_message(view=self, attachments=self.banner_files)
 
   async def _refresh_panel(self, interaction):
     if not await self._check_owner(interaction):
@@ -3065,7 +3065,7 @@ class SectionedTeamView(discord.ui.LayoutView):
     data = await asyncio.to_thread(self.cog._load_saves)
     self.player = self.cog._get_player(self.uid, data)
     self._render()
-    await interaction.response.edit_message(view=self)
+    await interaction.response.edit_message(view=self, attachments=self.banner_files)
 
   async def on_timeout(self):
     for item in self.walk_children():
@@ -3100,7 +3100,7 @@ class _SectionedCatalogSearchModal(discord.ui.Modal):
     parent.logic.show_detail = False
     parent._clear_logic_cache()
     parent._render()
-    await interaction.response.edit_message(view=parent)
+    await interaction.response.edit_message(view=parent, attachments=parent.banner_files)
 
 
 class _SectionedCatalogView(discord.ui.LayoutView):
@@ -3113,9 +3113,9 @@ class _SectionedCatalogView(discord.ui.LayoutView):
     self.uid = str(getattr(logic, "uid", getattr(logic, "requester_id", "")))
     self.language = _view_locale(logic)
     self.message = None
-    # Match the original Stitch artwork grids: six Unlock cards and eight
-    # Index cards. Native right-aligned controls remain below the artwork.
-    self.logic.per_page = 6 if kind == "unlock" else 8
+    # Keep both catalogs at six entries so nested V2 sections, separators,
+    # filters and navigation stay below Discord's 40-component limit.
+    self.logic.per_page = 6  # Keep the full V2 component tree safely below Discord's 40-child limit.
     self.banner_files: list[discord.File] = []
     self._render()
 
