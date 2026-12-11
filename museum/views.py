@@ -2948,6 +2948,7 @@ class SectionedTeamView(discord.ui.LayoutView):
     # Phone Mode starts with the useful team summary and keeps per-character
     # descriptions behind one explicit control. Artwork and edit actions remain.
     self.show_details = not self.phone_mode
+    self.slot_page = 0
     self.message = None
     self.logic = TeamView(cog, user_id, player, display_name)
     self.banner_files: list[discord.File] = []
@@ -3000,23 +3001,11 @@ class SectionedTeamView(discord.ui.LayoutView):
         f"**Slots:** {sum(bool(x) for x in team)}/4\n"
         f"{bonus_summary}"
     ))
-    if self.phone_mode:
-      details_button = discord.ui.Button(
-          label="Hide Details" if self.show_details else "Show Details",
-          emoji="📖",
-          style=discord.ButtonStyle.secondary,
-      )
-      details_button.callback = self._toggle_details
-      self.add_item(discord.ui.Section(
-          discord.ui.TextDisplay(
-              f"**{ui_text(self.language, 'Character details')}**\n"
-              f"{ui_text(self.language, 'Show or hide individual ability descriptions.')}"
-          ),
-          accessory=details_button,
-      ))
     self.add_item(discord.ui.Separator())
     pool = getattr(self.cog, "artifact_pool", {}) or {}
-    for idx in range(4):
+    slot_start = self.slot_page * 2 if self.phone_mode else 0
+    slot_end = min(slot_start + 2, 4) if self.phone_mode else 4
+    for idx in range(slot_start, slot_end):
       member = team[idx] if idx < len(team) else ""
       armament = self._equipped(member)
       ability = get_character_ability(member) if member else {}
@@ -3046,33 +3035,71 @@ class SectionedTeamView(discord.ui.LayoutView):
     owned_auto = "auto_equip_best" in (self.player.get("owned_items") or [])
     auto_enabled = bool((self.player.get("item_toggles") or {}).get("auto_equip_best"))
     auto_button = discord.ui.Button(
-        label=("Turn Off" if auto_enabled else "Turn On") if owned_auto else "Locked",
+        label=("Auto ON" if auto_enabled else "Auto OFF") if owned_auto else "Locked",
         emoji="⚔️",
         style=discord.ButtonStyle.success if owned_auto and auto_enabled else discord.ButtonStyle.secondary,
         disabled=not owned_auto,
     )
     auto_button.callback = self._toggle_auto_equip
-    self.add_item(discord.ui.Section(
-        discord.ui.TextDisplay(
-            "**Auto Equip Best**\n"
-            + ("Automatically equip the highest-scoring owned compatible Armament when you run a Team command."
-               if owned_auto else "Requires the Auto-Equip Best pass.")
-        ),
-        accessory=auto_button,
-    ))
-    clear = discord.ui.Button(label="Clear Team", emoji="🗑️", style=discord.ButtonStyle.danger)
+    clear = discord.ui.Button(label="Clear" if self.phone_mode else "Clear Team", emoji="🗑️", style=discord.ButtonStyle.danger)
     clear.callback = self._clear_team
     refresh = discord.ui.Button(label="Refresh", emoji="🔄", style=discord.ButtonStyle.secondary)
     refresh.callback = self._refresh_panel
-    self.add_item(discord.ui.Section(
-        discord.ui.TextDisplay(ui_text(self.language, "**Clear Team**\nRemove all assigned characters and equipped armaments.")),
-        accessory=clear,
-    ))
-    self.add_item(discord.ui.Section(
-        discord.ui.TextDisplay(ui_text(self.language, "**Refresh Team**\nReload your saved team and current bonuses.")),
-        accessory=refresh,
-    ))
+    if self.phone_mode:
+      details_button = discord.ui.Button(
+          label="Hide Details" if self.show_details else "Show Details",
+          emoji="📖",
+          style=discord.ButtonStyle.secondary,
+      )
+      details_button.callback = self._toggle_details
+      previous = discord.ui.Button(
+          label=None, emoji="◀️", style=discord.ButtonStyle.secondary,
+          disabled=self.slot_page <= 0,
+      )
+      previous.callback = self._previous_slots
+      page_label = discord.ui.Button(
+          label=f"{self.slot_page + 1}/2", style=discord.ButtonStyle.secondary,
+          disabled=True,
+      )
+      next_button = discord.ui.Button(
+          label=None, emoji="▶️", style=discord.ButtonStyle.secondary,
+          disabled=self.slot_page >= 1,
+      )
+      next_button.callback = self._next_slots
+      self.add_item(discord.ui.ActionRow(details_button, previous, page_label, next_button))
+      self.add_item(discord.ui.ActionRow(auto_button, clear, refresh))
+    else:
+      self.add_item(discord.ui.Section(
+          discord.ui.TextDisplay(
+              "**Auto Equip Best**\n"
+              + ("Automatically equip the highest-scoring owned compatible Armament when you run a Team command."
+                 if owned_auto else "Requires the Auto-Equip Best pass.")
+          ),
+          accessory=auto_button,
+      ))
+      self.add_item(discord.ui.Section(
+          discord.ui.TextDisplay(ui_text(self.language, "**Clear Team**\nRemove all assigned characters and equipped armaments.")),
+          accessory=clear,
+      ))
+      self.add_item(discord.ui.Section(
+          discord.ui.TextDisplay(ui_text(self.language, "**Refresh Team**\nReload your saved team and current bonuses.")),
+          accessory=refresh,
+      ))
     localize_view(self, self.language)
+
+  async def _previous_slots(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    self.slot_page = max(0, self.slot_page - 1)
+    self._render()
+    await interaction.response.edit_message(view=self, attachments=self.banner_files)
+
+  async def _next_slots(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    self.slot_page = min(1, self.slot_page + 1)
+    self._render()
+    await interaction.response.edit_message(view=self, attachments=self.banner_files)
 
   async def _toggle_details(self, interaction):
     if not await self._check_owner(interaction):
