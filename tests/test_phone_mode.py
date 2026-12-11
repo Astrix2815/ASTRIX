@@ -279,6 +279,32 @@ class DailyQuestBalanceTests(unittest.TestCase):
         self.assertIn("2", quest["desc"])
 
 
+class InteractiveViewMessageTests(unittest.TestCase):
+    def test_localized_sender_attaches_sent_message_to_interactive_view(self):
+        from pathlib import Path
+        import ast
+
+        root = Path(__file__).resolve().parents[1]
+        tree = ast.parse((root / "museum" / "cog.py").read_text(encoding="utf-8"))
+        method = next(
+            node for node in ast.walk(tree)
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and node.name == "_send_localized"
+        )
+        assignments = [
+            node for node in ast.walk(method)
+            if isinstance(node, ast.Assign)
+            and any(
+                isinstance(target, ast.Attribute)
+                and target.attr == "message"
+                and isinstance(target.value, ast.Name)
+                and target.value.id == "view"
+                for target in node.targets
+            )
+        ]
+        self.assertTrue(assignments, "Interactive views must retain their sent message for timeout cleanup.")
+
+
 class PhoneViewTimeoutTests(unittest.TestCase):
     def test_phone_and_build_views_disable_controls_after_timeout(self):
         from pathlib import Path
