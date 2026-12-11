@@ -9503,6 +9503,22 @@ def ui_text(language: str | None, value: str) -> str:
             "ko": "**다음 페이지**\n다음 항목 목록으로 이동합니다。",
         },
     })
+    section_copy.update({
+        "**Clear Team**\nRemove all assigned characters and equipped armaments.": {
+            "vi": "**Xóa đội hình**\nXóa toàn bộ nhân vật và vũ khí đang trang bị.",
+            "ja": "**チームをクリア**\n編成中のキャラクターと装備をすべて解除します。",
+            "zh-CN": "**清空队伍**\n移除所有已编入的角色和已装备的武装。",
+            "hi": "**टीम साफ़ करें**\nसभी assigned पात्रों और सुसज्जित हथियारों को हटाएँ।",
+            "ko": "**팀 비우기**\n편성된 캐릭터와 장착 무기를 모두 제거합니다。",
+        },
+        "**Refresh Team**\nReload your saved team and current bonuses.": {
+            "vi": "**Làm mới đội hình**\nTải lại đội hình đã lưu và các chỉ số cộng thêm.",
+            "ja": "**チームを更新**\n保存済みのチームと現在のボーナスを再読み込みします。",
+            "zh-CN": "**刷新队伍**\n重新载入已保存的队伍和当前加成。",
+            "hi": "**टीम रीफ़्रेश करें**\nअपनी सहेजी गई टीम और मौजूदा बोनस फिर से लोड करें。",
+            "ko": "**팀 새로고침**\n저장된 팀과 현재 보너스를 다시 불러옵니다。",
+        },
+    })
     translated_section = section_copy.get(value.strip(), {}).get(locale)
     if translated_section:
         return translated_section
