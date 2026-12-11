@@ -1,5 +1,6 @@
 import asyncio
 import contextvars
+import copy
 import difflib
 import importlib
 import os
@@ -1393,8 +1394,17 @@ class HelpMenuView(discord.ui.LayoutView):
       )
     await interaction.response.defer(thinking=True)
     # Component interactions have no application-command payload; Context.from_interaction() raises ValueError.
+    if interaction.message is None:
+      return await interaction.followup.send(
+          "❌ The Help Center message is no longer available. Run a help again.",
+          ephemeral=True,
+      )
+    # Context.author reads Message.author (the bot for component messages),
+    # so use a shallow message copy carrying the actual clicking member.
+    synthetic_message = copy.copy(interaction.message)
+    synthetic_message.author = interaction.user
     ctx = commands.Context(
-        message=interaction.message,
+        message=synthetic_message,
         bot=bot,
         view=StringView(""),
         args=[],
@@ -1405,7 +1415,9 @@ class HelpMenuView(discord.ui.LayoutView):
         interaction=interaction,
     )
     try:
-      await ctx.invoke(command)
+      # Run normal checks and cooldowns; Context.invoke() skips both.
+      await command.prepare(ctx)
+      await command.invoke(ctx)
     except Exception as exc:
       print(f"[ASTRIX] Help Center command {command_name!r} failed: {type(exc).__name__}: {exc}")
       traceback.print_exc()
