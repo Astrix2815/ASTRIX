@@ -243,6 +243,23 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         waveflair = source.split('\"waveflair\": (', 1)[1].split('    ),', 1)[0]
         self.assertIn("Until the Flowers Bloom Again", waveflair)
 
+    def test_phone_progress_uses_artwork_grid_and_detail_view(self):
+        views = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        cog = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+        progress_view = views.split("class RestorationProgressView", 1)[1].split(
+            "class CuratorProfileView", 1
+        )[0]
+        progress_command = cog.split("async def progress_cmd", 1)[1].split(
+            '@commands.hybrid_command(\n      name="inv"', 1
+        )[0]
+        self.assertIn("render_index_grid", progress_view)
+        self.assertIn("render_index_detail_banner", progress_view)
+        self.assertIn("status_filter = \"All\"", progress_view)
+        self.assertIn("RestorationProgressView(", progress_command)
+        self.assertIn("embeds=embeds, files=files, view=progress_view", progress_command)
+        self.assertNotIn("PhoneTextPager(", progress_command)
+
+
     def test_profile_refresh_does_not_override_discord_view_internal_method(self):
         source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
         self.assertIn("async def _refresh_profile(", source)
