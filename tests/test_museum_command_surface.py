@@ -255,5 +255,36 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("async def _is_bot_owner(", source)
 
 
+    def test_sectioned_catalog_reuploads_local_artwork_on_interaction_edits(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        sectioned = source.split("class _SectionedCatalogView", 1)[1].split(
+            "class MuseumShopView", 1
+        )[0]
+        self.assertIn("self.render_files: list[discord.File] = []", sectioned)
+        self.assertIn("self.render_files.append(image_file)", sectioned)
+        self.assertIn("attachments=self.render_files", sectioned)
+        self.assertIn("attachments=parent.render_files", sectioned)
+
+    def test_sectioned_team_reuploads_banner_on_every_edit(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        team = source.split("class SectionedTeamView", 1)[1].split(
+            "class _SectionedCatalogSearchModal", 1
+        )[0]
+        self.assertIn("attachments=self.banner_files", team)
+        modal = source.split("class _TeamSlotSectionModal", 1)[1].split(
+            "class SectionedTeamView", 1
+        )[0]
+        self.assertIn("attachments=parent.banner_files", modal)
+
+    def test_help_center_component_actions_build_a_context_without_command_payload(self):
+        source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        help_view = source.split("class HelpMenuView", 1)[1].split(
+            '@bot.hybrid_command(name="help"', 1
+        )[0]
+        self.assertIn('StringView("")', help_view)
+        self.assertIn("interaction=interaction", help_view)
+        self.assertNotIn("Context.from_interaction(interaction)", help_view)
+
+
 if __name__ == "__main__":
     unittest.main()
