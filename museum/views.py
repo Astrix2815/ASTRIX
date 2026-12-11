@@ -4822,7 +4822,7 @@ class UnlockedCollectionView(discord.ui.View):
       entry_select = discord.ui.Select(
           placeholder="Select unlocked item to view image & detail...",
           options=entry_options,
-          row=4,
+          row=3,
       )
 
       async def _on_entry(interaction: discord.Interaction):
@@ -4845,22 +4845,22 @@ class UnlockedCollectionView(discord.ui.View):
         emoji="◀️",
         style=discord.ButtonStyle.secondary,
         disabled=(self.page <= 0),
-        row=3,
+        row=4,
     )
     next_btn = discord.ui.Button(
         label="Next",
         emoji="▶️",
         style=discord.ButtonStyle.secondary,
         disabled=(self.page >= total_pages - 1),
-        row=3,
+        row=4,
     )
-    search_btn = discord.ui.Button(label="Search", emoji="🔎", style=discord.ButtonStyle.primary, row=3)
+    search_btn = discord.ui.Button(label="Search", emoji="🔎", style=discord.ButtonStyle.primary, row=4)
     detail_btn = discord.ui.Button(
         label="Hide Detail" if self.show_detail else "Detail",
         emoji="🖼️",
         style=discord.ButtonStyle.success,
         disabled=(len(chunk) == 0),
-        row=3,
+        row=4,
     )
     reset_btn = discord.ui.Button(
         label="Clear Filters",
