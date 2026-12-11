@@ -3779,7 +3779,7 @@ class MuseumGame(commands.Cog):
     ) * (ev["multiplier"] if ev else 1.0)
 
     lines = []
-    last_local_img = None
+    result_cards = []
     unlocked_any = False
     completed_set = set(player["completed"])
     fragments = player["fragments"]
@@ -3797,7 +3797,7 @@ class MuseumGame(commands.Cog):
           luck_mult, min_tier=st["min_tier"], currency="coins"
       )
       info = pool[item_name]
-      last_local_img = info.get("local_image") or last_local_img
+      image_path = info.get("local_image")
       r = info.get("rarity", "Common")
       emoji = TIER_CONFIG.get(r, TIER_CONFIG["Common"])["emoji"]
 
@@ -3830,6 +3830,14 @@ class MuseumGame(commands.Cog):
           fragments[item_name] = cur
           lines.append(f"{emoji} **+{frags}x [{item_name}]** (`{cur}/3`)")
 
+      result_cards.append({
+          "name": item_name,
+          "game": info.get("game", "HSR"),
+          "rarity": r,
+          "result": lines[-1],
+          "image": image_path,
+      })
+
     if shards_gained > 0:
       player[shard_k] = int(player.get(shard_k, 0)) + shards_gained
       lines.append(
@@ -3844,25 +3852,50 @@ class MuseumGame(commands.Cog):
     notes = self._evaluate_achievements(player)
     await self._save_data(data)
 
-    embed = discord.Embed(
+    # Give every cracked stone its own result card and artwork. A single
+    # thumbnail for the whole batch hid the other drops (and often showed only
+    # the final item), making it unclear what the player had actually received.
+    result_embeds = []
+    files = []
+    for index, result in enumerate(result_cards, start=1):
+      result_embed = discord.Embed(
+          title=f"{result['name']}",
+          description=result["result"],
+          color=discord.Color.gold(),
+      )
+      result_embed.set_author(
+          name=f"{st['emoji']} Crack Result {index}/{count} • {st['name']}"
+      )
+      result_embed.set_footer(
+          text=f"{result['game']} • {result['rarity']}"
+      )
+      image_path = result.get("image")
+      if image_path and os.path.exists(image_path):
+        safe_f = re.sub(
+            r"[^a-zA-Z0-9._-]", "_",
+            f"crack_{index}_{os.path.basename(image_path)}"
+        )
+        files.append(discord.File(image_path, filename=safe_f))
+        result_embed.set_image(url=f"attachment://{safe_f}")
+      result_embeds.append(result_embed)
+
+    summary = discord.Embed(
         title=f"{st['emoji']} Cracked {count}x {st['name']}",
         color=discord.Color.gold(),
     )
-    safe_add_fields(embed, "🎲 Appraisal Results", lines)
+    if shards_gained > 0:
+      summary.add_field(
+          name="💠 Bonus reward",
+          value=f"+{shards_gained} {shard_name}",
+          inline=False,
+      )
     automation_logs = auto_equip_logs + auto_logs
     if automation_logs:
-      safe_add_fields(embed, "⚙️ Auto-Pass Actions", automation_logs)
+      safe_add_fields(summary, "⚙️ Auto-Pass Actions", automation_logs)
     if notes:
-      safe_add_fields(embed, "🏆 Unlocked", notes)
-
-    files = []
-    if last_local_img and os.path.exists(last_local_img):
-      safe_f = re.sub(
-          r"[^a-zA-Z0-9._-]", "_", os.path.basename(last_local_img)
-      )
-      files.append(discord.File(last_local_img, filename=safe_f))
-      embed.set_thumbnail(url=f"attachment://{safe_f}")
-    await self._send_localized(ctx, embed=embed, files=files)
+      safe_add_fields(summary, "🏆 Unlocked", notes)
+    result_embeds.insert(0, summary)
+    await self._send_localized(ctx, embeds=result_embeds, files=files)
 
   @commands.hybrid_command(
       name="event", aliases=["ev"], description="Check active Server Geode Event & rates"
