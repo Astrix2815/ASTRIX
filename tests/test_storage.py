@@ -396,7 +396,6 @@ class CogSaveLockAuditTests(unittest.TestCase):
   KNOWN_UNLOCKED = {
       "set_global_event",       # global key only; last-writer-wins is benign
       "grant_full_unlock",      # called from admin flows
-      "alias_cmd",              # guild-wide alias map, not per player
       "admin_reset_cooldowns", "admin_ach_cmd", "admin_skip_cmd",
       "admin_reset_cmd",        # owner-only admin tools
       "pull_cmd",               # `started` flag only; owned by Task A
