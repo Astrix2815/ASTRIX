@@ -2327,7 +2327,7 @@ class MuseumGame(commands.Cog):
       )
 
     if player.get("phone_mode"):
-      accessible_lines = []
+      phone_lines = []
       for quest in DAILY_QUESTS:
         qid = quest["id"]
         target_count = max(1, int(quest.get("target", 1)))
@@ -2338,7 +2338,7 @@ class MuseumGame(commands.Cog):
           state_text = "Status: Ready to claim with a quest claim"
         else:
           state_text = f"Status: In progress ({current_count}/{target_count})"
-        accessible_lines.append(
+        phone_lines.append(
             f"{quest['name']} — {quest['desc']} — {state_text} — "
             f"Reward: {int(quest.get('reward_coins', 0)):,} Coins and "
             f"{int(quest.get('reward_shards', 0))} {shard_name}"
@@ -2351,7 +2351,7 @@ class MuseumGame(commands.Cog):
               "to collect rewards when a task is ready."
               + (("\n" + "\n".join(newly_claimed)) if newly_claimed else "")
           ),
-          entries=accessible_lines,
+          entries=phone_lines,
           per_page=8,
           empty_message="No daily quests are configured.",
       )
@@ -2996,7 +2996,7 @@ class MuseumGame(commands.Cog):
       data = self._load_saves()
       player = self._get_player(str(ctx.author.id), data)
       selected = (mode or "").strip().lower()
-      if selected in {"on", "enable", "accessible", "text"}:
+      if selected in {"on", "enable", "phone", "mobile"}:
         player["phone_mode"] = True
         await self._save_data(data)
       elif selected in {"off", "disable", "visual"}:
@@ -3469,7 +3469,7 @@ class MuseumGame(commands.Cog):
       rows.sort(key=str.casefold)
       text_view = PhoneTextPager(
           requester_id=ctx.author.id,
-          title="ASTRIX — Multiverse Index (Text View)",
+          title="ASTRIX — Multiverse Index (Phone View)",
           description=(
               f"Found {len(rows)} entries"
               + (f' matching "{query}".' if q else ".")
@@ -3645,7 +3645,7 @@ class MuseumGame(commands.Cog):
           text_entries.append(str(entry))
       text_view = PhoneTextPager(
           requester_id=ctx.author.id,
-          title="ASTRIX — Supply Crate Results (Text View)",
+          title="ASTRIX — Supply Crate Results (Phone View)",
           description=(
               str(res.get("summary") or "Pull completed.")
               + "\nThe results below are written as text; artwork is not required."
