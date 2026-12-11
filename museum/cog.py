@@ -1842,6 +1842,9 @@ class MuseumGame(commands.Cog):
       description="View active global events, cooldowns & consumables",
   )
   async def cooldowns_cmd(self, ctx: commands.Context):
+    if ctx.interaction and not ctx.interaction.response.is_done():
+      await ctx.defer()
+  async def cooldowns_cmd(self, ctx: commands.Context):
     """Cooldown dashboard lives in the core Museum cog, not the optional cog."""
     try:
       data = self._load_saves()
@@ -2132,6 +2135,11 @@ class MuseumGame(commands.Cog):
   async def profile_cmd(
       self, ctx: commands.Context, member: discord.Member | None = None
   ):
+    if ctx.interaction and not ctx.interaction.response.is_done():
+      await ctx.defer()
+  async def profile_cmd(
+      self, ctx: commands.Context, member: discord.Member | None = None
+  ):
     self._sync_character_registry()
     target = member or ctx.author
     async with self._user_lock(target.id):
@@ -2248,6 +2256,9 @@ class MuseumGame(commands.Cog):
       aliases=["q", "quests", "dq"],
       description="View & claim quick Daily Quests",
   )
+  async def quest_cmd(self, ctx: commands.Context, action: str = ""):
+    if ctx.interaction and not ctx.interaction.response.is_done():
+      await ctx.defer()
   async def quest_cmd(self, ctx: commands.Context, action: str = ""):
     async with self._user_lock(ctx.author.id):
       return await self._quest_cmd_locked(ctx, action)
@@ -3011,6 +3022,9 @@ class MuseumGame(commands.Cog):
       description="Open the unified ASTRIX navigation hub",
   )
   async def menu_cmd(self, ctx: commands.Context):
+    if ctx.interaction and not ctx.interaction.response.is_done():
+      await ctx.defer()
+  async def menu_cmd(self, ctx: commands.Context):
     self._sync_character_registry()
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
@@ -3486,6 +3500,9 @@ class MuseumGame(commands.Cog):
       description="Browse your owned Armaments, Curios, Geodes, fragments & items",
   )
   async def inv_cmd(self, ctx: commands.Context):
+    if ctx.interaction and not ctx.interaction.response.is_done():
+      await ctx.defer()
+  async def inv_cmd(self, ctx: commands.Context):
     self._sync_character_registry()
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
@@ -3506,6 +3523,14 @@ class MuseumGame(commands.Cog):
       ),
   )
   @commands.cooldown(1, 3.0, commands.BucketType.user)
+  async def pull_cmd(
+      self,
+      ctx: commands.Context,
+      count: str = "",
+      currency: str = "coins",
+  ):
+    if ctx.interaction and not ctx.interaction.response.is_done():
+      await ctx.defer()
   async def pull_cmd(
       self,
       ctx: commands.Context,
@@ -3554,6 +3579,9 @@ class MuseumGame(commands.Cog):
       description="View, buy and manage all three Geode Stone types",
   )
   async def geode_cmd(self, ctx: commands.Context, buy_tier: str = ""):
+    if ctx.interaction and not ctx.interaction.response.is_done():
+      await ctx.defer()
+  async def geode_cmd(self, ctx: commands.Context, buy_tier: str = ""):
     if buy_tier:
       async with self._user_lock(ctx.author.id):
         data = self._load_saves()
@@ -3586,6 +3614,11 @@ class MuseumGame(commands.Cog):
       description="Crack open Ancient Geode Stones for Rare+ relics",
   )
   @commands.cooldown(1, 3.0, commands.BucketType.user)
+  async def crack_cmd(
+      self, ctx: commands.Context, stone_type: str = "", count: int = 1
+  ):
+    if ctx.interaction and not ctx.interaction.response.is_done():
+      await ctx.defer()
   async def crack_cmd(
       self, ctx: commands.Context, stone_type: str = "", count: int = 1
   ):
@@ -3788,6 +3821,9 @@ class MuseumGame(commands.Cog):
       description="Claim one-time rewards for collection milestones",
   )
   async def collection_cmd(self, ctx: commands.Context):
+    if ctx.interaction and not ctx.interaction.response.is_done():
+      await ctx.defer()
+  async def collection_cmd(self, ctx: commands.Context):
     from museum import progress as progress_lib
 
     async with self._user_lock(ctx.author.id):
@@ -3861,6 +3897,9 @@ class MuseumGame(commands.Cog):
       description="View Achievements & equip Titles",
   )
   async def ach_cmd(self, ctx: commands.Context):
+    if ctx.interaction and not ctx.interaction.response.is_done():
+      await ctx.defer()
+  async def ach_cmd(self, ctx: commands.Context):
     async with self._user_lock(ctx.author.id):
       data = self._load_saves()
       player = self._get_player(str(ctx.author.id), data)
@@ -3914,6 +3953,9 @@ class MuseumGame(commands.Cog):
       aliases=["lb", "leaderboard"],
       description="View server Museum rankings",
   )
+  async def top_cmd(self, ctx: commands.Context):
+    if ctx.interaction and not ctx.interaction.response.is_done():
+      await ctx.defer()
   async def top_cmd(self, ctx: commands.Context):
     data = self._load_saves()
     rows = []
@@ -4164,6 +4206,9 @@ class MuseumGame(commands.Cog):
       aliases=["teamui"],
       description="Open your team and equip its highest-scoring owned Armaments",
   )
+  async def team_cmd(self, ctx: commands.Context):
+    if ctx.interaction and not ctx.interaction.response.is_done():
+      await ctx.defer()
   async def team_cmd(self, ctx: commands.Context):
     async with self._user_lock(ctx.author.id):
       data = self._load_saves()
