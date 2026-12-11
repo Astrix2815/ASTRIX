@@ -1810,9 +1810,12 @@ class MuseumGame(commands.Cog):
     else:
       lines.append("🎉 **Global Event:** *None active*")
 
-    fissure_cd = self._get_fissure_cooldown_left(data)
+    try:
+      fissure_cd = self._get_fissure_cooldown_left(data)
+    except (TypeError, ValueError):
+      fissure_cd = None
     lines.append(
-        f"🏮 **Fissure Beacon:** ⏳ `{fissure_cd}`"
+        f"🏮 **Fissure Beacon:** ⏳ `{fissure_cd}` remaining"
         if fissure_cd
         else "🏮 **Fissure Beacon:** ✅ Ready"
     )
@@ -1820,15 +1823,23 @@ class MuseumGame(commands.Cog):
     exp_raw = player.get("expedition_end") or player.get("dig_start")
     if exp_raw:
       try:
-        elapsed = (now - datetime.fromisoformat(exp_raw)).total_seconds()
+        exp_start = datetime.fromisoformat(str(exp_raw))
+        exp_now = datetime.now(exp_start.tzinfo)
+        elapsed = max(0.0, (exp_now - exp_start).total_seconds())
         cap_hrs = 36.0 if self._has_active_item(player, "afk_radar") else 24.0
-        capped_sec = min(cap_hrs * 3600, max(0.0, elapsed))
+        capped_sec = min(cap_hrs * 3600, elapsed)
+        claim_wait = max(0.0, 180.0 - elapsed)
         lines.append(
-            "⛏️ **Expedition (`a claim`):** 🔄 Active"
-            f" (`{capped_sec / 3600:.1f}h / {cap_hrs:g}h`)"
+            "⛏️ **Expedition Progress:** 🔄 Active"
+            f" (`{capped_sec / 3600:.1f}h / {cap_hrs:g}h AFK cap)"
         )
-      except Exception:
-        lines.append("⛏️ **Expedition (`a claim`):** 🔄 Active")
+        lines.append(
+            f"📦 **Expedition Claim:** ⏳ Available in `{self._format_hms(claim_wait)}`"
+            if claim_wait > 0
+            else "📦 **Expedition Claim:** ✅ Ready to claim"
+        )
+      except (TypeError, ValueError):
+        lines.append("⛏️ **Expedition:** ⚠️ Could not read its saved timer")
     else:
       rest_left = self._get_dig_rest_left(player)
       lines.append(
