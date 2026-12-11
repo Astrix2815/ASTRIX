@@ -33434,7 +33434,11 @@ _MUSEUM_COMMAND_COPY = {
         "❌ Unknown character `{character_name}`.": "❌ Không tìm thấy nhân vật `{character_name}`.",
         "❌ Unknown armament `{w_part}`.": "❌ Không tìm thấy vũ khí `{w_part}`.",
         "ℹ️ No armament equipped on **{c_disp}**.": "ℹ️ **{c_disp}** hiện chưa được trang bị vũ khí."
-    },
+    }
+        "Claim one-time rewards for collection milestones": "Nhận thưởng một lần theo các mốc bộ sưu tập",
+        "Show the ASTRIX command guide and gameplay quick-start": "Hiển thị hướng dẫn lệnh và cách bắt đầu chơi ASTRIX",
+        "✦ ASTRIX Field Guide": "✦ Cẩm nang ASTRIX",
+        "🏛️ Collection Milestones": "🏛️ Cột mốc bộ sưu tập",,
     "ja": {
         "Open the unified ASTRIX navigation hub": "ASTRIX統合ナビゲーションハブを開く",
         "Create your Museum profile & claim Starter Gift": "Museumプロフィールを作成してスターターギフトを受け取る",
@@ -33478,7 +33482,11 @@ _MUSEUM_COMMAND_COPY = {
         "❌ Unknown character `{character_name}`.": "❌ キャラクター `{character_name}` が見つかりません。",
         "❌ Unknown armament `{w_part}`.": "❌ 装備 `{w_part}` が見つかりません。",
         "ℹ️ No armament equipped on **{c_disp}**.": "ℹ️ **{c_disp}** に装備はありません。"
-    },
+    }
+        "Claim one-time rewards for collection milestones": "コレクション達成報酬を一度だけ受け取る",
+        "Show the ASTRIX command guide and gameplay quick-start": "ASTRIXのコマンドガイドとゲーム開始ガイドを表示",
+        "✦ ASTRIX Field Guide": "✦ ASTRIXフィールドガイド",
+        "🏛️ Collection Milestones": "🏛️ コレクション達成目標",,
     "zh-CN": {
         "Open the unified ASTRIX navigation hub": "打开 ASTRIX 统一导航中心",
         "Create your Museum profile & claim Starter Gift": "创建博物馆档案并领取新手礼物",
@@ -33522,7 +33530,11 @@ _MUSEUM_COMMAND_COPY = {
         "❌ Unknown character `{character_name}`.": "❌ 未知角色 `{character_name}`。",
         "❌ Unknown armament `{w_part}`.": "❌ 未知武装 `{w_part}`。",
         "ℹ️ No armament equipped on **{c_disp}**.": "ℹ️ **{c_disp}** 尚未装备武装。"
-    },
+    }
+        "Claim one-time rewards for collection milestones": "领取收藏里程碑的一次性奖励",
+        "Show the ASTRIX command guide and gameplay quick-start": "显示 ASTRIX 指令指南与新手入门",
+        "✦ ASTRIX Field Guide": "✦ ASTRIX 指南",
+        "🏛️ Collection Milestones": "🏛️ 收藏里程碑",,
     "hi": {
         "Open the unified ASTRIX navigation hub": "एकीकृत ASTRIX नेविगेशन हब खोलें",
         "Create your Museum profile & claim Starter Gift": "अपनी Museum प्रोफ़ाइल बनाएँ और शुरुआती उपहार लें",
@@ -33566,7 +33578,11 @@ _MUSEUM_COMMAND_COPY = {
         "❌ Unknown character `{character_name}`.": "❌ अज्ञात पात्र `{character_name}`।",
         "❌ Unknown armament `{w_part}`.": "❌ अज्ञात हथियार `{w_part}`।",
         "ℹ️ No armament equipped on **{c_disp}**.": "ℹ️ **{c_disp}** पर कोई हथियार सुसज्जित नहीं है।"
-    },
+    }
+        "Claim one-time rewards for collection milestones": "संग्रह उपलब्धियों के एकमुश्त पुरस्कार प्राप्त करें",
+        "Show the ASTRIX command guide and gameplay quick-start": "ASTRIX कमांड गाइड और गेम की शुरुआत देखें",
+        "✦ ASTRIX Field Guide": "✦ ASTRIX फील्ड गाइड",
+        "🏛️ Collection Milestones": "🏛️ संग्रह उपलब्धियाँ",,
     "ko": {
         "Open the unified ASTRIX navigation hub": "ASTRIX 통합 탐색 허브 열기",
         "Create your Museum profile & claim Starter Gift": "Museum 프로필을 만들고 시작 선물 받기",
@@ -33610,6 +33626,10 @@ _MUSEUM_COMMAND_COPY = {
         "❌ Unknown character `{character_name}`.": "❌ 알 수 없는 캐릭터 `{character_name}`.",
         "❌ Unknown armament `{w_part}`.": "❌ 알 수 없는 장비 `{w_part}`.",
         "ℹ️ No armament equipped on **{c_disp}**.": "ℹ️ **{c_disp}**에게 장착된 장비가 없습니다."
+        "Claim one-time rewards for collection milestones": "컬렉션 단계별 일회성 보상 받기",
+        "Show the ASTRIX command guide and gameplay quick-start": "ASTRIX 명령어 가이드 및 게임 시작 안내 보기",
+        "✦ ASTRIX Field Guide": "✦ ASTRIX 필드 가이드",
+        "🏛️ Collection Milestones": "🏛️ 컬렉션 마일스톤",
     }
 }
 for _locale, _entries in _MUSEUM_COMMAND_COPY.items():
