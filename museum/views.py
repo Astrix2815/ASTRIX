@@ -2407,8 +2407,8 @@ class InventoryView(discord.ui.View):
           for key, label, emoji in self.CATEGORIES
       ]
       combined_options.extend([
-          discord.SelectOption(label="Sort · A–Z", value="sort:az", emoji="🔤"),
-          discord.SelectOption(label="Sort · Z–A", value="sort:za", emoji="🔠"),
+          discord.SelectOption(label="Sort: A–Z", value="sort:az", emoji="🔤"),
+          discord.SelectOption(label="Sort: Z–A", value="sort:za", emoji="🔠"),
       ])
       combined_select = discord.ui.Select(
           placeholder=f"Inventory · {self.category.title()} · {self.sort_order.upper()}",
@@ -3490,7 +3490,7 @@ class _SectionedCatalogView(discord.ui.LayoutView):
             for key, label, emoji in self.logic.CATEGORY_TABS
         )
         games = self.logic._available_games(self.logic._category_items())
-        filter_options.append(discord.SelectOption(label="Game · All", value="game:All"))
+        filter_options.append(discord.SelectOption(label="Game: All", value="game:All"))
         filter_options.extend(
             discord.SelectOption(label=f"Game · {game}", value=f"game:{game}")
             for game in games[:10]
@@ -3500,8 +3500,8 @@ class _SectionedCatalogView(discord.ui.LayoutView):
             for tier in self.logic.TIER_FILTERS
         )
         filter_options.extend([
-            discord.SelectOption(label="Sort · A–Z", value="sort:az"),
-            discord.SelectOption(label="Sort · Z–A", value="sort:za"),
+            discord.SelectOption(label="Sort: A–Z", value="sort:az"),
+            discord.SelectOption(label="Sort: Z–A", value="sort:za"),
         ])
         placeholder = f"Filters · {self.logic.cat_key.replace('_', ' ').title()} · {self.logic.game_filter} · {self.logic.tier_filter}"
       filter_select = discord.ui.Select(
