@@ -2260,7 +2260,7 @@ class MuseumGame(commands.Cog):
         fragments=player.get("fragments") or {},
     )
     section_view = SectionedUnlockView(view)
-    message = await self._send_localized(ctx, view=section_view)
+    message = await self._send_localized(ctx, files=section_view.banner_files, view=section_view)
     section_view.message = message
     return message
 
@@ -3486,7 +3486,7 @@ class MuseumGame(commands.Cog):
     if query:
       view.apply_search(query)
     section_view = SectionedIndexView(view)
-    message = await self._send_localized(ctx, view=section_view)
+    message = await self._send_localized(ctx, files=section_view.banner_files, view=section_view)
     section_view.message = message
 
   @commands.hybrid_command(
