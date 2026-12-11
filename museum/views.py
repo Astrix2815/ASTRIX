@@ -2765,7 +2765,7 @@ class GeodeSectionView(discord.ui.LayoutView):
       return
     self.selected_stone = interaction.data["values"][0]
     self._render()
-    await interaction.response.edit_message(view=self, attachments=self.banner_files)
+    await interaction.response.edit_message(view=self)
 
   async def _buy(self, interaction: discord.Interaction, stone_key: str):
     if not await self._check_owner(interaction):
