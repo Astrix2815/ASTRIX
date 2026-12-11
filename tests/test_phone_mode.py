@@ -537,6 +537,39 @@ class FullPhoneModeCoverageTests(unittest.TestCase):
         self.assertIn("attachments=parent.banner_files + parent.render_files", catalog)
         self.assertIn("attachments=self.banner_files + self.render_files", catalog)
 
+class PhoneComponentRenderAcknowledgementTests(unittest.TestCase):
+    def test_slow_phone_component_renders_defer_before_disk_or_artwork_work(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "museum" / "views.py").read_text(encoding="utf-8")
+        checks = [
+            ("async def _select_stone(self, interaction: discord.Interaction):", "self._render()"),
+            ("async def _previous_slots(self, interaction):", "self._render()"),
+            ("async def _next_slots(self, interaction):", "self._render()"),
+            ("async def _toggle_details(self, interaction):", "self._render()"),
+            ("async def _update(self, interaction):", "self._render()"),
+            ("async def _on_select(self, interaction: discord.Interaction):", "self._refresh_player()"),
+        ]
+        for signature, expensive_call in checks:
+            block = source.split(signature, 1)[1].split("\n  async def ", 1)[0]
+            with self.subTest(callback=signature):
+                self.assertIn("await interaction.response.defer()", block)
+                self.assertLess(
+                    block.index("await interaction.response.defer()"),
+                    block.index(expensive_call),
+                )
+
+    def test_inventory_search_modal_acknowledges_before_rebuilding_embed(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "museum" / "views.py").read_text(encoding="utf-8")
+        modal = source.split("class _InventorySearchModal", 1)[1].split(
+            "class InventoryView", 1
+        )[0]
+        self.assertLess(modal.index("await interaction.response.defer()"), modal.index("embed = view.build_embed()"))
+
 
 if __name__ == "__main__":
     unittest.main()

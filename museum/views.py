@@ -2161,18 +2161,18 @@ class _InventorySearchModal(discord.ui.Modal, title="Search Inventory"):
     view = self.inventory_view
     if not await view._check_owner(interaction):
       return
-    view.search_query = str(self.query_input.value or "").strip()
-    view.page = 0
-    view._rebuild_controls()
-    embed = view.build_embed()
     message = getattr(view, "message", None) or getattr(interaction, "message", None)
     if message is None:
-      return await _localized_interaction_send(interaction, _view_locale(self), 
+      return await _localized_interaction_send(interaction, _view_locale(self),
           "I couldn't reconnect this search to the original Inventory panel. Run a inv command again.",
           ephemeral=True,
       )
     if not interaction.response.is_done():
       await interaction.response.defer()
+    view.search_query = str(self.query_input.value or "").strip()
+    view.page = 0
+    view._rebuild_controls()
+    embed = view.build_embed()
     await _localized_message_edit(message, _view_locale(self), embed=embed, view=view)
     view.message = message
 
@@ -2648,18 +2648,20 @@ class GeodeView(discord.ui.View):
   async def _on_stone_select(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
+    await interaction.response.defer()
     self.selected_stone = interaction.data['values'][0]
     self._refresh_player()
     self._rebuild_controls()
-    await _localized_response_edit(interaction, _view_locale(self), embed=self.build_embed(), view=self)
+    await _localized_original_edit(interaction, _view_locale(self), embed=self.build_embed(), view=self)
 
   async def _on_count_select(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
+    await interaction.response.defer()
     self.crack_count = int(interaction.data['values'][0])
     self._refresh_player()
     self._rebuild_controls()
-    await _localized_response_edit(interaction, _view_locale(self), embed=self.build_embed(), view=self)
+    await _localized_original_edit(interaction, _view_locale(self), embed=self.build_embed(), view=self)
 
   async def _on_buy(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
@@ -2839,9 +2841,10 @@ class GeodeSectionView(discord.ui.LayoutView):
   async def _select_stone(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
+    await interaction.response.defer()
     self.selected_stone = interaction.data["values"][0]
     self._render()
-    await interaction.response.edit_message(view=self)
+    await interaction.edit_original_response(view=self)
 
   async def _buy(self, interaction: discord.Interaction, stone_key: str):
     if not await self._check_owner(interaction):
@@ -3159,23 +3162,26 @@ class SectionedTeamView(discord.ui.LayoutView):
   async def _previous_slots(self, interaction):
     if not await self._check_owner(interaction):
       return
+    await interaction.response.defer()
     self.slot_page = max(0, self.slot_page - 1)
     self._render()
-    await interaction.response.edit_message(view=self, attachments=self.banner_files)
+    await interaction.edit_original_response(view=self, attachments=self.banner_files)
 
   async def _next_slots(self, interaction):
     if not await self._check_owner(interaction):
       return
+    await interaction.response.defer()
     self.slot_page = min(1, self.slot_page + 1)
     self._render()
-    await interaction.response.edit_message(view=self, attachments=self.banner_files)
+    await interaction.edit_original_response(view=self, attachments=self.banner_files)
 
   async def _toggle_details(self, interaction):
     if not await self._check_owner(interaction):
       return
+    await interaction.response.defer()
     self.show_details = not self.show_details
     self._render()
-    await interaction.response.edit_message(view=self, attachments=self.banner_files)
+    await interaction.edit_original_response(view=self, attachments=self.banner_files)
 
   async def _check_owner(self, interaction):
     if str(interaction.user.id) != self.uid:
@@ -3594,8 +3600,9 @@ class _SectionedCatalogView(discord.ui.LayoutView):
     localize_view(self, self.language)
 
   async def _update(self, interaction):
+    await interaction.response.defer()
     self._render()
-    await interaction.response.edit_message(view=self, attachments=self.banner_files + self.render_files)
+    await interaction.edit_original_response(view=self, attachments=self.banner_files + self.render_files)
 
   async def _show_detail(self, interaction, index):
     if not await self._check_owner(interaction):
@@ -3997,10 +4004,11 @@ class MuseumShopView(discord.ui.View):
   async def _on_select(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
+    await interaction.response.defer()
     self.selected_id = interaction.data["values"][0]
     self._refresh_player()
     self._rebuild_controls()
-    await _localized_response_edit(interaction, _view_locale(self), 
+    await _localized_original_edit(interaction, _view_locale(self),
         embed=self.build_embed(), view=self
     )
 
