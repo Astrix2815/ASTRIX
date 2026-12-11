@@ -33953,3 +33953,58 @@ _EXTRA_MUSEUM_COPY = {
 }
 for _locale, _entries in _EXTRA_MUSEUM_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Phone Mode UI localization
+PHRASES.setdefault("vi", {}).update({
+        "ASTRIX — Multiverse Index (Phone View)": "ASTRIX — Danh mục Đa vũ trụ (Phone Mode)",
+        "ASTRIX — Supply Crate Results (Phone View)": "ASTRIX — Kết quả Hòm Tiếp Tế (Phone Mode)",
+        "Configure compact phone-friendly interactive screens": "Cấu hình giao diện tương tác gọn cho điện thoại",
+        "ASTRIX — Phone Overview": "ASTRIX — Tổng quan Phone Mode",
+        "Turn Phone Mode OFF": "Tắt Phone Mode",
+        "Turn Phone Mode ON": "Bật Phone Mode",
+})
+
+
+# Phone Mode UI localization
+PHRASES.setdefault("ja", {}).update({
+        "ASTRIX — Multiverse Index (Phone View)": "ASTRIX — マルチバース索引（スマホモード）",
+        "ASTRIX — Supply Crate Results (Phone View)": "ASTRIX — 補給クレート結果（スマホモード）",
+        "Configure compact phone-friendly interactive screens": "スマートフォン向けのコンパクトな操作画面を設定",
+        "ASTRIX — Phone Overview": "ASTRIX — スマホモード概要",
+        "Turn Phone Mode OFF": "スマホモードをOFF",
+        "Turn Phone Mode ON": "スマホモードをON",
+})
+
+
+# Phone Mode UI localization
+PHRASES.setdefault("zh-CN", {}).update({
+        "ASTRIX — Multiverse Index (Phone View)": "ASTRIX — 多元宇宙图鉴（手机模式）",
+        "ASTRIX — Supply Crate Results (Phone View)": "ASTRIX — 补给箱结果（手机模式）",
+        "Configure compact phone-friendly interactive screens": "配置适合手机操作的紧凑交互界面",
+        "ASTRIX — Phone Overview": "ASTRIX — 手机模式概览",
+        "Turn Phone Mode OFF": "关闭手机模式",
+        "Turn Phone Mode ON": "开启手机模式",
+})
+
+
+# Phone Mode UI localization
+PHRASES.setdefault("hi", {}).update({
+        "ASTRIX — Multiverse Index (Phone View)": "ASTRIX — मल्टीवर्स सूची (फोन मोड)",
+        "ASTRIX — Supply Crate Results (Phone View)": "ASTRIX — सप्लाई क्रेट परिणाम (फोन मोड)",
+        "Configure compact phone-friendly interactive screens": "फोन के लिए कॉम्पैक्ट इंटरैक्टिव स्क्रीन सेट करें",
+        "ASTRIX — Phone Overview": "ASTRIX — फोन मोड अवलोकन",
+        "Turn Phone Mode OFF": "फोन मोड बंद करें",
+        "Turn Phone Mode ON": "फोन मोड चालू करें",
+})
+
+
+# Phone Mode UI localization
+PHRASES.setdefault("ko", {}).update({
+        "ASTRIX — Multiverse Index (Phone View)": "ASTRIX — 멀티버스 도감 (폰 모드)",
+        "ASTRIX — Supply Crate Results (Phone View)": "ASTRIX — 보급 상자 결과 (폰 모드)",
+        "Configure compact phone-friendly interactive screens": "휴대폰에 맞춘 간결한 인터랙티브 화면 설정",
+        "ASTRIX — Phone Overview": "ASTRIX — 폰 모드 개요",
+        "Turn Phone Mode OFF": "폰 모드 끄기",
+        "Turn Phone Mode ON": "폰 모드 켜기",
+})
