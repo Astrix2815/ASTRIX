@@ -40,7 +40,7 @@ class PhonePagerSearchModal(discord.ui.Modal):
 
 
 class PhoneTextPager(discord.ui.View):
-    """Paginated text list with a compact/full-detail switch."""
+    """Paginated phone cards with native Discord controls and a compact/full-detail switch."""
 
     def __init__(
         self, *, requester_id: int, title: str, description: str,
@@ -209,8 +209,9 @@ class PhoneTextPager(discord.ui.View):
                     entry_title, entry_detail = clean_line.split("\n", 1)
                 else:
                     entry_title, entry_detail = clean_line, ""
-                field_name = f"✦ {entry_title}".strip()[:256]
-                field_value = entry_detail.strip() or ui_text(locale, "No additional details.")
+                field_name = f"✦ {ui_text(locale, f'Entry {start + index + 1}')}".strip()[:256]
+                detail_text = entry_detail.strip() or ui_text(locale, "No additional details.")
+                field_value = f"**{entry_title}**\n{detail_text}"
                 if len(field_value) > 1024:
                     field_value = field_value[:1021].rstrip() + "..."
                 embed.add_field(name=field_name, value=field_value, inline=False)
