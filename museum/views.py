@@ -3375,18 +3375,14 @@ class _SectionedCatalogView(discord.ui.LayoutView):
       ])
       self._add_select("Rarity / Sort...", tier_options, self._on_tier)
 
-    prev = discord.ui.Button(label="Previous", emoji="◀️", style=discord.ButtonStyle.secondary, disabled=self.logic.page <= 0)
+    # Keep pagination as a single compact arrow bar beside the filter controls.
+    # Discord requires selects and buttons to occupy separate ActionRows, so the
+    # two arrows share one row rather than adding two full-width explanatory Sections.
+    prev = discord.ui.Button(label=None, emoji="◀️", style=discord.ButtonStyle.secondary, disabled=self.logic.page <= 0)
     prev.callback = self._previous
-    self.add_item(discord.ui.Section(
-        discord.ui.TextDisplay(ui_text(self.language, "**Previous page**\nReturn to the previous set of entries.")),
-        accessory=prev,
-    ))
-    next_button = discord.ui.Button(label="Next", emoji="▶️", style=discord.ButtonStyle.secondary, disabled=self.logic.page >= total_pages - 1)
+    next_button = discord.ui.Button(label=None, emoji="▶️", style=discord.ButtonStyle.secondary, disabled=self.logic.page >= total_pages - 1)
     next_button.callback = self._next
-    self.add_item(discord.ui.Section(
-        discord.ui.TextDisplay(ui_text(self.language, "**Next page**\nContinue to the next set of entries.")),
-        accessory=next_button,
-    ))
+    self.add_item(discord.ui.ActionRow(prev, next_button))
     localize_view(self, self.language)
 
   async def _update(self, interaction):
