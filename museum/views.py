@@ -2911,7 +2911,7 @@ class _TeamSlotSectionModal(discord.ui.Modal):
       return await interaction.response.send_message(f"❌ {error}", ephemeral=True)
     parent.player = player
     parent._render()
-    await interaction.response.edit_message(view=parent, attachments=parent.render_files)
+    await interaction.response.edit_message(view=parent, attachments=parent.banner_files)
 
 
 class SectionedTeamView(discord.ui.LayoutView):
