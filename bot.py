@@ -635,6 +635,17 @@ class RosterPaginatorView(discord.ui.View):
     self._sync_buttons()
     await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
+  async def on_timeout(self):
+    for child in self.children:
+      if hasattr(child, "disabled"):
+        child.disabled = True
+    message = getattr(self, "message", None)
+    if message is not None:
+      try:
+        await message.edit(view=self)
+      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+        pass
+
 
 async def _send_character_lookup(
     ctx: commands.Context, game_code: str, query: str
@@ -649,7 +660,9 @@ async def _send_character_lookup(
     files = _get_game_files(game_code)
     stems = [stem for stem, _ in files]
     view = RosterPaginatorView(str(ctx.author.id), game_code, stems)
-    return await ctx.send(embed=view.build_embed(), view=view)
+    message = await ctx.send(embed=view.build_embed(), view=view)
+    view.message = message
+    return message
 
   img_path, display_name = _find_character_file(game_code, clean_query)
   if not img_path or not os.path.exists(img_path):
@@ -912,6 +925,17 @@ class OwnerSecretView(discord.ui.View):
         "📦 Museum save backup:", file=file, ephemeral=True
     )
 
+  async def on_timeout(self):
+    for child in self.children:
+      if hasattr(child, "disabled"):
+        child.disabled = True
+    message = getattr(self, "message", None)
+    if message is not None:
+      try:
+        await message.edit(view=self)
+      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+        pass
+
 
 def _build_owner_secret_embed() -> discord.Embed:
   embed = discord.Embed(
@@ -980,7 +1004,7 @@ async def owner_panel_cmd(ctx: commands.Context):
     owner_locale = _astrix_locale_for(ctx.author.id)
     owner_view = localize_view(OwnerSecretView(), owner_locale)
     owner_embed = localize_embed(_build_owner_secret_embed(), owner_locale)
-    await ctx.author.send(embed=owner_embed, view=owner_view)
+    owner_view.message = await ctx.author.send(embed=owner_embed, view=owner_view)
   except discord.Forbidden:
     return await ctx.reply(
         "❌ I can't DM you. Enable direct messages from server members, then run `a owner` again.",
