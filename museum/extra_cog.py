@@ -4,7 +4,7 @@ import re
 import discord
 from discord.ext import commands
 from museum.abilities import format_character_display_name
-from museum.views import TeamView
+from museum.views import SectionedTeamView
 
 CHARACTER_ALIASES: dict[str, str] = {
     "sw999": "Silver Wolf Lv.999",
@@ -407,17 +407,13 @@ class ExtraMuseumCommands(commands.Cog):
       player = cog._get_player(str(ctx.author.id), data)
       logs = cog._auto_equip_best_armaments(player, team_only=True)
       await cog._save_data(data)
-    view = TeamView(
+    view = SectionedTeamView(
         cog,
         ctx.author.id,
         player,
         display_name=ctx.author.display_name,
     )
-    if hasattr(view, "build_payload_async"):
-      embed, files = await view.build_payload_async(player=player)
-    else:
-      embed, files = view.build_payload(player=player)
-    view.message = await self._send(ctx, cog, embed=embed, files=files, view=view)
+    view.message = await self._send(ctx, cog, view=view)
     if logs:
       await self._send(ctx, cog, "\n".join(logs), delete_after=20)
 
