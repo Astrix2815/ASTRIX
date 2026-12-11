@@ -3418,29 +3418,46 @@ class MuseumGame(commands.Cog):
         )[:15]
     ]
     if player.get("phone_mode"):
-      fragment_lines = [
-          f"{name} — Fragments: {max(0, int(count or 0))}/3 — Status: In progress"
-          for name, count in sorted(
-              (player.get("fragments") or {}).items(),
-              key=lambda item: int(item[1] or 0),
-              reverse=True,
+      from museum.views import RestorationProgressView
+
+      fragments = {
+          str(name): max(0, int(count or 0))
+          for name, count in (player.get("fragments") or {}).items()
+          if max(0, int(count or 0)) > 0
+          and str(name) not in set(player.get("completed") or [])
+      }
+      partial_entries = []
+      for name in fragments:
+        info = self.artifact_pool.get(name)
+        if not isinstance(info, dict):
+          normalized = _norm_slug(name)
+          info = next(
+              (value for key, value in self.artifact_pool.items()
+               if _norm_slug(key) == normalized and isinstance(value, dict)),
+              {},
           )
-      ]
-      text_view = PhoneTextPager(
-          requester_id=ctx.author.id,
-          title="ASTRIX — Restoration Progress",
-          description=(
-              f"Restored entries: {done} of {total} ({pct:.1f}%). "
-              f"Entries in progress: {len(fragment_lines)}. "
-              "Each listed entry still needs fragments to complete restoration."
-          ),
-          entries=fragment_lines,
-          per_page=5,
-          empty_message="No entries are currently in progress.",
+        partial_entries.append({
+            **dict(info or {}),
+            "name": name,
+            "is_unlocked": False,
+        })
+
+      progress_view = RestorationProgressView(
+          self,
+          ctx.author.id,
+          ctx.author,
+          partial_entries,
+          fragments,
+          total_entries=total,
+          restored_count=done,
       )
-      message = await self._send_localized(ctx, embed=text_view.build_embed(), view=text_view)
-      text_view.message = message
+      embeds, files = await asyncio.to_thread(progress_view.build_payload)
+      message = await self._send_localized(
+          ctx, embeds=embeds, files=files, view=progress_view
+      )
+      progress_view.message = message
       return message
+
 
     embed = discord.Embed(
         title="📊 Multiverse Restoration Progress",
