@@ -460,8 +460,8 @@ class BondArchiveLocalizationTests(unittest.TestCase):
                     self.assertIn(value, translated)
 
 
-class AccessibilityLocalizationTests(unittest.TestCase):
-    def test_accessible_controls_and_dynamic_rows_are_translated(self):
+class PhoneModeLocalizationTests(unittest.TestCase):
+    def test_phone_mode_controls_and_dynamic_rows_are_translated(self):
         samples = (
             "These pages belong to another curator. Run the command yourself.",
             "Run the command yourself to control your Phone Mode.",
