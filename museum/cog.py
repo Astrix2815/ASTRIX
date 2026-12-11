@@ -32,8 +32,8 @@ from museum.config import (
 from museum.storage import SaveStorage
 from museum.i18n import LANGUAGES, normalize_language, language_text, ui_text, localize_embed, localize_view, localize_modal
 from museum.accessibility import (
-    AccessibleTextPager, AccessibleOverviewView,
-    build_accessible_overview_embed, build_accessible_overview_content,
+    PhoneTextPager, PhoneOverviewView,
+    build_phone_overview_embed, build_phone_overview_content,
 )
 from museum.automation import build_best_armament_loadout
 from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments
@@ -919,7 +919,7 @@ class MuseumGame(commands.Cog):
       language = "en"
 
     view = kwargs.get("view")
-    if isinstance(view, AccessibleTextPager):
+    if isinstance(view, PhoneTextPager):
       # Render only after resolving the invoking player's locale. This keeps
       # every page and follow-up interaction in the same language.
       view.language = language
@@ -988,7 +988,7 @@ class MuseumGame(commands.Cog):
     p.setdefault("resonance_bonds", [])
     p.setdefault("stones", {"rough": 0, "astral": 0, "primordial": 0})
     p.setdefault("owned_items", [])
-    p.setdefault("accessible_mode", False)
+    p.setdefault("phone_mode", bool(p.pop("accessible_mode", False)))
     p["language"] = normalize_language(p.get("language"))
     p.setdefault("item_toggles", {})
     if not p.get("automation_defaults_off_v1"):
@@ -2118,8 +2118,8 @@ class MuseumGame(commands.Cog):
         await self._save_data(data)
 
     viewer_player = self._get_player(str(ctx.author.id), data)
-    if viewer_player.get("accessible_mode"):
-      return await self._send_localized(ctx, content=build_accessible_overview_content(
+    if viewer_player.get("phone_mode"):
+      return await self._send_localized(ctx, content=build_phone_overview_content(
           display_name=target.display_name,
           player=player,
           total_entries=len(self.artifact_pool),
@@ -2214,7 +2214,7 @@ class MuseumGame(commands.Cog):
       })
 
     viewer_player = self._get_player(str(ctx.author.id), data)
-    if viewer_player.get("accessible_mode"):
+    if viewer_player.get("phone_mode"):
       fragment_lookup = {
           _norm_slug(name): max(0, int(count or 0))
           for name, count in (player.get("fragments") or {}).items()
@@ -2233,7 +2233,7 @@ class MuseumGame(commands.Cog):
             f"{entry['name']} — Game: {entry['game']} — "
             f"Section: {entry['section']} — Rarity: {entry['rarity']} — {status}"
         )
-      text_view = AccessibleTextPager(
+      text_view = PhoneTextPager(
           requester_id=ctx.author.id,
           title=f"ASTRIX — {target.display_name}'s Collection",
           description=(
@@ -2326,7 +2326,7 @@ class MuseumGame(commands.Cog):
           f" **+{q.get('reward_shards', 0)}** {shard_emoji} {shard_name}"
       )
 
-    if player.get("accessible_mode"):
+    if player.get("phone_mode"):
       accessible_lines = []
       for quest in DAILY_QUESTS:
         qid = quest["id"]
@@ -2343,7 +2343,7 @@ class MuseumGame(commands.Cog):
             f"Reward: {int(quest.get('reward_coins', 0)):,} Coins and "
             f"{int(quest.get('reward_shards', 0))} {shard_name}"
         )
-      text_view = AccessibleTextPager(
+      text_view = PhoneTextPager(
           requester_id=ctx.author.id,
           title=f"ASTRIX — Daily Quests ({dq['date']})",
           description=(
@@ -2987,29 +2987,29 @@ class MuseumGame(commands.Cog):
     await self._send_localized(ctx, embed=view.build_embed(), view=view)
 
   @commands.hybrid_command(
-      name="accessibility",
-      aliases=["a11y"],
-      description="Configure screen-reader-friendly text-first Museum screens",
+      name="phone",
+      aliases=["mobile"],
+      description="Configure compact phone-friendly interactive screens",
   )
-  async def accessibility_cmd(self, ctx: commands.Context, mode: str = ""):
+  async def phone_cmd(self, ctx: commands.Context, mode: str = ""):
     async with self._user_lock(ctx.author.id):
       data = self._load_saves()
       player = self._get_player(str(ctx.author.id), data)
       selected = (mode or "").strip().lower()
       if selected in {"on", "enable", "accessible", "text"}:
-        player["accessible_mode"] = True
+        player["phone_mode"] = True
         await self._save_data(data)
       elif selected in {"off", "disable", "visual"}:
-        player["accessible_mode"] = False
+        player["phone_mode"] = False
         await self._save_data(data)
         return await self._send_localized(ctx, 
-            "Accessible text-first screens are now off. Use `a menu` for the visual Museum hub."
+            "Phone Mode is now off. Use `a menu` for the standard ASTRIX hub."
         )
       elif selected:
         return await self._send_localized(ctx, 
-            "Use `a accessibility on` for text-first screens or `a accessibility off` for the visual hub."
+            "Use `a phone on` to enable Phone Mode or `a phone off` to disable it."
         )
-      overview = AccessibleOverviewView(
+      overview = PhoneOverviewView(
           self, ctx.author.id, ctx.author.display_name, player,
           len(self.artifact_pool),
       )
@@ -3026,8 +3026,8 @@ class MuseumGame(commands.Cog):
     self._sync_character_registry()
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
-    if player.get("accessible_mode"):
-      overview = AccessibleOverviewView(
+    if player.get("phone_mode"):
+      overview = PhoneOverviewView(
           self, ctx.author.id, ctx.author.display_name, player,
           len(self.artifact_pool),
       )
@@ -3393,7 +3393,7 @@ class MuseumGame(commands.Cog):
         player["displayed"] = eligible_completed[:max_slots]
         await self._save_data(data)
 
-      if player.get("accessible_mode"):
+      if player.get("phone_mode"):
         displayed_lines = []
         for name in player.get("displayed", []):
           info = self.artifact_pool.get(name) or {}
@@ -3402,7 +3402,7 @@ class MuseumGame(commands.Cog):
               f"Rarity: {info.get('rarity', 'Unrated')} — "
               f"Section: {info.get('section', 'Entry')}"
           )
-        text_view = AccessibleTextPager(
+        text_view = PhoneTextPager(
             requester_id=ctx.author.id,
             title=f"ASTRIX — {ctx.author.display_name}'s Museum",
             description=(
@@ -3437,7 +3437,7 @@ class MuseumGame(commands.Cog):
     await asyncio.to_thread(self._sync_character_registry)
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
-    if player.get("accessible_mode"):
+    if player.get("phone_mode"):
       q = (query or "").strip().casefold()
       rows = []
       seen_index_entries = set()
@@ -3467,7 +3467,7 @@ class MuseumGame(commands.Cog):
             f"{name} — Game: {game} — Section: {section} — Rarity: {rarity}"
         )
       rows.sort(key=str.casefold)
-      text_view = AccessibleTextPager(
+      text_view = PhoneTextPager(
           requester_id=ctx.author.id,
           title="ASTRIX — Multiverse Index (Text View)",
           description=(
@@ -3507,7 +3507,7 @@ class MuseumGame(commands.Cog):
             player["fragments"].items(), key=lambda x: x[1], reverse=True
         )[:15]
     ]
-    if player.get("accessible_mode"):
+    if player.get("phone_mode"):
       fragment_lines = [
           f"{name} — Fragments: {max(0, int(count or 0))}/3 — Status: In progress"
           for name, count in sorted(
@@ -3516,7 +3516,7 @@ class MuseumGame(commands.Cog):
               reverse=True,
           )
       ]
-      text_view = AccessibleTextPager(
+      text_view = PhoneTextPager(
           requester_id=ctx.author.id,
           title="ASTRIX — Restoration Progress",
           description=(
@@ -3558,7 +3558,7 @@ class MuseumGame(commands.Cog):
         player,
         display_name=ctx.author.display_name,
     )
-    if player.get("accessible_mode"):
+    if player.get("phone_mode"):
       category_lines = []
       for category_key, category_label, _emoji in view.CATEGORIES:
         view.category = category_key
@@ -3570,7 +3570,7 @@ class MuseumGame(commands.Cog):
               f"Details: {entry.get('detail', 'Owned')}"
           )
       category_lines.sort(key=str.casefold)
-      text_view = AccessibleTextPager(
+      text_view = PhoneTextPager(
           requester_id=ctx.author.id,
           title=f"ASTRIX — {ctx.author.display_name}'s Inventory",
           description=(
@@ -3618,7 +3618,7 @@ class MuseumGame(commands.Cog):
         uid, count=roll_cnt, data=None, currency=cur_type
     )
     if res.get("error"):
-      if player.get("accessible_mode"):
+      if player.get("phone_mode"):
         return await self._send_localized(ctx, str(res["error"]))
       view = PullBannerView(
           self,
@@ -3630,7 +3630,7 @@ class MuseumGame(commands.Cog):
       emb, fls = await asyncio.to_thread(view.build_payload)
       return await self._send_localized(ctx, res["error"], embed=emb, files=fls, view=view)
 
-    if player.get("accessible_mode"):
+    if player.get("phone_mode"):
       raw_entries = res.get("entries") or res.get("results") or []
       text_entries = []
       for entry in raw_entries:
@@ -3643,7 +3643,7 @@ class MuseumGame(commands.Cog):
           )
         else:
           text_entries.append(str(entry))
-      text_view = AccessibleTextPager(
+      text_view = PhoneTextPager(
           requester_id=ctx.author.id,
           title="ASTRIX — Supply Crate Results (Text View)",
           description=(
@@ -4220,7 +4220,7 @@ class MuseumGame(commands.Cog):
       player = self._get_player(str(ctx.author.id), data)
       logs = self._auto_equip_best_armaments(player, team_only=True)
       await self._save_data(data)
-    if player.get("accessible_mode"):
+    if player.get("phone_mode"):
       team = player.get("team") if isinstance(player.get("team"), list) else []
       equipped = player.get("equipped_armaments") if isinstance(player.get("equipped_armaments"), dict) else {}
       team_lines = []
@@ -4233,7 +4233,7 @@ class MuseumGame(commands.Cog):
             f"Slot {slot} — Character: {character} — "
             f"Armament: {armament or 'None equipped'}"
         )
-      text_view = AccessibleTextPager(
+      text_view = PhoneTextPager(
           requester_id=ctx.author.id,
           title=f"ASTRIX — {ctx.author.display_name}'s Team",
           description=(
@@ -4297,12 +4297,12 @@ class MuseumGame(commands.Cog):
           )
       )
       lines.append(f"**{character}** → {armament}{score} · {status}")
-    if player.get("accessible_mode"):
+    if player.get("phone_mode"):
       resonance_text = (
           f"Astral Resonance: {int(player.get('resonance_exp') or 0)} EXP. "
           f"Special Bonds claimed: {len(player.get('resonance_bonds') or [])}."
       )
-      text_view = AccessibleTextPager(
+      text_view = PhoneTextPager(
           requester_id=ctx.author.id,
           title="ASTRIX — Armament Loadout",
           description=(
