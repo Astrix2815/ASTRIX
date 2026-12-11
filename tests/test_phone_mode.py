@@ -476,7 +476,7 @@ class FullPhoneModeCoverageTests(unittest.TestCase):
         self.assertIn('self.phone_mode = bool(player.get("phone_mode"))', shop)
         self.assertIn("inline=not self.phone_mode", shop)
         self.assertIn('self.phone_mode = bool(self.player.get("phone_mode"))', geode)
-        self.assertIn("if self.phone_mode else", geode)
+        self.assertIn("if self.phone_mode:", geode)
         self.assertIn("self._buy(interaction, stone)", geode)
         self.assertIn("self._crack(interaction, 1)", geode)
 
