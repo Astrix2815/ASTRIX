@@ -196,7 +196,7 @@ class LocalizationTests(unittest.TestCase):
             source = (root / relative).read_text(encoding="utf-8")
             for match in pattern.finditer(source):
                 value = match.group(1) or match.group(2)
-                if not value or value.startswith("astrix") or value == "A–Z" or re.fullmatch(r"[0-9 /.-]+", value):
+                if not value or not value.strip() or value.startswith("astrix") or value == "A–Z" or re.fullmatch(r"[0-9 /.-]+", value):
                     continue
                 candidates.add(value)
         missing = []
