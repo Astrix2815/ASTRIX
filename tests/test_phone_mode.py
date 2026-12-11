@@ -461,6 +461,82 @@ class PhoneCommandAcknowledgementCoverageTests(unittest.TestCase):
         self.assertIn("embed=phone_view.build_embed(), view=phone_view", guide)
         self.assertIn("phone_view.message = message", guide)
 
+class FullPhoneModeCoverageTests(unittest.TestCase):
+    def test_interactive_shop_and_geode_views_read_saved_phone_mode(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        views = (root / "museum" / "views.py").read_text(encoding="utf-8")
+        shop = views.split("class MuseumShopView", 1)[1].split(
+            "class _IndexNameSearchModal", 1
+        )[0]
+        geode = views.split("class GeodeSectionView", 1)[1].split(
+            "class _TeamSlotSectionModal", 1
+        )[0]
+        self.assertIn('self.phone_mode = bool(player.get("phone_mode"))', shop)
+        self.assertIn("inline=not self.phone_mode", shop)
+        self.assertIn('self.phone_mode = bool(self.player.get("phone_mode"))', geode)
+        self.assertIn("if self.phone_mode else", geode)
+        self.assertIn("self._buy(interaction, stone)", geode)
+        self.assertIn("self._crack(interaction, 1)", geode)
+
+    def test_build_guide_uses_one_tab_selector_on_phone(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "museum" / "build_view.py").read_text(encoding="utf-8")
+        guide = source.split("class BuildGuideView", 1)[1].split(
+            "class _BuildSearchModal", 1
+        )[0]
+        self.assertIn('self.phone_mode = bool(saved_player.get("phone_mode"))', guide)
+        self.assertIn('if self.phone_mode and self.archive_mode == "build":', guide)
+        self.assertIn("discord.ui.Select(", guide)
+        self.assertIn("self._refresh(interaction)", guide)
+
+    def test_slow_hybrid_commands_acknowledge_before_player_io(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "museum" / "cog.py").read_text(encoding="utf-8")
+        commands = {
+            "shop_cmd": "self._load_saves()",
+            "start_cmd": "self._user_lock(ctx.author.id)",
+            "dig_cmd": "self._user_lock(ctx.author.id)",
+            "claim_cmd": "self._user_lock(ctx.author.id)",
+            "language_cmd": "self._load_saves",
+            "museum_cmd": "self._user_lock(ctx.author.id)",
+            "event_cmd": "self._load_saves()",
+            "title_cmd": "self._user_lock(ctx.author.id)",
+            "bal_cmd": "self._load_saves()",
+            "daily_cmd": "self._user_lock(ctx.author.id)",
+            "vote_cmd": "self._load_saves()",
+            "equipweapon_cmd": "self._user_lock(ctx.author.id)",
+            "unequipweapon_cmd": "self._user_lock(ctx.author.id)",
+        }
+        for name, expensive_call in commands.items():
+            block = source.split(f"async def {name}", 1)[1].split(
+                "\n  @commands.", 1
+            )[0]
+            with self.subTest(command=name):
+                self.assertIn("await ctx.defer()", block)
+                self.assertLess(block.index("await ctx.defer()"), block.index(expensive_call))
+
+    def test_team_and_catalog_edits_preserve_current_artwork_attachments(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "museum" / "views.py").read_text(encoding="utf-8")
+        team = source.split("class _TeamSlotSectionModal", 1)[1].split(
+            "class _SectionedCatalogSearchModal", 1
+        )[0]
+        catalog = source.split("class _SectionedCatalogSearchModal", 1)[1].split(
+            "class SectionedUnlockView", 1
+        )[0]
+        self.assertIn("attachments=parent.banner_files", team)
+        self.assertIn("attachments=self.banner_files", team)
+        self.assertIn("attachments=parent.banner_files + parent.render_files", catalog)
+        self.assertIn("attachments=self.banner_files + self.render_files", catalog)
+
 
 if __name__ == "__main__":
     unittest.main()
