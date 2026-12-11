@@ -3008,7 +3008,10 @@ class SectionedTeamView(discord.ui.LayoutView):
       )
       details_button.callback = self._toggle_details
       self.add_item(discord.ui.Section(
-          discord.ui.TextDisplay("**Character details**\nShow or hide individual ability descriptions."),
+          discord.ui.TextDisplay(
+              f"**{ui_text(self.language, 'Character details')}**\n"
+              f"{ui_text(self.language, 'Show or hide individual ability descriptions.')}"
+          ),
           accessory=details_button,
       ))
     self.add_item(discord.ui.Separator())
