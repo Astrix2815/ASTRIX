@@ -1282,17 +1282,17 @@ class HelpMenuView(discord.ui.LayoutView):
   MUSEUM_COMMANDS = {
       "museum_start": (
           ("a start", "Create your Curator profile and claim the Starter Gift.", "start", True),
-          ("a daily", "Claim daily rewards.", "daily", True),
+          ("a daily (a dy)", "Claim daily rewards.", "daily", True),
           ("a quest", "View daily quests and claim completed rewards.", "quest", True),
           ("a profile", "Open your Curator dashboard.", "profile", True),
       ),
       "museum_collection": (
-          ("a index", "Browse and search Characters, Armaments, Curios and Geodes.", "index", True),
+          ("a index (a dex)", "Browse and search Characters, Armaments, Curios and Geodes.", "index", True),
           ("a unlock", "Open your personal restored collection.", "unlock", True),
           ("a inventory", "Inspect owned items and resources.", "inventory", True),
-          ("a progress", "Track restoration and collection progress.", "progress", True),
+          ("a progress (a pro)", "Track restoration and collection progress.", "progress", True),
           ("a achievements", "View milestones and unlocked titles.", "ach", True),
-          ("a title", "Browse or equip a Curator title.", "title", True),
+          ("a title (a ttl)", "Browse or equip a Curator title.", "title", True),
       ),
       "museum_expedition": (
           ("a dig", "Dispatch your expedition team.", "dig", True),
@@ -1310,24 +1310,25 @@ class HelpMenuView(discord.ui.LayoutView):
       "museum_team": (
           ("a team", "Open your four-slot team editor.", "team", True),
           ("a team set", "Assign a restored character to a slot. Usage: a team set <slot> <character>.", "team", False),
-          ("a team equip", "Equip a restored Armament. Usage: a team equip <character> | <armament>.", "team", False),
-          ("a team unequip", "Remove an Armament. Usage: a team unequip <character>.", "team", False),
+          ("a team equip (a eqw)", "Equip a restored Armament. Usage: a team equip <character> | <armament>.", "team", False),
+          ("a team unequip (a uqw)", "Remove an Armament. Usage: a team unequip <character>.", "team", False),
           ("a team clear", "Clear the active lineup. Usage: a team clear.", "team", False),
-          ("a build", "Open searchable character build dossiers.", "build", True),
-          ("a weapon", "Browse Armament recommendations. Supply a character name to compare gear.", "weapon", False),
-          ("a synergy", "Browse cross-game collection Bonds.", "synergy", True),
+          ("a build (a charbuild)", "Open searchable character build dossiers.", "build", True),
+          ("a weapon (a armament)", "Browse Armament recommendations. Supply a character name to compare gear.", "weapon", False),
+          ("a loadout (a lo)", "View your equipped Armaments and loadouts.", "loadout", True),
+          ("a synergy (a syn)", "Browse cross-game collection Bonds.", "synergy", True),
           ("a recommend", "View character and team recommendations. Supply a character name.", "recommend", False),
       ),
       "museum_events": (
           ("a event", "View active and upcoming events.", "event", True),
-          ("a cooldown", "Check event, expedition and reward timers.", "cooldown", True),
+          ("a cooldown (a cd)", "Check event, expedition and reward timers.", "cooldown", True),
           ("a top", "View the leaderboard.", "top", True),
-          ("a vote", "Open the community voting page.", "vote", True),
+          ("a vote (a vt)", "Open the community voting page.", "vote", True),
       ),
       "museum_controls": (
           ("a menu", "Open the Interactive Hub.", "menu", True),
-          ("a accessibility", "Open text-first accessibility settings.", "accessibility", True),
-          ("a language", "Choose your preferred ASTRIX language.", "language", True),
+          ("a accessibility (a a11y)", "Open text-first accessibility settings.", "accessibility", True),
+          ("a language (a lang)", "Choose your preferred ASTRIX language.", "language", True),
       ),
   }
 
