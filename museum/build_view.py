@@ -106,6 +106,12 @@ class BuildGuideView(discord.ui.View):
         self.archive_mode = "weapon" if archive_mode == "weapon" else "build"
         self.language = normalize_language(language)
         self.cog = cog
+        try:
+            saved_player = cog._get_player(self.owner_id, cog._load_saves()) if cog is not None else {}
+            self.phone_mode = bool(saved_player.get("phone_mode"))
+            self.language = normalize_language(saved_player.get("language", self.language))
+        except Exception:
+            self.phone_mode = False
         self.tab = max(0, min(3, int(initial_tab)))
         self.message = None
         self._rebuild()
@@ -179,20 +185,39 @@ class BuildGuideView(discord.ui.View):
     def _rebuild(self):
         self.clear_items()
         labels = ("Weapon Ranking",) if self.archive_mode == "weapon" else self.LABELS
-        for idx, label in enumerate(labels):
-            selected_tab = 1 if self.archive_mode == "weapon" else idx
-            button = discord.ui.Button(
-                label=label,
-                style=discord.ButtonStyle.primary if selected_tab == self.tab else discord.ButtonStyle.secondary,
+        if self.phone_mode and self.archive_mode == "build":
+            options = [
+                discord.SelectOption(label=label, value=str(idx), default=idx == self.tab)
+                for idx, label in enumerate(labels)
+            ]
+            tab_select = discord.ui.Select(
+                placeholder=build_text(self.language, "Choose Build section..."),
+                min_values=1,
+                max_values=1,
+                options=options,
                 row=0,
-                custom_id=f"astrix_{self.archive_mode}_tab_{selected_tab}",
             )
-            async def select_tab(interaction: discord.Interaction, selected=selected_tab):
-                self.tab = selected
+            async def select_phone_tab(interaction: discord.Interaction):
+                self.tab = max(0, min(3, int(interaction.data.get("values", ["0"])[0])))
                 self._rebuild()
                 await self._refresh(interaction)
-            button.callback = select_tab
-            self.add_item(button)
+            tab_select.callback = select_phone_tab
+            self.add_item(tab_select)
+        else:
+            for idx, label in enumerate(labels):
+                selected_tab = 1 if self.archive_mode == "weapon" else idx
+                button = discord.ui.Button(
+                    label=label,
+                    style=discord.ButtonStyle.primary if selected_tab == self.tab else discord.ButtonStyle.secondary,
+                    row=0,
+                    custom_id=f"astrix_{self.archive_mode}_tab_{selected_tab}",
+                )
+                async def select_tab(interaction: discord.Interaction, selected=selected_tab):
+                    self.tab = selected
+                    self._rebuild()
+                    await self._refresh(interaction)
+                button.callback = select_tab
+                self.add_item(button)
         if self.archive_mode == "build":
             back = discord.ui.Button(label="Previous", emoji="◀", style=discord.ButtonStyle.secondary, row=1, disabled=self.tab == 0)
             nxt = discord.ui.Button(label="Next", emoji="▶", style=discord.ButtonStyle.primary, row=1, disabled=self.tab == 3)
