@@ -6334,15 +6334,27 @@ class RestorationProgressView(UnlockedCollectionView):
       local_path, _ = self._resolve_entry_image(item)
       return local_path if local_path and os.path.isfile(local_path) else None
 
+    normalized = [
+        {
+            **entry,
+            "is_unlocked": False,
+            "fragments": int(self.fragments.get(str(entry.get("name") or ""), 0) or 0),
+        }
+        for entry in chunk
+    ]
+    total_fragments = sum(int(value or 0) for value in self.fragments.values())
     metrics = [
-        f"ENTRIES  {len(items)}",
+        f"IN PROGRESS  {len(items)}",
         f"RESTORED  {self.restored_count}/{self.total_entries}",
-        f"PARTIAL  {len(self.entries)}",
+        f"FRAGMENTS  {total_fragments}",
         f"COMPLETION  {self.restored_count / max(1, self.total_entries) * 100:.1f}%",
     ]
-    image = _stitch_renderers.render_index_grid(
-        chunk, "RESTORATION PROGRESS", metrics,
+    image = _stitch_renderers.render_unlock_grid(
+        normalized, self.target_user.display_name, metrics,
         self.page, total_pages, resolve_art,
+        heading="RESTORATION PROGRESS",
+        subtitle="Partial entries • select an entry to inspect its artwork and fragments",
+        _locale=self.language,
     )
     buffer = io.BytesIO()
     image.save(buffer, format="JPEG", quality=92, optimize=True, subsampling=0)
