@@ -9487,6 +9487,22 @@ def ui_text(language: str | None, value: str) -> str:
             "ko": "**탐색 초기화**\n현재 검색, 게임 및 희귀도 필터를 지웁니다。",
         },
     }
+    section_copy.update({
+        "**Previous page**\nReturn to the previous set of entries.": {
+            "vi": "**Trang trước**\nQuay lại nhóm mục trước đó.",
+            "ja": "**前のページ**\n前の項目一覧に戻ります。",
+            "zh-CN": "**上一页**\n返回上一组条目。",
+            "hi": "**पिछला पृष्ठ**\nप्रविष्टियों के पिछले समूह पर लौटें।",
+            "ko": "**이전 페이지**\n이전 항목 목록으로 돌아갑니다。",
+        },
+        "**Next page**\nContinue to the next set of entries.": {
+            "vi": "**Trang tiếp**\nChuyển đến nhóm mục tiếp theo.",
+            "ja": "**次のページ**\n次の項目一覧に進みます。",
+            "zh-CN": "**下一页**\n继续查看下一组条目。",
+            "hi": "**अगला पृष्ठ**\nप्रविष्टियों के अगले समूह पर जाएँ।",
+            "ko": "**다음 페이지**\n다음 항목 목록으로 이동합니다。",
+        },
+    })
     translated_section = section_copy.get(value.strip(), {}).get(locale)
     if translated_section:
         return translated_section
