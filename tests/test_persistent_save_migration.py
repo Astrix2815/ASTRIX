@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 import tempfile
 import unittest
 from pathlib import Path
@@ -49,6 +50,11 @@ class PersistentSaveMigrationTests(unittest.TestCase):
     with patch.dict(os.environ, {"GITHUB_REPO": "Astrix2815/ASTRIX"}, clear=False):
       storage = SaveStorage("museum_saves.json")
     self.assertEqual(storage.github_repo, "")
+
+
+  def test_live_player_save_is_not_committed_in_source_tree(self):
+    repository_root = Path(__file__).resolve().parents[1]
+    self.assertFalse((repository_root / "museum_saves.json").exists())
 
 
 if __name__ == "__main__":
