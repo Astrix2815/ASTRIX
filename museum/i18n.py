@@ -33614,3 +33614,39 @@ _MUSEUM_COMMAND_COPY = {
 }
 for _locale, _entries in _MUSEUM_COMMAND_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+_EXTRA_MUSEUM_COPY = {
+    "vi": {
+        "Claim one-time rewards for collection milestones": "Nhận thưởng một lần theo các mốc bộ sưu tập",
+        "Show the ASTRIX command guide and gameplay quick-start": "Hiển thị hướng dẫn lệnh và cách bắt đầu chơi ASTRIX",
+        "✦ ASTRIX Field Guide": "✦ Cẩm nang ASTRIX",
+        "🏛️ Collection Milestones": "🏛️ Cột mốc bộ sưu tập"
+    },
+    "ja": {
+        "Claim one-time rewards for collection milestones": "コレクション達成報酬を一度だけ受け取る",
+        "Show the ASTRIX command guide and gameplay quick-start": "ASTRIXのコマンドガイドとゲーム開始ガイドを表示",
+        "✦ ASTRIX Field Guide": "✦ ASTRIXフィールドガイド",
+        "🏛️ Collection Milestones": "🏛️ コレクション達成目標"
+    },
+    "zh-CN": {
+        "Claim one-time rewards for collection milestones": "领取收藏里程碑的一次性奖励",
+        "Show the ASTRIX command guide and gameplay quick-start": "显示 ASTRIX 指令指南与新手入门",
+        "✦ ASTRIX Field Guide": "✦ ASTRIX 指南",
+        "🏛️ Collection Milestones": "🏛️ 收藏里程碑"
+    },
+    "hi": {
+        "Claim one-time rewards for collection milestones": "संग्रह उपलब्धियों के एकमुश्त पुरस्कार प्राप्त करें",
+        "Show the ASTRIX command guide and gameplay quick-start": "ASTRIX कमांड गाइड और गेम की शुरुआत देखें",
+        "✦ ASTRIX Field Guide": "✦ ASTRIX फील्ड गाइड",
+        "🏛️ Collection Milestones": "🏛️ संग्रह उपलब्धियाँ"
+    },
+    "ko": {
+        "Claim one-time rewards for collection milestones": "컬렉션 단계별 일회성 보상 받기",
+        "Show the ASTRIX command guide and gameplay quick-start": "ASTRIX 명령어 가이드 및 게임 시작 안내 보기",
+        "✦ ASTRIX Field Guide": "✦ ASTRIX 필드 가이드",
+        "🏛️ Collection Milestones": "🏛️ 컬렉션 마일스톤"
+    }
+}
+for _locale, _entries in _EXTRA_MUSEUM_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_entries)
