@@ -45,12 +45,17 @@ class ExtraMuseumCommands(commands.Cog):
     self.bot = bot
 
   async def _send(self, ctx, cog, content=None, **kwargs):
-    """Route auxiliary command feedback through the player's locale."""
+    """Send auxiliary command feedback, falling back if localization fails."""
     if cog is not None and hasattr(cog, "_send_localized"):
-      return await cog._send_localized(ctx, content, **kwargs)
-    from museum.i18n import ui_text
-    if isinstance(content, str):
-      content = ui_text("en", content)
+      try:
+        return await cog._send_localized(ctx, content, **kwargs)
+      except Exception:
+        import logging
+        logging.getLogger(__name__).exception(
+            "Localized response failed for auxiliary command %s",
+            getattr(ctx, "command", None),
+        )
+    # A localization/embed-processing failure must never make a command silent.
     return await ctx.send(content, **kwargs)
 
   def _get_museum(self):
@@ -396,12 +401,30 @@ class ExtraMuseumCommands(commands.Cog):
       uid = str(ctx.author.id)
       player = cog._get_player(uid, data)
 
-      if hasattr(cog, "get_cooldowns_lines"):
-        lines = cog.get_cooldowns_lines(uid, player, data)
-      else:
-        lines = self._build_cooldown_lines(cog, uid, player, data)
+      # Build each section independently so one malformed timer cannot
+      # suppress the entire cooldown command.
+      try:
+        if hasattr(cog, "get_cooldowns_lines"):
+          lines = cog.get_cooldowns_lines(uid, player, data)
+        else:
+          lines = self._build_cooldown_lines(cog, uid, player, data)
+        if not isinstance(lines, list):
+          lines = list(lines or [])
+      except Exception:
+        import logging
+        logging.getLogger(__name__).exception(
+            "Failed to build player cooldown timers for %s", uid
+        )
+        lines = ["⚠️ Player timers could not be loaded."]
 
-      command_lines = self._command_cooldown_lines(ctx)
+      try:
+        command_lines = self._command_cooldown_lines(ctx)
+      except Exception:
+        import logging
+        logging.getLogger(__name__).exception(
+            "Failed to build command cooldowns for %s", uid
+        )
+        command_lines = ["⚠️ Command rate limits could not be loaded."]
       if command_lines:
         lines.extend(["", "⚙️ **Command Rate Limits**", *command_lines])
 
@@ -414,11 +437,16 @@ class ExtraMuseumCommands(commands.Cog):
     except Exception:
       import logging
       logging.getLogger(__name__).exception("Failed to render cooldown dashboard")
-      await self._send(
-          ctx,
-          cog,
-          "⚠️ I couldn't read your cooldown data. Please try again in a moment.",
-      )
+      # Bypass localization as a final safety net: the user must receive a
+      # visible error instead of a silently failed command.
+      try:
+        await ctx.send(
+            "⚠️ I couldn't read your cooldown data. Please try again in a moment."
+        )
+      except Exception:
+        logging.getLogger(__name__).exception(
+            "Could not send cooldown dashboard failure response"
+        )
 
   @commands.hybrid_command(
       name="stats",
