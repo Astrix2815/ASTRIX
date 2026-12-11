@@ -4548,7 +4548,7 @@ class BondArchiveView(discord.ui.View):
         style=discord.ButtonStyle.success, row=1,
     )
     self.clear_button = discord.ui.Button(
-        label="Clear" if self.phone_mode else "Clear Search", emoji="✖", style=discord.ButtonStyle.secondary,
+        label="Clear Search", emoji="✖", style=discord.ButtonStyle.secondary,
         row=1, disabled=not bool(self.query),
     )
     self.previous_button.callback = self._previous
