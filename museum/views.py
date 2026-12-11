@@ -6292,6 +6292,117 @@ class UnlockedCollectionView(discord.ui.View):
       except (discord.NotFound, discord.Forbidden, discord.HTTPException):
         pass
 
+class RestorationProgressView(UnlockedCollectionView):
+  """Artwork-first browser for entries that are still being restored."""
+
+  TYPE_FILTERS = [
+      ("All", "All Entries", "✨"),
+      ("Characters", "Characters", "🧙"),
+      ("Armaments", "Armaments", "⚔️"),
+  ]
+
+  def __init__(
+      self, cog, requester_id, target_user, entries, fragments,
+      *, total_entries: int, restored_count: int,
+  ):
+    self.total_entries = max(0, int(total_entries))
+    self.restored_count = max(0, int(restored_count))
+    super().__init__(
+        cog, requester_id, target_user,
+        entries=entries, unlocked_chars=[], unlocked_arms=[],
+        fragments=fragments,
+    )
+
+  def _rebuild_controls(self):
+    # Progress view contains only partial entries, so an Unlocked/Missing
+    # selector would be misleading. Keep type, game, search, detail and paging.
+    self.status_filter = "All"
+    super()._rebuild_controls()
+    for child in list(self.children):
+      if (
+          isinstance(child, discord.ui.Select)
+          and child.placeholder == "Collection status..."
+      ):
+        self.remove_item(child)
+
+  def _build_grid_file(self, chunk: list[dict]) -> discord.File | None:
+    self.language = _saved_locale(self.cog, self.requester_id)
+    items = self.get_filtered()
+    total_pages = max(1, (len(items) + self.per_page - 1) // self.per_page)
+
+    def resolve_art(item: dict) -> str | None:
+      local_path, _ = self._resolve_entry_image(item)
+      return local_path if local_path and os.path.isfile(local_path) else None
+
+    metrics = [
+        f"ENTRIES  {len(items)}",
+        f"RESTORED  {self.restored_count}/{self.total_entries}",
+        f"PARTIAL  {len(self.entries)}",
+        f"COMPLETION  {self.restored_count / max(1, self.total_entries) * 100:.1f}%",
+    ]
+    image = _stitch_renderers.render_index_grid(
+        chunk, "RESTORATION PROGRESS", metrics,
+        self.page, total_pages, resolve_art,
+    )
+    buffer = io.BytesIO()
+    image.save(buffer, format="JPEG", quality=92, optimize=True, subsampling=0)
+    buffer.seek(0)
+    return discord.File(buffer, filename="astrix_restoration_progress.jpg")
+
+  def build_payload(self) -> tuple[list[discord.Embed], list[discord.File]]:
+    items = self.get_filtered()
+    total_pages = max(1, (len(items) + self.per_page - 1) // self.per_page)
+    self.page = max(0, min(self.page, total_pages - 1))
+    start = self.page * self.per_page
+    chunk = items[start:start + self.per_page]
+    self.cursor = max(0, min(self.cursor, max(0, len(chunk) - 1)))
+    pct = self.restored_count / max(1, self.total_entries) * 100
+    embed = discord.Embed(
+        title=f"📊 {self.target_user.display_name}'s Restoration Progress",
+        description=(
+            f"Restored **{self.restored_count:,}/{self.total_entries:,}** entries "
+            f"({pct:.1f}%) · **{len(self.entries):,}** entries in progress"
+            f" · Page **{self.page + 1}/{total_pages}**"
+        ),
+        color=discord.Color.from_rgb(*_ui.PRIMARY),
+    )
+    files: list[discord.File] = []
+    embeds: list[discord.Embed] = [embed]
+    grid_file = self._build_grid_file(chunk)
+    if grid_file:
+      files.append(grid_file)
+      embed.set_image(url="attachment://astrix_restoration_progress.jpg")
+
+    selected = chunk[self.cursor] if self.show_detail and chunk else None
+    if selected:
+      detail_item = dict(selected)
+      detail_item["fragments"] = int(
+          self.fragments.get(str(selected.get("name") or ""), 0) or 0
+      )
+
+      def resolve_detail_art(item: dict) -> str | None:
+        local_path, _ = self._resolve_entry_image(item)
+        return local_path if local_path and os.path.isfile(local_path) else None
+
+      detail_image = _stitch_renderers.render_index_detail_banner(
+          detail_item, detail_resolver=resolve_detail_art, _locale=self.language
+      )
+      buffer = io.BytesIO()
+      detail_image.save(buffer, format="JPEG", quality=92, optimize=True, subsampling=0)
+      files.append(discord.File(
+          io.BytesIO(buffer.getvalue()), filename="astrix_restoration_detail.jpg"
+      ))
+      detail_embed = discord.Embed(
+          title=f"🖼️ Restoration Detail — {selected.get('name', 'Unknown')}",
+          color=discord.Color.from_rgb(*_ui.PRIMARY),
+      )
+      detail_embed.set_image(url="attachment://astrix_restoration_detail.jpg")
+      embeds.append(detail_embed)
+
+    embed.set_footer(text=f"ASTRIX • Restoration Archive • Page {self.page + 1}/{total_pages}")
+    return embeds, files
+
+
 class CuratorProfileView(discord.ui.View):
   """Profile: one banner + one navigation dropdown (row 0) + a detail multi-select (row 1)."""
 
