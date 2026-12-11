@@ -39,7 +39,7 @@ museum/
   cog.py          # lệnh game chính, admin_*
   extra_cog.py    # team, cooldowns, stats
   views.py        # các menu/nút (embed tương tác)
-  accessibility.py # Phone Mode: giao diện gọn, phân trang cho điện thoại
+  phone_mode.py    # Phone Mode: giao diện gọn, phân trang cho điện thoại
   catalog.py      # danh sách nhân vật/vũ khí/relic và quét ảnh
   config.py       # tỉ lệ gacha, pity, giá shop, thành tựu
   pity.py         # logic pity (thuần Python, có test)
