@@ -282,8 +282,8 @@ class ExtraMuseumCommands(commands.Cog):
     )
 
   @commands.hybrid_command(
-      name="cooldowns",
-      aliases=["cooldown", "cd", "events"],
+      name="cooldown",
+      aliases=["cooldowns", "cd", "events"],
       description="View active global events, cooldowns & consumables",
   )
   async def cooldowns_cmd(self, ctx: commands.Context):
