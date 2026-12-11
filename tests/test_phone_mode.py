@@ -369,6 +369,20 @@ class PhoneInteractionAcknowledgementTests(unittest.TestCase):
 
 
 class PhoneModeNavigationTests(unittest.TestCase):
+    def test_phone_off_command_opens_visual_hub_without_second_command(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "museum" / "cog.py").read_text(encoding="utf-8")
+        command = source.split("async def phone_cmd", 1)[1].split(
+            "@commands.hybrid_command", 1
+        )[0]
+        self.assertIn("await ctx.defer()", command)
+        self.assertIn("player[\"phone_mode\"] = False", command)
+        self.assertIn("MuseumHubView(self, ctx.author.id, ctx.author.display_name)", command)
+        self.assertIn("embed=hub.build_home_embed(player), view=hub", command)
+
+
     def test_disabling_phone_mode_returns_to_visual_hub_immediately(self):
         from pathlib import Path
 
