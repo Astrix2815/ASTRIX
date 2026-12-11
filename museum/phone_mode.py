@@ -487,4 +487,19 @@ class PhoneOverviewView(discord.ui.View):
             await self.cog._save_data(data)
             self.player = player
         self._sync_buttons()
+        if not bool(self.player.get("phone_mode")):
+            # Turning Phone Mode off should immediately return the curator to
+            # the full visual hub; do not leave the compact overview on screen.
+            from museum.views import MuseumHubView
+            hub = MuseumHubView(
+                self.cog, int(self.requester_id), self.display_name
+            )
+            localize_view(hub, self.language)
+            await interaction.edit_original_response(
+                content=None,
+                embed=localize_embed(hub.build_home_embed(self.player), self.language),
+                view=hub,
+            )
+            hub.message = getattr(interaction, "message", None)
+            return
         await interaction.edit_original_response(content=None, embed=self.build_embed(), view=self)
