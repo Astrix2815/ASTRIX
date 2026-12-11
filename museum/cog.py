@@ -4269,36 +4269,6 @@ class MuseumGame(commands.Cog):
       player = self._get_player(str(ctx.author.id), data)
       logs = self._auto_equip_best_armaments(player, team_only=True)
       await self._save_data(data)
-    if player.get("phone_mode"):
-      team = player.get("team") if isinstance(player.get("team"), list) else []
-      equipped = player.get("equipped_armaments") if isinstance(player.get("equipped_armaments"), dict) else {}
-      team_lines = []
-      for slot, character in enumerate(team[:4], 1):
-        if not character:
-          team_lines.append(f"Slot {slot} — Empty")
-          continue
-        armament = equipped.get(character)
-        team_lines.append(
-            f"Slot {slot} — Character: {character} — "
-            f"Armament: {armament or 'None equipped'}"
-        )
-      text_view = PhoneTextPager(
-          requester_id=ctx.author.id,
-          title=f"ASTRIX — {ctx.author.display_name}'s Team",
-          description=(
-              f"Active team slots: {sum(bool(name) for name in team[:4])} of 4. "
-              f"Equipped armaments: {len(equipped)}. "
-              "Character names and equipment are written explicitly."
-          ),
-          entries=team_lines,
-          per_page=4,
-          empty_message="No characters are assigned to your team.",
-      )
-      message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
-      text_view.message = message
-      if logs:
-        await self._send_localized(ctx, "\n".join(logs), delete_after=20)
-      return message
     view = SectionedTeamView(
         self, ctx.author.id, player, display_name=ctx.author.display_name
     )
