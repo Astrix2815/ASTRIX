@@ -413,7 +413,7 @@ class ExtraMuseumCommands(commands.Cog):
         player,
         display_name=ctx.author.display_name,
     )
-    view.message = await self._send(ctx, cog, view=view)
+    view.message = await self._send(ctx, cog, files=view.banner_files, view=view)
     if logs:
       await self._send(ctx, cog, "\n".join(logs), delete_after=20)
 

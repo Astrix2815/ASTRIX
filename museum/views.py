@@ -2911,7 +2911,7 @@ class _TeamSlotSectionModal(discord.ui.Modal):
       return await interaction.response.send_message(f"❌ {error}", ephemeral=True)
     parent.player = player
     parent._render()
-    await interaction.response.edit_message(view=parent)
+    await interaction.response.edit_message(view=parent, attachments=parent.banner_files)
 
 
 class SectionedTeamView(discord.ui.LayoutView):
@@ -3044,7 +3044,7 @@ class SectionedTeamView(discord.ui.LayoutView):
       await self.cog._save_data(data)
     self.player = player
     self._render()
-    await interaction.response.edit_message(view=self)
+    await interaction.response.edit_message(view=self, attachments=self.banner_files)
 
   async def _clear_team(self, interaction):
     if not await self._check_owner(interaction):
@@ -3057,7 +3057,7 @@ class SectionedTeamView(discord.ui.LayoutView):
       await self.cog._save_data(data)
     self.player = player
     self._render()
-    await interaction.response.edit_message(view=self)
+    await interaction.response.edit_message(view=self, attachments=self.banner_files)
 
   async def _refresh_panel(self, interaction):
     if not await self._check_owner(interaction):
@@ -3065,7 +3065,7 @@ class SectionedTeamView(discord.ui.LayoutView):
     data = await asyncio.to_thread(self.cog._load_saves)
     self.player = self.cog._get_player(self.uid, data)
     self._render()
-    await interaction.response.edit_message(view=self)
+    await interaction.response.edit_message(view=self, attachments=self.banner_files)
 
   async def on_timeout(self):
     for item in self.walk_children():
@@ -3073,7 +3073,7 @@ class SectionedTeamView(discord.ui.LayoutView):
         item.disabled = True
     if self.message:
       try:
-        await self.message.edit(view=self)
+        await self.message.edit(view=self, attachments=self.banner_files)
       except (discord.NotFound, discord.Forbidden, discord.HTTPException):
         pass
 
@@ -3100,7 +3100,7 @@ class _SectionedCatalogSearchModal(discord.ui.Modal):
     parent.logic.show_detail = False
     parent._clear_logic_cache()
     parent._render()
-    await interaction.response.edit_message(view=parent)
+    await interaction.response.edit_message(view=parent, attachments=parent.banner_files + parent.render_files)
 
 
 class _SectionedCatalogView(discord.ui.LayoutView):
@@ -3113,6 +3113,7 @@ class _SectionedCatalogView(discord.ui.LayoutView):
     self.uid = str(getattr(logic, "uid", getattr(logic, "requester_id", "")))
     self.language = _view_locale(logic)
     self.message = None
+    self.render_files: list[discord.File] = []
     # Match the original Stitch artwork grids: six Unlock cards and eight
     # Index cards. Native right-aligned controls remain below the artwork.
     self.logic.per_page = 6 if kind == "unlock" else 8
@@ -3237,6 +3238,7 @@ class _SectionedCatalogView(discord.ui.LayoutView):
 
   def _render(self):
     self.clear_items()
+    self.render_files = []
     items, chunk, total_pages = self._filtered()
     # Restore the Stitch-designed artwork banner instead of a text-only heading.
     self.add_item(self._make_banner(items, chunk, total_pages))
@@ -3250,7 +3252,7 @@ class _SectionedCatalogView(discord.ui.LayoutView):
         discord.ui.TextDisplay(ui_text(self.language, "**Search entries**\nFind a character, armament or catalogue entry by name.")),
         accessory=search,
     ))
-    clear = discord.ui.Button(label="Reset filters", emoji="↺", style=discord.ButtonStyle.secondary)
+    clear = discord.ui.Button(label="Reset filters", emoji="🔄", style=discord.ButtonStyle.secondary)
     clear.callback = self._clear
     self.add_item(discord.ui.Section(
         discord.ui.TextDisplay(ui_text(self.language, "**Reset browsing**\nClear the active search, game and rarity filters.")),
@@ -3283,7 +3285,9 @@ class _SectionedCatalogView(discord.ui.LayoutView):
         image_url = self.logic._resolve_image_url(selected)
       if local_path and os.path.isfile(local_path):
         gallery = discord.ui.MediaGallery()
-        gallery.add_item(media=discord.File(local_path, filename="astrix_collection_detail.jpg"))
+        detail_file = discord.File(local_path, filename="astrix_collection_detail.jpg")
+        self.render_files.append(detail_file)
+        gallery.add_item(media=detail_file)
         self.add_item(gallery)
       elif image_url and str(image_url).startswith(("http://", "https://")):
         gallery = discord.ui.MediaGallery()
@@ -3364,7 +3368,7 @@ class _SectionedCatalogView(discord.ui.LayoutView):
 
   async def _update(self, interaction):
     self._render()
-    await interaction.response.edit_message(view=self, attachments=self.banner_files)
+    await interaction.response.edit_message(view=self, attachments=self.banner_files + self.render_files)
 
   async def _show_detail(self, interaction, index):
     if not await self._check_owner(interaction):
@@ -3483,7 +3487,7 @@ class _SectionedCatalogView(discord.ui.LayoutView):
         item.disabled = True
     if self.message:
       try:
-        await self.message.edit(view=self)
+        await self.message.edit(view=self, attachments=self.banner_files + self.render_files)
       except (discord.NotFound, discord.Forbidden, discord.HTTPException):
         pass
 

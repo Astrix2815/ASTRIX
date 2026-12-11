@@ -1,5 +1,6 @@
 import asyncio
 import contextvars
+import copy
 import difflib
 import importlib
 import os
@@ -15,6 +16,7 @@ import discord
 from discord import app_commands
 from museum.i18n import localize_view, normalize_language
 from discord.ext import commands, tasks
+from discord.ext.commands.view import StringView
 
 _raw_owner = (os.getenv("OWNER_ID") or os.getenv("BOT_OWNER_ID") or "0").strip()
 OWNER_ID = int(_raw_owner) if _raw_owner.isdigit() else 0
@@ -1391,8 +1393,39 @@ class HelpMenuView(discord.ui.LayoutView):
           ephemeral=True,
       )
     await interaction.response.defer(thinking=True)
-    ctx = await commands.Context.from_interaction(interaction)
-    await ctx.invoke(command)
+    # Component interactions have no application-command payload; Context.from_interaction() raises ValueError.
+    if interaction.message is None:
+      return await interaction.followup.send(
+          "❌ The Help Center message is no longer available. Run a help again.",
+          ephemeral=True,
+      )
+    # Context.author reads Message.author (the bot for component messages),
+    # so use a shallow message copy carrying the actual clicking member.
+    synthetic_message = copy.copy(interaction.message)
+    synthetic_message.author = interaction.user
+    ctx = commands.Context(
+        message=synthetic_message,
+        bot=bot,
+        view=StringView(""),
+        args=[],
+        kwargs={},
+        prefix="a ",
+        command=command,
+        invoked_with=command.name,
+        interaction=interaction,
+    )
+    try:
+      # Run normal checks and cooldowns; Context.invoke() skips both.
+      await command.prepare(ctx)
+      await command.invoke(ctx)
+    except Exception as exc:
+      print(f"[ASTRIX] Help Center command {command_name!r} failed: {type(exc).__name__}: {exc}")
+      traceback.print_exc()
+      await interaction.followup.send(
+          f"❌ Could not run `{command_name}`. Please use `a {command_name}` in chat.",
+          ephemeral=True,
+          allowed_mentions=discord.AllowedMentions.none(),
+      )
 
   async def _show_usage(self, interaction: discord.Interaction, usage: str):
     if not await self._check_owner(interaction):
