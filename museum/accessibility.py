@@ -1,4 +1,4 @@
-"""Accessible, text-first Discord views for ASTRIX.
+"""Accessible, compact Discord views for ASTRIX.
 
 Important information is rendered as native Discord text, not embedded in
 raster artwork. Every status is written explicitly so rarity and completion
@@ -232,7 +232,7 @@ class PhoneTextPager(discord.ui.View):
         return localize_embed(embed, getattr(self, "language", "en"))
 
     def build_content(self) -> str:
-        """Return a plain-message version that screen readers can read linearly."""
+        """Return a plain-message version that on a phone."""
         chunks = self._page_chunks()
         self.page = max(0, min(self.page, len(chunks) - 1))
         chunk = chunks[self.page]
@@ -304,7 +304,7 @@ def build_phone_overview_embed(
     embed = discord.Embed(
         title="ASTRIX — Phone Overview",
         description=(
-            f"Text view for {display_name}. Phone Mode mode: {mode_label}. "
+            f"Compact phone view for {display_name}. Phone Mode: {mode_label}. "
             "Rarity and completion are stated in text, not by color alone."
         ),
         color=discord.Color.from_rgb(85, 200, 232),
@@ -385,7 +385,7 @@ def build_phone_overview_content(
 
 
 class PhoneOverviewView(discord.ui.View):
-    """Overview with in-place compact/detail and accessibility mode controls."""
+    """Overview with in-place compact/detail and phone-friendly controls."""
 
     def __init__(self, cog, requester_id: int, display_name: str, player: dict, total_entries: int):
         super().__init__(timeout=1800)
@@ -400,7 +400,7 @@ class PhoneOverviewView(discord.ui.View):
 
     def _sync_buttons(self):
         self.toggle_details.label = "Show details" if self.compact else "Hide details"
-        self.toggle_mode.label = "Turn accessibility OFF" if self.player.get("phone_mode") else "Turn accessibility ON"
+        self.toggle_mode.label = "Turn Phone Mode OFF" if self.player.get("phone_mode") else "Turn Phone Mode ON"
         self.open_visual_hub.disabled = False
         localize_view(self, self.language)
 
@@ -451,7 +451,7 @@ class PhoneOverviewView(discord.ui.View):
         )
         hub.message = interaction.message
 
-    @discord.ui.button(label="Turn accessibility ON", style=discord.ButtonStyle.primary, row=0)
+    @discord.ui.button(label="Turn Phone Mode ON", style=discord.ButtonStyle.primary, row=0)
     async def toggle_mode(self, interaction: discord.Interaction, button: discord.ui.Button):
         async with self.cog._user_lock(int(self.requester_id)):
             data = self.cog._load_saves()
