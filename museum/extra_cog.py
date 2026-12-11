@@ -56,6 +56,36 @@ class ExtraMuseumCommands(commands.Cog):
   def _get_museum(self):
     return self.bot.get_cog("MuseumGame")
 
+  def _command_cooldown_lines(self, ctx: commands.Context) -> list[str]:
+    """Show configured Discord command rate limits and any live retry timer."""
+    lines: list[str] = []
+    seen: set[str] = set()
+    message = getattr(ctx, "message", None)
+    for command in self.bot.walk_commands():
+      mapping = getattr(command, "_buckets", None)
+      cooldown = getattr(mapping, "_cooldown", None)
+      if mapping is None or cooldown is None:
+        continue
+      name = getattr(command, "qualified_name", getattr(command, "name", "command"))
+      if name in seen:
+        continue
+      seen.add(name)
+      retry = 0.0
+      if message is not None:
+        try:
+          bucket = mapping.get_bucket(message)
+          if bucket is not None:
+            retry = max(0.0, float(bucket.get_retry_after() or 0.0))
+        except (AttributeError, TypeError, ValueError):
+          retry = 0.0
+      interval = float(getattr(cooldown, "per", 0.0) or 0.0)
+      if retry > 0:
+        status = f"⏳ `{self._format_duration(retry)}` remaining"
+      else:
+        status = f"✅ Ready (limit: {interval:g}s)" if interval else "✅ Ready"
+      lines.append(f"• **{name.title()}:** {status}")
+    return lines
+
   def _format_duration(self, seconds: float) -> str:
     sec = max(0, int(seconds))
     if sec <= 0:
@@ -291,21 +321,34 @@ class ExtraMuseumCommands(commands.Cog):
     if not cog:
       return await self._send(ctx, cog, "❌ Museum module is not loaded yet.")
 
-    data = cog._load_saves()
-    uid = str(ctx.author.id)
-    player = cog._get_player(uid, data)
+    try:
+      data = cog._load_saves()
+      uid = str(ctx.author.id)
+      player = cog._get_player(uid, data)
 
-    if hasattr(cog, "get_cooldowns_lines"):
-      lines = cog.get_cooldowns_lines(uid, player, data)
-    else:
-      lines = self._build_cooldown_lines(cog, uid, player, data)
+      if hasattr(cog, "get_cooldowns_lines"):
+        lines = cog.get_cooldowns_lines(uid, player, data)
+      else:
+        lines = self._build_cooldown_lines(cog, uid, player, data)
 
-    embed = discord.Embed(
-        title=f"⏱️ {ctx.author.display_name} — Cooldowns & Events",
-        description="\n".join(lines) or "*No cooldown data found.*",
-        color=discord.Color.teal(),
-    )
-    await self._send(ctx, cog, embed=embed)
+      command_lines = self._command_cooldown_lines(ctx)
+      if command_lines:
+        lines.extend(["", "⚙️ **Command Rate Limits**", *command_lines])
+
+      embed = discord.Embed(
+          title=f"⏱️ {ctx.author.display_name} — Cooldowns & Timers",
+          description="\n".join(lines) or "*No cooldown data found.*",
+          color=discord.Color.teal(),
+      )
+      await self._send(ctx, cog, embed=embed)
+    except Exception:
+      import logging
+      logging.getLogger(__name__).exception("Failed to render cooldown dashboard")
+      await self._send(
+          ctx,
+          cog,
+          "⚠️ I couldn't read your cooldown data. Please try again in a moment.",
+      )
 
   @commands.hybrid_command(
       name="stats",
