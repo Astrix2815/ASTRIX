@@ -4530,7 +4530,7 @@ class BondArchiveView(discord.ui.View):
     self._filter_entries()
 
     self.previous_button = discord.ui.Button(
-        label="Prev" if self.phone_mode else "Previous", emoji="◀️", style=discord.ButtonStyle.secondary,
+        label="Previous", emoji="◀️", style=discord.ButtonStyle.secondary,
         row=0, disabled=True,
     )
     self.page_button = discord.ui.Button(
