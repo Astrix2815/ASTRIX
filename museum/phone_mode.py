@@ -262,13 +262,14 @@ class PhoneTextPager(discord.ui.View):
     async def previous_page(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.page = max(0, self.page - 1)
         self._sync_buttons()
-        await interaction.response.edit_message(content=None, embed=self.build_embed(), view=self)
+        await interaction.response.defer()
+        await interaction.edit_original_response(content=None, embed=self.build_embed(), view=self)
 
     @discord.ui.button(label="▶", style=discord.ButtonStyle.secondary, row=0)
     async def next_page(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.page = min(self.total_pages - 1, self.page + 1)
         self._sync_buttons()
-        await interaction.response.edit_message(content=None, embed=self.build_embed(), view=self)
+        await interaction.edit_original_response(content=None, embed=self.build_embed(), view=self)
 
     @discord.ui.button(label="Search", style=discord.ButtonStyle.secondary, row=1)
     async def search_entries(self, interaction: discord.Interaction, button: discord.ui.Button):
@@ -459,13 +460,14 @@ class PhoneOverviewView(discord.ui.View):
 
     @discord.ui.button(label="Open Visual Hub", style=discord.ButtonStyle.success, row=1)
     async def open_visual_hub(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer()
         from museum.views import MuseumHubView
         data = self.cog._load_saves()
         player = self.cog._get_player(self.requester_id, data)
         hub = MuseumHubView(self.cog, self.requester_id, self.display_name)
         locale = normalize_language(player.get("language", "en"))
         localize_view(hub, locale)
-        await interaction.response.edit_message(
+        await interaction.edit_original_response(
             content=None,
             embed=localize_embed(hub.build_home_embed(player), locale),
             view=hub,
@@ -474,6 +476,7 @@ class PhoneOverviewView(discord.ui.View):
 
     @discord.ui.button(label="Turn Phone Mode ON", style=discord.ButtonStyle.primary, row=0)
     async def toggle_mode(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer()
         async with self.cog._user_lock(int(self.requester_id)):
             data = self.cog._load_saves()
             player = self.cog._get_player(self.requester_id, data)
