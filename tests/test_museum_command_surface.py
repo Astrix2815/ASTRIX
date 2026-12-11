@@ -156,9 +156,12 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
             'aliases=["cmdalias", "al"]',
         ):
             self.assertIn(alias, cog)
-        self.assertIn('aliases=["st"]', extra)
-        for shortcut in ("a dy", "a st", "a ttl", "a eqw", "a uqw", "a lo", "a syn", "a vt", "a al", "a dex", "a pro", "a cd", "a a11y", "a lang", "a charbuild", "a armament"):
+        self.assertNotIn('name="stats"', extra)
+        self.assertNotIn('name="alias"', cog)
+        for shortcut in ("a dy", "a ttl", "a eqw", "a uqw", "a lo", "a syn", "a vt", "a dex", "a pro", "a cd", "a a11y", "a lang", "a charbuild", "a armament"):
             self.assertIn(shortcut, help_source)
+        self.assertNotIn("a stats", help_source)
+        self.assertNotIn("a alias", help_source)
 
     def test_hsr_roster_pagination_buttons_omit_problematic_arrow_emojis(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
