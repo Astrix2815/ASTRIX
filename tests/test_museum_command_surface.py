@@ -252,7 +252,9 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         progress_command = cog.split("async def progress_cmd", 1)[1].split(
             '@commands.hybrid_command(\n      name="inv"', 1
         )[0]
-        self.assertIn("render_index_grid", progress_view)
+        self.assertIn("render_unlock_grid", progress_view)
+        self.assertIn("fragments", progress_view)
+        self.assertIn('heading="RESTORATION PROGRESS"', progress_view)
         self.assertIn("render_index_detail_banner", progress_view)
         self.assertIn("status_filter = \"All\"", progress_view)
         self.assertIn("RestorationProgressView(", progress_command)
