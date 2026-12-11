@@ -34098,3 +34098,19 @@ PHRASES.setdefault("ko", {}).update({
         "ASTRIX — Collection Milestones": "ASTRIX — 컬렉션 마일스톤",
         "Active events, player timers and command rate limits.": "진행 중인 이벤트, 플레이어 타이머 및 명령어 사용 제한.",
 })
+
+PHRASES.setdefault("ja", {}).update({
+        "ASTRIX — Phone Overview": "ASTRIX — スマホモード概要",
+})
+
+PHRASES.setdefault("zh-CN", {}).update({
+        "ASTRIX — Phone Overview": "ASTRIX — 手机模式概览",
+})
+
+PHRASES.setdefault("hi", {}).update({
+        "ASTRIX — Phone Overview": "ASTRIX — फोन मोड अवलोकन",
+})
+
+PHRASES.setdefault("ko", {}).update({
+        "ASTRIX — Phone Overview": "ASTRIX — 폰 모드 개요",
+})
