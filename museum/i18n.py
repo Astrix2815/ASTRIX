@@ -7937,6 +7937,7 @@ _GEODE_PANEL_COPY = {
         "Crack 5": "Mở 5 viên",
         "View, buy and manage all three Geode Stone types": "Xem, mua và quản lý cả ba loại Đá Geode",
         "💎 ASTRIX  /  GEODE ARCHIVE": "💎 ASTRIX  /  KHO LƯU TRỮ GEODE",
+        "⏳ Please wait a moment before cracking another batch.": "⏳ Vui lòng đợi một chút trước khi mở lượt đá tiếp theo.",
     },
     "ja": {
         "Choose a Geode Stone...": "ジオードストーンを選択...",
@@ -7945,6 +7946,7 @@ _GEODE_PANEL_COPY = {
         "Crack 5": "5個開封",
         "View, buy and manage all three Geode Stone types": "3種類すべてのジオードストーンを表示・購入・管理",
         "💎 ASTRIX  /  GEODE ARCHIVE": "💎 ASTRIX  /  ジオードアーカイブ",
+        "⏳ Please wait a moment before cracking another batch.": "⏳ 次の開封まで少しお待ちください。",
     },
     "zh-CN": {
         "Choose a Geode Stone...": "选择一种晶石...",
@@ -7953,6 +7955,7 @@ _GEODE_PANEL_COPY = {
         "Crack 5": "开启 5 个",
         "View, buy and manage all three Geode Stone types": "查看、购买和管理全部三种晶石",
         "💎 ASTRIX  /  GEODE ARCHIVE": "💎 ASTRIX  /  晶石档案",
+        "⏳ Please wait a moment before cracking another batch.": "⏳ 请稍等片刻再开启下一批晶石。",
     },
     "hi": {
         "Choose a Geode Stone...": "जियोड स्टोन चुनें...",
@@ -7961,6 +7964,7 @@ _GEODE_PANEL_COPY = {
         "Crack 5": "5 खोलें",
         "View, buy and manage all three Geode Stone types": "तीनों प्रकार के जियोड स्टोन देखें, खरीदें और प्रबंधित करें",
         "💎 ASTRIX  /  GEODE ARCHIVE": "💎 ASTRIX  /  जियोड संग्रह",
+        "⏳ Please wait a moment before cracking another batch.": "⏳ अगला बैच खोलने से पहले कृपया थोड़ा प्रतीक्षा करें।",
     },
     "ko": {
         "Choose a Geode Stone...": "지오드 스톤 선택...",
@@ -7969,6 +7973,7 @@ _GEODE_PANEL_COPY = {
         "Crack 5": "5개 개봉",
         "View, buy and manage all three Geode Stone types": "세 가지 지오드 스톤 모두 보기, 구매 및 관리",
         "💎 ASTRIX  /  GEODE ARCHIVE": "💎 ASTRIX  /  지오드 아카이브",
+        "⏳ Please wait a moment before cracking another batch.": "⏳ 다음 묶음을 열기 전에 잠시 기다려 주세요.",
     },
 }
 for _locale, _entries in _GEODE_PANEL_COPY.items():
