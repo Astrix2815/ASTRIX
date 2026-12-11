@@ -120,7 +120,7 @@ class PhoneTextPager(discord.ui.View):
             f"{ui_text(locale, 'Showing results for')}: {self.search_query} (9999)"
             if self.search_query else ""
         )
-        header = "\\n\\n".join(
+        header = "\n\n".join(
             part for part in (title, description, search_status, page_status, controls) if part
         )
         # Reserve room for entry labels and separators as well.
