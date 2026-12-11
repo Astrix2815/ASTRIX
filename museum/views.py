@@ -3002,7 +3002,7 @@ class SectionedTeamView(discord.ui.LayoutView):
     clear = discord.ui.Button(label="Clear Team", emoji="🗑️", style=discord.ButtonStyle.danger)
     clear.callback = self._clear_team
     refresh = discord.ui.Button(label="Refresh", emoji="🔄", style=discord.ButtonStyle.secondary)
-    refresh.callback = self._refresh
+    refresh.callback = self._refresh_panel
     self.add_item(discord.ui.ActionRow(clear, refresh))
     localize_view(self, self.language)
 
