@@ -6461,7 +6461,7 @@ class ArmamentLoadoutView(UnlockedCollectionView):
     ]
     image = _stitch_renderers.render_index_grid(
         chunk, "ARMAMENT LOADOUT", metrics,
-        self.page, total_pages, resolve_art,
+        self.page, total_pages, resolve_art, _locale=self.language,
     )
     buffer = io.BytesIO()
     image.save(buffer, format="JPEG", quality=92, optimize=True, subsampling=0)
@@ -6494,15 +6494,13 @@ class ArmamentLoadoutView(UnlockedCollectionView):
     selected = chunk[self.cursor] if self.show_detail and chunk else None
     if selected:
       detail_item = dict(selected)
+
+      def resolve_detail_art(item: dict) -> str | None:
+        local_path, _ = self._resolve_entry_image(item)
+        return local_path if local_path and os.path.isfile(local_path) else None
+
       detail_image = _stitch_renderers.render_index_detail_banner(
-          detail_item,
-          detail_resolver=lambda item: (
-              self._resolve_entry_image(item)[0]
-              if self._resolve_entry_image(item)[0]
-              and os.path.isfile(self._resolve_entry_image(item)[0])
-              else None
-          ),
-          _locale=self.language,
+          detail_item, detail_resolver=resolve_detail_art, _locale=self.language
       )
       buffer = io.BytesIO()
       detail_image.save(buffer, format="JPEG", quality=92, optimize=True, subsampling=0)
