@@ -1,4 +1,5 @@
 import unittest
+import re
 from unittest.mock import patch
 
 import discord
@@ -276,6 +277,68 @@ class DailyQuestBalanceTests(unittest.TestCase):
         quest = next(q for q in DAILY_QUESTS if q["id"] == "dig_or_geode")
         self.assertEqual(quest["target"], 2)
         self.assertIn("2", quest["desc"])
+
+
+class ComponentContextRegressionTests(unittest.TestCase):
+    def test_component_callbacks_do_not_build_command_contexts(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "museum" / "views.py").read_text(encoding="utf-8")
+        self.assertNotIn(
+            "commands.Context.from_interaction(interaction)",
+            source,
+            "Discord component interactions have no application-command payload.",
+        )
+
+
+class InteractiveViewMessageTests(unittest.TestCase):
+    def test_localized_sender_attaches_sent_message_to_interactive_view(self):
+        from pathlib import Path
+        import ast
+
+        root = Path(__file__).resolve().parents[1]
+        tree = ast.parse((root / "museum" / "cog.py").read_text(encoding="utf-8"))
+        method = next(
+            node for node in ast.walk(tree)
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and node.name == "_send_localized"
+        )
+        assignments = [
+            node for node in ast.walk(method)
+            if isinstance(node, ast.Assign)
+            and any(
+                isinstance(target, ast.Attribute)
+                and target.attr == "message"
+                and isinstance(target.value, ast.Name)
+                and target.value.id == "view"
+                for target in node.targets
+            )
+        ]
+        self.assertTrue(assignments, "Interactive views must retain their sent message for timeout cleanup.")
+
+
+class PhoneViewTimeoutTests(unittest.TestCase):
+    def test_phone_and_build_views_disable_controls_after_timeout(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        checks = {
+            root / "museum" / "phone_mode.py": ("PhoneTextPager", "PhoneOverviewView"),
+            root / "museum" / "build_view.py": ("BuildGuideView", "BuildCharacterPickerView"),
+        }
+        for path, class_names in checks.items():
+            source = path.read_text(encoding="utf-8")
+            for class_name in class_names:
+                with self.subTest(file=path.name, view=class_name):
+                    match = re.search(
+                        rf"^class\s+{class_name}\([^\n]+\):([\s\S]*?)(?=^class\s+|\Z)",
+                        source,
+                        re.MULTILINE,
+                    )
+                    self.assertIsNotNone(match, f"Missing view {class_name}")
+                    self.assertRegex(match.group(1), r"async def on_timeout\(")
+                    self.assertIn("item.disabled = True", match.group(1))
 
 
 if __name__ == "__main__":

@@ -939,7 +939,16 @@ class MuseumGame(commands.Cog):
     if view is not None:
       localize_view(view, language)
 
-    return await ctx.send(content, **kwargs)
+    message = await ctx.send(content, **kwargs)
+    # Keep a reference on every interactive view so timeout cleanup can edit
+    # the original message and disable controls, including callers that do not
+    # manually assign view.message themselves.
+    if view is not None:
+      try:
+        view.message = message
+      except (AttributeError, TypeError):
+        pass
+    return message
 
   def _get_player(self, uid: str, data: dict) -> dict:
     shard_k = self._shard_key()
