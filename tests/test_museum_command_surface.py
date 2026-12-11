@@ -137,13 +137,12 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
             'aliases=["vt"]',
             'aliases=["eqw", "equiparmament", "equipcone"]',
             'aliases=["uqw", "unequiparmament", "unequipcone"]',
-            'aliases=["lo", "myloadout", "armamentloadout"]',
             'aliases=["syn", "resonance"]',
         ):
             self.assertIn(alias, cog)
         self.assertNotIn('name="stats"', extra)
         self.assertNotIn('name="alias"', cog)
-        for shortcut in ("a dy", "a ttl", "a eqw", "a uqw", "a lo", "a syn", "a vt", "a dex", "a pro", "a cd", "a mobile", "a phone", "a lang", "a charbuild", "a armament"):
+        for shortcut in ("a dy", "a ttl", "a eqw", "a uqw", "a syn", "a vt", "a dex", "a pro", "a cd", "a mobile", "a phone", "a lang", "a charbuild", "a armament"):
             self.assertIn(shortcut, help_source)
         self.assertNotIn("a stats", help_source)
         self.assertNotIn("a alias", help_source)
@@ -267,25 +266,14 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         )
 
 
-    def test_phone_loadout_uses_equipped_armament_artwork_and_details(self):
+    def test_redundant_loadout_command_is_removed(self):
         views = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
         cog = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
-        loadout_view = views.split("class ArmamentLoadoutView", 1)[1].split(
-            "class CuratorProfileView", 1
-        )[0]
-        loadout_command = cog.split("async def loadout_cmd", 1)[1].split(
-            '@commands.hybrid_command(\n      name="weapon"', 1
-        )[0]
-        self.assertIn("render_index_grid", loadout_view)
-        self.assertIn("render_index_detail_banner", loadout_view)
-        self.assertIn("Equipped by", loadout_command)
-        self.assertIn("ArmamentLoadoutView(", loadout_command)
-        self.assertIn("embeds=embeds, files=files, view=view", loadout_command)
-        self.assertNotIn("PhoneTextPager(", loadout_command)
-        self.assertLess(
-            loadout_command.index("await ctx.defer()"),
-            loadout_command.index("self._load_saves()"),
-        )
+        help_source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        self.assertNotIn("async def loadout_cmd", cog)
+        self.assertNotIn("class ArmamentLoadoutView", views)
+        self.assertNotIn('"loadout", True', help_source)
+        self.assertNotIn('"a lo"', help_source)
 
 
     def test_profile_refresh_does_not_override_discord_view_internal_method(self):
