@@ -48,6 +48,7 @@ def _reload_museum_modules():
       "museum.config",
       "museum.storage",
       "museum.i18n",
+      "museum.phone_mode",
       "museum.pity",
       "museum.economy",
       "museum.abilities",
