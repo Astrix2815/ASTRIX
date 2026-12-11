@@ -3079,36 +3079,7 @@ view = MuseumIndexView(self, ctx.author.id)
         player,
         display_name=ctx.author.display_name,
     )
-    if player.get("phone_mode"):
-      category_lines = []
-      for category_key, category_label, _emoji in view.CATEGORIES:
-        view.category = category_key
-        for entry in view._get_category_entries():
-          category_lines.append(
-              f"Category: {category_label} — {entry['name']} — "
-              f"Quantity: {int(entry.get('quantity', 1) or 1)} — "
-              f"Rarity: {entry.get('rarity', 'Common')} — "
-              f"Details: {entry.get('detail', 'Owned')}"
-          )
-      category_lines.sort(key=str.casefold)
-      text_view = PhoneTextPager(
-          requester_id=ctx.author.id,
-          title=f"ASTRIX — {ctx.author.display_name}'s Inventory",
-          description=(
-              f"Coins: {int(player.get('coins', 0) or 0):,}. "
-              f"{SHARD_CURRENCY.get('name', 'Astral Shards')}: "
-              f"{int(player.get(self._shard_key(), 0) or 0):,}. "
-              f"Owned inventory records: {len(category_lines)}. "
-              "Pass states are written as ON, OFF or Owned."
-          ),
-          entries=category_lines,
-          per_page=5,
-          empty_message="Your inventory is empty. Geodes and restored entries will appear here when owned.",
-      )
-      message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
-      text_view.message = message
-      return message
-    message = await self._send_localized(ctx, embed=view.build_embed(), view=view)
+message = await self._send_localized(ctx, embed=view.build_embed(), view=view)
     view.message = message
 
   @commands.hybrid_command(
