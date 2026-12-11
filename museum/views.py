@@ -10,6 +10,7 @@ import time
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 import discord
+from discord.ext import commands
 from museum.config import (
     ACHIEVEMENTS,
     GEODE_STONES,
