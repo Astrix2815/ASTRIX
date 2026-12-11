@@ -4220,8 +4220,13 @@ class MuseumGame(commands.Cog):
           "name": armament,
           "game": str(armament_info.get("game") or char_game or "HSR"),
           "section": "Armaments",
-          "subtitle": f"Equipped by {character}",
-          "lore": f"Equipped by {character}. {fit.get('score', '—')}/100 compatibility · {status.replace('**', '')}",
+          "subtitle": f"{ui_text(player.get('language'), 'Equipped by')} {character}",
+          "lore": (
+              f"{ui_text(player.get('language'), 'Equipped by')} {character}. "
+              f"{ui_text(player.get('language'), 'Compatibility')}: "
+              f"{fit.get('score', '—')}/100 · "
+              f"{ui_text(player.get('language'), status.replace('**', '').replace('✦', '').replace('◈', '').strip())}"
+          ),
           "is_unlocked": True,
       })
     if player.get("phone_mode"):
