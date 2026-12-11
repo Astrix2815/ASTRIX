@@ -72,10 +72,6 @@ TEXT = {
 PHRASES = {
 "ko": {
     "Equipped by": "장착한 캐릭터",
-    "Compatibility": "호환성",
-    "Perfect Synchronization": "완벽한 동기화",
-    "Strong Alternative": "강력한 대안",
-    "Equipped": "장착됨",
     "Partial entries • select an entry to inspect its artwork and fragments": "복원 진행 중인 항목 • 아트워크와 조각 수를 보려면 항목을 선택하세요",
     "No partial entries to restore": "복원할 부분 항목이 없습니다",
     "Dismantle": "분해",
@@ -1199,10 +1195,6 @@ PHRASES = {
 },
 "vi": {
     "Equipped by": "Trang bị cho",
-    "Compatibility": "Độ tương thích",
-    "Perfect Synchronization": "Đồng bộ hoàn hảo",
-    "Strong Alternative": "Phương án thay thế tốt",
-    "Equipped": "Đã trang bị",
 "Partial entries • select an entry to inspect its artwork and fragments":"Các mục đang khôi phục • chọn một mục để xem ảnh và số mảnh",
 "No partial entries to restore":"Không có mục nào đang khôi phục",
 "Curator Profile":"Hồ sơ Giám tuyển","Multiverse Index":"Danh mục Đa vũ trụ","My Collection":"Bộ sưu tập của tôi",
@@ -2250,10 +2242,6 @@ PHRASES = {
 },
 "ja": {
     "Equipped by": "装備者",
-    "Compatibility": "互換性",
-    "Perfect Synchronization": "完全なシンクロ",
-    "Strong Alternative": "有力な代替",
-    "Equipped": "装備中",
 "Partial entries • select an entry to inspect its artwork and fragments":"復元中の項目 • 項目を選択してアートワークと欠片数を確認",
 "No partial entries to restore":"復元中の項目はありません",
 "Curator Profile":"キュレータープロフィール","Multiverse Index":"マルチバース図鑑","My Collection":"マイコレクション",
