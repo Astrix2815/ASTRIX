@@ -3723,6 +3723,10 @@ class MuseumGame(commands.Cog):
   async def crack_cmd(
       self, ctx: commands.Context, stone_type: str = "", count: int = 1
   ):
+    if count not in (1, 5):
+      return await self._send_localized(
+          ctx, "❌ Choose either 1 or 5 Geode Stones to crack."
+      )
     async with self._user_lock(ctx.author.id):
       return await self._crack_cmd_locked(ctx, stone_type, count)
 
