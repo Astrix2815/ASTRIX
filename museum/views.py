@@ -3177,9 +3177,16 @@ class _SectionedCatalogView(discord.ui.LayoutView):
           f"GAME  {self.logic.game_filter}",
           f"RARITY  {self.logic.tier_filter}",
       ]
+      # The Stitch Index artwork is an eight-character grid. Keep that
+      # visual page size independent from the four text entries shown below
+      # in Discord's V2 layout (which has a strict nested-child limit).
+      banner_page = page // 2
+      banner_total_pages = max(1, (len(items) + 7) // 8)
+      banner_start = banner_page * 8
+      banner_chunk = items[banner_start:banner_start + 8]
       image = _stitch_renderers.render_index_grid(
-          chunk, label, metrics, page, total_pages, self._local_art,
-          _locale=self.language,
+          banner_chunk, label, metrics, banner_page, banner_total_pages,
+          self._local_art, _locale=self.language,
       )
       filename = "astrix_index_archive.png"
     file = discord.File(io.BytesIO(_stitch_renderers.to_png_bytes(image)), filename=filename)
