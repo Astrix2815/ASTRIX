@@ -56,6 +56,7 @@ from museum.views import (
     CuratorProfileView,
     TeamView,
     GeodeView,
+    GeodeSectionView,
     _fetch_remote_bytes,
     _read_profile_avatar,
     safe_add_fields,
@@ -3689,10 +3690,8 @@ class MuseumGame(commands.Cog):
     async with self._user_lock(ctx.author.id):
       data = self._load_saves()
       player = self._get_player(str(ctx.author.id), data)
-    view = GeodeView(self, ctx.author.id, player)
-    message = await self._send_localized(
-        ctx, embed=view.build_embed(), view=view
-    )
+    view = GeodeSectionView(self, ctx.author.id, player)
+    message = await self._send_localized(ctx, view=view)
     view.message = message
     return message
 
@@ -3709,10 +3708,8 @@ class MuseumGame(commands.Cog):
       async with self._user_lock(ctx.author.id):
         data = self._load_saves()
         player = self._get_player(str(ctx.author.id), data)
-      view = GeodeView(self, ctx.author.id, player)
-      message = await self._send_localized(
-          ctx, embed=view.build_embed(), view=view
-      )
+      view = GeodeSectionView(self, ctx.author.id, player)
+      message = await self._send_localized(ctx, view=view)
       view.message = message
       return message
     if count not in (1, 5):
