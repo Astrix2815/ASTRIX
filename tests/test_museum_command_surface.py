@@ -261,6 +261,10 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("RestorationProgressView(", progress_command)
         self.assertIn("embeds=embeds, files=files, view=progress_view", progress_command)
         self.assertNotIn("PhoneTextPager(", progress_command)
+        self.assertLess(
+            progress_command.index("await ctx.defer()"),
+            progress_command.index("self._load_saves()"),
+        )
 
 
     def test_phone_loadout_uses_equipped_armament_artwork_and_details(self):
@@ -278,6 +282,10 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("ArmamentLoadoutView(", loadout_command)
         self.assertIn("embeds=embeds, files=files, view=view", loadout_command)
         self.assertNotIn("PhoneTextPager(", loadout_command)
+        self.assertLess(
+            loadout_command.index("await ctx.defer()"),
+            loadout_command.index("self._load_saves()"),
+        )
 
 
     def test_profile_refresh_does_not_override_discord_view_internal_method(self):
