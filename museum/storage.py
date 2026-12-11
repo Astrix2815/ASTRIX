@@ -49,6 +49,30 @@ class SaveStorage:
 
     self.save_file = save_file
     self.backup_file = f"{save_file}.bak"
+    if data_dir:
+      # Emit metadata only (never player IDs or balances) so production volume
+      # migration can be verified before removing the legacy source-tree seed.
+      try:
+        exists = os.path.isfile(self.save_file)
+        size = os.path.getsize(self.save_file) if exists else 0
+        valid = False
+        records = 0
+        if exists and size:
+          with open(self.save_file, "r", encoding="utf-8") as save_handle:
+            snapshot = json.load(save_handle)
+          valid = isinstance(snapshot, dict)
+          records = sum(
+              1 for key, value in snapshot.items()
+              if str(key).isdigit() and isinstance(value, dict)
+          ) if valid else 0
+        print(
+            f"[Storage Volume Check] mounted_dir={data_dir!r} "
+            f"save_exists={exists} save_bytes={size} "
+            f"valid_json={valid} player_records={records} "
+            f"backup_exists={os.path.isfile(self.backup_file)}"
+        )
+      except Exception as exc:
+        print(f"[Storage Volume Check] unable to verify mounted save: {type(exc).__name__}: {exc}")
     # The on-disk path may be absolute (for example /data/museum_saves.json),
     # but GitHub Contents API paths are repository-relative.
     self.github_save_path = os.path.basename(save_file)
