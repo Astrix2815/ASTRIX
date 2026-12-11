@@ -1870,18 +1870,19 @@ class MuseumGame(commands.Cog):
           description="\n".join(lines) or "*No cooldown data found.*",
           color=discord.Color.teal(),
       )
-      # Send directly; this core command must not depend on optional-cog
-      # registration or localization middleware to produce its response.
-      await ctx.send(embed=embed)
+      # Keep the core cooldown command independent of optional cogs while
+      # still applying the curator's saved language to its embed.
+      await self._send_localized(ctx, embed=embed)
     except Exception:
       import logging
       logging.getLogger(__name__).exception(
           "Failed to render cooldown dashboard for user %s", ctx.author.id
       )
       try:
-        await ctx.send(
+        await self._send_localized(
+            ctx,
             "⚠️ I couldn't load the cooldown dashboard. The error was logged; "
-            "please try again shortly."
+            "please try again shortly.",
         )
       except Exception:
         logging.getLogger(__name__).exception(
@@ -3924,7 +3925,7 @@ class MuseumGame(commands.Cog):
     player = self._get_player(str(ctx.author.id), data)
     if player.get("phone_mode"):
       phone_lines = [
-          f"#{index} <@{uid}> — {relics} relics — {coins:,} Coins"
+          f"#{index} — <@{uid}> — {relics} relics — {coins:,} Coins"
           for index, (uid, coins, relics) in enumerate(rows[:10], start=1)
       ]
       text_view = PhoneTextPager(
