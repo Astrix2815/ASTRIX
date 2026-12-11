@@ -57,6 +57,7 @@ from museum.views import (
     TeamView,
     SectionedUnlockView,
     SectionedIndexView,
+    SectionedTeamView,
     GeodeView,
     GeodeSectionView,
     _fetch_remote_bytes,
