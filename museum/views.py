@@ -6453,6 +6453,7 @@ class MuseumHubView(discord.ui.View):
       ("museum", "Museum", "🏛️", "Manage your exhibition and upgrades"),
       ("shop", "Astral Shop", "🛒", "Browse and manage shop items"),
       ("team", "Team Builder", "👥", "Arrange your active lineup and equipment"),
+      ("geode", "Geode Stones", "💎", "Buy and crack Rough, Astral and Primordial stones"),
       ("achievements", "Achievements", "🏅", "Milestones and curator titles"),
   ]
 
@@ -6539,8 +6540,9 @@ class MuseumHubView(discord.ui.View):
           embed, files = await asyncio.to_thread(target_view._build_tab_payload)
 
         elif destination == "index":
-          target_view = MuseumIndexView(self.cog, int(self.uid))
-          embed, files = await asyncio.to_thread(target_view.build_payload)
+          index_logic = MuseumIndexView(self.cog, int(self.uid))
+          target_view = SectionedIndexView(index_logic)
+          embed, files = None, []
 
         elif destination == "collection":
           unlocked_chars = self.cog.get_unlocked_characters(player)
@@ -6567,12 +6569,13 @@ class MuseumHubView(discord.ui.View):
                 "image_url": info.get("image_url") or item.get("image_url"),
                 "is_unlocked": re.sub(r"[^a-z0-9]", "", name.lower()) in owned,
             })
-          target_view = UnlockedCollectionView(
+          unlock_logic = UnlockedCollectionView(
               self.cog, requester_id=self.uid, target_user=interaction.user,
               entries=entries, unlocked_chars=unlocked_chars,
               unlocked_arms=unlocked_arms, fragments=player.get("fragments") or {},
           )
-          embed, files = await asyncio.to_thread(target_view.build_payload)
+          target_view = SectionedUnlockView(unlock_logic)
+          embed, files = None, []
 
         elif destination == "pull":
           target_view = PullBannerView(self.cog, user_id=int(self.uid))
@@ -6590,11 +6593,15 @@ class MuseumHubView(discord.ui.View):
           embed = target_view.build_embed()
 
         elif destination == "team":
-          target_view = TeamView(
+          target_view = SectionedTeamView(
               self.cog, int(self.uid), player,
               display_name=interaction.user.display_name,
           )
-          embed, files = await asyncio.to_thread(target_view.build_payload, player=player)
+          embed, files = None, []
+
+        elif destination == "geode":
+          target_view = GeodeSectionView(self.cog, int(self.uid), player)
+          embed, files = None, []
 
         elif destination == "achievements":
           target_view = AchievementsView(
@@ -6603,8 +6610,18 @@ class MuseumHubView(discord.ui.View):
           )
           embed = target_view.build_embed()
 
-        if target_view is None or embed is None:
+        if target_view is None:
           raise ValueError("Unknown ASTRIX destination")
+        locale = normalize_language(player.get("language", "en"))
+        if isinstance(target_view, discord.ui.LayoutView):
+          localize_view(target_view, locale)
+          sent_message = await interaction.followup.send(
+              view=target_view, ephemeral=True, wait=True
+          )
+          target_view.message = sent_message
+          return
+        if embed is None:
+          raise ValueError("The selected ASTRIX destination did not render.")
         # Apply the requester's saved locale to every Museum destination,
         # including embeds and interactive component labels/options.
         locale = normalize_language(player.get("language", "en"))
