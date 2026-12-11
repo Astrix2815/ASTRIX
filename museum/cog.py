@@ -4218,7 +4218,7 @@ class MuseumGame(commands.Cog):
   @commands.hybrid_command(
       name="teamview",
       aliases=["teamui"],
-      description="Open the interactive team builder and equip owned Armaments",
+      description="Open your team and equip its highest-scoring owned Armaments",
   )
   async def team_cmd(self, ctx: commands.Context):
     async with self._user_lock(ctx.author.id):
