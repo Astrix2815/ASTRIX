@@ -189,7 +189,7 @@ class LocalizationTests(unittest.TestCase):
         )
         sources = (
             "museum/cog.py", "museum/extra_cog.py",
-            "museum/views.py", "museum/build_view.py",
+            "museum/views.py", "museum/build_view.py", "museum/phone_mode.py",
         )
         candidates = set()
         for relative in sources:
@@ -464,9 +464,9 @@ class AccessibilityLocalizationTests(unittest.TestCase):
     def test_accessible_controls_and_dynamic_rows_are_translated(self):
         samples = (
             "These pages belong to another curator. Run the command yourself.",
-            "Run the command yourself to control your Accessibility Mode.",
-            "Turn Accessibility OFF first to open the visual Museum Hub.",
-            "ASTRIX — Accessible Overview",
+            "Run the command yourself to control your Phone Mode.",
+            "Phone Mode can also use the visual Museum Hub.",
+            "ASTRIX — Phone Overview",
             "Resources",
             "Active Team",
             "Previous page",
@@ -474,8 +474,8 @@ class AccessibilityLocalizationTests(unittest.TestCase):
             "Compact view",
             "Show details",
             "Open Visual Hub",
-            "Turn accessibility OFF",
-            "Turn accessibility ON",
+            "Turn Phone Mode OFF",
+            "Turn Phone Mode ON",
             "Status: Restored",
             "Status: In progress (2/3 fragments)",
             "No catalogue entries are available.",
