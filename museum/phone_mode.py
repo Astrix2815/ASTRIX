@@ -190,7 +190,8 @@ class PhoneTextPager(discord.ui.View):
         chunks = self._page_chunks()
         self.page = max(0, min(self.page, len(chunks) - 1))
         chunk = chunks[self.page]
-        start = sum(len(part) for part in chunks[:self.page])
+        start = sum(len(group) for group in chunks[:self.page])
+        locale = getattr(self, "language", "en")
         description = self._display_description()
         embed = discord.Embed(
             title=self.title_text,
@@ -198,22 +199,8 @@ class PhoneTextPager(discord.ui.View):
             color=discord.Color.from_rgb(85, 200, 232),
         )
         if not chunk:
-            embed.add_field(name="Results", value=self.empty_message, inline=False)
+            embed.add_field(name="Results", value=ui_text(locale, self.empty_message), inline=False)
         else:
-            groups: list[list[str]] = []
-            current: list[str] = []
-            current_len = 0
-            for raw_line in chunk:
-                line = raw_line if len(raw_line) <= 600 else raw_line[:597] + "..."
-                extra = len(line) + (1 if current else 0)
-                if current and current_len + extra > 900:
-                    groups.append(current)
-                    current = []
-                    current_len = 0
-                current.append(line)
-                current_len += len(line) + (1 if len(current) > 1 else 0)
-            if current:
-                groups.append(current)
             for index, line in enumerate(chunk):
                 clean_line = str(line).strip()
                 if " — " in clean_line:
@@ -230,7 +217,6 @@ class PhoneTextPager(discord.ui.View):
 
         shown_start = start + 1 if self.entries else 0
         shown_end = min(start + len(chunk), len(self.entries))
-        locale = getattr(self, "language", "en")
         embed.set_footer(
             text=(
                 f"{ui_text(locale, f'Page {self.page + 1} of {self.total_pages}')} • "
