@@ -3045,7 +3045,7 @@ class SectionedTeamView(discord.ui.LayoutView):
     self._render()
     await interaction.response.edit_message(view=self)
 
-  async def _refresh(self, interaction):
+  async def _refresh_panel(self, interaction):
     if not await self._check_owner(interaction):
       return
     data = await asyncio.to_thread(self.cog._load_saves)
