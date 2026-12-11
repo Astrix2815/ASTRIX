@@ -2411,7 +2411,7 @@ class InventoryView(discord.ui.View):
           discord.SelectOption(label="Sort: Z–A", value="sort:za", emoji="🔠"),
       ])
       combined_select = discord.ui.Select(
-          placeholder=f"Inventory · {self.category.title()} · {self.sort_order.upper()}",
+          placeholder=ui_text(_view_locale(self), "Choose inventory category..."),
           min_values=1,
           max_values=1,
           options=combined_options,
@@ -3072,7 +3072,7 @@ class SectionedTeamView(discord.ui.LayoutView):
     owned_auto = "auto_equip_best" in (self.player.get("owned_items") or [])
     auto_enabled = bool((self.player.get("item_toggles") or {}).get("auto_equip_best"))
     auto_button = discord.ui.Button(
-        label=("Auto ON" if auto_enabled else "Auto OFF") if owned_auto else "Locked",
+        label=("ON" if auto_enabled else "OFF") if owned_auto else "Locked",
         emoji="⚔️",
         style=discord.ButtonStyle.success if owned_auto and auto_enabled else discord.ButtonStyle.secondary,
         disabled=not owned_auto,
@@ -3084,7 +3084,7 @@ class SectionedTeamView(discord.ui.LayoutView):
     refresh.callback = self._refresh_panel
     if self.phone_mode:
       details_button = discord.ui.Button(
-          label="Hide Details" if self.show_details else "Show Details",
+          label="Hide details" if self.show_details else "Show details",
           emoji="📖",
           style=discord.ButtonStyle.secondary,
       )
@@ -6589,7 +6589,7 @@ class CuratorProfileView(discord.ui.View):
         for emoji, label, desc in [self._section_meta(key)]
     ]
     nav = discord.ui.Select(
-        placeholder=("Profile section..." if self.phone_mode else "Choose a profile section..."),
+        placeholder="Choose a profile section...",
         min_values=1, max_values=1, options=nav_options[:25], row=0,
     )
 
@@ -6614,7 +6614,7 @@ class CuratorProfileView(discord.ui.View):
         for key, label, emoji, description in self.DETAIL_OPTIONS
     ]
     select = discord.ui.Select(
-        placeholder=("Extra details (optional)..." if self.phone_mode else "Enable detail pages (multi-select)..."),
+        placeholder="Show details",
         min_values=0, max_values=len(options), options=options, row=1,
     )
 
