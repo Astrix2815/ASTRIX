@@ -71,6 +71,11 @@ TEXT = {
 # and user-generated content are not translated.
 PHRASES = {
 "ko": {
+    "Equipped by": "장착한 캐릭터",
+    "Compatibility": "호환성",
+    "Perfect Synchronization": "완벽한 동기화",
+    "Strong Alternative": "강력한 대안",
+    "Equipped": "장착됨",
     "Partial entries • select an entry to inspect its artwork and fragments": "복원 진행 중인 항목 • 아트워크와 조각 수를 보려면 항목을 선택하세요",
     "No partial entries to restore": "복원할 부분 항목이 없습니다",
     "Dismantle": "분해",
@@ -1193,6 +1198,11 @@ PHRASES = {
     "Suggest a Correction": "수정 제안",
 },
 "vi": {
+    "Equipped by": "Trang bị cho",
+    "Compatibility": "Độ tương thích",
+    "Perfect Synchronization": "Đồng bộ hoàn hảo",
+    "Strong Alternative": "Phương án thay thế tốt",
+    "Equipped": "Đã trang bị",
 "Partial entries • select an entry to inspect its artwork and fragments":"Các mục đang khôi phục • chọn một mục để xem ảnh và số mảnh",
 "No partial entries to restore":"Không có mục nào đang khôi phục",
 "Curator Profile":"Hồ sơ Giám tuyển","Multiverse Index":"Danh mục Đa vũ trụ","My Collection":"Bộ sưu tập của tôi",
@@ -2239,6 +2249,11 @@ PHRASES = {
     "Seasonal reward": "Phần thưởng mùa",
 },
 "ja": {
+    "Equipped by": "装備者",
+    "Compatibility": "互換性",
+    "Perfect Synchronization": "完全なシンクロ",
+    "Strong Alternative": "有力な代替",
+    "Equipped": "装備中",
 "Partial entries • select an entry to inspect its artwork and fragments":"復元中の項目 • 項目を選択してアートワークと欠片数を確認",
 "No partial entries to restore":"復元中の項目はありません",
 "Curator Profile":"キュレータープロフィール","Multiverse Index":"マルチバース図鑑","My Collection":"マイコレクション",
@@ -3190,6 +3205,11 @@ PHRASES = {
     "Crafting cancelled": "製作をキャンセルしました",
 },
 "zh-CN": {
+    "Equipped by": "装备角色",
+    "Compatibility": "兼容度",
+    "Perfect Synchronization": "完美同步",
+    "Strong Alternative": "强力替代方案",
+    "Equipped": "已装备",
 "Partial entries • select an entry to inspect its artwork and fragments":"正在修复的条目 • 选择条目查看插画和碎片数量",
 "No partial entries to restore":"没有待修复的条目",
 "Curator Profile":"馆长档案","Multiverse Index":"多元宇宙图鉴","My Collection":"我的收藏","Summon":"召唤",
@@ -4272,6 +4292,11 @@ PHRASES = {
     "Alternative Teammates": "替代队友",
 },
 "hi": {
+    "Equipped by": "द्वारा सुसज्जित",
+    "Compatibility": "अनुकूलता",
+    "Perfect Synchronization": "पूर्ण समन्वय",
+    "Strong Alternative": "मज़बूत विकल्प",
+    "Equipped": "सुसज्जित",
 "Partial entries • select an entry to inspect its artwork and fragments":"प्रगति में प्रविष्टियाँ • चित्र और टुकड़ों की संख्या देखने के लिए चुनें",
 "No partial entries to restore":"पुनर्स्थापित करने के लिए कोई अधूरी प्रविष्टि नहीं",
 "Curator Profile":"क्यूरेटर प्रोफ़ाइल","Multiverse Index":"मल्टीवर्स सूची","My Collection":"मेरा संग्रह","Summon":"समन",
