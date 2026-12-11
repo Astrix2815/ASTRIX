@@ -3011,11 +3011,11 @@ class SectionedTeamView(discord.ui.LayoutView):
     refresh = discord.ui.Button(label="Refresh", emoji="🔄", style=discord.ButtonStyle.secondary)
     refresh.callback = self._refresh_panel
     self.add_item(discord.ui.Section(
-        discord.ui.TextDisplay("**Clear Team**\nRemove all assigned characters and equipped armaments."),
+        discord.ui.TextDisplay(ui_text(self.language, "**Clear Team**\nRemove all assigned characters and equipped armaments.")),
         accessory=clear,
     ))
     self.add_item(discord.ui.Section(
-        discord.ui.TextDisplay("**Refresh Team**\nReload your saved team and current bonuses."),
+        discord.ui.TextDisplay(ui_text(self.language, "**Refresh Team**\nReload your saved team and current bonuses.")),
         accessory=refresh,
     ))
     localize_view(self, self.language)
