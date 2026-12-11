@@ -34053,3 +34053,48 @@ PHRASES.setdefault("ko", {}).update({
         "Run the command yourself to control your Phone Mode.": "Phone Mode를 제어하려면 직접 명령어를 실행하세요.",
         "Phone Mode can also use the visual Museum Hub.": "Phone Mode에서도 비주얼 Museum Hub를 사용할 수 있습니다.",
 })
+
+PHRASES.setdefault("vi", {}).update({
+        "ASTRIX — Field Guide": "ASTRIX — Cẩm nang nhanh",
+        "Quick command reference. Use prefix a or the matching slash command.": "Hướng dẫn lệnh nhanh. Dùng tiền tố a hoặc lệnh slash tương ứng.",
+        "ASTRIX — Multiverse Museum Leaderboard": "ASTRIX — Bảng xếp hạng Bảo tàng Đa vũ trụ",
+        "Top curators ranked by restored collection, then Coins.": "Xếp hạng người chơi theo số mục đã khôi phục, sau đó đến Coins.",
+        "ASTRIX — Collection Milestones": "ASTRIX — Cột mốc bộ sưu tập",
+        "Active events, player timers and command rate limits.": "Sự kiện đang diễn ra, thời gian hồi của người chơi và giới hạn lệnh.",
+})
+
+PHRASES.setdefault("ja", {}).update({
+        "ASTRIX — Field Guide": "ASTRIX — クイックガイド",
+        "Quick command reference. Use prefix a or the matching slash command.": "コマンド早見表。a プレフィックスまたは対応するスラッシュコマンドを使用してください。",
+        "ASTRIX — Multiverse Museum Leaderboard": "ASTRIX — マルチバースミュージアムランキング",
+        "Top curators ranked by restored collection, then Coins.": "修復済みコレクション数、次にCoinsでキュレーターを順位付けします。",
+        "ASTRIX — Collection Milestones": "ASTRIX — コレクションマイルストーン",
+        "Active events, player timers and command rate limits.": "開催中イベント、プレイヤーのタイマー、コマンド使用制限。",
+})
+
+PHRASES.setdefault("zh-CN", {}).update({
+        "ASTRIX — Field Guide": "ASTRIX — 快速指南",
+        "Quick command reference. Use prefix a or the matching slash command.": "快速命令参考。使用 a 前缀或对应的斜杠命令。",
+        "ASTRIX — Multiverse Museum Leaderboard": "ASTRIX — 多元宇宙博物馆排行榜",
+        "Top curators ranked by restored collection, then Coins.": "按已修复收藏数量排名，其次按 Coins 排名。",
+        "ASTRIX — Collection Milestones": "ASTRIX — 收藏里程碑",
+        "Active events, player timers and command rate limits.": "当前活动、玩家计时器和命令速率限制。",
+})
+
+PHRASES.setdefault("hi", {}).update({
+        "ASTRIX — Field Guide": "ASTRIX — त्वरित मार्गदर्शिका",
+        "Quick command reference. Use prefix a or the matching slash command.": "कमांड संदर्भ: a प्रीफ़िक्स या संबंधित स्लैश कमांड का उपयोग करें।",
+        "ASTRIX — Multiverse Museum Leaderboard": "ASTRIX — मल्टीवर्स म्यूज़ियम लीडरबोर्ड",
+        "Top curators ranked by restored collection, then Coins.": "पुनर्स्थापित संग्रह की संख्या, फिर Coins के आधार पर शीर्ष क्यूरेटर।",
+        "ASTRIX — Collection Milestones": "ASTRIX — संग्रह उपलब्धियाँ",
+        "Active events, player timers and command rate limits.": "सक्रिय इवेंट, खिलाड़ी टाइमर और कमांड उपयोग सीमाएँ।",
+})
+
+PHRASES.setdefault("ko", {}).update({
+        "ASTRIX — Field Guide": "ASTRIX — 빠른 가이드",
+        "Quick command reference. Use prefix a or the matching slash command.": "빠른 명령어 안내입니다. a 접두사 또는 해당 슬래시 명령어를 사용하세요.",
+        "ASTRIX — Multiverse Museum Leaderboard": "ASTRIX — 멀티버스 박물관 순위표",
+        "Top curators ranked by restored collection, then Coins.": "복원한 컬렉션 수, 다음으로 Coins를 기준으로 큐레이터 순위를 매깁니다.",
+        "ASTRIX — Collection Milestones": "ASTRIX — 컬렉션 마일스톤",
+        "Active events, player timers and command rate limits.": "진행 중인 이벤트, 플레이어 타이머 및 명령어 사용 제한.",
+})
