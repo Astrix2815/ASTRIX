@@ -34,9 +34,9 @@ class PhonePagerSearchModal(discord.ui.Modal):
         await interaction.response.defer()
         message = getattr(self.pager, "message", None)
         if message is not None:
-            await message.edit(content=self.pager.build_content(), embed=None, view=self.pager)
+            await message.edit(content=None, embed=self.pager.build_embed(), view=self.pager)
         else:
-            await interaction.followup.send(self.pager.build_content(), ephemeral=True)
+            await interaction.followup.send(embed=self.pager.build_embed(), ephemeral=True)
 
 
 class PhoneTextPager(discord.ui.View):
@@ -214,9 +214,19 @@ class PhoneTextPager(discord.ui.View):
                 current_len += len(line) + (1 if len(current) > 1 else 0)
             if current:
                 groups.append(current)
-            for index, group in enumerate(groups, 1):
-                label = "Entries" if len(groups) == 1 else f"Entries (part {index})"
-                embed.add_field(name=label, value="\n".join(group), inline=False)
+            for index, line in enumerate(chunk):
+                clean_line = str(line).strip()
+                if " — " in clean_line:
+                    entry_title, entry_detail = clean_line.split(" — ", 1)
+                elif "\n" in clean_line:
+                    entry_title, entry_detail = clean_line.split("\n", 1)
+                else:
+                    entry_title, entry_detail = clean_line, ""
+                field_name = f"✦ {entry_title}".strip()[:256]
+                field_value = entry_detail.strip() or ui_text(locale, "No additional details.")
+                if len(field_value) > 1024:
+                    field_value = field_value[:1021].rstrip() + "..."
+                embed.add_field(name=field_name, value=field_value, inline=False)
 
         shown_start = start + 1 if self.entries else 0
         shown_end = min(start + len(chunk), len(self.entries))
@@ -265,13 +275,13 @@ class PhoneTextPager(discord.ui.View):
     async def previous_page(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.page = max(0, self.page - 1)
         self._sync_buttons()
-        await interaction.response.edit_message(content=self.build_content(), embed=None, view=self)
+        await interaction.response.edit_message(content=None, embed=self.build_embed(), view=self)
 
     @discord.ui.button(label="▶", style=discord.ButtonStyle.secondary, row=0)
     async def next_page(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.page = min(self.total_pages - 1, self.page + 1)
         self._sync_buttons()
-        await interaction.response.edit_message(content=self.build_content(), embed=None, view=self)
+        await interaction.response.edit_message(content=None, embed=self.build_embed(), view=self)
 
     @discord.ui.button(label="Search", style=discord.ButtonStyle.secondary, row=1)
     async def search_entries(self, interaction: discord.Interaction, button: discord.ui.Button):
@@ -281,7 +291,7 @@ class PhoneTextPager(discord.ui.View):
     async def toggle_details(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.show_details = not self.show_details
         self._sync_buttons()
-        await interaction.response.edit_message(content=self.build_content(), embed=None, view=self)
+        await interaction.response.edit_message(content=None, embed=self.build_embed(), view=self)
 
 
 def build_phone_overview_embed(
@@ -434,7 +444,7 @@ class PhoneOverviewView(discord.ui.View):
     async def toggle_details(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.compact = not self.compact
         self._sync_buttons()
-        await interaction.response.edit_message(content=self.build_content(), embed=None, view=self)
+        await interaction.response.edit_message(content=None, embed=self.build_embed(), view=self)
 
     @discord.ui.button(label="Open Visual Hub", style=discord.ButtonStyle.success, row=1)
     async def open_visual_hub(self, interaction: discord.Interaction, button: discord.ui.Button):
@@ -460,4 +470,4 @@ class PhoneOverviewView(discord.ui.View):
             await self.cog._save_data(data)
             self.player = player
         self._sync_buttons()
-        await interaction.response.edit_message(content=self.build_content(), embed=None, view=self)
+        await interaction.response.edit_message(content=None, embed=self.build_embed(), view=self)
