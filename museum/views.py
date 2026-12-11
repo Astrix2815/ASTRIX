@@ -3191,6 +3191,21 @@ class _SectionedCatalogView(discord.ui.LayoutView):
     items, chunk, total_pages = self._filtered()
     self._header(items, total_pages)
 
+    # Stitch-style action directory: explain each action on the left and put
+    # its single, obvious button on the right instead of stacking a button bar.
+    search = discord.ui.Button(label="Search", emoji="🔎", style=discord.ButtonStyle.primary)
+    search.callback = self._search
+    self.add_item(discord.ui.Section(
+        discord.ui.TextDisplay(ui_text(self.language, "**Search entries**\nFind a character, armament or catalogue entry by name.")),
+        accessory=search,
+    ))
+    clear = discord.ui.Button(label="Reset filters", emoji="↺", style=discord.ButtonStyle.secondary)
+    clear.callback = self._clear
+    self.add_item(discord.ui.Section(
+        discord.ui.TextDisplay(ui_text(self.language, "**Reset browsing**\nClear the active search, game and rarity filters.")),
+        accessory=clear,
+    ))
+
     if self.logic.show_detail and chunk:
       selected = chunk[self.logic.cursor]
       name = str(selected.get("name") or "Unknown")
@@ -3281,21 +3296,6 @@ class _SectionedCatalogView(discord.ui.LayoutView):
           discord.SelectOption(label="Sort Z–A", value="__SORT_ZA__"),
       ])
       self._add_select("Rarity / Sort...", tier_options, self._on_tier)
-
-    # Stitch-style action directory: explain each action on the left and put
-    # its single, obvious button on the right instead of stacking a button bar.
-    search = discord.ui.Button(label="Search", emoji="🔎", style=discord.ButtonStyle.primary)
-    search.callback = self._search
-    self.add_item(discord.ui.Section(
-        discord.ui.TextDisplay(ui_text(self.language, "**Search entries**\nFind a character, armament or catalogue entry by name.")),
-        accessory=search,
-    ))
-    clear = discord.ui.Button(label="Reset filters", emoji="↺", style=discord.ButtonStyle.secondary)
-    clear.callback = self._clear
-    self.add_item(discord.ui.Section(
-        discord.ui.TextDisplay(ui_text(self.language, "**Reset browsing**\nClear the active search, game and rarity filters.")),
-        accessory=clear,
-    ))
 
     prev = discord.ui.Button(label="Previous", emoji="◀️", style=discord.ButtonStyle.secondary, disabled=self.logic.page <= 0)
     prev.callback = self._previous
