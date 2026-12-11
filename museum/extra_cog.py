@@ -370,6 +370,7 @@ class ExtraMuseumCommands(commands.Cog):
         value=(
             "`a pull [count] [coins|shards]` — open Supply Crates\n"
             "`a dig` → `a claim` — start and claim an expedition\n"
+            "`a geode` / `a crack` — buy, select and crack Rough, Astral or event-only Primordial stones\n"
             "`a daily`, `a quest`, `a shop`, `a ach`, `a title`"
         ),
         inline=False,
