@@ -21,6 +21,22 @@ class ViewTimeoutCoverageTests(unittest.TestCase):
     self.assertEqual(missing, [], f"Views without timeout cleanup: {missing}")
 
 
+class BotViewTimeoutCoverageTests(unittest.TestCase):
+  def test_roster_and_owner_panels_disable_controls_on_timeout(self):
+    source = (ROOT / "bot.py").read_text(encoding="utf-8")
+    for class_name in ("RosterPaginatorView", "OwnerSecretView"):
+      with self.subTest(view=class_name):
+        match = re.search(
+            rf"^class\\s+{class_name}\\([^\\n]+\\):([\\s\\S]*?)(?=^class\\s+|^def\\s+|^async def\\s+|\\Z)",
+            source,
+            re.MULTILINE,
+        )
+        self.assertIsNotNone(match, f"Missing view {class_name}")
+        self.assertRegex(match.group(1), r"async def on_timeout\\(")
+        self.assertIn("child.disabled = True", match.group(1))
+        self.assertIn("await message.edit(view=self)", match.group(1))
+
+
 class CharacterDescriptionKeyTests(unittest.TestCase):
   def test_character_description_dictionary_has_no_duplicate_literal_keys(self):
     source = (ROOT / "museum" / "catalog.py").read_text(encoding="utf-8")
