@@ -3405,32 +3405,7 @@ class MuseumGame(commands.Cog):
         player["displayed"] = eligible_completed[:max_slots]
         await self._save_data(data)
 
-      if player.get("phone_mode"):
-        displayed_lines = []
-        for name in player.get("displayed", []):
-          info = self.artifact_pool.get(name) or {}
-          displayed_lines.append(
-              f"{name} — Game: {info.get('game', 'Unknown')} — "
-              f"Rarity: {info.get('rarity', 'Unrated')} — "
-              f"Section: {info.get('section', 'Entry')}"
-          )
-        text_view = PhoneTextPager(
-            requester_id=ctx.author.id,
-            title=f"ASTRIX — {ctx.author.display_name}'s Museum",
-            description=(
-                f"Museum Level: {int(player.get('museum_lv', 1) or 1)}. "
-                f"Display slots: {len(displayed_lines)} of {int(player.get('museum_lv', 1) or 1) + 2}. "
-                f"Restored entries: {len(player.get('completed', []))}."
-            ),
-            entries=displayed_lines,
-            per_page=5,
-            empty_message="No restored entries are currently displayed in your Museum.",
-        )
-        message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
-        text_view.message = message
-        return message
-
-      view = MuseumView(
+view = MuseumView(
           self, ctx.author.id, player, display_name=ctx.author.display_name
       )
       embed, files = await asyncio.to_thread(view.build_payload, player)
@@ -3449,52 +3424,7 @@ class MuseumGame(commands.Cog):
     await asyncio.to_thread(self._sync_character_registry)
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
-    if player.get("phone_mode"):
-      q = (query or "").strip().casefold()
-      rows = []
-      seen_index_entries = set()
-      for entry in self.index_entries:
-        if not isinstance(entry, dict) or not entry.get("name"):
-          continue
-        name = str(entry.get("name") or "").strip()
-        game = str(entry.get("game") or "Unknown").strip()
-        section = str(entry.get("section") or "Entry").strip()
-        rarity = str(entry.get("rarity") or "Unrated").strip()
-        aliases = entry.get("aliases") or entry.get("search_terms") or []
-        if isinstance(aliases, str):
-          aliases = [aliases]
-        search_text = " ".join([
-            name, game, section, rarity,
-            str(entry.get("subtitle") or ""),
-            str(entry.get("lore") or ""),
-            *(str(alias) for alias in aliases),
-        ]).casefold()
-        if q and q not in search_text:
-          continue
-        identity = (name.casefold(), game.casefold(), section.casefold())
-        if identity in seen_index_entries:
-          continue
-        seen_index_entries.add(identity)
-        rows.append(
-            f"{name} — Game: {game} — Section: {section} — Rarity: {rarity}"
-        )
-      rows.sort(key=str.casefold)
-      text_view = PhoneTextPager(
-          requester_id=ctx.author.id,
-          title="ASTRIX — Multiverse Index (Phone View)",
-          description=(
-              f"Found {len(rows)} entries"
-              + (f' matching "{query}".' if q else ".")
-              + " Results are sorted A–Z. Rarity and category are stated in words."
-          ),
-          entries=rows,
-          per_page=5,
-          empty_message="No matching entries. Try a shorter name, game or category.",
-      )
-      message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
-      text_view.message = message
-      return message
-    view = MuseumIndexView(self, ctx.author.id)
+view = MuseumIndexView(self, ctx.author.id)
     if query:
       view.apply_search(query)
     section_view = SectionedIndexView(view)
