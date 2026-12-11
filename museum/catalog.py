@@ -2253,10 +2253,15 @@ def normalize_section(raw_section: str) -> str:
       "light cones",
       "light cone",
       "lightcone",
+      "lightcones",
       "weapons",
       "weapon",
       "w-engine",
+      "w-engines",
       "wengine",
+      "wengines",
+      "signature",
+      "signatures",
   }:
     return "Armaments"
   if sec in {
@@ -2269,6 +2274,7 @@ def normalize_section(raw_section: str) -> str:
       "relic sets",
       "relics & curios",
       "curios & relics",
+      "curios (relics)",
   }:
     return "Curios"
   if sec in {"geodes", "geode"}:
@@ -2562,7 +2568,8 @@ def filter_catalog_items(
         for e in index_entries
         if normalize_section(e.get("section", "Characters")) == target_sec
     ]
-    base_items = matched if matched else list(index_entries)
+    # Keep an empty category empty; never leak entries from another tab.
+    base_items = matched
   else:
     pool = artifact_pool or {}
     base_items = [
