@@ -2911,7 +2911,7 @@ class _TeamSlotSectionModal(discord.ui.Modal):
       return await interaction.response.send_message(f"❌ {error}", ephemeral=True)
     parent.player = player
     parent._render()
-    await interaction.response.edit_message(view=parent)
+    await interaction.response.edit_message(view=parent, attachments=parent.render_files)
 
 
 class SectionedTeamView(discord.ui.LayoutView):
@@ -3044,7 +3044,7 @@ class SectionedTeamView(discord.ui.LayoutView):
       await self.cog._save_data(data)
     self.player = player
     self._render()
-    await interaction.response.edit_message(view=self)
+    await interaction.response.edit_message(view=self, attachments=self.banner_files)
 
   async def _clear_team(self, interaction):
     if not await self._check_owner(interaction):
@@ -3057,7 +3057,7 @@ class SectionedTeamView(discord.ui.LayoutView):
       await self.cog._save_data(data)
     self.player = player
     self._render()
-    await interaction.response.edit_message(view=self)
+    await interaction.response.edit_message(view=self, attachments=self.banner_files)
 
   async def _refresh_panel(self, interaction):
     if not await self._check_owner(interaction):
@@ -3065,7 +3065,7 @@ class SectionedTeamView(discord.ui.LayoutView):
     data = await asyncio.to_thread(self.cog._load_saves)
     self.player = self.cog._get_player(self.uid, data)
     self._render()
-    await interaction.response.edit_message(view=self)
+    await interaction.response.edit_message(view=self, attachments=self.banner_files)
 
   async def on_timeout(self):
     for item in self.walk_children():
@@ -3113,6 +3113,7 @@ class _SectionedCatalogView(discord.ui.LayoutView):
     self.uid = str(getattr(logic, "uid", getattr(logic, "requester_id", "")))
     self.language = _view_locale(logic)
     self.message = None
+    self.render_files: list[discord.File] = []
     # Components V2 counts nested Section accessories as children. Four entries
     # per page leaves room for the Stitch-style right-side action sections and
     # filter controls without approaching Discord's 40-child hard limit.
@@ -3188,6 +3189,7 @@ class _SectionedCatalogView(discord.ui.LayoutView):
 
   def _render(self):
     self.clear_items()
+    self.render_files = []
     items, chunk, total_pages = self._filtered()
     self._header(items, total_pages)
 
@@ -3232,7 +3234,9 @@ class _SectionedCatalogView(discord.ui.LayoutView):
         image_url = self.logic._resolve_image_url(selected)
       if local_path and os.path.isfile(local_path):
         gallery = discord.ui.MediaGallery()
-        gallery.add_item(media=discord.File(local_path, filename="astrix_collection_detail.jpg"))
+        image_file = discord.File(local_path, filename="astrix_collection_detail.jpg")
+        self.render_files.append(image_file)
+        gallery.add_item(media=image_file)
         self.add_item(gallery)
       elif image_url and str(image_url).startswith(("http://", "https://")):
         gallery = discord.ui.MediaGallery()
@@ -3313,7 +3317,7 @@ class _SectionedCatalogView(discord.ui.LayoutView):
 
   async def _update(self, interaction):
     self._render()
-    await interaction.response.edit_message(view=self)
+    await interaction.response.edit_message(view=self, attachments=self.render_files)
 
   async def _show_detail(self, interaction, index):
     if not await self._check_owner(interaction):
