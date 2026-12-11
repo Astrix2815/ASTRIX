@@ -4514,9 +4514,11 @@ class BondArchiveView(discord.ui.View):
   """Single-message Bond Archive with in-place pagination and character search."""
 
   def __init__(self, user_id: int, entries: list[dict], query: str,
-               game_meta: dict[str, tuple[str, str]], language: str = "en"):
+               game_meta: dict[str, tuple[str, str]], language: str = "en",
+               phone_mode: bool = False):
     super().__init__(timeout=600)
     self.user_id = str(user_id)
+    self.phone_mode = bool(phone_mode)
     self.language = normalize_language(language)
     self.entries = entries or []
     self.query = query
@@ -4528,7 +4530,7 @@ class BondArchiveView(discord.ui.View):
     self._filter_entries()
 
     self.previous_button = discord.ui.Button(
-        label="Previous", emoji="◀️", style=discord.ButtonStyle.secondary,
+        label="Prev" if self.phone_mode else "Previous", emoji="◀️", style=discord.ButtonStyle.secondary,
         row=0, disabled=True,
     )
     self.page_button = discord.ui.Button(
@@ -4539,14 +4541,14 @@ class BondArchiveView(discord.ui.View):
         row=0, disabled=True,
     )
     self.close_button = discord.ui.Button(
-        label="Close", emoji="✖️", style=discord.ButtonStyle.danger, row=0,
+        label="Close", emoji="✖️", style=discord.ButtonStyle.danger, row=1 if self.phone_mode else 0,
     )
     self.search_button = discord.ui.Button(
-        label="Search Character", emoji="🔎",
+        label="Search" if self.phone_mode else "Search Character", emoji="🔎",
         style=discord.ButtonStyle.success, row=1,
     )
     self.clear_button = discord.ui.Button(
-        label="Clear Search", emoji="✖", style=discord.ButtonStyle.secondary,
+        label="Clear" if self.phone_mode else "Clear Search", emoji="✖", style=discord.ButtonStyle.secondary,
         row=1, disabled=not bool(self.query),
     )
     self.previous_button.callback = self._previous
@@ -4572,9 +4574,11 @@ class BondArchiveView(discord.ui.View):
     current = []
     length = 0
     for entry in self.filtered_entries:
-      rendered = entry["rendered"]
+      rendered = entry.get("phone_rendered", entry["rendered"]) if self.phone_mode else entry["rendered"]
       size = len(rendered) + 2
-      if current and (len(current) >= 4 or length + size > 2700):
+      page_limit = 2 if self.phone_mode else 4
+      char_limit = 1750 if self.phone_mode else 2700
+      if current and (len(current) >= page_limit or length + size > char_limit):
         self.pages.append(current)
         current, length = [], 0
       current.append(rendered)
@@ -4604,14 +4608,24 @@ class BondArchiveView(discord.ui.View):
   def build_embed(self) -> discord.Embed:
     self._sync()
     game_order = ("HSR", "GI", "WUWA", "ZZZ", "AE")
-    game_line = "  ·  ".join(
-        f"{self.game_meta[code][0]} {self.game_meta[code][1]}"
-        for code in game_order
+    game_line = (
+        "  ·  ".join(f"{self.game_meta[code][0]} {code}" for code in game_order)
+        if self.phone_mode else
+        "  ·  ".join(
+            f"{self.game_meta[code][0]} {self.game_meta[code][1]}"
+            for code in game_order
+        )
     )
     heading = (
-        ui_text(self.language, f"🔎 **SEARCH:** `{self.query[:80]}`  ·  **{len(self.filtered_entries)} MATCHES**\n")
-        if self.query else
-        ui_text(self.language, f"**{len(self.entries)} CATALOGUED BONDS**  ·  Same-world factions and serious multiverse themes\n")
+        ui_text(self.language, f"🔎 **{self.query[:60]}** · **{len(self.filtered_entries)} MATCHES**\n")
+        if self.phone_mode and self.query else
+        ui_text(self.language, f"**{len(self.filtered_entries)} BONDS** · Search a character to narrow results\n")
+        if self.phone_mode else
+        (
+            ui_text(self.language, f"🔎 **SEARCH:** \`{self.query[:80]}\`  ·  **{len(self.filtered_entries)} MATCHES**\n")
+            if self.query else
+            ui_text(self.language, f"**{len(self.entries)} CATALOGUED BONDS**  ·  Same-world factions and serious multiverse themes\n")
+        )
     )
     description = (
         heading + game_line + "\n\n"
