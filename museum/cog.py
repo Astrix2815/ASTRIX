@@ -4209,10 +4209,12 @@ class MuseumGame(commands.Cog):
       )
       lines.append(f"**{character}** → {armament}{score} · {status}")
       armament_info = self.artifact_pool.get(armament, {})
+      if not isinstance(armament_info, dict):
+        armament_info = {}
       loadout_entries.append({
-          **(dict(armament_info) if isinstance(armament_info, dict) else {}),
+          **armament_info,
           "name": armament,
-          "game": str((armament_info or {}).get("game") or char_game or "HSR"),
+          "game": str(armament_info.get("game") or char_game or "HSR"),
           "section": "Armaments",
           "subtitle": f"Equipped by {character}",
           "lore": f"{fit.get('score', '—')}/100 compatibility · {status.replace('**', '')}",
