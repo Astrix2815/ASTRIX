@@ -161,6 +161,29 @@ class PhonePagerTests(unittest.TestCase):
         self.assertIn("TAIL-CONTENT", combined)
         self.assertIn("Continued:", combined)
 
+    def test_compact_leaderboard_keeps_rank_and_clickable_member_mention(self):
+        pager = PhoneTextPager(
+            requester_id=123,
+            title="Leaderboard",
+            description="Top curators.",
+            entries=["#1 <@456789> — 120 relics — 5,000 Coins"],
+        )
+        compact = pager._display_entry(pager.entries[0])
+        self.assertIn("#1 <@456789>", compact)
+        self.assertNotIn("120 relics", compact)
+
+    def test_compact_quest_summary_keeps_claim_status_visible(self):
+        pager = PhoneTextPager(
+            requester_id=123,
+            title="Daily quests",
+            description="Quest progress.",
+            entries=["Excavate · Ready to claim — Complete two digs — Reward: 500 Coins"],
+        )
+        compact = pager._display_entry(pager.entries[0])
+        self.assertIn("Excavate · Ready to claim", compact)
+        self.assertNotIn("Complete two digs", compact)
+
+
     def test_phone_pager_search_filters_and_can_be_cleared(self):
         pager = PhoneTextPager(
             requester_id=123,
