@@ -3201,7 +3201,7 @@ class _SectionedCatalogView(discord.ui.LayoutView):
         discord.ui.TextDisplay(ui_text(self.language, "**Search entries**\nFind a character, armament or catalogue entry by name.")),
         accessory=search,
     ))
-    clear = discord.ui.Button(label="Reset filters", emoji="↺", style=discord.ButtonStyle.secondary)
+    clear = discord.ui.Button(label="Reset filters", emoji="🔄", style=discord.ButtonStyle.secondary)
     clear.callback = self._clear
     self.add_item(discord.ui.Section(
         discord.ui.TextDisplay(ui_text(self.language, "**Reset browsing**\nClear the active search, game and rarity filters.")),
