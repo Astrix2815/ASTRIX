@@ -274,6 +274,18 @@ class PhoneTextPager(discord.ui.View):
     async def search_entries(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.send_modal(PhonePagerSearchModal(self))
 
+    async def on_timeout(self) -> None:
+        """Disable stale pager controls so expired phone pages are not misleading."""
+        for item in self.children:
+            if hasattr(item, "disabled"):
+                item.disabled = True
+        message = getattr(self, "message", None)
+        if message is not None:
+            try:
+                await message.edit(view=self)
+            except (discord.HTTPException, AttributeError):
+                pass
+
     @discord.ui.button(label="Compact view", style=discord.ButtonStyle.primary, row=1)
     async def toggle_details(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.show_details = not self.show_details
@@ -426,6 +438,18 @@ class PhoneOverviewView(discord.ui.View):
             await interaction.response.send_message(ui_text(self.language, "Run the command yourself to control your Phone Mode."), ephemeral=True)
             return False
         return True
+
+    async def on_timeout(self) -> None:
+        """Disable expired overview controls while preserving the final snapshot."""
+        for item in self.children:
+            if hasattr(item, "disabled"):
+                item.disabled = True
+        message = getattr(self, "message", None)
+        if message is not None:
+            try:
+                await message.edit(view=self)
+            except (discord.HTTPException, AttributeError):
+                pass
 
     @discord.ui.button(label="Show details", style=discord.ButtonStyle.secondary, row=0)
     async def toggle_details(self, interaction: discord.Interaction, button: discord.ui.Button):
