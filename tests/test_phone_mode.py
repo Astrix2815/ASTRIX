@@ -368,6 +368,20 @@ class PhoneInteractionAcknowledgementTests(unittest.TestCase):
                 self.assertLess(body.index("await interaction.response.defer()"), body.index(expensive_call))
 
 
+class PhoneModeNavigationTests(unittest.TestCase):
+    def test_disabling_phone_mode_returns_to_visual_hub_immediately(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "museum" / "phone_mode.py").read_text(encoding="utf-8")
+        overview = source.split("class PhoneOverviewView", 1)[1]
+        toggle = overview.split("async def toggle_mode", 1)[1]
+        self.assertIn("if not bool(self.player.get(\"phone_mode\"))", toggle)
+        self.assertIn("from museum.views import MuseumHubView", toggle)
+        self.assertIn("hub.build_home_embed(self.player)", toggle)
+        self.assertIn("view=hub", toggle)
+
+
 class PhoneViewTimeoutTests(unittest.TestCase):
     def test_phone_and_build_views_disable_controls_after_timeout(self):
         from pathlib import Path
