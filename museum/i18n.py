@@ -34033,3 +34033,23 @@ PHRASES.setdefault("ko", {}).update({
         "Controls: Previous page, Next page, Search, and Compact view or Show details.": "조작: 이전 페이지, 다음 페이지, 검색, 간략 보기 또는 상세 정보 표시.",
         "Phone Mode is now off. Use `a menu` for the standard ASTRIX hub.": "Phone Mode가 꺼졌습니다. 기본 ASTRIX 허브는 `a menu`를 사용하세요.",
 })
+
+PHRASES.setdefault("ja", {}).update({
+        "Run the command yourself to control your Phone Mode.": "Phone Modeを操作するには、自分でコマンドを実行してください。",
+        "Phone Mode can also use the visual Museum Hub.": "Phone ModeでもビジュアルMuseum Hubを利用できます。",
+})
+
+PHRASES.setdefault("zh-CN", {}).update({
+        "Run the command yourself to control your Phone Mode.": "请自行运行命令来控制 Phone Mode。",
+        "Phone Mode can also use the visual Museum Hub.": "Phone Mode 也可以使用可视化博物馆中心。",
+})
+
+PHRASES.setdefault("hi", {}).update({
+        "Run the command yourself to control your Phone Mode.": "अपने Phone Mode को नियंत्रित करने के लिए कमांड स्वयं चलाएँ।",
+        "Phone Mode can also use the visual Museum Hub.": "Phone Mode में विज़ुअल Museum Hub भी इस्तेमाल किया जा सकता है।",
+})
+
+PHRASES.setdefault("ko", {}).update({
+        "Run the command yourself to control your Phone Mode.": "Phone Mode를 제어하려면 직접 명령어를 실행하세요.",
+        "Phone Mode can also use the visual Museum Hub.": "Phone Mode에서도 비주얼 Museum Hub를 사용할 수 있습니다.",
+})
