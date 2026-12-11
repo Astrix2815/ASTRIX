@@ -13,6 +13,7 @@ from datetime import datetime, timedelta, timezone
 from aiohttp import web
 import discord
 from discord import app_commands
+from museum.i18n import localize_view, normalize_language
 from discord.ext import commands, tasks
 
 _raw_owner = (os.getenv("OWNER_ID") or os.getenv("BOT_OWNER_ID") or "0").strip()
@@ -1337,6 +1338,17 @@ class HelpMenuView(discord.ui.LayoutView):
     self.message = None
     self._render()
 
+  def _locale(self) -> str:
+    try:
+      cog = bot.get_cog("MuseumGame")
+      if cog is not None:
+        data = cog._load_saves()
+        player = cog._get_player(self.uid, data)
+        return normalize_language(player.get("language"))
+    except Exception:
+      pass
+    return "en"
+
   def _section(self, title: str, description: str, label: str, callback,
                emoji: str | None = None, style=discord.ButtonStyle.secondary):
     button = discord.ui.Button(label=label, emoji=emoji, style=style)
@@ -1398,6 +1410,7 @@ class HelpMenuView(discord.ui.LayoutView):
       self._section("💡 Suggestions & Feedback", "Send feature ideas, balance feedback, UI/UX suggestions or bug reports.", "Open", lambda i: self._switch(i, "suggestions"), "💡")
       self._section("🌐 Language", "Change the language used by ASTRIX interfaces and messages.", "Open", self._open_language, "🌐")
       self._section("🎛️ Interactive Hub", "Open the visual Museum dashboard and its interactive modules.", "Open", self._open_hub, "🎛️")
+      localize_view(self, self._locale())
       return
 
     if self.mode == "museum":
@@ -1406,6 +1419,7 @@ class HelpMenuView(discord.ui.LayoutView):
         self._section(f"{emoji} {title}", description, "Open", lambda i, target=key: self._switch(i, target), emoji,
             discord.ButtonStyle.primary if key in {"museum_collection", "museum_team", "museum_economy"} else discord.ButtonStyle.secondary)
       self._nav("Back to Help", lambda i: self._switch(i, "home"))
+      localize_view(self, self._locale())
       return
 
     if self.mode in self.MUSEUM_COMMANDS:
@@ -1419,6 +1433,7 @@ class HelpMenuView(discord.ui.LayoutView):
             "▶️" if runnable else "ℹ️",
             discord.ButtonStyle.success if runnable else discord.ButtonStyle.secondary)
       self._nav("Back to Categories", lambda i: self._switch(i, "museum"))
+      localize_view(self, self._locale())
       return
 
     if self.mode == "build":
@@ -1428,6 +1443,7 @@ class HelpMenuView(discord.ui.LayoutView):
       for alias, game in (("hsr", "Honkai: Star Rail"), ("gi", "Genshin Impact"), ("wuwa", "Wuthering Waves"), ("zzz", "Zenless Zone Zero"), ("ae", "Arknights: Endfield")):
         self._section(f"a {alias} <name>", f"Open the {game} character image archive.", "Usage", lambda i, cmd=f"a {alias} <name>": self._show_usage(i, cmd), "🖼️")
       self._nav("Back to Help", lambda i: self._switch(i, "home"))
+      localize_view(self, self._locale())
       return
 
     if self.mode == "suggestions":
@@ -1437,6 +1453,8 @@ class HelpMenuView(discord.ui.LayoutView):
       self._section("Bug Report", "Report a broken command or interaction and include steps to reproduce it.", "Send", self._open_suggestion, "🐛", discord.ButtonStyle.success)
       self._section("UI / UX", "Suggest layout, readability and interaction improvements.", "Send", self._open_suggestion, "🎨", discord.ButtonStyle.success)
       self._nav("Back to Help", lambda i: self._switch(i, "home"))
+
+    localize_view(self, self._locale())
 
   async def _open_language(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
