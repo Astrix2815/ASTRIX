@@ -279,6 +279,18 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
             return False
         return True
 
+    async def on_timeout(self) -> None:
+        """Disable expired picker controls and keep the last visible state."""
+        for item in self.children:
+            if hasattr(item, "disabled"):
+                item.disabled = True
+        message = getattr(self, "message", None)
+        if message is not None:
+            try:
+                await message.edit(view=self)
+            except (discord.HTTPException, AttributeError):
+                pass
+
     def _entries(self):
         query = self.search_query.casefold().strip()
         entries = []
