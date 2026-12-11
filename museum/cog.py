@@ -31,7 +31,7 @@ from museum.config import (
 )
 from museum.storage import SaveStorage
 from museum.i18n import LANGUAGES, normalize_language, language_text, ui_text, localize_embed, localize_view, localize_modal
-from museum.accessibility import (
+from museum.phone_mode import (
     PhoneTextPager, PhoneOverviewView,
     build_phone_overview_embed, build_phone_overview_content,
 )
