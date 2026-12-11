@@ -387,68 +387,6 @@ class ExtraMuseumCommands(commands.Cog):
     await self._send(ctx, cog, embed=embed)
 
   @commands.hybrid_command(
-      name="cooldown",
-      aliases=["cooldowns", "cd", "events"],
-      description="View active global events, cooldowns & consumables",
-  )
-  async def cooldowns_cmd(self, ctx: commands.Context):
-    cog = self._get_museum()
-    if not cog:
-      return await self._send(ctx, cog, "❌ Museum module is not loaded yet.")
-
-    try:
-      data = cog._load_saves()
-      uid = str(ctx.author.id)
-      player = cog._get_player(uid, data)
-
-      # Build each section independently so one malformed timer cannot
-      # suppress the entire cooldown command.
-      try:
-        if hasattr(cog, "get_cooldowns_lines"):
-          lines = cog.get_cooldowns_lines(uid, player, data)
-        else:
-          lines = self._build_cooldown_lines(cog, uid, player, data)
-        if not isinstance(lines, list):
-          lines = list(lines or [])
-      except Exception:
-        import logging
-        logging.getLogger(__name__).exception(
-            "Failed to build player cooldown timers for %s", uid
-        )
-        lines = ["⚠️ Player timers could not be loaded."]
-
-      try:
-        command_lines = self._command_cooldown_lines(ctx)
-      except Exception:
-        import logging
-        logging.getLogger(__name__).exception(
-            "Failed to build command cooldowns for %s", uid
-        )
-        command_lines = ["⚠️ Command rate limits could not be loaded."]
-      if command_lines:
-        lines.extend(["", "⚙️ **Command Rate Limits**", *command_lines])
-
-      embed = discord.Embed(
-          title=f"⏱️ {ctx.author.display_name} — Cooldowns & Timers",
-          description="\n".join(lines) or "*No cooldown data found.*",
-          color=discord.Color.teal(),
-      )
-      await self._send(ctx, cog, embed=embed)
-    except Exception:
-      import logging
-      logging.getLogger(__name__).exception("Failed to render cooldown dashboard")
-      # Bypass localization as a final safety net: the user must receive a
-      # visible error instead of a silently failed command.
-      try:
-        await ctx.send(
-            "⚠️ I couldn't read your cooldown data. Please try again in a moment."
-        )
-      except Exception:
-        logging.getLogger(__name__).exception(
-            "Could not send cooldown dashboard failure response"
-        )
-
-  @commands.hybrid_command(
       name="stats",
       aliases=["st"],
       description="View quick summary of your Museum, geodes & shop buffs",
