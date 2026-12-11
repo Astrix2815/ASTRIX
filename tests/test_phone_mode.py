@@ -279,10 +279,6 @@ class DailyQuestBalanceTests(unittest.TestCase):
         self.assertIn("2", quest["desc"])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class PhoneViewTimeoutTests(unittest.TestCase):
     def test_phone_and_build_views_disable_controls_after_timeout(self):
         from pathlib import Path
@@ -297,10 +293,14 @@ class PhoneViewTimeoutTests(unittest.TestCase):
             for class_name in class_names:
                 with self.subTest(file=path.name, view=class_name):
                     match = re.search(
-                        rf"^class\\s+{class_name}\\([^\\n]+\\):([\\s\\S]*?)(?=^class\\s+|\\Z)",
+                        rf"^class\s+{class_name}\([^\n]+\):([\s\S]*?)(?=^class\s+|\Z)",
                         source,
                         re.MULTILINE,
                     )
                     self.assertIsNotNone(match, f"Missing view {class_name}")
-                    self.assertRegex(match.group(1), r"async def on_timeout\\(")
+                    self.assertRegex(match.group(1), r"async def on_timeout\(")
                     self.assertIn("item.disabled = True", match.group(1))
+
+
+if __name__ == "__main__":
+    unittest.main()
