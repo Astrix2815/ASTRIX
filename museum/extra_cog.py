@@ -312,6 +312,62 @@ class ExtraMuseumCommands(commands.Cog):
     )
 
   @commands.hybrid_command(
+      name="guide",
+      aliases=["manual"],
+      description="Show the ASTRIX command guide and gameplay quick-start",
+  )
+  async def guide_cmd(self, ctx: commands.Context):
+    cog = self._get_museum()
+    embed = discord.Embed(
+        title="✦ ASTRIX Field Guide",
+        description=(
+            "Use prefix **`a `** (for example, `a index`) or the matching "
+            "slash command. Start with `a start`, then choose a module."
+        ),
+        color=discord.Color.from_rgb(155, 123, 255),
+    )
+    embed.add_field(
+        name="📚 Index & Collection",
+        value=(
+            "`a index` — browse Characters, Armaments, Curios and Geodes\n"
+            "`a unlock` — view your restored entries and fragments\n"
+            "`a profile` — open your curator dashboard\n"
+            "`a inventory` / `a progress` — inspect items and progress"
+        ),
+        inline=False,
+    )
+    embed.add_field(
+        name="🏛️ Museum & Team",
+        value=(
+            "`a museum` — view your Curios and Armaments exhibition\n"
+            "`a team` — manage your character lineup\n"
+            "`a team equip <character> | <armament>` — equip a restored Armament\n"
+            "`a team unequip <character>` — remove its Armament"
+        ),
+        inline=False,
+    )
+    embed.add_field(
+        name="🎲 Gameplay & Rewards",
+        value=(
+            "`a pull [count] [coins|shards]` — open Supply Crates\n"
+            "`a dig` → `a claim` — start and claim an expedition\n"
+            "`a daily`, `a quest`, `a shop`, `a ach`, `a title`"
+        ),
+        inline=False,
+    )
+    embed.add_field(
+        name="⚙️ Help & Status",
+        value=(
+            "`a cooldown` — view cooldowns, events and command rate limits\n"
+            "`a help` — browse the command list\n"
+            "The Museum is for Curios and Armaments; Characters belong in Index and Team."
+        ),
+        inline=False,
+    )
+    embed.set_footer(text="ASTRIX • Explore the Multiverse Archive")
+    await self._send(ctx, cog, embed=embed)
+
+  @commands.hybrid_command(
       name="cooldown",
       aliases=["cooldowns", "cd", "events"],
       description="View active global events, cooldowns & consumables",
