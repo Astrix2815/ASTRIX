@@ -2208,7 +2208,7 @@ class InventoryView(discord.ui.View):
     self.player = player
     self.display_name = display_name
     self.phone_mode = bool(player.get("phone_mode"))
-    self.PER_PAGE = 4 if self.phone_mode else type(self).PER_PAGE
+    self.PER_PAGE = 3 if self.phone_mode else type(self).PER_PAGE
     self.category = "armaments"
     self.search_query = ""
     self.sort_order = "az"
@@ -2397,68 +2397,105 @@ class InventoryView(discord.ui.View):
     self.category = self.category if self.category in {key for key, _, _ in self.CATEGORIES} else "armaments"
     self.sort_order = self.sort_order if self.sort_order in {"az", "za"} else "az"
 
-    category_options = [
-        discord.SelectOption(
-            label=label,
-            value=key,
-            emoji=emoji,
-            default=(self.category == key),
-        )
-        for key, label, emoji in self.CATEGORIES
-    ]
-    category_select = discord.ui.Select(
-        placeholder="Choose inventory category...",
-        min_values=1,
-        max_values=1,
-        options=category_options,
-        row=0,
-    )
+    if self.phone_mode:
+      combined_options = [
+          discord.SelectOption(
+              label=f"Category · {label}",
+              value=f"category:{key}",
+              emoji=emoji,
+          )
+          for key, label, emoji in self.CATEGORIES
+      ]
+      combined_options.extend([
+          discord.SelectOption(label="Sort: A–Z", value="sort:az", emoji="🔤"),
+          discord.SelectOption(label="Sort: Z–A", value="sort:za", emoji="🔠"),
+      ])
+      combined_select = discord.ui.Select(
+          placeholder=ui_text(_view_locale(self), "Choose inventory category..."),
+          min_values=1,
+          max_values=1,
+          options=combined_options,
+      )
 
-    async def _on_category(interaction: discord.Interaction):
-      if not await self._check_owner(interaction):
-        return
-      await interaction.response.defer()
-      selected_category = (interaction.data or {}).get("values", [""])[0]
-      if selected_category in {key for key, _, _ in self.CATEGORIES}:
-        self.category = selected_category
-      self.page = 0
-      self._rebuild_controls()
-      await _localized_message_edit(interaction.message, _view_locale(self), embed=self.build_embed(), view=self)
+      async def _on_phone_category_sort(interaction: discord.Interaction):
+        if not await self._check_owner(interaction):
+          return
+        await interaction.response.defer()
+        selected = (interaction.data or {}).get("values", [""])[0]
+        kind, _, value = selected.partition(":")
+        if kind == "category" and value in {key for key, _, _ in self.CATEGORIES}:
+          self.category = value
+        elif kind == "sort" and value in {"az", "za"}:
+          self.sort_order = value
+        self.page = 0
+        self._rebuild_controls()
+        await _localized_message_edit(interaction.message, _view_locale(self), embed=self.build_embed(), view=self)
 
-    category_select.callback = _on_category
-    self.add_item(category_select)
+      combined_select.callback = _on_phone_category_sort
+      self.add_item(combined_select)
+    else:
+      category_options = [
+          discord.SelectOption(
+              label=label,
+              value=key,
+              emoji=emoji,
+              default=(self.category == key),
+          )
+          for key, label, emoji in self.CATEGORIES
+      ]
+      category_select = discord.ui.Select(
+          placeholder="Choose inventory category...",
+          min_values=1,
+          max_values=1,
+          options=category_options,
+          row=0,
+      )
 
-    sort_options = [
-        discord.SelectOption(
-            label="Sort: A–Z", value="az", emoji="🔤",
-            default=self.sort_order == "az",
-        ),
-        discord.SelectOption(
-            label="Sort: Z–A", value="za", emoji="🔠",
-            default=self.sort_order == "za",
-        ),
-    ]
-    sort_select = discord.ui.Select(
-        placeholder="Sort inventory alphabetically...",
-        min_values=1,
-        max_values=1,
-        options=sort_options,
-        row=1,
-    )
+      async def _on_category(interaction: discord.Interaction):
+        if not await self._check_owner(interaction):
+          return
+        await interaction.response.defer()
+        selected_category = (interaction.data or {}).get("values", [""])[0]
+        if selected_category in {key for key, _, _ in self.CATEGORIES}:
+          self.category = selected_category
+        self.page = 0
+        self._rebuild_controls()
+        await _localized_message_edit(interaction.message, _view_locale(self), embed=self.build_embed(), view=self)
 
-    async def _on_sort(interaction: discord.Interaction):
-      if not await self._check_owner(interaction):
-        return
-      await interaction.response.defer()
-      selected_sort = (interaction.data or {}).get("values", [""])[0]
-      if selected_sort in {"az", "za"}:
-        self.sort_order = selected_sort
-      self.page = 0
-      self._rebuild_controls()
-      await _localized_message_edit(interaction.message, _view_locale(self), embed=self.build_embed(), view=self)
+      category_select.callback = _on_category
+      self.add_item(category_select)
 
-    sort_select.callback = _on_sort
-    self.add_item(sort_select)
+      sort_options = [
+          discord.SelectOption(
+              label="Sort: A–Z", value="az", emoji="🔤",
+              default=self.sort_order == "az",
+          ),
+          discord.SelectOption(
+              label="Sort: Z–A", value="za", emoji="🔠",
+              default=self.sort_order == "za",
+          ),
+      ]
+      sort_select = discord.ui.Select(
+          placeholder="Sort inventory alphabetically...",
+          min_values=1,
+          max_values=1,
+          options=sort_options,
+          row=1,
+      )
+
+      async def _on_sort(interaction: discord.Interaction):
+        if not await self._check_owner(interaction):
+          return
+        await interaction.response.defer()
+        selected_sort = (interaction.data or {}).get("values", [""])[0]
+        if selected_sort in {"az", "za"}:
+          self.sort_order = selected_sort
+        self.page = 0
+        self._rebuild_controls()
+        await _localized_message_edit(interaction.message, _view_locale(self), embed=self.build_embed(), view=self)
+
+      sort_select.callback = _on_sort
+      self.add_item(sort_select)
 
     entries = self._get_category_entries()
     pages = max(1, (len(entries) + self.PER_PAGE - 1) // self.PER_PAGE)
@@ -2956,6 +2993,11 @@ class SectionedTeamView(discord.ui.LayoutView):
     self.player = dict(player or {})
     self.display_name = display_name
     self.language = _saved_locale(cog, self.uid)
+    self.phone_mode = bool(self.player.get("phone_mode"))
+    # Phone Mode starts with the useful team summary and keeps per-character
+    # descriptions behind one explicit control. Artwork and edit actions remain.
+    self.show_details = not self.phone_mode
+    self.slot_page = 0
     self.message = None
     self.logic = TeamView(cog, user_id, player, display_name)
     self.banner_files: list[discord.File] = []
@@ -2992,17 +3034,27 @@ class SectionedTeamView(discord.ui.LayoutView):
       gallery.add_item(media=banner_files[0])
       self.add_item(gallery)
     synergy = self.cog._compute_synergy(self.player) if hasattr(self.cog, "_compute_synergy") else 1.0
+    bonus_summary = (
+        f"**Team totals:** +{buffs.get('coin_mult', 0.0):.0%} Coins · "
+        f"+{buffs.get('luck_mult', 0.0):.0%} Luck · "
+        f"+{buffs.get('synergy_flat', 0.0):.2f} Synergy · "
+        f"+{int(buffs.get('extra_drop', 0))} bonus fragments · "
+        f"+{buffs.get('geode_chance', 0.0):.1%} Geode chance · "
+        f"+{buffs.get('bonus_fragment_chance', 0.0):.1%} Fragment chance"
+    )
+    if buffs.get("team_amp") is not None:
+      bonus_summary += f" · ×{1 + float(buffs.get('team_amp', 0) or 0):.2f} Team Amplification"
     self.add_item(discord.ui.TextDisplay(
         f"# 👥 {self.display_name}'s Active Team\n"
         f"**Museum Synergy:** ×{synergy:.2f} · "
         f"**Slots:** {sum(bool(x) for x in team)}/4\n"
-        f"**Live bonuses:** +{buffs.get('coin_mult', 0.0):.0%} Coins · "
-        f"+{buffs.get('luck_mult', 0.0):.0%} Luck · "
-        f"+{int(buffs.get('extra_drop', 0))} bonus fragments"
+        f"{bonus_summary}"
     ))
     self.add_item(discord.ui.Separator())
     pool = getattr(self.cog, "artifact_pool", {}) or {}
-    for idx in range(4):
+    slot_start = self.slot_page * 2 if self.phone_mode else 0
+    slot_end = min(slot_start + 2, 4) if self.phone_mode else 4
+    for idx in range(slot_start, slot_end):
       member = team[idx] if idx < len(team) else ""
       armament = self._equipped(member)
       ability = get_character_ability(member) if member else {}
@@ -3013,9 +3065,10 @@ class SectionedTeamView(discord.ui.LayoutView):
       body = (
           f"**Slot {idx + 1} · {member or 'Empty'}**\n"
           f"{game} · {rarity}\n"
-          f"Armament: **{armament or 'None'}**\n"
-          f"{ability_text}"
+          f"Armament: **{armament or 'None'}**"
       )
+      if self.show_details:
+        body += f"\n{ability_text}"
       edit = discord.ui.Button(
           label="Edit" if member else "Assign",
           emoji="✏️" if member else "➕",
@@ -3031,33 +3084,78 @@ class SectionedTeamView(discord.ui.LayoutView):
     owned_auto = "auto_equip_best" in (self.player.get("owned_items") or [])
     auto_enabled = bool((self.player.get("item_toggles") or {}).get("auto_equip_best"))
     auto_button = discord.ui.Button(
-        label=("Turn Off" if auto_enabled else "Turn On") if owned_auto else "Locked",
+        label=("ON" if auto_enabled else "OFF") if owned_auto else "Locked",
         emoji="⚔️",
         style=discord.ButtonStyle.success if owned_auto and auto_enabled else discord.ButtonStyle.secondary,
         disabled=not owned_auto,
     )
     auto_button.callback = self._toggle_auto_equip
-    self.add_item(discord.ui.Section(
-        discord.ui.TextDisplay(
-            "**Auto Equip Best**\n"
-            + ("Automatically equip the highest-scoring owned compatible Armament when you run a Team command."
-               if owned_auto else "Requires the Auto-Equip Best pass.")
-        ),
-        accessory=auto_button,
-    ))
     clear = discord.ui.Button(label="Clear Team", emoji="🗑️", style=discord.ButtonStyle.danger)
     clear.callback = self._clear_team
     refresh = discord.ui.Button(label="Refresh", emoji="🔄", style=discord.ButtonStyle.secondary)
     refresh.callback = self._refresh_panel
-    self.add_item(discord.ui.Section(
-        discord.ui.TextDisplay(ui_text(self.language, "**Clear Team**\nRemove all assigned characters and equipped armaments.")),
-        accessory=clear,
-    ))
-    self.add_item(discord.ui.Section(
-        discord.ui.TextDisplay(ui_text(self.language, "**Refresh Team**\nReload your saved team and current bonuses.")),
-        accessory=refresh,
-    ))
+    if self.phone_mode:
+      details_button = discord.ui.Button(
+          label="Hide details" if self.show_details else "Show details",
+          emoji="📖",
+          style=discord.ButtonStyle.secondary,
+      )
+      details_button.callback = self._toggle_details
+      previous = discord.ui.Button(
+          label=None, emoji="◀️", style=discord.ButtonStyle.secondary,
+          disabled=self.slot_page <= 0,
+      )
+      previous.callback = self._previous_slots
+      page_label = discord.ui.Button(
+          label=f"{self.slot_page + 1}/2", style=discord.ButtonStyle.secondary,
+          disabled=True,
+      )
+      next_button = discord.ui.Button(
+          label=None, emoji="▶️", style=discord.ButtonStyle.secondary,
+          disabled=self.slot_page >= 1,
+      )
+      next_button.callback = self._next_slots
+      self.add_item(discord.ui.ActionRow(details_button, previous, page_label, next_button))
+      self.add_item(discord.ui.ActionRow(auto_button, clear, refresh))
+    else:
+      self.add_item(discord.ui.Section(
+          discord.ui.TextDisplay(
+              "**Auto Equip Best**\n"
+              + ("Automatically equip the highest-scoring owned compatible Armament when you run a Team command."
+                 if owned_auto else "Requires the Auto-Equip Best pass.")
+          ),
+          accessory=auto_button,
+      ))
+      self.add_item(discord.ui.Section(
+          discord.ui.TextDisplay(ui_text(self.language, "**Clear Team**\nRemove all assigned characters and equipped armaments.")),
+          accessory=clear,
+      ))
+      self.add_item(discord.ui.Section(
+          discord.ui.TextDisplay(ui_text(self.language, "**Refresh Team**\nReload your saved team and current bonuses.")),
+          accessory=refresh,
+      ))
     localize_view(self, self.language)
+
+  async def _previous_slots(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    self.slot_page = max(0, self.slot_page - 1)
+    self._render()
+    await interaction.response.edit_message(view=self, attachments=self.banner_files)
+
+  async def _next_slots(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    self.slot_page = min(1, self.slot_page + 1)
+    self._render()
+    await interaction.response.edit_message(view=self, attachments=self.banner_files)
+
+  async def _toggle_details(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    self.show_details = not self.show_details
+    self._render()
+    await interaction.response.edit_message(view=self, attachments=self.banner_files)
 
   async def _check_owner(self, interaction):
     if str(interaction.user.id) != self.uid:
@@ -3299,20 +3397,27 @@ class _SectionedCatalogView(discord.ui.LayoutView):
     self.add_item(self._make_banner(items, chunk, total_pages))
     self._header(items, total_pages)
 
-    # Stitch-style action directory: explain each action on the left and put
-    # its single, obvious button on the right instead of stacking a button bar.
-    search = discord.ui.Button(label="Search", emoji="🔎", style=discord.ButtonStyle.primary)
-    search.callback = self._search
-    self.add_item(discord.ui.Section(
-        discord.ui.TextDisplay(ui_text(self.language, "**Search entries**\nFind a character, armament or catalogue entry by name.")),
-        accessory=search,
-    ))
-    clear = discord.ui.Button(label="Reset filters", emoji="🔄", style=discord.ButtonStyle.secondary)
-    clear.callback = self._clear
-    self.add_item(discord.ui.Section(
-        discord.ui.TextDisplay(ui_text(self.language, "**Reset browsing**\nClear the active search, game and rarity filters.")),
-        accessory=clear,
-    ))
+    if self.phone_mode:
+      search = discord.ui.Button(label="Search", emoji="🔎", style=discord.ButtonStyle.primary)
+      search.callback = self._search
+      reset = discord.ui.Button(label="Reset", emoji="🔄", style=discord.ButtonStyle.secondary)
+      reset.callback = self._clear
+      self.add_item(discord.ui.ActionRow(search, reset))
+    else:
+      # Stitch-style action directory: explain each action on the left and put
+      # its single, obvious button on the right instead of stacking a button bar.
+      search = discord.ui.Button(label="Search", emoji="🔎", style=discord.ButtonStyle.primary)
+      search.callback = self._search
+      self.add_item(discord.ui.Section(
+          discord.ui.TextDisplay(ui_text(self.language, "**Search entries**\nFind a character, armament or catalogue entry by name.")),
+          accessory=search,
+      ))
+      clear = discord.ui.Button(label="Reset filters", emoji="🔄", style=discord.ButtonStyle.secondary)
+      clear.callback = self._clear
+      self.add_item(discord.ui.Section(
+          discord.ui.TextDisplay(ui_text(self.language, "**Reset browsing**\nClear the active search, game and rarity filters.")),
+          accessory=clear,
+      ))
 
     if self.logic.show_detail and chunk:
       selected = chunk[self.logic.cursor]
@@ -3369,43 +3474,94 @@ class _SectionedCatalogView(discord.ui.LayoutView):
         ))
         self.add_item(discord.ui.Separator(visible=True))
 
-    if self.kind == "unlock":
-      type_options = [
-          discord.SelectOption(label=label, value=key, default=self.logic.type_filter == key, emoji=emoji)
-          for key, label, emoji in self.logic.TYPE_FILTERS
-      ]
-      self._add_select("Collection type...", type_options, self._on_type)
-      status_options = [
-          discord.SelectOption(label="All Entries", value="All", default=self.logic.status_filter == "All"),
-          discord.SelectOption(label="Unlocked", value="Unlocked", default=self.logic.status_filter == "Unlocked"),
-          discord.SelectOption(label="Missing", value="Missing", default=self.logic.status_filter == "Missing"),
-          discord.SelectOption(label="Sort A–Z", value="__SORT_AZ__"),
-          discord.SelectOption(label="Sort Z–A", value="__SORT_ZA__"),
-      ]
-      self._add_select("Status / Sort...", status_options, self._on_status)
-      games = self.logic._available_games()
-      game_options = [discord.SelectOption(label="All Games", value="All", default=self.logic.game_filter == "All")]
-      game_options.extend(discord.SelectOption(label=g[:100], value=g[:100], default=self.logic.game_filter.upper() == g.upper()) for g in games[:24])
-      self._add_select("Filter by Game...", game_options, self._on_game)
+    if self.phone_mode:
+      filter_options = []
+      if self.kind == "unlock":
+        filter_options.extend(
+            discord.SelectOption(label=f"Type · {label}", value=f"type:{key}", emoji=emoji)
+            for key, label, emoji in self.logic.TYPE_FILTERS
+        )
+        filter_options.extend(
+            discord.SelectOption(label=f"Status · {status}", value=f"status:{status}")
+            for status in ("All", "Unlocked", "Missing")
+        )
+        games = self.logic._available_games()
+        filter_options.append(discord.SelectOption(label="Game: All", value="game:All"))
+        filter_options.extend(
+            discord.SelectOption(label=f"Game · {game}", value=f"game:{game}")
+            for game in games[:10]
+        )
+        filter_options.extend([
+            discord.SelectOption(label="Sort: A–Z", value="sort:az"),
+            discord.SelectOption(label="Sort: Z–A", value="sort:za"),
+        ])
+        placeholder = f"Filters · {self.logic.type_filter} · {self.logic.status_filter} · {self.logic.game_filter}"
+      else:
+        filter_options.extend(
+            discord.SelectOption(label=f"Category · {label}", value=f"category:{key}", emoji=emoji)
+            for key, label, emoji in self.logic.CATEGORY_TABS
+        )
+        games = self.logic._available_games(self.logic._category_items())
+        filter_options.append(discord.SelectOption(label="Game: All", value="game:All"))
+        filter_options.extend(
+            discord.SelectOption(label=f"Game · {game}", value=f"game:{game}")
+            for game in games[:10]
+        )
+        filter_options.extend(
+            discord.SelectOption(label=f"Rarity · {tier}", value=f"tier:{tier}")
+            for tier in self.logic.TIER_FILTERS
+        )
+        filter_options.extend([
+            discord.SelectOption(label="Sort: A–Z", value="sort:az"),
+            discord.SelectOption(label="Sort: Z–A", value="sort:za"),
+        ])
+        placeholder = f"Filters · {self.logic.cat_key.replace('_', ' ').title()} · {self.logic.game_filter} · {self.logic.tier_filter}"
+      filter_select = discord.ui.Select(
+          placeholder=placeholder[:150],
+          options=filter_options[:25],
+          min_values=1,
+          max_values=1,
+      )
+      filter_select.callback = self._on_phone_filter
+      self.add_item(discord.ui.ActionRow(filter_select))
     else:
-      category_options = [
-          discord.SelectOption(label=label, value=key, emoji=emoji, default=self.logic.cat_key == key)
-          for key, label, emoji in self.logic.CATEGORY_TABS
-      ]
-      self._add_select("Index category...", category_options, self._on_category)
-      games = self.logic._available_games(self.logic._category_items())
-      game_options = [discord.SelectOption(label="All Games", value="All", default=self.logic.game_filter == "All")]
-      game_options.extend(discord.SelectOption(label=g[:100], value=g[:100], default=self.logic.game_filter.upper() == g.upper()) for g in games[:24])
-      self._add_select("Filter by Game...", game_options, self._on_game)
-      tier_options = [
-          discord.SelectOption(label=f"Rarity: {tier}", value=tier, default=self.logic.tier_filter == tier)
-          for tier in self.logic.TIER_FILTERS
-      ]
-      tier_options.extend([
-          discord.SelectOption(label="Sort A–Z", value="__SORT_AZ__"),
-          discord.SelectOption(label="Sort Z–A", value="__SORT_ZA__"),
-      ])
-      self._add_select("Rarity / Sort...", tier_options, self._on_tier)
+      if self.kind == "unlock":
+        type_options = [
+            discord.SelectOption(label=label, value=key, default=self.logic.type_filter == key, emoji=emoji)
+            for key, label, emoji in self.logic.TYPE_FILTERS
+        ]
+        self._add_select("Collection type...", type_options, self._on_type)
+        status_options = [
+            discord.SelectOption(label="All Entries", value="All", default=self.logic.status_filter == "All"),
+            discord.SelectOption(label="Unlocked", value="Unlocked", default=self.logic.status_filter == "Unlocked"),
+            discord.SelectOption(label="Missing", value="Missing", default=self.logic.status_filter == "Missing"),
+            discord.SelectOption(label="Sort A–Z", value="__SORT_AZ__"),
+            discord.SelectOption(label="Sort Z–A", value="__SORT_ZA__"),
+        ]
+        self._add_select("Status / Sort...", status_options, self._on_status)
+        games = self.logic._available_games()
+        game_options = [discord.SelectOption(label="All Games", value="All", default=self.logic.game_filter == "All")]
+        game_options.extend(discord.SelectOption(label=g[:100], value=g[:100], default=self.logic.game_filter.upper() == g.upper()) for g in games[:24])
+        self._add_select("Filter by Game...", game_options, self._on_game)
+      else:
+        category_options = [
+            discord.SelectOption(label=label, value=key, emoji=emoji, default=self.logic.cat_key == key)
+            for key, label, emoji in self.logic.CATEGORY_TABS
+        ]
+        self._add_select("Index category...", category_options, self._on_category)
+        games = self.logic._available_games(self.logic._category_items())
+        game_options = [discord.SelectOption(label="All Games", value="All", default=self.logic.game_filter == "All")]
+        game_options.extend(discord.SelectOption(label=g[:100], value=g[:100], default=self.logic.game_filter.upper() == g.upper()) for g in games[:24])
+        self._add_select("Filter by Game...", game_options, self._on_game)
+        tier_options = [
+            discord.SelectOption(label=f"Rarity: {tier}", value=tier, default=self.logic.tier_filter == tier)
+            for tier in self.logic.TIER_FILTERS
+        ]
+        tier_options.extend([
+            discord.SelectOption(label="Sort A–Z", value="__SORT_AZ__"),
+            discord.SelectOption(label="Sort Z–A", value="__SORT_ZA__"),
+        ])
+        self._add_select("Rarity / Sort...", tier_options, self._on_tier)
 
     # Keep pagination as a single compact arrow bar beside the filter controls.
     # Discord requires selects and buttons to occupy separate ActionRows, so the
@@ -3488,6 +3644,32 @@ class _SectionedCatalogView(discord.ui.LayoutView):
       self.logic.sort_order = "za"
     else:
       self.logic.tier_filter = value
+    self.logic.page = self.logic.cursor = 0
+    self.logic.show_detail = False
+    self._clear_logic_cache()
+    await self._update(interaction)
+
+  async def _on_phone_filter(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    value = (interaction.data or {}).get("values", [""])[0]
+    kind, _, selected = value.partition(":")
+    if kind == "type" and self.kind == "unlock":
+      self.logic.type_filter = selected
+    elif kind == "status" and self.kind == "unlock":
+      self.logic.status_filter = selected
+    elif kind == "category" and self.kind == "index":
+      self.logic.cat_key = selected
+      self.logic.game_filter = "All"
+      self.logic.tier_filter = "All"
+    elif kind == "game":
+      self.logic.game_filter = selected
+    elif kind == "tier" and self.kind == "index":
+      self.logic.tier_filter = selected
+    elif kind == "sort":
+      self.logic.sort_order = selected
+    else:
+      return
     self.logic.page = self.logic.cursor = 0
     self.logic.show_detail = False
     self._clear_logic_cache()
@@ -6135,6 +6317,7 @@ class CuratorProfileView(discord.ui.View):
     self.avatar_bytes = avatar_bytes
     self.entries = list(entries or [])
     self.player = dict(player or {})
+    self.phone_mode = bool(self.player.get("phone_mode"))
     self.selected_details: list[str] = []
     self.active_section = "overview"
     self.message = None
@@ -6350,9 +6533,16 @@ class CuratorProfileView(discord.ui.View):
     embed = discord.Embed(
         title=f"{emoji} {self.target_user.display_name}  /  {label}",
         description=(
-            f"**{self.player.get('equipped_title') or ui_text(self.player.get('language'), 'Unassigned')}**  •  "
-            f"{ui_text(self.player.get('language'), 'Curator Level')} **{int(self.player.get('museum_lv', 1) or 1)}**\n"
-            f"{ui_text(self.player.get('language'), 'Pick a section from the first menu. Use the second menu to add more detail sections.')}"
+            (
+                f"**{self.player.get('equipped_title') or ui_text(self.player.get('language'), 'Unassigned')}** · "
+                f"Lv. **{int(self.player.get('museum_lv', 1) or 1)}**"
+            )
+            if self.phone_mode else
+            (
+                f"**{self.player.get('equipped_title') or ui_text(self.player.get('language'), 'Unassigned')}**  •  "
+                f"{ui_text(self.player.get('language'), 'Curator Level')} **{int(self.player.get('museum_lv', 1) or 1)}**\n"
+                f"{ui_text(self.player.get('language'), 'Pick a section from the first menu. Use the second menu to add more detail sections.')}"
+            )
         ),
         color=discord.Color.from_rgb(*_ui.PRIMARY),
     )
@@ -6436,7 +6626,7 @@ class CuratorProfileView(discord.ui.View):
         for key, label, emoji, description in self.DETAIL_OPTIONS
     ]
     select = discord.ui.Select(
-        placeholder="Enable detail pages (multi-select)...",
+        placeholder="Show details",
         min_values=0, max_values=len(options), options=options, row=1,
     )
 

@@ -919,12 +919,15 @@ class MuseumGame(commands.Cog):
       language = "en"
 
     view = kwargs.get("view")
-    if isinstance(view, PhoneTextPager):
-      # Render only after resolving the invoking player's locale. This keeps
-      # every page and follow-up interaction in the same language.
+    if isinstance(view, (PhoneTextPager, PhoneOverviewView)):
+      # Phone Mode surfaces stay as Discord embeds with native controls.
+      # Resolve locale before building the visual payload so every edit uses
+      # the same language as the invoking curator.
       view.language = language
-      view._sync_buttons()
-      content = view.build_content()
+      if hasattr(view, "_sync_buttons"):
+        view._sync_buttons()
+      content = None
+      kwargs["embed"] = view.build_embed()
     elif isinstance(content, str):
       content = ui_text(language, content)
     embed = kwargs.get("embed")
@@ -1851,7 +1854,7 @@ class MuseumGame(commands.Cog):
             empty_message="No cooldown data found.",
         )
         return await self._send_localized(
-            ctx, content=text_view.build_content(), view=text_view
+            ctx, embed=text_view.build_embed(), view=text_view
         )
       embed = discord.Embed(
           title=f"⏱️ {ctx.author.display_name} — Cooldowns & Timers",
@@ -2130,16 +2133,6 @@ class MuseumGame(commands.Cog):
         await self._save_data(data)
 
     viewer_player = self._get_player(str(ctx.author.id), data)
-    if viewer_player.get("phone_mode"):
-      return await self._send_localized(ctx, content=build_phone_overview_content(
-          display_name=target.display_name,
-          player=player,
-          total_entries=len(self.artifact_pool),
-          shard_key=self._shard_key(),
-          shard_name=SHARD_CURRENCY.get("name", "Astral Shards"),
-          daily_quests=DAILY_QUESTS,
-          language=viewer_player.get("language", "en"),
-      ))
 
     embed = discord.Embed(
         color=discord.Color.from_rgb(230, 184, 92),
@@ -2226,42 +2219,6 @@ class MuseumGame(commands.Cog):
       })
 
     viewer_player = self._get_player(str(ctx.author.id), data)
-    if viewer_player.get("phone_mode"):
-      fragment_lookup = {
-          _norm_slug(name): max(0, int(count or 0))
-          for name, count in (player.get("fragments") or {}).items()
-      }
-      text_lines = []
-      for entry in unlocked_entries:
-        slug = _norm_slug(entry["name"])
-        fragments_count = min(3, fragment_lookup.get(slug, 0))
-        if entry["is_unlocked"]:
-          status = "Status: Restored"
-        elif fragments_count:
-          status = f"Status: In progress ({fragments_count}/3 fragments)"
-        else:
-          status = "Status: Locked (0/3 fragments)"
-        text_lines.append(
-            f"{entry['name']} — Game: {entry['game']} — "
-            f"Section: {entry['section']} — Rarity: {entry['rarity']} — {status}"
-        )
-      text_view = PhoneTextPager(
-          requester_id=ctx.author.id,
-          title=f"ASTRIX — {target.display_name}'s Collection",
-          description=(
-              f"Restored characters: {len(unlocked_chars)}. "
-              f"Restored armaments: {len(unlocked_arms)}. "
-              f"Catalogue entries: {len(text_lines)}. "
-              "Every entry includes its game, section, rarity and restoration status."
-          ),
-          entries=text_lines,
-          per_page=5,
-          empty_message="No catalogue entries are available.",
-      )
-      message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
-      text_view.message = message
-      return message
-
     view = UnlockedCollectionView(
         self,
         requester_id=ctx.author.id,
@@ -2367,7 +2324,7 @@ class MuseumGame(commands.Cog):
           per_page=5,
           empty_message="No daily quests are configured.",
       )
-      message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
+      message = await self._send_localized(ctx, embed=text_view.build_embed(), view=text_view)
       text_view.message = message
       return message
 
@@ -3025,7 +2982,7 @@ class MuseumGame(commands.Cog):
           self, ctx.author.id, ctx.author.display_name, player,
           len(self.artifact_pool),
       )
-      message = await self._send_localized(ctx, content=overview.build_content(), view=overview)
+      message = await self._send_localized(ctx, embed=overview.build_embed(), view=overview)
       overview.message = message
       return message
 
@@ -3043,7 +3000,7 @@ class MuseumGame(commands.Cog):
           self, ctx.author.id, ctx.author.display_name, player,
           len(self.artifact_pool),
       )
-      message = await self._send_localized(ctx, content=overview.build_content(), view=overview)
+      message = await self._send_localized(ctx, embed=overview.build_embed(), view=overview)
       overview.message = message
       return message
     view = MuseumHubView(self, ctx.author.id, ctx.author.display_name)
@@ -3405,31 +3362,6 @@ class MuseumGame(commands.Cog):
         player["displayed"] = eligible_completed[:max_slots]
         await self._save_data(data)
 
-      if player.get("phone_mode"):
-        displayed_lines = []
-        for name in player.get("displayed", []):
-          info = self.artifact_pool.get(name) or {}
-          displayed_lines.append(
-              f"{name} — Game: {info.get('game', 'Unknown')} — "
-              f"Rarity: {info.get('rarity', 'Unrated')} — "
-              f"Section: {info.get('section', 'Entry')}"
-          )
-        text_view = PhoneTextPager(
-            requester_id=ctx.author.id,
-            title=f"ASTRIX — {ctx.author.display_name}'s Museum",
-            description=(
-                f"Museum Level: {int(player.get('museum_lv', 1) or 1)}. "
-                f"Display slots: {len(displayed_lines)} of {int(player.get('museum_lv', 1) or 1) + 2}. "
-                f"Restored entries: {len(player.get('completed', []))}."
-            ),
-            entries=displayed_lines,
-            per_page=5,
-            empty_message="No restored entries are currently displayed in your Museum.",
-        )
-        message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
-        text_view.message = message
-        return message
-
       view = MuseumView(
           self, ctx.author.id, player, display_name=ctx.author.display_name
       )
@@ -3449,51 +3381,6 @@ class MuseumGame(commands.Cog):
     await asyncio.to_thread(self._sync_character_registry)
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
-    if player.get("phone_mode"):
-      q = (query or "").strip().casefold()
-      rows = []
-      seen_index_entries = set()
-      for entry in self.index_entries:
-        if not isinstance(entry, dict) or not entry.get("name"):
-          continue
-        name = str(entry.get("name") or "").strip()
-        game = str(entry.get("game") or "Unknown").strip()
-        section = str(entry.get("section") or "Entry").strip()
-        rarity = str(entry.get("rarity") or "Unrated").strip()
-        aliases = entry.get("aliases") or entry.get("search_terms") or []
-        if isinstance(aliases, str):
-          aliases = [aliases]
-        search_text = " ".join([
-            name, game, section, rarity,
-            str(entry.get("subtitle") or ""),
-            str(entry.get("lore") or ""),
-            *(str(alias) for alias in aliases),
-        ]).casefold()
-        if q and q not in search_text:
-          continue
-        identity = (name.casefold(), game.casefold(), section.casefold())
-        if identity in seen_index_entries:
-          continue
-        seen_index_entries.add(identity)
-        rows.append(
-            f"{name} — Game: {game} — Section: {section} — Rarity: {rarity}"
-        )
-      rows.sort(key=str.casefold)
-      text_view = PhoneTextPager(
-          requester_id=ctx.author.id,
-          title="ASTRIX — Multiverse Index (Phone View)",
-          description=(
-              f"Found {len(rows)} entries"
-              + (f' matching "{query}".' if q else ".")
-              + " Results are sorted A–Z. Rarity and category are stated in words."
-          ),
-          entries=rows,
-          per_page=5,
-          empty_message="No matching entries. Try a shorter name, game or category.",
-      )
-      message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
-      text_view.message = message
-      return message
     view = MuseumIndexView(self, ctx.author.id)
     if query:
       view.apply_search(query)
@@ -3540,7 +3427,7 @@ class MuseumGame(commands.Cog):
           per_page=5,
           empty_message="No entries are currently in progress.",
       )
-      message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
+      message = await self._send_localized(ctx, embed=text_view.build_embed(), view=text_view)
       text_view.message = message
       return message
 
@@ -3570,35 +3457,6 @@ class MuseumGame(commands.Cog):
         player,
         display_name=ctx.author.display_name,
     )
-    if player.get("phone_mode"):
-      category_lines = []
-      for category_key, category_label, _emoji in view.CATEGORIES:
-        view.category = category_key
-        for entry in view._get_category_entries():
-          category_lines.append(
-              f"Category: {category_label} — {entry['name']} — "
-              f"Quantity: {int(entry.get('quantity', 1) or 1)} — "
-              f"Rarity: {entry.get('rarity', 'Common')} — "
-              f"Details: {entry.get('detail', 'Owned')}"
-          )
-      category_lines.sort(key=str.casefold)
-      text_view = PhoneTextPager(
-          requester_id=ctx.author.id,
-          title=f"ASTRIX — {ctx.author.display_name}'s Inventory",
-          description=(
-              f"Coins: {int(player.get('coins', 0) or 0):,}. "
-              f"{SHARD_CURRENCY.get('name', 'Astral Shards')}: "
-              f"{int(player.get(self._shard_key(), 0) or 0):,}. "
-              f"Owned inventory records: {len(category_lines)}. "
-              "Pass states are written as ON, OFF or Owned."
-          ),
-          entries=category_lines,
-          per_page=5,
-          empty_message="Your inventory is empty. Geodes and restored entries will appear here when owned.",
-      )
-      message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
-      text_view.message = message
-      return message
     message = await self._send_localized(ctx, embed=view.build_embed(), view=view)
     view.message = message
 
@@ -3641,34 +3499,6 @@ class MuseumGame(commands.Cog):
       )
       emb, fls = await asyncio.to_thread(view.build_payload)
       return await self._send_localized(ctx, res["error"], embed=emb, files=fls, view=view)
-
-    if player.get("phone_mode"):
-      raw_entries = res.get("entries") or res.get("results") or []
-      text_entries = []
-      for entry in raw_entries:
-        if isinstance(entry, dict):
-          text_entries.append(
-              f"{entry.get('name', 'Unknown item')} — "
-              f"Game: {entry.get('game', 'Unknown')} — "
-              f"Rarity: {entry.get('rarity', 'Unrated')} — "
-              f"Result: {entry.get('tag', 'Pulled')}"
-          )
-        else:
-          text_entries.append(str(entry))
-      text_view = PhoneTextPager(
-          requester_id=ctx.author.id,
-          title="ASTRIX — Supply Crate Results (Phone View)",
-          description=(
-              str(res.get("summary") or "Pull completed.")
-              + "\nThe results below are written as text; artwork is not required."
-          ),
-          entries=text_entries,
-          per_page=5,
-          empty_message="The pull completed, but no individual entries were returned.",
-      )
-      message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
-      text_view.message = message
-      return message
 
     view = PullBannerView(
         self,
@@ -3967,7 +3797,7 @@ class MuseumGame(commands.Cog):
             empty_message="No collection milestones available.",
         )
         return await self._send_localized(
-            ctx, content=text_view.build_content(), view=text_view
+            ctx, embed=text_view.build_embed(), view=text_view
         )
       embed = discord.Embed(
           title="🏛️ Collection Milestones",
@@ -4076,7 +3906,7 @@ class MuseumGame(commands.Cog):
           empty_message="No leaderboard entries yet.",
       )
       return await self._send_localized(
-          ctx, content=text_view.build_content(), view=text_view
+          ctx, embed=text_view.build_embed(), view=text_view
       )
     embed = discord.Embed(
         title="🏆 Multiverse Museum Leaderboard", color=discord.Color.gold()
@@ -4302,36 +4132,6 @@ class MuseumGame(commands.Cog):
       player = self._get_player(str(ctx.author.id), data)
       logs = self._auto_equip_best_armaments(player, team_only=True)
       await self._save_data(data)
-    if player.get("phone_mode"):
-      team = player.get("team") if isinstance(player.get("team"), list) else []
-      equipped = player.get("equipped_armaments") if isinstance(player.get("equipped_armaments"), dict) else {}
-      team_lines = []
-      for slot, character in enumerate(team[:4], 1):
-        if not character:
-          team_lines.append(f"Slot {slot} — Empty")
-          continue
-        armament = equipped.get(character)
-        team_lines.append(
-            f"Slot {slot} — Character: {character} — "
-            f"Armament: {armament or 'None equipped'}"
-        )
-      text_view = PhoneTextPager(
-          requester_id=ctx.author.id,
-          title=f"ASTRIX — {ctx.author.display_name}'s Team",
-          description=(
-              f"Active team slots: {sum(bool(name) for name in team[:4])} of 4. "
-              f"Equipped armaments: {len(equipped)}. "
-              "Character names and equipment are written explicitly."
-          ),
-          entries=team_lines,
-          per_page=4,
-          empty_message="No characters are assigned to your team.",
-      )
-      message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
-      text_view.message = message
-      if logs:
-        await self._send_localized(ctx, "\n".join(logs), delete_after=20)
-      return message
     view = SectionedTeamView(
         self, ctx.author.id, player, display_name=ctx.author.display_name
     )
@@ -4399,7 +4199,7 @@ class MuseumGame(commands.Cog):
           per_page=6,
           empty_message="No armaments are currently equipped.",
       )
-      message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
+      message = await self._send_localized(ctx, embed=text_view.build_embed(), view=text_view)
       text_view.message = message
       return message
 
