@@ -341,6 +341,33 @@ class InteractiveViewMessageTests(unittest.TestCase):
         self.assertTrue(assignments, "Interactive views must retain their sent message for timeout cleanup.")
 
 
+class PhoneInteractionAcknowledgementTests(unittest.TestCase):
+    def test_phone_callbacks_defer_before_building_or_saving(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "museum" / "phone_mode.py").read_text(encoding="utf-8")
+        pager = source.split("class PhoneTextPager", 1)[1].split(
+            "def build_phone_overview_embed", 1
+        )[0]
+        overview = source.split("class PhoneOverviewView", 1)[1]
+        for method in ("previous_page", "next_page", "toggle_details"):
+            body = pager.split(f"async def {method}", 1)[1].split("\n    @discord.ui.button", 1)[0]
+            with self.subTest(method=method):
+                self.assertIn("await interaction.response.defer()", body)
+                self.assertIn("await interaction.edit_original_response", body)
+        for method, expensive_call in (
+            ("toggle_details", "self.build_embed()"),
+            ("open_visual_hub", "self.cog._load_saves()"),
+            ("toggle_mode", "await self.cog._save_data(data)"),
+        ):
+            body = overview.split(f"async def {method}", 1)[1]
+            body = body.split("\n    @discord.ui.button", 1)[0] if "\n    @discord.ui.button" in body else body
+            with self.subTest(method=method):
+                self.assertIn("await interaction.response.defer()", body)
+                self.assertLess(body.index("await interaction.response.defer()"), body.index(expensive_call))
+
+
 class PhoneViewTimeoutTests(unittest.TestCase):
     def test_phone_and_build_views_disable_controls_after_timeout(self):
         from pathlib import Path
