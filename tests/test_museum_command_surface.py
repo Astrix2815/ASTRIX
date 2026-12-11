@@ -368,5 +368,23 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
             self.assertIn(pattern, ignore)
 
 
+    def test_cooldown_dashboard_uses_saved_localization_in_both_modes(self):
+        source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+        command = source.split("async def cooldowns_cmd", 1)[1].split(
+            "@commands.hybrid_command", 1
+        )[0]
+        self.assertIn("self._send_localized(ctx, embed=embed)", command)
+        self.assertIn("self._send_localized(", command)
+        self.assertNotIn("await ctx.send(embed=embed)", command)
+
+    def test_phone_leaderboard_uses_discord_mentions_instead_of_raw_user_ids(self):
+        source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+        command = source.split("async def top_cmd", 1)[1].split(
+            "@commands.hybrid_command", 1
+        )[0]
+        self.assertIn('f"#{index} — <@{uid}> — {relics} relics — {coins:,} Coins"', command)
+        self.assertNotIn('f"#{index} — {uid} —', command)
+
+
 if __name__ == "__main__":
     unittest.main()
