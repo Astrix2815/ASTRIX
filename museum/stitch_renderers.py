@@ -544,6 +544,7 @@ def render_unlock_grid(
     items, title, metrics, page, total_pages, image_resolver,
     heading="UNLOCKED COLLECTION",
     subtitle="Unlocked characters, armaments & shard restoration progress",
+    empty_text="NOTHING UNLOCKED ON THIS PAGE YET",
 ):
     """Six-card roster; optional heading/subtitle also support restoration progress."""
     width, height = 1200, 850
@@ -602,7 +603,7 @@ def render_unlock_grid(
         _text(draw, (px, status_y + 26), _fit_text(draw, f"{fragments}/3 FRAGMENTS",
               _font(MIN_TEXT_PX, True, True), tw - (px - tx)), MIN_TEXT_PX, ui.SECONDARY, True, True)
     if not items:
-        _placeholder(draw, (38, top, width-38, top+card_h*2+14), "NOTHING UNLOCKED ON THIS PAGE YET")
+        _placeholder(draw, (38, top, width-38, top+card_h*2+14), empty_text)
     return image.convert("RGB")
 
 
