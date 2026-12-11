@@ -1841,7 +1841,7 @@ class MuseumGame(commands.Cog):
       command_lines = self._command_cooldown_lines(ctx)
       if command_lines:
         lines.extend(["", "⚙️ **Command Rate Limits**", *command_lines])
-view = UnlockedCollectionView(
+    view = UnlockedCollectionView(
         self,
         requester_id=ctx.author.id,
         target_user=target,
@@ -2984,7 +2984,7 @@ view = UnlockedCollectionView(
         player["displayed"] = eligible_completed[:max_slots]
         await self._save_data(data)
 
-view = MuseumView(
+      view = MuseumView(
           self, ctx.author.id, player, display_name=ctx.author.display_name
       )
       embed, files = await asyncio.to_thread(view.build_payload, player)
@@ -3003,7 +3003,7 @@ view = MuseumView(
     await asyncio.to_thread(self._sync_character_registry)
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
-view = MuseumIndexView(self, ctx.author.id)
+    view = MuseumIndexView(self, ctx.author.id)
     if query:
       view.apply_search(query)
     section_view = SectionedIndexView(view)
@@ -3079,7 +3079,7 @@ view = MuseumIndexView(self, ctx.author.id)
         player,
         display_name=ctx.author.display_name,
     )
-message = await self._send_localized(ctx, embed=view.build_embed(), view=view)
+    message = await self._send_localized(ctx, embed=view.build_embed(), view=view)
     view.message = message
 
   @commands.hybrid_command(
@@ -3122,7 +3122,7 @@ message = await self._send_localized(ctx, embed=view.build_embed(), view=view)
       emb, fls = await asyncio.to_thread(view.build_payload)
       return await self._send_localized(ctx, res["error"], embed=emb, files=fls, view=view)
 
-view = PullBannerView(
+    view = PullBannerView(
         self,
         ctx.author.id,
         results=res.get("entries") or res.get("results") or [],
@@ -3721,7 +3721,7 @@ view = PullBannerView(
       player = self._get_player(str(ctx.author.id), data)
       logs = self._auto_equip_best_armaments(player, team_only=True)
       await self._save_data(data)
-view = SectionedTeamView(
+    view = SectionedTeamView(
         self, ctx.author.id, player, display_name=ctx.author.display_name
     )
     view.message = await self._send_localized(
