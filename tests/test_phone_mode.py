@@ -4,17 +4,17 @@ from unittest.mock import patch
 import discord
 
 from museum import abilities, pity
-from museum.accessibility import (
-    AccessibleTextPager, build_accessible_overview_embed,
-    build_accessible_overview_content,
+from museum.phone_mode import (
+    PhoneTextPager, build_phone_overview_embed,
+    build_phone_overview_content,
 )
 from museum.config import DAILY_QUESTS, PULL_CONFIG
 from museum.i18n import ui_text
 
 
-class AccessibleOverviewTests(unittest.TestCase):
+class PhoneOverviewTests(unittest.TestCase):
     def test_overview_uses_text_labels_for_status_and_rarity_context(self):
-        embed = build_accessible_overview_embed(
+        embed = build_phone_overview_embed(
             display_name="Tester",
             player={
                 "coins": 1200,
@@ -42,11 +42,11 @@ class AccessibleOverviewTests(unittest.TestCase):
         self.assertIn("In progress", rendered)
         self.assertIn("color alone", embed.description)
 
-    def test_plain_text_overview_is_linear_and_screen_reader_friendly(self):
-        content = build_accessible_overview_content(
+    def test_plain_text_overview_is_linear_and_phone_friendly(self):
+        content = build_phone_overview_content(
             display_name="Tester",
             player={
-                "accessible_mode": True,
+                "phone_mode": True,
                 "coins": 2500,
                 "astral_shards": 7,
                 "completed": ["Acheron"],
@@ -69,12 +69,12 @@ class AccessibleOverviewTests(unittest.TestCase):
 
 
 
-class AccessiblePagerTests(unittest.TestCase):
+class PhonePagerTests(unittest.TestCase):
     def test_navigation_labels_are_translated_in_all_supported_locales(self):
         for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
             with self.subTest(locale=locale):
-                self.assertNotEqual(ui_text(locale, "First page"), "First page")
-                self.assertNotEqual(ui_text(locale, "Last page"), "Last page")
+                self.assertNotEqual(ui_text(locale, "Previous page"), "Previous page")
+                self.assertNotEqual(ui_text(locale, "Next page"), "Next page")
                 self.assertNotEqual(ui_text(locale, "Game:"), "Game:")
                 self.assertNotEqual(ui_text(locale, "Status:"), "Status:")
                 self.assertNotEqual(ui_text(locale, "Entry 4"), "Entry 4")
@@ -84,12 +84,23 @@ class AccessiblePagerTests(unittest.TestCase):
                     "Showing 9-16/40",
                 )
 
+    def test_default_phone_page_size_is_compact(self):
+        pager = PhoneTextPager(
+            requester_id=123,
+            title="Phone catalogue",
+            description="Short mobile pages.",
+            entries=[f"Entry {index}" for index in range(1, 13)],
+        )
+        self.assertEqual(pager.per_page, 5)
+        self.assertEqual(pager.total_pages, 3)
+        self.assertEqual({item.label for item in pager.children} & {"◀", "▶"}, {"◀", "▶"})
+
     def test_long_lists_are_paginated_without_truncating_the_catalogue(self):
         entries = [f"Entry {index} — Game: HSR — Rarity: Mythic — Status: Locked" for index in range(1, 20)]
-        pager = AccessibleTextPager(
+        pager = PhoneTextPager(
             requester_id=123,
-            title="Accessible catalogue",
-            description="Text-only entries.",
+            title="Phone catalogue",
+            description="Compact phone entries.",
             entries=entries,
             per_page=8,
         )
@@ -109,9 +120,9 @@ class AccessiblePagerTests(unittest.TestCase):
 
     def test_plain_text_pager_exposes_all_pages_without_exceeding_discord_limit(self):
         entries = [f"Entry {index} — " + ("Readable details. " * 24) for index in range(1, 19)]
-        pager = AccessibleTextPager(
+        pager = PhoneTextPager(
             requester_id=123,
-            title="Accessible catalogue",
+            title="Phone catalogue",
             description="Long text entries must remain reachable without overflowing a Discord message.",
             entries=entries,
             per_page=8,
@@ -126,13 +137,14 @@ class AccessiblePagerTests(unittest.TestCase):
         for index in range(1, 19):
             self.assertIn(f"Entry {index}:", combined)
         labels = {item.label for item in pager.children}
-        self.assertTrue({"First page", "Previous page", "Next page", "Last page"}.issubset(labels))
+        self.assertTrue({"◀", "▶"}.issubset(labels))
+        self.assertFalse({"First page", "Last page"}.intersection(labels))
 
     def test_long_header_and_oversized_entry_are_split_without_losing_tail(self):
         long_entry = "START-CONTENT " + ("accessible details " * 180) + "TAIL-CONTENT"
-        pager = AccessibleTextPager(
+        pager = PhoneTextPager(
             requester_id=123,
-            title="Accessible catalogue " * 8,
+            title="Phone catalogue " * 8,
             description="Long description. " * 35,
             entries=[long_entry],
             per_page=8,
@@ -148,10 +160,10 @@ class AccessiblePagerTests(unittest.TestCase):
         self.assertIn("TAIL-CONTENT", combined)
         self.assertIn("Continued:", combined)
 
-    def test_accessible_pager_search_filters_and_can_be_cleared(self):
-        pager = AccessibleTextPager(
+    def test_phone_pager_search_filters_and_can_be_cleared(self):
+        pager = PhoneTextPager(
             requester_id=123,
-            title="Accessible catalogue",
+            title="Phone catalogue",
             description="Searchable entries.",
             entries=["Acheron — HSR — Mythic", "Jane Doe — ZZZ — Epic", "Kafka — HSR — Legendary"],
         )
@@ -163,8 +175,8 @@ class AccessiblePagerTests(unittest.TestCase):
         pager.apply_search("")
         self.assertEqual(len(pager.entries), 3)
 
-    def test_empty_accessible_list_has_an_explicit_empty_state(self):
-        pager = AccessibleTextPager(
+    def test_empty_phone_list_has_an_explicit_empty_state(self):
+        pager = PhoneTextPager(
             requester_id=123,
             title="Accessible inventory",
             description="Your items.",

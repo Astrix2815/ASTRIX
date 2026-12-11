@@ -48,6 +48,7 @@ def _reload_museum_modules():
       "museum.config",
       "museum.storage",
       "museum.i18n",
+      "museum.phone_mode",
       "museum.pity",
       "museum.economy",
       "museum.abilities",
@@ -1329,7 +1330,7 @@ class HelpMenuView(discord.ui.LayoutView):
       ),
       "museum_controls": (
           ("a menu", "Open the Interactive Hub.", "menu", True),
-          ("a accessibility (a a11y)", "Open text-first accessibility settings.", "accessibility", True),
+          ("a phone (a mobile)", "Open compact phone-friendly settings.", "phone", True),
           ("a language (a lang)", "Choose your preferred ASTRIX language.", "language", True),
       ),
   }

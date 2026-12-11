@@ -39,6 +39,7 @@ museum/
   cog.py          # lệnh game chính, admin_*
   extra_cog.py    # team, cooldowns, stats
   views.py        # các menu/nút (embed tương tác)
+  phone_mode.py    # Phone Mode: giao diện gọn, phân trang cho điện thoại
   catalog.py      # danh sách nhân vật/vũ khí/relic và quét ảnh
   config.py       # tỉ lệ gacha, pity, giá shop, thành tựu
   pity.py         # logic pity (thuần Python, có test)
@@ -109,3 +110,8 @@ python -m unittest discover -s tests -v
 - Run `a guide` or `/guide` for the in-bot quick-start.
 - Use `a team equip <character> | <armament>` and `a team unequip <character>` for equipment.
 - The Museum exhibits Curios and Armaments; Characters are browsed in Index and managed in Team.
+
+
+## Phone Mode
+
+Dùng `a phone` để mở bảng điều khiển Phone Mode, `a phone on` để bật hoặc `a phone off` để tắt. Phone Mode ưu tiên nội dung ngắn, phân trang và nút điều hướng trái/phải để giảm thao tác cuộn trên điện thoại. Tuỳ chọn được lưu riêng theo tài khoản.

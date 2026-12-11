@@ -1,4 +1,4 @@
-"""Accessible, text-first Discord views for ASTRIX.
+"""Phone-friendly, compact Discord views for ASTRIX.
 
 Important information is rendered as native Discord text, not embedded in
 raster artwork. Every status is written explicitly so rarity and completion
@@ -12,10 +12,10 @@ from museum.i18n import normalize_language, ui_text, localize_embed, localize_vi
 from museum.config import DAILY_QUESTS, SHARD_CURRENCY
 
 
-class AccessiblePagerSearchModal(discord.ui.Modal):
-    """Small search dialog for long accessible lists."""
+class PhonePagerSearchModal(discord.ui.Modal):
+    """Small search dialog for long phone lists."""
 
-    def __init__(self, pager: "AccessibleTextPager"):
+    def __init__(self, pager: "PhoneTextPager"):
         self.pager = pager
         locale = getattr(pager, "language", "en")
         super().__init__(title=ui_text(locale, "Search"), timeout=300)
@@ -39,12 +39,12 @@ class AccessiblePagerSearchModal(discord.ui.Modal):
             await interaction.followup.send(self.pager.build_content(), ephemeral=True)
 
 
-class AccessibleTextPager(discord.ui.View):
+class PhoneTextPager(discord.ui.View):
     """Paginated text list with a compact/full-detail switch."""
 
     def __init__(
         self, *, requester_id: int, title: str, description: str,
-        entries: list[str], per_page: int = 8,
+        entries: list[str], per_page: int = 5,
         empty_message: str = "No entries found.",
     ):
         super().__init__(timeout=1800)
@@ -54,7 +54,7 @@ class AccessibleTextPager(discord.ui.View):
         self.all_entries = [str(item) for item in entries]
         self.entries = list(self.all_entries)
         self.search_query = ""
-        self.per_page = max(1, min(12, int(per_page)))
+        self.per_page = max(1, min(8, int(per_page)))
         self.empty_message = empty_message
         self.page = 0
         self.show_details = False
@@ -108,7 +108,7 @@ class AccessibleTextPager(discord.ui.View):
         description = self._display_description()
         controls = ui_text(
             locale,
-            "Controls: First page, Previous page, Next page, Last page, and Compact view or Show details.",
+            "Controls: Previous page, Next page, Search, and Compact view or Show details.",
         )
         page_status = (
             ui_text(locale, "Page 999 of 999")
@@ -120,7 +120,7 @@ class AccessibleTextPager(discord.ui.View):
             f"{ui_text(locale, 'Showing results for')}: {self.search_query} (9999)"
             if self.search_query else ""
         )
-        header = "\\n\\n".join(
+        header = "\n\n".join(
             part for part in (title, description, search_status, page_status, controls) if part
         )
         # Reserve room for entry labels and separators as well.
@@ -181,10 +181,8 @@ class AccessibleTextPager(discord.ui.View):
 
     def _sync_buttons(self) -> None:
         self.page = max(0, min(self.page, self.total_pages - 1))
-        self.first_page.disabled = self.page <= 0
         self.previous_page.disabled = self.page <= 0
         self.next_page.disabled = self.page >= self.total_pages - 1
-        self.last_page.disabled = self.page >= self.total_pages - 1
         self.toggle_details.label = "Compact view" if self.show_details else "Show details"
         localize_view(self, getattr(self, "language", "en"))
 
@@ -234,7 +232,7 @@ class AccessibleTextPager(discord.ui.View):
         return localize_embed(embed, getattr(self, "language", "en"))
 
     def build_content(self) -> str:
-        """Return a plain-message version that screen readers can read linearly."""
+        """Return a plain-message version that renders well on a phone."""
         chunks = self._page_chunks()
         self.page = max(0, min(self.page, len(chunks) - 1))
         chunk = chunks[self.page]
@@ -258,38 +256,26 @@ class AccessibleTextPager(discord.ui.View):
         else:
             parts.append(ui_text(locale, self.empty_message))
         parts.append(
-            ui_text(locale, "Controls: First page, Previous page, Next page, Last page, and Compact view or Show details.")
+            ui_text(locale, "Controls: Previous page, Next page, Search, and Compact view or Show details.")
         )
         content = "\n\n".join(parts)
         return content[:1997].rstrip() + "..." if len(content) > 2000 else content
 
-    @discord.ui.button(label="First page", style=discord.ButtonStyle.secondary, row=0)
-    async def first_page(self, interaction: discord.Interaction, button: discord.ui.Button):
-        self.page = 0
-        self._sync_buttons()
-        await interaction.response.edit_message(content=self.build_content(), embed=None, view=self)
-
-    @discord.ui.button(label="Previous page", style=discord.ButtonStyle.secondary, row=0)
+    @discord.ui.button(label="◀", style=discord.ButtonStyle.secondary, row=0)
     async def previous_page(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.page = max(0, self.page - 1)
         self._sync_buttons()
         await interaction.response.edit_message(content=self.build_content(), embed=None, view=self)
 
-    @discord.ui.button(label="Next page", style=discord.ButtonStyle.secondary, row=0)
+    @discord.ui.button(label="▶", style=discord.ButtonStyle.secondary, row=0)
     async def next_page(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.page = min(self.total_pages - 1, self.page + 1)
         self._sync_buttons()
         await interaction.response.edit_message(content=self.build_content(), embed=None, view=self)
 
-    @discord.ui.button(label="Last page", style=discord.ButtonStyle.secondary, row=0)
-    async def last_page(self, interaction: discord.Interaction, button: discord.ui.Button):
-        self.page = self.total_pages - 1
-        self._sync_buttons()
-        await interaction.response.edit_message(content=self.build_content(), embed=None, view=self)
-
     @discord.ui.button(label="Search", style=discord.ButtonStyle.secondary, row=1)
     async def search_entries(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await interaction.response.send_modal(AccessiblePagerSearchModal(self))
+        await interaction.response.send_modal(PhonePagerSearchModal(self))
 
     @discord.ui.button(label="Compact view", style=discord.ButtonStyle.primary, row=1)
     async def toggle_details(self, interaction: discord.Interaction, button: discord.ui.Button):
@@ -298,7 +284,7 @@ class AccessibleTextPager(discord.ui.View):
         await interaction.response.edit_message(content=self.build_content(), embed=None, view=self)
 
 
-def build_accessible_overview_embed(
+def build_phone_overview_embed(
     *, display_name: str, player: dict, total_entries: int,
     shard_key: str = "astral_shards", shard_name: str = "Astral Shards",
     daily_quests: list[dict] | None = None, compact: bool = False,
@@ -313,12 +299,12 @@ def build_accessible_overview_embed(
 
     locale = normalize_language(player.get("language", "en"))
     mode_label = ui_text(
-        locale, "Enabled" if bool(player.get("accessible_mode")) else "Disabled"
+        locale, "Enabled" if bool(player.get("phone_mode")) else "Disabled"
     )
     embed = discord.Embed(
-        title="ASTRIX — Accessible Overview",
+        title="ASTRIX — Phone Overview",
         description=(
-            f"Text view for {display_name}. Accessibility mode: {mode_label}. "
+            f"Compact phone view for {display_name}. Phone Mode: {mode_label}. "
             "Rarity and completion are stated in text, not by color alone."
         ),
         color=discord.Color.from_rgb(85, 200, 232),
@@ -375,15 +361,15 @@ def build_accessible_overview_embed(
     return embed
 
 
-def build_accessible_overview_content(
+def build_phone_overview_content(
     *, display_name: str, player: dict, total_entries: int,
     shard_key: str = "astral_shards", shard_name: str = "Astral Shards",
     daily_quests: list[dict] | None = None, compact: bool = False,
     language: str | None = None,
 ) -> str:
-    """Build a linear, plain-text overview for assistive technology."""
+    """Build a compact linear overview for narrow Discord screens."""
     locale = normalize_language(language or player.get("language", "en"))
-    embed = build_accessible_overview_embed(
+    embed = build_phone_overview_embed(
         display_name=display_name, player=player, total_entries=total_entries,
         shard_key=shard_key, shard_name=shard_name,
         daily_quests=daily_quests, compact=compact,
@@ -398,8 +384,8 @@ def build_accessible_overview_content(
     return content[:1997].rstrip() + "..." if len(content) > 2000 else content
 
 
-class AccessibleOverviewView(discord.ui.View):
-    """Overview with in-place compact/detail and accessibility mode controls."""
+class PhoneOverviewView(discord.ui.View):
+    """Overview with in-place compact/detail and phone-friendly controls."""
 
     def __init__(self, cog, requester_id: int, display_name: str, player: dict, total_entries: int):
         super().__init__(timeout=1800)
@@ -414,12 +400,12 @@ class AccessibleOverviewView(discord.ui.View):
 
     def _sync_buttons(self):
         self.toggle_details.label = "Show details" if self.compact else "Hide details"
-        self.toggle_mode.label = "Turn accessibility OFF" if self.player.get("accessible_mode") else "Turn accessibility ON"
-        self.open_visual_hub.disabled = bool(self.player.get("accessible_mode"))
+        self.toggle_mode.label = "Turn Phone Mode OFF" if self.player.get("phone_mode") else "Turn Phone Mode ON"
+        self.open_visual_hub.disabled = False
         localize_view(self, self.language)
 
     def build_content(self):
-        return build_accessible_overview_content(
+        return build_phone_overview_content(
             display_name=self.display_name, player=self.player,
             total_entries=self.total_entries,
             shard_key=self.cog._shard_key(),
@@ -429,7 +415,7 @@ class AccessibleOverviewView(discord.ui.View):
         )
 
     def build_embed(self):
-        embed = build_accessible_overview_embed(
+        embed = build_phone_overview_embed(
             display_name=self.display_name, player=self.player,
             total_entries=self.total_entries,
             shard_key=self.cog._shard_key(),
@@ -440,7 +426,7 @@ class AccessibleOverviewView(discord.ui.View):
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if str(interaction.user.id) != self.requester_id:
-            await interaction.response.send_message(ui_text(self.language, "Run the command yourself to control your Accessibility Mode."), ephemeral=True)
+            await interaction.response.send_message(ui_text(self.language, "Run the command yourself to control your Phone Mode."), ephemeral=True)
             return False
         return True
 
@@ -452,10 +438,6 @@ class AccessibleOverviewView(discord.ui.View):
 
     @discord.ui.button(label="Open Visual Hub", style=discord.ButtonStyle.success, row=1)
     async def open_visual_hub(self, interaction: discord.Interaction, button: discord.ui.Button):
-        if self.player.get("accessible_mode"):
-            return await interaction.response.send_message(
-                ui_text(self.language, "Turn Accessibility OFF first to open the visual Museum Hub."), ephemeral=True
-            )
         from museum.views import MuseumHubView
         data = self.cog._load_saves()
         player = self.cog._get_player(self.requester_id, data)
@@ -469,12 +451,12 @@ class AccessibleOverviewView(discord.ui.View):
         )
         hub.message = interaction.message
 
-    @discord.ui.button(label="Turn accessibility ON", style=discord.ButtonStyle.primary, row=0)
+    @discord.ui.button(label="Turn Phone Mode ON", style=discord.ButtonStyle.primary, row=0)
     async def toggle_mode(self, interaction: discord.Interaction, button: discord.ui.Button):
         async with self.cog._user_lock(int(self.requester_id)):
             data = self.cog._load_saves()
             player = self.cog._get_player(self.requester_id, data)
-            player["accessible_mode"] = not bool(player.get("accessible_mode"))
+            player["phone_mode"] = not bool(player.get("phone_mode"))
             await self.cog._save_data(data)
             self.player = player
         self._sync_buttons()

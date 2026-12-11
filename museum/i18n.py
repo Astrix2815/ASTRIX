@@ -7163,7 +7163,7 @@ PHRASES["vi"].update({
     "View your full Multiverse Museum Curator Profile":"Xem hồ sơ Giám tuyển Bảo tàng Đa vũ trụ của bạn",
     "View & claim quick Daily Quests":"Xem và nhận nhiệm vụ hằng ngày",
     "Browse Passes, Buffs & Items or buy/toggle/use them":"Xem, mua, bật/tắt hoặc sử dụng thẻ, hiệu ứng và vật phẩm",
-    "Enable or disable text-first accessible screens":"Bật hoặc tắt giao diện ưu tiên văn bản để dễ truy cập",
+    "Enable or disable compact phone-friendly screens":"Bật hoặc tắt giao diện gọn cho điện thoại",
     "Open the unified ASTRIX navigation hub":"Mở trung tâm điều hướng ASTRIX",
     "Create your Museum profile & claim Starter Gift":"Tạo hồ sơ Bảo tàng và nhận quà khởi đầu",
     "Start an AFK excavation expedition":"Bắt đầu chuyến thám hiểm khai quật AFK",
@@ -7204,7 +7204,7 @@ PHRASES["ja"].update({
     "View your full Multiverse Museum Curator Profile":"マルチバースミュージアムのキュレータープロフィールを表示",
     "View & claim quick Daily Quests":"デイリークエストを確認して受け取る",
     "Browse Passes, Buffs & Items or buy/toggle/use them":"パス、バフ、アイテムを確認・購入・切り替え・使用",
-    "Enable or disable text-first accessible screens":"テキスト優先のアクセシブル画面を有効・無効にする",
+    "Enable or disable compact phone-friendly screens":"スマートフォン向けのコンパクトな操作画面を有効・無効にする",
     "Open the unified ASTRIX navigation hub":"ASTRIX統合ナビゲーションハブを開く",
     "Create your Museum profile & claim Starter Gift":"ミュージアムプロフィールを作成して初回ギフトを受け取る",
     "Start an AFK excavation expedition":"AFK発掘遠征を開始",
@@ -7245,7 +7245,7 @@ PHRASES["zh-CN"].update({
     "View your full Multiverse Museum Curator Profile":"查看你的多元宇宙博物馆馆长档案",
     "View & claim quick Daily Quests":"查看并领取每日任务",
     "Browse Passes, Buffs & Items or buy/toggle/use them":"浏览、购买、切换或使用通行证、增益和物品",
-    "Enable or disable text-first accessible screens":"启用或停用文本优先的无障碍界面",
+    "Enable or disable compact phone-friendly screens":"启用或停用适合手机的紧凑交互界面",
     "Open the unified ASTRIX navigation hub":"打开 ASTRIX 统一导航中心",
     "Create your Museum profile & claim Starter Gift":"创建博物馆档案并领取新手礼包",
     "Start an AFK excavation expedition":"开始 AFK 挖掘远征",
@@ -7286,7 +7286,7 @@ PHRASES["hi"].update({
     "View your full Multiverse Museum Curator Profile":"अपनी मल्टीवर्स म्यूज़ियम क्यूरेटर प्रोफ़ाइल देखें",
     "View & claim quick Daily Quests":"दैनिक क्वेस्ट देखें और प्राप्त करें",
     "Browse Passes, Buffs & Items or buy/toggle/use them":"पास, बफ़ और आइटम देखें, खरीदें, चालू/बंद करें या उपयोग करें",
-    "Enable or disable text-first accessible screens":"टेक्स्ट-आधारित सुलभ स्क्रीन चालू या बंद करें",
+    "Enable or disable compact phone-friendly screens":"फोन के लिए कॉम्पैक्ट इंटरैक्टिव स्क्रीन चालू या बंद करें",
     "Open the unified ASTRIX navigation hub":"एकीकृत ASTRIX नेविगेशन हब खोलें",
     "Create your Museum profile & claim Starter Gift":"अपनी म्यूज़ियम प्रोफ़ाइल बनाएँ और शुरुआती उपहार लें",
     "Start an AFK excavation expedition":"AFK खुदाई अभियान शुरू करें",
@@ -16813,7 +16813,7 @@ PHRASES["zh-CN"].update({
     "No Armament": "没有可用武装",
     "Show details": "显示详情",
     "Compact view": "紧凑视图",
-    "Turn accessibility ON": "开启无障碍模式",
+    "Turn Phone Mode ON": "开启手机模式",
     "Zenless Builds": "绝区零配装",
     "Endfield Build": "终末地配装",
     "Endfield Hub": "终末地中心",
@@ -22739,7 +22739,7 @@ PHRASES["ko"].update({
     "View your full Multiverse Museum Curator Profile": "멀티버스 박물관 큐레이터 프로필 전체를 확인합니다.",
     "View & claim quick Daily Quests": "빠른 일일 임무를 확인하고 보상을 수령합니다.",
     "Browse Passes, Buffs & Items or buy/toggle/use them": "패스, 버프 및 아이템을 둘러보고 구매·전환·사용합니다.",
-    "Enable or disable text-first accessible screens": "텍스트 중심 접근성 화면을 켜거나 끕니다.",
+    "Enable or disable compact phone-friendly screens": "휴대폰용 간결한 인터랙티브 화면을 켜거나 끕니다.",
     "Open the unified ASTRIX navigation hub": "통합 ASTRIX 탐색 허브를 엽니다.",
     "Create your Museum profile & claim Starter Gift": "박물관 프로필을 만들고 시작 선물을 수령합니다.",
     "Start an AFK excavation expedition": "자리 비움 발굴 원정을 시작합니다.",
@@ -25808,10 +25808,10 @@ PHRASES["vi"].update({
     "Ready to claim": "Sẵn sàng nhận",
     "In progress": "Đang thực hiện",
     "Use the buttons to switch mode or expand details. Commands: a index, a unlock, a inv, a quest.": "Dùng các nút để đổi chế độ hoặc mở rộng chi tiết. Lệnh: a index, a unlock, a inv, a quest.",
-    "Turn accessibility OFF": "Tắt chế độ trợ năng",
-    "Run the command yourself to control your Accessibility Mode.": "Hãy tự chạy lệnh để điều khiển Chế độ trợ năng của bạn.",
+    "Turn Phone Mode OFF": "Tắt Phone Mode",
+    "Run the command yourself to control your Phone Mode.": "Hãy tự chạy lệnh để điều khiển Phone Mode của bạn.",
     "Open Visual Hub": "Mở Trung tâm giao diện trực quan",
-    "Turn Accessibility OFF first to open the visual Museum Hub.": "Hãy tắt chế độ trợ năng trước khi mở Trung tâm Bảo tàng trực quan.",
+    "Phone Mode can also use the visual Museum Hub.": "Phone Mode cũng có thể sử dụng Trung tâm Bảo tàng trực quan.",
     "View or edit your 4-character horizontal team, abilities & armaments": "Xem hoặc chỉnh sửa đội hình ngang gồm 4 nhân vật, kỹ năng và vũ khí",
     "Slot must be between 1 and 4.": "Ô phải nằm trong khoảng từ 1 đến 4.",
     "Cleared your active team and equipped armaments!": "Đã xóa đội hình hiện tại và toàn bộ vũ khí đang trang bị!",
@@ -31721,8 +31721,8 @@ _ACCESSIBILITY_PHRASES = {
     "Show details": "Hiện chi tiết",
     "Hide details": "Ẩn chi tiết",
     "Open Visual Hub": "Mở Trung tâm trực quan",
-    "Turn accessibility OFF": "Tắt hỗ trợ truy cập",
-    "Turn accessibility ON": "Bật hỗ trợ truy cập",
+    "Turn Phone Mode OFF": "Tắt Phone Mode",
+    "Turn Phone Mode ON": "Bật Phone Mode",
     "No characters assigned.": "Chưa có nhân vật nào trong đội hình.",
     "No daily quests configured.": "Chưa thiết lập nhiệm vụ hằng ngày.",
     "No entries found.": "Không tìm thấy mục nào.",
@@ -31755,8 +31755,8 @@ _ACCESSIBILITY_PHRASES = {
     "Show details": "詳細を表示",
     "Hide details": "詳細を隠す",
     "Open Visual Hub": "ビジュアルハブを開く",
-    "Turn accessibility OFF": "アクセシビリティをOFF",
-    "Turn accessibility ON": "アクセシビリティをON",
+    "Turn Phone Mode OFF": "スマホモードをOFF",
+    "Turn Phone Mode ON": "スマホモードをON",
     "No characters assigned.": "キャラクターが設定されていません。",
     "No daily quests configured.": "デイリークエストが設定されていません。",
     "No entries found.": "項目が見つかりません。",
@@ -31789,8 +31789,8 @@ _ACCESSIBILITY_PHRASES = {
     "Show details": "显示详情",
     "Hide details": "隐藏详情",
     "Open Visual Hub": "打开可视化中心",
-    "Turn accessibility OFF": "关闭无障碍模式",
-    "Turn accessibility ON": "开启无障碍模式",
+    "Turn Phone Mode OFF": "关闭手机模式",
+    "Turn Phone Mode ON": "开启手机模式",
     "No characters assigned.": "尚未分配角色。",
     "No daily quests configured.": "尚未配置每日任务。",
     "No entries found.": "未找到条目。",
@@ -31823,8 +31823,8 @@ _ACCESSIBILITY_PHRASES = {
     "Show details": "विवरण दिखाएँ",
     "Hide details": "विवरण छिपाएँ",
     "Open Visual Hub": "विज़ुअल हब खोलें",
-    "Turn accessibility OFF": "एक्सेसिबिलिटी बंद करें",
-    "Turn accessibility ON": "एक्सेसिबिलिटी चालू करें",
+    "Turn Phone Mode OFF": "फोन मोड बंद करें",
+    "Turn Phone Mode ON": "फोन मोड चालू करें",
     "No characters assigned.": "कोई पात्र असाइन नहीं है।",
     "No daily quests configured.": "कोई दैनिक खोज कॉन्फ़िगर नहीं है।",
     "No entries found.": "कोई प्रविष्टि नहीं मिली।",
@@ -31857,8 +31857,8 @@ _ACCESSIBILITY_PHRASES = {
     "Show details": "세부 정보 표시",
     "Hide details": "세부 정보 숨기기",
     "Open Visual Hub": "시각적 허브 열기",
-    "Turn accessibility OFF": "접근성 끄기",
-    "Turn accessibility ON": "접근성 켜기",
+    "Turn Phone Mode OFF": "폰 모드 끄기",
+    "Turn Phone Mode ON": "폰 모드 켜기",
     "No characters assigned.": "배치된 캐릭터가 없습니다.",
     "No daily quests configured.": "설정된 일일 퀘스트가 없습니다.",
     "No entries found.": "항목을 찾을 수 없습니다.",
@@ -32591,8 +32591,8 @@ _COMMAND_UI_COPY = {
         "Hide details": "Ẩn chi tiết",
         "Previous page": "Trang trước",
         "Next page": "Trang sau",
-        "Accessible Overview": "Tổng quan hỗ trợ tiếp cận",
-        "Text view for {display_name}. Accessibility: {enabled}. Rarity and completion are stated in text, not by color alone.": "Giao diện văn bản dành cho {display_name}. Chế độ hỗ trợ tiếp cận: {enabled}. Độ hiếm và trạng thái hoàn thành được thể hiện bằng chữ, không chỉ bằng màu sắc.",
+        "Phone Overview": "Tổng quan Phone Mode",
+        "Compact phone view for {display_name}. Phone Mode: {enabled}. Rarity and completion are stated in text, not by color alone.": "Giao diện gọn cho điện thoại của {display_name}. Phone Mode: {enabled}. Độ hiếm và trạng thái hoàn thành được ghi rõ bằng chữ.",
         "Results": "Kết quả",
         "No entries found.": "Không tìm thấy mục nào.",
         "Category": "Danh mục",
@@ -32701,8 +32701,8 @@ _COMMAND_UI_COPY = {
         "Hide details": "詳細を隠す",
         "Previous page": "前のページ",
         "Next page": "次のページ",
-        "Accessible Overview": "アクセシビリティ概要",
-        "Text view for {display_name}. Accessibility: {enabled}. Rarity and completion are stated in text, not by color alone.": "{display_name}向けテキスト表示。アクセシビリティ: {enabled}。レア度と達成状況は色だけでなく文字でも示されます。",
+        "Phone Overview": "スマホモード概要",
+        "Compact phone view for {display_name}. Phone Mode: {enabled}. Rarity and completion are stated in text, not by color alone.": "{display_name}向けテキスト表示。アクセシビリティ: {enabled}。レア度と達成状況は色だけでなく文字でも示されます。",
         "Results": "結果",
         "No entries found.": "項目が見つかりません。",
         "Category": "カテゴリ",
@@ -32811,8 +32811,8 @@ _COMMAND_UI_COPY = {
         "Hide details": "隐藏详情",
         "Previous page": "上一页",
         "Next page": "下一页",
-        "Accessible Overview": "无障碍总览",
-        "Text view for {display_name}. Accessibility: {enabled}. Rarity and completion are stated in text, not by color alone.": "{display_name} 的文本视图。无障碍模式：{enabled}。稀有度和完成状态会以文字说明，不仅依赖颜色。",
+        "Phone Overview": "无障碍总览",
+        "Compact phone view for {display_name}. Phone Mode: {enabled}. Rarity and completion are stated in text, not by color alone.": "{display_name} 的文本视图。无障碍模式：{enabled}。稀有度和完成状态会以文字说明，不仅依赖颜色。",
         "Results": "结果",
         "No entries found.": "没有找到条目。",
         "Category": "类别",
@@ -32921,8 +32921,8 @@ _COMMAND_UI_COPY = {
         "Hide details": "विवरण छिपाएँ",
         "Previous page": "पिछला पृष्ठ",
         "Next page": "अगला पृष्ठ",
-        "Accessible Overview": "सुलभ अवलोकन",
-        "Text view for {display_name}. Accessibility: {enabled}. Rarity and completion are stated in text, not by color alone.": "{display_name} के लिए टेक्स्ट दृश्य। सुलभता: {enabled}। दुर्लभता और पूर्णता केवल रंग से नहीं, टेक्स्ट से भी बताई जाती है।",
+        "Phone Overview": "फोन मोड अवलोकन",
+        "Compact phone view for {display_name}. Phone Mode: {enabled}. Rarity and completion are stated in text, not by color alone.": "{display_name} के लिए टेक्स्ट दृश्य। सुलभता: {enabled}। दुर्लभता और पूर्णता केवल रंग से नहीं, टेक्स्ट से भी बताई जाती है।",
         "Results": "परिणाम",
         "No entries found.": "कोई प्रविष्टि नहीं मिली।",
         "Category": "श्रेणी",
@@ -33031,8 +33031,8 @@ _COMMAND_UI_COPY = {
         "Hide details": "상세 정보 숨기기",
         "Previous page": "이전 페이지",
         "Next page": "다음 페이지",
-        "Accessible Overview": "접근성 개요",
-        "Text view for {display_name}. Accessibility: {enabled}. Rarity and completion are stated in text, not by color alone.": "{display_name}의 텍스트 보기. 접근성: {enabled}. 희귀도와 완료 상태는 색상뿐 아니라 텍스트로도 표시됩니다.",
+        "Phone Overview": "폰 모드 개요",
+        "Compact phone view for {display_name}. Phone Mode: {enabled}. Rarity and completion are stated in text, not by color alone.": "{display_name}의 텍스트 보기. 접근성: {enabled}. 희귀도와 완료 상태는 색상뿐 아니라 텍스트로도 표시됩니다.",
         "Results": "결과",
         "No entries found.": "항목을 찾을 수 없습니다.",
         "Category": "카테고리",
@@ -33953,3 +33953,164 @@ _EXTRA_MUSEUM_COPY = {
 }
 for _locale, _entries in _EXTRA_MUSEUM_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_entries)
+
+
+# Phone Mode UI localization
+PHRASES.setdefault("vi", {}).update({
+        "ASTRIX — Multiverse Index (Phone View)": "ASTRIX — Danh mục Đa vũ trụ (Phone Mode)",
+        "ASTRIX — Supply Crate Results (Phone View)": "ASTRIX — Kết quả Hòm Tiếp Tế (Phone Mode)",
+        "Configure compact phone-friendly interactive screens": "Cấu hình giao diện tương tác gọn cho điện thoại",
+        "ASTRIX — Phone Overview": "ASTRIX — Tổng quan Phone Mode",
+        "Turn Phone Mode OFF": "Tắt Phone Mode",
+        "Turn Phone Mode ON": "Bật Phone Mode",
+})
+
+
+# Phone Mode UI localization
+PHRASES.setdefault("ja", {}).update({
+        "ASTRIX — Multiverse Index (Phone View)": "ASTRIX — マルチバース索引（スマホモード）",
+        "ASTRIX — Supply Crate Results (Phone View)": "ASTRIX — 補給クレート結果（スマホモード）",
+        "Configure compact phone-friendly interactive screens": "スマートフォン向けのコンパクトな操作画面を設定",
+        "ASTRIX — Phone Overview": "ASTRIX — スマホモード概要",
+        "Turn Phone Mode OFF": "スマホモードをOFF",
+        "Turn Phone Mode ON": "スマホモードをON",
+})
+
+
+# Phone Mode UI localization
+PHRASES.setdefault("zh-CN", {}).update({
+        "ASTRIX — Multiverse Index (Phone View)": "ASTRIX — 多元宇宙图鉴（手机模式）",
+        "ASTRIX — Supply Crate Results (Phone View)": "ASTRIX — 补给箱结果（手机模式）",
+        "Configure compact phone-friendly interactive screens": "配置适合手机操作的紧凑交互界面",
+        "ASTRIX — Phone Overview": "ASTRIX — 手机模式概览",
+        "Turn Phone Mode OFF": "关闭手机模式",
+        "Turn Phone Mode ON": "开启手机模式",
+})
+
+
+# Phone Mode UI localization
+PHRASES.setdefault("hi", {}).update({
+        "ASTRIX — Multiverse Index (Phone View)": "ASTRIX — मल्टीवर्स सूची (फोन मोड)",
+        "ASTRIX — Supply Crate Results (Phone View)": "ASTRIX — सप्लाई क्रेट परिणाम (फोन मोड)",
+        "Configure compact phone-friendly interactive screens": "फोन के लिए कॉम्पैक्ट इंटरैक्टिव स्क्रीन सेट करें",
+        "ASTRIX — Phone Overview": "ASTRIX — फोन मोड अवलोकन",
+        "Turn Phone Mode OFF": "फोन मोड बंद करें",
+        "Turn Phone Mode ON": "फोन मोड चालू करें",
+})
+
+
+# Phone Mode UI localization
+PHRASES.setdefault("ko", {}).update({
+        "ASTRIX — Multiverse Index (Phone View)": "ASTRIX — 멀티버스 도감 (폰 모드)",
+        "ASTRIX — Supply Crate Results (Phone View)": "ASTRIX — 보급 상자 결과 (폰 모드)",
+        "Configure compact phone-friendly interactive screens": "휴대폰에 맞춘 간결한 인터랙티브 화면 설정",
+        "ASTRIX — Phone Overview": "ASTRIX — 폰 모드 개요",
+        "Turn Phone Mode OFF": "폰 모드 끄기",
+        "Turn Phone Mode ON": "폰 모드 켜기",
+})
+
+PHRASES.setdefault("vi", {}).update({
+        "Controls: Previous page, Next page, Search, and Compact view or Show details.": "Điều khiển: Trang trước, Trang sau, Tìm kiếm và Thu gọn hoặc Hiện chi tiết.",
+        "Phone Mode is now off. Use `a menu` for the standard ASTRIX hub.": "Đã tắt Phone Mode. Dùng `a menu` để mở trung tâm ASTRIX tiêu chuẩn.",
+})
+
+PHRASES.setdefault("ja", {}).update({
+        "Controls: Previous page, Next page, Search, and Compact view or Show details.": "操作：前のページ、次のページ、検索、コンパクト表示／詳細表示。",
+        "Phone Mode is now off. Use `a menu` for the standard ASTRIX hub.": "Phone Modeをオフにしました。標準のASTRIXハブには `a menu` を使用してください。",
+})
+
+PHRASES.setdefault("zh-CN", {}).update({
+        "Controls: Previous page, Next page, Search, and Compact view or Show details.": "操作：上一页、下一页、搜索、紧凑视图或显示详情。",
+        "Phone Mode is now off. Use `a menu` for the standard ASTRIX hub.": "Phone Mode 已关闭。使用 `a menu` 打开标准 ASTRIX 中心。",
+})
+
+PHRASES.setdefault("hi", {}).update({
+        "Controls: Previous page, Next page, Search, and Compact view or Show details.": "नियंत्रण: पिछला पृष्ठ, अगला पृष्ठ, खोजें, संक्षिप्त दृश्य या विवरण दिखाएँ।",
+        "Phone Mode is now off. Use `a menu` for the standard ASTRIX hub.": "Phone Mode बंद है। मानक ASTRIX हब के लिए `a menu` चलाएँ।",
+})
+
+PHRASES.setdefault("ko", {}).update({
+        "Controls: Previous page, Next page, Search, and Compact view or Show details.": "조작: 이전 페이지, 다음 페이지, 검색, 간략 보기 또는 상세 정보 표시.",
+        "Phone Mode is now off. Use `a menu` for the standard ASTRIX hub.": "Phone Mode가 꺼졌습니다. 기본 ASTRIX 허브는 `a menu`를 사용하세요.",
+})
+
+PHRASES.setdefault("ja", {}).update({
+        "Run the command yourself to control your Phone Mode.": "Phone Modeを操作するには、自分でコマンドを実行してください。",
+        "Phone Mode can also use the visual Museum Hub.": "Phone ModeでもビジュアルMuseum Hubを利用できます。",
+})
+
+PHRASES.setdefault("zh-CN", {}).update({
+        "Run the command yourself to control your Phone Mode.": "请自行运行命令来控制 Phone Mode。",
+        "Phone Mode can also use the visual Museum Hub.": "Phone Mode 也可以使用可视化博物馆中心。",
+})
+
+PHRASES.setdefault("hi", {}).update({
+        "Run the command yourself to control your Phone Mode.": "अपने Phone Mode को नियंत्रित करने के लिए कमांड स्वयं चलाएँ।",
+        "Phone Mode can also use the visual Museum Hub.": "Phone Mode में विज़ुअल Museum Hub भी इस्तेमाल किया जा सकता है।",
+})
+
+PHRASES.setdefault("ko", {}).update({
+        "Run the command yourself to control your Phone Mode.": "Phone Mode를 제어하려면 직접 명령어를 실행하세요.",
+        "Phone Mode can also use the visual Museum Hub.": "Phone Mode에서도 비주얼 Museum Hub를 사용할 수 있습니다.",
+})
+
+PHRASES.setdefault("vi", {}).update({
+        "ASTRIX — Field Guide": "ASTRIX — Cẩm nang nhanh",
+        "Quick command reference. Use prefix a or the matching slash command.": "Hướng dẫn lệnh nhanh. Dùng tiền tố a hoặc lệnh slash tương ứng.",
+        "ASTRIX — Multiverse Museum Leaderboard": "ASTRIX — Bảng xếp hạng Bảo tàng Đa vũ trụ",
+        "Top curators ranked by restored collection, then Coins.": "Xếp hạng người chơi theo số mục đã khôi phục, sau đó đến Coins.",
+        "ASTRIX — Collection Milestones": "ASTRIX — Cột mốc bộ sưu tập",
+        "Active events, player timers and command rate limits.": "Sự kiện đang diễn ra, thời gian hồi của người chơi và giới hạn lệnh.",
+})
+
+PHRASES.setdefault("ja", {}).update({
+        "ASTRIX — Field Guide": "ASTRIX — クイックガイド",
+        "Quick command reference. Use prefix a or the matching slash command.": "コマンド早見表。a プレフィックスまたは対応するスラッシュコマンドを使用してください。",
+        "ASTRIX — Multiverse Museum Leaderboard": "ASTRIX — マルチバースミュージアムランキング",
+        "Top curators ranked by restored collection, then Coins.": "修復済みコレクション数、次にCoinsでキュレーターを順位付けします。",
+        "ASTRIX — Collection Milestones": "ASTRIX — コレクションマイルストーン",
+        "Active events, player timers and command rate limits.": "開催中イベント、プレイヤーのタイマー、コマンド使用制限。",
+})
+
+PHRASES.setdefault("zh-CN", {}).update({
+        "ASTRIX — Field Guide": "ASTRIX — 快速指南",
+        "Quick command reference. Use prefix a or the matching slash command.": "快速命令参考。使用 a 前缀或对应的斜杠命令。",
+        "ASTRIX — Multiverse Museum Leaderboard": "ASTRIX — 多元宇宙博物馆排行榜",
+        "Top curators ranked by restored collection, then Coins.": "按已修复收藏数量排名，其次按 Coins 排名。",
+        "ASTRIX — Collection Milestones": "ASTRIX — 收藏里程碑",
+        "Active events, player timers and command rate limits.": "当前活动、玩家计时器和命令速率限制。",
+})
+
+PHRASES.setdefault("hi", {}).update({
+        "ASTRIX — Field Guide": "ASTRIX — त्वरित मार्गदर्शिका",
+        "Quick command reference. Use prefix a or the matching slash command.": "कमांड संदर्भ: a प्रीफ़िक्स या संबंधित स्लैश कमांड का उपयोग करें।",
+        "ASTRIX — Multiverse Museum Leaderboard": "ASTRIX — मल्टीवर्स म्यूज़ियम लीडरबोर्ड",
+        "Top curators ranked by restored collection, then Coins.": "पुनर्स्थापित संग्रह की संख्या, फिर Coins के आधार पर शीर्ष क्यूरेटर।",
+        "ASTRIX — Collection Milestones": "ASTRIX — संग्रह उपलब्धियाँ",
+        "Active events, player timers and command rate limits.": "सक्रिय इवेंट, खिलाड़ी टाइमर और कमांड उपयोग सीमाएँ।",
+})
+
+PHRASES.setdefault("ko", {}).update({
+        "ASTRIX — Field Guide": "ASTRIX — 빠른 가이드",
+        "Quick command reference. Use prefix a or the matching slash command.": "빠른 명령어 안내입니다. a 접두사 또는 해당 슬래시 명령어를 사용하세요.",
+        "ASTRIX — Multiverse Museum Leaderboard": "ASTRIX — 멀티버스 박물관 순위표",
+        "Top curators ranked by restored collection, then Coins.": "복원한 컬렉션 수, 다음으로 Coins를 기준으로 큐레이터 순위를 매깁니다.",
+        "ASTRIX — Collection Milestones": "ASTRIX — 컬렉션 마일스톤",
+        "Active events, player timers and command rate limits.": "진행 중인 이벤트, 플레이어 타이머 및 명령어 사용 제한.",
+})
+
+PHRASES.setdefault("ja", {}).update({
+        "ASTRIX — Phone Overview": "ASTRIX — スマホモード概要",
+})
+
+PHRASES.setdefault("zh-CN", {}).update({
+        "ASTRIX — Phone Overview": "ASTRIX — 手机模式概览",
+})
+
+PHRASES.setdefault("hi", {}).update({
+        "ASTRIX — Phone Overview": "ASTRIX — फोन मोड अवलोकन",
+})
+
+PHRASES.setdefault("ko", {}).update({
+        "ASTRIX — Phone Overview": "ASTRIX — 폰 모드 개요",
+})

@@ -48,6 +48,20 @@ def _saved_locale(cog, user_id):
     return "en"
 
 
+
+def _saved_phone_mode(cog, user_id) -> bool:
+  """Read the player's Phone Mode preference for compact mobile layouts."""
+  if cog is None or not hasattr(cog, "_load_saves"):
+    return False
+  try:
+    data = cog._load_saves()
+    player = cog._get_player(str(user_id), data)
+    return bool(player.get("phone_mode"))
+  except Exception as exc:
+    print(f"[ASTRIX] Phone Mode lookup fallback: {type(exc).__name__}: {exc}")
+    return False
+
+
 def _view_locale(view) -> str:
   """Resolve the saved locale from a view, modal, or its owning parent view."""
   candidates = [view]
@@ -886,7 +900,8 @@ class PullBannerView(discord.ui.View):
     self.game_filter = "All"
     self.tier_filter = "All"
     self.page = 0
-    self.per_page = 4
+    self.phone_mode = _saved_phone_mode(cog, self.uid)
+    self.per_page = 2 if self.phone_mode else 4
     self.cursor = 0
     self.show_detail = False
     self._rebuild_controls()
@@ -1639,6 +1654,8 @@ class MuseumView(discord.ui.View):
     self.uid = str(user_id)
     self.player = player
     self.display_name = display_name
+    self.phone_mode = bool(player.get("phone_mode"))
+    self.PER_PAGE = 2 if self.phone_mode else type(self).PER_PAGE
     self.page = 0
     self.search_query = ""
     self.category_filter = "All"
@@ -2190,6 +2207,8 @@ class InventoryView(discord.ui.View):
     self.uid = str(user_id)
     self.player = player
     self.display_name = display_name
+    self.phone_mode = bool(player.get("phone_mode"))
+    self.PER_PAGE = 4 if self.phone_mode else type(self).PER_PAGE
     self.category = "armaments"
     self.search_query = ""
     self.sort_order = "az"
@@ -3132,7 +3151,8 @@ class _SectionedCatalogView(discord.ui.LayoutView):
     # Each Section contributes nested text + accessory components. With
     # filters, separators and navigation, six entries exceed Discord's
     # 40-child limit; four keeps the full tree safely below the hard cap.
-    self.logic.per_page = 4
+    self.phone_mode = _saved_phone_mode(getattr(logic, "cog", None), self.uid)
+    self.logic.per_page = 2 if self.phone_mode else 4
     self.banner_files: list[discord.File] = []
     self._render()
 
@@ -3961,13 +3981,14 @@ class MuseumIndexView(discord.ui.View):
     self.cog = cog
     self.uid = str(user_id)
     self.language = _saved_locale(cog, self.uid)
+    self.phone_mode = _saved_phone_mode(cog, self.uid)
     self.cat_key = "characters"
     self.game_filter = "All"
     self.tier_filter = "All"
     self.sort_order = "az"
     self.search_query = ""
     self.page = 0
-    self.per_page = 8
+    self.per_page = 4 if self.phone_mode else 8
     self.cursor = 0
     self.show_detail = False
     self._url_cache: dict[tuple, str | None] = {}
@@ -4592,11 +4613,14 @@ class AchievementsView(discord.ui.View):
       user_id: int,
       unlocked_ids: list[str],
       equipped_title: str | None,
+      phone_mode: bool = False,
   ):
     super().__init__(timeout=43200)
     self.uid = str(user_id)
     self.unlocked = set(unlocked_ids or [])
     self.equipped_title = equipped_title
+    self.phone_mode = bool(phone_mode)
+    self.PER_PAGE = 3 if self.phone_mode else type(self).PER_PAGE
     self.page = 0
     self.total_pages = max(1, (len(ACHIEVEMENTS) + self.PER_PAGE - 1) // self.PER_PAGE)
     self.prev_button = discord.ui.Button(
@@ -4778,6 +4802,8 @@ class TeamView(discord.ui.View):
     self.character_page = 0
     self.armament_page = 0
     self.message = None
+    self.phone_mode = bool(player.get("phone_mode"))
+    self.select_page_size = 10 if self.phone_mode else 23
     self._art_cache: dict[str, str | None] = {}
     self._banner_cache: dict[tuple, bytes] = {}
     self._rebuild_controls()
@@ -5002,9 +5028,9 @@ class TeamView(discord.ui.View):
     self.add_item(slot_select)
 
     char_choices = self._get_character_choices()
-    char_pages = max(1, (len(char_choices) + 22) // 23)
+    char_pages = max(1, (len(char_choices) + self.select_page_size - 1) // self.select_page_size)
     self.character_page = max(0, min(self.character_page, char_pages - 1))
-    visible_chars = char_choices[self.character_page * 23:(self.character_page + 1) * 23]
+    visible_chars = char_choices[self.character_page * self.select_page_size:(self.character_page + 1) * self.select_page_size]
     char_opts = [
         discord.SelectOption(
             label="[Empty Slot]",
@@ -5075,9 +5101,9 @@ class TeamView(discord.ui.View):
     unlocked_arms = self._get_unlocked_by_sections(
         set(ARMAMENT_SECTIONS), query=self.armament_search_query, limit=None
     )
-    arm_pages = max(1, (len(unlocked_arms) + 22) // 23)
+    arm_pages = max(1, (len(unlocked_arms) + self.select_page_size - 1) // self.select_page_size)
     self.armament_page = max(0, min(self.armament_page, arm_pages - 1))
-    visible_arms = unlocked_arms[self.armament_page * 23:(self.armament_page + 1) * 23]
+    visible_arms = unlocked_arms[self.armament_page * self.select_page_size:(self.armament_page + 1) * self.select_page_size]
     cur_wep = (
         self._get_equipped_for_member(self.player, active_member)
         if active_member
@@ -5315,13 +5341,13 @@ class TeamView(discord.ui.View):
       await self._safe_defer(interaction)
       if target == "character":
         choices = self._get_character_choices()
-        pages = max(1, (len(choices) + 22) // 23)
+        pages = max(1, (len(choices) + self.select_page_size - 1) // self.select_page_size)
         self.character_page = max(0, min(pages - 1, self.character_page + delta))
       else:
         choices = self._get_unlocked_by_sections(
             set(ARMAMENT_SECTIONS), query=self.armament_search_query, limit=None
         )
-        pages = max(1, (len(choices) + 22) // 23)
+        pages = max(1, (len(choices) + self.select_page_size - 1) // self.select_page_size)
         self.armament_page = max(0, min(pages - 1, self.armament_page + delta))
       emb, fls = await self.build_payload_async(player=self.player)
       await self._apply_message_update(interaction, emb, fls)
@@ -5602,6 +5628,7 @@ class UnlockedCollectionView(discord.ui.View):
     self.cog = cog
     self.requester_id = str(requester_id)
     self.language = _saved_locale(cog, self.requester_id)
+    self.phone_mode = _saved_phone_mode(cog, self.requester_id)
     self.target_user = target_user
     self.entries: list[dict] = list(entries or [])
     self.unlocked_chars: list[str] = list(unlocked_chars or [])
@@ -5623,7 +5650,7 @@ class UnlockedCollectionView(discord.ui.View):
     self.sort_order = "az"
     self.search_query = ""
     self.page = 0
-    self.per_page = 6
+    self.per_page = 3 if self.phone_mode else 6
     self.cursor = 0
     self.show_detail = False
     self._filtered_cache: dict[tuple, list[dict]] = {}
