@@ -3705,6 +3705,16 @@ class MuseumGame(commands.Cog):
   async def crack_cmd(
       self, ctx: commands.Context, stone_type: str = "", count: int = 1
   ):
+    if not stone_type.strip():
+      async with self._user_lock(ctx.author.id):
+        data = self._load_saves()
+        player = self._get_player(str(ctx.author.id), data)
+      view = GeodeView(self, ctx.author.id, player)
+      message = await self._send_localized(
+          ctx, embed=view.build_embed(), view=view
+      )
+      view.message = message
+      return message
     if count not in (1, 5):
       return await self._send_localized(
           ctx, "❌ Choose either 1 or 5 Geode Stones to crack."
