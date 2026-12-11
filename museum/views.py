@@ -3073,7 +3073,7 @@ class SectionedTeamView(discord.ui.LayoutView):
         item.disabled = True
     if self.message:
       try:
-        await self.message.edit(view=self, attachments=self.banner_files)
+        await self.message.edit(view=self)
       except (discord.NotFound, discord.Forbidden, discord.HTTPException):
         pass
 
@@ -3487,7 +3487,7 @@ class _SectionedCatalogView(discord.ui.LayoutView):
         item.disabled = True
     if self.message:
       try:
-        await self.message.edit(view=self, attachments=self.banner_files + self.render_files)
+        await self.message.edit(view=self)
       except (discord.NotFound, discord.Forbidden, discord.HTTPException):
         pass
 
