@@ -74,6 +74,22 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
         self.assertIn('custom_id in {"astrix_help_build", "astrix_help_museum", "astrix_help_suggestions", "astrix_help_home"}', help_view)
         self.assertIn("self.clear_items()", help_view)
 
+    def test_geode_view_exposes_all_stone_types_and_buy_crack_actions(self):
+        config = (ROOT / "museum" / "config.py").read_text(encoding="utf-8")
+        views = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        cog = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+        for stone in ("rough", "astral", "primordial"):
+            self.assertIn(f'"{stone}": {{', config)
+        geode_view = views.split("class GeodeView", 1)[1].split(
+            "class MuseumShopView", 1
+        )[0]
+        self.assertIn("def _on_stone_select", geode_view)
+        self.assertIn("def _on_count_select", geode_view)
+        self.assertIn("def _on_buy", geode_view)
+        self.assertIn("def _on_crack", geode_view)
+        self.assertIn("Context.from_interaction", geode_view)
+        self.assertIn("GeodeView(self, ctx.author.id, player)", cog)
+
     def test_unlock_places_entry_selection_before_pagination(self):
         source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
         unlock = source.split("class UnlockedCollectionView", 1)[1]
