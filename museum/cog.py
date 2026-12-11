@@ -55,6 +55,7 @@ from museum.views import (
     MuseumHubView,
     CuratorProfileView,
     TeamView,
+    GeodeView,
     _fetch_remote_bytes,
     _read_profile_avatar,
     safe_add_fields,
