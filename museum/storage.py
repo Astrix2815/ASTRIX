@@ -68,10 +68,11 @@ class SaveStorage:
             f"[Storage Volume Check] mounted_dir={data_dir!r} "
             f"save_exists={exists} save_bytes={size} "
             f"valid_json={valid} player_records={records} "
-            f"backup_exists={os.path.isfile(self.backup_file)}"
+            f"backup_exists={os.path.isfile(self.backup_file)}",
+            flush=True,
         )
       except Exception as exc:
-        print(f"[Storage Volume Check] unable to verify mounted save: {type(exc).__name__}: {exc}")
+        print(f"[Storage Volume Check] unable to verify mounted save: {type(exc).__name__}: {exc}", flush=True)
     # The on-disk path may be absolute (for example /data/museum_saves.json),
     # but GitHub Contents API paths are repository-relative.
     self.github_save_path = os.path.basename(save_file)

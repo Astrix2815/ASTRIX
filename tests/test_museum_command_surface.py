@@ -297,5 +297,31 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn('emoji="🔄"', source)
 
 
+    def test_view_timeouts_do_not_reupload_consumed_file_objects(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        team = source.split("class SectionedTeamView", 1)[1].split(
+            "class _SectionedCatalogSearchModal", 1
+        )[0]
+        catalog = source.split("class _SectionedCatalogView", 1)[1].split(
+            "class MuseumShopView", 1
+        )[0]
+        self.assertIn("await self.message.edit(view=self)", team)
+        self.assertIn("await self.message.edit(view=self)", catalog)
+        self.assertNotIn("await self.message.edit(view=self, attachments=", team)
+        self.assertNotIn("await self.message.edit(view=self, attachments=", catalog)
+
+
+    def test_docker_build_context_excludes_live_player_saves(self):
+        ignore = (ROOT / ".dockerignore").read_text(encoding="utf-8")
+        for pattern in (
+            "museum_saves.json",
+            "museum_saves.json.bak",
+            "museum_saves.json.tmp",
+            "data/",
+            "*.corrupt-*",
+        ):
+            self.assertIn(pattern, ignore)
+
+
 if __name__ == "__main__":
     unittest.main()
