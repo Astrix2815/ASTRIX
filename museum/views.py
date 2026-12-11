@@ -6354,7 +6354,7 @@ class RestorationProgressView(UnlockedCollectionView):
         self.page, total_pages, resolve_art,
         heading="RESTORATION PROGRESS",
         subtitle="Partial entries • select an entry to inspect its artwork and fragments",
-        empty_text="NO PARTIAL ENTRIES TO RESTORE",
+        empty_text="No partial entries to restore",
         _locale=self.language,
     )
     buffer = io.BytesIO()
