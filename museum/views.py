@@ -2985,9 +2985,12 @@ class SectionedTeamView(discord.ui.LayoutView):
       self.add_item(gallery)
     synergy = self.cog._compute_synergy(self.player) if hasattr(self.cog, "_compute_synergy") else 1.0
     bonus_summary = (
-        f"**Live team bonuses:** +{buffs.get('coin_mult', 0.0):.0%} Coins · "
+        f"**Team totals:** +{buffs.get('coin_mult', 0.0):.0%} Coins · "
         f"+{buffs.get('luck_mult', 0.0):.0%} Luck · "
-        f"+{int(buffs.get('extra_drop', 0))} bonus fragments"
+        f"+{buffs.get('synergy_flat', 0.0):.2f} Synergy · "
+        f"+{int(buffs.get('extra_drop', 0))} bonus fragments · "
+        f"+{buffs.get('geode_chance', 0.0):.1%} Geode chance · "
+        f"+{buffs.get('bonus_fragment_chance', 0.0):.1%} Fragment chance"
     )
     if buffs.get("team_amp") is not None:
       bonus_summary += f" · ×{1 + float(buffs.get('team_amp', 0) or 0):.2f} Team Amplification"
