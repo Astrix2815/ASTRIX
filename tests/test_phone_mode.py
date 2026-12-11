@@ -573,3 +573,55 @@ class PhoneComponentRenderAcknowledgementTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RemainingPhoneModeCoverageTests(unittest.TestCase):
+    def test_unlock_phone_gallery_shows_six_while_list_keeps_two(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "museum" / "views.py").read_text(encoding="utf-8")
+        section = source.split("class _SectionedCatalogView", 1)[1].split(
+            "class SectionedUnlockView", 1
+        )[0]
+        self.assertIn("self.logic.per_page = 2 if self.phone_mode else 4", section)
+        self.assertIn("banner_page = page // 3", section)
+        self.assertIn("(len(items) + 5) // 6", section)
+        self.assertIn("banner_chunk = items[banner_page * 6:banner_page * 6 + 6]", section)
+
+    def test_geode_phone_mode_uses_one_selected_stone_buy_and_crack_panel(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "museum" / "views.py").read_text(encoding="utf-8")
+        section = source.split("class GeodeSectionView", 1)[1].split(
+            "class _TeamSlotSectionModal", 1
+        )[0]
+        self.assertIn("if self.phone_mode:", section)
+        self.assertIn("selected_cfg = GEODE_STONES[self.selected_stone]", section)
+        self.assertIn("self._buy(interaction, stone)", section)
+        self.assertIn('label="Crack 1"', section)
+        self.assertIn('label="Crack 5"', section)
+        self.assertIn("Choose which stone to crack...", section)
+
+    def test_synergy_archive_has_compact_phone_pages_and_controls(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "museum" / "cog.py").read_text(encoding="utf-8")
+        archive = source.split("class BondArchiveView", 1)[1].split(
+            "class ", 1
+        )[0]
+        self.assertIn("phone_mode: bool = False", source)
+        self.assertIn("page_limit = 2 if self.phone_mode else 4", archive)
+        self.assertIn('entry.get("phone_rendered", entry["rendered"])', archive)
+        self.assertIn('label="Search" if self.phone_mode else "Search Character"', archive)
+
+    def test_redundant_loadout_command_and_help_entry_are_removed(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        cog = (root / "museum" / "cog.py").read_text(encoding="utf-8")
+        help_source = (root / "bot.py").read_text(encoding="utf-8")
+        self.assertNotIn("async def loadout_cmd", cog)
+        self.assertNotIn('"loadout", True', help_source)
