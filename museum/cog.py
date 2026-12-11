@@ -1797,6 +1797,82 @@ class MuseumGame(commands.Cog):
       return f"{mins}m {secs}s"
     return f"{secs}s"
 
+  def _command_cooldown_lines(self, ctx: commands.Context) -> list[str]:
+    """Return configured Discord command rate limits for the invoking user."""
+    from types import SimpleNamespace
+
+    message = getattr(ctx, "message", None) or SimpleNamespace(
+        author=ctx.author, guild=ctx.guild, channel=ctx.channel
+    )
+    lines = []
+    seen = set()
+    for command in self.bot.walk_commands():
+      mapping = getattr(command, "_buckets", None)
+      cooldown = getattr(mapping, "_cooldown", None)
+      if mapping is None or cooldown is None:
+        continue
+      name = getattr(command, "qualified_name", getattr(command, "name", "command"))
+      if name in seen:
+        continue
+      seen.add(name)
+      retry = 0.0
+      try:
+        bucket = mapping.get_bucket(message)
+        if bucket is not None:
+          retry = max(0.0, float(bucket.get_retry_after() or 0.0))
+      except Exception:
+        # One unsupported bucket must not hide the remaining command limits.
+        retry = 0.0
+      interval = float(getattr(cooldown, "per", 0.0) or 0.0)
+      rate = int(getattr(cooldown, "rate", 1) or 1)
+      limit = f"{rate} use(s) / {interval:g}s" if interval else f"{rate} use(s)"
+      status = (
+          f"⏳ `{self._format_hms(retry)}` remaining"
+          if retry > 0 else f"✅ Ready ({limit})"
+      )
+      lines.append(f"• **{name.title()}:** {status}")
+    return lines
+
+  @commands.hybrid_command(
+      name="cooldown",
+      aliases=["cooldowns", "cd", "events"],
+      description="View active global events, cooldowns & consumables",
+  )
+  async def cooldowns_cmd(self, ctx: commands.Context):
+    """Cooldown dashboard lives in the core Museum cog, not the optional cog."""
+    try:
+      data = self._load_saves()
+      uid = str(ctx.author.id)
+      player = self._get_player(uid, data)
+      lines = self.get_cooldowns_lines(uid, player, data)
+      if not isinstance(lines, list):
+        lines = list(lines or [])
+      command_lines = self._command_cooldown_lines(ctx)
+      if command_lines:
+        lines.extend(["", "⚙️ **Command Rate Limits**", *command_lines])
+      embed = discord.Embed(
+          title=f"⏱️ {ctx.author.display_name} — Cooldowns & Timers",
+          description="\n".join(lines) or "*No cooldown data found.*",
+          color=discord.Color.teal(),
+      )
+      # Send directly; this core command must not depend on optional-cog
+      # registration or localization middleware to produce its response.
+      await ctx.send(embed=embed)
+    except Exception:
+      import logging
+      logging.getLogger(__name__).exception(
+          "Failed to render cooldown dashboard for user %s", ctx.author.id
+      )
+      try:
+        await ctx.send(
+            "⚠️ I couldn't load the cooldown dashboard. The error was logged; "
+            "please try again shortly."
+        )
+      except Exception:
+        logging.getLogger(__name__).exception(
+            "Could not send cooldown dashboard error response"
+        )
+
   def get_cooldowns_lines(self, uid: str, player: dict, data: dict) -> list[str]:
     now = datetime.now()
     lines: list[str] = []
