@@ -3114,9 +3114,9 @@ class _SectionedCatalogView(discord.ui.LayoutView):
     self.language = _view_locale(logic)
     self.message = None
     self.render_files: list[discord.File] = []
-    # Match the original Stitch artwork grids: six Unlock cards and eight
-    # Index cards. Native right-aligned controls remain below the artwork.
-    self.logic.per_page = 6 if kind == "unlock" else 8
+    # Keep both catalogs at six entries so nested V2 sections, separators,
+    # filters and navigation stay below Discord's 40-component limit.
+    self.logic.per_page = 6
     self.banner_files: list[discord.File] = []
     self._render()
 
