@@ -2945,6 +2945,12 @@ class SectionedTeamView(discord.ui.LayoutView):
     buffs = compute_team_loadout_buffs(
         team, self.player.get("equipped_armaments") or {}
     )
+    # Preserve the existing illustrated team banner inside the V2 layout.
+    _, banner_files = self.logic.build_payload(player=self.player)
+    if banner_files:
+      gallery = discord.ui.MediaGallery()
+      gallery.add_item(media=banner_files[0])
+      self.add_item(gallery)
     synergy = self.cog._compute_synergy(self.player) if hasattr(self.cog, "_compute_synergy") else 1.0
     self.add_item(discord.ui.TextDisplay(
         f"# 👥 {self.display_name}'s Active Team\n"
