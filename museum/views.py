@@ -3113,14 +3113,63 @@ class _SectionedCatalogView(discord.ui.LayoutView):
     self.uid = str(getattr(logic, "uid", getattr(logic, "requester_id", "")))
     self.language = _view_locale(logic)
     self.message = None
-    # Components V2 counts nested Section accessories as children. Four entries
-    # per page leaves room for the Stitch-style right-side action sections and
-    # filter controls without approaching Discord's 40-child hard limit.
-    try:
-      self.logic.per_page = min(4, max(1, int(getattr(self.logic, "per_page", 4) or 4)))
-    except (TypeError, ValueError):
-      self.logic.per_page = 4
+    # Match the original Stitch artwork grids: six Unlock cards and eight
+    # Index cards. Native right-aligned controls remain below the artwork.
+    self.logic.per_page = 6 if kind == "unlock" else 8
+    self.banner_files: list[discord.File] = []
     self._render()
+
+  def _local_art(self, item):
+    name = str((item or {}).get("name") or "").strip()
+    if not name:
+      return None
+    try:
+      path = find_local_artwork(name, item)
+      return path if path and os.path.isfile(path) else None
+    except Exception:
+      return None
+
+  def _make_banner(self, items, chunk, total_pages):
+    page = int(getattr(self.logic, "page", 0) or 0)
+    if self.logic.show_detail and chunk:
+      selected = dict(chunk[self.logic.cursor])
+      if self.kind == "unlock":
+        selected["fragments"] = int(self.logic.fragments.get(str(selected.get("name") or ""), 0) or 0)
+      image = _stitch_renderers.render_index_detail_banner(
+          selected, detail_resolver=self._local_art, _locale=self.language
+      )
+      filename = "astrix_catalog_detail.png"
+    elif self.kind == "unlock":
+      metrics = [
+          f"CHARACTERS  {len(self.logic.unlocked_chars)}",
+          f"ARMAMENTS  {len(self.logic.unlocked_arms)}",
+          f"ENTRIES  {len(items):,}",
+          f"STATUS  {self.logic.status_filter}",
+      ]
+      image = _stitch_renderers.render_unlock_grid(
+          chunk, getattr(self.logic.target_user, "display_name", "CURATOR"),
+          metrics, page, total_pages, self._local_art, _locale=self.language,
+      )
+      filename = "astrix_unlock_archive.png"
+    else:
+      label = next((name for key, name, _ in self.logic.CATEGORY_TABS
+                    if key == self.logic.cat_key), self.logic.cat_key.title())
+      metrics = [
+          f"ENTRIES  {len(items):,}",
+          f"PAGE  {page + 1}/{total_pages}",
+          f"GAME  {self.logic.game_filter}",
+          f"RARITY  {self.logic.tier_filter}",
+      ]
+      image = _stitch_renderers.render_index_grid(
+          chunk, label, metrics, page, total_pages, self._local_art,
+          _locale=self.language,
+      )
+      filename = "astrix_index_archive.png"
+    file = discord.File(io.BytesIO(_stitch_renderers.to_png_bytes(image)), filename=filename)
+    self.banner_files = [file]
+    gallery = discord.ui.MediaGallery()
+    gallery.add_item(media=file)
+    return gallery
 
   def _clear_logic_cache(self):
     for attr in ("_filtered_cache", "_category_cache"):
@@ -3189,6 +3238,8 @@ class _SectionedCatalogView(discord.ui.LayoutView):
   def _render(self):
     self.clear_items()
     items, chunk, total_pages = self._filtered()
+    # Restore the Stitch-designed artwork banner instead of a text-only heading.
+    self.add_item(self._make_banner(items, chunk, total_pages))
     self._header(items, total_pages)
 
     # Stitch-style action directory: explain each action on the left and put
@@ -3313,7 +3364,7 @@ class _SectionedCatalogView(discord.ui.LayoutView):
 
   async def _update(self, interaction):
     self._render()
-    await interaction.response.edit_message(view=self)
+    await interaction.response.edit_message(view=self, attachments=self.banner_files)
 
   async def _show_detail(self, interaction, index):
     if not await self._check_owner(interaction):
