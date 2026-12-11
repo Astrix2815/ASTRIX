@@ -6,3 +6,10 @@ __pycache__/
 *.py[cod]
 tests/
 README.md
+
+# Never bake live player saves or recovery copies into the image.
+museum_saves.json
+museum_saves.json.bak
+museum_saves.json.tmp
+data/
+*.corrupt-*
