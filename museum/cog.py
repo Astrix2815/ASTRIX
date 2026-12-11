@@ -4230,98 +4230,6 @@ class MuseumGame(commands.Cog):
       await self._send_localized(ctx, "\n".join(logs), delete_after=20)
 
   @commands.hybrid_command(
-      name="loadout",
-      aliases=["lo", "myloadout", "armamentloadout"],
-      description="View your equipped character armaments and signature bonds",
-  )
-  async def loadout_cmd(self, ctx: commands.Context):
-    if ctx.interaction and not ctx.interaction.response.is_done():
-      await ctx.defer()
-    data = self._load_saves()
-    player = self._get_player(str(ctx.author.id), data)
-    equipped = player.get("equipped_armaments") or {}
-    if not equipped and not int(player.get("resonance_exp") or 0):
-      return await self._send_localized(ctx, "Your loadout is empty. Use `a equipweapon <character> | <armament>`.")
-    from museum.resonance import get_recommendations
-    from museum.astral_resonance import evaluate_weapon
-    lines = []
-    loadout_entries = []
-    for character, armament in equipped.items():
-      char_info = self.artifact_pool.get(character, {})
-      char_game = str(char_info.get("game") or "").upper()
-      character_query = f"{char_game} {character}" if char_game else character
-      rec = get_recommendations(character_query)
-      signature = rec.get("signature") if rec else None
-      signature_name = signature.get("name") if isinstance(signature, dict) else signature
-      is_signature = bool(
-          signature_name and _norm_slug(signature_name) == _norm_slug(armament)
-      )
-      primary = rec.get("primary") if rec else None
-      primary_name = primary.get("name") if isinstance(primary, dict) else primary
-      is_primary_fit = bool(
-          primary_name and _norm_slug(primary_name) == _norm_slug(armament)
-      )
-      fit = evaluate_weapon(character_query, armament)
-      score = f" · {fit['score']}/100" if fit.get("compatible") else ""
-      status = (
-          f"✦ **{(rec or {}).get('bond', 'Perfect Synchronization')}**"
-          if (is_signature or is_primary_fit) else (
-              "◈ Strong Alternative" if fit.get("is_alternative") else "Equipped"
-          )
-      )
-      lines.append(f"**{character}** → {armament}{score} · {status}")
-      armament_info = self.artifact_pool.get(armament, {})
-      if not isinstance(armament_info, dict):
-        armament_info = {}
-      loadout_entries.append({
-          **armament_info,
-          "name": armament,
-          "game": str(armament_info.get("game") or char_game or "HSR"),
-          "section": "Armaments",
-          "subtitle": f"{ui_text(player.get('language'), 'Equipped by')} {character}",
-          "lore": (
-              f"{ui_text(player.get('language'), 'Equipped by')} {character}. "
-              f"{ui_text(player.get('language'), 'Compatibility')}: "
-              f"{fit.get('score', '—')}/100 · "
-              f"{ui_text(player.get('language'), status.replace('**', '').replace('✦', '').replace('◈', '').strip())}"
-          ),
-          "is_unlocked": True,
-      })
-    if player.get("phone_mode"):
-      from museum.views import ArmamentLoadoutView
-
-      view = ArmamentLoadoutView(
-          self,
-          ctx.author.id,
-          ctx.author,
-          loadout_entries,
-          resonance_exp=int(player.get("resonance_exp") or 0),
-          bond_count=len(player.get("resonance_bonds") or []),
-      )
-      embeds, files = await asyncio.to_thread(view.build_payload)
-      message = await self._send_localized(
-          ctx, embeds=embeds, files=files, view=view
-      )
-      view.message = message
-      return message
-
-    embed = discord.Embed(
-        title="⚔️ Your Armament Loadout",
-        description="\n".join(lines),
-        color=discord.Color.from_rgb(155, 123, 255),
-    )
-    embed.add_field(
-        name="Astral Resonance Progress",
-        value=(
-            f"**{int(player.get('resonance_exp') or 0)} EXP** · "
-            f"**{len(player.get('resonance_bonds') or [])}** Special Bonds claimed"
-        ),
-        inline=False,
-    )
-    embed.set_footer(text="Signature Bonds grant collection Resonance EXP once; they do not force combat loadouts.")
-    await self._send_localized(ctx, embed=embed)
-
-  @commands.hybrid_command(
       name="weapon",
       aliases=["armament", "lightcone", "wengine"],
       description="Open the ASTRIX Weapon Archive for Signature and compatible alternatives",
@@ -4534,17 +4442,31 @@ class MuseumGame(commands.Cog):
       )
       search_keys = [normalize(name), *(normalize(value) for value in names),
                      *(normalize(value) for value in bond.get("members", ()))]
-      entries.append({"search_keys": search_keys, "rendered": rendered, "size": len(names)})
+      phone_rendered = (
+          f"**✦ {name}**  ·  {category}\n"
+          f"👥 {members_text}\n"
+          f"> {theme[:115]}\n"
+          f"✨ *{visual[:75]}*"
+      )
+      entries.append({
+          "search_keys": search_keys,
+          "rendered": rendered,
+          "phone_rendered": phone_rendered,
+          "size": len(names),
+      })
 
     if not entries:
       return await self._send_localized(ctx, "✦ The Bond Archive is empty.")
 
+    viewer_data = await asyncio.to_thread(self._load_saves)
+    viewer_player = self._get_player(str(ctx.author.id), viewer_data)
     view = BondArchiveView(
         user_id=ctx.author.id,
         entries=entries,
         query=character.strip(),
         game_meta=game_meta,
-        language=normalize_language((self._get_player(str(ctx.author.id), self._load_saves()) or {}).get("language")),
+        language=normalize_language(viewer_player.get("language")),
+        phone_mode=bool(viewer_player.get("phone_mode")),
     )
     if character.strip() and not view.filtered_entries:
       q = normalize(character)
