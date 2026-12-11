@@ -3405,6 +3405,8 @@ class MuseumGame(commands.Cog):
       description="Track your artifact restoration progress",
   )
   async def progress_cmd(self, ctx: commands.Context):
+    if ctx.interaction and not ctx.interaction.response.is_done():
+      await ctx.defer()
     self._sync_character_registry()
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
@@ -4175,6 +4177,8 @@ class MuseumGame(commands.Cog):
       description="View your equipped character armaments and signature bonds",
   )
   async def loadout_cmd(self, ctx: commands.Context):
+    if ctx.interaction and not ctx.interaction.response.is_done():
+      await ctx.defer()
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
     equipped = player.get("equipped_armaments") or {}
