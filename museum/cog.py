@@ -2973,6 +2973,8 @@ class MuseumGame(commands.Cog):
       description="Configure compact phone-friendly interactive screens",
   )
   async def phone_cmd(self, ctx: commands.Context, mode: str = ""):
+    if ctx.interaction and not ctx.interaction.response.is_done():
+      await ctx.defer()
     async with self._user_lock(ctx.author.id):
       data = self._load_saves()
       player = self._get_player(str(ctx.author.id), data)
@@ -2983,9 +2985,14 @@ class MuseumGame(commands.Cog):
       elif selected in {"off", "disable", "visual"}:
         player["phone_mode"] = False
         await self._save_data(data)
-        return await self._send_localized(ctx, 
-            "Phone Mode is now off. Use `a menu` for the standard ASTRIX hub."
+        # Complete the mode switch in the same response so players do not
+        # need to run a second command just to reach the standard visual hub.
+        hub = MuseumHubView(self, ctx.author.id, ctx.author.display_name)
+        message = await self._send_localized(
+            ctx, embed=hub.build_home_embed(player), view=hub
         )
+        hub.message = message
+        return message
       elif selected:
         return await self._send_localized(ctx, 
             "Use `a phone on` to enable Phone Mode or `a phone off` to disable it."
