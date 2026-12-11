@@ -3937,7 +3937,8 @@ class MuseumGame(commands.Cog):
       if notes or set(player.get("achievements", [])) != before_ach:
         await self._save_data(data)
     view = AchievementsView(
-        ctx.author.id, player["achievements"], player.get("equipped_title")
+        ctx.author.id, player["achievements"], player.get("equipped_title"),
+        phone_mode=bool(player.get("phone_mode")),
     )
     await self._send_localized(ctx, embed=view.build_embed(), view=view)
 
