@@ -4212,9 +4212,9 @@ class MuseumGame(commands.Cog):
       await self._send_localized(ctx, f"↩️ Unequipped **{removed}** from **{char_name}**.")
 
   @commands.hybrid_command(
-      name="team",
-      aliases=["squad"],
-      description="Open your team and equip its highest-scoring owned Armaments",
+      name="teamview",
+      aliases=["teamui"],
+      description="Open the interactive team builder and equip owned Armaments",
   )
   async def team_cmd(self, ctx: commands.Context):
     async with self._user_lock(ctx.author.id):
