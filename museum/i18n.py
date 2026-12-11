@@ -34008,3 +34008,28 @@ PHRASES.setdefault("ko", {}).update({
         "Turn Phone Mode OFF": "폰 모드 끄기",
         "Turn Phone Mode ON": "폰 모드 켜기",
 })
+
+PHRASES.setdefault("vi", {}).update({
+        "Controls: Previous page, Next page, Search, and Compact view or Show details.": "Điều khiển: Trang trước, Trang sau, Tìm kiếm và Thu gọn hoặc Hiện chi tiết.",
+        "Phone Mode is now off. Use `a menu` for the standard ASTRIX hub.": "Đã tắt Phone Mode. Dùng `a menu` để mở trung tâm ASTRIX tiêu chuẩn.",
+})
+
+PHRASES.setdefault("ja", {}).update({
+        "Controls: Previous page, Next page, Search, and Compact view or Show details.": "操作：前のページ、次のページ、検索、コンパクト表示／詳細表示。",
+        "Phone Mode is now off. Use `a menu` for the standard ASTRIX hub.": "Phone Modeをオフにしました。標準のASTRIXハブには `a menu` を使用してください。",
+})
+
+PHRASES.setdefault("zh-CN", {}).update({
+        "Controls: Previous page, Next page, Search, and Compact view or Show details.": "操作：上一页、下一页、搜索、紧凑视图或显示详情。",
+        "Phone Mode is now off. Use `a menu` for the standard ASTRIX hub.": "Phone Mode 已关闭。使用 `a menu` 打开标准 ASTRIX 中心。",
+})
+
+PHRASES.setdefault("hi", {}).update({
+        "Controls: Previous page, Next page, Search, and Compact view or Show details.": "नियंत्रण: पिछला पृष्ठ, अगला पृष्ठ, खोजें, संक्षिप्त दृश्य या विवरण दिखाएँ।",
+        "Phone Mode is now off. Use `a menu` for the standard ASTRIX hub.": "Phone Mode बंद है। मानक ASTRIX हब के लिए `a menu` चलाएँ।",
+})
+
+PHRASES.setdefault("ko", {}).update({
+        "Controls: Previous page, Next page, Search, and Compact view or Show details.": "조작: 이전 페이지, 다음 페이지, 검색, 간략 보기 또는 상세 정보 표시.",
+        "Phone Mode is now off. Use `a menu` for the standard ASTRIX hub.": "Phone Mode가 꺼졌습니다. 기본 ASTRIX 허브는 `a menu`를 사용하세요.",
+})
