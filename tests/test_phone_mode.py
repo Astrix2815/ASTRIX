@@ -422,6 +422,45 @@ class PhoneViewTimeoutTests(unittest.TestCase):
                     if class_name == "BuildCharacterPickerView":
                         self.assertIn("self.walk_children()", match.group(1))
 
+class PhoneCommandAcknowledgementCoverageTests(unittest.TestCase):
+    def test_slow_hybrid_commands_defer_before_blocking_work(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "museum" / "cog.py").read_text(encoding="utf-8")
+        commands = {
+            "cooldowns_cmd": "self._load_saves()",
+            "profile_cmd": "self._sync_character_registry()",
+            "quest_cmd": "self._user_lock(ctx.author.id)",
+            "menu_cmd": "self._sync_character_registry()",
+            "inv_cmd": "self._sync_character_registry()",
+            "pull_cmd": "self._sync_character_registry()",
+            "geode_cmd": "self._user_lock(ctx.author.id)",
+            "crack_cmd": "self._user_lock(ctx.author.id)",
+            "collection_cmd": "self._user_lock(ctx.author.id)",
+            "ach_cmd": "self._user_lock(ctx.author.id)",
+            "top_cmd": "self._load_saves()",
+            "team_cmd": "self._user_lock(ctx.author.id)",
+        }
+        for name, expensive_call in commands.items():
+            block = source.split(f"async def {name}", 1)[1].split(
+                "\n  @commands.", 1
+            )[0]
+            with self.subTest(command=name):
+                self.assertIn("await ctx.defer()", block)
+                self.assertLess(block.index("await ctx.defer()"), block.index(expensive_call))
+
+    def test_phone_guide_uses_the_localized_embed_and_retains_its_view(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "museum" / "extra_cog.py").read_text(encoding="utf-8")
+        guide = source.split("async def guide_cmd", 1)[1].split(
+            "@commands.hybrid_group", 1
+        )[0]
+        self.assertIn("embed=phone_view.build_embed(), view=phone_view", guide)
+        self.assertIn("phone_view.message = message", guide)
+
 
 if __name__ == "__main__":
     unittest.main()
