@@ -57,10 +57,19 @@ class ExtraMuseumCommands(commands.Cog):
     return self.bot.get_cog("MuseumGame")
 
   def _command_cooldown_lines(self, ctx: commands.Context) -> list[str]:
-    """Show configured Discord command rate limits and any live retry timer."""
+    """Show per-user Discord command rate limits for prefix and slash invocations."""
+    from types import SimpleNamespace
+
     lines: list[str] = []
     seen: set[str] = set()
-    message = getattr(ctx, "message", None)
+    # Hybrid slash invocations have no discord.Message. CooldownMapping only
+    # needs the author/guild/channel attributes used by its BucketType key.
+    message = getattr(ctx, "message", None) or SimpleNamespace(
+        author=ctx.author,
+        guild=ctx.guild,
+        channel=ctx.channel,
+    )
+
     for command in self.bot.walk_commands():
       mapping = getattr(command, "_buckets", None)
       cooldown = getattr(mapping, "_cooldown", None)
@@ -70,19 +79,24 @@ class ExtraMuseumCommands(commands.Cog):
       if name in seen:
         continue
       seen.add(name)
+
       retry = 0.0
-      if message is not None:
-        try:
-          bucket = mapping.get_bucket(message)
-          if bucket is not None:
-            retry = max(0.0, float(bucket.get_retry_after() or 0.0))
-        except (AttributeError, TypeError, ValueError):
-          retry = 0.0
+      try:
+        bucket = mapping.get_bucket(message)
+        if bucket is not None:
+          retry = max(0.0, float(bucket.get_retry_after() or 0.0))
+      except (AttributeError, TypeError, ValueError):
+        # An unsupported bucket type should not break the whole dashboard.
+        retry = 0.0
+
       interval = float(getattr(cooldown, "per", 0.0) or 0.0)
-      if retry > 0:
-        status = f"⏳ `{self._format_duration(retry)}` remaining"
-      else:
-        status = f"✅ Ready (limit: {interval:g}s)" if interval else "✅ Ready"
+      rate = int(getattr(cooldown, "rate", 1) or 1)
+      limit = f"{rate} use(s) / {interval:g}s" if interval else f"{rate} use(s)"
+      status = (
+          f"⏳ `{self._format_duration(retry)}` remaining"
+          if retry > 0
+          else f"✅ Ready ({limit})"
+      )
       lines.append(f"• **{name.title()}:** {status}")
     return lines
 
