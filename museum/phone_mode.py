@@ -1,4 +1,4 @@
-"""Accessible, compact Discord views for ASTRIX.
+"""Phone-friendly, compact Discord views for ASTRIX.
 
 Important information is rendered as native Discord text, not embedded in
 raster artwork. Every status is written explicitly so rarity and completion
@@ -232,7 +232,7 @@ class PhoneTextPager(discord.ui.View):
         return localize_embed(embed, getattr(self, "language", "en"))
 
     def build_content(self) -> str:
-        """Return a plain-message version that on a phone."""
+        """Return a plain-message version that renders well on a phone."""
         chunks = self._page_chunks()
         self.page = max(0, min(self.page, len(chunks) - 1))
         chunk = chunks[self.page]
@@ -367,7 +367,7 @@ def build_phone_overview_content(
     daily_quests: list[dict] | None = None, compact: bool = False,
     language: str | None = None,
 ) -> str:
-    """Build a linear, plain-text overview for assistive technology."""
+    """Build a compact linear overview for narrow Discord screens."""
     locale = normalize_language(language or player.get("language", "en"))
     embed = build_phone_overview_embed(
         display_name=display_name, player=player, total_entries=total_entries,
