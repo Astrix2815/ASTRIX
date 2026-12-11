@@ -284,7 +284,7 @@ class ExtraMuseumCommands(commands.Cog):
   @commands.hybrid_command(
       name="cooldown",
       aliases=["cooldowns", "cd", "events"],
-      description="View your active events, expedition status and reward cooldowns",
+      description="View active global events, cooldowns & consumables",
   )
   async def cooldowns_cmd(self, ctx: commands.Context):
     cog = self._get_museum()
