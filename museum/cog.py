@@ -1851,7 +1851,7 @@ class MuseumGame(commands.Cog):
             empty_message="No cooldown data found.",
         )
         return await self._send_localized(
-            ctx, content=text_view.build_content(), view=text_view
+            ctx, embed=text_view.build_embed(), view=text_view
         )
       embed = discord.Embed(
           title=f"⏱️ {ctx.author.display_name} — Cooldowns & Timers",
@@ -2130,16 +2130,6 @@ class MuseumGame(commands.Cog):
         await self._save_data(data)
 
     viewer_player = self._get_player(str(ctx.author.id), data)
-    if viewer_player.get("phone_mode"):
-      return await self._send_localized(ctx, content=build_phone_overview_content(
-          display_name=target.display_name,
-          player=player,
-          total_entries=len(self.artifact_pool),
-          shard_key=self._shard_key(),
-          shard_name=SHARD_CURRENCY.get("name", "Astral Shards"),
-          daily_quests=DAILY_QUESTS,
-          language=viewer_player.get("language", "en"),
-      ))
 
     embed = discord.Embed(
         color=discord.Color.from_rgb(230, 184, 92),
@@ -2331,7 +2321,7 @@ class MuseumGame(commands.Cog):
           per_page=5,
           empty_message="No daily quests are configured.",
       )
-      message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
+      message = await self._send_localized(ctx, embed=text_view.build_embed(), view=text_view)
       text_view.message = message
       return message
 
@@ -3434,7 +3424,7 @@ class MuseumGame(commands.Cog):
           per_page=5,
           empty_message="No entries are currently in progress.",
       )
-      message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
+      message = await self._send_localized(ctx, embed=text_view.build_embed(), view=text_view)
       text_view.message = message
       return message
 
@@ -3771,7 +3761,7 @@ class MuseumGame(commands.Cog):
             empty_message="No collection milestones available.",
         )
         return await self._send_localized(
-            ctx, content=text_view.build_content(), view=text_view
+            ctx, embed=text_view.build_embed(), view=text_view
         )
       embed = discord.Embed(
           title="🏛️ Collection Milestones",
@@ -3880,7 +3870,7 @@ class MuseumGame(commands.Cog):
           empty_message="No leaderboard entries yet.",
       )
       return await self._send_localized(
-          ctx, content=text_view.build_content(), view=text_view
+          ctx, embed=text_view.build_embed(), view=text_view
       )
     embed = discord.Embed(
         title="🏆 Multiverse Museum Leaderboard", color=discord.Color.gold()
@@ -4173,7 +4163,7 @@ class MuseumGame(commands.Cog):
           per_page=6,
           empty_message="No armaments are currently equipped.",
       )
-      message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
+      message = await self._send_localized(ctx, embed=text_view.build_embed(), view=text_view)
       text_view.message = message
       return message
 
