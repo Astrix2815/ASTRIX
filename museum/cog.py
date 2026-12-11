@@ -1,6 +1,5 @@
 import asyncio
 from datetime import datetime, timedelta
-import copy
 from functools import lru_cache
 import io
 import json
@@ -474,7 +473,6 @@ class MuseumGame(commands.Cog):
     self._tier_cache_key: tuple[int, int] | None = None
     self._by_tier: dict[str, list[str]] = {}
     self._all_pool_keys: list[str] = []
-    self._alias_cache: dict[str, dict[str, str]] | None = None
 
     self._sync_character_registry(force=True)
 
@@ -876,22 +874,10 @@ class MuseumGame(commands.Cog):
 
   def _load_saves(self) -> dict:
     data = self.storage.load()
-    if isinstance(data, dict) and isinstance(data.get("_cmd_aliases"), dict):
-      self._alias_cache = data["_cmd_aliases"]
-    elif self._alias_cache is None:
-      self._alias_cache = {}
     return data
 
   async def _save_data(self, data: dict):
-    if isinstance(data, dict) and isinstance(data.get("_cmd_aliases"), dict):
-      self._alias_cache = data["_cmd_aliases"]
     await self.storage.save(data)
-
-  def _get_aliases_cached(self) -> dict[str, dict[str, str]]:
-    if self._alias_cache is not None:
-      return self._alias_cache
-    self._load_saves()  # populates self._alias_cache
-    return self._alias_cache if isinstance(self._alias_cache, dict) else {}
 
   def _shard_key(self) -> str:
     return SHARD_CURRENCY.get("key", "astral_shards")
@@ -2106,120 +2092,6 @@ class MuseumGame(commands.Cog):
         f" Lv.{player['dig_lv']}\n"
         f"• **Balance:** {player['coins']:,} Coins •"
         f" {player[shard_k]:,} {SHARD_CURRENCY.get('name', 'Astral Shards')}"
-    )
-
-  @commands.Cog.listener()
-  async def on_message(self, message: discord.Message):
-    if message.author.bot or not message.guild:
-      return
-    content = message.content
-    if not (content.startswith("a ") or content.startswith("A ")):
-      return
-    matched = content[:2]
-    rest = content[2:].lstrip()
-    if not rest:
-      return
-    parts = rest.split(maxsplit=1)
-    cmd_word = parts[0].lower()
-    tail = f" {parts[1]}" if len(parts) > 1 else ""
-
-    cmd_aliases = self._get_aliases_cached()
-    g_map = cmd_aliases.get(str(message.guild.id))
-    if not g_map:
-      return
-    target = g_map.get(cmd_word)
-    if target:
-      try:
-        rewritten = copy.copy(message)
-        rewritten.content = f"{matched}{target}{tail}"
-      except Exception:
-        return
-      ctx = await self.bot.get_context(rewritten)
-      if ctx.valid:
-        await self.bot.invoke(ctx)
-
-  @commands.hybrid_command(
-      name="alias",
-      aliases=["cmdalias", "al"],
-      description="Create or manage custom command shortcuts for this server",
-  )
-  async def alias_cmd(
-      self,
-      ctx: commands.Context,
-      action: str = "",
-      command_name: str = "",
-      *,
-      shortcut: str = "",
-  ):
-    if not ctx.guild:
-      return await self._send_localized(ctx, "❌ Command shortcuts only work inside a server.")
-
-    data = self._load_saves()
-    all_aliases = data.setdefault("_cmd_aliases", {})
-    g_map: dict[str, str] = all_aliases.setdefault(str(ctx.guild.id), {})
-    act = action.strip().lower()
-
-    if not act or act == "list":
-      if not g_map:
-        return await self._send_localized(ctx, 
-            "📭 No custom command shortcuts set yet.\n"
-            "• Add one: `a alias set <command> <shortcut>` (e.g. `a alias set"
-            " progress pro`)\n"
-            "• Remove: `a alias del <shortcut>`"
-        )
-      lines = [f"• `a {v}` → `a {k}`" for k, v in sorted(g_map.items())]
-      embed = discord.Embed(
-          title="⌨️ Server Custom Command Shortcuts",
-          description="\n".join(lines),
-          color=discord.Color.blurple(),
-      )
-      return await self._send_localized(ctx, embed=embed)
-
-    if (
-        not ctx.author.guild_permissions.manage_guild
-        and not await self.bot.is_owner(ctx.author)
-    ):
-      return await self._send_localized(ctx, 
-          "❌ You need **Manage Server** permission to edit command shortcuts."
-      )
-
-    tgt = command_name.strip().lower()
-    sc = shortcut.strip().lower()
-
-    if act in ("set", "add"):
-      if not tgt or not sc:
-        return await self._send_localized(ctx, 
-            "❌ Usage: `a alias set <command> <shortcut>` (e.g. `a alias set"
-            " progress pro`)."
-        )
-      base_cmd_name = tgt.split()[0]
-      if not self.bot.get_command(base_cmd_name):
-        return await self._send_localized(ctx, 
-            f"❌ Target command `a {base_cmd_name}` does not exist."
-        )
-      if self.bot.get_command(sc.split()[0]):
-        return await self._send_localized(ctx, 
-            f"❌ `a {sc}` already exists as a built-in command! Pick another"
-            " shortcut."
-        )
-      g_map[sc] = tgt
-      await self._save_data(data)
-      return await self._send_localized(ctx, f"✅ Shortcut saved: **`a {tgt}`** → **`a {sc}`**!")
-
-    if act in ("del", "delete", "remove"):
-      key_to_del = (
-          tgt
-          if tgt in g_map
-          else next((k for k, v in g_map.items() if v == tgt), "")
-      )
-      if not key_to_del:
-        return await self._send_localized(ctx, f"❌ Shortcut `{tgt}` not found.")
-      del g_map[key_to_del]
-      await self._save_data(data)
-      return await self._send_localized(ctx, f"🗑️ Removed shortcut **`a {key_to_del}`**.")
-
-    return await self._send_localized(ctx, 
-        "❌ Valid actions: `list`, `set <command> <shortcut>`, `del <shortcut>`."
     )
 
   @commands.hybrid_command(
