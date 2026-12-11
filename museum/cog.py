@@ -1841,6 +1841,18 @@ class MuseumGame(commands.Cog):
       command_lines = self._command_cooldown_lines(ctx)
       if command_lines:
         lines.extend(["", "⚙️ **Command Rate Limits**", *command_lines])
+      if player.get("phone_mode"):
+        text_view = PhoneTextPager(
+            requester_id=ctx.author.id,
+            title=f"ASTRIX — {ctx.author.display_name}'s Cooldowns",
+            description="Active events, player timers and command rate limits.",
+            entries=[line for line in lines if str(line).strip()],
+            per_page=5,
+            empty_message="No cooldown data found.",
+        )
+        return await self._send_localized(
+            ctx, content=text_view.build_content(), view=text_view
+        )
       embed = discord.Embed(
           title=f"⏱️ {ctx.author.display_name} — Cooldowns & Timers",
           description="\n".join(lines) or "*No cooldown data found.*",
@@ -3905,6 +3917,25 @@ class MuseumGame(commands.Cog):
             f"{mark} **{milestone['need']} entries** — "
             f"{milestone['coins']:,} Coins{shard_reward}"
         )
+      if player.get("phone_mode"):
+        phone_entries = list(lines)
+        if rewards:
+          phone_entries.insert(0, "Rewards claimed: " + ", ".join(
+              f"{item['need']} entries" for item in rewards
+          ))
+        if notes:
+          phone_entries.extend(str(note) for note in notes)
+        text_view = PhoneTextPager(
+            requester_id=ctx.author.id,
+            title="ASTRIX — Collection Milestones",
+            description=f"Restored entries: {restored:,}. Each milestone can be claimed once.",
+            entries=phone_entries,
+            per_page=5,
+            empty_message="No collection milestones available.",
+        )
+        return await self._send_localized(
+            ctx, content=text_view.build_content(), view=text_view
+        )
       embed = discord.Embed(
           title="🏛️ Collection Milestones",
           description=(
@@ -3997,6 +4028,23 @@ class MuseumGame(commands.Cog):
         )
         for i, (uid, coins, rels) in enumerate(rows[:10], start=1)
     ]
+    player = self._get_player(str(ctx.author.id), data)
+    if player.get("phone_mode"):
+      phone_lines = [
+          f"#{index} — {uid} — {relics} relics — {coins:,} Coins"
+          for index, (uid, coins, relics) in enumerate(rows[:10], start=1)
+      ]
+      text_view = PhoneTextPager(
+          requester_id=ctx.author.id,
+          title="ASTRIX — Multiverse Museum Leaderboard",
+          description="Top curators ranked by restored collection, then Coins.",
+          entries=phone_lines,
+          per_page=5,
+          empty_message="No leaderboard entries yet.",
+      )
+      return await self._send_localized(
+          ctx, content=text_view.build_content(), view=text_view
+      )
     embed = discord.Embed(
         title="🏆 Multiverse Museum Leaderboard", color=discord.Color.gold()
     )
