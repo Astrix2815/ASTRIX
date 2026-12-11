@@ -2759,6 +2759,7 @@ class GeodeSectionView(discord.ui.LayoutView):
         "Purchases and cracks are saved to your Curator profile. "
         "Only the person who opened this panel can use its controls."
     ))
+    localize_view(self, self.language)
 
   async def _select_stone(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
@@ -3003,6 +3004,7 @@ class SectionedTeamView(discord.ui.LayoutView):
     refresh = discord.ui.Button(label="Refresh", emoji="🔄", style=discord.ButtonStyle.secondary)
     refresh.callback = self._refresh
     self.add_item(discord.ui.ActionRow(clear, refresh))
+    localize_view(self, self.language)
 
   async def _check_owner(self, interaction):
     if str(interaction.user.id) != self.uid:
@@ -3269,6 +3271,7 @@ class _SectionedCatalogView(discord.ui.LayoutView):
     search.callback = self._search
     clear.callback = self._clear
     self.add_item(discord.ui.ActionRow(prev, next_button, search, clear))
+    localize_view(self, self.language)
 
   async def _update(self, interaction):
     self._render()
