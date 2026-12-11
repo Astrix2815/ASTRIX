@@ -279,6 +279,19 @@ class DailyQuestBalanceTests(unittest.TestCase):
         self.assertIn("2", quest["desc"])
 
 
+class ComponentContextRegressionTests(unittest.TestCase):
+    def test_component_callbacks_do_not_build_command_contexts(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "museum" / "views.py").read_text(encoding="utf-8")
+        self.assertNotIn(
+            "commands.Context.from_interaction(interaction)",
+            source,
+            "Discord component interactions have no application-command payload.",
+        )
+
+
 class InteractiveViewMessageTests(unittest.TestCase):
     def test_localized_sender_attaches_sent_message_to_interactive_view(self):
         from pathlib import Path
