@@ -2821,6 +2821,247 @@ class GeodeSectionView(discord.ui.LayoutView):
         pass
 
 
+class _TeamSlotSectionModal(discord.ui.Modal):
+  def __init__(self, parent, slot: int):
+    self.parent_view = parent
+    self.slot = slot
+    current = parent._team_slots()[slot]
+    member = current or ""
+    armament = parent._equipped(member) if member else ""
+    super().__init__(title=f"Edit Team Slot {slot + 1}")
+    self.character = discord.ui.TextInput(
+        label="Character name (blank clears slot)",
+        placeholder="Enter a restored character name",
+        default=member[:80] if member else None,
+        required=False,
+        max_length=80,
+    )
+    self.armament = discord.ui.TextInput(
+        label="Armament name (blank unequips)",
+        placeholder="Enter a restored Armament name",
+        default=armament[:80] if armament else None,
+        required=False,
+        max_length=80,
+    )
+    self.add_item(self.character)
+    self.add_item(self.armament)
+
+  async def on_submit(self, interaction: discord.Interaction):
+    parent = self.parent_view
+    if str(interaction.user.id) != parent.uid:
+      return await interaction.response.send_message(
+          "Only the curator who opened this Team panel can edit it.", ephemeral=True
+      )
+    char_name = str(self.character.value or "").strip()
+    arm_name = str(self.armament.value or "").strip()
+    error = None
+    async with _player_lock(parent.cog, parent.uid):
+      data = parent.cog._load_saves()
+      player = parent.cog._get_player(parent.uid, data)
+      team = _normalize_team_slots(player.get("team"))
+      old_member = team[self.slot] if self.slot < len(team) else ""
+      if not char_name:
+        team[self.slot] = ""
+        if old_member:
+          player.setdefault("equipped_armaments", {}).pop(old_member, None)
+        arm_name = ""
+      else:
+        canonical = format_character_display_name(char_name)
+        pool = getattr(parent.cog, "artifact_pool", {}) or {}
+        info = pool.get(canonical) or next(
+            (v for k, v in pool.items()
+             if format_character_display_name(k).casefold() == canonical.casefold()),
+            None,
+        )
+        completed = {
+            re.sub(r"[^a-z0-9]", "", str(x).casefold())
+            for x in (player.get("completed") or [])
+        }
+        norm = re.sub(r"[^a-z0-9]", "", canonical.casefold())
+        if not info or str(info.get("section") or "").casefold() not in {"characters", "character"} or norm not in completed:
+          error = f"{canonical} is not a restored Character in your collection."
+        else:
+          for idx, existing in enumerate(team):
+            if idx != self.slot and existing and format_character_display_name(existing).casefold() == canonical.casefold():
+              error = f"{canonical} is already assigned to Slot {idx + 1}."
+              break
+          if error is None:
+            team[self.slot] = canonical
+            if old_member and old_member != canonical:
+              player.setdefault("equipped_armaments", {}).pop(old_member, None)
+            if arm_name:
+              arm_norm = re.sub(r"[^a-z0-9]", "", arm_name.casefold())
+              armament_match = next(
+                  (name for name, item in pool.items()
+                   if str((item or {}).get("section") or "").casefold() in ARMAMENT_SECTIONS
+                   and re.sub(r"[^a-z0-9]", "", str(name).casefold()) == arm_norm
+                   and re.sub(r"[^a-z0-9]", "", str(name).casefold()) in completed),
+                  None,
+              )
+              if not armament_match:
+                error = f"{arm_name} is not a restored Armament in your collection."
+              else:
+                player.setdefault("equipped_armaments", {})[canonical] = armament_match
+            else:
+              player.setdefault("equipped_armaments", {}).pop(canonical, None)
+      if error is None:
+        player["team"] = team
+        await parent.cog._save_data(data)
+    if error:
+      return await interaction.response.send_message(f"❌ {error}", ephemeral=True)
+    parent.player = player
+    parent._render()
+    await interaction.response.edit_message(view=parent)
+
+
+class SectionedTeamView(discord.ui.LayoutView):
+  """Four concise team rows with one edit action aligned to the right."""
+
+  def __init__(self, cog, user_id: int, player: dict, display_name: str = "Curator"):
+    super().__init__(timeout=43200)
+    self.cog = cog
+    self.uid = str(user_id)
+    self.player = dict(player or {})
+    self.display_name = display_name
+    self.language = _saved_locale(cog, self.uid)
+    self.message = None
+    self.logic = TeamView(cog, user_id, player, display_name)
+    self._render()
+
+  def _team_slots(self):
+    self.logic.player = self.player
+    return self.logic._get_team_slots(self.player)
+
+  def _equipped(self, member):
+    if not member:
+      return ""
+    return self.logic._get_equipped_for_member(self.player, member) or ""
+
+  def _render(self):
+    self.clear_items()
+    self.logic.player = self.player
+    team = self._team_slots()
+    buffs = compute_team_loadout_buffs(
+        team, self.player.get("equipped_armaments") or {}
+    )
+    synergy = self.cog._compute_synergy(self.player) if hasattr(self.cog, "_compute_synergy") else 1.0
+    self.add_item(discord.ui.TextDisplay(
+        f"# 👥 {self.display_name}'s Active Team\n"
+        f"**Museum Synergy:** ×{synergy:.2f} · "
+        f"**Slots:** {sum(bool(x) for x in team)}/4\n"
+        f"**Live bonuses:** +{buffs.get('coin_mult', 0.0):.0%} Coins · "
+        f"+{buffs.get('luck_mult', 0.0):.0%} Luck · "
+        f"+{int(buffs.get('extra_drop', 0))} bonus fragments"
+    ))
+    self.add_item(discord.ui.Separator())
+    pool = getattr(self.cog, "artifact_pool", {}) or {}
+    for idx in range(4):
+      member = team[idx] if idx < len(team) else ""
+      armament = self._equipped(member)
+      ability = get_character_ability(member) if member else {}
+      ability_text = (ability.get("desc") or "No character assigned yet.") if member else "Assign a restored Character to this slot."
+      info = pool.get(member) or {}
+      game = info.get("game", "—") if member else "—"
+      rarity = info.get("rarity", "—") if member else "—"
+      body = (
+          f"**Slot {idx + 1} · {member or 'Empty'}**\n"
+          f"{game} · {rarity}\n"
+          f"Armament: **{armament or 'None'}**\n"
+          f"{ability_text}"
+      )
+      edit = discord.ui.Button(
+          label="Edit" if member else "Assign",
+          emoji="✏️" if member else "➕",
+          style=discord.ButtonStyle.primary,
+      )
+      edit.callback = lambda interaction, slot=idx: self._edit_slot(interaction, slot)
+      self.add_item(discord.ui.Section(
+          discord.ui.TextDisplay(body),
+          accessory=edit,
+      ))
+      self.add_item(discord.ui.Separator(visible=True))
+
+    owned_auto = "auto_equip_best" in (self.player.get("owned_items") or [])
+    auto_enabled = bool((self.player.get("item_toggles") or {}).get("auto_equip_best"))
+    auto_button = discord.ui.Button(
+        label=("Turn Off" if auto_enabled else "Turn On") if owned_auto else "Locked",
+        emoji="⚔️",
+        style=discord.ButtonStyle.success if owned_auto and auto_enabled else discord.ButtonStyle.secondary,
+        disabled=not owned_auto,
+    )
+    auto_button.callback = self._toggle_auto_equip
+    self.add_item(discord.ui.Section(
+        discord.ui.TextDisplay(
+            "**Auto Equip Best**\n"
+            + ("Automatically equip the highest-scoring owned compatible Armament when you run a Team command."
+               if owned_auto else "Requires the Auto-Equip Best pass.")
+        ),
+        accessory=auto_button,
+    ))
+    clear = discord.ui.Button(label="Clear Team", emoji="🗑️", style=discord.ButtonStyle.danger)
+    clear.callback = self._clear_team
+    refresh = discord.ui.Button(label="Refresh", emoji="🔄", style=discord.ButtonStyle.secondary)
+    refresh.callback = self._refresh
+    self.add_item(discord.ui.ActionRow(clear, refresh))
+
+  async def _check_owner(self, interaction):
+    if str(interaction.user.id) != self.uid:
+      await _localized_interaction_send(interaction, self.language, "Only the curator who opened this Team panel can use it.", ephemeral=True)
+      return False
+    return True
+
+  async def _edit_slot(self, interaction, slot):
+    if not await self._check_owner(interaction):
+      return
+    await interaction.response.send_modal(_TeamSlotSectionModal(self, slot))
+
+  async def _toggle_auto_equip(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    async with _player_lock(self.cog, self.uid):
+      data = self.cog._load_saves()
+      player = self.cog._get_player(self.uid, data)
+      if "auto_equip_best" not in (player.get("owned_items") or []):
+        return await interaction.response.send_message("You need to own Auto-Equip Best before enabling it.", ephemeral=True)
+      toggles = player.setdefault("item_toggles", {})
+      toggles["auto_equip_best"] = not bool(toggles.get("auto_equip_best"))
+      await self.cog._save_data(data)
+    self.player = player
+    self._render()
+    await interaction.response.edit_message(view=self)
+
+  async def _clear_team(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    async with _player_lock(self.cog, self.uid):
+      data = self.cog._load_saves()
+      player = self.cog._get_player(self.uid, data)
+      player["team"] = []
+      player["equipped_armaments"] = {}
+      await self.cog._save_data(data)
+    self.player = player
+    self._render()
+    await interaction.response.edit_message(view=self)
+
+  async def _refresh(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    data = await asyncio.to_thread(self.cog._load_saves)
+    self.player = self.cog._get_player(self.uid, data)
+    self._render()
+    await interaction.response.edit_message(view=self)
+
+  async def on_timeout(self):
+    for item in self.walk_children():
+      if hasattr(item, "disabled"):
+        item.disabled = True
+    if self.message:
+      try:
+        await self.message.edit(view=self)
+      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+        pass
+
+
 class MuseumShopView(discord.ui.View):
 
   def __init__(self, cog, user_id: int, player: dict):
