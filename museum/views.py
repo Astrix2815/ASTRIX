@@ -3064,8 +3064,7 @@ class MuseumIndexView(discord.ui.View):
             for e in entries
             if e.get("section", "Characters").strip().lower() in sec_filter
         ]
-        base = matched if matched else list(entries)
-        return self._merge_auto_characters(base)
+        return self._merge_auto_characters(matched)
       elif self.cat_key == "light_cones":
         sec_filter = {"light cones", "light cone", "weapons", "weapon"} | set(
             ARMAMENT_SECTIONS
@@ -3081,7 +3080,7 @@ class MuseumIndexView(discord.ui.View):
       if self.cat_key == "light_cones":
         # Use the dedicated, game-keyed weapon catalog instead of stale
         # imported summaries or generic archive text in Index entries.
-        source_items = matched if matched else list(entries)
+        source_items = matched
         enriched = []
         for entry in source_items:
           item = dict(entry)
@@ -3097,7 +3096,7 @@ class MuseumIndexView(discord.ui.View):
             item["weapon_description"] = description
           enriched.append(item)
         return enriched
-      return matched if matched else list(entries)
+      return matched
 
     pool = getattr(self.cog, "artifact_pool", {}) or {}
     base = [
