@@ -540,16 +540,20 @@ def render_index_detail_banner(detail_item, detail_resolver=None):
 # --- Unlock --------------------------------------------------------------------
 
 @_localized_banner
-def render_unlock_grid(items, title, metrics, page, total_pages, image_resolver):
-    """Six-card, three-column roster matching ASTRIX_STITCH_UI/unlock.html."""
+def render_unlock_grid(
+    items, title, metrics, page, total_pages, image_resolver,
+    heading="UNLOCKED COLLECTION",
+    subtitle="Unlocked characters, armaments & shard restoration progress",
+):
+    """Six-card roster; optional heading/subtitle also support restoration progress."""
     width, height = 1200, 850
     metrics = [str(m) for m in (metrics or [])]
     colors = [ui.SUCCESS, ui.PRIMARY, ui.SECONDARY, ui.MYTHIC]
     chips = [(m, colors[i % 4]) for i, m in enumerate(metrics[:4])]
     chips.append((f"PAGE  {page+1}/{max(1,total_pages)}", ui.SECONDARY))
-    image = _base(width, height, "UNLOCKED COLLECTION",
-                  f"{str(title or 'CURATOR').upper()}'S UNLOCKED ROSTER",
-                  "Unlocked characters, armaments & shard restoration progress",
+    image = _base(width, height, heading,
+                  f"{str(title or 'CURATOR').upper()}'S {str(heading).upper()}",
+                  subtitle,
                   chips=chips)
     draw = ImageDraw.Draw(image, "RGBA")
     left, gap, card_w, card_h, top = 38, 14, 365, 306, CONTENT_TOP
