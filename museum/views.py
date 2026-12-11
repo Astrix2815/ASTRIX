@@ -3078,7 +3078,7 @@ class SectionedTeamView(discord.ui.LayoutView):
         disabled=not owned_auto,
     )
     auto_button.callback = self._toggle_auto_equip
-    clear = discord.ui.Button(label="Clear" if self.phone_mode else "Clear Team", emoji="🗑️", style=discord.ButtonStyle.danger)
+    clear = discord.ui.Button(label="Clear Team", emoji="🗑️", style=discord.ButtonStyle.danger)
     clear.callback = self._clear_team
     refresh = discord.ui.Button(label="Refresh", emoji="🔄", style=discord.ButtonStyle.secondary)
     refresh.callback = self._refresh_panel
@@ -3474,14 +3474,14 @@ class _SectionedCatalogView(discord.ui.LayoutView):
             for status in ("All", "Unlocked", "Missing")
         )
         games = self.logic._available_games()
-        filter_options.append(discord.SelectOption(label="Game · All", value="game:All"))
+        filter_options.append(discord.SelectOption(label="Game: All", value="game:All"))
         filter_options.extend(
             discord.SelectOption(label=f"Game · {game}", value=f"game:{game}")
             for game in games[:10]
         )
         filter_options.extend([
-            discord.SelectOption(label="Sort · A–Z", value="sort:az"),
-            discord.SelectOption(label="Sort · Z–A", value="sort:za"),
+            discord.SelectOption(label="Sort: A–Z", value="sort:az"),
+            discord.SelectOption(label="Sort: Z–A", value="sort:za"),
         ])
         placeholder = f"Filters · {self.logic.type_filter} · {self.logic.status_filter} · {self.logic.game_filter}"
       else:
