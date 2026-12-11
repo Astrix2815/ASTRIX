@@ -3321,20 +3321,27 @@ class _SectionedCatalogView(discord.ui.LayoutView):
     self.add_item(self._make_banner(items, chunk, total_pages))
     self._header(items, total_pages)
 
-    # Stitch-style action directory: explain each action on the left and put
-    # its single, obvious button on the right instead of stacking a button bar.
-    search = discord.ui.Button(label="Search", emoji="🔎", style=discord.ButtonStyle.primary)
-    search.callback = self._search
-    self.add_item(discord.ui.Section(
-        discord.ui.TextDisplay(ui_text(self.language, "**Search entries**\nFind a character, armament or catalogue entry by name.")),
-        accessory=search,
-    ))
-    clear = discord.ui.Button(label="Reset filters", emoji="🔄", style=discord.ButtonStyle.secondary)
-    clear.callback = self._clear
-    self.add_item(discord.ui.Section(
-        discord.ui.TextDisplay(ui_text(self.language, "**Reset browsing**\nClear the active search, game and rarity filters.")),
-        accessory=clear,
-    ))
+    if self.phone_mode:
+      search = discord.ui.Button(label="Search", emoji="🔎", style=discord.ButtonStyle.primary)
+      search.callback = self._search
+      reset = discord.ui.Button(label="Reset", emoji="🔄", style=discord.ButtonStyle.secondary)
+      reset.callback = self._clear
+      self.add_item(discord.ui.ActionRow(search, reset))
+    else:
+      # Stitch-style action directory: explain each action on the left and put
+      # its single, obvious button on the right instead of stacking a button bar.
+      search = discord.ui.Button(label="Search", emoji="🔎", style=discord.ButtonStyle.primary)
+      search.callback = self._search
+      self.add_item(discord.ui.Section(
+          discord.ui.TextDisplay(ui_text(self.language, "**Search entries**\nFind a character, armament or catalogue entry by name.")),
+          accessory=search,
+      ))
+      clear = discord.ui.Button(label="Reset filters", emoji="🔄", style=discord.ButtonStyle.secondary)
+      clear.callback = self._clear
+      self.add_item(discord.ui.Section(
+          discord.ui.TextDisplay(ui_text(self.language, "**Reset browsing**\nClear the active search, game and rarity filters.")),
+          accessory=clear,
+      ))
 
     if self.logic.show_detail and chunk:
       selected = chunk[self.logic.cursor]
@@ -3391,43 +3398,94 @@ class _SectionedCatalogView(discord.ui.LayoutView):
         ))
         self.add_item(discord.ui.Separator(visible=True))
 
-    if self.kind == "unlock":
-      type_options = [
-          discord.SelectOption(label=label, value=key, default=self.logic.type_filter == key, emoji=emoji)
-          for key, label, emoji in self.logic.TYPE_FILTERS
-      ]
-      self._add_select("Collection type...", type_options, self._on_type)
-      status_options = [
-          discord.SelectOption(label="All Entries", value="All", default=self.logic.status_filter == "All"),
-          discord.SelectOption(label="Unlocked", value="Unlocked", default=self.logic.status_filter == "Unlocked"),
-          discord.SelectOption(label="Missing", value="Missing", default=self.logic.status_filter == "Missing"),
-          discord.SelectOption(label="Sort A–Z", value="__SORT_AZ__"),
-          discord.SelectOption(label="Sort Z–A", value="__SORT_ZA__"),
-      ]
-      self._add_select("Status / Sort...", status_options, self._on_status)
-      games = self.logic._available_games()
-      game_options = [discord.SelectOption(label="All Games", value="All", default=self.logic.game_filter == "All")]
-      game_options.extend(discord.SelectOption(label=g[:100], value=g[:100], default=self.logic.game_filter.upper() == g.upper()) for g in games[:24])
-      self._add_select("Filter by Game...", game_options, self._on_game)
+    if self.phone_mode:
+      filter_options = []
+      if self.kind == "unlock":
+        filter_options.extend(
+            discord.SelectOption(label=f"Type · {label}", value=f"type:{key}", emoji=emoji)
+            for key, label, emoji in self.logic.TYPE_FILTERS
+        )
+        filter_options.extend(
+            discord.SelectOption(label=f"Status · {status}", value=f"status:{status}")
+            for status in ("All", "Unlocked", "Missing")
+        )
+        games = self.logic._available_games()
+        filter_options.append(discord.SelectOption(label="Game · All", value="game:All"))
+        filter_options.extend(
+            discord.SelectOption(label=f"Game · {game}", value=f"game:{game}")
+            for game in games[:10]
+        )
+        filter_options.extend([
+            discord.SelectOption(label="Sort · A–Z", value="sort:az"),
+            discord.SelectOption(label="Sort · Z–A", value="sort:za"),
+        ])
+        placeholder = f"Filters · {self.logic.type_filter} · {self.logic.status_filter} · {self.logic.game_filter}"
+      else:
+        filter_options.extend(
+            discord.SelectOption(label=f"Category · {label}", value=f"category:{key}", emoji=emoji)
+            for key, label, emoji in self.logic.CATEGORY_TABS
+        )
+        games = self.logic._available_games(self.logic._category_items())
+        filter_options.append(discord.SelectOption(label="Game · All", value="game:All"))
+        filter_options.extend(
+            discord.SelectOption(label=f"Game · {game}", value=f"game:{game}")
+            for game in games[:10]
+        )
+        filter_options.extend(
+            discord.SelectOption(label=f"Rarity · {tier}", value=f"tier:{tier}")
+            for tier in self.logic.TIER_FILTERS
+        )
+        filter_options.extend([
+            discord.SelectOption(label="Sort · A–Z", value="sort:az"),
+            discord.SelectOption(label="Sort · Z–A", value="sort:za"),
+        ])
+        placeholder = f"Filters · {self.logic.cat_key.replace('_', ' ').title()} · {self.logic.game_filter} · {self.logic.tier_filter}"
+      filter_select = discord.ui.Select(
+          placeholder=placeholder[:150],
+          options=filter_options[:25],
+          min_values=1,
+          max_values=1,
+      )
+      filter_select.callback = self._on_phone_filter
+      self.add_item(discord.ui.ActionRow(filter_select))
     else:
-      category_options = [
-          discord.SelectOption(label=label, value=key, emoji=emoji, default=self.logic.cat_key == key)
-          for key, label, emoji in self.logic.CATEGORY_TABS
-      ]
-      self._add_select("Index category...", category_options, self._on_category)
-      games = self.logic._available_games(self.logic._category_items())
-      game_options = [discord.SelectOption(label="All Games", value="All", default=self.logic.game_filter == "All")]
-      game_options.extend(discord.SelectOption(label=g[:100], value=g[:100], default=self.logic.game_filter.upper() == g.upper()) for g in games[:24])
-      self._add_select("Filter by Game...", game_options, self._on_game)
-      tier_options = [
-          discord.SelectOption(label=f"Rarity: {tier}", value=tier, default=self.logic.tier_filter == tier)
-          for tier in self.logic.TIER_FILTERS
-      ]
-      tier_options.extend([
-          discord.SelectOption(label="Sort A–Z", value="__SORT_AZ__"),
-          discord.SelectOption(label="Sort Z–A", value="__SORT_ZA__"),
-      ])
-      self._add_select("Rarity / Sort...", tier_options, self._on_tier)
+      if self.kind == "unlock":
+        type_options = [
+            discord.SelectOption(label=label, value=key, default=self.logic.type_filter == key, emoji=emoji)
+            for key, label, emoji in self.logic.TYPE_FILTERS
+        ]
+        self._add_select("Collection type...", type_options, self._on_type)
+        status_options = [
+            discord.SelectOption(label="All Entries", value="All", default=self.logic.status_filter == "All"),
+            discord.SelectOption(label="Unlocked", value="Unlocked", default=self.logic.status_filter == "Unlocked"),
+            discord.SelectOption(label="Missing", value="Missing", default=self.logic.status_filter == "Missing"),
+            discord.SelectOption(label="Sort A–Z", value="__SORT_AZ__"),
+            discord.SelectOption(label="Sort Z–A", value="__SORT_ZA__"),
+        ]
+        self._add_select("Status / Sort...", status_options, self._on_status)
+        games = self.logic._available_games()
+        game_options = [discord.SelectOption(label="All Games", value="All", default=self.logic.game_filter == "All")]
+        game_options.extend(discord.SelectOption(label=g[:100], value=g[:100], default=self.logic.game_filter.upper() == g.upper()) for g in games[:24])
+        self._add_select("Filter by Game...", game_options, self._on_game)
+      else:
+        category_options = [
+            discord.SelectOption(label=label, value=key, emoji=emoji, default=self.logic.cat_key == key)
+            for key, label, emoji in self.logic.CATEGORY_TABS
+        ]
+        self._add_select("Index category...", category_options, self._on_category)
+        games = self.logic._available_games(self.logic._category_items())
+        game_options = [discord.SelectOption(label="All Games", value="All", default=self.logic.game_filter == "All")]
+        game_options.extend(discord.SelectOption(label=g[:100], value=g[:100], default=self.logic.game_filter.upper() == g.upper()) for g in games[:24])
+        self._add_select("Filter by Game...", game_options, self._on_game)
+        tier_options = [
+            discord.SelectOption(label=f"Rarity: {tier}", value=tier, default=self.logic.tier_filter == tier)
+            for tier in self.logic.TIER_FILTERS
+        ]
+        tier_options.extend([
+            discord.SelectOption(label="Sort A–Z", value="__SORT_AZ__"),
+            discord.SelectOption(label="Sort Z–A", value="__SORT_ZA__"),
+        ])
+        self._add_select("Rarity / Sort...", tier_options, self._on_tier)
 
     # Keep pagination as a single compact arrow bar beside the filter controls.
     # Discord requires selects and buttons to occupy separate ActionRows, so the
@@ -3510,6 +3568,32 @@ class _SectionedCatalogView(discord.ui.LayoutView):
       self.logic.sort_order = "za"
     else:
       self.logic.tier_filter = value
+    self.logic.page = self.logic.cursor = 0
+    self.logic.show_detail = False
+    self._clear_logic_cache()
+    await self._update(interaction)
+
+  async def _on_phone_filter(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    value = (interaction.data or {}).get("values", [""])[0]
+    kind, _, selected = value.partition(":")
+    if kind == "type" and self.kind == "unlock":
+      self.logic.type_filter = selected
+    elif kind == "status" and self.kind == "unlock":
+      self.logic.status_filter = selected
+    elif kind == "category" and self.kind == "index":
+      self.logic.cat_key = selected
+      self.logic.game_filter = "All"
+      self.logic.tier_filter = "All"
+    elif kind == "game":
+      self.logic.game_filter = selected
+    elif kind == "tier" and self.kind == "index":
+      self.logic.tier_filter = selected
+    elif kind == "sort":
+      self.logic.sort_order = selected
+    else:
+      return
     self.logic.page = self.logic.cursor = 0
     self.logic.show_detail = False
     self._clear_logic_cache()
