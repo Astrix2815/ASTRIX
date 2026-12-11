@@ -919,12 +919,15 @@ class MuseumGame(commands.Cog):
       language = "en"
 
     view = kwargs.get("view")
-    if isinstance(view, PhoneTextPager):
-      # Render only after resolving the invoking player's locale. This keeps
-      # every page and follow-up interaction in the same language.
+    if isinstance(view, (PhoneTextPager, PhoneOverviewView)):
+      # Phone Mode surfaces stay as Discord embeds with native controls.
+      # Resolve locale before building the visual payload so every edit uses
+      # the same language as the invoking curator.
       view.language = language
-      view._sync_buttons()
-      content = view.build_content()
+      if hasattr(view, "_sync_buttons"):
+        view._sync_buttons()
+      content = None
+      kwargs["embed"] = view.build_embed()
     elif isinstance(content, str):
       content = ui_text(language, content)
     embed = kwargs.get("embed")
@@ -2979,7 +2982,7 @@ class MuseumGame(commands.Cog):
           self, ctx.author.id, ctx.author.display_name, player,
           len(self.artifact_pool),
       )
-      message = await self._send_localized(ctx, content=overview.build_content(), view=overview)
+      message = await self._send_localized(ctx, embed=overview.build_embed(), view=overview)
       overview.message = message
       return message
 
@@ -2997,7 +3000,7 @@ class MuseumGame(commands.Cog):
           self, ctx.author.id, ctx.author.display_name, player,
           len(self.artifact_pool),
       )
-      message = await self._send_localized(ctx, content=overview.build_content(), view=overview)
+      message = await self._send_localized(ctx, embed=overview.build_embed(), view=overview)
       overview.message = message
       return message
     view = MuseumHubView(self, ctx.author.id, ctx.author.display_name)
