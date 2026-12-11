@@ -386,36 +386,6 @@ class ExtraMuseumCommands(commands.Cog):
     embed.set_footer(text="ASTRIX • Explore the Multiverse Archive")
     await self._send(ctx, cog, embed=embed)
 
-  @commands.hybrid_command(
-      name="stats",
-      aliases=["st"],
-      description="View quick summary of your Museum, geodes & shop buffs",
-  )
-  async def stats_cmd(self, ctx: commands.Context):
-    cog = self._get_museum()
-    if not cog:
-      return await self._send(ctx, cog, "❌ Museum module is not loaded yet.")
-    data = cog._load_saves()
-    player = cog._get_player(str(ctx.author.id), data)
-    stones = player.get("stones", {})
-    owned = player.get("owned_items", [])
-    team = [
-        format_character_display_name(x)
-        for x in (player.get("team") or [])
-        if x
-    ]
-    title = player.get("equipped_title") or "None"
-    await self._send(ctx, cog, 
-        f"📌 **{ctx.author.display_name} Quick Stats** *(Tip: use `a p` for full"
-        f" profile)*\n"
-        f"• Title: `{title}` • Museum: **Lv.{player.get('museum_lv', 1)}** |"
-        f" Dig: **Lv.{player.get('dig_lv', 1)}**\n"
-        f"• Completed: **{len(player.get('completed', []))}** | Team:"
-        f" **{len(team)}/4** | Stones: 🪨{stones.get('rough', 0)} /"
-        f" 💎{stones.get('astral', 0)} / 🌟{stones.get('primordial', 0)}\n"
-        f"• Shop Buffs/Passes Owned: **{len(owned)}**"
-    )
-
   @commands.hybrid_group(
       name="team",
       aliases=["party", "squad"],
