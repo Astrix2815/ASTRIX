@@ -2764,49 +2764,49 @@ class GeodeSectionView(discord.ui.LayoutView):
     ))
     self.add_item(discord.ui.Separator())
     event = self.cog._get_active_event(data) if hasattr(self.cog, "_get_active_event") else None
-    for key, cfg in GEODE_STONES.items():
-      owned = int(self.player.get("stones", {}).get(key, 0) or 0)
-      event_locked = bool(cfg.get("event_only") and not event)
-      can_buy = not event_locked and coins >= int(cfg["cost"])
+    if self.phone_mode:
+      selected_cfg = GEODE_STONES[self.selected_stone]
+      selected_owned = int(self.player.get("stones", {}).get(self.selected_stone, 0) or 0)
+      event_locked = bool(selected_cfg.get("event_only") and not event)
+      can_buy = not event_locked and coins >= int(selected_cfg["cost"])
       status = "Event exclusive — currently unavailable" if event_locked else "Available"
-      if cfg.get("event_only") and event:
+      if selected_cfg.get("event_only") and event:
         status = "Geode Event active"
-      description = (
-          f"**{cfg['emoji']} {cfg['name']}** · Owned: **×{owned}**\n"
-          + (
-              f"Minimum rarity: **{cfg['min_tier']}+** · Price: **{cfg['cost']:,} Coins** · {status}"
-              if self.phone_mode else
-              f"{cfg['desc']}\n"
-              f"Minimum rarity: **{cfg['min_tier']}+** · "
-              f"Direct unlock: **{cfg['full_item_chance']:.0%}** · "
-              f"Bonus fragments: **+{cfg['bonus_fragments']}**\n"
-              f"Price: **{cfg['cost']:,} Coins** · {status}"
-          )
-      )
-      buy = discord.ui.Button(
-          label="Buy",
-          emoji="🛒",
-          style=discord.ButtonStyle.success,
-          disabled=not can_buy,
-      )
-      buy.callback = lambda interaction, stone=key: self._buy(interaction, stone)
-      self.add_item(discord.ui.Section(
-          discord.ui.TextDisplay(description),
-          accessory=buy,
+      self.add_item(discord.ui.TextDisplay(
+          f"## {selected_cfg['emoji']} {selected_cfg['name']}  ·  ×{selected_owned}\n"
+          f"Minimum rarity: **{selected_cfg['min_tier']}+** · **{selected_cfg['cost']:,} Coins**\n"
+          f"Direct unlock: **{selected_cfg['full_item_chance']:.0%}** · Bonus fragments: **+{selected_cfg['bonus_fragments']}**\n"
+          f"{status}\n\n"
+          "Select another stone below to inspect it. Buy and Crack actions stay together here."
       ))
-      self.add_item(discord.ui.Separator(visible=True))
-
-    selected_cfg = GEODE_STONES[self.selected_stone]
-    selected_owned = int(self.player.get("stones", {}).get(self.selected_stone, 0) or 0)
-    selected_details = (
-        f"**Crack stones**\nSelected: **{selected_cfg['name']}** · Owned: **×{selected_owned}**"
-        + (
-            f"\n{selected_cfg['desc']} · Direct unlock: **{selected_cfg['full_item_chance']:.0%}** · "
-            f"Bonus fragments: **+{selected_cfg['bonus_fragments']}**"
-            if self.phone_mode else ""
+      buy = discord.ui.Button(label=f"Buy · {selected_cfg['cost']:,}", emoji="🛒",
+          style=discord.ButtonStyle.success, disabled=not can_buy)
+      buy.callback = lambda interaction, stone=self.selected_stone: self._buy(interaction, stone)
+      self.add_item(discord.ui.ActionRow(buy))
+    else:
+      for key, cfg in GEODE_STONES.items():
+        owned = int(self.player.get("stones", {}).get(key, 0) or 0)
+        event_locked = bool(cfg.get("event_only") and not event)
+        can_buy = not event_locked and coins >= int(cfg["cost"])
+        status = "Event exclusive — currently unavailable" if event_locked else "Available"
+        if cfg.get("event_only") and event:
+          status = "Geode Event active"
+        description = (
+            f"**{cfg['emoji']} {cfg['name']}** · Owned: **×{owned}**\n"
+            f"{cfg['desc']}\n"
+            f"Minimum rarity: **{cfg['min_tier']}+** · Direct unlock: **{cfg['full_item_chance']:.0%}** · Bonus fragments: **+{cfg['bonus_fragments']}**\n"
+            f"Price: **{cfg['cost']:,} Coins** · {status}"
         )
-    )
-    self.add_item(discord.ui.TextDisplay(selected_details))
+        buy = discord.ui.Button(label="Buy", emoji="🛒", style=discord.ButtonStyle.success, disabled=not can_buy)
+        buy.callback = lambda interaction, stone=key: self._buy(interaction, stone)
+        self.add_item(discord.ui.Section(discord.ui.TextDisplay(description), accessory=buy))
+        self.add_item(discord.ui.Separator(visible=True))
+      selected_cfg = GEODE_STONES[self.selected_stone]
+      selected_owned = int(self.player.get("stones", {}).get(self.selected_stone, 0) or 0)
+      selected_details = (
+          f"**Crack stones**\nSelected: **{selected_cfg['name']}** · Owned: **×{selected_owned}**"
+      )
+      self.add_item(discord.ui.TextDisplay(selected_details))
     stone_options = [
         discord.SelectOption(
             label=f"{cfg['name']} · ×{int(self.player.get('stones', {}).get(key, 0) or 0)}",
@@ -3319,9 +3319,19 @@ class _SectionedCatalogView(discord.ui.LayoutView):
           f"ENTRIES  {len(items):,}",
           f"STATUS  {self.logic.status_filter}",
       ]
+      if self.phone_mode:
+        # Keep the V2 interaction list at two entries, but show six artworks
+        # in the visual gallery. Three compact list pages share one 6-item image.
+        banner_page = page // 3
+        banner_total_pages = max(1, (len(items) + 5) // 6)
+        banner_chunk = items[banner_page * 6:banner_page * 6 + 6]
+      else:
+        banner_page = page
+        banner_total_pages = total_pages
+        banner_chunk = chunk
       image = _stitch_renderers.render_unlock_grid(
-          chunk, getattr(self.logic.target_user, "display_name", "CURATOR"),
-          metrics, page, total_pages, self._local_art, _locale=self.language,
+          banner_chunk, getattr(self.logic.target_user, "display_name", "CURATOR"),
+          metrics, banner_page, banner_total_pages, self._local_art, _locale=self.language,
       )
       filename = "astrix_unlock_archive.png"
     else:
