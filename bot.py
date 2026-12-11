@@ -1387,7 +1387,7 @@ class HelpMenuView(discord.ui.View):
         "museum_start": ("01 / Start & Daily", [
             "`a start` (`a begin`) — Create your Curator profile", "`a daily` (`a dy`) — Claim daily rewards",
             "`a q` (`a quest`) — View daily quests", "`a q claim` — Claim quest rewards",
-            "`a profile` (`a p`) — View your profile and progress", "`a stats` (`a st`) — View account statistics",
+            "`a profile` (`a p`) — View your profile and progress",
         ]),
         "museum_collection": ("02 / Collection", [
             "`a index [name]` (`a dex`) — Browse the collection database", "`a unlock` (`a u`) — Open your collection",
@@ -1419,7 +1419,6 @@ class HelpMenuView(discord.ui.View):
         "museum_events": ("06 / Events & Community", [
             "`a event` (`a ev`) — View events", "`a top` (`a lb`) — View the leaderboard",
             "`a cooldown` (`a cooldowns` / `a cd` / `a events`) — View your event, expedition and reward timers", "`a vote` (`a vt`) — Open the voting page",
-            "`a alias list` (`a al list`) — View command shortcuts", "`a alias set/del` — Manage shortcuts (Manage Server)",
         ]),
         "museum_controls": ("07 / Interactive & Accessibility", [
             "`a menu` — Open the Interactive Hub", "`a accessibility` (`a a11y`) — View accessibility settings",
