@@ -2243,7 +2243,7 @@ class MuseumGame(commands.Cog):
               "Every entry includes its game, section, rarity and restoration status."
           ),
           entries=text_lines,
-          per_page=8,
+          per_page=5,
           empty_message="No catalogue entries are available.",
       )
       message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
@@ -2352,7 +2352,7 @@ class MuseumGame(commands.Cog):
               + (("\n" + "\n".join(newly_claimed)) if newly_claimed else "")
           ),
           entries=phone_lines,
-          per_page=8,
+          per_page=5,
           empty_message="No daily quests are configured.",
       )
       message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
@@ -3411,7 +3411,7 @@ class MuseumGame(commands.Cog):
                 f"Restored entries: {len(player.get('completed', []))}."
             ),
             entries=displayed_lines,
-            per_page=8,
+            per_page=5,
             empty_message="No restored entries are currently displayed in your Museum.",
         )
         message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
@@ -3476,7 +3476,7 @@ class MuseumGame(commands.Cog):
               + " Results are sorted A–Z. Rarity and category are stated in words."
           ),
           entries=rows,
-          per_page=8,
+          per_page=5,
           empty_message="No matching entries. Try a shorter name, game or category.",
       )
       message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
@@ -3525,7 +3525,7 @@ class MuseumGame(commands.Cog):
               "Each listed entry still needs fragments to complete restoration."
           ),
           entries=fragment_lines,
-          per_page=8,
+          per_page=5,
           empty_message="No entries are currently in progress.",
       )
       message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
@@ -3581,7 +3581,7 @@ class MuseumGame(commands.Cog):
               "Pass states are written as ON, OFF or Owned."
           ),
           entries=category_lines,
-          per_page=8,
+          per_page=5,
           empty_message="Your inventory is empty. Geodes and restored entries will appear here when owned.",
       )
       message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
@@ -3651,7 +3651,7 @@ class MuseumGame(commands.Cog):
               + "\nThe results below are written as text; artwork is not required."
           ),
           entries=text_entries,
-          per_page=8,
+          per_page=5,
           empty_message="The pull completed, but no individual entries were returned.",
       )
       message = await self._send_localized(ctx, content=text_view.build_content(), view=text_view)
