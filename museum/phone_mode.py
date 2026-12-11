@@ -269,6 +269,7 @@ class PhoneTextPager(discord.ui.View):
     async def next_page(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.page = min(self.total_pages - 1, self.page + 1)
         self._sync_buttons()
+        await interaction.response.defer()
         await interaction.edit_original_response(content=None, embed=self.build_embed(), view=self)
 
     @discord.ui.button(label="Search", style=discord.ButtonStyle.secondary, row=1)
@@ -291,7 +292,8 @@ class PhoneTextPager(discord.ui.View):
     async def toggle_details(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.show_details = not self.show_details
         self._sync_buttons()
-        await interaction.response.edit_message(content=None, embed=self.build_embed(), view=self)
+        await interaction.response.defer()
+        await interaction.edit_original_response(content=None, embed=self.build_embed(), view=self)
 
 
 def build_phone_overview_embed(
@@ -456,7 +458,8 @@ class PhoneOverviewView(discord.ui.View):
     async def toggle_details(self, interaction: discord.Interaction, button: discord.ui.Button):
         self.compact = not self.compact
         self._sync_buttons()
-        await interaction.response.edit_message(content=None, embed=self.build_embed(), view=self)
+        await interaction.response.defer()
+        await interaction.edit_original_response(content=None, embed=self.build_embed(), view=self)
 
     @discord.ui.button(label="Open Visual Hub", style=discord.ButtonStyle.success, row=1)
     async def open_visual_hub(self, interaction: discord.Interaction, button: discord.ui.Button):
@@ -484,4 +487,4 @@ class PhoneOverviewView(discord.ui.View):
             await self.cog._save_data(data)
             self.player = player
         self._sync_buttons()
-        await interaction.response.edit_message(content=None, embed=self.build_embed(), view=self)
+        await interaction.edit_original_response(content=None, embed=self.build_embed(), view=self)
