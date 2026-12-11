@@ -154,8 +154,27 @@ class BuildGuideView(discord.ui.View):
         # Acknowledge the component before rendering; image composition can
         # exceed Discord's 3-second initial interaction deadline.
         await interaction.response.defer()
-        embed, file = await asyncio.to_thread(self.build_payload)
-        await interaction.message.edit(embed=embed, attachments=[file], view=self)
+        try:
+            embed, file = await asyncio.to_thread(self.build_payload)
+            await interaction.message.edit(embed=embed, attachments=[file], view=self)
+        except Exception as exc:
+            import logging
+            logging.getLogger(__name__).exception(
+                "Build guide refresh failed for user %s", self.owner_id
+            )
+            try:
+                await interaction.followup.send(
+                    build_text(
+                        self.language,
+                        "The Build page could not be refreshed. Please try again.",
+                    ),
+                    ephemeral=True,
+                )
+            except discord.HTTPException:
+                logging.getLogger(__name__).warning(
+                    "Could not deliver Build refresh error to user %s: %s",
+                    self.owner_id, type(exc).__name__,
+                )
 
     def _rebuild(self):
         self.clear_items()
@@ -207,9 +226,16 @@ class BuildGuideView(discord.ui.View):
         localize_view(self, self.language)
 
     async def on_timeout(self):
+        """Disable expired controls and update the attached message."""
         for item in self.children:
-            if isinstance(item, discord.ui.Button):
+            if hasattr(item, "disabled"):
                 item.disabled = True
+        message = getattr(self, "message", None)
+        if message is not None:
+            try:
+                await message.edit(view=self)
+            except (discord.HTTPException, AttributeError):
+                pass
 
 
 class _BuildSearchModal(discord.ui.Modal, title="Search Characters"):
