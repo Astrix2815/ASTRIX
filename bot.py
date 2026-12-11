@@ -1410,8 +1410,9 @@ class HelpMenuView(discord.ui.View):
         "museum_economy": ("04 / Museum & Economy", [
             "`a museum` (`a m`) — Manage your Museum", "`a shop` (`a store`) — Buy and toggle Passes",
             "`a bal` (`a balance`) — View your balance", "`a pull [1/10/50] [coins/shards]` (`a summon`) — Summon items",
-            "`a geode` (`a stones`) — View Geodes", "`a geode <rough|astral|primordial>` — Buy a Geode",
-            "`a crack <type> [1/5]` (`a open`) — Open Geodes",
+            "`a geode` (`a stones`) — Open the Geode panel to view stock and buy any of the three stone types",
+            "`a crack` — Open the interactive stone and quantity selector",
+            "`a crack <rough|astral|primordial> [1/5]` (`a open`) — Crack directly by prefix",
         ]),
         "museum_team": ("05 / Team & Armaments", [
             "`a team` (`a squad` / `a party`) — View your team", "`a team set <slot> <character>` (`a team add`) — Set a character",
