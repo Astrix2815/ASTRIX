@@ -6268,6 +6268,7 @@ class CuratorProfileView(discord.ui.View):
     self.avatar_bytes = avatar_bytes
     self.entries = list(entries or [])
     self.player = dict(player or {})
+    self.phone_mode = bool(self.player.get("phone_mode"))
     self.selected_details: list[str] = []
     self.active_section = "overview"
     self.message = None
@@ -6483,9 +6484,16 @@ class CuratorProfileView(discord.ui.View):
     embed = discord.Embed(
         title=f"{emoji} {self.target_user.display_name}  /  {label}",
         description=(
-            f"**{self.player.get('equipped_title') or ui_text(self.player.get('language'), 'Unassigned')}**  •  "
-            f"{ui_text(self.player.get('language'), 'Curator Level')} **{int(self.player.get('museum_lv', 1) or 1)}**\n"
-            f"{ui_text(self.player.get('language'), 'Pick a section from the first menu. Use the second menu to add more detail sections.')}"
+            (
+                f"**{self.player.get('equipped_title') or ui_text(self.player.get('language'), 'Unassigned')}** · "
+                f"Lv. **{int(self.player.get('museum_lv', 1) or 1)}**"
+            )
+            if self.phone_mode else
+            (
+                f"**{self.player.get('equipped_title') or ui_text(self.player.get('language'), 'Unassigned')}**  •  "
+                f"{ui_text(self.player.get('language'), 'Curator Level')} **{int(self.player.get('museum_lv', 1) or 1)}**\n"
+                f"{ui_text(self.player.get('language'), 'Pick a section from the first menu. Use the second menu to add more detail sections.')}"
+            )
         ),
         color=discord.Color.from_rgb(*_ui.PRIMARY),
     )
@@ -6544,7 +6552,7 @@ class CuratorProfileView(discord.ui.View):
         for emoji, label, desc in [self._section_meta(key)]
     ]
     nav = discord.ui.Select(
-        placeholder="Choose a profile section...",
+        placeholder=("Profile section..." if self.phone_mode else "Choose a profile section..."),
         min_values=1, max_values=1, options=nav_options[:25], row=0,
     )
 
@@ -6569,7 +6577,7 @@ class CuratorProfileView(discord.ui.View):
         for key, label, emoji, description in self.DETAIL_OPTIONS
     ]
     select = discord.ui.Select(
-        placeholder="Enable detail pages (multi-select)...",
+        placeholder=("Extra details (optional)..." if self.phone_mode else "Enable detail pages (multi-select)..."),
         min_values=0, max_values=len(options), options=options, row=1,
     )
 
