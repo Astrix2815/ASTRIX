@@ -55,7 +55,10 @@ from museum.views import (
     MuseumHubView,
     CuratorProfileView,
     TeamView,
+    SectionedUnlockView,
+    SectionedIndexView,
     GeodeView,
+    GeodeSectionView,
     _fetch_remote_bytes,
     _read_profile_avatar,
     safe_add_fields,
@@ -2253,9 +2256,9 @@ class MuseumGame(commands.Cog):
         unlocked_arms=unlocked_arms,
         fragments=player.get("fragments") or {},
     )
-    emb, fls = await asyncio.to_thread(view.build_payload)
-    message = await self._send_localized(ctx, embeds=emb, files=fls, view=view)
-    view.message = message
+    section_view = SectionedUnlockView(view)
+    message = await self._send_localized(ctx, view=section_view)
+    section_view.message = message
     return message
 
   @commands.hybrid_command(
@@ -3479,9 +3482,9 @@ class MuseumGame(commands.Cog):
     view = MuseumIndexView(self, ctx.author.id)
     if query:
       view.apply_search(query)
-    embeds, files = await asyncio.to_thread(view.build_payload)
-    message = await self._send_localized(ctx, embeds=embeds, files=files, view=view)
-    view.message = message
+    section_view = SectionedIndexView(view)
+    message = await self._send_localized(ctx, view=section_view)
+    section_view.message = message
 
   @commands.hybrid_command(
       name="progress",
@@ -3689,10 +3692,8 @@ class MuseumGame(commands.Cog):
     async with self._user_lock(ctx.author.id):
       data = self._load_saves()
       player = self._get_player(str(ctx.author.id), data)
-    view = GeodeView(self, ctx.author.id, player)
-    message = await self._send_localized(
-        ctx, embed=view.build_embed(), view=view
-    )
+    view = GeodeSectionView(self, ctx.author.id, player)
+    message = await self._send_localized(ctx, view=view)
     view.message = message
     return message
 
@@ -3709,10 +3710,8 @@ class MuseumGame(commands.Cog):
       async with self._user_lock(ctx.author.id):
         data = self._load_saves()
         player = self._get_player(str(ctx.author.id), data)
-      view = GeodeView(self, ctx.author.id, player)
-      message = await self._send_localized(
-          ctx, embed=view.build_embed(), view=view
-      )
+      view = GeodeSectionView(self, ctx.author.id, player)
+      message = await self._send_localized(ctx, view=view)
       view.message = message
       return message
     if count not in (1, 5):

@@ -93,53 +93,39 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
                                 f"{filename} still registers removed lookup command",
                             )
 
-    def test_help_center_has_three_clear_sections_and_merged_museum_guide(self):
+    def test_help_center_uses_right_aligned_museum_sections(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
-        self.assertIn("Multiverse Museum | How to Play", source)
-        self.assertIn("museum_pages", source)
+        self.assertIn("class HelpMenuView(discord.ui.LayoutView)", source)
+        self.assertIn("MUSEUM_CATEGORIES", source)
+        self.assertIn("MUSEUM_COMMANDS", source)
         for category in (
-            "astrix_help_museum_start",
-            "astrix_help_museum_collection",
-            "astrix_help_museum_expedition",
-            "astrix_help_museum_economy",
-            "astrix_help_museum_team",
-            "astrix_help_museum_events",
-            "astrix_help_museum_controls",
+            "museum_start", "museum_collection", "museum_expedition",
+            "museum_economy", "museum_team", "museum_events", "museum_controls",
         ):
             self.assertIn(category, source)
-        self.assertIn("Character Build Guide", source)
-        self.assertIn("`a build", (ROOT / "museum" / "cog.py").read_text(encoding="utf-8"))
-        resonance = (ROOT / "museum" / "resonance.py").read_text(encoding="utf-8")
-        self.assertNotIn("build_database_embed", resonance)
-        for command in ("hsr", "gi", "wuwa", "zzz", "ae"):
-            self.assertIn(f'name="{command}"', source)
-        self.assertIn("Build Image Archive", source)
+        self.assertIn("Character Build Directory", source)
+        self.assertIn("Build & Weapon Archive", source)
         self.assertIn("Suggestions & Feedback", source)
-        self.assertIn('item.disabled = self.mode == "build"', source)
-        self.assertIn('item.disabled = self.mode == "museum"', source)
-        self.assertIn("from discord import app_commands", source)
         help_view = source.split("class HelpMenuView", 1)[1].split(
             '@bot.hybrid_command(name="help"', 1
         )[0]
+        self.assertIn("discord.ui.Section(", help_view)
+        self.assertIn("accessory=button", help_view)
+        self.assertIn("MuseumHubView", help_view)
         self.assertNotIn("Owner Panel", help_view)
 
-    def test_help_opens_the_existing_interactive_museum_hub_without_replacing_commands(self):
+    def test_help_actions_open_the_existing_museum_hub_and_commands(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
         help_view = source.split("class HelpMenuView", 1)[1].split(
             '@bot.hybrid_command(name="help"', 1
         )[0]
-        self.assertIn('custom_id="astrix_help_hub"', help_view)
         self.assertIn("from museum.views import MuseumHubView", help_view)
         self.assertIn("MuseumHubView(cog, self.uid, interaction.user.display_name)", help_view)
-        self.assertIn('`a menu`', help_view)
-        self.assertIn("`a synergy <character>`", help_view)
-        self.assertIn("`a team set <slot> <character>`", help_view)
-        self.assertIn("`a index`", help_view)
-        self.assertIn("`a unlock`", help_view)
-        self.assertIn("`a profile`", help_view)
+        for command in ("index", "unlock", "team", "crack", "menu"):
+            self.assertIn(f'"{command}"', help_view)
+        self.assertIn("async def _run_command", help_view)
+        self.assertIn("discord.ui.Section(", help_view)
         self.assertNotIn("Owner Panel", help_view)
-        self.assertIn("interaction.response.send_message(", help_view)
-
 
     def test_long_prefix_commands_have_short_aliases_and_help_documents_them(self):
         cog = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")

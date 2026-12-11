@@ -65,14 +65,17 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
         self.assertIn("@commands.hybrid_command(", main)
         self.assertIn("@commands.hybrid_command(", extra)
 
-    def test_museum_guide_categories_are_rebuilt_above_secondary_controls(self):
+    def test_museum_guide_uses_section_accessory_actions(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
         help_view = source.split("class HelpMenuView", 1)[1].split(
             '@bot.hybrid_command(name="help"', 1
         )[0]
-        self.assertIn("item.row = 0 if category_index < 5 else 1", help_view)
-        self.assertIn('custom_id in {"astrix_help_build", "astrix_help_museum", "astrix_help_suggestions", "astrix_help_home"}', help_view)
-        self.assertIn("self.clear_items()", help_view)
+        self.assertIn("discord.ui.LayoutView", source)
+        self.assertIn("discord.ui.Section(", help_view)
+        self.assertIn("accessory=button", help_view)
+        self.assertIn("MUSEUM_CATEGORIES", help_view)
+        self.assertIn("museum_collection", help_view)
+        self.assertIn("museum_team", help_view)
 
     def test_geode_view_exposes_all_stone_types_and_buy_crack_actions(self):
         config = (ROOT / "museum" / "config.py").read_text(encoding="utf-8")
@@ -90,7 +93,7 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
         self.assertIn("Context.from_interaction", geode_view)
         self.assertIn("last_crack_at", geode_view)
         self.assertIn("effective_count = min(self.crack_count, owned)", geode_view)
-        self.assertIn("GeodeView(self, ctx.author.id, player)", cog)
+        self.assertIn("GeodeSectionView(self, ctx.author.id, player)", cog)
 
     def test_unlock_places_entry_selection_before_pagination(self):
         source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")

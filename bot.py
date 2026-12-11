@@ -13,6 +13,7 @@ from datetime import datetime, timedelta, timezone
 from aiohttp import web
 import discord
 from discord import app_commands
+from museum.i18n import localize_view, normalize_language
 from discord.ext import commands, tasks
 
 _raw_owner = (os.getenv("OWNER_ID") or os.getenv("BOT_OWNER_ID") or "0").strip()
@@ -1265,405 +1266,245 @@ async def _before_feedback_digest():
   await bot.wait_until_ready()
 
 
-class HelpMenuView(discord.ui.View):
+class HelpMenuView(discord.ui.LayoutView):
+  """Section-first Help Center: each description has its action on the right."""
+
+  MUSEUM_CATEGORIES = (
+      ("museum_start", "01 / Start & Daily", "🌱", "Create your profile, claim daily rewards and track quests."),
+      ("museum_collection", "02 / Collection", "📚", "Browse the Index, restored entries, inventory and achievements."),
+      ("museum_expedition", "03 / Expeditions", "⛏️", "Start expeditions, claim rewards and follow expedition quests."),
+      ("museum_economy", "04 / Museum & Economy", "💎", "Manage the Museum, shop, currency, Geode Stones and summons."),
+      ("museum_team", "05 / Team & Armaments", "⚔️", "Build your four-character lineup and manage compatible Armaments."),
+      ("museum_events", "06 / Events & Community", "🎉", "View events, timers, rankings and community voting."),
+      ("museum_controls", "07 / Interactive & Accessibility", "🎛️", "Open the Hub, choose language and configure accessible screens."),
+  )
+
+  MUSEUM_COMMANDS = {
+      "museum_start": (
+          ("a start", "Create your Curator profile and claim the Starter Gift.", "start", True),
+          ("a daily (a dy)", "Claim daily rewards.", "daily", True),
+          ("a quest", "View daily quests and claim completed rewards.", "quest", True),
+          ("a profile", "Open your Curator dashboard.", "profile", True),
+      ),
+      "museum_collection": (
+          ("a index (a dex)", "Browse and search Characters, Armaments, Curios and Geodes.", "index", True),
+          ("a unlock", "Open your personal restored collection.", "unlock", True),
+          ("a inventory", "Inspect owned items and resources.", "inventory", True),
+          ("a progress (a pro)", "Track restoration and collection progress.", "progress", True),
+          ("a achievements", "View milestones and unlocked titles.", "ach", True),
+          ("a title (a ttl)", "Browse or equip a Curator title.", "title", True),
+      ),
+      "museum_expedition": (
+          ("a dig", "Dispatch your expedition team.", "dig", True),
+          ("a claim", "Collect expedition rewards when ready.", "claim", True),
+          ("a quest", "Track expedition-related objectives.", "quest", True),
+      ),
+      "museum_economy": (
+          ("a museum", "Open your Museum and manage displayed relics.", "museum", True),
+          ("a shop", "Browse Passes, effects and consumable items.", "shop", True),
+          ("a balance", "View your Coins and Astral Shards.", "balance", True),
+          ("a pull", "Open Supply Crates. Add a count and currency to pull.", "pull", True),
+          ("a geode", "View all three Geode Stone types and purchase them.", "geode", True),
+          ("a crack", "Open the interactive Geode selector and crack stones.", "crack", True),
+      ),
+      "museum_team": (
+          ("a team", "Open your four-slot team editor.", "team", True),
+          ("a team set", "Assign a restored character to a slot. Usage: a team set <slot> <character>.", "team", False),
+          ("a team equip (a eqw)", "Equip a restored Armament. Usage: a team equip <character> | <armament>.", "team", False),
+          ("a team unequip (a uqw)", "Remove an Armament. Usage: a team unequip <character>.", "team", False),
+          ("a team clear", "Clear the active lineup. Usage: a team clear.", "team", False),
+          ("a build (a charbuild)", "Open searchable character build dossiers.", "build", True),
+          ("a weapon (a armament)", "Browse Armament recommendations. Supply a character name to compare gear.", "weapon", False),
+          ("a loadout (a lo)", "View your equipped Armaments and loadouts.", "loadout", True),
+          ("a synergy (a syn)", "Browse cross-game collection Bonds.", "synergy", True),
+          ("a recommend", "View character and team recommendations. Supply a character name.", "recommend", False),
+      ),
+      "museum_events": (
+          ("a event", "View active and upcoming events.", "event", True),
+          ("a cooldown (a cd)", "Check event, expedition and reward timers.", "cooldown", True),
+          ("a top", "View the leaderboard.", "top", True),
+          ("a vote (a vt)", "Open the community voting page.", "vote", True),
+      ),
+      "museum_controls": (
+          ("a menu", "Open the Interactive Hub.", "menu", True),
+          ("a accessibility (a a11y)", "Open text-first accessibility settings.", "accessibility", True),
+          ("a language (a lang)", "Choose your preferred ASTRIX language.", "language", True),
+      ),
+  }
+
   def __init__(self, uid: str):
     super().__init__(timeout=600)
-    self.uid = uid
+    self.uid = str(uid)
     self.mode = "home"
-    self._sync_controls()
+    self.message = None
+    self._render()
 
-  def _sync_controls(self):
-    category_ids = {
-        "astrix_help_museum_start",
-        "astrix_help_museum_collection",
-        "astrix_help_museum_expedition",
-        "astrix_help_museum_economy",
-        "astrix_help_museum_team",
-        "astrix_help_museum_events",
-        "astrix_help_museum_controls",
-    }
-    # Keep the original decorated button objects/callbacks, but rebuild their
-    # rows so Museum Guide categories are the first controls users see.
-    if not hasattr(self, "_help_all_items"):
-      self._help_all_items = tuple(self.children)
-    show_categories = self.mode == "museum" or self.mode.startswith("museum_")
-    self.clear_items()
-    category_index = 0
-    for item in self._help_all_items:
-      is_category = (
-          isinstance(item, discord.ui.Button)
-          and item.custom_id in category_ids
-      )
-      if is_category and not show_categories:
-        continue
-      custom_id = getattr(item, "custom_id", "")
-      if show_categories:
-        if is_category:
-          item.row = 0 if category_index < 5 else 1
-          category_index += 1
-        elif custom_id in {"astrix_help_build", "astrix_help_museum", "astrix_help_suggestions", "astrix_help_home"}:
-          item.row = 2
-        else:
-          item.row = 3
-      else:
-        item.row = 0 if custom_id in {
-            "astrix_help_build", "astrix_help_museum", "astrix_help_suggestions"
-        } else 1
-      self.add_item(item)
+  def _locale(self) -> str:
+    try:
+      cog = bot.get_cog("MuseumGame")
+      if cog is not None:
+        data = cog._load_saves()
+        player = cog._get_player(self.uid, data)
+        return normalize_language(player.get("language"))
+    except Exception:
+      pass
+    return "en"
 
-    for item in self.children:
-      if not isinstance(item, discord.ui.Button):
-        continue
-      if item.custom_id == "astrix_help_home":
-        item.disabled = self.mode == "home"
-      elif item.custom_id == "astrix_help_build":
-        item.disabled = self.mode == "build"
-      elif item.custom_id == "astrix_help_museum":
-        item.disabled = self.mode == "museum"
-      elif item.custom_id == "astrix_help_suggestions":
-        item.disabled = self.mode == "suggestions"
-      elif item.custom_id in category_ids:
-        item.disabled = self.mode == item.custom_id.removeprefix("astrix_help_")
+  def _section(self, title: str, description: str, label: str, callback,
+               emoji: str | None = None, style=discord.ButtonStyle.secondary):
+    button = discord.ui.Button(label=label, emoji=emoji, style=style)
+    button.callback = callback
+    self.add_item(discord.ui.Section(
+        discord.ui.TextDisplay(f"**{title}**\n{description}"),
+        accessory=button,
+    ))
+
+  def _header(self, title: str, description: str):
+    self.add_item(discord.ui.TextDisplay(f"# {title}\n{description}"))
+    self.add_item(discord.ui.Separator())
+
+  def _nav(self, label: str, callback):
+    self._section("Navigation", "Return to the previous Help Center section.", label, callback, "↩️")
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
     if str(interaction.user.id) != self.uid:
       await interaction.response.send_message(
-          "Run a help command to open your own Help Center.", ephemeral=True
+          "Run a help command yourself to open your own Help Center.", ephemeral=True
       )
       return False
     return True
 
-  def build_embed(self) -> discord.Embed:
-    if self.mode == "build":
-      # Build Image Archive is intentionally left as the existing image lookup UI.
-      embed = discord.Embed(
-          title="✦ Build & Weapon Archive",
-          description="Explore ASTRIX character build dossiers and compatible Armament recommendations. These research guides are separate from your owned Museum collection and do not change your saved loadout.",
-          color=discord.Color.from_rgb(74, 144, 226),
+  async def _switch(self, interaction: discord.Interaction, mode: str):
+    if not await self._check_owner(interaction):
+      return
+    self.mode = mode
+    self._render()
+    await interaction.response.edit_message(view=self)
+
+  async def _run_command(self, interaction: discord.Interaction, command_name: str):
+    if not await self._check_owner(interaction):
+      return
+    command = bot.get_command(command_name)
+    if command is None:
+      return await interaction.response.send_message(
+          f"Command {command_name} is not currently registered. Use the Help Center for the guide.",
+          ephemeral=True,
       )
-      embed.add_field(
-          name="✦ Character Build Guide",
-          value=(
-              "`a build` — Open the searchable character directory; filter by game, search, and select a character.\n"
-              "`a build <character>` — Open the four-part Build dossier (Overview, Equipment, Synergy, Advanced).\n"
-              "Aliases: `a charbuild`, `a loadoutguide`."
-          ),
-          inline=False,
-      )
-      embed.add_field(
-          name="⚔️ Weapon / Armament Guide",
-          value=(
-              "`a weapon <character>` — Open the Weapon Archive on the Equipment tab to compare the Signature Armament and compatible alternatives.\n"
-              "Aliases: `a armament`, `a lightcone`, `a wengine`.\n"
-              "Example: `a weapon Acheron`."
-          ),
-          inline=False,
-      )
-      embed.add_field(
-          name="🎮 Character build image commands",
-          value=(
-              "`a hsr <name>` — Honkai: Star Rail\n"
-              "`a gi <name>` — Genshin Impact\n"
-              "`a wuwa <name>` — Wuthering Waves\n"
-              "`a zzz <name>` — Zenless Zone Zero\n"
-              "`a ae <name>` — Arknights: Endfield"
-          ),
-          inline=False,
-      )
-      embed.add_field(
-          name="⌕ Browse & search",
-          value="Run a game command without a name to browse its local image roster. Press Search to filter by a full or partial name; spelling suggestions are shown for close matches. Add a character name to open its saved build image.",
-          inline=False,
-      )
-      embed.set_footer(text="ASTRIX • Character Build Image Archive")
-      return embed
+    await interaction.response.defer(thinking=True)
+    ctx = await commands.Context.from_interaction(interaction)
+    await ctx.invoke(command)
+
+  async def _show_usage(self, interaction: discord.Interaction, usage: str):
+    if not await self._check_owner(interaction):
+      return
+    await interaction.response.send_message(
+        f"**Usage**\n{usage}\n\nRun this command in chat after replacing the placeholders.",
+        ephemeral=True,
+    )
+
+  def _render(self):
+    self.clear_items()
+    if self.mode == "home":
+      self._header("✦ ASTRIX | Help Center", "Choose a module. Each row explains what it does; use the button on the right to open it.")
+      self._section("⚔️ Build & Weapon Archive", "Character build dossiers, Armament comparisons and game image archives.", "Open", lambda i: self._switch(i, "build"), "⚔️", discord.ButtonStyle.primary)
+      self._section("🏛️ Museum Guide", "Seven short categories for Team, Unlock, Index, Crack and every Museum system.", "Open", lambda i: self._switch(i, "museum"), "🏛️", discord.ButtonStyle.primary)
+      self._section("💡 Suggestions & Feedback", "Send feature ideas, balance feedback, UI/UX suggestions or bug reports.", "Open", lambda i: self._switch(i, "suggestions"), "💡")
+      self._section("🌐 Language", "Change the language used by ASTRIX interfaces and messages.", "Open", self._open_language, "🌐")
+      self._section("🎛️ Interactive Hub", "Open the visual Museum dashboard and its interactive modules.", "Open", self._open_hub, "🎛️")
+      localize_view(self, self._locale())
+      return
 
     if self.mode == "museum":
-      embed = discord.Embed(
-          title="🏛️ Multiverse Museum | How to Play",
-          description="Choose a category below to view its commands. Each page keeps the command list short and easy to scan.",
-          color=discord.Color.from_rgb(155, 123, 255),
-      )
-      embed.add_field(
-          name="Quick Start",
-          value="`a start` → `a daily` → `a dig` → `a claim` → `a unlock`\\n`a index` — Browse the collection database",
-          inline=False,
-      )
-      embed.set_footer(text="ASTRIX • Select a category below")
-      return embed
+      self._header("🏛️ Museum Guide", "Choose a category. The action button is aligned to the right of each description.")
+      for key, title, emoji, description in self.MUSEUM_CATEGORIES:
+        self._section(f"{emoji} {title}", description, "Open", lambda i, target=key: self._switch(i, target), emoji,
+            discord.ButtonStyle.primary if key in {"museum_collection", "museum_team", "museum_economy"} else discord.ButtonStyle.secondary)
+      self._nav("Back to Help", lambda i: self._switch(i, "home"))
+      localize_view(self, self._locale())
+      return
 
-    museum_pages = {
-        "museum_start": ("01 / Start & Daily", [
-            "`a start` (`a begin`) — Create your Curator profile", "`a daily` (`a dy`) — Claim daily rewards",
-            "`a q` (`a quest`) — View daily quests", "`a q claim` — Claim quest rewards",
-            "`a profile` (`a p`) — View your profile and progress",
-        ]),
-        "museum_collection": ("02 / Collection", [
-            "`a index [name]` (`a dex`) — Browse the collection database", "`a unlock` (`a u`) — Open your collection",
-            "`a inv` — View owned items", "`a progress` (`a pro`) — View restoration progress",
-            "`a ach` — View achievements", "`a title [name]` (`a ttl`) — Equip a title",
-        ]),
-        "museum_expedition": ("03 / Expeditions", [
-            "`a dig` — Start an expedition", "`a claim` — Claim expedition results",
-            "`a q` — Track expedition quests",
-        ]),
-        "museum_economy": ("04 / Museum & Economy", [
-            "`a museum` (`a m`) — Manage your Museum", "`a shop` (`a store`) — Buy and toggle Passes",
-            "`a bal` (`a balance`) — View your balance", "`a pull [1/10/50] [coins/shards]` (`a summon`) — Summon items",
-            "`a geode` (`a stones`) — Open the Geode panel to view stock and buy any of the three stone types",
-            "`a crack` — Open the interactive stone and quantity selector",
-            "`a crack <rough|astral|primordial> [1/5]` (`a open`) — Crack directly by prefix",
-        ]),
-        "museum_team": ("05 / Team & Armaments", [
-            "`a team` (`a squad` / `a party`) — View your team", "`a team set <slot> <character>` (`a team add`) — Set a character",
-            "`a team equip <character> | <armament>` — Equip an Armament",
-            "`a team unequip <character>` — Unequip an Armament", "`a team clear` — Clear your team",
-            "`a equipweapon <character> | <armament>` (`a eqw ...`) — Equip an Armament",
-            "`a unequipweapon <character>` (`a uqw ...`) — Unequip an Armament",
-            "`a loadout` (`a lo`) — View equipped gear", "`a build [character]` (`a charbuild` / `a loadoutguide`) — Open the Build Archive",
-            "`a weapon <character>` (`a armament` / `a lightcone` / `a wengine`) — Open the Weapon Archive",
-            "`a synergy` (`a syn`) — Browse the Bond directory",
-            "`a synergy <character>` — Search Bonds by character name",
-            "`a recommend <character>` (`a rec`) — View character/team recommendations",
-        ]),
-        "museum_events": ("06 / Events & Community", [
-            "`a event` (`a ev`) — View events", "`a top` (`a lb`) — View the leaderboard",
-            "`a cooldown` (`a cooldowns` / `a cd` / `a events`) — View your event, expedition and reward timers", "`a vote` (`a vt`) — Open the voting page",
-        ]),
-        "museum_controls": ("07 / Interactive & Accessibility", [
-            "`a menu` — Open the Interactive Hub", "`a accessibility` (`a a11y`) — View accessibility settings",
-            "`a accessibility on` — Enable Text-first mode", "`a accessibility off` — Disable Text-first mode",
-            "`a language` (`a lang`) — Choose your language",
-        ]),
-    }
-    if self.mode in museum_pages:
-      page_title, lines = museum_pages[self.mode]
-      embed = discord.Embed(
-          title=f"🏛️ Museum Guide • {page_title}",
-          description="Core commands only. Select another category to switch pages.",
-          color=discord.Color.from_rgb(155, 123, 255),
-      )
-      embed.add_field(name="Commands", value="\n".join(lines), inline=False)
-      embed.set_footer(text="ASTRIX • Museum Command Guide")
-      return embed
+    if self.mode in self.MUSEUM_COMMANDS:
+      category = next((item for item in self.MUSEUM_CATEGORIES if item[0] == self.mode), None)
+      title = category[1] if category else "Museum Commands"
+      self._header(f"🏛️ {title}", "Choose an action on the right. Commands requiring arguments show their usage instead of running with missing information.")
+      for label, description, command_name, runnable in self.MUSEUM_COMMANDS[self.mode]:
+        callback = ((lambda i, name=command_name: self._run_command(i, name)) if runnable
+                    else (lambda i, usage=label: self._show_usage(i, usage)))
+        self._section(label, description, "Run" if runnable else "Usage", callback,
+            "▶️" if runnable else "ℹ️",
+            discord.ButtonStyle.success if runnable else discord.ButtonStyle.secondary)
+      self._nav("Back to Categories", lambda i: self._switch(i, "museum"))
+      localize_view(self, self._locale())
+      return
+
+    if self.mode == "build":
+      self._header("✦ Build & Weapon Archive", "Research guides are separate from your owned collection and do not change your saved loadout.")
+      self._section("Character Build Directory", "Browse and search character build dossiers.", "Open", lambda i: self._run_command(i, "build"), "📖", discord.ButtonStyle.primary)
+      self._section("Weapon / Armament Guide", "Compare signature Armaments and compatible alternatives for a character.", "Usage", lambda i: self._show_usage(i, "a weapon <character>"), "⚔️")
+      for alias, game in (("hsr", "Honkai: Star Rail"), ("gi", "Genshin Impact"), ("wuwa", "Wuthering Waves"), ("zzz", "Zenless Zone Zero"), ("ae", "Arknights: Endfield")):
+        self._section(f"a {alias} <name>", f"Open the {game} character image archive.", "Usage", lambda i, cmd=f"a {alias} <name>": self._show_usage(i, cmd), "🖼️")
+      self._nav("Back to Help", lambda i: self._switch(i, "home"))
+      localize_view(self, self._locale())
+      return
 
     if self.mode == "suggestions":
-      embed = discord.Embed(
-          title="💡 Suggestions & Feedback",
-          description=(
-              "Help shape the next version of ASTRIX. Send a clear idea, report a bug or "
-              "suggest an improvement. Your submission is private and reviewed by the owner."
-          ),
-          color=discord.Color.from_rgb(85, 200, 232),
-      )
-      embed.add_field(
-          name="What can you send?",
-          value=(
-              "✨ **Feature Request** — New Museum systems or quality-of-life ideas\n"
-              "⚖️ **Balance Change** — Economy, rates, rewards or progression\n"
-              "🐛 **Bug Report** — Something broken or behaving incorrectly\n"
-              "🎨 **UI/UX** — Layout, readability and interaction improvements\n"
-              "💬 **Other** — Anything else that could improve ASTRIX"
-          ),
-          inline=False,
-      )
-      embed.add_field(
-          name="How it works",
-          value="Press **Send Suggestion** and include a short title plus enough detail to reproduce or understand the idea. Similar submissions are grouped for review.",
-          inline=False,
-      )
-      embed.set_footer(text="ASTRIX • Community feedback")
-      return embed
+      self._header("💡 Suggestions & Feedback", "Help shape the next version of ASTRIX. Submissions are private and reviewed by the owner.")
+      self._section("Feature Request", "Suggest a new Museum system or quality-of-life improvement.", "Send", self._open_suggestion, "✨", discord.ButtonStyle.success)
+      self._section("Balance Change", "Suggest changes to economy, rates, rewards or progression.", "Send", self._open_suggestion, "⚖️", discord.ButtonStyle.success)
+      self._section("Bug Report", "Report a broken command or interaction and include steps to reproduce it.", "Send", self._open_suggestion, "🐛", discord.ButtonStyle.success)
+      self._section("UI / UX", "Suggest layout, readability and interaction improvements.", "Send", self._open_suggestion, "🎨", discord.ButtonStyle.success)
+      self._nav("Back to Help", lambda i: self._switch(i, "home"))
 
-    embed = discord.Embed(
-        title="✦ ASTRIX | Help Center",
-        description=(
-            "Choose a section below. The Museum Guide is split into short, clickable command categories.\n\n"
-            "**New Curator:** `a start` → `a daily` → `a dig` → `a claim`. "
-            "Use **Open Interactive Hub** for the live game panels."
-        ),
-        color=discord.Color.from_rgb(155, 123, 255),
-    )
-    embed.add_field(name="⚔️ Build & Weapon Archive", value="Character dossiers, weapon comparisons and five game image archives.", inline=True)
-    embed.add_field(name="🏛️ Museum Guide", value="Seven short command categories. Open it, then choose a button.", inline=True)
-    embed.add_field(name="💡 Suggestions", value="Feature ideas, balance feedback and bug reports.", inline=True)
-    embed.set_footer(text="ASTRIX • Choose a section with the buttons below")
-    return embed
+    localize_view(self, self._locale())
 
-  @discord.ui.button(label="Build & Weapon", emoji="⚔️", style=discord.ButtonStyle.primary, row=0, custom_id="astrix_help_build")
-  async def btn_build(self, interaction: discord.Interaction, button: discord.ui.Button):
-    if not await self._check_owner(interaction):
-      return
-    self.mode = "build"
-    self._sync_controls()
-    await interaction.response.edit_message(embed=self.build_embed(), view=self)
-
-  @discord.ui.button(label="Museum Guide", emoji="🏛️", style=discord.ButtonStyle.primary, row=0, custom_id="astrix_help_museum")
-  async def btn_museum(self, interaction: discord.Interaction, button: discord.ui.Button):
-    if not await self._check_owner(interaction):
-      return
-    self.mode = "museum"
-    self._sync_controls()
-    await interaction.response.edit_message(embed=self.build_embed(), view=self)
-
-  @discord.ui.button(label="Start", emoji="🌱", style=discord.ButtonStyle.secondary, row=2, custom_id="astrix_help_museum_start")
-  async def btn_museum_start(self, interaction: discord.Interaction, button: discord.ui.Button):
-    if not await self._check_owner(interaction):
-      return
-    self.mode = "museum_start"
-    self._sync_controls()
-    await interaction.response.edit_message(embed=self.build_embed(), view=self)
-
-  @discord.ui.button(label="Collection", emoji="📚", style=discord.ButtonStyle.secondary, row=2, custom_id="astrix_help_museum_collection")
-  async def btn_museum_collection(self, interaction: discord.Interaction, button: discord.ui.Button):
-    if not await self._check_owner(interaction):
-      return
-    self.mode = "museum_collection"
-    self._sync_controls()
-    await interaction.response.edit_message(embed=self.build_embed(), view=self)
-
-  @discord.ui.button(label="Expeditions", emoji="⛏️", style=discord.ButtonStyle.secondary, row=2, custom_id="astrix_help_museum_expedition")
-  async def btn_museum_expedition(self, interaction: discord.Interaction, button: discord.ui.Button):
-    if not await self._check_owner(interaction):
-      return
-    self.mode = "museum_expedition"
-    self._sync_controls()
-    await interaction.response.edit_message(embed=self.build_embed(), view=self)
-
-  @discord.ui.button(label="Economy", emoji="💎", style=discord.ButtonStyle.secondary, row=2, custom_id="astrix_help_museum_economy")
-  async def btn_museum_economy(self, interaction: discord.Interaction, button: discord.ui.Button):
-    if not await self._check_owner(interaction):
-      return
-    self.mode = "museum_economy"
-    self._sync_controls()
-    await interaction.response.edit_message(embed=self.build_embed(), view=self)
-
-  @discord.ui.button(label="Team", emoji="⚔️", style=discord.ButtonStyle.secondary, row=2, custom_id="astrix_help_museum_team")
-  async def btn_museum_team(self, interaction: discord.Interaction, button: discord.ui.Button):
-    if not await self._check_owner(interaction):
-      return
-    self.mode = "museum_team"
-    self._sync_controls()
-    await interaction.response.edit_message(embed=self.build_embed(), view=self)
-
-  @discord.ui.button(label="Events", emoji="🎉", style=discord.ButtonStyle.secondary, row=3, custom_id="astrix_help_museum_events")
-  async def btn_museum_events(self, interaction: discord.Interaction, button: discord.ui.Button):
-    if not await self._check_owner(interaction):
-      return
-    self.mode = "museum_events"
-    self._sync_controls()
-    await interaction.response.edit_message(embed=self.build_embed(), view=self)
-
-  @discord.ui.button(label="Controls", emoji="🎛️", style=discord.ButtonStyle.secondary, row=3, custom_id="astrix_help_museum_controls")
-  async def btn_museum_controls(self, interaction: discord.Interaction, button: discord.ui.Button):
-    if not await self._check_owner(interaction):
-      return
-    self.mode = "museum_controls"
-    self._sync_controls()
-    await interaction.response.edit_message(embed=self.build_embed(), view=self)
-
-  @discord.ui.button(label="Suggestions", emoji="💡", style=discord.ButtonStyle.success, row=0, custom_id="astrix_help_suggestions")
-  async def btn_suggestions(self, interaction: discord.Interaction, button: discord.ui.Button):
-    if not await self._check_owner(interaction):
-      return
-    self.mode = "suggestions"
-    self._sync_controls()
-    await interaction.response.edit_message(embed=self.build_embed(), view=self)
-
-  @discord.ui.button(label="Language", emoji="🌐", style=discord.ButtonStyle.secondary, row=1, custom_id="astrix_help_language")
-  async def btn_language(self, interaction: discord.Interaction, button: discord.ui.Button):
+  async def _open_language(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
     await interaction.response.defer(ephemeral=True, thinking=True)
     cog = bot.get_cog("MuseumGame")
     if cog is None:
-      return await interaction.followup.send(
-          "The Museum systems are still loading. Please try again in a moment.",
-          ephemeral=True,
-      )
-    try:
-      from museum.views import LanguageSettingsView
-      data = await asyncio.to_thread(cog._load_saves)
-      player = cog._get_player(self.uid, data)
-      language_view = LanguageSettingsView(
-          cog, self.uid, player.get("language", "en")
-      )
-      await interaction.followup.send(
-          embed=language_view.build_embed(),
-          view=language_view,
-          ephemeral=True,
-      )
-    except Exception as exc:
-      await interaction.followup.send(
-          f"Could not open Language Settings ({type(exc).__name__}). Please use `a language` instead.",
-          ephemeral=True,
-      )
+      return await interaction.followup.send("The Museum systems are still loading. Please try again.", ephemeral=True)
+    from museum.views import LanguageSettingsView
+    data = await asyncio.to_thread(cog._load_saves)
+    player = cog._get_player(self.uid, data)
+    view = LanguageSettingsView(cog, self.uid, player.get("language", "en"))
+    await interaction.followup.send(embed=view.build_embed(), view=view, ephemeral=True)
 
-  @discord.ui.button(label="Open Interactive Hub", style=discord.ButtonStyle.primary, row=1, custom_id="astrix_help_hub")
-  async def btn_hub(self, interaction: discord.Interaction, button: discord.ui.Button):
+  async def _open_hub(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
-    try:
-      # Acknowledge the component immediately; loading saves or rendering the
-      # hub must not consume Discord's three-second interaction window.
-      await interaction.response.defer(ephemeral=True, thinking=True)
-      cog = bot.get_cog("MuseumGame")
-      if cog is None:
-        return await interaction.followup.send(
-            "The Museum systems are still loading. Please try again in a moment.",
-            ephemeral=True,
-        )
-      from museum.views import MuseumHubView
-      data = cog._load_saves()
-      player = cog._get_player(self.uid, data)
-      hub = MuseumHubView(cog, self.uid, interaction.user.display_name)
-      hub.message = await interaction.followup.send(
-          embed=hub.build_home_embed(player), view=hub,
-          ephemeral=True, wait=True,
-      )
-    except discord.NotFound:
-      # The user may have clicked an old message after its interaction token
-      # expired. Do not attempt a second response with the same expired token.
-      print("[ASTRIX] Interactive Hub click arrived after its interaction expired.")
-    except Exception as exc:
-      message = (
-          f"Could not open the Interactive Hub ({type(exc).__name__}). "
-          "You can still use the documented `a ...` commands."
-      )
+    await interaction.response.defer(ephemeral=True, thinking=True)
+    cog = bot.get_cog("MuseumGame")
+    if cog is None:
+      return await interaction.followup.send("The Museum systems are still loading. Please try again.", ephemeral=True)
+    from museum.views import MuseumHubView
+    data = await asyncio.to_thread(cog._load_saves)
+    player = cog._get_player(self.uid, data)
+    hub = MuseumHubView(cog, self.uid, interaction.user.display_name)
+    await interaction.followup.send(embed=hub.build_home_embed(player), view=hub, ephemeral=True)
+
+  async def _open_suggestion(self, interaction: discord.Interaction):
+    if not await self._check_owner(interaction):
+      return
+    await interaction.response.send_modal(SuggestionModal(
+        interaction.message.jump_url if interaction.message else None
+    ))
+
+  async def on_timeout(self):
+    for item in self.walk_children():
+      if hasattr(item, "disabled"):
+        item.disabled = True
+    if self.message:
       try:
-        if interaction.response.is_done():
-          await interaction.followup.send(message, ephemeral=True)
-        else:
-          await interaction.response.send_message(message, ephemeral=True)
-      except (discord.NotFound, discord.HTTPException):
-        print(f"[ASTRIX] Could not report Interactive Hub error: {exc}")
+        await self.message.edit(view=self)
+      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+        pass
 
-  @discord.ui.button(label="Back", emoji="↩️", style=discord.ButtonStyle.secondary, row=1, custom_id="astrix_help_home")
-  async def btn_home(self, interaction: discord.Interaction, button: discord.ui.Button):
-    if not await self._check_owner(interaction):
-      return
-    # Back from a command category returns to the Museum category menu;
-    # Back from the Museum menu (or another Help section) returns to Help Home.
-    if self.mode.startswith("museum_"):
-      self.mode = "museum"
-    else:
-      self.mode = "home"
-    self._sync_controls()
-    await interaction.response.edit_message(embed=self.build_embed(), view=self)
-
-  @discord.ui.button(label="Send Suggestion", emoji="✍️", style=discord.ButtonStyle.success, row=1, custom_id="astrix_help_feedback")
-  async def btn_feedback(self, interaction: discord.Interaction, button: discord.ui.Button):
-    if not await self._check_owner(interaction):
-      return
-    if self.mode != "suggestions":
-      return await interaction.response.send_message("Open Suggestions first to submit feedback.", ephemeral=True)
-    source_url = interaction.message.jump_url if interaction.message else None
-    await interaction.response.send_modal(SuggestionModal(source_url))
 
 @bot.hybrid_command(name="help", description="Open the ASTRIX Help Center")
 async def help_cmd(ctx: commands.Context):
   view = HelpMenuView(str(ctx.author.id))
-  await ctx.send(embed=view.build_embed(), view=view)
+  view.message = await ctx.send(view=view)
 
 
 @bot.command(name="feedback_digest", hidden=True)

@@ -2651,6 +2651,770 @@ class GeodeView(discord.ui.View):
   async def on_timeout(self):
     await _disable_view_on_timeout(self)
 
+class GeodeSectionView(discord.ui.LayoutView):
+  """Compact Geode panel with item descriptions and right-side purchase actions."""
+
+  def __init__(self, cog, user_id: int, player: dict):
+    super().__init__(timeout=43200)
+    self.cog = cog
+    self.uid = str(user_id)
+    self.player = dict(player or {})
+    self.language = _saved_locale(cog, self.uid)
+    self.selected_stone = next(
+        (key for key in ("primordial", "astral", "rough")
+         if int(self.player.get("stones", {}).get(key, 0) or 0) > 0),
+        "rough",
+    )
+    self.crack_count = 1
+    self.last_crack_at = 0.0
+    self.message = None
+    self._render()
+
+  async def _check_owner(self, interaction: discord.Interaction) -> bool:
+    if str(interaction.user.id) != self.uid:
+      await _localized_interaction_send(
+          interaction, self.language,
+          "Only the curator who opened this Geode panel can use it.",
+          ephemeral=True,
+      )
+      return False
+    return True
+
+  def _load_player(self):
+    data = self.cog._load_saves()
+    self.player = self.cog._get_player(self.uid, data)
+    self.language = normalize_language(self.player.get("language"))
+    return data
+
+  def _render(self):
+    self.clear_items()
+    self._load_player()
+    coins = int(self.player.get("coins", 0) or 0)
+    self.add_item(discord.ui.TextDisplay(
+        f"# 💎 ASTRIX / GEODE ARCHIVE\n"
+        f"**Wallet:** {coins:,} Coins\n"
+        "Choose a stone below. Each Buy button stays beside its item description."
+    ))
+    self.add_item(discord.ui.Separator())
+    data = self.cog._load_saves()
+    event = self.cog._get_active_event(data) if hasattr(self.cog, "_get_active_event") else None
+    for key, cfg in GEODE_STONES.items():
+      owned = int(self.player.get("stones", {}).get(key, 0) or 0)
+      event_locked = bool(cfg.get("event_only") and not event)
+      can_buy = not event_locked and coins >= int(cfg["cost"])
+      status = "Event exclusive — currently unavailable" if event_locked else "Available"
+      if cfg.get("event_only") and event:
+        status = "Geode Event active"
+      description = (
+          f"**{cfg['emoji']} {cfg['name']}** · Owned: **×{owned}**\n"
+          f"{cfg['desc']}\n"
+          f"Minimum rarity: **{cfg['min_tier']}+** · "
+          f"Direct unlock: **{cfg['full_item_chance']:.0%}** · "
+          f"Bonus fragments: **+{cfg['bonus_fragments']}**\n"
+          f"Price: **{cfg['cost']:,} Coins** · {status}"
+      )
+      buy = discord.ui.Button(
+          label="Buy",
+          emoji="🛒",
+          style=discord.ButtonStyle.success,
+          disabled=not can_buy,
+      )
+      buy.callback = lambda interaction, stone=key: self._buy(interaction, stone)
+      self.add_item(discord.ui.Section(
+          discord.ui.TextDisplay(description),
+          accessory=buy,
+      ))
+      self.add_item(discord.ui.Separator(visible=True))
+
+    self.add_item(discord.ui.TextDisplay(
+        f"**Crack stones**\nSelected: **{GEODE_STONES[self.selected_stone]['name']}** · "
+        f"Owned: **×{int(self.player.get('stones', {}).get(self.selected_stone, 0) or 0)}**"
+    ))
+    stone_options = [
+        discord.SelectOption(
+            label=f"{cfg['name']} · ×{int(self.player.get('stones', {}).get(key, 0) or 0)}",
+            value=key,
+            emoji=cfg.get("emoji"),
+            default=(key == self.selected_stone),
+        )
+        for key, cfg in GEODE_STONES.items()
+    ]
+    stone_select = discord.ui.Select(
+        placeholder="Choose which stone to crack...",
+        options=stone_options,
+        min_values=1,
+        max_values=1,
+    )
+    stone_select.callback = self._select_stone
+    self.add_item(discord.ui.ActionRow(stone_select))
+
+    one = discord.ui.Button(label="Crack 1", emoji="💥", style=discord.ButtonStyle.primary,
+        disabled=int(self.player.get("stones", {}).get(self.selected_stone, 0) or 0) < 1)
+    five = discord.ui.Button(label="Crack 5", emoji="💠", style=discord.ButtonStyle.primary,
+        disabled=int(self.player.get("stones", {}).get(self.selected_stone, 0) or 0) < 1)
+    one.callback = lambda interaction: self._crack(interaction, 1)
+    five.callback = lambda interaction: self._crack(interaction, 5)
+    self.add_item(discord.ui.ActionRow(one, five))
+    self.add_item(discord.ui.TextDisplay(
+        "Purchases and cracks are saved to your Curator profile. "
+        "Only the person who opened this panel can use its controls."
+    ))
+    localize_view(self, self.language)
+
+  async def _select_stone(self, interaction: discord.Interaction):
+    if not await self._check_owner(interaction):
+      return
+    self.selected_stone = interaction.data["values"][0]
+    self._render()
+    await interaction.response.edit_message(view=self)
+
+  async def _buy(self, interaction: discord.Interaction, stone_key: str):
+    if not await self._check_owner(interaction):
+      return
+    await interaction.response.defer()
+    message = ""
+    async with _player_lock(self.cog, self.uid):
+      data = self.cog._load_saves()
+      player = self.cog._get_player(self.uid, data)
+      cfg = GEODE_STONES[stone_key]
+      event = self.cog._get_active_event(data) if hasattr(self.cog, "_get_active_event") else None
+      if cfg.get("event_only") and not event:
+        message = "This stone is only available during an active Geode Event."
+      elif int(player.get("coins", 0) or 0) < int(cfg["cost"]):
+        message = f"Not enough Coins. Need {cfg['cost']:,}; balance: {int(player.get('coins', 0) or 0):,}."
+      else:
+        player["coins"] = int(player.get("coins", 0) or 0) - int(cfg["cost"])
+        player.setdefault("stones", {})[stone_key] = int(player.get("stones", {}).get(stone_key, 0) or 0) + 1
+        await self.cog._save_data(data)
+        self.selected_stone = stone_key
+        message = f"Purchased 1x {cfg['name']}."
+      self.player = player
+    self._render()
+    await interaction.edit_original_response(view=self)
+    await _localized_followup_send(interaction, self.language, message, ephemeral=True)
+
+  async def _crack(self, interaction: discord.Interaction, count: int):
+    if not await self._check_owner(interaction):
+      return
+    now = time.monotonic()
+    if now - self.last_crack_at < 3.0:
+      return await _localized_interaction_send(
+          interaction, self.language,
+          "Please wait a moment before cracking another batch.",
+          ephemeral=True,
+      )
+    self.last_crack_at = now
+    await interaction.response.defer()
+    ctx = await commands.Context.from_interaction(interaction)
+    async with _player_lock(self.cog, self.uid):
+      await self.cog._crack_cmd_locked(ctx, self.selected_stone, count)
+    self._render()
+    await interaction.edit_original_response(view=self)
+
+  async def on_timeout(self):
+    for item in self.walk_children():
+      if hasattr(item, "disabled"):
+        item.disabled = True
+    if self.message:
+      try:
+        await self.message.edit(view=self)
+      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+        pass
+
+
+class _TeamSlotSectionModal(discord.ui.Modal):
+  def __init__(self, parent, slot: int):
+    self.parent_view = parent
+    self.slot = slot
+    current = parent._team_slots()[slot]
+    member = current or ""
+    armament = parent._equipped(member) if member else ""
+    super().__init__(title=f"Edit Team Slot {slot + 1}")
+    self.character = discord.ui.TextInput(
+        label="Character name (blank clears slot)",
+        placeholder="Enter a restored character name",
+        default=member[:80] if member else None,
+        required=False,
+        max_length=80,
+    )
+    self.armament = discord.ui.TextInput(
+        label="Armament name (blank unequips)",
+        placeholder="Enter a restored Armament name",
+        default=armament[:80] if armament else None,
+        required=False,
+        max_length=80,
+    )
+    self.add_item(self.character)
+    self.add_item(self.armament)
+
+  async def on_submit(self, interaction: discord.Interaction):
+    parent = self.parent_view
+    if str(interaction.user.id) != parent.uid:
+      return await interaction.response.send_message(
+          "Only the curator who opened this Team panel can edit it.", ephemeral=True
+      )
+    char_name = str(self.character.value or "").strip()
+    arm_name = str(self.armament.value or "").strip()
+    error = None
+    async with _player_lock(parent.cog, parent.uid):
+      data = parent.cog._load_saves()
+      player = parent.cog._get_player(parent.uid, data)
+      team = _normalize_team_slots(player.get("team"))
+      old_member = team[self.slot] if self.slot < len(team) else ""
+      if not char_name:
+        team[self.slot] = ""
+        if old_member:
+          player.setdefault("equipped_armaments", {}).pop(old_member, None)
+        arm_name = ""
+      else:
+        canonical = format_character_display_name(char_name)
+        pool = getattr(parent.cog, "artifact_pool", {}) or {}
+        info = pool.get(canonical) or next(
+            (v for k, v in pool.items()
+             if format_character_display_name(k).casefold() == canonical.casefold()),
+            None,
+        )
+        completed = {
+            re.sub(r"[^a-z0-9]", "", str(x).casefold())
+            for x in (player.get("completed") or [])
+        }
+        norm = re.sub(r"[^a-z0-9]", "", canonical.casefold())
+        if not info or str(info.get("section") or "").casefold() not in {"characters", "character"} or norm not in completed:
+          error = f"{canonical} is not a restored Character in your collection."
+        else:
+          for idx, existing in enumerate(team):
+            if idx != self.slot and existing and format_character_display_name(existing).casefold() == canonical.casefold():
+              error = f"{canonical} is already assigned to Slot {idx + 1}."
+              break
+          if error is None:
+            team[self.slot] = canonical
+            if old_member and old_member != canonical:
+              player.setdefault("equipped_armaments", {}).pop(old_member, None)
+            if arm_name:
+              arm_norm = re.sub(r"[^a-z0-9]", "", arm_name.casefold())
+              armament_match = next(
+                  (name for name, item in pool.items()
+                   if str((item or {}).get("section") or "").casefold() in ARMAMENT_SECTIONS
+                   and re.sub(r"[^a-z0-9]", "", str(name).casefold()) == arm_norm
+                   and re.sub(r"[^a-z0-9]", "", str(name).casefold()) in completed),
+                  None,
+              )
+              if not armament_match:
+                error = f"{arm_name} is not a restored Armament in your collection."
+              else:
+                player.setdefault("equipped_armaments", {})[canonical] = armament_match
+            else:
+              player.setdefault("equipped_armaments", {}).pop(canonical, None)
+      if error is None:
+        player["team"] = team
+        await parent.cog._save_data(data)
+    if error:
+      return await interaction.response.send_message(f"❌ {error}", ephemeral=True)
+    parent.player = player
+    parent._render()
+    await interaction.response.edit_message(view=parent)
+
+
+class SectionedTeamView(discord.ui.LayoutView):
+  """Four concise team rows with one edit action aligned to the right."""
+
+  def __init__(self, cog, user_id: int, player: dict, display_name: str = "Curator"):
+    super().__init__(timeout=43200)
+    self.cog = cog
+    self.uid = str(user_id)
+    self.player = dict(player or {})
+    self.display_name = display_name
+    self.language = _saved_locale(cog, self.uid)
+    self.message = None
+    self.logic = TeamView(cog, user_id, player, display_name)
+    self._render()
+
+  def _team_slots(self):
+    self.logic.player = self.player
+    return self.logic._get_team_slots(self.player)
+
+  def _equipped(self, member):
+    if not member:
+      return ""
+    return self.logic._get_equipped_for_member(self.player, member) or ""
+
+  def _render(self):
+    self.clear_items()
+    self.logic.player = self.player
+    team = self._team_slots()
+    buffs = compute_team_loadout_buffs(
+        team, self.player.get("equipped_armaments") or {}
+    )
+    # Preserve the existing illustrated team banner inside the V2 layout.
+    _, banner_files = self.logic.build_payload(player=self.player)
+    if banner_files:
+      gallery = discord.ui.MediaGallery()
+      gallery.add_item(media=banner_files[0])
+      self.add_item(gallery)
+    synergy = self.cog._compute_synergy(self.player) if hasattr(self.cog, "_compute_synergy") else 1.0
+    self.add_item(discord.ui.TextDisplay(
+        f"# 👥 {self.display_name}'s Active Team\n"
+        f"**Museum Synergy:** ×{synergy:.2f} · "
+        f"**Slots:** {sum(bool(x) for x in team)}/4\n"
+        f"**Live bonuses:** +{buffs.get('coin_mult', 0.0):.0%} Coins · "
+        f"+{buffs.get('luck_mult', 0.0):.0%} Luck · "
+        f"+{int(buffs.get('extra_drop', 0))} bonus fragments"
+    ))
+    self.add_item(discord.ui.Separator())
+    pool = getattr(self.cog, "artifact_pool", {}) or {}
+    for idx in range(4):
+      member = team[idx] if idx < len(team) else ""
+      armament = self._equipped(member)
+      ability = get_character_ability(member) if member else {}
+      ability_text = (ability.get("desc") or "No character assigned yet.") if member else "Assign a restored Character to this slot."
+      info = pool.get(member) or {}
+      game = info.get("game", "—") if member else "—"
+      rarity = info.get("rarity", "—") if member else "—"
+      body = (
+          f"**Slot {idx + 1} · {member or 'Empty'}**\n"
+          f"{game} · {rarity}\n"
+          f"Armament: **{armament or 'None'}**\n"
+          f"{ability_text}"
+      )
+      edit = discord.ui.Button(
+          label="Edit" if member else "Assign",
+          emoji="✏️" if member else "➕",
+          style=discord.ButtonStyle.primary,
+      )
+      edit.callback = lambda interaction, slot=idx: self._edit_slot(interaction, slot)
+      self.add_item(discord.ui.Section(
+          discord.ui.TextDisplay(body),
+          accessory=edit,
+      ))
+      self.add_item(discord.ui.Separator(visible=True))
+
+    owned_auto = "auto_equip_best" in (self.player.get("owned_items") or [])
+    auto_enabled = bool((self.player.get("item_toggles") or {}).get("auto_equip_best"))
+    auto_button = discord.ui.Button(
+        label=("Turn Off" if auto_enabled else "Turn On") if owned_auto else "Locked",
+        emoji="⚔️",
+        style=discord.ButtonStyle.success if owned_auto and auto_enabled else discord.ButtonStyle.secondary,
+        disabled=not owned_auto,
+    )
+    auto_button.callback = self._toggle_auto_equip
+    self.add_item(discord.ui.Section(
+        discord.ui.TextDisplay(
+            "**Auto Equip Best**\n"
+            + ("Automatically equip the highest-scoring owned compatible Armament when you run a Team command."
+               if owned_auto else "Requires the Auto-Equip Best pass.")
+        ),
+        accessory=auto_button,
+    ))
+    clear = discord.ui.Button(label="Clear Team", emoji="🗑️", style=discord.ButtonStyle.danger)
+    clear.callback = self._clear_team
+    refresh = discord.ui.Button(label="Refresh", emoji="🔄", style=discord.ButtonStyle.secondary)
+    refresh.callback = self._refresh_panel
+    self.add_item(discord.ui.ActionRow(clear, refresh))
+    localize_view(self, self.language)
+
+  async def _check_owner(self, interaction):
+    if str(interaction.user.id) != self.uid:
+      await _localized_interaction_send(interaction, self.language, "Only the curator who opened this Team panel can use it.", ephemeral=True)
+      return False
+    return True
+
+  async def _edit_slot(self, interaction, slot):
+    if not await self._check_owner(interaction):
+      return
+    await interaction.response.send_modal(_TeamSlotSectionModal(self, slot))
+
+  async def _toggle_auto_equip(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    async with _player_lock(self.cog, self.uid):
+      data = self.cog._load_saves()
+      player = self.cog._get_player(self.uid, data)
+      if "auto_equip_best" not in (player.get("owned_items") or []):
+        return await interaction.response.send_message("You need to own Auto-Equip Best before enabling it.", ephemeral=True)
+      toggles = player.setdefault("item_toggles", {})
+      toggles["auto_equip_best"] = not bool(toggles.get("auto_equip_best"))
+      await self.cog._save_data(data)
+    self.player = player
+    self._render()
+    await interaction.response.edit_message(view=self)
+
+  async def _clear_team(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    async with _player_lock(self.cog, self.uid):
+      data = self.cog._load_saves()
+      player = self.cog._get_player(self.uid, data)
+      player["team"] = []
+      player["equipped_armaments"] = {}
+      await self.cog._save_data(data)
+    self.player = player
+    self._render()
+    await interaction.response.edit_message(view=self)
+
+  async def _refresh_panel(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    data = await asyncio.to_thread(self.cog._load_saves)
+    self.player = self.cog._get_player(self.uid, data)
+    self._render()
+    await interaction.response.edit_message(view=self)
+
+  async def on_timeout(self):
+    for item in self.walk_children():
+      if hasattr(item, "disabled"):
+        item.disabled = True
+    if self.message:
+      try:
+        await self.message.edit(view=self)
+      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+        pass
+
+
+class _SectionedCatalogSearchModal(discord.ui.Modal):
+  def __init__(self, parent):
+    self.parent_view = parent
+    super().__init__(title="Search Collection")
+    self.query_input = discord.ui.TextInput(
+        label="Name, game or keyword",
+        placeholder="Enter a character, Armament, game or keyword...",
+        required=False,
+        max_length=80,
+    )
+    self.add_item(self.query_input)
+
+  async def on_submit(self, interaction: discord.Interaction):
+    parent = self.parent_view
+    if str(interaction.user.id) != parent.uid:
+      return await interaction.response.send_message("Only the curator who opened this panel can search it.", ephemeral=True)
+    parent.logic.search_query = str(self.query_input.value or "").strip()
+    parent.logic.page = 0
+    parent.logic.cursor = 0
+    parent.logic.show_detail = False
+    parent._clear_logic_cache()
+    parent._render()
+    await interaction.response.edit_message(view=parent)
+
+
+class _SectionedCatalogView(discord.ui.LayoutView):
+  """Reusable V2 list: each entry is a text section with a right-side Detail button."""
+
+  def __init__(self, logic, kind: str):
+    super().__init__(timeout=43200)
+    self.logic = logic
+    self.kind = kind
+    self.uid = str(getattr(logic, "uid", getattr(logic, "requester_id", "")))
+    self.language = _view_locale(logic)
+    self.message = None
+    self._render()
+
+  def _clear_logic_cache(self):
+    for attr in ("_filtered_cache", "_category_cache"):
+      cache = getattr(self.logic, attr, None)
+      if isinstance(cache, dict):
+        cache.clear()
+
+  def _owner(self, interaction):
+    return str(interaction.user.id) == self.uid
+
+  async def _check_owner(self, interaction):
+    if not self._owner(interaction):
+      await _localized_interaction_send(interaction, self.language, "Only the curator who opened this panel can use it.", ephemeral=True)
+      return False
+    return True
+
+  def _filtered(self):
+    items = self.logic.get_filtered()
+    per_page = max(1, int(getattr(self.logic, "per_page", 6) or 6))
+    total_pages = max(1, (len(items) + per_page - 1) // per_page)
+    self.logic.page = max(0, min(int(self.logic.page), total_pages - 1))
+    start = self.logic.page * per_page
+    chunk = items[start:start + per_page]
+    self.logic.cursor = max(0, min(int(self.logic.cursor), max(0, len(chunk) - 1)))
+    return items, chunk, total_pages
+
+  def _header(self, items, total_pages):
+    if self.kind == "unlock":
+      title = f"🔓 {self.logic.target_user.display_name}'s Unlocked Collection"
+      summary = (
+          f"**{len(self.logic.unlocked_chars)} Characters** · "
+          f"**{len(self.logic.unlocked_arms)} Armaments** · "
+          f"**{len(items):,} matching entries** · Page **{self.logic.page + 1}/{total_pages}**"
+      )
+    else:
+      label = next((name for key, name, _ in self.logic.CATEGORY_TABS if key == self.logic.cat_key), self.logic.cat_key.title())
+      title = f"📚 ASTRIX Museum Index / {label}"
+      summary = f"**{len(items):,} matching entries** · Page **{self.logic.page + 1}/{total_pages}**"
+    filters = []
+    if getattr(self.logic, "game_filter", "All") != "All":
+      filters.append(f"Game: {self.logic.game_filter}")
+    if self.kind == "unlock":
+      if self.logic.type_filter != "All":
+        filters.append(f"Type: {self.logic.type_filter}")
+      if self.logic.status_filter != "All":
+        filters.append(f"Status: {self.logic.status_filter}")
+    elif self.logic.tier_filter != "All":
+      filters.append(f"Rarity: {self.logic.tier_filter}")
+    if self.logic.search_query:
+      filters.append(f"Search: {self.logic.search_query}")
+    if filters:
+      summary += "\n" + " · ".join(filters)
+    self.add_item(discord.ui.TextDisplay(f"# {title}\n{summary}"))
+    self.add_item(discord.ui.Separator())
+
+  def _add_select(self, placeholder, options, callback):
+    select = discord.ui.Select(
+        placeholder=placeholder,
+        options=options,
+        min_values=1,
+        max_values=1,
+    )
+    select.callback = callback
+    self.add_item(discord.ui.ActionRow(select))
+
+  def _render(self):
+    self.clear_items()
+    items, chunk, total_pages = self._filtered()
+    self._header(items, total_pages)
+
+    if self.logic.show_detail and chunk:
+      selected = chunk[self.logic.cursor]
+      name = str(selected.get("name") or "Unknown")
+      status = "Unlocked" if bool(selected.get("is_unlocked")) or name.casefold() in {x.casefold() for x in getattr(self.logic, "unlocked_chars", []) + getattr(self.logic, "unlocked_arms", [])} else "Missing"
+      if self.kind == "unlock":
+        fragments = int(self.logic.fragments.get(name, 0) or 0)
+        status = "Restored" if selected.get("is_unlocked") else f"{fragments}/3 Fragments"
+      details = (
+          f"**{name}**\n"
+          f"Game: **{selected.get('game', 'Unknown')}** · "
+          f"Section: **{selected.get('section', 'Entry')}** · "
+          f"Rarity: **{selected.get('rarity', 'Unrated')}**\n"
+          f"Status: **{status}**\n"
+          f"{selected.get('subtitle') or ''}\n"
+          f"{selected.get('lore') or ''}"
+      )
+      back = discord.ui.Button(label="Back to List", emoji="↩️", style=discord.ButtonStyle.secondary)
+      back.callback = self._back_to_list
+      self.add_item(discord.ui.Section(discord.ui.TextDisplay(details), accessory=back))
+      image_url = None
+      local_path = None
+      if self.kind == "unlock":
+        local_path, image_url = self.logic._resolve_entry_image(selected)
+      else:
+        image_url = self.logic._resolve_image_url(selected)
+      if local_path and os.path.isfile(local_path):
+        gallery = discord.ui.MediaGallery()
+        gallery.add_item(media=discord.File(local_path, filename="astrix_collection_detail.jpg"))
+        self.add_item(gallery)
+      elif image_url and str(image_url).startswith(("http://", "https://")):
+        gallery = discord.ui.MediaGallery()
+        gallery.add_item(media=image_url, description=name[:256])
+        self.add_item(gallery)
+    else:
+      if not chunk:
+        self.add_item(discord.ui.TextDisplay("No matching entries. Try another filter or search term."))
+      for offset, entry in enumerate(chunk):
+        name = str(entry.get("name") or "Unknown")
+        game = str(entry.get("game") or "Unknown")
+        rarity = str(entry.get("rarity") or "Unrated")
+        if self.kind == "unlock":
+          owned = bool(entry.get("is_unlocked")) or name.casefold() in {x.casefold() for x in self.logic.unlocked_chars + self.logic.unlocked_arms}
+          state = "RESTORED" if owned else "MISSING"
+          sub = f"{game} · {rarity} · {state}"
+        else:
+          sub = f"{game} · {rarity} · {entry.get('section', 'Entry')}"
+        button = discord.ui.Button(label="Details", emoji="↗️", style=discord.ButtonStyle.primary)
+        button.callback = lambda interaction, index=offset: self._show_detail(interaction, index)
+        self.add_item(discord.ui.Section(
+            discord.ui.TextDisplay(f"**{name}**\n{sub}\n{entry.get('subtitle') or ''}"),
+            accessory=button,
+        ))
+        self.add_item(discord.ui.Separator(visible=True))
+
+    if self.kind == "unlock":
+      type_options = [
+          discord.SelectOption(label=label, value=key, default=self.logic.type_filter == key, emoji=emoji)
+          for key, label, emoji in self.logic.TYPE_FILTERS
+      ]
+      self._add_select("Collection type...", type_options, self._on_type)
+      status_options = [
+          discord.SelectOption(label="All Entries", value="All", default=self.logic.status_filter == "All"),
+          discord.SelectOption(label="Unlocked", value="Unlocked", default=self.logic.status_filter == "Unlocked"),
+          discord.SelectOption(label="Missing", value="Missing", default=self.logic.status_filter == "Missing"),
+          discord.SelectOption(label="Sort A–Z", value="__SORT_AZ__"),
+          discord.SelectOption(label="Sort Z–A", value="__SORT_ZA__"),
+      ]
+      self._add_select("Status / Sort...", status_options, self._on_status)
+      games = self.logic._available_games()
+      game_options = [discord.SelectOption(label="All Games", value="All", default=self.logic.game_filter == "All")]
+      game_options.extend(discord.SelectOption(label=g[:100], value=g[:100], default=self.logic.game_filter.upper() == g.upper()) for g in games[:24])
+      self._add_select("Filter by Game...", game_options, self._on_game)
+    else:
+      category_options = [
+          discord.SelectOption(label=label, value=key, emoji=emoji, default=self.logic.cat_key == key)
+          for key, label, emoji in self.logic.CATEGORY_TABS
+      ]
+      self._add_select("Index category...", category_options, self._on_category)
+      games = self.logic._available_games(self.logic._category_items())
+      game_options = [discord.SelectOption(label="All Games", value="All", default=self.logic.game_filter == "All")]
+      game_options.extend(discord.SelectOption(label=g[:100], value=g[:100], default=self.logic.game_filter.upper() == g.upper()) for g in games[:24])
+      self._add_select("Filter by Game...", game_options, self._on_game)
+      tier_options = [
+          discord.SelectOption(label=f"Rarity: {tier}", value=tier, default=self.logic.tier_filter == tier)
+          for tier in self.logic.TIER_FILTERS
+      ]
+      tier_options.extend([
+          discord.SelectOption(label="Sort A–Z", value="__SORT_AZ__"),
+          discord.SelectOption(label="Sort Z–A", value="__SORT_ZA__"),
+      ])
+      self._add_select("Rarity / Sort...", tier_options, self._on_tier)
+
+    prev = discord.ui.Button(label="Previous", emoji="◀️", style=discord.ButtonStyle.secondary, disabled=self.logic.page <= 0)
+    next_button = discord.ui.Button(label="Next", emoji="▶️", style=discord.ButtonStyle.secondary, disabled=self.logic.page >= total_pages - 1)
+    search = discord.ui.Button(label="Search", emoji="🔎", style=discord.ButtonStyle.primary)
+    clear = discord.ui.Button(label="Clear Filters", emoji="🔄", style=discord.ButtonStyle.secondary)
+    prev.callback = self._previous
+    next_button.callback = self._next
+    search.callback = self._search
+    clear.callback = self._clear
+    self.add_item(discord.ui.ActionRow(prev, next_button, search, clear))
+    localize_view(self, self.language)
+
+  async def _update(self, interaction):
+    self._render()
+    await interaction.response.edit_message(view=self)
+
+  async def _show_detail(self, interaction, index):
+    if not await self._check_owner(interaction):
+      return
+    self.logic.cursor = index
+    self.logic.show_detail = True
+    await self._update(interaction)
+
+  async def _back_to_list(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    self.logic.show_detail = False
+    await self._update(interaction)
+
+  async def _on_type(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    self.logic.type_filter = interaction.data["values"][0]
+    self.logic.page = self.logic.cursor = 0
+    self.logic.show_detail = False
+    self._clear_logic_cache()
+    await self._update(interaction)
+
+  async def _on_status(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    value = interaction.data["values"][0]
+    if value == "__SORT_AZ__":
+      self.logic.sort_order = "az"
+    elif value == "__SORT_ZA__":
+      self.logic.sort_order = "za"
+    else:
+      self.logic.status_filter = value
+    self.logic.page = self.logic.cursor = 0
+    self.logic.show_detail = False
+    self._clear_logic_cache()
+    await self._update(interaction)
+
+  async def _on_game(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    self.logic.game_filter = interaction.data["values"][0]
+    self.logic.page = self.logic.cursor = 0
+    self.logic.show_detail = False
+    self._clear_logic_cache()
+    await self._update(interaction)
+
+  async def _on_category(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    self.logic.cat_key = interaction.data["values"][0]
+    self.logic.game_filter = "All"
+    self.logic.tier_filter = "All"
+    self.logic.page = self.logic.cursor = 0
+    self.logic.show_detail = False
+    self._clear_logic_cache()
+    await self._update(interaction)
+
+  async def _on_tier(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    value = interaction.data["values"][0]
+    if value == "__SORT_AZ__":
+      self.logic.sort_order = "az"
+    elif value == "__SORT_ZA__":
+      self.logic.sort_order = "za"
+    else:
+      self.logic.tier_filter = value
+    self.logic.page = self.logic.cursor = 0
+    self.logic.show_detail = False
+    self._clear_logic_cache()
+    await self._update(interaction)
+
+  async def _previous(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    self.logic.page = max(0, self.logic.page - 1)
+    self.logic.cursor = 0
+    self.logic.show_detail = False
+    await self._update(interaction)
+
+  async def _next(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    _, _, total = self._filtered()
+    self.logic.page = min(total - 1, self.logic.page + 1)
+    self.logic.cursor = 0
+    self.logic.show_detail = False
+    await self._update(interaction)
+
+  async def _search(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    await interaction.response.send_modal(_SectionedCatalogSearchModal(self))
+
+  async def _clear(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    self.logic.game_filter = "All"
+    self.logic.search_query = ""
+    self.logic.page = self.logic.cursor = 0
+    self.logic.show_detail = False
+    if self.kind == "unlock":
+      self.logic.type_filter = "All"
+      self.logic.status_filter = "Unlocked"
+      self.logic.sort_order = "az"
+    else:
+      self.logic.tier_filter = "All"
+      self.logic.sort_order = "az"
+    self._clear_logic_cache()
+    await self._update(interaction)
+
+  async def on_timeout(self):
+    for item in self.walk_children():
+      if hasattr(item, "disabled"):
+        item.disabled = True
+    if self.message:
+      try:
+        await self.message.edit(view=self)
+      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+        pass
+
+
+class SectionedUnlockView(_SectionedCatalogView):
+  def __init__(self, logic):
+    super().__init__(logic, "unlock")
+
+
+class SectionedIndexView(_SectionedCatalogView):
+  def __init__(self, logic):
+    super().__init__(logic, "index")
+
+
 class MuseumShopView(discord.ui.View):
 
   def __init__(self, cog, user_id: int, player: dict):
@@ -5689,6 +6453,7 @@ class MuseumHubView(discord.ui.View):
       ("museum", "Museum", "🏛️", "Manage your exhibition and upgrades"),
       ("shop", "Astral Shop", "🛒", "Browse and manage shop items"),
       ("team", "Team Builder", "👥", "Arrange your active lineup and equipment"),
+      ("geode", "Geode Stones", "💎", "Buy and crack Rough, Astral and Primordial stones"),
       ("achievements", "Achievements", "🏅", "Milestones and curator titles"),
   ]
 
@@ -5775,8 +6540,9 @@ class MuseumHubView(discord.ui.View):
           embed, files = await asyncio.to_thread(target_view._build_tab_payload)
 
         elif destination == "index":
-          target_view = MuseumIndexView(self.cog, int(self.uid))
-          embed, files = await asyncio.to_thread(target_view.build_payload)
+          index_logic = MuseumIndexView(self.cog, int(self.uid))
+          target_view = SectionedIndexView(index_logic)
+          embed, files = None, []
 
         elif destination == "collection":
           unlocked_chars = self.cog.get_unlocked_characters(player)
@@ -5803,12 +6569,13 @@ class MuseumHubView(discord.ui.View):
                 "image_url": info.get("image_url") or item.get("image_url"),
                 "is_unlocked": re.sub(r"[^a-z0-9]", "", name.lower()) in owned,
             })
-          target_view = UnlockedCollectionView(
+          unlock_logic = UnlockedCollectionView(
               self.cog, requester_id=self.uid, target_user=interaction.user,
               entries=entries, unlocked_chars=unlocked_chars,
               unlocked_arms=unlocked_arms, fragments=player.get("fragments") or {},
           )
-          embed, files = await asyncio.to_thread(target_view.build_payload)
+          target_view = SectionedUnlockView(unlock_logic)
+          embed, files = None, []
 
         elif destination == "pull":
           target_view = PullBannerView(self.cog, user_id=int(self.uid))
@@ -5826,11 +6593,15 @@ class MuseumHubView(discord.ui.View):
           embed = target_view.build_embed()
 
         elif destination == "team":
-          target_view = TeamView(
+          target_view = SectionedTeamView(
               self.cog, int(self.uid), player,
               display_name=interaction.user.display_name,
           )
-          embed, files = await asyncio.to_thread(target_view.build_payload, player=player)
+          embed, files = None, []
+
+        elif destination == "geode":
+          target_view = GeodeSectionView(self.cog, int(self.uid), player)
+          embed, files = None, []
 
         elif destination == "achievements":
           target_view = AchievementsView(
@@ -5839,8 +6610,18 @@ class MuseumHubView(discord.ui.View):
           )
           embed = target_view.build_embed()
 
-        if target_view is None or embed is None:
+        if target_view is None:
           raise ValueError("Unknown ASTRIX destination")
+        locale = normalize_language(player.get("language", "en"))
+        if isinstance(target_view, discord.ui.LayoutView):
+          localize_view(target_view, locale)
+          sent_message = await interaction.followup.send(
+              view=target_view, ephemeral=True, wait=True
+          )
+          target_view.message = sent_message
+          return
+        if embed is None:
+          raise ValueError("The selected ASTRIX destination did not render.")
         # Apply the requester's saved locale to every Museum destination,
         # including embeds and interactive component labels/options.
         locale = normalize_language(player.get("language", "en"))
