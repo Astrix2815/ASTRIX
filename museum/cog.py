@@ -2311,13 +2311,15 @@ class MuseumGame(commands.Cog):
         target_count = max(1, int(quest.get("target", 1)))
         current_count = min(target_count, max(0, int(progress.get(qid, 0))))
         if qid in claimed:
-          state_text = "Status: Claimed"
+          state_text = "Claimed"
         elif current_count >= target_count:
-          state_text = "Status: Ready to claim with a quest claim"
+          state_text = "Ready to claim"
         else:
-          state_text = f"Status: In progress ({current_count}/{target_count})"
+          state_text = f"In progress ({current_count}/{target_count})"
+        # Keep actionable progress visible in compact mode; longer quest
+        # descriptions and reward breakdown remain available via Show details.
         phone_lines.append(
-            f"{quest['name']} — {quest['desc']} — {state_text} — "
+            f"{quest['name']} · {state_text} — {quest['desc']} — "
             f"Reward: {int(quest.get('reward_coins', 0)):,} Coins and "
             f"{int(quest.get('reward_shards', 0))} {shard_name}"
         )
@@ -3903,7 +3905,7 @@ class MuseumGame(commands.Cog):
     player = self._get_player(str(ctx.author.id), data)
     if player.get("phone_mode"):
       phone_lines = [
-          f"#{index} — {uid} — {relics} relics — {coins:,} Coins"
+          f"#{index} <@{uid}> — {relics} relics — {coins:,} Coins"
           for index, (uid, coins, relics) in enumerate(rows[:10], start=1)
       ]
       text_view = PhoneTextPager(
