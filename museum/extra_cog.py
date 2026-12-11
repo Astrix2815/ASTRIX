@@ -403,9 +403,11 @@ class ExtraMuseumCommands(commands.Cog):
               ],
               per_page=4,
           )
-          return await self._send(
-              ctx, cog, content=phone_view.build_content(), view=phone_view
+          message = await self._send(
+              ctx, cog, embed=phone_view.build_embed(), view=phone_view
           )
+          phone_view.message = message
+          return message
       except Exception:
         import logging
         logging.getLogger(__name__).exception(
