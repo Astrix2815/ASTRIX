@@ -255,6 +255,7 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("render_unlock_grid", progress_view)
         self.assertIn("fragments", progress_view)
         self.assertIn('heading="RESTORATION PROGRESS"', progress_view)
+        self.assertIn('empty_text="NO PARTIAL ENTRIES TO RESTORE"', progress_view)
         self.assertIn("render_index_detail_banner", progress_view)
         self.assertIn("status_filter = \"All\"", progress_view)
         self.assertIn("RestorationProgressView(", progress_command)
