@@ -445,7 +445,20 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
                 # Acknowledge before profile lookup and Stitch image rendering.
                 await interaction.response.defer(thinking=True)
                 query = f"{profile.get('game')} {profile.get('name')}"
-                data = await asyncio.to_thread(get_recommendations, query)
+                try:
+                    data = await asyncio.to_thread(get_recommendations, query)
+                except Exception:
+                    import logging
+                    logging.getLogger(__name__).exception(
+                        "Build profile lookup failed for %s", query
+                    )
+                    return await interaction.followup.send(
+                        build_text(
+                            self.language,
+                            "I couldn't load this character's Build profile. Please try again later.",
+                        ),
+                        ephemeral=True,
+                    )
                 if not data:
                     return await interaction.followup.send(
                         build_text(self.language, "I couldn't load this character's Build profile. Please try again later."),
