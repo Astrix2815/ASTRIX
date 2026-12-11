@@ -5,6 +5,7 @@ import discord
 from discord.ext import commands
 from museum.abilities import format_character_display_name
 from museum.views import SectionedTeamView
+from museum.phone_mode import PhoneTextPager
 
 CHARACTER_ALIASES: dict[str, str] = {
     "sw999": "Silver Wolf Lv.999",
@@ -385,6 +386,31 @@ class ExtraMuseumCommands(commands.Cog):
         inline=False,
     )
     embed.set_footer(text="ASTRIX • Explore the Multiverse Archive")
+    if cog is not None:
+      try:
+        data = cog._load_saves()
+        player = cog._get_player(str(ctx.author.id), data)
+        if player.get("phone_mode"):
+          phone_view = PhoneTextPager(
+              requester_id=ctx.author.id,
+              title="ASTRIX — Field Guide",
+              description="Quick command reference. Use prefix a or the matching slash command.",
+              entries=[
+                  "Index & Collection — a index, a unlock, a profile, a inventory, a progress",
+                  "Museum & Team — a museum, a team, a team equip, a team unequip",
+                  "Gameplay & Rewards — a pull, a dig, a claim, a geode, a crack, a daily, a quest, a shop, a ach, a title",
+                  "Help & Status — a cooldown, a help, a phone, a language",
+              ],
+              per_page=4,
+          )
+          return await self._send(
+              ctx, cog, content=phone_view.build_content(), view=phone_view
+          )
+      except Exception:
+        import logging
+        logging.getLogger(__name__).exception(
+            "Phone Mode guide fallback for user %s", ctx.author.id
+        )
     await self._send(ctx, cog, embed=embed)
 
   @commands.hybrid_group(
