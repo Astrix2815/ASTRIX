@@ -1,0 +1,101 @@
+import ast
+import pathlib
+import unittest
+
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+
+
+def _registered_names(path):
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    names = []
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        for decorator in node.decorator_list:
+            if not isinstance(decorator, ast.Call):
+                continue
+            func = decorator.func
+            if not isinstance(func, ast.Attribute):
+                continue
+            if func.attr not in {"hybrid_command", "hybrid_group", "command"}:
+                continue
+            name = next(
+                (
+                    kw.value.value
+                    for kw in decorator.keywords
+                    if kw.arg == "name" and isinstance(kw.value, ast.Constant)
+                ),
+                node.name.removesuffix("_cmd"),
+            )
+            names.append((name, func.attr, node.name))
+    return names
+
+
+class CommandRegistrationSurfaceTests(unittest.TestCase):
+    def test_museum_extensions_do_not_register_duplicate_primary_names(self):
+        files = [
+            ROOT / "museum" / "cog.py",
+            ROOT / "museum" / "extra_cog.py",
+        ]
+        registered = [entry for path in files for entry in _registered_names(path)]
+        by_name = {}
+        for name, kind, function in registered:
+            by_name.setdefault(name, []).append((kind, function))
+        duplicates = {
+            name: owners for name, owners in by_name.items() if len(owners) > 1
+        }
+        self.assertFalse(duplicates, f"Duplicate command registrations: {duplicates}")
+
+    def test_team_parent_owns_the_interactive_view_and_team_subcommands(self):
+        main = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+        extra = (ROOT / "museum" / "extra_cog.py").read_text(encoding="utf-8")
+        self.assertIn('name="teamview"', main)
+        self.assertIn('name="team"', extra)
+        for child in ("set", "equip", "unequip", "clear"):
+            self.assertIn(f'@team_cmd.command(\n      name="{child}"', extra)
+        self.assertIn("cog._auto_equip_best_armaments(player, team_only=True)", extra)
+
+    def test_core_museum_commands_remain_prefix_and_slash_hybrid_commands(self):
+        main = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+        extra = (ROOT / "museum" / "extra_cog.py").read_text(encoding="utf-8")
+        for command in ("unlock", "index", "crack", "profile"):
+            self.assertIn(f'name="{command}"', main)
+        self.assertIn('name="guide"', extra)
+        self.assertIn("@commands.hybrid_command(", main)
+        self.assertIn("@commands.hybrid_command(", extra)
+
+    def test_museum_guide_categories_are_rebuilt_above_secondary_controls(self):
+        source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        help_view = source.split("class HelpMenuView", 1)[1].split(
+            '@bot.hybrid_command(name="help"', 1
+        )[0]
+        self.assertIn("item.row = 0 if category_index < 5 else 1", help_view)
+        self.assertIn('custom_id in {"astrix_help_build", "astrix_help_museum", "astrix_help_suggestions", "astrix_help_home"}', help_view)
+        self.assertIn("self.clear_items()", help_view)
+
+    def test_geode_view_exposes_all_stone_types_and_buy_crack_actions(self):
+        config = (ROOT / "museum" / "config.py").read_text(encoding="utf-8")
+        views = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        cog = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+        for stone in ("rough", "astral", "primordial"):
+            self.assertIn(f'"{stone}": {{', config)
+        geode_view = views.split("class GeodeView", 1)[1].split(
+            "class MuseumShopView", 1
+        )[0]
+        self.assertIn("def _on_stone_select", geode_view)
+        self.assertIn("def _on_count_select", geode_view)
+        self.assertIn("def _on_buy", geode_view)
+        self.assertIn("def _on_crack", geode_view)
+        self.assertIn("Context.from_interaction", geode_view)
+        self.assertIn("GeodeView(self, ctx.author.id, player)", cog)
+
+    def test_unlock_places_entry_selection_before_pagination(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        unlock = source.split("class UnlockedCollectionView", 1)[1]
+        self.assertIn('placeholder="Select unlocked item to view image & detail...",\n          options=entry_options,\n          row=3,', unlock)
+        self.assertIn("disabled=(self.page <= 0),\n        row=4,", unlock)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -370,6 +370,7 @@ class ExtraMuseumCommands(commands.Cog):
         value=(
             "`a pull [count] [coins|shards]` — open Supply Crates\n"
             "`a dig` → `a claim` — start and claim an expedition\n"
+            "`a geode` / `a crack` — buy, select and crack Rough, Astral or event-only Primordial stones\n"
             "`a daily`, `a quest`, `a shop`, `a ach`, `a title`"
         ),
         inline=False,
@@ -398,10 +399,14 @@ class ExtraMuseumCommands(commands.Cog):
     cog = self._get_museum()
     if not cog:
       return await self._send(ctx, cog, "❌ Museum module is not loaded yet.")
-    await ctx.defer()
+    if ctx.interaction and not ctx.interaction.response.is_done():
+      await ctx.defer()
     cog._sync_character_registry()
-    data = cog._load_saves()
-    player = cog._get_player(str(ctx.author.id), data)
+    async with cog._user_lock(ctx.author.id):
+      data = cog._load_saves()
+      player = cog._get_player(str(ctx.author.id), data)
+      logs = cog._auto_equip_best_armaments(player, team_only=True)
+      await cog._save_data(data)
     view = TeamView(
         cog,
         ctx.author.id,
@@ -413,6 +418,8 @@ class ExtraMuseumCommands(commands.Cog):
     else:
       embed, files = view.build_payload(player=player)
     view.message = await self._send(ctx, cog, embed=embed, files=files, view=view)
+    if logs:
+      await self._send(ctx, cog, "\n".join(logs), delete_after=20)
 
   @team_cmd.command(
       name="set",

@@ -1273,9 +1273,6 @@ class HelpMenuView(discord.ui.View):
     self._sync_controls()
 
   def _sync_controls(self):
-    # Museum category buttons should not occupy the Help Center until the
-    # user opens Museum Guide. Re-attach the same button instances so their
-    # callbacks and row positions remain intact.
     category_ids = {
         "astrix_help_museum_start",
         "astrix_help_museum_collection",
@@ -1285,20 +1282,34 @@ class HelpMenuView(discord.ui.View):
         "astrix_help_museum_events",
         "astrix_help_museum_controls",
     }
-    category_items = [
-        item for item in self.children
-        if isinstance(item, discord.ui.Button) and item.custom_id in category_ids
-    ]
-    # On the first sync, also include category buttons that were detached by
-    # a previous sync; keep stable references on the view instance.
-    if not hasattr(self, "_museum_category_items"):
-      self._museum_category_items = tuple(category_items)
+    # Keep the original decorated button objects/callbacks, but rebuild their
+    # rows so Museum Guide categories are the first controls users see.
+    if not hasattr(self, "_help_all_items"):
+      self._help_all_items = tuple(self.children)
     show_categories = self.mode == "museum" or self.mode.startswith("museum_")
-    for item in self._museum_category_items:
-      if show_categories and item not in self.children:
-        self.add_item(item)
-      elif not show_categories and item in self.children:
-        self.remove_item(item)
+    self.clear_items()
+    category_index = 0
+    for item in self._help_all_items:
+      is_category = (
+          isinstance(item, discord.ui.Button)
+          and item.custom_id in category_ids
+      )
+      if is_category and not show_categories:
+        continue
+      custom_id = getattr(item, "custom_id", "")
+      if show_categories:
+        if is_category:
+          item.row = 0 if category_index < 5 else 1
+          category_index += 1
+        elif custom_id in {"astrix_help_build", "astrix_help_museum", "astrix_help_suggestions", "astrix_help_home"}:
+          item.row = 2
+        else:
+          item.row = 3
+      else:
+        item.row = 0 if custom_id in {
+            "astrix_help_build", "astrix_help_museum", "astrix_help_suggestions"
+        } else 1
+      self.add_item(item)
 
     for item in self.children:
       if not isinstance(item, discord.ui.Button):
@@ -1311,8 +1322,6 @@ class HelpMenuView(discord.ui.View):
         item.disabled = self.mode == "museum"
       elif item.custom_id == "astrix_help_suggestions":
         item.disabled = self.mode == "suggestions"
-      elif item.custom_id == "astrix_help_feedback":
-        item.disabled = self.mode != "suggestions"
       elif item.custom_id in category_ids:
         item.disabled = self.mode == item.custom_id.removeprefix("astrix_help_")
 
@@ -1401,8 +1410,9 @@ class HelpMenuView(discord.ui.View):
         "museum_economy": ("04 / Museum & Economy", [
             "`a museum` (`a m`) — Manage your Museum", "`a shop` (`a store`) — Buy and toggle Passes",
             "`a bal` (`a balance`) — View your balance", "`a pull [1/10/50] [coins/shards]` (`a summon`) — Summon items",
-            "`a geode` (`a stones`) — View Geodes", "`a geode <rough|astral|primordial>` — Buy a Geode",
-            "`a crack <type> [1/5]` (`a open`) — Open Geodes",
+            "`a geode` (`a stones`) — Open the Geode panel to view stock and buy any of the three stone types",
+            "`a crack` — Open the interactive stone and quantity selector",
+            "`a crack <rough|astral|primordial> [1/5]` (`a open`) — Crack directly by prefix",
         ]),
         "museum_team": ("05 / Team & Armaments", [
             "`a team` (`a squad` / `a party`) — View your team", "`a team set <slot> <character>` (`a team add`) — Set a character",

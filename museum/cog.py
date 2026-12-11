@@ -55,6 +55,7 @@ from museum.views import (
     MuseumHubView,
     CuratorProfileView,
     TeamView,
+    GeodeView,
     _fetch_remote_bytes,
     _read_profile_avatar,
     safe_add_fields,
@@ -3664,55 +3665,36 @@ class MuseumGame(commands.Cog):
   @commands.hybrid_command(
       name="geode",
       aliases=["stones"],
-      description="View & buy Geode Stones for gacha pulls",
+      description="View, buy and manage all three Geode Stone types",
   )
   async def geode_cmd(self, ctx: commands.Context, buy_tier: str = ""):
-    async with self._user_lock(ctx.author.id):
-      data = self._load_saves()
-      player = self._get_player(str(ctx.author.id), data)
-      ev = self._get_active_event(data)
-
-      if buy_tier:
+    if buy_tier:
+      async with self._user_lock(ctx.author.id):
+        data = self._load_saves()
+        player = self._get_player(str(ctx.author.id), data)
+        ev = self._get_active_event(data)
         key = buy_tier.strip().lower()
         if key not in GEODE_STONES:
-          return await self._send_localized(ctx, "❌ Valid stones: `rough`, `astral`, `primordial`.")
+          return await self._send_localized(ctx, "❌ Valid stones: rough, astral, primordial.")
         st = GEODE_STONES[key]
         if st["event_only"] and not ev:
-          return await self._send_localized(ctx, 
-              "🔒 **Primordial Relic Core** is only available during an active"
-              " Geode Event!"
-          )
+          return await self._send_localized(ctx, "🔒 Primordial Relic Core is only available during an active Geode Event.")
         if player["coins"] < st["cost"]:
-          return await self._send_localized(ctx, 
-              f"❌ Need **{st['cost']:,} Coins** (Balance: **{player['coins']:,}**)."
-          )
+          return await self._send_localized(ctx, f"❌ Need **{st['cost']:,} Coins** (Balance: **{player['coins']:,}**).")
         player["coins"] -= st["cost"]
         player["stones"][key] = player["stones"].get(key, 0) + 1
         await self._save_data(data)
-        return await self._send_localized(ctx, 
-            f"🛍️ Purchased **1x {st['emoji']} {st['name']}**! Crack it with `a"
-            f" crack {key}`."
-        )
+      return await self._send_localized(ctx, f"🛍️ Purchased **1x {st['emoji']} {st['name']}**!")
 
-      embed = discord.Embed(
-          title="💎 Archaeological Geode Gacha & Inventory",
-          description=(
-              "Inventory: 🪨 Rough:"
-              f" **{player['stones'].get('rough', 0)}** | 💎 Astral:"
-              f" **{player['stones'].get('astral', 0)}** | 🌟 Primordial:"
-              f" **{player['stones'].get('primordial', 0)}**\nBuy: `a geode"
-              " <rough|astral|primordial>` • Open: `a crack <type> [1|5]`"
-          ),
-          color=discord.Color.purple(),
-      )
-      for st in GEODE_STONES.values():
-        lock_tag = " **[EVENT ONLY]**" if st["event_only"] and not ev else ""
-        embed.add_field(
-            name=f"{st['emoji']} {st['name']} — {st['cost']:,} Coins{lock_tag}",
-            value=st["desc"],
-            inline=False,
-        )
-      await self._send_localized(ctx, embed=embed)
+    async with self._user_lock(ctx.author.id):
+      data = self._load_saves()
+      player = self._get_player(str(ctx.author.id), data)
+    view = GeodeView(self, ctx.author.id, player)
+    message = await self._send_localized(
+        ctx, embed=view.build_embed(), view=view
+    )
+    view.message = message
+    return message
 
   @commands.hybrid_command(
       name="crack",
@@ -3723,6 +3705,20 @@ class MuseumGame(commands.Cog):
   async def crack_cmd(
       self, ctx: commands.Context, stone_type: str = "", count: int = 1
   ):
+    if not stone_type.strip():
+      async with self._user_lock(ctx.author.id):
+        data = self._load_saves()
+        player = self._get_player(str(ctx.author.id), data)
+      view = GeodeView(self, ctx.author.id, player)
+      message = await self._send_localized(
+          ctx, embed=view.build_embed(), view=view
+      )
+      view.message = message
+      return message
+    if count not in (1, 5):
+      return await self._send_localized(
+          ctx, "❌ Choose either 1 or 5 Geode Stones to crack."
+      )
     async with self._user_lock(ctx.author.id):
       return await self._crack_cmd_locked(ctx, stone_type, count)
 
@@ -4212,8 +4208,8 @@ class MuseumGame(commands.Cog):
       await self._send_localized(ctx, f"↩️ Unequipped **{removed}** from **{char_name}**.")
 
   @commands.hybrid_command(
-      name="team",
-      aliases=["squad"],
+      name="teamview",
+      aliases=["teamui"],
       description="Open your team and equip its highest-scoring owned Armaments",
   )
   async def team_cmd(self, ctx: commands.Context):

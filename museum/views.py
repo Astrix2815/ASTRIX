@@ -10,6 +10,7 @@ import time
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 import discord
+from discord.ext import commands
 from museum.config import (
     ACHIEVEMENTS,
     GEODE_STONES,
@@ -2500,6 +2501,146 @@ class InventoryView(discord.ui.View):
       except (discord.NotFound, discord.Forbidden, discord.HTTPException):
         pass
 
+class GeodeView(discord.ui.View):
+
+  def __init__(self, cog, user_id: int, player: dict):
+    super().__init__(timeout=43200)
+    self.cog = cog
+    self.uid = str(user_id)
+    self.player = player
+    self.selected_stone = next(
+        (key for key in ('primordial', 'astral', 'rough')
+         if int(player.get('stones', {}).get(key, 0) or 0) > 0),
+        'rough',
+    )
+    self.crack_count = 1
+    self.message = None
+    self._rebuild_controls()
+
+  async def _check_owner(self, interaction: discord.Interaction) -> bool:
+    if str(interaction.user.id) != self.uid:
+      await _localized_interaction_send(interaction, _view_locale(self),
+          '❌ Only the command requester can manage these Geode Stones.', ephemeral=True)
+      return False
+    return True
+
+  def _refresh_player(self):
+    data = self.cog._load_saves()
+    self.player = self.cog._get_player(self.uid, data)
+    return self.player
+
+  def _rebuild_controls(self):
+    self.clear_items()
+    options = []
+    for key, cfg in GEODE_STONES.items():
+      count = int(self.player.get('stones', {}).get(key, 0) or 0)
+      options.append(discord.SelectOption(
+          label=f"{cfg['name']} · x{count}"[:100], value=key,
+          description=f"{cfg['min_tier']}+ • {cfg['cost']:,} Coins"[:100],
+          emoji=cfg.get('emoji'), default=(key == self.selected_stone)))
+    select = discord.ui.Select(placeholder='Choose a Geode Stone...', options=options, row=0)
+    select.callback = self._on_stone_select
+    self.add_item(select)
+    count_select = discord.ui.Select(
+        placeholder='Crack quantity: 1 or 5',
+        options=[
+            discord.SelectOption(label='Crack 1', value='1', emoji='🔹', default=self.crack_count == 1),
+            discord.SelectOption(label='Crack 5', value='5', emoji='💠', default=self.crack_count == 5),
+        ], row=1)
+    count_select.callback = self._on_count_select
+    self.add_item(count_select)
+    cfg = GEODE_STONES[self.selected_stone]
+    owned = int(self.player.get('stones', {}).get(self.selected_stone, 0) or 0)
+    event = self.cog._get_active_event(self.cog._load_saves()) if hasattr(self.cog, '_get_active_event') else None
+    can_buy = (not cfg.get('event_only') or bool(event)) and int(self.player.get('coins', 0) or 0) >= int(cfg['cost'])
+    buy = discord.ui.Button(label=f"Buy · {cfg['cost']:,} Coins", emoji='🛒',
+        style=discord.ButtonStyle.success,
+        disabled=(cfg.get('event_only', False) and not event) or not can_buy, row=2)
+    buy.callback = self._on_buy
+    self.add_item(buy)
+    crack = discord.ui.Button(label=f'Crack ×{self.crack_count}', emoji='💥',
+        style=discord.ButtonStyle.primary, disabled=owned <= 0, row=2)
+    crack.callback = self._on_crack
+    self.add_item(crack)
+    localize_view(self, self.player.get('language'))
+
+  def build_embed(self) -> discord.Embed:
+    self._refresh_player()
+    event = self.cog._get_active_event(self.cog._load_saves()) if hasattr(self.cog, '_get_active_event') else None
+    stones = self.player.get('stones', {})
+    lines = []
+    for key, cfg in GEODE_STONES.items():
+      count = int(stones.get(key, 0) or 0)
+      status = 'Event exclusive' if cfg.get('event_only') else 'Available'
+      if cfg.get('event_only') and event:
+        status = 'Event active'
+      lines.append(f"{cfg['emoji']} **{cfg['name']}** · **x{count}**\n{cfg['desc']}\n{cfg['cost']:,} Coins · {status}")
+    selected = GEODE_STONES[self.selected_stone]
+    balance = int(self.player.get('coins', 0) or 0)
+    embed = discord.Embed(title='💎 ASTRIX  /  GEODE ARCHIVE',
+        description=f"**Wallet:** {balance:,} Coins\nSelect a stone and quantity below, then Buy or Crack.",
+        color=discord.Color.from_rgb(*_ui.PRIMARY))
+    embed.add_field(name='STONE INVENTORY', value='\n\n'.join(lines)[:1024], inline=False)
+    embed.add_field(name='SELECTED', value=(
+        f"{selected['emoji']} **{selected['name']}**\nMinimum rarity: **{selected['min_tier']}+**\n"
+        f"Direct unlock chance: **{selected['full_item_chance']:.0%}**\nBonus fragments: **+{selected['bonus_fragments']}**"), inline=False)
+    embed.set_footer(text='ASTRIX • Geode Stones • Purchases and cracks are saved to your profile')
+    return localize_embed(embed, self.player.get('language'))
+
+  async def _on_stone_select(self, interaction: discord.Interaction):
+    if not await self._check_owner(interaction):
+      return
+    self.selected_stone = interaction.data['values'][0]
+    self._refresh_player()
+    self._rebuild_controls()
+    await _localized_response_edit(interaction, _view_locale(self), embed=self.build_embed(), view=self)
+
+  async def _on_count_select(self, interaction: discord.Interaction):
+    if not await self._check_owner(interaction):
+      return
+    self.crack_count = int(interaction.data['values'][0])
+    self._refresh_player()
+    self._rebuild_controls()
+    await _localized_response_edit(interaction, _view_locale(self), embed=self.build_embed(), view=self)
+
+  async def _on_buy(self, interaction: discord.Interaction):
+    if not await self._check_owner(interaction):
+      return
+    await interaction.response.defer()
+    message = ''
+    async with _player_lock(self.cog, self.uid):
+      data = self.cog._load_saves()
+      player = self.cog._get_player(self.uid, data)
+      cfg = GEODE_STONES[self.selected_stone]
+      event = self.cog._get_active_event(data) if hasattr(self.cog, '_get_active_event') else None
+      if cfg.get('event_only') and not event:
+        message = '🔒 Primordial Relic Core is only available during an active Geode Event.'
+      elif int(player.get('coins', 0) or 0) < int(cfg['cost']):
+        message = f"❌ Need {cfg['cost']:,} Coins. Balance: {int(player.get('coins', 0) or 0):,}."
+      else:
+        player['coins'] -= int(cfg['cost'])
+        player.setdefault('stones', {})[self.selected_stone] = int(player.get('stones', {}).get(self.selected_stone, 0) or 0) + 1
+        await self.cog._save_data(data)
+        message = f"🛍️ Purchased 1x {cfg['emoji']} {cfg['name']}."
+      self.player = player
+    self._rebuild_controls()
+    await _localized_original_edit(interaction, _view_locale(self), embed=self.build_embed(), view=self)
+    await _localized_followup_send(interaction, _view_locale(self), ui_text(self.player.get('language'), message), ephemeral=True)
+
+  async def _on_crack(self, interaction: discord.Interaction):
+    if not await self._check_owner(interaction):
+      return
+    await interaction.response.defer()
+    ctx = await commands.Context.from_interaction(interaction)
+    async with _player_lock(self.cog, self.uid):
+      await self.cog._crack_cmd_locked(ctx, self.selected_stone, self.crack_count)
+    self._refresh_player()
+    self._rebuild_controls()
+    await _localized_original_edit(interaction, _view_locale(self), embed=self.build_embed(), view=self)
+
+  async def on_timeout(self):
+    await _disable_view_on_timeout(self)
+
 class MuseumShopView(discord.ui.View):
 
   def __init__(self, cog, user_id: int, player: dict):
@@ -4822,7 +4963,7 @@ class UnlockedCollectionView(discord.ui.View):
       entry_select = discord.ui.Select(
           placeholder="Select unlocked item to view image & detail...",
           options=entry_options,
-          row=4,
+          row=3,
       )
 
       async def _on_entry(interaction: discord.Interaction):
@@ -4845,22 +4986,22 @@ class UnlockedCollectionView(discord.ui.View):
         emoji="◀️",
         style=discord.ButtonStyle.secondary,
         disabled=(self.page <= 0),
-        row=3,
+        row=4,
     )
     next_btn = discord.ui.Button(
         label="Next",
         emoji="▶️",
         style=discord.ButtonStyle.secondary,
         disabled=(self.page >= total_pages - 1),
-        row=3,
+        row=4,
     )
-    search_btn = discord.ui.Button(label="Search", emoji="🔎", style=discord.ButtonStyle.primary, row=3)
+    search_btn = discord.ui.Button(label="Search", emoji="🔎", style=discord.ButtonStyle.primary, row=4)
     detail_btn = discord.ui.Button(
         label="Hide Detail" if self.show_detail else "Detail",
         emoji="🖼️",
         style=discord.ButtonStyle.success,
         disabled=(len(chunk) == 0),
-        row=3,
+        row=4,
     )
     reset_btn = discord.ui.Button(
         label="Clear Filters",
