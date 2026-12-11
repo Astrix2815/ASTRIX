@@ -2688,7 +2688,7 @@ class GeodeSectionView(discord.ui.LayoutView):
 
   def _render(self):
     self.clear_items()
-    self._load_player()
+    data = self._load_player()
     coins = int(self.player.get("coins", 0) or 0)
     self.add_item(discord.ui.TextDisplay(
         f"# 💎 ASTRIX / GEODE ARCHIVE\n"
@@ -2696,7 +2696,6 @@ class GeodeSectionView(discord.ui.LayoutView):
         "Choose a stone below. Each Buy button stays beside its item description."
     ))
     self.add_item(discord.ui.Separator())
-    data = self.cog._load_saves()
     event = self.cog._get_active_event(data) if hasattr(self.cog, "_get_active_event") else None
     for key, cfg in GEODE_STONES.items():
       owned = int(self.player.get("stones", {}).get(key, 0) or 0)
@@ -3179,19 +3178,18 @@ class _SectionedCatalogView(discord.ui.LayoutView):
     if self.logic.show_detail and chunk:
       selected = chunk[self.logic.cursor]
       name = str(selected.get("name") or "Unknown")
-      status = "Unlocked" if bool(selected.get("is_unlocked")) or name.casefold() in {x.casefold() for x in getattr(self.logic, "unlocked_chars", []) + getattr(self.logic, "unlocked_arms", [])} else "Missing"
-      if self.kind == "unlock":
-        fragments = int(self.logic.fragments.get(name, 0) or 0)
-        status = "Restored" if selected.get("is_unlocked") else f"{fragments}/3 Fragments"
       details = (
           f"**{name}**\n"
           f"Game: **{selected.get('game', 'Unknown')}** · "
           f"Section: **{selected.get('section', 'Entry')}** · "
           f"Rarity: **{selected.get('rarity', 'Unrated')}**\n"
-          f"Status: **{status}**\n"
           f"{selected.get('subtitle') or ''}\n"
           f"{selected.get('lore') or ''}"
       )
+      if self.kind == "unlock":
+        fragments = int(self.logic.fragments.get(name, 0) or 0)
+        status = "Restored" if selected.get("is_unlocked") else f"{fragments}/3 Fragments"
+        details += f"\nStatus: **{status}**"
       back = discord.ui.Button(label="Back to List", emoji="↩️", style=discord.ButtonStyle.secondary)
       back.callback = self._back_to_list
       self.add_item(discord.ui.Section(discord.ui.TextDisplay(details), accessory=back))
