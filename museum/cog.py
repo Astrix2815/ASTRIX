@@ -55,6 +55,8 @@ from museum.views import (
     MuseumHubView,
     CuratorProfileView,
     TeamView,
+    SectionedUnlockView,
+    SectionedIndexView,
     GeodeView,
     GeodeSectionView,
     _fetch_remote_bytes,
@@ -2254,9 +2256,9 @@ class MuseumGame(commands.Cog):
         unlocked_arms=unlocked_arms,
         fragments=player.get("fragments") or {},
     )
-    emb, fls = await asyncio.to_thread(view.build_payload)
-    message = await self._send_localized(ctx, embeds=emb, files=fls, view=view)
-    view.message = message
+    section_view = SectionedUnlockView(view)
+    message = await self._send_localized(ctx, view=section_view)
+    section_view.message = message
     return message
 
   @commands.hybrid_command(
@@ -3480,9 +3482,9 @@ class MuseumGame(commands.Cog):
     view = MuseumIndexView(self, ctx.author.id)
     if query:
       view.apply_search(query)
-    embeds, files = await asyncio.to_thread(view.build_payload)
-    message = await self._send_localized(ctx, embeds=embeds, files=files, view=view)
-    view.message = message
+    section_view = SectionedIndexView(view)
+    message = await self._send_localized(ctx, view=section_view)
+    section_view.message = message
 
   @commands.hybrid_command(
       name="progress",
