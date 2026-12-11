@@ -2764,49 +2764,49 @@ class GeodeSectionView(discord.ui.LayoutView):
     ))
     self.add_item(discord.ui.Separator())
     event = self.cog._get_active_event(data) if hasattr(self.cog, "_get_active_event") else None
-    for key, cfg in GEODE_STONES.items():
-      owned = int(self.player.get("stones", {}).get(key, 0) or 0)
-      event_locked = bool(cfg.get("event_only") and not event)
-      can_buy = not event_locked and coins >= int(cfg["cost"])
+    if self.phone_mode:
+      selected_cfg = GEODE_STONES[self.selected_stone]
+      selected_owned = int(self.player.get("stones", {}).get(self.selected_stone, 0) or 0)
+      event_locked = bool(selected_cfg.get("event_only") and not event)
+      can_buy = not event_locked and coins >= int(selected_cfg["cost"])
       status = "Event exclusive — currently unavailable" if event_locked else "Available"
-      if cfg.get("event_only") and event:
+      if selected_cfg.get("event_only") and event:
         status = "Geode Event active"
-      description = (
-          f"**{cfg['emoji']} {cfg['name']}** · Owned: **×{owned}**\n"
-          + (
-              f"Minimum rarity: **{cfg['min_tier']}+** · Price: **{cfg['cost']:,} Coins** · {status}"
-              if self.phone_mode else
-              f"{cfg['desc']}\n"
-              f"Minimum rarity: **{cfg['min_tier']}+** · "
-              f"Direct unlock: **{cfg['full_item_chance']:.0%}** · "
-              f"Bonus fragments: **+{cfg['bonus_fragments']}**\n"
-              f"Price: **{cfg['cost']:,} Coins** · {status}"
-          )
-      )
-      buy = discord.ui.Button(
-          label="Buy",
-          emoji="🛒",
-          style=discord.ButtonStyle.success,
-          disabled=not can_buy,
-      )
-      buy.callback = lambda interaction, stone=key: self._buy(interaction, stone)
-      self.add_item(discord.ui.Section(
-          discord.ui.TextDisplay(description),
-          accessory=buy,
+      self.add_item(discord.ui.TextDisplay(
+          f"## {selected_cfg['emoji']} {selected_cfg['name']}  ·  ×{selected_owned}\n"
+          f"Minimum rarity: **{selected_cfg['min_tier']}+** · **{selected_cfg['cost']:,} Coins**\n"
+          f"Direct unlock: **{selected_cfg['full_item_chance']:.0%}** · Bonus fragments: **+{selected_cfg['bonus_fragments']}**\n"
+          f"{status}\n\n"
+          "Select another stone below to inspect it. Buy and Crack actions stay together here."
       ))
-      self.add_item(discord.ui.Separator(visible=True))
-
-    selected_cfg = GEODE_STONES[self.selected_stone]
-    selected_owned = int(self.player.get("stones", {}).get(self.selected_stone, 0) or 0)
-    selected_details = (
-        f"**Crack stones**\nSelected: **{selected_cfg['name']}** · Owned: **×{selected_owned}**"
-        + (
-            f"\n{selected_cfg['desc']} · Direct unlock: **{selected_cfg['full_item_chance']:.0%}** · "
-            f"Bonus fragments: **+{selected_cfg['bonus_fragments']}**"
-            if self.phone_mode else ""
+      buy = discord.ui.Button(label=f"Buy · {selected_cfg['cost']:,}", emoji="🛒",
+          style=discord.ButtonStyle.success, disabled=not can_buy)
+      buy.callback = lambda interaction, stone=self.selected_stone: self._buy(interaction, stone)
+      self.add_item(discord.ui.ActionRow(buy))
+    else:
+      for key, cfg in GEODE_STONES.items():
+        owned = int(self.player.get("stones", {}).get(key, 0) or 0)
+        event_locked = bool(cfg.get("event_only") and not event)
+        can_buy = not event_locked and coins >= int(cfg["cost"])
+        status = "Event exclusive — currently unavailable" if event_locked else "Available"
+        if cfg.get("event_only") and event:
+          status = "Geode Event active"
+        description = (
+            f"**{cfg['emoji']} {cfg['name']}** · Owned: **×{owned}**\n"
+            f"{cfg['desc']}\n"
+            f"Minimum rarity: **{cfg['min_tier']}+** · Direct unlock: **{cfg['full_item_chance']:.0%}** · Bonus fragments: **+{cfg['bonus_fragments']}**\n"
+            f"Price: **{cfg['cost']:,} Coins** · {status}"
         )
-    )
-    self.add_item(discord.ui.TextDisplay(selected_details))
+        buy = discord.ui.Button(label="Buy", emoji="🛒", style=discord.ButtonStyle.success, disabled=not can_buy)
+        buy.callback = lambda interaction, stone=key: self._buy(interaction, stone)
+        self.add_item(discord.ui.Section(discord.ui.TextDisplay(description), accessory=buy))
+        self.add_item(discord.ui.Separator(visible=True))
+      selected_cfg = GEODE_STONES[self.selected_stone]
+      selected_owned = int(self.player.get("stones", {}).get(self.selected_stone, 0) or 0)
+      selected_details = (
+          f"**Crack stones**\nSelected: **{selected_cfg['name']}** · Owned: **×{selected_owned}**"
+      )
+      self.add_item(discord.ui.TextDisplay(selected_details))
     stone_options = [
         discord.SelectOption(
             label=f"{cfg['name']} · ×{int(self.player.get('stones', {}).get(key, 0) or 0)}",
@@ -3319,9 +3319,19 @@ class _SectionedCatalogView(discord.ui.LayoutView):
           f"ENTRIES  {len(items):,}",
           f"STATUS  {self.logic.status_filter}",
       ]
+      if self.phone_mode:
+        # Keep the V2 interaction list at two entries, but show six artworks
+        # in the visual gallery. Three compact list pages share one 6-item image.
+        banner_page = page // 3
+        banner_total_pages = max(1, (len(items) + 5) // 6)
+        banner_chunk = items[banner_page * 6:banner_page * 6 + 6]
+      else:
+        banner_page = page
+        banner_total_pages = total_pages
+        banner_chunk = chunk
       image = _stitch_renderers.render_unlock_grid(
-          chunk, getattr(self.logic.target_user, "display_name", "CURATOR"),
-          metrics, page, total_pages, self._local_art, _locale=self.language,
+          banner_chunk, getattr(self.logic.target_user, "display_name", "CURATOR"),
+          metrics, banner_page, banner_total_pages, self._local_art, _locale=self.language,
       )
       filename = "astrix_unlock_archive.png"
     else:
@@ -6436,108 +6446,6 @@ class RestorationProgressView(UnlockedCollectionView):
       embeds.append(detail_embed)
 
     embed.set_footer(text=f"ASTRIX • Restoration Archive • Page {self.page + 1}/{total_pages}")
-    return embeds, files
-
-
-class ArmamentLoadoutView(UnlockedCollectionView):
-  """Artwork-first archive of equipped armaments and their character pairings."""
-
-  TYPE_FILTERS = [("All", "All Armaments", "⚔️")]
-
-  def __init__(
-      self, cog, requester_id, target_user, entries,
-      *, resonance_exp: int = 0, bond_count: int = 0,
-  ):
-    self.resonance_exp = max(0, int(resonance_exp))
-    self.bond_count = max(0, int(bond_count))
-    super().__init__(
-        cog, requester_id, target_user,
-        entries=entries, unlocked_chars=[],
-        unlocked_arms=[str(item.get("name") or "") for item in entries],
-        fragments={},
-    )
-
-  def _rebuild_controls(self):
-    self.status_filter = "All"
-    super()._rebuild_controls()
-    for child in list(self.children):
-      if (
-          isinstance(child, discord.ui.Select)
-          and child.placeholder == "Collection status..."
-      ):
-        self.remove_item(child)
-
-  def _build_grid_file(self, chunk: list[dict]) -> discord.File | None:
-    self.language = _saved_locale(self.cog, self.requester_id)
-    items = self.get_filtered()
-    total_pages = max(1, (len(items) + self.per_page - 1) // self.per_page)
-
-    def resolve_art(item: dict) -> str | None:
-      local_path, _ = self._resolve_entry_image(item)
-      return local_path if local_path and os.path.isfile(local_path) else None
-
-    metrics = [
-        f"EQUIPPED  {len(items)}",
-        f"RESONANCE  {self.resonance_exp} EXP",
-        f"BONDS  {self.bond_count}",
-        f"CHARACTERS  {len(items)}",
-    ]
-    image = _stitch_renderers.render_index_grid(
-        chunk, "ARMAMENT LOADOUT", metrics,
-        self.page, total_pages, resolve_art, _locale=self.language,
-    )
-    buffer = io.BytesIO()
-    image.save(buffer, format="JPEG", quality=92, optimize=True, subsampling=0)
-    buffer.seek(0)
-    return discord.File(buffer, filename="astrix_armament_loadout.jpg")
-
-  def build_payload(self) -> tuple[list[discord.Embed], list[discord.File]]:
-    items = self.get_filtered()
-    total_pages = max(1, (len(items) + self.per_page - 1) // self.per_page)
-    self.page = max(0, min(self.page, total_pages - 1))
-    start = self.page * self.per_page
-    chunk = items[start:start + self.per_page]
-    self.cursor = max(0, min(self.cursor, max(0, len(chunk) - 1)))
-    embed = discord.Embed(
-        title=f"⚔️ {self.target_user.display_name}'s Armament Loadout",
-        description=(
-            f"**{len(items)}** equipped armaments · "
-            f"**{self.resonance_exp:,}** Resonance EXP · "
-            f"**{self.bond_count}** Special Bonds · Page {self.page + 1}/{total_pages}"
-        ),
-        color=discord.Color.from_rgb(*_ui.PRIMARY),
-    )
-    files: list[discord.File] = []
-    embeds: list[discord.Embed] = [embed]
-    grid_file = self._build_grid_file(chunk)
-    if grid_file:
-      files.append(grid_file)
-      embed.set_image(url="attachment://astrix_armament_loadout.jpg")
-
-    selected = chunk[self.cursor] if self.show_detail and chunk else None
-    if selected:
-      detail_item = dict(selected)
-
-      def resolve_detail_art(item: dict) -> str | None:
-        local_path, _ = self._resolve_entry_image(item)
-        return local_path if local_path and os.path.isfile(local_path) else None
-
-      detail_image = _stitch_renderers.render_index_detail_banner(
-          detail_item, detail_resolver=resolve_detail_art, _locale=self.language
-      )
-      buffer = io.BytesIO()
-      detail_image.save(buffer, format="JPEG", quality=92, optimize=True, subsampling=0)
-      files.append(discord.File(
-          io.BytesIO(buffer.getvalue()), filename="astrix_armament_detail.jpg"
-      ))
-      detail_embed = discord.Embed(
-          title=f"🖼️ Armament Detail — {selected.get('name', 'Unknown')}",
-          color=discord.Color.from_rgb(*_ui.PRIMARY),
-      )
-      detail_embed.set_image(url="attachment://astrix_armament_detail.jpg")
-      embeds.append(detail_embed)
-
-    embed.set_footer(text=f"ASTRIX • Armament Archive • Page {self.page + 1}/{total_pages}")
     return embeds, files
 
 

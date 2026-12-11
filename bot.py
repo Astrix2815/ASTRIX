@@ -1342,7 +1342,6 @@ class HelpMenuView(discord.ui.LayoutView):
           ("a team clear", "Clear the active lineup. Usage: a team clear.", "team", False),
           ("a build (a charbuild)", "Open searchable character build dossiers.", "build", True),
           ("a weapon (a armament)", "Browse Armament recommendations. Supply a character name to compare gear.", "weapon", False),
-          ("a loadout (a lo)", "View your equipped Armaments and loadouts.", "loadout", True),
           ("a synergy (a syn)", "Browse cross-game collection Bonds.", "synergy", True),
           ("a recommend", "View character and team recommendations. Supply a character name.", "recommend", False),
       ),
