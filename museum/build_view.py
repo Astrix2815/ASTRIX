@@ -261,7 +261,7 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
             player = cog._get_player(self.owner_id, cog._load_saves())
             self.language = normalize_language(player.get("language"))
             self.phone_mode = bool(player.get("phone_mode"))
-            self.PER_PAGE = 10 if self.phone_mode else type(self).PER_PAGE
+            self.PER_PAGE = 5 if self.phone_mode else type(self).PER_PAGE
         except Exception:
             self.language = "en"
         self.game_filter = "All"
