@@ -1418,7 +1418,7 @@ class HelpMenuView(discord.ui.View):
         ]),
         "museum_events": ("06 / Events & Community", [
             "`a event` (`a ev`) — View events", "`a top` (`a lb`) — View the leaderboard",
-            "`a cooldowns` (`a cd`) — View timers and cooldowns", "`a vote` (`a vt`) — Open the voting page",
+            "`a cooldown` (`a cooldowns` / `a cd` / `a events`) — View your event, expedition and reward timers", "`a vote` (`a vt`) — Open the voting page",
             "`a alias list` (`a al list`) — View command shortcuts", "`a alias set/del` — Manage shortcuts (Manage Server)",
         ]),
         "museum_controls": ("07 / Interactive & Accessibility", [
