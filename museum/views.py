@@ -2823,9 +2823,21 @@ class GeodeSectionView(discord.ui.LayoutView):
       )
     self.last_crack_at = now
     await interaction.response.defer()
-    ctx = await commands.Context.from_interaction(interaction)
+    # A component interaction has no command payload, so it cannot be
+    # converted with Context.from_interaction(). Provide the small context
+    # interface used by _crack_cmd_locked instead, routing its result to the
+    # interaction follow-up.
+    class _CrackInteractionContext:
+      author = interaction.user
+
+      async def send(_self, content=None, **kwargs):
+        return await interaction.followup.send(content, **kwargs)
+
+    ctx = _CrackInteractionContext()
     async with _player_lock(self.cog, self.uid):
       await self.cog._crack_cmd_locked(ctx, self.selected_stone, count)
+    data = self.cog._load_saves()
+    self.player = self.cog._get_player(self.uid, data)
     self._render()
     await interaction.edit_original_response(view=self)
 
