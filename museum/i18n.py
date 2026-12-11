@@ -9471,6 +9471,26 @@ def ui_text(language: str | None, value: str) -> str:
     if locale == "en" or not isinstance(value, str) or not value:
         return value
 
+    section_copy = {
+        "**Search entries**\nFind a character, armament or catalogue entry by name.": {
+            "vi": "**Tìm mục**\nTìm nhân vật, vũ khí hoặc mục trong danh mục theo tên.",
+            "ja": "**項目を検索**\nキャラクター、武器、カタログ項目を名前で検索します。",
+            "zh-CN": "**搜索条目**\n按名称查找角色、武装或图鉴条目。",
+            "hi": "**प्रविष्टियाँ खोजें**\nनाम से पात्र, हथियार या कैटलॉग प्रविष्टि खोजें।",
+            "ko": "**항목 검색**\n이름으로 캐릭터, 무장 또는 도감 항목을 찾습니다。",
+        },
+        "**Reset browsing**\nClear the active search, game and rarity filters.": {
+            "vi": "**Đặt lại bộ lọc**\nXóa tìm kiếm và bộ lọc trò chơi, độ hiếm hiện tại.",
+            "ja": "**表示条件をリセット**\n検索、ゲーム、レア度のフィルターを解除します。",
+            "zh-CN": "**重置浏览条件**\n清除当前搜索、游戏和稀有度筛选。",
+            "hi": "**फ़िल्टर रीसेट करें**\nमौजूदा खोज, गेम और दुर्लभता फ़िल्टर हटाएँ。",
+            "ko": "**탐색 초기화**\n현재 검색, 게임 및 희귀도 필터를 지웁니다。",
+        },
+    }
+    translated_section = section_copy.get(value.strip(), {}).get(locale)
+    if translated_section:
+        return translated_section
+
     # Resolve a few high-visibility UI templates before legacy catalog entries
     # so newer wording wins over older, less consistent translations.
     page_match = re.fullmatch(r"Page (\d+) of (\d+)", value.strip())
