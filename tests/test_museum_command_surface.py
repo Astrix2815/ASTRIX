@@ -286,7 +286,10 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         )[0]
         self.assertIn('StringView("")', help_view)
         self.assertIn("interaction=interaction", help_view)
+        self.assertIn("synthetic_message.author = interaction.user", help_view)
+        self.assertIn("await command.prepare(ctx)", help_view)
         self.assertNotIn("Context.from_interaction(interaction)", help_view)
+        self.assertNotIn("ctx.invoke(command)", help_view)
 
     def test_catalog_reset_filter_uses_a_supported_unicode_emoji(self):
         source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
