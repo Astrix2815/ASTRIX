@@ -2926,6 +2926,7 @@ class SectionedTeamView(discord.ui.LayoutView):
     self.language = _saved_locale(cog, self.uid)
     self.message = None
     self.logic = TeamView(cog, user_id, player, display_name)
+    self.banner_files: list[discord.File] = []
     self._render()
 
   def _team_slots(self):
@@ -2946,6 +2947,7 @@ class SectionedTeamView(discord.ui.LayoutView):
     )
     # Preserve the existing illustrated team banner inside the V2 layout.
     _, banner_files = self.logic.build_payload(player=self.player)
+    self.banner_files = banner_files
     if banner_files:
       gallery = discord.ui.MediaGallery()
       gallery.add_item(media=banner_files[0])
@@ -3008,7 +3010,14 @@ class SectionedTeamView(discord.ui.LayoutView):
     clear.callback = self._clear_team
     refresh = discord.ui.Button(label="Refresh", emoji="🔄", style=discord.ButtonStyle.secondary)
     refresh.callback = self._refresh_panel
-    self.add_item(discord.ui.ActionRow(clear, refresh))
+    self.add_item(discord.ui.Section(
+        discord.ui.TextDisplay(ui_text(self.language, "**Clear Team**\nRemove all assigned characters and equipped armaments.")),
+        accessory=clear,
+    ))
+    self.add_item(discord.ui.Section(
+        discord.ui.TextDisplay(ui_text(self.language, "**Refresh Team**\nReload your saved team and current bonuses.")),
+        accessory=refresh,
+    ))
     localize_view(self, self.language)
 
   async def _check_owner(self, interaction):
@@ -3104,6 +3113,13 @@ class _SectionedCatalogView(discord.ui.LayoutView):
     self.uid = str(getattr(logic, "uid", getattr(logic, "requester_id", "")))
     self.language = _view_locale(logic)
     self.message = None
+    # Components V2 counts nested Section accessories as children. Four entries
+    # per page leaves room for the Stitch-style right-side action sections and
+    # filter controls without approaching Discord's 40-child hard limit.
+    try:
+      self.logic.per_page = min(4, max(1, int(getattr(self.logic, "per_page", 4) or 4)))
+    except (TypeError, ValueError):
+      self.logic.per_page = 4
     self._render()
 
   def _clear_logic_cache(self):
@@ -3174,6 +3190,21 @@ class _SectionedCatalogView(discord.ui.LayoutView):
     self.clear_items()
     items, chunk, total_pages = self._filtered()
     self._header(items, total_pages)
+
+    # Stitch-style action directory: explain each action on the left and put
+    # its single, obvious button on the right instead of stacking a button bar.
+    search = discord.ui.Button(label="Search", emoji="🔎", style=discord.ButtonStyle.primary)
+    search.callback = self._search
+    self.add_item(discord.ui.Section(
+        discord.ui.TextDisplay(ui_text(self.language, "**Search entries**\nFind a character, armament or catalogue entry by name.")),
+        accessory=search,
+    ))
+    clear = discord.ui.Button(label="Reset filters", emoji="↺", style=discord.ButtonStyle.secondary)
+    clear.callback = self._clear
+    self.add_item(discord.ui.Section(
+        discord.ui.TextDisplay(ui_text(self.language, "**Reset browsing**\nClear the active search, game and rarity filters.")),
+        accessory=clear,
+    ))
 
     if self.logic.show_detail and chunk:
       selected = chunk[self.logic.cursor]
@@ -3267,14 +3298,17 @@ class _SectionedCatalogView(discord.ui.LayoutView):
       self._add_select("Rarity / Sort...", tier_options, self._on_tier)
 
     prev = discord.ui.Button(label="Previous", emoji="◀️", style=discord.ButtonStyle.secondary, disabled=self.logic.page <= 0)
-    next_button = discord.ui.Button(label="Next", emoji="▶️", style=discord.ButtonStyle.secondary, disabled=self.logic.page >= total_pages - 1)
-    search = discord.ui.Button(label="Search", emoji="🔎", style=discord.ButtonStyle.primary)
-    clear = discord.ui.Button(label="Clear Filters", emoji="🔄", style=discord.ButtonStyle.secondary)
     prev.callback = self._previous
+    self.add_item(discord.ui.Section(
+        discord.ui.TextDisplay(ui_text(self.language, "**Previous page**\nReturn to the previous set of entries.")),
+        accessory=prev,
+    ))
+    next_button = discord.ui.Button(label="Next", emoji="▶️", style=discord.ButtonStyle.secondary, disabled=self.logic.page >= total_pages - 1)
     next_button.callback = self._next
-    search.callback = self._search
-    clear.callback = self._clear
-    self.add_item(discord.ui.ActionRow(prev, next_button, search, clear))
+    self.add_item(discord.ui.Section(
+        discord.ui.TextDisplay(ui_text(self.language, "**Next page**\nContinue to the next set of entries.")),
+        accessory=next_button,
+    ))
     localize_view(self, self.language)
 
   async def _update(self, interaction):
@@ -6613,8 +6647,9 @@ class MuseumHubView(discord.ui.View):
         locale = normalize_language(player.get("language", "en"))
         if isinstance(target_view, discord.ui.LayoutView):
           localize_view(target_view, locale)
+          layout_files = getattr(target_view, "banner_files", None) or []
           sent_message = await interaction.followup.send(
-              view=target_view, ephemeral=True, wait=True
+              view=target_view, files=layout_files, ephemeral=True, wait=True
           )
           target_view.message = sent_message
           return

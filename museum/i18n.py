@@ -9471,6 +9471,58 @@ def ui_text(language: str | None, value: str) -> str:
     if locale == "en" or not isinstance(value, str) or not value:
         return value
 
+    section_copy = {
+        "**Search entries**\nFind a character, armament or catalogue entry by name.": {
+            "vi": "**Tìm mục**\nTìm nhân vật, vũ khí hoặc mục trong danh mục theo tên.",
+            "ja": "**項目を検索**\nキャラクター、武器、カタログ項目を名前で検索します。",
+            "zh-CN": "**搜索条目**\n按名称查找角色、武装或图鉴条目。",
+            "hi": "**प्रविष्टियाँ खोजें**\nनाम से पात्र, हथियार या कैटलॉग प्रविष्टि खोजें।",
+            "ko": "**항목 검색**\n이름으로 캐릭터, 무장 또는 도감 항목을 찾습니다。",
+        },
+        "**Reset browsing**\nClear the active search, game and rarity filters.": {
+            "vi": "**Đặt lại bộ lọc**\nXóa tìm kiếm và bộ lọc trò chơi, độ hiếm hiện tại.",
+            "ja": "**表示条件をリセット**\n検索、ゲーム、レア度のフィルターを解除します。",
+            "zh-CN": "**重置浏览条件**\n清除当前搜索、游戏和稀有度筛选。",
+            "hi": "**फ़िल्टर रीसेट करें**\nमौजूदा खोज, गेम और दुर्लभता फ़िल्टर हटाएँ。",
+            "ko": "**탐색 초기화**\n현재 검색, 게임 및 희귀도 필터를 지웁니다。",
+        },
+    }
+    section_copy.update({
+        "**Previous page**\nReturn to the previous set of entries.": {
+            "vi": "**Trang trước**\nQuay lại nhóm mục trước đó.",
+            "ja": "**前のページ**\n前の項目一覧に戻ります。",
+            "zh-CN": "**上一页**\n返回上一组条目。",
+            "hi": "**पिछला पृष्ठ**\nप्रविष्टियों के पिछले समूह पर लौटें।",
+            "ko": "**이전 페이지**\n이전 항목 목록으로 돌아갑니다。",
+        },
+        "**Next page**\nContinue to the next set of entries.": {
+            "vi": "**Trang tiếp**\nChuyển đến nhóm mục tiếp theo.",
+            "ja": "**次のページ**\n次の項目一覧に進みます。",
+            "zh-CN": "**下一页**\n继续查看下一组条目。",
+            "hi": "**अगला पृष्ठ**\nप्रविष्टियों के अगले समूह पर जाएँ।",
+            "ko": "**다음 페이지**\n다음 항목 목록으로 이동합니다。",
+        },
+    })
+    section_copy.update({
+        "**Clear Team**\nRemove all assigned characters and equipped armaments.": {
+            "vi": "**Xóa đội hình**\nXóa toàn bộ nhân vật và vũ khí đang trang bị.",
+            "ja": "**チームをクリア**\n編成中のキャラクターと装備をすべて解除します。",
+            "zh-CN": "**清空队伍**\n移除所有已编入的角色和已装备的武装。",
+            "hi": "**टीम साफ़ करें**\nसभी assigned पात्रों और सुसज्जित हथियारों को हटाएँ।",
+            "ko": "**팀 비우기**\n편성된 캐릭터와 장착 무기를 모두 제거합니다。",
+        },
+        "**Refresh Team**\nReload your saved team and current bonuses.": {
+            "vi": "**Làm mới đội hình**\nTải lại đội hình đã lưu và các chỉ số cộng thêm.",
+            "ja": "**チームを更新**\n保存済みのチームと現在のボーナスを再読み込みします。",
+            "zh-CN": "**刷新队伍**\n重新载入已保存的队伍和当前加成。",
+            "hi": "**टीम रीफ़्रेश करें**\nअपनी सहेजी गई टीम और मौजूदा बोनस फिर से लोड करें。",
+            "ko": "**팀 새로고침**\n저장된 팀과 현재 보너스를 다시 불러옵니다。",
+        },
+    })
+    translated_section = section_copy.get(value.strip(), {}).get(locale)
+    if translated_section:
+        return translated_section
+
     # Resolve a few high-visibility UI templates before legacy catalog entries
     # so newer wording wins over older, less consistent translations.
     page_match = re.fullmatch(r"Page (\d+) of (\d+)", value.strip())
