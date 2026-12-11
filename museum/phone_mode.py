@@ -256,7 +256,7 @@ class PhoneTextPager(discord.ui.View):
         else:
             parts.append(ui_text(locale, self.empty_message))
         parts.append(
-            ui_text(locale, "Controls: First page, Previous page, Next page, Last page, and Compact view or Show details.")
+            ui_text(locale, "Controls: Previous page, Next page, Search, and Compact view or Show details.")
         )
         content = "\n\n".join(parts)
         return content[:1997].rstrip() + "..." if len(content) > 2000 else content
