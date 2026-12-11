@@ -1482,6 +1482,12 @@ class HelpMenuView(discord.ui.LayoutView):
         pass
 
 
+@bot.hybrid_command(name="help", description="Open the ASTRIX Help Center")
+async def help_cmd(ctx: commands.Context):
+  view = HelpMenuView(str(ctx.author.id))
+  view.message = await ctx.send(view=view)
+
+
 @bot.command(name="feedback_digest", hidden=True)
 @commands.dm_only()
 async def feedback_digest_cmd(ctx: commands.Context):
