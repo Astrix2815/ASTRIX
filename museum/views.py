@@ -2855,8 +2855,9 @@ class _TeamSlotSectionModal(discord.ui.Modal):
     char_name = str(self.character.value or "").strip()
     arm_name = str(self.armament.value or "").strip()
     error = None
+    await interaction.response.defer()
     async with _player_lock(parent.cog, parent.uid):
-      data = parent.cog._load_saves()
+      data = await asyncio.to_thread(parent.cog._load_saves)
       player = parent.cog._get_player(parent.uid, data)
       team = _normalize_team_slots(player.get("team"))
       old_member = team[self.slot] if self.slot < len(team) else ""
@@ -2908,10 +2909,10 @@ class _TeamSlotSectionModal(discord.ui.Modal):
         player["team"] = team
         await parent.cog._save_data(data)
     if error:
-      return await interaction.response.send_message(f"❌ {error}", ephemeral=True)
+      return await _localized_followup_send(interaction, parent.language, f"❌ {error}", ephemeral=True)
     parent.player = player
-    parent._render()
-    await interaction.response.edit_message(view=parent, attachments=parent.banner_files)
+    await parent._render_async()
+    await interaction.edit_original_response(view=parent, attachments=parent.banner_files)
 
 
 class SectionedTeamView(discord.ui.LayoutView):
@@ -2929,6 +2930,12 @@ class SectionedTeamView(discord.ui.LayoutView):
     self.banner_files: list[discord.File] = []
     self._render()
 
+  async def _render_async(self):
+    """Render artwork off the event loop, then rebuild Discord components."""
+    self.logic.player = self.player
+    _, files = await asyncio.to_thread(self.logic.build_payload, self.player)
+    self._render(banner_files=files)
+
   def _team_slots(self):
     self.logic.player = self.player
     return self.logic._get_team_slots(self.player)
@@ -2938,7 +2945,7 @@ class SectionedTeamView(discord.ui.LayoutView):
       return ""
     return self.logic._get_equipped_for_member(self.player, member) or ""
 
-  def _render(self):
+  def _render(self, banner_files=None):
     self.clear_items()
     self.logic.player = self.player
     team = self._team_slots()
@@ -2946,7 +2953,8 @@ class SectionedTeamView(discord.ui.LayoutView):
         team, self.player.get("equipped_armaments") or {}
     )
     # Preserve the existing illustrated team banner inside the V2 layout.
-    _, banner_files = self.logic.build_payload(player=self.player)
+    if banner_files is None:
+      _, banner_files = self.logic.build_payload(player=self.player)
     self.banner_files = banner_files
     if banner_files:
       gallery = discord.ui.MediaGallery()
@@ -3034,38 +3042,45 @@ class SectionedTeamView(discord.ui.LayoutView):
   async def _toggle_auto_equip(self, interaction):
     if not await self._check_owner(interaction):
       return
+    await interaction.response.defer()
     async with _player_lock(self.cog, self.uid):
-      data = self.cog._load_saves()
+      data = await asyncio.to_thread(self.cog._load_saves)
       player = self.cog._get_player(self.uid, data)
       if "auto_equip_best" not in (player.get("owned_items") or []):
-        return await interaction.response.send_message("You need to own Auto-Equip Best before enabling it.", ephemeral=True)
+        return await _localized_followup_send(
+            interaction, self.language,
+            "You need to own Auto-Equip Best before enabling it.",
+            ephemeral=True,
+        )
       toggles = player.setdefault("item_toggles", {})
       toggles["auto_equip_best"] = not bool(toggles.get("auto_equip_best"))
       await self.cog._save_data(data)
     self.player = player
-    self._render()
-    await interaction.response.edit_message(view=self, attachments=self.banner_files)
+    await self._render_async()
+    await interaction.edit_original_response(view=self, attachments=self.banner_files)
 
   async def _clear_team(self, interaction):
     if not await self._check_owner(interaction):
       return
+    await interaction.response.defer()
     async with _player_lock(self.cog, self.uid):
-      data = self.cog._load_saves()
+      data = await asyncio.to_thread(self.cog._load_saves)
       player = self.cog._get_player(self.uid, data)
       player["team"] = []
       player["equipped_armaments"] = {}
       await self.cog._save_data(data)
     self.player = player
-    self._render()
-    await interaction.response.edit_message(view=self, attachments=self.banner_files)
+    await self._render_async()
+    await interaction.edit_original_response(view=self, attachments=self.banner_files)
 
   async def _refresh_panel(self, interaction):
     if not await self._check_owner(interaction):
       return
+    await interaction.response.defer()
     data = await asyncio.to_thread(self.cog._load_saves)
     self.player = self.cog._get_player(self.uid, data)
-    self._render()
-    await interaction.response.edit_message(view=self, attachments=self.banner_files)
+    await self._render_async()
+    await interaction.edit_original_response(view=self, attachments=self.banner_files)
 
   async def on_timeout(self):
     for item in self.walk_children():
@@ -3114,9 +3129,10 @@ class _SectionedCatalogView(discord.ui.LayoutView):
     self.language = _view_locale(logic)
     self.message = None
     self.render_files: list[discord.File] = []
-    # Keep both catalogs at six entries so nested V2 sections, separators,
-    # filters and navigation stay below Discord's 40-component limit.
-    self.logic.per_page = 6
+    # Each Section contributes nested text + accessory components. With
+    # filters, separators and navigation, six entries exceed Discord's
+    # 40-child limit; four keeps the full tree safely below the hard cap.
+    self.logic.per_page = 4
     self.banner_files: list[discord.File] = []
     self._render()
 
