@@ -3104,6 +3104,13 @@ class _SectionedCatalogView(discord.ui.LayoutView):
     self.uid = str(getattr(logic, "uid", getattr(logic, "requester_id", "")))
     self.language = _view_locale(logic)
     self.message = None
+    # Components V2 counts nested Section accessories as children. Four entries
+    # per page leaves room for the Stitch-style right-side action sections and
+    # filter controls without approaching Discord's 40-child hard limit.
+    try:
+      self.logic.per_page = min(4, max(1, int(getattr(self.logic, "per_page", 4) or 4)))
+    except (TypeError, ValueError):
+      self.logic.per_page = 4
     self._render()
 
   def _clear_logic_cache(self):
@@ -3266,15 +3273,26 @@ class _SectionedCatalogView(discord.ui.LayoutView):
       ])
       self._add_select("Rarity / Sort...", tier_options, self._on_tier)
 
+    # Stitch-style action directory: explain each action on the left and put
+    # its single, obvious button on the right instead of stacking a button bar.
+    search = discord.ui.Button(label="Search", emoji="🔎", style=discord.ButtonStyle.primary)
+    search.callback = self._search
+    self.add_item(discord.ui.Section(
+        discord.ui.TextDisplay("**Search entries**\nFind a character, armament or catalogue entry by name."),
+        accessory=search,
+    ))
+    clear = discord.ui.Button(label="Reset filters", emoji="↺", style=discord.ButtonStyle.secondary)
+    clear.callback = self._clear
+    self.add_item(discord.ui.Section(
+        discord.ui.TextDisplay("**Reset browsing**\nClear the active search, game and rarity filters."),
+        accessory=clear,
+    ))
+
     prev = discord.ui.Button(label="Previous", emoji="◀️", style=discord.ButtonStyle.secondary, disabled=self.logic.page <= 0)
     next_button = discord.ui.Button(label="Next", emoji="▶️", style=discord.ButtonStyle.secondary, disabled=self.logic.page >= total_pages - 1)
-    search = discord.ui.Button(label="Search", emoji="🔎", style=discord.ButtonStyle.primary)
-    clear = discord.ui.Button(label="Clear Filters", emoji="🔄", style=discord.ButtonStyle.secondary)
     prev.callback = self._previous
     next_button.callback = self._next
-    search.callback = self._search
-    clear.callback = self._clear
-    self.add_item(discord.ui.ActionRow(prev, next_button, search, clear))
+    self.add_item(discord.ui.ActionRow(prev, next_button))
     localize_view(self, self.language)
 
   async def _update(self, interaction):
