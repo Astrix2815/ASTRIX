@@ -3405,6 +3405,8 @@ class MuseumGame(commands.Cog):
       description="Track your artifact restoration progress",
   )
   async def progress_cmd(self, ctx: commands.Context):
+    if ctx.interaction and not ctx.interaction.response.is_done():
+      await ctx.defer()
     self._sync_character_registry()
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
@@ -3418,29 +3420,46 @@ class MuseumGame(commands.Cog):
         )[:15]
     ]
     if player.get("phone_mode"):
-      fragment_lines = [
-          f"{name} — Fragments: {max(0, int(count or 0))}/3 — Status: In progress"
-          for name, count in sorted(
-              (player.get("fragments") or {}).items(),
-              key=lambda item: int(item[1] or 0),
-              reverse=True,
+      from museum.views import RestorationProgressView
+
+      fragments = {
+          str(name): max(0, int(count or 0))
+          for name, count in (player.get("fragments") or {}).items()
+          if max(0, int(count or 0)) > 0
+          and str(name) not in set(player.get("completed") or [])
+      }
+      partial_entries = []
+      for name in fragments:
+        info = self.artifact_pool.get(name)
+        if not isinstance(info, dict):
+          normalized = _norm_slug(name)
+          info = next(
+              (value for key, value in self.artifact_pool.items()
+               if _norm_slug(key) == normalized and isinstance(value, dict)),
+              {},
           )
-      ]
-      text_view = PhoneTextPager(
-          requester_id=ctx.author.id,
-          title="ASTRIX — Restoration Progress",
-          description=(
-              f"Restored entries: {done} of {total} ({pct:.1f}%). "
-              f"Entries in progress: {len(fragment_lines)}. "
-              "Each listed entry still needs fragments to complete restoration."
-          ),
-          entries=fragment_lines,
-          per_page=5,
-          empty_message="No entries are currently in progress.",
+        partial_entries.append({
+            **dict(info or {}),
+            "name": name,
+            "is_unlocked": False,
+        })
+
+      progress_view = RestorationProgressView(
+          self,
+          ctx.author.id,
+          ctx.author,
+          partial_entries,
+          fragments,
+          total_entries=total,
+          restored_count=done,
       )
-      message = await self._send_localized(ctx, embed=text_view.build_embed(), view=text_view)
-      text_view.message = message
+      embeds, files = await asyncio.to_thread(progress_view.build_payload)
+      message = await self._send_localized(
+          ctx, embeds=embeds, files=files, view=progress_view
+      )
+      progress_view.message = message
       return message
+
 
     embed = discord.Embed(
         title="📊 Multiverse Restoration Progress",
@@ -4158,6 +4177,8 @@ class MuseumGame(commands.Cog):
       description="View your equipped character armaments and signature bonds",
   )
   async def loadout_cmd(self, ctx: commands.Context):
+    if ctx.interaction and not ctx.interaction.response.is_done():
+      await ctx.defer()
     data = self._load_saves()
     player = self._get_player(str(ctx.author.id), data)
     equipped = player.get("equipped_armaments") or {}
@@ -4166,6 +4187,7 @@ class MuseumGame(commands.Cog):
     from museum.resonance import get_recommendations
     from museum.astral_resonance import evaluate_weapon
     lines = []
+    loadout_entries = []
     for character, armament in equipped.items():
       char_info = self.artifact_pool.get(character, {})
       char_game = str(char_info.get("game") or "").upper()
@@ -4190,28 +4212,39 @@ class MuseumGame(commands.Cog):
           )
       )
       lines.append(f"**{character}** → {armament}{score} · {status}")
-    if player.get("phone_mode"):
-      resonance_text = (
-          f"Astral Resonance: {int(player.get('resonance_exp') or 0)} EXP. "
-          f"Special Bonds claimed: {len(player.get('resonance_bonds') or [])}."
-      )
-      text_view = PhoneTextPager(
-          requester_id=ctx.author.id,
-          title="ASTRIX — Armament Loadout",
-          description=(
-              resonance_text
-              + " Signature Bonds grant collection Resonance EXP once; "
-              "they do not force combat loadouts."
+      armament_info = self.artifact_pool.get(armament, {})
+      if not isinstance(armament_info, dict):
+        armament_info = {}
+      loadout_entries.append({
+          **armament_info,
+          "name": armament,
+          "game": str(armament_info.get("game") or char_game or "HSR"),
+          "section": "Armaments",
+          "subtitle": f"{ui_text(player.get('language'), 'Equipped by')} {character}",
+          "lore": (
+              f"{ui_text(player.get('language'), 'Equipped by')} {character}. "
+              f"{ui_text(player.get('language'), 'Compatibility')}: "
+              f"{fit.get('score', '—')}/100 · "
+              f"{ui_text(player.get('language'), status.replace('**', '').replace('✦', '').replace('◈', '').strip())}"
           ),
-          entries=[
-              line.replace("**", "").replace("✦", "").replace("◈", "").strip()
-              for line in lines
-          ],
-          per_page=6,
-          empty_message="No armaments are currently equipped.",
+          "is_unlocked": True,
+      })
+    if player.get("phone_mode"):
+      from museum.views import ArmamentLoadoutView
+
+      view = ArmamentLoadoutView(
+          self,
+          ctx.author.id,
+          ctx.author,
+          loadout_entries,
+          resonance_exp=int(player.get("resonance_exp") or 0),
+          bond_count=len(player.get("resonance_bonds") or []),
       )
-      message = await self._send_localized(ctx, embed=text_view.build_embed(), view=text_view)
-      text_view.message = message
+      embeds, files = await asyncio.to_thread(view.build_payload)
+      message = await self._send_localized(
+          ctx, embeds=embeds, files=files, view=view
+      )
+      view.message = message
       return message
 
     embed = discord.Embed(
