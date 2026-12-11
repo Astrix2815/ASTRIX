@@ -2724,6 +2724,7 @@ class GeodeSectionView(discord.ui.LayoutView):
     self.uid = str(user_id)
     self.player = dict(player or {})
     self.language = _saved_locale(cog, self.uid)
+    self.phone_mode = bool(self.player.get("phone_mode"))
     self.selected_stone = next(
         (key for key in ("primordial", "astral", "rough")
          if int(self.player.get("stones", {}).get(key, 0) or 0) > 0),
@@ -2770,11 +2771,15 @@ class GeodeSectionView(discord.ui.LayoutView):
         status = "Geode Event active"
       description = (
           f"**{cfg['emoji']} {cfg['name']}** · Owned: **×{owned}**\n"
-          f"{cfg['desc']}\n"
-          f"Minimum rarity: **{cfg['min_tier']}+** · "
-          f"Direct unlock: **{cfg['full_item_chance']:.0%}** · "
-          f"Bonus fragments: **+{cfg['bonus_fragments']}**\n"
-          f"Price: **{cfg['cost']:,} Coins** · {status}"
+          + (
+              f"Minimum rarity: **{cfg['min_tier']}+** · Price: **{cfg['cost']:,} Coins** · {status}"
+              if self.phone_mode else
+              f"{cfg['desc']}\n"
+              f"Minimum rarity: **{cfg['min_tier']}+** · "
+              f"Direct unlock: **{cfg['full_item_chance']:.0%}** · "
+              f"Bonus fragments: **+{cfg['bonus_fragments']}**\n"
+              f"Price: **{cfg['cost']:,} Coins** · {status}"
+          )
       )
       buy = discord.ui.Button(
           label="Buy",
@@ -2789,10 +2794,17 @@ class GeodeSectionView(discord.ui.LayoutView):
       ))
       self.add_item(discord.ui.Separator(visible=True))
 
-    self.add_item(discord.ui.TextDisplay(
-        f"**Crack stones**\nSelected: **{GEODE_STONES[self.selected_stone]['name']}** · "
-        f"Owned: **×{int(self.player.get('stones', {}).get(self.selected_stone, 0) or 0)}**"
-    ))
+    selected_cfg = GEODE_STONES[self.selected_stone]
+    selected_owned = int(self.player.get("stones", {}).get(self.selected_stone, 0) or 0)
+    selected_details = (
+        f"**Crack stones**\nSelected: **{selected_cfg['name']}** · Owned: **×{selected_owned}**"
+        + (
+            f"\n{selected_cfg['desc']} · Direct unlock: **{selected_cfg['full_item_chance']:.0%}** · "
+            f"Bonus fragments: **+{selected_cfg['bonus_fragments']}**"
+            if self.phone_mode else ""
+        )
+    )
+    self.add_item(discord.ui.TextDisplay(selected_details))
     stone_options = [
         discord.SelectOption(
             label=f"{cfg['name']} · ×{int(self.player.get('stones', {}).get(key, 0) or 0)}",
@@ -3750,6 +3762,7 @@ class MuseumShopView(discord.ui.View):
     self.cog = cog
     self.uid = str(user_id)
     self.player = player
+    self.phone_mode = bool(player.get("phone_mode"))
     self.selected_id = next(iter(SHOP_ITEMS.keys()), "afk_radar")
     self._rebuild_controls()
 
@@ -3914,8 +3927,10 @@ class MuseumShopView(discord.ui.View):
     category = str(cfg.get("category", "Item")).replace("_", " ").title()
 
     embed = discord.Embed(
-        title="✦ ASTRIX  /  ASTRAL EXCHANGE",
+        title=("✦ ASTRIX  /  MOBILE EXCHANGE" if self.phone_mode else "✦ ASTRIX  /  ASTRAL EXCHANGE"),
         description=(
+            "Choose an item, inspect its effect and use the action controls below."
+            if self.phone_mode else
             "A curated marketplace for collection upgrades, expedition tools "
             "and permanent museum utilities.\n"
             "Select an item above to inspect its cost, ownership and effect."
@@ -3925,12 +3940,12 @@ class MuseumShopView(discord.ui.View):
     embed.add_field(
         name="YOUR WALLET",
         value=f"**{coins:,}**  Coins\n**{shards:,}**  Astral Shards",
-        inline=True,
+        inline=not self.phone_mode,
     )
     embed.add_field(
         name="SELECTED ITEM",
         value=f"**{cfg.get('name', self.selected_id)}**\n{category}",
-        inline=True,
+        inline=not self.phone_mode,
     )
     embed.add_field(
         name="PRICE  /  OWNERSHIP",
@@ -3939,7 +3954,7 @@ class MuseumShopView(discord.ui.View):
             f"{own_status}\n"
             f"{'You can afford this item.' if can_afford else f'You need {price - balance:,} more {price_label}.'}"
         ),
-        inline=True,
+        inline=not self.phone_mode,
     )
     description = str(cfg.get("desc", "")).strip() or "No additional description is available."
     embed.add_field(
