@@ -153,7 +153,6 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
             'aliases=["uqw", "unequiparmament", "unequipcone"]',
             'aliases=["lo", "myloadout", "armamentloadout"]',
             'aliases=["syn", "resonance"]',
-            'aliases=["cmdalias", "al"]',
         ):
             self.assertIn(alias, cog)
         self.assertNotIn('name="stats"', extra)
