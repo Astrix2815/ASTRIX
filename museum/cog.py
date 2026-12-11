@@ -3924,6 +3924,60 @@ class MuseumGame(commands.Cog):
     )
 
   @commands.hybrid_command(
+      name="collection",
+      aliases=["cb", "milestones"],
+      description="Claim one-time rewards for collection milestones",
+  )
+  async def collection_cmd(self, ctx: commands.Context):
+    from museum import progress as progress_lib
+
+    async with self._user_lock(ctx.author.id):
+      data = self._load_saves()
+      player = self._get_player(str(ctx.author.id), data)
+      restored = len({
+          name for name in (player.get("completed") or [])
+          if isinstance(name, str) and name.strip()
+      })
+      shard_key = self._shard_key()
+      rewards = progress_lib.claim_milestones(player, restored, shard_key)
+      if rewards:
+        notes = self._evaluate_achievements(player)
+        await self._save_data(data)
+      else:
+        notes = []
+      claimed = player.get("collection_claimed", [])
+      status = progress_lib.milestone_status(restored, claimed)
+      shard_name = SHARD_CURRENCY.get("name", "Astral Shards")
+      lines = []
+      for milestone in status:
+        mark = "✅" if milestone["claimed"] else ("🎁" if milestone["ready"] else "🔒")
+        shard_reward = (
+            f" + {milestone['shards']} {shard_name}"
+            if milestone["shards"] else ""
+        )
+        lines.append(
+            f"{mark} **{milestone['need']} entries** — "
+            f"{milestone['coins']:,} Coins{shard_reward}"
+        )
+      embed = discord.Embed(
+          title="🏛️ Collection Milestones",
+          description=(
+              f"Restored entries: **{restored:,}**\n\n" + "\n".join(lines)
+          ),
+          color=discord.Color.from_rgb(155, 123, 255),
+      )
+      if rewards:
+        embed.add_field(
+            name="🎉 Rewards claimed",
+            value=", ".join(f"{item['need']} entries" for item in rewards),
+            inline=False,
+        )
+      if notes:
+        safe_add_fields(embed, "🏆 Unlocked", notes)
+      embed.set_footer(text="Each collection milestone can be claimed once.")
+    await self._send_localized(ctx, embed=embed)
+
+  @commands.hybrid_command(
       name="ach",
       aliases=["achievements", "titles"],
       description="View Achievements & equip Titles",
