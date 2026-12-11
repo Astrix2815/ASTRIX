@@ -4183,6 +4183,7 @@ class MuseumGame(commands.Cog):
     from museum.resonance import get_recommendations
     from museum.astral_resonance import evaluate_weapon
     lines = []
+    loadout_entries = []
     for character, armament in equipped.items():
       char_info = self.artifact_pool.get(character, {})
       char_game = str(char_info.get("game") or "").upper()
@@ -4207,28 +4208,32 @@ class MuseumGame(commands.Cog):
           )
       )
       lines.append(f"**{character}** → {armament}{score} · {status}")
+      armament_info = self.artifact_pool.get(armament, {})
+      loadout_entries.append({
+          **(dict(armament_info) if isinstance(armament_info, dict) else {}),
+          "name": armament,
+          "game": str((armament_info or {}).get("game") or char_game or "HSR"),
+          "section": "Armaments",
+          "subtitle": f"Equipped by {character}",
+          "lore": f"{fit.get('score', '—')}/100 compatibility · {status.replace('**', '')}",
+          "is_unlocked": True,
+      })
     if player.get("phone_mode"):
-      resonance_text = (
-          f"Astral Resonance: {int(player.get('resonance_exp') or 0)} EXP. "
-          f"Special Bonds claimed: {len(player.get('resonance_bonds') or [])}."
+      from museum.views import ArmamentLoadoutView
+
+      view = ArmamentLoadoutView(
+          self,
+          ctx.author.id,
+          ctx.author,
+          loadout_entries,
+          resonance_exp=int(player.get("resonance_exp") or 0),
+          bond_count=len(player.get("resonance_bonds") or []),
       )
-      text_view = PhoneTextPager(
-          requester_id=ctx.author.id,
-          title="ASTRIX — Armament Loadout",
-          description=(
-              resonance_text
-              + " Signature Bonds grant collection Resonance EXP once; "
-              "they do not force combat loadouts."
-          ),
-          entries=[
-              line.replace("**", "").replace("✦", "").replace("◈", "").strip()
-              for line in lines
-          ],
-          per_page=6,
-          empty_message="No armaments are currently equipped.",
+      embeds, files = await asyncio.to_thread(view.build_payload)
+      message = await self._send_localized(
+          ctx, embeds=embeds, files=files, view=view
       )
-      message = await self._send_localized(ctx, embed=text_view.build_embed(), view=text_view)
-      text_view.message = message
+      view.message = message
       return message
 
     embed = discord.Embed(
