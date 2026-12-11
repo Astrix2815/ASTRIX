@@ -2651,6 +2651,176 @@ class GeodeView(discord.ui.View):
   async def on_timeout(self):
     await _disable_view_on_timeout(self)
 
+class GeodeSectionView(discord.ui.LayoutView):
+  """Compact Geode panel with item descriptions and right-side purchase actions."""
+
+  def __init__(self, cog, user_id: int, player: dict):
+    super().__init__(timeout=43200)
+    self.cog = cog
+    self.uid = str(user_id)
+    self.player = dict(player or {})
+    self.language = _saved_locale(cog, self.uid)
+    self.selected_stone = next(
+        (key for key in ("primordial", "astral", "rough")
+         if int(self.player.get("stones", {}).get(key, 0) or 0) > 0),
+        "rough",
+    )
+    self.crack_count = 1
+    self.last_crack_at = 0.0
+    self.message = None
+    self._render()
+
+  async def _check_owner(self, interaction: discord.Interaction) -> bool:
+    if str(interaction.user.id) != self.uid:
+      await _localized_interaction_send(
+          interaction, self.language,
+          "Only the curator who opened this Geode panel can use it.",
+          ephemeral=True,
+      )
+      return False
+    return True
+
+  def _load_player(self):
+    data = self.cog._load_saves()
+    self.player = self.cog._get_player(self.uid, data)
+    self.language = normalize_language(self.player.get("language"))
+    return data
+
+  def _render(self):
+    self.clear_items()
+    self._load_player()
+    coins = int(self.player.get("coins", 0) or 0)
+    self.add_item(discord.ui.TextDisplay(
+        f"# 💎 ASTRIX / GEODE ARCHIVE\n"
+        f"**Wallet:** {coins:,} Coins\n"
+        "Choose a stone below. Each Buy button stays beside its item description."
+    ))
+    self.add_item(discord.ui.Separator())
+    data = self.cog._load_saves()
+    event = self.cog._get_active_event(data) if hasattr(self.cog, "_get_active_event") else None
+    for key, cfg in GEODE_STONES.items():
+      owned = int(self.player.get("stones", {}).get(key, 0) or 0)
+      event_locked = bool(cfg.get("event_only") and not event)
+      can_buy = not event_locked and coins >= int(cfg["cost"])
+      status = "Event exclusive — currently unavailable" if event_locked else "Available"
+      if cfg.get("event_only") and event:
+        status = "Geode Event active"
+      description = (
+          f"**{cfg['emoji']} {cfg['name']}** · Owned: **×{owned}**\n"
+          f"{cfg['desc']}\n"
+          f"Minimum rarity: **{cfg['min_tier']}+** · "
+          f"Direct unlock: **{cfg['full_item_chance']:.0%}** · "
+          f"Bonus fragments: **+{cfg['bonus_fragments']}**\n"
+          f"Price: **{cfg['cost']:,} Coins** · {status}"
+      )
+      buy = discord.ui.Button(
+          label="Buy",
+          emoji="🛒",
+          style=discord.ButtonStyle.success,
+          disabled=not can_buy,
+      )
+      buy.callback = lambda interaction, stone=key: self._buy(interaction, stone)
+      self.add_item(discord.ui.Section(
+          discord.ui.TextDisplay(description),
+          accessory=buy,
+      ))
+      self.add_item(discord.ui.Separator(visible=True))
+
+    self.add_item(discord.ui.TextDisplay(
+        f"**Crack stones**\nSelected: **{GEODE_STONES[self.selected_stone]['name']}** · "
+        f"Owned: **×{int(self.player.get('stones', {}).get(self.selected_stone, 0) or 0)}**"
+    ))
+    stone_options = [
+        discord.SelectOption(
+            label=f"{cfg['name']} · ×{int(self.player.get('stones', {}).get(key, 0) or 0)}",
+            value=key,
+            emoji=cfg.get("emoji"),
+            default=(key == self.selected_stone),
+        )
+        for key, cfg in GEODE_STONES.items()
+    ]
+    stone_select = discord.ui.Select(
+        placeholder="Choose which stone to crack...",
+        options=stone_options,
+        min_values=1,
+        max_values=1,
+    )
+    stone_select.callback = self._select_stone
+    self.add_item(discord.ui.ActionRow(stone_select))
+
+    one = discord.ui.Button(label="Crack 1", emoji="💥", style=discord.ButtonStyle.primary,
+        disabled=int(self.player.get("stones", {}).get(self.selected_stone, 0) or 0) < 1)
+    five = discord.ui.Button(label="Crack 5", emoji="💠", style=discord.ButtonStyle.primary,
+        disabled=int(self.player.get("stones", {}).get(self.selected_stone, 0) or 0) < 1)
+    one.callback = lambda interaction: self._crack(interaction, 1)
+    five.callback = lambda interaction: self._crack(interaction, 5)
+    self.add_item(discord.ui.ActionRow(one, five))
+    self.add_item(discord.ui.TextDisplay(
+        "Purchases and cracks are saved to your Curator profile. "
+        "Only the person who opened this panel can use its controls."
+    ))
+
+  async def _select_stone(self, interaction: discord.Interaction):
+    if not await self._check_owner(interaction):
+      return
+    self.selected_stone = interaction.data["values"][0]
+    self._render()
+    await interaction.response.edit_message(view=self)
+
+  async def _buy(self, interaction: discord.Interaction, stone_key: str):
+    if not await self._check_owner(interaction):
+      return
+    await interaction.response.defer()
+    message = ""
+    async with _player_lock(self.cog, self.uid):
+      data = self.cog._load_saves()
+      player = self.cog._get_player(self.uid, data)
+      cfg = GEODE_STONES[stone_key]
+      event = self.cog._get_active_event(data) if hasattr(self.cog, "_get_active_event") else None
+      if cfg.get("event_only") and not event:
+        message = "This stone is only available during an active Geode Event."
+      elif int(player.get("coins", 0) or 0) < int(cfg["cost"]):
+        message = f"Not enough Coins. Need {cfg['cost']:,}; balance: {int(player.get('coins', 0) or 0):,}."
+      else:
+        player["coins"] = int(player.get("coins", 0) or 0) - int(cfg["cost"])
+        player.setdefault("stones", {})[stone_key] = int(player.get("stones", {}).get(stone_key, 0) or 0) + 1
+        await self.cog._save_data(data)
+        self.selected_stone = stone_key
+        message = f"Purchased 1x {cfg['name']}."
+      self.player = player
+    self._render()
+    await interaction.edit_original_response(view=self)
+    await _localized_followup_send(interaction, self.language, message, ephemeral=True)
+
+  async def _crack(self, interaction: discord.Interaction, count: int):
+    if not await self._check_owner(interaction):
+      return
+    now = time.monotonic()
+    if now - self.last_crack_at < 3.0:
+      return await _localized_interaction_send(
+          interaction, self.language,
+          "Please wait a moment before cracking another batch.",
+          ephemeral=True,
+      )
+    self.last_crack_at = now
+    await interaction.response.defer()
+    ctx = await commands.Context.from_interaction(interaction)
+    async with _player_lock(self.cog, self.uid):
+      await self.cog._crack_cmd_locked(ctx, self.selected_stone, count)
+    self._render()
+    await interaction.edit_original_response(view=self)
+
+  async def on_timeout(self):
+    for item in self.walk_children():
+      if hasattr(item, "disabled"):
+        item.disabled = True
+    if self.message:
+      try:
+        await self.message.edit(view=self)
+      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+        pass
+
+
 class MuseumShopView(discord.ui.View):
 
   def __init__(self, cog, user_id: int, player: dict):
