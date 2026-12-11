@@ -6817,6 +6817,10 @@ PHRASES["ko"] = {
     "Filter": "필터",
     "Reset": "초기화",
     "Buy": "구매",
+    "Equipped by": "장착한 캐릭터",
+    "Partial entries • select an entry to inspect its artwork and fragments": "복원 진행 중인 항목 • 아트워크와 조각 수를 보려면 항목을 선택하세요",
+    "No partial entries to restore": "복원할 부분 항목이 없습니다",
+
 }
 
 
