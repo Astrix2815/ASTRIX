@@ -1,4 +1,5 @@
 import unittest
+import re
 from unittest.mock import patch
 
 import discord
@@ -280,3 +281,26 @@ class DailyQuestBalanceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PhoneViewTimeoutTests(unittest.TestCase):
+    def test_phone_and_build_views_disable_controls_after_timeout(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        checks = {
+            root / "museum" / "phone_mode.py": ("PhoneTextPager", "PhoneOverviewView"),
+            root / "museum" / "build_view.py": ("BuildGuideView", "BuildCharacterPickerView"),
+        }
+        for path, class_names in checks.items():
+            source = path.read_text(encoding="utf-8")
+            for class_name in class_names:
+                with self.subTest(file=path.name, view=class_name):
+                    match = re.search(
+                        rf"^class\\s+{class_name}\\([^\\n]+\\):([\\s\\S]*?)(?=^class\\s+|\\Z)",
+                        source,
+                        re.MULTILINE,
+                    )
+                    self.assertIsNotNone(match, f"Missing view {class_name}")
+                    self.assertRegex(match.group(1), r"async def on_timeout\\(")
+                    self.assertIn("item.disabled = True", match.group(1))
