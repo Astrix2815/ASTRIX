@@ -263,6 +263,23 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertNotIn("PhoneTextPager(", progress_command)
 
 
+    def test_phone_loadout_uses_equipped_armament_artwork_and_details(self):
+        views = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        cog = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+        loadout_view = views.split("class ArmamentLoadoutView", 1)[1].split(
+            "class CuratorProfileView", 1
+        )[0]
+        loadout_command = cog.split("async def loadout_cmd", 1)[1].split(
+            '@commands.hybrid_command(\n      name="weapon"', 1
+        )[0]
+        self.assertIn("render_index_grid", loadout_view)
+        self.assertIn("render_index_detail_banner", loadout_view)
+        self.assertIn("Equipped by", loadout_command)
+        self.assertIn("ArmamentLoadoutView(", loadout_command)
+        self.assertIn("embeds=embeds, files=files, view=view", loadout_command)
+        self.assertNotIn("PhoneTextPager(", loadout_command)
+
+
     def test_profile_refresh_does_not_override_discord_view_internal_method(self):
         source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
         self.assertIn("async def _refresh_profile(", source)
