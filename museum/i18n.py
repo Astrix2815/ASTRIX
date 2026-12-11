@@ -7927,6 +7927,54 @@ PHRASES.setdefault("ko", {}).update({
   "No active team assigned.": "활성 팀이 지정되지 않았습니다."
 })
 
+
+# Geode panel controls
+_GEODE_PANEL_COPY = {
+    "vi": {
+        "Choose a Geode Stone...": "Chọn loại Đá Geode...",
+        "Crack quantity: 1 or 5": "Số lượng mở: 1 hoặc 5",
+        "Crack 1": "Mở 1 viên",
+        "Crack 5": "Mở 5 viên",
+        "View, buy and manage all three Geode Stone types": "Xem, mua và quản lý cả ba loại Đá Geode",
+        "💎 ASTRIX  /  GEODE ARCHIVE": "💎 ASTRIX  /  KHO LƯU TRỮ GEODE",
+    },
+    "ja": {
+        "Choose a Geode Stone...": "ジオードストーンを選択...",
+        "Crack quantity: 1 or 5": "開封数：1個または5個",
+        "Crack 1": "1個開封",
+        "Crack 5": "5個開封",
+        "View, buy and manage all three Geode Stone types": "3種類すべてのジオードストーンを表示・購入・管理",
+        "💎 ASTRIX  /  GEODE ARCHIVE": "💎 ASTRIX  /  ジオードアーカイブ",
+    },
+    "zh-CN": {
+        "Choose a Geode Stone...": "选择一种晶石...",
+        "Crack quantity: 1 or 5": "开启数量：1 或 5",
+        "Crack 1": "开启 1 个",
+        "Crack 5": "开启 5 个",
+        "View, buy and manage all three Geode Stone types": "查看、购买和管理全部三种晶石",
+        "💎 ASTRIX  /  GEODE ARCHIVE": "💎 ASTRIX  /  晶石档案",
+    },
+    "hi": {
+        "Choose a Geode Stone...": "जियोड स्टोन चुनें...",
+        "Crack quantity: 1 or 5": "खोलने की मात्रा: 1 या 5",
+        "Crack 1": "1 खोलें",
+        "Crack 5": "5 खोलें",
+        "View, buy and manage all three Geode Stone types": "तीनों प्रकार के जियोड स्टोन देखें, खरीदें और प्रबंधित करें",
+        "💎 ASTRIX  /  GEODE ARCHIVE": "💎 ASTRIX  /  जियोड संग्रह",
+    },
+    "ko": {
+        "Choose a Geode Stone...": "지오드 스톤 선택...",
+        "Crack quantity: 1 or 5": "개봉 수량: 1개 또는 5개",
+        "Crack 1": "1개 개봉",
+        "Crack 5": "5개 개봉",
+        "View, buy and manage all three Geode Stone types": "세 가지 지오드 스톤 모두 보기, 구매 및 관리",
+        "💎 ASTRIX  /  GEODE ARCHIVE": "💎 ASTRIX  /  지오드 아카이브",
+    },
+}
+for _locale, _entries in _GEODE_PANEL_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_entries)
+
+
 def normalize_language(language: str | None) -> str:
     value = str(language or "en").strip()
     aliases = {
