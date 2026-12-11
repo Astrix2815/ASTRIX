@@ -5347,7 +5347,7 @@ class TeamView(discord.ui.View):
         choices = self._get_unlocked_by_sections(
             set(ARMAMENT_SECTIONS), query=self.armament_search_query, limit=None
         )
-        pages = max(1, (len(choices) + 22) // 23)
+        pages = max(1, (len(choices) + self.select_page_size - 1) // self.select_page_size)
         self.armament_page = max(0, min(pages - 1, self.armament_page + delta))
       emb, fls = await self.build_payload_async(player=self.player)
       await self._apply_message_update(interaction, emb, fls)
