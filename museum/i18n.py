@@ -33434,7 +33434,7 @@ _MUSEUM_COMMAND_COPY = {
         "❌ Unknown character `{character_name}`.": "❌ Không tìm thấy nhân vật `{character_name}`.",
         "❌ Unknown armament `{w_part}`.": "❌ Không tìm thấy vũ khí `{w_part}`.",
         "ℹ️ No armament equipped on **{c_disp}**.": "ℹ️ **{c_disp}** hiện chưa được trang bị vũ khí."
-    }
+    },
     "ja": {
         "Open the unified ASTRIX navigation hub": "ASTRIX統合ナビゲーションハブを開く",
         "Create your Museum profile & claim Starter Gift": "Museumプロフィールを作成してスターターギフトを受け取る",
@@ -33478,7 +33478,7 @@ _MUSEUM_COMMAND_COPY = {
         "❌ Unknown character `{character_name}`.": "❌ キャラクター `{character_name}` が見つかりません。",
         "❌ Unknown armament `{w_part}`.": "❌ 装備 `{w_part}` が見つかりません。",
         "ℹ️ No armament equipped on **{c_disp}**.": "ℹ️ **{c_disp}** に装備はありません。"
-    }
+    },
     "zh-CN": {
         "Open the unified ASTRIX navigation hub": "打开 ASTRIX 统一导航中心",
         "Create your Museum profile & claim Starter Gift": "创建博物馆档案并领取新手礼物",
@@ -33522,7 +33522,7 @@ _MUSEUM_COMMAND_COPY = {
         "❌ Unknown character `{character_name}`.": "❌ 未知角色 `{character_name}`。",
         "❌ Unknown armament `{w_part}`.": "❌ 未知武装 `{w_part}`。",
         "ℹ️ No armament equipped on **{c_disp}**.": "ℹ️ **{c_disp}** 尚未装备武装。"
-    }
+    },
     "hi": {
         "Open the unified ASTRIX navigation hub": "एकीकृत ASTRIX नेविगेशन हब खोलें",
         "Create your Museum profile & claim Starter Gift": "अपनी Museum प्रोफ़ाइल बनाएँ और शुरुआती उपहार लें",
@@ -33566,7 +33566,7 @@ _MUSEUM_COMMAND_COPY = {
         "❌ Unknown character `{character_name}`.": "❌ अज्ञात पात्र `{character_name}`।",
         "❌ Unknown armament `{w_part}`.": "❌ अज्ञात हथियार `{w_part}`।",
         "ℹ️ No armament equipped on **{c_disp}**.": "ℹ️ **{c_disp}** पर कोई हथियार सुसज्जित नहीं है।"
-    }
+    },
     "ko": {
         "Open the unified ASTRIX navigation hub": "ASTRIX 통합 탐색 허브 열기",
         "Create your Museum profile & claim Starter Gift": "Museum 프로필을 만들고 시작 선물 받기",
