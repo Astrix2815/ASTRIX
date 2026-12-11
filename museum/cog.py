@@ -2172,6 +2172,8 @@ class MuseumGame(commands.Cog):
   async def unlock_cmd(
       self, ctx: commands.Context, member: discord.Member | None = None
   ):
+    if ctx.interaction and not ctx.interaction.response.is_done():
+      await ctx.interaction.response.defer(thinking=True)
     await asyncio.to_thread(self._sync_character_registry)
     target = member or ctx.author
     data = await asyncio.to_thread(self._load_saves)
@@ -4247,9 +4249,12 @@ class MuseumGame(commands.Cog):
       if logs:
         await self._send_localized(ctx, "\n".join(logs), delete_after=20)
       return message
-    view = TeamView(self, ctx.author.id, player, display_name=ctx.author.display_name)
-    embed, files = await view.build_payload_async(player=player)
-    view.message = await self._send_localized(ctx, embed=embed, files=files, view=view)
+    view = SectionedTeamView(
+        self, ctx.author.id, player, display_name=ctx.author.display_name
+    )
+    view.message = await self._send_localized(
+        ctx, files=view.banner_files, view=view
+    )
     if logs:
       await self._send_localized(ctx, "\n".join(logs), delete_after=20)
 
