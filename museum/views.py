@@ -2697,7 +2697,15 @@ class GeodeView(discord.ui.View):
       )
     self.last_crack_at = now
     await interaction.response.defer()
-    ctx = await commands.Context.from_interaction(interaction)
+    # Component interactions do not contain application-command data;
+    # Context.from_interaction() raises ValueError for this callback.
+    class _CrackInteractionContext:
+      author = interaction.user
+
+      async def send(_self, content=None, **kwargs):
+        return await interaction.followup.send(content, **kwargs)
+
+    ctx = _CrackInteractionContext()
     async with _player_lock(self.cog, self.uid):
       await self.cog._crack_cmd_locked(ctx, self.selected_stone, self.crack_count)
     self._refresh_player()
