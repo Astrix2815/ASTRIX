@@ -2944,6 +2944,10 @@ class SectionedTeamView(discord.ui.LayoutView):
     self.player = dict(player or {})
     self.display_name = display_name
     self.language = _saved_locale(cog, self.uid)
+    self.phone_mode = bool(self.player.get("phone_mode"))
+    # Phone Mode starts with the useful team summary and keeps per-character
+    # descriptions behind one explicit control. Artwork and edit actions remain.
+    self.show_details = not self.phone_mode
     self.message = None
     self.logic = TeamView(cog, user_id, player, display_name)
     self.banner_files: list[discord.File] = []
@@ -2980,14 +2984,30 @@ class SectionedTeamView(discord.ui.LayoutView):
       gallery.add_item(media=banner_files[0])
       self.add_item(gallery)
     synergy = self.cog._compute_synergy(self.player) if hasattr(self.cog, "_compute_synergy") else 1.0
+    bonus_summary = (
+        f"**Live team bonuses:** +{buffs.get('coin_mult', 0.0):.0%} Coins · "
+        f"+{buffs.get('luck_mult', 0.0):.0%} Luck · "
+        f"+{int(buffs.get('extra_drop', 0))} bonus fragments"
+    )
+    if buffs.get("team_amp") is not None:
+      bonus_summary += f" · ×{1 + float(buffs.get('team_amp', 0) or 0):.2f} Team Amplification"
     self.add_item(discord.ui.TextDisplay(
         f"# 👥 {self.display_name}'s Active Team\n"
         f"**Museum Synergy:** ×{synergy:.2f} · "
         f"**Slots:** {sum(bool(x) for x in team)}/4\n"
-        f"**Live bonuses:** +{buffs.get('coin_mult', 0.0):.0%} Coins · "
-        f"+{buffs.get('luck_mult', 0.0):.0%} Luck · "
-        f"+{int(buffs.get('extra_drop', 0))} bonus fragments"
+        f"{bonus_summary}"
     ))
+    if self.phone_mode:
+      details_button = discord.ui.Button(
+          label="Hide Details" if self.show_details else "Show Details",
+          emoji="📖",
+          style=discord.ButtonStyle.secondary,
+      )
+      details_button.callback = self._toggle_details
+      self.add_item(discord.ui.Section(
+          discord.ui.TextDisplay("**Character details**\nShow or hide individual ability descriptions."),
+          accessory=details_button,
+      ))
     self.add_item(discord.ui.Separator())
     pool = getattr(self.cog, "artifact_pool", {}) or {}
     for idx in range(4):
@@ -3001,9 +3021,10 @@ class SectionedTeamView(discord.ui.LayoutView):
       body = (
           f"**Slot {idx + 1} · {member or 'Empty'}**\n"
           f"{game} · {rarity}\n"
-          f"Armament: **{armament or 'None'}**\n"
-          f"{ability_text}"
+          f"Armament: **{armament or 'None'}**"
       )
+      if self.show_details:
+        body += f"\n{ability_text}"
       edit = discord.ui.Button(
           label="Edit" if member else "Assign",
           emoji="✏️" if member else "➕",
@@ -3046,6 +3067,13 @@ class SectionedTeamView(discord.ui.LayoutView):
         accessory=refresh,
     ))
     localize_view(self, self.language)
+
+  async def _toggle_details(self, interaction):
+    if not await self._check_owner(interaction):
+      return
+    self.show_details = not self.show_details
+    self._render()
+    await interaction.response.edit_message(view=self, attachments=self.banner_files)
 
   async def _check_owner(self, interaction):
     if str(interaction.user.id) != self.uid:
