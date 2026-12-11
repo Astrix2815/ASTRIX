@@ -2514,6 +2514,7 @@ class GeodeView(discord.ui.View):
         'rough',
     )
     self.crack_count = 1
+    self.last_crack_at = 0.0
     self.message = None
     self._rebuild_controls()
 
@@ -2558,7 +2559,8 @@ class GeodeView(discord.ui.View):
         disabled=(cfg.get('event_only', False) and not event) or not can_buy, row=2)
     buy.callback = self._on_buy
     self.add_item(buy)
-    crack = discord.ui.Button(label=f'Crack ×{self.crack_count}', emoji='💥',
+    effective_count = min(self.crack_count, owned)
+    crack = discord.ui.Button(label=f'Crack ×{effective_count}', emoji='💥',
         style=discord.ButtonStyle.primary, disabled=owned <= 0, row=2)
     crack.callback = self._on_crack
     self.add_item(crack)
@@ -2630,6 +2632,14 @@ class GeodeView(discord.ui.View):
   async def _on_crack(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
       return
+    now = time.monotonic()
+    if now - self.last_crack_at < 3.0:
+      return await _localized_interaction_send(
+          interaction, _view_locale(self),
+          "⏳ Please wait a moment before cracking another batch.",
+          ephemeral=True,
+      )
+    self.last_crack_at = now
     await interaction.response.defer()
     ctx = await commands.Context.from_interaction(interaction)
     async with _player_lock(self.cog, self.uid):
