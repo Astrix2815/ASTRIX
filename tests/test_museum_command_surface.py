@@ -143,7 +143,7 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
             self.assertIn(alias, cog)
         self.assertNotIn('name="stats"', extra)
         self.assertNotIn('name="alias"', cog)
-        for shortcut in ("a dy", "a ttl", "a eqw", "a uqw", "a lo", "a syn", "a vt", "a dex", "a pro", "a cd", "a a11y", "a lang", "a charbuild", "a armament"):
+        for shortcut in ("a dy", "a ttl", "a eqw", "a uqw", "a lo", "a syn", "a vt", "a dex", "a pro", "a cd", "a mobile", "a phone", "a lang", "a charbuild", "a armament"):
             self.assertIn(shortcut, help_source)
         self.assertNotIn("a stats", help_source)
         self.assertNotIn("a alias", help_source)
