@@ -71,6 +71,8 @@ TEXT = {
 # and user-generated content are not translated.
 PHRASES = {
 "ko": {
+    "Partial entries • select an entry to inspect its artwork and fragments": "복원 진행 중인 항목 • 아트워크와 조각 수를 보려면 항목을 선택하세요",
+    "No partial entries to restore": "복원할 부분 항목이 없습니다",
     "Dismantle": "분해",
     "Dismantle reward": "분해 보상",
     "Recycle": "재활용",
@@ -1191,6 +1193,8 @@ PHRASES = {
     "Suggest a Correction": "수정 제안",
 },
 "vi": {
+"Partial entries • select an entry to inspect its artwork and fragments":"Các mục đang khôi phục • chọn một mục để xem ảnh và số mảnh",
+"No partial entries to restore":"Không có mục nào đang khôi phục",
 "Curator Profile":"Hồ sơ Giám tuyển","Multiverse Index":"Danh mục Đa vũ trụ","My Collection":"Bộ sưu tập của tôi",
 "Summon":"Triệu hồi","Museum":"Bảo tàng","Astral Shop":"Cửa hàng Tinh tú","Team Builder":"Đội hình",
 "Achievements":"Thành tựu","Your collection, stats and showcase":"Bộ sưu tập, thống kê và trưng bày của bạn",
@@ -2235,6 +2239,8 @@ PHRASES = {
     "Seasonal reward": "Phần thưởng mùa",
 },
 "ja": {
+"Partial entries • select an entry to inspect its artwork and fragments":"復元中の項目 • 項目を選択してアートワークと欠片数を確認",
+"No partial entries to restore":"復元中の項目はありません",
 "Curator Profile":"キュレータープロフィール","Multiverse Index":"マルチバース図鑑","My Collection":"マイコレクション",
 "Summon":"召喚","Museum":"ミュージアム","Astral Shop":"星界ショップ","Team Builder":"チーム編成",
 "Achievements":"実績","Your collection, stats and showcase":"コレクション、ステータス、展示","Browse characters, armaments and relics":"キャラクター・装備・遺物を閲覧",
@@ -3184,6 +3190,8 @@ PHRASES = {
     "Crafting cancelled": "製作をキャンセルしました",
 },
 "zh-CN": {
+"Partial entries • select an entry to inspect its artwork and fragments":"正在修复的条目 • 选择条目查看插画和碎片数量",
+"No partial entries to restore":"没有待修复的条目",
 "Curator Profile":"馆长档案","Multiverse Index":"多元宇宙图鉴","My Collection":"我的收藏","Summon":"召唤",
 "Museum":"博物馆","Astral Shop":"星界商店","Team Builder":"队伍编成","Achievements":"成就",
 "Your collection, stats and showcase":"你的收藏、数据与展示","Browse characters, armaments and relics":"浏览角色、武装与遗物",
@@ -4264,6 +4272,8 @@ PHRASES = {
     "Alternative Teammates": "替代队友",
 },
 "hi": {
+"Partial entries • select an entry to inspect its artwork and fragments":"प्रगति में प्रविष्टियाँ • चित्र और टुकड़ों की संख्या देखने के लिए चुनें",
+"No partial entries to restore":"पुनर्स्थापित करने के लिए कोई अधूरी प्रविष्टि नहीं",
 "Curator Profile":"क्यूरेटर प्रोफ़ाइल","Multiverse Index":"मल्टीवर्स सूची","My Collection":"मेरा संग्रह","Summon":"समन",
 "Museum":"संग्रहालय","Astral Shop":"एस्ट्रल दुकान","Team Builder":"टीम बनाएँ","Achievements":"उपलब्धियाँ",
 "Your collection, stats and showcase":"आपका संग्रह, आँकड़े और प्रदर्शन","Browse characters, armaments and relics":"पात्र, हथियार और अवशेष देखें",
