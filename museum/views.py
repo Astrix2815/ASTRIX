@@ -2632,7 +2632,8 @@ class GeodeView(discord.ui.View):
       return
     await interaction.response.defer()
     ctx = await commands.Context.from_interaction(interaction)
-    await self.cog._crack_cmd_locked(ctx, self.selected_stone, self.crack_count)
+    async with _player_lock(self.cog, self.uid):
+      await self.cog._crack_cmd_locked(ctx, self.selected_stone, self.crack_count)
     self._refresh_player()
     self._rebuild_controls()
     await _localized_original_edit(interaction, _view_locale(self), embed=self.build_embed(), view=self)
