@@ -27,12 +27,12 @@ class BotViewTimeoutCoverageTests(unittest.TestCase):
     for class_name in ("RosterPaginatorView", "OwnerSecretView"):
       with self.subTest(view=class_name):
         match = re.search(
-            rf"^class\\s+{class_name}\\([^\\n]+\\):([\\s\\S]*?)(?=^class\\s+|^def\\s+|^async def\\s+|\\Z)",
+            rf"^class\s+{class_name}\([^\n]+\):([\s\S]*?)(?=^class\s+|^def\s+|^async def\s+|\Z)",
             source,
             re.MULTILINE,
         )
         self.assertIsNotNone(match, f"Missing view {class_name}")
-        self.assertRegex(match.group(1), r"async def on_timeout\\(")
+        self.assertRegex(match.group(1), r"async def on_timeout\(")
         self.assertIn("child.disabled = True", match.group(1))
         self.assertIn("await message.edit(view=self)", match.group(1))
 
