@@ -2909,7 +2909,7 @@ class _TeamSlotSectionModal(discord.ui.Modal):
         player["team"] = team
         await parent.cog._save_data(data)
     if error:
-      return await interaction.response.send_message(f"❌ {error}", ephemeral=True)
+      return await _localized_followup_send(interaction, parent.language, f"❌ {error}", ephemeral=True)
     parent.player = player
     await parent._render_async()
     await interaction.edit_original_response(view=parent, attachments=parent.banner_files)
@@ -3047,7 +3047,11 @@ class SectionedTeamView(discord.ui.LayoutView):
       data = await asyncio.to_thread(self.cog._load_saves)
       player = self.cog._get_player(self.uid, data)
       if "auto_equip_best" not in (player.get("owned_items") or []):
-        return await interaction.response.send_message("You need to own Auto-Equip Best before enabling it.", ephemeral=True)
+        return await _localized_followup_send(
+            interaction, self.language,
+            "You need to own Auto-Equip Best before enabling it.",
+            ephemeral=True,
+        )
       toggles = player.setdefault("item_toggles", {})
       toggles["auto_equip_best"] = not bool(toggles.get("auto_equip_best"))
       await self.cog._save_data(data)
