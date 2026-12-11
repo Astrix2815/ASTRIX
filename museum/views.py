@@ -3100,7 +3100,7 @@ class _SectionedCatalogSearchModal(discord.ui.Modal):
     parent.logic.show_detail = False
     parent._clear_logic_cache()
     parent._render()
-    await interaction.response.edit_message(view=parent)
+    await interaction.response.edit_message(view=parent, attachments=parent.render_files)
 
 
 class _SectionedCatalogView(discord.ui.LayoutView):
