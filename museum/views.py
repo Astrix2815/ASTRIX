@@ -2208,7 +2208,7 @@ class InventoryView(discord.ui.View):
     self.player = player
     self.display_name = display_name
     self.phone_mode = bool(player.get("phone_mode"))
-    self.PER_PAGE = 4 if self.phone_mode else type(self).PER_PAGE
+    self.PER_PAGE = 3 if self.phone_mode else type(self).PER_PAGE
     self.category = "armaments"
     self.search_query = ""
     self.sort_order = "az"
@@ -2397,68 +2397,105 @@ class InventoryView(discord.ui.View):
     self.category = self.category if self.category in {key for key, _, _ in self.CATEGORIES} else "armaments"
     self.sort_order = self.sort_order if self.sort_order in {"az", "za"} else "az"
 
-    category_options = [
-        discord.SelectOption(
-            label=label,
-            value=key,
-            emoji=emoji,
-            default=(self.category == key),
-        )
-        for key, label, emoji in self.CATEGORIES
-    ]
-    category_select = discord.ui.Select(
-        placeholder="Choose inventory category...",
-        min_values=1,
-        max_values=1,
-        options=category_options,
-        row=0,
-    )
+    if self.phone_mode:
+      combined_options = [
+          discord.SelectOption(
+              label=f"Category · {label}",
+              value=f"category:{key}",
+              emoji=emoji,
+          )
+          for key, label, emoji in self.CATEGORIES
+      ]
+      combined_options.extend([
+          discord.SelectOption(label="Sort · A–Z", value="sort:az", emoji="🔤"),
+          discord.SelectOption(label="Sort · Z–A", value="sort:za", emoji="🔠"),
+      ])
+      combined_select = discord.ui.Select(
+          placeholder=f"Inventory · {self.category.title()} · {self.sort_order.upper()}",
+          min_values=1,
+          max_values=1,
+          options=combined_options,
+      )
 
-    async def _on_category(interaction: discord.Interaction):
-      if not await self._check_owner(interaction):
-        return
-      await interaction.response.defer()
-      selected_category = (interaction.data or {}).get("values", [""])[0]
-      if selected_category in {key for key, _, _ in self.CATEGORIES}:
-        self.category = selected_category
-      self.page = 0
-      self._rebuild_controls()
-      await _localized_message_edit(interaction.message, _view_locale(self), embed=self.build_embed(), view=self)
+      async def _on_phone_category_sort(interaction: discord.Interaction):
+        if not await self._check_owner(interaction):
+          return
+        await interaction.response.defer()
+        selected = (interaction.data or {}).get("values", [""])[0]
+        kind, _, value = selected.partition(":")
+        if kind == "category" and value in {key for key, _, _ in self.CATEGORIES}:
+          self.category = value
+        elif kind == "sort" and value in {"az", "za"}:
+          self.sort_order = value
+        self.page = 0
+        self._rebuild_controls()
+        await _localized_message_edit(interaction.message, _view_locale(self), embed=self.build_embed(), view=self)
 
-    category_select.callback = _on_category
-    self.add_item(category_select)
+      combined_select.callback = _on_phone_category_sort
+      self.add_item(combined_select)
+    else:
+      category_options = [
+          discord.SelectOption(
+              label=label,
+              value=key,
+              emoji=emoji,
+              default=(self.category == key),
+          )
+          for key, label, emoji in self.CATEGORIES
+      ]
+      category_select = discord.ui.Select(
+          placeholder="Choose inventory category...",
+          min_values=1,
+          max_values=1,
+          options=category_options,
+          row=0,
+      )
 
-    sort_options = [
-        discord.SelectOption(
-            label="Sort: A–Z", value="az", emoji="🔤",
-            default=self.sort_order == "az",
-        ),
-        discord.SelectOption(
-            label="Sort: Z–A", value="za", emoji="🔠",
-            default=self.sort_order == "za",
-        ),
-    ]
-    sort_select = discord.ui.Select(
-        placeholder="Sort inventory alphabetically...",
-        min_values=1,
-        max_values=1,
-        options=sort_options,
-        row=1,
-    )
+      async def _on_category(interaction: discord.Interaction):
+        if not await self._check_owner(interaction):
+          return
+        await interaction.response.defer()
+        selected_category = (interaction.data or {}).get("values", [""])[0]
+        if selected_category in {key for key, _, _ in self.CATEGORIES}:
+          self.category = selected_category
+        self.page = 0
+        self._rebuild_controls()
+        await _localized_message_edit(interaction.message, _view_locale(self), embed=self.build_embed(), view=self)
 
-    async def _on_sort(interaction: discord.Interaction):
-      if not await self._check_owner(interaction):
-        return
-      await interaction.response.defer()
-      selected_sort = (interaction.data or {}).get("values", [""])[0]
-      if selected_sort in {"az", "za"}:
-        self.sort_order = selected_sort
-      self.page = 0
-      self._rebuild_controls()
-      await _localized_message_edit(interaction.message, _view_locale(self), embed=self.build_embed(), view=self)
+      category_select.callback = _on_category
+      self.add_item(category_select)
 
-    sort_select.callback = _on_sort
-    self.add_item(sort_select)
+      sort_options = [
+          discord.SelectOption(
+              label="Sort: A–Z", value="az", emoji="🔤",
+              default=self.sort_order == "az",
+          ),
+          discord.SelectOption(
+              label="Sort: Z–A", value="za", emoji="🔠",
+              default=self.sort_order == "za",
+          ),
+      ]
+      sort_select = discord.ui.Select(
+          placeholder="Sort inventory alphabetically...",
+          min_values=1,
+          max_values=1,
+          options=sort_options,
+          row=1,
+      )
+
+      async def _on_sort(interaction: discord.Interaction):
+        if not await self._check_owner(interaction):
+          return
+        await interaction.response.defer()
+        selected_sort = (interaction.data or {}).get("values", [""])[0]
+        if selected_sort in {"az", "za"}:
+          self.sort_order = selected_sort
+        self.page = 0
+        self._rebuild_controls()
+        await _localized_message_edit(interaction.message, _view_locale(self), embed=self.build_embed(), view=self)
+
+      sort_select.callback = _on_sort
+      self.add_item(sort_select)
 
     entries = self._get_category_entries()
     pages = max(1, (len(entries) + self.PER_PAGE - 1) // self.PER_PAGE)
