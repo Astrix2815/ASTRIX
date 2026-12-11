@@ -2765,7 +2765,7 @@ class GeodeSectionView(discord.ui.LayoutView):
       return
     self.selected_stone = interaction.data["values"][0]
     self._render()
-    await interaction.response.edit_message(view=self, attachments=self.banner_files)
+    await interaction.response.edit_message(view=self)
 
   async def _buy(self, interaction: discord.Interaction, stone_key: str):
     if not await self._check_owner(interaction):
@@ -3364,7 +3364,7 @@ class _SectionedCatalogView(discord.ui.LayoutView):
 
   async def _update(self, interaction):
     self._render()
-    await interaction.response.edit_message(view=self)
+    await interaction.response.edit_message(view=self, attachments=self.banner_files)
 
   async def _show_detail(self, interaction, index):
     if not await self._check_owner(interaction):
