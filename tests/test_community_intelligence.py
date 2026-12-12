@@ -1,0 +1,116 @@
+"""Regression tests for confidence-scored offline language understanding."""
+import unittest
+
+from museum.community_intelligence import understand_message
+
+
+class CommunityIntelligenceTests(unittest.TestCase):
+    def test_detects_multiple_topics_in_one_message(self):
+        parsed = understand_message(
+            "How much is the Astral Geode and what is pull pity?",
+            "en",
+        )
+        self.assertIn("geode", parsed.intents)
+        self.assertIn("pull", parsed.intents)
+        self.assertGreaterEqual(parsed.confidence, 0.7)
+
+    def test_resolves_game_and_character_from_repository_rosters(self):
+        parsed = understand_message(
+            "Can you help me build Firefly?",
+            "en",
+        )
+        self.assertEqual(parsed.game, "hsr")
+        self.assertEqual(parsed.character, "Firefly")
+        self.assertIn("build", parsed.intents)
+
+    def test_recovers_a_small_character_typo_without_external_model(self):
+        parsed = understand_message("What does Firefli do?", "en")
+        self.assertEqual(parsed.character, "Firefly")
+        self.assertIn("Firefly", parsed.query_text)
+
+    def test_carries_character_into_a_follow_up_question(self):
+        parsed = understand_message(
+            "and what about her passive?",
+            "en",
+            previous_text="Can you give me a build for Firefly?",
+        )
+        self.assertTrue(parsed.is_follow_up)
+        self.assertEqual(parsed.character, "Firefly")
+        self.assertIn("Firefly", parsed.query_text)
+        self.assertIn("ability", parsed.intents)
+
+    def test_carries_a_geode_item_into_a_short_price_follow_up(self):
+        parsed = understand_message(
+            "price?",
+            "en",
+            previous_text="What does the Astral Geode do?",
+        )
+        self.assertTrue(parsed.is_follow_up)
+        self.assertEqual(parsed.item, "astral")
+        self.assertIn("astral", parsed.query_text)
+        self.assertIn("geode", parsed.intents)
+
+    def test_vietnamese_shorthand_and_accentless_text_are_understood(self):
+        parsed = understand_message("Firefly lam j, noi tai co gi?", "vi")
+        self.assertEqual(parsed.character, "Firefly")
+        self.assertEqual(parsed.game, "hsr")
+        self.assertIn("ability", parsed.intents)
+
+    def test_vietnamese_particle_gi_does_not_trigger_genshin_alias(self):
+        parsed = understand_message("Firefly lam gi?", "vi")
+        self.assertNotEqual(parsed.game, "genshin")
+        self.assertEqual(parsed.character, "Firefly")
+
+    def test_japanese_game_aliases_are_understood(self):
+        parsed = understand_message("HSRのキャラクター一覧を見せて", "ja")
+        self.assertEqual(parsed.game, "hsr")
+        self.assertIn("roster", parsed.intents)
+
+    def test_chinese_and_korean_game_terms_are_understood(self):
+        chinese = understand_message("帮我看角色和抽卡", "zh-CN")
+        korean = understand_message("캐릭터 빌드와 뽑기", "ko")
+        self.assertIn("pull", chinese.intents)
+        self.assertIn("build", korean.intents)
+        self.assertIn("pull", korean.intents)
+
+    def test_does_not_treat_substrings_as_follow_up_pronouns(self):
+        parsed = understand_message("This feature is broken", "en")
+        self.assertFalse(parsed.is_follow_up)
+        current = understand_message(
+            "This feature is broken",
+            "en",
+            previous_text="Hello there",
+        )
+        # "this" is a reference only when it follows a real prior topic.
+        self.assertTrue(current.is_follow_up)
+
+    def test_same_character_name_in_multiple_games_is_flagged_as_ambiguous(self):
+        parsed = understand_message("Can you give me a build for Lucy?", "en")
+        self.assertTrue(parsed.ambiguous_entity)
+        self.assertIsNone(parsed.character)
+        self.assertIsNone(parsed.game)
+
+    def test_vietnamese_profile_phone_and_achievement_intents_are_recognized(self):
+        profile = understand_message("mở hồ sơ của tôi", "vi")
+        phone = understand_message("chế độ điện thoại", "vi")
+        achievement = understand_message("xem thành tựu", "vi")
+        self.assertIn("profile", profile.intents)
+        self.assertIn("phone", phone.intents)
+        self.assertIn("achievement", achievement.intents)
+
+    def test_explicit_game_prevents_cross_game_character_guess(self):
+        parsed = understand_message("Build Kafka for Genshin", "en", channel_game="hsr")
+        self.assertEqual(parsed.game, "genshin")
+        self.assertIsNone(parsed.character)
+
+    def test_channel_game_is_context_not_a_replacement_for_explicit_game(self):
+        parsed = understand_message(
+            "Build Kafka for Genshin",
+            "en",
+            channel_game="hsr",
+        )
+        self.assertEqual(parsed.game, "genshin")
+
+
+if __name__ == "__main__":
+    unittest.main()

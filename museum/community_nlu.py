@@ -80,7 +80,9 @@ _VI_PHRASES = {
     "giup": " help ", "lenh": " commands ",
     "lam gi": " what can you do ", "the nao": " how ",
     "tai sao": " why ", "vi sao": " why ",
-    "nhan vat": " character ", "bo suu tap": " collection ",
+    "nhan vat": " character ", "bo suu tap": " collection ", "manh thien": " astral shards ",
+    "mo khoa": " unlock ", "ho so": " profile ", "thanh tuu": " achievement ",
+    "tra cuu": " index ",
     "doi hinh": " team ", "diem danh": " daily ",
     "nhiem vu": " quest ", "dien thoai": " phone ",
     "gia bao nhieu": " price ", "chi phi": " cost ", "ti le": " rate ",
@@ -122,9 +124,17 @@ def normalize_message(text: str, language: str = "en") -> str:
         folded = _ascii_fold(value)
         folded = _replace_words(folded, _LATIN_ALIASES["vi"])
         for phrase, alias in _VI_PHRASES.items():
-            if re.search(r"(?<![a-z])" + re.escape(phrase) + r"(?![a-z])", folded):
-                folded += alias
-        value = value + " " + folded
+            pattern = r"(?<![a-z])" + re.escape(phrase) + r"(?![a-z])"
+            if re.search(pattern, folded):
+                folded = re.sub(
+                    pattern,
+                    lambda match, replacement=alias.strip(): f"{match.group(0)} {replacement}",
+                    folded,
+                )
+        # Accent folding already preserves Vietnamese word identity for matching.
+        # Keep a single token stream; duplicating the entire sentence made compound
+        # questions look like repeated clauses and polluted entity/context scoring.
+        value = folded
     elif lang == "en":
         value = _replace_words(value, _LATIN_ALIASES["en"])
     else:

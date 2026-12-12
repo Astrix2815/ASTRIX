@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 
-from museum.config import DAILY_QUESTS, DIG_REST_HOURS, GEODE_STONES, PULL_CONFIG, SHARD_CURRENCY
+from museum.config import DAILY_QUESTS, DIG_REST_HOURS, GEODE_STONES, PULL_CONFIG, SHARD_CURRENCY, SHOP_ITEMS
 from museum.build_guides import GUIDE_ROSTERS, GAME_GUIDE_SOURCES, resolve_build_guide
 
 
@@ -18,7 +18,7 @@ _LANG = {
         "geode_one": "**{name}** costs **{cost:,} Coins**. It guarantees **{tier}+**, has a **{chance}%** chance to unlock the full item, and otherwise grants **+{fragments} fragments**. {event}Use `a geode` to select it and `a crack` to open it.",
         "pull": "ASTRIX Supply Crate costs:\n• Coins: **{coins1:,}** for 1, **{coins10:,}** for 10, **{coins50:,}** for 50.\n• Astral Shards: **{shards1}** for 1, **{shards10}** for 10, **{shards50}** for 50.\nHard pity: Epic **{epic}**, Legendary **{legendary}**, Mythic **{mythic}**. Shards also have Mythic soft pity from pull **{soft_start}** (+{soft_step:g}% per pull); Coins do not. Use `a pull <count> [coins|shards]`.",
         "daily": "Daily loop: `a daily` claims your daily reward; `a quest` shows these tasks:\n{items}",
-        "dig": "Expeditions use `a dig` to start and `a collect` to claim rewards. After claiming, the crew has a **{hours}-hour recovery** before another expedition. Check `a cd` for the remaining time.",
+        "dig": "Expeditions use `a dig` to start and `a claim` to claim rewards. After claiming, the crew has a **{hours}-hour recovery** before another expedition. Check `a cd` for the remaining time.",
         "currency": "Astral Shards are ASTRIX's premium currency. Pull costs are **{one} / {ten} / {fifty}** for 1/10/50 pulls. They can also drop from expeditions and Geodes. Check your amount with `a balance` or `a inventory`.",
         "roster": "{game} is indexed in ASTRIX's Build Archive with **{count}** character names. Examples: {names}. The index is a lookup roster, not a claim that every name has a complete build. Source directory: {url}",
         "build": "I found **{name}** in the {game} Build Archive. I won't invent a build: here are curated lookup sources for equipment and team recommendations:\n{links}\nGuides can change with patches, so check the publication/update date on the source.",
@@ -31,7 +31,7 @@ _LANG = {
         "geode_one": "**{name}** có giá **{cost:,} Coins**. Đảm bảo phẩm **{tier}+**, có **{chance}%** cơ hội mở khóa nguyên món; nếu không sẽ nhận **+{fragments} mảnh**. {event}Dùng `a geode` để chọn và `a crack` để mở.",
         "pull": "Chi phí Supply Crate trong ASTRIX:\n• Coins: **{coins1:,}** cho 1, **{coins10:,}** cho 10, **{coins50:,}** cho 50 lượt.\n• Astral Shards: **{shards1}** cho 1, **{shards10}** cho 10, **{shards50}** cho 50 lượt.\nPity cứng: Epic **{epic}**, Legendary **{legendary}**, Mythic **{mythic}**. Shards có soft pity Mythic từ lượt **{soft_start}** (tăng {soft_step:g}% mỗi lượt); Coins không có. Dùng `a pull <số lượt> [coins|shards]`.",
         "daily": "Vòng lặp hằng ngày: `a daily` để nhận thưởng; `a quest` để xem nhiệm vụ:\n{items}",
-        "dig": "Dùng `a dig` để bắt đầu Expedition và `a collect` để nhận thưởng. Sau khi thu hoạch, đội thám hiểm cần **{hours} giờ hồi phục** trước chuyến tiếp theo. Dùng `a cd` để xem thời gian còn lại.",
+        "dig": "Dùng `a dig` để bắt đầu Expedition và `a claim` để nhận thưởng. Sau khi thu hoạch, đội thám hiểm cần **{hours} giờ hồi phục** trước chuyến tiếp theo. Dùng `a cd` để xem thời gian còn lại.",
         "currency": "Astral Shards là tiền tệ cao cấp trong ASTRIX. Chi phí Pull là **{one} / {ten} / {fifty}** cho 1/10/50 lượt. Shards cũng có thể rơi từ Expedition và Geode. Dùng `a balance` hoặc `a inventory` để kiểm tra số dư.",
         "roster": "{game} đang có **{count} tên nhân vật** trong Build Archive của ASTRIX. Ví dụ: {names}. Đây là danh sách tra cứu, không có nghĩa mọi nhân vật đều đã có build hoàn chỉnh. Nguồn: {url}",
         "build": "Mình tìm thấy **{name}** trong Build Archive của {game}. Mình không tự bịa build; đây là các nguồn tra cứu trang bị và đội hình:\n{links}\nBuild có thể đổi theo phiên bản, nên hãy xem ngày cập nhật trên nguồn.",
@@ -44,7 +44,7 @@ _LANG = {
         "geode_one": "**{name}**は**{cost:,} Coins**です。**{tier}+**が確定し、**{chance}%**でアイテム全体を解放、それ以外は**+{fragments}フラグメント**を獲得します。{event}`a geode`で選択し、`a crack`で開けてください。",
         "pull": "Supply Crateの費用：Coinsは1/10/50回で**{coins1:,}/{coins10:,}/{coins50:,}**、Astral Shardsは**{shards1}/{shards10}/{shards50}**です。Hard pity：Epic **{epic}**、Legendary **{legendary}**、Mythic **{mythic}**。ShardsのみMythic soft pityが**{soft_start}回目**から始まり、毎回{soft_step:g}%上昇します。`a pull <count> [coins|shards]`を使用してください。",
         "daily": "`a daily`でデイリー報酬を受け取り、`a quest`でタスクを確認できます：\n{items}",
-        "dig": "`a dig`で遠征を開始し、`a collect`で報酬を受け取ります。受け取り後、次の遠征まで**{hours}時間**の回復時間が必要です。`a cd`で確認できます。",
+        "dig": "`a dig`で遠征を開始し、`a claim`で報酬を受け取ります。受け取り後、次の遠征まで**{hours}時間**の回復時間が必要です。`a cd`で確認できます。",
         "currency": "Astral ShardsはASTRIXのプレミアム通貨です。Pullは1/10/50回で**{one}/{ten}/{fifty}**です。遠征やGeodeからも入手できます。`a balance`または`a inventory`で残高を確認できます。",
         "roster": "ASTRIXの{game} Build Archiveには**{count}人分の名前**が登録されています。例：{names}。全員に完全なビルドがあるという意味ではありません。参照先：{url}",
         "build": "**{name}**を{game} Build Archiveで見つけました。ビルドを推測せず、装備やチームの参照先を案内します：\n{links}\nパッチで変わるため、各サイトの更新日を確認してください。",
@@ -57,7 +57,7 @@ _LANG = {
         "geode_one": "**{name}**需要**{cost:,} Coins**，保证获得**{tier}+**，有**{chance}%**概率直接解锁完整物品，否则获得**+{fragments}碎片**。{event}使用`a geode`选择，再用`a crack`开启。",
         "pull": "Supply Crate费用：Coins单抽/十连/五十连为**{coins1:,}/{coins10:,}/{coins50:,}**；Astral Shards为**{shards1}/{shards10}/{shards50}**。硬保底：Epic **{epic}**、Legendary **{legendary}**、Mythic **{mythic}**。只有Shards有Mythic软保底，从第**{soft_start}**抽开始，每抽增加{soft_step:g}%。使用`a pull <count> [coins|shards]`。",
         "daily": "使用`a daily`领取每日奖励，使用`a quest`查看任务：\n{items}",
-        "dig": "使用`a dig`开始远征，使用`a collect`领取奖励。领取后需要**{hours}小时**恢复才能再次远征。使用`a cd`查看剩余时间。",
+        "dig": "使用`a dig`开始远征，使用`a claim`领取奖励。领取后需要**{hours}小时**恢复才能再次远征。使用`a cd`查看剩余时间。",
         "currency": "Astral Shards是ASTRIX的高级货币。1/10/50次Pull分别需要**{one}/{ten}/{fifty}**。远征和Geode也可能掉落。使用`a balance`或`a inventory`查看余额。",
         "roster": "ASTRIX的{game} Build Archive收录了**{count}个角色名称**。例如：{names}。这只是检索名单，不代表每个角色都有完整配装。来源：{url}",
         "build": "我在{game} Build Archive中找到了**{name}**。我不会编造配装，以下是装备和队伍参考来源：\n{links}\n配装会随版本变化，请查看来源的更新时间。",
@@ -70,7 +70,7 @@ _LANG = {
         "geode_one": "**{name}** 비용은 **{cost:,} Coins**입니다. **{tier}+** 등급을 보장하며, **{chance}%** 확률로 전체 아이템을 해금하고 실패 시 **+{fragments} 조각**을 얻습니다. {event}`a geode`로 선택한 뒤 `a crack`을 사용하세요.",
         "pull": "Supply Crate 비용: Coins는 1/10/50회 **{coins1:,}/{coins10:,}/{coins50:,}**, Astral Shards는 **{shards1}/{shards10}/{shards50}**입니다. 하드 천장: Epic **{epic}**, Legendary **{legendary}**, Mythic **{mythic}**. Shards만 Mythic 소프트 천장이 {soft_start}회부터 시작하며 매회 {soft_step:g}% 증가합니다. `a pull <count> [coins|shards]`를 사용하세요.",
         "daily": "`a daily`로 일일 보상을 받고 `a quest`로 임무를 확인하세요:\n{items}",
-        "dig": "`a dig`로 원정을 시작하고 `a collect`로 보상을 받으세요. 수령 후 다음 원정까지 **{hours}시간** 회복이 필요합니다. `a cd`에서 확인하세요.",
+        "dig": "`a dig`로 원정을 시작하고 `a claim`로 보상을 받으세요. 수령 후 다음 원정까지 **{hours}시간** 회복이 필요합니다. `a cd`에서 확인하세요.",
         "currency": "Astral Shards는 ASTRIX의 프리미엄 재화입니다. Pull 1/10/50회 비용은 **{one}/{ten}/{fifty}**입니다. 원정과 Geode에서도 획득할 수 있습니다. `a balance` 또는 `a inventory`를 사용하세요.",
         "roster": "ASTRIX {game} Build Archive에는 **{count}개 캐릭터 이름**이 등록되어 있습니다. 예: {names}. 모든 캐릭터의 완성된 빌드가 있다는 뜻은 아닙니다. 출처: {url}",
         "build": "{game} Build Archive에서 **{name}**을(를) 찾았습니다. 빌드를 지어내지 않고 장비와 팀 구성을 확인할 출처를 안내할게요:\n{links}\n패치에 따라 달라질 수 있으니 업데이트 날짜를 확인하세요.",
@@ -83,7 +83,7 @@ _LANG = {
         "geode_one": "**{name}** की कीमत **{cost:,} Coins** है। **{tier}+** की गारंटी है, पूरा आइटम अनलॉक होने की संभावना **{chance}%** है; अन्यथा **+{fragments} fragments** मिलते हैं। {event}`a geode` से चुनें और `a crack` से खोलें।",
         "pull": "Supply Crate लागत: Coins से 1/10/50 pull **{coins1:,}/{coins10:,}/{coins50:,}**, Astral Shards से **{shards1}/{shards10}/{shards50}**। Hard pity: Epic **{epic}**, Legendary **{legendary}**, Mythic **{mythic}**। Shards में Mythic soft pity **{soft_start}** pull से शुरू होकर हर pull पर {soft_step:g}% बढ़ती है। `a pull <count> [coins|shards]` चलाएँ।",
         "daily": "`a daily` से दैनिक इनाम लें और `a quest` से मिशन देखें:\n{items}",
-        "dig": "`a dig` से expedition शुरू करें और `a collect` से इनाम लें। दावा करने के बाद अगली expedition से पहले **{hours} घंटे** recovery चाहिए। `a cd` देखें।",
+        "dig": "`a dig` से expedition शुरू करें और `a claim` से इनाम लें। दावा करने के बाद अगली expedition से पहले **{hours} घंटे** recovery चाहिए। `a cd` देखें।",
         "currency": "Astral Shards ASTRIX की premium currency है। 1/10/50 Pull की लागत **{one}/{ten}/{fifty}** है। Expedition और Geode से भी मिल सकती है। `a balance` या `a inventory` चलाएँ।",
         "roster": "ASTRIX {game} Build Archive में **{count} character नाम** हैं। उदाहरण: {names}। यह lookup सूची है, हर character का पूरा build होने का दावा नहीं। स्रोत: {url}",
         "build": "{game} Build Archive में **{name}** मिला। मैं build नहीं गढ़ूँगा; equipment और team के लिए ये स्रोत देखें:\n{links}\nPatch के साथ build बदल सकता है, इसलिए अपडेट तारीख देखें।",
@@ -169,12 +169,12 @@ def social_reply(text: str, language: str, history: Sequence = ()) -> str | None
     if any(word in q for word in topic_words):
         return None
     groups = {
-        "greet": ("hello", "hi", "hey", "yo", "xin chào", "chào", "ê", "alo", "こんにちは", "你好", "안녕", "नमस्ते"),
+        "greet": ("hello", "hi", "hey", "yo", "xin chào", "chào", "xin chao", "chao", "ê", "alo", "こんにちは", "你好", "안녕", "नमस्ते"),
         "thanks": ("thanks", "thank you", "thx", "ty", "cảm ơn", "cam on", "tks", "ありがとう", "谢谢", "고마워", "धन्यवाद"),
-        "bye": ("bye", "goodbye", "see you", "later", "tạm biệt", "hen gap lai", "hẹn gặp lại", "またね", "再见", "잘 가"),
-        "compliment": ("good bot", "nice bot", "love you", "you're great", "you are great", "hay quá", "tốt lắm", "giỏi quá", "đỉnh", "yêu bạn", "かわいい", "厉害", "최고"),
+        "bye": ("bye", "goodbye", "see you", "later", "tạm biệt", "tam biet", "hen gap lai", "hẹn gặp lại", "またね", "再见", "잘 가"),
+        "compliment": ("good bot", "nice bot", "love you", "you're great", "you are great", "hay quá", "tốt lắm", "giỏi quá", "đỉnh", "yêu bạn", "hay qua", "tot lam", "gioi qua", "dinh", "yeu ban", "かわいい", "厉害", "최고"),
         "sorry": ("sorry", "my bad", "xin lỗi", "xin loi", "ごめん", "对不起", "미안"),
-        "mood": ("sad", "tired", "lonely", "bored", "buồn", "mệt", "cô đơn", "chán", "không ổn", "khong on", "悲しい", "累了", "难过", "힘들어"),
+        "mood": ("sad", "tired", "lonely", "bored", "buồn", "mệt", "cô đơn", "chán", "không ổn", "buon", "met", "co don", "chan", "khong on", "悲しい", "累了", "难过", "힘들어"),
         "laugh": ("lol", "lmao", "haha", "hehe", "ㅋㅋ", "笑", "hihi", "kkk"),
     }
     def contains(phrase: str) -> bool:
@@ -192,7 +192,7 @@ def social_reply(text: str, language: str, history: Sequence = ()) -> str | None
     return options[len(history) % len(options)]
 
 
-def answer_game_question(text: str, language: str = "en", game: str | None = None) -> str | None:
+def _answer_single_game_question(text: str, language: str = "en", game: str | None = None) -> str | None:
     """Answer repository-grounded ASTRIX and build-index questions; None if unsupported."""
     lang = _lang(language)
     messages = _LANG.get(lang, _LANG["en"])
@@ -209,8 +209,8 @@ def answer_game_question(text: str, language: str = "en", game: str | None = Non
     build_terms = ("build", "best team", "team comp", "relic", "artifact", "light cone",
                    "lightcone", "weapon", "w-engine", "echo", "di vat", "di vật", "trang bị",
                    "đội hình", "team", "配装", "ビルド", "빌드")
-    roster_terms = ("roster", "characters", "character list", "danh sách nhân vật",
-                    "nhân vật nào", "có những nhân vật", "list nhân vật", "キャラクター一覧",
+    roster_terms = ("roster", "characters", "character list", "danh sách nhân vật", "danh sach nhan vat",
+                    "nhân vật nào", "có những nhân vật", "co nhung nhan vat", "list nhân vật", "list nhan vat", "キャラクター一覧",
                     "角色列表", "캐릭터 목록")
     if any(term in q for term in roster_terms) and game_code:
         source = GAME_GUIDE_SOURCES.get(game_code, {})
@@ -230,7 +230,7 @@ def answer_game_question(text: str, language: str = "en", game: str | None = Non
             return messages["build_ambiguous"]
 
     # Character passives are sourced from ASTRIX's reviewed ability database.
-    ability_terms = ("ability", "passive", "skill", "buff", "nội tại", "kỹ năng", "năng lực", "làm gì", "what does", "what can you do", "effect")
+    ability_terms = ("ability", "passive", "passives", "skill", "skills", "buff", "nội tại", "kỹ năng", "năng lực", "làm gì", "what does", "what can", "effect", "her passive", "their passive")
     if any(term in q for term in ability_terms):
         try:
             from museum.abilities import CHARACTER_ABILITIES, DISPLAY_NAMES
@@ -254,10 +254,10 @@ def answer_game_question(text: str, language: str = "en", game: str | None = Non
             pass
 
     # Mechanics: read the live in-repository configuration, never duplicate magic values.
-    geode_terms = ("geode", "crack", "đập đá", "mở đá", "geode stone", "đá rough", "đá astral", "primordial")
+    geode_terms = ("geode", "crack", "đập đá", "mở đá", "geode stone", "đá rough", "đá astral", "da rough", "da astral", "rough geode", "astral geode", "primordial")
     if any(term in q for term in geode_terms):
         stone_key = next((key for key in GEODE_STONES if key in q or GEODE_STONES[key]["name"].casefold() in q), None)
-        if any(word in q for word in ("cost", "price", "giá", "bao nhiêu", "chi phí", "chance", "tỷ lệ", "rate", "fragment", "mảnh", "what", "do", "benefit", "worth", "explain", "công dụng", "dùng để")) and stone_key:
+        if any(word in q for word in ("cost", "costs", "price", "how much", "giá", "bao nhiêu", "chi phí", "chance", "probability", "odds", "tỷ lệ", "rate", "fragment", "mảnh", "what", "do", "benefit", "worth", "explain", "công dụng", "dùng để")) and stone_key:
             stone = GEODE_STONES[stone_key]
             event = "Event-exclusive. " if stone.get("event_only") else ""
             if lang == "vi" and stone.get("event_only"):
@@ -265,7 +265,7 @@ def answer_game_question(text: str, language: str = "en", game: str | None = Non
             return messages["geode_one"].format(name=stone["name"], cost=stone["cost"],
                 tier=stone["min_tier"], chance=int(stone["full_item_chance"] * 100),
                 fragments=stone["bonus_fragments"], event=event)
-        if any(word in q for word in ("types", "which", "loại", "có mấy", "so sánh", "compare", "all")):
+        if any(word in q for word in ("types", "which", "loại", "có mấy", "so sánh", "compare", "all", "list")):
             items = "\n".join(
                 f"• **{item['name']}** — {item['cost']:,} Coins · {item['min_tier']}+ · "
                 f"{int(item['full_item_chance'] * 100)}% full unlock · +{item['bonus_fragments']} fragments"
@@ -300,13 +300,71 @@ def answer_game_question(text: str, language: str = "en", game: str | None = Non
         )
         return messages["daily"].format(items=items)
 
+    # Item-level Shop lookup is grounded in the live ASTRIX configuration.
+    for item_id, item in SHOP_ITEMS.items():
+        aliases = (item_id.casefold(), str(item.get("name", "")).casefold())
+        if any(alias and alias in q for alias in aliases):
+            currency = str(item.get("currency") or "").strip().casefold()
+            currency_label = {"coins": "Coins", "shards": "Astral Shards"}.get(currency, currency.title())
+            price = f"{int(item.get('cost', 0)):,}" + (f" {currency_label}" if currency_label else "")
+            name = item.get("name", item_id)
+            description = item.get("desc", "No reviewed description is available.")
+            if lang == "vi":
+                return f"**{name}** ({item_id}) có giá **{price}**. {description} Dùng a shop để xem và a shop toggle {item_id} nếu đây là vật phẩm bật/tắt."
+            if lang == "ja":
+                return f"**{name}** ({item_id}) の価格は **{price}** です。{description} a shop で確認できます。"
+            if lang == "zh-CN":
+                return f"**{name}** ({item_id}) 价格为 **{price}**。{description} 使用 a shop 查看。"
+            if lang == "ko":
+                return f"**{name}** ({item_id}) 가격은 **{price}**입니다. {description} a shop에서 확인하세요."
+            if lang == "hi":
+                return f"**{name}** ({item_id}) की कीमत **{price}** है। {description} a shop से देखें।"
+            return f"**{name}** ({item_id}) costs **{price}**. {description} Use a shop to browse."
+
+
     if any(term in q for term in ("expedition", "dig", "đào", "thám hiểm", "hồi phục", "cooldown")):
         return messages["dig"].format(hours=DIG_REST_HOURS)
 
     if any(term in q for term in ("shop", "pass", "buff", "cửa hàng", "mua gì")):
+        if any(term in q for term in ("all", "list", "items", "what can i buy", "có gì", "các món", "danh sách")):
+            rows = "\n".join(
+                f"• **{item.get('name', key)}** ({key}) — {int(item.get('cost', 0)):,} {str(item.get('currency') or '').title()}".rstrip()
+                for key, item in SHOP_ITEMS.items()
+            )
+            if lang == "vi":
+                return "Các vật phẩm đang được cấu hình trong Shop ASTRIX:\n" + rows
+            return "Configured ASTRIX Shop items:\n" + rows
         return messages["shop"]
 
     if any(term in q for term in ("current banner", "banner hiện tại", "tier list", "meta hiện tại",
                                   "latest patch", "patch mới nhất", "event schedule", "lịch event")):
         return messages["not_live"]
     return None
+
+
+def answer_game_question(text: str, language: str = "en", game: str | None = None) -> str | None:
+    """Answer one or more grounded questions, without inventing unsupported facts.
+
+    Compound turns are split only when each clause independently maps to a
+    verified answer. Otherwise the regular single-question path is preserved.
+    """
+    raw = str(text or "").strip()
+    if not raw:
+        return None
+    parts = [part.strip(" ,") for part in re.split(
+        r"(?<=[?!.;])\s+|\s+(?:and|also|plus|as well as|và|va|còn|con|ngoài ra|和|그리고|और|そして)\s+",
+        raw,
+        flags=re.IGNORECASE,
+    ) if part.strip(" ,")]
+    if 1 < len(parts) <= 3:
+        answers = []
+        for part in parts:
+            answer = _answer_single_game_question(part, language, game)
+            if not answer:
+                answers = []
+                break
+            if answer not in answers:
+                answers.append(answer)
+        if len(answers) >= 2:
+            return "\n\n".join(answers)[:1850]
+    return _answer_single_game_question(raw, language, game)

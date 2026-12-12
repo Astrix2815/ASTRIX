@@ -95,11 +95,32 @@ class LocalContextAssistant:
     """Small reviewed intent router; no external inference or network calls."""
 
     MAX_HISTORY = 8
-    COOLDOWN = 10.0
+    # Let quick follow-up messages through while still damping mention spam.
+    COOLDOWN = 2.0
+    CONTEXT_TTL = 15 * 60.0
+    MAX_SESSIONS = 2000
 
     def __init__(self):
         self.history = defaultdict(lambda: deque(maxlen=self.MAX_HISTORY))
         self.last_reply = {}
+        self.last_activity = {}
+
+    def _prune_sessions(self, now: float) -> None:
+        """Expire idle contexts and cap the in-memory session index."""
+        expired = [
+            key for key, last_seen in self.last_activity.items()
+            if now - last_seen > self.CONTEXT_TTL
+        ]
+        if len(self.last_activity) > self.MAX_SESSIONS:
+            remaining = sorted(
+                self.last_activity.items(), key=lambda item: item[1]
+            )
+            excess = len(self.last_activity) - self.MAX_SESSIONS
+            expired.extend(key for key, _ in remaining[:excess])
+        for key in set(expired):
+            self.last_activity.pop(key, None)
+            self.last_reply.pop(key, None)
+            self.history.pop(key, None)
 
     @staticmethod
     def _clean(text: str) -> str:
@@ -222,13 +243,30 @@ class LocalContextAssistant:
         from museum.i18n import normalize_language
 
         lang = normalize_language(language)
-        from museum.community_nlu import normalize_message
-        q = normalize_message(text or "", lang)
+        previous_text = history[-1][1] if history else None
+        from museum.community_intelligence import understand_message
+        parsed = understand_message(
+            text or "",
+            lang,
+            previous_text=previous_text,
+            channel_game=game,
+        )
+        q = parsed.query_text
+        active_game = parsed.game or game
         from museum.community_knowledge import answer_game_question, social_reply
         social = social_reply(q, lang, history)
         if social:
             return social
-        grounded = answer_game_question(q, lang, game)
+        if parsed.ambiguous_entity:
+            return {
+                "en": "I found that name in more than one game. Which game are you asking about: HSR, Genshin, WuWa, ZZZ or Endfield?",
+                "vi": "Tên này xuất hiện ở nhiều game. Bạn đang hỏi nhân vật trong game nào: HSR, Genshin, WuWa, ZZZ hay Endfield?",
+                "ja": "同じ名前が複数のゲームにあります。HSR、Genshin、WuWa、ZZZ、Endfieldのどのゲームですか？",
+                "zh-CN": "这个名称可能对应多个游戏角色。你指的是 HSR、Genshin、WuWa、ZZZ 还是 Endfield？",
+                "ko": "같은 이름이 여러 게임에 있습니다. HSR, Genshin, WuWa, ZZZ, Endfield 중 어느 게임인가요?",
+                "hi": "यह नाम एक से अधिक गेम में है। आप HSR, Genshin, WuWa, ZZZ या Endfield में से किसकी बात कर रहे हैं?",
+            }.get(lang, "Which game are you asking about?")
+        grounded = answer_game_question(q, lang, active_game)
         if grounded:
             return grounded
         locale = {
@@ -343,6 +381,27 @@ class LocalContextAssistant:
         }
         messages = locale.get(lang, locale["en"])
 
+        if "phone" in parsed.intents:
+            return LocalContextAssistant._localized_answer("phone mode", lang, active_game)
+        if "profile" in parsed.intents:
+            return {
+                "en": "Use `a profile` to open your Curator dashboard, level, resources, collection milestones and showcase.",
+                "vi": "Dùng `a profile` để mở hồ sơ Curator, cấp độ, tài nguyên, thành tựu sưu tập và showcase.",
+                "ja": "`a profile`でCuratorのプロフィール、レベル、所持リソース、コレクション実績を確認できます。",
+                "zh-CN": "使用 `a profile` 查看 Curator 档案、等级、资源、收藏里程碑和展示区。",
+                "ko": "`a profile`에서 Curator 프로필, 레벨, 자원, 컬렉션 기록과 쇼케이스를 확인하세요.",
+                "hi": "Curator प्रोफ़ाइल, स्तर, संसाधन और संग्रह उपलब्धियाँ देखने के लिए `a profile` चलाएँ।",
+            }.get(lang, messages["fallback"])
+        if "achievement" in parsed.intents:
+            return {
+                "en": "Use `a achievements` to browse milestones and claim or inspect your earned titles.",
+                "vi": "Dùng `a achievements` để xem các cột mốc, thành tựu và danh hiệu đã đạt được.",
+                "ja": "`a achievements`で達成したマイルストーンや称号を確認できます。",
+                "zh-CN": "使用 `a achievements` 查看已达成的里程碑和称号。",
+                "ko": "`a achievements`에서 달성한 마일스톤과 칭호를 확인하세요.",
+                "hi": "उपलब्धियों और अर्जित उपाधियों को देखने के लिए `a achievements` चलाएँ।",
+            }.get(lang, messages["fallback"])
+
         roster = {
             "hsr": ["acheron", "aventurine", "blade", "boothill", "castorice", "cipher", "cyrene", "firefly", "himeko", "hyacine", "jing yuan", "jingliu", "kafka", "phainon", "robin", "saber", "silver wolf", "sparkle", "sunday", "the herta", "tribbie"],
             "genshin": ["alhaitham", "arlecchino", "furina", "hu tao", "kazuha", "mavuika", "nahida", "navia", "neuvillette", "raiden shogun", "wanderer", "yelan", "zhongli"],
@@ -361,8 +420,12 @@ class LocalContextAssistant:
                 break
 
         # Ask for clarification before interpreting vague follow-ups.
-        follow_tokens = ("cái đó", "nó", "nhân vật đó", "vậy còn", "thế còn", "tiếp", "what about", "that one", "they", "them", "it")
-        if any(token in q for token in follow_tokens) and not detected:
+        if parsed.character and not detected:
+            detected = ((parsed.game or active_game or "hsr"), parsed.character.casefold())
+
+        # The NLU layer uses word boundaries and prior-turn entities, avoiding
+        # substring false positives such as "it" inside "this".
+        if parsed.is_follow_up and not detected and not parsed.character and not parsed.item:
             return messages["follow"]
 
         # Explicit live/current-data questions must never be answered from stale static text.
@@ -402,17 +465,25 @@ class LocalContextAssistant:
 
     def respond(self, message: discord.Message, language: str = "vi") -> str | None:
         now = time.monotonic()
+        self._prune_sessions(now)
         key = (message.guild.id if message.guild else 0, message.channel.id, message.author.id)
-        if now - self.last_reply.get(key, 0) < self.COOLDOWN:
+        last_activity = self.last_activity.get(key)
+        if last_activity is not None and now - last_activity > self.CONTEXT_TTL:
+            self.history.pop(key, None)
+            self.last_reply.pop(key, None)
+        last_reply_at = self.last_reply.get(key)
+        if last_reply_at is not None and now - last_reply_at < self.COOLDOWN:
             return None
         clean = self._clean(message.content)
         if not clean:
+            self.last_activity[key] = now
             return self._localized_answer("Chào bạn! Bạn muốn tìm hiểu điều gì về ASTRIX?", language, None)
         history = self.history[key]
         game = self._game_context(message.channel)
         answer = self._conversation_reply(clean, game, history, language)
         history.append((message.author.id, clean))
         self.last_reply[key] = now
+        self.last_activity[key] = now
         return answer
 
 

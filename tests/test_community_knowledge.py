@@ -48,6 +48,10 @@ class CommunityKnowledgeTests(unittest.TestCase):
         self.assertIsNotNone(second)
         self.assertNotEqual(first, second)
 
+    def test_social_greeting_survives_vietnamese_accent_folding(self):
+        query = normalize_message("chào", "vi")
+        self.assertIsNotNone(social_reply(query, "vi", ()))
+
     def test_social_classifier_does_not_hijack_game_questions(self):
         answer = social_reply("thanks, how do I crack a Geode?", "en", ())
         self.assertIsNone(answer)
@@ -90,6 +94,38 @@ class CommunityKnowledgeTests(unittest.TestCase):
         self.assertIn("4,500 Coins", answer)
         self.assertIn("75%", answer)
         self.assertIn("Event-exclusive", answer)
+
+    def test_geode_price_understands_natural_how_much_wording(self):
+        answer = answer_game_question("How much is the Astral Geode?", "en")
+        self.assertIn("1,800 Coins", answer)
+        self.assertIn("45%", answer)
+
+    def test_one_message_can_ask_two_grounded_questions(self):
+        answer = answer_game_question(
+            "How much is the Astral Geode and what is pull pity?", "en"
+        )
+        self.assertIn("1,800 Coins", answer)
+        self.assertIn("Hard pity", answer)
+        self.assertIn("soft pity", answer)
+
+    def test_vietnamese_compound_question_is_answered_as_two_parts(self):
+        query = normalize_message(
+            "Astral Geode giá bao nhiêu và pity hoạt động thế nào?", "vi"
+        )
+        answer = answer_game_question(query, "vi")
+        self.assertIn("1,800 Coins", answer)
+        self.assertIn("Pity cứng", answer)
+
+    def test_shop_item_lookup_uses_live_repository_configuration(self):
+        answer = answer_game_question("What does the AFK Expedition Radar do?", "en")
+        self.assertIn("afk_radar", answer)
+        self.assertIn("36h", answer)
+        self.assertIn("35 Astral Shards", answer)
+
+    def test_shop_list_contains_configured_items(self):
+        answer = answer_game_question("List all shop items", "en")
+        self.assertIn("AFK Expedition Radar", answer)
+        self.assertIn("Fissure Beacon", answer)
 
     def test_unknown_current_game_facts_are_not_fabricated(self):
         answer = answer_game_question("What is the current banner?", "en")
