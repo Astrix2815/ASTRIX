@@ -73,6 +73,14 @@ class CommunityIntelligenceTests(unittest.TestCase):
         self.assertIn("build", korean.intents)
         self.assertIn("pull", korean.intents)
 
+    def test_social_filler_does_not_replace_an_explicit_recent_game_topic(self):
+        history = [
+            (123, "What does the Astral Geode do?"),
+            (123, "thanks!"),
+            (123, "How much is the Astral Geode?"),
+        ]
+        self.assertEqual(find_previous_context(history, "en"), "How much is the Astral Geode?")
+
     def test_does_not_treat_substrings_as_follow_up_pronouns(self):
         parsed = understand_message("This feature is broken", "en")
         self.assertFalse(parsed.is_follow_up)
