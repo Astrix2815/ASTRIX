@@ -318,7 +318,8 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
             '@bot.hybrid_command(name="help"', 1
         )[0]
         self.assertIn('StringView("")', help_view)
-        self.assertIn("interaction=interaction", help_view)
+        self.assertNotIn("interaction=interaction", help_view)
+        self.assertIn("Keep Context.interaction unset", help_view)
         self.assertIn("synthetic_message.author = interaction.user", help_view)
         self.assertIn("await command.invoke(ctx)", help_view)
         self.assertNotIn("await command.prepare(ctx)", help_view)
@@ -329,6 +330,15 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
         self.assertNotIn('emoji="↺"', source)
         self.assertIn('emoji="🔄"', source)
+
+
+    def test_view_timeout_helper_uses_view_argument_for_localization(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        helper = source.split("async def _disable_view_on_timeout", 1)[1].split(
+            "class PullBannerView", 1
+        )[0]
+        self.assertIn("_view_locale(view)", helper)
+        self.assertNotIn("_view_locale(self)", helper)
 
 
     def test_view_timeouts_do_not_reupload_consumed_file_objects(self):
