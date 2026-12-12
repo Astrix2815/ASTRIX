@@ -66,6 +66,10 @@ class PromptAndPayloadTests(unittest.TestCase):
             "The verified price is 1,800 Coins.",
             payload["systemInstruction"]["parts"][0]["text"],
         )
+        generation = payload["generationConfig"]
+        self.assertEqual(generation["thinkingConfig"]["thinkingLevel"], "low")
+        self.assertNotIn("temperature", generation)
+        self.assertNotIn("topP", generation)
 
     def test_gemini_response_parser_ignores_thought_parts(self):
         response = {
