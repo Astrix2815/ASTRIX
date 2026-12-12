@@ -71,6 +71,20 @@ class CommunityKnowledgeTests(unittest.TestCase):
             with self.subTest(language=language):
                 self.assertIsNotNone(social_reply(phrase, language, ()))
 
+    def test_vietnamese_character_ability_question_uses_astrix_passive(self):
+        query = normalize_message("Firefly lam gi", "vi")
+        answer = answer_game_question(query, "vi")
+        self.assertIn("Complete Combustion", answer)
+        self.assertIn("nội tại", answer)
+
+    def test_specific_geode_explanation_works_without_price_wording(self):
+        answer = answer_game_question("What does the Rough Geode do?", "en")
+        self.assertIn("600 Coins", answer)
+        self.assertIn("25%", answer)
+
+    def test_common_english_greeting_typo_is_normalized(self):
+        self.assertIn("hello", normalize_message("helo", "en"))
+
     def test_primordial_core_is_recognized_as_event_geode(self):
         answer = answer_game_question("Primordial Relic Core price?", "en")
         self.assertIn("4,500 Coins", answer)
