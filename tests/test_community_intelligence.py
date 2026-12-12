@@ -78,6 +78,19 @@ class CommunityIntelligenceTests(unittest.TestCase):
         # "this" is a reference only when it follows a real prior topic.
         self.assertTrue(current.is_follow_up)
 
+    def test_vietnamese_profile_phone_and_achievement_intents_are_recognized(self):
+        profile = understand_message("mở hồ sơ của tôi", "vi")
+        phone = understand_message("chế độ điện thoại", "vi")
+        achievement = understand_message("xem thành tựu", "vi")
+        self.assertIn("profile", profile.intents)
+        self.assertIn("phone", phone.intents)
+        self.assertIn("achievement", achievement.intents)
+
+    def test_explicit_game_prevents_cross_game_character_guess(self):
+        parsed = understand_message("Build Kafka for Genshin", "en", channel_game="hsr")
+        self.assertEqual(parsed.game, "genshin")
+        self.assertIsNone(parsed.character)
+
     def test_channel_game_is_context_not_a_replacement_for_explicit_game(self):
         parsed = understand_message(
             "Build Kafka for Genshin",
