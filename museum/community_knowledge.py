@@ -252,7 +252,7 @@ def answer_game_question(text: str, language: str = "en", game: str | None = Non
     geode_terms = ("geode", "crack", "đập đá", "mở đá", "geode stone", "đá rough", "đá astral", "primordial")
     if any(term in q for term in geode_terms):
         stone_key = next((key for key in GEODE_STONES if key in q or GEODE_STONES[key]["name"].casefold() in q), None)
-        if any(word in q for word in ("cost", "price", "giá", "bao nhiêu", "chi phí", "chance", "tỷ lệ", "rate", "fragment", "mảnh")) and stone_key:
+        if any(word in q for word in ("cost", "price", "giá", "bao nhiêu", "chi phí", "chance", "tỷ lệ", "rate", "fragment", "mảnh", "what", "do", "benefit", "worth", "explain", "công dụng", "dùng để")) and stone_key:
             stone = GEODE_STONES[stone_key]
             event = "Event-exclusive. " if stone.get("event_only") else ""
             if lang == "vi" and stone.get("event_only"):
