@@ -17,6 +17,14 @@ class CommunityNLUTests(unittest.TestCase):
         self.assertIn("collection", accented)
         self.assertIn("collection", unaccented)
 
+    def test_vietnamese_normalization_uses_one_nonduplicated_token_stream(self):
+        value = normalize_message(
+            "Astral Geode giá bao nhiêu và pity hoạt động thế nào?", "vi"
+        )
+        self.assertEqual(value.count("astral"), 1)
+        self.assertIn("price", value)
+        self.assertIn("pity", value)
+
     def test_english_slang_and_typos_are_normalized(self):
         value = normalize_message("wut does crack do rn? plz help", "en")
         self.assertIn("what", value)
