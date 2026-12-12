@@ -307,8 +307,9 @@ def _answer_single_game_question(text: str, language: str = "en", game: str | No
     for item_id, item in SHOP_ITEMS.items():
         aliases = (item_id.casefold(), str(item.get("name", "")).casefold())
         if any(alias and alias in q for alias in aliases):
-            currency = str(item.get("currency") or "").strip()
-            price = f"{int(item.get('cost', 0)):,}" + (f" {currency.title()}" if currency else "")
+            currency = str(item.get("currency") or "").strip().casefold()
+            currency_label = {"coins": "Coins", "shards": "Astral Shards"}.get(currency, currency.title())
+            price = f"{int(item.get('cost', 0)):,}" + (f" {currency_label}" if currency_label else "")
             name = item.get("name", item_id)
             description = item.get("desc", "No reviewed description is available.")
             if lang == "vi":
