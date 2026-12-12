@@ -243,6 +243,13 @@ class LocalContextAssistant:
         from museum.i18n import normalize_language
 
         lang = normalize_language(language)
+        from museum.community_knowledge import answer_game_question, social_reply
+        from museum.community_nlu import normalize_message
+        # Classify a standalone social turn before attaching prior entities. Otherwise
+        # "thanks" could inherit the previous Geode/character and repeat its answer.
+        social = social_reply(normalize_message(text or "", lang), lang, history)
+        if social:
+            return social
         from museum.community_intelligence import find_previous_context, understand_message
         previous_text = find_previous_context(history, lang, channel_game=game)
         parsed = understand_message(
@@ -253,10 +260,6 @@ class LocalContextAssistant:
         )
         q = parsed.query_text
         active_game = parsed.game or game
-        from museum.community_knowledge import answer_game_question, social_reply
-        social = social_reply(q, lang, history)
-        if social:
-            return social
         if parsed.ambiguous_entity:
             return {
                 "en": "I found that name in more than one game. Which game are you asking about: HSR, Genshin, WuWa, ZZZ or Endfield?",
