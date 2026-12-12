@@ -320,7 +320,8 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn('StringView("")', help_view)
         self.assertIn("interaction=interaction", help_view)
         self.assertIn("synthetic_message.author = interaction.user", help_view)
-        self.assertIn("await command.prepare(ctx)", help_view)
+        self.assertIn("await command.invoke(ctx)", help_view)
+        self.assertNotIn("await command.prepare(ctx)", help_view)
         self.assertNotIn("Context.from_interaction(interaction)", help_view)
         self.assertNotIn("ctx.invoke(command)", help_view)
 
