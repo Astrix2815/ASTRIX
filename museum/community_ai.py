@@ -192,6 +192,16 @@ def extract_openai_text(payload: Mapping) -> str | None:
     return None
 
 
+def choose_offline_answer(fallback_answer: str | None, grounded_context: str | None) -> str | None:
+    """Prefer verified repository knowledge when no generative provider is available."""
+    answer = str(grounded_context or fallback_answer or "").strip()
+    if not answer:
+        return None
+    if len(answer) > 1850:
+        answer = answer[:1847].rsplit("\\n", 1)[0].rstrip() + "…"
+    return answer or None
+
+
 class CommunityAI:
     """Optional generative chat with bounded admission, pooled HTTP and local caching.
 
