@@ -182,7 +182,7 @@ def social_reply(text: str, language: str, history: Sequence = ()) -> str | None
         return None
     groups = {
         "greet": ("hello", "hi", "hey", "yo", "xin chào", "chào", "xin chao", "chao", "ê", "alo", "こんにちは", "你好", "안녕", "नमस्ते"),
-        "thanks": ("thanks", "thank you", "thx", "ty", "cảm ơn", "cam on", "tks", "ありがとう", "谢谢", "고마워", "धनध्वाद"),
+        "thanks": ("thanks", "thank you", "thx", "ty", "cảm ơn", "cam on", "tks", "ありがとう", "谢谢", "고마워", "धन्यवाद"),
         "bye": ("bye", "goodbye", "see you", "later", "tạm biệt", "tam biet", "hen gap lai", "hẹn gặp lại", "またね", "再见", "잘 가"),
         "compliment": ("good bot", "nice bot", "love you", "you're great", "you are great", "hay quá", "tốt lắm", "giỏi quá", "đỉnh", "yêu bạn", "hay qua", "tot lam", "gioi qua", "dinh", "yeu ban", "かわいい", "厉害", "최고"),
         "sorry": ("sorry", "my bad", "xin lỗi", "xin loi", "ごめん", "对不起", "미안"),
@@ -191,7 +191,8 @@ def social_reply(text: str, language: str, history: Sequence = ()) -> str | None
         "smalltalk": ("how are you", "how's it going", "how is it going", "what's up", "whats up",
                       "what are you doing", "you there", "are you there", "bạn khỏe không",
                       "bạn khoẻ không", "khỏe không", "khoẻ không", "dạo này sao", "đang làm gì",
-                      "có đó không", "hôm nay thế nào", "元気？", "元気ですか", "調子どう", "何してる",
+                      "có đó không", "hôm nay thế nào", "ban khoe khong", "khoe khong",
+                      "ban dang lam gi", "hom nay the nao", "元気？", "元気ですか", "調子どう", "何してる",
                       "你好吗", "最近怎么样", "在吗", "你在做什么", "잘 지내", "뭐해", "뭐 하고 있어",
                       "आप कैसे हैं", "कैसे हो", "क्या कर रहे हो"),
     }
