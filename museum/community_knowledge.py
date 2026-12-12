@@ -279,9 +279,15 @@ def _answer_single_game_question(text: str, language: str = "en", game: str | No
                     fit = None
                 if fit:
                     if not fit.get("weapon_family_verified"):
-                        if lang == "vi":
-                            return f"ASTRIX chưa xác minh hệ vũ khí hợp lệ cho **{fit['name']}** ({fit['game_name']}), nên mình sẽ không đoán Armament phù hợp."
-                        return f"ASTRIX has not verified a legal weapon family for **{fit['name']}** ({fit['game_name']}), so I won't guess an Armament."
+                        pending = {
+                            "en": f"ASTRIX has not verified a legal weapon family for **{fit['name']}** ({fit['game_name']}), so I won't guess an Armament.",
+                            "vi": f"ASTRIX chưa xác minh hệ vũ khí hợp lệ cho **{fit['name']}** ({fit['game_name']}), nên mình sẽ không đoán Armament phù hợp.",
+                            "ja": f"ASTRIXでは**{fit['name']}**（{fit['game_name']}）の適合武器種が未確認のため、Armamentを推測して推薦しません。",
+                            "zh-CN": f"ASTRIX 尚未核实 **{fit['name']}**（{fit['game_name']}）的合法武器类型，因此我不会猜测推荐 Armament。",
+                            "ko": f"ASTRIX에서 **{fit['name']}**({fit['game_name']})의 사용 가능한 무기 유형을 아직 검증하지 못해 Armament를 추측해 추천하지 않겠습니다.",
+                            "hi": f"ASTRIX ने अभी **{fit['name']}** ({fit['game_name']}) के लिए वैध weapon family सत्यापित नहीं की है, इसलिए मैं Armament का अनुमान नहीं लगाऊँगा।",
+                        }
+                        return pending.get(lang, pending["en"])
                     best = fit.get("signature") or fit.get("primary")
                     if best:
                         alternatives = ", ".join(
@@ -292,6 +298,22 @@ def _answer_single_game_question(text: str, language: str = "en", game: str | No
                             return (f"**Astral Resonance — {fit['name']}** ({fit['game_name']}) · vai trò **{fit.get('role', 'Flexible')}** · hệ vũ khí **{fit['weapon_class']}**.\n"
                                     f"{label}: **{best['name']}** ({best.get('score', '—')}/100). {best.get('reason', '')}\n"
                                     f"Lựa chọn khác: {alternatives}.\nĐiểm này đo độ phù hợp trong ASTRIX, không phải mô phỏng DPS hay xếp hạng meta của game gốc.")
+                        if lang == "ja":
+                            return (f"**Astral Resonance — {fit['name']}**（{fit['game_name']}）· 役割 **{fit.get('role', 'Flexible')}** · 武器種 **{fit['weapon_class']}**。\n"
+                                    f"{label}：**{best['name']}**（{best.get('score', '—')}/100）。{best.get('reason', '')}\n"
+                                    f"他の候補：{alternatives}。このスコアはASTRIX内の適合度であり、原作のDPSシミュレーションや最新メタ順位ではありません。")
+                        if lang == "zh-CN":
+                            return (f"**Astral Resonance — {fit['name']}**（{fit['game_name']}）· 定位 **{fit.get('role', 'Flexible')}** · 武器类型 **{fit['weapon_class']}**。\n"
+                                    f"{label}：**{best['name']}**（{best.get('score', '—')}/100）。{best.get('reason', '')}\n"
+                                    f"其他选择：{alternatives}。该分数仅代表 ASTRIX 内部适配度，不是原作 DPS 模拟或实时强度排名。")
+                        if lang == "ko":
+                            return (f"**Astral Resonance — {fit['name']}**({fit['game_name']}) · 역할 **{fit.get('role', 'Flexible')}** · 무기 유형 **{fit['weapon_class']}**。\n"
+                                    f"{label}: **{best['name']}** ({best.get('score', '—')}/100). {best.get('reason', '')}\n"
+                                    f"다른 선택지: {alternatives}. 이 점수는 ASTRIX 내 적합도이며 원작 DPS 시뮬레이션이나 실시간 메타 순위가 아닙니다.")
+                        if lang == "hi":
+                            return (f"**Astral Resonance — {fit['name']}** ({fit['game_name']}) · भूमिका **{fit.get('role', 'Flexible')}** · weapon family **{fit['weapon_class']}**।\n"
+                                    f"{label}: **{best['name']}** ({best.get('score', '—')}/100)। {best.get('reason', '')}\n"
+                                    f"अन्य विकल्प: {alternatives}। यह ASTRIX fit score है, मूल गेम का DPS simulation या live meta ranking नहीं।")
                         return (f"**Astral Resonance — {fit['name']}** ({fit['game_name']}) · **{fit.get('role', 'Flexible')}** · weapon family **{fit['weapon_class']}**.\n"
                                 f"{label}: **{best['name']}** ({best.get('score', '—')}/100). {best.get('reason', '')}\n"
                                 f"Alternatives: {alternatives}.\nThis is an ASTRIX fit score, not a source-game DPS simulation or live meta ranking.")
