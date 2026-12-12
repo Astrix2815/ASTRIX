@@ -38,7 +38,7 @@ _INTENT_PHRASES = {
     "geode": ("geode", "geode stone", "primordial relic core", "astral geode", "rough geode", "crack", "đập đá", "mở đá", "晶石", "クラック", "균열"),
     "pull": ("supply crate", "pull", "summon", "gacha", "pity", "soft pity", "hard pity", "quay", "抽卡", "뽑기", "ガチャ"),
     "ability": ("passive", "ability", "skill", "what does", "what can", "special effect", "nội tại", "kỹ năng", "năng lực", "tác dụng", "キャラクターの能力"),
-    "build": ("build", "best build", "team comp", "team composition", "artifact", "relic", "light cone", "lightcone", "w-engine", "weapon guide", "echo", "trang bị", "đội hình", "di vật", "配装", "ビルド"),
+    "build": ("build", "best build", "team comp", "team composition", "artifact", "relic", "light cone", "lightcone", "w-engine", "weapon guide", "echo", "trang bị", "đội hình", "di vật", "配装", "ビルド", "빌드"),
     "roster": ("character list", "list characters", "character roster", "roster", "how many characters", "danh sách nhân vật", "có những nhân vật", "キャラクター一覧", "角色列表", "캐릭터 목록"),
     "daily": ("daily", "daily reward", "daily quest", "quest", "nhiệm vụ", "điểm danh", "hằng ngày", "hàng ngày"),
     "expedition": ("expedition", "excavation", "dig", "cooldown", "recovery", "thám hiểm", "đào", "hồi phục"),
@@ -155,6 +155,13 @@ def _resolve_character(text: str, game: str | None) -> tuple[str | None, str | N
             matches.append((name, source_game))
 
     if matches:
+        if game:
+            game_matches = [item for item in matches if item[1] == game]
+            conflicting_matches = [item for item in matches if item[1] and item[1] != game]
+            if game_matches:
+                matches = game_matches
+            elif conflicting_matches:
+                return None, game, True
         longest = len(matches[0][0])
         best = [item for item in matches if len(item[0]) == longest]
         names = {name.casefold() for name, _ in best}
