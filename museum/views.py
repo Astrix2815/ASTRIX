@@ -1280,7 +1280,7 @@ class PullBannerView(discord.ui.View):
       entry_select = discord.ui.Select(
           placeholder="Select an item to view detail...",
           options=entry_options,
-          row=3,
+          row=2,
       )
 
       async def _on_entry(interaction: discord.Interaction):
@@ -1298,37 +1298,38 @@ class PullBannerView(discord.ui.View):
       self.add_item(entry_select)
 
     c_short = self._currency_short()
+    action_row = 3 if not self.phone_mode else 2
     b1 = discord.ui.Button(
         label=f"x1 ({self._pack_cost(1):,} {c_short})"[:80],
         emoji="🎲",
         style=discord.ButtonStyle.success,
-        row=4,
+        row=action_row,
     )
     b10 = discord.ui.Button(
         label=f"x10 ({self._pack_cost(10):,} {c_short})"[:80],
         emoji="✨",
         style=discord.ButtonStyle.success,
-        row=4,
+        row=action_row,
     )
     b50 = discord.ui.Button(
         label=f"x50 ({self._pack_cost(50):,} {c_short})"[:80],
         emoji="🌟",
         style=discord.ButtonStyle.primary,
-        row=4,
+        row=action_row,
     )
     prev_btn = discord.ui.Button(
         label="Prev",
         emoji="◀️",
         style=discord.ButtonStyle.secondary,
         disabled=(self.page <= 0),
-        row=4,
+        row=action_row,
     )
     next_btn = discord.ui.Button(
         label="Next",
         emoji="▶️",
         style=discord.ButtonStyle.secondary,
         disabled=(self.page >= total_pages - 1),
-        row=4,
+        row=action_row,
     )
 
     async def _on_p1(interaction: discord.Interaction):
