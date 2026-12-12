@@ -85,6 +85,7 @@ _VI_PHRASES = {
     "nhiem vu": " quest ", "dien thoai": " phone ",
     "gia bao nhieu": " price ", "chi phi": " cost ", "ti le": " rate ",
     "co may": " how many ", "la gi": " what is ",
+    "noi tai": " passive ", "ky nang": " skill ", "tac dung": " effect ", "hieu ung": " effect ",
     "dap da": " crack ", "mo da": " crack ",
 }
 
