@@ -22,6 +22,8 @@ from museum.config import (
 )
 from museum.catalog import (
     GEODE_ARTWORK_FILES,
+    GEODE_ARTWORK_BY_NAME,
+    norm_key,
     get_canonical_character_rarity,
     CHARACTER_DESCRIPTIONS,
     get_character_description,
@@ -4921,11 +4923,11 @@ class MuseumIndexView(discord.ui.View):
     if section == "Geodes":
       key = GEODE_ARTWORK_BY_NAME.get(norm_key(str(item.get("name") or "")))
       filename = GEODE_ARTWORK_FILES.get(key)
-      path = os.path.join(_project_root(), "images", "geodes", filename) if filename else None
+      path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "images", "geodes", filename) if filename else None
     elif section == "Curios":
       path = find_local_artwork(str(item.get("name") or ""), info)
       if not path or not os.path.isfile(path):
-        path = os.path.join(_project_root(), "images", "curios", CURIO_ARCHIVE_FILE)
+        path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "images", "curios", CURIO_ARCHIVE_FILE)
     else:
       path = find_local_artwork(str(item.get("name") or ""), info)
     return path if path and os.path.isfile(path) else None
