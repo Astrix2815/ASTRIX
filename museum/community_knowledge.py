@@ -172,9 +172,9 @@ def social_reply(text: str, language: str, history: Sequence = ()) -> str | None
         "greet": ("hello", "hi", "hey", "yo", "xin chào", "chào", "ê", "alo", "こんにちは", "你好", "안녕", "नमस्ते"),
         "thanks": ("thanks", "thank you", "thx", "ty", "cảm ơn", "cam on", "tks", "ありがとう", "谢谢", "고마워", "धन्यवाद"),
         "bye": ("bye", "goodbye", "see you", "later", "tạm biệt", "hen gap lai", "hẹn gặp lại", "またね", "再见", "잘 가"),
-        "compliment": ("good bot", "nice bot", "love you", "you're great", "you are great", "hay quá", "tốt lắm", "giỏi quá", "đỉnh", "yêu bạn", "かわいい", "厉害", "최고"),
+        "compliment": ("good bot", "nice bot", "love you", "you're great", "you are great", "hay quá", "tốt lắm", "giỏi quá", "đỉnh", "yêu bạn", "hay qua", "tot lam", "gioi qua", "dinh", "yeu ban", "かわいい", "厉害", "최고"),
         "sorry": ("sorry", "my bad", "xin lỗi", "xin loi", "ごめん", "对不起", "미안"),
-        "mood": ("sad", "tired", "lonely", "bored", "buồn", "mệt", "cô đơn", "chán", "không ổn", "khong on", "悲しい", "累了", "难过", "힘들어"),
+        "mood": ("sad", "tired", "lonely", "bored", "buồn", "mệt", "cô đơn", "chán", "không ổn", "buon", "met", "co don", "chan", "khong on", "悲しい", "累了", "难过", "힘들어"),
         "laugh": ("lol", "lmao", "haha", "hehe", "ㅋㅋ", "笑", "hihi", "kkk"),
     }
     def contains(phrase: str) -> bool:
@@ -209,8 +209,8 @@ def _answer_single_game_question(text: str, language: str = "en", game: str | No
     build_terms = ("build", "best team", "team comp", "relic", "artifact", "light cone",
                    "lightcone", "weapon", "w-engine", "echo", "di vat", "di vật", "trang bị",
                    "đội hình", "team", "配装", "ビルド", "빌드")
-    roster_terms = ("roster", "characters", "character list", "danh sách nhân vật",
-                    "nhân vật nào", "có những nhân vật", "list nhân vật", "キャラクター一覧",
+    roster_terms = ("roster", "characters", "character list", "danh sách nhân vật", "danh sach nhan vat",
+                    "nhân vật nào", "có những nhân vật", "co nhung nhan vat", "list nhân vật", "list nhan vat", "キャラクター一覧",
                     "角色列表", "캐릭터 목록")
     if any(term in q for term in roster_terms) and game_code:
         source = GAME_GUIDE_SOURCES.get(game_code, {})
@@ -254,7 +254,7 @@ def _answer_single_game_question(text: str, language: str = "en", game: str | No
             pass
 
     # Mechanics: read the live in-repository configuration, never duplicate magic values.
-    geode_terms = ("geode", "crack", "đập đá", "mở đá", "geode stone", "đá rough", "đá astral", "primordial")
+    geode_terms = ("geode", "crack", "đập đá", "mở đá", "geode stone", "đá rough", "đá astral", "da rough", "da astral", "rough geode", "astral geode", "primordial")
     if any(term in q for term in geode_terms):
         stone_key = next((key for key in GEODE_STONES if key in q or GEODE_STONES[key]["name"].casefold() in q), None)
         if any(word in q for word in ("cost", "costs", "price", "how much", "giá", "bao nhiêu", "chi phí", "chance", "probability", "odds", "tỷ lệ", "rate", "fragment", "mảnh", "what", "do", "benefit", "worth", "explain", "công dụng", "dùng để")) and stone_key:
