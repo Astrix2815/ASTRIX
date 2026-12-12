@@ -104,6 +104,14 @@ class CommunityKnowledgeTests(unittest.TestCase):
         self.assertIn("Hard pity", answer)
         self.assertIn("soft pity", answer)
 
+    def test_vietnamese_compound_question_is_answered_as_two_parts(self):
+        query = normalize_message(
+            "Astral Geode giá bao nhiêu và pity hoạt động thế nào?", "vi"
+        )
+        answer = answer_game_question(query, "vi")
+        self.assertIn("1,800 Coins", answer)
+        self.assertIn("Pity cứng", answer)
+
     def test_shop_item_lookup_uses_live_repository_configuration(self):
         answer = answer_game_question("What does the AFK Expedition Radar do?", "en")
         self.assertIn("afk_radar", answer)
