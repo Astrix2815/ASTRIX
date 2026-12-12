@@ -23,7 +23,7 @@ _raw_owner = (os.getenv("OWNER_ID") or os.getenv("BOT_OWNER_ID") or "0").strip()
 OWNER_ID = int(_raw_owner) if _raw_owner.isdigit() else 0
 
 MUSEUM_EXTENSIONS = ["museum.cog"]
-EXTRA_MUSEUM_EXTENSIONS = ["museum.extra_cog"]
+EXTRA_MUSEUM_EXTENSIONS = ["museum.extra_cog", "museum.community"]
 
 
 def _reload_museum_modules():
@@ -1451,7 +1451,9 @@ class HelpMenuView(discord.ui.LayoutView):
     )
     try:
       # Run normal checks and cooldowns; Context.invoke() skips both.
-      await command.prepare(ctx)
+      # Command.invoke() performs prepare(), checks and cooldown handling itself.
+      # Calling prepare() here as well consumed cooldowns twice and could make
+      # Help Center Run buttons fail before the callback was reached.
       await command.invoke(ctx)
     except Exception as exc:
       print(f"[ASTRIX] Help Center command {command_name!r} failed: {type(exc).__name__}: {exc}")
