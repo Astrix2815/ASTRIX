@@ -4525,11 +4525,47 @@ class MuseumIndexView(discord.ui.View):
       else:
         sec_filter = set(RELIC_CURIO_SECTIONS)
 
-      matched = [
-          e
-          for e in entries
-          if e.get("section", "Characters").strip().lower() in sec_filter
-      ]
+      if self.cat_key == "relics":
+        # Imported index snapshots use several legacy labels ("Curios",
+        # "Relics & Curios", "Curios (Relics)", etc.). Normalize them through
+        # the same canonical section mapper used by artwork resolution.
+        matched = [
+            {**e, "section": "Curios"}
+            for e in entries
+            if normalize_section(str(e.get("section") or "Characters")) == "Curios"
+        ]
+        # The live artifact pool is authoritative for playable Curios. Merge
+        # missing entries into imported index data instead of letting a
+        # non-empty but incomplete index_entries list hide the whole category.
+        seen = {
+            (str(item.get("game") or "HSR").upper(), norm_key(str(item.get("name") or "")))
+            for item in matched
+        }
+        pool = getattr(self.cog, "artifact_pool", {}) or {}
+        for name, info in pool.items():
+            if not isinstance(info, dict):
+                continue
+            if normalize_section(str(info.get("section") or "Curios")) != "Curios":
+                continue
+            game = str(info.get("game") or "HSR").upper()
+            key = (game, norm_key(str(name)))
+            if key in seen:
+                continue
+            matched.append({
+                **info,
+                "name": str(name),
+                "game": game,
+                "section": "Curios",
+                "rarity": info.get("rarity", "Common"),
+                "subtitle": info.get("section") or "Curios",
+            })
+            seen.add(key)
+      else:
+        matched = [
+            e
+            for e in entries
+            if e.get("section", "Characters").strip().lower() in sec_filter
+        ]
       if self.cat_key == "light_cones":
         # Use the dedicated, game-keyed weapon catalog instead of stale
         # imported summaries or generic archive text in Index entries.

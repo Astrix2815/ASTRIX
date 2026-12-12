@@ -48,6 +48,30 @@ class CurioGeodeArtworkTests(unittest.TestCase):
       self.assertTrue(url.split("?", 1)[0].endswith("/" + relative))
       self.assertTrue(url.endswith("?v=20261212-artwork2"))
 
+  def test_crack_geode_resolver_returns_each_fixed_stone_asset(self):
+    cases = (
+        ("Rough Geode Stone", "rough_geode.webp"),
+        ("Astral Geode Stone", "astral_geode.webp"),
+        ("Primordial Relic Core", "primordial_geode.webp"),
+    )
+    with tempfile.TemporaryDirectory() as root:
+      for _, filename in cases:
+        self._touch(root, os.path.join("images", "geodes", filename))
+      with patch.object(catalog, "build_image_index", return_value={}):
+        with patch.object(catalog, "_project_root", return_value=root):
+          for name, filename in cases:
+            with self.subTest(name=name):
+              path = catalog.find_local_artwork(
+                  name, {"game": "CORE", "section": "Geodes"}
+              )
+              self.assertEqual(
+                  path, os.path.join(root, "images", "geodes", filename)
+              )
+
+  def test_curio_section_legacy_label_normalizes_to_curios(self):
+    self.assertEqual(catalog.normalize_section("Curios (Relics)"), "Curios")
+    self.assertEqual(catalog.normalize_section("Relics & Curios"), "Curios")
+
   def test_character_artwork_url_is_cache_busted_too(self):
     with tempfile.TemporaryDirectory() as root:
       relative = "images/hsr/character/acheron.png"
