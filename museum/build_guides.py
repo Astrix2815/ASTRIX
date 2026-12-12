@@ -10,6 +10,32 @@ import re
 import unicodedata
 from urllib.parse import quote_plus
 
+# Dedicated Discord channels for each game's Build Archive.
+# Thread invocations inherit the parent channel assignment.
+BUILD_CHANNELS = {
+    1576594583377150174: "HSR",
+    1576594655116664942: "ZZZ",
+    1576594621016973433: "GI",
+    1576972223208755272: "AE",
+    1576594542298140702: "WUWA",
+}
+
+
+def get_build_game_for_channel(channel_id=None, parent_channel_id=None):
+    """Return the game assigned to a channel or its parent thread channel."""
+    try:
+        direct_id = int(channel_id or 0)
+    except (TypeError, ValueError):
+        direct_id = 0
+    if direct_id in BUILD_CHANNELS:
+        return BUILD_CHANNELS[direct_id]
+    try:
+        parent_id = int(parent_channel_id or 0)
+    except (TypeError, ValueError):
+        parent_id = 0
+    return BUILD_CHANNELS.get(parent_id)
+
+
 GAME_GUIDE_SOURCES = {
     "HSR": {"name": "Honkai: Star Rail", "source": "Prydwen",
             "index_url": "https://www.prydwen.gg/star-rail/characters",

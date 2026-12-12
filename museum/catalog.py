@@ -13,6 +13,19 @@ GITHUB_BRANCH = "main"
 SUPPORTED_IMAGE_EXTS = (".jpg", ".png", ".webp", ".jpeg")
 SUPPORTED_GAMES = ["HSR", "GI", "WUWA", "ZZZ", "AE"]
 
+# Shared ASTRIX archive illustration for Curios without verified item-specific art.
+CURIO_ARCHIVE_FILE = "curio_archive.webp"
+GEODE_ARTWORK_FILES = {
+    "rough": "rough_geode.webp",
+    "astral": "astral_geode.webp",
+    "primordial": "primordial_geode.webp",
+}
+GEODE_ARTWORK_BY_NAME = {
+    "roughgeodestone": "rough",
+    "astralgeodestone": "astral",
+    "primordialreliccore": "primordial",
+}
+
 SLUG_ALIASES = {
     "sw999": "silverwolf",
     "silverwolflv999": "silverwolf",
@@ -2515,6 +2528,31 @@ def resolve_index_image_url(
   if isinstance(local_path, str) and os.path.isfile(local_path):
     try:
       relative_path = os.path.relpath(local_path, _project_root()).replace(os.sep, "/")
+      if not relative_path.startswith("../") and relative_path != "..":
+        return f"{raw_base}/{quote(relative_path, safe='/')}"
+    except (OSError, ValueError):
+      pass
+
+  # Use ASTRIX archive art only when a Curio has no verified item-specific art.
+  section = normalize_section(info.get("section"))
+  fallback_path = None
+  if section == "Curios":
+    fallback_path = os.path.join(
+        _project_root(), "images", "curios", CURIO_ARCHIVE_FILE
+    )
+  elif section == "Geodes":
+    geode_key = GEODE_ARTWORK_BY_NAME.get(norm_key(name))
+    fallback_file = GEODE_ARTWORK_FILES.get(geode_key)
+    if fallback_file:
+      fallback_path = os.path.join(
+          _project_root(), "images", "geodes", fallback_file
+      )
+
+  if fallback_path and os.path.isfile(fallback_path):
+    try:
+      relative_path = os.path.relpath(
+          fallback_path, _project_root()
+      ).replace(os.sep, "/")
       if not relative_path.startswith("../") and relative_path != "..":
         return f"{raw_base}/{quote(relative_path, safe='/')}"
     except (OSError, ValueError):

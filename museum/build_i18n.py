@@ -5,9 +5,16 @@ recommendations unchanged. Only fixed interface copy is translated here.
 """
 from museum.i18n import PHRASES, normalize_language, ui_text
 
+PHRASES.setdefault("vi", {}).update({
+    "This Build Archive is only available in its assigned game channel.": "Kho Build này chỉ khả dụng trong kênh Discord được chỉ định cho trò chơi tương ứng.",
+    "This character belongs to another game. Use the matching game's Build channel.": "Nhân vật này thuộc trò chơi khác. Hãy sử dụng kênh Build tương ứng với trò chơi đó.",
+})
+
 BUILD_PHRASES = {
     "vi": {
         "Character Selection": "Chọn nhân vật",
+        "This Build Archive is only available in its assigned game channel.": "Kho Build này chỉ khả dụng trong kênh Discord được chỉ định cho trò chơi tương ứng.",
+        "This character belongs to another game. Use the matching game's Build channel.": "Nhân vật này thuộc trò chơi khác. Hãy sử dụng kênh Build tương ứng với trò chơi đó.",
         "CHARACTERS FOUND": "NHÂN VẬT ĐƯỢC TÌM THẤY",
         "PAGE": "TRANG",
         "SEARCH": "TÌM KIẾM",
