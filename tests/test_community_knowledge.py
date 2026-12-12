@@ -148,6 +148,15 @@ class CommunityKnowledgeTests(unittest.TestCase):
         self.assertIn("AFK Expedition Radar", answer)
         self.assertIn("Fissure Beacon", answer)
 
+    def test_astrix_synergy_explanation_distinguishes_museum_and_combat_effects(self):
+        answer = answer_game_question("How do cross-game bonds and team synergies work?", "en")
+        self.assertIn("Pair Synergies", answer)
+        self.assertIn("Cross-Game Bonds", answer)
+        self.assertIn("do not grant combat stats", answer)
+        localized = answer_game_question("Synergy là gì?", "vi")
+        self.assertIn("Pair Synergy", localized)
+        self.assertIn("không tăng chỉ số chiến đấu", localized)
+
     def test_unknown_current_game_facts_are_not_fabricated(self):
         answer = answer_game_question("What is the current banner?", "en")
         self.assertIn("can't verify", answer)
