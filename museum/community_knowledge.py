@@ -232,6 +232,19 @@ def _answer_single_game_question(text: str, language: str = "en", game: str | No
             game_code = code
             break
 
+    synergy_terms = ("synergy", "synergies", "cross-game bond", "cross game bond",
+                     "pair synergy", "team bond", "đồng bộ", "hiệp lực", "liên kết")
+    if any(term in q for term in synergy_terms):
+        replies = {
+            "en": "ASTRIX has two related systems: **Pair Synergies** activate only when every listed teammate is present and grant capped Museum bonuses. **Cross-Game Bonds** are ASTRIX-original collection discoveries with display effects and small archaeology bonuses. They do not grant combat stats or claim that the source games share canon. I can't inspect your saved lineup in this chat; share the character names and I can check the indexed rules.",
+            "vi": "ASTRIX có hai hệ thống liên quan: **Pair Synergy** chỉ kích hoạt khi đội có đủ tất cả nhân vật được yêu cầu và trao bonus Museum có giới hạn. **Cross-Game Bond** là khám phá sưu tập do ASTRIX tạo ra, có hiệu ứng hiển thị và bonus khảo cổ nhỏ. Chúng không tăng chỉ số chiến đấu và không khẳng định các game gốc có chung canon. Mình chưa xem được đội hình đã lưu trong cuộc trò chuyện này; bạn gửi tên nhân vật để mình kiểm tra các quy tắc được lập chỉ mục nhé.",
+            "ja": "ASTRIXには2種類の関連システムがあります。**Pair Synergy**は指定されたメンバー全員がチームにいる場合のみ発動し、上限付きのMuseumボーナスを付与します。**Cross-Game Bond**はASTRIX独自のコレクション発見で、表示効果と小さな考古学ボーナスを与えます。戦闘ステータスは上昇せず、原作同士に公式なつながりがあるという意味でもありません。保存済みチームはこのチャットから確認できないため、キャラクター名を送ってくれれば登録済みルールを調べます。",
+            "zh-CN": "ASTRIX 有两种相关系统：**Pair Synergy** 只有在队伍包含全部指定成员时才会激活，并提供有上限的 Museum 加成。**Cross-Game Bond** 是 ASTRIX 原创的收藏发现，提供展示效果和少量考古加成。它们不会增加战斗属性，也不代表原作世界观存在官方联系。我无法在此聊天中读取你保存的队伍；发送角色名称后，我可以检查已收录的组合规则。",
+            "ko": "ASTRIX에는 두 가지 관련 시스템이 있습니다. **Pair Synergy**는 지정된 팀원이 모두 포함되어야 활성화되며 상한이 있는 Museum 보너스를 제공합니다. **Cross-Game Bond**는 ASTRIX 오리지널 컬렉션 발견으로, 전시 효과와 소량의 고고학 보너스를 제공합니다. 전투 능력치를 올리거나 원작 세계관 간 공식 연결을 의미하지는 않습니다. 이 채팅에서는 저장된 팀을 확인할 수 없으니 캐릭터 이름을 보내주시면 등록된 규칙을 확인할게요.",
+            "hi": "ASTRIX में दो संबंधित सिस्टम हैं: **Pair Synergy** तभी सक्रिय होती है जब टीम में बताए गए सभी सदस्य मौजूद हों, और सीमित Museum बोनस देती है। **Cross-Game Bond** ASTRIX की अपनी collection discoveries हैं, जिनसे display effects और छोटे archaeology बोनस मिलते हैं। ये combat stats नहीं बढ़ाते और मूल गेमों के बीच आधिकारिक संबंध का दावा नहीं करते। मैं इस चैट में आपकी सेव की गई टीम नहीं देख सकता; पात्रों के नाम भेजें, मैं दर्ज नियम जाँच दूँगा।",
+        }
+        return replies.get(lang, replies["en"])
+
     # Build lookup: use the repository's maintained 386-name roster and source directory.
     build_terms = ("build", "best team", "team comp", "relic", "artifact", "light cone",
                    "lightcone", "weapon", "w-engine", "echo", "di vat", "di vật", "trang bị",
