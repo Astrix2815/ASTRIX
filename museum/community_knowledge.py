@@ -102,6 +102,7 @@ _SOCIAL = {
         "sorry": ["No worries at all. We can take it one step at a time.", "It's okay — no pressure. What would make things easier?"],
         "mood": ["Want to tell me what happened? I'm listening.", "That sounds like a lot. Want to vent, or would a distraction help?"],
         "laugh": ["Heh, glad you got a laugh out of that. 😄", "Okay, that one got me too. What's next?"],
+        "smalltalk": ["I’m doing well and ready to help—or just hang out. How are you doing?", "All good here! What’s going on in your world today?"],
     },
     "vi": {
         "greet": ["Chào bạn! Ê, bạn quay lại rồi! Hôm nay mình khám phá gì đây? ✦", "Chào bạn nha! Muốn bàn chuyện game, hỏi ASTRIX hay chỉ vào tám một chút?", "Mình đây! Có chuyện gì hay ho kể nghe xem?"],
@@ -111,6 +112,7 @@ _SOCIAL = {
         "sorry": ["Không sao đâu, mình cứ từ từ nhé.", "Ổn mà, không cần áp lực đâu. Mình có thể giúp gì để dễ hơn?"],
         "mood": ["Có chuyện gì vậy, kể mình nghe được không? Mình đang lắng nghe đây.", "Nghe có vẻ bạn đang không ổn lắm. Muốn kể cho nhẹ lòng hay muốn mình tìm chuyện gì đó vui hơn?"],
         "laugh": ["Haha, thấy bạn cười là mình vui rồi. 😄", "Được đó, câu này cũng làm mình bật cười. Kể tiếp đi!"],
+        "smalltalk": ["Mình vẫn ổn, luôn sẵn sàng giúp bạn hoặc tám chuyện một chút. Còn bạn hôm nay thế nào?", "Mình vẫn ở đây nè! Hôm nay bạn có chuyện gì vui không?"],
     },
     "ja": {
         "greet": ["こんにちは！おかえりなさい。今日は何をしましょう？✦", "こんにちは！ゲームの話、ASTRIXの質問、それとも雑談ですか？", "いますよ！今日はどんなことがありましたか？"],
@@ -120,6 +122,7 @@ _SOCIAL = {
         "sorry": ["大丈夫ですよ。ゆっくり進めましょう。", "気にしないでください。何か手伝えることはありますか？"],
         "mood": ["何があったんですか？よければ聞かせてください。", "大変そうですね。話を聞きましょうか、それとも気分転換しますか？"],
         "laugh": ["ふふ、笑ってもらえてよかったです。😄"],
+        "smalltalk": ["元気ですよ！質問でも雑談でも大丈夫です。今日はどうですか？", "こちらは準備万端です。今日はどんな感じですか？"],
     },
     "zh-CN": {
         "greet": ["你好！欢迎回来，今天想做点什么？✦", "你好呀！聊游戏、问 ASTRIX，还是随便聊聊？", "我在呢，今天有什么新鲜事？"],
@@ -129,6 +132,7 @@ _SOCIAL = {
         "sorry": ["没关系，我们慢慢来。", "不用有压力，我可以帮你一起理清。"],
         "mood": ["发生什么事了？愿意和我说说吗？", "听起来不太容易。想倾诉一下，还是换个话题放松？"],
         "laugh": ["嘿嘿，能逗你开心就好。😄"],
+        "smalltalk": ["我状态不错，随时可以帮忙或聊聊天。你今天怎么样？", "我一直都在！今天有什么新鲜事吗？"],
     },
     "ko": {
         "greet": ["안녕하세요! 다시 만나서 반가워요. 오늘은 뭘 해볼까요? ✦", "안녕하세요! 게임 이야기, ASTRIX 질문, 아니면 가벼운 수다 어때요?", "저 여기 있어요. 오늘 무슨 일이 있었나요?"],
@@ -138,6 +142,7 @@ _SOCIAL = {
         "sorry": ["괜찮아요. 천천히 해봐요.", "부담 갖지 마세요. 어떻게 도와드리면 좋을까요?"],
         "mood": ["무슨 일이 있었나요? 이야기해도 괜찮아요. 듣고 있을게요.", "힘들었겠어요. 털어놓을까요, 아니면 기분 전환을 해볼까요?"],
         "laugh": ["헤헤, 웃게 해드렸다니 좋아요. 😄"],
+        "smalltalk": ["저는 잘 지내고 있어요! 질문도 잡담도 좋아요. 오늘은 어떠세요?", "여기서 기다리고 있었어요. 오늘은 어떤 하루예요?"],
     },
     "hi": {
         "greet": ["नमस्ते! वापस आने पर खुशी हुई। आज क्या करें? ✦", "नमस्ते! गेम की बात करें, ASTRIX पूछें या बस थोड़ी बातचीत?", "मैं यहीं हूँ — आज क्या नया है?"],
@@ -147,6 +152,7 @@ _SOCIAL = {
         "sorry": ["कोई बात नहीं, धीरे-धीरे करते हैं।", "चिंता न करें। मैं कैसे मदद कर सकता हूँ?"],
         "mood": ["क्या हुआ? बताना चाहेंगे? मैं सुन रहा हूँ।", "मुश्किल लग रहा है। बात करना चाहेंगे या ध्यान बदलें?"],
         "laugh": ["अच्छा लगा कि आपको हँसी आई। 😄"],
+        "smalltalk": ["मैं अच्छा हूँ और मदद या बातचीत के लिए तैयार हूँ। आप कैसे हैं?", "मैं यहीं हूँ! आज आपका दिन कैसा जा रहा है?"],
     },
 }
 
@@ -162,25 +168,33 @@ def social_reply(text: str, language: str, history: Sequence = ()) -> str | None
     q = str(text or "").casefold().strip()
     if not q or len(q.split()) > 14:
         return None
+    def contains(phrase: str) -> bool:
+        if phrase.isascii() and phrase.replace(" ", "").isalnum():
+            return bool(re.search(r"(?<![a-z0-9])" + re.escape(phrase) + r"(?![a-z0-9])", q))
+        return phrase in q
+
     # A social phrase must be the main point, not just a preface to a game question.
+    # Use word boundaries for ASCII topics so "team" cannot match "steam".
     topic_words = ("crack", "geode", "pull", "summon", "build", "character", "nhân vật",
                    "weapon", "armament", "unlock", "index", "quest", "daily", "team",
                    "đá", "đội hình", "mảnh", "banner", "patch", "relic")
-    if any(word in q for word in topic_words):
+    if any(contains(word) for word in topic_words):
         return None
     groups = {
         "greet": ("hello", "hi", "hey", "yo", "xin chào", "chào", "xin chao", "chao", "ê", "alo", "こんにちは", "你好", "안녕", "नमस्ते"),
-        "thanks": ("thanks", "thank you", "thx", "ty", "cảm ơn", "cam on", "tks", "ありがとう", "谢谢", "고마워", "धन्यवाद"),
+        "thanks": ("thanks", "thank you", "thx", "ty", "cảm ơn", "cam on", "tks", "ありがとう", "谢谢", "고마워", "धनध्वाद"),
         "bye": ("bye", "goodbye", "see you", "later", "tạm biệt", "tam biet", "hen gap lai", "hẹn gặp lại", "またね", "再见", "잘 가"),
         "compliment": ("good bot", "nice bot", "love you", "you're great", "you are great", "hay quá", "tốt lắm", "giỏi quá", "đỉnh", "yêu bạn", "hay qua", "tot lam", "gioi qua", "dinh", "yeu ban", "かわいい", "厉害", "최고"),
         "sorry": ("sorry", "my bad", "xin lỗi", "xin loi", "ごめん", "对不起", "미안"),
         "mood": ("sad", "tired", "lonely", "bored", "buồn", "mệt", "cô đơn", "chán", "không ổn", "buon", "met", "co don", "chan", "khong on", "悲しい", "累了", "难过", "힘들어"),
         "laugh": ("lol", "lmao", "haha", "hehe", "ㅋㅋ", "笑", "hihi", "kkk"),
+        "smalltalk": ("how are you", "how's it going", "how is it going", "what's up", "whats up",
+                      "what are you doing", "you there", "are you there", "bạn khỏe không",
+                      "bạn khoẻ không", "khỏe không", "khoẻ không", "dạo này sao", "đang làm gì",
+                      "có đó không", "hôm nay thế nào", "元気？", "元気ですか", "調子どう", "何してる",
+                      "你好吗", "最近怎么样", "在吗", "你在做什么", "잘 지내", "뭐해", "뭐 하고 있어",
+                      "आप कैसे हैं", "कैसे हो", "क्या कर रहे हो"),
     }
-    def contains(phrase: str) -> bool:
-        if phrase.isascii() and phrase.replace(" ", "").isalnum():
-            return bool(re.search(r"(?<![a-z0-9])" + re.escape(phrase) + r"(?![a-z0-9])", q))
-        return phrase in q
 
     intent = next((key for key, phrases in groups.items() if any(contains(p) for p in phrases)), None)
     if not intent:
