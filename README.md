@@ -24,6 +24,11 @@ Prefix: `a ` (hoặc `A `, hoặc @mention). Hầu hết lệnh cũng có dạng
 | `ASTRIX_AI_BASE_URL` | Không | Endpoint OpenAI-compatible (ví dụ Ollama `http://host:11434/v1`); ưu tiên hơn Gemini khi `auto` |
 | `ASTRIX_AI_API_KEY` | Không | API key nếu endpoint OpenAI-compatible yêu cầu xác thực |
 | `ASTRIX_AI_TIMEOUT` | Không | Timeout mỗi lượt AI, mặc định 18 giây |
+| `ASTRIX_AI_MAX_CONCURRENCY` | Không | Số request AI đồng thời trên mỗi tiến trình, mặc định 8 (1–128) |
+| `ASTRIX_AI_MAX_QUEUE` | Không | Số request chờ tối đa trên mỗi tiến trình, mặc định 64 |
+| `ASTRIX_AI_QUEUE_TIMEOUT` | Không | Thời gian chờ tối đa trong hàng đợi, mặc định 3 giây |
+| `ASTRIX_AI_CACHE_TTL` | Không | Thời gian cache câu trả lời trùng khớp ngữ cảnh, mặc định 300 giây |
+| `ASTRIX_AI_CACHE_MAX_ENTRIES` | Không | Số câu trả lời cache tối đa trong mỗi tiến trình, mặc định 2.000 |
 | `PORT` | Không | Cổng web giữ bot sống (mặc định 10000, Dockerfile đặt 7860) |
 
 **Không bao giờ commit token vào repo.** Chỉ đặt trong phần Variables/Secrets của nơi deploy.
@@ -34,12 +39,15 @@ The community mention assistant now has two layers:
 
 - A reviewed offline intent/knowledge layer remains available and is always the fallback.
 - An optional generative layer can answer general questions, handle natural follow-ups, explain/compare ideas, and reply in the language used in the latest message (English, Vietnamese, Japanese, Simplified Chinese, Korean, or Hindi). Conversation context is limited to the recent turns for that user in that channel.
+- Provider requests reuse one HTTP connection pool, use a configurable bounded concurrency/queue, share identical in-flight generations, and cache successful answers only when the full prompt context matches. The cache, queue, cooldown and counters are **per process**; they do not become global across Railway replicas.
 
 To enable hosted generation without a paid API, create a key in Google AI Studio and set `ASTRIX_AI_PROVIDER=gemini` plus `ASTRIX_GEMINI_API_KEY`. The default model is `gemini-3.8-flash`. Keep the project on Google's Free Tier and do not link paid billing. Free-tier quota and model availability depend on Google's current project/model limits. When the provider returns a quota, authentication, timeout, or service error, ASTRIX does not switch to a paid endpoint; it uses the offline response instead.
 
 For a self-hosted model, set `ASTRIX_AI_PROVIDER=ollama`, `ASTRIX_AI_BASE_URL` to an OpenAI-compatible endpoint (for Ollama, typically `http://host:11434/v1`), and `ASTRIX_AI_MODEL` to an installed model name. The endpoint must be reachable from the machine/container running ASTRIX; `127.0.0.1` inside Railway refers to the Railway container, not your home PC.
 
-**Privacy:** when a provider is configured, the latest message, up to six prior dialogue turns, and any matching verified ASTRIX answer are sent to that provider to generate a reply. Google's Free Tier terms state that submitted content may be used to improve Google products; use a private/self-hosted model if that is not acceptable. No chat content is sent to an AI provider when no provider is configured.
+**Privacy:** when a provider is configured, the latest message, up to six prior dialogue turns, and any matching verified ASTRIX answer are sent to that provider to generate a reply. Successful responses may be kept in a bounded in-memory cache for the configured TTL; cache keys include the complete prompt context, and cache content is never written to the player save file. Google's Free Tier terms state that submitted content may be used to improve Google products; use a private/self-hosted model if that is not acceptable. No chat content is sent to an AI provider when no provider is configured.
+
+**Capacity note:** these controls protect a single bot process from bursts and avoid repeated identical generations. They are not proof of one million AI generations/day and are not shared between replicas. That target requires a shared Redis-compatible cache/rate-limit store, a durable queue, Discord shard-aware workers, provider quota capacity, and a staged load test. Gemini Free Tier quotas remain provider-enforced.
 
 ### Railway quick setup
 
