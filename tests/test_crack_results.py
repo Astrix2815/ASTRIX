@@ -1,4 +1,6 @@
+import unittest
 
+from museum.views import GeodeCrackResultsView
 class CrackPhoneModeScopeTests(unittest.TestCase):
   def test_compact_result_pager_is_gated_by_phone_mode_and_desktop_batch_remains(self):
     from pathlib import Path
@@ -12,9 +14,7 @@ class CrackPhoneModeScopeTests(unittest.TestCase):
     self.assertIn("Cracked {count}x", crack)
     self.assertIn("result_files.append(discord.File", crack)
 
-import unittest
 
-from museum.views import GeodeCrackResultsView
 
 
 class GeodeCrackResultsViewTests(unittest.TestCase):
