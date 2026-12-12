@@ -1450,7 +1450,6 @@ class HelpMenuView(discord.ui.LayoutView):
         interaction=interaction,
     )
     try:
-      # Run normal checks and cooldowns; Context.invoke() skips both.
       # Command.invoke() performs prepare(), checks and cooldown handling itself.
       # Calling prepare() here as well consumed cooldowns twice and could make
       # Help Center Run buttons fail before the callback was reached.
