@@ -190,7 +190,7 @@ def _resolve_character(text: str, game: str | None) -> tuple[str | None, str | N
                 best_candidate = value
             elif score > second_score:
                 second_score = score
-    if best_candidate and best_score >= 0.88 and best_score - second_score >= 0.035:
+    if best_candidate and best_score >= 0.84 and best_score - second_score >= 0.035:
         name, source_game = best_candidate
         return name, (source_game or game), False
     return None, game, False
