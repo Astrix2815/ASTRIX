@@ -2774,6 +2774,34 @@ def find_local_artwork(name: str, info: dict | None = None) -> str | None:
     geode_path = os.path.join(_project_root(), "images", "geodes", filename)
     return geode_path if os.path.isfile(geode_path) else None
 
+  if section == "Curios":
+    # Curio artwork is also stored in category-root folders such as
+    # images/curios/<item>.webp. build_image_index() interprets the first
+    # directory below images/ as a game code, so those files are indexed as
+    # CURIOS rather than HSR/ZZZ/etc and are invisible to game-scoped lookup.
+    # Search category folders directly by normalized filename first.
+    target = norm_key(name)
+    if target:
+      image_root = os.path.join(_project_root(), "images")
+      for folder_name in ("curios", "relics", "artifacts"):
+        folder = os.path.join(image_root, folder_name)
+        if not os.path.isdir(folder):
+          continue
+        matches = []
+        for root, dirs, files in os.walk(folder):
+          dirs.sort(key=str.casefold)
+          for filename in files:
+            stem, ext = os.path.splitext(filename)
+            if ext.lower() not in SUPPORTED_IMAGE_EXTS:
+              continue
+            candidate = norm_key(stem)
+            if candidate == norm_key(CURIO_ARCHIVE_FILE.rsplit(".", 1)[0]):
+              continue
+            if candidate == target or (len(target) >= 7 and target in candidate):
+              matches.append(os.path.join(root, filename))
+        if matches:
+          return sorted(matches, key=lambda path: (len(norm_key(os.path.basename(path))), path.casefold()))[0]
+
   img_map = build_image_index()
   if section == "Armaments":
     hints = (
