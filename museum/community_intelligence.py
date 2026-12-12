@@ -138,9 +138,17 @@ def _known_characters() -> list[tuple[str, str | None]]:
         pass
     try:
         from museum.abilities import DISPLAY_NAMES
+        roster_owners: dict[str, set[str]] = {}
+        for roster_name, roster_game in found:
+            if roster_game:
+                roster_owners.setdefault(roster_name.casefold(), set()).add(roster_game)
         for name in DISPLAY_NAMES.values():
             if isinstance(name, str) and name.strip():
-                found[(name.strip(), None)] = None
+                owners = roster_owners.get(name.strip().casefold(), set())
+                if len(owners) == 1:
+                    found[(name.strip(), next(iter(owners)))] = None
+                else:
+                    found[(name.strip(), None)] = None
     except (ImportError, AttributeError, TypeError):
         pass
     return sorted(found, key=lambda pair: len(pair[0]), reverse=True)
