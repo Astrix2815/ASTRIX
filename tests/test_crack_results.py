@@ -1,3 +1,17 @@
+
+class CrackPhoneModeScopeTests(unittest.TestCase):
+  def test_compact_result_pager_is_gated_by_phone_mode_and_desktop_batch_remains(self):
+    from pathlib import Path
+    source = (Path(__file__).resolve().parents[1] / "museum" / "cog.py").read_text(encoding="utf-8")
+    crack = source.split("async def _crack_cmd_locked", 1)[1].split(
+        '  @commands.hybrid_command(\n      name="event"', 1
+    )[0]
+    self.assertIn('if bool(player.get("phone_mode")):', crack)
+    self.assertIn("GeodeCrackResultsView(", crack)
+    self.assertIn("result_embeds = []", crack)
+    self.assertIn("Cracked {count}x", crack)
+    self.assertIn("result_files.append(discord.File", crack)
+
 import unittest
 
 from museum.views import GeodeCrackResultsView

@@ -3750,30 +3750,72 @@ class MuseumGame(commands.Cog):
     notes = self._evaluate_achievements(player)
     await self._save_data(data)
 
-    # Show one result at a time. This keeps a five-stone batch compact while
-    # preserving every drop's artwork and the complete batch summary.
-    summary_parts = []
+    if bool(player.get("phone_mode")):
+      # Phone Mode: show one artwork-first result at a time to avoid long scrolling.
+      summary_parts = []
+      if shards_gained > 0:
+        summary_parts.append(f"{shard_emoji} +{shards_gained} {shard_name}")
+      automation_logs = auto_equip_logs + auto_logs
+      if automation_logs:
+        summary_parts.append("Auto-Pass: " + " · ".join(str(item) for item in automation_logs))
+      if notes:
+        summary_parts.append("Achievements: " + " · ".join(str(item) for item in notes))
+      result_view = GeodeCrackResultsView(
+          owner_id=ctx.author.id,
+          stone_name=st["name"],
+          stone_emoji=st["emoji"],
+          results=result_cards,
+          summary="\n".join(summary_parts),
+          language=player.get("language", "en"),
+      )
+      result_embed, result_files = await asyncio.to_thread(result_view.build_payload)
+      message = await self._send_localized(
+          ctx, embed=result_embed, files=result_files, view=result_view
+      )
+      result_view.message = message
+      return message
+
+    # Desktop Mode retains the complete batch presentation and all artwork.
+    result_embeds = []
+    result_files = []
+    for index, result in enumerate(result_cards, start=1):
+      result_embed = discord.Embed(
+          title=str(result.get("name") or "Unknown"),
+          description=str(result.get("result") or ""),
+          color=discord.Color.gold(),
+      )
+      result_embed.set_author(
+          name=f"{st['emoji']} Crack Result {index}/{count} • {st['name']}"
+      )
+      result_embed.set_footer(
+          text=f"{result.get('game', 'HSR')} • {result.get('rarity', 'Common')}"
+      )
+      image_path = result.get("image")
+      if image_path and os.path.isfile(image_path):
+        safe_name = re.sub(r"[^a-zA-Z0-9._-]", "_", f"crack_{index}_{os.path.basename(image_path)}")
+        result_files.append(discord.File(image_path, filename=safe_name))
+        result_embed.set_image(url=f"attachment://{safe_name}")
+      result_embeds.append(result_embed)
+
+    batch_summary = discord.Embed(
+        title=f"{st['emoji']} Cracked {count}x {st['name']}",
+        color=discord.Color.gold(),
+    )
     if shards_gained > 0:
-      summary_parts.append(f"{shard_emoji} +{shards_gained} {shard_name}")
+      batch_summary.add_field(
+          name="💠 Bonus reward",
+          value=f"+{shards_gained} {shard_name}",
+          inline=False,
+      )
     automation_logs = auto_equip_logs + auto_logs
     if automation_logs:
-      summary_parts.append("Auto-Pass: " + " · ".join(str(item) for item in automation_logs))
+      safe_add_fields(batch_summary, "⚙️ Auto-Pass Actions", automation_logs)
     if notes:
-      summary_parts.append("Achievements: " + " · ".join(str(item) for item in notes))
-    result_view = GeodeCrackResultsView(
-        owner_id=ctx.author.id,
-        stone_name=st["name"],
-        stone_emoji=st["emoji"],
-        results=result_cards,
-        summary="\n".join(summary_parts),
-        language=player.get("language", "en"),
+      safe_add_fields(batch_summary, "🏆 Unlocked", notes)
+    result_embeds.insert(0, batch_summary)
+    return await self._send_localized(
+        ctx, embeds=result_embeds, files=result_files
     )
-    result_embed, result_files = await asyncio.to_thread(result_view.build_payload)
-    message = await self._send_localized(
-        ctx, embed=result_embed, files=result_files, view=result_view
-    )
-    result_view.message = message
-    return message
 
   @commands.hybrid_command(
       name="event", aliases=["ev"], description="Check active Server Geode Event & rates"
