@@ -80,7 +80,7 @@ _VI_PHRASES = {
     "giup": " help ", "lenh": " commands ",
     "lam gi": " what can you do ", "the nao": " how ",
     "tai sao": " why ", "vi sao": " why ",
-    "nhan vat": " character ", "bo suu tap": " collection ",
+    "nhan vat": " character ", "bo suu tap": " collection ", "manh thien": " astral shards ",
     "doi hinh": " team ", "diem danh": " daily ",
     "nhiem vu": " quest ", "dien thoai": " phone ",
     "gia bao nhieu": " price ", "chi phi": " cost ", "ti le": " rate ",
