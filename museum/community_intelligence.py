@@ -27,10 +27,10 @@ class Understanding:
 
 _GAME_ALIASES = {
     "hsr": ("honkai: star rail", "honkai star rail", "star rail", "starrail", "hsr"),
-    "genshin": ("genshin impact", "genshin", "gi"),
+    "genshin": ("genshin impact", "genshin"),
     "wuwa": ("wuthering waves", "wuthering", "wuwa"),
     "zzz": ("zenless zone zero", "zenless zone", "zenless", "zzz"),
-    "endfield": ("arknights: endfield", "arknights endfield", "endfield", "ae"),
+    "endfield": ("arknights: endfield", "arknights endfield", "endfield"),
 }
 
 _INTENT_PHRASES = {
