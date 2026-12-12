@@ -2555,7 +2555,7 @@ def resolve_index_image_url(
           fallback_path, _project_root()
       ).replace(os.sep, "/")
       if not relative_path.startswith("../") and relative_path != "..":
-        return f"{raw_base}/{quote(relative_path, safe='/')}"
+        return f"{raw_base}/{quote(relative_path, safe='/')}{cache_version}"
     except (OSError, ValueError):
       pass
 
