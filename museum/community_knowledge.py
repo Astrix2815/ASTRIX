@@ -259,6 +259,42 @@ def _answer_single_game_question(text: str, language: str = "en", game: str | No
         return messages["roster"].format(game=source.get("name", game_code), count=len(names),
                                          names=sample, url=source.get("index_url", ""))
     if any(term in q for term in build_terms):
+        astrix_fit_requested = any(term in q for term in (
+            "in astrix", "astrix armament", "astrix weapon", "astral resonance",
+            "what should i equip", "which weapon should i equip",
+            "which armament should i equip", "a resonance",
+        ))
+        if astrix_fit_requested:
+            character_name = next((
+                name for names in GUIDE_ROSTERS.values()
+                for name in sorted(names, key=len, reverse=True)
+                if re.search(r"(?<![a-z0-9])" + re.escape(name.casefold()) + r"(?![a-z0-9])", q)
+            ), None)
+            if character_name:
+                try:
+                    from museum.resonance import get_recommendations
+                    lookup = f"{game_code} {character_name}" if game_code else character_name
+                    fit = get_recommendations(lookup)
+                except (ImportError, AttributeError, KeyError, TypeError, ValueError):
+                    fit = None
+                if fit:
+                    if not fit.get("weapon_family_verified"):
+                        if lang == "vi":
+                            return f"ASTRIX chưa xác minh hệ vũ khí hợp lệ cho **{fit['name']}** ({fit['game_name']}), nên mình sẽ không đoán Armament phù hợp."
+                        return f"ASTRIX has not verified a legal weapon family for **{fit['name']}** ({fit['game_name']}), so I won't guess an Armament."
+                    best = fit.get("signature") or fit.get("primary")
+                    if best:
+                        alternatives = ", ".join(
+                            item.get("name", "Unknown") for item in fit.get("alternatives", [])[:3]
+                        ) or "—"
+                        label = "Curated Signature" if fit.get("signature") else "ASTRIX Primary Fit (not a Signature)"
+                        if lang == "vi":
+                            return (f"**Astral Resonance — {fit['name']}** ({fit['game_name']}) · vai trò **{fit.get('role', 'Flexible')}** · hệ vũ khí **{fit['weapon_class']}**.\n"
+                                    f"{label}: **{best['name']}** ({best.get('score', '—')}/100). {best.get('reason', '')}\n"
+                                    f"Lựa chọn khác: {alternatives}.\nĐiểm này đo độ phù hợp trong ASTRIX, không phải mô phỏng DPS hay xếp hạng meta của game gốc.")
+                        return (f"**Astral Resonance — {fit['name']}** ({fit['game_name']}) · **{fit.get('role', 'Flexible')}** · weapon family **{fit['weapon_class']}**.\n"
+                                f"{label}: **{best['name']}** ({best.get('score', '—')}/100). {best.get('reason', '')}\n"
+                                f"Alternatives: {alternatives}.\nThis is an ASTRIX fit score, not a source-game DPS simulation or live meta ranking.")
         try:
             guide = resolve_build_guide(q, preferred_game=game_code)
         except (ImportError, KeyError, TypeError, ValueError):
