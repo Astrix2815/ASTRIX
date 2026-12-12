@@ -31,7 +31,7 @@ _VIETNAMESE_MARKS = re.compile(
     r"ìíịỉĩòóọỏõồốộổỗờớợởỡùúụủũừứựửữỳýỵỷỹ]"
 )
 _VIETNAMESE_WORDS = {
-    "minh", "toi", "toi", "ban", "khong", "ko", "kh", "dc", "duoc",
+    "minh", "toi", "ban", "khong", "ko", "kh", "dc", "duoc",
     "gi", "sao", "lam", "j", "ntn", "vay", "roi", "nhe", "voi",
     "nhung", "cai", "nay", "bt", "biet", "muon", "vs", "cx", "thoi",
     "thich", "neu", "chua", "dang", "kieu", "thay", "tui", "cau",
@@ -151,6 +151,7 @@ def build_gemini_payload(
             "temperature": 0.65,
             "topP": 0.9,
             "maxOutputTokens": 640,
+            "thinkingConfig": {"thinkingLevel": "low"},
         },
     }
 
