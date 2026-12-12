@@ -2779,8 +2779,14 @@ def find_local_artwork(name: str, info: dict | None = None) -> str | None:
     found = find_local_image(img_map, game, name, folder_hint=hint)
     if found and os.path.isfile(found):
       return found
+  # Crack results and collection cards must still show the ASTRIX Curio
+  # archive illustration when an individual Curio has no verified asset.
+  if section == "Curios":
+    archive_path = os.path.join(_project_root(), "images", "curios", CURIO_ARCHIVE_FILE)
+    if os.path.isfile(archive_path):
+      return archive_path
   # Do not fall through to another category: a similarly named character
-  # image is not a valid substitute for a missing Light Cone or Curio.
+  # image is not a valid substitute for a missing Armament or Curio.
   return None
 
 
