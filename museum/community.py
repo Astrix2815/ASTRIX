@@ -222,13 +222,21 @@ class LocalContextAssistant:
         from museum.i18n import normalize_language
 
         lang = normalize_language(language)
-        from museum.community_nlu import normalize_message
-        q = normalize_message(text or "", lang)
+        previous_text = history[-1][1] if history else None
+        from museum.community_intelligence import understand_message
+        parsed = understand_message(
+            text or "",
+            lang,
+            previous_text=previous_text,
+            channel_game=game,
+        )
+        q = parsed.query_text
+        active_game = parsed.game or game
         from museum.community_knowledge import answer_game_question, social_reply
         social = social_reply(q, lang, history)
         if social:
             return social
-        grounded = answer_game_question(q, lang, game)
+        grounded = answer_game_question(q, lang, active_game)
         if grounded:
             return grounded
         locale = {
@@ -361,8 +369,12 @@ class LocalContextAssistant:
                 break
 
         # Ask for clarification before interpreting vague follow-ups.
-        follow_tokens = ("cái đó", "nó", "nhân vật đó", "vậy còn", "thế còn", "tiếp", "what about", "that one", "they", "them", "it")
-        if any(token in q for token in follow_tokens) and not detected:
+        if parsed.character and not detected:
+            detected = ((parsed.game or active_game or "hsr"), parsed.character.casefold())
+
+        # The NLU layer uses word boundaries and prior-turn entities, avoiding
+        # substring false positives such as "it" inside "this".
+        if parsed.is_follow_up and not detected and not parsed.character and not parsed.item:
             return messages["follow"]
 
         # Explicit live/current-data questions must never be answered from stale static text.
