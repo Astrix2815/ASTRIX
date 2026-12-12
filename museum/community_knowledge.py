@@ -350,7 +350,7 @@ def answer_game_question(text: str, language: str = "en", game: str | None = Non
     if not raw:
         return None
     parts = [part.strip(" ,") for part in re.split(
-        r"(?<=[?!.;])\s+|\s+(?:and|also|plus|as well as|và|còn|ngoài ra)\s+",
+        r"(?<=[?!.;])\s+|\s+(?:and|also|plus|as well as|và|va|còn|con|ngoài ra|和|그리고|और|そして)\s+",
         raw,
         flags=re.IGNORECASE,
     ) if part.strip(" ,")]
