@@ -92,6 +92,15 @@ class LocalContextAssistant:
 
     @staticmethod
     def _game_context(channel) -> str | None:
+        try:
+            from museum.build_data import BUILD_CHANNELS
+            direct = BUILD_CHANNELS.get(int(getattr(channel, "id", 0) or 0))
+            parent = BUILD_CHANNELS.get(int(getattr(channel, "parent_id", 0) or 0))
+            assigned = direct or parent
+            if assigned:
+                return {"HSR": "hsr", "GI": "genshin", "WUWA": "wuwa", "ZZZ": "zzz", "AE": "endfield"}.get(assigned)
+        except (ImportError, TypeError, ValueError):
+            pass
         name = str(getattr(channel, "name", "") or "").lower()
         mapping = {
             "hsr": ("hsr", "star-rail", "starrail"),
@@ -110,7 +119,20 @@ class LocalContextAssistant:
         q = text.lower()
         prior = " ".join(item[1] for item in list(history)[-3:]).lower()
         combined = f"{prior} {q}"
-
+        follow_up = any(token in q for token in (
+            "it", "that", "this", "they", "them", "there", "what about",
+            "and then", "còn cái đó", "cái đó", "nó", "nhân vật đó",
+            "vậy còn", "thế còn", "tiếp", "why", "sao lại",
+        ))
+        if follow_up and history:
+            if any(word in combined for word in ("crack", "geode", "đập đá", "mở đá")):
+                return "Nếu bạn đang hỏi tiếp về Crack: hãy chọn loại Geode trong lệnh geode, sau đó mở crack. Bạn muốn hỏi cách chọn đá, kết quả nhận được hay giao diện?"
+            if any(word in combined for word in ("pull", "summon", "roll", "quay")):
+                return "Nếu bạn đang hỏi tiếp về Pull: kết quả phụ thuộc số lượt, loại tiền và pity hiện tại. Bạn muốn hỏi chi phí, pity hay cách đọc kết quả?"
+            if any(word in combined for word in ("build", "artifact", "relic", "weapon", "armament")):
+                return f"Mình đang theo ngữ cảnh Build{(' ' + game.upper()) if game else ''}. Bạn đang hỏi tiếp về nhân vật vừa nhắc hay muốn chuyển sang nhân vật khác?"
+            if any(word in combined for word in ("unlock", "collection", "sưu tập", "mở khóa")):
+                return "Mình đang theo ngữ cảnh Collection/Unlock. Bạn muốn hỏi về mảnh, trạng thái đã mở khóa hay cách xem chi tiết?"
         if any(word in q for word in ("what can you do", "help", "commands", "lệnh", "giúp")):
             return (
                 "Mình có thể hướng dẫn các hệ thống ASTRIX như Index, Unlock, Profile, "
