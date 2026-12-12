@@ -140,7 +140,7 @@ class ProviderConfigurationTests(unittest.TestCase):
         })
         self.assertTrue(engine.enabled)
         self.assertEqual(engine.provider, "groq")
-        self.assertEqual(engine.model, "llama-3.1-8b-instant")
+        self.assertEqual(engine.model, "openai/gpt-oss-20b")
         self.assertEqual(
             engine._openai_url(),
             "https://api.groq.com/openai/v1/chat/completions",
