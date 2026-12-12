@@ -2763,6 +2763,17 @@ def find_local_artwork(name: str, info: dict | None = None) -> str | None:
   if section == "Characters":
     return find_local_character_art(name, {**record, "game": game})
 
+  # Geode artwork is a fixed three-asset catalog, not a game-indexed item.
+  # Crack, Index grid and Index detail all use this resolver, so resolve the
+  # canonical stone name here before attempting any generic game lookup.
+  if section == "Geodes":
+    geode_key = GEODE_ARTWORK_BY_NAME.get(norm_key(name))
+    filename = GEODE_ARTWORK_FILES.get(geode_key)
+    if not filename:
+      return None
+    geode_path = os.path.join(_project_root(), "images", "geodes", filename)
+    return geode_path if os.path.isfile(geode_path) else None
+
   img_map = build_image_index()
   if section == "Armaments":
     hints = (
