@@ -29,7 +29,7 @@ class CurioGeodeArtworkTests(unittest.TestCase):
               cat_key="relics",
           )
       self.assertTrue(url.split("?", 1)[0].endswith("/" + relative))
-      self.assertTrue(url.endswith("?v=20261212"))
+      self.assertTrue(url.endswith("?v=20261212-artwork2"))
 
   def test_geode_fallback_uses_the_matching_stone_artwork(self):
     with tempfile.TemporaryDirectory() as root:
@@ -46,7 +46,20 @@ class CurioGeodeArtworkTests(unittest.TestCase):
               cat_key="geodes",
           )
       self.assertTrue(url.split("?", 1)[0].endswith("/" + relative))
-      self.assertTrue(url.endswith("?v=20261212"))
+      self.assertTrue(url.endswith("?v=20261212-artwork2"))
+
+  def test_character_artwork_url_is_cache_busted_too(self):
+    with tempfile.TemporaryDirectory() as root:
+      relative = "images/hsr/character/acheron.png"
+      path = self._touch(root, relative)
+      with patch.object(catalog, "find_local_artwork", return_value=path):
+        with patch.object(catalog, "_project_root", return_value=root):
+          url = catalog.resolve_index_image_url(
+              {"name": "Acheron", "game": "HSR", "section": "Characters"},
+              cat_key="characters",
+          )
+      self.assertTrue(url.split("?", 1)[0].endswith("/" + relative))
+      self.assertTrue(url.endswith("?v=20261212-artwork2"))
 
   def test_unknown_geode_does_not_receive_unrelated_art(self):
     with tempfile.TemporaryDirectory() as root:
