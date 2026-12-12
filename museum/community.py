@@ -218,91 +218,179 @@ class LocalContextAssistant:
 
     @staticmethod
     def _conversation_reply(text: str, game: str | None, history: deque, language: str) -> str:
-        """Varied mention-only game companion chat; avoid inventing canon facts."""
-        q = text.lower()
-        vi = (language or "vi").lower().startswith("vi")
-        en = (language or "").lower().startswith("en")
+        """Conservative, multilingual reply router; never presents guesses as game facts."""
+        from museum.i18n import normalize_language
 
-        def say(v: str, e: str) -> str:
-            return v if vi or not en else e
-
-        if any(x in q for x in ("khoe", "flex", "show off", "showcase", "ngắm bộ sưu tập")):
-            return say(
-                "Triển luôn! 😎 Dùng a profile để khoe danh hiệu và showcase, hoặc a unlock để xem bộ sưu tập đã phục hồi. Có nhân vật Mythic hay món hiếm nào đáng tự hào nhất?",
-                "Go for it! 😎 Use a profile to show your title and showcase, or a unlock to browse your restored collection. Which rare pull are you proudest of?"
-            )
-        if any(x in q for x in ("hôm nay", "today", "đang làm gì", "how are you", "khỏe không", "chán", "bored")):
-            vi_lines = [
-                "Mình đang trực ở Multiverse Museum đây. Hôm nay bạn định đi expedition, mở Geode hay chỉ ghé ngắm nhân vật một chút?",
-                "Một ngày mới, một cơ hội mới để gặp vận may 😄 Hôm nay bạn muốn trò chuyện game nào?",
-                "Nếu hôm nay không muốn cày cuốc thì ta tám chuyện nhân vật cũng được. Gần đây bạn đang mê ai nhất?"
-            ]
-            en_lines = [
-                "Just keeping watch over the Multiverse Museum. Expedition, Geode cracking, or a little character browsing today?",
-                "Fresh day, fresh luck 😄 Which game are you in the mood to talk about?",
-                "We can skip the grind and just chat characters. Who's your current favourite?"
-            ]
-            idx = len(history) % len(vi_lines)
-            return vi_lines[idx] if vi or not en else en_lines[idx]
+        q = (text or "").casefold()
+        lang = normalize_language(language)
+        locale = {
+            "en": {
+                "hello": "Hey! ✦ Want to talk about a game, a character, or what you've been doing in ASTRIX?",
+                "daily": "How's your day going? Are you exploring, collecting, or taking a break to chat?",
+                "flex": "Showcase time! Use `a profile` for your curator profile or `a unlock` for your restored collection. What are you most proud of?",
+                "character": "I'm happy to talk about {name}. What stands out to you most: their design, personality, story, or gameplay? I won't invent lore or kit details.",
+                "character_topic": "Let's talk characters! Which game and character do you mean, and are you interested in their story, design, personality, or gameplay?",
+                "pull": "Nice! Are you sharing a result or asking how the system works? ASTRIX's Supply Crates use Coins or Astral Shards: `a pull [count] [coins|shards]`. I can't see your pull result unless you share it.",
+                "crack": "For ASTRIX Geodes, use `a geode` to inspect/select a stone, then `a crack` to open the interaction. Tell me what screen or result you're seeing if something looks wrong.",
+                "daily_cmd": "Use `a daily` for the daily reward and `a quest` to view missions and rewards.",
+                "index": "Use `a index` to browse Characters, Armaments, Curios and Geodes in the Multiverse Codex.",
+                "unlock": "Use `a unlock` to view your personal restored collection and fragment progress; `a profile` shows your curator dashboard.",
+                "team": "Use `a team` to view your lineup. You can manage slots with `a team set <slot> <character>`, and equip an Armament with `a team equip <character> | <armament>`.",
+                "build": "I can help discuss a build, but I need the game and character. Build recommendations can change with patches, so I won't present an unverified setup as current.",
+                "live": "I can't verify live banners, patch notes, current tier lists, or event schedules from this offline chat assistant. Check the game's official notices, or share the details here and I'll help interpret them.",
+                "help": "Tag me to chat about games and characters or ask about ASTRIX. Useful commands: `a index`, `a unlock`, `a profile`, `a pull`, `a geode`, `a crack`, `a daily`, `a quest`, and `a team`.",
+                "follow": "I may be missing what “that” refers to. Are you continuing the previous topic, or switching to a different character or ASTRIX feature?",
+                "fallback": "I'm listening. Tell me the game, character, or ASTRIX feature you're referring to and what you'd like to know. If I can't verify a fact, I'll say so rather than guess.",
+            },
+            "vi": {
+                "hello": "Chào bạn! ✦ Hôm nay muốn tám chuyện game, nhân vật hay kể mình nghe chuyện gì vừa xảy ra trong ASTRIX?",
+                "daily": "Hôm nay của bạn thế nào? Đang khám phá, sưu tập hay muốn nghỉ một chút để tám chuyện?",
+                "flex": "Đến giờ khoe thành quả rồi! Dùng `a profile` để mở hồ sơ Curator hoặc `a unlock` để xem bộ sưu tập đã phục hồi. Bạn tự hào nhất về món nào?",
+                "character": "Mình sẵn sàng bàn về {name}! Bạn thích điểm nào nhất: thiết kế, tính cách, cốt truyện hay gameplay? Mình sẽ không tự bịa lore hoặc thông tin kỹ năng.",
+                "character_topic": "Tám chuyện nhân vật thôi! Bạn đang nói đến game và nhân vật nào? Muốn bàn về cốt truyện, thiết kế, tính cách hay gameplay?",
+                "pull": "Có kết quả ngon không? Bạn đang khoe kết quả hay muốn hỏi cách hoạt động? Supply Crates của ASTRIX dùng Coins hoặc Astral Shards: `a pull [count] [coins|shards]`. Mình không tự xem được kết quả pull nếu bạn chưa chia sẻ.",
+                "crack": "Với Geode trong ASTRIX, dùng `a geode` để xem/chọn đá, sau đó `a crack` để mở giao diện. Nếu kết quả hoặc giao diện có vấn đề, gửi mình nội dung bạn đang thấy nhé.",
+                "daily_cmd": "Dùng `a daily` để nhận thưởng hằng ngày và `a quest` để xem nhiệm vụ cùng phần thưởng.",
+                "index": "Dùng `a index` để tra cứu Characters, Armaments, Curios và Geodes trong Multiverse Codex.",
+                "unlock": "Dùng `a unlock` để xem bộ sưu tập cá nhân và tiến độ mảnh; `a profile` mở bảng hồ sơ Curator.",
+                "team": "Dùng `a team` để xem đội hình. Có thể chỉnh vị trí bằng `a team set <slot> <character>`, hoặc trang bị Armament bằng `a team equip <character> | <armament>`.",
+                "build": "Mình có thể cùng bạn phân tích build, nhưng cần biết game và nhân vật cụ thể. Build có thể thay đổi theo bản cập nhật nên mình sẽ không khẳng định một cấu hình chưa được xác minh là mạnh nhất hiện tại.",
+                "live": "Trợ lý offline này không xác minh được banner, patch note, tier list hay lịch sự kiện đang diễn ra. Bạn hãy kiểm tra thông báo chính thức của game; nếu gửi nội dung qua đây, mình có thể giúp phân tích.",
+                "help": "Cứ tag mình để trò chuyện về game/nhân vật hoặc hỏi về ASTRIX. Lệnh hữu ích: `a index`, `a unlock`, `a profile`, `a pull`, `a geode`, `a crack`, `a daily`, `a quest` và `a team`.",
+                "follow": "Mình chưa chắc “cái đó” đang nói đến điều gì. Bạn muốn tiếp tục chủ đề trước hay chuyển sang nhân vật/tính năng ASTRIX khác?",
+                "fallback": "Mình đang nghe đây. Bạn cho mình biết game, nhân vật hoặc tính năng ASTRIX đang nhắc đến nhé. Nếu chưa xác minh được thông tin, mình sẽ nói rõ thay vì đoán.",
+            },
+            "ja": {
+                "hello": "こんにちは！✦ 今日はゲームやキャラクターの話、それともASTRIXでの出来事について話しますか？",
+                "daily": "今日はどんな一日ですか？探索や収集をしていますか、それとも少し雑談しますか？",
+                "flex": "コレクションを見せる時間ですね！`a profile`でプロフィール、`a unlock`で復元済みコレクションを確認できます。一番誇りに思うものは何ですか？",
+                "character": "{name}について話しましょう！デザイン、性格、ストーリー、ゲームプレイのどこが好きですか？設定やスキルを推測で作ることはしません。",
+                "character_topic": "キャラクターについて話しましょう！ゲーム名とキャラクター名を教えてください。ストーリー、デザイン、性格、ゲームプレイのどれに興味がありますか？",
+                "pull": "いい結果でしたか？結果を共有したいですか、それとも仕組みについて質問ですか？ASTRIXのSupply CratesはCoinsまたはAstral Shardsを使います：`a pull [count] [coins|shards]`。共有されていない結果は確認できません。",
+                "crack": "ASTRIXのGeodeは、`a geode`で石を確認・選択し、`a crack`で操作画面を開きます。表示や結果に問題があれば、画面の内容を教えてください。",
+                "daily_cmd": "`a daily`でデイリー報酬を受け取り、`a quest`でミッションと報酬を確認できます。",
+                "index": "`a index`でMultiverse CodexのCharacters、Armaments、Curios、Geodesを検索できます。",
+                "unlock": "`a unlock`で個人コレクションとフラグメント進行を確認し、`a profile`でCuratorプロフィールを開けます。",
+                "team": "`a team`で編成を確認できます。`a team set <slot> <character>`で枠を設定し、`a team equip <character> | <armament>`で装備できます。",
+                "build": "ビルドの相談はできますが、ゲーム名とキャラクター名が必要です。ビルドはアップデートで変わるため、未確認の構成を最新の最適解とは断言しません。",
+                "live": "このオフラインアシスタントでは、開催中のガチャ、パッチノート、最新Tier表、イベント日程を確認できません。公式告知を確認するか、内容を共有してください。",
+                "help": "タグを付けてゲームやキャラクターについて話したり、ASTRIXの機能を質問したりできます。`a index`、`a unlock`、`a profile`、`a pull`、`a geode`、`a crack`、`a daily`、`a quest`、`a team`が使えます。",
+                "follow": "「それ」が何を指しているか、まだ特定できません。前の話題の続きですか？それとも別のキャラクターや機能ですか？",
+                "fallback": "ゲーム名、キャラクター名、またはASTRIXの機能を教えてください。確認できない情報は推測せず、その旨を伝えます。",
+            },
+            "zh-CN": {
+                "hello": "你好！✦ 今天想聊聊游戏、角色，还是分享你在 ASTRIX 里的新发现？",
+                "daily": "今天过得怎么样？正在探索、收集，还是想先轻松聊聊天？",
+                "flex": "来展示收藏吧！使用 `a profile` 查看个人档案，使用 `a unlock` 查看已修复的收藏。你最想展示哪一件？",
+                "character": "我们来聊聊{name}！你最喜欢他们的设计、性格、剧情还是玩法？我不会编造设定或技能信息。",
+                "character_topic": "来聊角色吧！请告诉我游戏和角色名称。你想讨论剧情、设计、性格还是玩法？",
+                "pull": "抽到好东西了吗？你是在分享结果，还是想了解系统规则？ASTRIX 的 Supply Crates 使用 Coins 或 Astral Shards：`a pull [count] [coins|shards]`。你不分享结果的话，我无法查看你的抽取记录。",
+                "crack": "在 ASTRIX 中，使用 `a geode` 查看或选择晶石，再使用 `a crack` 打开交互界面。如果界面或结果异常，可以把你看到的内容发给我。",
+                "daily_cmd": "使用 `a daily` 领取每日奖励，使用 `a quest` 查看任务和奖励。",
+                "index": "使用 `a index` 在 Multiverse Codex 中查找 Characters、Armaments、Curios 和 Geodes。",
+                "unlock": "使用 `a unlock` 查看个人收藏和碎片进度；使用 `a profile` 打开 Curator 档案。",
+                "team": "使用 `a team` 查看队伍。`a team set <slot> <character>`可设置位置，`a team equip <character> | <armament>`可装备 Armament。",
+                "build": "我可以帮你讨论配装，但需要游戏和角色名称。配装会随版本变化，我不会把未经核实的方案说成当前最优解。",
+                "live": "这个离线助手无法核实当前卡池、版本公告、实时强度榜或活动日程。请查看游戏官方公告，也可以把相关内容发来一起分析。",
+                "help": "请 @我来聊游戏和角色，或询问 ASTRIX 功能。常用命令：`a index`、`a unlock`、`a profile`、`a pull`、`a geode`、`a crack`、`a daily`、`a quest`、`a team`。",
+                "follow": "我还不确定“那个”指的是什么。你想继续刚才的话题，还是换一个角色或 ASTRIX 功能？",
+                "fallback": "告诉我游戏、角色或 ASTRIX 功能的具体名称，以及你想了解什么。无法核实的信息我会明确说明，不会猜测。",
+            },
+            "hi": {
+                "hello": "नमस्ते! ✦ आज गेम, किसी किरदार या ASTRIX में हुई किसी नई बात के बारे में बात करें?",
+                "daily": "आज आपका दिन कैसा है? खोज और संग्रह कर रहे हैं, या थोड़ी बातचीत करना चाहेंगे?",
+                "flex": "अपना संग्रह दिखाइए! `a profile` से प्रोफ़ाइल और `a unlock` से बहाल संग्रह देखें। आपको किस चीज़ पर सबसे ज़्यादा गर्व है?",
+                "character": "चलिए {name} के बारे में बात करते हैं! आपको उनका डिज़ाइन, व्यक्तित्व, कहानी या गेमप्ले सबसे अच्छा क्या लगता है? मैं कहानी या कौशल की जानकारी गढ़ूँगा नहीं।",
+                "character_topic": "किरदारों पर बात करते हैं! गेम और किरदार का नाम बताइए। आप कहानी, डिज़ाइन, व्यक्तित्व या गेमप्ले में से किस पर चर्चा करना चाहते हैं?",
+                "pull": "अच्छा परिणाम मिला? आप परिणाम साझा कर रहे हैं या सिस्टम के बारे में पूछ रहे हैं? ASTRIX Supply Crates में Coins या Astral Shards लगते हैं: `a pull [count] [coins|shards]`। आपके साझा किए बिना मैं परिणाम नहीं देख सकता।",
+                "crack": "ASTRIX Geode देखने या चुनने के लिए `a geode`, और इंटरैक्शन खोलने के लिए `a crack` चलाएँ। स्क्रीन या परिणाम में समस्या हो तो जो दिख रहा है वह बताइए।",
+                "daily_cmd": "दैनिक इनाम के लिए `a daily` और मिशन व इनाम देखने के लिए `a quest` चलाएँ।",
+                "index": "Multiverse Codex में Characters, Armaments, Curios और Geodes खोजने के लिए `a index` चलाएँ।",
+                "unlock": "अपना संग्रह और fragment प्रगति देखने के लिए `a unlock`, और Curator प्रोफ़ाइल के लिए `a profile` चलाएँ।",
+                "team": "टीम देखने के लिए `a team` चलाएँ। स्लॉट सेट करने के लिए `a team set <slot> <character>` और Armament लगाने के लिए `a team equip <character> | <armament>` चलाएँ।",
+                "build": "मैं build पर चर्चा कर सकता हूँ, लेकिन गेम और किरदार का नाम चाहिए। अपडेट के साथ build बदलते हैं, इसलिए अप्रमाणित सेटअप को मौजूदा सर्वश्रेष्ठ नहीं बताऊँगा।",
+                "live": "यह offline assistant मौजूदा banners, patch notes, live tier lists या event schedules सत्यापित नहीं कर सकता। आधिकारिक घोषणाएँ देखें या जानकारी यहाँ साझा करें।",
+                "help": "गेम और किरदारों पर बात करने या ASTRIX के बारे में पूछने के लिए मुझे tag करें। उपयोगी कमांड: `a index`, `a unlock`, `a profile`, `a pull`, `a geode`, `a crack`, `a daily`, `a quest`, `a team`।",
+                "follow": "मुझे अभी स्पष्ट नहीं है कि “वह” किसके बारे में है। क्या आप पिछली बात जारी रखना चाहते हैं या किसी दूसरे किरदार/ASTRIX सुविधा पर जाना चाहते हैं?",
+                "fallback": "गेम, किरदार या ASTRIX सुविधा का नाम और अपना सवाल बताइए। जिस जानकारी की पुष्टि नहीं कर सकता, उसके बारे में अनुमान नहीं लगाऊँगा।",
+            },
+            "ko": {
+                "hello": "안녕하세요! ✦ 오늘은 게임이나 캐릭터 이야기를 할까요, 아니면 ASTRIX에서 있었던 일을 들려주실래요?",
+                "daily": "오늘은 어떠세요? 탐험이나 수집 중인가요, 아니면 잠깐 편하게 이야기할까요?",
+                "flex": "컬렉션을 자랑할 시간이네요! `a profile`로 프로필을, `a unlock`으로 복원한 컬렉션을 확인하세요. 가장 자랑하고 싶은 것은 무엇인가요?",
+                "character": "{name} 이야기를 해봐요! 디자인, 성격, 스토리, 플레이 방식 중 어떤 점이 가장 마음에 드나요? 설정이나 스킬 정보를 지어내지는 않을게요.",
+                "character_topic": "캐릭터 이야기를 해봐요! 게임과 캐릭터 이름을 알려주세요. 스토리, 디자인, 성격, 플레이 방식 중 무엇을 이야기하고 싶나요?",
+                "pull": "좋은 결과가 나왔나요? 결과를 공유하는 건가요, 시스템이 궁금한 건가요? ASTRIX Supply Crates는 Coins 또는 Astral Shards를 사용합니다: `a pull [count] [coins|shards]`. 결과를 공유하지 않으면 제가 직접 확인할 수 없어요.",
+                "crack": "ASTRIX Geode는 `a geode`로 확인하거나 선택하고, `a crack`으로 조작 화면을 엽니다. 화면이나 결과에 문제가 있으면 보이는 내용을 알려주세요.",
+                "daily_cmd": "일일 보상은 `a daily`, 임무와 보상 확인은 `a quest`를 사용하세요.",
+                "index": "`a index`로 Multiverse Codex의 Characters, Armaments, Curios, Geodes를 검색할 수 있어요.",
+                "unlock": "`a unlock`으로 개인 컬렉션과 조각 진행도를 확인하고, `a profile`로 Curator 프로필을 열 수 있어요.",
+                "team": "`a team`으로 팀을 확인하세요. 슬롯 설정은 `a team set <slot> <character>`, Armament 장착은 `a team equip <character> | <armament>`입니다.",
+                "build": "빌드에 대해 함께 이야기할 수 있지만 게임과 캐릭터 이름이 필요해요. 빌드는 업데이트에 따라 달라지므로 검증되지 않은 구성을 최신 최적해라고 단정하지 않을게요.",
+                "live": "이 오프라인 도우미는 현재 배너, 패치 노트, 실시간 티어표 또는 이벤트 일정을 확인할 수 없어요. 공식 공지를 확인하거나 내용을 공유해 주세요.",
+                "help": "게임과 캐릭터 이야기를 하거나 ASTRIX 기능을 물어보려면 저를 태그해 주세요. 주요 명령어: `a index`, `a unlock`, `a profile`, `a pull`, `a geode`, `a crack`, `a daily`, `a quest`, `a team`.",
+                "follow": "여기서 말한 “그것”이 무엇인지 아직 확실하지 않아요. 이전 주제를 이어갈까요, 아니면 다른 캐릭터나 ASTRIX 기능으로 넘어갈까요?",
+                "fallback": "게임, 캐릭터 또는 ASTRIX 기능의 이름과 궁금한 점을 알려주세요. 확인할 수 없는 정보는 추측하지 않고 분명히 말할게요.",
+            },
+        }
+        messages = locale.get(lang, locale["en"])
 
         roster = {
             "hsr": ["acheron", "aventurine", "blade", "boothill", "castorice", "cipher", "cyrene", "firefly", "himeko", "hyacine", "jing yuan", "jingliu", "kafka", "phainon", "robin", "saber", "silver wolf", "sparkle", "sunday", "the herta", "tribbie"],
             "genshin": ["alhaitham", "arlecchino", "furina", "hu tao", "kazuha", "mavuika", "nahida", "navia", "neuvillette", "raiden shogun", "wanderer", "yelan", "zhongli"],
-            "wuwa": ["camellya", "changli", "cartethyia", "jinhsi", "jiyan", "phoebe", "shorekeeper", "the shorekeeper", "zani", "zhezhi"],
+            "wuwa": ["camellya", "changli", "cartethyia", "jinhsi", "jiyan", "phoebe", "shorekeeper", "zani", "zhezhi"],
             "zzz": ["anby", "astra yao", "burnice", "ellen joe", "hoshimi miyabi", "jane doe", "qingyi", "trigger", "yanagi", "ye shunguang", "zhu yuan"],
             "endfield": ["endministrator", "perlica", "chen qianyu", "laevatain", "wulfgard", "gilberta", "ember"],
         }
-        detected = next(((g, n) for g, names in roster.items() for n in sorted(names, key=len, reverse=True) if n in q), None)
-        if detected:
-            name = detected[1].title()
-            if any(x in q for x in ("thích", "thế nào", "nghĩ sao", "đánh giá", "yêu thích", "favorite", "favourite", "think", "opinion", "like")):
-                return say(
-                    f"{name} à? 👀 Bạn thích nhân vật này vì thiết kế, cốt truyện hay cảm giác khi chơi? Mình muốn nghe góc nhìn của bạn trước, không tự bịa lore nhé.",
-                    f"{name}, huh? 👀 Is it the design, story, or gameplay feel that makes them stand out? I'd love your take first; I won't make up lore."
-                )
-            return say(
-                f"Ồ, {name}! Nếu đưa nhân vật này vào showcase ASTRIX thì bạn sẽ chọn artwork hay khoảnh khắc nào? Bạn thích họ nhất ở điểm gì?",
-                f"Oh, {name}! If you featured them in your ASTRIX showcase, which artwork or moment would you pick? What's your favourite thing about them?"
-            )
+        detected = None
+        for game_code, names in roster.items():
+            for name in sorted(names, key=len, reverse=True):
+                pattern = r"(?<![a-z0-9])" + re.escape(name) + r"(?![a-z0-9])"
+                if re.search(pattern, q):
+                    detected = (game_code, name)
+                    break
+            if detected:
+                break
 
-        if any(x in q for x in ("nhân vật", "character", "waifu", "husbando", "đội hình", "team")):
-            return say(
-                "Ta bàn sâu hơn được đấy. Bạn muốn nói về thiết kế, tính cách/cốt truyện, gameplay hay đội hình? Nêu tên game hoặc nhân vật là mình bắt nhịp.",
-                "We can get into that. Are you thinking about design, personality/story, gameplay, or team synergy? Name the game or character and I'll follow along."
-            )
-        if any(x in q for x in ("pull", "summon", "roll", "quay")):
-            return say(
-                "Chúc mừng nếu vừa ra món ngon! ✨ Dùng a profile để khoe thành tích, a inventory để xem tài nguyên. Bạn vừa pull được ai vậy?",
-                "Hope you got something good! ✨ Use a profile to show off or a inventory to check resources. Who did you just pull?"
-            )
-        if any(x in q for x in ("crack", "geode", "đập đá", "mở đá")):
-            return say(
-                "Đến giờ thử vận may rồi à? Dùng a geode để xem các loại đá, a crack để mở. Nếu ra món hiếm nhớ khoe mình nhé!",
-                "Time to test your luck? Use a geode to inspect the stones and a crack to open one. Show me if you get something rare!"
-            )
-        if any(x in q for x in ("hi", "hello", "xin chào", "chào", "hey")):
-            vi_lines = ["Chào bạn! ✦ Hôm nay muốn tám chuyện game, khoe bộ sưu tập hay cần mình hỗ trợ gì?", "Hey, nhà thám hiểm! Hôm nay có chuyện gì thú vị trong các thế giới game không?", "Xin chào! Ta nói chuyện nhân vật hay khám phá ASTRIX trước?"]
-            en_lines = ["Hey there! ✦ Want to chat games, show off your collection, or need a hand with ASTRIX?", "Welcome back, Trailblazer! Anything exciting happening in your game worlds?", "Hello! Character talk or a little ASTRIX exploring today?"]
-            idx = len(history) % 3
-            return vi_lines[idx] if vi or not en else en_lines[idx]
-        if any(x in q for x in ("what can you do", "help", "commands", "lệnh", "giúp")):
-            return say(
-                "Mình có thể tám chuyện game/nhân vật khi bạn tag, đồng thời hướng dẫn Index, Unlock, Profile, Pull, Crack, Geode, Dig, Team và Build Archive. Bạn muốn bắt đầu từ đâu?",
-                "Tag me for game and character chat, or ask about Index, Unlock, Profile, Pull, Crack, Geode, Dig, Team and Build Archive. Where should we start?"
-            )
-        if any(x in q for x in ("daily", "quest", "nhiệm vụ", "điểm danh")):
-            return say("a daily để nhận thưởng, a quest để xem nhiệm vụ. Hôm nay bạn định hoàn thành mục nào trước?", "Use a daily for rewards and a quest for missions. Which one are you tackling first?")
-        if any(x in q for x in ("index", "catalog", "codex", "danh mục")):
-            return say("a index mở Multiverse Codex — nơi tra cứu nhân vật, Armaments, Curios và Geodes. Bạn đang tìm mục nào?", "a index opens the Multiverse Codex for Characters, Armaments, Curios and Geodes. What are you looking for?")
+        # Ask for clarification before interpreting vague follow-ups.
+        follow_tokens = ("cái đó", "nó", "nhân vật đó", "vậy còn", "thế còn", "tiếp", "what about", "that one", "they", "them", "it")
+        if any(token in q for token in follow_tokens) and not detected:
+            return messages["follow"]
+
+        # Explicit live/current-data questions must never be answered from stale static text.
+        live_tokens = ("banner", "bản cập nhật", "update", "patch", "tier list", "meta hiện tại", "hiện tại mạnh", "event schedule", "lịch sự kiện")
+        if any(token in q for token in live_tokens):
+            return messages["live"]
+        if any(token in q for token in ("khoe", "flex", "show off", "showcase", "bộ sưu tập", "collection showcase")):
+            return messages["flex"]
+        if any(token in q for token in ("pull", "summon", "roll", "quay", "ra nhân vật", "ra đồ")):
+            return messages["pull"]
+        if any(token in q for token in ("crack", "geode", "đập đá", "mở đá")):
+            return messages["crack"]
+        if any(token in q for token in ("daily", "quest", "nhiệm vụ", "điểm danh")):
+            return messages["daily_cmd"]
+        if any(token in q for token in ("index", "catalog", "codex", "danh mục")):
+            return messages["index"]
+        if any(token in q for token in ("unlock", "mở khóa", "sưu tập", "collection")):
+            return messages["unlock"]
+        if any(token in q for token in ("đội hình", "team", "đội của tôi")):
+            return messages["team"]
+        if any(token in q for token in ("build", "artifact", "relic", "weapon", "vũ khí", "di vật")):
+            return messages["build"]
+        if detected:
+            return messages["character"].format(name=detected[1].title())
+        if any(token in q for token in ("nhân vật", "character", "waifu", "husbando")):
+            return messages["character_topic"]
+        if any(re.search(r"(?<![a-z0-9])" + re.escape(token) + r"(?![a-z0-9])", q) for token in ("hi", "hello", "hey")) or any(token in q for token in ("xin chào", "chào")):
+            return messages["hello"]
+        if any(token in q for token in ("hôm nay", "today", "đang làm gì", "how are you", "khỏe không", "chán", "bored")):
+            return messages["daily"]
+        if any(token in q for token in ("what can you do", "help", "commands", "lệnh", "giúp")):
+            return messages["help"]
         if game:
-            return say(
-                f"Mình thấy bạn đang ở khu vực {game.upper()} ✦ Muốn bàn về nhân vật, cốt truyện, gameplay hay build? Cứ tag mình và nêu tên nhé.",
-                f"I see we're in the {game.upper()} corner ✦ Want to talk characters, story, gameplay, or builds? Tag me with a name and let's go."
-            )
-        return say(
-            "Mình nghe đây! Có thể tám chuyện game, nhân vật, khoe thành quả hoặc giúp bạn dùng ASTRIX. Bạn đang nghĩ đến điều gì?",
-            "I'm listening! We can chat games and characters, celebrate your pulls, or explore ASTRIX. What's on your mind?"
-        )
+            game_names = {"hsr": "Honkai: Star Rail", "genshin": "Genshin Impact", "wuwa": "Wuthering Waves", "zzz": "Zenless Zone Zero", "endfield": "Arknights: Endfield"}
+            return messages["character_topic"] + " (" + game_names.get(game, game.upper()) + ")"
+        return messages["fallback"]
 
     def respond(self, message: discord.Message, language: str = "vi") -> str | None:
         now = time.monotonic()

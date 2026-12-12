@@ -43,6 +43,60 @@ class CommunityRoleMenuTests(unittest.TestCase):
         )
         self.assertIn("確認済み", answer)
 
+    def test_conversation_reply_supports_all_six_player_languages(self):
+        samples = {
+            "en": "Hey!",
+            "vi": "Chào bạn!",
+            "ja": "こんにちは",
+            "zh-CN": "你好",
+            "hi": "नमस्ते",
+            "ko": "안녕하세요",
+        }
+        for language, expected in samples.items():
+            with self.subTest(language=language):
+                answer = LocalContextAssistant._conversation_reply(
+                    "hello", None, __import__("collections").deque(maxlen=8), language
+                )
+                self.assertIn(expected, answer)
+
+    def test_character_chat_does_not_claim_unverified_lore(self):
+        answer = LocalContextAssistant._conversation_reply(
+            "What do you think about Acheron?",
+            None,
+            __import__("collections").deque(maxlen=8),
+            "en",
+        )
+        self.assertIn("I won't invent lore", answer)
+
+    def test_live_banner_question_is_not_answered_from_static_data(self):
+        answer = LocalContextAssistant._conversation_reply(
+            "What is the current banner?",
+            "hsr",
+            __import__("collections").deque(maxlen=8),
+            "en",
+        )
+        self.assertIn("can't verify live banners", answer)
+
+    def test_ordinary_word_containing_hi_is_not_treated_as_greeting(self):
+        answer = LocalContextAssistant._conversation_reply(
+            "This is interesting",
+            None,
+            __import__("collections").deque(maxlen=8),
+            "en",
+        )
+        self.assertNotIn("Hey!", answer)
+        self.assertIn("I'm listening", answer)
+
+    def test_crack_instructions_match_actual_field_guide(self):
+        answer = LocalContextAssistant._conversation_reply(
+            "How do I crack a Geode?",
+            None,
+            __import__("collections").deque(maxlen=8),
+            "en",
+        )
+        self.assertIn("`a geode`", answer)
+        self.assertIn("`a crack`", answer)
+
 
 if __name__ == "__main__":
     unittest.main()
