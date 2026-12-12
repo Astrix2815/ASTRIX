@@ -243,8 +243,8 @@ class LocalContextAssistant:
         from museum.i18n import normalize_language
 
         lang = normalize_language(language)
-        previous_text = history[-1][1] if history else None
-        from museum.community_intelligence import understand_message
+        from museum.community_intelligence import find_previous_context, understand_message
+        previous_text = find_previous_context(history, lang, channel_game=game)
         parsed = understand_message(
             text or "",
             lang,
