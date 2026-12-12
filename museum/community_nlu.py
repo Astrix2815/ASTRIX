@@ -26,7 +26,7 @@ _LATIN_ALIASES = {
         "thik": "thich", "iu": "yeu", "wa": "qua",
     },
     "en": {
-        "wut": "what", "wat": "what", "whut": "what",
+        "wut": "what", "wat": "what", "whut": "what", "helo": "hello", "hlo": "hello", "helllo": "hello",
         "u": "you", "ur": "your", "r": "are",
         "pls": "please", "plz": "please", "thx": "thanks",
         "ty": "thanks", "rn": "right now", "bc": "because",
