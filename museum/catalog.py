@@ -2495,7 +2495,7 @@ def resolve_character_art_url(
     relative_path = os.path.relpath(local_path, _project_root()).replace(os.sep, "/")
     if relative_path.startswith("../") or relative_path == "..":
       return None
-    return f"{raw_base}/{quote(relative_path, safe='/')}"
+    return f"{raw_base}/{quote(relative_path, safe='/')}?v=20261212-artwork2"
   except Exception:
     return None
 
@@ -2525,7 +2525,9 @@ def resolve_index_image_url(
         else "Characters"
     )
   section = normalize_section(info.get("section"))
-  cache_version = "?v=20261212" if section in {"Curios", "Geodes"} else ""
+  # Every category uses immutable raw GitHub URLs; bump the query version when
+  # artwork changes so Discord/CDN caches cannot keep showing previous images.
+  cache_version = "?v=20261212-artwork2"
   local_path = find_local_artwork(name, info)
   if isinstance(local_path, str) and os.path.isfile(local_path):
     try:
