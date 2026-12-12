@@ -462,7 +462,8 @@ class LocalContextAssistant:
         if last_activity is not None and now - last_activity > self.CONTEXT_TTL:
             self.history.pop(key, None)
             self.last_reply.pop(key, None)
-        if now - self.last_reply.get(key, 0) < self.COOLDOWN:
+        last_reply_at = self.last_reply.get(key)
+        if last_reply_at is not None and now - last_reply_at < self.COOLDOWN:
             return None
         clean = self._clean(message.content)
         if not clean:
