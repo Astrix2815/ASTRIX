@@ -1,0 +1,81 @@
+import os
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from museum import catalog
+
+
+class CurioGeodeArtworkTests(unittest.TestCase):
+  def _touch(self, root, relative_path):
+    path = os.path.join(root, relative_path)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as handle:
+      handle.write(b"art")
+    return path
+
+  def test_curio_fallback_uses_astral_archive_art(self):
+    with tempfile.TemporaryDirectory() as root:
+      relative = "images/curios/curio_archive.webp"
+      self._touch(root, relative)
+      with patch.object(catalog, "find_local_artwork", return_value=None):
+        with patch.object(catalog, "_project_root", return_value=root):
+          url = catalog.resolve_index_image_url(
+              {
+                  "name": "Pioneer Diver of Dead Waters",
+                  "game": "HSR",
+                  "section": "Curios",
+              },
+              cat_key="relics",
+          )
+      self.assertTrue(url.endswith("/" + relative))
+
+  def test_geode_fallback_uses_the_matching_stone_artwork(self):
+    with tempfile.TemporaryDirectory() as root:
+      relative = "images/geodes/rough_geode.webp"
+      self._touch(root, relative)
+      with patch.object(catalog, "find_local_artwork", return_value=None):
+        with patch.object(catalog, "_project_root", return_value=root):
+          url = catalog.resolve_index_image_url(
+              {
+                  "name": "Rough Geode Stone",
+                  "game": "CORE",
+                  "section": "Geodes",
+              },
+              cat_key="geodes",
+          )
+      self.assertTrue(url.endswith("/" + relative))
+
+  def test_unknown_geode_does_not_receive_unrelated_art(self):
+    with tempfile.TemporaryDirectory() as root:
+      with patch.object(catalog, "find_local_artwork", return_value=None):
+        with patch.object(catalog, "_project_root", return_value=root):
+          url = catalog.resolve_index_image_url(
+              {
+                  "name": "Future Stone",
+                  "game": "CORE",
+                  "section": "Geodes",
+              },
+              cat_key="geodes",
+          )
+      self.assertIsNone(url)
+
+  def test_supplied_item_artwork_remains_the_fallback(self):
+    supplied = "https://example.invalid/item-art.webp"
+    with tempfile.TemporaryDirectory() as root:
+      with patch.object(catalog, "find_local_artwork", return_value=None):
+        with patch.object(catalog, "_project_root", return_value=root):
+          url = catalog.resolve_index_image_url(
+              {
+                  "name": "Future Curio",
+                  "game": "AE",
+                  "section": "Curios",
+                  "image_url": supplied,
+              },
+              cat_key="relics",
+          )
+      self.assertEqual(url, supplied)
+
+
+if __name__ == "__main__":
+  unittest.main()

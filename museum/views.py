@@ -21,6 +21,7 @@ from museum.config import (
     TIER_ORDER,
 )
 from museum.catalog import (
+    GEODE_ARTWORK_FILES,
     get_canonical_character_rarity,
     CHARACTER_DESCRIPTIONS,
     get_character_description,
@@ -165,6 +166,15 @@ def _panel_discord_file(kind: str, headline: str, subtitle: str, metrics: list[s
 
 GITHUB_OWNER_REPO = "Astrix2815/ASTRIX"
 GITHUB_BRANCH = "main"
+
+def _geode_artwork_url(stone_key: str) -> str | None:
+  filename = GEODE_ARTWORK_FILES.get(str(stone_key or "").strip().lower())
+  if not filename:
+    return None
+  return (
+      f"https://raw.githubusercontent.com/{GITHUB_OWNER_REPO}/"
+      f"{GITHUB_BRANCH}/images/geodes/{filename}"
+  )
 
 try:
   from museum.abilities import (
@@ -2642,6 +2652,9 @@ class GeodeView(discord.ui.View):
     embed.add_field(name='SELECTED', value=(
         f"{selected['emoji']} **{selected['name']}**\nMinimum rarity: **{selected['min_tier']}+**\n"
         f"Direct unlock chance: **{selected['full_item_chance']:.0%}**\nBonus fragments: **+{selected['bonus_fragments']}**"), inline=False)
+    artwork_url = _geode_artwork_url(self.selected_stone)
+    if artwork_url:
+      embed.set_thumbnail(url=artwork_url)
     embed.set_footer(text='ASTRIX • Geode Stones • Purchases and cracks are saved to your profile')
     return localize_embed(embed, self.player.get('language'))
 
@@ -2763,6 +2776,22 @@ class GeodeSectionView(discord.ui.LayoutView):
         "Choose a stone below. Each Buy button stays beside its item description."
     ))
     self.add_item(discord.ui.Separator())
+    # Keep the Geode archive visual: show the selected stone on phones and all
+    # three existing stones on wider layouts without changing purchase logic.
+    artwork_gallery = discord.ui.MediaGallery()
+    artwork_keys = (
+        [self.selected_stone]
+        if self.phone_mode
+        else list(GEODE_ARTWORK_FILES)
+    )
+    for stone_key in artwork_keys:
+      artwork_url = _geode_artwork_url(stone_key)
+      if artwork_url:
+        artwork_gallery.add_item(
+            media=artwork_url,
+            description=GEODE_STONES[stone_key]["name"][:256],
+        )
+    self.add_item(artwork_gallery)
     event = self.cog._get_active_event(data) if hasattr(self.cog, "_get_active_event") else None
     if self.phone_mode:
       selected_cfg = GEODE_STONES[self.selected_stone]
