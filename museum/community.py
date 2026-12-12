@@ -224,6 +224,13 @@ class LocalContextAssistant:
         lang = normalize_language(language)
         from museum.community_nlu import normalize_message
         q = normalize_message(text or "", lang)
+        from museum.community_knowledge import answer_game_question, social_reply
+        social = social_reply(q, lang, history)
+        if social:
+            return social
+        grounded = answer_game_question(q, lang, game)
+        if grounded:
+            return grounded
         locale = {
             "en": {
                 "hello": "Hey! ✦ Want to talk about a game, a character, or what you've been doing in ASTRIX?",
