@@ -101,7 +101,7 @@ class CharacterArtworkResolutionTests(unittest.TestCase):
   def test_fallback_url_uses_real_filename_and_extension(self):
     url = catalog.resolve_character_art_url("Silver Wolf LV.999", {"game": "HSR"})
     self.assertIsNotNone(url)
-    self.assertTrue(url.lower().endswith("/images/hsr/character/sw999.png"))
+    self.assertTrue(url.split("?", 1)[0].lower().endswith("/images/hsr/character/sw999.png"))
     self.assertIn("raw.githubusercontent.com/astrix2815/astrix/", url.lower())
     self.assertNotIn("chillchill1825-png", url.lower())
     self.assertNotIn("silverwolflv999.png", url.lower())
@@ -122,7 +122,7 @@ class CharacterArtworkResolutionTests(unittest.TestCase):
         },
         cat_key="armaments",
     )
-    self.assertTrue(url.endswith("/images/gi/weapon/Aquila%20Favonia.png"))
+    self.assertTrue(url.split("?", 1)[0].endswith("/images/gi/weapon/Aquila%20Favonia.png"))
 
 
 
