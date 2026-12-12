@@ -13,6 +13,19 @@ from museum.build_guides import (
 
 
 class BuildGuideDirectoryTests(unittest.TestCase):
+    def test_per_game_build_data_modules_own_the_supplied_channel_ids(self):
+        from museum.build_data import GAME_CHANNELS
+        self.assertEqual(
+            GAME_CHANNELS,
+            {
+                "HSR": 1576594583377150174,
+                "ZZZ": 1576594655116664942,
+                "GI": 1576594621016973433,
+                "AE": 1576972223208755272,
+                "WUWA": 1576594542298140702,
+            },
+        )
+
     def test_each_game_has_its_dedicated_discord_channel(self):
         self.assertEqual(
             BUILD_CHANNELS,

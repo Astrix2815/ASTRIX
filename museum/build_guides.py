@@ -10,15 +10,7 @@ import re
 import unicodedata
 from urllib.parse import quote_plus
 
-# Dedicated Discord channels for each game's Build Archive.
-# Thread invocations inherit the parent channel assignment.
-BUILD_CHANNELS = {
-    1576594583377150174: "HSR",
-    1576594655116664942: "ZZZ",
-    1576594621016973433: "GI",
-    1576972223208755272: "AE",
-    1576594542298140702: "WUWA",
-}
+from museum.build_data import BUILD_CHANNELS
 
 
 def get_build_game_for_channel(channel_id=None, parent_channel_id=None):
