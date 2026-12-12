@@ -124,7 +124,10 @@ def normalize_message(text: str, language: str = "en") -> str:
         for phrase, alias in _VI_PHRASES.items():
             if re.search(r"(?<![a-z])" + re.escape(phrase) + r"(?![a-z])", folded):
                 folded += alias
-        value = value + " " + folded
+        # Accent folding already preserves Vietnamese word identity for matching.
+        # Keep a single token stream; duplicating the entire sentence made compound
+        # questions look like repeated clauses and polluted entity/context scoring.
+        value = folded
     elif lang == "en":
         value = _replace_words(value, _LATIN_ALIASES["en"])
     else:
