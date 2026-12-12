@@ -355,13 +355,21 @@ def _paste_catalog_art(canvas, item, path, box):
     x0, y0, x1, y1 = box
     try:
         with Image.open(path) as source:
-            fitted = ImageOps.fit(
+            # Geodes and Curio archive art are composed illustrations. Cover
+            # cropping zoomed into a corner (especially on tall/transparent
+            # stone assets); contain the complete artwork inside the card.
+            fitted = ImageOps.contain(
                 source.convert("RGBA"),
                 (x1 - x0, y1 - y0),
                 method=Image.Resampling.LANCZOS,
-                centering=(0.5, 0.5),
             )
-            canvas.paste(fitted, (x0, y0), fitted.getchannel("A"))
+            px = x0 + ((x1 - x0) - fitted.width) // 2
+            py = y0 + ((y1 - y0) - fitted.height) // 2
+            canvas.alpha_composite(
+                Image.new("RGBA", (x1 - x0, y1 - y0), (*ui.SURFACE_SLOT, 255)),
+                (x0, y0),
+            )
+            canvas.alpha_composite(fitted, (px, py))
         return True
     except Exception:
         return False
