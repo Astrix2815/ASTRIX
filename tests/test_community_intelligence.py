@@ -53,7 +53,13 @@ class CommunityIntelligenceTests(unittest.TestCase):
     def test_vietnamese_shorthand_and_accentless_text_are_understood(self):
         parsed = understand_message("Firefly lam j, noi tai co gi?", "vi")
         self.assertEqual(parsed.character, "Firefly")
+        self.assertEqual(parsed.game, "hsr")
         self.assertIn("ability", parsed.intents)
+
+    def test_vietnamese_particle_gi_does_not_trigger_genshin_alias(self):
+        parsed = understand_message("Firefly lam gi?", "vi")
+        self.assertNotEqual(parsed.game, "genshin")
+        self.assertEqual(parsed.character, "Firefly")
 
     def test_japanese_game_aliases_are_understood(self):
         parsed = understand_message("HSRのキャラクター一覧を見せて", "ja")
