@@ -28,6 +28,14 @@ def get_build_game_for_channel(channel_id=None, parent_channel_id=None):
     return BUILD_CHANNELS.get(parent_id)
 
 
+def is_build_game_channel(channel_id=None, parent_channel_id=None, game_code=None):
+    """Return whether a channel is assigned to the requested game."""
+    expected = str(game_code or "").strip().upper()
+    return bool(expected) and get_build_game_for_channel(
+        channel_id, parent_channel_id
+    ) == expected
+
+
 GAME_GUIDE_SOURCES = {
     "HSR": {"name": "Honkai: Star Rail", "source": "Prydwen",
             "index_url": "https://www.prydwen.gg/star-rail/characters",

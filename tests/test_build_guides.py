@@ -41,6 +41,14 @@ class BuildGuideDirectoryTests(unittest.TestCase):
             with self.subTest(channel_id=channel_id):
                 self.assertEqual(get_build_game_for_channel(channel_id), game)
 
+    def test_game_commands_are_restricted_to_their_own_channels_and_threads(self):
+        from museum.build_guides import is_build_game_channel
+        self.assertTrue(is_build_game_channel(1576594583377150174, None, "HSR"))
+        self.assertFalse(is_build_game_channel(1576594583377150174, None, "ZZZ"))
+        self.assertTrue(is_build_game_channel(999999999, 1576594655116664942, "ZZZ"))
+        self.assertFalse(is_build_game_channel(999999999, 1576594655116664942, "GI"))
+        self.assertFalse(is_build_game_channel(999999999, None, "HSR"))
+
     def test_build_channel_mapping_supports_threads_and_rejects_unknown_channels(self):
         self.assertEqual(
             get_build_game_for_channel(999999999, 1576594583377150174),
