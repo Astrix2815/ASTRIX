@@ -21,7 +21,7 @@ Prefix: `a ` (hoặc `A `, hoặc @mention). Hầu hết lệnh cũng có dạng
 | `ASTRIX_AI_PROVIDER` | Không | Mặc định `free`: chỉ chọn provider miễn phí đã cấu hình; `gemini` chỉ chạy khi được chọn rõ ràng; `ollama`/ `openai` là endpoint tự host |
 | `ASTRIX_GROQ_API_KEY` | Không | API key Groq Free Tier; không bật billing, quota vẫn có giới hạn |
 | `ASTRIX_OPENROUTER_API_KEY` | Không | API key OpenRouter để dùng model có nhãn `:free` hoặc router `openrouter/free`; quota miễn phí có giới hạn |
-| `ASTRIX_AI_MODEL` | Không | Model ID; mặc định Groq `llama-3.1-8b-instant`, OpenRouter `openrouter/free` |
+| `ASTRIX_AI_MODEL` | Không | Model ID; mặc định Groq `openai/gpt-oss-20b`, OpenRouter `openrouter/free` |
 | `ASTRIX_AI_BASE_URL` | Không | Endpoint OpenAI-compatible tự host |
 | `ASTRIX_AI_API_KEY` | Không | API key nếu endpoint tự host yêu cầu xác thực |
 | `ASTRIX_GEMINI_API_KEY` | Không | Chỉ dùng khi chọn rõ `ASTRIX_AI_PROVIDER=gemini`; không dùng trong chế độ zero-cost |
@@ -43,7 +43,7 @@ The community mention assistant now has two layers:
 - An optional generative layer can answer general questions, handle natural follow-ups, explain/compare ideas, and reply in the language used in the latest message (English, Vietnamese, Japanese, Simplified Chinese, Korean, or Hindi). Conversation context is limited to the recent turns for that user in that channel.
 - Provider requests reuse one HTTP connection pool, use a configurable bounded concurrency/queue, share identical in-flight generations, and cache successful answers only when the full prompt context matches. The cache, queue, cooldown and counters are **per process**; they do not become global across Railway replicas.
 
-Zero-cost mode is the default (`ASTRIX_AI_PROVIDER=free`). If `ASTRIX_GROQ_API_KEY` is configured, ASTRIX uses Groq's OpenAI-compatible endpoint with `llama-3.1-8b-instant`; otherwise it can use OpenRouter with `openrouter/free` when `ASTRIX_OPENROUTER_API_KEY` is configured. These providers may require creating a free account and API key, and their free quotas/rate limits can change. ASTRIX never enables billing or falls back to a paid model automatically. If no free provider key is configured, or the provider is unavailable or out of quota, the reviewed offline multilingual assistant remains active. Gemini is opt-in only and is not selected by default.
+Zero-cost mode is the default (`ASTRIX_AI_PROVIDER=free`). If `ASTRIX_GROQ_API_KEY` is configured, ASTRIX uses Groq's OpenAI-compatible endpoint with `openai/gpt-oss-20b`; otherwise it can use OpenRouter with `openrouter/free` when `ASTRIX_OPENROUTER_API_KEY` is configured. These providers may require creating a free account and API key, and their free quotas/rate limits can change. ASTRIX never enables billing or falls back to a paid model automatically. If no free provider key is configured, or the provider is unavailable or out of quota, the reviewed offline multilingual assistant remains active. Gemini is opt-in only and is not selected by default.
 
 For a self-hosted model, set `ASTRIX_AI_PROVIDER=ollama`, `ASTRIX_AI_BASE_URL` to an OpenAI-compatible endpoint (for Ollama, typically `http://host:11434/v1`), and `ASTRIX_AI_MODEL` to an installed model name. The endpoint must be reachable from the machine/container running ASTRIX; `127.0.0.1` inside Railway refers to the Railway container, not your home PC.
 
