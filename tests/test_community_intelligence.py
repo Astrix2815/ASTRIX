@@ -1,6 +1,8 @@
 """Regression tests for confidence-scored offline language understanding."""
 import unittest
+from collections import deque
 
+from museum.community import LocalContextAssistant
 from museum.community_intelligence import find_previous_context, understand_message
 
 
@@ -103,6 +105,12 @@ class CommunityIntelligenceTests(unittest.TestCase):
         parsed = understand_message("price?", "en", previous_text=previous)
         self.assertEqual(parsed.item, "astral")
         self.assertIn("astral geode", parsed.query_text)
+
+    def test_social_reply_is_not_overridden_by_previous_game_context(self):
+        history = deque([(123, "What does the Astral Geode do?")])
+        reply = LocalContextAssistant._conversation_reply("thanks", None, history, "en")
+        self.assertIn("welcome", reply.casefold())
+        self.assertNotIn("Astral Geode costs", reply)
 
     def test_shop_item_entity_is_namespaced_and_follow_up_resolves_it(self):
         first = "What is the AFK Expedition Radar?"
