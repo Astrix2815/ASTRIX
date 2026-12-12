@@ -150,7 +150,7 @@ class CommunityKnowledgeTests(unittest.TestCase):
 
     def test_astrix_armament_recommendations_use_resonance_directory(self):
         answer = answer_game_question(
-            "What weapon should I equip for Firefly in ASTRIX?", "en"
+            "What Armament should I equip for Firefly in ASTRIX?", "en"
         )
         self.assertIn("Astral Resonance", answer)
         self.assertIn("Firefly", answer)
