@@ -21,6 +21,9 @@ _LATIN_ALIASES = {
         "th": "thoi", "v": "vay", "đg": "dang", "ib": "inbox",
         "mn": "moi nguoi", "ng": "nguoi", "nv": "nhan vat",
         "sao": "sao", "tks": "cam on", "thanks": "cam on",
+        "kbt": "khong biet", "kb": "khong biet", "bt": "biet",
+        "jz": "gi vay", "mun": "muon", "mún": "muon",
+        "thik": "thich", "iu": "yeu", "wa": "qua",
     },
     "en": {
         "wut": "what", "wat": "what", "whut": "what",
@@ -28,6 +31,13 @@ _LATIN_ALIASES = {
         "pls": "please", "plz": "please", "thx": "thanks",
         "ty": "thanks", "rn": "right now", "bc": "because",
         "cuz": "because", "tho": "though", "abt": "about",
+        "idk": "i do not know", "imo": "in my opinion", "tbh": "to be honest",
+        "ngl": "not gonna lie", "btw": "by the way", "wyd": "what are you doing",
+        "wya": "where are you", "sup": "what is up", "brb": "be right back",
+        "omw": "on my way", "gonna": "going to", "wanna": "want to",
+        "teh": "the", "adn": "and", "becuase": "because",
+        "recieve": "receive", "charcter": "character", "geod": "geode",
+        "crakc": "crack", "infomation": "information",
         "info?": "information", "2": "to",
     },
 }
