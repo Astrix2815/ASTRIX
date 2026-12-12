@@ -257,6 +257,15 @@ class LocalContextAssistant:
         social = social_reply(q, lang, history)
         if social:
             return social
+        if parsed.ambiguous_entity:
+            return {
+                "en": "I found that name in more than one game. Which game are you asking about: HSR, Genshin, WuWa, ZZZ or Endfield?",
+                "vi": "Tên này xuất hiện ở nhiều game. Bạn đang hỏi nhân vật trong game nào: HSR, Genshin, WuWa, ZZZ hay Endfield?",
+                "ja": "同じ名前が複数のゲームにあります。HSR、Genshin、WuWa、ZZZ、Endfieldのどのゲームですか？",
+                "zh-CN": "这个名称可能对应多个游戏角色。你指的是 HSR、Genshin、WuWa、ZZZ 还是 Endfield？",
+                "ko": "같은 이름이 여러 게임에 있습니다. HSR, Genshin, WuWa, ZZZ, Endfield 중 어느 게임인가요?",
+                "hi": "यह नाम एक से अधिक गेम में है। आप HSR, Genshin, WuWa, ZZZ या Endfield में से किसकी बात कर रहे हैं?",
+            }.get(lang, "Which game are you asking about?")
         grounded = answer_game_question(q, lang, active_game)
         if grounded:
             return grounded
