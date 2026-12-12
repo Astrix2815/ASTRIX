@@ -2529,7 +2529,7 @@ def resolve_index_image_url(
     try:
       relative_path = os.path.relpath(local_path, _project_root()).replace(os.sep, "/")
       if not relative_path.startswith("../") and relative_path != "..":
-        return f"{raw_base}/{quote(relative_path, safe='/')}?v=20261212
+        return f"{raw_base}/{quote(relative_path, safe='/')}?v=20261212"
     except (OSError, ValueError):
       pass
 
