@@ -1,0 +1,276 @@
+"""Confidence-scored offline language understanding for ASTRIX.
+
+The parser is intentionally deterministic and dependency-free. It combines
+conservative phrase matching, repository-backed entity aliases, typo handling,
+and short-context reference resolution. It does not pretend to be an LLM.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from difflib import SequenceMatcher
+import re
+from typing import Iterable
+
+
+@dataclass(frozen=True)
+class Understanding:
+    normalized: str
+    query_text: str
+    intents: tuple[str, ...]
+    confidence: float
+    game: str | None = None
+    character: str | None = None
+    item: str | None = None
+    is_follow_up: bool = False
+    corrected_terms: tuple[str, ...] = ()
+
+
+_GAME_ALIASES = {
+    "hsr": ("honkai: star rail", "honkai star rail", "star rail", "starrail", "hsr"),
+    "genshin": ("genshin impact", "genshin", "gi"),
+    "wuwa": ("wuthering waves", "wuthering", "wuwa"),
+    "zzz": ("zenless zone zero", "zenless zone", "zenless", "zzz"),
+    "endfield": ("arknights: endfield", "arknights endfield", "endfield", "ae"),
+}
+
+_INTENT_PHRASES = {
+    "help": ("what can you do", "what do you do", "help me", "help", "commands", "lệnh", "giúp", "trợ giúp", "使い方", "怎么用", "사용법", "मदद"),
+    "geode": ("geode", "geode stone", "primordial relic core", "astral geode", "rough geode", "crack", "đập đá", "mở đá", "晶石", "クラック", "균열"),
+    "pull": ("supply crate", "pull", "summon", "gacha", "pity", "soft pity", "hard pity", "quay", "抽卡", "뽑기", "ガチャ"),
+    "ability": ("passive", "ability", "skill", "what does", "what can", "special effect", "nội tại", "kỹ năng", "năng lực", "tác dụng", "キャラクターの能力"),
+    "build": ("build", "best build", "team comp", "team composition", "artifact", "relic", "light cone", "lightcone", "w-engine", "weapon guide", "echo", "trang bị", "đội hình", "di vật", "配装", "ビルド"),
+    "roster": ("character list", "list characters", "character roster", "roster", "how many characters", "danh sách nhân vật", "có những nhân vật", "キャラクター一覧", "角色列表", "캐릭터 목록"),
+    "daily": ("daily", "daily reward", "daily quest", "quest", "nhiệm vụ", "điểm danh", "hằng ngày", "hàng ngày"),
+    "expedition": ("expedition", "excavation", "dig", "cooldown", "recovery", "thám hiểm", "đào", "hồi phục"),
+    "currency": ("astral shard", "astral shards", "shard", "shards", "coin balance", "currency", "tiền tệ", "số dư", "mảnh thiên"),
+    "shop": ("shop", "store", "pass", "buff", "consumable", "cửa hàng", "mua vật phẩm"),
+    "team": ("team", "team slot", "lineup", "đội hình", "synergy", "đồng đội", "combination"),
+    "unlock": ("unlock", "collection", "restoration", "fragment progress", "mở khóa", "sưu tập", "bộ sưu tập", "復元", "收藏"),
+    "index": ("index", "codex", "catalog", "database", "danh mục", "tra cứu", "図鑑"),
+    "profile": ("profile", "curator profile", "player profile", "hồ sơ", "thông tin người chơi"),
+    "phone": ("phone mode", "mobile mode", "phone", "mobile", "điện thoại", "スマホ"),
+    "live": ("current banner", "current banners", "banner now", "banner hiện tại", "latest patch", "patch notes", "tier list", "current meta", "meta hiện tại", "event schedule", "lịch event", "lịch sự kiện"),
+    "achievement": ("achievement", "achievements", "milestone", "thành tựu", "danh hiệu"),
+    "social_greet": ("hello", "hi", "hey", "yo", "chào", "xin chào", "こんにちは", "你好", "안녕", "नमस्ते"),
+    "social_thanks": ("thanks", "thank you", "thx", "ty", "cảm ơn", "cam on", "ありがとう", "谢谢", "고마워"),
+    "social_bye": ("bye", "goodbye", "see you", "tạm biệt", "hẹn gặp lại", "またね", "再见", "잘 가"),
+}
+
+_FOLLOW_UP_PHRASES = (
+    "what about", "how about", "and what about", "that one", "this one",
+    "their", "her", "his", "them", "it", "that", "this", "they",
+    "cái đó", "nó", "nhân vật đó", "còn cái", "còn về", "vậy còn",
+    "thế còn", "tiếp theo", "còn nó", "その", "それ", "那个", "它", "그거", "그 캐릭터",
+)
+
+_INTENT_ANCHORS = {
+    "help": "help",
+    "geode": "geode",
+    "pull": "pull",
+    "ability": "passive",
+    "build": "build",
+    "roster": "roster",
+    "daily": "daily",
+    "expedition": "expedition",
+    "currency": "astral shards",
+    "shop": "shop",
+    "team": "team",
+    "unlock": "unlock",
+    "index": "index",
+    "profile": "profile",
+    "phone": "phone mode",
+    "live": "current banner",
+    "achievement": "achievement",
+}
+
+_ITEM_ALIASES = {
+    "rough": ("rough geode", "rough geode stone", "đá rough"),
+    "astral": ("astral geode", "astral geode stone", "đá astral"),
+    "primordial": ("primordial", "primordial relic core", "relic core", "lõi primordial"),
+}
+
+
+def _has_phrase(text: str, phrase: str) -> bool:
+    phrase = phrase.casefold().strip()
+    if not phrase:
+        return False
+    if phrase.isascii() and all(char.isalnum() or char.isspace() or char in "-:'" for char in phrase):
+        return bool(re.search(r"(?<![a-z0-9])" + re.escape(phrase) + r"(?![a-z0-9])", text))
+    return phrase in text
+
+
+def _match_intents(text: str) -> tuple[tuple[str, ...], float]:
+    scores: dict[str, float] = {}
+    for intent, phrases in _INTENT_PHRASES.items():
+        best = 0.0
+        hits = 0
+        for phrase in phrases:
+            if _has_phrase(text, phrase):
+                hits += 1
+                # Longer phrases are more discriminative than one-word triggers.
+                best = max(best, min(0.99, 0.68 + 0.055 * min(len(phrase.split()), 5)))
+        if hits:
+            scores[intent] = min(1.0, best + 0.035 * (hits - 1))
+    ordered = tuple(sorted(scores, key=lambda key: scores[key], reverse=True))
+    return ordered, (scores[ordered[0]] if ordered else 0.0)
+
+
+def _resolve_game(text: str) -> str | None:
+    for game, aliases in _GAME_ALIASES.items():
+        if any(_has_phrase(text, alias) for alias in aliases):
+            return game
+    return None
+
+
+def _known_characters() -> list[tuple[str, str | None]]:
+    found: dict[tuple[str, str | None], None] = {}
+    try:
+        from museum.build_guides import GUIDE_ROSTERS
+        for game_code, names in GUIDE_ROSTERS.items():
+            mapped_game = {
+                "HSR": "hsr", "GI": "genshin", "WUWA": "wuwa",
+                "ZZZ": "zzz", "AE": "endfield",
+            }.get(str(game_code).upper())
+            for name in names:
+                if isinstance(name, str) and name.strip():
+                    found[(name.strip(), mapped_game)] = None
+    except (ImportError, AttributeError, TypeError):
+        pass
+    try:
+        from museum.abilities import DISPLAY_NAMES
+        for name in DISPLAY_NAMES.values():
+            if isinstance(name, str) and name.strip():
+                found[(name.strip(), None)] = None
+    except (ImportError, AttributeError, TypeError):
+        pass
+    return sorted(found, key=lambda pair: len(pair[0]), reverse=True)
+
+
+def _resolve_character(text: str, game: str | None) -> tuple[str | None, str | None, bool]:
+    matches: list[tuple[str, str | None]] = []
+    for name, source_game in _known_characters():
+        if source_game and game and source_game != game:
+            continue
+        if _has_phrase(text, name.casefold()):
+            matches.append((name, source_game))
+
+    if matches:
+        longest = len(matches[0][0])
+        best = [item for item in matches if len(item[0]) == longest]
+        unique = {(name.casefold(), source_game) for name, source_game in best}
+        if len(unique) == 1:
+            name, source_game = best[0]
+            return name, (source_game or game), False
+        # Same display name in multiple games is intentionally not guessed.
+        names = {name.casefold() for name, _ in best}
+        if len(names) == 1:
+            return None, game, True
+        return None, game, True
+
+    # Fuzzy recovery is limited to known single-token character names and a
+    # high similarity threshold. It must never rewrite ordinary prose.
+    tokens = re.findall(r"[a-z][a-z0-9'-]{4,}", text)
+    known: dict[str, tuple[str, str | None]] = {}
+    for name, source_game in _known_characters():
+        if " " not in name and "-" not in name:
+            if not source_game or not game or source_game == game:
+                known[name.casefold()] = (name, source_game)
+    best_candidate = None
+    best_score = 0.0
+    second_score = 0.0
+    for token in tokens:
+        for alias, value in known.items():
+            score = SequenceMatcher(None, token, alias).ratio()
+            if score > best_score:
+                second_score = best_score
+                best_score = score
+                best_candidate = value
+            elif score > second_score:
+                second_score = score
+    if best_candidate and best_score >= 0.88 and best_score - second_score >= 0.035:
+        name, source_game = best_candidate
+        return name, (source_game or game), False
+    return None, game, False
+
+
+def _resolve_item(text: str) -> str | None:
+    for key, aliases in _ITEM_ALIASES.items():
+        if any(_has_phrase(text, alias) for alias in aliases):
+            return key
+    try:
+        from museum.config import GEODE_STONES
+        for key, stone in GEODE_STONES.items():
+            name = str(stone.get("name", "")).casefold()
+            if name and _has_phrase(text, name):
+                return key
+    except (ImportError, AttributeError, TypeError):
+        pass
+    return None
+
+
+def _is_follow_up(text: str, has_previous: bool) -> bool:
+    if not has_previous:
+        return False
+    if any(_has_phrase(text, phrase) for phrase in _FOLLOW_UP_PHRASES):
+        return True
+    # Very short fragments ("price?", "and pity?") are common in chat.
+    return len(re.findall(r"\w+", text)) <= 3
+
+
+def _previous_focus(previous_text: str, language: str) -> Understanding:
+    """Parse the prior user turn without recursively carrying older context."""
+    return understand_message(previous_text, language, previous_text=None, channel_game=None)
+
+
+def understand_message(
+    text: str,
+    language: str = "en",
+    previous_text: str | None = None,
+    channel_game: str | None = None,
+) -> Understanding:
+    """Parse intents and repository entities, optionally resolving a short follow-up."""
+    from museum.community_nlu import normalize_message
+
+    normalized = normalize_message(str(text or ""), language)
+    intents, confidence = _match_intents(normalized)
+    game = _resolve_game(normalized) or channel_game
+    character, game, ambiguous = _resolve_character(normalized, game)
+    item = _resolve_item(normalized)
+    follow_up = _is_follow_up(normalized, bool(previous_text))
+    corrected: list[str] = []
+    query_text = normalized
+
+    if follow_up and previous_text:
+        prior = _previous_focus(previous_text, language)
+        if character is None and prior.character:
+            character = prior.character
+            query_text += " " + prior.character
+            corrected.append(prior.character)
+        if item is None and prior.item:
+            item = prior.item
+            query_text += " " + prior.item + " geode"
+            corrected.append(prior.item)
+        if game is None and prior.game:
+            game = prior.game
+        if not intents and prior.intents:
+            intents = prior.intents[:1]
+            anchor = _INTENT_ANCHORS.get(intents[0])
+            if anchor:
+                query_text += " " + anchor
+
+    if character and not _has_phrase(query_text, character.casefold()):
+        query_text += " " + character
+    if item and not _has_phrase(query_text, item):
+        query_text += " " + item
+    # Keep the channel's game as context only; explicit game names always win.
+    return Understanding(
+        normalized=normalized,
+        query_text=re.sub(r"\s+", " ", query_text).strip(),
+        intents=tuple(intents),
+        confidence=confidence,
+        game=game,
+        character=character,
+        item=item,
+        is_follow_up=follow_up,
+        corrected_terms=tuple(corrected),
+    )
