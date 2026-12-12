@@ -49,3 +49,35 @@ class PullPhoneLayoutTests(unittest.TestCase):
         self.assertFalse(view.show_detail)
         selects = [item for item in view.children if item.__class__.__name__ == "Select"]
         self.assertEqual(len(selects), 3)
+
+
+    def test_phone_pull_is_compact_and_uses_full_artwork(self):
+        import os
+        import tempfile
+        from unittest.mock import patch
+
+        with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as image:
+            image.write(b"not-a-real-image-but-an-existing-attachment")
+            image_path = image.name
+        try:
+            with patch("museum.views._saved_phone_mode", return_value=True):
+                view = PullBannerView(cog=None, user_id=123, results=[])
+            entries = [{
+                "name": "Acheron",
+                "game": "HSR",
+                "rarity": "Mythic",
+                "section": "Characters",
+                "tag": "",
+                "local_image": image_path,
+                "image_url": None,
+            }]
+            with patch.object(view, "_normalized_entries", return_value=entries), \
+                 patch("museum.views._panel_discord_file") as panel:
+                embed, files = view.build_payload()
+            self.assertLess(len(embed.description), 140)
+            self.assertFalse(any("Summon Rates" in field.name for field in embed.fields))
+            self.assertEqual(embed.image.url, f"attachment://{os.path.basename(image_path)}")
+            self.assertEqual(len(files), 1)
+            panel.assert_not_called()
+        finally:
+            os.unlink(image_path)
