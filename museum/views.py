@@ -1511,27 +1511,30 @@ class PullBannerView(discord.ui.View):
       count = sum(1 for entry in all_items if str(entry.get("rarity", "Common")) == tier_name)
       rate_lines.append(f"{emoji} **{tier_name}**  {self._format_rate_pct(pct)}  ·  {count} in pool")
 
-    description = (self.description.strip() + "\n\n") if self.description.strip() else ""
-    description += (
-        f"Choose a summon pack below. Your view shows **{len(chunk)}** of **{len(items)}** results.\n"
-        f"**Active filters:** {'  ·  '.join(filters_txt)}\n"
-        f"**Page:** {self.page + 1} / {total_pages}"
-    )
+    if self.phone_mode:
+      # Phone layout: one compact status line; controls and artwork stay visible.
+      active = " · ".join(
+          value for value in (self.game_filter, self.tier_filter)
+          if value != "All"
+      ) or "All entries"
+      description = f"**{len(items)} results** · Page {self.page + 1}/{total_pages} · {active}"
+    else:
+      description = (self.description.strip() + "\n\n") if self.description.strip() else ""
+      description += (
+          f"Choose a summon pack below. Showing **{len(chunk)}** of **{len(items)}** results.\n"
+          f"**Active filters:** {'  ·  '.join(filters_txt)}\n"
+          f"**Page:** {self.page + 1} / {total_pages}"
+      )
     embed = discord.Embed(
         title="ASTRIX  /  ASTRAL SUMMON",
         description=description,
         color=discord.Color.from_rgb(*_ui.PRIMARY),
     )
     if self.phone_mode:
-      # Keep the phone view short: rates and pity share one compact field, and
-      # the redundant pool-size field is omitted from the narrow layout.
-      compact_rates = " · ".join(
-          f"{TIER_CONFIG.get(t, {}).get('emoji', '•')} {t} {self._format_rate_pct(pct)}"
-          for t, pct in self._get_tier_rates()
-      )
+      # Keep only the useful pity counter; omit the long probability breakdown.
       embed.add_field(
-          name=ui_text(self.language, "Rates & Pity"),
-          value=f"{compact_rates}\n{self._build_pity_line()}"[:1024],
+          name=ui_text(self.language, "Pity"),
+          value=self._build_pity_line().split("\nSoft pity:")[0][:180],
           inline=False,
       )
     else:
@@ -1570,22 +1573,24 @@ class PullBannerView(discord.ui.View):
           inline=False,
       )
 
-    panel_file, _ = _panel_discord_file(
-        "pull",
-        "ASTRAL SUMMON  /  RESULTS",
-        "SUMMON  •  DISCOVER  •  COMPLETE YOUR COLLECTION",
-        [
-            f"POOL  {len(all_items):,}",
-            f"RESULTS  {len(items):,}",
-            f"CURRENCY  {self._currency_short().upper()}",
-            f"PAGE  {self.page + 1}/{total_pages}",
-        ],
-        width=1200,
-        filename="astrix_astral_summon.png",
-        language=self.language,
-    )
-    files: list[discord.File] = [panel_file]
-    embed.set_image(url="attachment://astrix_astral_summon.png")
+    files: list[discord.File] = []
+    if not self.phone_mode:
+      panel_file, _ = _panel_discord_file(
+          "pull",
+          "ASTRAL SUMMON  /  RESULTS",
+          "SUMMON  •  DISCOVER  •  COMPLETE YOUR COLLECTION",
+          [
+              f"POOL  {len(all_items):,}",
+              f"RESULTS  {len(items):,}",
+              f"CURRENCY  {self._currency_short().upper()}",
+              f"PAGE  {self.page + 1}/{total_pages}",
+          ],
+          width=1200,
+          filename="astrix_astral_summon.png",
+          language=self.language,
+      )
+      files.append(panel_file)
+      embed.set_image(url="attachment://astrix_astral_summon.png")
 
     if self.show_detail and chunk:
       current = chunk[self.cursor]
@@ -1604,9 +1609,15 @@ class PullBannerView(discord.ui.View):
       if local_image and os.path.isfile(local_image):
         safe_name = re.sub(r"[^a-zA-Z0-9._-]", "_", os.path.basename(local_image))
         files.append(discord.File(local_image, filename=safe_name))
-        embed.set_thumbnail(url=f"attachment://{safe_name}")
+        if self.phone_mode:
+          embed.set_image(url=f"attachment://{safe_name}")
+        else:
+          embed.set_thumbnail(url=f"attachment://{safe_name}")
       elif current.get("image_url"):
-        embed.set_thumbnail(url=current["image_url"])
+        if self.phone_mode:
+          embed.set_image(url=current["image_url"])
+        else:
+          embed.set_thumbnail(url=current["image_url"])
 
     embed.set_footer(text="ASTRIX  •  Your next discovery is one summon away")
     return embed, files
