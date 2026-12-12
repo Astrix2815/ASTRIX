@@ -202,27 +202,52 @@ class CommunityAI:
 
     def __init__(self, environ: Mapping[str, str] | None = None):
         env = os.environ if environ is None else environ
-        requested = str(env.get("ASTRIX_AI_PROVIDER", "auto")).strip().casefold()
+        # Zero-cost mode is the default: only explicitly configured free-tier
+        # providers are eligible. Gemini/paid-compatible endpoints are never
+        # selected implicitly, even if an old Gemini key remains in Railway.
+        requested = str(env.get("ASTRIX_AI_PROVIDER", "free")).strip().casefold()
         self.gemini_key = str(
             env.get("ASTRIX_GEMINI_API_KEY") or env.get("GEMINI_API_KEY") or ""
         ).strip()
+        self.groq_key = str(env.get("ASTRIX_GROQ_API_KEY") or "").strip()
+        self.openrouter_key = str(env.get("ASTRIX_OPENROUTER_API_KEY") or "").strip()
         self.base_url = str(env.get("ASTRIX_AI_BASE_URL") or "").strip().rstrip("/")
         self.api_key = str(env.get("ASTRIX_AI_API_KEY") or "").strip()
 
         if requested in {"off", "disabled", "none"}:
             self.provider = "off"
+        elif requested in {"free", "free_auto", "auto"}:
+            if self.groq_key:
+                self.provider = "groq"
+                self.base_url = "https://api.groq.com/openai/v1"
+                self.api_key = self.groq_key
+            elif self.openrouter_key:
+                self.provider = "openrouter"
+                self.base_url = "https://openrouter.ai/api/v1"
+                self.api_key = self.openrouter_key
+            else:
+                self.provider = "off"
+        elif requested == "groq":
+            self.provider = "groq" if self.groq_key else "off"
+            self.base_url = "https://api.groq.com/openai/v1" if self.groq_key else ""
+            self.api_key = self.groq_key
+        elif requested == "openrouter":
+            self.provider = "openrouter" if self.openrouter_key else "off"
+            self.base_url = "https://openrouter.ai/api/v1" if self.openrouter_key else ""
+            self.api_key = self.openrouter_key
         elif requested in {"gemini", "gemini_free"}:
             self.provider = "gemini" if self.gemini_key else "off"
         elif requested in {"openai", "openai_compatible", "ollama"}:
             self.provider = "openai" if self.base_url else "off"
-        elif requested == "auto":
-            self.provider = "openai" if self.base_url else (
-                "gemini" if self.gemini_key else "off"
-            )
         else:
             self.provider = "off"
 
-        default_model = "gemini-3.8-flash" if self.provider == "gemini" else "qwen2.5:3b"
+        defaults = {
+            "gemini": "gemini-3.8-flash",
+            "groq": "llama-3.1-8b-instant",
+            "openrouter": "openrouter/free",
+        }
+        default_model = defaults.get(self.provider, "qwen2.5:3b")
         self.model = str(env.get("ASTRIX_AI_MODEL") or default_model).strip()
         self.timeout_seconds = self._bounded_float(
             env.get("ASTRIX_AI_TIMEOUT"), 18.0, 5.0, 60.0
@@ -285,7 +310,7 @@ class CommunityAI:
 
     @property
     def enabled(self) -> bool:
-        return self.provider in {"gemini", "openai"} and bool(self.model)
+        return self.provider in {"gemini", "openai", "groq", "openrouter"} and bool(self.model)
 
     def metrics_snapshot(self) -> dict:
         """Return process-local counters only; never returns secrets or message text."""
