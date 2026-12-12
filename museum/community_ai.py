@@ -244,7 +244,7 @@ class CommunityAI:
 
         defaults = {
             "gemini": "gemini-3.8-flash",
-            "groq": "llama-3.1-8b-instant",
+            "groq": "openai/gpt-oss-20b",
             "openrouter": "openrouter/free",
         }
         default_model = defaults.get(self.provider, "qwen2.5:3b")
