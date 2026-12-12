@@ -157,14 +157,17 @@ def _resolve_character(text: str, game: str | None) -> tuple[str | None, str | N
     if matches:
         longest = len(matches[0][0])
         best = [item for item in matches if len(item[0]) == longest]
-        unique = {(name.casefold(), source_game) for name, source_game in best}
-        if len(unique) == 1:
-            name, source_game = best[0]
-            return name, (source_game or game), False
-        # Same display name in multiple games is intentionally not guessed.
         names = {name.casefold() for name, _ in best}
         if len(names) == 1:
-            return None, game, True
+            name = best[0][0]
+            source_games = {source_game for _, source_game in best if source_game}
+            if game:
+                return name, game, False
+            if len(source_games) == 1:
+                return name, next(iter(source_games)), False
+            if not source_games:
+                return name, None, False
+        # A same-name character appearing in multiple game rosters is ambiguous.
         return None, game, True
 
     # Fuzzy recovery is limited to known single-token character names and a
