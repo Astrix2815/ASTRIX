@@ -64,7 +64,7 @@ class CommunityIntelligenceTests(unittest.TestCase):
         chinese = understand_message("帮我看角色和抽卡", "zh-CN")
         korean = understand_message("캐릭터 빌드와 뽑기", "ko")
         self.assertIn("pull", chinese.intents)
-        self.assertIn("team", korean.intents) if "team" in korean.intents else self.assertIn("build", korean.intents)
+        self.assertIn("build", korean.intents)
         self.assertIn("pull", korean.intents)
 
     def test_does_not_treat_substrings_as_follow_up_pronouns(self):
