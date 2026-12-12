@@ -1,8 +1,7 @@
-"""Community utilities for ASTRIX: local mention assistant and Game Museum setup.
+"""Community utilities for ASTRIX: multilingual mention assistant and Game Museum setup.
 
-The assistant is deliberately deterministic and offline: it uses channel context,
-short in-memory conversation history and reviewed command knowledge. It does not
-call an external model or require an API key.
+The reviewed offline knowledge layer remains the safe fallback. An optional
+provider-backed generative layer can improve natural conversation when configured.
 """
 from __future__ import annotations
 
@@ -12,6 +11,8 @@ from collections import defaultdict, deque
 
 import discord
 from discord.ext import commands
+
+from museum.community_ai import CommunityAI, detect_language
 
 
 GAME_ROLES = {
@@ -102,6 +103,7 @@ class LocalContextAssistant:
 
     def __init__(self):
         self.history = defaultdict(lambda: deque(maxlen=self.MAX_HISTORY))
+        self.dialogue_history = defaultdict(lambda: deque(maxlen=6))
         self.last_reply = {}
         self.last_activity = {}
 
@@ -121,6 +123,7 @@ class LocalContextAssistant:
             self.last_activity.pop(key, None)
             self.last_reply.pop(key, None)
             self.history.pop(key, None)
+            self.dialogue_history.pop(key, None)
 
     @staticmethod
     def _clean(text: str) -> str:
@@ -466,13 +469,58 @@ class LocalContextAssistant:
             return messages["character_topic"] + " (" + game_names.get(game, game.upper()) + ")"
         return messages["fallback"]
 
+    @staticmethod
+    def _session_key(message: discord.Message):
+        return (
+            message.guild.id if message.guild else 0,
+            message.channel.id,
+            message.author.id,
+        )
+
+    def dialogue_for(self, message: discord.Message) -> list[tuple[str, str]]:
+        """Return the last completed user/assistant turns for this channel session."""
+        return list(self.dialogue_history.get(self._session_key(message), ()))
+
+    def remember_dialogue(
+        self, message: discord.Message, user_text: str, assistant_text: str
+    ) -> None:
+        if user_text and assistant_text:
+            self.dialogue_history[self._session_key(message)].append(
+                (str(user_text)[:1000], str(assistant_text)[:1800])
+            )
+
+    def model_grounding(self, message: discord.Message, language: str) -> str | None:
+        """Retrieve a verified repository answer for the current turn and its follow-up."""
+        try:
+            from museum.community_intelligence import find_previous_context, understand_message
+            from museum.community_knowledge import answer_game_question
+
+            key = self._session_key(message)
+            recent = list(self.history.get(key, ()))
+            clean = self._clean(message.content)
+            if recent and recent[-1][1] == clean:
+                recent = recent[:-1]
+            game = self._game_context(message.channel)
+            previous = find_previous_context(recent, language, channel_game=game)
+            parsed = understand_message(
+                clean, language, previous_text=previous, channel_game=game
+            )
+            if parsed.ambiguous_entity:
+                return None
+            return answer_game_question(
+                parsed.query_text, language, parsed.game or game
+            )
+        except (ImportError, AttributeError, KeyError, TypeError, ValueError):
+            return None
+
     def respond(self, message: discord.Message, language: str = "vi") -> str | None:
         now = time.monotonic()
         self._prune_sessions(now)
-        key = (message.guild.id if message.guild else 0, message.channel.id, message.author.id)
+        key = self._session_key(message)
         last_activity = self.last_activity.get(key)
         if last_activity is not None and now - last_activity > self.CONTEXT_TTL:
             self.history.pop(key, None)
+            self.dialogue_history.pop(key, None)
             self.last_reply.pop(key, None)
         last_reply_at = self.last_reply.get(key)
         if last_reply_at is not None and now - last_reply_at < self.COOLDOWN:
@@ -494,6 +542,7 @@ class CommunityCog(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
         self.assistant = LocalContextAssistant()
+        self.chat_engine = CommunityAI()
 
     async def cog_load(self):
         self.bot.add_view(GameRoleView())
@@ -578,10 +627,29 @@ class CommunityCog(commands.Cog):
                 language = normalize_language(player.get("language", "en"))
         except (AttributeError, KeyError, TypeError, ValueError, OSError):
             language = "en"
+        clean = self.assistant._clean(content)
+        language = detect_language(clean, language)
         answer = self.assistant.respond(message, language=language)
-        if answer:
-            try:
-                await message.reply(
+        if not answer:
+            return
+
+        try:
+            generated = await self.chat_engine.reply(
+                user_text=clean,
+                language=language,
+                game=self.assistant._game_context(message.channel),
+                history=self.assistant.dialogue_for(message),
+                grounded_context=self.assistant.model_grounding(message, language),
+                fallback_answer=answer,
+            )
+            if generated:
+                answer = generated
+        except Exception as exc:
+            print(f"[ASTRIX] Generative chat fallback: {type(exc).__name__}: {exc}")
+
+        self.assistant.remember_dialogue(message, clean, answer)
+        try:
+            await message.reply(
                     answer,
                     mention_author=False,
                     allowed_mentions=discord.AllowedMentions.none(),
