@@ -30,50 +30,65 @@ MUSEUM_CHANNELS = (
 )
 
 
+def _role_changes(selected: set[str], owned: set[str], action: str):
+    """Return only explicitly requested role additions/removals."""
+    selected = selected & set(GAME_ROLES)
+    if action == "add":
+        return selected - owned, set()
+    if action == "remove":
+        return set(), selected & owned
+    raise ValueError("action must be add or remove")
+
+
 class GameRoleSelect(discord.ui.Select):
-    def __init__(self):
+    def __init__(self, action: str):
+        self.action = action
         options = [
-            discord.SelectOption(label=label, value=key, description=f"Get updates for {label}")
+            discord.SelectOption(label=label, value=key, description=f"{'Add' if action == 'add' else 'Remove'} {label}")
             for key, (label, _) in GAME_ROLES.items()
         ]
         super().__init__(
-            placeholder="Choose the games you follow",
-            min_values=0,
+            placeholder="Add game roles…" if action == "add" else "Remove game roles…",
+            min_values=1,
             max_values=len(options),
             options=options,
-            custom_id="astrix:game-roles",
+            custom_id=f"astrix:game-roles:{action}",
         )
 
     async def callback(self, interaction: discord.Interaction):
         if interaction.guild is None:
             return await interaction.response.send_message("Use this menu inside the server.", ephemeral=True)
         await interaction.response.defer(ephemeral=True, thinking=True)
-        selected = set(self.values)
+        owned_names = {role.name for role in interaction.user.roles}
+        owned = {key for key, (label, _) in GAME_ROLES.items() if label in owned_names}
+        to_add, to_remove = _role_changes(set(self.values), owned, self.action)
         changed = []
-        for key, (label, _) in GAME_ROLES.items():
-            role = discord.utils.get(interaction.guild.roles, name=label)
-            if role is None:
-                continue
-            try:
-                if key in selected and role not in interaction.user.roles:
-                    await interaction.user.add_roles(role, reason="ASTRIX self-assigned game role")
+        try:
+            for key in to_add:
+                label = GAME_ROLES[key][0]
+                role = discord.utils.get(interaction.guild.roles, name=label)
+                if role is not None:
+                    await interaction.user.add_roles(role, reason="ASTRIX game role preference")
                     changed.append(f"+ {label}")
-                elif key not in selected and role in interaction.user.roles:
-                    await interaction.user.remove_roles(role, reason="ASTRIX game role preference updated")
+            for key in to_remove:
+                label = GAME_ROLES[key][0]
+                role = discord.utils.get(interaction.guild.roles, name=label)
+                if role is not None:
+                    await interaction.user.remove_roles(role, reason="ASTRIX game role preference")
                     changed.append(f"- {label}")
-            except discord.Forbidden:
-                return await interaction.followup.send(
-                    "I cannot manage these roles. Move the ASTRIX bot role above the game roles and grant Manage Roles.",
-                    ephemeral=True,
-                )
-        summary = "\n".join(changed) if changed else "Your game roles are already up to date."
+        except discord.Forbidden:
+            return await interaction.followup.send(
+                "I cannot manage these roles. Move the ASTRIX bot role above the game roles and grant Manage Roles.",
+                ephemeral=True,
+            )
+        summary = "\n".join(changed) if changed else "No role changes were needed."
         await interaction.followup.send(summary, ephemeral=True)
-
 
 class GameRoleView(discord.ui.View):
     def __init__(self):
         super().__init__(timeout=None)
-        self.add_item(GameRoleSelect())
+        self.add_item(GameRoleSelect("add"))
+        self.add_item(GameRoleSelect("remove"))
 
 
 class LocalContextAssistant:
@@ -240,7 +255,7 @@ class CommunityCog(commands.Cog):
             await role_channel.send(
                 embed=discord.Embed(
                     title="✦ Choose Your Game Realms",
-                    description="Select every game you want updates for. You can change your choices at any time.",
+                    description="Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.",
                     colour=discord.Colour.from_rgb(155, 123, 255),
                 ),
                 view=GameRoleView(),
