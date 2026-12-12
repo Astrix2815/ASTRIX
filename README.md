@@ -39,7 +39,7 @@ To enable hosted generation without a paid API, create a key in Google AI Studio
 
 For a self-hosted model, set `ASTRIX_AI_PROVIDER=ollama`, `ASTRIX_AI_BASE_URL` to an OpenAI-compatible endpoint (for Ollama, typically `http://host:11434/v1`), and `ASTRIX_AI_MODEL` to an installed model name. The endpoint must be reachable from the machine/container running ASTRIX; `127.0.0.1` inside Railway refers to the Railway container, not your home PC.
 
-**Privacy:** when a provider is configured, the latest message, up to five prior dialogue turns, and any matching verified ASTRIX answer are sent to that provider to generate a reply. Google's Free Tier terms state that submitted content may be used to improve Google products; use a private/self-hosted model if that is not acceptable. No chat content is sent to an AI provider when no provider is configured.
+**Privacy:** when a provider is configured, the latest message, up to six prior dialogue turns, and any matching verified ASTRIX answer are sent to that provider to generate a reply. Google's Free Tier terms state that submitted content may be used to improve Google products; use a private/self-hosted model if that is not acceptable. No chat content is sent to an AI provider when no provider is configured.
 
 ### Railway quick setup
 
