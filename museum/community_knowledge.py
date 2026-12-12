@@ -230,7 +230,7 @@ def answer_game_question(text: str, language: str = "en", game: str | None = Non
             return messages["build_ambiguous"]
 
     # Character passives are sourced from ASTRIX's reviewed ability database.
-    ability_terms = ("ability", "passive", "skill", "buff", "nội tại", "kỹ năng", "năng lực", "làm gì", "what does")
+    ability_terms = ("ability", "passive", "skill", "buff", "nội tại", "kỹ năng", "năng lực", "làm gì", "what does", "what can you do", "effect")
     if any(term in q for term in ability_terms):
         try:
             from museum.abilities import CHARACTER_ABILITIES, DISPLAY_NAMES
