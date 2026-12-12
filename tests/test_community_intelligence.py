@@ -3,6 +3,7 @@ import unittest
 from collections import deque
 
 from museum.community import LocalContextAssistant
+from museum.community_knowledge import answer_game_question
 from museum.community_intelligence import find_previous_context, understand_message
 
 
@@ -120,6 +121,9 @@ class CommunityIntelligenceTests(unittest.TestCase):
         self.assertEqual(follow_up.item, "shop:afk_radar")
         self.assertIn("afk_radar", follow_up.query_text)
         self.assertNotIn("geode", follow_up.query_text)
+        answer = answer_game_question(follow_up.query_text, "en")
+        self.assertIn("36h", answer)
+        self.assertIn("35 Astral Shards", answer)
 
     def test_same_character_name_in_multiple_games_is_flagged_as_ambiguous(self):
         parsed = understand_message("Can you give me a build for Lucy?", "en")
