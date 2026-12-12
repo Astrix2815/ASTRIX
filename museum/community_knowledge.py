@@ -24,7 +24,7 @@ _LANG = {
         "build": "I found **{name}** in the {game} Build Archive. I won't invent a build: here are curated lookup sources for equipment and team recommendations:\n{links}\nGuides can change with patches, so check the publication/update date on the source.",
         "build_ambiguous": "I couldn't uniquely identify that character. Tell me the game (HSR, Genshin, WuWa, ZZZ or Endfield) and the character's name.",
         "shop": "The ASTRIX shop contains toggleable passes and buffs. Use `a shop` to browse current items and prices, and `a shop toggle <item_id>` to switch a toggleable item. I won't guess your current owned items.",
-        "not_live": "I can explain ASTRIX's built-in mechanics, but this offline assistant cannot verify live banners, patch changes, current tier lists or event schedules. If you share an official notice or screenshot text, I can help interpret it.",
+        "not_live": "I can explain ASTRIX's built-in mechanics, but this offline assistant can't verify live banners, patch changes, current tier lists or event schedules. If you share an official notice or screenshot text, I can help interpret it.",
     },
     "vi": {
         "geode_all": "ASTRIX hiện có 3 loại Geode:\n{items}\nRough và Astral là loại thường trực; Primordial chỉ xuất hiện trong event. Dùng `a geode` để chọn đá, rồi `a crack` để mở.",
@@ -104,7 +104,7 @@ _SOCIAL = {
         "laugh": ["Heh, glad you got a laugh out of that. 😄", "Okay, that one got me too. What's next?"],
     },
     "vi": {
-        "greet": ["Ê, bạn quay lại rồi! Hôm nay mình khám phá gì đây? ✦", "Chào bạn nha! Muốn bàn chuyện game, hỏi ASTRIX hay chỉ vào tám một chút?", "Mình đây! Có chuyện gì hay ho kể nghe xem?"],
+        "greet": ["Chào bạn! Ê, bạn quay lại rồi! Hôm nay mình khám phá gì đây? ✦", "Chào bạn nha! Muốn bàn chuyện game, hỏi ASTRIX hay chỉ vào tám một chút?", "Mình đây! Có chuyện gì hay ho kể nghe xem?"],
         "thanks": ["Có gì đâu nè, giúp được bạn là vui rồi! ✨", "Không có chi! Còn điều gì muốn khám phá nữa không?", "Luôn sẵn lòng nha. Cứ gọi mình khi cần!"],
         "bye": ["Hẹn gặp lại nhé! Chúc lần pull tiếp theo thật đỏ. ✦", "Tạm biệt nha, khi nào muốn trò chuyện cứ gọi mình.", "Đi vui vẻ nhé, Curator!"],
         "compliment": ["Nghe vậy vui thật đó, cảm ơn bạn! Mình sẽ cố gắng trở thành người bạn đồng hành tốt hơn. 💜", "Bạn làm kho lưu trữ này sáng bừng luôn. Cảm ơn nhiều nha!"],
@@ -113,7 +113,7 @@ _SOCIAL = {
         "laugh": ["Haha, thấy bạn cười là mình vui rồi. 😄", "Được đó, câu này cũng làm mình bật cười. Kể tiếp đi!"],
     },
     "ja": {
-        "greet": ["おかえりなさい！今日は何をしましょう？✦", "こんにちは！ゲームの話、ASTRIXの質問、それとも雑談ですか？", "いますよ！今日はどんなことがありましたか？"],
+        "greet": ["こんにちは！おかえりなさい。今日は何をしましょう？✦", "こんにちは！ゲームの話、ASTRIXの質問、それとも雑談ですか？", "いますよ！今日はどんなことがありましたか？"],
         "thanks": ["どういたしまして！いつでもどうぞ。✨", "役に立ててうれしいです。他にも聞きたいことはありますか？"],
         "bye": ["またね！次のPullが幸運でありますように。✦", "気をつけて。また話しましょう！"],
         "compliment": ["そう言ってもらえてうれしいです。ありがとう！💜", "ありがとう！もっと良い相棒になれるよう頑張ります。"],
@@ -122,7 +122,7 @@ _SOCIAL = {
         "laugh": ["ふふ、笑ってもらえてよかったです。😄"],
     },
     "zh-CN": {
-        "greet": ["欢迎回来！今天想做点什么？✦", "你好呀！聊游戏、问 ASTRIX，还是随便聊聊？", "我在呢，今天有什么新鲜事？"],
+        "greet": ["你好！欢迎回来，今天想做点什么？✦", "你好呀！聊游戏、问 ASTRIX，还是随便聊聊？", "我在呢，今天有什么新鲜事？"],
         "thanks": ["不客气！能帮上忙就好。✨", "随时都可以问我，还想了解什么？"],
         "bye": ["回头见！祝你下次抽卡好运。✦", "再见，想聊天时随时来找我。"],
         "compliment": ["听你这么说我很开心，谢谢！💜", "谢谢夸奖，我会继续努力成为更好的伙伴。"],
@@ -131,7 +131,7 @@ _SOCIAL = {
         "laugh": ["嘿嘿，能逗你开心就好。😄"],
     },
     "ko": {
-        "greet": ["다시 만나서 반가워요! 오늘은 뭘 해볼까요? ✦", "안녕하세요! 게임 이야기, ASTRIX 질문, 아니면 가벼운 수다 어때요?", "저 여기 있어요. 오늘 무슨 일이 있었나요?"],
+        "greet": ["안녕하세요! 다시 만나서 반가워요. 오늘은 뭘 해볼까요? ✦", "안녕하세요! 게임 이야기, ASTRIX 질문, 아니면 가벼운 수다 어때요?", "저 여기 있어요. 오늘 무슨 일이 있었나요?"],
         "thanks": ["천만에요! 도움이 되어 기뻐요. ✨", "언제든 물어보세요. 더 궁금한 게 있나요?"],
         "bye": ["또 만나요! 다음 Pull은 행운이 따르길 바라요. ✦", "조심히 가세요. 또 이야기해요!"],
         "compliment": ["그렇게 말해줘서 정말 기뻐요. 고마워요! 💜", "고마워요! 더 좋은 동반자가 되도록 노력할게요."],
@@ -140,7 +140,7 @@ _SOCIAL = {
         "laugh": ["헤헤, 웃게 해드렸다니 좋아요. 😄"],
     },
     "hi": {
-        "greet": ["वापस आने पर खुशी हुई! आज क्या करें? ✦", "नमस्ते! गेम की बात करें, ASTRIX पूछें या बस थोड़ी बातचीत?", "मैं यहीं हूँ — आज क्या नया है?"],
+        "greet": ["नमस्ते! वापस आने पर खुशी हुई। आज क्या करें? ✦", "नमस्ते! गेम की बात करें, ASTRIX पूछें या बस थोड़ी बातचीत?", "मैं यहीं हूँ — आज क्या नया है?"],
         "thanks": ["कोई बात नहीं! मदद करके खुशी हुई। ✨", "जब चाहें पूछें। कुछ और जानना है?"],
         "bye": ["फिर मिलेंगे! अगला Pull शुभ हो। ✦", "ध्यान रखें, फिर बात करेंगे।"],
         "compliment": ["यह सुनकर अच्छा लगा, धन्यवाद! 💜", "शुक्रिया! मैं और अच्छा साथी बनने की कोशिश करूँगा।"],
