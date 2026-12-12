@@ -73,7 +73,7 @@ _VI_PHRASES = {
     "nhan vat": " character ", "bo suu tap": " collection ",
     "doi hinh": " team ", "diem danh": " daily ",
     "nhiem vu": " quest ", "dien thoai": " phone ",
-    "da": " geode ", "dap da": " crack ", "mo da": " crack ",
+    "dap da": " crack ", "mo da": " crack ",
 }
 
 
