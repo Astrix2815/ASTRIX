@@ -7,11 +7,14 @@ back to the reviewed repository-grounded assistant.
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
 import logging
 import os
 import re
 import time
 import unicodedata
+from collections import OrderedDict
 from collections.abc import Mapping, Sequence
 
 import aiohttp
@@ -190,7 +193,12 @@ def extract_openai_text(payload: Mapping) -> str | None:
 
 
 class CommunityAI:
-    """Optional Gemini Free Tier or operator-hosted OpenAI-compatible model."""
+    """Optional generative chat with bounded admission, pooled HTTP and local caching.
+
+    This class protects one bot process from provider bursts. Multi-process sharing
+    still requires a shared cache/queue service; local cache and semaphores are not
+    presented as a distributed limiter.
+    """
 
     def __init__(self, environ: Mapping[str, str] | None = None):
         env = os.environ if environ is None else environ
@@ -216,18 +224,112 @@ class CommunityAI:
 
         default_model = "gemini-3.8-flash" if self.provider == "gemini" else "qwen2.5:3b"
         self.model = str(env.get("ASTRIX_AI_MODEL") or default_model).strip()
-        try:
-            self.timeout_seconds = max(
-                5.0, min(30.0, float(env.get("ASTRIX_AI_TIMEOUT", "18")))
-            )
-        except (TypeError, ValueError):
-            self.timeout_seconds = 18.0
+        self.timeout_seconds = self._bounded_float(
+            env.get("ASTRIX_AI_TIMEOUT"), 18.0, 5.0, 60.0
+        )
+        self.max_concurrency = self._bounded_int(
+            env.get("ASTRIX_AI_MAX_CONCURRENCY"), 8, 1, 128
+        )
+        self.max_queue = self._bounded_int(
+            env.get("ASTRIX_AI_MAX_QUEUE"), 64, 0, 2048
+        )
+        self.queue_timeout_seconds = self._bounded_float(
+            env.get("ASTRIX_AI_QUEUE_TIMEOUT"), 3.0, 0.05, 30.0
+        )
+        self.cache_ttl_seconds = self._bounded_float(
+            env.get("ASTRIX_AI_CACHE_TTL"), 300.0, 0.0, 3600.0
+        )
+        self.cache_max_entries = self._bounded_int(
+            env.get("ASTRIX_AI_CACHE_MAX_ENTRIES"), 2000, 0, 50000
+        )
+
         self._cooldown_until = 0.0
-        self._semaphore = asyncio.Semaphore(2)
+        self._consecutive_failures = 0
+        self._worker_slots = asyncio.Semaphore(self.max_concurrency)
+        # Admission includes active workers plus a finite waiting queue.
+        self._admission_slots = asyncio.Semaphore(
+            self.max_concurrency + self.max_queue
+        )
+        self._session: aiohttp.ClientSession | None = None
+        self._session_lock = asyncio.Lock()
+        self._state_lock = asyncio.Lock()
+        self._response_cache: OrderedDict[str, tuple[float, str]] = OrderedDict()
+        self._inflight: dict[str, asyncio.Task] = {}
+        self._metrics = {
+            "requests": 0,
+            "cache_hits": 0,
+            "inflight_deduplicated": 0,
+            "provider_calls": 0,
+            "provider_success": 0,
+            "provider_errors": 0,
+            "overload_fallbacks": 0,
+            "cooldown_fallbacks": 0,
+        }
+
+    @staticmethod
+    def _bounded_int(value, default: int, minimum: int, maximum: int) -> int:
+        try:
+            return max(minimum, min(maximum, int(value)))
+        except (TypeError, ValueError, OverflowError):
+            return default
+
+    @staticmethod
+    def _bounded_float(value, default: float, minimum: float, maximum: float) -> float:
+        try:
+            number = float(value)
+            if not (number == number):  # reject NaN
+                return default
+            return max(minimum, min(maximum, number))
+        except (TypeError, ValueError, OverflowError):
+            return default
 
     @property
     def enabled(self) -> bool:
         return self.provider in {"gemini", "openai"} and bool(self.model)
+
+    def metrics_snapshot(self) -> dict:
+        """Return process-local counters only; never returns secrets or message text."""
+        return {
+            **self._metrics,
+            "inflight": len(self._inflight),
+            "cache_entries": len(self._response_cache),
+            "max_concurrency": self.max_concurrency,
+            "max_queue": self.max_queue,
+        }
+
+    async def start(self) -> None:
+        """Create the reusable provider connection pool during cog startup."""
+        if self.enabled:
+            await self._get_session()
+
+    async def close(self) -> None:
+        """Release the reusable HTTP session on cog unload."""
+        session = self._session
+        self._session = None
+        if session is not None and not session.closed:
+            await session.close()
+
+    async def _get_session(self) -> aiohttp.ClientSession:
+        session = self._session
+        if session is not None and not session.closed:
+            return session
+        async with self._session_lock:
+            session = self._session
+            if session is None or session.closed:
+                timeout = aiohttp.ClientTimeout(
+                    total=self.timeout_seconds,
+                    connect=min(6.0, self.timeout_seconds),
+                )
+                connector = aiohttp.TCPConnector(
+                    limit=max(10, self.max_concurrency * 2),
+                    ttl_dns_cache=300,
+                )
+                session = aiohttp.ClientSession(
+                    timeout=timeout,
+                    connector=connector,
+                )
+                self._session = session
+        return session
 
     def _openai_url(self) -> str:
         if self.base_url.endswith("/chat/completions"):
@@ -261,6 +363,78 @@ class CommunityAI:
             "stream": False,
         }
 
+    def _request_key(
+        self,
+        user_text: str,
+        language: str,
+        game: str | None,
+        history: Sequence,
+        grounded_context: str | None,
+        fallback_answer: str | None,
+    ) -> str:
+        # Include all context so a cached answer cannot cross languages, games,
+        # dialogue threads, or different verified ASTRIX facts.
+        material = {
+            "provider": self.provider,
+            "model": self.model,
+            "text": str(user_text or "")[:4000],
+            "language": language,
+            "game": game,
+            "history": _history_pairs(history),
+            "grounded": str(grounded_context or "")[:5000],
+            "fallback": str(fallback_answer or "")[:1800],
+        }
+        encoded = json.dumps(
+            material, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        ).encode("utf-8")
+        return hashlib.sha256(encoded).hexdigest()
+
+    async def _cache_get(self, key: str) -> str | None:
+        if self.cache_ttl_seconds <= 0 or self.cache_max_entries <= 0:
+            return None
+        now = time.monotonic()
+        async with self._state_lock:
+            item = self._response_cache.get(key)
+            if item is None:
+                return None
+            expires_at, answer = item
+            if expires_at <= now:
+                self._response_cache.pop(key, None)
+                return None
+            self._response_cache.move_to_end(key)
+            return answer
+
+    async def _cache_set(self, key: str, answer: str) -> None:
+        if self.cache_ttl_seconds <= 0 or self.cache_max_entries <= 0:
+            return
+        async with self._state_lock:
+            self._response_cache[key] = (
+                time.monotonic() + self.cache_ttl_seconds,
+                answer,
+            )
+            self._response_cache.move_to_end(key)
+            while len(self._response_cache) > self.cache_max_entries:
+                self._response_cache.popitem(last=False)
+
+    async def _generate_and_cache(self, key: str, arguments: dict) -> str | None:
+        current = asyncio.current_task()
+        try:
+            answer = await self._generate(**arguments)
+            if answer:
+                await self._cache_set(key, answer)
+            return answer
+        except Exception as exc:
+            self._metrics["provider_errors"] += 1
+            _LOG.exception(
+                "Unexpected AI generation error (%s); using offline response.",
+                type(exc).__name__,
+            )
+            return None
+        finally:
+            async with self._state_lock:
+                if self._inflight.get(key) is current:
+                    self._inflight.pop(key, None)
+
     async def reply(
         self,
         user_text: str,
@@ -270,71 +444,160 @@ class CommunityAI:
         grounded_context: str | None = None,
         fallback_answer: str | None = None,
     ) -> str | None:
-        """Generate one answer, or return None so the caller can use offline logic."""
+        """Return a generated answer or None for the caller's offline fallback."""
+        self._metrics["requests"] += 1
         if not self.enabled or not str(user_text or "").strip():
             return None
+
+        arguments = {
+            "user_text": user_text,
+            "language": language,
+            "game": game,
+            "history": history,
+            "grounded_context": grounded_context,
+            "fallback_answer": fallback_answer,
+        }
+        key = self._request_key(**arguments)
+        cached = await self._cache_get(key)
+        if cached is not None:
+            self._metrics["cache_hits"] += 1
+            return cached
+
+        async with self._state_lock:
+            task = self._inflight.get(key)
+            if task is None:
+                task = asyncio.create_task(self._generate_and_cache(key, arguments))
+                self._inflight[key] = task
+            else:
+                self._metrics["inflight_deduplicated"] += 1
+
+        # One cancelled Discord handler must not cancel a generation shared by
+        # other requests waiting for the exact same answer.
+        return await asyncio.shield(task)
+
+    async def _generate(
+        self,
+        user_text: str,
+        language: str,
+        game: str | None,
+        history: Sequence,
+        grounded_context: str | None,
+        fallback_answer: str | None,
+    ) -> str | None:
         if time.monotonic() < self._cooldown_until:
+            self._metrics["cooldown_fallbacks"] += 1
             return None
 
-        timeout = aiohttp.ClientTimeout(
-            total=self.timeout_seconds,
-            connect=min(6.0, self.timeout_seconds),
-        )
         try:
-            async with self._semaphore:
-                async with aiohttp.ClientSession(timeout=timeout) as session:
-                    if self.provider == "gemini":
-                        url = (
-                            "https://generativelanguage.googleapis.com/v1beta/models/"
-                            + self.model + ":generateContent"
-                        )
-                        headers = {
-                            "Content-Type": "application/json",
-                            "x-goog-api-key": self.gemini_key,
-                        }
-                        payload = build_gemini_payload(
-                            user_text, language, game, history,
-                            grounded_context, fallback_answer,
-                        )
-                        parser = extract_gemini_text
-                    else:
-                        url = self._openai_url()
-                        headers = {"Content-Type": "application/json"}
-                        if self.api_key:
-                            headers["Authorization"] = "Bearer " + self.api_key
-                        payload = self._openai_payload(
-                            user_text, language, game, history,
-                            grounded_context, fallback_answer,
-                        )
-                        parser = extract_openai_text
+            await asyncio.wait_for(self._admission_slots.acquire(), timeout=0.05)
+        except asyncio.TimeoutError:
+            self._metrics["overload_fallbacks"] += 1
+            return None
 
-                    async with session.post(url, headers=headers, json=payload) as response:
-                        if response.status != 200:
-                            if response.status == 429:
-                                self._cooldown_until = time.monotonic() + 60.0
-                            elif response.status in {401, 403, 404}:
-                                self._cooldown_until = time.monotonic() + 300.0
-                            elif response.status >= 500:
-                                self._cooldown_until = time.monotonic() + 25.0
-                            _LOG.warning(
-                                "AI provider returned HTTP %s; using offline response.",
-                                response.status,
-                            )
-                            return None
-                        body = await response.json(content_type=None)
+        worker_acquired = False
+        try:
+            try:
+                await asyncio.wait_for(
+                    self._worker_slots.acquire(),
+                    timeout=self.queue_timeout_seconds,
+                )
+                worker_acquired = True
+            except asyncio.TimeoutError:
+                self._metrics["overload_fallbacks"] += 1
+                return None
+
+            if time.monotonic() < self._cooldown_until:
+                self._metrics["cooldown_fallbacks"] += 1
+                return None
+
+            if self.provider == "gemini":
+                url = (
+                    "https://generativelanguage.googleapis.com/v1beta/models/"
+                    + self.model + ":generateContent"
+                )
+                headers = {
+                    "Content-Type": "application/json",
+                    "x-goog-api-key": self.gemini_key,
+                }
+                payload = build_gemini_payload(
+                    user_text, language, game, history,
+                    grounded_context, fallback_answer,
+                )
+                parser = extract_gemini_text
+            else:
+                url = self._openai_url()
+                headers = {"Content-Type": "application/json"}
+                if self.api_key:
+                    headers["Authorization"] = "Bearer " + self.api_key
+                payload = self._openai_payload(
+                    user_text, language, game, history,
+                    grounded_context, fallback_answer,
+                )
+                parser = extract_openai_text
+
+            self._metrics["provider_calls"] += 1
+            session = await self._get_session()
+            async with session.post(url, headers=headers, json=payload) as response:
+                if response.status != 200:
+                    self._metrics["provider_errors"] += 1
+                    self._consecutive_failures += 1
+                    retry_after = response.headers.get("Retry-After")
+                    try:
+                        retry_seconds = float(retry_after) if retry_after else 0.0
+                    except (TypeError, ValueError):
+                        retry_seconds = 0.0
+                    if response.status == 429:
+                        cooldown = max(30.0, retry_seconds or 60.0)
+                    elif response.status in {401, 403, 404}:
+                        cooldown = 300.0
+                    elif response.status >= 500:
+                        cooldown = min(
+                            300.0, 15.0 * (2 ** min(self._consecutive_failures - 1, 4))
+                        )
+                    else:
+                        cooldown = 10.0
+                    self._cooldown_until = max(
+                        self._cooldown_until, time.monotonic() + cooldown
+                    )
+                    _LOG.warning(
+                        "AI provider returned HTTP %s; cooling down for %.0fs and using offline response.",
+                        response.status,
+                        cooldown,
+                    )
+                    return None
+                body = await response.json(content_type=None)
 
             answer = parser(body) if isinstance(body, Mapping) else None
-            answer = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", answer or "").strip()
+            answer = re.sub(
+                r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", answer or ""
+            ).strip()
             if not answer:
+                self._metrics["provider_errors"] += 1
                 return None
-            # Leave room for Discord formatting and avoid messages being rejected.
+
+            self._consecutive_failures = 0
+            self._cooldown_until = 0.0
+            self._metrics["provider_success"] += 1
+            # Leave room for Discord formatting and avoid rejected messages.
             if len(answer) > 1850:
                 answer = answer[:1847].rsplit("\n", 1)[0].rstrip() + "…"
             return answer or None
         except (aiohttp.ClientError, asyncio.TimeoutError, ValueError, TypeError) as exc:
-            _LOG.warning(
-                "AI provider unavailable (%s); using offline response.",
-                type(exc).__name__,
+            self._metrics["provider_errors"] += 1
+            self._consecutive_failures += 1
+            cooldown = min(
+                120.0, 10.0 * (2 ** min(self._consecutive_failures - 1, 3))
             )
-            self._cooldown_until = time.monotonic() + 20.0
+            self._cooldown_until = max(
+                self._cooldown_until, time.monotonic() + cooldown
+            )
+            _LOG.warning(
+                "AI provider unavailable (%s); cooling down for %.0fs and using offline response.",
+                type(exc).__name__,
+                cooldown,
+            )
             return None
+        finally:
+            if worker_acquired:
+                self._worker_slots.release()
+            self._admission_slots.release()
