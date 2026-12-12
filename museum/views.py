@@ -1193,86 +1193,74 @@ class PullBannerView(discord.ui.View):
     self.add_item(cur_select)
 
     games = self._available_games(all_items)
-    game_options = [
+    filter_options = [
         discord.SelectOption(
             label="Game: All",
-            value="All",
+            value="game|All",
             emoji="🌐",
             default=(self.game_filter == "All"),
-        )
+        ),
     ]
-    for g in games:
-      game_options.append(
+    for game in games:
+      filter_options.append(
           discord.SelectOption(
-              label=f"Game: {g}"[:100],
-              value=g[:100],
+              label=f"Game: {game}"[:100],
+              value=f"game|{game}"[:100],
               emoji="🎮",
-              default=(self.game_filter.upper() == g.upper()),
+              default=(self.game_filter.upper() == game.upper()),
           )
       )
-    game_select = discord.ui.Select(
-        placeholder="Filter by Game...",
-        options=game_options[:25],
+    filter_options.append(
+        discord.SelectOption(
+            label="Tier: All",
+            value="tier|All",
+            emoji="🌈",
+            default=(self.tier_filter == "All"),
+        )
+    )
+    tier_rates = dict(self._get_tier_rates())
+    for tier_name in self.TIER_FILTERS:
+      if tier_name == "All":
+        continue
+      filter_options.append(
+          discord.SelectOption(
+              label=f"Tier: {tier_name}"[:100],
+              value=f"tier|{tier_name}",
+              emoji=TIER_CONFIG[tier_name]["emoji"],
+              description=f"Rate: {self._format_rate_pct(tier_rates.get(tier_name, 0.0))}"[:100],
+              default=(self.tier_filter == tier_name),
+          )
+      )
+    active_filter = " · ".join(
+        item for item in (
+            f"Game {self.game_filter}" if self.game_filter != "All" else "",
+            f"Tier {self.tier_filter}" if self.tier_filter != "All" else "",
+        ) if item
+    ) or "All games and tiers"
+    filter_select = discord.ui.Select(
+        placeholder=f"Filter: {active_filter}"[:150],
+        options=filter_options[:25],
         row=1,
     )
 
-    async def _on_game(interaction: discord.Interaction):
+    async def _on_filter(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
       if not interaction.response.is_done():
         await interaction.response.defer()
-      self.game_filter = interaction.data["values"][0]
+      filter_kind, selected = interaction.data["values"][0].split("|", 1)
+      if filter_kind == "game":
+        self.game_filter = selected if selected in self._available_games(all_items) or selected == "All" else "All"
+      elif filter_kind == "tier":
+        self.tier_filter = selected if selected in self.TIER_FILTERS else "All"
       self.page = 0
       self.cursor = 0
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
       await _localized_message_edit(interaction.message, _view_locale(self), embed=emb, attachments=fls, view=self)
 
-    game_select.callback = _on_game
-    self.add_item(game_select)
-
-    tier_rates = dict(self._get_tier_rates())
-    tier_options = []
-    for t_name in self.TIER_FILTERS:
-      em = "🌈" if t_name == "All" else TIER_CONFIG[t_name]["emoji"]
-      rate_desc = (
-          "Show all tiers (High -> Low)"
-          if t_name == "All"
-          else f"Rate: {self._format_rate_pct(tier_rates.get(t_name, 0.0))}"
-      )
-      tier_options.append(
-          discord.SelectOption(
-              label=(
-                  f"Tier: {t_name}"
-                  if t_name != "All"
-                  else "Tier: All (High -> Low)"
-              ),
-              value=t_name,
-              emoji=em,
-              description=rate_desc[:100],
-              default=(self.tier_filter == t_name),
-          )
-      )
-    tier_select = discord.ui.Select(
-        placeholder="Filter by Tier...",
-        options=tier_options,
-        row=2,
-    )
-
-    async def _on_tier(interaction: discord.Interaction):
-      if not await self._check_owner(interaction):
-        return
-      if not interaction.response.is_done():
-        await interaction.response.defer()
-      self.tier_filter = interaction.data["values"][0]
-      self.page = 0
-      self.cursor = 0
-      self._rebuild_controls()
-      emb, fls = await asyncio.to_thread(self.build_payload)
-      await _localized_message_edit(interaction.message, _view_locale(self), embed=emb, attachments=fls, view=self)
-
-    tier_select.callback = _on_tier
-    self.add_item(tier_select)
+    filter_select.callback = _on_filter
+    self.add_item(filter_select)
 
     if chunk and not self.phone_mode:
       entry_options = []

@@ -113,6 +113,15 @@ class BuildGuideDirectoryTests(unittest.TestCase):
         self.assertEqual(resolve_build_guide("Silver Wolf Lv.999")["game"], "HSR")
         self.assertEqual(resolve_build_guide("Dan Heng • Imbibitor Lunae")["game"], "HSR")
 
+    def test_duplicate_build_names_resolve_inside_the_requested_game(self):
+        from museum.resonance import get_recommendations
+        wuwa = get_recommendations("WUWA Lucy")
+        zzz = get_recommendations("ZZZ Lucy")
+        self.assertIsNotNone(wuwa)
+        self.assertIsNotNone(zzz)
+        self.assertEqual(wuwa["game"], "WUWA")
+        self.assertEqual(zzz["game"], "ZZZ")
+
     def test_unknown_names_do_not_create_fabricated_guides(self):
         self.assertIsNone(resolve_build_guide("Definitely Not A Playable Character"))
 
