@@ -200,6 +200,18 @@ def social_reply(text: str, language: str, history: Sequence = ()) -> str | None
     intent = next((key for key, phrases in groups.items() if any(contains(p) for p in phrases)), None)
     if not intent:
         return None
+    # A courtesy word must not swallow a real question ("thanks, what about pity?").
+    # Small talk is the one intentional question-shaped social category.
+    if intent != "smalltalk":
+        question_markers = (
+            "what", "how", "why", "when", "where", "which", "who",
+            "can you", "could you", "tell me", "explain", "show me",
+            "recommend", "compare", "list", "bao nhieu", "la gi",
+            "the nao", "tai sao", "vi sao", "giup minh", "giai thich",
+            "どうして", "何", "怎么", "为什么", "어떻게", "왜", "क्यों", "कैसे",
+        )
+        if any(contains(marker) for marker in question_markers):
+            return None
     options = _SOCIAL.get(lang, _SOCIAL["en"]).get(intent, ())
     if not options:
         return None
