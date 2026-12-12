@@ -102,6 +102,7 @@ _SOCIAL = {
         "sorry": ["No worries at all. We can take it one step at a time.", "It's okay — no pressure. What would make things easier?"],
         "mood": ["Want to tell me what happened? I'm listening.", "That sounds like a lot. Want to vent, or would a distraction help?"],
         "laugh": ["Heh, glad you got a laugh out of that. 😄", "Okay, that one got me too. What's next?"],
+        "smalltalk": ["I’m doing well and ready to help—or just hang out. How are you doing?", "All good here! What’s going on in your world today?"],
     },
     "vi": {
         "greet": ["Chào bạn! Ê, bạn quay lại rồi! Hôm nay mình khám phá gì đây? ✦", "Chào bạn nha! Muốn bàn chuyện game, hỏi ASTRIX hay chỉ vào tám một chút?", "Mình đây! Có chuyện gì hay ho kể nghe xem?"],
@@ -111,6 +112,7 @@ _SOCIAL = {
         "sorry": ["Không sao đâu, mình cứ từ từ nhé.", "Ổn mà, không cần áp lực đâu. Mình có thể giúp gì để dễ hơn?"],
         "mood": ["Có chuyện gì vậy, kể mình nghe được không? Mình đang lắng nghe đây.", "Nghe có vẻ bạn đang không ổn lắm. Muốn kể cho nhẹ lòng hay muốn mình tìm chuyện gì đó vui hơn?"],
         "laugh": ["Haha, thấy bạn cười là mình vui rồi. 😄", "Được đó, câu này cũng làm mình bật cười. Kể tiếp đi!"],
+        "smalltalk": ["Mình vẫn ổn, luôn sẵn sàng giúp bạn hoặc tám chuyện một chút. Còn bạn hôm nay thế nào?", "Mình vẫn ở đây nè! Hôm nay bạn có chuyện gì vui không?"],
     },
     "ja": {
         "greet": ["こんにちは！おかえりなさい。今日は何をしましょう？✦", "こんにちは！ゲームの話、ASTRIXの質問、それとも雑談ですか？", "いますよ！今日はどんなことがありましたか？"],
@@ -120,6 +122,7 @@ _SOCIAL = {
         "sorry": ["大丈夫ですよ。ゆっくり進めましょう。", "気にしないでください。何か手伝えることはありますか？"],
         "mood": ["何があったんですか？よければ聞かせてください。", "大変そうですね。話を聞きましょうか、それとも気分転換しますか？"],
         "laugh": ["ふふ、笑ってもらえてよかったです。😄"],
+        "smalltalk": ["元気ですよ！質問でも雑談でも大丈夫です。今日はどうですか？", "こちらは準備万端です。今日はどんな感じですか？"],
     },
     "zh-CN": {
         "greet": ["你好！欢迎回来，今天想做点什么？✦", "你好呀！聊游戏、问 ASTRIX，还是随便聊聊？", "我在呢，今天有什么新鲜事？"],
@@ -129,6 +132,7 @@ _SOCIAL = {
         "sorry": ["没关系，我们慢慢来。", "不用有压力，我可以帮你一起理清。"],
         "mood": ["发生什么事了？愿意和我说说吗？", "听起来不太容易。想倾诉一下，还是换个话题放松？"],
         "laugh": ["嘿嘿，能逗你开心就好。😄"],
+        "smalltalk": ["我状态不错，随时可以帮忙或聊聊天。你今天怎么样？", "我一直都在！今天有什么新鲜事吗？"],
     },
     "ko": {
         "greet": ["안녕하세요! 다시 만나서 반가워요. 오늘은 뭘 해볼까요? ✦", "안녕하세요! 게임 이야기, ASTRIX 질문, 아니면 가벼운 수다 어때요?", "저 여기 있어요. 오늘 무슨 일이 있었나요?"],
@@ -138,6 +142,7 @@ _SOCIAL = {
         "sorry": ["괜찮아요. 천천히 해봐요.", "부담 갖지 마세요. 어떻게 도와드리면 좋을까요?"],
         "mood": ["무슨 일이 있었나요? 이야기해도 괜찮아요. 듣고 있을게요.", "힘들었겠어요. 털어놓을까요, 아니면 기분 전환을 해볼까요?"],
         "laugh": ["헤헤, 웃게 해드렸다니 좋아요. 😄"],
+        "smalltalk": ["저는 잘 지내고 있어요! 질문도 잡담도 좋아요. 오늘은 어떠세요?", "여기서 기다리고 있었어요. 오늘은 어떤 하루예요?"],
     },
     "hi": {
         "greet": ["नमस्ते! वापस आने पर खुशी हुई। आज क्या करें? ✦", "नमस्ते! गेम की बात करें, ASTRIX पूछें या बस थोड़ी बातचीत?", "मैं यहीं हूँ — आज क्या नया है?"],
@@ -147,6 +152,7 @@ _SOCIAL = {
         "sorry": ["कोई बात नहीं, धीरे-धीरे करते हैं।", "चिंता न करें। मैं कैसे मदद कर सकता हूँ?"],
         "mood": ["क्या हुआ? बताना चाहेंगे? मैं सुन रहा हूँ।", "मुश्किल लग रहा है। बात करना चाहेंगे या ध्यान बदलें?"],
         "laugh": ["अच्छा लगा कि आपको हँसी आई। 😄"],
+        "smalltalk": ["मैं अच्छा हूँ और मदद या बातचीत के लिए तैयार हूँ। आप कैसे हैं?", "मैं यहीं हूँ! आज आपका दिन कैसा जा रहा है?"],
     },
 }
 
@@ -162,11 +168,17 @@ def social_reply(text: str, language: str, history: Sequence = ()) -> str | None
     q = str(text or "").casefold().strip()
     if not q or len(q.split()) > 14:
         return None
+    def contains(phrase: str) -> bool:
+        if phrase.isascii() and phrase.replace(" ", "").isalnum():
+            return bool(re.search(r"(?<![a-z0-9])" + re.escape(phrase) + r"(?![a-z0-9])", q))
+        return phrase in q
+
     # A social phrase must be the main point, not just a preface to a game question.
+    # Use word boundaries for ASCII topics so "team" cannot match "steam".
     topic_words = ("crack", "geode", "pull", "summon", "build", "character", "nhân vật",
                    "weapon", "armament", "unlock", "index", "quest", "daily", "team",
                    "đá", "đội hình", "mảnh", "banner", "patch", "relic")
-    if any(word in q for word in topic_words):
+    if any(contains(word) for word in topic_words):
         return None
     groups = {
         "greet": ("hello", "hi", "hey", "yo", "xin chào", "chào", "xin chao", "chao", "ê", "alo", "こんにちは", "你好", "안녕", "नमस्ते"),
@@ -176,15 +188,30 @@ def social_reply(text: str, language: str, history: Sequence = ()) -> str | None
         "sorry": ("sorry", "my bad", "xin lỗi", "xin loi", "ごめん", "对不起", "미안"),
         "mood": ("sad", "tired", "lonely", "bored", "buồn", "mệt", "cô đơn", "chán", "không ổn", "buon", "met", "co don", "chan", "khong on", "悲しい", "累了", "难过", "힘들어"),
         "laugh": ("lol", "lmao", "haha", "hehe", "ㅋㅋ", "笑", "hihi", "kkk"),
+        "smalltalk": ("how are you", "how's it going", "how is it going", "what's up", "whats up",
+                      "what are you doing", "you there", "are you there", "bạn khỏe không",
+                      "bạn khoẻ không", "khỏe không", "khoẻ không", "dạo này sao", "đang làm gì",
+                      "có đó không", "hôm nay thế nào", "ban khoe khong", "khoe khong",
+                      "ban dang lam gi", "hom nay the nao", "元気？", "元気ですか", "調子どう", "何してる",
+                      "你好吗", "最近怎么样", "在吗", "你在做什么", "잘 지내", "뭐해", "뭐 하고 있어",
+                      "आप कैसे हैं", "कैसे हो", "क्या कर रहे हो"),
     }
-    def contains(phrase: str) -> bool:
-        if phrase.isascii() and phrase.replace(" ", "").isalnum():
-            return bool(re.search(r"(?<![a-z0-9])" + re.escape(phrase) + r"(?![a-z0-9])", q))
-        return phrase in q
 
     intent = next((key for key, phrases in groups.items() if any(contains(p) for p in phrases)), None)
     if not intent:
         return None
+    # A courtesy word must not swallow a real question ("thanks, what about pity?").
+    # Small talk is the one intentional question-shaped social category.
+    if intent != "smalltalk":
+        question_markers = (
+            "what", "how", "why", "when", "where", "which", "who",
+            "can you", "could you", "tell me", "explain", "show me",
+            "recommend", "compare", "list", "bao nhieu", "la gi",
+            "the nao", "tai sao", "vi sao", "giup minh", "giai thich",
+            "どうして", "何", "怎么", "为什么", "어떻게", "왜", "क्यों", "कैसे",
+        )
+        if any(contains(marker) for marker in question_markers):
+            return None
     options = _SOCIAL.get(lang, _SOCIAL["en"]).get(intent, ())
     if not options:
         return None
@@ -205,9 +232,22 @@ def _answer_single_game_question(text: str, language: str = "en", game: str | No
             game_code = code
             break
 
+    synergy_terms = ("synergy", "synergies", "cross-game bond", "cross game bond",
+                     "pair synergy", "team bond", "đồng bộ", "hiệp lực", "liên kết")
+    if any(term in q for term in synergy_terms):
+        replies = {
+            "en": "ASTRIX has two related systems: **Pair Synergies** activate only when every listed teammate is present and grant capped Museum bonuses. **Cross-Game Bonds** are ASTRIX-original collection discoveries with display effects and small archaeology bonuses. They do not grant combat stats or claim that the source games share canon. I can't inspect your saved lineup in this chat; share the character names and I can check the indexed rules.",
+            "vi": "ASTRIX có hai hệ thống liên quan: **Pair Synergy** chỉ kích hoạt khi đội có đủ tất cả nhân vật được yêu cầu và trao bonus Museum có giới hạn. **Cross-Game Bond** là khám phá sưu tập do ASTRIX tạo ra, có hiệu ứng hiển thị và bonus khảo cổ nhỏ. Chúng không tăng chỉ số chiến đấu và không khẳng định các game gốc có chung canon. Mình chưa xem được đội hình đã lưu trong cuộc trò chuyện này; bạn gửi tên nhân vật để mình kiểm tra các quy tắc được lập chỉ mục nhé.",
+            "ja": "ASTRIXには2種類の関連システムがあります。**Pair Synergy**は指定されたメンバー全員がチームにいる場合のみ発動し、上限付きのMuseumボーナスを付与します。**Cross-Game Bond**はASTRIX独自のコレクション発見で、表示効果と小さな考古学ボーナスを与えます。戦闘ステータスは上昇せず、原作同士に公式なつながりがあるという意味でもありません。保存済みチームはこのチャットから確認できないため、キャラクター名を送ってくれれば登録済みルールを調べます。",
+            "zh-CN": "ASTRIX 有两种相关系统：**Pair Synergy** 只有在队伍包含全部指定成员时才会激活，并提供有上限的 Museum 加成。**Cross-Game Bond** 是 ASTRIX 原创的收藏发现，提供展示效果和少量考古加成。它们不会增加战斗属性，也不代表原作世界观存在官方联系。我无法在此聊天中读取你保存的队伍；发送角色名称后，我可以检查已收录的组合规则。",
+            "ko": "ASTRIX에는 두 가지 관련 시스템이 있습니다. **Pair Synergy**는 지정된 팀원이 모두 포함되어야 활성화되며 상한이 있는 Museum 보너스를 제공합니다. **Cross-Game Bond**는 ASTRIX 오리지널 컬렉션 발견으로, 전시 효과와 소량의 고고학 보너스를 제공합니다. 전투 능력치를 올리거나 원작 세계관 간 공식 연결을 의미하지는 않습니다. 이 채팅에서는 저장된 팀을 확인할 수 없으니 캐릭터 이름을 보내주시면 등록된 규칙을 확인할게요.",
+            "hi": "ASTRIX में दो संबंधित सिस्टम हैं: **Pair Synergy** तभी सक्रिय होती है जब टीम में बताए गए सभी सदस्य मौजूद हों, और सीमित Museum बोनस देती है। **Cross-Game Bond** ASTRIX की अपनी collection discoveries हैं, जिनसे display effects और छोटे archaeology बोनस मिलते हैं। ये combat stats नहीं बढ़ाते और मूल गेमों के बीच आधिकारिक संबंध का दावा नहीं करते। मैं इस चैट में आपकी सेव की गई टीम नहीं देख सकता; पात्रों के नाम भेजें, मैं दर्ज नियम जाँच दूँगा।",
+        }
+        return replies.get(lang, replies["en"])
+
     # Build lookup: use the repository's maintained 386-name roster and source directory.
     build_terms = ("build", "best team", "team comp", "relic", "artifact", "light cone",
-                   "lightcone", "weapon", "w-engine", "echo", "di vat", "di vật", "trang bị",
+                   "lightcone", "weapon", "armament", "armaments", "w-engine", "echo", "di vat", "di vật", "trang bị",
                    "đội hình", "team", "配装", "ビルド", "빌드")
     roster_terms = ("roster", "characters", "character list", "danh sách nhân vật", "danh sach nhan vat",
                     "nhân vật nào", "có những nhân vật", "co nhung nhan vat", "list nhân vật", "list nhan vat", "キャラクター一覧",
@@ -219,6 +259,64 @@ def _answer_single_game_question(text: str, language: str = "en", game: str | No
         return messages["roster"].format(game=source.get("name", game_code), count=len(names),
                                          names=sample, url=source.get("index_url", ""))
     if any(term in q for term in build_terms):
+        astrix_fit_requested = any(term in q for term in (
+            "in astrix", "astrix armament", "astrix weapon", "astral resonance",
+            "what should i equip", "which weapon should i equip",
+            "which armament should i equip", "a resonance",
+        ))
+        if astrix_fit_requested:
+            character_name = next((
+                name for names in GUIDE_ROSTERS.values()
+                for name in sorted(names, key=len, reverse=True)
+                if re.search(r"(?<![a-z0-9])" + re.escape(name.casefold()) + r"(?![a-z0-9])", q)
+            ), None)
+            if character_name:
+                try:
+                    from museum.resonance import get_recommendations
+                    lookup = f"{game_code} {character_name}" if game_code else character_name
+                    fit = get_recommendations(lookup)
+                except (ImportError, AttributeError, KeyError, TypeError, ValueError):
+                    fit = None
+                if fit:
+                    if not fit.get("weapon_family_verified"):
+                        pending = {
+                            "en": f"ASTRIX has not verified a legal weapon family for **{fit['name']}** ({fit['game_name']}), so I won't guess an Armament.",
+                            "vi": f"ASTRIX chưa xác minh hệ vũ khí hợp lệ cho **{fit['name']}** ({fit['game_name']}), nên mình sẽ không đoán Armament phù hợp.",
+                            "ja": f"ASTRIXでは**{fit['name']}**（{fit['game_name']}）の適合武器種が未確認のため、Armamentを推測して推薦しません。",
+                            "zh-CN": f"ASTRIX 尚未核实 **{fit['name']}**（{fit['game_name']}）的合法武器类型，因此我不会猜测推荐 Armament。",
+                            "ko": f"ASTRIX에서 **{fit['name']}**({fit['game_name']})의 사용 가능한 무기 유형을 아직 검증하지 못해 Armament를 추측해 추천하지 않겠습니다.",
+                            "hi": f"ASTRIX ने अभी **{fit['name']}** ({fit['game_name']}) के लिए वैध weapon family सत्यापित नहीं की है, इसलिए मैं Armament का अनुमान नहीं लगाऊँगा।",
+                        }
+                        return pending.get(lang, pending["en"])
+                    best = fit.get("signature") or fit.get("primary")
+                    if best:
+                        alternatives = ", ".join(
+                            item.get("name", "Unknown") for item in fit.get("alternatives", [])[:3]
+                        ) or "—"
+                        label = "Curated Signature" if fit.get("signature") else "ASTRIX Primary Fit (not a Signature)"
+                        if lang == "vi":
+                            return (f"**Astral Resonance — {fit['name']}** ({fit['game_name']}) · vai trò **{fit.get('role', 'Flexible')}** · hệ vũ khí **{fit['weapon_class']}**.\n"
+                                    f"{label}: **{best['name']}** ({best.get('score', '—')}/100). {best.get('reason', '')}\n"
+                                    f"Lựa chọn khác: {alternatives}.\nĐiểm này đo độ phù hợp trong ASTRIX, không phải mô phỏng DPS hay xếp hạng meta của game gốc.")
+                        if lang == "ja":
+                            return (f"**Astral Resonance — {fit['name']}**（{fit['game_name']}）· 役割 **{fit.get('role', 'Flexible')}** · 武器種 **{fit['weapon_class']}**。\n"
+                                    f"{label}：**{best['name']}**（{best.get('score', '—')}/100）。{best.get('reason', '')}\n"
+                                    f"他の候補：{alternatives}。このスコアはASTRIX内の適合度であり、原作のDPSシミュレーションや最新メタ順位ではありません。")
+                        if lang == "zh-CN":
+                            return (f"**Astral Resonance — {fit['name']}**（{fit['game_name']}）· 定位 **{fit.get('role', 'Flexible')}** · 武器类型 **{fit['weapon_class']}**。\n"
+                                    f"{label}：**{best['name']}**（{best.get('score', '—')}/100）。{best.get('reason', '')}\n"
+                                    f"其他选择：{alternatives}。该分数仅代表 ASTRIX 内部适配度，不是原作 DPS 模拟或实时强度排名。")
+                        if lang == "ko":
+                            return (f"**Astral Resonance — {fit['name']}**({fit['game_name']}) · 역할 **{fit.get('role', 'Flexible')}** · 무기 유형 **{fit['weapon_class']}**。\n"
+                                    f"{label}: **{best['name']}** ({best.get('score', '—')}/100). {best.get('reason', '')}\n"
+                                    f"다른 선택지: {alternatives}. 이 점수는 ASTRIX 내 적합도이며 원작 DPS 시뮬레이션이나 실시간 메타 순위가 아닙니다.")
+                        if lang == "hi":
+                            return (f"**Astral Resonance — {fit['name']}** ({fit['game_name']}) · भूमिका **{fit.get('role', 'Flexible')}** · weapon family **{fit['weapon_class']}**।\n"
+                                    f"{label}: **{best['name']}** ({best.get('score', '—')}/100)। {best.get('reason', '')}\n"
+                                    f"अन्य विकल्प: {alternatives}। यह ASTRIX fit score है, मूल गेम का DPS simulation या live meta ranking नहीं।")
+                        return (f"**Astral Resonance — {fit['name']}** ({fit['game_name']}) · **{fit.get('role', 'Flexible')}** · weapon family **{fit['weapon_class']}**.\n"
+                                f"{label}: **{best['name']}** ({best.get('score', '—')}/100). {best.get('reason', '')}\n"
+                                f"Alternatives: {alternatives}.\nThis is an ASTRIX fit score, not a source-game DPS simulation or live meta ranking.")
         try:
             guide = resolve_build_guide(q, preferred_game=game_code)
         except (ImportError, KeyError, TypeError, ValueError):

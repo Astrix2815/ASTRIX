@@ -1,7 +1,10 @@
 """Regression tests for confidence-scored offline language understanding."""
 import unittest
+from collections import deque
 
-from museum.community_intelligence import understand_message
+from museum.community import LocalContextAssistant
+from museum.community_knowledge import answer_game_question
+from museum.community_intelligence import find_previous_context, understand_message
 
 
 class CommunityIntelligenceTests(unittest.TestCase):
@@ -73,6 +76,14 @@ class CommunityIntelligenceTests(unittest.TestCase):
         self.assertIn("build", korean.intents)
         self.assertIn("pull", korean.intents)
 
+    def test_social_filler_does_not_replace_an_explicit_recent_game_topic(self):
+        history = [
+            (123, "What does the Astral Geode do?"),
+            (123, "thanks!"),
+            (123, "How much is the Astral Geode?"),
+        ]
+        self.assertEqual(find_previous_context(history, "en"), "How much is the Astral Geode?")
+
     def test_does_not_treat_substrings_as_follow_up_pronouns(self):
         parsed = understand_message("This feature is broken", "en")
         self.assertFalse(parsed.is_follow_up)
@@ -83,6 +94,36 @@ class CommunityIntelligenceTests(unittest.TestCase):
         )
         # "this" is a reference only when it follows a real prior topic.
         self.assertTrue(current.is_follow_up)
+
+    def test_recent_topic_survives_social_filler_for_follow_up(self):
+        history = [
+            (123, "What does the Astral Geode do?"),
+            (123, "thanks!"),
+            (123, "haha"),
+        ]
+        previous = find_previous_context(history, "en")
+        self.assertEqual(previous, "What does the Astral Geode do?")
+        parsed = understand_message("price?", "en", previous_text=previous)
+        self.assertEqual(parsed.item, "astral")
+        self.assertIn("astral geode", parsed.query_text)
+
+    def test_social_reply_is_not_overridden_by_previous_game_context(self):
+        history = deque([(123, "What does the Astral Geode do?")])
+        reply = LocalContextAssistant._conversation_reply("thanks", None, history, "en")
+        self.assertIn("welcome", reply.casefold())
+        self.assertNotIn("Astral Geode costs", reply)
+
+    def test_shop_item_entity_is_namespaced_and_follow_up_resolves_it(self):
+        first = "What is the AFK Expedition Radar?"
+        parsed = understand_message(first, "en")
+        self.assertEqual(parsed.item, "shop:afk_radar")
+        follow_up = understand_message("what does it do?", "en", previous_text=first)
+        self.assertEqual(follow_up.item, "shop:afk_radar")
+        self.assertIn("afk_radar", follow_up.query_text)
+        self.assertNotIn("geode", follow_up.query_text)
+        answer = answer_game_question(follow_up.query_text, "en")
+        self.assertIn("36h", answer)
+        self.assertIn("35 Astral Shards", answer)
 
     def test_same_character_name_in_multiple_games_is_flagged_as_ambiguous(self):
         parsed = understand_message("Can you give me a build for Lucy?", "en")

@@ -219,11 +219,18 @@ def _resolve_item(text: str) -> str | None:
         if any(_has_phrase(text, alias) for alias in aliases):
             return key
     try:
-        from museum.config import GEODE_STONES
+        from museum.config import GEODE_STONES, SHOP_ITEMS
         for key, stone in GEODE_STONES.items():
             name = str(stone.get("name", "")).casefold()
             if name and _has_phrase(text, name):
                 return key
+        # Shop entities use a namespace so they cannot be confused with Geodes.
+        # Prefer descriptive multi-word names; short generic IDs are too noisy.
+        for key, item in SHOP_ITEMS.items():
+            aliases = (str(key).replace("_", " ").casefold(),
+                       str(item.get("name", "")).casefold())
+            if any(len(alias) >= 5 and _has_phrase(text, alias) for alias in aliases if alias):
+                return f"shop:{key}"
     except (ImportError, AttributeError, TypeError):
         pass
     return None
@@ -241,6 +248,24 @@ def _is_follow_up(text: str, has_previous: bool) -> bool:
 def _previous_focus(previous_text: str, language: str) -> Understanding:
     """Parse the prior user turn without recursively carrying older context."""
     return understand_message(previous_text, language, previous_text=None, channel_game=None)
+
+
+def find_previous_context(history: Iterable, language: str = "en", channel_game: str | None = None) -> str | None:
+    """Find the newest meaningful topic, skipping greetings and social filler.
+
+    Only inspect a short tail: this is conversational context, not permanent memory.
+    """
+    for entry in reversed(list(history)[-8:]):
+        prior_text = entry[1] if isinstance(entry, (tuple, list)) and len(entry) > 1 else str(entry or "")
+        if not prior_text:
+            continue
+        prior = understand_message(prior_text, language, channel_game=channel_game)
+        domain_intents = set(prior.intents) - {
+            "social_greet", "social_thanks", "social_bye"
+        }
+        if prior.character or prior.item or domain_intents:
+            return prior_text
+    return None
 
 
 def understand_message(
@@ -269,7 +294,10 @@ def understand_message(
             corrected.append(prior.character)
         if item is None and prior.item:
             item = prior.item
-            query_text += " " + prior.item + " geode"
+            if prior.item.startswith("shop:"):
+                query_text += " " + prior.item.split(":", 1)[1]
+            else:
+                query_text += " " + prior.item + " geode"
             corrected.append(prior.item)
         if game is None and prior.game:
             game = prior.game
@@ -281,8 +309,10 @@ def understand_message(
 
     if character and not _has_phrase(query_text, character.casefold()):
         query_text += " " + character
-    if item and not _has_phrase(query_text, item):
-        query_text += " " + item
+    if item:
+        item_token = item.split(":", 1)[1] if item.startswith("shop:") else item
+        if not _has_phrase(query_text, item_token):
+            query_text += " " + item_token
     # Keep the channel's game as context only; explicit game names always win.
     return Understanding(
         normalized=normalized,

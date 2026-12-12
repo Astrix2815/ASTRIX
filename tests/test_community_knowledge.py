@@ -48,6 +48,27 @@ class CommunityKnowledgeTests(unittest.TestCase):
         self.assertIsNotNone(second)
         self.assertNotEqual(first, second)
 
+    def test_smalltalk_is_recognized_in_supported_languages(self):
+        examples = {
+            "en": "How are you?",
+            "vi": "Bạn khỏe không?",
+            "ja": "元気ですか？",
+            "zh-CN": "你好吗？",
+            "ko": "잘 지내?",
+            "hi": "आप कैसे हैं?",
+        }
+        for language, phrase in examples.items():
+            with self.subTest(language=language):
+                normalized = normalize_message(phrase, language)
+                self.assertIsNotNone(social_reply(normalized, language, ()))
+
+    def test_social_smalltalk_does_not_hijack_a_game_question(self):
+        mixed = normalize_message("How are you? Also, explain the Astral Geode.", "en")
+        self.assertIsNone(social_reply(mixed, "en", ()))
+        self.assertIsNone(social_reply("thanks, what about pity?", "en", ()))
+        self.assertIsNone(social_reply("thanks, can you explain this?", "en", ()))
+        self.assertIsNone(social_reply("the steam feature is useful", "en", ()))
+
     def test_social_greeting_survives_vietnamese_accent_folding(self):
         query = normalize_message("chào", "vi")
         self.assertIsNotNone(social_reply(query, "vi", ()))
@@ -126,6 +147,27 @@ class CommunityKnowledgeTests(unittest.TestCase):
         answer = answer_game_question("List all shop items", "en")
         self.assertIn("AFK Expedition Radar", answer)
         self.assertIn("Fissure Beacon", answer)
+
+    def test_astrix_armament_recommendations_use_resonance_directory(self):
+        answer = answer_game_question(
+            "What Armament should I equip for Firefly in ASTRIX?", "en"
+        )
+        self.assertIn("Astral Resonance", answer)
+        self.assertIn("Firefly", answer)
+        self.assertIn("ASTRIX fit score", answer)
+        localized = answer_game_question(
+            "What weapon should I equip for Firefly in ASTRIX?", "vi"
+        )
+        self.assertIn("Điểm này đo độ phù hợp", localized)
+
+    def test_astrix_synergy_explanation_distinguishes_museum_and_combat_effects(self):
+        answer = answer_game_question("How do cross-game bonds and team synergies work?", "en")
+        self.assertIn("Pair Synergies", answer)
+        self.assertIn("Cross-Game Bonds", answer)
+        self.assertIn("do not grant combat stats", answer)
+        localized = answer_game_question("Synergy là gì?", "vi")
+        self.assertIn("Pair Synergy", localized)
+        self.assertIn("không tăng chỉ số chiến đấu", localized)
 
     def test_unknown_current_game_facts_are_not_fabricated(self):
         answer = answer_game_question("What is the current banner?", "en")
