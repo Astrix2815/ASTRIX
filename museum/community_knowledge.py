@@ -193,7 +193,7 @@ def answer_game_question(text: str, language: str = "en", game: str | None = Non
     messages = _LANG.get(lang, _LANG["en"])
     q = str(text or "").casefold()
     game_code = {"hsr": "HSR", "genshin": "GI", "wuwa": "WUWA", "zzz": "ZZZ", "endfield": "AE"}.get(str(game or "").lower())
-    for marker, code in (("honkai star rail", "HSR"), ("star rail", "HSR"), ("genshin", "GI"),
+    for marker, code in (("honkai star rail", "HSR"), ("star rail", "HSR"), ("hsr", "HSR"), ("genshin", "GI"),
                          ("wuthering waves", "WUWA"), ("wuwa", "WUWA"), ("zenless", "ZZZ"),
                          ("zzz", "ZZZ"), ("endfield", "AE")):
         if marker in q:
