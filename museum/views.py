@@ -25,6 +25,7 @@ from museum.catalog import (
     CURIO_ARCHIVE_FILE,
     GEODE_ARTWORK_BY_NAME,
     norm_key,
+    normalize_section,
     get_canonical_character_rarity,
     CHARACTER_DESCRIPTIONS,
     get_character_description,
@@ -4949,7 +4950,7 @@ class MuseumIndexView(discord.ui.View):
         chunk, tab_label.upper(), metrics, self.page, total_pages,
         self._resolve_index_art, _locale=self.language)
     buffer = io.BytesIO()
-    image.save(buffer, format="JPEG", quality=88, optimize=False, subsampling=1)
+    image.save(buffer, format="JPEG", quality=96, optimize=True, subsampling=0)
     payload = buffer.getvalue()
     if len(self._grid_cache) >= 12: self._grid_cache.clear()
     self._grid_cache[cache_key] = payload
