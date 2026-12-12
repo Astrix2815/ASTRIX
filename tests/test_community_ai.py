@@ -3,12 +3,35 @@ import unittest
 
 from museum.community_ai import (
     CommunityAI,
+    choose_offline_answer,
     build_gemini_payload,
     build_system_instruction,
     detect_language,
     extract_gemini_text,
     extract_openai_text,
 )
+
+
+class OfflineGroundingTests(unittest.TestCase):
+    def test_verified_repository_answer_beats_generic_offline_template(self):
+        self.assertEqual(
+            choose_offline_answer("I can help with ASTRIX.", "Astral Geode costs 1,800 Coins."),
+            "Astral Geode costs 1,800 Coins.",
+        )
+
+    def test_generic_template_is_used_when_no_verified_answer_exists(self):
+        self.assertEqual(
+            choose_offline_answer("I can help with ASTRIX.", None),
+            "I can help with ASTRIX.",
+        )
+
+    def test_empty_answers_remain_empty(self):
+        self.assertIsNone(choose_offline_answer("", None))
+
+    def test_long_grounded_answer_is_bounded_for_discord(self):
+        answer = choose_offline_answer("fallback", "x" * 3000)
+        self.assertLessEqual(len(answer), 1850)
+        self.assertTrue(answer.endswith("…"))
 
 
 class LanguageDetectionTests(unittest.TestCase):
