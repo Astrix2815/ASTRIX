@@ -223,7 +223,7 @@ class LocalContextAssistant:
             return None
         clean = self._clean(message.content)
         if not clean:
-            return "Mình đây! Bạn muốn hỏi điều gì về ASTRIX?"
+            return self._localized_answer("Chào bạn! Bạn muốn tìm hiểu điều gì về ASTRIX?", language, None)
         history = self.history[key]
         game = self._game_context(message.channel)
         answer = self._localized_answer(self._answer(clean, game, history), language, game)
