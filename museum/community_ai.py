@@ -148,8 +148,6 @@ def build_gemini_payload(
         },
         "contents": contents,
         "generationConfig": {
-            "temperature": 0.65,
-            "topP": 0.9,
             "maxOutputTokens": 640,
             "thinkingConfig": {"thinkingLevel": "low"},
         },
