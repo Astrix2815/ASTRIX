@@ -1447,7 +1447,10 @@ class HelpMenuView(discord.ui.LayoutView):
         prefix="a ",
         command=command,
         invoked_with=command.name,
-        interaction=interaction,
+        # This is a component-button action, not a slash-command invocation.
+        # Keep Context.interaction unset so HybridCommand.invoke uses its normal
+        # prefix-command path instead of treating the component as a slash
+        # interaction with an incomplete application-command namespace.
     )
     try:
       # Command.invoke() performs prepare(), checks and cooldown handling itself.
