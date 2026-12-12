@@ -127,5 +127,65 @@ class ProviderConfigurationTests(unittest.TestCase):
         )
 
 
+class CommunityAICapacityTests(unittest.IsolatedAsyncioTestCase):
+    def _engine(self, **overrides):
+        config = {
+            "ASTRIX_AI_PROVIDER": "gemini",
+            "ASTRIX_GEMINI_API_KEY": "test-key",
+        }
+        config.update(overrides)
+        return CommunityAI(environ=config)
+
+    async def test_identical_concurrent_requests_share_one_generation(self):
+        engine = self._engine()
+        calls = 0
+
+        async def fake_generate(**kwargs):
+            nonlocal calls
+            calls += 1
+            await __import__("asyncio").sleep(0.02)
+            return "A single shared answer."
+
+        engine._generate = fake_generate
+        answers = await __import__("asyncio").gather(*[
+            engine.reply("Explain this", "en", game="hsr")
+            for _ in range(40)
+        ])
+        self.assertEqual(set(answers), {"A single shared answer."})
+        self.assertEqual(calls, 1)
+        self.assertGreaterEqual(engine.metrics_snapshot()["inflight_deduplicated"], 1)
+
+        cached = await engine.reply("Explain this", "en", game="hsr")
+        self.assertEqual(cached, "A single shared answer.")
+        self.assertEqual(calls, 1)
+        self.assertEqual(engine.metrics_snapshot()["cache_hits"], 1)
+        self.assertEqual(engine.metrics_snapshot()["inflight"], 0)
+        await engine.close()
+
+    async def test_capacity_settings_are_safely_bounded(self):
+        engine = self._engine(
+            ASTRIX_AI_MAX_CONCURRENCY="999",
+            ASTRIX_AI_MAX_QUEUE="-1",
+            ASTRIX_AI_QUEUE_TIMEOUT="999",
+            ASTRIX_AI_CACHE_MAX_ENTRIES="999999",
+        )
+        self.assertEqual(engine.max_concurrency, 128)
+        self.assertEqual(engine.max_queue, 0)
+        self.assertEqual(engine.queue_timeout_seconds, 30.0)
+        self.assertEqual(engine.cache_max_entries, 50000)
+        await engine.close()
+
+    async def test_cache_key_isolated_by_language_and_dialogue_context(self):
+        engine = self._engine()
+        english = engine._request_key("hello", "en", None, (), None, None)
+        vietnamese = engine._request_key("hello", "vi", None, (), None, None)
+        with_history = engine._request_key(
+            "hello", "en", None, [("earlier question", "earlier answer")], None, None
+        )
+        self.assertNotEqual(english, vietnamese)
+        self.assertNotEqual(english, with_history)
+        await engine.close()
+
+
 if __name__ == "__main__":
     unittest.main()
