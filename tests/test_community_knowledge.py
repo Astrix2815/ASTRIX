@@ -148,6 +148,18 @@ class CommunityKnowledgeTests(unittest.TestCase):
         self.assertIn("AFK Expedition Radar", answer)
         self.assertIn("Fissure Beacon", answer)
 
+    def test_astrix_armament_recommendations_use_resonance_directory(self):
+        answer = answer_game_question(
+            "What weapon should I equip for Firefly in ASTRIX?", "en"
+        )
+        self.assertIn("Astral Resonance", answer)
+        self.assertIn("Firefly", answer)
+        self.assertIn("ASTRIX fit score", answer)
+        localized = answer_game_question(
+            "What weapon should I equip for Firefly in ASTRIX?", "vi"
+        )
+        self.assertIn("Điểm này đo độ phù hợp", localized)
+
     def test_astrix_synergy_explanation_distinguishes_museum_and_combat_effects(self):
         answer = answer_game_question("How do cross-game bonds and team synergies work?", "en")
         self.assertIn("Pair Synergies", answer)
