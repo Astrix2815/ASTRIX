@@ -5,12 +5,37 @@ from museum.build_guides import (
     GAME_BUILD_SOURCES,
     GUIDE_ROSTERS,
     get_all_build_records,
+    get_build_game_for_channel,
+    BUILD_CHANNELS,
     list_game_guides,
     resolve_build_guide,
 )
 
 
 class BuildGuideDirectoryTests(unittest.TestCase):
+    def test_each_game_has_its_dedicated_discord_channel(self):
+        self.assertEqual(
+            BUILD_CHANNELS,
+            {
+                1576594583377150174: "HSR",
+                1576594655116664942: "ZZZ",
+                1576594621016973433: "GI",
+                1576972223208755272: "AE",
+                1576594542298140702: "WUWA",
+            },
+        )
+        for channel_id, game in BUILD_CHANNELS.items():
+            with self.subTest(channel_id=channel_id):
+                self.assertEqual(get_build_game_for_channel(channel_id), game)
+
+    def test_build_channel_mapping_supports_threads_and_rejects_unknown_channels(self):
+        self.assertEqual(
+            get_build_game_for_channel(999999999, 1576594583377150174),
+            "HSR",
+        )
+        self.assertIsNone(get_build_game_for_channel(999999999))
+        self.assertIsNone(get_build_game_for_channel(None, None))
+
     def test_all_supported_games_have_386_indexed_name_or_form_entries(self):
         self.assertEqual(set(GUIDE_ROSTERS), {"HSR", "GI", "WUWA", "ZZZ", "AE"})
         self.assertEqual(

@@ -304,7 +304,7 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
         "AE": "Arknights: Endfield",
     }
 
-    def __init__(self, cog, owner_id: int, initial_query: str = ""):
+    def __init__(self, cog, owner_id: int, initial_query: str = "", locked_game: str | None = None):
         super().__init__(timeout=43200)
         self.cog = cog
         self.owner_id = str(owner_id)
@@ -315,7 +315,9 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
             self.PER_PAGE = 5 if self.phone_mode else type(self).PER_PAGE
         except Exception:
             self.language = "en"
-        self.game_filter = "All"
+        requested_game = str(locked_game or "").strip().upper()
+        self.locked_game = requested_game if requested_game in self.GAME_LABELS and requested_game != "All" else None
+        self.game_filter = self.locked_game or "All"
         self.search_query = str(initial_query or "").strip()
         self.page = 0
         self.message = None
@@ -408,32 +410,33 @@ class BuildCharacterPickerView(discord.ui.LayoutView):
         start = self.page * self.PER_PAGE
         chunk = entries[start:start + self.PER_PAGE]
 
-        game_options = [
-            discord.SelectOption(
-                label=self.GAME_LABELS.get(code, code),
-                value=code,
-                default=self.game_filter == code,
+        if not self.locked_game:
+            game_options = [
+                discord.SelectOption(
+                    label=self.GAME_LABELS.get(code, code),
+                    value=code,
+                    default=self.game_filter == code,
+                )
+                for code in ("All", "HSR", "GI", "WUWA", "ZZZ", "AE")
+            ]
+            game_select = discord.ui.Select(
+                placeholder="Filter characters by game...",
+                min_values=1,
+                max_values=1,
+                options=game_options
             )
-            for code in ("All", "HSR", "GI", "WUWA", "ZZZ", "AE")
-        ]
-        game_select = discord.ui.Select(
-            placeholder="Filter characters by game...",
-            min_values=1,
-            max_values=1,
-            options=game_options
-        )
 
-        async def choose_game(interaction: discord.Interaction):
-            if not await self.interaction_check(interaction):
-                return
-            selected = interaction.data.get("values", ["All"])[0]
-            self.game_filter = selected if selected in self.GAME_LABELS else "All"
-            self.page = 0
-            self._rebuild()
-            await interaction.response.edit_message(view=self)
+            async def choose_game(interaction: discord.Interaction):
+                if not await self.interaction_check(interaction):
+                    return
+                selected = interaction.data.get("values", ["All"])[0]
+                self.game_filter = selected if selected in self.GAME_LABELS else "All"
+                self.page = 0
+                self._rebuild()
+                await interaction.response.edit_message(view=self)
 
-        game_select.callback = choose_game
-        self.add_item(discord.ui.ActionRow(game_select))
+            game_select.callback = choose_game
+            self.add_item(discord.ui.ActionRow(game_select))
 
         if chunk:
             character_options = []

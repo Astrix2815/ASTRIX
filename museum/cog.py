@@ -43,6 +43,7 @@ from museum.resonance import (
     owned_recommendations,
 )
 from museum.build_view import BuildCharacterPickerView, BuildGuideView
+from museum.build_guides import get_build_game_for_channel
 from museum.catalog import find_local_character_art
 
 from museum.views import (
@@ -4235,6 +4236,12 @@ class MuseumGame(commands.Cog):
       description="Open the ASTRIX Weapon Archive for Signature and compatible alternatives",
   )
   async def weapon_cmd(self, ctx: commands.Context, *, character: str = ""):
+    channel = getattr(ctx, "channel", None)
+    build_game = get_build_game_for_channel(
+        getattr(channel, "id", None), getattr(channel, "parent_id", None)
+    )
+    if not build_game:
+      return await self._send_localized(ctx, "This Build Archive is only available in its assigned game channel.")
     if ctx.interaction and not ctx.interaction.response.is_done():
       await ctx.interaction.response.defer(thinking=True)
     if not character.strip():
@@ -4246,6 +4253,8 @@ class MuseumGame(commands.Cog):
       matches = character_matches(character)
       hint = ", ".join(matches[:8]) if matches else "Try the character's full name."
       return await self._send_localized(ctx, f"❌ I couldn't identify **{character}**. {hint}")
+    if str(data.get("game") or "").upper() != build_game:
+      return await self._send_localized(ctx, "This character belongs to another game. Use the matching game's Build channel.")
 
     # Weapon and Build now share the same Stitch / Components V2 dossier.
     # Weapon opens directly on Equipment; the remaining tabs stay available.
@@ -4276,11 +4285,17 @@ class MuseumGame(commands.Cog):
       description="Open the searchable Build archive with `a build` or a character guide with `a build <character>`",
   )
   async def build_cmd(self, ctx: commands.Context, *, character: str = ""):
+    channel = getattr(ctx, "channel", None)
+    build_game = get_build_game_for_channel(
+        getattr(channel, "id", None), getattr(channel, "parent_id", None)
+    )
+    if not build_game:
+      return await self._send_localized(ctx, "This Build Archive is only available in its assigned game channel.")
     if ctx.interaction and not ctx.interaction.response.is_done():
       await ctx.interaction.response.defer(thinking=True)
     await asyncio.to_thread(self._sync_character_registry)
     if not character.strip():
-      picker = BuildCharacterPickerView(self, ctx.author.id)
+      picker = BuildCharacterPickerView(self, ctx.author.id, locked_game=build_game)
       picker.message = await self._send_localized(ctx, view=picker)
       return
     data = await asyncio.to_thread(get_recommendations, character)
@@ -4289,6 +4304,8 @@ class MuseumGame(commands.Cog):
       matches = character_matches(character)
       hint = ", ".join(matches[:8]) if matches else "Try a shorter name or a game prefix."
       return await self._send_localized(ctx, f"❌ I couldn't identify **{character}**. {hint}")
+    if str(data.get("game") or "").upper() != build_game:
+      return await self._send_localized(ctx, "This character belongs to another game. Use the matching game's Build channel.")
     # Resolve artwork from the live character registry; the guide remains usable
     # when a portrait is missing or a source URL is unavailable.
     _, character_info = self._find_pool_entry(
