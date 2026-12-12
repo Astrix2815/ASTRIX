@@ -1,7 +1,7 @@
 """Regression tests for confidence-scored offline language understanding."""
 import unittest
 
-from museum.community_intelligence import understand_message
+from museum.community_intelligence import find_previous_context, understand_message
 
 
 class CommunityIntelligenceTests(unittest.TestCase):
@@ -83,6 +83,27 @@ class CommunityIntelligenceTests(unittest.TestCase):
         )
         # "this" is a reference only when it follows a real prior topic.
         self.assertTrue(current.is_follow_up)
+
+    def test_recent_topic_survives_social_filler_for_follow_up(self):
+        history = [
+            (123, "What does the Astral Geode do?"),
+            (123, "thanks!"),
+            (123, "haha"),
+        ]
+        previous = find_previous_context(history, "en")
+        self.assertEqual(previous, "What does the Astral Geode do?")
+        parsed = understand_message("price?", "en", previous_text=previous)
+        self.assertEqual(parsed.item, "astral")
+        self.assertIn("astral geode", parsed.query_text)
+
+    def test_shop_item_entity_is_namespaced_and_follow_up_resolves_it(self):
+        first = "What is the AFK Expedition Radar?"
+        parsed = understand_message(first, "en")
+        self.assertEqual(parsed.item, "shop:afk_radar")
+        follow_up = understand_message("what does it do?", "en", previous_text=first)
+        self.assertEqual(follow_up.item, "shop:afk_radar")
+        self.assertIn("afk_radar", follow_up.query_text)
+        self.assertNotIn("geode", follow_up.query_text)
 
     def test_same_character_name_in_multiple_games_is_flagged_as_ambiguous(self):
         parsed = understand_message("Can you give me a build for Lucy?", "en")
