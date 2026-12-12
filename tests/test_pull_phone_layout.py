@@ -35,6 +35,7 @@ class PullPhoneLayoutTests(unittest.TestCase):
         self.assertIn("tier|Mythic", values)
         self.assertIn("game|All", values)
         self.assertIn("tier|All", values)
+        self.assertEqual(sum(bool(option.default) for option in filter_select.options), 0)
 
     def test_desktop_pull_layout_keeps_the_multi_result_picker(self):
         with patch("museum.views._saved_phone_mode", return_value=False):
