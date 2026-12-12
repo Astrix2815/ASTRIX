@@ -351,6 +351,27 @@ class LocalContextAssistant:
         }
         messages = locale.get(lang, locale["en"])
 
+        if "phone" in parsed.intents:
+            return LocalContextAssistant._localized_answer("phone mode", lang, active_game)
+        if "profile" in parsed.intents:
+            return {
+                "en": "Use `a profile` to open your Curator dashboard, level, resources, collection milestones and showcase.",
+                "vi": "Dùng `a profile` để mở hồ sơ Curator, cấp độ, tài nguyên, thành tựu sưu tập và showcase.",
+                "ja": "`a profile`でCuratorのプロフィール、レベル、所持リソース、コレクション実績を確認できます。",
+                "zh-CN": "使用 `a profile` 查看 Curator 档案、等级、资源、收藏里程碑和展示区。",
+                "ko": "`a profile`에서 Curator 프로필, 레벨, 자원, 컬렉션 기록과 쇼케이스를 확인하세요.",
+                "hi": "Curator प्रोफ़ाइल, स्तर, संसाधन और संग्रह उपलब्धियाँ देखने के लिए `a profile` चलाएँ।",
+            }.get(lang, messages["fallback"])
+        if "achievement" in parsed.intents:
+            return {
+                "en": "Use `a achievements` to browse milestones and claim or inspect your earned titles.",
+                "vi": "Dùng `a achievements` để xem các cột mốc, thành tựu và danh hiệu đã đạt được.",
+                "ja": "`a achievements`で達成したマイルストーンや称号を確認できます。",
+                "zh-CN": "使用 `a achievements` 查看已达成的里程碑和称号。",
+                "ko": "`a achievements`에서 달성한 마일스톤과 칭호를 확인하세요.",
+                "hi": "उपलब्धियों और अर्जित उपाधियों को देखने के लिए `a achievements` चलाएँ।",
+            }.get(lang, messages["fallback"])
+
         roster = {
             "hsr": ["acheron", "aventurine", "blade", "boothill", "castorice", "cipher", "cyrene", "firefly", "himeko", "hyacine", "jing yuan", "jingliu", "kafka", "phainon", "robin", "saber", "silver wolf", "sparkle", "sunday", "the herta", "tribbie"],
             "genshin": ["alhaitham", "arlecchino", "furina", "hu tao", "kazuha", "mavuika", "nahida", "navia", "neuvillette", "raiden shogun", "wanderer", "yelan", "zhongli"],
