@@ -221,8 +221,9 @@ class LocalContextAssistant:
         """Conservative, multilingual reply router; never presents guesses as game facts."""
         from museum.i18n import normalize_language
 
-        q = (text or "").casefold()
         lang = normalize_language(language)
+        from museum.community_nlu import normalize_message
+        q = normalize_message(text or "", lang)
         locale = {
             "en": {
                 "hello": "Hey! ✦ Want to talk about a game, a character, or what you've been doing in ASTRIX?",
