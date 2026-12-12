@@ -300,9 +300,6 @@ def _answer_single_game_question(text: str, language: str = "en", game: str | No
         )
         return messages["daily"].format(items=items)
 
-    if any(term in q for term in ("expedition", "dig", "đào", "thám hiểm", "hồi phục", "cooldown")):
-        return messages["dig"].format(hours=DIG_REST_HOURS)
-
     # Item-level Shop lookup is grounded in the live ASTRIX configuration.
     for item_id, item in SHOP_ITEMS.items():
         aliases = (item_id.casefold(), str(item.get("name", "")).casefold())
@@ -323,6 +320,10 @@ def _answer_single_game_question(text: str, language: str = "en", game: str | No
             if lang == "hi":
                 return f"**{name}** ({item_id}) की कीमत **{price}** है। {description} a shop से देखें।"
             return f"**{name}** ({item_id}) costs **{price}**. {description} Use a shop to browse."
+
+
+    if any(term in q for term in ("expedition", "dig", "đào", "thám hiểm", "hồi phục", "cooldown")):
+        return messages["dig"].format(hours=DIG_REST_HOURS)
 
     if any(term in q for term in ("shop", "pass", "buff", "cửa hàng", "mua gì")):
         if any(term in q for term in ("all", "list", "items", "what can i buy", "có gì", "các món", "danh sách")):
