@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 
-from museum.config import DAILY_QUESTS, DIG_REST_HOURS, GEODE_STONES, PULL_CONFIG, SHARD_CURRENCY
+from museum.config import DAILY_QUESTS, DIG_REST_HOURS, GEODE_STONES, PULL_CONFIG, SHARD_CURRENCY, SHOP_ITEMS
 from museum.build_guides import GUIDE_ROSTERS, GAME_GUIDE_SOURCES, resolve_build_guide
 
 
@@ -192,7 +192,7 @@ def social_reply(text: str, language: str, history: Sequence = ()) -> str | None
     return options[len(history) % len(options)]
 
 
-def answer_game_question(text: str, language: str = "en", game: str | None = None) -> str | None:
+def _answer_single_game_question(text: str, language: str = "en", game: str | None = None) -> str | None:
     """Answer repository-grounded ASTRIX and build-index questions; None if unsupported."""
     lang = _lang(language)
     messages = _LANG.get(lang, _LANG["en"])
@@ -230,7 +230,7 @@ def answer_game_question(text: str, language: str = "en", game: str | None = Non
             return messages["build_ambiguous"]
 
     # Character passives are sourced from ASTRIX's reviewed ability database.
-    ability_terms = ("ability", "passive", "skill", "buff", "nội tại", "kỹ năng", "năng lực", "làm gì", "what does", "what can you do", "effect")
+    ability_terms = ("ability", "passive", "passives", "skill", "skills", "buff", "nội tại", "kỹ năng", "năng lực", "làm gì", "what does", "what can", "effect", "her passive", "their passive")
     if any(term in q for term in ability_terms):
         try:
             from museum.abilities import CHARACTER_ABILITIES, DISPLAY_NAMES
@@ -257,7 +257,7 @@ def answer_game_question(text: str, language: str = "en", game: str | None = Non
     geode_terms = ("geode", "crack", "đập đá", "mở đá", "geode stone", "đá rough", "đá astral", "primordial")
     if any(term in q for term in geode_terms):
         stone_key = next((key for key in GEODE_STONES if key in q or GEODE_STONES[key]["name"].casefold() in q), None)
-        if any(word in q for word in ("cost", "price", "giá", "bao nhiêu", "chi phí", "chance", "tỷ lệ", "rate", "fragment", "mảnh", "what", "do", "benefit", "worth", "explain", "công dụng", "dùng để")) and stone_key:
+        if any(word in q for word in ("cost", "costs", "price", "how much", "giá", "bao nhiêu", "chi phí", "chance", "probability", "odds", "tỷ lệ", "rate", "fragment", "mảnh", "what", "do", "benefit", "worth", "explain", "công dụng", "dùng để")) and stone_key:
             stone = GEODE_STONES[stone_key]
             event = "Event-exclusive. " if stone.get("event_only") else ""
             if lang == "vi" and stone.get("event_only"):
@@ -265,7 +265,7 @@ def answer_game_question(text: str, language: str = "en", game: str | None = Non
             return messages["geode_one"].format(name=stone["name"], cost=stone["cost"],
                 tier=stone["min_tier"], chance=int(stone["full_item_chance"] * 100),
                 fragments=stone["bonus_fragments"], event=event)
-        if any(word in q for word in ("types", "which", "loại", "có mấy", "so sánh", "compare", "all")):
+        if any(word in q for word in ("types", "which", "loại", "có mấy", "so sánh", "compare", "all", "list")):
             items = "\n".join(
                 f"• **{item['name']}** — {item['cost']:,} Coins · {item['min_tier']}+ · "
                 f"{int(item['full_item_chance'] * 100)}% full unlock · +{item['bonus_fragments']} fragments"
@@ -303,10 +303,66 @@ def answer_game_question(text: str, language: str = "en", game: str | None = Non
     if any(term in q for term in ("expedition", "dig", "đào", "thám hiểm", "hồi phục", "cooldown")):
         return messages["dig"].format(hours=DIG_REST_HOURS)
 
+    # Item-level Shop lookup is grounded in the live ASTRIX configuration.
+    for item_id, item in SHOP_ITEMS.items():
+        aliases = (item_id.casefold(), str(item.get("name", "")).casefold())
+        if any(alias and alias in q for alias in aliases):
+            currency = str(item.get("currency") or "").strip()
+            price = f"{int(item.get('cost', 0)):,}" + (f" {currency.title()}" if currency else "")
+            name = item.get("name", item_id)
+            description = item.get("desc", "No reviewed description is available.")
+            if lang == "vi":
+                return f"**{name}** ({item_id}) có giá **{price}**. {description} Dùng a shop để xem và a shop toggle {item_id} nếu đây là vật phẩm bật/tắt."
+            if lang == "ja":
+                return f"**{name}** ({item_id}) の価格は **{price}** です。{description} a shop で確認できます。"
+            if lang == "zh-CN":
+                return f"**{name}** ({item_id}) 价格为 **{price}**。{description} 使用 a shop 查看。"
+            if lang == "ko":
+                return f"**{name}** ({item_id}) 가격은 **{price}**입니다. {description} a shop에서 확인하세요."
+            if lang == "hi":
+                return f"**{name}** ({item_id}) की कीमत **{price}** है। {description} a shop से देखें।"
+            return f"**{name}** ({item_id}) costs **{price}**. {description} Use a shop to browse."
+
     if any(term in q for term in ("shop", "pass", "buff", "cửa hàng", "mua gì")):
+        if any(term in q for term in ("all", "list", "items", "what can i buy", "có gì", "các món", "danh sách")):
+            rows = "\n".join(
+                f"• **{item.get('name', key)}** ({key}) — {int(item.get('cost', 0)):,} {str(item.get('currency') or '').title()}".rstrip()
+                for key, item in SHOP_ITEMS.items()
+            )
+            if lang == "vi":
+                return "Các vật phẩm đang được cấu hình trong Shop ASTRIX:\n" + rows
+            return "Configured ASTRIX Shop items:\n" + rows
         return messages["shop"]
 
     if any(term in q for term in ("current banner", "banner hiện tại", "tier list", "meta hiện tại",
                                   "latest patch", "patch mới nhất", "event schedule", "lịch event")):
         return messages["not_live"]
     return None
+
+
+def answer_game_question(text: str, language: str = "en", game: str | None = None) -> str | None:
+    """Answer one or more grounded questions, without inventing unsupported facts.
+
+    Compound turns are split only when each clause independently maps to a
+    verified answer. Otherwise the regular single-question path is preserved.
+    """
+    raw = str(text or "").strip()
+    if not raw:
+        return None
+    parts = [part.strip(" ,") for part in re.split(
+        r"(?<=[?!.;])\s+|\s+(?:and|also|plus|as well as|và|còn|ngoài ra)\s+",
+        raw,
+        flags=re.IGNORECASE,
+    ) if part.strip(" ,")]
+    if 1 < len(parts) <= 3:
+        answers = []
+        for part in parts:
+            answer = _answer_single_game_question(part, language, game)
+            if not answer:
+                answers = []
+                break
+            if answer not in answers:
+                answers.append(answer)
+        if len(answers) >= 2:
+            return "\n\n".join(answers)[:1850]
+    return _answer_single_game_question(raw, language, game)
