@@ -28,7 +28,7 @@ class CurioGeodeArtworkTests(unittest.TestCase):
               },
               cat_key="relics",
           )
-      self.assertEqual(url.split("?", 1)[0], url.rsplit("/", 1)[0] + "/" + relative.split("/")[-1])
+      self.assertTrue(url.split("?", 1)[0].endswith("/" + relative))
       self.assertTrue(url.endswith("?v=20261212"))
 
   def test_geode_fallback_uses_the_matching_stone_artwork(self):
