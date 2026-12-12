@@ -45,7 +45,8 @@ class CurioGeodeArtworkTests(unittest.TestCase):
               },
               cat_key="geodes",
           )
-      self.assertTrue(url.endswith("/" + relative))
+      self.assertTrue(url.split("?", 1)[0].endswith("/" + relative))
+      self.assertTrue(url.endswith("?v=20261212"))
 
   def test_unknown_geode_does_not_receive_unrelated_art(self):
     with tempfile.TemporaryDirectory() as root:
