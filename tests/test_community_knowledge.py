@@ -52,6 +52,10 @@ class CommunityKnowledgeTests(unittest.TestCase):
         answer = social_reply("thanks, how do I crack a Geode?", "en", ())
         self.assertIsNone(answer)
 
+    def test_social_classifier_does_not_match_short_words_inside_other_words(self):
+        self.assertIsNone(social_reply("this feature is broken", "en", ()))
+        self.assertIsNone(social_reply("they changed the menu", "en", ()))
+
     def test_vietnamese_game_question_is_supported(self):
         query = normalize_message("Astral Geode gia bao nhieu", "vi")
         answer = answer_game_question(query, "vi")
