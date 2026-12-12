@@ -345,6 +345,28 @@ def _paste_art(canvas, path, box, centering=(0.5, 0.15)):
         return False
 
 
+def _paste_catalog_art(canvas, item, path, box):
+    """Zoom category artwork to fill its card; preserve character portraits unchanged."""
+    section = str((item or {}).get("section") or "").strip().casefold()
+    if section not in {"curios", "curio", "relics", "relic", "geodes", "geode"}:
+        return _paste_art(canvas, path, box)
+    if not path or not os.path.isfile(str(path)):
+        return False
+    x0, y0, x1, y1 = box
+    try:
+        with Image.open(path) as source:
+            fitted = ImageOps.fit(
+                source.convert("RGBA"),
+                (x1 - x0, y1 - y0),
+                method=Image.Resampling.LANCZOS,
+                centering=(0.5, 0.5),
+            )
+            canvas.paste(fitted, (x0, y0), fitted.getchannel("A"))
+        return True
+    except Exception:
+        return False
+
+
 def _paste_full_art(canvas, art, box, bottom_align=True):
     """Paste complete character artwork without cropping or stretching it."""
     if art is None:
@@ -440,7 +462,7 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver):
         accent = RARITY.get(rarity, ui.ON_MUTED)
         ui.corner_frame(draw, (x, y, x+card_w, y+card_h), accent=accent, corner=12)
         art_box = (x+8, y+8, x+132, y+card_h-8)
-        if not _paste_art(image, image_resolver(item), art_box):
+        if not _paste_catalog_art(image, item, image_resolver(item), art_box):
             _placeholder(draw, art_box, "NO ART", (*accent, 110))
         tx, tw = x+142, card_w-152
         _text(draw, (tx, y+10), f"#{page*8+i+1:03d}", MIN_TEXT_PX, ui.ON_SUBTLE, True, True)
@@ -507,7 +529,7 @@ def render_index_detail_banner(detail_item, detail_resolver=None):
     _panel(draw, art_panel, None, accent)
     art_path = detail_resolver(detail_item) if callable(detail_resolver) else None
     art_box = (art_panel[0]+14, art_panel[1]+14, art_panel[2]-14, art_panel[3]-14)
-    if not _paste_art(image, art_path, art_box):
+    if not _paste_catalog_art(image, detail_item, art_path, art_box):
         _placeholder(draw, art_box, "ARTWORK UNAVAILABLE")
 
     _panel(draw, info_panel, "ARCHIVE ENTRY", accent)
