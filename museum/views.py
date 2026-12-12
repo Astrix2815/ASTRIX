@@ -867,7 +867,7 @@ async def _disable_view_on_timeout(view):
   message = getattr(view, "message", None)
   if message is not None:
     try:
-      await _localized_message_edit(message, _view_locale(self), view=view)
+      await _localized_message_edit(message, _view_locale(view), view=view)
     except (discord.NotFound, discord.HTTPException):
       pass
 
