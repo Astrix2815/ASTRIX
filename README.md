@@ -18,9 +18,28 @@ Prefix: `a ` (hoặc `A `, hoặc @mention). Hầu hết lệnh cũng có dạng
 | `GITHUB_REPO_data` | Để backup save | Dạng `owner/repo`, ví dụ `chillchill1825-png/astrix-player-data` |
 | `GITHUB_BRANCH` | Không | Mặc định `main` |
 | `EVENT_CHANNEL_ID` | Không | Kênh nhận thông báo event tự động |
+| `ASTRIX_AI_PROVIDER` | Không | `auto` (mặc định), `gemini`, `ollama` hoặc `off`; không cấu hình thì AI sinh tự động tắt |
+| `ASTRIX_GEMINI_API_KEY` | Không | Khóa Gemini API từ Google AI Studio Free Tier; không cần bật billing để dùng quota miễn phí |
+| `ASTRIX_AI_MODEL` | Không | Model ID; mặc định `gemini-3.8-flash` cho Gemini hoặc `qwen2.5:3b` cho endpoint tương thích OpenAI |
+| `ASTRIX_AI_BASE_URL` | Không | Endpoint OpenAI-compatible (ví dụ Ollama `http://host:11434/v1`); ưu tiên hơn Gemini khi `auto` |
+| `ASTRIX_AI_API_KEY` | Không | API key nếu endpoint OpenAI-compatible yêu cầu xác thực |
+| `ASTRIX_AI_TIMEOUT` | Không | Timeout mỗi lượt AI, mặc định 18 giây |
 | `PORT` | Không | Cổng web giữ bot sống (mặc định 10000, Dockerfile đặt 7860) |
 
 **Không bao giờ commit token vào repo.** Chỉ đặt trong phần Variables/Secrets của nơi deploy.
+
+### Multilingual conversational AI (optional)
+
+The community mention assistant now has two layers:
+
+- A reviewed offline intent/knowledge layer remains available and is always the fallback.
+- An optional generative layer can answer general questions, handle natural follow-ups, explain/compare ideas, and reply in the language used in the latest message (English, Vietnamese, Japanese, Simplified Chinese, Korean, or Hindi). Conversation context is limited to the recent turns for that user in that channel.
+
+To enable hosted generation without a paid API, create a key in Google AI Studio and set `ASTRIX_AI_PROVIDER=gemini` plus `ASTRIX_GEMINI_API_KEY`. The default model is `gemini-3.8-flash`. Keep the project on Google's Free Tier and do not link paid billing. Free-tier quota and model availability depend on Google's current project/model limits. When the provider returns a quota, authentication, timeout, or service error, ASTRIX does not switch to a paid endpoint; it uses the offline response instead.
+
+For a self-hosted model, set `ASTRIX_AI_PROVIDER=ollama`, `ASTRIX_AI_BASE_URL` to an OpenAI-compatible endpoint (for Ollama, typically `http://host:11434/v1`), and `ASTRIX_AI_MODEL` to an installed model name. The endpoint must be reachable from the machine/container running ASTRIX; `127.0.0.1` inside Railway refers to the Railway container, not your home PC.
+
+**Privacy:** when a provider is configured, the latest message, up to six prior dialogue turns, and any matching verified ASTRIX answer are sent to that provider to generate a reply. Google's Free Tier terms state that submitted content may be used to improve Google products; use a private/self-hosted model if that is not acceptable. No chat content is sent to an AI provider when no provider is configured.
 
 ### Railway quick setup
 
@@ -43,8 +62,9 @@ museum/
   catalog.py      # danh sách nhân vật/vũ khí/relic và quét ảnh
   config.py       # tỉ lệ gacha, pity, giá shop, thành tựu
   pity.py         # logic pity (thuần Python, có test)
+  community_ai.py # lớp sinh hội thoại đa ngôn ngữ tùy chọn, fallback offline
   storage.py      # đọc/ghi save, backup lên GitHub
-tests/            # python -m unittest discover -s tests
+tests/            # python -m unittest discover -s tests (bao gồm test ngôn ngữ/AI offline)
 hsr/ gi/ wuwa/ zzz/ ae/   # ảnh build nhân vật, dùng bởi a hsr / a gi / a wuwa / a zzz / a ae
 images/<game>/character|lightcone/   # artwork nhân vật và Armaments của Museum
 ```
