@@ -650,12 +650,12 @@ class CommunityCog(commands.Cog):
         self.assistant.remember_dialogue(message, clean, answer)
         try:
             await message.reply(
-                    answer,
-                    mention_author=False,
-                    allowed_mentions=discord.AllowedMentions.none(),
-                )
-            except (discord.Forbidden, discord.HTTPException):
-                pass
+                answer,
+                mention_author=False,
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
+        except (discord.Forbidden, discord.HTTPException):
+            pass
 
 
 async def setup(bot):
