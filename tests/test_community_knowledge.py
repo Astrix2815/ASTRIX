@@ -1,0 +1,99 @@
+"""Regression tests for repository-grounded game answers and social dialogue."""
+import unittest
+
+from museum.community_knowledge import answer_game_question, social_reply
+from museum.community_nlu import normalize_message
+
+
+class CommunityKnowledgeTests(unittest.TestCase):
+    def test_geode_cost_and_probability_are_read_from_config(self):
+        answer = answer_game_question("How much does the Astral Geode cost and what is the chance?", "en")
+        self.assertIn("1,800 Coins", answer)
+        self.assertIn("45%", answer)
+        self.assertIn("+2 fragments", answer)
+
+    def test_all_geodes_are_listed(self):
+        answer = answer_game_question("What types of Geodes are there?", "en")
+        self.assertIn("Rough Geode Stone", answer)
+        self.assertIn("Astral Geode Stone", answer)
+        self.assertIn("Primordial Relic Core", answer)
+
+    def test_pull_answer_contains_currency_costs_and_pity(self):
+        answer = answer_game_question("How much are pulls and what is pity?", "en")
+        self.assertIn("4,500", answer)
+        self.assertIn("54", answer)
+        self.assertIn("Mythic", answer)
+        self.assertIn("80", answer)
+
+    def test_character_passive_comes_from_astrix_database(self):
+        answer = answer_game_question("What does Firefly do in ASTRIX?", "en")
+        self.assertIn("Complete Combustion", answer)
+        self.assertIn("25% Coin income", answer)
+        self.assertIn("not the original game", answer)
+
+    def test_build_lookup_returns_multiple_curated_sources(self):
+        answer = answer_game_question("Can you give me a build for Kafka?", "en")
+        self.assertIn("Kafka", answer)
+        self.assertIn("Prydwen", answer)
+
+    def test_roster_lookup_uses_selected_game(self):
+        answer = answer_game_question("How many characters are in the HSR roster?", "en")
+        self.assertIn("Honkai: Star Rail", answer)
+        self.assertIn("character names", answer)
+
+    def test_social_chat_varies_and_respects_language(self):
+        first = social_reply(normalize_message("chào", "vi"), "vi", ())
+        second = social_reply(normalize_message("chào", "vi"), "vi", [("user", "hi")])
+        self.assertIsNotNone(first)
+        self.assertIsNotNone(second)
+        self.assertNotEqual(first, second)
+
+    def test_social_classifier_does_not_hijack_game_questions(self):
+        answer = social_reply("thanks, how do I crack a Geode?", "en", ())
+        self.assertIsNone(answer)
+
+    def test_social_classifier_does_not_match_short_words_inside_other_words(self):
+        self.assertIsNone(social_reply("this feature is broken", "en", ()))
+        self.assertIsNone(social_reply("they changed the menu", "en", ()))
+
+    def test_vietnamese_game_question_is_supported(self):
+        query = normalize_message("Astral Geode gia bao nhieu", "vi")
+        answer = answer_game_question(query, "vi")
+        self.assertIn("1,800 Coins", answer)
+        self.assertIn("45%", answer)
+
+    def test_social_greeting_is_localized_in_all_supported_languages(self):
+        examples = {
+            "en": "hello", "vi": "chào", "ja": "こんにちは",
+            "zh-CN": "你好", "ko": "안녕", "hi": "नमस्ते",
+        }
+        for language, phrase in examples.items():
+            with self.subTest(language=language):
+                self.assertIsNotNone(social_reply(phrase, language, ()))
+
+    def test_vietnamese_character_ability_question_uses_astrix_passive(self):
+        query = normalize_message("Firefly lam gi", "vi")
+        answer = answer_game_question(query, "vi")
+        self.assertIn("Complete Combustion", answer)
+        self.assertIn("nội tại", answer)
+
+    def test_specific_geode_explanation_works_without_price_wording(self):
+        answer = answer_game_question("What does the Rough Geode do?", "en")
+        self.assertIn("600 Coins", answer)
+        self.assertIn("25%", answer)
+
+    def test_common_english_greeting_typo_is_normalized(self):
+        self.assertIn("hello", normalize_message("helo", "en"))
+
+    def test_primordial_core_is_recognized_as_event_geode(self):
+        answer = answer_game_question("Primordial Relic Core price?", "en")
+        self.assertIn("4,500 Coins", answer)
+        self.assertIn("75%", answer)
+        self.assertIn("Event-exclusive", answer)
+
+    def test_unknown_current_game_facts_are_not_fabricated(self):
+        answer = answer_game_question("What is the current banner?", "en")
+        self.assertIn("can't verify", answer)
+
+if __name__ == "__main__":
+    unittest.main()
