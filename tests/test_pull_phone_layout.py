@@ -79,5 +79,7 @@ class PullPhoneLayoutTests(unittest.TestCase):
             self.assertEqual(embed.image.url, f"attachment://{os.path.basename(image_path)}")
             self.assertEqual(len(files), 1)
             panel.assert_not_called()
+            for attachment in files:
+                attachment.close()
         finally:
             os.unlink(image_path)
