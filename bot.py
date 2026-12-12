@@ -15,6 +15,7 @@ from aiohttp import web
 import discord
 from discord import app_commands
 from museum.i18n import localize_view, normalize_language
+from museum.build_guides import is_build_game_channel
 from discord.ext import commands, tasks
 from discord.ext.commands.view import StringView
 
@@ -650,6 +651,16 @@ class RosterPaginatorView(discord.ui.View):
 async def _send_character_lookup(
     ctx: commands.Context, game_code: str, query: str
 ):
+  channel = getattr(ctx, "channel", None)
+  if not is_build_game_channel(
+      getattr(channel, "id", None),
+      getattr(channel, "parent_id", None),
+      game_code,
+  ):
+    return await ctx.send(
+        "❌ This command is only available in its assigned game channel. "
+        "Use the matching game's channel."
+    )
   game_title = GAME_FOLDERS[game_code]
   clean_query = (query or "").strip()
 

@@ -34156,3 +34156,51 @@ PHRASES.setdefault("hi", {}).update({
 PHRASES.setdefault("ko", {}).update({
         "ASTRIX — Phone Overview": "ASTRIX — 폰 모드 개요",
 })
+
+
+# Compact crack and pull controls added in the 2026-12 mobile UX pass.
+PHRASES.setdefault("vi", {}).update({
+    "No result details are available.": "Không có thông tin kết quả.",
+    "Tier: All": "Bậc: Tất cả",
+    "Discovery": "Vật phẩm nhận được",
+    "Batch Summary": "Tóm tắt lượt mở",
+    "Crack Result": "Kết quả mở Geode",
+    "Rates & Pity": "Tỷ lệ & bảo hiểm",
+    "Filter by Game or Tier...": "Lọc theo trò chơi hoặc bậc...",
+})
+PHRASES.setdefault("ja", {}).update({
+    "No result details are available.": "結果の詳細はありません。",
+    "Tier: All": "レア度：すべて",
+    "Discovery": "獲得アイテム",
+    "Batch Summary": "一括結果",
+    "Crack Result": "ジオード開封結果",
+    "Rates & Pity": "排出率と天井",
+    "Filter by Game or Tier...": "ゲームまたはレア度で絞り込む...",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "No result details are available.": "暂无结果详情。",
+    "Tier: All": "稀有度：全部",
+    "Discovery": "获得物品",
+    "Batch Summary": "本次开采汇总",
+    "Crack Result": "晶石开启结果",
+    "Rates & Pity": "概率与保底",
+    "Filter by Game or Tier...": "按游戏或稀有度筛选...",
+})
+PHRASES.setdefault("hi", {}).update({
+    "No result details are available.": "परिणाम का विवरण उपलब्ध नहीं है।",
+    "Tier: All": "स्तर: सभी",
+    "Discovery": "प्राप्त वस्तु",
+    "Batch Summary": "बैच सारांश",
+    "Crack Result": "जियोड क्रैक परिणाम",
+    "Rates & Pity": "दरें और पिटी",
+    "Filter by Game or Tier...": "गेम या स्तर के अनुसार फ़िल्टर करें...",
+})
+PHRASES.setdefault("ko", {}).update({
+    "No result details are available.": "결과 세부 정보가 없습니다.",
+    "Tier: All": "등급: 전체",
+    "Discovery": "획득 아이템",
+    "Batch Summary": "일괄 결과 요약",
+    "Crack Result": "지오드 개봉 결과",
+    "Rates & Pity": "확률 및 천장",
+    "Filter by Game or Tier...": "게임 또는 등급으로 필터링...",
+})

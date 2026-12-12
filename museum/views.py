@@ -911,9 +911,10 @@ class PullBannerView(discord.ui.View):
     self.tier_filter = "All"
     self.page = 0
     self.phone_mode = _saved_phone_mode(cog, self.uid)
-    self.per_page = 2 if self.phone_mode else 4
+    self.per_page = 1 if self.phone_mode else 4
     self.cursor = 0
-    self.show_detail = False
+    # Phone Mode opens each result directly, so no extra item-picker row is needed.
+    self.show_detail = self.phone_mode
     self._rebuild_controls()
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
@@ -1192,88 +1193,76 @@ class PullBannerView(discord.ui.View):
     self.add_item(cur_select)
 
     games = self._available_games(all_items)
-    game_options = [
+    filter_options = [
         discord.SelectOption(
-            label="Game: All",
-            value="All",
+            label=ui_text(self.language, "Game: All"),
+            value="game|All",
             emoji="🌐",
             default=(self.game_filter == "All"),
-        )
+        ),
     ]
-    for g in games:
-      game_options.append(
+    for game in games:
+      filter_options.append(
           discord.SelectOption(
-              label=f"Game: {g}"[:100],
-              value=g[:100],
+              label=f"Game: {game}"[:100],
+              value=f"game|{game}"[:100],
               emoji="🎮",
-              default=(self.game_filter.upper() == g.upper()),
+              default=(self.game_filter.upper() == game.upper()),
           )
       )
-    game_select = discord.ui.Select(
-        placeholder="Filter by Game...",
-        options=game_options[:25],
+    filter_options.append(
+        discord.SelectOption(
+            label=ui_text(self.language, "Tier: All"),
+            value="tier|All",
+            emoji="🌈",
+            default=(self.tier_filter == "All"),
+        )
+    )
+    tier_rates = dict(self._get_tier_rates())
+    for tier_name in self.TIER_FILTERS:
+      if tier_name == "All":
+        continue
+      filter_options.append(
+          discord.SelectOption(
+              label=f"Tier: {tier_name}"[:100],
+              value=f"tier|{tier_name}",
+              emoji=TIER_CONFIG[tier_name]["emoji"],
+              description=f"Rate: {self._format_rate_pct(tier_rates.get(tier_name, 0.0))}"[:100],
+              default=(self.tier_filter == tier_name),
+          )
+      )
+    active_filter = " · ".join(
+        item for item in (
+            f"Game {self.game_filter}" if self.game_filter != "All" else "",
+            f"Tier {self.tier_filter}" if self.tier_filter != "All" else "",
+        ) if item
+    ) or "All games and tiers"
+    filter_select = discord.ui.Select(
+        placeholder=ui_text(self.language, "Filter by Game or Tier..."),
+        options=filter_options[:25],
         row=1,
     )
 
-    async def _on_game(interaction: discord.Interaction):
+    async def _on_filter(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
       if not interaction.response.is_done():
         await interaction.response.defer()
-      self.game_filter = interaction.data["values"][0]
+      filter_kind, selected = interaction.data["values"][0].split("|", 1)
+      if filter_kind == "game":
+        self.game_filter = selected if selected in self._available_games(all_items) or selected == "All" else "All"
+      elif filter_kind == "tier":
+        self.tier_filter = selected if selected in self.TIER_FILTERS else "All"
       self.page = 0
       self.cursor = 0
       self._rebuild_controls()
       emb, fls = await asyncio.to_thread(self.build_payload)
       await _localized_message_edit(interaction.message, _view_locale(self), embed=emb, attachments=fls, view=self)
 
-    game_select.callback = _on_game
-    self.add_item(game_select)
+    filter_select.callback = _on_filter
+    self.add_item(filter_select)
 
-    tier_rates = dict(self._get_tier_rates())
-    tier_options = []
-    for t_name in self.TIER_FILTERS:
-      em = "🌈" if t_name == "All" else TIER_CONFIG[t_name]["emoji"]
-      rate_desc = (
-          "Show all tiers (High -> Low)"
-          if t_name == "All"
-          else f"Rate: {self._format_rate_pct(tier_rates.get(t_name, 0.0))}"
-      )
-      tier_options.append(
-          discord.SelectOption(
-              label=(
-                  f"Tier: {t_name}"
-                  if t_name != "All"
-                  else "Tier: All (High -> Low)"
-              ),
-              value=t_name,
-              emoji=em,
-              description=rate_desc[:100],
-              default=(self.tier_filter == t_name),
-          )
-      )
-    tier_select = discord.ui.Select(
-        placeholder="Filter by Tier...",
-        options=tier_options,
-        row=2,
-    )
-
-    async def _on_tier(interaction: discord.Interaction):
-      if not await self._check_owner(interaction):
-        return
-      if not interaction.response.is_done():
-        await interaction.response.defer()
-      self.tier_filter = interaction.data["values"][0]
-      self.page = 0
-      self.cursor = 0
-      self._rebuild_controls()
-      emb, fls = await asyncio.to_thread(self.build_payload)
-      await _localized_message_edit(interaction.message, _view_locale(self), embed=emb, attachments=fls, view=self)
-
-    tier_select.callback = _on_tier
-    self.add_item(tier_select)
-
-    if chunk:
+    if chunk and not self.phone_mode:
       entry_options = []
       for idx, it in enumerate(chunk):
         r = it.get("rarity", "Common")
@@ -1291,7 +1280,7 @@ class PullBannerView(discord.ui.View):
       entry_select = discord.ui.Select(
           placeholder="Select an item to view detail...",
           options=entry_options,
-          row=3,
+          row=2,
       )
 
       async def _on_entry(interaction: discord.Interaction):
@@ -1309,37 +1298,38 @@ class PullBannerView(discord.ui.View):
       self.add_item(entry_select)
 
     c_short = self._currency_short()
+    action_row = 3 if not self.phone_mode else 2
     b1 = discord.ui.Button(
         label=f"x1 ({self._pack_cost(1):,} {c_short})"[:80],
         emoji="🎲",
         style=discord.ButtonStyle.success,
-        row=4,
+        row=action_row,
     )
     b10 = discord.ui.Button(
         label=f"x10 ({self._pack_cost(10):,} {c_short})"[:80],
         emoji="✨",
         style=discord.ButtonStyle.success,
-        row=4,
+        row=action_row,
     )
     b50 = discord.ui.Button(
         label=f"x50 ({self._pack_cost(50):,} {c_short})"[:80],
         emoji="🌟",
         style=discord.ButtonStyle.primary,
-        row=4,
+        row=action_row,
     )
     prev_btn = discord.ui.Button(
         label="Prev",
         emoji="◀️",
         style=discord.ButtonStyle.secondary,
         disabled=(self.page <= 0),
-        row=4,
+        row=action_row,
     )
     next_btn = discord.ui.Button(
         label="Next",
         emoji="▶️",
         style=discord.ButtonStyle.secondary,
         disabled=(self.page >= total_pages - 1),
-        row=4,
+        row=action_row,
     )
 
     async def _on_p1(interaction: discord.Interaction):
@@ -1528,17 +1518,30 @@ class PullBannerView(discord.ui.View):
         description=description,
         color=discord.Color.from_rgb(*_ui.PRIMARY),
     )
-    embed.add_field(name="Pity Tracker", value=self._build_pity_line()[:1024], inline=False)
-    embed.add_field(
-        name="Summon Rates  /  Pool",
-        value="\n".join(rate_lines)[:1024] if rate_lines else "No rate data available.",
-        inline=True,
-    )
-    embed.add_field(
-        name="Pool Size",
-        value=f"**{len(all_items):,}** entries\n**{len(items):,}** match current filters",
-        inline=True,
-    )
+    if self.phone_mode:
+      # Keep the phone view short: rates and pity share one compact field, and
+      # the redundant pool-size field is omitted from the narrow layout.
+      compact_rates = " · ".join(
+          f"{TIER_CONFIG.get(t, {}).get('emoji', '•')} {t} {self._format_rate_pct(pct)}"
+          for t, pct in self._get_tier_rates()
+      )
+      embed.add_field(
+          name=ui_text(self.language, "Rates & Pity"),
+          value=f"{compact_rates}\n{self._build_pity_line()}"[:1024],
+          inline=False,
+      )
+    else:
+      embed.add_field(name="Pity Tracker", value=self._build_pity_line()[:1024], inline=False)
+      embed.add_field(
+          name="Summon Rates  /  Pool",
+          value="\n".join(rate_lines)[:1024] if rate_lines else "No rate data available.",
+          inline=True,
+      )
+      embed.add_field(
+          name="Pool Size",
+          value=f"**{len(all_items):,}** entries\n**{len(items):,}** match current filters",
+          inline=True,
+      )
 
     if chunk:
       page_lines = []
@@ -2566,6 +2569,132 @@ class InventoryView(discord.ui.View):
         await _localized_message_edit(message, _view_locale(self), view=self)
       except (discord.NotFound, discord.Forbidden, discord.HTTPException):
         pass
+
+class GeodeCrackResultsView(discord.ui.View):
+  """Compact, artwork-first result pager for one- or five-stone crack batches."""
+
+  def __init__(
+      self,
+      owner_id: int,
+      stone_name: str,
+      stone_emoji: str,
+      results: list[dict],
+      summary: str = "",
+      language: str = "en",
+  ):
+    super().__init__(timeout=600)
+    self.owner_id = int(owner_id)
+    self.stone_name = str(stone_name or "Geode")
+    self.stone_emoji = str(stone_emoji or "🪨")
+    self.results = [item for item in (results or []) if isinstance(item, dict)]
+    self.summary = str(summary or "").strip()
+    self.language = normalize_language(language)
+    self.page = 0
+    self.message = None
+    self._rebuild_controls()
+
+  def _rebuild_controls(self):
+    self.clear_items()
+    total = max(1, len(self.results))
+    previous = discord.ui.Button(
+        label=ui_text(self.language, "Previous page"),
+        emoji="◀️",
+        style=discord.ButtonStyle.secondary,
+        disabled=self.page <= 0,
+        row=0,
+    )
+    next_button = discord.ui.Button(
+        label=ui_text(self.language, "Next page"),
+        emoji="▶️",
+        style=discord.ButtonStyle.secondary,
+        disabled=self.page >= total - 1,
+        row=0,
+    )
+    page_label = discord.ui.Button(
+        label=f"{self.page + 1}/{total}",
+        style=discord.ButtonStyle.secondary,
+        disabled=True,
+        row=0,
+    )
+    previous.callback = self._previous
+    next_button.callback = self._next
+    self.add_item(previous)
+    self.add_item(page_label)
+    self.add_item(next_button)
+
+  async def _change_page(self, interaction: discord.Interaction, delta: int):
+    if int(interaction.user.id) != self.owner_id:
+      return await _localized_interaction_send(
+          interaction, self.language,
+          "❌ This crack result belongs to another curator.",
+          ephemeral=True,
+      )
+    if not interaction.response.is_done():
+      await interaction.response.defer()
+    self.page = max(0, min(len(self.results) - 1, self.page + delta))
+    self._rebuild_controls()
+    embed, files = await asyncio.to_thread(self.build_payload)
+    await _localized_message_edit(
+        interaction.message, self.language,
+        embed=embed, attachments=files, view=self,
+    )
+
+  async def _previous(self, interaction: discord.Interaction):
+    await self._change_page(interaction, -1)
+
+  async def _next(self, interaction: discord.Interaction):
+    await self._change_page(interaction, 1)
+
+  def build_payload(self) -> tuple[discord.Embed, list[discord.File]]:
+    total = len(self.results)
+    if not total:
+      embed = discord.Embed(
+          title=f"{self.stone_emoji} Crack Results",
+          description=ui_text(self.language, "No result details are available."),
+          color=discord.Color.gold(),
+      )
+      return embed, []
+
+    self.page = max(0, min(self.page, total - 1))
+    result = self.results[self.page]
+    name = str(result.get("name") or "Unknown Relic")
+    game = str(result.get("game") or "Unknown game")
+    rarity = str(result.get("rarity") or "Common")
+    embed = discord.Embed(
+        title=f"{self.stone_emoji} {name}",
+        description=str(result.get("result") or "Relic discovered."),
+        color=discord.Color.gold(),
+    )
+    embed.set_author(
+        name=f"{ui_text(self.language, 'Crack Result')} {self.page + 1}/{total} • {self.stone_name}"
+    )
+    embed.add_field(
+        name=ui_text(self.language, "Discovery"),
+        value=f"**{game}** · **{rarity}**",
+        inline=False,
+    )
+    if self.page == 0 and self.summary:
+      embed.add_field(
+          name=ui_text(self.language, "Batch Summary"),
+          value=self.summary[:1024],
+          inline=False,
+      )
+    embed.set_footer(text=f"ASTRIX • {self.page + 1} of {total} results")
+
+    files: list[discord.File] = []
+    image_path = result.get("image")
+    if image_path and os.path.isfile(image_path):
+      safe_name = re.sub(
+          r"[^a-zA-Z0-9._-]", "_",
+          f"crack_result_{self.page + 1}_{os.path.basename(image_path)}",
+      )
+      files.append(discord.File(image_path, filename=safe_name))
+      embed.set_image(url=f"attachment://{safe_name}")
+    return embed, files
+
+  async def on_timeout(self):
+    await _disable_view_on_timeout(self)
+
 
 class GeodeView(discord.ui.View):
 

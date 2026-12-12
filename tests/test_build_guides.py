@@ -13,6 +13,19 @@ from museum.build_guides import (
 
 
 class BuildGuideDirectoryTests(unittest.TestCase):
+    def test_per_game_build_data_modules_own_the_supplied_channel_ids(self):
+        from museum.build_data import GAME_CHANNELS
+        self.assertEqual(
+            GAME_CHANNELS,
+            {
+                "HSR": 1576594583377150174,
+                "ZZZ": 1576594655116664942,
+                "GI": 1576594621016973433,
+                "AE": 1576972223208755272,
+                "WUWA": 1576594542298140702,
+            },
+        )
+
     def test_each_game_has_its_dedicated_discord_channel(self):
         self.assertEqual(
             BUILD_CHANNELS,
@@ -27,6 +40,14 @@ class BuildGuideDirectoryTests(unittest.TestCase):
         for channel_id, game in BUILD_CHANNELS.items():
             with self.subTest(channel_id=channel_id):
                 self.assertEqual(get_build_game_for_channel(channel_id), game)
+
+    def test_game_commands_are_restricted_to_their_own_channels_and_threads(self):
+        from museum.build_guides import is_build_game_channel
+        self.assertTrue(is_build_game_channel(1576594583377150174, None, "HSR"))
+        self.assertFalse(is_build_game_channel(1576594583377150174, None, "ZZZ"))
+        self.assertTrue(is_build_game_channel(999999999, 1576594655116664942, "ZZZ"))
+        self.assertFalse(is_build_game_channel(999999999, 1576594655116664942, "GI"))
+        self.assertFalse(is_build_game_channel(999999999, None, "HSR"))
 
     def test_build_channel_mapping_supports_threads_and_rejects_unknown_channels(self):
         self.assertEqual(
@@ -99,6 +120,15 @@ class BuildGuideDirectoryTests(unittest.TestCase):
         self.assertEqual(resolve_build_guide("Hoshimi Miyabi")["game"], "ZZZ")
         self.assertEqual(resolve_build_guide("Silver Wolf Lv.999")["game"], "HSR")
         self.assertEqual(resolve_build_guide("Dan Heng • Imbibitor Lunae")["game"], "HSR")
+
+    def test_duplicate_build_names_resolve_inside_the_requested_game(self):
+        from museum.resonance import get_recommendations
+        wuwa = get_recommendations("WUWA Lucy")
+        zzz = get_recommendations("ZZZ Lucy")
+        self.assertIsNotNone(wuwa)
+        self.assertIsNotNone(zzz)
+        self.assertEqual(wuwa["game"], "WUWA")
+        self.assertEqual(zzz["game"], "ZZZ")
 
     def test_unknown_names_do_not_create_fabricated_guides(self):
         self.assertIsNone(resolve_build_guide("Definitely Not A Playable Character"))
