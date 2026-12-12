@@ -74,7 +74,7 @@ def detect_language(text: str, fallback: str = "en") -> str:
 
 def _history_pairs(history: Sequence) -> list[tuple[str, str]]:
     pairs: list[tuple[str, str]] = []
-    for item in list(history or [])[-5:]:
+    for item in list(history or [])[-6:]:
         if isinstance(item, Mapping):
             user = item.get("user", "")
             assistant = item.get("assistant", "")
