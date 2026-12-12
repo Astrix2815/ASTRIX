@@ -1,0 +1,132 @@
+"""Offline, language-aware input normalization for the ASTRIX community assistant.
+
+This is deliberately a small intent-support layer, not machine translation or a
+claim of LLM-level understanding. It preserves user text and adds conservative
+aliases for common chat shorthand in the player's configured language.
+"""
+from __future__ import annotations
+
+import re
+import unicodedata
+
+
+_LATIN_ALIASES = {
+    "vi": {
+        "ko": "khong", "kh": "khong", "k": "khong",
+        "dc": "duoc", "đc": "duoc", "duoc": "duoc",
+        "j": "gi", "z": "gi", "ntn": "the nao", "s": "sao",
+        "lm": "lam", "mik": "minh", "mk": "minh", "mjk": "minh",
+        "bn": "ban", "b": "ban", "vs": "voi", "nx": "nua",
+        "n": "nua", "cx": "cung", "cug": "cung", "r": "roi",
+        "th": "thoi", "v": "vay", "đg": "dang", "ib": "inbox",
+        "mn": "moi nguoi", "ng": "nguoi", "nv": "nhan vat",
+        "sao": "sao", "tks": "cam on", "thanks": "cam on",
+    },
+    "en": {
+        "wut": "what", "wat": "what", "whut": "what",
+        "u": "you", "ur": "your", "r": "are",
+        "pls": "please", "plz": "please", "thx": "thanks",
+        "ty": "thanks", "rn": "right now", "bc": "because",
+        "cuz": "because", "tho": "though", "abt": "about",
+        "info?": "information", "2": "to",
+    },
+}
+
+# Phrases in non-Latin scripts are only mapped when they are common, clear
+# feature intents. The original script remains in the normalized string.
+_SCRIPT_ALIASES = {
+    "ja": {
+        "こんにちは": " hello ", "やあ": " hello ", "助けて": " help ",
+        "使い方": " how to ", "どうやって": " how to ",
+        "何ができる": " what can you do ", "ガチャ": " pull ",
+        "キャラ": " character ", "キャラクター": " character ",
+        "コレクション": " collection ", "チーム": " team ",
+        "石": " geode ", "クラック": " crack ",
+    },
+    "zh-CN": {
+        "你好": " hello ", "嗨": " hello ", "帮我": " help ",
+        "怎么用": " how to ", "怎么做": " how to ",
+        "能做什么": " what can you do ", "抽卡": " pull ",
+        "角色": " character ", "收藏": " collection ",
+        "队伍": " team ", "晶石": " geode ",
+    },
+    "ko": {
+        "안녕": " hello ", "도와줘": " help ", "사용법": " how to ",
+        "뭐 할 수 있어": " what can you do ", "뽑기": " pull ",
+        "캐릭터": " character ", "컬렉션": " collection ",
+        "팀": " team ", "균열": " crack ",
+    },
+    "hi": {
+        "नमस्ते": " hello ", "मदद": " help ", "कैसे करें": " how to ",
+        "क्या कर सकते": " what can you do ", "गचा": " pull ",
+        "किरदार": " character ", "संग्रह": " collection ",
+        "टीम": " team ",
+    },
+}
+
+# Accentless Vietnamese equivalents of the phrases the intent router knows.
+_VI_PHRASES = {
+    "xin chao": " hello ", "chao": " hello ",
+    "giup": " help ", "lenh": " commands ",
+    "lam gi": " what can you do ", "the nao": " how ",
+    "tai sao": " why ", "vi sao": " why ",
+    "nhan vat": " character ", "bo suu tap": " collection ",
+    "doi hinh": " team ", "diem danh": " daily ",
+    "nhiem vu": " quest ", "dien thoai": " phone ",
+    "da": " geode ", "dap da": " crack ", "mo da": " crack ",
+}
+
+
+def _ascii_fold(value: str) -> str:
+    value = value.replace("đ", "d").replace("Đ", "D")
+    return "".join(
+        char for char in unicodedata.normalize("NFD", value)
+        if unicodedata.category(char) != "Mn"
+    )
+
+
+def _replace_words(value: str, aliases: dict[str, str]) -> str:
+    if not aliases:
+        return value
+    pattern = re.compile(
+        r"(?<![\w])(" + "|".join(
+            sorted((re.escape(key) for key in aliases), key=len, reverse=True)
+        ) + r")(?![\w])",
+        re.IGNORECASE,
+    )
+    return pattern.sub(lambda match: aliases[match.group(0).casefold()], value)
+
+
+def normalize_message(text: str, language: str = "en") -> str:
+    """Return a matching-friendly view while retaining original script/terms."""
+    value = unicodedata.normalize("NFKC", str(text or "")).casefold()
+    value = re.sub(r"<@!?\d+>", " ", value)
+    value = re.sub(r"https?://\S+", " URL ", value)
+    value = re.sub(r"\s+", " ", value).strip()
+    lang = language if language in {"en", "vi", "ja", "zh-CN", "ko", "hi"} else "en"
+
+    if lang == "vi":
+        folded = _ascii_fold(value)
+        folded = _replace_words(folded, _LATIN_ALIASES["vi"])
+        for phrase, alias in _VI_PHRASES.items():
+            if re.search(r"(?<![a-z])" + re.escape(phrase) + r"(?![a-z])", folded):
+                folded += alias
+        value = value + " " + folded
+    elif lang == "en":
+        value = _replace_words(value, _LATIN_ALIASES["en"])
+    else:
+        for phrase, alias in _SCRIPT_ALIASES.get(lang, {}).items():
+            if phrase in value:
+                value += alias
+
+    # A few cross-language game terms are intentionally recognized regardless
+    # of UI language; this helps mixed-language messages without changing reply locale.
+    common = {
+        "ガチャ": " pull ", "抽卡": " pull ", "뽑기": " pull ",
+        "크랙": " crack ", "クラック": " crack ",
+        "캐릭터": " character ", "角色": " character ",
+    }
+    for phrase, alias in common.items():
+        if phrase in value:
+            value += alias
+    return re.sub(r"\s+", " ", value).strip()
