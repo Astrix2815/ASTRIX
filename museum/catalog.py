@@ -2524,17 +2524,18 @@ def resolve_index_image_url(
         else "Curios" if cat_key in {"relics", "curios"}
         else "Characters"
     )
+  section = normalize_section(info.get("section"))
+  cache_version = "?v=20261212" if section in {"Curios", "Geodes"} else ""
   local_path = find_local_artwork(name, info)
   if isinstance(local_path, str) and os.path.isfile(local_path):
     try:
       relative_path = os.path.relpath(local_path, _project_root()).replace(os.sep, "/")
       if not relative_path.startswith("../") and relative_path != "..":
-        return f"{raw_base}/{quote(relative_path, safe='/')}"
+        return f"{raw_base}/{quote(relative_path, safe='/')}{cache_version}"
     except (OSError, ValueError):
       pass
 
   # Use ASTRIX archive art only when a Curio has no verified item-specific art.
-  section = normalize_section(info.get("section"))
   fallback_path = None
   if section == "Curios":
     fallback_path = os.path.join(
@@ -2554,7 +2555,7 @@ def resolve_index_image_url(
           fallback_path, _project_root()
       ).replace(os.sep, "/")
       if not relative_path.startswith("../") and relative_path != "..":
-        return f"{raw_base}/{quote(relative_path, safe='/')}"
+        return f"{raw_base}/{quote(relative_path, safe='/')}{cache_version}"
     except (OSError, ValueError):
       pass
 

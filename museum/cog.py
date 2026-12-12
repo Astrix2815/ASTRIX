@@ -44,7 +44,7 @@ from museum.resonance import (
 )
 from museum.build_view import BuildCharacterPickerView, BuildGuideView
 from museum.build_guides import get_build_game_for_channel
-from museum.catalog import find_local_character_art
+from museum.catalog import find_local_character_art, find_local_artwork
 
 from museum.views import (
     AchievementsView,
@@ -3695,7 +3695,17 @@ class MuseumGame(commands.Cog):
           luck_mult, min_tier=st["min_tier"], currency="coins"
       )
       info = pool[item_name]
-      image_path = info.get("local_image")
+      # Resolve the original category artwork instead of stale legacy thumbnails
+      # stored in local_image (those can be cropped Build assets).
+      image_path = find_local_artwork(
+          item_name,
+          {
+              **info,
+              "name": item_name,
+              "game": info.get("game", "HSR"),
+              "section": info.get("section", "Characters"),
+          },
+      )
       r = info.get("rarity", "Common")
       emoji = TIER_CONFIG.get(r, TIER_CONFIG["Common"])["emoji"]
 
