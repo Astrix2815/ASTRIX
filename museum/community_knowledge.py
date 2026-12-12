@@ -224,8 +224,32 @@ def answer_game_question(text: str, language: str = "en", game: str | None = Non
         if any(name.casefold() in q for names in GUIDE_ROSTERS.values() for name in names):
             return messages["build_ambiguous"]
 
+    # Character passives are sourced from ASTRIX's reviewed ability database.
+    ability_terms = ("ability", "passive", "skill", "buff", "nội tại", "kỹ năng", "năng lực", "làm gì", "what does")
+    if any(term in q for term in ability_terms):
+        try:
+            from museum.abilities import CHARACTER_ABILITIES, DISPLAY_NAMES
+            for slug, ability in CHARACTER_ABILITIES.items():
+                display = DISPLAY_NAMES.get(slug, slug.replace("_", " ").title())
+                aliases = {slug.replace("_", " "), display.casefold(), slug}
+                if any(re.search(r"(?<![a-z0-9])" + re.escape(alias) + r"(?![a-z0-9])", q) for alias in aliases if alias):
+                    desc = ability.get("desc", "No reviewed description is available.")
+                    if lang == "vi":
+                        return f"Trong ASTRIX, **{display}** có nội tại **{ability.get('name', 'Special Ability')}** ({ability.get('type', 'Passive')}): {desc} Đây là nội tại ASTRIX, không phải kỹ năng trong game gốc."
+                    if lang == "ja":
+                        return f"ASTRIXでの**{display}**の能力は**{ability.get('name', 'Special Ability')}**です：{desc} これはASTRIX独自の効果です。"
+                    if lang == "zh-CN":
+                        return f"在ASTRIX中，**{display}**的能力是**{ability.get('name', 'Special Ability')}**：{desc} 这是ASTRIX专属效果。"
+                    if lang == "ko":
+                        return f"ASTRIX에서 **{display}**의 능력은 **{ability.get('name', 'Special Ability')}**입니다: {desc} ASTRIX 전용 효과입니다."
+                    if lang == "hi":
+                        return f"ASTRIX में **{display}** की क्षमता **{ability.get('name', 'Special Ability')}** है: {desc} यह ASTRIX का विशेष प्रभाव है।"
+                    return f"In ASTRIX, **{display}** has **{ability.get('name', 'Special Ability')}** ({ability.get('type', 'Passive')}): {desc} This is its ASTRIX passive, not the original game's kit."
+        except (ImportError, AttributeError, KeyError, TypeError):
+            pass
+
     # Mechanics: read the live in-repository configuration, never duplicate magic values.
-    geode_terms = ("geode", "crack", "đập đá", "mở đá", "geode stone", "đá rough", "đá astral")
+    geode_terms = ("geode", "crack", "đập đá", "mở đá", "geode stone", "đá rough", "đá astral", "primordial")
     if any(term in q for term in geode_terms):
         stone_key = next((key for key in GEODE_STONES if key in q or GEODE_STONES[key]["name"].casefold() in q), None)
         if any(word in q for word in ("cost", "price", "giá", "bao nhiêu", "chi phí", "chance", "tỷ lệ", "rate", "fragment", "mảnh")) and stone_key:
@@ -247,7 +271,7 @@ def answer_game_question(text: str, language: str = "en", game: str | None = Non
         if any(word in q for word in ("how", "làm sao", "cách", "use", "dùng", "là gì", "what")):
             return None
 
-    pull_terms = ("pull", "summon", "gacha", "supply crate", "quay", "pity", "soft pity", "hard pity", "tỷ lệ")
+    pull_terms = ("pull", "summon", "gacha", "supply crate", "quay", "pity", "soft pity", "hard pity", "tỷ lệ", "drop rate", "probability")
     if any(term in q for term in pull_terms):
         coins, shards = PULL_CONFIG["coins"], PULL_CONFIG["shards"]
         soft = shards.get("soft_pity", {})
