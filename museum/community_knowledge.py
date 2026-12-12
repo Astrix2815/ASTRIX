@@ -177,7 +177,12 @@ def social_reply(text: str, language: str, history: Sequence = ()) -> str | None
         "mood": ("sad", "tired", "lonely", "bored", "buồn", "mệt", "cô đơn", "chán", "không ổn", "khong on", "悲しい", "累了", "难过", "힘들어"),
         "laugh": ("lol", "lmao", "haha", "hehe", "ㅋㅋ", "笑", "hihi", "kkk"),
     }
-    intent = next((key for key, phrases in groups.items() if any(p in q for p in phrases)), None)
+    def contains(phrase: str) -> bool:
+        if phrase.isascii() and phrase.replace(" ", "").isalnum():
+            return bool(re.search(r"(?<![a-z0-9])" + re.escape(phrase) + r"(?![a-z0-9])", q))
+        return phrase in q
+
+    intent = next((key for key, phrases in groups.items() if any(contains(p) for p in phrases)), None)
     if not intent:
         return None
     options = _SOCIAL.get(lang, _SOCIAL["en"]).get(intent, ())
