@@ -1198,7 +1198,7 @@ class PullBannerView(discord.ui.View):
             label=ui_text(self.language, "Game: All"),
             value="game|All",
             emoji="🌐",
-            default=(self.game_filter == "All"),
+            default=False,
         ),
     ]
     for game in games:
@@ -1207,7 +1207,7 @@ class PullBannerView(discord.ui.View):
               label=f"Game: {game}"[:100],
               value=f"game|{game}"[:100],
               emoji="🎮",
-              default=(self.game_filter.upper() == game.upper()),
+              default=False,
           )
       )
     filter_options.append(
@@ -1215,7 +1215,7 @@ class PullBannerView(discord.ui.View):
             label=ui_text(self.language, "Tier: All"),
             value="tier|All",
             emoji="🌈",
-            default=(self.tier_filter == "All"),
+            default=False,
         )
     )
     tier_rates = dict(self._get_tier_rates())
@@ -1228,7 +1228,7 @@ class PullBannerView(discord.ui.View):
               value=f"tier|{tier_name}",
               emoji=TIER_CONFIG[tier_name]["emoji"],
               description=f"Rate: {self._format_rate_pct(tier_rates.get(tier_name, 0.0))}"[:100],
-              default=(self.tier_filter == tier_name),
+              default=False,
           )
       )
     active_filter = " · ".join(
@@ -1238,7 +1238,7 @@ class PullBannerView(discord.ui.View):
         ) if item
     ) or "All games and tiers"
     filter_select = discord.ui.Select(
-        placeholder=ui_text(self.language, "Filter by Game or Tier..."),
+        placeholder=(f"Filters: {active_filter}"[:150] if active_filter != "All games and tiers" else ui_text(self.language, "Filter by Game or Tier...")),
         options=filter_options[:25],
         row=1,
     )
