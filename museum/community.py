@@ -95,11 +95,32 @@ class LocalContextAssistant:
     """Small reviewed intent router; no external inference or network calls."""
 
     MAX_HISTORY = 8
-    COOLDOWN = 10.0
+    # Let quick follow-up messages through while still damping mention spam.
+    COOLDOWN = 2.0
+    CONTEXT_TTL = 15 * 60.0
+    MAX_SESSIONS = 2000
 
     def __init__(self):
         self.history = defaultdict(lambda: deque(maxlen=self.MAX_HISTORY))
         self.last_reply = {}
+        self.last_activity = {}
+
+    def _prune_sessions(self, now: float) -> None:
+        """Expire idle contexts and cap the in-memory session index."""
+        expired = [
+            key for key, last_seen in self.last_activity.items()
+            if now - last_seen > self.CONTEXT_TTL
+        ]
+        if len(self.last_activity) > self.MAX_SESSIONS:
+            remaining = sorted(
+                self.last_activity.items(), key=lambda item: item[1]
+            )
+            excess = len(self.last_activity) - self.MAX_SESSIONS
+            expired.extend(key for key, _ in remaining[:excess])
+        for key in set(expired):
+            self.last_activity.pop(key, None)
+            self.last_reply.pop(key, None)
+            self.history.pop(key, None)
 
     @staticmethod
     def _clean(text: str) -> str:
@@ -435,17 +456,24 @@ class LocalContextAssistant:
 
     def respond(self, message: discord.Message, language: str = "vi") -> str | None:
         now = time.monotonic()
+        self._prune_sessions(now)
         key = (message.guild.id if message.guild else 0, message.channel.id, message.author.id)
+        last_activity = self.last_activity.get(key)
+        if last_activity is not None and now - last_activity > self.CONTEXT_TTL:
+            self.history.pop(key, None)
+            self.last_reply.pop(key, None)
         if now - self.last_reply.get(key, 0) < self.COOLDOWN:
             return None
         clean = self._clean(message.content)
         if not clean:
+            self.last_activity[key] = now
             return self._localized_answer("Chào bạn! Bạn muốn tìm hiểu điều gì về ASTRIX?", language, None)
         history = self.history[key]
         game = self._game_context(message.channel)
         answer = self._conversation_reply(clean, game, history, language)
         history.append((message.author.id, clean))
         self.last_reply[key] = now
+        self.last_activity[key] = now
         return answer
 
 
