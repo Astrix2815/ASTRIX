@@ -93,7 +93,7 @@ class CommunityKnowledgeTests(unittest.TestCase):
 
     def test_unknown_current_game_facts_are_not_fabricated(self):
         answer = answer_game_question("What is the current banner?", "en")
-        self.assertIn("cannot verify", answer)
+        self.assertIn("can't verify", answer)
 
 if __name__ == "__main__":
     unittest.main()
