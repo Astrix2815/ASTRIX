@@ -545,7 +545,11 @@ class CommunityCog(commands.Cog):
         self.chat_engine = CommunityAI()
 
     async def cog_load(self):
+        await self.chat_engine.start()
         self.bot.add_view(GameRoleView())
+
+    async def cog_unload(self):
+        await self.chat_engine.close()
 
     @commands.group(name="community", invoke_without_command=True)
     @commands.guild_only()
