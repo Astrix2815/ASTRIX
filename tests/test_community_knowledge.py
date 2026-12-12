@@ -65,6 +65,8 @@ class CommunityKnowledgeTests(unittest.TestCase):
     def test_social_smalltalk_does_not_hijack_a_game_question(self):
         mixed = normalize_message("How are you? Also, explain the Astral Geode.", "en")
         self.assertIsNone(social_reply(mixed, "en", ()))
+        self.assertIsNone(social_reply("thanks, what about pity?", "en", ()))
+        self.assertIsNone(social_reply("thanks, can you explain this?", "en", ()))
         self.assertIsNone(social_reply("the steam feature is useful", "en", ()))
 
     def test_social_greeting_survives_vietnamese_accent_folding(self):
