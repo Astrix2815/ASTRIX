@@ -48,6 +48,25 @@ class CommunityKnowledgeTests(unittest.TestCase):
         self.assertIsNotNone(second)
         self.assertNotEqual(first, second)
 
+    def test_smalltalk_is_recognized_in_supported_languages(self):
+        examples = {
+            "en": "How are you?",
+            "vi": "Bạn khỏe không?",
+            "ja": "元気ですか？",
+            "zh-CN": "你好吗？",
+            "ko": "잘 지내?",
+            "hi": "आप कैसे हैं?",
+        }
+        for language, phrase in examples.items():
+            with self.subTest(language=language):
+                normalized = normalize_message(phrase, language)
+                self.assertIsNotNone(social_reply(normalized, language, ()))
+
+    def test_social_smalltalk_does_not_hijack_a_game_question(self):
+        mixed = normalize_message("How are you? Also, explain the Astral Geode.", "en")
+        self.assertIsNone(social_reply(mixed, "en", ()))
+        self.assertIsNone(social_reply("the steam feature is useful", "en", ()))
+
     def test_social_greeting_survives_vietnamese_accent_folding(self):
         query = normalize_message("chào", "vi")
         self.assertIsNotNone(social_reply(query, "vi", ()))
