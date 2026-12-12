@@ -177,7 +177,7 @@ def _geode_artwork_url(stone_key: str) -> str | None:
     return None
   return (
       f"https://raw.githubusercontent.com/{GITHUB_OWNER_REPO}/"
-      f"{GITHUB_BRANCH}/images/geodes/{filename}"
+      f"{GITHUB_BRANCH}/images/geodes/{filename}?v=20261212-artwork2"
   )
 
 try:
@@ -2800,7 +2800,8 @@ class GeodeView(discord.ui.View):
         f"Direct unlock chance: **{selected['full_item_chance']:.0%}**\nBonus fragments: **+{selected['bonus_fragments']}**"), inline=False)
     artwork_url = _geode_artwork_url(self.selected_stone)
     if artwork_url:
-      embed.set_thumbnail(url=artwork_url)
+      # Show the complete stone artwork; thumbnails crop it into a small side panel.
+      embed.set_image(url=artwork_url)
     embed.set_footer(text='ASTRIX • Geode Stones • Purchases and cracks are saved to your profile')
     return localize_embed(embed, self.player.get('language'))
 
