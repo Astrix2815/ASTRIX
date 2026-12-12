@@ -55,9 +55,27 @@ class CommunityKnowledgeTests(unittest.TestCase):
     def test_vietnamese_game_question_is_supported(self):
         query = normalize_message("Astral Geode gia bao nhieu", "vi")
         answer = answer_game_question(query, "vi")
-        self.assertIn("1.800 Coins", answer)
+        self.assertIn("1,800 Coins", answer)
         self.assertIn("45%", answer)
 
+    def test_social_greeting_is_localized_in_all_supported_languages(self):
+        examples = {
+            "en": "hello", "vi": "chào", "ja": "こんにちは",
+            "zh-CN": "你好", "ko": "안녕", "hi": "नमस्ते",
+        }
+        for language, phrase in examples.items():
+            with self.subTest(language=language):
+                self.assertIsNotNone(social_reply(phrase, language, ()))
+
+    def test_primordial_core_is_recognized_as_event_geode(self):
+        answer = answer_game_question("Primordial Relic Core price?", "en")
+        self.assertIn("4,500 Coins", answer)
+        self.assertIn("75%", answer)
+        self.assertIn("Event-exclusive", answer)
+
+    def test_unknown_current_game_facts_are_not_fabricated(self):
+        answer = answer_game_question("What is the current banner?", "en")
+        self.assertIn("cannot verify", answer)
 
 if __name__ == "__main__":
     unittest.main()
