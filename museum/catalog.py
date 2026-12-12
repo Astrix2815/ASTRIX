@@ -2495,7 +2495,7 @@ def resolve_character_art_url(
     relative_path = os.path.relpath(local_path, _project_root()).replace(os.sep, "/")
     if relative_path.startswith("../") or relative_path == "..":
       return None
-    return f"{raw_base}/{quote(relative_path, safe='/')}{cache_version}"
+    return f"{raw_base}/{quote(relative_path, safe='/')}"
   except Exception:
     return None
 
