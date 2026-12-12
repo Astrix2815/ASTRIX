@@ -7,6 +7,7 @@ and short-context reference resolution. It does not pretend to be an LLM.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 from difflib import SequenceMatcher
 import re
 from typing import Iterable
@@ -23,6 +24,7 @@ class Understanding:
     item: str | None = None
     is_follow_up: bool = False
     corrected_terms: tuple[str, ...] = ()
+    ambiguous_entity: bool = False
 
 
 _GAME_ALIASES = {
@@ -122,6 +124,7 @@ def _resolve_game(text: str) -> str | None:
     return None
 
 
+@lru_cache(maxsize=1)
 def _known_characters() -> list[tuple[str, str | None]]:
     found: dict[tuple[str, str | None], None] = {}
     try:
@@ -291,4 +294,5 @@ def understand_message(
         item=item,
         is_follow_up=follow_up,
         corrected_terms=tuple(corrected),
+        ambiguous_entity=ambiguous,
     )
