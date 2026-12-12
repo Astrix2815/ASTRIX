@@ -216,6 +216,94 @@ class LocalContextAssistant:
         else: key = "clarify"
         return {"en":{"hello":"Hi! What would you like to know about ASTRIX?","help":"I can help with Index, Unlock, Profile, Pull, Crack, Geode, Dig, Team and Build Archive. Which feature are you asking about?","crack":"Crack uses Geode Stones to obtain Curios and rewards. Use `a geode` to inspect or choose a stone, then `a crack` to open the interaction panel. The result appears in the panel.","pull":"Supply Crates use Coins or Astral Shards. Try `a pull 10 coins` or `a pull 10 shards`. The Help Center explains the controls.","unlock":"Use `a unlock` to browse your personal collection, restored entries and fragment progress.","index":"Use `a index` to search Characters, Armaments, Curios and Geodes in the Multiverse Codex.","phone":"Phone Mode keeps embeds and interactive controls while simplifying the layout for mobile. Use `a phone` to view its settings.","build":"I’m following the current game context. Use that game's Build Archive command to look up a character. Tell me the character name for a specific build.","daily":"Use `a daily` to claim daily rewards and `a quest` to view missions and rewards.","balance":"Use `a balance` or `a inventory` to check your current resources.","clarify":"I don't have a verified answer for that yet. Could you name the command, item, character or feature? I'll avoid guessing."},"vi":{"hello":"Chào bạn! Bạn muốn tìm hiểu điều gì về ASTRIX?","help":"Mình có thể hướng dẫn Index, Unlock, Profile, Pull, Crack, Geode, Dig, Team và Build Archive. Bạn muốn hỏi phần nào?","crack":"Crack dùng Geode Stones để nhận Curios và phần thưởng. Dùng `a geode` để xem hoặc chọn đá, sau đó `a crack` để mở giao diện. Kết quả sẽ hiển thị trong giao diện.","pull":"Supply Crates sử dụng Coins hoặc Astral Shards. Bạn có thể dùng `a pull 10 coins` hoặc `a pull 10 shards`. Help Center có hướng dẫn thao tác.","unlock":"Dùng `a unlock` để xem bộ sưu tập cá nhân, các mục đã phục hồi và tiến độ mảnh.","index":"Dùng `a index` để tra cứu Characters, Armaments, Curios và Geodes trong Multiverse Codex.","phone":"Phone Mode giữ embed và nút tương tác, đồng thời tối ưu bố cục cho điện thoại. Dùng `a phone` để xem cài đặt.","build":"Mình đang theo ngữ cảnh game hiện tại. Hãy dùng lệnh Build Archive tương ứng để tra cứu nhân vật. Bạn muốn build nhân vật nào?","daily":"Dùng `a daily` để nhận thưởng hằng ngày và `a quest` để xem nhiệm vụ cùng phần thưởng.","balance":"Dùng `a balance` hoặc `a inventory` để kiểm tra tài nguyên hiện có.","clarify":"Mình chưa có câu trả lời đã xác minh cho chủ đề này. Bạn cho mình biết tên lệnh, vật phẩm, nhân vật hoặc tính năng nhé; mình sẽ tránh đoán sai."},"ja":{"hello":"こんにちは！ASTRIXについて何を知りたいですか？","help":"Index、Unlock、Profile、Pull、Crack、Geode、Dig、Team、Build Archiveについて案内できます。どの機能について知りたいですか？","crack":"CrackではGeode Stonesを開いてCuriosや報酬を獲得できます。`a geode`で石を確認・選択し、`a crack`で操作画面を開いてください。結果は画面に表示されます。","pull":"Supply CratesではCoinsまたはAstral Shardsを使用します。`a pull 10 coins`または`a pull 10 shards`を使用してください。操作方法はHelp Centerで確認できます。","unlock":"`a unlock`で個人コレクション、復元済みアイテム、フラグメントの進行状況を確認できます。","index":"`a index`でMultiverse CodexのCharacters、Armaments、Curios、Geodesを検索できます。","phone":"Phone ModeはEmbedと操作ボタンを維持しながら、スマートフォン向けにレイアウトを簡潔にします。`a phone`で設定を確認できます。","build":"現在のゲームの文脈で案内しています。該当ゲームのBuild Archiveコマンドでキャラクターを検索できます。キャラクター名を教えてください。","daily":"`a daily`でデイリー報酬を受け取り、`a quest`でミッションと報酬を確認できます。","balance":"`a balance`または`a inventory`で所持リソースを確認できます。","clarify":"この話題について確認済みの回答がまだありません。コマンド、アイテム、キャラクター、機能を具体的に教えてください。推測で回答することは避けます。"},"zh-CN":{"hello":"你好！你想了解 ASTRIX 的什么内容？","help":"我可以介绍 Index、Unlock、Profile、Pull、Crack、Geode、Dig、Team 和 Build Archive。你想了解哪项功能？","crack":"Crack 使用 Geode Stones 获取 Curios 和奖励。运行 `a geode` 查看或选择石头，再运行 `a crack` 打开交互界面，结果会显示在界面中。","pull":"Supply Crates 可使用 Coins 或 Astral Shards。可以运行 `a pull 10 coins` 或 `a pull 10 shards`。Help Center 提供操作说明。","unlock":"运行 `a unlock` 查看个人收藏、已修复条目和碎片进度。","index":"运行 `a index`，即可在 Multiverse Codex 中查找 Characters、Armaments、Curios 和 Geodes。","phone":"Phone Mode 保留 Embed 和交互按钮，同时简化手机布局。运行 `a phone` 查看设置。","build":"我会根据当前游戏语境回答。请使用对应游戏的 Build Archive 命令查询角色，也可以告诉我角色名称。","daily":"运行 `a daily` 领取每日奖励，运行 `a quest` 查看任务和奖励。","balance":"运行 `a balance` 或 `a inventory` 查看当前资源。","clarify":"我目前没有关于该主题的已验证答案。请提供具体的命令、物品、角色或功能名称，我会避免猜测。"},"hi":{"hello":"नमस्ते! आप ASTRIX के बारे में क्या जानना चाहते हैं?","help":"मैं Index, Unlock, Profile, Pull, Crack, Geode, Dig, Team और Build Archive के बारे में मदद कर सकता हूँ। आप किस सुविधा के बारे में जानना चाहते हैं?","crack":"Crack में Geode Stones खोलकर Curios और पुरस्कार मिलते हैं। पत्थर देखने या चुनने के लिए `a geode` और इंटरफ़ेस खोलने के लिए `a crack` चलाएँ। परिणाम इंटरफ़ेस में दिखेंगे।","pull":"Supply Crates में Coins या Astral Shards इस्तेमाल होते हैं। `a pull 10 coins` या `a pull 10 shards` चलाएँ। निर्देश Help Center में मिलेंगे।","unlock":"व्यक्तिगत संग्रह, बहाल वस्तुएँ और fragment प्रगति देखने के लिए `a unlock` चलाएँ।","index":"Multiverse Codex में Characters, Armaments, Curios और Geodes खोजने के लिए `a index` चलाएँ।","phone":"Phone Mode मोबाइल पर आसान उपयोग के लिए Embed और इंटरैक्टिव बटन बनाए रखता है तथा लेआउट सरल करता है। सेटिंग के लिए `a phone` चलाएँ।","build":"मैं वर्तमान गेम के संदर्भ में जवाब दे रहा हूँ। पात्र खोजने के लिए उस गेम का Build Archive कमांड चलाएँ। पात्र का नाम बताइए।","daily":"दैनिक पुरस्कार के लिए `a daily` और मिशन व पुरस्कार देखने के लिए `a quest` चलाएँ।","balance":"अपने संसाधन देखने के लिए `a balance` या `a inventory` चलाएँ।","clarify":"इस विषय पर मेरे पास अभी सत्यापित उत्तर नहीं है। कृपया कमांड, वस्तु, पात्र या सुविधा का नाम स्पष्ट करें; मैं अनुमान लगाने से बचूँगा।"},"ko":{"hello":"안녕하세요! ASTRIX에 대해 무엇이 궁금하신가요?","help":"Index, Unlock, Profile, Pull, Crack, Geode, Dig, Team 및 Build Archive를 안내할 수 있어요. 어떤 기능을 알고 싶으신가요?","crack":"Crack은 Geode Stones를 열어 Curios와 보상을 얻는 기능입니다. `a geode`에서 돌을 확인하거나 선택한 뒤 `a crack`으로 조작 화면을 여세요. 결과는 화면에 표시됩니다.","pull":"Supply Crates는 Coins 또는 Astral Shards를 사용합니다. `a pull 10 coins` 또는 `a pull 10 shards`를 입력하세요. 조작 방법은 Help Center에서 확인할 수 있습니다.","unlock":"`a unlock`으로 개인 컬렉션, 복원된 항목 및 조각 진행 상황을 확인하세요.","index":"`a index`로 Multiverse Codex의 Characters, Armaments, Curios 및 Geodes를 검색하세요.","phone":"Phone Mode는 Embed와 상호작용 버튼을 유지하면서 모바일 레이아웃을 간결하게 만듭니다. `a phone`에서 설정을 확인하세요.","build":"현재 게임 문맥에 맞춰 안내하고 있습니다. 해당 게임의 Build Archive 명령으로 캐릭터를 검색하세요. 캐릭터 이름을 알려주세요.","daily":"`a daily`로 일일 보상을 받고 `a quest`로 임무와 보상을 확인하세요.","balance":"`a balance` 또는 `a inventory`로 보유 자원을 확인하세요.","clarify":"이 주제에 대해 아직 검증된 답변이 없습니다. 명령어, 아이템, 캐릭터 또는 기능을 구체적으로 알려주세요. 추측으로 답하지 않겠습니다."}}[language][key]
 
+    @staticmethod
+    def _conversation_reply(text: str, game: str | None, history: deque, language: str) -> str:
+        """Varied mention-only game companion chat; avoid inventing canon facts."""
+        q = text.lower()
+        vi = (language or "vi").lower().startswith("vi")
+        en = (language or "").lower().startswith("en")
+
+        def say(v: str, e: str) -> str:
+            return v if vi or not en else e
+
+        if any(x in q for x in ("khoe", "flex", "show off", "showcase", "ngắm bộ sưu tập")):
+            return say(
+                "Triển luôn! 😎 Dùng a profile để khoe danh hiệu và showcase, hoặc a unlock để xem bộ sưu tập đã phục hồi. Có nhân vật Mythic hay món hiếm nào đáng tự hào nhất?",
+                "Go for it! 😎 Use a profile to show your title and showcase, or a unlock to browse your restored collection. Which rare pull are you proudest of?"
+            )
+        if any(x in q for x in ("hôm nay", "today", "đang làm gì", "how are you", "khỏe không", "chán", "bored")):
+            vi_lines = [
+                "Mình đang trực ở Multiverse Museum đây. Hôm nay bạn định đi expedition, mở Geode hay chỉ ghé ngắm nhân vật một chút?",
+                "Một ngày mới, một cơ hội mới để gặp vận may 😄 Hôm nay bạn muốn trò chuyện game nào?",
+                "Nếu hôm nay không muốn cày cuốc thì ta tám chuyện nhân vật cũng được. Gần đây bạn đang mê ai nhất?"
+            ]
+            en_lines = [
+                "Just keeping watch over the Multiverse Museum. Expedition, Geode cracking, or a little character browsing today?",
+                "Fresh day, fresh luck 😄 Which game are you in the mood to talk about?",
+                "We can skip the grind and just chat characters. Who's your current favourite?"
+            ]
+            idx = len(history) % len(vi_lines)
+            return vi_lines[idx] if vi or not en else en_lines[idx]
+
+        roster = {
+            "hsr": ["acheron", "aventurine", "blade", "boothill", "castorice", "cipher", "cyrene", "firefly", "himeko", "hyacine", "jing yuan", "jingliu", "kafka", "phainon", "robin", "saber", "silver wolf", "sparkle", "sunday", "the herta", "tribbie"],
+            "genshin": ["alhaitham", "arlecchino", "furina", "hu tao", "kazuha", "mavuika", "nahida", "navia", "neuvillette", "raiden shogun", "wanderer", "yelan", "zhongli"],
+            "wuwa": ["camellya", "changli", "cartethyia", "jinhsi", "jiyan", "phoebe", "shorekeeper", "the shorekeeper", "zani", "zhezhi"],
+            "zzz": ["anby", "astra yao", "burnice", "ellen joe", "hoshimi miyabi", "jane doe", "qingyi", "trigger", "yanagi", "ye shunguang", "zhu yuan"],
+            "endfield": ["endministrator", "perlica", "chen qianyu", "laevatain", "wulfgard", "gilberta", "ember"],
+        }
+        detected = next(((g, n) for g, names in roster.items() for n in sorted(names, key=len, reverse=True) if n in q), None)
+        if detected:
+            name = detected[1].title()
+            if any(x in q for x in ("thích", "thế nào", "nghĩ sao", "đánh giá", "yêu thích", "favorite", "favourite", "think", "opinion", "like")):
+                return say(
+                    f"{name} à? 👀 Bạn thích nhân vật này vì thiết kế, cốt truyện hay cảm giác khi chơi? Mình muốn nghe góc nhìn của bạn trước, không tự bịa lore nhé.",
+                    f"{name}, huh? 👀 Is it the design, story, or gameplay feel that makes them stand out? I'd love your take first; I won't make up lore."
+                )
+            return say(
+                f"Ồ, {name}! Nếu đưa nhân vật này vào showcase ASTRIX thì bạn sẽ chọn artwork hay khoảnh khắc nào? Bạn thích họ nhất ở điểm gì?",
+                f"Oh, {name}! If you featured them in your ASTRIX showcase, which artwork or moment would you pick? What's your favourite thing about them?"
+            )
+
+        if any(x in q for x in ("nhân vật", "character", "waifu", "husbando", "đội hình", "team")):
+            return say(
+                "Ta bàn sâu hơn được đấy. Bạn muốn nói về thiết kế, tính cách/cốt truyện, gameplay hay đội hình? Nêu tên game hoặc nhân vật là mình bắt nhịp.",
+                "We can get into that. Are you thinking about design, personality/story, gameplay, or team synergy? Name the game or character and I'll follow along."
+            )
+        if any(x in q for x in ("pull", "summon", "roll", "quay")):
+            return say(
+                "Chúc mừng nếu vừa ra món ngon! ✨ Dùng a profile để khoe thành tích, a inventory để xem tài nguyên. Bạn vừa pull được ai vậy?",
+                "Hope you got something good! ✨ Use a profile to show off or a inventory to check resources. Who did you just pull?"
+            )
+        if any(x in q for x in ("crack", "geode", "đập đá", "mở đá")):
+            return say(
+                "Đến giờ thử vận may rồi à? Dùng a geode để xem các loại đá, a crack để mở. Nếu ra món hiếm nhớ khoe mình nhé!",
+                "Time to test your luck? Use a geode to inspect the stones and a crack to open one. Show me if you get something rare!"
+            )
+        if any(x in q for x in ("hi", "hello", "xin chào", "chào", "hey")):
+            vi_lines = ["Chào bạn! ✦ Hôm nay muốn tám chuyện game, khoe bộ sưu tập hay cần mình hỗ trợ gì?", "Hey, nhà thám hiểm! Hôm nay có chuyện gì thú vị trong các thế giới game không?", "Xin chào! Ta nói chuyện nhân vật hay khám phá ASTRIX trước?"]
+            en_lines = ["Hey there! ✦ Want to chat games, show off your collection, or need a hand with ASTRIX?", "Welcome back, Trailblazer! Anything exciting happening in your game worlds?", "Hello! Character talk or a little ASTRIX exploring today?"]
+            idx = len(history) % 3
+            return vi_lines[idx] if vi or not en else en_lines[idx]
+        if any(x in q for x in ("what can you do", "help", "commands", "lệnh", "giúp")):
+            return say(
+                "Mình có thể tám chuyện game/nhân vật khi bạn tag, đồng thời hướng dẫn Index, Unlock, Profile, Pull, Crack, Geode, Dig, Team và Build Archive. Bạn muốn bắt đầu từ đâu?",
+                "Tag me for game and character chat, or ask about Index, Unlock, Profile, Pull, Crack, Geode, Dig, Team and Build Archive. Where should we start?"
+            )
+        if any(x in q for x in ("daily", "quest", "nhiệm vụ", "điểm danh")):
+            return say("a daily để nhận thưởng, a quest để xem nhiệm vụ. Hôm nay bạn định hoàn thành mục nào trước?", "Use a daily for rewards and a quest for missions. Which one are you tackling first?")
+        if any(x in q for x in ("index", "catalog", "codex", "danh mục")):
+            return say("a index mở Multiverse Codex — nơi tra cứu nhân vật, Armaments, Curios và Geodes. Bạn đang tìm mục nào?", "a index opens the Multiverse Codex for Characters, Armaments, Curios and Geodes. What are you looking for?")
+        if game:
+            return say(
+                f"Mình thấy bạn đang ở khu vực {game.upper()} ✦ Muốn bàn về nhân vật, cốt truyện, gameplay hay build? Cứ tag mình và nêu tên nhé.",
+                f"I see we're in the {game.upper()} corner ✦ Want to talk characters, story, gameplay, or builds? Tag me with a name and let's go."
+            )
+        return say(
+            "Mình nghe đây! Có thể tám chuyện game, nhân vật, khoe thành quả hoặc giúp bạn dùng ASTRIX. Bạn đang nghĩ đến điều gì?",
+            "I'm listening! We can chat games and characters, celebrate your pulls, or explore ASTRIX. What's on your mind?"
+        )
+
     def respond(self, message: discord.Message, language: str = "vi") -> str | None:
         now = time.monotonic()
         key = (message.guild.id if message.guild else 0, message.channel.id, message.author.id)
@@ -226,7 +314,7 @@ class LocalContextAssistant:
             return self._localized_answer("Chào bạn! Bạn muốn tìm hiểu điều gì về ASTRIX?", language, None)
         history = self.history[key]
         game = self._game_context(message.channel)
-        answer = self._localized_answer(self._answer(clean, game, history), language, game)
+        answer = self._conversation_reply(clean, game, history, language)
         history.append((message.author.id, clean))
         self.last_reply[key] = now
         return answer
