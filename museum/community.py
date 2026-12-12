@@ -47,6 +47,7 @@ class GameRoleSelect(discord.ui.Select):
     async def callback(self, interaction: discord.Interaction):
         if interaction.guild is None:
             return await interaction.response.send_message("Use this menu inside the server.", ephemeral=True)
+        await interaction.response.defer(ephemeral=True, thinking=True)
         selected = set(self.values)
         changed = []
         for key, (label, _) in GAME_ROLES.items():
@@ -61,12 +62,12 @@ class GameRoleSelect(discord.ui.Select):
                     await interaction.user.remove_roles(role, reason="ASTRIX game role preference updated")
                     changed.append(f"- {label}")
             except discord.Forbidden:
-                return await interaction.response.send_message(
+                return await interaction.followup.send(
                     "I cannot manage these roles. Move the ASTRIX bot role above the game roles and grant Manage Roles.",
                     ephemeral=True,
                 )
         summary = "\n".join(changed) if changed else "Your game roles are already up to date."
-        await interaction.response.send_message(summary, ephemeral=True)
+        await interaction.followup.send(summary, ephemeral=True)
 
 
 class GameRoleView(discord.ui.View):
