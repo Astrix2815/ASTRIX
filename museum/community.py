@@ -637,17 +637,24 @@ class CommunityCog(commands.Cog):
         if not answer:
             return
 
+        grounded_context = self.assistant.model_grounding(message, language)
         try:
             generated = await self.chat_engine.reply(
                 user_text=clean,
                 language=language,
                 game=self.assistant._game_context(message.channel),
                 history=self.assistant.dialogue_for(message),
-                grounded_context=self.assistant.model_grounding(message, language),
+                grounded_context=grounded_context,
                 fallback_answer=answer,
             )
             if generated:
                 answer = generated
+            else:
+                # Offline mode must still use verified game knowledge, not only
+                # the generic conversation template. This also covers provider
+                # quota/network failures without changing gameplay or saves.
+                from museum.community_ai import choose_offline_answer
+                answer = choose_offline_answer(answer, grounded_context) or answer
         except Exception as exc:
             print(f"[ASTRIX] Generative chat fallback: {type(exc).__name__}: {exc}")
 
