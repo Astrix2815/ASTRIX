@@ -48,6 +48,10 @@ class CommunityKnowledgeTests(unittest.TestCase):
         self.assertIsNotNone(second)
         self.assertNotEqual(first, second)
 
+    def test_social_greeting_survives_vietnamese_accent_folding(self):
+        query = normalize_message("chào", "vi")
+        self.assertIsNotNone(social_reply(query, "vi", ()))
+
     def test_social_classifier_does_not_hijack_game_questions(self):
         answer = social_reply("thanks, how do I crack a Geode?", "en", ())
         self.assertIsNone(answer)
