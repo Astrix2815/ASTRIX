@@ -61,6 +61,19 @@ class CurioGeodeArtworkTests(unittest.TestCase):
       self.assertTrue(url.split("?", 1)[0].endswith("/" + relative))
       self.assertTrue(url.endswith("?v=20261212-artwork2"))
 
+
+  def test_crack_curio_art_uses_archive_fallback_when_item_art_is_missing(self):
+    with tempfile.TemporaryDirectory() as root:
+      relative = "images/curios/curio_archive.webp"
+      archive = self._touch(root, relative)
+      with patch.object(catalog, "build_image_index", return_value={}):
+        with patch.object(catalog, "_project_root", return_value=root):
+          path = catalog.find_local_artwork(
+              "Pioneer Diver of Dead Waters",
+              {"game": "HSR", "section": "Curios"},
+          )
+      self.assertEqual(path, archive)
+
   def test_unknown_geode_does_not_receive_unrelated_art(self):
     with tempfile.TemporaryDirectory() as root:
       with patch.object(catalog, "find_local_artwork", return_value=None):
