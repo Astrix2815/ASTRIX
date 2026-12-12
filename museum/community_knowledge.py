@@ -169,9 +169,9 @@ def social_reply(text: str, language: str, history: Sequence = ()) -> str | None
     if any(word in q for word in topic_words):
         return None
     groups = {
-        "greet": ("hello", "hi", "hey", "yo", "xin chào", "chào", "ê", "alo", "こんにちは", "你好", "안녕", "नमस्ते"),
+        "greet": ("hello", "hi", "hey", "yo", "xin chào", "chào", "xin chao", "chao", "ê", "alo", "こんにちは", "你好", "안녕", "नमस्ते"),
         "thanks": ("thanks", "thank you", "thx", "ty", "cảm ơn", "cam on", "tks", "ありがとう", "谢谢", "고마워", "धन्यवाद"),
-        "bye": ("bye", "goodbye", "see you", "later", "tạm biệt", "hen gap lai", "hẹn gặp lại", "またね", "再见", "잘 가"),
+        "bye": ("bye", "goodbye", "see you", "later", "tạm biệt", "tam biet", "hen gap lai", "hẹn gặp lại", "またね", "再见", "잘 가"),
         "compliment": ("good bot", "nice bot", "love you", "you're great", "you are great", "hay quá", "tốt lắm", "giỏi quá", "đỉnh", "yêu bạn", "hay qua", "tot lam", "gioi qua", "dinh", "yeu ban", "かわいい", "厉害", "최고"),
         "sorry": ("sorry", "my bad", "xin lỗi", "xin loi", "ごめん", "对不起", "미안"),
         "mood": ("sad", "tired", "lonely", "bored", "buồn", "mệt", "cô đơn", "chán", "không ổn", "buon", "met", "co don", "chan", "khong on", "悲しい", "累了", "难过", "힘들어"),
