@@ -381,7 +381,7 @@ class LocalContextAssistant:
             return messages["character"].format(name=detected[1].title())
         if any(token in q for token in ("nhân vật", "character", "waifu", "husbando")):
             return messages["character_topic"]
-        if any(token in q for token in ("hi", "hello", "xin chào", "chào", "hey")):
+        if any(re.search(r"(?<![a-z0-9])" + re.escape(token) + r"(?![a-z0-9])", q) for token in ("hi", "hello", "hey")) or any(token in q for token in ("xin chào", "chào")):
             return messages["hello"]
         if any(token in q for token in ("hôm nay", "today", "đang làm gì", "how are you", "khỏe không", "chán", "bored")):
             return messages["daily"]
