@@ -198,17 +198,35 @@ class LocalContextAssistant:
             "Bạn nói rõ hơn một chút nhé — mình sẽ tránh đoán sai."
         )
 
-    def respond(self, message: discord.Message) -> str | None:
+    @staticmethod
+    def _localized_answer(text: str, language: str, game: str | None = None) -> str:
+        from museum.i18n import normalize_language
+        language = normalize_language(language)
+        q = text.lower()
+        if any(x in q for x in ("chào bạn", "mình đây", "hello", "hi!")): key = "hello"
+        elif "what can you do" in q or "mình có thể hướng dẫn" in q: key = "help"
+        elif any(x in q for x in ("crack", "geode", "đập đá")): key = "crack"
+        elif any(x in q for x in ("pull", "supply crates", "summon")): key = "pull"
+        elif any(x in q for x in ("unlock", "collection", "sưu tập")): key = "unlock"
+        elif any(x in q for x in ("index", "codex", "catalog")): key = "index"
+        elif any(x in q for x in ("phone mode", "mobile")): key = "phone"
+        elif any(x in q for x in ("build archive", "đội hình", "build", "artifact")): key = "build"
+        elif any(x in q for x in ("daily", "quest", "nhiệm vụ")): key = "daily"
+        elif any(x in q for x in ("balance", "inventory", "coin", "shard")): key = "balance"
+        else: key = "clarify"
+        return {"en":{"hello":"Hi! What would you like to know about ASTRIX?","help":"I can help with Index, Unlock, Profile, Pull, Crack, Geode, Dig, Team and Build Archive. Which feature are you asking about?","crack":"Crack uses Geode Stones to obtain Curios and rewards. Use `a geode` to inspect or choose a stone, then `a crack` to open the interaction panel. The result appears in the panel.","pull":"Supply Crates use Coins or Astral Shards. Try `a pull 10 coins` or `a pull 10 shards`. The Help Center explains the controls.","unlock":"Use `a unlock` to browse your personal collection, restored entries and fragment progress.","index":"Use `a index` to search Characters, Armaments, Curios and Geodes in the Multiverse Codex.","phone":"Phone Mode keeps embeds and interactive controls while simplifying the layout for mobile. Use `a phone` to view its settings.","build":"I’m following the current game context. Use that game's Build Archive command to look up a character. Tell me the character name for a specific build.","daily":"Use `a daily` to claim daily rewards and `a quest` to view missions and rewards.","balance":"Use `a balance` or `a inventory` to check your current resources.","clarify":"I don't have a verified answer for that yet. Could you name the command, item, character or feature? I'll avoid guessing."},"vi":{"hello":"Chào bạn! Bạn muốn tìm hiểu điều gì về ASTRIX?","help":"Mình có thể hướng dẫn Index, Unlock, Profile, Pull, Crack, Geode, Dig, Team và Build Archive. Bạn muốn hỏi phần nào?","crack":"Crack dùng Geode Stones để nhận Curios và phần thưởng. Dùng `a geode` để xem hoặc chọn đá, sau đó `a crack` để mở giao diện. Kết quả sẽ hiển thị trong giao diện.","pull":"Supply Crates sử dụng Coins hoặc Astral Shards. Bạn có thể dùng `a pull 10 coins` hoặc `a pull 10 shards`. Help Center có hướng dẫn thao tác.","unlock":"Dùng `a unlock` để xem bộ sưu tập cá nhân, các mục đã phục hồi và tiến độ mảnh.","index":"Dùng `a index` để tra cứu Characters, Armaments, Curios và Geodes trong Multiverse Codex.","phone":"Phone Mode giữ embed và nút tương tác, đồng thời tối ưu bố cục cho điện thoại. Dùng `a phone` để xem cài đặt.","build":"Mình đang theo ngữ cảnh game hiện tại. Hãy dùng lệnh Build Archive tương ứng để tra cứu nhân vật. Bạn muốn build nhân vật nào?","daily":"Dùng `a daily` để nhận thưởng hằng ngày và `a quest` để xem nhiệm vụ cùng phần thưởng.","balance":"Dùng `a balance` hoặc `a inventory` để kiểm tra tài nguyên hiện có.","clarify":"Mình chưa có câu trả lời đã xác minh cho chủ đề này. Bạn cho mình biết tên lệnh, vật phẩm, nhân vật hoặc tính năng nhé; mình sẽ tránh đoán sai."},"ja":{"hello":"こんにちは！ASTRIXについて何を知りたいですか？","help":"Index、Unlock、Profile、Pull、Crack、Geode、Dig、Team、Build Archiveについて案内できます。どの機能について知りたいですか？","crack":"CrackではGeode Stonesを開いてCuriosや報酬を獲得できます。`a geode`で石を確認・選択し、`a crack`で操作画面を開いてください。結果は画面に表示されます。","pull":"Supply CratesではCoinsまたはAstral Shardsを使用します。`a pull 10 coins`または`a pull 10 shards`を使用してください。操作方法はHelp Centerで確認できます。","unlock":"`a unlock`で個人コレクション、復元済みアイテム、フラグメントの進行状況を確認できます。","index":"`a index`でMultiverse CodexのCharacters、Armaments、Curios、Geodesを検索できます。","phone":"Phone ModeはEmbedと操作ボタンを維持しながら、スマートフォン向けにレイアウトを簡潔にします。`a phone`で設定を確認できます。","build":"現在のゲームの文脈で案内しています。該当ゲームのBuild Archiveコマンドでキャラクターを検索できます。キャラクター名を教えてください。","daily":"`a daily`でデイリー報酬を受け取り、`a quest`でミッションと報酬を確認できます。","balance":"`a balance`または`a inventory`で所持リソースを確認できます。","clarify":"この話題について確認済みの回答がまだありません。コマンド、アイテム、キャラクター、機能を具体的に教えてください。推測で回答することは避けます。"},"zh-CN":{"hello":"你好！你想了解 ASTRIX 的什么内容？","help":"我可以介绍 Index、Unlock、Profile、Pull、Crack、Geode、Dig、Team 和 Build Archive。你想了解哪项功能？","crack":"Crack 使用 Geode Stones 获取 Curios 和奖励。运行 `a geode` 查看或选择石头，再运行 `a crack` 打开交互界面，结果会显示在界面中。","pull":"Supply Crates 可使用 Coins 或 Astral Shards。可以运行 `a pull 10 coins` 或 `a pull 10 shards`。Help Center 提供操作说明。","unlock":"运行 `a unlock` 查看个人收藏、已修复条目和碎片进度。","index":"运行 `a index`，即可在 Multiverse Codex 中查找 Characters、Armaments、Curios 和 Geodes。","phone":"Phone Mode 保留 Embed 和交互按钮，同时简化手机布局。运行 `a phone` 查看设置。","build":"我会根据当前游戏语境回答。请使用对应游戏的 Build Archive 命令查询角色，也可以告诉我角色名称。","daily":"运行 `a daily` 领取每日奖励，运行 `a quest` 查看任务和奖励。","balance":"运行 `a balance` 或 `a inventory` 查看当前资源。","clarify":"我目前没有关于该主题的已验证答案。请提供具体的命令、物品、角色或功能名称，我会避免猜测。"},"hi":{"hello":"नमस्ते! आप ASTRIX के बारे में क्या जानना चाहते हैं?","help":"मैं Index, Unlock, Profile, Pull, Crack, Geode, Dig, Team और Build Archive के बारे में मदद कर सकता हूँ। आप किस सुविधा के बारे में जानना चाहते हैं?","crack":"Crack में Geode Stones खोलकर Curios और पुरस्कार मिलते हैं। पत्थर देखने या चुनने के लिए `a geode` और इंटरफ़ेस खोलने के लिए `a crack` चलाएँ। परिणाम इंटरफ़ेस में दिखेंगे।","pull":"Supply Crates में Coins या Astral Shards इस्तेमाल होते हैं। `a pull 10 coins` या `a pull 10 shards` चलाएँ। निर्देश Help Center में मिलेंगे।","unlock":"व्यक्तिगत संग्रह, बहाल वस्तुएँ और fragment प्रगति देखने के लिए `a unlock` चलाएँ।","index":"Multiverse Codex में Characters, Armaments, Curios और Geodes खोजने के लिए `a index` चलाएँ।","phone":"Phone Mode मोबाइल पर आसान उपयोग के लिए Embed और इंटरैक्टिव बटन बनाए रखता है तथा लेआउट सरल करता है। सेटिंग के लिए `a phone` चलाएँ।","build":"मैं वर्तमान गेम के संदर्भ में जवाब दे रहा हूँ। पात्र खोजने के लिए उस गेम का Build Archive कमांड चलाएँ। पात्र का नाम बताइए।","daily":"दैनिक पुरस्कार के लिए `a daily` और मिशन व पुरस्कार देखने के लिए `a quest` चलाएँ।","balance":"अपने संसाधन देखने के लिए `a balance` या `a inventory` चलाएँ।","clarify":"इस विषय पर मेरे पास अभी सत्यापित उत्तर नहीं है। कृपया कमांड, वस्तु, पात्र या सुविधा का नाम स्पष्ट करें; मैं अनुमान लगाने से बचूँगा।"},"ko":{"hello":"안녕하세요! ASTRIX에 대해 무엇이 궁금하신가요?","help":"Index, Unlock, Profile, Pull, Crack, Geode, Dig, Team 및 Build Archive를 안내할 수 있어요. 어떤 기능을 알고 싶으신가요?","crack":"Crack은 Geode Stones를 열어 Curios와 보상을 얻는 기능입니다. `a geode`에서 돌을 확인하거나 선택한 뒤 `a crack`으로 조작 화면을 여세요. 결과는 화면에 표시됩니다.","pull":"Supply Crates는 Coins 또는 Astral Shards를 사용합니다. `a pull 10 coins` 또는 `a pull 10 shards`를 입력하세요. 조작 방법은 Help Center에서 확인할 수 있습니다.","unlock":"`a unlock`으로 개인 컬렉션, 복원된 항목 및 조각 진행 상황을 확인하세요.","index":"`a index`로 Multiverse Codex의 Characters, Armaments, Curios 및 Geodes를 검색하세요.","phone":"Phone Mode는 Embed와 상호작용 버튼을 유지하면서 모바일 레이아웃을 간결하게 만듭니다. `a phone`에서 설정을 확인하세요.","build":"현재 게임 문맥에 맞춰 안내하고 있습니다. 해당 게임의 Build Archive 명령으로 캐릭터를 검색하세요. 캐릭터 이름을 알려주세요.","daily":"`a daily`로 일일 보상을 받고 `a quest`로 임무와 보상을 확인하세요.","balance":"`a balance` 또는 `a inventory`로 보유 자원을 확인하세요.","clarify":"이 주제에 대해 아직 검증된 답변이 없습니다. 명령어, 아이템, 캐릭터 또는 기능을 구체적으로 알려주세요. 추측으로 답하지 않겠습니다."}}[language][key]
+
+    def respond(self, message: discord.Message, language: str = "vi") -> str | None:
         now = time.monotonic()
         key = (message.guild.id if message.guild else 0, message.channel.id, message.author.id)
         if now - self.last_reply.get(key, 0) < self.COOLDOWN:
             return None
         clean = self._clean(message.content)
         if not clean:
-            return "Mình đây! Bạn muốn hỏi điều gì về ASTRIX?"
+            return self._localized_answer("Chào bạn! Bạn muốn tìm hiểu điều gì về ASTRIX?", language, None)
         history = self.history[key]
         game = self._game_context(message.channel)
-        answer = self._answer(clean, game, history)
+        answer = self._localized_answer(self._answer(clean, game, history), language, game)
         history.append((message.author.id, clean))
         self.last_reply[key] = now
         return answer
@@ -293,7 +311,16 @@ class CommunityCog(commands.Cog):
         content = message.content or ""
         if re.match(r"^\s*(?:<@!?\d+>\s*)?a\s+", content, re.I):
             return
-        answer = self.assistant.respond(message)
+        language = "vi"
+        try:
+            museum = self.bot.get_cog("MuseumGame")
+            if museum is not None:
+                player = museum._get_player(str(message.author.id), museum._load_saves())
+                from museum.i18n import normalize_language
+                language = normalize_language(player.get("language", "en"))
+        except (AttributeError, KeyError, TypeError, ValueError, OSError):
+            language = "en"
+        answer = self.assistant.respond(message, language=language)
         if answer:
             try:
                 await message.reply(

@@ -22,6 +22,10 @@ from museum.config import (
 )
 from museum.catalog import (
     GEODE_ARTWORK_FILES,
+    CURIO_ARCHIVE_FILE,
+    GEODE_ARTWORK_BY_NAME,
+    norm_key,
+    normalize_section,
     get_canonical_character_rarity,
     CHARACTER_DESCRIPTIONS,
     get_character_description,
@@ -1198,7 +1202,7 @@ class PullBannerView(discord.ui.View):
             label=ui_text(self.language, "Game: All"),
             value="game|All",
             emoji="🌐",
-            default=(self.game_filter == "All"),
+            default=False,
         ),
     ]
     for game in games:
@@ -1207,7 +1211,7 @@ class PullBannerView(discord.ui.View):
               label=f"Game: {game}"[:100],
               value=f"game|{game}"[:100],
               emoji="🎮",
-              default=(self.game_filter.upper() == game.upper()),
+              default=False,
           )
       )
     filter_options.append(
@@ -1215,7 +1219,7 @@ class PullBannerView(discord.ui.View):
             label=ui_text(self.language, "Tier: All"),
             value="tier|All",
             emoji="🌈",
-            default=(self.tier_filter == "All"),
+            default=False,
         )
     )
     tier_rates = dict(self._get_tier_rates())
@@ -1228,7 +1232,7 @@ class PullBannerView(discord.ui.View):
               value=f"tier|{tier_name}",
               emoji=TIER_CONFIG[tier_name]["emoji"],
               description=f"Rate: {self._format_rate_pct(tier_rates.get(tier_name, 0.0))}"[:100],
-              default=(self.tier_filter == tier_name),
+              default=False,
           )
       )
     active_filter = " · ".join(
@@ -1238,7 +1242,7 @@ class PullBannerView(discord.ui.View):
         ) if item
     ) or "All games and tiers"
     filter_select = discord.ui.Select(
-        placeholder=ui_text(self.language, "Filter by Game or Tier..."),
+        placeholder=(f"Filters: {active_filter}"[:150] if active_filter != "All games and tiers" else ui_text(self.language, "Filter by Game or Tier...")),
         options=filter_options[:25],
         row=1,
     )
@@ -1766,7 +1770,7 @@ class MuseumView(discord.ui.View):
         render_player, names, page, max_slots, synergy, pool, resolve_art,
         _locale=render_player.get("language", "en"))
     buffer = io.BytesIO()
-    image.save(buffer, format="JPEG", quality=88, optimize=False, subsampling=1)
+    image.save(buffer, format="JPEG", quality=95, optimize=True, subsampling=0)
     payload = buffer.getvalue()
     if len(self._gallery_cache) >= 12: self._gallery_cache.clear()
     self._gallery_cache[cache_key] = payload
@@ -4910,13 +4914,24 @@ class MuseumIndexView(discord.ui.View):
     return True
 
   def _resolve_index_art(self, item: dict) -> str | None:
-    path = find_local_artwork(
-        str(item.get("name") or ""),
-        {**item, "section": item.get("section") or (
-            "Armaments" if self.cat_key == "light_cones" else
-            "Curios" if self.cat_key == "relics" else "Characters"
-        )},
-    )
+    info = {**item, "section": item.get("section") or (
+        "Armaments" if self.cat_key == "light_cones" else
+        "Curios" if self.cat_key == "relics" else
+        "Geodes" if self.cat_key == "geodes" else "Characters"
+    )}
+    section = normalize_section(str(info.get("section") or "Characters"))
+    # Curios without verified item art use the dedicated Curio archive image.
+    # Geodes always use their matching stone illustration, never character art.
+    if section == "Geodes":
+      key = GEODE_ARTWORK_BY_NAME.get(norm_key(str(item.get("name") or "")))
+      filename = GEODE_ARTWORK_FILES.get(key)
+      path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "images", "geodes", filename) if filename else None
+    elif section == "Curios":
+      path = find_local_artwork(str(item.get("name") or ""), info)
+      if not path or not os.path.isfile(path):
+        path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "images", "curios", CURIO_ARCHIVE_FILE)
+    else:
+      path = find_local_artwork(str(item.get("name") or ""), info)
     return path if path and os.path.isfile(path) else None
 
   def _build_index_grid(self, chunk: list[dict]) -> discord.File | None:
@@ -4935,7 +4950,7 @@ class MuseumIndexView(discord.ui.View):
         chunk, tab_label.upper(), metrics, self.page, total_pages,
         self._resolve_index_art, _locale=self.language)
     buffer = io.BytesIO()
-    image.save(buffer, format="JPEG", quality=88, optimize=False, subsampling=1)
+    image.save(buffer, format="JPEG", quality=96, optimize=True, subsampling=0)
     payload = buffer.getvalue()
     if len(self._grid_cache) >= 12: self._grid_cache.clear()
     self._grid_cache[cache_key] = payload
