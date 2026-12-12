@@ -84,6 +84,12 @@ class CommunityIntelligenceTests(unittest.TestCase):
         # "this" is a reference only when it follows a real prior topic.
         self.assertTrue(current.is_follow_up)
 
+    def test_same_character_name_in_multiple_games_is_flagged_as_ambiguous(self):
+        parsed = understand_message("Can you give me a build for Lucy?", "en")
+        self.assertTrue(parsed.ambiguous_entity)
+        self.assertIsNone(parsed.character)
+        self.assertIsNone(parsed.game)
+
     def test_vietnamese_profile_phone_and_achievement_intents_are_recognized(self):
         profile = understand_message("mở hồ sơ của tôi", "vi")
         phone = understand_message("chế độ điện thoại", "vi")
