@@ -1195,7 +1195,7 @@ class PullBannerView(discord.ui.View):
     games = self._available_games(all_items)
     filter_options = [
         discord.SelectOption(
-            label="Game: All",
+            label=ui_text(self.language, "Game: All"),
             value="game|All",
             emoji="🌐",
             default=(self.game_filter == "All"),
@@ -1212,7 +1212,7 @@ class PullBannerView(discord.ui.View):
       )
     filter_options.append(
         discord.SelectOption(
-            label="Tier: All",
+            label=ui_text(self.language, "Tier: All"),
             value="tier|All",
             emoji="🌈",
             default=(self.tier_filter == "All"),
@@ -1238,7 +1238,7 @@ class PullBannerView(discord.ui.View):
         ) if item
     ) or "All games and tiers"
     filter_select = discord.ui.Select(
-        placeholder=f"Filter: {active_filter}"[:150],
+        placeholder=ui_text(self.language, "Filter by Game or Tier..."),
         options=filter_options[:25],
         row=1,
     )
@@ -1526,7 +1526,7 @@ class PullBannerView(discord.ui.View):
           for t, pct in self._get_tier_rates()
       )
       embed.add_field(
-          name="Rates & Pity",
+          name=ui_text(self.language, "Rates & Pity"),
           value=f"{compact_rates}\n{self._build_pity_line()}"[:1024],
           inline=False,
       )
@@ -2650,7 +2650,7 @@ class GeodeCrackResultsView(discord.ui.View):
     if not total:
       embed = discord.Embed(
           title=f"{self.stone_emoji} Crack Results",
-          description="No result details are available.",
+          description=ui_text(self.language, "No result details are available."),
           color=discord.Color.gold(),
       )
       return embed, []
@@ -2666,16 +2666,16 @@ class GeodeCrackResultsView(discord.ui.View):
         color=discord.Color.gold(),
     )
     embed.set_author(
-        name=f"Crack Result {self.page + 1}/{total} • {self.stone_name}"
+        name=f"{ui_text(self.language, 'Crack Result')} {self.page + 1}/{total} • {self.stone_name}"
     )
     embed.add_field(
-        name="Discovery",
+        name=ui_text(self.language, "Discovery"),
         value=f"**{game}** · **{rarity}**",
         inline=False,
     )
     if self.page == 0 and self.summary:
       embed.add_field(
-          name="Batch Summary",
+          name=ui_text(self.language, "Batch Summary"),
           value=self.summary[:1024],
           inline=False,
       )
