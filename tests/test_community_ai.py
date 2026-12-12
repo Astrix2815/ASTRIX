@@ -126,6 +126,38 @@ class ProviderConfigurationTests(unittest.TestCase):
             "http://127.0.0.1:11434/v1/chat/completions",
         )
 
+    def test_default_mode_is_free_only_and_does_not_select_gemini(self):
+        engine = CommunityAI(environ={
+            "ASTRIX_GEMINI_API_KEY": "legacy-gemini-key",
+        })
+        self.assertFalse(engine.enabled)
+        self.assertEqual(engine.provider, "off")
+
+    def test_free_mode_prefers_groq_and_uses_openai_compatible_api(self):
+        engine = CommunityAI(environ={
+            "ASTRIX_GROQ_API_KEY": "groq-test-key",
+            "ASTRIX_OPENROUTER_API_KEY": "openrouter-test-key",
+        })
+        self.assertTrue(engine.enabled)
+        self.assertEqual(engine.provider, "groq")
+        self.assertEqual(engine.model, "openai/gpt-oss-20b")
+        self.assertEqual(
+            engine._openai_url(),
+            "https://api.groq.com/openai/v1/chat/completions",
+        )
+
+    def test_free_mode_uses_openrouter_when_groq_key_is_absent(self):
+        engine = CommunityAI(environ={
+            "ASTRIX_OPENROUTER_API_KEY": "openrouter-test-key",
+        })
+        self.assertTrue(engine.enabled)
+        self.assertEqual(engine.provider, "openrouter")
+        self.assertEqual(engine.model, "openrouter/free")
+        self.assertEqual(
+            engine._openai_url(),
+            "https://openrouter.ai/api/v1/chat/completions",
+        )
+
 
 class CommunityAICapacityTests(unittest.IsolatedAsyncioTestCase):
     def _engine(self, **overrides):
