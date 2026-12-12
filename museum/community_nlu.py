@@ -122,8 +122,13 @@ def normalize_message(text: str, language: str = "en") -> str:
         folded = _ascii_fold(value)
         folded = _replace_words(folded, _LATIN_ALIASES["vi"])
         for phrase, alias in _VI_PHRASES.items():
-            if re.search(r"(?<![a-z])" + re.escape(phrase) + r"(?![a-z])", folded):
-                folded += alias
+            pattern = r"(?<![a-z])" + re.escape(phrase) + r"(?![a-z])"
+            if re.search(pattern, folded):
+                folded = re.sub(
+                    pattern,
+                    lambda match, replacement=alias.strip(): f"{match.group(0)} {replacement}",
+                    folded,
+                )
         # Accent folding already preserves Vietnamese word identity for matching.
         # Keep a single token stream; duplicating the entire sentence made compound
         # questions look like repeated clauses and polluted entity/context scoring.
