@@ -22,6 +22,7 @@ from museum.config import (
 )
 from museum.catalog import (
     GEODE_ARTWORK_FILES,
+    CURIO_ARCHIVE_FILE,
     GEODE_ARTWORK_BY_NAME,
     norm_key,
     get_canonical_character_rarity,
