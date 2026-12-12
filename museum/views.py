@@ -1056,7 +1056,9 @@ class PullBannerView(discord.ui.View):
 
       game = str(info.get("game") or "HSR")
       section = str(info.get("section") or "Characters")
-      loc = info.get("local_image") or find_local_artwork(
+      # Always resolve from the current category artwork index. Legacy
+      # local_image values may point at cropped Build thumbnails.
+      loc = find_local_artwork(
           name, {**info, "game": game, "section": section}
       )
       img_url = resolve_index_image_url(
