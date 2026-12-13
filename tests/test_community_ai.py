@@ -69,7 +69,8 @@ class PromptAndPayloadTests(unittest.TestCase):
             grounded_context="Astral Geode costs 1,800 Coins.",
         )
         self.assertIn("Vietnamese", prompt)
-        self.assertIn("Do not draft in English and translate afterward", prompt)
+        self.assertIn("player's saved ASTRIX account language", prompt)
+        self.assertIn("even when the latest message is written in another language", prompt)
         self.assertIn("1,800 Coins", prompt)
         self.assertIn("repository", prompt)
 
