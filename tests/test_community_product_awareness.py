@@ -51,7 +51,7 @@ class AstrixProductAwarenessTests(unittest.TestCase):
     def test_unrelated_generic_questions_are_not_captured(self):
         for question, locale in (
             ("What can I do?", "en"),
-            ("What is this game?", "en"),
+            ("What is this?", "en"),
             ("Cách chơi như thế nào?", "vi"),
             ("¿Qué puedo hacer?", "es"),
         ):
@@ -65,7 +65,7 @@ class AstrixProductAwarenessTests(unittest.TestCase):
 
     def test_feature_answer_does_not_claim_chat_can_read_private_save(self):
         answer = answer_astrix_gameplay_question("What can I do in this bot?", "en")
-        self.assertIn("does not directly", answer.lower())
+        self.assertIn("cannot directly read your private save", answer.lower())
         self.assertNotIn("your current Coins balance is", answer)
 
 
