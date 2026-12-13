@@ -80,6 +80,32 @@ class KnowledgeEvolutionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.store.create_proposal(10, 1, "ASTRIX is a game museum.")
 
+    def test_changed_registered_source_is_attached_as_before_after_evidence(self):
+        import sqlite3
+        with sqlite3.connect(self.path) as db:
+            db.execute(
+                "INSERT INTO knowledge_entry_source_links(guild_id,entry_id,url,needs_review) "
+                "VALUES(10,1,'https://official.example/guide',1)"
+            )
+            db.commit()
+        first = {
+            "url": "https://official.example/guide", "title": "Official guide",
+            "text": "The original official rule says the museum uses a single collection index.",
+            "updated_at": "2026-01-01",
+        }
+        second = {
+            "url": "https://official.example/guide", "title": "Official guide",
+            "text": "The revised official rule says the museum uses a searchable collection index.",
+            "updated_at": "2026-12-01",
+        }
+        self.assertFalse(self.store.record_source_snapshot(10, first)["changed"])
+        self.assertTrue(self.store.record_source_snapshot(10, second)["changed"])
+        proposal = self.store.create_proposal(10, 1, "ASTRIX has a searchable collection index.")
+        details = self.store.get_proposal(10, proposal)
+        self.assertEqual(len(details["evidence_diffs"]), 1)
+        self.assertIn("single collection", details["evidence_diffs"][0]["previous_excerpt"])
+        self.assertIn("searchable collection", details["evidence_diffs"][0]["current_excerpt"])
+
     def test_validation_candidates_are_guild_scoped_and_flag_no_sources(self):
         rows = self.store.validation_candidates(10)
         self.assertEqual(len(rows), 1)
