@@ -173,6 +173,16 @@ class CommunityAnswerAuditTests(unittest.TestCase):
         self.assertEqual(result["independent_source_count"], 2)
         self.assertEqual(result["reliability_level"], "medium")
 
+    def test_stale_evidence_increases_review_risk(self):
+        result = audit_generated_answer(
+            "How does this build work?",
+            "This build improves damage.",
+            "[SOURCE META] id=old-guide kind=build_guide authority=0.62 "
+            "freshness=stale updated=2024-01-01 group=curated-guide-index",
+        )
+        self.assertTrue(any("older than one year" in reason for reason in result["risk_reasons"]))
+        self.assertGreaterEqual(result["risk_score"], 20)
+
     def test_absolute_claims_raise_review_signal(self):
         result = audit_generated_answer(
             "Is this always guaranteed?",
