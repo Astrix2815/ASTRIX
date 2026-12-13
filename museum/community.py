@@ -1808,7 +1808,7 @@ class CommunityCog(commands.Cog):
         await ctx.send(
             "**ASTRIX Knowledge Gap Collection**\n"
             f"Collection: {'enabled' if status['enabled'] else 'off'}\n"
-            "Commands: on, off, gaps, topics, recommend, integrity, research <id>, external <id>, proposals, proposal <id>, source, approve <id> <answer>, entries, review, sources <entry_id>, reapprove <entry_id> <answer>, remove <id>, clear.\n"
+            "Commands: on, off, gaps, topics, recommend, integrity, evidence, research <id>, external <id>, proposals, proposal <id>, source, approve <id> <answer>, entries, review, sources <entry_id>, reapprove <entry_id> <answer>, remove <id>, clear.\n"
             "When enabled, unanswered information questions are stored for up to 30 days. "
             "No author or channel IDs are stored. Only server managers can review them. "
             "AI-generated answers are never auto-added to trusted knowledge."
@@ -2319,6 +2319,35 @@ class CommunityCog(commands.Cog):
             "with 'a community knowledge reapprove <entry_id> <updated answer>'."
         )
         await ctx.send("\n".join(lines)[:1900])
+
+    @community_knowledge.command(name="evidence")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_evidence(self, ctx):
+        """Rank approved knowledge by evidence coverage and freshness."""
+        rows = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.evidence_assessments,
+            int(ctx.guild.id), limit=10,
+        )
+        if not rows:
+            return await ctx.send("No approved knowledge entries available for evidence assessment.")
+        lines = ["**ASTRIX · Evidence Coverage**"]
+        for row in rows:
+            question = discord.utils.escape_markdown(
+                discord.utils.escape_mentions(row["question"])
+            )[:105]
+            game = f" · {row['game']}" if row.get("game") else ""
+            lines.append(
+                f"\n**#{row['id']} · {row['score']}/100** — {row['label']}{game}\n"
+                f"{question}\n"
+                f"Sources: {row['source_count']} URLs / {row['domain_count']} domains · "
+                f"approved {row['age_days']} days ago"
+            )
+            lines.append("Signals: " + "; ".join(row["reasons"][:3]))
+        lines.append(
+            "\nScore measures evidence coverage and maintenance, not probability of truth. "
+            "Independent domains may repeat the same claim. Review low scores and source flags manually."
+        )
+        await ctx.send("\n".join(lines)[:1950])
 
     @community_knowledge.command(name="sources")
     @commands.has_guild_permissions(manage_guild=True)
