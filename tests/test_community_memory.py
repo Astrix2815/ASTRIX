@@ -50,6 +50,26 @@ class ConversationMemoryTests(unittest.TestCase):
         self.assertIn(third, memory.last_activity)
         self.assertLessEqual(len(memory.last_activity), 2)
 
+    def test_global_expiry_scan_is_amortized_but_capacity_is_always_enforced(self):
+        memory = self.make_memory(max_sessions=2, ttl_seconds=10)
+        stale, active = (1, 1, 1), (1, 2, 2)
+        memory.remember_user_message(stale, 1, "stale", 1.0)
+        memory.remember_user_message(active, 2, "active", 2.0)
+        memory.history_for((1, 3, 3), 3.0)
+        memory.clear((1, 3, 3))
+        memory.history_for((1, 4, 4), 4.0)
+        self.assertLessEqual(len(memory.last_activity), 2)
+        memory.history_for((1, 5, 5), 34.0)
+        self.assertNotIn(stale, memory.last_activity)
+
+    def test_current_session_ttl_is_checked_even_between_global_prunes(self):
+        memory = self.make_memory(ttl_seconds=10)
+        key = (1, 2, 3)
+        memory.remember_user_message(key, 3, "old topic", 1.0)
+        memory.history_for((1, 4, 5), 2.0)
+        memory.history_for(key, 12.0)
+        self.assertEqual(memory.user_history_for(key), [])
+
     def test_message_and_dialogue_lengths_and_turn_counts_are_bounded(self):
         memory = self.make_memory(
             max_user_messages=2,
