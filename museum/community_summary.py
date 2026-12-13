@@ -12,11 +12,14 @@ from datetime import datetime
 from typing import Iterable
 
 _SUMMARY_PATTERNS = (
-    r"\b(?:summari[sz]e|summary|recap|catch me up)\b",
+    r"\b(?:summari[sz]e|summary)\b.*\b(?:chat|conversation|messages?|history|above|here)\b|"
+    r"\b(?:chat|conversation|messages?|history)\b.*\b(?:summari[sz]e|summary)\b",
+    r"\b(?:give me a recap|recap (?:this|the) (?:chat|conversation)|catch me up)\b",
     r"\b(?:chat history|conversation history|what did we (?:talk|discuss))\b",
-    r"\b(?:tóm tắt|tom tat|tổng kết|tong ket)\b",
-    r"\b(?:resumen|resume la conversacion|résume|récapitulatif)\b",
-    r"\b(?:zusammenfass(?:en|ung)|fass .* zusammen)\b",
+    r"\b(?:tóm tắt|tom tat|tổng kết|tong ket)\b.*\b(?:chat|lịch sử|lich su|trò chuyện|tro chuyen|tin nhắn|tin nhan)\b|"
+    r"\b(?:chat|lịch sử|lich su|trò chuyện|tro chuyen|tin nhắn|tin nhan)\b.*\b(?:tóm tắt|tom tat|tổng kết|tong ket)\b",
+    r"\b(?:resumen|resume la conversacion|résume|récapitulatif)\b.*\b(?:chat|conversaci[oó]n|historial)\b",
+    r"\bchat-zusammenfassung\b|\bzusammenfass(?:en|ung)\b.*\b(?:chat|verlauf|nachrichten)\b",
     r"(?:会話を要約|チャット.*まとめ|聊天总结|总结一下聊天|대화 요약|채팅 요약)",
     r"(?:बातचीत का सार|चैट का सारांश)",
 )
