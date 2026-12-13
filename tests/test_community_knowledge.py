@@ -171,6 +171,25 @@ class CommunityKnowledgeTests(unittest.TestCase):
         self.assertIn("Complete Combustion", answer)
         self.assertIn("nội tại", answer)
 
+    def test_native_tell_me_about_geode_questions_work_in_all_nine_languages(self):
+        samples = {
+            "en": "Tell me about the Astral Geode",
+            "vi": "Nói về đá Astral",
+            "ja": "アストラルジオードについて教えて",
+            "zh-CN": "请介绍星界晶石",
+            "ko": "아스트랄 지오드 소개해줘",
+            "hi": "एस्ट्रल जियोड के बारे में बताएं",
+            "es": "Háblame de la geoda astral",
+            "fr": "Parle-moi de la géode astrale",
+            "de": "Erzähl mir etwas über die Astral-Geode",
+        }
+        for language, query in samples.items():
+            with self.subTest(language=language):
+                answer = answer_game_question(query, language)
+                self.assertIn("1,800 Coins", answer)
+                self.assertIn("45%", answer)
+                self.assertIn("Astral Geode Stone", answer)
+
     def test_specific_geode_explanation_works_without_price_wording(self):
         answer = answer_game_question("What does the Rough Geode do?", "en")
         self.assertIn("600 Coins", answer)

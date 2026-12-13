@@ -21,8 +21,11 @@ class FakeGenerativeEngine:
     def __init__(self, result):
         self.result = result
         self.calls = []
+        self.share_dialogue_history = False
 
     async def reply(self, **kwargs):
+        if not self.share_dialogue_history:
+            kwargs["history"] = ()
         self.calls.append(kwargs)
         return self.result
 
@@ -44,6 +47,7 @@ class GenerativeRuntimeIntegrationTests(unittest.TestCase):
             assistant.memory.prepare(assistant._session_key(message), 1.0)
             assistant.remember_dialogue(message, "Earlier question", "Earlier answer")
             engine = FakeGenerativeEngine("A clearer generated answer.")
+            engine.share_dialogue_history = True
             assistant.chat_engine = engine
             assistant.model_grounding = lambda *args: "Verified Firefly facts."
             answer = await assistant.respond_async(
@@ -62,6 +66,20 @@ class GenerativeRuntimeIntegrationTests(unittest.TestCase):
                 "A different member's private discussion",
                 repr(call),
             )
+        asyncio.run(scenario())
+
+    def test_raw_dialogue_history_is_not_shared_without_explicit_opt_in(self):
+        async def scenario():
+            assistant = LocalContextAssistant()
+            message = make_message("What does Firefly do in ASTRIX?")
+            assistant.memory.prepare(assistant._session_key(message), 1.0)
+            assistant.remember_dialogue(message, "Earlier question", "Earlier answer")
+            engine = FakeGenerativeEngine("A clearer generated answer.")
+            assistant.chat_engine = engine
+            assistant.model_grounding = lambda *args: "Verified Firefly facts."
+            await assistant.respond_async(message, language="en")
+            self.assertEqual(engine.calls[0]["history"], ())
+
         asyncio.run(scenario())
 
     def test_provider_failure_or_empty_generation_keeps_offline_answer(self):
