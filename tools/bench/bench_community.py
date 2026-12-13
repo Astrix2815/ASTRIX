@@ -141,9 +141,12 @@ async def run_suite(users: list[int], rounds: int) -> dict:
     # in memory and is discarded with this benchmark process.
     memory = assistant.memory
     session_cap = memory.max_sessions
+    churn_started = time.monotonic()
     for index in range(session_cap * 3):
         key = (index % 8, index % 32, 1_000_000 + index)
-        memory.remember_user_message(key, index, "synthetic churn", float(index + 1))
+        # Advance simulated activity by only 1ms per session so the TTL does not
+        # expire entries during a capacity/eviction test.
+        memory.remember_user_message(key, index, "synthetic churn", churn_started + index * 0.001)
         memory.remember_dialogue(key, "synthetic churn", "synthetic answer")
     memory_stats = memory.stats()
     memory_churn = {
