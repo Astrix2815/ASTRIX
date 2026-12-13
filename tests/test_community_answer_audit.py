@@ -77,9 +77,9 @@ class CommunityAnswerAuditTests(unittest.TestCase):
 
     def test_opposite_polarity_statements_across_sources_are_flagged(self):
         evidence = (
-            "SUBQUESTION 1: Does the feature consume energy?\\nVERIFIED EVIDENCE:\\n"
-            "The expedition consumes energy during every mission.\\n\\n"
-            "SUBQUESTION 2: Confirm expedition energy rules.\\nVERIFIED EVIDENCE:\\n"
+            "SUBQUESTION 1: Does the feature consume energy?\nVERIFIED EVIDENCE:\n"
+            "The expedition consumes energy during every mission.\n\n"
+            "SUBQUESTION 2: Confirm expedition energy rules.\nVERIFIED EVIDENCE:\n"
             "The expedition does not consume energy during every mission."
         )
         result = audit_generated_answer(
@@ -93,9 +93,9 @@ class CommunityAnswerAuditTests(unittest.TestCase):
 
     def test_similar_statements_with_same_polarity_are_not_conflicts(self):
         evidence = (
-            "SUBQUESTION 1: Does the feature consume energy?\\nVERIFIED EVIDENCE:\\n"
-            "The expedition consumes energy during every mission.\\n\\n"
-            "SUBQUESTION 2: Confirm expedition energy rules.\\nVERIFIED EVIDENCE:\\n"
+            "SUBQUESTION 1: Does the feature consume energy?\nVERIFIED EVIDENCE:\n"
+            "The expedition consumes energy during every mission.\n\n"
+            "SUBQUESTION 2: Confirm expedition energy rules.\nVERIFIED EVIDENCE:\n"
             "The expedition consumes energy for each mission."
         )
         result = audit_generated_answer(
