@@ -58,6 +58,7 @@ class KnowledgeGapStore:
     """SQLite queue for server-approved, anonymized knowledge-gap collection."""
 
     RETENTION_SECONDS = 30 * 24 * 60 * 60
+    RESEARCH_RETENTION_SECONDS = 30 * 24 * 60 * 60
     MAX_PER_GUILD = 100
     MAX_QUESTION_CHARS = 280
 
@@ -205,6 +206,10 @@ class KnowledgeGapStore:
                 connection.execute(
                     "DELETE FROM knowledge_gaps WHERE guild_id=?", (int(guild_id or 0),)
                 )
+                connection.execute(
+                    "DELETE FROM knowledge_research_proposals WHERE guild_id=?",
+                    (int(guild_id or 0),),
+                )
                 connection.commit()
                 return True
             finally:
@@ -332,6 +337,11 @@ class KnowledgeGapStore:
                 ).fetchone()
                 connection.execute(
                     "DELETE FROM knowledge_gaps WHERE guild_id=? AND id=?",
+                    (guild, int(gap_id)),
+                )
+                connection.execute(
+                    "UPDATE knowledge_research_proposals SET status='reviewed' "
+                    "WHERE guild_id=? AND gap_id=? AND status='pending'",
                     (guild, int(gap_id)),
                 )
                 connection.commit()
@@ -590,6 +600,10 @@ class KnowledgeGapStore:
         with self._lock:
             connection = self._connect()
             try:
+                connection.execute(
+                    "DELETE FROM knowledge_research_proposals WHERE guild_id=? AND created_at<?",
+                    (int(guild_id), time.time() - self.RESEARCH_RETENTION_SECONDS),
+                )
                 rows = connection.execute(
                     "SELECT id,gap_id,question,dossier_json,created_at,status "
                     "FROM knowledge_research_proposals WHERE guild_id=? AND status='pending' "
@@ -647,6 +661,10 @@ class KnowledgeGapStore:
             try:
                 cursor = connection.execute(
                     "DELETE FROM knowledge_gaps WHERE guild_id=?", (int(guild_id or 0),)
+                )
+                connection.execute(
+                    "DELETE FROM knowledge_research_proposals WHERE guild_id=?",
+                    (int(guild_id or 0),),
                 )
                 connection.commit()
                 return max(0, int(cursor.rowcount))
