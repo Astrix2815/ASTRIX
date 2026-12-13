@@ -177,7 +177,7 @@ class KnowledgeEvolutionStore:
             return {"available": False, "changed": False}
         url = str(page.get("url") or "").strip()
         text = " ".join(str(page.get("text") or "").split())[:12000]
-        if not url or len(text) < 80:
+        if not url or len(text) < 40:
             return {"available": True, "changed": False}
         import hashlib
         digest = hashlib.sha256(text.casefold().encode("utf-8")).hexdigest()
