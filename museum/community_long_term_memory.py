@@ -74,8 +74,23 @@ class LongTermMemoryStore:
         connection.execute("PRAGMA foreign_keys=ON")
         return connection
 
+    from contextlib import contextmanager
+
+    @contextmanager
+    def _connection(self):
+        """Commit or roll back one operation and always close its SQLite handle."""
+        connection = self._connect()
+        try:
+            yield connection
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
+
     def _initialize(self) -> None:
-        with self._lock, self._connect() as connection:
+        with self._lock, self._connection() as connection:
             connection.execute("PRAGMA journal_mode=WAL")
             connection.executescript(
                 """
@@ -115,7 +130,7 @@ class LongTermMemoryStore:
         if not self.available:
             return {"available": False, "enabled": False, "provider_share": False}
         guild, user = self._owner(guild_id, user_id)
-        with self._lock, self._connect() as connection:
+        with self._lock, self._connection() as connection:
             row = connection.execute(
                 "SELECT enabled, provider_share FROM memory_consent "
                 "WHERE guild_id=? AND user_id=?", (guild, user)
@@ -131,7 +146,7 @@ class LongTermMemoryStore:
             return False
         guild, user = self._owner(guild_id, user_id)
         now = time.time()
-        with self._lock, self._connect() as connection:
+        with self._lock, self._connection() as connection:
             connection.execute(
                 "INSERT INTO memory_consent(guild_id,user_id,enabled,provider_share,updated_at) "
                 "VALUES(?,?,1,0,?) ON CONFLICT(guild_id,user_id) DO UPDATE SET "
@@ -146,7 +161,7 @@ class LongTermMemoryStore:
             return False
         guild, user = self._owner(guild_id, user_id)
         now = time.time()
-        with self._lock, self._connect() as connection:
+        with self._lock, self._connection() as connection:
             connection.execute(
                 "INSERT INTO memory_consent(guild_id,user_id,enabled,provider_share,updated_at) "
                 "VALUES(?,?,0,0,?) ON CONFLICT(guild_id,user_id) DO UPDATE SET "
@@ -163,7 +178,7 @@ class LongTermMemoryStore:
         if not self.available:
             return False
         guild, user = self._owner(guild_id, user_id)
-        with self._lock, self._connect() as connection:
+        with self._lock, self._connection() as connection:
             cursor = connection.execute(
                 "UPDATE memory_consent SET provider_share=?, updated_at=? "
                 "WHERE guild_id=? AND user_id=? AND enabled=1",
@@ -188,7 +203,7 @@ class LongTermMemoryStore:
             raise ValueError("Do not save passwords, keys, tokens, financial credentials or recovery phrases.")
         guild, user = self._owner(guild_id, user_id)
         now = time.time()
-        with self._lock, self._connect() as connection:
+        with self._lock, self._connection() as connection:
             consent = connection.execute(
                 "SELECT enabled FROM memory_consent WHERE guild_id=? AND user_id=?",
                 (guild, user),
@@ -215,7 +230,7 @@ class LongTermMemoryStore:
         if not self.available:
             return []
         guild, user = self._owner(guild_id, user_id)
-        with self._lock, self._connect() as connection:
+        with self._lock, self._connection() as connection:
             consent = connection.execute(
                 "SELECT enabled FROM memory_consent WHERE guild_id=? AND user_id=?",
                 (guild, user),
@@ -233,7 +248,7 @@ class LongTermMemoryStore:
         if not self.available:
             return 0
         guild, user = self._owner(guild_id, user_id)
-        with self._lock, self._connect() as connection:
+        with self._lock, self._connection() as connection:
             if memory_id is None:
                 cursor = connection.execute(
                     "DELETE FROM memory_entries WHERE guild_id=? AND user_id=?",
@@ -293,7 +308,7 @@ class LongTermMemoryStore:
         """Aggregate operational counters; never return user IDs or memory content."""
         if not self.available:
             return {"available": False, "users_enabled": 0, "entries": 0}
-        with self._lock, self._connect() as connection:
+        with self._lock, self._connection() as connection:
             users = connection.execute(
                 "SELECT COUNT(*) FROM memory_consent WHERE enabled=1"
             ).fetchone()[0]
