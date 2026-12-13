@@ -336,9 +336,10 @@ def respond_to_daily_turn(
             "hi": "लगता है अभी समय थोड़ा मुश्किल है। अगर आप चाहें तो बता सकते हैं क्या चल रहा है; हम एक-एक करके समझेंगे।",
         }[lang]
 
-    if any(term in q for term in (
-        "cảm ơn", "thanks", "thank you", "thx", "ありがとう", "谢谢", "고마워", "धन्यवाद", "gracias", "merci", "danke", "danke schön",
-    )):
+    if re.fullmatch(
+        r"(?:cảm ơn(?: nhé| nha| bạn)?|thanks|thank you|thx|ty|ありがとう|谢谢|고마워|감사합니다|धन्यवाद|gracias|merci|danke|danke schön)[.! ]*",
+        q,
+    ):
         return {
             "vi": "Không có gì! Cứ nói tiếp nếu bạn muốn đào sâu chủ đề đó hoặc chuyển sang chuyện khác nhé.",
             "en": "You're welcome! We can keep exploring that topic or switch to something else.",
@@ -351,9 +352,10 @@ def respond_to_daily_turn(
             "de": "Gern geschehen! Wir können beim Thema bleiben oder über etwas anderes sprechen.",
         }.get(locale, "You're welcome! We can keep exploring that topic or switch to something else.")
 
-    if any(term in q for term in (
-        "xin lỗi", "sorry", "my bad", "すみません", "ごめん", "对不起", "抱歉", "미안", "죄송",
-    )):
+    if re.fullmatch(
+        r"(?:xin lỗi|sorry|my bad|すみません|ごめん|对不起|抱歉|미안|죄송)[.! ]*",
+        q,
+    ):
         return {
             "vi": "Không sao đâu, bạn cứ thoải mái nhé. Mình theo kịp cuộc trò chuyện.",
             "en": "No worries—you're fine. We can just continue from here.",
