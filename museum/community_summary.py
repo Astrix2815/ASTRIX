@@ -121,7 +121,7 @@ def build_channel_context(messages: Iterable, *, bot_user_id: int | None = None,
         if re.fullmatch(r"<@!?\\d+>", content):
             continue
         records.append((int(author_id), content[:350]))
-    return records[-max(1, min(20, int(limit))):]
+    return list(reversed(records[:max(1, min(20, int(limit)))]))
 
 
 
