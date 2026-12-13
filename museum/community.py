@@ -953,13 +953,13 @@ class LocalContextAssistant:
                         if normalized_evidence not in seen_evidence:
                             seen_evidence.add(normalized_evidence)
                             evidence_blocks.append(
-                                f"SUBQUESTION {index}: {part}\\nVERIFIED EVIDENCE:\\n{evidence}"
+                                f"SUBQUESTION {index}: {part}\nVERIFIED EVIDENCE:\n{evidence}"
                             )
                     else:
                         evidence_blocks.append(
-                            f"SUBQUESTION {index}: {part}\\nNO VERIFIED REPOSITORY EVIDENCE FOUND. Do not guess."
+                            f"SUBQUESTION {index}: {part}\nNO VERIFIED REPOSITORY EVIDENCE FOUND. Do not guess."
                         )
-                return "\\n\\n".join(evidence_blocks) or None
+                return "\n\n".join(evidence_blocks) or None
 
             verified_answer = retrieve_game_knowledge(
                 parsed.query_text, language, parsed.game or game
