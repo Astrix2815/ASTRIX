@@ -65,11 +65,13 @@ def find_server_channel_matches(guild, member, query: str, *, limit: int = 3) ->
     }
     words -= ignored
     synonyms = {
-        "loi": {"bug", "error", "issue"}, "bugs": {"bug"}, "errors": {"error", "bug"},
+        "loi": {"bug", "error", "issue"}, "bao": {"report"}, "cao": {"report"},
+        "bugs": {"bug"}, "errors": {"error", "bug"}, "reporting": {"report"},
         "gop": {"suggestion", "feedback"}, "y": {"suggestion", "feedback"},
         "suggestions": {"suggestion"}, "ideas": {"suggestion", "feedback"},
         "su": {"event"}, "kien": {"event"}, "events": {"event"},
         "ho": {"support", "help"}, "tro": {"support", "help"},
+        "reporto": {"report"}, "reportar": {"report"}, "reportes": {"report"},
     }
     expanded = set(words)
     for word in words:
@@ -100,14 +102,45 @@ def find_server_channel_matches(guild, member, query: str, *, limit: int = 3) ->
     return [item[2] for item in matches[:max(1, min(5, int(limit)))]]
 
 
+def _contains_any_term(text: str, words: set[str], terms: set[str]) -> bool:
+    """Match Latin terms by token and CJK terms by substring."""
+    cjk_terms = {
+        term for term in terms
+        if any("\u3000" <= char <= "\u9fff" or "\uac00" <= char <= "\ud7af" or "\u0900" <= char <= "\u097f" for char in term)
+    }
+    latin_terms = terms - cjk_terms
+    return bool(words & latin_terms) or any(term in text for term in cjk_terms)
+
+
 def answer_server_channel_question(guild, member, query: str, language: str = "en") -> str | None:
     """Answer explicit channel-routing questions from visible channel metadata only."""
     text = _channel_search_text(query)
+    # Keep the original tokens for intent detection. Search ranking may discard
+    # stop words, but words such as "where" and "which" are essential signals.
     words = set(re.findall(r"[^\W_]+", text, re.UNICODE))
-    channel_terms = {"channel", "channels", "kenh", "チャンネル", "频道", "채널", "canal", "salon", "kanal", "चैनल"}
-    location_terms = {"where", "dau", "どこ", "哪里", "어디", "donde", "wo", "कहाँ"}
-    action_terms = {"post", "send", "share", "ask", "dang", "gui", "hoi", "投稿", "发到", "올려", "publicar", "posten", "पोस्ट"}
-    if not (words & channel_terms or (words & location_terms and words & action_terms)):
+    channel_terms = {
+        "channel", "channels", "kenh", "チャンネル", "频道", "채널", "canal",
+        "salon", "kanal", "चैनल",
+    }
+    location_terms = {
+        "where", "where's", "wherever", "dau", "どこ", "哪里", "어디", "donde",
+        "wo", "कहाँ",
+    }
+    question_terms = {"which", "what", "nao", "どの", "哪个", "어느", "कौन"}
+    action_terms = {
+        "post", "send", "share", "ask", "report", "reports", "reporting", "bug",
+        "bugs", "issue", "issues", "error", "errors", "help", "support", "feedback",
+        "suggest", "suggestion", "suggestions", "dang", "gui", "hoi", "bao", "cao",
+        "loi", "gop", "reportar", "reporto", "fallo", "problema", "ayuda",
+        "signaler", "erreur", "probleme", "aide", "melden", "fehler", "hilfe",
+        "投稿", "发到", "报告", "问题", "反馈", "올려", "버그", "오류", "신고",
+        "報告", "不具合", "バグ", "पोस्ट", "रिपोर्ट", "समस्या", "मदद",
+    }
+    has_channel = _contains_any_term(text, words, channel_terms)
+    has_location = _contains_any_term(text, words, location_terms)
+    has_question = _contains_any_term(text, words, question_terms)
+    has_action = _contains_any_term(text, words, action_terms)
+    if not ((has_channel and (has_location or has_question or has_action)) or (has_location and has_action)):
         return None
     matches = find_server_channel_matches(guild, member, query, limit=3)
     if not matches:
@@ -140,7 +173,6 @@ def answer_server_channel_question(guild, member, query: str, language: str = "e
         "de": "Ich empfehle nur Kanäle, in denen du und ASTRIX lesen und schreiben könnt.",
     }.get(language, "I only suggest channels that both you and ASTRIX can view and post in.")
     return intro + "\n" + "\n".join(labels) + "\n\n" + outro
-
 
 def _role_changes(selected: set[str], owned: set[str], action: str):
     """Return only explicitly requested role additions/removals."""
