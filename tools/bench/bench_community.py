@@ -137,8 +137,28 @@ async def run_suite(users: list[int], rounds: int) -> dict:
     await run_batch(assistant, 1, 1, start_id=90000)
     for index, count in enumerate(users):
         results.append(await run_batch(assistant, count, rounds, start_id=100000 + index * 100000))
+    # Exercise session churn separately from latency bursts. All data remains
+    # in memory and is discarded with this benchmark process.
+    memory = assistant.memory
+    session_cap = memory.max_sessions
+    for index in range(session_cap * 3):
+        key = (index % 8, index % 32, 1_000_000 + index)
+        memory.remember_user_message(key, index, "synthetic churn", float(index + 1))
+        memory.remember_dialogue(key, "synthetic churn", "synthetic answer")
+    memory_stats = memory.stats()
+    memory_churn = {
+        "created_sessions": session_cap * 3,
+        "configured_session_cap": session_cap,
+        "active_sessions_after_churn": memory_stats["sessions"],
+        "user_messages_after_churn": memory_stats["user_messages"],
+        "dialogue_turns_after_churn": memory_stats["dialogue_turns"],
+        "session_cap_respected": memory_stats["sessions"] <= session_cap,
+        "message_cap_respected": memory_stats["user_messages"] <= session_cap * memory.max_user_messages,
+        "dialogue_cap_respected": memory_stats["dialogue_turns"] <= session_cap * memory.max_dialogue_turns,
+    }
     return {
         "benchmark": "ASTRIX offline community assistant (in-process)",
+        "memory_churn": memory_churn,
         "python": platform.python_version(), "platform": platform.platform(),
         "cpu_count": os.cpu_count(), "network_calls": 0, "persistent_writes": 0,
         "discord_gateway_included": False, "results": results,
@@ -172,7 +192,8 @@ def main() -> int:
     if args.json_path:
         with open(args.json_path, "w", encoding="utf-8") as handle:
             json.dump(report, handle, ensure_ascii=False, indent=2)
-    return 0 if all(row["errors"] == 0 for row in report["results"]) else 1
+    churn_ok = all(report["memory_churn"][key] for key in ("session_cap_respected", "message_cap_respected", "dialogue_cap_respected"))
+    return 0 if churn_ok and all(row["errors"] == 0 for row in report["results"]) else 1
 
 if __name__ == "__main__":
     raise SystemExit(main())
