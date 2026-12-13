@@ -331,8 +331,8 @@ class LocalContextAssistant:
             if term.isascii() else term in normalized_daily_input
             for term in aspect_terms
         )
-        followup_lead = re.match(
-            r"^(?:(?:and|but|also|so|then)\s+)?"
+        followup_lead = re.search(
+            r"(?:^|\b(?:and|but|also|so|then)\s+)"
             r"(?:(?:what|how)\s+about\s+|(?:their|her|his|its|that|this)\s+)",
             normalized_daily_input,
         )
