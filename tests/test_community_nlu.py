@@ -44,6 +44,35 @@ class CommunityNLUTests(unittest.TestCase):
     def test_language_detection_keeps_english_when_game_names_are_present(self):
         self.assertEqual(detect_language("pls explain Firefli passive"), "en")
 
+    def test_language_detection_recognizes_all_nine_supported_locales(self):
+        samples = {
+            "en": "Can you explain this character?",
+            "vi": "mình muốn hỏi về nhân vật này",
+            "ja": "キャラクターについて教えて",
+            "zh-CN": "请介绍这个角色",
+            "ko": "이 캐릭터를 설명해 주세요",
+            "hi": "इस किरदार के बारे में बताइए",
+            "es": "Quiero hablar de este personaje",
+            "fr": "Je veux parler de ce personnage",
+            "de": "Ich möchte über diesen Charakter sprechen",
+        }
+        for expected, phrase in samples.items():
+            with self.subTest(language=expected):
+                self.assertEqual(detect_language(phrase), expected)
+
+    def test_new_locale_shorthand_expands_without_losing_game_terms(self):
+        samples = {
+            "es": ("q xq", "que", "por qué"),
+            "fr": ("jsp", "je ne sais pas", "je ne sais pas"),
+            "de": ("kp", "kein plan", "kein plan"),
+        }
+        for language, (phrase, first, second) in samples.items():
+            with self.subTest(language=language):
+                value = normalize_message(f"{phrase} Firefly", language)
+                self.assertIn("firefly", value)
+                self.assertIn(first, value)
+                self.assertIn(second, value)
+
     def test_vietnamese_teencode_and_unaccented_text_keep_game_terms(self):
         value = normalize_message("crack la lam j v, ko hieu", "vi")
         self.assertIn("crack", value)

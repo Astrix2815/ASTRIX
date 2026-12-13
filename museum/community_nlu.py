@@ -101,17 +101,23 @@ _LATIN_ALIASES = {
     "es": {
         "ntp": "no te preocupes", "xq": "por qué", "pq": "por qué",
         "xfa": "por favor", "tmb": "también", "tb": "también",
-        "q": "que", "dnd": "donde", "bn": "bien",
+        "q": "que", "k": "que", "dnd": "donde", "bn": "bien",
+        "toy": "estoy", "tas": "estás", "pa": "para", "x": "por",
+        "tb": "también", "ns": "no sé", "sipi": "sí",
     },
     "fr": {
         "mdr": "mort de rire", "ptdr": "pété de rire", "jsp": "je ne sais pas",
         "tkt": "t'inquiète", "slt": "salut", "bjr": "bonjour",
         "dsl": "désolé", "stp": "s'il te plaît", "svp": "s'il vous plaît",
-        "bcp": "beaucoup", "pk": "pourquoi",
+        "bcp": "beaucoup", "pk": "pourquoi", "pq": "pourquoi",
+        "cv": "ça va", "sava": "ça va", "koi": "quoi",
+        "keske": "qu'est-ce que", "g": "j'ai", "chui": "je suis",
     },
     "de": {
         "kp": "kein plan", "ka": "keine ahnung",
         "vllt": "vielleicht", "eig": "eigentlich",
+        "nich": "nicht", "net": "nicht", "thx": "danke",
+        "gn8": "gute nacht", "moin": "guten morgen",
     },
 }
 

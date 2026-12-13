@@ -93,6 +93,47 @@ _LANG = {
         "shop": "ASTRIX Shop में toggleable Pass और Buff हैं। `a shop` से देखें और `a shop toggle <item_id>` से बदलें।",
         "not_live": "मैं ASTRIX के अंदरूनी सिस्टम समझा सकता हूँ, लेकिन offline assistant मौजूदा banner, patch, tier list या event schedule सत्यापित नहीं कर सकता। आधिकारिक सूचना साझा करें, मैं समझने में मदद करूँगा।",
     },
+
+    "es": {
+        "geode_all": "ASTRIX tiene tres tipos de Geode:\n{items}\nRough y Astral son permanentes; Primordial es exclusivo de eventos. Usa `a geode` para elegir y `a crack` para abrir.",
+        "geode_one": "**{name}** cuesta **{cost:,} Coins**. Garantiza **{tier}+**, tiene un **{chance}%** de probabilidad de desbloquear el objeto completo y, si no, otorga **+{fragments} fragmentos**. {event}Usa `a geode` para elegirlo y `a crack` para abrirlo.",
+        "pull": "Costes de Supply Crate en ASTRIX:\n• Coins: **{coins1:,}** por 1, **{coins10:,}** por 10 y **{coins50:,}** por 50.\n• Astral Shards: **{shards1} / {shards10} / {shards50}** por 1/10/50.\nHard pity: Epic **{epic}**, Legendary **{legendary}**, Mythic **{mythic}**. Solo Shards tiene soft pity Mythic desde el pull **{soft_start}** (+{soft_step:g}% por pull). Usa `a pull <count> [coins|shards]`.",
+        "daily": "Rutina diaria: `a daily` reclama la recompensa diaria y `a quest` muestra estas misiones:\n{items}",
+        "dig": "Usa `a dig` para iniciar una expedición y `a claim` para recoger las recompensas. Después de reclamar, el equipo necesita **{hours} horas de recuperación**. Consulta `a cd`.",
+        "currency": "Astral Shards es la moneda prémium de ASTRIX. Los pulls de 1/10/50 cuestan **{one}/{ten}/{fifty}**. También pueden obtenerse en expediciones y Geodes. Consulta tu saldo con `a balance` o `a inventory`.",
+        "roster": "{game} está indexado en el Build Archive de ASTRIX con **{count} nombres de personajes**. Ejemplos: {names}. Es una lista de consulta, no significa que todos tengan una build completa. Fuente: {url}",
+        "build": "He encontrado a **{name}** en el Build Archive de {game}. No inventaré una build; aquí tienes fuentes seleccionadas para consultar equipo y equipos:\n{links}\nLas guías pueden cambiar con los parches; revisa su fecha de actualización.",
+        "build_ambiguous": "No he podido identificar al personaje con seguridad. Dime el juego (HSR, Genshin, WuWa, ZZZ o Endfield) y su nombre.",
+        "shop": "La tienda de ASTRIX contiene pases y mejoras que se pueden activar o desactivar. Usa `a shop` para ver artículos y precios, y `a shop toggle <item_id>` para cambiar los artículos compatibles. No asumiré qué tienes comprado.",
+        "not_live": "Puedo explicar las mecánicas internas de ASTRIX, pero este asistente offline no puede verificar banners activos, cambios de parche, tier lists actuales ni calendarios de eventos. Comparte un anuncio oficial y te ayudo a interpretarlo.",
+    },
+    "fr": {
+        "geode_all": "ASTRIX propose trois types de Geode :\n{items}\nRough et Astral sont permanentes ; Primordial est réservée aux événements. Utilise `a geode` pour choisir, puis `a crack` pour ouvrir.",
+        "geode_one": "**{name}** coûte **{cost:,} Coins**. Le rang **{tier}+** est garanti, avec **{chance}%** de chances de débloquer l'objet complet ; sinon, tu reçois **+{fragments} fragments**. {event}Utilise `a geode` pour le choisir et `a crack` pour l'ouvrir.",
+        "pull": "Coûts des Supply Crates dans ASTRIX :\n• Coins : **{coins1:,}** pour 1, **{coins10:,}** pour 10 et **{coins50:,}** pour 50.\n• Astral Shards : **{shards1} / {shards10} / {shards50}** pour 1/10/50.\nHard pity : Epic **{epic}**, Legendary **{legendary}**, Mythic **{mythic}**. Seuls les Shards ont une soft pity Mythic à partir du pull **{soft_start}** (+{soft_step:g}% par pull). Utilise `a pull <count> [coins|shards]`.",
+        "daily": "Routine quotidienne : `a daily` récupère la récompense du jour et `a quest` affiche ces missions :\n{items}",
+        "dig": "Utilise `a dig` pour lancer une expédition et `a claim` pour récupérer les récompenses. Après la collecte, l'équipe a besoin de **{hours} heures de récupération**. Consulte `a cd`.",
+        "currency": "Les Astral Shards sont la monnaie premium d'ASTRIX. Les pulls de 1/10/50 coûtent **{one}/{ten}/{fifty}**. On peut aussi en obtenir via les expéditions et les Geodes. Vérifie ton solde avec `a balance` ou `a inventory`.",
+        "roster": "{game} est répertorié dans le Build Archive d'ASTRIX avec **{count} noms de personnages**. Exemples : {names}. Il s'agit d'un index, pas d'une garantie de build complète pour chacun. Source : {url}",
+        "build": "J'ai trouvé **{name}** dans le Build Archive de {game}. Je ne vais pas inventer de build ; voici des sources sélectionnées pour consulter l'équipement et les équipes :\n{links}\nLes guides évoluent avec les patchs ; vérifie leur date de mise à jour.",
+        "build_ambiguous": "Je n'arrive pas à identifier le personnage avec certitude. Indique le jeu (HSR, Genshin, WuWa, ZZZ ou Endfield) et son nom.",
+        "shop": "La boutique ASTRIX propose des Pass et Buff activables. Utilise `a shop` pour voir les objets et les prix, puis `a shop toggle <item_id>` pour activer ou désactiver un objet compatible. Je ne supposerai pas ce que tu possèdes.",
+        "not_live": "Je peux expliquer les mécaniques intégrées à ASTRIX, mais cet assistant hors ligne ne peut pas vérifier les bannières en cours, les changements de patch, les tier lists actuelles ni les calendriers d'événements. Partage une annonce officielle et je t'aiderai à l'interpréter.",
+    },
+    "de": {
+        "geode_all": "ASTRIX hat drei Geode-Typen:\n{items}\nRough und Astral sind dauerhaft verfügbar; Primordial ist exklusiv für Events. Wähle mit `a geode` einen Stein und öffne ihn mit `a crack`.",
+        "geode_one": "**{name}** kostet **{cost:,} Coins**. **{tier}+** ist garantiert; die Chance auf den vollständigen Gegenstand beträgt **{chance}%**, andernfalls erhältst du **+{fragments} Fragmente**. {event}Wähle ihn mit `a geode` und öffne ihn mit `a crack`.",
+        "pull": "ASTRIX-Supply-Crate-Kosten:\n• Coins: **{coins1:,}** für 1, **{coins10:,}** für 10 und **{coins50:,}** für 50.\n• Astral Shards: **{shards1} / {shards10} / {shards50}** für 1/10/50.\nHard Pity: Epic **{epic}**, Legendary **{legendary}**, Mythic **{mythic}**. Nur Shards haben eine Mythic-Soft-Pity ab Pull **{soft_start}** (+{soft_step:g}% pro Pull). Nutze `a pull <count> [coins|shards]`.",
+        "daily": "Tägliche Routine: `a daily` holt die Tagesbelohnung ab; `a quest` zeigt diese Aufgaben:\n{items}",
+        "dig": "Starte mit `a dig` eine Expedition und hole Belohnungen mit `a claim` ab. Danach benötigt das Team **{hours} Stunden Erholung**. Prüfe `a cd`.",
+        "currency": "Astral Shards sind die Premiumwährung von ASTRIX. Pulls für 1/10/50 kosten **{one}/{ten}/{fifty}**. Sie können auch bei Expeditionen und Geodes gefunden werden. Prüfe deinen Stand mit `a balance` oder `a inventory`.",
+        "roster": "{game} ist im ASTRIX Build Archive mit **{count} Charakternamen** verzeichnet. Beispiele: {names}. Das ist ein Suchindex und keine Garantie für einen vollständigen Build jedes Charakters. Quelle: {url}",
+        "build": "Ich habe **{name}** im {game} Build Archive gefunden. Ich erfinde keinen Build; hier sind ausgewählte Quellen für Ausrüstung und Teamempfehlungen:\n{links}\nGuides können sich mit Patches ändern. Prüfe das Aktualisierungsdatum.",
+        "build_ambiguous": "Ich kann den Charakter nicht eindeutig zuordnen. Nenne mir bitte das Spiel (HSR, Genshin, WuWa, ZZZ oder Endfield) und den Charakternamen.",
+        "shop": "Der ASTRIX-Shop enthält umschaltbare Pässe und Buffs. Mit `a shop` siehst du Gegenstände und Preise; mit `a shop toggle <item_id>` schaltest du unterstützte Gegenstände um. Ich rate nicht, was du besitzt.",
+        "not_live": "Ich kann die integrierten ASTRIX-Mechaniken erklären, aber dieser Offline-Assistent kann keine laufenden Banner, Patchänderungen, aktuellen Tier-Listen oder Eventpläne prüfen. Teile eine offizielle Ankündigung, dann helfe ich dir bei der Einordnung.",
+    },
+
 }
 
 _SOCIAL = {
@@ -313,6 +354,8 @@ def _character_profile_answer(text: str, language: str = "en") -> str | None:
         "story": ("story", "lore", "backstory", "plot", "cốt truyện", "historia", "trasfondo", "histoire", "hintergrundgeschichte", "geschichte", "物語", "剧情", "스토리", "कहानी"),
         "gameplay": ("gameplay", "playstyle", "combat", "kit", "skills", "kỹ năng", "lối chơi", "jugabilidad", "combate", "style de jeu", "spielweise", "戦闘", "玩法", "플레이 스타일", "गेम플레이"),
         "voice": ("voice", "voice acting", "voice actor", "voiced by", "giọng", "lồng tiếng", "voz", "doblaje", "voix", "doublage", "stimme", "synchronisation", "声", "配音", "목소리", "성우", "आवाज़"),
+        "build": ("build", "equipo", "équipement", "ausrüstung", "build", "builds", "configuración", "configuration", "ausstattung"),
+        "team": ("team", "equipo", "équipe", "mannschaft", "team comp", "composición", "composition", "teamzusammenstellung"),
     }
     # In compound questions, answer the aspect the user asks about last:
     # "I like her design, but what about her story?" should resolve to story.
@@ -344,7 +387,7 @@ def _character_profile_answer(text: str, language: str = "en") -> str | None:
         "vi": {"overview": "Hồ sơ nhân vật", "design": "Thiết kế", "personality": "Tính cách", "story": "Tổng quan cốt truyện", "voice": "Giọng nói và lồng tiếng"},
         "es": {"overview": "Perfil del personaje", "design": "Diseño", "personality": "Personalidad", "story": "Resumen de historia", "voice": "Voz y doblaje"},
         "fr": {"overview": "Profil du personnage", "design": "Design", "personality": "Personnalité", "story": "Aperçu de l'histoire", "voice": "Voix et doublage"},
-        "de": {"overview": "Charakterprofil", "design": "Design", "personality": "Persönlichkeit", "story": "Story-Überblick", "voice": "Stimme und Synchronisation"},
+        "de": {"overview": "Charakterprofil", "design": "Design", "personality": "Persönlichkeit", "story": "Geschichte", "voice": "Stimme und Synchronisation"},
         "ja": {"overview": "キャラクタープロフィール", "design": "デザイン", "personality": "性格", "story": "ストーリー概要", "voice": "声と演技"},
         "zh-CN": {"overview": "角色简介", "design": "设计", "personality": "性格", "story": "剧情简介", "voice": "配音表现"},
         "ko": {"overview": "캐릭터 프로필", "design": "디자인", "personality": "성격", "story": "스토리 개요", "voice": "목소리와 성우"},
@@ -468,6 +511,9 @@ def _answer_single_game_question(text: str, language: str = "en", game: str | No
             "zh-CN": "ASTRIX 有两种相关系统：**Pair Synergy** 只有在队伍包含全部指定成员时才会激活，并提供有上限的 Museum 加成。**Cross-Game Bond** 是 ASTRIX 原创的收藏发现，提供展示效果和少量考古加成。它们不会增加战斗属性，也不代表原作世界观存在官方联系。我无法在此聊天中读取你保存的队伍；发送角色名称后，我可以检查已收录的组合规则。",
             "ko": "ASTRIX에는 두 가지 관련 시스템이 있습니다. **Pair Synergy**는 지정된 팀원이 모두 포함되어야 활성화되며 상한이 있는 Museum 보너스를 제공합니다. **Cross-Game Bond**는 ASTRIX 오리지널 컬렉션 발견으로, 전시 효과와 소량의 고고학 보너스를 제공합니다. 전투 능력치를 올리거나 원작 세계관 간 공식 연결을 의미하지는 않습니다. 이 채팅에서는 저장된 팀을 확인할 수 없으니 캐릭터 이름을 보내주시면 등록된 규칙을 확인할게요.",
             "hi": "ASTRIX में दो संबंधित सिस्टम हैं: **Pair Synergy** तभी सक्रिय होती है जब टीम में बताए गए सभी सदस्य मौजूद हों, और सीमित Museum बोनस देती है। **Cross-Game Bond** ASTRIX की अपनी collection discoveries हैं, जिनसे display effects और छोटे archaeology बोनस मिलते हैं। ये combat stats नहीं बढ़ाते और मूल गेमों के बीच आधिकारिक संबंध का दावा नहीं करते। मैं इस चैट में आपकी सेव की गई टीम नहीं देख सकता; पात्रों के नाम भेजें, मैं दर्ज नियम जाँच दूँगा।",
+            "es": "ASTRIX tiene dos sistemas relacionados: **Pair Synergy** se activa solo cuando están presentes todos los compañeros indicados y otorga bonificaciones limitadas del Museum. **Cross-Game Bonds** son descubrimientos de colección originales de ASTRIX con efectos de exhibición y pequeñas bonificaciones arqueológicas. No aumentan estadísticas de combate ni implican que los juegos originales compartan canon. No puedo ver tu equipo guardado; comparte los nombres y revisaré las reglas indexadas.",
+            "fr": "ASTRIX propose deux systèmes liés : **Pair Synergy** s'active uniquement si tous les coéquipiers requis sont présents et accorde des bonus Museum plafonnés. Les **Cross-Game Bonds** sont des découvertes de collection propres à ASTRIX, avec des effets d'exposition et de petits bonus d'archéologie. Ils n'améliorent pas les statistiques de combat et ne signifient pas que les jeux d'origine partagent un canon. Je ne peux pas voir ton équipe sauvegardée ; donne-moi les noms et je vérifierai les règles indexées.",
+            "de": "ASTRIX hat zwei verwandte Systeme: **Pair Synergy** wird nur aktiviert, wenn alle angegebenen Teammitglieder vorhanden sind, und gewährt begrenzte Museum-Boni. **Cross-Game Bonds** sind eigene Sammlungsentdeckungen von ASTRIX mit Ausstellungseffekten und kleinen Archäologie-Boni. Sie erhöhen keine Kampfwerte und bedeuten nicht, dass die Originalspiele einen gemeinsamen Kanon haben. Dein gespeichertes Team kann ich hier nicht sehen; nenne mir die Charaktere, dann prüfe ich die indexierten Regeln.",
         }
         return replies.get(lang, replies["en"])
 
@@ -513,6 +559,9 @@ def _answer_single_game_question(text: str, language: str = "en", game: str | No
                             "zh-CN": f"ASTRIX 尚未核实 **{fit['name']}**（{fit['game_name']}）的合法武器类型，因此我不会猜测推荐 Armament。",
                             "ko": f"ASTRIX에서 **{fit['name']}**({fit['game_name']})의 사용 가능한 무기 유형을 아직 검증하지 못해 Armament를 추측해 추천하지 않겠습니다.",
                             "hi": f"ASTRIX ने अभी **{fit['name']}** ({fit['game_name']}) के लिए वैध weapon family सत्यापित नहीं की है, इसलिए मैं Armament का अनुमान नहीं लगाऊँगा।",
+                            "es": f"ASTRIX aún no ha verificado una familia de armas válida para **{fit['name']}** ({fit['game_name']}), así que no voy a adivinar un Armament.",
+                            "fr": f"ASTRIX n'a pas encore vérifié de catégorie d'arme compatible pour **{fit['name']}** ({fit['game_name']}) ; je ne vais donc pas deviner un Armament.",
+                            "de": f"ASTRIX hat für **{fit['name']}** ({fit['game_name']}) noch keine gültige Waffenklasse verifiziert. Deshalb rate ich kein Armament.",
                         }
                         return pending.get(lang, pending["en"])
                     best = fit.get("signature") or fit.get("primary")
@@ -541,6 +590,18 @@ def _answer_single_game_question(text: str, language: str = "en", game: str | No
                             return (f"**Astral Resonance — {fit['name']}** ({fit['game_name']}) · भूमिका **{fit.get('role', 'Flexible')}** · weapon family **{fit['weapon_class']}**।\n"
                                     f"{label}: **{best['name']}** ({best.get('score', '—')}/100)। {best.get('reason', '')}\n"
                                     f"अन्य विकल्प: {alternatives}। यह ASTRIX fit score है, मूल गेम का DPS simulation या live meta ranking नहीं।")
+                        if lang == "es":
+                            return (f"**Astral Resonance — {fit['name']}** ({fit['game_name']}) · rol **{fit.get('role', 'Flexible')}** · clase de arma **{fit['weapon_class']}**.\n"
+                                    f"{label}: **{best['name']}** ({best.get('score', '—')}/100). {best.get('reason', '')}\n"
+                                    f"Alternativas: {alternatives}. Esta puntuación mide la compatibilidad dentro de ASTRIX; no es una simulación de DPS ni una clasificación meta en directo.")
+                        if lang == "fr":
+                            return (f"**Astral Resonance — {fit['name']}** ({fit['game_name']}) · rôle **{fit.get('role', 'Flexible')}** · catégorie d'arme **{fit['weapon_class']}**.\n"
+                                    f"{label} : **{best['name']}** ({best.get('score', '—')}/100). {best.get('reason', '')}\n"
+                                    f"Autres options : {alternatives}. Ce score mesure l'adéquation dans ASTRIX ; ce n'est ni une simulation DPS ni un classement meta en direct.")
+                        if lang == "de":
+                            return (f"**Astral Resonance — {fit['name']}** ({fit['game_name']}) · Rolle **{fit.get('role', 'Flexible')}** · Waffenklasse **{fit['weapon_class']}**.\n"
+                                    f"{label}: **{best['name']}** ({best.get('score', '—')}/100). {best.get('reason', '')}\n"
+                                    f"Alternativen: {alternatives}. Dieser Wert misst die Passung innerhalb von ASTRIX, keine DPS-Simulation oder Live-Meta-Rangliste.")
                         return (f"**Astral Resonance — {fit['name']}** ({fit['game_name']}) · **{fit.get('role', 'Flexible')}** · weapon family **{fit['weapon_class']}**.\n"
                                 f"{label}: **{best['name']}** ({best.get('score', '—')}/100). {best.get('reason', '')}\n"
                                 f"Alternatives: {alternatives}.\nThis is an ASTRIX fit score, not a source-game DPS simulation or live meta ranking.")
@@ -586,6 +647,12 @@ def _answer_single_game_question(text: str, language: str = "en", game: str | No
                         return f"ASTRIX에서 **{display}**의 능력은 **{ability.get('name', 'Special Ability')}**입니다: {desc} ASTRIX 전용 효과입니다."
                     if lang == "hi":
                         return f"ASTRIX में **{display}** की क्षमता **{ability.get('name', 'Special Ability')}** है: {desc} यह ASTRIX का विशेष प्रभाव है।"
+                    if lang == "es":
+                        return f"En ASTRIX, **{display}** tiene la habilidad **{ability.get('name', 'Special Ability')}** ({ability.get('type', 'Passive')}): {desc} Es un efecto propio de ASTRIX, no del kit del juego original."
+                    if lang == "fr":
+                        return f"Dans ASTRIX, **{display}** possède la capacité **{ability.get('name', 'Special Ability')}** ({ability.get('type', 'Passive')}) : {desc} C'est un effet propre à ASTRIX, pas au kit du jeu d'origine."
+                    if lang == "de":
+                        return f"In ASTRIX hat **{display}** die Fähigkeit **{ability.get('name', 'Special Ability')}** ({ability.get('type', 'Passive')}): {desc} Dies ist ein ASTRIX-eigener Effekt, nicht das Kit des Originalspiels."
                     return f"In ASTRIX, **{display}** has **{ability.get('name', 'Special Ability')}** ({ability.get('type', 'Passive')}): {desc} This is its ASTRIX passive, not the original game's kit."
         except (ImportError, AttributeError, KeyError, TypeError):
             pass
@@ -656,6 +723,12 @@ def _answer_single_game_question(text: str, language: str = "en", game: str | No
                 return f"**{name}** ({item_id}) 가격은 **{price}**입니다. {description} a shop에서 확인하세요."
             if lang == "hi":
                 return f"**{name}** ({item_id}) की कीमत **{price}** है। {description} a shop से देखें।"
+            if lang == "es":
+                return f"**{name}** ({item_id}) cuesta **{price}**. {description} Usa `a shop` para consultarlo."
+            if lang == "fr":
+                return f"**{name}** ({item_id}) coûte **{price}**. {description} Utilise `a shop` pour le consulter."
+            if lang == "de":
+                return f"**{name}** ({item_id}) kostet **{price}**. {description} Mit `a shop` kannst du es ansehen."
             return f"**{name}** ({item_id}) costs **{price}**. {description} Use a shop to browse."
 
 

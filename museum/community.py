@@ -411,6 +411,9 @@ class LocalContextAssistant:
                 "zh-CN": f"明白了，是 **{selected_game}**。你想聊哪位角色？",
                 "ko": f"좋아요. **{selected_game}**군요. 어떤 캐릭터에 대해 이야기할까요?",
                 "hi": f"समझ गया—**{selected_game}**। आप किस किरदार के बारे में बात करना चाहते हैं?",
+                "es": f"Perfecto: **{selected_game}**. ¿Qué personaje quieres comentar?",
+                "fr": f"Très bien : **{selected_game}**. De quel personnage veux-tu parler ?",
+                "de": f"Alles klar: **{selected_game}**. Über welchen Charakter möchtest du sprechen?",
             }
             return prompts.get(lang, prompts["en"])
         if parsed.ambiguous_entity:
@@ -421,6 +424,9 @@ class LocalContextAssistant:
                 "zh-CN": "我找到了多个可能匹配的角色。你指的是哪位角色、哪个游戏？",
                 "ko": "일치할 수 있는 캐릭터가 여러 명 있어요. 어떤 캐릭터와 게임을 말하는 건가요?",
                 "hi": "एक से अधिक किरदार मेल खा सकते हैं। आप किस किरदार और गेम की बात कर रहे हैं?",
+                "es": "Hay varios personajes posibles. ¿A qué personaje y juego te refieres?",
+                "fr": "Plusieurs personnages correspondent. De quel personnage et de quel jeu parles-tu ?",
+                "de": "Es gibt mehrere mögliche Charaktere. Welchen Charakter und welches Spiel meinst du?",
             }.get(lang, "Which character and game did you mean?")
         knowledge = retrieve_game_knowledge(q, lang, active_game)
         if knowledge.text:
@@ -534,6 +540,60 @@ class LocalContextAssistant:
                 "follow": "여기서 말한 “그것”이 무엇인지 아직 확실하지 않아요. 이전 주제를 이어갈까요, 아니면 다른 캐릭터나 ASTRIX 기능으로 넘어갈까요?",
                 "fallback": "게임, 캐릭터 또는 ASTRIX 기능의 이름과 궁금한 점을 알려주세요. 확인할 수 없는 정보는 추측하지 않고 분명히 말할게요.",
             },
+            "es": {
+                "hello": "¡Hola! ✦ ¿Te apetece hablar de algún juego, personaje o de lo que has estado haciendo en ASTRIX?",
+                "daily": "¿Qué tal va tu día? ¿Estás explorando, coleccionando o simplemente te apetece charlar?",
+                "flex": "¡Hora de presumir de colección! Usa `a profile` para ver tu perfil de Curator o `a unlock` para tu colección restaurada. ¿De qué logro estás más orgulloso?",
+                "character": "¡Hablemos de **{name}**! ¿Qué te interesa más: diseño, personalidad, historia o jugabilidad? No inventaré datos de historia ni habilidades.",
+                "character_topic": "¡Hablemos de personajes! ¿De qué juego y personaje se trata? ¿Te interesa su historia, diseño, personalidad o jugabilidad?",
+                "pull": "¿Te salió algo bueno? ¿Compartes un resultado o quieres saber cómo funciona? Los Supply Crates de ASTRIX usan Coins o Astral Shards: `a pull [count] [coins|shards]`. No puedo ver tus resultados si no los compartes.",
+                "crack": "Para abrir Geodes en ASTRIX, usa `a geode` para ver o elegir una piedra y después `a crack` para abrir la interfaz. Si algo falla, cuéntame qué aparece en pantalla.",
+                "daily_cmd": "Usa `a daily` para reclamar la recompensa diaria y `a quest` para consultar misiones y premios.",
+                "index": "Usa `a index` para explorar Characters, Armaments, Curios y Geodes en el Multiverse Codex.",
+                "unlock": "Usa `a unlock` para ver tu colección restaurada y el progreso de fragmentos; `a profile` muestra tu panel de Curator.",
+                "team": "Usa `a team` para ver tu equipo. Puedes cambiar una posición con `a team set <slot> <character>` y equipar un Armament con `a team equip <character> | <armament>`.",
+                "build": "Puedo ayudarte a analizar una build, pero necesito el juego y el personaje. Las recomendaciones cambian con las actualizaciones, así que no presentaré una configuración sin verificar como la mejor actual.",
+                "live": "Este asistente offline no puede verificar banners activos, notas de parche, tier lists actuales ni calendarios de eventos. Consulta los avisos oficiales o comparte la información y te ayudo a interpretarla.",
+                "help": "Etiquétame para hablar de juegos y personajes o preguntar por ASTRIX. Comandos útiles: `a index`, `a unlock`, `a profile`, `a pull`, `a geode`, `a crack`, `a daily`, `a quest` y `a team`.",
+                "follow": "Puede que no haya identificado a qué se refiere «eso». ¿Quieres continuar con el tema anterior o cambiar a otro personaje o función de ASTRIX?",
+                "fallback": "Cuéntame el juego, personaje o función de ASTRIX y qué quieres saber. Si no puedo verificar un dato, te lo diré en lugar de adivinar.",
+            },
+            "fr": {
+                "hello": "Salut ! ✦ Tu veux parler d'un jeu, d'un personnage ou de ce que tu as découvert dans ASTRIX ?",
+                "daily": "Comment se passe ta journée ? Tu explores, tu collectionnes ou tu as juste envie de discuter ?",
+                "flex": "C'est l'heure de montrer ta collection ! Utilise `a profile` pour ton profil Curator ou `a unlock` pour ta collection restaurée. De quoi es-tu le plus fier ?",
+                "character": "Parlons de **{name}** ! Qu'est-ce qui t'intéresse le plus : son design, sa personnalité, son histoire ou son gameplay ? Je n'inventerai pas de lore ni de compétences.",
+                "character_topic": "Parlons personnages ! De quel jeu et de quel personnage s'agit-il ? Tu veux parler de son histoire, de son design, de sa personnalité ou de son gameplay ?",
+                "pull": "Tu as obtenu quelque chose de bien ? Tu partages un résultat ou tu veux comprendre le système ? Les Supply Crates d'ASTRIX utilisent des Coins ou des Astral Shards : `a pull [count] [coins|shards]`. Je ne peux pas voir tes résultats si tu ne les partages pas.",
+                "crack": "Pour ouvrir une Geode dans ASTRIX, utilise `a geode` pour la consulter ou la choisir, puis `a crack` pour ouvrir l'interface. Si quelque chose semble incorrect, décris-moi ce qui s'affiche.",
+                "daily_cmd": "Utilise `a daily` pour récupérer la récompense quotidienne et `a quest` pour consulter les missions et leurs récompenses.",
+                "index": "Utilise `a index` pour parcourir les Characters, Armaments, Curios et Geodes du Multiverse Codex.",
+                "unlock": "Utilise `a unlock` pour voir ta collection restaurée et ta progression en fragments ; `a profile` ouvre ton tableau de bord Curator.",
+                "team": "Utilise `a team` pour voir ton équipe. Modifie un emplacement avec `a team set <slot> <character>` et équipe un Armament avec `a team equip <character> | <armament>`.",
+                "build": "Je peux t'aider à analyser un build, mais j'ai besoin du jeu et du personnage. Les recommandations évoluent avec les mises à jour ; je ne présenterai pas une configuration non vérifiée comme la meilleure actuellement.",
+                "live": "Cet assistant hors ligne ne peut pas vérifier les bannières en cours, les notes de mise à jour, les tier lists actuelles ni les calendriers d'événements. Consulte les annonces officielles ou partage-les pour que je t'aide à les comprendre.",
+                "help": "Mentionne-moi pour parler de jeux et de personnages ou poser une question sur ASTRIX. Commandes utiles : `a index`, `a unlock`, `a profile`, `a pull`, `a geode`, `a crack`, `a daily`, `a quest` et `a team`.",
+                "follow": "Je ne suis pas certain de ce que désigne « ça ». Tu veux continuer le sujet précédent ou passer à un autre personnage ou une autre fonction d'ASTRIX ?",
+                "fallback": "Indique-moi le jeu, le personnage ou la fonction d'ASTRIX dont tu parles, ainsi que ta question. Si je ne peux pas vérifier une information, je te le dirai sans deviner.",
+            },
+            "de": {
+                "hello": "Hey! ✦ Möchtest du über ein Spiel, einen Charakter oder deine Erlebnisse in ASTRIX sprechen?",
+                "daily": "Wie läuft dein Tag? Bist du gerade am Erkunden und Sammeln oder möchtest du einfach ein bisschen plaudern?",
+                "flex": "Zeit, deine Sammlung zu zeigen! Mit `a profile` öffnest du dein Curator-Profil und mit `a unlock` deine restaurierte Sammlung. Worauf bist du besonders stolz?",
+                "character": "Lass uns über **{name}** sprechen! Interessiert dich besonders das Design, die Persönlichkeit, die Geschichte oder das Gameplay? Ich erfinde keine Lore- oder Fähigkeitsdetails.",
+                "character_topic": "Lass uns über Charaktere sprechen! Welches Spiel und welchen Charakter meinst du? Geht es dir um Geschichte, Design, Persönlichkeit oder Gameplay?",
+                "pull": "War ein guter Pull dabei? Teilst du ein Ergebnis oder möchtest du wissen, wie das System funktioniert? ASTRIX Supply Crates verwenden Coins oder Astral Shards: `a pull [count] [coins|shards]`. Ohne dein Ergebnis kann ich es nicht sehen.",
+                "crack": "Um eine Geode in ASTRIX zu öffnen, nutze `a geode`, um einen Stein anzusehen oder auszuwählen, und danach `a crack` für die Interaktion. Wenn etwas nicht stimmt, beschreibe mir bitte die Anzeige.",
+                "daily_cmd": "Mit `a daily` holst du deine tägliche Belohnung ab; mit `a quest` siehst du Aufgaben und Belohnungen.",
+                "index": "Mit `a index` kannst du Characters, Armaments, Curios und Geodes im Multiverse Codex durchsuchen.",
+                "unlock": "Mit `a unlock` siehst du deine restaurierte Sammlung und den Fragmentfortschritt; `a profile` öffnet dein Curator-Dashboard.",
+                "team": "Mit `a team` siehst du deine Aufstellung. Einen Platz änderst du mit `a team set <slot> <character>`, ein Armament rüstest du mit `a team equip <character> | <armament>` aus.",
+                "build": "Ich kann dir bei der Analyse eines Builds helfen, brauche dafür aber Spiel und Charakter. Empfehlungen ändern sich mit Updates; eine ungeprüfte Zusammenstellung stelle ich nicht als aktuell beste Lösung dar.",
+                "live": "Dieser Offline-Assistent kann keine laufenden Banner, Patchnotes, aktuellen Tier-Listen oder Event-Zeitpläne prüfen. Sieh in die offiziellen Ankündigungen oder teile die Informationen, dann helfe ich dir bei der Einordnung.",
+                "help": "Markiere mich, um über Spiele und Charaktere zu reden oder Fragen zu ASTRIX zu stellen. Nützliche Befehle: `a index`, `a unlock`, `a profile`, `a pull`, `a geode`, `a crack`, `a daily`, `a quest` und `a team`.",
+                "follow": "Ich bin mir nicht sicher, worauf sich „das“ bezieht. Möchtest du das vorige Thema fortsetzen oder zu einem anderen Charakter bzw. einer ASTRIX-Funktion wechseln?",
+                "fallback": "Nenne mir bitte das Spiel, den Charakter oder die ASTRIX-Funktion und deine Frage. Wenn ich etwas nicht verifizieren kann, sage ich es offen, statt zu raten.",
+            },
         }
         messages = locale.get(lang, locale["en"])
 
@@ -571,6 +631,9 @@ class LocalContextAssistant:
                     "zh-CN": {"design": "设计", "personality": "个性", "story": "故事", "gameplay": "玩法", "voice": "配音与语音演绎", "build": "配装", "team": "队伍搭配"},
                     "ko": {"design": "디자인", "personality": "성격", "story": "스토리", "gameplay": "플레이 방식", "voice": "목소리와 성우 연기", "build": "빌드와 장비", "team": "팀 구성"},
                     "hi": {"design": "डिज़ाइन", "personality": "व्यक्तित्व", "story": "कहानी", "gameplay": "गेम플레이", "voice": "आवाज़ और voice acting", "build": "बिल्ड और उपकरण", "team": "टीम संयोजन"},
+                    "es": {"design": "diseño", "personality": "personalidad", "story": "historia", "gameplay": "jugabilidad", "voice": "voz y doblaje", "build": "build y equipo", "team": "composición de equipo"},
+                    "fr": {"design": "design", "personality": "personnalité", "story": "histoire", "gameplay": "gameplay", "voice": "voix et doublage", "build": "build et équipement", "team": "composition d'équipe"},
+                    "de": {"design": "Design", "personality": "Persönlichkeit", "story": "Geschichte", "gameplay": "Gameplay", "voice": "Stimme und Synchronisation", "build": "Build und Ausrüstung", "team": "Teamzusammenstellung"},
                 }
                 templates = {
                     "en": {
@@ -603,6 +666,27 @@ class LocalContextAssistant:
                         "named": "ठीक है, हम **{name} के {topic}** पर ध्यान देते हैं। इस पहलू को खास बनाने वाली बातों पर साथ में चर्चा कर सकते हैं। आपको कौन-सी बात सबसे अलग लगती है?",
                         "generic": "ठीक है, हम किरदार के **{topic}** पर बात करेंगे। उसका नाम या छोटा-सा विवरण भेजें, फिर मैं सीधे इसी पहलू पर चर्चा करूँगा।",
                     },
+                    "es": {
+                        "voice": "Claro, centrémonos en **la voz y el doblaje de {name}**. No inventaré nombres de actores ni frases que no pueda verificar.",
+                        "build": "Veamos **la build de {name}**. ¿Para qué modo u objetivo la necesitas? Separaré los datos verificados de las sugerencias generales.",
+                        "team": "Veamos **los equipos para {name}**. ¿Te refieres a las sinergias de ASTRIX o a la composición del juego original?",
+                        "named": "Claro, centrémonos en **el {topic} de {name}**. Podemos analizar qué hace especial este aspecto. ¿Qué detalle te llama más la atención?",
+                        "generic": "Claro, hablemos del **{topic} del personaje**. Dime su nombre o descríbelo brevemente y entraré directamente en ese aspecto.",
+                    },
+                    "fr": {
+                        "voice": "Bien sûr, concentrons-nous sur **la voix et le doublage de {name}**. Je n'inventerai ni crédits d'acteurs ni répliques non vérifiées.",
+                        "build": "Concentrons-nous sur **le build de {name}**. Pour quel mode ou objectif ? Je distinguerai les données vérifiées des conseils généraux.",
+                        "team": "Regardons **les équipes de {name}**. Parles-tu des synergies ASTRIX ou de la composition dans le jeu d'origine ?",
+                        "named": "Bien sûr, concentrons-nous sur **{topic} de {name}**. On peut analyser ce qui rend cet aspect particulier. Quel détail t'intéresse le plus ?",
+                        "generic": "Parlons du **{topic} du personnage**. Donne-moi son nom ou une courte description et j'aborderai directement cet aspect.",
+                    },
+                    "de": {
+                        "voice": "Gern, wir konzentrieren uns auf **Stimme und Synchronisation von {name}**. Ich erfinde keine Sprecher-Credits oder ungeprüften Zitate.",
+                        "build": "Schauen wir uns **den Build von {name}** an. Für welchen Modus oder welches Ziel? Ich trenne bestätigte Daten von allgemeinen Vorschlägen.",
+                        "team": "Schauen wir auf **Teams für {name}**. Meinst du ASTRIX-Synergien oder die Teamzusammenstellung im Originalspiel?",
+                        "named": "Gern konzentrieren wir uns auf **{topic} von {name}**. Wir können gemeinsam herausarbeiten, was diesen Aspekt besonders macht. Was fällt dir besonders auf?",
+                        "generic": "Gern sprechen wir über **{topic} des Charakters**. Nenne mir den Namen oder beschreibe ihn kurz, dann gehe ich direkt auf diesen Aspekt ein.",
+                    },
                 }
                 locale_templates = templates.get(lang, templates["en"])
                 topic = topic_labels.get(lang, topic_labels["en"])[aspect]
@@ -619,6 +703,9 @@ class LocalContextAssistant:
                 "zh-CN": "使用 `a profile` 查看 Curator 档案、等级、资源、收藏里程碑和展示区。",
                 "ko": "`a profile`에서 Curator 프로필, 레벨, 자원, 컬렉션 기록과 쇼케이스를 확인하세요.",
                 "hi": "Curator प्रोफ़ाइल, स्तर, संसाधन और संग्रह उपलब्धियाँ देखने के लिए `a profile` चलाएँ।",
+                "es": "Usa `a profile` para ver tu panel de Curator, nivel, recursos, hitos de colección y escaparate.",
+                "fr": "Utilise `a profile` pour consulter ton tableau de bord Curator, ton niveau, tes ressources, tes étapes de collection et ta vitrine.",
+                "de": "Mit `a profile` öffnest du dein Curator-Dashboard mit Level, Ressourcen, Sammlungsmeilensteinen und Showcase.",
             }.get(lang, messages["fallback"])
         if "achievement" in parsed.intents:
             return {
@@ -628,6 +715,9 @@ class LocalContextAssistant:
                 "zh-CN": "使用 `a achievements` 查看已达成的里程碑和称号。",
                 "ko": "`a achievements`에서 달성한 마일스톤과 칭호를 확인하세요.",
                 "hi": "उपलब्धियों और अर्जित उपाधियों को देखने के लिए `a achievements` चलाएँ।",
+                "es": "Usa `a achievements` para consultar hitos, logros y títulos obtenidos.",
+                "fr": "Utilise `a achievements` pour consulter tes étapes, succès et titres obtenus.",
+                "de": "Mit `a achievements` kannst du Meilensteine, Erfolge und verdiente Titel ansehen.",
             }.get(lang, messages["fallback"])
 
         roster = {
