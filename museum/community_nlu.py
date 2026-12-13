@@ -10,7 +10,7 @@ import re
 import unicodedata
 from functools import lru_cache
 
-_SUPPORTED_LANGUAGES = frozenset({"en", "vi", "ja", "zh-CN", "ko", "hi"})
+_SUPPORTED_LANGUAGES = frozenset({"en", "vi", "ja", "zh-CN", "ko", "hi", "es", "fr", "de"})
 
 _VIETNAMESE_MARKS = re.compile(
     r"[ăâđêôơưĂÂĐÊÔƠƯ"
@@ -46,10 +46,17 @@ def detect_language(text: str, fallback: str = "en") -> str:
         return "ja"
     if re.search(r"[\u4e00-\u9fff]", value):
         return "zh-CN"
+    tokens = set(re.findall(r"[a-zA-ZÀ-ÿ]+", value.casefold()))
+    language_hints = {
+        "es": {"hola", "gracias", "quiero", "personaje", "diseño", "historia", "hablame", "háblame", "pero", "porque", "tienes", "esto", "ntp", "xfa", "xq", "pq", "tmb"},
+        "fr": {"bonjour", "merci", "pourquoi", "parce", "personnage", "personnalité", "caractère", "parle", "histoire", "équipe", "avec", "mais", "comment", "voix", "jeu", "très", "déjà", "mdr", "ptdr", "jsp", "tkt", "slt", "bjr", "dsl"},
+        "de": {"hallo", "danke", "bitte", "warum", "weil", "charakter", "persönlichkeit", "hintergrundgeschichte", "äußeres", "erzähl", "erzahle", "nicht", "und", "wie", "stimme", "kp", "ka", "vllt"},
+    }
+    for candidate, hints in language_hints.items():
+        if len(tokens & hints) >= 1:
+            return candidate
     if _VIETNAMESE_MARKS.search(value):
         return "vi"
-
-    tokens = set(re.findall(r"[a-zA-Z]+", value.casefold()))
     vietnamese_hits = len(tokens & _VIETNAMESE_WORDS)
     english_hits = len(tokens & _ENGLISH_WORDS)
     if vietnamese_hits >= 2 or (vietnamese_hits == 1 and english_hits == 0):
@@ -84,10 +91,27 @@ _LATIN_ALIASES = {
         "ngl": "not gonna lie", "btw": "by the way", "wyd": "what are you doing",
         "wya": "where are you", "sup": "what is up", "brb": "be right back",
         "omw": "on my way", "gonna": "going to", "wanna": "want to",
+        "frfr": "for real for real", "fr": "for real", "lowkey": "somewhat",
+        "highkey": "very", "iykyk": "if you know you know", "no cap": "seriously",
         "teh": "the", "adn": "and", "becuase": "because",
         "recieve": "receive", "charcter": "character", "geod": "geode",
         "crakc": "crack", "infomation": "information",
         "info?": "information",
+    },
+    "es": {
+        "ntp": "no te preocupes", "xq": "por qué", "pq": "por qué",
+        "xfa": "por favor", "tmb": "también", "tb": "también",
+        "q": "que", "dnd": "donde", "bn": "bien",
+    },
+    "fr": {
+        "mdr": "mort de rire", "ptdr": "pété de rire", "jsp": "je ne sais pas",
+        "tkt": "t'inquiète", "slt": "salut", "bjr": "bonjour",
+        "dsl": "désolé", "stp": "s'il te plaît", "svp": "s'il vous plaît",
+        "bcp": "beaucoup", "pk": "pourquoi",
+    },
+    "de": {
+        "kp": "kein plan", "ka": "keine ahnung",
+        "vllt": "vielleicht", "eig": "eigentlich",
     },
 }
 
@@ -179,7 +203,7 @@ def normalize_message(text: str, language: str = "en") -> str:
     value = re.sub(r"<@!?\d+>", " ", value)
     value = re.sub(r"https?://\S+", " URL ", value)
     value = re.sub(r"\s+", " ", value).strip()
-    lang = language if language in {"en", "vi", "ja", "zh-CN", "ko", "hi"} else "en"
+    lang = language if language in _SUPPORTED_LANGUAGES else "en"
 
     if lang == "vi":
         folded = _ascii_fold(value)
@@ -192,8 +216,8 @@ def normalize_message(text: str, language: str = "en") -> str:
         # Keep a single token stream; duplicating the entire sentence made compound
         # questions look like repeated clauses and polluted entity/context scoring.
         value = folded
-    elif lang == "en":
-        value = _replace_words(value, _LATIN_ALIASES["en"])
+    elif lang in {"en", "es", "fr", "de"}:
+        value = _replace_words(value, _LATIN_ALIASES[lang])
     else:
         for phrase, alias in _SCRIPT_ALIASES.get(lang, {}).items():
             if phrase in value:

@@ -6,6 +6,7 @@ guide indexes. Live game facts are deliberately not guessed.
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 from dataclasses import dataclass
 from collections.abc import Sequence
 
@@ -155,12 +156,45 @@ _SOCIAL = {
         "laugh": ["अच्छा लगा कि आपको हँसी आई। 😄"],
         "smalltalk": ["मैं अच्छा हूँ और मदद या बातचीत के लिए तैयार हूँ। आप कैसे हैं?", "मैं यहीं हूँ! आज आपका दिन कैसा जा रहा है?"],
     },
+    "es": {
+        "greet": ["¡Hola! Qué bueno verte por aquí. ¿De qué hablamos hoy? ✦", "¡Buenas! ¿Hablamos de juegos, de ASTRIX o simplemente charlamos?"],
+        "thanks": ["¡De nada! Me alegra haber podido ayudar. ✨", "¡Cuando quieras! ¿Hay algo más que quieras ver?"],
+        "bye": ["¡Hasta luego! Que tengas mucha suerte en tus próximas tiradas. ✦", "¡Cuídate! Aquí estaré cuando quieras volver."],
+        "compliment": ["¡Muchas gracias! Intentaré ser una mejor compañera de archivo. 💜"],
+        "sorry": ["No pasa nada, podemos ir paso a paso.", "Tranquilo, no hay presión. ¿Cómo puedo ayudarte?"],
+        "mood": ["¿Qué ha pasado? Si quieres, te escucho.", "Suena difícil. ¿Quieres desahogarte o prefieres distraerte un rato?"],
+        "laugh": ["Jajaja, me alegra haberte sacado una risa. 😄"],
+        "smalltalk": ["¡Estoy bien y lista para ayudar o charlar! ¿Y tú qué tal?", "¡Todo bien por aquí! ¿Cómo va tu día?"],
+    },
+    "fr": {
+        "greet": ["Salut ! Content de te revoir. On parle de quoi aujourd'hui ? ✦", "Coucou ! Jeux, ASTRIX ou juste discuter un peu ?"],
+        "thanks": ["Avec plaisir ! Ravi d'avoir pu aider. ✨", "Quand tu veux ! Tu veux voir autre chose ?"],
+        "bye": ["À bientôt ! Bonne chance pour tes prochaines invocations. ✦", "Prends soin de toi, à la prochaine !"],
+        "compliment": ["Merci beaucoup ! Je vais continuer à m'améliorer comme compagnon d'archive. 💜"],
+        "sorry": ["Pas de souci, on peut y aller étape par étape.", "Ne t'en fais pas, aucune pression."],
+        "mood": ["Qu'est-ce qui s'est passé ? Je peux t'écouter si tu veux.", "Ça a l'air difficile. Tu veux en parler ou penser à autre chose ?"],
+        "laugh": ["Haha, ravi de t'avoir fait rire. 😄"],
+        "smalltalk": ["Ça va bien, prêt à aider ou simplement discuter ! Et toi ?", "Tout va bien ici. Comment se passe ta journée ?"],
+    },
+    "de": {
+        "greet": ["Hallo! Schön, dich wiederzusehen. Worüber reden wir heute? ✦", "Hey! Lust auf Gaming, ASTRIX oder einfach ein bisschen Plaudern?"],
+        "thanks": ["Gern geschehen! Schön, dass ich helfen konnte. ✨", "Jederzeit! Gibt es noch etwas, das wir anschauen sollen?"],
+        "bye": ["Bis bald! Viel Glück bei deinen nächsten Pulls. ✦", "Mach's gut und bis zum nächsten Mal!"],
+        "compliment": ["Vielen Dank! Ich gebe mein Bestes, ein noch besserer Archiv-Begleiter zu sein. 💜"],
+        "sorry": ["Kein Problem, wir können Schritt für Schritt vorgehen.", "Alles gut, kein Druck."],
+        "mood": ["Was ist passiert? Wenn du magst, höre ich dir zu.", "Das klingt schwierig. Möchtest du darüber reden oder dich ablenken?"],
+        "laugh": ["Haha, schön, dass ich dich zum Lachen gebracht habe. 😄"],
+        "smalltalk": ["Mir geht's gut und ich bin bereit zu helfen oder zu plaudern. Wie geht's dir?", "Alles gut hier! Wie läuft dein Tag?"],
+    },
 }
 
 
 def _lang(language: str) -> str:
     from museum.i18n import normalize_language
-    return normalize_language(language)
+    value = str(language or "en").strip().casefold()
+    if value in {"es", "es-es", "fr", "fr-fr", "de", "de-de"}:
+        return value.split("-", 1)[0]
+    return normalize_language(value)
 
 
 def social_reply(text: str, language: str, history: Sequence = ()) -> str | None:
@@ -182,14 +216,14 @@ def social_reply(text: str, language: str, history: Sequence = ()) -> str | None
     if any(contains(word) for word in topic_words):
         return None
     groups = {
-        "greet": ("hello", "hi", "hey", "yo", "xin chào", "chào", "xin chao", "chao", "ê", "alo", "こんにちは", "你好", "안녕", "नमस्ते"),
-        "thanks": ("thanks", "thank you", "thx", "ty", "cảm ơn", "cam on", "tks", "ありがとう", "谢谢", "고마워", "धन्यवाद"),
-        "bye": ("bye", "goodbye", "see you", "later", "tạm biệt", "tam biet", "hen gap lai", "hẹn gặp lại", "またね", "再见", "잘 가"),
+        "greet": ("hello", "hi", "hey", "yo", "hola", "bonjour", "hallo", "xin chào", "chào", "xin chao", "chao", "ê", "alo", "こんにちは", "你好", "안녕", "नमस्ते"),
+        "thanks": ("thanks", "thank you", "thx", "ty", "gracias", "merci", "danke", "cảm ơn", "cam on", "tks", "ありがとう", "谢谢", "고마워", "धन्यवाद"),
+        "bye": ("bye", "goodbye", "see you", "later", "hasta luego", "au revoir", "tschüss", "tạm biệt", "tam biet", "hen gap lai", "hẹn gặp lại", "またね", "再见", "잘 가"),
         "compliment": ("good bot", "nice bot", "love you", "you're great", "you are great", "hay quá", "tốt lắm", "giỏi quá", "đỉnh", "yêu bạn", "hay qua", "tot lam", "gioi qua", "dinh", "yeu ban", "かわいい", "厉害", "최고"),
-        "sorry": ("sorry", "my bad", "xin lỗi", "xin loi", "ごめん", "对不起", "미안"),
-        "mood": ("sad", "tired", "lonely", "bored", "buồn", "mệt", "cô đơn", "chán", "không ổn", "buon", "met", "co don", "chan", "khong on", "悲しい", "累了", "难过", "힘들어"),
-        "laugh": ("lol", "lmao", "haha", "hehe", "ㅋㅋ", "笑", "hihi", "kkk"),
-        "smalltalk": ("how are you", "how's it going", "how is it going", "what's up", "whats up",
+        "sorry": ("sorry", "my bad", "lo siento", "pardon", "entschuldigung", "xin lỗi", "xin loi", "ごめん", "对不起", "미안"),
+        "mood": ("sad", "tired", "lonely", "bored", "triste", "fatigué", "fatiguée", "traurig", "müde", "buồn", "mệt", "cô đơn", "chán", "không ổn", "buon", "met", "co don", "chan", "khong on", "悲しい", "累了", "难过", "힘들어"),
+        "laugh": ("lol", "lmao", "haha", "hehe", "jajaja", "mdr", "ptdr", "ㅋㅋ", "笑", "hihi", "kkk"),
+        "smalltalk": ("¿cómo estás?", "comment ça va", "wie geht's", "wie gehts", "how are you", "how's it going", "how is it going", "what's up", "whats up",
                       "what are you doing", "you there", "are you there", "bạn khỏe không",
                       "bạn khoẻ không", "khỏe không", "khoẻ không", "dạo này sao", "đang làm gì",
                       "có đó không", "hôm nay thế nào", "ban khoe khong", "khoe khong",
@@ -218,6 +252,197 @@ def social_reply(text: str, language: str, history: Sequence = ()) -> str | None
         return None
     # Rotate with conversation length so repeated greetings don't sound canned.
     return options[len(history) % len(options)]
+
+
+
+@lru_cache(maxsize=1)
+def _character_catalog_matcher():
+    """Build the character-name matcher once; keep per-message lookup O(query length)."""
+    from museum.catalog import CHARACTER_DESCRIPTIONS, CHARACTER_DESCRIPTION_ALIASES
+    from museum.abilities import DISPLAY_NAMES
+
+    aliases_by_slug: dict[str, list[str]] = {}
+    for alias, target in CHARACTER_DESCRIPTION_ALIASES.items():
+        aliases_by_slug.setdefault(target, []).append(alias)
+
+    lookup: dict[str, tuple[str, str, tuple[str, ...]]] = {}
+    for slug in CHARACTER_DESCRIPTIONS:
+        display = DISPLAY_NAMES.get(slug, slug.replace("-", " ").replace("_", " ").title())
+        aliases = [slug.replace("-", " ").replace("_", " "), display]
+        aliases.extend(
+            alias.replace("-", " ").replace("_", " ").title()
+            for alias in aliases_by_slug.get(slug, ())
+        )
+        for alias in aliases:
+            key = alias.casefold().strip()
+            if key:
+                lookup[key] = (slug, display, tuple(aliases))
+
+    alternatives = "|".join(
+        re.escape(alias) for alias in sorted(lookup, key=len, reverse=True)
+    )
+    pattern = re.compile(
+        r"(?<![a-z0-9])(?P<name>" + alternatives + r")(?![a-z0-9])",
+        re.IGNORECASE,
+    )
+    return pattern, lookup
+
+
+def _character_profile_answer(text: str, language: str = "en") -> str | None:
+    """Answer character discussion from the curated local catalog, with scope limits."""
+    from museum.catalog import CHARACTER_DESCRIPTIONS
+
+    q = str(text or "").casefold()
+    # Let the reviewed ability lookup handle ASTRIX passives/skills below.
+    ability_terms = ("ability", "passive", "skill", "buff", "nội tại", "kỹ năng", "năng lực", "effect", "what does", "what can", "làm gì")
+    if any(term in q for term in ability_terms):
+        return None
+
+    pattern, lookup = _character_catalog_matcher()
+    match = pattern.search(q)
+    if not match:
+        return None
+    slug, display, _aliases = lookup[match.group("name").casefold()]
+    description = CHARACTER_DESCRIPTIONS.get(slug)
+    if not description:
+        return None
+
+    aspect_terms = {
+        "design": ("design", "visual", "appearance", "outfit", "costume", "thiết kế", "ngoại hình", "diseño", "apariencia", "apparence", "tenue", "aussehen", "kleidung", "デザイン", "外見", "设计", "디자인", "डिज़ाइन"),
+        "personality": ("personality", "temperament", "traits", "tính cách", "personalidad", "carácter", "personnalité", "caractère", "persönlichkeit", "性格", "个性", "성격", "व्यक्तित्व"),
+        "story": ("story", "lore", "backstory", "plot", "cốt truyện", "historia", "trasfondo", "histoire", "hintergrundgeschichte", "geschichte", "物語", "剧情", "스토리", "कहानी"),
+        "gameplay": ("gameplay", "playstyle", "combat", "kit", "skills", "kỹ năng", "lối chơi", "jugabilidad", "combate", "style de jeu", "spielweise", "戦闘", "玩法", "플레이 스타일", "गेम플레이"),
+        "voice": ("voice", "voice acting", "voice actor", "voiced by", "giọng", "lồng tiếng", "voz", "doblaje", "voix", "doublage", "stimme", "synchronisation", "声", "配音", "목소리", "성우", "आवाज़"),
+    }
+    # In compound questions, answer the aspect the user asks about last:
+    # "I like her design, but what about her story?" should resolve to story.
+    aspect_matches = []
+    for key, terms in aspect_terms.items():
+        positions = [
+            match.start()
+            for term in terms
+            for match in re.finditer(
+                r"(?<![a-z0-9])" + re.escape(term) + r"(?![a-z0-9])", q
+            )
+        ]
+        if positions:
+            aspect_matches.append((max(positions), key))
+    aspect = max(aspect_matches)[1] if aspect_matches else "overview"
+
+    if aspect == "gameplay":
+        messages = {
+            "en": f"I found **{display}** in ASTRIX's character catalog, but this local profile does not contain a verified source-game kit breakdown. I won't invent skills or rotations. I can check an ASTRIX-specific passive if you ask about their ASTRIX ability.",
+            "vi": f"Mình tìm thấy **{display}** trong danh mục nhân vật ASTRIX, nhưng hồ sơ offline hiện chưa có phân tích bộ kỹ năng game gốc đã xác minh. Mình sẽ không tự bịa skill hay rotation. Nếu muốn, mình có thể tra nội tại riêng của nhân vật trong ASTRIX.",
+            "es": f"He encontrado a **{display}** en el catálogo de ASTRIX, pero el perfil local no contiene una descripción verificada de sus habilidades en el juego original. No inventaré habilidades ni rotaciones. Sí puedo consultar su pasiva propia de ASTRIX.",
+            "fr": f"J'ai trouvé **{display}** dans le catalogue ASTRIX, mais le profil local ne contient pas de description vérifiée de son kit dans le jeu d'origine. Je ne vais pas inventer de compétences ni de rotations. Je peux consulter sa capacité propre à ASTRIX.",
+            "de": f"Ich habe **{display}** im ASTRIX-Katalog gefunden, aber das lokale Profil enthält keine verifizierte Beschreibung des Kits im Originalspiel. Ich werde keine Fähigkeiten oder Rotationen erfinden. Die ASTRIX-eigene Fähigkeit kann ich nachschlagen.",
+        }
+        return messages.get(language, messages["en"])
+
+    labels = {
+        "en": {"overview": "Character profile", "design": "Design", "personality": "Personality", "story": "Story overview", "voice": "Voice and voice acting"},
+        "vi": {"overview": "Hồ sơ nhân vật", "design": "Thiết kế", "personality": "Tính cách", "story": "Tổng quan cốt truyện", "voice": "Giọng nói và lồng tiếng"},
+        "es": {"overview": "Perfil del personaje", "design": "Diseño", "personality": "Personalidad", "story": "Resumen de historia", "voice": "Voz y doblaje"},
+        "fr": {"overview": "Profil du personnage", "design": "Design", "personality": "Personnalité", "story": "Aperçu de l'histoire", "voice": "Voix et doublage"},
+        "de": {"overview": "Charakterprofil", "design": "Design", "personality": "Persönlichkeit", "story": "Story-Überblick", "voice": "Stimme und Synchronisation"},
+        "ja": {"overview": "キャラクタープロフィール", "design": "デザイン", "personality": "性格", "story": "ストーリー概要", "voice": "声と演技"},
+        "zh-CN": {"overview": "角色简介", "design": "设计", "personality": "性格", "story": "剧情简介", "voice": "配音表现"},
+        "ko": {"overview": "캐릭터 프로필", "design": "디자인", "personality": "성격", "story": "스토리 개요", "voice": "목소리와 성우"},
+        "hi": {"overview": "किरदार परिचय", "design": "डिज़ाइन", "personality": "व्यक्तित्व", "story": "कहानी का परिचय", "voice": "आवाज़ और डबिंग"},
+    }
+    label = labels.get(language, labels["en"]).get(aspect, "Character profile")
+
+    scopes = {
+        "en": {
+            "design": "The local catalog has a short character profile, not a verified breakdown of outfit, colors or visual motifs.",
+            "personality": "This is a concise curated profile, not a complete personality analysis.",
+            "story": "This is a short curated introduction, not a complete lore timeline or quest-by-quest summary.",
+            "overview": "This is a short catalog introduction. I won't invent lore or details beyond the reviewed profile.",
+            "voice": "The local catalog does not contain verified voice-actor credits or an audio-performance analysis."
+        },
+        "vi": {
+            "design": "Danh mục offline chỉ có phần giới thiệu ngắn, chưa có phân tích tạo hình đã xác minh về trang phục, màu sắc hay họa tiết.",
+            "personality": "Đây là hồ sơ ngắn đã biên soạn, chưa phải phân tích đầy đủ về tính cách.",
+            "story": "Đây là phần giới thiệu ngắn, không phải toàn bộ dòng thời gian lore hay tóm tắt từng nhiệm vụ.",
+            "overview": "Đây là phần giới thiệu ngắn trong danh mục; mình sẽ không tự thêm chi tiết chưa được xác minh.",
+            "voice": "Danh mục offline chưa có thông tin diễn viên lồng tiếng hoặc phân tích phần thể hiện giọng nói đã xác minh."
+        },
+        "es": {
+            "design": "El catálogo local solo contiene un perfil breve, no un análisis verificado del vestuario, los colores o los motivos visuales.",
+            "personality": "Es un perfil breve, no un análisis completo de la personalidad.",
+            "story": "Es una introducción breve, no una cronología completa ni un resumen de cada misión.",
+            "overview": "Es una introducción breve del catálogo; no inventaré detalles que no estén verificados.",
+            "voice": "El catálogo local no contiene créditos verificados de doblaje ni un análisis de la interpretación vocal."
+        },
+        "fr": {
+            "design": "Le catalogue local ne contient qu'un court profil, pas d'analyse vérifiée de la tenue, des couleurs ou des motifs visuels.",
+            "personality": "Il s'agit d'un profil concis, pas d'une analyse complète de la personnalité.",
+            "story": "C'est une courte présentation, pas une chronologie complète ni un résumé de chaque quête.",
+            "overview": "C'est une courte présentation du catalogue ; je n'inventerai pas de détails non vérifiés.",
+            "voice": "Le catalogue local ne contient pas de crédits de doublage vérifiés ni d'analyse de la performance vocale."
+        },
+        "de": {
+            "design": "Der lokale Katalog enthält nur ein Kurzprofil, keine verifizierte Analyse von Kleidung, Farben oder visuellen Motiven.",
+            "personality": "Dies ist ein kurzes Profil, keine vollständige Persönlichkeitsanalyse.",
+            "story": "Dies ist eine kurze Einführung, keine vollständige Lore-Zeitleiste oder Quest-Zusammenfassung.",
+            "overview": "Dies ist eine kurze Katalogbeschreibung; ich erfinde keine unbestätigten Details.",
+            "voice": "Der lokale Katalog enthält keine verifizierten Synchronsprecher-Credits oder Analyse der stimmlichen Darstellung."
+        },
+        "ja": {
+            "design": "ローカルカタログには短いプロフィールのみがあり、衣装・色・視覚的モチーフの検証済み分析はありません。",
+            "personality": "これは簡潔なプロフィールであり、性格の完全な分析ではありません。",
+            "story": "これは短い紹介であり、完全なストーリー年表やクエストごとの要約ではありません。",
+            "overview": "これはカタログの短い紹介です。確認できない詳細を作りません。",
+            "voice": "ローカルカタログには、声優クレジットや音声演技の検証済み分析はありません。"
+        },
+        "zh-CN": {
+            "design": "本地目录只有简短角色简介，没有经过核实的服装、配色或视觉元素分析。",
+            "personality": "这是简要角色简介，并非完整的性格分析。",
+            "story": "这是简短介绍，并非完整剧情时间线或逐个任务的总结。",
+            "overview": "这是目录中的简短介绍；我不会编造未经核实的细节。",
+            "voice": "本地目录没有经过核实的配音演员名单或语音表现分析。"
+        },
+        "ko": {
+            "design": "로컬 카탈로그에는 짧은 프로필만 있으며 의상, 색상 또는 시각적 모티프에 대한 검증된 분석은 없습니다.",
+            "personality": "간략한 프로필이며 성격에 대한 완전한 분석은 아닙니다.",
+            "story": "짧은 소개이며 전체 스토리 연표나 퀘스트별 요약은 아닙니다.",
+            "overview": "카탈로그의 짧은 소개입니다. 확인되지 않은 세부 정보는 만들어내지 않겠습니다.",
+            "voice": "로컬 카탈로그에는 검증된 성우 정보나 음성 연기 분석이 없습니다."
+        },
+        "hi": {
+            "design": "स्थानीय कैटलॉग में केवल छोटा परिचय है; पोशाक, रंग या दृश्य प्रतीकों का सत्यापित विश्लेषण उपलब्ध नहीं है।",
+            "personality": "यह संक्षिप्त प्रोफ़ाइल है, व्यक्तित्व का पूरा विश्लेषण नहीं।",
+            "story": "यह छोटा परिचय है, पूरी कहानी की समयरेखा या हर मिशन का सारांश नहीं।",
+            "overview": "यह कैटलॉग का संक्षिप्त परिचय है; मैं अपुष्ट विवरण नहीं गढ़ूँगा।",
+            "voice": "स्थानीय कैटलॉग में सत्यापित voice-actor क्रेडिट या आवाज़ के प्रदर्शन का विश्लेषण उपलब्ध नहीं है।"
+        },
+    }
+    scope = scopes.get(language, scopes["en"]).get(aspect, "")
+    if language == "vi":
+        source_note = "Mô tả nội dung hiện được lưu bằng tiếng Anh trong kho ASTRIX."
+    elif language == "fr":
+        source_note = "La description source du catalogue est actuellement stockée en anglais."
+    elif language == "es":
+        source_note = "La descripción original del catálogo está guardada actualmente en inglés."
+    elif language == "de":
+        source_note = "Die ursprüngliche Katalogbeschreibung ist derzeit auf Englisch gespeichert."
+    elif language == "ja":
+        source_note = "カタログの原文プロフィールは現在英語で保存されています。"
+    elif language == "zh-CN":
+        source_note = "目录中的原始简介目前以英语保存。"
+    elif language == "ko":
+        source_note = "카탈로그 원문 프로필은 현재 영어로 저장되어 있습니다."
+    elif language == "hi":
+        source_note = "कैटलॉग का मूल परिचय अभी अंग्रेज़ी में संग्रहीत है।"
+    else:
+        source_note = ""
+
+    answer = f"**{label} — {display}**\n{description}"
+    if scope:
+        answer += f"\n\n_{scope}_"
+    if source_note:
+        answer += f"\n_{source_note}_"
+    return answer
 
 
 def _answer_single_game_question(text: str, language: str = "en", game: str | None = None) -> str | None:
@@ -249,7 +474,8 @@ def _answer_single_game_question(text: str, language: str = "en", game: str | No
     # Build lookup: use the repository's maintained 386-name roster and source directory.
     build_terms = ("build", "best team", "team comp", "relic", "artifact", "light cone",
                    "lightcone", "weapon", "armament", "armaments", "w-engine", "echo", "di vat", "di vật", "trang bị",
-                   "đội hình", "team", "配装", "ビルド", "빌드")
+                   "đội hình", "team", "gameplay", "playstyle", "jugabilidad", "style de jeu", "spielweise",
+                   "配装", "ビルド", "빌드")
     roster_terms = ("roster", "characters", "character list", "danh sách nhân vật", "danh sach nhan vat",
                     "nhân vật nào", "có những nhân vật", "co nhung nhan vat", "list nhân vật", "list nhan vat", "キャラクター一覧",
                     "角色列表", "캐릭터 목록")
@@ -326,7 +552,19 @@ def _answer_single_game_question(text: str, language: str = "en", game: str | No
             links = "\n".join(f"• {item['name']}: {item['url']}" for item in guide["sources"][:4])
             return messages["build"].format(name=guide["name"], game=guide["game_name"], links=links)
         if any(name.casefold() in q for names in GUIDE_ROSTERS.values() for name in names):
+            # A recognized catalog character may still have no curated build guide.
+            # For an explicit gameplay question, return the honest local-data limit
+            # instead of falsely claiming the character name itself is ambiguous.
+            if any(term in q for term in ("gameplay", "playstyle", "jugabilidad", "style de jeu", "spielweise")):
+                profile_answer = _character_profile_answer(text, lang)
+                if profile_answer:
+                    return profile_answer
             return messages["build_ambiguous"]
+
+    # Character profile text is sourced from ASTRIX's curated catalog.
+    profile_answer = _character_profile_answer(text, lang)
+    if profile_answer:
+        return profile_answer
 
     # Character passives are sourced from ASTRIX's reviewed ability database.
     ability_terms = ("ability", "passive", "passives", "skill", "skills", "buff", "nội tại", "kỹ năng", "năng lực", "làm gì", "what does", "what can", "effect", "her passive", "their passive")

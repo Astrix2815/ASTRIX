@@ -244,33 +244,140 @@ class LocalContextAssistant:
         from museum.i18n import normalize_language
 
         lang = normalize_language(language)
+        requested_lang = language if language in {"vi", "en", "ja", "zh-CN", "ko", "hi", "es", "fr", "de"} else lang
         from museum.community_knowledge import retrieve_game_knowledge, social_reply
-        from museum.community_nlu import normalize_message
-        from museum.community_dialogue import respond_to_daily_turn
+        from museum.community_nlu import normalize_message, detect_language
+        from museum.community_dialogue import respond_to_daily_turn, is_correction, is_topic_switch, strip_correction_prefix
 
-        # Resolve common daily follow-ups from the immediately preceding completed
-        # turn before generic social routing. This is deterministic and uses no API.
-        previous_user = str(dialogue_history[-1][0] or "") if dialogue_history else ""
-        previous_assistant = str(dialogue_history[-1][1] or "") if dialogue_history else ""
+        # Resolve daily follow-ups before generic social routing. When users send
+        # several one-word aspect turns ("design", then "lore"), retain the most
+        # recent substantive subject turn rather than losing it after one exchange.
+        turns = list(dialogue_history or ())
+        previous_user = str(turns[-1][0] or "") if turns else ""
+        previous_assistant = str(turns[-1][1] or "") if turns else ""
+        short_aspects = {
+            "design", "visual design", "diseño", "desain", "डिज़ाइन", "thiết kế",
+            "lore", "backstory", "story", "historia", "histoire", "hintergrundgeschichte",
+            "personality", "personalidad", "personnalité", "persönlichkeit", "व्यक्तित्व",
+            "gameplay", "kit", "mechanics", "jugabilidad", "spielweise", "गेमप्ले",
+            "voice", "voice acting", "voz", "voix", "stimme", "build", "team", "team comp",
+            "opinion", "your opinion", "what do you think", "đánh giá", "nhận xét",
+            "設定", "背景故事", "世界观", "性格", "人格", "玩法", "操作", "配音", "声",
+            "设计", "デザイン", "キャラ", "플레이", "성격", "디자인", "목소리",
+        }
+        social_fillers = {
+            "lol", "lmao", "rofl", "haha", "hehe", "jajaja", "mdr", "ptdr",
+            "ㅋㅋ", "ㅋㅋㅋ", "ㅎㅎ", "草", "thanks", "thank you", "gracias",
+            "merci", "danke", "cảm ơn", "ありがとう", "谢谢", "고마워",
+        }
+        previous_user_key = strip_correction_prefix(previous_user).casefold().strip(" ?!.")
+        if previous_user_key in short_aspects or previous_user_key in social_fillers:
+            previous_user = next(
+                (
+                    str(user_text or "")
+                    for user_text, _assistant_text in reversed(turns[:-1])
+                    if strip_correction_prefix(str(user_text or "")).casefold().strip(" ?!.")
+                    not in (short_aspects | social_fillers)
+                    and str(user_text or "").strip()
+                ),
+                previous_user,
+            )
+        topic_reset = is_topic_switch(text or "")
+        corrected_turn = is_correction(text or "")
+        daily_input = strip_correction_prefix(text or "") if corrected_turn else (text or "")
+        if topic_reset:
+            previous_user = ""
+            previous_assistant = ""
+        turn_lang = detect_language(daily_input, fallback=requested_lang)
+        # A bare English greeting ("hello", "hi", "hey") is language-neutral in
+        # chat and should respect the player's selected locale. Longer messages
+        # and clear non-English cues still use per-turn detection.
+        if normalize_message(daily_input, turn_lang).casefold().strip(" ?!.") in {
+            "hello", "hi", "hey", "yo",
+        }:
+            turn_lang = requested_lang
+        # Keep the whole reply pipeline on the detected turn language, not just
+        # the social-reply branch. This matters for ES/FR/DE, which the older
+        # UI-locale normalizer otherwise maps to English.
+        lang = turn_lang
+        # A one-word aspect reply is not generic small talk: let it reach the
+        # character/entity router with the previous subject attached. The daily
+        # dialogue helper can acknowledge it, but returning there would prevent
+        # the actual character-intent path from running.
+        normalized_daily_input = normalize_message(daily_input, turn_lang).casefold().strip(" ?!.")
+        routed_aspects = {
+            "design", "visual design", "diseño", "apariencia", "thiết kế",
+            "ngoại hình", "外見", "デザイン", "设计", "디자인", "डिज़ाइन",
+            "lore", "backstory", "story", "historia", "trasfondo", "histoire",
+            "hintergrundgeschichte", "cốt truyện", "物語", "剧情", "스토리", "कहानी",
+            "personality", "personalidad", "personnalité", "persönlichkeit",
+            "tính cách", "性格", "个性", "성격", "व्यक्तित्व",
+            "gameplay", "jugabilidad", "playstyle", "style de jeu", "spielweise",
+            "lối chơi", "玩法", "戦闘", "플레이 스타일", "गेम플레이",
+            "voice", "voice acting", "voz", "voix", "stimme", "giọng", "lồng tiếng",
+            "配音", "声", "목소리", "빌드", "build", "team", "team comp", "đội hình",
+            "配队", "配装", "編成", "equipo", "équipe", "teamzusammenstellung",
+        }
+        # Resolve both terse answers ("design") and natural follow-up questions
+        # ("what about her design?", "and the story?") against the active subject.
+        aspect_terms = (
+            "visual design", "design", "appearance", "outfit", "diseño", "apariencia",
+            "thiết kế", "ngoại hình", "外見", "デザイン", "设计", "디자인", "डिज़ाइन",
+            "backstory", "personality", "story", "lore", "gameplay", "playstyle",
+            "personnalité", "histoire", "historia", "persönlichkeit",
+            "hintergrundgeschichte", "cốt truyện", "tính cách", "lối chơi",
+            "物語", "剧情", "스토리", "性格", "个性", "玩法", "कहानी", "व्यक्तित्व",
+            "voice acting", "voice", "voix", "voz", "stimme", "lồng tiếng",
+            "配音", "목소리", "बिल्ड", "build", "team comp", "team", "đội hình",
+            "配队", "配装", "編成", "équipe", "equipo",
+        )
+        has_aspect_term = any(
+            re.search(r"(?<![a-z0-9])" + re.escape(term) + r"(?![a-z0-9])", normalized_daily_input)
+            if term.isascii() else term in normalized_daily_input
+            for term in aspect_terms
+        )
+        followup_lead = re.search(
+            r"(?:^|\b(?:and|but|also|so|then)\s+)"
+            r"(?:(?:what|how)\s+about\s+|(?:their|her|his|its|that|this)\s+)",
+            normalized_daily_input,
+        )
+        localized_followup_lead = normalized_daily_input.startswith((
+            "còn ", "thế còn ", "vậy còn ", "y su ", "qué hay de ",
+            "et son ", "et sa ", "und ihre ", "und sein ",
+        ))
+        aspect_followup = bool(
+            previous_user
+            and not topic_reset
+            and (
+                normalized_daily_input in routed_aspects
+                or (has_aspect_term and (followup_lead or localized_followup_lead))
+            )
+        )
         daily_reply = respond_to_daily_turn(
-            text or "",
-            lang,
+            daily_input,
+            turn_lang,
             previous_user=previous_user,
             previous_assistant=previous_assistant,
         )
-        if daily_reply:
+        if daily_reply and not aspect_followup:
             return daily_reply
 
         # Classify a standalone social turn before attaching prior entities. Otherwise
         # "thanks" could inherit the previous Geode/character and repeat its answer.
-        social = social_reply(normalize_message(text or "", lang), lang, history)
+        # Use the detected language of this message for both normalization
+        # and the social-response locale. The player's UI locale may differ.
+        social = social_reply(normalize_message(text or "", turn_lang), turn_lang, history)
         if social:
             return social
         from museum.community_intelligence import _resolve_game, find_previous_context, understand_message
-        previous_text = find_previous_context(history, lang, channel_game=game)
+        previous_text = (
+            previous_user if aspect_followup
+            else None if (topic_reset or corrected_turn)
+            else find_previous_context(history, turn_lang, channel_game=game)
+        )
         parsed = understand_message(
-            text or "",
-            lang,
+            daily_input,
+            turn_lang,
             previous_text=previous_text,
             channel_game=game,
         )
@@ -308,13 +415,13 @@ class LocalContextAssistant:
             return prompts.get(lang, prompts["en"])
         if parsed.ambiguous_entity:
             return {
-                "en": "I found that name in more than one game. Which game are you asking about: HSR, Genshin, WuWa, ZZZ or Endfield?",
-                "vi": "Tên này xuất hiện ở nhiều game. Bạn đang hỏi nhân vật trong game nào: HSR, Genshin, WuWa, ZZZ hay Endfield?",
-                "ja": "同じ名前が複数のゲームにあります。HSR、Genshin、WuWa、ZZZ、Endfieldのどのゲームですか？",
-                "zh-CN": "这个名称可能对应多个游戏角色。你指的是 HSR、Genshin、WuWa、ZZZ 还是 Endfield？",
-                "ko": "같은 이름이 여러 게임에 있습니다. HSR, Genshin, WuWa, ZZZ, Endfield 중 어느 게임인가요?",
-                "hi": "यह नाम एक से अधिक गेम में है। आप HSR, Genshin, WuWa, ZZZ या Endfield में से किसकी बात कर रहे हैं?",
-            }.get(lang, "Which game are you asking about?")
+                "en": "I found more than one possible character match. Which character and game did you mean?",
+                "vi": "Mình thấy có nhiều khả năng khớp với nhân vật bạn nhắc đến. Bạn muốn nói đến nhân vật nào và thuộc game nào?",
+                "ja": "候補となるキャラクターが複数あります。どのキャラクターで、どのゲームの話ですか？",
+                "zh-CN": "我找到了多个可能匹配的角色。你指的是哪位角色、哪个游戏？",
+                "ko": "일치할 수 있는 캐릭터가 여러 명 있어요. 어떤 캐릭터와 게임을 말하는 건가요?",
+                "hi": "एक से अधिक किरदार मेल खा सकते हैं। आप किस किरदार और गेम की बात कर रहे हैं?",
+            }.get(lang, "Which character and game did you mean?")
         knowledge = retrieve_game_knowledge(q, lang, active_game)
         if knowledge.text:
             return knowledge.text
@@ -433,8 +540,16 @@ class LocalContextAssistant:
         # A one-word answer such as "Design" is often a reply to the assistant's
         # previous clarification, not a new unrelated request. Resolve it as a
         # character-discussion aspect before the generic follow-up fallback.
-        aspects = ("design", "personality", "story", "gameplay")
-        aspect = next((name for name in aspects if name in parsed.intents), None)
+        aspects = ("design", "personality", "story", "gameplay", "voice", "build", "team")
+        # If a message mentions several aspects, discuss the one the user asks
+        # about last (e.g. "I like her design, but what about her story?").
+        aspect_positions = []
+        for name in aspects:
+            if name not in parsed.intents:
+                continue
+            position = parsed.normalized.rfind(name)
+            aspect_positions.append((position, name))
+        aspect = max(aspect_positions)[1] if aspect_positions else None
         if aspect:
             prior_focus = (
                 understand_message(previous_text, lang, channel_game=game)
@@ -450,35 +565,41 @@ class LocalContextAssistant:
             )
             if is_character_thread:
                 topic_labels = {
-                    "en": {"design": "design", "personality": "personality", "story": "story", "gameplay": "gameplay"},
-                    "vi": {"design": "thiết kế", "personality": "tính cách", "story": "cốt truyện", "gameplay": "lối chơi"},
-                    "ja": {"design": "デザイン", "personality": "性格", "story": "ストーリー", "gameplay": "ゲームプレイ"},
-                    "zh-CN": {"design": "设计", "personality": "个性", "story": "故事", "gameplay": "玩法"},
-                    "ko": {"design": "디자인", "personality": "성격", "story": "스토리", "gameplay": "플레이 방식"},
-                    "hi": {"design": "डिज़ाइन", "personality": "व्यक्तित्व", "story": "कहानी", "gameplay": "गेमप्ले"},
+                    "en": {"design": "design", "personality": "personality", "story": "story", "gameplay": "gameplay", "voice": "voice and voice acting", "build": "build and equipment", "team": "team composition"},
+                    "vi": {"design": "thiết kế", "personality": "tính cách", "story": "cốt truyện", "gameplay": "lối chơi", "voice": "giọng nói và lồng tiếng", "build": "build và trang bị", "team": "đội hình"},
+                    "ja": {"design": "デザイン", "personality": "性格", "story": "ストーリー", "gameplay": "ゲームプレイ", "voice": "声とボイス演技", "build": "ビルドと装備", "team": "チーム編成"},
+                    "zh-CN": {"design": "设计", "personality": "个性", "story": "故事", "gameplay": "玩法", "voice": "配音与语音演绎", "build": "配装", "team": "队伍搭配"},
+                    "ko": {"design": "디자인", "personality": "성격", "story": "스토리", "gameplay": "플레이 방식", "voice": "목소리와 성우 연기", "build": "빌드와 장비", "team": "팀 구성"},
+                    "hi": {"design": "डिज़ाइन", "personality": "व्यक्तित्व", "story": "कहानी", "gameplay": "गेम플레이", "voice": "आवाज़ और voice acting", "build": "बिल्ड और उपकरण", "team": "टीम संयोजन"},
                 }
                 templates = {
                     "en": {
+                        "voice": "Sure—let's focus on **{name}'s voice and voice acting**. I can discuss the role of vocal performance, but I won't invent actor credits or quote lines I can't verify.", "build": "Let's focus on **{name}'s build**. Which game mode or goal are you building for? I can separate verified archive data from general suggestions.", "team": "Let's look at **teams for {name}**. Are you asking about ASTRIX team synergies or the character's source-game team composition?",
                         "named": "Sure—let's focus on **{name}'s {topic}**. We can explore what makes this aspect distinctive. Which detail stands out to you?",
                         "generic": "Sure, let's focus on character **{topic}**. Share the character's name or a short description and I'll discuss that aspect directly.",
                     },
                     "vi": {
+                        "voice": "Được, mình tập trung vào **giọng nói và phần lồng tiếng của {name}** nhé. Mình sẽ không tự bịa tên diễn viên lồng tiếng hay lời thoại chưa xác minh.", "build": "Mình tập trung vào **build của {name}** nhé. Bạn muốn build cho chế độ hoặc mục tiêu nào? Mình sẽ phân biệt dữ liệu đã xác minh với gợi ý chung.", "team": "Mình cùng xem **đội hình cho {name}** nhé. Bạn đang hỏi synergy trong ASTRIX hay đội hình của game gốc?",
                         "named": "Được, mình tập trung vào **{topic} của {name}** nhé. Mình có thể cùng bạn phân tích những điểm tạo nên nét riêng ở khía cạnh này. Chi tiết nào khiến bạn chú ý nhất?",
                         "generic": "Được, mình sẽ tập trung vào **{topic} nhân vật** nhé. Bạn gửi tên hoặc mô tả nhân vật để mình bàn cụ thể; mình sẽ đi thẳng vào khía cạnh này thay vì hỏi lại bạn muốn nói về gì.",
                     },
                     "ja": {
+                        "voice": "では、**{name}の声とボイス演技**に注目しましょう。確認できない声優情報や台詞を作りません。", "build": "では、**{name}のビルド**を見ていきましょう。どのモードや目的に合わせたいですか？確認済みデータと一般的な提案を分けて説明します。", "team": "**{name}のチーム編成**を見ていきましょう。ASTRIXのシナジーですか、それとも原作ゲームの編成ですか？",
                         "named": "では、**{name}の{topic}**に注目しましょう。この面で個性を生み出している要素を一緒に見ていけます。特に気になる点はありますか？",
                         "generic": "では、キャラクターの**{topic}**について話しましょう。名前か簡単な説明を送ってくれれば、その観点から話を進めます。",
                     },
                     "zh-CN": {
+                        "voice": "好，我们重点聊聊 **{name} 的配音与语音演绎**。我不会编造未经核实的配音演员信息或台词。", "build": "好，我们来聊 **{name} 的配装**。你想针对哪种模式或目标？我会区分已核实资料和一般建议。", "team": "我们来看看 **{name} 的队伍搭配**。你问的是 ASTRIX 的协同效果，还是原游戏的队伍？",
                         "named": "好，我们重点聊聊 **{name} 的{topic}**。可以一起分析这一方面有哪些独特之处。你最注意到哪个细节？",
                         "generic": "好，我们就从角色的**{topic}**聊起。告诉我角色名称或简单描述，我会直接围绕这个方面展开。",
                     },
                     "ko": {
+                        "voice": "좋아요. **{name}의 목소리와 성우 연기**를 살펴봐요. 확인되지 않은 성우 정보나 대사를 만들어 내지는 않을게요.", "build": "좋아요. **{name}의 빌드**를 살펴봐요. 어떤 모드나 목표에 맞추고 싶나요? 검증된 자료와 일반적인 제안을 구분할게요.", "team": "**{name}의 팀 구성**을 살펴봐요. ASTRIX 시너지를 말하는 건가요, 원작 게임의 팀 조합을 말하는 건가요?",
                         "named": "좋아요. **{name}의 {topic}**에 집중해 볼게요. 이 부분을 특별하게 만드는 요소를 함께 살펴봐요. 어떤 점이 가장 눈에 띄나요?",
                         "generic": "좋아요. 캐릭터의 **{topic}**에 집중해 볼게요. 캐릭터 이름이나 간단한 설명을 알려주면 그 관점에서 바로 이야기할게요.",
                     },
                     "hi": {
+                        "voice": "ठीक है, हम **{name} की आवाज़ और voice acting** पर ध्यान देते हैं। मैं अप्रमाणित voice-actor जानकारी या संवाद नहीं गढ़ूँगा।", "build": "ठीक है, हम **{name} के बिल्ड** पर ध्यान देते हैं। किस मोड या लक्ष्य के लिए बिल्ड चाहिए? मैं सत्यापित जानकारी और सामान्य सुझाव अलग रखूँगा।", "team": "आइए **{name} की टीम संरचना** देखें। आप ASTRIX synergy पूछ रहे हैं या मूल गेम की टीम?",
                         "named": "ठीक है, हम **{name} के {topic}** पर ध्यान देते हैं। इस पहलू को खास बनाने वाली बातों पर साथ में चर्चा कर सकते हैं। आपको कौन-सी बात सबसे अलग लगती है?",
                         "generic": "ठीक है, हम किरदार के **{topic}** पर बात करेंगे। उसका नाम या छोटा-सा विवरण भेजें, फिर मैं सीधे इसी पहलू पर चर्चा करूँगा।",
                     },
