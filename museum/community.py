@@ -543,6 +543,8 @@ class LocalContextAssistant:
                 history = self.memory.history_for(key, now)
             game = self._game_context(message.channel)
             answer = self._conversation_reply(clean, game, history, language)
+            from museum.community_composer import compose_response
+            answer = compose_response(answer, language, status="social" if answer else "unsupported")
             with self.memory._lock:
                 self.memory.remember_user_message(key, message.author.id, clean, now)
                 self.memory.mark_replied(key, now)
