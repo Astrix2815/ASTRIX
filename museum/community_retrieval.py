@@ -278,7 +278,7 @@ def _bm25(
     phrase_candidates: set[str] = set()
     for locale in tuple(dict.fromkeys((detect_language(query_text, language), language, *_SUPPORTED_RETRIEVAL_LOCALES))):
         normalized_query = normalize_message(query_text, locale).casefold()
-        words = re.findall(r"[^\\W_]+", normalized_query, flags=re.UNICODE)
+        words = re.findall(r"[^\W_]+", normalized_query, flags=re.UNICODE)
         for width in (2, 3):
             for index in range(max(0, len(words) - width + 1)):
                 phrase = " ".join(words[index:index + width])
