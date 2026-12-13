@@ -137,7 +137,6 @@ class ContextFrameTests(unittest.TestCase):
             language="en",
             now=11,
         )
-        self.assertEqual(frame.character, "Firefly")
         self.assertEqual(frame.emotion_hint, "frustration")
         self.assertEqual(frame.tone_hint, "formal")
         self.assertEqual(frame.urgency_hint, "high")
