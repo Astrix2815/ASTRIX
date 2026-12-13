@@ -1,0 +1,1131 @@
+"""Native Discord renderers for the ASTRIX Stitch Hybrid UI.
+
+The Stitch HTML pages are design specifications, not runtime Discord pages.
+These renderers translate their layout language into Pillow artwork that is
+attached to Discord embeds; native Discord controls remain interactive.
+
+Banner layout (shared by every page): a centered title strip, a row of badge
+chips under it, then thin framed panels with corner accents and diamond section
+markers. Text never goes below ``MIN_TEXT_PX`` and every string is fitted to its
+box (wrapped or ellipsized) so nothing crosses a panel border.
+"""
+from __future__ import annotations
+
+import io
+import os
+import unicodedata
+from functools import lru_cache
+from PIL import Image, ImageDraw, ImageOps, ImageFont
+from museum import stitch_ui as ui
+from museum.ui_assets import load_font
+from contextvars import ContextVar
+from functools import wraps
+from museum.i18n import normalize_language, ui_text, translate_catalog_description
+from museum.build_i18n import build_text, build_catalog_text
+
+_BANNER_LOCALE = ContextVar("astrix_banner_locale", default="en")
+def _banner_text(value):
+    # Normalize styled Discord usernames before Pillow measures or draws them.
+    return unicodedata.normalize("NFKC", build_text(_BANNER_LOCALE.get(), str(value)))
+
+
+def _catalog_banner_text(value):
+    """Translate exact offline catalog prose, then apply fixed UI localization."""
+    locale = _BANNER_LOCALE.get()
+    source = str(value or "")
+    translated = translate_catalog_description(locale, source)
+    return build_catalog_text(locale, translated or source)
+def _localized_banner(fn):
+    @wraps(fn)
+    def wrapped(*args, **kwargs):
+        locale = kwargs.pop("_locale", None)
+        if locale is None:
+            for arg in args:
+                if isinstance(arg, dict) and arg.get("language"):
+                    locale = arg.get("language")
+                    break
+        token = _BANNER_LOCALE.set(normalize_language(locale))
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            _BANNER_LOCALE.reset(token)
+    return wrapped
+
+RARITY = {
+    "Mythic": ui.MYTHIC, "Legendary": ui.LEGENDARY, "Epic": ui.EPIC,
+    "Rare": ui.RARE, "Uncommon": ui.SUCCESS, "Common": ui.ON_MUTED,
+}
+
+MIN_TEXT_PX = 13   # smallest text on a 1200 px banner (Discord shows ~400-550 px wide)
+NAME_TEXT_PX = 16  # smallest size for character / player names
+CONTENT_TOP = 172  # first y below the shared header (title strip + chip row)
+
+# Tests set this to a list to record every drawn string: (bbox, size, text).
+_TEXT_LOG: list | None = None
+
+
+def _font(size: int, bold: bool = False, mono: bool = False):
+    return load_font(size, bold, mono)
+
+
+def _font_for_text(value, size: int, bold: bool = False, mono: bool = False):
+    """Choose a glyph-complete font for CJK and other non-Latin display names."""
+    value = str(value or "")
+    if any(ord(char) > 127 for char in value):
+        return _display_font(value, size, bold)
+    return _font(size, bold, mono)
+
+
+def _text(draw, xy, value, size=18, color=None, bold=False, mono=False):
+    value = _banner_text(value)
+    font = _font_for_text(value, size, bold, mono)
+    draw.text(xy, value, font=font, fill=color or ui.ON_SURFACE)
+    if _TEXT_LOG is not None and str(value):
+        _TEXT_LOG.append((draw.textbbox(xy, str(value), font=font), size, str(value)))
+
+
+def _text_center(draw, cx, y, value, size, color=None, bold=False, mono=False):
+    value = _banner_text(value)
+    font = _font_for_text(value, size, bold, mono)
+    _text(draw, (int(cx - draw.textlength(str(value), font=font) / 2), y),
+          value, size, color, bold, mono)
+
+
+def _display_font(value, size: int, bold: bool = False):
+    """Use the shared script-aware Noto Sans font selector."""
+    from museum.ui_assets import font_for_text
+    return font_for_text(value, size, bold, False)
+
+
+def _text_center_font(draw, cx, y, value, font, color=None):
+    shown = _banner_text(value)
+    shown = _fit_text(draw, shown, font, 1040, 200)
+    if any(ord(char) > 127 for char in shown):
+        font = _display_font(shown, getattr(font, "size", NAME_TEXT_PX), True)
+    x = int(cx - draw.textlength(shown, font=font) / 2)
+    draw.text((x, y), shown, font=font, fill=color or ui.ON_SURFACE)
+    if _TEXT_LOG is not None and shown:
+        _TEXT_LOG.append((draw.textbbox((x, y), shown, font=font),
+                          getattr(font, "size", NAME_TEXT_PX), shown))
+
+
+def _text_right(draw, right, y, value, size, color=None, bold=False, mono=False):
+    value = _banner_text(value)
+    font = _font_for_text(value, size, bold, mono)
+    _text(draw, (int(right - draw.textlength(str(value), font=font)), y),
+          value, size, color, bold, mono)
+
+
+def _fit_text(draw, value, font, max_width: int, max_chars: int = 40) -> str:
+    raw = " ".join(_banner_text(value).split())
+    if any(ord(char) > 127 for char in raw):
+        font = _display_font(raw, getattr(font, "size", NAME_TEXT_PX),
+                             "Bold" in str(getattr(font, "getname", lambda: ("", ""))()[1]))
+    value = raw
+    if len(raw) > max_chars:
+        # Mark the cut so a long name never ends mid-word without an ellipsis.
+        value = raw[:max(1, max_chars - 1)].rstrip() + "…"
+    while value and draw.textlength(value, font=font) > max_width:
+        value = value[:-2].rstrip() + "…"
+    return value
+
+
+def _fit_size(draw, value, max_width: int, size: int, min_size: int = MIN_TEXT_PX,
+              bold: bool = False, mono: bool = False) -> tuple[str, int]:
+    """Shrink a value (e.g. a 9-digit number) before ellipsizing it."""
+    value = str(value)
+    while size > min_size and draw.textlength(value, font=_font(size, bold, mono)) > max_width:
+        size -= 1
+    return _fit_text(draw, value, _font(size, bold, mono), max_width, 200), size
+
+
+def _wrap(draw, value, font, max_width: int, max_lines: int) -> list[str]:
+    """Word-wrap with a glyph-complete font; the last line gets an ellipsis if cut."""
+    raw = _banner_text(value)
+    if any(ord(char) > 127 for char in raw):
+        try:
+            font_name = font.getname()[1]
+        except Exception:
+            font_name = ""
+        font = _display_font(raw, getattr(font, "size", NAME_TEXT_PX), "Bold" in font_name)
+    words = " ".join(raw.split()).split(" ")
+    lines: list[str] = []
+    line = ""
+    truncated = False
+    for idx, word in enumerate(words):
+        if not word:
+            continue
+        candidate = f"{line} {word}".strip()
+        if draw.textlength(candidate, font=font) <= max_width:
+            line = candidate
+            continue
+        if line:
+            lines.append(line)
+        if len(lines) >= max_lines:
+            truncated = True
+            line = ""
+            break
+        line = word if draw.textlength(word, font=font) <= max_width else \
+            _fit_text(draw, word, font, max_width, 200)
+    if line:
+        lines.append(line)
+    if len(lines) > max_lines:
+        lines, truncated = lines[:max_lines], True
+    if truncated and lines:
+        last = lines[-1]
+        while last and draw.textlength(last + "…", font=font) > max_width:
+            last = last[:-1].rstrip()
+        lines[-1] = last + "…"
+    return lines
+
+
+def _draw_lines(draw, x, y, lines, size, color, bold=False, mono=False, leading=None):
+    step = leading or int(size * 1.3)
+    for i, line in enumerate(lines):
+        _text(draw, (x, y + i * step), line, size, color, bold, mono)
+    return y + len(lines) * step
+
+
+# --- Shared header: title strip + badge chips ---------------------------------
+
+def _chip_row(draw, chips, width: int, y: int, size: int = 14, height: int = 30,
+              margin: int = 48, gap: int = 10):
+    """Centered row of badge chips. ``chips`` items are text or (text, color)."""
+    chips = [(c, ui.PRIMARY) if isinstance(c, str) else (str(c[0]), c[1]) for c in chips if c]
+    if not chips:
+        return
+    avail = width - margin * 2 - gap * (len(chips) - 1)
+
+    def widths(sz):
+        f = _font(sz, True, True)
+        return [int(draw.textlength(t, font=f)) + 40 for t, _ in chips]
+
+    while size > MIN_TEXT_PX and sum(widths(size)) > avail:
+        size -= 1
+    ws = widths(size)
+    if sum(ws) > avail:  # still too wide: share the space evenly, ellipsize long chips
+        each = avail // len(chips)
+        ws = [min(w, each) for w in ws]
+    x = (width - sum(ws) - gap * (len(ws) - 1)) // 2
+    font = _font(size, True, True)
+    for (label, color), w in zip(chips, ws):
+        draw.rounded_rectangle((x, y, x + w, y + height), radius=height // 2,
+                               fill=ui.SURFACE_CARD, outline=(*color, 170), width=1)
+        ui.diamond(draw, (x + 16, y + height // 2), 4, fill=color)
+        shown = _fit_text(draw, label, font, w - 34, 200)
+        _text(draw, (x + 26, y + (height - size) // 2 - 2), shown, size, ui.ON_SURFACE, True, True)
+        x += w + gap
+
+
+def _title_strip(draw, width: int, y: int, title: str, size: int = 34,
+                 max_width: int | None = None):
+    """Centered title with gold rules and diamonds on each side."""
+    title = _banner_text(title)
+    font = _display_font(title, size, True)
+    shown = _fit_text(draw, title, font, max_width or width - 300, 80)
+    tw = draw.textlength(shown, font=font)
+    left, right = int((width - tw) / 2), int((width + tw) / 2)
+    mid = y + size // 2 + 4
+    if left - 70 > 60:
+        draw.line((60, mid, left - 26, mid), fill=(*ui.PRIMARY, 140), width=1)
+        draw.line((right + 26, mid, width - 60, mid), fill=(*ui.PRIMARY, 140), width=1)
+        ui.diamond(draw, (left - 18, mid), 5, fill=ui.PRIMARY)
+        ui.diamond(draw, (right + 18, mid), 5, fill=ui.PRIMARY)
+    shown = _banner_text(shown)
+    draw.text((left, y), shown, font=font, fill=ui.ON_SURFACE)
+    if _TEXT_LOG is not None and shown:
+        _TEXT_LOG.append((draw.textbbox((left, y), shown, font=font), size, shown))
+
+
+def _base(width: int, height: int, eyebrow: str, title: str, subtitle: str,
+          title_max_width: int | None = None, chips=None):
+    eyebrow, title, subtitle = map(_banner_text, (eyebrow, title, subtitle))
+    chips = [(_banner_text(label), color) for label, color in (chips or [])]
+    image = Image.new("RGBA", (width, height), (*ui.SURFACE, 255))
+    draw = ImageDraw.Draw(image, "RGBA")
+    draw.rounded_rectangle((18, 18, width-18, height-18), radius=24,
+                           fill=ui.SURFACE, outline=ui.OUTLINE, width=2)
+    for x in range(30, width-24, 24):
+        for y in range(30, height-24, 24):
+            draw.point((x, y), fill=(*ui.SECONDARY, 60))
+    ui.gradient_bar(draw, width, 20, (ui.SECONDARY, ui.PRIMARY, ui.SECONDARY),
+                    height=5, inset=24)
+    _text_center(draw, width // 2, 34, f"ASTRIX  ·  {eyebrow.upper()}", 14, ui.SECONDARY, True, True)
+    _title_strip(draw, width, 54, title, 34, title_max_width)
+    sub_font = _font(15)
+    _text_center(draw, width // 2, 100, _fit_text(draw, subtitle, sub_font, width - 140, 200),
+                 15, ui.ON_MUTED)
+    if chips:
+        _chip_row(draw, chips, width, 128)
+    return image
+
+
+def _metric_strip(draw, metrics, width: int, y: int = 154):
+    """Kept for callers outside this module; renders metrics as a chip row."""
+    _chip_row(draw, [str(x) for x in metrics[:4]], width, y)
+
+
+def _section_title(draw, x, y, label, color=ui.PRIMARY, size=15):
+    ui.diamond(draw, (x + 6, y + size // 2 + 2), 5, fill=color)
+    _text(draw, (x + 20, y), str(label).upper(), size, color, True, True)
+
+
+def _panel(draw, box, title=None, accent=ui.PRIMARY, fill=ui.SURFACE_LOW):
+    ui.corner_frame(draw, box, accent=accent, fill=fill)
+    if title:
+        _section_title(draw, box[0] + 16, box[1] + 14, title, accent)
+
+
+def _stat_row(draw, x, y, w, kind, label, value, color, size=19, height=46, divider=True):
+    """Icon + label on the left, value right-aligned; value shrinks before it is cut."""
+    ui.icon(draw, kind, (x + 13, y + height // 2), 9, color)
+    label_font = _font(MIN_TEXT_PX, True, True)
+    label_w = int(draw.textlength(str(label).upper(), font=label_font)) + 2
+    label_w = min(label_w, int(w * 0.55))
+    _text(draw, (x + 32, y + (height - MIN_TEXT_PX) // 2 - 2),
+          _fit_text(draw, str(label).upper(), label_font, label_w, 60),
+          MIN_TEXT_PX, ui.ON_MUTED, True, True)
+    shown, sz = _fit_size(draw, value, w - label_w - 48, size, MIN_TEXT_PX, True)
+    _text_right(draw, x + w, y + (height - sz) // 2 - 3, shown, sz, color, True)
+    if divider:
+        draw.line((x, y + height, x + w, y + height), fill=ui.OUTLINE_SUBTLE, width=1)
+
+
+def _placeholder(draw, box, label, accent=ui.OUTLINE):
+    draw.rounded_rectangle(box, radius=8, fill=ui.SURFACE_SLOT, outline=accent, width=1)
+    cx, cy = (box[0] + box[2]) // 2, (box[1] + box[3]) // 2
+    ui.diamond(draw, (cx, cy - 16), 7, fill=None, outline=ui.ON_SUBTLE)
+    _text_center(draw, cx, cy, label, MIN_TEXT_PX, ui.ON_SUBTLE, True, True)
+
+
+def _fragment_pips(draw, x, y, count, total=3, color=ui.SECONDARY):
+    try:
+        count = int(count)
+    except (TypeError, ValueError):
+        count = 0
+    for k in range(total):
+        cx = x + 7 + k * 18
+        if k < count:
+            ui.diamond(draw, (cx, y + 8), 7, fill=color)
+        else:
+            ui.diamond(draw, (cx, y + 8), 7, fill=None, outline=ui.ON_SUBTLE)
+    return x + total * 18 + 6
+
+
+# --- Artwork -------------------------------------------------------------------
+
+@lru_cache(maxsize=320)
+def _cached_art_fit(path: str, width: int, height: int, mtime_ns: int):
+    """Decode and fit one local artwork once; preserve the complete character."""
+    try:
+        with Image.open(path) as src:
+            return ImageOps.contain(
+                src.convert("RGBA"), (width, height),
+                method=Image.Resampling.LANCZOS,
+            ).copy()
+    except Exception:
+        return None
+
+
+def _paste_art(canvas, path, box, centering=(0.5, 0.15)):
+    """Draw full character art without cropping; reuse decoded previews between pages."""
+    if not path or not os.path.isfile(str(path)):
+        return False
+    x0, y0, x1, y1 = box
+    try:
+        stat = os.stat(path)
+        art = _cached_art_fit(str(path), x1-x0, y1-y0, stat.st_mtime_ns)
+        if art is None:
+            return False
+        px = x0 + ((x1-x0)-art.width)//2
+        py = y0 + ((y1-y0)-art.height)//2
+        canvas.paste(art, (px, py), art.getchannel("A"))
+        return True
+    except Exception:
+        return False
+
+
+def _paste_catalog_art(canvas, item, path, box):
+    """Zoom category artwork to fill its card; preserve character portraits unchanged."""
+    section = str((item or {}).get("section") or "").strip().casefold()
+    if section not in {"curios", "curio", "relics", "relic", "geodes", "geode"}:
+        return _paste_art(canvas, path, box)
+    if not path or not os.path.isfile(str(path)):
+        return False
+    x0, y0, x1, y1 = box
+    try:
+        with Image.open(path) as source:
+            # Geodes and Curio archive art are composed illustrations. Cover
+            # cropping zoomed into a corner (especially on tall/transparent
+            # stone assets); contain the complete artwork inside the card.
+            fitted = ImageOps.contain(
+                source.convert("RGBA"),
+                (x1 - x0, y1 - y0),
+                method=Image.Resampling.LANCZOS,
+            )
+            px = x0 + ((x1 - x0) - fitted.width) // 2
+            py = y0 + ((y1 - y0) - fitted.height) // 2
+            canvas.alpha_composite(
+                Image.new("RGBA", (x1 - x0, y1 - y0), (*ui.SURFACE_SLOT, 255)),
+                (x0, y0),
+            )
+            canvas.alpha_composite(fitted, (px, py))
+        return True
+    except Exception:
+        return False
+
+
+def _paste_full_art(canvas, art, box, bottom_align=True):
+    """Paste complete character artwork without cropping or stretching it."""
+    if art is None:
+        return False
+    x0, y0, x1, y1 = box
+    try:
+        fitted = ImageOps.contain(
+            art.convert("RGBA"), (x1-x0, y1-y0),
+            method=Image.Resampling.LANCZOS,
+        )
+        px = x0 + (x1-x0-fitted.width)//2
+        py = y1-fitted.height if bottom_align else y0 + (y1-y0-fitted.height)//2
+        canvas.alpha_composite(
+            Image.new("RGBA", (x1-x0, y1-y0), (*ui.SURFACE_SLOT, 255)),
+            (x0, y0),
+        )
+        canvas.alpha_composite(fitted, (px, py))
+        return True
+    except Exception:
+        return False
+
+
+def _paste_loaded_art(canvas, loader, entry, fallback_path, box, bottom_align=False):
+    """Use an image loader (may return None), then a local path; never raises."""
+    art = None
+    if callable(loader):
+        try:
+            art = loader(entry)
+        except Exception:
+            art = None
+    if art is not None:
+        try:
+            return _paste_full_art(canvas, art, box, bottom_align=bottom_align)
+        finally:
+            try:
+                art.close()
+            except Exception:
+                pass
+    if fallback_path and os.path.isfile(str(fallback_path)):
+        try:
+            with Image.open(fallback_path) as src:
+                return _paste_full_art(canvas, src, box, bottom_align=bottom_align)
+        except Exception:
+            return False
+    return False
+
+
+def _circle_avatar(image, draw, avatar_bytes, center, radius, fallback="ASTRIX"):
+    cx, cy = center
+    box = (cx - radius, cy - radius, cx + radius, cy + radius)
+    ui.glow_ring(image, center, radius)
+    draw.ellipse(box, fill=ui.SURFACE_SLOT)
+    if avatar_bytes:
+        try:
+            with Image.open(io.BytesIO(avatar_bytes)) as src:
+                art = ImageOps.fit(src.convert("RGB"), (radius * 2, radius * 2),
+                                   method=Image.Resampling.LANCZOS, centering=(0.5, 0.35))
+            mask = Image.new("L", art.size, 0)
+            ImageDraw.Draw(mask).ellipse((0, 0, art.width - 1, art.height - 1), fill=255)
+            image.paste(art, (box[0], box[1]), mask)
+            return
+        except Exception:
+            pass
+    _text_center(draw, cx, cy - 12, fallback, 22, ui.ON_MUTED, True, True)
+
+
+# --- Index ---------------------------------------------------------------------
+
+@_localized_banner
+def render_index_grid(items, title, metrics, page, total_pages, image_resolver):
+    """Render the eight-entry archive grid; character details use a separate banner."""
+    width, height = 1200, 770
+    metrics = [str(m) for m in (metrics or [])]
+    discovered = metrics[0].split("  ", 1)[-1] if metrics else str(len(items or []))
+    chips = [(f"TAB  {str(title).upper()}", ui.PRIMARY),
+             (f"DISCOVERED  {discovered}", ui.SUCCESS)]
+    chips += [(m, ui.SECONDARY) for m in metrics[2:4]]
+    chips.append((f"PAGE  {page+1}/{max(1,total_pages)}", ui.SECONDARY))
+    image = _base(width, height, "ARCHIVE INDEX", "MULTIVERSE CATALOG",
+                  "Filter the archive • Choose an entry with the Discord controls below",
+                  chips=chips)
+    draw = ImageDraw.Draw(image, "RGBA")
+
+    left, gap, card_w, card_h = 38, 12, 272, 264
+    top = CONTENT_TOP + 2
+    for i in range(8):
+        col, row = i % 4, i // 4
+        x, y = left + col*(card_w+gap) - (2 if col == 3 else 0), top + row*(card_h+12)
+        item = (items or [])[i] if i < len(items or []) else None
+        if not item:
+            continue
+        rarity = str(item.get("rarity") or "Common")
+        accent = RARITY.get(rarity, ui.ON_MUTED)
+        ui.corner_frame(draw, (x, y, x+card_w, y+card_h), accent=accent, corner=12)
+        art_box = (x+8, y+8, x+132, y+card_h-8)
+        if not _paste_catalog_art(image, item, image_resolver(item), art_box):
+            _placeholder(draw, art_box, "NO ART", (*accent, 110))
+        tx, tw = x+142, card_w-152
+        _text(draw, (tx, y+10), f"#{page*8+i+1:03d}", MIN_TEXT_PX, ui.ON_SUBTLE, True, True)
+        _text(draw, (tx, y+30), _fit_text(draw, rarity.upper(), _font(MIN_TEXT_PX, True, True), tw),
+              MIN_TEXT_PX, accent, True, True)
+        ny = _draw_lines(draw, tx, y+52,
+                         _wrap(draw, item.get("name", "Unknown"), _font(17, True), tw, 2),
+                         17, ui.ON_SURFACE, True, leading=21)
+        game = str(item.get("game") or "HSR").upper()
+        _text(draw, (tx, ny+6), _fit_text(draw, game, _font(MIN_TEXT_PX, True, True), tw),
+              MIN_TEXT_PX, ui.SECONDARY, True, True)
+        section = str(item.get("section") or item.get("subtitle") or "ARCHIVE")
+        sy = _draw_lines(draw, tx, ny+28, _wrap(draw, section, _font(MIN_TEXT_PX), tw, 2),
+                         MIN_TEXT_PX, ui.ON_MUTED, leading=17)
+        subtitle = _catalog_banner_text(item.get("subtitle") or item.get("lore") or "")
+        if subtitle and subtitle != section:
+            room = max(0, (y + card_h - 44 - (sy + 8)) // 17)
+            if room:
+                _draw_lines(draw, tx, sy+8, _wrap(draw, subtitle, _font(MIN_TEXT_PX), tw, room),
+                            MIN_TEXT_PX, ui.ON_SUBTLE, leading=17)
+        fragments = item.get("fragments", item.get("fragment_count", ""))
+        fy = y + card_h - 30
+        if fragments != "":
+            px = _fragment_pips(draw, tx, fy, fragments)
+            _text(draw, (px, fy), f"{fragments}/3", MIN_TEXT_PX, ui.SECONDARY, True, True)
+        else:
+            _text(draw, (tx, fy), "ARCHIVE ENTRY", MIN_TEXT_PX, ui.SECONDARY, True, True)
+
+    if not items:
+        _placeholder(draw, (38, top, width-38, top+card_h*2+12), "NO ENTRIES MATCH THESE FILTERS")
+
+    legend = [("MYTHIC", ui.MYTHIC), ("LEGENDARY", ui.LEGENDARY),
+              ("EPIC", ui.EPIC), ("RARE", ui.RARE)]
+    lx, ly = 48, height - 38
+    for label, color in legend:
+        ui.diamond(draw, (lx + 6, ly + 9), 6, fill=color)
+        _text(draw, (lx + 18, ly), label, MIN_TEXT_PX, color, True, True)
+        lx += 36 + int(draw.textlength(label, font=_font(MIN_TEXT_PX, True, True)))
+    _text_right(draw, width - 48, ly, f"PAGE  {page+1}/{max(1,total_pages)}",
+                14, ui.SECONDARY, True, True)
+    return image.convert("RGB")
+
+
+@_localized_banner
+def render_index_detail_banner(detail_item, detail_resolver=None):
+    """Dedicated full-resolution detail artwork banner, separate from the index grid."""
+    width, height = 1200, 1080
+    name = str(detail_item.get("name") or "Unknown")
+    rarity = str(detail_item.get("rarity") or "Common")
+    accent = RARITY.get(rarity, ui.PRIMARY)
+    game = str(detail_item.get("game") or "HSR").upper()
+    section = str(detail_item.get("section") or detail_item.get("subtitle") or "Archive")
+    fragments = detail_item.get("fragments", detail_item.get("fragment_count", ""))
+    chips = [(game, ui.SECONDARY), (rarity.upper(), accent), (section.upper(), ui.PRIMARY)]
+    if fragments != "":
+        chips.append((f"FRAGMENTS  {fragments}/3", ui.SECONDARY))
+    image = _base(width, height, "CHARACTER DETAIL", name.upper(),
+                  f"{game}  •  {rarity.upper()}  •  {section.upper()}", chips=chips)
+    draw = ImageDraw.Draw(image, "RGBA")
+
+    # Left: artwork (large, contained). Right: identity + lore.
+    art_panel = (38, CONTENT_TOP, 560, height-36)
+    info_panel = (574, CONTENT_TOP, width-38, height-36)
+    _panel(draw, art_panel, None, accent)
+    art_path = detail_resolver(detail_item) if callable(detail_resolver) else None
+    art_box = (art_panel[0]+14, art_panel[1]+14, art_panel[2]-14, art_panel[3]-14)
+    if not _paste_catalog_art(image, detail_item, art_path, art_box):
+        _placeholder(draw, art_box, "ARTWORK UNAVAILABLE")
+
+    _panel(draw, info_panel, "ARCHIVE ENTRY", accent)
+    ix, iw = info_panel[0] + 22, info_panel[2] - info_panel[0] - 44
+    ny = _draw_lines(draw, ix, info_panel[1] + 52,
+                     _wrap(draw, name, _font(30, True), iw, 2), 30, ui.ON_SURFACE, True, leading=36)
+    rows = [("star", "RARITY", rarity.upper(), accent),
+            ("book", "GAME", game, ui.SECONDARY),
+            ("gem", "SECTION", section, ui.PRIMARY)]
+    if fragments != "":
+        rows.append(("shard", "FRAGMENTS", f"{fragments}/3", ui.SECONDARY))
+    ry = ny + 14
+    for kind, label, val, color in rows:
+        _stat_row(draw, ix, ry, iw, kind, label, val, color, size=17, height=40)
+        ry += 44
+    _section_title(draw, ix, ry + 16, "LORE", ui.SECONDARY, 14)
+    lore = str(detail_item.get("lore") or detail_item.get("subtitle") or
+               "No additional description available.").strip()
+    # Translate catalog prose as well as the surrounding UI labels. The
+    # translator caches successful public-lore translations per locale.
+    lore = translate_catalog_description(_BANNER_LOCALE.get(), lore)
+    body_font = _display_font(lore, 25, False)
+    leading = 34
+    max_lines = max(1, (info_panel[3] - 22 - (ry + 46)) // leading)
+    _draw_lines(draw, ix, ry + 46, _wrap(draw, lore, body_font, iw, max_lines), 25,
+                ui.ON_MUTED, leading=leading)
+    return image.convert("RGB")
+
+
+# --- Unlock --------------------------------------------------------------------
+
+@_localized_banner
+def render_unlock_grid(
+    items, title, metrics, page, total_pages, image_resolver,
+    heading="UNLOCKED COLLECTION",
+    subtitle="Unlocked characters, armaments & shard restoration progress",
+    empty_text="NOTHING UNLOCKED ON THIS PAGE YET",
+):
+    """Six-card roster; optional heading/subtitle also support restoration progress."""
+    width, height = 1200, 850
+    metrics = [str(m) for m in (metrics or [])]
+    colors = [ui.SUCCESS, ui.PRIMARY, ui.SECONDARY, ui.MYTHIC]
+    chips = [(m, colors[i % 4]) for i, m in enumerate(metrics[:4])]
+    chips.append((f"PAGE  {page+1}/{max(1,total_pages)}", ui.SECONDARY))
+    image = _base(width, height, heading,
+                  f"{str(title or 'CURATOR').upper()}'S {str(heading).upper()}",
+                  subtitle,
+                  chips=chips)
+    draw = ImageDraw.Draw(image, "RGBA")
+    left, gap, card_w, card_h, top = 38, 14, 365, 306, CONTENT_TOP
+    for i in range(6):
+        col, row = i % 3, i // 3
+        x, y = left + col*(card_w+gap), top + row*(card_h+14)
+        item = (items or [])[i] if i < len(items or []) else None
+        if not item:
+            continue
+        rarity = str(item.get("rarity") or "Common")
+        accent = RARITY.get(rarity, ui.ON_MUTED)
+        owned = bool(item.get("is_unlocked"))
+        ui.corner_frame(draw, (x, y, x+card_w, y+card_h), accent=accent, corner=12)
+        art_box = (x+8, y+8, x+170, y+card_h-8)
+        if not _paste_art(image, image_resolver(item), art_box):
+            _placeholder(draw, art_box, "UNIT ART", (*accent, 120))
+        tx, tw = x+182, card_w-194
+        level = item.get("level", 80)
+        try:
+            level = int(level or 80)
+        except (TypeError, ValueError):
+            level = 80
+        lv_text, lv_size = _fit_size(draw, f"LV.{level}", tw - 20, 15, MIN_TEXT_PX, True, True)
+        _text(draw, (tx, y+12), lv_text, lv_size, accent, True, True)
+        meta = f"{str(item.get('game') or 'HSR').upper()} • {str(item.get('section') or 'CHARACTER').upper()}"
+        my = _draw_lines(draw, tx, y+36, _wrap(draw, meta, _font(MIN_TEXT_PX, True, True), tw, 2),
+                         MIN_TEXT_PX, ui.ON_MUTED, True, True, leading=17)
+        _text(draw, (tx, my+4), _fit_text(draw, rarity.upper(), _font(14, True, True), tw),
+              14, accent, True, True)
+        ny = _draw_lines(draw, tx, my+26,
+                         _wrap(draw, item.get('name', 'Unknown'), _font(18, True), tw, 2),
+                         18, ui.ON_SURFACE, True, leading=22)
+        effects = _catalog_banner_text(item.get("effects") or item.get("bonus") or "")
+        status_y = y + card_h - 62
+        if effects:
+            room = max(0, (status_y - 10 - (ny + 6)) // 17)
+            if room:
+                _draw_lines(draw, tx, ny+6, _wrap(draw, effects, _font(MIN_TEXT_PX), tw, room),
+                            MIN_TEXT_PX, ui.ON_MUTED, leading=17)
+        draw.line((tx, status_y - 6, x+card_w-12, status_y - 6), fill=ui.OUTLINE_SUBTLE, width=1)
+        status_color = ui.SUCCESS if owned else ui.ON_MUTED
+        status = "✓ RESTORED" if owned else "◈ NOT RESTORED"
+        _text(draw, (tx, status_y + 2), status, MIN_TEXT_PX, status_color, True, True)
+        fragments = item.get("fragments", item.get("fragment_count", 0))
+        px = _fragment_pips(draw, tx, status_y + 26, fragments)
+        _text(draw, (px, status_y + 26), _fit_text(draw, f"{fragments}/3 FRAGMENTS",
+              _font(MIN_TEXT_PX, True, True), tw - (px - tx)), MIN_TEXT_PX, ui.SECONDARY, True, True)
+    if not items:
+        _placeholder(draw, (38, top, width-38, top+card_h*2+14), empty_text)
+    return image.convert("RGB")
+
+
+# --- Museum --------------------------------------------------------------------
+
+@_localized_banner
+def render_museum_gallery(player, names, page, max_slots, synergy, pool, image_resolver):
+    """Two-column exhibition hall with header KPIs and a compact active-games rail."""
+    width, height = 1200, 820
+    total_pages = max(1, (len(names)+3)//4)
+    chips = [(f"MUSEUM LV  {player.get('museum_lv',1)}", ui.PRIMARY),
+             (f"ON DISPLAY  {len(player.get('displayed',[]))}/{max_slots}", ui.SUCCESS),
+             (f"TOTAL SYNERGY  x{synergy:.2f}", ui.SECONDARY),
+             (f"PAGE  {page+1}/{total_pages}", ui.SECONDARY)]
+    image = _base(width, height, "MULTIVERSE MUSEUM",
+                  f"{str(player.get('museum_name') or 'CURATOR').upper()}'S EXHIBITION HALL",
+                  "Multi-Game Synergy • Curate, display and upgrade your restored discoveries",
+                  chips=chips)
+    draw = ImageDraw.Draw(image, "RGBA")
+    shown = names[page*4:(page+1)*4]
+    displayed = set(player.get("displayed", []) or [])
+    card_w, card_h = 556, 272
+    for i in range(4):
+        col, row = i % 2, i // 2
+        x, y = 38 + col*(card_w+12), CONTENT_TOP + row*(card_h+12)
+        name = shown[i] if i < len(shown) else None
+        if not name:
+            ui.corner_frame(draw, (x, y, x+card_w, y+card_h), accent=ui.OUTLINE, corner=12)
+            _placeholder(draw, (x+12, y+12, x+card_w-12, y+card_h-12),
+                         f"EMPTY PEDESTAL  /  {page*4+i+1:02d}")
+            continue
+        info = pool.get(name, {}) or {}
+        rarity = str(info.get("rarity") or "Common")
+        accent = RARITY.get(rarity, ui.ON_MUTED)
+        ui.corner_frame(draw, (x, y, x+card_w, y+card_h), accent=accent, corner=12)
+        art_box = (x+10, y+10, x+262, y+card_h-10)
+        if not _paste_art(image, image_resolver(name, info), art_box):
+            _placeholder(draw, art_box, "RELIC ART")
+        tx, tw = x+278, card_w-292
+        _section_title(draw, tx, y+18, f"EXHIBIT  {page*4+i+1:02d}", ui.ON_SUBTLE, 14)
+        ny = _draw_lines(draw, tx, y+46, _wrap(draw, name, _font(22, True), tw, 2),
+                         22, ui.ON_SURFACE, True, leading=27)
+        ry = max(ny + 8, y + 108)
+        _stat_row(draw, tx, ry, tw, "book", "GAME", str(info.get('game') or 'HSR').upper(),
+                  ui.SECONDARY, size=16, height=36)
+        _stat_row(draw, tx, ry+40, tw, "gem", "SECTION", str(info.get('section') or 'ARCHIVE'),
+                  ui.ON_SURFACE, size=16, height=36)
+        _stat_row(draw, tx, ry+80, tw, "star", "RARITY", rarity.upper(), accent, size=16, height=36)
+        active = name in displayed
+        _text(draw, (tx, y+card_h-34), "● ON DISPLAY" if active else "○ ARCHIVE",
+              14, ui.SUCCESS if active else ui.ON_MUTED, True, True)
+    games = sorted({str(pool.get(n, {}).get("game") or "HSR").upper() for n in names})
+    gy = height - 66
+    _section_title(draw, 48, gy + 6, "ACTIVE GAMES", ui.SECONDARY, 14)
+    gx = 230
+    for game in games[:9]:
+        gw = 30 + int(draw.textlength(game, font=_font(14, True, True)))
+        if gx + gw > width - 60:
+            break
+        draw.rounded_rectangle((gx, gy, gx+gw, gy+30), radius=15,
+                               fill=ui.SURFACE_CARD, outline=ui.OUTLINE, width=1)
+        _text(draw, (gx+15, gy+6), game, 14, ui.ON_SURFACE, True, True)
+        gx += gw + 10
+    if not games:
+        _text(draw, (gx, gy+6), "NONE YET", 14, ui.ON_SUBTLE, True, True)
+    return image.convert("RGB")
+
+
+# --- Team ----------------------------------------------------------------------
+
+def _team_slot(image, draw, box, index, entry, image_loader, show_state=True):
+    """One team slot card: big contained portrait left, readable loadout right."""
+    x, y, x1, y1 = box
+    selected = bool(entry.get("selected"))
+    rarity = str(entry.get("rarity") or "Common")
+    empty = bool(entry.get("empty"))
+    accent = ui.PRIMARY if selected else (ui.OUTLINE if empty else RARITY.get(rarity, ui.OUTLINE))
+    ui.corner_frame(draw, box, accent=accent, corner=14, accent_width=3 if selected else 2)
+    state = ("SELECTED" if selected else ("EMPTY" if empty else "ACTIVE")) if show_state else ""
+    _section_title(draw, x+14, y+12, f"SLOT 0{index+1}" + (f"  •  {state}" if state else ""),
+                   accent if not empty else ui.ON_SUBTLE, 14)
+    art_box = (x+12, y+40, x+196, y1-12)
+    tx, tw = x+210, x1-x-224
+    if empty:
+        _placeholder(draw, art_box, "EMPTY")
+        _draw_lines(draw, tx, y+60, _wrap(draw, "No character assigned to this slot",
+                    _font(15), tw, 2), 15, ui.ON_MUTED)
+        return
+    path = entry.get("image_path") or entry.get("local_image")
+    if not _paste_loaded_art(image, image_loader, entry, path, art_box, bottom_align=True):
+        _placeholder(draw, art_box, "NO ART")
+    ny = _draw_lines(draw, tx, y+42, _wrap(draw, entry.get("name", "Unknown"), _font(20, True), tw, 2),
+                     20, ui.ON_SURFACE, True, leading=24)
+    meta = f"{str(entry.get('game') or '—').upper()}  •  {rarity.upper()}"
+    _text(draw, (tx, ny+4), _fit_text(draw, meta, _font(14, True, True), tw), 14,
+          RARITY.get(rarity, ui.ON_MUTED), True, True)
+    py = ny + 30
+    ability = entry.get("ability_name")
+    desc = entry.get("ability_desc")
+    arm = entry.get("armament") or "No Armament"
+    if ability is not None or desc is not None:
+        _text(draw, (tx, py), "PASSIVE  /  ARMAMENT", MIN_TEXT_PX, ui.ON_SUBTLE, True, True)
+        ability = str(ability or "Passive")
+        desc = _catalog_banner_text(desc or "Boosts expedition output.")
+        arm_lines = _wrap(draw, f"ARM  {arm}", _font(14, True), tw, 2)
+        arm_y = y1 - 14 - len(arm_lines) * 18
+        room = max(1, (arm_y - 6 - (py + 22)) // 18)
+        _draw_lines(draw, tx, py+22, _wrap(draw, f"{ability}: {desc}", _font(14), tw, room),
+                    14, ui.ON_MUTED, leading=18)
+        _draw_lines(draw, tx, arm_y, arm_lines, 14, ui.SECONDARY, True, leading=18)
+    else:
+        _draw_lines(draw, tx, py, _wrap(draw, f"ARMAMENT  {arm}", _font(14, True), tw, 2),
+                    14, ui.SECONDARY, True, leading=18)
+
+
+@_localized_banner
+def render_team_banner(entries, image_loader, team_buffs=None):
+    """Four-slot team layout with large portraits beside readable loadout details."""
+    width, height = 1200, 850
+    active_count = sum(1 for e in entries if not e.get("empty"))
+    image = _base(width, height, "ACTIVE TEAM", "YOUR ACTIVE TEAM",
+                  "Interactive slot, character & armament loadout preview",
+                  chips=[(f"ACTIVE SLOTS  {active_count}/4", ui.SUCCESS),
+                         ("EDIT WITH DISCORD CONTROLS", ui.SECONDARY),
+                         ("CHARACTER + ARMAMENT", ui.PRIMARY)])
+    draw = ImageDraw.Draw(image, "RGBA")
+    card_w, card_h = 556, 246
+    for i in range(4):
+        col, row = i % 2, i // 2
+        x, y = 38 + col*(card_w+12), CONTENT_TOP + row*(card_h+12)
+        entry = entries[i] if i < len(entries) else {"empty": True}
+        _team_slot(image, draw, (x, y, x+card_w, y+card_h), i, entry, image_loader)
+
+    buffs = team_buffs or {}
+    rows = [
+        ("coin", "COIN BUFF", f"+{float(buffs.get('coin_mult', 0) or 0)*100:.1f}%", ui.PRIMARY),
+        ("star", "DROP LUCK", f"+{float(buffs.get('luck_mult', 0) or 0)*100:.1f}%", ui.MYTHIC),
+        ("spark", "TEAM SYNERGY", f"+{float(buffs.get('synergy_flat', 0) or 0):.2f}×", ui.SECONDARY),
+        ("gem", "EXTRA DROP", f"+{int(buffs.get('extra_drop', 0) or 0)}", ui.SUCCESS),
+    ]
+    by = CONTENT_TOP + card_h*2 + 24
+    panel = (38, by, width-38, height-36)
+    _panel(draw, panel, "TEAM BUFFS", ui.SECONDARY)
+    col_w = (panel[2] - panel[0] - 40 - 3*24) // 4
+    for i, (kind, label, val, color) in enumerate(rows):
+        _stat_row(draw, panel[0] + 20 + i*(col_w+24), panel[1] + 46, col_w, kind, label, val,
+                  color, size=20, height=48, divider=False)
+    return image.convert("RGB")
+
+
+# --- Profile -------------------------------------------------------------------
+
+PROFILE_TABS = ("overview", "team", "resources", "progression")
+
+
+@_localized_banner
+def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, achievement_total,
+                             shard_key, find_image, tab="overview", image_loader=None):
+    """Profile banner. ``tab`` selects overview / team / resources / progression;
+    unknown tabs fall back to overview. Size is always 1200x900."""
+    width, height = 1200, 900
+    tab = str(tab or "overview").lower()
+    if tab not in PROFILE_TABS:
+        tab = "overview"
+    stones = player.get("stones") or {}
+    shards = int(player.get(shard_key, player.get("astral_shards", player.get("shards", 0))) or 0)
+    coins = int(player.get('coins', 0) or 0)
+    restored = len(player.get("completed", []) or [])
+    rate = restored / max(1, total)
+    streak = max(int(player.get("streak", 0) or 0), int(player.get("daily_streak", 0) or 0))
+    name = str(display_name or "Curator")
+    title = str(player.get("equipped_title") or "Unassigned")
+    level = int(player.get("museum_lv", 1) or 1)
+    dig_level = int(player.get("dig_lv", 1) or 1)
+    achievements = len(player.get("achievements", []) or [])
+    synergy = float(player.get('synergy', 1.0) or 1.0)
+    team = [str(x) for x in (player.get("team") or []) if isinstance(x, str) and x][:4]
+    games = sorted({str((pool.get(m) or {}).get("game") or "HSR").upper() for m in team})
+
+    chips = [(f"CURATOR LV.{level}", ui.PRIMARY), (f"STREAK  {streak}D", ui.SUCCESS),
+             (f"COLLECTION  {rate*100:.1f}%", ui.SECONDARY)]
+    chips += [(g, ui.SECONDARY) for g in games[:3]]
+    eyebrow = {"overview": "CURATOR PROFILE", "team": "PROFILE  ·  TEAM",
+               "resources": "PROFILE  ·  RESOURCES", "progression": "PROFILE  ·  PROGRESSION"}[tab]
+    image = _base(width, height, eyebrow, name, f"Title  •  {title}", chips=chips)
+    draw = ImageDraw.Draw(image, "RGBA")
+
+    resource_rows = [
+        ("coin", "Coins", f"{coins:,}", ui.PRIMARY),
+        ("shard", "Astral Shards", f"{shards:,}", ui.SECONDARY),
+        ("gem", "Rough Stones", f"{int(stones.get('rough', 0) or 0):,}", ui.ON_SURFACE),
+        ("gem", "Astral Stones", f"{int(stones.get('astral', 0) or 0):,}", ui.SECONDARY),
+        ("gem", "Primordial", f"{int(stones.get('primordial', 0) or 0):,}", ui.MYTHIC),
+        ("flame", "Daily Streak", f"{streak:,} days", ui.SUCCESS),
+    ]
+    progress_rows = [
+        ("book", "Restored", f"{restored:,} / {max(1,total):,}", ui.SUCCESS),
+        ("level", "Museum", f"LV.{level}", ui.PRIMARY),
+        ("pick", "Excavation", f"LV.{dig_level}", ui.PRIMARY),
+        ("star", "Achievements", f"{achievements:,} / {achievement_total:,}", ui.MYTHIC),
+        ("spark", "Synergy", f"×{synergy:.2f}", ui.SECONDARY),
+    ]
+
+    def progress_bar(x, y, w):
+        _text(draw, (x, y), "COLLECTION", MIN_TEXT_PX, ui.ON_MUTED, True, True)
+        _text_right(draw, x + w, y, f"{rate*100:.1f}%", MIN_TEXT_PX, ui.SUCCESS, True, True)
+        draw.rounded_rectangle((x, y+22, x+w, y+36), radius=7, fill=ui.SURFACE_SLOT,
+                               outline=ui.OUTLINE, width=1)
+        fill_w = int(w * min(1.0, max(0.0, rate)))
+        if fill_w > 4:
+            draw.rounded_rectangle((x, y+22, x+fill_w, y+36), radius=7, fill=ui.SUCCESS)
+
+    def member_entry(member):
+        info = pool.get(member) or {}
+        art_path = info.get("local_image") or find_image(member, info)
+        arm = (player.get("equipped_armaments") or {}).get(member) or info.get("armament") or "No Armament"
+        return {"name": member, **info, "local_image": art_path, "image_path": art_path,
+                "armament": arm, "rarity": info.get("rarity") or "Common",
+                "game": info.get("game") or "HSR"}
+
+    if tab == "team":
+        card_w, card_h = 556, 340
+        for i in range(4):
+            col, row = i % 2, i // 2
+            x, y = 38 + col*(card_w+12), CONTENT_TOP + row*(card_h+12)
+            entry = member_entry(team[i]) if i < len(team) else {"empty": True}
+            _team_slot(image, draw, (x, y, x+card_w, y+card_h), i, entry, image_loader,
+                       show_state=False)
+        return image.convert("RGB")
+
+    if tab in ("resources", "progression"):
+        side = (38, CONTENT_TOP, 380, height-36)
+        _panel(draw, side, "CURATOR", ui.SECONDARY)
+        _circle_avatar(image, draw, avatar_bytes, (209, CONTENT_TOP + 180), 110)
+        name_font = _display_font(name, 22, True)
+        shown_name = _fit_text(draw, name, name_font, 300)
+        _text_center_font(draw, 209, CONTENT_TOP + 318, shown_name, name_font, ui.ON_SURFACE)
+        _draw_lines(draw, 58, CONTENT_TOP + 356,
+                    _wrap(draw, title.upper(), _font(14, True, True), 300, 2), 14, ui.MYTHIC, True, True)
+        progress_bar(58, height - 100, 302)
+        main = (394, CONTENT_TOP, width-38, height-36)
+        if tab == "resources":
+            _panel(draw, main, "RESOURCES  /  VAULT", ui.PRIMARY)
+            rows = resource_rows
+        else:
+            _panel(draw, main, "PROGRESSION  /  ARCHIVE", ui.SECONDARY)
+            rows = progress_rows
+        mw = main[2] - main[0] - 48
+        for i, (kind, label, val, color) in enumerate(rows):
+            _stat_row(draw, main[0] + 24, main[1] + 58 + i*86, mw, kind, label, val, color,
+                      size=30, height=72)
+        if tab == "progression":
+            progress_bar(main[0] + 24, main[3] - 64, mw)
+        return image.convert("RGB")
+
+    # Overview: left resources | portrait ring | right progression, team strip below.
+    left, right = (38, CONTENT_TOP, 392, 566), (808, CONTENT_TOP, width-38, 566)
+    _panel(draw, left, "RESOURCES", ui.PRIMARY)
+    _panel(draw, right, "PROGRESSION", ui.SECONDARY)
+    for i, (kind, label, val, color) in enumerate(resource_rows):
+        _stat_row(draw, left[0]+18, left[1]+46 + i*56, left[2]-left[0]-36, kind, label, val,
+                  color, size=19, height=48, divider=i < len(resource_rows)-1)
+    for i, (kind, label, val, color) in enumerate(progress_rows):
+        _stat_row(draw, right[0]+18, right[1]+46 + i*56, right[2]-right[0]-36, kind, label, val,
+                  color, size=19, height=48, divider=True)
+    progress_bar(right[0]+18, right[3]-50, right[2]-right[0]-36)
+
+    _circle_avatar(image, draw, avatar_bytes, (600, CONTENT_TOP + 170), 138)
+    pill = f"CURATOR  •  LV.{level}"
+    pw = int(draw.textlength(pill, font=_font(15, True, True))) + 40
+    py = CONTENT_TOP + 336
+    draw.rounded_rectangle((600 - pw//2, py, 600 + pw//2, py + 32), radius=16,
+                           fill=ui.SURFACE_CARD, outline=ui.PRIMARY, width=1)
+    _text_center(draw, 600, py + 6, pill, 15, ui.SECONDARY, True, True)
+    _text_center(draw, 600, py + 46, f"{restored:,} RESTORED  •  {achievements:,} ACHIEVEMENTS",
+                 MIN_TEXT_PX, ui.ON_MUTED, True, True)
+
+    team_box = (38, 580, width-38, height-36)
+    _panel(draw, team_box, "ACTIVE TEAM LINEUP", ui.PRIMARY)
+    _text_right(draw, team_box[2]-18, team_box[1]+14, f"{len(team)}/4 DEPLOYED",
+                14, ui.SECONDARY, True, True)
+    slot_w = (team_box[2] - team_box[0] - 36 - 3*12) // 4
+    for i in range(4):
+        x = team_box[0] + 18 + i*(slot_w+12)
+        y, y1 = team_box[1] + 44, team_box[3] - 14
+        member = team[i] if i < len(team) else None
+        ui.corner_frame(draw, (x, y, x+slot_w, y1), accent=ui.OUTLINE, fill=ui.SURFACE_CARD, corner=10)
+        art_box = (x+8, y+8, x+118, y1-8)
+        tx, tw = x+126, slot_w-134
+        _text(draw, (tx, y+10), f"SLOT 0{i+1}", MIN_TEXT_PX, ui.ON_SUBTLE, True, True)
+        if not member:
+            _placeholder(draw, art_box, "EMPTY")
+            _draw_lines(draw, tx, y+36, _wrap(draw, "Assign from Team Builder", _font(14), tw, 3),
+                        14, ui.ON_MUTED, leading=18)
+            continue
+        entry = member_entry(member)
+        if not _paste_loaded_art(image, image_loader, entry, entry.get("local_image"), art_box):
+            _placeholder(draw, art_box, "NO ART")
+        ny = _draw_lines(draw, tx, y+32, _wrap(draw, member, _font(NAME_TEXT_PX, True), tw, 3),
+                         NAME_TEXT_PX, ui.ON_SURFACE, True, leading=20)
+        rarity = str(entry.get("rarity") or "Common")
+        _text(draw, (tx, ny+4), _fit_text(draw, str(entry.get("game")).upper(),
+              _font(MIN_TEXT_PX, True, True), tw), MIN_TEXT_PX, ui.SECONDARY, True, True)
+        _text(draw, (tx, ny+24), _fit_text(draw, rarity.upper(), _font(MIN_TEXT_PX, True, True), tw),
+              MIN_TEXT_PX, RARITY.get(rarity, ui.ON_MUTED), True, True)
+        arm_lines = _wrap(draw, str(entry.get("armament")), _font(MIN_TEXT_PX), tw, 3)
+        _draw_lines(draw, tx, y1 - 10 - len(arm_lines)*17, arm_lines, MIN_TEXT_PX, ui.SECONDARY,
+                    leading=17)
+    return image.convert("RGB")
+
+
+def to_png_bytes(image):
+    output = io.BytesIO()
+    image.save(output, format="PNG", optimize=True)
+    return output.getvalue()
+
+
+
+# --- Build / Weapon Stitch pages ------------------------------------------------
+
+@_localized_banner
+def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
+                      weapon_mode: bool = False):
+    """Render the four supplied Stitch Build screens as real ASTRIX archive artwork."""
+    d = data if isinstance(data, dict) else {}
+    tab = max(0, min(3, int(tab)))
+    name = str(d.get("name") or "Character")
+    game = str(d.get("game_name") or d.get("game") or "UNKNOWN").upper()
+    role = str(d.get("role") or "Role pending")
+    weapon = d.get("signature") or d.get("primary") or {}
+    weapon_name = str(weapon.get("name") or "No verified weapon fit") if isinstance(weapon, dict) else "No verified weapon fit"
+    score = weapon.get("score") if isinstance(weapon, dict) else None
+    score_label = f"{score}/100" if score is not None else "NOT SCORED"
+    focus = d.get("focus") or d.get("stat_priority") or []
+    if isinstance(focus, str):
+        focus = [focus]
+    chips = [(game, ui.SECONDARY), (role.upper(), ui.PRIMARY)]
+    if weapon_mode:
+        eyebrow, title = "WEAPON ARCHIVE", "ARMAMENT RESONANCE"
+        subtitle = _banner_text("Compatibility-locked weapon ranking • ASTRIX design score")
+        chips.append((_banner_text(str(d.get("weapon_class") or "FAMILY UNVERIFIED").upper()), ui.SUCCESS))
+        if score is not None:
+            chips.append((f"{_banner_text('TOP FIT')}  {score_label}", ui.MYTHIC))
+    else:
+        eyebrow = ("BUILD OVERVIEW", "BUILD EQUIPMENT", "BUILD SYNERGY", "BUILD ADVANCED")[tab]
+        title = name.upper()
+        subtitle = ("Personal build profile • ASTRIX Multiverse Museum" if tab == 0 else
+                    "Weapon compatibility • equipment affinity • stat priorities" if tab == 1 else
+                    "Team role blueprint • synergy • cross-game bonds" if tab == 2 else
+                    "Combat loop • skill order • scoring methodology")
+        chips.append((f"{_banner_text('PAGE')}  0{tab+1}/04", ui.SECONDARY))
+    image = _base(1200, 850, eyebrow, title, subtitle, chips=chips)
+    draw = ImageDraw.Draw(image, "RGBA")
+    top, bottom = CONTENT_TOP, 814
+
+    def panel(box, heading, accent=ui.PRIMARY):
+        _panel(draw, box, heading, accent)
+        return box[0] + 22, box[1] + 54, box[2] - box[0] - 44
+
+    def catalog_text(value):
+        """Translate generated build prose and offline catalog descriptions."""
+        locale = _BANNER_LOCALE.get()
+        source = str(value or "")
+        translated = translate_catalog_description(locale, source)
+        return build_catalog_text(locale, translated or source)
+
+    def body(x, y, width, value, size=17, color=None, max_lines=5, bold=False):
+        shown = _banner_text(value or "Not indexed yet")
+        lines = _wrap(draw, shown, _font(size, bold), width, max_lines)
+        return _draw_lines(draw, x, y, lines, size, color or ui.ON_MUTED, bold, leading=int(size*1.42))
+
+    if weapon_mode:
+        # Dedicated weapon archive: signature/primary hero + ranked alternatives + score breakdown.
+        hero = (38, top, 1162, 365)
+        x, y, w = panel(hero, "BEST COMPATIBLE WEAPON", ui.MYTHIC)
+        art_box = (x, y+4, x+235, hero[3]-22)
+        if not _paste_art(image, art_path, art_box):
+            _placeholder(draw, art_box, "CHARACTER ART")
+        tx, tw = x+260, w-(x+260)
+        body(tx, y+4, tw, weapon_name, 28, ui.ON_SURFACE, 2, True)
+        body(tx, y+88, tw, f"{score_label}  •  {str(weapon.get('tier') or 'ASTRIX FIT').upper() if isinstance(weapon, dict) else 'UNRANKED'}", 22, ui.MYTHIC, 1, True)
+        body(tx, y+132, tw, catalog_text(weapon.get("reason", "Weapon family or candidate has not been verified.")) if isinstance(weapon, dict) else "No compatible candidate is indexed.", 17, ui.ON_MUTED, 4)
+        _stat_row(draw, tx, y+236, tw, "sword", "WEAPON FAMILY", d.get("weapon_class") or "Unverified", ui.SECONDARY, size=19, height=42)
+        left = (38, 390, 716, 814)
+        right = (738, 390, 1162, 814)
+        x, y, w = panel(left, "RANKED ALTERNATIVES", ui.SECONDARY)
+        alternatives = d.get("alternatives") or []
+        ranked = [weapon] if isinstance(weapon, dict) and weapon else []
+        ranked += [a for a in alternatives if isinstance(a, dict)]
+        if not ranked:
+            body(x, y, w, "No verified compatible weapon candidates are available.", 17, max_lines=5)
+        for i, item in enumerate(ranked[:6]):
+            yy = y+i*54
+            _text(draw, (x, yy), f"{i+1:02d}", 15, ui.SECONDARY, True, True)
+            _text(draw, (x+42, yy), _fit_text(draw, item.get("name","Unknown"), _font(17,True), w-150), 17, ui.ON_SURFACE, True)
+            _text_right(draw, x+w, yy, f"{item.get('score','—')}/100", 16, ui.MYTHIC, True, True)
+            reason = str(item.get("reason") or "")
+            if reason:
+                body(x+42, yy+23, w-50, catalog_text(reason), 13, ui.ON_SUBTLE, 1)
+            if i < min(5,len(ranked)-1):
+                draw.line((x, yy+48, x+w, yy+48), fill=ui.OUTLINE_SUBTLE, width=1)
+        x, y, w = panel(right, "FIT SCORE BREAKDOWN", ui.PRIMARY)
+        components = weapon.get("components", {}) if isinstance(weapon, dict) else {}
+        for i,(key,label) in enumerate((("stat_fit","STATS"),("passive_fit","EFFECT"),("condition_uptime","UPTIME"),("role_fit","ROLE"),("flexibility","FLEX"))):
+            val = components.get(key) if isinstance(components,dict) else None
+            _stat_row(draw,x,y+i*62,w,"gem",label, f"{val}/100" if val is not None else "NOT SCORED", ui.SECONDARY, size=18,height=48)
+        return image.convert("RGB")
+
+    if tab == 0:
+        # Stitch overview: portrait-led identity + build snapshot + clear navigation.
+        portrait = (38, top, 430, bottom)
+        x,y,w = panel(portrait, "CHARACTER PROFILE", ui.SECONDARY)
+        art_box=(x,y+2,portrait[2]-18,bottom-76)
+        if not _paste_art(image, art_path, art_box):
+            _placeholder(draw, art_box, "CHARACTER ARTWORK")
+        _text_center(draw,(portrait[0]+portrait[2])//2,bottom-56,role.upper(),15,ui.SECONDARY,True,True)
+        right=(450,top,1162,520)
+        x,y,w=panel(right,"RECOMMENDED BUILD",ui.MYTHIC)
+        body(x,y,w,name,25,ui.ON_SURFACE,1,True)
+        body(x,y+48,w,f"{game}  •  {role}",16,ui.SECONDARY,1,True)
+        body(x,y+92,w,weapon_name,21,ui.ON_SURFACE,2,True)
+        body(x,y+150,w,catalog_text(weapon.get("reason","A verified weapon fit is not available yet.")) if isinstance(weapon,dict) else "No verified weapon fit.",16,ui.ON_MUTED,3)
+        _stat_row(draw,x,y+244,w,"star","WEAPON FIT",score_label,ui.MYTHIC,size=21,height=48)
+        snap=(450,540,1162,814)
+        x,y,w=panel(snap,"BUILD SNAPSHOT",ui.PRIMARY)
+        focus_text="  •  ".join(str(v).replace("_"," ").title() for v in focus[:4]) if focus else "Not indexed"
+        _stat_row(draw,x,y,w,"shield","WEAPON FAMILY",d.get("weapon_class") or "Unverified",ui.SECONDARY,size=17,height=42)
+        _stat_row(draw,x,y+48,w,"gem","GAMEPLAY FOCUS",focus_text,ui.PRIMARY,size=16,height=42)
+        body(x,y+112,w,"EQUIPMENT  →  SYNERGY  →  ADVANCED",14,ui.SECONDARY,1,True)
+    elif tab == 1:
+        left=(38,top,570,814); right=(590,top,1162,814)
+        x,y,w=panel(left,"WEAPON RANKING",ui.MYTHIC)
+        if not _paste_art(image,art_path,(x,y+4,x+150,top+300)):
+            _placeholder(draw,(x,y+4,x+150,top+300),"CHARACTER ART")
+        tx=x+174; tw=w-174
+        body(tx,y+4,tw,weapon_name,22,ui.ON_SURFACE,3,True)
+        body(tx,y+86,tw,score_label,25,ui.MYTHIC,1,True)
+        body(tx,y+132,tw,catalog_text(weapon.get("reason","No verified weapon-fit rationale.")) if isinstance(weapon,dict) else "No verified weapon fit.",15,ui.ON_MUTED,5)
+        alternatives=d.get("alternatives") or []
+        yy=top+330
+        _section_title(draw,x,yy,"ALTERNATIVE WEAPONS",ui.SECONDARY)
+        for i,item in enumerate([a for a in alternatives if isinstance(a,dict)][:5]):
+            ry=yy+30+i*58
+            _text(draw,(x,ry),f"0{i+1}",14,ui.SECONDARY,True,True)
+            _text(draw,(x+38,ry),_fit_text(draw,item.get("name","Unknown"),_font(16,True),w-150),16,ui.ON_SURFACE,True)
+            _text_right(draw,x+w,ry,f"{item.get('score','—')}/100",15,ui.MYTHIC,True,True)
+            body(x+38,ry+22,w-40,catalog_text(item.get("reason","")),13,ui.ON_SUBTLE,1)
+        x,y,w=panel(right,"EQUIPMENT AFFINITY & STAT PRIORITY",ui.SECONDARY)
+        body(x,y,w,catalog_text(d.get("equipment_affinity","No equipment affinity has been curated yet.")),16,ui.ON_MUTED,4)
+        stats=d.get("stat_priority") or []
+        if isinstance(stats,str): stats=[stats]
+        _section_title(draw,x,y+116,"ASTRIX STAT PRIORITY",ui.PRIMARY)
+        for i,val in enumerate(stats[:6]):
+            _stat_row(draw,x,y+150+i*54,w,"gem",f"{_banner_text('PRIORITY')} {i+1}",val,ui.SECONDARY,size=17,height=44)
+        _section_title(draw,x,y+490,"FOCUS TAGS",ui.PRIMARY)
+        body(x,y+522,w,"  •  ".join(str(v).replace("_"," ").title() for v in focus) or "Not indexed",15,ui.ON_MUTED,3)
+    elif tab == 2:
+        left=(38,top,770,814); right=(790,top,1162,814)
+        x,y,w=panel(left,"TEAM SYNERGY BLUEPRINT",ui.CYAN)
+        _text(draw,(x,y),"01  CORE CHARACTER",15,ui.SECONDARY,True,True)
+        body(x+26,y+30,w-26,name,22,ui.ON_SURFACE,1,True)
+        synergies=d.get("team_synergy") or []
+        if isinstance(synergies,str): synergies=[synergies]
+        _section_title(draw,x,y+92,"ASTRIX SYNERGY LOGIC",ui.PRIMARY)
+        for i,line in enumerate(synergies[:5]):
+            body(x+8,y+126+i*82,w-16,f"0{i+1}  {catalog_text(line)}",16,ui.ON_MUTED,3)
+        if not synergies:
+            body(x+8,y+130,w-16,"No character-specific team pairing has been curated. This panel shows the role logic only; it does not invent teammate names.",16,ui.ON_MUTED,5)
+        _section_title(draw,x,y+555,"ROLE",ui.SECONDARY)
+        body(x+8,y+590,w-16,role,20,ui.ON_SURFACE,1,True)
+        x,y,w=panel(right,"CROSS-GAME BONDS",ui.CYAN)
+        bonds=[b for b in (d.get("bonds") or []) if isinstance(b,dict)]
+        if not bonds:
+            body(x,y,w,_banner_text("No Cross-Game Bond is recorded for this character."),16,ui.ON_MUTED,5)
+        for i,b in enumerate(bonds[:5]):
+            yy=y+i*125
+            body(x,yy,w,b.get("name","ASTRIX BOND"),17,ui.SECONDARY,1,True)
+            body(x,yy+28,w,b.get("partner") or catalog_text(b.get("description")) or "Partner not indexed",16,ui.ON_SURFACE,2)
+            body(x,yy+70,w,catalog_text(b.get("theme") or b.get("effect") or "Collection / lore connection"),13,ui.ON_SUBTLE,2)
+    else:
+        left=(38,top,770,814); right=(790,top,1162,814)
+        x,y,w=panel(left,"COMBAT LOOP & SKILL PRIORITY",ui.MYTHIC)
+        body(x,y,w,_banner_text("ROTATION / COMBAT LOOP"),14,ui.SECONDARY,1,True)
+        body(x,y+34,w,catalog_text(d.get("combat_loop","Combat loop has not been curated yet.")),19,ui.ON_SURFACE,5,True)
+        _section_title(draw,x,y+190,"SKILL PRIORITY",ui.PRIMARY)
+        body(x,y+226,w,catalog_text(d.get("skill_priority","Skill priority has not been curated yet.")),18,ui.ON_SURFACE,4)
+        _section_title(draw,x,y+380,"EQUIPMENT AFFINITY",ui.SECONDARY)
+        body(x,y+416,w,catalog_text(d.get("equipment_affinity","No equipment affinity has been curated yet.")),16,ui.ON_MUTED,5)
+        x,y,w=panel(right,"WEAPON FIT METHODOLOGY",ui.PRIMARY)
+        components=weapon.get("components",{}) if isinstance(weapon,dict) else {}
+        for i,(key,label) in enumerate((("stat_fit","STATS"),("passive_fit","EFFECT"),("condition_uptime","UPTIME"),("role_fit","ROLE"),("flexibility","FLEX"))):
+            val=components.get(key) if isinstance(components,dict) else None
+            _stat_row(draw,x,y+i*66,w,"gem",label,f"{val}/100" if val is not None else "NOT SCORED",ui.SECONDARY,size=18,height=50)
+        body(x,y+355,w,_banner_text("ASTRIX design score only. It is not a source-game damage or DPS simulation."),14,ui.ON_SUBTLE,3)
+    return image.convert("RGB")

@@ -1,0 +1,1508 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Character Build Card</title>
+<style>
+  :root {
+    --bg: #0a0c11;
+    --surface: #12151d;
+    --surface-2: #1a1e29;
+    --line: #262b38;
+    --text: #eef0f5;
+    --muted: #8a91a3;
+    --accent: #e2b35d;
+    --el: #ff7a45;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font-family: Geist, system-ui, sans-serif; }
+  body { padding: 20px 14px 32px; }
+  .wrap { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  .mono { font-family: "Geist Mono", ui-monospace, monospace; }
+
+  .games { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .games button { flex: 1 1 auto; white-space: nowrap; background: transparent; border: 0; padding: 9px 8px; border-radius: 8px; color: var(--muted); cursor: pointer; font-size: 13px; font-weight: 500; }
+  .games button[aria-selected="true"] { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+  .games button[aria-selected="true"] .dot { background: var(--accent); }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--line); margin-right: 6px; vertical-align: middle; }
+
+  .card { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+  .card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 180px; background: radial-gradient(120% 100% at 0% 0%, color-mix(in oklab, var(--el) 28%, transparent), transparent 70%); pointer-events: none; }
+  .head { position: relative; display: flex; gap: 16px; padding: 18px; align-items: flex-start; }
+  .portrait { flex: none; width: 108px; height: 136px; border-radius: 14px; overflow: hidden; cursor: pointer; position: relative; background: linear-gradient(160deg, color-mix(in oklab, var(--el) 55%, #000), #0d0f15); border: 1px solid color-mix(in oklab, var(--el) 40%, var(--line)); display: grid; place-items: center; }
+  .portrait img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .portrait .initial { font-size: 44px; font-weight: 700; color: rgba(255,255,255,.85); }
+  .portrait .hint { position: absolute; inset: auto 0 0 0; font-size: 10px; text-align: center; padding: 5px; background: rgba(0,0,0,.55); color: #fff; opacity: 0; transition: opacity .15s; letter-spacing: .04em; text-transform: uppercase; }
+  .portrait:hover .hint, .portrait:focus-within .hint { opacity: 1; }
+  .portrait input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .portrait:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  .stars { color: var(--accent); font-size: 13px; letter-spacing: 2px; display: flex; gap: 4px; align-items: center; }
+  .stars button { background: none; border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; color: var(--muted); cursor: pointer; font-size: 11px; letter-spacing: 0; }
+  .stars button[aria-pressed="true"] { color: var(--accent); border-color: color-mix(in oklab, var(--accent) 50%, var(--line)); }
+
+  .ghost { width: 100%; background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 4px 6px; margin-left: -6px; outline: none; }
+  .ghost:hover { border-color: var(--line); }
+  .ghost:focus { border-color: var(--accent); background: var(--bg); }
+  .ghost::placeholder { color: #545b6d; }
+  .name { font-size: 26px; font-weight: 700; letter-spacing: -.01em; line-height: 1.1; }
+  .title { font-size: 13px; color: var(--muted); }
+
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 3px 4px 3px 10px; font-size: 12px; color: var(--muted); }
+  .chip select, .chip input { background: transparent; border: 0; outline: none; color: var(--text); font-size: 12px; padding: 2px 4px; }
+  .chip input { width: 38px; }
+  .chip select option { background: var(--surface); }
+  .chip.el { border-color: color-mix(in oklab, var(--el) 50%, var(--line)); }
+  .chip.el .swatch { width: 8px; height: 8px; border-radius: 50%; background: var(--el); box-shadow: 0 0 8px var(--el); }
+
+  .tabs { position: relative; display: flex; border-bottom: 1px solid var(--line); padding: 0 18px; gap: 4px; }
+  .tabs button { background: none; border: 0; padding: 11px 12px; cursor: pointer; color: var(--muted); font-size: 13px; font-weight: 500; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tabs button[aria-selected="true"] { color: var(--text); border-color: var(--accent); }
+  .tabs button:focus-visible, .games button:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .panel { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 14px; }
+
+  .section-label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0; display: flex; justify-content: space-between; align-items: center; }
+
+  .field { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; outline: none; width: 100%; min-width: 0; font-size: 13px; }
+  .field:focus { border-color: var(--accent); }
+  .field::placeholder { color: #4d5466; }
+  select.field option { background: var(--surface); }
+
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat { display: flex; flex-direction: column; gap: 8px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 10px 12px 12px; }
+  .stat:focus-within { border-color: var(--accent); }
+  .stat.met { border-color: color-mix(in oklab, var(--accent) 45%, var(--line)); }
+  .stat-top { display: flex; align-items: center; gap: 6px; }
+  .stat .lbl { flex: 1; min-width: 0; background: transparent; border: 0; outline: none; font-size: 13px; font-weight: 600; color: var(--text); padding: 0; }
+  .stat .lbl::placeholder { color: #545b6d; }
+  .badge { flex: none; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; padding: 2px 7px; border-radius: 999px; color: var(--muted); background: var(--bg); border: 1px solid var(--line); }
+  .stat.met .badge { color: var(--bg); background: var(--accent); border-color: var(--accent); }
+  .stat-target { width: 100%; min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; outline: none; font-size: 22px; font-weight: 700; color: var(--accent); font-family: "Geist Mono", ui-monospace, monospace; }
+  .stat-target:focus { border-color: var(--accent); }
+  .stat-target::placeholder { color: #4d5466; font-weight: 400; }
+  .stat-cap { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+
+  .topbar { display: flex; justify-content: flex-end; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .primary { display: inline-flex; align-items: center; gap: 6px; background: var(--accent); color: #0a0c11; border: 0; border-radius: 10px; padding: 9px 14px; cursor: pointer; font-size: 13px; font-weight: 600; }
+  .primary:hover { filter: brightness(1.08); }
+  .primary:disabled { opacity: .6; cursor: progress; }
+  .secondary { display: inline-flex; align-items: center; gap: 6px; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; cursor: pointer; font-size: 13px; }
+  .secondary:hover { border-color: var(--accent); }
+  .size-select { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 13px; }
+  .primary:focus-visible, .secondary:focus-visible, .size-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .topbar .spacer { margin-right: auto; font-size: 12px; color: var(--muted); }
+  #offscreen { position: fixed; left: -10000px; top: 0; width: 1200px; height: 675px; --s: 1; pointer-events: none; }
+  #offscreen .ex { transform: none; }
+
+  dialog.import { width: min(640px, calc(100vw - 32px)); background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 16px; padding: 0; }
+  dialog.import::backdrop { background: rgb(0 0 0 / .6); }
+  .import form { display: flex; flex-direction: column; gap: 12px; padding: 18px; }
+  .import h2 { margin: 0; font-size: 16px; }
+  .import p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .import textarea { width: 100%; min-height: 280px; resize: vertical; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 12px; font: 12px/1.5 "Geist Mono", ui-monospace, monospace; }
+  .import textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .import .err { color: #ff8080; font-size: 12px; min-height: 16px; }
+  .import .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .import .actions .grow { margin-right: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  .import .file-btn { position: relative; overflow: hidden; }
+  .import .file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+  body.exporting .wrap { max-width: 1200px; }
+  body.exporting #games, body.exporting #card, body.exporting .foot, body.exporting #edit-bar { display: none; }
+  #export { display: none; flex-direction: column; gap: 12px; }
+  body.exporting #export { display: flex; }
+  .stage { width: 100%; aspect-ratio: 16 / 9; position: relative; overflow: hidden; border-radius: 14px; }
+
+  .ex { position: absolute; top: 0; left: 0; width: 1200px; height: 675px; transform: scale(var(--s, 1)); transform-origin: top left; display: flex; background: #0b0d13; color: var(--text); font-family: Geist, system-ui, sans-serif; overflow: hidden; }
+  .ex::before { content: ""; position: absolute; inset: 0; background: radial-gradient(70% 90% at 100% 0%, color-mix(in oklab, var(--el) 16%, transparent), transparent 70%); pointer-events: none; }
+  .ex-side { position: relative; flex: none; width: 360px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding: 28px; gap: 16px; background: linear-gradient(165deg, color-mix(in oklab, var(--el) 50%, #000), #0d0f15); overflow: hidden; }
+  .ex-art { position: absolute; inset: 0; display: grid; place-items: center; }
+  .ex-art img { width: 100%; height: 100%; object-fit: cover; }
+  .ex-art .ini { font-size: 180px; font-weight: 800; color: rgba(255,255,255,.12); }
+  .ex-side::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(8,9,13,.96) 0%, rgba(8,9,13,.6) 38%, transparent 65%); }
+  .ex-side > :not(.ex-art) { position: relative; z-index: 1; }
+  .ex-stars { color: var(--accent); font-size: 16px; letter-spacing: 3px; }
+  .ex-name { margin: 4px 0 0; font-size: 40px; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+  .ex-title { margin: 6px 0 0; font-size: 15px; color: #b4bacb; }
+  .ex-tags { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+  .ex-tag { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); display: inline-flex; align-items: center; gap: 6px; }
+  .ex-tag .sw { width: 8px; height: 8px; border-radius: 50%; background: var(--el); box-shadow: 0 0 8px var(--el); }
+  .ex-goal { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 12px; background: color-mix(in oklab, var(--accent) 12%, rgba(10,12,17,.82)); border: 1px solid color-mix(in oklab, var(--accent) 40%, transparent); }
+  .ex-goal-label { font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--accent); font-weight: 600; }
+  .ex-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 4px; }
+  .ex-step { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 5px; border-radius: 999px; border: 1px solid color-mix(in oklab, var(--accent) 45%, transparent); font: 600 17px "Geist Mono", ui-monospace, monospace; color: var(--text); }
+  .ex-step i { font-style: normal; font-size: 10px; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: color-mix(in oklab, var(--accent) 28%, transparent); color: var(--accent); }
+  .ex-step.first { background: var(--accent); border-color: var(--accent); color: #0b0d12; }
+  .ex-step.first i { background: rgba(0,0,0,.18); color: #0b0d12; }
+  .ex-arrow { color: var(--accent); opacity: .55; font-size: 13px; }
+
+  .ex-main { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 18px; padding: 28px 30px; }
+  .ex h3 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); font-weight: 600; display: flex; justify-content: space-between; }
+  .ex h3 em { font-style: normal; color: var(--accent); letter-spacing: .04em; text-transform: none; font-weight: 500; }
+.ex-sheet { flex: 1; min-height: 0; display: flex; flex-direction: column; border-radius: 18px; background: linear-gradient(180deg, rgba(20,24,34,.92), rgba(14,17,24,.92)); border: 1px solid #232838; box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 20px 40px -20px rgba(0,0,0,.6); overflow: hidden; }
+.ex-sheet h3::before { content: ""; width: 3px; height: 12px; border-radius: 2px; background: var(--accent); margin-right: 8px; flex: none; }
+.ex-sheet h3 { justify-content: flex-start; align-items: center; }
+.ex-row-stats { padding: 20px 24px 22px; border-bottom: 1px solid #222736; background: linear-gradient(90deg, color-mix(in oklab, var(--el) 9%, transparent), transparent 70%); }
+.ex-stats { display: grid; grid-template-columns: repeat(var(--cols, 3), 1fr); row-gap: 14px; }
+.ex-stat { padding: 2px 18px; border-left: 1px solid #262b3a; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ex-stats[data-cols="3"] .ex-stat:nth-child(3n+1), .ex-stats[data-cols="4"] .ex-stat:nth-child(4n+1) { border-left: 0; padding-left: 0; }
+  .ex-stat span { font-size: 13px; color: #a3a9ba; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ex-stat strong { font-size: 30px; font-weight: 700; color: var(--accent); font-family: "Geist Mono", ui-monospace, monospace; line-height: 1.1; }
+.ex-bottom { flex: 1; min-height: 0; display: flex; }
+.ex-block { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 20px 24px; }
+.ex-block + .ex-block { border-left: 1px solid #222736; }
+.ex-panel { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 12px; }
+  .ex-weapon { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid #222736; }
+  .ex-weapon b { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ex-weapon small { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; display: block; margin-bottom: 2px; }
+  .ex-pill { flex: none; font-family: "Geist Mono", ui-monospace, monospace; font-size: 13px; font-weight: 700; color: var(--accent); padding: 2px 8px; border-radius: 6px; border: 1px solid color-mix(in oklab, var(--accent) 40%, transparent); }
+  .ex-sets { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+  .ex-sets div { display: flex; gap: 8px; }
+  .ex-sets .pc { flex: none; font-family: "Geist Mono", ui-monospace, monospace; color: var(--accent); font-weight: 700; width: 30px; }
+  .ex-slots { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; row-gap: 6px; font-size: 13px; }
+  .ex-slots dt { color: var(--muted); }
+  .ex-slots dd { margin: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ex-empty { color: #5a6173; font-size: 13px; font-style: italic; }
+  .ex-team + .ex-team { padding-top: 10px; border-top: 1px solid #222736; }
+  .ex-team-name { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+  .ex-members { display: grid; gap: 8px; }
+  .ex-mem { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; min-width: 0; }
+  .ex-av { width: 58px; height: 58px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-weight: 700; font-size: 20px; background: color-mix(in oklab, var(--accent) 14%, #0b0d13); border: 1px solid color-mix(in oklab, var(--accent) 45%, transparent); }
+  .ex-av img { width: 100%; height: 100%; object-fit: cover; object-position: center 18%; display: block; }
+  .ex-av.empty { background: #0b0d13; border: 1px dashed #2a3040; color: #4d5466; }
+  .ex-mem b { font-size: 12px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ex-mem i { font-style: normal; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .ex-mem b { white-space: normal; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.15; overflow-wrap: anywhere; }
+  .ex-av { width: var(--av, 58px); height: var(--av, 58px); font-size: calc(var(--av, 58px) * .36); flex: none; }
+  .ex-teams { display: grid; grid-template-columns: repeat(var(--tcols, 1), minmax(0, 1fr)); gap: 8px; align-content: start; }
+  .ex-teams.multi .ex-team, .ex-teams.multi .ex-team + .ex-team { padding: 7px 9px 8px; border: 1px solid #222736; border-radius: 10px; background: rgba(255,255,255,.025); min-width: 0; }
+  .ex-teams.multi .ex-team-name { font-size: 12px; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ex-teams.multi .ex-members { gap: 4px; }
+  .ex-teams.multi .ex-mem b { font-size: 11px; }
+  .ex-teams.dense .ex-mem i { display: none; }
+  .ex-teams.dense .ex-mem b { font-size: 10px; -webkit-line-clamp: 1; }
+  .ex-bottom.many .ex-block:first-child { flex: .72; }
+  .ex-bottom.many .ex-block:last-child { flex: 1.4; }
+
+  /* ===== v13 export redesign: hierarchy, readable type, neutral palette ===== */
+  .ex { --muted: #a9afc0; --soft: #c9cedc; --card-line: #262b3a; }
+  .ex-stars { color: #f2c14e; font-size: 17px; }
+  .ex-name { font-size: 36px; }
+  .ex-tag { font-size: 13px; }
+  .ex-goal-label { font-size: 13px; color: var(--soft); }
+  .ex h3 { font-size: 14px; letter-spacing: .1em; color: #eef0f7; margin-bottom: 12px; }
+  .ex-sheet h3::before { height: 14px; background: #4b5367; }
+  .ex-row-stats { padding: 14px 24px 15px; }
+  .ex-row-stats h3 { margin-bottom: 10px; }
+  .ex-stats { row-gap: 10px; }
+  .ex-stat { gap: 1px; padding: 0 20px; }
+  .ex-stat:first-child { border-left: 0; padding-left: 0; }
+  .ex-stats[data-cols="2"] .ex-stat:nth-child(2n+1) { border-left: 0; padding-left: 0; }
+  .ex-stat strong { order: 0; font-size: 32px; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ex-stat strong.long { font-size: 24px; }
+  .ex-stat .lab { order: 1; font-size: 15px; font-weight: 600; color: #f2f4fa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ex-stat .note { order: 2; font-size: 12.5px; color: var(--muted); white-space: normal; overflow: visible; line-height: 1.25; }
+
+  .ex-bottom .ex-block:first-child { flex: .9; }
+  .ex-bottom .ex-block:last-child { flex: 1.25; }
+  .ex-block { padding: 18px 24px 16px; }
+  .ex-build { gap: 0; }
+  .ex-group { padding: 10px 0 12px; border-top: 1px solid var(--card-line); }
+  .ex-group:first-child { padding-top: 0; border-top: 0; }
+  .ex-group h4 { margin: 0 0 7px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+  .ex-lc { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+  .ex-lc li { display: flex; align-items: flex-start; gap: 9px; font-size: 14.5px; line-height: 1.25; color: var(--soft); min-width: 0; }
+  .ex-lc li > span:not(.ex-pill) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .ex-lc li i { flex: none; margin-top: 1px; font: 600 11px "Geist Mono", ui-monospace, monospace; font-style: normal; width: 19px; height: 19px; display: grid; place-items: center; border-radius: 50%; border: 1px solid #3a4154; color: var(--soft); }
+  .ex-lc li.best { font-size: 17px; font-weight: 700; color: #fff; }
+  .ex-lc li.best i { background: var(--accent); border-color: var(--accent); color: #0b0d12; }
+  .ex-lc .ex-pill { margin-left: 0; font-size: 13px; background: color-mix(in oklab, var(--accent) 16%, transparent); }
+  .ex-sets { gap: 5px; font-size: 15px; color: #f2f4fa; }
+  .ex-sets .pc { color: var(--soft); width: 34px; }
+  .ex-slots { display: flex; flex-direction: column; gap: 0; font-size: 14px; }
+  .ex-slot { display: grid; grid-template-columns: 38% 1fr; gap: 10px; padding: 4px 0; border-top: 1px solid var(--card-line); }
+  .ex-slot.head { border-top: 0; padding-top: 0; font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .ex-slot.head b { font-weight: 600; color: var(--muted); }
+  .ex-slot span { color: var(--soft); }
+  .ex-slot b { font-weight: 600; color: #fff; overflow-wrap: anywhere; }
+  .ex-fixed { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+
+  .ex-av { background: #171b26; border: 1px solid #323849; color: var(--soft); }
+  .ex-av.self { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 28%, transparent); }
+  .ex-av.empty { background: #0b0d13; border: 1px dashed #343b4d; color: #5f6678; }
+  .ex-mem b { font-size: 13px; color: #f2f4fa; }
+  .ex-mem i { font-size: 11px; color: var(--muted); }
+  .ex-teams.rows { display: flex; flex-direction: column; gap: 0; }
+  .ex-teams.rows .ex-team, .ex-teams.rows .ex-team + .ex-team { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 10px; padding: 9px 0; border: 0; border-top: 1px solid var(--card-line); }
+  .ex-teams.rows .ex-team:first-child { border-top: 0; padding-top: 0; }
+  .ex-teams.rows .ex-team-name { margin: 0; font-size: 14px; font-weight: 600; color: #f2f4fa; line-height: 1.2; overflow-wrap: anywhere; }
+  .ex-teams.rows .ex-members { gap: 6px; }
+  .ex-teams.rows.dense .ex-mem b { font-size: 12px; }
+  .ex-teams.rows.dense .ex-team { padding: 6px 0; }
+  .ex-teams.multi .ex-mem b { font-size: 11px; }
+  .ex-teams.dense .ex-mem i { display: none; }
+
+  .stat-vals { display: flex; align-items: flex-end; gap: 8px; }
+  .stat-vals label { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .stat-vals input { width: 100%; min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 5px 7px; outline: none; font-size: 15px; font-weight: 600; font-family: "Geist Mono", ui-monospace, monospace; }
+  .stat-vals input:focus { border-color: var(--accent); }
+  .stat-vals input::placeholder { color: #4d5466; font-weight: 400; }
+  .stat-vals .tgt { color: var(--accent); }
+  .stat-vals .sep { color: var(--muted); padding-bottom: 7px; }
+  .bar { height: 5px; border-radius: 999px; background: var(--bg); overflow: hidden; }
+  .bar span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width .2s; }
+
+  .goal { margin: 0 18px 16px; display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; background: color-mix(in oklab, var(--accent) 8%, var(--surface-2)); border: 1px solid color-mix(in oklab, var(--accent) 30%, var(--line)); }
+  .goal-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .goal-title { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); font-weight: 600; }
+  .goal-hint { font-size: 11px; color: var(--muted); }
+  .goal-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .goal-step { display: flex; align-items: center; gap: 2px; padding: 3px 3px 3px 5px; border-radius: 9px; background: var(--bg); border: 1px solid var(--line); }
+  .goal-step:first-child { border-color: var(--accent); }
+  .goal-num { font: 600 10px "Geist Mono", ui-monospace, monospace; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: color-mix(in oklab, var(--accent) 25%, transparent); color: var(--accent); }
+  .goal-step select { background: transparent; border: 0; border-radius: 5px; padding: 3px 0 3px 2px; outline: none; font: 600 13px "Geist Mono", ui-monospace, monospace; color: var(--accent); cursor: pointer; appearance: none; -webkit-appearance: none; text-align: center; width: 16px; }
+  .goal-step select:focus-visible { outline: 1px solid var(--accent); }
+  .goal-step .goal-n { width: 34px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 3px 2px; outline: none; font: 600 13px "Geist Mono", ui-monospace, monospace; color: var(--text); text-align: center; -moz-appearance: textfield; appearance: textfield; }
+  .goal-step .goal-n::-webkit-outer-spin-button, .goal-step .goal-n::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .goal-step .goal-n:focus { border-color: var(--accent); background: var(--bg); }
+  .goal-step select option, .goal-step select optgroup { background: var(--surface); color: var(--text); }
+  .goal-step .mv { width: 20px; height: 22px; border: 0; border-radius: 5px; background: transparent; color: var(--muted); font-size: 13px; line-height: 1; }
+  .goal-step .mv:hover:not(:disabled) { color: var(--text); background: var(--surface-2); }
+  .goal-step .mv:disabled { opacity: .25; cursor: default; }
+  .goal-add { padding: 5px 10px; border-radius: 9px; border: 1px dashed var(--line); background: transparent; color: var(--muted); font-size: 12px; }
+  .goal-add:hover { color: var(--accent); border-color: var(--accent); }
+  .x { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; background: none; border: 0; color: #5d6475; cursor: pointer; font-size: 15px; line-height: 1; }
+  .x:hover { color: #ff7a7a; background: rgba(255,122,122,.1); }
+
+  .summary { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sum { flex: 1; min-width: 120px; border-radius: 10px; padding: 10px 12px; background: color-mix(in oklab, var(--accent) 10%, var(--surface-2)); border: 1px solid color-mix(in oklab, var(--accent) 28%, var(--line)); }
+  .sum span { display: block; font-size: 11px; color: var(--muted); }
+  .sum strong { font-size: 18px; font-family: "Geist Mono", ui-monospace, monospace; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: transparent; border: 1px dashed var(--line); color: var(--muted); border-radius: 10px; padding: 9px 12px; cursor: pointer; font-size: 13px; }
+  .btn:hover { color: var(--text); border-color: var(--accent); }
+  .btn.small { padding: 4px 9px; font-size: 12px; border-style: solid; border-radius: 7px; }
+
+  .weapon { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .slots { display: flex; flex-direction: column; gap: 8px; }
+  .slot { display: grid; grid-template-columns: 90px 1fr; gap: 8px; align-items: center; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  .slot .slot-name { font-size: 13px; font-weight: 600; }
+  .label-hint { font-size: 11px; color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 400; margin-left: 8px; margin-right: auto; }
+  .wlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .wlist .row { align-items: center; }
+  .rank { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; font: 600 11px "Geist Mono", ui-monospace, monospace; color: var(--muted); border: 1px solid var(--line); }
+  .rank.best { color: var(--bg); background: var(--accent); border-color: var(--accent); }
+  .wrank { flex: none; width: 58px; display: flex; align-items: center; gap: 2px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 0 4px 0 8px; }
+  .wrank:focus-within { border-color: var(--accent); }
+  .wrank b { font: 600 12px "Geist Mono", ui-monospace, monospace; color: var(--accent); }
+  .wrank input { width: 100%; min-width: 0; background: transparent; border: 0; outline: none; padding: 8px 0; font: 600 13px "Geist Mono", ui-monospace, monospace; text-align: center; -moz-appearance: textfield; appearance: textfield; }
+  .wrank input::-webkit-outer-spin-button, .wrank input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .wlist .x:disabled { opacity: .25; cursor: default; }
+  .ex-weapons { display: flex; flex-direction: column; gap: 6px; padding-bottom: 10px; border-bottom: 1px solid #222736; }
+  .ex-weapons small { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  .ex-weapons ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+  .ex-weapons li { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); min-width: 0; }
+  .ex-weapons li span:not(.ex-pill) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ex-weapons li i { flex: none; font: 600 10px "Geist Mono", ui-monospace, monospace; font-style: normal; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; border: 1px solid #2a3040; }
+  .ex-weapons li.best { font-size: 16px; font-weight: 700; color: var(--text); }
+  .ex-weapons li.best i { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .ex-weapons .ex-pill { margin-left: auto; flex: none; }
+  .ex-fixed { margin: 0; font-size: 11px; color: var(--muted); }
+
+  .team { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .team-head { display: flex; align-items: center; gap: 6px; }
+  .team-head .ghost { font-weight: 600; font-size: 14px; margin-left: 0; }
+  .members { display: grid; gap: 8px; }
+  .member { display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: center; }
+  .avwrap { position: relative; }
+  .avatar { position: relative; overflow: hidden; cursor: pointer; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 18px; background: var(--bg); border: 1px dashed var(--line); color: var(--muted); }
+  .avatar:hover { border-color: var(--accent); }
+  .avatar:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .avatar .av-face { display: contents; }
+  .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 18%; display: block; }
+  .avatar input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .av-x { position: absolute; top: -4px; right: -4px; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 12px; line-height: 1; display: grid; place-items: center; cursor: pointer; padding: 0; }
+  .av-x:hover { color: #ff7a7a; border-color: #ff7a7a; }
+  .avatar.filled { border-style: solid; border-color: color-mix(in oklab, var(--accent) 50%, var(--line)); background: color-mix(in oklab, var(--accent) 14%, var(--bg)); color: var(--text); }
+  .member .field { text-align: center; padding: 6px; font-size: 12px; }
+  .member select.field { color: var(--muted); }
+
+  .foot { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 12px; padding: 0 2px; }
+  .foot button { background: none; border: 0; color: var(--muted); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; font-size: 12px; }
+  .foot button:hover { color: var(--text); }
+
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+
+
+  /* ===== v14: full-bleed character art, readable name, light cone thumbnails ===== */
+  .ex-side { gap: 30px; padding: 30px; }
+  .ex-art { display: block; }
+  .ex-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 12%; }
+  .ex-art .ini { display: grid; place-items: center; width: 100%; height: 100%; }
+  .ex-side::after { background:
+      linear-gradient(to top, rgba(8,9,13,.97) 0%, rgba(8,9,13,.9) 24%, rgba(8,9,13,.55) 48%, rgba(8,9,13,0) 74%),
+      linear-gradient(to bottom, rgba(8,9,13,.35) 0%, rgba(8,9,13,0) 20%); }
+  .ex-name { text-shadow: 0 2px 14px rgba(0,0,0,.65); }
+  .ex-title { color: #d3d8e6; text-shadow: 0 1px 8px rgba(0,0,0,.7); }
+
+  .ex-lc li { align-items: center; }
+  .ex-lc li i { margin-top: 0; }
+  .ex-lc .lc-img { flex: none; width: 30px; height: 40px; border-radius: 5px; object-fit: cover; object-position: center top; border: 1px solid #3a4154; background: #171b26; display: block; }
+  .ex-lc li.best .lc-img { width: 42px; height: 56px; border-radius: 6px; border-color: var(--accent); }
+
+  .wthumb { position: relative; flex: none; width: 32px; height: 42px; border-radius: 7px; overflow: hidden; cursor: pointer; display: grid; place-items: center; background: var(--bg); border: 1px dashed var(--line); color: var(--muted); font-size: 16px; line-height: 1; }
+  .wthumb:hover { border-color: var(--accent); color: var(--accent); }
+  .wthumb:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .wthumb.filled { border-style: solid; border-color: color-mix(in oklab, var(--accent) 50%, var(--line)); }
+  .wthumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+  .wthumb input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .wthumb-wrap { position: relative; flex: none; }
+  .wthumb-x { position: absolute; top: -5px; right: -5px; width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 11px; line-height: 1; display: grid; place-items: center; cursor: pointer; padding: 0; }
+  .wthumb-x:hover { color: #ff7a7a; border-color: #ff7a7a; }
+
+  /* ===== v15: several characters in one team slot ("A/B") ===== */
+  .avrow { display: flex; justify-content: center; align-items: center; gap: 6px; min-height: 52px; }
+  .avrow.multi { gap: 4px; }
+  .avrow.multi .avatar { width: 38px; height: 38px; font-size: 14px; }
+  .team-tip { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+  .team-tip b { color: var(--accent); }
+  .alt-add { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 1px dashed var(--line); background: transparent; color: var(--muted); cursor: pointer; font-size: 15px; line-height: 1; display: grid; place-items: center; padding: 0; }
+  .alt-add:hover, .alt-add:focus-visible { color: var(--accent); border-color: var(--accent); outline: none; }
+  .ex-avs { display: flex; justify-content: center; align-items: center; flex: none; }
+  .ex-avs.multi .ex-av + .ex-av { margin-left: calc(var(--av) * -.3); box-shadow: -3px 0 0 #12151d; }
+  .ex-mem b.stack { display: flex; flex-direction: column; align-items: center; -webkit-line-clamp: unset; line-height: 1.15; }
+  .ex-mem b.stack span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ex-mem b.stack span.alt::before { content: "/ "; color: var(--muted); font-weight: 500; }
+
+  /* ===== v16: team names wrap on spaces only, wider team columns ===== */
+  .ex-bottom .ex-block:first-child { flex: .82; }
+  .ex-bottom .ex-block:last-child { flex: 1.45; }
+  .ex-teams.rows .ex-team, .ex-teams.rows .ex-team + .ex-team { grid-template-columns: 70px minmax(0, 1fr); gap: 8px; }
+  .ex-mem b { overflow-wrap: break-word; word-break: normal; hyphens: none; -webkit-line-clamp: 3; }
+  .ex-mem b.stack span { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; word-break: normal; text-align: center; }
+  .ex-mem b.stack { -webkit-line-clamp: unset; display: flex; }
+
+  /* ===== v17: auto-tighten when a card has a lot of content ===== */
+  .ex.fit1 .ex-group { padding: 7px 0 8px; }
+  .ex.fit1 .ex-group h4 { margin-bottom: 5px; }
+  .ex.fit1 .ex-lc { gap: 3px; }
+  .ex.fit1 .ex-lc .lc-img { width: 24px; height: 32px; }
+  .ex.fit1 .ex-lc li.best .lc-img { width: 34px; height: 45px; }
+  .ex.fit1 .ex-slot { padding: 2px 0; }
+  .ex.fit1 .ex-sets { gap: 3px; }
+  .ex.fit2 .ex-group { padding: 5px 0 6px; }
+  .ex.fit2 .ex-group h4 { margin-bottom: 4px; font-size: 11px; }
+  .ex.fit2 .ex-block { padding: 14px 22px 10px; }
+  .ex.fit2 .ex-row-stats { padding: 10px 24px 11px; }
+  .ex.fit2 .ex-stat strong { font-size: 27px; }
+  .ex.fit2 .ex-lc li { font-size: 13.5px; }
+  .ex.fit2 .ex-lc li.best { font-size: 15.5px; }
+  .ex.fit2 .ex-slots, .ex.fit2 .ex-sets { font-size: 13px; }
+  .ex.fit2 .ex-lc .lc-img { width: 20px; height: 27px; }
+  .ex.fit2 .ex-lc li.best .lc-img { width: 28px; height: 37px; }
+  .ex.fit3 .ex-fixed { display: none; }
+  .ex.fit3 .ex-slot { padding: 1px 0; font-size: 12.5px; }
+  .ex.fit3 .ex-slot.head { display: none; }
+  .ex.fit3 .ex-lc .lc-img { width: 20px; height: 27px; }
+  .ex.fit3 .ex-lc li.best .lc-img { width: 26px; height: 35px; }
+
+  /* ===== v18: wide two-column Build layout, Light Cone art is never hidden ===== */
+  /* No teams yet -> give the space to the Build column */
+  .ex .ex-bottom.no-teams .ex-block:first-child { flex: 2.6; }
+  .ex .ex-bottom.no-teams .ex-block:last-child { flex: 1; }
+
+  /* "wide": Build gets ~60% of the width and is split in two columns
+     left: Light Cones + main stats, right: relic / planar sets */
+  .ex.wide .ex-bottom .ex-block:first-child { flex: 1.6; }
+  .ex.wide .ex-bottom .ex-block:last-child { flex: 1; }
+  .ex.wide .ex-bottom.no-teams .ex-block:first-child { flex: 2.6; }
+  .ex.wide .ex-build { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 18px; align-content: start; align-items: start; }
+  .ex.wide .ex-build > .ex-group { border-top: 0; padding: 0 0 10px; min-width: 0; }
+  .ex.wide .ex-build > .g-lc { grid-column: 1; grid-row: 1; }
+  .ex.wide .ex-build > .g-slots { grid-column: 1; grid-row: 2; border-top: 1px solid var(--card-line); padding-top: 10px; padding-bottom: 0; }
+  .ex.wide .ex-build > .g-sets { grid-column: 2; grid-row: 1 / span 2; border-left: 1px solid var(--card-line); padding-left: 18px; padding-bottom: 0; }
+  .ex.wide .ex-slot { grid-template-columns: 56px minmax(0, 1fr); gap: 8px; }
+  .ex.wide .ex-sets .pc { width: 28px; }
+  .ex.wide .ex-sets div { line-height: 1.25; }
+  .ex.wide .ex-lc li { gap: 8px; }
+  .ex.wide .ex-lc .ex-pill { font-size: 12px; padding: 1px 6px; }
+  /* narrower teams column: few teams stack name above avatars, many teams keep rows */
+  .ex.wide .ex-teams.rows .ex-team, .ex.wide .ex-teams.rows .ex-team + .ex-team { grid-template-columns: 54px minmax(0, 1fr); gap: 6px; }
+  .ex.wide .ex-teams.rows.few .ex-team, .ex.wide .ex-teams.rows.few .ex-team + .ex-team { grid-template-columns: minmax(0, 1fr); gap: 6px; align-items: start; }
+
+  /* many teams in the narrow wide-mode column: 2 columns of compact cards */
+  .ex.wide .ex-teams.multi { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 4px; }
+  .ex.wide .ex-teams.multi .ex-team, .ex.wide .ex-teams.multi .ex-team + .ex-team { padding: 4px 7px 5px; }
+  .ex.wide .ex-teams.multi .ex-team-name { font-size: 11px; margin-bottom: 3px; }
+  .ex.wide .ex-teams.multi .ex-members { gap: 3px; }
+  .ex.wide .ex-teams.multi .ex-av { width: 22px; height: 22px; font-size: 9px; }
+  .ex.wide .ex-teams.multi .ex-avs.multi .ex-av + .ex-av { margin-left: -7px; }
+  .ex.wide .ex-teams.multi .ex-mem { gap: 2px; }
+  .ex.wide .ex-teams.multi .ex-mem b { font-size: 9.5px; }
+
+  @media (max-width: 480px) {
+    .head { flex-direction: column; align-items: stretch; }
+    .portrait { width: 100%; height: 180px; }
+    .stats { grid-template-columns: 1fr; }
+    .slot { grid-template-columns: 1fr; }
+    .slot .slot-name { padding-top: 0; }
+    .weapon { grid-template-columns: 1fr 1fr; }
+    .weapon > :first-child { grid-column: 1 / -1; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1 class="sr-only">Character build card</h1>
+  <div class="topbar" id="edit-bar">
+    <button type="button" class="secondary" id="open-import">Import JSON</button>
+    <button type="button" class="secondary" id="quick-download">Download PNG</button>
+    <button type="button" class="primary" id="to-export">Export Card Mode</button>
+  </div>
+  <dialog class="import" id="import-dialog" aria-labelledby="import-title">
+    <form method="dialog" id="import-form">
+      <h2 id="import-title">Import character JSON</h2>
+      <p>Paste character data to auto-fill the card. Supported keys: <code>game</code> (genshin / hsr / wuwa / zzz / endfield), <code>name</code>, <code>title</code>, <code>element</code>, <code>rarity</code>, <code>image</code>, <code>goal</code> (ordered, e.g. <code>["R1","C1","C2"]</code>), <code>stats</code>, <code>weapons</code> (best first), <code>sets</code>, <code>mainStats</code> (only the variable slots), <code>teams</code> (each member: <code>name</code>, <code>role</code>, optional <code>image</code>), <code>notes</code>.</p>
+      <label class="sr-only" for="import-text">Character JSON</label>
+      <textarea id="import-text" spellcheck="false" placeholder='{ "game": "genshin", "name": "Hu Tao", ... }'></textarea>
+      <div class="err" id="import-err" role="alert"></div>
+      <div class="actions">
+        <div class="grow">
+          <button type="button" class="secondary" id="import-sample">Sample</button>
+          <button type="button" class="secondary" id="import-current">Current card</button>
+          <label class="secondary file-btn">Open .json<input type="file" accept=".json,application/json" id="import-file"></label>
+        </div>
+        <button type="button" class="secondary" id="import-cancel">Cancel</button>
+        <button type="submit" class="primary" id="import-apply" value="apply">Import</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="offscreen" aria-hidden="true"></div>
+  <section id="export" aria-label="Export card preview">
+    <div class="topbar">
+      <button type="button" class="secondary" id="to-edit">← Back to edit</button>
+      <span class="spacer">Guide card · 16:9</span>
+      <label class="sr-only" for="ex-size">Image size</label>
+      <select id="ex-size" class="size-select">
+        <option value="1200">1200 × 675</option>
+        <option value="800">800 × 450</option>
+        <option value="1920">1920 × 1080</option>
+      </select>
+      <button type="button" class="primary" id="download">Download PNG</button>
+    </div>
+    <div class="stage" id="stage"></div>
+  </section>
+  <div class="games" role="tablist" aria-label="Game" id="games"></div>
+  <article class="card" id="card" aria-live="off"></article>
+  <div class="foot">
+    <span>Click any text to edit. Saved per game.</span>
+    <button type="button" id="reset">Reset this card</button>
+  </div>
+</main>
+
+<script>
+const GAMES = {
+  genshin: {
+    label: "Genshin Impact", accent: "#e2b35d", weapon: "Weapon", refine: "R", refineMax: 5,
+    gear: "Artifacts", setLabel: "Artifact set", dup: "C", maxLevel: 90, teamSize: 4, setPieces: [2, 4],
+    elements: ["Pyro", "Hydro", "Anemo", "Electro", "Dendro", "Cryo", "Geo"],
+    slots: [["Sands", "ATK% / ER / EM"], ["Goblet", "Elemental DMG%"], ["Circlet", "Crit Rate / Crit DMG"]],
+    fixed: "Flower HP · Plume ATK",
+    stats: ["HP", "ATK", "DEF", "Elemental Mastery", "Crit Rate", "Crit DMG", "Energy Recharge", "Elemental DMG Bonus", "Healing Bonus"],
+    defaultStats: [["Crit Rate", "70%"], ["Crit DMG", "140%"], ["ATK", "2,000"], ["HP", "20,000"], ["Energy Recharge", "140%"], ["Elemental Mastery", "100"]],
+    roles: ["Main DPS", "Sub-DPS", "Support", "Healer", "Shielder"]
+  },
+  hsr: {
+    label: "Honkai: Star Rail", accent: "#a497ff", weapon: "Light Cone", refine: "S", refineMax: 5,
+    gear: "Relics & Planars", setLabel: "Relic / Planar set", dup: "E", maxLevel: 80, teamSize: 4, setPieces: [2, 4],
+    elements: ["Physical", "Fire", "Ice", "Lightning", "Wind", "Quantum", "Imaginary"],
+    slots: [["Body", "Crit Rate / Crit DMG"], ["Feet", "SPD / ATK%"], ["Sphere", "Elemental DMG%"], ["Rope", "ATK% / ERR / BE"]],
+    fixed: "Head HP · Hands ATK",
+    stats: ["HP", "ATK", "DEF", "SPD", "Crit Rate", "Crit DMG", "Break Effect", "Effect Hit Rate", "Effect RES", "Energy Regen Rate", "Outgoing Healing"],
+    defaultStats: [["Crit Rate", "70%"], ["Crit DMG", "140%"], ["SPD", "134"], ["HP", "4,000"], ["ATK", "3,000"], ["Effect Hit Rate", "67%"]],
+    roles: ["Main DPS", "Sub-DPS", "Harmony", "Nihility", "Sustain"]
+  },
+  wuwa: {
+    label: "Wuthering Waves", accent: "#4fd1c5", weapon: "Weapon", refine: "R", refineMax: 5,
+    gear: "Echoes", setLabel: "Sonata effect", dup: "S", maxLevel: 90, teamSize: 3, setPieces: [2, 5],
+    elements: ["Glacio", "Fusion", "Electro", "Aero", "Spectro", "Havoc"],
+    slots: [["4-cost", "Crit Rate / Crit DMG"], ["3-cost", "Elemental DMG% / ATK% / ER"], ["1-cost", "ATK% / HP%"]],
+    fixed: "Sub stats: flat ATK / HP by cost",
+    stats: ["HP", "ATK", "DEF", "Crit Rate", "Crit DMG", "Energy Regen", "Basic ATK DMG", "Heavy ATK DMG", "Resonance Skill DMG", "Resonance Liberation DMG", "Healing Bonus"],
+    defaultStats: [["Crit Rate", "70%"], ["Crit DMG", "220%"], ["ATK", "2,200"], ["HP", "15,000"], ["Energy Regen", "120%"], ["DEF", "1,000"]],
+    roles: ["Main DPS", "Sub-DPS", "Support", "Healer"]
+  },
+  zzz: {
+    label: "Zenless Zone Zero", accent: "#ffa73a", weapon: "W-Engine", refine: "P", refineMax: 5,
+    gear: "Drive Discs", setLabel: "Drive Disc set", dup: "M", dupMax: 6, maxLevel: 60, teamSize: 3, setPieces: [2, 4],
+    elements: ["Physical", "Fire", "Ice", "Electric", "Ether", "Auric Ink"],
+    slots: [["Disc 4", "Crit Rate / Crit DMG / ATK%"], ["Disc 5", "Elemental DMG% / PEN%"], ["Disc 6", "ATK% / Impact / AP / AM"]],
+    fixed: "Disc 1 HP · Disc 2 ATK · Disc 3 DEF",
+    stats: ["HP", "ATK", "DEF", "Impact", "Crit Rate", "Crit DMG", "Anomaly Proficiency", "Anomaly Mastery", "PEN Ratio", "PEN", "Energy Regen"],
+    defaultStats: [["Crit Rate", "60%"], ["Crit DMG", "120%"], ["ATK", "3,000"], ["HP", "10,000"], ["Anomaly Proficiency", "90"], ["PEN Ratio", "24%"]],
+    roles: ["Attack", "Anomaly", "Stun", "Support", "Defense", "Rupture"]
+  },
+  endfield: {
+    label: "Arknights: Endfield", accent: "#e8d44d", weapon: "Weapon", refine: "W", refineMax: 5,
+    gear: "Gear", setLabel: "Gear set", dup: "P", dupMax: 5, maxLevel: 80, teamSize: 4, setPieces: [3],
+    elements: ["Physical", "Heat", "Cryo", "Nature", "Electric"],
+    slots: [["Armor", "Main attribute / skill DMG"], ["Gloves", "Main attribute / Crit"], ["Kit", "Attributes / Ult Gain (x2)"]],
+    fixed: "3 pieces of one set activate the bonus",
+    stats: ["HP", "ATK", "DEF", "Strength", "Agility", "Intellect", "Will", "Crit Rate", "Crit DMG", "Ultimate Gain Efficiency", "Arts Intensity", "Treatment Bonus"],
+    defaultStats: [["Crit Rate", "50%"], ["Crit DMG", "100%"], ["ATK", "1,500"], ["HP", "10,000"], ["Ultimate Gain Efficiency", "120%"], ["Intellect", "300"]],
+    roles: ["Main DPS", "Sub-DPS", "Vanguard", "Defender", "Support", "Healer"]
+  }
+};
+
+const ELEMENT_COLORS = {
+  Pyro: "#ff7a45", Hydro: "#4cc2ff", Anemo: "#5fe0b4", Electro: "#b57bff", Dendro: "#9bd34a", Cryo: "#9fe3ff", Geo: "#f2c14e",
+  Physical: "#c9ccd6", Fire: "#ff6a4d", Ice: "#7fd7ff", Lightning: "#c27bff", Wind: "#62e3b0", Quantum: "#7d74ff", Imaginary: "#ffd860",
+  Glacio: "#7fd7ff", Fusion: "#ff6a4d", Aero: "#62e3b0", Spectro: "#ffe27a", Havoc: "#d55fa0",
+  Electric: "#4cc2ff", Ether: "#ff6fa8", "Auric Ink": "#e0b24c", Heat: "#ff6a4d", Nature: "#9bd34a"
+};
+
+const STORAGE_KEY = "character-cards-v2";
+
+function makeCard(gameId) {
+  const g = GAMES[gameId];
+  return {
+    name: "", title: "", element: g.elements[0], rarity: 5, level: g.maxLevel, dup: 0, portrait: "",
+    stats: g.defaultStats.map(([label, target]) => ({ label, value: "", target })),
+    goal: [{ t: "dup", n: 0 }, { t: "ref", n: 1 }, { t: "dup", n: 1 }],
+    weapons: [{ name: "" }],
+    sets: [{ name: "", pieces: g.setPieces.at(-1) }],
+    mains: {},
+    teams: [{ name: "Main Team", members: Array.from({ length: g.teamSize }, () => ({ name: "", role: "" })) }],
+    notes: ""
+  };
+}
+
+function load() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (raw && raw.cards) return raw;
+  } catch {}
+  return { game: "genshin", cards: {} };
+}
+
+const store = load();
+if (!store.avatars || typeof store.avatars !== "object") store.avatars = {};
+if (!store.weapons || typeof store.weapons !== "object") store.weapons = {};
+let tab = "stats";
+
+function card() {
+  if (!store.cards[store.game]) store.cards[store.game] = makeCard(store.game);
+  const c = store.cards[store.game];
+  if (!Array.isArray(c.goal)) c.goal = parseGoal(c.goal, GAMES[store.game]);
+  if (!Array.isArray(c.weapons)) { c.weapons = [{ name: c.weapon?.name || "" }]; delete c.weapon; }
+  if (!c.mains) {
+    c.mains = {};
+    const legacy = LEGACY_SLOTS[store.game];
+    (c.slots || []).forEach((s, i) => { if (legacy[i] && s?.main) c.mains[legacy[i]] = s.main; });
+    delete c.slots;
+  }
+  return c;
+}
+
+const LEGACY_SLOTS = {
+  genshin: { 2: "Sands", 3: "Goblet", 4: "Circlet" },
+  hsr: { 2: "Body", 3: "Feet", 4: "Sphere", 5: "Rope" },
+  wuwa: { 0: "4-cost", 1: "3-cost", 3: "1-cost" }
+};
+function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch {} }
+
+function esc(v) {
+  return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function setPath(obj, path, value) {
+  const keys = path.split(".");
+  let target = obj;
+  for (let i = 0; i < keys.length - 1; i++) target = target[keys[i]];
+  const last = keys[keys.length - 1];
+  target[last] = typeof target[last] === "number" ? Number(value) || 0 : value;
+}
+function initial(name) { return (name.trim()[0] || "?").toUpperCase(); }
+const nameKey = n => String(n || "").trim().toLowerCase();
+function weaponImg(w) {
+  if (!w) return "";
+  if (w.img) return w.img;
+  const k = nameKey(w.name);
+  return (k && store.weapons[k]) || "";
+}
+
+// Profile image for a team slot: own upload > saved by character name > this card's portrait (slot 1)
+// A slot may hold up to 3 characters written as "A/B/C"; each gets its own image.
+const MAX_ALTS = 3;
+function memberParts(name) {
+  const p = String(name || "").split("/").map(x => x.trim()).slice(0, MAX_ALTS);
+  return p.length ? p : [""];
+}
+function partImg(m, pi, mi, c) {
+  const parts = memberParts(m.name), key = nameKey(parts[pi]);
+  const own = pi === 0 ? m.img : m.imgs?.[pi];
+  if (own) return own;
+  if (key && store.avatars[key]) return store.avatars[key];
+  if (pi === 0 && mi === 0 && (!key || key === nameKey(c.name))) return c.portrait || "";
+  return "";
+}
+function memberImg(m, mi, c) { return partImg(m, 0, mi, c); }
+function hasOwnImg(m, pi) {
+  const key = nameKey(memberParts(m.name)[pi]);
+  return !!((pi === 0 ? m.img : m.imgs?.[pi]) || (key && store.avatars[key]));
+}
+function avRowInner(c, ti, mi) {
+  const m = c.teams[ti].members[mi], parts = memberParts(m.name);
+  const faces = parts.map((p, pi) => {
+    const display = pi === 0 && mi === 0 && !p ? c.name : p;
+    const img = partImg(m, pi, mi, c);
+    return `
+      <div class="avwrap">
+        <label class="avatar ${display || img ? "filled" : ""}" title="Click to upload profile image${parts.length > 1 ? ` for ${esc(p || "character " + (pi + 1))}` : ""}">
+          <span class="av-face">${avatarFace(img, display)}</span>
+          <input type="file" accept="image/*" data-member-file="${ti}.${mi}.${pi}" aria-label="Upload profile image for member ${mi + 1}${parts.length > 1 ? ` character ${pi + 1}` : ""}">
+        </label>
+        ${hasOwnImg(m, pi) ? `<button type="button" class="av-x" data-action="member-clear" data-ti="${ti}" data-mi="${mi}" data-pi="${pi}" aria-label="Remove image for member ${mi + 1}${parts.length > 1 ? ` character ${pi + 1}` : ""}">×</button>` : ""}
+      </div>`;
+  }).join("");
+  const add = parts.length < MAX_ALTS && !String(m.name || "").trim().endsWith("/")
+    ? `<button type="button" class="alt-add" data-action="member-alt" data-ti="${ti}" data-mi="${mi}" title="Add another character to this slot" aria-label="Add another character to slot ${mi + 1}">+</button>` : "";
+  return faces + add;
+}
+function avatarFace(img, display) {
+  return img ? `<img src="${esc(img)}" alt="">` : display ? esc(initial(display)) : "+";
+}
+function squareDataUrl(file, size = 200) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const side = Math.min(img.width, img.height);
+      const sx = (img.width - side) / 2, sy = (img.height - side) * 0.12;
+      const cv = document.createElement("canvas");
+      cv.width = cv.height = size;
+      const ctx = cv.getContext("2d");
+      ctx.fillStyle = "#12151d"; ctx.fillRect(0, 0, size, size);
+      ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+      URL.revokeObjectURL(url);
+      resolve(cv.toDataURL("image/jpeg", 0.88));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Bad image")); };
+    img.src = url;
+  });
+}
+
+// Crop-to-fill (keeps the top of the image, where faces usually are)
+function coverDataUrl(file, w, h) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.max(w / img.width, h / img.height);
+      const dw = img.width * k, dh = img.height * k;
+      const cv = document.createElement("canvas");
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext("2d");
+      ctx.fillStyle = "#12151d"; ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, (w - dw) / 2, 0, dw, dh);
+      URL.revokeObjectURL(url);
+      resolve(cv.toDataURL("image/jpeg", 0.88));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Bad image")); };
+    img.src = url;
+  });
+}
+
+function renderGames() {
+  document.getElementById("games").innerHTML = Object.entries(GAMES).map(([id, g]) =>
+    `<button type="button" role="tab" aria-selected="${id === store.game}" data-game="${id}"><span class="dot"></span>${g.label}</button>`
+  ).join("");
+}
+
+function renderHead(c, g) {
+  const portrait = c.portrait
+    ? `<img src="${esc(c.portrait)}" alt="${esc(c.name || "Character")} portrait">`
+    : `<span class="initial" aria-hidden="true">${esc(initial(c.name))}</span>`;
+  return `
+  <header class="head">
+    <label class="portrait">
+      ${portrait}
+      <span class="hint">${c.portrait ? "Change art" : "Upload art"}</span>
+      <input type="file" accept="image/*" data-file aria-label="Upload character portrait">
+    </label>
+    <div class="info">
+      <div class="stars">
+        <span aria-hidden="true">${"★".repeat(c.rarity)}</span>
+        <button type="button" data-action="rarity" data-value="4" aria-pressed="${c.rarity === 4}">4★</button>
+        <button type="button" data-action="rarity" data-value="5" aria-pressed="${c.rarity === 5}">5★</button>
+      </div>
+      <input class="ghost name" data-bind="name" value="${esc(c.name)}" placeholder="Character name" aria-label="Character name">
+      <input class="ghost title" data-bind="title" value="${esc(c.title)}" placeholder="Title, path or weapon type" aria-label="Character title">
+      <div class="meta">
+        <label class="chip el"><span class="swatch" aria-hidden="true"></span><span class="sr-only">Element</span>
+          <select data-bind="element" data-rerender>${g.elements.map(e => `<option ${e === c.element ? "selected" : ""}>${e}</option>`).join("")}</select>
+        </label>
+        <label class="chip">Lv<input class="mono" type="number" min="1" max="${g.maxLevel}" data-bind="level" value="${c.level}" aria-label="Level"></label>
+      </div>
+    </div>
+  </header>`;
+}
+
+function renderStatRow(s, i) {
+  const name = esc(s.label || "Stat");
+  return `
+    <div class="stat">
+      <div class="stat-top">
+        <input class="lbl" list="stat-options" data-bind="stats.${i}.label" value="${esc(s.label)}" placeholder="Stat name" aria-label="Stat name">
+        <button type="button" class="x" data-action="remove-stat" data-index="${i}" aria-label="Remove ${name}">×</button>
+      </div>
+      <input class="stat-target" data-bind="stats.${i}.target" value="${esc(s.target)}" placeholder="e.g. 70%" aria-label="${name} recommended target">
+    </div>`;
+}
+
+function renderStats(c, g) {
+  return `
+  <datalist id="stat-options">${g.stats.map(s => `<option value="${s}">`).join("")}</datalist>
+  <p class="section-label">Recommended targets <span class="mono">${c.stats.length}</span></p>
+  <div class="stats">${c.stats.map(renderStatRow).join("")}</div>
+  <button type="button" class="btn" data-action="add-stat">+ Add stat</button>`;
+}
+
+function dupName(g) { return { E: "Eidolon", C: "Constellation", S: "Sequence", M: "Mindscape", P: "Potential" }[g.dup] || "Rank"; }
+const dupMax = g => g.dupMax ?? 6;
+
+function stepLabel(s, g) { return s.t === "ref" ? `${g.refine}${s.n}` : `${g.dup}${s.n}`; }
+function weaponRank(c) { return c.goal.filter(s => s.t === "ref").reduce((m, s) => Math.max(m, s.n), 0); }
+const MAX_STEPS = 10;
+
+function nextStep(goal, g) {
+  const dups = goal.filter(s => s.t === "dup").map(s => s.n);
+  const refs = goal.filter(s => s.t === "ref").map(s => s.n);
+  const nextDup = dups.length ? Math.max(...dups) + 1 : 0;
+  if (nextDup <= dupMax(g)) return { t: "dup", n: nextDup };
+  return { t: "ref", n: Math.min(g.refineMax, (refs.length ? Math.max(...refs) : 0) + 1) };
+}
+
+function renderGoal(c, g) {
+  const last = c.goal.length - 1;
+  const steps = c.goal.map((s, i) => {
+    const label = stepLabel(s, g);
+    const isDup = s.t === "dup";
+    return `
+      <li class="goal-step">
+        <span class="goal-num" aria-hidden="true">${i + 1}</span>
+        <select data-goal-type="${i}" aria-label="Priority ${i + 1} type" title="${g.dup} = ${dupName(g)}, ${g.refine} = ${g.weapon}">
+          <option value="dup" ${isDup ? "selected" : ""}>${g.dup}</option>
+          <option value="ref" ${isDup ? "" : "selected"}>${g.refine}</option>
+        </select>
+        <input class="goal-n" type="number" inputmode="numeric" step="1" min="${isDup ? 0 : 1}" max="${isDup ? dupMax(g) : g.refineMax}" data-goal-n="${i}" value="${s.n}" aria-label="Priority ${i + 1} number">
+        <button type="button" class="mv" data-action="goal-up" data-index="${i}" ${i === 0 ? "disabled" : ""} aria-label="Move ${label} earlier">‹</button>
+        <button type="button" class="mv" data-action="goal-down" data-index="${i}" ${i === last ? "disabled" : ""} aria-label="Move ${label} later">›</button>
+        <button type="button" class="mv" data-action="goal-remove" data-index="${i}" aria-label="Remove ${label}">×</button>
+      </li>`;
+  }).join("");
+  return `
+  <section class="goal" id="goal" aria-label="Pull priority">
+    <div class="goal-head">
+      <span class="goal-title">Pull priority</span>
+      <span class="goal-hint">Type a number · ${g.dup} = ${dupName(g)} (0–${dupMax(g)}), ${g.refine} = ${g.weapon} (1–${g.refineMax})</span>
+    </div>
+    <ol class="goal-steps">
+      ${steps}
+      ${c.goal.length < MAX_STEPS ? `<li><button type="button" class="goal-add" data-action="goal-add">+ Step</button></li>` : ""}
+    </ol>
+  </section>`;
+}
+
+function stepTitle(step, g) {
+  return step.t === "dup" ? `${dupName(g)} ${step.n}` : `${g.weapon} rank ${step.n}`;
+}
+const splitStat = t => {
+  const v = String(t || "").trim();
+  const m = v.match(/^(.+?)\s*[(（]\s*(.+?)\s*[)）]\s*$/);
+  return m ? { v: m[1].trim(), note: m[2].trim() } : { v, note: "" };
+};
+
+function renderExportGoal(c, g) {
+  if (!c.goal.length) return "";
+  return `
+    <div class="ex-goal">
+      <span class="ex-goal-label">Pull priority</span>
+      <div class="ex-steps">
+        ${c.goal.map((s, i) => `${i ? `<span class="ex-arrow">→</span>` : ""}<span class="ex-step ${i === 0 ? "first" : ""}" title="${esc(stepTitle(s, g))}"><i>${i + 1}</i>${stepLabel(s, g)}</span>`).join("")}
+      </div>
+    </div>`;
+}
+
+function renderExport(c, g) {
+  const portrait = c.portrait
+    ? `<img src="${esc(c.portrait)}" alt="">`
+    : `<span class="ini">${esc(initial(c.name))}</span>`;
+  const stats = c.stats.filter(s => s.label || s.target);
+  const cols = Math.max(1, stats.length <= 4 ? stats.length : stats.length <= 6 ? 3 : 4);
+  const sets = c.sets.filter(s => s.name.trim());
+  const slots = g.slots.map(([name]) => ({ name, main: c.mains[name]?.trim() })).filter(s => s.main);
+  const weapons = c.weapons.filter(w => w.name.trim()).map(w => ({ name: w.name.trim(), rank: w.rank, img: weaponImg(w) }));
+  const rank = weaponRank(c);
+  const teams = c.teams.slice(0, 12);
+  const tn = teams.length;
+  const rowsLayout = tn <= 6;
+  const tcols = rowsLayout ? 1 : tn <= 8 ? 2 : 3;
+  const tav = tn <= 3 ? 52 : tn === 4 ? 40 : tn <= 6 ? 32 : tn <= 8 ? 32 : 28;
+  const tclass = `${rowsLayout ? "rows" : "multi"} ${tn > 4 ? "dense" : ""} ${tn <= 3 ? "few" : ""}`;
+  return `
+  <div class="ex" id="ex">
+    <aside class="ex-side">
+      <div class="ex-art">${portrait}</div>
+      <div>
+        <div class="ex-stars">${"★".repeat(c.rarity)}</div>
+        <h2 class="ex-name">${esc(c.name || "Character")}</h2>
+        ${c.title ? `<p class="ex-title">${esc(c.title)}</p>` : ""}
+        <div class="ex-tags">
+          <span class="ex-tag"><span class="sw"></span>${esc(c.element)}</span>
+          <span class="ex-tag">${g.label}</span>
+        </div>
+      </div>
+      ${renderExportGoal(c, g)}
+    </aside>
+    <section class="ex-main">
+      <div class="ex-sheet">
+      <div class="ex-row ex-row-stats">
+        <h3>Recommended targets</h3>
+        <div class="ex-stats" data-cols="${cols}" style="--cols:${cols}">
+          ${stats.length ? stats.slice(0, 8).map(s => { const { v, note } = splitStat(s.target || "—"); return `<div class="ex-stat"><strong class="${v.length > 9 ? "long" : ""}">${esc(v)}</strong><span class="lab">${esc(s.label || "Stat")}</span>${note ? `<span class="note">${esc(note)}</span>` : ""}</div>`; }).join("") : `<p class="ex-empty">No targets set</p>`}
+        </div>
+      </div>
+      <div class="ex-bottom ${tn ? "" : "no-teams"}">
+        <div class="ex-block">
+          <h3>Build</h3>
+          <div class="ex-panel ex-build">
+            <section class="ex-group g-lc">
+              <h4>${g.weapon} priority</h4>
+              ${weapons.length ? `<ol class="ex-lc">${weapons.slice(0, 4).map((w, i) => `<li class="${i === 0 ? "best" : ""}"><i>${i + 1}</i>${w.img ? `<img class="lc-img" src="${esc(w.img)}" alt="">` : ""}<span>${esc(w.name)}</span>${(() => { const r = w.rank ? clamp(w.rank, 1, g.refineMax, 0) : (i === 0 ? rank : 0); return r ? `<span class="ex-pill" title="${g.weapon} rank ${r}">${g.refine}${r}</span>` : ""; })()}</li>`).join("")}</ol>` : `<p class="ex-empty" style="margin:0">—</p>`}
+            </section>
+            ${sets.length ? `<section class="ex-group g-sets"><h4>${esc(g.setLabel)}s</h4><div class="ex-sets">${sets.map(s => `<div><span class="pc" title="${s.pieces}-piece set bonus">${s.pieces}pc</span><span>${esc(s.name)}</span></div>`).join("")}</div></section>` : ""}
+            ${slots.length ? `<section class="ex-group g-slots"><h4>Main stats</h4><div class="ex-slots"><div class="ex-slot head"><span>Slot</span><b>Main stat</b></div>${slots.map(s => `<div class="ex-slot"><span>${esc(s.name)}</span><b>${esc(s.main)}</b></div>`).join("")}</div>${g.fixed ? `<p class="ex-fixed">${esc(g.fixed)}</p>` : ""}</section>` : ""}
+            ${!sets.length && !slots.length ? `<p class="ex-empty" style="margin:0">Add sets and main stats in the Build tab</p>` : ""}
+          </div>
+        </div>
+        <div class="ex-block">
+          <h3>Teams</h3>
+          <div class="ex-panel ex-teams ${tclass}" style="--tcols:${tcols}; --av:${tav}px">
+            ${teams.length ? teams.map(t => `
+              <div class="ex-team">
+                <div class="ex-team-name">${esc(t.name || "Team")}</div>
+                <div class="ex-members" style="grid-template-columns: repeat(${g.teamSize}, minmax(0, 1fr))">
+                  ${t.members.map((m, mi) => {
+                    const parts = memberParts(m.name);
+                    if (mi === 0 && !parts[0]) parts[0] = c.name;
+                    const sc = parts.length === 1 ? 1 : parts.length === 2 ? .82 : .6;
+                    const faces = parts.map((p, pi) => {
+                      const img = partImg(m, pi, mi, c);
+                      const self = pi === 0 && ((mi === 0 && !memberParts(m.name)[0]) || nameKey(p) === nameKey(c.name)) || (pi > 0 && nameKey(p) === nameKey(c.name));
+                      return `<div class="ex-av ${p || img ? "" : "empty"} ${self ? "self" : ""}">${img ? `<img src="${esc(img)}" alt="">` : p ? esc(initial(p)) : "?"}</div>`;
+                    }).join("");
+                    const names = parts.some(Boolean) ? parts.filter((p, pi) => p || pi === 0).map((p, pi) => `<span class="${pi ? "alt" : ""}">${esc(p || "Flex")}</span>`).join("") : "Flex";
+                    return `<div class="ex-mem"><div class="ex-avs ${parts.length > 1 ? "multi" : ""}" style="--av:${(tav * sc).toFixed(1)}px">${faces}</div><b class="${parts.length > 1 ? "stack" : ""}">${names}</b>${m.role ? `<i>${esc(m.role)}</i>` : ""}</div>`;
+                  }).join("")}
+                </div>
+              </div>`).join("") : `<p class="ex-empty" style="margin:0">No teams yet</p>`}
+          </div>
+        </div>
+      </div>
+      </div>
+    </section>
+  </div>`;
+}
+
+let mode = "edit";
+const stage = document.getElementById("stage");
+// Pick the first layout level where nothing in the card is clipped.
+// Levels go: normal -> tighter spacing -> two-column "wide" Build -> wide + tighter.
+// Light Cone art is kept at every level. If nothing fits perfectly, the level that clips least wins.
+function fitContent(ex) {
+  if (!ex) return;
+  const LEVELS = [[], ["fit1"], ["wide"], ["wide", "fit1"], ["wide", "fit2"], ["wide", "fit3"]];
+  const targets = () => [...ex.querySelectorAll(".ex-panel, .ex-block, .ex-main, .ex-side, .ex-sheet")];
+  const overflow = () => targets().reduce((sum, n) =>
+    sum + Math.max(0, n.scrollHeight - n.clientHeight - 1) + Math.max(0, n.scrollWidth - n.clientWidth - 1) * 2, 0);
+  let best = null;
+  for (const lvl of LEVELS) {
+    ex.classList.remove("fit1", "fit2", "fit3", "wide");
+    ex.classList.add(...lvl);
+    const o = overflow();
+    if (o === 0) return;
+    if (!best || o < best.o) best = { lvl, o };
+  }
+  ex.classList.remove("fit1", "fit2", "fit3", "wide");
+  ex.classList.add(...best.lvl);
+}
+function fitExport() { stage.style.setProperty("--s", stage.clientWidth / 1200); }
+new ResizeObserver(fitExport).observe(stage);
+
+function setMode(next) {
+  mode = next;
+  document.body.classList.toggle("exporting", mode === "export");
+  for (const gc of Object.values(store.cards || {})) {
+  for (const w of (gc.weapons || [])) {
+    const wk = nameKey(w?.name);
+    if (wk && w.img && !store.weapons[wk]) store.weapons[wk] = w.img;
+  }
+}
+render();
+  document.getElementById(mode === "export" ? "to-edit" : "to-export").focus();
+}
+document.getElementById("to-export").addEventListener("click", () => setMode("export"));
+document.getElementById("to-edit").addEventListener("click", () => setMode("edit"));
+
+async function toDataUrl(src) {
+  if (!src || src.startsWith("data:")) return src;
+  try {
+    const res = await fetch(src, { mode: "cors" });
+    if (!res.ok) throw new Error("bad status");
+    const blob = await res.blob();
+    return await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = no; fr.readAsDataURL(blob); });
+  } catch { return ""; }
+}
+
+// Offline PNG renderer: the card is serialised into an SVG <foreignObject> and drawn on a canvas.
+async function renderPng(node, width) {
+  const W = 1200, H = 675;
+  const clone = node.cloneNode(true);
+  clone.style.transform = "none";
+  clone.removeAttribute("id");
+  await Promise.all([...clone.querySelectorAll("img")].map(async img => {
+    const data = await toDataUrl(img.getAttribute("src"));
+    if (data) img.setAttribute("src", data); else img.remove();
+  }));
+  const css = [...document.styleSheets].map(ss => { try { return [...ss.cssRules].map(r => r.cssText).join("\n"); } catch { return ""; } }).join("\n");
+  const root = document.documentElement.style;
+  const vars = `:root{--accent:${root.getPropertyValue("--accent")};--el:${root.getPropertyValue("--el")};}`;
+  const xhtml = new XMLSerializer().serializeToString(clone);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><style><![CDATA[${css}\n${vars}]]></style><foreignObject x="0" y="0" width="${W}" height="${H}">${xhtml}</foreignObject></svg>`;
+  const img = new Image();
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  await img.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = width; canvas.height = Math.round(width * H / W);
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return await new Promise((ok, no) => canvas.toBlob(b => b ? ok(b) : no(new Error("Canvas export blocked")), "image/png"));
+}
+
+async function downloadPng(btn) {
+  const label = btn.textContent;
+  btn.disabled = true; btn.textContent = "Rendering…";
+  const offscreen = document.getElementById("offscreen");
+  try {
+    let node = document.getElementById("ex");
+    if (mode !== "export") {
+      offscreen.innerHTML = renderExport(card(), GAMES[store.game]);
+      node = offscreen.querySelector(".ex");
+      fitContent(node);
+    }
+    const width = Number(document.getElementById("ex-size").value);
+    const blob = await renderPng(node, width);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${(card().name || "build").replace(/\s+/g, "-").toLowerCase()}-${store.game}.png`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    btn.textContent = label;
+  } catch (err) {
+    console.error("PNG export failed:", err);
+    btn.textContent = "Export failed";
+    btn.title = String(err && err.message || err);
+    setTimeout(() => { btn.textContent = label; }, 2500);
+  } finally {
+    offscreen.innerHTML = "";
+    btn.disabled = false;
+  }
+}
+document.getElementById("download").addEventListener("click", e => downloadPng(e.currentTarget));
+document.getElementById("quick-download").addEventListener("click", e => downloadPng(e.currentTarget));
+
+const SAMPLE = {
+  game: "genshin",
+  name: "Hu Tao",
+  title: "Director of the Wangsheng Funeral Parlor",
+  element: "Pyro",
+  rarity: 5,
+  image: "",
+  goal: ["C0", "R1", "C1", "C2"],
+  stats: { "HP": "30,000", "Crit Rate": "65%", "Crit DMG": "200%", "Elemental Mastery": "150", "Energy Recharge": "110%" },
+  weapons: ["Staff of Homa", "Crimson Moon's Semblance", "Dragon's Bane"],
+  sets: [{ name: "Crimson Witch of Flames", pieces: 4 }],
+  mainStats: { Sands: "HP% / EM", Goblet: "Pyro DMG%", Circlet: "Crit Rate / Crit DMG" },
+  teams: [
+    { name: "Vaporize", members: [{ name: "Hu Tao", role: "Main DPS" }, { name: "Xingqiu", role: "Sub-DPS" }, { name: "Yelan", role: "Sub-DPS" }, { name: "Zhongli", role: "Shielder" }] },
+    { name: "Double Hydro", members: ["Hu Tao", "Furina", "Xingqiu", "Kazuha"] }
+  ],
+  notes: "Use Charged Attacks during E. Keep HP below 50%."
+};
+
+const importDialog = document.getElementById("import-dialog");
+const importText = document.getElementById("import-text");
+const importErr = document.getElementById("import-err");
+
+function toExport(c) {
+  const g = GAMES[store.game];
+  return {
+    game: store.game, name: c.name, title: c.title, element: c.element, rarity: c.rarity,
+    image: c.portrait.startsWith("data:") ? "" : c.portrait,
+    goal: c.goal.map(s => stepLabel(s, g)),
+    stats: c.stats.filter(s => s.label).map(s => ({ label: s.label, target: s.target })),
+    weapons: c.weapons.filter(w => w.name).map(w => (w.rank || (w.img && !w.img.startsWith("data:"))) ? { name: w.name, ...(w.rank ? { rank: w.rank } : {}), ...(w.img && !w.img.startsWith("data:") ? { image: w.img } : {}) } : w.name),
+    sets: c.sets.filter(s => s.name).map(s => ({ name: s.name, pieces: s.pieces })),
+    mainStats: Object.fromEntries(g.slots.map(([n]) => [n, c.mains[n]]).filter(([, v]) => v)),
+    teams: c.teams.map(t => ({ name: t.name, members: t.members.map(m => ({ name: m.name, role: m.role, ...(m.img && !m.img.startsWith("data:") ? { image: m.img } : {}), ...((m.imgs || []).some(u => u && !u.startsWith("data:")) ? { images: m.imgs.map(u => (u && !u.startsWith("data:") ? u : "")) } : {}) })) })),
+    notes: c.notes
+  };
+}
+
+function matchOne(value, list) {
+  const v = String(value ?? "").trim().toLowerCase();
+  return list.find(x => x.toLowerCase() === v);
+}
+
+function resolveGame(raw) {
+  const v = String(raw ?? "").toLowerCase().replace(/[^a-z]/g, "");
+  if (!v) return store.game;
+  if (GAMES[v]) return v;
+  if (v.includes("genshin") || v === "gi") return "genshin";
+  if (v.includes("star") || v.includes("honkai")) return "hsr";
+  if (v.includes("wuther") || v === "ww") return "wuwa";
+  if (v.includes("zenless") || v === "zzz") return "zzz";
+  if (v.includes("endfield") || v.includes("arknights")) return "endfield";
+  throw new Error(`Unknown game "${raw}". Use genshin, hsr, wuwa, zzz or endfield.`);
+}
+
+function parseStep(token, g) {
+  if (token && typeof token === "object") {
+    const t = token.t ?? token.type;
+    if (t === "dup" || t === "ref") return { t, n: t === "dup" ? clamp(token.n, 0, dupMax(g), 0) : clamp(token.n, 1, g.refineMax, 1) };
+    return null;
+  }
+  const m = String(token ?? "").toUpperCase().match(/([A-Z])\s*(\d)/);
+  if (!m) return null;
+  const [, letter, num] = m;
+  const isDup = letter === g.dup || (letter !== g.refine && (letter === "C" || letter === "E"));
+  const isRef = !isDup && (letter === g.refine || letter === "R" || letter === "S");
+  if (isDup) return { t: "dup", n: clamp(num, 0, dupMax(g), 0) };
+  if (isRef) return { t: "ref", n: clamp(num, 1, g.refineMax, 1) };
+  return null;
+}
+
+function parseGoal(goal, g) {
+  if (Array.isArray(goal)) return goal.map(s => parseStep(s, g)).filter(Boolean).slice(0, MAX_STEPS);
+  if (goal && typeof goal === "object") {
+    const dup = clamp(goal.dup ?? goal.eidolon ?? goal.constellation ?? goal.sequence, 0, dupMax(g), 0);
+    const refine = clamp(goal.refine ?? goal.superimposition ?? goal.rank, 1, g.refineMax, 1);
+    const steps = [{ t: "dup", n: 0 }, { t: "ref", n: refine }];
+    for (let k = 1; k <= dup; k++) steps.push({ t: "dup", n: k });
+    return steps.slice(0, MAX_STEPS);
+  }
+  return String(goal ?? "").split(/[>,→\s]+|->/).map(s => parseStep(s, g)).filter(Boolean).slice(0, MAX_STEPS);
+}
+
+function clamp(v, min, max, fallback) {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : fallback;
+}
+
+function asList(v) {
+  if (Array.isArray(v)) return v;
+  if (v && typeof v === "object") return Object.entries(v).map(([label, target]) => ({ label, target }));
+  return [];
+}
+
+function buildCard(data, gameId) {
+  const g = GAMES[gameId], c = makeCard(gameId);
+  const text = v => (v == null ? "" : String(v));
+  c.name = text(data.name);
+  c.title = text(data.title ?? data.path ?? data.weaponType);
+  c.element = matchOne(data.element, g.elements) || g.elements[0];
+  c.rarity = Number(data.rarity) === 4 ? 4 : 5;
+  c.level = clamp(data.level, 1, g.maxLevel, g.maxLevel);
+  c.portrait = text(data.image ?? data.portrait ?? data.img);
+  const rawGoal = data.goal ?? data.priority ?? data.pullPriority;
+  c.goal = rawGoal != null ? parseGoal(rawGoal, g) : parseGoal({ dup: data.dup, refine: data.refine }, g);
+  if (data.stats) c.stats = asList(data.stats).map(s => typeof s === "string" ? { label: s, value: "", target: "" } : { label: text(s.label ?? s.name ?? s.stat), value: "", target: text(s.target ?? s.value) });
+  const w = data.weapons ?? data.weapon ?? data.lightCones ?? data.lightCone;
+  const wList = (Array.isArray(w) ? w : w ? [w] : []).map(x => {
+    const name = text(typeof x === "object" && x ? x.name : x);
+    const img = (typeof x === "object" && x ? text(x.image ?? x.img) : "") || (nameKey(name) && store.weapons[nameKey(name)]) || "";
+    return { name, rank: typeof x === "object" && x ? clamp(x.rank ?? x.refine ?? x.superimposition, 1, g.refineMax, "") : "", img };
+  }).filter(x => x.name);
+  if (wList.length) c.weapons = wList.slice(0, 6);
+  if (w && !Array.isArray(w) && typeof w === "object" && w.refine && rawGoal == null) c.goal = parseGoal({ dup: data.dup, refine: w.refine }, g);
+  const sets = asList(data.sets ?? data.artifacts ?? data.relics ?? data.echoes);
+  if (sets.length) c.sets = sets.map(s => typeof s === "string" ? { name: s, pieces: g.setPieces.at(-1) } : { name: text(s.name ?? s.label), pieces: matchOne(String(s.pieces ?? s.target ?? ""), g.setPieces.map(String)) ? Number(s.pieces ?? s.target) : g.setPieces.at(-1) });
+  const mains = data.mainStats ?? data.slots;
+  const mainText = v => text(v && typeof v === "object" ? v.main : v);
+  if (Array.isArray(mains)) mains.forEach((m, i) => { if (g.slots[i]) c.mains[g.slots[i][0]] = mainText(m); });
+  else if (mains && typeof mains === "object") Object.entries(mains).forEach(([k, v]) => {
+    const key = k.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const slot = g.slots.find(([n]) => { const s = n.toLowerCase().replace(/[^a-z0-9]/g, ""); return key === s || key.includes(s); });
+    if (slot) c.mains[slot[0]] = mainText(v);
+  });
+  if (Array.isArray(data.teams)) c.teams = data.teams.map((t, ti) => {
+    const list = Array.isArray(t) ? t : t.members ?? [];
+    const members = Array.from({ length: g.teamSize }, (_, i) => {
+      const m = list[i];
+      return typeof m === "string" ? { name: m, role: "", img: "" } : { name: text(m?.name), role: text(m?.role), img: text(m?.image ?? m?.avatar ?? m?.img), imgs: Array.isArray(m?.images) ? m.images.map(text) : [] };
+    });
+    return { name: text(Array.isArray(t) ? "" : t.name) || `Team ${ti + 1}`, members };
+  });
+  c.notes = text(data.notes);
+  return c;
+}
+
+async function inlineImage(url) {
+  if (!url || url.startsWith("data:")) return url;
+  try {
+    const res = await fetch(url, { mode: "cors" });
+    if (!res.ok) return url;
+    const blob = await res.blob();
+    return await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.onerror = () => r(url); fr.readAsDataURL(blob); });
+  } catch { return url; }
+}
+
+function openImport() {
+  importErr.textContent = "";
+  if (!importText.value.trim()) importText.value = JSON.stringify(SAMPLE, null, 2);
+  importDialog.showModal();
+  importText.focus();
+}
+
+document.getElementById("open-import").addEventListener("click", openImport);
+document.getElementById("import-cancel").addEventListener("click", () => importDialog.close());
+document.getElementById("import-sample").addEventListener("click", () => { importText.value = JSON.stringify(SAMPLE, null, 2); importErr.textContent = ""; });
+document.getElementById("import-current").addEventListener("click", () => { importText.value = JSON.stringify(toExport(card()), null, 2); importErr.textContent = ""; });
+document.getElementById("import-file").addEventListener("change", async e => {
+  const f = e.target.files[0];
+  if (f) importText.value = await f.text();
+  e.target.value = "";
+});
+
+document.getElementById("import-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const btn = document.getElementById("import-apply");
+  let data;
+  try {
+    data = JSON.parse(importText.value);
+    if (Array.isArray(data)) data = data[0];
+    if (!data || typeof data !== "object") throw new Error("JSON must be an object describing one character.");
+    const gameId = resolveGame(data.game);
+    const c = buildCard(data, gameId);
+    btn.disabled = true; btn.textContent = "Importing…";
+    c.portrait = await inlineImage(c.portrait);
+    for (const t of c.teams) for (const m of t.members) { if (m.img) m.img = await inlineImage(m.img); if (m.imgs) for (let k = 0; k < m.imgs.length; k++) if (m.imgs[k]) m.imgs[k] = await inlineImage(m.imgs[k]); }
+    for (const w of c.weapons) if (w.img) {
+      w.img = await inlineImage(w.img);
+      const wk = nameKey(w.name);
+      if (wk) store.weapons[wk] = w.img;
+    }
+    store.game = gameId;
+    store.cards[gameId] = c;
+    tab = "stats";
+    save();
+    importDialog.close();
+    render();
+  } catch (err) {
+    importErr.textContent = err instanceof SyntaxError ? `Invalid JSON: ${err.message}` : err.message;
+  } finally {
+    btn.disabled = false; btn.textContent = "Import";
+  }
+});
+
+function renderBuild(c, g) {
+  return `
+  <p class="section-label">${g.weapon} priority <span class="label-hint">Best first</span> ${c.weapons.length < 6 ? `<button type="button" class="btn small" data-action="weapon-add">+ ${g.weapon}</button>` : ""}</p>
+  <ol class="wlist">
+    ${c.weapons.map((w, i) => {
+      const wImg = weaponImg(w);
+      return `
+      <li class="row">
+        <span class="rank ${i === 0 ? "best" : ""}" aria-hidden="true">${i + 1}</span>
+        <span class="wthumb-wrap" data-wthumb="${i}">
+          <label class="wthumb ${wImg ? "filled" : ""}" title="${wImg ? "Change" : "Upload"} ${g.weapon.toLowerCase()} art">
+            ${wImg ? `<img src="${esc(wImg)}" alt="">` : `<span aria-hidden="true">+</span>`}
+            <input type="file" accept="image/*" data-weapon-file="${i}" aria-label="Upload ${g.weapon} ${i + 1} art">
+          </label>
+          ${wImg ? `<button type="button" class="wthumb-x" data-action="weapon-img-clear" data-index="${i}" aria-label="Remove ${g.weapon} ${i + 1} art">×</button>` : ""}
+        </span>
+        <input class="field" data-bind="weapons.${i}.name" data-weapon-name="${i}" value="${esc(w.name)}" placeholder="${i === 0 ? `Best ${g.weapon.toLowerCase()}` : `Option ${i + 1}`}" aria-label="${g.weapon} priority ${i + 1}">
+        <label class="wrank" title="${g.weapon} ${g.refine}-rank (1–${g.refineMax})"><b>${g.refine}</b><input type="number" inputmode="numeric" step="1" min="1" max="${g.refineMax}" data-weapon-rank="${i}" value="${w.rank || ""}" placeholder="–" aria-label="${g.weapon} ${i + 1} ${g.refine} rank"></label>
+        <button type="button" class="x" data-action="weapon-up" data-index="${i}" ${i === 0 ? "disabled" : ""} aria-label="Move ${g.weapon} ${i + 1} up">↑</button>
+        <button type="button" class="x" data-action="weapon-down" data-index="${i}" ${i === c.weapons.length - 1 ? "disabled" : ""} aria-label="Move ${g.weapon} ${i + 1} down">↓</button>
+        <button type="button" class="x" data-action="weapon-remove" data-index="${i}" aria-label="Remove ${g.weapon} ${i + 1}">×</button>
+      </li>`;
+    }).join("")}
+  </ol>
+
+  <p class="section-label">${g.setLabel}s <button type="button" class="btn small" data-action="add-set">+ Set</button></p>
+  ${c.sets.map((s, i) => `
+    <div class="row">
+      <input class="field" data-bind="sets.${i}.name" value="${esc(s.name)}" placeholder="${g.setLabel} name" aria-label="${g.setLabel} name">
+      <select class="field" style="width:84px;flex:none" data-bind="sets.${i}.pieces" aria-label="Pieces">
+        ${g.setPieces.map(p => `<option value="${p}" ${p === s.pieces ? "selected" : ""}>${p}pc</option>`).join("")}
+      </select>
+      <button type="button" class="x" data-action="remove-set" data-index="${i}" aria-label="Remove set">×</button>
+    </div>`).join("")}
+
+  <p class="section-label">Main stats <span class="label-hint">${esc(g.fixed)} — fixed</span></p>
+  <div class="slots">
+    ${g.slots.map(([name, hint]) => `
+      <label class="slot">
+        <span class="slot-name">${name}</span>
+        <input class="field" data-bind="mains.${name}" value="${esc(c.mains[name])}" placeholder="${hint}" aria-label="${name} main stat">
+      </label>`).join("")}
+  </div>
+
+  <p class="section-label">Notes</p>
+  <textarea class="field" rows="3" data-bind="notes" placeholder="Rotation, priorities, upgrade plans…" aria-label="Build notes">${esc(c.notes)}</textarea>`;
+}
+
+function renderTeams(c, g) {
+  return `
+  <p class="team-tip">Two characters in one slot? Press <b>+</b> next to the avatar (or type <span class="mono">Name1/Name2</span>), then upload an image for each.</p>
+  ${c.teams.map((t, ti) => `
+    <section class="team" aria-label="${esc(t.name || "Team")}">
+      <div class="team-head">
+        <input class="ghost" data-bind="teams.${ti}.name" value="${esc(t.name)}" placeholder="Team name" aria-label="Team name">
+        <button type="button" class="x" data-action="remove-team" data-index="${ti}" aria-label="Remove team">×</button>
+      </div>
+      <div class="members" style="grid-template-columns: repeat(${g.teamSize}, minmax(0, 1fr))">
+        ${t.members.map((m, mi) => {
+          return `
+          <div class="member">
+            <div class="avrow ${memberParts(m.name).length > 1 ? "multi" : ""}" data-avrow="${ti}.${mi}">${avRowInner(c, ti, mi)}</div>
+            <input class="field" data-bind="teams.${ti}.members.${mi}.name" data-avatar value="${esc(m.name)}" placeholder="${mi === 0 ? esc(c.name || "Slot 1") : "Slot " + (mi + 1)}" title="Two characters in one slot: Name1/Name2" aria-label="Team member ${mi + 1}">
+            <select class="field" data-bind="teams.${ti}.members.${mi}.role" aria-label="Role for member ${mi + 1}">
+              <option value="">Role</option>
+              ${g.roles.map(r => `<option ${r === m.role ? "selected" : ""}>${r}</option>`).join("")}
+            </select>
+          </div>`;
+        }).join("")}
+      </div>
+    </section>`).join("")}
+  <button type="button" class="btn" data-action="add-team">+ Add team</button>`;
+}
+
+const TABS = [["stats", "Stats"], ["build", "Build"], ["teams", "Teams"]];
+
+function render() {
+  const g = GAMES[store.game];
+  const c = card();
+  document.documentElement.style.setProperty("--accent", g.accent);
+  document.documentElement.style.setProperty("--el", ELEMENT_COLORS[c.element] || g.accent);
+  if (mode === "export") {
+    stage.innerHTML = renderExport(c, g);
+    fitContent(stage.querySelector(".ex"));
+    fitExport();
+    return;
+  }
+  renderGames();
+  const body = tab === "stats" ? renderStats(c, g) : tab === "build" ? renderBuild(c, g) : renderTeams(c, g);
+  document.getElementById("card").innerHTML = `
+    ${renderHead(c, g)}
+    ${renderGoal(c, g)}
+    <div class="tabs" role="tablist" aria-label="Card sections">
+      ${TABS.map(([id, label]) => `<button type="button" role="tab" id="tab-${id}" aria-controls="panel" aria-selected="${tab === id}" data-tab="${id}">${label}</button>`).join("")}
+    </div>
+    <div class="panel" id="panel" role="tabpanel" aria-labelledby="tab-${tab}">${body}</div>`;
+}
+
+const cardEl = document.getElementById("card");
+
+cardEl.addEventListener("input", e => {
+  const el = e.target;
+  if (el.dataset.goalN !== undefined) {
+    const g = GAMES[store.game], step = card().goal[Number(el.dataset.goalN)];
+    if (step && el.value.trim() !== "" && Number.isFinite(Number(el.value))) {
+      step.n = step.t === "dup" ? clamp(el.value, 0, dupMax(g), 0) : clamp(el.value, 1, g.refineMax, 1);
+      save();
+    }
+    return;
+  }
+  if (el.dataset.weaponRank !== undefined) {
+    const g = GAMES[store.game], w = card().weapons[Number(el.dataset.weaponRank)];
+    if (w) { w.rank = el.value.trim() === "" ? "" : clamp(el.value, 1, g.refineMax, ""); save(); }
+    return;
+  }
+  if (!el.dataset.bind) return;
+  const c = card();
+  setPath(c, el.dataset.bind, el.value);
+  save();
+  if (el.dataset.bind === "name") {
+    const ini = cardEl.querySelector(".portrait .initial");
+    if (ini) ini.textContent = initial(c.name);
+  }
+  if (el.dataset.avatar !== undefined) {
+    const [, ti, , mi] = el.dataset.bind.split(".");
+    const row = cardEl.querySelector(`[data-avrow="${ti}.${mi}"]`);
+    if (row) {
+      row.innerHTML = avRowInner(c, Number(ti), Number(mi));
+      row.classList.toggle("multi", memberParts(c.teams[ti].members[mi].name).length > 1);
+    }
+  }
+  if (el.dataset.weaponName !== undefined) {
+    const wi = Number(el.dataset.weaponName), w = c.weapons[wi], g = GAMES[store.game];
+    const wrap = cardEl.querySelector(`[data-wthumb="${wi}"]`);
+    if (w && wrap) {
+      const wImg = weaponImg(w);
+      wrap.innerHTML = `
+        <label class="wthumb ${wImg ? "filled" : ""}" title="${wImg ? "Change" : "Upload"} ${g.weapon.toLowerCase()} art">
+          ${wImg ? `<img src="${esc(wImg)}" alt="">` : `<span aria-hidden="true">+</span>`}
+          <input type="file" accept="image/*" data-weapon-file="${wi}" aria-label="Upload ${g.weapon} ${wi + 1} art">
+        </label>
+        ${wImg ? `<button type="button" class="wthumb-x" data-action="weapon-img-clear" data-index="${wi}" aria-label="Remove ${g.weapon} ${wi + 1} art">×</button>` : ""}`;
+    }
+  }
+});
+
+cardEl.addEventListener("change", e => {
+  const el = e.target;
+  if (el.dataset.rerender !== undefined) render();
+  if (el.dataset.goalType !== undefined) {
+    const i = Number(el.dataset.goalType), g = GAMES[store.game], step = card().goal[i];
+    const t = el.value;
+    step.n = t === "dup" ? clamp(step.n, 0, dupMax(g), 0) : clamp(step.n, 1, g.refineMax, 1);
+    step.t = t;
+    save();
+    render();
+    cardEl.querySelector(`[data-goal-type="${i}"]`)?.focus();
+  }
+  if (el.dataset.weaponRank !== undefined) {
+    const w = card().weapons[Number(el.dataset.weaponRank)];
+    if (w) el.value = w.rank || "";
+  }
+  if (el.dataset.goalN !== undefined) {
+    const i = Number(el.dataset.goalN), g = GAMES[store.game], step = card().goal[i];
+    step.n = step.t === "dup" ? clamp(el.value === "" ? step.n : el.value, 0, dupMax(g), 0) : clamp(el.value === "" ? step.n : el.value, 1, g.refineMax, 1);
+    el.value = step.n;
+    save();
+  }
+  if (el.dataset.memberFile !== undefined && el.files[0]) {
+    const [ti, mi, pi = 0] = el.dataset.memberFile.split(".").map(Number);
+    const file = el.files[0];
+    squareDataUrl(file).then(url => {
+      const m = card().teams[ti].members[mi];
+      if (pi === 0) m.img = url; else { m.imgs = m.imgs || []; m.imgs[pi] = url; }
+      const k = nameKey(memberParts(m.name)[pi]);
+      if (k) store.avatars[k] = url;
+      save();
+      render();
+    }).catch(() => {});
+  }
+  if (el.dataset.weaponFile !== undefined && el.files[0]) {
+    const i = Number(el.dataset.weaponFile);
+    coverDataUrl(el.files[0], 240, 320).then(url => {
+      const w = card().weapons[i];
+      if (w) {
+        w.img = url;
+        const wk = nameKey(w.name);
+        if (wk) store.weapons[wk] = url;
+        save();
+        render();
+      }
+    }).catch(() => {});
+  }
+  if (el.dataset.file !== undefined && el.files[0]) loadPortrait(el.files[0]);
+});
+
+let altFocus = "";
+cardEl.addEventListener("click", e => {
+  const tabBtn = e.target.closest("[data-tab]");
+  if (tabBtn) { tab = tabBtn.dataset.tab; render(); document.getElementById("tab-" + tab).focus(); return; }
+  const btn = e.target.closest("[data-action]");
+  if (!btn) return;
+  const c = card(), g = GAMES[store.game], i = Number(btn.dataset.index);
+  switch (btn.dataset.action) {
+    case "member-clear": {
+      const m = c.teams[Number(btn.dataset.ti)].members[Number(btn.dataset.mi)];
+      const pi = Number(btn.dataset.pi) || 0;
+      if (pi === 0) m.img = ""; else if (m.imgs) m.imgs[pi] = "";
+      delete store.avatars[nameKey(memberParts(m.name)[pi])];
+      break;
+    }
+    case "member-alt": {
+      const m = c.teams[Number(btn.dataset.ti)].members[Number(btn.dataset.mi)];
+      m.name = (m.name || "").trim() + "/";
+      altFocus = `teams.${btn.dataset.ti}.members.${btn.dataset.mi}.name`;
+      break;
+    }
+    case "rarity": c.rarity = Number(btn.dataset.value); break;
+    case "add-stat": c.stats.push({ label: "", value: "", target: "" }); break;
+    case "remove-stat": c.stats.splice(i, 1); break;
+    case "weapon-img-clear": if (c.weapons[i]) { delete store.weapons[nameKey(c.weapons[i].name)]; c.weapons[i].img = ""; } break;
+    case "weapon-add": if (c.weapons.length < 6) c.weapons.push({ name: "" }); break;
+    case "weapon-remove": c.weapons.splice(i, 1); if (!c.weapons.length) c.weapons.push({ name: "" }); break;
+    case "weapon-up": if (i > 0) [c.weapons[i - 1], c.weapons[i]] = [c.weapons[i], c.weapons[i - 1]]; break;
+    case "weapon-down": if (i < c.weapons.length - 1) [c.weapons[i + 1], c.weapons[i]] = [c.weapons[i], c.weapons[i + 1]]; break;
+    case "add-set": c.sets.push({ name: "", pieces: g.setPieces[0] }); break;
+    case "remove-set": c.sets.splice(i, 1); break;
+    case "add-team": c.teams.push({ name: `Team ${c.teams.length + 1}`, members: Array.from({ length: g.teamSize }, () => ({ name: "", role: "" })) }); break;
+    case "remove-team": c.teams.splice(i, 1); break;
+    case "goal-add": if (c.goal.length < MAX_STEPS) c.goal.push(nextStep(c.goal, g)); break;
+    case "goal-remove": c.goal.splice(i, 1); break;
+    case "goal-up": if (i > 0) [c.goal[i - 1], c.goal[i]] = [c.goal[i], c.goal[i - 1]]; break;
+    case "goal-down": if (i < c.goal.length - 1) [c.goal[i + 1], c.goal[i]] = [c.goal[i], c.goal[i + 1]]; break;
+  }
+  save();
+  render();
+  if (altFocus) { const f = cardEl.querySelector(`[data-bind="${altFocus}"]`); altFocus = ""; if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); } }
+  const goalFocus = { "goal-up": i - 1, "goal-down": i + 1 }[btn.dataset.action];
+  if (goalFocus !== undefined) cardEl.querySelector(`[data-goal-n="${goalFocus}"]`)?.focus();
+  if (btn.dataset.action === "goal-add") cardEl.querySelector(`[data-goal-n="${c.goal.length - 1}"]`)?.focus();
+  if (btn.dataset.action === "add-stat") cardEl.querySelectorAll(".stat .lbl")[c.stats.length - 1]?.focus();
+});
+
+cardEl.addEventListener("keydown", e => {
+  if (e.target.matches("[role=tab]") && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+    const idx = TABS.findIndex(([id]) => id === tab);
+    tab = TABS[(idx + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length][0];
+    render();
+    document.getElementById("tab-" + tab).focus();
+  }
+});
+
+document.getElementById("games").addEventListener("click", e => {
+  const b = e.target.closest("[data-game]");
+  if (!b) return;
+  store.game = b.dataset.game;
+  save();
+  render();
+});
+
+document.getElementById("reset").addEventListener("click", () => {
+  store.cards[store.game] = makeCard(store.game);
+  save();
+  render();
+});
+
+function loadPortrait(file) {
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    const max = 1100;
+    const scale = Math.min(1, max / Math.max(img.width, img.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+    card().portrait = canvas.toDataURL("image/jpeg", 0.88);
+    URL.revokeObjectURL(url);
+    save();
+    render();
+  };
+  img.src = url;
+}
+
+render();
+</script>
+</body>
+</html>

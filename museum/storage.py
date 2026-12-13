@@ -1,0 +1,625 @@
+import asyncio
+import base64
+import copy
+import json
+import os
+import shutil
+import time
+import aiohttp
+
+
+class SaveCorruptError(RuntimeError):
+  """A non-empty save file exists but neither it nor its .bak can be read.
+
+  Raised instead of returning {} so a later save can never replace good (but
+  momentarily unreadable) data with an empty / one-player file.
+  """
+
+
+class SaveDict(dict):
+  """Dict returned by SaveStorage.load().
+
+  Remembers a snapshot of what was loaded, so save() can tell which top-level
+  keys (players) this caller actually changed and merge only those into the
+  newest file on disk. That stops one command from overwriting another
+  player's changes that were saved while it was awaiting something.
+  """
+
+  _astrix_base: dict | None = None
+
+
+class SaveStorage:
+
+  def __init__(self, save_file: str = "museum_saves.json"):
+    # Railway persistent volumes are mounted separately from the source tree.
+    # On the first volume-backed boot, migrate the existing source-tree save
+    # (and its backup, if present) before any read can create a blank file.
+    source_save_file = os.path.abspath(save_file)
+    data_dir = os.getenv("ASTRIX_DATA_DIR", "").strip()
+    if data_dir:
+      os.makedirs(data_dir, exist_ok=True)
+      persistent_save_file = os.path.join(data_dir, os.path.basename(save_file))
+      persistent_backup_file = f"{persistent_save_file}.bak"
+      if not os.path.exists(persistent_save_file):
+        if os.path.isfile(source_save_file):
+          shutil.copy2(source_save_file, persistent_save_file)
+        if os.path.isfile(f"{source_save_file}.bak") and not os.path.exists(persistent_backup_file):
+          shutil.copy2(f"{source_save_file}.bak", persistent_backup_file)
+      save_file = persistent_save_file
+
+    self.save_file = save_file
+    self.backup_file = f"{save_file}.bak"
+    if data_dir:
+      # Metadata-only diagnostics: never log player IDs, names or balances.
+      try:
+        exists = os.path.isfile(self.save_file)
+        size = os.path.getsize(self.save_file) if exists else 0
+        valid = False
+        records = 0
+        if exists and size:
+          with open(self.save_file, "r", encoding="utf-8") as save_handle:
+            snapshot = json.load(save_handle)
+          valid = isinstance(snapshot, dict)
+          records = sum(
+              1 for key, value in snapshot.items()
+              if str(key).isdigit() and isinstance(value, dict)
+          ) if valid else 0
+        print(
+            f"[Storage Volume Check] mounted_dir={data_dir!r} "
+            f"save_exists={exists} save_bytes={size} "
+            f"valid_json={valid} player_records={records} "
+            f"backup_exists={os.path.isfile(self.backup_file)}",
+            flush=True,
+        )
+      except Exception as exc:
+        print(f"[Storage Volume Check] unable to verify mounted save: {type(exc).__name__}: {exc}", flush=True)
+    # The on-disk path may be absolute (for example /data/museum_saves.json),
+    # but GitHub Contents API paths are repository-relative.
+    self.github_save_path = os.path.basename(save_file)
+    self._github_repo_private: bool | None = None
+    self._github_default_branch: str | None = None
+    self.github_remote_missing = False
+    # Prefer the dedicated private-backup variables; retain legacy names as fallbacks.
+    self.github_token = (
+        os.getenv("GITHUB_TOKEN_data")
+        or os.getenv("GITHUB_TOKEN")
+        or os.getenv("astrix_save")
+        or ""
+    ).strip()
+    self.github_repo = (
+        os.getenv("GITHUB_REPO_data") or os.getenv("GITHUB_REPO", "")
+    ).strip()
+    # Never upload player saves into the public source repository. Use a
+    # separate private repository for optional off-volume backups.
+    if self.github_repo.casefold() in {
+        "astrix2815/astrix",
+        "chillchill1825-png/astrix",
+    }:
+      print(
+          "[Storage Security]: GitHub save sync disabled because GITHUB_REPO "
+          "points to the public ASTRIX source repository. Configure a private "
+          "save repository to enable remote backups."
+      )
+      self.github_repo = ""
+    self.github_branch = os.getenv("GITHUB_BRANCH", "main")
+    try:
+      self.github_debounce = max(0.0, float(os.getenv("GITHUB_SYNC_DEBOUNCE", "20")))
+    except ValueError:
+      self.github_debounce = 20.0
+    # True when the startup pull from GitHub failed (timeout, 5xx, rate limit).
+    # Pushing then could overwrite the newer remote backup with a stale local
+    # file, so pushes stay off until the next restart pulls successfully.
+    self.last_pull_failed = False
+    self.push_blocked = False
+    self.remote_conflict_detected = False
+    self.remote_conflict_path: str | None = None
+    self._gh_sync_task: asyncio.Task | None = None
+    self._pending_serialized: str | None = None
+    # Serialize disk writes so concurrent commands cannot race while merging saves.
+    self._save_lock = asyncio.Lock()
+
+  def normalize_player(self, raw_player: dict | None) -> dict:
+    p = dict(raw_player) if isinstance(raw_player, dict) else {}
+    p.setdefault("coins", 500)
+    p.setdefault("museum_lv", 1)
+    p.setdefault("dig_lv", 1)
+    p.setdefault("dig_start", None)
+    p.setdefault("started", False)
+    p.setdefault("last_daily", None)
+    p.setdefault("daily_streak", 0)
+    p.setdefault("last_vote", None)
+    p.setdefault("fragments", {})
+    p.setdefault("completed", [])
+    p.setdefault("displayed", [])
+    p.setdefault("team", [])  # Danh sách slug/tên nhân vật tối đa 4 slot
+    p.setdefault("achievements", [])
+    p.setdefault("equipped_title", None)
+    p.setdefault("language", "en")
+
+    stats = dict(p.get("stats") or {})
+    stats.setdefault("expeditions_claimed", 0)
+    stats.setdefault("gacha_pulls", 0)
+    stats.setdefault("pity_epic", 0)
+    p["stats"] = stats
+
+    if not isinstance(p["team"], list):
+      p["team"] = []
+    p["team"] = p["team"][:4]
+    return p
+
+  def _normalize_loaded_dict(self, data: dict) -> dict:
+    for key, val in list(data.items()):
+      if not str(key).startswith("_") and isinstance(val, dict):
+        data[key] = self.normalize_player(val)
+    return data
+
+  def _looks_complete(self, path: str) -> bool:
+    """Cheap check that a JSON object file was not truncated mid-write."""
+    try:
+      size = os.path.getsize(path)
+      if size <= 0:
+        return False
+      with open(path, "rb") as f:
+        f.seek(max(0, size - 64))
+        return f.read().rstrip().endswith(b"}")
+    except OSError:
+      return False
+
+  def _quarantine(self, path: str, move: bool = False) -> str | None:
+    """Keep an unreadable file as <path>.corrupt-<timestamp> (copy, or move)."""
+    if not (os.path.exists(path) and os.path.getsize(path) > 0):
+      return None
+    dest = f"{path}.corrupt-{time.strftime('%Y%m%d-%H%M%S')}"
+    n = 1
+    while os.path.exists(dest):
+      dest = f"{path}.corrupt-{time.strftime('%Y%m%d-%H%M%S')}-{n}"
+      n += 1
+    try:
+      if move:
+        os.replace(path, dest)
+      else:
+        shutil.copy2(path, dest)
+    except Exception as e:
+      print(f"[Storage ALERT]: could not keep a copy of corrupt {path}: {e}")
+      return None
+    print(f"[Storage ALERT]: {path} is unreadable; copy kept at {dest}")
+    return dest
+
+  def _write_local_atomic(self, serialized: str):
+    # Only refresh the .bak from a main file that looks intact, otherwise a
+    # truncated/corrupt main would overwrite the last good backup.
+    if self._looks_complete(self.save_file):
+      try:
+        shutil.copy2(self.save_file, self.backup_file)
+      except Exception as e:
+        print(f"[Storage Backup Warning]: {e}")
+    elif os.path.exists(self.save_file) and os.path.getsize(self.save_file) > 0:
+      self._quarantine(self.save_file, move=True)
+
+    tmp_file = f"{self.save_file}.tmp"
+    with open(tmp_file, "w", encoding="utf-8") as f:
+      f.write(serialized)
+    os.replace(tmp_file, self.save_file)
+
+  async def pull_from_github(self) -> dict | None:
+    if not (self.github_token and self.github_repo):
+      return None
+    url = (
+        f"https://api.github.com/repos/{self.github_repo}/contents/{self.github_save_path}"
+        f"?ref={self.github_branch}"
+    )
+    headers = {
+        "Authorization": f"token {self.github_token}",
+        "Accept": "application/vnd.github.v3+json",
+    }
+    self.last_pull_failed = False
+    self.github_remote_missing = False
+    try:
+      timeout = aiohttp.ClientTimeout(total=12)
+      async with aiohttp.ClientSession(timeout=timeout) as session:
+        if not await self._github_repository_is_private(session, headers):
+          print("[GitHub Pull Blocked]: save repository is missing, inaccessible, or not private.")
+          # An unverified remote is not permission to push local state: the
+          # remote may contain the only copy of newer player progress.
+          self.last_pull_failed = True
+          return None
+        async with session.get(url, headers=headers) as resp:
+          if resp.status == 404:
+            self.github_remote_missing = True
+            return None
+          if resp.status != 200:
+            txt = await resp.text()
+            print(f"[GitHub Pull Status {resp.status}]: {txt[:200]}")
+            self.last_pull_failed = True
+            return None
+          body = await resp.json()
+          content_b64 = (body.get("content") or "").strip()
+          if content_b64:
+            raw_text = base64.b64decode(content_b64).decode("utf-8")
+          elif int(body.get("size") or 0) > 0:
+            # The contents API returns empty `content` for files over ~1 MB.
+            # Ask for the raw bytes of the same file instead.
+            raw_text = await self._fetch_raw_text(session, url, headers)
+            if raw_text is None:
+              self.last_pull_failed = True
+              return None
+          else:
+            return None
+          parsed = json.loads(raw_text)
+          if isinstance(parsed, dict) and len(parsed) > 0:
+            normalized = self._normalize_loaded_dict(parsed)
+            serialized = json.dumps(normalized, ensure_ascii=False, indent=2)
+
+            # A valid local save and a valid remote backup may both contain
+            # newer player progress. Without a shared revision/sequence field
+            # there is no safe way to choose one. Preserve both and pause
+            # pushes rather than silently replacing either copy.
+            try:
+              local_data = await asyncio.to_thread(self._read_local_disk_only)
+            except SaveCorruptError:
+              local_data = {}
+
+            if local_data:
+              local_serialized = json.dumps(
+                  self._normalize_loaded_dict(local_data),
+                  ensure_ascii=False,
+                  sort_keys=True,
+                  separators=(",", ":"),
+              )
+              remote_canonical = json.dumps(
+                  normalized,
+                  ensure_ascii=False,
+                  sort_keys=True,
+                  separators=(",", ":"),
+              )
+              if local_serialized != remote_canonical:
+                conflict_path = self._preserve_remote_conflict(serialized)
+                if conflict_path:
+                  self.remote_conflict_detected = True
+                  self.remote_conflict_path = conflict_path
+                  self.push_blocked = True
+                  print(
+                      "[ASTRIX] SAVE CONFLICT: local and private GitHub saves "
+                      "differ. Local data was kept; remote copy was preserved "
+                      f"at {conflict_path}. Automatic pulls/pushes are paused."
+                  )
+                else:
+                  self.last_pull_failed = True
+                  self.push_blocked = True
+                  print(
+                      "[ASTRIX] SAVE CONFLICT: remote copy could not be "
+                      "preserved; refusing to overwrite the local save."
+                  )
+                return None
+              # Identical snapshots: no disk rewrite is necessary.
+              return normalized
+
+            self._write_local_atomic(serialized)
+            return normalized
+    except Exception as e:
+      print(f"[GitHub Pull Error]: {e}")
+      self.last_pull_failed = True
+    return None
+
+  def _preserve_remote_conflict(self, serialized: str) -> str | None:
+    """Keep a divergent remote snapshot beside the local save without replacing it."""
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    destination = f"{self.save_file}.remote-conflict-{stamp}"
+    suffix = 1
+    while os.path.exists(destination):
+      destination = f"{self.save_file}.remote-conflict-{stamp}-{suffix}"
+      suffix += 1
+    temporary = f"{destination}.tmp"
+    try:
+      with open(temporary, "w", encoding="utf-8") as handle:
+        handle.write(serialized)
+      os.replace(temporary, destination)
+      return destination
+    except Exception as exc:
+      print(f"[ASTRIX] Could not preserve remote save conflict: {type(exc).__name__}: {exc}")
+      try:
+        if os.path.exists(temporary):
+          os.remove(temporary)
+      except OSError:
+        pass
+      return None
+
+  async def _github_repository_is_private(self, session, headers: dict) -> bool:
+    """Allow player-save sync only to a repository GitHub confirms is private."""
+    if self._github_repo_private is False:
+      return False
+    url = f"https://api.github.com/repos/{self.github_repo}"
+    try:
+      async with session.get(url, headers=headers) as resp:
+        if resp.status != 200:
+          print(f"[GitHub Privacy Check Status {resp.status}]: private save repo could not be verified.")
+          return False
+        metadata = await resp.json()
+        is_private = metadata.get("private") is True
+        self._github_repo_private = is_private
+        self._github_default_branch = str(metadata.get("default_branch") or "main")
+        if not is_private:
+          print("[GitHub Sync Blocked]: GITHUB_REPO is public; player saves will not be uploaded.")
+        return is_private
+    except Exception as e:
+      print(f"[GitHub Privacy Check Error]: {e}")
+      return False
+
+  async def _fetch_raw_text(self, session, url: str, headers: dict) -> str | None:
+    raw_headers = dict(headers)
+    raw_headers["Accept"] = "application/vnd.github.raw"
+    async with session.get(url, headers=raw_headers) as resp:
+      if resp.status != 200:
+        txt = await resp.text()
+        print(f"[GitHub Raw Pull Status {resp.status}]: {txt[:200]}")
+        return None
+      return await resp.text()
+
+  async def _push_once(self, serialized: str) -> bool:
+    if not (self.github_token and self.github_repo):
+      return False
+    url = f"https://api.github.com/repos/{self.github_repo}/contents/{self.github_save_path}"
+    headers = {
+        "Authorization": f"token {self.github_token}",
+        "Accept": "application/vnd.github.v3+json",
+    }
+    try:
+      timeout = aiohttp.ClientTimeout(total=12)
+      async with aiohttp.ClientSession(timeout=timeout) as session:
+        if not await self._github_repository_is_private(session, headers):
+          print("[GitHub Sync Blocked]: save repository is missing, inaccessible, or not private.")
+          return False
+        sha = None
+        params = {"ref": self.github_branch}
+        async with session.get(url, headers=headers, params=params) as resp:
+          if resp.status == 200:
+            sha = (await resp.json()).get("sha")
+          elif resp.status != 404:
+            txt = await resp.text()
+            print(f"[GitHub Sync Read Status {resp.status}]: {txt[:200]}")
+            return False
+        encoded = base64.b64encode(serialized.encode("utf-8")).decode("utf-8")
+        payload = {
+            "message": f"Update {self.save_file} (auto-backup)",
+            "content": encoded,
+        }
+        # On a newly-created empty repository there is no branch ref yet.
+        # Omitting `branch` lets GitHub create the first commit on its default
+        # branch. For a configured non-default branch, keep the explicit ref.
+        if self.github_branch != (self._github_default_branch or "main"):
+          payload["branch"] = self.github_branch
+        if sha:
+          payload["sha"] = sha
+        async with session.put(url, headers=headers, json=payload) as put_resp:
+          if put_resp.status not in (200, 201):
+            txt = await put_resp.text()
+            print(f"[GitHub Sync Status {put_resp.status}]: {txt[:200]}")
+            return False
+          self.github_remote_missing = False
+          return True
+    except Exception as e:
+      print(f"[GitHub Sync Error]: {e}")
+    return False
+
+
+  def _read_local_disk_only(self) -> dict:
+    """Read the mounted local save without making a GitHub request."""
+    unreadable = []
+    for path in (self.save_file, self.backup_file):
+      if not os.path.exists(path) or os.path.getsize(path) <= 0:
+        continue
+      try:
+        with open(path, "r", encoding="utf-8") as f:
+          data = json.load(f)
+        if isinstance(data, dict) and data:
+          return self._normalize_loaded_dict(data)
+      except Exception as e:
+        print(f"[GitHub Initial Backup] Local save read warning ({path}): {e}")
+        unreadable.append(path)
+    if unreadable:
+      raise SaveCorruptError("Cannot create backup because local save data is unreadable: " + ", ".join(unreadable))
+    return {}
+
+  async def seed_github_backup_from_local(self) -> bool:
+    """Create the first remote backup from the persistent local save, but only
+    after GitHub confirmed that the private repository has no save file.
+    """
+    if not (
+        self.github_remote_missing
+        and not self.last_pull_failed
+        and self.github_token
+        and self.github_repo
+    ):
+      return False
+    try:
+      local_data = await asyncio.to_thread(self._read_local_disk_only)
+      if not isinstance(local_data, dict) or not local_data:
+        print(f"[ASTRIX] Initial GitHub backup skipped: no player records found at {self.save_file}.")
+        return False
+      print(f"[ASTRIX] Preparing initial private backup: {len(local_data)} player records from {self.save_file}.")
+      normalized = self._normalize_loaded_dict(local_data)
+      serialized = json.dumps(normalized, ensure_ascii=False, indent=2)
+      pushed = await self._push_once(serialized)
+      print(f"[ASTRIX] Initial private GitHub backup result: {pushed}.")
+      return pushed
+    except Exception as e:
+      print(f"[GitHub Initial Backup Warning]: {e}")
+      return False
+
+  async def _wait_for_github_retry(self, attempt: int):
+    await asyncio.sleep(min(2 ** attempt, 30))
+
+  async def _drain_github_queue(self):
+    attempts = 0
+    try:
+      while self._pending_serialized is not None and not self.push_blocked:
+        # Debounce: wait so a burst of saves becomes ONE commit with the
+        # newest data instead of one GitHub round-trip (and commit) per save.
+        if self.github_debounce > 0:
+          await asyncio.sleep(self.github_debounce)
+        payload = self._pending_serialized
+        self._pending_serialized = None
+        pushed = await self._push_once(payload)
+        if pushed:
+          attempts = 0
+          continue
+
+        # Keep the newest unsent snapshot in memory. A later save replaces it
+        # with an even newer full snapshot; never discard the only retry copy.
+        if self._pending_serialized is None:
+          self._pending_serialized = payload
+        attempts += 1
+        if attempts >= 3:
+          print(
+              "[ASTRIX] Private save backup failed after 3 attempts; "
+              "latest snapshot remains queued for the next save/retry."
+          )
+          break
+        await self._wait_for_github_retry(attempts)
+    finally:
+      self._gh_sync_task = None
+
+  def _schedule_github_sync(self, serialized: str):
+    if not (self.github_token and self.github_repo):
+      return
+    if self.push_blocked:
+      return
+    self._pending_serialized = serialized
+    try:
+      loop = asyncio.get_running_loop()
+    except RuntimeError:
+      return
+    if self._gh_sync_task is None or self._gh_sync_task.done():
+      self._gh_sync_task = loop.create_task(self._drain_github_queue())
+
+  def load(self) -> dict:
+    data = self._read_disk()
+    if not data:
+      return data
+    snap = SaveDict(data)
+    snap._astrix_base = copy.deepcopy(data)
+    return snap
+
+  def _read_disk(self) -> dict:
+    """Return the saved data, {} only when there is genuinely nothing saved.
+
+    A non-empty save/.bak that cannot be parsed is NOT "empty": it is kept as
+    .corrupt-<timestamp> and SaveCorruptError is raised (unless GitHub can
+    restore it) so the next save cannot overwrite it with a near-empty file.
+    """
+    unreadable: list[str] = []
+    main_bad = False
+    for path in (self.save_file, self.backup_file):
+      if os.path.exists(path) and os.path.getsize(path) > 0:
+        try:
+          with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+          if isinstance(data, dict):
+            if len(data) > 0:
+              if main_bad:
+                # Main was corrupt but the backup is fine: keep the corrupt
+                # main aside (so it cannot clobber .bak on the next save).
+                self._quarantine(self.save_file, move=True)
+                print(f"[Storage ALERT]: restored saves from {path}.")
+              return self._normalize_loaded_dict(data)
+            continue  # a valid but empty object: nothing to lose
+          raise ValueError("save file is not a JSON object")
+        except Exception as e:
+          print(f"[Storage Load Warning {path}]: {e}")
+          unreadable.append(path)
+          if path == self.save_file:
+            main_bad = True
+
+    if self.github_token and self.github_repo:
+      try:
+        asyncio.get_running_loop()
+        # Đang ở trong event loop: ưu tiên gọi await pull_from_github() ở bước khởi động async.
+      except RuntimeError:
+        res = asyncio.run(self.pull_from_github())
+        if isinstance(res, dict):
+          return res
+      except Exception as e:
+        print(f"[Storage Sync Pull Warning]: {e}")
+
+    if unreadable:
+      kept = [self._quarantine(p) for p in unreadable]
+      raise SaveCorruptError(
+          "Save data exists but cannot be read ("
+          + ", ".join(unreadable)
+          + "); refusing to continue with an empty save. Copies: "
+          + ", ".join(k for k in kept if k)
+      )
+    return {}
+
+  async def save(self, data: dict):
+    if not isinstance(data, dict):
+      print("[Storage Save Aborted]: data is not a dict.")
+      return
+    # JSON merge, backup and atomic file I/O are blocking operations. Run them
+    # off the Discord event loop and serialize writers to preserve save merges.
+    async with self._save_lock:
+      serialized = await asyncio.to_thread(self.save_sync, data, False)
+      if serialized:
+        # This runs on the event loop, allowing the debounced GitHub sync
+        # task to be scheduled after the disk write completed in the worker.
+        self._schedule_github_sync(serialized)
+
+  def save_sync(self, data: dict, schedule_github: bool = True) -> str | None:
+    if not isinstance(data, dict):
+      print("[Storage Save Aborted]: data is not a dict.")
+      return None
+
+    self._merge_into_latest(data)
+    self._protect_unsnapshotted(data)
+    serialized = json.dumps(data, ensure_ascii=False, indent=2)
+    self._write_local_atomic(serialized)
+    if schedule_github:
+      self._schedule_github_sync(serialized)
+    return serialized
+
+  def _protect_unsnapshotted(self, data: dict) -> None:
+    """Never let a dict that did not come from load() shrink the save.
+
+    Such a dict carries no snapshot, so a missing key cannot be told apart
+    from "never loaded": restore those keys from disk instead of dropping them.
+    An unreadable non-empty save raises SaveCorruptError (nothing is written).
+    """
+    if isinstance(getattr(data, "_astrix_base", None), dict):
+      return
+    latest = self._read_disk()  # may raise SaveCorruptError: refuse to write
+    for key, theirs in latest.items():
+      if key not in data:
+        data[key] = theirs
+
+  def _merge_into_latest(self, data: dict) -> None:
+    """Merge this caller's changes (per top-level key) with the newest save.
+
+    Keys the caller did not touch are refreshed from disk, keys it changed,
+    added or deleted win. Falls back to a plain full write on any problem.
+    """
+    base = getattr(data, "_astrix_base", None)
+    if not isinstance(base, dict):
+      return
+    try:
+      latest = self._read_disk()
+      if not latest:
+        return  # nothing usable on disk: keep the caller's full state
+      for key in list(data.keys()):
+        mine = data[key]
+        if key not in base or mine != base[key]:
+          continue  # added or changed by this caller: it wins
+        if key in latest and latest[key] != mine:
+          data[key] = latest[key]  # someone else changed it meanwhile
+        elif key not in latest:
+          del data[key]  # someone else deleted it meanwhile
+      for key, theirs in latest.items():
+        if key not in data and key not in base:
+          data[key] = theirs  # added by someone else meanwhile
+      if isinstance(data, SaveDict):
+        data._astrix_base = copy.deepcopy(dict(data))
+    except SaveCorruptError as e:
+      # `data` came from an earlier successful load(), so it is the complete
+      # state; the unreadable file was already copied aside by _read_disk.
+      print(f"[Storage ALERT]: {e}")
+    except Exception as e:
+      print(f"[Storage Merge Warning]: {e}")

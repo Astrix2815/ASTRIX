@@ -1,0 +1,498 @@
+import unittest
+import json
+import re
+from pathlib import Path
+from unittest.mock import patch
+
+from museum import i18n
+from museum.i18n import localize_embed, localize_view, ui_text, translate_catalog_description
+
+
+class FakeEmbed:
+    __slots__ = ("title", "description", "_fields", "_footer", "_author")
+
+    def __init__(self):
+        self.title = "My Collection"
+        self.description = "Browse characters, armaments and relics"
+        self._fields = [{"name": "Characters", "value": "No entries found."}]
+        self._footer = {"text": "Page"}
+        self._author = {"name": "Curator Profile"}
+
+
+class FakeOption:
+    def __init__(self, label, description=None):
+        self.label = label
+        self.description = description
+
+
+class FakeSelect:
+    def __init__(self):
+        self.custom_id = "astrix:section"
+        self.label = "Search"
+        self.placeholder = "Choose an ASTRIX destination..."
+        self.options = [FakeOption("Characters", "Browse characters, armaments and relics")]
+
+
+class FakeTextDisplay:
+    def __init__(self, content):
+        self.content = content
+        self.children = []
+
+
+class FakeContainer:
+    def __init__(self, children):
+        self.children = children
+
+
+class FakeView:
+    def __init__(self):
+        self.children = [
+            FakeSelect(),
+            FakeContainer([
+                FakeTextDisplay("Character Selection"),
+                FakeTextDisplay("ARCHIVE CONTROLS"),
+            ]),
+        ]
+
+
+class LocalizationTests(unittest.TestCase):
+    def test_all_weapon_catalog_descriptions_exist_in_all_locales(self):
+        source = json.loads(
+            (Path(__file__).resolve().parents[1] / "museum" / "data" / "weapon_descriptions.json")
+            .read_text(encoding="utf-8")
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            pack = i18n._load_catalog_localization_pack(locale)
+            for game, records in source.get("games", {}).items():
+                for weapon in records.values():
+                    description = str(weapon.get("description") or "").strip()
+                    if description:
+                        with self.subTest(locale=locale, game=game, weapon=weapon.get("name")):
+                            self.assertTrue(pack.get(description), "Missing translated weapon description")
+
+    def test_all_curated_character_descriptions_exist_in_all_locales(self):
+        from museum.catalog import CHARACTER_DESCRIPTIONS
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            pack = i18n._load_catalog_localization_pack(locale)
+            for character, description in CHARACTER_DESCRIPTIONS.items():
+                with self.subTest(locale=locale, character=character):
+                    self.assertTrue(pack.get(description), "Missing translated character description")
+
+
+    def test_generated_catalog_fallback_copy_is_localized(self):
+        cases = (
+            ("A verified in-game description is not available for this item yet.",
+             "Hiện chưa có mô tả gốc trong trò chơi đã được xác minh cho vật phẩm này."),
+            ("Restorable HSR entry.", None),
+            ("Curio set equipped by Acheron.", None),
+            ("Curio set from HSR.", None),
+            ("Playable character from HSR.", None),
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for source, vietnamese_expected in cases:
+                with self.subTest(locale=locale, source=source):
+                    translated = ui_text(locale, source)
+                    self.assertNotEqual(translated, source)
+                    if "Acheron" in source:
+                        self.assertIn("Acheron", translated)
+                    if "HSR" in source:
+                        self.assertIn("HSR", translated)
+            self.assertEqual(ui_text("vi", cases[0][0]), "Hiện chưa có mô tả gốc trong trò chơi đã được xác minh cho vật phẩm này.")
+
+
+    def test_default_registry_fallback_lore_exists_in_all_locales(self):
+        from museum.cog import _default_registry
+        _, entries = _default_registry()
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            pack = i18n._load_catalog_localization_pack(locale)
+            for entry in entries:
+                lore = str(entry.get("lore") or "").strip()
+                if lore:
+                    with self.subTest(locale=locale, item=entry.get("name")):
+                        self.assertTrue(pack.get(lore), "Missing translated fallback lore")
+
+
+    def test_player_language_selector_exposes_all_nine_supported_locales(self):
+        expected = {"en", "vi", "ja", "zh-CN", "ko", "hi", "es", "fr", "de"}
+        self.assertEqual(set(i18n.LANGUAGES), expected)
+        for code in expected:
+            with self.subTest(language=code):
+                self.assertEqual(i18n.normalize_language(code), code)
+                self.assertIn("native", i18n.LANGUAGES[code])
+                self.assertIn("title", i18n.TEXT[code])
+
+    def test_shop_view_sends_localized_initial_embed_and_controls(self):
+        from museum.views import MuseumShopView
+
+        player = {
+            "coins": 1000, "astral_shards": 20, "language": "vi",
+            "owned_items": [], "consumables": {}, "item_toggles": {},
+        }
+
+        class FakeShopCog:
+            def _load_saves(self):
+                return {}
+
+            def _get_player(self, uid, data):
+                return player
+
+            def _item_toggle_default(self, item_id):
+                return False
+
+            def _shard_key(self):
+                return "astral_shards"
+
+        view = MuseumShopView(FakeShopCog(), 123, player)
+        embed = view.build_embed()
+        self.assertIn("Chợ tuyển chọn", embed.description)
+        self.assertNotIn("A curated marketplace", embed.description)
+        self.assertNotEqual(view.children[0].placeholder, "Choose a Pass, Buff, or Item...")
+
+
+    def test_shop_transaction_feedback_is_localized_for_all_locales(self):
+        samples = (
+            "❌ You don't own this item yet.",
+            "❌ Cannot use this item directly.",
+            "❌ Out of **Fissure Beacon**.",
+            "🔁 **Auto Curate** is now **ON**.",
+            "❌ Need **1,000 Coins** for **Auto Curate** (Balance: **100**).",
+            "🎉 Purchased **🛠️ Auto Curate**!",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for source in samples:
+                with self.subTest(locale=locale, source=source):
+                    self.assertNotEqual(ui_text(locale, source), source)
+
+    def test_catalog_description_uses_prebuilt_pack_without_network(self):
+        source = "A wandering swordswoman"
+        source_key = i18n._catalog_source_key(source)
+        i18n._CATALOG_TRANSLATION_CACHE.clear()
+        with patch(
+            "museum.i18n._load_catalog_localization_pack",
+            side_effect=lambda locale: (
+                {source_key: "Một nữ kiếm sĩ lang thang"} if locale == "vi" else {}
+            ),
+        ) as loader:
+            first = translate_catalog_description("vi", source)
+            second = translate_catalog_description("vi", source)
+            self.assertEqual(translate_catalog_description("ja", source), source)
+            self.assertEqual(translate_catalog_description("en", source), source)
+        self.assertEqual(first, "Một nữ kiếm sĩ lang thang")
+        self.assertEqual(second, first)
+        loader.assert_any_call("vi")
+        loader.assert_any_call("ja")
+        self.assertEqual(loader.call_count, 2)
+
+    def test_catalog_description_falls_back_to_english_when_pack_missing(self):
+        i18n._CATALOG_TRANSLATION_CACHE.clear()
+        with patch("museum.i18n._load_catalog_localization_pack", return_value={}):
+            source = "A verified original description."
+            self.assertEqual(translate_catalog_description("zh-CN", source), source)
+
+
+    def test_static_discord_control_copy_is_localized_for_every_locale(self):
+        root = Path(__file__).resolve().parents[1]
+        pattern = re.compile(
+            r"""(?:label|placeholder|title|description|content)\s*=\s*["']([^"'\n]{3,140})["']|"""
+            r"""(?:TextDisplay|Button|SelectOption|TextInput|Embed)\s*\(\s*["']([^"'\n]{3,140})["']"""
+        )
+        sources = (
+            "museum/cog.py", "museum/extra_cog.py",
+            "museum/views.py", "museum/build_view.py", "museum/phone_mode.py",
+        )
+        candidates = set()
+        for relative in sources:
+            source = (root / relative).read_text(encoding="utf-8")
+            for match in pattern.finditer(source):
+                value = match.group(1) or match.group(2)
+                if not value or not value.strip() or re.fullmatch(r"(?:\\[nrt])+", value) or value.startswith("astrix") or value == "A–Z" or re.fullmatch(r"[0-9 /.-]+", value):
+                    continue
+                candidates.add(value)
+        missing = []
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for source in sorted(candidates):
+                if ui_text(locale, source) == source:
+                    missing.append((locale, source))
+        self.assertEqual(missing, [], "Untranslated static Discord UI copy: " + repr(missing[:40]))
+
+    def test_build_search_help_is_fully_translated(self):
+        title = ui_text("vi", "⌕ Browse & search")
+        description = ui_text(
+            "vi",
+            "Run a game command without a name to browse its local image roster. "
+            "Press Search to filter by a full or partial name; spelling suggestions "
+            "are shown for close matches. Add a character name to open its saved build image.",
+        )
+        self.assertEqual(title, "⌕ Duyệt và tìm kiếm")
+        self.assertNotIn("Press Search", description)
+        self.assertNotIn("Browse", description)
+        self.assertIn("Tìm kiếm", description)
+
+    def test_real_discord_layout_view_text_display_is_localized(self):
+        import discord
+        view = discord.ui.LayoutView()
+        text_display = discord.ui.TextDisplay("Character Selection")
+        view.add_item(discord.ui.Container(text_display))
+        localize_view(view, "vi")
+        self.assertEqual(text_display.content, "Chọn nhân vật")
+        localize_view(view, "en")
+        self.assertEqual(text_display.content, "Character Selection")
+
+    def test_components_v2_labels_translate_for_every_supported_locale(self):
+        expected = {
+            "vi": "Chọn nhân vật",
+            "ja": "キャラクター選択",
+            "zh-CN": "角色选择",
+            "hi": "पात्र चुनें",
+        }
+        for locale, translated in expected.items():
+            view = FakeView()
+            localize_view(view, locale)
+            self.assertEqual(view.children[1].children[0].content, translated)
+            self.assertEqual(ui_text(locale, "Acheron"), "Acheron")
+
+    def test_embed_can_switch_locale_back_to_english(self):
+        original = FakeEmbed()
+        localized = localize_embed(original, "vi")
+        self.assertEqual(localized.title, "Bộ sưu tập của tôi")
+        self.assertEqual(localized._fields[0]["name"], ui_text("vi", "Characters"))
+        restored = localize_embed(localized, "en")
+        self.assertEqual(restored.title, original.title)
+        self.assertEqual(restored.description, original.description)
+        self.assertEqual(restored._fields, original._fields)
+
+    def test_nested_components_v2_text_is_localized_and_reversible(self):
+        view = FakeView()
+        localize_view(view, "vi")
+        self.assertEqual(view.children[1].children[0].content, "Chọn nhân vật")
+        self.assertEqual(view.children[1].children[1].content, "ĐIỀU KHIỂN DANH MỤC")
+        localize_view(view, "en")
+        self.assertEqual(view.children[1].children[0].content, "Character Selection")
+        self.assertEqual(view.children[1].children[1].content, "ARCHIVE CONTROLS")
+
+    def test_view_can_switch_locale_back_to_english(self):
+        view = FakeView()
+        localize_view(view, "vi")
+        self.assertEqual(view.children[0].label, "Tìm kiếm")
+        self.assertEqual(view.children[0].options[0].label, ui_text("vi", "Characters"))
+        localize_view(view, "en")
+        self.assertEqual(view.children[0].label, "Search")
+        self.assertEqual(view.children[0].placeholder, "Choose an ASTRIX destination...")
+        self.assertEqual(view.children[0].options[0].label, "Characters")
+        self.assertEqual(view.children[1].children[0].content, "Character Selection")
+
+
+    def test_cross_command_ui_copy_is_localized_in_all_five_languages(self):
+        cases = {
+            "vi": {
+                "Search your exhibition": "Tìm kiếm khu trưng bày",
+                "Search Inventory": "Tìm trong túi đồ",
+                "Filter by Game...": "Lọc theo trò chơi...",
+                "Choose inventory category...": "Chọn danh mục túi đồ...",
+                "Help Center": "Trung tâm trợ giúp",
+                "Open Interactive Hub": "Mở Trung tâm tương tác",
+                "Search Collection": "Tìm bộ sưu tập",
+                "Compact view": "Chế độ thu gọn",
+            },
+            "ja": {
+                "Search your exhibition": "展示品を検索",
+                "Search Inventory": "インベントリを検索",
+                "Filter by Game...": "ゲームで絞り込む...",
+                "Choose inventory category...": "インベントリカテゴリを選択...",
+                "Help Center": "ヘルプセンター",
+                "Open Interactive Hub": "インタラクティブハブを開く",
+                "Search Collection": "コレクションを検索",
+                "Compact view": "コンパクト表示",
+            },
+            "zh-CN": {
+                "Search your exhibition": "搜索展品",
+                "Search Inventory": "搜索背包",
+                "Filter by Game...": "按游戏筛选...",
+                "Choose inventory category...": "选择背包类别...",
+                "Help Center": "帮助中心",
+                "Open Interactive Hub": "打开交互中心",
+                "Search Collection": "搜索收藏",
+                "Compact view": "紧凑视图",
+            },
+            "hi": {
+                "Search your exhibition": "अपनी प्रदर्शनी खोजें",
+                "Search Inventory": "इन्वेंटरी खोजें",
+                "Filter by Game...": "गेम के अनुसार फ़िल्टर करें...",
+                "Choose inventory category...": "इन्वेंटरी श्रेणी चुनें...",
+                "Help Center": "सहायता केंद्र",
+                "Open Interactive Hub": "इंटरैक्टिव हब खोलें",
+                "Search Collection": "संग्रह खोजें",
+                "Compact view": "संक्षिप्त दृश्य",
+            },
+            "ko": {
+                "Search your exhibition": "전시품 검색",
+                "Search Inventory": "인벤토리 검색",
+                "Filter by Game...": "게임별 필터...",
+                "Choose inventory category...": "인벤토리 카테고리 선택...",
+                "Help Center": "도움말 센터",
+                "Open Interactive Hub": "인터랙티브 허브 열기",
+                "Search Collection": "컬렉션 검색",
+                "Compact view": "간략 보기",
+            },
+        }
+        for locale, phrases in cases.items():
+            for source, expected in phrases.items():
+                with self.subTest(locale=locale, source=source):
+                    self.assertEqual(ui_text(locale, source), expected)
+        # Player-generated names and titles must remain untouched.
+        for locale in cases:
+            self.assertEqual(ui_text(locale, "Mythic Chosen"), "Mythic Chosen")
+
+
+    def test_accessibility_pager_footer_templates_are_localized(self):
+        expected = {
+            "vi": ("Trang 2/3", "Đang hiển thị 9-16/19"),
+            "ja": ("ページ 2/3", "9-16/19 件を表示"),
+            "zh-CN": ("第 2/3 页", "显示 9-16/19"),
+            "hi": ("पृष्ठ 2/3", "9-16/19 दिखाए जा रहे हैं"),
+            "ko": ("페이지 2/3", "9-16/19개 표시 중"),
+        }
+        for locale, (page, shown) in expected.items():
+            with self.subTest(locale=locale):
+                self.assertEqual(ui_text(locale, "Page 2 of 3"), page)
+                self.assertEqual(ui_text(locale, "Showing 9-16/19"), shown)
+
+    def test_owner_panel_labels_are_localized(self):
+        expected = {
+            "vi": "Bảng điều khiển bí mật của chủ sở hữu",
+            "ja": "オーナー専用シークレットコントロールパネル",
+            "zh-CN": "所有者专用秘密控制面板",
+            "hi": "गुप्त मालिक नियंत्रण पैनल",
+            "ko": "소유자 전용 비밀 제어 패널",
+        }
+        for locale, translated in expected.items():
+            with self.subTest(locale=locale):
+                self.assertIn(translated, ui_text(locale, "🔐 ASTRIX — Secret Owner Control Panel"))
+                self.assertEqual(ui_text(locale, "Mythic Chosen"), "Mythic Chosen")
+
+
+    def test_multiline_help_command_descriptions_translate_without_changing_syntax(self):
+        embed = FakeEmbed()
+        embed._fields = [{
+            "name": "Commands",
+            "value": (
+                "`a start` — Create your Curator profile\n"
+                "`a daily` — Claim daily rewards"
+            ),
+            "inline": False,
+        }]
+        localized = localize_embed(embed, "vi")
+        self.assertIn("`a start`", localized._fields[0]["value"])
+        self.assertIn("Tạo hồ sơ Giám tuyển", localized._fields[0]["value"])
+        self.assertIn("`a daily`", localized._fields[0]["value"])
+        self.assertIn("Nhận phần thưởng hằng ngày", localized._fields[0]["value"])
+        self.assertIn("Create your Curator profile", embed._fields[0]["value"])
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class AuxiliaryCommandLocalizationTests(unittest.TestCase):
+    def test_team_and_cooldown_feedback_are_translated_in_all_locales(self):
+        samples = (
+            "❌ Museum module is not loaded yet.",
+            "❌ Slot must be between **1** and **4**.",
+            "❌ Unknown character `Firefly`.",
+            "❌ Unknown armament `Whereabouts Should Dreams Rest`.",
+            "❌ You haven't restored **Firefly** (`3/3`) yet!",
+            "✅ Set **Slot 2** to **Firefly**!",
+            "⚔️ Equipped **Whereabouts Should Dreams Rest** onto **Firefly**!",
+            "🔓 Unequipped **Whereabouts Should Dreams Rest** from **Firefly**.",
+            "ℹ️ No armament equipped on **Firefly**.",
+            "🗑️ Cleared your active team and equipped armaments!",
+            "🎉 **Global Event:** *None active*",
+            "🏮 **Fissure Beacon:** ✅ Ready",
+            "⛏️ **Excavation / Dig:** 🔄 In Progress",
+            "🎁 **Daily Reward:** ✅ Ready",
+            "🗳️ **Vote Reward:** ✅ Ready",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for source in samples:
+                with self.subTest(locale=locale, source=source):
+                    self.assertNotEqual(ui_text(locale, source), source)
+
+    def test_dynamic_team_and_cooldown_templates_preserve_inserted_values(self):
+        samples = (
+            ("❌ Unknown character `Firefly`.", "Firefly"),
+            ("❌ Unknown armament `Whereabouts Should Dreams Rest`.", "Whereabouts Should Dreams Rest"),
+            ("❌ **Firefly** is already assigned to **Slot 3**.", "Firefly"),
+            ("⚔️ Equipped **Whereabouts Should Dreams Rest** onto **Firefly**!", "Firefly"),
+            ("🏮 **Fissure Beacon:** ⏳ `2h 30m`", "2h 30m"),
+            ("🎉 **Global Event:** `Astral Bloom` (`x2`) — `1h` left", "Astral Bloom"),
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for source, preserved in samples:
+                with self.subTest(locale=locale, source=source):
+                    translated = ui_text(locale, source)
+                    self.assertNotEqual(translated, source)
+                    self.assertIn(preserved, translated)
+
+
+class BondArchiveLocalizationTests(unittest.TestCase):
+    def test_bond_archive_controls_and_summaries_are_localized(self):
+        samples = (
+            "Only the curator who opened this Bond Archive can search it.",
+            "Only the curator who opened this Bond Archive can use its controls.",
+            "No Bond entries match this search.",
+            "✦ ASTRIX  /  BOND ARCHIVE",
+            "Previous",
+            "Next",
+            "Close",
+            "Search Character",
+            "Clear Search",
+            "🔎 **SEARCH:** `Kafka`  ·  **4 MATCHES**\n",
+            "**24 CATALOGUED BONDS**  ·  Same-world factions and serious multiverse themes\n",
+            "24 Bonds  ·  2×Small  ·  Page 1/6",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for source in samples:
+                with self.subTest(locale=locale, source=source):
+                    self.assertNotEqual(ui_text(locale, source), source)
+
+    def test_bond_search_templates_keep_query_and_counts(self):
+        samples = (
+            ("🔎 **SEARCH:** `Kafka`  ·  **4 MATCHES**\n", "Kafka"),
+            ("**24 CATALOGUED BONDS**  ·  Same-world factions and serious multiverse themes\n", "24"),
+            ("24 Bonds  ·  2×Small  ·  Page 1/6", "2×Small"),
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for source, value in samples:
+                translated = ui_text(locale, source)
+                with self.subTest(locale=locale, source=source):
+                    self.assertNotEqual(translated, source)
+                    self.assertIn(value, translated)
+
+
+class PhoneModeLocalizationTests(unittest.TestCase):
+    def test_phone_mode_controls_and_dynamic_rows_are_translated(self):
+        samples = (
+            "These pages belong to another curator. Run the command yourself.",
+            "Run the command yourself to control your Phone Mode.",
+            "Phone Mode can also use the visual Museum Hub.",
+            "ASTRIX — Phone Overview",
+            "Resources",
+            "Active Team",
+            "Previous page",
+            "Next page",
+            "Compact view",
+            "Show details",
+            "Open Visual Hub",
+            "Turn Phone Mode OFF",
+            "Turn Phone Mode ON",
+            "Status: Restored",
+            "Status: In progress (2/3 fragments)",
+            "No catalogue entries are available.",
+            "Page",
+            "Showing",
+            "Firefly — Game: HSR — Section: Characters — Rarity: Legendary — Status: Restored",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for source in samples:
+                with self.subTest(locale=locale, source=source):
+                    self.assertNotEqual(ui_text(locale, source), source)

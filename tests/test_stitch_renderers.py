@@ -1,0 +1,343 @@
+import unittest
+
+from PIL import Image
+
+from museum.stitch_renderers import (
+    render_index_grid, render_index_detail_banner, render_unlock_grid, render_museum_gallery,
+    render_team_banner, render_profile_dashboard, _paste_full_art,
+)
+
+
+class StitchRendererTests(unittest.TestCase):
+    def test_stylized_discord_display_name_is_normalized_for_all_banners(self):
+        from museum import stitch_renderers as R
+        styled = "𝐀𝐡𝐚 𝐓𝐡𝐞 𝐀𝐞𝐨𝐧"
+        self.assertEqual(R._banner_text(styled), "Aha The Aeon")
+        R._TEXT_LOG = []
+        try:
+            render_profile_dashboard(
+                player={"coins": 0, "astral_shards": 0, "completed": [],
+                        "museum_lv": 1, "team": [], "achievements": []},
+                display_name=styled, avatar_bytes=None, pool={}, total=1,
+                achievement_total=0, shard_key="astral_shards",
+                find_image=lambda name, info: None,
+            )
+            drawn = " ".join(entry[2] for entry in R._TEXT_LOG)
+            self.assertIn("Aha The Aeon", drawn)
+            self.assertNotIn(styled, drawn)
+        finally:
+            R._TEXT_LOG = None
+
+
+    def test_index_unlock_and_museum_layouts(self):
+        items = [
+            {"name": f"Character {i}", "game": "HSR", "rarity": "Epic",
+             "section": "Characters", "is_unlocked": i % 2 == 0}
+            for i in range(8)
+        ]
+        index = render_index_grid(items, "CHARACTERS", ["CATALOG 4", "RESULTS 4"],
+                                  0, 1, lambda item: None)
+        unlock = render_unlock_grid(items[:6], "Curator", ["OWNED 2", "CATALOG 4"],
+                                    0, 1, lambda item: None)
+        museum = render_museum_gallery(
+            {"museum_lv": 1, "displayed": ["Exhibit 1"]},
+            ["Exhibit 1", "Exhibit 2"], 0, 3, 1.25,
+            {"Exhibit 1": {"game": "HSR", "rarity": "Legendary"},
+             "Exhibit 2": {"game": "GI", "rarity": "Rare"}},
+            lambda name, info: None,
+        )
+        self.assertEqual(index.size, (1200, 770))
+        self.assertEqual(unlock.size, (1200, 850))
+        self.assertEqual(museum.size, (1200, 820))
+
+    def test_index_detail_uses_a_separate_full_resolution_banner(self):
+        detail = render_index_detail_banner(
+            {"name": "Silver Wolf", "game": "HSR", "rarity": "Legendary",
+             "section": "Characters", "lore": "A genius hacker."},
+            lambda item: None,
+        )
+        self.assertEqual(detail.size, (1200, 1080))
+        index = render_index_grid(
+            [{"name": "Silver Wolf", "game": "HSR", "rarity": "Legendary"}],
+            "CHARACTERS", ["CATALOG 1"], 0, 1, lambda item: None,
+        )
+        self.assertEqual(index.size, (1200, 770))
+
+    def test_full_art_is_contained_without_cropping(self):
+        canvas = Image.new("RGBA", (140, 140), (0, 0, 0, 255))
+        portrait = Image.new("RGBA", (40, 100), (240, 30, 30, 255))
+        self.assertTrue(_paste_full_art(canvas, portrait, (20, 20, 120, 120)))
+        # Portrait is scaled to 40x100 and centered; side pixels remain slot background.
+        self.assertEqual(canvas.getpixel((22, 70)), (13, 17, 26, 255))
+        self.assertEqual(canvas.getpixel((70, 70)), (240, 30, 30, 255))
+
+    def test_team_and_profile_layouts(self):
+        team = render_team_banner(
+            [{"empty": False, "name": "Silver Wolf", "game": "HSR",
+              "rarity": "Legendary", "selected": True, "armament": "Before Dawn"}],
+            lambda entry: None,
+        )
+        profile = render_profile_dashboard(
+            player={"coins": 1200, "astral_shards": 30, "completed": ["A"],
+                    "museum_lv": 2, "team": ["Silver Wolf"], "achievements": []},
+            display_name="Curator", avatar_bytes=None, pool={"A": {}},
+            total=10, achievement_total=20, shard_key="astral_shards",
+            find_image=lambda name, info: None,
+        )
+        self.assertEqual(team.size, (1200, 850))
+        self.assertEqual(profile.size, (1200, 900))
+        for tab in ("overview", "team", "resources", "progression"):
+            page = render_profile_dashboard(
+                player={"coins": 1200, "astral_shards": 30,
+                        "completed": ["A"], "museum_lv": 2,
+                        "team": ["Silver Wolf"], "achievements": []},
+                display_name="Curator", avatar_bytes=None, pool={"A": {}},
+                total=10, achievement_total=20, shard_key="astral_shards",
+                find_image=lambda name, info: None, tab=tab,
+            )
+            self.assertEqual(page.size, (1200, 900), tab)
+
+
+    def test_all_static_banner_labels_are_localized_for_five_locales(self):
+        from museum.build_i18n import build_text
+        phrases = (
+            "ARCHIVE INDEX", "MULTIVERSE CATALOG",
+            "Filter the archive • Choose an entry with the Discord controls below",
+            "ARCHIVE ENTRY", "NO ENTRIES MATCH THESE FILTERS", "CHARACTER DETAIL",
+            "ARTWORK UNAVAILABLE", "LORE", "UNLOCKED COLLECTION",
+            "Unlocked characters, armaments & shard restoration progress",
+            "UNIT ART", "✓ RESTORED", "◈ NOT RESTORED",
+            "NOTHING UNLOCKED ON THIS PAGE YET", "MULTIVERSE MUSEUM",
+            "Multi-Game Synergy • Curate, display and upgrade your restored discoveries",
+            "EMPTY PEDESTAL", "RELIC ART", "ON DISPLAY", "ACTIVE GAMES",
+            "NONE YET", "ACTIVE TEAM", "YOUR ACTIVE TEAM",
+            "Interactive slot, character & armament loadout preview",
+            "EDIT WITH DISCORD CONTROLS", "CHARACTER + ARMAMENT",
+            "No character assigned to this slot", "PASSIVE  /  ARMAMENT",
+            "Passive", "Boosts expedition output.", "No Armament",
+            "COIN BUFF", "DROP LUCK", "TEAM SYNERGY", "EXTRA DROP",
+            "CURATOR PROFILE", "RESOURCES  /  VAULT", "PROGRESSION  /  ARCHIVE",
+            "COLLECTION", "Assign from Team Builder",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(build_text(locale, phrase), phrase)
+
+    def test_banner_text_is_localized_for_each_saved_language(self):
+        from museum import stitch_renderers as R
+        expected = {
+            "vi": "DANH MỤC LƯU TRỮ",
+            "ja": "アーカイブ索引",
+            "zh-CN": "档案索引",
+            "hi": "अभिलेख सूची",
+            "ko": "기록관 색인",
+        }
+        for locale, translated in expected.items():
+            R._TEXT_LOG = []
+            try:
+                image = render_index_grid(
+                    [], "CHARACTERS", ["CATALOG 0", "RESULTS 0"], 0, 1,
+                    lambda item: None, _locale=locale,
+                )
+                rendered = " ".join(entry[2] for entry in R._TEXT_LOG)
+                self.assertIn(translated, rendered, locale)
+                self.assertEqual(image.size, (1200, 770))
+            finally:
+                R._TEXT_LOG = None
+
+    def test_hindi_banner_uses_devanagari_font_when_available(self):
+        import os
+        from museum.stitch_renderers import _display_font
+        font = _display_font("अभिलेख सूची", 16, True)
+        path = getattr(font, "path", "")
+        if os.path.isfile("/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf"):
+            self.assertIn("NotoSansDevanagari", path)
+
+    def test_shared_panel_backgrounds_render_in_each_language(self):
+        from museum.ui_assets import render_panel_image
+        expected = {"vi", "ja", "zh-CN", "hi"}
+        rendered = {}
+        for locale in expected:
+            image = render_panel_image(
+                "pull", "ASTRAL SUMMON  /  RESULTS",
+                "SUMMON  •  DISCOVER  •  COMPLETE YOUR COLLECTION",
+                ["POOL  100", "RESULTS  10", "CURRENCY  COINS", "PAGE  1/2"],
+                width=1200, language=locale,
+            )
+            self.assertEqual(image.size, (1200, 440))
+            rendered[locale] = image.tobytes()
+        self.assertEqual(len(set(rendered.values())), len(expected))
+
+    def test_banner_attachment_payloads_stay_under_discord_default_limit(self):
+        import io
+        from museum.stitch_renderers import render_team_banner, render_index_grid
+        images = [
+            render_team_banner([{"name":"Silver Wolf","game":"HSR","rarity":"Legendary"}], lambda entry: None, _locale="vi"),
+            render_index_grid([], "CHARACTERS", ["CATALOG 0"], 0, 1, lambda item: None, _locale="ja"),
+        ]
+        for image in images:
+            buffer = io.BytesIO()
+            image.save(buffer, format="PNG", optimize=True)
+            self.assertLess(len(buffer.getvalue()), 20 * 1024 * 1024)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class StitchTextFitTests(unittest.TestCase):
+    def test_long_names_get_an_ellipsis_instead_of_a_silent_cut(self):
+        from PIL import ImageDraw
+        from museum.stitch_renderers import _fit_text, _font
+        draw = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+        long_name = "Hu Tao of the Wangsheng Funeral Parlor"
+        fitted = _fit_text(draw, long_name, _font(16, True), 2000, 30)
+        self.assertTrue(fitted.endswith("…"))
+        self.assertLessEqual(len(fitted), 30)
+        self.assertEqual(_fit_text(draw, "Aino", _font(16, True), 2000, 30), "Aino")
+
+    def test_long_lore_is_wrapped_and_ellipsized_inside_the_panel(self):
+        item = {"name": "Silver Wolf", "game": "HSR", "rarity": "Legendary",
+                "section": "Characters", "lore": "word " * 400}
+        banner = render_index_detail_banner(item, lambda i: None)
+        self.assertEqual(banner.size, (1200, 1080))
+        # Nothing may be drawn over the panel's bottom border row area below it.
+        self.assertEqual(banner.getpixel((600, 1069)), banner.getpixel((600, 1075)))
+
+
+LONG = "Hu Tao of the Wangsheng Funeral Parlor"
+LORE = ("The 77th Director of the Wangsheng Funeral Parlor keeps the balance between "
+        "the living and the dead with a cheerful grin. ") * 6
+
+
+def _items(n):
+    rar = ["Mythic", "Legendary", "Epic", "Rare", "Uncommon", "Common", "Legendary", "Epic"]
+    return [{"name": LONG if i == 0 else f"Unit {i}", "rarity": rar[i], "game": "HSR",
+             "section": "Five-Star Limited Characters", "subtitle": "Director of the Parlor",
+             "lore": LORE, "fragments": i % 4, "is_unlocked": i % 2 == 0,
+             "level": [1, 999999999][i % 2], "effects": LORE}
+            for i in range(n)]
+
+
+def _all_pages(n):
+    """Every page with long data (n=8) or empty data (n=0)."""
+    pool = {LONG: {"game": "GI", "rarity": "Mythic"}, "Unit 1": {"game": "HSR"}}
+    player = {"coins": 123456789, "astral_shards": 999999999, "completed": ["x"] * n,
+              "museum_lv": 42, "team": [LONG, "Unit 1"] if n else [], "achievements": [],
+              "stones": {"rough": 123456789}, "streak": 365,
+              "equipped_title": "Keeper of the Eternal Archive of the Stars and Moons"}
+    entries = ([{"name": LONG, "game": "GI", "rarity": "Mythic", "selected": True,
+                 "ability_name": "Paramita", "ability_desc": LORE,
+                 "armament": "Staff of Homa, the Scarlet Spear of the Eternal Flame"},
+                {"empty": True}] if n else [{"empty": True}] * 4)
+    pages = {
+        "index": lambda: render_index_grid(_items(n), "CHARACTERS",
+                                           ["CATALOG  999999999", "RESULTS  1", "GAME  ALL", "RARITY  ALL"],
+                                           0, 3, lambda i: None),
+        "detail": lambda: render_index_detail_banner(_items(1)[0], lambda i: None),
+        "unlock": lambda: render_unlock_grid(_items(min(n, 6)), LONG,
+                                             ["OWNED  3", "CHARACTERS  123456789/999999999",
+                                              "ARMAMENTS  0/41", "COMPLETION  4.2%"], 0, 2, lambda i: None),
+        "museum": lambda: render_museum_gallery({"museum_lv": 9, "displayed": [LONG], "museum_name": LONG},
+                                                [LONG, "Unit 1"][:n], 0, 11, 123.456, pool,
+                                                lambda name, info: None),
+        "team": lambda: render_team_banner(entries, lambda e: None,
+                                           {"coin_mult": 12345.5, "extra_drop": 999999999}),
+    }
+    for tab in ("overview", "team", "resources", "progression"):
+        pages[f"profile_{tab}"] = (lambda t=tab: render_profile_dashboard(
+            player, LONG, None, pool, 1234, 60, "astral_shards",
+            lambda name, info: None, tab=t))
+    return pages
+
+
+class StitchReadabilityTests(unittest.TestCase):
+    def _render_logged(self, fn):
+        from museum import stitch_renderers as R
+        R._TEXT_LOG = []
+        try:
+            image = fn()
+            return image, list(R._TEXT_LOG)
+        finally:
+            R._TEXT_LOG = None
+
+    def test_size_contracts_are_unchanged(self):
+        sizes = {"index": (1200, 770), "detail": (1200, 1080), "unlock": (1200, 850),
+                 "museum": (1200, 820), "team": (1200, 850)}
+        for n in (0, 8):
+            for key, fn in _all_pages(n).items():
+                self.assertEqual(fn().size, sizes.get(key, (1200, 900)), (key, n))
+
+    def test_text_is_readable_inside_frame_and_never_overlaps(self):
+        from museum.stitch_renderers import MIN_TEXT_PX
+        for n in (0, 8):
+            for key, fn in _all_pages(n).items():
+                image, log = self._render_logged(fn)
+                self.assertTrue(log, key)
+                w, h = image.size
+                for (x0, y0, x1, y1), size, text in log:
+                    self.assertGreaterEqual(size, MIN_TEXT_PX, (key, n, text))
+                    self.assertTrue(x0 >= 20 and y0 >= 20 and x1 <= w - 20 and y1 <= h - 20,
+                                    (key, n, text, (x0, y0, x1, y1)))
+                for i, (a, _, ta) in enumerate(log):
+                    for b, _, tb in log[i + 1:]:
+                        overlap = a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+                        self.assertFalse(overlap, (key, n, ta, tb))
+
+    def test_names_use_name_size(self):
+        from museum.stitch_renderers import NAME_TEXT_PX
+        for key, fn in _all_pages(8).items():
+            _, log = self._render_logged(fn)
+            name_parts = [size for _, size, text in log if text.startswith("Hu Tao")]
+            self.assertTrue(name_parts, key)
+            self.assertGreaterEqual(min(name_parts), NAME_TEXT_PX, key)
+
+    def test_wrap_respects_width_lines_and_marks_cuts(self):
+        from PIL import ImageDraw
+        from museum.stitch_renderers import _wrap, _font
+        draw = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+        font = _font(14)
+        lines = _wrap(draw, LORE, font, 200, 3)
+        self.assertEqual(len(lines), 3)
+        self.assertTrue(lines[-1].endswith("…"))
+        for line in lines:
+            self.assertLessEqual(draw.textlength(line, font=font), 200)
+        self.assertEqual(_wrap(draw, "Aino", font, 200, 3), ["Aino"])
+        self.assertEqual(_wrap(draw, "", font, 200, 3), [])
+        one = _wrap(draw, "Supercalifragilisticexpialidocious" * 3, font, 120, 2)
+        self.assertTrue(all(draw.textlength(x, font=font) <= 120 for x in one))
+
+    def test_big_numbers_shrink_before_being_cut(self):
+        from PIL import ImageDraw
+        from museum.stitch_renderers import _fit_size, _font, MIN_TEXT_PX
+        draw = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+        text, size = _fit_size(draw, "999,999,999", 120, 24, MIN_TEXT_PX, True)
+        self.assertEqual(text, "999,999,999")
+        self.assertLess(size, 24)
+        self.assertGreaterEqual(size, MIN_TEXT_PX)
+        self.assertLessEqual(draw.textlength(text, font=_font(size, True)), 120)
+
+    def test_profile_tabs_render_different_banners(self):
+        pages = _all_pages(8)
+        data = {t: pages[f"profile_{t}"]().tobytes()
+                for t in ("overview", "team", "resources", "progression")}
+        self.assertEqual(len(set(data.values())), 4)
+        from museum.stitch_renderers import render_profile_dashboard
+        fallback = render_profile_dashboard(
+            {"team": []}, "A", None, {}, 1, 1, "astral_shards", lambda n, i: None, tab="nope")
+        default = render_profile_dashboard(
+            {"team": []}, "A", None, {}, 1, 1, "astral_shards", lambda n, i: None)
+        self.assertEqual(fallback.tobytes(), default.tobytes())
+
+    def test_team_art_is_contained_not_stretched(self):
+        from museum.stitch_renderers import render_team_banner
+        tall = Image.new("RGBA", (100, 400), (240, 30, 30, 255))
+        banner = render_team_banner(
+            [{"name": "Tall", "game": "HSR", "rarity": "Rare"}],
+            lambda e: tall.copy())
+        # Slot 1 art box is x 50..234 at the bottom; a 1:4 portrait is ~47 px wide and centred,
+        # so the box edges stay slot background while the centre is the portrait colour.
+        row = [banner.getpixel((x, 380)) for x in range(52, 232)]
+        red = [p for p in row if p[0] > 200 and p[1] < 60]
+        self.assertTrue(30 <= len(red) <= 60, len(red))

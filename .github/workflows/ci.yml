@@ -1,0 +1,98 @@
+name: ASTRIX CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            bot.py
+            museum
+            tests
+            tools
+            assets
+            requirements.txt
+          sparse-checkout-cone-mode: true
+      - name: Install Unicode fonts used by production renderers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk fonts-noto-core fonts-noto-extra
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+      - name: Compile Python modules
+        run: python -m compileall -q bot.py museum tests tools
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Evaluate multilingual repository retrieval
+        run: |
+          python tools/bench/eval_community_retrieval.py --json retrieval-eval.json
+          {
+            echo "## Multilingual repository retrieval evaluation"
+            echo ''
+            python -c "import json; m=json.load(open('retrieval-eval.json'))['metrics']; print('| Hit@1 | Recall@5 | MRR | Precision@5 | nDCG@5 | Abstention accuracy |'); print('|---:|---:|---:|---:|---:|---:|'); print('| {} | {} | {} | {} | {} | {} |'.format(m['hit_rate_at_1'], m['recall_at_k'], m['mrr'], m['precision_at_k'], m['ndcg_at_k'], m['abstention_accuracy']))"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload retrieval evaluation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: astrix-retrieval-evaluation
+          path: retrieval-eval.json
+          retention-days: 14
+
+
+  community-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout benchmark inputs
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            museum
+            tools
+            requirements.txt
+          sparse-checkout-cone-mode: true
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Benchmark offline community assistant
+        run: |
+          PYTHONPATH=. python tools/bench/bench_community.py --users 1,5,10,20,50,100,200 --rounds 2 --json community-benchmark.json
+          {
+            echo "## Offline community assistant benchmark"
+            echo 'Synthetic in-process burst; excludes Discord gateway and network latency.'
+            echo ''
+            echo '| Burst users | Requests | RPS | p50 ms | p95 ms | p99 ms | Loop lag p95 ms | Errors | RSS MB |'
+            echo '|---:|---:|---:|---:|---:|---:|---:|---:|---:|'
+            python -c "import json; d=json.load(open('community-benchmark.json')); [print('| {} | {} | {} | {} | {} | {} | {} | {} | {} |'.format(r['users_per_burst'], r['requests'], r['throughput_rps'], r['latency_ms']['p50'], r['latency_ms']['p95'], r['latency_ms']['p99'], r['event_loop_lag_ms']['p95'], r['errors'], r['memory']['process_rss_peak_mb'])) for r in d['results']]"
+            echo ''
+            echo '### Memory churn guard'
+            python -c "import json; m=json.load(open('community-benchmark.json'))['memory_churn']; print('| Created sessions | Configured cap | Active after churn | User messages | Dialogue turns | All caps respected |'); print('|---:|---:|---:|---:|---:|:---:|'); print('| {} | {} | {} | {} | {} | {} |'.format(m['created_sessions'], m['configured_session_cap'], m['active_sessions_after_churn'], m['user_messages_after_churn'], m['dialogue_turns_after_churn'], all(m[k] for k in ('session_cap_respected','message_cap_respected','dialogue_cap_respected'))))"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload benchmark report
+        uses: actions/upload-artifact@v4
+        with:
+          name: community-assistant-benchmark
+          path: community-benchmark.json
+          retention-days: 14
