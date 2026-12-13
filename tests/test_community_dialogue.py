@@ -140,9 +140,11 @@ class DailyConversationTests(unittest.TestCase):
         from museum.community_knowledge import answer_game_question
         vi = answer_game_question("Nói về Firefly", "vi")
         fr = answer_game_question("Parle-moi de Firefly", "fr")
+        ja = answer_game_question("Firefly", "ja")
         self.assertIn("Firefly", vi)
         self.assertIn("Firefly", fr)
         self.assertIn("Profil du personnage", fr)
+        self.assertIn("原文プロフィール", ja)
 
     def test_gameplay_query_does_not_fabricate_source_game_kit(self):
         from museum.community_knowledge import answer_game_question
