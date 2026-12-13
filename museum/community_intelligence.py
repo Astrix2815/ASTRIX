@@ -211,11 +211,11 @@ def _resolve_character(
             name = best[0][0]
             source_games = {source_game for _, source_game in best if source_game}
             if game:
-                return name, game, False
+                return name, game, False, (), None
             if len(source_games) == 1:
-                return name, next(iter(source_games)), False
+                return name, next(iter(source_games)), False, (), None
             if not source_games:
-                return name, None, False
+                return name, None, False, (), None
         # A same-name character appearing in multiple game rosters is ambiguous.
         candidate_games = tuple(sorted({
             source_game for _, source_game in best if source_game
