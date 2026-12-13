@@ -861,8 +861,8 @@ class KnowledgeGapStore:
         if not self.available:
             return False
         value = " ".join(str(answer or "").split()).strip()
-        value = re.sub(r"<@!?\\d+>", "@user", value)
-        value = re.sub(r"@everyone|@here", "@\\u200b", value, flags=re.I)
+        value = re.sub(r"<@!?\d+>", "@user", value)
+        value = re.sub(r"@everyone|@here", "@\u200b", value, flags=re.I)
         if not value or len(value) > 1600 or any(p.search(value) for p in _SECRET_PATTERNS):
             raise ValueError("Approved answers must contain 1–1600 safe characters.")
         with self._lock:
