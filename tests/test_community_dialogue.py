@@ -361,5 +361,48 @@ class DailyConversationTests(unittest.TestCase):
         self.assertIn("không có sở thích", reply)
 
 
+    def test_natural_aspect_followup_resolves_previous_character(self):
+        dialogue = [
+            ("Tell me about this character Firefly", "Which aspect interests you?"),
+        ]
+        reply = LocalContextAssistant._conversation_reply(
+            "what about her design?", None, deque(), "en", dialogue
+        )
+        self.assertIn("Firefly", reply)
+        self.assertIn("Design", reply)
+        self.assertNotIn("Which game and character", reply)
+
+    def test_aspect_question_after_conjunction_keeps_character_context(self):
+        dialogue = [
+            ("Tell me about this character Firefly", "Which aspect interests you?"),
+        ]
+        reply = LocalContextAssistant._conversation_reply(
+            "I like her design, but what about her story?",
+            None, deque(), "en", dialogue
+        )
+        self.assertIn("Firefly", reply)
+        self.assertIn("Story", reply)
+        self.assertNotIn("Which game and character", reply)
+
+    def test_voice_actor_wording_is_recognized_as_character_aspect(self):
+        from museum.community_intelligence import understand_message
+        parsed = understand_message("Who is her voice actor?", "en")
+        self.assertIn("voice", parsed.intents)
+
+    def test_character_typo_recovery_is_conservative_and_grounded(self):
+        from museum.community_intelligence import understand_message
+        parsed = understand_message("Tell me about Fireflly", "en", channel_game="hsr")
+        self.assertEqual(parsed.character, "Firefly")
+        unrelated = understand_message("Tell me about fireworks", "en", channel_game="hsr")
+        self.assertIsNone(unrelated.character)
+
+    def test_compound_character_question_uses_last_requested_aspect(self):
+        from museum.community_knowledge import answer_game_question
+        reply = answer_game_question(
+            "I like Firefly's design, but tell me about her story", "en"
+        )
+        self.assertIn("Story overview", reply)
+        self.assertIn("not a complete lore timeline", reply)
+
 if __name__ == "__main__":
     unittest.main()
