@@ -7,7 +7,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from museum.community_verification import verify_grounded_answer
+from museum.community_verification import detect_source_conflicts, verify_grounded_answer
 
 
 _FACTUAL_MARKERS = re.compile(
@@ -51,6 +51,7 @@ def audit_generated_answer(question: str, answer: str, evidence: str | None) -> 
 
     score = 0
     verification_status = "not_checked"
+    source_conflicts = detect_source_conflicts(source)
     if not source:
         score += 65
         reasons.append("No repository-grounded evidence was available for this factual question.")
@@ -70,6 +71,11 @@ def audit_generated_answer(question: str, answer: str, evidence: str | None) -> 
             score += 10
             reasons.append("Evidence was supplied, but no numeric or inline-command claims were available for this limited check.")
 
+    if source_conflicts:
+        score += 70
+        verification_status = "source_conflict"
+        reasons.extend(source_conflicts[:3])
+
     if hard_claims and not source:
         score += 10
         reasons.append("The answer contains specific numeric or game-mechanic claims without source evidence.")
@@ -85,4 +91,5 @@ def audit_generated_answer(question: str, answer: str, evidence: str | None) -> 
         "verification_status": verification_status,
         "risk_reasons": reasons[:5],
         "hard_claims": hard_claims[:8],
+        "source_conflicts": list(source_conflicts[:5]),
     }
