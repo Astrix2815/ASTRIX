@@ -1781,15 +1781,26 @@ class CommunityCog(commands.Cog):
             except (asyncio.TimeoutError, discord.Forbidden, discord.HTTPException, AttributeError, TypeError):
                 channel_context = []
 
-        # Typing is best-effort; lack of permission to display it must not block chat.
+        # discord.py exposes typing() as an async context manager on channels;
+        # TextChannel has no trigger_typing() method. Start it best-effort without
+        # allowing a typing endpoint failure to abort the actual conversation.
+        typing_context = None
         try:
-            await message.channel.trigger_typing()
-        except (discord.Forbidden, discord.HTTPException):
-            pass
-        answer = await self.assistant.respond_async(
-            message, language=language, channel_context=channel_context,
-            reply_context=reply_context,
-        )
+            typing_context = message.channel.typing()
+            await typing_context.__aenter__()
+        except (discord.Forbidden, discord.HTTPException, AttributeError, TypeError):
+            typing_context = None
+        try:
+            answer = await self.assistant.respond_async(
+                message, language=language, channel_context=channel_context,
+                reply_context=reply_context,
+            )
+        finally:
+            if typing_context is not None:
+                try:
+                    await typing_context.__aexit__(None, None, None)
+                except (discord.Forbidden, discord.HTTPException, AttributeError, TypeError):
+                    pass
         if not answer:
             return
 
