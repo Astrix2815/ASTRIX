@@ -1453,13 +1453,15 @@ class LocalContextAssistant:
             return offline_answer
         # Keep only bounded, per-message audit metadata so concurrent Discord
         # replies cannot overwrite one another. Evidence itself is not persisted.
-        self._quality_audits[int(message.id)] = {
-            "generated": True,
-            "evidence": str(grounded_context or "")[:5000],
-        }
-        if len(self._quality_audits) > 500:
-            oldest = next(iter(self._quality_audits))
-            self._quality_audits.pop(oldest, None)
+        message_id = int(getattr(message, "id", 0) or 0)
+        if message_id:
+            self._quality_audits[message_id] = {
+                "generated": True,
+                "evidence": str(grounded_context or "")[:5000],
+            }
+            if len(self._quality_audits) > 500:
+                oldest = next(iter(self._quality_audits))
+                self._quality_audits.pop(oldest, None)
         return compose_response(generated, language, status="social")
 
     def operational_stats(self) -> dict:
