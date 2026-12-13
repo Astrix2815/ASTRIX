@@ -2,6 +2,7 @@
 import asyncio
 import os
 import tempfile
+import time
 import unittest
 from types import SimpleNamespace
 
@@ -47,7 +48,7 @@ class GenerativeRuntimeIntegrationTests(unittest.TestCase):
         async def scenario():
             assistant = LocalContextAssistant()
             message = make_message("What does Firefly do in ASTRIX?")
-            assistant.memory.prepare(assistant._session_key(message), 1.0)
+            assistant.memory.prepare(assistant._session_key(message), time.monotonic())
             assistant.remember_dialogue(message, "Earlier question", "Earlier answer")
             engine = FakeGenerativeEngine("A clearer generated answer.")
             engine.share_dialogue_history = True
