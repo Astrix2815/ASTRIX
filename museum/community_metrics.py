@@ -45,6 +45,7 @@ class AssistantMetrics:
         self, *, memory: dict | None = None,
         character_cache: dict | None = None,
         generative_ai: dict | None = None,
+        long_term_memory: dict | None = None,
     ) -> dict:
         """Return a detached aggregate snapshot with no personal content."""
         with self._lock:
@@ -63,4 +64,6 @@ class AssistantMetrics:
             result["character_cache"] = dict(character_cache)
         if generative_ai is not None:
             result["generative_ai"] = dict(generative_ai)
+        if long_term_memory is not None:
+            result["long_term_memory"] = dict(long_term_memory)
         return result

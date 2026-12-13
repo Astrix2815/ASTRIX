@@ -13,6 +13,7 @@ from discord.ext import commands
 
 from museum.community_nlu import detect_language
 from museum.community_memory import ConversationMemory
+from museum.community_long_term_memory import LongTermMemoryStore
 from museum.community_metrics import AssistantMetrics
 from museum.community_composer import compose_response
 from museum.community_timezone import parse_history_range, get_timezone
@@ -123,6 +124,9 @@ class LocalContextAssistant:
             ttl_seconds=self.CONTEXT_TTL,
             max_sessions=self.MAX_SESSIONS,
         )
+        # Durable memory uses its own SQLite file under ASTRIX_DATA_DIR;
+        # it never reads or writes museum_saves.json.
+        self.long_term_memory = LongTermMemoryStore()
         self.metrics = AssistantMetrics()
         # Keep mutable session state single-writer while moving CPU work off Discord's event loop.
         # Fixed lock stripes bound lock memory and preserve per-session ordering.
@@ -1037,6 +1041,12 @@ class LocalContextAssistant:
             self.model_grounding, message, language, input_language
         )
         try:
+            memory_context = await asyncio.to_thread(
+                self.long_term_memory.provider_context,
+                int(message.guild.id) if message.guild else 0,
+                int(message.author.id),
+                clean,
+            )
             generated = await self.chat_engine.reply(
                 user_text=clean,
                 language=language,
@@ -1049,6 +1059,7 @@ class LocalContextAssistant:
                     if self.memory.context_frame_for(self._session_key(message)) is not None
                     else ""
                 ),
+                memory_context=memory_context,
             )
         except Exception:
             import logging
@@ -1077,6 +1088,7 @@ class LocalContextAssistant:
             pass
         return self.metrics.snapshot(
             memory=self.memory.stats(),
+            long_term_memory=self.long_term_memory.stats(),
             character_cache=cache_info,
             generative_ai=self.chat_engine.metrics_snapshot(),
         )
@@ -1100,7 +1112,8 @@ class CommunityCog(commands.Cog):
         await ctx.send(
             "**ASTRIX Game Museum**\n"
             "`a community setup` — create the Game Museum channels and game roles.\n"
-            "`a community roles` — post the self-assign role menu."
+            "`a community roles` — post the self-assign role menu.\n"
+            "`a community memory` — inspect opt-in AI memory and privacy controls."
         )
 
     @community.command(name="setup")
@@ -1154,6 +1167,132 @@ class CommunityCog(commands.Cog):
             view=GameRoleView(),
         )
         await ctx.send("Game role menu posted in #game-roles.", delete_after=8)
+
+    @community.group(name="memory", invoke_without_command=True)
+    async def community_memory(self, ctx):
+        """Show this user's long-term AI memory and privacy settings."""
+        status = await asyncio.to_thread(
+            self.assistant.long_term_memory.status,
+            int(ctx.guild.id) if ctx.guild else 0,
+            int(ctx.author.id),
+        )
+        if not status["available"]:
+            return await ctx.send(
+                "Long-term AI memory is unavailable because this deployment has no "
+                "configured persistent data directory. Short-term chat context still works."
+            )
+        await ctx.send(
+            "**ASTRIX AI Memory**\n"
+            f"Storage: {'enabled' if status['enabled'] else 'off'}\n"
+            f"External AI sharing: {'enabled' if status['provider_share'] else 'off'}\n"
+            "Commands: `a community memory on`, `remember <kind> <text>`, "
+            "`show`, `forget [id]`, `share on|off`, `off`.\n"
+            "Memory is never auto-written. External sharing is a separate opt-in."
+        )
+
+    @community_memory.command(name="on", aliases=["enable"])
+    async def community_memory_on(self, ctx):
+        ok = await asyncio.to_thread(
+            self.assistant.long_term_memory.enable,
+            int(ctx.guild.id) if ctx.guild else 0,
+            int(ctx.author.id),
+        )
+        if not ok:
+            return await ctx.send("Long-term memory is unavailable: persistent storage is not configured.")
+        await ctx.send(
+            "Long-term memory enabled for this server. Nothing is saved automatically; "
+            "use `a community memory remember preference <text>`. External AI sharing remains off."
+        )
+
+    @community_memory.command(name="off", aliases=["disable"])
+    async def community_memory_off(self, ctx):
+        ok = await asyncio.to_thread(
+            self.assistant.long_term_memory.disable,
+            int(ctx.guild.id) if ctx.guild else 0,
+            int(ctx.author.id),
+        )
+        if not ok:
+            return await ctx.send("Long-term memory is unavailable: persistent storage is not configured.")
+        await ctx.send(
+            "Long-term memory disabled. Your saved AI memory entries and provider-sharing consent "
+            "have been deleted. Player saves and game progress were not changed."
+        )
+
+    @community_memory.command(name="remember")
+    async def community_memory_remember(self, ctx, kind: str, *, content: str):
+        try:
+            memory_id = await asyncio.to_thread(
+                self.assistant.long_term_memory.remember,
+                int(ctx.guild.id) if ctx.guild else 0,
+                int(ctx.author.id),
+                kind,
+                content,
+            )
+        except PermissionError:
+            return await ctx.send("Enable memory first with `a community memory on`.")
+        except ValueError as exc:
+            return await ctx.send(str(exc))
+        if memory_id is None:
+            return await ctx.send("Long-term memory is unavailable: persistent storage is not configured.")
+        await ctx.send(
+            f"Saved memory #{memory_id} as **{kind.casefold()}**. "
+            "It stays private to your account in this server."
+        )
+
+    @community_memory.command(name="show")
+    async def community_memory_show(self, ctx):
+        entries = await asyncio.to_thread(
+            self.assistant.long_term_memory.list_memories,
+            int(ctx.guild.id) if ctx.guild else 0,
+            int(ctx.author.id),
+            limit=10,
+        )
+        if not entries:
+            return await ctx.send("No saved AI memories found. Enable memory and save a note first.")
+        lines = ["**Your saved ASTRIX AI memories**"]
+        for entry in entries:
+            content = discord.utils.escape_mentions(str(entry["content"]))
+            content = discord.utils.escape_markdown(content)
+            lines.append(f"`#{entry['id']}` · **{entry['kind']}** — {content}")
+        await ctx.send("\n".join(lines)[:1900])
+
+    @community_memory.command(name="forget")
+    async def community_memory_forget(self, ctx, memory_id: int | None = None):
+        deleted = await asyncio.to_thread(
+            self.assistant.long_term_memory.forget,
+            int(ctx.guild.id) if ctx.guild else 0,
+            int(ctx.author.id),
+            memory_id,
+        )
+        if memory_id is None:
+            await ctx.send(f"Forgot {deleted} saved memory entr{'y' if deleted == 1 else 'ies'}.")
+        else:
+            await ctx.send(
+                f"Forgot memory #{memory_id}." if deleted
+                else f"Memory #{memory_id} was not found in your account."
+            )
+
+    @community_memory.command(name="share")
+    async def community_memory_share(self, ctx, mode: str):
+        normalized = mode.strip().casefold()
+        if normalized not in {"on", "off", "enable", "disable"}:
+            return await ctx.send("Use `a community memory share on` or `off`.")
+        enabled = normalized in {"on", "enable"}
+        ok = await asyncio.to_thread(
+            self.assistant.long_term_memory.set_provider_sharing,
+            int(ctx.guild.id) if ctx.guild else 0,
+            int(ctx.author.id),
+            enabled,
+        )
+        if not ok:
+            return await ctx.send(
+                "Enable long-term memory first. Provider sharing is always off by default."
+            )
+        await ctx.send(
+            "Relevant saved notes may now be sent to the configured external AI provider "
+            "for personalization." if enabled
+            else "External AI sharing is off. Saved notes will not be sent to an AI provider."
+        )
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
