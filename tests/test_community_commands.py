@@ -62,6 +62,7 @@ class CommunityCommandKnowledgeTests(unittest.TestCase):
         answer=LocalContextAssistant._conversation_reply(
             "What does the Astral Geode do?",None,deque(),"en",(),self.catalog
         )
-        self.assertIn("600 Coins",answer)
+        self.assertIn("1,800 Coins",answer)
+        self.assertIn("45%",answer)
 
 if __name__=="__main__": unittest.main()
