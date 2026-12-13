@@ -385,6 +385,59 @@ class LocalContextAssistant:
         }
         messages = locale.get(lang, locale["en"])
 
+        # A one-word answer such as "Design" is often a reply to the assistant's
+        # previous clarification, not a new unrelated request. Resolve it as a
+        # character-discussion aspect before the generic follow-up fallback.
+        aspects = ("design", "personality", "story", "gameplay")
+        aspect = next((name for name in aspects if name in parsed.intents), None)
+        if aspect:
+            prior_focus = (
+                understand_message(previous_text, lang, channel_game=game)
+                if previous_text else None
+            )
+            focus_character = parsed.character or (
+                prior_focus.character if prior_focus else None
+            )
+            is_character_thread = bool(
+                focus_character
+                or "character" in parsed.intents
+                or (prior_focus and "character" in prior_focus.intents)
+            )
+            if is_character_thread:
+                topic_vi = {
+                    "design": "thiết kế", "personality": "tính cách",
+                    "story": "cốt truyện", "gameplay": "lối chơi",
+                }
+                topic_en = {
+                    "design": "design", "personality": "personality",
+                    "story": "story", "gameplay": "gameplay",
+                }
+                if lang == "vi":
+                    topic = topic_vi[aspect]
+                    if focus_character:
+                        return (
+                            f"Được, mình tập trung vào **{topic} của {focus_character}** nhé. "
+                            "Mình có thể cùng bạn phân tích tạo hình, màu sắc, trang phục, "
+                            "chi tiết nhận diện và cách nhân vật thể hiện cá tính. "
+                            "Chi tiết nào khiến bạn chú ý nhất?"
+                        )
+                    return (
+                        f"Được, mình sẽ tập trung vào **{topic} nhân vật** nhé. "
+                        "Bạn gửi tên hoặc mô tả nhân vật để mình bàn cụ thể; "
+                        "mình sẽ đi thẳng vào khía cạnh này thay vì hỏi lại bạn muốn nói về gì."
+                    )
+                if focus_character:
+                    return (
+                        f"Sure—let's focus on **{focus_character}'s {topic_en[aspect]}**. "
+                        "We can look at the visual details, distinctive traits and how "
+                        "they support the character's identity. Which detail stands out to you?"
+                    )
+                return (
+                    f"Sure, let's focus on character **{topic_en[aspect]}**. "
+                    "Share the character's name or a short description and I'll discuss "
+                    "that aspect directly instead of repeating the broad clarification."
+                )
+
         if "phone" in parsed.intents:
             return LocalContextAssistant._localized_answer("phone mode", lang, active_game)
         if "profile" in parsed.intents:
