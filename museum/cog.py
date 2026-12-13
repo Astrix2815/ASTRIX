@@ -3436,7 +3436,13 @@ class MuseumGame(commands.Cog):
     if query:
       view.apply_search(query)
     section_view = SectionedIndexView(view)
-    message = await self._send_localized(ctx, files=section_view.banner_files, view=section_view)
+    # Send the generated Index artwork as a regular image attachment. Discord
+    # clients have been failing to render the same local attachment when it is
+    # nested inside a Components V2 MediaGallery.
+    section_view.image_message = await self._send_localized(
+        ctx, files=section_view.banner_files
+    )
+    message = await self._send_localized(ctx, view=section_view)
     section_view.message = message
 
   @commands.hybrid_command(
