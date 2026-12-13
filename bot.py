@@ -17,6 +17,7 @@ import discord
 from discord import app_commands
 from museum.i18n import localize_view, normalize_language
 from museum.health import bot_is_ready
+from museum.maintenance import audit_runtime
 from museum.build_guides import is_build_game_channel
 from discord.ext import commands, tasks
 from discord.ext.commands.view import StringView
@@ -1027,6 +1028,18 @@ class OwnerSecretView(discord.ui.View):
     await interaction.response.defer(ephemeral=True, thinking=True)
     await interaction.followup.send(embed=await _build_owner_knowledge_embed(), ephemeral=True)
 
+  @discord.ui.button(
+      label="Maintenance Audit",
+      style=discord.ButtonStyle.primary,
+      emoji="🛠️",
+      row=4,
+  )
+  async def maintenance_audit(self, interaction: discord.Interaction, button: discord.ui.Button):
+    if not await _is_bot_owner(interaction.user):
+      return await interaction.response.send_message("❌ Owner only.", ephemeral=True)
+    await interaction.response.defer(ephemeral=True, thinking=True)
+    await interaction.followup.send(embed=await _build_owner_maintenance_embed(), ephemeral=True)
+
   async def on_timeout(self):
     for child in self.children:
       if hasattr(child, "disabled"):
@@ -1136,6 +1149,100 @@ async def _build_owner_knowledge_embed() -> discord.Embed:
   return embed
 
 
+async def _collect_owner_maintenance_report() -> dict:
+  cog = bot.get_cog("MuseumGame")
+  if cog is None or getattr(cog, "storage", None) is None:
+    return {
+        "severity": "critical",
+        "issues": ["MuseumGame storage is not loaded"],
+        "checks": [],
+        "artwork_files": 0,
+        "empty_artwork": 0,
+        "save_records": 0,
+        "backup_records": 0,
+        "disk_free_bytes": 0,
+    }
+  storage = cog.storage
+  return await asyncio.to_thread(
+      audit_runtime,
+      str(getattr(storage, "save_file", "museum_saves.json")),
+      str(getattr(storage, "backup_file", "museum_saves.json.bak")),
+      remote_push_blocked=bool(getattr(storage, "push_blocked", False)),
+      remote_conflict=bool(getattr(storage, "remote_conflict_detected", False)),
+  )
+
+
+async def _build_owner_maintenance_embed() -> discord.Embed:
+  report = await _collect_owner_maintenance_report()
+  colors = {
+      "ok": discord.Color.green(),
+      "warning": discord.Color.orange(),
+      "critical": discord.Color.red(),
+  }
+  embed = discord.Embed(
+      title="🛠️ ASTRIX · Maintenance Audit",
+      description=(
+          f"Overall status: **{report['severity'].upper()}**\\n"
+          "Read-only inspection. No saves, backups, or artwork files were changed."
+      ),
+      color=colors.get(report["severity"], discord.Color.orange()),
+      timestamp=datetime.now(timezone.utc),
+  )
+  embed.add_field(
+      name="Persistent data",
+      value=(
+          f"Primary save records: **{report['save_records']:,}**\\n"
+          f"Backup records: **{report['backup_records']:,}**\\n"
+          f"Free disk: **{report['disk_free_bytes'] / (1024 * 1024):.1f} MB**"
+      ),
+      inline=True,
+  )
+  embed.add_field(
+      name="Artwork inventory",
+      value=(
+          f"Image files scanned: **{report['artwork_files']:,}**\\n"
+          f"Empty/unreadable: **{report['empty_artwork']:,}**"
+      ),
+      inline=True,
+  )
+  if report["issues"]:
+    embed.add_field(
+        name="Items requiring attention",
+        value="\\n".join(f"• {str(issue)[:220]}" for issue in report["issues"][:8])[:1000],
+        inline=False,
+    )
+  else:
+    embed.add_field(name="Result", value="All configured checks passed.", inline=False)
+  embed.set_footer(text="Metadata and file-structure checks only · No automatic repair")
+  return embed
+
+
+async def _send_owner_maintenance_alert() -> None:
+  if not OWNER_ID:
+    return
+  report = await _collect_owner_maintenance_report()
+  if report["severity"] == "ok":
+    return
+  try:
+    owner = bot.get_user(OWNER_ID) or await bot.fetch_user(OWNER_ID)
+    await owner.send(
+        "⚠️ **ASTRIX scheduled maintenance check found items requiring attention.**",
+        embed=await _build_owner_maintenance_embed(),
+    )
+  except (discord.Forbidden, discord.NotFound, discord.HTTPException) as exc:
+    print(f"[ASTRIX] Maintenance alert could not be delivered to Owner: {type(exc).__name__}")
+
+
+@tasks.loop(hours=24)
+async def maintenance_watchdog():
+  await _send_owner_maintenance_alert()
+
+
+@maintenance_watchdog.before_loop
+async def _before_maintenance_watchdog():
+  await bot.wait_until_ready()
+
+
 def _build_owner_secret_embed() -> discord.Embed:
   embed = discord.Embed(
       title="🔐 ASTRIX — Secret Owner Control Panel",
@@ -1180,6 +1287,15 @@ def _build_owner_secret_embed() -> discord.Embed:
           "• Button **Runtime Health** — Gateway, latency, modules, persistent save and remote-backup safety state.\\n"
           "• Button **Knowledge Intelligence** — Aggregate opt-in coverage, unanswered topics, evidence flags and pending update proposals.\\n"
           "• Direct commands: `a admin_health` and `a admin_knowledge`."
+      ),
+      inline=False,
+  )
+  embed.add_field(
+      name="🛠️ Autonomous Maintenance",
+      value=(
+          "• Button **Maintenance Audit** — Read-only checks for save JSON, local backup, disk space, artwork files and remote-sync safety.\\n"
+          "• " + "`a admin_maintenance`" + " — Run the same audit manually.\\n"
+          "• A daily watchdog privately alerts the Owner when a check needs attention; it never edits or deletes data."
       ),
       inline=False,
   )
@@ -1253,6 +1369,14 @@ async def admin_knowledge_cmd(ctx: commands.Context):
   if not await _is_bot_owner(ctx.author):
     return
   await ctx.send(embed=await _build_owner_knowledge_embed())
+
+
+@bot.command(name="admin_maintenance", hidden=True)
+async def admin_maintenance_cmd(ctx: commands.Context):
+  """Owner-only read-only maintenance audit."""
+  if not await _is_bot_owner(ctx.author):
+    return
+  await ctx.send(embed=await _build_owner_maintenance_embed())
 
 
 @bot.command(name="reload", hidden=True)
@@ -1878,6 +2002,8 @@ async def on_ready():
   )
   if not feedback_digest_scheduler.is_running():
     feedback_digest_scheduler.start()
+  if not maintenance_watchdog.is_running():
+    maintenance_watchdog.start()
 
 
 async def _record_runtime_error(guild_id: int | None, command_name: str, error_type: str):
