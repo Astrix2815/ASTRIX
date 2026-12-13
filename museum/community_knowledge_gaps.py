@@ -1037,7 +1037,7 @@ class KnowledgeGapStore:
                 "in", "of", "and", "can", "with", "from", "this", "that", "it",
                 "là", "gì", "như", "thế", "nào", "của", "có", "và", "cho", "với"}
         tokens = re.findall(
-            r"[a-z0-9]+|[\\u00c0-\\u024f]+|[\\u3040-\\u30ff\\u3400-\\u9fff\\uac00-\\ud7af]+",
+            r"[a-z0-9]+|[\u00c0-\u024f]+|[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+",
             str(value or "").casefold(),
         )
         return {token for token in tokens if len(token) > 1 and token not in stop and not token.isdigit()}
@@ -1045,11 +1045,11 @@ class KnowledgeGapStore:
     @staticmethod
     def _integrity_markers(value: str) -> tuple[set[str], set[str]]:
         text = str(value or "").casefold()
-        numbers = set(re.findall(r"(?<![\\w.])\\d+(?:[.,]\\d+)?%?", text))
+        numbers = set(re.findall(r"(?<![\w.])\d+(?:[.,]\d+)?%?", text))
         negative = bool(re.search(
-            r"\\b(?:not|never|no|cannot|can't|doesn't|isn't|without|false|"
+            r"\b(?:not|never|no|cannot|can't|doesn't|isn't|without|false|"
             r"không|chẳng|chưa|khong|khong the|"
-            r"nunca|no|ne|pas|nicht|kein|нет)\\b", text
+            r"nunca|no|ne|pas|nicht|kein|нет)\b", text
         ))
         return numbers, ({"negative"} if negative else {"positive"})
 
