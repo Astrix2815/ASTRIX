@@ -54,7 +54,7 @@ class KnowledgeGapStoreTests(unittest.TestCase):
         self.store.enable(123)
         self.assertTrue(self.store.capture(
             123,
-            "How does <@123456789012345678> use this feature? contact me at player@example.com",
+            "How does <@123456789012345678> use this feature? contact player@example.com",
             "en",
         ))
         question = self.store.list_pending(123)[0]["question"]
