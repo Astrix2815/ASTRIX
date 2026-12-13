@@ -112,6 +112,15 @@ class LocalizationTests(unittest.TestCase):
                         self.assertTrue(pack.get(lore), "Missing translated fallback lore")
 
 
+    def test_player_language_selector_exposes_all_nine_supported_locales(self):
+        expected = {"en", "vi", "ja", "zh-CN", "ko", "hi", "es", "fr", "de"}
+        self.assertEqual(set(i18n.LANGUAGES), expected)
+        for code in expected:
+            with self.subTest(language=code):
+                self.assertEqual(i18n.normalize_language(code), code)
+                self.assertIn("native", i18n.LANGUAGES[code])
+                self.assertIn("title", i18n.TEXT[code])
+
     def test_shop_view_sends_localized_initial_embed_and_controls(self):
         from museum.views import MuseumShopView
 

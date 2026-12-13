@@ -18,6 +18,9 @@ LANGUAGES = {
     "zh-CN": {"name": "Simplified Chinese", "native": "简体中文", "emoji": "🇨🇳"},
     "hi": {"name": "Hindi", "native": "हिन्दी", "emoji": "🇮🇳"},
     "ko": {"name": "Korean", "native": "한국어", "emoji": "🇰🇷"},
+    "es": {"name": "Spanish", "native": "Español", "emoji": "🇪🇸"},
+    "fr": {"name": "French", "native": "Français", "emoji": "🇫🇷"},
+    "de": {"name": "German", "native": "Deutsch", "emoji": "🇩🇪"},
 }
 
 TEXT = {
@@ -63,6 +66,27 @@ TEXT = {
         "current": "현재 언어", "prompt": "아래 메뉴에서 언어를 선택하세요.",
         "saved": "언어 설정이 저장되었습니다: **{language}**.", "button": "언어",
         "not_owner": "이 메뉴를 연 사용자만 언어를 변경할 수 있습니다.",
+    },
+    "es": {
+        "title": "Configuración de idioma de ASTRIX",
+        "description": "Elige el idioma de ASTRIX para tu cuenta. La preferencia se guarda y solo te afecta a ti.",
+        "current": "Idioma actual", "prompt": "Selecciona un idioma en el menú.",
+        "saved": "Preferencia de idioma guardada: **{language}**.", "button": "Idioma",
+        "not_owner": "Solo quien abrió este menú puede cambiar el idioma.",
+    },
+    "fr": {
+        "title": "Paramètres de langue ASTRIX",
+        "description": "Choisis la langue d’ASTRIX pour ton compte. Ton choix est enregistré et ne concerne que toi.",
+        "current": "Langue actuelle", "prompt": "Choisis une langue dans le menu.",
+        "saved": "Préférence linguistique enregistrée : **{language}**.", "button": "Langue",
+        "not_owner": "Seule la personne ayant ouvert ce menu peut changer la langue.",
+    },
+    "de": {
+        "title": "ASTRIX-Spracheinstellungen",
+        "description": "Wähle die ASTRIX-Sprache für dein Konto. Deine Auswahl wird gespeichert und gilt nur für dich.",
+        "current": "Aktuelle Sprache", "prompt": "Wähle eine Sprache aus dem Menü.",
+        "saved": "Spracheinstellung gespeichert: **{language}**.", "button": "Sprache",
+        "not_owner": "Nur die Person, die dieses Menü geöffnet hat, kann die Sprache ändern.",
     },
 }
 
@@ -8211,6 +8235,9 @@ def normalize_language(language: str | None) -> str:
         "english": "en", "en-us": "en", "en-gb": "en", "vietnamese": "vi", "vn": "vi", "vi-vn": "vi",
         "japanese": "ja", "jp": "ja", "ja-jp": "ja", "chinese": "zh-CN", "zh": "zh-CN", "zh-cn": "zh-CN",
         "hindi": "hi", "in": "hi", "hi-in": "hi", "korean": "ko", "kr": "ko", "ko-kr": "ko",
+        "spanish": "es", "es-es": "es", "es-mx": "es", "español": "es",
+        "french": "fr", "fr-fr": "fr", "fr-ca": "fr", "français": "fr",
+        "german": "de", "de-de": "de", "de-at": "de", "deutsch": "de",
     }
     value = aliases.get(value.casefold(), value)
     return value if value in LANGUAGES else "en"

@@ -128,6 +128,24 @@ class CommunityNLUTests(unittest.TestCase):
         self.assertIn("URL", value)
         self.assertIn("crack", value)
 
+    def test_native_price_and_probability_phrases_normalize_in_all_supported_languages(self):
+        samples = {
+            "en": ("Astral Geode price probability", ("price", "probability")),
+            "vi": ("Astral Geode giá bao nhiêu, tỉ lệ thế nào", ("price", "rate")),
+            "ja": ("Astral Geode の値段はいくら？確率は？", ("price", "how much", "probability")),
+            "zh-CN": ("Astral Geode 多少钱？概率是多少？", ("how much", "probability")),
+            "ko": ("Astral Geode 가격이 얼마야? 확률은?", ("price", "how much", "probability")),
+            "hi": ("Astral Geode की कीमत कितनी है? संभावना क्या है?", ("price", "how much", "probability")),
+            "es": ("¿Cuánto cuesta Astral Geode? ¿Cuál es la probabilidad?", ("how much", "cost", "probability")),
+            "fr": ("Combien coûte Astral Geode ? Quelle est la probabilité ?", ("how much", "cost", "probability")),
+            "de": ("Was kostet Astral Geode? Wie hoch ist die Wahrscheinlichkeit?", ("cost", "probability")),
+        }
+        for language, (phrase, expected) in samples.items():
+            with self.subTest(language=language):
+                normalized = normalize_message(phrase, language)
+                for token in expected:
+                    self.assertIn(token, normalized)
+
 
 if __name__ == "__main__":
     unittest.main()

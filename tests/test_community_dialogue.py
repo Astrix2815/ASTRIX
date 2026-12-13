@@ -176,17 +176,17 @@ class DailyConversationTests(unittest.TestCase):
         self.assertIn("Firefly", reply)
         self.assertIn("not a verified breakdown", reply)
 
-    def test_social_reply_uses_detected_turn_language_not_ui_locale(self):
+    def test_social_reply_uses_saved_player_language_not_detected_turn_language(self):
         cases = (
             ("merci", "fr", "Avec plaisir"),
-            ("gracias", "es", "De nada"),
+            ("gracias", "es", "¡De nada!"),
             ("danke", "de", "Gern geschehen"),
         )
         for message, language, expected in cases:
             with self.subTest(message=message):
                 self.assertEqual(detect_language(message, "en"), language)
                 reply = LocalContextAssistant._conversation_reply(
-                    message, None, deque(), "en", []
+                    message, None, deque(), language, []
                 )
                 self.assertIn(expected, reply)
 
@@ -375,21 +375,21 @@ class DailyConversationTests(unittest.TestCase):
         self.assertIn("no te preocupes", normalize_message("ntp", "es"))
         self.assertIn("kein plan", normalize_message("kp", "de"))
 
-    def test_router_uses_detected_language_for_daily_turn(self):
+    def test_router_keeps_the_selected_language_for_daily_turns(self):
         reply = LocalContextAssistant._conversation_reply(
             "gracias", None, deque(), "en", []
         )
-        self.assertIn("¡", reply)
+        self.assertIn("You're welcome", reply)
 
-    def test_thanks_replies_match_detected_language(self):
+    def test_thanks_replies_match_saved_player_language(self):
         self.assertIn("¡De nada!", LocalContextAssistant._conversation_reply(
-            "gracias", None, deque(), "en", []
+            "gracias", None, deque(), "es", []
         ))
         self.assertIn("Avec plaisir", LocalContextAssistant._conversation_reply(
-            "merci", None, deque(), "en", []
+            "merci", None, deque(), "fr", []
         ))
         self.assertIn("Gern geschehen", LocalContextAssistant._conversation_reply(
-            "danke", None, deque(), "en", []
+            "danke", None, deque(), "de", []
         ))
 
     def test_daily_resolver_is_integrated_in_conversation_router(self):

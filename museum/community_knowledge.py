@@ -813,11 +813,8 @@ def answer_game_question(text: str, language: str = "en", game: str | None = Non
     ):
         from museum.community_reasoning import compare_geodes
         return compare_geodes(language)
-    parts = [part.strip(" ,") for part in re.split(
-        r"(?<=[?!.;])\s+|\s+(?:and|also|plus|as well as|và|va|còn|con|ngoài ra|和|그리고|और|そして)\s+",
-        raw,
-        flags=re.IGNORECASE,
-    ) if part.strip(" ,")]
+    from museum.community_reasoning import split_compound_question
+    parts = split_compound_question(raw)
     if 1 < len(parts) <= 3:
         answers = []
         for part in parts:
