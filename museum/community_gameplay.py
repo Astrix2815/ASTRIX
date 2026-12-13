@@ -178,7 +178,7 @@ def is_astrix_gameplay_question(text: str, language: str = "en") -> bool:
     generic = (
         "how to play", "how do i play", "how do you play", "how does this game work",
         "get started", "beginner guide", "what should i do first",
-        "cach choi", "choi nhu the nao", "choi sao", "huong dan choi",
+        "cach choi", "choi game", "choi nhu the nao", "choi sao", "huong dan choi",
         "bat dau choi", "como jugar", "como empiezo", "comment jouer",
         "comment commencer", "guide debutant", "wie spielt man",
         "wie fange ich an", "anfanger guide", "遊び方", "どうやって遊ぶ",
