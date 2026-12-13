@@ -505,8 +505,16 @@ class KnowledgeGapStore:
             try:
                 connection.execute("DELETE FROM knowledge_source_domains WHERE guild_id=? AND domain=?",
                                    (int(guild_id), host))
+                urls = connection.execute(
+                    "SELECT url FROM knowledge_external_sources WHERE guild_id=? AND domain=?",
+                    (int(guild_id), host),
+                ).fetchall()
                 connection.execute("DELETE FROM knowledge_external_sources WHERE guild_id=? AND domain=?",
                                    (int(guild_id), host))
+                connection.executemany(
+                    "DELETE FROM knowledge_source_snapshots WHERE guild_id=? AND url=?",
+                    [(int(guild_id), row["url"]) for row in urls],
+                )
                 connection.commit()
                 return True
             finally:
@@ -569,6 +577,10 @@ class KnowledgeGapStore:
             try:
                 cursor = connection.execute(
                     "DELETE FROM knowledge_external_sources WHERE guild_id=? AND url=?",
+                    (int(guild_id), clean_url),
+                )
+                connection.execute(
+                    "DELETE FROM knowledge_source_snapshots WHERE guild_id=? AND url=?",
                     (int(guild_id), clean_url),
                 )
                 connection.commit()
