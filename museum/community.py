@@ -103,7 +103,7 @@ class GameRoleView(discord.ui.View):
 
 
 class LocalContextAssistant:
-    """Small reviewed intent router; no external inference or network calls."""
+    """Grounded offline assistant with an optional, explicitly configured generative layer."""
 
     MAX_HISTORY = 8
     # Let quick follow-up messages through while still damping mention spam.
@@ -113,6 +113,8 @@ class LocalContextAssistant:
 
     def __init__(self, bot=None):
         self.bot = bot
+        from museum.community_ai import CommunityAI
+        self.chat_engine = CommunityAI()
         self._command_catalog = None
         self._command_catalog_at = 0.0
         self.memory = ConversationMemory(
@@ -828,8 +830,11 @@ class LocalContextAssistant:
         """Clear this user's conversation in this channel without touching saves."""
         self.memory.clear(self._session_key(message))
 
-    def model_grounding(self, message: discord.Message, language: str) -> str | None:
-        """Retrieve a verified repository answer for the current turn and its follow-up."""
+    def model_grounding(
+        self, message: discord.Message, language: str,
+        input_language: str | None = None,
+    ) -> str | None:
+        """Retrieve verified facts using input language while answering in saved locale."""
         try:
             from museum.community_intelligence import find_previous_context, understand_message
             from museum.community_knowledge import retrieve_game_knowledge
@@ -840,9 +845,10 @@ class LocalContextAssistant:
             if recent and recent[-1][1] == clean:
                 recent = recent[:-1]
             game = self._game_context(message.channel)
-            previous = find_previous_context(recent, language, channel_game=game)
+            parse_language = input_language or language
+            previous = find_previous_context(recent, parse_language, channel_game=game)
             parsed = understand_message(
-                clean, language, previous_text=previous, channel_game=game
+                clean, parse_language, previous_text=previous, channel_game=game
             )
             if parsed.ambiguous_entity:
                 return None
@@ -920,14 +926,55 @@ class LocalContextAssistant:
                 response_chars=len(answer or ""),
             )
 
+    async def start(self) -> None:
+        """Start optional provider resources; offline mode creates no network session."""
+        await self.chat_engine.start()
+
+    async def close(self) -> None:
+        """Release optional provider resources during cog unload."""
+        await self.chat_engine.close()
+
     async def respond_async(
         self, message: discord.Message, language: str = "vi",
         channel_context: list[tuple[int, str]] | None = None,
     ) -> str | None:
-        """Run NLU/knowledge work off the Discord event loop with ephemeral context."""
-        return await asyncio.to_thread(
+        """Run the grounded offline route first, then improve it with an opted-in LLM.
+
+        Only this user's completed private dialogue turns and repository-verified
+        grounding are sent to a configured provider. Ephemeral channel context,
+        other members' messages, and player save data are never sent.
+        """
+        offline_answer = await asyncio.to_thread(
             self.respond, message, language, channel_context
         )
+        if not offline_answer or not self.chat_engine.enabled:
+            return offline_answer
+
+        clean = self._clean(message.content)
+        from museum.community_nlu import detect_language
+        input_language = detect_language(clean, fallback=language)
+        grounded_context = await asyncio.to_thread(
+            self.model_grounding, message, language, input_language
+        )
+        try:
+            generated = await self.chat_engine.reply(
+                user_text=clean,
+                language=language,
+                game=self._game_context(message.channel),
+                history=self.dialogue_for(message),
+                grounded_context=grounded_context,
+                fallback_answer=offline_answer,
+            )
+        except Exception:
+            import logging
+            logging.getLogger(__name__).exception(
+                "Optional ASTRIX generative layer failed; keeping offline answer."
+            )
+            return offline_answer
+
+        if not generated:
+            return offline_answer
+        return compose_response(generated, language, status="social")
 
     def operational_stats(self) -> dict:
         """Return aggregate diagnostics only; never expose message or user data."""
@@ -946,6 +993,7 @@ class LocalContextAssistant:
         return self.metrics.snapshot(
             memory=self.memory.stats(),
             character_cache=cache_info,
+            generative_ai=self.chat_engine.metrics_snapshot(),
         )
 
 
@@ -955,7 +1003,11 @@ class CommunityCog(commands.Cog):
         self.assistant = LocalContextAssistant(bot=bot)
 
     async def cog_load(self):
+        await self.assistant.start()
         self.bot.add_view(GameRoleView())
+
+    async def cog_unload(self):
+        await self.assistant.close()
 
     @commands.group(name="community", invoke_without_command=True)
     @commands.guild_only()
@@ -1152,8 +1204,9 @@ class CommunityCog(commands.Cog):
         if not answer:
             return
 
-        # The offline Cognitive Engine is the only runtime response path.
-        # No provider client, API key, network request, or model is initialized.
+        # The grounded offline engine always runs first. An optional provider
+        # improves the draft only when an operator explicitly configured a key;
+        # otherwise no network request is made and the offline answer is returned.
         self.assistant.remember_dialogue(message, clean, answer)
         try:
             await message.reply(

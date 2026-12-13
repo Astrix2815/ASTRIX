@@ -41,7 +41,11 @@ class AssistantMetrics:
             self._max_latency = max(self._max_latency, elapsed)
             self._max_response_chars = max(self._max_response_chars, chars)
 
-    def snapshot(self, *, memory: dict | None = None, character_cache: dict | None = None) -> dict:
+    def snapshot(
+        self, *, memory: dict | None = None,
+        character_cache: dict | None = None,
+        generative_ai: dict | None = None,
+    ) -> dict:
         """Return a detached aggregate snapshot with no personal content."""
         with self._lock:
             requests = self._requests
@@ -57,4 +61,6 @@ class AssistantMetrics:
             result["memory"] = dict(memory)
         if character_cache is not None:
             result["character_cache"] = dict(character_cache)
+        if generative_ai is not None:
+            result["generative_ai"] = dict(generative_ai)
         return result
