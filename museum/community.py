@@ -10,7 +10,7 @@ from collections import deque
 from datetime import datetime, timedelta, timezone
 
 import discord
-from discord.ext import commands
+from discord.ext import commands, tasks
 
 from museum.community_nlu import detect_language
 from museum.community_memory import ConversationMemory
@@ -1495,9 +1495,83 @@ class CommunityCog(commands.Cog):
     async def cog_load(self):
         await self.assistant.start()
         self.bot.add_view(GameRoleView())
+        if not self._knowledge_source_monitor.is_running():
+            self._knowledge_source_monitor.start()
 
     async def cog_unload(self):
+        self._knowledge_source_monitor.cancel()
         await self.assistant.close()
+
+    async def _refresh_registered_sources(self, guild, *, notify_owner: bool = True) -> list[str]:
+        """Check this guild's explicitly registered URLs and notify its Owner of transitions."""
+        store = self.assistant.knowledge_gaps
+        guild_id = int(guild.id)
+        sources = await asyncio.to_thread(store.list_external_sources, guild_id)
+        domains = await asyncio.to_thread(store.list_source_domains, guild_id)
+        if not sources:
+            return []
+        from museum.community_external_sources import fetch_allowlisted_page
+        semaphore = asyncio.Semaphore(2)
+        alerts = []
+
+        async def check_one(source):
+            async with semaphore:
+                try:
+                    page = await fetch_allowlisted_page(source["url"], set(domains))
+                    result = await asyncio.to_thread(store.record_external_source_check, guild_id, page)
+                    title = discord.utils.escape_markdown(str(page.get("title", "Source")))[:90]
+                    if result.get("changed"):
+                        alerts.append(f"• **Changed:** {title} — <{source['url']}>")
+                    if result.get("became_stale") or (result.get("first_seen") and result.get("freshness") == "stale"):
+                        alerts.append(f"• **Stale:** {title} (last updated {page.get('updated_at') or 'unknown'}) — <{source['url']}>")
+                    if result.get("became_unknown"):
+                        alerts.append(f"• **Date became unknown:** {title} — <{source['url']}>")
+                except Exception as exc:
+                    message = f"{type(exc).__name__}: {str(exc)[:150]}"
+                    first_failure = await asyncio.to_thread(
+                        store.record_external_source_failure, guild_id, source["url"], message
+                    )
+                    if first_failure:
+                        alerts.append(f"• **Fetch failed:** \`{source['domain']}\` — {discord.utils.escape_markdown(message)}")
+
+        await asyncio.gather(*(check_one(item) for item in sources[:5]))
+        if alerts and notify_owner:
+            owner = guild.owner
+            if owner is None:
+                try:
+                    owner = await self.bot.fetch_user(int(guild.owner_id))
+                except (discord.HTTPException, discord.NotFound):
+                    owner = None
+            if owner is not None:
+                body = (
+                    f"**ASTRIX · Knowledge Source Monitor**\n"
+                    f"Server: **{discord.utils.escape_markdown(guild.name)[:80]}**\n\n"
+                    + "\n".join(alerts[:8])
+                    + "\n\nThese are change/freshness alerts only. Review the original pages and re-approve knowledge manually; ASTRIX has not changed trusted answers."
+                )
+                try:
+                    await owner.send(body[:1900], allowed_mentions=discord.AllowedMentions.none())
+                except (discord.Forbidden, discord.HTTPException):
+                    pass
+        return alerts
+
+    @tasks.loop(hours=24)
+    async def _knowledge_source_monitor(self):
+        store = self.assistant.knowledge_gaps
+        guild_ids = await asyncio.to_thread(store.list_source_guild_ids, limit=100)
+        for guild_id in guild_ids:
+            guild = self.bot.get_guild(int(guild_id))
+            if guild is None:
+                continue
+            try:
+                await self._refresh_registered_sources(guild)
+            except Exception:
+                # One guild's source or storage failure must not stop other guild checks.
+                continue
+
+    @_knowledge_source_monitor.before_loop
+    async def _before_knowledge_source_monitor(self):
+        await self.bot.wait_until_ready()
 
     @commands.group(name="community", invoke_without_command=True)
     @commands.guild_only()
@@ -1852,7 +1926,9 @@ class CommunityCog(commands.Cog):
             "`a community knowledge source add <https-url>`\n"
             "`a community knowledge source remove <https-url>`\n"
             "`a community knowledge source list`\n"
-            "Only explicitly allowlisted HTTPS domains can be fetched. Max 5 URLs per server."
+            "`a community knowledge source status` — latest check and freshness\n"
+            "`a community knowledge source check` — check now\n"
+            "Only explicitly allowlisted HTTPS domains can be fetched. Max 5 URLs per server; daily checks notify the server Owner by DM."
         )
 
     @community_knowledge_source.command(name="allow")
@@ -1915,6 +1991,38 @@ class CommunityCog(commands.Cog):
                  "Allowed domains: " + (", ".join(f"`{x}`" for x in domains) if domains else "none")]
         lines.extend(f"• <{item['url']}>" for item in sources)
         await ctx.send("\n".join(lines)[:1900])
+
+    @community_knowledge_source.command(name="status")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_source_status(self, ctx):
+        rows = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.list_source_snapshots, int(ctx.guild.id), limit=5
+        )
+        if not rows:
+            return await ctx.send("No source snapshots yet. The daily monitor records a baseline on its first check.")
+        lines = ["**ASTRIX · Source Monitor Status**"]
+        for row in rows:
+            title = discord.utils.escape_markdown(row.get("title") or row["url"])
+            checked = datetime.fromtimestamp(row["last_checked"], timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+            lines.append(
+                f"• **{title[:80]}** · {row['freshness']} · {row['last_status']}\n"
+                f"Last checked: {checked} · updated: {row.get('updated_at') or 'unknown'}\n<{row['url']}>"
+            )
+        lines.append("The monitor checks registered URLs daily; change alerts go to this server's Owner by DM.")
+        await ctx.send("\n\n".join(lines)[:1900])
+
+    @community_knowledge_source.command(name="check")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_source_check(self, ctx):
+        await ctx.send("Checking registered sources now…")
+        alerts = await self._refresh_registered_sources(ctx.guild)
+        if alerts:
+            await ctx.send(
+                "**Source check finished.**\n" + "\n".join(alerts[:8]) +
+                "\nOwner notification was attempted by DM. Review each source before updating trusted knowledge."
+            )
+        else:
+            await ctx.send("Source check finished. No new changes or freshness transitions were detected.")
 
     @community_knowledge.command(name="external")
     @commands.has_guild_permissions(manage_guild=True)
