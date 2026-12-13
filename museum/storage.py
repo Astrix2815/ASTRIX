@@ -610,8 +610,8 @@ class SaveStorage:
       print(f"[ASTRIX PostgreSQL] Initialization failed ({type(exc).__name__}); JSON remains active and unchanged: {exc}")
       return False
 
-  async def _persist_postgres(self, serialized: str) -> bool:
-    """Persist a complete merged snapshot atomically to Neon."""
+  async def _persist_postgres(self, serialized: str, base_snapshot: dict | None = None) -> bool:
+    """Persist only changed top-level records, preserving concurrent writers."""
     if not self.postgres_ready:
       return False
     try:
@@ -623,20 +623,30 @@ class SaveStorage:
       ) as conn:
         async with conn.cursor() as cur:
           await cur.execute("SELECT pg_advisory_xact_lock(hashtext('astrix_player_saves_v1'))")
-          keys = [str(key) for key in snapshot]
-          if keys:
-            await cur.execute(
-                "DELETE FROM astrix_player_saves WHERE NOT (record_key = ANY(%s))",
-                (keys,),
-            )
+          # A save carries the snapshot observed when its command began.
+          # Write only keys changed by that command so separate Railway
+          # instances cannot erase one another's unrelated player records.
+          if isinstance(base_snapshot, dict):
+            changed_keys = {
+                key for key in (set(base_snapshot) | set(snapshot))
+                if base_snapshot.get(key) != snapshot.get(key)
+                or (key in base_snapshot) != (key in snapshot)
+            }
           else:
-            await cur.execute("DELETE FROM astrix_player_saves")
-          for key, value in snapshot.items():
+            # Legacy/plain dict callers have no trustworthy deletion intent.
+            changed_keys = set(snapshot)
+          for key in changed_keys:
+            if key not in snapshot:
+              await cur.execute(
+                  "DELETE FROM astrix_player_saves WHERE record_key = %s",
+                  (str(key),),
+              )
+              continue
             await cur.execute(
                 "INSERT INTO astrix_player_saves (record_key, payload, updated_at) "
                 "VALUES (%s, %s, NOW()) ON CONFLICT (record_key) DO UPDATE "
                 "SET payload = EXCLUDED.payload, updated_at = NOW()",
-                (str(key), Jsonb(value)),
+                (str(key), Jsonb(snapshot[key])),
             )
         await conn.commit()
       return True
@@ -710,11 +720,12 @@ class SaveStorage:
     # JSON merge, backup and atomic file I/O are blocking operations. Run them
     # off the Discord event loop and serialize writers to preserve save merges.
     async with self._save_lock:
+      base_snapshot = copy.deepcopy(getattr(data, "_astrix_base", None))
       serialized = await asyncio.to_thread(self.save_sync, data, False)
       if serialized:
         # Neon is the durable remote store; JSON remains the local recovery copy.
         if self.postgres_ready:
-          await self._persist_postgres(serialized)
+          await self._persist_postgres(serialized, base_snapshot)
         # Keep the existing private GitHub backup as an independent recovery layer.
         self._schedule_github_sync(serialized)
 
