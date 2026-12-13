@@ -186,6 +186,49 @@ class KnowledgeGapStoreTests(unittest.TestCase):
         self.assertEqual(self.store.list_pending(123), [])
         self.assertEqual(self.store.list_research_proposals(123), [])
 
+    def test_external_source_snapshots_detect_changes_without_auto_approval(self):
+        self.store.allow_source_domain(123, "example.com")
+        self.store.add_external_source(123, "https://example.com/guide")
+        page = {
+            "url": "https://example.com/guide",
+            "title": "Official Guide",
+            "text": "The Mythic pity limit is 100 pulls.",
+            "updated_at": "2026-12-10",
+        }
+        first = self.store.record_external_source_check(123, page)
+        self.assertTrue(first["first_seen"])
+        self.assertFalse(first["changed"])
+        same = self.store.record_external_source_check(123, dict(page))
+        self.assertFalse(same["first_seen"])
+        self.assertFalse(same["changed"])
+        revised = dict(page, text="The Mythic pity limit is 120 pulls.")
+        changed = self.store.record_external_source_check(123, revised)
+        self.assertTrue(changed["changed"])
+        self.assertEqual(self.store.list_source_snapshots(123)[0]["last_status"], "ok")
+        self.assertEqual(self.store.list_source_snapshots(456), [])
+
+    def test_external_source_failure_alert_is_only_first_in_a_streak(self):
+        url = "https://example.com/guide"
+        self.assertTrue(self.store.record_external_source_failure(123, url, "Timeout"))
+        self.assertFalse(self.store.record_external_source_failure(123, url, "Timeout again"))
+        row = self.store.list_source_snapshots(123)[0]
+        self.assertEqual(row["last_status"], "error")
+        self.assertIn("Timeout", row["last_error"])
+
+    def test_external_source_freshness_transition_is_reported(self):
+        page = {
+            "url": "https://example.com/guide",
+            "title": "Old Guide",
+            "text": "A stable knowledge page with enough readable content.",
+            "updated_at": "2026-12-10",
+        }
+        self.store.record_external_source_check(123, page)
+        stale = self.store.record_external_source_check(
+            123, dict(page, updated_at="2020-01-01")
+        )
+        self.assertTrue(stale["became_stale"])
+        self.assertEqual(stale["freshness"], "stale")
+
     def test_approved_entries_can_be_listed_and_removed(self):
         self.store.enable(123)
         self.store.capture(123, "How does the Curio archive work?", "en")
