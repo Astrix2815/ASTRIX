@@ -1,6 +1,7 @@
 import unittest
 
 from museum.community_context import ContextFrame, build_context_frame
+from museum.community_intelligence import understand_message
 from museum.community_memory import ConversationMemory
 
 
@@ -30,6 +31,26 @@ class ContextFrameTests(unittest.TestCase):
         frame.update("Tell me about Firefly", language="en", now=1)
         frame.update("actually, I mean Kafka", language="en", now=2)
         self.assertEqual(frame.character, "Kafka")
+
+    def test_context_frame_resolves_game_answer_to_pending_character_clarification(self):
+        ambiguous_text = "Can you give me a build for Lucy?"
+        ambiguous = understand_message(ambiguous_text, "en")
+        selected_game = ambiguous.candidate_games[0]
+        frame = ContextFrame()
+        frame.update(
+            ambiguous_text,
+            language="en",
+            assistant_text="I found more than one possible character match. Which character and game did you mean?",
+            now=1,
+        )
+        self.assertTrue(frame.pending_clarification)
+        self.assertIsNone(frame.character)
+
+        frame.update(selected_game.upper(), language="en", now=2)
+        self.assertEqual(frame.character, "Lucy")
+        self.assertEqual(frame.game, selected_game)
+        self.assertEqual(frame.turn_kind, "answer_to_clarification")
+        self.assertFalse(frame.pending_clarification)
 
     def test_turn_state_machine_distinguishes_followup_and_topic_switch(self):
         frame = ContextFrame()
