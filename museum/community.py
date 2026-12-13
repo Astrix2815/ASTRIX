@@ -1520,6 +1520,8 @@ class CommunityCog(commands.Cog):
             async with semaphore:
                 try:
                     page = await fetch_allowlisted_page(source["url"], set(domains))
+                    # Preserve a bounded before/after text snapshot for explicit human evidence review.
+                    await asyncio.to_thread(self.knowledge_evolution.record_source_snapshot, guild_id, page)
                     result = await asyncio.to_thread(store.record_external_source_check, guild_id, page)
                     title = discord.utils.escape_markdown(str(page.get("title", "Source")))[:90]
                     if result.get("changed"):
@@ -2424,6 +2426,12 @@ class CommunityCog(commands.Cog):
             f"\n**Proposed answer**\n{new}",
             f"\n**Reason**\n{discord.utils.escape_markdown(item['rationale'])[:300]}",
         ]
+        if item.get("evidence_diffs"):
+            lines.append("\n**Detected source changes (previous → current)**")
+            for diff in item["evidence_diffs"][:2]:
+                before = discord.utils.escape_markdown(diff.get("previous_excerpt", ""))[:260]
+                after = discord.utils.escape_markdown(diff.get("current_excerpt", ""))[:260]
+                lines.append(f"• <{diff['url']}>\nBefore: {before}\nNow: {after}")
         if item.get("source_urls"):
             lines.append("\n**Linked evidence to inspect**\n" + "\n".join(f"• <{url}>" for url in item["source_urls"][:5]))
         lines.append(
