@@ -120,6 +120,14 @@ class ConversationMemory:
         with self._lock:
             return list(self.history.get(key, ()))
 
+    def context_snapshot(self, key: Hashable) -> dict[str, list]:
+        """Return detached, bounded context for reasoning without exposing live deques."""
+        with self._lock:
+            return {
+                "user_messages": list(self.history.get(key, ())),
+                "dialogue_turns": list(self.dialogue_history.get(key, ())),
+            }
+
     def stats(self) -> dict[str, int]:
         """Return safe aggregate counters; never expose message contents."""
         with self._lock:
