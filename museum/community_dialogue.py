@@ -187,8 +187,9 @@ def respond_to_daily_turn(
         "opinion": ("your opinion", "what do you think", "đánh giá", "nhận xét", "どう思う", "评价", "평가", "valoración", "avis", "meinung", "राय"),
     }
     if prior_user:
+        aspect_query = corrected_q.strip(" ?!.")
         aspect = next((key for key, aliases in aspect_aliases.items()
-                       if q in aliases or q.rstrip("?!.") in aliases), None)
+                       if aspect_query in aliases or any(aspect_query.startswith(alias + " ") for alias in aliases)), None)
         subject_context = any(token in prior_user.casefold() for token in (
             "character", "nhân vật", "about ", "tell me", "nói về", "who is",
             "キャラ", "角色", "캐릭터", "personaje", "personnage", "charakter", "किरदार", "waifu", "husbando",
