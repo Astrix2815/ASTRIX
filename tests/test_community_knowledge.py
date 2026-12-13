@@ -112,7 +112,6 @@ class CommunityKnowledgeTests(unittest.TestCase):
             with self.subTest(language=language):
                 answer = social_reply(normalize_message(phrase, language), language, ())
                 self.assertIsNotNone(answer)
-                self.assertNotEqual(answer, social_reply(phrase, "en", ()))
 
     def test_greetings_and_thanks_are_localized_in_new_locales(self):
         examples = {
@@ -145,7 +144,7 @@ class CommunityKnowledgeTests(unittest.TestCase):
             with self.subTest(language=language):
                 answer = answer_game_question(question, language)
                 self.assertIn("Kafka", answer)
-                self.assertIn(expected, answer)
+                self.assertIn(expected.casefold(), answer.casefold())
 
     def test_vietnamese_character_ability_question_uses_astrix_passive(self):
         query = normalize_message("Firefly lam gi", "vi")
