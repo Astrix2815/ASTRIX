@@ -71,5 +71,32 @@ class CharacterDiscussionFollowUpTests(unittest.TestCase):
                 self.assertIn(intent, parsed.intents)
 
 
+    def test_character_aspect_intents_cover_all_supported_languages(self):
+        samples = (
+            ("デザイン", "ja", "design"),
+            ("设计", "zh-CN", "design"),
+            ("디자인", "ko", "design"),
+            ("डिजाइन", "hi", "design"),
+            ("性格", "ja", "personality"),
+            ("剧情", "zh-CN", "story"),
+            ("플레이 스타일", "ko", "gameplay"),
+        )
+        for word, language, intent in samples:
+            with self.subTest(word=word, language=language):
+                parsed = understand_message(
+                    word, language,
+                    previous_text="I want to talk about this character",
+                )
+                self.assertIn(intent, parsed.intents)
+
+    def test_hindi_short_design_reply_keeps_hindi_response(self):
+        history = deque([(100, "I want to talk about this character")])
+        reply = LocalContextAssistant._conversation_reply(
+            "डिजाइन", None, history, "hi"
+        )
+        self.assertIn("डिज़ाइन", reply)
+        self.assertNotIn("Sure", reply)
+
+
 if __name__ == "__main__":
     unittest.main()
