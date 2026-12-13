@@ -53,7 +53,7 @@ def find_server_channel_matches(guild, member, query: str, *, limit: int = 3) ->
     bot_member = getattr(guild, "me", None)
     if guild is None or member is None or bot_member is None:
         return []
-    words = set(re.findall(r"[^\\W_]+", _channel_search_text(query), re.UNICODE))
+    words = set(re.findall(r"[^\W_]+", _channel_search_text(query), re.UNICODE))
     ignored = {
         "where", "which", "channel", "channels", "should", "could", "would", "can",
         "i", "we", "you", "the", "a", "an", "to", "in", "on", "for", "about",
@@ -92,7 +92,7 @@ def find_server_channel_matches(guild, member, query: str, *, limit: int = 3) ->
         searchable = _channel_search_text(
             f"{getattr(channel, 'name', '')} {getattr(channel, 'topic', '') or ''} {category}"
         )
-        tokens = set(re.findall(r"[^\\W_]+", searchable, re.UNICODE))
+        tokens = set(re.findall(r"[^\W_]+", searchable, re.UNICODE))
         score = sum(2 if word in tokens else 1 if any(word in token or token in word for token in tokens if len(word) >= 4) else 0 for word in expanded)
         if score:
             matches.append((score, int(getattr(channel, "position", 0)), channel))
@@ -103,7 +103,7 @@ def find_server_channel_matches(guild, member, query: str, *, limit: int = 3) ->
 def answer_server_channel_question(guild, member, query: str, language: str = "en") -> str | None:
     """Answer explicit channel-routing questions from visible channel metadata only."""
     text = _channel_search_text(query)
-    words = set(re.findall(r"[^\\W_]+", text, re.UNICODE))
+    words = set(re.findall(r"[^\W_]+", text, re.UNICODE))
     channel_terms = {"channel", "channels", "kenh", "チャンネル", "频道", "채널", "canal", "salon", "kanal", "चैनल"}
     location_terms = {"where", "dau", "どこ", "哪里", "어디", "donde", "wo", "कहाँ"}
     action_terms = {"post", "send", "share", "ask", "dang", "gui", "hoi", "投稿", "发到", "올려", "publicar", "posten", "पोस्ट"}
@@ -139,7 +139,7 @@ def answer_server_channel_question(guild, member, query: str, language: str = "e
         "fr": "Je ne propose que les salons où toi et ASTRIX pouvez lire et publier.",
         "de": "Ich empfehle nur Kanäle, in denen du und ASTRIX lesen und schreiben könnt.",
     }.get(language, "I only suggest channels that both you and ASTRIX can view and post in.")
-    return intro + "\\n" + "\\n".join(labels) + "\\n\\n" + outro
+    return intro + "\n" + "\n".join(labels) + "\n\n" + outro
 
 
 def _role_changes(selected: set[str], owned: set[str], action: str):
