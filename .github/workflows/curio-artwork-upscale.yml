@@ -8,15 +8,22 @@ on:
       - "Curio/CUR-*.webp"
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: curio-artwork-hd
+  cancel-in-progress: false
 
 jobs:
   upscale:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -37,19 +44,19 @@ jobs:
           curl -L --fail --retry 3 \
             https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth \
             -o models/RealESRGAN_x4plus.pth
+          test -s models/RealESRGAN_x4plus.pth
 
-      - name: Upscale Curio artwork
+      - name: Upscale and validate Curio artwork
         run: |
           cat > upscale_curios.py <<'PY'
           import sys
           import types
-          import warnings
           from pathlib import Path
+          import numpy as np
           from PIL import Image
           import torch
           import torchvision.transforms.functional as tv_functional
 
-          # Compatibility shim for BasicSR versions expecting the removed module.
           shim = types.ModuleType("torchvision.transforms.functional_tensor")
           for name in dir(tv_functional):
               if not name.startswith("__"):
@@ -57,55 +64,47 @@ jobs:
           sys.modules["torchvision.transforms.functional_tensor"] = shim
 
           from realesrgan import RealESRGANer
-          from realesrgan.archs.srvgg_arch import SRVGGNetCompact
           from basicsr.archs.rrdbnet_arch import RRDBNet
 
-          source_dir = Path("Curio")
-          files = sorted(source_dir.glob("CUR-*.webp"))
+          files = sorted(Path("Curio").glob("CUR-*.webp"))
           if len(files) != 30:
-              raise SystemExit(f"Expected exactly 30 Curio WebP files, found {len(files)}")
+              raise SystemExit(f"Expected 30 Curio WebP files, found {len(files)}")
 
-          model = RRDBNet(
-              num_in_ch=3, num_out_ch=3, num_feat=64,
-              num_block=23, num_grow_ch=32, scale=4
-          )
+          model = RRDBNet(num_in_ch=3, num_out_ch=3, num_feat=64,
+                          num_block=23, num_grow_ch=32, scale=4)
           upsampler = RealESRGANer(
-              scale=4,
-              model_path="models/RealESRGAN_x4plus.pth",
-              model=model,
-              tile=256,
-              tile_pad=10,
-              pre_pad=0,
-              half=False,
-              device=torch.device("cpu"),
+              scale=4, model_path="models/RealESRGAN_x4plus.pth",
+              model=model, tile=256, tile_pad=10, pre_pad=0,
+              half=False, device=torch.device("cpu")
           )
 
-          report = []
           out_dir = Path("output/Curio-HD")
           out_dir.mkdir(parents=True, exist_ok=True)
+          rows = ["filename\tsource_dimensions\toutput_dimensions\toutput_bytes"]
 
-          for path in files:
-              with Image.open(path) as image:
-                  image = image.convert("RGB")
-                  before = image.size
-                  # Use a 2x final output to improve clarity without excessive invented detail.
-                  result, _ = upsampler.enhance(
-                      __import__("numpy").array(image), outscale=2
-                  )
-              target = out_dir / (path.stem + ".png")
+          for source in files:
+              with Image.open(source) as im:
+                  im.verify()
+              with Image.open(source) as im:
+                  rgb = im.convert("RGB")
+                  before = rgb.size
+                  result, _ = upsampler.enhance(np.asarray(rgb), outscale=2)
+
+              target = out_dir / (source.stem + ".png")
               Image.fromarray(result).save(target, format="PNG", optimize=True)
               with Image.open(target) as check:
+                  check.verify()
+              with Image.open(target) as check:
                   after = check.size
-                  if after != (before[0] * 2, before[1] * 2):
-                      raise RuntimeError(f"Unexpected dimensions for {path.name}: {after}")
-              report.append(f"{path.name}\t{before[0]}x{before[1]}\t{after[0]}x{after[1]}\t{target.stat().st_size}")
-              print(report[-1])
+              expected = (before[0] * 2, before[1] * 2)
+              if after != expected:
+                  raise RuntimeError(f"{source.name}: expected {expected}, got {after}")
+              rows.append(f"{source.name}\t{before[0]}x{before[1]}\t{after[0]}x{after[1]}\t{target.stat().st_size}")
+              print(rows[-1])
 
-          (Path("output") / "curio-upscale-report.txt").write_text(
-              "filename\tsource_dimensions\toutput_dimensions\toutput_bytes\n" +
-              "\n".join(report) + "\n",
-              encoding="utf-8",
-          )
+          if len(list(out_dir.glob("CUR-*.png"))) != 30:
+              raise RuntimeError("Output set is incomplete")
+          Path("output/curio-upscale-report.txt").write_text("\n".join(rows) + "\n", encoding="utf-8")
           PY
           python upscale_curios.py
 
@@ -116,3 +115,18 @@ jobs:
           path: output/
           if-no-files-found: error
           retention-days: 30
+
+      - name: Integrate HD assets into repository
+        run: |
+          mkdir -p Curio-HD
+          cp output/Curio-HD/*.png Curio-HD/
+          test "$(find Curio-HD -maxdepth 1 -name 'CUR-*.png' | wc -l)" -eq 30
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Curio-HD/
+          if git diff --cached --quiet; then
+            echo "No new HD artwork changes to commit."
+          else
+            git commit -m "Add AI-upscaled 2x Curio artwork"
+            git push origin HEAD:main
+          fi
