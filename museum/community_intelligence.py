@@ -285,7 +285,7 @@ def understand_message(
     character, game, ambiguous = _resolve_character(normalized, game)
     item = _resolve_item(normalized)
     explicit_game = _resolve_game(normalized)
-    follow_up = _is_follow_up(normalized, bool(previous_text))
+    follow_up = _is_follow_up(str(text or ""), bool(previous_text))
     # A short but complete new request (e.g. "Build Kafka") starts a new
     # topic; do not attach entities from an unrelated previous turn.
     if follow_up and len(re.findall(r"\w+", str(text or ""))) <= 3 and (
