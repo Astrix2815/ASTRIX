@@ -246,7 +246,7 @@ class LocalContextAssistant:
         lang = normalize_language(language)
         from museum.community_knowledge import retrieve_game_knowledge, social_reply
         from museum.community_nlu import normalize_message
-        from museum.community_dialogue import respond_to_daily_turn
+        from museum.community_dialogue import respond_to_daily_turn, is_correction, is_topic_switch, strip_correction_prefix
 
         # Resolve daily follow-ups before generic social routing. When users send
         # several one-word aspect turns ("design", then "lore"), retain the most
@@ -274,8 +274,14 @@ class LocalContextAssistant:
                 ),
                 previous_user,
             )
+        topic_reset = is_topic_switch(text or "")
+        corrected_turn = is_correction(text or "")
+        daily_input = strip_correction_prefix(text or "") if corrected_turn else (text or "")
+        if topic_reset:
+            previous_user = ""
+            previous_assistant = ""
         daily_reply = respond_to_daily_turn(
-            text or "",
+            daily_input,
             lang,
             previous_user=previous_user,
             previous_assistant=previous_assistant,
@@ -289,9 +295,9 @@ class LocalContextAssistant:
         if social:
             return social
         from museum.community_intelligence import _resolve_game, find_previous_context, understand_message
-        previous_text = find_previous_context(history, lang, channel_game=game)
+        previous_text = None if (topic_reset or corrected_turn) else find_previous_context(history, lang, channel_game=game)
         parsed = understand_message(
-            text or "",
+            daily_input,
             lang,
             previous_text=previous_text,
             channel_game=game,
