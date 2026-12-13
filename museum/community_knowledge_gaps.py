@@ -270,7 +270,10 @@ class KnowledgeGapStore:
         guild = int(guild_id or 0)
         if guild <= 0:
             return False
-        digest = hashlib.sha256(value.casefold().encode("utf-8")).hexdigest()
+        # Keep identical wording separate when it belongs to a different language or game.
+        # This prevents same phrases in HSR/ZZZ or translated variants from overwriting context.
+        identity = "\0".join((str(language or "en").casefold(), str(game or "").casefold(), value.casefold()))
+        digest = hashlib.sha256(identity.encode("utf-8")).hexdigest()
         now = time.time()
         with self._lock:
             connection = self._connect()
