@@ -30,6 +30,23 @@ class SemanticMemoryConceptTests(unittest.TestCase):
         self.assertIn("step_by_step", steps)
         self.assertFalse(examples & steps)
 
+    def test_concise_preference_is_recognized_across_all_nine_locales(self):
+        samples = {
+            "vi": "trả lời ngắn gọn",
+            "es": "respuestas breves",
+            "fr": "réponses courtes",
+            "de": "kurze antworten",
+            "ja": "短く答えて",
+            "zh-CN": "简短回答",
+            "ko": "짧게 답변",
+            "hi": "संक्षिप्त उत्तर",
+        }
+        saved = semantic_memory_concepts("Prefer concise answers")
+        self.assertIn("answer_concise", saved)
+        for language, query in samples.items():
+            with self.subTest(language=language):
+                self.assertIn("answer_concise", semantic_memory_concepts(query))
+
     def test_unrelated_weather_question_has_no_personal_preference_concept(self):
         self.assertEqual(semantic_memory_concepts("What is the weather today?"), frozenset())
 

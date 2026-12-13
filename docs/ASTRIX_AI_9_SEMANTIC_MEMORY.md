@@ -24,8 +24,14 @@ Existing IDF-weighted lexical ranking remains intact. A concept match adds a sep
 - Existing per-user limits, context bounds, secret rejection and selective deletion remain unchanged.
 - No player-save schema or game progression is modified.
 
+## User-directed correction
+A player can replace one saved note without deleting unrelated memories:
+- `a community memory update <id> <kind> <new note>`
+- The operation is scoped to the caller's own (guild, user) memory namespace, requires memory opt-in, applies the same length and secret checks as saving, and updates only the selected row.
+- A different user's memory ID cannot be used to edit their note. The bot does not automatically overwrite contradictory memories.
+
 ## Evaluation
-Regression tests cover cross-language matches in English/Vietnamese, English/Spanish, English/Korean, English/French and English/Japanese, plus concept separation and unrelated-query rejection.
+Regression tests cover cross-language matches for the concise-answer concept in all nine supported locales, English/Vietnamese, English/Spanish, English/Korean, English/French and English/Japanese pairs, plus concept separation and unrelated-query rejection.
 
 ## Limitations
 This is a deterministic concept lexicon, not general semantic understanding or a multilingual embedding model. It only bridges phrases represented in the curated vocabulary. It does not translate arbitrary sentences or infer unstated preferences. Future expansion must be driven by anonymized aggregate test failures and reviewed phrase additions, not by collecting player transcripts.
