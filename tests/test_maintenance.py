@@ -28,6 +28,11 @@ class MaintenanceAuditTests(unittest.TestCase):
             self.assertEqual(result["severity"], "ok")
             self.assertEqual(result["save_records"], 1)
             self.assertEqual(result["backup_records"], 1)
+            self.assertEqual(result["bytes_per_player"], result["save_bytes"])
+            self.assertEqual(
+                result["estimated_total_players"],
+                1 + result["disk_free_bytes"] // (result["bytes_per_player"] * 2),
+            )
             self.assertEqual(result["artwork_files"], 1)
             self.assertEqual(result["empty_artwork"], 0)
             self.assertEqual(before, after)
