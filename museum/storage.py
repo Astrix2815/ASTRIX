@@ -625,6 +625,19 @@ class SaveStorage:
                 ("railway_local_before_reconciliation", local_snapshot),
                 ("github_remote_conflict", remote_snapshot),
             ]
+            # A .bak can be a third, older recovery point. Archive it too when
+            # it is valid; leave an unreadable backup untouched for inspection.
+            if os.path.isfile(self.backup_file):
+              try:
+                def read_local_backup():
+                  with open(self.backup_file, "r", encoding="utf-8") as handle:
+                    value = json.load(handle)
+                  return self._normalize_loaded_dict(value) if isinstance(value, dict) and value else None
+                backup_snapshot = await asyncio.to_thread(read_local_backup)
+                if backup_snapshot:
+                  archive_sources.append(("railway_local_backup_before_reconciliation", backup_snapshot))
+              except Exception as backup_exc:
+                print(f"[ASTRIX PostgreSQL] Existing JSON backup could not be parsed and was left untouched ({type(backup_exc).__name__}).")
             if database_snapshot:
               archive_sources.append(("neon_before_reconciliation", database_snapshot))
             for source, snapshot in archive_sources:
