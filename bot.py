@@ -3,6 +3,7 @@ import contextvars
 import copy
 import difflib
 import importlib
+import json
 import os
 import platform
 import re
@@ -952,6 +953,56 @@ class OwnerSecretView(discord.ui.View):
         "📦 Museum save backup:", file=file, ephemeral=True
     )
 
+  @discord.ui.button(
+      label="AI Answer Quality Report",
+      style=discord.ButtonStyle.primary,
+      emoji="🧠",
+      row=3,
+  )
+  async def ai_quality_report(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await _is_bot_owner(interaction.user):
+      return await interaction.response.send_message("❌ Owner only.", ephemeral=True)
+    cog = bot.get_cog("CommunityCog")
+    if cog is None:
+      return await interaction.response.send_message("❌ Community AI module is not loaded.", ephemeral=True)
+    store = getattr(cog.assistant, "answer_quality", None)
+    if store is None or not store.available:
+      return await interaction.response.send_message(
+          "AI quality storage is unavailable. Configure ASTRIX_DATA_DIR on a persistent Railway Volume.",
+          ephemeral=True,
+      )
+    await interaction.response.defer(ephemeral=True, thinking=True)
+    stats = await asyncio.to_thread(store.summary)
+    flagged = await asyncio.to_thread(store.list_flagged, limit=5)
+    lines = [
+        "**ASTRIX · AI Answer Quality**",
+        f"Responses tracked: **{stats['total']}**",
+        f"Helpful: **{stats['helpful']}** · Incorrect: **{stats['incorrect']}** · Incomplete: **{stats['incomplete']}** · Awaiting feedback: **{stats['pending']}**",
+        "",
+        "**Latest reports requiring review:**",
+    ]
+    if not flagged:
+      lines.append("No high-risk or user-flagged answers are awaiting review.")
+    for item in flagged:
+      question = discord.utils.escape_markdown(str(item["question"]))[:150]
+      answer = discord.utils.escape_markdown(str(item["answer"]))[:210]
+      reasons = item.get("risk_reasons", "[]")
+      try:
+        reasons = json.loads(reasons) if isinstance(reasons, str) else reasons
+      except (TypeError, ValueError):
+        reasons = []
+      reason_text = "; ".join(str(reason) for reason in (reasons or [])[:2])[:180]
+      lines.append(
+          f"• **{str(item.get('risk_level', 'low')).upper()} risk** · score `{item.get('risk_score', 0)}/100` · feedback `{item['vote']}`"
+          f"\nServer `{item['guild_id']}` · response `{item['response_id']}`"
+          f"\nQ: {question}\nA: {answer}\nWhy: {reason_text or 'User feedback'}"
+          f"\nResolve after review: `a ai_quality_resolve {item['guild_id']} {item['response_id']}`"
+      )
+    lines.append("\nReports are signals for manual review, not proof that an answer is false.")
+    await interaction.followup.send("\n".join(lines)[:1950], ephemeral=True)
+
   async def on_timeout(self):
     for child in self.children:
       if hasattr(child, "disabled"):
@@ -1003,13 +1054,22 @@ def _build_owner_secret_embed() -> discord.Embed:
       inline=False,
   )
   embed.add_field(
+      name="🧠 AI Answer Quality & Reliability",
+      value=(
+          "• Use the **AI Answer Quality Report** button below to inspect helpful/incorrect/incomplete feedback.\n"
+          "• Incorrect and incomplete reports are review candidates; they are not automatically treated as facts.\n"
+          "• Review the question and answer before changing trusted knowledge."
+      ),
+      inline=False,
+  )
+  embed.add_field(
       name="⚙️ Maintenance Commands",
       value=(
           "• `a admin_instance` — Show which running copy answered (spot"
           " duplicate bots)\n"
           "• `a reload` — Hot-reload museum extension\n"
           "• `a sync` — Sync global slash commands\n"
-          "• `a owner` — Open this panel via DM"
+          "• `a owner` — Open this panel via DM\n• `a ai_quality_resolve <server_id> <response_id>` — Resolve a reviewed AI answer report"
       ),
       inline=False,
   )
@@ -1058,6 +1118,23 @@ async def reload_cog_cmd(ctx: commands.Context):
     await ctx.send(f"✅ Reloaded `{info}`.", delete_after=8)
   else:
     await ctx.send(f"❌ Reload error: `{info}`", delete_after=12)
+
+
+@bot.command(name="ai_quality_resolve", hidden=True)
+async def ai_quality_resolve_cmd(ctx: commands.Context, guild_id: int, response_id: int):
+  """Resolve an incorrect/incomplete answer after Owner review."""
+  if not await _is_bot_owner(ctx.author):
+    return
+  cog = bot.get_cog("CommunityCog")
+  store = getattr(getattr(cog, "assistant", None), "answer_quality", None) if cog else None
+  if store is None or not store.available:
+    return await ctx.send("❌ AI quality storage is unavailable.", delete_after=10)
+  removed = await asyncio.to_thread(store.resolve, guild_id, response_id)
+  await ctx.send(
+      "✅ Review item resolved and removed from the queue."
+      if removed else "⚠️ No matching flagged answer was found.",
+      delete_after=12,
+  )
 
 
 @bot.command(name="sync", hidden=True)

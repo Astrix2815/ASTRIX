@@ -18,6 +18,32 @@ from museum.community_nlu import detect_language, normalize_message
 
 _SUPPORTED_RETRIEVAL_LOCALES = ("en", "vi", "ja", "zh-CN", "ko", "hi", "es", "fr", "de")
 
+# Conservative concept normalization bridges common factual intents across
+# supported languages. These are query expansions, not translations of facts.
+_CONCEPT_ALIASES = {
+    "price": {
+        "price", "cost", "costs", "precio", "cuesta", "prix", "combien",
+        "preis", "kostet", "gia", "giá", "いくら", "値段", "価格", "价格",
+        "多少钱", "가격", "얼마", "कीमत", "कितना",
+    },
+    "probability": {
+        "probability", "chance", "odds", "rate", "probabilidad", "probabilité",
+        "wahrscheinlichkeit", "確率", "概率", "확률", "संभावना", "ti le",
+    },
+    "character": {
+        "character", "characters", "personaje", "personnage", "charakter",
+        "キャラ", "キャラクター", "角色", "캐릭터", "किरदार", "nhan vat",
+    },
+    "effect": {
+        "effect", "effects", "does", "function", "funciona", "fonctionne",
+        "wirkt", "効果", "作用", "效果", "효과", "ताकत", "tac dung",
+    },
+}
+_CONCEPT_LOOKUP = {
+    alias: concept for concept, aliases in _CONCEPT_ALIASES.items()
+    for alias in aliases
+}
+
 
 @dataclass(frozen=True)
 class KnowledgeDocument:
@@ -28,6 +54,7 @@ class KnowledgeDocument:
     kind: str
     game: str | None = None
     aliases: tuple[str, ...] = ()
+    updated_at: str | None = None
 
 
 def _tokens(value: str, language: str = "en") -> list[str]:
@@ -66,6 +93,13 @@ def _tokens(value: str, language: str = "en") -> list[str]:
                     if gram not in seen:
                         seen.add(gram)
                         result.append(gram)
+    # Add one canonical concept token when a clear cross-language alias occurs.
+    # Expansion is deduplicated and does not replace the user's original terms.
+    for token in tuple(result):
+        concept = _CONCEPT_LOOKUP.get(token)
+        if concept and concept not in seen:
+            seen.add(concept)
+            result.append(concept)
     return result
 
 
@@ -212,6 +246,7 @@ def build_knowledge_corpus(
             kind="build_guide",
             game=game,
             aliases=(game_code, str(source.get("name", "")), "build archive", "character guide"),
+            updated_at=str(source.get("updated") or "").strip() or None,
         ))
     for row in command_catalog or ():
         name = str(row.get("name", "")).strip()
@@ -363,10 +398,16 @@ def retrieve_repository_context(
         min_score=min_score,
     )
     blocks = []
+    from museum.community_source_reliability import assess_source
     for score, doc in selected:
+        provenance = assess_source(doc.id, doc.kind, doc.source, doc.updated_at)
         blocks.append(
-            f"[{doc.id}] {doc.title}\\n"
-            f"Facts: {doc.content[:1300]}\\n"
-            f"Source: {doc.source}"
+            f"[{doc.id}] {doc.title}\n"
+            f"Facts: {doc.content[:1300]}\n"
+            f"Source: {doc.source}\n"
+            f"[SOURCE META] id={provenance.source_id} kind={provenance.kind} "
+            f"authority={provenance.authority_score:.2f} freshness={provenance.freshness} "
+            f"updated={provenance.updated_at or 'unknown'} "
+            f"group={provenance.independence_group}"
         )
-    return "\\n\\n".join(blocks)[:5200] if blocks else None
+    return "\n\n".join(blocks)[:5200] if blocks else None

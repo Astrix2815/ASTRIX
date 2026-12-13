@@ -185,6 +185,18 @@ def extract_openai_text(payload: Mapping) -> str | None:
     return None
 
 
+def should_skip_generation(offline_answer: str | None, grounded_answer: str | None) -> bool:
+    """Skip paid/remote generation when the offline reply already contains the exact verified answer.
+
+    Equality is deliberately conservative: partial evidence or a merely similar
+    fallback must never suppress the generative layer for an unanswered question.
+    """
+    if not offline_answer or not grounded_answer:
+        return False
+    normalize = lambda value: " ".join(str(value).casefold().split())
+    return normalize(offline_answer) == normalize(grounded_answer)
+
+
 def choose_offline_answer(fallback_answer: str | None, grounded_context: str | None) -> str | None:
     """Prefer verified repository knowledge when no generative provider is available."""
     answer = str(grounded_context or fallback_answer or "").strip()

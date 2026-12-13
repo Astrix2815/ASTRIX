@@ -10,7 +10,7 @@ from collections import deque
 from datetime import datetime, timedelta, timezone
 
 import discord
-from discord.ext import commands
+from discord.ext import commands, tasks
 
 from museum.community_nlu import detect_language
 from museum.community_memory import ConversationMemory
@@ -25,6 +25,37 @@ from museum.community_summary import (
     requested_message_limit,
     build_channel_context,
 )
+
+
+class AnswerFeedbackView(discord.ui.View):
+    """Three low-friction quality signals attached to an AI answer."""
+
+    def __init__(self, store, guild_id: int):
+        super().__init__(timeout=7 * 24 * 60 * 60)
+        self.store = store
+        self.guild_id = int(guild_id)
+        self.response_id = 0
+
+    async def _vote(self, interaction: discord.Interaction, value: str):
+        if not self.response_id:
+            return await interaction.response.send_message("This feedback control is no longer available.", ephemeral=True)
+        ok = await asyncio.to_thread(self.store.vote, self.guild_id, self.response_id, value)
+        if not ok:
+            return await interaction.response.send_message("Feedback storage is unavailable or this answer has expired.", ephemeral=True)
+        labels = {"helpful": "Thanks — marked helpful.", "incorrect": "Thanks — flagged for Owner review.", "incomplete": "Thanks — marked as incomplete for review."}
+        await interaction.response.send_message(labels[value], ephemeral=True)
+
+    @discord.ui.button(label="Helpful", emoji="👍", style=discord.ButtonStyle.success)
+    async def helpful(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._vote(interaction, "helpful")
+
+    @discord.ui.button(label="Incorrect", emoji="👎", style=discord.ButtonStyle.danger)
+    async def incorrect(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._vote(interaction, "incorrect")
+
+    @discord.ui.button(label="Incomplete", emoji="📝", style=discord.ButtonStyle.secondary)
+    async def incomplete(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._vote(interaction, "incomplete")
 
 
 GAME_ROLES = {
@@ -343,6 +374,11 @@ class LocalContextAssistant:
         # Durable memory uses its own SQLite file under ASTRIX_DATA_DIR;
         # it never reads or writes museum_saves.json.
         self.long_term_memory = LongTermMemoryStore()
+        from museum.community_knowledge_gaps import KnowledgeGapStore
+        self.knowledge_gaps = KnowledgeGapStore()
+        from museum.community_answer_quality import AnswerQualityStore
+        self.answer_quality = AnswerQualityStore()
+        self._quality_audits: dict[int, dict] = {}
         self.metrics = AssistantMetrics()
         # Keep mutable session state single-writer while moving CPU work off Discord's event loop.
         # Fixed lock stripes bound lock memory and preserve per-session ordering.
@@ -1332,15 +1368,46 @@ class LocalContextAssistant:
         offline_answer = await asyncio.to_thread(
             self.respond, message, language, channel_context, reply_context
         )
-        if not offline_answer or not self.chat_engine.enabled:
+        if not offline_answer:
             return offline_answer
 
         clean = self._clean(message.content)
         from museum.community_nlu import detect_language
         input_language = detect_language(clean, fallback=language)
+        if message.guild is not None:
+            approved_answer = await asyncio.to_thread(
+                self.knowledge_gaps.retrieve_approved_answer,
+                int(message.guild.id), clean, input_language,
+                self._game_context(message.channel),
+            )
+            if approved_answer and input_language == language:
+                return compose_response(approved_answer, language, status="social")
         grounded_context = await asyncio.to_thread(
             self.model_grounding, message, language, input_language
         )
+        # Capture only information-seeking questions with no repository evidence.
+        # The guild must opt in; author/channel identifiers are never persisted.
+        if not grounded_context and message.guild is not None:
+            try:
+                await asyncio.to_thread(
+                    self.knowledge_gaps.capture,
+                    int(message.guild.id), message.content or clean, input_language,
+                    self._game_context(message.channel),
+                )
+            except Exception:
+                import logging
+                logging.getLogger(__name__).exception(
+                    "Could not record an ASTRIX knowledge-gap candidate."
+                )
+        if not self.chat_engine.enabled:
+            return offline_answer
+        # Knowledge-first routing: if the offline assistant has already returned
+        # the exact verified answer, don't spend a provider request rewriting it.
+        # A partial match is intentionally insufficient; novel/compound questions
+        # continue to the model with the retrieved evidence attached.
+        from museum.community_ai import should_skip_generation
+        if should_skip_generation(offline_answer, grounded_context):
+            return offline_answer
         try:
             memory_context = await asyncio.to_thread(
                 self.long_term_memory.provider_context,
@@ -1384,6 +1451,17 @@ class LocalContextAssistant:
 
         if not generated:
             return offline_answer
+        # Keep only bounded, per-message audit metadata so concurrent Discord
+        # replies cannot overwrite one another. Evidence itself is not persisted.
+        message_id = int(getattr(message, "id", 0) or 0)
+        if message_id:
+            self._quality_audits[message_id] = {
+                "generated": True,
+                "evidence": str(grounded_context or "")[:5000],
+            }
+            if len(self._quality_audits) > 500:
+                oldest = next(iter(self._quality_audits))
+                self._quality_audits.pop(oldest, None)
         return compose_response(generated, language, status="social")
 
     def operational_stats(self) -> dict:
@@ -1412,14 +1490,101 @@ class CommunityCog(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
         self.assistant = LocalContextAssistant(bot=bot)
+        from museum.community_knowledge_evolution import KnowledgeEvolutionStore
+        self.knowledge_evolution = KnowledgeEvolutionStore(self.assistant.knowledge_gaps.db_path)
         self._natural_chat_rate_limiter = NaturalChatRateLimiter()
 
     async def cog_load(self):
         await self.assistant.start()
         self.bot.add_view(GameRoleView())
+        if not self._knowledge_source_monitor.is_running():
+            self._knowledge_source_monitor.start()
 
     async def cog_unload(self):
+        self._knowledge_source_monitor.cancel()
         await self.assistant.close()
+
+    async def _refresh_registered_sources(self, guild, *, notify_owner: bool = True) -> list[str]:
+        """Check this guild's explicitly registered URLs and notify its Owner of transitions."""
+        store = self.assistant.knowledge_gaps
+        guild_id = int(guild.id)
+        sources = await asyncio.to_thread(store.list_external_sources, guild_id)
+        domains = await asyncio.to_thread(store.list_source_domains, guild_id)
+        if not sources:
+            return []
+        from museum.community_external_sources import fetch_allowlisted_page
+        semaphore = asyncio.Semaphore(2)
+        alerts = []
+
+        async def check_one(source):
+            async with semaphore:
+                try:
+                    page = await fetch_allowlisted_page(source["url"], set(domains))
+                    # Preserve a bounded before/after text snapshot for explicit human evidence review.
+                    await asyncio.to_thread(self.knowledge_evolution.record_source_snapshot, guild_id, page)
+                    result = await asyncio.to_thread(store.record_external_source_check, guild_id, page)
+                    title = discord.utils.escape_markdown(str(page.get("title", "Source")))[:90]
+                    if result.get("changed"):
+                        alerts.append(f"• **Changed:** {title} — <{source['url']}>")
+                    if result.get("became_stale") or (result.get("first_seen") and result.get("freshness") == "stale"):
+                        alerts.append(f"• **Stale:** {title} (last updated {page.get('updated_at') or 'unknown'}) — <{source['url']}>")
+                    affected_ids = result.get("affected_entry_ids", [])
+                    if affected_ids:
+                        alerts.append(
+                            "• **Approved knowledge needs review:** "
+                            + ", ".join(f"#{entry_id}" for entry_id in affected_ids[:8])
+                        )
+                    if result.get("became_unknown"):
+                        alerts.append(f"• **Date became unknown:** {title} — <{source['url']}>")
+                except Exception as exc:
+                    message = f"{type(exc).__name__}: {str(exc)[:150]}"
+                    first_failure = await asyncio.to_thread(
+                        store.record_external_source_failure, guild_id, source["url"], message
+                    )
+                    if first_failure:
+                        alerts.append(f"• **Fetch failed:** \`{source['domain']}\` — {discord.utils.escape_markdown(message)}")
+
+        await asyncio.gather(*(check_one(item) for item in sources[:5]))
+        if alerts and notify_owner:
+            owner = guild.owner
+            if owner is None:
+                try:
+                    owner = await self.bot.fetch_user(int(guild.owner_id))
+                except (discord.HTTPException, discord.NotFound):
+                    owner = None
+            if owner is not None:
+                body = (
+                    f"**ASTRIX · Knowledge Source Monitor**\n"
+                    f"Server: **{discord.utils.escape_markdown(guild.name)[:80]}**\n\n"
+                    + "\n".join(alerts[:8])
+                    + "\n\nThese are change/freshness alerts only. Review the original pages and re-approve knowledge manually; ASTRIX has not changed trusted answers."
+                )
+                try:
+                    await owner.send(body[:1900], allowed_mentions=discord.AllowedMentions.none())
+                except (discord.Forbidden, discord.HTTPException):
+                    pass
+        return alerts
+
+    @tasks.loop(hours=24)
+    async def _knowledge_source_monitor(self):
+        store = self.assistant.knowledge_gaps
+        try:
+            guild_ids = await asyncio.to_thread(store.list_source_guild_ids, limit=100)
+        except Exception:
+            return
+        for guild_id in guild_ids:
+            guild = self.bot.get_guild(int(guild_id))
+            if guild is None:
+                continue
+            try:
+                await self._refresh_registered_sources(guild)
+            except Exception:
+                # One guild's source or storage failure must not stop other guild checks.
+                continue
+
+    @_knowledge_source_monitor.before_loop
+    async def _before_knowledge_source_monitor(self):
+        await self.bot.wait_until_ready()
 
     @commands.group(name="community", invoke_without_command=True)
     @commands.guild_only()
@@ -1428,7 +1593,8 @@ class CommunityCog(commands.Cog):
             "**ASTRIX Game Museum**\n"
             "`a community setup` — create the Game Museum channels and game roles.\n"
             "`a community roles` — post the self-assign role menu.\n"
-            "`a community memory` — inspect opt-in AI memory and privacy controls."
+            "`a community memory` — inspect opt-in AI memory and privacy controls.\n"
+            "`a community knowledge` — manage unanswered-question review for this server."
         )
 
     @community.command(name="setup")
@@ -1631,6 +1797,790 @@ class CommunityCog(commands.Cog):
             else "External AI sharing is off. Saved notes will not be sent to an AI provider."
         )
 
+    @community.group(name="knowledge", invoke_without_command=True)
+    @commands.guild_only()
+    async def community_knowledge(self, ctx):
+        """Manage the opt-in, anonymized knowledge-gap queue."""
+        status = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.status, int(ctx.guild.id)
+        )
+        if not status["available"]:
+            return await ctx.send(
+                "Knowledge-gap storage is unavailable. Configure ASTRIX_DATA_DIR "
+                "on a persistent Railway Volume first."
+            )
+        await ctx.send(
+            "**ASTRIX Knowledge Gap Collection**\n"
+            f"Collection: {'enabled' if status['enabled'] else 'off'}\n"
+            "Commands: on, off, gaps, topics, recommend, integrity, evidence, validate, research <id>, external <id>, proposals, proposal <id>, propose <entry_id> <answer>, approve_update <proposal_id>, reject_update <proposal_id>, history <entry_id>, rollback <entry_id> <version>, source, approve <id> <answer>, entries, review, sources <entry_id>, reapprove <entry_id> <answer>, remove <id>, clear.\n"
+            "When enabled, unanswered information questions are stored for up to 30 days. "
+            "No author or channel IDs are stored. Only server managers can review them. "
+            "AI-generated answers are never auto-added to trusted knowledge."
+        )
+
+    @community_knowledge.command(name="on")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_on(self, ctx):
+        ok = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.enable, int(ctx.guild.id)
+        )
+        if not ok:
+            return await ctx.send(
+                "Knowledge-gap storage is unavailable. Configure ASTRIX_DATA_DIR "
+                "on a persistent Railway Volume first."
+            )
+        await ctx.send(
+            "Knowledge-gap collection enabled for this server. Only sanitized, "
+            "non-personal unanswered questions are stored; no author IDs are kept."
+        )
+
+    @community_knowledge.command(name="off")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_off(self, ctx):
+        ok = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.disable, int(ctx.guild.id)
+        )
+        if not ok:
+            return await ctx.send("Knowledge-gap storage is unavailable.")
+        await ctx.send(
+            "Knowledge-gap collection disabled. All previously collected questions "
+            "for this server have been deleted."
+        )
+
+    @community_knowledge.command(name="gaps")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_gaps(self, ctx):
+        rows = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.list_pending, int(ctx.guild.id), limit=10
+        )
+        if not rows:
+            return await ctx.send(
+                "No pending knowledge gaps. Collection must be enabled with "
+                "`a community knowledge on`."
+            )
+        lines = ["**ASTRIX · Pending Knowledge Questions**"]
+        for row in rows:
+            question = discord.utils.escape_mentions(str(row["question"]))
+            question = discord.utils.escape_markdown(question)
+            game = f" · {row['game']}" if row.get("game") else ""
+            lines.append(
+                f"`#{row['id']}` · **{row['occurrences']}×**{game} "
+                f"({row['language']})\n{question}"
+            )
+        lines.append(
+            "\nThese are review candidates, not verified facts. Add confirmed answers "
+            "to the curated repository knowledge sources manually."
+        )
+        await ctx.send("\n".join(lines)[:1900])
+
+    @community_knowledge.command(name="recommend")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_recommend(self, ctx):
+        """Recommend research priorities from recurring questions and local evidence gaps."""
+        catalog = self.assistant._command_catalog
+        if catalog is None:
+            from museum.community_commands import build_command_catalog
+            catalog = build_command_catalog(self.bot)
+        rows = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.research_recommendations,
+            int(ctx.guild.id), catalog or (), limit=5,
+        )
+        if not rows:
+            return await ctx.send(
+                "No research candidates yet. Enable opt-in collection with "
+                "'a community knowledge on' and let ASTRIX collect eligible unanswered questions."
+            )
+        coverage_labels = {
+            "missing": "NO LOCAL EVIDENCE",
+            "weak": "WEAK / LIMITED EVIDENCE",
+            "review": "SOURCE FRESHNESS REVIEW",
+            "partial": "PARTIAL COVERAGE",
+        }
+        lines = ["**ASTRIX · Recommended Research Priorities**"]
+        for row in rows:
+            question = discord.utils.escape_markdown(
+                discord.utils.escape_mentions(str(row["question"]))
+            )[:180]
+            reasons = ", ".join(row.get("priority_reasons", []))
+            lines.append(
+                f"\n**{row['priority']} · #{row['id']} · {row['priority_score']:.2f}** "
+                f"— {coverage_labels.get(row['coverage'], row['coverage'])}\n"
+                f"{question}\n"
+                f"Asked {row['occurrences']}× · local matches {row['matched_sources']} · "
+                f"independent families {row['independent_sources']} · {reasons}\n"
+                f"Next: {row['recommended_action']}"
+            )
+        lines.append(
+            "\nThese are evidence-gap recommendations, not generated facts. "
+            "Use 'a community knowledge research <id>' or 'external <id>' to inspect evidence; "
+            "only an explicit Manager approval can add an answer to trusted knowledge."
+        )
+        await ctx.send("\n".join(lines)[:1950])
+
+    @community_knowledge.command(name="topics")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_topics(self, ctx):
+        """Show recurring unanswered topics and their demand trends."""
+        topics = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.topic_intelligence,
+            int(ctx.guild.id), limit=8,
+        )
+        if not topics:
+            return await ctx.send(
+                "No topic clusters yet. Enable opt-in collection with a community knowledge on."
+            )
+        lines = ["**ASTRIX · Adaptive Knowledge Topics**"]
+        for topic in topics:
+            label = discord.utils.escape_markdown(
+                discord.utils.escape_mentions(str(topic["topic"]))
+            )[:125]
+            game = f" · {topic['game']}" if topic.get("game") else ""
+            gap_ids = ", ".join(f"#{value}" for value in topic["gap_ids"][:8])
+            lines.append(
+                f"\n**{topic['priority']} · {topic['priority_score']:.2f}** — "
+                f"{topic['question_count']} related questions / {topic['occurrences']} asks{game}\n"
+                f"{label}\n"
+                f"Language: {topic['language']} · latest activity: {topic['age_days']} days ago\n"
+                f"Observed answers: {topic['answers_observed']} · high-risk: {topic['high_risk_answers']} "
+                f"· negative feedback: {topic['negative_feedback']}\n"
+                f"Research candidates: {gap_ids}"
+            )
+        lines.append(
+            "\nClusters use only opt-in, anonymized unanswered-question records. "
+            "They are demand signals, not proof that a topic is factually important."
+        )
+        await ctx.send("\n".join(lines)[:1950])
+
+    @community_knowledge.command(name="integrity")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_integrity(self, ctx):
+        """Audit approved knowledge for possible conflicts and stale evidence."""
+        report = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.integrity_audit, int(ctx.guild.id), limit=8,
+        )
+        if not report.get("available"):
+            return await ctx.send("Knowledge-gap storage is unavailable.")
+        conflicts = report["conflicts"]
+        review = report["review"]
+        if not conflicts and not review:
+            return await ctx.send(
+                f"**ASTRIX · Knowledge Integrity**\nChecked {report['entries_checked']} entries. "
+                "No heuristic conflicts or aging/source-review flags were found."
+            )
+        lines = [f"**ASTRIX · Knowledge Integrity** — checked {report['entries_checked']} entries"]
+        if conflicts:
+            lines.append("\n**Possible conflicts**")
+            for item in conflicts:
+                ids = " / ".join(f"#{value}" for value in item["entry_ids"])
+                q = discord.utils.escape_markdown(
+                    discord.utils.escape_mentions(item["question"])
+                )[:100]
+                other = discord.utils.escape_markdown(
+                    discord.utils.escape_mentions(item["other_question"])
+                )[:100]
+                lines.append(f"• {ids}: {item['reason']}\n{q} ↔ {other}")
+        if review:
+            lines.append("\n**Potentially stale / review required**")
+            for item in review:
+                q = discord.utils.escape_markdown(
+                    discord.utils.escape_mentions(item["question"])
+                )[:110]
+                lines.append(
+                    f"• **#{item['id']}** — {', '.join(item['reasons'])} "
+                    f"({item['source_count']} linked sources)\n{q}"
+                )
+        lines.append(
+            "\nThese are review flags, not confirmed errors. Inspect entries and sources, "
+            "then manually reapprove or remove them; ASTRIX never edits trusted knowledge automatically."
+        )
+        await ctx.send("\n".join(lines)[:1950])
+
+    @community_knowledge.command(name="research")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_research(self, ctx, gap_id: int):
+        """Compare a pending question with source-labelled local repository evidence."""
+        catalog = self.assistant._command_catalog
+        if catalog is None:
+            from museum.community_commands import build_command_catalog
+            catalog = build_command_catalog(self.bot)
+        dossier = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.research,
+            int(ctx.guild.id), gap_id, catalog or (),
+        )
+        if not dossier.get("available"):
+            return await ctx.send(
+                "Knowledge storage is unavailable. Configure ASTRIX_DATA_DIR first."
+            )
+        if not dossier.get("found"):
+            return await ctx.send(f"Pending knowledge question #{gap_id} was not found.")
+        question = discord.utils.escape_markdown(
+            discord.utils.escape_mentions(dossier["question"])
+        )
+        reliability = dossier.get("reliability") or {}
+        sources = dossier.get("sources") or []
+        independent = int(reliability.get("independent_source_count", 0))
+        authority = reliability.get("authority_score")
+        authority_text = f"{float(authority):.2f}" if authority is not None else "unknown"
+        lines = [
+            f"**ASTRIX · Evidence Dossier #{gap_id}**",
+            f"Question: {question}",
+            f"Language: {dossier.get('language', 'en')} · Game: {dossier.get('game') or 'general'} · "
+            f"Repeated: {dossier.get('occurrences', 1)}×",
+            f"Local sources: {len(sources)} · Independent source families: {independent} · "
+            f"Authority indicator: {authority_text} · Freshness: {reliability.get('freshness', 'unknown')}",
+        ]
+        if not sources:
+            lines.append(
+                "\nNo matching evidence was found in ASTRIX's maintained local knowledge corpus. "
+                "Do not treat an AI draft or an unsupported guess as a source."
+            )
+        else:
+            for index, source in enumerate(sources[:3], 1):
+                title = discord.utils.escape_markdown(str(source["title"]))[:100]
+                facts = discord.utils.escape_mentions(str(source["facts"]))
+                facts = discord.utils.escape_markdown(facts)[:360]
+                lines.append(
+                    f"\n**{index}. {title}** · {source['kind']} · match {source['score']:.2f}\n"
+                    f"Source: `{source['source'][:120]}` · authority {source['authority_score']:.2f} · "
+                    f"{source['freshness']} · family: {source['independence_group']}\n"
+                    f"{facts}"
+                )
+        lines.append(
+            "\nThis dossier is evidence, not an approved answer. Review the sources, "
+            "then use `a community knowledge approve <id> <answer>` only when the answer is confirmed."
+        )
+        await ctx.send("\n".join(lines)[:1950])
+
+    @community_knowledge.group(name="source", invoke_without_command=True)
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_source(self, ctx):
+        await ctx.send(
+            "**External source controls**\n"
+            "`a community knowledge source allow <domain>`\n"
+            "`a community knowledge source disallow <domain>`\n"
+            "`a community knowledge source add <https-url>`\n"
+            "`a community knowledge source remove <https-url>`\n"
+            "`a community knowledge source list`\n"
+            "`a community knowledge source status` — latest check and freshness\n"
+            "`a community knowledge source check` — check now\n"
+            "Only explicitly allowlisted HTTPS domains can be fetched. Max 5 URLs per server; daily checks notify the server Owner by DM."
+        )
+
+    @community_knowledge_source.command(name="allow")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_source_allow(self, ctx, domain: str):
+        try:
+            await asyncio.to_thread(
+                self.assistant.knowledge_gaps.allow_source_domain,
+                int(ctx.guild.id), domain,
+            )
+        except ValueError as exc:
+            return await ctx.send(str(exc))
+        await ctx.send(f"Allowlisted HTTPS domain: `{domain.casefold().strip().rstrip('.')}`.")
+
+    @community_knowledge_source.command(name="disallow")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_source_disallow(self, ctx, domain: str):
+        await asyncio.to_thread(
+            self.assistant.knowledge_gaps.disallow_source_domain,
+            int(ctx.guild.id), domain,
+        )
+        await ctx.send(
+            f"Removed `{domain}` from the allowlist and deleted its registered URLs."
+        )
+
+    @community_knowledge_source.command(name="add")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_source_add(self, ctx, *, url: str):
+        try:
+            clean = await asyncio.to_thread(
+                self.assistant.knowledge_gaps.add_external_source,
+                int(ctx.guild.id), url,
+            )
+        except (ValueError, RuntimeError) as exc:
+            return await ctx.send(str(exc))
+        await ctx.send(f"Registered external source: <{clean}>")
+
+    @community_knowledge_source.command(name="remove")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_source_remove(self, ctx, *, url: str):
+        try:
+            removed = await asyncio.to_thread(
+                self.assistant.knowledge_gaps.remove_external_source,
+                int(ctx.guild.id), url,
+            )
+        except ValueError as exc:
+            return await ctx.send(str(exc))
+        await ctx.send("Source URL removed." if removed else "That source URL was not registered.")
+
+    @community_knowledge_source.command(name="list")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_source_list(self, ctx):
+        domains = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.list_source_domains, int(ctx.guild.id)
+        )
+        sources = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.list_external_sources, int(ctx.guild.id)
+        )
+        lines = ["**ASTRIX · External Source Registry**",
+                 "Allowed domains: " + (", ".join(f"`{x}`" for x in domains) if domains else "none")]
+        lines.extend(f"• <{item['url']}>" for item in sources)
+        await ctx.send("\n".join(lines)[:1900])
+
+    @community_knowledge_source.command(name="status")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_source_status(self, ctx):
+        rows = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.list_source_snapshots, int(ctx.guild.id), limit=5
+        )
+        if not rows:
+            return await ctx.send("No source snapshots yet. The daily monitor records a baseline on its first check.")
+        lines = ["**ASTRIX · Source Monitor Status**"]
+        for row in rows:
+            title = discord.utils.escape_markdown(row.get("title") or row["url"])
+            checked = datetime.fromtimestamp(row["last_checked"], timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+            lines.append(
+                f"• **{title[:80]}** · {row['freshness']} · {row['last_status']}\n"
+                f"Last checked: {checked} · updated: {row.get('updated_at') or 'unknown'}\n<{row['url']}>"
+            )
+        lines.append("The monitor checks registered URLs daily; change alerts go to this server's Owner by DM.")
+        await ctx.send("\n\n".join(lines)[:1900])
+
+    @community_knowledge_source.command(name="check")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_source_check(self, ctx):
+        await ctx.send("Checking registered sources now…")
+        alerts = await self._refresh_registered_sources(ctx.guild)
+        if alerts:
+            await ctx.send(
+                "**Source check finished.**\n" + "\n".join(alerts[:8]) +
+                "\nOwner notification was attempted by DM. Review each source before updating trusted knowledge."
+            )
+        else:
+            await ctx.send("Source check finished. No new changes or freshness transitions were detected.")
+
+    @community_knowledge.command(name="external")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_external(self, ctx, gap_id: int):
+        """Fetch registered allowlisted pages and create a review-only dossier."""
+        gap = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.research,
+            int(ctx.guild.id), gap_id, self.assistant._command_catalog or (),
+        )
+        if not gap.get("available") or not gap.get("found"):
+            return await ctx.send(f"Pending knowledge question #{gap_id} was not found or storage is unavailable.")
+        sources = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.list_external_sources, int(ctx.guild.id)
+        )
+        domains = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.list_source_domains, int(ctx.guild.id)
+        )
+        if not sources:
+            return await ctx.send(
+                "No external URLs are registered. First allow a domain, then add a specific HTTPS URL."
+            )
+        from museum.community_external_sources import fetch_allowlisted_page, compare_sources
+        allowed = set(domains)
+        async def fetch_one(item):
+            try:
+                return await fetch_allowlisted_page(item["url"], allowed)
+            except (ValueError, asyncio.TimeoutError, OSError) as exc:
+                return {"url": item["url"], "host": item["domain"], "error": str(exc)}
+            except Exception as exc:
+                return {"url": item["url"], "host": item["domain"], "error": f"Fetch failed: {type(exc).__name__}"}
+        fetched = await asyncio.gather(*(fetch_one(item) for item in sources[:5]))
+        pages = [item for item in fetched if "text" in item]
+        failures = [item for item in fetched if "error" in item]
+        comparison = compare_sources(pages, gap["question"])
+        dossier = {
+            "question": gap["question"],
+            "language": gap["language"],
+            "game": gap.get("game"),
+            "local_evidence": gap.get("sources", []),
+            "external_pages": pages,
+            "fetch_failures": failures,
+            "comparison": comparison,
+            "policy": "Evidence only; manual review required; never auto-approved.",
+        }
+        proposal_id = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.save_research_proposal,
+            int(ctx.guild.id), gap_id, gap["question"], dossier,
+        )
+        lines = [
+            f"**ASTRIX · External Research Proposal #{proposal_id or 'not saved'}**",
+            f"Question: {discord.utils.escape_markdown(gap['question'])}",
+            f"Fetched pages: {len(pages)} · Independent domains: {comparison['independent_domain_count']} · "
+            f"Freshness: {comparison['freshness']}",
+        ]
+        for page in pages[:3]:
+            title = discord.utils.escape_markdown(page["title"])[:90]
+            lines.append(
+                f"\n**{title}** · `{page['host']}` · updated: {page.get('updated_at') or 'unknown'}\n"
+                f"<{page['url']}>\n{discord.utils.escape_markdown(page['text'][:220])}"
+            )
+        for warning in comparison["warnings"]:
+            lines.append(f"\n⚠ {warning}")
+        for failure in failures[:2]:
+            lines.append(f"\nCould not fetch `{failure['host']}`: {failure['error'][:120]}")
+        lines.append(
+            "\nThis is a source dossier, not a verified answer. Compare the full sources and "
+            "check the claims manually before using the separate approve command."
+        )
+        await ctx.send("\n".join(lines)[:1950])
+
+    @community_knowledge.command(name="proposals")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_proposals(self, ctx):
+        rows = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.list_research_proposals,
+            int(ctx.guild.id), limit=5,
+        )
+        if not rows:
+            return await ctx.send("No pending external research proposals.")
+        lines = ["**ASTRIX · Pending Research Proposals**"]
+        for row in rows:
+            comparison = row["dossier"].get("comparison", {})
+            lines.append(
+                f"`#{row['id']}` · Gap `#{row['gap_id']}` · "
+                f"{comparison.get('independent_domain_count', 0)} domains · "
+                f"{comparison.get('freshness', 'unknown')}\n"
+                f"{discord.utils.escape_markdown(row['question'])[:160]}"
+            )
+        lines.append("These proposals do not change trusted knowledge automatically.")
+        await ctx.send("\n".join(lines)[:1900])
+
+    @community_knowledge.command(name="proposal")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_proposal(self, ctx, proposal_id: int):
+        rows = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.list_research_proposals,
+            int(ctx.guild.id), limit=10,
+        )
+        proposal = next((row for row in rows if int(row["id"]) == int(proposal_id)), None)
+        if proposal is None:
+            return await ctx.send(f"Pending research proposal #{proposal_id} was not found.")
+        dossier = proposal["dossier"]
+        comparison = dossier.get("comparison", {})
+        lines = [
+            f"**ASTRIX · Research Proposal #{proposal_id}**",
+            f"Question: {discord.utils.escape_markdown(proposal['question'])}",
+            f"Independent domains: {comparison.get('independent_domain_count', 0)} · "
+            f"Freshness: {comparison.get('freshness', 'unknown')}",
+        ]
+        for page in dossier.get("external_pages", [])[:5]:
+            lines.append(
+                f"\n**{discord.utils.escape_markdown(page.get('title', 'Source'))[:90]}** "
+                f"· {page.get('host', 'unknown')} · updated {page.get('updated_at') or 'unknown'}\n"
+                f"<{page.get('url', '')}>"
+            )
+        for item in comparison.get("numeric_disagreement", [])[:3]:
+            lines.append(
+                f"\n⚠ Numeric mismatch {item.get('values')} across "
+                f"{', '.join(item.get('domains', []))}"
+            )
+        for warning in comparison.get("warnings", [])[:4]:
+            lines.append(f"\n⚠ {warning}")
+        lines.append("\nEvidence only. This proposal has not been approved or added to trusted knowledge.")
+        await ctx.send("\n".join(lines)[:1950])
+
+    @community_knowledge.command(name="approve")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_approve(self, ctx, gap_id: int, *, answer: str):
+        try:
+            entry_id = await asyncio.to_thread(
+                self.assistant.knowledge_gaps.approve,
+                int(ctx.guild.id), gap_id, answer,
+            )
+        except ValueError as exc:
+            return await ctx.send(str(exc))
+        if entry_id is None:
+            return await ctx.send(f"Pending question #{gap_id} was not found.")
+        await ctx.send(
+            f"Approved as community knowledge #{entry_id}. ASTRIX will use it only for strong matches in the same language and game. "
+            "Write the answer in the language shown by the pending question."
+        )
+
+    @community_knowledge.command(name="review")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_review(self, ctx):
+        rows = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.list_entries_needing_source_review,
+            int(ctx.guild.id), limit=10,
+        )
+        if not rows:
+            return await ctx.send("No approved knowledge entries currently need source review.")
+        lines = ["**ASTRIX · Knowledge Requiring Source Review**"]
+        for row in rows:
+            flagged = [source for source in row["sources"] if source["needs_review"]]
+            lines.append(
+                f"\n**Entry #{row['id']}** · {len(flagged)} source(s) changed, aged, or were unregistered\n"
+                f"Q: {discord.utils.escape_markdown(row['question'])[:150]}"
+            )
+            for source in flagged[:3]:
+                lines.append(f"• <{source['url']}>")
+        lines.append(
+            "\nInspect with 'a community knowledge sources <entry_id>', then reapprove "
+            "with 'a community knowledge reapprove <entry_id> <updated answer>'."
+        )
+        await ctx.send("\n".join(lines)[:1900])
+
+    @community_knowledge.command(name="evidence")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_evidence(self, ctx):
+        """Rank approved knowledge by evidence coverage and freshness."""
+        rows = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.evidence_assessments,
+            int(ctx.guild.id), limit=10,
+        )
+        if not rows:
+            return await ctx.send("No approved knowledge entries available for evidence assessment.")
+        lines = ["**ASTRIX · Evidence Coverage**"]
+        for row in rows:
+            question = discord.utils.escape_markdown(
+                discord.utils.escape_mentions(row["question"])
+            )[:105]
+            game = f" · {row['game']}" if row.get("game") else ""
+            lines.append(
+                f"\n**#{row['id']} · {row['score']}/100** — {row['label']}{game}\n"
+                f"{question}\n"
+                f"Sources: {row['source_count']} URLs / {row['domain_count']} domains · "
+                f"approved {row['age_days']} days ago"
+            )
+            lines.append("Signals: " + "; ".join(row["reasons"][:3]))
+        lines.append(
+            "\nScore measures evidence coverage and maintenance, not probability of truth. "
+            "Independent domains may repeat the same claim. Review low scores and source flags manually."
+        )
+        await ctx.send("\n".join(lines)[:1950])
+
+    @community_knowledge.command(name="validate")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_validate(self, ctx):
+        """Prioritize approved entries whose evidence needs another human review."""
+        rows = await asyncio.to_thread(
+            self.knowledge_evolution.validation_candidates, int(ctx.guild.id), limit=8,
+        )
+        if not rows:
+            return await ctx.send("**ASTRIX · Continuous Validation**\nNo current review candidates. This does not prove every entry is correct.")
+        lines = ["**ASTRIX · Continuous Knowledge Validation**"]
+        for row in rows:
+            question = discord.utils.escape_markdown(discord.utils.escape_mentions(row["question"]))[:105]
+            lines.append(
+                f"\n**#{row['id']} · {row['priority'].upper()}** — {question}\n"
+                + "; ".join(row["reasons"][:3])
+                + f"\nCurrent sources: {row['source_count']} · approved {row['age_days']} days ago"
+            )
+        lines.append("\nCreate a review candidate with `a community knowledge propose <entry_id> <new answer>`. Flags are review priorities, not proof of error.")
+        await ctx.send("\n".join(lines)[:1950])
+
+    @community_knowledge.command(name="propose")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_propose(self, ctx, entry_id: int, *, answer: str):
+        """Create a review-only candidate; the approved answer remains unchanged."""
+        try:
+            proposal_id = await asyncio.to_thread(
+                self.knowledge_evolution.create_proposal,
+                int(ctx.guild.id), entry_id, answer, created_by=int(ctx.author.id),
+            )
+        except ValueError as exc:
+            return await ctx.send(str(exc))
+        if not proposal_id:
+            return await ctx.send(f"Approved knowledge entry #{entry_id} was not found or storage is unavailable.")
+        await ctx.send(
+            f"Created review-only proposal **#{proposal_id}** for knowledge entry **#{entry_id}**. "
+            "The trusted answer has not changed. Inspect with `a community knowledge update_proposal "
+            f"{proposal_id}`, then approve or reject it explicitly."
+        )
+
+    @community_knowledge.command(name="update_proposals")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_proposals(self, ctx):
+        rows = await asyncio.to_thread(
+            self.knowledge_evolution.list_proposals, int(ctx.guild.id), limit=10,
+        )
+        if not rows:
+            return await ctx.send("No knowledge evolution proposals have been created.")
+        lines = ["**ASTRIX · Knowledge Update Proposals**"]
+        for row in rows:
+            candidate = discord.utils.escape_markdown(row["proposed_answer"])[:130]
+            lines.append(
+                f"\n**Proposal #{row['id']}** → entry #{row['entry_id']} · **{row['status']}**\n{candidate}"
+            )
+        lines.append("\nInspect with `a community knowledge update_proposal <proposal_id>`.")
+        await ctx.send("\n".join(lines)[:1950])
+
+    @community_knowledge.command(name="update_proposal")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_proposal(self, ctx, proposal_id: int):
+        item = await asyncio.to_thread(
+            self.knowledge_evolution.get_proposal, int(ctx.guild.id), proposal_id,
+        )
+        if not item:
+            return await ctx.send(f"Proposal #{proposal_id} was not found in this server.")
+        old = discord.utils.escape_markdown(item["base_answer"])[:550]
+        new = discord.utils.escape_markdown(item["proposed_answer"])[:550]
+        lines = [
+            f"**ASTRIX · Proposal #{proposal_id}** · {item['status']}",
+            f"Knowledge entry: **#{item['entry_id']}**",
+            f"\n**Currently approved answer**\n{old}",
+            f"\n**Proposed answer**\n{new}",
+            f"\n**Reason**\n{discord.utils.escape_markdown(item['rationale'])[:300]}",
+        ]
+        if item.get("evidence_diffs"):
+            lines.append("\n**Detected source changes (previous → current)**")
+            for diff in item["evidence_diffs"][:2]:
+                before = discord.utils.escape_markdown(diff.get("previous_excerpt", ""))[:260]
+                after = discord.utils.escape_markdown(diff.get("current_excerpt", ""))[:260]
+                lines.append(f"• <{diff['url']}>\nBefore: {before}\nNow: {after}")
+        if item.get("source_urls"):
+            lines.append("\n**Linked evidence to inspect**\n" + "\n".join(f"• <{url}>" for url in item["source_urls"][:5]))
+        lines.append(
+            "\nApprove: `a community knowledge approve_update <proposal_id>`"
+            "\nReject: `a community knowledge reject_update <proposal_id>`"
+        )
+        await ctx.send("\n".join(lines)[:1950])
+
+    @community_knowledge.command(name="approve_update")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_approve_update(self, ctx, proposal_id: int):
+        result = await asyncio.to_thread(
+            self.knowledge_evolution.review_proposal,
+            int(ctx.guild.id), proposal_id, reviewer_id=int(ctx.author.id), approve=True,
+        )
+        if result.get("ok"):
+            return await ctx.send(
+                f"Approved proposal #{proposal_id}. Knowledge entry #{result['entry_id']} now has a new version. "
+                "Its linked sources remain flagged for review because evidence must be checked against the revised wording."
+            )
+        messages = {
+            "not_found": "Proposal not found in this server.",
+            "already_reviewed": f"This proposal was already reviewed ({result.get('status')}).",
+            "base_changed": "Approval blocked: the trusted answer changed after this proposal was created. No overwrite occurred; create a fresh proposal.",
+            "storage_unavailable": "Knowledge evolution storage is unavailable.",
+        }
+        await ctx.send(messages.get(result.get("reason"), "The proposal could not be approved."))
+
+    @community_knowledge.command(name="reject_update")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_reject_update(self, ctx, proposal_id: int):
+        result = await asyncio.to_thread(
+            self.knowledge_evolution.review_proposal,
+            int(ctx.guild.id), proposal_id, reviewer_id=int(ctx.author.id), approve=False,
+        )
+        if result.get("ok"):
+            return await ctx.send(f"Rejected proposal #{proposal_id}. The approved knowledge entry was left unchanged.")
+        await ctx.send("Proposal not found, already reviewed, or evolution storage unavailable.")
+
+    @community_knowledge.command(name="history")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_history(self, ctx, entry_id: int):
+        rows = await asyncio.to_thread(
+            self.knowledge_evolution.history, int(ctx.guild.id), entry_id, limit=8,
+        )
+        if not rows:
+            return await ctx.send(f"Knowledge entry #{entry_id} was not found.")
+        lines = [f"**ASTRIX · Version History for Entry #{entry_id}**"]
+        for row in rows:
+            answer = discord.utils.escape_markdown(row["answer"])[:360]
+            lines.append(
+                f"\n**Version {row['version']}** · <t:{int(row['created_at'])}:R>\n"
+                f"{answer}\nReason: {discord.utils.escape_markdown(row['change_reason'])[:150]}"
+            )
+        lines.append("\nRestore a prior version with `a community knowledge rollback <entry_id> <version>`.")
+        await ctx.send("\n".join(lines)[:1950])
+
+    @community_knowledge.command(name="rollback")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_rollback(self, ctx, entry_id: int, version: int):
+        result = await asyncio.to_thread(
+            self.knowledge_evolution.rollback,
+            int(ctx.guild.id), entry_id, version, reviewer_id=int(ctx.author.id),
+        )
+        if result.get("ok"):
+            return await ctx.send(
+                f"Restored the content of version {version} as new version {result['new_version']} "
+                f"for entry #{entry_id}. Previous history was preserved; linked evidence is flagged for review."
+            )
+        reasons = {
+            "not_found": "Entry or requested version was not found in this server.",
+            "already_current": "That version's answer is already current.",
+            "base_changed": "The current answer changed during rollback; no update was made.",
+            "storage_unavailable": "Knowledge evolution storage is unavailable.",
+        }
+        await ctx.send(reasons.get(result.get("reason"), "Rollback could not be completed."))
+
+    @community_knowledge.command(name="sources")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_sources(self, ctx, entry_id: int):
+        rows = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.list_entry_sources, int(ctx.guild.id), entry_id
+        )
+        if not rows:
+            return await ctx.send(
+                f"Knowledge entry #{entry_id} has no linked external research sources."
+            )
+        lines = [f"**ASTRIX · Sources for Knowledge #{entry_id}**"]
+        for row in rows[:5]:
+            state = "REVIEW REQUIRED" if row["needs_review"] else "linked"
+            tracking = "monitored" if row.get("monitored") else "not monitored (removed from registry)"
+            lines.append(f"• **{state}** · {tracking} · <{row['url']}>")
+        await ctx.send("\n".join(lines)[:1900])
+
+    @community_knowledge.command(name="reapprove")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_reapprove(self, ctx, entry_id: int, *, answer: str):
+        try:
+            updated = await asyncio.to_thread(
+                self.assistant.knowledge_gaps.reapprove_entry,
+                int(ctx.guild.id), entry_id, answer,
+            )
+        except ValueError as exc:
+            return await ctx.send(str(exc))
+        if not updated:
+            return await ctx.send(f"Approved knowledge #{entry_id} was not found.")
+        await ctx.send(
+            f"Reapproved knowledge #{entry_id}. Its linked source review flags have been cleared "
+            "after your manual review. Unregistered sources remain visible as historical provenance but are no longer monitored."
+        )
+
+    @community_knowledge.command(name="entries")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_entries(self, ctx):
+        rows = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.list_entries, int(ctx.guild.id), limit=8
+        )
+        if not rows:
+            return await ctx.send("No approved community knowledge entries yet.")
+        lines = ["**ASTRIX · Approved Community Knowledge**"]
+        for row in rows:
+            question = discord.utils.escape_markdown(str(row["question"]))
+            answer = discord.utils.escape_markdown(str(row["answer"]))
+            game = f" · {row['game']}" if row.get("game") else ""
+            lines.append(
+                f"#{row['id']} · {row['language']}{game}\n"
+                f"Q: {question}\nA: {answer[:350]}"
+            )
+        await ctx.send("\n\n".join(lines)[:1900])
+
+    @community_knowledge.command(name="remove")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_remove(self, ctx, entry_id: int):
+        removed = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.remove_entry, int(ctx.guild.id), entry_id
+        )
+        await ctx.send(
+            f"Removed approved knowledge #{entry_id}." if removed
+            else f"Approved knowledge #{entry_id} was not found."
+        )
+
+    @community_knowledge.command(name="clear")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_clear(self, ctx):
+        deleted = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.clear, int(ctx.guild.id)
+        )
+        await ctx.send(f"Deleted {deleted} pending knowledge question(s).")
+
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
         if message.author.bot or getattr(message, "webhook_id", None) is not None or self.bot.user is None:
@@ -1811,11 +2761,26 @@ class CommunityCog(commands.Cog):
         # otherwise no network request is made and the offline answer is returned.
         self.assistant.remember_dialogue(message, clean, answer)
         try:
-            await message.reply(
+            feedback_view = AnswerFeedbackView(self.assistant.answer_quality, int(message.guild.id) if message.guild else 0)
+            sent = await message.reply(
                 answer,
                 mention_author=False,
                 allowed_mentions=discord.AllowedMentions.none(),
+                view=feedback_view if message.guild is not None and self.assistant.answer_quality.available else None,
             )
+            if message.guild is not None and self.assistant.answer_quality.available:
+                feedback_view.response_id = int(sent.id)
+                audit_context = self.assistant._quality_audits.pop(int(message.id), {})
+                audit = None
+                if audit_context.get("generated"):
+                    from museum.community_answer_audit import audit_generated_answer
+                    audit = audit_generated_answer(
+                        clean, answer, audit_context.get("evidence")
+                    )
+                await asyncio.to_thread(
+                    self.assistant.answer_quality.record_answer,
+                    int(message.guild.id), int(sent.id), clean, answer, audit,
+                )
         except (discord.Forbidden, discord.HTTPException):
             pass
 
