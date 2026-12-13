@@ -176,8 +176,8 @@ SHOP_ITEMS = {
         "toggleable": True,
         "consumable": False,
         "desc": (
-            "Automatically slots your highest-rarity completed relics into"
-            " Museum display slots."
+            "Automatically slots your highest-rarity restored Curios and"
+            " Armaments into available Museum display slots."
         ),
         "currency": "shards",
     },
@@ -190,7 +190,7 @@ SHOP_ITEMS = {
         "consumable": False,
         "desc": (
             "Automatically spends available Coins on Museum and Excavation "
-            "upgrades after reward, pull, appraisal or purchase actions."
+            "upgrades after supported reward, pull, Geode, daily and purchase actions."
         ),
         "currency": "shards",
     },
@@ -202,9 +202,9 @@ SHOP_ITEMS = {
         "toggleable": True,
         "consumable": False,
         "desc": (
-            "Automatically equips each restored character with the best owned "
-            "same-game armament. Prefers curated signature weapons, then curated "
-            "alternatives, then the highest-rarity armament listed for that character."
+            "When you run `a team`, automatically equips your current team "
+            "with the highest-scoring owned compatible Armaments using curated "
+            "signature and alternative recommendations."
         ),
         "currency": "shards",
     },
