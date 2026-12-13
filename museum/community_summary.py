@@ -10,12 +10,16 @@ import re
 from collections import Counter
 from datetime import datetime
 from typing import Iterable
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 _SUMMARY_PATTERNS = (
     r"\b(?:summari[sz]e|summary)\b.*\b(?:chat|conversation|messages?|history|above|here)\b|"
     r"\b(?:chat|conversation|messages?|history)\b.*\b(?:summari[sz]e|summary)\b",
     r"\b(?:give me a recap|recap (?:this|the) (?:chat|conversation)|catch me up|summari[sz]e (?:the )?last \d+ hours?)\b",
     r"\b(?:chat history|conversation history|what did we (?:talk|discuss))\b",
+    r"\b(?:summari[sz]e|summary|recap|tóm tắt|tom tat|tổng kết|tong ket)\b.*\b(?:yesterday|last week|today|hôm qua|hom qua|tuần trước|tuan truoc|hôm nay|hom nay)\b|"
+    r"\b(?:summari[sz]e|summary|recap|tóm tắt|tom tat|tổng kết|tong ket)\b.*(?:\d{4}-\d{2}-\d{2}|\d{1,2}[/.]\d{1,2}[/.]\d{4})",
+
     r"\b(?:tóm tắt|tom tat|tổng kết|tong ket)\b.*\b(?:chat|lịch sử|lich su|trò chuyện|tro chuyen|tin nhắn|tin nhan)\b|"
     r"\b(?:chat|lịch sử|lich su|trò chuyện|tro chuyen|tin nhắn|tin nhan)\b.*\b(?:tóm tắt|tom tat|tổng kết|tong ket)\b",
     r"\b(?:resumen|resume la conversacion|résume|récapitulatif)\b.*\b(?:chat|conversation|conversaci[oó]n|historial)\b",
@@ -72,8 +76,10 @@ def _tokens(text: str) -> list[str]:
     ]
 
 
-def _stamp(value) -> str:
+def _stamp(value, zone=None) -> str:
     if isinstance(value, datetime):
+        if zone is not None and value.tzinfo is not None:
+            value = value.astimezone(zone)
         return value.strftime("%H:%M")
     return "--:--"
 
@@ -125,8 +131,8 @@ def build_channel_context(messages: Iterable, *, bot_user_id: int | None = None,
 
 
 
-def _time_range(items: list[dict]) -> str:
-    stamps = [_stamp(item["created_at"]) for item in items if item["created_at"]]
+def _time_range(items: list[dict], zone=None) -> str:
+    stamps = [_stamp(item["created_at"], zone) for item in items if item["created_at"]]
     if not stamps:
         return ""
     return stamps[0] if stamps[0] == stamps[-1] else f"{stamps[0]}–{stamps[-1]}"
@@ -147,11 +153,11 @@ def _ranked_messages(items: list[dict], frequencies: Counter, limit: int = 2):
     return sorted(chosen, key=lambda row: row[1])
 
 
-def _trim_quote(item: dict, max_chars: int = 125) -> str:
+def _trim_quote(item: dict, max_chars: int = 125, zone=None) -> str:
     content = item["content"]
     if len(content) > max_chars:
         content = content[:max_chars - 1].rsplit(" ", 1)[0] + "…"
-    return f"**{item['author']}** ({_stamp(item['created_at'])}): {content}"
+    return f"**{item['author']}** ({_stamp(item['created_at'], zone)}): {content}"
 
 
 def build_history_summary(
@@ -161,6 +167,7 @@ def build_history_summary(
     requester_id: int | None = None,
     bot_user_id: int | None = None,
     limit: int = 60,
+    timezone_name: str | None = None,
 ) -> str:
     """Build a hierarchical, extractive recap from bounded Discord history.
 
@@ -247,6 +254,10 @@ def build_history_summary(
         },
     }
     text = labels[locale]
+    try:
+        display_zone = ZoneInfo(timezone_name) if timezone_name else None
+    except (ZoneInfoNotFoundError, ValueError, TypeError):
+        display_zone = None
     if not records:
         return f"**{text['title']}**\n{text['empty']}"
 
@@ -262,7 +273,7 @@ def build_history_summary(
         local_freq = Counter(token for item in items for token in _tokens(item["content"]))
         chunks.append({
             "items": items,
-            "time": _time_range(items),
+            "time": _time_range(items, display_zone),
             "terms": [term for term, _ in local_freq.most_common(4)],
             "people": len({item["author_id"] for item in items if item["author_id"] is not None}),
             "highlights": _ranked_messages(items, local_freq, 1),
@@ -313,7 +324,7 @@ def build_history_summary(
     lines.append(f"\n**{text['timeline']}:**")
     for index, chunk in selected_chunks:
         term_text = " · ".join(chunk["terms"][:3]) or "—"
-        quote = _trim_quote(chunk["highlights"][0][2], 105) if chunk["highlights"] else ""
+        quote = _trim_quote(chunk["highlights"][0][2], 105, display_zone) if chunk["highlights"] else ""
         range_text = f" ({chunk['time']})" if chunk["time"] else ""
         lines.append(f"• **Part {index + 1}{range_text}** — {term_text}.")
         if quote:
@@ -321,13 +332,13 @@ def build_history_summary(
 
     if decision_items:
         lines.append(f"\n**{text['decisions']}:**")
-        lines.extend(f"• {_trim_quote(item, 105)}" for item in decision_items[-2:])
+        lines.extend(f"• {_trim_quote(item, 105, display_zone)}" for item in decision_items[-2:])
     if question_items:
         lines.append(f"\n**{text['questions']}:**")
-        lines.extend(f"• {_trim_quote(item, 105)}" for item in question_items[-2:])
+        lines.extend(f"• {_trim_quote(item, 105, display_zone)}" for item in question_items[-2:])
 
     lines.append(f"\n**{text['highlights']}:**")
-    lines.extend(f"• {_trim_quote(item, 125)}" for _, _, item in notable[:2])
+    lines.extend(f"• {_trim_quote(item, 125, display_zone)}" for _, _, item in notable[:2])
     lines.append(f"\n_{text['note']}_")
 
     # Discord message cap; keep complete section/line boundaries.
