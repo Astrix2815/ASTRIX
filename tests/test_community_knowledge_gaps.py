@@ -154,6 +154,7 @@ class KnowledgeGapStoreTests(unittest.TestCase):
                 (123, entry_id, "https://example.com/curio", "abc", __import__("time").time()),
             )
             connection.commit()
+        self.store.enable(456)
         self.store.capture(456, "How does the Curio archive work?", "en")
         other = self.store.list_pending(456)[0]
         self.store.approve(456, other["id"], "The Curio archive stores collection records.")
