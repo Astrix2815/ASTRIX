@@ -482,10 +482,15 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver):
         game = str(item.get("game") or "HSR").upper()
         _text(draw, (tx, ny+6), _fit_text(draw, game, _font(MIN_TEXT_PX, True, True), tw),
               MIN_TEXT_PX, ui.SECONDARY, True, True)
+        subtitle = _catalog_banner_text(item.get("subtitle") or item.get("lore") or "")
         section = str(item.get("section") or item.get("subtitle") or "ARCHIVE")
+        # ASTRIX's original Curios are organized into named archive collections.
+        # Show that collection as the visible section label instead of the
+        # generic legacy "Curios" label used for third-party game entries.
+        if game == "ASTRIX" and subtitle:
+            section = subtitle
         sy = _draw_lines(draw, tx, ny+28, _wrap(draw, section, _font(MIN_TEXT_PX), tw, 2),
                          MIN_TEXT_PX, ui.ON_MUTED, leading=17)
-        subtitle = _catalog_banner_text(item.get("subtitle") or item.get("lore") or "")
         if subtitle and subtitle != section:
             room = max(0, (y + card_h - 44 - (sy + 8)) // 17)
             if room:
@@ -523,6 +528,8 @@ def render_index_detail_banner(detail_item, detail_resolver=None):
     accent = RARITY.get(rarity, ui.PRIMARY)
     game = str(detail_item.get("game") or "HSR").upper()
     section = str(detail_item.get("section") or detail_item.get("subtitle") or "Archive")
+    if game == "ASTRIX" and detail_item.get("subtitle"):
+        section = _catalog_banner_text(detail_item.get("subtitle"))
     fragments = detail_item.get("fragments", detail_item.get("fragment_count", ""))
     chips = [(game, ui.SECONDARY), (rarity.upper(), accent), (section.upper(), ui.PRIMARY)]
     if fragments != "":
