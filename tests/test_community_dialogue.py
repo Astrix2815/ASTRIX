@@ -136,6 +136,31 @@ class DailyConversationTests(unittest.TestCase):
         self.assertIn("Firefly", reply)
         self.assertIn("not a verified breakdown", reply)
 
+    def test_social_reply_uses_detected_turn_language_not_ui_locale(self):
+        cases = (
+            ("merci", "fr", "Avec plaisir"),
+            ("gracias", "es", "De nada"),
+            ("danke", "de", "Gern geschehen"),
+        )
+        for message, language, expected in cases:
+            with self.subTest(message=message):
+                self.assertEqual(detect_language(message, "en"), language)
+                reply = LocalContextAssistant._conversation_reply(
+                    message, None, deque(), "en", []
+                )
+                self.assertIn(expected, reply)
+
+    def test_multilingual_social_aliases_and_mixed_questions(self):
+        from museum.community_knowledge import social_reply
+        self.assertIn("Salut", social_reply("bonjour", "fr", []))
+        self.assertIn("¡Hola!", social_reply("hola", "es", []))
+        self.assertIn("Hallo!", social_reply("hallo", "de", []))
+        # A courtesy word must not consume a real character question.
+        reply = LocalContextAssistant._conversation_reply(
+            "merci, tell me about Firefly", None, deque(), "en", []
+        )
+        self.assertIn("Firefly", reply)
+
     def test_character_voice_followup_routes_to_grounded_catalog_scope(self):
         dialogue = [
             ("Tell me about this character Firefly", "What aspect interests you?"),
