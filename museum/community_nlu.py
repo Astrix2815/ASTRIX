@@ -48,9 +48,9 @@ def detect_language(text: str, fallback: str = "en") -> str:
         return "zh-CN"
     tokens = set(re.findall(r"[a-zA-ZÀ-ÿ]+", value.casefold()))
     language_hints = {
-        "es": {"hola", "gracias", "quiero", "personaje", "diseño", "historia", "hablame", "háblame", "pero", "porque", "tienes", "esto"},
-        "fr": {"bonjour", "merci", "pourquoi", "parce", "personnage", "parle", "histoire", "avec", "mais", "comment", "voix"},
-        "de": {"hallo", "danke", "bitte", "warum", "weil", "charakter", "erzähl", "erzahle", "nicht", "und", "wie", "stimme"},
+        "es": {"hola", "gracias", "quiero", "personaje", "diseño", "historia", "hablame", "háblame", "pero", "porque", "tienes", "esto", "ntp", "xfa", "xq", "pq", "tmb"},
+        "fr": {"bonjour", "merci", "pourquoi", "parce", "personnage", "parle", "histoire", "avec", "mais", "comment", "voix", "mdr", "ptdr", "jsp", "tkt", "slt", "bjr", "dsl"},
+        "de": {"hallo", "danke", "bitte", "warum", "weil", "charakter", "erzähl", "erzahle", "nicht", "und", "wie", "stimme", "kp", "ka", "vllt"},
     }
     for candidate, hints in language_hints.items():
         if len(tokens & hints) >= 1:
@@ -110,8 +110,8 @@ _LATIN_ALIASES = {
         "bcp": "beaucoup", "pk": "pourquoi",
     },
     "de": {
-        "kp": "kein plan", "ka": "keine ahnung", "kA": "keine ahnung",
-        "vllt": "vielleicht", " eig": "eigentlich",
+        "kp": "kein plan", "ka": "keine ahnung",
+        "vllt": "vielleicht", "eig": "eigentlich",
     },
 }
 
