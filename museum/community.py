@@ -540,7 +540,6 @@ class LocalContextAssistant:
                 "follow": "여기서 말한 “그것”이 무엇인지 아직 확실하지 않아요. 이전 주제를 이어갈까요, 아니면 다른 캐릭터나 ASTRIX 기능으로 넘어갈까요?",
                 "fallback": "게임, 캐릭터 또는 ASTRIX 기능의 이름과 궁금한 점을 알려주세요. 확인할 수 없는 정보는 추측하지 않고 분명히 말할게요.",
             },
-        }
             "es": {
                 "hello": "¡Hola! ✦ ¿Te apetece hablar de algún juego, personaje o de lo que has estado haciendo en ASTRIX?",
                 "daily": "¿Qué tal va tu día? ¿Estás explorando, coleccionando o simplemente te apetece charlar?",
@@ -595,6 +594,7 @@ class LocalContextAssistant:
                 "follow": "Ich bin mir nicht sicher, worauf sich „das“ bezieht. Möchtest du das vorige Thema fortsetzen oder zu einem anderen Charakter bzw. einer ASTRIX-Funktion wechseln?",
                 "fallback": "Nenne mir bitte das Spiel, den Charakter oder die ASTRIX-Funktion und deine Frage. Wenn ich etwas nicht verifizieren kann, sage ich es offen, statt zu raten.",
             },
+        }
         messages = locale.get(lang, locale["en"])
 
         # A one-word answer such as "Design" is often a reply to the assistant's
