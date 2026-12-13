@@ -146,7 +146,7 @@ class DailyConversationTests(unittest.TestCase):
 
     def test_gameplay_query_does_not_fabricate_source_game_kit(self):
         from museum.community_knowledge import answer_game_question
-        reply = answer_game_question("Mitya gameplay", "en")
+        reply = answer_game_question("Gilgamesh gameplay", "en")
         self.assertIn("won't invent", reply)
         self.assertIn("ASTRIX-specific passive", reply)
 
