@@ -171,28 +171,97 @@ _GUIDES = {
 }
 
 
-def is_astrix_gameplay_question(text: str, language: str = "en") -> bool:
-    """Require both a play/how-to-start intent and an explicit ASTRIX reference."""
+
+_OVERVIEW = {
+    "en": "**ASTRIX is the Multiverse Museum**, a Discord collection and progression game. You explore through expeditions, earn Coins and items, open Supply Crates and Geodes, restore Characters/Armaments/Curios, build a team and grow your Museum. It is one connected game loop with several activities, not a collection of unrelated mini-games. Start with `a guide`.",
+    "vi": "**ASTRIX là Multiverse Museum**, một trò chơi sưu tập và phát triển nhân vật ngay trên Discord. Bạn thám hiểm để nhận Coins và vật phẩm, mở Supply Crates/Geodes, phục hồi Characters/Armaments/Curios, xây đội hình và phát triển Museum. Đây là một hệ thống gameplay liên kết với nhiều hoạt động, không phải nhiều mini-game rời rạc. Bắt đầu bằng `a guide` nhé.",
+    "ja": "**ASTRIXはMultiverse Museum**というDiscord上の収集・育成ゲームです。遠征でCoinsやアイテムを集め、Supply CrateやGeodeを開き、Characters/Armaments/Curiosを復元し、チームとMuseumを育てます。複数の活動がつながった一つのゲームシステムで、無関係なミニゲームの集合ではありません。まずは`a guide`を使ってください。",
+    "zh-CN": "**ASTRIX 是 Multiverse Museum**，一款运行在 Discord 上的收集与成长游戏。你可以通过远征获得 Coins 和物品、开启 Supply Crates/Geodes、修复 Characters/Armaments/Curios、组建队伍并发展 Museum。这些活动属于同一个相互关联的游戏循环，并不是一堆互不相关的小游戏。可以先运行 `a guide`。",
+    "ko": "**ASTRIX는 Multiverse Museum**이라는 Discord 수집·성장 게임입니다. 원정으로 Coins와 아이템을 얻고, Supply Crate와 Geode를 열고, Characters/Armaments/Curios를 복원하며 팀과 Museum을 성장시킵니다. 여러 활동이 하나의 진행 시스템으로 연결되어 있으며 서로 무관한 미니게임 모음은 아닙니다. 먼저 `a guide`를 사용해 보세요.",
+    "hi": "**ASTRIX, Multiverse Museum** Discord पर चलने वाला collection और progression गेम है। Expedition से Coins और items पाएँ, Supply Crates/Geodes खोलें, Characters/Armaments/Curios restore करें, team बनाएँ और Museum विकसित करें। ये अलग-अलग असंबंधित mini-games नहीं, बल्कि एक जुड़े हुए game loop की गतिविधियाँ हैं। शुरुआत के लिए `a guide` चलाएँ।",
+    "es": "**ASTRIX es Multiverse Museum**, un juego de colección y progresión dentro de Discord. Exploras expediciones para conseguir Coins y objetos, abres Supply Crates y Geodes, restauras Characters/Armaments/Curios, formas un equipo y desarrollas tu Museum. Son actividades conectadas dentro de un mismo sistema, no minijuegos independientes. Empieza con `a guide`.",
+    "fr": "**ASTRIX est Multiverse Museum**, un jeu de collection et de progression sur Discord. Tu pars en expédition pour gagner des Coins et des objets, ouvres des Supply Crates et des Geodes, restaures des Characters/Armaments/Curios, formes une équipe et développes ton Museum. Ces activités font partie d'un même système connecté, pas d'une série de mini-jeux indépendants. Commence avec `a guide`.",
+    "de": "**ASTRIX ist das Multiverse Museum**, ein Sammel- und Fortschrittsspiel auf Discord. Auf Expeditionen erhältst du Coins und Gegenstände, öffnest Supply Crates und Geodes, restaurierst Characters/Armaments/Curios, stellst ein Team zusammen und entwickelst dein Museum. Das sind verbundene Aktivitäten in einem Spielsystem, keine Sammlung unabhängiger Minispiele. Beginne mit `a guide`.",
+}
+
+_FEATURES = {
+    "en": "**Things you can do in ASTRIX**\n• Explore: `a dig` → `a claim` for expedition rewards.\n• Collect: `a pull` for Supply Crates; `a geode` and `a crack` for Geodes.\n• Discover: `a index` to browse the Codex; `a unlock` to track your collection.\n• Build: `a team` to manage characters and armaments.\n• Develop: `a daily`, `a quest`, `a shop`, `a ach`, `a title`.\n• Showcase: `a museum` and `a profile`.\nUse `a guide` for the in-bot guide. Personal progress is shown by the game commands, not by this chat assistant.",
+    "vi": "**Bạn có thể làm gì trong ASTRIX?**\n• Thám hiểm: `a dig` → `a claim` để nhận thưởng Expedition.\n• Sưu tập: `a pull` để mở Supply Crates; `a geode` và `a crack` để xử lý Geode.\n• Khám phá: `a index` để xem Codex; `a unlock` để theo dõi bộ sưu tập.\n• Xây đội: `a team` để quản lý Characters và Armaments.\n• Phát triển: `a daily`, `a quest`, `a shop`, `a ach`, `a title`.\n• Trưng bày: `a museum` và `a profile`.\nDùng `a guide` để xem hướng dẫn đầy đủ trong bot. Trạng thái cá nhân hãy kiểm tra bằng lệnh game; trợ lý chat không tự xem save của bạn.",
+    "ja": "**ASTRIXでできること**\n• 探索：`a dig` → `a claim`で遠征報酬を獲得。\n• 収集：`a pull`でSupply Crate、`a geode`と`a crack`でGeode。\n• 発見：`a index`でCodexを閲覧し、`a unlock`でコレクションを確認。\n• 編成：`a team`でCharactersとArmamentsを管理。\n• 成長：`a daily`、`a quest`、`a shop`、`a ach`、`a title`。\n• 展示：`a museum`と`a profile`。\n詳しくはゲーム内ガイド`a guide`をご利用ください。個人の進行状況はゲームコマンドで確認してください。",
+    "zh-CN": "**你可以在 ASTRIX 中做这些事**\n• 探险：运行 `a dig` → `a claim` 获取远征奖励。\n• 收集：用 `a pull` 开启 Supply Crates；用 `a geode` 和 `a crack` 处理 Geodes。\n• 探索：用 `a index` 浏览 Codex，用 `a unlock` 查看收藏进度。\n• 组队：用 `a team` 管理 Characters 和 Armaments。\n• 成长：`a daily`、`a quest`、`a shop`、`a ach`、`a title`。\n• 展示：`a museum` 和 `a profile`。\n完整说明请运行 `a guide`。个人进度请通过游戏命令查看，聊天助手不会直接读取你的存档。",
+    "ko": "**ASTRIX에서 할 수 있는 활동**\n• 탐험: `a dig` → `a claim`으로 원정 보상 획득.\n• 수집: `a pull`로 Supply Crate, `a geode`와 `a crack`으로 Geode 이용.\n• 탐색: `a index`로 Codex 확인, `a unlock`으로 컬렉션 진행 확인.\n• 편성: `a team`으로 Characters와 Armaments 관리.\n• 성장: `a daily`, `a quest`, `a shop`, `a ach`, `a title`.\n• 전시: `a museum`과 `a profile`.\n자세한 안내는 `a guide`를 실행하세요. 개인 진행 상황은 게임 명령어로 확인할 수 있습니다.",
+    "hi": "**ASTRIX में आप ये काम कर सकते हैं**\n• Explore: Expedition reward के लिए `a dig` → `a claim`।\n• Collect: Supply Crates के लिए `a pull`; Geodes के लिए `a geode` और `a crack`।\n• Discover: Codex के लिए `a index`; collection progress के लिए `a unlock`।\n• Build: Characters और Armaments की team के लिए `a team`।\n• Progress: `a daily`, `a quest`, `a shop`, `a ach`, `a title`।\n• Showcase: `a museum` और `a profile`।\nपूरी जानकारी के लिए `a guide` चलाएँ। निजी progress गेम commands से देखें।",
+    "es": "**Qué puedes hacer en ASTRIX**\n• Explorar: `a dig` → `a claim` para obtener recompensas de expedición.\n• Coleccionar: `a pull` para Supply Crates; `a geode` y `a crack` para Geodes.\n• Descubrir: `a index` para consultar el Codex y `a unlock` para seguir tu colección.\n• Formar equipo: `a team` para gestionar Characters y Armaments.\n• Progresar: `a daily`, `a quest`, `a shop`, `a ach`, `a title`.\n• Exhibir: `a museum` y `a profile`.\nUsa `a guide` para ver la guía completa. Consulta tu progreso personal con los comandos del juego.",
+    "fr": "**Ce que tu peux faire dans ASTRIX**\n• Explorer : `a dig` → `a claim` pour les récompenses d'expédition.\n• Collectionner : `a pull` pour les Supply Crates ; `a geode` et `a crack` pour les Geodes.\n• Découvrir : `a index` pour parcourir le Codex et `a unlock` pour suivre ta collection.\n• Composer une équipe : `a team` pour gérer Characters et Armaments.\n• Progresser : `a daily`, `a quest`, `a shop`, `a ach`, `a title`.\n• Exposer : `a museum` et `a profile`.\nUtilise `a guide` pour le guide complet. Vérifie ta progression personnelle avec les commandes du jeu.",
+    "de": "**Das kannst du in ASTRIX machen**\n• Erkunden: `a dig` → `a claim` für Expeditionsbelohnungen.\n• Sammeln: `a pull` für Supply Crates; `a geode` und `a crack` für Geodes.\n• Entdecken: `a index` für den Codex und `a unlock` für deinen Sammlungsfortschritt.\n• Team bilden: `a team` verwaltet Characters und Armaments.\n• Fortschritt: `a daily`, `a quest`, `a shop`, `a ach`, `a title`.\n• Präsentieren: `a museum` und `a profile`.\nNutze `a guide` für die vollständige Anleitung. Deinen persönlichen Fortschritt prüfst du mit den Spielbefehlen.",
+}
+
+
+def classify_astrix_gameplay_intent(text: str, language: str = "en") -> str | None:
+    """Classify explicit self-referential ASTRIX product/game questions."""
     folded = _fold(text)
     self_refs = _SELF_REFERENCES.get(language, _SELF_REFERENCES["en"])
-    generic = (
-        "how to play", "how do i play", "how do you play", "how does this game work",
-        "get started", "beginner guide", "what should i do first",
-        "cach choi", "choi game", "choi nhu the nao", "choi sao", "huong dan choi",
-        "bat dau choi", "como jugar", "como empiezo", "comment jouer",
-        "comment commencer", "guide debutant", "wie spielt man",
-        "wie fange ich an", "anfanger guide", "遊び方", "どうやって遊ぶ",
-        "始め方", "怎么玩", "如何开始", "新手指南", "플레이 방법",
-        "어떻게 플레이", "시작하는 방법", "कैसे खेलें", "कैसे शुरू करें",
-    )
-    return any(_fold(phrase) in folded for phrase in generic) and any(
-        _fold(reference) in folded for reference in self_refs
-    )
+    if not any(_fold(reference) in folded for reference in self_refs):
+        return None
+
+    phrases = {
+        "quick_start": (
+            "how to play", "how do i play", "how do you play", "how does this game work",
+            "get started", "beginner guide", "what should i do first",
+            "cach choi", "choi game", "choi nhu the nao", "choi sao", "huong dan choi",
+            "bat dau choi", "como jugar", "como empiezo", "comment jouer",
+            "comment commencer", "guide debutant", "wie spielt man",
+            "wie fange ich an", "anfanger guide", "遊び方", "どうやって遊ぶ",
+            "始め方", "怎么玩", "如何开始", "新手指南", "플레이 방법",
+            "어떻게 플레이", "시작하는 방법", "कैसे खेलें", "कैसे शुरू करें",
+        ),
+        "features": (
+            "what can i do", "what can you do", "what can this bot do",
+            "what features", "what activities", "what games", "what modes",
+            "bot nay co gi", "bot nay lam duoc gi", "co the lam gi", "co nhung tinh nang gi",
+            "co game gi", "co nhung game nao", "co nhung che do nao",
+            "何ができる", "このbotで何", "機能は何", "どんなゲーム",
+            "可以做什么", "有什么功能", "有什么游戏", "有哪些模式",
+            "무엇을 할 수", "어떤 기능", "무슨 게임", "무슨 모드",
+            "क्या कर सकते", "कौन से गेम", "क्या सुविधाएँ",
+            "que puedo hacer", "qué puedo hacer", "que puedes hacer", "qué puedes hacer",
+            "que funciones", "qué funciones", "que juegos", "qué juegos",
+            "que puis-je faire", "que peux-tu faire", "quelles fonctions", "quels jeux",
+            "was kann ich machen", "was kannst du", "welche funktionen", "welche spiele",
+        ),
+        "overview": (
+            "what is astrix", "what is this bot", "what is this game",
+            "tell me about astrix", "about this bot", "about this game",
+            "astrix la gi", "bot nay la gi", "game nay la gi", "gioi thieu astrix",
+            "astrixとは", "このbotは何", "このゲームは何",
+            "astrix是什么", "这个机器人是什么", "这是什么游戏",
+            "astrix가 뭐", "이 봇은 뭐", "이 게임은 뭐",
+            "यह astrix क्या", "यह बॉट क्या", "यह गेम क्या",
+            "que es astrix", "qué es astrix", "que es este bot", "qué es este bot",
+            "qu'est-ce qu'astrix", "c'est quoi astrix", "ce bot est quoi",
+            "was ist astrix", "was ist dieser bot", "was ist dieses spiel",
+        ),
+    }
+    # Prefer the most actionable intent when a prompt contains overlapping phrases.
+    for intent in ("quick_start", "features", "overview"):
+        if any(_fold(phrase) in folded for phrase in phrases[intent]):
+            return intent
+    return None
+
+
+def is_astrix_gameplay_question(text: str, language: str = "en") -> bool:
+    """Compatibility wrapper for callers that only need a yes/no route."""
+    return classify_astrix_gameplay_intent(text, language) is not None
 
 
 def answer_astrix_gameplay_question(text: str, language: str = "en") -> str | None:
-    """Return the repository-grounded quick-start only for ASTRIX gameplay questions."""
-    if not is_astrix_gameplay_question(text, language):
+    """Return repository-grounded ASTRIX product guidance for explicit questions."""
+    intent = classify_astrix_gameplay_intent(text, language)
+    if intent is None:
         return None
     lang = language if language in _SUPPORTED else "en"
+    if intent == "features":
+        return _FEATURES[lang]
+    if intent == "overview":
+        return _OVERVIEW[lang]
     return _GUIDES[lang]
