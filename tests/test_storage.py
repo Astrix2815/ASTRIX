@@ -335,6 +335,13 @@ class GithubPullFallbackTests(unittest.TestCase):
     _clear_github_env()
     self.tmp.cleanup()
 
+  def test_unverified_private_repository_blocks_startup_pushes(self):
+    _FakeSession.responses = [
+        _FakeResp(503, text="temporarily unavailable"),
+    ]
+    self.assertIsNone(asyncio.run(self.st.pull_from_github()))
+    self.assertTrue(self.st.last_pull_failed)
+
   def test_inline_content_still_works(self):
     import base64
     enc = base64.b64encode(json.dumps(self.payload).encode()).decode()
