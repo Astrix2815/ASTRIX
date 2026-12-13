@@ -20,6 +20,28 @@ _ENTITY_WORDS = re.compile(
     r"that character|this character|彼|それ|那个|它|그|그것)\b",
     re.IGNORECASE,
 )
+_CLARIFICATION_LATIN = re.compile(
+    r"\\b(?:which|what|who|which one|do you mean|nào|ai|gì|cu[aá]l(?:es)?|"
+    r"qu[eé]|qu[ií]en|quel(?:le|s|les)?|was|wer|welch(?:e|er|es)?|"
+    r"какой|какая|какие)\\b",
+    re.IGNORECASE,
+)
+_CLARIFICATION_SCRIPT_TERMS = (
+    "どれ", "どちら", "どの", "哪个", "哪一个", "什么", "谁",
+    "어느", "무엇", "누구", "कौन", "क्या", "किस",
+)
+
+
+def is_clarification_question(text: str) -> bool:
+    """Recognize focused clarification questions across all supported locales."""
+    value = str(text or "").strip()
+    if not value.endswith(("?", "？")):
+        return False
+    return bool(
+        _CLARIFICATION_LATIN.search(value)
+        or any(term in value for term in _CLARIFICATION_SCRIPT_TERMS)
+    )
+
 
 
 @dataclass
@@ -147,12 +169,7 @@ class ContextFrame:
             self.last_assistant_text = str(assistant_text)[:1600]
             self.pending_clarification = (
                 self.pending_clarification
-                or (self.last_assistant_text.rstrip().endswith("?")
-                    and bool(re.search(
-                        r"\b(?:which|what|who|which one|nào|ai|gì|какой|どれ|哪个|무엇)\b",
-                        self.last_assistant_text,
-                        re.IGNORECASE,
-                    )))
+                or is_clarification_question(self.last_assistant_text)
             )
         self.turn_count += 1
         self.updated_at = float(now or 0.0)
