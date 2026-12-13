@@ -1960,12 +1960,12 @@ class CommunityCog(commands.Cog):
         review = report["review"]
         if not conflicts and not review:
             return await ctx.send(
-                f"**ASTRIX · Knowledge Integrity**\\nChecked {report['entries_checked']} entries. "
+                f"**ASTRIX · Knowledge Integrity**\nChecked {report['entries_checked']} entries. "
                 "No heuristic conflicts or aging/source-review flags were found."
             )
         lines = [f"**ASTRIX · Knowledge Integrity** — checked {report['entries_checked']} entries"]
         if conflicts:
-            lines.append("\\n**Possible conflicts**")
+            lines.append("\n**Possible conflicts**")
             for item in conflicts:
                 ids = " / ".join(f"#{value}" for value in item["entry_ids"])
                 q = discord.utils.escape_markdown(
@@ -1974,22 +1974,22 @@ class CommunityCog(commands.Cog):
                 other = discord.utils.escape_markdown(
                     discord.utils.escape_mentions(item["other_question"])
                 )[:100]
-                lines.append(f"• {ids}: {item['reason']}\\n{q} ↔ {other}")
+                lines.append(f"• {ids}: {item['reason']}\n{q} ↔ {other}")
         if review:
-            lines.append("\\n**Potentially stale / review required**")
+            lines.append("\n**Potentially stale / review required**")
             for item in review:
                 q = discord.utils.escape_markdown(
                     discord.utils.escape_mentions(item["question"])
                 )[:110]
                 lines.append(
                     f"• **#{item['id']}** — {', '.join(item['reasons'])} "
-                    f"({item['source_count']} linked sources)\\n{q}"
+                    f"({item['source_count']} linked sources)\n{q}"
                 )
         lines.append(
-            "\\nThese are review flags, not confirmed errors. Inspect entries and sources, "
+            "\nThese are review flags, not confirmed errors. Inspect entries and sources, "
             "then manually reapprove or remove them; ASTRIX never edits trusted knowledge automatically."
         )
-        await ctx.send("\\n".join(lines)[:1950])
+        await ctx.send("\n".join(lines)[:1950])
 
     @community_knowledge.command(name="research")
     @commands.has_guild_permissions(manage_guild=True)
