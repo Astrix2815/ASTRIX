@@ -101,7 +101,8 @@ This is volatile conversational context, not durable player memory. It exists on
 - Add thread-safe aggregate operational metrics for request outcomes, coarse latency buckets, maximum response length, bounded conversation-memory size and the cached character-index hit/miss counts.
 - Metrics deliberately exclude message text, response text, user IDs, guild IDs and channel IDs. No telemetry is sent outside the process.
 - Keep the character roster cache bounded to one immutable index; expose only its aggregate cache counters for diagnostics.
-- The existing per-session cooldown and bounded memory admission remain the first-line load controls. Metrics make later capacity testing evidence-based; they do not imply a million-request/day capacity guarantee.
+- The existing per-session cooldown and bounded memory admission remain the first-line load controls.
+- Conversation memory checks the active session TTL on every turn, while global expiry scans run at most once per 30 seconds. The hard 2,000-session cap remains enforced for every new session. Metrics make later capacity testing evidence-based; they do not imply a million-request/day capacity guarantee.
 
 ## Verification
 

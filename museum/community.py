@@ -514,7 +514,7 @@ class LocalContextAssistant:
         answer = None
         try:
             now = time.monotonic()
-            self._prune_sessions(now)
+            # Per-session expiry is checked during prepare(); global cleanup is amortized.
             key = self._session_key(message)
             self.memory.prepare(key, now)
             last_reply_at = self.last_reply.get(key)
