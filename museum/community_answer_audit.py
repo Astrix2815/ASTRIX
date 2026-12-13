@@ -11,6 +11,7 @@ from museum.community_verification import (
     detect_semantic_conflicts, detect_source_conflicts,
     find_weakly_supported_claims, verify_grounded_answer,
 )
+from museum.community_source_reliability import parse_evidence_reliability
 
 
 _FACTUAL_MARKERS = re.compile(
@@ -42,6 +43,7 @@ def audit_generated_answer(question: str, answer: str, evidence: str | None) -> 
     hard_claims = list(dict.fromkeys(match.group(0).strip() for match in _HARD_CLAIM.finditer(a)))
     absolute_claims = list(dict.fromkeys(match.group(0).strip() for match in _ABSOLUTE.finditer(a)))
     factual_question = bool(_FACTUAL_MARKERS.search(q))
+    source_reliability = parse_evidence_reliability(source)
 
     if not factual_question:
         return {
@@ -53,6 +55,7 @@ def audit_generated_answer(question: str, answer: str, evidence: str | None) -> 
             "source_conflicts": [],
             "semantic_conflicts": [],
             "weakly_supported_claims": [],
+            "source_reliability": source_reliability,
         }
 
     score = 0
@@ -94,6 +97,17 @@ def audit_generated_answer(question: str, answer: str, evidence: str | None) -> 
         reasons.extend(source_conflicts[:2])
         reasons.extend(semantic_conflicts[:3])
 
+    if source_reliability["sources"]:
+        if source_reliability["independent_source_count"] <= 1:
+            reasons.append(
+                "Retrieved evidence has no independent second-source corroboration; "
+                "multiple documents from the same origin count as one source."
+            )
+        if source_reliability["freshness"] == "unknown":
+            reasons.append("Source publication/update date is unknown; freshness cannot be confirmed.")
+        if source_reliability["reliability_level"] == "low":
+            score += 15
+            reasons.append("Retrieved source provenance has a low authority rating.")
     if hard_claims and not source:
         score += 10
         reasons.append("The answer contains specific numeric or game-mechanic claims without source evidence.")
@@ -112,4 +126,5 @@ def audit_generated_answer(question: str, answer: str, evidence: str | None) -> 
         "source_conflicts": list(source_conflicts[:5]),
         "semantic_conflicts": list(semantic_conflicts[:5]),
         "weakly_supported_claims": list(weakly_supported_claims[:5]),
+        "source_reliability": source_reliability,
     }
