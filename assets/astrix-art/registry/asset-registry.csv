@@ -1,0 +1,64 @@
+ID,Name,Category,Asset Type,Status,Aspect Ratio,Revision,Notes
+CUR-001,The Atlas of Dying Stars,Astral Cartography,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
+CUR-002,The Celestial Meridian,Astral Cartography,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
+CUR-003,The Observatory of Forgotten Suns,Astral Cartography,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
+CUR-004,The Starfall Hourglass,Astral Cartography,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
+CUR-005,The Navigator's Last Compass,Astral Cartography,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
+CUR-006,The Chronos Shard,Temporal Remnants,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
+CUR-007,The Clockwork of Eternity,Temporal Remnants,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
+CUR-008,The Hour of the Unborn,Temporal Remnants,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
+CUR-009,The Last King's Pocket Watch,Temporal Remnants,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
+CUR-010,The Paradoxical Crown,Temporal Remnants,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
+CUR-011,The Heart of the Hollow,Void Relics,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
+CUR-012,The Nameless Obelisk,Void Relics,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
+CUR-013,The Abyssal Tear,Void Relics,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
+CUR-014,The Silent Singularity,Void Relics,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
+CUR-015,The Shattered Gate,Void Relics,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
+CUR-016,The Memory of a Thousand Worlds,Echo Archives,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
+CUR-017,The Choir of Silent Souls,Echo Archives,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
+CUR-018,The Archive of Lost Names,Echo Archives,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
+CUR-019,The Echoing Reliquary,Echo Archives,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
+CUR-020,The Last Photograph,Echo Archives,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
+CUR-021,The First Flame Vessel,Primordial Wonders,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
+CUR-022,The Seed of Creation,Primordial Wonders,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
+CUR-023,The Leviathan's Eye,Primordial Wonders,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
+CUR-024,The Root of the World,Primordial Wonders,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
+CUR-025,The Crown of the First Dawn,Primordial Wonders,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
+CUR-026,The Seraphic Prism,Celestial Artifacts,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
+CUR-027,The Throne of the Starborn,Celestial Artifacts,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
+CUR-028,The Astral Covenant,Celestial Artifacts,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
+CUR-029,The Wings of the Celestial,Celestial Artifacts,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
+CUR-030,The Eternal Dawn Bell,Celestial Artifacts,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
+EQS-001,Regalia of the First Constellation,Astral Sovereignty,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
+EQS-002,Crown of the Celestial Throne,Astral Sovereignty,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
+EQS-003,Mantle of the Starbound King,Astral Sovereignty,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
+EQS-004,Oath of the Astral Emperor,Astral Sovereignty,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
+EQS-005,The Sovereign's Last Legacy,Astral Sovereignty,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
+EQS-006,Vestments of the Hollow Star,Void Dominion,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
+EQS-007,Abysswalker Regalia,Void Dominion,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
+EQS-008,The Unspoken Eclipse,Void Dominion,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
+EQS-009,Mantle of the Endless Night,Void Dominion,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
+EQS-010,Singularity's Embrace,Void Dominion,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
+EQS-011,Chronicle of the Eternal Hour,Chrono Dominion,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
+EQS-012,Regalia of the Broken Timeline,Chrono Dominion,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
+EQS-013,The Last Second,Chrono Dominion,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
+EQS-014,Paradox Vanguard,Chrono Dominion,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
+EQS-015,Hourglass of the Forgotten Age,Chrono Dominion,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
+EQS-016,Vestiges of the First Flame,Primordial Genesis,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
+EQS-017,Heartwood Sovereign,Primordial Genesis,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
+EQS-018,The Leviathan's Covenant,Primordial Genesis,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
+EQS-019,Titanfall Heritage,Primordial Genesis,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
+EQS-020,Genesis of the Unwritten,Primordial Genesis,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
+EQS-021,Seraphim's Radiance,Celestial Sanctum,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
+EQS-022,Sanctuary of the Seven Lights,Celestial Sanctum,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
+EQS-023,The Astral Pilgrim,Celestial Sanctum,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
+EQS-024,Halo of the Exalted,Celestial Sanctum,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
+EQS-025,Cathedral of Starlight,Celestial Sanctum,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
+EQS-026,The Forgotten Architect,Lost Civilizations,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
+EQS-027,Emblem of the Fallen Dynasty,Lost Civilizations,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
+EQS-028,The Eternal Forge,Lost Civilizations,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
+EQS-029,Legacy of the Worldsmith,Lost Civilizations,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
+EQS-030,The Last Astral Civilization,Lost Civilizations,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
+GEO-001,Geode Concept 01,Geode Concepts,Geode,Concept reference,1:1,R00,Individual specimen identity pending review
+GEO-002,Geode Concept 02,Geode Concepts,Geode,Concept reference,1:1,R00,Individual specimen identity pending review
+GEO-003,Geode Concept 03,Geode Concepts,Geode,Concept reference,1:1,R00,Individual specimen identity pending review
