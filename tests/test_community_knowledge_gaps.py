@@ -109,6 +109,41 @@ class KnowledgeGapStoreTests(unittest.TestCase):
             {("en", "hsr"), ("en", "zzz"), ("vi", "hsr")},
         )
 
+    def test_topic_intelligence_aggregates_answer_risk_without_exposing_answers(self):
+        self.store.enable(123)
+        self.store.capture(123, "How does the Curio archive work?", "en", "hsr")
+        with sqlite3.connect(self.path) as connection:
+            connection.execute("""
+                CREATE TABLE ai_answer_quality (
+                    guild_id INTEGER NOT NULL, response_id INTEGER NOT NULL,
+                    question TEXT NOT NULL, answer TEXT NOT NULL,
+                    vote TEXT NOT NULL, created_at REAL NOT NULL,
+                    updated_at REAL NOT NULL, risk_score INTEGER NOT NULL,
+                    risk_level TEXT NOT NULL, verification_status TEXT NOT NULL,
+                    risk_reasons TEXT NOT NULL,
+                    PRIMARY KEY(guild_id,response_id)
+                )
+            """)
+            now = __import__("time").time()
+            connection.executemany(
+                "INSERT INTO ai_answer_quality VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                [
+                    (123, 1, "How does the Curio archive work?", "private answer one",
+                     "incorrect", now, now, 80, "high", "unsupported_claims", "[]"),
+                    (123, 2, "How does the Curio archive work?", "private answer two",
+                     "helpful", now, now, 10, "low", "passed", "[]"),
+                    (456, 3, "How does the Curio archive work?", "other guild answer",
+                     "incorrect", now, now, 95, "high", "unsupported_claims", "[]"),
+                ],
+            )
+        topics = self.store.topic_intelligence(123)
+        self.assertEqual(len(topics), 1)
+        self.assertEqual(topics[0]["answers_observed"], 2)
+        self.assertEqual(topics[0]["high_risk_answers"], 1)
+        self.assertEqual(topics[0]["negative_feedback"], 1)
+        self.assertEqual(topics[0]["low_confidence_rate"], 0.5)
+        self.assertNotIn("answer", topics[0])
+
     def test_personal_or_credential_questions_are_not_saved(self):
         self.store.enable(123)
         self.assertFalse(self.store.capture(123, "What is my account balance?", "en"))
