@@ -313,10 +313,40 @@ class LocalContextAssistant:
             "配音", "声", "목소리", "빌드", "build", "team", "team comp", "đội hình",
             "配队", "配装", "編成", "equipo", "équipe", "teamzusammenstellung",
         }
+        # Resolve both terse answers ("design") and natural follow-up questions
+        # ("what about her design?", "and the story?") against the active subject.
+        aspect_terms = (
+            "visual design", "design", "appearance", "outfit", "diseño", "apariencia",
+            "thiết kế", "ngoại hình", "外見", "デザイン", "设计", "디자인", "डिज़ाइन",
+            "backstory", "personality", "story", "lore", "gameplay", "playstyle",
+            "personnalité", "histoire", "historia", "persönlichkeit",
+            "hintergrundgeschichte", "cốt truyện", "tính cách", "lối chơi",
+            "物語", "剧情", "스토리", "性格", "个性", "玩法", "कहानी", "व्यक्तित्व",
+            "voice acting", "voice", "voix", "voz", "stimme", "lồng tiếng",
+            "配音", "목소리", "बिल्ड", "build", "team comp", "team", "đội hình",
+            "配队", "配装", "編成", "équipe", "equipo",
+        )
+        has_aspect_term = any(
+            re.search(r"(?<![a-z0-9])" + re.escape(term) + r"(?![a-z0-9])", normalized_daily_input)
+            if term.isascii() else term in normalized_daily_input
+            for term in aspect_terms
+        )
+        followup_lead = re.match(
+            r"^(?:(?:and|but|also|so|then)\\s+)?"
+            r"(?:(?:what|how)\\s+about\\s+|(?:their|her|his|its|that|this)\\s+)",
+            normalized_daily_input,
+        )
+        localized_followup_lead = normalized_daily_input.startswith((
+            "còn ", "thế còn ", "vậy còn ", "y su ", "qué hay de ",
+            "et son ", "et sa ", "und ihre ", "und sein ",
+        ))
         aspect_followup = bool(
             previous_user
             and not topic_reset
-            and normalized_daily_input in routed_aspects
+            and (
+                normalized_daily_input in routed_aspects
+                or (has_aspect_term and (followup_lead or localized_followup_lead))
+            )
         )
         daily_reply = respond_to_daily_turn(
             daily_input,
@@ -505,8 +535,16 @@ class LocalContextAssistant:
         # A one-word answer such as "Design" is often a reply to the assistant's
         # previous clarification, not a new unrelated request. Resolve it as a
         # character-discussion aspect before the generic follow-up fallback.
-        aspects = ("design", "personality", "story", "gameplay")
-        aspect = next((name for name in aspects if name in parsed.intents), None)
+        aspects = ("design", "personality", "story", "gameplay", "voice", "build", "team")
+        # If a message mentions several aspects, discuss the one the user asks
+        # about last (e.g. "I like her design, but what about her story?").
+        aspect_positions = []
+        for name in aspects:
+            if name not in parsed.intents:
+                continue
+            position = parsed.normalized.rfind(name)
+            aspect_positions.append((position, name))
+        aspect = max(aspect_positions)[1] if aspect_positions else None
         if aspect:
             prior_focus = (
                 understand_message(previous_text, lang, channel_game=game)
