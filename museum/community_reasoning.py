@@ -106,7 +106,7 @@ _RETURN_CUES = (
 
 def pending_slots_from_assistant(text: str) -> tuple[str, ...]:
     """Extract only explicit missing-information slots from an assistant question."""
-    value = re.sub(r"\\s+", " ", str(text or "").casefold()).strip()
+    value = re.sub(r"\s+", " ", str(text or "").casefold()).strip()
     if not value or not value.endswith(("?", "？")):
         return ()
     for slots, phrases in _PENDING_QUESTIONS:
@@ -138,7 +138,7 @@ def remaining_pending_slots(
 
 
 def is_return_to_topic(text: str) -> bool:
-    value = re.sub(r"\\s+", " ", str(text or "").casefold()).strip()
+    value = re.sub(r"\s+", " ", str(text or "").casefold()).strip()
     return any(cue in value for cue in _RETURN_CUES)
 
 
@@ -146,11 +146,11 @@ def return_target(text: str) -> str | None:
     """Extract a named subject after a return cue; generic cues return None."""
     value = str(text or "").strip()
     patterns = (
-        r"(?:back to|go back to|return to)\\s+(.+?)[?.! ]*$",
-        r"(?:quay lại|trở lại|quay về chủ đề)\\s+(.+?)[?.! ]*$",
-        r"(?:volvamos a|retomemos|revenons à|zurück zu)\\s+(.+?)[?.! ]*$",
-        r"(?:回到|接着刚才的?)\\s*(.+?)[。！？? ]*$",
-        r"(?:다시 돌아가|아까 이야기로 돌아)\\s*(.+?)[.!? ]*$",
+        r"(?:back to|go back to|return to)\s+(.+?)[?.! ]*$",
+        r"(?:quay lại|trở lại|quay về chủ đề)\s+(.+?)[?.! ]*$",
+        r"(?:volvamos a|retomemos|revenons à|zurück zu)\s+(.+?)[?.! ]*$",
+        r"(?:回到|接着刚才的?)\s*(.+?)[。！？? ]*$",
+        r"(?:다시 돌아가|아까 이야기로 돌아)\s*(.+?)[.!? ]*$",
     )
     for pattern in patterns:
         match = re.search(pattern, value, flags=re.IGNORECASE)
