@@ -380,12 +380,8 @@ class KnowledgeGapStore:
                     source_url = str(page.get("url") or "").strip()
                     if not source_url:
                         continue
-                    snapshot = connection.execute(
-                        "SELECT content_hash FROM knowledge_source_snapshots WHERE guild_id=? AND url=?",
-                        (guild, source_url),
-                    ).fetchone()
-                    source_hash = (snapshot["content_hash"] if snapshot and snapshot["content_hash"]
-                                   else page_fingerprint(page))
+                    # Pin the hash of the exact page text that was reviewed in this proposal.
+                    source_hash = page_fingerprint(page)
                     connection.execute(
                         "INSERT OR REPLACE INTO knowledge_entry_source_links "
                         "(guild_id,entry_id,url,source_hash,linked_at,needs_review,last_change_at) "
@@ -691,7 +687,12 @@ class KnowledgeGapStore:
                 became_unknown = bool(old and old["freshness"] == "fresh" and freshness == "unknown")
                 last_changed = now if changed else (old["last_changed"] if old else None)
                 affected_entries = []
-                if changed or became_stale or became_unknown:
+                linked_mismatch = connection.execute(
+                    "SELECT entry_id FROM knowledge_entry_source_links "
+                    "WHERE guild_id=? AND url=? AND source_hash<>? AND needs_review=0",
+                    (int(guild_id), url, digest),
+                ).fetchall()
+                if changed or became_stale or became_unknown or linked_mismatch:
                     affected = connection.execute(
                         "SELECT entry_id FROM knowledge_entry_source_links "
                         "WHERE guild_id=? AND url=? AND needs_review=0",
