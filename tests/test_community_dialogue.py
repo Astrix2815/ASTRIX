@@ -2,7 +2,7 @@
 
 import unittest
 
-from museum.community_dialogue import respond_to_daily_turn
+from museum.community_dialogue import respond_to_daily_turn, is_correction, is_topic_switch, strip_correction_prefix
 from museum.community import LocalContextAssistant
 from collections import deque
 
@@ -112,7 +112,43 @@ class DailyConversationTests(unittest.TestCase):
             "lore", None, deque(), "en", history
         )
         self.assertIn("lore and backstory", reply)
-        self.assertNotIn("what character/topic", reply)
+        self.assertNotIn("Which character are you talking about?", reply)
+
+    def test_explicit_correction_resolves_the_intended_aspect(self):
+        reply = respond_to_daily_turn(
+            "No, I mean design", "en",
+            previous_user="Tell me about this character Firefly",
+        )
+        self.assertIn("design", reply.lower())
+        self.assertTrue(is_correction("No, I mean design"))
+        self.assertEqual(strip_correction_prefix("Actually, tell me about Kafka"), "tell me about Kafka")
+
+    def test_explicit_topic_switch_is_detected(self):
+        for message in ("Anyway, what about Kafka?", "Đổi chủ đề nhé", "Cambiando de tema"):
+            with self.subTest(message=message):
+                self.assertTrue(is_topic_switch(message))
+
+    def test_sarcasm_is_not_misread_as_agreement(self):
+        reply = respond_to_daily_turn("yeah right", "en")
+        self.assertIn("sarcastic", reply.lower())
+        self.assertIn("mỉa mai", respond_to_daily_turn("yeah right", "vi"))
+
+    def test_mixed_language_gen_z_reactions(self):
+        self.assertIn("compliment", respond_to_daily_turn("this is peak fr", "en").lower())
+        self.assertIn("khen", respond_to_daily_turn("cái này peak fr", "vi").lower())
+        self.assertIn("surprised", respond_to_daily_turn("bro wtf", "en").lower())
+
+    def test_thirty_turn_character_thread_keeps_subject(self):
+        turns = [("Tell me about this character Firefly", "Sure, what aspect?")]
+        aspects = ("design", "lore", "personality", "gameplay", "voice")
+        for index in range(1, 30):
+            aspect = aspects[index % len(aspects)]
+            turns.append((aspect, "Let's discuss that aspect."))
+        reply = LocalContextAssistant._conversation_reply(
+            "lore", None, deque(), "en", deque(turns)
+        )
+        self.assertIn("lore and backstory", reply)
+        self.assertIn("character", reply.lower())
 
     def test_contextual_character_aspect_follow_up(self):
         reply = respond_to_daily_turn(
