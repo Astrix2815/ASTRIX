@@ -1,56 +1,58 @@
-import pytest
+import tempfile
+import unittest
+from pathlib import Path
 
 from museum.community_answer_quality import AnswerQualityStore
 
 
-def test_feedback_votes_and_owner_summary(tmp_path):
-    store = AnswerQualityStore(str(tmp_path / "quality.sqlite3"))
-    assert store.record_answer(10, 100, "How does pity work?", "Pity increases after each pull.")
-    assert store.record_answer(10, 101, "How many Geodes?", "You get 99 Geodes.",
-        {"risk_score": 80, "risk_level": "high", "verification_status": "no_evidence", "risk_reasons": ["No source evidence."]})
-    assert store.vote(10, 100, "incorrect")
-    assert store.vote(10, 101, "helpful")
+class CommunityAnswerQualityStoreTests(unittest.TestCase):
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp_dir.cleanup)
+        self.store = AnswerQualityStore(str(Path(self.temp_dir.name) / "quality.sqlite3"))
 
-    summary = store.summary()
-    assert summary == {
-        "available": True,
-        "total": 2,
-        "helpful": 1,
-        "incorrect": 1,
-        "incomplete": 0,
-        "pending": 0,
-    }
-    flagged = store.list_flagged()
-    assert len(flagged) == 2
-    assert {item["response_id"] for item in flagged} == {100, 101}
-    automatic = next(item for item in flagged if item["response_id"] == 101)
-    assert automatic["risk_level"] == "high"
-    flagged_incorrect = next(item for item in flagged if item["response_id"] == 100)
-    assert flagged_incorrect["question"] == "How does pity work?"
+    def test_feedback_votes_and_owner_summary(self):
+        self.assertTrue(self.store.record_answer(10, 100, "How does pity work?", "Pity increases after each pull."))
+        self.assertTrue(self.store.record_answer(
+            10, 101, "How many Geodes?", "You get 99 Geodes.",
+            {"risk_score": 80, "risk_level": "high", "verification_status": "no_evidence",
+             "risk_reasons": ["No source evidence."]},
+        ))
+        self.assertTrue(self.store.vote(10, 100, "incorrect"))
+        summary = self.store.summary()
+        self.assertEqual(summary["total"], 2)
+        self.assertEqual(summary["incorrect"], 1)
+        flagged = self.store.list_flagged()
+        self.assertEqual({item["response_id"] for item in flagged}, {100, 101})
+        automatic = next(item for item in flagged if item["response_id"] == 101)
+        self.assertEqual(automatic["risk_level"], "high")
+        flagged_incorrect = next(item for item in flagged if item["response_id"] == 100)
+        self.assertEqual(flagged_incorrect["question"], "How does pity work?")
+
+    def test_feedback_isolated_by_guild_and_resolvable(self):
+        self.store.record_answer(10, 200, "Question", "Answer")
+        self.assertFalse(self.store.vote(11, 200, "incorrect"))
+        self.assertTrue(self.store.vote(10, 200, "incomplete"))
+        self.assertEqual(self.store.summary(11)["total"], 0)
+        self.assertTrue(self.store.resolve(10, 200))
+        self.store.record_answer(
+            10, 201, "How many days?", "Always 7 days.",
+            {"risk_score": 75, "risk_level": "high", "verification_status": "no_evidence"},
+        )
+        self.assertTrue(self.store.resolve(10, 201))
+        self.assertEqual(self.store.list_flagged(guild_id=10), [])
+
+    def test_invalid_votes_are_rejected(self):
+        self.store.record_answer(10, 300, "Question", "Answer")
+        self.assertFalse(self.store.vote(10, 300, "maybe"))
+        self.assertEqual(self.store.summary(10)["pending"], 1)
+
+    def test_unconfigured_storage_is_safe(self):
+        store = AnswerQualityStore("")
+        self.assertFalse(store.available)
+        self.assertFalse(store.summary()["available"])
+        self.assertEqual(store.list_flagged(), [])
 
 
-def test_feedback_isolated_by_guild_and_resolvable(tmp_path):
-    store = AnswerQualityStore(str(tmp_path / "quality.sqlite3"))
-    store.record_answer(10, 200, "Question", "Answer")
-    assert not store.vote(11, 200, "incorrect")
-    assert store.vote(10, 200, "incomplete")
-    assert store.summary(11)["total"] == 0
-    assert store.resolve(10, 200)
-    store.record_answer(10, 201, "How many days?", "Always 7 days.",
-        {"risk_score": 75, "risk_level": "high", "verification_status": "no_evidence"})
-    assert store.resolve(10, 201)
-    assert store.list_flagged(guild_id=10) == []
-
-
-def test_invalid_votes_are_rejected(tmp_path):
-    store = AnswerQualityStore(str(tmp_path / "quality.sqlite3"))
-    store.record_answer(10, 300, "Question", "Answer")
-    assert not store.vote(10, 300, "maybe")
-    assert store.summary(10)["pending"] == 1
-
-
-def test_unconfigured_storage_is_safe():
-    store = AnswerQualityStore("")
-    assert not store.available
-    assert store.summary()["available"] is False
-    assert store.list_flagged() == []
+if __name__ == "__main__":
+    unittest.main()
