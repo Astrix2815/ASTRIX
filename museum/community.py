@@ -153,7 +153,12 @@ class LocalContextAssistant:
         try:
             guild_id = int(message.guild.id) if message.guild else 0
             user_id = int(message.author.id)
-            entries = self.long_term_memory.retrieve(guild_id, user_id, query, limit=6)
+            status = self.long_term_memory.status(guild_id, user_id)
+            if not status["enabled"]:
+                return answer
+            # Preferences are durable defaults, so retrieve the user's bounded
+            # preference set rather than requiring each message to repeat its intent.
+            entries = self.long_term_memory.list_memories(guild_id, user_id, limit=40)
             concepts = set()
             from museum.community_semantic_memory import semantic_memory_concepts
             for entry in entries:
@@ -162,13 +167,14 @@ class LocalContextAssistant:
             if "avoid_emoji" not in concepts:
                 return answer
             import unicodedata
-            return "".join(
+            cleaned = "".join(
                 char for char in answer
                 if unicodedata.category(char) != "So"
                 and not (0xFE00 <= ord(char) <= 0xFE0F)
                 and not (0x1F3FB <= ord(char) <= 0x1F3FF)
                 and ord(char) != 0x200D
-            ).strip()
+            )
+            return re.sub(r"[ \\t]{2,}", " ", cleaned).strip()
         except Exception:
             return answer
     @staticmethod
