@@ -2388,7 +2388,7 @@ class CommunityCog(commands.Cog):
             return await ctx.send(f"Approved knowledge entry #{entry_id} was not found or storage is unavailable.")
         await ctx.send(
             f"Created review-only proposal **#{proposal_id}** for knowledge entry **#{entry_id}**. "
-            "The trusted answer has not changed. Inspect with `a community knowledge proposal "
+            "The trusted answer has not changed. Inspect with `a community knowledge update_proposal "
             f"{proposal_id}`, then approve or reject it explicitly."
         )
 
