@@ -273,6 +273,33 @@ class KnowledgeGapStoreTests(unittest.TestCase):
         self.assertEqual(self.store.list_entries_needing_source_review(123), [])
         self.assertFalse(self.store.list_entry_sources(123, entry_id)[0]["needs_review"])
 
+    def test_first_monitoring_baseline_detects_drift_since_approval(self):
+        self.store.enable(123)
+        question = "What is the official pity limit?"
+        self.store.capture(123, question, "en")
+        gap = self.store.list_pending(123)[0]
+        approved_page = {
+            "url": "https://example.com/pity", "host": "example.com",
+            "title": "Pity Guide", "text": "The official pity limit is 100.",
+            "updated_at": "2026-12-10",
+        }
+        self.store.save_research_proposal(
+            123, gap["id"], question, {"external_pages": [approved_page]}
+        )
+        entry_id = self.store.approve(123, gap["id"], "The official pity limit is 100.")
+        # No prior scheduled snapshot exists; first monitoring pass must still compare
+        # against the exact source text attached to the approved knowledge.
+        first_check = self.store.record_external_source_check(
+            123, dict(approved_page, text="The official pity limit is 120.")
+        )
+        self.assertTrue(first_check["first_seen"])
+        self.assertFalse(first_check["changed"])
+        self.assertEqual(first_check["affected_entry_ids"], [entry_id])
+        self.assertEqual(
+            [row["id"] for row in self.store.list_entries_needing_source_review(123)],
+            [entry_id],
+        )
+
     def test_removing_source_keeps_provenance_but_requires_manual_review(self):
         self.store.enable(123)
         self.store.allow_source_domain(123, "example.com")
