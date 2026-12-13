@@ -207,6 +207,16 @@ class KnowledgeGapStoreTests(unittest.TestCase):
         self.assertEqual(self.store.list_source_snapshots(123)[0]["last_status"], "ok")
         self.assertEqual(self.store.list_source_snapshots(456), [])
 
+    def test_removing_external_source_also_removes_its_snapshot(self):
+        self.store.allow_source_domain(123, "example.com")
+        url = self.store.add_external_source(123, "https://example.com/guide")
+        self.store.record_external_source_check(123, {
+            "url": url, "title": "Guide", "text": "Stable source content.", "updated_at": "2026-12-10"
+        })
+        self.assertEqual(len(self.store.list_source_snapshots(123)), 1)
+        self.assertTrue(self.store.remove_external_source(123, url))
+        self.assertEqual(self.store.list_source_snapshots(123), [])
+
     def test_external_source_failure_alert_is_only_first_in_a_streak(self):
         url = "https://example.com/guide"
         self.assertTrue(self.store.record_external_source_failure(123, url, "Timeout"))
