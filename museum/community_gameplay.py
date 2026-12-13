@@ -31,7 +31,7 @@ _SELF_REFERENCES = {
     "hi": ("astrix", "इस बॉट"),
     "es": ("astrix", "este bot"),
     "fr": ("astrix", "ce bot"),
-    "de": ("astrix", "dieser bot", "diesem bot"),
+    "de": ("astrix", "dieser bot", "diesem bot", "dieses bots"),
 }
 
 _GUIDES = {
