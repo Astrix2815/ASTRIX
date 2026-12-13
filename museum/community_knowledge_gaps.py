@@ -37,7 +37,7 @@ _QUESTION_MARKERS = (
     "무엇", "왜", "어떻게", "क्या", "क्यों", "कैसे",
     "qué ", "cómo ", "por qué", "cuándo", "dónde", "qui ", "quoi",
     "comment", "pourquoi", "quand", "où", "was ", "wie ", "warum",
-    "wann", "wo ",
+    "was ist", "was sind", "wann", "wo ",
 )
 
 
