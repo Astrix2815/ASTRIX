@@ -46,9 +46,6 @@ def detect_language(text: str, fallback: str = "en") -> str:
         return "ja"
     if re.search(r"[\u4e00-\u9fff]", value):
         return "zh-CN"
-    if _VIETNAMESE_MARKS.search(value):
-        return "vi"
-
     tokens = set(re.findall(r"[a-zA-ZÀ-ÿ]+", value.casefold()))
     language_hints = {
         "es": {"hola", "gracias", "quiero", "personaje", "diseño", "historia", "hablame", "háblame", "pero", "porque", "tienes", "esto"},
@@ -58,6 +55,8 @@ def detect_language(text: str, fallback: str = "en") -> str:
     for candidate, hints in language_hints.items():
         if len(tokens & hints) >= 1:
             return candidate
+    if _VIETNAMESE_MARKS.search(value):
+        return "vi"
     vietnamese_hits = len(tokens & _VIETNAMESE_WORDS)
     english_hits = len(tokens & _ENGLISH_WORDS)
     if vietnamese_hits >= 2 or (vietnamese_hits == 1 and english_hits == 0):
