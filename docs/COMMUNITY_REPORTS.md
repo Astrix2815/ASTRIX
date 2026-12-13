@@ -43,3 +43,13 @@ Unexpected prefix-command and application-command exceptions are counted in dail
 - Effective channel permissions include Discord role and member overwrites. ASTRIX does not reveal the names or contents of channels it cannot view.
 - The check is read-only. It does not change roles, channel permissions, AutoMod, or server settings.
 - It is an operational snapshot, not a full security audit. Channels not present in the bot's cache cannot be assessed.
+
+## Community Pulse surveys
+
+- A member with Manage Server (or Administrator) can publish a survey with the command: a pulse #channel "Question" "Option A,Option B,Option C".
+- Everyone in the server can answer; respondents do not need moderator permissions.
+- Use 2–5 options. Members can change their selection while the survey is open.
+- a pulse_results SURVEY_ID shows aggregate counts and percentages; a pulse_end SURVEY_ID closes voting. Both require Manage Messages, Manage Server, or Administrator.
+- Votes are server-isolated. Discord user IDs are stored internally only to enforce one current vote per member; result output never displays individual identities or choices.
+- Active survey controls are restored after bot restarts. Surveys are not posted automatically or sent as unsolicited DMs.
+- The bot needs View Channel, Send Messages and Embed Links in the chosen survey channel. The bot itself does not need Administrator permission.

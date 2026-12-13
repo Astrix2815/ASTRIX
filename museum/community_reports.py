@@ -2,6 +2,8 @@
 from __future__ import annotations
 import asyncio
 import hashlib
+import json
+import uuid
 import os
 import sqlite3
 import threading
@@ -114,6 +116,21 @@ class CommunityReportStore:
                 );
                 CREATE INDEX IF NOT EXISTS idx_runtime_errors_guild_day
                     ON community_runtime_errors(guild_id,day DESC);
+                CREATE TABLE IF NOT EXISTS community_pulses (
+                    id TEXT PRIMARY KEY, guild_id INTEGER NOT NULL, channel_id INTEGER NOT NULL,
+                    creator_id INTEGER NOT NULL, question TEXT NOT NULL, options_json TEXT NOT NULL,
+                    message_id INTEGER, created_at REAL NOT NULL, active INTEGER NOT NULL DEFAULT 1
+                );
+                CREATE INDEX IF NOT EXISTS idx_pulses_guild_active
+                    ON community_pulses(guild_id,active,created_at DESC);
+                CREATE TABLE IF NOT EXISTS community_pulse_votes (
+                    pulse_id TEXT NOT NULL, guild_id INTEGER NOT NULL, user_id INTEGER NOT NULL,
+                    option_index INTEGER NOT NULL, updated_at REAL NOT NULL,
+                    PRIMARY KEY(pulse_id,user_id),
+                    FOREIGN KEY(pulse_id) REFERENCES community_pulses(id) ON DELETE CASCADE
+                );
+                CREATE INDEX IF NOT EXISTS idx_pulse_votes_guild
+                    ON community_pulse_votes(guild_id,pulse_id);
             """)
 
     @staticmethod
@@ -260,6 +277,101 @@ class CommunityReportStore:
                 "SELECT channel_id FROM community_report_config WHERE guild_id=?", (int(guild_id),)
             ).fetchone()
         return int(row["channel_id"]) if row and row["channel_id"] else None
+
+    def create_pulse(self, guild_id: int, channel_id: int, creator_id: int,
+                     question: str, options: list[str], *, now: float | None = None) -> dict:
+        guild, channel, creator = int(guild_id), int(channel_id), int(creator_id)
+        clean_question = self._clean(question, 180)
+        clean_options = [self._clean(option, 80) for option in options]
+        if guild <= 0 or channel <= 0 or creator <= 0:
+            raise ValueError("A server, channel and creator are required.")
+        if len(clean_question) < 8:
+            raise ValueError("The survey question must contain at least 8 characters.")
+        if not 2 <= len(clean_options) <= 5 or any(len(item) < 2 for item in clean_options):
+            raise ValueError("Provide 2 to 5 options, each at least 2 characters long.")
+        if len({item.casefold() for item in clean_options}) != len(clean_options):
+            raise ValueError("Survey options must be unique.")
+        stamp = float(time.time() if now is None else now)
+        pulse_id = uuid.uuid4().hex[:10].upper()
+        with self._lock, self._connection() as conn:
+            conn.execute(
+                "INSERT INTO community_pulses(id,guild_id,channel_id,creator_id,question,options_json,created_at,active) "
+                "VALUES(?,?,?,?,?,?,?,1)",
+                (pulse_id, guild, channel, creator, clean_question, json.dumps(clean_options, ensure_ascii=False), stamp),
+            )
+        return {"id": pulse_id, "guild_id": guild, "channel_id": channel, "creator_id": creator,
+                "question": clean_question, "options": clean_options, "created_at": stamp, "active": True}
+
+    def attach_pulse_message(self, guild_id: int, pulse_id: str, message_id: int) -> bool:
+        with self._lock, self._connection() as conn:
+            cur = conn.execute(
+                "UPDATE community_pulses SET message_id=? WHERE guild_id=? AND id=? AND active=1",
+                (int(message_id), int(guild_id), str(pulse_id).upper()),
+            )
+        return cur.rowcount > 0
+
+    @staticmethod
+    def _pulse_row(row) -> dict:
+        item = dict(row)
+        item["options"] = json.loads(item.pop("options_json"))
+        item["active"] = bool(item["active"])
+        return item
+
+    def list_active_pulses(self) -> list[dict]:
+        with self._lock, self._connection() as conn:
+            rows = conn.execute(
+                "SELECT * FROM community_pulses WHERE active=1 AND message_id IS NOT NULL ORDER BY created_at DESC"
+            ).fetchall()
+        return [self._pulse_row(row) for row in rows]
+
+    def cast_pulse_vote(self, guild_id: int, pulse_id: str, user_id: int, option_index: int) -> bool:
+        with self._lock, self._connection() as conn:
+            pulse = conn.execute(
+                "SELECT options_json,active FROM community_pulses WHERE guild_id=? AND id=?",
+                (int(guild_id), str(pulse_id).upper()),
+            ).fetchone()
+            if not pulse or not pulse["active"]:
+                raise ValueError("This survey is no longer active.")
+            options = json.loads(pulse["options_json"])
+            if int(option_index) < 0 or int(option_index) >= len(options):
+                raise ValueError("That survey option is not valid.")
+            conn.execute(
+                "INSERT INTO community_pulse_votes(pulse_id,guild_id,user_id,option_index,updated_at) "
+                "VALUES(?,?,?,?,?) ON CONFLICT(pulse_id,user_id) DO UPDATE SET "
+                "option_index=excluded.option_index,updated_at=excluded.updated_at",
+                (str(pulse_id).upper(), int(guild_id), int(user_id), int(option_index), time.time()),
+            )
+        return True
+
+    def pulse_results(self, guild_id: int, pulse_id: str) -> dict | None:
+        with self._lock, self._connection() as conn:
+            pulse = conn.execute(
+                "SELECT * FROM community_pulses WHERE guild_id=? AND id=?",
+                (int(guild_id), str(pulse_id).upper()),
+            ).fetchone()
+            if not pulse:
+                return None
+            rows = conn.execute(
+                "SELECT option_index,COUNT(*) AS votes FROM community_pulse_votes "
+                "WHERE guild_id=? AND pulse_id=? GROUP BY option_index",
+                (int(guild_id), str(pulse_id).upper()),
+            ).fetchall()
+        item = self._pulse_row(pulse)
+        counts = [0] * len(item["options"])
+        for row in rows:
+            index = int(row["option_index"])
+            if 0 <= index < len(counts):
+                counts[index] = int(row["votes"])
+        return {"id": item["id"], "question": item["question"], "options": item["options"],
+                "counts": counts, "total": sum(counts), "active": item["active"]}
+
+    def close_pulse(self, guild_id: int, pulse_id: str) -> bool:
+        with self._lock, self._connection() as conn:
+            cur = conn.execute(
+                "UPDATE community_pulses SET active=0 WHERE guild_id=? AND id=? AND active=1",
+                (int(guild_id), str(pulse_id).upper()),
+            )
+        return cur.rowcount > 0
 
     def record_runtime_error(self, guild_id: int, command_name: str, error_type: str,
                              *, now: float | None = None) -> None:
@@ -413,15 +525,117 @@ class ReportLaunchView(discord.ui.View):
         await interaction.response.send_modal(ReportModal(self.store))
 
 
+class PulseSelect(discord.ui.Select):
+    def __init__(self, store: CommunityReportStore, pulse: dict):
+        self.store = store
+        self.pulse_id = str(pulse["id"])
+        options = [discord.SelectOption(label=label[:100], value=str(index))
+                   for index, label in enumerate(pulse["options"])]
+        super().__init__(placeholder="Share your feedback…", min_values=1, max_values=1,
+                         options=options, custom_id=f"astrix:community-pulse:{self.pulse_id}")
+
+    async def callback(self, interaction: discord.Interaction):
+        if interaction.guild is None:
+            return await interaction.response.send_message("Use this survey inside its server.", ephemeral=True)
+        try:
+            await asyncio.to_thread(self.store.cast_pulse_vote, interaction.guild.id,
+                                    self.pulse_id, interaction.user.id, int(self.values[0]))
+        except (ReportUnavailable, ValueError) as exc:
+            return await interaction.response.send_message(str(exc), ephemeral=True)
+        await interaction.response.send_message(
+            "Thanks — your response was recorded privately. You can change your choice while the survey is open.",
+            ephemeral=True,
+        )
+
+
+class PulseView(discord.ui.View):
+    def __init__(self, store: CommunityReportStore, pulse: dict):
+        super().__init__(timeout=None)
+        self.add_item(PulseSelect(store, pulse))
+
+
 class CommunityReportsCog(commands.Cog):
     def __init__(self,bot:commands.Bot):
         self.bot=bot
         self.store=CommunityReportStore()
 
+    async def cog_load(self):
+        if not self.store.available:
+            return
+        try:
+            active = await asyncio.to_thread(self.store.list_active_pulses)
+            for pulse in active:
+                self.bot.add_view(PulseView(self.store, pulse), message_id=int(pulse["message_id"]))
+        except Exception as exc:
+            print(f"[ASTRIX] Could not restore community pulse views: {type(exc).__name__}: {exc}")
+
     @staticmethod
     def _can_review(member)->bool:
         perms=getattr(member,"guild_permissions",None)
         return bool(perms and (perms.administrator or perms.manage_guild or perms.manage_messages))
+
+    @commands.hybrid_command(name="pulse", description="Create a community feedback survey")
+    @commands.guild_only()
+    async def pulse(self, ctx: commands.Context, channel: discord.TextChannel, question: str, options: str):
+        perms = getattr(ctx.author, "guild_permissions", None)
+        if not perms or not (perms.administrator or perms.manage_guild):
+            return await ctx.send("Only a member with Manage Server or Administrator can start a survey. Everyone can participate.", ephemeral=bool(ctx.interaction))
+        if not self.store.available:
+            return await ctx.send("Community surveys need the persistent data volume, which is not currently configured.", ephemeral=bool(ctx.interaction))
+        bot_member = ctx.guild.me
+        channel_perms = channel.permissions_for(bot_member) if bot_member else None
+        if not channel_perms or not (channel_perms.view_channel and channel_perms.send_messages and channel_perms.embed_links):
+            return await ctx.send("I need View Channel, Send Messages and Embed Links in the selected channel.", ephemeral=bool(ctx.interaction))
+        choices = [part.strip() for part in str(options).split(",") if part.strip()]
+        try:
+            pulse = await asyncio.to_thread(self.store.create_pulse, ctx.guild.id, channel.id, ctx.author.id, question, choices)
+        except (ReportUnavailable, ValueError) as exc:
+            return await ctx.send(str(exc), ephemeral=bool(ctx.interaction))
+        description = (
+            f"**{discord.utils.escape_markdown(pulse['question'])}**\n\n"
+            + "\n".join(f"**{index + 1}.** {discord.utils.escape_markdown(option)}" for index, option in enumerate(pulse["options"]))
+            + "\n\nSelect one answer below. Results are visible only to authorized moderators."
+        )
+        embed = discord.Embed(title="ASTRIX Community Pulse", description=description, color=discord.Color.blurple())
+        embed.set_footer(text=f"Survey ID: {pulse['id']} • One response per member • You may change your choice while open")
+        try:
+            message = await channel.send(embed=embed, view=PulseView(self.store, pulse), allowed_mentions=discord.AllowedMentions.none())
+        except (discord.Forbidden, discord.HTTPException):
+            await asyncio.to_thread(self.store.close_pulse, ctx.guild.id, pulse["id"])
+            return await ctx.send("I couldn't publish the survey. Check my channel permissions and try again.", ephemeral=bool(ctx.interaction))
+        await asyncio.to_thread(self.store.attach_pulse_message, ctx.guild.id, pulse["id"], message.id)
+        await ctx.send(f"Survey {pulse['id']} is now open in {channel.mention}. Members can participate without special permissions.", ephemeral=bool(ctx.interaction), allowed_mentions=discord.AllowedMentions.none())
+
+    @commands.hybrid_command(name="pulse_results", description="View aggregated community survey results")
+    @commands.guild_only()
+    async def pulse_results(self, ctx: commands.Context, pulse_id: str):
+        if not self._can_review(ctx.author):
+            return await ctx.send("You need Manage Messages, Manage Server, or Administrator to view survey results.", ephemeral=bool(ctx.interaction))
+        if not self.store.available:
+            return await ctx.send("Survey storage is unavailable.", ephemeral=bool(ctx.interaction))
+        result = await asyncio.to_thread(self.store.pulse_results, ctx.guild.id, pulse_id)
+        if not result:
+            return await ctx.send("That survey was not found in this server.", ephemeral=bool(ctx.interaction))
+        lines = [f"**{result['question']}**", f"Responses: **{result['total']}**", ""]
+        for option, count in zip(result["options"], result["counts"]):
+            percent = round(count * 100 / result["total"]) if result["total"] else 0
+            lines.append(f"• {discord.utils.escape_markdown(option)}: **{count}** ({percent}%)")
+        lines.append("\nStatus: " + ("Open" if result["active"] else "Closed"))
+        embed = discord.Embed(title=f"Community Pulse · {result['id']}", description="\n".join(lines)[:4000], color=discord.Color.blurple())
+        embed.set_footer(text="Only aggregate counts are displayed; individual choices are not shown.")
+        await ctx.send(embed=embed, ephemeral=bool(ctx.interaction), allowed_mentions=discord.AllowedMentions.none())
+
+    @commands.hybrid_command(name="pulse_end", description="Close an active community survey")
+    @commands.guild_only()
+    async def pulse_end(self, ctx: commands.Context, pulse_id: str):
+        if not self._can_review(ctx.author):
+            return await ctx.send("You need Manage Messages, Manage Server, or Administrator to close a survey.", ephemeral=bool(ctx.interaction))
+        if not self.store.available:
+            return await ctx.send("Survey storage is unavailable.", ephemeral=bool(ctx.interaction))
+        changed = await asyncio.to_thread(self.store.close_pulse, ctx.guild.id, pulse_id)
+        if not changed:
+            return await ctx.send("That survey is not active in this server.", ephemeral=bool(ctx.interaction))
+        await ctx.send(f"Survey {pulse_id.upper()} is closed. Use a pulse_results {pulse_id.upper()} to review aggregate results.", ephemeral=bool(ctx.interaction), allowed_mentions=discord.AllowedMentions.none())
 
     @commands.hybrid_command(name="servercheck", aliases=["server_status"], description="Check basic server and ASTRIX connectivity")
     @commands.guild_only()
