@@ -8,7 +8,7 @@ _NUMERIC_CLAIM = re.compile(
     r"(?<![\w.])\d+(?:[,.]\d+)?\s*(?:%|percent(?:age)?|coins?|astral shards?|fragments?|pulls?|days?|hours?|minutes?|seconds?|characters?|armaments?)(?![a-z])",
     re.IGNORECASE,
 )
-_COMMAND = re.compile(r"\`(a\s+[a-z][a-z0-9_-]*)\`", re.IGNORECASE)
+_COMMAND = re.compile(r"[\x60](a\s+[a-z][a-z0-9_-]*)[\x60]", re.IGNORECASE)
 
 
 @dataclass(frozen=True)

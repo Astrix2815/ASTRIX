@@ -19,10 +19,9 @@ class GroundedAnswerVerificationTests(unittest.TestCase):
         self.assertEqual(result.unsupported_claims, ("99%",))
 
     def test_unsupported_inline_command_fails(self):
-        result = verify_grounded_answer(
-            "Run \`a wipe\` to reset the account.",
-            "Use \`a profile\` to open the Curator dashboard.",
-        )
+        draft = "Run " + chr(96) + "a wipe" + chr(96) + " to reset the account."
+        evidence = "Use " + chr(96) + "a profile" + chr(96) + " to open the Curator dashboard."
+        result = verify_grounded_answer(draft, evidence)
         self.assertFalse(result.ok)
         self.assertIn("a wipe", result.unsupported_claims)
 
