@@ -51,8 +51,8 @@ def _channel_search_text(value: str) -> str:
 def _channel_search_tokens(value: str) -> set[str]:
     """Tokenize Latin words and overlapping CJK bigrams for channel ranking."""
     text = _channel_search_text(value)
-    tokens = set(re.findall(r"[^\\W_]+", text, re.UNICODE))
-    for run in re.findall(r"[\\u3040-\\u30ff\\u3400-\\u9fff\\uac00-\\ud7af]+", text):
+    tokens = set(re.findall(r"[^\W_]+", text, re.UNICODE))
+    for run in re.findall(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+", text):
         tokens.add(run)
         tokens.update(run[index:index + 2] for index in range(len(run) - 1))
     return tokens
@@ -63,7 +63,7 @@ def find_server_channel_matches(guild, member, query: str, *, limit: int = 3) ->
     bot_member = getattr(guild, "me", None)
     if guild is None or member is None or bot_member is None:
         return []
-    words = set(re.findall(r"[^\W_]+", _channel_search_text(query), re.UNICODE))
+    words = _channel_search_tokens(query)
     ignored = {
         "where", "which", "channel", "channels", "should", "could", "would", "can",
         "i", "we", "you", "the", "a", "an", "to", "in", "on", "for", "about",
@@ -73,7 +73,13 @@ def find_server_channel_matches(guild, member, query: str, *, limit: int = 3) ->
         "チャンネル", "どこ", "投稿", "频道", "哪里", "发到", "채널", "어디", "올려",
         "canal", "donde", "publicar", "salon", "kanal", "wo", "posten", "चैनल", "कहाँ",
     }
-    words -= ignored
+    words = {
+        word for word in words
+        if word not in ignored or any(
+            "\u3040" <= char <= "\u9fff" or "\uac00" <= char <= "\ud7af"
+            for char in word
+        )
+    }
     synonyms = {
         "loi": {"bug", "error", "issue"}, "bao": {"report"}, "cao": {"report"},
         "bugs": {"bug"}, "errors": {"error", "bug"}, "reporting": {"report"},
@@ -104,7 +110,7 @@ def find_server_channel_matches(guild, member, query: str, *, limit: int = 3) ->
         searchable = _channel_search_text(
             f"{getattr(channel, 'name', '')} {getattr(channel, 'topic', '') or ''} {category}"
         )
-        tokens = set(re.findall(r"[^\W_]+", searchable, re.UNICODE))
+        tokens = _channel_search_tokens(searchable)
         score = sum(2 if word in tokens else 1 if any(word in token or token in word for token in tokens if len(word) >= 4) else 0 for word in expanded)
         if score:
             matches.append((score, int(getattr(channel, "position", 0)), channel))
