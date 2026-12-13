@@ -70,6 +70,28 @@ class RepositoryRetrievalTests(unittest.TestCase):
                 self.assertIsNotNone(result)
                 self.assertIn("GEODE_STONES.astral", result)
 
+    def test_mixed_language_queries_retrieve_authoritative_facts(self):
+        cases = (
+            ("cho minh biet astral geode cost bao nhieu", "en"),
+            ("how much la astral geode vay", "vi"),
+            ("cuanto cuesta astral geode rn", "es"),
+            ("Astral Geode の price はいくら", "ja"),
+        )
+        for query, reply_locale in cases:
+            with self.subTest(query=query, reply_locale=reply_locale):
+                result = retrieve_repository_context(query, reply_locale)
+                self.assertIsNotNone(result)
+                self.assertIn("GEODE_STONES.astral", result)
+
+    def test_mixed_language_tokenization_uses_input_and_ui_locale_views(self):
+        from museum.community_retrieval import _tokens
+        tokens = _tokens("cho minh biet astral geode cost bao nhieu", "en")
+        self.assertIn("astral", tokens)
+        self.assertIn("geode", tokens)
+        self.assertIn("cost", tokens)
+        # Alias expansion is deduplicated rather than multiplying BM25 term counts.
+        self.assertEqual(tokens.count("geode"), 1)
+
     def test_bm25_document_index_is_reused_for_repeated_queries(self):
         clear_retrieval_cache()
         first = retrieve_repository_context("Astral Geode price", "en")

@@ -10,10 +10,13 @@ from collections import Counter
 from dataclasses import dataclass
 import math
 import re
+import unicodedata
 from functools import lru_cache
 from typing import Iterable, Mapping
 
-from museum.community_nlu import normalize_message
+from museum.community_nlu import detect_language, normalize_message
+
+_SUPPORTED_RETRIEVAL_LOCALES = ("en", "vi", "ja", "zh-CN", "ko", "hi", "es", "fr", "de")
 
 
 @dataclass(frozen=True)
@@ -28,22 +31,41 @@ class KnowledgeDocument:
 
 
 def _tokens(value: str, language: str = "en") -> list[str]:
-    normalized = normalize_message(str(value or ""), language).casefold()
-    tokens = re.findall(r"[^\W_]+", normalized, flags=re.UNICODE)
+    """Tokenize mixed-language input without assuming the UI locale is its language.
+
+    Merge bounded normalization views for the detected language, saved UI locale
+    and supported locales. Deduplication prevents aliases from inflating BM25
+    term frequency when a player code-switches within one short query.
+    """
+    raw = unicodedata.normalize("NFKC", str(value or "")).casefold()
+    detected = detect_language(raw, fallback=language)
+    locales = tuple(dict.fromkeys((detected, language, *_SUPPORTED_RETRIEVAL_LOCALES)))
     stop_words = {
         "what", "is", "are", "the", "a", "an", "my", "your", "i", "you",
         "how", "do", "does", "can", "could", "would", "should", "please",
         "tell", "me", "about", "and", "or", "of", "to", "for", "in", "on",
-        "cua", "la", "gi", "the", "nao", "bao", "nhieu", "nhu", "the", "ve",
+        "cua", "la", "gi", "nao", "bao", "nhieu", "nhu", "the", "ve",
+        "que", "como", "cuando", "donde", "por", "para", "con", "una",
+        "un", "les", "des", "est", "sont", "pour", "avec", "comment",
+        "was", "wie", "und", "der", "die", "das", "mit", "ein", "eine",
     }
     result: list[str] = []
-    for token in tokens:
-        if len(token) > 1 and token not in stop_words:
-            result.append(token)
-        # Preserve character-level retrieval for scripts that commonly omit
-        # spaces between words (Japanese/Chinese); short runs stay bounded.
-        if re.search(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]", token):
-            result.extend(token[i:i + 2] for i in range(max(0, len(token) - 1)))
+    seen: set[str] = set()
+    for locale in locales:
+        normalized = normalize_message(raw, locale).casefold()
+        tokens = re.findall(r"[^\W_]+", normalized, flags=re.UNICODE)
+        for token in tokens:
+            if len(token) > 1 and token not in stop_words and token not in seen:
+                seen.add(token)
+                result.append(token)
+            # Preserve character-level retrieval for scripts that commonly omit
+            # spaces between words (Japanese/Chinese); short runs stay bounded.
+            if re.search(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]", token):
+                for index in range(max(0, len(token) - 1)):
+                    gram = token[index:index + 2]
+                    if gram not in seen:
+                        seen.add(gram)
+                        result.append(gram)
     return result
 
 
@@ -247,8 +269,21 @@ def _bm25(
     query_tokens: list[str],
     documents: list[KnowledgeDocument],
     language: str,
+    query_text: str = "",
 ) -> list[tuple[float, KnowledgeDocument]]:
     corpus = tuple(documents)
+    # Preserve short, meaningful phrases from every normalization view. This
+    # lets "astral geode cost bao nhieu" match the authoritative compound
+    # entity rather than unrelated documents that merely mention "astral".
+    phrase_candidates: set[str] = set()
+    for locale in tuple(dict.fromkeys((detect_language(query_text, language), language, *_SUPPORTED_RETRIEVAL_LOCALES))):
+        normalized_query = normalize_message(query_text, locale).casefold()
+        words = re.findall(r"[^\W_]+", normalized_query, flags=re.UNICODE)
+        for width in (2, 3):
+            for index in range(max(0, len(words) - width + 1)):
+                phrase = " ".join(words[index:index + width])
+                if phrase.strip():
+                    phrase_candidates.add(phrase)
     lengths, avgdl, frequencies, document_frequency = _document_index(language, corpus)
     count = len(corpus)
     query_counts = Counter(query_tokens)
@@ -271,6 +306,8 @@ def _bm25(
         title_and_aliases = (doc.title + " " + " ".join(doc.aliases)).casefold()
         if len(normalized_query) >= 4 and normalized_query in title_and_aliases:
             score += 4.0
+        if any(phrase in title_and_aliases for phrase in phrase_candidates):
+            score += 8.0
         if score > 0 and (matched_terms >= 2 or score >= 4.0):
             scored.append((score, doc))
     scored.sort(key=lambda item: item[0], reverse=True)
@@ -296,7 +333,7 @@ def retrieve_repository_documents(
     docs = list(build_knowledge_corpus(command_catalog))
     if game:
         docs = [doc for doc in docs if doc.game is None or doc.game == game]
-    ranked = _bm25(tokens, docs, language)
+    ranked = _bm25(tokens, docs, language, raw)
     if not ranked or ranked[0][0] < min_score:
         return []
     threshold = max(min_score, ranked[0][0] * 0.60)
