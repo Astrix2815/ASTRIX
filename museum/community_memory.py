@@ -5,8 +5,8 @@ never serialized to player saves or written to disk.
 """
 from __future__ import annotations
 
-from collections import defaultdict, deque
 import threading
+from collections import defaultdict, deque
 from typing import Hashable
 
 
@@ -34,17 +34,10 @@ class ConversationMemory:
         self.max_sessions = max_sessions
         self.max_user_chars = max_user_chars
         self.max_assistant_chars = max_assistant_chars
-        # Public read-only-by-convention views are retained for existing runtime
-        # diagnostics/tests; all lifecycle mutations go through this class.
-        self.history = defaultdict(
-            lambda: deque(maxlen=self.max_user_messages)
-        )
-        self.dialogue_history = defaultdict(
-            lambda: deque(maxlen=self.max_dialogue_turns)
-        )
+        self.history = defaultdict(lambda: deque(maxlen=self.max_user_messages))
+        self.dialogue_history = defaultdict(lambda: deque(maxlen=self.max_dialogue_turns))
         self.last_reply: dict[Hashable, float] = {}
         self.last_activity: dict[Hashable, float] = {}
-        # Global expiry scans are amortized; active-session expiry stays per-turn.
         self.prune_interval_seconds = 30.0
         self._last_prune_at: float | None = None
 
@@ -66,12 +59,9 @@ class ConversationMemory:
             ]
             for key in expired:
                 self.clear(key)
-
             excess = len(self.last_activity) - self.max_sessions
             if excess > 0:
-                oldest = sorted(
-                    self.last_activity.items(), key=lambda item: item[1]
-                )[:excess]
+                oldest = sorted(self.last_activity.items(), key=lambda item: item[1])[:excess]
                 for key, _ in oldest:
                     self.clear(key)
 
@@ -83,21 +73,14 @@ class ConversationMemory:
                 self.clear(key)
                 last_seen = None
             if last_seen is None and key not in self.last_activity:
-                # Avoid scanning all sessions for every new user. The active key
-                # is still checked above and the hard capacity cap is always enforced.
                 if (
                     self._last_prune_at is None
                     or now - self._last_prune_at >= self.prune_interval_seconds
                 ):
                     self.prune(now)
                 if len(self.last_activity) >= self.max_sessions:
-                    oldest_key = min(
-                        self.last_activity, key=self.last_activity.__getitem__
-                    )
+                    oldest_key = min(self.last_activity, key=self.last_activity.__getitem__)
                     self.clear(oldest_key)
-            # Reserve/touch the session before any bounded deque is created.
-            # This prevents repeated history_for() calls in one turn from evicting
-            # a second session while the current turn is still being composed.
             self.last_activity[key] = now
             return last_seen
 
@@ -107,20 +90,16 @@ class ConversationMemory:
             self.prepare(key, now)
             return self.history[key]
 
-    def remember_user_message(
+    def remember_user_message(self, key: Hashable, user_id: int, text: str, now: float) -> None:
         with self._lock:
-            self, key: Hashable, user_id: int, text: str, now: float
-        ) -> None:
             if not text:
                 return
             history = self.history_for(key, now)
             history.append((user_id, str(text)[:self.max_user_chars]))
             self.last_activity[key] = now
 
-    def remember_dialogue(
+    def remember_dialogue(self, key: Hashable, user_text: str, assistant_text: str) -> None:
         with self._lock:
-            self, key: Hashable, user_text: str, assistant_text: str
-        ) -> None:
             if not user_text or not assistant_text or key not in self.last_activity:
                 return
             self.dialogue_history[key].append((
