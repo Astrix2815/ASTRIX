@@ -239,6 +239,59 @@ class KnowledgeGapStoreTests(unittest.TestCase):
         self.assertTrue(stale["became_stale"])
         self.assertEqual(stale["freshness"], "stale")
 
+    def test_approval_links_research_sources_and_change_flags_entry_for_review(self):
+        self.store.enable(123)
+        self.store.capture(123, "What is the Mythic pity limit?", "en", "hsr")
+        gap = self.store.list_pending(123)[0]
+        url = "https://example.com/guide"
+        page = {
+            "url": url, "host": "example.com", "title": "Official Guide",
+            "text": "The Mythic pity limit is 100 pulls.", "updated_at": "2026-12-10",
+        }
+        self.store.save_research_proposal(
+            123, gap["id"], gap["question"], {"external_pages": [page]}
+        )
+        entry_id = self.store.approve(123, gap["id"], "The Mythic pity limit is 100 pulls.")
+        linked = self.store.list_entry_sources(123, entry_id)
+        self.assertEqual(len(linked), 1)
+        self.assertEqual(linked[0]["url"], url)
+        self.assertFalse(linked[0]["needs_review"])
+
+        changed = self.store.record_external_source_check(
+            123, dict(page, text="The Mythic pity limit is 120 pulls.")
+        )
+        self.assertTrue(changed["changed"])
+        self.assertEqual(changed["affected_entry_ids"], [entry_id])
+        review = self.store.list_entries_needing_source_review(123)
+        self.assertEqual([row["id"] for row in review], [entry_id])
+        self.assertTrue(review[0]["sources"][0]["needs_review"])
+
+        self.assertTrue(self.store.reapprove_entry(
+            123, entry_id, "The updated Mythic pity limit is 120 pulls."
+        ))
+        self.assertEqual(self.store.list_entries_needing_source_review(123), [])
+        self.assertFalse(self.store.list_entry_sources(123, entry_id)[0]["needs_review"])
+
+    def test_stale_source_marks_linked_knowledge_for_review(self):
+        self.store.enable(123)
+        self.store.capture(123, "What is the current event duration?", "en")
+        gap = self.store.list_pending(123)[0]
+        page = {
+            "url": "https://example.com/event", "host": "example.com",
+            "title": "Event", "text": "The event duration is fourteen days.",
+            "updated_at": "2026-12-10",
+        }
+        self.store.save_research_proposal(
+            123, gap["id"], gap["question"], {"external_pages": [page]}
+        )
+        entry_id = self.store.approve(123, gap["id"], "The event duration is fourteen days.")
+        self.store.record_external_source_check(123, page)
+        stale = self.store.record_external_source_check(
+            123, dict(page, updated_at="2020-01-01")
+        )
+        self.assertTrue(stale["became_stale"])
+        self.assertEqual([row["id"] for row in self.store.list_entries_needing_source_review(123)], [entry_id])
+
     def test_approved_entries_can_be_listed_and_removed(self):
         self.store.enable(123)
         self.store.capture(123, "How does the Curio archive work?", "en")
