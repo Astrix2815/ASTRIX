@@ -57,7 +57,7 @@ class ContextFrameTests(unittest.TestCase):
         frame.update("Tell me about Firefly", language="en", now=1)
         frame.update("design?", language="en", now=2)
         self.assertEqual(frame.turn_kind, "follow_up")
-        frame.update("new topic: how do I earn Coins?", language="en", now=3)
+        frame.update("new topic: show my currency balance", language="en", now=3)
         self.assertEqual(frame.turn_kind, "new_topic")
 
     def test_correction_is_classified_separately(self):
