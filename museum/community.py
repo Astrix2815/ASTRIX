@@ -48,6 +48,16 @@ def _channel_search_text(value: str) -> str:
     return "".join(char for char in normalized if not unicodedata.combining(char))
 
 
+def _channel_search_tokens(value: str) -> set[str]:
+    """Tokenize Latin words and overlapping CJK bigrams for channel ranking."""
+    text = _channel_search_text(value)
+    tokens = set(re.findall(r"[^\\W_]+", text, re.UNICODE))
+    for run in re.findall(r"[\\u3040-\\u30ff\\u3400-\\u9fff\\uac00-\\ud7af]+", text):
+        tokens.add(run)
+        tokens.update(run[index:index + 2] for index in range(len(run) - 1))
+    return tokens
+
+
 def find_server_channel_matches(guild, member, query: str, *, limit: int = 3) -> list:
     """Find channels the requester can actually post in and the bot can access."""
     bot_member = getattr(guild, "me", None)

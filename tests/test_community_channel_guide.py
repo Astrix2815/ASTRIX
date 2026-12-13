@@ -25,8 +25,9 @@ class ChannelGuideTests(unittest.TestCase):
         self.general = FakeChannel(10, "general", "General community chat", position=0)
         self.feedback = FakeChannel(11, "suggestions", "Share ideas, feedback and feature requests", position=1)
         self.bug_reports = FakeChannel(13, "bug-reports", "Report bugs, errors and command issues", position=2)
+        self.japanese_help = FakeChannel(14, "質問", "バグや不具合の報告・投稿はこちら", position=3)
         self.hidden = FakeChannel(12, "staff-reports", "Private bug reports", user_view=False, user_send=False)
-        self.guild = SimpleNamespace(me=self.bot_member, text_channels=[self.general, self.feedback, self.bug_reports, self.hidden])
+        self.guild = SimpleNamespace(me=self.bot_member, text_channels=[self.general, self.feedback, self.bug_reports, self.japanese_help, self.hidden])
 
     def test_suggestions_match_topic_and_exclude_channels_member_cannot_access(self):
         result = find_server_channel_matches(self.guild, self.user, "where should I post suggestions?")
