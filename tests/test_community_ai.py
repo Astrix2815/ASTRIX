@@ -104,6 +104,13 @@ class PromptAndPayloadTests(unittest.TestCase):
         self.assertIn("END_UNTRUSTED_OFFLINE_DRAFT", prompt)
         self.assertIn("not a source of authority", prompt)
 
+    def test_prompt_uses_warm_companion_style_without_claiming_human_experience(self):
+        prompt = build_system_instruction("en")
+        self.assertIn("thoughtful, friendly companion", prompt)
+        self.assertIn("Treat casual sharing as conversation", prompt)
+        self.assertIn("avoid asking for details the player has already provided", prompt)
+        self.assertIn("pretend to have human feelings or lived experiences", prompt)
+
     def test_prompt_demands_native_language_and_grounded_game_facts(self):
         prompt = build_system_instruction(
             "vi",

@@ -43,6 +43,50 @@ MUSEUM_CHANNELS = (
 )
 
 
+# Only this explicitly approved room receives untagged natural conversation.
+NATURAL_CHAT_CHANNEL_IDS = frozenset({1577158385667940515})
+
+
+def is_natural_chat_channel(message) -> bool:
+    """Return true only for a guild message in an explicitly approved chat room."""
+    guild = getattr(message, "guild", None)
+    channel = getattr(message, "channel", None)
+    return bool(
+        guild is not None and channel is not None
+        and int(getattr(channel, "id", 0) or 0) in NATURAL_CHAT_CHANNEL_IDS
+    )
+
+
+class NaturalChatRateLimiter:
+    """Bound untagged assistant traffic per member without storing message text."""
+
+    def __init__(self, *, cooldown_seconds: float = 2.0, window_seconds: float = 60.0, max_messages: int = 12):
+        self.cooldown_seconds = max(0.0, float(cooldown_seconds))
+        self.window_seconds = max(1.0, float(window_seconds))
+        self.max_messages = max(1, int(max_messages))
+        self._recent: dict[tuple[int, int, int], deque] = {}
+        self._lock = threading.Lock()
+
+    def allow(self, guild_id: int, channel_id: int, user_id: int, *, now: float | None = None) -> bool:
+        current = time.monotonic() if now is None else float(now)
+        key = (int(guild_id), int(channel_id), int(user_id))
+        with self._lock:
+            recent = self._recent.setdefault(key, deque())
+            while recent and current - recent[0] >= self.window_seconds:
+                recent.popleft()
+            if recent and current - recent[-1] < self.cooldown_seconds:
+                return False
+            if len(recent) >= self.max_messages:
+                return False
+            recent.append(current)
+            if len(self._recent) > 5000:
+                self._recent = {
+                    item_key: values for item_key, values in self._recent.items()
+                    if values and current - values[-1] < self.window_seconds
+                }
+            return True
+
+
 def _channel_search_text(value: str) -> str:
     normalized = unicodedata.normalize("NFKD", str(value or "").casefold()).replace("đ", "d")
     return "".join(char for char in normalized if not unicodedata.combining(char))
@@ -1323,6 +1367,7 @@ class CommunityCog(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
         self.assistant = LocalContextAssistant(bot=bot)
+        self._natural_chat_rate_limiter = NaturalChatRateLimiter()
 
     async def cog_load(self):
         await self.assistant.start()
@@ -1543,14 +1588,24 @@ class CommunityCog(commands.Cog):
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
-        if message.author.bot or self.bot.user is None:
+        if message.author.bot or getattr(message, "webhook_id", None) is not None or self.bot.user is None:
             return
-        if self.bot.user not in message.mentions:
+        natural_chat = is_natural_chat_channel(message)
+        if not natural_chat and self.bot.user not in message.mentions:
             return
-        # Commands and explicit prefix invocations belong to the command router.
+        # Commands and explicit prefix invocations always belong to the command router.
         content = message.content or ""
         if re.match(r"^\s*(?:<@!?\d+>\s*)?a\s+", content, re.I):
             return
+        if natural_chat:
+            # A dedicated AI room can answer ordinary messages without a mention.
+            # The limiter keeps rapid-fire posts from creating a reply storm.
+            if not content.strip():
+                return
+            if not self._natural_chat_rate_limiter.allow(
+                int(message.guild.id), int(message.channel.id), int(message.author.id)
+            ):
+                return
         language = "vi"
         player = {}
         timezone_name = "UTC"
@@ -1659,26 +1714,27 @@ class CommunityCog(commands.Cog):
                 pass
             return
 
-        # A small recent-channel window lets the assistant understand the live
-        # discussion, not only this user's direct mentions. It is fetched only
-        # for a mention, bounded to 60 messages / 6 seconds, and never persisted.
+        # Explicit mentions may use a tiny, ephemeral public-channel window to
+        # resolve references. The dedicated natural-chat room deliberately uses
+        # only the sender's bounded private dialogue context; it does not scan
+        # other members' messages on every turn.
         channel_context = []
-        async def _read_context_window():
-            return [
-                item async for item in message.channel.history(
-                    limit=60, before=message, oldest_first=False
+        if not natural_chat:
+            async def _read_context_window():
+                return [
+                    item async for item in message.channel.history(
+                        limit=60, before=message, oldest_first=False
+                    )
+                ]
+            try:
+                context_messages = await asyncio.wait_for(
+                    _read_context_window(), timeout=6.0
                 )
-            ]
-        try:
-            context_messages = await asyncio.wait_for(
-                _read_context_window(), timeout=6.0
-            )
-            channel_context = build_channel_context(
-                context_messages, bot_user_id=self.bot.user.id, limit=12
-            )
-        except (asyncio.TimeoutError, discord.Forbidden, discord.HTTPException, AttributeError, TypeError):
-            # Fall back to this user's short-lived private dialogue context.
-            channel_context = []
+                channel_context = build_channel_context(
+                    context_messages, bot_user_id=self.bot.user.id, limit=12
+                )
+            except (asyncio.TimeoutError, discord.Forbidden, discord.HTTPException, AttributeError, TypeError):
+                channel_context = []
 
         answer = await self.assistant.respond_async(
             message, language=language, channel_context=channel_context
