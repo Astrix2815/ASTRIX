@@ -42,7 +42,38 @@ class CommunityAnswerAuditTests(unittest.TestCase):
         self.assertEqual(result["verification_status"], "not_applicable")
         self.assertEqual(result["risk_level"], "low")
 
-    def test_absolute_claims_raise_review_signal(self):
+
+    def test_conflicting_values_across_retrieved_sources_are_high_risk(self):
+        evidence = (
+            "SUBQUESTION 1: What is Epic pity?\\nVERIFIED EVIDENCE:\\n"
+            "Hard pity Epic is 80 pulls.\\n\\n"
+            "SUBQUESTION 2: Confirm Epic pity.\\nVERIFIED EVIDENCE:\\n"
+            "Hard pity Epic is 90 pulls."
+        )
+        result = audit_generated_answer(
+            "How many pulls for Epic pity?",
+            "Epic pity is 90 pulls.",
+            evidence,
+        )
+        self.assertEqual(result["verification_status"], "source_conflict")
+        self.assertEqual(result["risk_level"], "high")
+        self.assertTrue(result["source_conflicts"])
+
+    def test_unrelated_numeric_facts_are_not_reported_as_conflicts(self):
+        evidence = (
+            "SUBQUESTION 1: What is Epic pity?\\nVERIFIED EVIDENCE:\\n"
+            "Hard pity Epic is 80 pulls.\\n\\n"
+            "SUBQUESTION 2: What does the reward cost?\\nVERIFIED EVIDENCE:\\n"
+            "The reward costs 500 Coins."
+        )
+        result = audit_generated_answer(
+            "How many pulls for Epic pity?",
+            "Epic pity is 80 pulls.",
+            evidence,
+        )
+        self.assertNotEqual(result["verification_status"], "source_conflict")
+        self.assertEqual(result["source_conflicts"], [])
+\n    def test_absolute_claims_raise_review_signal(self):
         result = audit_generated_answer(
             "Is this always guaranteed?",
             "This is always guaranteed.",
