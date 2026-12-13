@@ -102,7 +102,7 @@ _REPLIES = {
         "good_night": ["Good night! Hope you get some proper rest ✦", "Sleep well. Catch you tomorrow!"],
         "brb": ["No rush—I'll pick things up when you're back.", "All good. Take your time."],
         "back": ["Welcome back! Want to pick up where we left off or start fresh?", "Hey, you're back 😄 What's next?"],
-        "thanks": ["Anytime! Glad I could help.", "You're very welcome. What else is on your mind?", "No problem at all!"],
+        "thanks": ["You're welcome! Glad I could help.", "You're very welcome. What else is on your mind?", "You're welcome—no problem at all!"],
         "sorry": ["No worries, it happens. We're good.", "All good—let's keep going."],
         "congrats": ["Let's gooo, congrats!! That's worth celebrating 🎉", "Huge win! What happened?"],
         "good_luck": ["Good luck! Take it one step at a time—you've got this.", "Sending a little luck your way ✨ Go get it!"],
