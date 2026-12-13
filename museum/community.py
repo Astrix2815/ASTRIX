@@ -13,6 +13,7 @@ from discord.ext import commands
 
 from museum.community_nlu import detect_language
 from museum.community_memory import ConversationMemory
+from museum.community_long_term_memory import LongTermMemoryStore
 from museum.community_metrics import AssistantMetrics
 from museum.community_composer import compose_response
 from museum.community_timezone import parse_history_range, get_timezone
@@ -123,6 +124,9 @@ class LocalContextAssistant:
             ttl_seconds=self.CONTEXT_TTL,
             max_sessions=self.MAX_SESSIONS,
         )
+        # Durable memory uses its own SQLite file under ASTRIX_DATA_DIR;
+        # it never reads or writes museum_saves.json.
+        self.long_term_memory = LongTermMemoryStore()
         self.metrics = AssistantMetrics()
         # Keep mutable session state single-writer while moving CPU work off Discord's event loop.
         # Fixed lock stripes bound lock memory and preserve per-session ordering.
@@ -1037,6 +1041,12 @@ class LocalContextAssistant:
             self.model_grounding, message, language, input_language
         )
         try:
+            memory_context = await asyncio.to_thread(
+                self.long_term_memory.provider_context,
+                int(message.guild.id) if message.guild else 0,
+                int(message.author.id),
+                clean,
+            )
             generated = await self.chat_engine.reply(
                 user_text=clean,
                 language=language,
@@ -1049,6 +1059,7 @@ class LocalContextAssistant:
                     if self.memory.context_frame_for(self._session_key(message)) is not None
                     else ""
                 ),
+                memory_context=memory_context,
             )
         except Exception:
             import logging
@@ -1077,6 +1088,7 @@ class LocalContextAssistant:
             pass
         return self.metrics.snapshot(
             memory=self.memory.stats(),
+            long_term_memory=self.long_term_memory.stats(),
             character_cache=cache_info,
             generative_ai=self.chat_engine.metrics_snapshot(),
         )
