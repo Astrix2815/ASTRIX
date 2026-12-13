@@ -2168,6 +2168,63 @@ class CommunityCog(commands.Cog):
             "Write the answer in the language shown by the pending question."
         )
 
+    @community_knowledge.command(name="review")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_review(self, ctx):
+        rows = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.list_entries_needing_source_review,
+            int(ctx.guild.id), limit=10,
+        )
+        if not rows:
+            return await ctx.send("No approved knowledge entries currently need source review.")
+        lines = ["**ASTRIX · Knowledge Requiring Source Review**"]
+        for row in rows:
+            flagged = [source for source in row["sources"] if source["needs_review"]]
+            lines.append(
+                f"\n**Entry #{row['id']}** · {len(flagged)} source(s) changed or became stale\n"
+                f"Q: {discord.utils.escape_markdown(row['question'])[:150]}"
+            )
+            for source in flagged[:3]:
+                lines.append(f"• <{source['url']}>")
+        lines.append(
+            "\nInspect with 'a community knowledge sources <entry_id>', then reapprove "
+            "with 'a community knowledge reapprove <entry_id> <updated answer>'."
+        )
+        await ctx.send("\n".join(lines)[:1900])
+
+    @community_knowledge.command(name="sources")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_sources(self, ctx, entry_id: int):
+        rows = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.list_entry_sources, int(ctx.guild.id), entry_id
+        )
+        if not rows:
+            return await ctx.send(
+                f"Knowledge entry #{entry_id} has no linked external research sources."
+            )
+        lines = [f"**ASTRIX · Sources for Knowledge #{entry_id}**"]
+        for row in rows[:5]:
+            state = "REVIEW REQUIRED" if row["needs_review"] else "linked"
+            lines.append(f"• **{state}** · <{row['url']}>")
+        await ctx.send("\n".join(lines)[:1900])
+
+    @community_knowledge.command(name="reapprove")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_reapprove(self, ctx, entry_id: int, *, answer: str):
+        try:
+            updated = await asyncio.to_thread(
+                self.assistant.knowledge_gaps.reapprove_entry,
+                int(ctx.guild.id), entry_id, answer,
+            )
+        except ValueError as exc:
+            return await ctx.send(str(exc))
+        if not updated:
+            return await ctx.send(f"Approved knowledge #{entry_id} was not found.")
+        await ctx.send(
+            f"Reapproved knowledge #{entry_id}. Its linked source review flags have been cleared "
+            "against the latest checked snapshots. ASTRIX will continue using it only for strong matches."
+        )
+
     @community_knowledge.command(name="entries")
     @commands.has_guild_permissions(manage_guild=True)
     async def community_knowledge_entries(self, ctx):
