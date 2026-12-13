@@ -87,7 +87,7 @@ _LATIN_ALIASES = {
         "teh": "the", "adn": "and", "becuase": "because",
         "recieve": "receive", "charcter": "character", "geod": "geode",
         "crakc": "crack", "infomation": "information",
-        "info?": "information", "2": "to",
+        "info?": "information",
     },
 }
 
