@@ -1349,7 +1349,7 @@ class LocalContextAssistant:
             try:
                 await asyncio.to_thread(
                     self.knowledge_gaps.capture,
-                    int(message.guild.id), clean, input_language,
+                    int(message.guild.id), message.content or clean, input_language,
                     self._game_context(message.channel),
                 )
             except Exception:
