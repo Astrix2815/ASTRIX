@@ -4,7 +4,7 @@ import unittest
 
 from museum.community_dialogue import respond_to_daily_turn, is_correction, is_topic_switch, strip_correction_prefix
 from museum.community import LocalContextAssistant
-from museum.community_nlu import detect_language
+from museum.community_nlu import detect_language, normalize_message
 from collections import deque
 
 
@@ -175,6 +175,12 @@ class DailyConversationTests(unittest.TestCase):
         self.assertEqual(detect_language("Parle-moi de ce personnage", "en"), "fr")
         self.assertEqual(detect_language("Erzähl mir von diesem Charakter", "en"), "de")
         self.assertEqual(detect_language("design", "vi"), "vi")
+
+    def test_multilingual_slang_normalization(self):
+        self.assertIn("for real", normalize_message("ngl this is peak fr", "en"))
+        self.assertIn("mort de rire", normalize_message("mdr", "fr"))
+        self.assertIn("no te preocupes", normalize_message("ntp", "es"))
+        self.assertIn("kein plan", normalize_message("kp", "de"))
 
     def test_router_uses_detected_language_for_daily_turn(self):
         reply = LocalContextAssistant._conversation_reply(
