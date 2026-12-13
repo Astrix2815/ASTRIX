@@ -4554,71 +4554,25 @@ class MuseumIndexView(discord.ui.View):
         sec_filter = set(RELIC_CURIO_SECTIONS)
 
       if self.cat_key == "relics":
-        # Imported index snapshots use several legacy labels ("Curios",
-        # "Relics & Curios", "Curios (Relics)", etc.). Normalize them through
-        # the same canonical section mapper used by artwork resolution.
+        # The Index relic/Curio tab is now the dedicated ASTRIX Curio archive.
+        # Do not re-import legacy game Curios from old snapshots or artifact_pool.
+        # Those old rows caused stale names and duplicates beside the 30 curated
+        # ASTRIX entries. Gameplay/drop data remains untouched.
         matched = [
-            {**e, "section": "Curios"}
-            for e in entries
-            if normalize_section(str(e.get("section") or "Characters")) == "Curios"
+            {
+                "id": archive_item["id"],
+                "name": archive_item["name"],
+                "game": "ASTRIX",
+                "section": archive_item["category"],
+                "rarity": "Unrated",
+                "subtitle": "Original ASTRIX Curio",
+                "lore": (
+                    f"Original ASTRIX collectible artifact from the "
+                    f"{archive_item['category']} archive."
+                ),
+            }
+            for archive_item in ASTRIX_CURIO_ARCHIVE
         ]
-        # The live artifact pool is authoritative for playable Curios. Merge
-        # missing entries into imported index data instead of letting a
-        # non-empty but incomplete index_entries list hide the whole category.
-        seen = {
-            (str(item.get("game") or "HSR").upper(), norm_key(str(item.get("name") or "")))
-            for item in matched
-        }
-        pool = getattr(self.cog, "artifact_pool", {}) or {}
-        for name, info in pool.items():
-            if not isinstance(info, dict):
-                continue
-            if normalize_section(str(info.get("section") or "Curios")) != "Curios":
-                continue
-            game = str(info.get("game") or "HSR").upper()
-            key = (game, norm_key(str(name)))
-            if key in seen:
-                continue
-            matched.append({
-                **info,
-                "name": str(name),
-                "game": game,
-                "section": "Curios",
-                "rarity": info.get("rarity", "Common"),
-                "subtitle": info.get("section") or "Curios",
-            })
-            seen.add(key)
-        # Merge the original ASTRIX Curio collection into the same Index tab.
-        # It is catalogue-only: it does not enter the live drop pool or alter
-        # Geode odds, fragments, restoration state, or player saves.
-        for archive_item in ASTRIX_CURIO_ARCHIVE:
-          key = ("ASTRIX", norm_key(archive_item["name"]))
-          # Match by canonical name, not (game, name): legacy Index snapshots
-          # may have imported these same Curios under HSR/Unknown. If we only
-          # compare the game tuple, the stale row survives beside the new one.
-          matches = [
-              index for index, entry in enumerate(matched)
-              if norm_key(str(entry.get("name") or "")) == key[1]
-          ]
-          canonical = {
-              "id": archive_item["id"],
-              "name": archive_item["name"],
-              "game": "ASTRIX",
-              "section": archive_item["category"],
-              "rarity": "Unrated",
-              "subtitle": "Original ASTRIX Curio",
-              "lore": (
-                  f"Original ASTRIX collectible artifact from the "
-                  f"{archive_item['category']} archive."
-              ),
-          }
-          if matches:
-            matched[matches[0]].update(canonical)
-            for duplicate_index in reversed(matches[1:]):
-              matched.pop(duplicate_index)
-          else:
-            matched.append(canonical)
-          seen.add(key)
       else:
         matched = [
             e
@@ -4663,45 +4617,23 @@ class MuseumIndexView(discord.ui.View):
     if self.cat_key == "characters":
       return self._merge_auto_characters(base)
     if self.cat_key == "relics":
-      seen = {
-          (str(item.get("game") or "HSR").upper(), norm_key(str(item.get("name") or "")))
-          for item in base
-      }
-      for archive_item in ASTRIX_CURIO_ARCHIVE:
-        key = ("ASTRIX", norm_key(archive_item["name"]))
-        if key in seen:
-          # Refresh stale category metadata on pre-existing Index entries.
-          existing = next(
-              (entry for entry in base
-               if str(entry.get("game") or "").upper() == "ASTRIX"
-               and norm_key(str(entry.get("name") or "")) == key[1]),
-              None,
-          )
-          if existing is not None:
-            existing.update({
-                "id": archive_item["id"],
-                "game": "ASTRIX",
-                "section": archive_item["category"],
-                "subtitle": "Original ASTRIX Curio",
-                "lore": (
-                    f"Original ASTRIX collectible artifact from the "
-                    f"{archive_item['category']} archive."
-                ),
-            })
-          continue
-        base.append({
-            "id": archive_item["id"],
-            "name": archive_item["name"],
-            "game": "ASTRIX",
-            "section": archive_item["category"],
-            "rarity": "Unrated",
-            "subtitle": "Original ASTRIX Curio",
-            "lore": (
-                f"Original ASTRIX collectible artifact from the "
-                f"{archive_item['category']} archive."
-            ),
-        })
-        seen.add(key)
+      # Same canonical archive as the imported-index path above. Never expose
+      # retired third-party Curio rows from artifact_pool in the ASTRIX Index.
+      return [
+          {
+              "id": archive_item["id"],
+              "name": archive_item["name"],
+              "game": "ASTRIX",
+              "section": archive_item["category"],
+              "rarity": "Unrated",
+              "subtitle": "Original ASTRIX Curio",
+              "lore": (
+                  f"Original ASTRIX collectible artifact from the "
+                  f"{archive_item['category']} archive."
+              ),
+          }
+          for archive_item in ASTRIX_CURIO_ARCHIVE
+      ]
     return base
 
   def _available_games(self, base_items: list[dict]) -> list[str]:
