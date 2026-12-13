@@ -56,6 +56,7 @@ def build_system_instruction(
     game: str | None = None,
     grounded_context: str | None = None,
     fallback_answer: str | None = None,
+    context_frame: str | None = None,
 ) -> str:
     language = language if language in _LANGUAGES else "en"
     language_name = _LANGUAGES[language]
@@ -74,6 +75,11 @@ def build_system_instruction(
     ]
     if game:
         instructions.append(f"The current channel/game context is {game}. Treat it as context only; an explicit game named by the user takes precedence.")
+    if context_frame:
+        instructions.append(
+            "STRUCTURED CONVERSATION CONTEXT (provisional; the latest explicit user message wins):\n"
+            + str(context_frame)[:1200]
+        )
     if grounded_context:
         instructions.append(
             "VERIFIED ASTRIX REPOSITORY CONTEXT (authoritative; do not contradict or embellish its factual claims):\n"
@@ -94,6 +100,7 @@ def build_gemini_payload(
     history: Sequence = (),
     grounded_context: str | None = None,
     fallback_answer: str | None = None,
+    context_frame: str | None = None,
 ) -> dict:
     contents: list[dict] = []
     for user_turn, assistant_turn in _history_pairs(history):
@@ -104,7 +111,7 @@ def build_gemini_payload(
         "systemInstruction": {
             "parts": [{
                 "text": build_system_instruction(
-                    language, game, grounded_context, fallback_answer
+                    language, game, grounded_context, fallback_answer, context_frame
                 )
             }]
         },
@@ -338,11 +345,12 @@ class CommunityAI:
         history: Sequence,
         grounded_context: str | None,
         fallback_answer: str | None,
+        context_frame: str | None = None,
     ) -> dict:
         messages = [{
             "role": "system",
             "content": build_system_instruction(
-                language, game, grounded_context, fallback_answer
+                language, game, grounded_context, fallback_answer, context_frame
             ),
         }]
         for user_turn, assistant_turn in _history_pairs(history):
@@ -365,6 +373,7 @@ class CommunityAI:
         history: Sequence,
         grounded_context: str | None,
         fallback_answer: str | None,
+        context_frame: str | None = None,
     ) -> str:
         # Include all context so a cached answer cannot cross languages, games,
         # dialogue threads, or different verified ASTRIX facts.
@@ -377,6 +386,7 @@ class CommunityAI:
             "history": _history_pairs(history),
             "grounded": str(grounded_context or "")[:5000],
             "fallback": str(fallback_answer or "")[:1800],
+            "context_frame": str(context_frame or "")[:1200],
         }
         encoded = json.dumps(
             material, ensure_ascii=False, sort_keys=True, separators=(",", ":")
@@ -437,6 +447,7 @@ class CommunityAI:
         history: Sequence = (),
         grounded_context: str | None = None,
         fallback_answer: str | None = None,
+        context_frame: str | None = None,
     ) -> str | None:
         """Return a generated answer or None for the caller's offline fallback."""
         self._metrics["requests"] += 1
@@ -450,6 +461,7 @@ class CommunityAI:
             "history": history,
             "grounded_context": grounded_context,
             "fallback_answer": fallback_answer,
+            "context_frame": context_frame,
         }
         key = self._request_key(**arguments)
         cached = await self._cache_get(key)
@@ -477,6 +489,7 @@ class CommunityAI:
         history: Sequence,
         grounded_context: str | None,
         fallback_answer: str | None,
+        context_frame: str | None = None,
     ) -> str | None:
         if time.monotonic() < self._cooldown_until:
             self._metrics["cooldown_fallbacks"] += 1
@@ -515,7 +528,7 @@ class CommunityAI:
                 }
                 payload = build_gemini_payload(
                     user_text, language, game, history,
-                    grounded_context, fallback_answer,
+                    grounded_context, fallback_answer, context_frame,
                 )
                 parser = extract_gemini_text
             else:
@@ -525,7 +538,7 @@ class CommunityAI:
                     headers["Authorization"] = "Bearer " + self.api_key
                 payload = self._openai_payload(
                     user_text, language, game, history,
-                    grounded_context, fallback_answer,
+                    grounded_context, fallback_answer, context_frame,
                 )
                 parser = extract_openai_text
 
