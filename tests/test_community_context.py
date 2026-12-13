@@ -45,6 +45,28 @@ class ContextFrameTests(unittest.TestCase):
         frame.update("actually, I mean Kafka", language="en", now=2)
         self.assertEqual(frame.turn_kind, "correction")
 
+    def test_clarification_questions_are_recognized_in_all_nine_languages(self):
+        from museum.community_context import is_clarification_question
+        samples = (
+            "Which character do you mean?",
+            "Bạn muốn hỏi nhân vật nào?",
+            "どちらのキャラクターですか？",
+            "你指的是哪一个角色？",
+            "어느 캐릭터를 말하나요?",
+            "कौन सा पात्र?",
+            "¿Cuál de los personajes?",
+            "Quel personnage veux-tu dire ?",
+            "Welche Figur meinst du?",
+        )
+        for question in samples:
+            with self.subTest(question=question):
+                self.assertTrue(is_clarification_question(question))
+
+    def test_open_ended_question_does_not_create_a_pending_clarification(self):
+        from museum.community_context import is_clarification_question
+        self.assertFalse(is_clarification_question("Want to hear more about Firefly?"))
+        self.assertFalse(is_clarification_question("Would you like another example?"))
+
     def test_context_prompt_is_bounded_and_contains_only_structured_fields(self):
         frame = ContextFrame(
             game="hsr",
