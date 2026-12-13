@@ -653,30 +653,6 @@ class RosterPaginatorView(discord.ui.View):
     self._sync_buttons()
     await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
-  @discord.ui.button(
-      label="Runtime Health",
-      style=discord.ButtonStyle.primary,
-      emoji="🩺",
-      row=3,
-  )
-  async def runtime_health(self, interaction: discord.Interaction, button: discord.ui.Button):
-    if not await _is_bot_owner(interaction.user):
-      return await interaction.response.send_message("❌ Owner only.", ephemeral=True)
-    await interaction.response.defer(ephemeral=True, thinking=True)
-    await interaction.followup.send(embed=await _build_owner_health_embed(), ephemeral=True)
-
-  @discord.ui.button(
-      label="Knowledge Intelligence",
-      style=discord.ButtonStyle.primary,
-      emoji="📚",
-      row=4,
-  )
-  async def knowledge_intelligence(self, interaction: discord.Interaction, button: discord.ui.Button):
-    if not await _is_bot_owner(interaction.user):
-      return await interaction.response.send_message("❌ Owner only.", ephemeral=True)
-    await interaction.response.defer(ephemeral=True, thinking=True)
-    await interaction.followup.send(embed=await _build_owner_knowledge_embed(), ephemeral=True)
-
   async def on_timeout(self):
     for child in self.children:
       if hasattr(child, "disabled"):
@@ -1026,6 +1002,30 @@ class OwnerSecretView(discord.ui.View):
       )
     lines.append("\nReports are signals for manual review, not proof that an answer is false.")
     await interaction.followup.send("\n".join(lines)[:1950], ephemeral=True)
+
+  @discord.ui.button(
+      label="Runtime Health",
+      style=discord.ButtonStyle.primary,
+      emoji="🩺",
+      row=3,
+  )
+  async def runtime_health(self, interaction: discord.Interaction, button: discord.ui.Button):
+    if not await _is_bot_owner(interaction.user):
+      return await interaction.response.send_message("❌ Owner only.", ephemeral=True)
+    await interaction.response.defer(ephemeral=True, thinking=True)
+    await interaction.followup.send(embed=await _build_owner_health_embed(), ephemeral=True)
+
+  @discord.ui.button(
+      label="Knowledge Intelligence",
+      style=discord.ButtonStyle.primary,
+      emoji="📚",
+      row=4,
+  )
+  async def knowledge_intelligence(self, interaction: discord.Interaction, button: discord.ui.Button):
+    if not await _is_bot_owner(interaction.user):
+      return await interaction.response.send_message("❌ Owner only.", ephemeral=True)
+    await interaction.response.defer(ephemeral=True, thinking=True)
+    await interaction.followup.send(embed=await _build_owner_knowledge_embed(), ephemeral=True)
 
   async def on_timeout(self):
     for child in self.children:
