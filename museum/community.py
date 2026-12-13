@@ -1453,7 +1453,8 @@ class CommunityCog(commands.Cog):
             "**ASTRIX Game Museum**\n"
             "`a community setup` — create the Game Museum channels and game roles.\n"
             "`a community roles` — post the self-assign role menu.\n"
-            "`a community memory` — inspect opt-in AI memory and privacy controls."
+            "`a community memory` — inspect opt-in AI memory and privacy controls.\n"
+            "`a community knowledge` — manage unanswered-question review for this server."
         )
 
     @community.command(name="setup")
