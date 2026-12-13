@@ -80,6 +80,16 @@ class DailyConversationTests(unittest.TestCase):
         self.assertIn("tranqui", respond_to_daily_turn("ntp", "es").lower())
         self.assertIn("t'inquiète", respond_to_daily_turn("tkt", "fr").lower())
 
+    def test_new_locales_do_not_crash_legacy_dialogue_intents(self):
+        for language in ("es", "fr", "de"):
+            self.assertIsNotNone(respond_to_daily_turn(
+                "elaborate", language, previous_assistant="Previous answer."
+            ))
+            self.assertIsNotNone(respond_to_daily_turn("how are you", language))
+            self.assertIsNotNone(respond_to_daily_turn("thanks", language))
+            self.assertIsNotNone(respond_to_daily_turn("sorry", language))
+            self.assertIsNotNone(respond_to_daily_turn("ok", language, previous_user="hello"))
+
     def test_contextual_character_aspect_follow_up(self):
         reply = respond_to_daily_turn(
             "design", "vi", previous_user="Nói về nhân vật Firefly đi"
