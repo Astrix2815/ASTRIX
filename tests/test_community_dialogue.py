@@ -384,6 +384,21 @@ class DailyConversationTests(unittest.TestCase):
         self.assertIn("Story", reply)
         self.assertNotIn("Which game and character", reply)
 
+    def test_natural_aspect_followups_work_in_spanish_french_and_german(self):
+        cases = (
+            ("y su diseño", "es", "Háblame de este personaje Firefly", "Firefly", "Diseño"),
+            ("et son histoire", "fr", "Parle-moi de ce personnage Firefly", "Firefly", "histoire"),
+            ("und ihre Stimme", "de", "Erzähl mir von diesem Charakter Firefly", "Firefly", "Stimme"),
+        )
+        for message, language, previous, character, expected in cases:
+            with self.subTest(language=language, message=message):
+                reply = LocalContextAssistant._conversation_reply(
+                    message, None, deque(), language,
+                    [(previous, "Which aspect interests you?")],
+                )
+                self.assertIn(character, reply)
+                self.assertIn(expected.casefold(), reply.casefold())
+
     def test_voice_actor_wording_is_recognized_as_character_aspect(self):
         from museum.community_intelligence import understand_message
         parsed = understand_message("Who is her voice actor?", "en")
