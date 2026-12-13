@@ -5,6 +5,7 @@ import os
 import sqlite3
 import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 
@@ -24,7 +25,7 @@ class AnswerQualityStore:
         self._lock = threading.RLock()
         if self.available:
             Path(self.db_path).parent.mkdir(parents=True, exist_ok=True)
-            with self._connect() as db:
+            with self._session() as db:
                 db.execute("""
                     CREATE TABLE IF NOT EXISTS ai_answer_quality (
                         guild_id INTEGER NOT NULL,
@@ -52,11 +53,20 @@ class AnswerQualityStore:
         db.execute("PRAGMA secure_delete=ON")
         return db
 
+    @contextmanager
+    def _session(self):
+        db = self._connect()
+        try:
+            with db:
+                yield db
+        finally:
+            db.close()
+
     def record_answer(self, guild_id: int, response_id: int, question: str, answer: str) -> bool:
         if not self.available or int(guild_id or 0) <= 0:
             return False
         now = time.time()
-        with self._lock, self._connect() as db:
+        with self._lock, self._session() as db:
             db.execute("DELETE FROM ai_answer_quality WHERE updated_at < ?", (now - self.RETENTION_SECONDS,))
             db.execute(
                 "INSERT OR IGNORE INTO ai_answer_quality(guild_id,response_id,question,answer,vote,created_at,updated_at) VALUES(?,?,?,?,?,?,?)",
