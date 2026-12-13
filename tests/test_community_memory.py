@@ -104,6 +104,20 @@ class ConversationMemoryTests(unittest.TestCase):
         self.assertIn(second, memory.last_activity)
         self.assertEqual(memory.stats()["sessions"], 1)
 
+    def test_context_snapshot_is_detached_bounded_and_session_scoped(self):
+        memory = self.make_memory(max_user_messages=1, max_dialogue_turns=1)
+        first, second = (1, 2, 3), (1, 2, 4)
+        memory.remember_user_message(first, 3, "first topic", 1.0)
+        memory.remember_dialogue(first, "first topic", "verified answer")
+        memory.remember_user_message(second, 4, "other topic", 1.1)
+
+        snapshot = memory.context_snapshot(first)
+        self.assertEqual(snapshot["user_messages"][0][1], "first topic")
+        self.assertEqual(snapshot["dialogue_turns"], [("first topic", "verified answer")])
+        snapshot["user_messages"].clear()
+        self.assertEqual(memory.user_history_for(first)[0][1], "first topic")
+        self.assertEqual(memory.context_snapshot(second)["dialogue_turns"], [])
+
     def test_memory_stats_never_include_message_contents(self):
         memory = self.make_memory()
         memory.remember_user_message((1, 2, 3), 3, "private phrase", 1.0)
