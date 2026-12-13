@@ -400,7 +400,7 @@ def retrieve_repository_context(
     blocks = []
     from museum.community_source_reliability import assess_source
     for score, doc in selected:
-        provenance = assess_source(doc.id, doc.kind, doc.source)
+        provenance = assess_source(doc.id, doc.kind, doc.source, doc.updated_at)
         blocks.append(
             f"[{doc.id}] {doc.title}\n"
             f"Facts: {doc.content[:1300]}\n"
