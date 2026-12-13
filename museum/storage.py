@@ -146,6 +146,10 @@ class SaveStorage:
     self._pending_serialized: str | None = None
     # Serialize disk writes so concurrent commands cannot race while merging saves.
     self._save_lock = asyncio.Lock()
+    self.database_url = (os.getenv("DATABASE_URL") or "").strip()
+    self.postgres_enabled = bool(self.database_url)
+    self.postgres_ready = False
+    self.postgres_error = None
 
   def normalize_player(self, raw_player: dict | None) -> dict:
     p = dict(raw_player) if isinstance(raw_player, dict) else {}
@@ -547,6 +551,99 @@ class SaveStorage:
     if self._gh_sync_task is None or self._gh_sync_task.done():
       self._gh_sync_task = loop.create_task(self._drain_github_queue())
 
+
+  async def initialize_postgres(self) -> bool:
+    """Initialize Neon and safely migrate/restore the complete JSON snapshot.
+
+    PostgreSQL stores one JSONB row per top-level record (players and global
+    metadata). The mounted JSON file remains a recoverable local cache/backup.
+    """
+    if not self.database_url:
+      print("[ASTRIX PostgreSQL] DATABASE_URL is not configured; using JSON storage.")
+      return False
+    try:
+      import psycopg
+      from psycopg.types.json import Jsonb
+      async with await psycopg.AsyncConnection.connect(
+          self.database_url, connect_timeout=12
+      ) as conn:
+        async with conn.cursor() as cur:
+          await cur.execute(
+              "CREATE TABLE IF NOT EXISTS astrix_player_saves ("
+              "record_key TEXT PRIMARY KEY, payload JSONB NOT NULL, "
+              "updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())"
+          )
+          await cur.execute("SELECT pg_advisory_xact_lock(hashtext('astrix_player_saves_v1'))")
+          await cur.execute("SELECT record_key, payload FROM astrix_player_saves")
+          rows = await cur.fetchall()
+          if rows:
+            database_snapshot = {str(key): payload for key, payload in rows}
+            local_snapshot = await asyncio.to_thread(self._read_local_disk_only)
+            if local_snapshot and local_snapshot != database_snapshot:
+              # Preserve a divergent local copy before PostgreSQL becomes active.
+              local_text = json.dumps(local_snapshot, ensure_ascii=False, indent=2)
+              conflict = self._preserve_remote_conflict(local_text)
+              if not conflict:
+                raise RuntimeError("local/Neon save conflict could not be preserved; refusing activation")
+              print(f"[ASTRIX PostgreSQL] Divergent local snapshot preserved at {conflict}.")
+            normalized = self._normalize_loaded_dict(database_snapshot)
+            serialized = json.dumps(normalized, ensure_ascii=False, indent=2)
+            await asyncio.to_thread(self._write_local_atomic, serialized)
+            print(f"[ASTRIX PostgreSQL] Connected; restored {len(normalized)} records from Neon.")
+          else:
+            local_snapshot = await asyncio.to_thread(self._read_local_disk_only)
+            normalized = self._normalize_loaded_dict(local_snapshot or {})
+            for key, value in normalized.items():
+              await cur.execute(
+                  "INSERT INTO astrix_player_saves (record_key, payload) VALUES (%s, %s) "
+                  "ON CONFLICT (record_key) DO NOTHING",
+                  (str(key), Jsonb(value)),
+              )
+            print(f"[ASTRIX PostgreSQL] Initial migration completed: {len(normalized)} records copied from JSON.")
+        await conn.commit()
+      self.postgres_ready = True
+      self.postgres_error = None
+      return True
+    except Exception as exc:
+      self.postgres_ready = False
+      self.postgres_error = type(exc).__name__
+      print(f"[ASTRIX PostgreSQL] Initialization failed ({type(exc).__name__}); JSON remains active and unchanged: {exc}")
+      return False
+
+  async def _persist_postgres(self, serialized: str) -> bool:
+    """Persist a complete merged snapshot atomically to Neon."""
+    if not self.postgres_ready:
+      return False
+    try:
+      import psycopg
+      from psycopg.types.json import Jsonb
+      snapshot = json.loads(serialized)
+      async with await psycopg.AsyncConnection.connect(
+          self.database_url, connect_timeout=12
+      ) as conn:
+        async with conn.cursor() as cur:
+          await cur.execute("SELECT pg_advisory_xact_lock(hashtext('astrix_player_saves_v1'))")
+          keys = [str(key) for key in snapshot]
+          if keys:
+            await cur.execute(
+                "DELETE FROM astrix_player_saves WHERE NOT (record_key = ANY(%s))",
+                (keys,),
+            )
+          else:
+            await cur.execute("DELETE FROM astrix_player_saves")
+          for key, value in snapshot.items():
+            await cur.execute(
+                "INSERT INTO astrix_player_saves (record_key, payload, updated_at) "
+                "VALUES (%s, %s, NOW()) ON CONFLICT (record_key) DO UPDATE "
+                "SET payload = EXCLUDED.payload, updated_at = NOW()",
+                (str(key), Jsonb(value)),
+            )
+        await conn.commit()
+      return True
+    except Exception as exc:
+      print(f"[ASTRIX PostgreSQL] Save mirror failed ({type(exc).__name__}); local JSON backup is intact: {exc}")
+      return False
+
   def load(self) -> dict:
     data = self._read_disk()
     if not data:
@@ -615,8 +712,10 @@ class SaveStorage:
     async with self._save_lock:
       serialized = await asyncio.to_thread(self.save_sync, data, False)
       if serialized:
-        # This runs on the event loop, allowing the debounced GitHub sync
-        # task to be scheduled after the disk write completed in the worker.
+        # Neon is the durable remote store; JSON remains the local recovery copy.
+        if self.postgres_ready:
+          await self._persist_postgres(serialized)
+        # Keep the existing private GitHub backup as an independent recovery layer.
         self._schedule_github_sync(serialized)
 
   def save_sync(self, data: dict, schedule_github: bool = True) -> str | None:
