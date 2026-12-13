@@ -77,10 +77,15 @@ def respond_to_daily_turn(
         first = re.split(r"(?<=[.!?。！？])\s+|\n", prior, maxsplit=1)[0].strip()
         return first[:700] if first else None
 
-    if any(term in q for term in (
-        "bạn nghĩ sao", "bạn thấy sao", "ý kiến của bạn", "what do you think",
-        "your opinion", "what's your take", "どう思う", "你怎么看", "어떻게 생각", "आपकी राय",
-    )):
+    # Only treat a bare opinion prompt as small talk. If it names a subject
+    # (e.g. "what do you think about Firefly?"), let the knowledge/topic router
+    # handle it instead of swallowing the actual question.
+    bare_opinion = bool(re.fullmatch(
+        r"(?:bạn nghĩ sao|bạn thấy sao|ý kiến của bạn|what do you think|"
+        r"your opinion|what's your take|どう思う|你怎么看|어떻게 생각|आपकी राय)[?.! ]*",
+        q,
+    ))
+    if bare_opinion:
         return {
             "vi": "Mình không có sở thích hay cảm xúc cá nhân như con người, nhưng có thể phân tích ưu/nhược điểm và đưa ra nhận định có lý do. Bạn đang muốn nghe ý kiến về vấn đề nào?",
             "en": "I don't have personal feelings or preferences, but I can weigh the pros and cons and give a reasoned assessment. What topic should I look at?",
