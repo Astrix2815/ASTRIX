@@ -31,7 +31,7 @@ _SELF_REFERENCES = {
     "hi": ("astrix", "इस बॉट", "इस गेम"),
     "es": ("astrix", "este bot", "este juego"),
     "fr": ("astrix", "ce bot", "ce jeu"),
-    "de": ("astrix", "dieser bot", "dieses spiel"),
+    "de": ("astrix", "dieser bot", "diesem bot", "dieses spiel"),
 }
 
 _GUIDES = {
@@ -227,7 +227,7 @@ def classify_astrix_gameplay_intent(text: str, language: str = "en") -> str | No
             "que puedo hacer", "qué puedo hacer", "que puedes hacer", "qué puedes hacer",
             "que funciones", "qué funciones", "que juegos", "qué juegos",
             "que puis-je faire", "que peux-tu faire", "quelles fonctions", "quels jeux",
-            "was kann ich machen", "was kannst du", "welche funktionen", "welche spiele",
+            "was kann ich", "was kann ich machen", "was kannst du", "welche funktionen", "welche spiele",
         ),
         "overview": (
             "what is astrix", "what is this bot", "what is this game",
