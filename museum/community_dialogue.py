@@ -124,9 +124,8 @@ def respond_to_daily_turn(
     q = _clean(raw_text)
     corrected_q = _clean(strip_correction_prefix(raw_text))
     locale = language if language in {"vi", "en", "ja", "zh-CN", "ko", "hi", "es", "fr", "de"} else "en"
-    # Older dialogue branches have complete translations for the original six locales.
-    # Keep their safe English fallback while newer branches use all nine locales.
-    lang = locale if locale in {"vi", "en", "ja", "zh-CN", "ko", "hi"} else "en"
+    # Every supported turn locale has native-language templates below.
+    lang = locale
     prior = str(previous_assistant or "").strip()
     prior_user = str(previous_user or "").strip()
 
@@ -147,6 +146,8 @@ def respond_to_daily_turn(
     if prior and any(term in q for term in (
         "nói rõ hơn", "giải thích thêm", "chi tiết hơn", "elaborate", "explain more",
         "tell me more", "もっと詳しく", "详细一点", "더 자세히", "और विस्तार से",
+        "más detalles", "explica más", "plus de détails", "explique davantage",
+        "mehr details", "erklär mehr", "erkläre mehr",
     )):
         return {
             "vi": "Mình hiểu là bạn muốn đào sâu câu trả lời vừa rồi. Bạn muốn mình làm rõ **ý nào**? Mình sẽ tập trung đúng phần đó, không nhắc lại toàn bộ.",
@@ -155,11 +156,15 @@ def respond_to_daily_turn(
             "zh-CN": "可以。你想进一步了解上一条回答中的**哪一点**？我会只展开那部分。",
             "ko": "좋아요. 이전 답변에서 **어떤 부분**을 더 자세히 설명할까요? 그 부분에 집중할게요.",
             "hi": "ज़रूर। पिछले जवाब की **किस खास बात** को विस्तार से समझाऊँ? मैं उसी पर ध्यान दूँगा।",
+            "es": "Claro. ¿Qué **punto concreto** de mi respuesta anterior quieres que amplíe? Me centraré en eso.",
+            "fr": "Bien sûr. Quel **point précis** de ma réponse précédente veux-tu approfondir ? Je vais me concentrer dessus.",
+            "de": "Gerne. Welchen **konkreten Punkt** meiner letzten Antwort soll ich näher erklären? Ich konzentriere mich darauf.",
         }[lang]
 
     if prior and any(term in q for term in (
         "ví dụ", "cho ví dụ", "example", "for example", "たとえば", "举个例子",
-        "예를 들어", "उदाहरण",
+        "예를 들어", "उदाहरण", "ejemplo", "por ejemplo", "exemple", "par exemple",
+        "beispiel", "zum beispiel",
     )):
         return {
             "vi": "Được. Bạn muốn ví dụ cho **ý chính nào** trong câu trả lời trước? Mình sẽ chọn ví dụ sát với phần đó.",
@@ -168,11 +173,15 @@ def respond_to_daily_turn(
             "zh-CN": "可以。你希望我针对上一条回答中的**哪一点**举例？",
             "ko": "좋아요. 이전 답변의 **어떤 부분**에 대한 예시가 필요하신가요?",
             "hi": "ज़रूर। पिछले जवाब के **किस बिंदु** का उदाहरण चाहिए?",
+            "es": "Claro. ¿De qué **punto** de mi respuesta anterior quieres un ejemplo?",
+            "fr": "Bien sûr. Tu voudrais un exemple pour **quel point** de ma réponse précédente ?",
+            "de": "Klar. Zu welchem **Punkt** meiner letzten Antwort möchtest du ein Beispiel?",
         }[lang]
 
     if prior and any(term in q for term in (
         "ngắn gọn", "tóm tắt", "rút gọn", "shorter", "summarize", "summary",
-        "短く", "总结", "요약", "संक्षेप",
+        "短く", "总结", "요약", "संक्षेप", "más corto", "resumen", "résume",
+        "plus court", "kürzer", "zusammenfassung",
     )):
         # A safe shortening operation: return the first sentence only.
         first = re.split(r"(?<=[.!?。！？])\s+|\n", prior, maxsplit=1)[0].strip()
@@ -308,7 +317,9 @@ def respond_to_daily_turn(
     # handle it instead of swallowing the actual question.
     bare_opinion = bool(re.fullmatch(
         r"(?:bạn nghĩ sao|bạn thấy sao|ý kiến của bạn|what do you think|"
-        r"your opinion|what's your take|どう思う|你怎么看|어떻게 생각|आपकी राय)[?.! ]*",
+        r"your opinion|what's your take|どう思う|你怎么看|어떻게 생각|आपकी राय|"
+        r"qué opinas|que opinas|qué piensas|que piensas|tu en penses quoi|"
+        r"qu'en penses-tu|qu'en penses tu|was meinst du|deine meinung)[?.! ]*",
         q,
     ))
     if bare_opinion:
@@ -319,6 +330,9 @@ def respond_to_daily_turn(
             "zh-CN": "我没有人类那样的个人情感或偏好，但可以分析利弊并给出有依据的判断。你想讨论什么？",
             "ko": "사람처럼 개인적인 감정이나 취향은 없지만 장단점을 비교해 근거 있는 의견을 제시할 수 있어요. 어떤 주제일까요?",
             "hi": "मेरी इंसानों जैसी निजी भावनाएँ या पसंद नहीं हैं, लेकिन मैं पक्ष-विपक्ष देखकर तर्कसंगत राय दे सकता हूँ। किस विषय पर बात करें?",
+            "es": "No tengo sentimientos ni preferencias personales, pero puedo comparar ventajas y desventajas y darte una opinión razonada. ¿Sobre qué tema?",
+            "fr": "Je n'ai pas de sentiments ni de préférences personnels, mais je peux comparer les avantages et les inconvénients et donner un avis argumenté. Sur quel sujet ?",
+            "de": "Ich habe keine persönlichen Gefühle oder Vorlieben, kann aber Vor- und Nachteile abwägen und eine begründete Einschätzung geben. Um welches Thema geht es?",
         }[lang]
 
     if any(term in q for term in (
@@ -326,6 +340,10 @@ def respond_to_daily_turn(
         "bored", "sad", "tired", "stressed", "feeling down", "not okay",
         "つまらない", "悲しい", "疲れた", "无聊", "难过", "累了",
         "지루", "슬퍼", "피곤", "उदास", "थका",
+        "estoy triste", "me siento mal", "estoy cansado", "estoy aburrido",
+        "je suis triste", "je suis fatigué", "je suis fatiguée", "ça va pas",
+        "je stresse", "mir geht es schlecht", "ich bin traurig", "ich bin müde",
+        "ich bin gestresst", "mir ist langweilig",
     )):
         return {
             "vi": "Nghe có vẻ hôm nay bạn không được thoải mái lắm. Nếu muốn, cứ kể thêm điều gì đang khiến bạn thấy vậy; mình sẽ lắng nghe và cùng bạn gỡ từng việc một.",
@@ -334,6 +352,9 @@ def respond_to_daily_turn(
             "zh-CN": "听起来你现在可能不太轻松。如果愿意，可以说说发生了什么，我们可以一步一步理清。",
             "ko": "지금 마음이 조금 무거운 것 같네요. 괜찮다면 무슨 일이 있었는지 이야기해 주세요. 하나씩 정리해 봐요.",
             "hi": "लगता है अभी समय थोड़ा मुश्किल है। अगर आप चाहें तो बता सकते हैं क्या चल रहा है; हम एक-एक करके समझेंगे।",
+            "es": "Parece que hoy se te está haciendo cuesta arriba. Si quieres, cuéntame qué pasa y lo vamos viendo paso a paso.",
+            "fr": "On dirait que c'est un peu difficile en ce moment. Si tu veux, raconte-moi ce qui se passe et on démêlera ça ensemble.",
+            "de": "Das klingt, als wäre gerade einiges los. Wenn du magst, erzähl mir, was dich beschäftigt, dann gehen wir es Schritt für Schritt an.",
         }[lang]
 
     if re.fullmatch(
@@ -353,7 +374,8 @@ def respond_to_daily_turn(
         }.get(locale, "You're welcome! We can keep exploring that topic or switch to something else.")
 
     if re.fullmatch(
-        r"(?:xin lỗi|sorry|my bad|すみません|ごめん|对不起|抱歉|미안|죄송)[.! ]*",
+        r"(?:xin lỗi|sorry|my bad|すみません|ごめん|对不起|抱歉|미안|죄송|"
+        r"lo siento|perdón|perdon|désolé|désolée|pardon|entschuldigung|tut mir leid)[.! ]*",
         q,
     ):
         return {
@@ -363,11 +385,16 @@ def respond_to_daily_turn(
             "zh-CN": "没关系，不用在意。我们继续聊就好。",
             "ko": "괜찮아요. 신경 쓰지 말고 계속 이야기해요.",
             "hi": "कोई बात नहीं। चिंता न करें, हम आगे बात कर सकते हैं।",
+            "es": "No pasa nada, de verdad. Podemos seguir tranquilamente.",
+            "fr": "Aucun souci, vraiment. On peut continuer tranquillement.",
+            "de": "Alles gut, wirklich. Wir können ganz entspannt weitermachen.",
         }[lang]
 
     if any(term in q for term in (
         "hôm nay thế nào", "hôm nay sao", "how are you", "how's your day",
         "how are things", "元気", "你好吗", "잘 지내", "कैसे हो",
+        "cómo estás", "como estas", "qué tal", "que tal", "comment ça va",
+        "ça va", "wie geht's", "wie geht es dir",
     )):
         return {
             "vi": "Mình vẫn sẵn sàng trò chuyện và hỗ trợ bạn đây. Còn hôm nay của bạn thế nào?",
@@ -376,10 +403,17 @@ def respond_to_daily_turn(
             "zh-CN": "我随时可以聊天或帮忙。你今天过得怎么样？",
             "ko": "언제든 이야기하고 도와드릴 준비가 되어 있어요. 오늘은 어땠나요?",
             "hi": "मैं बातचीत और मदद के लिए तैयार हूँ। आपका दिन कैसा रहा?",
+            "es": "¡Estoy aquí para charlar y ayudarte! ¿Qué tal va tu día?",
+            "fr": "Je suis là pour discuter et t'aider ! Comment se passe ta journée ?",
+            "de": "Ich bin hier und helfe dir gern oder plaudere mit dir. Wie läuft dein Tag?",
         }[lang]
 
     # Avoid false positives on one-word acknowledgements without conversational context.
-    if prior and q in {"ừ", "ok", "okay", "oke", "được", "rồi", "got it", "understood", "はい", "好的", "응", "ठीक है"}:
+    if prior and q in {
+        "ừ", "ok", "okay", "oke", "được", "rồi", "got it", "understood",
+        "はい", "好的", "응", "ठीक है", "vale", "sí", "si", "d'accord",
+        "oui", "ja", "klar", "genau", "alles klar",
+    }:
         return {
             "vi": "Ừ, mình theo mạch nhé. Bạn muốn tiếp tục phần vừa nói hay chuyển sang ý khác?",
             "en": "Got it. Would you like to continue with that point or move to something else?",
@@ -387,6 +421,9 @@ def respond_to_daily_turn(
             "zh-CN": "明白。你想继续刚才的话题，还是换一个？",
             "ko": "알겠어요. 방금 주제를 이어갈까요, 아니면 다른 이야기로 넘어갈까요?",
             "hi": "समझ गया। क्या इसी विषय को आगे बढ़ाएँ या कुछ और बात करें?",
+            "es": "Vale, te sigo. ¿Continuamos con lo anterior o cambiamos de tema?",
+            "fr": "D'accord, je te suis. On continue sur ce point ou on change de sujet ?",
+            "de": "Alles klar. Möchtest du beim Thema bleiben oder über etwas anderes sprechen?",
         }[lang]
 
     return None
