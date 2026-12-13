@@ -51,7 +51,7 @@ def build_command_catalog(bot) -> tuple[dict[str,str],...]:
 
 def _command_question(text: str, language: str) -> bool:
     value=str(text or "").casefold()
-    if re.search(r"(?<!\w)a\s+[a-z][a-z0-9_-]*",value): return True
+    if re.match(r"^\s*(?:<@!?\d+>\s*)?a\s+[a-z][a-z0-9_-]*",value): return True
     return any(marker in value for marker in _COMMAND_MARKERS.get(language,_COMMAND_MARKERS["en"]))
 
 def answer_command_question(text: str,catalog: Iterable[Mapping[str,str]]=(),language: str="en") -> str|None:
