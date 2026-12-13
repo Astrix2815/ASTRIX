@@ -174,6 +174,18 @@ class KnowledgeGapStoreTests(unittest.TestCase):
         self.assertEqual(len(self.store.list_pending(123)), 1)
         self.assertEqual(self.store.list_entries(123), [])
 
+    def test_disabling_collection_erases_derived_research_proposals(self):
+        self.store.enable(123)
+        self.store.capture(123, "How does the Curio archive work?", "en")
+        gap = self.store.list_pending(123)[0]
+        self.store.save_research_proposal(
+            123, gap["id"], gap["question"], {"external_pages": []}
+        )
+        self.assertEqual(len(self.store.list_research_proposals(123)), 1)
+        self.assertTrue(self.store.disable(123))
+        self.assertEqual(self.store.list_pending(123), [])
+        self.assertEqual(self.store.list_research_proposals(123), [])
+
     def test_approved_entries_can_be_listed_and_removed(self):
         self.store.enable(123)
         self.store.capture(123, "How does the Curio archive work?", "en")
