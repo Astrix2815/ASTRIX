@@ -659,7 +659,7 @@ class RosterPaginatorView(discord.ui.View):
       emoji="🧠",
       row=3,
   )
-  async def btn_ai_quality(
+  async def ai_quality_report(
       self, interaction: discord.Interaction, button: discord.ui.Button
   ):
     if not await _is_bot_owner(interaction.user):
