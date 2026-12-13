@@ -91,10 +91,27 @@ _LATIN_ALIASES = {
         "ngl": "not gonna lie", "btw": "by the way", "wyd": "what are you doing",
         "wya": "where are you", "sup": "what is up", "brb": "be right back",
         "omw": "on my way", "gonna": "going to", "wanna": "want to",
+        "frfr": "for real for real", "fr": "for real", "lowkey": "somewhat",
+        "highkey": "very", "iykyk": "if you know you know", "no cap": "seriously",
         "teh": "the", "adn": "and", "becuase": "because",
         "recieve": "receive", "charcter": "character", "geod": "geode",
         "crakc": "crack", "infomation": "information",
         "info?": "information",
+    },
+    "es": {
+        "ntp": "no te preocupes", "xq": "por qué", "pq": "por qué",
+        "xfa": "por favor", "tmb": "también", "tb": "también",
+        "q": "que", "dnd": "donde", "bn": "bien",
+    },
+    "fr": {
+        "mdr": "mort de rire", "ptdr": "pété de rire", "jsp": "je ne sais pas",
+        "tkt": "t'inquiète", "slt": "salut", "bjr": "bonjour",
+        "dsl": "désolé", "stp": "s'il te plaît", "svp": "s'il vous plaît",
+        "bcp": "beaucoup", "pk": "pourquoi",
+    },
+    "de": {
+        "kp": "kein plan", "ka": "keine ahnung", "kA": "keine ahnung",
+        "vllt": "vielleicht", " eig": "eigentlich",
     },
 }
 
@@ -199,8 +216,8 @@ def normalize_message(text: str, language: str = "en") -> str:
         # Keep a single token stream; duplicating the entire sentence made compound
         # questions look like repeated clauses and polluted entity/context scoring.
         value = folded
-    elif lang == "en":
-        value = _replace_words(value, _LATIN_ALIASES["en"])
+    elif lang in {"en", "es", "fr", "de"}:
+        value = _replace_words(value, _LATIN_ALIASES[lang])
     else:
         for phrase, alias in _SCRIPT_ALIASES.get(lang, {}).items():
             if phrase in value:
