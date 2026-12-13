@@ -71,7 +71,7 @@ _PATTERNS = {
 
 _REPLIES = {
     "vi": {
-        "greeting": ["Ê, mình đây! Hôm nay có gì hay ho kể nghe không?", "Chào bạn ✦ Nay muốn tám chuyện gì đây?", "Hello hello, mình đang nghe nè."],
+        "greeting": ["Chào bạn! Ê, mình đây. Hôm nay có gì hay ho kể nghe không?", "Chào bạn ✦ Nay muốn tám chuyện gì đây?", "Chào bạn! Hello hello, mình đang nghe nè."],
         "check_in": ["Mình vẫn ở đây, sẵn sàng tám chuyện hoặc giúp bạn xử lý việc gì đó. Còn bạn, hôm nay ổn chứ?", "Mình hoạt động bình thường nè 😄 Hôm nay của bạn thế nào?"],
         "what_doing": ["Đang ở đây chờ bạn mở chủ đề thôi 😄 Còn bạn đang làm gì?", "Mình không có hoạt động riêng ngoài cuộc trò chuyện này, nhưng sẵn sàng nghe bạn kể."],
         "are_you_there": ["Có đây! Bạn gọi mình hả?", "Mình vẫn ở đây nè. Có chuyện gì thế?"],
@@ -94,7 +94,7 @@ _REPLIES = {
         "compliment": ["Hehe cảm ơn bạn, mình sẽ cố giữ phong độ 😄", "Nghe câu này vui ghê. Cảm ơn bạn nhé!"],
     },
     "en": {
-        "greeting": ["Heyyy! What's going on?", "Hi! Good to see you around. What's up?", "Yo, I'm here. What are we chatting about today?"],
+        "greeting": ["Hey! What's going on?", "Hey! Good to see you around. What's up?", "Hey! I'm here. What are we chatting about today?"],
         "check_in": ["I'm here and ready to chat or help. How's your day treating you?", "All systems ready on my side 😄 How about you?"],
         "what_doing": ["Just here in this chat, ready for whatever topic you bring 😄 What are you up to?", "No separate adventures on my end, but I'm all ears. What are you doing?"],
         "are_you_there": ["Right here! What's up?", "I'm here. You called?"],
@@ -117,7 +117,7 @@ _REPLIES = {
         "compliment": ["Thanks! I'll try to keep earning that review 😄", "Appreciate it. Glad I could help!"],
     },
     "ja": {
-        "greeting": ["やあ！今日は何を話そうか？", "こんにちは！気軽に話しかけてね。"],
+        "greeting": ["こんにちは！今日は何を話そうか？", "こんにちは！気軽に話しかけてね。"],
         "check_in": ["いつでも話せますよ。今日はどんな一日ですか？", "こちらは準備万端です 😄 あなたは元気ですか？"],
         "what_doing": ["この会話であなたの話を聞いていますよ。今は何をしていますか？", "特別な活動はありませんが、話す準備はできています。"],
         "are_you_there": ["いますよ！どうしました？", "ここにいます。呼びましたか？"],
@@ -140,7 +140,7 @@ _REPLIES = {
         "compliment": ["ありがとう！これからも分かりやすく答えますね。"],
     },
     "zh-CN": {
-        "greeting": ["嗨！今天想聊点什么？", "你好呀，来啦！有什么新鲜事？"],
+        "greeting": ["你好！今天想聊点什么？", "你好呀，来啦！有什么新鲜事？"],
         "check_in": ["我随时可以聊天或帮忙。你今天过得怎么样？"],
         "what_doing": ["我正在这里听你聊天，随时可以接话。你在忙什么？"],
         "are_you_there": ["在呢！怎么啦？", "我在，找我有什么事？"],
@@ -163,7 +163,7 @@ _REPLIES = {
         "compliment": ["谢谢夸奖！我会继续努力答得更好 😄"],
     },
     "ko": {
-        "greeting": ["안녕! 오늘은 무슨 얘기할까요?", "왔네요! 편하게 이야기해요."],
+        "greeting": ["안녕하세요! 오늘은 무슨 얘기할까요?", "안녕하세요! 편하게 이야기해요."],
         "check_in": ["언제든 이야기할 준비가 되어 있어요. 오늘은 어땠어요?"],
         "what_doing": ["이 대화에서 당신 이야기를 듣고 있어요. 지금 뭐 하고 있어요?"],
         "are_you_there": ["여기 있어요! 무슨 일이에요?"],
@@ -186,7 +186,7 @@ _REPLIES = {
         "compliment": ["고마워요! 더 잘 도와드릴게요 😄"],
     },
     "hi": {
-        "greeting": ["नमस्ते! आज किस बारे में बात करें?", "अरे, स्वागत है! क्या चल रहा है?"],
+        "greeting": ["नमस्ते! आज किस बारे में बात करें?", "नमस्ते! स्वागत है, क्या चल रहा है?"],
         "check_in": ["मैं बातचीत और मदद के लिए तैयार हूँ। आपका दिन कैसा रहा?"],
         "what_doing": ["मैं यहीं आपकी बात सुन रहा हूँ। आप अभी क्या कर रहे हैं?"],
         "are_you_there": ["हाँ, यहीं हूँ! बताइए।"],
