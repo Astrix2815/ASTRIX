@@ -1,7 +1,9 @@
 """Community utilities for ASTRIX and its offline conversational assistant."""
 from __future__ import annotations
 
+import asyncio
 import re
+import threading
 import time
 from collections import deque
 
@@ -107,6 +109,9 @@ class LocalContextAssistant:
             max_sessions=self.MAX_SESSIONS,
         )
         self.metrics = AssistantMetrics()
+        # Keep mutable session state single-writer while moving CPU work off Discord's event loop.
+        self._response_lock = threading.RLock()
+        self._async_response_lock = asyncio.Lock()
         # Preserve existing inspection hooks while centralizing lifecycle policy.
         self.history = self.memory.history
         self.dialogue_history = self.memory.dialogue_history
@@ -509,6 +514,11 @@ class LocalContextAssistant:
             return None
 
     def respond(self, message: discord.Message, language: str = "vi") -> str | None:
+        """Synchronous response path, protected for safe use by worker threads."""
+        with self._response_lock:
+            return self._respond_locked(message, language)
+
+    def _respond_locked(self, message: discord.Message, language: str) -> str | None:
         started = time.perf_counter()
         outcome = "answered"
         answer = None
@@ -542,6 +552,16 @@ class LocalContextAssistant:
                 elapsed_seconds=time.perf_counter() - started,
                 response_chars=len(answer or ""),
             )
+
+    async def respond_async(self, message: discord.Message, language: str = "vi") -> str | None:
+        """Run synchronous NLU/knowledge work off the Discord event loop.
+
+        Requests are serialized to preserve deterministic per-session memory
+        updates. The event loop remains free to process commands and gateway
+        events while the assistant computes a reply in a worker thread.
+        """
+        async with self._async_response_lock:
+            return await asyncio.to_thread(self.respond, message, language)
 
     def operational_stats(self) -> dict:
         """Return aggregate diagnostics only; never expose message or user data."""
@@ -653,7 +673,7 @@ class CommunityCog(commands.Cog):
             language = "en"
         clean = self.assistant._clean(content)
         language = detect_language(clean, language)
-        answer = self.assistant.respond(message, language=language)
+        answer = await self.assistant.respond_async(message, language=language)
         if not answer:
             return
 

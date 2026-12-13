@@ -81,6 +81,50 @@ class CommunityAssistantRuntimeTests(unittest.TestCase):
         self.assertEqual(len(assistant.dialogue_for(other)), 1)
         self.assertIsNotNone(assistant.history.get(assistant._session_key(other)))
 
+    def test_async_response_offloads_cpu_work_from_event_loop(self):
+        import asyncio
+        import time
+
+        async def scenario():
+            assistant = LocalContextAssistant()
+            ticks = 0
+            original = assistant._conversation_reply
+
+            def slow_reply(*args, **kwargs):
+                time.sleep(0.06)
+                return original(*args, **kwargs)
+
+            assistant._conversation_reply = slow_reply
+
+            async def heartbeat():
+                nonlocal ticks
+                deadline = asyncio.get_running_loop().time() + 0.05
+                while asyncio.get_running_loop().time() < deadline:
+                    ticks += 1
+                    await asyncio.sleep(0.005)
+
+            task = asyncio.create_task(heartbeat())
+            answer = await assistant.respond_async(make_message("hello"), "en")
+            await task
+            self.assertTrue(answer)
+            self.assertGreaterEqual(ticks, 3)
+
+        asyncio.run(scenario())
+
+    def test_async_concurrent_requests_preserve_session_capacity_and_metrics(self):
+        import asyncio
+
+        async def scenario():
+            assistant = LocalContextAssistant()
+            messages = [make_message(f"hello {i}", user_id=1000 + i) for i in range(12)]
+            answers = await asyncio.gather(*(assistant.respond_async(message, "en") for message in messages))
+            self.assertTrue(all(answers))
+            stats = assistant.operational_stats()
+            self.assertEqual(stats["requests"], 12)
+            self.assertEqual(stats["memory"]["sessions"], 12)
+
+        asyncio.run(scenario())
+
     def test_session_index_is_capped_and_oldest_context_is_removed(self):
         assistant = LocalContextAssistant()
         for index in range(assistant.MAX_SESSIONS + 1):

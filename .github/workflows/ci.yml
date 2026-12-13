@@ -40,3 +40,42 @@ jobs:
         run: python -m compileall -q bot.py museum tests tools
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
+
+
+  community-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout benchmark inputs
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            museum
+            tools
+            requirements.txt
+          sparse-checkout-cone-mode: true
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Benchmark offline community assistant
+        run: |
+          PYTHONPATH=. python tools/bench/bench_community.py --users 1,5,10,20,50 --rounds 2 --json community-benchmark.json
+          {
+            echo "## Offline community assistant benchmark"
+            echo 'Synthetic in-process burst; excludes Discord gateway and network latency.'
+            echo ''
+            echo '| Burst users | Requests | RPS | p50 ms | p95 ms | p99 ms | Errors | RSS MB |'
+            echo '|---:|---:|---:|---:|---:|---:|---:|---:|'
+            python -c "import json; d=json.load(open('community-benchmark.json')); [print('| {} | {} | {} | {} | {} | {} | {} | {} |'.format(r['users_per_burst'], r['requests'], r['throughput_rps'], r['latency_ms']['p50'], r['latency_ms']['p95'], r['latency_ms']['p99'], r['errors'], r['memory']['process_rss_peak_mb'])) for r in d['results']]"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload benchmark report
+        uses: actions/upload-artifact@v4
+        with:
+          name: community-assistant-benchmark
+          path: community-benchmark.json
+          retention-days: 14
