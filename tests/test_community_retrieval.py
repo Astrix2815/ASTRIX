@@ -122,6 +122,31 @@ class RepositoryRetrievalTests(unittest.TestCase):
         self.assertEqual(stats["misses"], 4)
         self.assertLessEqual(stats["size"], stats["max_size"])
 
+    def test_cross_language_price_terms_expand_to_shared_concept(self):
+        from museum.community_retrieval import _tokens
+        cases = (
+            ("How much does Astral Geode cost?", "en"),
+            ("đá Astral giá bao nhiêu", "vi"),
+            ("Astral Geode いくら", "ja"),
+            ("星界晶石 多少钱", "zh-CN"),
+            ("아스트랄 지오드 얼마", "ko"),
+            ("cuánto cuesta Astral Geode", "es"),
+            ("combien coûte Astral Geode", "fr"),
+            ("was kostet Astral Geode", "de"),
+        )
+        for query, language in cases:
+            with self.subTest(query=query):
+                self.assertIn("price", _tokens(query, language))
+
+    def test_retrieval_exposes_source_provenance_and_freshness(self):
+        result = retrieve_repository_context("Genshin Impact character build archive", "en")
+        self.assertIsNotNone(result)
+        self.assertIn("[SOURCE META]", result)
+        self.assertIn("updated=", result)
+        self.assertIn("group=curated-guide-index", result)
+        self.assertRegex(result, r"freshness=(fresh|aging|stale)")
+        self.assertRegex(result, r"updated=2026-\d{2}-\d{2}")
+
     def test_corpus_sources_are_explicit_and_unique(self):
         docs = build_knowledge_corpus()
         ids = [doc.id for doc in docs]
