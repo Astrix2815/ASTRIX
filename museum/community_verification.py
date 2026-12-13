@@ -195,7 +195,7 @@ _CLAIM_STOPWORDS = _SENTENCE_STOPWORDS | {
 
 def _claim_tokens(sentence: str) -> frozenset[str]:
     tokens = re.findall(
-        r"[^\\W_]+",
+        r"[^\W_]+",
         str(sentence or "").casefold(),
     )
     normalized = []
