@@ -230,6 +230,37 @@ class LongTermMemoryStore:
             )
             return memory_id
 
+    def update(
+        self, guild_id: int, user_id: int, memory_id: int, kind: str, content: str
+    ) -> bool:
+        """Explicitly replace one of the caller's own saved notes."""
+        if not self.available:
+            return False
+        normalized_kind = str(kind or "").strip().casefold()
+        if normalized_kind not in _ALLOWED_KINDS:
+            raise ValueError("kind must be one of: " + ", ".join(sorted(_ALLOWED_KINDS)))
+        value = " ".join(str(content or "").split()).strip()
+        if not value:
+            raise ValueError("memory content cannot be empty")
+        if len(value) > self.max_entry_chars:
+            raise ValueError(f"memory must be {self.max_entry_chars} characters or fewer")
+        if any(pattern.search(value) for pattern in _SECRET_PATTERNS):
+            raise ValueError("Do not save passwords, keys, tokens, financial credentials or recovery phrases.")
+        guild, user = self._owner(guild_id, user_id)
+        with self._lock, self._connection() as connection:
+            consent = connection.execute(
+                "SELECT enabled FROM memory_consent WHERE guild_id=? AND user_id=?",
+                (guild, user),
+            ).fetchone()
+            if not consent or not consent["enabled"]:
+                raise PermissionError("Enable long-term memory before updating a note.")
+            cursor = connection.execute(
+                "UPDATE memory_entries SET kind=?, content=?, created_at=? "
+                "WHERE guild_id=? AND user_id=? AND id=?",
+                (normalized_kind, value, time.time(), guild, user, int(memory_id)),
+            )
+            return cursor.rowcount == 1
+
     def list_memories(
         self, guild_id: int, user_id: int, *, limit: int = 20
     ) -> list[dict[str, Any]]:
@@ -289,23 +320,31 @@ class LongTermMemoryStore:
         from museum.community_retrieval import _tokens
 
         query_tokens = set(_tokens(raw_query))
-        if not query_tokens:
+        from museum.community_semantic_memory import semantic_memory_concepts
+
+        query_concepts = semantic_memory_concepts(raw_query)
+        if not query_tokens and not query_concepts:
             return []
         documents = [
-            (entry, set(_tokens(entry["content"])))
+            (
+                entry,
+                set(_tokens(entry["content"])),
+                semantic_memory_concepts(entry["content"]),
+            )
             for entry in entries
         ]
         document_frequency: dict[str, int] = {}
-        for _, terms in documents:
+        for _, terms, _ in documents:
             for term in terms:
                 document_frequency[term] = document_frequency.get(term, 0) + 1
 
         import math
         ranked = []
         query_words = raw_query.casefold()
-        for entry, terms in documents:
+        for entry, terms, note_concepts in documents:
             overlap = query_tokens & terms
-            if not overlap:
+            concept_overlap = query_concepts & note_concepts
+            if not overlap and not concept_overlap:
                 continue
             # IDF suppresses generic words repeated across many personal notes.
             relevance = sum(
@@ -316,7 +355,11 @@ class LongTermMemoryStore:
             content = str(entry["content"]).casefold()
             phrase_bonus = 2.0 if len(query_words) >= 4 and query_words in content else 0.0
             coverage = len(overlap) / max(1, len(query_tokens))
-            relevance += phrase_bonus + coverage
+            # A curated cross-lingual concept match is stronger than a vague
+            # lexical collision, but remains a bounded signal independent of IDF.
+            relevance += phrase_bonus + coverage + (2.5 * len(concept_overlap))
+            if concept_overlap:
+                relevance += 0.5 * len(concept_overlap) / max(1, len(query_concepts))
             ranked.append((
                 relevance,
                 len(overlap),
@@ -327,10 +370,9 @@ class LongTermMemoryStore:
         ranked.sort(key=lambda item: (item[0], item[1], item[2]), reverse=True)
         selected_limit = max(1, min(int(limit), 10))
         # A single generic token is not enough to disclose a personal note.
-        minimum_overlap = 1 if len(query_tokens) == 1 else 1
         return [
             entry for score, overlap_count, _, entry in ranked
-            if overlap_count >= minimum_overlap and score >= 0.75
+            if score >= 0.75
         ][:selected_limit]
 
     def provider_context(self, guild_id: int, user_id: int, query: str) -> str:
