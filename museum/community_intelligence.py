@@ -333,6 +333,9 @@ def understand_message(
         # Never mix entities from two different topics. A newly named
         # character/item takes precedence over entities from the prior turn.
         if character is None and item is None:
+            # Preserve uncertainty when the previous turn named multiple entities.
+            if prior.ambiguous_entity:
+                ambiguous = True
             if prior.character:
                 character = prior.character
                 query_text += " " + prior.character
