@@ -2187,7 +2187,7 @@ class CommunityCog(commands.Cog):
         for row in rows:
             flagged = [source for source in row["sources"] if source["needs_review"]]
             lines.append(
-                f"\n**Entry #{row['id']}** · {len(flagged)} source(s) changed or became stale\n"
+                f"\n**Entry #{row['id']}** · {len(flagged)} source(s) changed, aged, or were unregistered\n"
                 f"Q: {discord.utils.escape_markdown(row['question'])[:150]}"
             )
             for source in flagged[:3]:
