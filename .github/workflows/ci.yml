@@ -64,7 +64,7 @@ jobs:
           pip install -r requirements.txt
       - name: Benchmark offline community assistant
         run: |
-          PYTHONPATH=. python tools/bench/bench_community.py --users 1,10,50,100,200 --rounds 3 --json community-benchmark.json
+          PYTHONPATH=. python tools/bench/bench_community.py --users 1,5,10,20,50 --rounds 2 --json community-benchmark.json
           {
             echo "## Offline community assistant benchmark"
             echo 'Synthetic in-process burst; excludes Discord gateway and network latency.'
