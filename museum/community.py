@@ -15,7 +15,7 @@ from museum.community_nlu import detect_language
 from museum.community_memory import ConversationMemory
 from museum.community_metrics import AssistantMetrics
 from museum.community_composer import compose_response
-from museum.community_timezone import parse_history_range, validate_timezone
+from museum.community_timezone import parse_history_range
 from museum.community_summary import (
     build_history_summary,
     is_summary_request,
@@ -1064,8 +1064,8 @@ class CommunityCog(commands.Cog):
                 )
             except asyncio.TimeoutError:
                 notice = {
-                    "vi": "Lịch sử quá lớn hoặc Discord phản hồi chậm. Hãy thử khoảng thời gian ngắn hơn (tối đa 12 giờ) hoặc số tin nhắn ít hơn nhé.",
-                    "en": "That history is taking too long to load. Try a shorter window (up to 12 hours) or fewer messages.",
+                    "vi": "Lịch sử quá lớn hoặc Discord phản hồi chậm. Hãy thử khoảng ngày ngắn hơn (tối đa 31 ngày) hoặc giảm số tin nhắn nhé.",
+                    "en": "That history is taking too long to load. Try a shorter date range (up to 31 days) or fewer messages.",
                 }.get(language, "The requested history took too long to load. Try a shorter time window or fewer messages.")
                 try:
                     await message.reply(notice, mention_author=False, allowed_mentions=discord.AllowedMentions.none())
@@ -1090,6 +1090,7 @@ class CommunityCog(commands.Cog):
                 requester_id=message.author.id,
                 bot_user_id=self.bot.user.id,
                 limit=limit,
+                timezone_name=timezone_name,
             )
             if date_range:
                 answer = f"**Range:** {date_range.label}\n" + answer
