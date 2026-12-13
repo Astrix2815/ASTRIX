@@ -24,8 +24,8 @@ _SUMMARY_PATTERNS = (
     r"(?:बातचीत का सार|चैट का सारांश)",
 )
 _COUNT_RE = re.compile(
-    r"(?:last|latest|recent|cuối|gần nhất|últimos?|der letzten)\s*(\d{1,2})\s*"
-    r"(?:messages?|msgs?|tin nhắn|mensajes|nachrichten)",
+    r"(?:(?:last|latest|recent|cuối|gần nhất|últimos?|der letzten)\s*)?(\d{1,3})\s*"
+    r"(?:messages?|msgs?|tin nhắn|tin nhan|mensajes|nachrichten)",
     re.IGNORECASE,
 )
 _STOPWORDS = set("""
