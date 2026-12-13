@@ -343,6 +343,8 @@ class LocalContextAssistant:
         # Durable memory uses its own SQLite file under ASTRIX_DATA_DIR;
         # it never reads or writes museum_saves.json.
         self.long_term_memory = LongTermMemoryStore()
+        from museum.community_knowledge_gaps import KnowledgeGapStore
+        self.knowledge_gaps = KnowledgeGapStore()
         self.metrics = AssistantMetrics()
         # Keep mutable session state single-writer while moving CPU work off Discord's event loop.
         # Fixed lock stripes bound lock memory and preserve per-session ordering.
@@ -1332,7 +1334,7 @@ class LocalContextAssistant:
         offline_answer = await asyncio.to_thread(
             self.respond, message, language, channel_context, reply_context
         )
-        if not offline_answer or not self.chat_engine.enabled:
+        if not offline_answer:
             return offline_answer
 
         clean = self._clean(message.content)
@@ -1341,6 +1343,22 @@ class LocalContextAssistant:
         grounded_context = await asyncio.to_thread(
             self.model_grounding, message, language, input_language
         )
+        # Capture only information-seeking questions with no repository evidence.
+        # The guild must opt in; author/channel identifiers are never persisted.
+        if not grounded_context and message.guild is not None:
+            try:
+                await asyncio.to_thread(
+                    self.knowledge_gaps.capture,
+                    int(message.guild.id), clean, input_language,
+                    self._game_context(message.channel),
+                )
+            except Exception:
+                import logging
+                logging.getLogger(__name__).exception(
+                    "Could not record an ASTRIX knowledge-gap candidate."
+                )
+        if not self.chat_engine.enabled:
+            return offline_answer
         # Knowledge-first routing: if the offline assistant has already returned
         # the exact verified answer, don't spend a provider request rewriting it.
         # A partial match is intentionally insufficient; novel/compound questions
@@ -1637,6 +1655,90 @@ class CommunityCog(commands.Cog):
             "for personalization." if enabled
             else "External AI sharing is off. Saved notes will not be sent to an AI provider."
         )
+
+    @community.group(name="knowledge", invoke_without_command=True)
+    @commands.guild_only()
+    async def community_knowledge(self, ctx):
+        """Manage the opt-in, anonymized knowledge-gap queue."""
+        status = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.status, int(ctx.guild.id)
+        )
+        if not status["available"]:
+            return await ctx.send(
+                "Knowledge-gap storage is unavailable. Configure ASTRIX_DATA_DIR "
+                "on a persistent Railway Volume first."
+            )
+        await ctx.send(
+            "**ASTRIX Knowledge Gap Collection**\n"
+            f"Collection: {'enabled' if status['enabled'] else 'off'}\n"
+            "Commands: `a community knowledge on`, `off`, `gaps`, `clear`.\n"
+            "When enabled, unanswered information questions are stored for up to 30 days. "
+            "No author or channel IDs are stored. Only server managers can review them. "
+            "AI-generated answers are never auto-added to trusted knowledge."
+        )
+
+    @community_knowledge.command(name="on")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_on(self, ctx):
+        ok = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.enable, int(ctx.guild.id)
+        )
+        if not ok:
+            return await ctx.send(
+                "Knowledge-gap storage is unavailable. Configure ASTRIX_DATA_DIR "
+                "on a persistent Railway Volume first."
+            )
+        await ctx.send(
+            "Knowledge-gap collection enabled for this server. Only sanitized, "
+            "non-personal unanswered questions are stored; no author IDs are kept."
+        )
+
+    @community_knowledge.command(name="off")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_off(self, ctx):
+        ok = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.disable, int(ctx.guild.id)
+        )
+        if not ok:
+            return await ctx.send("Knowledge-gap storage is unavailable.")
+        await ctx.send(
+            "Knowledge-gap collection disabled. All previously collected questions "
+            "for this server have been deleted."
+        )
+
+    @community_knowledge.command(name="gaps")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_gaps(self, ctx):
+        rows = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.list_pending, int(ctx.guild.id), limit=10
+        )
+        if not rows:
+            return await ctx.send(
+                "No pending knowledge gaps. Collection must be enabled with "
+                "`a community knowledge on`."
+            )
+        lines = ["**ASTRIX · Pending Knowledge Questions**"]
+        for row in rows:
+            question = discord.utils.escape_mentions(str(row["question"]))
+            question = discord.utils.escape_markdown(question)
+            game = f" · {row['game']}" if row.get("game") else ""
+            lines.append(
+                f"`#{row['id']}` · **{row['occurrences']}×**{game} "
+                f"({row['language']})\n{question}"
+            )
+        lines.append(
+            "\nThese are review candidates, not verified facts. Add confirmed answers "
+            "to the curated repository knowledge sources manually."
+        )
+        await ctx.send("\n".join(lines)[:1900])
+
+    @community_knowledge.command(name="clear")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_clear(self, ctx):
+        deleted = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.clear, int(ctx.guild.id)
+        )
+        await ctx.send(f"Deleted {deleted} pending knowledge question(s).")
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
