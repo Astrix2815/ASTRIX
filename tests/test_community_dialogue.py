@@ -419,5 +419,34 @@ class DailyConversationTests(unittest.TestCase):
         self.assertIn("Story overview", reply)
         self.assertIn("not a complete lore timeline", reply)
 
+    def test_ambiguous_previous_character_reference_requests_clarification(self):
+        from museum.community_intelligence import understand_message
+        previous = "Tell me about Firefly and Kafka"
+        for message in ("and her?", "what about that?"):
+            with self.subTest(message=message):
+                parsed = understand_message(message, "en", previous_text=previous)
+                self.assertTrue(parsed.is_follow_up)
+                self.assertTrue(parsed.ambiguous_entity)
+                self.assertTrue(parsed.requires_clarification)
+                self.assertIsNone(parsed.character)
+
+    def test_explicit_new_character_overrides_previous_character_context(self):
+        from museum.community_intelligence import understand_message
+        parsed = understand_message(
+            "Anyway, what about Kafka?", "en",
+            previous_text="Tell me about Firefly",
+        )
+        self.assertEqual(parsed.character, "Kafka")
+        self.assertNotEqual(parsed.character, "Firefly")
+
+    def test_ambiguous_reference_prompt_does_not_claim_wrong_game_ambiguity(self):
+        reply = LocalContextAssistant._conversation_reply(
+            "and her?", None, deque(), "en",
+            [("Tell me about Firefly and Kafka", "Which one?")],
+        )
+        self.assertIn("more than one possible character", reply)
+        self.assertIn("which character and game", reply.lower())
+        self.assertNotIn("name in more than one game", reply)
+
 if __name__ == "__main__":
     unittest.main()
