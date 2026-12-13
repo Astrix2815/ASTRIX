@@ -6,12 +6,12 @@ from unittest.mock import patch
 from museum.community import LocalContextAssistant
 
 
-def make_message(text: str):
+def make_message(text: str, *, guild_id=11, channel_id=22, user_id=33):
     return SimpleNamespace(
         content=text,
-        guild=SimpleNamespace(id=11),
-        channel=SimpleNamespace(id=22, name="general", parent_id=None),
-        author=SimpleNamespace(id=33),
+        guild=SimpleNamespace(id=guild_id),
+        channel=SimpleNamespace(id=channel_id, name="general", parent_id=None),
+        author=SimpleNamespace(id=user_id),
     )
 
 
@@ -48,6 +48,38 @@ class CommunityAssistantRuntimeTests(unittest.TestCase):
 
         self.assertNotIn("1,800 Coins", answer)
         self.assertEqual(len(assistant.history[(11, 22, 33)]), 1)
+
+    def test_context_does_not_cross_user_channel_or_guild_boundaries(self):
+        assistant = LocalContextAssistant()
+        with patch("museum.community.time.monotonic", return_value=0.5):
+            first = assistant.respond(make_message("What does the Astral Geode do?"), "en")
+        self.assertIn("Astral Geode Stone", first)
+
+        with patch("museum.community.time.monotonic", return_value=3.0):
+            other_user = assistant.respond(make_message("price?", user_id=99), "en")
+            other_channel = assistant.respond(make_message("price?", channel_id=23), "en")
+            other_guild = assistant.respond(make_message("price?", guild_id=12), "en")
+
+        self.assertNotIn("1,800 Coins", other_user)
+        self.assertNotIn("1,800 Coins", other_channel)
+        self.assertNotIn("1,800 Coins", other_guild)
+
+    def test_forget_context_clears_only_the_current_session(self):
+        assistant = LocalContextAssistant()
+        current = make_message("What does the Astral Geode do?")
+        other = make_message("What does the Astral Geode do?", user_id=44)
+        with patch("museum.community.time.monotonic", return_value=0.5):
+            assistant.respond(current, "en")
+            assistant.respond(other, "en")
+        assistant.remember_dialogue(current, "question", "answer")
+        assistant.remember_dialogue(other, "question", "answer")
+
+        assistant.forget_context(current)
+
+        self.assertEqual(assistant.dialogue_for(current), [])
+        self.assertEqual(assistant.history.get(assistant._session_key(current)), None)
+        self.assertEqual(len(assistant.dialogue_for(other)), 1)
+        self.assertIsNotNone(assistant.history.get(assistant._session_key(other)))
 
     def test_session_index_is_capped_and_oldest_context_is_removed(self):
         assistant = LocalContextAssistant()
