@@ -396,7 +396,8 @@ class GithubPullFallbackTests(unittest.TestCase):
   def test_empty_private_repo_is_seeded_from_local_save(self):
     with open(self.path, "w", encoding="utf-8") as f:
       json.dump(self.payload, f)
-    self.st.github_remote_missing = True    _FakeSession.responses = [
+    self.st.github_remote_missing = True
+    _FakeSession.responses = [
         _FakeResp(200, {"private": True, "default_branch": "main"}),
         _FakeResp(404, text="Not Found"),
         _FakeResp(201, {"content": {"sha": "created"}}),
