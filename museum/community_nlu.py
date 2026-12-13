@@ -10,7 +10,7 @@ import re
 import unicodedata
 from functools import lru_cache
 
-_SUPPORTED_LANGUAGES = frozenset({"en", "vi", "ja", "zh-CN", "ko", "hi"})
+_SUPPORTED_LANGUAGES = frozenset({"en", "vi", "ja", "zh-CN", "ko", "hi", "es", "fr", "de"})
 
 _VIETNAMESE_MARKS = re.compile(
     r"[ăâđêôơưĂÂĐÊÔƠƯ"
@@ -49,7 +49,15 @@ def detect_language(text: str, fallback: str = "en") -> str:
     if _VIETNAMESE_MARKS.search(value):
         return "vi"
 
-    tokens = set(re.findall(r"[a-zA-Z]+", value.casefold()))
+    tokens = set(re.findall(r"[a-zA-ZÀ-ÿ]+", value.casefold()))
+    language_hints = {
+        "es": {"hola", "gracias", "quiero", "personaje", "diseño", "historia", "hablame", "háblame", "pero", "porque", "tienes", "esto"},
+        "fr": {"bonjour", "merci", "pourquoi", "parce", "personnage", "parle", "histoire", "avec", "mais", "comment", "voix"},
+        "de": {"hallo", "danke", "bitte", "warum", "weil", "charakter", "erzähl", "erzahle", "nicht", "und", "wie", "stimme"},
+    }
+    for candidate, hints in language_hints.items():
+        if len(tokens & hints) >= 1:
+            return candidate
     vietnamese_hits = len(tokens & _VIETNAMESE_WORDS)
     english_hits = len(tokens & _ENGLISH_WORDS)
     if vietnamese_hits >= 2 or (vietnamese_hits == 1 and english_hits == 0):
@@ -179,7 +187,7 @@ def normalize_message(text: str, language: str = "en") -> str:
     value = re.sub(r"<@!?\d+>", " ", value)
     value = re.sub(r"https?://\S+", " URL ", value)
     value = re.sub(r"\s+", " ", value).strip()
-    lang = language if language in {"en", "vi", "ja", "zh-CN", "ko", "hi"} else "en"
+    lang = language if language in _SUPPORTED_LANGUAGES else "en"
 
     if lang == "vi":
         folded = _ascii_fold(value)
