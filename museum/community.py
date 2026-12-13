@@ -404,39 +404,44 @@ class LocalContextAssistant:
                 or (prior_focus and "character" in prior_focus.intents)
             )
             if is_character_thread:
-                topic_vi = {
-                    "design": "thiết kế", "personality": "tính cách",
-                    "story": "cốt truyện", "gameplay": "lối chơi",
+                topic_labels = {
+                    "en": {"design": "design", "personality": "personality", "story": "story", "gameplay": "gameplay"},
+                    "vi": {"design": "thiết kế", "personality": "tính cách", "story": "cốt truyện", "gameplay": "lối chơi"},
+                    "ja": {"design": "デザイン", "personality": "性格", "story": "ストーリー", "gameplay": "ゲームプレイ"},
+                    "zh-CN": {"design": "设计", "personality": "个性", "story": "故事", "gameplay": "玩法"},
+                    "ko": {"design": "디자인", "personality": "성격", "story": "스토리", "gameplay": "플레이 방식"},
+                    "hi": {"design": "डिज़ाइन", "personality": "व्यक्तित्व", "story": "कहानी", "gameplay": "गेमप्ले"},
                 }
-                topic_en = {
-                    "design": "design", "personality": "personality",
-                    "story": "story", "gameplay": "gameplay",
+                templates = {
+                    "en": {
+                        "named": "Sure—let's focus on **{name}'s {topic}**. We can explore what makes this aspect distinctive. Which detail stands out to you?",
+                        "generic": "Sure, let's focus on character **{topic}**. Share the character's name or a short description and I'll discuss that aspect directly.",
+                    },
+                    "vi": {
+                        "named": "Được, mình tập trung vào **{topic} của {name}** nhé. Mình có thể cùng bạn phân tích những điểm tạo nên nét riêng ở khía cạnh này. Chi tiết nào khiến bạn chú ý nhất?",
+                        "generic": "Được, mình sẽ tập trung vào **{topic} nhân vật** nhé. Bạn gửi tên hoặc mô tả nhân vật để mình bàn cụ thể; mình sẽ đi thẳng vào khía cạnh này thay vì hỏi lại bạn muốn nói về gì.",
+                    },
+                    "ja": {
+                        "named": "では、**{name}の{topic}**に注目しましょう。この面で個性を生み出している要素を一緒に見ていけます。特に気になる点はありますか？",
+                        "generic": "では、キャラクターの**{topic}**について話しましょう。名前か簡単な説明を送ってくれれば、その観点から話を進めます。",
+                    },
+                    "zh-CN": {
+                        "named": "好，我们重点聊聊 **{name} 的{topic}**。可以一起分析这一方面有哪些独特之处。你最注意到哪个细节？",
+                        "generic": "好，我们就从角色的**{topic}**聊起。告诉我角色名称或简单描述，我会直接围绕这个方面展开。",
+                    },
+                    "ko": {
+                        "named": "좋아요. **{name}의 {topic}**에 집중해 볼게요. 이 부분을 특별하게 만드는 요소를 함께 살펴봐요. 어떤 점이 가장 눈에 띄나요?",
+                        "generic": "좋아요. 캐릭터의 **{topic}**에 집중해 볼게요. 캐릭터 이름이나 간단한 설명을 알려주면 그 관점에서 바로 이야기할게요.",
+                    },
+                    "hi": {
+                        "named": "ठीक है, हम **{name} के {topic}** पर ध्यान देते हैं। इस पहलू को खास बनाने वाली बातों पर साथ में चर्चा कर सकते हैं। आपको कौन-सी बात सबसे अलग लगती है?",
+                        "generic": "ठीक है, हम किरदार के **{topic}** पर बात करेंगे। उसका नाम या छोटा-सा विवरण भेजें, फिर मैं सीधे इसी पहलू पर चर्चा करूँगा।",
+                    },
                 }
-                if lang == "vi":
-                    topic = topic_vi[aspect]
-                    if focus_character:
-                        return (
-                            f"Được, mình tập trung vào **{topic} của {focus_character}** nhé. "
-                            "Mình có thể cùng bạn phân tích tạo hình, màu sắc, trang phục, "
-                            "chi tiết nhận diện và cách nhân vật thể hiện cá tính. "
-                            "Chi tiết nào khiến bạn chú ý nhất?"
-                        )
-                    return (
-                        f"Được, mình sẽ tập trung vào **{topic} nhân vật** nhé. "
-                        "Bạn gửi tên hoặc mô tả nhân vật để mình bàn cụ thể; "
-                        "mình sẽ đi thẳng vào khía cạnh này thay vì hỏi lại bạn muốn nói về gì."
-                    )
-                if focus_character:
-                    return (
-                        f"Sure—let's focus on **{focus_character}'s {topic_en[aspect]}**. "
-                        "We can look at the visual details, distinctive traits and how "
-                        "they support the character's identity. Which detail stands out to you?"
-                    )
-                return (
-                    f"Sure, let's focus on character **{topic_en[aspect]}**. "
-                    "Share the character's name or a short description and I'll discuss "
-                    "that aspect directly instead of repeating the broad clarification."
-                )
+                locale_templates = templates.get(lang, templates["en"])
+                topic = topic_labels.get(lang, topic_labels["en"])[aspect]
+                template = locale_templates["named" if focus_character else "generic"]
+                return template.format(name=focus_character or "", topic=topic)
 
         if "phone" in parsed.intents:
             return LocalContextAssistant._localized_answer("phone mode", lang, active_game)
