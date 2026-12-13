@@ -2845,7 +2845,7 @@ def find_local_artwork(name: str, info: dict | None = None) -> str | None:
             stem, ext = os.path.splitext(filename)
             if ext.lower() not in SUPPORTED_IMAGE_EXTS:
               continue
-            candidate = re.sub(r"^cur\\d+", "", norm_key(stem))
+            candidate = re.sub(r"^cur\d+", "", norm_key(stem))
             if candidate == norm_key(CURIO_ARCHIVE_FILE.rsplit(".", 1)[0]):
               continue
             if candidate == target:
