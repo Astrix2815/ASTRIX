@@ -298,6 +298,43 @@ class CommunityReportStore:
         return [dict(row) for row in rows]
 
 
+def inspect_server_snapshot(guild, bot_member, latency_ms: int | None = None) -> dict:
+    """Return a privacy-safe snapshot using only cached text/forum channels.
+
+    Permission checks use Discord's effective channel permissions, including
+    role and member overwrites. Hidden channel names are never returned.
+    """
+    channels = list(getattr(guild, "text_channels", None) or [])
+    channels.extend(list(getattr(guild, "forums", None) or []))
+    unique = {}
+    for channel in channels:
+        unique[getattr(channel, "id", id(channel))] = channel
+
+    counts = {
+        "scanned": len(unique),
+        "visible": 0,
+        "hidden_cached": 0,
+        "send": 0,
+        "embed": 0,
+        "history": 0,
+    }
+    if bot_member is None:
+        return counts | {"bot_member_available": False, "latency_ms": latency_ms}
+    for channel in unique.values():
+        try:
+            permissions = channel.permissions_for(bot_member)
+        except Exception:
+            continue
+        if not getattr(permissions, "view_channel", False):
+            counts["hidden_cached"] += 1
+            continue
+        counts["visible"] += 1
+        counts["send"] += int(bool(getattr(permissions, "send_messages", False)))
+        counts["embed"] += int(bool(getattr(permissions, "embed_links", False)))
+        counts["history"] += int(bool(getattr(permissions, "read_message_history", False)))
+    return counts | {"bot_member_available": True, "latency_ms": latency_ms}
+
+
 class ReportModal(discord.ui.Modal):
     def __init__(self, store: CommunityReportStore):
         super().__init__(title="ASTRIX • Private issue report", timeout=300)
@@ -385,6 +422,71 @@ class CommunityReportsCog(commands.Cog):
     def _can_review(member)->bool:
         perms=getattr(member,"guild_permissions",None)
         return bool(perms and (perms.administrator or perms.manage_guild or perms.manage_messages))
+
+    @commands.hybrid_command(name="servercheck", aliases=["server_status"], description="Check basic server and ASTRIX connectivity")
+    @commands.guild_only()
+    async def servercheck(self, ctx: commands.Context):
+        """Public, read-only diagnostics; no administrator permission is required."""
+        latency = self.bot.latency
+        latency_ms = round(latency * 1000) if latency is not None else None
+        snapshot = inspect_server_snapshot(ctx.guild, ctx.guild.me, latency_ms)
+        if not snapshot["bot_member_available"]:
+            return await ctx.send(
+                "I can respond here, but Discord has not provided my server-member context yet. "
+                "Please try again shortly.",
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
+
+        if latency_ms is None:
+            latency_label = "unavailable"
+        elif latency_ms < 250:
+            latency_label = "healthy"
+        elif latency_ms < 600:
+            latency_label = "elevated"
+        else:
+            latency_label = "high"
+
+        embed = discord.Embed(
+            title=f"{ctx.guild.name} · Server snapshot",
+            description=(
+                "Read-only overview. Anyone can run this; no Administrator or Manage Server "
+                "permission is required. This checks only text/forum channels currently cached "
+                "and visible to ASTRIX."
+            ),
+            color=discord.Color.green() if latency_label == "healthy" else discord.Color.orange(),
+        )
+        embed.add_field(
+            name="ASTRIX connection",
+            value=f"Gateway latency: **{latency_ms if latency_ms is not None else 'N/A'} ms** · {latency_label}",
+            inline=False,
+        )
+        member_count = getattr(ctx.guild, "member_count", None)
+        embed.add_field(name="Community", value=f"Members: **{member_count if member_count is not None else 'N/A'}**", inline=True)
+        embed.add_field(name="Structure", value=f"Roles: **{len(ctx.guild.roles)}**", inline=True)
+        embed.add_field(
+            name="Channels ASTRIX can inspect",
+            value=(
+                f"Visible: **{snapshot['visible']} / {snapshot['scanned']}** cached\n"
+                f"Can send messages: **{snapshot['send']}**\n"
+                f"Can send embeds: **{snapshot['embed']}**\n"
+                f"Can read history: **{snapshot['history']}**"
+            ),
+            inline=False,
+        )
+        embed.add_field(
+            name="What this means",
+            value=(
+                "I can chat and respond where Discord lets me view and send messages. "
+                "Some advanced features may be limited in channels where the relevant permission is missing. "
+                "I do not need Administrator access for normal conversation or this check."
+            ),
+            inline=False,
+        )
+        if snapshot["hidden_cached"]:
+            embed.set_footer(text="Some cached channels are not visible to ASTRIX; their names and contents are not disclosed.")
+        else:
+            embed.set_footer(text="Snapshot only — this is not a full security audit or a review of member activity.")
+        await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
 
     @commands.hybrid_command(name="report",aliases=["bugreport"],description="Privately report a bug or server issue")
     @commands.guild_only()

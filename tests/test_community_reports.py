@@ -3,6 +3,44 @@ import tempfile
 import unittest
 from museum.community_reports import CommunityReportStore,ReportRateLimited,ReportUnavailable
 
+class FakeChannel:
+    def __init__(self, channel_id, **permissions):
+        self.id = channel_id
+        self._permissions = permissions
+    def permissions_for(self, _member):
+        from types import SimpleNamespace
+        return SimpleNamespace(**self._permissions)
+
+class FakeGuild:
+    def __init__(self, text_channels, forums=None):
+        self.text_channels = text_channels
+        self.forums = forums or []
+
+class ServerSnapshotTests(unittest.TestCase):
+    def test_snapshot_uses_effective_permissions_and_omits_hidden_channel_names(self):
+        from museum.community_reports import inspect_server_snapshot
+        guild = FakeGuild([
+            FakeChannel(1, view_channel=True, send_messages=True, embed_links=True, read_message_history=True),
+            FakeChannel(2, view_channel=True, send_messages=False, embed_links=False, read_message_history=True),
+            FakeChannel(3, view_channel=False, send_messages=False, embed_links=False, read_message_history=False),
+        ])
+        result = inspect_server_snapshot(guild, object(), 120)
+        self.assertEqual(result["scanned"], 3)
+        self.assertEqual(result["visible"], 2)
+        self.assertEqual(result["hidden_cached"], 1)
+        self.assertEqual(result["send"], 1)
+        self.assertEqual(result["embed"], 1)
+        self.assertEqual(result["history"], 2)
+        self.assertNotIn("name", result)
+
+    def test_snapshot_deduplicates_channels_and_handles_missing_bot_member(self):
+        from museum.community_reports import inspect_server_snapshot
+        channel = FakeChannel(1, view_channel=True, send_messages=True, embed_links=True, read_message_history=True)
+        guild = FakeGuild([channel], [channel])
+        result = inspect_server_snapshot(guild, None, None)
+        self.assertEqual(result["scanned"], 1)
+        self.assertFalse(result["bot_member_available"])
+
 class CommunityReportStoreTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory()
