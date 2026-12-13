@@ -15,6 +15,7 @@ from aiohttp import web
 import discord
 from discord import app_commands
 from museum.i18n import localize_view, normalize_language
+from museum.health import bot_is_ready
 from museum.build_guides import is_build_game_channel
 from discord.ext import commands, tasks
 from discord.ext.commands.view import StringView
@@ -105,10 +106,7 @@ async def _start_web_server():
       # Readiness: don't report healthy merely because aiohttp started. Render
       # and external monitors should wait until Discord Gateway is connected
       # and the core game cog (including storage) has loaded successfully.
-      try:
-        ready = bool(bot.is_ready() and bot.get_cog("MuseumGame") is not None)
-      except Exception:
-        ready = False
+      ready = bot_is_ready(bot)
       return web.json_response(
           {"status": "ready" if ready else "starting"},
           status=200 if ready else 503,
