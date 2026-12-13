@@ -14,6 +14,11 @@ from museum.community_nlu import detect_language
 from museum.community_memory import ConversationMemory
 from museum.community_metrics import AssistantMetrics
 from museum.community_composer import compose_response
+from museum.community_summary import (
+    build_history_summary,
+    is_summary_request,
+    requested_message_limit,
+)
 
 
 GAME_ROLES = {
@@ -1001,6 +1006,46 @@ class CommunityCog(commands.Cog):
             language = "en"
         clean = self.assistant._clean(content)
         language = detect_language(clean, language)
+
+        # Read Discord's actual channel history only after an explicit summary
+        # request. Nothing is written to player saves or retained in bot memory.
+        if is_summary_request(clean):
+            limit = requested_message_limit(clean)
+            try:
+                history_messages = [
+                    item async for item in message.channel.history(
+                        limit=limit, before=message, oldest_first=False
+                    )
+                ]
+            except discord.Forbidden:
+                notice = {
+                    "vi": "Mình chưa có quyền đọc lịch sử kênh này. Hãy cấp cho ASTRIX quyền **Read Message History** rồi thử lại nhé.",
+                    "en": "I can't read this channel's history yet. Please grant ASTRIX **Read Message History** and try again.",
+                }.get(language, "I can't access this channel's message history. Please grant ASTRIX Read Message History and try again.")
+                try:
+                    await message.reply(notice, mention_author=False, allowed_mentions=discord.AllowedMentions.none())
+                except (discord.Forbidden, discord.HTTPException):
+                    pass
+                return
+            except (discord.HTTPException, AttributeError, TypeError):
+                history_messages = []
+            answer = build_history_summary(
+                history_messages,
+                language,
+                requester_id=message.author.id,
+                bot_user_id=self.bot.user.id,
+                limit=limit,
+            )
+            try:
+                await message.reply(
+                    answer,
+                    mention_author=False,
+                    allowed_mentions=discord.AllowedMentions.none(),
+                )
+            except (discord.Forbidden, discord.HTTPException):
+                pass
+            return
+
         answer = await self.assistant.respond_async(message, language=language)
         if not answer:
             return
