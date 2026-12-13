@@ -56,7 +56,7 @@ class GeodeReasoningTests(unittest.TestCase):
     def test_comparison_does_not_claim_a_universal_best_choice(self):
         answer = compare_geodes("en").casefold()
         self.assertIn("not expected value", answer)
-        self.assertIn("not proof", answer)
+        self.assertIn("not expected value or proof", answer)
         self.assertNotIn("astral is the best", answer)
 
 
