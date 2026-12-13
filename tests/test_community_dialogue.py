@@ -140,6 +140,21 @@ class DailyConversationTests(unittest.TestCase):
         self.assertIn("design", reply.lower())
         self.assertNotIn("Kafka", reply)
 
+    def test_router_routes_new_locale_aspects_to_the_same_character(self):
+        cases = (
+            ("diseño", "es", "Háblame de este personaje Firefly"),
+            ("personnalité", "fr", "Parle-moi de ce personnage Firefly"),
+            ("hintergrundgeschichte", "de", "Erzähl mir von diesem Charakter Firefly"),
+        )
+        for aspect, language, previous in cases:
+            with self.subTest(language=language, aspect=aspect):
+                reply = LocalContextAssistant._conversation_reply(
+                    aspect, None, deque(), language,
+                    [(previous, "Which aspect interests you?")],
+                )
+                self.assertIn("Firefly", reply)
+                self.assertNotIn("What character", reply)
+
     def test_explicit_correction_resolves_the_intended_aspect(self):
         reply = respond_to_daily_turn(
             "No, I mean design", "en",
