@@ -322,7 +322,9 @@ class LocalContextAssistant:
 
         # Classify a standalone social turn before attaching prior entities. Otherwise
         # "thanks" could inherit the previous Geode/character and repeat its answer.
-        social = social_reply(normalize_message(text or "", lang), lang, history)
+        # Use the detected language of this message for both normalization
+        # and the social-response locale. The player's UI locale may differ.
+        social = social_reply(normalize_message(text or "", turn_lang), turn_lang, history)
         if social:
             return social
         from museum.community_intelligence import _resolve_game, find_previous_context, understand_message
