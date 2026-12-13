@@ -116,7 +116,7 @@ class KnowledgeGapStoreTests(unittest.TestCase):
         self.store.enable(123)
         self.store.capture(123, "How does the Curio archive work?", "en")
         pending = self.store.list_pending(123)[0]
-        entry_id = self.store.approve(123, pending["id"], "It is a searchable catalogue.", 999)
+        entry_id = self.store.approve(123, pending["id"], "It is a searchable catalogue.")
         self.assertEqual(self.store.list_entries(123)[0]["id"], entry_id)
         self.assertTrue(self.store.remove_entry(123, entry_id))
         self.assertEqual(self.store.list_entries(123), [])
@@ -127,7 +127,7 @@ class KnowledgeGapStoreTests(unittest.TestCase):
         self.store.capture(123, "How does the Curio archive work?", "en")
         pending = self.store.list_pending(123)[0]
         with self.assertRaises(ValueError):
-            self.store.approve(123, pending["id"], "The API key is abc123", 999)
+            self.store.approve(123, pending["id"], "The API key is abc123")
         self.assertEqual(len(self.store.list_pending(123)), 1)
 
     def test_clear_removes_only_pending_questions(self):
