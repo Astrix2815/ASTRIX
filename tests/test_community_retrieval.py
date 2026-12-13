@@ -145,7 +145,7 @@ class RepositoryRetrievalTests(unittest.TestCase):
         self.assertIn("updated=", result)
         self.assertIn("group=curated-guide-index", result)
         self.assertRegex(result, r"freshness=(fresh|aging|stale)")
-        self.assertRegex(result, r"updated=2026-\\d{2}-\\d{2}")
+        self.assertRegex(result, r"updated=2026-\d{2}-\d{2}")
 
     def test_corpus_sources_are_explicit_and_unique(self):
         docs = build_knowledge_corpus()
