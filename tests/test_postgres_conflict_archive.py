@@ -83,12 +83,14 @@ class PostgresConflictArchiveTests(unittest.TestCase):
 
       connection = _FakeConnection()
       psycopg = types.ModuleType("psycopg")
+      psycopg.__path__ = []
       class _AsyncConnection:
         @staticmethod
         async def connect(*args, **kwargs):
           return connection
       psycopg.AsyncConnection = _AsyncConnection
       types_module = types.ModuleType("psycopg.types")
+      types_module.__path__ = []
       json_module = types.ModuleType("psycopg.types.json")
       json_module.Jsonb = lambda value: value
       psycopg.types = types_module
