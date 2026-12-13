@@ -40,6 +40,20 @@ jobs:
         run: python -m compileall -q bot.py museum tests tools
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
+      - name: Evaluate multilingual repository retrieval
+        run: |
+          python tools/bench/eval_community_retrieval.py --json retrieval-eval.json
+          {
+            echo "## Multilingual repository retrieval evaluation"
+            echo ''
+            python -c "import json; m=json.load(open('retrieval-eval.json'))['metrics']; print('| Hit@1 | Recall@5 | MRR | Precision@5 | nDCG@5 | Abstention accuracy |'); print('|---:|---:|---:|---:|---:|---:|'); print('| {} | {} | {} | {} | {} | {} |'.format(m['hit_rate_at_1'], m['recall_at_k'], m['mrr'], m['precision_at_k'], m['ndcg_at_k'], m['abstention_accuracy']))"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload retrieval evaluation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: astrix-retrieval-evaluation
+          path: retrieval-eval.json
+          retention-days: 14
 
 
   community-benchmark:
