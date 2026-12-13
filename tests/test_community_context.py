@@ -146,6 +146,71 @@ class ContextFrameTests(unittest.TestCase):
         self.assertIn("request:multi_part", rendered)
         self.assertLessEqual(len(rendered), 1200)
 
+    def test_multi_slot_clarification_tracks_partial_answers(self):
+        frame = ContextFrame()
+        frame.update(
+            "Can you give me a build for Lucy?",
+            language="en",
+            assistant_text="I found multiple matches. Which character and game did you mean?",
+            now=1,
+        )
+        self.assertEqual(frame.pending_slots, ["game", "character"])
+        self.assertTrue(frame.pending_clarification)
+
+        frame.update(
+            "ZZZ",
+            language="en",
+            channel_game=None,
+            assistant_text="Which character would you like to discuss?",
+            now=2,
+        )
+        self.assertEqual(frame.pending_slots, ["character"])
+        self.assertTrue(frame.pending_clarification)
+
+        frame.update("Lucy", language="en", channel_game="zzz", now=3)
+        self.assertEqual(frame.turn_kind, "answer_to_clarification")
+        self.assertEqual(frame.character, "Lucy")
+        self.assertEqual(frame.pending_slots, [])
+        self.assertFalse(frame.pending_clarification)
+
+    def test_topic_switch_suspends_and_explicit_return_restores_subject(self):
+        frame = ContextFrame()
+        frame.update("Tell me about Firefly", language="en", now=1)
+        self.assertEqual(frame.character, "Firefly")
+
+        frame.update("new topic: how do I earn Coins?", language="en", now=2)
+        self.assertIsNone(frame.character)
+        self.assertEqual(frame.topic, "currency")
+        self.assertEqual(len(frame.suspended_topics), 1)
+
+        frame.update("back to Firefly", language="en", channel_game="hsr", now=3)
+        self.assertEqual(frame.turn_kind, "resumed_topic")
+        self.assertEqual(frame.character, "Firefly")
+        self.assertEqual(frame.game, "hsr")
+        self.assertEqual(frame.suspended_topics, [])
+
+    def test_unrelated_question_does_not_consume_pending_slot(self):
+        frame = ContextFrame()
+        frame.update(
+            "Can you give me a build for Lucy?",
+            language="en",
+            assistant_text="Which character and game did you mean?",
+            now=1,
+        )
+        frame.update("I like the soundtrack", language="en", now=2)
+        self.assertTrue(frame.pending_clarification)
+        self.assertIn("game", frame.pending_slots)
+        self.assertIn("character", frame.pending_slots)
+
+    def test_assistant_clarification_state_is_updated_after_reply(self):
+        frame = ContextFrame()
+        frame.update("Tell me about Firefly", language="en", now=1)
+        frame.record_assistant_turn("Which aspect would you like to know about?")
+        self.assertEqual(frame.pending_slots, ["aspect"])
+        frame.record_assistant_turn("Firefly has a distinctive design.")
+        self.assertEqual(frame.pending_slots, [])
+        self.assertFalse(frame.pending_clarification)
+
 
 class ContextFrameMemoryTests(unittest.TestCase):
     def test_context_frame_is_scoped_and_cleared_with_session(self):
