@@ -26,7 +26,7 @@ class SourceReliabilityTests(unittest.TestCase):
         evidence = (
             f"[SOURCE META] id={first.source_id} kind={first.kind} "
             f"authority={first.authority_score:.2f} freshness={first.freshness} "
-            f"updated=unknown group={first.independence_group}\\n"
+            f"updated=unknown group={first.independence_group}\n"
             f"[SOURCE META] id={second.source_id} kind={second.kind} "
             f"authority={second.authority_score:.2f} freshness={second.freshness} "
             f"updated=unknown group={second.independence_group}"
@@ -39,7 +39,7 @@ class SourceReliabilityTests(unittest.TestCase):
     def test_distinct_source_families_count_separately(self):
         evidence = (
             "[SOURCE META] id=cfg kind=game_rule authority=0.98 freshness=unknown "
-            "updated=unknown group=astrix-config\\n"
+            "updated=unknown group=astrix-config\n"
             "[SOURCE META] id=guide kind=build_guide authority=0.62 freshness=fresh "
             "updated=2026-12-01 group=curated-guide-index"
         )
