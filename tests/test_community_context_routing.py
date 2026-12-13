@@ -13,6 +13,7 @@ class OfflineContextFrameRoutingTests(unittest.TestCase):
             topic="design",
             aspect="design",
             turn_kind="follow_up",
+            is_follow_up=True,
         )
         answer = LocalContextAssistant._conversation_reply(
             "what about her gameplay?",
