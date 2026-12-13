@@ -482,7 +482,12 @@ class LocalContextAssistant:
         if command_answer:
             return command_answer
         knowledge = retrieve_game_knowledge(q, lang, active_game)
-        if knowledge.text:
+        character_discussion_aspects = {"design", "personality", "story", "gameplay", "voice"}
+        is_character_aspect_turn = bool(
+            parsed.character
+            and character_discussion_aspects.intersection(parsed.intents)
+        )
+        if knowledge.text and not is_character_aspect_turn:
             return knowledge.text
         locale = {
             "en": {
