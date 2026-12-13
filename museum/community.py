@@ -2392,7 +2392,7 @@ class CommunityCog(commands.Cog):
             f"{proposal_id}`, then approve or reject it explicitly."
         )
 
-    @community_knowledge.command(name="proposals")
+    @community_knowledge.command(name="update_proposals")
     @commands.has_guild_permissions(manage_guild=True)
     async def community_knowledge_proposals(self, ctx):
         rows = await asyncio.to_thread(
@@ -2406,10 +2406,10 @@ class CommunityCog(commands.Cog):
             lines.append(
                 f"\n**Proposal #{row['id']}** → entry #{row['entry_id']} · **{row['status']}**\n{candidate}"
             )
-        lines.append("\nInspect with `a community knowledge proposal <proposal_id>`.")
+        lines.append("\nInspect with `a community knowledge update_proposal <proposal_id>`.")
         await ctx.send("\n".join(lines)[:1950])
 
-    @community_knowledge.command(name="proposal")
+    @community_knowledge.command(name="update_proposal")
     @commands.has_guild_permissions(manage_guild=True)
     async def community_knowledge_proposal(self, ctx, proposal_id: int):
         item = await asyncio.to_thread(
