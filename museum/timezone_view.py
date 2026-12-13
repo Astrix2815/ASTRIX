@@ -6,6 +6,8 @@ from zoneinfo import ZoneInfo
 
 import discord
 
+from museum.community_timezone import validate_timezone
+
 
 # 24 commonly used IANA zones across the world's major regions.
 TIMEZONE_CHOICES = (
@@ -87,6 +89,14 @@ class TimezoneSelectView(discord.ui.View):
         self.add_item(self.timezone_select)
         self.add_item(self.save_button)
         self.add_item(self.clear_button)
+        self.search_button = discord.ui.Button(
+            label="Search any IANA timezone",
+            emoji="🔎",
+            style=discord.ButtonStyle.secondary,
+            row=2,
+        )
+        self.search_button.callback = self._open_search
+        self.add_item(self.search_button)
 
     def build_embed(self):
         zone = ZoneInfo(self.current_timezone)
@@ -129,6 +139,11 @@ class TimezoneSelectView(discord.ui.View):
     async def _clear(self, interaction: discord.Interaction):
         await self.on_save(interaction, None)
 
+    async def _open_search(self, interaction: discord.Interaction):
+        await interaction.response.send_modal(
+            TimezoneSearchModal(self.user_id, self.on_save)
+        )
+
     async def on_timeout(self):
         for item in self.children:
             item.disabled = True
@@ -137,3 +152,32 @@ class TimezoneSelectView(discord.ui.View):
                 await self.message.edit(view=self)
             except (discord.NotFound, discord.Forbidden, discord.HTTPException):
                 pass
+
+
+class TimezoneSearchModal(discord.ui.Modal, title="Find a timezone"):
+    """Allow any valid IANA timezone, beyond the 24 quick picks."""
+
+    timezone_name = discord.ui.TextInput(
+        label="IANA timezone",
+        placeholder="e.g. Asia/Ho_Chi_Minh or America/New_York",
+        min_length=3,
+        max_length=80,
+        required=True,
+    )
+
+    def __init__(self, user_id: int, on_save):
+        super().__init__(timeout=180)
+        self.user_id = str(user_id)
+        self.on_save = on_save
+
+    async def on_submit(self, interaction: discord.Interaction):
+        if str(interaction.user.id) != self.user_id:
+            return await interaction.response.send_message(
+                "Only the player who opened this timezone menu can use it.",
+                ephemeral=True,
+            )
+        try:
+            zone_name = validate_timezone(str(self.timezone_name.value))
+        except ValueError as exc:
+            return await interaction.response.send_message(str(exc), ephemeral=True)
+        await self.on_save(interaction, zone_name)
