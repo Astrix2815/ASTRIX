@@ -45,9 +45,9 @@ class CommunityAnswerAuditTests(unittest.TestCase):
 
     def test_conflicting_values_across_retrieved_sources_are_high_risk(self):
         evidence = (
-            "SUBQUESTION 1: What is Epic pity?\\nVERIFIED EVIDENCE:\\n"
-            "Hard pity Epic is 80 pulls.\\n\\n"
-            "SUBQUESTION 2: Confirm Epic pity.\\nVERIFIED EVIDENCE:\\n"
+            "SUBQUESTION 1: What is Epic pity?\nVERIFIED EVIDENCE:\n"
+            "Hard pity Epic is 80 pulls.\n\n"
+            "SUBQUESTION 2: Confirm Epic pity.\nVERIFIED EVIDENCE:\n"
             "Hard pity Epic is 90 pulls."
         )
         result = audit_generated_answer(
@@ -61,9 +61,9 @@ class CommunityAnswerAuditTests(unittest.TestCase):
 
     def test_unrelated_numeric_facts_are_not_reported_as_conflicts(self):
         evidence = (
-            "SUBQUESTION 1: What is Epic pity?\\nVERIFIED EVIDENCE:\\n"
-            "Hard pity Epic is 80 pulls.\\n\\n"
-            "SUBQUESTION 2: What does the reward cost?\\nVERIFIED EVIDENCE:\\n"
+            "SUBQUESTION 1: What is Epic pity?\nVERIFIED EVIDENCE:\n"
+            "Hard pity Epic is 80 pulls.\n\n"
+            "SUBQUESTION 2: What does the reward cost?\nVERIFIED EVIDENCE:\n"
             "The reward costs 500 Coins."
         )
         result = audit_generated_answer(
