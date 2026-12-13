@@ -288,6 +288,13 @@ class LocalContextAssistant:
             previous_user = ""
             previous_assistant = ""
         turn_lang = detect_language(daily_input, fallback=lang)
+        # A bare English greeting ("hello", "hi", "hey") is language-neutral in
+        # chat and should respect the player's selected locale. Longer messages
+        # and clear non-English cues still use per-turn detection.
+        if normalize_message(daily_input, turn_lang).casefold().strip(" ?!.") in {
+            "hello", "hi", "hey", "yo",
+        }:
+            turn_lang = lang
         # A one-word aspect reply is not generic small talk: let it reach the
         # character/entity router with the previous subject attached. The daily
         # dialogue helper can acknowledge it, but returning there would prevent
