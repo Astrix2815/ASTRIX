@@ -23,47 +23,16 @@ def _fold(value: str) -> str:
 
 
 _SELF_REFERENCES = {
-    "en": (
-        "this bot", "your bot", "this game", "astrix", "in astrix",
-        "how do i play", "how to play", "how do you play",
-        "how does this game work", "get started", "beginner guide",
-        "what should i do first",
-    ),
-    "vi": (
-        "bot nay", "game nay", "game cua bot", "bot cua ban", "astrix",
-        "choi game", "cach choi", "huong dan choi", "bat dau choi",
-        "choi nhu the nao", "choi sao", "lam sao de choi", "nen lam gi dau tien",
-    ),
-    "ja": (
-        "astrix", "このbot", "このゲーム", "遊び方", "どうやって遊ぶ",
-        "始め方", "最初に何をすれば",
-    ),
-    "zh-CN": (
-        "astrix", "这个机器人", "这个bot", "这个游戏", "怎么玩",
-        "如何开始", "新手指南", "第一步做什么",
-    ),
-    "ko": (
-        "astrix", "이 봇", "이 게임", "플레이 방법", "어떻게 플레이",
-        "시작하는 방법", "처음에 뭐",
-    ),
-    "hi": (
-        "astrix", "इस बॉट", "इस गेम", "कैसे खेलें", "कैसे शुरू करें",
-        "शुरुआत कैसे",
-    ),
-    "es": (
-        "astrix", "este bot", "este juego", "como jugar", "cómo jugar",
-        "como empiezo", "cómo empiezo", "guia para principiantes",
-    ),
-    "fr": (
-        "astrix", "ce bot", "ce jeu", "comment jouer", "comment commencer",
-        "guide debutant", "guide débutant",
-    ),
-    "de": (
-        "astrix", "dieser bot", "dieses spiel", "wie spielt man",
-        "wie fange ich an", "anfanger guide", "anfänger guide",
-    ),
+    "en": ("this bot", "your bot", "this game", "astrix", "in astrix"),
+    "vi": ("bot nay", "game nay", "game cua bot", "bot cua ban", "astrix"),
+    "ja": ("astrix", "このbot", "このゲーム"),
+    "zh-CN": ("astrix", "这个机器人", "这个bot", "这个游戏"),
+    "ko": ("astrix", "이 봇", "이 게임"),
+    "hi": ("astrix", "इस बॉट", "इस गेम"),
+    "es": ("astrix", "este bot", "este juego"),
+    "fr": ("astrix", "ce bot", "ce jeu"),
+    "de": ("astrix", "dieser bot", "dieses spiel"),
 }
-
 
 _GUIDES = {
     "en": (
@@ -203,24 +172,21 @@ _GUIDES = {
 
 
 def is_astrix_gameplay_question(text: str, language: str = "en") -> bool:
-    """Return true for self-referential ASTRIX play/how-to-start questions."""
-    raw = str(text or "").casefold()
-    folded = _fold(raw)
-    markers = _SELF_REFERENCES.get(language, _SELF_REFERENCES["en"])
-    if any(marker.casefold() in raw for marker in markers if not marker.isascii()):
-        return True
-    if any(_fold(marker) in folded for marker in markers if marker.isascii()):
-        return True
-    # Generic "how do I play?" is only about ASTRIX when the bot/game is named.
+    """Require both a play/how-to-start intent and an explicit ASTRIX reference."""
+    folded = _fold(text)
+    self_refs = _SELF_REFERENCES.get(language, _SELF_REFERENCES["en"])
     generic = (
-        "how to play", "how do i play", "cach choi", "choi nhu the nao",
-        "como jugar", "comment jouer", "wie spielt man", "遊び方", "怎么玩",
-        "플레이 방법", "कैसे खेलें",
+        "how to play", "how do i play", "how do you play", "how does this game work",
+        "get started", "beginner guide", "what should i do first",
+        "cach choi", "choi nhu the nao", "choi sao", "huong dan choi",
+        "bat dau choi", "como jugar", "como empiezo", "comment jouer",
+        "comment commencer", "guide debutant", "wie spielt man",
+        "wie fange ich an", "anfanger guide", "遊び方", "どうやって遊ぶ",
+        "始め方", "怎么玩", "如何开始", "新手指南", "플레이 방법",
+        "어떻게 플레이", "시작하는 방법", "कैसे खेलें", "कैसे शुरू करें",
     )
-    self_ref = ("astrix", "this bot", "this game", "bot nay", "game nay",
-                "game cua bot", "este bot", "ce bot", "dieser bot")
-    return any(_fold(x) in folded for x in generic) and any(
-        _fold(x) in folded for x in self_ref
+    return any(_fold(phrase) in folded for phrase in generic) and any(
+        _fold(reference) in folded for reference in self_refs
     )
 
 
