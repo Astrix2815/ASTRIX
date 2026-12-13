@@ -188,6 +188,10 @@ class DailyConversationTests(unittest.TestCase):
         self.assertEqual(detect_language("Erzähl mir von diesem Charakter", "en"), "de")
         self.assertEqual(detect_language("design", "vi"), "vi")
 
+    def test_short_surprise_reactions_are_not_topic_searches(self):
+        self.assertIn("caught you off guard", respond_to_daily_turn("bro wtf", "en").lower())
+        self.assertIn("caught you off guard", respond_to_daily_turn("bruh", "en").lower())
+
     def test_multilingual_slang_normalization(self):
         self.assertIn("for real", normalize_message("ngl this is peak fr", "en"))
         self.assertIn("mort de rire", normalize_message("mdr", "fr"))
