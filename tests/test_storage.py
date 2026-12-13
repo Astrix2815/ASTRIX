@@ -394,21 +394,28 @@ class GithubPullFallbackTests(unittest.TestCase):
 
 
   def test_empty_private_repo_is_seeded_from_local_save(self):
+    import base64
+
     with open(self.path, "w", encoding="utf-8") as f:
       json.dump(self.payload, f)
     self.st.github_remote_missing = True
+    normalized = self.st._normalize_loaded_dict(json.loads(json.dumps(self.payload)))
+    serialized = json.dumps(normalized, ensure_ascii=False, indent=2)
+    encoded = base64.b64encode(serialized.encode()).decode()
     _FakeSession.responses = [
         _FakeResp(200, {"private": True, "default_branch": "main"}),
         _FakeResp(404, text="Not Found"),
         _FakeResp(201, {"content": {"sha": "created"}}),
+        _FakeResp(200, {"content": encoded, "size": len(serialized)}),
     ]
     self.assertTrue(asyncio.run(self.st.seed_github_backup_from_local()))
     self.assertEqual(len(_FakeSession.put_calls), 1)
     payload = _FakeSession.put_calls[0][2]
     self.assertNotIn("branch", payload)
-    decoded = json.loads(__import__("base64").b64decode(payload["content"]).decode())
+    decoded = json.loads(base64.b64decode(payload["content"]).decode())
     self.assertEqual(set(decoded), set(self.payload))
     self.assertFalse(self.st.github_remote_missing)
+    self.assertEqual(self.st.github_last_push_status, "verified")
 
   def test_empty_remote_file_is_not_a_failure(self):
     _FakeSession.responses = [
