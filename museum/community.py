@@ -170,8 +170,12 @@ class LocalContextAssistant:
                 "[\\U0001F300-\\U0001FAFF\\U00002600-\\U000027BF\\U0001F1E6-\\U0001F1FF]"
             )
             cleaned = emoji_pattern.sub("", answer)
-            cleaned = re.sub(r"[\\uFE00-\\uFE0F\\u1F3FB-\\u1F3FF]", "", cleaned)
-            cleaned = cleaned.replace("\\u200d", "")
+            cleaned = "".join(
+                char for char in cleaned
+                if not (0xFE00 <= ord(char) <= 0xFE0F)
+                and not (0x1F3FB <= ord(char) <= 0x1F3FF)
+                and ord(char) != 0x200D
+            )
             return re.sub(r"[ \\t]{2,}", " ", cleaned).strip()
         except Exception:
             return answer
