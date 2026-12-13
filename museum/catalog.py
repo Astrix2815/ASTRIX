@@ -26,6 +26,40 @@ GEODE_ARTWORK_BY_NAME = {
     "primordialreliccore": "primordial",
 }
 
+# Original ASTRIX Curio Archive. These are separate from third-party game Curios.
+ASTRIX_CURIO_ARCHIVE = (
+    {"id": "CUR-001", "name": "The Atlas of Dying Stars", "category": "Astral Cartography"},
+    {"id": "CUR-002", "name": "The Celestial Meridian", "category": "Astral Cartography"},
+    {"id": "CUR-003", "name": "The Observatory of Forgotten Suns", "category": "Astral Cartography"},
+    {"id": "CUR-004", "name": "The Starfall Hourglass", "category": "Astral Cartography"},
+    {"id": "CUR-005", "name": "The Navigator's Last Compass", "category": "Astral Cartography"},
+    {"id": "CUR-006", "name": "The Chronos Shard", "category": "Temporal Remnants"},
+    {"id": "CUR-007", "name": "The Clockwork of Eternity", "category": "Temporal Remnants"},
+    {"id": "CUR-008", "name": "The Hour of the Unborn", "category": "Temporal Remnants"},
+    {"id": "CUR-009", "name": "The Last King's Pocket Watch", "category": "Temporal Remnants"},
+    {"id": "CUR-010", "name": "The Paradoxical Crown", "category": "Temporal Remnants"},
+    {"id": "CUR-011", "name": "The Heart of the Hollow", "category": "Void Relics"},
+    {"id": "CUR-012", "name": "The Nameless Obelisk", "category": "Void Relics"},
+    {"id": "CUR-013", "name": "The Abyssal Tear", "category": "Void Relics"},
+    {"id": "CUR-014", "name": "The Silent Singularity", "category": "Void Relics"},
+    {"id": "CUR-015", "name": "The Shattered Gate", "category": "Void Relics"},
+    {"id": "CUR-016", "name": "The Memory of a Thousand Worlds", "category": "Echo Archives"},
+    {"id": "CUR-017", "name": "The Choir of Silent Souls", "category": "Echo Archives"},
+    {"id": "CUR-018", "name": "The Archive of Lost Names", "category": "Echo Archives"},
+    {"id": "CUR-019", "name": "The Echoing Reliquary", "category": "Echo Archives"},
+    {"id": "CUR-020", "name": "The Last Photograph", "category": "Echo Archives"},
+    {"id": "CUR-021", "name": "The First Flame Vessel", "category": "Primordial Wonders"},
+    {"id": "CUR-022", "name": "The Seed of Creation", "category": "Primordial Wonders"},
+    {"id": "CUR-023", "name": "The Leviathan's Eye", "category": "Primordial Wonders"},
+    {"id": "CUR-024", "name": "The Root of the World", "category": "Primordial Wonders"},
+    {"id": "CUR-025", "name": "The Crown of the First Dawn", "category": "Primordial Wonders"},
+    {"id": "CUR-026", "name": "The Seraphic Prism", "category": "Celestial Artifacts"},
+    {"id": "CUR-027", "name": "The Throne of the Starborn", "category": "Celestial Artifacts"},
+    {"id": "CUR-028", "name": "The Astral Covenant", "category": "Celestial Artifacts"},
+    {"id": "CUR-029", "name": "The Wings of the Celestial", "category": "Celestial Artifacts"},
+    {"id": "CUR-030", "name": "The Eternal Dawn Bell", "category": "Celestial Artifacts"},
+)
+
 SLUG_ALIASES = {
     "sw999": "silverwolf",
     "silverwolflv999": "silverwolf",
@@ -2495,7 +2529,7 @@ def resolve_character_art_url(
     relative_path = os.path.relpath(local_path, _project_root()).replace(os.sep, "/")
     if relative_path.startswith("../") or relative_path == "..":
       return None
-    return f"{raw_base}/{quote(relative_path, safe='/')}?v=20261212-artwork2"
+    return f"{raw_base}/{quote(relative_path, safe='/')}?v=20261213-astrix-art1"
   except Exception:
     return None
 
@@ -2795,8 +2829,30 @@ def find_local_artwork(name: str, info: dict | None = None) -> str | None:
         else ("weapon", "weapons", "w-engine", "wengines", "armaments", "lightcone")
     )
   elif section == "Curios":
-    # Curio/Relic assets may live in category-root folders rather than under a
-    # game directory. Use the cached category index before game-scoped aliases.
+    # Original ASTRIX Curios live directly under images/curios/<slug>.webp.
+    # Resolve these exact category-root files before the legacy game-index scan.
+    target = norm_key(name)
+    if target:
+      image_root = os.path.join(_project_root(), "images")
+      for folder_name in ("curios", "relics", "artifacts"):
+        folder = os.path.join(image_root, folder_name)
+        if not os.path.isdir(folder):
+          continue
+        matches = []
+        for walk_root, dirs, files in os.walk(folder):
+          dirs.sort(key=str.casefold)
+          for filename in files:
+            stem, ext = os.path.splitext(filename)
+            if ext.lower() not in SUPPORTED_IMAGE_EXTS:
+              continue
+            candidate = re.sub(r"^cur\d+", "", norm_key(stem))
+            if candidate == norm_key(CURIO_ARCHIVE_FILE.rsplit(".", 1)[0]):
+              continue
+            if candidate == target:
+              matches.append(os.path.join(walk_root, filename))
+        if matches:
+          return sorted(matches, key=lambda path: path.casefold())[0]
+    # Retain compatibility with existing game-sourced Curio/Relic assets.
     found = find_local_image(img_map, "CURIO", name)
     if found and os.path.isfile(found):
       return found

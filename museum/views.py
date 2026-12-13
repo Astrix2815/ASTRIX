@@ -24,6 +24,7 @@ from museum.catalog import (
     GEODE_ARTWORK_FILES,
     CURIO_ARCHIVE_FILE,
     GEODE_ARTWORK_BY_NAME,
+    ASTRIX_CURIO_ARCHIVE,
     norm_key,
     normalize_section,
     get_canonical_character_rarity,
@@ -177,7 +178,7 @@ def _geode_artwork_url(stone_key: str) -> str | None:
     return None
   return (
       f"https://raw.githubusercontent.com/{GITHUB_OWNER_REPO}/"
-      f"{GITHUB_BRANCH}/images/geodes/{filename}?v=20261212-artwork2"
+      f"{GITHUB_BRANCH}/images/geodes/{filename}?v=20261213-astrix-art1"
   )
 
 try:
@@ -4560,6 +4561,26 @@ class MuseumIndexView(discord.ui.View):
                 "subtitle": info.get("section") or "Curios",
             })
             seen.add(key)
+        # Merge the original ASTRIX Curio collection into the same Index tab.
+        # It is catalogue-only: it does not enter the live drop pool or alter
+        # Geode odds, fragments, restoration state, or player saves.
+        for archive_item in ASTRIX_CURIO_ARCHIVE:
+          key = ("ASTRIX", norm_key(archive_item["name"]))
+          if key in seen:
+            continue
+          matched.append({
+              "id": archive_item["id"],
+              "name": archive_item["name"],
+              "game": "ASTRIX",
+              "section": "Curios",
+              "rarity": "Unrated",
+              "subtitle": archive_item["category"],
+              "lore": (
+                  f"Original ASTRIX collectible artifact from the "
+                  f"{archive_item['category']} archive."
+              ),
+          })
+          seen.add(key)
       else:
         matched = [
             e
@@ -4603,6 +4624,28 @@ class MuseumIndexView(discord.ui.View):
     ]
     if self.cat_key == "characters":
       return self._merge_auto_characters(base)
+    if self.cat_key == "relics":
+      seen = {
+          (str(item.get("game") or "HSR").upper(), norm_key(str(item.get("name") or "")))
+          for item in base
+      }
+      for archive_item in ASTRIX_CURIO_ARCHIVE:
+        key = ("ASTRIX", norm_key(archive_item["name"]))
+        if key in seen:
+          continue
+        base.append({
+            "id": archive_item["id"],
+            "name": archive_item["name"],
+            "game": "ASTRIX",
+            "section": "Curios",
+            "rarity": "Unrated",
+            "subtitle": archive_item["category"],
+            "lore": (
+                f"Original ASTRIX collectible artifact from the "
+                f"{archive_item['category']} archive."
+            ),
+        })
+        seen.add(key)
     return base
 
   def _available_games(self, base_items: list[dict]) -> list[str]:
