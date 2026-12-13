@@ -342,6 +342,30 @@ def _character_profile_answer(text: str, language: str = "en") -> str | None:
             "story": "Dies ist eine kurze Einführung, keine vollständige Lore-Zeitleiste oder Quest-Zusammenfassung.",
             "overview": "Dies ist eine kurze Katalogbeschreibung; ich erfinde keine unbestätigten Details.",
         },
+        "ja": {
+            "design": "ローカルカタログには短いプロフィールのみがあり、衣装・色・視覚的モチーフの検証済み分析はありません。",
+            "personality": "これは簡潔なプロフィールであり、性格の完全な分析ではありません。",
+            "story": "これは短い紹介であり、完全なストーリー年表やクエストごとの要約ではありません。",
+            "overview": "これはカタログの短い紹介です。確認できない詳細を作りません。",
+        },
+        "zh-CN": {
+            "design": "本地目录只有简短角色简介，没有经过核实的服装、配色或视觉元素分析。",
+            "personality": "这是简要角色简介，并非完整的性格分析。",
+            "story": "这是简短介绍，并非完整剧情时间线或逐个任务的总结。",
+            "overview": "这是目录中的简短介绍；我不会编造未经核实的细节。",
+        },
+        "ko": {
+            "design": "로컬 카탈로그에는 짧은 프로필만 있으며 의상, 색상 또는 시각적 모티프에 대한 검증된 분석은 없습니다.",
+            "personality": "간략한 프로필이며 성격에 대한 완전한 분석은 아닙니다.",
+            "story": "짧은 소개이며 전체 스토리 연표나 퀘스트별 요약은 아닙니다.",
+            "overview": "카탈로그의 짧은 소개입니다. 확인되지 않은 세부 정보는 만들어내지 않겠습니다.",
+        },
+        "hi": {
+            "design": "स्थानीय कैटलॉग में केवल छोटा परिचय है; पोशाक, रंग या दृश्य प्रतीकों का सत्यापित विश्लेषण उपलब्ध नहीं है।",
+            "personality": "यह संक्षिप्त प्रोफ़ाइल है, व्यक्तित्व का पूरा विश्लेषण नहीं।",
+            "story": "यह छोटा परिचय है, पूरी कहानी की समयरेखा या हर मिशन का सारांश नहीं।",
+            "overview": "यह कैटलॉग का संक्षिप्त परिचय है; मैं अपुष्ट विवरण नहीं गढ़ूँगा।",
+        },
     }
     scope = scopes.get(language, scopes["en"]).get(aspect, "")
     if language == "vi":
@@ -352,6 +376,14 @@ def _character_profile_answer(text: str, language: str = "en") -> str | None:
         source_note = "La descripción original del catálogo está guardada actualmente en inglés."
     elif language == "de":
         source_note = "Die ursprüngliche Katalogbeschreibung ist derzeit auf Englisch gespeichert."
+    elif language == "ja":
+        source_note = "カタログの原文プロフィールは現在英語で保存されています。"
+    elif language == "zh-CN":
+        source_note = "目录中的原始简介目前以英语保存。"
+    elif language == "ko":
+        source_note = "카탈로그 원문 프로필은 현재 영어로 저장되어 있습니다."
+    elif language == "hi":
+        source_note = "कैटलॉग का मूल परिचय अभी अंग्रेज़ी में संग्रहीत है।"
     else:
         source_note = ""
 
