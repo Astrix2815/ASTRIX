@@ -284,37 +284,65 @@ def _character_profile_answer(text: str, language: str = "en") -> str | None:
         }
         return messages.get(language, messages["en"])
 
-    if aspect == "design":
-        scope = {
-            "en": "The local catalog has a short character profile, not a verified breakdown of outfit, colors or visual motifs.",
-            "vi": "Danh mục offline hiện chỉ có phần giới thiệu ngắn, chưa có phân tích tạo hình đã xác minh về trang phục, màu sắc hay họa tiết.",
-            "es": "El catálogo local solo contiene un perfil breve, no un análisis verificado del vestuario, los colores o los motivos visuales.",
-            "fr": "Le catalogue local ne contient qu'un court profil, pas d'analyse vérifiée de la tenue, des couleurs ou des motifs visuels.",
-            "de": "Der lokale Katalog enthält nur ein Kurzprofil, keine verifizierte Analyse von Kleidung, Farben oder visuellen Motiven.",
-        }.get(language, "The local catalog has a short character profile, not a verified visual-design breakdown.")
-    elif aspect == "story":
-        scope = {
-            "en": "This is a short curated introduction, not a complete lore timeline or quest-by-quest summary.",
-            "vi": "Đây là phần giới thiệu ngắn đã biên soạn, không phải toàn bộ dòng thời gian lore hay tóm tắt từng nhiệm vụ.",
-            "es": "Es una introducción breve y revisada, no una cronología completa ni un resumen de cada misión.",
-            "fr": "Il s'agit d'une courte présentation éditoriale, pas d'une chronologie complète ni d'un résumé de chaque quête.",
-            "de": "Dies ist eine kurze redaktionelle Einführung, keine vollständige Lore-Zeitleiste oder Zusammenfassung aller Quests.",
-        }.get(language, "This is a short curated introduction, not a complete lore timeline.")
-    else:
-        scope = ""
-
-    templates = {
-        "en": f"**{display}** — {description}" + (f"\n\n_{scope}_" if scope else ""),
-        "vi": f"**{display}** — {description}" + (f"\n\n_{scope}_" if scope else ""),
-        "es": f"**{display}** — {description}" + (f"\n\n_{scope}_" if scope else ""),
-        "fr": f"**{display}** — {description}" + (f"\n\n_{scope}_" if scope else ""),
-        "de": f"**{display}** — {description}" + (f"\n\n_{scope}_" if scope else ""),
-        "ja": f"**{display}** — {description}" + ("\n\nこれは短い紹介であり、完全なストーリー解説ではありません。" if aspect == "story" else ""),
-        "zh-CN": f"**{display}** — {description}" + ("\n\n这只是简短介绍，并非完整的剧情时间线或任务总结。" if aspect == "story" else ""),
-        "ko": f"**{display}** — {description}" + ("\n\n이는 짧은 소개이며 전체 스토리 연표나 퀘스트별 요약은 아닙니다." if aspect == "story" else ""),
-        "hi": f"**{display}** — {description}" + ("\n\nयह संक्षिप्त परिचय है, पूरी कहानी की समयरेखा नहीं।" if aspect == "story" else ""),
+    labels = {
+        "en": {"overview": "Character profile", "design": "Design", "personality": "Personality", "story": "Story overview"},
+        "vi": {"overview": "Hồ sơ nhân vật", "design": "Thiết kế", "personality": "Tính cách", "story": "Tổng quan cốt truyện"},
+        "es": {"overview": "Perfil del personaje", "design": "Diseño", "personality": "Personalidad", "story": "Resumen de historia"},
+        "fr": {"overview": "Profil du personnage", "design": "Design", "personality": "Personnalité", "story": "Aperçu de l'histoire"},
+        "de": {"overview": "Charakterprofil", "design": "Design", "personality": "Persönlichkeit", "story": "Story-Überblick"},
+        "ja": {"overview": "キャラクタープロフィール", "design": "デザイン", "personality": "性格", "story": "ストーリー概要"},
+        "zh-CN": {"overview": "角色简介", "design": "设计", "personality": "性格", "story": "剧情简介"},
+        "ko": {"overview": "캐릭터 프로필", "design": "디자인", "personality": "성격", "story": "스토리 개요"},
+        "hi": {"overview": "किरदार परिचय", "design": "डिज़ाइन", "personality": "व्यक्तित्व", "story": "कहानी का परिचय"},
     }
-    return templates.get(language, templates["en"])
+    label = labels.get(language, labels["en"]).get(aspect, "Character profile")
+
+    scopes = {
+        "en": {
+            "design": "The local catalog has a short character profile, not a verified breakdown of outfit, colors or visual motifs.",
+            "personality": "This is a concise curated profile, not a complete personality analysis.",
+            "story": "This is a short curated introduction, not a complete lore timeline or quest-by-quest summary.",
+            "overview": "This is a short catalog introduction. I won't invent details beyond the reviewed profile.",
+        },
+        "vi": {
+            "design": "Danh mục offline chỉ có phần giới thiệu ngắn, chưa có phân tích tạo hình đã xác minh về trang phục, màu sắc hay họa tiết.",
+            "personality": "Đây là hồ sơ ngắn đã biên soạn, chưa phải phân tích đầy đủ về tính cách.",
+            "story": "Đây là phần giới thiệu ngắn, không phải toàn bộ dòng thời gian lore hay tóm tắt từng nhiệm vụ.",
+            "overview": "Đây là phần giới thiệu ngắn trong danh mục; mình sẽ không tự thêm chi tiết chưa được xác minh.",
+        },
+        "es": {
+            "design": "El catálogo local solo contiene un perfil breve, no un análisis verificado del vestuario, los colores o los motivos visuales.",
+            "personality": "Es un perfil breve, no un análisis completo de la personalidad.",
+            "story": "Es una introducción breve, no una cronología completa ni un resumen de cada misión.",
+            "overview": "Es una introducción breve del catálogo; no inventaré detalles que no estén verificados.",
+        },
+        "fr": {
+            "design": "Le catalogue local ne contient qu'un court profil, pas d'analyse vérifiée de la tenue, des couleurs ou des motifs visuels.",
+            "personality": "Il s'agit d'un profil concis, pas d'une analyse complète de la personnalité.",
+            "story": "C'est une courte présentation, pas une chronologie complète ni un résumé de chaque quête.",
+            "overview": "C'est une courte présentation du catalogue ; je n'inventerai pas de détails non vérifiés.",
+        },
+        "de": {
+            "design": "Der lokale Katalog enthält nur ein Kurzprofil, keine verifizierte Analyse von Kleidung, Farben oder visuellen Motiven.",
+            "personality": "Dies ist ein kurzes Profil, keine vollständige Persönlichkeitsanalyse.",
+            "story": "Dies ist eine kurze Einführung, keine vollständige Lore-Zeitleiste oder Quest-Zusammenfassung.",
+            "overview": "Dies ist eine kurze Katalogbeschreibung; ich erfinde keine unbestätigten Details.",
+        },
+    }
+    scope = scopes.get(language, scopes["en"]).get(aspect, "")
+    if language == "vi":
+        source_note = "Mô tả nội dung hiện được lưu bằng tiếng Anh trong kho ASTRIX."
+    elif language in {"es", "fr", "de"}:
+        source_note = "The catalog's source description is currently stored in English."
+    else:
+        source_note = ""
+
+    answer = f"**{label} — {display}**\n{description}"
+    if scope:
+        answer += f"\n\n_{scope}_"
+    if source_note:
+        answer += f"\n_{source_note}_"
+    return answer
 
 
 def _answer_single_game_question(text: str, language: str = "en", game: str | None = None) -> str | None:
