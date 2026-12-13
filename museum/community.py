@@ -1725,7 +1725,7 @@ class CommunityCog(commands.Cog):
         await ctx.send(
             "**ASTRIX Knowledge Gap Collection**\n"
             f"Collection: {'enabled' if status['enabled'] else 'off'}\n"
-            "Commands: on, off, gaps, approve <id> <answer>, entries, remove <id>, clear.\n"
+            "Commands: on, off, gaps, research <id>, approve <id> <answer>, entries, remove <id>, clear.\n"
             "When enabled, unanswered information questions are stored for up to 30 days. "
             "No author or channel IDs are stored. Only server managers can review them. "
             "AI-generated answers are never auto-added to trusted knowledge."
@@ -1785,6 +1785,62 @@ class CommunityCog(commands.Cog):
             "to the curated repository knowledge sources manually."
         )
         await ctx.send("\n".join(lines)[:1900])
+
+    @community_knowledge.command(name="research")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_research(self, ctx, gap_id: int):
+        """Compare a pending question with source-labelled local repository evidence."""
+        catalog = self.assistant._command_catalog
+        if catalog is None:
+            from museum.community_commands import build_command_catalog
+            catalog = build_command_catalog(self.bot)
+        dossier = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.research,
+            int(ctx.guild.id), gap_id, catalog or (),
+        )
+        if not dossier.get("available"):
+            return await ctx.send(
+                "Knowledge storage is unavailable. Configure ASTRIX_DATA_DIR first."
+            )
+        if not dossier.get("found"):
+            return await ctx.send(f"Pending knowledge question #{gap_id} was not found.")
+        question = discord.utils.escape_markdown(
+            discord.utils.escape_mentions(dossier["question"])
+        )
+        reliability = dossier.get("reliability") or {}
+        sources = dossier.get("sources") or []
+        independent = int(reliability.get("independent_source_count", 0))
+        authority = reliability.get("authority_score")
+        authority_text = f"{float(authority):.2f}" if authority is not None else "unknown"
+        lines = [
+            f"**ASTRIX · Evidence Dossier #{gap_id}**",
+            f"Question: {question}",
+            f"Language: {dossier.get('language', 'en')} · Game: {dossier.get('game') or 'general'} · "
+            f"Repeated: {dossier.get('occurrences', 1)}×",
+            f"Local sources: {len(sources)} · Independent source families: {independent} · "
+            f"Authority indicator: {authority_text} · Freshness: {reliability.get('freshness', 'unknown')}",
+        ]
+        if not sources:
+            lines.append(
+                "\nNo matching evidence was found in ASTRIX's maintained local knowledge corpus. "
+                "Do not treat an AI draft or an unsupported guess as a source."
+            )
+        else:
+            for index, source in enumerate(sources[:3], 1):
+                title = discord.utils.escape_markdown(str(source["title"]))[:100]
+                facts = discord.utils.escape_mentions(str(source["facts"]))
+                facts = discord.utils.escape_markdown(facts)[:360]
+                lines.append(
+                    f"\n**{index}. {title}** · {source['kind']} · match {source['score']:.2f}\n"
+                    f"Source: `{source['source'][:120]}` · authority {source['authority_score']:.2f} · "
+                    f"{source['freshness']} · family: {source['independence_group']}\n"
+                    f"{facts}"
+                )
+        lines.append(
+            "\nThis dossier is evidence, not an approved answer. Review the sources, "
+            "then use `a community knowledge approve <id> <answer>` only when the answer is confirmed."
+        )
+        await ctx.send("\n".join(lines)[:1950])
 
     @community_knowledge.command(name="approve")
     @commands.has_guild_permissions(manage_guild=True)
