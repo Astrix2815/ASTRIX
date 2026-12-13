@@ -57,3 +57,101 @@ def compare_geodes(language: str = "en") -> str | None:
         lines.append(row_template.format(**row,event=event_label if row["event_only"] else ""))
     lines.extend((note,source))
     return "\n".join(lines)
+
+
+# Dialogue control-flow helpers. These are deliberately separate from factual NLU.
+_PENDING_QUESTIONS = (
+    (("game", "character"), (
+        "which game and character", "what game and character",
+        "game nào và nhân vật nào", "game va nhan vat nao",
+        "どのゲーム", "哪个游戏", "어떤 게임", "कौन सा गेम",
+        "qué juego", "quel jeu", "welches spiel",
+    )),
+    (("game",), (
+        "which game", "what game", "game nào", "thuộc game nào",
+        "どのゲーム", "哪个游戏", "어떤 게임", "कौन सा गेम",
+        "qué juego", "quel jeu", "welches spiel",
+    )),
+    (("character",), (
+        "which character", "what character", "which one", "who do you mean",
+        "nhân vật nào", "nhan vat nao", "bạn muốn nói đến ai",
+        "どのキャラクター", "哪个角色", "哪位角色", "어떤 캐릭터",
+        "कौन सा किरदार", "qué personaje", "quel personnage", "welche figur",
+    )),
+    (("aspect",), (
+        "which aspect", "what aspect", "what would you like to know about",
+        "muốn tìm hiểu phần nào", "muốn bàn về phần nào",
+        "どの点", "哪方面", "어떤 부분", "किस पहलू",
+        "qué aspecto", "quel aspect", "welcher aspekt",
+    )),
+    (("detail",), (
+        "which part", "what part", "which point", "what point",
+        "ý nào", "phần nào", "điểm nào", "どの部分", "哪一点",
+        "어떤 부분", "कौन सा हिस्सा", "qué parte", "quel point",
+        "welcher punkt",
+    )),
+)
+
+_RETURN_CUES = (
+    "back to", "go back to", "return to", "let's go back", "lets go back",
+    "quay lại", "trở lại", "nói tiếp chuyện", "quay về chủ đề",
+    "volvamos a", "retomemos", "revenons à", "zurück zu",
+    "話を戻", "さっきの話に戻", "回到", "接着刚才",
+    "다시 돌아가", "아까 이야기로 돌아", "वापस उसी", "फिर से उसी",
+)
+
+
+def pending_slots_from_assistant(text: str) -> tuple[str, ...]:
+    """Extract only explicit missing-information slots from an assistant question."""
+    value = re.sub(r"\\s+", " ", str(text or "").casefold()).strip()
+    if not value or not value.endswith(("?", "？")):
+        return ()
+    for slots, phrases in _PENDING_QUESTIONS:
+        if any(phrase in value for phrase in phrases):
+            return slots
+    return ()
+
+
+def remaining_pending_slots(
+    slots,
+    *,
+    explicit_game: bool = False,
+    character: str | None = None,
+    item: str | None = None,
+    intents=(),
+) -> tuple[str, ...]:
+    """Resolve only the slots supported by explicit evidence in this turn."""
+    filled = set()
+    if explicit_game:
+        filled.add("game")
+    if character or item:
+        filled.add("character")
+    intent_set = set(intents or ())
+    if intent_set.intersection({"design", "personality", "story", "gameplay", "voice", "build"}):
+        filled.add("aspect")
+    if intent_set - {"social_greet", "social_thanks", "social_bye"}:
+        filled.add("detail")
+    return tuple(slot for slot in (slots or ()) if slot not in filled)
+
+
+def is_return_to_topic(text: str) -> bool:
+    value = re.sub(r"\\s+", " ", str(text or "").casefold()).strip()
+    return any(cue in value for cue in _RETURN_CUES)
+
+
+def return_target(text: str) -> str | None:
+    """Extract a named subject after a return cue; generic cues return None."""
+    value = str(text or "").strip()
+    patterns = (
+        r"(?:back to|go back to|return to)\\s+(.+?)[?.! ]*$",
+        r"(?:quay lại|trở lại|quay về chủ đề)\\s+(.+?)[?.! ]*$",
+        r"(?:volvamos a|retomemos|revenons à|zurück zu)\\s+(.+?)[?.! ]*$",
+        r"(?:回到|接着刚才的?)\\s*(.+?)[。！？? ]*$",
+        r"(?:다시 돌아가|아까 이야기로 돌아)\\s*(.+?)[.!? ]*$",
+    )
+    for pattern in patterns:
+        match = re.search(pattern, value, flags=re.IGNORECASE)
+        if match:
+            target = match.group(1).strip(" \\"'「」『』")
+            return target[:80] or None
+    return None
