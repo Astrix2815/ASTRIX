@@ -293,10 +293,20 @@ class LocalContextAssistant:
         # dialogue helper can acknowledge it, but returning there would prevent
         # the actual character-intent path from running.
         normalized_daily_input = normalize_message(daily_input, turn_lang).casefold().strip(" ?!.")
+        routed_aspects = {
+            "design", "visual design", "diseño", "apariencia", "thiết kế",
+            "ngoại hình", "外見", "デザイン", "设计", "디자인", "डिज़ाइन",
+            "lore", "backstory", "story", "historia", "trasfondo", "histoire",
+            "hintergrundgeschichte", "cốt truyện", "物語", "剧情", "스토리", "कहानी",
+            "personality", "personalidad", "personnalité", "persönlichkeit",
+            "tính cách", "性格", "个性", "성격", "व्यक्तित्व",
+            "gameplay", "jugabilidad", "playstyle", "style de jeu", "spielweise",
+            "lối chơi", "玩法", "戦闘", "플레이 스타일", "गेम플레이",
+        }
         aspect_followup = bool(
             previous_user
             and not topic_reset
-            and normalized_daily_input in short_aspects
+            and normalized_daily_input in routed_aspects
         )
         daily_reply = respond_to_daily_turn(
             daily_input,
