@@ -243,6 +243,11 @@ class CommunityAI:
         self.cache_max_entries = self._bounded_int(
             env.get("ASTRIX_AI_CACHE_MAX_ENTRIES"), 2000, 0, 50000
         )
+        # Raw prior dialogue is not shared with an external provider by default.
+        # The compact context frame is still available for entity/topic continuity.
+        self.share_dialogue_history = str(
+            env.get("ASTRIX_AI_SHARE_DIALOGUE_HISTORY", "false")
+        ).strip().casefold() in {"1", "true", "yes", "on"}
 
         self._cooldown_until = 0.0
         self._consecutive_failures = 0
@@ -458,7 +463,7 @@ class CommunityAI:
             "user_text": user_text,
             "language": language,
             "game": game,
-            "history": history,
+            "history": history if self.share_dialogue_history else (),
             "grounded_context": grounded_context,
             "fallback_answer": fallback_answer,
             "context_frame": context_frame,
