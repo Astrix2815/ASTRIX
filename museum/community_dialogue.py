@@ -24,6 +24,30 @@ def _clean(text: str) -> str:
         r"\bmn\b": "mọi người",
         r"\btks\b": "thanks",
         r"\bthx\b": "thanks",
+        r"\bkhum\b": "không",
+        r"\bhong\b": "không",
+        r"\bhông\b": "không",
+        r"\bhem\b": "không",
+        r"\bbtw\b": "by the way",
+        r"\bngl\b": "not gonna lie",
+        r"\bfrfr\b": "for real for real",
+        r"\bfr\b": "for real",
+        r"\bimo\b": "in my opinion",
+        r"\bafaik\b": "as far as i know",
+        r"\brn\b": "right now",
+        r"\bpls\b": "please",
+        r"\bplz\b": "please",
+        r"\btysm\b": "thank you so much",
+        r"\bily\b": "i love you",
+        r"\bmdr\b": "mort de rire",
+        r"\bptdr\b": "pété de rire",
+        r"\bjsp\b": "je ne sais pas",
+        r"\btkt\b": "t'inquiète",
+        r"\bntp\b": "no te preocupes",
+        r"\bxq\b": "por qué",
+        r"\bpq\b": "por qué",
+        r"\bka\b": "keine ahnung",
+        r"\bkp\b": "kein plan",
     }
     for pattern, replacement in replacements.items():
         value = re.sub(pattern, replacement, value)
@@ -76,6 +100,88 @@ def respond_to_daily_turn(
         # A safe shortening operation: return the first sentence only.
         first = re.split(r"(?<=[.!?。！？])\s+|\n", prior, maxsplit=1)[0].strip()
         return first[:700] if first else None
+
+    # Contextual continuation: short aspect labels resolve against the previous
+    # user turn, instead of triggering another generic clarification.
+    aspect_aliases = {
+        "design": ("design", "visual design", "thiết kế", "ngoại hình", "デザイン", "设计", "디자인"),
+        "lore": ("lore", "backstory", "story", "cốt truyện", "tiểu sử", "設定", "背景故事", "세계관", "설정"),
+        "personality": ("personality", "tính cách", "人格", "性格", "성격"),
+        "gameplay": ("gameplay", "kit", "mechanics", "lối chơi", "cơ chế", "玩法", "操作", "플레이"),
+        "voice": ("voice", "voice acting", "giọng", "lồng tiếng", "声", "配音", "목소리"),
+        "build": ("build", "team", "team comp", "đội hình", "装备", "配队", "빌드"),
+        "opinion": ("your opinion", "what do you think", "đánh giá", "nhận xét", "どう思う", "评价", "평가"),
+    }
+    if prior_user:
+        aspect = next((key for key, aliases in aspect_aliases.items()
+                       if q in aliases or q.rstrip("?!.") in aliases), None)
+        subject_context = any(token in prior_user.casefold() for token in (
+            "character", "nhân vật", "about ", "tell me", "nói về", "who is",
+            "キャラ", "角色", "캐릭터", "waifu", "husbando",
+        ))
+        if aspect and subject_context:
+            labels = {
+                "vi": {"design":"thiết kế","lore":"cốt truyện và quá khứ","personality":"tính cách","gameplay":"lối chơi và bộ kỹ năng","voice":"giọng nói và lồng tiếng","build":"build và đội hình","opinion":"đánh giá tổng thể"},
+                "en": {"design":"design","lore":"lore and backstory","personality":"personality","gameplay":"gameplay and kit","voice":"voice acting","build":"build and team options","opinion":"overall impression"},
+                "ja": {"design":"デザイン","lore":"設定と背景","personality":"性格","gameplay":"性能とプレイスタイル","voice":"声と演技","build":"ビルドと編成","opinion":"全体的な評価"},
+                "zh-CN": {"design":"设计","lore":"背景故事","personality":"性格","gameplay":"玩法与技能组","voice":"配音表现","build":"配装与队伍","opinion":"整体评价"},
+                "ko": {"design":"디자인","lore":"설정과 서사","personality":"성격","gameplay":"플레이 방식과 스킬 구성","voice":"목소리와 연기","build":"빌드와 파티 조합","opinion":"전반적인 평가"},
+                "hi": {"design":"डिज़ाइन","lore":"कहानी और पृष्ठभूमि","personality":"व्यक्तित्व","gameplay":"गेमप्ले और स्किल किट","voice":"आवाज़ और अभिनय","build":"बिल्ड और टीम विकल्प","opinion":"समग्र राय"},
+                "es": {"design":"diseño","lore":"historia y trasfondo","personality":"personalidad","gameplay":"jugabilidad y habilidades","voice":"voz e interpretación","build":"build y equipo","opinion":"opinión general"},
+                "fr": {"design":"design","lore":"histoire et passé","personality":"personnalité","gameplay":"gameplay et compétences","voice":"voix et doublage","build":"build et équipe","opinion":"avis général"},
+                "de": {"design":"Design","lore":"Hintergrundgeschichte","personality":"Persönlichkeit","gameplay":"Gameplay und Fähigkeiten","voice":"Stimme und Synchronisation","build":"Build und Team","opinion":"Gesamteindruck"},
+            }
+            label = labels.get(lang, labels["en"])[aspect]
+            templates = {
+                "vi": "À, bạn muốn nói về **{topic}** của nhân vật vừa nhắc tới đúng không? Mình sẽ tập trung vào phần đó, không hỏi lại chủ đề nữa.",
+                "en": "Got it—you mean the character's **{topic}**. I'll stay on that aspect instead of asking what character/topic you mean again.",
+                "ja": "なるほど、さっきのキャラクターの**{topic}**ですね。その点に絞って話を続けます。",
+                "zh-CN": "明白，你想聊刚才那位角色的**{topic}**。我会直接围绕这一点继续，不再重复问主题。",
+                "ko": "아, 아까 말한 캐릭터의 **{topic}** 말씀이군요. 그 부분에 집중해서 이어갈게요.",
+                "hi": "समझ गया—आप उसी किरदार के **{topic}** की बात कर रहे हैं। मैं उसी पहलू पर आगे बढ़ूँगा。",
+                "es": "¡Entendido! Te refieres al **{topic}** del personaje que mencionaste. Seguimos desde ese punto.",
+                "fr": "Compris ! Tu parles du **{topic}** du personnage mentionné. Je continue sur cet aspect.",
+                "de": "Alles klar – du meinst das **{topic}** der zuvor genannten Figur. Ich bleibe bei diesem Aspekt.",
+            }
+            return templates.get(lang, templates["en"]).format(topic=label)
+
+    # Short reactions are conversation turns, not failed topic searches.
+    if re.fullmatch(r"(?:lol+|lmao+|rofl+|ㅋㅋ+|ㅎㅎ+|草+|w{2,}|jaja+|mdr|ptdr|笑死|哈哈+|x+d+|=+\)+|:d+)[.! ]*", q):
+        return {
+            "vi": "ㅋㅋ nghe có vẻ đoạn đó khá hài đấy. Kể tiếp đi, mình đang theo mạch.",
+            "en": "ㅋㅋ okay, that one landed. Go on—I'm following.",
+            "ja": "草 😂 その流れ、続けてどうぞ。",
+            "zh-CN": "哈哈，懂这个反应 😂 继续说，我跟得上。",
+            "ko": "ㅋㅋㅋ 반응 이해했어요. 계속 말해 봐요!",
+            "hi": "ㅋㅋ समझ गया! आगे बताइए, मैं बातचीत के साथ हूँ。",
+            "es": "jajaja, vale 😄 sigue, te estoy siguiendo.",
+            "fr": "mdr 😄 vas-y, je suis le fil.",
+            "de": "haha 😄 erzähl weiter, ich bin dabei.",
+        }.get(lang, "Haha, go on—I'm following.")
+    if re.fullmatch(r"(?:fr|frfr|real|true|facts|so real|this|exactly|chuẩn|đúng|それな|对|确实|맞아|ㅇㅈ)[.! ]*", q):
+        return {
+            "vi": "Chuẩn luôn. Bạn muốn đào sâu ý này hay chuyển sang phần khác?",
+            "en": "For real. Want to unpack that point or move to the next one?",
+            "ja": "それな。もう少し掘り下げる？それとも次の話に行く？",
+            "zh-CN": "确实。想继续聊深一点，还是换下一个话题？",
+            "ko": "ㅇㅈ. 이 얘기를 더 해볼까요, 아니면 다음 주제로 넘어갈까요?",
+            "hi": "बिल्कुल। इस बात को और समझें या अगले विषय पर जाएँ。",
+            "es": "Totalmente. ¿Lo desarrollamos un poco más o pasamos a otra cosa?",
+            "fr": "Carrément. On approfondit ou on passe à autre chose ?",
+            "de": "Safe. Wollen wir das vertiefen oder zum nächsten Thema?",
+        }.get(lang, "Exactly. Want to go deeper or move on?")
+    if re.fullmatch(r"(?:idk|dunno|no idea|不知道|知らない|몰라|모르겠어|không biết|ko biết|chịu|¯_\\(ツ\\)_/¯)[.! ]*", q):
+        return {
+            "vi": "Không sao, chưa biết cũng bình thường. Mình có thể cùng bạn tìm hiểu từ đầu.",
+            "en": "No worries—it's fine not to know. We can figure it out together.",
+            "ja": "大丈夫、知らなくても問題ないですよ。一緒に調べていきましょう。",
+            "zh-CN": "没关系，不知道也很正常。我们可以一起从头弄清楚。",
+            "ko": "괜찮아요, 모를 수도 있죠. 같이 처음부터 알아봐요.",
+            "hi": "कोई बात नहीं। हम इसे शुरुआत से साथ में समझ सकते हैं。",
+            "es": "No pasa nada, podemos descubrirlo desde cero.",
+            "fr": "Pas de souci, on peut chercher ensemble depuis le début.",
+            "de": "Kein Problem, wir können es gemeinsam herausfinden.",
+        }.get(lang, "No worries—we can figure it out together.")
 
     # Only treat a bare opinion prompt as small talk. If it names a subject
     # (e.g. "what do you think about Firefly?"), let the knowledge/topic router
