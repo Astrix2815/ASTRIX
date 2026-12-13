@@ -137,6 +137,10 @@ class ContextFrame:
                 if target_key in searchable:
                     index = candidate_index
                     break
+            else:
+                # An explicit target that does not match a suspended topic must
+                # never revive an unrelated stale subject.
+                return False
         snapshot = self.suspended_topics.pop(index)
         for key in ("game", "character", "item", "topic", "aspect"):
             setattr(self, key, snapshot.get(key))
