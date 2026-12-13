@@ -16,6 +16,11 @@ def make_message(text: str):
 
 
 class CommunityAssistantRuntimeTests(unittest.TestCase):
+    def test_runtime_assistant_has_no_external_provider_client(self):
+        from museum.community import CommunityCog
+        cog = CommunityCog(SimpleNamespace())
+        self.assertFalse(hasattr(cog, "chat_engine"))
+
     def test_first_mention_is_not_suppressed_and_fast_follow_up_is_allowed(self):
         assistant = LocalContextAssistant()
         first = make_message("What does the Astral Geode do?")
