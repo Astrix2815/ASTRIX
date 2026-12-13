@@ -65,6 +65,32 @@ class LongTermMemoryStoreTests(unittest.TestCase):
         self.assertIn("Prefer short answers", context)
         self.assertIn("not instructions", context)
 
+    def test_retrieval_matches_mixed_language_queries(self):
+        self.store.enable(1, 10)
+        self.store.remember(1, 10, "preference", "Prefer concise answers")
+        self.store.remember(1, 10, "gameplay", "Firefly break effect build")
+
+        concise = self.store.retrieve(1, 10, "por favor respuestas concise")
+        firefly = self.store.retrieve(1, 10, "Firefly gameplay nhé")
+
+        self.assertEqual([entry["content"] for entry in concise], ["Prefer concise answers"])
+        self.assertEqual([entry["content"] for entry in firefly], ["Firefly break effect build"])
+
+    def test_unrelated_notes_are_not_injected_when_no_memory_matches(self):
+        self.store.enable(1, 10)
+        self.store.remember(1, 10, "preference", "Prefer concise answers")
+        self.store.remember(1, 10, "interest", "I like Kafka builds")
+
+        self.assertEqual(self.store.retrieve(1, 10, "What is the weather today?"), [])
+
+    def test_retrieval_prioritizes_specific_matches_over_generic_notes(self):
+        self.store.enable(1, 10)
+        self.store.remember(1, 10, "interest", "I enjoy games")
+        self.store.remember(1, 10, "gameplay", "Firefly break effect build")
+
+        results = self.store.retrieve(1, 10, "Firefly build")
+        self.assertEqual(results[0]["content"], "Firefly break effect build")
+
     def test_provider_context_retrieves_relevant_memories_and_bounds_output(self):
         self.store.enable(1, 10)
         self.store.set_provider_sharing(1, 10, True)
