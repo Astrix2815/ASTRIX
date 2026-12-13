@@ -451,8 +451,8 @@ def _circle_avatar(image, draw, avatar_bytes, center, radius, fallback="ASTRIX")
 
 @_localized_banner
 def render_index_grid(items, title, metrics, page, total_pages, image_resolver):
-    """Render the eight-entry archive grid; character details use a separate banner."""
-    width, height = 1200, 770
+    """Render eight archive entries with artwork-first, two-column cards."""
+    width, height = 1200, 1580
     metrics = [str(m) for m in (metrics or [])]
     discovered = metrics[0].split("  ", 1)[-1] if metrics else str(len(items or []))
     chips = [(f"TAB  {str(title).upper()}", ui.PRIMARY),
@@ -464,53 +464,43 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver):
                   chips=chips)
     draw = ImageDraw.Draw(image, "RGBA")
 
-    left, gap, card_w, card_h = 38, 12, 272, 264
+    # Two columns instead of four give each of the eight shared-banner
+    # artworks roughly twice the display width. Artwork sits above metadata,
+    # so names and labels no longer squeeze the image into a narrow strip.
+    left, gap, card_w, card_h = 38, 18, 553, 330
     top = CONTENT_TOP + 2
     for i in range(8):
-        col, row = i % 4, i // 4
-        x, y = left + col*(card_w+gap) - (2 if col == 3 else 0), top + row*(card_h+12)
+        col, row = i % 2, i // 2
+        x = left + col * (card_w + gap)
+        y = top + row * (card_h + 14)
         item = (items or [])[i] if i < len(items or []) else None
         if not item:
             continue
         rarity = str(item.get("rarity") or "Common")
         accent = RARITY.get(rarity, ui.ON_MUTED)
         ui.corner_frame(draw, (x, y, x+card_w, y+card_h), accent=accent, corner=12)
-        art_box = (x+8, y+8, x+132, y+card_h-8)
+
+        art_box = (x+10, y+10, x+card_w-10, y+204)
         if not _paste_catalog_art(image, item, image_resolver(item), art_box):
             _placeholder(draw, art_box, "NO ART", (*accent, 110))
-        tx, tw = x+142, card_w-152
-        _text(draw, (tx, y+10), f"#{page*8+i+1:03d}", MIN_TEXT_PX, ui.ON_SUBTLE, True, True)
-        _text(draw, (tx, y+30), _fit_text(draw, rarity.upper(), _font(MIN_TEXT_PX, True, True), tw),
-              MIN_TEXT_PX, accent, True, True)
-        ny = _draw_lines(draw, tx, y+52,
-                         _wrap(draw, item.get("name", "Unknown"), _font(17, True), tw, 2),
-                         17, ui.ON_SURFACE, True, leading=21)
+
+        tx, tw = x+18, card_w-36
+        _text(draw, (tx, y+212), f"#{page*8+i+1:03d}", MIN_TEXT_PX, ui.ON_SUBTLE, True, True)
+        _text_right(draw, x+card_w-18, y+212,
+                    rarity.upper(), MIN_TEXT_PX, accent, True, True)
+        name_y = _draw_lines(
+            draw, tx, y+234,
+            _wrap(draw, item.get("name", "Unknown"), _font(19, True), tw, 2),
+            19, ui.ON_SURFACE, True, leading=23,
+        )
         game = str(item.get("game") or "HSR").upper()
-        _text(draw, (tx, ny+6), _fit_text(draw, game, _font(MIN_TEXT_PX, True, True), tw),
-              MIN_TEXT_PX, ui.SECONDARY, True, True)
-        subtitle = _catalog_banner_text(item.get("subtitle") or item.get("lore") or "")
         section = str(item.get("section") or item.get("subtitle") or "ARCHIVE")
-        # Stable archive IDs identify ASTRIX Curios even if an imported entry
-        # still carries an old or inconsistent game label.
-        if str(item.get("id") or "").upper().startswith("CUR-") and subtitle != "Original ASTRIX Curio":
-            section = subtitle
-        sy = _draw_lines(draw, tx, ny+28, _wrap(draw, section, _font(MIN_TEXT_PX), tw, 2),
-                         MIN_TEXT_PX, ui.ON_MUTED, leading=17)
-        if subtitle and subtitle != section:
-            room = max(0, (y + card_h - 44 - (sy + 8)) // 17)
-            if room:
-                _draw_lines(draw, tx, sy+8, _wrap(draw, subtitle, _font(MIN_TEXT_PX), tw, room),
-                            MIN_TEXT_PX, ui.ON_SUBTLE, leading=17)
-        fragments = item.get("fragments", item.get("fragment_count", ""))
-        fy = y + card_h - 30
-        if fragments != "":
-            px = _fragment_pips(draw, tx, fy, fragments)
-            _text(draw, (px, fy), f"{fragments}/3", MIN_TEXT_PX, ui.SECONDARY, True, True)
-        else:
-            _text(draw, (tx, fy), "ARCHIVE ENTRY", MIN_TEXT_PX, ui.SECONDARY, True, True)
+        _text(draw, (tx, min(y+card_h-26, name_y+3)),
+              _fit_text(draw, f"{game}  •  {section}", _font(MIN_TEXT_PX, True, True), tw, 110),
+              MIN_TEXT_PX, ui.SECONDARY, True, True)
 
     if not items:
-        _placeholder(draw, (38, top, width-38, top+card_h*2+12), "NO ENTRIES MATCH THESE FILTERS")
+        _placeholder(draw, (38, top, width-38, top+card_h*4+42), "NO ENTRIES MATCH THESE FILTERS")
 
     legend = [("MYTHIC", ui.MYTHIC), ("LEGENDARY", ui.LEGENDARY),
               ("EPIC", ui.EPIC), ("RARE", ui.RARE)]
