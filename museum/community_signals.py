@@ -36,7 +36,7 @@ _EMOTIONS = {
     ),
     "stress": (
         "stressed", "under pressure", "overwhelmed", "anxious", "worried", "tired", "exhausted",
-        "lo lắng", "áp lực quá", "căng thẳng", "quá tải", "mệt", "mệt mỏi", "kiệt sức", "不安", "压力好大", "孤单", "累了", "疲れた",
+        "lo lắng", "áp lực quá", "căng thẳng", "quá tải", "mệt", "mệt mỏi", "kiệt sức", "不安", "压力好大", "累了", "疲れた",
         "压力很大", "스트레스", "불안해", "부담돼", "피곤해", "तनाव", "थका हुआ", "ansioso",
         "ansiosa", "estresado", "estresada", "stressé", "stressée", "fatigué", "fatiguée",
         "gestresst", "überfordert", "müde", "erschöpft",
@@ -61,7 +61,7 @@ _EMOTIONS = {
     ),
     "loneliness": (
         "i feel lonely", "i'm lonely", "im lonely", "feeling alone",
-        "cô đơn", "một mình quá", "寂しい", "孤独", "외로워", "외롭다",
+        "cô đơn", "một mình quá", "寂しい", "孤独", "孤单", "외로워", "외롭다",
         "अकेला महसूस", "me siento solo", "me siento sola", "je me sens seul",
         "je me sens seule", "ich fühle mich allein", "einsam",
     ),
