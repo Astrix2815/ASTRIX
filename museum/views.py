@@ -178,7 +178,7 @@ def _geode_artwork_url(stone_key: str) -> str | None:
     return None
   return (
       f"https://raw.githubusercontent.com/{GITHUB_OWNER_REPO}/"
-      f"{GITHUB_BRANCH}/images/geodes/{filename}?v=20261213-astrix-art1"
+      f"{GITHUB_BRANCH}/geode/{filename}?v=20261213-astrix-curio-geode2"
   )
 
 try:
@@ -5016,9 +5016,7 @@ class MuseumIndexView(discord.ui.View):
     # Curios without verified item art use the dedicated Curio archive image.
     # Geodes always use their matching stone illustration, never character art.
     if section == "Geodes":
-      key = GEODE_ARTWORK_BY_NAME.get(norm_key(str(item.get("name") or "")))
-      filename = GEODE_ARTWORK_FILES.get(key)
-      path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "images", "geodes", filename) if filename else None
+      path = find_local_artwork(str(item.get("name") or ""), info)
     elif section == "Curios":
       path = find_local_artwork(str(item.get("name") or ""), info)
       if not path or not os.path.isfile(path):
