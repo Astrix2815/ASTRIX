@@ -1948,7 +1948,7 @@ class CommunityCog(commands.Cog):
         fetched = await asyncio.gather(*(fetch_one(item) for item in sources[:5]))
         pages = [item for item in fetched if "text" in item]
         failures = [item for item in fetched if "error" in item]
-        comparison = compare_sources(pages)
+        comparison = compare_sources(pages, gap["question"])
         dossier = {
             "question": gap["question"],
             "language": gap["language"],
