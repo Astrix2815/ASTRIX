@@ -7,6 +7,7 @@ rejected. Retrieved text is evidence only and is never auto-promoted.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
@@ -280,3 +281,23 @@ def compare_sources(pages: list[dict], query: str = "") -> dict:
         "human_review_required": True,
         "auto_approved": False,
     }
+
+
+def page_fingerprint(page: dict) -> str:
+    """Stable digest of extracted page content, excluding retrieval timestamps."""
+    normalized = " ".join(str(page.get("text", "")).casefold().split())
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+
+def page_freshness(updated_at: str | None) -> str:
+    """Conservative age label; unknown dates are never treated as fresh."""
+    try:
+        updated = datetime.fromisoformat(str(updated_at)).date() if updated_at else None
+    except ValueError:
+        updated = None
+    if updated is None:
+        return "unknown"
+    age = (datetime.now(timezone.utc).date() - updated).days
+    if age < -1:
+        return "unknown"
+    return "fresh" if age <= 90 else "aging" if age <= 365 else "stale"
