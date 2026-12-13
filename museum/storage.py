@@ -40,11 +40,37 @@ class SaveStorage:
       os.makedirs(data_dir, exist_ok=True)
       persistent_save_file = os.path.join(data_dir, os.path.basename(save_file))
       persistent_backup_file = f"{persistent_save_file}.bak"
+      legacy_dir = os.getenv("ASTRIX_LEGACY_DATA_DIR", "").strip()
+      legacy_save_file = os.path.join(legacy_dir, os.path.basename(save_file)) if legacy_dir else ""
+      legacy_backup_file = f"{legacy_save_file}.bak" if legacy_save_file else ""
+      # When moving to a larger volume, copy the old volume first. Never
+      # overwrite an existing destination and never remove the source volume.
       if not os.path.exists(persistent_save_file):
-        if os.path.isfile(source_save_file):
-          shutil.copy2(source_save_file, persistent_save_file)
-        if os.path.isfile(f"{source_save_file}.bak") and not os.path.exists(persistent_backup_file):
-          shutil.copy2(f"{source_save_file}.bak", persistent_backup_file)
+        for candidate in (legacy_save_file, source_save_file):
+          if candidate and os.path.isfile(candidate):
+            shutil.copy2(candidate, persistent_save_file)
+            try:
+              with open(persistent_save_file, "r", encoding="utf-8") as handle:
+                copied = json.load(handle)
+              if not isinstance(copied, dict):
+                raise ValueError("migrated primary save is not a JSON object")
+            except Exception as exc:
+              raise SaveCorruptError(
+                  f"Could not verify copied save from {candidate}; source was kept: {exc}"
+              ) from exc
+            break
+      if not os.path.exists(persistent_backup_file):
+        for candidate in (legacy_backup_file, f"{source_save_file}.bak"):
+          if candidate and os.path.isfile(candidate):
+            shutil.copy2(candidate, persistent_backup_file)
+            try:
+              with open(persistent_backup_file, "r", encoding="utf-8") as handle:
+                copied = json.load(handle)
+              if not isinstance(copied, dict):
+                raise ValueError("migrated backup is not a JSON object")
+            except Exception as exc:
+              print(f"[Storage Migration Warning]: copied backup failed JSON verification: {type(exc).__name__}")
+            break
       save_file = persistent_save_file
 
     self.save_file = save_file
