@@ -554,6 +554,11 @@ class KnowledgeGapStore:
                 connection.execute("DELETE FROM knowledge_external_sources WHERE guild_id=? AND domain=?",
                                    (int(guild_id), host))
                 connection.executemany(
+                    "UPDATE knowledge_entry_source_links SET needs_review=1,last_change_at=? "
+                    "WHERE guild_id=? AND url=?",
+                    [(time.time(), int(guild_id), row["url"]) for row in urls],
+                )
+                connection.executemany(
                     "DELETE FROM knowledge_source_snapshots WHERE guild_id=? AND url=?",
                     [(int(guild_id), row["url"]) for row in urls],
                 )
@@ -620,6 +625,11 @@ class KnowledgeGapStore:
                 cursor = connection.execute(
                     "DELETE FROM knowledge_external_sources WHERE guild_id=? AND url=?",
                     (int(guild_id), clean_url),
+                )
+                connection.execute(
+                    "UPDATE knowledge_entry_source_links SET needs_review=1,last_change_at=? "
+                    "WHERE guild_id=? AND url=?",
+                    (time.time(), int(guild_id), clean_url),
                 )
                 connection.execute(
                     "DELETE FROM knowledge_source_snapshots WHERE guild_id=? AND url=?",
@@ -825,8 +835,9 @@ class KnowledgeGapStore:
             connection = self._connect()
             try:
                 rows = connection.execute(
-                    "SELECT url,source_hash,linked_at,needs_review,last_change_at "
-                    "FROM knowledge_entry_source_links WHERE guild_id=? AND entry_id=? ORDER BY linked_at DESC",
+                    "SELECT l.url,l.source_hash,l.linked_at,l.needs_review,l.last_change_at, "
+                    "EXISTS(SELECT 1 FROM knowledge_external_sources s WHERE s.guild_id=l.guild_id AND s.url=l.url) AS monitored "
+                    "FROM knowledge_entry_source_links l WHERE l.guild_id=? AND l.entry_id=? ORDER BY l.linked_at DESC",
                     (int(guild_id), int(entry_id)),
                 ).fetchall()
                 return [dict(row) for row in rows]
