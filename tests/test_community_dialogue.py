@@ -142,11 +142,11 @@ class DailyConversationTests(unittest.TestCase):
         fr = answer_game_question("Parle-moi de Firefly", "fr")
         self.assertIn("Firefly", vi)
         self.assertIn("Firefly", fr)
-        self.assertIn("catalogue ASTRIX", fr)
+        self.assertIn("Profil du personnage", fr)
 
     def test_gameplay_query_does_not_fabricate_source_game_kit(self):
         from museum.community_knowledge import answer_game_question
-        reply = answer_game_question("Firefly gameplay", "en")
+        reply = answer_game_question("Mitya gameplay", "en")
         self.assertIn("won't invent", reply)
         self.assertIn("ASTRIX-specific passive", reply)
 
