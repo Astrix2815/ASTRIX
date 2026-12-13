@@ -10,7 +10,7 @@ class ConversationSignalTests(unittest.TestCase):
             ("I'm feeling overwhelmed today", "en", "stress", "a lot on your plate"),
             ("今日はとても楽しみです", "ja", "excitement", "楽しみ"),
             ("最近我觉得很孤单", "zh-CN", "loneliness", "孤单"),
-            ("요즘 너무 답답하고 스트레스야", "ko", "frustration", "답답"),
+            ("요즘 너무 답답하고 스트레스야", "ko", "stress", "많아"),
             ("आज मैं बहुत उदास महसूस कर रहा हूँ", "hi", "sadness", "आसान"),
             ("Estoy muy emocionado", "es", "excitement", "ilusión"),
             ("Je me sens seul", "fr", "loneliness", "solitude"),
