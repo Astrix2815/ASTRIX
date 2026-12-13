@@ -347,8 +347,14 @@ def _paste_art(canvas, path, box, centering=(0.5, 0.15)):
 
 def _paste_catalog_art(canvas, item, path, box):
     """Zoom category artwork to fill its card; preserve character portraits unchanged."""
-    section = str((item or {}).get("section") or "").strip().casefold()
-    if section not in {"curios", "curio", "relics", "relic", "geodes", "geode"}:
+    record = item or {}
+    section = str(record.get("section") or "").strip().casefold()
+    is_astrix_curio = str(record.get("id") or "").upper().startswith("CUR-")
+    if not is_astrix_curio and section not in {
+        "curios", "curio", "relics", "relic", "geodes", "geode",
+        "the starbound atlas", "chronicles beyond time", "relics of the abyss",
+        "echoes of eternity", "genesis remnants", "heirlooms of the firmament",
+    }:
         return _paste_art(canvas, path, box)
     if not path or not os.path.isfile(str(path)):
         return False
@@ -484,10 +490,9 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver):
               MIN_TEXT_PX, ui.SECONDARY, True, True)
         subtitle = _catalog_banner_text(item.get("subtitle") or item.get("lore") or "")
         section = str(item.get("section") or item.get("subtitle") or "ARCHIVE")
-        # ASTRIX's original Curios are organized into named archive collections.
-        # Show that collection as the visible section label instead of the
-        # generic legacy "Curios" label used for third-party game entries.
-        if game == "ASTRIX" and subtitle:
+        # Stable archive IDs identify ASTRIX Curios even if an imported entry
+        # still carries an old or inconsistent game label.
+        if str(item.get("id") or "").upper().startswith("CUR-") and subtitle != "Original ASTRIX Curio":
             section = subtitle
         sy = _draw_lines(draw, tx, ny+28, _wrap(draw, section, _font(MIN_TEXT_PX), tw, 2),
                          MIN_TEXT_PX, ui.ON_MUTED, leading=17)
@@ -528,8 +533,6 @@ def render_index_detail_banner(detail_item, detail_resolver=None):
     accent = RARITY.get(rarity, ui.PRIMARY)
     game = str(detail_item.get("game") or "HSR").upper()
     section = str(detail_item.get("section") or detail_item.get("subtitle") or "Archive")
-    if game == "ASTRIX" and detail_item.get("subtitle"):
-        section = _catalog_banner_text(detail_item.get("subtitle"))
     fragments = detail_item.get("fragments", detail_item.get("fragment_count", ""))
     chips = [(game, ui.SECONDARY), (rarity.upper(), accent), (section.upper(), ui.PRIMARY)]
     if fragments != "":
