@@ -88,7 +88,7 @@ class DailyConversationTests(unittest.TestCase):
             self.assertIsNotNone(respond_to_daily_turn("how are you", language))
             self.assertIsNotNone(respond_to_daily_turn("thanks", language))
             self.assertIsNotNone(respond_to_daily_turn("sorry", language))
-            self.assertIsNotNone(respond_to_daily_turn("ok", language, previous_user="hello"))
+            self.assertIsNotNone(respond_to_daily_turn("ok", language, previous_assistant="Previous answer."))
 
     def test_character_aspect_aliases_across_new_locales(self):
         cases = (
