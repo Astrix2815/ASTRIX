@@ -178,7 +178,7 @@ class ContextFrameTests(unittest.TestCase):
         frame.update("Tell me about Firefly", language="en", now=1)
         self.assertEqual(frame.character, "Firefly")
 
-        frame.update("new topic: how do I earn Coins?", language="en", now=2)
+        frame.update("new topic: show my currency balance", language="en", now=2)
         self.assertIsNone(frame.character)
         self.assertEqual(frame.topic, "currency")
         self.assertEqual(len(frame.suspended_topics), 1)
