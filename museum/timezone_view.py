@@ -9,7 +9,7 @@ import discord
 
 # 24 commonly used IANA zones across the world's major regions.
 TIMEZONE_CHOICES = (
-    "Etc/UTC",
+    "UTC",
     "Pacific/Honolulu",
     "America/Anchorage",
     "America/Los_Angeles",
@@ -55,13 +55,16 @@ class TimezoneSelectView(discord.ui.View):
         self.on_save = on_save
         self.message = None
 
+        choices = list(TIMEZONE_CHOICES)
+        if current_timezone not in choices:
+            choices.append(current_timezone)  # Discord allows at most 25 options.
         options = [
             discord.SelectOption(
                 label=f"{_offset_label(name)} · {name.replace('_', ' ')}",
                 value=name,
                 default=(name == current_timezone),
             )
-            for name in TIMEZONE_CHOICES
+            for name in choices
         ]
         self.timezone_select = discord.ui.Select(
             placeholder="Choose one of 24 common time zones",
