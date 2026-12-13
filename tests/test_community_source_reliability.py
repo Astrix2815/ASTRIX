@@ -20,6 +20,16 @@ class SourceReliabilityTests(unittest.TestCase):
     def test_future_dates_are_not_treated_as_fresh(self):
         self.assertEqual(_freshness("2027-01-01", today=date(2026, 12, 14)), "unknown")
 
+    def test_known_stale_source_is_not_hidden_by_unknown_date(self):
+        evidence = (
+            "[SOURCE META] id=unknown kind=game_rule authority=0.98 "
+            "freshness=unknown updated=unknown group=astrix-config\\n"
+            "[SOURCE META] id=stale kind=build_guide authority=0.62 "
+            "freshness=stale updated=2024-01-01 group=curated-guide-index"
+        )
+        result = parse_evidence_reliability(evidence)
+        self.assertEqual(result["freshness"], "stale")
+
     def test_retrieval_group_is_not_independent_per_document(self):
         first = assess_source("doc-a", "game_rule", "museum/config.py:PULL_CONFIG")
         second = assess_source("doc-b", "game_rule", "museum/config.py:TIER_CONFIG")
