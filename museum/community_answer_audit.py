@@ -7,7 +7,10 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from museum.community_verification import (\n    detect_semantic_conflicts, detect_source_conflicts,\n    find_weakly_supported_claims, verify_grounded_answer,\n)
+from museum.community_verification import (
+    detect_semantic_conflicts, detect_source_conflicts,
+    find_weakly_supported_claims, verify_grounded_answer,
+)
 
 
 _FACTUAL_MARKERS = re.compile(
@@ -78,10 +81,14 @@ def audit_generated_answer(question: str, answer: str, evidence: str | None) -> 
 
     if weakly_supported_claims:
         score += min(35, 12 * len(weakly_supported_claims))
-        reasons.append(\n            "Some answer statements have weak lexical support in retrieved evidence; review these claims: "\n            + " | ".join(weakly_supported_claims[:3])\n        )
+        reasons.append(
+            "Some answer statements have weak lexical support in retrieved evidence; review these claims: "
+            + " | ".join(weakly_supported_claims[:3])
+        )
         if verification_status == "passed":
             verification_status = "partial_support"
-\n    if source_conflicts or semantic_conflicts:
+
+    if source_conflicts or semantic_conflicts:
         score += 70
         verification_status = "source_conflict"
         reasons.extend(source_conflicts[:2])
