@@ -173,6 +173,8 @@ class ContextFrame:
         if topic_switched:
             self._suspend_active_topic()
             self.reset_topic()
+            was_pending_clarification = False
+            was_pending_slots = ()
 
         corrected = strip_correction_prefix(raw)
         parsed = understand_message(
@@ -308,7 +310,7 @@ class ContextFrame:
             parts.append("last_assistant_turn=" + self.last_assistant_text[:220])
         parts.append(f"turn_count={max(0, int(self.turn_count))}")
         parts.append(f"topic_epoch={max(0, int(self.topic_epoch))}")
-        return "ACTIVE CONVERSATION FRAME (user-scoped, bounded and provisional): " + "; ".join(parts)
+        return ("ACTIVE CONVERSATION FRAME (user-scoped, bounded and provisional): " + "; ".join(parts))[:1200]
 
     def snapshot(self) -> dict:
         """Return a detached, JSON-safe snapshot for tests and internal diagnostics."""
