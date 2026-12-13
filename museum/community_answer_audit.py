@@ -47,6 +47,7 @@ def audit_generated_answer(question: str, answer: str, evidence: str | None) -> 
             "verification_status": "not_applicable",
             "risk_reasons": [],
             "hard_claims": hard_claims[:8],
+            "source_conflicts": [],
         }
 
     score = 0
