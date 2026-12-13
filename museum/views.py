@@ -4605,8 +4605,9 @@ class MuseumIndexView(discord.ui.View):
             if existing is not None:
               existing.update({
                   "id": archive_item["id"],
-                  "section": "Curios",
-                  "subtitle": archive_item["category"],
+                  "game": "ASTRIX",
+                  "section": archive_item["category"],
+                  "subtitle": "Original ASTRIX Curio",
                   "lore": (
                       f"Original ASTRIX collectible artifact from the "
                       f"{archive_item['category']} archive."
@@ -4617,9 +4618,9 @@ class MuseumIndexView(discord.ui.View):
               "id": archive_item["id"],
               "name": archive_item["name"],
               "game": "ASTRIX",
-              "section": "Curios",
+              "section": archive_item["category"],
               "rarity": "Unrated",
-              "subtitle": archive_item["category"],
+              "subtitle": "Original ASTRIX Curio",
               "lore": (
                   f"Original ASTRIX collectible artifact from the "
                   f"{archive_item['category']} archive."
@@ -4687,8 +4688,9 @@ class MuseumIndexView(discord.ui.View):
           if existing is not None:
             existing.update({
                 "id": archive_item["id"],
-                "section": "Curios",
-                "subtitle": archive_item["category"],
+                "game": "ASTRIX",
+                "section": archive_item["category"],
+                "subtitle": "Original ASTRIX Curio",
                 "lore": (
                     f"Original ASTRIX collectible artifact from the "
                     f"{archive_item['category']} archive."
@@ -4699,9 +4701,9 @@ class MuseumIndexView(discord.ui.View):
             "id": archive_item["id"],
             "name": archive_item["name"],
             "game": "ASTRIX",
-            "section": "Curios",
+            "section": archive_item["category"],
             "rarity": "Unrated",
-            "subtitle": archive_item["category"],
+            "subtitle": "Original ASTRIX Curio",
             "lore": (
                 f"Original ASTRIX collectible artifact from the "
                 f"{archive_item['category']} archive."
@@ -7442,6 +7444,19 @@ class MuseumHubView(discord.ui.View):
         if isinstance(target_view, discord.ui.LayoutView):
           localize_view(target_view, locale)
           layout_files = getattr(target_view, "banner_files", None) or []
+          if isinstance(target_view, _SectionedCatalogView) and target_view.kind == "index":
+            # LayoutView does not render an unattached PNG just because it is
+            # included in the message attachments. Send the Stitch artwork as
+            # a companion ephemeral message and keep its handle for pagination.
+            sent_message = await interaction.followup.send(
+                view=target_view, ephemeral=True, wait=True
+            )
+            target_view.message = sent_message
+            if layout_files:
+              target_view.image_message = await interaction.followup.send(
+                  file=layout_files[0], ephemeral=True, wait=True
+              )
+            return
           sent_message = await interaction.followup.send(
               view=target_view, files=layout_files, ephemeral=True, wait=True
           )
