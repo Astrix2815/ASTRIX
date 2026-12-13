@@ -25,6 +25,8 @@ class Understanding:
     is_follow_up: bool = False
     corrected_terms: tuple[str, ...] = ()
     ambiguous_entity: bool = False
+    entity_confidence: float = 0.0
+    requires_clarification: bool = False
 
 
 _GAME_ALIASES = {
@@ -282,23 +284,33 @@ def understand_message(
     game = _resolve_game(normalized) or channel_game
     character, game, ambiguous = _resolve_character(normalized, game)
     item = _resolve_item(normalized)
+    explicit_game = _resolve_game(normalized)
     follow_up = _is_follow_up(normalized, bool(previous_text))
+    # A short but complete new request (e.g. "Build Kafka") starts a new
+    # topic; do not attach entities from an unrelated previous turn.
+    if follow_up and len(re.findall(r"\\w+", normalized)) <= 3 and (
+        character is not None or item is not None or explicit_game is not None
+    ):
+        follow_up = False
     corrected: list[str] = []
     query_text = normalized
 
     if follow_up and previous_text:
         prior = _previous_focus(previous_text, language)
-        if character is None and prior.character:
-            character = prior.character
-            query_text += " " + prior.character
-            corrected.append(prior.character)
-        if item is None and prior.item:
-            item = prior.item
-            if prior.item.startswith("shop:"):
-                query_text += " " + prior.item.split(":", 1)[1]
-            else:
-                query_text += " " + prior.item + " geode"
-            corrected.append(prior.item)
+        # Never mix entities from two different topics. A newly named
+        # character/item takes precedence over entities from the prior turn.
+        if character is None and item is None:
+            if prior.character:
+                character = prior.character
+                query_text += " " + prior.character
+                corrected.append(prior.character)
+            if prior.item:
+                item = prior.item
+                if prior.item.startswith("shop:"):
+                    query_text += " " + prior.item.split(":", 1)[1]
+                else:
+                    query_text += " " + prior.item + " geode"
+                corrected.append(prior.item)
         if game is None and prior.game:
             game = prior.game
         if not intents and prior.intents:
@@ -313,6 +325,20 @@ def understand_message(
         item_token = item.split(":", 1)[1] if item.startswith("shop:") else item
         if not _has_phrase(query_text, item_token):
             query_text += " " + item_token
+    # Confidence is deliberately split: intent confidence does not imply that
+    # an entity was identified. Channel context is weaker than an explicit name.
+    if ambiguous:
+        entity_confidence = 0.25
+    elif character:
+        entity_confidence = 0.98 if _has_phrase(normalized, character.casefold()) else 0.86
+    elif item:
+        entity_confidence = 0.96
+    elif explicit_game:
+        entity_confidence = 0.98
+    elif game:
+        entity_confidence = 0.65
+    else:
+        entity_confidence = 0.0
     # Keep the channel's game as context only; explicit game names always win.
     return Understanding(
         normalized=normalized,
@@ -325,4 +351,6 @@ def understand_message(
         is_follow_up=follow_up,
         corrected_terms=tuple(corrected),
         ambiguous_entity=ambiguous,
+        entity_confidence=entity_confidence,
+        requires_clarification=ambiguous,
     )
