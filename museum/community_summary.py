@@ -14,7 +14,7 @@ from typing import Iterable
 _SUMMARY_PATTERNS = (
     r"\b(?:summari[sz]e|summary)\b.*\b(?:chat|conversation|messages?|history|above|here)\b|"
     r"\b(?:chat|conversation|messages?|history)\b.*\b(?:summari[sz]e|summary)\b",
-    r"\b(?:give me a recap|recap (?:this|the) (?:chat|conversation)|catch me up)\b",
+    r"\b(?:give me a recap|recap (?:this|the) (?:chat|conversation)|catch me up|summari[sz]e (?:the )?last \d+ hours?)\b",
     r"\b(?:chat history|conversation history|what did we (?:talk|discuss))\b",
     r"\b(?:tóm tắt|tom tat|tổng kết|tong ket)\b.*\b(?:chat|lịch sử|lich su|trò chuyện|tro chuyen|tin nhắn|tin nhan)\b|"
     r"\b(?:chat|lịch sử|lich su|trò chuyện|tro chuyen|tin nhắn|tin nhan)\b.*\b(?:tóm tắt|tom tat|tổng kết|tong ket)\b",
@@ -24,10 +24,14 @@ _SUMMARY_PATTERNS = (
     r"(?:बातचीत का सार|चैट का सारांश)",
 )
 _COUNT_RE = re.compile(
-    r"(?:(?:last|latest|recent|cuối|gần nhất|últimos?|der letzten)\s*)?(\d{1,3})\s*"
+    r"(?:(?:last|latest|recent|cuối|gần nhất|últimos?|der letzten)\s*)?(\d{1,4})\s*"
     r"(?:messages?|msgs?|tin nhắn|tin nhan|mensajes|nachrichten)",
     re.IGNORECASE,
 )
+_HOURS_RE = re.compile(r"(?:last\s*)?(\d{1,2})\s*(?:hours?|hrs?|h\b|tiếng|tieng|giờ|gio)", re.IGNORECASE)
+MAX_HISTORY_MESSAGES = 3000
+MAX_HISTORY_HOURS = 12
+
 _STOPWORDS = set("""
 a an the and or but if then so to of in on at for from with about is are was were
 be been being it this that these those i you he she we they me my your our their
@@ -44,12 +48,20 @@ def is_summary_request(text: str) -> bool:
     return any(re.search(pattern, value, re.IGNORECASE) for pattern in _SUMMARY_PATTERNS)
 
 
-def requested_message_limit(text: str, default: int = 60) -> int:
-    """Parse an optional recent-message count and keep it within safe bounds."""
+def requested_message_limit(text: str, default: int = 1000) -> int:
+    """Parse an optional message count; default to 1,000 and cap at 3,000."""
     match = _COUNT_RE.search(str(text or ""))
     if not match:
-        return max(10, min(80, int(default)))
-    return max(10, min(80, int(match.group(1))))
+        return max(10, min(MAX_HISTORY_MESSAGES, int(default)))
+    return max(10, min(MAX_HISTORY_MESSAGES, int(match.group(1))))
+
+
+def requested_history_hours(text: str) -> int | None:
+    """Return an explicitly requested lookback window, capped at 12 hours."""
+    match = _HOURS_RE.search(str(text or ""))
+    if not match:
+        return None
+    return max(1, min(MAX_HISTORY_HOURS, int(match.group(1))))
 
 
 def _tokens(text: str) -> list[str]:
@@ -96,7 +108,7 @@ def build_history_summary(
             "author_id": author_id,
         })
     # Discord history is newest-first; render in chronological order.
-    selected = list(reversed(selected[-max(10, min(80, limit)):]))
+    selected = list(reversed(selected[-max(10, min(MAX_HISTORY_MESSAGES, limit)):]))
     locale = language if language in {"vi", "en", "ja", "zh-CN", "ko", "hi", "es", "fr", "de"} else "en"
     labels = {
         "en": ("Chat recap", "Messages reviewed", "Participants", "Recurring topics", "Notable messages", "No readable messages were found in the requested history."),
@@ -127,7 +139,7 @@ def build_history_summary(
         if len(item["content"]) < 12:
             score *= 0.25
         ranked.append((score, index, item))
-    chosen = sorted(ranked, key=lambda row: (row[0], row[1]), reverse=True)[:4]
+    chosen = sorted(ranked, key=lambda row: (row[0], row[1]), reverse=True)[:8]
     chosen = sorted(chosen, key=lambda row: row[1])
 
     lines = [

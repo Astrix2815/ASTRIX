@@ -6,6 +6,7 @@ import unittest
 from museum.community_summary import (
     build_history_summary,
     is_summary_request,
+    requested_history_hours,
     requested_message_limit,
 )
 
@@ -43,9 +44,17 @@ class SummaryIntentTests(unittest.TestCase):
 
     def test_requested_message_count_is_bounded(self):
         self.assertEqual(requested_message_limit("summarize last 25 messages"), 25)
-        self.assertEqual(requested_message_limit("tóm tắt 200 tin nhắn"), 80)
+        self.assertEqual(requested_message_limit("tóm tắt 200 tin nhắn"), 200)
         self.assertEqual(requested_message_limit("summarize last 2 messages"), 10)
-        self.assertEqual(requested_message_limit("recap this chat"), 60)
+        self.assertEqual(requested_message_limit("summarize last 1000 messages"), 1000)
+        self.assertEqual(requested_message_limit("summarize 9999 messages"), 3000)
+        self.assertEqual(requested_message_limit("recap this chat"), 1000)
+
+    def test_requested_time_window_is_parsed_and_bounded(self):
+        self.assertEqual(requested_history_hours("tóm tắt lịch sử chat trong 6 tiếng"), 6)
+        self.assertEqual(requested_history_hours("summarize chat from last 3 hours"), 3)
+        self.assertEqual(requested_history_hours("tóm tắt chat trong 24 giờ"), 12)
+        self.assertIsNone(requested_history_hours("tóm tắt lịch sử chat"))
 
 
 class SummaryContentTests(unittest.TestCase):
@@ -84,6 +93,11 @@ class SummaryContentTests(unittest.TestCase):
         items = [message(("A very long message about Kafka build and team rotation " * 20), i % 4, f"U{i % 4}", minute=i % 60) for i in range(80)]
         result = build_history_summary(items, "en", limit=80)
         self.assertLessEqual(len(result), 1850)
+
+    def test_large_history_is_not_silently_truncated_to_eighty_messages(self):
+        items = [message(f"Discussion item {i} about Kafka build and relic stats", i % 7, f"U{i % 7}", minute=i % 60) for i in range(1200)]
+        result = build_history_summary(items, "en", limit=1200)
+        self.assertIn("Messages reviewed: **1200**", result)
 
     def test_empty_history_returns_clear_message(self):
         self.assertIn("No readable messages", build_history_summary([], "en"))

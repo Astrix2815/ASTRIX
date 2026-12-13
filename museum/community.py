@@ -6,6 +6,7 @@ import re
 import threading
 import time
 from collections import deque
+from datetime import datetime, timedelta, timezone
 
 import discord
 from discord.ext import commands
@@ -17,6 +18,7 @@ from museum.community_composer import compose_response
 from museum.community_summary import (
     build_history_summary,
     is_summary_request,
+    requested_history_hours,
     requested_message_limit,
 )
 
@@ -1010,13 +1012,38 @@ class CommunityCog(commands.Cog):
         # Read Discord's actual channel history only after an explicit summary
         # request. Nothing is written to player saves or retained in bot memory.
         if is_summary_request(clean):
-            limit = requested_message_limit(clean)
-            try:
-                history_messages = [
+            hours = requested_history_hours(clean)
+            # Time-window requests use the full 3,000-message budget unless
+            # the user explicitly asks for a smaller count.
+            limit = requested_message_limit(
+                clean, default=3000 if hours else 1000
+            )
+            after = datetime.now(timezone.utc) - timedelta(hours=hours) if hours else None
+
+            async def _read_requested_history():
+                return [
                     item async for item in message.channel.history(
-                        limit=limit, before=message, oldest_first=False
+                        limit=limit, before=message, after=after, oldest_first=False
                     )
                 ]
+
+            try:
+                # discord.py paginates the REST history endpoint automatically.
+                # Bound both the amount of data and wall-clock time so one request
+                # cannot monopolize the bot's event loop or memory.
+                history_messages = await asyncio.wait_for(
+                    _read_requested_history(), timeout=45.0
+                )
+            except asyncio.TimeoutError:
+                notice = {
+                    "vi": "Lịch sử quá lớn hoặc Discord phản hồi chậm. Hãy thử khoảng thời gian ngắn hơn (tối đa 12 giờ) hoặc số tin nhắn ít hơn nhé.",
+                    "en": "That history is taking too long to load. Try a shorter window (up to 12 hours) or fewer messages.",
+                }.get(language, "The requested history took too long to load. Try a shorter time window or fewer messages.")
+                try:
+                    await message.reply(notice, mention_author=False, allowed_mentions=discord.AllowedMentions.none())
+                except (discord.Forbidden, discord.HTTPException):
+                    pass
+                return
             except discord.Forbidden:
                 notice = {
                     "vi": "Mình chưa có quyền đọc lịch sử kênh này. Hãy cấp cho ASTRIX quyền **Read Message History** rồi thử lại nhé.",
