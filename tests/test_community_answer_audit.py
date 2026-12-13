@@ -128,6 +128,17 @@ class CommunityAnswerAuditTests(unittest.TestCase):
         )
         self.assertEqual(result["weakly_supported_claims"], [])
 
+
+    def test_vietnamese_claim_support_is_checked(self):
+        result = audit_generated_answer(
+            "Thám hiểm hoạt động như thế nào?",
+            "Thám hiểm tiêu hao năng lượng trong mỗi nhiệm vụ. "
+            "Người chơi được tăng vĩnh viễn cấp độ tài khoản sau nhiệm vụ.",
+            "Thám hiểm tiêu hao năng lượng trong mỗi nhiệm vụ.",
+        )
+        self.assertEqual(result["verification_status"], "partial_support")
+        self.assertTrue(any("tăng vĩnh viễn" in claim for claim in result["weakly_supported_claims"]))
+
     def test_absolute_claims_raise_review_signal(self):
         result = audit_generated_answer(
             "Is this always guaranteed?",
