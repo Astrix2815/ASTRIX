@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - ".github/workflows/curio-artwork-upscale.yml"
+      - "Curio/CUR-*.webp"
 
 permissions:
   contents: read
