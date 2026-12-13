@@ -103,6 +103,17 @@ class DailyConversationTests(unittest.TestCase):
                     aspect, language, previous_user=previous
                 ))
 
+    def test_multiple_short_followups_keep_original_character_context(self):
+        history = deque([
+            ("Tell me about this character Firefly", "Sure, what aspect interests you?"),
+            ("design", "Her visual design uses strong color contrasts."),
+        ])
+        reply = LocalContextAssistant._conversation_reply(
+            "lore", None, deque(), "en", history
+        )
+        self.assertIn("lore and backstory", reply)
+        self.assertNotIn("what character/topic", reply)
+
     def test_contextual_character_aspect_follow_up(self):
         reply = respond_to_daily_turn(
             "design", "vi", previous_user="Nói về nhân vật Firefly đi"
