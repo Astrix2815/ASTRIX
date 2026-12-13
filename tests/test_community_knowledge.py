@@ -96,6 +96,57 @@ class CommunityKnowledgeTests(unittest.TestCase):
             with self.subTest(language=language):
                 self.assertIsNotNone(social_reply(phrase, language, ()))
 
+    def test_social_smalltalk_is_localized_in_all_nine_languages(self):
+        examples = {
+            "en": "How are you?",
+            "vi": "Bạn khỏe không?",
+            "ja": "元気ですか？",
+            "zh-CN": "你好吗？",
+            "ko": "잘 지내?",
+            "hi": "आप कैसे हैं?",
+            "es": "¿Cómo estás?",
+            "fr": "Comment ça va ?",
+            "de": "Wie geht's?",
+        }
+        for language, phrase in examples.items():
+            with self.subTest(language=language):
+                answer = social_reply(normalize_message(phrase, language), language, ())
+                self.assertIsNotNone(answer)
+                self.assertNotEqual(answer, social_reply(phrase, "en", ()))
+
+    def test_greetings_and_thanks_are_localized_in_new_locales(self):
+        examples = {
+            "es": ("hola", "gracias"),
+            "fr": ("bonjour", "merci"),
+            "de": ("hallo", "danke"),
+        }
+        for language, (greeting, thanks) in examples.items():
+            with self.subTest(language=language):
+                self.assertIsNotNone(social_reply(greeting, language, ()))
+                self.assertIsNotNone(social_reply(thanks, language, ()))
+
+    def test_new_locale_knowledge_templates_use_live_config_values(self):
+        for language in ("es", "fr", "de"):
+            with self.subTest(language=language):
+                geode = answer_game_question("Astral Geode price and chance", language)
+                self.assertIn("1,800 Coins", geode)
+                self.assertIn("45%", geode)
+                pulls = answer_game_question("What is pull pity?", language)
+                self.assertIn("4,500", pulls)
+                self.assertIn("Mythic", pulls)
+
+    def test_new_locale_character_aspect_answers_are_native_and_scoped(self):
+        examples = {
+            "es": ("Kafka design", "diseño"),
+            "fr": ("Kafka personality", "personnalité"),
+            "de": ("Kafka story", "Geschichte"),
+        }
+        for language, (question, expected) in examples.items():
+            with self.subTest(language=language):
+                answer = answer_game_question(question, language)
+                self.assertIn("Kafka", answer)
+                self.assertIn(expected, answer)
+
     def test_vietnamese_character_ability_question_uses_astrix_passive(self):
         query = normalize_message("Firefly lam gi", "vi")
         answer = answer_game_question(query, "vi")
