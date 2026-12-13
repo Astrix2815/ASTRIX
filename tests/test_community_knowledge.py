@@ -134,6 +134,25 @@ class CommunityKnowledgeTests(unittest.TestCase):
                 self.assertIn("4,500", pulls)
                 self.assertIn("Mythic", pulls)
 
+    def test_native_geode_price_questions_are_answered_in_all_nine_languages(self):
+        samples = {
+            "en": "How much is the Astral Geode?",
+            "vi": "Astral Geode giá bao nhiêu?",
+            "ja": "Astral Geode の値段はいくら？",
+            "zh-CN": "Astral Geode 多少钱？",
+            "ko": "Astral Geode 가격이 얼마야?",
+            "hi": "Astral Geode की कीमत कितनी है?",
+            "es": "¿Cuánto cuesta Astral Geode?",
+            "fr": "Combien coûte Astral Geode ?",
+            "de": "Was kostet Astral Geode?",
+        }
+        for language, question in samples.items():
+            with self.subTest(language=language):
+                normalized = normalize_message(question, language)
+                answer = answer_game_question(normalized, language)
+                self.assertIn("1,800 Coins", answer)
+                self.assertIn("45%", answer)
+
     def test_new_locale_character_aspect_answers_are_native_and_scoped(self):
         examples = {
             "es": ("Kafka design", "diseño"),
