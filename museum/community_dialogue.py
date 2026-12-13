@@ -252,7 +252,7 @@ def respond_to_daily_turn(
         }.get(locale, "Sounds like you really like it. What stands out?")
 
     # Short reactions are conversation turns, not failed topic searches.
-    if re.fullmatch(r"(?:lol+|lmao+|rofl+|ㅋㅋ+|ㅎㅎ+|草+|w{2,}|(?:ja){2,}|mdr|ptdr|mort de rire|pété de rire|笑死|哈哈+|x+d+|=+\)+|:d+)[.! ]*", q):
+    if re.fullmatch(r"(?:lol+|lmao+|rofl+|haha+|hehe+|ㅋㅋ+|ㅎㅎ+|草+|w{2,}|(?:ja){2,}|mdr|ptdr|mort de rire|pété de rire|笑死|哈哈+|x+d+|=+\)+|:d+)[.! ]*", q):
         return {
             "vi": "ㅋㅋ nghe có vẻ đoạn đó khá hài đấy. Kể tiếp đi, mình đang theo mạch.",
             "en": "ㅋㅋ okay, that one landed. Go on—I'm following.",
@@ -323,7 +323,7 @@ def respond_to_daily_turn(
         }[lang]
 
     if any(term in q for term in (
-        "cảm ơn", "thanks", "thank you", "thx", "ありがとう", "谢谢", "고마워", "धन्यवाद",
+        "cảm ơn", "thanks", "thank you", "thx", "ありがとう", "谢谢", "고마워", "धन्यवाद", "gracias", "merci", "danke", "danke schön",
     )):
         return {
             "vi": "Không có gì! Cứ nói tiếp nếu bạn muốn đào sâu chủ đề đó hoặc chuyển sang chuyện khác nhé.",
@@ -332,7 +332,10 @@ def respond_to_daily_turn(
             "zh-CN": "不客气！我们可以继续聊这个话题，也可以换一个。",
             "ko": "천만에요! 이 주제를 더 이야기해도 좋고 다른 이야기로 넘어가도 좋아요.",
             "hi": "कोई बात नहीं! हम इसी विषय को आगे बढ़ा सकते हैं या कुछ और बात कर सकते हैं।",
-        }[lang]
+            "es": "¡De nada! Podemos seguir con este tema o cambiar a otro.",
+            "fr": "Avec plaisir ! On peut continuer ce sujet ou passer à autre chose.",
+            "de": "Gern geschehen! Wir können beim Thema bleiben oder über etwas anderes sprechen.",
+        }.get(locale, "You're welcome! We can keep exploring that topic or switch to something else.")
 
     if any(term in q for term in (
         "xin lỗi", "sorry", "my bad", "すみません", "ごめん", "对不起", "抱歉", "미안", "죄송",
