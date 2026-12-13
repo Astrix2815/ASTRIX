@@ -112,6 +112,11 @@ class LongTermMemoryStoreTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     self.store.remember(1, 10, "note", value)
 
+    def test_sqlite_secure_delete_is_enabled_for_memory_records(self):
+        with self.store._connection() as connection:
+            value = connection.execute("PRAGMA secure_delete").fetchone()[0]
+        self.assertEqual(value, 1)
+
     def test_memory_survives_store_recreation_on_same_persistent_path(self):
         self.store.enable(1, 10)
         self.store.remember(1, 10, "project", "Working on ASTRIX memory v2")
