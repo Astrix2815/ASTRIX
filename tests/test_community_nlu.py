@@ -5,6 +5,14 @@ from museum.community_nlu import detect_language, normalize_message
 
 
 class CommunityNLUTests(unittest.TestCase):
+    def test_normalization_reuses_precompiled_alias_patterns(self):
+        from museum.community_nlu import _compile_alias_pattern, normalize_message
+        normalize_message("ko dc, minh muon xem index", "vi")
+        first = _compile_alias_pattern.cache_info().misses
+        normalize_message("ko dc, minh muon xem unlock", "vi")
+        second = _compile_alias_pattern.cache_info().misses
+        self.assertEqual(second, first)
+
     def test_language_detection_handles_supported_languages(self):
         samples = {
             "vi": "mình muốn hỏi về nhân vật này",
