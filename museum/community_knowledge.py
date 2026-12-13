@@ -387,7 +387,7 @@ def _character_profile_answer(text: str, language: str = "en") -> str | None:
         "vi": {"overview": "Hồ sơ nhân vật", "design": "Thiết kế", "personality": "Tính cách", "story": "Tổng quan cốt truyện", "voice": "Giọng nói và lồng tiếng"},
         "es": {"overview": "Perfil del personaje", "design": "Diseño", "personality": "Personalidad", "story": "Resumen de historia", "voice": "Voz y doblaje"},
         "fr": {"overview": "Profil du personnage", "design": "Design", "personality": "Personnalité", "story": "Aperçu de l'histoire", "voice": "Voix et doublage"},
-        "de": {"overview": "Charakterprofil", "design": "Design", "personality": "Persönlichkeit", "story": "Story-Überblick", "voice": "Stimme und Synchronisation"},
+        "de": {"overview": "Charakterprofil", "design": "Design", "personality": "Persönlichkeit", "story": "Geschichtsüberblick", "voice": "Stimme und Synchronisation"},
         "ja": {"overview": "キャラクタープロフィール", "design": "デザイン", "personality": "性格", "story": "ストーリー概要", "voice": "声と演技"},
         "zh-CN": {"overview": "角色简介", "design": "设计", "personality": "性格", "story": "剧情简介", "voice": "配音表现"},
         "ko": {"overview": "캐릭터 프로필", "design": "디자인", "personality": "성격", "story": "스토리 개요", "voice": "목소리와 성우"},
