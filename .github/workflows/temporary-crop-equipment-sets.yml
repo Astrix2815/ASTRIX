@@ -1,0 +1,61 @@
+name: Temporary crop Equipment Sets artwork
+
+on:
+  push:
+    paths:
+      - ".github/workflows/temporary-crop-equipment-sets.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  crop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Crop 30 Equipment Sets
+        run: |
+          python -m pip install --quiet pillow
+          python - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          import zipfile
+
+          source = Path("Gemini_Generated_Image_6jgkre6jgkre6jgk.png")
+          im = Image.open(source).convert("RGBA")
+          w, h = im.size
+          if w < 2 or h < 6:
+              raise SystemExit(f"Unexpected source dimensions: {im.size}")
+          # The source sheet is a 10-column x 6-row contact sheet.
+          # Equipment Sets occupy the rightmost five columns.
+          out = Path("equipment-sets")
+          out.mkdir(exist_ok=True)
+          for row in range(6):
+              for col in range(5):
+                  x0 = round((5 + col) * w / 10)
+                  x1 = round((6 + col) * w / 10)
+                  y0 = round(row * h / 6)
+                  y1 = round((row + 1) * h / 6)
+                  tile = im.crop((x0, y0, x1, y1))
+                  tile.save(out / f"EQS-{row*5+col+1:03d}.webp", "WEBP", quality=95, method=6)
+          (out / "README.txt").write_text(
+              f"ASTRIX Equipment Sets artwork\nSource: {source.name}\n"
+              f"Source dimensions: {w}x{h}\nGrid: 10 columns x 6 rows; rightmost 5 columns exported.\n"
+              f"Files: EQS-001.webp through EQS-030.webp\n",
+              encoding="utf-8"
+          )
+          with zipfile.ZipFile("ASTRIX_Equipment_Sets.zip", "w", zipfile.ZIP_DEFLATED) as z:
+              for p in sorted(out.iterdir()):
+                  z.write(p, p.name)
+          print(f"Created 30 crops from {im.size}")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ASTRIX_Equipment_Sets
+          path: ASTRIX_Equipment_Sets.zip
+          if-no-files-found: error
+          retention-days: 3
