@@ -48,6 +48,17 @@ def _clean(text: str) -> str:
         r"\bpq\b": "por qué",
         r"\bka\b": "keine ahnung",
         r"\bkp\b": "kein plan",
+        r"\bslt\b": "salut",
+        r"\bbjr\b": "bonjour",
+        r"\bdsl\b": "désolé",
+        r"\bstp\b": "s'il te plaît",
+        r"\bsvp\b": "s'il vous plaît",
+        r"\bbcp\b": "beaucoup",
+        r"\bpk\b": "pourquoi",
+        r"\btb\b": "también",
+        r"\btmb\b": "también",
+        r"\bxfa\b": "por favor",
+        r"\bns\b": "no sé",
     }
     for pattern, replacement in replacements.items():
         value = re.sub(pattern, replacement, value)
@@ -144,6 +155,19 @@ def respond_to_daily_turn(
                 "de": "Alles klar – du meinst das **{topic}** der zuvor genannten Figur. Ich bleibe bei diesem Aspekt.",
             }
             return templates.get(lang, templates["en"]).format(topic=label)
+
+    if any(term in q for term in ("t'inquiète", "no te preocupes", "por favor")):
+        return {
+            "vi": "Không sao, cứ thoải mái nhé. Mình vẫn theo kịp cuộc trò chuyện.",
+            "en": "No worries—take your time. I'm following.",
+            "ja": "大丈夫ですよ。気にせず続けてください。",
+            "zh-CN": "没关系，慢慢来，我跟得上。",
+            "ko": "괜찮아요. 편하게 계속 이야기해 주세요.",
+            "hi": "कोई बात नहीं, आराम से बताइए।",
+            "es": "Tranqui, no pasa nada. Te sigo.",
+            "fr": "T'inquiète, pas de souci. Je suis.",
+            "de": "Kein Stress, ich bin dabei.",
+        }.get(lang, "No worries—take your time.")
 
     # Short reactions are conversation turns, not failed topic searches.
     if re.fullmatch(r"(?:lol+|lmao+|rofl+|ㅋㅋ+|ㅎㅎ+|草+|w{2,}|jaja+|mdr|ptdr|mort de rire|pété de rire|笑死|哈哈+|x+d+|=+\)+|:d+)[.! ]*", q):
