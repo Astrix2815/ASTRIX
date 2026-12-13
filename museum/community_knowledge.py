@@ -520,7 +520,7 @@ def _answer_single_game_question(text: str, language: str = "en", game: str | No
     # Build lookup: use the repository's maintained 386-name roster and source directory.
     build_terms = ("build", "best team", "team comp", "relic", "artifact", "light cone",
                    "lightcone", "weapon", "armament", "armaments", "w-engine", "echo", "di vat", "di vật", "trang bị",
-                   "đội hình", "team", "gameplay", "playstyle", "jugabilidad", "style de jeu", "spielweise",
+                   "đội hình", "team", "playstyle", "jugabilidad", "style de jeu", "spielweise",
                    "配装", "ビルド", "빌드")
     roster_terms = ("roster", "characters", "character list", "danh sách nhân vật", "danh sach nhan vat",
                     "nhân vật nào", "có những nhân vật", "co nhung nhan vat", "list nhân vật", "list nhan vat", "キャラクター一覧",
