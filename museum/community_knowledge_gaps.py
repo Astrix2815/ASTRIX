@@ -157,6 +157,18 @@ class KnowledgeGapStore:
                     );
                     CREATE INDEX IF NOT EXISTS idx_knowledge_source_snapshots_guild
                         ON knowledge_source_snapshots(guild_id, last_checked DESC);
+                    CREATE TABLE IF NOT EXISTS knowledge_entry_source_links (
+                        guild_id INTEGER NOT NULL,
+                        entry_id INTEGER NOT NULL,
+                        url TEXT NOT NULL,
+                        source_hash TEXT,
+                        linked_at REAL NOT NULL,
+                        needs_review INTEGER NOT NULL DEFAULT 0,
+                        last_change_at REAL,
+                        PRIMARY KEY(guild_id, entry_id, url)
+                    );
+                    CREATE INDEX IF NOT EXISTS idx_knowledge_entry_source_review
+                        ON knowledge_entry_source_links(guild_id, needs_review, entry_id);
                     CREATE TABLE IF NOT EXISTS knowledge_research_proposals (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
                         guild_id INTEGER NOT NULL,
@@ -336,6 +348,18 @@ class KnowledgeGapStore:
                 if row is None:
                     return None
                 now = time.time()
+                proposal_row = connection.execute(
+                    "SELECT dossier_json FROM knowledge_research_proposals "
+                    "WHERE guild_id=? AND gap_id=? AND status='pending' "
+                    "ORDER BY created_at DESC LIMIT 1",
+                    (guild, int(gap_id)),
+                ).fetchone()
+                proposal_dossier = {}
+                if proposal_row:
+                    try:
+                        proposal_dossier = json.loads(proposal_row["dossier_json"] or "{}")
+                    except (TypeError, ValueError):
+                        proposal_dossier = {}
                 connection.execute(
                     "INSERT INTO community_knowledge_entries(guild_id,question_hash,question,"
                     "answer,language,game,approved_at) VALUES(?,?,?,?,?,?,?) "
@@ -350,6 +374,24 @@ class KnowledgeGapStore:
                     "WHERE guild_id=? AND question_hash=?",
                     (guild, row["question_hash"]),
                 ).fetchone()
+                external_pages = proposal_dossier.get("external_pages", [])
+                from museum.community_external_sources import page_fingerprint
+                for page in external_pages[:5] if isinstance(external_pages, list) else []:
+                    source_url = str(page.get("url") or "").strip()
+                    if not source_url:
+                        continue
+                    snapshot = connection.execute(
+                        "SELECT content_hash FROM knowledge_source_snapshots WHERE guild_id=? AND url=?",
+                        (guild, source_url),
+                    ).fetchone()
+                    source_hash = (snapshot["content_hash"] if snapshot and snapshot["content_hash"]
+                                   else page_fingerprint(page))
+                    connection.execute(
+                        "INSERT OR REPLACE INTO knowledge_entry_source_links "
+                        "(guild_id,entry_id,url,source_hash,linked_at,needs_review,last_change_at) "
+                        "VALUES(?,?,?,?,?,0,NULL)",
+                        (guild, int(entry["id"]), source_url, source_hash, now),
+                    )
                 connection.execute(
                     "DELETE FROM knowledge_gaps WHERE guild_id=? AND id=?",
                     (guild, int(gap_id)),
@@ -638,6 +680,19 @@ class KnowledgeGapStore:
                 became_stale = bool(old and old["freshness"] != "stale" and freshness == "stale")
                 became_unknown = bool(old and old["freshness"] == "fresh" and freshness == "unknown")
                 last_changed = now if changed else (old["last_changed"] if old else None)
+                affected_entries = []
+                if changed:
+                    affected = connection.execute(
+                        "SELECT entry_id FROM knowledge_entry_source_links "
+                        "WHERE guild_id=? AND url=? AND source_hash<>? AND needs_review=0",
+                        (int(guild_id), url, digest),
+                    ).fetchall()
+                    affected_entries = [int(item["entry_id"]) for item in affected]
+                    connection.execute(
+                        "UPDATE knowledge_entry_source_links SET needs_review=1,last_change_at=? "
+                        "WHERE guild_id=? AND url=? AND source_hash<>?",
+                        (now, int(guild_id), url, digest),
+                    )
                 connection.execute(
                     "INSERT INTO knowledge_source_snapshots "
                     "(guild_id,url,content_hash,title,updated_at,freshness,last_checked,last_changed,last_status,last_error) "
@@ -652,6 +707,7 @@ class KnowledgeGapStore:
                 connection.commit()
                 return {
                     "available": True, "first_seen": first_seen, "changed": changed,
+                    "affected_entry_ids": affected_entries,
                     "became_stale": became_stale, "became_unknown": became_unknown,
                     "previous_updated_at": old["updated_at"] if old else None,
                     "updated_at": page.get("updated_at"), "freshness": freshness,
@@ -762,12 +818,85 @@ class KnowledgeGapStore:
             finally:
                 connection.close()
 
+    def list_entry_sources(self, guild_id: int, entry_id: int) -> list[dict]:
+        if not self.available:
+            return []
+        with self._lock:
+            connection = self._connect()
+            try:
+                rows = connection.execute(
+                    "SELECT url,source_hash,linked_at,needs_review,last_change_at "
+                    "FROM knowledge_entry_source_links WHERE guild_id=? AND entry_id=? ORDER BY linked_at DESC",
+                    (int(guild_id), int(entry_id)),
+                ).fetchall()
+                return [dict(row) for row in rows]
+            finally:
+                connection.close()
+
+    def list_entries_needing_source_review(self, guild_id: int, *, limit: int = 10) -> list[dict]:
+        if not self.available:
+            return []
+        with self._lock:
+            connection = self._connect()
+            try:
+                rows = connection.execute(
+                    "SELECT DISTINCT e.id,e.question,e.answer,e.language,e.game "
+                    "FROM community_knowledge_entries e JOIN knowledge_entry_source_links l "
+                    "ON l.guild_id=e.guild_id AND l.entry_id=e.id "
+                    "WHERE e.guild_id=? AND l.needs_review=1 "
+                    "ORDER BY e.approved_at DESC LIMIT ?",
+                    (int(guild_id), max(1, min(int(limit), 20))),
+                ).fetchall()
+                output = []
+                for row in rows:
+                    item = dict(row)
+                    item["sources"] = self.list_entry_sources(guild_id, item["id"])
+                    output.append(item)
+                return output
+            finally:
+                connection.close()
+
+    def reapprove_entry(self, guild_id: int, entry_id: int, answer: str) -> bool:
+        """Reapprove edited text and reset linked source baselines to current snapshots."""
+        if not self.available:
+            return False
+        value = " ".join(str(answer or "").split()).strip()
+        value = re.sub(r"<@!?\\d+>", "@user", value)
+        value = re.sub(r"@everyone|@here", "@\\u200b", value, flags=re.I)
+        if not value or len(value) > 1600 or any(p.search(value) for p in _SECRET_PATTERNS):
+            raise ValueError("Approved answers must contain 1–1600 safe characters.")
+        with self._lock:
+            connection = self._connect()
+            try:
+                cursor = connection.execute(
+                    "UPDATE community_knowledge_entries SET answer=?,approved_at=? WHERE guild_id=? AND id=?",
+                    (value, time.time(), int(guild_id), int(entry_id)),
+                )
+                if cursor.rowcount != 1:
+                    return False
+                connection.execute(
+                    "UPDATE knowledge_entry_source_links SET needs_review=0,last_change_at=NULL,"
+                    "source_hash=COALESCE((SELECT s.content_hash FROM knowledge_source_snapshots s "
+                    "WHERE s.guild_id=knowledge_entry_source_links.guild_id "
+                    "AND s.url=knowledge_entry_source_links.url),source_hash) "
+                    "WHERE guild_id=? AND entry_id=?",
+                    (int(guild_id), int(entry_id)),
+                )
+                connection.commit()
+                return True
+            finally:
+                connection.close()
+
     def remove_entry(self, guild_id: int, entry_id: int) -> bool:
         if not self.available:
             return False
         with self._lock:
             connection = self._connect()
             try:
+                connection.execute(
+                    "DELETE FROM knowledge_entry_source_links WHERE guild_id=? AND entry_id=?",
+                    (int(guild_id or 0), int(entry_id)),
+                )
                 cursor = connection.execute(
                     "DELETE FROM community_knowledge_entries WHERE guild_id=? AND id=?",
                     (int(guild_id or 0), int(entry_id)),
