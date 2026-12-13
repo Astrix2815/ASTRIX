@@ -273,8 +273,8 @@ class KnowledgeGapStore:
         if not self.available:
             return None
         value = " ".join(str(answer or "").split()).strip()
-        value = re.sub(r"<@!?\\d+>", "@user", value)
-        value = re.sub(r"@everyone|@here", "@\\u200b", value, flags=re.I)
+        value = re.sub(r"<@!?\d+>", "@user", value)
+        value = re.sub(r"@everyone|@here", "@\u200b", value, flags=re.I)
         if not value or len(value) > 1600:
             raise ValueError("Approved answers must contain 1–1600 characters.")
         if any(pattern.search(value) for pattern in _SECRET_PATTERNS):
@@ -360,6 +360,22 @@ class KnowledgeGapStore:
         if len(ranked) > 1 and ranked[0][0] - ranked[1][0] < 0.08:
             return None
         return ranked[0][1]
+
+    def list_entries(self, guild_id: int, *, limit: int = 10) -> list[dict]:
+        if not self.available:
+            return []
+        with self._lock:
+            connection = self._connect()
+            try:
+                rows = connection.execute(
+                    "SELECT id,question,answer,language,game,approved_at "
+                    "FROM community_knowledge_entries WHERE guild_id=? "
+                    "ORDER BY approved_at DESC LIMIT ?",
+                    (int(guild_id or 0), max(1, min(int(limit), 20))),
+                ).fetchall()
+                return [dict(row) for row in rows]
+            finally:
+                connection.close()
 
     def remove_entry(self, guild_id: int, entry_id: int) -> bool:
         if not self.available:
