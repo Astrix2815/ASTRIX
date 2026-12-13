@@ -1490,6 +1490,8 @@ class CommunityCog(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
         self.assistant = LocalContextAssistant(bot=bot)
+        from museum.community_knowledge_evolution import KnowledgeEvolutionStore
+        self.knowledge_evolution = KnowledgeEvolutionStore(self.assistant.knowledge_gaps.db_path)
         self._natural_chat_rate_limiter = NaturalChatRateLimiter()
 
     async def cog_load(self):
@@ -1808,7 +1810,7 @@ class CommunityCog(commands.Cog):
         await ctx.send(
             "**ASTRIX Knowledge Gap Collection**\n"
             f"Collection: {'enabled' if status['enabled'] else 'off'}\n"
-            "Commands: on, off, gaps, topics, recommend, integrity, evidence, research <id>, external <id>, proposals, proposal <id>, source, approve <id> <answer>, entries, review, sources <entry_id>, reapprove <entry_id> <answer>, remove <id>, clear.\n"
+            "Commands: on, off, gaps, topics, recommend, integrity, evidence, validate, research <id>, external <id>, proposals, proposal <id>, propose <entry_id> <answer>, approve_update <proposal_id>, reject_update <proposal_id>, history <entry_id>, rollback <entry_id> <version>, source, approve <id> <answer>, entries, review, sources <entry_id>, reapprove <entry_id> <answer>, remove <id>, clear.\n"
             "When enabled, unanswered information questions are stored for up to 30 days. "
             "No author or channel IDs are stored. Only server managers can review them. "
             "AI-generated answers are never auto-added to trusted knowledge."
@@ -2348,6 +2350,156 @@ class CommunityCog(commands.Cog):
             "Independent domains may repeat the same claim. Review low scores and source flags manually."
         )
         await ctx.send("\n".join(lines)[:1950])
+
+    @community_knowledge.command(name="validate")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_validate(self, ctx):
+        """Prioritize approved entries whose evidence needs another human review."""
+        rows = await asyncio.to_thread(
+            self.knowledge_evolution.validation_candidates, int(ctx.guild.id), limit=8,
+        )
+        if not rows:
+            return await ctx.send("**ASTRIX · Continuous Validation**\nNo current review candidates. This does not prove every entry is correct.")
+        lines = ["**ASTRIX · Continuous Knowledge Validation**"]
+        for row in rows:
+            question = discord.utils.escape_markdown(discord.utils.escape_mentions(row["question"]))[:105]
+            lines.append(
+                f"\n**#{row['id']} · {row['priority'].upper()}** — {question}\n"
+                + "; ".join(row["reasons"][:3])
+                + f"\nCurrent sources: {row['source_count']} · approved {row['age_days']} days ago"
+            )
+        lines.append("\nCreate a review candidate with `a community knowledge propose <entry_id> <new answer>`. Flags are review priorities, not proof of error.")
+        await ctx.send("\n".join(lines)[:1950])
+
+    @community_knowledge.command(name="propose")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_propose(self, ctx, entry_id: int, *, answer: str):
+        """Create a review-only candidate; the approved answer remains unchanged."""
+        try:
+            proposal_id = await asyncio.to_thread(
+                self.knowledge_evolution.create_proposal,
+                int(ctx.guild.id), entry_id, answer, created_by=int(ctx.author.id),
+            )
+        except ValueError as exc:
+            return await ctx.send(str(exc))
+        if not proposal_id:
+            return await ctx.send(f"Approved knowledge entry #{entry_id} was not found or storage is unavailable.")
+        await ctx.send(
+            f"Created review-only proposal **#{proposal_id}** for knowledge entry **#{entry_id}**. "
+            "The trusted answer has not changed. Inspect with `a community knowledge proposal "
+            f"{proposal_id}`, then approve or reject it explicitly."
+        )
+
+    @community_knowledge.command(name="proposals")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_proposals(self, ctx):
+        rows = await asyncio.to_thread(
+            self.knowledge_evolution.list_proposals, int(ctx.guild.id), limit=10,
+        )
+        if not rows:
+            return await ctx.send("No knowledge evolution proposals have been created.")
+        lines = ["**ASTRIX · Knowledge Update Proposals**"]
+        for row in rows:
+            candidate = discord.utils.escape_markdown(row["proposed_answer"])[:130]
+            lines.append(
+                f"\n**Proposal #{row['id']}** → entry #{row['entry_id']} · **{row['status']}**\n{candidate}"
+            )
+        lines.append("\nInspect with `a community knowledge proposal <proposal_id>`.")
+        await ctx.send("\n".join(lines)[:1950])
+
+    @community_knowledge.command(name="proposal")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_proposal(self, ctx, proposal_id: int):
+        item = await asyncio.to_thread(
+            self.knowledge_evolution.get_proposal, int(ctx.guild.id), proposal_id,
+        )
+        if not item:
+            return await ctx.send(f"Proposal #{proposal_id} was not found in this server.")
+        old = discord.utils.escape_markdown(item["base_answer"])[:550]
+        new = discord.utils.escape_markdown(item["proposed_answer"])[:550]
+        lines = [
+            f"**ASTRIX · Proposal #{proposal_id}** · {item['status']}",
+            f"Knowledge entry: **#{item['entry_id']}**",
+            f"\n**Currently approved answer**\n{old}",
+            f"\n**Proposed answer**\n{new}",
+            f"\n**Reason**\n{discord.utils.escape_markdown(item['rationale'])[:300]}",
+        ]
+        if item.get("source_urls"):
+            lines.append("\n**Linked evidence to inspect**\n" + "\n".join(f"• <{url}>" for url in item["source_urls"][:5]))
+        lines.append(
+            "\nApprove: `a community knowledge approve_update <proposal_id>`"
+            "\nReject: `a community knowledge reject_update <proposal_id>`"
+        )
+        await ctx.send("\n".join(lines)[:1950])
+
+    @community_knowledge.command(name="approve_update")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_approve_update(self, ctx, proposal_id: int):
+        result = await asyncio.to_thread(
+            self.knowledge_evolution.review_proposal,
+            int(ctx.guild.id), proposal_id, reviewer_id=int(ctx.author.id), approve=True,
+        )
+        if result.get("ok"):
+            return await ctx.send(
+                f"Approved proposal #{proposal_id}. Knowledge entry #{result['entry_id']} now has a new version. "
+                "Its linked sources remain flagged for review because evidence must be checked against the revised wording."
+            )
+        messages = {
+            "not_found": "Proposal not found in this server.",
+            "already_reviewed": f"This proposal was already reviewed ({result.get('status')}).",
+            "base_changed": "Approval blocked: the trusted answer changed after this proposal was created. No overwrite occurred; create a fresh proposal.",
+            "storage_unavailable": "Knowledge evolution storage is unavailable.",
+        }
+        await ctx.send(messages.get(result.get("reason"), "The proposal could not be approved."))
+
+    @community_knowledge.command(name="reject_update")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_reject_update(self, ctx, proposal_id: int):
+        result = await asyncio.to_thread(
+            self.knowledge_evolution.review_proposal,
+            int(ctx.guild.id), proposal_id, reviewer_id=int(ctx.author.id), approve=False,
+        )
+        if result.get("ok"):
+            return await ctx.send(f"Rejected proposal #{proposal_id}. The approved knowledge entry was left unchanged.")
+        await ctx.send("Proposal not found, already reviewed, or evolution storage unavailable.")
+
+    @community_knowledge.command(name="history")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_history(self, ctx, entry_id: int):
+        rows = await asyncio.to_thread(
+            self.knowledge_evolution.history, int(ctx.guild.id), entry_id, limit=8,
+        )
+        if not rows:
+            return await ctx.send(f"Knowledge entry #{entry_id} was not found.")
+        lines = [f"**ASTRIX · Version History for Entry #{entry_id}**"]
+        for row in rows:
+            answer = discord.utils.escape_markdown(row["answer"])[:360]
+            lines.append(
+                f"\n**Version {row['version']}** · <t:{int(row['created_at'])}:R>\n"
+                f"{answer}\nReason: {discord.utils.escape_markdown(row['change_reason'])[:150]}"
+            )
+        lines.append("\nRestore a prior version with `a community knowledge rollback <entry_id> <version>`.")
+        await ctx.send("\n".join(lines)[:1950])
+
+    @community_knowledge.command(name="rollback")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_rollback(self, ctx, entry_id: int, version: int):
+        result = await asyncio.to_thread(
+            self.knowledge_evolution.rollback,
+            int(ctx.guild.id), entry_id, version, reviewer_id=int(ctx.author.id),
+        )
+        if result.get("ok"):
+            return await ctx.send(
+                f"Restored the content of version {version} as new version {result['new_version']} "
+                f"for entry #{entry_id}. Previous history was preserved; linked evidence is flagged for review."
+            )
+        reasons = {
+            "not_found": "Entry or requested version was not found in this server.",
+            "already_current": "That version's answer is already current.",
+            "base_changed": "The current answer changed during rollback; no update was made.",
+            "storage_unavailable": "Knowledge evolution storage is unavailable.",
+        }
+        await ctx.send(reasons.get(result.get("reason"), "Rollback could not be completed."))
 
     @community_knowledge.command(name="sources")
     @commands.has_guild_permissions(manage_guild=True)
