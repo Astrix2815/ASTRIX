@@ -281,7 +281,8 @@ def _character_profile_answer(text: str, language: str = "en") -> str | None:
         "design": ("design", "visual", "appearance", "outfit", "costume", "thiết kế", "ngoại hình", "diseño", "apariencia", "apparence", "tenue", "aussehen", "kleidung", "デザイン", "外見", "设计", "디자인", "डिज़ाइन"),
         "personality": ("personality", "temperament", "traits", "tính cách", "personalidad", "carácter", "personnalité", "caractère", "persönlichkeit", "性格", "个性", "성격", "व्यक्तित्व"),
         "story": ("story", "lore", "backstory", "plot", "cốt truyện", "historia", "trasfondo", "histoire", "hintergrundgeschichte", "geschichte", "物語", "剧情", "스토리", "कहानी"),
-        "gameplay": ("gameplay", "playstyle", "combat", "kit", "skills", "kỹ năng", "lối chơi", "jugabilidad", "combate", "style de jeu", "spielweise", "戦闘", "玩法", "플레이 스타일", "गेमप्ले"),
+        "gameplay": ("gameplay", "playstyle", "combat", "kit", "skills", "kỹ năng", "lối chơi", "jugabilidad", "combate", "style de jeu", "spielweise", "戦闘", "玩法", "플레이 스타일", "गेम플레이"),
+        "voice": ("voice", "voice acting", "voice actor", "voiced by", "giọng", "lồng tiếng", "voz", "doblaje", "voix", "doublage", "stimme", "synchronisation", "声", "配音", "목소리", "성우", "आवाज़"),
     }
     aspect = next((
         key for key, terms in aspect_terms.items()
@@ -299,15 +300,15 @@ def _character_profile_answer(text: str, language: str = "en") -> str | None:
         return messages.get(language, messages["en"])
 
     labels = {
-        "en": {"overview": "Character profile", "design": "Design", "personality": "Personality", "story": "Story overview"},
-        "vi": {"overview": "Hồ sơ nhân vật", "design": "Thiết kế", "personality": "Tính cách", "story": "Tổng quan cốt truyện"},
-        "es": {"overview": "Perfil del personaje", "design": "Diseño", "personality": "Personalidad", "story": "Resumen de historia"},
-        "fr": {"overview": "Profil du personnage", "design": "Design", "personality": "Personnalité", "story": "Aperçu de l'histoire"},
-        "de": {"overview": "Charakterprofil", "design": "Design", "personality": "Persönlichkeit", "story": "Story-Überblick"},
-        "ja": {"overview": "キャラクタープロフィール", "design": "デザイン", "personality": "性格", "story": "ストーリー概要"},
-        "zh-CN": {"overview": "角色简介", "design": "设计", "personality": "性格", "story": "剧情简介"},
-        "ko": {"overview": "캐릭터 프로필", "design": "디자인", "personality": "성격", "story": "스토리 개요"},
-        "hi": {"overview": "किरदार परिचय", "design": "डिज़ाइन", "personality": "व्यक्तित्व", "story": "कहानी का परिचय"},
+        "en": {"overview": "Character profile", "design": "Design", "personality": "Personality", "story": "Story overview", "voice": "Voice and voice acting"},
+        "vi": {"overview": "Hồ sơ nhân vật", "design": "Thiết kế", "personality": "Tính cách", "story": "Tổng quan cốt truyện", "voice": "Giọng nói và lồng tiếng"},
+        "es": {"overview": "Perfil del personaje", "design": "Diseño", "personality": "Personalidad", "story": "Resumen de historia", "voice": "Voz y doblaje"},
+        "fr": {"overview": "Profil du personnage", "design": "Design", "personality": "Personnalité", "story": "Aperçu de l'histoire", "voice": "Voix et doublage"},
+        "de": {"overview": "Charakterprofil", "design": "Design", "personality": "Persönlichkeit", "story": "Story-Überblick", "voice": "Stimme und Synchronisation"},
+        "ja": {"overview": "キャラクタープロフィール", "design": "デザイン", "personality": "性格", "story": "ストーリー概要", "voice": "声と演技"},
+        "zh-CN": {"overview": "角色简介", "design": "设计", "personality": "性格", "story": "剧情简介", "voice": "配音表现"},
+        "ko": {"overview": "캐릭터 프로필", "design": "디자인", "personality": "성격", "story": "스토리 개요", "voice": "목소리와 성우"},
+        "hi": {"overview": "किरदार परिचय", "design": "डिज़ाइन", "personality": "व्यक्तित्व", "story": "कहानी का परिचय", "voice": "आवाज़ और डबिंग"},
     }
     label = labels.get(language, labels["en"]).get(aspect, "Character profile")
 
@@ -317,54 +318,63 @@ def _character_profile_answer(text: str, language: str = "en") -> str | None:
             "personality": "This is a concise curated profile, not a complete personality analysis.",
             "story": "This is a short curated introduction, not a complete lore timeline or quest-by-quest summary.",
             "overview": "This is a short catalog introduction. I won't invent lore or details beyond the reviewed profile.",
+            "voice": "The local catalog does not contain verified voice-actor credits or an audio-performance analysis."
         },
         "vi": {
             "design": "Danh mục offline chỉ có phần giới thiệu ngắn, chưa có phân tích tạo hình đã xác minh về trang phục, màu sắc hay họa tiết.",
             "personality": "Đây là hồ sơ ngắn đã biên soạn, chưa phải phân tích đầy đủ về tính cách.",
             "story": "Đây là phần giới thiệu ngắn, không phải toàn bộ dòng thời gian lore hay tóm tắt từng nhiệm vụ.",
             "overview": "Đây là phần giới thiệu ngắn trong danh mục; mình sẽ không tự thêm chi tiết chưa được xác minh.",
+            "voice": "Danh mục offline chưa có thông tin diễn viên lồng tiếng hoặc phân tích phần thể hiện giọng nói đã xác minh."
         },
         "es": {
             "design": "El catálogo local solo contiene un perfil breve, no un análisis verificado del vestuario, los colores o los motivos visuales.",
             "personality": "Es un perfil breve, no un análisis completo de la personalidad.",
             "story": "Es una introducción breve, no una cronología completa ni un resumen de cada misión.",
             "overview": "Es una introducción breve del catálogo; no inventaré detalles que no estén verificados.",
+            "voice": "El catálogo local no contiene créditos verificados de doblaje ni un análisis de la interpretación vocal."
         },
         "fr": {
             "design": "Le catalogue local ne contient qu'un court profil, pas d'analyse vérifiée de la tenue, des couleurs ou des motifs visuels.",
             "personality": "Il s'agit d'un profil concis, pas d'une analyse complète de la personnalité.",
             "story": "C'est une courte présentation, pas une chronologie complète ni un résumé de chaque quête.",
             "overview": "C'est une courte présentation du catalogue ; je n'inventerai pas de détails non vérifiés.",
+            "voice": "Le catalogue local ne contient pas de crédits de doublage vérifiés ni d'analyse de la performance vocale."
         },
         "de": {
             "design": "Der lokale Katalog enthält nur ein Kurzprofil, keine verifizierte Analyse von Kleidung, Farben oder visuellen Motiven.",
             "personality": "Dies ist ein kurzes Profil, keine vollständige Persönlichkeitsanalyse.",
             "story": "Dies ist eine kurze Einführung, keine vollständige Lore-Zeitleiste oder Quest-Zusammenfassung.",
             "overview": "Dies ist eine kurze Katalogbeschreibung; ich erfinde keine unbestätigten Details.",
+            "voice": "Der lokale Katalog enthält keine verifizierten Synchronsprecher-Credits oder Analyse der stimmlichen Darstellung."
         },
         "ja": {
             "design": "ローカルカタログには短いプロフィールのみがあり、衣装・色・視覚的モチーフの検証済み分析はありません。",
             "personality": "これは簡潔なプロフィールであり、性格の完全な分析ではありません。",
             "story": "これは短い紹介であり、完全なストーリー年表やクエストごとの要約ではありません。",
             "overview": "これはカタログの短い紹介です。確認できない詳細を作りません。",
+            "voice": "ローカルカタログには、声優クレジットや音声演技の検証済み分析はありません。"
         },
         "zh-CN": {
             "design": "本地目录只有简短角色简介，没有经过核实的服装、配色或视觉元素分析。",
             "personality": "这是简要角色简介，并非完整的性格分析。",
             "story": "这是简短介绍，并非完整剧情时间线或逐个任务的总结。",
             "overview": "这是目录中的简短介绍；我不会编造未经核实的细节。",
+            "voice": "本地目录没有经过核实的配音演员名单或语音表现分析。"
         },
         "ko": {
             "design": "로컬 카탈로그에는 짧은 프로필만 있으며 의상, 색상 또는 시각적 모티프에 대한 검증된 분석은 없습니다.",
             "personality": "간략한 프로필이며 성격에 대한 완전한 분석은 아닙니다.",
             "story": "짧은 소개이며 전체 스토리 연표나 퀘스트별 요약은 아닙니다.",
             "overview": "카탈로그의 짧은 소개입니다. 확인되지 않은 세부 정보는 만들어내지 않겠습니다.",
+            "voice": "로컬 카탈로그에는 검증된 성우 정보나 음성 연기 분석이 없습니다."
         },
         "hi": {
             "design": "स्थानीय कैटलॉग में केवल छोटा परिचय है; पोशाक, रंग या दृश्य प्रतीकों का सत्यापित विश्लेषण उपलब्ध नहीं है।",
             "personality": "यह संक्षिप्त प्रोफ़ाइल है, व्यक्तित्व का पूरा विश्लेषण नहीं।",
             "story": "यह छोटा परिचय है, पूरी कहानी की समयरेखा या हर मिशन का सारांश नहीं।",
             "overview": "यह कैटलॉग का संक्षिप्त परिचय है; मैं अपुष्ट विवरण नहीं गढ़ूँगा।",
+            "voice": "स्थानीय कैटलॉग में सत्यापित voice-actor क्रेडिट या आवाज़ के प्रदर्शन का विश्लेषण उपलब्ध नहीं है।"
         },
     }
     scope = scopes.get(language, scopes["en"]).get(aspect, "")
