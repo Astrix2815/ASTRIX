@@ -7,7 +7,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from museum.community_verification import detect_semantic_conflicts, detect_source_conflicts, verify_grounded_answer
+from museum.community_verification import (\n    detect_semantic_conflicts, detect_source_conflicts,\n    find_weakly_supported_claims, verify_grounded_answer,\n)
 
 
 _FACTUAL_MARKERS = re.compile(
@@ -49,12 +49,14 @@ def audit_generated_answer(question: str, answer: str, evidence: str | None) -> 
             "hard_claims": hard_claims[:8],
             "source_conflicts": [],
             "semantic_conflicts": [],
+            "weakly_supported_claims": [],
         }
 
     score = 0
     verification_status = "not_checked"
     source_conflicts = detect_source_conflicts(source)
     semantic_conflicts = detect_semantic_conflicts(source)
+    weakly_supported_claims = find_weakly_supported_claims(a, source)
     if not source:
         score += 65
         reasons.append("No repository-grounded evidence was available for this factual question.")
@@ -74,7 +76,12 @@ def audit_generated_answer(question: str, answer: str, evidence: str | None) -> 
             score += 10
             reasons.append("Evidence was supplied, but no numeric or inline-command claims were available for this limited check.")
 
-    if source_conflicts or semantic_conflicts:
+    if weakly_supported_claims:
+        score += min(35, 12 * len(weakly_supported_claims))
+        reasons.append(\n            "Some answer statements have weak lexical support in retrieved evidence; review these claims: "\n            + " | ".join(weakly_supported_claims[:3])\n        )
+        if verification_status == "passed":
+            verification_status = "partial_support"
+\n    if source_conflicts or semantic_conflicts:
         score += 70
         verification_status = "source_conflict"
         reasons.extend(source_conflicts[:2])
@@ -97,4 +104,5 @@ def audit_generated_answer(question: str, answer: str, evidence: str | None) -> 
         "hard_claims": hard_claims[:8],
         "source_conflicts": list(source_conflicts[:5]),
         "semantic_conflicts": list(semantic_conflicts[:5]),
+        "weakly_supported_claims": list(weakly_supported_claims[:5]),
     }
