@@ -50,6 +50,7 @@ def audit_runtime(
     asset_roots: tuple[str, ...] = DEFAULT_ASSET_ROOTS,
     remote_push_blocked: bool = False,
     remote_conflict: bool = False,
+    remote_status_detail: str = "",
 ) -> dict:
     """Audit save/backup JSON, disk headroom and artwork files without mutation."""
     backup_path = backup_path or f"{save_path}.bak"
@@ -73,10 +74,21 @@ def audit_runtime(
     except OSError:
         free_bytes = 0
         disk_status = "warning"
+    bytes_per_player = (
+        max(1, (main["bytes"] + main["records"] - 1) // main["records"])
+        if main["records"] > 0 else 0
+    )
+    # Conservative planning estimate: reserve one full local backup copy.
+    estimated_total_players = (
+        main["records"] + free_bytes // (bytes_per_player * 2)
+        if bytes_per_player else None
+    )
     checks.append({
         "label": "Disk headroom",
         "status": disk_status,
         "free_bytes": free_bytes,
+        "bytes_per_player": bytes_per_player,
+        "estimated_total_players": estimated_total_players,
     })
     if disk_status != "ok":
         issues.append("Disk headroom is low or unavailable")
@@ -125,6 +137,7 @@ def audit_runtime(
         "status": remote_status,
         "push_blocked": bool(remote_push_blocked),
         "conflict": bool(remote_conflict),
+        "detail": str(remote_status_detail or "")[:80],
     })
     if remote_conflict:
         issues.append("Remote backup conflict needs manual review")
@@ -145,4 +158,7 @@ def audit_runtime(
         "save_records": main["records"],
         "backup_records": backup["records"],
         "disk_free_bytes": free_bytes,
+        "save_bytes": main["bytes"],
+        "bytes_per_player": bytes_per_player,
+        "estimated_total_players": estimated_total_players,
     }
