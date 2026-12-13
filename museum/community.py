@@ -463,7 +463,7 @@ class LocalContextAssistant:
                 "team": "Use `a team` to view your lineup. You can manage slots with `a team set <slot> <character>`, and equip an Armament with `a team equip <character> | <armament>`.",
                 "build": "I can help discuss a build, but I need the game and character. Build recommendations can change with patches, so I won't present an unverified setup as current.",
                 "live": "I can't verify live banners, patch notes, current tier lists, or event schedules from this offline chat assistant. Check the game's official notices, or share the details here and I'll help interpret them.",
-                "help": "Tag me to chat about games and characters or ask about ASTRIX. Useful commands: `a index`, `a unlock`, `a profile`, `a pull`, `a geode`, `a crack`, `a daily`, `a quest`, and `a team, a timezone`.",
+                "help": "Tag me to chat about games and characters or ask about ASTRIX. Useful commands: `a index`, `a unlock`, `a profile`, `a pull`, `a geode`, `a crack`, `a daily`, `a quest`, and `a team`, `a timezone`.",
                 "follow": "I may be missing what “that” refers to. Are you continuing the previous topic, or switching to a different character or ASTRIX feature?",
                 "fallback": "I'm listening. Tell me the game, character, or ASTRIX feature you're referring to and what you'd like to know. If I can't verify a fact, I'll say so rather than guess.",
             },
