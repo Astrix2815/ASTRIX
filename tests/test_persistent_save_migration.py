@@ -1,3 +1,4 @@
+import json
 import os
 from pathlib import Path
 import tempfile
@@ -23,6 +24,29 @@ class PersistentSaveMigrationTests(unittest.TestCase):
         storage = SaveStorage(str(source))
       self.assertEqual(Path(storage.save_file).read_text(encoding="utf-8"), source.read_text(encoding="utf-8"))
       self.assertEqual(Path(storage.backup_file).read_text(encoding="utf-8"), backup.read_text(encoding="utf-8"))
+
+  def test_migrates_from_legacy_volume_before_source_tree(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      source_root = Path(tmp) / "source"
+      old_volume = Path(tmp) / "old-volume"
+      new_volume = Path(tmp) / "new-volume"
+      source_root.mkdir()
+      old_volume.mkdir()
+      new_volume.mkdir()
+      source = source_root / "museum_saves.json"
+      source.write_text('{"123": {"coins": 1}}', encoding="utf-8")
+      old_save = old_volume / "museum_saves.json"
+      old_backup = old_volume / "museum_saves.json.bak"
+      old_save.write_text('{"123": {"coins": 99}}', encoding="utf-8")
+      old_backup.write_text('{"123": {"coins": 98}}', encoding="utf-8")
+      with patch.dict(os.environ, {
+          "ASTRIX_DATA_DIR": str(new_volume),
+          "ASTRIX_LEGACY_DATA_DIR": str(old_volume),
+      }, clear=False):
+        storage = SaveStorage(str(source))
+      self.assertEqual(Path(storage.save_file).read_text(encoding="utf-8"), old_save.read_text(encoding="utf-8"))
+      self.assertEqual(Path(storage.backup_file).read_text(encoding="utf-8"), old_backup.read_text(encoding="utf-8"))
+      self.assertEqual(json.loads(old_save.read_text(encoding="utf-8"))["123"]["coins"], 99)
 
   def test_does_not_overwrite_existing_volume_save(self):
     with tempfile.TemporaryDirectory() as tmp:

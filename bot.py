@@ -1038,7 +1038,7 @@ class OwnerSecretView(discord.ui.View):
     if not await _is_bot_owner(interaction.user):
       return await interaction.response.send_message("❌ Owner only.", ephemeral=True)
     await interaction.response.defer(ephemeral=True, thinking=True)
-    await interaction.followup.send(embed=await _build_owner_maintenance_embed(report), ephemeral=True)
+    await interaction.followup.send(embed=await _build_owner_maintenance_embed(), ephemeral=True)
 
   async def on_timeout(self):
     for child in self.children:
@@ -1161,6 +1161,9 @@ async def _collect_owner_maintenance_report() -> dict:
         "save_records": 0,
         "backup_records": 0,
         "disk_free_bytes": 0,
+        "save_bytes": 0,
+        "bytes_per_player": 0,
+        "estimated_total_players": None,
     }
   storage = cog.storage
   return await asyncio.to_thread(
@@ -1169,6 +1172,7 @@ async def _collect_owner_maintenance_report() -> dict:
       str(getattr(storage, "backup_file", "museum_saves.json.bak")),
       remote_push_blocked=bool(getattr(storage, "push_blocked", False)),
       remote_conflict=bool(getattr(storage, "remote_conflict_detected", False)),
+      remote_status_detail=str(getattr(storage, "github_auth_status", "")),
   )
 
 
@@ -1188,12 +1192,25 @@ async def _build_owner_maintenance_embed(report: dict | None = None) -> discord.
       color=colors.get(report["severity"], discord.Color.orange()),
       timestamp=datetime.now(timezone.utc),
   )
+  capacity = report.get("estimated_total_players")
+  capacity_line = (
+      f"Estimated capacity: **~{capacity:,} players** (conservative; includes one local backup)"
+      if capacity is not None else "Estimated capacity: unavailable"
+  )
+  remote_detail = str(next(
+      (item.get("detail", "") for item in report.get("checks", [])
+       if item.get("label") == "Remote backup sync"),
+      ""
+  ) or "not configured")
   embed.add_field(
       name="Persistent data",
       value=(
           f"Primary save records: **{report['save_records']:,}**\n"
           f"Backup records: **{report['backup_records']:,}**\n"
-          f"Free disk: **{report['disk_free_bytes'] / (1024 * 1024):.1f} MB**"
+          f"Free disk: **{report['disk_free_bytes'] / (1024 * 1024):.1f} MB**\n"
+          f"Save size: **{report.get('save_bytes', 0) / 1024:.1f} KB**\n"
+          f"{capacity_line}\n"
+          f"Remote backup auth: **{remote_detail[:80]}**"
       ),
       inline=True,
   )

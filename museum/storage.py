@@ -40,11 +40,37 @@ class SaveStorage:
       os.makedirs(data_dir, exist_ok=True)
       persistent_save_file = os.path.join(data_dir, os.path.basename(save_file))
       persistent_backup_file = f"{persistent_save_file}.bak"
+      legacy_dir = os.getenv("ASTRIX_LEGACY_DATA_DIR", "").strip()
+      legacy_save_file = os.path.join(legacy_dir, os.path.basename(save_file)) if legacy_dir else ""
+      legacy_backup_file = f"{legacy_save_file}.bak" if legacy_save_file else ""
+      # When moving to a larger volume, copy the old volume first. Never
+      # overwrite an existing destination and never remove the source volume.
       if not os.path.exists(persistent_save_file):
-        if os.path.isfile(source_save_file):
-          shutil.copy2(source_save_file, persistent_save_file)
-        if os.path.isfile(f"{source_save_file}.bak") and not os.path.exists(persistent_backup_file):
-          shutil.copy2(f"{source_save_file}.bak", persistent_backup_file)
+        for candidate in (legacy_save_file, source_save_file):
+          if candidate and os.path.isfile(candidate):
+            shutil.copy2(candidate, persistent_save_file)
+            try:
+              with open(persistent_save_file, "r", encoding="utf-8") as handle:
+                copied = json.load(handle)
+              if not isinstance(copied, dict):
+                raise ValueError("migrated primary save is not a JSON object")
+            except Exception as exc:
+              raise SaveCorruptError(
+                  f"Could not verify copied save from {candidate}; source was kept: {exc}"
+              ) from exc
+            break
+      if not os.path.exists(persistent_backup_file):
+        for candidate in (legacy_backup_file, f"{source_save_file}.bak"):
+          if candidate and os.path.isfile(candidate):
+            shutil.copy2(candidate, persistent_backup_file)
+            try:
+              with open(persistent_backup_file, "r", encoding="utf-8") as handle:
+                copied = json.load(handle)
+              if not isinstance(copied, dict):
+                raise ValueError("migrated backup is not a JSON object")
+            except Exception as exc:
+              print(f"[Storage Migration Warning]: copied backup failed JSON verification: {type(exc).__name__}")
+            break
       save_file = persistent_save_file
 
     self.save_file = save_file
@@ -80,12 +106,15 @@ class SaveStorage:
     self._github_default_branch: str | None = None
     self.github_remote_missing = False
     # Prefer the dedicated private-backup variables; retain legacy names as fallbacks.
-    self.github_token = (
-        os.getenv("GITHUB_TOKEN_data")
-        or os.getenv("GITHUB_TOKEN")
-        or os.getenv("astrix_save")
-        or ""
-    ).strip()
+    token_candidates = []
+    for variable_name in ("GITHUB_TOKEN_data", "GITHUB_TOKEN", "astrix_save"):
+      candidate = (os.getenv(variable_name) or "").strip()
+      if candidate and all(candidate != token for _, token in token_candidates):
+        token_candidates.append((variable_name, candidate))
+    self.github_token_candidates = token_candidates
+    self.github_token = token_candidates[0][1] if token_candidates else ""
+    self.github_token_source = token_candidates[0][0] if token_candidates else ""
+    self.github_auth_status = "not_configured" if not token_candidates else "unchecked"
     self.github_repo = (
         os.getenv("GITHUB_REPO_data") or os.getenv("GITHUB_REPO", "")
     ).strip()
@@ -325,24 +354,50 @@ class SaveStorage:
       return None
 
   async def _github_repository_is_private(self, session, headers: dict) -> bool:
-    """Allow player-save sync only to a repository GitHub confirms is private."""
+    """Verify the private save repository, trying configured tokens in priority order."""
+    if self._github_repo_private is True:
+      headers["Authorization"] = f"token {self.github_token}"
+      return True
     if self._github_repo_private is False:
       return False
     url = f"https://api.github.com/repos/{self.github_repo}"
+    candidates = self.github_token_candidates or (
+        [("configured", self.github_token)] if self.github_token else []
+    )
+    last_status = None
     try:
-      async with session.get(url, headers=headers) as resp:
-        if resp.status != 200:
-          print(f"[GitHub Privacy Check Status {resp.status}]: private save repo could not be verified.")
-          return False
-        metadata = await resp.json()
-        is_private = metadata.get("private") is True
-        self._github_repo_private = is_private
-        self._github_default_branch = str(metadata.get("default_branch") or "main")
-        if not is_private:
-          print("[GitHub Sync Blocked]: GITHUB_REPO is public; player saves will not be uploaded.")
-        return is_private
+      for variable_name, token in candidates:
+        candidate_headers = dict(headers)
+        candidate_headers["Authorization"] = f"token {token}"
+        async with session.get(url, headers=candidate_headers) as resp:
+          last_status = resp.status
+          if resp.status != 200:
+            # A private repository returns 404 when a token lacks access.
+            # Try the next configured token; never bypass the privacy check.
+            continue
+          metadata = await resp.json()
+          if metadata.get("private") is not True:
+            self._github_repo_private = False
+            self.github_auth_status = "repository_public"
+            print("[GitHub Sync Blocked]: GITHUB_REPO is public; player saves will not be uploaded.")
+            return False
+          self.github_token = token
+          self.github_token_source = variable_name
+          headers["Authorization"] = f"token {token}"
+          self._github_repo_private = True
+          self._github_default_branch = str(metadata.get("default_branch") or "main")
+          self.github_auth_status = "verified"
+          print(f"[GitHub Backup] Private save repository access verified using {variable_name}.")
+          return True
+      self.github_auth_status = f"token_access_unverified_http_{last_status or 'unknown'}"
+      print(
+          f"[GitHub Privacy Check]: private save repository access could not be verified "
+          f"with {len(candidates)} configured token(s); last HTTP status={last_status}."
+      )
+      return False
     except Exception as e:
-      print(f"[GitHub Privacy Check Error]: {e}")
+      self.github_auth_status = f"verification_error_{type(e).__name__}"
+      print(f"[GitHub Privacy Check Error]: {type(e).__name__}: {e}")
       return False
 
   async def _fetch_raw_text(self, session, url: str, headers: dict) -> str | None:
