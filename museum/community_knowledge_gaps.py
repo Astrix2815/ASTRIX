@@ -342,7 +342,7 @@ class KnowledgeGapStore:
                     item["priority_reasons"] = reasons or ["single unresolved question"]
                     output.append(item)
                 output.sort(key=lambda item: (item["priority_score"], item["last_seen"]), reverse=True)
-                return output[:max(1, min(int(limit), 20))]
+                return output[:max(1, min(int(limit), self.MAX_PER_GUILD))]
             finally:
                 connection.close()
 
@@ -384,6 +384,82 @@ class KnowledgeGapStore:
             key=lambda item: (coverage_rank.get(item["coverage"], 4), -item["priority_score"]),
         )
         return recommendations[:max(1, min(int(limit), 10))]
+
+    @staticmethod
+    def _topic_tokens(question: str) -> set[str]:
+        """Create conservative multilingual topic tokens without retaining raw chat."""
+        stop = {
+            "en": {"what", "whats", "how", "does", "do", "is", "are", "the", "a", "an", "to", "for", "in", "of", "and", "can", "i", "you"},
+            "vi": {"là", "gì", "như", "thế", "nào", "cách", "của", "có", "thể", "cho", "với", "trong", "và", "hay", "mình", "tôi"},
+            "es": {"que", "qué", "como", "cómo", "para", "por", "con", "una", "uno", "los", "las", "del"},
+            "fr": {"que", "quoi", "comment", "pour", "avec", "dans", "une", "des", "les", "est"},
+            "de": {"was", "wie", "ist", "der", "die", "das", "und", "mit", "für", "ein"},
+            "ja": {"です", "ます", "する", "ある", "これ", "それ"},
+            "ko": {"이", "가", "은", "는", "을", "를", "어떻게", "무엇"},
+            "zh": {"什么", "怎么", "如何", "为什么", "是", "的", "吗"},
+        }
+        text = str(question or "").casefold()
+        tokens = re.findall(r"[a-z0-9]+|[\u00c0-\u024f]+|[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+", text)
+        blocked = set().union(*stop.values())
+        return {token for token in tokens if len(token) > 1 and token not in blocked and not token.isdigit()}
+
+    def topic_intelligence(self, guild_id: int, *, limit: int = 8) -> list[dict]:
+        """Cluster only explicitly captured unanswered questions into privacy-safe topics."""
+        gaps = self.list_pending(guild_id, limit=self.MAX_PER_GUILD)
+        clusters: list[dict] = []
+        for gap in gaps:
+            tokens = self._topic_tokens(gap.get("question", ""))
+            if not tokens:
+                continue
+            language = str(gap.get("language") or "en")
+            game = str(gap.get("game") or "")
+            best = None
+            best_overlap = 0.0
+            for cluster in clusters:
+                if cluster["language"] != language or cluster["game"] != game:
+                    continue
+                shared = tokens & cluster["_tokens"]
+                overlap = len(shared) / max(1, min(len(tokens), len(cluster["_tokens"])))
+                if len(shared) >= 2 and overlap >= 0.50 and overlap > best_overlap:
+                    best, best_overlap = cluster, overlap
+            if best is None:
+                best = {
+                    "topic": str(gap.get("question") or "")[:110],
+                    "language": language,
+                    "game": game or None,
+                    "question_count": 0,
+                    "occurrences": 0,
+                    "latest_seen": float(gap.get("last_seen") or 0),
+                    "priority_score": 0.0,
+                    "gap_ids": [],
+                    "_tokens": set(),
+                    "_first_seen": float(gap.get("first_seen") or 0),
+                }
+                clusters.append(best)
+            best["question_count"] += 1
+            best["occurrences"] += int(gap.get("occurrences") or 1)
+            best["latest_seen"] = max(best["latest_seen"], float(gap.get("last_seen") or 0))
+            best["_first_seen"] = min(best["_first_seen"], float(gap.get("first_seen") or best["_first_seen"]))
+            best["gap_ids"].append(int(gap["id"]))
+            best["_tokens"].update(tokens)
+            if len(tokens) > len(self._topic_tokens(best["topic"])):
+                best["topic"] = str(gap.get("question") or "")[:110]
+        now = time.time()
+        for cluster in clusters:
+            age_days = max(0.0, (now - cluster["latest_seen"]) / 86400.0)
+            frequency = min(1.0, math.log1p(cluster["occurrences"]) / math.log1p(20))
+            recency = math.exp(-age_days / 7.0)
+            breadth = min(1.0, cluster["question_count"] / 5.0)
+            cluster["priority_score"] = round(0.55 * frequency + 0.30 * recency + 0.15 * breadth, 3)
+            cluster["priority"] = "P1" if cluster["priority_score"] >= 0.75 else (
+                "P2" if cluster["priority_score"] >= 0.45 else "P3"
+            )
+            cluster["age_days"] = round(age_days, 1)
+            cluster["gap_ids"] = sorted(cluster["gap_ids"])
+            del cluster["_tokens"]
+            del cluster["_first_seen"]
+        clusters.sort(key=lambda item: (item["priority_score"], item["occurrences"]), reverse=True)
+        return clusters[:max(1, min(int(limit), 20))]
 
     def approve(self, guild_id: int, gap_id: int, answer: str) -> int | None:
         """Promote one pending question only after an explicit manager review."""
