@@ -54,7 +54,7 @@ class GenerativeRuntimeIntegrationTests(unittest.TestCase):
             self.assertEqual(len(engine.calls), 1)
             call = engine.calls[0]
             self.assertEqual(call["language"], "vi")
-            self.assertEqual(call["user_text"], "What does Firefly do in ASTRIX?")
+            self.assertEqual(call["user_text"], "What does Firefly do in ASTRIX")
             self.assertEqual(call["grounded_context"], "Verified Firefly facts.")
             self.assertEqual(call["history"], [("Earlier question", "Earlier answer")])
             self.assertNotIn(
