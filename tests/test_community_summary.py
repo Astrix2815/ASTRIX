@@ -5,6 +5,7 @@ import unittest
 
 from museum.community_summary import (
     build_history_summary,
+    build_channel_context,
     is_summary_request,
     requested_history_hours,
     requested_message_limit,
@@ -55,6 +56,30 @@ class SummaryIntentTests(unittest.TestCase):
         self.assertEqual(requested_history_hours("summarize chat from last 3 hours"), 3)
         self.assertEqual(requested_history_hours("tóm tắt chat trong 24 giờ"), 12)
         self.assertIsNone(requested_history_hours("tóm tắt lịch sử chat"))
+
+
+class ChannelContextTests(unittest.TestCase):
+    def test_channel_context_filters_bots_commands_and_limits_recent_messages(self):
+        items = [
+            message("Kafka is the character we're discussing.", 1, "A"),
+            message("a profile", 2, "B"),
+            message("unrelated bot spam", 9, "Bot", bot=True),
+            message("What do you think about her design?", 2, "B"),
+            message("ASTRIX should not be fed back as human context.", 99, "ASTRIX", bot=True),
+        ]
+        result = build_channel_context(items, bot_user_id=99, limit=2)
+        self.assertEqual([entry[1] for entry in result], [
+            "Kafka is the character we're discussing.",
+            "What do you think about her design?",
+        ])
+        self.assertEqual([entry[0] for entry in result], [1, 2])
+
+    def test_channel_context_is_bounded_and_preserves_chronological_order(self):
+        items = [message(f"Topic message {i}", i + 1, f"U{i}") for i in range(30)]
+        result = build_channel_context(items, limit=5)
+        self.assertEqual(len(result), 5)
+        self.assertEqual(result[0][1], "Topic message 25")
+        self.assertEqual(result[-1][1], "Topic message 29")
 
 
 class SummaryContentTests(unittest.TestCase):
