@@ -332,8 +332,8 @@ class LocalContextAssistant:
             for term in aspect_terms
         )
         followup_lead = re.match(
-            r"^(?:(?:and|but|also|so|then)\\s+)?"
-            r"(?:(?:what|how)\\s+about\\s+|(?:their|her|his|its|that|this)\\s+)",
+            r"^(?:(?:and|but|also|so|then)\s+)?"
+            r"(?:(?:what|how)\s+about\s+|(?:their|her|his|its|that|this)\s+)",
             normalized_daily_input,
         )
         localized_followup_lead = normalized_daily_input.startswith((
@@ -561,34 +561,46 @@ class LocalContextAssistant:
             if is_character_thread:
                 topic_labels = {
                     "en": {"design": "design", "personality": "personality", "story": "story", "gameplay": "gameplay"},
+                        "voice": "voice and voice acting", "build": "build and equipment", "team": "team composition",
                     "vi": {"design": "thiết kế", "personality": "tính cách", "story": "cốt truyện", "gameplay": "lối chơi"},
+                        "voice": "giọng nói và lồng tiếng", "build": "build và trang bị", "team": "đội hình",
                     "ja": {"design": "デザイン", "personality": "性格", "story": "ストーリー", "gameplay": "ゲームプレイ"},
+                        "voice": "声とボイス演技", "build": "ビルドと装備", "team": "チーム編成",
                     "zh-CN": {"design": "设计", "personality": "个性", "story": "故事", "gameplay": "玩法"},
+                        "voice": "配音与语音演绎", "build": "配装", "team": "队伍搭配",
                     "ko": {"design": "디자인", "personality": "성격", "story": "스토리", "gameplay": "플레이 방식"},
+                        "voice": "목소리와 성우 연기", "build": "빌드와 장비", "team": "팀 구성",
                     "hi": {"design": "डिज़ाइन", "personality": "व्यक्तित्व", "story": "कहानी", "gameplay": "गेमप्ले"},
+                        "voice": "आवाज़ और voice acting", "build": "बिल्ड और उपकरण", "team": "टीम संयोजन",
                 }
                 templates = {
                     "en": {
+                        "voice": "Sure—let's focus on **{name}'s voice and voice acting**. I can discuss the role of vocal performance, but I won't invent actor credits or quote lines I can't verify.", "build": "Let's focus on **{name}'s build**. Which game mode or goal are you building for? I can separate verified archive data from general suggestions.", "team": "Let's look at **teams for {name}**. Are you asking about ASTRIX team synergies or the character's source-game team composition?",
                         "named": "Sure—let's focus on **{name}'s {topic}**. We can explore what makes this aspect distinctive. Which detail stands out to you?",
                         "generic": "Sure, let's focus on character **{topic}**. Share the character's name or a short description and I'll discuss that aspect directly.",
                     },
                     "vi": {
+                        "voice": "Được, mình tập trung vào **giọng nói và phần lồng tiếng của {name}** nhé. Mình sẽ không tự bịa tên diễn viên lồng tiếng hay lời thoại chưa xác minh.", "build": "Mình tập trung vào **build của {name}** nhé. Bạn muốn build cho chế độ hoặc mục tiêu nào? Mình sẽ phân biệt dữ liệu đã xác minh với gợi ý chung.", "team": "Mình cùng xem **đội hình cho {name}** nhé. Bạn đang hỏi synergy trong ASTRIX hay đội hình của game gốc?",
                         "named": "Được, mình tập trung vào **{topic} của {name}** nhé. Mình có thể cùng bạn phân tích những điểm tạo nên nét riêng ở khía cạnh này. Chi tiết nào khiến bạn chú ý nhất?",
                         "generic": "Được, mình sẽ tập trung vào **{topic} nhân vật** nhé. Bạn gửi tên hoặc mô tả nhân vật để mình bàn cụ thể; mình sẽ đi thẳng vào khía cạnh này thay vì hỏi lại bạn muốn nói về gì.",
                     },
                     "ja": {
+                        "voice": "では、**{name}の声とボイス演技**に注目しましょう。確認できない声優情報や台詞を作りません。", "build": "では、**{name}のビルド**を見ていきましょう。どのモードや目的に合わせたいですか？確認済みデータと一般的な提案を分けて説明します。", "team": "**{name}のチーム編成**を見ていきましょう。ASTRIXのシナジーですか、それとも原作ゲームの編成ですか？",
                         "named": "では、**{name}の{topic}**に注目しましょう。この面で個性を生み出している要素を一緒に見ていけます。特に気になる点はありますか？",
                         "generic": "では、キャラクターの**{topic}**について話しましょう。名前か簡単な説明を送ってくれれば、その観点から話を進めます。",
                     },
                     "zh-CN": {
+                        "voice": "好，我们重点聊聊 **{name} 的配音与语音演绎**。我不会编造未经核实的配音演员信息或台词。", "build": "好，我们来聊 **{name} 的配装**。你想针对哪种模式或目标？我会区分已核实资料和一般建议。", "team": "我们来看看 **{name} 的队伍搭配**。你问的是 ASTRIX 的协同效果，还是原游戏的队伍？",
                         "named": "好，我们重点聊聊 **{name} 的{topic}**。可以一起分析这一方面有哪些独特之处。你最注意到哪个细节？",
                         "generic": "好，我们就从角色的**{topic}**聊起。告诉我角色名称或简单描述，我会直接围绕这个方面展开。",
                     },
                     "ko": {
+                        "voice": "좋아요. **{name}의 목소리와 성우 연기**를 살펴봐요. 확인되지 않은 성우 정보나 대사를 만들어 내지는 않을게요.", "build": "좋아요. **{name}의 빌드**를 살펴봐요. 어떤 모드나 목표에 맞추고 싶나요? 검증된 자료와 일반적인 제안을 구분할게요.", "team": "**{name}의 팀 구성**을 살펴봐요. ASTRIX 시너지를 말하는 건가요, 원작 게임의 팀 조합을 말하는 건가요?",
                         "named": "좋아요. **{name}의 {topic}**에 집중해 볼게요. 이 부분을 특별하게 만드는 요소를 함께 살펴봐요. 어떤 점이 가장 눈에 띄나요?",
                         "generic": "좋아요. 캐릭터의 **{topic}**에 집중해 볼게요. 캐릭터 이름이나 간단한 설명을 알려주면 그 관점에서 바로 이야기할게요.",
                     },
                     "hi": {
+                        "voice": "ठीक है, हम **{name} की आवाज़ और voice acting** पर ध्यान देते हैं। मैं अप्रमाणित voice-actor जानकारी या संवाद नहीं गढ़ूँगा।", "build": "ठीक है, हम **{name} के बिल्ड** पर ध्यान देते हैं। किस मोड या लक्ष्य के लिए बिल्ड चाहिए? मैं सत्यापित जानकारी और सामान्य सुझाव अलग रखूँगा।", "team": "आइए **{name} की टीम संरचना** देखें। आप ASTRIX synergy पूछ रहे हैं या मूल गेम की टीम?",
                         "named": "ठीक है, हम **{name} के {topic}** पर ध्यान देते हैं। इस पहलू को खास बनाने वाली बातों पर साथ में चर्चा कर सकते हैं। आपको कौन-सी बात सबसे अलग लगती है?",
                         "generic": "ठीक है, हम किरदार के **{topic}** पर बात करेंगे। उसका नाम या छोटा-सा विवरण भेजें, फिर मैं सीधे इसी पहलू पर चर्चा करूँगा।",
                     },
