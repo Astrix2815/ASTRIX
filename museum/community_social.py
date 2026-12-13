@@ -46,7 +46,7 @@ _PATTERNS = {
                  r"शुभकामनाएँ|buena suerte|bonne chance|viel glück)[.! ]*",
     "welcome": r"(?:you're welcome|you are welcome|no problem|no worries|anytime|không có gì|"
                r"có gì đâu|どういたしまして|不客气|不用谢|천만에요|de nada|pas de quoi|gern geschehen)[.! ]*",
-    "bored": r"(?:i'm bored|im bored|so bored|chán quá|buồn chán|chán ghê|暇だ|无聊死了|好无聊|"
+    "bored": r"(?:i'm bored|im bored|so bored|बोर|chán quá|buồn chán|chán ghê|暇だ|无聊死了|好无聊|"
              r"심심해|지루해|aburrido|aburrida|je m'ennuie|mir ist langweilig)[.! ]*",
     "excited": r"(?:i'm excited|im excited|so excited|can't wait|cant wait|háo hức quá|mong quá|"
                r"楽しみ|好期待|好兴奋|기대돼|기대된다|qué emoción|j'ai hâte|ich freue mich)[.! ]*",
