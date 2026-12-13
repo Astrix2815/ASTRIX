@@ -2,7 +2,10 @@
 from types import SimpleNamespace
 import unittest
 
-from museum.community import find_server_channel_matches, answer_server_channel_question
+from museum.community import (
+    find_server_channel_matches, answer_server_channel_question,
+    is_natural_chat_channel, NaturalChatRateLimiter,
+)
 
 
 class FakeChannel:
@@ -75,6 +78,23 @@ class ChannelGuideTests(unittest.TestCase):
         self.assertIsNotNone(
             answer_server_channel_question(self.guild, self.user, "どのチャンネルに投稿すればいい？", "ja")
         )
+    
+    def test_natural_chat_is_enabled_only_in_the_explicitly_approved_guild_channel(self):
+        approved = SimpleNamespace(guild=self.guild, channel=SimpleNamespace(id=1577158385667940515))
+        other = SimpleNamespace(guild=self.guild, channel=SimpleNamespace(id=10))
+        dm = SimpleNamespace(guild=None, channel=SimpleNamespace(id=1577158385667940515))
+        self.assertTrue(is_natural_chat_channel(approved))
+        self.assertFalse(is_natural_chat_channel(other))
+        self.assertFalse(is_natural_chat_channel(dm))
+
+    def test_natural_chat_rate_limiter_enforces_cooldown_and_per_minute_cap(self):
+        limiter = NaturalChatRateLimiter(cooldown_seconds=2, window_seconds=60, max_messages=2)
+        self.assertTrue(limiter.allow(1, 1577158385667940515, 100, now=10))
+        self.assertFalse(limiter.allow(1, 1577158385667940515, 100, now=11))
+        self.assertTrue(limiter.allow(1, 1577158385667940515, 100, now=12))
+        self.assertFalse(limiter.allow(1, 1577158385667940515, 100, now=14))
+        self.assertTrue(limiter.allow(1, 1577158385667940515, 101, now=14))
+        self.assertTrue(limiter.allow(1, 1577158385667940515, 100, now=72))
 
 
 if __name__ == "__main__":
