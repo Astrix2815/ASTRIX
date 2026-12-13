@@ -139,6 +139,40 @@ class CommunityAnswerAuditTests(unittest.TestCase):
         self.assertEqual(result["verification_status"], "partial_support")
         self.assertTrue(any("tăng vĩnh viễn" in claim for claim in result["weakly_supported_claims"]))
 
+    def test_source_metadata_reports_one_origin_not_fake_corroboration(self):
+        evidence = (
+            "[astrix:pull-system] Pull rules\\nFacts: Epic pity is 80 pulls.\\n"
+            "Source: museum/config.py:PULL_CONFIG\\n"
+            "[SOURCE META] id=astrix:pull-system kind=game_rule authority=0.98 "
+            "freshness=unknown group=astrix-config\\n\\n"
+            "[astrix:rarity-tiers] Rarity\\nFacts: Epic is a rarity.\\n"
+            "Source: museum/config.py:TIER_CONFIG\\n"
+            "[SOURCE META] id=astrix:rarity-tiers kind=game_rule authority=0.98 "
+            "freshness=unknown group=astrix-config"
+        )
+        result = audit_generated_answer(
+            "How many pulls for Epic pity?", "Epic pity is 80 pulls.", evidence
+        )
+        reliability = result["source_reliability"]
+        self.assertEqual(reliability["source_count"], 2)
+        self.assertEqual(reliability["independent_source_count"], 1)
+        self.assertEqual(reliability["reliability_level"], "high")
+        self.assertEqual(reliability["freshness"], "unknown")
+        self.assertTrue(any("independent second-source" in reason for reason in result["risk_reasons"]))
+
+    def test_distinct_provenance_groups_are_counted_independently(self):
+        from museum.community_source_reliability import parse_evidence_reliability
+        evidence = (
+            "[SOURCE META] id=config kind=game_rule authority=0.98 "
+            "freshness=unknown group=astrix-config\\n"
+            "[SOURCE META] id=guide kind=build_guide authority=0.62 "
+            "freshness=unknown group=curated-guide-index"
+        )
+        result = parse_evidence_reliability(evidence)
+        self.assertEqual(result["source_count"], 2)
+        self.assertEqual(result["independent_source_count"], 2)
+        self.assertEqual(result["reliability_level"], "medium")
+
     def test_absolute_claims_raise_review_signal(self):
         result = audit_generated_answer(
             "Is this always guaranteed?",
