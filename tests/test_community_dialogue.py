@@ -1,6 +1,7 @@
 """Tests for the offline daily-conversation intent pack."""
 
 import unittest
+from unittest.mock import patch
 
 from museum.community_dialogue import respond_to_daily_turn, is_correction, is_topic_switch, strip_correction_prefix
 from museum.community import LocalContextAssistant
@@ -123,6 +124,20 @@ class DailyConversationTests(unittest.TestCase):
         self.assertIn("design", reply.lower())
         self.assertTrue(is_correction("No, I mean design"))
         self.assertEqual(strip_correction_prefix("Actually, tell me about Kafka"), "tell me about Kafka")
+
+    def test_router_does_not_carry_old_topic_after_switch_or_correction(self):
+        with patch("museum.community_intelligence.find_previous_context") as lookup:
+            LocalContextAssistant._conversation_reply(
+                "Anyway, what about Kafka?", None, deque(), "en",
+                [("Tell me about Firefly", "Which aspect?")],
+            )
+            lookup.assert_not_called()
+        with patch("museum.community_intelligence.find_previous_context") as lookup:
+            LocalContextAssistant._conversation_reply(
+                "Actually, tell me about Kafka", None, deque(), "en",
+                [("Tell me about Firefly", "Which aspect?")],
+            )
+            lookup.assert_not_called()
 
     def test_explicit_topic_switch_is_detected(self):
         for message in ("Anyway, what about Kafka?", "Đổi chủ đề nhé", "Cambiando de tema"):
