@@ -71,7 +71,7 @@ jobs:
             echo ''
             echo '| Burst users | Requests | RPS | p50 ms | p95 ms | p99 ms | Errors | RSS MB |'
             echo '|---:|---:|---:|---:|---:|---:|---:|---:|'
-            python -c "import json; d=json.load(open('community-benchmark.json')); [print('| {users_per_burst} | {requests} | {throughput_rps} | {latency_ms[p50]} | {latency_ms[p95]} | {latency_ms[p99]} | {errors} | {memory[process_rss_peak_mb]} |'.format(**r, latency_ms=r['latency_ms'], memory=r['memory'])) for r in d['results']]"
+            python -c "import json; d=json.load(open('community-benchmark.json')); [print('| {} | {} | {} | {} | {} | {} | {} | {} |'.format(r['users_per_burst'], r['requests'], r['throughput_rps'], r['latency_ms']['p50'], r['latency_ms']['p95'], r['latency_ms']['p99'], r['errors'], r['memory']['process_rss_peak_mb'])) for r in d['results']]"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload benchmark report
         uses: actions/upload-artifact@v4
