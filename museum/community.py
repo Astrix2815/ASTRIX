@@ -27,6 +27,37 @@ from museum.community_summary import (
 )
 
 
+class AnswerFeedbackView(discord.ui.View):
+    """Three low-friction quality signals attached to an AI answer."""
+
+    def __init__(self, store, guild_id: int):
+        super().__init__(timeout=7 * 24 * 60 * 60)
+        self.store = store
+        self.guild_id = int(guild_id)
+        self.response_id = 0
+
+    async def _vote(self, interaction: discord.Interaction, value: str):
+        if not self.response_id:
+            return await interaction.response.send_message("This feedback control is no longer available.", ephemeral=True)
+        ok = await asyncio.to_thread(self.store.vote, self.guild_id, self.response_id, value)
+        if not ok:
+            return await interaction.response.send_message("Feedback storage is unavailable or this answer has expired.", ephemeral=True)
+        labels = {"helpful": "Thanks — marked helpful.", "incorrect": "Thanks — flagged for Owner review.", "incomplete": "Thanks — marked as incomplete for review."}
+        await interaction.response.send_message(labels[value], ephemeral=True)
+
+    @discord.ui.button(label="Helpful", emoji="👍", style=discord.ButtonStyle.success)
+    async def helpful(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._vote(interaction, "helpful")
+
+    @discord.ui.button(label="Incorrect", emoji="👎", style=discord.ButtonStyle.danger)
+    async def incorrect(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._vote(interaction, "incorrect")
+
+    @discord.ui.button(label="Incomplete", emoji="📝", style=discord.ButtonStyle.secondary)
+    async def incomplete(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._vote(interaction, "incomplete")
+
+
 GAME_ROLES = {
     "hsr": ("Honkai: Star Rail", discord.Colour.from_rgb(190, 145, 255)),
     "genshin": ("Genshin Impact", discord.Colour.from_rgb(104, 190, 125)),
@@ -345,6 +376,8 @@ class LocalContextAssistant:
         self.long_term_memory = LongTermMemoryStore()
         from museum.community_knowledge_gaps import KnowledgeGapStore
         self.knowledge_gaps = KnowledgeGapStore()
+        from museum.community_answer_quality import AnswerQualityStore
+        self.answer_quality = AnswerQualityStore()
         self.metrics = AssistantMetrics()
         # Keep mutable session state single-writer while moving CPU work off Discord's event loop.
         # Fixed lock stripes bound lock memory and preserve per-session ordering.
@@ -1976,11 +2009,19 @@ class CommunityCog(commands.Cog):
         # otherwise no network request is made and the offline answer is returned.
         self.assistant.remember_dialogue(message, clean, answer)
         try:
-            await message.reply(
+            feedback_view = AnswerFeedbackView(self.assistant.answer_quality, int(message.guild.id) if message.guild else 0)
+            sent = await message.reply(
                 answer,
                 mention_author=False,
                 allowed_mentions=discord.AllowedMentions.none(),
+                view=feedback_view if message.guild is not None and self.assistant.answer_quality.available else None,
             )
+            if message.guild is not None and self.assistant.answer_quality.available:
+                feedback_view.response_id = int(sent.id)
+                await asyncio.to_thread(
+                    self.assistant.answer_quality.record_answer,
+                    int(message.guild.id), int(sent.id), clean, answer,
+                )
         except (discord.Forbidden, discord.HTTPException):
             pass
 
