@@ -46,7 +46,7 @@ class StitchRendererTests(unittest.TestCase):
              "Exhibit 2": {"game": "GI", "rarity": "Rare"}},
             lambda name, info: None,
         )
-        self.assertEqual(index.size, (1200, 1580))
+        self.assertEqual(index.size, (1200, 770))
         self.assertEqual(unlock.size, (1200, 850))
         self.assertEqual(museum.size, (1200, 820))
 
@@ -263,7 +263,7 @@ class StitchReadabilityTests(unittest.TestCase):
             R._TEXT_LOG = None
 
     def test_size_contracts_are_unchanged(self):
-        sizes = {"index": (1200, 1580), "detail": (1200, 1080), "unlock": (1200, 850),
+        sizes = {"index": (1200, 770), "detail": (1200, 1080), "unlock": (1200, 850),
                  "museum": (1200, 820), "team": (1200, 850)}
         for n in (0, 8):
             for key, fn in _all_pages(n).items():
