@@ -66,12 +66,16 @@ class PostgresConflictArchiveTests(unittest.TestCase):
     with tempfile.TemporaryDirectory() as tmp:
       local_path = os.path.join(tmp, "museum_saves.json")
       remote_path = local_path + ".remote-conflict-20261213-204801"
+      backup_path = local_path + ".bak"
       local = {"1001": {"coins": 500, "completed": ["Sunday"]}}
       remote = {"1001": {"coins": 300, "completed": []}, "1002": {"coins": 80}}
+      backup = {"1001": {"coins": 450, "completed": []}}
       with open(local_path, "w", encoding="utf-8") as handle:
         json.dump(local, handle)
       with open(remote_path, "w", encoding="utf-8") as handle:
         json.dump(remote, handle)
+      with open(backup_path, "w", encoding="utf-8") as handle:
+        json.dump(backup, handle)
 
       st = storage.SaveStorage(local_path)
       st.database_url = "postgresql://test.invalid/db"
@@ -114,10 +118,10 @@ class PostgresConflictArchiveTests(unittest.TestCase):
           params for query, params in statements
           if "INSERT INTO astrix_player_save_conflicts" in query
       ]
-      self.assertEqual(len(archive_inserts), 2)
+      self.assertEqual(len(archive_inserts), 3)
       self.assertEqual(
           {params[0] for params in archive_inserts},
-          {"railway_local_before_reconciliation", "github_remote_conflict"},
+          {"railway_local_before_reconciliation", "github_remote_conflict", "railway_local_backup_before_reconciliation"},
       )
       active_inserts = [
           params for query, params in statements
