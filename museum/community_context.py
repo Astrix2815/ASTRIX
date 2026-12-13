@@ -12,6 +12,7 @@ from typing import Iterable
 
 from museum.community_dialogue import is_correction, is_topic_switch, strip_correction_prefix
 from museum.community_intelligence import understand_message
+from museum.community_signals import analyze_turn
 
 _SOCIAL = {"social_greet", "social_thanks", "social_bye"}
 _ASPECTS = ("design", "personality", "story", "gameplay", "voice", "build", "ability")
@@ -63,6 +64,12 @@ class ContextFrame:
     topic_epoch: int = 0
     updated_at: float = 0.0
     recent_intents: list[str] = field(default_factory=list)
+    # Current-turn cues are intentionally provisional and expire with this frame.
+    emotion_hint: str = "neutral"
+    tone_hint: str = "neutral"
+    urgency_hint: str = "normal"
+    humor_hint: str = "neutral"
+    request_shape: str = "single"
 
     def reset_topic(self) -> None:
         self.game = None
@@ -87,6 +94,12 @@ class ContextFrame:
         raw = str(text or "").strip()
         if not raw:
             return self
+        signals = analyze_turn(raw)
+        self.emotion_hint = signals.emotion
+        self.tone_hint = signals.tone
+        self.urgency_hint = signals.urgency
+        self.humor_hint = signals.humor
+        self.request_shape = signals.request_shape
         topic_switched = is_topic_switch(raw)
         was_pending_clarification = self.pending_clarification
         correction = is_correction(raw)
@@ -189,6 +202,13 @@ class ContextFrame:
         if self.aspect:
             parts.append(f"current_aspect={self.aspect}")
         parts.append(f"turn_kind={self.turn_kind}")
+        parts.append(
+            "turn_signals="
+            f"emotion:{self.emotion_hint},tone:{self.tone_hint},"
+            f"urgency:{self.urgency_hint},humor:{self.humor_hint},"
+            f"request:{self.request_shape}"
+        )
+        parts.append("Signals are uncertain style cues; adapt gently and never assume or diagnose.")
         if self.is_follow_up:
             parts.append("is_follow_up=true")
         if self.pending_clarification:
