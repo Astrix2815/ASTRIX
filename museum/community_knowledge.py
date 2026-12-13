@@ -471,7 +471,7 @@ def retrieve_game_knowledge(
     return KnowledgeAnswer(
         answer,
         "verified",
-        "ASTRIX repository configuration and curated guide index",
+        "ASTRIX repository-managed configuration, reviewed indexes, and rules",
         True,
     )
 
