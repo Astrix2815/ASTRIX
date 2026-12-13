@@ -1038,7 +1038,7 @@ class OwnerSecretView(discord.ui.View):
     if not await _is_bot_owner(interaction.user):
       return await interaction.response.send_message("❌ Owner only.", ephemeral=True)
     await interaction.response.defer(ephemeral=True, thinking=True)
-    await interaction.followup.send(embed=await _build_owner_maintenance_embed(), ephemeral=True)
+    await interaction.followup.send(embed=await _build_owner_maintenance_embed(report), ephemeral=True)
 
   async def on_timeout(self):
     for child in self.children:
@@ -1172,8 +1172,8 @@ async def _collect_owner_maintenance_report() -> dict:
   )
 
 
-async def _build_owner_maintenance_embed() -> discord.Embed:
-  report = await _collect_owner_maintenance_report()
+async def _build_owner_maintenance_embed(report: dict | None = None) -> discord.Embed:
+  report = report or await _collect_owner_maintenance_report()
   colors = {
       "ok": discord.Color.green(),
       "warning": discord.Color.orange(),
