@@ -288,13 +288,23 @@ class LocalContextAssistant:
             previous_user = ""
             previous_assistant = ""
         turn_lang = detect_language(daily_input, fallback=lang)
+        # A one-word aspect reply is not generic small talk: let it reach the
+        # character/entity router with the previous subject attached. The daily
+        # dialogue helper can acknowledge it, but returning there would prevent
+        # the actual character-intent path from running.
+        normalized_daily_input = normalize_message(daily_input, turn_lang).casefold().strip(" ?!.")
+        aspect_followup = bool(
+            previous_user
+            and not topic_reset
+            and normalized_daily_input in short_aspects
+        )
         daily_reply = respond_to_daily_turn(
             daily_input,
             turn_lang,
             previous_user=previous_user,
             previous_assistant=previous_assistant,
         )
-        if daily_reply:
+        if daily_reply and not aspect_followup:
             return daily_reply
 
         # Classify a standalone social turn before attaching prior entities. Otherwise
@@ -303,7 +313,11 @@ class LocalContextAssistant:
         if social:
             return social
         from museum.community_intelligence import _resolve_game, find_previous_context, understand_message
-        previous_text = None if (topic_reset or corrected_turn) else find_previous_context(history, turn_lang, channel_game=game)
+        previous_text = (
+            previous_user if aspect_followup
+            else None if (topic_reset or corrected_turn)
+            else find_previous_context(history, turn_lang, channel_game=game)
+        )
         parsed = understand_message(
             daily_input,
             turn_lang,
