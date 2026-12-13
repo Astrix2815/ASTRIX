@@ -401,7 +401,8 @@ class SaveStorage:
       self.github_auth_status = f"token_access_unverified_http_{last_status or 'unknown'}"
       print(
           f"[GitHub Privacy Check]: private save repository access could not be verified "
-          f"with {len(candidates)} configured token(s); last HTTP status={last_status}."      )
+          f"with {len(candidates)} configured token(s); last HTTP status={last_status}."
+      )
       return False
     except Exception as e:
       self.github_auth_status = f"verification_error_{type(e).__name__}"
@@ -859,7 +860,8 @@ class SaveStorage:
     if self.github_token and self.github_repo:
       try:
         asyncio.get_running_loop()
-        # Đang ở trong event loop: ưu tiên gọi await pull_from_github() ở bước khởi động async.      except RuntimeError:
+        # Đang ở trong event loop: ưu tiên gọi await pull_from_github() ở bước khởi động async.
+      except RuntimeError:
         res = asyncio.run(self.pull_from_github())
         if isinstance(res, dict):
           return res
