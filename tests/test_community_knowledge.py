@@ -185,6 +185,21 @@ class CommunityKnowledgeTests(unittest.TestCase):
         self.assertEqual(unknown.status, "unsupported")
         self.assertIsNone(unknown.text)
 
+    def test_live_data_variants_are_classified_as_unavailable(self):
+        examples = (
+            "What banner is running now?",
+            "What is the latest version?",
+            "Show me the current patch",
+            "Lịch sự kiện hiện tại thế nào?",
+        )
+        for query in examples:
+            with self.subTest(query=query):
+                result = retrieve_game_knowledge(query, "en" if query.startswith("What") or query.startswith("Show") else "vi")
+                self.assertEqual(result.status, "live_unavailable")
+                self.assertFalse(result.verified)
+                self.assertIsNone(result.source)
+                self.assertTrue(result.text)
+
     def test_unknown_current_game_facts_are_not_fabricated(self):
         answer = answer_game_question("What is the current banner?", "en")
         self.assertIn("can't verify", answer)
