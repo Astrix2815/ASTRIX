@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime, timezone
 
-from museum.community_external_sources import compare_sources, normalize_url, _TextExtractor
+from museum.community_external_sources import compare_sources, normalize_url, page_fingerprint, page_freshness, _TextExtractor
 
 
 class ExternalSourceSafetyTests(unittest.TestCase):
@@ -53,6 +53,20 @@ class ExternalSourceSafetyTests(unittest.TestCase):
         result = compare_sources(pages)
         self.assertEqual(result["numeric_disagreement"], [])
         self.assertEqual(result["freshness"], "unknown")
+
+    def test_fingerprint_ignores_whitespace_and_retrieval_metadata(self):
+        first = {"text": "Official   Mythic Guide", "retrieved_at": "2026-12-01"}
+        second = {"text": "official Mythic\nGuide", "retrieved_at": "2026-12-14"}
+        self.assertEqual(page_fingerprint(first), page_fingerprint(second))
+        self.assertNotEqual(
+            page_fingerprint(first),
+            page_fingerprint({"text": "Official Mythic Guide revised"}),
+        )
+
+    def test_page_freshness_never_assumes_unknown_or_future_dates_are_fresh(self):
+        self.assertEqual(page_freshness(None), "unknown")
+        self.assertEqual(page_freshness("2099-01-01"), "unknown")
+        self.assertEqual(page_freshness("2020-01-01"), "stale")
 
     def test_duplicate_pages_from_same_domain_are_not_independent(self):
         pages = [
