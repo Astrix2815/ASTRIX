@@ -151,6 +151,18 @@ class DailyConversationTests(unittest.TestCase):
         self.assertIn("lore and backstory", reply)
         self.assertIn("character", reply.lower())
 
+    def test_long_thread_keeps_subject_after_social_filler_and_correction(self):
+        turns = [("Tell me about this character Firefly", "Sure, what aspect?")]
+        for index in range(1, 27):
+            turns.append((("No, I mean " if index == 24 else "") +
+                          ("design" if index % 2 else "lore"), "Let's discuss that aspect."))
+        turns.append(("lmao", "Haha, yeah."))
+        reply = LocalContextAssistant._conversation_reply(
+            "personality", None, deque(), "en", deque(turns)
+        )
+        self.assertIn("personality", reply.lower())
+        self.assertIn("character", reply.lower())
+
     def test_contextual_character_aspect_follow_up(self):
         reply = respond_to_daily_turn(
             "design", "vi", previous_user="Nói về nhân vật Firefly đi"
