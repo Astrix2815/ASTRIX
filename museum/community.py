@@ -1725,7 +1725,7 @@ class CommunityCog(commands.Cog):
         await ctx.send(
             "**ASTRIX Knowledge Gap Collection**\n"
             f"Collection: {'enabled' if status['enabled'] else 'off'}\n"
-            "Commands: on, off, gaps, research <id>, approve <id> <answer>, entries, remove <id>, clear.\n"
+            "Commands: on, off, gaps, research <id>, external <id>, proposals, source, approve <id> <answer>, entries, remove <id>, clear.\n"
             "When enabled, unanswered information questions are stored for up to 30 days. "
             "No author or channel IDs are stored. Only server managers can review them. "
             "AI-generated answers are never auto-added to trusted knowledge."
@@ -1841,6 +1841,170 @@ class CommunityCog(commands.Cog):
             "then use `a community knowledge approve <id> <answer>` only when the answer is confirmed."
         )
         await ctx.send("\n".join(lines)[:1950])
+
+    @community_knowledge.group(name="source", invoke_without_command=True)
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_source(self, ctx):
+        await ctx.send(
+            "**External source controls**\n"
+            "`a community knowledge source allow <domain>`\n"
+            "`a community knowledge source disallow <domain>`\n"
+            "`a community knowledge source add <https-url>`\n"
+            "`a community knowledge source remove <https-url>`\n"
+            "`a community knowledge source list`\n"
+            "Only explicitly allowlisted HTTPS domains can be fetched. Max 5 URLs per server."
+        )
+
+    @community_knowledge_source.command(name="allow")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_source_allow(self, ctx, domain: str):
+        try:
+            await asyncio.to_thread(
+                self.assistant.knowledge_gaps.allow_source_domain,
+                int(ctx.guild.id), domain,
+            )
+        except ValueError as exc:
+            return await ctx.send(str(exc))
+        await ctx.send(f"Allowlisted HTTPS domain: `{domain.casefold().strip().rstrip('.')}`.")
+
+    @community_knowledge_source.command(name="disallow")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_source_disallow(self, ctx, domain: str):
+        await asyncio.to_thread(
+            self.assistant.knowledge_gaps.disallow_source_domain,
+            int(ctx.guild.id), domain,
+        )
+        await ctx.send(
+            f"Removed `{domain}` from the allowlist and deleted its registered URLs."
+        )
+
+    @community_knowledge_source.command(name="add")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_source_add(self, ctx, *, url: str):
+        try:
+            clean = await asyncio.to_thread(
+                self.assistant.knowledge_gaps.add_external_source,
+                int(ctx.guild.id), url,
+            )
+        except (ValueError, RuntimeError) as exc:
+            return await ctx.send(str(exc))
+        await ctx.send(f"Registered external source: <{clean}>")
+
+    @community_knowledge_source.command(name="remove")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_source_remove(self, ctx, *, url: str):
+        try:
+            removed = await asyncio.to_thread(
+                self.assistant.knowledge_gaps.remove_external_source,
+                int(ctx.guild.id), url,
+            )
+        except ValueError as exc:
+            return await ctx.send(str(exc))
+        await ctx.send("Source URL removed." if removed else "That source URL was not registered.")
+
+    @community_knowledge_source.command(name="list")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_source_list(self, ctx):
+        domains = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.list_source_domains, int(ctx.guild.id)
+        )
+        sources = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.list_external_sources, int(ctx.guild.id)
+        )
+        lines = ["**ASTRIX · External Source Registry**",
+                 "Allowed domains: " + (", ".join(f"`{x}`" for x in domains) if domains else "none")]
+        lines.extend(f"• <{item['url']}>" for item in sources)
+        await ctx.send("\n".join(lines)[:1900])
+
+    @community_knowledge.command(name="external")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_external(self, ctx, gap_id: int):
+        """Fetch registered allowlisted pages and create a review-only dossier."""
+        gap = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.research,
+            int(ctx.guild.id), gap_id, self.assistant._command_catalog or (),
+        )
+        if not gap.get("available") or not gap.get("found"):
+            return await ctx.send(f"Pending knowledge question #{gap_id} was not found or storage is unavailable.")
+        sources = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.list_external_sources, int(ctx.guild.id)
+        )
+        domains = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.list_source_domains, int(ctx.guild.id)
+        )
+        if not sources:
+            return await ctx.send(
+                "No external URLs are registered. First allow a domain, then add a specific HTTPS URL."
+            )
+        from museum.community_external_sources import fetch_allowlisted_page, compare_sources
+        allowed = set(domains)
+        async def fetch_one(item):
+            try:
+                return await fetch_allowlisted_page(item["url"], allowed)
+            except (ValueError, asyncio.TimeoutError, OSError) as exc:
+                return {"url": item["url"], "host": item["domain"], "error": str(exc)}
+            except Exception as exc:
+                return {"url": item["url"], "host": item["domain"], "error": f"Fetch failed: {type(exc).__name__}"}
+        fetched = await asyncio.gather(*(fetch_one(item) for item in sources[:5]))
+        pages = [item for item in fetched if "text" in item]
+        failures = [item for item in fetched if "error" in item]
+        comparison = compare_sources(pages)
+        dossier = {
+            "question": gap["question"],
+            "language": gap["language"],
+            "game": gap.get("game"),
+            "local_evidence": gap.get("sources", []),
+            "external_pages": pages,
+            "fetch_failures": failures,
+            "comparison": comparison,
+            "policy": "Evidence only; manual review required; never auto-approved.",
+        }
+        proposal_id = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.save_research_proposal,
+            int(ctx.guild.id), gap_id, gap["question"], dossier,
+        )
+        lines = [
+            f"**ASTRIX · External Research Proposal #{proposal_id or 'not saved'}**",
+            f"Question: {discord.utils.escape_markdown(gap['question'])}",
+            f"Fetched pages: {len(pages)} · Independent domains: {comparison['independent_domain_count']} · "
+            f"Freshness: {comparison['freshness']}",
+        ]
+        for page in pages[:3]:
+            title = discord.utils.escape_markdown(page["title"])[:90]
+            lines.append(
+                f"\n**{title}** · `{page['host']}` · updated: {page.get('updated_at') or 'unknown'}\n"
+                f"<{page['url']}>\n{discord.utils.escape_markdown(page['text'][:220])}"
+            )
+        for warning in comparison["warnings"]:
+            lines.append(f"\n⚠ {warning}")
+        for failure in failures[:2]:
+            lines.append(f"\nCould not fetch `{failure['host']}`: {failure['error'][:120]}")
+        lines.append(
+            "\nThis is a source dossier, not a verified answer. Compare the full sources and "
+            "check the claims manually before using the separate approve command."
+        )
+        await ctx.send("\n".join(lines)[:1950])
+
+    @community_knowledge.command(name="proposals")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_proposals(self, ctx):
+        rows = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.list_research_proposals,
+            int(ctx.guild.id), limit=5,
+        )
+        if not rows:
+            return await ctx.send("No pending external research proposals.")
+        lines = ["**ASTRIX · Pending Research Proposals**"]
+        for row in rows:
+            comparison = row["dossier"].get("comparison", {})
+            lines.append(
+                f"`#{row['id']}` · Gap `#{row['gap_id']}` · "
+                f"{comparison.get('independent_domain_count', 0)} domains · "
+                f"{comparison.get('freshness', 'unknown')}\n"
+                f"{discord.utils.escape_markdown(row['question'])[:160]}"
+            )
+        lines.append("These proposals do not change trusted knowledge automatically.")
+        await ctx.send("\n".join(lines)[:1900])
 
     @community_knowledge.command(name="approve")
     @commands.has_guild_permissions(manage_guild=True)
