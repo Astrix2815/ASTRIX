@@ -108,11 +108,12 @@ _SENTENCE_STOPWORDS = _KEY_STOPWORDS | {
 def _semantic_sentence_facts(block: str) -> list[tuple[str, frozenset[str], bool]]:
     """Extract simple proposition fingerprints; intentionally not a full NLP parser."""
     facts = []
-    for sentence in re.split(r"(?<=[.!?])\\s+|\\n+", block):
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", block):
         sentence = sentence.strip()
         if not sentence or len(sentence) > 500:
             continue
-        tokens = re.findall(r"[a-z0-9]+|[\\u3040-\\u30ff\\u3400-\\u9fff\\uac00-\\ud7af]+", sentence.casefold())
+        tokens = re.findall(r"[a-z0-9]+|[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+", sentence.casefold())
+        tokens = [token[:-1] if token.endswith("s") and len(token) > 4 else token for token in tokens]
         content = frozenset(
             token for token in tokens
             if token not in _SENTENCE_STOPWORDS and len(token) > 1
@@ -124,7 +125,7 @@ def _semantic_sentence_facts(block: str) -> list[tuple[str, frozenset[str], bool
     return facts
 
 
-def detect_semantic_conflicts(evidence: str | None, *, similarity_threshold: float = 0.78, limit: int = 5) -> tuple[str, ...]:
+def detect_semantic_conflicts(evidence: str | None, *, similarity_threshold: float = 0.72, limit: int = 5) -> tuple[str, ...]:
     """Flag near-identical propositions with opposite explicit polarity across source blocks.
 
     This is a conservative lexical heuristic. It does not infer causality,
