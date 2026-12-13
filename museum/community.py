@@ -110,8 +110,8 @@ class LocalContextAssistant:
         )
         self.metrics = AssistantMetrics()
         # Keep mutable session state single-writer while moving CPU work off Discord's event loop.
-        self._response_lock = threading.RLock()
-        self._async_response_lock = asyncio.Lock()
+        # Fixed lock stripes bound lock memory and preserve per-session ordering.
+        self._session_locks = tuple(threading.RLock() for _ in range(128))
         # Preserve existing inspection hooks while centralizing lifecycle policy.
         self.history = self.memory.history
         self.dialogue_history = self.memory.dialogue_history
@@ -515,7 +515,9 @@ class LocalContextAssistant:
 
     def respond(self, message: discord.Message, language: str = "vi") -> str | None:
         """Synchronous response path, protected for safe use by worker threads."""
-        with self._response_lock:
+        key = self._session_key(message)
+        lock = self._session_locks[hash(key) % len(self._session_locks)]
+        with lock:
             return self._respond_locked(message, language)
 
     def _respond_locked(self, message: discord.Message, language: str) -> str | None:
@@ -526,22 +528,24 @@ class LocalContextAssistant:
             now = time.monotonic()
             # Per-session expiry is checked during prepare(); global cleanup is amortized.
             key = self._session_key(message)
-            self.memory.prepare(key, now)
-            last_reply_at = self.last_reply.get(key)
-            if last_reply_at is not None and now - last_reply_at < self.COOLDOWN:
-                outcome = "cooldown"
-                return None
-            clean = self._clean(message.content)
-            if not clean:
-                outcome = "empty"
-                self.last_activity[key] = now
-                answer = self._localized_answer("Chào bạn! Bạn muốn tìm hiểu điều gì về ASTRIX?", language, None)
-                return answer
-            history = self.memory.history_for(key, now)
+            with self.memory._lock:
+                self.memory.prepare(key, now)
+                last_reply_at = self.last_reply.get(key)
+                if last_reply_at is not None and now - last_reply_at < self.COOLDOWN:
+                    outcome = "cooldown"
+                    return None
+                clean = self._clean(message.content)
+                if not clean:
+                    outcome = "empty"
+                    self.last_activity[key] = now
+                    answer = self._localized_answer("Chào bạn! Bạn muốn tìm hiểu điều gì về ASTRIX?", language, None)
+                    return answer
+                history = self.memory.history_for(key, now)
             game = self._game_context(message.channel)
             answer = self._conversation_reply(clean, game, history, language)
-            self.memory.remember_user_message(key, message.author.id, clean, now)
-            self.memory.mark_replied(key, now)
+            with self.memory._lock:
+                self.memory.remember_user_message(key, message.author.id, clean, now)
+                self.memory.mark_replied(key, now)
             return answer
         except Exception:
             outcome = "error"
@@ -560,8 +564,7 @@ class LocalContextAssistant:
         updates. The event loop remains free to process commands and gateway
         events while the assistant computes a reply in a worker thread.
         """
-        async with self._async_response_lock:
-            return await asyncio.to_thread(self.respond, message, language)
+        return await asyncio.to_thread(self.respond, message, language)
 
     def operational_stats(self) -> dict:
         """Return aggregate diagnostics only; never expose message or user data."""
