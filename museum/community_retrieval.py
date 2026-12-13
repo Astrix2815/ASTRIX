@@ -112,7 +112,12 @@ def build_knowledge_corpus(
             ),
             source=f"museum/config.py:GEODE_STONES.{key}",
             kind="geode",
-            aliases=(key, "geode", "geode stone", "crack", "đá", "mở đá", "đập đá", "晶石"),
+            aliases=(
+                key, "geode", "geode stone", "crack", "đá", "mở đá", "đập đá",
+                "晶石", "ジオード", "アストラルジオード", "균열", "아스트랄 지오드",
+                "星界晶石", "एस्ट्रल जियोड", "geoda astral", "piedra geoda astral",
+                "géode astrale", "Astral-Geode",
+            ),
         ))
     for key, item in SHOP_ITEMS.items():
         docs.append(KnowledgeDocument(
