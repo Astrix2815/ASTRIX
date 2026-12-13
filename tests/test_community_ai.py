@@ -4,6 +4,7 @@ import unittest
 from museum.community_ai import (
     CommunityAI,
     choose_offline_answer,
+    should_skip_generation,
     build_gemini_payload,
     build_system_instruction,
     detect_language,
@@ -24,6 +25,23 @@ class OfflineGroundingTests(unittest.TestCase):
             choose_offline_answer("I can help with ASTRIX.", None),
             "I can help with ASTRIX.",
         )
+
+    def test_exact_verified_offline_answer_skips_provider_generation(self):
+        self.assertTrue(should_skip_generation(
+            "Astral Geode costs 1,800 Coins.",
+            "  astral geode costs 1,800 Coins.  ",
+        ))
+
+    def test_partial_or_different_evidence_does_not_skip_generation(self):
+        self.assertFalse(should_skip_generation(
+            "I can help with ASTRIX.",
+            "Astral Geode costs 1,800 Coins.",
+        ))
+        self.assertFalse(should_skip_generation(
+            "Astral Geode costs 1,800 Coins.",
+            "Astral Geode costs 1,800 Coins. It is available year-round.",
+        ))
+        self.assertFalse(should_skip_generation(None, "verified answer"))
 
     def test_empty_answers_remain_empty(self):
         self.assertIsNone(choose_offline_answer("", None))
