@@ -1937,6 +1937,8 @@ class CommunityCog(commands.Cog):
                 f"{topic['question_count']} related questions / {topic['occurrences']} asks{game}\n"
                 f"{label}\n"
                 f"Language: {topic['language']} · latest activity: {topic['age_days']} days ago\n"
+                f"Observed answers: {topic['answers_observed']} · high-risk: {topic['high_risk_answers']} "
+                f"· negative feedback: {topic['negative_feedback']}\n"
                 f"Research candidates: {gap_ids}"
             )
         lines.append(
