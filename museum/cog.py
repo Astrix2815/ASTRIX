@@ -493,6 +493,12 @@ class MuseumGame(commands.Cog):
     if not self.auto_geode_event_task.is_running():
       self.auto_geode_event_task.start()
 
+    # A Neon database already containing data is restored by initialize_postgres.
+    # On a fresh database, the current JSON/verified GitHub snapshot is migrated.
+    if getattr(self.bot, "_astrix_save_pulled", False):
+      await self.storage.initialize_postgres()
+      return
+
     # Kéo save mới nhất từ GitHub một lần khi bot khởi động (tránh rollback khi
     # container được tạo lại từ image cũ rồi ghi đè backup trên GitHub).
     if getattr(self.bot, "_astrix_save_pulled", False):
@@ -502,6 +508,8 @@ class MuseumGame(commands.Cog):
           "[ASTRIX] Private GitHub backup is not configured: "
           f"repo_set={bool(self.storage.github_repo)}, token_set={bool(self.storage.github_token)}."
       )
+      await self.storage.initialize_postgres()
+      self.bot._astrix_save_pulled = True
       return
     print(
         "[ASTRIX] Checking private player backup: "
@@ -539,6 +547,9 @@ class MuseumGame(commands.Cog):
       # persistent volume instead of waiting for a future player save event.
       if await self.storage.seed_github_backup_from_local():
         print("[ASTRIX] Seeded the private GitHub backup from the persistent local save.")
+    # Initialize Neon only after the existing private-backup pull has had
+    # a chance to restore the newest known-good snapshot.
+    await self.storage.initialize_postgres()
     self.bot._astrix_save_pulled = True
 
   def cog_unload(self):
