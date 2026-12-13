@@ -73,6 +73,7 @@ class LongTermMemoryStore:
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA busy_timeout=5000")
         connection.execute("PRAGMA foreign_keys=ON")
+        connection.execute("PRAGMA secure_delete=ON")
         return connection
 
     @contextmanager
@@ -87,6 +88,11 @@ class LongTermMemoryStore:
             raise
         finally:
             connection.close()
+
+    def _checkpoint_after_delete(self) -> None:
+        """Checkpoint and truncate deleted note pages from the SQLite WAL."""
+        with self._lock, self._connection() as connection:
+            connection.execute("PRAGMA wal_checkpoint(TRUNCATE)")
 
     def _initialize(self) -> None:
         with self._lock, self._connection() as connection:
@@ -171,6 +177,7 @@ class LongTermMemoryStore:
                 "DELETE FROM memory_entries WHERE guild_id=? AND user_id=?",
                 (guild, user),
             )
+        self._checkpoint_after_delete()
         return True
 
     def set_provider_sharing(self, guild_id: int, user_id: int, enabled: bool) -> bool:
@@ -258,7 +265,10 @@ class LongTermMemoryStore:
                     "DELETE FROM memory_entries WHERE guild_id=? AND user_id=? AND id=?",
                     (guild, user, int(memory_id)),
                 )
-            return max(0, int(cursor.rowcount))
+            deleted = max(0, int(cursor.rowcount))
+        if deleted:
+            self._checkpoint_after_delete()
+        return deleted
 
     def retrieve(
         self, guild_id: int, user_id: int, query: str, *, limit: int = 6
