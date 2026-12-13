@@ -7,6 +7,7 @@ No transcript is auto-ingested: users opt in and explicitly choose what to save.
 from __future__ import annotations
 
 import os
+from contextlib import contextmanager
 import re
 import sqlite3
 import threading
@@ -73,8 +74,6 @@ class LongTermMemoryStore:
         connection.execute("PRAGMA busy_timeout=5000")
         connection.execute("PRAGMA foreign_keys=ON")
         return connection
-
-    from contextlib import contextmanager
 
     @contextmanager
     def _connection(self):
