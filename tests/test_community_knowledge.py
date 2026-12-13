@@ -1,7 +1,7 @@
 """Regression tests for repository-grounded game answers and social dialogue."""
 import unittest
 
-from museum.community_knowledge import answer_game_question, social_reply
+from museum.community_knowledge import answer_game_question, retrieve_game_knowledge, social_reply
 from museum.community_nlu import normalize_message
 
 
@@ -168,6 +168,22 @@ class CommunityKnowledgeTests(unittest.TestCase):
         localized = answer_game_question("Synergy là gì?", "vi")
         self.assertIn("Pair Synergy", localized)
         self.assertIn("không tăng chỉ số chiến đấu", localized)
+
+    def test_knowledge_result_exposes_verified_repository_provenance(self):
+        result = retrieve_game_knowledge("How much is the Astral Geode?", "en")
+        self.assertEqual(result.status, "verified")
+        self.assertTrue(result.verified)
+        self.assertIn("repository configuration", result.source)
+        self.assertIn("1,800 Coins", result.text)
+
+    def test_knowledge_result_distinguishes_live_unavailable_from_unknown(self):
+        live = retrieve_game_knowledge("What is the current banner?", "en")
+        unknown = retrieve_game_knowledge("Tell me an unsupported obscure fact", "en")
+        self.assertEqual(live.status, "live_unavailable")
+        self.assertFalse(live.verified)
+        self.assertIsNone(live.source)
+        self.assertEqual(unknown.status, "unsupported")
+        self.assertIsNone(unknown.text)
 
     def test_unknown_current_game_facts_are_not_fabricated(self):
         answer = answer_game_question("What is the current banner?", "en")
