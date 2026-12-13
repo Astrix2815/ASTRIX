@@ -1,10 +1,26 @@
 """Regression tests for the offline multilingual assistant normalizer."""
 import unittest
 
-from museum.community_nlu import normalize_message
+from museum.community_nlu import detect_language, normalize_message
 
 
 class CommunityNLUTests(unittest.TestCase):
+    def test_language_detection_handles_supported_languages(self):
+        samples = {
+            "vi": "mình muốn hỏi về nhân vật này",
+            "en": "Could you explain this character?",
+            "ja": "キャラクターについて教えて",
+            "zh-CN": "请介绍这个角色",
+            "ko": "이 캐릭터를 설명해 주세요",
+            "hi": "इस किरदार के बारे में बताइए",
+        }
+        for expected, phrase in samples.items():
+            with self.subTest(language=expected):
+                self.assertEqual(detect_language(phrase), expected)
+
+    def test_language_detection_uses_fallback_for_ambiguous_short_text(self):
+        self.assertEqual(detect_language("12345", fallback="vi"), "vi")
+
     def test_vietnamese_teencode_and_unaccented_text_keep_game_terms(self):
         value = normalize_message("crack la lam j v, ko hieu", "vi")
         self.assertIn("crack", value)

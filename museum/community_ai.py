@@ -13,11 +13,12 @@ import logging
 import os
 import re
 import time
-import unicodedata
 from collections import OrderedDict
 from collections.abc import Mapping, Sequence
 
 import aiohttp
+
+from museum.community_nlu import detect_language
 
 _LOG = logging.getLogger("astrix.community_ai")
 _LANGUAGES = {
@@ -28,51 +29,6 @@ _LANGUAGES = {
     "ko": "Korean",
     "hi": "Hindi",
 }
-_VIETNAMESE_MARKS = re.compile(
-    r"[ăâđêôơưĂÂĐÊÔƠƯ"
-    r"àáạảãằắặẳẵầấậẩẫèéẹẻẽềếệểễ"
-    r"ìíịỉĩòóọỏõồốộổỗờớợởỡùúụủũừứựửữỳýỵỷỹ]"
-)
-_VIETNAMESE_WORDS = {
-    "minh", "toi", "ban", "khong", "ko", "kh", "dc", "duoc",
-    "gi", "sao", "lam", "j", "ntn", "vay", "roi", "nhe", "voi",
-    "nhung", "cai", "nay", "bt", "biet", "muon", "vs", "cx", "thoi",
-    "thich", "neu", "chua", "dang", "kieu", "thay", "tui", "cau",
-    "mn", "ng", "nv", "s", "z", "r", "nx", "wa",
-}
-_ENGLISH_WORDS = {
-    "hello", "hi", "hey", "thanks", "thank", "please", "how", "what",
-    "why", "when", "where", "which", "who", "is", "are", "you", "can",
-    "could", "tell", "explain", "my", "i", "me", "the", "and", "it",
-    "this", "that", "do", "does", "would", "should", "have", "has",
-}
-
-
-def detect_language(text: str, fallback: str = "en") -> str:
-    """Detect the language of this turn, not merely the player's UI locale."""
-    value = unicodedata.normalize("NFKC", str(text or "")).strip()
-    if not value:
-        return fallback if fallback in _LANGUAGES else "en"
-
-    if re.search(r"[\uac00-\ud7af\u1100-\u11ff]", value):
-        return "ko"
-    if re.search(r"[\u0900-\u097f]", value):
-        return "hi"
-    if re.search(r"[\u3040-\u30ff]", value):
-        return "ja"
-    if re.search(r"[\u4e00-\u9fff]", value):
-        return "zh-CN"
-    if _VIETNAMESE_MARKS.search(value):
-        return "vi"
-
-    tokens = set(re.findall(r"[a-zA-Z]+", value.casefold()))
-    vietnamese_hits = len(tokens & _VIETNAMESE_WORDS)
-    english_hits = len(tokens & _ENGLISH_WORDS)
-    if vietnamese_hits >= 2 or (vietnamese_hits == 1 and english_hits == 0):
-        return "vi"
-    if english_hits:
-        return "en"
-    return fallback if fallback in _LANGUAGES else "en"
 
 
 def _history_pairs(history: Sequence) -> list[tuple[str, str]]:
