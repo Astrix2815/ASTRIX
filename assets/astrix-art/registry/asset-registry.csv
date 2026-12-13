@@ -1,64 +1,34 @@
-ID,Name,Category,Asset Type,Status,Aspect Ratio,Revision,Notes
-CUR-001,The Atlas of Dying Stars,Astral Cartography,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
-CUR-002,The Celestial Meridian,Astral Cartography,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
-CUR-003,The Observatory of Forgotten Suns,Astral Cartography,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
-CUR-004,The Starfall Hourglass,Astral Cartography,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
-CUR-005,The Navigator's Last Compass,Astral Cartography,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
-CUR-006,The Chronos Shard,Temporal Remnants,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
-CUR-007,The Clockwork of Eternity,Temporal Remnants,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
-CUR-008,The Hour of the Unborn,Temporal Remnants,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
-CUR-009,The Last King's Pocket Watch,Temporal Remnants,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
-CUR-010,The Paradoxical Crown,Temporal Remnants,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
-CUR-011,The Heart of the Hollow,Void Relics,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
-CUR-012,The Nameless Obelisk,Void Relics,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
-CUR-013,The Abyssal Tear,Void Relics,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
-CUR-014,The Silent Singularity,Void Relics,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
-CUR-015,The Shattered Gate,Void Relics,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
-CUR-016,The Memory of a Thousand Worlds,Echo Archives,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
-CUR-017,The Choir of Silent Souls,Echo Archives,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
-CUR-018,The Archive of Lost Names,Echo Archives,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
-CUR-019,The Echoing Reliquary,Echo Archives,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
-CUR-020,The Last Photograph,Echo Archives,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
-CUR-021,The First Flame Vessel,Primordial Wonders,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
-CUR-022,The Seed of Creation,Primordial Wonders,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
-CUR-023,The Leviathan's Eye,Primordial Wonders,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
-CUR-024,The Root of the World,Primordial Wonders,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
-CUR-025,The Crown of the First Dawn,Primordial Wonders,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
-CUR-026,The Seraphic Prism,Celestial Artifacts,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
-CUR-027,The Throne of the Starborn,Celestial Artifacts,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
-CUR-028,The Astral Covenant,Celestial Artifacts,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
-CUR-029,The Wings of the Celestial,Celestial Artifacts,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
-CUR-030,The Eternal Dawn Bell,Celestial Artifacts,Curio,Concept imported,1:1,R01,Concept-sheet crop; review before final
-EQS-001,Regalia of the First Constellation,Astral Sovereignty,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
-EQS-002,Crown of the Celestial Throne,Astral Sovereignty,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
-EQS-003,Mantle of the Starbound King,Astral Sovereignty,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
-EQS-004,Oath of the Astral Emperor,Astral Sovereignty,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
-EQS-005,The Sovereign's Last Legacy,Astral Sovereignty,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
-EQS-006,Vestments of the Hollow Star,Void Dominion,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
-EQS-007,Abysswalker Regalia,Void Dominion,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
-EQS-008,The Unspoken Eclipse,Void Dominion,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
-EQS-009,Mantle of the Endless Night,Void Dominion,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
-EQS-010,Singularity's Embrace,Void Dominion,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
-EQS-011,Chronicle of the Eternal Hour,Chrono Dominion,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
-EQS-012,Regalia of the Broken Timeline,Chrono Dominion,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
-EQS-013,The Last Second,Chrono Dominion,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
-EQS-014,Paradox Vanguard,Chrono Dominion,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
-EQS-015,Hourglass of the Forgotten Age,Chrono Dominion,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
-EQS-016,Vestiges of the First Flame,Primordial Genesis,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
-EQS-017,Heartwood Sovereign,Primordial Genesis,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
-EQS-018,The Leviathan's Covenant,Primordial Genesis,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
-EQS-019,Titanfall Heritage,Primordial Genesis,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
-EQS-020,Genesis of the Unwritten,Primordial Genesis,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
-EQS-021,Seraphim's Radiance,Celestial Sanctum,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
-EQS-022,Sanctuary of the Seven Lights,Celestial Sanctum,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
-EQS-023,The Astral Pilgrim,Celestial Sanctum,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
-EQS-024,Halo of the Exalted,Celestial Sanctum,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
-EQS-025,Cathedral of Starlight,Celestial Sanctum,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
-EQS-026,The Forgotten Architect,Lost Civilizations,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
-EQS-027,Emblem of the Fallen Dynasty,Lost Civilizations,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
-EQS-028,The Eternal Forge,Lost Civilizations,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
-EQS-029,Legacy of the Worldsmith,Lost Civilizations,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
-EQS-030,The Last Astral Civilization,Lost Civilizations,Equipment Set,Concept sheet reference,4:3,R00,Individual piece slots pending developer
-GEO-001,Geode Concept 01,Geode Concepts,Geode,Concept reference,1:1,R00,Individual specimen identity pending review
-GEO-002,Geode Concept 02,Geode Concepts,Geode,Concept reference,1:1,R00,Individual specimen identity pending review
-GEO-003,Geode Concept 03,Geode Concepts,Geode,Concept reference,1:1,R00,Individual specimen identity pending review
+ID,Name,Category,Asset Type,Status,Aspect Ratio,Revision,Repository Path,Notes
+CUR-001,The Atlas of Dying Stars,Astral Cartography,ASTRIX Curio,Prepared - binary import pending,1:1,R01,images/curios/CUR-001_the_atlas_of_dying_stars.webp,Concept-sheet crop; review before final
+CUR-002,The Celestial Meridian,Astral Cartography,ASTRIX Curio,Prepared - binary import pending,1:1,R01,images/curios/CUR-002_the_celestial_meridian.webp,Concept-sheet crop; review before final
+CUR-003,The Observatory of Forgotten Suns,Astral Cartography,ASTRIX Curio,Prepared - binary import pending,1:1,R01,images/curios/CUR-003_the_observatory_of_forgotten_suns.webp,Concept-sheet crop; review before final
+CUR-004,The Starfall Hourglass,Astral Cartography,ASTRIX Curio,Prepared - binary import pending,1:1,R01,images/curios/CUR-004_the_starfall_hourglass.webp,Concept-sheet crop; review before final
+CUR-005,The Navigator's Last Compass,Astral Cartography,ASTRIX Curio,Prepared - binary import pending,1:1,R01,images/curios/CUR-005_the_navigators_last_compass.webp,Concept-sheet crop; review before final
+CUR-006,The Chronos Shard,Temporal Remnants,ASTRIX Curio,Prepared - binary import pending,1:1,R01,images/curios/CUR-006_the_chronos_shard.webp,Concept-sheet crop; review before final
+CUR-007,The Clockwork of Eternity,Temporal Remnants,ASTRIX Curio,Prepared - binary import pending,1:1,R01,images/curios/CUR-007_the_clockwork_of_eternity.webp,Concept-sheet crop; review before final
+CUR-008,The Hour of the Unborn,Temporal Remnants,ASTRIX Curio,Prepared - binary import pending,1:1,R01,images/curios/CUR-008_the_hour_of_the_unborn.webp,Concept-sheet crop; review before final
+CUR-009,The Last King's Pocket Watch,Temporal Remnants,ASTRIX Curio,Prepared - binary import pending,1:1,R01,images/curios/CUR-009_the_last_kings_pocket_watch.webp,Concept-sheet crop; review before final
+CUR-010,The Paradoxical Crown,Temporal Remnants,ASTRIX Curio,Prepared - binary import pending,1:1,R01,images/curios/CUR-010_the_paradoxical_crown.webp,Concept-sheet crop; review before final
+CUR-011,The Heart of the Hollow,Void Relics,ASTRIX Curio,Prepared - binary import pending,1:1,R01,images/curios/CUR-011_the_heart_of_the_hollow.webp,Concept-sheet crop; review before final
+CUR-012,The Nameless Obelisk,Void Relics,ASTRIX Curio,Prepared - binary import pending,1:1,R01,images/curios/CUR-012_the_nameless_obelisk.webp,Concept-sheet crop; review before final
+CUR-013,The Abyssal Tear,Void Relics,ASTRIX Curio,Prepared - binary import pending,1:1,R01,images/curios/CUR-013_the_abyssal_tear.webp,Concept-sheet crop; review before final
+CUR-014,The Silent Singularity,Void Relics,ASTRIX Curio,Prepared - binary import pending,1:1,R01,images/curios/CUR-014_the_silent_singularity.webp,Concept-sheet crop; review before final
+CUR-015,The Shattered Gate,Void Relics,ASTRIX Curio,Prepared - binary import pending,1:1,R01,images/curios/CUR-015_the_shattered_gate.webp,Concept-sheet crop; review before final
+CUR-016,The Memory of a Thousand Worlds,Echo Archives,ASTRIX Curio,Prepared - binary import pending,1:1,R01,images/curios/CUR-016_the_memory_of_a_thousand_worlds.webp,Concept-sheet crop; review before final
+CUR-017,The Choir of Silent Souls,Echo Archives,ASTRIX Curio,Prepared - binary import pending,1:1,R01,images/curios/CUR-017_the_choir_of_silent_souls.webp,Concept-sheet crop; review before final
+CUR-018,The Archive of Lost Names,Echo Archives,ASTRIX Curio,Prepared - binary import pending,1:1,R01,images/curios/CUR-018_the_archive_of_lost_names.webp,Concept-sheet crop; review before final
+CUR-019,The Echoing Reliquary,Echo Archives,ASTRIX Curio,Prepared - binary import pending,1:1,R01,images/curios/CUR-019_the_echoing_reliquary.webp,Concept-sheet crop; review before final
+CUR-020,The Last Photograph,Echo Archives,ASTRIX Curio,Prepared - binary import pending,1:1,R01,images/curios/CUR-020_the_last_photograph.webp,Concept-sheet crop; review before final
+CUR-021,The First Flame Vessel,Primordial Wonders,ASTRIX Curio,Prepared - binary import pending,1:1,R01,images/curios/CUR-021_the_first_flame_vessel.webp,Concept-sheet crop; review before final
+CUR-022,The Seed of Creation,Primordial Wonders,ASTRIX Curio,Prepared - binary import pending,1:1,R01,images/curios/CUR-022_the_seed_of_creation.webp,Concept-sheet crop; review before final
+CUR-023,The Leviathan's Eye,Primordial Wonders,ASTRIX Curio,Prepared - binary import pending,1:1,R01,images/curios/CUR-023_the_leviathans_eye.webp,Concept-sheet crop; review before final
+CUR-024,The Root of the World,Primordial Wonders,ASTRIX Curio,Prepared - binary import pending,1:1,R01,images/curios/CUR-024_the_root_of_the_world.webp,Concept-sheet crop; review before final
+CUR-025,The Crown of the First Dawn,Primordial Wonders,ASTRIX Curio,Prepared - binary import pending,1:1,R01,images/curios/CUR-025_the_crown_of_the_first_dawn.webp,Concept-sheet crop; review before final
+CUR-026,The Seraphic Prism,Celestial Artifacts,ASTRIX Curio,Prepared - binary import pending,1:1,R01,images/curios/CUR-026_the_seraphic_prism.webp,Concept-sheet crop; review before final
+CUR-027,The Throne of the Starborn,Celestial Artifacts,ASTRIX Curio,Prepared - binary import pending,1:1,R01,images/curios/CUR-027_the_throne_of_the_starborn.webp,Concept-sheet crop; review before final
+CUR-028,The Astral Covenant,Celestial Artifacts,ASTRIX Curio,Prepared - binary import pending,1:1,R01,images/curios/CUR-028_the_astral_covenant.webp,Concept-sheet crop; review before final
+CUR-029,The Wings of the Celestial,Celestial Artifacts,ASTRIX Curio,Prepared - binary import pending,1:1,R01,images/curios/CUR-029_the_wings_of_the_celestial.webp,Concept-sheet crop; review before final
+CUR-030,The Eternal Dawn Bell,Celestial Artifacts,ASTRIX Curio,Prepared - binary import pending,1:1,R01,images/curios/CUR-030_the_eternal_dawn_bell.webp,Concept-sheet crop; review before final
+GEO-001,Rough Geode Stone,Geode,Geode,Prepared - binary import pending,1:1,R01,images/geodes/rough_geode.webp,Concept specimen; review before final
+GEO-002,Astral Geode Stone,Geode,Geode,Prepared - binary import pending,1:1,R01,images/geodes/astral_geode.webp,Concept specimen; review before final
+GEO-003,Primordial Relic Core,Geode,Geode,Prepared - binary import pending,1:1,R01,images/geodes/primordial_geode.webp,Concept specimen; review before final
