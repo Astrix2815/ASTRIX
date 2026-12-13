@@ -1808,7 +1808,7 @@ class CommunityCog(commands.Cog):
         await ctx.send(
             "**ASTRIX Knowledge Gap Collection**\n"
             f"Collection: {'enabled' if status['enabled'] else 'off'}\n"
-            "Commands: on, off, gaps, research <id>, external <id>, proposals, proposal <id>, source, approve <id> <answer>, entries, review, sources <entry_id>, reapprove <entry_id> <answer>, remove <id>, clear.\n"
+            "Commands: on, off, gaps, recommend, research <id>, external <id>, proposals, proposal <id>, source, approve <id> <answer>, entries, review, sources <entry_id>, reapprove <entry_id> <answer>, remove <id>, clear.\n"
             "When enabled, unanswered information questions are stored for up to 30 days. "
             "No author or channel IDs are stored. Only server managers can review them. "
             "AI-generated answers are never auto-added to trusted knowledge."
@@ -1868,6 +1868,50 @@ class CommunityCog(commands.Cog):
             "to the curated repository knowledge sources manually."
         )
         await ctx.send("\n".join(lines)[:1900])
+
+    @community_knowledge.command(name="recommend")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_recommend(self, ctx):
+        """Recommend research priorities from recurring questions and local evidence gaps."""
+        catalog = self.assistant._command_catalog
+        if catalog is None:
+            from museum.community_commands import build_command_catalog
+            catalog = build_command_catalog(self.bot)
+        rows = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.research_recommendations,
+            int(ctx.guild.id), catalog or (), limit=5,
+        )
+        if not rows:
+            return await ctx.send(
+                "No research candidates yet. Enable opt-in collection with "
+                "'a community knowledge on' and let ASTRIX collect eligible unanswered questions."
+            )
+        coverage_labels = {
+            "missing": "NO LOCAL EVIDENCE",
+            "weak": "WEAK / LIMITED EVIDENCE",
+            "review": "SOURCE FRESHNESS REVIEW",
+            "partial": "PARTIAL COVERAGE",
+        }
+        lines = ["**ASTRIX · Recommended Research Priorities**"]
+        for row in rows:
+            question = discord.utils.escape_markdown(
+                discord.utils.escape_mentions(str(row["question"]))
+            )[:180]
+            reasons = ", ".join(row.get("priority_reasons", []))
+            lines.append(
+                f"\n**{row['priority']} · #{row['id']} · {row['priority_score']:.2f}** "
+                f"— {coverage_labels.get(row['coverage'], row['coverage'])}\n"
+                f"{question}\n"
+                f"Asked {row['occurrences']}× · local matches {row['matched_sources']} · "
+                f"independent families {row['independent_sources']} · {reasons}\n"
+                f"Next: {row['recommended_action']}"
+            )
+        lines.append(
+            "\nThese are evidence-gap recommendations, not generated facts. "
+            "Use 'a community knowledge research <id>' or 'external <id>' to inspect evidence; "
+            "only an explicit Manager approval can add an answer to trusted knowledge."
+        )
+        await ctx.send("\n".join(lines)[:1950])
 
     @community_knowledge.command(name="research")
     @commands.has_guild_permissions(manage_guild=True)
