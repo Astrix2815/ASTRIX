@@ -23,7 +23,8 @@ This is not an LLM replacement. It should be conversational and helpful within t
 | `museum/community_nlu.py` | Unicode normalization, language detection, accent folding, teencode and shorthand aliases |
 | `museum/community_intelligence.py` | Intent scoring, game/entity resolution, conservative typo recovery, follow-up resolution |
 | `museum/community_knowledge.py` | Answers derived from ASTRIX configuration and reviewed guide indexes; social dialogue |
-| `museum/community.py` | Discord event boundary, per-user session state, cooldowns, orchestration and safe message delivery |
+| `museum/community_memory.py` | Bounded process-local conversation sessions, TTL, eviction, isolation and explicit forgetting |
+| `museum/community.py` | Discord event boundary, cooldowns, orchestration and safe message delivery |
 | `museum/community_ai.py` | Legacy optional provider implementation retained temporarily for isolated compatibility/tests; it is not part of the community runtime path |
 
 ## Request flow
@@ -39,13 +40,16 @@ This is not an LLM replacement. It should be conversational and helpful within t
 
 ## Memory policy
 
-The existing community assistant keeps:
+The community assistant delegates session lifecycle to `museum.community_memory.ConversationMemory`:
 - up to 8 recent user messages for topic/entity resolution;
 - up to 6 completed user/assistant dialogue turns;
 - a 15-minute inactivity TTL;
-- at most 2,000 active sessions per process.
+- at most 2,000 active sessions per process, evicting the least recently active session before admitting another;
+- user and assistant text clipped to fixed character limits;
+- session keys are exactly (guild ID, channel ID, user ID);
+- an explicit `forget_context(message)` operation clears only that session.
 
-This is conversational context, not durable player memory. It is intentionally not written to player save files. A future durable chat-memory layer must use a separate, versioned file or store, with atomic writes, retention limits, per-user isolation, and migration/backup tests. It must never change the player-save schema as a side effect.
+This is volatile conversational context, not durable player memory. It exists only in the bot process and resets on restart or redeploy. It is intentionally never serialized to disk or written to player save files. This avoids accidental retention and guarantees that chat-memory changes cannot mutate player progress. Durable cross-restart memory is not enabled; it would require a separate opt-in design, retention policy and storage review.
 
 ## Resource and safety policy
 
@@ -73,8 +77,9 @@ This is conversational context, not durable player memory. It is intentionally n
 
 ### Phase 3 — Context and memory
 - Test follow-up resolution across social filler and topic changes.
-- Add strict session isolation, TTL, capacity and restart behavior tests.
-- Only add durable memory in a separate store after privacy, retention and atomicity design is reviewed.
+- Centralize session lifecycle, TTL, bounded capacity, text limits and explicit forgetting.
+- Verify strict guild/channel/user isolation and that forgetting one session leaves other sessions intact.
+- Keep memory volatile and outside player saves; do not add disk persistence without a separate privacy and retention review.
 
 ### Phase 4 — Knowledge and reasoning
 - Index authoritative ASTRIX config, catalogue and reviewed guides.
