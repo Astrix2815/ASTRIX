@@ -14,6 +14,7 @@ import re
 import sqlite3
 import threading
 import time
+from urllib.parse import urlsplit
 from pathlib import Path
 
 
@@ -1141,6 +1142,99 @@ class KnowledgeGapStore:
             "aging_days": int(aging_days),
             "entries_checked": len(entries),
         }
+
+    def evidence_assessments(self, guild_id: int, *, limit: int = 10) -> list[dict]:
+        """Score evidence coverage transparently; this is not a truth probability."""
+        if not self.available:
+            return []
+        now = time.time()
+        with self._lock:
+            connection = self._connect()
+            try:
+                rows = connection.execute(
+                    "SELECT e.id,e.question,e.answer,e.language,e.game,e.approved_at,"
+                    "l.url,l.needs_review,s.freshness,"
+                    "EXISTS(SELECT 1 FROM knowledge_external_sources x "
+                    "WHERE x.guild_id=l.guild_id AND x.url=l.url) AS monitored "
+                    "FROM community_knowledge_entries e "
+                    "LEFT JOIN knowledge_entry_source_links l "
+                    "ON l.guild_id=e.guild_id AND l.entry_id=e.id "
+                    "LEFT JOIN knowledge_source_snapshots s "
+                    "ON s.guild_id=l.guild_id AND s.url=l.url "
+                    "WHERE e.guild_id=? ORDER BY e.approved_at DESC LIMIT 400",
+                    (int(guild_id or 0),),
+                ).fetchall()
+            finally:
+                connection.close()
+
+        grouped: dict[int, dict] = {}
+        for row in rows:
+            entry_id = int(row["id"])
+            item = grouped.setdefault(entry_id, {
+                "id": entry_id, "question": str(row["question"])[:180],
+                "language": row["language"], "game": row["game"],
+                "approved_at": float(row["approved_at"] or now),
+                "domains": set(), "urls": set(), "freshness": [],
+                "needs_review": False, "unmonitored": False,
+            })
+            if row["url"]:
+                url = str(row["url"])
+                item["urls"].add(url)
+                try:
+                    host = (urlsplit(url).hostname or "").casefold()
+                except ValueError:
+                    host = ""
+                if host:
+                    item["domains"].add(host.removeprefix("www."))
+                item["freshness"].append(str(row["freshness"] or "unknown").casefold())
+                item["needs_review"] = item["needs_review"] or bool(row["needs_review"])
+                item["unmonitored"] = item["unmonitored"] or not bool(row["monitored"])
+
+        output = []
+        for item in grouped.values():
+            domains = len(item["domains"])
+            states = item["freshness"]
+            score = 20  # manager-approved baseline, not independent verification
+            reasons = ["manager-approved entry"]
+            if domains:
+                source_points = min(domains, 3) * 12
+                score += source_points
+                reasons.append(f"{domains} independent source domain(s) (+{source_points})")
+            else:
+                reasons.append("no linked external sources")
+            if states:
+                ranks = {"fresh": 20, "aging": 12, "unknown": 4, "stale": 0}
+                freshness_points = round(sum(ranks.get(state, 4) for state in states) / len(states))
+                score += freshness_points
+                reasons.append(f"source freshness {freshness_points}/20")
+            else:
+                reasons.append("source freshness unavailable")
+            if item["needs_review"] or "stale" in states:
+                score -= 25
+                reasons.append("source review required (-25)")
+            if item["unmonitored"]:
+                score -= 5
+                reasons.append("one or more sources are no longer monitored (-5)")
+            age_days = max(0, int((now - item["approved_at"]) / 86400))
+            if age_days > 365:
+                score -= 15
+                reasons.append("approval older than 365 days (-15)")
+            elif age_days > 180:
+                score -= 8
+                reasons.append("approval older than 180 days (-8)")
+            score = max(0, min(100, score))
+            label = ("strong coverage" if score >= 75 else
+                     "moderate coverage" if score >= 50 else
+                     "limited coverage" if score >= 30 else "unverified / review")
+            output.append({
+                "id": item["id"], "question": item["question"],
+                "language": item["language"], "game": item["game"],
+                "score": score, "label": label, "reasons": reasons,
+                "source_count": len(item["urls"]), "domain_count": domains,
+                "age_days": age_days, "needs_review": item["needs_review"],
+            })
+        output.sort(key=lambda item: (item["score"], item["age_days"]), reverse=True)
+        return output[:max(1, min(int(limit), 20))]
 
     def list_entry_sources(self, guild_id: int, entry_id: int) -> list[dict]:
         if not self.available:
