@@ -178,6 +178,8 @@ Hybrid Knowledge RAG      Read-only tools
 - Store source identifiers, freshness and confidence with every retrieved fact.
 - Answer from retrieved facts and abstain when no source supports the claim.
 
+**Implementation started in PR #167:** a dependency-free BM25 retriever indexes repository-owned pull rules, rarity, currencies, Geode Stones, shop items, quests, achievements, game guide catalogs and the runtime command catalogue. It uses Unicode-aware tokenization, multilingual aliases, source IDs and game metadata filters. It is only used as model grounding when the existing direct knowledge answer does not cover the question; it does not override verified direct answers.
+
 ### 5.0.4 — Memory v2
 
 - Short-term working state: current thread, bounded and expiring.
