@@ -296,7 +296,7 @@ class ReportModal(discord.ui.Modal):
             if channel is not None and hasattr(channel,"send"):
                 embed = discord.Embed(
                     title=f"New ASTRIX report · #{result['id']}",
-                    description=discord.utils.escape_mentions(str(self.details.value))[:3500],
+                    description=discord.utils.escape_markdown(discord.utils.escape_mentions(str(self.details.value)))[:3500],
                     color=discord.Color.orange(),
                 )
                 embed.add_field(name="Category",value=REPORT_CATEGORIES[category],inline=True)
@@ -367,7 +367,7 @@ class CommunityReportsCog(commands.Cog):
         ]
         for item in records:
             title=discord.utils.escape_markdown(discord.utils.escape_mentions(item["title"]))
-            details=discord.utils.escape_mentions(item["details"])
+            details=discord.utils.escape_markdown(discord.utils.escape_mentions(item["details"]))
             lines.append(
                 f"#{item['id']} · {REPORT_CATEGORIES.get(item['category'],'Other')} — {title}\n"
                 f"{details[:220]}{'…' if len(details)>220 else ''}\n"
