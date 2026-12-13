@@ -13,6 +13,10 @@ from typing import Iterable
 from museum.community_dialogue import is_correction, is_topic_switch, strip_correction_prefix
 from museum.community_intelligence import understand_message
 from museum.community_signals import analyze_turn
+from museum.community_reasoning import (
+    is_return_to_topic, pending_slots_from_assistant, remaining_pending_slots,
+    return_target,
+)
 
 _SOCIAL = {"social_greet", "social_thanks", "social_bye"}
 _ASPECTS = ("design", "personality", "story", "gameplay", "voice", "build", "ability")
@@ -64,6 +68,9 @@ class ContextFrame:
     topic_epoch: int = 0
     updated_at: float = 0.0
     recent_intents: list[str] = field(default_factory=list)
+    pending_slots: list[str] = field(default_factory=list)
+    pending_prompt: str = ""
+    suspended_topics: list[dict] = field(default_factory=list)
     # Current-turn cues are intentionally provisional and expire with this frame.
     emotion_hint: str = "neutral"
     tone_hint: str = "neutral"
@@ -78,9 +85,70 @@ class ContextFrame:
         self.topic = None
         self.aspect = None
         self.pending_clarification = False
+        self.pending_slots.clear()
+        self.pending_prompt = ""
         self.ambiguous_entity = False
         self.recent_intents.clear()
         self.topic_epoch += 1
+
+    def record_assistant_turn(self, text: str) -> None:
+        """Record only the assistant's bounded clarification state, not a transcript."""
+        value = str(text or "")[:1600]
+        if not value:
+            return
+        self.last_assistant_text = value
+        slots = pending_slots_from_assistant(value)
+        if slots:
+            self.pending_slots = list(slots)
+            self.pending_prompt = value[:240]
+            self.pending_clarification = True
+        elif is_clarification_question(value):
+            self.pending_slots = []
+            self.pending_prompt = value[:240]
+            self.pending_clarification = True
+        else:
+            self.pending_slots = []
+            self.pending_prompt = ""
+            self.pending_clarification = False
+
+    def _suspend_active_topic(self) -> None:
+        if not any((self.game, self.character, self.item, self.topic, self.aspect)):
+            return
+        snapshot = {
+            "game": self.game, "character": self.character, "item": self.item,
+            "topic": self.topic, "aspect": self.aspect,
+        }
+        self.suspended_topics.append(snapshot)
+        self.suspended_topics = self.suspended_topics[-3:]
+
+    def _resume_suspended_topic(self, text: str) -> bool:
+        if not self.suspended_topics:
+            return False
+        target = return_target(text)
+        index = len(self.suspended_topics) - 1
+        if target:
+            target_key = target.casefold()
+            for candidate_index in range(len(self.suspended_topics) - 1, -1, -1):
+                candidate = self.suspended_topics[candidate_index]
+                searchable = " ".join(
+                    str(candidate.get(key) or "")
+                    for key in ("character", "item", "game", "topic", "aspect")
+                ).casefold()
+                if target_key in searchable:
+                    index = candidate_index
+                    break
+            else:
+                # An explicit target that does not match a suspended topic must
+                # never revive an unrelated stale subject.
+                return False
+        snapshot = self.suspended_topics.pop(index)
+        for key in ("game", "character", "item", "topic", "aspect"):
+            setattr(self, key, snapshot.get(key))
+        self.pending_slots.clear()
+        self.pending_prompt = ""
+        self.pending_clarification = False
+        self.ambiguous_entity = False
+        return True
 
     def update(
         self,
@@ -100,21 +168,36 @@ class ContextFrame:
         self.urgency_hint = signals.urgency
         self.humor_hint = signals.humor
         self.request_shape = signals.request_shape
-        topic_switched = is_topic_switch(raw)
+        returning = is_return_to_topic(raw)
+        resumed_topic = self._resume_suspended_topic(raw) if returning else False
+        topic_switched = is_topic_switch(raw) and not resumed_topic
         was_pending_clarification = self.pending_clarification
+        was_pending_slots = tuple(self.pending_slots)
         correction = is_correction(raw)
         if topic_switched:
+            self._suspend_active_topic()
             self.reset_topic()
+            was_pending_clarification = False
+            was_pending_slots = ()
 
         corrected = strip_correction_prefix(raw)
         parsed = understand_message(
             corrected,
             language,
             previous_text=None if topic_switched else (self.last_user_text or None),
-            channel_game=channel_game,
+            channel_game=channel_game or (None if topic_switched else self.game),
         )
-        self.is_follow_up = bool(parsed.is_follow_up and not topic_switched)
-        self.pending_clarification = False
+        self.is_follow_up = bool(parsed.is_follow_up and not topic_switched and not resumed_topic)
+        self.pending_slots = list(remaining_pending_slots(
+            was_pending_slots,
+            explicit_game=bool(parsed.explicit_game),
+            character=parsed.character,
+            item=parsed.item,
+            intents=parsed.intents,
+        ))
+        self.pending_prompt = self.pending_prompt if self.pending_slots else ""
+        resolved_pending = bool(was_pending_slots) and len(self.pending_slots) < len(was_pending_slots)
+        self.pending_clarification = bool(self.pending_slots) or parsed.ambiguous_entity
         explicit_new_game = parsed.game and self.game and parsed.game != self.game
         explicit_new_entity = bool(parsed.character or parsed.item)
         if explicit_new_game:
@@ -152,7 +235,11 @@ class ContextFrame:
             self.turn_kind = "new_topic"
         elif correction:
             self.turn_kind = "correction"
-        elif was_pending_clarification:
+        elif resumed_topic:
+            self.turn_kind = "resumed_topic"
+        elif resolved_pending or (was_pending_clarification and not was_pending_slots and (
+            parsed.explicit_game or parsed.character or parsed.item
+        )):
             self.turn_kind = "answer_to_clarification"
         elif len(useful_intents) > 1:
             self.turn_kind = "multi_intent"
@@ -179,11 +266,7 @@ class ContextFrame:
 
         self.last_user_text = corrected[:1000]
         if assistant_text:
-            self.last_assistant_text = str(assistant_text)[:1600]
-            self.pending_clarification = (
-                self.pending_clarification
-                or is_clarification_question(self.last_assistant_text)
-            )
+            self.record_assistant_turn(assistant_text)
         self.turn_count += 1
         self.updated_at = float(now or 0.0)
         return self
@@ -213,6 +296,16 @@ class ContextFrame:
             parts.append("is_follow_up=true")
         if self.pending_clarification:
             parts.append("pending_clarification=true")
+        if self.pending_slots:
+            parts.append("pending_slots=" + ",".join(self.pending_slots))
+            if self.pending_prompt:
+                parts.append("pending_prompt=" + self.pending_prompt[:120])
+        if self.suspended_topics:
+            summaries = [
+                "/".join(str(item.get(key)) for key in ("game", "character", "item", "topic", "aspect") if item.get(key))
+                for item in self.suspended_topics[-3:]
+            ]
+            parts.append("suspended_topics=" + " | ".join(summaries))
         if self.ambiguous_entity:
             parts.append("entity_ambiguous=true; ask one focused clarification")
         if self.last_user_text:
@@ -221,7 +314,7 @@ class ContextFrame:
             parts.append("last_assistant_turn=" + self.last_assistant_text[:220])
         parts.append(f"turn_count={max(0, int(self.turn_count))}")
         parts.append(f"topic_epoch={max(0, int(self.topic_epoch))}")
-        return "ACTIVE CONVERSATION FRAME (user-scoped, bounded and provisional): " + "; ".join(parts)
+        return ("ACTIVE CONVERSATION FRAME (user-scoped, bounded and provisional): " + "; ".join(parts))[:1200]
 
     def snapshot(self) -> dict:
         """Return a detached, JSON-safe snapshot for tests and internal diagnostics."""
