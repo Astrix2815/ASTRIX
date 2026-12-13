@@ -55,6 +55,7 @@ class ContextFrameTests(unittest.TestCase):
         rendered = frame.to_prompt_context()
         self.assertIn("active_character=Firefly", rendered)
         self.assertIn("game=hsr", rendered)
+        self.assertIn("turn_kind=new_topic", rendered)
         self.assertNotIn("player_id", rendered)
         self.assertLessEqual(len(rendered), 1200)
 
