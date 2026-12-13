@@ -246,6 +246,21 @@ class LocalContextAssistant:
         lang = normalize_language(language)
         from museum.community_knowledge import retrieve_game_knowledge, social_reply
         from museum.community_nlu import normalize_message
+        from museum.community_dialogue import respond_to_daily_turn
+
+        # Resolve common daily follow-ups from the immediately preceding completed
+        # turn before generic social routing. This is deterministic and uses no API.
+        previous_user = str(dialogue_history[-1][0] or "") if dialogue_history else ""
+        previous_assistant = str(dialogue_history[-1][1] or "") if dialogue_history else ""
+        daily_reply = respond_to_daily_turn(
+            text or "",
+            lang,
+            previous_user=previous_user,
+            previous_assistant=previous_assistant,
+        )
+        if daily_reply:
+            return daily_reply
+
         # Classify a standalone social turn before attaching prior entities. Otherwise
         # "thanks" could inherit the previous Geode/character and repeat its answer.
         social = social_reply(normalize_message(text or "", lang), lang, history)
