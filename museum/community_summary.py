@@ -116,9 +116,9 @@ def build_channel_context(messages: Iterable, *, bot_user_id: int | None = None,
         content = " ".join(str(getattr(message, "content", "") or "").split())
         if not content or getattr(message, "webhook_id", None):
             continue
-        if re.match(r"^(?:a\\s+|/)", content, re.IGNORECASE):
+        if re.match(r"^(?:a\s+|/)", content, re.IGNORECASE):
             continue
-        if re.fullmatch(r"<@!?\\d+>", content):
+        if re.fullmatch(r"<@!?\d+>", content):
             continue
         records.append((int(author_id), content[:350]))
     return list(reversed(records[:max(1, min(20, int(limit)))]))
