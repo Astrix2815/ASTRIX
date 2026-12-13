@@ -15,6 +15,7 @@ from museum.community_nlu import detect_language
 from museum.community_memory import ConversationMemory
 from museum.community_metrics import AssistantMetrics
 from museum.community_composer import compose_response
+from museum.community_timezone import parse_history_range, validate_timezone
 from museum.community_summary import (
     build_history_summary,
     is_summary_request,
@@ -1011,10 +1012,16 @@ class CommunityCog(commands.Cog):
         if re.match(r"^\s*(?:<@!?\d+>\s*)?a\s+", content, re.I):
             return
         language = "vi"
+        player = {}
+        timezone_name = "UTC"
         try:
             museum = self.bot.get_cog("MuseumGame")
             if museum is not None:
-                player = museum._get_player(str(message.author.id), museum._load_saves())
+                save_data = museum._load_saves()
+                player = museum._get_player(str(message.author.id), save_data)
+                guild_zones = save_data.get("_guild_timezones", {})
+                guild_zone = guild_zones.get(str(message.guild.id)) if message.guild else None
+                timezone_name = player.get("timezone") or guild_zone or "UTC"
                 from museum.i18n import normalize_language
                 language = normalize_language(player.get("language", "en"))
         except (AttributeError, KeyError, TypeError, ValueError, OSError):
@@ -1022,21 +1029,29 @@ class CommunityCog(commands.Cog):
         clean = self.assistant._clean(content)
         language = detect_language(clean, language)
 
-        # Read Discord's actual channel history only after an explicit summary
-        # request. Nothing is written to player saves or retained in bot memory.
+        # Recaps require an explicit local calendar date/range or hour window.
         if is_summary_request(clean):
             hours = requested_history_hours(clean)
-            # Time-window requests use the full 3,000-message budget unless
-            # the user explicitly asks for a smaller count.
-            limit = requested_message_limit(
-                clean, default=3000 if hours else 1000
-            )
-            after = datetime.now(timezone.utc) - timedelta(hours=hours) if hours else None
+            try:
+                date_range = parse_history_range(clean, timezone_name, now=message.created_at)
+            except ValueError as exc:
+                await message.reply(str(exc), mention_author=False, allowed_mentions=discord.AllowedMentions.none())
+                return
+            if date_range is None and hours is None:
+                notice = {
+                    "vi": f"Bạn muốn mình tóm tắt khoảng thời gian nào? Ví dụ: hôm qua, tuần trước, 2026-12-01 hoặc 01/12/2026 đến 07/12/2026. Múi giờ: {timezone_name}.",
+                    "en": f"Which time range should I recap? Try yesterday, last week, 2026-12-01, or 2026-12-01 to 2026-12-07. Timezone: {timezone_name}.",
+                }.get(language, f"Please specify a date or range, such as yesterday or last week. Timezone: {timezone_name}.")
+                await message.reply(notice, mention_author=False, allowed_mentions=discord.AllowedMentions.none())
+                return
+            limit = requested_message_limit(clean, default=3000)
+            after = date_range.start_utc if date_range else datetime.now(timezone.utc) - timedelta(hours=hours)
+            before = min(date_range.end_utc, message.created_at) if date_range else message
 
             async def _read_requested_history():
                 return [
                     item async for item in message.channel.history(
-                        limit=limit, before=message, after=after, oldest_first=False
+                        limit=limit, before=before, after=after, oldest_first=False
                     )
                 ]
 
@@ -1076,6 +1091,10 @@ class CommunityCog(commands.Cog):
                 bot_user_id=self.bot.user.id,
                 limit=limit,
             )
+            if date_range:
+                answer = f"**Range:** {date_range.label}\n" + answer
+            if len(history_messages) >= limit:
+                answer += "\n\n⚠️ History reached the retrieval cap; this recap may not include every message in that range."
             try:
                 await message.reply(
                     answer,
