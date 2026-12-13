@@ -233,6 +233,21 @@ def respond_to_daily_turn(
             "de": "Kein Stress, ich bin dabei.",
         }.get(locale, "No worries—take your time.")
 
+    # Narrow positive slang recognition, including mixed-language turns like
+    # "cái này peak fr" or "this design ate". Avoid consuming full questions.
+    if len(q.split()) <= 9 and re.search(r"\\b(?:peak|slay|ate|goated|fire|based)\\b", q):
+        return {
+            "vi": "Nghe như bạn đang khen nó hết lời 😄 Bạn thích nhất điểm nào?",
+            "en": "Sounds like that's a big compliment 😄 What stands out most to you?",
+            "ja": "かなり気に入ったみたいですね 😄 一番好きなところは？",
+            "zh-CN": "听起来你很喜欢它 😄 最吸引你的是哪一点？",
+            "ko": "정말 마음에 든다는 반응 같네요 😄 어떤 점이 제일 좋았나요?",
+            "hi": "लगता है आपको यह बहुत पसंद आया 😄 सबसे अच्छी बात क्या लगी?",
+            "es": "¡Parece que te encantó! 😄 ¿Qué es lo que más te gusta?",
+            "fr": "On dirait que tu kiffes 😄 Qu'est-ce que tu préfères ?",
+            "de": "Klingt, als wäre das richtig stark 😄 Was gefällt dir am besten?",
+        }.get(locale, "Sounds like you really like it. What stands out?")
+
     # Short reactions are conversation turns, not failed topic searches.
     if re.fullmatch(r"(?:lol+|lmao+|rofl+|ㅋㅋ+|ㅎㅎ+|草+|w{2,}|(?:ja){2,}|mdr|ptdr|mort de rire|pété de rire|笑死|哈哈+|x+d+|=+\)+|:d+)[.! ]*", q):
         return {
