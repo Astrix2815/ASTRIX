@@ -451,7 +451,7 @@ def _circle_avatar(image, draw, avatar_bytes, center, radius, fallback="ASTRIX")
 
 @_localized_banner
 def render_index_grid(items, title, metrics, page, total_pages, image_resolver):
-    """Render eight archive entries with artwork-first, two-column cards."""
+    """Render eight archive entries as a 4-column x 2-row portrait-led catalogue."""
     width, height = 1200, 1580
     metrics = [str(m) for m in (metrics or [])]
     discovered = metrics[0].split("  ", 1)[-1] if metrics else str(len(items or []))
@@ -460,17 +460,18 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver):
     chips += [(m, ui.SECONDARY) for m in metrics[2:4]]
     chips.append((f"PAGE  {page+1}/{max(1,total_pages)}", ui.SECONDARY))
     image = _base(width, height, "ARCHIVE INDEX", "MULTIVERSE CATALOG",
-                  "Filter the archive • Choose an entry with the Discord controls below",
+                  "Portrait artwork • readable entry summaries • choose an entry with the controls below",
                   chips=chips)
     draw = ImageDraw.Draw(image, "RGBA")
 
-    # Two columns instead of four give each of the eight shared-banner
-    # artworks roughly twice the display width. Artwork sits above metadata,
-    # so names and labels no longer squeeze the image into a narrow strip.
-    left, gap, card_w, card_h = 38, 18, 553, 330
+    # Shared layout for Characters, Armaments, Curios and Geodes:
+    # four columns by two rows, with a tall artwork rail on the left and
+    # compact readable metadata / description on the right.
+    left, gap, card_w, card_h = 38, 14, 270, 650
     top = CONTENT_TOP + 2
+    art_w = 102
     for i in range(8):
-        col, row = i % 2, i // 2
+        col, row = i % 4, i // 4
         x = left + col * (card_w + gap)
         y = top + row * (card_h + 14)
         item = (items or [])[i] if i < len(items or []) else None
@@ -480,27 +481,40 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver):
         accent = RARITY.get(rarity, ui.ON_MUTED)
         ui.corner_frame(draw, (x, y, x+card_w, y+card_h), accent=accent, corner=12)
 
-        art_box = (x+10, y+10, x+card_w-10, y+204)
+        art_box = (x+8, y+8, x+8+art_w, y+card_h-8)
         if not _paste_catalog_art(image, item, image_resolver(item), art_box):
             _placeholder(draw, art_box, "NO ART", (*accent, 110))
 
-        tx, tw = x+18, card_w-36
-        _text(draw, (tx, y+212), f"#{page*8+i+1:03d}", MIN_TEXT_PX, ui.ON_SUBTLE, True, True)
-        _text_right(draw, x+card_w-18, y+212,
-                    rarity.upper(), MIN_TEXT_PX, accent, True, True)
-        name_y = _draw_lines(
-            draw, tx, y+234,
-            _wrap(draw, item.get("name", "Unknown"), _font(19, True), tw, 2),
-            19, ui.ON_SURFACE, True, leading=23,
-        )
+        tx, tw = x+art_w+18, card_w-art_w-34
+        _text(draw, (tx, y+14), f"#{page*8+i+1:03d}", MIN_TEXT_PX, ui.ON_SUBTLE, True, True)
+        _text(draw, (tx, y+40), rarity.upper(), MIN_TEXT_PX, accent, True, True)
+
+        name = str(item.get("name") or "Unknown")
+        name_lines = _wrap(draw, name, _font(17, True), tw, 4)
+        name_y = _draw_lines(draw, tx, y+70, name_lines, 17, ui.ON_SURFACE, True, leading=21)
+
         game = str(item.get("game") or "HSR").upper()
         section = str(item.get("section") or item.get("subtitle") or "ARCHIVE")
-        _text(draw, (tx, min(y+card_h-26, name_y+3)),
-              _fit_text(draw, f"{game}  •  {section}", _font(MIN_TEXT_PX, True, True), tw, 110),
-              MIN_TEXT_PX, ui.SECONDARY, True, True)
+        meta_y = name_y + 10
+        meta_lines = _wrap(draw, f"{game} • {section}", _font(MIN_TEXT_PX, True, True), tw, 5)
+        meta_y = _draw_lines(draw, tx, meta_y, meta_lines, MIN_TEXT_PX, ui.SECONDARY, True, True, leading=18)
+
+        draw.line((tx, meta_y+12, x+card_w-12, meta_y+12), fill=ui.OUTLINE_SUBTLE, width=1)
+        _section_title(draw, tx, meta_y+26, "DESCRIPTION", ui.SECONDARY, 13)
+        description = str(
+            item.get("description") or item.get("lore") or
+            item.get("short_description") or item.get("subtitle") or
+            "No short description available."
+        ).strip()
+        description = translate_catalog_description(_BANNER_LOCALE.get(), description)
+        desc_top = meta_y + 54
+        desc_bottom = y + card_h - 18
+        max_lines = max(2, (desc_bottom - desc_top) // 18)
+        desc_lines = _wrap(draw, description, _font(14), tw, max_lines)
+        _draw_lines(draw, tx, desc_top, desc_lines, 14, ui.ON_MUTED, leading=18)
 
     if not items:
-        _placeholder(draw, (38, top, width-38, top+card_h*4+42), "NO ENTRIES MATCH THESE FILTERS")
+        _placeholder(draw, (38, top, width-38, top+card_h*2+14), "NO ENTRIES MATCH THESE FILTERS")
 
     legend = [("MYTHIC", ui.MYTHIC), ("LEGENDARY", ui.LEGENDARY),
               ("EPIC", ui.EPIC), ("RARE", ui.RARE)]
