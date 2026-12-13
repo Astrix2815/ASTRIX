@@ -73,7 +73,10 @@ def respond_to_daily_turn(
 ) -> str | None:
     """Return a grounded conversational response, or None if this is not a daily turn."""
     q = _clean(text)
-    lang = language if language in {"vi", "en", "ja", "zh-CN", "ko", "hi", "es", "fr", "de"} else "en"
+    locale = language if language in {"vi", "en", "ja", "zh-CN", "ko", "hi", "es", "fr", "de"} else "en"
+    # Older dialogue branches have complete translations for the original six locales.
+    # Keep their safe English fallback while newer branches use all nine locales.
+    lang = locale if locale in {"vi", "en", "ja", "zh-CN", "ko", "hi"} else "en"
     prior = str(previous_assistant or "").strip()
     prior_user = str(previous_user or "").strip()
 
@@ -142,7 +145,7 @@ def respond_to_daily_turn(
                 "fr": {"design":"design","lore":"histoire et passé","personality":"personnalité","gameplay":"gameplay et compétences","voice":"voix et doublage","build":"build et équipe","opinion":"avis général"},
                 "de": {"design":"Design","lore":"Hintergrundgeschichte","personality":"Persönlichkeit","gameplay":"Gameplay und Fähigkeiten","voice":"Stimme und Synchronisation","build":"Build und Team","opinion":"Gesamteindruck"},
             }
-            label = labels.get(lang, labels["en"])[aspect]
+            label = labels.get(locale, labels["en"])[aspect]
             templates = {
                 "vi": "À, bạn muốn nói về **{topic}** của nhân vật vừa nhắc tới đúng không? Mình sẽ tập trung vào phần đó, không hỏi lại chủ đề nữa.",
                 "en": "Got it—you mean the character's **{topic}**. I'll stay on that aspect instead of asking what character/topic you mean again.",
@@ -154,7 +157,7 @@ def respond_to_daily_turn(
                 "fr": "Compris ! Tu parles du **{topic}** du personnage mentionné. Je continue sur cet aspect.",
                 "de": "Alles klar – du meinst das **{topic}** der zuvor genannten Figur. Ich bleibe bei diesem Aspekt.",
             }
-            return templates.get(lang, templates["en"]).format(topic=label)
+            return templates.get(locale, templates["en"]).format(topic=label)
 
     if any(term in q for term in ("t'inquiète", "no te preocupes", "por favor")):
         return {
@@ -167,7 +170,7 @@ def respond_to_daily_turn(
             "es": "Tranqui, no pasa nada. Te sigo.",
             "fr": "T'inquiète, pas de souci. Je suis.",
             "de": "Kein Stress, ich bin dabei.",
-        }.get(lang, "No worries—take your time.")
+        }.get(locale, "No worries—take your time.")
 
     # Short reactions are conversation turns, not failed topic searches.
     if re.fullmatch(r"(?:lol+|lmao+|rofl+|ㅋㅋ+|ㅎㅎ+|草+|w{2,}|(?:ja){2,}|mdr|ptdr|mort de rire|pété de rire|笑死|哈哈+|x+d+|=+\)+|:d+)[.! ]*", q):
@@ -181,7 +184,7 @@ def respond_to_daily_turn(
             "es": "jajaja, vale 😄 sigue, te estoy siguiendo.",
             "fr": "mdr 😄 vas-y, je suis le fil.",
             "de": "haha 😄 erzähl weiter, ich bin dabei.",
-        }.get(lang, "Haha, go on—I'm following.")
+        }.get(locale, "Haha, go on—I'm following.")
     if re.fullmatch(r"(?:fr|frfr|for real|for real for real|real|true|facts|so real|this|exactly|chuẩn|đúng|それな|对|确实|맞아|ㅇㅈ)[.! ]*", q):
         return {
             "vi": "Chuẩn luôn. Bạn muốn đào sâu ý này hay chuyển sang phần khác?",
@@ -193,7 +196,7 @@ def respond_to_daily_turn(
             "es": "Totalmente. ¿Lo desarrollamos un poco más o pasamos a otra cosa?",
             "fr": "Carrément. On approfondit ou on passe à autre chose ?",
             "de": "Safe. Wollen wir das vertiefen oder zum nächsten Thema?",
-        }.get(lang, "Exactly. Want to go deeper or move on?")
+        }.get(locale, "Exactly. Want to go deeper or move on?")
     if re.fullmatch(r"(?:idk|dunno|no idea|je ne sais pas|keine ahnung|kein plan|不知道|知らない|몰라|모르겠어|không biết|ko biết|chịu|¯_\\(ツ\\)_/¯)[.! ]*", q):
         return {
             "vi": "Không sao, chưa biết cũng bình thường. Mình có thể cùng bạn tìm hiểu từ đầu.",
@@ -205,7 +208,7 @@ def respond_to_daily_turn(
             "es": "No pasa nada, podemos descubrirlo desde cero.",
             "fr": "Pas de souci, on peut chercher ensemble depuis le début.",
             "de": "Kein Problem, wir können es gemeinsam herausfinden.",
-        }.get(lang, "No worries—we can figure it out together.")
+        }.get(locale, "No worries—we can figure it out together.")
 
     # Only treat a bare opinion prompt as small talk. If it names a subject
     # (e.g. "what do you think about Firefly?"), let the knowledge/topic router
