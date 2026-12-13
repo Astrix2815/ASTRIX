@@ -76,6 +76,43 @@ class KnowledgeGapStoreTests(unittest.TestCase):
         self.assertIn("no matching local evidence", recommendations[0]["recommended_action"].lower())
         self.assertEqual(recommendations[1]["coverage"], "partial")
 
+    def test_integrity_audit_flags_possible_conflicts_and_old_entries(self):
+        self.store.enable(123)
+        self.store.capture(123, "What is the Curio capacity?", "en", "hsr")
+        first = self.store.list_pending(123)[0]
+        first_id = self.store.approve(123, first["id"], "Curio capacity is 100 slots.")
+        self.store.capture(123, "What is the Curio capacity limit?", "en", "hsr")
+        second = next(row for row in self.store.list_pending(123) if row["id"] != first["id"])
+        second_id = self.store.approve(123, second["id"], "Curio capacity is 120 slots.")
+        report = self.store.integrity_audit(123)
+        self.assertTrue(any(
+            set(item["entry_ids"]) == {first_id, second_id}
+            and "numeric" in item["reason"]
+            for item in report["conflicts"]
+        ))
+        self.assertEqual(report["review"], [])
+
+    def test_integrity_audit_is_guild_scoped_and_flags_source_review(self):
+        self.store.enable(123)
+        self.store.capture(123, "How does the Curio archive work?", "en")
+        gap = self.store.list_pending(123)[0]
+        entry_id = self.store.approve(123, gap["id"], "The Curio archive stores collection records.")
+        with sqlite3.connect(self.path) as connection:
+            connection.execute(
+                "INSERT INTO knowledge_entry_source_links "
+                "(guild_id,entry_id,url,source_hash,linked_at,needs_review) "
+                "VALUES(?,?,?,?,?,1)",
+                (123, entry_id, "https://example.com/curio", "abc", __import__("time").time()),
+            )
+            connection.commit()
+        self.store.capture(456, "How does the Curio archive work?", "en")
+        other = self.store.list_pending(456)[0]
+        self.store.approve(456, other["id"], "The Curio archive stores collection records.")
+        report = self.store.integrity_audit(123)
+        self.assertEqual([row["id"] for row in report["review"]], [entry_id])
+        self.assertEqual(report["entries_checked"], 1)
+        self.assertEqual(self.store.integrity_audit(456)["review"], [])
+
     def test_topic_intelligence_clusters_related_questions_within_guild(self):
         self.store.enable(123)
         self.store.capture(123, "How does the Curio archive work?", "en", "hsr")
