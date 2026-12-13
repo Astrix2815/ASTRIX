@@ -114,3 +114,14 @@ python -m unittest discover -s tests -v
 ```
 
 A change is not production-ready until both CI workflows pass on its pull request and the production deployment is explicitly checked. Do not merge or deploy a failing or unverified change.
+
+
+## Offline assistant benchmark
+
+Run the synthetic, in-process assistant benchmark from the repository root:
+
+```bash
+PYTHONPATH=. python tools/bench/bench_community.py --users 1,10,50,100,200 --rounds 3 --json community-benchmark.json
+```
+
+It measures synchronous response-path latency (p50/p95/p99), throughput, event-loop lag, Python allocation peak and process RSS. The CI benchmark uses synthetic Discord-like messages and never contacts Discord, Railway, external APIs or player storage. It is useful for comparing code changes on the same CI runner, but it excludes gateway/network latency and does not establish production capacity. The CI job publishes the JSON report as a short-lived artifact.
