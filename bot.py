@@ -339,28 +339,37 @@ class AstrixBot(commands.Bot):
   async def setup_hook(self):
     _install_interaction_localization()
     await _start_web_server()
-    await self.load_museum_extension()
+    print("[ASTRIX] Starting Museum extension load.", flush=True)
+    try:
+      loaded, info = await self.load_museum_extension()
+      print(f"[ASTRIX] Museum extension result: loaded={loaded}, info={info}.", flush=True)
+    except Exception as exc:
+      print(f"[ASTRIX] Museum extension startup failed: {type(exc).__name__}: {exc}", flush=True)
+      traceback.print_exc()
     # Verify the save backend after the museum extension has been registered.
-    # This also provides a safe fallback if a cog lifecycle hook was skipped.
     museum_cog = self.get_cog("MuseumGame")
     if museum_cog is not None:
       storage = getattr(museum_cog, "storage", None)
       if storage is not None and getattr(storage, "database_url", "") and not getattr(storage, "postgres_ready", False):
-        await storage.initialize_postgres()
+        try:
+          await storage.initialize_postgres()
+        except Exception as exc:
+          print(f"[ASTRIX] PostgreSQL startup verification raised: {type(exc).__name__}: {exc}", flush=True)
       if storage is not None:
         print(
             "[ASTRIX] Save backend status: "
             f"postgres_configured={bool(getattr(storage, 'database_url', ''))}, "
             f"postgres_ready={bool(getattr(storage, 'postgres_ready', False))}, "
-            f"postgres_error={getattr(storage, 'postgres_error', None)}."
+            f"postgres_error={getattr(storage, 'postgres_error', None)}.",
+            flush=True,
         )
     else:
-      print("[ASTRIX] Save backend status: MuseumGame cog is not loaded.")
+      print("[ASTRIX] Save backend status: MuseumGame cog is not loaded.", flush=True)
     try:
       synced = await self.tree.sync()
-      print(f"[ASTRIX] Synced {len(synced)} slash commands.")
+      print(f"[ASTRIX] Synced {len(synced)} slash commands.", flush=True)
     except Exception as e:
-      print(f"[ASTRIX] Slash sync warning: {e}")
+      print(f"[ASTRIX] Slash sync warning: {e}", flush=True)
 
 
 bot = AstrixBot()
@@ -1250,18 +1259,78 @@ async def _build_owner_maintenance_embed(report: dict | None = None) -> discord.
   return embed
 
 
+_last_maintenance_alert_fingerprint: str | None = None
+
+
+def _maintenance_alert_state_path() -> str:
+  cog = bot.get_cog("MuseumGame")
+  storage = getattr(cog, "storage", None) if cog is not None else None
+  save_path = str(getattr(storage, "save_file", "") or "")
+  directory = os.path.dirname(os.path.abspath(save_path)) if save_path else os.path.abspath(os.getenv("ASTRIX_DATA_DIR", "/data"))
+  return os.path.join(directory, ".maintenance_alert_state.json")
+
+
+def _read_maintenance_alert_fingerprint() -> str | None:
+  try:
+    with open(_maintenance_alert_state_path(), "r", encoding="utf-8") as handle:
+      state = json.load(handle)
+    value = state.get("fingerprint") if isinstance(state, dict) else None
+    return value if isinstance(value, str) else None
+  except (OSError, ValueError, TypeError):
+    return _last_maintenance_alert_fingerprint
+
+
+def _write_maintenance_alert_fingerprint(fingerprint: str | None) -> None:
+  global _last_maintenance_alert_fingerprint
+  _last_maintenance_alert_fingerprint = fingerprint
+  path = _maintenance_alert_state_path()
+  temporary = f"{path}.tmp"
+  try:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(temporary, "w", encoding="utf-8") as handle:
+      json.dump({"fingerprint": fingerprint}, handle)
+      handle.flush()
+      os.fsync(handle.fileno())
+    os.replace(temporary, path)
+  except OSError as exc:
+    print(f"[ASTRIX] Maintenance alert state could not be persisted: {type(exc).__name__}")
+
+
 async def _send_owner_maintenance_alert() -> None:
   if not OWNER_ID:
     return
   report = await _collect_owner_maintenance_report()
   if report["severity"] == "ok":
+    # Clear the incident so a future, genuinely new issue can alert again.
+    if _read_maintenance_alert_fingerprint() is not None:
+      _write_maintenance_alert_fingerprint(None)
     return
+
+  # Ignore changing byte counts/free-space decimals: only a changed incident
+  # (severity, issue set, or check status) should generate another DM.
+  fingerprint = json.dumps(
+      {
+          "severity": report["severity"],
+          "issues": sorted(report.get("issues", [])),
+          "checks": sorted(
+              (item.get("label"), item.get("status"))
+              for item in report.get("checks", [])
+          ),
+      },
+      ensure_ascii=False,
+      sort_keys=True,
+      separators=(",", ":"),
+  )
+  if fingerprint == _read_maintenance_alert_fingerprint():
+    return
+
   try:
     owner = bot.get_user(OWNER_ID) or await bot.fetch_user(OWNER_ID)
     await owner.send(
-        "⚠️ **ASTRIX scheduled maintenance check found items requiring attention.**",
-        embed=await _build_owner_maintenance_embed(),
+        "⚠️ **ASTRIX scheduled maintenance check found a new or changed issue.**",
+        embed=await _build_owner_maintenance_embed(report),
     )
+    _write_maintenance_alert_fingerprint(fingerprint)
   except (discord.Forbidden, discord.NotFound, discord.HTTPException) as exc:
     print(f"[ASTRIX] Maintenance alert could not be delivered to Owner: {type(exc).__name__}")
 
