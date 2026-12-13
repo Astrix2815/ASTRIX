@@ -300,23 +300,16 @@ class LocalContextAssistant:
         if topic_reset:
             previous_user = ""
             previous_assistant = ""
-        turn_lang = detect_language(daily_input, fallback=requested_lang)
-        # A bare English greeting ("hello", "hi", "hey") is language-neutral in
-        # chat and should respect the player's selected locale. Longer messages
-        # and clear non-English cues still use per-turn detection.
-        if normalize_message(daily_input, turn_lang).casefold().strip(" ?!.") in {
-            "hello", "hi", "hey", "yo",
-        }:
-            turn_lang = requested_lang
-        # Keep the whole reply pipeline on the detected turn language, not just
-        # the social-reply branch. This matters for ES/FR/DE, which the older
-        # UI-locale normalizer otherwise maps to English.
-        lang = turn_lang
+        # The saved per-player language controls response language. Input detection
+        # remains separate so users may write in another language without changing
+        # their account preference.
+        input_lang = detect_language(daily_input, fallback=requested_lang)
+        lang = requested_lang
         # Expanded everyday dialogue runs before the legacy fallback, but only
         # accepts standalone social turns; mixed factual questions continue below.
         from museum.community_social import respond_to_social_turn
         social_turn = respond_to_social_turn(
-            daily_input, turn_lang, previous_assistant=previous_assistant
+            daily_input, lang, previous_assistant=previous_assistant
         )
         if social_turn:
             return social_turn
@@ -324,7 +317,7 @@ class LocalContextAssistant:
         # character/entity router with the previous subject attached. The daily
         # dialogue helper can acknowledge it, but returning there would prevent
         # the actual character-intent path from running.
-        normalized_daily_input = normalize_message(daily_input, turn_lang).casefold().strip(" ?!.")
+        normalized_daily_input = normalize_message(daily_input, input_lang).casefold().strip(" ?!.")
         routed_aspects = {
             "design", "visual design", "diseño", "apariencia", "thiết kế",
             "ngoại hình", "外見", "デザイン", "设计", "디자인", "डिज़ाइन",
@@ -375,7 +368,7 @@ class LocalContextAssistant:
         )
         daily_reply = respond_to_daily_turn(
             daily_input,
-            turn_lang,
+            input_lang,
             previous_user=previous_user,
             previous_assistant=previous_assistant,
         )
@@ -386,18 +379,18 @@ class LocalContextAssistant:
         # "thanks" could inherit the previous Geode/character and repeat its answer.
         # Use the detected language of this message for both normalization
         # and the social-response locale. The player's UI locale may differ.
-        social = social_reply(normalize_message(text or "", turn_lang), turn_lang, history)
+        social = social_reply(normalize_message(text or "", input_lang), lang, history)
         if social:
             return social
         from museum.community_intelligence import _resolve_game, find_previous_context, understand_message
         previous_text = (
             previous_user if aspect_followup
             else None if (topic_reset or corrected_turn)
-            else find_previous_context(history, turn_lang, channel_game=game)
+            else find_previous_context(history, input_lang, channel_game=game)
         )
         parsed = understand_message(
             daily_input,
-            turn_lang,
+            input_lang,
             previous_text=previous_text,
             channel_game=game,
         )
@@ -1045,7 +1038,8 @@ class CommunityCog(commands.Cog):
             language = "en"
         timezone_name = get_timezone(timezone_name).key
         clean = self.assistant._clean(content)
-        language = detect_language(clean, language)
+        # The saved per-player language is authoritative for all replies,
+        # including history summaries. NLU detects the input language separately.
 
         # Recaps require an explicit local calendar date/range or hour window.
         if is_summary_request(clean):
