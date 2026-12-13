@@ -160,7 +160,10 @@ _SOCIAL = {
 
 def _lang(language: str) -> str:
     from museum.i18n import normalize_language
-    return normalize_language(language)
+    value = str(language or "en").strip().casefold()
+    if value in {"es", "es-es", "fr", "fr-fr", "de", "de-de"}:
+        return value.split("-", 1)[0]
+    return normalize_language(value)
 
 
 def social_reply(text: str, language: str, history: Sequence = ()) -> str | None:
@@ -232,7 +235,7 @@ def _character_profile_answer(text: str, language: str = "en") -> str | None:
 
     q = str(text or "").casefold()
     # Let the reviewed ability lookup handle ASTRIX passives/skills below.
-    ability_terms = ("ability", "passive", "skill", "buff", "nội tại", "kỹ năng", "năng lực", "effect")
+    ability_terms = ("ability", "passive", "skill", "buff", "nội tại", "kỹ năng", "năng lực", "effect", "what does", "what can", "làm gì")
     if any(term in q for term in ability_terms):
         return None
     candidates: list[tuple[int, str, str, tuple[str, ...]]] = []
