@@ -333,10 +333,23 @@ def understand_message(
     item = _resolve_item(normalized)
     explicit_game = _resolve_game(normalized)
     follow_up = _is_follow_up(str(text or ""), bool(previous_text))
+    # A short game-name answer may resolve a pending same-name character
+    # clarification; it is not a new topic in that specific state.
+    resolves_pending_game = False
+    if follow_up and explicit_game and previous_text:
+        prior_for_resolution = _previous_focus(previous_text, language)
+        resolves_pending_game = bool(
+            prior_for_resolution.ambiguous_entity
+            and prior_for_resolution.ambiguous_character
+            and explicit_game in prior_for_resolution.candidate_games
+        )
     # A short but complete new request (e.g. "Build Kafka") starts a new
     # topic; do not attach entities from an unrelated previous turn.
-    if follow_up and len(re.findall(r"\w+", str(text or ""))) <= 3 and (
-        character is not None or item is not None or explicit_game is not None
+    if (
+        follow_up
+        and not resolves_pending_game
+        and len(re.findall(r"\w+", str(text or ""))) <= 3
+        and (character is not None or item is not None or explicit_game is not None)
     ):
         follow_up = False
     corrected: list[str] = []
