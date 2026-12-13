@@ -4624,6 +4624,28 @@ class MuseumIndexView(discord.ui.View):
     ]
     if self.cat_key == "characters":
       return self._merge_auto_characters(base)
+    if self.cat_key == "relics":
+      seen = {
+          (str(item.get("game") or "HSR").upper(), norm_key(str(item.get("name") or "")))
+          for item in base
+      }
+      for archive_item in ASTRIX_CURIO_ARCHIVE:
+        key = ("ASTRIX", norm_key(archive_item["name"]))
+        if key in seen:
+          continue
+        base.append({
+            "id": archive_item["id"],
+            "name": archive_item["name"],
+            "game": "ASTRIX",
+            "section": "Curios",
+            "rarity": "Unrated",
+            "subtitle": archive_item["category"],
+            "lore": (
+                f"Original ASTRIX collectible artifact from the "
+                f"{archive_item['category']} archive."
+            ),
+        })
+        seen.add(key)
     return base
 
   def _available_games(self, base_items: list[dict]) -> list[str]:
