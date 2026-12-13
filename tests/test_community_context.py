@@ -1,0 +1,81 @@
+import unittest
+
+from museum.community_context import ContextFrame, build_context_frame
+from museum.community_memory import ConversationMemory
+
+
+class ContextFrameTests(unittest.TestCase):
+    def test_short_aspect_followup_keeps_character_and_game(self):
+        frame = ContextFrame()
+        frame.update("I want to talk about Firefly", language="en", now=1)
+        frame.update("design?", language="en", now=2)
+        self.assertEqual(frame.character, "Firefly")
+        self.assertEqual(frame.aspect, "design")
+        self.assertEqual(frame.topic, "design")
+
+        frame.update("what about gameplay?", language="en", now=3)
+        self.assertEqual(frame.character, "Firefly")
+        self.assertEqual(frame.aspect, "gameplay")
+
+    def test_explicit_topic_switch_does_not_leak_previous_character(self):
+        frame = ContextFrame()
+        frame.update("Tell me about Firefly", language="en", now=1)
+        frame.update("new topic: Kafka", language="en", now=2)
+        self.assertEqual(frame.character, "Kafka")
+        self.assertGreaterEqual(frame.topic_epoch, 1)
+        self.assertEqual(frame.last_user_text, "new topic: Kafka")
+
+    def test_correction_replaces_previous_entity(self):
+        frame = ContextFrame()
+        frame.update("Tell me about Firefly", language="en", now=1)
+        frame.update("actually, I mean Kafka", language="en", now=2)
+        self.assertEqual(frame.character, "Kafka")
+
+    def test_context_prompt_is_bounded_and_contains_only_structured_fields(self):
+        frame = ContextFrame(
+            game="hsr",
+            character="Firefly",
+            topic="design",
+            aspect="design",
+        )
+        rendered = frame.to_prompt_context()
+        self.assertIn("active_character=Firefly", rendered)
+        self.assertIn("game=hsr", rendered)
+        self.assertNotIn("player_id", rendered)
+        self.assertLessEqual(len(rendered), 1200)
+
+    def test_builder_reconstructs_recent_private_dialogue(self):
+        frame = build_context_frame(
+            [("Tell me about Firefly", "Sure, what would you like to know?")],
+            "design",
+            language="en",
+            now=5,
+        )
+        self.assertEqual(frame.character, "Firefly")
+        self.assertEqual(frame.aspect, "design")
+
+    def test_topic_switch_clears_stale_pending_clarification(self):
+        frame = ContextFrame(character="Firefly", pending_clarification=True)
+        frame.update("change topic: how do I earn Coins?", language="en", now=10)
+        self.assertFalse(frame.pending_clarification)
+        self.assertIsNone(frame.character)
+
+
+class ContextFrameMemoryTests(unittest.TestCase):
+    def test_context_frame_is_scoped_and_cleared_with_session(self):
+        memory = ConversationMemory()
+        key_a = (1, 10, 100)
+        key_b = (1, 10, 200)
+        memory.prepare(key_a, 1)
+        memory.prepare(key_b, 1)
+        frame = ContextFrame(character="Firefly")
+        memory.set_context_frame(key_a, frame)
+        self.assertIs(memory.context_frame_for(key_a), frame)
+        self.assertIsNone(memory.context_frame_for(key_b))
+        memory.clear(key_a)
+        self.assertIsNone(memory.context_frame_for(key_a))
+        self.assertIsNone(memory.context_frame_for(key_b))
+
+
+if __name__ == "__main__":
+    unittest.main()
