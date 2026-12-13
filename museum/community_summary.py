@@ -99,7 +99,7 @@ def build_history_summary(
     selected = list(reversed(selected[-max(10, min(80, limit)):]))
     locale = language if language in {"vi", "en", "ja", "zh-CN", "ko", "hi", "es", "fr", "de"} else "en"
     labels = {
-        "en": ("Chat recap", "Messages reviewed", "People active", "Recurring topics", "Notable messages", "No readable messages were found in the requested history."),
+        "en": ("Chat recap", "Messages reviewed", "Participants", "Recurring topics", "Notable messages", "No readable messages were found in the requested history."),
         "vi": ("Tóm tắt trò chuyện", "Tin nhắn đã xem", "Người tham gia", "Chủ đề nổi bật", "Tin nhắn đáng chú ý", "Không tìm thấy tin nhắn văn bản phù hợp trong lịch sử được yêu cầu."),
         "ja": ("チャットの要約", "確認したメッセージ", "参加者", "主な話題", "注目メッセージ", "対象の履歴に読めるメッセージがありません。"),
         "zh-CN": ("聊天摘要", "已查看消息", "参与者", "主要话题", "重点消息", "所选聊天记录中没有可读取的文本消息。"),
