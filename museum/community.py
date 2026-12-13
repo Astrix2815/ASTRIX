@@ -1524,6 +1524,12 @@ class CommunityCog(commands.Cog):
                         alerts.append(f"• **Changed:** {title} — <{source['url']}>")
                     if result.get("became_stale") or (result.get("first_seen") and result.get("freshness") == "stale"):
                         alerts.append(f"• **Stale:** {title} (last updated {page.get('updated_at') or 'unknown'}) — <{source['url']}>")
+                    affected_ids = result.get("affected_entry_ids", [])
+                    if affected_ids:
+                        alerts.append(
+                            "• **Approved knowledge needs review:** "
+                            + ", ".join(f"#{entry_id}" for entry_id in affected_ids[:8])
+                        )
                     if result.get("became_unknown"):
                         alerts.append(f"• **Date became unknown:** {title} — <{source['url']}>")
                 except Exception as exc:
@@ -1802,7 +1808,7 @@ class CommunityCog(commands.Cog):
         await ctx.send(
             "**ASTRIX Knowledge Gap Collection**\n"
             f"Collection: {'enabled' if status['enabled'] else 'off'}\n"
-            "Commands: on, off, gaps, research <id>, external <id>, proposals, proposal <id>, source, approve <id> <answer>, entries, remove <id>, clear.\n"
+            "Commands: on, off, gaps, research <id>, external <id>, proposals, proposal <id>, source, approve <id> <answer>, entries, review, sources <entry_id>, reapprove <entry_id> <answer>, remove <id>, clear.\n"
             "When enabled, unanswered information questions are stored for up to 30 days. "
             "No author or channel IDs are stored. Only server managers can review them. "
             "AI-generated answers are never auto-added to trusted knowledge."
@@ -2205,7 +2211,8 @@ class CommunityCog(commands.Cog):
         lines = [f"**ASTRIX · Sources for Knowledge #{entry_id}**"]
         for row in rows[:5]:
             state = "REVIEW REQUIRED" if row["needs_review"] else "linked"
-            lines.append(f"• **{state}** · <{row['url']}>")
+            tracking = "monitored" if row.get("monitored") else "not monitored (removed from registry)"
+            lines.append(f"• **{state}** · {tracking} · <{row['url']}>")
         await ctx.send("\n".join(lines)[:1900])
 
     @community_knowledge.command(name="reapprove")
