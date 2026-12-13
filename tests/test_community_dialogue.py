@@ -92,6 +92,46 @@ class DailyConversationTests(unittest.TestCase):
             self.assertIsNotNone(respond_to_daily_turn("sorry", language))
             self.assertIsNotNone(respond_to_daily_turn("ok", language, previous_assistant="Previous answer."))
 
+    def test_new_locales_answer_legacy_daily_intents_in_their_own_language(self):
+        cases = {
+            "es": {
+                "elaborate": ("más detalles", "punto concreto"),
+                "example": ("ejemplo", "ejemplo"),
+                "opinion": ("qué opinas", "No tengo sentimientos"),
+                "mood": ("estoy triste", "cuesta arriba"),
+                "sorry": ("lo siento", "No pasa nada"),
+                "greeting": ("cómo estás", "Estoy aquí"),
+                "ack": ("vale", "Vale"),
+            },
+            "fr": {
+                "elaborate": ("plus de détails", "point précis"),
+                "example": ("exemple", "exemple"),
+                "opinion": ("tu en penses quoi", "Je n'ai pas"),
+                "mood": ("je suis triste", "difficile"),
+                "sorry": ("désolé", "Aucun souci"),
+                "greeting": ("comment ça va", "Je suis là"),
+                "ack": ("d'accord", "D'accord"),
+            },
+            "de": {
+                "elaborate": ("mehr details", "konkreten Punkt"),
+                "example": ("beispiel", "Beispiel"),
+                "opinion": ("was meinst du", "Ich habe keine"),
+                "mood": ("ich bin müde", "gerade einiges"),
+                "sorry": ("entschuldigung", "Alles gut"),
+                "greeting": ("wie geht's", "Ich bin hier"),
+                "ack": ("klar", "Alles klar"),
+            },
+        }
+        for language, intents in cases.items():
+            for intent, (message, expected) in intents.items():
+                with self.subTest(language=language, intent=intent):
+                    prior = "Previous answer." if intent in {"elaborate", "example", "ack"} else ""
+                    reply = respond_to_daily_turn(
+                        message, language, previous_assistant=prior
+                    )
+                    self.assertIsNotNone(reply)
+                    self.assertIn(expected.casefold(), reply.casefold())
+
     def test_character_aspect_aliases_across_new_locales(self):
         cases = (
             ("diseño", "es", "Háblame de este personaje"),
