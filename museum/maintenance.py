@@ -10,8 +10,10 @@ import os
 import shutil
 from pathlib import Path
 
+from PIL import Image, UnidentifiedImageError
+
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif"}
-DEFAULT_ASSET_ROOTS = ("images", "Curio", "geode", "assets/astrix-art")
+DEFAULT_ASSET_ROOTS = ("images", "Curio", "geode", "ae", "gi", "hsr", "wuwa", "zzz", "assets/astrix-art")
 DISK_WARNING_BYTES = 100 * 1024 * 1024
 DISK_CRITICAL_BYTES = 25 * 1024 * 1024
 
@@ -94,9 +96,15 @@ def audit_runtime(
                     continue
                 artwork_files += 1
                 try:
-                    if os.path.getsize(path) <= 0:
+                    if os.path.islink(path) or os.path.getsize(path) <= 0:
                         empty_artwork += 1
-                except OSError:
+                        continue
+                    # Verify the actual image container, not just its file size.
+                    # Pillow's verify() checks structure without fully decoding
+                    # or retaining large artwork in memory.
+                    with Image.open(path) as artwork:
+                        artwork.verify()
+                except (OSError, ValueError, SyntaxError, UnidentifiedImageError):
                     empty_artwork += 1
     artwork_status = "critical" if empty_artwork else "warning" if missing_roots else "ok"
     checks.append({
