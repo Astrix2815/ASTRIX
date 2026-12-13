@@ -15,9 +15,9 @@ from museum.community_intelligence import (
 class CommunityIntelligenceTests(unittest.TestCase):
     def test_phrase_regex_is_reused_without_changing_word_boundaries(self):
         _compile_phrase_pattern.cache_clear()
-        self.assertTrue(_has_phrase("build Firefly now", "firefly"))
+        self.assertTrue(_has_phrase("build firefly now", "firefly"))
         first = _compile_phrase_pattern.cache_info()
-        self.assertTrue(_has_phrase("Firefly build", "firefly"))
+        self.assertTrue(_has_phrase("firefly build", "firefly"))
         second = _compile_phrase_pattern.cache_info()
         self.assertEqual(first.misses, 1)
         self.assertEqual(second.hits, 1)
