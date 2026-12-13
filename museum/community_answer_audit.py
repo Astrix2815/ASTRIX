@@ -103,8 +103,15 @@ def audit_generated_answer(question: str, answer: str, evidence: str | None) -> 
                 "Retrieved evidence has no independent second-source corroboration; "
                 "multiple documents from the same origin count as one source."
             )
-        if source_reliability["freshness"] == "unknown":
+        freshness = source_reliability["freshness"]
+        if freshness == "unknown":
             reasons.append("Source publication/update date is unknown; freshness cannot be confirmed.")
+        elif freshness == "stale":
+            score += 20
+            reasons.append("At least one retrieved source is older than one year; verify whether its facts still apply.")
+        elif freshness == "aging":
+            score += 8
+            reasons.append("At least one retrieved source is older than 90 days; consider a freshness check.")
         if source_reliability["reliability_level"] == "low":
             score += 15
             reasons.append("Retrieved source provenance has a low authority rating.")
