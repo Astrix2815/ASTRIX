@@ -652,6 +652,48 @@ class RosterPaginatorView(discord.ui.View):
     self._sync_buttons()
     await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
+  @discord.ui.button(
+      label="AI Answer Quality Report",
+      style=discord.ButtonStyle.primary,
+      emoji="🧠",
+      row=3,
+  )
+  async def btn_ai_quality(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await _is_bot_owner(interaction.user):
+      return await interaction.response.send_message("❌ Owner only.", ephemeral=True)
+    cog = bot.get_cog("CommunityCog")
+    if cog is None:
+      return await interaction.response.send_message("❌ Community AI module is not loaded.", ephemeral=True)
+    store = getattr(cog.assistant, "answer_quality", None)
+    if store is None or not store.available:
+      return await interaction.response.send_message(
+          "AI quality storage is unavailable. Configure ASTRIX_DATA_DIR on a persistent Railway Volume.",
+          ephemeral=True,
+      )
+    await interaction.response.defer(ephemeral=True, thinking=True)
+    stats = await asyncio.to_thread(store.summary)
+    flagged = await asyncio.to_thread(store.list_flagged, limit=5)
+    lines = [
+        "**ASTRIX · AI Answer Quality**",
+        f"Responses tracked: **{stats['total']}**",
+        f"Helpful: **{stats['helpful']}** · Incorrect: **{stats['incorrect']}** · Incomplete: **{stats['incomplete']}** · Awaiting feedback: **{stats['pending']}**",
+        "",
+        "**Latest reports requiring review:**",
+    ]
+    if not flagged:
+      lines.append("No incorrect or incomplete answers have been reported.")
+    for item in flagged:
+      question = discord.utils.escape_markdown(str(item["question"]))[:180]
+      answer = discord.utils.escape_markdown(str(item["answer"]))[:260]
+      lines.append(
+          f"• `{item['vote']}` · server `{item['guild_id']}` · response `{item['response_id']}`"
+          f"\nQ: {question}\nA: {answer}"
+      )
+    lines.append("\nReports are signals for manual review, not proof that an answer is false.")
+    await interaction.followup.send("\n".join(lines)[:1950], ephemeral=True)
+
   async def on_timeout(self):
     for child in self.children:
       if hasattr(child, "disabled"):
@@ -999,6 +1041,15 @@ def _build_owner_secret_embed() -> discord.Embed:
           " Coin/Luck surge (`0` to stop)\n"
           "• `a admin_backup` — DM yourself the save file\n"
           "• `a admin_reset @user` — Wipe a user's save data"
+      ),
+      inline=False,
+  )
+  embed.add_field(
+      name="🧠 AI Answer Quality & Reliability",
+      value=(
+          "• Use the **AI Answer Quality Report** button below to inspect helpful/incorrect/incomplete feedback.\n"
+          "• Incorrect and incomplete reports are review candidates; they are not automatically treated as facts.\n"
+          "• Review the question and answer before changing trusted knowledge."
       ),
       inline=False,
   )
