@@ -17,6 +17,9 @@ _SUMMARY_PATTERNS = (
     r"\b(?:chat|conversation|messages?|history)\b.*\b(?:summari[sz]e|summary)\b",
     r"\b(?:give me a recap|recap (?:this|the) (?:chat|conversation)|catch me up|summari[sz]e (?:the )?last \d+ hours?)\b",
     r"\b(?:chat history|conversation history|what did we (?:talk|discuss))\b",
+    r"\b(?:summari[sz]e|summary|recap|tóm tắt|tom tat|tổng kết|tong ket)\b.*\b(?:yesterday|last week|today|hôm qua|hom qua|tuần trước|tuan truoc|hôm nay|hom nay)\b|"
+    r"\b(?:summari[sz]e|summary|recap|tóm tắt|tom tat|tổng kết|tong ket)\b.*(?:\d{4}-\d{2}-\d{2}|\d{1,2}[/.]\d{1,2}[/.]\d{4})",
+
     r"\b(?:tóm tắt|tom tat|tổng kết|tong ket)\b.*\b(?:chat|lịch sử|lich su|trò chuyện|tro chuyen|tin nhắn|tin nhan)\b|"
     r"\b(?:chat|lịch sử|lich su|trò chuyện|tro chuyen|tin nhắn|tin nhan)\b.*\b(?:tóm tắt|tom tat|tổng kết|tong ket)\b",
     r"\b(?:resumen|resume la conversacion|résume|récapitulatif)\b.*\b(?:chat|conversation|conversaci[oó]n|historial)\b",
@@ -332,7 +335,7 @@ def build_history_summary(
         lines.extend(f"• {_trim_quote(item, 105, display_zone)}" for item in decision_items[-2:])
     if question_items:
         lines.append(f"\n**{text['questions']}:**")
-        lines.extend(f"• {_trim_quote(item, 105)}" for item in question_items[-2:])
+        lines.extend(f"• {_trim_quote(item, 105, display_zone)}" for item in question_items[-2:])
 
     lines.append(f"\n**{text['highlights']}:**")
     lines.extend(f"• {_trim_quote(item, 125, display_zone)}" for _, _, item in notable[:2])
