@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from museum.community_retrieval import retrieve_repository_documents
+from museum.community_retrieval import retrieve_repository_documents, retrieval_cache_stats
 
 
 GOLDEN_CASES = (
@@ -95,6 +95,7 @@ def evaluate(*, k: int = 5) -> dict:
             "abstention_accuracy": round((abstention_total - false_positive) / abstention_total, 4),
             "false_positive_abstentions": false_positive,
         },
+        "retrieval_index_cache": retrieval_cache_stats(),
         "results": rows,
         "abstention_results": abstentions,
         "limitations": [
