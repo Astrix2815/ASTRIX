@@ -375,6 +375,19 @@ class KnowledgeGapStore:
                     (guild, row["question_hash"]),
                 ).fetchone()
                 external_pages = proposal_dossier.get("external_pages", [])
+                if proposal_row:
+                    # A newly reviewed dossier replaces the previous evidence set.
+                    connection.execute(
+                        "DELETE FROM knowledge_entry_source_links WHERE guild_id=? AND entry_id=?",
+                        (guild, int(entry["id"])),
+                    )
+                else:
+                    # A manual answer without a fresh dossier must not inherit old sources as if they support it.
+                    connection.execute(
+                        "UPDATE knowledge_entry_source_links SET needs_review=1,last_change_at=? "
+                        "WHERE guild_id=? AND entry_id=?",
+                        (now, guild, int(entry["id"])),
+                    )
                 from museum.community_external_sources import page_fingerprint
                 for page in external_pages[:5] if isinstance(external_pages, list) else []:
                     source_url = str(page.get("url") or "").strip()
