@@ -24,7 +24,7 @@ _SECRET_PATTERNS = (
 )
 _PERSONAL_MARKERS = re.compile(
     r"\b(?:i|me|my|mine|myself|i'm|i am|my account|my profile|"
-    r"toi|tôi|mình|của tôi|của mình|tài khoản của tôi|"
+    r"toi|tôi|mình|minh|cua toi|cua minh|của tôi|của mình|tài khoản của tôi|"
     r"mi|mío|je|moi|mon|ma|ich|mir|mein)\b",
     re.I,
 )
