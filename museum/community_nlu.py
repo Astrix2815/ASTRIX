@@ -48,9 +48,9 @@ def detect_language(text: str, fallback: str = "en") -> str:
         return "zh-CN"
     tokens = set(re.findall(r"[a-zA-ZÀ-ÿ]+", value.casefold()))
     language_hints = {
-        "es": {"hola", "gracias", "quiero", "personaje", "diseño", "historia", "hablame", "háblame", "pero", "porque", "tienes", "esto", "ntp", "xfa", "xq", "pq", "tmb"},
-        "fr": {"bonjour", "merci", "pourquoi", "parce", "personnage", "personnalité", "caractère", "parle", "histoire", "équipe", "avec", "mais", "comment", "voix", "jeu", "très", "déjà", "mdr", "ptdr", "jsp", "tkt", "slt", "bjr", "dsl"},
-        "de": {"hallo", "danke", "bitte", "warum", "weil", "charakter", "persönlichkeit", "hintergrundgeschichte", "äußeres", "erzähl", "erzahle", "nicht", "und", "wie", "stimme", "kp", "ka", "vllt"},
+        "es": {"hola", "gracias", "quiero", "personaje", "diseño", "historia", "hablame", "háblame", "pero", "porque", "tienes", "esto", "ntp", "xfa", "xq", "pq", "tmb", "precio", "cuanto", "cuánto", "cuesta", "probabilidad"},
+        "fr": {"bonjour", "merci", "pourquoi", "parce", "personnage", "personnalité", "caractère", "parle", "histoire", "équipe", "avec", "mais", "comment", "voix", "jeu", "très", "déjà", "mdr", "ptdr", "jsp", "tkt", "slt", "bjr", "dsl", "prix", "combien", "coûte", "coute", "probabilité", "probabilite"},
+        "de": {"hallo", "danke", "bitte", "warum", "weil", "charakter", "persönlichkeit", "hintergrundgeschichte", "äußeres", "erzähl", "erzahle", "nicht", "und", "wie", "stimme", "kp", "ka", "vllt", "preis", "kostet", "wahrscheinlichkeit", "funktioniert"},
     }
     for candidate, hints in language_hints.items():
         if len(tokens & hints) >= 1:
@@ -104,6 +104,10 @@ _LATIN_ALIASES = {
         "q": "que", "k": "que", "dnd": "donde", "bn": "bien",
         "toy": "estoy", "tas": "estás", "pa": "para", "x": "por",
         "tb": "también", "ns": "no sé", "sipi": "sí",
+        "precio": "price", "cuanto": "how much", "cuánto": "how much",
+        "cuesta": "cost", "probabilidad": "probability", "probabilidades": "probability",
+        "que hace": "what does", "qué hace": "what does", "para que sirve": "what does", "para qué sirve": "what does",
+        "como funciona": "how does it work", "cómo funciona": "how does it work", "tipos": "types", "cuales": "which", "cuáles": "which",
     },
     "fr": {
         "mdr": "mort de rire", "ptdr": "pété de rire", "jsp": "je ne sais pas",
@@ -112,12 +116,18 @@ _LATIN_ALIASES = {
         "bcp": "beaucoup", "pk": "pourquoi", "pq": "pourquoi",
         "cv": "ça va", "sava": "ça va", "koi": "quoi",
         "keske": "qu'est-ce que", "g": "j'ai", "chui": "je suis",
+        "prix": "price", "combien": "how much", "coûte": "cost", "coute": "cost",
+        "probabilité": "probability", "probabilite": "probability", "fonctionne": "how does it work",
+        "types": "types", "quels": "which", "quelles": "which", "à quoi sert": "what does", "a quoi sert": "what does",
     },
     "de": {
         "kp": "kein plan", "ka": "keine ahnung",
         "vllt": "vielleicht", "eig": "eigentlich",
         "nich": "nicht", "net": "nicht", "thx": "danke",
         "gn8": "gute nacht", "moin": "guten morgen",
+        "preis": "price", "kostet": "cost", "wahrscheinlichkeit": "probability",
+        "funktioniert": "how does it work", "wofür": "what does", "wofur": "what does",
+        "arten": "types", "welche": "which",
     },
 }
 
@@ -131,6 +141,9 @@ _SCRIPT_ALIASES = {
         "キャラ": " character ", "キャラクター": " character ",
         "コレクション": " collection ", "チーム": " team ",
         "石": " geode ", "クラック": " crack ",
+        "値段": " price ", "価格": " price ", "いくら": " how much ",
+        "確率": " probability ", "何をする": " what does ", "何ですか": " what does ",
+        "どんな効果": " effect ", "種類": " types ", "一覧": " list ", "比較": " compare ",
     },
     "zh-CN": {
         "你好": " hello ", "嗨": " hello ", "帮我": " help ",
@@ -138,18 +151,27 @@ _SCRIPT_ALIASES = {
         "能做什么": " what can you do ", "抽卡": " pull ",
         "角色": " character ", "收藏": " collection ",
         "队伍": " team ", "晶石": " geode ",
+        "价格": " price ", "價錢": " price ", "多少钱": " how much ",
+        "概率": " probability ", "几率": " probability ", "有什么用": " what does ",
+        "作用": " effect ", "是什么": " what is ", "有哪些": " which ",
+        "种类": " types ", "種類": " types ", "列表": " list ", "比较": " compare ",
     },
     "ko": {
         "안녕": " hello ", "도와줘": " help ", "사용법": " how to ",
         "뭐 할 수 있어": " what can you do ", "뽑기": " pull ",
         "캐릭터": " character ", "컬렉션": " collection ",
         "팀": " team ", "균열": " crack ",
+        "가격": " price ", "얼마": " how much ", "확률": " probability ",
+        "무슨 효과": " effect ", "무엇을": " what does ", "뭐야": " what is ",
+        "종류": " types ", "목록": " list ", "비교": " compare ",
     },
     "hi": {
         "नमस्ते": " hello ", "मदद": " help ", "कैसे करें": " how to ",
         "क्या कर सकते": " what can you do ", "गचा": " pull ",
         "किरदार": " character ", "संग्रह": " collection ",
-        "टीम": " team ",
+        "टीम": " team ", "कीमत": " price ", "कितना": " how much ",
+        "संभावना": " probability ", "क्या करता": " what does ", "क्या है": " what is ",
+        "कौन से": " which ", "सूची": " list ", "तुलना": " compare ",
     },
 }
 
