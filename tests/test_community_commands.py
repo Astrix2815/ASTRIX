@@ -41,6 +41,10 @@ class CommunityCommandKnowledgeTests(unittest.TestCase):
     def test_non_command_questions_do_not_get_hijacked(self):
         self.assertIsNone(answer_command_question("What does the Astral Geode do?",self.catalog,"en"))
         self.assertIsNone(answer_command_question("Thanks, that helped!",self.catalog,"en"))
+        self.assertIsNone(answer_command_question("Can you give me a build for Kafka?",self.catalog,"en"))
+    def test_actual_prefix_is_detected_without_command_wording(self):
+        answer=answer_command_question("a timezone set Asia/Ho_Chi_Minh",self.catalog,"en")
+        self.assertIn("`a timezone set <Area/City>`",answer)
     def test_unknown_command_does_not_invent_a_usage(self):
         self.assertIsNone(answer_command_question("How do I use a command called starjump?",self.catalog,"en"))
     def test_command_docs_are_used_by_the_conversation_router(self):
