@@ -95,7 +95,7 @@ class KnowledgeGapStoreTests(unittest.TestCase):
         self.store.enable(123)
         self.store.capture(123, "How does the HSR Curio archive work?", "en", "hsr")
         pending = self.store.list_pending(123)[0]
-        self.store.approve(123, pending["id"], "It stores reviewed HSR records.", 999)
+        self.store.approve(123, pending["id"], "It stores reviewed HSR records.")
         self.assertIsNone(
             self.store.retrieve_approved_answer(
                 456, "How does the HSR Curio archive work?", "en", "hsr"
