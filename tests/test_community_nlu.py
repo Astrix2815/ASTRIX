@@ -21,6 +21,13 @@ class CommunityNLUTests(unittest.TestCase):
     def test_language_detection_uses_fallback_for_ambiguous_short_text(self):
         self.assertEqual(detect_language("12345", fallback="vi"), "vi")
 
+    def test_language_detection_recognizes_vietnamese_teencode_mixed_with_game_names(self):
+        self.assertEqual(detect_language("furina co manh ko?"), "vi")
+        self.assertEqual(detect_language("Firefly lam j, noi tai ntn?"), "vi")
+
+    def test_language_detection_keeps_english_when_game_names_are_present(self):
+        self.assertEqual(detect_language("pls explain Firefli passive"), "en")
+
     def test_vietnamese_teencode_and_unaccented_text_keep_game_terms(self):
         value = normalize_message("crack la lam j v, ko hieu", "vi")
         self.assertIn("crack", value)
