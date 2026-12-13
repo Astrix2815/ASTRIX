@@ -3460,6 +3460,7 @@ class _SectionedCatalogView(discord.ui.LayoutView):
     self.uid = str(getattr(logic, "uid", getattr(logic, "requester_id", "")))
     self.language = _view_locale(logic)
     self.message = None
+    self.image_message = None
     self.render_files: list[discord.File] = []
     # Each Section contributes nested text + accessory components. With
     # filters, separators and navigation, six entries exceed Discord's
@@ -3545,6 +3546,12 @@ class _SectionedCatalogView(discord.ui.LayoutView):
       filename = "astrix_index_archive.png"
     file = discord.File(io.BytesIO(_stitch_renderers.to_png_bytes(image)), filename=filename)
     self.banner_files = [file]
+    # Discord's V2 MediaGallery attachment reference is intermittently rendered
+    # as "Image failed to load" by clients for locally generated files. The live
+    # Index sends this PNG as a normal image attachment in a companion message;
+    # keep the older gallery path for other catalogue views.
+    if self.kind == "index":
+      return None
     gallery = discord.ui.MediaGallery()
     gallery.add_item(media=file)
     return gallery
@@ -3618,7 +3625,9 @@ class _SectionedCatalogView(discord.ui.LayoutView):
     self.render_files = []
     items, chunk, total_pages = self._filtered()
     # Restore the Stitch-designed artwork banner instead of a text-only heading.
-    self.add_item(self._make_banner(items, chunk, total_pages))
+    banner_component = self._make_banner(items, chunk, total_pages)
+    if banner_component is not None:
+      self.add_item(banner_component)
     self._header(items, total_pages)
 
     if self.phone_mode:
@@ -3667,16 +3676,17 @@ class _SectionedCatalogView(discord.ui.LayoutView):
         local_path, image_url = self.logic._resolve_entry_image(selected)
       else:
         image_url = self.logic._resolve_image_url(selected)
-      if local_path and os.path.isfile(local_path):
-        gallery = discord.ui.MediaGallery()
-        detail_file = discord.File(local_path, filename="astrix_collection_detail.jpg")
-        self.render_files.append(detail_file)
-        gallery.add_item(media=detail_file)
-        self.add_item(gallery)
-      elif image_url and str(image_url).startswith(("http://", "https://")):
-        gallery = discord.ui.MediaGallery()
-        gallery.add_item(media=image_url, description=name[:256])
-        self.add_item(gallery)
+      if self.kind != "index":
+        if local_path and os.path.isfile(local_path):
+          gallery = discord.ui.MediaGallery()
+          detail_file = discord.File(local_path, filename="astrix_collection_detail.jpg")
+          self.render_files.append(detail_file)
+          gallery.add_item(media=detail_file)
+          self.add_item(gallery)
+        elif image_url and str(image_url).startswith(("http://", "https://")):
+          gallery = discord.ui.MediaGallery()
+          gallery.add_item(media=image_url, description=name[:256])
+          self.add_item(gallery)
     else:
       if not chunk:
         self.add_item(discord.ui.TextDisplay("No matching entries. Try another filter or search term."))
@@ -3800,7 +3810,13 @@ class _SectionedCatalogView(discord.ui.LayoutView):
   async def _update(self, interaction):
     await interaction.response.defer()
     self._render()
-    await interaction.edit_original_response(view=self, attachments=self.banner_files + self.render_files)
+    if self.kind == "index" and self.image_message is not None:
+      # Keep the generated artwork as a normal Discord image attachment rather
+      # than a V2 MediaGallery item; update it alongside the interactive panel.
+      await self.image_message.edit(attachments=self.banner_files)
+      await interaction.edit_original_response(view=self, attachments=self.render_files)
+    else:
+      await interaction.edit_original_response(view=self, attachments=self.banner_files + self.render_files)
 
   async def _show_detail(self, interaction, index):
     if not await self._check_owner(interaction):
