@@ -31,6 +31,7 @@ Prefix: `a ` (hoặc `A `, hoặc @mention). Hầu hết lệnh cũng có dạng
 | `ASTRIX_AI_QUEUE_TIMEOUT` | Không | Thời gian chờ tối đa trong hàng đợi, mặc định 3 giây |
 | `ASTRIX_AI_CACHE_TTL` | Không | Thời gian cache câu trả lời trùng khớp ngữ cảnh, mặc định 300 giây |
 | `ASTRIX_AI_CACHE_MAX_ENTRIES` | Không | Số câu trả lời cache tối đa trong mỗi tiến trình, mặc định 2.000 |
+| `ASTRIX_AI_SHARE_DIALOGUE_HISTORY` | Không | Mặc định `false`: không gửi các lượt chat trước tới provider; chỉ bật `true` khi chủ bot chủ động chấp thuận chia sẻ lịch sử hội thoại riêng của người dùng |
 | `PORT` | Không | Cổng web giữ bot sống (mặc định 10000, Dockerfile đặt 7860) |
 
 **Không bao giờ commit token vào repo.** Chỉ đặt trong phần Variables/Secrets của nơi deploy.
@@ -47,7 +48,7 @@ Zero-cost mode is the default (`ASTRIX_AI_PROVIDER=free`). If `ASTRIX_GROQ_API_K
 
 For a self-hosted model, set `ASTRIX_AI_PROVIDER=ollama`, `ASTRIX_AI_BASE_URL` to an OpenAI-compatible endpoint (for Ollama, typically `http://host:11434/v1`), and `ASTRIX_AI_MODEL` to an installed model name. The endpoint must be reachable from the machine/container running ASTRIX; `127.0.0.1` inside Railway refers to the Railway container, not your home PC.
 
-**Privacy:** when a provider is configured, the latest message, up to six prior dialogue turns, any matching verified ASTRIX answer, and the current offline draft are sent to that provider to generate a reply. Successful responses may be kept in a bounded in-memory cache for the configured TTL; cache keys include the complete prompt context, and cache content is never written to the player save file. Google's Free Tier terms state that submitted content may be used to improve Google products; use a private/self-hosted model if that is not acceptable. No chat content is sent to an AI provider when no provider is configured.
+**Privacy:** when a provider is configured, the current message, compact structured context frame, any matching verified ASTRIX answer, and the current offline draft may be sent to that provider. Prior raw dialogue turns are **not sent by default**; the operator must explicitly set `ASTRIX_AI_SHARE_DIALOGUE_HISTORY=true` to opt in. Raw channel history and player save data are never sent. Successful responses may be kept in a bounded in-memory cache for the configured TTL; cache keys include the complete prompt context, and cache content is never written to the player save file. Google's Free Tier terms state that submitted content may be used to improve Google products; review each provider's data terms before enabling it for real users. No chat content is sent to an AI provider when no provider is configured.
 
 **Capacity note:** these controls protect a single bot process from bursts and avoid repeated identical generations. They are not proof of one million AI generations/day and are not shared between replicas. That target requires a shared Redis-compatible cache/rate-limit store, a durable queue, Discord shard-aware workers, provider quota capacity, and a staged load test. Gemini Free Tier quotas remain provider-enforced.
 
