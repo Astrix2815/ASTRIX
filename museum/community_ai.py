@@ -13,7 +13,6 @@ import logging
 import os
 import re
 import time
-import unicodedata
 from collections import OrderedDict
 from collections.abc import Mapping, Sequence
 
