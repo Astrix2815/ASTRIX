@@ -1112,7 +1112,8 @@ class CommunityCog(commands.Cog):
         await ctx.send(
             "**ASTRIX Game Museum**\n"
             "`a community setup` — create the Game Museum channels and game roles.\n"
-            "`a community roles` — post the self-assign role menu."
+            "`a community roles` — post the self-assign role menu.\n"
+            "`a community memory` — inspect opt-in AI memory and privacy controls."
         )
 
     @community.command(name="setup")
