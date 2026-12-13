@@ -2229,7 +2229,7 @@ class CommunityCog(commands.Cog):
             return await ctx.send(f"Approved knowledge #{entry_id} was not found.")
         await ctx.send(
             f"Reapproved knowledge #{entry_id}. Its linked source review flags have been cleared "
-            "against the latest checked snapshots. ASTRIX will continue using it only for strong matches."
+            "after your manual review. Unregistered sources remain visible as historical provenance but are no longer monitored."
         )
 
     @community_knowledge.command(name="entries")
