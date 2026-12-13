@@ -129,7 +129,7 @@ class PostgresConflictArchiveTests(unittest.TestCase):
       ]
       self.assertEqual({params[0] for params in active_inserts}, set(local))
       self.assertEqual(len(queued), 1)
-      self.assertEqual(json.loads(queued[0]), local)
+      self.assertEqual(json.loads(queued[0]), {"1001": st.normalize_player(local["1001"])})
 
 
 if __name__ == "__main__":
