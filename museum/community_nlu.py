@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from functools import lru_cache
 
 _SUPPORTED_LANGUAGES = frozenset({"en", "vi", "ja", "zh-CN", "ko", "hi"})
 
@@ -148,17 +149,29 @@ def _ascii_fold(value: str) -> str:
     )
 
 
+@lru_cache(maxsize=8)
+def _compile_alias_pattern(keys: tuple[str, ...]) -> re.Pattern[str]:
+    """Compile the small fixed alias dictionaries once, not once per message."""
+    return re.compile(
+        r"(?<![\\w])(" + "|".join(
+            sorted((re.escape(key) for key in keys), key=len, reverse=True)
+        ) + r")(?![\\w])",
+        re.IGNORECASE,
+    )
+
+
+_VI_PHRASE_PATTERN = re.compile(
+    r"(?<![a-z])(" + "|".join(
+        sorted((re.escape(phrase) for phrase in _VI_PHRASES), key=len, reverse=True)
+    ) + r")(?![a-z])"
+)
+
+
 def _replace_words(value: str, aliases: dict[str, str]) -> str:
     if not aliases:
         return value
-    pattern = re.compile(
-        r"(?<![\w])(" + "|".join(
-            sorted((re.escape(key) for key in aliases), key=len, reverse=True)
-        ) + r")(?![\w])",
-        re.IGNORECASE,
-    )
+    pattern = _compile_alias_pattern(tuple(aliases))
     return pattern.sub(lambda match: aliases[match.group(0).casefold()], value)
-
 
 def normalize_message(text: str, language: str = "en") -> str:
     """Return a matching-friendly view while retaining original script/terms."""
@@ -171,14 +184,10 @@ def normalize_message(text: str, language: str = "en") -> str:
     if lang == "vi":
         folded = _ascii_fold(value)
         folded = _replace_words(folded, _LATIN_ALIASES["vi"])
-        for phrase, alias in _VI_PHRASES.items():
-            pattern = r"(?<![a-z])" + re.escape(phrase) + r"(?![a-z])"
-            if re.search(pattern, folded):
-                folded = re.sub(
-                    pattern,
-                    lambda match, replacement=alias.strip(): f"{match.group(0)} {replacement}",
-                    folded,
-                )
+        folded = _VI_PHRASE_PATTERN.sub(
+            lambda match: f"{match.group(0)} {_VI_PHRASES[match.group(0)].strip()}",
+            folded,
+        )
         # Accent folding already preserves Vietnamese word identity for matching.
         # Keep a single token stream; duplicating the entire sentence made compound
         # questions look like repeated clauses and polluted entity/context scoring.
