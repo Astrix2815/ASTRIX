@@ -653,56 +653,6 @@ class RosterPaginatorView(discord.ui.View):
     self._sync_buttons()
     await interaction.response.edit_message(embed=self.build_embed(), view=self)
 
-  @discord.ui.button(
-      label="AI Answer Quality Report",
-      style=discord.ButtonStyle.primary,
-      emoji="🧠",
-      row=3,
-  )
-  async def ai_quality_report(
-      self, interaction: discord.Interaction, button: discord.ui.Button
-  ):
-    if not await _is_bot_owner(interaction.user):
-      return await interaction.response.send_message("❌ Owner only.", ephemeral=True)
-    cog = bot.get_cog("CommunityCog")
-    if cog is None:
-      return await interaction.response.send_message("❌ Community AI module is not loaded.", ephemeral=True)
-    store = getattr(cog.assistant, "answer_quality", None)
-    if store is None or not store.available:
-      return await interaction.response.send_message(
-          "AI quality storage is unavailable. Configure ASTRIX_DATA_DIR on a persistent Railway Volume.",
-          ephemeral=True,
-      )
-    await interaction.response.defer(ephemeral=True, thinking=True)
-    stats = await asyncio.to_thread(store.summary)
-    flagged = await asyncio.to_thread(store.list_flagged, limit=5)
-    lines = [
-        "**ASTRIX · AI Answer Quality**",
-        f"Responses tracked: **{stats['total']}**",
-        f"Helpful: **{stats['helpful']}** · Incorrect: **{stats['incorrect']}** · Incomplete: **{stats['incomplete']}** · Awaiting feedback: **{stats['pending']}**",
-        "",
-        "**Latest reports requiring review:**",
-    ]
-    if not flagged:
-      lines.append("No high-risk or user-flagged answers are awaiting review.")
-    for item in flagged:
-      question = discord.utils.escape_markdown(str(item["question"]))[:150]
-      answer = discord.utils.escape_markdown(str(item["answer"]))[:210]
-      reasons = item.get("risk_reasons", "[]")
-      try:
-        reasons = json.loads(reasons) if isinstance(reasons, str) else reasons
-      except (TypeError, ValueError):
-        reasons = []
-      reason_text = "; ".join(str(reason) for reason in (reasons or [])[:2])[:180]
-      lines.append(
-          f"• **{str(item.get('risk_level', 'low')).upper()} risk** · score `{item.get('risk_score', 0)}/100` · feedback `{item['vote']}`"
-          f"\nServer `{item['guild_id']}` · response `{item['response_id']}`"
-          f"\nQ: {question}\nA: {answer}\nWhy: {reason_text or 'User feedback'}"
-          f"\nResolve after review: `a ai_quality_resolve {item['guild_id']} {item['response_id']}`"
-      )
-    lines.append("\nReports are signals for manual review, not proof that an answer is false.")
-    await interaction.followup.send("\n".join(lines)[:1950], ephemeral=True)
-
   async def on_timeout(self):
     for child in self.children:
       if hasattr(child, "disabled"):
@@ -1002,6 +952,56 @@ class OwnerSecretView(discord.ui.View):
     await interaction.followup.send(
         "📦 Museum save backup:", file=file, ephemeral=True
     )
+
+  @discord.ui.button(
+      label="AI Answer Quality Report",
+      style=discord.ButtonStyle.primary,
+      emoji="🧠",
+      row=3,
+  )
+  async def ai_quality_report(
+      self, interaction: discord.Interaction, button: discord.ui.Button
+  ):
+    if not await _is_bot_owner(interaction.user):
+      return await interaction.response.send_message("❌ Owner only.", ephemeral=True)
+    cog = bot.get_cog("CommunityCog")
+    if cog is None:
+      return await interaction.response.send_message("❌ Community AI module is not loaded.", ephemeral=True)
+    store = getattr(cog.assistant, "answer_quality", None)
+    if store is None or not store.available:
+      return await interaction.response.send_message(
+          "AI quality storage is unavailable. Configure ASTRIX_DATA_DIR on a persistent Railway Volume.",
+          ephemeral=True,
+      )
+    await interaction.response.defer(ephemeral=True, thinking=True)
+    stats = await asyncio.to_thread(store.summary)
+    flagged = await asyncio.to_thread(store.list_flagged, limit=5)
+    lines = [
+        "**ASTRIX · AI Answer Quality**",
+        f"Responses tracked: **{stats['total']}**",
+        f"Helpful: **{stats['helpful']}** · Incorrect: **{stats['incorrect']}** · Incomplete: **{stats['incomplete']}** · Awaiting feedback: **{stats['pending']}**",
+        "",
+        "**Latest reports requiring review:**",
+    ]
+    if not flagged:
+      lines.append("No high-risk or user-flagged answers are awaiting review.")
+    for item in flagged:
+      question = discord.utils.escape_markdown(str(item["question"]))[:150]
+      answer = discord.utils.escape_markdown(str(item["answer"]))[:210]
+      reasons = item.get("risk_reasons", "[]")
+      try:
+        reasons = json.loads(reasons) if isinstance(reasons, str) else reasons
+      except (TypeError, ValueError):
+        reasons = []
+      reason_text = "; ".join(str(reason) for reason in (reasons or [])[:2])[:180]
+      lines.append(
+          f"• **{str(item.get('risk_level', 'low')).upper()} risk** · score `{item.get('risk_score', 0)}/100` · feedback `{item['vote']}`"
+          f"\nServer `{item['guild_id']}` · response `{item['response_id']}`"
+          f"\nQ: {question}\nA: {answer}\nWhy: {reason_text or 'User feedback'}"
+          f"\nResolve after review: `a ai_quality_resolve {item['guild_id']} {item['response_id']}`"
+      )
+    lines.append("\nReports are signals for manual review, not proof that an answer is false.")
+    await interaction.followup.send("\n".join(lines)[:1950], ephemeral=True)
 
   async def on_timeout(self):
     for child in self.children:
