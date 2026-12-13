@@ -78,8 +78,11 @@ def strip_correction_prefix(text: str) -> str:
         r"^(?:ich meine|eigentlich|vielmehr)[:, ]*",
         r"^(?:いや|つまり|訂正すると|不是|我的意思是|아니|그러니까)[:,， ]*",
     )
-    for pattern in prefixes:
-        value = re.sub(pattern, "", value, flags=re.IGNORECASE)
+    previous = None
+    while value != previous:
+        previous = value
+        for pattern in prefixes:
+            value = re.sub(pattern, "", value, flags=re.IGNORECASE)
     return value.strip()
 
 
