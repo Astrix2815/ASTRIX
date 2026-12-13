@@ -35,3 +35,11 @@ Unexpected prefix-command and application-command exceptions are counted in dail
 - Run `a runtime_errors 30` for the last thirty days.
 - Requires Manage Messages, Manage Server, or Administrator.
 - Expected permission failures, invalid user input and cooldowns are not counted as runtime defects.
+
+## Read-only server snapshot
+
+- Any member can run `a servercheck`; it does not require Administrator or Manage Server.
+- It reports gateway latency, the member/role counts Discord has supplied to the bot, and aggregate effective permissions across cached text/forum channels.
+- Effective channel permissions include Discord role and member overwrites. ASTRIX does not reveal the names or contents of channels it cannot view.
+- The check is read-only. It does not change roles, channel permissions, AutoMod, or server settings.
+- It is an operational snapshot, not a full security audit. Channels not present in the bot's cache cannot be assessed.
