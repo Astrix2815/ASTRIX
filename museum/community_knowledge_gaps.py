@@ -681,17 +681,17 @@ class KnowledgeGapStore:
                 became_unknown = bool(old and old["freshness"] == "fresh" and freshness == "unknown")
                 last_changed = now if changed else (old["last_changed"] if old else None)
                 affected_entries = []
-                if changed:
+                if changed or became_stale or became_unknown:
                     affected = connection.execute(
                         "SELECT entry_id FROM knowledge_entry_source_links "
-                        "WHERE guild_id=? AND url=? AND source_hash<>? AND needs_review=0",
-                        (int(guild_id), url, digest),
+                        "WHERE guild_id=? AND url=? AND needs_review=0",
+                        (int(guild_id), url),
                     ).fetchall()
                     affected_entries = [int(item["entry_id"]) for item in affected]
                     connection.execute(
                         "UPDATE knowledge_entry_source_links SET needs_review=1,last_change_at=? "
-                        "WHERE guild_id=? AND url=? AND source_hash<>?",
-                        (now, int(guild_id), url, digest),
+                        "WHERE guild_id=? AND url=? AND needs_review=0",
+                        (now, int(guild_id), url),
                     )
                 connection.execute(
                     "INSERT INTO knowledge_source_snapshots "
