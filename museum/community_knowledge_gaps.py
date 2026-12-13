@@ -1031,6 +1031,117 @@ class KnowledgeGapStore:
             finally:
                 connection.close()
 
+    @staticmethod
+    def _integrity_tokens(value: str) -> set[str]:
+        stop = {"what", "how", "does", "do", "is", "are", "the", "a", "an", "to", "for",
+                "in", "of", "and", "can", "with", "from", "this", "that", "it",
+                "là", "gì", "như", "thế", "nào", "của", "có", "và", "cho", "với"}
+        tokens = re.findall(
+            r"[a-z0-9]+|[\\u00c0-\\u024f]+|[\\u3040-\\u30ff\\u3400-\\u9fff\\uac00-\\ud7af]+",
+            str(value or "").casefold(),
+        )
+        return {token for token in tokens if len(token) > 1 and token not in stop and not token.isdigit()}
+
+    @staticmethod
+    def _integrity_markers(value: str) -> tuple[set[str], set[str]]:
+        text = str(value or "").casefold()
+        numbers = set(re.findall(r"(?<![\\w.])\\d+(?:[.,]\\d+)?%?", text))
+        negative = bool(re.search(
+            r"\\b(?:not|never|no|cannot|can't|doesn't|isn't|without|false|"
+            r"không|chẳng|chưa|khong|khong the|"
+            r"nunca|no|ne|pas|nicht|kein|нет)\\b", text
+        ))
+        return numbers, ({"negative"} if negative else {"positive"})
+
+    def integrity_audit(self, guild_id: int, *, limit: int = 8,
+                        aging_days: int = 180) -> dict:
+        """Return conservative possible conflicts and stale-evidence review candidates."""
+        if not self.available:
+            return {"available": False, "conflicts": [], "review": [], "aging_days": aging_days}
+        guild = int(guild_id or 0)
+        now = time.time()
+        with self._lock:
+            connection = self._connect()
+            try:
+                rows = connection.execute(
+                    "SELECT id,question,answer,language,game,approved_at "
+                    "FROM community_knowledge_entries WHERE guild_id=? "
+                    "ORDER BY approved_at DESC LIMIT 200", (guild,)
+                ).fetchall()
+                links = connection.execute(
+                    "SELECT l.entry_id,l.url,l.needs_review,l.last_change_at,s.freshness,"
+                    "EXISTS(SELECT 1 FROM knowledge_external_sources x "
+                    "WHERE x.guild_id=l.guild_id AND x.url=l.url) AS monitored "
+                    "FROM knowledge_entry_source_links l LEFT JOIN knowledge_source_snapshots s "
+                    "ON s.guild_id=l.guild_id AND s.url=l.url WHERE l.guild_id=?",
+                    (guild,),
+                ).fetchall()
+            finally:
+                connection.close()
+
+        source_by_entry: dict[int, list[dict]] = {}
+        for link in links:
+            source_by_entry.setdefault(int(link["entry_id"]), []).append(dict(link))
+        entries = [dict(row) for row in rows]
+        conflicts = []
+        for index, left in enumerate(entries):
+            left_tokens = self._integrity_tokens(left["question"] + " " + left["answer"])
+            if len(left_tokens) < 2:
+                continue
+            left_numbers, left_polarity = self._integrity_markers(left["answer"])
+            for right in entries[index + 1:]:
+                if (str(left.get("language") or "") != str(right.get("language") or "")
+                        or str(left.get("game") or "") != str(right.get("game") or "")):
+                    continue
+                right_tokens = self._integrity_tokens(right["question"] + " " + right["answer"])
+                shared = left_tokens & right_tokens
+                denominator = min(len(left_tokens), len(right_tokens))
+                overlap = len(shared) / denominator if denominator else 0.0
+                if len(shared) < 2 or overlap < 0.60:
+                    continue
+                right_numbers, right_polarity = self._integrity_markers(right["answer"])
+                reasons = []
+                if left_numbers and right_numbers and left_numbers.isdisjoint(right_numbers):
+                    reasons.append("different numeric values")
+                if left_polarity != right_polarity:
+                    reasons.append("opposite explicit polarity")
+                if reasons:
+                    conflicts.append({
+                        "entry_ids": [int(left["id"]), int(right["id"])],
+                        "question": str(left["question"])[:180],
+                        "other_question": str(right["question"])[:180],
+                        "reason": ", ".join(reasons),
+                        "confidence": "possible — lexical heuristic",
+                    })
+                    if len(conflicts) >= max(1, min(int(limit), 20)):
+                        break
+            if len(conflicts) >= max(1, min(int(limit), 20)):
+                break
+
+        review = []
+        cutoff = now - max(1, int(aging_days)) * 86400
+        for entry in entries:
+            evidence = source_by_entry.get(int(entry["id"]), [])
+            flagged = [item for item in evidence if item["needs_review"]]
+            stale = [item for item in evidence if str(item.get("freshness") or "").casefold() == "stale"]
+            aging = float(entry["approved_at"] or now) < cutoff
+            if flagged or stale or aging:
+                review.append({
+                    "id": int(entry["id"]),
+                    "question": str(entry["question"])[:180],
+                    "reasons": (["source changed/removed or requires review"] if flagged else [])
+                               + (["linked source marked stale"] if stale else [])
+                               + ([f"approved over {int(aging_days)} days ago"] if aging else []),
+                    "source_count": len(evidence),
+                })
+        return {
+            "available": True,
+            "conflicts": conflicts,
+            "review": review[:max(1, min(int(limit), 20))],
+            "aging_days": int(aging_days),
+            "entries_checked": len(entries),
+        }
+
     def list_entry_sources(self, guild_id: int, entry_id: int) -> list[dict]:
         if not self.available:
             return []
