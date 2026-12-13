@@ -4594,6 +4594,24 @@ class MuseumIndexView(discord.ui.View):
         for archive_item in ASTRIX_CURIO_ARCHIVE:
           key = ("ASTRIX", norm_key(archive_item["name"]))
           if key in seen:
+            # Existing imported entries may still carry legacy Curio labels.
+            # Refresh their archive category instead of leaving stale metadata.
+            existing = next(
+                (entry for entry in matched
+                 if str(entry.get("game") or "").upper() == "ASTRIX"
+                 and norm_key(str(entry.get("name") or "")) == key[1]),
+                None,
+            )
+            if existing is not None:
+              existing.update({
+                  "id": archive_item["id"],
+                  "section": "Curios",
+                  "subtitle": archive_item["category"],
+                  "lore": (
+                      f"Original ASTRIX collectible artifact from the "
+                      f"{archive_item['category']} archive."
+                  ),
+              })
             continue
           matched.append({
               "id": archive_item["id"],
@@ -4659,6 +4677,23 @@ class MuseumIndexView(discord.ui.View):
       for archive_item in ASTRIX_CURIO_ARCHIVE:
         key = ("ASTRIX", norm_key(archive_item["name"]))
         if key in seen:
+          # Refresh stale category metadata on pre-existing Index entries.
+          existing = next(
+              (entry for entry in base
+               if str(entry.get("game") or "").upper() == "ASTRIX"
+               and norm_key(str(entry.get("name") or "")) == key[1]),
+              None,
+          )
+          if existing is not None:
+            existing.update({
+                "id": archive_item["id"],
+                "section": "Curios",
+                "subtitle": archive_item["category"],
+                "lore": (
+                    f"Original ASTRIX collectible artifact from the "
+                    f"{archive_item['category']} archive."
+                ),
+            })
           continue
         base.append({
             "id": archive_item["id"],
