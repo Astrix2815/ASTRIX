@@ -116,8 +116,8 @@ _LATIN_ALIASES = {
     "de": {
         "kp": "kein plan", "ka": "keine ahnung",
         "vllt": "vielleicht", "eig": "eigentlich",
-        "kA": "keine ahnung", " nich": " nicht", " net": " nicht",
-        "thx": "danke", "gn8": "gute nacht", "moin": "guten morgen",
+        "nich": "nicht", "net": "nicht", "thx": "danke",
+        "gn8": "gute nacht", "moin": "guten morgen",
     },
 }
 
