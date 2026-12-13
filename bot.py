@@ -1377,6 +1377,7 @@ class HelpMenuView(discord.ui.LayoutView):
           ("a cooldown (a cd)", "Check event, expedition and reward timers.", "cooldown", True),
           ("a top", "View the leaderboard.", "top", True),
           ("a vote (a vt)", "Open the community voting page.", "vote", True),
+          ("a report", "Privately report a bug, exploit, player-safety concern or server issue.", "report", False),
       ),
       "museum_controls": (
           ("a menu", "Open the Interactive Hub.", "menu", True),
