@@ -44,6 +44,11 @@ _INTENT_PHRASES = {
     "ability": ("passive", "ability", "skill", "what does", "what can", "special effect", "nội tại", "kỹ năng", "năng lực", "tác dụng", "キャラクターの能力"),
     "build": ("build", "best build", "team comp", "team composition", "artifact", "relic", "light cone", "lightcone", "w-engine", "weapon guide", "echo", "trang bị", "đội hình", "di vật", "配装", "ビルド", "빌드"),
     "roster": ("character list", "list characters", "character roster", "roster", "how many characters", "danh sách nhân vật", "có những nhân vật", "キャラクター一覧", "角色列表", "캐릭터 목록"),
+    "character": ("character", "characters", "this character", "that character", "talk about this character", "nhân vật", "nhan vat", "キャラクターについて", "角色", "캐릭터"),
+    "design": ("design", "visual design", "appearance", "outfit", "costume", "visuals", "look", "thiết kế", "thiet ke", "tạo hình", "tao hinh", "ngoại hình", "外見", "デザイン", "设计", "디자인"),
+    "personality": ("personality", "character traits", "temperament", "tính cách", "tinh cach", "性格", "个性", "성격"),
+    "story": ("story", "lore", "backstory", "plot", "cốt truyện", "cot truyen", "lore nhân vật", "物語", "剧情", "스토리"),
+    "gameplay": ("gameplay", "playstyle", "play style", "combat", "cách chơi", "cach choi", "lối chơi", "loi choi", "戦闘", "玩法", "플레이 스타일"),
     "daily": ("daily", "daily reward", "daily quest", "quest", "nhiệm vụ", "điểm danh", "hằng ngày", "hàng ngày"),
     "expedition": ("expedition", "excavation", "dig", "cooldown", "recovery", "thám hiểm", "đào", "hồi phục"),
     "currency": ("astral shard", "astral shards", "shard", "shards", "coin balance", "currency", "tiền tệ", "số dư", "mảnh thiên"),
@@ -74,6 +79,11 @@ _INTENT_ANCHORS = {
     "ability": "passive",
     "build": "build",
     "roster": "roster",
+    "character": "character",
+    "design": "design",
+    "personality": "personality",
+    "story": "story",
+    "gameplay": "gameplay",
     "daily": "daily",
     "expedition": "expedition",
     "currency": "astral shards",
@@ -261,22 +271,35 @@ def _previous_focus(previous_text: str, language: str) -> Understanding:
 
 
 def find_previous_context(history: Iterable, language: str = "en", channel_game: str | None = None) -> str | None:
-    """Find the newest meaningful topic, skipping greetings and social filler.
+    """Find the newest useful topic while preserving a character's concrete identity.
 
-    Only inspect a short tail: this is conversational context, not permanent memory.
+    A generic message such as "I want to talk about this character" is a valid
+    topic, but should not hide a character name mentioned one or two turns earlier.
+    Social filler is skipped and only the bounded recent tail is inspected.
     """
+    character_topic = None
     for entry in reversed(list(history)[-8:]):
         prior_text = entry[1] if isinstance(entry, (tuple, list)) and len(entry) > 1 else str(entry or "")
         if not prior_text:
             continue
         prior = understand_message(prior_text, language, channel_game=channel_game)
+        if character_topic is not None:
+            if prior.character:
+                return prior_text
+            # Once a generic character thread is found, do not fall back to an
+            # unrelated older topic (e.g. a Geode discussion).
+            continue
         domain_intents = set(prior.intents) - {
             "social_greet", "social_thanks", "social_bye"
         }
-        if prior.character or prior.item or domain_intents:
+        if prior.character or prior.item:
             return prior_text
-    return None
-
+        if "character" in domain_intents:
+            character_topic = prior_text
+            continue
+        if domain_intents:
+            return prior_text
+    return character_topic
 
 def understand_message(
     text: str,
