@@ -272,6 +272,32 @@ class KnowledgeGapStoreTests(unittest.TestCase):
         self.assertEqual(self.store.list_entries_needing_source_review(123), [])
         self.assertFalse(self.store.list_entry_sources(123, entry_id)[0]["needs_review"])
 
+    def test_removing_source_keeps_provenance_but_requires_manual_review(self):
+        self.store.enable(123)
+        self.store.allow_source_domain(123, "example.com")
+        gap_question = "What is the official event duration?"
+        self.store.capture(123, gap_question, "en")
+        gap = self.store.list_pending(123)[0]
+        url = self.store.add_external_source(123, "https://example.com/event")
+        page = {
+            "url": url, "host": "example.com", "title": "Event",
+            "text": "The event duration is fourteen days.", "updated_at": "2026-12-10",
+        }
+        self.store.save_research_proposal(
+            123, gap["id"], gap_question, {"external_pages": [page]}
+        )
+        entry_id = self.store.approve(123, gap["id"], "The event lasts fourteen days.")
+        self.store.record_external_source_check(123, page)
+        self.assertTrue(self.store.remove_external_source(123, url))
+        links = self.store.list_entry_sources(123, entry_id)
+        self.assertEqual(len(links), 1)
+        self.assertFalse(links[0]["monitored"])
+        self.assertTrue(links[0]["needs_review"])
+        self.assertEqual(
+            [row["id"] for row in self.store.list_entries_needing_source_review(123)],
+            [entry_id],
+        )
+
     def test_stale_source_marks_linked_knowledge_for_review(self):
         self.store.enable(123)
         self.store.capture(123, "What is the current event duration?", "en")
