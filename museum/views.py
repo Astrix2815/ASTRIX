@@ -3474,7 +3474,18 @@ class _SectionedCatalogView(discord.ui.LayoutView):
     if not name:
       return None
     try:
-      path = find_local_artwork(name, item)
+      # Index owns a category-aware resolver with explicit Curio archive and
+      # Geode fallbacks. Do not bypass it here: this LayoutView is the live
+      # command surface, while MuseumIndexView's older embed renderer is not
+      # used by the command.
+      if self.kind == "index":
+        resolver = getattr(self.logic, "_resolve_index_art", None)
+        if callable(resolver):
+          path = resolver(item)
+        else:
+          path = find_local_artwork(name, item)
+      else:
+        path = find_local_artwork(name, item)
       return path if path and os.path.isfile(path) else None
     except Exception:
       return None
