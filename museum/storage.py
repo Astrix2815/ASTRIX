@@ -219,6 +219,9 @@ class SaveStorage:
       async with aiohttp.ClientSession(timeout=timeout) as session:
         if not await self._github_repository_is_private(session, headers):
           print("[GitHub Pull Blocked]: save repository is missing, inaccessible, or not private.")
+          # An unverified remote is not permission to push local state: the
+          # remote may contain the only copy of newer player progress.
+          self.last_pull_failed = True
           return None
         async with session.get(url, headers=headers) as resp:
           if resp.status == 404:
