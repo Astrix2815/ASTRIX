@@ -211,7 +211,7 @@ def find_weakly_supported_claims(
     answer: str | None,
     evidence: str | None,
     *,
-    similarity_threshold: float = 0.38,
+    similarity_threshold: float = 0.45,
     limit: int = 5,
 ) -> tuple[str, ...]:
     """Return factual-looking answer sentences with little lexical support in evidence.
@@ -248,7 +248,7 @@ def find_weakly_supported_claims(
         best = 0.0
         for source_tokens in source_sentences:
             overlap = len(tokens & source_tokens)
-            score = overlap / len(tokens | source_tokens) if tokens | source_tokens else 0.0
+            score = overlap / len(tokens) if tokens else 0.0
             best = max(best, score)
             if best >= threshold:
                 break
