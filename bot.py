@@ -1182,7 +1182,7 @@ async def _build_owner_maintenance_embed() -> discord.Embed:
   embed = discord.Embed(
       title="🛠️ ASTRIX · Maintenance Audit",
       description=(
-          f"Overall status: **{report['severity'].upper()}**\\n"
+          f"Overall status: **{report['severity'].upper()}**\n"
           "Read-only inspection. No saves, backups, or artwork files were changed."
       ),
       color=colors.get(report["severity"], discord.Color.orange()),
@@ -1191,8 +1191,8 @@ async def _build_owner_maintenance_embed() -> discord.Embed:
   embed.add_field(
       name="Persistent data",
       value=(
-          f"Primary save records: **{report['save_records']:,}**\\n"
-          f"Backup records: **{report['backup_records']:,}**\\n"
+          f"Primary save records: **{report['save_records']:,}**\n"
+          f"Backup records: **{report['backup_records']:,}**\n"
           f"Free disk: **{report['disk_free_bytes'] / (1024 * 1024):.1f} MB**"
       ),
       inline=True,
@@ -1200,7 +1200,7 @@ async def _build_owner_maintenance_embed() -> discord.Embed:
   embed.add_field(
       name="Artwork inventory",
       value=(
-          f"Image files scanned: **{report['artwork_files']:,}**\\n"
+          f"Image files scanned: **{report['artwork_files']:,}**\n"
           f"Empty/unreadable: **{report['empty_artwork']:,}**"
       ),
       inline=True,
@@ -1208,7 +1208,7 @@ async def _build_owner_maintenance_embed() -> discord.Embed:
   if report["issues"]:
     embed.add_field(
         name="Items requiring attention",
-        value="\\n".join(f"• {str(issue)[:220]}" for issue in report["issues"][:8])[:1000],
+        value="\n".join(f"• {str(issue)[:220]}" for issue in report["issues"][:8])[:1000],
         inline=False,
     )
   else:
@@ -1284,8 +1284,8 @@ def _build_owner_secret_embed() -> discord.Embed:
   embed.add_field(
       name="🩺 Operations & Knowledge Intelligence",
       value=(
-          "• Button **Runtime Health** — Gateway, latency, modules, persistent save and remote-backup safety state.\\n"
-          "• Button **Knowledge Intelligence** — Aggregate opt-in coverage, unanswered topics, evidence flags and pending update proposals.\\n"
+          "• Button **Runtime Health** — Gateway, latency, modules, persistent save and remote-backup safety state.\n"
+          "• Button **Knowledge Intelligence** — Aggregate opt-in coverage, unanswered topics, evidence flags and pending update proposals.\n"
           "• Direct commands: `a admin_health` and `a admin_knowledge`."
       ),
       inline=False,
@@ -1293,8 +1293,8 @@ def _build_owner_secret_embed() -> discord.Embed:
   embed.add_field(
       name="🛠️ Autonomous Maintenance",
       value=(
-          "• Button **Maintenance Audit** — Read-only checks for save JSON, local backup, disk space, artwork files and remote-sync safety.\\n"
-          "• " + "`a admin_maintenance`" + " — Run the same audit manually.\\n"
+          "• Button **Maintenance Audit** — Read-only checks for save JSON, local backup, disk space, artwork files and remote-sync safety.\n"
+          "• " + "`a admin_maintenance`" + " — Run the same audit manually.\n"
           "• A daily watchdog privately alerts the Owner when a check needs attention; it never edits or deletes data."
       ),
       inline=False,
