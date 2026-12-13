@@ -73,6 +73,22 @@ class PromptAndPayloadTests(unittest.TestCase):
         self.assertIn("1,800 Coins", prompt)
         self.assertIn("repository", prompt)
 
+    def test_generative_prompt_supports_all_nine_detected_locales(self):
+        expected = {
+            "en": "English",
+            "vi": "Vietnamese",
+            "ja": "Japanese",
+            "zh-CN": "Simplified Chinese",
+            "ko": "Korean",
+            "hi": "Hindi",
+            "es": "Spanish",
+            "fr": "French",
+            "de": "German",
+        }
+        for locale, language_name in expected.items():
+            with self.subTest(locale=locale):
+                self.assertIn(language_name, build_system_instruction(locale))
+
     def test_gemini_payload_preserves_turn_order_and_current_text(self):
         payload = build_gemini_payload(
             "còn cái đó thì sao?",

@@ -28,6 +28,9 @@ _LANGUAGES = {
     "zh-CN": "Simplified Chinese",
     "ko": "Korean",
     "hi": "Hindi",
+    "es": "Spanish",
+    "fr": "French",
+    "de": "German",
 }
 
 
