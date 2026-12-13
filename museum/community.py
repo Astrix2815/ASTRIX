@@ -264,12 +264,19 @@ class LocalContextAssistant:
             "設定", "背景故事", "世界观", "性格", "人格", "玩法", "操作", "配音", "声",
             "设计", "デザイン", "キャラ", "플레이", "성격", "디자인", "목소리",
         }
-        if previous_user.casefold().strip(" ?!.") in short_aspects:
+        social_fillers = {
+            "lol", "lmao", "rofl", "haha", "hehe", "jajaja", "mdr", "ptdr",
+            "ㅋㅋ", "ㅋㅋㅋ", "ㅎㅎ", "草", "thanks", "thank you", "gracias",
+            "merci", "danke", "cảm ơn", "ありがとう", "谢谢", "고마워",
+        }
+        previous_user_key = strip_correction_prefix(previous_user).casefold().strip(" ?!.")
+        if previous_user_key in short_aspects or previous_user_key in social_fillers:
             previous_user = next(
                 (
                     str(user_text or "")
                     for user_text, _assistant_text in reversed(turns[:-1])
-                    if str(user_text or "").casefold().strip(" ?!.") not in short_aspects
+                    if strip_correction_prefix(str(user_text or "")).casefold().strip(" ?!.")
+                    not in (short_aspects | social_fillers)
                     and str(user_text or "").strip()
                 ),
                 previous_user,
