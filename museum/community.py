@@ -300,6 +300,14 @@ class LocalContextAssistant:
         # the social-reply branch. This matters for ES/FR/DE, which the older
         # UI-locale normalizer otherwise maps to English.
         lang = turn_lang
+        # Expanded everyday dialogue runs before the legacy fallback, but only
+        # accepts standalone social turns; mixed factual questions continue below.
+        from museum.community_social import respond_to_social_turn
+        social_turn = respond_to_social_turn(
+            daily_input, turn_lang, previous_assistant=previous_assistant
+        )
+        if social_turn:
+            return social_turn
         # A one-word aspect reply is not generic small talk: let it reach the
         # character/entity router with the previous subject attached. The daily
         # dialogue helper can acknowledge it, but returning there would prevent
