@@ -340,6 +340,22 @@ class AstrixBot(commands.Bot):
     _install_interaction_localization()
     await _start_web_server()
     await self.load_museum_extension()
+    # Verify the save backend after the museum extension has been registered.
+    # This also provides a safe fallback if a cog lifecycle hook was skipped.
+    museum_cog = self.get_cog("MuseumGame")
+    if museum_cog is not None:
+      storage = getattr(museum_cog, "storage", None)
+      if storage is not None and getattr(storage, "database_url", "") and not getattr(storage, "postgres_ready", False):
+        await storage.initialize_postgres()
+      if storage is not None:
+        print(
+            "[ASTRIX] Save backend status: "
+            f"postgres_configured={bool(getattr(storage, 'database_url', ''))}, "
+            f"postgres_ready={bool(getattr(storage, 'postgres_ready', False))}, "
+            f"postgres_error={getattr(storage, 'postgres_error', None)}."
+        )
+    else:
+      print("[ASTRIX] Save backend status: MuseumGame cog is not loaded.")
     try:
       synced = await self.tree.sync()
       print(f"[ASTRIX] Synced {len(synced)} slash commands.")
