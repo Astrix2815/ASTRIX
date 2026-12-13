@@ -13,6 +13,13 @@ class CommunityNLUTests(unittest.TestCase):
         second = _compile_alias_pattern.cache_info().misses
         self.assertEqual(second, first)
 
+    def test_english_normalization_preserves_numeric_counts(self):
+        # Numeric pull counts and quantities are data, not chat shorthand.
+        for message in ("a pull 2 coins", "open 2 geodes", "I have 2 characters"):
+            with self.subTest(message=message):
+                normalized = normalize_message(message, "en")
+                self.assertIn("2", normalized)
+
     def test_language_detection_handles_supported_languages(self):
         samples = {
             "vi": "mình muốn hỏi về nhân vật này",
