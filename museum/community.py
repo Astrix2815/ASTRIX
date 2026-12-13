@@ -1808,7 +1808,7 @@ class CommunityCog(commands.Cog):
         await ctx.send(
             "**ASTRIX Knowledge Gap Collection**\n"
             f"Collection: {'enabled' if status['enabled'] else 'off'}\n"
-            "Commands: on, off, gaps, topics, recommend, research <id>, external <id>, proposals, proposal <id>, source, approve <id> <answer>, entries, review, sources <entry_id>, reapprove <entry_id> <answer>, remove <id>, clear.\n"
+            "Commands: on, off, gaps, topics, recommend, integrity, research <id>, external <id>, proposals, proposal <id>, source, approve <id> <answer>, entries, review, sources <entry_id>, reapprove <entry_id> <answer>, remove <id>, clear.\n"
             "When enabled, unanswered information questions are stored for up to 30 days. "
             "No author or channel IDs are stored. Only server managers can review them. "
             "AI-generated answers are never auto-added to trusted knowledge."
@@ -1946,6 +1946,50 @@ class CommunityCog(commands.Cog):
             "They are demand signals, not proof that a topic is factually important."
         )
         await ctx.send("\n".join(lines)[:1950])
+
+    @community_knowledge.command(name="integrity")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_integrity(self, ctx):
+        """Audit approved knowledge for possible conflicts and stale evidence."""
+        report = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.integrity_audit, int(ctx.guild.id), limit=8,
+        )
+        if not report.get("available"):
+            return await ctx.send("Knowledge-gap storage is unavailable.")
+        conflicts = report["conflicts"]
+        review = report["review"]
+        if not conflicts and not review:
+            return await ctx.send(
+                f"**ASTRIX · Knowledge Integrity**\\nChecked {report['entries_checked']} entries. "
+                "No heuristic conflicts or aging/source-review flags were found."
+            )
+        lines = [f"**ASTRIX · Knowledge Integrity** — checked {report['entries_checked']} entries"]
+        if conflicts:
+            lines.append("\\n**Possible conflicts**")
+            for item in conflicts:
+                ids = " / ".join(f"#{value}" for value in item["entry_ids"])
+                q = discord.utils.escape_markdown(
+                    discord.utils.escape_mentions(item["question"])
+                )[:100]
+                other = discord.utils.escape_markdown(
+                    discord.utils.escape_mentions(item["other_question"])
+                )[:100]
+                lines.append(f"• {ids}: {item['reason']}\\n{q} ↔ {other}")
+        if review:
+            lines.append("\\n**Potentially stale / review required**")
+            for item in review:
+                q = discord.utils.escape_markdown(
+                    discord.utils.escape_mentions(item["question"])
+                )[:110]
+                lines.append(
+                    f"• **#{item['id']}** — {', '.join(item['reasons'])} "
+                    f"({item['source_count']} linked sources)\\n{q}"
+                )
+        lines.append(
+            "\\nThese are review flags, not confirmed errors. Inspect entries and sources, "
+            "then manually reapprove or remove them; ASTRIX never edits trusted knowledge automatically."
+        )
+        await ctx.send("\\n".join(lines)[:1950])
 
     @community_knowledge.command(name="research")
     @commands.has_guild_permissions(manage_guild=True)
