@@ -75,6 +75,11 @@ class DailyConversationTests(unittest.TestCase):
         self.assertIn("mdr", respond_to_daily_turn("mdr", "fr"))
         self.assertIn("haha", respond_to_daily_turn("lmao", "de").lower())
 
+
+    def test_french_and_spanish_reassurance_aliases(self):
+        self.assertIn("tranqui", respond_to_daily_turn("ntp", "es").lower())
+        self.assertIn("t'inquiète", respond_to_daily_turn("tkt", "fr").lower())
+
     def test_contextual_character_aspect_follow_up(self):
         reply = respond_to_daily_turn(
             "design", "vi", previous_user="Nói về nhân vật Firefly đi"
