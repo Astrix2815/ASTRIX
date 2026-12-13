@@ -509,6 +509,9 @@ def _answer_single_game_question(text: str, language: str = "en", game: str | No
             "zh-CN": "ASTRIX 有两种相关系统：**Pair Synergy** 只有在队伍包含全部指定成员时才会激活，并提供有上限的 Museum 加成。**Cross-Game Bond** 是 ASTRIX 原创的收藏发现，提供展示效果和少量考古加成。它们不会增加战斗属性，也不代表原作世界观存在官方联系。我无法在此聊天中读取你保存的队伍；发送角色名称后，我可以检查已收录的组合规则。",
             "ko": "ASTRIX에는 두 가지 관련 시스템이 있습니다. **Pair Synergy**는 지정된 팀원이 모두 포함되어야 활성화되며 상한이 있는 Museum 보너스를 제공합니다. **Cross-Game Bond**는 ASTRIX 오리지널 컬렉션 발견으로, 전시 효과와 소량의 고고학 보너스를 제공합니다. 전투 능력치를 올리거나 원작 세계관 간 공식 연결을 의미하지는 않습니다. 이 채팅에서는 저장된 팀을 확인할 수 없으니 캐릭터 이름을 보내주시면 등록된 규칙을 확인할게요.",
             "hi": "ASTRIX में दो संबंधित सिस्टम हैं: **Pair Synergy** तभी सक्रिय होती है जब टीम में बताए गए सभी सदस्य मौजूद हों, और सीमित Museum बोनस देती है। **Cross-Game Bond** ASTRIX की अपनी collection discoveries हैं, जिनसे display effects और छोटे archaeology बोनस मिलते हैं। ये combat stats नहीं बढ़ाते और मूल गेमों के बीच आधिकारिक संबंध का दावा नहीं करते। मैं इस चैट में आपकी सेव की गई टीम नहीं देख सकता; पात्रों के नाम भेजें, मैं दर्ज नियम जाँच दूँगा।",
+            "es": "ASTRIX tiene dos sistemas relacionados: **Pair Synergy** se activa solo cuando están presentes todos los compañeros indicados y otorga bonificaciones limitadas del Museum. **Cross-Game Bonds** son descubrimientos de colección originales de ASTRIX con efectos de exhibición y pequeñas bonificaciones arqueológicas. No aumentan estadísticas de combate ni implican que los juegos originales compartan canon. No puedo ver tu equipo guardado; comparte los nombres y revisaré las reglas indexadas.",
+            "fr": "ASTRIX propose deux systèmes liés : **Pair Synergy** s'active uniquement si tous les coéquipiers requis sont présents et accorde des bonus Museum plafonnés. Les **Cross-Game Bonds** sont des découvertes de collection propres à ASTRIX, avec des effets d'exposition et de petits bonus d'archéologie. Ils n'améliorent pas les statistiques de combat et ne signifient pas que les jeux d'origine partagent un canon. Je ne peux pas voir ton équipe sauvegardée ; donne-moi les noms et je vérifierai les règles indexées.",
+            "de": "ASTRIX hat zwei verwandte Systeme: **Pair Synergy** wird nur aktiviert, wenn alle angegebenen Teammitglieder vorhanden sind, und gewährt begrenzte Museum-Boni. **Cross-Game Bonds** sind eigene Sammlungsentdeckungen von ASTRIX mit Ausstellungseffekten und kleinen Archäologie-Boni. Sie erhöhen keine Kampfwerte und bedeuten nicht, dass die Originalspiele einen gemeinsamen Kanon haben. Dein gespeichertes Team kann ich hier nicht sehen; nenne mir die Charaktere, dann prüfe ich die indexierten Regeln.",
         }
         return replies.get(lang, replies["en"])
 
@@ -554,6 +557,9 @@ def _answer_single_game_question(text: str, language: str = "en", game: str | No
                             "zh-CN": f"ASTRIX 尚未核实 **{fit['name']}**（{fit['game_name']}）的合法武器类型，因此我不会猜测推荐 Armament。",
                             "ko": f"ASTRIX에서 **{fit['name']}**({fit['game_name']})의 사용 가능한 무기 유형을 아직 검증하지 못해 Armament를 추측해 추천하지 않겠습니다.",
                             "hi": f"ASTRIX ने अभी **{fit['name']}** ({fit['game_name']}) के लिए वैध weapon family सत्यापित नहीं की है, इसलिए मैं Armament का अनुमान नहीं लगाऊँगा।",
+                            "es": f"ASTRIX aún no ha verificado una familia de armas válida para **{fit['name']}** ({fit['game_name']}), así que no voy a adivinar un Armament.",
+                            "fr": f"ASTRIX n'a pas encore vérifié de catégorie d'arme compatible pour **{fit['name']}** ({fit['game_name']}) ; je ne vais donc pas deviner un Armament.",
+                            "de": f"ASTRIX hat für **{fit['name']}** ({fit['game_name']}) noch keine gültige Waffenklasse verifiziert. Deshalb rate ich kein Armament.",
                         }
                         return pending.get(lang, pending["en"])
                     best = fit.get("signature") or fit.get("primary")
@@ -582,6 +588,18 @@ def _answer_single_game_question(text: str, language: str = "en", game: str | No
                             return (f"**Astral Resonance — {fit['name']}** ({fit['game_name']}) · भूमिका **{fit.get('role', 'Flexible')}** · weapon family **{fit['weapon_class']}**।\n"
                                     f"{label}: **{best['name']}** ({best.get('score', '—')}/100)। {best.get('reason', '')}\n"
                                     f"अन्य विकल्प: {alternatives}। यह ASTRIX fit score है, मूल गेम का DPS simulation या live meta ranking नहीं।")
+                        if lang == "es":
+                            return (f"**Astral Resonance — {fit['name']}** ({fit['game_name']}) · rol **{fit.get('role', 'Flexible')}** · clase de arma **{fit['weapon_class']}**.\n"
+                                    f"{label}: **{best['name']}** ({best.get('score', '—')}/100). {best.get('reason', '')}\n"
+                                    f"Alternativas: {alternatives}. Esta puntuación mide la compatibilidad dentro de ASTRIX; no es una simulación de DPS ni una clasificación meta en directo.")
+                        if lang == "fr":
+                            return (f"**Astral Resonance — {fit['name']}** ({fit['game_name']}) · rôle **{fit.get('role', 'Flexible')}** · catégorie d'arme **{fit['weapon_class']}**.\n"
+                                    f"{label} : **{best['name']}** ({best.get('score', '—')}/100). {best.get('reason', '')}\n"
+                                    f"Autres options : {alternatives}. Ce score mesure l'adéquation dans ASTRIX ; ce n'est ni une simulation DPS ni un classement meta en direct.")
+                        if lang == "de":
+                            return (f"**Astral Resonance — {fit['name']}** ({fit['game_name']}) · Rolle **{fit.get('role', 'Flexible')}** · Waffenklasse **{fit['weapon_class']}**.\n"
+                                    f"{label}: **{best['name']}** ({best.get('score', '—')}/100). {best.get('reason', '')}\n"
+                                    f"Alternativen: {alternatives}. Dieser Wert misst die Passung innerhalb von ASTRIX, keine DPS-Simulation oder Live-Meta-Rangliste.")
                         return (f"**Astral Resonance — {fit['name']}** ({fit['game_name']}) · **{fit.get('role', 'Flexible')}** · weapon family **{fit['weapon_class']}**.\n"
                                 f"{label}: **{best['name']}** ({best.get('score', '—')}/100). {best.get('reason', '')}\n"
                                 f"Alternatives: {alternatives}.\nThis is an ASTRIX fit score, not a source-game DPS simulation or live meta ranking.")
@@ -627,6 +645,12 @@ def _answer_single_game_question(text: str, language: str = "en", game: str | No
                         return f"ASTRIX에서 **{display}**의 능력은 **{ability.get('name', 'Special Ability')}**입니다: {desc} ASTRIX 전용 효과입니다."
                     if lang == "hi":
                         return f"ASTRIX में **{display}** की क्षमता **{ability.get('name', 'Special Ability')}** है: {desc} यह ASTRIX का विशेष प्रभाव है।"
+                    if lang == "es":
+                        return f"En ASTRIX, **{display}** tiene la habilidad **{ability.get('name', 'Special Ability')}** ({ability.get('type', 'Passive')}): {desc} Es un efecto propio de ASTRIX, no del kit del juego original."
+                    if lang == "fr":
+                        return f"Dans ASTRIX, **{display}** possède la capacité **{ability.get('name', 'Special Ability')}** ({ability.get('type', 'Passive')}) : {desc} C'est un effet propre à ASTRIX, pas au kit du jeu d'origine."
+                    if lang == "de":
+                        return f"In ASTRIX hat **{display}** die Fähigkeit **{ability.get('name', 'Special Ability')}** ({ability.get('type', 'Passive')}): {desc} Dies ist ein ASTRIX-eigener Effekt, nicht das Kit des Originalspiels."
                     return f"In ASTRIX, **{display}** has **{ability.get('name', 'Special Ability')}** ({ability.get('type', 'Passive')}): {desc} This is its ASTRIX passive, not the original game's kit."
         except (ImportError, AttributeError, KeyError, TypeError):
             pass
@@ -697,6 +721,12 @@ def _answer_single_game_question(text: str, language: str = "en", game: str | No
                 return f"**{name}** ({item_id}) 가격은 **{price}**입니다. {description} a shop에서 확인하세요."
             if lang == "hi":
                 return f"**{name}** ({item_id}) की कीमत **{price}** है। {description} a shop से देखें।"
+            if lang == "es":
+                return f"**{name}** ({item_id}) cuesta **{price}**. {description} Usa `a shop` para consultarlo."
+            if lang == "fr":
+                return f"**{name}** ({item_id}) coûte **{price}**. {description} Utilise `a shop` pour le consulter."
+            if lang == "de":
+                return f"**{name}** ({item_id}) kostet **{price}**. {description} Mit `a shop` kannst du es ansehen."
             return f"**{name}** ({item_id}) costs **{price}**. {description} Use a shop to browse."
 
 
