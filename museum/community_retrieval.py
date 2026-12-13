@@ -53,14 +53,14 @@ def _tokens(value: str, language: str = "en") -> list[str]:
     seen: set[str] = set()
     for locale in locales:
         normalized = normalize_message(raw, locale).casefold()
-        tokens = re.findall(r"[^\\W_]+", normalized, flags=re.UNICODE)
+        tokens = re.findall(r"[^\W_]+", normalized, flags=re.UNICODE)
         for token in tokens:
             if len(token) > 1 and token not in stop_words and token not in seen:
                 seen.add(token)
                 result.append(token)
             # Preserve character-level retrieval for scripts that commonly omit
             # spaces between words (Japanese/Chinese); short runs stay bounded.
-            if re.search(r"[\\u3040-\\u30ff\\u3400-\\u9fff\\uac00-\\ud7af]", token):
+            if re.search(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]", token):
                 for index in range(max(0, len(token) - 1)):
                     gram = token[index:index + 2]
                     if gram not in seen:
