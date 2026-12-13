@@ -130,6 +130,23 @@ class ContextFrameTests(unittest.TestCase):
         self.assertFalse(frame.pending_clarification)
         self.assertIsNone(frame.character)
 
+    def test_context_frame_tracks_current_turn_signals_without_losing_topic(self):
+        frame = ContextFrame(character="Firefly", game="hsr")
+        frame.update(
+            "I'm frustrated, please explain the design and also the story ASAP",
+            language="en",
+            now=11,
+        )
+        self.assertEqual(frame.character, "Firefly")
+        self.assertEqual(frame.emotion_hint, "frustration")
+        self.assertEqual(frame.tone_hint, "formal")
+        self.assertEqual(frame.urgency_hint, "high")
+        self.assertEqual(frame.request_shape, "multi_part")
+        rendered = frame.to_prompt_context()
+        self.assertIn("emotion:frustration", rendered)
+        self.assertIn("request:multi_part", rendered)
+        self.assertLessEqual(len(rendered), 1200)
+
 
 class ContextFrameMemoryTests(unittest.TestCase):
     def test_context_frame_is_scoped_and_cleared_with_session(self):
