@@ -1,6 +1,7 @@
 import unittest
 from datetime import datetime, timezone
 
+from museum.community_summary import is_summary_request
 from museum.community_timezone import (
     get_timezone,
     parse_history_range,
@@ -9,6 +10,12 @@ from museum.community_timezone import (
 
 
 class CommunityTimezoneTests(unittest.TestCase):
+    def test_explicit_recap_requests_are_detected(self):
+        self.assertTrue(is_summary_request("summarize yesterday"))
+        self.assertTrue(is_summary_request("recap last week"))
+        self.assertTrue(is_summary_request("tóm tắt tuần trước"))
+        self.assertTrue(is_summary_request("summarize 2026-12-01"))
+
     def test_personal_timezone_validation(self):
         self.assertEqual(validate_timezone("Asia/Ho_Chi_Minh"), "Asia/Ho_Chi_Minh")
         with self.assertRaises(ValueError):
