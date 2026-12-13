@@ -155,6 +155,6 @@ def return_target(text: str) -> str | None:
     for pattern in patterns:
         match = re.search(pattern, value, flags=re.IGNORECASE)
         if match:
-            target = match.group(1).strip(" \\"'「」『』")
+            target = match.group(1).strip(" '「」『』")
             return target[:80] or None
     return None
