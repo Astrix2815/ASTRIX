@@ -631,6 +631,9 @@ class LocalContextAssistant:
                     "zh-CN": {"design": "设计", "personality": "个性", "story": "故事", "gameplay": "玩法", "voice": "配音与语音演绎", "build": "配装", "team": "队伍搭配"},
                     "ko": {"design": "디자인", "personality": "성격", "story": "스토리", "gameplay": "플레이 방식", "voice": "목소리와 성우 연기", "build": "빌드와 장비", "team": "팀 구성"},
                     "hi": {"design": "डिज़ाइन", "personality": "व्यक्तित्व", "story": "कहानी", "gameplay": "गेम플레이", "voice": "आवाज़ और voice acting", "build": "बिल्ड और उपकरण", "team": "टीम संयोजन"},
+                    "es": {"design": "diseño", "personality": "personalidad", "story": "historia", "gameplay": "jugabilidad", "voice": "voz y doblaje", "build": "build y equipo", "team": "composición de equipo"},
+                    "fr": {"design": "design", "personality": "personnalité", "story": "histoire", "gameplay": "gameplay", "voice": "voix et doublage", "build": "build et équipement", "team": "composition d'équipe"},
+                    "de": {"design": "Design", "personality": "Persönlichkeit", "story": "Geschichte", "gameplay": "Gameplay", "voice": "Stimme und Synchronisation", "build": "Build und Ausrüstung", "team": "Teamzusammenstellung"},
                 }
                 templates = {
                     "en": {
@@ -663,6 +666,27 @@ class LocalContextAssistant:
                         "named": "ठीक है, हम **{name} के {topic}** पर ध्यान देते हैं। इस पहलू को खास बनाने वाली बातों पर साथ में चर्चा कर सकते हैं। आपको कौन-सी बात सबसे अलग लगती है?",
                         "generic": "ठीक है, हम किरदार के **{topic}** पर बात करेंगे। उसका नाम या छोटा-सा विवरण भेजें, फिर मैं सीधे इसी पहलू पर चर्चा करूँगा।",
                     },
+                    "es": {
+                        "voice": "Claro, centrémonos en **la voz y el doblaje de {name}**. No inventaré nombres de actores ni frases que no pueda verificar.",
+                        "build": "Veamos **la build de {name}**. ¿Para qué modo u objetivo la necesitas? Separaré los datos verificados de las sugerencias generales.",
+                        "team": "Veamos **los equipos para {name}**. ¿Te refieres a las sinergias de ASTRIX o a la composición del juego original?",
+                        "named": "Claro, centrémonos en **el {topic} de {name}**. Podemos analizar qué hace especial este aspecto. ¿Qué detalle te llama más la atención?",
+                        "generic": "Claro, hablemos del **{topic} del personaje**. Dime su nombre o descríbelo brevemente y entraré directamente en ese aspecto.",
+                    },
+                    "fr": {
+                        "voice": "Bien sûr, concentrons-nous sur **la voix et le doublage de {name}**. Je n'inventerai ni crédits d'acteurs ni répliques non vérifiées.",
+                        "build": "Concentrons-nous sur **le build de {name}**. Pour quel mode ou objectif ? Je distinguerai les données vérifiées des conseils généraux.",
+                        "team": "Regardons **les équipes de {name}**. Parles-tu des synergies ASTRIX ou de la composition dans le jeu d'origine ?",
+                        "named": "Bien sûr, concentrons-nous sur **{topic} de {name}**. On peut analyser ce qui rend cet aspect particulier. Quel détail t'intéresse le plus ?",
+                        "generic": "Parlons du **{topic} du personnage**. Donne-moi son nom ou une courte description et j'aborderai directement cet aspect.",
+                    },
+                    "de": {
+                        "voice": "Gern, wir konzentrieren uns auf **Stimme und Synchronisation von {name}**. Ich erfinde keine Sprecher-Credits oder ungeprüften Zitate.",
+                        "build": "Schauen wir uns **den Build von {name}** an. Für welchen Modus oder welches Ziel? Ich trenne bestätigte Daten von allgemeinen Vorschlägen.",
+                        "team": "Schauen wir auf **Teams für {name}**. Meinst du ASTRIX-Synergien oder die Teamzusammenstellung im Originalspiel?",
+                        "named": "Gern konzentrieren wir uns auf **{topic} von {name}**. Wir können gemeinsam herausarbeiten, was diesen Aspekt besonders macht. Was fällt dir besonders auf?",
+                        "generic": "Gern sprechen wir über **{topic} des Charakters**. Nenne mir den Namen oder beschreibe ihn kurz, dann gehe ich direkt auf diesen Aspekt ein.",
+                    },
                 }
                 locale_templates = templates.get(lang, templates["en"])
                 topic = topic_labels.get(lang, topic_labels["en"])[aspect]
@@ -679,6 +703,9 @@ class LocalContextAssistant:
                 "zh-CN": "使用 `a profile` 查看 Curator 档案、等级、资源、收藏里程碑和展示区。",
                 "ko": "`a profile`에서 Curator 프로필, 레벨, 자원, 컬렉션 기록과 쇼케이스를 확인하세요.",
                 "hi": "Curator प्रोफ़ाइल, स्तर, संसाधन और संग्रह उपलब्धियाँ देखने के लिए `a profile` चलाएँ।",
+                "es": "Usa `a profile` para ver tu panel de Curator, nivel, recursos, hitos de colección y escaparate.",
+                "fr": "Utilise `a profile` pour consulter ton tableau de bord Curator, ton niveau, tes ressources, tes étapes de collection et ta vitrine.",
+                "de": "Mit `a profile` öffnest du dein Curator-Dashboard mit Level, Ressourcen, Sammlungsmeilensteinen und Showcase.",
             }.get(lang, messages["fallback"])
         if "achievement" in parsed.intents:
             return {
@@ -688,6 +715,9 @@ class LocalContextAssistant:
                 "zh-CN": "使用 `a achievements` 查看已达成的里程碑和称号。",
                 "ko": "`a achievements`에서 달성한 마일스톤과 칭호를 확인하세요.",
                 "hi": "उपलब्धियों और अर्जित उपाधियों को देखने के लिए `a achievements` चलाएँ।",
+                "es": "Usa `a achievements` para consultar hitos, logros y títulos obtenidos.",
+                "fr": "Utilise `a achievements` pour consulter tes étapes, succès et titres obtenus.",
+                "de": "Mit `a achievements` kannst du Meilensteine, Erfolge und verdiente Titel ansehen.",
             }.get(lang, messages["fallback"])
 
         roster = {
