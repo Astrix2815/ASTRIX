@@ -1,4 +1,5 @@
 import os
+import re
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -13,6 +14,41 @@ class CurioGeodeArtworkTests(unittest.TestCase):
     with open(path, "wb") as handle:
       handle.write(b"art")
     return path
+
+  def test_all_original_astrix_curios_resolve_from_top_level_archive(self):
+    with tempfile.TemporaryDirectory() as root:
+      expected = {}
+      for item in catalog.ASTRIX_CURIO_ARCHIVE:
+        slug = re.sub(r"[^a-z0-9]+", "_", item["name"].lower()).strip("_")
+        relative = os.path.join("Curio", f'{item["id"]}_{slug}.webp')
+        expected[item["id"]] = self._touch(root, relative)
+      with patch.object(catalog, "build_image_index", return_value={}):
+        with patch.object(catalog, "_project_root", return_value=root):
+          for item in catalog.ASTRIX_CURIO_ARCHIVE:
+            with self.subTest(curio=item["id"]):
+              actual = catalog.find_local_artwork(
+                  item["name"],
+                  {"id": item["id"], "game": "ASTRIX", "section": "Curios"},
+              )
+              self.assertEqual(actual, expected[item["id"]])
+
+  def test_all_three_uploaded_geodes_resolve_from_top_level_directory(self):
+    cases = (
+        ("Rough Geode Stone", "rough_geode.webp"),
+        ("Astral Geode Stone", "astral_geode.webp"),
+        ("Primordial Relic Core", "primordial_geode.webp"),
+    )
+    with tempfile.TemporaryDirectory() as root:
+      for _, filename in cases:
+        self._touch(root, os.path.join("geode", filename))
+      with patch.object(catalog, "build_image_index", return_value={}):
+        with patch.object(catalog, "_project_root", return_value=root):
+          for name, filename in cases:
+            with self.subTest(geode=name):
+              actual = catalog.find_local_artwork(
+                  name, {"game": "CORE", "section": "Geodes"}
+              )
+              self.assertEqual(actual, os.path.join(root, "geode", filename))
 
   def test_curio_fallback_uses_astral_archive_art(self):
     with tempfile.TemporaryDirectory() as root:
@@ -29,7 +65,7 @@ class CurioGeodeArtworkTests(unittest.TestCase):
               cat_key="relics",
           )
       self.assertTrue(url.split("?", 1)[0].endswith("/" + relative))
-      self.assertTrue(url.endswith("?v=20261212-artwork2"))
+      self.assertTrue(url.endswith("?v=20261213-astrix-curio-geode2"))
 
   def test_geode_fallback_uses_the_matching_stone_artwork(self):
     with tempfile.TemporaryDirectory() as root:
@@ -46,7 +82,7 @@ class CurioGeodeArtworkTests(unittest.TestCase):
               cat_key="geodes",
           )
       self.assertTrue(url.split("?", 1)[0].endswith("/" + relative))
-      self.assertTrue(url.endswith("?v=20261212-artwork2"))
+      self.assertTrue(url.endswith("?v=20261213-astrix-curio-geode2"))
 
   def test_crack_geode_resolver_returns_each_fixed_stone_asset(self):
     cases = (
@@ -106,7 +142,7 @@ class CurioGeodeArtworkTests(unittest.TestCase):
               cat_key="characters",
           )
       self.assertTrue(url.split("?", 1)[0].endswith("/" + relative))
-      self.assertTrue(url.endswith("?v=20261212-artwork2"))
+      self.assertTrue(url.endswith("?v=20261213-astrix-curio-geode2"))
 
 
   def test_crack_curio_art_uses_archive_fallback_when_item_art_is_missing(self):
