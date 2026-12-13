@@ -146,6 +146,34 @@ class KnowledgeGapStoreTests(unittest.TestCase):
         self.assertFalse(dossier["found"])
         self.assertEqual(dossier["sources"], [])
 
+    def test_external_source_allowlist_isolated_and_required(self):
+        with self.assertRaises(ValueError):
+            self.store.add_external_source(123, "https://example.com/guide")
+        self.assertTrue(self.store.allow_source_domain(123, "example.com"))
+        self.assertEqual(self.store.list_source_domains(123), ["example.com"])
+        clean = self.store.add_external_source(123, "https://example.com/guide")
+        self.assertEqual(clean, "https://example.com/guide")
+        self.assertEqual(len(self.store.list_external_sources(123)), 1)
+        self.assertEqual(self.store.list_external_sources(456), [])
+        self.assertTrue(self.store.disallow_source_domain(123, "example.com"))
+        self.assertEqual(self.store.list_source_domains(123), [])
+        self.assertEqual(self.store.list_external_sources(123), [])
+
+    def test_research_proposals_are_persisted_per_guild_without_approval(self):
+        self.store.enable(123)
+        self.store.capture(123, "How does the Curio archive work?", "en")
+        gap = self.store.list_pending(123)[0]
+        proposal_id = self.store.save_research_proposal(
+            123, gap["id"], gap["question"],
+            {"comparison": {"independent_domain_count": 2}, "auto_approved": False},
+        )
+        proposals = self.store.list_research_proposals(123)
+        self.assertEqual(proposals[0]["id"], proposal_id)
+        self.assertFalse(proposals[0]["dossier"]["auto_approved"])
+        self.assertEqual(self.store.list_research_proposals(456), [])
+        self.assertEqual(len(self.store.list_pending(123)), 1)
+        self.assertEqual(self.store.list_entries(123), [])
+
     def test_approved_entries_can_be_listed_and_removed(self):
         self.store.enable(123)
         self.store.capture(123, "How does the Curio archive work?", "en")
