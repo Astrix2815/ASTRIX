@@ -111,6 +111,8 @@ class SaveStorage:
     # file, so pushes stay off until the next restart pulls successfully.
     self.last_pull_failed = False
     self.push_blocked = False
+    self.remote_conflict_detected = False
+    self.remote_conflict_path: str | None = None
     self._gh_sync_task: asyncio.Task | None = None
     self._pending_serialized: str | None = None
     # Serialize disk writes so concurrent commands cannot race while merging saves.
@@ -244,12 +246,80 @@ class SaveStorage:
           if isinstance(parsed, dict) and len(parsed) > 0:
             normalized = self._normalize_loaded_dict(parsed)
             serialized = json.dumps(normalized, ensure_ascii=False, indent=2)
+
+            # A valid local save and a valid remote backup may both contain
+            # newer player progress. Without a shared revision/sequence field
+            # there is no safe way to choose one. Preserve both and pause
+            # pushes rather than silently replacing either copy.
+            try:
+              local_data = await asyncio.to_thread(self._read_local_disk_only)
+            except SaveCorruptError:
+              local_data = {}
+
+            if local_data:
+              local_serialized = json.dumps(
+                  self._normalize_loaded_dict(local_data),
+                  ensure_ascii=False,
+                  sort_keys=True,
+                  separators=(",", ":"),
+              )
+              remote_canonical = json.dumps(
+                  normalized,
+                  ensure_ascii=False,
+                  sort_keys=True,
+                  separators=(",", ":"),
+              )
+              if local_serialized != remote_canonical:
+                conflict_path = self._preserve_remote_conflict(serialized)
+                if conflict_path:
+                  self.remote_conflict_detected = True
+                  self.remote_conflict_path = conflict_path
+                  self.push_blocked = True
+                  print(
+                      "[ASTRIX] SAVE CONFLICT: local and private GitHub saves "
+                      "differ. Local data was kept; remote copy was preserved "
+                      f"at {conflict_path}. Automatic pulls/pushes are paused."
+                  )
+                else:
+                  self.last_pull_failed = True
+                  self.push_blocked = True
+                  print(
+                      "[ASTRIX] SAVE CONFLICT: remote copy could not be "
+                      "preserved; refusing to overwrite the local save."
+                  )
+                return None
+              # Identical snapshots: no disk rewrite is necessary.
+              return normalized
+
             self._write_local_atomic(serialized)
             return normalized
     except Exception as e:
       print(f"[GitHub Pull Error]: {e}")
       self.last_pull_failed = True
     return None
+
+  def _preserve_remote_conflict(self, serialized: str) -> str | None:
+    """Keep a divergent remote snapshot beside the local save without replacing it."""
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    destination = f"{self.save_file}.remote-conflict-{stamp}"
+    suffix = 1
+    while os.path.exists(destination):
+      destination = f"{self.save_file}.remote-conflict-{stamp}-{suffix}"
+      suffix += 1
+    temporary = f"{destination}.tmp"
+    try:
+      with open(temporary, "w", encoding="utf-8") as handle:
+        handle.write(serialized)
+      os.replace(temporary, destination)
+      return destination
+    except Exception as exc:
+      print(f"[ASTRIX] Could not preserve remote save conflict: {type(exc).__name__}: {exc}")
+      try:
+        if os.path.exists(temporary):
+          os.remove(temporary)
+      except OSError:
+        pass
+      return None
 
   async def _github_repository_is_private(self, session, headers: dict) -> bool:
     """Allow player-save sync only to a repository GitHub confirms is private."""
@@ -373,16 +443,36 @@ class SaveStorage:
       print(f"[GitHub Initial Backup Warning]: {e}")
       return False
 
+  async def _wait_for_github_retry(self, attempt: int):
+    await asyncio.sleep(min(2 ** attempt, 30))
+
   async def _drain_github_queue(self):
+    attempts = 0
     try:
-      while self._pending_serialized is not None:
+      while self._pending_serialized is not None and not self.push_blocked:
         # Debounce: wait so a burst of saves becomes ONE commit with the
         # newest data instead of one GitHub round-trip (and commit) per save.
         if self.github_debounce > 0:
           await asyncio.sleep(self.github_debounce)
         payload = self._pending_serialized
         self._pending_serialized = None
-        await self._push_once(payload)
+        pushed = await self._push_once(payload)
+        if pushed:
+          attempts = 0
+          continue
+
+        # Keep the newest unsent snapshot in memory. A later save replaces it
+        # with an even newer full snapshot; never discard the only retry copy.
+        if self._pending_serialized is None:
+          self._pending_serialized = payload
+        attempts += 1
+        if attempts >= 3:
+          print(
+              "[ASTRIX] Private save backup failed after 3 attempts; "
+              "latest snapshot remains queued for the next save/retry."
+          )
+          break
+        await self._wait_for_github_retry(attempts)
     finally:
       self._gh_sync_task = None
 
