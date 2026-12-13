@@ -1,6 +1,7 @@
 """Privacy-conscious feedback and review queue for AI-generated ASTRIX answers."""
 from __future__ import annotations
 
+import json
 import os
 import sqlite3
 import threading
