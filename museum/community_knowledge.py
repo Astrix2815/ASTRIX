@@ -661,7 +661,7 @@ def _answer_single_game_question(text: str, language: str = "en", game: str | No
     geode_terms = ("geode", "crack", "đập đá", "mở đá", "geode stone", "đá rough", "đá astral", "da rough", "da astral", "rough geode", "astral geode", "primordial")
     if any(term in q for term in geode_terms):
         stone_key = next((key for key in GEODE_STONES if key in q or GEODE_STONES[key]["name"].casefold() in q), None)
-        if any(word in q for word in ("cost", "costs", "price", "how much", "giá", "bao nhiêu", "chi phí", "chance", "probability", "odds", "tỷ lệ", "rate", "fragment", "mảnh", "what", "do", "benefit", "worth", "explain", "công dụng", "dùng để")) and stone_key:
+        if any(word in q for word in ("cost", "costs", "price", "how much", "giá", "bao nhiêu", "chi phí", "chance", "probability", "odds", "tỷ lệ", "rate", "fragment", "mảnh", "what", "do", "benefit", "worth", "explain", "tell", "about", "describe", "details", "detail", "information", "info", "what is", "what's", "nói về", "thông tin", "giới thiệu", "について", "介绍", "소개", "के बारे में", "háblame", "información", "parle-moi", "informations", "erzähl mir", "informationen", "công dụng", "dùng để")) and stone_key:
             stone = GEODE_STONES[stone_key]
             event = "Event-exclusive. " if stone.get("event_only") else ""
             if lang == "vi" and stone.get("event_only"):
