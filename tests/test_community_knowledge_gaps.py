@@ -248,6 +248,7 @@ class KnowledgeGapStoreTests(unittest.TestCase):
             "url": url, "host": "example.com", "title": "Official Guide",
             "text": "The Mythic pity limit is 100 pulls.", "updated_at": "2026-12-10",
         }
+        self.store.record_external_source_check(123, page)
         self.store.save_research_proposal(
             123, gap["id"], gap["question"], {"external_pages": [page]}
         )
