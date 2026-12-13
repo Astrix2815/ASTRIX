@@ -23,15 +23,15 @@ def _fold(value: str) -> str:
 
 
 _SELF_REFERENCES = {
-    "en": ("this bot", "your bot", "this game", "astrix", "in astrix"),
-    "vi": ("bot nay", "game nay", "game cua bot", "bot cua ban", "astrix"),
-    "ja": ("astrix", "このbot", "このゲーム"),
-    "zh-CN": ("astrix", "这个机器人", "这个bot", "这个游戏"),
-    "ko": ("astrix", "이 봇", "이 게임"),
-    "hi": ("astrix", "इस बॉट", "इस गेम"),
-    "es": ("astrix", "este bot", "este juego"),
-    "fr": ("astrix", "ce bot", "ce jeu"),
-    "de": ("astrix", "dieser bot", "diesem bot", "dieses spiel"),
+    "en": ("this bot", "your bot", "astrix", "in astrix"),
+    "vi": ("bot nay", "game cua bot", "bot cua ban", "astrix"),
+    "ja": ("astrix", "このbot"),
+    "zh-CN": ("astrix", "这个机器人", "这个bot"),
+    "ko": ("astrix", "이 봇"),
+    "hi": ("astrix", "इस बॉट"),
+    "es": ("astrix", "este bot"),
+    "fr": ("astrix", "ce bot"),
+    "de": ("astrix", "dieser bot", "diesem bot"),
 }
 
 _GUIDES = {
@@ -185,7 +185,7 @@ _OVERVIEW = {
 }
 
 _FEATURES = {
-    "en": "**Things you can do in ASTRIX**\n• Explore: `a dig` → `a claim` for expedition rewards.\n• Collect: `a pull` for Supply Crates; `a geode` and `a crack` for Geodes.\n• Discover: `a index` to browse the Codex; `a unlock` to track your collection.\n• Build: `a team` to manage characters and armaments.\n• Develop: `a daily`, `a quest`, `a shop`, `a ach`, `a title`.\n• Showcase: `a museum` and `a profile`.\nUse `a guide` for the in-bot guide. Personal progress is shown by the game commands, not by this chat assistant.",
+    "en": "**Things you can do in ASTRIX**\n• Explore: `a dig` → `a claim` for expedition rewards.\n• Collect: `a pull` for Supply Crates; `a geode` and `a crack` for Geodes.\n• Discover: `a index` to browse the Codex; `a unlock` to track your collection.\n• Build: `a team` to manage characters and armaments.\n• Develop: `a daily`, `a quest`, `a shop`, `a ach`, `a title`.\n• Showcase: `a museum` and `a profile`.\nUse `a guide` for the in-bot guide. This chat assistant cannot directly read your private save; use game commands to check personal progress.",
     "vi": "**Bạn có thể làm gì trong ASTRIX?**\n• Thám hiểm: `a dig` → `a claim` để nhận thưởng Expedition.\n• Sưu tập: `a pull` để mở Supply Crates; `a geode` và `a crack` để xử lý Geode.\n• Khám phá: `a index` để xem Codex; `a unlock` để theo dõi bộ sưu tập.\n• Xây đội: `a team` để quản lý Characters và Armaments.\n• Phát triển: `a daily`, `a quest`, `a shop`, `a ach`, `a title`.\n• Trưng bày: `a museum` và `a profile`.\nDùng `a guide` để xem hướng dẫn đầy đủ trong bot. Trạng thái cá nhân hãy kiểm tra bằng lệnh game; trợ lý chat không tự xem save của bạn.",
     "ja": "**ASTRIXでできること**\n• 探索：`a dig` → `a claim`で遠征報酬を獲得。\n• 収集：`a pull`でSupply Crate、`a geode`と`a crack`でGeode。\n• 発見：`a index`でCodexを閲覧し、`a unlock`でコレクションを確認。\n• 編成：`a team`でCharactersとArmamentsを管理。\n• 成長：`a daily`、`a quest`、`a shop`、`a ach`、`a title`。\n• 展示：`a museum`と`a profile`。\n詳しくはゲーム内ガイド`a guide`をご利用ください。個人の進行状況はゲームコマンドで確認してください。",
     "zh-CN": "**你可以在 ASTRIX 中做这些事**\n• 探险：运行 `a dig` → `a claim` 获取远征奖励。\n• 收集：用 `a pull` 开启 Supply Crates；用 `a geode` 和 `a crack` 处理 Geodes。\n• 探索：用 `a index` 浏览 Codex，用 `a unlock` 查看收藏进度。\n• 组队：用 `a team` 管理 Characters 和 Armaments。\n• 成长：`a daily`、`a quest`、`a shop`、`a ach`、`a title`。\n• 展示：`a museum` 和 `a profile`。\n完整说明请运行 `a guide`。个人进度请通过游戏命令查看，聊天助手不会直接读取你的存档。",
