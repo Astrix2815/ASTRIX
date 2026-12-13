@@ -80,7 +80,7 @@ class KnowledgeGapStoreTests(unittest.TestCase):
         self.store.capture(123, "How much does the Curio archive cost?", "en", "hsr")
         pending = self.store.list_pending(123)[0]
         entry_id = self.store.approve(
-            123, pending["id"], "The Curio archive is free to browse.", 999
+            123, pending["id"], "The Curio archive is free to browse."
         )
         self.assertGreater(entry_id, 0)
         self.assertEqual(self.store.list_pending(123), [])
