@@ -31,6 +31,23 @@ class ContextFrameTests(unittest.TestCase):
         frame.update("actually, I mean Kafka", language="en", now=2)
         self.assertEqual(frame.character, "Kafka")
 
+    def test_context_frame_resolves_game_answer_to_pending_character_clarification(self):
+        frame = ContextFrame()
+        frame.update(
+            "Can you give me a build for Lucy?",
+            language="en",
+            assistant_text="I found more than one possible character match. Which character and game did you mean?",
+            now=1,
+        )
+        self.assertTrue(frame.pending_clarification)
+        self.assertIsNone(frame.character)
+
+        frame.update("HSR", language="en", now=2)
+        self.assertEqual(frame.character, "Lucy")
+        self.assertEqual(frame.game, "hsr")
+        self.assertEqual(frame.turn_kind, "answer_to_clarification")
+        self.assertFalse(frame.pending_clarification)
+
     def test_turn_state_machine_distinguishes_followup_and_topic_switch(self):
         frame = ContextFrame()
         frame.update("Tell me about Firefly", language="en", now=1)
