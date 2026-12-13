@@ -1,0 +1,103 @@
+"""Tests for the optional generative layer in the actual Discord chat runtime."""
+import asyncio
+import unittest
+from types import SimpleNamespace
+
+from museum.community import LocalContextAssistant
+
+
+def make_message(text: str):
+    return SimpleNamespace(
+        content=text,
+        guild=SimpleNamespace(id=1),
+        channel=SimpleNamespace(id=2, name="general", parent_id=None),
+        author=SimpleNamespace(id=3),
+    )
+
+
+class FakeGenerativeEngine:
+    enabled = True
+
+    def __init__(self, result):
+        self.result = result
+        self.calls = []
+
+    async def reply(self, **kwargs):
+        self.calls.append(kwargs)
+        return self.result
+
+    async def start(self):
+        return None
+
+    async def close(self):
+        return None
+
+    def metrics_snapshot(self):
+        return {"provider_calls": len(self.calls)}
+
+
+class GenerativeRuntimeIntegrationTests(unittest.TestCase):
+    def test_enabled_engine_receives_private_history_grounding_and_saved_locale(self):
+        async def scenario():
+            assistant = LocalContextAssistant()
+            message = make_message("What does Firefly do in ASTRIX?")
+            assistant.remember_dialogue(message, "Earlier question", "Earlier answer")
+            engine = FakeGenerativeEngine("A clearer generated answer.")
+            assistant.chat_engine = engine
+            assistant.model_grounding = lambda *args: "Verified Firefly facts."
+            answer = await assistant.respond_async(
+                message,
+                language="vi",
+                channel_context=[(999, "A different member's private discussion")],
+            )
+            self.assertEqual(answer, "A clearer generated answer.")
+            self.assertEqual(len(engine.calls), 1)
+            call = engine.calls[0]
+            self.assertEqual(call["language"], "vi")
+            self.assertEqual(call["user_text"], "What does Firefly do in ASTRIX?")
+            self.assertEqual(call["grounded_context"], "Verified Firefly facts.")
+            self.assertEqual(call["history"], [("Earlier question", "Earlier answer")])
+            self.assertNotIn(
+                "A different member's private discussion",
+                repr(call),
+            )
+        asyncio.run(scenario())
+
+    def test_provider_failure_or_empty_generation_keeps_offline_answer(self):
+        async def scenario():
+            assistant = LocalContextAssistant()
+            message = make_message("How much is the Astral Geode?")
+            assistant.chat_engine = FakeGenerativeEngine(None)
+            assistant.model_grounding = lambda *args: "Verified Geode price."
+            answer = await assistant.respond_async(message, language="en")
+            self.assertIn("1,800 Coins", answer)
+            self.assertEqual(len(assistant.chat_engine.calls), 1)
+        asyncio.run(scenario())
+
+    def test_cross_language_grounding_parses_input_language_but_localizes_facts(self):
+        assistant = LocalContextAssistant()
+        message = make_message("What does Firefly do in ASTRIX?")
+        answer = assistant.model_grounding(
+            message,
+            language="vi",
+            input_language="en",
+        )
+        self.assertIsNotNone(answer)
+        self.assertIn("Firefly", answer)
+        self.assertIn("25%", answer)
+
+    def test_disabled_engine_returns_offline_answer_without_provider_call(self):
+        async def scenario():
+            assistant = LocalContextAssistant()
+            message = make_message("How much is the Astral Geode?")
+            engine = FakeGenerativeEngine("should never be used")
+            engine.enabled = False
+            assistant.chat_engine = engine
+            answer = await assistant.respond_async(message, language="en")
+            self.assertIn("1,800 Coins", answer)
+            self.assertEqual(engine.calls, [])
+        asyncio.run(scenario())
+
+
+if __name__ == "__main__":
+    unittest.main()
