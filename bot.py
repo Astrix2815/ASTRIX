@@ -1657,6 +1657,43 @@ async def on_ready():
     feedback_digest_scheduler.start()
 
 
+async def _record_runtime_error(guild_id: int | None, command_name: str, error_type: str):
+  """Persist a privacy-minimized aggregate for admin diagnostics."""
+  if not guild_id:
+    return
+  cog = bot.get_cog("CommunityReportsCog")
+  if cog is None:
+    return
+  try:
+    await asyncio.to_thread(
+        cog.store.record_runtime_error, guild_id, command_name, error_type
+    )
+  except Exception as telemetry_error:
+    # Telemetry must never break the original command error handler.
+    print(f"[ASTRIX] Runtime error telemetry skipped: {type(telemetry_error).__name__}")
+
+
+@bot.tree.error
+async def on_app_command_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
+  if isinstance(error, (app_commands.CommandOnCooldown, app_commands.MissingPermissions,
+                        app_commands.CheckFailure, app_commands.TransformerError)):
+    return
+  original = getattr(error, "original", error)
+  command = getattr(interaction, "command", None)
+  command_name = getattr(command, "qualified_name", None) or getattr(command, "name", "unknown")
+  await _record_runtime_error(interaction.guild_id, command_name, type(original).__name__)
+  print(f"[ASTRIX] Application command {command_name!r} failed: {type(original).__name__}")
+  traceback.print_exception(type(original), original, original.__traceback__)
+  try:
+    message = "Something went wrong while running that command. The error was recorded for the server admins."
+    if interaction.response.is_done():
+      await interaction.followup.send(message, ephemeral=True)
+    else:
+      await interaction.response.send_message(message, ephemeral=True)
+  except (discord.Forbidden, discord.HTTPException):
+    pass
+
+
 @bot.event
 async def on_command_error(ctx: commands.Context, error):
   if isinstance(error, (commands.CommandNotFound, commands.NotOwner)):
@@ -1689,6 +1726,10 @@ async def on_command_error(ctx: commands.Context, error):
     return
 
   orig = getattr(error, "original", error)
+  command_name = getattr(ctx.command, "qualified_name", None) or "unknown"
+  await _record_runtime_error(
+      getattr(ctx.guild, "id", None), command_name, type(orig).__name__
+  )
   # Full details go to the server log, not to the channel.
   print(
       f"[ASTRIX] Error in command {ctx.command} (user {ctx.author.id},"
