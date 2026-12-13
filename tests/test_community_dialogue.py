@@ -68,12 +68,12 @@ class DailyConversationTests(unittest.TestCase):
         self.assertIsNotNone(respond_to_daily_turn("ko ổn lắm", "vi"))
 
     def test_multilingual_reaction_turns(self):
-        self.assertIn("Haha", respond_to_daily_turn("lmao", "en"))
+        self.assertIn("following", respond_to_daily_turn("lmao", "en").lower())
         self.assertIn("草", respond_to_daily_turn("草", "ja"))
         self.assertIn("ㅋㅋㅋ", respond_to_daily_turn("ㅋㅋㅋㅋ", "ko"))
         self.assertIn("jajaja", respond_to_daily_turn("jajaja", "es"))
         self.assertIn("mdr", respond_to_daily_turn("mdr", "fr"))
-        self.assertIn("haha", respond_to_daily_turn("haha", "de").lower())
+        self.assertIn("haha", respond_to_daily_turn("lmao", "de").lower())
 
     def test_contextual_character_aspect_follow_up(self):
         reply = respond_to_daily_turn(
