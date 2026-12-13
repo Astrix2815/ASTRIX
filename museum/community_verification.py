@@ -91,6 +91,77 @@ def detect_source_conflicts(evidence: str | None, *, limit: int = 5) -> tuple[st
     return tuple(conflicts)
 
 
+_NEGATION = {
+    "not", "no", "never", "without", "cannot", "can't", "doesn't", "don't",
+    "isn't", "aren't", "wasn't", "weren't", "won't", "не", "нет",
+    "không", "chưa", "chẳng", "khong", "chua", "chang",
+}
+_SENTENCE_STOPWORDS = _KEY_STOPWORDS | {
+    "this", "that", "these", "those", "it", "its", "they", "them", "their",
+    "there", "here", "also", "only", "just", "very", "more", "most",
+    "can", "could", "should", "would", "will", "may", "might", "must",
+    "not", "no", "never", "without", "yes", "true", "false",
+    "không", "chưa", "là", "của", "và", "có", "được", "này", "đó",
+}
+
+
+def _semantic_sentence_facts(block: str) -> list[tuple[str, frozenset[str], bool]]:
+    """Extract simple proposition fingerprints; intentionally not a full NLP parser."""
+    facts = []
+    for sentence in re.split(r"(?<=[.!?])\\s+|\\n+", block):
+        sentence = sentence.strip()
+        if not sentence or len(sentence) > 500:
+            continue
+        tokens = re.findall(r"[a-z0-9]+|[\\u3040-\\u30ff\\u3400-\\u9fff\\uac00-\\ud7af]+", sentence.casefold())
+        content = frozenset(
+            token for token in tokens
+            if token not in _SENTENCE_STOPWORDS and len(token) > 1
+        )
+        if len(content) < 3:
+            continue
+        negative = any(token in _NEGATION for token in tokens)
+        facts.append((sentence[:180], content, negative))
+    return facts
+
+
+def detect_semantic_conflicts(evidence: str | None, *, similarity_threshold: float = 0.78, limit: int = 5) -> tuple[str, ...]:
+    """Flag near-identical propositions with opposite explicit polarity across source blocks.
+
+    This is a conservative lexical heuristic. It does not infer causality,
+    temporal changes, exceptions, or complex conditional statements.
+    """
+    blocks = _source_blocks(str(evidence or ""))
+    if len(blocks) < 2:
+        return ()
+    per_block = [_semantic_sentence_facts(block) for block in blocks]
+    conflicts: list[str] = []
+    seen: set[tuple[str, str]] = set()
+    threshold = max(0.65, min(float(similarity_threshold), 0.95))
+
+    for left_index in range(len(per_block)):
+        for right_index in range(left_index + 1, len(per_block)):
+            for left_text, left_tokens, left_negative in per_block[left_index]:
+                for right_text, right_tokens, right_negative in per_block[right_index]:
+                    if left_negative == right_negative:
+                        continue
+                    overlap = len(left_tokens & right_tokens)
+                    union = len(left_tokens | right_tokens)
+                    similarity = overlap / union if union else 0.0
+                    if overlap < 3 or similarity < threshold:
+                        continue
+                    pair = tuple(sorted((left_text, right_text)))
+                    if pair in seen:
+                        continue
+                    seen.add(pair)
+                    conflicts.append(
+                        "Opposite-polarity source statements: "
+                        + repr(left_text) + " versus " + repr(right_text)
+                    )
+                    if len(conflicts) >= max(1, min(int(limit), 10)):
+                        return tuple(conflicts)
+    return tuple(conflicts)
+
+
 def verify_grounded_answer(answer: str, evidence: str | None) -> VerificationResult:
     """Reject numeric claims and inline-code ASTRIX commands absent from evidence."""
     draft = str(answer or "")
