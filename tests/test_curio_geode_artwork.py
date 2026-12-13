@@ -127,9 +127,14 @@ class CurioGeodeArtworkTests(unittest.TestCase):
         )
       self.assertEqual(actual, expected)
 
-  def test_curio_section_legacy_label_normalizes_to_curios(self):
-    self.assertEqual(catalog.normalize_section("Curios (Relics)"), "Curios")
-    self.assertEqual(catalog.normalize_section("Relics & Curios"), "Curios")
+  def test_curio_section_legacy_and_astrix_collection_labels_normalize_to_curios(self):
+    for label in (
+        "Curios (Relics)", "Relics & Curios", "The Starbound Atlas",
+        "Chronicles Beyond Time", "Relics of the Abyss", "Echoes of Eternity",
+        "Genesis Remnants", "Heirlooms of the Firmament",
+    ):
+      with self.subTest(label=label):
+        self.assertEqual(catalog.normalize_section(label), "Curios")
 
   def test_character_artwork_url_is_cache_busted_too(self):
     with tempfile.TemporaryDirectory() as root:
