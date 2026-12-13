@@ -63,6 +63,8 @@ def compare_geodes(language: str = "en") -> str | None:
 _PENDING_QUESTIONS = (
     (("game", "character"), (
         "which game and character", "what game and character",
+        "which character and game", "what character and game",
+        "which character and which game", "which game and which character",
         "game nào và nhân vật nào", "game va nhan vat nao",
         "どのゲーム", "哪个游戏", "어떤 게임", "कौन सा गेम",
         "qué juego", "quel jeu", "welches spiel",
