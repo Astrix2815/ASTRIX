@@ -342,6 +342,22 @@ class GithubPullFallbackTests(unittest.TestCase):
     self.assertIsNone(asyncio.run(self.st.pull_from_github()))
     self.assertTrue(self.st.last_pull_failed)
 
+  def test_private_repo_check_falls_back_to_next_configured_token(self):
+    os.environ["GITHUB_TOKEN"] = "fallback-token"
+    st = storage.SaveStorage(self.path)
+    import base64
+    encoded = base64.b64encode(json.dumps(self.payload).encode()).decode()
+    _FakeSession.responses = [
+        _FakeResp(404, text="Not Found"),
+        _FakeResp(200, {"private": True, "default_branch": "main"}),
+        _FakeResp(200, {"content": encoded, "size": 10}),
+    ]
+    result = asyncio.run(st.pull_from_github())
+    self.assertEqual(set(result), set(self.payload))
+    self.assertEqual(st.github_token, "fallback-token")
+    self.assertEqual(st.github_token_source, "GITHUB_TOKEN")
+    self.assertEqual(st.github_auth_status, "verified")
+
   def test_inline_content_still_works(self):
     import base64
     enc = base64.b64encode(json.dumps(self.payload).encode()).decode()
