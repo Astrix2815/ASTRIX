@@ -12,7 +12,7 @@ from collections import defaultdict, deque
 import discord
 from discord.ext import commands
 
-from museum.community_ai import CommunityAI, detect_language
+from museum.community_nlu import detect_language
 
 
 GAME_ROLES = {
@@ -542,14 +542,9 @@ class CommunityCog(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
         self.assistant = LocalContextAssistant()
-        self.chat_engine = CommunityAI()
 
     async def cog_load(self):
-        await self.chat_engine.start()
         self.bot.add_view(GameRoleView())
-
-    async def cog_unload(self):
-        await self.chat_engine.close()
 
     @commands.group(name="community", invoke_without_command=True)
     @commands.guild_only()
@@ -637,27 +632,8 @@ class CommunityCog(commands.Cog):
         if not answer:
             return
 
-        grounded_context = self.assistant.model_grounding(message, language)
-        try:
-            generated = await self.chat_engine.reply(
-                user_text=clean,
-                language=language,
-                game=self.assistant._game_context(message.channel),
-                history=self.assistant.dialogue_for(message),
-                grounded_context=grounded_context,
-                fallback_answer=answer,
-            )
-            if generated:
-                answer = generated
-            else:
-                # Offline mode must still use verified game knowledge, not only
-                # the generic conversation template. This also covers provider
-                # quota/network failures without changing gameplay or saves.
-                from museum.community_ai import choose_offline_answer
-                answer = choose_offline_answer(answer, grounded_context) or answer
-        except Exception as exc:
-            print(f"[ASTRIX] Generative chat fallback: {type(exc).__name__}: {exc}")
-
+        # The offline Cognitive Engine is the only runtime response path.
+        # No provider client, API key, network request, or model is initialized.
         self.assistant.remember_dialogue(message, clean, answer)
         try:
             await message.reply(
