@@ -182,13 +182,26 @@ def main() -> int:
         parser.error("users and rounds must be positive integers")
     report = asyncio.run(run_suite(users, args.rounds))
     print(f"{'burst users':>12} {'reqs':>7} {'RPS':>9} {'p50 ms':>9} {'p95 ms':>9} "
-          f"{'p99 ms':>9} {'max ms':>9} {'errors':>8} {'RSS MB':>9}")
+          f"{'p99 ms':>9} {'loop p95':>9} {'py peak MB':>10} {'max ms':>9} "
+          f"{'errors':>8} {'RSS MB':>9}")
     for row in report["results"]:
         lat = row["latency_ms"]
         print(f"{row['users_per_burst']:>12} {row['requests']:>7} "
               f"{row['throughput_rps']:>9.2f} {lat['p50']:>9.3f} {lat['p95']:>9.3f} "
-              f"{lat['p99']:>9.3f} {lat['max']:>9.3f} {row['errors']:>8} "
-              f"{row['memory']['process_rss_peak_mb']:>9.2f}")
+              f"{lat['p99']:>9.3f} {row['event_loop_lag_ms']['p95']:>9.3f} "
+              f"{row['memory']['python_peak_mb']:>10.3f} {lat['max']:>9.3f} "
+              f"{row['errors']:>8} {row['memory']['process_rss_peak_mb']:>9.2f}")
+    churn = report["memory_churn"]
+    print(
+        "memory churn: created={created_sessions}, active={active_sessions_after_churn}/"
+        "{configured_session_cap}, messages={user_messages_after_churn}, "
+        "dialogue_turns={dialogue_turns_after_churn}, all_caps_respected={caps}".format(
+            **churn,
+            caps=all(churn[key] for key in (
+                "session_cap_respected", "message_cap_respected", "dialogue_cap_respected"
+            )),
+        )
+    )
     if args.json_path:
         with open(args.json_path, "w", encoding="utf-8") as handle:
             json.dump(report, handle, ensure_ascii=False, indent=2)
