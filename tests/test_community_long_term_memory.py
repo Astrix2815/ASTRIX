@@ -56,7 +56,7 @@ class LongTermMemoryStoreTests(unittest.TestCase):
     def test_provider_sharing_is_separate_and_off_by_default(self):
         self.store.enable(1, 10)
         self.store.remember(1, 10, "preference", "Prefer short answers")
-        self.assertEqual(self.store.provider_context(1, 10, "hello"), "")
+        self.assertEqual(self.store.provider_context(1, 10, "please keep answers concise"), "")
         self.assertTrue(self.store.set_provider_sharing(1, 10, False))
         self.assertFalse(self.store.status(1, 10)["provider_share"])
         self.assertTrue(self.store.set_provider_sharing(1, 10, True))
