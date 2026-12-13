@@ -23,6 +23,7 @@ def compare_geodes(language: str = "en") -> str:
             "cost": cost,
             "tier": str(stone["min_tier"]),
             "chance": chance,
+            "chance_percent": chance * 100,
             "fragments": int(stone["bonus_fragments"]),
             "event_only": bool(stone.get("event_only")),
             "cost_per_point": cost / (chance * 100),
@@ -40,7 +41,7 @@ def compare_geodes(language: str = "en") -> str:
         footer = "Dữ liệu: museum.config.GEODE_STONES."
     else:
         title = "**Geode comparison — ASTRIX configuration**"
-        header = "• **{name}** — {cost:,} Coins · guaranteed {tier}+ · {chance:.0f}% full unlock · +{fragments} fragments on failure{event}"
+        header = "• **{name}** — {cost:,} Coins · guaranteed {tier}+ · {chance_percent:.0f}% full unlock · +{fragments} fragments on failure{event}"
         ratio = "Cost per 1 percentage point of full-unlock chance: **{ratio:,.1f} Coins**."
         note = ("This is a cost/chance ratio, not expected value or proof that one option is universally best: "
                 "each Geode has a different guaranteed rarity floor and fragment outcome.")
