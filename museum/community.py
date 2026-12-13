@@ -1117,11 +1117,7 @@ class LocalContextAssistant:
         self.memory.remember_dialogue(key, user_text, assistant_text)
         frame = self.memory.context_frame_for(key)
         if frame is not None:
-            from museum.community_context import is_clarification_question
-            frame.last_assistant_text = str(assistant_text or "")[:1600]
-            frame.pending_clarification = is_clarification_question(
-                frame.last_assistant_text
-            )
+            frame.record_assistant_turn(assistant_text)
 
     def forget_context(self, message: discord.Message) -> None:
         """Clear this user's conversation in this channel without touching saves."""
