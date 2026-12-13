@@ -125,3 +125,8 @@ PYTHONPATH=. python tools/bench/bench_community.py --users 1,10,50,100,200 --rou
 ```
 
 It measures synchronous response-path latency (p50/p95/p99), throughput, event-loop lag, Python allocation peak and process RSS. The CI benchmark uses synthetic Discord-like messages and never contacts Discord, Railway, external APIs or player storage. It is useful for comparing code changes on the same CI runner, but it excludes gateway/network latency and does not establish production capacity. The CI job publishes the JSON report as a short-lived artifact.
+
+
+## Event-loop responsiveness
+
+The Discord message listener calls the assistant through `respond_async()`. NLU and knowledge lookup run in a worker thread rather than blocking the Discord event loop. A per-assistant async lock serializes these stateful responses, and a re-entrant thread lock also protects callers that use the synchronous API. This preserves deterministic conversation-memory updates while allowing the gateway and unrelated bot commands to continue being scheduled. The benchmark reports end-to-end queueing latency separately from the internal processing counters.
