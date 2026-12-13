@@ -1747,7 +1747,7 @@ class CommunityCog(commands.Cog):
         try:
             entry_id = await asyncio.to_thread(
                 self.assistant.knowledge_gaps.approve,
-                int(ctx.guild.id), gap_id, answer, int(ctx.author.id),
+                int(ctx.guild.id), gap_id, answer,
             )
         except ValueError as exc:
             return await ctx.send(str(exc))
