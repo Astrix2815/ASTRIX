@@ -14,7 +14,7 @@ class ConversationSignalTests(unittest.TestCase):
             ("आज मैं बहुत उदास महसूस कर रहा हूँ", "hi", "sadness", "आसान"),
             ("Estoy muy emocionado", "es", "excitement", "ilusión"),
             ("Je me sens seul", "fr", "loneliness", "solitude"),
-            ("Ich bin heute gestresst", "de", "stress", "vieles"),
+            ("Ich bin heute gestresst", "de", "stress", "einiges"),
         )
         for text, language, expected, response_hint in cases:
             with self.subTest(text=text):
