@@ -302,7 +302,7 @@ def _character_profile_answer(text: str, language: str = "en") -> str | None:
             "design": "The local catalog has a short character profile, not a verified breakdown of outfit, colors or visual motifs.",
             "personality": "This is a concise curated profile, not a complete personality analysis.",
             "story": "This is a short curated introduction, not a complete lore timeline or quest-by-quest summary.",
-            "overview": "This is a short catalog introduction. I won't invent details beyond the reviewed profile.",
+            "overview": "This is a short catalog introduction. I won't invent lore or details beyond the reviewed profile.",
         },
         "vi": {
             "design": "Danh mục offline chỉ có phần giới thiệu ngắn, chưa có phân tích tạo hình đã xác minh về trang phục, màu sắc hay họa tiết.",
@@ -332,8 +332,12 @@ def _character_profile_answer(text: str, language: str = "en") -> str | None:
     scope = scopes.get(language, scopes["en"]).get(aspect, "")
     if language == "vi":
         source_note = "Mô tả nội dung hiện được lưu bằng tiếng Anh trong kho ASTRIX."
-    elif language in {"es", "fr", "de"}:
-        source_note = "The catalog's source description is currently stored in English."
+    elif language == "fr":
+        source_note = "La description source du catalogue est actuellement stockée en anglais."
+    elif language == "es":
+        source_note = "La descripción original del catálogo está guardada actualmente en inglés."
+    elif language == "de":
+        source_note = "Die ursprüngliche Katalogbeschreibung ist derzeit auf Englisch gespeichert."
     else:
         source_note = ""
 
