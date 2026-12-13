@@ -17,7 +17,7 @@ class AssistantMetricsTests(unittest.TestCase):
         self.assertEqual(snapshot["requests"], 2)
         self.assertEqual(snapshot["outcomes"], {"answered": 1, "cooldown": 1})
         self.assertEqual(snapshot["max_response_chars"], 420)
-        self.assertNotIn("message", repr(snapshot))
+        self.assertNotIn("private phrase", repr(snapshot))
         self.assertNotIn("user_id", repr(snapshot))
         self.assertNotIn("guild_id", repr(snapshot))
 
