@@ -256,7 +256,7 @@ class LocalContextAssistant:
         from museum.i18n import normalize_language
 
         lang = normalize_language(language)
-        requested_lang = language if language in {"vi", "en", "ja", "zh-CN", "ko", "hi", "es", "fr", "de"} else lang
+        requested_lang = lang
         from museum.community_knowledge import retrieve_game_knowledge, social_reply
         from museum.community_nlu import normalize_message, detect_language
         from museum.community_dialogue import respond_to_daily_turn, is_correction, is_topic_switch, strip_correction_prefix
@@ -368,7 +368,7 @@ class LocalContextAssistant:
         )
         daily_reply = respond_to_daily_turn(
             daily_input,
-            input_lang,
+            lang,
             previous_user=previous_user,
             previous_assistant=previous_assistant,
         )
@@ -377,8 +377,8 @@ class LocalContextAssistant:
 
         # Classify a standalone social turn before attaching prior entities. Otherwise
         # "thanks" could inherit the previous Geode/character and repeat its answer.
-        # Use the detected language of this message for both normalization
-        # and the social-response locale. The player's UI locale may differ.
+        # Normalize in the detected input language, but keep the saved account
+        # locale for the social response itself.
         social = social_reply(normalize_message(text or "", input_lang), lang, history)
         if social:
             return social
