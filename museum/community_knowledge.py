@@ -459,6 +459,13 @@ def _answer_single_game_question(text: str, language: str = "en", game: str | No
             links = "\n".join(f"• {item['name']}: {item['url']}" for item in guide["sources"][:4])
             return messages["build"].format(name=guide["name"], game=guide["game_name"], links=links)
         if any(name.casefold() in q for names in GUIDE_ROSTERS.values() for name in names):
+            # A recognized catalog character may still have no curated build guide.
+            # For an explicit gameplay question, return the honest local-data limit
+            # instead of falsely claiming the character name itself is ambiguous.
+            if any(term in q for term in ("gameplay", "playstyle", "jugabilidad", "style de jeu", "spielweise")):
+                profile_answer = _character_profile_answer(text, lang)
+                if profile_answer:
+                    return profile_answer
             return messages["build_ambiguous"]
 
     # Character profile text is sourced from ASTRIX's curated catalog.
