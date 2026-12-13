@@ -1770,8 +1770,17 @@ class MuseumView(discord.ui.View):
     render_player["displayed"] = active_displayed
     banner_locale = _saved_locale(self.cog, self.uid)
     render_player["language"] = banner_locale
+    frame_active = (
+        bool(self.cog._has_active_item(player, "celestial_frame"))
+        if hasattr(self.cog, "_has_active_item")
+        else (
+            "celestial_frame" in (player.get("owned_items") or [])
+            and bool((player.get("item_toggles") or {}).get("celestial_frame", True))
+        )
+    )
     cache_key = (banner_locale, page, max_slots, round(float(synergy), 4), tuple(names),
-                 tuple(active_displayed), int(player.get("museum_lv", 1) or 1))
+                 tuple(active_displayed), int(player.get("museum_lv", 1) or 1),
+                 frame_active)
     cached = self._gallery_cache.get(cache_key)
     if cached is not None:
       return discord.File(io.BytesIO(cached), filename="astrix_museum_exhibition.jpg")
