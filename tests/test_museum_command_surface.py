@@ -387,3 +387,29 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_owner_panel_exposes_runtime_and_knowledge_diagnostics(self):
+        source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        owner_view = source.split("class OwnerSecretView", 1)[1].split(
+            "async def _build_owner_health_embed", 1
+        )[0]
+        self.assertIn("async def runtime_health", owner_view)
+        self.assertIn("async def knowledge_intelligence", owner_view)
+        self.assertIn('label="Runtime Health"', owner_view)
+        self.assertIn('label="Knowledge Intelligence"', owner_view)
+        self.assertIn('name="🩺 Operations & Knowledge Intelligence"', source)
+        for command_name in ("admin_health", "admin_knowledge"):
+            self.assertIn(f'name="{command_name}"', source)
+        self.assertIn("if not await _is_bot_owner(ctx.author):", source)
+        health = source.split("async def _build_owner_health_embed", 1)[1].split(
+            "async def _build_owner_knowledge_embed", 1
+        )[0]
+        self.assertIn("remote_conflict_detected", health)
+        self.assertIn("push_blocked", health)
+        knowledge = source.split("async def _build_owner_knowledge_embed", 1)[1].split(
+            "def _build_owner_secret_embed", 1
+        )[0]
+        self.assertIn("integrity_audit", knowledge)
+        self.assertIn("list_proposals", knowledge)
+        self.assertNotIn('item["question"]', knowledge)

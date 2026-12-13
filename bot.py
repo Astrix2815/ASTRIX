@@ -1003,6 +1003,30 @@ class OwnerSecretView(discord.ui.View):
     lines.append("\nReports are signals for manual review, not proof that an answer is false.")
     await interaction.followup.send("\n".join(lines)[:1950], ephemeral=True)
 
+  @discord.ui.button(
+      label="Runtime Health",
+      style=discord.ButtonStyle.primary,
+      emoji="🩺",
+      row=3,
+  )
+  async def runtime_health(self, interaction: discord.Interaction, button: discord.ui.Button):
+    if not await _is_bot_owner(interaction.user):
+      return await interaction.response.send_message("❌ Owner only.", ephemeral=True)
+    await interaction.response.defer(ephemeral=True, thinking=True)
+    await interaction.followup.send(embed=await _build_owner_health_embed(), ephemeral=True)
+
+  @discord.ui.button(
+      label="Knowledge Intelligence",
+      style=discord.ButtonStyle.primary,
+      emoji="📚",
+      row=4,
+  )
+  async def knowledge_intelligence(self, interaction: discord.Interaction, button: discord.ui.Button):
+    if not await _is_bot_owner(interaction.user):
+      return await interaction.response.send_message("❌ Owner only.", ephemeral=True)
+    await interaction.response.defer(ephemeral=True, thinking=True)
+    await interaction.followup.send(embed=await _build_owner_knowledge_embed(), ephemeral=True)
+
   async def on_timeout(self):
     for child in self.children:
       if hasattr(child, "disabled"):
@@ -1013,6 +1037,103 @@ class OwnerSecretView(discord.ui.View):
         await message.edit(view=self)
       except (discord.NotFound, discord.Forbidden, discord.HTTPException):
         pass
+
+
+async def _build_owner_health_embed() -> discord.Embed:
+  """Private, metadata-only runtime and persistent-save diagnostics."""
+  embed = discord.Embed(
+      title="🩺 ASTRIX · Runtime Health",
+      color=discord.Color.green() if bot.is_ready() else discord.Color.orange(),
+      timestamp=datetime.now(timezone.utc),
+  )
+  latency = round(float(bot.latency) * 1000) if bot.latency is not None else None
+  embed.add_field(name="Gateway", value="Online" if bot.is_ready() else "Not ready", inline=True)
+  embed.add_field(name="Latency", value=f"{latency} ms" if latency is not None else "Unknown", inline=True)
+  embed.add_field(name="Servers", value=str(len(bot.guilds)), inline=True)
+  embed.add_field(name="Cached users", value=str(len(bot.users)), inline=True)
+  embed.add_field(name="Prefix commands", value=str(len(bot.commands)), inline=True)
+  embed.add_field(name="Slash commands", value=str(len(bot.tree.get_commands())), inline=True)
+  embed.add_field(
+      name="Loaded modules",
+      value=", ".join(sorted(bot.cogs.keys()))[:900] or "None",
+      inline=False,
+  )
+  cog = bot.get_cog("MuseumGame")
+  if cog is not None and getattr(cog, "storage", None) is not None:
+    storage = cog.storage
+    path = str(getattr(storage, "save_file", "unknown"))
+    exists = os.path.isfile(path)
+    size = os.path.getsize(path) if exists else 0
+    backup = os.path.isfile(str(getattr(storage, "backup_file", f"{path}.bak")))
+    embed.add_field(
+        name="Persistent Save",
+        value=(
+            f"Path: `{path[:180]}`\n"
+            f"Exists: **{'Yes' if exists else 'No'}** · Size: **{size:,} bytes**\n"
+            f"Local backup: **{'Yes' if backup else 'No'}**\n"
+            f"Private remote configured: **{'Yes' if bool(getattr(storage, 'github_repo', '') and getattr(storage, 'github_token', '')) else 'No'}**\n"
+            f"Push blocked: **{'Yes' if getattr(storage, 'push_blocked', False) else 'No'}** · "
+            f"Remote conflict: **{'Yes' if getattr(storage, 'remote_conflict_detected', False) else 'No'}**"
+        ),
+        inline=False,
+    )
+  else:
+    embed.add_field(name="Persistent Save", value="MuseumGame storage is not loaded.", inline=False)
+  embed.set_footer(text=f"Python {platform.python_version()} · Read-only diagnostics; no player data exposed")
+  return embed
+
+
+async def _build_owner_knowledge_embed() -> discord.Embed:
+  """Aggregate knowledge-system health across guilds without exposing questions or answers."""
+  embed = discord.Embed(
+      title="📚 ASTRIX · Knowledge Intelligence",
+      description="Guild-level aggregate only. No question text, user IDs, or answer content is displayed.",
+      color=discord.Color.blurple(),
+      timestamp=datetime.now(timezone.utc),
+  )
+  community = bot.get_cog("CommunityCog")
+  if community is None:
+    embed.description = "Community AI module is not loaded."
+    return embed
+  gaps = getattr(getattr(community, "assistant", None), "knowledge_gaps", None)
+  evolution = getattr(community, "knowledge_evolution", None)
+  if gaps is None or not getattr(gaps, "available", False):
+    embed.description = "Knowledge storage is unavailable. Check the persistent data directory and SQLite initialization."
+    return embed
+
+  enabled_guilds = 0
+  pending_gaps = 0
+  flagged_entries = 0
+  open_updates = 0
+  checked_guilds = 0
+  for guild in list(bot.guilds)[:100]:
+    guild_id = int(guild.id)
+    status = await asyncio.to_thread(gaps.status, guild_id)
+    if not status.get("available"):
+      continue
+    checked_guilds += 1
+    if status.get("enabled"):
+      enabled_guilds += 1
+    pending = await asyncio.to_thread(gaps.list_pending, guild_id, limit=20)
+    pending_gaps += len(pending)
+    audit = await asyncio.to_thread(gaps.integrity_audit, guild_id, limit=20)
+    flagged_entries += len(audit.get("conflicts", [])) + len(audit.get("review", []))
+    if evolution is not None and getattr(evolution, "available", False):
+      proposals = await asyncio.to_thread(evolution.list_proposals, guild_id, limit=20)
+      open_updates += sum(1 for item in proposals if str(item.get("status", "pending")).lower() in {"pending", "proposed", "review"})
+
+  embed.add_field(name="Guilds checked", value=str(checked_guilds), inline=True)
+  embed.add_field(name="Opt-in enabled", value=str(enabled_guilds), inline=True)
+  embed.add_field(name="Unanswered topics", value=str(pending_gaps), inline=True)
+  embed.add_field(name="Evidence review flags", value=str(flagged_entries), inline=True)
+  embed.add_field(name="Open update proposals", value=str(open_updates), inline=True)
+  embed.add_field(
+      name="Trust policy",
+      value="Trusted answers are not auto-replaced. Evidence changes and quality flags remain review candidates until Owner approval.",
+      inline=False,
+  )
+  embed.set_footer(text="Aggregate counts only · capped at 100 connected guilds")
+  return embed
 
 
 def _build_owner_secret_embed() -> discord.Embed:
@@ -1050,6 +1171,15 @@ def _build_owner_secret_embed() -> discord.Embed:
           " Coin/Luck surge (`0` to stop)\n"
           "• `a admin_backup` — DM yourself the save file\n"
           "• `a admin_reset @user` — Wipe a user's save data"
+      ),
+      inline=False,
+  )
+  embed.add_field(
+      name="🩺 Operations & Knowledge Intelligence",
+      value=(
+          "• Button **Runtime Health** — Gateway, latency, modules, persistent save and remote-backup safety state.\\n"
+          "• Button **Knowledge Intelligence** — Aggregate opt-in coverage, unanswered topics, evidence flags and pending update proposals.\\n"
+          "• Direct commands: `a admin_health` and `a admin_knowledge`."
       ),
       inline=False,
   )
@@ -1107,6 +1237,22 @@ async def owner_panel_cmd(ctx: commands.Context):
       await ctx.send("📬 Owner panel sent to your DMs.", delete_after=8)
     except discord.HTTPException:
       pass
+
+
+@bot.command(name="admin_health", hidden=True)
+async def admin_health_cmd(ctx: commands.Context):
+  """Owner-only read-only runtime and storage health report."""
+  if not await _is_bot_owner(ctx.author):
+    return
+  await ctx.send(embed=await _build_owner_health_embed())
+
+
+@bot.command(name="admin_knowledge", hidden=True)
+async def admin_knowledge_cmd(ctx: commands.Context):
+  """Owner-only aggregate knowledge intelligence report."""
+  if not await _is_bot_owner(ctx.author):
+    return
+  await ctx.send(embed=await _build_owner_knowledge_embed())
 
 
 @bot.command(name="reload", hidden=True)
