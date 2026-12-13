@@ -566,11 +566,17 @@ class LocalContextAssistant:
         # Expanded everyday dialogue runs before the legacy fallback, but only
         # accepts standalone social turns; mixed factual questions continue below.
         from museum.community_social import respond_to_social_turn
+        from museum.community_signals import respond_to_emotional_turn
         social_turn = respond_to_social_turn(
             daily_input, lang, previous_assistant=previous_assistant
         )
         if social_turn:
             return social_turn
+        # Longer emotional disclosures should receive empathy, not a generic
+        # feature clarification. Mixed questions/requests continue to the router.
+        emotional_turn = respond_to_emotional_turn(daily_input, lang)
+        if emotional_turn:
+            return emotional_turn
         # A one-word aspect reply is not generic small talk: let it reach the
         # character/entity router with the previous subject attached. The daily
         # dialogue helper can acknowledge it, but returning there would prevent
