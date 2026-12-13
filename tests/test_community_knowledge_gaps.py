@@ -114,6 +114,7 @@ class KnowledgeGapStoreTests(unittest.TestCase):
         gap = self.store.list_pending(123)[0]
         self.store.approve(123, gap["id"], "The Curio archive stores collection records.")
         self.store.enable(456)
+        self.store.enable(456)
         self.store.capture(456, "How does the Curio archive work?", "en")
         other = self.store.list_pending(456)[0]
         self.store.approve(456, other["id"], "The Curio archive stores collection records.")
