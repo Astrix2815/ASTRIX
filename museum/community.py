@@ -13,6 +13,7 @@ import discord
 from discord.ext import commands
 
 from museum.community_nlu import detect_language
+from museum.community_memory import ConversationMemory
 
 
 GAME_ROLES = {
@@ -102,28 +103,21 @@ class LocalContextAssistant:
     MAX_SESSIONS = 2000
 
     def __init__(self):
-        self.history = defaultdict(lambda: deque(maxlen=self.MAX_HISTORY))
-        self.dialogue_history = defaultdict(lambda: deque(maxlen=6))
-        self.last_reply = {}
-        self.last_activity = {}
+        self.memory = ConversationMemory(
+            max_user_messages=self.MAX_HISTORY,
+            max_dialogue_turns=6,
+            ttl_seconds=self.CONTEXT_TTL,
+            max_sessions=self.MAX_SESSIONS,
+        )
+        # Preserve existing inspection hooks while centralizing lifecycle policy.
+        self.history = self.memory.history
+        self.dialogue_history = self.memory.dialogue_history
+        self.last_reply = self.memory.last_reply
+        self.last_activity = self.memory.last_activity
 
     def _prune_sessions(self, now: float) -> None:
-        """Expire idle contexts and cap the in-memory session index."""
-        expired = [
-            key for key, last_seen in self.last_activity.items()
-            if now - last_seen > self.CONTEXT_TTL
-        ]
-        if len(self.last_activity) > self.MAX_SESSIONS:
-            remaining = sorted(
-                self.last_activity.items(), key=lambda item: item[1]
-            )
-            excess = len(self.last_activity) - self.MAX_SESSIONS
-            expired.extend(key for key, _ in remaining[:excess])
-        for key in set(expired):
-            self.last_activity.pop(key, None)
-            self.last_reply.pop(key, None)
-            self.history.pop(key, None)
-            self.dialogue_history.pop(key, None)
+        """Delegate expiry and capacity enforcement to the memory engine."""
+        self.memory.prune(now)
 
     @staticmethod
     def _clean(text: str) -> str:
@@ -478,16 +472,19 @@ class LocalContextAssistant:
         )
 
     def dialogue_for(self, message: discord.Message) -> list[tuple[str, str]]:
-        """Return the last completed user/assistant turns for this channel session."""
-        return list(self.dialogue_history.get(self._session_key(message), ()))
+        """Return completed turns for this guild/channel/user session only."""
+        return self.memory.dialogue_for(self._session_key(message))
 
     def remember_dialogue(
         self, message: discord.Message, user_text: str, assistant_text: str
     ) -> None:
-        if user_text and assistant_text:
-            self.dialogue_history[self._session_key(message)].append(
-                (str(user_text)[:1000], str(assistant_text)[:1800])
-            )
+        self.memory.remember_dialogue(
+            self._session_key(message), user_text, assistant_text
+        )
+
+    def forget_context(self, message: discord.Message) -> None:
+        """Clear this user's conversation in this channel without touching saves."""
+        self.memory.clear(self._session_key(message))
 
     def model_grounding(self, message: discord.Message, language: str) -> str | None:
         """Retrieve a verified repository answer for the current turn and its follow-up."""
@@ -496,7 +493,7 @@ class LocalContextAssistant:
             from museum.community_knowledge import answer_game_question
 
             key = self._session_key(message)
-            recent = list(self.history.get(key, ()))
+            recent = self.memory.user_history_for(key)
             clean = self._clean(message.content)
             if recent and recent[-1][1] == clean:
                 recent = recent[:-1]
@@ -517,11 +514,7 @@ class LocalContextAssistant:
         now = time.monotonic()
         self._prune_sessions(now)
         key = self._session_key(message)
-        last_activity = self.last_activity.get(key)
-        if last_activity is not None and now - last_activity > self.CONTEXT_TTL:
-            self.history.pop(key, None)
-            self.dialogue_history.pop(key, None)
-            self.last_reply.pop(key, None)
+        self.memory.prepare(key, now)
         last_reply_at = self.last_reply.get(key)
         if last_reply_at is not None and now - last_reply_at < self.COOLDOWN:
             return None
@@ -529,12 +522,11 @@ class LocalContextAssistant:
         if not clean:
             self.last_activity[key] = now
             return self._localized_answer("Chào bạn! Bạn muốn tìm hiểu điều gì về ASTRIX?", language, None)
-        history = self.history[key]
+        history = self.memory.history_for(key, now)
         game = self._game_context(message.channel)
         answer = self._conversation_reply(clean, game, history, language)
-        history.append((message.author.id, clean))
-        self.last_reply[key] = now
-        self.last_activity[key] = now
+        self.memory.remember_user_message(key, message.author.id, clean, now)
+        self.memory.mark_replied(key, now)
         return answer
 
 
