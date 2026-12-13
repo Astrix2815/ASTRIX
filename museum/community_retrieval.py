@@ -119,10 +119,13 @@ def build_knowledge_corpus(
             source=f"museum/config.py:GEODE_STONES.{key}",
             kind="geode",
             aliases=(
-                key, "geode", "geode stone", "crack", "đá", "mở đá", "đập đá",
-                "晶石", "ジオード", "アストラルジオード", "균열", "아스트랄 지오드",
-                "星界晶石", "एस्ट्रल जियोड", "geoda astral", "piedra geoda astral",
-                "géode astrale", "Astral-Geode",
+                (key, "geode", "geode stone", "crack", "đá", "mở đá", "đập đá")
+                + (
+                    "アストラルジオード", "아스트랄 지오드", "星界晶石",
+                    "एस्ट्रल जियोड", "geoda astral", "piedra geoda astral",
+                    "géode astrale", "Astral-Geode",
+                ) if key == "astral" else
+                (key, "geode", "geode stone", "crack", "đá", "mở đá", "đập đá")
             ),
         ))
     for key, item in SHOP_ITEMS.items():
@@ -243,6 +246,36 @@ def _bm25(query_tokens: list[str], documents: list[KnowledgeDocument], language:
     return scored
 
 
+def retrieve_repository_documents(
+    query: str,
+    language: str = "en",
+    game: str | None = None,
+    command_catalog: Iterable[Mapping[str, str]] = (),
+    *,
+    limit: int = 4,
+    min_score: float = 0.55,
+) -> list[tuple[float, KnowledgeDocument]]:
+    """Return ranked, source-labelled documents for evaluation or grounding."""
+    raw = str(query or "").strip()
+    if not raw:
+        return []
+    tokens = _tokens(raw, language)
+    if not tokens:
+        return []
+    docs = list(build_knowledge_corpus(command_catalog))
+    if game:
+        docs = [doc for doc in docs if doc.game is None or doc.game == game]
+    ranked = _bm25(tokens, docs, language)
+    if not ranked or ranked[0][0] < min_score:
+        return []
+    threshold = max(min_score, ranked[0][0] * 0.60)
+    return [
+        (score, doc)
+        for score, doc in ranked
+        if score >= threshold
+    ][:max(1, min(limit, 6))]
+
+
 def retrieve_repository_context(
     query: str,
     language: str = "en",
@@ -253,26 +286,19 @@ def retrieve_repository_context(
     min_score: float = 0.55,
 ) -> str | None:
     """Return a compact set of source-backed facts when lexical evidence is strong."""
-    raw = str(query or "").strip()
-    if not raw:
-        return None
-    tokens = _tokens(raw, language)
-    if not tokens:
-        return None
-    docs = list(build_knowledge_corpus(command_catalog))
-    if game:
-        docs = [doc for doc in docs if doc.game is None or doc.game == game]
-    ranked = _bm25(tokens, docs, language)
-    if not ranked or ranked[0][0] < min_score:
-        return None
-    # Keep only results close to the strongest hit; avoid padding with noise.
-    threshold = max(min_score, ranked[0][0] * 0.60)
-    selected = [(score, doc) for score, doc in ranked if score >= threshold][:max(1, min(limit, 6))]
+    selected = retrieve_repository_documents(
+        query,
+        language,
+        game,
+        command_catalog,
+        limit=limit,
+        min_score=min_score,
+    )
     blocks = []
     for score, doc in selected:
         blocks.append(
-            f"[{doc.id}] {doc.title}\n"
-            f"Facts: {doc.content[:1300]}\n"
+            f"[{doc.id}] {doc.title}\\n"
+            f"Facts: {doc.content[:1300]}\\n"
             f"Source: {doc.source}"
         )
-    return "\n\n".join(blocks)[:5200] if blocks else None
+    return "\\n\\n".join(blocks)[:5200] if blocks else None

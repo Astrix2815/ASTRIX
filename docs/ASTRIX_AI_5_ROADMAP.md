@@ -72,9 +72,29 @@ OpenAI's evaluation guidance calls for representative test cases and separate ev
 
 **ASTRIX decision:** create a versioned golden set across all nine supported locales. Evaluate the runtime pipeline end-to-end, not just isolated helper functions. Every confirmed user-facing failure becomes a regression case.
 
+**Implementation in PR #168:** ranked repository documents are exposed with source IDs; a deterministic nine-locale golden set measures Hit@1, Recall@K, MRR, Precision@K, nDCG@K and abstention accuracy. CI publishes a JSON report and blocks regressions. This is a retrieval-only benchmark; answer faithfulness, multi-turn intent, context isolation and tool selection need separate eval suites.
+
 References:
 - https://developers.openai.com/api/docs/guides/evaluation-best-practices
+- https://developers.openai.com/api/docs/guides/agent-evals
 - https://docs.ragas.io/en/latest/concepts/metrics/available_metrics/
+- https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_precision/
+
+### Memory governance and security boundaries
+
+Microsoft's agent architecture guidance separates short-term working state from long-term semantic, episodic and procedural memory, and distinguishes memory from authoritative knowledge sources. LangGraph similarly scopes short-term memory to a thread and long-term memory to explicit namespaces.
+
+ASTRIX currently has **process-local, bounded, 15-minute conversation memory**, scoped by guild/channel/user. It is not durable across restarts and should not be described as cross-day personal memory. The next memory layer must be a separate, opt-in store with user-visible inspection/deletion, retention limits, strict namespace isolation and no writes to player saves.
+
+OWASP's prompt-injection guidance requires retrieved documents and tool output to remain untrusted data, server-side permission checks for every action, strict tool argument validation, least privilege and privacy-safe monitoring.
+
+**ASTRIX decision:** do not allow a model to mutate player saves, manage Discord permissions or perform other privileged actions directly. Start with read-only tools; every future write action must pass deterministic authorization and explicit confirmation outside the model.
+
+References:
+- https://github.com/microsoft/multi-agent-reference-architecture/blob/main/docs/memory/Memory.md
+- https://github.com/microsoft/multi-agent-reference-architecture/blob/main/docs/memory/Memory-Architecture-Patterns.md
+- https://langchain-ai.github.io/langgraph/concepts/memory/
+- https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html
 
 ### Free inference reality
 
