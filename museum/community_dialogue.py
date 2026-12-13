@@ -59,6 +59,17 @@ def _clean(text: str) -> str:
         r"\btmb\b": "también",
         r"\bxfa\b": "por favor",
         r"\bns\b": "no sé",
+        r"\bq\b": "que",
+        r"\btoy\b": "estoy",
+        r"\btas\b": "estás",
+        r"\bpa\b": "para",
+        r"\bcv\b": "ça va",
+        r"\bsava\b": "ça va",
+        r"\bkoi\b": "quoi",
+        r"\bchui\b": "je suis",
+        r"\bnich\b": "nicht",
+        r"\bnet\b": "nicht",
+        r"\bgn8\b": "gute nacht",
     }
     for pattern, replacement in replacements.items():
         value = re.sub(pattern, replacement, value)
