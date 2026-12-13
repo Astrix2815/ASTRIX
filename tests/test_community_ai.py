@@ -143,6 +143,20 @@ class ProviderConfigurationTests(unittest.TestCase):
         engine = CommunityAI(environ={})
         self.assertFalse(engine.enabled)
         self.assertEqual(engine.provider, "off")
+        self.assertFalse(engine.share_dialogue_history)
+
+    def test_raw_dialogue_history_requires_explicit_provider_sharing_opt_in(self):
+        safe_default = CommunityAI(environ={
+            "ASTRIX_AI_PROVIDER": "groq",
+            "ASTRIX_GROQ_API_KEY": "test-key",
+        })
+        opted_in = CommunityAI(environ={
+            "ASTRIX_AI_PROVIDER": "groq",
+            "ASTRIX_GROQ_API_KEY": "test-key",
+            "ASTRIX_AI_SHARE_DIALOGUE_HISTORY": "true",
+        })
+        self.assertFalse(safe_default.share_dialogue_history)
+        self.assertTrue(opted_in.share_dialogue_history)
 
     def test_gemini_requires_an_explicit_api_key(self):
         disabled = CommunityAI(environ={"ASTRIX_AI_PROVIDER": "gemini"})
