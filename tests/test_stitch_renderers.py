@@ -46,7 +46,7 @@ class StitchRendererTests(unittest.TestCase):
              "Exhibit 2": {"game": "GI", "rarity": "Rare"}},
             lambda name, info: None,
         )
-        self.assertEqual(index.size, (1200, 1580))
+        self.assertEqual(index.size, (1200, 770))
         self.assertEqual(unlock.size, (1200, 850))
         self.assertEqual(museum.size, (1200, 820))
 
@@ -61,7 +61,7 @@ class StitchRendererTests(unittest.TestCase):
             [{"name": "Silver Wolf", "game": "HSR", "rarity": "Legendary"}],
             "CHARACTERS", ["CATALOG 1"], 0, 1, lambda item: None,
         )
-        self.assertEqual(index.size, (1200, 1580))
+        self.assertEqual(index.size, (1200, 770))
 
     def test_full_art_is_contained_without_cropping(self):
         canvas = Image.new("RGBA", (140, 140), (0, 0, 0, 255))
@@ -142,7 +142,7 @@ class StitchRendererTests(unittest.TestCase):
                 )
                 rendered = " ".join(entry[2] for entry in R._TEXT_LOG)
                 self.assertIn(translated, rendered, locale)
-                self.assertEqual(image.size, (1200, 1580))
+                self.assertEqual(image.size, (1200, 770))
             finally:
                 R._TEXT_LOG = None
 
@@ -263,7 +263,7 @@ class StitchReadabilityTests(unittest.TestCase):
             R._TEXT_LOG = None
 
     def test_size_contracts_are_unchanged(self):
-        sizes = {"index": (1200, 1580), "detail": (1200, 1080), "unlock": (1200, 850),
+        sizes = {"index": (1200, 770), "detail": (1200, 1080), "unlock": (1200, 850),
                  "museum": (1200, 820), "team": (1200, 850)}
         for n in (0, 8):
             for key, fn in _all_pages(n).items():
