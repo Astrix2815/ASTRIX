@@ -314,10 +314,20 @@ def _character_profile_answer(text: str, language: str = "en") -> str | None:
         "gameplay": ("gameplay", "playstyle", "combat", "kit", "skills", "kỹ năng", "lối chơi", "jugabilidad", "combate", "style de jeu", "spielweise", "戦闘", "玩法", "플레이 스타일", "गेम플레이"),
         "voice": ("voice", "voice acting", "voice actor", "voiced by", "giọng", "lồng tiếng", "voz", "doblaje", "voix", "doublage", "stimme", "synchronisation", "声", "配音", "목소리", "성우", "आवाज़"),
     }
-    aspect = next((
-        key for key, terms in aspect_terms.items()
-        if any(re.search(r"(?<![a-z0-9])" + re.escape(term) + r"(?![a-z0-9])", q) for term in terms)
-    ), "overview")
+    # In compound questions, answer the aspect the user asks about last:
+    # "I like her design, but what about her story?" should resolve to story.
+    aspect_matches = []
+    for key, terms in aspect_terms.items():
+        positions = [
+            match.start()
+            for term in terms
+            for match in re.finditer(
+                r"(?<![a-z0-9])" + re.escape(term) + r"(?![a-z0-9])", q
+            )
+        ]
+        if positions:
+            aspect_matches.append((max(positions), key))
+    aspect = max(aspect_matches)[1] if aspect_matches else "overview"
 
     if aspect == "gameplay":
         messages = {
