@@ -1808,7 +1808,7 @@ class CommunityCog(commands.Cog):
         await ctx.send(
             "**ASTRIX Knowledge Gap Collection**\n"
             f"Collection: {'enabled' if status['enabled'] else 'off'}\n"
-            "Commands: on, off, gaps, recommend, research <id>, external <id>, proposals, proposal <id>, source, approve <id> <answer>, entries, review, sources <entry_id>, reapprove <entry_id> <answer>, remove <id>, clear.\n"
+            "Commands: on, off, gaps, topics, recommend, research <id>, external <id>, proposals, proposal <id>, source, approve <id> <answer>, entries, review, sources <entry_id>, reapprove <entry_id> <answer>, remove <id>, clear.\n"
             "When enabled, unanswered information questions are stored for up to 30 days. "
             "No author or channel IDs are stored. Only server managers can review them. "
             "AI-generated answers are never auto-added to trusted knowledge."
@@ -1910,6 +1910,38 @@ class CommunityCog(commands.Cog):
             "\nThese are evidence-gap recommendations, not generated facts. "
             "Use 'a community knowledge research <id>' or 'external <id>' to inspect evidence; "
             "only an explicit Manager approval can add an answer to trusted knowledge."
+        )
+        await ctx.send("\n".join(lines)[:1950])
+
+    @community_knowledge.command(name="topics")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_topics(self, ctx):
+        """Show recurring unanswered topics and their demand trends."""
+        topics = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.topic_intelligence,
+            int(ctx.guild.id), limit=8,
+        )
+        if not topics:
+            return await ctx.send(
+                "No topic clusters yet. Enable opt-in collection with a community knowledge on."
+            )
+        lines = ["**ASTRIX · Adaptive Knowledge Topics**"]
+        for topic in topics:
+            label = discord.utils.escape_markdown(
+                discord.utils.escape_mentions(str(topic["topic"]))
+            )[:125]
+            game = f" · {topic['game']}" if topic.get("game") else ""
+            gap_ids = ", ".join(f"#{value}" for value in topic["gap_ids"][:8])
+            lines.append(
+                f"\n**{topic['priority']} · {topic['priority_score']:.2f}** — "
+                f"{topic['question_count']} related questions / {topic['occurrences']} asks{game}\n"
+                f"{label}\n"
+                f"Language: {topic['language']} · latest activity: {topic['age_days']} days ago\n"
+                f"Research candidates: {gap_ids}"
+            )
+        lines.append(
+            "\nClusters use only opt-in, anonymized unanswered-question records. "
+            "They are demand signals, not proof that a topic is factually important."
         )
         await ctx.send("\n".join(lines)[:1950])
 
