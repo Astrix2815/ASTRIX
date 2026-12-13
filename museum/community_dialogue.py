@@ -62,7 +62,7 @@ def respond_to_daily_turn(
 ) -> str | None:
     """Return a grounded conversational response, or None if this is not a daily turn."""
     q = _clean(text)
-    lang = language if language in {"vi", "en", "ja", "zh-CN", "ko", "hi"} else "en"
+    lang = language if language in {"vi", "en", "ja", "zh-CN", "ko", "hi", "es", "fr", "de"} else "en"
     prior = str(previous_assistant or "").strip()
     prior_user = str(previous_user or "").strip()
 
@@ -146,7 +146,7 @@ def respond_to_daily_turn(
             return templates.get(lang, templates["en"]).format(topic=label)
 
     # Short reactions are conversation turns, not failed topic searches.
-    if re.fullmatch(r"(?:lol+|lmao+|rofl+|ㅋㅋ+|ㅎㅎ+|草+|w{2,}|jaja+|mdr|ptdr|笑死|哈哈+|x+d+|=+\)+|:d+)[.! ]*", q):
+    if re.fullmatch(r"(?:lol+|lmao+|rofl+|ㅋㅋ+|ㅎㅎ+|草+|w{2,}|jaja+|mdr|ptdr|mort de rire|pété de rire|笑死|哈哈+|x+d+|=+\)+|:d+)[.! ]*", q):
         return {
             "vi": "ㅋㅋ nghe có vẻ đoạn đó khá hài đấy. Kể tiếp đi, mình đang theo mạch.",
             "en": "ㅋㅋ okay, that one landed. Go on—I'm following.",
@@ -158,7 +158,7 @@ def respond_to_daily_turn(
             "fr": "mdr 😄 vas-y, je suis le fil.",
             "de": "haha 😄 erzähl weiter, ich bin dabei.",
         }.get(lang, "Haha, go on—I'm following.")
-    if re.fullmatch(r"(?:fr|frfr|real|true|facts|so real|this|exactly|chuẩn|đúng|それな|对|确实|맞아|ㅇㅈ)[.! ]*", q):
+    if re.fullmatch(r"(?:fr|frfr|for real|for real for real|real|true|facts|so real|this|exactly|chuẩn|đúng|それな|对|确实|맞아|ㅇㅈ)[.! ]*", q):
         return {
             "vi": "Chuẩn luôn. Bạn muốn đào sâu ý này hay chuyển sang phần khác?",
             "en": "For real. Want to unpack that point or move to the next one?",
@@ -170,7 +170,7 @@ def respond_to_daily_turn(
             "fr": "Carrément. On approfondit ou on passe à autre chose ?",
             "de": "Safe. Wollen wir das vertiefen oder zum nächsten Thema?",
         }.get(lang, "Exactly. Want to go deeper or move on?")
-    if re.fullmatch(r"(?:idk|dunno|no idea|不知道|知らない|몰라|모르겠어|không biết|ko biết|chịu|¯_\\(ツ\\)_/¯)[.! ]*", q):
+    if re.fullmatch(r"(?:idk|dunno|no idea|je ne sais pas|keine ahnung|kein plan|不知道|知らない|몰라|모르겠어|không biết|ko biết|chịu|¯_\\(ツ\\)_/¯)[.! ]*", q):
         return {
             "vi": "Không sao, chưa biết cũng bình thường. Mình có thể cùng bạn tìm hiểu từ đầu.",
             "en": "No worries—it's fine not to know. We can figure it out together.",
