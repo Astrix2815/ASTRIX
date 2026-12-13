@@ -63,16 +63,18 @@ class ContextFrame:
         raw = str(text or "").strip()
         if not raw:
             return self
-        if is_topic_switch(raw):
+        topic_switched = is_topic_switch(raw)
+        if topic_switched:
             self.reset_topic()
 
         corrected = strip_correction_prefix(raw)
         parsed = understand_message(
             corrected,
             language,
-            previous_text=self.last_user_text or None,
+            previous_text=None if topic_switched else (self.last_user_text or None),
             channel_game=channel_game,
         )
+        self.pending_clarification = False
         explicit_new_game = parsed.game and self.game and parsed.game != self.game
         explicit_new_entity = bool(parsed.character or parsed.item)
         if explicit_new_game:
