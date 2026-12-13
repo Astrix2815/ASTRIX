@@ -13,8 +13,8 @@ def message(text):
 class MultiHopGroundingTests(unittest.TestCase):
     def test_compound_question_retrieves_each_subquestion(self):
         assistant = LocalContextAssistant()
-        with patch("museum.community.community_retrieval.retrieve_repository_context") as retrieve, patch(
-            "museum.community.community_knowledge.retrieve_game_knowledge"
+        with patch("museum.community_retrieval.retrieve_repository_context") as retrieve, patch(
+            "museum.community_knowledge.retrieve_game_knowledge"
         ) as knowledge:
             knowledge.return_value = SimpleNamespace(text=None)
             retrieve.side_effect = [
