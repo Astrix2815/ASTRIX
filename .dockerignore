@@ -14,3 +14,8 @@ museum_saves.json.tmp
 museum_saves.json.remote-conflict-*
 data/
 *.corrupt-*
+# Repository-only documentation, UI prototypes and CI benchmark inputs are not runtime assets.
+.github/
+docs/
+ASTRIX_STITCH_UI/
+tools/bench/
