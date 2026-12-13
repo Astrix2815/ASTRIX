@@ -822,9 +822,15 @@ class LocalContextAssistant:
     def remember_dialogue(
         self, message: discord.Message, user_text: str, assistant_text: str
     ) -> None:
-        self.memory.remember_dialogue(
-            self._session_key(message), user_text, assistant_text
-        )
+        key = self._session_key(message)
+        self.memory.remember_dialogue(key, user_text, assistant_text)
+        frame = self.memory.context_frame_for(key)
+        if frame is not None:
+            frame.last_assistant_text = str(assistant_text or "")[:1600]
+            frame.pending_clarification = (
+                frame.pending_clarification
+                or (frame.last_assistant_text.rstrip().endswith("?"))
+            )
 
     def forget_context(self, message: discord.Message) -> None:
         """Clear this user's conversation in this channel without touching saves."""
@@ -907,6 +913,17 @@ class LocalContextAssistant:
                 from museum.community_commands import build_command_catalog
                 self._command_catalog = build_command_catalog(self.bot)
                 self._command_catalog_at = now
+            from museum.community_context import build_context_frame
+            from museum.community_nlu import detect_language
+            input_language = detect_language(clean, fallback=language)
+            context_frame = build_context_frame(
+                dialogue_history,
+                clean,
+                language=input_language,
+                channel_game=game,
+                now=now,
+            )
+            self.memory.set_context_frame(key, context_frame)
             answer = self._conversation_reply(
                 clean, game, reasoning_history, language, dialogue_history,
                 self._command_catalog or (),
@@ -964,6 +981,11 @@ class LocalContextAssistant:
                 history=self.dialogue_for(message),
                 grounded_context=grounded_context,
                 fallback_answer=offline_answer,
+                context_frame=(
+                    self.memory.context_frame_for(self._session_key(message)).to_prompt_context()
+                    if self.memory.context_frame_for(self._session_key(message)) is not None
+                    else ""
+                ),
             )
         except Exception:
             import logging
