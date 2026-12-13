@@ -321,9 +321,68 @@ class KnowledgeGapStore:
                     (guild, max(1, min(int(limit), 20))),
                 ).fetchall()
                 connection.commit()
-                return [dict(row) for row in rows]
+                output = []
+                for row in rows:
+                    item = dict(row)
+                    occurrences = max(1, int(item.get("occurrences", 1)))
+                    age_days = max(0.0, (now - float(item.get("last_seen") or now)) / 86400.0)
+                    frequency_score = min(1.0, __import__("math").log1p(occurrences) / __import__("math").log1p(10))
+                    recency_score = __import__("math").exp(-age_days / 7.0)
+                    score = round(0.65 * frequency_score + 0.35 * recency_score, 3)
+                    item["priority_score"] = score
+                    item["priority"] = "P1" if score >= 0.75 else ("P2" if score >= 0.45 else "P3")
+                    reasons = []
+                    if occurrences >= 3:
+                        reasons.append(f"asked {occurrences} times")
+                    if age_days <= 2:
+                        reasons.append("recently asked")
+                    elif age_days >= 14:
+                        reasons.append("older unresolved question")
+                    item["priority_reasons"] = reasons or ["single unresolved question"]
+                    output.append(item)
+                output.sort(key=lambda item: (item["priority_score"], item["last_seen"]), reverse=True)
+                return output
             finally:
                 connection.close()
+
+    def research_recommendations(self, guild_id: int, command_catalog=(), *, limit: int = 5) -> list[dict]:
+        """Rank recurring questions and classify their coverage in the local corpus."""
+        candidates = self.list_pending(guild_id, limit=20)
+        recommendations = []
+        for gap in candidates:
+            dossier = self.research(guild_id, int(gap["id"]), command_catalog)
+            sources = dossier.get("sources", [])
+            reliability = dossier.get("reliability", {})
+            best_match = max((float(source.get("score") or 0) for source in sources), default=0.0)
+            independent = int(reliability.get("independent_source_count", 0) or 0)
+            freshness = str(reliability.get("freshness") or "unknown")
+            if not sources:
+                coverage = "missing"
+                action = "Research this topic; no matching local evidence was found."
+            elif best_match < 0.50 or independent < 2:
+                coverage = "weak"
+                action = "Find stronger or independently corroborated sources."
+            elif freshness in {"stale", "aging", "unknown"}:
+                coverage = "review"
+                action = "Review source freshness and verify whether the facts remain current."
+            else:
+                coverage = "partial"
+                action = "Check whether the current sources fully answer the question."
+            item = dict(gap)
+            item.update({
+                "coverage": coverage,
+                "recommended_action": action,
+                "matched_sources": len(sources),
+                "independent_sources": independent,
+                "best_match": round(best_match, 3),
+                "freshness": freshness,
+            })
+            recommendations.append(item)
+        coverage_rank = {"missing": 0, "weak": 1, "review": 2, "partial": 3}
+        recommendations.sort(
+            key=lambda item: (coverage_rank.get(item["coverage"], 4), -item["priority_score"]),
+        )
+        return recommendations[:max(1, min(int(limit), 10))]
 
     def approve(self, guild_id: int, gap_id: int, answer: str) -> int | None:
         """Promote one pending question only after an explicit manager review."""
