@@ -844,14 +844,20 @@ class LocalContextAssistant:
         except (ImportError, AttributeError, KeyError, TypeError, ValueError):
             return None
 
-    def respond(self, message: discord.Message, language: str = "vi") -> str | None:
+    def respond(
+        self, message: discord.Message, language: str = "vi",
+        channel_context: list[tuple[int, str]] | None = None,
+    ) -> str | None:
         """Synchronous response path, protected for safe use by worker threads."""
         key = self._session_key(message)
         lock = self._session_locks[hash(key) % len(self._session_locks)]
         with lock:
-            return self._respond_locked(message, language)
+            return self._respond_locked(message, language, channel_context)
 
-    def _respond_locked(self, message: discord.Message, language: str) -> str | None:
+    def _respond_locked(
+        self, message: discord.Message, language: str,
+        channel_context: list[tuple[int, str]] | None = None,
+    ) -> str | None:
         started = time.perf_counter()
         outcome = "answered"
         answer = None
