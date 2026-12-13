@@ -402,12 +402,12 @@ def retrieve_repository_context(
     for score, doc in selected:
         provenance = assess_source(doc.id, doc.kind, doc.source)
         blocks.append(
-            f"[{doc.id}] {doc.title}\\n"
-            f"Facts: {doc.content[:1300]}\\n"
-            f"Source: {doc.source}\\n"
+            f"[{doc.id}] {doc.title}\n"
+            f"Facts: {doc.content[:1300]}\n"
+            f"Source: {doc.source}\n"
             f"[SOURCE META] id={provenance.source_id} kind={provenance.kind} "
             f"authority={provenance.authority_score:.2f} freshness={provenance.freshness} "
             f"updated={provenance.updated_at or 'unknown'} "
             f"group={provenance.independence_group}"
         )
-    return "\\n\\n".join(blocks)[:5200] if blocks else None
+    return "\n\n".join(blocks)[:5200] if blocks else None
