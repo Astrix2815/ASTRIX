@@ -4,6 +4,7 @@ import unittest
 
 from museum.community_dialogue import respond_to_daily_turn, is_correction, is_topic_switch, strip_correction_prefix
 from museum.community import LocalContextAssistant
+from museum.community_nlu import detect_language
 from collections import deque
 
 
@@ -168,6 +169,18 @@ class DailyConversationTests(unittest.TestCase):
             respond_to_daily_turn("idk", "en"),
             respond_to_daily_turn("no idea", "en"),
         )
+
+    def test_turn_language_detection_for_supported_chat_languages(self):
+        self.assertEqual(detect_language("Háblame de este personaje", "en"), "es")
+        self.assertEqual(detect_language("Parle-moi de ce personnage", "en"), "fr")
+        self.assertEqual(detect_language("Erzähl mir von diesem Charakter", "en"), "de")
+        self.assertEqual(detect_language("design", "vi"), "vi")
+
+    def test_router_uses_detected_language_for_daily_turn(self):
+        reply = LocalContextAssistant._conversation_reply(
+            "gracias", None, deque(), "en", []
+        )
+        self.assertIn("¡", reply)
 
     def test_daily_resolver_is_integrated_in_conversation_router(self):
         history = deque()
