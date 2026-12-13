@@ -185,7 +185,7 @@ class ContextFrame:
             corrected,
             language,
             previous_text=None if topic_switched else (self.last_user_text or None),
-            channel_game=channel_game,
+            channel_game=channel_game or (None if topic_switched else self.game),
         )
         self.is_follow_up = bool(parsed.is_follow_up and not topic_switched and not resumed_topic)
         self.pending_slots = list(remaining_pending_slots(
