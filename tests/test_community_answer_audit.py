@@ -105,6 +105,29 @@ class CommunityAnswerAuditTests(unittest.TestCase):
         )
         self.assertEqual(result["semantic_conflicts"], [])
 
+
+    def test_unsupported_explanatory_claim_is_flagged_for_review(self):
+        result = audit_generated_answer(
+            "How does the expedition work?",
+            "The expedition consumes energy and grants bonus rewards. "
+            "Players can permanently increase their account level by completing it.",
+            "The expedition consumes energy during each mission. "
+            "Completing missions grants bonus rewards.",
+        )
+        self.assertEqual(result["verification_status"], "partial_support")
+        self.assertTrue(result["weakly_supported_claims"])
+        self.assertIn("permanently increase", result["weakly_supported_claims"][0])
+
+    def test_supported_explanatory_claims_are_not_flagged(self):
+        result = audit_generated_answer(
+            "How does the expedition work?",
+            "The expedition consumes energy during each mission. "
+            "Completing missions grants bonus rewards.",
+            "The expedition consumes energy during each mission. "
+            "Completing missions grants bonus rewards.",
+        )
+        self.assertEqual(result["weakly_supported_claims"], [])
+
     def test_absolute_claims_raise_review_signal(self):
         result = audit_generated_answer(
             "Is this always guaranteed?",
