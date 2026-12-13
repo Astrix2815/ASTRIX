@@ -911,9 +911,18 @@ class LocalContextAssistant:
                     )
             if parsed.ambiguous_entity:
                 return None
-            return retrieve_game_knowledge(
+            verified_answer = retrieve_game_knowledge(
                 parsed.query_text, language, parsed.game or game
             ).text
+            if verified_answer:
+                return verified_answer
+            from museum.community_retrieval import retrieve_repository_context
+            return retrieve_repository_context(
+                parsed.query_text,
+                parse_language,
+                parsed.game or game,
+                command_catalog=self._command_catalog or (),
+            )
         except (ImportError, AttributeError, KeyError, TypeError, ValueError):
             return None
 
