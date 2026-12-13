@@ -65,7 +65,7 @@ def answer_command_question(text: str,catalog: Iterable[Mapping[str,str]]=(),lan
         if not name: continue
         aliases=tuple(x for x in str(row.get("aliases","")).casefold().split() if x)
         name_tokens=set(name.replace("-"," ").replace("_"," ").split())
-        score=0; explicit=bool(re.match(r"^\\s*(?:<@!?\\d+>\\s*)?a\\s+"+re.escape(name)+r"(?!\\w)",query))
+        score=0; explicit=bool(re.match(r"^\s*(?:<@!?\d+>\s*)?a\s+"+re.escape(name)+r"(?!\w)",query))
         if name in query: score+=12+min(len(name.split()),3)
         if explicit: score+=12
         for alias in aliases:
