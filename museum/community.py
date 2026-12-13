@@ -10,6 +10,7 @@ from discord.ext import commands
 
 from museum.community_nlu import detect_language
 from museum.community_memory import ConversationMemory
+from museum.community_metrics import AssistantMetrics
 
 
 GAME_ROLES = {
@@ -105,6 +106,7 @@ class LocalContextAssistant:
             ttl_seconds=self.CONTEXT_TTL,
             max_sessions=self.MAX_SESSIONS,
         )
+        self.metrics = AssistantMetrics()
         # Preserve existing inspection hooks while centralizing lifecycle policy.
         self.history = self.memory.history
         self.dialogue_history = self.memory.dialogue_history
@@ -507,23 +509,58 @@ class LocalContextAssistant:
             return None
 
     def respond(self, message: discord.Message, language: str = "vi") -> str | None:
-        now = time.monotonic()
-        self._prune_sessions(now)
-        key = self._session_key(message)
-        self.memory.prepare(key, now)
-        last_reply_at = self.last_reply.get(key)
-        if last_reply_at is not None and now - last_reply_at < self.COOLDOWN:
-            return None
-        clean = self._clean(message.content)
-        if not clean:
-            self.last_activity[key] = now
-            return self._localized_answer("Chào bạn! Bạn muốn tìm hiểu điều gì về ASTRIX?", language, None)
-        history = self.memory.history_for(key, now)
-        game = self._game_context(message.channel)
-        answer = self._conversation_reply(clean, game, history, language)
-        self.memory.remember_user_message(key, message.author.id, clean, now)
-        self.memory.mark_replied(key, now)
-        return answer
+        started = time.perf_counter()
+        outcome = "answered"
+        answer = None
+        try:
+            now = time.monotonic()
+            self._prune_sessions(now)
+            key = self._session_key(message)
+            self.memory.prepare(key, now)
+            last_reply_at = self.last_reply.get(key)
+            if last_reply_at is not None and now - last_reply_at < self.COOLDOWN:
+                outcome = "cooldown"
+                return None
+            clean = self._clean(message.content)
+            if not clean:
+                outcome = "empty"
+                self.last_activity[key] = now
+                answer = self._localized_answer("Chào bạn! Bạn muốn tìm hiểu điều gì về ASTRIX?", language, None)
+                return answer
+            history = self.memory.history_for(key, now)
+            game = self._game_context(message.channel)
+            answer = self._conversation_reply(clean, game, history, language)
+            self.memory.remember_user_message(key, message.author.id, clean, now)
+            self.memory.mark_replied(key, now)
+            return answer
+        except Exception:
+            outcome = "error"
+            raise
+        finally:
+            self.metrics.record(
+                outcome,
+                elapsed_seconds=time.perf_counter() - started,
+                response_chars=len(answer or ""),
+            )
+
+    def operational_stats(self) -> dict:
+        """Return aggregate diagnostics only; never expose message or user data."""
+        cache_info = None
+        try:
+            from museum.community_intelligence import _known_characters
+            info = _known_characters.cache_info()
+            cache_info = {
+                "hits": info.hits,
+                "misses": info.misses,
+                "size": info.currsize,
+                "max_size": info.maxsize,
+            }
+        except (ImportError, AttributeError):
+            pass
+        return self.metrics.snapshot(
+            memory=self.memory.stats(),
+            character_cache=cache_info,
+        )
 
 
 class CommunityCog(commands.Cog):
