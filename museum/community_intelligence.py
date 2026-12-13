@@ -94,12 +94,20 @@ _ITEM_ALIASES = {
 }
 
 
+@lru_cache(maxsize=4096)
+def _compile_phrase_pattern(phrase: str) -> re.Pattern[str]:
+    """Cache fixed word-boundary regexes used by the offline NLU parser."""
+    return re.compile(
+        r"(?<![a-z0-9])" + re.escape(phrase) + r"(?![a-z0-9])"
+    )
+
+
 def _has_phrase(text: str, phrase: str) -> bool:
     phrase = phrase.casefold().strip()
     if not phrase:
         return False
     if phrase.isascii() and all(char.isalnum() or char.isspace() or char in "-:'" for char in phrase):
-        return bool(re.search(r"(?<![a-z0-9])" + re.escape(phrase) + r"(?![a-z0-9])", text))
+        return bool(_compile_phrase_pattern(phrase).search(text))
     return phrase in text
 
 
