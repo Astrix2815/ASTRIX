@@ -66,6 +66,7 @@ _PENDING_QUESTIONS = (
         "which character and game", "what character and game",
         "which character and which game", "which game and which character",
         "game nào và nhân vật nào", "game va nhan vat nao",
+        "nhân vật nào và thuộc game nào", "nhan vat nao va thuoc game nao",
         "どのゲーム", "哪个游戏", "어떤 게임", "कौन सा गेम",
         "qué juego", "quel jeu", "welches spiel",
     )),
