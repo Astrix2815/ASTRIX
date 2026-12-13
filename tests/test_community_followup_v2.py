@@ -1,0 +1,75 @@
+"""Regression tests for short answers to conversational clarification prompts."""
+
+import unittest
+from collections import deque
+
+from museum.community import LocalContextAssistant
+from museum.community_intelligence import find_previous_context, understand_message
+
+
+class CharacterDiscussionFollowUpTests(unittest.TestCase):
+    def test_character_topic_is_recognized_without_a_named_character(self):
+        parsed = understand_message("I want to talk about this character", "en")
+        self.assertIn("character", parsed.intents)
+
+    def test_design_is_a_distinct_character_discussion_aspect(self):
+        parsed = understand_message(
+            "Design", "en",
+            previous_text="I want to talk about this character",
+        )
+        self.assertIn("design", parsed.intents)
+        self.assertTrue(parsed.is_follow_up)
+
+    def test_generic_character_reference_does_not_hide_named_character(self):
+        history = deque([
+            (100, "Can we talk about Firefly?"),
+            (100, "I want to talk about this character"),
+        ])
+        previous = find_previous_context(history, "en")
+        self.assertEqual(previous, "Can we talk about Firefly?")
+
+    def test_design_reply_resolves_character_from_earlier_turn(self):
+        history = deque([
+            (100, "Can we talk about Firefly?"),
+            (100, "I want to talk about this character"),
+        ])
+        reply = LocalContextAssistant._conversation_reply(
+            "Design", "hsr", history, "en"
+        )
+        self.assertIn("Firefly", reply)
+        self.assertIn("design", reply.casefold())
+        self.assertNotIn("Which game and character", reply)
+
+    def test_design_reply_advances_generic_character_thread(self):
+        history = deque([(100, "I want to talk about this character")])
+        reply = LocalContextAssistant._conversation_reply(
+            "Design", None, history, "en"
+        )
+        self.assertIn("character", reply.casefold())
+        self.assertIn("design", reply.casefold())
+        self.assertNotIn("story, design, personality, or gameplay", reply)
+
+    def test_vietnamese_character_reference_and_english_aspect(self):
+        history = deque([(100, "Tôi muốn nói về nhân vật này")])
+        reply = LocalContextAssistant._conversation_reply(
+            "Design", None, history, "vi"
+        )
+        self.assertIn("thiết kế", reply.casefold())
+        self.assertNotIn("Muốn bàn về cốt truyện, thiết kế, tính cách hay gameplay?", reply)
+
+    def test_other_short_character_aspects_are_recognized(self):
+        for word, intent in (
+            ("Personality", "personality"),
+            ("Story", "story"),
+            ("Gameplay", "gameplay"),
+        ):
+            with self.subTest(word=word):
+                parsed = understand_message(
+                    word, "en",
+                    previous_text="I want to talk about this character",
+                )
+                self.assertIn(intent, parsed.intents)
+
+
+if __name__ == "__main__":
+    unittest.main()
