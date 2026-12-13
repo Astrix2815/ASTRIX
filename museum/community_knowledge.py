@@ -220,6 +220,99 @@ def social_reply(text: str, language: str, history: Sequence = ()) -> str | None
     return options[len(history) % len(options)]
 
 
+
+def _character_profile_answer(text: str, language: str = "en") -> str | None:
+    """Answer character discussion from the curated local catalog, with scope limits."""
+    from museum.catalog import (
+        CHARACTER_DESCRIPTIONS,
+        CHARACTER_DESCRIPTION_ALIASES,
+        get_character_description,
+    )
+    from museum.abilities import DISPLAY_NAMES
+
+    q = str(text or "").casefold()
+    candidates: list[tuple[int, str, str, tuple[str, ...]]] = []
+    aliases_by_slug: dict[str, list[str]] = {}
+    for alias, target in CHARACTER_DESCRIPTION_ALIASES.items():
+        aliases_by_slug.setdefault(target, []).append(alias)
+
+    for slug in CHARACTER_DESCRIPTIONS:
+        display = DISPLAY_NAMES.get(slug, slug.replace("-", " ").replace("_", " ").title())
+        aliases = [slug.replace("-", " ").replace("_", " "), display]
+        aliases.extend(
+            alias.replace("-", " ").replace("_", " ").title()
+            for alias in aliases_by_slug.get(slug, ())
+        )
+        matched = [
+            alias for alias in aliases
+            if alias and re.search(
+                r"(?<![a-z0-9])" + re.escape(alias.casefold()) + r"(?![a-z0-9])", q
+            )
+        ]
+        if matched:
+            candidates.append((max(len(x) for x in matched), slug, display, tuple(aliases)))
+
+    if not candidates:
+        return None
+    _, slug, display, aliases = max(candidates, key=lambda item: item[0])
+    description = get_character_description(display, slug, *aliases)
+    if not description:
+        return None
+
+    aspect_terms = {
+        "design": ("design", "visual", "appearance", "outfit", "costume", "thiết kế", "ngoại hình", "diseño", "apariencia", "apparence", "tenue", "aussehen", "kleidung", "デザイン", "外見", "设计", "디자인", "डिज़ाइन"),
+        "personality": ("personality", "temperament", "traits", "tính cách", "personalidad", "carácter", "personnalité", "caractère", "persönlichkeit", "性格", "个性", "성격", "व्यक्तित्व"),
+        "story": ("story", "lore", "backstory", "plot", "cốt truyện", "historia", "trasfondo", "histoire", "hintergrundgeschichte", "geschichte", "物語", "剧情", "스토리", "कहानी"),
+        "gameplay": ("gameplay", "playstyle", "combat", "kit", "skills", "kỹ năng", "lối chơi", "jugabilidad", "combate", "style de jeu", "spielweise", "戦闘", "玩法", "플레이 스타일", "गेमप्ले"),
+    }
+    aspect = next((
+        key for key, terms in aspect_terms.items()
+        if any(re.search(r"(?<![a-z0-9])" + re.escape(term) + r"(?![a-z0-9])", q) for term in terms)
+    ), "overview")
+
+    if aspect == "gameplay":
+        messages = {
+            "en": f"I found **{display}** in ASTRIX's character catalog, but this local profile does not contain a verified source-game kit breakdown. I won't invent skills or rotations. I can check an ASTRIX-specific passive if you ask about their ASTRIX ability.",
+            "vi": f"Mình tìm thấy **{display}** trong danh mục nhân vật ASTRIX, nhưng hồ sơ offline hiện chưa có phân tích bộ kỹ năng game gốc đã xác minh. Mình sẽ không tự bịa skill hay rotation. Nếu muốn, mình có thể tra nội tại riêng của nhân vật trong ASTRIX.",
+            "es": f"He encontrado a **{display}** en el catálogo de ASTRIX, pero el perfil local no contiene una descripción verificada de sus habilidades en el juego original. No inventaré habilidades ni rotaciones. Sí puedo consultar su pasiva propia de ASTRIX.",
+            "fr": f"J'ai trouvé **{display}** dans le catalogue ASTRIX, mais le profil local ne contient pas de description vérifiée de son kit dans le jeu d'origine. Je ne vais pas inventer de compétences ni de rotations. Je peux consulter sa capacité propre à ASTRIX.",
+            "de": f"Ich habe **{display}** im ASTRIX-Katalog gefunden, aber das lokale Profil enthält keine verifizierte Beschreibung des Kits im Originalspiel. Ich werde keine Fähigkeiten oder Rotationen erfinden. Die ASTRIX-eigene Fähigkeit kann ich nachschlagen.",
+        }
+        return messages.get(language, messages["en"])
+
+    if aspect == "design":
+        scope = {
+            "en": "The local catalog has a short character profile, not a verified breakdown of outfit, colors or visual motifs.",
+            "vi": "Danh mục offline hiện chỉ có phần giới thiệu ngắn, chưa có phân tích tạo hình đã xác minh về trang phục, màu sắc hay họa tiết.",
+            "es": "El catálogo local solo contiene un perfil breve, no un análisis verificado del vestuario, los colores o los motivos visuales.",
+            "fr": "Le catalogue local ne contient qu'un court profil, pas d'analyse vérifiée de la tenue, des couleurs ou des motifs visuels.",
+            "de": "Der lokale Katalog enthält nur ein Kurzprofil, keine verifizierte Analyse von Kleidung, Farben oder visuellen Motiven.",
+        }.get(language, "The local catalog has a short character profile, not a verified visual-design breakdown.")
+    elif aspect == "story":
+        scope = {
+            "en": "This is a short curated introduction, not a complete lore timeline or quest-by-quest summary.",
+            "vi": "Đây là phần giới thiệu ngắn đã biên soạn, không phải toàn bộ dòng thời gian lore hay tóm tắt từng nhiệm vụ.",
+            "es": "Es una introducción breve y revisada, no una cronología completa ni un resumen de cada misión.",
+            "fr": "Il s'agit d'une courte présentation éditoriale, pas d'une chronologie complète ni d'un résumé de chaque quête.",
+            "de": "Dies ist eine kurze redaktionelle Einführung, keine vollständige Lore-Zeitleiste oder Zusammenfassung aller Quests.",
+        }.get(language, "This is a short curated introduction, not a complete lore timeline.")
+    else:
+        scope = ""
+
+    templates = {
+        "en": f"**{display}** — {description}" + (f"\n\n_{scope}_" if scope else ""),
+        "vi": f"**{display}** — {description}" + (f"\n\n_{scope}_" if scope else ""),
+        "es": f"**{display}** — {description}" + (f"\n\n_{scope}_" if scope else ""),
+        "fr": f"**{display}** — {description}" + (f"\n\n_{scope}_" if scope else ""),
+        "de": f"**{display}** — {description}" + (f"\n\n_{scope}_" if scope else ""),
+        "ja": f"**{display}** — {description}" + ("\n\nこれは短い紹介であり、完全なストーリー解説ではありません。" if aspect == "story" else ""),
+        "zh-CN": f"**{display}** — {description}" + ("\n\n这只是简短介绍，并非完整的剧情时间线或任务总结。" if aspect == "story" else ""),
+        "ko": f"**{display}** — {description}" + ("\n\n이는 짧은 소개이며 전체 스토리 연표나 퀘스트별 요약은 아닙니다." if aspect == "story" else ""),
+        "hi": f"**{display}** — {description}" + ("\n\nयह संक्षिप्त परिचय है, पूरी कहानी की समयरेखा नहीं।" if aspect == "story" else ""),
+    }
+    return templates.get(language, templates["en"])
+
+
 def _answer_single_game_question(text: str, language: str = "en", game: str | None = None) -> str | None:
     """Answer repository-grounded ASTRIX and build-index questions; None if unsupported."""
     lang = _lang(language)
@@ -249,7 +342,8 @@ def _answer_single_game_question(text: str, language: str = "en", game: str | No
     # Build lookup: use the repository's maintained 386-name roster and source directory.
     build_terms = ("build", "best team", "team comp", "relic", "artifact", "light cone",
                    "lightcone", "weapon", "armament", "armaments", "w-engine", "echo", "di vat", "di vật", "trang bị",
-                   "đội hình", "team", "配装", "ビルド", "빌드")
+                   "đội hình", "team", "gameplay", "playstyle", "jugabilidad", "style de jeu", "spielweise",
+                   "配装", "ビルド", "빌드")
     roster_terms = ("roster", "characters", "character list", "danh sách nhân vật", "danh sach nhan vat",
                     "nhân vật nào", "có những nhân vật", "co nhung nhan vat", "list nhân vật", "list nhan vat", "キャラクター一覧",
                     "角色列表", "캐릭터 목록")
@@ -327,6 +421,11 @@ def _answer_single_game_question(text: str, language: str = "en", game: str | No
             return messages["build"].format(name=guide["name"], game=guide["game_name"], links=links)
         if any(name.casefold() in q for names in GUIDE_ROSTERS.values() for name in names):
             return messages["build_ambiguous"]
+
+    # Character profile text is sourced from ASTRIX's curated catalog.
+    profile_answer = _character_profile_answer(text, lang)
+    if profile_answer:
+        return profile_answer
 
     # Character passives are sourced from ASTRIX's reviewed ability database.
     ability_terms = ("ability", "passive", "passives", "skill", "skills", "buff", "nội tại", "kỹ năng", "năng lực", "làm gì", "what does", "what can", "effect", "her passive", "their passive")
