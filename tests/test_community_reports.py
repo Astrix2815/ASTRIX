@@ -41,6 +41,36 @@ class ServerSnapshotTests(unittest.TestCase):
         self.assertEqual(result["scanned"], 1)
         self.assertFalse(result["bot_member_available"])
 
+class CommunityPulseStoreTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.store = CommunityReportStore(os.path.join(self.tmp.name, "reports.sqlite3"))
+    def tearDown(self):
+        self.tmp.cleanup()
+    def test_pulse_votes_are_guild_scoped_and_only_aggregate_counts_are_returned(self):
+        pulse = self.store.create_pulse(10, 1000, 99, "What should we improve?", ["More events", "Better guides"], now=100)
+        self.store.cast_pulse_vote(10, pulse["id"], 501, 0)
+        self.store.cast_pulse_vote(10, pulse["id"], 502, 1)
+        self.store.cast_pulse_vote(10, pulse["id"], 501, 1)
+        result = self.store.pulse_results(10, pulse["id"])
+        self.assertEqual(result["counts"], [0, 2])
+        self.assertEqual(result["total"], 2)
+        self.assertNotIn("user_id", repr(result))
+        self.assertIsNone(self.store.pulse_results(20, pulse["id"]))
+    def test_closed_pulse_rejects_votes_and_is_not_restored(self):
+        pulse = self.store.create_pulse(10, 1000, 99, "What should we improve?", ["More events", "Better guides"], now=100)
+        self.store.attach_pulse_message(10, pulse["id"], 12345)
+        self.assertEqual(len(self.store.list_active_pulses()), 1)
+        self.assertTrue(self.store.close_pulse(10, pulse["id"]))
+        self.assertEqual(self.store.list_active_pulses(), [])
+        with self.assertRaises(ValueError):
+            self.store.cast_pulse_vote(10, pulse["id"], 501, 0)
+    def test_pulse_validates_options_and_prevents_duplicates(self):
+        with self.assertRaises(ValueError):
+            self.store.create_pulse(10, 1000, 99, "Short?", ["One"])
+        with self.assertRaises(ValueError):
+            self.store.create_pulse(10, 1000, 99, "What should we improve?", ["Same", "Same"])
+
 class CommunityReportStoreTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory()
