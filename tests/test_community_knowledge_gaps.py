@@ -75,6 +75,61 @@ class KnowledgeGapStoreTests(unittest.TestCase):
         self.assertEqual(len(self.store.list_pending(456)), 1)
         self.assertFalse(self.store.status(123)["enabled"])
 
+    def test_manager_approval_creates_a_reusable_verified_answer(self):
+        self.store.enable(123)
+        self.store.capture(123, "How much does the Curio archive cost?", "en", "hsr")
+        pending = self.store.list_pending(123)[0]
+        entry_id = self.store.approve(
+            123, pending["id"], "The Curio archive is free to browse.", 999
+        )
+        self.assertGreater(entry_id, 0)
+        self.assertEqual(self.store.list_pending(123), [])
+        self.assertEqual(
+            self.store.retrieve_approved_answer(
+                123, "How much does the Curio archive cost?", "en", "hsr"
+            ),
+            "The Curio archive is free to browse.",
+        )
+
+    def test_approved_answers_are_isolated_by_guild_language_and_game(self):
+        self.store.enable(123)
+        self.store.capture(123, "How does the HSR Curio archive work?", "en", "hsr")
+        pending = self.store.list_pending(123)[0]
+        self.store.approve(123, pending["id"], "It stores reviewed HSR records.", 999)
+        self.assertIsNone(
+            self.store.retrieve_approved_answer(
+                456, "How does the HSR Curio archive work?", "en", "hsr"
+            )
+        )
+        self.assertIsNone(
+            self.store.retrieve_approved_answer(
+                123, "How does the HSR Curio archive work?", "vi", "hsr"
+            )
+        )
+        self.assertIsNone(
+            self.store.retrieve_approved_answer(
+                123, "How does the HSR Curio archive work?", "en", "genshin"
+            )
+        )
+
+    def test_approved_entries_can_be_listed_and_removed(self):
+        self.store.enable(123)
+        self.store.capture(123, "How does the Curio archive work?", "en")
+        pending = self.store.list_pending(123)[0]
+        entry_id = self.store.approve(123, pending["id"], "It is a searchable catalogue.", 999)
+        self.assertEqual(self.store.list_entries(123)[0]["id"], entry_id)
+        self.assertTrue(self.store.remove_entry(123, entry_id))
+        self.assertEqual(self.store.list_entries(123), [])
+        self.assertFalse(self.store.remove_entry(123, entry_id))
+
+    def test_approved_answers_reject_credentials(self):
+        self.store.enable(123)
+        self.store.capture(123, "How does the Curio archive work?", "en")
+        pending = self.store.list_pending(123)[0]
+        with self.assertRaises(ValueError):
+            self.store.approve(123, pending["id"], "The API key is abc123", 999)
+        self.assertEqual(len(self.store.list_pending(123)), 1)
+
     def test_clear_removes_only_pending_questions(self):
         self.store.enable(123)
         self.store.capture(123, "How does the Curio archive work?", "en")
