@@ -915,16 +915,59 @@ class LocalContextAssistant:
                     )
             if parsed.ambiguous_entity:
                 return None
+            from museum.community_reasoning import split_compound_question
+            from museum.community_retrieval import retrieve_repository_context
+
+            parts = split_compound_question(parsed.query_text, max_parts=3)
+            if len(parts) > 1:
+                evidence_blocks = []
+                seen_evidence = set()
+                for index, part in enumerate(parts, start=1):
+                    part_parsed = understand_message(
+                        part, parse_language,
+                        previous_text=(
+                            ("character " + str(frame.character))
+                            if frame is not None and getattr(frame, "character", None)
+                            else (
+                                ("item " + str(parsed.item)) if parsed.item
+                                else ("character " + str(parsed.character)) if parsed.character
+                                else (str(frame.item) if frame is not None and getattr(frame, "item", None) else previous)
+                            )
+                        ),
+                        channel_game=(getattr(frame, "game", None) if frame is not None else None) or game,
+                    )
+                    if part_parsed.ambiguous_entity:
+                        evidence = None
+                    else:
+                        evidence = retrieve_game_knowledge(
+                            part_parsed.query_text, language, part_parsed.game or game
+                        ).text
+                        if not evidence:
+                            evidence = retrieve_repository_context(
+                                part_parsed.query_text, parse_language,
+                                part_parsed.game or game,
+                                command_catalog=self._command_catalog or (),
+                            )
+                    if evidence:
+                        normalized_evidence = " ".join(str(evidence).casefold().split())
+                        if normalized_evidence not in seen_evidence:
+                            seen_evidence.add(normalized_evidence)
+                            evidence_blocks.append(
+                                f"SUBQUESTION {index}: {part}\nVERIFIED EVIDENCE:\n{evidence}"
+                            )
+                    else:
+                        evidence_blocks.append(
+                            f"SUBQUESTION {index}: {part}\nNO VERIFIED REPOSITORY EVIDENCE FOUND. Do not guess."
+                        )
+                return "\n\n".join(evidence_blocks) or None
+
             verified_answer = retrieve_game_knowledge(
                 parsed.query_text, language, parsed.game or game
             ).text
             if verified_answer:
                 return verified_answer
-            from museum.community_retrieval import retrieve_repository_context
             return retrieve_repository_context(
-                parsed.query_text,
-                parse_language,
-                parsed.game or game,
+                parsed.query_text, parse_language, parsed.game or game,
                 command_catalog=self._command_catalog or (),
             )
         except (ImportError, AttributeError, KeyError, TypeError, ValueError):

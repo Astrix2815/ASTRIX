@@ -102,6 +102,18 @@ class ContextFrameTests(unittest.TestCase):
         self.assertNotIn("player_id", rendered)
         self.assertLessEqual(len(rendered), 1200)
 
+    def test_prompt_context_carries_bounded_last_turns(self):
+        frame = ContextFrame(
+            last_user_text="what about gameplay?",
+            last_assistant_text="We were discussing Firefly's design.",
+            turn_count=4,
+        )
+        rendered = frame.to_prompt_context()
+        self.assertIn("last_user_turn=what about gameplay?", rendered)
+        self.assertIn("last_assistant_turn=We were discussing Firefly's design.", rendered)
+        self.assertIn("turn_count=4", rendered)
+        self.assertLessEqual(len(rendered), 1200)
+
     def test_builder_reconstructs_recent_private_dialogue(self):
         frame = build_context_frame(
             [("Tell me about Firefly", "Sure, what would you like to know?")],
