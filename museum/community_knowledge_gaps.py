@@ -142,6 +142,21 @@ class KnowledgeGapStore:
                     );
                     CREATE INDEX IF NOT EXISTS idx_knowledge_external_sources_guild
                         ON knowledge_external_sources(guild_id, added_at DESC);
+                    CREATE TABLE IF NOT EXISTS knowledge_source_snapshots (
+                        guild_id INTEGER NOT NULL,
+                        url TEXT NOT NULL,
+                        content_hash TEXT,
+                        title TEXT,
+                        updated_at TEXT,
+                        freshness TEXT NOT NULL DEFAULT 'unknown',
+                        last_checked REAL NOT NULL,
+                        last_changed REAL,
+                        last_status TEXT NOT NULL DEFAULT 'baseline',
+                        last_error TEXT,
+                        PRIMARY KEY(guild_id, url)
+                    );
+                    CREATE INDEX IF NOT EXISTS idx_knowledge_source_snapshots_guild
+                        ON knowledge_source_snapshots(guild_id, last_checked DESC);
                     CREATE TABLE IF NOT EXISTS knowledge_research_proposals (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
                         guild_id INTEGER NOT NULL,
@@ -571,6 +586,103 @@ class KnowledgeGapStore:
                     "SELECT url,domain,added_at FROM knowledge_external_sources "
                     "WHERE guild_id=? ORDER BY added_at DESC",
                     (int(guild_id),),
+                ).fetchall()
+                return [dict(row) for row in rows]
+            finally:
+                connection.close()
+
+    def list_source_guild_ids(self, *, limit: int = 100) -> list[int]:
+        if not self.available:
+            return []
+        with self._lock:
+            connection = self._connect()
+            try:
+                rows = connection.execute(
+                    "SELECT DISTINCT guild_id FROM knowledge_external_sources ORDER BY guild_id LIMIT ?",
+                    (max(1, min(int(limit), 500)),),
+                ).fetchall()
+                return [int(row["guild_id"]) for row in rows]
+            finally:
+                connection.close()
+
+    def record_external_source_check(self, guild_id: int, page: dict) -> dict:
+        """Persist a source snapshot and report meaningful transitions."""
+        if not self.available:
+            return {"available": False, "changed": False, "first_seen": False}
+        from museum.community_external_sources import page_fingerprint, page_freshness
+        url = str(page["url"])
+        digest = page_fingerprint(page)
+        freshness = page_freshness(page.get("updated_at"))
+        now = time.time()
+        with self._lock:
+            connection = self._connect()
+            try:
+                old = connection.execute(
+                    "SELECT * FROM knowledge_source_snapshots WHERE guild_id=? AND url=?",
+                    (int(guild_id), url),
+                ).fetchone()
+                first_seen = old is None or not old["content_hash"]
+                changed = bool(old and old["content_hash"] and old["content_hash"] != digest)
+                became_stale = bool(old and old["freshness"] != "stale" and freshness == "stale")
+                became_unknown = bool(old and old["freshness"] == "fresh" and freshness == "unknown")
+                last_changed = now if changed else (old["last_changed"] if old else None)
+                connection.execute(
+                    "INSERT INTO knowledge_source_snapshots "
+                    "(guild_id,url,content_hash,title,updated_at,freshness,last_checked,last_changed,last_status,last_error) "
+                    "VALUES(?,?,?,?,?,?,?,?,?,NULL) "
+                    "ON CONFLICT(guild_id,url) DO UPDATE SET content_hash=excluded.content_hash, "
+                    "title=excluded.title, updated_at=excluded.updated_at, freshness=excluded.freshness, "
+                    "last_checked=excluded.last_checked, last_changed=excluded.last_changed, "
+                    "last_status='ok', last_error=NULL",
+                    (int(guild_id), url, digest, str(page.get("title", ""))[:180],
+                     page.get("updated_at"), freshness, now, last_changed, "ok"),
+                )
+                connection.commit()
+                return {
+                    "available": True, "first_seen": first_seen, "changed": changed,
+                    "became_stale": became_stale, "became_unknown": became_unknown,
+                    "previous_updated_at": old["updated_at"] if old else None,
+                    "updated_at": page.get("updated_at"), "freshness": freshness,
+                    "title": str(page.get("title", ""))[:180], "url": url,
+                }
+            finally:
+                connection.close()
+
+    def record_external_source_failure(self, guild_id: int, url: str, error: str) -> bool:
+        """Record fetch failure; return True only for the first failure in a streak."""
+        if not self.available:
+            return False
+        with self._lock:
+            connection = self._connect()
+            try:
+                old = connection.execute(
+                    "SELECT last_status FROM knowledge_source_snapshots WHERE guild_id=? AND url=?",
+                    (int(guild_id), str(url)),
+                ).fetchone()
+                first_failure = old is None or old["last_status"] != "error"
+                now = time.time()
+                connection.execute(
+                    "INSERT INTO knowledge_source_snapshots "
+                    "(guild_id,url,last_checked,last_status,last_error,freshness) VALUES(?,?,?,'error',?,'unknown') "
+                    "ON CONFLICT(guild_id,url) DO UPDATE SET last_checked=excluded.last_checked, "
+                    "last_status='error', last_error=excluded.last_error",
+                    (int(guild_id), str(url), now, str(error)[:240]),
+                )
+                connection.commit()
+                return first_failure
+            finally:
+                connection.close()
+
+    def list_source_snapshots(self, guild_id: int, *, limit: int = 5) -> list[dict]:
+        if not self.available:
+            return []
+        with self._lock:
+            connection = self._connect()
+            try:
+                rows = connection.execute(
+                    "SELECT url,title,updated_at,freshness,last_checked,last_changed,last_status,last_error "
+                    "FROM knowledge_source_snapshots WHERE guild_id=? ORDER BY last_checked DESC LIMIT ?",
+                    (int(guild_id), max(1, min(int(limit), 10))),
                 ).fetchall()
                 return [dict(row) for row in rows]
             finally:
