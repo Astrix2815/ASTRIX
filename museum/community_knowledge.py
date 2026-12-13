@@ -156,6 +156,36 @@ _SOCIAL = {
         "laugh": ["अच्छा लगा कि आपको हँसी आई। 😄"],
         "smalltalk": ["मैं अच्छा हूँ और मदद या बातचीत के लिए तैयार हूँ। आप कैसे हैं?", "मैं यहीं हूँ! आज आपका दिन कैसा जा रहा है?"],
     },
+    "es": {
+        "greet": ["¡Hola! Qué bueno verte por aquí. ¿De qué hablamos hoy? ✦", "¡Buenas! ¿Hablamos de juegos, de ASTRIX o simplemente charlamos?"],
+        "thanks": ["¡De nada! Me alegra haber podido ayudar. ✨", "¡Cuando quieras! ¿Hay algo más que quieras ver?"],
+        "bye": ["¡Hasta luego! Que tengas mucha suerte en tus próximas tiradas. ✦", "¡Cuídate! Aquí estaré cuando quieras volver."],
+        "compliment": ["¡Muchas gracias! Intentaré ser una mejor compañera de archivo. 💜"],
+        "sorry": ["No pasa nada, podemos ir paso a paso.", "Tranquilo, no hay presión. ¿Cómo puedo ayudarte?"],
+        "mood": ["¿Qué ha pasado? Si quieres, te escucho.", "Suena difícil. ¿Quieres desahogarte o prefieres distraerte un rato?"],
+        "laugh": ["Jajaja, me alegra haberte sacado una risa. 😄"],
+        "smalltalk": ["¡Estoy bien y lista para ayudar o charlar! ¿Y tú qué tal?", "¡Todo bien por aquí! ¿Cómo va tu día?"],
+    },
+    "fr": {
+        "greet": ["Salut ! Content de te revoir. On parle de quoi aujourd'hui ? ✦", "Coucou ! Jeux, ASTRIX ou juste discuter un peu ?"],
+        "thanks": ["Avec plaisir ! Ravi d'avoir pu aider. ✨", "Quand tu veux ! Tu veux voir autre chose ?"],
+        "bye": ["À bientôt ! Bonne chance pour tes prochaines invocations. ✦", "Prends soin de toi, à la prochaine !"],
+        "compliment": ["Merci beaucoup ! Je vais continuer à m'améliorer comme compagnon d'archive. 💜"],
+        "sorry": ["Pas de souci, on peut y aller étape par étape.", "Ne t'en fais pas, aucune pression."],
+        "mood": ["Qu'est-ce qui s'est passé ? Je peux t'écouter si tu veux.", "Ça a l'air difficile. Tu veux en parler ou penser à autre chose ?"],
+        "laugh": ["Haha, ravi de t'avoir fait rire. 😄"],
+        "smalltalk": ["Ça va bien, prêt à aider ou simplement discuter ! Et toi ?", "Tout va bien ici. Comment se passe ta journée ?"],
+    },
+    "de": {
+        "greet": ["Hallo! Schön, dich wiederzusehen. Worüber reden wir heute? ✦", "Hey! Lust auf Gaming, ASTRIX oder einfach ein bisschen Plaudern?"],
+        "thanks": ["Gern geschehen! Schön, dass ich helfen konnte. ✨", "Jederzeit! Gibt es noch etwas, das wir anschauen sollen?"],
+        "bye": ["Bis bald! Viel Glück bei deinen nächsten Pulls. ✦", "Mach's gut und bis zum nächsten Mal!"],
+        "compliment": ["Vielen Dank! Ich gebe mein Bestes, ein noch besserer Archiv-Begleiter zu sein. 💜"],
+        "sorry": ["Kein Problem, wir können Schritt für Schritt vorgehen.", "Alles gut, kein Druck."],
+        "mood": ["Was ist passiert? Wenn du magst, höre ich dir zu.", "Das klingt schwierig. Möchtest du darüber reden oder dich ablenken?"],
+        "laugh": ["Haha, schön, dass ich dich zum Lachen gebracht habe. 😄"],
+        "smalltalk": ["Mir geht's gut und ich bin bereit zu helfen oder zu plaudern. Wie geht's dir?", "Alles gut hier! Wie läuft dein Tag?"],
+    },
 }
 
 
@@ -186,14 +216,14 @@ def social_reply(text: str, language: str, history: Sequence = ()) -> str | None
     if any(contains(word) for word in topic_words):
         return None
     groups = {
-        "greet": ("hello", "hi", "hey", "yo", "xin chào", "chào", "xin chao", "chao", "ê", "alo", "こんにちは", "你好", "안녕", "नमस्ते"),
-        "thanks": ("thanks", "thank you", "thx", "ty", "cảm ơn", "cam on", "tks", "ありがとう", "谢谢", "고마워", "धन्यवाद"),
-        "bye": ("bye", "goodbye", "see you", "later", "tạm biệt", "tam biet", "hen gap lai", "hẹn gặp lại", "またね", "再见", "잘 가"),
+        "greet": ("hello", "hi", "hey", "yo", "hola", "bonjour", "hallo", "xin chào", "chào", "xin chao", "chao", "ê", "alo", "こんにちは", "你好", "안녕", "नमस्ते"),
+        "thanks": ("thanks", "thank you", "thx", "ty", "gracias", "merci", "danke", "cảm ơn", "cam on", "tks", "ありがとう", "谢谢", "고마워", "धन्यवाद"),
+        "bye": ("bye", "goodbye", "see you", "later", "hasta luego", "au revoir", "tschüss", "tạm biệt", "tam biet", "hen gap lai", "hẹn gặp lại", "またね", "再见", "잘 가"),
         "compliment": ("good bot", "nice bot", "love you", "you're great", "you are great", "hay quá", "tốt lắm", "giỏi quá", "đỉnh", "yêu bạn", "hay qua", "tot lam", "gioi qua", "dinh", "yeu ban", "かわいい", "厉害", "최고"),
-        "sorry": ("sorry", "my bad", "xin lỗi", "xin loi", "ごめん", "对不起", "미안"),
-        "mood": ("sad", "tired", "lonely", "bored", "buồn", "mệt", "cô đơn", "chán", "không ổn", "buon", "met", "co don", "chan", "khong on", "悲しい", "累了", "难过", "힘들어"),
-        "laugh": ("lol", "lmao", "haha", "hehe", "ㅋㅋ", "笑", "hihi", "kkk"),
-        "smalltalk": ("how are you", "how's it going", "how is it going", "what's up", "whats up",
+        "sorry": ("sorry", "my bad", "lo siento", "pardon", "entschuldigung", "xin lỗi", "xin loi", "ごめん", "对不起", "미안"),
+        "mood": ("sad", "tired", "lonely", "bored", "triste", "fatigué", "fatiguée", "traurig", "müde", "buồn", "mệt", "cô đơn", "chán", "không ổn", "buon", "met", "co don", "chan", "khong on", "悲しい", "累了", "难过", "힘들어"),
+        "laugh": ("lol", "lmao", "haha", "hehe", "jajaja", "mdr", "ptdr", "ㅋㅋ", "笑", "hihi", "kkk"),
+        "smalltalk": ("¿cómo estás?", "comment ça va", "wie geht's", "wie gehts", "how are you", "how's it going", "how is it going", "what's up", "whats up",
                       "what are you doing", "you there", "are you there", "bạn khỏe không",
                       "bạn khoẻ không", "khỏe không", "khoẻ không", "dạo này sao", "đang làm gì",
                       "có đó không", "hôm nay thế nào", "ban khoe khong", "khoe khong",
