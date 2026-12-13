@@ -16,10 +16,14 @@ def make_message(text: str, *, guild_id=11, channel_id=22, user_id=33):
 
 
 class CommunityAssistantRuntimeTests(unittest.TestCase):
-    def test_runtime_assistant_has_no_external_provider_client(self):
+    def test_runtime_assistant_has_optional_provider_disabled_without_configuration(self):
+        import os
         from museum.community import CommunityCog
-        cog = CommunityCog(SimpleNamespace())
-        self.assertFalse(hasattr(cog, "chat_engine"))
+        with patch.dict(os.environ, {"ASTRIX_AI_PROVIDER": "off"}):
+            cog = CommunityCog(SimpleNamespace())
+        self.assertTrue(hasattr(cog.assistant, "chat_engine"))
+        self.assertFalse(cog.assistant.chat_engine.enabled)
+        self.assertIsNone(cog.assistant.chat_engine._session)
 
     def test_first_mention_is_not_suppressed_and_fast_follow_up_is_allowed(self):
         assistant = LocalContextAssistant()
