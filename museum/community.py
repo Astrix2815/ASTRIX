@@ -248,10 +248,32 @@ class LocalContextAssistant:
         from museum.community_nlu import normalize_message
         from museum.community_dialogue import respond_to_daily_turn
 
-        # Resolve common daily follow-ups from the immediately preceding completed
-        # turn before generic social routing. This is deterministic and uses no API.
-        previous_user = str(dialogue_history[-1][0] or "") if dialogue_history else ""
-        previous_assistant = str(dialogue_history[-1][1] or "") if dialogue_history else ""
+        # Resolve daily follow-ups before generic social routing. When users send
+        # several one-word aspect turns ("design", then "lore"), retain the most
+        # recent substantive subject turn rather than losing it after one exchange.
+        turns = list(dialogue_history or ())
+        previous_user = str(turns[-1][0] or "") if turns else ""
+        previous_assistant = str(turns[-1][1] or "") if turns else ""
+        short_aspects = {
+            "design", "visual design", "diseño", "desain", "डिज़ाइन", "thiết kế",
+            "lore", "backstory", "story", "historia", "histoire", "hintergrundgeschichte",
+            "personality", "personalidad", "personnalité", "persönlichkeit", "व्यक्तित्व",
+            "gameplay", "kit", "mechanics", "jugabilidad", "spielweise", "गेमप्ले",
+            "voice", "voice acting", "voz", "voix", "stimme", "build", "team", "team comp",
+            "opinion", "your opinion", "what do you think", "đánh giá", "nhận xét",
+            "設定", "背景故事", "世界观", "性格", "人格", "玩法", "操作", "配音", "声",
+            "设计", "デザイン", "キャラ", "플레이", "성격", "디자인", "목소리",
+        }
+        if previous_user.casefold().strip(" ?!.") in short_aspects:
+            previous_user = next(
+                (
+                    str(user_text or "")
+                    for user_text, _assistant_text in reversed(turns[:-1])
+                    if str(user_text or "").casefold().strip(" ?!.") not in short_aspects
+                    and str(user_text or "").strip()
+                ),
+                previous_user,
+            )
         daily_reply = respond_to_daily_turn(
             text or "",
             lang,
