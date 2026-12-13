@@ -11,5 +11,6 @@ README.md
 museum_saves.json
 museum_saves.json.bak
 museum_saves.json.tmp
+museum_saves.json.remote-conflict-*
 data/
 *.corrupt-*
