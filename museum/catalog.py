@@ -2561,7 +2561,7 @@ def resolve_index_image_url(
   section = normalize_section(info.get("section"))
   # Every category uses immutable raw GitHub URLs; bump the query version when
   # artwork changes so Discord/CDN caches cannot keep showing previous images.
-  cache_version = "?v=20261212-artwork2"
+  cache_version = "?v=20261213-astrix-curio-geode2"
   local_path = find_local_artwork(name, info)
   if isinstance(local_path, str) and os.path.isfile(local_path):
     try:
@@ -2581,9 +2581,11 @@ def resolve_index_image_url(
     geode_key = GEODE_ARTWORK_BY_NAME.get(norm_key(name))
     fallback_file = GEODE_ARTWORK_FILES.get(geode_key)
     if fallback_file:
-      fallback_path = os.path.join(
-          _project_root(), "images", "geodes", fallback_file
-      )
+      fallback_path = os.path.join(_project_root(), "geode", fallback_file)
+      if not os.path.isfile(fallback_path):
+        fallback_path = os.path.join(
+            _project_root(), "images", "geodes", fallback_file
+        )
 
   if fallback_path and os.path.isfile(fallback_path):
     try:
@@ -2818,8 +2820,13 @@ def find_local_artwork(name: str, info: dict | None = None) -> str | None:
     filename = GEODE_ARTWORK_FILES.get(geode_key)
     if not filename:
       return None
-    geode_path = os.path.join(_project_root(), "images", "geodes", filename)
-    return geode_path if os.path.isfile(geode_path) else None
+    geode_path = os.path.join(_project_root(), "geode", filename)
+    if os.path.isfile(geode_path):
+      return geode_path
+    # Keep compatibility with older deployments that stored these images
+    # under images/geodes/.
+    legacy_path = os.path.join(_project_root(), "images", "geodes", filename)
+    return legacy_path if os.path.isfile(legacy_path) else None
 
   img_map = build_image_index()
   if section == "Armaments":
@@ -2829,8 +2836,28 @@ def find_local_artwork(name: str, info: dict | None = None) -> str | None:
         else ("weapon", "weapons", "w-engine", "wengines", "armaments", "lightcone")
     )
   elif section == "Curios":
-    # Original ASTRIX Curios live directly under images/curios/<slug>.webp.
-    # Resolve these exact category-root files before the legacy game-index scan.
+    # Original ASTRIX Curios are stored in the top-level Curio/ directory.
+    # Prefer their stable CUR-### ID, then fall back to the canonical name.
+    archive_item = next((
+        item for item in ASTRIX_CURIO_ARCHIVE
+        if (record.get("id") and str(item.get("id")) == str(record.get("id")))
+        or norm_key(str(item.get("name") or "")) == norm_key(name)
+    ), None)
+    if archive_item:
+      curio_dir = os.path.join(_project_root(), "Curio")
+      prefix = norm_key(str(archive_item["id"]))
+      if os.path.isdir(curio_dir):
+        matches = []
+        for filename in os.listdir(curio_dir):
+          stem, ext = os.path.splitext(filename)
+          if ext.lower() in SUPPORTED_IMAGE_EXTS and norm_key(stem).startswith(prefix):
+            full_path = os.path.join(curio_dir, filename)
+            if os.path.isfile(full_path):
+              matches.append(full_path)
+        if matches:
+          return sorted(matches, key=lambda path: path.casefold())[0]
+
+    # Retain compatibility with previous category-root Curio/Relic layouts.
     target = norm_key(name)
     if target:
       image_root = os.path.join(_project_root(), "images")
@@ -2845,7 +2872,7 @@ def find_local_artwork(name: str, info: dict | None = None) -> str | None:
             stem, ext = os.path.splitext(filename)
             if ext.lower() not in SUPPORTED_IMAGE_EXTS:
               continue
-            candidate = re.sub(r"^cur\d+", "", norm_key(stem))
+            candidate = re.sub(r"^cur[0-9]+", "", norm_key(stem))
             if candidate == norm_key(CURIO_ARCHIVE_FILE.rsplit(".", 1)[0]):
               continue
             if candidate == target:
