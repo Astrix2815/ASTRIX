@@ -98,5 +98,32 @@ class CharacterDiscussionFollowUpTests(unittest.TestCase):
         self.assertNotIn("Sure", reply)
 
 
+    def test_game_answer_fills_only_the_game_slot_from_last_assistant_prompt(self):
+        history = deque([(100, "I want to talk about this character")])
+        dialogue = [(
+            "I want to talk about this character",
+            "Let's talk characters! Which game and character do you mean?",
+        )]
+        reply = LocalContextAssistant._conversation_reply(
+            "HSR", None, history, "en", dialogue
+        )
+        self.assertIn("Honkai: Star Rail", reply)
+        self.assertIn("Which character", reply)
+        self.assertNotIn("Which game", reply)
+
+    def test_vietnamese_game_answer_does_not_repeat_completed_question(self):
+        history = deque([(100, "Tôi muốn nói về nhân vật này")])
+        dialogue = [(
+            "Tôi muốn nói về nhân vật này",
+            "Tám chuyện nhân vật thôi! Bạn đang nói đến game và nhân vật nào?",
+        )]
+        reply = LocalContextAssistant._conversation_reply(
+            "HSR", None, history, "vi", dialogue
+        )
+        self.assertIn("Honkai: Star Rail", reply)
+        self.assertIn("nhân vật nào", reply)
+        self.assertNotIn("game nào", reply)
+
+
 if __name__ == "__main__":
     unittest.main()
