@@ -18,8 +18,8 @@ class MaintenanceAuditTests(unittest.TestCase):
             with open(backup, "w", encoding="utf-8") as handle:
                 json.dump({"123": {"coins": 10}}, handle)
             artwork = os.path.join(assets, "item.webp")
-            with open(artwork, "wb") as handle:
-                handle.write(b"not-decoded-by-metadata-audit")
+            from PIL import Image
+            Image.new("RGB", (8, 8), "navy").save(artwork, format="WEBP")
 
             before = (os.path.getmtime(save), os.path.getmtime(backup), os.path.getsize(artwork))
             result = audit_runtime(save, backup, asset_roots=(assets,))
@@ -52,6 +52,19 @@ class MaintenanceAuditTests(unittest.TestCase):
             self.assertEqual(result["severity"], "warning")
             self.assertIn("Local backup: Unreadable or invalid JSON", result["issues"])
             self.assertEqual(before, after)
+
+    def test_nonempty_but_corrupt_artwork_is_flagged(self):
+        with tempfile.TemporaryDirectory() as root:
+            save = os.path.join(root, "save.json")
+            with open(save, "w", encoding="utf-8") as handle:
+                json.dump({}, handle)
+            assets = os.path.join(root, "assets")
+            os.makedirs(assets)
+            with open(os.path.join(assets, "broken.webp"), "wb") as handle:
+                handle.write(b"not-an-image-but-not-empty")
+            result = audit_runtime(save, asset_roots=(assets,))
+            self.assertEqual(result["severity"], "critical")
+            self.assertEqual(result["empty_artwork"], 1)
 
     def test_empty_artwork_is_flagged(self):
         with tempfile.TemporaryDirectory() as root:
