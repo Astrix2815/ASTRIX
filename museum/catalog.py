@@ -2322,6 +2322,12 @@ def normalize_section(raw_section: str) -> str:
       "relics & curios",
       "curios & relics",
       "curios (relics)",
+      "the starbound atlas",
+      "chronicles beyond time",
+      "relics of the abyss",
+      "echoes of eternity",
+      "genesis remnants",
+      "heirlooms of the firmament",
   }:
     return "Curios"
   if sec in {"geodes", "geode"}:
