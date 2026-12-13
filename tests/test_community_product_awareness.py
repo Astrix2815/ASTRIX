@@ -52,6 +52,14 @@ class AstrixProductAwarenessTests(unittest.TestCase):
         question = "What can I do and how do I play this bot?"
         self.assertEqual(classify_astrix_gameplay_intent(question, "en"), "quick_start")
 
+    def test_input_language_is_independent_from_saved_response_locale(self):
+        vietnamese_input = "Chơi game của bot này như thế nào?"
+        english_input = "How do I play the game in this bot?"
+        self.assertEqual(classify_astrix_gameplay_intent(vietnamese_input, "en"), "quick_start")
+        self.assertEqual(classify_astrix_gameplay_intent(english_input, "vi"), "quick_start")
+        self.assertIn("Welcome to ASTRIX", answer_astrix_gameplay_question(vietnamese_input, "en"))
+        self.assertIn("Chào mừng", answer_astrix_gameplay_question(english_input, "vi"))
+
     def test_unrelated_generic_questions_are_not_captured(self):
         for question, locale in (
             ("What can I do?", "en"),
