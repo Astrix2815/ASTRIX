@@ -455,17 +455,23 @@ def retrieve_game_knowledge(
     text: str, language: str = "en", game: str | None = None
 ) -> KnowledgeAnswer:
     """Retrieve an answer and expose whether it is verified, unavailable, or unknown."""
+    query = str(text or "").casefold()
+    live_terms = (
+        "current banner", "banner hiện tại", "banner đang chạy", "banner nào đang chạy",
+        "what banner is running", "banner now", "tier list", "meta hiện tại",
+        "current meta", "latest patch", "current patch", "latest update",
+        "latest version", "event schedule", "lịch event", "lịch sự kiện",
+    )
+    live_request = any(term in query for term in live_terms)
     answer = answer_game_question(text, language, game)
+    if answer is None and live_request:
+        # Reuse the existing localized live-data disclaimer rather than returning
+        # an unsupported-topic fallback for a recognizable current-data question.
+        answer = answer_game_question("What is the current banner?", language, game)
     if answer is None:
         return KnowledgeAnswer(None, "unsupported", None, False)
 
-    query = str(text or "").casefold()
-    live_terms = (
-        "current banner", "banner hiện tại", "tier list", "meta hiện tại",
-        "latest patch", "patch mới nhất", "event schedule", "lịch event",
-        "current meta", "banner now", "latest version",
-    )
-    if any(term in query for term in live_terms):
+    if live_request:
         return KnowledgeAnswer(answer, "live_unavailable", None, False)
 
     return KnowledgeAnswer(
