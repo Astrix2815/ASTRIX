@@ -195,10 +195,13 @@ class ContextFrame:
             parts.append("pending_clarification=true")
         if self.ambiguous_entity:
             parts.append("entity_ambiguous=true; ask one focused clarification")
-        if not parts:
-            return ""
-        parts.append(f"topic_epoch={self.topic_epoch}")
-        return "ACTIVE CONVERSATION FRAME (user-scoped, recent and provisional): " + "; ".join(parts)
+        if self.last_user_text:
+            parts.append("last_user_turn=" + self.last_user_text[:180])
+        if self.last_assistant_text:
+            parts.append("last_assistant_turn=" + self.last_assistant_text[:220])
+        parts.append(f"turn_count={max(0, int(self.turn_count))}")
+        parts.append(f"topic_epoch={max(0, int(self.topic_epoch))}")
+        return "ACTIVE CONVERSATION FRAME (user-scoped, bounded and provisional): " + "; ".join(parts)
 
     def snapshot(self) -> dict:
         """Return a detached, JSON-safe snapshot for tests and internal diagnostics."""

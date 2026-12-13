@@ -19,6 +19,7 @@ from collections.abc import Mapping, Sequence
 import aiohttp
 
 from museum.community_nlu import detect_language
+from museum.community_verification import verify_grounded_answer
 
 _LOG = logging.getLogger("astrix.community_ai")
 _LANGUAGES = {
@@ -284,6 +285,8 @@ class CommunityAI:
             "provider_errors": 0,
             "overload_fallbacks": 0,
             "cooldown_fallbacks": 0,
+            "verification_checks": 0,
+            "verification_rejections": 0,
         }
 
     @staticmethod
@@ -606,6 +609,17 @@ class CommunityAI:
             if not answer:
                 self._metrics["provider_errors"] += 1
                 return None
+
+            if grounded_context:
+                self._metrics["verification_checks"] += 1
+                verification = verify_grounded_answer(answer, grounded_context)
+                if not verification.ok:
+                    self._metrics["verification_rejections"] += 1
+                    _LOG.info(
+                        "Generated answer rejected by grounding gate (%s unsupported hard claims).",
+                        len(verification.unsupported_claims),
+                    )
+                    return None
 
             self._consecutive_failures = 0
             self._cooldown_until = 0.0
