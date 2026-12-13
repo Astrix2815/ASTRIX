@@ -194,7 +194,7 @@ _WORDS = re.compile(r"[\w'-]{3,}", re.UNICODE)
 _NUMBER = re.compile(r"\b\d+(?:[.,]\d+)?\s*(?:%|percent|days?|hours?|coins?|shards?)?\b", re.I)
 
 
-def compare_sources(pages: list[dict]) -> dict:
+def compare_sources(pages: list[dict], query: str = "") -> dict:
     """Compare independent domains conservatively; flag disagreements, never decide truth."""
     domain_groups = {}
     for page in pages:
@@ -235,23 +235,37 @@ def compare_sources(pages: list[dict]) -> dict:
                     break
         if len(numeric_disagreement) >= 8:
             break
-    dates = [page.get("updated_at") for page in unique if page.get("updated_at")]
-    freshness = "unknown"
-    if dates:
-        parsed = []
-        for raw in dates:
-            try:
-                parsed.append(datetime.fromisoformat(raw).date())
-            except ValueError:
-                continue
-        if parsed:
-            age = (datetime.now(timezone.utc).date() - min(parsed)).days
-            freshness = "fresh" if age <= 90 else "aging" if age <= 365 else "stale"
+    freshness_rank = {"fresh": 0, "unknown": 1, "aging": 2, "stale": 3}
+    freshness_values = []
+    today = datetime.now(timezone.utc).date()
+    for page in unique:
+        raw = page.get("updated_at")
+        try:
+            updated = datetime.fromisoformat(raw).date() if raw else None
+        except ValueError:
+            updated = None
+        if updated is None or (today - updated).days < -1:
+            freshness_values.append("unknown")
+        else:
+            age = (today - updated).days
+            freshness_values.append("fresh" if age <= 90 else "aging" if age <= 365 else "stale")
+    freshness = max(freshness_values, key=lambda value: freshness_rank[value]) if freshness_values else "unknown"
+    query_tokens = {token.casefold() for token in _WORDS.findall(query)}
+    relevance = []
+    if query_tokens:
+        for page in unique:
+            page_tokens = {token.casefold() for token in _WORDS.findall(page["text"])}
+            relevance.append({
+                "domain": page["host"],
+                "query_term_coverage": round(len(query_tokens & page_tokens) / len(query_tokens), 3),
+            })
     warnings = []
     if len(unique) < 2:
         warnings.append("Only one independent domain was retrieved; corroboration is unavailable.")
     if numeric_disagreement:
-        warnings.append("Sources contain differing numeric values. Manual claim-level comparison is required.")
+        warnings.append("Sources contain differing numeric values in similar sentence contexts. Manual claim-level comparison is required.")
+    if relevance and all(item["query_term_coverage"] < 0.15 for item in relevance):
+        warnings.append("Retrieved pages have weak lexical relevance to the pending question.")
     if freshness in {"aging", "stale", "unknown"}:
         warnings.append(f"Source freshness is {freshness}; check publication/update dates before approval.")
     return {
@@ -259,6 +273,7 @@ def compare_sources(pages: list[dict]) -> dict:
         "independent_domain_count": len(unique),
         "domains": [page["host"] for page in unique],
         "shared_terms": common_terms,
+        "query_relevance": relevance,
         "numeric_disagreement": numeric_disagreement,
         "freshness": freshness,
         "warnings": warnings,
