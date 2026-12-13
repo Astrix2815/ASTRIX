@@ -10,10 +10,13 @@ from collections import Counter
 from dataclasses import dataclass
 import math
 import re
+import unicodedata
 from functools import lru_cache
 from typing import Iterable, Mapping
 
-from museum.community_nlu import normalize_message
+from museum.community_nlu import detect_language, normalize_message
+
+_SUPPORTED_RETRIEVAL_LOCALES = ("en", "vi", "ja", "zh-CN", "ko", "hi", "es", "fr", "de")
 
 
 @dataclass(frozen=True)
@@ -28,22 +31,41 @@ class KnowledgeDocument:
 
 
 def _tokens(value: str, language: str = "en") -> list[str]:
-    normalized = normalize_message(str(value or ""), language).casefold()
-    tokens = re.findall(r"[^\W_]+", normalized, flags=re.UNICODE)
+    """Tokenize mixed-language input without assuming the UI locale is its language.
+
+    Merge bounded normalization views for the detected language, saved UI locale
+    and supported locales. Deduplication prevents aliases from inflating BM25
+    term frequency when a player code-switches within one short query.
+    """
+    raw = unicodedata.normalize("NFKC", str(value or "")).casefold()
+    detected = detect_language(raw, fallback=language)
+    locales = tuple(dict.fromkeys((detected, language, *_SUPPORTED_RETRIEVAL_LOCALES)))
     stop_words = {
         "what", "is", "are", "the", "a", "an", "my", "your", "i", "you",
         "how", "do", "does", "can", "could", "would", "should", "please",
         "tell", "me", "about", "and", "or", "of", "to", "for", "in", "on",
-        "cua", "la", "gi", "the", "nao", "bao", "nhieu", "nhu", "the", "ve",
+        "cua", "la", "gi", "nao", "bao", "nhieu", "nhu", "the", "ve",
+        "que", "como", "cuando", "donde", "por", "para", "con", "una",
+        "un", "les", "des", "est", "sont", "pour", "avec", "comment",
+        "was", "wie", "und", "der", "die", "das", "mit", "ein", "eine",
     }
     result: list[str] = []
-    for token in tokens:
-        if len(token) > 1 and token not in stop_words:
-            result.append(token)
-        # Preserve character-level retrieval for scripts that commonly omit
-        # spaces between words (Japanese/Chinese); short runs stay bounded.
-        if re.search(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]", token):
-            result.extend(token[i:i + 2] for i in range(max(0, len(token) - 1)))
+    seen: set[str] = set()
+    for locale in locales:
+        normalized = normalize_message(raw, locale).casefold()
+        tokens = re.findall(r"[^\\W_]+", normalized, flags=re.UNICODE)
+        for token in tokens:
+            if len(token) > 1 and token not in stop_words and token not in seen:
+                seen.add(token)
+                result.append(token)
+            # Preserve character-level retrieval for scripts that commonly omit
+            # spaces between words (Japanese/Chinese); short runs stay bounded.
+            if re.search(r"[\\u3040-\\u30ff\\u3400-\\u9fff\\uac00-\\ud7af]", token):
+                for index in range(max(0, len(token) - 1)):
+                    gram = token[index:index + 2]
+                    if gram not in seen:
+                        seen.add(gram)
+                        result.append(gram)
     return result
 
 
