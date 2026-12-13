@@ -23,6 +23,7 @@ This is not an LLM replacement. It should be conversational and helpful within t
 | `museum/community_nlu.py` | Unicode normalization, language detection, accent folding, teencode and shorthand aliases |
 | `museum/community_intelligence.py` | Intent scoring, game/entity resolution, conservative typo recovery, follow-up resolution |
 | `museum/community_knowledge.py` | Answers derived from ASTRIX configuration and reviewed guide indexes; social dialogue |
+| `museum/community_reasoning.py` | Auditable, config-grounded comparisons and calculations with explicit caveats |
 | `museum/community_memory.py` | Bounded process-local conversation sessions, TTL, eviction, isolation and explicit forgetting |
 | `museum/community.py` | Discord event boundary, cooldowns, orchestration and safe message delivery |
 | `museum/community_ai.py` | Legacy optional provider implementation retained temporarily for isolated compatibility/tests; it is not part of the community runtime path |
@@ -82,10 +83,11 @@ This is volatile conversational context, not durable player memory. It exists on
 - Keep memory volatile and outside player saves; do not add disk persistence without a separate privacy and retention review.
 
 ### Phase 4 — Knowledge and reasoning
-- Index authoritative ASTRIX config, catalogue and reviewed guides.
-- Attach provenance and freshness to retrieved facts.
+- Reuse authoritative ASTRIX config, catalogue and reviewed guide indexes rather than maintaining duplicate constants.
+- Keep the source visible in reasoning outputs and distinguish configured facts from live-game facts.
 - Support multi-part questions only when every answer clause is independently grounded.
 - Add composable rule-based calculations and comparisons with explicit input validation.
+- First implemented comparison: Geode cost, guaranteed rarity floor, full-unlock chance, and fallback fragments; show cost per percentage point only as a descriptive ratio, never as expected value or universal "best" advice.
 
 ### Phase 5 — Response composition and operations
 - Compose responses from verified facts, intent, language and recent context rather than one generic fallback.

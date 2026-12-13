@@ -449,6 +449,17 @@ def answer_game_question(text: str, language: str = "en", game: str | None = Non
     raw = str(text or "").strip()
     if not raw:
         return None
+    q = raw.casefold()
+    geode_compare_terms = (
+        "compare", "comparison", "which is better", "which geode", "worth more",
+        "more worth", "so sánh", "so sanh", "đáng crack", "dang crack",
+        "đá nào", "da nao", "tốt hơn", "tot hon",
+    )
+    if any(term in q for term in ("geode", "rough", "astral", "primordial", "đá", "da")) and any(
+        term in q for term in geode_compare_terms
+    ):
+        from museum.community_reasoning import compare_geodes
+        return compare_geodes(language)
     parts = [part.strip(" ,") for part in re.split(
         r"(?<=[?!.;])\s+|\s+(?:and|also|plus|as well as|và|va|còn|con|ngoài ra|和|그리고|और|そして)\s+",
         raw,
