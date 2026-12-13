@@ -80,6 +80,10 @@ class ConversationMemory:
                     self.last_activity, key=self.last_activity.__getitem__
                 )
                 self.clear(oldest_key)
+        # Reserve/touch the session before any bounded deque is created.
+        # This prevents repeated history_for() calls in one turn from evicting
+        # a second session while the current turn is still being composed.
+        self.last_activity[key] = now
         return last_seen
 
     def history_for(self, key: Hashable, now: float):
