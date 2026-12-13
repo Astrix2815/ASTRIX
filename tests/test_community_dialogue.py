@@ -118,6 +118,49 @@ class DailyConversationTests(unittest.TestCase):
         self.assertNotIn("Which character are you talking about?", reply)
         self.assertNotIn("Got it—you mean the character's", reply)
 
+    def test_character_profile_uses_curated_catalog(self):
+        from museum.community_knowledge import answer_game_question
+        reply = answer_game_question("Tell me about Firefly", "en")
+        self.assertIn("Firefly", reply)
+        self.assertIn("SAM", reply)
+
+    def test_character_story_answer_marks_its_scope(self):
+        from museum.community_knowledge import answer_game_question
+        reply = answer_game_question("Firefly lore", "en")
+        self.assertIn("Firefly", reply)
+        self.assertIn("not a complete lore timeline", reply)
+
+    def test_character_design_answer_does_not_invent_visual_details(self):
+        from museum.community_knowledge import answer_game_question
+        reply = answer_game_question("Firefly design", "en")
+        self.assertIn("Firefly", reply)
+        self.assertIn("not a verified breakdown", reply)
+
+    def test_character_profile_localizes_vietnamese_and_french(self):
+        from museum.community_knowledge import answer_game_question
+        vi = answer_game_question("Nói về Firefly", "vi")
+        fr = answer_game_question("Parle-moi de Firefly", "fr")
+        self.assertIn("Firefly", vi)
+        self.assertIn("Firefly", fr)
+        self.assertIn("catalogue ASTRIX", fr)
+
+    def test_gameplay_query_does_not_fabricate_source_game_kit(self):
+        from museum.community_knowledge import answer_game_question
+        reply = answer_game_question("Firefly gameplay", "en")
+        self.assertIn("won't invent", reply)
+        self.assertIn("ASTRIX-specific passive", reply)
+
+    def test_aspect_followup_routes_to_repository_character_knowledge(self):
+        dialogue = [
+            ("Tell me about this character Firefly", "What aspect interests you?"),
+        ]
+        reply = LocalContextAssistant._conversation_reply(
+            "lore", None, deque(), "en", dialogue
+        )
+        self.assertIn("Firefly", reply)
+        self.assertIn("short curated introduction", reply)
+        self.assertNotIn("Which detail stands out to you?", reply)
+
     def test_router_routes_design_followup_to_character_intent(self):
         dialogue = [
             ("Tell me about this character Firefly", "Sure, what aspect interests you?"),
