@@ -90,6 +90,19 @@ class DailyConversationTests(unittest.TestCase):
             self.assertIsNotNone(respond_to_daily_turn("sorry", language))
             self.assertIsNotNone(respond_to_daily_turn("ok", language, previous_user="hello"))
 
+    def test_character_aspect_aliases_across_new_locales(self):
+        cases = (
+            ("diseño", "es", "Háblame de este personaje"),
+            ("personnalité", "fr", "Parle-moi de ce personnage"),
+            ("hintergrundgeschichte", "de", "Erzähl mir von diesem Charakter"),
+            ("डिज़ाइन", "hi", "इस किरदार के बारे में बताओ"),
+        )
+        for aspect, language, previous in cases:
+            with self.subTest(language=language, aspect=aspect):
+                self.assertIsNotNone(respond_to_daily_turn(
+                    aspect, language, previous_user=previous
+                ))
+
     def test_contextual_character_aspect_follow_up(self):
         reply = respond_to_daily_turn(
             "design", "vi", previous_user="Nói về nhân vật Firefly đi"
