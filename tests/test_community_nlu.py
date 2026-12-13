@@ -20,6 +20,9 @@ class CommunityNLUTests(unittest.TestCase):
                 normalized = normalize_message(message, "en")
                 self.assertIn("2", normalized)
 
+    def test_numeric_token_is_not_rewritten_as_english_shorthand(self):
+        self.assertEqual(normalize_message("2", "en"), "2")
+
     def test_language_detection_handles_supported_languages(self):
         samples = {
             "vi": "mình muốn hỏi về nhân vật này",
