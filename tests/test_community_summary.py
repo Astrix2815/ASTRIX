@@ -69,13 +69,13 @@ class ChannelContextTests(unittest.TestCase):
         ]
         result = build_channel_context(items, bot_user_id=99, limit=2)
         self.assertEqual([entry[1] for entry in result], [
-            "Kafka is the character we're discussing.",
             "What do you think about her design?",
+            "Kafka is the character we're discussing.",
         ])
-        self.assertEqual([entry[0] for entry in result], [1, 2])
+        self.assertEqual([entry[0] for entry in result], [2, 1])
 
     def test_channel_context_is_bounded_and_preserves_chronological_order(self):
-        items = [message(f"Topic message {i}", i + 1, f"U{i}") for i in range(30)]
+        items = [message(f"Topic message {i}", i + 1, f"U{i}") for i in reversed(range(30))]
         result = build_channel_context(items, limit=5)
         self.assertEqual(len(result), 5)
         self.assertEqual(result[0][1], "Topic message 25")
