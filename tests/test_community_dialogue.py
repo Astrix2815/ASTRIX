@@ -421,7 +421,7 @@ class DailyConversationTests(unittest.TestCase):
 
     def test_ambiguous_previous_character_reference_requests_clarification(self):
         from museum.community_intelligence import understand_message
-        previous = "Tell me about Firefly and Kafka"
+        previous = "Tell me about Lucy"
         for message in ("and her?", "what about that?"):
             with self.subTest(message=message):
                 parsed = understand_message(message, "en", previous_text=previous)
@@ -441,8 +441,8 @@ class DailyConversationTests(unittest.TestCase):
 
     def test_ambiguous_reference_prompt_does_not_claim_wrong_game_ambiguity(self):
         reply = LocalContextAssistant._conversation_reply(
-            "and her?", None, deque(), "en",
-            [("Tell me about Firefly and Kafka", "Which one?")],
+            "what about her design?", None, deque(), "en",
+            [("Tell me about Lucy", "Which one?")],
         )
         self.assertIn("more than one possible character", reply)
         self.assertIn("which character and game", reply.lower())
