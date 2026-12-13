@@ -85,7 +85,7 @@ async def run_batch(assistant, users: int, rounds: int, *, start_id: int = 10000
         message = _Message(user_id, query)
         started = time.perf_counter()
         try:
-            answer = assistant.respond(message, language="vi")
+            answer = await assistant.respond_async(message, language="vi")
             if not isinstance(answer, str) or not answer:
                 errors += 1
         except Exception:
