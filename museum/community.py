@@ -243,7 +243,7 @@ class LocalContextAssistant:
         from museum.i18n import normalize_language
 
         lang = normalize_language(language)
-        from museum.community_knowledge import answer_game_question, social_reply
+        from museum.community_knowledge import retrieve_game_knowledge, social_reply
         from museum.community_nlu import normalize_message
         # Classify a standalone social turn before attaching prior entities. Otherwise
         # "thanks" could inherit the previous Geode/character and repeat its answer.
@@ -269,9 +269,9 @@ class LocalContextAssistant:
                 "ko": "같은 이름이 여러 게임에 있습니다. HSR, Genshin, WuWa, ZZZ, Endfield 중 어느 게임인가요?",
                 "hi": "यह नाम एक से अधिक गेम में है। आप HSR, Genshin, WuWa, ZZZ या Endfield में से किसकी बात कर रहे हैं?",
             }.get(lang, "Which game are you asking about?")
-        grounded = answer_game_question(q, lang, active_game)
-        if grounded:
-            return grounded
+        knowledge = retrieve_game_knowledge(q, lang, active_game)
+        if knowledge.text:
+            return knowledge.text
         locale = {
             "en": {
                 "hello": "Hey! ✦ Want to talk about a game, a character, or what you've been doing in ASTRIX?",
@@ -493,10 +493,10 @@ class LocalContextAssistant:
         """Retrieve a verified repository answer for the current turn and its follow-up."""
         try:
             from museum.community_intelligence import find_previous_context, understand_message
-            from museum.community_knowledge import answer_game_question
+            from museum.community_knowledge import retrieve_game_knowledge
 
             key = self._session_key(message)
-            recent = self.memory.user_history_for(key)
+            recent = self.memory.context_snapshot(key)["user_messages"]
             clean = self._clean(message.content)
             if recent and recent[-1][1] == clean:
                 recent = recent[:-1]
@@ -507,9 +507,9 @@ class LocalContextAssistant:
             )
             if parsed.ambiguous_entity:
                 return None
-            return answer_game_question(
+            return retrieve_game_knowledge(
                 parsed.query_text, language, parsed.game or game
-            )
+            ).text
         except (ImportError, AttributeError, KeyError, TypeError, ValueError):
             return None
 
