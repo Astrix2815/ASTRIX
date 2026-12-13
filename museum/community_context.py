@@ -36,6 +36,7 @@ class ContextFrame:
     pending_clarification: bool = False
     ambiguous_entity: bool = False
     turn_kind: str = "new_topic"
+    is_follow_up: bool = False
     turn_count: int = 0
     topic_epoch: int = 0
     updated_at: float = 0.0
@@ -77,6 +78,7 @@ class ContextFrame:
             previous_text=None if topic_switched else (self.last_user_text or None),
             channel_game=channel_game,
         )
+        self.is_follow_up = bool(parsed.is_follow_up and not topic_switched)
         self.pending_clarification = False
         explicit_new_game = parsed.game and self.game and parsed.game != self.game
         explicit_new_entity = bool(parsed.character or parsed.item)
