@@ -48,7 +48,7 @@ _INTENT_PHRASES = {
     "design": ("design", "visual design", "appearance", "outfit", "costume", "visuals", "look", "thiết kế", "thiet ke", "tạo hình", "tao hinh", "ngoại hình", "diseño", "apariencia", "atuendo", "vestuario", "apparence", "tenue", "visuel", "aussehen", "kleidung", "erscheinungsbild", "外見", "デザイン", "设计", "디자인", "डिज़ाइन", "डिजाइन"),
     "personality": ("personality", "character traits", "temperament", "tính cách", "tinh cach", "personalidad", "carácter", "caracter", "personnalité", "caractère", "charakter", "persönlichkeit", "性格", "个性", "성격", "व्यक्तित्व"),
     "story": ("story", "lore", "backstory", "plot", "cốt truyện", "cot truyen", "lore nhân vật", "historia", "trasfondo", "histoire", "passé", "hintergrundgeschichte", "geschichte", "物語", "剧情", "스토리", "कहानी"),
-    "gameplay": ("gameplay", "playstyle", "play style", "combat", "cách chơi", "cach choi", "lối chơi", "loi choi", "jugabilidad", "estilo de juego", "combate", "style de jeu", "kampf", "spielweise", "戦闘", "玩法", "플레이 스타일", "गेーム플레이", "गेमप्ले", "खेलने का तरीका"),
+    "gameplay": ("gameplay", "playstyle", "play style", "combat", "cách chơi", "cach choi", "lối chơi", "loi choi", "jugabilidad", "estilo de juego", "combate", "style de jeu", "kampf", "spielweise", "戦闘", "玩法", "플레이 스타일", "गेमप्ले", "खेलने का तरीका"),
     "daily": ("daily", "daily reward", "daily quest", "quest", "nhiệm vụ", "điểm danh", "hằng ngày", "hàng ngày"),
     "expedition": ("expedition", "excavation", "dig", "cooldown", "recovery", "thám hiểm", "đào", "hồi phục"),
     "currency": ("astral shard", "astral shards", "shard", "shards", "coin balance", "currency", "tiền tệ", "số dư", "mảnh thiên"),
