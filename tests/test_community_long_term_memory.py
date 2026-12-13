@@ -76,6 +76,26 @@ class LongTermMemoryStoreTests(unittest.TestCase):
         self.assertEqual([entry["content"] for entry in concise], ["Prefer concise answers"])
         self.assertEqual([entry["content"] for entry in firefly], ["Firefly break effect build"])
 
+
+    def test_retrieval_matches_saved_english_preference_from_vietnamese_query(self):
+        self.store.enable(1, 10)
+        self.store.remember(1, 10, "preference", "Prefer concise answers")
+        self.store.remember(1, 10, "interest", "I like Kafka builds")
+        results = self.store.retrieve(1, 10, "hãy trả lời ngắn gọn")
+        self.assertEqual([item["content"] for item in results], ["Prefer concise answers"])
+
+    def test_retrieval_matches_saved_preference_from_korean_query(self):
+        self.store.enable(1, 10)
+        self.store.remember(1, 10, "preference", "Reply in Vietnamese")
+        results = self.store.retrieve(1, 10, "베트남어로 답변해 줘")
+        self.assertEqual([item["content"] for item in results], ["Reply in Vietnamese"])
+
+    def test_unrelated_query_does_not_match_saved_semantic_preferences(self):
+        self.store.enable(1, 10)
+        self.store.remember(1, 10, "preference", "Prefer concise answers")
+        self.store.remember(1, 10, "preference", "Avoid emojis")
+        self.assertEqual(self.store.retrieve(1, 10, "What is the weather today?"), [])
+
     def test_unrelated_notes_are_not_injected_when_no_memory_matches(self):
         self.store.enable(1, 10)
         self.store.remember(1, 10, "preference", "Prefer concise answers")

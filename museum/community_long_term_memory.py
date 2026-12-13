@@ -291,21 +291,29 @@ class LongTermMemoryStore:
         query_tokens = set(_tokens(raw_query))
         if not query_tokens:
             return []
+        from museum.community_semantic_memory import semantic_memory_concepts
+
+        query_concepts = semantic_memory_concepts(raw_query)
         documents = [
-            (entry, set(_tokens(entry["content"])))
+            (
+                entry,
+                set(_tokens(entry["content"])),
+                semantic_memory_concepts(entry["content"]),
+            )
             for entry in entries
         ]
         document_frequency: dict[str, int] = {}
-        for _, terms in documents:
+        for _, terms, _ in documents:
             for term in terms:
                 document_frequency[term] = document_frequency.get(term, 0) + 1
 
         import math
         ranked = []
         query_words = raw_query.casefold()
-        for entry, terms in documents:
+        for entry, terms, note_concepts in documents:
             overlap = query_tokens & terms
-            if not overlap:
+            concept_overlap = query_concepts & note_concepts
+            if not overlap and not concept_overlap:
                 continue
             # IDF suppresses generic words repeated across many personal notes.
             relevance = sum(
@@ -316,7 +324,11 @@ class LongTermMemoryStore:
             content = str(entry["content"]).casefold()
             phrase_bonus = 2.0 if len(query_words) >= 4 and query_words in content else 0.0
             coverage = len(overlap) / max(1, len(query_tokens))
-            relevance += phrase_bonus + coverage
+            # A curated cross-lingual concept match is stronger than a vague
+            # lexical collision, but remains a bounded signal independent of IDF.
+            relevance += phrase_bonus + coverage + (2.5 * len(concept_overlap))
+            if concept_overlap:
+                relevance += 0.5 * len(concept_overlap) / max(1, len(query_concepts))
             ranked.append((
                 relevance,
                 len(overlap),
@@ -327,10 +339,9 @@ class LongTermMemoryStore:
         ranked.sort(key=lambda item: (item[0], item[1], item[2]), reverse=True)
         selected_limit = max(1, min(int(limit), 10))
         # A single generic token is not enough to disclose a personal note.
-        minimum_overlap = 1 if len(query_tokens) == 1 else 1
         return [
             entry for score, overlap_count, _, entry in ranked
-            if overlap_count >= minimum_overlap and score >= 0.75
+            if score >= 0.75
         ][:selected_limit]
 
     def provider_context(self, guild_id: int, user_id: int, query: str) -> str:
