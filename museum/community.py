@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import re
 import threading
+import unicodedata
 import time
 from collections import deque
 from datetime import datetime, timedelta, timezone
@@ -40,6 +41,105 @@ MUSEUM_CHANNELS = (
     ("announcements", "Official ASTRIX and game announcements"),
     ("game-roles", "Choose the game roles you want"),
 )
+
+
+def _channel_search_text(value: str) -> str:
+    normalized = unicodedata.normalize("NFKD", str(value or "").casefold())
+    return "".join(char for char in normalized if not unicodedata.combining(char))
+
+
+def find_server_channel_matches(guild, member, query: str, *, limit: int = 3) -> list:
+    """Find channels the requester can actually post in and the bot can access."""
+    bot_member = getattr(guild, "me", None)
+    if guild is None or member is None or bot_member is None:
+        return []
+    words = set(re.findall(r"[^\W_]+", _channel_search_text(query), re.UNICODE))
+    ignored = {
+        "where", "which", "channel", "channels", "should", "could", "would", "can",
+        "i", "we", "you", "the", "a", "an", "to", "in", "on", "for", "about",
+        "post", "send", "share", "put", "ask", "do", "is", "are", "my", "me",
+        "kenh", "nao", "de", "o", "dau", "gi", "ve", "cho", "minh", "toi", "ban",
+        "dang", "gui", "hoi", "nen", "vao", "su", "la", "nhung", "cac",
+        "チャンネル", "どこ", "投稿", "频道", "哪里", "发到", "채널", "어디", "올려",
+        "canal", "donde", "publicar", "salon", "kanal", "wo", "posten", "चैनल", "कहाँ",
+    }
+    words -= ignored
+    synonyms = {
+        "loi": {"bug", "error", "issue"}, "bugs": {"bug"}, "errors": {"error", "bug"},
+        "gop": {"suggestion", "feedback"}, "y": {"suggestion", "feedback"},
+        "suggestions": {"suggestion"}, "ideas": {"suggestion", "feedback"},
+        "su": {"event"}, "kien": {"event"}, "events": {"event"},
+        "ho": {"support", "help"}, "tro": {"support", "help"},
+    }
+    expanded = set(words)
+    for word in words:
+        expanded.update(synonyms.get(word, ()))
+    matches = []
+    for channel in getattr(guild, "text_channels", ()) or ():
+        try:
+            user_permissions = channel.permissions_for(member)
+            bot_permissions = channel.permissions_for(bot_member)
+        except Exception:
+            continue
+        if not (
+            getattr(user_permissions, "view_channel", False)
+            and getattr(user_permissions, "send_messages", False)
+            and getattr(bot_permissions, "view_channel", False)
+            and getattr(bot_permissions, "send_messages", False)
+        ):
+            continue
+        category = getattr(getattr(channel, "category", None), "name", "")
+        searchable = _channel_search_text(
+            f"{getattr(channel, 'name', '')} {getattr(channel, 'topic', '') or ''} {category}"
+        )
+        tokens = set(re.findall(r"[^\W_]+", searchable, re.UNICODE))
+        score = sum(2 if word in tokens else 1 if any(word in token or token in word for token in tokens if len(word) >= 4) else 0 for word in expanded)
+        if score:
+            matches.append((score, int(getattr(channel, "position", 0)), channel))
+    matches.sort(key=lambda item: (-item[0], item[1], str(getattr(item[2], "name", ""))))
+    return [item[2] for item in matches[:max(1, min(5, int(limit)))]]
+
+
+def answer_server_channel_question(guild, member, query: str, language: str = "en") -> str | None:
+    """Answer explicit channel-routing questions from visible channel metadata only."""
+    text = _channel_search_text(query)
+    words = set(re.findall(r"[^\W_]+", text, re.UNICODE))
+    channel_terms = {"channel", "channels", "kenh", "チャンネル", "频道", "채널", "canal", "salon", "kanal", "चैनल"}
+    location_terms = {"where", "dau", "どこ", "哪里", "어디", "donde", "wo", "कहाँ"}
+    action_terms = {"post", "send", "share", "ask", "dang", "gui", "hoi", "投稿", "发到", "올려", "publicar", "posten", "पोस्ट"}
+    if not (words & channel_terms or (words & location_terms and words & action_terms)):
+        return None
+    matches = find_server_channel_matches(guild, member, query, limit=3)
+    if not matches:
+        return None
+    labels = []
+    for channel in matches:
+        topic = discord.utils.escape_markdown(discord.utils.escape_mentions(str(getattr(channel, "topic", "") or ""))).strip()
+        suffix = f" — {topic[:120]}" if topic else ""
+        labels.append(f"• <#{channel.id}>{suffix}")
+    intro = {
+        "vi": "Mình tìm thấy một vài kênh phù hợp với nội dung bạn hỏi:",
+        "en": "These channels look like the best fit for your topic:",
+        "ja": "質問内容に合いそうなチャンネルはこちらです：",
+        "zh-CN": "根据你的问题，这些频道可能最合适：",
+        "ko": "질문하신 주제에 가장 잘 맞는 채널은 다음과 같아요:",
+        "hi": "आपके विषय के लिए ये चैनल सबसे उपयुक्त लगते हैं:",
+        "es": "Estos canales parecen los más adecuados para tu tema:",
+        "fr": "Ces salons semblent les mieux adaptés à ton sujet :",
+        "de": "Diese Kanäle passen am besten zu deinem Thema:",
+    }.get(language, "These channels look like the best fit for your topic:")
+    outro = {
+        "vi": "Mình chỉ đề xuất kênh mà bạn và ASTRIX đều có quyền xem và gửi tin nhắn.",
+        "en": "I only suggest channels that both you and ASTRIX can view and post in.",
+        "ja": "あなたとASTRIXの両方が閲覧・投稿できるチャンネルのみ表示しています。",
+        "zh-CN": "这里只推荐你和 ASTRIX 都能查看并发言的频道。",
+        "ko": "회원님과 ASTRIX 모두 보기 및 메시지 전송이 가능한 채널만 추천했어요.",
+        "hi": "मैं केवल ऐसे चैनल सुझाता हूँ जिन्हें आप और ASTRIX दोनों देख और उपयोग कर सकते हैं।",
+        "es": "Solo sugiero canales donde tanto tú como ASTRIX podéis ver y publicar.",
+        "fr": "Je ne propose que les salons où toi et ASTRIX pouvez lire et publier.",
+        "de": "Ich empfehle nur Kanäle, in denen du und ASTRIX lesen und schreiben könnt.",
+    }.get(language, "I only suggest channels that both you and ASTRIX can view and post in.")
+    return intro + "\n" + "\n".join(labels) + "\n\n" + outro
 
 
 def _role_changes(selected: set[str], owned: set[str], action: str):
@@ -1420,6 +1520,17 @@ class CommunityCog(commands.Cog):
             language = "en"
         timezone_name = get_timezone(timezone_name).key
         clean = self.assistant._clean(content)
+        channel_answer = answer_server_channel_question(message.guild, message.author, clean, language)
+        if channel_answer:
+            try:
+                await message.reply(
+                    channel_answer,
+                    mention_author=False,
+                    allowed_mentions=discord.AllowedMentions.none(),
+                )
+            except (discord.Forbidden, discord.HTTPException):
+                pass
+            return
         # The saved per-player language is authoritative for all replies,
         # including history summaries. NLU detects the input language separately.
 
