@@ -49,8 +49,8 @@ def detect_language(text: str, fallback: str = "en") -> str:
     tokens = set(re.findall(r"[a-zA-ZÀ-ÿ]+", value.casefold()))
     language_hints = {
         "es": {"hola", "gracias", "quiero", "personaje", "diseño", "historia", "hablame", "háblame", "pero", "porque", "tienes", "esto", "ntp", "xfa", "xq", "pq", "tmb"},
-        "fr": {"bonjour", "merci", "pourquoi", "parce", "personnage", "parle", "histoire", "avec", "mais", "comment", "voix", "mdr", "ptdr", "jsp", "tkt", "slt", "bjr", "dsl"},
-        "de": {"hallo", "danke", "bitte", "warum", "weil", "charakter", "erzähl", "erzahle", "nicht", "und", "wie", "stimme", "kp", "ka", "vllt"},
+        "fr": {"bonjour", "merci", "pourquoi", "parce", "personnage", "personnalité", "caractère", "parle", "histoire", "équipe", "avec", "mais", "comment", "voix", "jeu", "très", "déjà", "mdr", "ptdr", "jsp", "tkt", "slt", "bjr", "dsl"},
+        "de": {"hallo", "danke", "bitte", "warum", "weil", "charakter", "persönlichkeit", "hintergrundgeschichte", "äußeres", "erzähl", "erzahle", "nicht", "und", "wie", "stimme", "kp", "ka", "vllt"},
     }
     for candidate, hints in language_hints.items():
         if len(tokens & hints) >= 1:
