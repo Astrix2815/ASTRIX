@@ -153,9 +153,9 @@ def _ascii_fold(value: str) -> str:
 def _compile_alias_pattern(keys: tuple[str, ...]) -> re.Pattern[str]:
     """Compile the small fixed alias dictionaries once, not once per message."""
     return re.compile(
-        r"(?<![\\w])(" + "|".join(
+        r"(?<![\w])(" + "|".join(
             sorted((re.escape(key) for key in keys), key=len, reverse=True)
-        ) + r")(?![\\w])",
+        ) + r")(?![\w])",
         re.IGNORECASE,
     )
 
