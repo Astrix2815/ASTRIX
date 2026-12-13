@@ -51,7 +51,7 @@ class MultilingualAnswerEngineV2Tests(unittest.TestCase):
         from collections import deque
         from museum.community import LocalContextAssistant
         samples = {
-            "ja": ("thanks", ("ありがとう", "助か")),
+            "ja": ("thanks", ("どういたしまして", "役に立てて")),
             "zh-CN": ("thanks", ("谢谢", "不客气")),
             "ko": ("thanks", ("감사", "천만")),
             "hi": ("thanks", ("धन्यवाद", "कोई बात")),
