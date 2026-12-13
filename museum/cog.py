@@ -4544,56 +4544,56 @@ class MuseumGame(commands.Cog):
     """Set a personal IANA timezone, or a server default (Manage Server)."""
     async with self._global_lock():
       async with self._user_lock(ctx.author.id):
-      data = await asyncio.to_thread(self._load_saves)
-      player = self._get_player(str(ctx.author.id), data)
-      parts = setting.strip().split()
-      if not parts:
-        zone_name = player.get("timezone")
-        source = "your personal setting" if zone_name else "the server default / UTC"
-        if not zone_name:
-          zone_name = data.get("_guild_timezones", {}).get(str(ctx.guild.id)) if ctx.guild else None
-        zone_name = zone_name or "UTC"
-        zone = get_iana_timezone(zone_name)
-        now_local = datetime.now(zone).strftime("%Y-%m-%d %H:%M %Z")
-        return await ctx.send(
-            f"🕒 **Your timezone:** {zone_name} ({source})\n"
-            f"Local time: **{now_local}**\n"
-            "Set yours with: a timezone set Asia/Ho_Chi_Minh or a timezone set America/Los_Angeles.\n"
-            "Server admins: a timezone server set Europe/Paris."
-        )
-  
-      if parts[0].casefold() == "server":
-        if not ctx.guild or not getattr(ctx.author.guild_permissions, "manage_guild", False):
-          return await ctx.send("Only members with Manage Server can set the server timezone.")
-        if len(parts) != 3 or parts[1].casefold() != "set":
-          return await ctx.send("Usage: a timezone server set Area/City")
+        data = await asyncio.to_thread(self._load_saves)
+        player = self._get_player(str(ctx.author.id), data)
+        parts = setting.strip().split()
+        if not parts:
+          zone_name = player.get("timezone")
+          source = "your personal setting" if zone_name else "the server default / UTC"
+          if not zone_name:
+            zone_name = data.get("_guild_timezones", {}).get(str(ctx.guild.id)) if ctx.guild else None
+          zone_name = zone_name or "UTC"
+          zone = get_iana_timezone(zone_name)
+          now_local = datetime.now(zone).strftime("%Y-%m-%d %H:%M %Z")
+          return await ctx.send(
+              f"🕒 **Your timezone:** {zone_name} ({source})\n"
+              f"Local time: **{now_local}**\n"
+              "Set yours with: a timezone set Asia/Ho_Chi_Minh or a timezone set America/Los_Angeles.\n"
+              "Server admins: a timezone server set Europe/Paris."
+          )
+    
+        if parts[0].casefold() == "server":
+          if not ctx.guild or not getattr(ctx.author.guild_permissions, "manage_guild", False):
+            return await ctx.send("Only members with Manage Server can set the server timezone.")
+          if len(parts) != 3 or parts[1].casefold() != "set":
+            return await ctx.send("Usage: a timezone server set Area/City")
+          try:
+            zone_name = validate_timezone(parts[2])
+          except ValueError as exc:
+            return await ctx.send(str(exc))
+          guild_zones = data.setdefault("_guild_timezones", {})
+          guild_zones[str(ctx.guild.id)] = zone_name
+          await self._save_data(data)
+          return await ctx.send(f"Server timezone set to {zone_name}. Personal timezone settings still take priority.")
+    
+        if parts[0].casefold() == "clear":
+          player["timezone"] = None
+          await self._save_data(data)
+          return await ctx.send("Your personal timezone override was cleared. ASTRIX will use the server timezone, or UTC.")
+        if parts[0].casefold() != "set" or len(parts) != 2:
+          return await ctx.send(
+              "Usage: a timezone set Area/City\n"
+              "Examples: Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York.\n"
+              "Use a timezone clear to return to the server default."
+          )
         try:
-          zone_name = validate_timezone(parts[2])
+          zone_name = validate_timezone(parts[1])
         except ValueError as exc:
           return await ctx.send(str(exc))
-        guild_zones = data.setdefault("_guild_timezones", {})
-        guild_zones[str(ctx.guild.id)] = zone_name
+        player["timezone"] = zone_name
         await self._save_data(data)
-        return await ctx.send(f"Server timezone set to {zone_name}. Personal timezone settings still take priority.")
-  
-      if parts[0].casefold() == "clear":
-        player["timezone"] = None
-        await self._save_data(data)
-        return await ctx.send("Your personal timezone override was cleared. ASTRIX will use the server timezone, or UTC.")
-      if parts[0].casefold() != "set" or len(parts) != 2:
-        return await ctx.send(
-            "Usage: a timezone set Area/City\n"
-            "Examples: Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York.\n"
-            "Use a timezone clear to return to the server default."
-        )
-      try:
-        zone_name = validate_timezone(parts[1])
-      except ValueError as exc:
-        return await ctx.send(str(exc))
-      player["timezone"] = zone_name
-      await self._save_data(data)
-      return await ctx.send(f"Your timezone is now {zone_name}. Date-based chat recaps will use your local calendar.")
-  
+        return await ctx.send(f"Your timezone is now {zone_name}. Date-based chat recaps will use your local calendar.")
+    
 
 class _BondSearchModal(discord.ui.Modal, title="Search Bond Archive"):
   query = discord.ui.TextInput(
