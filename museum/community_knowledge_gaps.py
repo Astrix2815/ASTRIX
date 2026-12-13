@@ -359,6 +359,67 @@ class KnowledgeGapStore:
             return None
         return ranked[0][1]
 
+    def research(self, guild_id: int, gap_id: int, command_catalog=()) -> dict:
+        """Build a source-labelled evidence dossier for one pending question.
+
+        This reads only the maintained local ASTRIX knowledge corpus. It does
+        not browse the web, generate facts, or approve/promote an answer.
+        """
+        if not self.available:
+            return {"available": False, "sources": [], "reliability": {}}
+        with self._lock:
+            connection = self._connect()
+            try:
+                row = connection.execute(
+                    "SELECT id,question,language,game,occurrences FROM knowledge_gaps "
+                    "WHERE guild_id=? AND id=?",
+                    (int(guild_id or 0), int(gap_id)),
+                ).fetchone()
+            finally:
+                connection.close()
+        if row is None:
+            return {"available": True, "found": False, "sources": [], "reliability": {}}
+
+        from museum.community_retrieval import retrieve_repository_documents
+        from museum.community_source_reliability import assess_source, summarize_reliability
+
+        matches = retrieve_repository_documents(
+            str(row["question"]), str(row["language"] or "en"),
+            str(row["game"]) if row["game"] else None,
+            command_catalog, limit=6, min_score=0.35,
+        )
+        sources = []
+        reliability_items = []
+        for score, document in matches:
+            provenance = assess_source(
+                document.id, document.kind, document.source, document.updated_at
+            )
+            reliability_items.append(provenance)
+            sources.append({
+                "id": document.id,
+                "title": document.title,
+                "kind": document.kind,
+                "score": round(float(score), 3),
+                "source": document.source,
+                "facts": document.content[:900],
+                "authority_score": provenance.authority_score,
+                "freshness": provenance.freshness,
+                "updated_at": provenance.updated_at,
+                "independence_group": provenance.independence_group,
+            })
+        return {
+            "available": True,
+            "found": True,
+            "question": str(row["question"]),
+            "language": str(row["language"] or "en"),
+            "game": str(row["game"]) if row["game"] else None,
+            "occurrences": int(row["occurrences"]),
+            "sources": sources,
+            "reliability": summarize_reliability(reliability_items),
+            "human_review_required": True,
+            "auto_approved": False,
+        }
+
     def list_entries(self, guild_id: int, *, limit: int = 10) -> list[dict]:
         if not self.available:
             return []
