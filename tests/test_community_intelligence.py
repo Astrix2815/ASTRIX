@@ -4,10 +4,26 @@ from collections import deque
 
 from museum.community import LocalContextAssistant
 from museum.community_knowledge import answer_game_question
-from museum.community_intelligence import find_previous_context, understand_message
+from museum.community_intelligence import (
+    _compile_phrase_pattern,
+    _has_phrase,
+    find_previous_context,
+    understand_message,
+)
 
 
 class CommunityIntelligenceTests(unittest.TestCase):
+    def test_phrase_regex_is_reused_without_changing_word_boundaries(self):
+        _compile_phrase_pattern.cache_clear()
+        self.assertTrue(_has_phrase("build firefly now", "firefly"))
+        first = _compile_phrase_pattern.cache_info()
+        self.assertTrue(_has_phrase("firefly build", "firefly"))
+        second = _compile_phrase_pattern.cache_info()
+        self.assertEqual(first.misses, 1)
+        self.assertEqual(second.hits, 1)
+        self.assertFalse(_has_phrase("fireflyer", "firefly"))
+        self.assertFalse(_has_phrase("myfirefly", "firefly"))
+
     def test_detects_multiple_topics_in_one_message(self):
         parsed = understand_message(
             "How much is the Astral Geode and what is pull pity?",

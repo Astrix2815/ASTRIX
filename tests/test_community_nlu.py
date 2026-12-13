@@ -13,6 +13,14 @@ class CommunityNLUTests(unittest.TestCase):
         second = _compile_alias_pattern.cache_info().misses
         self.assertEqual(second, first)
 
+    def test_english_normalization_preserves_numeric_counts(self):
+        for message in ("a pull 2 coins", "open 2 geodes", "I have 2 characters"):
+            with self.subTest(message=message):
+                self.assertIn("2", normalize_message(message, "en"))
+
+    def test_numeric_token_is_not_rewritten_as_english_shorthand(self):
+        self.assertEqual(normalize_message("2", "en"), "2")
+
     def test_language_detection_handles_supported_languages(self):
         samples = {
             "vi": "mình muốn hỏi về nhân vật này",

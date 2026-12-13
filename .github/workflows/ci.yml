@@ -64,14 +64,17 @@ jobs:
           pip install -r requirements.txt
       - name: Benchmark offline community assistant
         run: |
-          PYTHONPATH=. python tools/bench/bench_community.py --users 1,5,10,20,50 --rounds 2 --json community-benchmark.json
+          PYTHONPATH=. python tools/bench/bench_community.py --users 1,5,10,20,50,100,200 --rounds 2 --json community-benchmark.json
           {
             echo "## Offline community assistant benchmark"
             echo 'Synthetic in-process burst; excludes Discord gateway and network latency.'
             echo ''
-            echo '| Burst users | Requests | RPS | p50 ms | p95 ms | p99 ms | Errors | RSS MB |'
-            echo '|---:|---:|---:|---:|---:|---:|---:|---:|'
-            python -c "import json; d=json.load(open('community-benchmark.json')); [print('| {} | {} | {} | {} | {} | {} | {} | {} |'.format(r['users_per_burst'], r['requests'], r['throughput_rps'], r['latency_ms']['p50'], r['latency_ms']['p95'], r['latency_ms']['p99'], r['errors'], r['memory']['process_rss_peak_mb'])) for r in d['results']]"
+            echo '| Burst users | Requests | RPS | p50 ms | p95 ms | p99 ms | Loop lag p95 ms | Errors | RSS MB |'
+            echo '|---:|---:|---:|---:|---:|---:|---:|---:|---:|'
+            python -c "import json; d=json.load(open('community-benchmark.json')); [print('| {} | {} | {} | {} | {} | {} | {} | {} | {} |'.format(r['users_per_burst'], r['requests'], r['throughput_rps'], r['latency_ms']['p50'], r['latency_ms']['p95'], r['latency_ms']['p99'], r['event_loop_lag_ms']['p95'], r['errors'], r['memory']['process_rss_peak_mb'])) for r in d['results']]"
+            echo ''
+            echo '### Memory churn guard'
+            python -c "import json; m=json.load(open('community-benchmark.json'))['memory_churn']; print('| Created sessions | Configured cap | Active after churn | User messages | Dialogue turns | All caps respected |'); print('|---:|---:|---:|---:|---:|:---:|'); print('| {} | {} | {} | {} | {} | {} |'.format(m['created_sessions'], m['configured_session_cap'], m['active_sessions_after_churn'], m['user_messages_after_churn'], m['dialogue_turns_after_churn'], all(m[k] for k in ('session_cap_respected','message_cap_respected','dialogue_cap_respected'))))"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload benchmark report
         uses: actions/upload-artifact@v4
