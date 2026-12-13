@@ -62,6 +62,38 @@ class DailyConversationTests(unittest.TestCase):
             "ok", "vi", previous_assistant="Which topic?"
         ))
 
+
+    def test_vietnamese_gen_z_spelling_aliases(self):
+        self.assertIsNotNone(respond_to_daily_turn("khum ổn lắm", "vi"))
+        self.assertIsNotNone(respond_to_daily_turn("ko ổn lắm", "vi"))
+
+    def test_multilingual_reaction_turns(self):
+        self.assertIn("Haha", respond_to_daily_turn("lmao", "en"))
+        self.assertIn("草", respond_to_daily_turn("草", "ja"))
+        self.assertIn("ㅋㅋㅋ", respond_to_daily_turn("ㅋㅋㅋㅋ", "ko"))
+        self.assertIn("jajaja", respond_to_daily_turn("jajaja", "es"))
+        self.assertIn("mdr", respond_to_daily_turn("mdr", "fr"))
+        self.assertIn("haha", respond_to_daily_turn("haha", "de").lower())
+
+    def test_contextual_character_aspect_follow_up(self):
+        reply = respond_to_daily_turn(
+            "design", "vi", previous_user="Nói về nhân vật Firefly đi"
+        )
+        self.assertIn("thiết kế", reply)
+        self.assertNotIn("Bạn muốn nói về gì", reply)
+
+    def test_contextual_lore_follow_up_localizes(self):
+        reply = respond_to_daily_turn(
+            "lore", "ko", previous_user="Tell me about this character"
+        )
+        self.assertIn("서사", reply)
+
+    def test_english_slang_normalization_does_not_break_response(self):
+        self.assertEqual(
+            respond_to_daily_turn("idk", "en"),
+            respond_to_daily_turn("no idea", "en"),
+        )
+
     def test_daily_resolver_is_integrated_in_conversation_router(self):
         history = deque()
         dialogue = [("Bạn nghĩ sao?", "Mình có thể phân tích.") ]
