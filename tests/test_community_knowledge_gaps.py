@@ -76,6 +76,39 @@ class KnowledgeGapStoreTests(unittest.TestCase):
         self.assertIn("no matching local evidence", recommendations[0]["recommended_action"].lower())
         self.assertEqual(recommendations[1]["coverage"], "partial")
 
+    def test_topic_intelligence_clusters_related_questions_within_guild(self):
+        self.store.enable(123)
+        self.store.capture(123, "How does the Curio archive work?", "en", "hsr")
+        self.store.capture(123, "How can Curio archive work?", "en", "hsr")
+        self.store.capture(123, "What is Astral Geode exchange rate?", "en", "hsr")
+        self.store.enable(456)
+        self.store.capture(456, "How does the Curio archive work?", "en", "hsr")
+
+        topics = self.store.topic_intelligence(123, limit=10)
+        self.assertEqual(len(topics), 2)
+        curio = next(topic for topic in topics if "Curio" in topic["topic"])
+        self.assertEqual(curio["question_count"], 2)
+        self.assertEqual(curio["occurrences"], 2)
+        self.assertEqual(len(curio["gap_ids"]), 2)
+        self.assertIn(curio["priority"], {"P1", "P2", "P3"})
+        self.assertTrue(all(
+            0 <= topic["priority_score"] <= 1 for topic in topics
+        ))
+        other_guild_topics = self.store.topic_intelligence(456, limit=10)
+        self.assertEqual(sum(topic["occurrences"] for topic in other_guild_topics), 1)
+
+    def test_topic_intelligence_keeps_language_and_game_context_separate(self):
+        self.store.enable(123)
+        self.store.capture(123, "How does the Curio archive work?", "en", "hsr")
+        self.store.capture(123, "How does the Curio archive work?", "en", "zzz")
+        self.store.capture(123, "Làm thế nào Curio archive hoạt động?", "vi", "hsr")
+        topics = self.store.topic_intelligence(123, limit=10)
+        self.assertEqual(len(topics), 3)
+        self.assertEqual(
+            {(topic["language"], topic["game"]) for topic in topics},
+            {("en", "hsr"), ("en", "zzz"), ("vi", "hsr")},
+        )
+
     def test_personal_or_credential_questions_are_not_saved(self):
         self.store.enable(123)
         self.assertFalse(self.store.capture(123, "What is my account balance?", "en"))
