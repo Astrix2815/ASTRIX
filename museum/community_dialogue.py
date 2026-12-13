@@ -65,6 +65,51 @@ def _clean(text: str) -> str:
     return value
 
 
+
+def strip_correction_prefix(text: str) -> str:
+    """Remove explicit conversational repair markers while preserving the request."""
+    value = str(text or "").strip()
+    prefixes = (
+        r"^(?:no[, ]+)?(?:i mean|i meant|what i mean is)\s+",
+        r"^(?:actually|rather|instead|correction)[:, ]+",
+        r"^(?:ý tôi là|ý mình là|ý tớ là|không,? ý là|ý là)\s*",
+        r"^(?:en realidad|quiero decir|más bien)[:, ]*",
+        r"^(?:je veux dire|en fait|plutôt)[:, ]*",
+        r"^(?:ich meine|eigentlich|vielmehr)[:, ]*",
+        r"^(?:いや|つまり|訂正すると|不是|我的意思是|아니|그러니까)[:,， ]*",
+    )
+    for pattern in prefixes:
+        value = re.sub(pattern, "", value, flags=re.IGNORECASE)
+    return value.strip()
+
+
+def is_correction(text: str) -> bool:
+    original = str(text or "").strip()
+    cleaned = strip_correction_prefix(original)
+    return cleaned != original and bool(cleaned)
+
+
+def is_topic_switch(text: str) -> bool:
+    """Detect explicit topic resets so an old entity is not carried forward."""
+    value = str(text or "").casefold().strip()
+    return bool(re.match(
+        r"^(?:anyway|new topic|change(?: the)? topic|switch(?:ing)? topic|unrelated|"
+        r"on another note|btw,? (?:new topic|unrelated)|"
+        r"đổi chủ đề|chuyển chủ đề|nói chuyện khác|chuyện khác nhé|"
+        r"cambiando de tema|otro tema|changeons de sujet|autre sujet|"
+        r"themenwechsel|anderes thema|話題を変えよう|换个话题|换一个话题|주제 바꾸자)",
+        value,
+    ))
+
+
+def _is_explicit_sarcasm(value: str) -> bool:
+    return bool(re.fullmatch(
+        r"(?:yeah right|sure buddy|as if|oh great|great\. just great|"
+        r"nice\. real nice|wow\. amazing|totally believable|ja klar\. natürlich)[.!? ]*",
+        value.strip(),
+    ))
+
+
 def respond_to_daily_turn(
     text: str,
     language: str = "en",
@@ -72,13 +117,28 @@ def respond_to_daily_turn(
     previous_assistant: str = "",
 ) -> str | None:
     """Return a grounded conversational response, or None if this is not a daily turn."""
-    q = _clean(text)
+    raw_text = str(text or "").strip()
+    q = _clean(raw_text)
+    corrected_q = _clean(strip_correction_prefix(raw_text))
     locale = language if language in {"vi", "en", "ja", "zh-CN", "ko", "hi", "es", "fr", "de"} else "en"
     # Older dialogue branches have complete translations for the original six locales.
     # Keep their safe English fallback while newer branches use all nine locales.
     lang = locale if locale in {"vi", "en", "ja", "zh-CN", "ko", "hi"} else "en"
     prior = str(previous_assistant or "").strip()
     prior_user = str(previous_user or "").strip()
+
+    if _is_explicit_sarcasm(q):
+        return {
+            "vi": "Nghe câu này có vẻ hơi mỉa mai 😅 Bạn đang không đồng tình với điều vừa rồi phải không?",
+            "en": "That sounds possibly sarcastic 😅 Are you disagreeing with the point just made?",
+            "ja": "少し皮肉っぽく聞こえます 😅 さっきの話には反対という意味ですか？",
+            "zh-CN": "这句话听起来可能带点反讽 😅 你是在表达不同意吗？",
+            "ko": "약간 비꼬는 말처럼 들려요 😅 방금 말한 내용에 동의하지 않는다는 뜻인가요?",
+            "hi": "यह थोड़ा व्यंग्यात्मक लग रहा है 😅 क्या आप पिछली बात से असहमत हैं?",
+            "es": "Suena un poco sarcástico 😅 ¿No estás de acuerdo con lo anterior?",
+            "fr": "Ça sonne un peu sarcastique 😅 Tu n'es pas d'accord avec ce qui vient d'être dit ?",
+            "de": "Das klingt möglicherweise sarkastisch 😅 Bist du mit dem vorherigen Punkt nicht einverstanden?",
+        }.get(locale, "That sounds possibly sarcastic. Are you disagreeing?")
 
     # Follow-up controls: use the previous answer only when there is one.
     if prior and any(term in q for term in (
