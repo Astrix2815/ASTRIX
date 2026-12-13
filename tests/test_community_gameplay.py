@@ -50,15 +50,15 @@ class AstrixGameplayGuideTests(unittest.TestCase):
 
     def test_all_nine_locales_have_native_quick_start(self):
         examples = {
-            "en": "How do I play this game?",
-            "vi": "Cách chơi game này như thế nào?",
-            "ja": "このゲームの遊び方は？",
-            "zh-CN": "这个游戏怎么玩？",
-            "ko": "이 게임은 어떻게 플레이하나요?",
-            "hi": "इस गेम को कैसे खेलें?",
-            "es": "¿Cómo jugar este juego?",
-            "fr": "Comment jouer à ce jeu ?",
-            "de": "Wie spielt man dieses Spiel?",
+            "en": "How do I play the game in this bot?",
+            "vi": "Cách chơi game của bot này như thế nào?",
+            "ja": "このbotのゲームの遊び方は？",
+            "zh-CN": "这个机器人里的游戏怎么玩？",
+            "ko": "이 봇의 게임은 어떻게 플레이하나요?",
+            "hi": "इस बॉट का गेम कैसे खेलें?",
+            "es": "¿Cómo jugar al juego de este bot?",
+            "fr": "Comment jouer au jeu de ce bot ?",
+            "de": "Wie spielt man das Spiel dieses Bots?",
         }
         for language, question in examples.items():
             with self.subTest(language=language):
