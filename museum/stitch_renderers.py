@@ -713,6 +713,24 @@ def render_museum_gallery(player, names, page, max_slots, synergy, pool, image_r
         gx += gw + 10
     if not games:
         _text(draw, (gx, gy+6), "NONE YET", 14, ui.ON_SUBTLE, True, True)
+    frame_enabled = (
+        "celestial_frame" in (player.get("owned_items") or [])
+        and bool((player.get("item_toggles") or {}).get("celestial_frame", True))
+    )
+    if frame_enabled:
+        # Cosmetic-only overlay: preserve all source artwork and exhibit content.
+        draw.rounded_rectangle(
+            (16, 16, width - 16, height - 16),
+            radius=24,
+            outline=(226, 190, 104, 235),
+            width=5,
+        )
+        draw.rounded_rectangle(
+            (25, 25, width - 25, height - 25),
+            radius=18,
+            outline=(248, 224, 164, 125),
+            width=1,
+        )
     return image.convert("RGB")
 
 
