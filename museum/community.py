@@ -1012,8 +1012,12 @@ class CommunityCog(commands.Cog):
         # Read Discord's actual channel history only after an explicit summary
         # request. Nothing is written to player saves or retained in bot memory.
         if is_summary_request(clean):
-            limit = requested_message_limit(clean)
             hours = requested_history_hours(clean)
+            # Time-window requests use the full 3,000-message budget unless
+            # the user explicitly asks for a smaller count.
+            limit = requested_message_limit(
+                clean, default=3000 if hours else 1000
+            )
             after = datetime.now(timezone.utc) - timedelta(hours=hours) if hours else None
 
             async def _read_requested_history():
