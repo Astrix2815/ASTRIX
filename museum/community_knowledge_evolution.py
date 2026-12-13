@@ -76,7 +76,29 @@ class KnowledgeEvolutionStore:
                     );
                     CREATE INDEX IF NOT EXISTS idx_knowledge_evolution_pending
                         ON knowledge_evolution_proposals(guild_id, status, created_at DESC);
+                    CREATE TABLE IF NOT EXISTS knowledge_evolution_source_snapshots (
+                        guild_id INTEGER NOT NULL,
+                        url TEXT NOT NULL,
+                        content_hash TEXT NOT NULL,
+                        content_text TEXT NOT NULL,
+                        previous_hash TEXT,
+                        previous_text TEXT,
+                        title TEXT,
+                        updated_at TEXT,
+                        checked_at REAL NOT NULL,
+                        PRIMARY KEY(guild_id, url)
+                    );
                 """)
+                proposal_columns = {
+                    row["name"] for row in connection.execute(
+                        "PRAGMA table_info(knowledge_evolution_proposals)"
+                    ).fetchall()
+                }
+                if "evidence_diff_json" not in proposal_columns:
+                    connection.execute(
+                        "ALTER TABLE knowledge_evolution_proposals "
+                        "ADD COLUMN evidence_diff_json TEXT NOT NULL DEFAULT '[]'"
+                    )
                 connection.commit()
             finally:
                 connection.close()
@@ -149,6 +171,64 @@ class KnowledgeEvolutionStore:
         output.sort(key=lambda item: (item["priority"] != "high", -len(item["reasons"]), -item["age_days"]))
         return output[:max(1, min(int(limit), 20))]
 
+    def record_source_snapshot(self, guild_id: int, page: dict) -> dict:
+        """Keep bounded current/previous text for explicitly registered source URLs only."""
+        if not self.available:
+            return {"available": False, "changed": False}
+        url = str(page.get("url") or "").strip()
+        text = " ".join(str(page.get("text") or "").split())[:12000]
+        if not url or len(text) < 80:
+            return {"available": True, "changed": False}
+        import hashlib
+        digest = hashlib.sha256(text.casefold().encode("utf-8")).hexdigest()
+        guild = int(guild_id)
+        with self._lock:
+            connection = self._connect()
+            try:
+                row = connection.execute(
+                    "SELECT content_hash,content_text,previous_hash,previous_text "
+                    "FROM knowledge_evolution_source_snapshots WHERE guild_id=? AND url=?",
+                    (guild, url),
+                ).fetchone()
+                changed = bool(row and row["content_hash"] != digest)
+                previous_hash = row["content_hash"] if changed else (row["previous_hash"] if row else None)
+                previous_text = row["content_text"] if changed else (row["previous_text"] if row else None)
+                connection.execute(
+                    "INSERT INTO knowledge_evolution_source_snapshots "
+                    "(guild_id,url,content_hash,content_text,previous_hash,previous_text,title,updated_at,checked_at) "
+                    "VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(guild_id,url) DO UPDATE SET "
+                    "content_hash=excluded.content_hash,content_text=excluded.content_text,"
+                    "previous_hash=excluded.previous_hash,previous_text=excluded.previous_text,"
+                    "title=excluded.title,updated_at=excluded.updated_at,checked_at=excluded.checked_at",
+                    (guild, url, digest, text, previous_hash, previous_text,
+                     str(page.get("title") or "")[:180], page.get("updated_at"), time.time()),
+                )
+                connection.commit()
+                return {
+                    "available": True, "changed": changed, "url": url,
+                    "previous_excerpt": str(previous_text or "")[:900],
+                    "current_excerpt": text[:900],
+                }
+            finally:
+                connection.close()
+
+    def _entry_evidence_diffs(self, connection, guild_id: int, entry_id: int) -> list[dict]:
+        rows = connection.execute(
+            "SELECT s.url,s.title,s.updated_at,s.previous_text,s.content_text "
+            "FROM knowledge_entry_source_links l JOIN knowledge_evolution_source_snapshots s "
+            "ON s.guild_id=l.guild_id AND s.url=l.url "
+            "WHERE l.guild_id=? AND l.entry_id=? AND s.previous_hash IS NOT NULL "
+            "ORDER BY s.checked_at DESC LIMIT 5",
+            (int(guild_id), int(entry_id)),
+        ).fetchall()
+        return [{
+            "url": str(row["url"]),
+            "title": str(row["title"] or "Registered source")[:180],
+            "updated_at": row["updated_at"],
+            "previous_excerpt": str(row["previous_text"] or "")[:900],
+            "current_excerpt": str(row["content_text"] or "")[:900],
+        } for row in rows]
+
     def create_proposal(self, guild_id: int, entry_id: int, proposed_answer: str,
                         *, created_by: int | None = None, rationale: str = "") -> int | None:
         if not self.available:
@@ -172,11 +252,14 @@ class KnowledgeEvolutionStore:
                     "SELECT url FROM knowledge_entry_source_links WHERE guild_id=? AND entry_id=? ORDER BY url LIMIT 5",
                     (guild, entry),
                 ).fetchall()
+                evidence_diffs = self._entry_evidence_diffs(connection, guild, entry)
                 cursor = connection.execute(
                     "INSERT INTO knowledge_evolution_proposals(guild_id,entry_id,base_answer,proposed_answer,"
-                    "rationale,source_urls_json,status,created_by,created_at) VALUES(?,?,?,?,?,?,'pending',?,?)",
+                    "rationale,source_urls_json,status,created_by,created_at,evidence_diff_json) "
+                    "VALUES(?,?,?,?,?,?,'pending',?,?,?)",
                     (guild, entry, str(row["answer"]), proposed, reason,
-                     json.dumps([str(item["url"]) for item in sources]), created_by, time.time()),
+                     json.dumps([str(item["url"]) for item in sources]), created_by, time.time(),
+                     json.dumps(evidence_diffs, ensure_ascii=False)),
                 )
                 connection.commit()
                 return int(cursor.lastrowid)
@@ -200,6 +283,10 @@ class KnowledgeEvolutionStore:
                     item["source_urls"] = json.loads(item.pop("source_urls_json") or "[]")
                 except (TypeError, ValueError):
                     item["source_urls"] = []
+                try:
+                    item["evidence_diffs"] = json.loads(item.pop("evidence_diff_json") or "[]")
+                except (TypeError, ValueError):
+                    item["evidence_diffs"] = []
                 return item
             finally:
                 connection.close()
