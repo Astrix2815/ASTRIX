@@ -50,6 +50,24 @@ class StitchRendererTests(unittest.TestCase):
         self.assertEqual(unlock.size, (1200, 850))
         self.assertEqual(museum.size, (1200, 820))
 
+    def test_celestial_frame_adds_and_removes_gallery_border(self):
+        base = {"museum_lv": 1, "displayed": []}
+        names = []
+        plain = render_museum_gallery(base, names, 0, 3, 1.0, {}, lambda name, info: None)
+        framed_player = {**base, "owned_items": ["celestial_frame"]}
+        framed = render_museum_gallery(
+            framed_player, names, 0, 3, 1.0, {}, lambda name, info: None,
+        )
+        disabled_player = {
+            **framed_player,
+            "item_toggles": {"celestial_frame": False},
+        }
+        disabled = render_museum_gallery(
+            disabled_player, names, 0, 3, 1.0, {}, lambda name, info: None,
+        )
+        self.assertNotEqual(plain.getpixel((600, 16)), framed.getpixel((600, 16)))
+        self.assertEqual(plain.getpixel((600, 16)), disabled.getpixel((600, 16)))
+
     def test_index_detail_uses_a_separate_full_resolution_banner(self):
         detail = render_index_detail_banner(
             {"name": "Silver Wolf", "game": "HSR", "rarity": "Legendary",
