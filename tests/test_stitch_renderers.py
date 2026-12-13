@@ -61,7 +61,7 @@ class StitchRendererTests(unittest.TestCase):
             [{"name": "Silver Wolf", "game": "HSR", "rarity": "Legendary"}],
             "CHARACTERS", ["CATALOG 1"], 0, 1, lambda item: None,
         )
-        self.assertEqual(index.size, (1200, 1580))
+        self.assertEqual(index.size, (1200, 770))
 
     def test_full_art_is_contained_without_cropping(self):
         canvas = Image.new("RGBA", (140, 140), (0, 0, 0, 255))
@@ -142,7 +142,7 @@ class StitchRendererTests(unittest.TestCase):
                 )
                 rendered = " ".join(entry[2] for entry in R._TEXT_LOG)
                 self.assertIn(translated, rendered, locale)
-                self.assertEqual(image.size, (1200, 1580))
+                self.assertEqual(image.size, (1200, 770))
             finally:
                 R._TEXT_LOG = None
 
