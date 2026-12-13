@@ -173,7 +173,7 @@ class CommunityKnowledgeTests(unittest.TestCase):
         result = retrieve_game_knowledge("How much is the Astral Geode?", "en")
         self.assertEqual(result.status, "verified")
         self.assertTrue(result.verified)
-        self.assertIn("repository configuration", result.source)
+        self.assertIn("repository-managed configuration", result.source)
         self.assertIn("1,800 Coins", result.text)
 
     def test_knowledge_result_distinguishes_live_unavailable_from_unknown(self):
