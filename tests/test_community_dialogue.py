@@ -239,7 +239,9 @@ class DailyConversationTests(unittest.TestCase):
     def test_turn_language_detection_for_supported_chat_languages(self):
         self.assertEqual(detect_language("Háblame de este personaje", "en"), "es")
         self.assertEqual(detect_language("Parle-moi de ce personnage", "en"), "fr")
+        self.assertEqual(detect_language("personnalité", "en"), "fr")
         self.assertEqual(detect_language("Erzähl mir von diesem Charakter", "en"), "de")
+        self.assertEqual(detect_language("Persönlichkeit", "en"), "de")
         self.assertEqual(detect_language("design", "vi"), "vi")
 
     def test_short_surprise_reactions_are_not_topic_searches(self):
