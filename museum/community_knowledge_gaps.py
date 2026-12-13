@@ -121,7 +121,6 @@ class KnowledgeGapStore:
                         language TEXT NOT NULL,
                         game TEXT,
                         approved_at REAL NOT NULL,
-                        approved_by INTEGER NOT NULL,
                         UNIQUE(guild_id, question_hash)
                     );
                     CREATE INDEX IF NOT EXISTS idx_community_knowledge_entries_guild
@@ -267,8 +266,7 @@ class KnowledgeGapStore:
             finally:
                 connection.close()
 
-    def approve(self, guild_id: int, gap_id: int, answer: str,
-                approved_by: int) -> int | None:
+    def approve(self, guild_id: int, gap_id: int, answer: str) -> int | None:
         """Promote one pending question only after an explicit manager review."""
         if not self.available:
             return None
@@ -293,12 +291,12 @@ class KnowledgeGapStore:
                 now = time.time()
                 connection.execute(
                     "INSERT INTO community_knowledge_entries(guild_id,question_hash,question,"
-                    "answer,language,game,approved_at,approved_by) VALUES(?,?,?,?,?,?,?,?) "
+                    "answer,language,game,approved_at) VALUES(?,?,?,?,?,?,?) "
                     "ON CONFLICT(guild_id,question_hash) DO UPDATE SET "
                     "question=excluded.question,answer=excluded.answer,language=excluded.language,"
-                    "game=excluded.game,approved_at=excluded.approved_at,approved_by=excluded.approved_by",
+                    "game=excluded.game,approved_at=excluded.approved_at",
                     (guild, row["question_hash"], row["question"], value,
-                     row["language"], row["game"], now, int(approved_by)),
+                     row["language"], row["game"], now),
                 )
                 entry = connection.execute(
                     "SELECT id FROM community_knowledge_entries "
