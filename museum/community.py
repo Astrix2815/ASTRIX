@@ -415,13 +415,13 @@ class LocalContextAssistant:
             return prompts.get(lang, prompts["en"])
         if parsed.ambiguous_entity:
             return {
-                "en": "I found that name in more than one game. Which game are you asking about: HSR, Genshin, WuWa, ZZZ or Endfield?",
-                "vi": "Tên này xuất hiện ở nhiều game. Bạn đang hỏi nhân vật trong game nào: HSR, Genshin, WuWa, ZZZ hay Endfield?",
-                "ja": "同じ名前が複数のゲームにあります。HSR、Genshin、WuWa、ZZZ、Endfieldのどのゲームですか？",
-                "zh-CN": "这个名称可能对应多个游戏角色。你指的是 HSR、Genshin、WuWa、ZZZ 还是 Endfield？",
-                "ko": "같은 이름이 여러 게임에 있습니다. HSR, Genshin, WuWa, ZZZ, Endfield 중 어느 게임인가요?",
-                "hi": "यह नाम एक से अधिक गेम में है। आप HSR, Genshin, WuWa, ZZZ या Endfield में से किसकी बात कर रहे हैं?",
-            }.get(lang, "Which game are you asking about?")
+                "en": "I found more than one possible character match. Which character and game did you mean?",
+                "vi": "Mình thấy có nhiều khả năng khớp với nhân vật bạn nhắc đến. Bạn muốn nói đến nhân vật nào và thuộc game nào?",
+                "ja": "候補となるキャラクターが複数あります。どのキャラクターで、どのゲームの話ですか？",
+                "zh-CN": "我找到了多个可能匹配的角色。你指的是哪位角色、哪个游戏？",
+                "ko": "일치할 수 있는 캐릭터가 여러 명 있어요. 어떤 캐릭터와 게임을 말하는 건가요?",
+                "hi": "एक से अधिक किरदार मेल खा सकते हैं। आप किस किरदार और गेम की बात कर रहे हैं?",
+            }.get(lang, "Which character and game did you mean?")
         knowledge = retrieve_game_knowledge(q, lang, active_game)
         if knowledge.text:
             return knowledge.text
