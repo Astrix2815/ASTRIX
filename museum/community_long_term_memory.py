@@ -230,6 +230,37 @@ class LongTermMemoryStore:
             )
             return memory_id
 
+    def update(
+        self, guild_id: int, user_id: int, memory_id: int, kind: str, content: str
+    ) -> bool:
+        """Explicitly replace one of the caller's own saved notes."""
+        if not self.available:
+            return False
+        normalized_kind = str(kind or "").strip().casefold()
+        if normalized_kind not in _ALLOWED_KINDS:
+            raise ValueError("kind must be one of: " + ", ".join(sorted(_ALLOWED_KINDS)))
+        value = " ".join(str(content or "").split()).strip()
+        if not value:
+            raise ValueError("memory content cannot be empty")
+        if len(value) > self.max_entry_chars:
+            raise ValueError(f"memory must be {self.max_entry_chars} characters or fewer")
+        if any(pattern.search(value) for pattern in _SECRET_PATTERNS):
+            raise ValueError("Do not save passwords, keys, tokens, financial credentials or recovery phrases.")
+        guild, user = self._owner(guild_id, user_id)
+        with self._lock, self._connection() as connection:
+            consent = connection.execute(
+                "SELECT enabled FROM memory_consent WHERE guild_id=? AND user_id=?",
+                (guild, user),
+            ).fetchone()
+            if not consent or not consent["enabled"]:
+                raise PermissionError("Enable long-term memory before updating a note.")
+            cursor = connection.execute(
+                "UPDATE memory_entries SET kind=?, content=?, created_at=? "
+                "WHERE guild_id=? AND user_id=? AND id=?",
+                (normalized_kind, value, time.time(), guild, user, int(memory_id)),
+            )
+            return cursor.rowcount == 1
+
     def list_memories(
         self, guild_id: int, user_id: int, *, limit: int = 20
     ) -> list[dict[str, Any]]:

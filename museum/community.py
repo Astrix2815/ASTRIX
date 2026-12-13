@@ -1282,6 +1282,28 @@ class CommunityCog(commands.Cog):
             "It stays private to your account in this server."
         )
 
+    @community_memory.command(name="update")
+    async def community_memory_update(self, ctx, memory_id: int, kind: str, *, content: str):
+        try:
+            updated = await asyncio.to_thread(
+                self.assistant.long_term_memory.update,
+                int(ctx.guild.id) if ctx.guild else 0,
+                int(ctx.author.id),
+                memory_id,
+                kind,
+                content,
+            )
+        except PermissionError:
+            return await ctx.send("Enable memory first with a community memory on.")
+        except ValueError as exc:
+            return await ctx.send(str(exc))
+        if not updated:
+            return await ctx.send(f"Memory #{memory_id} was not found in your account.")
+        await ctx.send(
+            f"Updated memory #{memory_id} as **{kind.casefold()}**. "
+            "Only this saved note was changed."
+        )
+
     @community_memory.command(name="show")
     async def community_memory_show(self, ctx):
         entries = await asyncio.to_thread(

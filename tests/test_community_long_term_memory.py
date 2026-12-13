@@ -133,6 +133,24 @@ class LongTermMemoryStoreTests(unittest.TestCase):
         )
         self.assertEqual(self.store.stats()["entries"], 0)
 
+    def test_update_replaces_only_the_callers_selected_memory(self):
+        self.store.enable(1, 10)
+        self.store.enable(1, 11)
+        memory_id = self.store.remember(1, 10, "preference", "Prefer concise answers")
+        other_id = self.store.remember(1, 11, "preference", "Prefer detailed answers")
+        self.assertTrue(self.store.update(1, 10, memory_id, "preference", "Prefer detailed answers"))
+        self.assertEqual(self.store.list_memories(1, 10)[0]["content"], "Prefer detailed answers")
+        self.assertEqual(self.store.list_memories(1, 11)[0]["content"], "Prefer detailed answers")
+        self.assertFalse(self.store.update(1, 10, other_id, "preference", "Changed by another user"))
+
+    def test_update_rejects_secrets_and_requires_opt_in(self):
+        self.store.enable(1, 10)
+        memory_id = self.store.remember(1, 10, "note", "A safe note")
+        with self.assertRaises(ValueError):
+            self.store.update(1, 10, memory_id, "note", "My password is abc123")
+        with self.assertRaises(PermissionError):
+            self.store.update(1, 11, memory_id, "note", "Not authorized")
+
     def test_forget_one_or_all_entries(self):
         self.store.enable(1, 10)
         first = self.store.remember(1, 10, "note", "First note")
