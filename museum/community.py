@@ -1,13 +1,9 @@
-"""Community utilities for ASTRIX: multilingual mention assistant and Game Museum setup.
-
-The reviewed offline knowledge layer remains the safe fallback. An optional
-provider-backed generative layer can improve natural conversation when configured.
-"""
+"""Community utilities for ASTRIX and its offline conversational assistant."""
 from __future__ import annotations
 
 import re
 import time
-from collections import defaultdict, deque
+from collections import deque
 
 import discord
 from discord.ext import commands
