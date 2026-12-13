@@ -245,7 +245,7 @@ class LocalContextAssistant:
 
         lang = normalize_language(language)
         from museum.community_knowledge import retrieve_game_knowledge, social_reply
-        from museum.community_nlu import normalize_message
+        from museum.community_nlu import normalize_message, detect_language
         from museum.community_dialogue import respond_to_daily_turn, is_correction, is_topic_switch, strip_correction_prefix
 
         # Resolve daily follow-ups before generic social routing. When users send
@@ -280,9 +280,10 @@ class LocalContextAssistant:
         if topic_reset:
             previous_user = ""
             previous_assistant = ""
+        turn_lang = detect_language(daily_input, fallback=lang)
         daily_reply = respond_to_daily_turn(
             daily_input,
-            lang,
+            turn_lang,
             previous_user=previous_user,
             previous_assistant=previous_assistant,
         )
@@ -295,10 +296,10 @@ class LocalContextAssistant:
         if social:
             return social
         from museum.community_intelligence import _resolve_game, find_previous_context, understand_message
-        previous_text = None if (topic_reset or corrected_turn) else find_previous_context(history, lang, channel_game=game)
+        previous_text = None if (topic_reset or corrected_turn) else find_previous_context(history, turn_lang, channel_game=game)
         parsed = understand_message(
             daily_input,
-            lang,
+            turn_lang,
             previous_text=previous_text,
             channel_game=game,
         )
