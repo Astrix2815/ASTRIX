@@ -36,6 +36,7 @@ class ConversationMemory:
         self.max_assistant_chars = max_assistant_chars
         self.history = defaultdict(lambda: deque(maxlen=self.max_user_messages))
         self.dialogue_history = defaultdict(lambda: deque(maxlen=self.max_dialogue_turns))
+        self.context_frames: dict[Hashable, object] = {}
         self.last_reply: dict[Hashable, float] = {}
         self.last_activity: dict[Hashable, float] = {}
         self.prune_interval_seconds = 30.0
@@ -46,6 +47,7 @@ class ConversationMemory:
         with self._lock:
             self.history.pop(key, None)
             self.dialogue_history.pop(key, None)
+            self.context_frames.pop(key, None)
             self.last_reply.pop(key, None)
             self.last_activity.pop(key, None)
 
@@ -107,6 +109,17 @@ class ConversationMemory:
                 str(assistant_text)[:self.max_assistant_chars],
             ))
 
+    def context_frame_for(self, key: Hashable):
+        """Return this isolated session's structured context frame, if any."""
+        with self._lock:
+            return self.context_frames.get(key)
+
+    def set_context_frame(self, key: Hashable, frame) -> None:
+        """Replace one session's frame; never persists it to player saves."""
+        with self._lock:
+            if key in self.last_activity and frame is not None:
+                self.context_frames[key] = frame
+
     def mark_replied(self, key: Hashable, now: float) -> None:
         with self._lock:
             self.last_reply[key] = now
@@ -135,4 +148,5 @@ class ConversationMemory:
                 "sessions": len(self.last_activity),
                 "user_messages": sum(len(items) for items in self.history.values()),
                 "dialogue_turns": sum(len(items) for items in self.dialogue_history.values()),
+                "context_frames": len(self.context_frames),
             }
