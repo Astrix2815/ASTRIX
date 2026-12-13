@@ -163,7 +163,7 @@ SHOP_ITEMS = {
         "toggleable": True,
         "consumable": False,
         "desc": (
-            "Boosts Museum passive income by **+20%** and increases duplicate"
+            "Boosts expedition Coin income by **+15%** and increases duplicate"
             " Coin payouts."
         ),
         "currency": "shards",
@@ -215,7 +215,7 @@ SHOP_ITEMS = {
         "category": "Cosmetic",
         "toggleable": True,
         "consumable": False,
-        "desc": "Adds an **Astral Frame** theme & golden glow to your Museum.",
+        "desc": "Adds a gilded Astral Frame to your Museum gallery artwork while enabled.",
         "currency": "shards",
     },
     "fissure_beacon": {
