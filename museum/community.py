@@ -44,7 +44,7 @@ MUSEUM_CHANNELS = (
 
 
 def _channel_search_text(value: str) -> str:
-    normalized = unicodedata.normalize("NFKD", str(value or "").casefold())
+    normalized = unicodedata.normalize("NFKD", str(value or "").casefold()).replace("đ", "d")
     return "".join(char for char in normalized if not unicodedata.combining(char))
 
 
