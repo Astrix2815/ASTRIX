@@ -21,9 +21,9 @@ _ENTITY_WORDS = re.compile(
     re.IGNORECASE,
 )
 _CLARIFICATION_LATIN = re.compile(
-    r"\\b(?:which|what|who|which one|do you mean|nào|ai|gì|cu[aá]l(?:es)?|"
+    r"\b(?:which|what|who|which one|do you mean|nào|ai|gì|cu[aá]l(?:es)?|"
     r"qu[eé]|qu[ií]en|quel(?:le|s|les)?|was|wer|welch(?:e|er|es)?|"
-    r"какой|какая|какие)\\b",
+    r"какой|какая|какие)\b",
     re.IGNORECASE,
 )
 _CLARIFICATION_SCRIPT_TERMS = (
