@@ -118,20 +118,20 @@ def respond_to_daily_turn(
     # Contextual continuation: short aspect labels resolve against the previous
     # user turn, instead of triggering another generic clarification.
     aspect_aliases = {
-        "design": ("design", "visual design", "thiết kế", "ngoại hình", "デザイン", "设计", "디자인"),
-        "lore": ("lore", "backstory", "story", "cốt truyện", "tiểu sử", "設定", "背景故事", "세계관", "설정"),
-        "personality": ("personality", "tính cách", "人格", "性格", "성격"),
-        "gameplay": ("gameplay", "kit", "mechanics", "lối chơi", "cơ chế", "玩法", "操作", "플레이"),
-        "voice": ("voice", "voice acting", "giọng", "lồng tiếng", "声", "配音", "목소리"),
-        "build": ("build", "team", "team comp", "đội hình", "装备", "配队", "빌드"),
-        "opinion": ("your opinion", "what do you think", "đánh giá", "nhận xét", "どう思う", "评价", "평가"),
+        "design": ("design", "visual design", "thiết kế", "ngoại hình", "デザイン", "设计", "디자인", "diseño", "desain", "डिज़ाइन"),
+        "lore": ("lore", "backstory", "story", "cốt truyện", "tiểu sử", "設定", "背景故事", "세계관", "설정", "historia", "histoire", "hintergrundgeschichte", "कहानी"),
+        "personality": ("personality", "tính cách", "人格", "性格", "성격", "personalidad", "personnalité", "persönlichkeit", "व्यक्तित्व"),
+        "gameplay": ("gameplay", "kit", "mechanics", "lối chơi", "cơ chế", "玩法", "操作", "플레이", "jugabilidad", "jeu", "spielweise", "गेमप्ले"),
+        "voice": ("voice", "voice acting", "giọng", "lồng tiếng", "声", "配音", "목소리", "voz", "voix", "stimme", "आवाज़"),
+        "build": ("build", "team", "team comp", "đội hình", "装备", "配队", "빌드", "equipo", "équipe", "team", "टीम"),
+        "opinion": ("your opinion", "what do you think", "đánh giá", "nhận xét", "どう思う", "评价", "평가", "valoración", "avis", "meinung", "राय"),
     }
     if prior_user:
         aspect = next((key for key, aliases in aspect_aliases.items()
                        if q in aliases or q.rstrip("?!.") in aliases), None)
         subject_context = any(token in prior_user.casefold() for token in (
             "character", "nhân vật", "about ", "tell me", "nói về", "who is",
-            "キャラ", "角色", "캐릭터", "waifu", "husbando",
+            "キャラ", "角色", "캐릭터", "personaje", "personnage", "charakter", "किरदार", "waifu", "husbando",
         ))
         if aspect and subject_context:
             labels = {
