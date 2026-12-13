@@ -76,6 +76,54 @@ class KnowledgeGapStoreTests(unittest.TestCase):
         self.assertIn("no matching local evidence", recommendations[0]["recommended_action"].lower())
         self.assertEqual(recommendations[1]["coverage"], "partial")
 
+    def test_evidence_assessments_rewards_independent_fresh_sources(self):
+        self.store.enable(123)
+        self.store.capture(123, "How does the Curio archive work?", "en", "hsr")
+        gap = self.store.list_pending(123)[0]
+        entry_id = self.store.approve(123, gap["id"], "The Curio archive stores collection records.")
+        now = __import__("time").time()
+        with sqlite3.connect(self.path) as connection:
+            for domain in ("one.example", "two.example"):
+                url = f"https://{domain}/curio"
+                connection.execute(
+                    "INSERT INTO knowledge_external_sources(guild_id,url,domain,added_at) "
+                    "VALUES(?,?,?,?)", (123, url, domain, now),
+                )
+                connection.execute(
+                    "INSERT INTO knowledge_source_snapshots "
+                    "(guild_id,url,content_hash,title,updated_at,freshness,last_checked) "
+                    "VALUES(?,?,?,?,?,?,?)",
+                    (123, url, "hash", "Curio", "2026-12-13", "fresh", now),
+                )
+                connection.execute(
+                    "INSERT INTO knowledge_entry_source_links "
+                    "(guild_id,entry_id,url,source_hash,linked_at,needs_review) "
+                    "VALUES(?,?,?,?,?,0)",
+                    (123, entry_id, url, "hash", now),
+                )
+            connection.commit()
+        assessed = self.store.evidence_assessments(123)
+        self.assertEqual(len(assessed), 1)
+        self.assertEqual(assessed[0]["domain_count"], 2)
+        self.assertGreaterEqual(assessed[0]["score"], 60)
+        self.assertFalse(assessed[0]["needs_review"])
+
+    def test_evidence_assessments_are_guild_scoped(self):
+        self.store.enable(123)
+        self.store.capture(123, "How does the Curio archive work?", "en")
+        gap = self.store.list_pending(123)[0]
+        self.store.approve(123, gap["id"], "The Curio archive stores collection records.")
+        self.store.enable(456)
+        self.store.capture(456, "How does the Curio archive work?", "en")
+        other = self.store.list_pending(456)[0]
+        self.store.approve(456, other["id"], "The Curio archive stores collection records.")
+        self.assertEqual(len(self.store.evidence_assessments(123)), 1)
+        self.assertEqual(len(self.store.evidence_assessments(456)), 1)
+        self.assertNotEqual(
+            self.store.evidence_assessments(123)[0]["id"],
+            self.store.evidence_assessments(456)[0]["id"],
+        )
+
     def test_integrity_audit_flags_possible_conflicts_and_old_entries(self):
         self.store.enable(123)
         self.store.capture(123, "What is the Curio capacity?", "en", "hsr")
