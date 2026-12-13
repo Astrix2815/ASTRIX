@@ -1060,7 +1060,7 @@ def _build_owner_secret_embed() -> discord.Embed:
           " duplicate bots)\n"
           "• `a reload` — Hot-reload museum extension\n"
           "• `a sync` — Sync global slash commands\n"
-          "• `a owner` — Open this panel via DM"
+          "• `a owner` — Open this panel via DM\n• `a ai_quality_resolve <server_id> <response_id>` — Resolve a reviewed AI answer report"
       ),
       inline=False,
   )
@@ -1109,6 +1109,23 @@ async def reload_cog_cmd(ctx: commands.Context):
     await ctx.send(f"✅ Reloaded `{info}`.", delete_after=8)
   else:
     await ctx.send(f"❌ Reload error: `{info}`", delete_after=12)
+
+
+@bot.command(name="ai_quality_resolve", hidden=True)
+async def ai_quality_resolve_cmd(ctx: commands.Context, guild_id: int, response_id: int):
+  """Resolve an incorrect/incomplete answer after Owner review."""
+  if not await _is_bot_owner(ctx.author):
+    return
+  cog = bot.get_cog("CommunityCog")
+  store = getattr(getattr(cog, "assistant", None), "answer_quality", None) if cog else None
+  if store is None or not store.available:
+    return await ctx.send("❌ AI quality storage is unavailable.", delete_after=10)
+  removed = await asyncio.to_thread(store.resolve, guild_id, response_id)
+  await ctx.send(
+      "✅ Review item resolved and removed from the queue."
+      if removed else "⚠️ No matching flagged answer was found.",
+      delete_after=12,
+  )
 
 
 @bot.command(name="sync", hidden=True)
