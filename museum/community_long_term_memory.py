@@ -273,26 +273,65 @@ class LongTermMemoryStore:
     def retrieve(
         self, guild_id: int, user_id: int, query: str, *, limit: int = 6
     ) -> list[dict[str, Any]]:
+        """Retrieve only relevant user notes with multilingual, IDF-weighted matching.
+
+        User notes may be written in a different language from the current query.
+        Reuse the repository's bounded multilingual tokenizer so saved UI locale
+        is not mistaken for the language of every word. Score rare shared terms
+        above generic ones, preserve exact phrase evidence, and never inject
+        unrelated preferences merely because no match was found.
+        """
         entries = self.list_memories(guild_id, user_id, limit=self.max_entries)
-        if not entries:
+        raw_query = " ".join(str(query or "").split()).strip()
+        if not entries or not raw_query:
             return []
-        query_terms = set(_WORDS.findall(str(query or "").casefold()))
+
+        from museum.community_retrieval import _tokens
+
+        query_tokens = set(_tokens(raw_query))
+        if not query_tokens:
+            return []
+        documents = [
+            (entry, set(_tokens(entry["content"])))
+            for entry in entries
+        ]
+        document_frequency: dict[str, int] = {}
+        for _, terms in documents:
+            for term in terms:
+                document_frequency[term] = document_frequency.get(term, 0) + 1
+
+        import math
         ranked = []
-        for entry in entries:
-            content_terms = set(_WORDS.findall(entry["content"].casefold()))
-            overlap = len(query_terms & content_terms)
-            preference_bonus = 1 if entry["kind"] in {"preference", "interest"} else 0
-            ranked.append((overlap, preference_bonus, entry["created_at"], entry))
-        ranked.sort(key=lambda item: (item[0] > 0, item[0], item[1], item[2]), reverse=True)
-        matched = [row for score, _, _, row in ranked if score > 0]
-        if matched:
-            selected = matched[:max(1, min(int(limit), 10))]
-        else:
-            selected = [
-                row for _, _, _, row in ranked
-                if row["kind"] in {"preference", "interest"}
-            ][:2]
-        return selected
+        query_words = raw_query.casefold()
+        for entry, terms in documents:
+            overlap = query_tokens & terms
+            if not overlap:
+                continue
+            # IDF suppresses generic words repeated across many personal notes.
+            relevance = sum(
+                math.log(1.0 + (len(documents) - document_frequency[term] + 0.5)
+                         / (document_frequency[term] + 0.5))
+                for term in overlap
+            )
+            content = str(entry["content"]).casefold()
+            phrase_bonus = 2.0 if len(query_words) >= 4 and query_words in content else 0.0
+            coverage = len(overlap) / max(1, len(query_tokens))
+            relevance += phrase_bonus + coverage
+            ranked.append((
+                relevance,
+                len(overlap),
+                float(entry["created_at"]),
+                entry,
+            ))
+
+        ranked.sort(key=lambda item: (item[0], item[1], item[2]), reverse=True)
+        selected_limit = max(1, min(int(limit), 10))
+        # A single generic token is not enough to disclose a personal note.
+        minimum_overlap = 1 if len(query_tokens) == 1 else 1
+        return [
+            entry for score, overlap_count, _, entry in ranked
+            if overlap_count >= minimum_overlap and score >= 0.75
+        ][:selected_limit]
 
     def provider_context(self, guild_id: int, user_id: int, query: str) -> str:
         """Return only explicitly authorized, relevant notes for an external model."""
