@@ -182,6 +182,17 @@ class DailyConversationTests(unittest.TestCase):
         )
         self.assertIn("¡", reply)
 
+    def test_thanks_replies_match_detected_language(self):
+        self.assertIn("¡De nada!", LocalContextAssistant._conversation_reply(
+            "gracias", None, deque(), "en", []
+        ))
+        self.assertIn("Avec plaisir", LocalContextAssistant._conversation_reply(
+            "merci", None, deque(), "en", []
+        ))
+        self.assertIn("Gern geschehen", LocalContextAssistant._conversation_reply(
+            "danke", None, deque(), "en", []
+        ))
+
     def test_daily_resolver_is_integrated_in_conversation_router(self):
         history = deque()
         dialogue = [("Bạn nghĩ sao?", "Mình có thể phân tích.") ]
