@@ -407,6 +407,13 @@ class KnowledgeGapStore:
                 "updated_at": provenance.updated_at,
                 "independence_group": provenance.independence_group,
             })
+        reliability = summarize_reliability(reliability_items)
+        if reliability_items:
+            freshness_rank = {"fresh": 0, "unknown": 1, "aging": 2, "stale": 3}
+            reliability["freshness"] = max(
+                (item.freshness for item in reliability_items),
+                key=lambda value: freshness_rank.get(value, 3),
+            )
         return {
             "available": True,
             "found": True,
@@ -415,7 +422,7 @@ class KnowledgeGapStore:
             "game": str(row["game"]) if row["game"] else None,
             "occurrences": int(row["occurrences"]),
             "sources": sources,
-            "reliability": summarize_reliability(reliability_items),
+            "reliability": reliability,
             "human_review_required": True,
             "auto_approved": False,
         }
