@@ -68,6 +68,8 @@ This is conversational context, not durable player memory. It is intentionally n
 - Build a versioned alias/normalization test corpus for Vietnamese, English, Japanese, Simplified Chinese, Korean, and Hindi.
 - Add typo tests, mixed-language tests, negation tests, ambiguous entity tests, and false-positive tests.
 - Separate intent confidence from entity confidence and clarify below safe thresholds.
+- Prevent short, explicit new requests from inheriting unrelated entities from the previous topic.
+- Expose entity confidence and a clarification flag independently from intent confidence.
 
 ### Phase 3 — Context and memory
 - Test follow-up resolution across social filler and topic changes.
