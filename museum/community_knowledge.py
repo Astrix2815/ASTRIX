@@ -93,6 +93,47 @@ _LANG = {
         "shop": "ASTRIX Shop में toggleable Pass और Buff हैं। `a shop` से देखें और `a shop toggle <item_id>` से बदलें।",
         "not_live": "मैं ASTRIX के अंदरूनी सिस्टम समझा सकता हूँ, लेकिन offline assistant मौजूदा banner, patch, tier list या event schedule सत्यापित नहीं कर सकता। आधिकारिक सूचना साझा करें, मैं समझने में मदद करूँगा।",
     },
+
+    "es": {
+        "geode_all": "ASTRIX tiene tres tipos de Geode:\n{items}\nRough y Astral son permanentes; Primordial es exclusivo de eventos. Usa `a geode` para elegir y `a crack` para abrir.",
+        "geode_one": "**{name}** cuesta **{cost:,} Coins**. Garantiza **{tier}+**, tiene un **{chance}%** de probabilidad de desbloquear el objeto completo y, si no, otorga **+{fragments} fragmentos**. {event}Usa `a geode` para elegirlo y `a crack` para abrirlo.",
+        "pull": "Costes de Supply Crate en ASTRIX:\n• Coins: **{coins1:,}** por 1, **{coins10:,}** por 10 y **{coins50:,}** por 50.\n• Astral Shards: **{shards1} / {shards10} / {shards50}** por 1/10/50.\nHard pity: Epic **{epic}**, Legendary **{legendary}**, Mythic **{mythic}**. Solo Shards tiene soft pity Mythic desde el pull **{soft_start}** (+{soft_step:g}% por pull). Usa `a pull <count> [coins|shards]`.",
+        "daily": "Rutina diaria: `a daily` reclama la recompensa diaria y `a quest` muestra estas misiones:\n{items}",
+        "dig": "Usa `a dig` para iniciar una expedición y `a claim` para recoger las recompensas. Después de reclamar, el equipo necesita **{hours} horas de recuperación**. Consulta `a cd`.",
+        "currency": "Astral Shards es la moneda prémium de ASTRIX. Los pulls de 1/10/50 cuestan **{one}/{ten}/{fifty}**. También pueden obtenerse en expediciones y Geodes. Consulta tu saldo con `a balance` o `a inventory`.",
+        "roster": "{game} está indexado en el Build Archive de ASTRIX con **{count} nombres de personajes**. Ejemplos: {names}. Es una lista de consulta, no significa que todos tengan una build completa. Fuente: {url}",
+        "build": "He encontrado a **{name}** en el Build Archive de {game}. No inventaré una build; aquí tienes fuentes seleccionadas para consultar equipo y equipos:\n{links}\nLas guías pueden cambiar con los parches; revisa su fecha de actualización.",
+        "build_ambiguous": "No he podido identificar al personaje con seguridad. Dime el juego (HSR, Genshin, WuWa, ZZZ o Endfield) y su nombre.",
+        "shop": "La tienda de ASTRIX contiene pases y mejoras que se pueden activar o desactivar. Usa `a shop` para ver artículos y precios, y `a shop toggle <item_id>` para cambiar los artículos compatibles. No asumiré qué tienes comprado.",
+        "not_live": "Puedo explicar las mecánicas internas de ASTRIX, pero este asistente offline no puede verificar banners activos, cambios de parche, tier lists actuales ni calendarios de eventos. Comparte un anuncio oficial y te ayudo a interpretarlo.",
+    },
+    "fr": {
+        "geode_all": "ASTRIX propose trois types de Geode :\n{items}\nRough et Astral sont permanentes ; Primordial est réservée aux événements. Utilise `a geode` pour choisir, puis `a crack` pour ouvrir.",
+        "geode_one": "**{name}** coûte **{cost:,} Coins**. Le rang **{tier}+** est garanti, avec **{chance}%** de chances de débloquer l'objet complet ; sinon, tu reçois **+{fragments} fragments**. {event}Utilise `a geode` pour le choisir et `a crack` pour l'ouvrir.",
+        "pull": "Coûts des Supply Crates dans ASTRIX :\n• Coins : **{coins1:,}** pour 1, **{coins10:,}** pour 10 et **{coins50:,}** pour 50.\n• Astral Shards : **{shards1} / {shards10} / {shards50}** pour 1/10/50.\nHard pity : Epic **{epic}**, Legendary **{legendary}**, Mythic **{mythic}**. Seuls les Shards ont une soft pity Mythic à partir du pull **{soft_start}** (+{soft_step:g}% par pull). Utilise `a pull <count> [coins|shards]`.",
+        "daily": "Routine quotidienne : `a daily` récupère la récompense du jour et `a quest` affiche ces missions :\n{items}",
+        "dig": "Utilise `a dig` pour lancer une expédition et `a claim` pour récupérer les récompenses. Après la collecte, l'équipe a besoin de **{hours} heures de récupération**. Consulte `a cd`.",
+        "currency": "Les Astral Shards sont la monnaie premium d'ASTRIX. Les pulls de 1/10/50 coûtent **{one}/{ten}/{fifty}**. On peut aussi en obtenir via les expéditions et les Geodes. Vérifie ton solde avec `a balance` ou `a inventory`.",
+        "roster": "{game} est répertorié dans le Build Archive d'ASTRIX avec **{count} noms de personnages**. Exemples : {names}. Il s'agit d'un index, pas d'une garantie de build complète pour chacun. Source : {url}",
+        "build": "J'ai trouvé **{name}** dans le Build Archive de {game}. Je ne vais pas inventer de build ; voici des sources sélectionnées pour consulter l'équipement et les équipes :\n{links}\nLes guides évoluent avec les patchs ; vérifie leur date de mise à jour.",
+        "build_ambiguous": "Je n'arrive pas à identifier le personnage avec certitude. Indique le jeu (HSR, Genshin, WuWa, ZZZ ou Endfield) et son nom.",
+        "shop": "La boutique ASTRIX propose des Pass et Buff activables. Utilise `a shop` pour voir les objets et les prix, puis `a shop toggle <item_id>` pour activer ou désactiver un objet compatible. Je ne supposerai pas ce que tu possèdes.",
+        "not_live": "Je peux expliquer les mécaniques intégrées à ASTRIX, mais cet assistant hors ligne ne peut pas vérifier les bannières en cours, les changements de patch, les tier lists actuelles ni les calendriers d'événements. Partage une annonce officielle et je t'aiderai à l'interpréter.",
+    },
+    "de": {
+        "geode_all": "ASTRIX hat drei Geode-Typen:\n{items}\nRough und Astral sind dauerhaft verfügbar; Primordial ist exklusiv für Events. Wähle mit `a geode` einen Stein und öffne ihn mit `a crack`.",
+        "geode_one": "**{name}** kostet **{cost:,} Coins**. **{tier}+** ist garantiert; die Chance auf den vollständigen Gegenstand beträgt **{chance}%**, andernfalls erhältst du **+{fragments} Fragmente**. {event}Wähle ihn mit `a geode` und öffne ihn mit `a crack`.",
+        "pull": "ASTRIX-Supply-Crate-Kosten:\n• Coins: **{coins1:,}** für 1, **{coins10:,}** für 10 und **{coins50:,}** für 50.\n• Astral Shards: **{shards1} / {shards10} / {shards50}** für 1/10/50.\nHard Pity: Epic **{epic}**, Legendary **{legendary}**, Mythic **{mythic}**. Nur Shards haben eine Mythic-Soft-Pity ab Pull **{soft_start}** (+{soft_step:g}% pro Pull). Nutze `a pull <count> [coins|shards]`.",
+        "daily": "Tägliche Routine: `a daily` holt die Tagesbelohnung ab; `a quest` zeigt diese Aufgaben:\n{items}",
+        "dig": "Starte mit `a dig` eine Expedition und hole Belohnungen mit `a claim` ab. Danach benötigt das Team **{hours} Stunden Erholung**. Prüfe `a cd`.",
+        "currency": "Astral Shards sind die Premiumwährung von ASTRIX. Pulls für 1/10/50 kosten **{one}/{ten}/{fifty}**. Sie können auch bei Expeditionen und Geodes gefunden werden. Prüfe deinen Stand mit `a balance` oder `a inventory`.",
+        "roster": "{game} ist im ASTRIX Build Archive mit **{count} Charakternamen** verzeichnet. Beispiele: {names}. Das ist ein Suchindex und keine Garantie für einen vollständigen Build jedes Charakters. Quelle: {url}",
+        "build": "Ich habe **{name}** im {game} Build Archive gefunden. Ich erfinde keinen Build; hier sind ausgewählte Quellen für Ausrüstung und Teamempfehlungen:\n{links}\nGuides können sich mit Patches ändern. Prüfe das Aktualisierungsdatum.",
+        "build_ambiguous": "Ich kann den Charakter nicht eindeutig zuordnen. Nenne mir bitte das Spiel (HSR, Genshin, WuWa, ZZZ oder Endfield) und den Charakternamen.",
+        "shop": "Der ASTRIX-Shop enthält umschaltbare Pässe und Buffs. Mit `a shop` siehst du Gegenstände und Preise; mit `a shop toggle <item_id>` schaltest du unterstützte Gegenstände um. Ich rate nicht, was du besitzt.",
+        "not_live": "Ich kann die integrierten ASTRIX-Mechaniken erklären, aber dieser Offline-Assistent kann keine laufenden Banner, Patchänderungen, aktuellen Tier-Listen oder Eventpläne prüfen. Teile eine offizielle Ankündigung, dann helfe ich dir bei der Einordnung.",
+    },
+
 }
 
 _SOCIAL = {
