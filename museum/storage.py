@@ -589,6 +589,10 @@ class SaveStorage:
               if not conflict:
                 raise RuntimeError("local/Neon save conflict could not be preserved; refusing activation")
               print(f"[ASTRIX PostgreSQL] Divergent local snapshot preserved at {conflict}.")
+              raise RuntimeError(
+                  "local JSON and Neon contain different save snapshots; "
+                  "automatic activation is paused to prevent overwriting either copy"
+              )
             normalized = self._normalize_loaded_dict(database_snapshot)
             serialized = json.dumps(normalized, ensure_ascii=False, indent=2)
             await asyncio.to_thread(self._write_local_atomic, serialized)
@@ -654,7 +658,9 @@ class SaveStorage:
         await conn.commit()
       return True
     except Exception as exc:
-      print(f"[ASTRIX PostgreSQL] Save mirror failed ({type(exc).__name__}); local JSON backup is intact: {exc}")
+      self.postgres_ready = False
+      self.postgres_error = type(exc).__name__
+      print(f"[ASTRIX PostgreSQL] Save mirror failed ({type(exc).__name__}); Neon writes are paused and local JSON/GitHub recovery remains active: {exc}")
       return False
 
   def load(self) -> dict:
