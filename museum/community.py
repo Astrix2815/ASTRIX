@@ -378,6 +378,7 @@ class LocalContextAssistant:
         self.knowledge_gaps = KnowledgeGapStore()
         from museum.community_answer_quality import AnswerQualityStore
         self.answer_quality = AnswerQualityStore()
+        self._quality_audits: dict[int, dict] = {}
         self.metrics = AssistantMetrics()
         # Keep mutable session state single-writer while moving CPU work off Discord's event loop.
         # Fixed lock stripes bound lock memory and preserve per-session ordering.
@@ -1450,6 +1451,15 @@ class LocalContextAssistant:
 
         if not generated:
             return offline_answer
+        # Keep only bounded, per-message audit metadata so concurrent Discord
+        # replies cannot overwrite one another. Evidence itself is not persisted.
+        self._quality_audits[int(message.id)] = {
+            "generated": True,
+            "evidence": str(grounded_context or "")[:5000],
+        }
+        if len(self._quality_audits) > 500:
+            oldest = next(iter(self._quality_audits))
+            self._quality_audits.pop(oldest, None)
         return compose_response(generated, language, status="social")
 
     def operational_stats(self) -> dict:
@@ -2018,9 +2028,16 @@ class CommunityCog(commands.Cog):
             )
             if message.guild is not None and self.assistant.answer_quality.available:
                 feedback_view.response_id = int(sent.id)
+                audit_context = self.assistant._quality_audits.pop(int(message.id), {})
+                audit = None
+                if audit_context.get("generated"):
+                    from museum.community_answer_audit import audit_generated_answer
+                    audit = audit_generated_answer(
+                        clean, answer, audit_context.get("evidence")
+                    )
                 await asyncio.to_thread(
                     self.assistant.answer_quality.record_answer,
-                    int(message.guild.id), int(sent.id), clean, answer,
+                    int(message.guild.id), int(sent.id), clean, answer, audit,
                 )
         except (discord.Forbidden, discord.HTTPException):
             pass
