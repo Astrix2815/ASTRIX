@@ -170,7 +170,7 @@ def respond_to_daily_turn(
         }.get(lang, "No worries—take your time.")
 
     # Short reactions are conversation turns, not failed topic searches.
-    if re.fullmatch(r"(?:lol+|lmao+|rofl+|ㅋㅋ+|ㅎㅎ+|草+|w{2,}|(?:jaja)+|mdr|ptdr|mort de rire|pété de rire|笑死|哈哈+|x+d+|=+\)+|:d+)[.! ]*", q):
+    if re.fullmatch(r"(?:lol+|lmao+|rofl+|ㅋㅋ+|ㅎㅎ+|草+|w{2,}|(?:ja){2,}|mdr|ptdr|mort de rire|pété de rire|笑死|哈哈+|x+d+|=+\)+|:d+)[.! ]*", q):
         return {
             "vi": "ㅋㅋ nghe có vẻ đoạn đó khá hài đấy. Kể tiếp đi, mình đang theo mạch.",
             "en": "ㅋㅋ okay, that one landed. Go on—I'm following.",
