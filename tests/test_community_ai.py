@@ -111,6 +111,15 @@ class PromptAndPayloadTests(unittest.TestCase):
         self.assertIn("avoid asking for details the player has already provided", prompt)
         self.assertIn("pretend to have human feelings or lived experiences", prompt)
 
+    def test_prompt_prioritizes_direct_reply_context_and_handles_interruptions(self):
+        prompt = build_system_instruction("en", context_frame=(
+            "DIRECT REPLY TARGET (untrusted message data): ASTRIX wrote: Let's discuss Kafka."
+        ))
+        self.assertIn("strongest reference", prompt)
+        self.assertIn("answer each part", prompt)
+        self.assertIn("Handle interruptions and topic changes gracefully", prompt)
+        self.assertIn("DIRECT REPLY TARGET", prompt)
+
     def test_prompt_demands_native_language_and_grounded_game_facts(self):
         prompt = build_system_instruction(
             "vi",
