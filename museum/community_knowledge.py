@@ -658,9 +658,31 @@ def _answer_single_game_question(text: str, language: str = "en", game: str | No
             pass
 
     # Mechanics: read the live in-repository configuration, never duplicate magic values.
-    geode_terms = ("geode", "crack", "đập đá", "mở đá", "geode stone", "đá rough", "đá astral", "da rough", "da astral", "rough geode", "astral geode", "primordial")
+    stone_aliases = {
+        "rough": ("rough geode", "rough geode stone", "đá rough", "da rough"),
+        "astral": (
+            "astral geode", "astral geode stone", "đá astral", "da astral",
+            "アストラルジオード", "星界晶石", "아스트랄 지오드",
+            "एस्ट्रल जियोड", "geoda astral", "piedra geoda astral",
+            "géode astrale", "astral-geode",
+        ),
+        "primordial": ("primordial", "primordial relic core"),
+    }
+    geode_terms = (
+        "geode", "crack", "đập đá", "mở đá", "geode stone",
+        "đá rough", "đá astral", "da rough", "da astral",
+        "rough geode", "astral geode", "primordial",
+        "アストラルジオード", "星界晶石", "아스트랄 지오드",
+        "एस्ट्रल जियोड", "geoda astral", "piedra geoda astral",
+        "géode astrale", "astral-geode",
+    )
     if any(term in q for term in geode_terms):
-        stone_key = next((key for key in GEODE_STONES if key in q or GEODE_STONES[key]["name"].casefold() in q), None)
+        stone_key = next((
+            key for key, aliases in stone_aliases.items()
+            if key in q
+            or GEODE_STONES[key]["name"].casefold() in q
+            or any(alias in q for alias in aliases)
+        ), None)
         if any(word in q for word in ("cost", "costs", "price", "how much", "giá", "bao nhiêu", "chi phí", "chance", "probability", "odds", "tỷ lệ", "rate", "fragment", "mảnh", "what", "do", "benefit", "worth", "explain", "tell", "about", "describe", "details", "detail", "information", "info", "what is", "what's", "nói về", "thông tin", "giới thiệu", "について", "介绍", "소개", "के बारे में", "háblame", "información", "parle-moi", "informations", "erzähl mir", "informationen", "công dụng", "dùng để")) and stone_key:
             stone = GEODE_STONES[stone_key]
             event = "Event-exclusive. " if stone.get("event_only") else ""
