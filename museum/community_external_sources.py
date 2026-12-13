@@ -212,7 +212,7 @@ def compare_sources(pages: list[dict], query: str = "") -> dict:
     numeric_claims = []
     for page in unique:
         claims = []
-        for sentence in re.split(r"(?<=[.!?])\\s+", page["text"]):
+        for sentence in re.split(r"(?<=[.!?])\s+", page["text"]):
             values = _NUMBER.findall(sentence)
             if not values:
                 continue
