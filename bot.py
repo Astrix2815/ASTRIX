@@ -3,6 +3,7 @@ import contextvars
 import copy
 import difflib
 import importlib
+import json
 import os
 import platform
 import re
@@ -683,13 +684,21 @@ class RosterPaginatorView(discord.ui.View):
         "**Latest reports requiring review:**",
     ]
     if not flagged:
-      lines.append("No incorrect or incomplete answers have been reported.")
+      lines.append("No high-risk or user-flagged answers are awaiting review.")
     for item in flagged:
-      question = discord.utils.escape_markdown(str(item["question"]))[:180]
-      answer = discord.utils.escape_markdown(str(item["answer"]))[:260]
+      question = discord.utils.escape_markdown(str(item["question"]))[:150]
+      answer = discord.utils.escape_markdown(str(item["answer"]))[:210]
+      reasons = item.get("risk_reasons", "[]")
+      try:
+        reasons = json.loads(reasons) if isinstance(reasons, str) else reasons
+      except (TypeError, ValueError):
+        reasons = []
+      reason_text = "; ".join(str(reason) for reason in (reasons or [])[:2])[:180]
       lines.append(
-          f"• `{item['vote']}` · server `{item['guild_id']}` · response `{item['response_id']}`"
-          f"\nQ: {question}\nA: {answer}"
+          f"• **{str(item.get('risk_level', 'low')).upper()} risk** · score `{item.get('risk_score', 0)}/100` · feedback `{item['vote']}`"
+          f"\nServer `{item['guild_id']}` · response `{item['response_id']}`"
+          f"\nQ: {question}\nA: {answer}\nWhy: {reason_text or 'User feedback'}"
+          f"\nResolve after review: `a ai_quality_resolve {item['guild_id']} {item['response_id']}`"
       )
     lines.append("\nReports are signals for manual review, not proof that an answer is false.")
     await interaction.followup.send("\n".join(lines)[:1950], ephemeral=True)
