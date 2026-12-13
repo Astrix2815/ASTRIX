@@ -144,11 +144,11 @@ class CommunityAnswerAuditTests(unittest.TestCase):
             "[astrix:pull-system] Pull rules\\nFacts: Epic pity is 80 pulls.\\n"
             "Source: museum/config.py:PULL_CONFIG\\n"
             "[SOURCE META] id=astrix:pull-system kind=game_rule authority=0.98 "
-            "freshness=unknown group=astrix-config\\n\\n"
+            "freshness=unknown updated=unknown group=astrix-config\\n\\n"
             "[astrix:rarity-tiers] Rarity\\nFacts: Epic is a rarity.\\n"
             "Source: museum/config.py:TIER_CONFIG\\n"
             "[SOURCE META] id=astrix:rarity-tiers kind=game_rule authority=0.98 "
-            "freshness=unknown group=astrix-config"
+            "freshness=unknown updated=unknown group=astrix-config"
         )
         result = audit_generated_answer(
             "How many pulls for Epic pity?", "Epic pity is 80 pulls.", evidence
@@ -164,9 +164,9 @@ class CommunityAnswerAuditTests(unittest.TestCase):
         from museum.community_source_reliability import parse_evidence_reliability
         evidence = (
             "[SOURCE META] id=config kind=game_rule authority=0.98 "
-            "freshness=unknown group=astrix-config\\n"
+            "freshness=unknown updated=unknown group=astrix-config\\n"
             "[SOURCE META] id=guide kind=build_guide authority=0.62 "
-            "freshness=unknown group=curated-guide-index"
+            "freshness=unknown updated=unknown group=curated-guide-index"
         )
         result = parse_evidence_reliability(evidence)
         self.assertEqual(result["source_count"], 2)
