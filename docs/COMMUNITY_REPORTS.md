@@ -26,3 +26,12 @@ Supported statuses: `open`, `investigating`, `resolved`, `wont_fix`.
 - A report is an allegation, not a finding. ASTRIX does not automatically warn, mute, kick, ban, delete messages, or change permissions based on reports.
 - The server administrator must ensure the configured report channel is private to the moderation team. ASTRIX checks that it can send messages and embeds, but cannot guarantee the channel's visibility settings.
 - If persistent storage is not configured, report intake remains disabled rather than silently writing reports to player-save data.
+
+## Automatic runtime error summaries
+
+Unexpected prefix-command and application-command exceptions are counted in daily aggregates by server, command name and exception class. Raw exception messages, stack traces, command arguments and user IDs are not copied into this aggregate database. Full diagnostics remain in restricted Railway logs.
+
+- Run `a runtime_errors` to see the last seven days.
+- Run `a runtime_errors 30` for the last thirty days.
+- Requires Manage Messages, Manage Server, or Administrator.
+- Expected permission failures, invalid user input and cooldowns are not counted as runtime defects.

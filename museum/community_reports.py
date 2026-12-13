@@ -103,6 +103,16 @@ class CommunityReportStore:
                 CREATE TABLE IF NOT EXISTS community_report_config (
                     guild_id INTEGER PRIMARY KEY,channel_id INTEGER,updated_at REAL NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS community_runtime_errors (
+                    guild_id INTEGER NOT NULL,
+                    command_name TEXT NOT NULL,
+                    error_type TEXT NOT NULL,
+                    day INTEGER NOT NULL,
+                    count INTEGER NOT NULL DEFAULT 0,
+                    PRIMARY KEY(guild_id,command_name,error_type,day)
+                );
+                CREATE INDEX IF NOT EXISTS idx_runtime_errors_guild_day
+                    ON community_runtime_errors(guild_id,day DESC);
             """)
 
     @staticmethod
@@ -249,6 +259,42 @@ class CommunityReportStore:
                 "SELECT channel_id FROM community_report_config WHERE guild_id=?", (int(guild_id),)
             ).fetchone()
         return int(row["channel_id"]) if row and row["channel_id"] else None
+
+    def record_runtime_error(self, guild_id: int, command_name: str, error_type: str,
+                             *, now: float | None = None) -> None:
+        """Store only daily aggregate counts; never persist exception messages or user IDs."""
+        guild = int(guild_id or 0)
+        if guild <= 0:
+            return
+        command = "".join(ch for ch in str(command_name or "unknown").casefold()
+                          if ch.isalnum() or ch in " _-")[:60].strip() or "unknown"
+        kind = "".join(ch for ch in str(error_type or "Exception")
+                       if ch.isalnum() or ch in "._")[:80] or "Exception"
+        day = int((time.time() if now is None else float(now)) // 86400)
+        with self._lock, self._connection() as conn:
+            conn.execute(
+                "INSERT INTO community_runtime_errors(guild_id,command_name,error_type,day,count) "
+                "VALUES(?,?,?,?,1) ON CONFLICT(guild_id,command_name,error_type,day) "
+                "DO UPDATE SET count=count+1",
+                (guild,command,kind,day),
+            )
+
+    def runtime_error_summary(self, guild_id: int, *, days: int = 7,
+                              now: float | None = None, limit: int = 10) -> list[dict]:
+        guild = int(guild_id)
+        window = max(1, min(30, int(days)))
+        today = int((time.time() if now is None else float(now)) // 86400)
+        first_day = today - window + 1
+        safe_limit = max(1, min(20, int(limit)))
+        with self._lock, self._connection() as conn:
+            rows = conn.execute(
+                "SELECT command_name,error_type,SUM(count) AS occurrences,"
+                "MAX(day) AS last_day FROM community_runtime_errors "
+                "WHERE guild_id=? AND day>=? GROUP BY command_name,error_type "
+                "ORDER BY occurrences DESC,last_day DESC LIMIT ?",
+                (guild,first_day,safe_limit),
+            ).fetchall()
+        return [dict(row) for row in rows]
 
 
 class ReportModal(discord.ui.Modal):

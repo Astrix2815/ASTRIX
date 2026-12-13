@@ -48,6 +48,25 @@ class CommunityReportStoreTests(unittest.TestCase):
         self.store.set_channel(20,5678)
         self.assertEqual(self.store.get_channel(10),1234)
         self.assertEqual(self.store.get_channel(20),5678)
+    def test_runtime_errors_are_aggregated_without_user_or_exception_text(self):
+        self.store.record_runtime_error(10, "pull", "ValueError", now=86400 * 20)
+        self.store.record_runtime_error(10, "pull", "ValueError", now=86400 * 20 + 1)
+        self.store.record_runtime_error(10, "unlock", "KeyError", now=86400 * 20 + 2)
+        self.store.record_runtime_error(20, "pull", "ValueError", now=86400 * 20 + 3)
+        rows = self.store.runtime_error_summary(10, days=7, now=86400 * 20 + 5)
+        self.assertEqual(rows[0]["command_name"], "pull")
+        self.assertEqual(rows[0]["error_type"], "ValueError")
+        self.assertEqual(rows[0]["occurrences"], 2)
+        self.assertNotIn("user_id", repr(rows))
+        self.assertNotIn("password", repr(rows))
+        self.assertEqual(len(self.store.runtime_error_summary(20, days=7, now=86400 * 20 + 5)), 1)
+
+    def test_runtime_error_summary_respects_time_window(self):
+        self.store.record_runtime_error(10, "pull", "ValueError", now=86400 * 1)
+        self.store.record_runtime_error(10, "pull", "ValueError", now=86400 * 20)
+        rows = self.store.runtime_error_summary(10, days=7, now=86400 * 20 + 5)
+        self.assertEqual(rows[0]["occurrences"], 1)
+
     def test_invalid_category_and_short_content_are_rejected(self):
         with self.assertRaises(ValueError):
             self.store.submit(10,100,1000,"unknown","A title","Long enough description.")
