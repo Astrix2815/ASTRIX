@@ -113,8 +113,32 @@ class DailyConversationTests(unittest.TestCase):
         reply = LocalContextAssistant._conversation_reply(
             "lore", None, deque(), "en", history
         )
-        self.assertIn("lore and backstory", reply)
+        self.assertIn("Firefly", reply)
+        self.assertIn("story", reply.lower())
         self.assertNotIn("Which character are you talking about?", reply)
+        self.assertNotIn("Got it—you mean the character's", reply)
+
+    def test_router_routes_design_followup_to_character_intent(self):
+        dialogue = [
+            ("Tell me about this character Firefly", "Sure, what aspect interests you?"),
+        ]
+        reply = LocalContextAssistant._conversation_reply(
+            "design", None, deque(), "en", dialogue
+        )
+        self.assertIn("Firefly", reply)
+        self.assertIn("design", reply.lower())
+        self.assertNotIn("Got it—you mean the character's", reply)
+
+    def test_router_routes_corrected_aspect_to_original_character(self):
+        dialogue = [
+            ("Tell me about this character Firefly", "Sure, what aspect interests you?"),
+        ]
+        reply = LocalContextAssistant._conversation_reply(
+            "No, I mean design", None, deque(), "en", dialogue
+        )
+        self.assertIn("Firefly", reply)
+        self.assertIn("design", reply.lower())
+        self.assertNotIn("Kafka", reply)
 
     def test_explicit_correction_resolves_the_intended_aspect(self):
         reply = respond_to_daily_turn(
