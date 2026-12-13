@@ -1340,6 +1340,14 @@ class LocalContextAssistant:
         clean = self._clean(message.content)
         from museum.community_nlu import detect_language
         input_language = detect_language(clean, fallback=language)
+        if message.guild is not None:
+            approved_answer = await asyncio.to_thread(
+                self.knowledge_gaps.retrieve_approved_answer,
+                int(message.guild.id), clean, input_language,
+                self._game_context(message.channel),
+            )
+            if approved_answer and input_language == language:
+                return compose_response(approved_answer, language, status="social")
         grounded_context = await asyncio.to_thread(
             self.model_grounding, message, language, input_language
         )
@@ -1672,7 +1680,7 @@ class CommunityCog(commands.Cog):
         await ctx.send(
             "**ASTRIX Knowledge Gap Collection**\n"
             f"Collection: {'enabled' if status['enabled'] else 'off'}\n"
-            "Commands: `a community knowledge on`, `off`, `gaps`, `clear`.\n"
+            "Commands: on, off, gaps, approve <id> <answer>, entries, remove <id>, clear.\n"
             "When enabled, unanswered information questions are stored for up to 30 days. "
             "No author or channel IDs are stored. Only server managers can review them. "
             "AI-generated answers are never auto-added to trusted knowledge."
@@ -1732,6 +1740,53 @@ class CommunityCog(commands.Cog):
             "to the curated repository knowledge sources manually."
         )
         await ctx.send("\n".join(lines)[:1900])
+
+    @community_knowledge.command(name="approve")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_approve(self, ctx, gap_id: int, *, answer: str):
+        try:
+            entry_id = await asyncio.to_thread(
+                self.assistant.knowledge_gaps.approve,
+                int(ctx.guild.id), gap_id, answer, int(ctx.author.id),
+            )
+        except ValueError as exc:
+            return await ctx.send(str(exc))
+        if entry_id is None:
+            return await ctx.send(f"Pending question #{gap_id} was not found.")
+        await ctx.send(
+            f"Approved as community knowledge #{entry_id}. ASTRIX will use it only for strong matches in the same language and game. "
+            "Write the answer in the language shown by the pending question."
+        )
+
+    @community_knowledge.command(name="entries")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_entries(self, ctx):
+        rows = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.list_entries, int(ctx.guild.id), limit=8
+        )
+        if not rows:
+            return await ctx.send("No approved community knowledge entries yet.")
+        lines = ["**ASTRIX · Approved Community Knowledge**"]
+        for row in rows:
+            question = discord.utils.escape_markdown(str(row["question"]))
+            answer = discord.utils.escape_markdown(str(row["answer"]))
+            game = f" · {row['game']}" if row.get("game") else ""
+            lines.append(
+                f"#{row['id']} · {row['language']}{game}\n"
+                f"Q: {question}\nA: {answer[:350]}"
+            )
+        await ctx.send("\n\n".join(lines)[:1900])
+
+    @community_knowledge.command(name="remove")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_remove(self, ctx, entry_id: int):
+        removed = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.remove_entry, int(ctx.guild.id), entry_id
+        )
+        await ctx.send(
+            f"Removed approved knowledge #{entry_id}." if removed
+            else f"Approved knowledge #{entry_id} was not found."
+        )
 
     @community_knowledge.command(name="clear")
     @commands.has_guild_permissions(manage_guild=True)
