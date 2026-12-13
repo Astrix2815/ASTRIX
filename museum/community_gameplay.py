@@ -200,7 +200,14 @@ _FEATURES = {
 def classify_astrix_gameplay_intent(text: str, language: str = "en") -> str | None:
     """Classify explicit self-referential ASTRIX product/game questions."""
     folded = _fold(text)
-    self_refs = _SELF_REFERENCES.get(language, _SELF_REFERENCES["en"])
+    # Recognition follows the language actually typed, while `language`
+    # controls only the response locale. A player may write Vietnamese while
+    # their saved ASTRIX language is English (or vice versa).
+    self_refs = {
+        reference
+        for locale_references in _SELF_REFERENCES.values()
+        for reference in locale_references
+    }
     if not any(_fold(reference) in folded for reference in self_refs):
         return None
 
