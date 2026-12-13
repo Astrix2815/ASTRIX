@@ -41,6 +41,7 @@ class GenerativeRuntimeIntegrationTests(unittest.TestCase):
         async def scenario():
             assistant = LocalContextAssistant()
             message = make_message("What does Firefly do in ASTRIX?")
+            assistant.memory.prepare(assistant._session_key(message), 1.0)
             assistant.remember_dialogue(message, "Earlier question", "Earlier answer")
             engine = FakeGenerativeEngine("A clearer generated answer.")
             assistant.chat_engine = engine
