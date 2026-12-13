@@ -8,6 +8,7 @@ import threading
 import time
 from contextlib import contextmanager
 from pathlib import Path
+from datetime import datetime, timezone
 import discord
 from discord.ext import commands
 
@@ -439,6 +440,30 @@ class CommunityReportsCog(commands.Cog):
         if not changed:
             return await ctx.send(f"Report #{report_id.upper()} was not found in this server.",ephemeral=bool(ctx.interaction))
         await ctx.send(f"Report #{report_id.upper()} status updated to {status.casefold()}.",ephemeral=bool(ctx.interaction))
+
+    @commands.hybrid_command(name="runtime_errors",aliases=["error_digest"],description="Review aggregated command errors for this server")
+    @commands.guild_only()
+    async def runtime_errors(self,ctx:commands.Context,days:int=7):
+        if not self._can_review(ctx.author):
+            return await ctx.send("You need Manage Messages, Manage Server, or Administrator to review runtime errors.",ephemeral=bool(ctx.interaction))
+        if not self.store.available:
+            return await ctx.send("Runtime error summaries are unavailable because persistent storage is not configured.",ephemeral=bool(ctx.interaction))
+        if days < 1 or days > 30:
+            return await ctx.send("Choose a time window from 1 to 30 days.",ephemeral=bool(ctx.interaction))
+        rows=await asyncio.to_thread(self.store.runtime_error_summary,ctx.guild.id,days=days,limit=10)
+        if not rows:
+            return await ctx.send(f"No unexpected command errors recorded in the last {days} day(s).",ephemeral=bool(ctx.interaction))
+        lines=[f"Aggregated unexpected command errors · last {days} day(s)"]
+        total=sum(int(row["occurrences"]) for row in rows)
+        lines.append(f"Total occurrences across top patterns: **{total}**")
+        for row in rows:
+            day=datetime.fromtimestamp(int(row["last_day"])*86400,tz=timezone.utc).strftime("%Y-%m-%d")
+            command=discord.utils.escape_markdown(str(row["command_name"]))
+            error=discord.utils.escape_markdown(str(row["error_type"]))
+            lines.append(f"• `a {command}` — **{error}**: **{int(row['occurrences'])}** · last seen {day} UTC")
+        lines.append("\nOnly command name, exception class and daily counts are stored here; inspect restricted Railway logs for stack traces.")
+        embed=discord.Embed(title=f"{ctx.guild.name} • Runtime Error Digest",description="\n".join(lines)[:4000],color=discord.Color.orange())
+        await ctx.send(embed=embed,ephemeral=bool(ctx.interaction),allowed_mentions=discord.AllowedMentions.none())
 
     @commands.hybrid_command(name="report_channel",description="Set the private moderator channel for new reports")
     @commands.guild_only()
