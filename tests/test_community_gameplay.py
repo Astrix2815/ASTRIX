@@ -15,6 +15,7 @@ class AstrixGameplayGuideTests(unittest.TestCase):
         self.assertIn("a guide", answer)
         self.assertIn("a dig", answer)
         self.assertIn("a claim", answer)
+        self.assertIn("a cooldown", answer)
         self.assertIn("a pull", answer)
 
     def test_vietnamese_unaccented_shorthand(self):
