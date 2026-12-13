@@ -1,9 +1,12 @@
 """Tests for the optional generative layer in the actual Discord chat runtime."""
 import asyncio
+import os
+import tempfile
 import unittest
 from types import SimpleNamespace
 
 from museum.community import LocalContextAssistant
+from museum.community_long_term_memory import LongTermMemoryStore
 
 
 def make_message(text: str):
@@ -79,6 +82,31 @@ class GenerativeRuntimeIntegrationTests(unittest.TestCase):
             assistant.model_grounding = lambda *args: "Verified Firefly facts."
             await assistant.respond_async(message, language="en")
             self.assertEqual(engine.calls[0]["history"], ())
+
+        asyncio.run(scenario())
+
+    def test_only_explicitly_provider_shared_memory_reaches_the_model(self):
+        async def scenario():
+            with tempfile.TemporaryDirectory() as tmp:
+                assistant = LocalContextAssistant()
+                assistant.long_term_memory = LongTermMemoryStore(
+                    os.path.join(tmp, "memory.sqlite3")
+                )
+                memory = assistant.long_term_memory
+                memory.enable(1, 3)
+                memory.remember(1, 3, "preference", "I prefer concise answers")
+                engine = FakeGenerativeEngine("Personalized answer.")
+                assistant.chat_engine = engine
+                assistant.model_grounding = lambda *args: "Verified facts."
+
+                # Local memory opt-in does not silently authorize sending it to a provider.
+                await assistant.respond_async(make_message("What does Firefly do?"), "en")
+                self.assertEqual(engine.calls[-1]["memory_context"], "")
+
+                memory.set_provider_sharing(1, 3, True)
+                await assistant.respond_async(make_message("What does Firefly do?"), "en")
+                self.assertIn("I prefer concise answers", engine.calls[-1]["memory_context"])
+                self.assertIn("BEGIN_UNTRUSTED_USER_MEMORY", engine.calls[-1]["memory_context"])
 
         asyncio.run(scenario())
 
