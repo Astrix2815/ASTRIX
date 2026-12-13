@@ -35,10 +35,24 @@ class AnswerQualityStore:
                         vote TEXT NOT NULL DEFAULT 'pending',
                         created_at REAL NOT NULL,
                         updated_at REAL NOT NULL,
+                        risk_score INTEGER NOT NULL DEFAULT 0,
+                        risk_level TEXT NOT NULL DEFAULT 'low',
+                        verification_status TEXT NOT NULL DEFAULT 'not_checked',
+                        risk_reasons TEXT NOT NULL DEFAULT '[]',
                         PRIMARY KEY(guild_id, response_id)
                     )
                 """)
-                db.execute("CREATE INDEX IF NOT EXISTS idx_ai_answer_quality_review ON ai_answer_quality(guild_id, vote, updated_at DESC)")
+                columns = {row["name"] for row in db.execute("PRAGMA table_info(ai_answer_quality)").fetchall()}
+                migrations = {
+                    "risk_score": "INTEGER NOT NULL DEFAULT 0",
+                    "risk_level": "TEXT NOT NULL DEFAULT 'low'",
+                    "verification_status": "TEXT NOT NULL DEFAULT 'not_checked'",
+                    "risk_reasons": "TEXT NOT NULL DEFAULT '[]'",
+                }
+                for column, declaration in migrations.items():
+                    if column not in columns:
+                        db.execute(f"ALTER TABLE ai_answer_quality ADD COLUMN {column} {declaration}")
+                db.execute("CREATE INDEX IF NOT EXISTS idx_ai_answer_quality_review ON ai_answer_quality(guild_id, vote, risk_level, updated_at DESC)")
             try:
                 os.chmod(self.db_path, 0o600)
             except OSError:
@@ -62,15 +76,22 @@ class AnswerQualityStore:
         finally:
             db.close()
 
-    def record_answer(self, guild_id: int, response_id: int, question: str, answer: str) -> bool:
+    def record_answer(self, guild_id: int, response_id: int, question: str, answer: str, audit: dict | None = None) -> bool:
         if not self.available or int(guild_id or 0) <= 0:
             return False
         now = time.time()
         with self._lock, self._session() as db:
             db.execute("DELETE FROM ai_answer_quality WHERE updated_at < ?", (now - self.RETENTION_SECONDS,))
             db.execute(
-                "INSERT OR IGNORE INTO ai_answer_quality(guild_id,response_id,question,answer,vote,created_at,updated_at) VALUES(?,?,?,?,?,?,?)",
-                (int(guild_id), int(response_id), str(question or "")[:500], str(answer or "")[:1800], "pending", now, now),
+                "INSERT OR IGNORE INTO ai_answer_quality(guild_id,response_id,question,answer,vote,created_at,updated_at,risk_score,risk_level,verification_status,risk_reasons) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                (
+                    int(guild_id), int(response_id), str(question or "")[:500], str(answer or "")[:1800],
+                    "pending", now, now,
+                    max(0, min(100, int((audit or {}).get("risk_score", 0)))),
+                    str((audit or {}).get("risk_level", "low"))[:12],
+                    str((audit or {}).get("verification_status", "not_checked"))[:32],
+                    json.dumps(list((audit or {}).get("risk_reasons", []))[:5], ensure_ascii=False)[:1200],
+                ),
             )
         return True
 
@@ -105,7 +126,7 @@ class AnswerQualityStore:
     def list_flagged(self, *, limit: int = 10, guild_id: int | None = None) -> list[dict]:
         if not self.available:
             return []
-        where = "WHERE vote IN ('incorrect','incomplete')"
+        where = "WHERE (vote IN ('incorrect','incomplete') OR risk_level='high')"
         args: list = []
         if guild_id is not None:
             where += " AND guild_id=?"
@@ -113,7 +134,7 @@ class AnswerQualityStore:
         args.append(max(1, min(int(limit), 20)))
         with self._lock, self._connect() as db:
             rows = db.execute(
-                "SELECT guild_id,response_id,question,answer,vote,updated_at FROM ai_answer_quality "
+                "SELECT guild_id,response_id,question,answer,vote,updated_at,risk_score,risk_level,verification_status,risk_reasons FROM ai_answer_quality "
                 + where + " ORDER BY updated_at DESC LIMIT ?", args
             ).fetchall()
             return [dict(row) for row in rows]
@@ -123,7 +144,7 @@ class AnswerQualityStore:
             return False
         with self._lock, self._connect() as db:
             cursor = db.execute(
-                "DELETE FROM ai_answer_quality WHERE guild_id=? AND response_id=? AND vote IN ('incorrect','incomplete')",
+                "DELETE FROM ai_answer_quality WHERE guild_id=? AND response_id=? AND (vote IN ('incorrect','incomplete') OR risk_level='high')",
                 (int(guild_id), int(response_id)),
             )
             return cursor.rowcount == 1
