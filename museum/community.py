@@ -1725,7 +1725,7 @@ class CommunityCog(commands.Cog):
         await ctx.send(
             "**ASTRIX Knowledge Gap Collection**\n"
             f"Collection: {'enabled' if status['enabled'] else 'off'}\n"
-            "Commands: on, off, gaps, research <id>, external <id>, proposals, source, approve <id> <answer>, entries, remove <id>, clear.\n"
+            "Commands: on, off, gaps, research <id>, external <id>, proposals, proposal <id>, source, approve <id> <answer>, entries, remove <id>, clear.\n"
             "When enabled, unanswered information questions are stored for up to 30 days. "
             "No author or channel IDs are stored. Only server managers can review them. "
             "AI-generated answers are never auto-added to trusted knowledge."
@@ -2005,6 +2005,40 @@ class CommunityCog(commands.Cog):
             )
         lines.append("These proposals do not change trusted knowledge automatically.")
         await ctx.send("\n".join(lines)[:1900])
+
+    @community_knowledge.command(name="proposal")
+    @commands.has_guild_permissions(manage_guild=True)
+    async def community_knowledge_proposal(self, ctx, proposal_id: int):
+        rows = await asyncio.to_thread(
+            self.assistant.knowledge_gaps.list_research_proposals,
+            int(ctx.guild.id), limit=10,
+        )
+        proposal = next((row for row in rows if int(row["id"]) == int(proposal_id)), None)
+        if proposal is None:
+            return await ctx.send(f"Pending research proposal #{proposal_id} was not found.")
+        dossier = proposal["dossier"]
+        comparison = dossier.get("comparison", {})
+        lines = [
+            f"**ASTRIX · Research Proposal #{proposal_id}**",
+            f"Question: {discord.utils.escape_markdown(proposal['question'])}",
+            f"Independent domains: {comparison.get('independent_domain_count', 0)} · "
+            f"Freshness: {comparison.get('freshness', 'unknown')}",
+        ]
+        for page in dossier.get("external_pages", [])[:5]:
+            lines.append(
+                f"\n**{discord.utils.escape_markdown(page.get('title', 'Source'))[:90]}** "
+                f"· {page.get('host', 'unknown')} · updated {page.get('updated_at') or 'unknown'}\n"
+                f"<{page.get('url', '')}>"
+            )
+        for item in comparison.get("numeric_disagreement", [])[:3]:
+            lines.append(
+                f"\n⚠ Numeric mismatch {item.get('values')} across "
+                f"{', '.join(item.get('domains', []))}"
+            )
+        for warning in comparison.get("warnings", [])[:4]:
+            lines.append(f"\n⚠ {warning}")
+        lines.append("\nEvidence only. This proposal has not been approved or added to trusted knowledge.")
+        await ctx.send("\n".join(lines)[:1950])
 
     @community_knowledge.command(name="approve")
     @commands.has_guild_permissions(manage_guild=True)
