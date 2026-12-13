@@ -68,6 +68,29 @@ class CurioGeodeArtworkTests(unittest.TestCase):
                   path, os.path.join(root, "images", "geodes", filename)
               )
 
+  def test_curio_artwork_in_category_root_uses_cached_category_index(self):
+    with tempfile.TemporaryDirectory() as root:
+      relative = "images/curios/Pioneer Diver of Dead Waters.webp"
+      expected = self._touch(root, relative)
+      self._touch(root, "images/curios/curio_archive.webp")
+      with patch.object(catalog, "_project_root", return_value=root):
+        actual = catalog.find_local_artwork(
+            "Pioneer Diver of Dead Waters",
+            {"game": "HSR", "section": "Curios"},
+        )
+      self.assertEqual(actual, expected)
+
+  def test_nested_relic_artwork_is_found_without_game_scoping(self):
+    with tempfile.TemporaryDirectory() as root:
+      relative = "images/relics/hsr/PioneerDiver.webp"
+      expected = self._touch(root, relative)
+      with patch.object(catalog, "_project_root", return_value=root):
+        actual = catalog.find_local_artwork(
+            "Pioneer Diver",
+            {"game": "HSR", "section": "Relics"},
+        )
+      self.assertEqual(actual, expected)
+
   def test_curio_section_legacy_label_normalizes_to_curios(self):
     self.assertEqual(catalog.normalize_section("Curios (Relics)"), "Curios")
     self.assertEqual(catalog.normalize_section("Relics & Curios"), "Curios")

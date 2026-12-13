@@ -2693,6 +2693,19 @@ def build_image_index() -> dict[tuple[str, str], str]:
           img_map.setdefault((f"{game_code}:{asset_folder}", norm_clean), full_path)
           img_map.setdefault((f"{game_code}:{asset_folder}", norm_full), full_path)
 
+        # Category-root Curio assets (images/curios, images/relics and
+        # images/artifacts) are not game-scoped. Index them once in the shared
+        # cache so Index and Crack can resolve them without walking the folders
+        # on every item lookup. The archive image remains a fallback only.
+        if (
+            not legacy_game
+            and rel_parts
+            and rel_parts[0].lower() in {"curios", "relics", "artifacts"}
+            and norm_full != norm_key(CURIO_ARCHIVE_FILE.rsplit(".", 1)[0])
+        ):
+          img_map.setdefault(("CURIO", norm_clean), full_path)
+          img_map.setdefault(("CURIO", norm_full), full_path)
+
   _IMG_INDEX_CACHE = (sig, img_map)
   return img_map
 
@@ -2782,6 +2795,11 @@ def find_local_artwork(name: str, info: dict | None = None) -> str | None:
         else ("weapon", "weapons", "w-engine", "wengines", "armaments", "lightcone")
     )
   elif section == "Curios":
+    # Curio/Relic assets may live in category-root folders rather than under a
+    # game directory. Use the cached category index before game-scoped aliases.
+    found = find_local_image(img_map, "CURIO", name)
+    if found and os.path.isfile(found):
+      return found
     hints = ("relic", "relics", "curio", "curios", "artifact", "artifacts")
   else:
     hints = ("character", "weapon", "lightcone", "relic")
