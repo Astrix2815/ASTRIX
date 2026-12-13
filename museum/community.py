@@ -15,7 +15,7 @@ from museum.community_nlu import detect_language
 from museum.community_memory import ConversationMemory
 from museum.community_metrics import AssistantMetrics
 from museum.community_composer import compose_response
-from museum.community_timezone import parse_history_range
+from museum.community_timezone import parse_history_range, get_timezone
 from museum.community_summary import (
     build_history_summary,
     is_summary_request,
@@ -1026,6 +1026,7 @@ class CommunityCog(commands.Cog):
                 language = normalize_language(player.get("language", "en"))
         except (AttributeError, KeyError, TypeError, ValueError, OSError):
             language = "en"
+        timezone_name = get_timezone(timezone_name).key
         clean = self.assistant._clean(content)
         language = detect_language(clean, language)
 
