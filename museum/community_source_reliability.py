@@ -130,7 +130,7 @@ def parse_evidence_reliability(evidence: str | None) -> dict:
     result = summarize_reliability(found)
     if found:
         # Preserve the least-fresh status; unknown never becomes current by consensus.
-        freshness_rank = {"fresh": 0, "aging": 1, "stale": 2, "unknown": 3}
+        freshness_rank = {"fresh": 0, "unknown": 1, "aging": 2, "stale": 3}
         result["freshness"] = max(
             (item.freshness for item in found),
             key=lambda value: freshness_rank.get(value, 3),
