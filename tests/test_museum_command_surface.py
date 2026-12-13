@@ -413,3 +413,20 @@ if __name__ == "__main__":
         self.assertIn("integrity_audit", knowledge)
         self.assertIn("list_proposals", knowledge)
         self.assertNotIn('item["question"]', knowledge)
+
+
+    def test_owner_panel_exposes_read_only_maintenance_audit_and_watchdog(self):
+        source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        owner_view = source.split("class OwnerSecretView", 1)[1].split(
+            "async def _collect_owner_maintenance_report", 1
+        )[0]
+        self.assertIn("async def maintenance_audit", owner_view)
+        self.assertIn('label="Maintenance Audit"', owner_view)
+        self.assertIn('name="admin_maintenance"', source)
+        self.assertIn("maintenance_watchdog.start()", source)
+        self.assertIn("audit_runtime", source)
+        maintenance = (ROOT / "museum" / "maintenance.py").read_text(encoding="utf-8")
+        self.assertIn("def audit_runtime(", maintenance)
+        self.assertNotIn("os.remove(", maintenance)
+        self.assertNotIn("os.replace(", maintenance)
+        self.assertNotIn("shutil.copy", maintenance)
