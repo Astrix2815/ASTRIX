@@ -441,6 +441,13 @@ class LocalContextAssistant:
                 "fr": "Plusieurs personnages correspondent. De quel personnage et de quel jeu parles-tu ?",
                 "de": "Es gibt mehrere mögliche Charaktere. Welchen Charakter und welches Spiel meinst du?",
             }.get(lang, "Which character and game did you mean?")
+        # Broad self-referential questions about playing ASTRIX need a real
+        # beginner-gameplay answer, not the generic game/character fallback.
+        from museum.community_gameplay import answer_astrix_gameplay_question
+        gameplay_answer = answer_astrix_gameplay_question(text, lang)
+        if gameplay_answer:
+            return gameplay_answer
+
         from museum.community_commands import answer_command_question
         command_answer = answer_command_question(text, command_catalog, lang)
         if command_answer:
