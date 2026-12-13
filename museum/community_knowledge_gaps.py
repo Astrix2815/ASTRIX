@@ -705,18 +705,31 @@ class KnowledgeGapStore:
                     "WHERE guild_id=? AND url=? AND source_hash<>? AND needs_review=0",
                     (int(guild_id), url, digest),
                 ).fetchall()
-                if changed or became_stale or became_unknown or linked_mismatch:
+                if became_stale or became_unknown:
                     affected = connection.execute(
                         "SELECT entry_id FROM knowledge_entry_source_links "
                         "WHERE guild_id=? AND url=? AND needs_review=0",
                         (int(guild_id), url),
                     ).fetchall()
-                    affected_entries = [int(item["entry_id"]) for item in affected]
                     connection.execute(
                         "UPDATE knowledge_entry_source_links SET needs_review=1,last_change_at=? "
                         "WHERE guild_id=? AND url=? AND needs_review=0",
                         (now, int(guild_id), url),
                     )
+                elif changed or linked_mismatch:
+                    affected = connection.execute(
+                        "SELECT entry_id FROM knowledge_entry_source_links "
+                        "WHERE guild_id=? AND url=? AND source_hash<>? AND needs_review=0",
+                        (int(guild_id), url, digest),
+                    ).fetchall()
+                    connection.execute(
+                        "UPDATE knowledge_entry_source_links SET needs_review=1,last_change_at=? "
+                        "WHERE guild_id=? AND url=? AND source_hash<>? AND needs_review=0",
+                        (now, int(guild_id), url, digest),
+                    )
+                else:
+                    affected = []
+                affected_entries = [int(item["entry_id"]) for item in affected]
                 connection.execute(
                     "INSERT INTO knowledge_source_snapshots "
                     "(guild_id,url,content_hash,title,updated_at,freshness,last_checked,last_changed,last_status,last_error) "
