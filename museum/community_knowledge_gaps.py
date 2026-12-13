@@ -319,7 +319,7 @@ class KnowledgeGapStore:
                     "SELECT id,question,language,game,occurrences,first_seen,last_seen "
                     "FROM knowledge_gaps WHERE guild_id=? "
                     "ORDER BY occurrences DESC,last_seen DESC LIMIT ?",
-                    (guild, max(1, min(int(limit), 20))),
+                    (guild, self.MAX_PER_GUILD),
                 ).fetchall()
                 connection.commit()
                 output = []
@@ -342,7 +342,7 @@ class KnowledgeGapStore:
                     item["priority_reasons"] = reasons or ["single unresolved question"]
                     output.append(item)
                 output.sort(key=lambda item: (item["priority_score"], item["last_seen"]), reverse=True)
-                return output
+                return output[:max(1, min(int(limit), 20))]
             finally:
                 connection.close()
 
