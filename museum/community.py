@@ -1558,7 +1558,10 @@ class CommunityCog(commands.Cog):
     @tasks.loop(hours=24)
     async def _knowledge_source_monitor(self):
         store = self.assistant.knowledge_gaps
-        guild_ids = await asyncio.to_thread(store.list_source_guild_ids, limit=100)
+        try:
+            guild_ids = await asyncio.to_thread(store.list_source_guild_ids, limit=100)
+        except Exception:
+            return
         for guild_id in guild_ids:
             guild = self.bot.get_guild(int(guild_id))
             if guild is None:
