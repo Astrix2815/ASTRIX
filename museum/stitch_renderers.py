@@ -519,7 +519,7 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver):
 
     legend = [("MYTHIC", ui.MYTHIC), ("LEGENDARY", ui.LEGENDARY),
               ("EPIC", ui.EPIC), ("RARE", ui.RARE)]
-    lx, ly = 48, height - 30
+    lx, ly = 48, height - 48
     for label, color in legend:
         ui.diamond(draw, (lx + 6, ly + 8), 6, fill=color)
         _text(draw, (lx + 18, ly-1), label, MIN_TEXT_PX, color, True, True)
