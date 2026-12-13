@@ -183,3 +183,78 @@ def verify_grounded_answer(answer: str, evidence: str | None) -> VerificationRes
     for claim in claims:
         (checked if _normalize(claim) in source else unsupported).append(claim)
     return VerificationResult(not unsupported, tuple(checked), tuple(unsupported))
+
+
+_CLAIM_STOPWORDS = _SENTENCE_STOPWORDS | {
+    "i", "you", "we", "they", "he", "she", "my", "your", "our", "their",
+    "about", "because", "therefore", "however", "please", "thanks",
+    "mình", "bạn", "tôi", "chúng", "nó", "về", "nên", "vì", "nhưng",
+    "để", "thì", "nếu", "khi", "với", "trong", "trên", "từ", "một",
+}
+
+
+def _claim_tokens(sentence: str) -> frozenset[str]:
+    tokens = re.findall(
+        r"[a-z0-9]+|[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+",
+        str(sentence or "").casefold(),
+    )
+    normalized = []
+    for token in tokens:
+        if token.endswith("s") and len(token) > 4:
+            token = token[:-1]
+        if token not in _CLAIM_STOPWORDS and len(token) > 1:
+            normalized.append(token)
+    return frozenset(normalized)
+
+
+def find_weakly_supported_claims(
+    answer: str | None,
+    evidence: str | None,
+    *,
+    similarity_threshold: float = 0.38,
+    limit: int = 5,
+) -> tuple[str, ...]:
+    """Return factual-looking answer sentences with little lexical support in evidence.
+
+    This is a review signal only: paraphrases and multilingual morphology can
+    evade lexical matching, so callers must not treat it as a truth verdict.
+    """
+    source = str(evidence or "").strip()
+    if not source:
+        return ()
+    source = re.sub(
+        r"(?im)^\s*(?:SUBQUESTION\s+\d+|SOURCE\s*#?\d*|VERIFIED EVIDENCE)\s*:?.*$",
+        " ",
+        source,
+    )
+    source_sentences = [
+        _claim_tokens(part)
+        for part in re.split(r"(?<=[.!?])\s+|\n+", source)
+    ]
+    source_sentences = [tokens for tokens in source_sentences if len(tokens) >= 3]
+    if not source_sentences:
+        return ()
+
+    threshold = max(0.25, min(float(similarity_threshold), 0.8))
+    weak: list[str] = []
+    seen: set[str] = set()
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", str(answer or "")):
+        sentence = sentence.strip()
+        if not sentence or len(sentence) > 500:
+            continue
+        tokens = _claim_tokens(sentence)
+        if len(tokens) < 5:
+            continue
+        best = 0.0
+        for source_tokens in source_sentences:
+            overlap = len(tokens & source_tokens)
+            score = overlap / len(tokens | source_tokens) if tokens | source_tokens else 0.0
+            best = max(best, score)
+            if best >= threshold:
+                break
+        if best < threshold and sentence.casefold() not in seen:
+            seen.add(sentence.casefold())
+            weak.append(sentence[:220])
+            if len(weak) >= max(1, min(int(limit), 10)):
+                break
+    return tuple(weak)
