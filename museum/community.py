@@ -401,7 +401,10 @@ class LocalContextAssistant:
         )
         if (
             context_frame is not None
-            and getattr(context_frame, "turn_kind", "") in {"follow_up", "answer_to_clarification"}
+            and (
+                getattr(context_frame, "is_follow_up", False)
+                or getattr(context_frame, "turn_kind", "") == "answer_to_clarification"
+            )
             and not parsed.character
             and not parsed.item
             and not parsed.ambiguous_entity
@@ -883,7 +886,10 @@ class LocalContextAssistant:
             frame = self.memory.context_frame_for(key)
             if (
                 frame is not None
-                and getattr(frame, "turn_kind", "") in {"follow_up", "answer_to_clarification"}
+                and (
+                    getattr(frame, "is_follow_up", False)
+                    or getattr(frame, "turn_kind", "") == "answer_to_clarification"
+                )
                 and not parsed.character
                 and not parsed.item
                 and not parsed.ambiguous_entity
