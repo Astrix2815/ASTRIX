@@ -231,6 +231,10 @@ def _character_profile_answer(text: str, language: str = "en") -> str | None:
     from museum.abilities import DISPLAY_NAMES
 
     q = str(text or "").casefold()
+    # Let the reviewed ability lookup handle ASTRIX passives/skills below.
+    ability_terms = ("ability", "passive", "skill", "buff", "nội tại", "kỹ năng", "năng lực", "effect")
+    if any(term in q for term in ability_terms):
+        return None
     candidates: list[tuple[int, str, str, tuple[str, ...]]] = []
     aliases_by_slug: dict[str, list[str]] = {}
     for alias, target in CHARACTER_DESCRIPTION_ALIASES.items():
