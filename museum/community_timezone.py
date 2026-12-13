@@ -106,6 +106,10 @@ def parse_history_range(
     else:
         return None
 
+    if start_day > local_today:
+        raise ValueError("Future dates cannot be summarized. Please choose a date up to today.")
+    if end_day > local_today + timedelta(days=1):
+        end_day = local_today + timedelta(days=1)
     day_count = (end_day - start_day).days
     if day_count < 1 or day_count > max_days:
         raise ValueError(f"Please request a range of {max_days} days or fewer.")
