@@ -35,11 +35,11 @@ _EMOTIONS = {
         "déçu", "déçue", "traurig", "enttäuscht",
     ),
     "stress": (
-        "stressed", "under pressure", "overwhelmed", "anxious", "worried",
-        "lo lắng", "áp lực quá", "căng thẳng", "quá tải", "不安", "压力好大",
-        "压力很大", "스트레스", "불안해", "부담돼", "तनाव", "ansioso",
-        "ansiosa", "estresado", "estresada", "stressé", "stressée",
-        "gestresst", "überfordert",
+        "stressed", "under pressure", "overwhelmed", "anxious", "worried", "tired", "exhausted",
+        "lo lắng", "áp lực quá", "căng thẳng", "quá tải", "mệt", "mệt mỏi", "kiệt sức", "不安", "压力好大", "累了", "疲れた",
+        "压力很大", "스트레스", "불안해", "부담돼", "피곤해", "तनाव", "थका हुआ", "ansioso",
+        "ansiosa", "estresado", "estresada", "stressé", "stressée", "fatigué", "fatiguée",
+        "gestresst", "überfordert", "müde", "erschöpft",
     ),
     "excitement": (
         "so excited", "i'm excited", "im excited", "can't wait", "cant wait",
@@ -268,8 +268,7 @@ def respond_to_emotional_turn(text: str, language: str = "en") -> str | None:
     if any(_has_phrase(raw, cue) for cue in _REQUEST_CUES):
         return None
     disclosed = any(_has_phrase(raw, cue) for cue in _DISCLOSURE_CUES)
-    short_standalone = len(raw.split()) <= 5
-    if not disclosed and not short_standalone:
+    if not disclosed:
         return None
     locale = str(language or "en")
     if locale not in _EMPATHY:
