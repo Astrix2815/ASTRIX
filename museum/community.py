@@ -1341,6 +1341,13 @@ class LocalContextAssistant:
         grounded_context = await asyncio.to_thread(
             self.model_grounding, message, language, input_language
         )
+        # Knowledge-first routing: if the offline assistant has already returned
+        # the exact verified answer, don't spend a provider request rewriting it.
+        # A partial match is intentionally insufficient; novel/compound questions
+        # continue to the model with the retrieved evidence attached.
+        from museum.community_ai import should_skip_generation
+        if should_skip_generation(offline_answer, grounded_context):
+            return offline_answer
         try:
             memory_context = await asyncio.to_thread(
                 self.long_term_memory.provider_context,
