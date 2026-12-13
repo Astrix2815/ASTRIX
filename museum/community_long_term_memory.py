@@ -289,11 +289,11 @@ class LongTermMemoryStore:
         from museum.community_retrieval import _tokens
 
         query_tokens = set(_tokens(raw_query))
-        if not query_tokens:
-            return []
         from museum.community_semantic_memory import semantic_memory_concepts
 
         query_concepts = semantic_memory_concepts(raw_query)
+        if not query_tokens and not query_concepts:
+            return []
         documents = [
             (
                 entry,
