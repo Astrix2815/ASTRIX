@@ -251,8 +251,8 @@ _REQUEST_CUES = (
 _DISCLOSURE_CUES = (
     "i feel", "i'm", "im ", "i am", "feeling", "today is", "today has been",
     "mình", "tôi", "tớ", "em ", "hôm nay", "đang", "mệt", "buồn",
-    "悲しい", "寂しい", "つらい", "今天", "我觉得", "我很", "最近",
-    "나는", "요즘", "기분이", "힘들어", "आज", "मैं", "me siento",
+    "悲しい", "寂しい", "つらい", "今日は", "今天", "我觉得", "我很", "最近",
+    "나는", "요즘", "기분이", "힘들어", "आज", "मैं", "estoy", "me siento",
     "je me sens", "je suis", "aujourd'hui", "ich fühle", "ich bin",
 )
 
