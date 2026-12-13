@@ -147,6 +147,25 @@ class CommunityIntelligenceTests(unittest.TestCase):
         self.assertIsNone(parsed.character)
         self.assertIsNone(parsed.game)
 
+    def test_game_name_answer_resolves_a_pending_same_name_character(self):
+        ambiguous_text = "Can you give me a build for Lucy?"
+        ambiguous = understand_message(ambiguous_text, "en")
+        self.assertTrue(ambiguous.ambiguous_entity)
+        self.assertEqual(ambiguous.ambiguous_character, "Lucy")
+        self.assertGreaterEqual(len(ambiguous.candidate_games), 2)
+
+        selected_game = ambiguous.candidate_games[0]
+        resolved = understand_message(
+            selected_game,
+            "en",
+            previous_text=ambiguous_text,
+        )
+        self.assertEqual(resolved.character, "Lucy")
+        self.assertEqual(resolved.game, selected_game)
+        self.assertFalse(resolved.ambiguous_entity)
+        self.assertTrue(resolved.explicit_game)
+        self.assertIn("Lucy", resolved.query_text)
+
     def test_short_explicit_new_character_does_not_inherit_previous_item(self):
         parsed = understand_message(
             "Build Kafka",
