@@ -7,6 +7,7 @@ expires old entries, and never promotes AI output into trusted knowledge.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import sqlite3
@@ -125,6 +126,32 @@ class KnowledgeGapStore:
                     );
                     CREATE INDEX IF NOT EXISTS idx_community_knowledge_entries_guild
                         ON community_knowledge_entries(guild_id, approved_at DESC);
+                    CREATE TABLE IF NOT EXISTS knowledge_source_domains (
+                        guild_id INTEGER NOT NULL,
+                        domain TEXT NOT NULL,
+                        added_at REAL NOT NULL,
+                        PRIMARY KEY(guild_id, domain)
+                    );
+                    CREATE TABLE IF NOT EXISTS knowledge_external_sources (
+                        guild_id INTEGER NOT NULL,
+                        url TEXT NOT NULL,
+                        domain TEXT NOT NULL,
+                        added_at REAL NOT NULL,
+                        PRIMARY KEY(guild_id, url)
+                    );
+                    CREATE INDEX IF NOT EXISTS idx_knowledge_external_sources_guild
+                        ON knowledge_external_sources(guild_id, added_at DESC);
+                    CREATE TABLE IF NOT EXISTS knowledge_research_proposals (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        guild_id INTEGER NOT NULL,
+                        gap_id INTEGER NOT NULL,
+                        question TEXT NOT NULL,
+                        dossier_json TEXT NOT NULL,
+                        created_at REAL NOT NULL,
+                        status TEXT NOT NULL DEFAULT 'pending'
+                    );
+                    CREATE INDEX IF NOT EXISTS idx_knowledge_research_proposals_guild
+                        ON knowledge_research_proposals(guild_id, created_at DESC);
                 """)
                 connection.commit()
             finally:
@@ -426,6 +453,160 @@ class KnowledgeGapStore:
             "human_review_required": True,
             "auto_approved": False,
         }
+
+    def allow_source_domain(self, guild_id: int, domain: str) -> bool:
+        if not self.available:
+            return False
+        from museum.community_external_sources import normalize_url
+        _, host = normalize_url(f"https://{str(domain or '').strip()}/")
+        with self._lock:
+            connection = self._connect()
+            try:
+                connection.execute(
+                    "INSERT OR IGNORE INTO knowledge_source_domains(guild_id,domain,added_at) VALUES(?,?,?)",
+                    (int(guild_id), host, time.time()),
+                )
+                connection.commit()
+                return True
+            finally:
+                connection.close()
+
+    def disallow_source_domain(self, guild_id: int, domain: str) -> bool:
+        if not self.available:
+            return False
+        host = str(domain or "").casefold().strip().rstrip(".")
+        with self._lock:
+            connection = self._connect()
+            try:
+                connection.execute("DELETE FROM knowledge_source_domains WHERE guild_id=? AND domain=?",
+                                   (int(guild_id), host))
+                connection.execute("DELETE FROM knowledge_external_sources WHERE guild_id=? AND domain=?",
+                                   (int(guild_id), host))
+                connection.commit()
+                return True
+            finally:
+                connection.close()
+
+    def list_source_domains(self, guild_id: int) -> list[str]:
+        if not self.available:
+            return []
+        with self._lock:
+            connection = self._connect()
+            try:
+                rows = connection.execute(
+                    "SELECT domain FROM knowledge_source_domains WHERE guild_id=? ORDER BY domain",
+                    (int(guild_id),),
+                ).fetchall()
+                return [str(row["domain"]) for row in rows]
+            finally:
+                connection.close()
+
+    def add_external_source(self, guild_id: int, url: str) -> str:
+        if not self.available:
+            raise RuntimeError("Knowledge storage is unavailable.")
+        from museum.community_external_sources import normalize_url
+        clean_url, host = normalize_url(url)
+        with self._lock:
+            connection = self._connect()
+            try:
+                allowed = connection.execute(
+                    "SELECT 1 FROM knowledge_source_domains WHERE guild_id=? AND domain=?",
+                    (int(guild_id), host),
+                ).fetchone()
+                if not allowed:
+                    raise ValueError(f"Domain {host} is not allowlisted. Allow it first.")
+                count = connection.execute(
+                    "SELECT COUNT(*) AS n FROM knowledge_external_sources WHERE guild_id=?",
+                    (int(guild_id),),
+                ).fetchone()["n"]
+                exists = connection.execute(
+                    "SELECT 1 FROM knowledge_external_sources WHERE guild_id=? AND url=?",
+                    (int(guild_id), clean_url),
+                ).fetchone()
+                if not exists and int(count) >= 5:
+                    raise ValueError("A server can register at most 5 external source URLs.")
+                connection.execute(
+                    "INSERT OR IGNORE INTO knowledge_external_sources(guild_id,url,domain,added_at) VALUES(?,?,?,?)",
+                    (int(guild_id), clean_url, host, time.time()),
+                )
+                connection.commit()
+                return clean_url
+            finally:
+                connection.close()
+
+    def remove_external_source(self, guild_id: int, url: str) -> bool:
+        if not self.available:
+            return False
+        from museum.community_external_sources import normalize_url
+        clean_url, _ = normalize_url(url)
+        with self._lock:
+            connection = self._connect()
+            try:
+                cursor = connection.execute(
+                    "DELETE FROM knowledge_external_sources WHERE guild_id=? AND url=?",
+                    (int(guild_id), clean_url),
+                )
+                connection.commit()
+                return cursor.rowcount == 1
+            finally:
+                connection.close()
+
+    def list_external_sources(self, guild_id: int) -> list[dict]:
+        if not self.available:
+            return []
+        with self._lock:
+            connection = self._connect()
+            try:
+                rows = connection.execute(
+                    "SELECT url,domain,added_at FROM knowledge_external_sources "
+                    "WHERE guild_id=? ORDER BY added_at DESC",
+                    (int(guild_id),),
+                ).fetchall()
+                return [dict(row) for row in rows]
+            finally:
+                connection.close()
+
+    def save_research_proposal(self, guild_id: int, gap_id: int,
+                               question: str, dossier: dict) -> int | None:
+        if not self.available:
+            return None
+        with self._lock:
+            connection = self._connect()
+            try:
+                cursor = connection.execute(
+                    "INSERT INTO knowledge_research_proposals(guild_id,gap_id,question,dossier_json,created_at,status) "
+                    "VALUES(?,?,?,?,?,'pending')",
+                    (int(guild_id), int(gap_id), str(question)[:280],
+                     json.dumps(dossier, ensure_ascii=False)[:100000], time.time()),
+                )
+                connection.commit()
+                return int(cursor.lastrowid)
+            finally:
+                connection.close()
+
+    def list_research_proposals(self, guild_id: int, *, limit: int = 5) -> list[dict]:
+        if not self.available:
+            return []
+        with self._lock:
+            connection = self._connect()
+            try:
+                rows = connection.execute(
+                    "SELECT id,gap_id,question,dossier_json,created_at,status "
+                    "FROM knowledge_research_proposals WHERE guild_id=? AND status='pending' "
+                    "ORDER BY created_at DESC LIMIT ?",
+                    (int(guild_id), max(1, min(int(limit), 10))),
+                ).fetchall()
+                output = []
+                for row in rows:
+                    item = dict(row)
+                    try:
+                        item["dossier"] = json.loads(item.pop("dossier_json"))
+                    except (TypeError, ValueError):
+                        item["dossier"] = {}
+                    output.append(item)
+                return output
+            finally:
+                connection.close()
 
     def list_entries(self, guild_id: int, *, limit: int = 10) -> list[dict]:
         if not self.available:
