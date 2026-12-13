@@ -99,6 +99,28 @@ class SummaryContentTests(unittest.TestCase):
         result = build_history_summary(items, "en", limit=1200)
         self.assertIn("Messages reviewed: **1200**", result)
 
+    def test_hierarchical_summary_builds_a_timeline_across_many_chunks(self):
+        items = []
+        for i in range(350):
+            topic = "Kafka relic build speed boots" if i < 120 else ("Discord event planning roles" if i < 240 else "ASTRIX deployment Railway tests")
+            items.append(message(f"{topic} discussion item {i}", i % 5, f"U{i % 5}", minute=i % 60))
+        result = build_history_summary(items, "en", limit=350)
+        self.assertIn("Conversation timeline", result)
+        self.assertIn("Part 1", result)
+        self.assertIn("Part 4", result)
+        self.assertIn("Messages reviewed: **350**", result)
+
+    def test_hierarchical_summary_surfaces_explicit_decisions_and_questions(self):
+        items = [
+            message("We decided to keep the existing player save format.", 1, "A"),
+            message("Can someone verify the deployment status?", 2, "B", minute=1),
+            message("Đã thống nhất sẽ làm theo từng giai đoạn.", 1, "A", minute=2),
+        ]
+        result = build_history_summary(items, "en")
+        self.assertIn("Proposals / decisions mentioned", result)
+        self.assertIn("Questions raised", result)
+        self.assertIn("verify the deployment status", result)
+
     def test_empty_history_returns_clear_message(self):
         self.assertIn("No readable messages", build_history_summary([], "en"))
 
