@@ -525,6 +525,13 @@ class MuseumGame(commands.Cog):
           " paused so a stale local save cannot overwrite the remote backup;"
           " restart the bot once GitHub is reachable."
       )
+    elif self.storage.remote_conflict_detected:
+      print(
+          "[ASTRIX] WARNING: local and private GitHub saves differ. The local "
+          "save remains active and the remote snapshot was preserved beside it "
+          f"at {self.storage.remote_conflict_path}. Automatic backup is paused "
+          "until the two copies are reviewed and reconciled."
+      )
     elif self.storage.github_remote_missing:
       # First-time setup: seed the empty private repository from the existing
       # persistent volume instead of waiting for a future player save event.

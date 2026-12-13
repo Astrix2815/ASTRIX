@@ -147,6 +147,23 @@ class GithubPushGuardTests(unittest.TestCase):
 
     self.assertEqual(asyncio.run(run()), '{"1": {}}')
 
+  def test_failed_backup_push_keeps_latest_snapshot_queued(self):
+    async def fail_push(payload):
+      return False
+
+    async def no_wait(_attempt):
+      return None
+
+    async def run():
+      self.st.github_debounce = 0
+      self.st._push_once = fail_push
+      self.st._wait_for_github_retry = no_wait
+      self.st._pending_serialized = '{"1": {"coins": 150}}'
+      await self.st._drain_github_queue()
+
+    asyncio.run(run())
+    self.assertEqual(self.st._pending_serialized, '{"1": {"coins": 150}}')
+
   def test_pull_error_marks_failure(self):
     async def boom(*args, **kwargs):
       raise RuntimeError("network down")
@@ -318,6 +335,13 @@ class GithubPullFallbackTests(unittest.TestCase):
     _clear_github_env()
     self.tmp.cleanup()
 
+  def test_unverified_private_repository_blocks_startup_pushes(self):
+    _FakeSession.responses = [
+        _FakeResp(503, text="temporarily unavailable"),
+    ]
+    self.assertIsNone(asyncio.run(self.st.pull_from_github()))
+    self.assertTrue(self.st.last_pull_failed)
+
   def test_inline_content_still_works(self):
     import base64
     enc = base64.b64encode(json.dumps(self.payload).encode()).decode()
@@ -378,6 +402,27 @@ class GithubPullFallbackTests(unittest.TestCase):
     ]
     self.assertIsNone(asyncio.run(self.st.pull_from_github()))
     self.assertFalse(self.st.last_pull_failed)
+
+  def test_divergent_remote_save_is_preserved_without_overwriting_local(self):
+    local_payload = {"1": {"coins": 999}, "local-only": {"coins": 10}}
+    with open(self.path, "w", encoding="utf-8") as handle:
+      json.dump(local_payload, handle)
+    import base64
+    encoded = base64.b64encode(json.dumps(self.payload).encode()).decode()
+    _FakeSession.responses = [
+        _FakeResp(200, {"private": True, "default_branch": "main"}),
+        _FakeResp(200, {"content": encoded, "size": 10}),
+    ]
+
+    self.assertIsNone(asyncio.run(self.st.pull_from_github()))
+    with open(self.path, encoding="utf-8") as handle:
+      self.assertEqual(json.load(handle), local_payload)
+    self.assertTrue(self.st.remote_conflict_detected)
+    self.assertTrue(self.st.push_blocked)
+    self.assertTrue(os.path.isfile(self.st.remote_conflict_path))
+    with open(self.st.remote_conflict_path, encoding="utf-8") as handle:
+      remote_copy = json.load(handle)
+    self.assertEqual(set(remote_copy), set(self.payload))
 
 
 class CogSaveLockAuditTests(unittest.TestCase):

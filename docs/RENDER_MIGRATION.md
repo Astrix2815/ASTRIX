@@ -32,6 +32,12 @@ Never put a player save, Discord token, or GitHub token in the source repository
 9. Verify backup sync points to the private save repository and that the first post-cutover backup contains the same player-record count.
 10. Keep Railway's disk and last known-good deployment intact as rollback material. Only decommission Railway after sustained operation and a separately verified backup/restore test.
 
+## Save-sync conflict handling
+
+At startup, if both the persistent local save and the private GitHub backup are valid but differ, ASTRIX now keeps the local file active, writes the remote snapshot to a separate `museum_saves.json.remote-conflict-<timestamp>` file beside it, and pauses automatic GitHub pushes. This is deliberate: the data format has no cross-host revision counter, so choosing either snapshot automatically could discard newer player progress.
+
+Do not delete either copy or resume automatic pushes until an operator has compared the snapshots and reconciled the player records. Keep the conflict copy outside the source repository and application image. A successful pull with identical local/remote content is treated as already synchronized. Failed backup pushes retain the newest pending snapshot in memory and retry a bounded number of times; the persistent local save remains the source of recovery if the process restarts.
+
 ## Rollback
 
 1. Stop the Render instance first so only one bot process can write.

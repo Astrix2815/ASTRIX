@@ -17,6 +17,7 @@ venv/
 museum_saves.json
 museum_saves.json.bak
 museum_saves.json.tmp
+museum_saves.json.remote-conflict-*
 data/
 
 # generated UI panels (rebuilt on first use)
