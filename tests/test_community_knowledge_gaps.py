@@ -2,6 +2,7 @@ import os
 import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from museum.community_knowledge_gaps import KnowledgeGapStore, is_knowledge_question
 
@@ -42,6 +43,38 @@ class KnowledgeGapStoreTests(unittest.TestCase):
         self.assertNotIn("user_id", columns)
         self.assertNotIn("author_id", columns)
         self.assertNotIn("channel_id", columns)
+
+    def test_pending_gaps_are_ranked_by_frequency_and_recency(self):
+        self.store.enable(123)
+        frequent = "How does the Curio archive work?"
+        recent = "What is the Astral Geode exchange rate?"
+        self.store.capture(123, frequent, "en", "hsr")
+        for _ in range(4):
+            self.store.capture(123, frequent, "en", "hsr")
+        self.store.capture(123, recent, "en", "genshin")
+        rows = self.store.list_pending(123)
+        self.assertEqual(rows[0]["question"], frequent)
+        self.assertIn(rows[0]["priority"], {"P1", "P2", "P3"})
+        self.assertGreater(rows[0]["priority_score"], rows[1]["priority_score"])
+        self.assertTrue(rows[0]["priority_reasons"])
+
+    def test_research_recommendations_prioritize_missing_evidence(self):
+        self.store.enable(123)
+        self.store.capture(123, "How does the Curio archive work?", "en")
+        self.store.capture(123, "What is the Astral Geode exchange rate?", "en")
+        rows = self.store.list_pending(123)
+        def fake_research(_guild, gap_id, _catalog):
+            if gap_id == rows[0]["id"]:
+                return {"sources": [], "reliability": {}}
+            return {
+                "sources": [{"score": 0.9}],
+                "reliability": {"independent_source_count": 3, "freshness": "fresh"},
+            }
+        with patch.object(self.store, "research", side_effect=fake_research):
+            recommendations = self.store.research_recommendations(123, (), limit=2)
+        self.assertEqual(recommendations[0]["coverage"], "missing")
+        self.assertIn("no matching local evidence", recommendations[0]["recommended_action"].lower())
+        self.assertEqual(recommendations[1]["coverage"], "partial")
 
     def test_personal_or_credential_questions_are_not_saved(self):
         self.store.enable(123)
