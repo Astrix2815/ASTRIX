@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import re
 import sqlite3
@@ -326,8 +327,8 @@ class KnowledgeGapStore:
                     item = dict(row)
                     occurrences = max(1, int(item.get("occurrences", 1)))
                     age_days = max(0.0, (now - float(item.get("last_seen") or now)) / 86400.0)
-                    frequency_score = min(1.0, __import__("math").log1p(occurrences) / __import__("math").log1p(10))
-                    recency_score = __import__("math").exp(-age_days / 7.0)
+                    frequency_score = min(1.0, math.log1p(occurrences) / math.log1p(10))
+                    recency_score = math.exp(-age_days / 7.0)
                     score = round(0.65 * frequency_score + 0.35 * recency_score, 3)
                     item["priority_score"] = score
                     item["priority"] = "P1" if score >= 0.75 else ("P2" if score >= 0.45 else "P3")
