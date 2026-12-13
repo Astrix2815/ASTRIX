@@ -202,8 +202,8 @@ class DailyConversationTests(unittest.TestCase):
         reply = LocalContextAssistant._conversation_reply(
             "lore", None, deque(), "en", deque(turns)
         )
-        self.assertIn("lore and backstory", reply)
-        self.assertIn("character", reply.lower())
+        self.assertIn("Firefly", reply)
+        self.assertIn("story", reply.lower())
 
     def test_long_thread_keeps_subject_after_social_filler_and_correction(self):
         turns = [("Tell me about this character Firefly", "Sure, what aspect?")]
@@ -214,8 +214,8 @@ class DailyConversationTests(unittest.TestCase):
         reply = LocalContextAssistant._conversation_reply(
             "personality", None, deque(), "en", deque(turns)
         )
+        self.assertIn("Firefly", reply)
         self.assertIn("personality", reply.lower())
-        self.assertIn("character", reply.lower())
 
     def test_contextual_character_aspect_follow_up(self):
         reply = respond_to_daily_turn(
