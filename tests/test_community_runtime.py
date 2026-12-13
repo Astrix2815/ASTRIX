@@ -42,6 +42,36 @@ class CommunityAssistantRuntimeTests(unittest.TestCase):
             follow_up_answer = assistant.respond(follow_up, "en")
         self.assertIn("1,800 Coins", follow_up_answer)
 
+    def test_local_memory_preference_applies_without_provider_sharing(self):
+        import os
+        import tempfile
+        assistant = LocalContextAssistant()
+        with tempfile.TemporaryDirectory() as directory:
+            from museum.community_long_term_memory import LongTermMemoryStore
+            assistant.long_term_memory = LongTermMemoryStore(os.path.join(directory, "memory.sqlite3"))
+            assistant.long_term_memory.enable(11, 33)
+            assistant.long_term_memory.remember(11, 33, "preference", "Avoid emojis")
+            result = assistant._apply_local_memory_preferences(
+                make_message("hello"), "hello", "Hi there! ✦ 😊 How can I help?"
+            )
+            self.assertEqual(result, "Hi there!  How can I help?")
+            self.assertFalse(assistant.long_term_memory.status(11, 33)["provider_share"])
+
+    def test_local_memory_does_not_apply_when_memory_is_disabled(self):
+        import os
+        import tempfile
+        assistant = LocalContextAssistant()
+        with tempfile.TemporaryDirectory() as directory:
+            from museum.community_long_term_memory import LongTermMemoryStore
+            assistant.long_term_memory = LongTermMemoryStore(os.path.join(directory, "memory.sqlite3"))
+            assistant.long_term_memory.enable(11, 33)
+            assistant.long_term_memory.remember(11, 33, "preference", "Avoid emojis")
+            assistant.long_term_memory.disable(11, 33)
+            original = "Hi there! ✦ 😊"
+            self.assertEqual(
+                assistant._apply_local_memory_preferences(make_message("hello"), "hello", original),
+                original,
+            )
     def test_stale_context_expires_instead_of_attaching_to_a_new_topic(self):
         assistant = LocalContextAssistant()
         with patch("museum.community.time.monotonic", return_value=0.5):
