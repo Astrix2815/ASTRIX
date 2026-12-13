@@ -136,6 +136,17 @@ class DailyConversationTests(unittest.TestCase):
         self.assertIn("Firefly", reply)
         self.assertIn("not a verified breakdown", reply)
 
+    def test_character_voice_followup_routes_to_grounded_catalog_scope(self):
+        dialogue = [
+            ("Tell me about this character Firefly", "What aspect interests you?"),
+        ]
+        reply = LocalContextAssistant._conversation_reply(
+            "voice", None, deque(), "en", dialogue
+        )
+        self.assertIn("Firefly", reply)
+        self.assertIn("Voice and voice acting", reply)
+        self.assertIn("does not contain verified voice-actor credits", reply)
+
     def test_character_profile_localizes_vietnamese_and_french(self):
         from museum.community_knowledge import answer_game_question
         vi = answer_game_question("Nói về Firefly", "vi")
