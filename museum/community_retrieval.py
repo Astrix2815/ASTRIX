@@ -29,9 +29,15 @@ class KnowledgeDocument:
 def _tokens(value: str, language: str = "en") -> list[str]:
     normalized = normalize_message(str(value or ""), language).casefold()
     tokens = re.findall(r"[^\W_]+", normalized, flags=re.UNICODE)
+    stop_words = {
+        "what", "is", "are", "the", "a", "an", "my", "your", "i", "you",
+        "how", "do", "does", "can", "could", "would", "should", "please",
+        "tell", "me", "about", "and", "or", "of", "to", "for", "in", "on",
+        "cua", "la", "gi", "the", "nao", "bao", "nhieu", "nhu", "the", "ve",
+    }
     result: list[str] = []
     for token in tokens:
-        if len(token) > 1:
+        if len(token) > 1 and token not in stop_words:
             result.append(token)
         # Preserve character-level retrieval for scripts that commonly omit
         # spaces between words (Japanese/Chinese); short runs stay bounded.
@@ -104,7 +110,7 @@ def build_knowledge_corpus(
             id=f"astrix:geode:{key}",
             title=str(stone.get("name", key)),
             content=(
-                f"{stone.get('name', key)} costs {stone.get('cost')} Coins; "
+                f"{stone.get('name', key)} costs {int(stone.get('cost', 0)):,} Coins; "
                 f"minimum rarity {stone.get('min_tier')}; "
                 f"full item unlock chance {stone.get('full_item_chance')}; "
                 f"bonus fragments {stone.get('bonus_fragments')}; "
@@ -124,7 +130,7 @@ def build_knowledge_corpus(
             id=f"astrix:shop:{key}",
             title=str(item.get("name", key)),
             content=(
-                f"{item.get('name', key)} costs {item.get('cost')} "
+                f"{item.get('name', key)} costs {int(item.get('cost', 0)):,} "
                 f"{item.get('currency', 'Coins')}; category {item.get('category')}; "
                 f"toggleable {item.get('toggleable')}; consumable {item.get('consumable')}. "
                 f"{item.get('desc', '')}"
@@ -217,10 +223,12 @@ def _bm25(query_tokens: list[str], documents: list[KnowledgeDocument], language:
     for index, doc in enumerate(documents):
         score = 0.0
         dl = lengths[index]
+        matched_terms = 0
         for token, qf in query_counts.items():
             tf = frequencies[index].get(token, 0)
             if not tf:
                 continue
+            matched_terms += 1
             df = document_frequency[token]
             idf = math.log(1.0 + (count - df + 0.5) / (df + 0.5))
             denominator = tf + 1.2 * (1.0 - 0.75 + 0.75 * dl / max(avgdl, 1.0))
@@ -229,7 +237,7 @@ def _bm25(query_tokens: list[str], documents: list[KnowledgeDocument], language:
         title_and_aliases = (doc.title + " " + " ".join(doc.aliases)).casefold()
         if len(normalized_query) >= 4 and normalized_query in title_and_aliases:
             score += 4.0
-        if score > 0:
+        if score > 0 and (matched_terms >= 2 or score >= 4.0):
             scored.append((score, doc))
     scored.sort(key=lambda item: item[0], reverse=True)
     return scored
@@ -258,7 +266,7 @@ def retrieve_repository_context(
     if not ranked or ranked[0][0] < min_score:
         return None
     # Keep only results close to the strongest hit; avoid padding with noise.
-    threshold = max(min_score, ranked[0][0] * 0.42)
+    threshold = max(min_score, ranked[0][0] * 0.60)
     selected = [(score, doc) for score, doc in ranked if score >= threshold][:max(1, min(limit, 6))]
     blocks = []
     for score, doc in selected:
