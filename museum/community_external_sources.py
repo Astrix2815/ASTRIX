@@ -12,6 +12,7 @@ from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 import ipaddress
 import re
+import socket
 from urllib.parse import urlsplit, urlunsplit
 
 import aiohttp
@@ -60,6 +61,28 @@ class _TextExtractor(HTMLParser):
         self.parts.append(value)
 
 
+class _PublicResolver(aiohttp.abc.AbstractResolver):
+    """Resolve only public IPs to reduce SSRF and DNS-rebinding exposure."""
+    async def resolve(self, host, port=0, family=socket.AF_UNSPEC):
+        loop = asyncio.get_running_loop()
+        records = await loop.getaddrinfo(host, port, type=socket.SOCK_STREAM, family=family)
+        output = []
+        for record_family, socktype, proto, canonname, sockaddr in records:
+            address = ipaddress.ip_address(sockaddr[0])
+            if not address.is_global:
+                raise OSError("Source hostname resolved to a non-public IP address.")
+            output.append({
+                "hostname": host, "host": str(address), "port": port,
+                "family": record_family, "proto": proto, "flags": 0,
+            })
+        if not output:
+            raise OSError("Source hostname did not resolve to a public address.")
+        return output
+
+    async def close(self):
+        return None
+
+
 def normalize_url(value: str) -> tuple[str, str]:
     raw = str(value or "").strip().strip("<>")
     parsed = urlsplit(raw)
@@ -68,6 +91,8 @@ def normalize_url(value: str) -> tuple[str, str]:
     if parsed.username or parsed.password:
         raise ValueError("URLs containing credentials are not allowed.")
     host = parsed.hostname.casefold().rstrip(".")
+    if parsed.port not in (None, 443):
+        raise ValueError("Only the standard HTTPS port 443 is allowed.")
     if len(host) > 253 or "." not in host:
         raise ValueError("Use a public fully-qualified domain name.")
     try:
@@ -125,7 +150,7 @@ async def fetch_allowlisted_page(url: str, allowed_hosts: set[str]) -> dict:
         "User-Agent": "ASTRIX-KnowledgeResearch/1.0 (+owner-approved-source-fetch)",
         "Accept": "text/html,application/xhtml+xml;q=0.9",
     }
-    connector = aiohttp.TCPConnector(limit=2, ttl_dns_cache=60)
+    connector = aiohttp.TCPConnector(limit=2, ttl_dns_cache=0, resolver=_PublicResolver())
     async with aiohttp.ClientSession(
         timeout=TIMEOUT, connector=connector, headers=headers,
         trust_env=False, raise_for_status=False,
@@ -181,18 +206,35 @@ def compare_sources(pages: list[dict]) -> dict:
     ]
     shared = set.intersection(*token_sets) if len(token_sets) >= 2 else set()
     common_terms = sorted(shared, key=lambda token: (-len(token), token))[:12]
-    number_sets = [
-        {value.casefold() for value in _NUMBER.findall(page["text"])}
-        for page in unique
-    ]
+    # Compare numbers only when the surrounding sentence context is similar.
+    # Different unrelated numbers on a page are not evidence of a contradiction.
+    numeric_claims = []
+    for page in unique:
+        claims = []
+        for sentence in re.split(r"(?<=[.!?])\\s+", page["text"]):
+            values = _NUMBER.findall(sentence)
+            if not values:
+                continue
+            context = {token.casefold() for token in _WORDS.findall(sentence)}
+            if len(context) >= 2:
+                claims.append((page["host"], values[0].casefold(), context, sentence[:240]))
+        numeric_claims.extend(claims)
     numeric_disagreement = []
-    if len(number_sets) >= 2:
-        all_numbers = set.union(*number_sets)
-        if len(all_numbers) > 1:
-            for number in sorted(all_numbers)[:12]:
-                supporting = [page["host"] for page, values in zip(unique, number_sets) if number in values]
-                if supporting and len(supporting) < len(unique):
-                    numeric_disagreement.append({"value": number, "domains": supporting})
+    for index, left in enumerate(numeric_claims):
+        for right in numeric_claims[index + 1:]:
+            if left[0] == right[0] or left[1] == right[1]:
+                continue
+            overlap = len(left[2] & right[2]) / max(1, len(left[2] | right[2]))
+            if overlap >= 0.35:
+                numeric_disagreement.append({
+                    "values": [left[1], right[1]],
+                    "domains": [left[0], right[0]],
+                    "context": [left[3], right[3]],
+                })
+                if len(numeric_disagreement) >= 8:
+                    break
+        if len(numeric_disagreement) >= 8:
+            break
     dates = [page.get("updated_at") for page in unique if page.get("updated_at")]
     freshness = "unknown"
     if dates:
