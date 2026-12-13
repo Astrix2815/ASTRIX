@@ -6,6 +6,7 @@ guide indexes. Live game facts are deliberately not guessed.
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 from dataclasses import dataclass
 from collections.abc import Sequence
 
@@ -224,25 +225,17 @@ def social_reply(text: str, language: str, history: Sequence = ()) -> str | None
 
 
 
-def _character_profile_answer(text: str, language: str = "en") -> str | None:
-    """Answer character discussion from the curated local catalog, with scope limits."""
-    from museum.catalog import (
-        CHARACTER_DESCRIPTIONS,
-        CHARACTER_DESCRIPTION_ALIASES,
-        get_character_description,
-    )
+@lru_cache(maxsize=1)
+def _character_catalog_matcher():
+    """Build the character-name matcher once; keep per-message lookup O(query length)."""
+    from museum.catalog import CHARACTER_DESCRIPTIONS, CHARACTER_DESCRIPTION_ALIASES
     from museum.abilities import DISPLAY_NAMES
 
-    q = str(text or "").casefold()
-    # Let the reviewed ability lookup handle ASTRIX passives/skills below.
-    ability_terms = ("ability", "passive", "skill", "buff", "nội tại", "kỹ năng", "năng lực", "effect", "what does", "what can", "làm gì")
-    if any(term in q for term in ability_terms):
-        return None
-    candidates: list[tuple[int, str, str, tuple[str, ...]]] = []
     aliases_by_slug: dict[str, list[str]] = {}
     for alias, target in CHARACTER_DESCRIPTION_ALIASES.items():
         aliases_by_slug.setdefault(target, []).append(alias)
 
+    lookup: dict[str, tuple[str, str, tuple[str, ...]]] = {}
     for slug in CHARACTER_DESCRIPTIONS:
         display = DISPLAY_NAMES.get(slug, slug.replace("-", " ").replace("_", " ").title())
         aliases = [slug.replace("-", " ").replace("_", " "), display]
@@ -250,19 +243,37 @@ def _character_profile_answer(text: str, language: str = "en") -> str | None:
             alias.replace("-", " ").replace("_", " ").title()
             for alias in aliases_by_slug.get(slug, ())
         )
-        matched = [
-            alias for alias in aliases
-            if alias and re.search(
-                r"(?<![a-z0-9])" + re.escape(alias.casefold()) + r"(?![a-z0-9])", q
-            )
-        ]
-        if matched:
-            candidates.append((max(len(x) for x in matched), slug, display, tuple(aliases)))
+        for alias in aliases:
+            key = alias.casefold().strip()
+            if key:
+                lookup[key] = (slug, display, tuple(aliases))
 
-    if not candidates:
+    alternatives = "|".join(
+        re.escape(alias) for alias in sorted(lookup, key=len, reverse=True)
+    )
+    pattern = re.compile(
+        r"(?<![a-z0-9])(?P<name>" + alternatives + r")(?![a-z0-9])",
+        re.IGNORECASE,
+    )
+    return pattern, lookup
+
+
+def _character_profile_answer(text: str, language: str = "en") -> str | None:
+    """Answer character discussion from the curated local catalog, with scope limits."""
+    from museum.catalog import CHARACTER_DESCRIPTIONS
+
+    q = str(text or "").casefold()
+    # Let the reviewed ability lookup handle ASTRIX passives/skills below.
+    ability_terms = ("ability", "passive", "skill", "buff", "nội tại", "kỹ năng", "năng lực", "effect", "what does", "what can", "làm gì")
+    if any(term in q for term in ability_terms):
         return None
-    _, slug, display, aliases = max(candidates, key=lambda item: item[0])
-    description = get_character_description(display, slug, *aliases)
+
+    pattern, lookup = _character_catalog_matcher()
+    match = pattern.search(q)
+    if not match:
+        return None
+    slug, display, _aliases = lookup[match.group("name").casefold()]
+    description = CHARACTER_DESCRIPTIONS.get(slug)
     if not description:
         return None
 
