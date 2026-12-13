@@ -561,6 +561,9 @@ class SaveStorage:
     if not self.database_url:
       print("[ASTRIX PostgreSQL] DATABASE_URL is not configured; using JSON storage.")
       return False
+    if self.last_pull_failed or self.remote_conflict_detected:
+      print("[ASTRIX PostgreSQL] Migration paused because the existing private backup could not be verified or conflicts with local data. Resolve the save conflict before switching stores.")
+      return False
     try:
       import psycopg
       from psycopg.types.json import Jsonb
