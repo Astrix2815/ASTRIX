@@ -43,5 +43,21 @@ class CommunityCommandKnowledgeTests(unittest.TestCase):
         self.assertIsNone(answer_command_question("Thanks, that helped!",self.catalog,"en"))
     def test_unknown_command_does_not_invent_a_usage(self):
         self.assertIsNone(answer_command_question("How do I use a command called starjump?",self.catalog,"en"))
+    def test_command_docs_are_used_by_the_conversation_router(self):
+        from collections import deque
+        from museum.community import LocalContextAssistant
+        answer=LocalContextAssistant._conversation_reply(
+            "How do I use a timezone set?",None,deque(),"en",(),self.catalog
+        )
+        self.assertIn("`a timezone set <Area/City>`",answer)
+        self.assertIn("Set your personal timezone",answer)
+
+    def test_ordinary_gameplay_question_keeps_the_knowledge_router(self):
+        from collections import deque
+        from museum.community import LocalContextAssistant
+        answer=LocalContextAssistant._conversation_reply(
+            "What does the Astral Geode do?",None,deque(),"en",(),self.catalog
+        )
+        self.assertIn("600 Coins",answer)
 
 if __name__=="__main__": unittest.main()
