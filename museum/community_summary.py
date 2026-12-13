@@ -99,6 +99,32 @@ def _message_record(message):
     }
 
 
+
+def build_channel_context(messages: Iterable, *, bot_user_id: int | None = None, limit: int = 12) -> list[tuple[int, str]]:
+    """Return a tiny, ephemeral channel context window for resolving follow-ups.
+
+    Only human-authored, ordinary chat messages are included. The caller controls
+    the fetch window; this helper never stores content or reads Discord itself.
+    Output is chronological (oldest first) for appending to the conversation deque.
+    """
+    records = []
+    for message in messages:
+        author = getattr(message, "author", None)
+        author_id = getattr(author, "id", None)
+        if author_id is None or getattr(author, "bot", False) or author_id == bot_user_id:
+            continue
+        content = " ".join(str(getattr(message, "content", "") or "").split())
+        if not content or getattr(message, "webhook_id", None):
+            continue
+        if re.match(r"^(?:a\s+|/)", content, re.IGNORECASE):
+            continue
+        if re.fullmatch(r"<@!?\d+>", content):
+            continue
+        records.append((int(author_id), content[:350]))
+    return list(reversed(records[:max(1, min(20, int(limit)))]))
+
+
+
 def _time_range(items: list[dict]) -> str:
     stamps = [_stamp(item["created_at"]) for item in items if item["created_at"]]
     if not stamps:

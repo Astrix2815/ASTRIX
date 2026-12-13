@@ -20,6 +20,7 @@ from museum.community_summary import (
     is_summary_request,
     requested_history_hours,
     requested_message_limit,
+    build_channel_context,
 )
 
 
@@ -843,14 +844,20 @@ class LocalContextAssistant:
         except (ImportError, AttributeError, KeyError, TypeError, ValueError):
             return None
 
-    def respond(self, message: discord.Message, language: str = "vi") -> str | None:
+    def respond(
+        self, message: discord.Message, language: str = "vi",
+        channel_context: list[tuple[int, str]] | None = None,
+    ) -> str | None:
         """Synchronous response path, protected for safe use by worker threads."""
         key = self._session_key(message)
         lock = self._session_locks[hash(key) % len(self._session_locks)]
         with lock:
-            return self._respond_locked(message, language)
+            return self._respond_locked(message, language, channel_context)
 
-    def _respond_locked(self, message: discord.Message, language: str) -> str | None:
+    def _respond_locked(
+        self, message: discord.Message, language: str,
+        channel_context: list[tuple[int, str]] | None = None,
+    ) -> str | None:
         started = time.perf_counter()
         outcome = "answered"
         answer = None
@@ -872,8 +879,14 @@ class LocalContextAssistant:
                     return answer
                 history = self.memory.history_for(key, now)
                 dialogue_history = self.memory.dialogue_for(key)
+            # Merge a tiny, one-request channel window after personal turns so
+            # the newest public discussion can resolve references like "her design".
+            # This copy is discarded after this reply; it is never added to session memory.
+            reasoning_history = deque(history, maxlen=self.MAX_HISTORY + 20)
+            if channel_context:
+                reasoning_history.extend(channel_context[-20:])
             game = self._game_context(message.channel)
-            answer = self._conversation_reply(clean, game, history, language, dialogue_history)
+            answer = self._conversation_reply(clean, game, reasoning_history, language, dialogue_history)
             answer = compose_response(answer, language, status="social" if answer else "unsupported")
             with self.memory._lock:
                 self.memory.remember_user_message(key, message.author.id, clean, now)
@@ -889,14 +902,14 @@ class LocalContextAssistant:
                 response_chars=len(answer or ""),
             )
 
-    async def respond_async(self, message: discord.Message, language: str = "vi") -> str | None:
-        """Run synchronous NLU/knowledge work off the Discord event loop.
-
-        Requests are serialized to preserve deterministic per-session memory
-        updates. The event loop remains free to process commands and gateway
-        events while the assistant computes a reply in a worker thread.
-        """
-        return await asyncio.to_thread(self.respond, message, language)
+    async def respond_async(
+        self, message: discord.Message, language: str = "vi",
+        channel_context: list[tuple[int, str]] | None = None,
+    ) -> str | None:
+        """Run NLU/knowledge work off the Discord event loop with ephemeral context."""
+        return await asyncio.to_thread(
+            self.respond, message, language, channel_context
+        )
 
     def operational_stats(self) -> dict:
         """Return aggregate diagnostics only; never expose message or user data."""
@@ -1073,7 +1086,30 @@ class CommunityCog(commands.Cog):
                 pass
             return
 
-        answer = await self.assistant.respond_async(message, language=language)
+        # A small recent-channel window lets the assistant understand the live
+        # discussion, not only this user's direct mentions. It is fetched only
+        # for a mention, bounded to 60 messages / 6 seconds, and never persisted.
+        channel_context = []
+        async def _read_context_window():
+            return [
+                item async for item in message.channel.history(
+                    limit=60, before=message, oldest_first=False
+                )
+            ]
+        try:
+            context_messages = await asyncio.wait_for(
+                _read_context_window(), timeout=6.0
+            )
+            channel_context = build_channel_context(
+                context_messages, bot_user_id=self.bot.user.id, limit=12
+            )
+        except (asyncio.TimeoutError, discord.Forbidden, discord.HTTPException, AttributeError, TypeError):
+            # Fall back to this user's short-lived private dialogue context.
+            channel_context = []
+
+        answer = await self.assistant.respond_async(
+            message, language=language, channel_context=channel_context
+        )
         if not answer:
             return
 
