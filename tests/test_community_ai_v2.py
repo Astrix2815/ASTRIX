@@ -47,6 +47,27 @@ class MultilingualAnswerEngineV2Tests(unittest.TestCase):
                 self.assertIn("4,500",answer)
                 self.assertLess(len(answer),1900)
 
+    def test_saved_player_language_overrides_the_language_of_the_latest_message(self):
+        from collections import deque
+        from museum.community import LocalContextAssistant
+        samples = {
+            "ja": ("thanks", ("ありがとう", "助か")),
+            "zh-CN": ("thanks", ("谢谢", "不客气")),
+            "ko": ("thanks", ("감사", "천만")),
+            "hi": ("thanks", ("धन्यवाद", "कोई बात")),
+            "es": ("thanks", ("de nada", "ayudar")),
+            "fr": ("thanks", ("Avec plaisir", "Quand tu veux")),
+            "de": ("thanks", ("Gern geschehen",)),
+            "vi": ("thanks", ("Không có gì", "Hehe")),
+            "en": ("gracias", ("You're welcome", "No problem")),
+        }
+        for selected_language, (message, expected_phrases) in samples.items():
+            with self.subTest(selected_language=selected_language):
+                answer = LocalContextAssistant._conversation_reply(
+                    message, None, deque(), selected_language
+                )
+                self.assertTrue(any(phrase.casefold() in answer.casefold() for phrase in expected_phrases), answer)
+
     def test_composer_removes_only_adjacent_duplicate_lines(self):
         self.assertEqual(compose_response("First fact.\nFirst fact.\n\nFirst fact.","en"),"First fact.\n\nFirst fact.")
 
