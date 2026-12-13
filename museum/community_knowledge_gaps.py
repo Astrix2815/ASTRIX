@@ -444,13 +444,53 @@ class KnowledgeGapStore:
             best["_tokens"].update(tokens)
             if len(tokens) > len(self._topic_tokens(best["topic"])):
                 best["topic"] = str(gap.get("question") or "")[:110]
+        quality_rows = []
+        if self.available and clusters:
+            with self._lock:
+                connection = self._connect()
+                try:
+                    try:
+                        quality_rows = connection.execute(
+                            "SELECT question,risk_score,risk_level,vote FROM ai_answer_quality "
+                            "WHERE guild_id=? AND updated_at>=? LIMIT 2000",
+                            (int(guild_id or 0), time.time() - 90 * 86400),
+                        ).fetchall()
+                    except sqlite3.OperationalError:
+                        quality_rows = []
+                finally:
+                    connection.close()
         now = time.time()
         for cluster in clusters:
             age_days = max(0.0, (now - cluster["latest_seen"]) / 86400.0)
             frequency = min(1.0, math.log1p(cluster["occurrences"]) / math.log1p(20))
             recency = math.exp(-age_days / 7.0)
             breadth = min(1.0, cluster["question_count"] / 5.0)
-            cluster["priority_score"] = round(0.55 * frequency + 0.30 * recency + 0.15 * breadth, 3)
+            matched_quality = []
+            for quality in quality_rows:
+                quality_tokens = self._topic_tokens(quality["question"])
+                shared = cluster["_tokens"] & quality_tokens
+                overlap = len(shared) / max(1, min(len(cluster["_tokens"]), len(quality_tokens)))
+                if len(shared) >= 2 and overlap >= 0.50:
+                    matched_quality.append(quality)
+            high_risk = sum(
+                1 for item in matched_quality
+                if int(item["risk_score"] or 0) >= 50
+                or str(item["risk_level"] or "").casefold() in {"high", "critical"}
+            )
+            negative_feedback = sum(
+                1 for item in matched_quality
+                if str(item["vote"] or "").casefold() in {"incorrect", "incomplete"}
+            )
+            quality_rate = high_risk / len(matched_quality) if matched_quality else 0.0
+            feedback_rate = negative_feedback / len(matched_quality) if matched_quality else 0.0
+            cluster["answers_observed"] = len(matched_quality)
+            cluster["high_risk_answers"] = high_risk
+            cluster["negative_feedback"] = negative_feedback
+            cluster["low_confidence_rate"] = round(quality_rate, 3) if matched_quality else None
+            cluster["negative_feedback_rate"] = round(feedback_rate, 3) if matched_quality else None
+            cluster["priority_score"] = round(
+                0.45 * frequency + 0.25 * recency + 0.10 * breadth + 0.20 * quality_rate, 3
+            )
             cluster["priority"] = "P1" if cluster["priority_score"] >= 0.75 else (
                 "P2" if cluster["priority_score"] >= 0.45 else "P3"
             )
