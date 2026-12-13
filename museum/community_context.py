@@ -10,7 +10,7 @@ from dataclasses import asdict, dataclass, field
 import re
 from typing import Iterable
 
-from museum.community_dialogue import is_topic_switch, strip_correction_prefix
+from museum.community_dialogue import is_correction, is_topic_switch, strip_correction_prefix
 from museum.community_intelligence import understand_message
 
 _SOCIAL = {"social_greet", "social_thanks", "social_bye"}
@@ -35,6 +35,7 @@ class ContextFrame:
     last_assistant_text: str = ""
     pending_clarification: bool = False
     ambiguous_entity: bool = False
+    turn_kind: str = "new_topic"
     turn_count: int = 0
     topic_epoch: int = 0
     updated_at: float = 0.0
@@ -64,6 +65,8 @@ class ContextFrame:
         if not raw:
             return self
         topic_switched = is_topic_switch(raw)
+        was_pending_clarification = self.pending_clarification
+        correction = is_correction(raw)
         if topic_switched:
             self.reset_topic()
 
@@ -106,6 +109,21 @@ class ContextFrame:
             self.game = channel_game
 
         useful_intents = [item for item in parsed.intents if item not in _SOCIAL]
+        if parsed.ambiguous_entity:
+            self.turn_kind = "ambiguous"
+        elif topic_switched:
+            self.turn_kind = "new_topic"
+        elif correction:
+            self.turn_kind = "correction"
+        elif was_pending_clarification:
+            self.turn_kind = "answer_to_clarification"
+        elif len(useful_intents) > 1:
+            self.turn_kind = "multi_intent"
+        elif parsed.is_follow_up:
+            self.turn_kind = "follow_up"
+        else:
+            self.turn_kind = "new_topic"
+
         if useful_intents:
             self.recent_intents = (self.recent_intents + useful_intents) [-5:]
             self.topic = useful_intents[0]
