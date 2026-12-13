@@ -38,6 +38,8 @@ class AstrixGameplayGuideTests(unittest.TestCase):
         self.assertIsNone(
             answer_astrix_gameplay_question("Explain gameplay design in general.", "en")
         )
+        self.assertIsNone(answer_astrix_gameplay_question("How do I play?", "en"))
+        self.assertIsNone(answer_astrix_gameplay_question("Cách chơi như thế nào?", "vi"))
 
     def test_all_nine_locales_have_native_quick_start(self):
         examples = {
