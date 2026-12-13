@@ -302,6 +302,9 @@ class LocalContextAssistant:
             "tính cách", "性格", "个性", "성격", "व्यक्तित्व",
             "gameplay", "jugabilidad", "playstyle", "style de jeu", "spielweise",
             "lối chơi", "玩法", "戦闘", "플레이 스타일", "गेम플레이",
+            "voice", "voice acting", "voz", "voix", "stimme", "giọng", "lồng tiếng",
+            "配音", "声", "목소리", "빌드", "build", "team", "team comp", "đội hình",
+            "配队", "配装", "編成", "equipo", "équipe", "teamzusammenstellung",
         }
         aspect_followup = bool(
             previous_user
