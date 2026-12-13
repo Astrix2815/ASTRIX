@@ -104,6 +104,7 @@ class GenerativeRuntimeIntegrationTests(unittest.TestCase):
                 self.assertEqual(engine.calls[-1]["memory_context"], "")
 
                 memory.set_provider_sharing(1, 3, True)
+                assistant.last_reply.clear()  # isolate this test from the normal chat cooldown
                 await assistant.respond_async(make_message("What does Firefly do?"), "en")
                 self.assertIn("I prefer concise answers", engine.calls[-1]["memory_context"])
                 self.assertIn("BEGIN_UNTRUSTED_USER_MEMORY", engine.calls[-1]["memory_context"])
