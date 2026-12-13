@@ -112,6 +112,40 @@ class KnowledgeGapStoreTests(unittest.TestCase):
             )
         )
 
+    def test_research_returns_source_labelled_evidence_without_approving(self):
+        self.store.enable(123)
+        self.store.capture(
+            123,
+            "How much does one Supply Crate pull cost in Coins?",
+            "en",
+            "hsr",
+        )
+        pending = self.store.list_pending(123)[0]
+        dossier = self.store.research(123, pending["id"])
+        self.assertTrue(dossier["available"])
+        self.assertTrue(dossier["found"])
+        self.assertTrue(dossier["human_review_required"])
+        self.assertFalse(dossier["auto_approved"])
+        self.assertGreaterEqual(len(dossier["sources"]), 1)
+        source = dossier["sources"][0]
+        self.assertTrue(source["id"])
+        self.assertTrue(source["source"])
+        self.assertIn("authority_score", source)
+        self.assertIn("independence_group", source)
+        # Research is read-only: the question remains pending until a manager
+        # explicitly approves a reviewed answer.
+        self.assertEqual(len(self.store.list_pending(123)), 1)
+        self.assertEqual(self.store.list_entries(123), [])
+
+    def test_research_does_not_leak_questions_between_guilds(self):
+        self.store.enable(123)
+        self.store.capture(123, "How does the Curio archive work?", "en")
+        pending = self.store.list_pending(123)[0]
+        dossier = self.store.research(456, pending["id"])
+        self.assertTrue(dossier["available"])
+        self.assertFalse(dossier["found"])
+        self.assertEqual(dossier["sources"], [])
+
     def test_approved_entries_can_be_listed_and_removed(self):
         self.store.enable(123)
         self.store.capture(123, "How does the Curio archive work?", "en")
