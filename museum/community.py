@@ -176,7 +176,7 @@ class LocalContextAssistant:
                 and not (0x1F3FB <= ord(char) <= 0x1F3FF)
                 and ord(char) != 0x200D
             )
-            return re.sub(r"[ \\t]{2,}", " ", cleaned).strip()
+            return re.sub(r" {2,}", " ", cleaned).strip()
         except Exception:
             return answer
     @staticmethod

@@ -54,7 +54,7 @@ class CommunityAssistantRuntimeTests(unittest.TestCase):
             result = assistant._apply_local_memory_preferences(
                 make_message("hello"), "hello", "Hi there! ✦ 😊 How can I help?"
             )
-            self.assertEqual(result, "Hi there!  How can I help?")
+            self.assertEqual(result, "Hi there! How can I help?")
             self.assertFalse(assistant.long_term_memory.status(11, 33)["provider_share"])
 
     def test_local_memory_does_not_apply_when_memory_is_disabled(self):
