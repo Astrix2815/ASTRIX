@@ -125,6 +125,48 @@ class CommunityAssistantRuntimeTests(unittest.TestCase):
 
         asyncio.run(scenario())
 
+    def test_different_sessions_can_compute_in_parallel(self):
+        import asyncio
+        import threading
+        import time
+        async def scenario():
+            assistant = LocalContextAssistant()
+            barrier = threading.Barrier(4, timeout=1.0)
+            original = assistant._conversation_reply
+            def wait(*args, **kwargs):
+                barrier.wait()
+                return original(*args, **kwargs)
+            assistant._conversation_reply = wait
+            messages = [make_message(f"hello {i}", user_id=2000+i) for i in range(4)]
+            started = time.perf_counter()
+            answers = await asyncio.gather(*(assistant.respond_async(msg, "en") for msg in messages))
+            self.assertTrue(all(answers))
+            self.assertLess(time.perf_counter()-started, 0.9)
+            self.assertEqual(assistant.operational_stats()["requests"], 4)
+        asyncio.run(scenario())
+
+    def test_same_session_requests_remain_serialized(self):
+        import asyncio
+        import threading
+        async def scenario():
+            assistant = LocalContextAssistant()
+            active = peak = 0
+            guard = threading.Lock()
+            original = assistant._conversation_reply
+            def track(*args, **kwargs):
+                nonlocal active, peak
+                with guard:
+                    active += 1
+                    peak = max(peak, active)
+                try: return original(*args, **kwargs)
+                finally:
+                    with guard: active -= 1
+            assistant._conversation_reply = track
+            messages = [make_message("hello", user_id=333) for _ in range(6)]
+            await asyncio.gather(*(assistant.respond_async(msg, "en") for msg in messages))
+            self.assertEqual(peak, 1)
+        asyncio.run(scenario())
+
     def test_session_index_is_capped_and_oldest_context_is_removed(self):
         assistant = LocalContextAssistant()
         for index in range(assistant.MAX_SESSIONS + 1):
