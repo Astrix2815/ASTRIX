@@ -560,18 +560,12 @@ class LocalContextAssistant:
             )
             if is_character_thread:
                 topic_labels = {
-                    "en": {"design": "design", "personality": "personality", "story": "story", "gameplay": "gameplay"},
-                        "voice": "voice and voice acting", "build": "build and equipment", "team": "team composition",
-                    "vi": {"design": "thiết kế", "personality": "tính cách", "story": "cốt truyện", "gameplay": "lối chơi"},
-                        "voice": "giọng nói và lồng tiếng", "build": "build và trang bị", "team": "đội hình",
-                    "ja": {"design": "デザイン", "personality": "性格", "story": "ストーリー", "gameplay": "ゲームプレイ"},
-                        "voice": "声とボイス演技", "build": "ビルドと装備", "team": "チーム編成",
-                    "zh-CN": {"design": "设计", "personality": "个性", "story": "故事", "gameplay": "玩法"},
-                        "voice": "配音与语音演绎", "build": "配装", "team": "队伍搭配",
-                    "ko": {"design": "디자인", "personality": "성격", "story": "스토리", "gameplay": "플레이 방식"},
-                        "voice": "목소리와 성우 연기", "build": "빌드와 장비", "team": "팀 구성",
-                    "hi": {"design": "डिज़ाइन", "personality": "व्यक्तित्व", "story": "कहानी", "gameplay": "गेमप्ले"},
-                        "voice": "आवाज़ और voice acting", "build": "बिल्ड और उपकरण", "team": "टीम संयोजन",
+                    "en": {"design": "design", "personality": "personality", "story": "story", "gameplay": "gameplay", "voice": "voice and voice acting", "build": "build and equipment", "team": "team composition"},
+                    "vi": {"design": "thiết kế", "personality": "tính cách", "story": "cốt truyện", "gameplay": "lối chơi", "voice": "giọng nói và lồng tiếng", "build": "build và trang bị", "team": "đội hình"},
+                    "ja": {"design": "デザイン", "personality": "性格", "story": "ストーリー", "gameplay": "ゲームプレイ", "voice": "声とボイス演技", "build": "ビルドと装備", "team": "チーム編成"},
+                    "zh-CN": {"design": "设计", "personality": "个性", "story": "故事", "gameplay": "玩法", "voice": "配音与语音演绎", "build": "配装", "team": "队伍搭配"},
+                    "ko": {"design": "디자인", "personality": "성격", "story": "스토리", "gameplay": "플레이 방식", "voice": "목소리와 성우 연기", "build": "빌드와 장비", "team": "팀 구성"},
+                    "hi": {"design": "डिज़ाइन", "personality": "व्यक्तित्व", "story": "कहानी", "gameplay": "गेम플레이", "voice": "आवाज़ और voice acting", "build": "बिल्ड और उपकरण", "team": "टीम संयोजन"},
                 }
                 templates = {
                     "en": {
