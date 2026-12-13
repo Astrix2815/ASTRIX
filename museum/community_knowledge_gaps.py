@@ -46,6 +46,8 @@ def is_knowledge_question(text: str) -> bool:
     value = " ".join(str(text or "").casefold().split())
     if not value or len(value) < 8 or len(value) > 500:
         return False
+    if any(phrase in value for phrase in ("how are you", "how's your day", "how you doing", "how are things")):
+        return False
     if "?" in value or "？" in value:
         return True
     return any(marker in value for marker in _QUESTION_MARKERS)
