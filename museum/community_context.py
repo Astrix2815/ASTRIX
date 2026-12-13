@@ -171,6 +171,9 @@ class ContextFrame:
             parts.append(f"topic={self.topic}")
         if self.aspect:
             parts.append(f"current_aspect={self.aspect}")
+        parts.append(f"turn_kind={self.turn_kind}")
+        if self.is_follow_up:
+            parts.append("is_follow_up=true")
         if self.pending_clarification:
             parts.append("pending_clarification=true")
         if self.ambiguous_entity:
