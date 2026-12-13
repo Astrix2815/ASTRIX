@@ -14,7 +14,7 @@ from typing import Iterable
 _SUMMARY_PATTERNS = (
     r"\b(?:summari[sz]e|summary)\b.*\b(?:chat|conversation|messages?|history|above|here)\b|"
     r"\b(?:chat|conversation|messages?|history)\b.*\b(?:summari[sz]e|summary)\b",
-    r"\b(?:give me a recap|recap (?:this|the) (?:chat|conversation)|catch me up)\b",
+    r"\b(?:give me a recap|recap (?:this|the) (?:chat|conversation)|catch me up|summari[sz]e (?:the )?last \d+ hours?)\b",
     r"\b(?:chat history|conversation history|what did we (?:talk|discuss))\b",
     r"\b(?:tóm tắt|tom tat|tổng kết|tong ket)\b.*\b(?:chat|lịch sử|lich su|trò chuyện|tro chuyen|tin nhắn|tin nhan)\b|"
     r"\b(?:chat|lịch sử|lich su|trò chuyện|tro chuyen|tin nhắn|tin nhan)\b.*\b(?:tóm tắt|tom tat|tổng kết|tong ket)\b",
@@ -24,11 +24,11 @@ _SUMMARY_PATTERNS = (
     r"(?:बातचीत का सार|चैट का सारांश)",
 )
 _COUNT_RE = re.compile(
-    r"(?:(?:last|latest|recent|cuối|gần nhất|últimos?|der letzten)\s*)?(\d{1,3})\s*"
+    r"(?:(?:last|latest|recent|cuối|gần nhất|últimos?|der letzten)\s*)?(\d{1,4})\s*"
     r"(?:messages?|msgs?|tin nhắn|tin nhan|mensajes|nachrichten)",
     re.IGNORECASE,
 )
-_HOURS_RE = re.compile(r"(?:last\\s*)?(\\d{1,2})\\s*(?:hours?|hrs?|h\\b|tiếng|tieng|giờ|gio)", re.IGNORECASE)
+_HOURS_RE = re.compile(r"(?:last\s*)?(\d{1,2})\s*(?:hours?|hrs?|h\b|tiếng|tieng|giờ|gio)", re.IGNORECASE)
 MAX_HISTORY_MESSAGES = 3000
 MAX_HISTORY_HOURS = 12
 
@@ -48,7 +48,7 @@ def is_summary_request(text: str) -> bool:
     return any(re.search(pattern, value, re.IGNORECASE) for pattern in _SUMMARY_PATTERNS)
 
 
-def requested_message_limit(text: str, default: int = 60) -> int:
+def requested_message_limit(text: str, default: int = 1000) -> int:
     """Parse an optional message count; default to 1,000 and cap at 3,000."""
     match = _COUNT_RE.search(str(text or ""))
     if not match:
