@@ -20,8 +20,8 @@ class GroundedAnswerVerificationTests(unittest.TestCase):
 
     def test_unsupported_command_fails(self):
         result = verify_grounded_answer(
-            "Use a wipe to reset the account.",
-            "Use a profile to open the Curator dashboard.",
+            "Run `a wipe` to reset the account.",
+            "Use `a profile` to open the Curator dashboard.",
         )
         self.assertFalse(result.ok)
         self.assertIn("a wipe", result.unsupported_claims)

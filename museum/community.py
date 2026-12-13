@@ -928,7 +928,11 @@ class LocalContextAssistant:
                         previous_text=(
                             ("character " + str(frame.character))
                             if frame is not None and getattr(frame, "character", None)
-                            else (str(frame.item) if frame is not None and getattr(frame, "item", None) else previous)
+                            else (
+                                ("item " + str(parsed.item)) if parsed.item
+                                else ("character " + str(parsed.character)) if parsed.character
+                                else (str(frame.item) if frame is not None and getattr(frame, "item", None) else previous)
+                            )
                         ),
                         channel_game=(getattr(frame, "game", None) if frame is not None else None) or game,
                     )
