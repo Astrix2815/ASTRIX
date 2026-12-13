@@ -3156,7 +3156,7 @@ class MuseumGame(commands.Cog):
     ) * (ev["multiplier"] if ev else 1.0)
     income_mult = (
         (1.0 + (b_val if b_type == "income" else 0.0))
-        + (0.15 if has_radar else 0.0)
+        + (0.20 if has_radar else 0.0)
         + (0.15 if has_ledger else 0.0)
         + float(team_buffs.get("coin_mult", 0.0))
     ) * (ev["multiplier"] if ev else 1.0)
@@ -3331,7 +3331,7 @@ class MuseumGame(commands.Cog):
   @commands.hybrid_command(
       name="museum",
       aliases=["m"],
-      description="View your Museum displays, level & passive income",
+      description="View and manage your Museum exhibits, level and display synergy",
   )
   async def museum_cmd(self, ctx: commands.Context, action: str = ""):
     if ctx.interaction and not ctx.interaction.response.is_done():
