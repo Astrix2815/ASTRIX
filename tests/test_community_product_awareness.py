@@ -25,6 +25,10 @@ class AstrixProductAwarenessTests(unittest.TestCase):
                 answer = answer_astrix_gameplay_question(question, locale)
                 self.assertIn("a dig", answer)
                 self.assertIn("a guide", answer)
+                if locale == "en":
+                    self.assertIn("one connected", answer)
+                if locale == "vi":
+                    self.assertIn("không phải nhiều mini-game riêng biệt", answer)
 
     def test_nine_locale_overview_questions(self):
         cases = {
