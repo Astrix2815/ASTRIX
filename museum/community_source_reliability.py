@@ -6,6 +6,7 @@ true. Freshness remains unknown unless a source supplies a verifiable date.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date, datetime, timezone
 import re
 from typing import Iterable
 
@@ -29,10 +30,33 @@ class SourceReliability:
     authority_score: float
     freshness: str
     independence_group: str
+    updated_at: str | None = None
 
 
-def assess_source(source_id: str, kind: str, source_path: str) -> SourceReliability:
-    """Score provenance conservatively; never infer freshness from retrieval rank."""
+def _freshness(updated_at: str | None, *, today: date | None = None) -> str:
+    """Classify only explicit ISO dates; missing or unparseable dates stay unknown."""
+    raw = str(updated_at or "").strip()
+    if not raw:
+        return "unknown"
+    try:
+        parsed = date.fromisoformat(raw[:10])
+    except ValueError:
+        return "unknown"
+    current = today or datetime.now(timezone.utc).date()
+    age_days = (current - parsed).days
+    if age_days < -1:
+        return "unknown"
+    if age_days <= 90:
+        return "fresh"
+    if age_days <= 365:
+        return "aging"
+    return "stale"
+
+
+def assess_source(
+    source_id: str, kind: str, source_path: str, updated_at: str | None = None,
+) -> SourceReliability:
+    """Score provenance conservatively; freshness needs an explicit ISO update date."""
     normalized_kind = str(kind or "unknown").strip().casefold()
     path = str(source_path or "").strip().casefold()
     if path.startswith("museum/config.py:"):
@@ -47,8 +71,9 @@ def assess_source(source_id: str, kind: str, source_path: str) -> SourceReliabil
         source_id=str(source_id or "unknown")[:120],
         kind=normalized_kind,
         authority_score=_KIND_AUTHORITY.get(normalized_kind, 0.35),
-        freshness="unknown",
+        freshness=_freshness(updated_at),
         independence_group=group,
+        updated_at=str(updated_at).strip() if updated_at else None,
     )
 
 
@@ -85,7 +110,7 @@ def summarize_reliability(sources: Iterable[SourceReliability]) -> dict:
 
 _META = re.compile(
     r"\[SOURCE META\]\s+id=(\S+)\s+kind=(\S+)\s+authority=([0-9.]+)\s+"
-    r"freshness=(\S+)\s+group=(\S+)"
+    r"freshness=(\S+)\s+updated=(\S+)\s+group=(\S+)"
 )
 
 
@@ -93,23 +118,27 @@ def parse_evidence_reliability(evidence: str | None) -> dict:
     """Read only metadata emitted by ASTRIX retrieval; ordinary prose is not trusted as metadata."""
     found = []
     for match in _META.finditer(str(evidence or "")):
-        source_id, kind, authority, freshness, group = match.groups()
+        source_id, kind, authority, freshness, updated_at, group = match.groups()
         try:
             score = max(0.0, min(1.0, float(authority)))
         except ValueError:
             continue
-        found.append(SourceReliability(source_id, kind, score, freshness, group))
+        found.append(SourceReliability(
+            source_id, kind, score, freshness, group,
+            None if updated_at == "unknown" else updated_at,
+        ))
     result = summarize_reliability(found)
     if found:
         # Preserve the least-fresh status; unknown never becomes current by consensus.
-        result["freshness"] = (
-            "unknown" if any(item.freshness == "unknown" for item in found)
-            else "dated"
+        freshness_rank = {"fresh": 0, "aging": 1, "stale": 2, "unknown": 3}
+        result["freshness"] = max(
+            (item.freshness for item in found),
+            key=lambda value: freshness_rank.get(value, 3),
         )
         result["sources"] = [
             {"id": item.source_id, "kind": item.kind,
              "authority_score": item.authority_score,
-             "freshness": item.freshness,
+             "freshness": item.freshness, "updated_at": item.updated_at,
              "independence_group": item.independence_group}
             for item in found[:6]
         ]
