@@ -31,6 +31,20 @@ class ContextFrameTests(unittest.TestCase):
         frame.update("actually, I mean Kafka", language="en", now=2)
         self.assertEqual(frame.character, "Kafka")
 
+    def test_turn_state_machine_distinguishes_followup_and_topic_switch(self):
+        frame = ContextFrame()
+        frame.update("Tell me about Firefly", language="en", now=1)
+        frame.update("design?", language="en", now=2)
+        self.assertEqual(frame.turn_kind, "follow_up")
+        frame.update("new topic: how do I earn Coins?", language="en", now=3)
+        self.assertEqual(frame.turn_kind, "new_topic")
+
+    def test_correction_is_classified_separately(self):
+        frame = ContextFrame()
+        frame.update("Tell me about Firefly", language="en", now=1)
+        frame.update("actually, I mean Kafka", language="en", now=2)
+        self.assertEqual(frame.turn_kind, "correction")
+
     def test_context_prompt_is_bounded_and_contains_only_structured_fields(self):
         frame = ContextFrame(
             game="hsr",
