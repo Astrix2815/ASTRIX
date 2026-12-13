@@ -13,4 +13,18 @@ class AstralShopPriceTests(unittest.TestCase):
     self.assertEqual(beacon["cost"],12000)
     self.assertEqual(beacon.get("currency","coins"),"coins")
     self.assertTrue(beacon["consumable"])
+
+  def test_shop_effect_descriptions_match_implemented_effects(self):
+    from pathlib import Path
+    radar = config.SHOP_ITEMS["afk_radar"]["desc"]
+    ledger = config.SHOP_ITEMS["vault_ledger"]["desc"]
+    frame = config.SHOP_ITEMS["celestial_frame"]["desc"]
+    self.assertIn("+20%", radar)
+    self.assertIn("+15%", ledger)
+    self.assertIn("duplicate", ledger.lower())
+    self.assertIn("gallery artwork", frame.lower())
+    self.assertNotIn("passive income", ledger.lower())
+    source = (Path(__file__).resolve().parents[1] / "museum" / "cog.py").read_text(encoding="utf-8")
+    self.assertIn("+ (0.20 if has_radar else 0.0)", source)
+    self.assertIn("dup_coins = 85 if has_ledger else 35", source)
 if __name__ == "__main__": unittest.main()
