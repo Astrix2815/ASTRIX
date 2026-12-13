@@ -251,6 +251,20 @@ def respond_to_daily_turn(
             "de": "Klingt, als wäre das richtig stark 😄 Was gefällt dir am besten?",
         }.get(locale, "Sounds like you really like it. What stands out?")
 
+    # Recognize high-signal surprise reactions without treating them as factual questions.
+    if re.fullmatch(r"(?:bro[, ]+)?(?:wtf|bruh|nah what|what the heck)[!? .]*", q):
+        return {
+            "vi": "Ủa, có vẻ bạn đang bất ngờ thật 😅 Chỗ nào làm bạn thấy vậy?",
+            "en": "That caught you off guard 😅 What part are you reacting to?",
+            "ja": "かなり驚いた感じですね 😅 どの部分に反応していますか？",
+            "zh-CN": "看来你有点震惊 😅 是哪一点让你这么想？",
+            "ko": "꽤 당황한 반응이네요 😅 어떤 부분 때문인가요?",
+            "hi": "लगता है आप चौंक गए 😅 किस बात पर प्रतिक्रिया दे रहे हैं?",
+            "es": "Vaya, eso te sorprendió 😅 ¿Qué parte te llamó la atención?",
+            "fr": "Ouh, ça t'a surpris 😅 Qu'est-ce qui te fait réagir comme ça ?",
+            "de": "Das hat dich wohl überrascht 😅 Worauf beziehst du dich?",
+        }.get(locale, "That caught you off guard. What part are you reacting to?")
+
     # Short reactions are conversation turns, not failed topic searches.
     if re.fullmatch(r"(?:lol+|lmao+|rofl+|haha+|hehe+|ㅋㅋ+|ㅎㅎ+|草+|w{2,}|(?:ja){2,}|mdr|ptdr|mort de rire|pété de rire|笑死|哈哈+|x+d+|=+\)+|:d+)[.! ]*", q):
         return {
