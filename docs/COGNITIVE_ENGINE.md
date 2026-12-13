@@ -95,6 +95,14 @@ This is volatile conversational context, not durable player memory. It exists on
 - Add latency, match-confidence, clarification, cache and memory-size metrics without logging private message contents.
 - Run regression, concurrency, load and production smoke tests before deployment.
 
+## Phase 5 — Response composition and operations (first increment)
+
+- Keep the existing verified-answer-first composition path and language-specific social/clarification responses.
+- Add thread-safe aggregate operational metrics for request outcomes, coarse latency buckets, maximum response length, bounded conversation-memory size and the cached character-index hit/miss counts.
+- Metrics deliberately exclude message text, response text, user IDs, guild IDs and channel IDs. No telemetry is sent outside the process.
+- Keep the character roster cache bounded to one immutable index; expose only its aggregate cache counters for diagnostics.
+- The existing per-session cooldown and bounded memory admission remain the first-line load controls. Metrics make later capacity testing evidence-based; they do not imply a million-request/day capacity guarantee.
+
 ## Verification
 
 Run:
