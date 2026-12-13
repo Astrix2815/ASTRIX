@@ -200,6 +200,8 @@ Hybrid Knowledge RAG      Read-only tools
 
 **Implementation started in PR #167:** a dependency-free BM25 retriever indexes repository-owned pull rules, rarity, currencies, Geode Stones, shop items, quests, achievements, game guide catalogs and the runtime command catalogue. It uses Unicode-aware tokenization, multilingual aliases, source IDs and game metadata filters. It is only used as model grounding when the existing direct knowledge answer does not cover the question; it does not override verified direct answers.
 
+**Quality gates in PR #168 and PR #170:** the nine-locale retrieval golden set reports Hit@1, Recall@K, MRR, Precision@K, nDCG@K and abstention accuracy in CI. End-to-end runtime cases cover entity follow-up, saved reply locale vs input language, explicit topic switches and user isolation. A test caught and fixed the natural-language "tell me about the Astral Geode" routing gap.
+
 ### 5.0.4 — Memory v2
 
 - Short-term working state: current thread, bounded and expiring.

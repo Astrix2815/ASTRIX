@@ -1,6 +1,11 @@
 import unittest
 
-from museum.community_retrieval import build_knowledge_corpus, retrieve_repository_context
+from museum.community_retrieval import (
+    build_knowledge_corpus,
+    clear_retrieval_cache,
+    retrieve_repository_context,
+    retrieval_cache_stats,
+)
 
 
 class RepositoryRetrievalTests(unittest.TestCase):
@@ -64,6 +69,36 @@ class RepositoryRetrievalTests(unittest.TestCase):
                 result = retrieve_repository_context(query, language)
                 self.assertIsNotNone(result)
                 self.assertIn("GEODE_STONES.astral", result)
+
+    def test_bm25_document_index_is_reused_for_repeated_queries(self):
+        clear_retrieval_cache()
+        first = retrieve_repository_context("Astral Geode price", "en")
+        after_first = retrieval_cache_stats()
+        second = retrieve_repository_context("Astral Geode cost", "en")
+        after_second = retrieval_cache_stats()
+        self.assertIsNotNone(first)
+        self.assertIsNotNone(second)
+        self.assertEqual(after_first["misses"], 1)
+        self.assertEqual(after_second["misses"], 1)
+        self.assertGreaterEqual(after_second["hits"], 1)
+
+    def test_bm25_cache_is_separated_by_language_and_command_corpus(self):
+        clear_retrieval_cache()
+        retrieve_repository_context("Astral Geode price", "en")
+        retrieve_repository_context("Astral Geode price", "vi")
+        catalog_a = ({
+            "name": "timezone", "aliases": "tz", "signature": "set <zone>",
+            "description": "Set timezone", "category": "utility",
+        },)
+        catalog_b = ({
+            "name": "timezone", "aliases": "tz", "signature": "set <zone>",
+            "description": "Set timezone and local recap language", "category": "utility",
+        },)
+        retrieve_repository_context("timezone command", "en", command_catalog=catalog_a)
+        retrieve_repository_context("timezone command", "en", command_catalog=catalog_b)
+        stats = retrieval_cache_stats()
+        self.assertEqual(stats["misses"], 4)
+        self.assertLessEqual(stats["size"], stats["max_size"])
 
     def test_corpus_sources_are_explicit_and_unique(self):
         docs = build_knowledge_corpus()

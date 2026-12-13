@@ -10,6 +10,7 @@ from collections import Counter
 from dataclasses import dataclass
 import math
 import re
+from functools import lru_cache
 from typing import Iterable, Mapping
 
 from museum.community_nlu import normalize_message
@@ -212,23 +213,53 @@ def build_knowledge_corpus(
     return tuple(docs)
 
 
-def _bm25(query_tokens: list[str], documents: list[KnowledgeDocument], language: str) -> list[tuple[float, KnowledgeDocument]]:
-    tokenized = [_tokens(doc.title + " " + doc.content + " " + " ".join(doc.aliases), language) for doc in documents]
-    lengths = [len(tokens) for tokens in tokenized]
+@lru_cache(maxsize=18)
+def _document_index(
+    language: str,
+    documents: tuple[KnowledgeDocument, ...],
+) -> tuple[tuple[int, ...], float, tuple[dict[str, int], ...], dict[str, int]]:
+    """Cache immutable-corpus token statistics per language and corpus version."""
+    tokenized = tuple(
+        _tokens(doc.title + " " + doc.content + " " + " ".join(doc.aliases), language)
+        for doc in documents
+    )
+    lengths = tuple(len(tokens) for tokens in tokenized)
     avgdl = (sum(lengths) / len(lengths)) if lengths else 0.0
+    frequencies = tuple(dict(Counter(tokens)) for tokens in tokenized)
     document_frequency: Counter[str] = Counter()
-    frequencies = [Counter(tokens) for tokens in tokenized]
     for counter in frequencies:
         document_frequency.update(counter.keys())
-    count = len(documents)
+    return lengths, avgdl, frequencies, dict(document_frequency)
+
+
+def retrieval_cache_stats() -> dict[str, int]:
+    """Expose bounded index-cache counters without revealing query contents."""
+    info = _document_index.cache_info()
+    return {"hits": info.hits, "misses": info.misses, "size": info.currsize, "max_size": info.maxsize}
+
+
+def clear_retrieval_cache() -> None:
+    """Clear cached token statistics, primarily for deterministic tests."""
+    _document_index.cache_clear()
+
+
+def _bm25(
+    query_tokens: list[str],
+    documents: list[KnowledgeDocument],
+    language: str,
+) -> list[tuple[float, KnowledgeDocument]]:
+    corpus = tuple(documents)
+    lengths, avgdl, frequencies, document_frequency = _document_index(language, corpus)
+    count = len(corpus)
     query_counts = Counter(query_tokens)
     scored = []
-    for index, doc in enumerate(documents):
+    for index, doc in enumerate(corpus):
         score = 0.0
         dl = lengths[index]
         matched_terms = 0
+        frequency = frequencies[index]
         for token, qf in query_counts.items():
-            tf = frequencies[index].get(token, 0)
+            tf = frequency.get(token, 0)
             if not tf:
                 continue
             matched_terms += 1
