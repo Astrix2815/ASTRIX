@@ -96,10 +96,29 @@ def _reload_museum_modules():
 async def _start_web_server():
   try:
     app = web.Application()
+
+    async def live(_request):
+      # Liveness only: the process and event loop can answer HTTP.
+      return web.json_response({"status": "alive"})
+
+    async def health(_request):
+      # Readiness: don't report healthy merely because aiohttp started. Render
+      # and external monitors should wait until Discord Gateway is connected
+      # and the core game cog (including storage) has loaded successfully.
+      try:
+        ready = bool(bot.is_ready() and bot.get_cog("MuseumGame") is not None)
+      except Exception:
+        ready = False
+      return web.json_response(
+          {"status": "ready" if ready else "starting"},
+          status=200 if ready else 503,
+      )
+
     app.router.add_get(
         "/", lambda request: web.Response(text="ASTRIX Bot is online!")
     )
-    app.router.add_get("/health", lambda request: web.Response(text="OK"))
+    app.router.add_get("/live", live)
+    app.router.add_get("/health", health)
     runner = web.AppRunner(app)
     await runner.setup()
     port = int(os.getenv("PORT", "10000"))
@@ -108,7 +127,6 @@ async def _start_web_server():
     print(f"[ASTRIX] Keep-alive server running on port {port}")
   except Exception as e:
     print(f"[ASTRIX] Keep-alive server warning: {e}")
-
 
 INSTANCE_ID = secrets.token_hex(3)
 STARTED_AT = time.time()
