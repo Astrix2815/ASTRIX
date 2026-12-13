@@ -4593,28 +4593,14 @@ class MuseumIndexView(discord.ui.View):
         # Geode odds, fragments, restoration state, or player saves.
         for archive_item in ASTRIX_CURIO_ARCHIVE:
           key = ("ASTRIX", norm_key(archive_item["name"]))
-          if key in seen:
-            # Existing imported entries may still carry legacy Curio labels.
-            # Refresh their archive category instead of leaving stale metadata.
-            existing = next(
-                (entry for entry in matched
-                 if str(entry.get("game") or "").upper() == "ASTRIX"
-                 and norm_key(str(entry.get("name") or "")) == key[1]),
-                None,
-            )
-            if existing is not None:
-              existing.update({
-                  "id": archive_item["id"],
-                  "game": "ASTRIX",
-                  "section": archive_item["category"],
-                  "subtitle": "Original ASTRIX Curio",
-                  "lore": (
-                      f"Original ASTRIX collectible artifact from the "
-                      f"{archive_item['category']} archive."
-                  ),
-              })
-            continue
-          matched.append({
+          # Match by canonical name, not (game, name): legacy Index snapshots
+          # may have imported these same Curios under HSR/Unknown. If we only
+          # compare the game tuple, the stale row survives beside the new one.
+          matches = [
+              index for index, entry in enumerate(matched)
+              if norm_key(str(entry.get("name") or "")) == key[1]
+          ]
+          canonical = {
               "id": archive_item["id"],
               "name": archive_item["name"],
               "game": "ASTRIX",
@@ -4625,7 +4611,13 @@ class MuseumIndexView(discord.ui.View):
                   f"Original ASTRIX collectible artifact from the "
                   f"{archive_item['category']} archive."
               ),
-          })
+          }
+          if matches:
+            matched[matches[0]].update(canonical)
+            for duplicate_index in reversed(matches[1:]):
+              matched.pop(duplicate_index)
+          else:
+            matched.append(canonical)
           seen.add(key)
       else:
         matched = [
