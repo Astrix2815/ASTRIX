@@ -238,7 +238,7 @@ def respond_to_daily_turn(
 
     # Narrow positive slang recognition, including mixed-language turns like
     # "cái này peak fr" or "this design ate". Avoid consuming full questions.
-    if len(q.split()) <= 9 and re.search(r"\\b(?:peak|slay|ate|goated|fire|based)\\b", q):
+    if len(q.split()) <= 9 and re.search(r"\b(?:peak|slay|ate|goated|fire|based)\b", q):
         return {
             "vi": "Nghe như bạn đang khen nó hết lời 😄 Bạn thích nhất điểm nào?",
             "en": "Sounds like that's a big compliment 😄 What stands out most to you?",
