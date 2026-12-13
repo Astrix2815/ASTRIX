@@ -1,0 +1,416 @@
+"""Private, per-server issue intake and moderation report triage."""
+from __future__ import annotations
+import asyncio
+import hashlib
+import os
+import sqlite3
+import threading
+import time
+from contextlib import contextmanager
+from pathlib import Path
+import discord
+from discord.ext import commands
+
+REPORT_CATEGORIES = {
+    "bug": "Bug / Broken feature",
+    "exploit": "Exploit / Economy abuse",
+    "player_safety": "Player safety / Harassment",
+    "server": "Server issue",
+    "suggestion": "Suggestion",
+    "other": "Other",
+}
+REPORT_STATUSES = {"open", "investigating", "resolved", "wont_fix"}
+
+class ReportUnavailable(RuntimeError):
+    pass
+
+class ReportRateLimited(RuntimeError):
+    def __init__(self, retry_after: int):
+        self.retry_after = max(1, int(retry_after))
+        super().__init__(f"Please wait {self.retry_after} seconds before sending another report.")
+
+class CommunityReportStore:
+    """Guild-isolated SQLite inbox. It never reads or writes player save data."""
+    def __init__(self, db_path: str | None = None, *, max_reports: int = 5000):
+        configured = (db_path or os.getenv("ASTRIX_REPORTS_DB", "")).strip()
+        if not configured:
+            data_dir = os.getenv("ASTRIX_DATA_DIR", "").strip()
+            if data_dir:
+                configured = str(Path(data_dir) / "astrix_community_reports.sqlite3")
+        self.db_path = configured
+        self.available = bool(configured)
+        self.max_reports = max(100, int(max_reports))
+        self._lock = threading.RLock()
+        if self.available:
+            path = Path(self.db_path)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            self._initialize()
+            try:
+                os.chmod(self.db_path, 0o600)
+            except OSError:
+                pass
+
+    def _connect(self):
+        if not self.available:
+            raise ReportUnavailable("Configure ASTRIX_DATA_DIR on the Railway persistent volume to enable reports.")
+        conn = sqlite3.connect(self.db_path, timeout=5.0)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA busy_timeout=5000")
+        conn.execute("PRAGMA foreign_keys=ON")
+        conn.execute("PRAGMA secure_delete=ON")
+        return conn
+
+    @contextmanager
+    def _connection(self):
+        conn = self._connect()
+        try:
+            yield conn
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+
+    def _initialize(self):
+        with self._lock, self._connection() as conn:
+            conn.execute("PRAGMA journal_mode=WAL")
+            conn.executescript("""
+                CREATE TABLE IF NOT EXISTS community_reports (
+                    id TEXT PRIMARY KEY, guild_id INTEGER NOT NULL,
+                    reporter_id INTEGER NOT NULL, channel_id INTEGER NOT NULL,
+                    category TEXT NOT NULL, title TEXT NOT NULL, details TEXT NOT NULL,
+                    fingerprint TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open',
+                    duplicate_count INTEGER NOT NULL DEFAULT 0,
+                    created_at REAL NOT NULL, updated_at REAL NOT NULL,
+                    last_reported_at REAL NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_reports_guild_status
+                    ON community_reports(guild_id,status,updated_at DESC);
+                CREATE INDEX IF NOT EXISTS idx_reports_fingerprint
+                    ON community_reports(guild_id,fingerprint,created_at DESC);
+                CREATE TABLE IF NOT EXISTS community_report_rate (
+                    guild_id INTEGER NOT NULL,user_id INTEGER NOT NULL,created_at REAL NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_report_rate
+                    ON community_report_rate(guild_id,user_id,created_at DESC);
+                CREATE TABLE IF NOT EXISTS community_report_events (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,report_id TEXT NOT NULL,
+                    guild_id INTEGER NOT NULL,actor_id INTEGER NOT NULL,
+                    old_status TEXT NOT NULL,new_status TEXT NOT NULL,created_at REAL NOT NULL,
+                    FOREIGN KEY(report_id) REFERENCES community_reports(id) ON DELETE CASCADE
+                );
+                CREATE TABLE IF NOT EXISTS community_report_config (
+                    guild_id INTEGER PRIMARY KEY,channel_id INTEGER,updated_at REAL NOT NULL
+                );
+            """)
+
+    @staticmethod
+    def _clean(value: str, limit: int) -> str:
+        return " ".join(str(value or "").replace("\x00", "").split()).strip()[:limit]
+
+    @staticmethod
+    def _fingerprint(category: str, title: str, details: str) -> str:
+        normalized = " ".join((category + " " + title + " " + details).casefold().split())
+        return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+    def submit(self, guild_id: int, reporter_id: int, channel_id: int,
+               category: str, title: str, details: str, *, now: float | None = None) -> dict:
+        guild, user, channel = int(guild_id), int(reporter_id), int(channel_id)
+        if guild <= 0 or user <= 0 or channel <= 0:
+            raise ValueError("Reports can only be submitted from a server channel.")
+        kind = str(category or "").strip().casefold()
+        if kind not in REPORT_CATEGORIES:
+            raise ValueError("Choose a valid report category.")
+        clean_title = self._clean(title, 90)
+        clean_details = self._clean(details, 1500)
+        if len(clean_title) < 4 or len(clean_details) < 12:
+            raise ValueError("Add a title of at least 4 characters and details of at least 12 characters.")
+        stamp = float(time.time() if now is None else now)
+        fingerprint = self._fingerprint(kind, clean_title, clean_details)
+        report_id = hashlib.sha256(
+            f"{guild}:{user}:{channel}:{stamp}:{fingerprint}".encode()
+        ).hexdigest()[:8].upper()
+        with self._lock, self._connection() as conn:
+            conn.execute("DELETE FROM community_report_rate WHERE created_at < ?", (stamp - 86400,))
+            recent = conn.execute(
+                "SELECT created_at FROM community_report_rate WHERE guild_id=? AND user_id=? "
+                "AND created_at>? ORDER BY created_at DESC LIMIT 2",
+                (guild, user, stamp - 600),
+            ).fetchall()
+            if len(recent) >= 2:
+                retry = int(600 - (stamp - float(recent[-1]["created_at"])))
+                raise ReportRateLimited(retry)
+            conn.execute(
+                "INSERT INTO community_report_rate(guild_id,user_id,created_at) VALUES(?,?,?)",
+                (guild, user, stamp),
+            )
+            duplicate = conn.execute(
+                "SELECT id FROM community_reports WHERE guild_id=? AND fingerprint=? "
+                "AND status IN ('open','investigating') AND created_at>? "
+                "ORDER BY created_at DESC LIMIT 1",
+                (guild, fingerprint, stamp - 30 * 86400),
+            ).fetchone()
+            if duplicate:
+                root_id = str(duplicate["id"])
+                conn.execute(
+                    "UPDATE community_reports SET duplicate_count=duplicate_count+1,"
+                    "last_reported_at=?,updated_at=? WHERE id=? AND guild_id=?",
+                    (stamp, stamp, root_id, guild),
+                )
+                count = conn.execute(
+                    "SELECT duplicate_count FROM community_reports WHERE id=?", (root_id,)
+                ).fetchone()[0]
+                return {"id": root_id, "duplicate": True, "duplicate_count": int(count)}
+            conn.execute(
+                "INSERT INTO community_reports(id,guild_id,reporter_id,channel_id,category,"
+                "title,details,fingerprint,status,duplicate_count,created_at,updated_at,last_reported_at) "
+                "VALUES(?,?,?,?,?,?,?,?, 'open',0,?,?,?)",
+                (report_id,guild,user,channel,kind,clean_title,clean_details,
+                 fingerprint,stamp,stamp,stamp),
+            )
+            conn.execute(
+                "DELETE FROM community_reports WHERE guild_id=? AND status IN ('resolved','wont_fix') "
+                "AND id IN (SELECT id FROM community_reports WHERE guild_id=? "
+                "AND status IN ('resolved','wont_fix') ORDER BY updated_at ASC "
+                "LIMIT MAX(0,(SELECT COUNT(*) FROM community_reports WHERE guild_id=?)-?))",
+                (guild,guild,guild,self.max_reports),
+            )
+        return {"id": report_id, "duplicate": False, "duplicate_count": 0}
+
+    def list_reports(self, guild_id: int, *, status: str | None = "open", limit: int = 10) -> list[dict]:
+        guild, safe_limit = int(guild_id), max(1, min(50, int(limit)))
+        with self._lock, self._connection() as conn:
+            if status is None:
+                rows = conn.execute(
+                    "SELECT * FROM community_reports WHERE guild_id=? ORDER BY updated_at DESC LIMIT ?",
+                    (guild,safe_limit),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT * FROM community_reports WHERE guild_id=? AND status=? "
+                    "ORDER BY updated_at DESC LIMIT ?", (guild,status,safe_limit),
+                ).fetchall()
+        return [dict(row) for row in rows]
+
+    def summary(self, guild_id: int) -> dict:
+        with self._lock, self._connection() as conn:
+            rows = conn.execute(
+                "SELECT status,category,COUNT(*) AS amount FROM community_reports "
+                "WHERE guild_id=? GROUP BY status,category", (int(guild_id),),
+            ).fetchall()
+        statuses = {key: 0 for key in REPORT_STATUSES}
+        categories = {}
+        for row in rows:
+            statuses[str(row["status"])] = statuses.get(str(row["status"]),0)+int(row["amount"])
+            categories[str(row["category"])] = categories.get(str(row["category"]),0)+int(row["amount"])
+        return {"statuses":statuses,"categories":categories}
+
+    def set_status(self, guild_id: int, report_id: str, status: str, actor_id: int,
+                   *, now: float | None = None) -> bool:
+        guild, actor = int(guild_id), int(actor_id)
+        target, rid = str(status or "").strip().casefold(), str(report_id).upper()
+        if target not in REPORT_STATUSES:
+            raise ValueError("Status must be open, investigating, resolved, or wont_fix.")
+        stamp = float(time.time() if now is None else now)
+        with self._lock, self._connection() as conn:
+            row = conn.execute(
+                "SELECT status FROM community_reports WHERE guild_id=? AND id=?", (guild,rid)
+            ).fetchone()
+            if row is None:
+                return False
+            old = str(row["status"])
+            if old == target:
+                return True
+            conn.execute(
+                "UPDATE community_reports SET status=?,updated_at=? WHERE guild_id=? AND id=?",
+                (target,stamp,guild,rid),
+            )
+            conn.execute(
+                "INSERT INTO community_report_events(report_id,guild_id,actor_id,old_status,new_status,created_at) "
+                "VALUES(?,?,?,?,?,?)", (rid,guild,actor,old,target,stamp),
+            )
+        return True
+
+    def set_channel(self, guild_id: int, channel_id: int) -> None:
+        guild = int(guild_id)
+        if guild <= 0:
+            raise ValueError("A server is required.")
+        with self._lock, self._connection() as conn:
+            conn.execute(
+                "INSERT INTO community_report_config(guild_id,channel_id,updated_at) VALUES(?,?,?) "
+                "ON CONFLICT(guild_id) DO UPDATE SET channel_id=excluded.channel_id,updated_at=excluded.updated_at",
+                (guild,int(channel_id),time.time()),
+            )
+
+    def get_channel(self, guild_id: int) -> int | None:
+        with self._lock, self._connection() as conn:
+            row = conn.execute(
+                "SELECT channel_id FROM community_report_config WHERE guild_id=?", (int(guild_id),)
+            ).fetchone()
+        return int(row["channel_id"]) if row and row["channel_id"] else None
+
+
+class ReportModal(discord.ui.Modal):
+    def __init__(self, store: CommunityReportStore):
+        super().__init__(title="ASTRIX • Private issue report", timeout=300)
+        self.store = store
+        self.category = discord.ui.TextInput(
+            label="Category", placeholder="bug / exploit / player_safety / server / suggestion / other",
+            max_length=24,
+        )
+        self.title_input = discord.ui.TextInput(
+            label="Short title", placeholder="What went wrong?", min_length=4, max_length=90,
+        )
+        self.details = discord.ui.TextInput(
+            label="What happened? Steps / expected / actual",
+            style=discord.TextStyle.paragraph,
+            placeholder="Describe what happened. Do not include passwords, tokens or private information.",
+            min_length=12, max_length=1500,
+        )
+        for item in (self.category,self.title_input,self.details):
+            self.add_item(item)
+
+    async def on_submit(self, interaction: discord.Interaction):
+        if interaction.guild is None:
+            return await interaction.response.send_message("Reports can only be sent inside a server.",ephemeral=True)
+        category = str(self.category.value or "").strip().casefold().replace(" ","_")
+        category = {"bug_report":"bug","safety":"player_safety","harassment":"player_safety",
+                    "server_issue":"server","idea":"suggestion"}.get(category,category)
+        await interaction.response.defer(ephemeral=True,thinking=True)
+        try:
+            result = await asyncio.to_thread(
+                self.store.submit,interaction.guild.id,interaction.user.id,interaction.channel_id,
+                category,self.title_input.value,self.details.value,
+            )
+        except (ReportRateLimited,ReportUnavailable,ValueError) as exc:
+            return await interaction.followup.send(str(exc),ephemeral=True)
+        channel_id = await asyncio.to_thread(self.store.get_channel,interaction.guild.id)
+        if channel_id:
+            channel = interaction.guild.get_channel(channel_id)
+            if channel is None:
+                try:
+                    channel = await interaction.guild.fetch_channel(channel_id)
+                except (discord.NotFound,discord.Forbidden,discord.HTTPException):
+                    channel = None
+            if channel is not None and hasattr(channel,"send"):
+                embed = discord.Embed(
+                    title=f"New ASTRIX report · #{result['id']}",
+                    description=discord.utils.escape_markdown(discord.utils.escape_mentions(str(self.details.value)))[:3500],
+                    color=discord.Color.orange(),
+                )
+                embed.add_field(name="Category",value=REPORT_CATEGORIES[category],inline=True)
+                embed.add_field(name="Status",value="Open",inline=True)
+                embed.add_field(name="Reporter",value=f"{interaction.user.mention} ({interaction.user.id})",inline=False)
+                embed.add_field(name="Channel",value=f"<#{interaction.channel_id}>",inline=True)
+                embed.set_footer(text="A report is an allegation, not a finding. Review before taking action.")
+                try:
+                    await channel.send(embed=embed,allowed_mentions=discord.AllowedMentions.none())
+                except (discord.Forbidden,discord.HTTPException):
+                    pass
+        if result["duplicate"]:
+            message = f"Report #{result['id']} matches an existing open report. Occurrence count: {result['duplicate_count']}."
+        else:
+            message = f"Your report #{result['id']} was saved privately for this server's moderators."
+        await interaction.followup.send(message,ephemeral=True)
+
+
+class ReportLaunchView(discord.ui.View):
+    def __init__(self,store:CommunityReportStore,requester_id:int):
+        super().__init__(timeout=300)
+        self.store,self.requester_id=store,int(requester_id)
+
+    @discord.ui.button(label="Submit a private report",style=discord.ButtonStyle.primary,emoji="📝")
+    async def submit_report(self,interaction:discord.Interaction,button:discord.ui.Button):
+        if interaction.user.id!=self.requester_id:
+            return await interaction.response.send_message("Run a report command yourself to open your own form.",ephemeral=True)
+        if interaction.guild is None:
+            return await interaction.response.send_message("Reports must be submitted inside a server.",ephemeral=True)
+        await interaction.response.send_modal(ReportModal(self.store))
+
+
+class CommunityReportsCog(commands.Cog):
+    def __init__(self,bot:commands.Bot):
+        self.bot=bot
+        self.store=CommunityReportStore()
+
+    @staticmethod
+    def _can_review(member)->bool:
+        perms=getattr(member,"guild_permissions",None)
+        return bool(perms and (perms.administrator or perms.manage_guild or perms.manage_messages))
+
+    @commands.hybrid_command(name="report",aliases=["bugreport"],description="Privately report a bug or server issue")
+    @commands.guild_only()
+    async def report(self,ctx:commands.Context):
+        if not self.store.available:
+            return await ctx.send("The report inbox is not configured yet. Ask a server admin to contact the bot owner.")
+        view=ReportLaunchView(self.store,ctx.author.id)
+        await ctx.send(
+            "Use this private form to report a bug, exploit, player-safety concern, server issue or suggestion. "
+            "Only this server's configured moderator inbox can receive the report.",
+            view=view,ephemeral=bool(ctx.interaction),allowed_mentions=discord.AllowedMentions.none(),
+        )
+
+    @commands.hybrid_command(name="reports",aliases=["report_inbox"],description="Review this server's community reports")
+    @commands.guild_only()
+    async def reports(self,ctx:commands.Context):
+        if not self._can_review(ctx.author):
+            return await ctx.send("You need Manage Messages, Manage Server, or Administrator to review reports.",ephemeral=bool(ctx.interaction))
+        if not self.store.available:
+            return await ctx.send("The report inbox is unavailable because persistent storage is not configured.",ephemeral=bool(ctx.interaction))
+        summary=await asyncio.to_thread(self.store.summary,ctx.guild.id)
+        records=await asyncio.to_thread(self.store.list_reports,ctx.guild.id,status="open",limit=8)
+        lines=[
+            f"Open: {summary['statuses'].get('open',0)} · Investigating: {summary['statuses'].get('investigating',0)} · "
+            f"Resolved: {summary['statuses'].get('resolved',0)} · Won't fix: {summary['statuses'].get('wont_fix',0)}",
+            "", "Open reports",
+        ]
+        for item in records:
+            title=discord.utils.escape_markdown(discord.utils.escape_mentions(item["title"]))
+            details=discord.utils.escape_markdown(discord.utils.escape_mentions(item["details"]))
+            lines.append(
+                f"#{item['id']} · {REPORT_CATEGORIES.get(item['category'],'Other')} — {title}\n"
+                f"{details[:220]}{'…' if len(details)>220 else ''}\n"
+                f"Occurrences: {1+int(item['duplicate_count'])} · Reporter ID: {item['reporter_id']}"
+            )
+        if not records:
+            lines.append("No open reports.")
+        embed=discord.Embed(title=f"{ctx.guild.name} • Community Report Inbox",
+                            description="\n".join(lines)[:4000],color=discord.Color.blurple())
+        await ctx.send(embed=embed,ephemeral=bool(ctx.interaction),allowed_mentions=discord.AllowedMentions.none())
+
+    @commands.hybrid_command(name="report_status",description="Update a report's triage status")
+    @commands.guild_only()
+    async def report_status(self,ctx:commands.Context,report_id:str,status:str):
+        if not self._can_review(ctx.author):
+            return await ctx.send("You need Manage Messages, Manage Server, or Administrator to update reports.",ephemeral=bool(ctx.interaction))
+        if not self.store.available:
+            return await ctx.send("The report inbox is unavailable because persistent storage is not configured.",ephemeral=bool(ctx.interaction))
+        try:
+            changed=await asyncio.to_thread(self.store.set_status,ctx.guild.id,report_id,status,ctx.author.id)
+        except ValueError as exc:
+            return await ctx.send(str(exc),ephemeral=bool(ctx.interaction))
+        if not changed:
+            return await ctx.send(f"Report #{report_id.upper()} was not found in this server.",ephemeral=bool(ctx.interaction))
+        await ctx.send(f"Report #{report_id.upper()} status updated to {status.casefold()}.",ephemeral=bool(ctx.interaction))
+
+    @commands.hybrid_command(name="report_channel",description="Set the private moderator channel for new reports")
+    @commands.guild_only()
+    async def report_channel(self,ctx:commands.Context,channel:discord.TextChannel):
+        perms=getattr(ctx.author,"guild_permissions",None)
+        if not perms or not (perms.administrator or perms.manage_guild):
+            return await ctx.send("Only a server administrator or member with Manage Server can configure the report channel.",ephemeral=bool(ctx.interaction))
+        bot_member=ctx.guild.me
+        bot_perms=channel.permissions_for(bot_member) if bot_member else None
+        if not bot_perms or not (bot_perms.send_messages and bot_perms.embed_links):
+            return await ctx.send("I need Send Messages and Embed Links in that channel.",ephemeral=bool(ctx.interaction))
+        if not self.store.available:
+            return await ctx.send("The report inbox is unavailable because persistent storage is not configured.",ephemeral=bool(ctx.interaction))
+        await asyncio.to_thread(self.store.set_channel,ctx.guild.id,channel.id)
+        await ctx.send(
+            f"New reports will be forwarded to {channel.mention}. Make sure this channel is private to your moderation team.",
+            ephemeral=bool(ctx.interaction),allowed_mentions=discord.AllowedMentions.none(),
+        )
+
+async def setup(bot:commands.Bot):
+    await bot.add_cog(CommunityReportsCog(bot))

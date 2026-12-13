@@ -24,7 +24,7 @@ _raw_owner = (os.getenv("OWNER_ID") or os.getenv("BOT_OWNER_ID") or "0").strip()
 OWNER_ID = int(_raw_owner) if _raw_owner.isdigit() else 0
 
 MUSEUM_EXTENSIONS = ["museum.cog"]
-EXTRA_MUSEUM_EXTENSIONS = ["museum.extra_cog", "museum.community"]
+EXTRA_MUSEUM_EXTENSIONS = ["museum.extra_cog", "museum.community", "museum.community_reports"]
 
 
 def _reload_museum_modules():
@@ -1377,6 +1377,7 @@ class HelpMenuView(discord.ui.LayoutView):
           ("a cooldown (a cd)", "Check event, expedition and reward timers.", "cooldown", True),
           ("a top", "View the leaderboard.", "top", True),
           ("a vote (a vt)", "Open the community voting page.", "vote", True),
+          ("a report", "Privately report a bug, exploit, player-safety concern or server issue.", "report", True),
       ),
       "museum_controls": (
           ("a menu", "Open the Interactive Hub.", "menu", True),
