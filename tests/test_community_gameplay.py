@@ -23,6 +23,12 @@ class AstrixGameplayGuideTests(unittest.TestCase):
         self.assertIsNotNone(answer)
         self.assertIn("Vòng lặp cơ bản", answer)
 
+    def test_exact_user_reported_vietnamese_question(self):
+        question = "Chơi game của bot này như thế nào?"
+        answer = answer_astrix_gameplay_question(question, "vi")
+        self.assertIsNotNone(answer)
+        self.assertIn("a guide", answer)
+
     def test_english_bot_game_question(self):
         answer = answer_astrix_gameplay_question("How do I play this bot's game?", "en")
         self.assertIsNotNone(answer)
