@@ -6,6 +6,7 @@ guide indexes. Live game facts are deliberately not guessed.
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from collections.abc import Sequence
 
 from museum.config import DAILY_QUESTS, DIG_REST_HOURS, GEODE_STONES, PULL_CONFIG, SHARD_CURRENCY, SHOP_ITEMS
@@ -438,6 +439,41 @@ def _answer_single_game_question(text: str, language: str = "en", game: str | No
                                   "latest patch", "patch mới nhất", "event schedule", "lịch event")):
         return messages["not_live"]
     return None
+
+
+@dataclass(frozen=True)
+class KnowledgeAnswer:
+    """A grounded answer plus an explicit retrieval state for downstream composition."""
+
+    text: str | None
+    status: str
+    source: str | None
+    verified: bool
+
+
+def retrieve_game_knowledge(
+    text: str, language: str = "en", game: str | None = None
+) -> KnowledgeAnswer:
+    """Retrieve an answer and expose whether it is verified, unavailable, or unknown."""
+    answer = answer_game_question(text, language, game)
+    if answer is None:
+        return KnowledgeAnswer(None, "unsupported", None, False)
+
+    query = str(text or "").casefold()
+    live_terms = (
+        "current banner", "banner hiện tại", "tier list", "meta hiện tại",
+        "latest patch", "patch mới nhất", "event schedule", "lịch event",
+        "current meta", "banner now", "latest version",
+    )
+    if any(term in query for term in live_terms):
+        return KnowledgeAnswer(answer, "live_unavailable", None, False)
+
+    return KnowledgeAnswer(
+        answer,
+        "verified",
+        "ASTRIX repository configuration and curated guide index",
+        True,
+    )
 
 
 def answer_game_question(text: str, language: str = "en", game: str | None = None) -> str | None:
