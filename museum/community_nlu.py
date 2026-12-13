@@ -170,7 +170,7 @@ _SCRIPT_ALIASES = {
         "क्या कर सकते": " what can you do ", "गचा": " pull ",
         "किरदार": " character ", "संग्रह": " collection ",
         "टीम": " team ", "कीमत": " price ", "कितना": " how much ",
-        "संभावना": " probability ", "क्या करता": " what does ", "क्या है": " what is ",
+        "संभावना": " probability ", "कितनी": " how much ", "क्या करता": " what does ", "क्या है": " what is ",
         "कौन से": " which ", "सूची": " list ", "तुलना": " compare ",
     },
 }
