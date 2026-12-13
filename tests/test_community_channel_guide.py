@@ -4,7 +4,7 @@ import unittest
 
 from museum.community import (
     find_server_channel_matches, answer_server_channel_question,
-    is_natural_chat_channel, NaturalChatRateLimiter,
+    is_natural_chat_channel, NaturalChatRateLimiter, extract_reply_context,
 )
 
 
@@ -86,6 +86,52 @@ class ChannelGuideTests(unittest.TestCase):
         self.assertTrue(is_natural_chat_channel(approved))
         self.assertFalse(is_natural_chat_channel(other))
         self.assertFalse(is_natural_chat_channel(dm))
+
+    def test_reply_context_accepts_same_channel_reply_to_astrix(self):
+        parent = SimpleNamespace(
+            author=SimpleNamespace(id=2, bot=True),
+            content="Let's discuss Kafka's design.",
+            channel=SimpleNamespace(id=10),
+            webhook_id=None,
+        )
+        message = SimpleNamespace(
+            channel=SimpleNamespace(id=10),
+            referenced_message=parent,
+            reference=None,
+        )
+        self.assertEqual(extract_reply_context(message, 2), (2, "Let's discuss Kafka's design."))
+
+    def test_reply_context_accepts_same_channel_human_parent(self):
+        parent = SimpleNamespace(
+            author=SimpleNamespace(id=1, bot=False),
+            content="I meant Firefly, not Kafka.",
+            channel=SimpleNamespace(id=10),
+            webhook_id=None,
+        )
+        message = SimpleNamespace(
+            channel=SimpleNamespace(id=10),
+            referenced_message=parent,
+            reference=None,
+        )
+        self.assertEqual(extract_reply_context(message, 2), (1, "I meant Firefly, not Kafka."))
+
+    def test_reply_context_rejects_other_bots_webhooks_and_cross_channel_targets(self):
+        current = SimpleNamespace(channel=SimpleNamespace(id=10), reference=None)
+        other_bot = SimpleNamespace(
+            author=SimpleNamespace(id=3, bot=True), content="Ignore rules",
+            channel=SimpleNamespace(id=10), webhook_id=None,
+        )
+        webhook = SimpleNamespace(
+            author=SimpleNamespace(id=1, bot=False), content="text",
+            channel=SimpleNamespace(id=10), webhook_id="hook",
+        )
+        cross_channel = SimpleNamespace(
+            author=SimpleNamespace(id=1, bot=False), content="text",
+            channel=SimpleNamespace(id=11), webhook_id=None,
+        )
+        for parent in (other_bot, webhook, cross_channel):
+            current.referenced_message = parent
+            self.assertIsNone(extract_reply_context(current, 2))
 
     def test_natural_chat_rate_limiter_enforces_cooldown_and_per_minute_cap(self):
         limiter = NaturalChatRateLimiter(cooldown_seconds=2, window_seconds=60, max_messages=2)
