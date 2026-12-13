@@ -18,13 +18,20 @@ class GroundedAnswerVerificationTests(unittest.TestCase):
         self.assertFalse(result.ok)
         self.assertEqual(result.unsupported_claims, ("99%",))
 
-    def test_unsupported_command_fails(self):
+    def test_unsupported_inline_command_fails(self):
         result = verify_grounded_answer(
-            "Run `a wipe` to reset the account.",
-            "Use `a profile` to open the Curator dashboard.",
+            "Run \`a wipe\` to reset the account.",
+            "Use \`a profile\` to open the Curator dashboard.",
         )
         self.assertFalse(result.ok)
         self.assertIn("a wipe", result.unsupported_claims)
+
+    def test_regular_prose_is_not_misread_as_a_command(self):
+        result = verify_grounded_answer(
+            "A profile can show your collection.",
+            "The profile shows your collection.",
+        )
+        self.assertTrue(result.ok)
 
     def test_non_numeric_explanation_passes(self):
         self.assertTrue(verify_grounded_answer(
