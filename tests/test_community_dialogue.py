@@ -137,7 +137,7 @@ class DailyConversationTests(unittest.TestCase):
     def test_mixed_language_gen_z_reactions(self):
         self.assertIn("compliment", respond_to_daily_turn("this is peak fr", "en").lower())
         self.assertIn("khen", respond_to_daily_turn("cái này peak fr", "vi").lower())
-        self.assertIn("surprised", respond_to_daily_turn("bro wtf", "en").lower())
+        self.assertIn("caught you off guard", respond_to_daily_turn("bro wtf", "en").lower())
 
     def test_thirty_turn_character_thread_keeps_subject(self):
         turns = [("Tell me about this character Firefly", "Sure, what aspect?")]
