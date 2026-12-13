@@ -27,6 +27,9 @@ class Understanding:
     ambiguous_entity: bool = False
     entity_confidence: float = 0.0
     requires_clarification: bool = False
+    candidate_games: tuple[str, ...] = ()
+    ambiguous_character: str | None = None
+    explicit_game: bool = False
 
 
 _GAME_ALIASES = {
@@ -179,7 +182,9 @@ def _known_characters() -> list[tuple[str, str | None]]:
     return sorted(found, key=lambda pair: len(pair[0]), reverse=True)
 
 
-def _resolve_character(text: str, game: str | None) -> tuple[str | None, str | None, bool]:
+def _resolve_character(
+    text: str, game: str | None
+) -> tuple[str | None, str | None, bool, tuple[str, ...], str | None]:
     matches: list[tuple[str, str | None]] = []
     for name, source_game in _known_characters():
         if source_game and game and source_game != game:
@@ -194,7 +199,11 @@ def _resolve_character(text: str, game: str | None) -> tuple[str | None, str | N
             if game_matches:
                 matches = game_matches
             elif conflicting_matches:
-                return None, game, True
+                candidate_games = tuple(sorted({
+                    source_game for _, source_game in conflicting_matches if source_game
+                }))
+                names = {name for name, _ in conflicting_matches}
+                return None, game, True, candidate_games, next(iter(names)) if len(names) == 1 else None
         longest = len(matches[0][0])
         best = [item for item in matches if len(item[0]) == longest]
         names = {name.casefold() for name, _ in best}
@@ -208,7 +217,10 @@ def _resolve_character(text: str, game: str | None) -> tuple[str | None, str | N
             if not source_games:
                 return name, None, False
         # A same-name character appearing in multiple game rosters is ambiguous.
-        return None, game, True
+        candidate_games = tuple(sorted({
+            source_game for _, source_game in best if source_game
+        }))
+        return None, game, True, candidate_games, best[0][0] if len(names) == 1 else None
 
     # Fuzzy recovery is limited to known single-token character names and a
     # high similarity threshold. It must never rewrite ordinary prose.
@@ -232,8 +244,8 @@ def _resolve_character(text: str, game: str | None) -> tuple[str | None, str | N
                 second_score = score
     if best_candidate and best_score >= 0.84 and best_score - second_score >= 0.035:
         name, source_game = best_candidate
-        return name, (source_game or game), False
-    return None, game, False
+        return name, (source_game or game), False, (), None
+    return None, game, False, (), None
 
 
 def _resolve_item(text: str) -> str | None:
@@ -315,7 +327,9 @@ def understand_message(
     normalized = normalize_message(str(text or ""), language)
     intents, confidence = _match_intents(normalized)
     game = _resolve_game(normalized) or channel_game
-    character, game, ambiguous = _resolve_character(normalized, game)
+    character, game, ambiguous, candidate_games, ambiguous_character = _resolve_character(
+        normalized, game
+    )
     item = _resolve_item(normalized)
     explicit_game = _resolve_game(normalized)
     follow_up = _is_follow_up(str(text or ""), bool(previous_text))
@@ -335,7 +349,20 @@ def understand_message(
         if character is None and item is None:
             # Preserve uncertainty when the previous turn named multiple entities.
             if prior.ambiguous_entity:
-                ambiguous = True
+                # A short game-name reply resolves an earlier same-name
+                # character ambiguity when it selects one of the known games.
+                if (
+                    explicit_game
+                    and prior.ambiguous_character
+                    and explicit_game in prior.candidate_games
+                ):
+                    character = prior.ambiguous_character
+                    game = explicit_game
+                    ambiguous = False
+                    corrected.append(character)
+                    query_text += " " + character
+                else:
+                    ambiguous = True
             if prior.character:
                 character = prior.character
                 query_text += " " + prior.character
@@ -389,4 +416,7 @@ def understand_message(
         ambiguous_entity=ambiguous,
         entity_confidence=entity_confidence,
         requires_clarification=ambiguous,
+        candidate_games=candidate_games,
+        ambiguous_character=ambiguous_character,
+        explicit_game=bool(explicit_game),
     )
