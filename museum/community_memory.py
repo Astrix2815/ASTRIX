@@ -42,6 +42,9 @@ class ConversationMemory:
         )
         self.last_reply: dict[Hashable, float] = {}
         self.last_activity: dict[Hashable, float] = {}
+        # Global expiry scans are amortized; active-session expiry stays per-turn.
+        self.prune_interval_seconds = 30.0
+        self._last_prune_at: float | None = None
 
     def clear(self, key: Hashable) -> None:
         """Forget every piece of conversational state for one isolated session."""
@@ -52,6 +55,7 @@ class ConversationMemory:
 
     def prune(self, now: float) -> None:
         """Expire idle sessions and enforce the hard session cap."""
+        self._last_prune_at = now
         expired = [
             key for key, last_seen in self.last_activity.items()
             if now - last_seen > self.ttl_seconds
@@ -74,7 +78,13 @@ class ConversationMemory:
             self.clear(key)
             last_seen = None
         if last_seen is None and key not in self.last_activity:
-            self.prune(now)
+            # Avoid scanning all sessions for every new user. The active key
+            # is still checked above and the hard capacity cap is always enforced.
+            if (
+                self._last_prune_at is None
+                or now - self._last_prune_at >= self.prune_interval_seconds
+            ):
+                self.prune(now)
             if len(self.last_activity) >= self.max_sessions:
                 oldest_key = min(
                     self.last_activity, key=self.last_activity.__getitem__
