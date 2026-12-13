@@ -131,6 +131,50 @@ class CommunityIntelligenceTests(unittest.TestCase):
         self.assertIsNone(parsed.character)
         self.assertIsNone(parsed.game)
 
+    def test_short_explicit_new_character_does_not_inherit_previous_item(self):
+        parsed = understand_message(
+            "Build Kafka",
+            "en",
+            previous_text="What does the Astral Geode do?",
+        )
+        self.assertEqual(parsed.character, "Kafka")
+        self.assertIsNone(parsed.item)
+        self.assertFalse(parsed.is_follow_up)
+
+    def test_new_shop_item_does_not_inherit_previous_character(self):
+        parsed = understand_message(
+            "What is the AFK Expedition Radar?",
+            "en",
+            previous_text="Can you give me a build for Firefly?",
+        )
+        self.assertEqual(parsed.item, "shop:afk_radar")
+        self.assertIsNone(parsed.character)
+
+    def test_explicit_new_character_in_follow_up_does_not_mix_old_item(self):
+        parsed = understand_message(
+            "What about Kafka build?",
+            "en",
+            previous_text="What does the Astral Geode do?",
+        )
+        self.assertEqual(parsed.character, "Kafka")
+        self.assertIsNone(parsed.item)
+
+    def test_intent_and_entity_confidence_are_separate(self):
+        exact = understand_message("Build Firefly", "en")
+        ambiguous = understand_message("Build Lucy", "en")
+        self.assertGreater(exact.entity_confidence, 0.9)
+        self.assertTrue(ambiguous.requires_clarification)
+        self.assertLess(ambiguous.entity_confidence, exact.entity_confidence)
+
+    def test_vietnamese_short_follow_up_still_inherits_previous_entity(self):
+        parsed = understand_message(
+            "gia bao nhieu?",
+            "vi",
+            previous_text="Astral Geode la gi?",
+        )
+        self.assertTrue(parsed.is_follow_up)
+        self.assertEqual(parsed.item, "astral")
+
     def test_vietnamese_profile_phone_and_achievement_intents_are_recognized(self):
         profile = understand_message("mở hồ sơ của tôi", "vi")
         phone = understand_message("chế độ điện thoại", "vi")
