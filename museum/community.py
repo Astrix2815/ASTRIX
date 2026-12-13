@@ -244,6 +244,7 @@ class LocalContextAssistant:
         from museum.i18n import normalize_language
 
         lang = normalize_language(language)
+        requested_lang = language if language in {"vi", "en", "ja", "zh-CN", "ko", "hi", "es", "fr", "de"} else lang
         from museum.community_knowledge import retrieve_game_knowledge, social_reply
         from museum.community_nlu import normalize_message, detect_language
         from museum.community_dialogue import respond_to_daily_turn, is_correction, is_topic_switch, strip_correction_prefix
@@ -287,14 +288,18 @@ class LocalContextAssistant:
         if topic_reset:
             previous_user = ""
             previous_assistant = ""
-        turn_lang = detect_language(daily_input, fallback=lang)
+        turn_lang = detect_language(daily_input, fallback=requested_lang)
         # A bare English greeting ("hello", "hi", "hey") is language-neutral in
         # chat and should respect the player's selected locale. Longer messages
         # and clear non-English cues still use per-turn detection.
         if normalize_message(daily_input, turn_lang).casefold().strip(" ?!.") in {
             "hello", "hi", "hey", "yo",
         }:
-            turn_lang = lang
+            turn_lang = requested_lang
+        # Keep the whole reply pipeline on the detected turn language, not just
+        # the social-reply branch. This matters for ES/FR/DE, which the older
+        # UI-locale normalizer otherwise maps to English.
+        lang = turn_lang
         # A one-word aspect reply is not generic small talk: let it reach the
         # character/entity router with the previous subject attached. The daily
         # dialogue helper can acknowledge it, but returning there would prevent
