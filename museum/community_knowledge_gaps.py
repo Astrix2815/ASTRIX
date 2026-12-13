@@ -112,6 +112,20 @@ class KnowledgeGapStore:
                     );
                     CREATE INDEX IF NOT EXISTS idx_knowledge_gaps_recent
                         ON knowledge_gaps(guild_id, last_seen DESC);
+                    CREATE TABLE IF NOT EXISTS community_knowledge_entries (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        guild_id INTEGER NOT NULL,
+                        question_hash TEXT NOT NULL,
+                        question TEXT NOT NULL,
+                        answer TEXT NOT NULL,
+                        language TEXT NOT NULL,
+                        game TEXT,
+                        approved_at REAL NOT NULL,
+                        approved_by INTEGER NOT NULL,
+                        UNIQUE(guild_id, question_hash)
+                    );
+                    CREATE INDEX IF NOT EXISTS idx_community_knowledge_entries_guild
+                        ON community_knowledge_entries(guild_id, approved_at DESC);
                 """)
                 connection.commit()
             finally:
@@ -250,6 +264,115 @@ class KnowledgeGapStore:
                 ).fetchall()
                 connection.commit()
                 return [dict(row) for row in rows]
+            finally:
+                connection.close()
+
+    def approve(self, guild_id: int, gap_id: int, answer: str,
+                approved_by: int) -> int | None:
+        """Promote one pending question only after an explicit manager review."""
+        if not self.available:
+            return None
+        value = " ".join(str(answer or "").split()).strip()
+        value = re.sub(r"<@!?\\d+>", "@user", value)
+        value = re.sub(r"@everyone|@here", "@\\u200b", value, flags=re.I)
+        if not value or len(value) > 1600:
+            raise ValueError("Approved answers must contain 1–1600 characters.")
+        if any(pattern.search(value) for pattern in _SECRET_PATTERNS):
+            raise ValueError("Do not publish passwords, API keys, tokens, or private credentials.")
+        guild = int(guild_id or 0)
+        with self._lock:
+            connection = self._connect()
+            try:
+                row = connection.execute(
+                    "SELECT question_hash,question,language,game FROM knowledge_gaps "
+                    "WHERE guild_id=? AND id=?",
+                    (guild, int(gap_id)),
+                ).fetchone()
+                if row is None:
+                    return None
+                now = time.time()
+                connection.execute(
+                    "INSERT INTO community_knowledge_entries(guild_id,question_hash,question,"
+                    "answer,language,game,approved_at,approved_by) VALUES(?,?,?,?,?,?,?,?) "
+                    "ON CONFLICT(guild_id,question_hash) DO UPDATE SET "
+                    "question=excluded.question,answer=excluded.answer,language=excluded.language,"
+                    "game=excluded.game,approved_at=excluded.approved_at,approved_by=excluded.approved_by",
+                    (guild, row["question_hash"], row["question"], value,
+                     row["language"], row["game"], now, int(approved_by)),
+                )
+                entry = connection.execute(
+                    "SELECT id FROM community_knowledge_entries "
+                    "WHERE guild_id=? AND question_hash=?",
+                    (guild, row["question_hash"]),
+                ).fetchone()
+                connection.execute(
+                    "DELETE FROM knowledge_gaps WHERE guild_id=? AND id=?",
+                    (guild, int(gap_id)),
+                )
+                connection.commit()
+                return int(entry["id"])
+            finally:
+                connection.close()
+
+    def retrieve_approved_answer(self, guild_id: int, query: str,
+                                 language: str = "en", game: str | None = None) -> str | None:
+        """Return a reviewed answer only for a strong, same-language and game match."""
+        if not self.available or not str(query or "").strip():
+            return None
+        guild = int(guild_id or 0)
+        if guild <= 0:
+            return None
+        from museum.community_retrieval import _tokens
+        query_tokens = set(_tokens(query, language))
+        if len(query_tokens) < 2:
+            return None
+        with self._lock:
+            connection = self._connect()
+            try:
+                rows = connection.execute(
+                    "SELECT question,answer,language,game FROM community_knowledge_entries "
+                    "WHERE guild_id=? ORDER BY approved_at DESC LIMIT 100",
+                    (guild,),
+                ).fetchall()
+            finally:
+                connection.close()
+        ranked = []
+        normalized_query = " ".join(str(query).casefold().split())
+        for row in rows:
+            if str(row["language"] or "en") != str(language or "en"):
+                continue
+            if row["game"] and str(row["game"]) != str(game or ""):
+                continue
+            question = str(row["question"])
+            terms = set(_tokens(question, language))
+            overlap = query_tokens & terms
+            if len(overlap) < 2:
+                continue
+            coverage = len(overlap) / max(1, len(query_tokens))
+            precision = len(overlap) / max(1, len(terms))
+            score = (2 * coverage * precision) / max(0.001, coverage + precision)
+            exact = normalized_query == " ".join(question.casefold().split())
+            if exact or (coverage >= 0.45 and precision >= 0.45):
+                ranked.append((2.0 if exact else score, str(row["answer"])))
+        ranked.sort(key=lambda item: item[0], reverse=True)
+        if not ranked:
+            return None
+        if len(ranked) > 1 and ranked[0][0] - ranked[1][0] < 0.08:
+            return None
+        return ranked[0][1]
+
+    def remove_entry(self, guild_id: int, entry_id: int) -> bool:
+        if not self.available:
+            return False
+        with self._lock:
+            connection = self._connect()
+            try:
+                cursor = connection.execute(
+                    "DELETE FROM community_knowledge_entries WHERE guild_id=? AND id=?",
+                    (int(guild_id or 0), int(entry_id)),
+                )
+                connection.commit()
+                return cursor.rowcount == 1
             finally:
                 connection.close()
 
