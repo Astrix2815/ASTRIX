@@ -73,7 +73,8 @@ class CommunityAnswerAuditTests(unittest.TestCase):
         )
         self.assertNotEqual(result["verification_status"], "source_conflict")
         self.assertEqual(result["source_conflicts"], [])
-\n    def test_absolute_claims_raise_review_signal(self):
+
+    def test_absolute_claims_raise_review_signal(self):
         result = audit_generated_answer(
             "Is this always guaranteed?",
             "This is always guaranteed.",
