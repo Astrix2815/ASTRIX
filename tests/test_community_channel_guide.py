@@ -24,8 +24,10 @@ class ChannelGuideTests(unittest.TestCase):
         self.bot_member = SimpleNamespace(id=2, is_bot_member=True)
         self.general = FakeChannel(10, "general", "General community chat", position=0)
         self.feedback = FakeChannel(11, "suggestions", "Share ideas, feedback and feature requests", position=1)
+        self.bug_reports = FakeChannel(13, "bug-reports", "Report bugs, errors and command issues", position=2)
+        self.japanese_help = FakeChannel(14, "質問", "バグや不具合の報告・投稿はこちら", position=3)
         self.hidden = FakeChannel(12, "staff-reports", "Private bug reports", user_view=False, user_send=False)
-        self.guild = SimpleNamespace(me=self.bot_member, text_channels=[self.general, self.feedback, self.hidden])
+        self.guild = SimpleNamespace(me=self.bot_member, text_channels=[self.general, self.feedback, self.bug_reports, self.japanese_help, self.hidden])
 
     def test_suggestions_match_topic_and_exclude_channels_member_cannot_access(self):
         result = find_server_channel_matches(self.guild, self.user, "where should I post suggestions?")
@@ -43,6 +45,36 @@ class ChannelGuideTests(unittest.TestCase):
 
     def test_unrelated_chat_is_not_intercepted(self):
         self.assertIsNone(answer_server_channel_question(self.guild, self.user, "Tell me about this character", "en"))
+
+    def test_english_where_question_is_not_lost_with_stop_words(self):
+        answer = answer_server_channel_question(
+            self.guild, self.user, "Where should I post suggestions?", "en"
+        )
+        self.assertIn("<#11>", answer)
+
+    def test_english_report_bug_question_routes_to_public_bug_channel(self):
+        answer = answer_server_channel_question(
+            self.guild, self.user, "Where can I report a bug?", "en"
+        )
+        self.assertIn("<#13>", answer)
+        self.assertNotIn("<#12>", answer)
+
+    def test_vietnamese_report_question_routes_to_public_bug_channel(self):
+        answer = answer_server_channel_question(
+            self.guild, self.user, "Mình báo lỗi ở đâu?", "vi"
+        )
+        self.assertIn("<#13>", answer)
+        self.assertNotIn("<#12>", answer)
+
+    def test_channel_mention_without_routing_intent_is_not_intercepted(self):
+        self.assertIsNone(
+            answer_server_channel_question(self.guild, self.user, "I like this channel", "en")
+        )
+
+    def test_cjk_channel_question_is_recognized_without_whitespace_tokenization(self):
+        self.assertIsNotNone(
+            answer_server_channel_question(self.guild, self.user, "どのチャンネルに投稿すればいい？", "ja")
+        )
 
 
 if __name__ == "__main__":
