@@ -101,12 +101,12 @@ class GenerativeRuntimeIntegrationTests(unittest.TestCase):
                 assistant.model_grounding = lambda *args: "Verified facts."
 
                 # Local memory opt-in does not silently authorize sending it to a provider.
-                await assistant.respond_async(make_message("What does Firefly do?"), "en")
+                await assistant.respond_async(make_message("Please keep answers concise."), "en")
                 self.assertEqual(engine.calls[-1]["memory_context"], "")
 
                 memory.set_provider_sharing(1, 3, True)
                 assistant.last_reply.clear()  # isolate this test from the normal chat cooldown
-                await assistant.respond_async(make_message("What does Firefly do?"), "en")
+                await assistant.respond_async(make_message("Please keep answers concise."), "en")
                 self.assertIn("I prefer concise answers", engine.calls[-1]["memory_context"])
                 self.assertIn("BEGIN_UNTRUSTED_USER_MEMORY", engine.calls[-1]["memory_context"])
 
