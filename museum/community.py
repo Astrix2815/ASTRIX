@@ -1204,8 +1204,9 @@ class CommunityCog(commands.Cog):
         if not answer:
             return
 
-        # The offline Cognitive Engine is the only runtime response path.
-        # No provider client, API key, network request, or model is initialized.
+        # The grounded offline engine always runs first. An optional provider
+        # improves the draft only when an operator explicitly configured a key;
+        # otherwise no network request is made and the offline answer is returned.
         self.assistant.remember_dialogue(message, clean, answer)
         try:
             await message.reply(
