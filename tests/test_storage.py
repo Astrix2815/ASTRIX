@@ -198,7 +198,6 @@ def _clear_github_env():
 
 
 class CorruptSaveTests(unittest.TestCase):
-
   def setUp(self):
     self.tmp = tempfile.TemporaryDirectory()
     self.path = os.path.join(self.tmp.name, "saves.json")
@@ -397,8 +396,7 @@ class GithubPullFallbackTests(unittest.TestCase):
   def test_empty_private_repo_is_seeded_from_local_save(self):
     with open(self.path, "w", encoding="utf-8") as f:
       json.dump(self.payload, f)
-    self.st.github_remote_missing = True
-    _FakeSession.responses = [
+    self.st.github_remote_missing = True    _FakeSession.responses = [
         _FakeResp(200, {"private": True, "default_branch": "main"}),
         _FakeResp(404, text="Not Found"),
         _FakeResp(201, {"content": {"sha": "created"}}),
@@ -439,6 +437,56 @@ class GithubPullFallbackTests(unittest.TestCase):
     with open(self.st.remote_conflict_path, encoding="utf-8") as handle:
       remote_copy = json.load(handle)
     self.assertEqual(set(remote_copy), set(self.payload))
+
+
+  def test_push_logs_success_only_after_readback_sha256_matches(self):
+    import base64
+    import contextlib
+    import io
+
+    snapshot = {"1": {"coins": 100}, "2": {"coins": 250}}
+    serialized = json.dumps(snapshot, ensure_ascii=False, indent=2)
+    encoded = base64.b64encode(serialized.encode()).decode()
+    _FakeSession.responses = [
+        _FakeResp(200, {"private": True, "default_branch": "main"}),
+        _FakeResp(200, {"sha": "old-blob"}),
+        _FakeResp(200, {"commit": {"sha": "new-commit"}}),
+        _FakeResp(200, {"content": encoded, "size": len(serialized)}),
+    ]
+    output = io.StringIO()
+    with contextlib.redirect_stdout(output):
+      pushed = asyncio.run(self.st._push_once(serialized))
+
+    self.assertTrue(pushed)
+    self.assertEqual(self.st.github_last_push_status, "verified")
+    self.assertEqual(self.st.github_last_push_players, 2)
+    self.assertEqual(self.st.github_last_push_commit, "new-commit")
+    self.assertEqual(
+        self.st.github_last_push_sha256,
+        self.st._snapshot_digest(self.st._normalize_loaded_dict(snapshot)),
+    )
+    self.assertIn("Read-after-write verification PASSED", output.getvalue())
+    self.assertIn(self.st.github_last_push_sha256, output.getvalue())
+
+  def test_push_does_not_report_success_when_readback_hash_differs(self):
+    import base64
+
+    expected = {"1": {"coins": 100}}
+    different_remote = {"1": {"coins": 999}}
+    serialized = json.dumps(expected, ensure_ascii=False, indent=2)
+    encoded = base64.b64encode(
+        json.dumps(different_remote, ensure_ascii=False).encode()
+    ).decode()
+    _FakeSession.responses = [
+        _FakeResp(200, {"private": True, "default_branch": "main"}),
+        _FakeResp(200, {"sha": "old-blob"}),
+        _FakeResp(200, {"commit": {"sha": "new-commit"}}),
+        _FakeResp(200, {"content": encoded, "size": 20}),
+    ]
+
+    self.assertFalse(asyncio.run(self.st._push_once(serialized)))
+    self.assertEqual(self.st.github_last_push_status, "sha256_mismatch")
+    self.assertIsNone(self.st.github_last_push_sha256)
 
 
 class CogSaveLockAuditTests(unittest.TestCase):
