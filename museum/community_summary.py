@@ -333,6 +333,7 @@ def build_history_summary(
     # old fixed-100-message "Part 1/2/3" chunks that ignored actual topic changes.
     segments = []
     current = []
+    recent_token_sets = []
     rolling_tokens = set()
     for item in records:
         tokens = set(_tokens(item["content"]))
@@ -349,12 +350,13 @@ def build_history_summary(
         if current and ((gap_minutes is not None and gap_minutes >= 45) or topic_shift):
             segments.append(current)
             current = []
+            recent_token_sets = []
             rolling_tokens = set()
         current.append(item)
-        if tokens:
-            rolling_tokens = (rolling_tokens | tokens)
-            if len(rolling_tokens) > 90:
-                rolling_tokens = set(list(rolling_tokens)[-60:])
+        recent_token_sets.append(tokens)
+        if len(recent_token_sets) > 8:
+            recent_token_sets.pop(0)
+        rolling_tokens = set().union(*recent_token_sets) if recent_token_sets else set()
     if current:
         segments.append(current)
 
@@ -419,6 +421,10 @@ def build_history_summary(
     decision_items = decision_items[-3:]
     action_items = action_items[-3:]
     question_items = question_items[-3:]
+    decision_and_actions = sorted(
+        decision_items + action_items,
+        key=lambda item: records.index(item),
+    )
 
     lines = [
         f"**{text['title']}**",
@@ -441,7 +447,7 @@ def build_history_summary(
 
     if decision_items or action_items:
         lines.append(f"\n**{text['decisions']}:**")
-        for item in decision_items + action_items:
+        for item in decision_and_actions:
             key = (item["author_id"], item["content"])
             if key in seen:
                 continue
