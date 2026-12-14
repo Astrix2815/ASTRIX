@@ -1115,6 +1115,39 @@ async def _build_owner_health_embed() -> discord.Embed:
         ),
         inline=False,
     )
+    postgres_configured = bool(getattr(storage, "database_url", ""))
+    postgres_ready = bool(getattr(storage, "postgres_ready", False))
+    postgres_error = str(getattr(storage, "postgres_error", "") or "")
+    embed.add_field(
+        name="Neon PostgreSQL",
+        value=(
+            f"Configured: **{'Yes' if postgres_configured else 'No'}** · "
+            f"Ready: **{'Yes' if postgres_ready else 'No'}**\n"
+            f"Storage mode: **{'Neon durable store + JSON working snapshot' if postgres_ready else 'Local JSON fallback'}**\n"
+            f"Read source: **Local JSON snapshot** (restored from Neon at startup when database records exist)\n"
+            f"Initialization error: **{discord.utils.escape_markdown(postgres_error[:80]) if postgres_error else 'None'}**"
+        ),
+        inline=False,
+    )
+    backup_status = str(getattr(storage, "github_last_push_status", "never") or "never")
+    backup_digest = str(getattr(storage, "github_last_push_sha256", "") or "")
+    backup_commit = str(getattr(storage, "github_last_push_commit", "") or "")
+    backup_timestamp = getattr(storage, "github_last_push_at", None)
+    backup_time_label = (
+        datetime.fromtimestamp(float(backup_timestamp), timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+        if backup_timestamp else "Not verified in this process yet"
+    )
+    embed.add_field(
+        name="Private Backup Verification",
+        value=(
+            f"Last status this process: **{discord.utils.escape_markdown(backup_status[:60])}**\n"
+            f"Records in last verified push: **{int(getattr(storage, 'github_last_push_players', 0) or 0):,}**\n"
+            f"SHA-256: **{backup_digest[:12] if backup_digest else 'N/A'}** · "
+            f"Commit: **{backup_commit[:10] if backup_commit else 'N/A'}**\n"
+            f"Verified at: **{backup_time_label}**"
+        ),
+        inline=False,
+    )
   else:
     embed.add_field(name="Persistent Save", value="MuseumGame storage is not loaded.", inline=False)
   embed.set_footer(text=f"Python {platform.python_version()} · Read-only diagnostics; no player data exposed")
@@ -1773,13 +1806,14 @@ class HelpMenuView(discord.ui.LayoutView):
   """Section-first Help Center: each description has its action on the right."""
 
   MUSEUM_CATEGORIES = (
-      ("museum_start", "01 / Start & Daily", "🌱", "Create your profile, claim daily rewards and track quests."),
-      ("museum_collection", "02 / Collection", "📚", "Browse the Index, restored entries, inventory and achievements."),
+      ("museum_start", "01 / Start & Daily", "🌱", "Create your profile, claim daily rewards, track quests and read the quick-start guide."),
+      ("museum_collection", "02 / Collection", "📚", "Browse the Index, restored entries, inventory, milestones and achievements."),
       ("museum_expedition", "03 / Expeditions", "⛏️", "Start expeditions, claim rewards and follow expedition quests."),
       ("museum_economy", "04 / Museum & Economy", "💎", "Manage the Museum, shop, currency, Geode Stones and summons."),
       ("museum_team", "05 / Team & Armaments", "⚔️", "Build your four-character lineup and manage compatible Armaments."),
-      ("museum_events", "06 / Events & Community", "🎉", "View events, timers, rankings and community voting."),
-      ("museum_controls", "07 / Interactive & Accessibility", "🎛️", "Open the Hub, choose language and configure accessible screens."),
+      ("museum_events", "06 / Events & Community", "🎉", "View events, timers, rankings, surveys and community support."),
+      ("museum_controls", "07 / Interactive & Accessibility", "🎛️", "Open the Hub, choose language, set your timezone and configure accessible screens."),
+      ("museum_community", "08 / Community Assistant & Privacy", "🤖", "Chat with ASTRIX, manage optional saved AI memory and review knowledge controls."),
   )
 
   MUSEUM_COMMANDS = {
@@ -1788,12 +1822,14 @@ class HelpMenuView(discord.ui.LayoutView):
           ("a daily (a dy)", "Claim daily rewards.", "daily", True),
           ("a quest", "View daily quests and claim completed rewards.", "quest", True),
           ("a profile", "Open your Curator dashboard.", "profile", True),
+          ("a guide (a manual)", "Read the gameplay quick-start and command guide.", "guide", True),
       ),
       "museum_collection": (
           ("a index (a dex)", "Browse and search Characters, Armaments, Curios and Geodes.", "index", True),
           ("a unlock", "Open your personal restored collection.", "unlock", True),
           ("a inventory", "Inspect owned items and resources.", "inventory", True),
           ("a progress (a pro)", "Track restoration and collection progress.", "progress", True),
+          ("a collection (a cb)", "Claim one-time rewards for collection milestones.", "collection", True),
           ("a achievements", "View milestones and unlocked titles.", "ach", True),
           ("a title (a ttl)", "Browse or equip a Curator title.", "title", True),
       ),
@@ -1826,12 +1862,22 @@ class HelpMenuView(discord.ui.LayoutView):
           ("a cooldown (a cd)", "Check event, expedition and reward timers.", "cooldown", True),
           ("a top", "View the leaderboard.", "top", True),
           ("a vote (a vt)", "Open the community voting page.", "vote", True),
+          ("a pulse", "Create a survey for the server. Usage: a pulse #channel \"Question text\" \"Option A, Option B\". Requires Manage Server.", "pulse", False),
+          ("a servercheck", "Check basic server and ASTRIX connectivity.", "servercheck", True),
           ("a report", "Privately report a bug, exploit, player-safety concern or server issue.", "report", True),
       ),
       "museum_controls": (
           ("a menu", "Open the Interactive Hub.", "menu", True),
           ("a phone (a mobile)", "Open compact phone-friendly settings.", "phone", True),
           ("a language (a lang)", "Choose your preferred ASTRIX language.", "language", True),
+          ("a timezone (a tz)", "Choose the timezone used for local timers and history.", "timezone", True),
+      ),
+      "museum_community": (
+          ("a community", "Open the server setup, role menu, AI memory and knowledge command guide.", "community", True),
+          ("a community memory", "Review optional saved AI memory, retention and provider-sharing controls.", "community memory", True),
+          ("a community knowledge", "Review the knowledge-gap collection and its server-manager controls.", "community knowledge", True),
+          ("a community setup", "Create the Game Museum channels and game roles. Requires server-management permissions.", "community", False),
+          ("a community roles", "Post the self-assign game-role menu. Requires Manage Server.", "community", False),
       ),
   }
 
@@ -1945,8 +1991,9 @@ class HelpMenuView(discord.ui.LayoutView):
     if self.mode == "home":
       self._header("✦ ASTRIX | Help Center", "Choose a module. Each row explains what it does; use the button on the right to open it.")
       self._section("⚔️ Build & Weapon Archive", "Character build dossiers, Armament comparisons and game image archives.", "Open", lambda i: self._switch(i, "build"), "⚔️", discord.ButtonStyle.primary)
-      self._section("🏛️ Museum Guide", "Seven short categories for Team, Unlock, Index, Crack and every Museum system.", "Open", lambda i: self._switch(i, "museum"), "🏛️", discord.ButtonStyle.primary)
+      self._section("🏛️ Museum Guide", "Eight short categories for gameplay, collection, community tools and every Museum system.", "Open", lambda i: self._switch(i, "museum"), "🏛️", discord.ButtonStyle.primary)
       self._section("💡 Suggestions & Feedback", "Send feature ideas, balance feedback, UI/UX suggestions or bug reports.", "Open", lambda i: self._switch(i, "suggestions"), "💡")
+      self._section("🤖 Community Assistant & Privacy", "Learn how to chat with ASTRIX and control optional long-term AI memory and provider sharing.", "Open", lambda i: self._switch(i, "museum_community"), "🤖")
       self._section("🌐 Language", "Change the language used by ASTRIX interfaces and messages.", "Open", self._open_language, "🌐")
       self._section("🎛️ Interactive Hub", "Open the visual Museum dashboard and its interactive modules.", "Open", self._open_hub, "🎛️")
       localize_view(self, self._locale())
@@ -1964,7 +2011,12 @@ class HelpMenuView(discord.ui.LayoutView):
     if self.mode in self.MUSEUM_COMMANDS:
       category = next((item for item in self.MUSEUM_CATEGORIES if item[0] == self.mode), None)
       title = category[1] if category else "Museum Commands"
-      self._header(f"🏛️ {title}", "Choose an action on the right. Commands requiring arguments show their usage instead of running with missing information.")
+      section_description = (
+          "Mention @ASTRIX or reply to one of its messages to chat. Untagged messages are answered only in the configured assistant channel. Long-term memory is opt-in, and external AI sharing requires separate consent."
+          if self.mode == "museum_community"
+          else "Choose an action on the right. Commands requiring arguments show their usage instead of running with missing information."
+      )
+      self._header(f"🏛️ {title}", section_description)
       for label, description, command_name, runnable in self.MUSEUM_COMMANDS[self.mode]:
         usage_text = description.split("Usage: ", 1)[1] if "Usage: " in description else label
         if command_name == "weapon":

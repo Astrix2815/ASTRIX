@@ -16,8 +16,11 @@ Prefix: `a ` (hoặc `A `, hoặc @mention). Hầu hết lệnh cũng có dạng
 |---|---|---|
 | `DISCORD_TOKEN` (hoặc `BOT_TOKEN`/`TOKEN`) | Có | Token bot |
 | `OWNER_ID` | Nên có | ID Discord của chủ bot, dùng lệnh `a owner`, `a admin_*` |
-| `GITHUB_TOKEN_data` | Để backup save | Fine-grained token có quyền Contents: Read and write trên private save repository |
-| `GITHUB_REPO_data` | Để backup save | Dạng `owner/repo`, ví dụ `chillchill1825-png/astrix-player-data` |
+| `DATABASE_URL` | Khuyến nghị | Neon PostgreSQL connection string; khi sẵn sàng, Neon là backend lưu dữ liệu bền vững chính |
+| `ASTRIX_DATA_DIR` | Khuyến nghị trên Railway | Đường dẫn mount của Persistent Volume cho JSON recovery và SQLite |
+| `ASTRIX_LEGACY_DATA_DIR` | Không | Đường dẫn volume cũ nếu cần di chuyển dữ liệu an toàn sang volume mới |
+| `GITHUB_TOKEN_data` / `GITHUB_TOKEN` | Để backup save | Fine-grained token có quyền Contents: Read and write trên private save repository |
+| `GITHUB_REPO_data` / `GITHUB_REPO` | Để backup save | Dạng `owner/repo`, ví dụ `chillchill1825-png/astrix-player-data` |
 | `GITHUB_BRANCH` | Không | Mặc định `main` |
 | `EVENT_CHANNEL_ID` | Không | Kênh nhận thông báo event tự động |
 | `ASTRIX_AI_PROVIDER` | Không | Mặc định `free`: chỉ chọn provider miễn phí đã cấu hình; `gemini` chỉ chạy khi được chọn rõ ràng; `ollama`/ `openai` là endpoint tự host |
@@ -106,17 +109,26 @@ Chỉnh `start`/`step` trong `PULL_CONFIG` để cân lại; đặt `soft_pity` 
 
 ## Lưu dữ liệu
 
-- Save: `museum_saves.json` (có bản `.bak`), ghi nguyên tử rồi đẩy backup lên GitHub.
-- Khi lưu, bot **gộp theo từng người chơi** với bản mới nhất trên đĩa, nên lệnh của
-  người này không ghi đè thay đổi của người khác.
-- Khi khởi động, bot kéo save mới nhất từ GitHub (nếu có `GITHUB_TOKEN_data` + `GITHUB_REPO_data` (tên cũ vẫn được hỗ trợ)).
-- Nên để repo ở chế độ **private** vì file save chứa ID người chơi.
+ASTRIX dùng các lớp lưu trữ độc lập để tránh phụ thuộc vào một bản sao duy nhất:
+
+1. **Neon PostgreSQL** — backend dữ liệu bền vững chính khi `DATABASE_URL` được cấu hình và PostgreSQL khởi tạo thành công.
+2. **JSON trên Railway Persistent Volume** — bản recovery cục bộ; đặt `ASTRIX_DATA_DIR` đúng với mount path của Volume.
+3. **Private GitHub backup** — bản sao khôi phục độc lập; cần `GITHUB_TOKEN_data` + `GITHUB_REPO_data` (hoặc các tên tương thích cũ `GITHUB_TOKEN` + `GITHUB_REPO`). Repository phải ở chế độ private.
+
+- Nếu Neon chưa sẵn sàng, ASTRIX giữ JSON làm backend hoạt động; không tự xóa hoặc thay thế dữ liệu đang dùng.
+- Khi phát hiện bản sao khác nhau, quá trình chuyển đổi sẽ lưu trữ các snapshot xung đột trước khi đổi dữ liệu chuẩn. Nếu không xác minh được nguồn, quá trình migration sẽ dừng an toàn.
+- Mỗi lần ghi JSON được merge theo từng người chơi và ghi nguyên tử; Neon dùng transaction lock để tránh ghi đè giữa các tiến trình.
+- Không commit `DATABASE_URL`, token hoặc file save. Chỉ đặt secrets trong Railway Variables.
+
+**Owner diagnostics:** dùng `a admin_health` để xem trạng thái Gateway, Neon, local recovery và lần backup được xác minh trong tiến trình hiện tại (các bộ đếm này khởi tạo lại sau mỗi lần restart); dùng `a admin_maintenance` để chạy kiểm tra bảo trì chỉ đọc. Hai lệnh này chỉ dành cho Owner.
 
 ## Chạy 2 bản cùng lúc = trả lời bị lặp
 
 Nếu mọi lệnh được trả lời 2 lần, rất có thể có 2 bản bot chạy chung một token
 (ví dụ bản cũ ở Render/Hugging Face + bản mới ở Railway). Chủ bot gõ `a admin_instance`:
 nếu thấy 2 `Instance` id khác nhau thì tắt bản không dùng (hoặc Reset Token).
+
+**Chưa scale nhiều replica cho cùng một bot token:** khóa người chơi hiện hoạt động trong từng tiến trình, không phải distributed lock. PostgreSQL có transaction lock và merge các record khác nhau, nhưng hai replica cùng sửa một người chơi có thể tạo last-write-wins ở những trường trùng nhau. Chỉ chạy một replica cho đến khi có cơ chế khóa/optimistic concurrency dùng chung.
 
 ## Lệnh owner
 

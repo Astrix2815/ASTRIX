@@ -77,6 +77,37 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
         self.assertIn("museum_collection", help_view)
         self.assertIn("museum_team", help_view)
 
+    def test_owner_health_reports_neon_and_verified_backup_without_secrets(self):
+        source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        health = source.split("async def _build_owner_health_embed", 1)[1].split(
+            "async def _build_owner_knowledge_embed", 1
+        )[0]
+        for field in ("Neon PostgreSQL", "Private Backup Verification",
+                      "postgres_ready", "github_last_push_sha256",
+                      "github_last_push_players", "github_last_push_at"):
+            self.assertIn(field, health)
+        self.assertIn('bool(getattr(storage, "database_url", ""))', health)
+        self.assertIn("Neon durable store + JSON working snapshot", health)
+        self.assertIn("Read source: **Local JSON snapshot**", health)
+        self.assertNotIn("database_url}", health)
+        self.assertNotIn("postgresql://", health)
+
+    def test_help_center_covers_registered_public_commands_added_in_recent_audit(self):
+        source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        help_view = source.split("class HelpMenuView", 1)[1].split(
+            '@bot.hybrid_command(name="help"', 1
+        )[0]
+        for command in (
+            '"guide"', '"collection"', '"timezone"', '"pulse"',
+            '"servercheck"', '"community"',
+        ):
+            self.assertIn(command, help_view)
+        self.assertIn('"museum_community"', help_view)
+        self.assertIn("Community Assistant & Privacy", help_view)
+        self.assertIn("Untagged messages are answered only in the configured assistant channel", help_view)
+        self.assertIn("external AI sharing requires separate consent", help_view)
+        self.assertEqual(help_view.count('"a vote (a vt)"'), 1)
+
     def test_geode_view_exposes_all_stone_types_and_buy_crack_actions(self):
         config = (ROOT / "museum" / "config.py").read_text(encoding="utf-8")
         views = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")

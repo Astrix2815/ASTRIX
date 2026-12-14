@@ -1,5 +1,7 @@
 # ASTRIX AI Architecture Review and Rebuild Plan
 
+> **Historical snapshot — 2026-12-13.** This review predates the later runtime integration. In the current code, LocalContextAssistant instantiates CommunityAI, and CommunityCog calls the asynchronous response path: grounded offline answers run first, while a generative provider is used only when explicitly configured. Treat the findings below as the state observed on the audit date, not as a description of current mainline. See docs/PRE_RELEASE_AUDIT_2026-12-14.md for the newer repository review.
+
 **Audit date:** 2026-12-13  
 **Scope:** Discord conversational assistant, knowledge retrieval, context/memory, provider integration, evaluation, and safe production rollout.
 
