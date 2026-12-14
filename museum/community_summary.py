@@ -52,8 +52,8 @@ def is_summary_request(text: str) -> bool:
     return any(re.search(pattern, value, re.IGNORECASE) for pattern in _SUMMARY_PATTERNS)
 
 
-def requested_message_limit(text: str, default: int = 1000) -> int:
-    """Parse an optional message count; default to 1,000 and cap at 3,000."""
+def requested_message_limit(text: str, default: int = 60) -> int:
+    """Parse an optional message count; default to 60 and cap at 3,000."""
     match = _COUNT_RE.search(str(text or ""))
     if not match:
         return max(10, min(MAX_HISTORY_MESSAGES, int(default)))
