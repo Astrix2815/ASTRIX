@@ -77,6 +77,19 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
         self.assertIn("museum_collection", help_view)
         self.assertIn("museum_team", help_view)
 
+    def test_help_center_covers_registered_public_commands_added_in_recent_audit(self):
+        source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        help_view = source.split("class HelpMenuView", 1)[1].split(
+            '@bot.hybrid_command(name="help"', 1
+        )[0]
+        for command in (
+            '"guide"', '"collection"', '"timezone"', '"pulse"',
+            '"servercheck"', '"community"',
+        ):
+            self.assertIn(command, help_view)
+        self.assertIn('"museum_community"', help_view)
+        self.assertIn("Community Assistant & Privacy", help_view)
+
     def test_geode_view_exposes_all_stone_types_and_buy_crack_actions(self):
         config = (ROOT / "museum" / "config.py").read_text(encoding="utf-8")
         views = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
