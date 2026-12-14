@@ -29,7 +29,7 @@ class FakeCursor:
         self.statements.append((query, params))
         if "SELECT payload FROM astrix_player_saves" in query:
             key = str(params[0])
-            self.rows = [(key, self.records[key])] if key in self.records else []
+            self.rows = [(self.records[key],)] if key in self.records else []
         elif "INSERT INTO astrix_player_saves" in query and params:
             self.records[str(params[0])] = params[1]
         elif "DELETE FROM astrix_player_saves" in query and params:
