@@ -18,6 +18,7 @@ PR #215, **Verify private GitHub save backups with SHA-256 readback**, was revie
 - GitHub backup writes now perform read-after-write verification and compare canonical SHA-256 digests (PR #215).
 - The community assistant instantiates CommunityAI, runs the grounded offline path first, and only uses a generative provider when explicitly configured. Provider capacity is bounded and provider sharing of prior dialogue is opt-in.
 - The Discord Help Center is an interactive LayoutView with owner-of-view checks and timeout handling.
+- Owner Health reports Neon readiness and safe metadata for the last verified private GitHub backup; README and .env.example document Neon and volume configuration.
 - The test tree contains broad coverage for storage, migrations, concurrency, UI, artwork, AI retrieval, answer quality, localization, commands and rendering.
 - The current CI workflow compiles Python, runs unit tests, evaluates multilingual retrieval, and benchmarks the offline community assistant.
 
@@ -36,7 +37,7 @@ The recursive tree contains about **1.626 GB of tracked file blobs**. PNG files 
 GitHub source inspection cannot prove that Railway has the correct DATABASE_URL, persistent-volume mount, private-backup credentials, or that the active deployment is connected to the intended Neon database.
 
 **Recommendation:** run an owner-only production verification that reports backend readiness, player-record count, last verified backup time/checksum, and migration/conflict state without exposing player IDs, names, balances, connection strings or tokens. Then test a controlled write/read/restore using a disposable test account.  
-**Status:** source paths reviewed; live Railway/Neon settings and a production round-trip were not inspected in this audit.
+**Status:** Owner Health now reports whether Neon is configured/ready, which backend is active, the initialization error type, and metadata from the latest verified private backup (status, record count, checksum prefix, commit and timestamp). README and .env.example now document DATABASE_URL and the persistent-volume paths. Live Railway/Neon settings and a production round-trip were not inspected in this audit.
 
 ### P2 — Help Center did not expose several registered public commands
 
