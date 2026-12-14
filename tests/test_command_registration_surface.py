@@ -77,6 +77,17 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
         self.assertIn("museum_collection", help_view)
         self.assertIn("museum_team", help_view)
 
+    def test_owner_health_reports_neon_and_verified_backup_without_secrets(self):
+        source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        health = source.split("async def _build_owner_health_embed", 1)[1].split(
+            "async def _build_owner_knowledge_embed", 1
+        )[0]
+        for field in ("Neon PostgreSQL", "Private Backup Verification",
+                      "postgres_ready", "github_last_push_sha256",
+                      "github_last_push_players", "github_last_push_at"):
+            self.assertIn(field, health)
+        self.assertNotIn("database_url", health)
+
     def test_help_center_covers_registered_public_commands_added_in_recent_audit(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
         help_view = source.split("class HelpMenuView", 1)[1].split(
