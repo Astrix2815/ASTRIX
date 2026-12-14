@@ -129,6 +129,14 @@ class SummaryContentTests(unittest.TestCase):
         self.assertIn("Tóm tắt trò chuyện", result)
         self.assertIn("Tin nhắn đã xem", result)
 
+    def test_normal_prose_starting_with_a_is_not_mistaken_for_a_prefix_command(self):
+        result = build_history_summary(
+            [message("A quick update: the Kafka build is ready.", 1, "A")],
+            "en",
+        )
+        self.assertIn("A quick update", result)
+        self.assertNotIn("No readable messages", result)
+
     def test_other_bots_and_command_messages_are_excluded_but_astrix_can_remain(self):
         items = [
             message("a profile", 1, "Member"),
@@ -151,27 +159,49 @@ class SummaryContentTests(unittest.TestCase):
         result = build_history_summary(items, "en", limit=1200)
         self.assertIn("Messages reviewed: **1200**", result)
 
-    def test_hierarchical_summary_builds_a_timeline_across_many_chunks(self):
+    def test_topic_changes_create_a_real_chronological_timeline(self):
         items = []
-        for i in range(350):
-            topic = "Kafka relic build speed boots" if i < 120 else ("Discord event planning roles" if i < 240 else "ASTRIX deployment Railway tests")
-            items.append(message(f"{topic} discussion item {i}", i % 5, f"U{i % 5}", minute=i % 60))
+        topics = (
+            ("Kafka relic build speed boots", 0),
+            ("Discord event planning volunteer roles", 10),
+            ("ASTRIX deployment Railway database tests", 20),
+        )
+        index = 0
+        for topic, start_minute in topics:
+            for offset in range(6):
+                items.append(message(
+                    f"{topic} update {index}", index % 4, f"U{index % 4}",
+                    minute=start_minute + offset,
+                ))
+                index += 1
         result = build_history_summary(items, "en", limit=350)
-        self.assertIn("Conversation timeline", result)
-        self.assertIn("Part 1", result)
-        self.assertIn("Part 4", result)
-        self.assertIn("Messages reviewed: **350**", result)
+        self.assertIn("What happened", result)
+        self.assertIn("Kafka", result)
+        self.assertIn("Discord", result)
+        self.assertIn("Railway", result)
+        self.assertNotIn("Part 1", result)
+        self.assertIn("Messages reviewed: **18**", result)
 
-    def test_hierarchical_summary_surfaces_explicit_decisions_and_questions(self):
+    def test_summary_separates_agreements_actions_and_open_questions(self):
         items = [
             message("We decided to keep the existing player save format.", 1, "A"),
             message("Can someone verify the deployment status?", 2, "B", minute=1),
             message("Đã thống nhất sẽ làm theo từng giai đoạn.", 1, "A", minute=2),
+            message("I'll handle the restore test tomorrow.", 3, "C", minute=3),
         ]
         result = build_history_summary(items, "en")
-        self.assertIn("Proposals / decisions mentioned", result)
-        self.assertIn("Questions raised", result)
+        self.assertIn("Agreed decisions / next steps", result)
+        self.assertIn("Still-open questions", result)
         self.assertIn("verify the deployment status", result)
+        self.assertIn("restore test", result)
+
+    def test_repeated_messages_do_not_fill_the_summary_with_duplicate_quotes(self):
+        items = [
+            message("The deployment is waiting for the database migration.", 1, "A", minute=i)
+            for i in range(12)
+        ]
+        result = build_history_summary(items, "en", limit=12)
+        self.assertEqual(result.count("database migration"), 1)
 
     def test_empty_history_returns_clear_message(self):
         self.assertIn("No readable messages", build_history_summary([], "en"))
