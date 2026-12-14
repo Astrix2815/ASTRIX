@@ -34,6 +34,8 @@ class SummaryIntentTests(unittest.TestCase):
             "resumen del chat",
             "résume la conversation",
             "Chat-Zusammenfassung",
+            "résume la conversation",
+            "ASTRIX tóm tắt chat",
         ):
             with self.subTest(text=text):
                 self.assertTrue(is_summary_request(text))
@@ -49,7 +51,8 @@ class SummaryIntentTests(unittest.TestCase):
         self.assertEqual(requested_message_limit("summarize last 2 messages"), 10)
         self.assertEqual(requested_message_limit("summarize last 1000 messages"), 1000)
         self.assertEqual(requested_message_limit("summarize 9999 messages"), 3000)
-        self.assertEqual(requested_message_limit("recap this chat"), 1000)
+        self.assertEqual(requested_message_limit("recap this chat"), 60)
+        self.assertEqual(requested_message_limit("ASTRIX tóm tắt chat"), 60)
 
     def test_requested_time_window_is_parsed_and_bounded(self):
         self.assertEqual(requested_history_hours("tóm tắt lịch sử chat trong 6 tiếng"), 6)
