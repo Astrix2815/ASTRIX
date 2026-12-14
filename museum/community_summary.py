@@ -48,7 +48,7 @@ def _is_command_message(content: str) -> bool:
     value = str(content or "").lstrip()
     if value.startswith("/"):
         return True
-    match = re.match(r"^a\s+([a-z][a-z0-9_-]*)\\b", value, re.IGNORECASE)
+    match = re.match(r"^a\s+([a-z][a-z0-9_-]*)\b", value, re.IGNORECASE)
     return bool(match and match.group(1).casefold() in _COMMAND_WORDS)
 
 
@@ -175,7 +175,7 @@ def build_model_summary_prompt(
         if getattr(author, "bot", False) and author_id != bot_user_id:
             continue
         content = " ".join(str(getattr(message, "content", "") or "").split())
-        if not content or re.match(r"^(?:a\s+|/)", content, re.IGNORECASE):
+        if not content or _is_command_message(content):
             continue
         name = str(
             getattr(author, "display_name", None)
