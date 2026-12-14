@@ -1978,7 +1978,12 @@ class HelpMenuView(discord.ui.LayoutView):
     if self.mode in self.MUSEUM_COMMANDS:
       category = next((item for item in self.MUSEUM_CATEGORIES if item[0] == self.mode), None)
       title = category[1] if category else "Museum Commands"
-      self._header(f"🏛️ {title}", "Choose an action on the right. Commands requiring arguments show their usage instead of running with missing information.")
+      section_description = (
+          "Mention @ASTRIX or reply to one of its messages to chat. Untagged messages are answered only in the configured assistant channel. Long-term memory is opt-in, and external AI sharing requires separate consent."
+          if self.mode == "museum_community"
+          else "Choose an action on the right. Commands requiring arguments show their usage instead of running with missing information."
+      )
+      self._header(f"🏛️ {title}", section_description)
       for label, description, command_name, runnable in self.MUSEUM_COMMANDS[self.mode]:
         usage_text = description.split("Usage: ", 1)[1] if "Usage: " in description else label
         if command_name == "weapon":
