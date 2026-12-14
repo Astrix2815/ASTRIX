@@ -116,6 +116,11 @@ class SaveStorage:
     self.github_token = token_candidates[0][1] if token_candidates else ""
     self.github_token_source = token_candidates[0][0] if token_candidates else ""
     self.github_auth_status = "not_configured" if not token_candidates else "unchecked"
+    self.github_last_push_status = "never"
+    self.github_last_push_sha256: str | None = None
+    self.github_last_push_commit: str | None = None
+    self.github_last_push_players = 0
+    self.github_last_push_at: float | None = None
     self.github_repo = (
         os.getenv("GITHUB_REPO_data") or os.getenv("GITHUB_REPO", "")
     ).strip()
@@ -198,7 +203,6 @@ class SaveStorage:
         return f.read().rstrip().endswith(b"}")
     except OSError:
       return False
-
   def _quarantine(self, path: str, move: bool = False) -> str | None:
     """Keep an unreadable file as <path>.corrupt-<timestamp> (copy, or move)."""
     if not (os.path.exists(path) and os.path.getsize(path) > 0):
@@ -417,6 +421,7 @@ class SaveStorage:
 
   async def _push_once(self, serialized: str) -> bool:
     if not (self.github_token and self.github_repo):
+      self.github_last_push_status = "not_configured"
       return False
     url = f"https://api.github.com/repos/{self.github_repo}/contents/{self.github_save_path}"
     headers = {
@@ -424,9 +429,19 @@ class SaveStorage:
         "Accept": "application/vnd.github.v3+json",
     }
     try:
+      expected_snapshot = json.loads(serialized)
+      if not isinstance(expected_snapshot, dict):
+        raise ValueError("backup snapshot is not a JSON object")
+      expected_snapshot = self._normalize_loaded_dict(expected_snapshot)
+      expected_digest = self._snapshot_digest(expected_snapshot)
+      player_records = sum(
+          1 for key, value in expected_snapshot.items()
+          if str(key).isdigit() and isinstance(value, dict)
+      )
       timeout = aiohttp.ClientTimeout(total=12)
       async with aiohttp.ClientSession(timeout=timeout) as session:
         if not await self._github_repository_is_private(session, headers):
+          self.github_last_push_status = "blocked_private_repository_check"
           print("[GitHub Sync Blocked]: save repository is missing, inaccessible, or not private.")
           return False
         sha = None
@@ -436,6 +451,7 @@ class SaveStorage:
             sha = (await resp.json()).get("sha")
           elif resp.status != 404:
             txt = await resp.text()
+            self.github_last_push_status = f"read_http_{resp.status}"
             print(f"[GitHub Sync Read Status {resp.status}]: {txt[:200]}")
             return False
         encoded = base64.b64encode(serialized.encode("utf-8")).decode("utf-8")
@@ -453,11 +469,59 @@ class SaveStorage:
         async with session.put(url, headers=headers, json=payload) as put_resp:
           if put_resp.status not in (200, 201):
             txt = await put_resp.text()
+            self.github_last_push_status = f"write_http_{put_resp.status}"
             print(f"[GitHub Sync Status {put_resp.status}]: {txt[:200]}")
             return False
+          put_body = await put_resp.json()
+          commit_sha = str((put_body.get("commit") or {}).get("sha") or "")
+        # Verify the remote file after writing; a 200 from PUT alone is not proof
+        # that the stored bytes are the intended snapshot.
+        async with session.get(url, headers=headers, params=params) as verify_resp:
+          if verify_resp.status != 200:
+            self.github_last_push_status = f"verify_http_{verify_resp.status}"
+            print(f"[GitHub Backup Verification] Read-after-write failed: HTTP {verify_resp.status}.")
+            return False
+          verify_body = await verify_resp.json()
+          content_b64 = (verify_body.get("content") or "").strip()
+          if content_b64:
+            remote_text = base64.b64decode(content_b64).decode("utf-8")
+          elif int(verify_body.get("size") or 0) > 0:
+            remote_text = await self._fetch_raw_text(session, url, headers)
+            if remote_text is None:
+              self.github_last_push_status = "verify_raw_read_failed"
+              return False
+          else:
+            self.github_last_push_status = "verify_empty_remote"
+            print("[GitHub Backup Verification] Remote backup is unexpectedly empty after write.")
+            return False
+          remote_snapshot = json.loads(remote_text)
+          if not isinstance(remote_snapshot, dict):
+            raise ValueError("verified remote backup is not a JSON object")
+          remote_digest = self._snapshot_digest(
+              self._normalize_loaded_dict(remote_snapshot)
+          )
+          if remote_digest != expected_digest:
+            self.github_last_push_status = "sha256_mismatch"
+            print(
+                "[GitHub Backup Verification] SHA-256 mismatch after write; "
+                "the latest snapshot remains queued for retry."
+            )
+            return False
           self.github_remote_missing = False
+          self.github_last_push_status = "verified"
+          self.github_last_push_sha256 = expected_digest
+          self.github_last_push_commit = commit_sha or None
+          self.github_last_push_players = player_records
+          self.github_last_push_at = time.time()
+          print(
+              "[GitHub Backup] Read-after-write verification PASSED: "
+              f"repo={self.github_repo} path={self.github_save_path} "
+              f"player_records={player_records} sha256={expected_digest} "
+              f"commit={commit_sha or 'unknown'}."
+          )
           return True
     except Exception as e:
+      self.github_last_push_status = f"error_{type(e).__name__}"
       print(f"[GitHub Sync Error]: {e}")
     return False
 
@@ -598,7 +662,6 @@ class SaveStorage:
           await cur.execute("SELECT record_key, payload FROM astrix_player_saves")
           rows = await cur.fetchall()
           database_snapshot = {str(key): payload for key, payload in rows}
-
           if conflict_mode:
             # Local Railway JSON is the snapshot the running bot has continued
             # to use. Preserve it, the divergent private GitHub copy, and any
