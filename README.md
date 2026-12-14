@@ -120,7 +120,7 @@ ASTRIX dùng các lớp lưu trữ độc lập để tránh phụ thuộc vào 
 - Mỗi lần ghi JSON được merge theo từng người chơi và ghi nguyên tử; Neon dùng transaction lock để tránh ghi đè giữa các tiến trình.
 - Không commit `DATABASE_URL`, token hoặc file save. Chỉ đặt secrets trong Railway Variables.
 
-**Owner diagnostics:** dùng `a admin_health` để xem trạng thái Gateway, backend Neon, local recovery và lần xác minh private backup gần nhất; dùng `a admin_maintenance` để chạy kiểm tra bảo trì chỉ đọc. Hai lệnh này chỉ dành cho Owner.
+**Owner diagnostics:** dùng `a admin_health` để xem trạng thái Gateway, Neon, local recovery và lần backup được xác minh trong tiến trình hiện tại (các bộ đếm này khởi tạo lại sau mỗi lần restart); dùng `a admin_maintenance` để chạy kiểm tra bảo trì chỉ đọc. Hai lệnh này chỉ dành cho Owner.
 
 ## Chạy 2 bản cùng lúc = trả lời bị lặp
 
