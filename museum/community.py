@@ -20,6 +20,7 @@ from museum.community_composer import compose_response
 from museum.community_timezone import parse_history_range, get_timezone
 from museum.community_summary import (
     build_history_summary,
+    build_model_summary_prompt,
     is_summary_request,
     requested_history_hours,
     requested_message_limit,
@@ -2702,6 +2703,35 @@ class CommunityCog(commands.Cog):
                 answer = f"**Range:** {date_range.label}\n" + answer
             if len(history_messages) >= limit:
                 answer += "\n\n⚠️ History reached the retrieval cap; this recap may not include every message in the requested range."
+
+            # A configured model can produce a genuinely readable paraphrase in
+            # any language, but raw channel history is sent externally only when
+            # the operator has explicitly enabled dialogue-history sharing.
+            prompt = build_model_summary_prompt(
+                history_messages,
+                request_text=clean,
+                bot_user_id=self.bot.user.id,
+                max_messages=80,
+            )
+            if (
+                prompt
+                and self.assistant.chat_engine.enabled
+                and self.assistant.chat_engine.share_dialogue_history
+            ):
+                try:
+                    generated = await self.assistant.chat_engine.reply(
+                        user_text=prompt,
+                        language="auto",
+                        history=(),
+                        fallback_answer=answer,
+                    )
+                    if generated:
+                        answer = generated
+                except Exception:
+                    import logging
+                    logging.getLogger("astrix.community").exception(
+                        "AI channel recap failed; using the local extractive summary."
+                    )
             try:
                 await message.reply(
                     answer,
