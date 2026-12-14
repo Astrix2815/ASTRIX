@@ -48,7 +48,7 @@ def _is_command_message(content: str) -> bool:
     value = str(content or "").lstrip()
     if value.startswith("/"):
         return True
-    match = re.match(r"^a\\s+([a-z][a-z0-9_-]*)\\b", value, re.IGNORECASE)
+    match = re.match(r"^a\s+([a-z][a-z0-9_-]*)\\b", value, re.IGNORECASE)
     return bool(match and match.group(1).casefold() in _COMMAND_WORDS)
 
 
@@ -111,7 +111,7 @@ def _message_record(message):
     author_id = getattr(author, "id", None)
     if getattr(author, "bot", False) and author_id is None:
         return None
-    if re.match(r"^(?:a\s+|/)", content, re.IGNORECASE):
+    if _is_command_message(content):
         return None
     if getattr(message, "attachments", None):
         content += " [attachment]"
@@ -141,7 +141,7 @@ def build_channel_context(messages: Iterable, *, bot_user_id: int | None = None,
         content = " ".join(str(getattr(message, "content", "") or "").split())
         if not content or getattr(message, "webhook_id", None):
             continue
-        if re.match(r"^(?:a\s+|/)", content, re.IGNORECASE):
+        if _is_command_message(content):
             continue
         if re.fullmatch(r"<@!?\d+>", content):
             continue
