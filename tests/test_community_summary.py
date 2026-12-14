@@ -5,6 +5,7 @@ import unittest
 
 from museum.community_summary import (
     build_history_summary,
+    build_model_summary_prompt,
     build_channel_context,
     is_summary_request,
     requested_history_hours,
@@ -34,6 +35,8 @@ class SummaryIntentTests(unittest.TestCase):
             "resumen del chat",
             "résume la conversation",
             "Chat-Zusammenfassung",
+            "résume la conversation",
+            "ASTRIX tóm tắt chat",
         ):
             with self.subTest(text=text):
                 self.assertTrue(is_summary_request(text))
@@ -49,7 +52,8 @@ class SummaryIntentTests(unittest.TestCase):
         self.assertEqual(requested_message_limit("summarize last 2 messages"), 10)
         self.assertEqual(requested_message_limit("summarize last 1000 messages"), 1000)
         self.assertEqual(requested_message_limit("summarize 9999 messages"), 3000)
-        self.assertEqual(requested_message_limit("recap this chat"), 1000)
+        self.assertEqual(requested_message_limit("recap this chat"), 60)
+        self.assertEqual(requested_message_limit("ASTRIX tóm tắt chat"), 60)
 
     def test_requested_time_window_is_parsed_and_bounded(self):
         self.assertEqual(requested_history_hours("tóm tắt lịch sử chat trong 6 tiếng"), 6)
@@ -80,6 +84,29 @@ class ChannelContextTests(unittest.TestCase):
         self.assertEqual(len(result), 5)
         self.assertEqual(result[0][1], "Topic message 25")
         self.assertEqual(result[-1][1], "Topic message 29")
+
+    def test_model_summary_prompt_is_chronological_and_filters_commands_and_other_bots(self):
+        items = [
+            message("First topic", 1, "A"),
+            message("a profile", 2, "B"),
+            message("bot spam", 9, "OtherBot", bot=True),
+            message("Final decision", 1, "A", minute=3),
+        ]
+        # Discord's history iterator returns newest-first.
+        result = build_model_summary_prompt(
+            list(reversed(items)), request_text="Summarize in English", bot_user_id=99
+        )
+        self.assertIn("A: First topic", result)
+        self.assertIn("A: Final decision", result)
+        self.assertNotIn("a profile", result)
+        self.assertNotIn("bot spam", result)
+        self.assertLess(result.index("First topic"), result.index("Final decision"))
+        self.assertIn("any language", result)
+        self.assertIn("BEGIN_TRANSCRIPT", result)
+
+    def test_model_summary_prompt_refuses_to_silently_truncate_long_history(self):
+        items = [message(f"Message {index}") for index in range(81)]
+        self.assertIsNone(build_model_summary_prompt(items, max_messages=80))
 
 
 class SummaryContentTests(unittest.TestCase):
