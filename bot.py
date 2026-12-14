@@ -1773,13 +1773,14 @@ class HelpMenuView(discord.ui.LayoutView):
   """Section-first Help Center: each description has its action on the right."""
 
   MUSEUM_CATEGORIES = (
-      ("museum_start", "01 / Start & Daily", "🌱", "Create your profile, claim daily rewards and track quests."),
-      ("museum_collection", "02 / Collection", "📚", "Browse the Index, restored entries, inventory and achievements."),
+      ("museum_start", "01 / Start & Daily", "🌱", "Create your profile, claim daily rewards, track quests and read the quick-start guide."),
+      ("museum_collection", "02 / Collection", "📚", "Browse the Index, restored entries, inventory, milestones and achievements."),
       ("museum_expedition", "03 / Expeditions", "⛏️", "Start expeditions, claim rewards and follow expedition quests."),
       ("museum_economy", "04 / Museum & Economy", "💎", "Manage the Museum, shop, currency, Geode Stones and summons."),
       ("museum_team", "05 / Team & Armaments", "⚔️", "Build your four-character lineup and manage compatible Armaments."),
-      ("museum_events", "06 / Events & Community", "🎉", "View events, timers, rankings and community voting."),
-      ("museum_controls", "07 / Interactive & Accessibility", "🎛️", "Open the Hub, choose language and configure accessible screens."),
+      ("museum_events", "06 / Events & Community", "🎉", "View events, timers, rankings, surveys and community support."),
+      ("museum_controls", "07 / Interactive & Accessibility", "🎛️", "Open the Hub, choose language, set your timezone and configure accessible screens."),
+      ("museum_community", "08 / Community Assistant & Privacy", "🤖", "Chat with ASTRIX, manage optional saved AI memory and review knowledge controls."),
   )
 
   MUSEUM_COMMANDS = {
@@ -1788,12 +1789,14 @@ class HelpMenuView(discord.ui.LayoutView):
           ("a daily (a dy)", "Claim daily rewards.", "daily", True),
           ("a quest", "View daily quests and claim completed rewards.", "quest", True),
           ("a profile", "Open your Curator dashboard.", "profile", True),
+          ("a guide (a manual)", "Read the gameplay quick-start and command guide.", "guide", True),
       ),
       "museum_collection": (
           ("a index (a dex)", "Browse and search Characters, Armaments, Curios and Geodes.", "index", True),
           ("a unlock", "Open your personal restored collection.", "unlock", True),
           ("a inventory", "Inspect owned items and resources.", "inventory", True),
           ("a progress (a pro)", "Track restoration and collection progress.", "progress", True),
+          ("a collection (a cb)", "Claim one-time rewards for collection milestones.", "collection", True),
           ("a achievements", "View milestones and unlocked titles.", "ach", True),
           ("a title (a ttl)", "Browse or equip a Curator title.", "title", True),
       ),
@@ -1826,12 +1829,23 @@ class HelpMenuView(discord.ui.LayoutView):
           ("a cooldown (a cd)", "Check event, expedition and reward timers.", "cooldown", True),
           ("a top", "View the leaderboard.", "top", True),
           ("a vote (a vt)", "Open the community voting page.", "vote", True),
+          ("a vote (a vt)", "Open the community voting page.", "vote", True),
+          ("a pulse", "Create or take part in a community feedback survey.", "pulse", True),
+          ("a servercheck", "Check basic server and ASTRIX connectivity.", "servercheck", True),
           ("a report", "Privately report a bug, exploit, player-safety concern or server issue.", "report", True),
       ),
       "museum_controls": (
           ("a menu", "Open the Interactive Hub.", "menu", True),
           ("a phone (a mobile)", "Open compact phone-friendly settings.", "phone", True),
           ("a language (a lang)", "Choose your preferred ASTRIX language.", "language", True),
+          ("a timezone (a tz)", "Choose the timezone used for local timers and history.", "timezone", True),
+      ),
+      "museum_community": (
+          ("a community", "Open the server setup, role menu, AI memory and knowledge command guide.", "community", True),
+          ("a community memory", "Review optional saved AI memory and privacy controls. Use the Usage button for subcommands.", "community", False),
+          ("a community knowledge", "Review unanswered questions and knowledge gaps for this server.", "community", False),
+          ("a community setup", "Create the Game Museum channels and game roles. Requires server-management permissions.", "community", False),
+          ("a community roles", "Post the self-assign game-role menu. Requires Manage Server.", "community", False),
       ),
   }
 
@@ -1945,8 +1959,9 @@ class HelpMenuView(discord.ui.LayoutView):
     if self.mode == "home":
       self._header("✦ ASTRIX | Help Center", "Choose a module. Each row explains what it does; use the button on the right to open it.")
       self._section("⚔️ Build & Weapon Archive", "Character build dossiers, Armament comparisons and game image archives.", "Open", lambda i: self._switch(i, "build"), "⚔️", discord.ButtonStyle.primary)
-      self._section("🏛️ Museum Guide", "Seven short categories for Team, Unlock, Index, Crack and every Museum system.", "Open", lambda i: self._switch(i, "museum"), "🏛️", discord.ButtonStyle.primary)
+      self._section("🏛️ Museum Guide", "Eight short categories for gameplay, collection, community tools and every Museum system.", "Open", lambda i: self._switch(i, "museum"), "🏛️", discord.ButtonStyle.primary)
       self._section("💡 Suggestions & Feedback", "Send feature ideas, balance feedback, UI/UX suggestions or bug reports.", "Open", lambda i: self._switch(i, "suggestions"), "💡")
+      self._section("🤖 Community Assistant & Privacy", "Learn how to chat with ASTRIX and control optional long-term AI memory and provider sharing.", "Open", lambda i: self._switch(i, "museum_community"), "🤖")
       self._section("🌐 Language", "Change the language used by ASTRIX interfaces and messages.", "Open", self._open_language, "🌐")
       self._section("🎛️ Interactive Hub", "Open the visual Museum dashboard and its interactive modules.", "Open", self._open_hub, "🎛️")
       localize_view(self, self._locale())
