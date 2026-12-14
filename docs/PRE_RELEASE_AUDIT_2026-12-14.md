@@ -48,7 +48,7 @@ The Help Center omitted the collection-milestone reward command, timezone select
 
 ### P2 — Historical audit documents need a current companion
 
-docs/AUDIT.md and docs/ARCHITECTURE.md describe an earlier commit and contain findings that have since changed. They are useful historical snapshots but should not be treated as current operational status.
+docs/AUDIT.md, docs/ARCHITECTURE.md and docs/AI_ARCHITECTURE_REVIEW.md describe earlier commits and contain findings that have since changed. The AI review in particular predates the current CommunityAI runtime integration. They are useful historical snapshots but should not be treated as current operational status.
 
 **Recommendation:** maintain this dated audit as the current pre-release checklist and refresh it after major storage, AI or UI changes.
 
