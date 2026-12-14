@@ -1115,6 +1115,38 @@ async def _build_owner_health_embed() -> discord.Embed:
         ),
         inline=False,
     )
+    postgres_configured = bool(getattr(storage, "database_url", ""))
+    postgres_ready = bool(getattr(storage, "postgres_ready", False))
+    postgres_error = str(getattr(storage, "postgres_error", "") or "")
+    embed.add_field(
+        name="Neon PostgreSQL",
+        value=(
+            f"Configured: **{'Yes' if postgres_configured else 'No'}** · "
+            f"Ready: **{'Yes' if postgres_ready else 'No'}**\n"
+            f"Active backend: **{'Neon PostgreSQL' if postgres_ready else 'Local JSON recovery'}**\n"
+            f"Initialization error: **{discord.utils.escape_markdown(postgres_error[:80]) if postgres_error else 'None'}**"
+        ),
+        inline=False,
+    )
+    backup_status = str(getattr(storage, "github_last_push_status", "never") or "never")
+    backup_digest = str(getattr(storage, "github_last_push_sha256", "") or "")
+    backup_commit = str(getattr(storage, "github_last_push_commit", "") or "")
+    backup_timestamp = getattr(storage, "github_last_push_at", None)
+    backup_time_label = (
+        datetime.fromtimestamp(float(backup_timestamp), timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+        if backup_timestamp else "Not verified yet"
+    )
+    embed.add_field(
+        name="Private Backup Verification",
+        value=(
+            f"Last status: **{discord.utils.escape_markdown(backup_status[:60])}**\n"
+            f"Verified records: **{int(getattr(storage, 'github_last_push_players', 0) or 0):,}**\n"
+            f"SHA-256: **{backup_digest[:12] if backup_digest else 'N/A'}** · "
+            f"Commit: **{backup_commit[:10] if backup_commit else 'N/A'}**\n"
+            f"Verified at: **{backup_time_label}**"
+        ),
+        inline=False,
+    )
   else:
     embed.add_field(name="Persistent Save", value="MuseumGame storage is not loaded.", inline=False)
   embed.set_footer(text=f"Python {platform.python_version()} · Read-only diagnostics; no player data exposed")
