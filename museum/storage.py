@@ -964,7 +964,7 @@ class SaveStorage:
               "[ASTRIX PostgreSQL] Concurrent player update rejected safely; "
               f"no stale local snapshot was written ({exc}). Reload player data and retry."
           )
-          return
+          raise
         if committed_snapshot is not None:
           serialized = json.dumps(
               self._normalize_loaded_dict(committed_snapshot),
