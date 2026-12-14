@@ -1123,7 +1123,8 @@ async def _build_owner_health_embed() -> discord.Embed:
         value=(
             f"Configured: **{'Yes' if postgres_configured else 'No'}** · "
             f"Ready: **{'Yes' if postgres_ready else 'No'}**\n"
-            f"Active backend: **{'Neon PostgreSQL' if postgres_ready else 'Local JSON recovery'}**\n"
+            f"Storage mode: **{'Neon durable store + JSON working snapshot' if postgres_ready else 'Local JSON fallback'}**\n"
+            f"Read source: **Local JSON snapshot** (restored from Neon at startup when database records exist)\n"
             f"Initialization error: **{discord.utils.escape_markdown(postgres_error[:80]) if postgres_error else 'None'}**"
         ),
         inline=False,
