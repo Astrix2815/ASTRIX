@@ -89,6 +89,8 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
             self.assertIn(command, help_view)
         self.assertIn('"museum_community"', help_view)
         self.assertIn("Community Assistant & Privacy", help_view)
+        self.assertIn("Untagged messages are answered only in the configured assistant channel", help_view)
+        self.assertIn("external AI sharing requires separate consent", help_view)
         self.assertEqual(help_view.count('"a vote (a vt)"'), 1)
 
     def test_geode_view_exposes_all_stone_types_and_buy_crack_actions(self):
