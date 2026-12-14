@@ -66,6 +66,14 @@ The Releases endpoint currently returns no published releases.
 
 **Recommendation:** after the production release gates are satisfied, create a versioned release and changelog so deployments and bug reports can be tied to a known build. Do not tag the current state as production-ready yet.
 
+### P2 — Same-player writes are not distributed across bot replicas
+
+The save layer serializes PostgreSQL transactions and merges changes at the top-level record boundary. However, player locks are process-local. Two live replicas can concurrently load the same player's snapshot and then write competing updates to that same player record; the later write can replace overlapping fields from the earlier one.
+
+**Impact:** running multiple replicas with the same token can both duplicate Discord responses and risk same-player last-write-wins updates.  
+**Recommendation:** keep exactly one active replica per bot token until a shared per-player lock or optimistic row-version / conflict-merge strategy is implemented and load-tested. The existing admin_instance diagnostic helps identify duplicate processes.  
+**Status:** documented as a release constraint; distributed same-player concurrency is not implemented in this pass.
+
 ### P2 — Branch inventory needs maintenance
 
 The repository exposes at least 100 branches in the first listing page, many named as completed feature/fix work. This is not a runtime defect, but it makes active work harder to distinguish from historical branches.
