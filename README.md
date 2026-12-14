@@ -128,6 +128,8 @@ Nếu mọi lệnh được trả lời 2 lần, rất có thể có 2 bản bot
 (ví dụ bản cũ ở Render/Hugging Face + bản mới ở Railway). Chủ bot gõ `a admin_instance`:
 nếu thấy 2 `Instance` id khác nhau thì tắt bản không dùng (hoặc Reset Token).
 
+**Chưa scale nhiều replica cho cùng một bot token:** khóa người chơi hiện hoạt động trong từng tiến trình, không phải distributed lock. PostgreSQL có transaction lock và merge các record khác nhau, nhưng hai replica cùng sửa một người chơi có thể tạo last-write-wins ở những trường trùng nhau. Chỉ chạy một replica cho đến khi có cơ chế khóa/optimistic concurrency dùng chung.
+
 ## Lệnh owner
 
 `a owner` (qua DM) mở panel đầy đủ: `admin_give/take/set/info/ach/resetcd/backup/skip/event/reset/unlock_all/instance`.
