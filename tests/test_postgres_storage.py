@@ -8,7 +8,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from museum.storage import SaveStorage
+from _loader import load
+
+SaveStorage = load("storage").SaveStorage
 
 
 class FakeCursor:
