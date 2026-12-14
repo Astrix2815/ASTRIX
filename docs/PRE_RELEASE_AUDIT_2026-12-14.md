@@ -51,6 +51,20 @@ docs/AUDIT.md and docs/ARCHITECTURE.md describe an earlier commit and contain fi
 
 **Recommendation:** maintain this dated audit as the current pre-release checklist and refresh it after major storage, AI or UI changes.
 
+### P1 — Main branch is not protected
+
+The GitHub branch metadata reports main with protected=false. The branch-protection details endpoint was not accessible through this connection, and no repository ruleset was verified.
+
+**Impact:** a direct push or accidental force update could bypass pull-request review and CI gates.  
+**Recommendation:** configure a ruleset for main that requires pull requests and successful ASTRIX CI / ASTRIX tests checks, blocks force pushes and branch deletion, and keeps an emergency administrator bypass only if needed. For a solo-maintainer project, required status checks are still valuable even if review count is zero.  
+**Status:** identified; not changed because this connection supports reading branch metadata but not writing branch-protection settings.
+
+### P2 — No formal GitHub release has been published
+
+The Releases endpoint currently returns no published releases.
+
+**Recommendation:** after the production release gates are satisfied, create a versioned release and changelog so deployments and bug reports can be tied to a known build. Do not tag the current state as production-ready yet.
+
 ### P2 — Branch inventory needs maintenance
 
 The repository exposes at least 100 branches in the first listing page, many named as completed feature/fix work. This is not a runtime defect, but it makes active work harder to distinguish from historical branches.
