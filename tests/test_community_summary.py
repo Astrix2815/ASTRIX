@@ -5,6 +5,7 @@ import unittest
 
 from museum.community_summary import (
     build_history_summary,
+    build_model_summary_prompt,
     build_channel_context,
     is_summary_request,
     requested_history_hours,
@@ -83,6 +84,28 @@ class ChannelContextTests(unittest.TestCase):
         self.assertEqual(len(result), 5)
         self.assertEqual(result[0][1], "Topic message 25")
         self.assertEqual(result[-1][1], "Topic message 29")
+
+    def test_model_summary_prompt_is_chronological_and_filters_commands_and_other_bots(self):
+        items = [
+            message("First topic", 1, "A"),
+            message("a profile", 2, "B"),
+            message("bot spam", 9, "OtherBot", bot=True),
+            message("Final decision", 1, "A", minute=3),
+        ]
+        result = build_model_summary_prompt(
+            items, request_text="Summarize in English", bot_user_id=99
+        )
+        self.assertIn("A: First topic", result)
+        self.assertIn("A: Final decision", result)
+        self.assertNotIn("a profile", result)
+        self.assertNotIn("bot spam", result)
+        self.assertLess(result.index("First topic"), result.index("Final decision"))
+        self.assertIn("any language", result)
+        self.assertIn("BEGIN_TRANSCRIPT", result)
+
+    def test_model_summary_prompt_refuses_to_silently_truncate_long_history(self):
+        items = [message(f"Message {index}") for index in range(81)]
+        self.assertIsNone(build_model_summary_prompt(items, max_messages=80))
 
 
 class SummaryContentTests(unittest.TestCase):
