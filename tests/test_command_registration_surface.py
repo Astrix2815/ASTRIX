@@ -86,7 +86,9 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
                       "postgres_ready", "github_last_push_sha256",
                       "github_last_push_players", "github_last_push_at"):
             self.assertIn(field, health)
-        self.assertNotIn("database_url", health)
+        self.assertIn('bool(getattr(storage, "database_url", ""))', health)
+        self.assertNotIn("database_url}", health)
+        self.assertNotIn("postgresql://", health)
 
     def test_help_center_covers_registered_public_commands_added_in_recent_audit(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
