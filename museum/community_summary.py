@@ -33,6 +33,25 @@ _COUNT_RE = re.compile(
     re.IGNORECASE,
 )
 _HOURS_RE = re.compile(r"(?:last\s*)?(\d{1,2})\s*(?:hours?|hrs?|h\b|tiếng|tieng|giờ|gio)", re.IGNORECASE)
+_COMMAND_WORDS = {
+    "help", "profile", "index", "unlock", "daily", "quest", "pull", "settings",
+    "timezone", "inventory", "equip", "team", "achievement", "achievements",
+    "title", "search", "owner", "status", "servercheck", "leaderboard", "summon",
+    "crack", "geode", "armament", "character", "curio", "relic", "expedition",
+    "museum", "codex", "collection", "banner", "shop", "buy", "sell", "balance",
+    "wallet", "stats", "rank", "ranking", "history", "summary", "ping", "vote",
+}
+
+
+def _is_command_message(content: str) -> bool:
+    """Filter slash commands and known ASTRIX prefix commands without dropping prose like 'A quick update'."""
+    value = str(content or "").lstrip()
+    if value.startswith("/"):
+        return True
+    match = re.match(r"^a\\s+([a-z][a-z0-9_-]*)\\b", value, re.IGNORECASE)
+    return bool(match and match.group(1).casefold() in _COMMAND_WORDS)
+
+
 MAX_HISTORY_MESSAGES = 3000
 MAX_HISTORY_HOURS = 12
 
