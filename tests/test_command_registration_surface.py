@@ -87,6 +87,8 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
                       "github_last_push_players", "github_last_push_at"):
             self.assertIn(field, health)
         self.assertIn('bool(getattr(storage, "database_url", ""))', health)
+        self.assertIn("Neon durable store + JSON working snapshot", health)
+        self.assertIn("Read source: **Local JSON snapshot**", health)
         self.assertNotIn("database_url}", health)
         self.assertNotIn("postgresql://", health)
 
