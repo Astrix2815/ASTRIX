@@ -17,6 +17,10 @@ class SaveCorruptError(RuntimeError):
   """
 
 
+class SaveConflictError(RuntimeError):
+  """A stale player snapshot conflicts with a newer committed PostgreSQL row."""
+
+
 class SaveDict(dict):
   """Dict returned by SaveStorage.load().
 
@@ -773,51 +777,114 @@ class SaveStorage:
       print(f"[ASTRIX PostgreSQL] Initialization failed ({type(exc).__name__}); JSON remains active and unchanged: {exc}")
       return False
 
-  async def _persist_postgres(self, serialized: str, base_snapshot: dict | None = None) -> bool:
-    """Persist only changed top-level records, preserving concurrent writers."""
+  async def _persist_postgres(self, serialized: str, base_snapshot: dict | None = None) -> dict | None:
+    """Persist changed players with cross-replica locks and optimistic merging.
+
+    Locks are scoped to a player key. If another replica has changed the same
+    player's row since this command loaded it, disjoint top-level fields merge;
+    overlapping edits fail closed rather than silently losing player progress.
+    Returns the complete committed database snapshot for local cache refresh.
+    """
     if not self.postgres_ready:
-      return False
+      return None
     try:
       import psycopg
       from psycopg.types.json import Jsonb
       snapshot = json.loads(serialized)
+      if not isinstance(snapshot, dict):
+        raise ValueError("save snapshot is not an object")
       async with await psycopg.AsyncConnection.connect(
           self.database_url, connect_timeout=12
       ) as conn:
         async with conn.cursor() as cur:
-          await cur.execute("SELECT pg_advisory_xact_lock(hashtext('astrix_player_saves_v1'))")
-          # A save carries the snapshot observed when its command began.
-          # Write only keys changed by that command so separate Railway
-          # instances cannot erase one another's unrelated player records.
-          if isinstance(base_snapshot, dict):
-            changed_keys = {
-                key for key in (set(base_snapshot) | set(snapshot))
-                if base_snapshot.get(key) != snapshot.get(key)
-                or (key in base_snapshot) != (key in snapshot)
-            }
-          else:
-            # Legacy/plain dict callers have no trustworthy deletion intent.
-            changed_keys = set(snapshot)
-          for key in changed_keys:
-            if key not in snapshot:
+          changed_keys = {
+              key for key in (set(base_snapshot or {}) | set(snapshot))
+              if (base_snapshot is None
+                  or base_snapshot.get(key) != snapshot.get(key)
+                  or (key in base_snapshot) != (key in snapshot))
+          }
+          for key in sorted(changed_keys):
+            await cur.execute(
+                "SELECT pg_advisory_xact_lock(hashtext(%s), hashtext(%s))",
+                ("astrix_player_saves_v1", str(key)),
+            )
+            await cur.execute(
+                "SELECT payload FROM astrix_player_saves "
+                "WHERE record_key = %s FOR UPDATE",
+                (str(key),),
+            )
+            row = await cur.fetchone()
+            remote_exists = row is not None
+            remote = row[0] if remote_exists else None
+            base_exists = isinstance(base_snapshot, dict) and key in base_snapshot
+            mine_exists = key in snapshot
+            base = base_snapshot.get(key) if base_exists else None
+            mine = snapshot.get(key) if mine_exists else None
+
+            if base_snapshot is None:
+              if remote_exists and (not mine_exists or remote != mine):
+                raise SaveConflictError(
+                    f"player record {key} changed; reload before saving"
+                )
+              if not mine_exists:
+                continue
+              merged = mine
+            elif remote_exists == base_exists and remote == base:
+              merged = mine
+            elif remote_exists and mine_exists and remote == mine:
+              continue
+            elif not base_exists and not remote_exists:
+              merged = mine
+            elif base_exists and remote_exists and mine_exists:
+              if not all(isinstance(value, dict) for value in (base, mine, remote)):
+                raise SaveConflictError(
+                    f"player record {key} changed concurrently; reload before saving"
+                )
+              merged = copy.deepcopy(remote)
+              missing = object()
+              for field in set(base) | set(mine):
+                old_value = base.get(field, missing)
+                new_value = mine.get(field, missing)
+                if old_value == new_value:
+                  continue
+                remote_value = remote.get(field, missing)
+                if remote_value != old_value and remote_value != new_value:
+                  raise SaveConflictError(
+                      f"player record {key} field {field} changed concurrently"
+                  )
+                if new_value is missing:
+                  merged.pop(field, None)
+                else:
+                  merged[field] = copy.deepcopy(new_value)
+            else:
+              raise SaveConflictError(
+                  f"player record {key} was added or removed by another replica"
+              )
+
+            if not mine_exists:
               await cur.execute(
                   "DELETE FROM astrix_player_saves WHERE record_key = %s",
                   (str(key),),
               )
-              continue
-            await cur.execute(
-                "INSERT INTO astrix_player_saves (record_key, payload, updated_at) "
-                "VALUES (%s, %s, NOW()) ON CONFLICT (record_key) DO UPDATE "
-                "SET payload = EXCLUDED.payload, updated_at = NOW()",
-                (str(key), Jsonb(snapshot[key])),
-            )
+            else:
+              await cur.execute(
+                  "INSERT INTO astrix_player_saves "
+                  "(record_key, payload, updated_at) VALUES (%s, %s, NOW()) "
+                  "ON CONFLICT (record_key) DO UPDATE "
+                  "SET payload = EXCLUDED.payload, updated_at = NOW()",
+                  (str(key), Jsonb(merged)),
+              )
+          await cur.execute("SELECT record_key, payload FROM astrix_player_saves")
+          rows = await cur.fetchall()
         await conn.commit()
-      return True
+      return {str(key): payload for key, payload in rows}
+    except SaveConflictError:
+      raise
     except Exception as exc:
       self.postgres_ready = False
       self.postgres_error = type(exc).__name__
       print(f"[ASTRIX PostgreSQL] Save mirror failed ({type(exc).__name__}); Neon writes are paused and local JSON/GitHub recovery remains active: {exc}")
-      return False
+      return None
 
   def load(self) -> dict:
     data = self._read_disk()
@@ -882,16 +949,38 @@ class SaveStorage:
     if not isinstance(data, dict):
       print("[Storage Save Aborted]: data is not a dict.")
       return
-    # JSON merge, backup and atomic file I/O are blocking operations. Run them
-    # off the Discord event loop and serialize writers to preserve save merges.
+    # Neon is authoritative while healthy: commit there first, then refresh
+    # the local JSON snapshot from the complete committed database state.
     async with self._save_lock:
       base_snapshot = copy.deepcopy(getattr(data, "_astrix_base", None))
-      serialized = await asyncio.to_thread(self.save_sync, data, False)
+      if self.postgres_ready:
+        await asyncio.to_thread(self._merge_into_latest, data)
+        await asyncio.to_thread(self._protect_unsnapshotted, data)
+        serialized = json.dumps(data, ensure_ascii=False, indent=2)
+        try:
+          committed_snapshot = await self._persist_postgres(serialized, base_snapshot)
+        except SaveConflictError as exc:
+          print(
+              "[ASTRIX PostgreSQL] Concurrent player update rejected safely; "
+              f"no stale local snapshot was written ({exc}). Reload player data and retry."
+          )
+          return
+        if committed_snapshot is not None:
+          serialized = json.dumps(
+              self._normalize_loaded_dict(committed_snapshot),
+              ensure_ascii=False,
+              indent=2,
+          )
+          await asyncio.to_thread(self._write_local_atomic, serialized)
+          data.clear()
+          data.update(json.loads(serialized))
+          if isinstance(data, SaveDict):
+            data._astrix_base = copy.deepcopy(dict(data))
+        else:
+          serialized = await asyncio.to_thread(self.save_sync, data, False)
+      else:
+        serialized = await asyncio.to_thread(self.save_sync, data, False)
       if serialized:
-        # Neon is the durable remote store; JSON remains the local recovery copy.
-        if self.postgres_ready:
-          await self._persist_postgres(serialized, base_snapshot)
-        # Keep the existing private GitHub backup as an independent recovery layer.
         self._schedule_github_sync(serialized)
 
   def save_sync(self, data: dict, schedule_github: bool = True) -> str | None:
