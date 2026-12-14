@@ -1135,13 +1135,13 @@ async def _build_owner_health_embed() -> discord.Embed:
     backup_timestamp = getattr(storage, "github_last_push_at", None)
     backup_time_label = (
         datetime.fromtimestamp(float(backup_timestamp), timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-        if backup_timestamp else "Not verified yet"
+        if backup_timestamp else "Not verified in this process yet"
     )
     embed.add_field(
         name="Private Backup Verification",
         value=(
-            f"Last status: **{discord.utils.escape_markdown(backup_status[:60])}**\n"
-            f"Verified records: **{int(getattr(storage, 'github_last_push_players', 0) or 0):,}**\n"
+            f"Last status this process: **{discord.utils.escape_markdown(backup_status[:60])}**\n"
+            f"Records in last verified push: **{int(getattr(storage, 'github_last_push_players', 0) or 0):,}**\n"
             f"SHA-256: **{backup_digest[:12] if backup_digest else 'N/A'}** · "
             f"Commit: **{backup_commit[:10] if backup_commit else 'N/A'}**\n"
             f"Verified at: **{backup_time_label}**"
