@@ -92,8 +92,9 @@ class ChannelContextTests(unittest.TestCase):
             message("bot spam", 9, "OtherBot", bot=True),
             message("Final decision", 1, "A", minute=3),
         ]
+        # Discord's history iterator returns newest-first.
         result = build_model_summary_prompt(
-            items, request_text="Summarize in English", bot_user_id=99
+            list(reversed(items)), request_text="Summarize in English", bot_user_id=99
         )
         self.assertIn("A: First topic", result)
         self.assertIn("A: Final decision", result)
