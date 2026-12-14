@@ -138,6 +138,11 @@ class PromptAndPayloadTests(unittest.TestCase):
         self.assertIn("Handle interruptions and topic changes gracefully", prompt)
         self.assertIn("DIRECT REPLY TARGET", prompt)
 
+    def test_auto_language_mode_allows_any_transcript_language(self):
+        prompt = build_system_instruction("auto")
+        self.assertIn("dominant language of the transcript", prompt)
+        self.assertIn("explicitly requested output language", prompt)
+
     def test_prompt_demands_native_language_and_grounded_game_facts(self):
         prompt = build_system_instruction(
             "vi",
