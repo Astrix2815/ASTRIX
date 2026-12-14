@@ -174,15 +174,15 @@ class PostgresConcurrentWriteTests(unittest.TestCase):
                 ))
             self.assertEqual(result["123"], {"coins": 125, "museum_lv": 1})
             connection.fake_cursor.records["123"] = {
-                "coins": 125, "museum_lv": 2
+                "coins": 125, "museum_lv": 1
             }
-            snapshot2 = {"123": {"coins": 125, "museum_lv": 3}}
+            snapshot2 = {"123": {"coins": 100, "museum_lv": 2}}
             with patch.dict(sys.modules, modules):
                 result2 = asyncio.run(storage._persist_postgres(
                     json.dumps(snapshot2),
-                    {"123": {"coins": 125, "museum_lv": 1}},
+                    {"123": {"coins": 100, "museum_lv": 1}},
                 ))
-            self.assertEqual(result2["123"], {"coins": 125, "museum_lv": 3})
+            self.assertEqual(result2["123"], {"coins": 125, "museum_lv": 2})
 
     def test_rejects_overlapping_stale_player_field_update(self):
         with tempfile.TemporaryDirectory() as tmp:
