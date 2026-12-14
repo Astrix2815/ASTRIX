@@ -60,8 +60,10 @@ def build_system_instruction(
     context_frame: str | None = None,
     memory_context: str | None = None,
 ) -> str:
-    language = language if language in _LANGUAGES else "en"
-    language_name = _LANGUAGES[language]
+    language_name = (
+        _LANGUAGES.get(language)
+        or "the explicitly requested output language, or otherwise the dominant language of the transcript"
+    )
     instructions = [
         "You are ASTRIX's conversational assistant inside a Discord game community.",
         "Be genuinely conversational and helpful, not a command-menu script or a translation engine.",
