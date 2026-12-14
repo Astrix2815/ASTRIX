@@ -129,6 +129,14 @@ class SummaryContentTests(unittest.TestCase):
         self.assertIn("Tóm tắt trò chuyện", result)
         self.assertIn("Tin nhắn đã xem", result)
 
+    def test_normal_prose_starting_with_a_is_not_mistaken_for_a_prefix_command(self):
+        result = build_history_summary(
+            [message("A quick update: the Kafka build is ready.", 1, "A")],
+            "en",
+        )
+        self.assertIn("A quick update", result)
+        self.assertNotIn("No readable messages", result)
+
     def test_other_bots_and_command_messages_are_excluded_but_astrix_can_remain(self):
         items = [
             message("a profile", 1, "Member"),
