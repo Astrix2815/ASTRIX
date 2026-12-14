@@ -2631,26 +2631,27 @@ class CommunityCog(commands.Cog):
             except (discord.Forbidden, discord.HTTPException):
                 pass
             return
-        # The saved per-player language is authoritative for all replies,
-        # including history summaries. NLU detects the input language separately.
-
-        # Recaps require an explicit local calendar date/range or hour window.
+        # Normal replies follow the saved account locale, but a recap follows the
+        # language used in the explicit summary request.
         if is_summary_request(clean):
+            summary_language = detect_language(clean, fallback=language)
             hours = requested_history_hours(clean)
             try:
                 date_range = parse_history_range(clean, timezone_name, now=message.created_at)
             except ValueError as exc:
                 await message.reply(str(exc), mention_author=False, allowed_mentions=discord.AllowedMentions.none())
                 return
-            if date_range is None and hours is None:
-                notice = {
-                    "vi": f"Bạn muốn mình tóm tắt khoảng thời gian nào? Ví dụ: hôm qua, tuần trước, 2026-12-01 hoặc 01/12/2026 đến 07/12/2026. Múi giờ: {timezone_name}.",
-                    "en": f"Which time range should I recap? Try yesterday, last week, 2026-12-01, or 2026-12-01 to 2026-12-07. Timezone: {timezone_name}.",
-                }.get(language, f"Please specify a date or range, such as yesterday or last week. Timezone: {timezone_name}.")
-                await message.reply(notice, mention_author=False, allowed_mentions=discord.AllowedMentions.none())
-                return
-            limit = requested_message_limit(clean, default=3000)
-            after = date_range.start_utc if date_range else datetime.now(timezone.utc) - timedelta(hours=hours)
+
+            # A plain request means "catch me up on this channel". Keep the
+            # default small and fast; explicit dates/hours unlock the larger cap.
+            has_explicit_window = date_range is not None or hours is not None
+            default_limit = 3000 if has_explicit_window else 60
+            limit = requested_message_limit(clean, default=default_limit)
+            after = (
+                date_range.start_utc if date_range
+                else message.created_at - timedelta(hours=hours) if hours is not None
+                else None
+            )
             before = min(date_range.end_utc, message.created_at) if date_range else message
 
             async def _read_requested_history():
@@ -2691,7 +2692,7 @@ class CommunityCog(commands.Cog):
                 history_messages = []
             answer = build_history_summary(
                 history_messages,
-                language,
+                summary_language,
                 requester_id=message.author.id,
                 bot_user_id=self.bot.user.id,
                 limit=limit,
@@ -2700,7 +2701,7 @@ class CommunityCog(commands.Cog):
             if date_range:
                 answer = f"**Range:** {date_range.label}\n" + answer
             if len(history_messages) >= limit:
-                answer += "\n\n⚠️ History reached the retrieval cap; this recap may not include every message in that range."
+                answer += "\n\n⚠️ History reached the retrieval cap; this recap may not include every message in the requested range."
             try:
                 await message.reply(
                     answer,
