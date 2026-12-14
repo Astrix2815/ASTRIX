@@ -1829,7 +1829,6 @@ class HelpMenuView(discord.ui.LayoutView):
           ("a cooldown (a cd)", "Check event, expedition and reward timers.", "cooldown", True),
           ("a top", "View the leaderboard.", "top", True),
           ("a vote (a vt)", "Open the community voting page.", "vote", True),
-          ("a vote (a vt)", "Open the community voting page.", "vote", True),
           ("a pulse", "Create a survey for the server. Usage: a pulse <channel> <question> <option1, option2, ...>. Requires Manage Server.", "pulse", False),
           ("a servercheck", "Check basic server and ASTRIX connectivity.", "servercheck", True),
           ("a report", "Privately report a bug, exploit, player-safety concern or server issue.", "report", True),
