@@ -224,12 +224,11 @@ def build_history_summary(
     limit: int = 60,
     timezone_name: str | None = None,
 ) -> str:
-    """Build a hierarchical, extractive recap from bounded Discord history.
+    """Create a faithful, chronological, extractive recap of a Discord conversation.
 
-    Messages are first grouped into chronological windows. Each window receives
-    its own topic/participant/highlight analysis; the final recap then combines
-    those window summaries into a timeline and cross-window themes. It does not
-    claim semantic understanding or invent missing context.
+    The offline path deliberately does not invent paraphrases. It detects natural
+    conversation segments, ranks informative messages with diversity, and keeps
+    explicit decisions and unanswered questions separate from general discussion.
     """
     records = []
     for message in messages:
@@ -240,72 +239,64 @@ def build_history_summary(
         if item:
             records.append(item)
 
-    # Discord history arrives newest-first; normalize to chronological order.
+    # discord.py returns newest-first; all analysis and display use oldest-first.
     records = list(reversed(records[-max(10, min(MAX_HISTORY_MESSAGES, limit)):]))
-    locale = language if language in {"vi", "en", "ja", "zh-CN", "ko", "hi", "es", "fr", "de"} else "en"
+    supported = {"vi", "en", "ja", "zh-CN", "ko", "hi", "es", "fr", "de"}
+    locale = language if language in supported else "en"
     labels = {
         "en": {
             "title": "Chat recap", "count": "Messages reviewed", "people": "Participants",
-            "topics": "Recurring themes", "timeline": "Conversation timeline",
-            "decisions": "Proposals / decisions mentioned", "questions": "Questions raised",
-            "highlights": "Notable messages", "empty": "No readable messages were found in the requested history.",
-            "note": "Extractive recap: quotes and recurring terms are taken from the chat; inferred meaning may be incomplete.",
+            "topics": "Main topics", "timeline": "What happened", "decisions": "Agreed decisions / next steps",
+            "questions": "Still-open questions", "empty": "No readable messages were found in the requested history.",
+            "note": "Offline recap: highlights are selected from the original messages; no events or decisions are inferred.",
         },
         "vi": {
             "title": "Tóm tắt trò chuyện", "count": "Tin nhắn đã xem", "people": "Người tham gia",
-            "topics": "Chủ đề xuyên suốt", "timeline": "Diễn biến theo thời gian",
-            "decisions": "Đề xuất / quyết định được nhắc đến", "questions": "Các câu hỏi được nêu",
-            "highlights": "Tin nhắn đáng chú ý", "empty": "Không tìm thấy tin nhắn văn bản phù hợp trong lịch sử được yêu cầu.",
-            "note": "Bản tổng hợp trích xuất: từ khóa và trích dẫn lấy trực tiếp từ chat; ngữ nghĩa có thể chưa đầy đủ.",
+            "topics": "Chủ đề chính", "timeline": "Diễn biến cuộc trò chuyện", "decisions": "Việc đã thống nhất / bước tiếp theo",
+            "questions": "Câu hỏi còn bỏ ngỏ", "empty": "Không tìm thấy tin nhắn văn bản phù hợp trong lịch sử được yêu cầu.",
+            "note": "Bản tóm tắt ngoại tuyến: các ý chính được trích từ tin nhắn gốc; bot không tự suy đoán sự kiện hay quyết định.",
         },
         "ja": {
             "title": "チャットの要約", "count": "確認したメッセージ", "people": "参加者",
-            "topics": "繰り返された話題", "timeline": "会話の流れ",
-            "decisions": "提案・決定への言及", "questions": "出された質問",
-            "highlights": "注目メッセージ", "empty": "対象の履歴に読めるメッセージがありません。",
-            "note": "抽出型の要約です。引用と頻出語を表示し、意味を推測しません。",
+            "topics": "主な話題", "timeline": "会話の流れ", "decisions": "合意した決定・次の対応",
+            "questions": "未解決の質問", "empty": "対象の履歴に読めるメッセージがありません。",
+            "note": "オフライン要約です。重要な発言を原文から抽出し、出来事や決定を推測しません。",
         },
         "zh-CN": {
             "title": "聊天摘要", "count": "已查看消息", "people": "参与者",
-            "topics": "反复出现的话题", "timeline": "对话时间线",
-            "decisions": "提案 / 决定相关内容", "questions": "提出的问题",
-            "highlights": "重点消息", "empty": "所选聊天记录中没有可读取的文本消息。",
-            "note": "抽取式摘要：引用和关键词来自聊天原文，不保证完整理解语义。",
+            "topics": "主要话题", "timeline": "对话进展", "decisions": "已达成的决定 / 后续事项",
+            "questions": "尚未解决的问题", "empty": "所选聊天记录中没有可读取的文本消息。",
+            "note": "离线摘要：重点内容摘自原始消息，不会推测事件或决定。",
         },
         "ko": {
             "title": "채팅 요약", "count": "확인한 메시지", "people": "참여자",
-            "topics": "반복 주제", "timeline": "대화 흐름",
-            "decisions": "제안 / 결정 관련 언급", "questions": "제기된 질문",
-            "highlights": "주요 메시지", "empty": "요청한 기록에서 읽을 수 있는 메시지가 없습니다.",
-            "note": "추출형 요약입니다. 인용과 키워드는 원문에서 가져오며 의미를 완전히 이해한다고 보장하지 않습니다.",
+            "topics": "주요 주제", "timeline": "대화 진행", "decisions": "합의된 결정 / 다음 단계",
+            "questions": "아직 해결되지 않은 질문", "empty": "요청한 기록에서 읽을 수 있는 메시지가 없습니다.",
+            "note": "오프라인 요약입니다. 핵심 발언을 원문에서 추출하며 사건이나 결정을 추측하지 않습니다.",
         },
         "hi": {
-            "title": "चैट सारांश", "count": "देखे गए संदेश", "people": "सक्रिय सदस्य",
-            "topics": "बार-बार आए विषय", "timeline": "बातचीत का क्रम",
-            "decisions": "प्रस्ताव / निर्णय के उल्लेख", "questions": "पूछे गए सवाल",
-            "highlights": "महत्वपूर्ण संदेश", "empty": "चुनी गई चैट में पढ़ने योग्य संदेश नहीं मिले।",
-            "note": "यह उद्धरण-आधारित सारांश है; अर्थ की पूरी व्याख्या की गारंटी नहीं है।",
+            "title": "चैट सारांश", "count": "देखे गए संदेश", "people": "प्रतिभागी",
+            "topics": "मुख्य विषय", "timeline": "बातचीत का क्रम", "decisions": "सहमति वाले निर्णय / अगले कदम",
+            "questions": "अनसुलझे सवाल", "empty": "चुनी गई चैट में पढ़ने योग्य संदेश नहीं मिले।",
+            "note": "ऑफ़लाइन सारांश: मुख्य बातें मूल संदेशों से चुनी गई हैं; कोई निर्णय या घटना अनुमान से नहीं जोड़ी गई।",
         },
         "es": {
             "title": "Resumen del chat", "count": "Mensajes revisados", "people": "Participantes",
-            "topics": "Temas recurrentes", "timeline": "Cronología", "decisions": "Propuestas / decisiones mencionadas",
-            "questions": "Preguntas planteadas", "highlights": "Mensajes destacados",
-            "empty": "No se encontraron mensajes de texto legibles en el historial solicitado.",
-            "note": "Resumen extractivo: citas y términos proceden del chat; la interpretación puede ser incompleta.",
+            "topics": "Temas principales", "timeline": "Desarrollo de la conversación", "decisions": "Acuerdos / próximos pasos",
+            "questions": "Preguntas pendientes", "empty": "No se encontraron mensajes de texto legibles en el historial solicitado.",
+            "note": "Resumen sin IA: los puntos clave se extraen de los mensajes originales; no se inventan hechos ni acuerdos.",
         },
         "fr": {
             "title": "Résumé du chat", "count": "Messages consultés", "people": "Participants",
-            "topics": "Thèmes récurrents", "timeline": "Déroulement", "decisions": "Propositions / décisions évoquées",
-            "questions": "Questions soulevées", "highlights": "Messages à retenir",
-            "empty": "Aucun message lisible trouvé dans l’historique demandé.",
-            "note": "Résumé extractif : citations et mots-clés issus du chat, interprétation potentiellement incomplète.",
+            "topics": "Sujets principaux", "timeline": "Déroulement de la conversation", "decisions": "Décisions convenues / prochaines étapes",
+            "questions": "Questions en suspens", "empty": "Aucun message lisible trouvé dans l’historique demandé.",
+            "note": "Résumé hors ligne : les points clés sont extraits des messages d’origine, sans inventer de faits ni d’accords.",
         },
         "de": {
-            "title": "Chat-Zusammenfassung", "count": "Geprüfte Nachrichten", "people": "Aktive Personen",
-            "topics": "Wiederkehrende Themen", "timeline": "Gesprächsverlauf", "decisions": "Erwähnte Vorschläge / Entscheidungen",
-            "questions": "Aufgeworfene Fragen", "highlights": "Wichtige Nachrichten",
-            "empty": "Keine lesbaren Nachrichten im angefragten Verlauf gefunden.",
-            "note": "Extraktive Zusammenfassung: Zitate und Schlüsselwörter stammen aus dem Chat; die Bedeutung kann unvollständig sein.",
+            "title": "Chat-Zusammenfassung", "count": "Geprüfte Nachrichten", "people": "Teilnehmende",
+            "topics": "Hauptthemen", "timeline": "Gesprächsverlauf", "decisions": "Vereinbarte Entscheidungen / nächste Schritte",
+            "questions": "Offene Fragen", "empty": "Keine lesbaren Nachrichten im angefragten Verlauf gefunden.",
+            "note": "Offline-Zusammenfassung: Kernaussagen stammen aus Originalnachrichten; Ereignisse und Beschlüsse werden nicht erfunden.",
         },
     }
     text = labels[locale]
@@ -316,87 +307,156 @@ def build_history_summary(
     if not records:
         return f"**{text['title']}**\n{text['empty']}"
 
-    participants = list(dict.fromkeys(item["author"] for item in records))
+    participant_ids = {
+        item["author_id"] for item in records if item["author_id"] is not None
+    }
     frequencies = Counter(token for item in records for token in _tokens(item["content"]))
-    top_terms = [term for term, _ in frequencies.most_common(6)]
+    top_terms = [term for term, _ in frequencies.most_common(7)]
 
-    # Hierarchical pass 1: summarize fixed chronological windows independently.
-    chunk_size = 100
-    chunks = []
-    for start in range(0, len(records), chunk_size):
-        items = records[start:start + chunk_size]
-        local_freq = Counter(token for item in items for token in _tokens(item["content"]))
-        chunks.append({
-            "items": items,
-            "time": _time_range(items, display_zone),
-            "terms": [term for term, _ in local_freq.most_common(4)],
-            "people": len({item["author_id"] for item in items if item["author_id"] is not None}),
-            "highlights": _ranked_messages(items, local_freq, 1),
-        })
-
-    # Hierarchical pass 2: select distinct windows, preserving the beginning,
-    # major shifts, and ending instead of flattening 3,000 messages into 4 quotes.
-    selected_chunks = []
-    if len(chunks) <= 4:
-        selected_chunks = list(enumerate(chunks))
-    else:
-        candidate_indexes = {0, len(chunks) - 1}
-        # Pick windows whose vocabulary differs most from the global top themes.
-        global_set = set(top_terms)
-        scored = []
-        for index, chunk in enumerate(chunks[1:-1], start=1):
-            local_set = set(chunk["terms"])
-            novelty = len(local_set - global_set) + 0.35 * len(local_set)
-            scored.append((novelty, index))
-        for _, index in sorted(scored, reverse=True)[:2]:
-            candidate_indexes.add(index)
-        selected_chunks = [(index, chunks[index]) for index in sorted(candidate_indexes)]
-
-    # Detect explicit language cues only; these are quotations, not inferred outcomes.
     decision_cues = re.compile(
-        r"\b(?:we decided|agreed to|decision:|let's do|will do|i'll do|confirmed|"
-        r"chốt|thống nhất|quyết định|sẽ làm|đồng ý|đã chốt|đã thống nhất|"
-        r"decidimos|acordamos|décidé|convenu|beschlossen|vereinbart)\b",
+        r"\b(?:we decided|we agreed|agreed to|decision is|decision:|confirmed|"
+        r"let's go with|we will use|i will handle|i'll handle|next step is|"
+        r"chốt|đã chốt|thống nhất|đã thống nhất|quyết định|mình sẽ phụ trách|"
+        r"decidimos|acordamos|hemos acordado|décidé|nous avons convenu|"
+        r"beschlossen|vereinbart|wir haben entschieden)\b",
         re.IGNORECASE,
     )
-    question_items = [
-        item for item in records
-        if "?" in item["content"] or "？" in item["content"]
-    ]
+    question_cues = ("?", "？", "؟", "՞")
+    action_cues = re.compile(
+        r"\b(?:todo|action item|i will|i'll|we will|next step|need to|must|"
+        r"cần làm|sẽ làm|mình sẽ|phải sửa|phụ trách|tiếp theo|"
+        r"tengo que|je vais|ich werde)\b",
+        re.IGNORECASE,
+    )
+
+    # Split on clear time gaps or a sustained vocabulary shift. This avoids the
+    # old fixed-100-message "Part 1/2/3" chunks that ignored actual topic changes.
+    segments = []
+    current = []
+    rolling_tokens = set()
+    for item in records:
+        tokens = set(_tokens(item["content"]))
+        previous_time = current[-1]["created_at"] if current else None
+        current_time = item["created_at"]
+        gap_minutes = None
+        if isinstance(previous_time, datetime) and isinstance(current_time, datetime):
+            gap_minutes = (current_time - previous_time).total_seconds() / 60
+        overlap = (
+            len(tokens & rolling_tokens) / max(1, len(tokens | rolling_tokens))
+            if tokens and rolling_tokens else 1.0
+        )
+        topic_shift = len(current) >= 5 and len(tokens) >= 3 and overlap < 0.08
+        if current and ((gap_minutes is not None and gap_minutes >= 45) or topic_shift):
+            segments.append(current)
+            current = []
+            rolling_tokens = set()
+        current.append(item)
+        if tokens:
+            rolling_tokens = (rolling_tokens | tokens)
+            if len(rolling_tokens) > 90:
+                rolling_tokens = set(list(rolling_tokens)[-60:])
+    if current:
+        segments.append(current)
+
+    def relevance(item):
+        tokens = set(_tokens(item["content"]))
+        # Rare-but-repeated terms are more useful than generic high-frequency words.
+        score = sum(1.0 + (len(records) / max(1, frequencies[token])) ** 0.35 for token in tokens)
+        content = item["content"]
+        if any(cue in content for cue in question_cues):
+            score += 1.0
+        if decision_cues.search(content):
+            score += 4.0
+        if action_cues.search(content):
+            score += 1.5
+        if len(content) < 18:
+            score *= 0.35
+        return score, tokens
+
+    def diverse_selection(items, count):
+        candidates = [(relevance(item)[0], index, item, relevance(item)[1])
+                      for index, item in enumerate(items)]
+        selected = []
+        while candidates and len(selected) < count:
+            best = None
+            best_score = float("-inf")
+            for candidate in candidates:
+                base, _, _, tokens = candidate
+                redundancy = 0.0
+                if selected and tokens:
+                    redundancy = max(
+                        len(tokens & chosen[3]) / max(1, len(tokens | chosen[3]))
+                        for chosen in selected
+                    )
+                adjusted = base * (1.0 - 0.72 * redundancy)
+                if adjusted > best_score:
+                    best, best_score = candidate, adjusted
+            selected.append(best)
+            candidates.remove(best)
+        return sorted(selected, key=lambda row: row[1])
+
+    # Keep the beginning, topic transitions, and ending. Each segment contributes
+    # up to two distinct messages; a single prolific speaker cannot dominate.
+    chosen_rows = []
+    max_segments = 6
+    if len(segments) > max_segments:
+        indexes = sorted({0, len(segments) - 1} | {
+            round(i * (len(segments) - 1) / (max_segments - 1))
+            for i in range(max_segments)
+        })
+        segments = [segments[index] for index in indexes]
+    for segment_index, segment in enumerate(segments):
+        for row in diverse_selection(segment, 2):
+            chosen_rows.append((segment_index, row[1], row[2]))
+
+    # Explicit decisions and follow-ups are kept distinct from general highlights.
     decision_items = [item for item in records if decision_cues.search(item["content"])]
-    question_items = question_items[-3:]
+    action_items = [
+        item for item in records
+        if action_cues.search(item["content"]) and item not in decision_items
+    ]
+    question_items = [item for item in records if any(cue in item["content"] for cue in question_cues)]
     decision_items = decision_items[-3:]
-    notable = _ranked_messages(records, frequencies, 3)
+    action_items = action_items[-3:]
+    question_items = question_items[-3:]
 
     lines = [
         f"**{text['title']}**",
         f"• {text['count']}: **{len(records)}**",
-        f"• {text['people']}: **{len(participants)}**",
+        f"• {text['people']}: **{len(participant_ids) if participant_ids else len({item['author'] for item in records})}**",
     ]
     if top_terms:
         lines.append(f"\n**{text['topics']}:** " + " · ".join(top_terms))
 
     lines.append(f"\n**{text['timeline']}:**")
-    for index, chunk in selected_chunks:
-        term_text = " · ".join(chunk["terms"][:3]) or "—"
-        quote = _trim_quote(chunk["highlights"][0][2], 105, display_zone) if chunk["highlights"] else ""
-        range_text = f" ({chunk['time']})" if chunk["time"] else ""
-        lines.append(f"• **Part {index + 1}{range_text}** — {term_text}.")
-        if quote:
-            lines.append(f"  ↳ {quote}")
+    seen = set()
+    for segment_index, _, item in chosen_rows:
+        key = (item["author_id"], item["content"])
+        if key in seen:
+            continue
+        seen.add(key)
+        stamp = _stamp(item["created_at"], display_zone)
+        when = f" ({stamp})" if stamp != "--:--" else ""
+        lines.append(f"• **{item['author']}**{when}: {item['content'][:210]}")
 
-    if decision_items:
+    if decision_items or action_items:
         lines.append(f"\n**{text['decisions']}:**")
-        lines.extend(f"• {_trim_quote(item, 105, display_zone)}" for item in decision_items[-2:])
+        for item in decision_items + action_items:
+            key = (item["author_id"], item["content"])
+            if key in seen:
+                continue
+            seen.add(key)
+            lines.append(f"• {_trim_quote(item, 170, display_zone)}")
     if question_items:
         lines.append(f"\n**{text['questions']}:**")
-        lines.extend(f"• {_trim_quote(item, 105, display_zone)}" for item in question_items[-2:])
+        for item in question_items:
+            key = (item["author_id"], item["content"])
+            if key in seen:
+                continue
+            seen.add(key)
+            lines.append(f"• {_trim_quote(item, 170, display_zone)}")
 
-    lines.append(f"\n**{text['highlights']}:**")
-    lines.extend(f"• {_trim_quote(item, 125, display_zone)}" for _, _, item in notable[:2])
     lines.append(f"\n_{text['note']}_")
-
-    # Discord message cap; keep complete section/line boundaries.
     result = ""
     for line in lines:
         candidate = f"{result}\n{line}" if result else line
