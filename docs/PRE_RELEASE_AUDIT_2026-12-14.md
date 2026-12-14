@@ -37,7 +37,7 @@ The recursive tree contains about **1.626 GB of tracked file blobs**. PNG files 
 GitHub source inspection cannot prove that Railway has the correct DATABASE_URL, persistent-volume mount, private-backup credentials, or that the active deployment is connected to the intended Neon database.
 
 **Recommendation:** run an owner-only production verification that reports backend readiness, player-record count, last verified backup time/checksum, and migration/conflict state without exposing player IDs, names, balances, connection strings or tokens. Then test a controlled write/read/restore using a disposable test account.  
-**Status:** Owner Health now reports whether Neon is configured/ready, which backend is active, the initialization error type, and metadata from the latest verified private backup (status, record count, checksum prefix, commit and timestamp). README and .env.example now document DATABASE_URL and the persistent-volume paths. Live Railway/Neon settings and a production round-trip were not inspected in this audit.
+**Status:** Owner Health now reports whether Neon is configured/ready, which backend is active, the initialization error type, and metadata from the latest private-backup write verified by the current process (status, record count, checksum prefix, commit and timestamp; these in-memory diagnostics reset on restart). README and .env.example now document DATABASE_URL and the persistent-volume paths. Live Railway/Neon settings and a production round-trip were not inspected in this audit.
 
 ### P2 — Help Center did not expose several registered public commands
 
