@@ -17,6 +17,7 @@ class FakeCursor:
     def __init__(self, rows):
         self.rows = rows
         self.statements = []
+        self.records = dict(rows)
 
     async def __aenter__(self):
         return self
@@ -26,6 +27,18 @@ class FakeCursor:
 
     async def execute(self, query, params=None):
         self.statements.append((query, params))
+        if "SELECT payload FROM astrix_player_saves" in query:
+            key = str(params[0])
+            self.rows = [(key, self.records[key])] if key in self.records else []
+        elif "INSERT INTO astrix_player_saves" in query and params:
+            self.records[str(params[0])] = params[1]
+        elif "DELETE FROM astrix_player_saves" in query and params:
+            self.records.pop(str(params[0]), None)
+        elif "SELECT record_key, payload FROM astrix_player_saves" in query:
+            self.rows = list(self.records.items())
+
+    async def fetchone(self):
+        return self.rows[0] if self.rows else None
 
     async def fetchall(self):
         return self.rows
@@ -136,6 +149,54 @@ class PostgresStorageRestoreTests(unittest.TestCase):
             conflicts = list(Path(tmp).glob("museum_saves.json.remote-conflict-*"))
             self.assertEqual(len(conflicts), 1)
             self.assertFalse(connection.committed)
+
+
+
+class PostgresConcurrentWriteTests(unittest.TestCase):
+    def _storage(self, tmp, remote):
+        save_path = os.path.join(tmp, "museum_saves.json")
+        connection, modules = install_fake_psycopg(list(remote.items()))
+        storage = SaveStorage(save_path)
+        storage.database_url = "postgresql://test.invalid/db"
+        storage.postgres_ready = True
+        return storage, connection, modules
+
+    def test_merges_disjoint_player_fields_from_two_replicas(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = {"coins": 100, "museum_lv": 1}
+            storage, connection, modules = self._storage(
+                tmp, {"123": {"coins": 100, "museum_lv": 1}}
+            )
+            snapshot = {"123": {"coins": 125, "museum_lv": 1}}
+            with patch.dict(sys.modules, modules):
+                result = asyncio.run(storage._persist_postgres(
+                    json.dumps(snapshot), {"123": base}
+                ))
+            self.assertEqual(result["123"], {"coins": 125, "museum_lv": 1})
+            connection.fake_cursor.records["123"] = {
+                "coins": 125, "museum_lv": 2
+            }
+            snapshot2 = {"123": {"coins": 125, "museum_lv": 3}}
+            with patch.dict(sys.modules, modules):
+                result2 = asyncio.run(storage._persist_postgres(
+                    json.dumps(snapshot2),
+                    {"123": {"coins": 125, "museum_lv": 1}},
+                ))
+            self.assertEqual(result2["123"], {"coins": 125, "museum_lv": 3})
+
+    def test_rejects_overlapping_stale_player_field_update(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            storage, connection, modules = self._storage(
+                tmp, {"123": {"coins": 110, "museum_lv": 1}}
+            )
+            snapshot = {"123": {"coins": 120, "museum_lv": 1}}
+            with patch.dict(sys.modules, modules):
+                with self.assertRaisesRegex(Exception, "field coins changed concurrently"):
+                    asyncio.run(storage._persist_postgres(
+                        json.dumps(snapshot),
+                        {"123": {"coins": 100, "museum_lv": 1}},
+                    ))
+            self.assertEqual(connection.fake_cursor.records["123"]["coins"], 110)
 
 
 if __name__ == "__main__":
