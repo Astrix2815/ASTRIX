@@ -35349,7 +35349,7 @@ PHRASES.setdefault("zh-CN", {}).update({
     "Explore the ASTRIX Bond Archive and search cross-game Bonds by character.": "探索 ASTRIX 羁绊档案，并按角色搜索跨游戏羁绊。",
 })
 PHRASES.setdefault("hi", {}).update({
-    "Explore the ASTRIX Bond Archive and search cross-game Bonds by character.": "ASTRIX बॉन्ड आर्काइव देखें और पात्र के अनुसार क्रॉस-गेम बॉन्ड खोजें。",
+    "Explore the ASTRIX Bond Archive and search cross-game Bonds by character.": "ASTRIX बॉन्ड आर्काइव देखें और पात्र के अनुसार क्रॉस-गेम बॉन्ड खोजें।",
 })
 PHRASES.setdefault("ko", {}).update({
     "Explore the ASTRIX Bond Archive and search cross-game Bonds by character.": "ASTRIX 본드 아카이브를 둘러보고 캐릭터별 크로스게임 본드를 검색하세요.",
