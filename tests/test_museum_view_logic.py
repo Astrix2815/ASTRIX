@@ -185,14 +185,15 @@ class MuseumViewFilteringTests(unittest.TestCase):
           "Weapon Beta": {"section": "Armaments", "game": "HSR", "rarity": "Legendary"},
           "Character Gamma": {"section": "Characters", "game": "HSR", "rarity": "Mythic"},
           "Relic Delta": {"section": "Relics", "game": "GI", "rarity": "Mythic"},
+          "Old Game Curio": {"id": "HSR-CURIO-OLD", "section": "Curios", "game": "HSR", "rarity": "Legendary"},
       }
 
     player = {
-        "completed": ["Curio Alpha", "Weapon Beta", "Character Gamma", "Relic Delta"],
+        "completed": ["Curio Alpha", "Weapon Beta", "Character Gamma", "Relic Delta", "Old Game Curio"],
         "coins": 100,
         "astral_shards": 5,
         "stones": {"rough": 2, "astral": 1, "primordial": 0},
-        "fragments": {},
+        "fragments": {"Curio Alpha": 2, "Character Gamma": 1, "Old Game Curio": 1},
         "owned_items": [],
         "consumables": {},
     }
@@ -200,6 +201,11 @@ class MuseumViewFilteringTests(unittest.TestCase):
     self.assertEqual([x["name"] for x in view._get_category_entries()], ["Weapon Beta"])
     view.category = "curios"
     self.assertEqual([x["name"] for x in view._get_category_entries()], ["Curio Alpha"])
+    view.category = "fragments"
+    self.assertEqual(
+        {x["name"] for x in view._get_category_entries()},
+        {"Curio Alpha", "Character Gamma"},
+    )
     view.category = "geodes"
     geodes = view._get_category_entries()
     self.assertEqual({x["quantity"] for x in geodes}, {1, 2})
