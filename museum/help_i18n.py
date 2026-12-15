@@ -5,6 +5,47 @@ Only explanatory UI copy is translated.
 """
 
 HELP_PHRASES = {
+"vi": {
+        "✦ ASTRIX | Help Center": "✦ ASTRIX | Trung tâm trợ giúp",
+        "✦ Build & Weapon Archive": "✦ Kho Build và Vũ khí",
+        "Feature Request": "Đề xuất tính năng",
+        "Balance Change": "Thay đổi cân bằng",
+        "Bug Report": "Báo lỗi",
+        "UI / UX": "Giao diện / Trải nghiệm",
+    },
+    "ja": {
+        "✦ ASTRIX | Help Center": "✦ ASTRIX | ヘルプセンター",
+        "✦ Build & Weapon Archive": "✦ ビルド・武器アーカイブ",
+        "Feature Request": "機能リクエスト",
+        "Balance Change": "バランス調整",
+        "Bug Report": "不具合報告",
+        "UI / UX": "UI / UX",
+    },
+    "zh-CN": {
+        "✦ ASTRIX | Help Center": "✦ ASTRIX | 帮助中心",
+        "✦ Build & Weapon Archive": "✦ 配装与武装档案",
+        "Feature Request": "功能建议",
+        "Balance Change": "平衡性调整",
+        "Bug Report": "错误报告",
+        "UI / UX": "界面 / 体验",
+    },
+    "hi": {
+        "✦ ASTRIX | Help Center": "✦ ASTRIX | सहायता केंद्र",
+        "✦ Build & Weapon Archive": "✦ बिल्ड और हथियार अभिलेखागार",
+        "Feature Request": "फ़ीचर अनुरोध",
+        "Balance Change": "बैलेंस बदलाव",
+        "Bug Report": "बग रिपोर्ट",
+        "UI / UX": "UI / UX",
+    },
+    "ko": {
+        "✦ ASTRIX | Help Center": "✦ ASTRIX | 도움말 센터",
+        "✦ Build & Weapon Archive": "✦ 빌드 및 무기 아카이브",
+        "Feature Request": "기능 제안",
+        "Balance Change": "밸런스 변경",
+        "Bug Report": "버그 신고",
+        "UI / UX": "UI / UX",
+    },
+
     "vi": {
         "Help Center": "Trung tâm trợ giúp",
         "Choose a module. Each row explains what it does; use the button on the right to open it.": "Chọn một mục. Mỗi hàng giải thích chức năng và có nút ở bên phải để mở.",
@@ -531,3 +572,40 @@ HELP_PHRASES = {
         "**Usage**\n{usage}\n\nRun this command in chat after replacing the placeholders.": "**사용법**\n{usage}\n\n자리 표시자를 실제 값으로 바꾼 후 채팅에서 명령어를 실행하세요.",
     },
 }
+
+
+
+def help_text(language: str, value: str, fallback=None) -> str:
+    """Translate Help Center copy before it is combined into a text component."""
+    locale = str(language or "en")
+    if locale == "en" or not isinstance(value, str):
+        return value
+    translations = HELP_PHRASES.get(locale, {})
+    translated = translations.get(value)
+    if translated is not None:
+        return translated
+    for prefix in ("🌱 ", "📚 ", "⛏️ ", "💎 ", "⚔️ ", "🎉 ", "🎛️ ", "🤖 ",
+                   "💡 ", "🌐 ", "🏛️ ", "✦ "):
+        if value.startswith(prefix):
+            suffix = value[len(prefix):]
+            translated_suffix = translations.get(suffix)
+            if translated_suffix is None and fallback is not None:
+                translated_suffix = fallback(locale, suffix)
+            return prefix + (translated_suffix if translated_suffix is not None else suffix)
+    import re
+    for source, target in translations.items():
+        if "{" not in source or "}" not in source:
+            continue
+        parts = re.split(r"(\{[^{}]+\})", source)
+        pattern = "^" + "".join(
+            "(.+?)" if part.startswith("{") and part.endswith("}")
+            else re.escape(part) for part in parts
+        ) + "$"
+        match = re.match(pattern, value, flags=re.IGNORECASE | re.DOTALL)
+        if match:
+            result = target
+            slots = [part for part in parts if part.startswith("{") and part.endswith("}")]
+            for slot, captured in zip(slots, match.groups()):
+                result = result.replace(slot, captured, 1)
+            return result
+    return fallback(locale, value) if fallback is not None else value
