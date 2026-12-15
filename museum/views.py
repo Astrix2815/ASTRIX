@@ -6975,8 +6975,22 @@ class CuratorProfileView(discord.ui.View):
     shard_key = self.cog._shard_key() if hasattr(self.cog, "_shard_key") else "astral_shards"
     shards = int(p.get(shard_key, p.get("astral_shards", p.get("shards", 0))) or 0)
     stones = p.get("stones") or {}
-    completed = list(p.get("completed") or [])
-    fragments = p.get("fragments") or {}
+    if hasattr(self.cog, "_refresh_tier_cache"):
+      self.cog._refresh_tier_cache()
+    eligible_names = set(getattr(self.cog, "_all_pool_keys", []) or [])
+    if not eligible_names:
+      eligible_names = {
+          name for name, info in pool.items()
+          if _is_current_supply_item(info)
+      }
+    completed = [
+        name for name in (p.get("completed") or [])
+        if name in eligible_names
+    ]
+    fragments = {
+        name: count for name, count in (p.get("fragments") or {}).items()
+        if name in eligible_names
+    }
     team = [str(x) for x in (p.get("team") or []) if isinstance(x, str) and x][:4]
     equipped = p.get("equipped_armaments") if isinstance(p.get("equipped_armaments"), dict) else {}
     out = []
