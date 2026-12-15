@@ -43,3 +43,5 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Benchmark player save read and write paths
         run: python tools/bench/bench_storage.py
+      - name: Benchmark Pillow artwork renderers
+        run: python tools/bench/bench_render.py --runs 10
