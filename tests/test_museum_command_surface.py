@@ -31,6 +31,49 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("query_tokens", index)
         self.assertIn("view.apply_search(self.query_input.value)", source)
 
+    def test_slash_command_and_option_descriptions_respect_discord_limits(self):
+        sources = [
+            ROOT / "bot.py",
+            ROOT / "museum" / "cog.py",
+            ROOT / "museum" / "extra_cog.py",
+            ROOT / "museum" / "community.py",
+            ROOT / "museum" / "community_reports.py",
+        ]
+        violations = []
+        for path in sources:
+            tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+            for node in ast.walk(tree):
+                if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    continue
+                for decorator in node.decorator_list:
+                    if not isinstance(decorator, ast.Call):
+                        continue
+                    func = decorator.func
+                    is_hybrid = isinstance(func, ast.Attribute) and func.attr == "hybrid_command"
+                    is_app_command = (
+                        isinstance(func, ast.Attribute)
+                        and func.attr == "command"
+                        and isinstance(func.value, ast.Name)
+                        and func.value.id == "app_commands"
+                    )
+                    if is_hybrid or is_app_command:
+                        for keyword in decorator.keywords:
+                            if keyword.arg == "description" and isinstance(keyword.value, ast.Constant):
+                                value = keyword.value.value
+                                if isinstance(value, str) and len(value) > 100:
+                                    violations.append(f"{path.name}:{node.lineno} command description ({len(value)})")
+                    if (
+                        isinstance(func, ast.Attribute)
+                        and func.attr == "describe"
+                        and isinstance(func.value, ast.Name)
+                        and func.value.id == "app_commands"
+                    ):
+                        for keyword in decorator.keywords:
+                            if isinstance(keyword.value, ast.Constant) and isinstance(keyword.value.value, str):
+                                if len(keyword.value.value) > 100:
+                                    violations.append(f"{path.name}:{node.lineno} option {keyword.arg} ({len(keyword.value.value)})")
+        self.assertEqual(violations, [], "Discord application-command descriptions must be 100 characters or fewer.")
+
     def test_build_buttons_defer_before_stitch_rendering(self):
         source = (ROOT / "museum" / "build_view.py").read_text(encoding="utf-8")
         refresh = source.split("async def _refresh", 1)[1].split(
