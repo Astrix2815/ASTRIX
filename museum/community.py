@@ -2610,7 +2610,7 @@ class CommunityCog(commands.Cog):
         try:
             museum = self.bot.get_cog("MuseumGame")
             if museum is not None:
-                save_data = museum._load_saves()
+                save_data = await asyncio.to_thread(museum._load_saves)
                 player = museum._get_player(str(message.author.id), save_data)
                 guild_zones = save_data.get("_guild_timezones", {})
                 guild_zone = guild_zones.get(str(message.guild.id)) if message.guild else None
@@ -2752,7 +2752,7 @@ class CommunityCog(commands.Cog):
             async def _read_context_window():
                 return [
                     item async for item in message.channel.history(
-                        limit=60, before=message, oldest_first=False
+                        limit=24, before=message, oldest_first=False
                     )
                 ]
             try:
@@ -2760,7 +2760,7 @@ class CommunityCog(commands.Cog):
                     _read_context_window(), timeout=6.0
                 )
                 channel_context = build_channel_context(
-                    context_messages, bot_user_id=self.bot.user.id, limit=12
+                    context_messages, bot_user_id=self.bot.user.id, limit=8
                 )
             except (asyncio.TimeoutError, discord.Forbidden, discord.HTTPException, AttributeError, TypeError):
                 channel_context = []
