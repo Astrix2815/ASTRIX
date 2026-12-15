@@ -327,6 +327,7 @@ class GameRoleSelect(discord.ui.Select):
     async def callback(self, interaction: discord.Interaction):
         if interaction.guild is None:
             return await interaction.response.send_message(ui_text(self.language, "Use this menu inside the server."), ephemeral=True)
+        language = _guild_ui_language(interaction.guild)
         await interaction.response.defer(ephemeral=True, thinking=True)
         owned_names = {role.name for role in interaction.user.roles}
         owned = {key for key, (label, _) in GAME_ROLES.items() if label in owned_names}
@@ -347,10 +348,10 @@ class GameRoleSelect(discord.ui.Select):
                     changed.append(f"- {label}")
         except discord.Forbidden:
             return await interaction.followup.send(
-                ui_text(self.language, "I cannot manage these roles. Move the ASTRIX bot role above the game roles and grant Manage Roles."),
+                ui_text(language, "I cannot manage these roles. Move the ASTRIX bot role above the game roles and grant Manage Roles."),
                 ephemeral=True,
             )
-        summary = "\n".join(changed) if changed else ui_text(self.language, "No role changes were needed.")
+        summary = "\n".join(changed) if changed else ui_text(language, "No role changes were needed.")
         await interaction.followup.send(summary, ephemeral=True)
 
 def _guild_ui_language(guild) -> str:
