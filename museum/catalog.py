@@ -2431,7 +2431,7 @@ def required_fragments_for_entry(name: str, info: dict | None = None) -> int:
   low, high = ranges.get(rarity, ranges["Common"])
   if high <= low:
     return low
-  stable_key = norm_key(name) or str(name or "").strip().lower()
+  stable_key = f"{str(record.get('game') or '').upper()}:{norm_key(name) or str(name or '').strip().lower()}"
   digest = hashlib.sha256(stable_key.encode("utf-8")).digest()
   return low + (int.from_bytes(digest[:4], "big") % (high - low + 1))
 
