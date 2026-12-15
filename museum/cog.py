@@ -3877,7 +3877,7 @@ class MuseumGame(commands.Cog):
           player["completed"].append(item_name)
           unlocked_any = True
           lines.append(
-              f"{emoji} ✨ **JACKPOT FULL 3/3:** **{item_name}**"
+              f"{emoji} ✨ **JACKPOT FULL RESTORATION:** **{item_name}**"
               f" `[{info.get('game', 'HSR')}]`!"
           )
         else:
