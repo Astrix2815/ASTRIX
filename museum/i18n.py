@@ -34307,3 +34307,639 @@ PHRASES.setdefault("ko", {}).update({
     "No bonds on this page": "이 페이지에 유대가 없습니다",
     "Back to Archive": "아카이브로 돌아가기",
 })
+
+
+# December 2026 UI localization audit: timezone, community feedback, reports,
+# and shared game-role onboarding. Keep these additions in the common registry
+# so Views, Modals, embeds, and command feedback all use the same translations.
+PHRASES.setdefault("vi", {}).update({
+    "Choose a common timezone or search any IANA region": "Chọn múi giờ phổ biến hoặc tìm bất kỳ khu vực IANA nào",
+    "Save timezone": "Lưu múi giờ", "Use server default": "Dùng múi giờ máy chủ",
+    "Search any IANA timezone": "Tìm múi giờ IANA", "🕒 ASTRIX · TIMEZONE SETTINGS": "🕒 ASTRIX · CÀI ĐẶT MÚI GIỜ",
+    "Find a timezone": "Tìm múi giờ", "IANA timezone": "Múi giờ IANA",
+    "e.g. Asia/Ho_Chi_Minh or America/New_York": "Ví dụ: Asia/Ho_Chi_Minh hoặc America/New_York",
+    "Only the player who opened this timezone menu can use it.": "Chỉ người mở menu múi giờ này mới có thể sử dụng.",
+    "Choose a timezone first.": "Vui lòng chọn múi giờ trước.",
+    "Current:": "Hiện tại:", "Local time:": "Giờ địa phương:",
+    "Helpful": "Hữu ích", "Incorrect": "Không chính xác", "Incomplete": "Chưa đầy đủ",
+    "Thanks — marked helpful.": "Cảm ơn — đã đánh dấu câu trả lời hữu ích.",
+    "Thanks — flagged for Owner review.": "Cảm ơn — đã gửi phản hồi để Chủ bot xem xét.",
+    "Thanks — marked as incomplete for review.": "Cảm ơn — đã đánh dấu câu trả lời chưa đầy đủ để xem xét.",
+    "This feedback control is no longer available.": "Nút phản hồi này không còn khả dụng.",
+    "Feedback storage is unavailable or this answer has expired.": "Không thể lưu phản hồi hoặc câu trả lời này đã hết hạn.",
+    "Add game roles…": "Thêm vai trò trò chơi…", "Remove game roles…": "Gỡ vai trò trò chơi…",
+    "✦ Choose Your Game Realms": "✦ Chọn thế giới trò chơi",
+    "Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.": "Chọn Thêm để nhận cập nhật trò chơi và Gỡ để rời vai trò của trò chơi. Các vai trò khác của bạn vẫn được giữ nguyên.",
+    "Select every game you want updates for. You can change your choices at any time.": "Chọn tất cả trò chơi bạn muốn nhận cập nhật. Bạn có thể thay đổi lựa chọn bất cứ lúc nào.",
+    "ASTRIX • Private issue report": "ASTRIX • Báo cáo sự cố riêng tư",
+    "Category": "Danh mục", "Short title": "Tiêu đề ngắn", "What went wrong?": "Đã xảy ra vấn đề gì?",
+    "What happened? Steps / expected / actual": "Chuyện gì đã xảy ra? Các bước / mong đợi / thực tế",
+    "Describe what happened. Do not include passwords, tokens or private information.": "Mô tả sự việc. Không cung cấp mật khẩu, mã token hoặc thông tin riêng tư.",
+    "Submit a private report": "Gửi báo cáo riêng tư", "Share your feedback…": "Chia sẻ ý kiến của bạn…",
+    "Reports can only be sent inside a server.": "Chỉ có thể gửi báo cáo trong máy chủ Discord.",
+    "Run a report command yourself to open your own form.": "Hãy tự chạy lệnh report để mở biểu mẫu của bạn.",
+    "Reports must be submitted inside a server.": "Báo cáo phải được gửi trong máy chủ Discord.",
+    "Use this survey inside its server.": "Hãy sử dụng khảo sát này trong máy chủ tương ứng.",
+    "Thanks — your response was recorded privately. You can change your choice while the survey is open.": "Cảm ơn — phản hồi của bạn đã được ghi nhận riêng tư. Bạn có thể đổi lựa chọn khi khảo sát còn mở.",
+    "ASTRIX Community Pulse": "Khảo sát cộng đồng ASTRIX",
+    "Select one answer below. Results are visible only to authorized moderators.": "Chọn một câu trả lời bên dưới. Chỉ quản trị viên được cấp quyền mới xem được kết quả.",
+    "Only aggregate counts are displayed; individual choices are not shown.": "Chỉ hiển thị số liệu tổng hợp, không hiển thị lựa chọn của từng thành viên.",
+    "No open reports.": "Không có báo cáo đang mở.",
+    "Open reports": "Báo cáo đang mở",
+    "What this means": "Ý nghĩa của thông tin này",
+    "ASTRIX connection": "Kết nối ASTRIX",
+    "Channels ASTRIX can inspect": "Các kênh ASTRIX có thể kiểm tra",
+})
+PHRASES.setdefault("ja", {}).update({
+    "Choose a common timezone or search any IANA region": "一般的なタイムゾーンを選択するか、IANA地域を検索",
+    "Save timezone": "タイムゾーンを保存", "Use server default": "サーバーの既定値を使用",
+    "Search any IANA timezone": "IANAタイムゾーンを検索", "🕒 ASTRIX · TIMEZONE SETTINGS": "🕒 ASTRIX · タイムゾーン設定",
+    "Find a timezone": "タイムゾーンを検索", "IANA timezone": "IANAタイムゾーン",
+    "e.g. Asia/Ho_Chi_Minh or America/New_York": "例：Asia/Tokyo または America/New_York",
+    "Only the player who opened this timezone menu can use it.": "このタイムゾーンメニューを開いたプレイヤーのみ使用できます。",
+    "Choose a timezone first.": "先にタイムゾーンを選択してください。",
+    "Current:": "現在：", "Local time:": "現地時刻：",
+    "Helpful": "役に立った", "Incorrect": "誤り", "Incomplete": "不十分",
+    "Thanks — marked helpful.": "ありがとうございます。有用として記録しました。",
+    "Thanks — flagged for Owner review.": "ありがとうございます。オーナーの確認用に報告しました。",
+    "Thanks — marked as incomplete for review.": "ありがとうございます。不完全として確認用に記録しました。",
+    "This feedback control is no longer available.": "このフィードバック機能は利用できなくなりました。",
+    "Feedback storage is unavailable or this answer has expired.": "フィードバックを保存できないか、この回答は期限切れです。",
+    "Add game roles…": "ゲームロールを追加…", "Remove game roles…": "ゲームロールを削除…",
+    "✦ Choose Your Game Realms": "✦ ゲームの世界を選択",
+    "Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.": "追加でゲーム更新を受け取り、削除でゲームロールを解除します。他のロールは保持されます。",
+    "Select every game you want updates for. You can change your choices at any time.": "更新を受け取りたいゲームをすべて選択してください。いつでも変更できます。",
+    "ASTRIX • Private issue report": "ASTRIX • 非公開の問題報告",
+    "Category": "カテゴリ", "Short title": "短いタイトル", "What went wrong?": "何が起きましたか？",
+    "What happened? Steps / expected / actual": "発生したこと・手順・期待した結果・実際の結果",
+    "Describe what happened. Do not include passwords, tokens or private information.": "発生した内容を説明してください。パスワード、トークン、個人情報は含めないでください。",
+    "Submit a private report": "非公開で報告を送信", "Share your feedback…": "フィードバックを共有…",
+    "Reports can only be sent inside a server.": "報告はサーバー内からのみ送信できます。",
+    "Run a report command yourself to open your own form.": "自分のフォームを開くには report コマンドを実行してください。",
+    "Reports must be submitted inside a server.": "報告はサーバー内で送信してください。",
+    "Use this survey inside its server.": "このアンケートは対象サーバー内で使用してください。",
+    "Thanks — your response was recorded privately. You can change your choice while the survey is open.": "回答を非公開で記録しました。アンケートが開いている間は選択を変更できます。",
+    "ASTRIX Community Pulse": "ASTRIX コミュニティアンケート",
+    "Select one answer below. Results are visible only to authorized moderators.": "下から1つ選択してください。結果は権限を持つモデレーターのみ閲覧できます。",
+    "Only aggregate counts are displayed; individual choices are not shown.": "集計数のみ表示され、個々の選択内容は表示されません。",
+    "No open reports.": "未対応の報告はありません。",
+    "Open reports": "未対応の報告",
+    "What this means": "この情報について",
+    "ASTRIX connection": "ASTRIX 接続",
+    "Channels ASTRIX can inspect": "ASTRIX が確認できるチャンネル",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "Choose a common timezone or search any IANA region": "选择常用时区或搜索任意 IANA 地区",
+    "Save timezone": "保存时区", "Use server default": "使用服务器默认时区",
+    "Search any IANA timezone": "搜索任意 IANA 时区", "🕒 ASTRIX · TIMEZONE SETTINGS": "🕒 ASTRIX · 时区设置",
+    "Find a timezone": "查找时区", "IANA timezone": "IANA 时区",
+    "e.g. Asia/Ho_Chi_Minh or America/New_York": "例如：Asia/Ho_Chi_Minh 或 America/New_York",
+    "Only the player who opened this timezone menu can use it.": "只有打开此时区菜单的玩家才能使用。",
+    "Choose a timezone first.": "请先选择时区。",
+    "Current:": "当前：", "Local time:": "当地时间：",
+    "Helpful": "有帮助", "Incorrect": "不正确", "Incomplete": "不完整",
+    "Thanks — marked helpful.": "感谢，已标记为有帮助。",
+    "Thanks — flagged for Owner review.": "感谢，已提交给机器人所有者审核。",
+    "Thanks — marked as incomplete for review.": "感谢，已标记为内容不完整以供审核。",
+    "This feedback control is no longer available.": "此反馈控件已不可用。",
+    "Feedback storage is unavailable or this answer has expired.": "反馈存储不可用，或此回答已过期。",
+    "Add game roles…": "添加游戏身份组…", "Remove game roles…": "移除游戏身份组…",
+    "✦ Choose Your Game Realms": "✦ 选择你的游戏世界",
+    "Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.": "选择“添加”以接收游戏更新，选择“移除”以退出对应身份组。其他游戏身份组会保留。",
+    "Select every game you want updates for. You can change your choices at any time.": "选择你希望接收更新的所有游戏。你可以随时更改选择。",
+    "ASTRIX • Private issue report": "ASTRIX • 私密问题报告",
+    "Category": "类别", "Short title": "简短标题", "What went wrong?": "发生了什么问题？",
+    "What happened? Steps / expected / actual": "发生了什么？步骤 / 预期结果 / 实际结果",
+    "Describe what happened. Do not include passwords, tokens or private information.": "请描述发生的情况。请勿填写密码、令牌或私人信息。",
+    "Submit a private report": "提交私密报告", "Share your feedback…": "分享你的反馈…",
+    "Reports can only be sent inside a server.": "只能在服务器内提交报告。",
+    "Run a report command yourself to open your own form.": "请自行运行 report 命令以打开自己的表单。",
+    "Reports must be submitted inside a server.": "必须在服务器内提交报告。",
+    "Use this survey inside its server.": "请在对应服务器内使用此问卷。",
+    "Thanks — your response was recorded privately. You can change your choice while the survey is open.": "感谢，你的回答已私密记录。问卷开放期间可以更改选择。",
+    "ASTRIX Community Pulse": "ASTRIX 社区问卷",
+    "Select one answer below. Results are visible only to authorized moderators.": "请在下方选择一个答案。只有获授权的版主可以查看结果。",
+    "Only aggregate counts are displayed; individual choices are not shown.": "仅显示汇总数量，不会展示个人选择。",
+    "No open reports.": "没有待处理的报告。",
+    "Open reports": "待处理报告",
+    "What this means": "说明",
+    "ASTRIX connection": "ASTRIX 连接",
+    "Channels ASTRIX can inspect": "ASTRIX 可检查的频道",
+})
+PHRASES.setdefault("hi", {}).update({
+    "Choose a common timezone or search any IANA region": "सामान्य समय क्षेत्र चुनें या कोई भी IANA क्षेत्र खोजें",
+    "Save timezone": "समय क्षेत्र सहेजें", "Use server default": "सर्वर का डिफ़ॉल्ट उपयोग करें",
+    "Search any IANA timezone": "कोई भी IANA समय क्षेत्र खोजें", "🕒 ASTRIX · TIMEZONE SETTINGS": "🕒 ASTRIX · समय क्षेत्र सेटिंग",
+    "Find a timezone": "समय क्षेत्र खोजें", "IANA timezone": "IANA समय क्षेत्र",
+    "e.g. Asia/Ho_Chi_Minh or America/New_York": "उदा. Asia/Ho_Chi_Minh या America/New_York",
+    "Only the player who opened this timezone menu can use it.": "केवल इस समय क्षेत्र मेनू को खोलने वाला खिलाड़ी इसका उपयोग कर सकता है।",
+    "Choose a timezone first.": "पहले समय क्षेत्र चुनें।",
+    "Current:": "वर्तमान:", "Local time:": "स्थानीय समय:",
+    "Helpful": "उपयोगी", "Incorrect": "गलत", "Incomplete": "अधूरा",
+    "Thanks — marked helpful.": "धन्यवाद — उपयोगी के रूप में चिह्नित किया गया।",
+    "Thanks — flagged for Owner review.": "धन्यवाद — मालिक की समीक्षा के लिए चिह्नित किया गया।",
+    "Thanks — marked as incomplete for review.": "धन्यवाद — समीक्षा के लिए अधूरा चिह्नित किया गया।",
+    "This feedback control is no longer available.": "यह प्रतिक्रिया नियंत्रण अब उपलब्ध नहीं है।",
+    "Feedback storage is unavailable or this answer has expired.": "प्रतिक्रिया सहेजना उपलब्ध नहीं है या यह उत्तर समाप्त हो गया है।",
+    "Add game roles…": "गेम भूमिकाएँ जोड़ें…", "Remove game roles…": "गेम भूमिकाएँ हटाएँ…",
+    "✦ Choose Your Game Realms": "✦ अपने गेम की दुनिया चुनें",
+    "Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.": "गेम अपडेट पाने के लिए जोड़ें और गेम भूमिका छोड़ने के लिए हटाएँ चुनें। आपकी अन्य भूमिकाएँ बनी रहेंगी।",
+    "Select every game you want updates for. You can change your choices at any time.": "उन सभी गेम को चुनें जिनके अपडेट चाहिए। आप कभी भी अपनी पसंद बदल सकते हैं।",
+    "ASTRIX • Private issue report": "ASTRIX • निजी समस्या रिपोर्ट",
+    "Category": "श्रेणी", "Short title": "संक्षिप्त शीर्षक", "What went wrong?": "क्या समस्या हुई?",
+    "What happened? Steps / expected / actual": "क्या हुआ? चरण / अपेक्षित / वास्तविक",
+    "Describe what happened. Do not include passwords, tokens or private information.": "क्या हुआ, इसका वर्णन करें। पासवर्ड, टोकन या निजी जानकारी शामिल न करें।",
+    "Submit a private report": "निजी रिपोर्ट भेजें", "Share your feedback…": "अपनी प्रतिक्रिया साझा करें…",
+    "Reports can only be sent inside a server.": "रिपोर्ट केवल सर्वर के अंदर भेजी जा सकती हैं।",
+    "Run a report command yourself to open your own form.": "अपना फ़ॉर्म खोलने के लिए report कमांड स्वयं चलाएँ।",
+    "Reports must be submitted inside a server.": "रिपोर्ट सर्वर के अंदर जमा करनी होगी।",
+    "Use this survey inside its server.": "इस सर्वेक्षण का उपयोग उसी सर्वर में करें।",
+    "Thanks — your response was recorded privately. You can change your choice while the survey is open.": "धन्यवाद — आपकी प्रतिक्रिया निजी रूप से दर्ज की गई। सर्वेक्षण खुला रहने तक आप विकल्प बदल सकते हैं।",
+    "ASTRIX Community Pulse": "ASTRIX समुदाय सर्वेक्षण",
+    "Select one answer below. Results are visible only to authorized moderators.": "नीचे एक उत्तर चुनें। परिणाम केवल अधिकृत मॉडरेटर देख सकते हैं।",
+    "Only aggregate counts are displayed; individual choices are not shown.": "केवल कुल आँकड़े दिखाए जाते हैं; व्यक्तिगत विकल्प नहीं दिखाए जाते।",
+    "No open reports.": "कोई खुली रिपोर्ट नहीं है।",
+    "Open reports": "खुली रिपोर्टें",
+    "What this means": "इसका अर्थ",
+    "ASTRIX connection": "ASTRIX कनेक्शन",
+    "Channels ASTRIX can inspect": "वे चैनल जिन्हें ASTRIX देख सकता है",
+})
+PHRASES.setdefault("ko", {}).update({
+    "Choose a common timezone or search any IANA region": "일반 시간대를 선택하거나 IANA 지역 검색",
+    "Save timezone": "시간대 저장", "Use server default": "서버 기본값 사용",
+    "Search any IANA timezone": "IANA 시간대 검색", "🕒 ASTRIX · TIMEZONE SETTINGS": "🕒 ASTRIX · 시간대 설정",
+    "Find a timezone": "시간대 찾기", "IANA timezone": "IANA 시간대",
+    "e.g. Asia/Ho_Chi_Minh or America/New_York": "예: Asia/Ho_Chi_Minh 또는 America/New_York",
+    "Only the player who opened this timezone menu can use it.": "이 시간대 메뉴를 연 플레이어만 사용할 수 있습니다.",
+    "Choose a timezone first.": "먼저 시간대를 선택하세요.",
+    "Current:": "현재:", "Local time:": "현지 시간:",
+    "Helpful": "도움이 됨", "Incorrect": "잘못됨", "Incomplete": "불완전함",
+    "Thanks — marked helpful.": "감사합니다. 도움이 됨으로 표시했습니다.",
+    "Thanks — flagged for Owner review.": "감사합니다. 소유자 검토 대상으로 전달했습니다.",
+    "Thanks — marked as incomplete for review.": "감사합니다. 불완전한 답변으로 표시했습니다.",
+    "This feedback control is no longer available.": "이 피드백 기능은 더 이상 사용할 수 없습니다.",
+    "Feedback storage is unavailable or this answer has expired.": "피드백을 저장할 수 없거나 답변이 만료되었습니다.",
+    "Add game roles…": "게임 역할 추가…", "Remove game roles…": "게임 역할 제거…",
+    "✦ Choose Your Game Realms": "✦ 게임 세계 선택",
+    "Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.": "추가를 선택하면 게임 업데이트를 받고, 제거를 선택하면 해당 게임 역할을 나갑니다. 다른 역할은 유지됩니다.",
+    "Select every game you want updates for. You can change your choices at any time.": "업데이트를 받을 게임을 모두 선택하세요. 언제든지 선택을 변경할 수 있습니다.",
+    "ASTRIX • Private issue report": "ASTRIX • 비공개 문제 신고",
+    "Category": "분류", "Short title": "간단한 제목", "What went wrong?": "무슨 문제가 발생했나요?",
+    "What happened? Steps / expected / actual": "발생한 일 / 단계 / 예상 결과 / 실제 결과",
+    "Describe what happened. Do not include passwords, tokens or private information.": "발생한 상황을 설명하세요. 비밀번호, 토큰 또는 개인정보는 포함하지 마세요.",
+    "Submit a private report": "비공개 신고 제출", "Share your feedback…": "피드백 공유…",
+    "Reports can only be sent inside a server.": "신고는 서버 내에서만 제출할 수 있습니다.",
+    "Run a report command yourself to open your own form.": "자신의 양식을 열려면 report 명령어를 직접 실행하세요.",
+    "Reports must be submitted inside a server.": "신고는 서버 내에서 제출해야 합니다.",
+    "Use this survey inside its server.": "해당 서버에서 이 설문을 사용하세요.",
+    "Thanks — your response was recorded privately. You can change your choice while the survey is open.": "응답이 비공개로 기록되었습니다. 설문이 열려 있는 동안 선택을 변경할 수 있습니다.",
+    "ASTRIX Community Pulse": "ASTRIX 커뮤니티 설문",
+    "Select one answer below. Results are visible only to authorized moderators.": "아래에서 하나를 선택하세요. 결과는 권한이 있는 관리자만 볼 수 있습니다.",
+    "Only aggregate counts are displayed; individual choices are not shown.": "집계된 수치만 표시되며 개별 선택은 공개되지 않습니다.",
+    "No open reports.": "열린 신고가 없습니다.",
+    "Open reports": "열린 신고",
+    "What this means": "안내",
+    "ASTRIX connection": "ASTRIX 연결",
+    "Channels ASTRIX can inspect": "ASTRIX가 확인할 수 있는 채널",
+})
+PHRASES.setdefault("es", {}).update({
+    "Choose a common timezone or search any IANA region": "Elige una zona horaria común o busca cualquier región IANA",
+    "Save timezone": "Guardar zona horaria", "Use server default": "Usar la zona horaria del servidor",
+    "Search any IANA timezone": "Buscar cualquier zona horaria IANA", "🕒 ASTRIX · TIMEZONE SETTINGS": "🕒 ASTRIX · AJUSTES DE ZONA HORARIA",
+    "Find a timezone": "Buscar una zona horaria", "IANA timezone": "Zona horaria IANA",
+    "e.g. Asia/Ho_Chi_Minh or America/New_York": "p. ej., Asia/Ho_Chi_Minh o America/New_York",
+    "Only the player who opened this timezone menu can use it.": "Solo puede usarlo quien abrió este menú de zona horaria.",
+    "Choose a timezone first.": "Primero elige una zona horaria.", "Current:": "Actual:", "Local time:": "Hora local:",
+    "Helpful": "Útil", "Incorrect": "Incorrecto", "Incomplete": "Incompleto",
+    "Thanks — marked helpful.": "Gracias: marcado como útil.", "Thanks — flagged for Owner review.": "Gracias: enviado al propietario para su revisión.",
+    "Thanks — marked as incomplete for review.": "Gracias: marcado como incompleto para su revisión.",
+    "This feedback control is no longer available.": "Este control de comentarios ya no está disponible.",
+    "Feedback storage is unavailable or this answer has expired.": "No se pueden guardar los comentarios o esta respuesta ha caducado.",
+    "Add game roles…": "Añadir roles de juego…", "Remove game roles…": "Quitar roles de juego…",
+    "✦ Choose Your Game Realms": "✦ Elige tus mundos de juego",
+    "ASTRIX • Private issue report": "ASTRIX • Informe privado de problemas",
+    "Category": "Categoría", "Short title": "Título breve", "What went wrong?": "¿Qué ha ocurrido?",
+    "What happened? Steps / expected / actual": "¿Qué ocurrió? Pasos / esperado / real",
+    "Describe what happened. Do not include passwords, tokens or private information.": "Describe lo ocurrido. No incluyas contraseñas, tokens ni información privada.",
+    "Submit a private report": "Enviar un informe privado", "Share your feedback…": "Comparte tus comentarios…",
+    "Reports can only be sent inside a server.": "Los informes solo se pueden enviar dentro de un servidor.",
+    "Run a report command yourself to open your own form.": "Ejecuta el comando report para abrir tu propio formulario.",
+    "Reports must be submitted inside a server.": "Los informes deben enviarse dentro de un servidor.",
+    "Use this survey inside its server.": "Usa esta encuesta dentro de su servidor.",
+    "Thanks — your response was recorded privately. You can change your choice while the survey is open.": "Gracias: tu respuesta se guardó de forma privada. Puedes cambiarla mientras la encuesta esté abierta.",
+    "ASTRIX Community Pulse": "Encuesta de la comunidad ASTRIX",
+    "Select one answer below. Results are visible only to authorized moderators.": "Selecciona una respuesta. Solo los moderadores autorizados pueden ver los resultados.",
+    "Only aggregate counts are displayed; individual choices are not shown.": "Solo se muestran los totales; no se muestran las respuestas individuales.",
+    "No open reports.": "No hay informes abiertos.", "Open reports": "Informes abiertos",
+    "What this means": "Qué significa", "ASTRIX connection": "Conexión de ASTRIX",
+    "Channels ASTRIX can inspect": "Canales que ASTRIX puede revisar",
+})
+PHRASES.setdefault("fr", {}).update({
+    "Choose a common timezone or search any IANA region": "Choisissez un fuseau courant ou recherchez une région IANA",
+    "Save timezone": "Enregistrer le fuseau", "Use server default": "Utiliser le fuseau du serveur",
+    "Search any IANA timezone": "Rechercher un fuseau IANA", "🕒 ASTRIX · TIMEZONE SETTINGS": "🕒 ASTRIX · PARAMÈTRES DE FUSEAU HORAIRE",
+    "Find a timezone": "Trouver un fuseau horaire", "IANA timezone": "Fuseau horaire IANA",
+    "e.g. Asia/Ho_Chi_Minh or America/New_York": "ex. : Asia/Ho_Chi_Minh ou America/New_York",
+    "Only the player who opened this timezone menu can use it.": "Seule la personne ayant ouvert ce menu peut l’utiliser.",
+    "Choose a timezone first.": "Choisissez d’abord un fuseau horaire.", "Current:": "Actuel :", "Local time:": "Heure locale :",
+    "Helpful": "Utile", "Incorrect": "Incorrect", "Incomplete": "Incomplet",
+    "Thanks — marked helpful.": "Merci : réponse marquée comme utile.", "Thanks — flagged for Owner review.": "Merci : transmis au propriétaire pour examen.",
+    "Thanks — marked as incomplete for review.": "Merci : réponse signalée comme incomplète.",
+    "This feedback control is no longer available.": "Ce contrôle de retour n’est plus disponible.",
+    "Feedback storage is unavailable or this answer has expired.": "Le stockage des retours est indisponible ou cette réponse a expiré.",
+    "Add game roles…": "Ajouter des rôles de jeu…", "Remove game roles…": "Retirer des rôles de jeu…",
+    "✦ Choose Your Game Realms": "✦ Choisissez vos univers de jeu",
+    "ASTRIX • Private issue report": "ASTRIX • Signalement privé",
+    "Category": "Catégorie", "Short title": "Titre court", "What went wrong?": "Que s’est-il passé ?",
+    "What happened? Steps / expected / actual": "Que s’est-il passé ? Étapes / attendu / réel",
+    "Describe what happened. Do not include passwords, tokens or private information.": "Décrivez le problème. N’incluez aucun mot de passe, jeton ou renseignement privé.",
+    "Submit a private report": "Envoyer un signalement privé", "Share your feedback…": "Partagez votre avis…",
+    "Reports can only be sent inside a server.": "Les signalements ne peuvent être envoyés que dans un serveur.",
+    "Run a report command yourself to open your own form.": "Exécutez la commande report pour ouvrir votre propre formulaire.",
+    "Reports must be submitted inside a server.": "Les signalements doivent être envoyés dans un serveur.",
+    "Use this survey inside its server.": "Utilisez ce sondage dans son serveur.",
+    "Thanks — your response was recorded privately. You can change your choice while the survey is open.": "Merci : votre réponse a été enregistrée en privé. Vous pouvez la modifier tant que le sondage est ouvert.",
+    "ASTRIX Community Pulse": "Sondage communautaire ASTRIX",
+    "Select one answer below. Results are visible only to authorized moderators.": "Choisissez une réponse. Seuls les modérateurs autorisés peuvent voir les résultats.",
+    "Only aggregate counts are displayed; individual choices are not shown.": "Seuls les totaux sont affichés ; les choix individuels restent privés.",
+    "No open reports.": "Aucun signalement ouvert.", "Open reports": "Signalements ouverts",
+    "What this means": "Signification", "ASTRIX connection": "Connexion ASTRIX",
+    "Channels ASTRIX can inspect": "Salons qu’ASTRIX peut consulter",
+})
+PHRASES.setdefault("de", {}).update({
+    "Choose a common timezone or search any IANA region": "Wähle eine gängige Zeitzone oder suche eine beliebige IANA-Region",
+    "Save timezone": "Zeitzone speichern", "Use server default": "Server-Standard verwenden",
+    "Search any IANA timezone": "Beliebige IANA-Zeitzone suchen", "🕒 ASTRIX · TIMEZONE SETTINGS": "🕒 ASTRIX · ZEITZONENEINSTELLUNGEN",
+    "Find a timezone": "Zeitzone finden", "IANA timezone": "IANA-Zeitzone",
+    "e.g. Asia/Ho_Chi_Minh or America/New_York": "z. B. Asia/Ho_Chi_Minh oder America/New_York",
+    "Only the player who opened this timezone menu can use it.": "Nur die Person, die dieses Zeitzonenmenü geöffnet hat, kann es verwenden.",
+    "Choose a timezone first.": "Wähle zuerst eine Zeitzone.", "Current:": "Aktuell:", "Local time:": "Ortszeit:",
+    "Helpful": "Hilfreich", "Incorrect": "Falsch", "Incomplete": "Unvollständig",
+    "Thanks — marked helpful.": "Danke – als hilfreich markiert.", "Thanks — flagged for Owner review.": "Danke – zur Prüfung an den Bot-Besitzer weitergeleitet.",
+    "Thanks — marked as incomplete for review.": "Danke – zur Prüfung als unvollständig markiert.",
+    "This feedback control is no longer available.": "Diese Feedback-Funktion ist nicht mehr verfügbar.",
+    "Feedback storage is unavailable or this answer has expired.": "Feedback kann nicht gespeichert werden oder diese Antwort ist abgelaufen.",
+    "Add game roles…": "Spielrollen hinzufügen…", "Remove game roles…": "Spielrollen entfernen…",
+    "✦ Choose Your Game Realms": "✦ Wähle deine Spielwelten",
+    "ASTRIX • Private issue report": "ASTRIX • Private Fehlermeldung",
+    "Category": "Kategorie", "Short title": "Kurzer Titel", "What went wrong?": "Was ist passiert?",
+    "What happened? Steps / expected / actual": "Was ist passiert? Schritte / erwartet / tatsächlich",
+    "Describe what happened. Do not include passwords, tokens or private information.": "Beschreibe den Vorfall. Gib keine Passwörter, Tokens oder privaten Informationen an.",
+    "Submit a private report": "Private Meldung senden", "Share your feedback…": "Teile dein Feedback…",
+    "Reports can only be sent inside a server.": "Meldungen können nur innerhalb eines Servers gesendet werden.",
+    "Run a report command yourself to open your own form.": "Führe den Befehl report aus, um dein eigenes Formular zu öffnen.",
+    "Reports must be submitted inside a server.": "Meldungen müssen innerhalb eines Servers gesendet werden.",
+    "Use this survey inside its server.": "Verwende diese Umfrage auf dem zugehörigen Server.",
+    "Thanks — your response was recorded privately. You can change your choice while the survey is open.": "Danke – deine Antwort wurde vertraulich gespeichert. Du kannst sie ändern, solange die Umfrage geöffnet ist.",
+    "ASTRIX Community Pulse": "ASTRIX Community-Umfrage",
+    "Select one answer below. Results are visible only to authorized moderators.": "Wähle unten eine Antwort. Ergebnisse sind nur für berechtigte Moderatoren sichtbar.",
+    "Only aggregate counts are displayed; individual choices are not shown.": "Es werden nur Gesamtzahlen angezeigt, keine einzelnen Antworten.",
+    "No open reports.": "Keine offenen Meldungen.", "Open reports": "Offene Meldungen",
+    "What this means": "Bedeutung", "ASTRIX connection": "ASTRIX-Verbindung",
+    "Channels ASTRIX can inspect": "Kanäle, die ASTRIX prüfen kann",
+})
+
+
+# Dynamic UI templates are translated before interpolation so IDs, counts,
+# timezone names, and other user/server data remain intact.
+PHRASES.setdefault("vi", {}).update({
+    "Selected:": "Đã chọn:", "Choose a timezone from the dropdown. The list contains 24 common locations across the Americas, Europe, Africa, Asia and Oceania; daylight-saving offsets are calculated automatically. Use Search for any IANA timezone.": "Chọn múi giờ trong danh sách. Danh sách gồm 24 địa điểm phổ biến tại châu Mỹ, châu Âu, châu Phi, châu Á và châu Đại Dương; chênh lệch giờ mùa hè được tự động tính. Dùng Tìm kiếm để nhập bất kỳ múi giờ IANA nào.",
+    "Your timezone is now **{timezone}**. Date-based chat recaps will use your local calendar.": "Múi giờ của bạn hiện là **{timezone}**. Các bản tóm tắt trò chuyện theo ngày sẽ sử dụng lịch địa phương của bạn.",
+    "Your personal timezone was cleared. ASTRIX will use the server timezone, or UTC.": "Đã xóa múi giờ cá nhân. ASTRIX sẽ sử dụng múi giờ máy chủ hoặc UTC.",
+    "bug / exploit / player_safety / server / suggestion / other": "lỗi / khai thác lỗi / an toàn người chơi / máy chủ / đề xuất / khác",
+    "Your report #{report_id} was saved privately for this server's moderators.": "Báo cáo #{report_id} đã được lưu riêng tư để đội ngũ quản trị máy chủ xem xét.",
+    "Report #{report_id} matches an existing open report. Occurrence count: {count}.": "Báo cáo #{report_id} trùng với một báo cáo đang mở. Số lần ghi nhận: {count}.",
+})
+PHRASES.setdefault("ja", {}).update({
+    "Selected:": "選択中：", "Choose a timezone from the dropdown. The list contains 24 common locations across the Americas, Europe, Africa, Asia and Oceania; daylight-saving offsets are calculated automatically. Use Search for any IANA timezone.": "ドロップダウンからタイムゾーンを選択してください。南北アメリカ、ヨーロッパ、アフリカ、アジア、オセアニアの一般的な24地域を掲載しています。夏時間のオフセットは自動計算されます。検索から任意のIANAタイムゾーンを指定できます。",
+    "Your timezone is now **{timezone}**. Date-based chat recaps will use your local calendar.": "タイムゾーンを **{timezone}** に設定しました。日付単位のチャット要約には現地の暦が使用されます。",
+    "Your personal timezone was cleared. ASTRIX will use the server timezone, or UTC.": "個人のタイムゾーンを解除しました。ASTRIXはサーバーのタイムゾーン、またはUTCを使用します。",
+    "bug / exploit / player_safety / server / suggestion / other": "不具合 / 不正利用 / プレイヤーの安全 / サーバー / 提案 / その他",
+    "Your report #{report_id} was saved privately for this server's moderators.": "報告 #{report_id} をサーバーモデレーター向けに非公開で保存しました。",
+    "Report #{report_id} matches an existing open report. Occurrence count: {count}.": "報告 #{report_id} は既存の未解決報告と一致します。発生回数：{count}。",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "Selected:": "已选择：", "Choose a timezone from the dropdown. The list contains 24 common locations across the Americas, Europe, Africa, Asia and Oceania; daylight-saving offsets are calculated automatically. Use Search for any IANA timezone.": "请从下拉菜单选择时区。列表包含美洲、欧洲、非洲、亚洲和大洋洲的 24 个常用地区；夏令时偏移会自动计算。使用搜索可查找任意 IANA 时区。",
+    "Your timezone is now **{timezone}**. Date-based chat recaps will use your local calendar.": "你的时区已设为 **{timezone}**。按日期生成的聊天摘要将使用你的当地日历。",
+    "Your personal timezone was cleared. ASTRIX will use the server timezone, or UTC.": "已清除个人时区。ASTRIX 将使用服务器时区或 UTC。",
+    "bug / exploit / player_safety / server / suggestion / other": "错误 / 漏洞利用 / 玩家安全 / 服务器 / 建议 / 其他",
+    "Your report #{report_id} was saved privately for this server's moderators.": "报告 #{report_id} 已私密保存，供此服务器的版主查看。",
+    "Report #{report_id} matches an existing open report. Occurrence count: {count}.": "报告 #{report_id} 与现有未处理报告重复。出现次数：{count}。",
+})
+PHRASES.setdefault("hi", {}).update({
+    "Selected:": "चयनित:", "Choose a timezone from the dropdown. The list contains 24 common locations across the Americas, Europe, Africa, Asia and Oceania; daylight-saving offsets are calculated automatically. Use Search for any IANA timezone.": "ड्रॉपडाउन से समय क्षेत्र चुनें। सूची में अमेरिका, यूरोप, अफ्रीका, एशिया और ओशिनिया के 24 सामान्य स्थान हैं; डेलाइट सेविंग ऑफ़सेट अपने आप निकाले जाते हैं। किसी भी IANA समय क्षेत्र के लिए खोज का उपयोग करें।",
+    "Your timezone is now **{timezone}**. Date-based chat recaps will use your local calendar.": "आपका समय क्षेत्र अब **{timezone}** है। तारीख़-आधारित चैट सारांश आपके स्थानीय कैलेंडर का उपयोग करेंगे।",
+    "Your personal timezone was cleared. ASTRIX will use the server timezone, or UTC.": "आपका निजी समय क्षेत्र हटा दिया गया। ASTRIX सर्वर समय क्षेत्र या UTC का उपयोग करेगा।",
+    "bug / exploit / player_safety / server / suggestion / other": "बग / दुरुपयोग / खिलाड़ी सुरक्षा / सर्वर / सुझाव / अन्य",
+    "Your report #{report_id} was saved privately for this server's moderators.": "आपकी रिपोर्ट #{report_id} इस सर्वर के मॉडरेटर के लिए निजी रूप से सहेजी गई।",
+    "Report #{report_id} matches an existing open report. Occurrence count: {count}.": "रिपोर्ट #{report_id} पहले से खुली रिपोर्ट से मेल खाती है। घटनाओं की संख्या: {count}।",
+})
+PHRASES.setdefault("ko", {}).update({
+    "Selected:": "선택됨:", "Choose a timezone from the dropdown. The list contains 24 common locations across the Americas, Europe, Africa, Asia and Oceania; daylight-saving offsets are calculated automatically. Use Search for any IANA timezone.": "드롭다운에서 시간대를 선택하세요. 미주, 유럽, 아프리카, 아시아, 오세아니아의 주요 지역 24곳이 포함되어 있으며 서머타임 오프셋은 자동 계산됩니다. 검색으로 모든 IANA 시간대를 찾을 수 있습니다.",
+    "Your timezone is now **{timezone}**. Date-based chat recaps will use your local calendar.": "시간대가 **{timezone}**(으)로 설정되었습니다. 날짜별 채팅 요약은 현지 달력을 사용합니다.",
+    "Your personal timezone was cleared. ASTRIX will use the server timezone, or UTC.": "개인 시간대가 초기화되었습니다. ASTRIX는 서버 시간대 또는 UTC를 사용합니다.",
+    "bug / exploit / player_safety / server / suggestion / other": "버그 / 악용 / 플레이어 안전 / 서버 / 제안 / 기타",
+    "Your report #{report_id} was saved privately for this server's moderators.": "신고 #{report_id}가 이 서버 관리자에게 비공개로 저장되었습니다.",
+    "Report #{report_id} matches an existing open report. Occurrence count: {count}.": "신고 #{report_id}는 기존 미해결 신고와 일치합니다. 발생 횟수: {count}.",
+})
+PHRASES.setdefault("es", {}).update({
+    "Selected:": "Seleccionado:", "Choose a timezone from the dropdown. The list contains 24 common locations across the Americas, Europe, Africa, Asia and Oceania; daylight-saving offsets are calculated automatically. Use Search for any IANA timezone.": "Elige una zona horaria en la lista. Incluye 24 ubicaciones habituales de América, Europa, África, Asia y Oceanía; los cambios de horario estacional se calculan automáticamente. Usa Buscar para cualquier zona IANA.",
+    "Your timezone is now **{timezone}**. Date-based chat recaps will use your local calendar.": "Tu zona horaria ahora es **{timezone}**. Los resúmenes diarios usarán tu calendario local.",
+    "Your personal timezone was cleared. ASTRIX will use the server timezone, or UTC.": "Se eliminó tu zona horaria personal. ASTRIX usará la del servidor o UTC.",
+    "bug / exploit / player_safety / server / suggestion / other": "error / exploit / seguridad del jugador / servidor / sugerencia / otro",
+    "Your report #{report_id} was saved privately for this server's moderators.": "El informe #{report_id} se guardó de forma privada para los moderadores del servidor.",
+    "Report #{report_id} matches an existing open report. Occurrence count: {count}.": "El informe #{report_id} coincide con otro informe abierto. Número de incidencias: {count}.",
+})
+PHRASES.setdefault("fr", {}).update({
+    "Selected:": "Sélectionné :", "Choose a timezone from the dropdown. The list contains 24 common locations across the Americas, Europe, Africa, Asia and Oceania; daylight-saving offsets are calculated automatically. Use Search for any IANA timezone.": "Choisissez un fuseau dans la liste. Elle comprend 24 lieux courants des Amériques, d’Europe, d’Afrique, d’Asie et d’Océanie ; les changements d’heure sont calculés automatiquement. Utilisez la recherche pour tout fuseau IANA.",
+    "Your timezone is now **{timezone}**. Date-based chat recaps will use your local calendar.": "Votre fuseau horaire est maintenant **{timezone}**. Les récapitulatifs quotidiens utiliseront votre calendrier local.",
+    "Your personal timezone was cleared. ASTRIX will use the server timezone, or UTC.": "Votre fuseau personnel a été effacé. ASTRIX utilisera celui du serveur ou UTC.",
+    "bug / exploit / player_safety / server / suggestion / other": "bug / exploitation / sécurité des joueurs / serveur / suggestion / autre",
+    "Your report #{report_id} was saved privately for this server's moderators.": "Votre signalement #{report_id} a été enregistré en privé pour les modérateurs du serveur.",
+    "Report #{report_id} matches an existing open report. Occurrence count: {count}.": "Le signalement #{report_id} correspond à un signalement déjà ouvert. Nombre d’occurrences : {count}.",
+})
+PHRASES.setdefault("de", {}).update({
+    "Selected:": "Ausgewählt:", "Choose a timezone from the dropdown. The list contains 24 common locations across the Americas, Europe, Africa, Asia and Oceania; daylight-saving offsets are calculated automatically. Use Search for any IANA timezone.": "Wähle eine Zeitzone aus der Liste. Sie enthält 24 häufig genutzte Orte in Amerika, Europa, Afrika, Asien und Ozeanien; Sommerzeitverschiebungen werden automatisch berechnet. Über die Suche findest du jede IANA-Zeitzone.",
+    "Your timezone is now **{timezone}**. Date-based chat recaps will use your local calendar.": "Deine Zeitzone ist jetzt **{timezone}**. Datumsbasierte Chat-Zusammenfassungen verwenden deinen lokalen Kalender.",
+    "Your personal timezone was cleared. ASTRIX will use the server timezone, or UTC.": "Deine persönliche Zeitzone wurde entfernt. ASTRIX verwendet die Server-Zeitzone oder UTC.",
+    "bug / exploit / player_safety / server / suggestion / other": "Fehler / Exploit / Spielersicherheit / Server / Vorschlag / Sonstiges",
+    "Your report #{report_id} was saved privately for this server's moderators.": "Deine Meldung #{report_id} wurde privat für die Moderatoren dieses Servers gespeichert.",
+    "Report #{report_id} matches an existing open report. Occurrence count: {count}.": "Meldung #{report_id} stimmt mit einer bestehenden offenen Meldung überein. Anzahl: {count}.",
+})
+
+
+# Auxiliary command navigation labels and curator field-guide screens.
+PHRASES.setdefault("vi", {}).update({
+    "✦ ASTRIX Field Guide": "✦ Cẩm nang ASTRIX",
+    "📚 Index & Collection": "📚 Index & Bộ sưu tập",
+    "🏛️ Museum & Team": "🏛️ Museum & Đội hình",
+    "🎲 Gameplay & Rewards": "🎲 Lối chơi & Phần thưởng",
+    "⚙️ Help & Status": "⚙️ Trợ giúp & Trạng thái",
+})
+PHRASES.setdefault("ja", {}).update({
+    "✦ ASTRIX Field Guide": "✦ ASTRIX ガイド",
+    "📚 Index & Collection": "📚 図鑑・コレクション",
+    "🏛️ Museum & Team": "🏛️ ミュージアム・チーム",
+    "🎲 Gameplay & Rewards": "🎲 ゲームプレイ・報酬",
+    "⚙️ Help & Status": "⚙️ ヘルプ・ステータス",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "✦ ASTRIX Field Guide": "✦ ASTRIX 使用指南",
+    "📚 Index & Collection": "📚 图鉴与收藏",
+    "🏛️ Museum & Team": "🏛️ 博物馆与队伍",
+    "🎲 Gameplay & Rewards": "🎲 游戏玩法与奖励",
+    "⚙️ Help & Status": "⚙️ 帮助与状态",
+})
+PHRASES.setdefault("hi", {}).update({
+    "✦ ASTRIX Field Guide": "✦ ASTRIX मार्गदर्शिका",
+    "📚 Index & Collection": "📚 इंडेक्स और संग्रह",
+    "🏛️ Museum & Team": "🏛️ म्यूज़ियम और टीम",
+    "🎲 Gameplay & Rewards": "🎲 गेमप्ले और पुरस्कार",
+    "⚙️ Help & Status": "⚙️ सहायता और स्थिति",
+})
+PHRASES.setdefault("ko", {}).update({
+    "✦ ASTRIX Field Guide": "✦ ASTRIX 가이드",
+    "📚 Index & Collection": "📚 도감 및 컬렉션",
+    "🏛️ Museum & Team": "🏛️ 박물관 및 팀",
+    "🎲 Gameplay & Rewards": "🎲 게임플레이 및 보상",
+    "⚙️ Help & Status": "⚙️ 도움말 및 상태",
+})
+PHRASES.setdefault("es", {}).update({
+    "✦ ASTRIX Field Guide": "✦ Guía de ASTRIX",
+    "📚 Index & Collection": "📚 Índice y colección",
+    "🏛️ Museum & Team": "🏛️ Museo y equipo",
+    "🎲 Gameplay & Rewards": "🎲 Juego y recompensas",
+    "⚙️ Help & Status": "⚙️ Ayuda y estado",
+})
+PHRASES.setdefault("fr", {}).update({
+    "✦ ASTRIX Field Guide": "✦ Guide ASTRIX",
+    "📚 Index & Collection": "📚 Index et collection",
+    "🏛️ Museum & Team": "🏛️ Musée et équipe",
+    "🎲 Gameplay & Rewards": "🎲 Jeu et récompenses",
+    "⚙️ Help & Status": "⚙️ Aide et statut",
+})
+PHRASES.setdefault("de", {}).update({
+    "✦ ASTRIX Field Guide": "✦ ASTRIX-Handbuch",
+    "📚 Index & Collection": "📚 Index und Sammlung",
+    "🏛️ Museum & Team": "🏛️ Museum und Team",
+    "🎲 Gameplay & Rewards": "🎲 Spiel und Belohnungen",
+    "⚙️ Help & Status": "⚙️ Hilfe und Status",
+})
+
+
+
+# Remaining fixed labels found in the full Museum renderer and command audit.
+PHRASES.setdefault("vi", {}).update({
+    "EXHIBIT NOTES":"GHI CHÚ TRƯNG BÀY","STONE INVENTORY":"KHO ĐÁ TINH THỂ","SELECTED":"ĐANG CHỌN",
+    "Reset filters":"Đặt lại bộ lọc","No cooldown data found.":"Không tìm thấy dữ liệu thời gian hồi chiêu.",
+    "Recently claimed":"Đã nhận gần đây","Quest details":"Chi tiết nhiệm vụ",
+    "Reporter":"Người báo cáo","Channel":"Kênh","Status":"Trạng thái","Open":"Đang mở","Closed":"Đã đóng",
+})
+PHRASES.setdefault("ja", {}).update({
+    "EXHIBIT NOTES":"展示メモ","STONE INVENTORY":"ストーン所持品","SELECTED":"選択中",
+    "Reset filters":"フィルターをリセット","No cooldown data found.":"クールダウン情報が見つかりません。",
+    "Recently claimed":"最近受け取った報酬","Quest details":"クエスト詳細",
+    "Reporter":"報告者","Channel":"チャンネル","Status":"状態","Open":"受付中","Closed":"終了",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "EXHIBIT NOTES":"展品备注","STONE INVENTORY":"晶石库存","SELECTED":"已选择",
+    "Reset filters":"重置筛选","No cooldown data found.":"未找到冷却数据。",
+    "Recently claimed":"最近领取","Quest details":"任务详情",
+    "Reporter":"报告人","Channel":"频道","Status":"状态","Open":"开放","Closed":"已关闭",
+})
+PHRASES.setdefault("hi", {}).update({
+    "EXHIBIT NOTES":"प्रदर्शनी नोट्स","STONE INVENTORY":"पत्थर सूची","SELECTED":"चयनित",
+    "Reset filters":"फ़िल्टर रीसेट करें","No cooldown data found.":"कोई कूलडाउन डेटा नहीं मिला।",
+    "Recently claimed":"हाल ही में प्राप्त","Quest details":"क्वेस्ट विवरण",
+    "Reporter":"रिपोर्टकर्ता","Channel":"चैनल","Status":"स्थिति","Open":"खुला","Closed":"बंद",
+})
+PHRASES.setdefault("ko", {}).update({
+    "EXHIBIT NOTES":"전시 메모","STONE INVENTORY":"스톤 보관함","SELECTED":"선택됨",
+    "Reset filters":"필터 초기화","No cooldown data found.":"쿨다운 데이터를 찾을 수 없습니다.",
+    "Recently claimed":"최근 수령","Quest details":"퀘스트 세부 정보",
+    "Reporter":"신고자","Channel":"채널","Status":"상태","Open":"열림","Closed":"닫힘",
+})
+PHRASES.setdefault("es", {}).update({
+    "EXHIBIT NOTES":"NOTAS DE LA EXPOSICIÓN","STONE INVENTORY":"INVENTARIO DE PIEDRAS","SELECTED":"SELECCIONADO",
+    "Reset filters":"Restablecer filtros","No cooldown data found.":"No se encontraron datos de tiempo de reutilización.",
+    "Recently claimed":"Reclamado recientemente","Quest details":"Detalles de la misión",
+    "Reporter":"Informante","Channel":"Canal","Status":"Estado","Open":"Abierto","Closed":"Cerrado",
+})
+PHRASES.setdefault("fr", {}).update({
+    "EXHIBIT NOTES":"NOTES DE L’EXPOSITION","STONE INVENTORY":"INVENTAIRE DE PIERRES","SELECTED":"SÉLECTIONNÉ",
+    "Reset filters":"Réinitialiser les filtres","No cooldown data found.":"Aucune donnée de recharge trouvée.",
+    "Recently claimed":"Récemment récupéré","Quest details":"Détails de la quête",
+    "Reporter":"Auteur du signalement","Channel":"Salon","Status":"Statut","Open":"Ouvert","Closed":"Fermé",
+})
+PHRASES.setdefault("de", {}).update({
+    "EXHIBIT NOTES":"AUSSTELLUNGSNOTIZEN","STONE INVENTORY":"STEININVENTAR","SELECTED":"AUSGEWÄHLT",
+    "Reset filters":"Filter zurücksetzen","No cooldown data found.":"Keine Abklingzeitdaten gefunden.",
+    "Recently claimed":"Kürzlich abgeholt","Quest details":"Quest-Details",
+    "Reporter":"Melder","Channel":"Kanal","Status":"Status","Open":"Offen","Closed":"Geschlossen",
+})
+
+
+
+
+
+# Game-role labels and dynamic community report/survey notices.
+PHRASES.setdefault("vi", {}).update({
+    "Add": "Thêm", "Remove": "Gỡ", "Use this menu inside the server.": "Hãy sử dụng menu này trong máy chủ.",
+    "I cannot manage these roles. Move the ASTRIX bot role above the game roles and grant Manage Roles.": "ASTRIX không thể quản lý các vai trò này. Hãy đưa vai trò bot ASTRIX lên trên các vai trò trò chơi và cấp quyền Quản lý vai trò.",
+    "No role changes were needed.": "Không cần thay đổi vai trò nào.",
+    "Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.": "Chọn Thêm để nhận cập nhật trò chơi và Gỡ để rời vai trò của trò chơi. Các vai trò khác của bạn vẫn được giữ nguyên.",
+    "Select every game you want updates for. You can change your choices at any time.": "Chọn tất cả trò chơi bạn muốn nhận cập nhật. Bạn có thể thay đổi lựa chọn bất cứ lúc nào.",
+    "New ASTRIX report · #{report_id}": "Báo cáo ASTRIX mới · #{report_id}",
+    "A report is an allegation, not a finding. Review before taking action.": "Báo cáo là thông tin phản ánh, không phải kết luận. Hãy kiểm tra trước khi xử lý.",
+    "Survey ID: {pulse_id} • One response per member • You may change your choice while open": "Mã khảo sát: {pulse_id} • Mỗi thành viên một phản hồi • Có thể đổi lựa chọn khi khảo sát còn mở",
+})
+PHRASES.setdefault("ja", {}).update({
+    "Add": "追加", "Remove": "削除", "Use this menu inside the server.": "このメニューはサーバー内で使用してください。",
+    "I cannot manage these roles. Move the ASTRIX bot role above the game roles and grant Manage Roles.": "ロールを管理できません。ASTRIXボットのロールをゲームロールより上に移動し、「ロールの管理」権限を付与してください。",
+    "No role changes were needed.": "ロールを変更する必要はありませんでした。",
+    "Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.": "追加でゲーム更新を受け取り、削除でゲームロールを解除します。他のロールは保持されます。",
+    "Select every game you want updates for. You can change your choices at any time.": "更新を受け取りたいゲームをすべて選択してください。いつでも変更できます。",
+    "New ASTRIX report · #{report_id}": "新しいASTRIX報告 · #{report_id}",
+    "A report is an allegation, not a finding. Review before taking action.": "報告は申し立てであり、確定した事実ではありません。対応前に確認してください。",
+    "Survey ID: {pulse_id} • One response per member • You may change your choice while open": "アンケートID：{pulse_id} • メンバーごとに1回答 • 開催中は選択を変更できます",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "Add": "添加", "Remove": "移除", "Use this menu inside the server.": "请在服务器内使用此菜单。",
+    "I cannot manage these roles. Move the ASTRIX bot role above the game roles and grant Manage Roles.": "我无法管理这些身份组。请将 ASTRIX 机器人身份组移到游戏身份组上方，并授予“管理身份组”权限。",
+    "No role changes were needed.": "无需更改身份组。",
+    "Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.": "选择“添加”以接收游戏更新，选择“移除”以退出对应身份组。其他身份组会保留。",
+    "Select every game you want updates for. You can change your choices at any time.": "选择你希望接收更新的所有游戏。你可以随时更改选择。",
+    "New ASTRIX report · #{report_id}": "新的 ASTRIX 报告 · #{report_id}",
+    "A report is an allegation, not a finding. Review before taking action.": "报告仅为问题陈述，并非最终结论。采取行动前请先核实。",
+    "Survey ID: {pulse_id} • One response per member • You may change your choice while open": "问卷 ID：{pulse_id} • 每位成员可提交一次 • 问卷开放期间可更改选择",
+})
+PHRASES.setdefault("hi", {}).update({
+    "Add": "जोड़ें", "Remove": "हटाएँ", "Use this menu inside the server.": "इस मेनू का उपयोग सर्वर के अंदर करें।",
+    "I cannot manage these roles. Move the ASTRIX bot role above the game roles and grant Manage Roles.": "मैं इन भूमिकाओं को प्रबंधित नहीं कर सकता। ASTRIX बॉट भूमिका को गेम भूमिकाओं से ऊपर रखें और Manage Roles अनुमति दें।",
+    "No role changes were needed.": "किसी भूमिका में बदलाव की आवश्यकता नहीं थी।",
+    "Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.": "गेम अपडेट पाने के लिए जोड़ें और गेम भूमिका छोड़ने के लिए हटाएँ चुनें। आपकी अन्य भूमिकाएँ बनी रहेंगी।",
+    "Select every game you want updates for. You can change your choices at any time.": "उन सभी गेम को चुनें जिनके अपडेट चाहिए। आप कभी भी अपनी पसंद बदल सकते हैं।",
+    "New ASTRIX report · #{report_id}": "नई ASTRIX रिपोर्ट · #{report_id}",
+    "A report is an allegation, not a finding. Review before taking action.": "रिपोर्ट एक आरोप/सूचना है, निष्कर्ष नहीं। कार्रवाई से पहले इसकी समीक्षा करें।",
+    "Survey ID: {pulse_id} • One response per member • You may change your choice while open": "सर्वेक्षण ID: {pulse_id} • प्रति सदस्य एक उत्तर • सर्वेक्षण खुला रहने तक विकल्प बदल सकते हैं",
+})
+PHRASES.setdefault("ko", {}).update({
+    "Add": "추가", "Remove": "제거", "Use this menu inside the server.": "서버 내에서 이 메뉴를 사용하세요.",
+    "I cannot manage these roles. Move the ASTRIX bot role above the game roles and grant Manage Roles.": "역할을 관리할 수 없습니다. ASTRIX 봇 역할을 게임 역할보다 위로 이동하고 역할 관리 권한을 부여하세요.",
+    "No role changes were needed.": "변경할 역할이 없습니다.",
+    "Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.": "추가를 선택하면 게임 업데이트를 받고, 제거를 선택하면 해당 게임 역할을 나갑니다. 다른 역할은 유지됩니다.",
+    "Select every game you want updates for. You can change your choices at any time.": "업데이트를 받을 게임을 모두 선택하세요. 언제든지 선택을 변경할 수 있습니다.",
+    "New ASTRIX report · #{report_id}": "새 ASTRIX 신고 · #{report_id}",
+    "A report is an allegation, not a finding. Review before taking action.": "신고는 주장일 뿐 확정된 사실이 아닙니다. 조치 전에 검토하세요.",
+    "Survey ID: {pulse_id} • One response per member • You may change your choice while open": "설문 ID: {pulse_id} • 멤버당 1회 응답 • 설문이 열려 있는 동안 선택 변경 가능",
+})
+PHRASES.setdefault("es", {}).update({
+    "Add": "Añadir", "Remove": "Quitar", "Use this menu inside the server.": "Usa este menú dentro del servidor.",
+    "I cannot manage these roles. Move the ASTRIX bot role above the game roles and grant Manage Roles.": "No puedo gestionar estos roles. Coloca el rol del bot ASTRIX por encima de los roles de juego y concede el permiso Gestionar roles.",
+    "No role changes were needed.": "No fue necesario cambiar ningún rol.",
+    "Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.": "Pulsa Añadir para recibir novedades del juego y Quitar para abandonar su rol. Los demás roles se conservan.",
+    "Select every game you want updates for. You can change your choices at any time.": "Selecciona todos los juegos de los que quieras recibir novedades. Puedes cambiar tu selección cuando quieras.",
+    "New ASTRIX report · #{report_id}": "Nuevo informe de ASTRIX · #{report_id}",
+    "A report is an allegation, not a finding. Review before taking action.": "Un informe es una alegación, no una conclusión. Revísalo antes de actuar.",
+    "Survey ID: {pulse_id} • One response per member • You may change your choice while open": "ID de encuesta: {pulse_id} • Una respuesta por miembro • Puedes cambiarla mientras siga abierta",
+})
+PHRASES.setdefault("fr", {}).update({
+    "Add": "Ajouter", "Remove": "Retirer", "Use this menu inside the server.": "Utilisez ce menu dans le serveur.",
+    "I cannot manage these roles. Move the ASTRIX bot role above the game roles and grant Manage Roles.": "Je ne peux pas gérer ces rôles. Placez le rôle du bot ASTRIX au-dessus des rôles de jeu et accordez la permission de gestion des rôles.",
+    "No role changes were needed.": "Aucun changement de rôle n’était nécessaire.",
+    "Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.": "Choisissez Ajouter pour recevoir les actualités du jeu et Retirer pour quitter son rôle. Vos autres rôles sont conservés.",
+    "Select every game you want updates for. You can change your choices at any time.": "Sélectionnez tous les jeux dont vous souhaitez recevoir les actualités. Vous pouvez modifier vos choix à tout moment.",
+    "New ASTRIX report · #{report_id}": "Nouveau signalement ASTRIX · #{report_id}",
+    "A report is an allegation, not a finding. Review before taking action.": "Un signalement est une allégation, pas un constat. Vérifiez avant d’agir.",
+    "Survey ID: {pulse_id} • One response per member • You may change your choice while open": "ID du sondage : {pulse_id} • Une réponse par membre • Modifiable tant que le sondage est ouvert",
+})
+PHRASES.setdefault("de", {}).update({
+    "Add": "Hinzufügen", "Remove": "Entfernen", "Use this menu inside the server.": "Verwende dieses Menü innerhalb des Servers.",
+    "I cannot manage these roles. Move the ASTRIX bot role above the game roles and grant Manage Roles.": "Ich kann diese Rollen nicht verwalten. Verschiebe die ASTRIX-Botrolle über die Spielrollen und erteile die Berechtigung „Rollen verwalten“.",
+    "No role changes were needed.": "Es mussten keine Rollen geändert werden.",
+    "Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.": "Wähle Hinzufügen, um Spiel-Updates zu erhalten, und Entfernen, um eine Spielrolle zu verlassen. Deine anderen Rollen bleiben erhalten.",
+    "Select every game you want updates for. You can change your choices at any time.": "Wähle alle Spiele aus, zu denen du Updates erhalten möchtest. Du kannst deine Auswahl jederzeit ändern.",
+    "New ASTRIX report · #{report_id}": "Neue ASTRIX-Meldung · #{report_id}",
+    "A report is an allegation, not a finding. Review before taking action.": "Eine Meldung ist eine Behauptung, keine Feststellung. Vor Maßnahmen bitte prüfen.",
+    "Survey ID: {pulse_id} • One response per member • You may change your choice while open": "Umfrage-ID: {pulse_id} • Eine Antwort pro Mitglied • Änderung möglich, solange die Umfrage offen ist",
+})
+
+
+PHRASES.setdefault("vi", {}).update({
+    "Select one answer below. Results are visible only to authorized moderators.": "Chọn một câu trả lời bên dưới. Chỉ quản trị viên được cấp quyền mới xem được kết quả."
+})
+PHRASES.setdefault("ja", {}).update({
+    "Select one answer below. Results are visible only to authorized moderators.": "下から1つ選択してください。結果は権限を持つモデレーターのみ閲覧できます。"
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "Select one answer below. Results are visible only to authorized moderators.": "请在下方选择一个答案。只有获授权的版主可以查看结果。"
+})
+PHRASES.setdefault("hi", {}).update({
+    "Select one answer below. Results are visible only to authorized moderators.": "नीचे एक उत्तर चुनें। परिणाम केवल अधिकृत मॉडरेटर देख सकते हैं।"
+})
+PHRASES.setdefault("ko", {}).update({
+    "Select one answer below. Results are visible only to authorized moderators.": "아래에서 하나를 선택하세요. 결과는 권한이 있는 관리자만 볼 수 있습니다."
+})
+PHRASES.setdefault("es", {}).update({
+    "Select one answer below. Results are visible only to authorized moderators.": "Selecciona una respuesta. Solo los moderadores autorizados pueden ver los resultados."
+})
+PHRASES.setdefault("fr", {}).update({
+    "Select one answer below. Results are visible only to authorized moderators.": "Choisissez une réponse. Seuls les modérateurs autorisés peuvent voir les résultats."
+})
+PHRASES.setdefault("de", {}).update({
+    "Select one answer below. Results are visible only to authorized moderators.": "Wähle unten eine Antwort. Ergebnisse sind nur für berechtigte Moderatoren sichtbar."
+})
+
+
+PHRASES.setdefault("vi", {}).update({
+    "Please provide an IANA timezone, e.g. Asia/Ho_Chi_Minh.": "Vui lòng nhập múi giờ IANA, ví dụ: Asia/Ho_Chi_Minh.",
+    "Unknown IANA timezone. Examples: Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York.": "Múi giờ IANA không hợp lệ. Ví dụ: Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York.",
+})
+PHRASES.setdefault("ja", {}).update({
+    "Please provide an IANA timezone, e.g. Asia/Ho_Chi_Minh.": "IANAタイムゾーンを入力してください。例：Asia/Tokyo。",
+    "Unknown IANA timezone. Examples: Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York.": "不明なIANAタイムゾーンです。例：Asia/Tokyo、Europe/Paris、America/New_York。",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "Please provide an IANA timezone, e.g. Asia/Ho_Chi_Minh.": "请输入 IANA 时区，例如：Asia/Ho_Chi_Minh。",
+    "Unknown IANA timezone. Examples: Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York.": "未知的 IANA 时区。示例：Asia/Ho_Chi_Minh、Asia/Tokyo、Europe/Paris、America/New_York。",
+})
+PHRASES.setdefault("hi", {}).update({
+    "Please provide an IANA timezone, e.g. Asia/Ho_Chi_Minh.": "कृपया IANA समय क्षेत्र दें, जैसे Asia/Ho_Chi_Minh।",
+    "Unknown IANA timezone. Examples: Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York.": "अज्ञात IANA समय क्षेत्र। उदाहरण: Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York।",
+})
+PHRASES.setdefault("ko", {}).update({
+    "Please provide an IANA timezone, e.g. Asia/Ho_Chi_Minh.": "IANA 시간대를 입력하세요. 예: Asia/Ho_Chi_Minh",
+    "Unknown IANA timezone. Examples: Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York.": "알 수 없는 IANA 시간대입니다. 예: Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York",
+})
+PHRASES.setdefault("es", {}).update({
+    "Please provide an IANA timezone, e.g. Asia/Ho_Chi_Minh.": "Indica una zona horaria IANA, por ejemplo, Asia/Ho_Chi_Minh.",
+    "Unknown IANA timezone. Examples: Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York.": "Zona horaria IANA desconocida. Ejemplos: Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York.",
+})
+PHRASES.setdefault("fr", {}).update({
+    "Please provide an IANA timezone, e.g. Asia/Ho_Chi_Minh.": "Indiquez un fuseau horaire IANA, par exemple Asia/Ho_Chi_Minh.",
+    "Unknown IANA timezone. Examples: Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York.": "Fuseau horaire IANA inconnu. Exemples : Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York.",
+})
+PHRASES.setdefault("de", {}).update({
+    "Please provide an IANA timezone, e.g. Asia/Ho_Chi_Minh.": "Gib eine IANA-Zeitzone an, z. B. Asia/Ho_Chi_Minh.",
+    "Unknown IANA timezone. Examples: Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York.": "Unbekannte IANA-Zeitzone. Beispiele: Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York.",
+})
+
+
+PHRASES.setdefault("es", {}).update({
+    "Helpful":"Útil","Incorrect":"Incorrecto","Incomplete":"Incompleto",
+    "Thanks — marked helpful.":"Gracias: marcado como útil.",
+    "Thanks — flagged for Owner review.":"Gracias: enviado al propietario para su revisión.",
+    "Thanks — marked as incomplete for review.":"Gracias: marcado como incompleto para su revisión.",
+})
+PHRASES.setdefault("fr", {}).update({
+    "Helpful":"Utile","Incorrect":"Inexact","Incomplete":"Incomplet",
+    "Thanks — marked helpful.":"Merci : réponse marquée comme utile.",
+    "Thanks — flagged for Owner review.":"Merci : transmis au propriétaire pour examen.",
+    "Thanks — marked as incomplete for review.":"Merci : réponse signalée comme incomplète.",
+})
+PHRASES.setdefault("de", {}).update({
+    "Helpful":"Hilfreich","Incorrect":"Falsch","Incomplete":"Unvollständig",
+    "Thanks — marked helpful.":"Danke – als hilfreich markiert.",
+    "Thanks — flagged for Owner review.":"Danke – zur Prüfung an den Bot-Besitzer weitergeleitet.",
+    "Thanks — marked as incomplete for review.":"Danke – zur Prüfung als unvollständig markiert.",
+})

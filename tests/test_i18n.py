@@ -496,3 +496,73 @@ class PhoneModeLocalizationTests(unittest.TestCase):
             for source in samples:
                 with self.subTest(locale=locale, source=source):
                     self.assertNotEqual(ui_text(locale, source), source)
+
+
+class ExpandedUiLocalizationTests(unittest.TestCase):
+    def test_new_timezone_community_and_report_copy_is_translated_in_every_locale(self):
+        samples = (
+            "Choose a common timezone or search any IANA region",
+            "Save timezone", "Use server default", "Search any IANA timezone",
+            "🕒 ASTRIX · TIMEZONE SETTINGS", "Find a timezone", "IANA timezone",
+            "e.g. Asia/Ho_Chi_Minh or America/New_York", "Selected:",
+            "Current:", "Local time:", "Helpful", "Incorrect", "Incomplete",
+            "Thanks — marked helpful.", "Thanks — flagged for Owner review.",
+            "Thanks — marked as incomplete for review.",
+            "Add game roles…", "Remove game roles…", "✦ Choose Your Game Realms",
+            "ASTRIX • Private issue report", "Category", "Short title",
+            "What went wrong?", "What happened? Steps / expected / actual",
+            "Describe what happened. Do not include passwords, tokens or private information.",
+            "Submit a private report", "Share your feedback…",
+            "Thanks — your response was recorded privately. You can change your choice while the survey is open.",
+            "ASTRIX Community Pulse", "No open reports.", "Open reports",
+            "✦ ASTRIX Field Guide", "📚 Index & Collection", "🏛️ Museum & Team",
+            "🎲 Gameplay & Rewards", "⚙️ Help & Status",
+        )
+        for locale in set(i18n.LANGUAGES) - {"en"}:
+            for source in samples:
+                with self.subTest(locale=locale, source=source):
+                    self.assertNotEqual(ui_text(locale, source), source)
+
+    def test_timezone_view_and_modal_use_the_saved_player_language(self):
+        from museum.timezone_view import TimezoneSelectView, TimezoneSearchModal
+
+        view = TimezoneSelectView(123, "Asia/Ho_Chi_Minh", lambda *_: None, language="vi")
+        labels = [getattr(item, "label", None) for item in view.children]
+        self.assertIn("Lưu múi giờ", labels)
+        self.assertIn("Dùng múi giờ máy chủ", labels)
+        self.assertIn("Tìm múi giờ IANA", labels)
+        self.assertIn("CÀI ĐẶT MÚI GIỜ", view.build_embed().title)
+        self.assertIn("Đã chọn:", view.build_embed().description)
+
+        modal = TimezoneSearchModal(123, lambda *_: None, language="vi")
+        self.assertIn("Tìm múi giờ", modal.title)
+        self.assertEqual(modal.children[0].label, "Múi giờ IANA")
+
+    def test_report_and_survey_components_use_the_saved_player_language(self):
+        from museum.community_reports import ReportLaunchView, ReportModal, PulseView
+
+        class Store:
+            pass
+
+        launch = ReportLaunchView(Store(), 123, "vi")
+        self.assertEqual(launch.children[0].label, "Gửi báo cáo riêng tư")
+        modal = ReportModal(Store(), "vi")
+        self.assertEqual(modal.title, "ASTRIX • Báo cáo sự cố riêng tư")
+        self.assertEqual(modal.children[0].label, "Danh mục")
+        pulse = PulseView(Store(), {"id": "ABC123", "options": ["One", "Two"]}, "vi")
+        self.assertEqual(pulse.children[0].placeholder, "Chia sẻ ý kiến của bạn…")
+
+    def test_answer_feedback_buttons_follow_the_response_language(self):
+        from museum.community import AnswerFeedbackView
+
+        view = AnswerFeedbackView(object(), 123, "vi")
+        labels = {item.label for item in view.children}
+        self.assertEqual(labels, {"Hữu ích", "Không chính xác", "Chưa đầy đủ"})
+
+    def test_shared_game_role_menu_uses_server_locale(self):
+        from museum.community import GameRoleView
+
+        view = GameRoleView("vi")
+        placeholders = {item.placeholder for item in view.children}
+        self.assertIn("Thêm vai trò trò chơi…", placeholders)
+        self.assertIn("Gỡ vai trò trò chơi…", placeholders)

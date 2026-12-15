@@ -13,6 +13,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 import discord
 from discord.ext import commands
+from museum.i18n import normalize_language, ui_text, localize_embed, localize_view, localize_modal
 
 REPORT_CATEGORIES = {
     "bug": "Bug / Broken feature",
@@ -448,28 +449,30 @@ def inspect_server_snapshot(guild, bot_member, latency_ms: int | None = None) ->
 
 
 class ReportModal(discord.ui.Modal):
-    def __init__(self, store: CommunityReportStore):
-        super().__init__(title="ASTRIX • Private issue report", timeout=300)
+    def __init__(self, store: CommunityReportStore, language: str = "en"):
+        self.language = normalize_language(language)
+        super().__init__(title=ui_text(self.language, "ASTRIX • Private issue report"), timeout=300)
         self.store = store
         self.category = discord.ui.TextInput(
-            label="Category", placeholder="bug / exploit / player_safety / server / suggestion / other",
+            label=ui_text(self.language, "Category"), placeholder=ui_text(self.language, "bug / exploit / player_safety / server / suggestion / other"),
             max_length=24,
         )
         self.title_input = discord.ui.TextInput(
-            label="Short title", placeholder="What went wrong?", min_length=4, max_length=90,
+            label=ui_text(self.language, "Short title"), placeholder=ui_text(self.language, "What went wrong?"), min_length=4, max_length=90,
         )
         self.details = discord.ui.TextInput(
-            label="What happened? Steps / expected / actual",
+            label=ui_text(self.language, "What happened? Steps / expected / actual"),
             style=discord.TextStyle.paragraph,
-            placeholder="Describe what happened. Do not include passwords, tokens or private information.",
+            placeholder=ui_text(self.language, "Describe what happened. Do not include passwords, tokens or private information."),
             min_length=12, max_length=1500,
         )
         for item in (self.category,self.title_input,self.details):
             self.add_item(item)
+        localize_modal(self, self.language)
 
     async def on_submit(self, interaction: discord.Interaction):
         if interaction.guild is None:
-            return await interaction.response.send_message("Reports can only be sent inside a server.",ephemeral=True)
+            return await interaction.response.send_message(ui_text(self.language, "Reports can only be sent inside a server."),ephemeral=True)
         category = str(self.category.value or "").strip().casefold().replace(" ","_")
         category = {"bug_report":"bug","safety":"player_safety","harassment":"player_safety",
                     "server_issue":"server","idea":"suggestion"}.get(category,category)
@@ -480,7 +483,7 @@ class ReportModal(discord.ui.Modal):
                 category,self.title_input.value,self.details.value,
             )
         except (ReportRateLimited,ReportUnavailable,ValueError) as exc:
-            return await interaction.followup.send(str(exc),ephemeral=True)
+            return await interaction.followup.send(ui_text(self.language, str(exc)),ephemeral=True)
         channel_id = await asyncio.to_thread(self.store.get_channel,interaction.guild.id)
         if channel_id:
             channel = interaction.guild.get_channel(channel_id)
@@ -491,67 +494,72 @@ class ReportModal(discord.ui.Modal):
                     channel = None
             if channel is not None and hasattr(channel,"send"):
                 embed = discord.Embed(
-                    title=f"New ASTRIX report · #{result['id']}",
+                    title=ui_text(self.language, "New ASTRIX report · #{report_id}").format(report_id=result["id"]),
                     description=discord.utils.escape_markdown(discord.utils.escape_mentions(str(self.details.value)))[:3500],
                     color=discord.Color.orange(),
                 )
-                embed.add_field(name="Category",value=REPORT_CATEGORIES[category],inline=True)
-                embed.add_field(name="Status",value="Open",inline=True)
-                embed.add_field(name="Reporter",value=f"{interaction.user.mention} ({interaction.user.id})",inline=False)
-                embed.add_field(name="Channel",value=f"<#{interaction.channel_id}>",inline=True)
-                embed.set_footer(text="A report is an allegation, not a finding. Review before taking action.")
+                embed.add_field(name=ui_text(self.language, "Category"),value=ui_text(self.language, REPORT_CATEGORIES[category]),inline=True)
+                embed.add_field(name=ui_text(self.language, "Status"),value=ui_text(self.language, "Open"),inline=True)
+                embed.add_field(name=ui_text(self.language, "Reporter"),value=f"{interaction.user.mention} ({interaction.user.id})",inline=False)
+                embed.add_field(name=ui_text(self.language, "Channel"),value=f"<#{interaction.channel_id}>",inline=True)
+                embed.set_footer(text=ui_text(self.language, "A report is an allegation, not a finding. Review before taking action."))
                 try:
-                    await channel.send(embed=embed,allowed_mentions=discord.AllowedMentions.none())
+                    await channel.send(embed=localize_embed(embed, self.language),allowed_mentions=discord.AllowedMentions.none())
                 except (discord.Forbidden,discord.HTTPException):
                     pass
         if result["duplicate"]:
-            message = f"Report #{result['id']} matches an existing open report. Occurrence count: {result['duplicate_count']}."
+            message = ui_text(self.language, "Report #{report_id} matches an existing open report. Occurrence count: {count}.").format(report_id=result["id"], count=result["duplicate_count"])
         else:
-            message = f"Your report #{result['id']} was saved privately for this server's moderators."
+            message = ui_text(self.language, "Your report #{report_id} was saved privately for this server's moderators.").format(report_id=result["id"])
         await interaction.followup.send(message,ephemeral=True)
 
 
 class ReportLaunchView(discord.ui.View):
-    def __init__(self,store:CommunityReportStore,requester_id:int):
+    def __init__(self,store:CommunityReportStore,requester_id:int,language:str="en"):
         super().__init__(timeout=300)
         self.store,self.requester_id=store,int(requester_id)
+        self.language=normalize_language(language)
+        localize_view(self,self.language)
 
     @discord.ui.button(label="Submit a private report",style=discord.ButtonStyle.primary,emoji="📝")
     async def submit_report(self,interaction:discord.Interaction,button:discord.ui.Button):
         if interaction.user.id!=self.requester_id:
-            return await interaction.response.send_message("Run a report command yourself to open your own form.",ephemeral=True)
+            return await interaction.response.send_message(ui_text(self.language, "Run a report command yourself to open your own form."),ephemeral=True)
         if interaction.guild is None:
-            return await interaction.response.send_message("Reports must be submitted inside a server.",ephemeral=True)
-        await interaction.response.send_modal(ReportModal(self.store))
+            return await interaction.response.send_message(ui_text(self.language, "Reports must be submitted inside a server."),ephemeral=True)
+        await interaction.response.send_modal(ReportModal(self.store, self.language))
 
 
 class PulseSelect(discord.ui.Select):
-    def __init__(self, store: CommunityReportStore, pulse: dict):
+    def __init__(self, store: CommunityReportStore, pulse: dict, language: str = "en"):
         self.store = store
+        self.language = normalize_language(language)
         self.pulse_id = str(pulse["id"])
         options = [discord.SelectOption(label=label[:100], value=str(index))
                    for index, label in enumerate(pulse["options"])]
-        super().__init__(placeholder="Share your feedback…", min_values=1, max_values=1,
+        super().__init__(placeholder=ui_text(self.language, "Share your feedback…"), min_values=1, max_values=1,
                          options=options, custom_id=f"astrix:community-pulse:{self.pulse_id}")
 
     async def callback(self, interaction: discord.Interaction):
         if interaction.guild is None:
-            return await interaction.response.send_message("Use this survey inside its server.", ephemeral=True)
+            return await interaction.response.send_message(ui_text(self.language, "Use this survey inside its server."), ephemeral=True)
         try:
             await asyncio.to_thread(self.store.cast_pulse_vote, interaction.guild.id,
                                     self.pulse_id, interaction.user.id, int(self.values[0]))
         except (ReportUnavailable, ValueError) as exc:
-            return await interaction.response.send_message(str(exc), ephemeral=True)
+            return await interaction.response.send_message(ui_text(self.language, str(exc)), ephemeral=True)
         await interaction.response.send_message(
-            "Thanks — your response was recorded privately. You can change your choice while the survey is open.",
+            ui_text(self.language, "Thanks — your response was recorded privately. You can change your choice while the survey is open."),
             ephemeral=True,
         )
 
 
 class PulseView(discord.ui.View):
-    def __init__(self, store: CommunityReportStore, pulse: dict):
+    def __init__(self, store: CommunityReportStore, pulse: dict, language: str = "en"):
         super().__init__(timeout=None)
-        self.add_item(PulseSelect(store, pulse))
+        self.language = normalize_language(language)
+        self.add_item(PulseSelect(store, pulse, self.language))
+        localize_view(self, self.language)
 
 
 class CommunityReportsCog(commands.Cog):
@@ -559,13 +567,36 @@ class CommunityReportsCog(commands.Cog):
         self.bot=bot
         self.store=CommunityReportStore()
 
+    async def _language(self, user_id: int) -> str:
+        museum = self.bot.get_cog("MuseumGame")
+        if museum is None or not hasattr(museum, "_load_saves"):
+            return "en"
+        try:
+            data = await asyncio.to_thread(museum._load_saves)
+            player = museum._get_player(str(user_id), data)
+            return normalize_language(player.get("language"))
+        except Exception:
+            return "en"
+
+    async def _send_localized(self, ctx, content=None, **kwargs):
+        language = await self._language(ctx.author.id)
+        if isinstance(content, str):
+            content = ui_text(language, content)
+        if kwargs.get("embed") is not None:
+            kwargs["embed"] = localize_embed(kwargs["embed"], language)
+        if kwargs.get("view") is not None:
+            kwargs["view"].language = language
+            localize_view(kwargs["view"], language)
+        return await ctx.send(content, **kwargs)
+
     async def cog_load(self):
         if not self.store.available:
             return
         try:
             active = await asyncio.to_thread(self.store.list_active_pulses)
             for pulse in active:
-                self.bot.add_view(PulseView(self.store, pulse), message_id=int(pulse["message_id"]))
+                language = await self._language(int(pulse.get("creator_id") or 0))
+                self.bot.add_view(PulseView(self.store, pulse, language), message_id=int(pulse["message_id"]))
         except Exception as exc:
             print(f"[ASTRIX] Could not restore community pulse views: {type(exc).__name__}: {exc}")
 
@@ -579,43 +610,44 @@ class CommunityReportsCog(commands.Cog):
     async def pulse(self, ctx: commands.Context, channel: discord.TextChannel, question: str, options: str):
         perms = getattr(ctx.author, "guild_permissions", None)
         if not perms or not (perms.administrator or perms.manage_guild):
-            return await ctx.send("Only a member with Manage Server or Administrator can start a survey. Everyone can participate.", ephemeral=bool(ctx.interaction))
+            return await self._send_localized(ctx, "Only a member with Manage Server or Administrator can start a survey. Everyone can participate.", ephemeral=bool(ctx.interaction))
         if not self.store.available:
-            return await ctx.send("Community surveys need the persistent data volume, which is not currently configured.", ephemeral=bool(ctx.interaction))
+            return await self._send_localized(ctx, "Community surveys need the persistent data volume, which is not currently configured.", ephemeral=bool(ctx.interaction))
         bot_member = ctx.guild.me
         channel_perms = channel.permissions_for(bot_member) if bot_member else None
         if not channel_perms or not (channel_perms.view_channel and channel_perms.send_messages and channel_perms.embed_links):
-            return await ctx.send("I need View Channel, Send Messages and Embed Links in the selected channel.", ephemeral=bool(ctx.interaction))
+            return await self._send_localized(ctx, "I need View Channel, Send Messages and Embed Links in the selected channel.", ephemeral=bool(ctx.interaction))
         choices = [part.strip() for part in str(options).split(",") if part.strip()]
         try:
             pulse = await asyncio.to_thread(self.store.create_pulse, ctx.guild.id, channel.id, ctx.author.id, question, choices)
         except (ReportUnavailable, ValueError) as exc:
-            return await ctx.send(str(exc), ephemeral=bool(ctx.interaction))
+            return await self._send_localized(ctx, str(exc), ephemeral=bool(ctx.interaction))
+        language = await self._language(ctx.author.id)
         description = (
             f"**{discord.utils.escape_markdown(pulse['question'])}**\n\n"
             + "\n".join(f"**{index + 1}.** {discord.utils.escape_markdown(option)}" for index, option in enumerate(pulse["options"]))
-            + "\n\nSelect one answer below. Results are visible only to authorized moderators."
+            + "\n\n" + ui_text(language, "Select one answer below. Results are visible only to authorized moderators.")
         )
-        embed = discord.Embed(title="ASTRIX Community Pulse", description=description, color=discord.Color.blurple())
-        embed.set_footer(text=f"Survey ID: {pulse['id']} • One response per member • You may change your choice while open")
+        embed = localize_embed(discord.Embed(title="ASTRIX Community Pulse", description=description, color=discord.Color.blurple()), language)
+        embed.set_footer(text=ui_text(language, "Survey ID: {pulse_id} • One response per member • You may change your choice while open").format(pulse_id=pulse["id"]))
         try:
-            message = await channel.send(embed=embed, view=PulseView(self.store, pulse), allowed_mentions=discord.AllowedMentions.none())
+            message = await channel.send(embed=embed, view=PulseView(self.store, pulse, language), allowed_mentions=discord.AllowedMentions.none())
         except (discord.Forbidden, discord.HTTPException):
             await asyncio.to_thread(self.store.close_pulse, ctx.guild.id, pulse["id"])
-            return await ctx.send("I couldn't publish the survey. Check my channel permissions and try again.", ephemeral=bool(ctx.interaction))
+            return await self._send_localized(ctx, "I couldn't publish the survey. Check my channel permissions and try again.", ephemeral=bool(ctx.interaction))
         await asyncio.to_thread(self.store.attach_pulse_message, ctx.guild.id, pulse["id"], message.id)
-        await ctx.send(f"Survey {pulse['id']} is now open in {channel.mention}. Members can participate without special permissions.", ephemeral=bool(ctx.interaction), allowed_mentions=discord.AllowedMentions.none())
+        await self._send_localized(ctx, f"Survey {pulse['id']} is now open in {channel.mention}. Members can participate without special permissions.", ephemeral=bool(ctx.interaction), allowed_mentions=discord.AllowedMentions.none())
 
     @commands.hybrid_command(name="pulse_results", description="View aggregated community survey results")
     @commands.guild_only()
     async def pulse_results(self, ctx: commands.Context, pulse_id: str):
         if not self._can_review(ctx.author):
-            return await ctx.send("You need Manage Messages, Manage Server, or Administrator to view survey results.", ephemeral=bool(ctx.interaction))
+            return await self._send_localized(ctx, "You need Manage Messages, Manage Server, or Administrator to view survey results.", ephemeral=bool(ctx.interaction))
         if not self.store.available:
-            return await ctx.send("Survey storage is unavailable.", ephemeral=bool(ctx.interaction))
+            return await self._send_localized(ctx, "Survey storage is unavailable.", ephemeral=bool(ctx.interaction))
         result = await asyncio.to_thread(self.store.pulse_results, ctx.guild.id, pulse_id)
         if not result:
-            return await ctx.send("That survey was not found in this server.", ephemeral=bool(ctx.interaction))
+            return await self._send_localized(ctx, "That survey was not found in this server.", ephemeral=bool(ctx.interaction))
         lines = [f"**{result['question']}**", f"Responses: **{result['total']}**", ""]
         for option, count in zip(result["options"], result["counts"]):
             percent = round(count * 100 / result["total"]) if result["total"] else 0
@@ -623,19 +655,19 @@ class CommunityReportsCog(commands.Cog):
         lines.append("\nStatus: " + ("Open" if result["active"] else "Closed"))
         embed = discord.Embed(title=f"Community Pulse · {result['id']}", description="\n".join(lines)[:4000], color=discord.Color.blurple())
         embed.set_footer(text="Only aggregate counts are displayed; individual choices are not shown.")
-        await ctx.send(embed=embed, ephemeral=bool(ctx.interaction), allowed_mentions=discord.AllowedMentions.none())
+        await self._send_localized(ctx, embed=embed, ephemeral=bool(ctx.interaction), allowed_mentions=discord.AllowedMentions.none())
 
     @commands.hybrid_command(name="pulse_end", description="Close an active community survey")
     @commands.guild_only()
     async def pulse_end(self, ctx: commands.Context, pulse_id: str):
         if not self._can_review(ctx.author):
-            return await ctx.send("You need Manage Messages, Manage Server, or Administrator to close a survey.", ephemeral=bool(ctx.interaction))
+            return await self._send_localized(ctx, "You need Manage Messages, Manage Server, or Administrator to close a survey.", ephemeral=bool(ctx.interaction))
         if not self.store.available:
-            return await ctx.send("Survey storage is unavailable.", ephemeral=bool(ctx.interaction))
+            return await self._send_localized(ctx, "Survey storage is unavailable.", ephemeral=bool(ctx.interaction))
         changed = await asyncio.to_thread(self.store.close_pulse, ctx.guild.id, pulse_id)
         if not changed:
-            return await ctx.send("That survey is not active in this server.", ephemeral=bool(ctx.interaction))
-        await ctx.send(f"Survey {pulse_id.upper()} is closed. Use a pulse_results {pulse_id.upper()} to review aggregate results.", ephemeral=bool(ctx.interaction), allowed_mentions=discord.AllowedMentions.none())
+            return await self._send_localized(ctx, "That survey is not active in this server.", ephemeral=bool(ctx.interaction))
+        await self._send_localized(ctx, f"Survey {pulse_id.upper()} is closed. Use a pulse_results {pulse_id.upper()} to review aggregate results.", ephemeral=bool(ctx.interaction), allowed_mentions=discord.AllowedMentions.none())
 
     @commands.hybrid_command(name="servercheck", aliases=["server_status"], description="Check basic server and ASTRIX connectivity")
     @commands.guild_only()
@@ -645,7 +677,7 @@ class CommunityReportsCog(commands.Cog):
         latency_ms = round(latency * 1000) if latency is not None else None
         snapshot = inspect_server_snapshot(ctx.guild, ctx.guild.me, latency_ms)
         if not snapshot["bot_member_available"]:
-            return await ctx.send(
+            return await self._send_localized(ctx, 
                 "I can respond here, but Discord has not provided my server-member context yet. "
                 "Please try again shortly.",
                 allowed_mentions=discord.AllowedMentions.none(),
@@ -700,15 +732,16 @@ class CommunityReportsCog(commands.Cog):
             embed.set_footer(text="Some cached channels are not visible to ASTRIX; their names and contents are not disclosed.")
         else:
             embed.set_footer(text="Snapshot only — this is not a full security audit or a review of member activity.")
-        await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
+        await self._send_localized(ctx, embed=embed, allowed_mentions=discord.AllowedMentions.none())
 
     @commands.hybrid_command(name="report",aliases=["bugreport"],description="Privately report a bug or server issue")
     @commands.guild_only()
     async def report(self,ctx:commands.Context):
         if not self.store.available:
-            return await ctx.send("The report inbox is not configured yet. Ask a server admin to contact the bot owner.")
-        view=ReportLaunchView(self.store,ctx.author.id)
-        await ctx.send(
+            return await self._send_localized(ctx, "The report inbox is not configured yet. Ask a server admin to contact the bot owner.")
+        language = await self._language(ctx.author.id)
+        view=ReportLaunchView(self.store,ctx.author.id,language)
+        await self._send_localized(ctx, 
             "Use this private form to report a bug, exploit, player-safety concern, server issue or suggestion. "
             "Only this server's configured moderator inbox can receive the report.",
             view=view,ephemeral=bool(ctx.interaction),allowed_mentions=discord.AllowedMentions.none(),
@@ -718,9 +751,9 @@ class CommunityReportsCog(commands.Cog):
     @commands.guild_only()
     async def reports(self,ctx:commands.Context):
         if not self._can_review(ctx.author):
-            return await ctx.send("You need Manage Messages, Manage Server, or Administrator to review reports.",ephemeral=bool(ctx.interaction))
+            return await self._send_localized(ctx, "You need Manage Messages, Manage Server, or Administrator to review reports.",ephemeral=bool(ctx.interaction))
         if not self.store.available:
-            return await ctx.send("The report inbox is unavailable because persistent storage is not configured.",ephemeral=bool(ctx.interaction))
+            return await self._send_localized(ctx, "The report inbox is unavailable because persistent storage is not configured.",ephemeral=bool(ctx.interaction))
         summary=await asyncio.to_thread(self.store.summary,ctx.guild.id)
         records=await asyncio.to_thread(self.store.list_reports,ctx.guild.id,status="open",limit=8)
         lines=[
@@ -740,35 +773,35 @@ class CommunityReportsCog(commands.Cog):
             lines.append("No open reports.")
         embed=discord.Embed(title=f"{ctx.guild.name} • Community Report Inbox",
                             description="\n".join(lines)[:4000],color=discord.Color.blurple())
-        await ctx.send(embed=embed,ephemeral=bool(ctx.interaction),allowed_mentions=discord.AllowedMentions.none())
+        await self._send_localized(ctx, embed=embed,ephemeral=bool(ctx.interaction),allowed_mentions=discord.AllowedMentions.none())
 
     @commands.hybrid_command(name="report_status",description="Update a report's triage status")
     @commands.guild_only()
     async def report_status(self,ctx:commands.Context,report_id:str,status:str):
         if not self._can_review(ctx.author):
-            return await ctx.send("You need Manage Messages, Manage Server, or Administrator to update reports.",ephemeral=bool(ctx.interaction))
+            return await self._send_localized(ctx, "You need Manage Messages, Manage Server, or Administrator to update reports.",ephemeral=bool(ctx.interaction))
         if not self.store.available:
-            return await ctx.send("The report inbox is unavailable because persistent storage is not configured.",ephemeral=bool(ctx.interaction))
+            return await self._send_localized(ctx, "The report inbox is unavailable because persistent storage is not configured.",ephemeral=bool(ctx.interaction))
         try:
             changed=await asyncio.to_thread(self.store.set_status,ctx.guild.id,report_id,status,ctx.author.id)
         except ValueError as exc:
-            return await ctx.send(str(exc),ephemeral=bool(ctx.interaction))
+            return await self._send_localized(ctx, str(exc),ephemeral=bool(ctx.interaction))
         if not changed:
-            return await ctx.send(f"Report #{report_id.upper()} was not found in this server.",ephemeral=bool(ctx.interaction))
-        await ctx.send(f"Report #{report_id.upper()} status updated to {status.casefold()}.",ephemeral=bool(ctx.interaction))
+            return await self._send_localized(ctx, f"Report #{report_id.upper()} was not found in this server.",ephemeral=bool(ctx.interaction))
+        await self._send_localized(ctx, f"Report #{report_id.upper()} status updated to {status.casefold()}.",ephemeral=bool(ctx.interaction))
 
     @commands.hybrid_command(name="runtime_errors",aliases=["error_digest"],description="Review aggregated command errors for this server")
     @commands.guild_only()
     async def runtime_errors(self,ctx:commands.Context,days:int=7):
         if not self._can_review(ctx.author):
-            return await ctx.send("You need Manage Messages, Manage Server, or Administrator to review runtime errors.",ephemeral=bool(ctx.interaction))
+            return await self._send_localized(ctx, "You need Manage Messages, Manage Server, or Administrator to review runtime errors.",ephemeral=bool(ctx.interaction))
         if not self.store.available:
-            return await ctx.send("Runtime error summaries are unavailable because persistent storage is not configured.",ephemeral=bool(ctx.interaction))
+            return await self._send_localized(ctx, "Runtime error summaries are unavailable because persistent storage is not configured.",ephemeral=bool(ctx.interaction))
         if days < 1 or days > 30:
-            return await ctx.send("Choose a time window from 1 to 30 days.",ephemeral=bool(ctx.interaction))
+            return await self._send_localized(ctx, "Choose a time window from 1 to 30 days.",ephemeral=bool(ctx.interaction))
         rows=await asyncio.to_thread(self.store.runtime_error_summary,ctx.guild.id,days=days,limit=10)
         if not rows:
-            return await ctx.send(f"No unexpected command errors recorded in the last {days} day(s).",ephemeral=bool(ctx.interaction))
+            return await self._send_localized(ctx, f"No unexpected command errors recorded in the last {days} day(s).",ephemeral=bool(ctx.interaction))
         lines=[f"Aggregated unexpected command errors · last {days} day(s)"]
         total=sum(int(row["occurrences"]) for row in rows)
         lines.append(f"Total occurrences across top patterns: **{total}**")
@@ -779,22 +812,22 @@ class CommunityReportsCog(commands.Cog):
             lines.append(f"• `a {command}` — **{error}**: **{int(row['occurrences'])}** · last seen {day} UTC")
         lines.append("\nOnly command name, exception class and daily counts are stored here; inspect restricted Railway logs for stack traces.")
         embed=discord.Embed(title=f"{ctx.guild.name} • Runtime Error Digest",description="\n".join(lines)[:4000],color=discord.Color.orange())
-        await ctx.send(embed=embed,ephemeral=bool(ctx.interaction),allowed_mentions=discord.AllowedMentions.none())
+        await self._send_localized(ctx, embed=embed,ephemeral=bool(ctx.interaction),allowed_mentions=discord.AllowedMentions.none())
 
     @commands.hybrid_command(name="report_channel",description="Set the private moderator channel for new reports")
     @commands.guild_only()
     async def report_channel(self,ctx:commands.Context,channel:discord.TextChannel):
         perms=getattr(ctx.author,"guild_permissions",None)
         if not perms or not (perms.administrator or perms.manage_guild):
-            return await ctx.send("Only a server administrator or member with Manage Server can configure the report channel.",ephemeral=bool(ctx.interaction))
+            return await self._send_localized(ctx, "Only a server administrator or member with Manage Server can configure the report channel.",ephemeral=bool(ctx.interaction))
         bot_member=ctx.guild.me
         bot_perms=channel.permissions_for(bot_member) if bot_member else None
         if not bot_perms or not (bot_perms.send_messages and bot_perms.embed_links):
-            return await ctx.send("I need Send Messages and Embed Links in that channel.",ephemeral=bool(ctx.interaction))
+            return await self._send_localized(ctx, "I need Send Messages and Embed Links in that channel.",ephemeral=bool(ctx.interaction))
         if not self.store.available:
-            return await ctx.send("The report inbox is unavailable because persistent storage is not configured.",ephemeral=bool(ctx.interaction))
+            return await self._send_localized(ctx, "The report inbox is unavailable because persistent storage is not configured.",ephemeral=bool(ctx.interaction))
         await asyncio.to_thread(self.store.set_channel,ctx.guild.id,channel.id)
-        await ctx.send(
+        await self._send_localized(ctx, 
             f"New reports will be forwarded to {channel.mention}. Make sure this channel is private to your moderation team.",
             ephemeral=bool(ctx.interaction),allowed_mentions=discord.AllowedMentions.none(),
         )

@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 import discord
 
 from museum.community_timezone import validate_timezone
+from museum.i18n import normalize_language, ui_text, localize_view, localize_modal
 
 
 # 24 commonly used IANA zones across the world's major regions.
@@ -49,8 +50,9 @@ class TimezoneSelectView(discord.ui.View):
     """Owner-only timezone picker; changes are persisted only after Save."""
 
     def __init__(self, user_id: int, current_timezone: str,
-                 on_save):
+                 on_save, language: str = "en"):
         super().__init__(timeout=180)
+        self.language = normalize_language(language)
         self.user_id = str(user_id)
         self.current_timezone = current_timezone
         self.selected_timezone = None
@@ -69,7 +71,7 @@ class TimezoneSelectView(discord.ui.View):
             for name in choices
         ]
         self.timezone_select = discord.ui.Select(
-            placeholder="Choose a common timezone or search any IANA region",
+            placeholder=ui_text(self.language, "Choose a common timezone or search any IANA region"),
             min_values=1,
             max_values=1,
             options=options,
@@ -77,11 +79,11 @@ class TimezoneSelectView(discord.ui.View):
         )
         self.timezone_select.callback = self._select_timezone
         self.save_button = discord.ui.Button(
-            label="Save timezone", emoji="💾",
+            label=ui_text(self.language, "Save timezone"), emoji="💾",
             style=discord.ButtonStyle.primary, row=1, disabled=True,
         )
         self.clear_button = discord.ui.Button(
-            label="Use server default", emoji="↩️",
+            label=ui_text(self.language, "Use server default"), emoji="↩️",
             style=discord.ButtonStyle.secondary, row=1,
         )
         self.save_button.callback = self._save
@@ -90,27 +92,27 @@ class TimezoneSelectView(discord.ui.View):
         self.add_item(self.save_button)
         self.add_item(self.clear_button)
         self.search_button = discord.ui.Button(
-            label="Search any IANA timezone",
+            label=ui_text(self.language, "Search any IANA timezone"),
             emoji="🔎",
             style=discord.ButtonStyle.secondary,
             row=2,
         )
         self.search_button.callback = self._open_search
         self.add_item(self.search_button)
+        localize_view(self, self.language)
 
     def build_embed(self):
         zone = ZoneInfo(self.current_timezone)
-        now_local = datetime.now(zone).strftime("%A, %d %B %Y · %H:%M %Z")
+        now_local = datetime.now(zone).strftime("%Y-%m-%d · %H:%M %Z")
         selected = self.selected_timezone or self.current_timezone
         description = (
-            f"**Current:** `{self.current_timezone}`\n"
-            f"**Local time:** {now_local}\n\n"
-            "Choose a timezone from the dropdown. The list contains 24 common "
-            "locations across the Americas, Europe, Africa, Asia and Oceania; daylight-saving offsets are calculated automatically. Use Search for any IANA timezone.\n"
-            f"**Selected:** `{selected}`"
+            f"**{ui_text(self.language, 'Current:')}** `{self.current_timezone}`\n"
+            f"**{ui_text(self.language, 'Local time:')}** {now_local}\n\n"
+            f"{ui_text(self.language, 'Choose a timezone from the dropdown. The list contains 24 common locations across the Americas, Europe, Africa, Asia and Oceania; daylight-saving offsets are calculated automatically. Use Search for any IANA timezone.')}\n"
+            f"**{ui_text(self.language, 'Selected:')}** `{selected}`"
         )
         return discord.Embed(
-            title="🕒 ASTRIX · TIMEZONE SETTINGS",
+            title=ui_text(self.language, "🕒 ASTRIX · TIMEZONE SETTINGS"),
             description=description,
             color=discord.Color.from_rgb(85, 200, 232),
         )
@@ -118,7 +120,7 @@ class TimezoneSelectView(discord.ui.View):
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if str(interaction.user.id) != self.user_id:
             await interaction.response.send_message(
-                "Only the player who opened this timezone menu can use it.",
+                ui_text(self.language, "Only the player who opened this timezone menu can use it."),
                 ephemeral=True,
             )
             return False
@@ -132,7 +134,7 @@ class TimezoneSelectView(discord.ui.View):
     async def _save(self, interaction: discord.Interaction):
         if not self.selected_timezone:
             return await interaction.response.send_message(
-                "Choose a timezone first.", ephemeral=True
+                ui_text(self.language, "Choose a timezone first."), ephemeral=True
             )
         await self.on_save(interaction, self.selected_timezone)
 
@@ -141,7 +143,7 @@ class TimezoneSelectView(discord.ui.View):
 
     async def _open_search(self, interaction: discord.Interaction):
         await interaction.response.send_modal(
-            TimezoneSearchModal(self.user_id, self.on_save)
+            TimezoneSearchModal(self.user_id, self.on_save, self.language)
         )
 
     async def on_timeout(self):
@@ -165,19 +167,21 @@ class TimezoneSearchModal(discord.ui.Modal, title="Find a timezone"):
         required=True,
     )
 
-    def __init__(self, user_id: int, on_save):
+    def __init__(self, user_id: int, on_save, language: str = "en"):
         super().__init__(timeout=180)
+        self.language = normalize_language(language)
         self.user_id = str(user_id)
         self.on_save = on_save
+        localize_modal(self, self.language)
 
     async def on_submit(self, interaction: discord.Interaction):
         if str(interaction.user.id) != self.user_id:
             return await interaction.response.send_message(
-                "Only the player who opened this timezone menu can use it.",
+                ui_text(self.language, "Only the player who opened this timezone menu can use it."),
                 ephemeral=True,
             )
         try:
             zone_name = validate_timezone(str(self.timezone_name.value))
         except ValueError as exc:
-            return await interaction.response.send_message(str(exc), ephemeral=True)
+            return await interaction.response.send_message(ui_text(self.language, str(exc)), ephemeral=True)
         await self.on_save(interaction, zone_name)

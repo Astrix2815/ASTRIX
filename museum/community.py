@@ -13,6 +13,7 @@ import discord
 from discord.ext import commands, tasks
 
 from museum.community_nlu import detect_language
+from museum.i18n import normalize_language, ui_text, localize_view, localize_embed
 from museum.community_memory import ConversationMemory
 from museum.community_long_term_memory import LongTermMemoryStore
 from museum.community_metrics import AssistantMetrics
@@ -31,20 +32,26 @@ from museum.community_summary import (
 class AnswerFeedbackView(discord.ui.View):
     """Three low-friction quality signals attached to an AI answer."""
 
-    def __init__(self, store, guild_id: int):
+    def __init__(self, store, guild_id: int, language: str = "en"):
         super().__init__(timeout=7 * 24 * 60 * 60)
         self.store = store
         self.guild_id = int(guild_id)
+        self.language = normalize_language(language)
         self.response_id = 0
+        localize_view(self, self.language)
 
     async def _vote(self, interaction: discord.Interaction, value: str):
         if not self.response_id:
-            return await interaction.response.send_message("This feedback control is no longer available.", ephemeral=True)
+            return await interaction.response.send_message(ui_text(self.language, "This feedback control is no longer available."), ephemeral=True)
         ok = await asyncio.to_thread(self.store.vote, self.guild_id, self.response_id, value)
         if not ok:
-            return await interaction.response.send_message("Feedback storage is unavailable or this answer has expired.", ephemeral=True)
-        labels = {"helpful": "Thanks — marked helpful.", "incorrect": "Thanks — flagged for Owner review.", "incomplete": "Thanks — marked as incomplete for review."}
-        await interaction.response.send_message(labels[value], ephemeral=True)
+            return await interaction.response.send_message(ui_text(self.language, "Feedback storage is unavailable or this answer has expired."), ephemeral=True)
+        labels = {
+            "helpful": "Thanks — marked helpful.",
+            "incorrect": "Thanks — flagged for Owner review.",
+            "incomplete": "Thanks — marked as incomplete for review.",
+        }
+        await interaction.response.send_message(ui_text(self.language, labels[value]), ephemeral=True)
 
     @discord.ui.button(label="Helpful", emoji="👍", style=discord.ButtonStyle.success)
     async def helpful(self, interaction: discord.Interaction, button: discord.ui.Button):
@@ -301,14 +308,16 @@ def _role_changes(selected: set[str], owned: set[str], action: str):
 
 
 class GameRoleSelect(discord.ui.Select):
-    def __init__(self, action: str):
+    def __init__(self, action: str, language: str = "en"):
         self.action = action
+        self.language = normalize_language(language)
+        action_label = ui_text(self.language, "Add" if action == "add" else "Remove")
         options = [
-            discord.SelectOption(label=label, value=key, description=f"{'Add' if action == 'add' else 'Remove'} {label}")
+            discord.SelectOption(label=label, value=key, description=f"{action_label} {label}")
             for key, (label, _) in GAME_ROLES.items()
         ]
         super().__init__(
-            placeholder="Add game roles…" if action == "add" else "Remove game roles…",
+            placeholder=ui_text(self.language, "Add game roles…" if action == "add" else "Remove game roles…"),
             min_values=1,
             max_values=len(options),
             options=options,
@@ -317,7 +326,8 @@ class GameRoleSelect(discord.ui.Select):
 
     async def callback(self, interaction: discord.Interaction):
         if interaction.guild is None:
-            return await interaction.response.send_message("Use this menu inside the server.", ephemeral=True)
+            return await interaction.response.send_message(ui_text(self.language, "Use this menu inside the server."), ephemeral=True)
+        language = _guild_ui_language(interaction.guild)
         await interaction.response.defer(ephemeral=True, thinking=True)
         owned_names = {role.name for role in interaction.user.roles}
         owned = {key for key, (label, _) in GAME_ROLES.items() if label in owned_names}
@@ -338,17 +348,30 @@ class GameRoleSelect(discord.ui.Select):
                     changed.append(f"- {label}")
         except discord.Forbidden:
             return await interaction.followup.send(
-                "I cannot manage these roles. Move the ASTRIX bot role above the game roles and grant Manage Roles.",
+                ui_text(language, "I cannot manage these roles. Move the ASTRIX bot role above the game roles and grant Manage Roles."),
                 ephemeral=True,
             )
-        summary = "\n".join(changed) if changed else "No role changes were needed."
+        summary = "\n".join(changed) if changed else ui_text(language, "No role changes were needed.")
         await interaction.followup.send(summary, ephemeral=True)
 
+def _guild_ui_language(guild) -> str:
+    """Use the server's preferred locale for shared, non-personalized onboarding panels."""
+    raw = str(getattr(guild, "preferred_locale", "en") or "en").replace("_", "-").lower()
+    if raw.startswith("zh"):
+        return "zh-CN"
+    for code in ("vi", "ja", "hi", "ko", "es", "fr", "de"):
+        if raw == code or raw.startswith(code + "-"):
+            return code
+    return "en"
+
+
 class GameRoleView(discord.ui.View):
-    def __init__(self):
+    def __init__(self, language: str = "en"):
         super().__init__(timeout=None)
-        self.add_item(GameRoleSelect("add"))
-        self.add_item(GameRoleSelect("remove"))
+        self.language = normalize_language(language)
+        self.add_item(GameRoleSelect("add", self.language))
+        self.add_item(GameRoleSelect("remove", self.language))
+        localize_view(self, self.language)
 
 
 class LocalContextAssistant:
@@ -1656,13 +1679,15 @@ class CommunityCog(commands.Cog):
                 roles.append(label)
         role_channel = discord.utils.get(category.text_channels, name="game-roles")
         if role_channel:
+            language = _guild_ui_language(guild)
+            role_embed = discord.Embed(
+                title="✦ Choose Your Game Realms",
+                description="Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.",
+                colour=discord.Colour.from_rgb(155, 123, 255),
+            )
             await role_channel.send(
-                embed=discord.Embed(
-                    title="✦ Choose Your Game Realms",
-                    description="Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.",
-                    colour=discord.Colour.from_rgb(155, 123, 255),
-                ),
-                view=GameRoleView(),
+                embed=localize_embed(role_embed, language),
+                view=GameRoleView(language),
             )
         await ctx.send(
             "Game Museum setup complete.\n"
@@ -1677,13 +1702,15 @@ class CommunityCog(commands.Cog):
         channel = discord.utils.get(ctx.guild.text_channels, name="game-roles")
         if channel is None:
             return await ctx.send("Run `a community setup` first.")
+        language = _guild_ui_language(ctx.guild)
+        role_embed = discord.Embed(
+            title="✦ Choose Your Game Realms",
+            description="Select every game you want updates for. You can change your choices at any time.",
+            colour=discord.Colour.from_rgb(155, 123, 255),
+        )
         await channel.send(
-            embed=discord.Embed(
-                title="✦ Choose Your Game Realms",
-                description="Select every game you want updates for. You can change your choices at any time.",
-                colour=discord.Colour.from_rgb(155, 123, 255),
-            ),
-            view=GameRoleView(),
+            embed=localize_embed(role_embed, language),
+            view=GameRoleView(language),
         )
         await ctx.send("Game role menu posted in #game-roles.", delete_after=8)
 
@@ -2820,7 +2847,7 @@ class CommunityCog(commands.Cog):
         # otherwise no network request is made and the offline answer is returned.
         self.assistant.remember_dialogue(message, clean, answer)
         try:
-            feedback_view = AnswerFeedbackView(self.assistant.answer_quality, int(message.guild.id) if message.guild else 0)
+            feedback_view = AnswerFeedbackView(self.assistant.answer_quality, int(message.guild.id) if message.guild else 0, language)
             sent = await message.reply(
                 answer,
                 mention_author=False,
