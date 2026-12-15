@@ -307,7 +307,7 @@ class LocalizationTests(unittest.TestCase):
             for source in sorted(candidates):
                 if ui_text(locale, source) == source:
                     missing.append((locale, source))
-        self.assertEqual(missing, [], "Untranslated static Discord UI copy: " + repr(missing[:40]))
+        self.assertEqual(missing, [], "Untranslated static Discord UI copy: " + repr(missing))
 
     def test_build_search_help_is_fully_translated(self):
         title = ui_text("vi", "⌕ Browse & search")
