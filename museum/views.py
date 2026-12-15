@@ -1908,10 +1908,33 @@ class MuseumView(discord.ui.View):
       embed.add_field(name="EXHIBIT NOTES", value="\n".join(notes)[:1024], inline=False)
     banner = self._build_museum_banner(p, names, max_slots)
     gallery = self._build_museum_gallery(p, names, self.page, max_slots, synergy)
+
+    # Discord groups multiple image attachments into a side-by-side media grid.
+    # Compose the hero and exhibition into one artwork so neither is squeezed
+    # into a narrow column on phone clients.
+    banner.fp.seek(0)
+    gallery.fp.seek(0)
+    with Image.open(banner.fp) as banner_image, Image.open(gallery.fp) as gallery_image:
+      banner_rgb = banner_image.convert("RGB")
+      gallery_rgb = gallery_image.convert("RGB")
+      gap = 18
+      canvas = Image.new(
+          "RGB",
+          (max(banner_rgb.width, gallery_rgb.width),
+           banner_rgb.height + gap + gallery_rgb.height),
+          _ui.SURFACE,
+      )
+      canvas.paste(banner_rgb, (0, 0))
+      canvas.paste(gallery_rgb, (0, banner_rgb.height + gap))
+      output = io.BytesIO()
+      canvas.save(output, format="JPEG", quality=95, optimize=True, subsampling=0)
+      composed = output.getvalue()
+    banner.close()
+    gallery.close()
+
     embed.set_footer(text=f"Page {self.page + 1}/{pages} • Browse restored Curios • Highlighted entries are on display")
-    # Send artwork as a standalone image message above the interactive panel.
-    # This avoids clients silently dropping the attached embed image.
-    return embed, [banner, gallery]
+    # One artwork attachment prevents Discord's multi-image two-column layout.
+    return embed, [discord.File(io.BytesIO(composed), filename="astrix_museum_exhibition.jpg")]
 
   async def _update_gallery(
       self, interaction: discord.Interaction,
@@ -3240,7 +3263,19 @@ class _TeamSlotSectionModal(discord.ui.Modal):
       return await _localized_followup_send(interaction, parent.language, f"❌ {error}", ephemeral=True)
     parent.player = player
     await parent._render_async()
-    await interaction.edit_original_response(view=parent, attachments=parent.banner_files)
+    # A modal-submit interaction has no reliable original message reference.
+    # Edit the actual Team panel that opened the modal instead.
+    message = getattr(parent, "message", None)
+    if message is not None:
+      await _localized_message_edit(
+          message, parent.language, view=parent, attachments=parent.banner_files
+      )
+    else:
+      await _localized_followup_send(
+          interaction, parent.language,
+          "Team updated. Reopen your Team panel to see the latest lineup.",
+          ephemeral=True,
+      )
 
 
 class SectionedTeamView(discord.ui.LayoutView):
@@ -3501,13 +3536,33 @@ class _SectionedCatalogSearchModal(discord.ui.Modal):
     parent = self.parent_view
     if str(interaction.user.id) != parent.uid:
       return await interaction.response.send_message("Only the curator who opened this panel can search it.", ephemeral=True)
+    if not interaction.response.is_done():
+      await interaction.response.defer()
     parent.logic.search_query = str(self.query_input.value or "").strip()
     parent.logic.page = 0
     parent.logic.cursor = 0
     parent.logic.show_detail = False
     parent._clear_logic_cache()
     parent._render()
-    await interaction.response.edit_message(view=parent, attachments=parent.banner_files + parent.render_files)
+    # Modal submissions are not component-message callbacks. Update the
+    # original catalog message through its stored message handle instead.
+    message = getattr(parent, "message", None)
+    if message is None:
+      return await _localized_followup_send(
+          interaction, parent.language,
+          "I couldn't reconnect this search to the original panel. Run the command again.",
+          ephemeral=True,
+      )
+    if parent.kind == "index" and parent.image_message is not None:
+      await parent.image_message.edit(attachments=parent.banner_files)
+      await _localized_message_edit(
+          message, parent.language, view=parent, attachments=parent.render_files,
+      )
+    else:
+      await _localized_message_edit(
+          message, parent.language, view=parent,
+          attachments=parent.banner_files + parent.render_files,
+      )
 
 
 class _SectionedCatalogView(discord.ui.LayoutView):

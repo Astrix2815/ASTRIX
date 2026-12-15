@@ -93,6 +93,17 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
                                 f"{filename} still registers removed lookup command",
                             )
 
+    def test_modal_search_edits_the_stored_catalog_message(self):
+        source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
+        modal = source.split("class _SectionedCatalogSearchModal", 1)[1].split(
+            "class _SectionedCatalogView", 1
+        )[0]
+        self.assertIn('message = getattr(parent, "message", None)', modal)
+        self.assertIn("_localized_message_edit(", modal)
+        self.assertNotIn("interaction.response.edit_message(", modal)
+        self.assertIn("parent.image_message.edit(attachments=parent.banner_files)", modal)
+        self.assertIn("attachments=parent.render_files", modal)
+
     def test_help_center_uses_right_aligned_museum_sections(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
         self.assertIn("class HelpMenuView(discord.ui.LayoutView)", source)

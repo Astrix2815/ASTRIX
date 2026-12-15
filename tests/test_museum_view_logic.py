@@ -33,7 +33,7 @@ class MuseumViewFilteringTests(unittest.TestCase):
       )
 
 
-  def test_museum_payload_sends_banner_and_gallery_as_separate_images(self):
+  def test_museum_payload_composes_banner_and_gallery_into_one_image(self):
     class FakeCog:
       artifact_pool = {
           "The Atlas of Dying Stars": {
@@ -51,13 +51,16 @@ class MuseumViewFilteringTests(unittest.TestCase):
     view = MuseumView(FakeCog(), 123, player, display_name="Tester")
     embed, files = view.build_payload()
 
-    self.assertEqual([item.filename for item in files], [
-        "astrix_museum_banner.jpg", "astrix_museum_exhibition.jpg",
-    ])
+    self.assertEqual([item.filename for item in files], ["astrix_museum_exhibition.jpg"])
     self.assertIsNone(embed.image.url)
-    self.assertEqual(len(files), 2)
-    for item in files:
-      item.close()
+    self.assertEqual(len(files), 1)
+    item = files[0]
+    from PIL import Image
+    item.fp.seek(0)
+    with Image.open(item.fp) as composed:
+      self.assertEqual(composed.width, 1200)
+      self.assertGreater(composed.height, 360)
+    item.close()
 
   def test_museum_filters_by_type_game_and_rarity(self):
     class FakeCog:

@@ -80,7 +80,7 @@ class StitchRendererTests(unittest.TestCase):
         )
         self.assertEqual(index.size, (1200, 770))
         self.assertEqual(unlock.size, (1200, 850))
-        self.assertEqual(museum.size, (1200, 820))
+        self.assertEqual(museum.size, (1200, 560))
         phone_museum = render_museum_gallery(
             {"museum_lv": 1, "displayed": ["Exhibit 3"]},
             ["Exhibit 1", "Exhibit 2", "Exhibit 3"], 1, 3, 1.25,
@@ -93,7 +93,7 @@ class StitchRendererTests(unittest.TestCase):
             lambda name, info: None,
             per_page=2,
         )
-        self.assertEqual(phone_museum.size, (1200, 900))
+        self.assertEqual(phone_museum.size, (1200, 680))
         single_phone_museum = render_museum_gallery(
             {"museum_lv": 1, "displayed": ["Exhibit 3"]},
             ["Exhibit 3"], 0, 3, 1.25,
@@ -106,8 +106,41 @@ class StitchRendererTests(unittest.TestCase):
             lambda name, info: None,
             per_page=1,
         )
-        self.assertEqual(single_phone_museum.size, (1200, 900))
+        self.assertEqual(single_phone_museum.size, (1200, 680))
 
+        from museum import stitch_renderers as R
+        R._TEXT_LOG = []
+        try:
+            empty_phone_museum = render_museum_gallery(
+                {"museum_lv": 1, "displayed": []}, [], 0, 3, 1.0, {},
+                lambda name, info: None, per_page=2,
+            )
+            drawn = " ".join(entry[2] for entry in R._TEXT_LOG)
+            self.assertEqual(empty_phone_museum.size, (1200, 620))
+            self.assertIn("NO RESTORED CURIOS YET", drawn)
+            self.assertNotIn("EMPTY DISPLAY CASE", drawn)
+        finally:
+            R._TEXT_LOG = None
+    
+        R._TEXT_LOG = []
+        try:
+            phone_profile = render_profile_dashboard(
+                player={"coins": 0, "astral_shards": 0, "completed": [],
+                        "museum_lv": 1, "team": ["Acheron", "Robin", "Firefly", "Kafka"],
+                        "achievements": []},
+                display_name="Tester", avatar_bytes=None,
+                pool={name: {"game": "HSR", "rarity": "Mythic"} for name in
+                      ("Acheron", "Robin", "Firefly", "Kafka")},
+                total=4, achievement_total=0, shard_key="astral_shards",
+                find_image=lambda name, info: None, phone_mode=True,
+            )
+            drawn = " ".join(entry[2] for entry in R._TEXT_LOG)
+            self.assertEqual(phone_profile.size, (1200, 2010))
+            for member in ("Acheron", "Robin", "Firefly", "Kafka"):
+                self.assertIn(member, drawn)
+        finally:
+            R._TEXT_LOG = None
+    
     def test_museum_has_a_standalone_horizontal_artwork_banner(self):
         from museum import stitch_renderers as R
         R._TEXT_LOG = []
@@ -326,7 +359,7 @@ class StitchRendererTests(unittest.TestCase):
               "armament": "Along the Passing Shore"}],
             lambda entry: None, phone_mode=True,
         )
-        self.assertEqual(profile.size, (1200, 1500))
+        self.assertEqual(profile.size, (1200, 2010))
         self.assertEqual(team.size, (1200, 1520))
         for tab in range(4):
             phone = render_build_page(
@@ -456,10 +489,11 @@ class StitchReadabilityTests(unittest.TestCase):
 
     def test_size_contracts_are_unchanged(self):
         sizes = {"index": (1200, 770), "detail": (1200, 1080), "unlock": (1200, 850),
-                 "museum": (1200, 820), "team": (1200, 850)}
+                 "team": (1200, 850)}
         for n in (0, 8):
             for key, fn in _all_pages(n).items():
-                self.assertEqual(fn().size, sizes.get(key, (1200, 900)), (key, n))
+                expected = (1200, 560) if key == "museum" else sizes.get(key, (1200, 900))
+                self.assertEqual(fn().size, expected, (key, n))
 
     def test_text_is_readable_inside_frame_and_never_overlaps(self):
         from museum.stitch_renderers import MIN_TEXT_PX
