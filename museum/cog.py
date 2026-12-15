@@ -4474,29 +4474,23 @@ class MuseumGame(commands.Cog):
       description="Open the searchable Build archive with `a build` or a character guide with `a build <character>`",
   )
   async def build_cmd(self, ctx: commands.Context, *, character: str = ""):
-    channel = getattr(ctx, "channel", None)
-    build_game = get_build_game_for_channel(
-        getattr(channel, "id", None), getattr(channel, "parent_id", None)
-    )
-    if not build_game:
-      return await self._send_localized(ctx, "This Build Archive is only available in its assigned game channel.")
+    # Museum Build Archive is cross-game and is not tied to a game channel.
+    # Per-game Build Data commands (a hsr / a gi / a wuwa / a zzz / a ae)
+    # keep their own channel routing and data sources.
     if ctx.interaction and not ctx.interaction.response.is_done():
       await ctx.interaction.response.defer(thinking=True)
     await asyncio.to_thread(self._sync_character_registry)
     if not character.strip():
-      picker = BuildCharacterPickerView(self, ctx.author.id, locked_game=build_game)
+      picker = BuildCharacterPickerView(self, ctx.author.id)
       picker.message = await self._send_localized(ctx, view=picker)
       return
-    data = await asyncio.to_thread(get_recommendations, f"{build_game} {character}")
+    data = await asyncio.to_thread(get_recommendations, character)
     if not data:
       from museum.resonance import character_matches
       matches = character_matches(character)
       hint = ", ".join(matches[:8]) if matches else "Try a shorter name or a game prefix."
       return await self._send_localized(ctx, f"❌ I couldn't identify **{character}**. {hint}")
-    if str(data.get("game") or "").upper() != build_game:
-      return await self._send_localized(ctx, "This character belongs to another game. Use the matching game's Build channel.")
-    # Resolve artwork from the live character registry; the guide remains usable
-    # when a portrait is missing or a source URL is unavailable.
+    # Do not enforce a channel/game match here: the Museum archive spans all games.
     _, character_info = self._find_pool_entry(
         data.get("name", character), allowed_sections={"characters"}
     )
@@ -4513,7 +4507,6 @@ class MuseumGame(commands.Cog):
     view = BuildGuideView(data, owner_id=ctx.author.id, art_url=art_url, art_path=art_path, language=player_locale, cog=self)
     embed, file = await asyncio.to_thread(view.build_payload)
     await self._send_localized(ctx, embed=embed, file=file, view=view)
-
 
   @commands.hybrid_command(
       name="recommend",
