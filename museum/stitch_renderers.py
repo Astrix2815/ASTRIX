@@ -577,9 +577,9 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver, 
     return image.convert("RGB")
 
 @_localized_banner
-def render_index_detail_banner(detail_item, detail_resolver=None):
-    """Dedicated full-resolution detail artwork banner, separate from the index grid."""
-    width, height = 1200, 1080
+def render_index_detail_banner(detail_item, detail_resolver=None, phone_mode=False):
+    """Dedicated detail banner with a split desktop and stacked phone composition."""
+    width, height = 1200, (1440 if phone_mode else 1080)
     name = str(detail_item.get("name") or "Unknown")
     rarity = str(detail_item.get("rarity") or "Common")
     accent = RARITY.get(rarity, ui.PRIMARY)
@@ -590,44 +590,74 @@ def render_index_detail_banner(detail_item, detail_resolver=None):
     if fragments != "":
         chips.append((f"FRAGMENTS  {fragments}/3", ui.SECONDARY))
     image = _base(width, height, "CHARACTER DETAIL", name.upper(),
-                  f"{game}  •  {rarity.upper()}  •  {section.upper()}", chips=chips)
+                  f"{game}  •  {rarity.upper()}  •  {section.upper()}",
+                  chips=chips, phone_mode=phone_mode)
     draw = ImageDraw.Draw(image, "RGBA")
 
-    # Left: artwork (large, contained). Right: identity + lore.
-    art_panel = (38, CONTENT_TOP, 560, height-36)
-    info_panel = (574, CONTENT_TOP, width-38, height-36)
-    _panel(draw, art_panel, None, accent)
     art_path = detail_resolver(detail_item) if callable(detail_resolver) else None
-    art_box = (art_panel[0]+14, art_panel[1]+14, art_panel[2]-14, art_panel[3]-14)
-    if not _paste_catalog_art(image, detail_item, art_path, art_box):
-        _placeholder(draw, art_box, "ARTWORK UNAVAILABLE")
-
-    _panel(draw, info_panel, "ARCHIVE ENTRY", accent)
-    ix, iw = info_panel[0] + 22, info_panel[2] - info_panel[0] - 44
-    ny = _draw_lines(draw, ix, info_panel[1] + 52,
-                     _wrap(draw, name, _font(30, True), iw, 2), 30, ui.ON_SURFACE, True, leading=36)
-    rows = [("star", "RARITY", rarity.upper(), accent),
-            ("book", "GAME", game, ui.SECONDARY),
-            ("gem", "SECTION", section, ui.PRIMARY)]
-    if fragments != "":
-        rows.append(("shard", "FRAGMENTS", f"{fragments}/3", ui.SECONDARY))
-    ry = ny + 14
-    for kind, label, val, color in rows:
-        _stat_row(draw, ix, ry, iw, kind, label, val, color, size=17, height=40)
-        ry += 44
-    _section_title(draw, ix, ry + 16, "LORE", ui.SECONDARY, 14)
-    lore = str(detail_item.get("lore") or detail_item.get("subtitle") or
-               "No additional description available.").strip()
-    # Translate catalog prose as well as the surrounding UI labels. The
-    # translator caches successful public-lore translations per locale.
-    lore = translate_catalog_description(_BANNER_LOCALE.get(), lore)
-    body_font = _display_font(lore, 25, False)
-    leading = 34
-    max_lines = max(1, (info_panel[3] - 22 - (ry + 46)) // leading)
-    _draw_lines(draw, ix, ry + 46, _wrap(draw, lore, body_font, iw, max_lines), 25,
-                ui.ON_MUTED, leading=leading)
+    if phone_mode:
+        # Phone: large portrait/artwork first, with all metadata and lore below.
+        art_panel = (38, 194, width - 38, 744)
+        info_panel = (38, 760, width - 38, height - 36)
+        _panel(draw, art_panel, None, accent)
+        art_box = (art_panel[0] + 14, art_panel[1] + 14,
+                   art_panel[2] - 14, art_panel[3] - 14)
+        if not _paste_catalog_art(image, detail_item, art_path, art_box):
+            _placeholder(draw, art_box, "ARTWORK UNAVAILABLE")
+        _panel(draw, info_panel, "ARCHIVE ENTRY", accent)
+        ix, iw = info_panel[0] + 24, info_panel[2] - info_panel[0] - 48
+        ny = _draw_lines(draw, ix, info_panel[1] + 54,
+                         _wrap(draw, name, _font(34, True), iw, 2),
+                         34, ui.ON_SURFACE, True, leading=42)
+        rows = [("star", "RARITY", rarity.upper(), accent),
+                ("book", "GAME", game, ui.SECONDARY),
+                ("gem", "SECTION", section, ui.PRIMARY)]
+        if fragments != "":
+            rows.append(("shard", "FRAGMENTS", f"{fragments}/3", ui.SECONDARY))
+        ry = ny + 14
+        for kind, label, val, color in rows:
+            _stat_row(draw, ix, ry, iw, kind, label, val, color, size=21, height=48)
+            ry += 52
+        _section_title(draw, ix, ry + 18, "LORE", ui.SECONDARY, 18)
+        lore = str(detail_item.get("lore") or detail_item.get("subtitle") or
+                   "No additional description available.").strip()
+        lore = translate_catalog_description(_BANNER_LOCALE.get(), lore)
+        body_font = _display_font(lore, 27, False)
+        leading = 38
+        max_lines = max(1, (info_panel[3] - 24 - (ry + 54)) // leading)
+        _draw_lines(draw, ix, ry + 54, _wrap(draw, lore, body_font, iw, max_lines),
+                    27, ui.ON_MUTED, leading=leading)
+    else:
+        # Desktop: artwork and information side by side.
+        art_panel = (38, CONTENT_TOP, 560, height-36)
+        info_panel = (574, CONTENT_TOP, width-38, height-36)
+        _panel(draw, art_panel, None, accent)
+        art_box = (art_panel[0]+14, art_panel[1]+14, art_panel[2]-14, art_panel[3]-14)
+        if not _paste_catalog_art(image, detail_item, art_path, art_box):
+            _placeholder(draw, art_box, "ARTWORK UNAVAILABLE")
+        _panel(draw, info_panel, "ARCHIVE ENTRY", accent)
+        ix, iw = info_panel[0] + 22, info_panel[2] - info_panel[0] - 44
+        ny = _draw_lines(draw, ix, info_panel[1] + 52,
+                         _wrap(draw, name, _font(30, True), iw, 2), 30, ui.ON_SURFACE, True, leading=36)
+        rows = [("star", "RARITY", rarity.upper(), accent),
+                ("book", "GAME", game, ui.SECONDARY),
+                ("gem", "SECTION", section, ui.PRIMARY)]
+        if fragments != "":
+            rows.append(("shard", "FRAGMENTS", f"{fragments}/3", ui.SECONDARY))
+        ry = ny + 14
+        for kind, label, val, color in rows:
+            _stat_row(draw, ix, ry, iw, kind, label, val, color, size=17, height=40)
+            ry += 44
+        _section_title(draw, ix, ry + 16, "LORE", ui.SECONDARY, 14)
+        lore = str(detail_item.get("lore") or detail_item.get("subtitle") or
+                   "No additional description available.").strip()
+        lore = translate_catalog_description(_BANNER_LOCALE.get(), lore)
+        body_font = _display_font(lore, 25, False)
+        leading = 34
+        max_lines = max(1, (info_panel[3] - 22 - (ry + 46)) // leading)
+        _draw_lines(draw, ix, ry + 46, _wrap(draw, lore, body_font, iw, max_lines), 25,
+                    ui.ON_MUTED, leading=leading)
     return image.convert("RGB")
-
 
 # --- Unlock --------------------------------------------------------------------
 
