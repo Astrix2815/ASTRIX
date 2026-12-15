@@ -53,7 +53,7 @@ def _is_command_message(content: str) -> bool:
 
 
 MAX_HISTORY_MESSAGES = 3000
-MAX_HISTORY_HOURS = 24
+MAX_HISTORY_HOURS = 12
 
 _STOPWORDS = set("""
 a an the and or but if then so to of in on at for from with about is are was were
