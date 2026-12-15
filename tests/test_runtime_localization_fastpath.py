@@ -12,7 +12,7 @@ def _module(path):
 
 def _function(tree, name):
   return next(
-      node for node in tree.body
+      node for node in ast.walk(tree)
       if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == name
   )
 
