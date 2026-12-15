@@ -3569,18 +3569,18 @@ class _SectionedCatalogView(discord.ui.LayoutView):
           f"STATUS  {self.logic.status_filter}",
       ]
       if self.phone_mode:
-        # Keep the V2 interaction list at two entries, but show six artworks
-        # in the visual gallery. Three compact list pages share one 6-item image.
-        banner_page = page // 3
-        banner_total_pages = max(1, (len(items) + 5) // 6)
-        banner_chunk = items[banner_page * 6:banner_page * 6 + 6]
+        # Match the two-entry phone list with two enlarged, readable artworks.
+        banner_page = page
+        banner_total_pages = total_pages
+        banner_chunk = chunk
       else:
         banner_page = page
         banner_total_pages = total_pages
         banner_chunk = chunk
       image = _stitch_renderers.render_unlock_grid(
           banner_chunk, getattr(self.logic.target_user, "display_name", "CURATOR"),
-          metrics, banner_page, banner_total_pages, self._local_art, _locale=self.language,
+          metrics, banner_page, banner_total_pages, self._local_art,
+          phone_mode=self.phone_mode, _locale=self.language,
       )
       filename = "astrix_unlock_archive.png"
     else:
@@ -3592,16 +3592,20 @@ class _SectionedCatalogView(discord.ui.LayoutView):
           f"GAME  {self.logic.game_filter}",
           f"RARITY  {self.logic.tier_filter}",
       ]
-      # The Stitch Index artwork is an eight-character grid. Keep that
-      # visual page size independent from the four text entries shown below
-      # in Discord's V2 layout (which has a strict nested-child limit).
-      banner_page = page // 2
-      banner_total_pages = max(1, (len(items) + 7) // 8)
-      banner_start = banner_page * 8
-      banner_chunk = items[banner_start:banner_start + 8]
+      if self.phone_mode:
+        # Phone artwork follows the two-entry list so names and art remain legible.
+        banner_page = page
+        banner_total_pages = total_pages
+        banner_chunk = chunk
+      else:
+        # Desktop keeps the denser eight-entry visual archive across two list pages.
+        banner_page = page // 2
+        banner_total_pages = max(1, (len(items) + 7) // 8)
+        banner_start = banner_page * 8
+        banner_chunk = items[banner_start:banner_start + 8]
       image = _stitch_renderers.render_index_grid(
           banner_chunk, label, metrics, banner_page, banner_total_pages,
-          self._local_art, _locale=self.language,
+          self._local_art, phone_mode=self.phone_mode, _locale=self.language,
       )
       filename = "astrix_index_archive.png"
     file = discord.File(io.BytesIO(_stitch_renderers.to_png_bytes(image)), filename=filename)
@@ -6982,8 +6986,10 @@ class CuratorProfileView(discord.ui.View):
     return [key for key, *_ in self.TAB_OPTIONS]
 
   def _navigation_sections(self) -> list[str]:
-    """Banner tabs first, then enabled detail sections that are not tabs themselves."""
+    """Phone gets one complete section menu; desktop adds optional detail sections."""
     tabs = self._tab_keys()
+    if self.phone_mode:
+      return tabs + [k for k, *_ in self.DETAIL_OPTIONS if k not in tabs]
     return tabs + [k for k in self.selected_details if k not in tabs]
 
   def _section_meta(self, key: str) -> tuple[str, str, str]:
@@ -7024,7 +7030,8 @@ class CuratorProfileView(discord.ui.View):
         color=discord.Color.from_rgb(*_ui.PRIMARY),
     )
     embed.set_image(url="attachment://astrix_profile_page.png")
-    if section in self.selected_details:
+    extra_detail_keys = {key for key, *_ in self.DETAIL_OPTIONS if key not in self._tab_keys()}
+    if section in self.selected_details or (self.phone_mode and section in extra_detail_keys):
       detail_label = next(
           (f"{e} {l}" for k, l, e, _d in self.DETAIL_OPTIONS if k == section), label)
       detail_value = next(
@@ -7035,12 +7042,12 @@ class CuratorProfileView(discord.ui.View):
       embed.add_field(name=label, value=detail_value[:1024], inline=False)
     sections_now = self._navigation_sections()
     position = sections_now.index(section) + 1
-    embed.set_footer(
-        text=ui_text(
-            self.player.get("language"),
-            f"SECTION {position}/{len(sections_now)}  •  {len(self.selected_details)} extra detail section(s) enabled",
-        )
+    footer_text = (
+        f"SECTION {position}/{len(sections_now)}  •  PHONE SECTION NAVIGATION"
+        if self.phone_mode else
+        f"SECTION {position}/{len(sections_now)}  •  {len(self.selected_details)} extra detail section(s) enabled"
     )
+    embed.set_footer(text=ui_text(self.player.get("language"), footer_text))
     return embed, [discord.File(io.BytesIO(image_bytes), filename="astrix_profile_page.png")]
 
   async def _deny_non_owner(self, interaction: discord.Interaction) -> bool:
@@ -7089,10 +7096,17 @@ class CuratorProfileView(discord.ui.View):
       values = (interaction.data or {}).get("values") or []
       if values and values[0] in self._navigation_sections():
         self.active_section = values[0]
+        detail_keys = {key for key, *_ in self.DETAIL_OPTIONS if key not in self._tab_keys()}
+        if self.phone_mode and self.active_section in detail_keys and self.active_section not in self.selected_details:
+          self.selected_details.append(self.active_section)
       await self._refresh_profile(interaction)
 
     nav.callback = _on_section
     self.add_item(nav)
+
+    # Phone uses one complete navigation menu to reduce nested controls and taps.
+    if self.phone_mode:
+      return
 
     # Row 1: secondary control - extra detail sections (multi-select).
     options = [
