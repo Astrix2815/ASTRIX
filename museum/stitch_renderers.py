@@ -826,29 +826,50 @@ def render_museum_gallery(
     locale = _BANNER_LOCALE.get()
 
     if phone_layout:
-        content_top = 194
+        content_top = 78
         card_h = 500 if len(shown) <= 1 else 470
-        image_height = 700 if empty_state else content_top + len(shown) * card_h + max(0, len(shown)-1) * 14 + 66
+        image_height = 620 if empty_state else content_top + len(shown) * card_h + max(0, len(shown)-1) * 14 + 66
     else:
-        content_top = CONTENT_TOP
+        content_top = 172
         card_h = 320 if len(shown) <= 2 else 155
         image_height = 560
 
-    chips = [
-        (f"MUSEUM LV  {player.get('museum_lv', 1)}", ui.PRIMARY),
-        (f"ON DISPLAY  {len(player.get('displayed', []))}/{max_slots}", ui.SUCCESS),
-        (f"COLLECTED  {len(names)} CURIOS", ui.SECONDARY),
-        (f"PAGE  {page + 1}/{total_pages}", ui.SECONDARY),
-    ]
-    image = _base(
-        width, image_height,
-        "CURIO EXHIBITION",
-        f"{str(player.get('museum_name') or _banner_text('Curator')).upper()} · {_banner_text('Exhibition')}",
-        "Original ASTRIX Curios • Restore rare discoveries and curate your own display",
-        chips=chips,
-        phone_mode=phone_layout,
-    )
+    image = Image.new("RGBA", (width, image_height), (*ui.SURFACE, 255))
     draw = ImageDraw.Draw(image, "RGBA")
+    draw.rounded_rectangle((18, 18, width-18, image_height-18), radius=24,
+                           fill=ui.SURFACE, outline=ui.OUTLINE, width=2)
+    for gx in range(30, width-24, 24):
+        for gy in range(30, image_height-24, 24):
+            draw.point((gx, gy), fill=(*ui.SECONDARY, 60))
+    ui.gradient_bar(draw, width, 20, (ui.SECONDARY, ui.PRIMARY, ui.SECONDARY),
+                    height=5, inset=24)
+    if phone_layout:
+        _text_center(draw, width // 2, 30, "CURIO EXHIBITION", 30,
+                     ui.SECONDARY, True, True)
+        _text_right(draw, width - 48, 32,
+                    f"PAGE  {page + 1}/{total_pages}", 24, ui.ON_MUTED, True, True)
+    else:
+        _text(draw, (48, 30), "THE ASTRIX CURIO ARCHIVE", 14,
+              ui.SECONDARY, True, True)
+        museum_name = str(player.get("museum_name") or _banner_text("Curator")).upper()
+        header_title = f"{museum_name} · {_banner_text('Exhibition')}"
+        _text(draw, (48, 58), _fit_text(draw, header_title, _font(34, True), 540, 60),
+              34, ui.ON_SURFACE, True)
+        _text(draw, (48, 108),
+              "Original ASTRIX Curios • Restore rare discoveries and curate your own display",
+              15, ui.ON_MUTED)
+        stat_cards = [
+            ("MUSEUM LEVEL", f"Lv. {player.get('museum_lv', 1)}", ui.ON_SURFACE),
+            ("ON DISPLAY", f"{len(player.get('displayed', []))} / {max_slots}", ui.PRIMARY),
+            ("TOTAL SYNERGY", f"×{synergy:.2f}", ui.SECONDARY),
+        ]
+        for stat_index, (label, value, accent) in enumerate(stat_cards):
+            sx = 650 + stat_index * 174
+            draw.rounded_rectangle((sx, 42, sx + 162, 132), radius=13,
+                                   fill=ui.SURFACE_CARD, outline=ui.OUTLINE, width=2)
+            _text(draw, (sx + 12, 58), label, 12, ui.ON_MUTED, True, True)
+            _text(draw, (sx + 12, 91), value, 23, accent, True)
+
     displayed = set(player.get("displayed", []) or [])
 
     if empty_state:
