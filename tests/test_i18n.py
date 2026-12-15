@@ -113,23 +113,27 @@ class LocalizationTests(unittest.TestCase):
                         self.assertTrue(pack.get(lore), "Missing translated fallback lore")
 
 
-    def test_player_language_selector_exposes_only_complete_supported_locales(self):
-        expected = {"en", "vi", "ja", "zh-CN", "ko", "hi"}
+    def test_player_language_selector_exposes_all_recognized_locales(self):
+        expected = {"en", "vi", "ja", "zh-CN", "ko", "hi", "es", "fr", "de"}
         self.assertEqual(set(i18n.LANGUAGES), expected)
         for code in expected:
             with self.subTest(language=code):
                 self.assertEqual(i18n.normalize_language(code), code)
                 self.assertIn("native", i18n.LANGUAGES[code])
                 self.assertIn("title", i18n.TEXT[code])
-        for incomplete in ("es", "fr", "de"):
-            with self.subTest(incomplete_language=incomplete):
-                self.assertNotIn(incomplete, i18n.LANGUAGES)
-                self.assertEqual(i18n.normalize_language(incomplete), "en")
+    def test_language_picker_only_exposes_complete_ui_packs(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        self.assertEqual(
+            SELECTABLE_LANGUAGE_CODES, ("en", "vi", "ja", "zh-CN", "hi", "ko")
+        )
+        self.assertTrue(set(SELECTABLE_LANGUAGE_CODES).issubset(i18n.LANGUAGES))
 
     def test_help_center_copy_is_complete_for_every_active_language(self):
         from museum.help_i18n import HELP_PHRASES, help_text
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
 
-        active = set(i18n.LANGUAGES) - {"en"}
+        active = set(SELECTABLE_LANGUAGE_CODES) - {"en"}
         self.assertEqual(set(HELP_PHRASES), active)
         key_sets = [set(HELP_PHRASES[locale]) for locale in sorted(active)]
         self.assertTrue(key_sets)
@@ -185,7 +189,8 @@ class LocalizationTests(unittest.TestCase):
             for _command_label, description, _command_name, _runnable in commands:
                 sources.append(description)
 
-        for locale in set(i18n.LANGUAGES) - {"en"}:
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+        for locale in set(SELECTABLE_LANGUAGE_CODES) - {"en"}:
             for source in sources:
                 with self.subTest(locale=locale, source=source):
                     self.assertNotEqual(
