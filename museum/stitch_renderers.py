@@ -1237,11 +1237,166 @@ def to_png_bytes(image):
 
 
 
+
+def _render_build_phone_page(d: dict, tab: int, art_path: str | None,
+                             weapon_mode: bool, eyebrow: str, title: str,
+                             subtitle: str, chips):
+    """Vertical, phone-first counterpart to the four desktop Build pages."""
+    width, height = 1200, 1960
+    image = _base(width, height, eyebrow, title, subtitle, chips=chips)
+    draw = ImageDraw.Draw(image, "RGBA")
+    name = str(d.get("name") or "Character")
+    game = str(d.get("game_name") or d.get("game") or "UNKNOWN").upper()
+    role = str(d.get("role") or "Role pending")
+    weapon = d.get("signature") or d.get("primary") or {}
+    if not isinstance(weapon, dict):
+        weapon = {}
+    weapon_name = str(weapon.get("name") or "No verified weapon fit")
+    score = weapon.get("score")
+    score_label = f"{score}/100" if score is not None else "NOT SCORED"
+    focus = d.get("focus") or d.get("stat_priority") or []
+    if isinstance(focus, str):
+        focus = [focus]
+    alternatives = [item for item in (d.get("alternatives") or []) if isinstance(item, dict)]
+    bonds = [item for item in (d.get("bonds") or []) if isinstance(item, dict)]
+    stats = d.get("stat_priority") or []
+    if isinstance(stats, str):
+        stats = [stats]
+
+    def panel(y, h, heading, accent=ui.PRIMARY):
+        box = (38, y, 1162, y+h)
+        _panel(draw, box, heading, accent)
+        return box[0]+22, box[1]+54, box[2]-box[0]-44
+
+    def body(x, y, w, value, size=18, color=None, max_lines=4, bold=False):
+        shown = _catalog_banner_text(value or "Not indexed yet")
+        lines = _wrap(draw, shown, _font(size, bold), w, max_lines)
+        return _draw_lines(draw, x, y, lines, size, color or ui.ON_MUTED,
+                           bold, leading=int(size*1.4))
+
+    def ranked_rows(x, y, w, items, limit=5, row_height=72):
+        for i, item in enumerate(items[:limit]):
+            yy = y+i*row_height
+            _text(draw, (x, yy), f"{i+1:02d}", 16, ui.SECONDARY, True, True)
+            _text(draw, (x+44, yy), _fit_text(draw, item.get("name", "Unknown"),
+                  _font(18, True), w-180), 18, ui.ON_SURFACE, True)
+            _text_right(draw, x+w, yy, f"{item.get('score', '—')}/100", 16, ui.MYTHIC, True, True)
+            body(x+44, yy+26, w-54, item.get("reason") or "", 14, ui.ON_MUTED, 2)
+            if i < min(limit-1, len(items)-1):
+                draw.line((x, yy+row_height-8, x+w, yy+row_height-8),
+                          fill=ui.OUTLINE_SUBTLE, width=1)
+
+    if weapon_mode:
+        x, y, w = panel(CONTENT_TOP, 420, "BEST COMPATIBLE WEAPON", ui.MYTHIC)
+        if not _paste_art(image, art_path, (x, y, x+280, y+330)):
+            _placeholder(draw, (x, y, x+280, y+330), "CHARACTER ART")
+        tx, tw = x+310, w-310
+        body(tx, y+8, tw, weapon_name, 28, ui.ON_SURFACE, 3, True)
+        body(tx, y+116, tw, score_label, 24, ui.MYTHIC, 1, True)
+        body(tx, y+166, tw, weapon.get("reason") or "No verified compatible candidate.", 17, ui.ON_MUTED, 5)
+        _stat_row(draw, tx, y+300, tw, "sword", "WEAPON FAMILY",
+                  d.get("weapon_class") or "Unverified", ui.SECONDARY, size=18, height=48)
+        x, y, w = panel(610, 500, "RANKED ALTERNATIVES", ui.SECONDARY)
+        ranked_rows(x, y, w, ([weapon] if weapon else [])+alternatives, 6, 72)
+        x, y, w = panel(1120, 460, "FIT SCORE BREAKDOWN", ui.PRIMARY)
+        components = weapon.get("components") or {}
+        for i, (key, label) in enumerate((("stat_fit","STATS"),("passive_fit","EFFECT"),
+                                          ("condition_uptime","UPTIME"),("role_fit","ROLE"),
+                                          ("flexibility","FLEX"))):
+            value = components.get(key) if isinstance(components, dict) else None
+            _stat_row(draw, x, y+i*70, w, "gem", label,
+                      f"{value}/100" if value is not None else "NOT SCORED",
+                      ui.SECONDARY, size=19, height=54)
+        return image.convert("RGB")
+
+    if tab == 0:
+        x, y, w = panel(CONTENT_TOP, 420, "CHARACTER PROFILE", ui.SECONDARY)
+        if not _paste_art(image, art_path, (x, y, x+260, y+330)):
+            _placeholder(draw, (x, y, x+260, y+330), "CHARACTER ARTWORK")
+        tx, tw = x+290, w-290
+        body(tx, y+10, tw, name, 29, ui.ON_SURFACE, 2, True)
+        body(tx, y+95, tw, f"{game} • {role}", 18, ui.SECONDARY, 2, True)
+        body(tx, y+170, tw, f"Weapon family: {d.get('weapon_class') or 'Unverified'}", 17, ui.ON_MUTED, 2)
+        x, y, w = panel(610, 380, "RECOMMENDED BUILD", ui.MYTHIC)
+        body(x, y, w, weapon_name, 28, ui.ON_SURFACE, 2, True)
+        body(x, y+80, w, score_label, 23, ui.MYTHIC, 1, True)
+        body(x, y+132, w, weapon.get("reason") or "No verified weapon fit has been curated yet.", 17, ui.ON_MUTED, 4)
+        x, y, w = panel(1000, 400, "BUILD SNAPSHOT", ui.PRIMARY)
+        _stat_row(draw, x, y, w, "shield", "WEAPON FAMILY",
+                  d.get("weapon_class") or "Unverified", ui.SECONDARY, size=20, height=56)
+        _stat_row(draw, x, y+68, w, "gem", "GAMEPLAY FOCUS",
+                  " • ".join(str(v).replace("_", " ").title() for v in focus[:5]) or "Not indexed",
+                  ui.PRIMARY, size=18, height=56)
+        body(x, y+160, w, "Equipment → Synergy → Advanced", 16, ui.SECONDARY, 1, True)
+
+    elif tab == 1:
+        x, y, w = panel(CONTENT_TOP, 400, "WEAPON RANKING", ui.MYTHIC)
+        if not _paste_art(image, art_path, (x, y, x+230, y+300)):
+            _placeholder(draw, (x, y, x+230, y+300), "CHARACTER ART")
+        tx, tw = x+260, w-260
+        body(tx, y+6, tw, weapon_name, 27, ui.ON_SURFACE, 2, True)
+        body(tx, y+88, tw, score_label, 23, ui.MYTHIC, 1, True)
+        body(tx, y+140, tw, weapon.get("reason") or "No verified weapon fit.", 16, ui.ON_MUTED, 5)
+        x, y, w = panel(590, 440, "ALTERNATIVE WEAPONS", ui.SECONDARY)
+        ranked_rows(x, y, w, alternatives, 5, 72)
+        x, y, w = panel(1040, 650, "EQUIPMENT AFFINITY & STAT PRIORITY", ui.PRIMARY)
+        body(x, y, w, d.get("equipment_affinity") or
+             "No equipment affinity has been curated yet.", 17, ui.ON_MUTED, 4)
+        _section_title(draw, x, y+120, "ASTRIX STAT PRIORITY", ui.PRIMARY)
+        for i, value in enumerate(stats[:6]):
+            _stat_row(draw, x, y+154+i*58, w, "gem", f"PRIORITY {i+1}", value,
+                      ui.SECONDARY, size=18, height=50)
+
+    elif tab == 2:
+        x, y, w = panel(CONTENT_TOP, 520, "BEST TEAM / SYNERGY LOGIC", ui.CYAN)
+        synergies = d.get("team_synergy") or []
+        if isinstance(synergies, str):
+            synergies = [synergies]
+        if synergies:
+            for i, line in enumerate(synergies[:5]):
+                body(x, y+i*84, w, f"{i+1:02d}  {line}", 18, ui.ON_SURFACE, 3)
+        else:
+            body(x, y, w, "No character-specific teammate lineup is curated. This panel shows role logic only; teammate names are not invented.",
+                 17, ui.ON_MUTED, 5)
+        x, y, w = panel(720, 760, "ASTRIX CROSS-GAME BONDS", ui.SECONDARY)
+        if not bonds:
+            body(x, y, w, "No Cross-Game Bond is recorded for this character.", 17, ui.ON_MUTED, 3)
+        for i, bond in enumerate(bonds[:5]):
+            yy = y+i*132
+            body(x, yy, w, bond.get("name") or "ASTRIX BOND", 19, ui.SECONDARY, 1, True)
+            body(x, yy+30, w, bond.get("partner") or "Partner not indexed", 17, ui.ON_SURFACE, 2)
+            body(x, yy+74, w, bond.get("theme") or bond.get("effect") or
+                 "Collection connection", 15, ui.ON_MUTED, 2)
+
+    else:
+        x, y, w = panel(CONTENT_TOP, 330, "COMBAT ROTATION", ui.MYTHIC)
+        body(x, y, w, d.get("combat_loop") or
+             "Combat loop has not been curated yet.", 19, ui.ON_SURFACE, 6)
+        x, y, w = panel(530, 280, "SKILL PRIORITY", ui.PRIMARY)
+        body(x, y, w, d.get("skill_priority") or
+             "Skill priority has not been curated yet.", 18, ui.ON_SURFACE, 5)
+        x, y, w = panel(820, 260, "SITUATIONAL / EQUIPMENT NOTES", ui.SECONDARY)
+        body(x, y, w, d.get("equipment_affinity") or
+             "No equipment affinity has been curated yet.", 16, ui.ON_MUTED, 4)
+        x, y, w = panel(1090, 360, "FIT SCORE BREAKDOWN", ui.PRIMARY)
+        components = weapon.get("components") or {}
+        for i, (key, label) in enumerate((("stat_fit","STATS"),("passive_fit","EFFECT"),
+                                          ("condition_uptime","UPTIME"),("role_fit","ROLE"),
+                                          ("flexibility","FLEX"))):
+            value = components.get(key) if isinstance(components, dict) else None
+            _stat_row(draw, x, y+i*58, w, "gem", label,
+                      f"{value}/100" if value is not None else "NOT SCORED",
+                      ui.SECONDARY, size=17, height=44)
+        x, y, w = panel(1460, 420, "BUILD ALTERNATIVES", ui.SECONDARY)
+        ranked_rows(x, y, w, alternatives, 5, 72)
+    return image.convert("RGB")
+
+
 # --- Build / Weapon Stitch pages ------------------------------------------------
 
 @_localized_banner
 def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
-                      weapon_mode: bool = False):
+                      weapon_mode: bool = False, phone_mode: bool = False):
     """Render the four supplied Stitch Build screens as real ASTRIX archive artwork."""
     d = data if isinstance(data, dict) else {}
     tab = max(0, min(3, int(tab)))
@@ -1270,6 +1425,9 @@ def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
                     "Team role blueprint • synergy • cross-game bonds" if tab == 2 else
                     "Combat loop • skill order • scoring methodology")
         chips.append((f"{_banner_text('PAGE')}  0{tab+1}/04", ui.SECONDARY))
+    if phone_mode:
+        return _render_build_phone_page(d, tab, art_path, weapon_mode, eyebrow, title, subtitle, chips)
+
     image = _base(1200, 850, eyebrow, title, subtitle, chips=chips)
     draw = ImageDraw.Draw(image, "RGBA")
     top, bottom = CONTENT_TOP, 814
