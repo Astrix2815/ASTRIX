@@ -18,6 +18,9 @@ LANGUAGES = {
     "zh-CN": {"name": "Simplified Chinese", "native": "简体中文", "emoji": "🇨🇳"},
     "hi": {"name": "Hindi", "native": "हिन्दी", "emoji": "🇮🇳"},
     "ko": {"name": "Korean", "native": "한국어", "emoji": "🇰🇷"},
+    "es": {"name": "Spanish", "native": "Español", "emoji": "🇪🇸"},
+    "fr": {"name": "French", "native": "Français", "emoji": "🇫🇷"},
+    "de": {"name": "German", "native": "Deutsch", "emoji": "🇩🇪"},
 }
 
 TEXT = {
