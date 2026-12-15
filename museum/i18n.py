@@ -7781,6 +7781,9 @@ PHRASES.setdefault("vi", {}).update({
   "Collection": "Bộ sưu tập",
   "Equipped title: **{title}**": "Danh hiệu đang trang bị: **{title}**",
   "Restored: **{count}/{total}** ({rate}%)": "Đã khôi phục: **{count}/{total}** ({rate}%)"
+    "30 ORIGINAL CURIOS": "30 CURIO NGUYÊN BẢN",
+    "A restored Curio preserved in the ASTRIX Multiverse Archive.": "Curio đã được khôi phục và lưu giữ trong Kho lưu trữ Đa vũ trụ ASTRIX.",
+    "Curator": "Người quản lý",
 })
 PHRASES.setdefault("ja", {}).update({
   "Restored": "修復済み",
@@ -7816,6 +7819,9 @@ PHRASES.setdefault("ja", {}).update({
   "Collection": "コレクション",
   "Equipped title: **{title}**": "装備中の称号：**{title}**",
   "Restored: **{count}/{total}** ({rate}%)": "修復済み：**{count}/{total}** ({rate}%)"
+    "30 ORIGINAL CURIOS": "オリジナルキュリオ 30点",
+    "A restored Curio preserved in the ASTRIX Multiverse Archive.": "ASTRIXマルチバースアーカイブに保存された修復済みキュリオです。",
+    "Curator": "キュレーター",
 })
 PHRASES.setdefault("zh-CN", {}).update({
   "Restored": "已修复",
@@ -7851,6 +7857,9 @@ PHRASES.setdefault("zh-CN", {}).update({
   "Collection": "收藏",
   "Equipped title: **{title}**": "已装备称号：**{title}**",
   "Restored: **{count}/{total}** ({rate}%)": "已修复：**{count}/{total}**（{rate}%）"
+    "30 ORIGINAL CURIOS": "30 件 ASTRIX 原创奇珍",
+    "A restored Curio preserved in the ASTRIX Multiverse Archive.": "这件奇珍已修复并珍藏于 ASTRIX 多元宇宙档案馆。",
+    "Curator": "馆长",
 })
 PHRASES.setdefault("hi", {}).update({
   "Restored": "पुनर्स्थापित",
@@ -7886,6 +7895,9 @@ PHRASES.setdefault("hi", {}).update({
   "Collection": "संग्रह",
   "Equipped title: **{title}**": "सुसज्जित टाइटल: **{title}**",
   "Restored: **{count}/{total}** ({rate}%)": "पुनर्स्थापित: **{count}/{total}** ({rate}%)"
+    "30 ORIGINAL CURIOS": "30 मूल क्यूरियो",
+    "A restored Curio preserved in the ASTRIX Multiverse Archive.": "ASTRIX मल्टीवर्स संग्रह में संरक्षित एक पुनर्स्थापित क्यूरियो。",
+    "Curator": "क्यूरेटर",
 })
 PHRASES.setdefault("ko", {}).update({
   "Restored": "복원 완료",
@@ -7921,6 +7933,9 @@ PHRASES.setdefault("ko", {}).update({
   "Collection": "컬렉션",
   "Equipped title: **{title}**": "장착한 칭호: **{title}**",
   "Restored: **{count}/{total}** ({rate}%)": "복원 완료: **{count}/{total}** ({rate}%)"
+    "30 ORIGINAL CURIOS": "ASTRIX 오리지널 큐리오 30종",
+    "A restored Curio preserved in the ASTRIX Multiverse Archive.": "ASTRIX 멀티버스 아카이브에 보존된 복원 큐리오입니다.",
+    "Curator": "큐레이터",
 })
 PHRASES.setdefault("vi", {}).update({
   "{game} • {section} • Restored": "{game} • {section} • Đã khôi phục",
@@ -34533,6 +34548,9 @@ PHRASES.setdefault("es", {}).update({
     "No open reports.": "No hay informes abiertos.", "Open reports": "Informes abiertos",
     "What this means": "Qué significa", "ASTRIX connection": "Conexión de ASTRIX",
     "Channels ASTRIX can inspect": "Canales que ASTRIX puede revisar",
+    "30 ORIGINAL CURIOS": "30 CURIOS ORIGINALES",
+    "A restored Curio preserved in the ASTRIX Multiverse Archive.": "Un Curio restaurado y conservado en el Archivo del Multiverso ASTRIX.",
+    "Curator": "Conservador",
 })
 PHRASES.setdefault("fr", {}).update({
     "Choose a common timezone or search any IANA region": "Choisissez un fuseau courant ou recherchez une région IANA",
@@ -34565,6 +34583,9 @@ PHRASES.setdefault("fr", {}).update({
     "No open reports.": "Aucun signalement ouvert.", "Open reports": "Signalements ouverts",
     "What this means": "Signification", "ASTRIX connection": "Connexion ASTRIX",
     "Channels ASTRIX can inspect": "Salons qu’ASTRIX peut consulter",
+    "30 ORIGINAL CURIOS": "30 CURIOS ORIGINAUX",
+    "A restored Curio preserved in the ASTRIX Multiverse Archive.": "Un curio restauré et conservé dans les archives du multivers ASTRIX.",
+    "Curator": "Conservateur",
 })
 PHRASES.setdefault("de", {}).update({
     "Choose a common timezone or search any IANA region": "Wähle eine gängige Zeitzone oder suche eine beliebige IANA-Region",
@@ -34597,6 +34618,9 @@ PHRASES.setdefault("de", {}).update({
     "No open reports.": "Keine offenen Meldungen.", "Open reports": "Offene Meldungen",
     "What this means": "Bedeutung", "ASTRIX connection": "ASTRIX-Verbindung",
     "Channels ASTRIX can inspect": "Kanäle, die ASTRIX prüfen kann",
+    "30 ORIGINAL CURIOS": "30 ASTRIX-ORIGINALKURIOS",
+    "A restored Curio preserved in the ASTRIX Multiverse Archive.": "Ein restauriertes Curio, das im ASTRIX-Multiversumsarchiv aufbewahrt wird.",
+    "Curator": "Kurator",
 })
 
 
