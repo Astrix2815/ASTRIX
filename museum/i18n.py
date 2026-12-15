@@ -34787,3 +34787,54 @@ for (const [locale, translations] of Object.entries({
 })) {
   PHRASES.setdefault(locale, {}).update(translations);
 }
+
+
+# Remaining fixed labels found in the full Museum renderer and command audit.
+PHRASES.setdefault("vi", {}).update({
+    "EXHIBIT NOTES":"GHI CHÚ TRƯNG BÀY","STONE INVENTORY":"KHO ĐÁ TINH THỂ","SELECTED":"ĐANG CHỌN",
+    "Reset filters":"Đặt lại bộ lọc","No cooldown data found.":"Không tìm thấy dữ liệu thời gian hồi chiêu.",
+    "Recently claimed":"Đã nhận gần đây","Quest details":"Chi tiết nhiệm vụ",
+    "Reporter":"Người báo cáo","Channel":"Kênh","Status":"Trạng thái","Open":"Đang mở","Closed":"Đã đóng",
+})
+PHRASES.setdefault("ja", {}).update({
+    "EXHIBIT NOTES":"展示メモ","STONE INVENTORY":"ストーン所持品","SELECTED":"選択中",
+    "Reset filters":"フィルターをリセット","No cooldown data found.":"クールダウン情報が見つかりません。",
+    "Recently claimed":"最近受け取った報酬","Quest details":"クエスト詳細",
+    "Reporter":"報告者","Channel":"チャンネル","Status":"状態","Open":"受付中","Closed":"終了",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "EXHIBIT NOTES":"展品备注","STONE INVENTORY":"晶石库存","SELECTED":"已选择",
+    "Reset filters":"重置筛选","No cooldown data found.":"未找到冷却数据。",
+    "Recently claimed":"最近领取","Quest details":"任务详情",
+    "Reporter":"报告人","Channel":"频道","Status":"状态","Open":"开放","Closed":"已关闭",
+})
+PHRASES.setdefault("hi", {}).update({
+    "EXHIBIT NOTES":"प्रदर्शनी नोट्स","STONE INVENTORY":"पत्थर सूची","SELECTED":"चयनित",
+    "Reset filters":"फ़िल्टर रीसेट करें","No cooldown data found.":"कोई कूलडाउन डेटा नहीं मिला।",
+    "Recently claimed":"हाल ही में प्राप्त","Quest details":"क्वेस्ट विवरण",
+    "Reporter":"रिपोर्टकर्ता","Channel":"चैनल","Status":"स्थिति","Open":"खुला","Closed":"बंद",
+})
+PHRASES.setdefault("ko", {}).update({
+    "EXHIBIT NOTES":"전시 메모","STONE INVENTORY":"스톤 보관함","SELECTED":"선택됨",
+    "Reset filters":"필터 초기화","No cooldown data found.":"쿨다운 데이터를 찾을 수 없습니다.",
+    "Recently claimed":"최근 수령","Quest details":"퀘스트 세부 정보",
+    "Reporter":"신고자","Channel":"채널","Status":"상태","Open":"열림","Closed":"닫힘",
+})
+PHRASES.setdefault("es", {}).update({
+    "EXHIBIT NOTES":"NOTAS DE LA EXPOSICIÓN","STONE INVENTORY":"INVENTARIO DE PIEDRAS","SELECTED":"SELECCIONADO",
+    "Reset filters":"Restablecer filtros","No cooldown data found.":"No se encontraron datos de tiempo de reutilización.",
+    "Recently claimed":"Reclamado recientemente","Quest details":"Detalles de la misión",
+    "Reporter":"Informante","Channel":"Canal","Status":"Estado","Open":"Abierto","Closed":"Cerrado",
+})
+PHRASES.setdefault("fr", {}).update({
+    "EXHIBIT NOTES":"NOTES DE L’EXPOSITION","STONE INVENTORY":"INVENTAIRE DE PIERRES","SELECTED":"SÉLECTIONNÉ",
+    "Reset filters":"Réinitialiser les filtres","No cooldown data found.":"Aucune donnée de recharge trouvée.",
+    "Recently claimed":"Récemment récupéré","Quest details":"Détails de la quête",
+    "Reporter":"Auteur du signalement","Channel":"Salon","Status":"Statut","Open":"Ouvert","Closed":"Fermé",
+})
+PHRASES.setdefault("de", {}).update({
+    "EXHIBIT NOTES":"AUSSTELLUNGSNOTIZEN","STONE INVENTORY":"STEININVENTAR","SELECTED":"AUSGEWÄHLT",
+    "Reset filters":"Filter zurücksetzen","No cooldown data found.":"Keine Abklingzeitdaten gefunden.",
+    "Recently claimed":"Kürzlich abgeholt","Quest details":"Quest-Details",
+    "Reporter":"Melder","Channel":"Kanal","Status":"Status","Open":"Offen","Closed":"Geschlossen",
+})
