@@ -1,6 +1,7 @@
 import base64
 import glob
 import gzip
+import hashlib
 import json
 import os
 import re
@@ -2403,6 +2404,37 @@ def get_canonical_character_rarity(name: str) -> str | None:
     if any(candidate in tier_names for candidate in candidates):
       return tier
   return None
+
+
+
+def required_fragments_for_entry(name: str, info: dict | None = None) -> int:
+  """Return the stable restoration cost for an entry.
+
+  Characters use rarity- and identity-based costs. Armaments and other
+  collection entries retain the legacy three-fragment requirement.
+  The SHA-256 variation is deterministic, so a character's cost never
+  changes between restarts or deployments.
+  """
+  record = info if isinstance(info, dict) else {}
+  if normalize_section(str(record.get("section") or "Characters")) != "Characters":
+    return 3
+
+  rarity = str(record.get("rarity") or get_canonical_character_rarity(name) or "Common")
+  ranges = {
+      "Common": (2, 3),
+      "Uncommon": (2, 2),
+      "Rare": (3, 4),
+      "Epic": (4, 5),
+      "Legendary": (6, 7),
+      "Mythic": (8, 10),
+  }
+  low, high = ranges.get(rarity, ranges["Common"])
+  if high <= low:
+    return low
+  stable_key = norm_key(name) or str(name or "").strip().lower()
+  digest = hashlib.sha256(stable_key.encode("utf-8")).digest()
+  return low + (int.from_bytes(digest[:4], "big") % (high - low + 1))
+
 
 
 def infer_rarity(slug: str, raw_rarity=None) -> str:
