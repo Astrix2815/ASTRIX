@@ -58,7 +58,7 @@ class StitchRendererTests(unittest.TestCase):
         phone = render_bond_archive_banner(
             entries, 0, 2, phone_mode=True, selected=entries[0])
         phone_list = render_bond_archive_banner(entries, 0, 2, phone_mode=True)
-        self.assertEqual(phone.size, (1200, 1050))
+        self.assertEqual(phone.size, (1200, 1800))
         self.assertNotEqual(phone.tobytes(), phone_list.tobytes())
 
     def test_index_unlock_and_museum_layouts(self):
@@ -412,8 +412,8 @@ class StitchRendererTests(unittest.TestCase):
             bonds, 0, 1, phone_mode=True, selected=bonds[0],
         )
         self.assertEqual(quest.size, (1200, 1300))
-        self.assertEqual(archive.size, (1200, 1050))
-        self.assertEqual(detail.size, (1200, 1050))
+        self.assertEqual(archive.size, (1200, 1800))
+        self.assertEqual(detail.size, (1200, 1800))
         self.assertNotEqual(archive.tobytes(), detail.tobytes())
 
 if __name__ == "__main__":
