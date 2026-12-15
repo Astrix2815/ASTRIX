@@ -44,4 +44,4 @@ jobs:
       - name: Benchmark player save read and write paths
         run: python tools/bench/bench_storage.py
       - name: Benchmark Pillow artwork renderers
-        run: python tools/bench/bench_render.py --runs 10
+        run: PYTHONPATH=. python tools/bench/bench_render.py --runs 10
