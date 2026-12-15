@@ -1686,6 +1686,7 @@ class MuseumView(discord.ui.View):
     self.uid = str(user_id)
     self.player = player
     self.display_name = display_name
+    self.language = normalize_language(player.get("language", "en"))
     self.phone_mode = bool(player.get("phone_mode"))
     self.PER_PAGE = 2 if self.phone_mode else type(self).PER_PAGE
     self.page = 0
@@ -1767,7 +1768,7 @@ class MuseumView(discord.ui.View):
     active_displayed = self._get_active_displayed(player)
     render_player = dict(player)
     render_player["displayed"] = active_displayed
-    banner_locale = _saved_locale(self.cog, self.uid)
+    banner_locale = self.language
     render_player["language"] = banner_locale
     frame_active = (
         bool(self.cog._has_active_item(player, "celestial_frame"))
