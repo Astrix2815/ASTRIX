@@ -3346,8 +3346,8 @@ class MuseumGame(commands.Cog):
     if ctx.interaction and not ctx.interaction.response.is_done():
       await ctx.defer()
     async with self._user_lock(ctx.author.id):
-      self._sync_character_registry()
-      data = self._load_saves()
+      await asyncio.to_thread(self._sync_character_registry)
+      data = await asyncio.to_thread(self._load_saves)
       player = self._get_player(str(ctx.author.id), data)
       act = action.strip().lower()
 
