@@ -629,7 +629,7 @@ class ExpandedUiLocalizationTests(unittest.TestCase):
         self.assertEqual(modal.children[0].text, "Múi giờ IANA")
         self.assertEqual(
             modal.children[0].component.placeholder,
-            "ví dụ: Asia/Ho_Chi_Minh hoặc America/New_York",
+            "Ví dụ: Asia/Ho_Chi_Minh hoặc America/New_York",
         )
 
     def test_modal_localization_avoids_deprecated_textinput_label(self):
@@ -649,7 +649,7 @@ class ExpandedUiLocalizationTests(unittest.TestCase):
         self.assertEqual(modal.children[0].text, "Múi giờ IANA")
         self.assertEqual(
             modal.children[0].component.placeholder,
-            "ví dụ: Asia/Ho_Chi_Minh hoặc America/New_York",
+            "Ví dụ: Asia/Ho_Chi_Minh hoặc America/New_York",
         )
 
     def test_report_and_survey_components_use_the_saved_player_language(self):
