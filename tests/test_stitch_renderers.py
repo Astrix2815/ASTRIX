@@ -62,6 +62,19 @@ class StitchRendererTests(unittest.TestCase):
             per_page=2,
         )
         self.assertEqual(phone_museum.size, (1200, 900))
+        single_phone_museum = render_museum_gallery(
+            {"museum_lv": 1, "displayed": ["Exhibit 3"]},
+            ["Exhibit 3"], 0, 3, 1.25,
+            {
+                "Exhibit 3": {
+                    "id": "CUR-003", "category": "The Starbound Atlas",
+                    "description": "A preserved star map.",
+                }
+            },
+            lambda name, info: None,
+            per_page=1,
+        )
+        self.assertEqual(single_phone_museum.size, (1200, 900))
 
     def test_museum_has_a_standalone_horizontal_artwork_banner(self):
         from museum import stitch_renderers as R
