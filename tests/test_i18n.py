@@ -270,8 +270,12 @@ class LocalizationTests(unittest.TestCase):
             r"""(?:TextDisplay|Button|SelectOption|TextInput|Embed)\s*\(\s*["']([^"'\n]{3,140})["']"""
         )
         sources = (
-            "museum/cog.py", "museum/extra_cog.py",
-            "museum/views.py", "museum/build_view.py", "museum/phone_mode.py",
+            "bot.py",
+            "museum/cog.py", "museum/extra_cog.py", "museum/views.py",
+            "museum/build_view.py", "museum/phone_mode.py",
+            "museum/timezone_view.py", "museum/community.py",
+            "museum/community_reports.py", "museum/community_timezone.py",
+            "museum/community_commands.py", "museum/stitch_ui.py",
         )
         candidates = set()
         for relative in sources:
