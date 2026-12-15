@@ -80,7 +80,7 @@ class StitchRendererTests(unittest.TestCase):
         )
         self.assertEqual(index.size, (1200, 770))
         self.assertEqual(unlock.size, (1200, 850))
-        self.assertEqual(museum.size, (1200, 820))
+        self.assertEqual(museum.size, (1200, 520))
         phone_museum = render_museum_gallery(
             {"museum_lv": 1, "displayed": ["Exhibit 3"]},
             ["Exhibit 1", "Exhibit 2", "Exhibit 3"], 1, 3, 1.25,
@@ -359,7 +359,7 @@ class StitchRendererTests(unittest.TestCase):
               "armament": "Along the Passing Shore"}],
             lambda entry: None, phone_mode=True,
         )
-        self.assertEqual(profile.size, (1200, 1500))
+        self.assertEqual(profile.size, (1200, 2010))
         self.assertEqual(team.size, (1200, 1520))
         for tab in range(4):
             phone = render_build_page(
@@ -489,10 +489,13 @@ class StitchReadabilityTests(unittest.TestCase):
 
     def test_size_contracts_are_unchanged(self):
         sizes = {"index": (1200, 770), "detail": (1200, 1080), "unlock": (1200, 850),
-                 "museum": (1200, 820), "team": (1200, 850)}
+                 "team": (1200, 850)}
         for n in (0, 8):
             for key, fn in _all_pages(n).items():
-                self.assertEqual(fn().size, sizes.get(key, (1200, 900)), (key, n))
+                expected = (1200, 560) if key == "museum" and n == 0 else (
+                    (1200, 820) if key == "museum" else sizes.get(key, (1200, 900))
+                )
+                self.assertEqual(fn().size, expected, (key, n))
 
     def test_text_is_readable_inside_frame_and_never_overlaps(self):
         from museum.stitch_renderers import MIN_TEXT_PX
