@@ -1848,6 +1848,7 @@ class MuseumView(discord.ui.View):
     self.search_query = getattr(self, "search_query", "")
     self.page = getattr(self, "page", 0)
     self.player = getattr(self, "player", {}) or {}
+    self.language = getattr(self, "language", "en")
     self.clear_items()
     pool = getattr(self.cog, "artifact_pool", {}) or {}
     categories = sorted(
