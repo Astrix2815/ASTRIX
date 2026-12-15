@@ -6,7 +6,7 @@ import time
 import unittest
 from types import SimpleNamespace
 
-from museum.community import LocalContextAssistant
+from museum.community import CommunityCog, LocalContextAssistant
 from museum.community_long_term_memory import LongTermMemoryStore
 
 
@@ -41,6 +41,40 @@ class FakeGenerativeEngine:
 
     def metrics_snapshot(self):
         return {"provider_calls": len(self.calls)}
+
+
+class MessageProfileContextCacheTests(unittest.TestCase):
+    def test_repeated_messages_reuse_recent_locale_and_timezone(self):
+        async def scenario():
+            cog = object.__new__(CommunityCog)
+            cog._message_profile_cache = {}
+            cog._message_profile_cache_ttl = 20.0
+
+            class FakeMuseum:
+                calls = 0
+
+                def _load_saves(self):
+                    self.calls += 1
+                    return {
+                        "123": {
+                            "language": "vi",
+                            "timezone": "Asia/Ho_Chi_Minh",
+                        },
+                        "_guild_timezones": {},
+                    }
+
+                @staticmethod
+                def _get_player(user_id, data):
+                    return data[user_id]
+
+            museum = FakeMuseum()
+            first = await cog._get_message_profile_context(museum, 123, 456)
+            second = await cog._get_message_profile_context(museum, 123, 456)
+            self.assertEqual(first, ("vi", "Asia/Ho_Chi_Minh"))
+            self.assertEqual(second, first)
+            self.assertEqual(museum.calls, 1)
+
+        asyncio.run(scenario())
 
 
 class GenerativeRuntimeIntegrationTests(unittest.TestCase):
