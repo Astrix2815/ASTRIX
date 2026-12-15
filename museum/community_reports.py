@@ -454,20 +454,25 @@ class ReportModal(discord.ui.Modal):
         super().__init__(title=ui_text(self.language, "ASTRIX • Private issue report"), timeout=300)
         self.store = store
         self.category = discord.ui.TextInput(
-            label=ui_text(self.language, "Category"), placeholder=ui_text(self.language, "bug / exploit / player_safety / server / suggestion / other"),
+            placeholder=ui_text(self.language, "bug / exploit / player_safety / server / suggestion / other"),
             max_length=24,
         )
         self.title_input = discord.ui.TextInput(
-            label=ui_text(self.language, "Short title"), placeholder=ui_text(self.language, "What went wrong?"), min_length=4, max_length=90,
+            placeholder=ui_text(self.language, "What went wrong?"), min_length=4, max_length=90,
         )
         self.details = discord.ui.TextInput(
-            label=ui_text(self.language, "What happened? Steps / expected / actual"),
             style=discord.TextStyle.paragraph,
             placeholder=ui_text(self.language, "Describe what happened. Do not include passwords, tokens or private information."),
             min_length=12, max_length=1500,
         )
-        for item in (self.category,self.title_input,self.details):
-            self.add_item(item)
+        for label, component in (
+            ("Category", self.category),
+            ("Short title", self.title_input),
+            ("What happened? Steps / expected / actual", self.details),
+        ):
+            self.add_item(discord.ui.Label(
+                text=ui_text(self.language, label), component=component
+            ))
         localize_modal(self, self.language)
 
     async def on_submit(self, interaction: discord.Interaction):

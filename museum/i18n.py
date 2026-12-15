@@ -9811,21 +9811,47 @@ def localize_modal(modal, language: str | None):
     child_sources = source["children"]
     for child in getattr(modal, "children", []):
         key = id(child)
+        component = getattr(child, "component", None)
+        # discord.py 2.6+ models modal field headings with ui.Label.
+        # TextInput.label is deprecated; localize the wrapper and its input
+        # separately so production does not emit deprecation warnings.
+        if component is not None and hasattr(child, "text"):
+            child_source = child_sources.get(key)
+            if child_source is None:
+                child_source = {
+                    "text": getattr(child, "text", None),
+                    "description": getattr(child, "description", None),
+                    "placeholder": getattr(component, "placeholder", None),
+                }
+                child_sources[key] = child_source
+            for attr in ("text", "description"):
+                value = child_source.get(attr)
+                if value is not None:
+                    setattr(
+                        child, attr,
+                        ui_text(locale, value) if locale != "en" else value,
+                    )
+            placeholder = child_source.get("placeholder")
+            if placeholder is not None:
+                component.placeholder = (
+                    ui_text(locale, placeholder) if locale != "en" else placeholder
+                )
+            continue
+
+        # Backwards compatibility for third-party/legacy TextInput children.
+        # Do not read or write TextInput.label: discord.py deprecates it.
         child_source = child_sources.get(key)
         if child_source is None:
             child_source = {
-                "label": getattr(child, "label", None),
                 "placeholder": getattr(child, "placeholder", None),
                 "default": getattr(child, "default", None),
             }
             child_sources[key] = child_source
-        for attr in ("label", "placeholder"):
-            value = child_source.get(attr)
-            if value is not None:
-                setattr(
-                    child, attr,
-                    ui_text(locale, value) if locale != "en" else value,
-                )
+        placeholder = child_source.get("placeholder")
+        if placeholder is not None:
+            child.placeholder = (
+                ui_text(locale, placeholder) if locale != "en" else placeholder
+            )
     return modal
 
 
