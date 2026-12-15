@@ -1024,8 +1024,8 @@ PROFILE_TABS = ("overview", "team", "resources", "progression")
 def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, achievement_total,
                              shard_key, find_image, tab="overview", image_loader=None,
                              phone_mode=False):
-    """Profile banner. ``tab`` selects overview / team / resources / progression;
-    unknown tabs fall back to overview. Size is always 1200x900."""
+    """Profile banner with independent desktop and phone-first compositions.
+    ``tab`` selects overview / team / resources / progression."""
     width = 1200
     tab = str(tab or "overview").lower()
     if tab not in PROFILE_TABS:
