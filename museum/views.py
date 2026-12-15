@@ -1876,10 +1876,9 @@ class MuseumView(discord.ui.View):
     embed = discord.Embed(
         title=f"🏛️ {self.display_name}'s {ui_text(self.language, 'Multiverse Museum')}",
         description=(
-            "A personal gallery for restored Curios. Browse your collection and curate the pieces on display.\n"
-            f"Level {p.get('museum_lv', 1)} • {len(displayed_all)}/{max_slots} Curio exhibits displayed • "
-            f"×{synergy:.2f} collection synergy\n"
-            f"{len(names)} Curios • Collection: {self.category_filter}"
+            ui_text(self.language, "A personal gallery for restored Curios. Browse your collection and curate the pieces on display.") + "\\n"
+            + ui_text(self.language, f"Level {p.get('museum_lv', 1)} • {len(displayed_all)}/{max_slots} Curio exhibits displayed • ×{synergy:.2f} collection synergy") + "\\n"
+            + ui_text(self.language, f"{len(names)} Curios • Collection: {self.category_filter}")
         ),
         color=discord.Color.from_rgb(*_ui.PRIMARY),
     )
@@ -1894,7 +1893,7 @@ class MuseumView(discord.ui.View):
           if hasattr(self.cog, "_has_active_item") else False
       )
       state = "ON" if is_active else ("OFF" if is_owned else "LOCKED")
-      automation_states.append(f"**{label}** · {state}")
+      automation_states.append(f"**{ui_text(self.language, label)}** · {ui_text(self.language, state)}")
     embed.add_field(
         name=ui_text(self.language, "AUTOMATION STATUS"),
         value="\n".join(automation_states) + "\nUse the switches below or manage all passes in Shop.",
@@ -1904,7 +1903,7 @@ class MuseumView(discord.ui.View):
       notes = []
       for name in chunk:
         info = pool.get(name) or {}
-        notes.append(f"**{name}** — {get_curio_description(name, info)[:220]}")
+        notes.append(f"**{name}** — {translate_catalog_description(self.language, get_curio_description(name, info))[:220]}")
       embed.add_field(name="EXHIBIT NOTES", value="\n".join(notes)[:1024], inline=False)
     banner = self._build_museum_banner(p, names, max_slots)
     gallery = self._build_museum_gallery(p, names, self.page, max_slots, synergy)
