@@ -44,6 +44,7 @@ from museum import ui_assets as _ui
 from museum import stitch_renderers as _stitch_renderers
 from museum.ui_assets import render_panel_image
 from museum.i18n import LANGUAGES, language_text, normalize_language, localize_embed, localize_view, localize_modal, ui_text, translate_catalog_description
+from museum.language_policy import SELECTABLE_LANGUAGE_CODES
 
 # Shared bounded render caches: keep Museum artwork warm across command invocations.
 _MUSEUM_GALLERY_CACHE: dict[tuple, bytes] = {}
@@ -7324,7 +7325,8 @@ class LanguageSettingsView(discord.ui.View):
             emoji=meta["emoji"],
             default=(code == self.language),
         )
-        for code, meta in LANGUAGES.items()
+        for code in SELECTABLE_LANGUAGE_CODES
+        for meta in (LANGUAGES[code],)
     ]
     select = discord.ui.Select(
         placeholder=language_text(self.language, "prompt"),
