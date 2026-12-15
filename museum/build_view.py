@@ -265,11 +265,13 @@ class BuildGuideView(discord.ui.View):
 
 
 class _BuildSearchModal(discord.ui.Modal, title="Search Characters"):
-    query = discord.ui.TextInput(
-        label="Character name",
-        placeholder="Search by character name, alias, or game...",
-        required=False,
-        max_length=80,
+    query = discord.ui.Label(
+        text="Character name",
+        component=discord.ui.TextInput(
+            placeholder="Search by character name, alias, or game...",
+            required=False,
+            max_length=80,
+        ),
     )
 
     def __init__(self, picker: "BuildCharacterPickerView"):
@@ -277,7 +279,7 @@ class _BuildSearchModal(discord.ui.Modal, title="Search Characters"):
         localize_modal(self, picker.language)
         self.picker = picker
         if picker.search_query:
-            self.query.default = picker.search_query
+            self.query.component.default = picker.search_query
 
     async def on_submit(self, interaction: discord.Interaction):
         if str(interaction.user.id) != self.picker.owner_id:
@@ -285,7 +287,7 @@ class _BuildSearchModal(discord.ui.Modal, title="Search Characters"):
                 build_text(self.picker.language, "This character picker belongs to another curator."), ephemeral=True
             )
         await interaction.response.defer()
-        self.picker.search_query = str(self.query.value or "").strip()
+        self.picker.search_query = str(self.query.component.value or "").strip()
         self.picker.page = 0
         self.picker._rebuild()
         if self.picker.message:
