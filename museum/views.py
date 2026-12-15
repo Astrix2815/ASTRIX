@@ -3690,11 +3690,19 @@ class _SectionedCatalogView(discord.ui.LayoutView):
         # Match the two-entry phone list with two enlarged, readable artworks.
         banner_page = page
         banner_total_pages = total_pages
-        banner_chunk = chunk
       else:
         banner_page = page
         banner_total_pages = total_pages
-        banner_chunk = chunk
+      banner_chunk = [
+          {
+              **entry,
+              "fragments": int(self.logic.fragments.get(str(entry.get("name") or ""), 0) or 0),
+              "required_fragments": required_fragments_for_entry(
+                  str(entry.get("name") or ""), entry
+              ),
+          }
+          for entry in chunk
+      ]
       image = _stitch_renderers.render_unlock_grid(
           banner_chunk, getattr(self.logic.target_user, "display_name", "CURATOR"),
           metrics, banner_page, banner_total_pages, self._local_art,
