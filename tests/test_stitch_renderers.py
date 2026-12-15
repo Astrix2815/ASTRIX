@@ -114,6 +114,36 @@ class StitchRendererTests(unittest.TestCase):
         self.assertNotEqual(plain.getpixel((600, 16)), framed.getpixel((600, 16)))
         self.assertEqual(plain.getpixel((600, 16)), disabled.getpixel((600, 16)))
 
+    def test_phone_catalog_banners_enlarge_two_entries_without_changing_desktop(self):
+        items = [
+            {"name": "Entry One", "game": "HSR", "rarity": "Legendary",
+             "section": "Characters", "description": "A detailed archive entry.",
+             "is_unlocked": True, "fragments": 3},
+            {"name": "Entry Two", "game": "ZZZ", "rarity": "Epic",
+             "section": "Armaments", "description": "Another archive entry.",
+             "is_unlocked": False, "fragments": 2},
+        ]
+        phone_index = render_index_grid(
+            items, "CHARACTERS", ["CATALOG 2", "RESULTS 2"],
+            0, 1, lambda item: None, phone_mode=True,
+        )
+        desktop_index = render_index_grid(
+            items, "CHARACTERS", ["CATALOG 2", "RESULTS 2"],
+            0, 1, lambda item: None,
+        )
+        phone_unlock = render_unlock_grid(
+            items, "Curator", ["CHARACTERS 1", "ARMAMENTS 1"],
+            0, 1, lambda item: None, phone_mode=True,
+        )
+        desktop_unlock = render_unlock_grid(
+            items, "Curator", ["CHARACTERS 1", "ARMAMENTS 1"],
+            0, 1, lambda item: None,
+        )
+        self.assertEqual(phone_index.size, (1200, 770))
+        self.assertEqual(phone_unlock.size, (1200, 850))
+        self.assertNotEqual(phone_index.tobytes(), desktop_index.tobytes())
+        self.assertNotEqual(phone_unlock.tobytes(), desktop_unlock.tobytes())
+
     def test_index_detail_uses_a_separate_full_resolution_banner(self):
         detail = render_index_detail_banner(
             {"name": "Silver Wolf", "game": "HSR", "rarity": "Legendary",
