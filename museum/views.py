@@ -1734,12 +1734,18 @@ class MuseumView(discord.ui.View):
     p = player or self.player
     pool = getattr(self.cog, "artifact_pool", {}) or {}
     # Browse the full restored gallery; displayed entries are visually highlighted.
-    source = p.get("completed") or p.get("displayed") or []
-    names = [
-        name for name in source
-        if isinstance(name, str) and name in pool
-        and self._is_museum_exhibit(name, pool)
-    ]
+    # Include both restored and currently displayed records; old save entries
+    # must not hide a newly curated Curio when the legacy completed list exists.
+    source = list(p.get("completed") or []) + list(p.get("displayed") or [])
+    names = []
+    seen = set()
+    for name in source:
+      if (
+          isinstance(name, str) and name not in seen
+          and name in pool and self._is_museum_exhibit(name, pool)
+      ):
+        seen.add(name)
+        names.append(name)
     if self.category_filter != "All":
       names = [
           name for name in names
@@ -1844,10 +1850,6 @@ class MuseumView(discord.ui.View):
     self.player = getattr(self, "player", {}) or {}
     self.clear_items()
     pool = getattr(self.cog, "artifact_pool", {}) or {}
-    owned = [
-        name for name in (self.player.get("completed") or self.player.get("displayed") or [])
-        if isinstance(name, str) and name in pool and self._is_museum_exhibit(name, pool)
-    ]
     categories = sorted(
         {
             str(item.get("category") or "Curios")
@@ -1877,16 +1879,6 @@ class MuseumView(discord.ui.View):
           emoji="🏛️",
           default=self.category_filter == category,
       ))
-    category_options.extend([
-        discord.SelectOption(
-            label="Sort: A–Z", value="sort|az", emoji="🔤",
-            default=self.sort_order == "az",
-        ),
-        discord.SelectOption(
-            label="Sort: Z–A", value="sort|za", emoji="🔠",
-            default=self.sort_order == "za",
-        ),
-    ])
     category_select = discord.ui.Select(
         placeholder=ui_text(getattr(self, "language", "en"), "Choose a Curio collection..."),
         options=category_options[:25],
@@ -1899,12 +1891,8 @@ class MuseumView(discord.ui.View):
       if not await self._check_owner(interaction):
         return
       await interaction.response.defer()
-      kind, _, selected = str(interaction.data["values"][0]).partition("|")
-      if kind == "sort" and selected in {"az", "za"}:
-        self.sort_order = selected
-      elif kind == "category" and (
-          selected == "All" or selected in categories
-      ):
+      selected = str(interaction.data["values"][0]).partition("|")[2]
+      if selected == "All" or selected in categories:
         self.category_filter = selected
       self.page = 0
       self._rebuild_controls()
@@ -1917,24 +1905,60 @@ class MuseumView(discord.ui.View):
     category_select.callback = _on_category
     self.add_item(category_select)
 
+    sort_options = [
+        discord.SelectOption(
+            label="A–Z", value="az", emoji="🔤",
+            default=self.sort_order == "az",
+        ),
+        discord.SelectOption(
+            label="Z–A", value="za", emoji="🔠",
+            default=self.sort_order == "za",
+        ),
+    ]
+    sort_select = discord.ui.Select(
+        placeholder="Sort Curios...",
+        options=sort_options,
+        min_values=1,
+        max_values=1,
+        row=1,
+    )
+
+    async def _on_sort(interaction: discord.Interaction):
+      if not await self._check_owner(interaction):
+        return
+      await interaction.response.defer()
+      selected = str(interaction.data["values"][0])
+      if selected in {"az", "za"}:
+        self.sort_order = selected
+      self.page = 0
+      self._rebuild_controls()
+      embed, files = await asyncio.to_thread(self.build_payload)
+      await _localized_message_edit(
+          interaction.message, _view_locale(self),
+          embed=embed, attachments=files, view=self,
+      )
+
+    sort_select.callback = _on_sort
+    self.add_item(sort_select)
+
     search_btn = discord.ui.Button(
-        label="Search", emoji="🔎", style=discord.ButtonStyle.primary, row=1
+        label="Search", emoji="🔎", style=discord.ButtonStyle.primary, row=2
     )
     prev_btn = discord.ui.Button(
         label="Previous", emoji="◀", style=discord.ButtonStyle.secondary,
-        row=1, disabled=self.page <= 0,
+        row=2, disabled=self.page <= 0,
     )
     page_btn = discord.ui.Button(
         label=f"{self.page + 1}/{pages}", style=discord.ButtonStyle.secondary,
-        row=1, disabled=True,
+        row=2, disabled=True,
     )
     next_btn = discord.ui.Button(
         label="Next", emoji="▶", style=discord.ButtonStyle.secondary,
-        row=1, disabled=self.page >= pages - 1,
+        row=2, disabled=self.page >= pages - 1,
     )
     clear_filters_btn = discord.ui.Button(
         label="Reset", emoji="↺", style=discord.ButtonStyle.secondary,
-        row=1,
+        row=2,
         disabled=(
             self.category_filter == "All"
             and self.sort_order == "az"
@@ -1947,13 +1971,13 @@ class MuseumView(discord.ui.View):
     )
     auto_btn = discord.ui.Button(
         label="Curate Now", emoji="✨", style=discord.ButtonStyle.success,
-        disabled=not curate_active, row=2
+        disabled=not curate_active, row=3
     )
     upgrade_btn = discord.ui.Button(
-        label="Upgrade Museum", emoji="⬆️", style=discord.ButtonStyle.primary, row=2
+        label="Upgrade Museum", emoji="⬆️", style=discord.ButtonStyle.primary, row=3
     )
     refresh_btn = discord.ui.Button(
-        label="Refresh", emoji="🔄", style=discord.ButtonStyle.secondary, row=2
+        label="Refresh", emoji="🔄", style=discord.ButtonStyle.secondary, row=3
     )
     auto_curate_owned = "auto_curate" in self.player.get("owned_items", [])
     auto_curate_enabled = bool(self.player.get("item_toggles", {}).get("auto_curate", False))
@@ -1965,7 +1989,7 @@ class MuseumView(discord.ui.View):
         emoji="🖼️",
         style=discord.ButtonStyle.primary if auto_curate_owned and auto_curate_enabled else discord.ButtonStyle.secondary,
         disabled=not auto_curate_owned,
-        row=2,
+        row=3,
     )
     auto_upgrade_owned = "auto_upgrade" in self.player.get("owned_items", [])
     auto_upgrade_enabled = bool(self.player.get("item_toggles", {}).get("auto_upgrade", False))
@@ -1977,7 +2001,7 @@ class MuseumView(discord.ui.View):
         emoji="⚙️",
         style=discord.ButtonStyle.primary if auto_upgrade_owned and auto_upgrade_enabled else discord.ButtonStyle.secondary,
         disabled=not auto_upgrade_owned,
-        row=2,
+        row=3,
     )
 
     async def search(interaction: discord.Interaction):
