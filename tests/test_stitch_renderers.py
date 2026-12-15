@@ -79,7 +79,7 @@ class StitchRendererTests(unittest.TestCase):
             self.assertEqual(banner.size, (1200, 360))
             drawn = " ".join(entry[2] for entry in R._TEXT_LOG)
             self.assertIn("FEATURED EXHIBIT", drawn)
-            self.assertIn("THE ATLAS OF DYING STARS", drawn)
+            self.assertIn("The Atlas of Dying Stars", drawn)
         finally:
             R._TEXT_LOG = None
 
