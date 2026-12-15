@@ -33,6 +33,105 @@ class MuseumViewFilteringTests(unittest.TestCase):
       )
 
 
+  def test_displayed_curios_are_prioritized_on_the_first_gallery_page(self):
+    class FakeCog:
+      artifact_pool = {
+          "A Restored Curio": {
+              "id": "CUR-001", "category": "The Starbound Atlas",
+              "section": "Curios", "game": "ASTRIX",
+          },
+          "Z Displayed Curio": {
+              "id": "CUR-002", "category": "The Starbound Atlas",
+              "section": "Curios", "game": "ASTRIX",
+          },
+          "B Restored Curio": {
+              "id": "CUR-003", "category": "The Starbound Atlas",
+              "section": "Curios", "game": "ASTRIX",
+          },
+      }
+    player = {
+        "completed": ["A Restored Curio", "B Restored Curio", "Z Displayed Curio"],
+        "displayed": ["Z Displayed Curio"],
+    }
+    view = MuseumView(FakeCog(), 123, player, display_name="Tester")
+    self.assertEqual(
+        view._get_displayed(),
+        ["Z Displayed Curio", "A Restored Curio", "B Restored Curio"],
+    )
+    view.sort_order = "za"
+    self.assertEqual(
+        view._get_displayed(),
+        ["Z Displayed Curio", "B Restored Curio", "A Restored Curio"],
+    )
+
+  def test_phone_banner_features_the_curio_the_player_actually_displays(self):
+    class FakeCog:
+      artifact_pool = {
+          "The Atlas of Dying Stars": {
+              "id": "CUR-001", "category": "The Starbound Atlas",
+              "section": "Curios", "game": "ASTRIX", "rarity": "Common",
+              "description": "The first archive Curio.",
+          },
+          "The Celestial Meridian": {
+              "id": "CUR-002", "category": "The Starbound Atlas",
+              "section": "Curios", "game": "ASTRIX", "rarity": "Rare",
+              "description": "The Curio selected for this exhibition.",
+          },
+      }
+
+    player = {
+        "museum_lv": 1,
+        "completed": ["The Atlas of Dying Stars", "The Celestial Meridian"],
+        "displayed": ["The Celestial Meridian"],
+        "language": "en",
+    }
+    view = MuseumView(FakeCog(), 123, player, display_name="Tester")
+    view.phone_mode = True
+    from museum import stitch_renderers as R
+    original = R.render_museum_banner
+    captured = {}
+    def capture(*args, **kwargs):
+      captured["name"] = args[1]
+      captured["info"] = args[2]
+      return original(*args, **kwargs)
+    R.render_museum_banner = capture
+    try:
+      artwork = view._build_museum_banner(player, view._get_displayed(), 3, 1.0)
+      self.assertEqual(captured["name"], "The Celestial Meridian")
+      self.assertEqual(captured["info"]["id"], "CUR-002")
+      artwork.close()
+    finally:
+      R.render_museum_banner = original
+
+  def test_phone_banner_falls_back_to_first_restored_curio_when_none_is_displayed(self):
+    class FakeCog:
+      artifact_pool = {
+          "The Celestial Meridian": {
+              "id": "CUR-002", "category": "The Starbound Atlas",
+              "section": "Curios", "game": "ASTRIX", "rarity": "Rare",
+              "description": "A restored archive Curio.",
+          },
+      }
+    player = {
+        "museum_lv": 1, "completed": ["The Celestial Meridian"],
+        "displayed": [], "language": "en",
+    }
+    view = MuseumView(FakeCog(), 123, player, display_name="Tester")
+    view.phone_mode = True
+    from museum import stitch_renderers as R
+    original = R.render_museum_banner
+    captured = {}
+    def capture(*args, **kwargs):
+      captured["name"] = args[1]
+      return original(*args, **kwargs)
+    R.render_museum_banner = capture
+    try:
+      artwork = view._build_museum_banner(player, view._get_displayed(), 3, 1.0)
+      self.assertEqual(captured["name"], "The Celestial Meridian")
+      artwork.close()
+    finally:
+      R.render_museum_banner = original
+
   def test_museum_payload_composes_banner_and_gallery_into_one_image(self):
     class FakeCog:
       artifact_pool = {
@@ -86,14 +185,15 @@ class MuseumViewFilteringTests(unittest.TestCase):
           "Weapon Beta": {"section": "Armaments", "game": "HSR", "rarity": "Legendary"},
           "Character Gamma": {"section": "Characters", "game": "HSR", "rarity": "Mythic"},
           "Relic Delta": {"section": "Relics", "game": "GI", "rarity": "Mythic"},
+          "Old Game Curio": {"id": "HSR-CURIO-OLD", "section": "Curios", "game": "HSR", "rarity": "Legendary"},
       }
 
     player = {
-        "completed": ["Curio Alpha", "Weapon Beta", "Character Gamma", "Relic Delta"],
+        "completed": ["Curio Alpha", "Weapon Beta", "Character Gamma", "Relic Delta", "Old Game Curio"],
         "coins": 100,
         "astral_shards": 5,
         "stones": {"rough": 2, "astral": 1, "primordial": 0},
-        "fragments": {},
+        "fragments": {"Curio Alpha": 2, "Character Gamma": 1, "Old Game Curio": 1},
         "owned_items": [],
         "consumables": {},
     }
@@ -101,6 +201,11 @@ class MuseumViewFilteringTests(unittest.TestCase):
     self.assertEqual([x["name"] for x in view._get_category_entries()], ["Weapon Beta"])
     view.category = "curios"
     self.assertEqual([x["name"] for x in view._get_category_entries()], ["Curio Alpha"])
+    view.category = "fragments"
+    self.assertEqual(
+        {x["name"] for x in view._get_category_entries()},
+        {"Curio Alpha", "Character Gamma"},
+    )
     view.category = "geodes"
     geodes = view._get_category_entries()
     self.assertEqual({x["quantity"] for x in geodes}, {1, 2})

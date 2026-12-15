@@ -579,18 +579,34 @@ class MuseumGame(commands.Cog):
     return None
 
   def _refresh_tier_cache(self):
+    # Supply Crates contain playable Characters, Armaments and the new
+    # first-party ASTRIX Curio archive only. Imported game Curios/Relics are
+    # catalogue reference data and must never leak into the live pull pool.
     key = (id(self.artifact_pool), len(self.artifact_pool))
     if self._tier_cache_key == key:
       return
     by_tier: dict[str, list[str]] = {t: [] for t in TIER_ORDER}
     all_keys: list[str] = []
-    for k, v in self.artifact_pool.items():
-      all_keys.append(k)
-      r = v.get("rarity", "Common")
-      if r in by_tier:
-        by_tier[r].append(k)
+    for name, info in self.artifact_pool.items():
+      if not isinstance(info, dict):
+        continue
+      section = str(info.get("section") or "").strip().lower()
+      game = str(info.get("game") or "").strip().upper()
+      is_character = section in {"character", "characters"}
+      is_armament = section in ARMAMENT_SECTIONS
+      is_astrix_curio = (
+          game == "ASTRIX"
+          and section in {"curio", "curios"}
+          and str(info.get("id") or "").startswith("CUR-")
+      )
+      if not (is_character or is_armament or is_astrix_curio):
+        continue
+      all_keys.append(name)
+      rarity = info.get("rarity", "Common")
+      if rarity in by_tier:
+        by_tier[rarity].append(name)
       else:
-        by_tier["Common"].append(k)
+        by_tier["Common"].append(name)
     self._by_tier = by_tier
     self._all_pool_keys = all_keys
     self._tier_cache_key = key
@@ -1526,7 +1542,7 @@ class MuseumGame(commands.Cog):
       data: dict | None = None,
       currency: str = "coins",
   ) -> dict:
-    self._sync_character_registry()
+    await asyncio.to_thread(self._sync_character_registry)
     pull_count = max(1, min(100, int(count)))
     cur_type = (
         "shards"
@@ -1539,7 +1555,7 @@ class MuseumGame(commands.Cog):
     cost = self._get_pull_cost(cur_type, pull_count)
 
     if data is None:
-      data = self._load_saves()
+      data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(uid, data)
     player["started"] = True
 
@@ -3475,16 +3491,22 @@ class MuseumGame(commands.Cog):
   async def progress_cmd(self, ctx: commands.Context):
     if ctx.interaction and not ctx.interaction.response.is_done():
       await ctx.defer()
-    self._sync_character_registry()
-    data = self._load_saves()
+    await asyncio.to_thread(self._sync_character_registry)
+    self._refresh_tier_cache()
+    data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(str(ctx.author.id), data)
-    total = max(1, len(self.artifact_pool))
-    done = len(player["completed"])
+    eligible_names = set(self._all_pool_keys)
+    total = max(1, len(eligible_names))
+    done = sum(1 for name in (player.get("completed") or []) if name in eligible_names)
+    active_fragments = {
+        name: count for name, count in (player.get("fragments") or {}).items()
+        if name in eligible_names and max(0, int(count or 0)) > 0
+    }
     pct = done / total * 100
     frag_lines = [
         f"🧩 **{k}** — `{v}/3` fragments"
         for k, v in sorted(
-            player["fragments"].items(), key=lambda x: x[1], reverse=True
+            active_fragments.items(), key=lambda x: x[1], reverse=True
         )[:15]
     ]
     if player.get("phone_mode"):
@@ -3492,9 +3514,8 @@ class MuseumGame(commands.Cog):
 
       fragments = {
           str(name): max(0, int(count or 0))
-          for name, count in (player.get("fragments") or {}).items()
-          if max(0, int(count or 0)) > 0
-          and str(name) not in set(player.get("completed") or [])
+          for name, count in active_fragments.items()
+          if str(name) not in set(player.get("completed") or [])
       }
       partial_entries = []
       for name in fragments:
@@ -3533,7 +3554,7 @@ class MuseumGame(commands.Cog):
         title="📊 Multiverse Restoration Progress",
         description=(
             f"Restored: **{done}/{total}** (**{pct:.1f}%**) • In-Progress"
-            f" Fragments: **{len(player['fragments'])}**"
+            f" Fragments: **{len(active_fragments)}**"
         ),
         color=discord.Color.blue(),
     )
@@ -3576,13 +3597,8 @@ class MuseumGame(commands.Cog):
   ):
     if ctx.interaction and not ctx.interaction.response.is_done():
       await ctx.defer()
-    self._sync_character_registry()
+    await asyncio.to_thread(self._sync_character_registry)
     uid = str(ctx.author.id)
-    data = self._load_saves()
-    player = self._get_player(uid, data)
-    player["started"] = True
-    await self._save_data(data)
-
     roll_cnt, cur_type = parse_pull_arguments(count, currency)
 
     # data=None: load fresh state under the player's lock (not a stale copy).
@@ -3590,6 +3606,7 @@ class MuseumGame(commands.Cog):
         uid, count=roll_cnt, data=None, currency=cur_type
     )
     if res.get("error"):
+      player = res.get("player") or {}
       if player.get("phone_mode"):
         return await self._send_localized(ctx, str(res["error"]))
       view = PullBannerView(

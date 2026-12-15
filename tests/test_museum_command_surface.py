@@ -273,7 +273,7 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertNotIn("PhoneTextPager(", progress_command)
         self.assertLess(
             progress_command.index("await ctx.defer()"),
-            progress_command.index("self._load_saves()"),
+            progress_command.index("await asyncio.to_thread(self._load_saves)"),
         )
 
 

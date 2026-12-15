@@ -209,6 +209,15 @@ class StitchRendererTests(unittest.TestCase):
         self.assertNotEqual(phone_index.tobytes(), desktop_index.tobytes())
         self.assertNotEqual(phone_unlock.tobytes(), desktop_unlock.tobytes())
 
+    def test_index_detail_has_a_stacked_phone_layout(self):
+        detail = render_index_detail_banner(
+            {"name": "The Celestial Meridian", "game": "ASTRIX",
+             "rarity": "Unrated", "section": "The Starbound Atlas",
+             "lore": "A detailed archive entry."},
+            lambda item: None, phone_mode=True,
+        )
+        self.assertEqual(detail.size, (1200, 1440))
+
     def test_index_detail_uses_a_separate_full_resolution_banner(self):
         detail = render_index_detail_banner(
             {"name": "Silver Wolf", "game": "HSR", "rarity": "Legendary",
