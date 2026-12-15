@@ -8,10 +8,6 @@ import random
 import re
 import time
 
-# Shared bounded render caches: keep Museum artwork warm across command invocations.
-_MUSEUM_GALLERY_CACHE: dict[tuple, bytes] = {}
-_MUSEUM_BANNER_CACHE: dict[tuple, bytes] = {}
-_ASTRIX_CURIO_IDS = frozenset(str(item.get("id") or "") for item in ASTRIX_CURIO_ARCHIVE)
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 import discord
@@ -48,6 +44,11 @@ from museum import ui_assets as _ui
 from museum import stitch_renderers as _stitch_renderers
 from museum.ui_assets import render_panel_image
 from museum.i18n import LANGUAGES, language_text, normalize_language, localize_embed, localize_view, localize_modal, ui_text, translate_catalog_description
+
+# Shared bounded render caches: keep Museum artwork warm across command invocations.
+_MUSEUM_GALLERY_CACHE: dict[tuple, bytes] = {}
+_MUSEUM_BANNER_CACHE: dict[tuple, bytes] = {}
+_ASTRIX_CURIO_IDS = frozenset(str(item.get("id") or "") for item in ASTRIX_CURIO_ARCHIVE)
 
 
 def _saved_locale(cog, user_id):
