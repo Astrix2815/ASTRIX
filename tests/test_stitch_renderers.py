@@ -49,6 +49,19 @@ class StitchRendererTests(unittest.TestCase):
         self.assertEqual(index.size, (1200, 770))
         self.assertEqual(unlock.size, (1200, 850))
         self.assertEqual(museum.size, (1200, 820))
+        phone_museum = render_museum_gallery(
+            {"museum_lv": 1, "displayed": ["Exhibit 3"]},
+            ["Exhibit 1", "Exhibit 2", "Exhibit 3"], 1, 3, 1.25,
+            {
+                "Exhibit 3": {
+                    "id": "CUR-003", "category": "The Starbound Atlas",
+                    "description": "A preserved star map.",
+                }
+            },
+            lambda name, info: None,
+            per_page=2,
+        )
+        self.assertEqual(phone_museum.size, (1200, 900))
 
     def test_celestial_frame_adds_and_removes_gallery_border(self):
         base = {"museum_lv": 1, "displayed": []}
