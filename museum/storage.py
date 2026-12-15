@@ -919,18 +919,21 @@ class SaveStorage:
           self._load_cache_data is not None
           and signature == self._load_cache_signature
       ):
+        # The cached object is private and never returned directly. A caller
+        # gets its own mutable copy; the cached object is the comparison baseline.
         data = copy.deepcopy(self._load_cache_data)
       else:
-        # On a cache miss, keep the freshly parsed object private and return it
-        # to this caller; future callers receive deep copies of the cache.
         data = self._read_disk()
         self._load_cache_data = copy.deepcopy(data)
         self._load_cache_signature = self._disk_signature()
+      base_snapshot = self._load_cache_data
 
     if not data:
       return data
     snap = SaveDict(data)
-    snap._astrix_base = copy.deepcopy(data)
+    # Avoid a second full deep-copy on every read. Callers only mutate data;
+    # the cached baseline is replaced after a successful merge.
+    snap._astrix_base = base_snapshot
     return snap
 
   def _read_disk(self) -> dict:
