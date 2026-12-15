@@ -93,7 +93,7 @@ class StitchRendererTests(unittest.TestCase):
             lambda name, info: None,
             per_page=2,
         )
-        self.assertEqual(phone_museum.size, (1200, 680))
+        self.assertEqual(phone_museum.size, (1200, 644))
         single_phone_museum = render_museum_gallery(
             {"museum_lv": 1, "displayed": ["Exhibit 3"]},
             ["Exhibit 3"], 0, 3, 1.25,
@@ -106,7 +106,7 @@ class StitchRendererTests(unittest.TestCase):
             lambda name, info: None,
             per_page=1,
         )
-        self.assertEqual(single_phone_museum.size, (1200, 680))
+        self.assertEqual(single_phone_museum.size, (1200, 644))
 
         from museum import stitch_renderers as R
         R._TEXT_LOG = []
@@ -567,3 +567,46 @@ class StitchReadabilityTests(unittest.TestCase):
         row = [banner.getpixel((x, 380)) for x in range(52, 232)]
         red = [p for p in row if p[0] > 200 and p[1] < 60]
         self.assertTrue(30 <= len(red) <= 60, len(red))
+
+
+
+
+class MuseumPhoneHeroTests(unittest.TestCase):
+    def test_museum_phone_hero_uses_a_dedicated_taller_layout(self):
+        banner = render_museum_banner(
+            {"museum_lv": 1, "museum_name": "Curator", "displayed": []},
+            "The Atlas of Dying Stars",
+            {"id": "CUR-001", "category": "The Starbound Atlas",
+             "description": "A preserved map of vanished constellations."},
+            None, 3, 0, 0, phone_mode=True,
+        )
+        self.assertEqual(banner.size, (1200, 440))
+
+
+class MuseumStitchLocalizationTests(unittest.TestCase):
+    def test_museum_artwork_labels_are_translated_for_every_supported_locale(self):
+        from museum.i18n import LANGUAGES, ui_text
+
+        required = (
+            "THE ASTRIX CURIO ARCHIVE",
+            "FEATURED EXHIBIT",
+            "YOUR EXHIBITION IS AWAITING ITS FIRST DISCOVERY",
+            "NO RESTORED CURIOS YET",
+            "CURIO ARTWORK",
+            "RESTORED COLLECTION",
+            "CURIO EXHIBITION",
+        )
+        for locale in LANGUAGES:
+            if locale == "en":
+                continue
+            for phrase in required:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+
+    def test_museum_dynamic_stats_keep_their_values_when_translated(self):
+        from museum.i18n import ui_text
+
+        self.assertIn("7", ui_text("vi", "MUSEUM LV  7"))
+        self.assertIn("2/5", ui_text("ja", "ON DISPLAY  2/5"))
+        self.assertIn("3", ui_text("de", "COLLECTED  3 CURIOS"))
+        self.assertIn("4/12", ui_text("es", "PAGE  4/12"))

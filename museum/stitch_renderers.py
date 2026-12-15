@@ -25,8 +25,10 @@ from museum.build_i18n import build_text, build_catalog_text
 
 _BANNER_LOCALE = ContextVar("astrix_banner_locale", default="en")
 def _banner_text(value):
-    # Normalize styled Discord usernames before Pillow measures or draws them.
-    return unicodedata.normalize("NFKC", build_text(_BANNER_LOCALE.get(), str(value)))
+    # Normalize styled Discord usernames, then apply the same per-player
+    # localization catalog used by embeds and Discord components.
+    normalized = unicodedata.normalize("NFKC", build_text(_BANNER_LOCALE.get(), str(value)))
+    return ui_text(_BANNER_LOCALE.get(), normalized)
 
 
 def _catalog_banner_text(value):
@@ -238,7 +240,7 @@ def _title_strip(draw, width: int, y: int, title: str, size: int = 34,
 
 
 def _base(width: int, height: int, eyebrow: str, title: str, subtitle: str,
-          title_max_width: int | None = None, chips=None):
+          title_max_width: int | None = None, chips=None, phone_mode: bool = False):
     eyebrow, title, subtitle = map(_banner_text, (eyebrow, title, subtitle))
     chips = [(_banner_text(label), color) for label, color in (chips or [])]
     image = Image.new("RGBA", (width, height), (*ui.SURFACE, 255))
@@ -250,13 +252,20 @@ def _base(width: int, height: int, eyebrow: str, title: str, subtitle: str,
             draw.point((x, y), fill=(*ui.SECONDARY, 60))
     ui.gradient_bar(draw, width, 20, (ui.SECONDARY, ui.PRIMARY, ui.SECONDARY),
                     height=5, inset=24)
-    _text_center(draw, width // 2, 34, f"ASTRIX  ·  {eyebrow.upper()}", 14, ui.SECONDARY, True, True)
-    _title_strip(draw, width, 54, title, 34, title_max_width)
-    sub_font = _font(15)
-    _text_center(draw, width // 2, 100, _fit_text(draw, subtitle, sub_font, width - 140, 200),
-                 15, ui.ON_MUTED)
+    eyebrow_size = 19 if phone_mode else 14
+    title_size = 43 if phone_mode else 34
+    subtitle_size = 22 if phone_mode else 15
+    _text_center(draw, width // 2, 34, f"ASTRIX  ·  {eyebrow.upper()}",
+                 eyebrow_size, ui.SECONDARY, True, True)
+    _title_strip(draw, width, 54, title, title_size, title_max_width)
+    sub_font = _font(subtitle_size)
+    _text_center(draw, width // 2, 108,
+                 _fit_text(draw, subtitle, sub_font, width - 140, 200),
+                 subtitle_size, ui.ON_MUTED)
     if chips:
-        _chip_row(draw, chips, width, 128)
+        _chip_row(draw, chips, width, 140 if phone_mode else 128,
+                  size=19 if phone_mode else 14,
+                  height=40 if phone_mode else 30)
     return image
 
 
@@ -743,27 +752,37 @@ def render_unlock_grid(
 @_localized_banner
 def render_museum_banner(
     player, featured_name, featured_info, image_path, max_slots,
-    collection_count, displayed_count,
+    collection_count, displayed_count, phone_mode=False, synergy=1.0,
 ):
-    """Wide, standalone Museum hero banner with a real Curio illustration."""
-    width, height = 1200, 360
-    chips = [
-        (f"MUSEUM LV  {player.get('museum_lv', 1)}", ui.PRIMARY),
-        (f"ON DISPLAY  {displayed_count}/{max_slots}", ui.SUCCESS),
-        (f"{collection_count} COLLECTED", ui.SECONDARY),
-        ("30 ORIGINAL CURIOS", ui.MYTHIC),
-    ]
+    """Wide desktop hero or compact, larger-type phone hero."""
+    width, height = 1200, (440 if phone_mode else 360)
+    if phone_mode:
+        chips = [
+            (f"MUSEUM LV  {player.get('museum_lv', 1)}", ui.PRIMARY),
+            (f"ON DISPLAY  {displayed_count}/{max_slots}", ui.SUCCESS),
+            (f"SYNERGY  {synergy:.2f}", ui.SECONDARY),
+        ]
+    else:
+        chips = [
+            (f"MUSEUM LV  {player.get('museum_lv', 1)}", ui.PRIMARY),
+            (f"ON DISPLAY  {displayed_count}/{max_slots}", ui.SUCCESS),
+            (f"COLLECTED  {collection_count} CURIOS", ui.SECONDARY),
+            ("30 ORIGINAL CURIOS", ui.MYTHIC),
+        ]
+    museum_name = str(player.get("museum_name") or _banner_text("Curator")).upper()
     image = _base(
         width, height,
         "THE ASTRIX CURIO ARCHIVE",
-        f"{str(player.get('museum_name') or 'CURATOR').upper()}'S MUSEUM",
+        f"{museum_name} · {_banner_text('Museum')}",
         "A private exhibition of original ASTRIX discoveries",
         chips=chips,
+        phone_mode=phone_mode,
     )
     draw = ImageDraw.Draw(image, "RGBA")
-    box = (38, CONTENT_TOP, width - 38, height - 22)
+    content_top = 194 if phone_mode else CONTENT_TOP
+    box = (38, content_top, width - 38, height - 22)
     ui.corner_frame(draw, box, accent=ui.PRIMARY, fill=ui.SURFACE_LOW, corner=18)
-    art_box = (52, CONTENT_TOP + 12, 390, height - 38)
+    art_box = (52, content_top + 12, 390, height - 38)
     if not _paste_art(image, image_path, art_box):
         _placeholder(draw, art_box, "ASTRIX CURIO ARTWORK")
     tx = 420
@@ -771,27 +790,31 @@ def render_museum_banner(
     info = featured_info if isinstance(featured_info, dict) else {}
     curio_id = str(info.get("id") or "CUR-001")
     category = str(info.get("category") or "THE STARBOUND ATLAS")
-    _section_title(draw, tx, CONTENT_TOP + 18,
-                   f"FEATURED EXHIBIT  /  {curio_id}  /  {category}",
-                   ui.SECONDARY, 14)
+    text_size = 22 if phone_mode else 14
+    title_size = 39 if phone_mode else 31
+    body_size = 27 if phone_mode else 17
+    _section_title(draw, tx, content_top + 18,
+                   f"FEATURED EXHIBIT  /  {curio_id}  /  {_catalog_banner_text(category)}",
+                   ui.SECONDARY, text_size)
     name = str(featured_name or "The Atlas of Dying Stars")
     name_y = _draw_lines(
-        draw, tx, CONTENT_TOP + 48,
-        _wrap(draw, name, _font(31, True), tw, 2),
-        31, ui.ON_SURFACE, True, leading=36,
+        draw, tx, content_top + 54,
+        _wrap(draw, name, _font(title_size, True), tw, 2),
+        title_size, ui.ON_SURFACE, True, leading=title_size + 5,
     )
-    description = str(
+    description = _catalog_banner_text(
         info.get("description") or info.get("lore")
         or "The ASTRIX Curio Archive preserves rare discoveries from across the multiverse."
     )
     _draw_lines(
         draw, tx, name_y + 8,
-        _wrap(draw, description, _font(17), tw, 2),
-        17, ui.ON_MUTED, leading=23,
+        _wrap(draw, description, _font(body_size), tw, 2),
+        body_size, ui.ON_MUTED, leading=body_size + 5,
     )
-    _text(draw, (tx, height - 48),
-          "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY",
-          14, ui.SECONDARY, True, True)
+    if not phone_mode:
+        _text(draw, (tx, height - 48),
+              "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY",
+              14, ui.SECONDARY, True, True)
     return image.convert("RGB")
 
 
@@ -799,112 +822,183 @@ def render_museum_banner(
 def render_museum_gallery(
     player, names, page, max_slots, synergy, pool, image_resolver, per_page=4
 ):
-    """Render a responsive Curio exhibition without fake empty display cards."""
+    """Render the Stitch Museum exhibition: desktop 2×2, phone stacked cards."""
     width = 1200
     requested_page_size = int(per_page or 4)
     per_page = 1 if requested_page_size <= 1 else (2 if requested_page_size <= 2 else 4)
     total_pages = max(1, (len(names) + per_page - 1) // per_page)
     shown = names[page * per_page:(page + 1) * per_page]
-    mobile_layout = per_page <= 2
+    phone_layout = per_page <= 2
     empty_state = not shown
+    locale = _BANNER_LOCALE.get()
 
-    if empty_state:
-        image_height = 620 if mobile_layout else 560
-    elif mobile_layout:
-        image_height = 900 if len(shown) > 1 else 680
+    if phone_layout:
+        content_top = 78
+        card_h = 500 if len(shown) <= 1 else 470
+        image_height = 620 if empty_state else content_top + len(shown) * card_h + max(0, len(shown)-1) * 14 + 66
     else:
-        image_height = 820 if len(shown) > 2 else 560
+        content_top = 172
+        card_h = 320 if len(shown) <= 2 else 155
+        image_height = 560
 
-    chips = [
-        (f"MUSEUM LV  {player.get('museum_lv', 1)}", ui.PRIMARY),
-        (f"ON DISPLAY  {len(player.get('displayed', []))}/{max_slots}", ui.SUCCESS),
-        (f"COLLECTED  {len(names)} CURIOS", ui.SECONDARY),
-        (f"PAGE  {page + 1}/{total_pages}", ui.SECONDARY),
-    ]
-    image = _base(
-        width, image_height,
-        "THE ASTRIX CURIO ARCHIVE",
-        f"{str(player.get('museum_name') or 'CURATOR').upper()}'S EXHIBITION",
-        "Original ASTRIX Curios • Restore rare discoveries and curate your own display",
-        chips=chips,
-    )
+    image = Image.new("RGBA", (width, image_height), (*ui.SURFACE, 255))
     draw = ImageDraw.Draw(image, "RGBA")
+    draw.rounded_rectangle((18, 18, width-18, image_height-18), radius=24,
+                           fill=ui.SURFACE, outline=ui.OUTLINE, width=2)
+    for gx in range(30, width-24, 24):
+        for gy in range(30, image_height-24, 24):
+            draw.point((gx, gy), fill=(*ui.SECONDARY, 60))
+    ui.gradient_bar(draw, width, 20, (ui.SECONDARY, ui.PRIMARY, ui.SECONDARY),
+                    height=5, inset=24)
+    if phone_layout:
+        _text_center(draw, width // 2, 30, "CURIO EXHIBITION", 30,
+                     ui.SECONDARY, True, True)
+        _text_right(draw, width - 48, 32,
+                    f"PAGE  {page + 1}/{total_pages}", 24, ui.ON_MUTED, True, True)
+    else:
+        _text(draw, (48, 30), "THE ASTRIX CURIO ARCHIVE", 14,
+              ui.SECONDARY, True, True)
+        museum_name = str(player.get("museum_name") or _banner_text("Curator")).upper()
+        header_title = f"{museum_name} · {_banner_text('Exhibition')}"
+        _text(draw, (48, 58), _fit_text(draw, header_title, _font(34, True), 540, 60),
+              34, ui.ON_SURFACE, True)
+        subtitle = _fit_text(
+            draw,
+            "Original ASTRIX Curios • Restore rare discoveries and curate your own display",
+            _font(15), 550, 100,
+        )
+        _text(draw, (48, 108), subtitle, 15, ui.ON_MUTED)
+        stat_cards = [
+            ("MUSEUM LEVEL", f"Lv. {player.get('museum_lv', 1)}", ui.ON_SURFACE),
+            ("ON DISPLAY", f"{len(player.get('displayed', []))} / {max_slots}", ui.PRIMARY),
+            ("TOTAL SYNERGY", f"×{synergy:.2f}", ui.SECONDARY),
+        ]
+        for stat_index, (label, value, accent) in enumerate(stat_cards):
+            sx = 650 + stat_index * 174
+            draw.rounded_rectangle((sx, 42, sx + 162, 132), radius=13,
+                                   fill=ui.SURFACE_CARD, outline=ui.OUTLINE, width=2)
+            _text(draw, (sx + 12, 58), label, 13, ui.ON_MUTED, True, True)
+            _text(draw, (sx + 12, 91), value, 23, accent, True)
+
     displayed = set(player.get("displayed", []) or [])
 
     if empty_state:
-        box = (38, CONTENT_TOP, width - 38, image.height - 64)
+        box = (38, content_top, width - 38, image.height - 64)
         ui.corner_frame(draw, box, accent=ui.SECONDARY, corner=16)
         center_x = width // 2
-        _text_center(draw, center_x, box[1] + 105, "YOUR EXHIBITION IS AWAITING ITS FIRST DISCOVERY",
-                     21, ui.SECONDARY, True, True)
-        _text_center(draw, center_x, box[1] + 170, "NO RESTORED CURIOS YET",
-                     30, ui.ON_SURFACE, True)
-        _text_center(draw, center_x, box[1] + 226,
-                     "Restore an original ASTRIX Curio through Expeditions to fill this gallery.",
-                     17, ui.ON_MUTED)
-        _text_center(draw, center_x, box[1] + 276,
-                     "Your display cases will appear here when your collection grows.",
-                     15, ui.ON_SUBTLE)
+        if phone_layout:
+            _text_center(draw, center_x, box[1] + 112,
+                         "YOUR EXHIBITION IS AWAITING ITS FIRST DISCOVERY",
+                         34, ui.SECONDARY, True, True)
+            _text_center(draw, center_x, box[1] + 210,
+                         "NO RESTORED CURIOS YET", 43, ui.ON_SURFACE, True)
+            empty_copy = "Restore an original ASTRIX Curio through Expeditions to fill this gallery."
+            _draw_lines(draw, 100, box[1] + 292,
+                        _wrap(draw, empty_copy, _font(28), width - 200, 2),
+                        28, ui.ON_MUTED, leading=36)
+            last_copy = "Your display cases will appear here when your collection grows."
+            _draw_lines(draw, 100, box[1] + 390,
+                        _wrap(draw, last_copy, _font(25), width - 200, 2),
+                        25, ui.ON_SUBTLE, leading=32)
+        else:
+            _text_center(draw, center_x, box[1] + 105,
+                         "YOUR EXHIBITION IS AWAITING ITS FIRST DISCOVERY",
+                         21, ui.SECONDARY, True, True)
+            _text_center(draw, center_x, box[1] + 170,
+                         "NO RESTORED CURIOS YET", 30, ui.ON_SURFACE, True)
+            _text_center(draw, center_x, box[1] + 226,
+                         "Restore an original ASTRIX Curio through Expeditions to fill this gallery.",
+                         17, ui.ON_MUTED)
+            _text_center(draw, center_x, box[1] + 276,
+                         "Your display cases will appear here when your collection grows.",
+                         15, ui.ON_SUBTLE)
     else:
-        if mobile_layout:
+        if phone_layout:
             card_w = width - 76
-            card_h = 430 if len(shown) == 1 else 300
         elif len(shown) <= 2:
             card_w = width - 76 if len(shown) == 1 else 556
-            card_h = 320
         else:
-            card_w, card_h = 556, 272
+            card_w = 556
 
-        for i, name in enumerate(shown):
-            if mobile_layout:
+        for index, name in enumerate(shown):
+            if phone_layout:
                 x = 38
-                y = CONTENT_TOP + i * (card_h + 14)
+                y = content_top + index * (card_h + 14)
             elif len(shown) <= 2:
-                x = 38 + i * (card_w + 12)
-                y = CONTENT_TOP
+                x = 38 + index * (card_w + 12)
+                y = content_top
             else:
-                x = 38 + (i % 2) * (card_w + 12)
-                y = CONTENT_TOP + (i // 2) * (card_h + 12)
+                x = 38 + (index % 2) * (card_w + 12)
+                y = content_top + (index // 2) * (card_h + 12)
 
             info = pool.get(name, {}) or {}
             rarity = str(info.get("rarity") or "Common")
             accent = RARITY.get(rarity, ui.ON_MUTED)
             ui.corner_frame(draw, (x, y, x + card_w, y + card_h),
-                            accent=accent, corner=14)
-            if mobile_layout:
-                art_width = 360 if len(shown) == 1 else 330
-            elif len(shown) == 1:
-                art_width = 320
-            elif len(shown) == 2:
-                art_width = 180
+                            accent=accent, corner=16)
+
+            curio_id = str(info.get("id") or f"EXHIBIT {page * per_page + index + 1:02d}")
+            category = _catalog_banner_text(str(info.get("category") or "ASTRIX ARCHIVE"))
+            if phone_layout:
+                # Stitch phone reference: full-width artwork first, then a
+                # readable title/metadata block; never squeeze a desktop card.
+                _section_title(draw, x + 18, y + 12,
+                               f"{_banner_text('Pedestal')}  #{page * per_page + index + 1:02d}",
+                               ui.SECONDARY, 23)
+                _text_right(draw, x + card_w - 18, y + 12,
+                            rarity.upper(), 24, accent, True, True)
+                art_box = (x + 12, y + 44, x + card_w - 12, y + 320)
+                if not _paste_art(image, image_resolver(name, info), art_box):
+                    _placeholder(draw, art_box, "CURIO ARTWORK", accent)
+                _draw_lines(draw, x + 22, y + 332,
+                            _wrap(draw, name, _font(39, True), card_w - 44, 1),
+                            39, ui.ON_SURFACE, True, leading=45)
+                description = _catalog_banner_text(
+                    info.get("description") or info.get("lore")
+                    or "A restored Curio preserved in the ASTRIX Multiverse Archive."
+                )
+                _draw_lines(draw, x + 22, y + 382,
+                            _wrap(draw, description, _font(27), card_w - 44, 1),
+                            27, ui.ON_MUTED, leading=34)
+                active = name in displayed
+                status = "ON DISPLAY" if active else "RESTORED COLLECTION"
+                _text(draw, (x + 22, y + card_h - 42), status, 24,
+                      ui.SUCCESS if active else ui.ON_MUTED, True, True)
             else:
-                art_width = 236
-            art_box = (x + 10, y + 10, x + 10 + art_width, y + card_h - 10)
-            if not _paste_art(image, image_resolver(name, info), art_box):
-                _placeholder(draw, art_box, "CURIO ARTWORK")
-            tx = art_box[2] + 22
-            tw = x + card_w - 24 - tx
-            curio_id = str(info.get("id") or f"EXHIBIT {page * per_page + i + 1:02d}")
-            category = str(info.get("category") or "ASTRIX ARCHIVE")
-            _section_title(draw, tx, y + 18, f"{curio_id}  /  {category.upper()[:34]}",
-                           ui.ON_SUBTLE, 14)
-            name_y = _draw_lines(
-                draw, tx, y + 48, _wrap(draw, name, _font(24, True), tw, 2),
-                24, ui.ON_SURFACE, True, leading=29,
-            )
-            description = str(info.get("description") or info.get("lore") or
-                              "A restored Curio preserved in the ASTRIX Multiverse Archive.")
-            desc_lines = _wrap(draw, description, _font(16), tw, 3)
-            _draw_lines(draw, tx, max(name_y + 10, y + 112), desc_lines,
-                        16, ui.ON_MUTED, leading=21)
-            active = name in displayed
-            status = "● ON DISPLAY" if active else "○ RESTORED COLLECTION"
-            _text(draw, (tx, y + card_h - 34), status, 14,
-                  ui.SUCCESS if active else ui.ON_MUTED, True, True)
+                if len(shown) <= 2:
+                    art_width = 280 if len(shown) == 1 else 180
+                else:
+                    art_width = 136
+                art_box = (x + 10, y + 10, x + 10 + art_width, y + card_h - 10)
+                if not _paste_art(image, image_resolver(name, info), art_box):
+                    _placeholder(draw, art_box, "CURIO ARTWORK", accent)
+                tx = art_box[2] + 18
+                tw = x + card_w - 22 - tx
+                _section_title(draw, tx, y + 16,
+                               f"{curio_id}  /  {category.upper()[:34]}",
+                               ui.ON_SUBTLE, 14)
+                name_size = 24 if len(shown) <= 2 else 20
+                _draw_lines(draw, tx, y + 48,
+                            _wrap(draw, name, _font(name_size, True), tw, 1 if len(shown) > 2 else 2),
+                            name_size, ui.ON_SURFACE, True, leading=name_size + 4)
+                description = _catalog_banner_text(
+                    info.get("description") or info.get("lore")
+                    or "A restored Curio preserved in the ASTRIX Multiverse Archive."
+                )
+                description_y = y + 112 if len(shown) <= 2 else y + 92
+                description_size = 16 if len(shown) <= 2 else 14
+                description_lines = 3 if len(shown) <= 2 else 2
+                _draw_lines(draw, tx, description_y,
+                            _wrap(draw, description, _font(description_size), tw, description_lines),
+                            description_size, ui.ON_MUTED, leading=description_size + 4)
+                active = name in displayed
+                status = "ON DISPLAY" if active else "RESTORED COLLECTION"
+                _text(draw, (tx, y + card_h - (32 if len(shown) <= 2 else 24)), status, 14,
+                      ui.SUCCESS if active else ui.ON_MUTED, True, True)
 
     footer_y = image.height - 48
     _section_title(draw, 48, footer_y, "ASTRIX ORIGINALS  •  SIX CURIO COLLECTIONS",
-                   ui.SECONDARY, 14)
+                   ui.SECONDARY, 14 if not phone_layout else 22)
     frame_enabled = (
         "celestial_frame" in (player.get("owned_items") or [])
         and bool((player.get("item_toggles") or {}).get("celestial_frame", True))

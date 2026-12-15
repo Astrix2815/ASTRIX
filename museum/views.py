@@ -1818,7 +1818,7 @@ class MuseumView(discord.ui.View):
     self._gallery_cache[cache_key] = payload
     return discord.File(io.BytesIO(payload), filename="astrix_museum_exhibition.jpg")
 
-  def _build_museum_banner(self, player: dict, names: list[str], max_slots: int) -> discord.File:
+  def _build_museum_banner(self, player: dict, names: list[str], max_slots: int, synergy: float = 1.0) -> discord.File:
     pool = getattr(self.cog, "artifact_pool", {}) or {}
     featured_name = next(
         (
@@ -1843,7 +1843,7 @@ class MuseumView(discord.ui.View):
         locale, featured_name, str(image_path or ""),
         int(player.get("museum_lv", 1) or 1),
         str(player.get("museum_name") or ""),
-        len(names), displayed_count, max_slots,
+        len(names), displayed_count, max_slots, self.phone_mode, round(float(synergy), 4),
         os.path.getmtime(image_path) if image_path and os.path.isfile(image_path) else 0,
     )
     payload = self._banner_cache.get(cache_key)
@@ -1853,6 +1853,8 @@ class MuseumView(discord.ui.View):
       image = _stitch_renderers.render_museum_banner(
           render_player, featured_name, featured_info, image_path,
           max_slots, len(names), displayed_count,
+          phone_mode=self.phone_mode,
+          synergy=synergy,
           _locale=locale,
       )
       buffer = io.BytesIO()
@@ -1874,12 +1876,11 @@ class MuseumView(discord.ui.View):
     self.page = max(0, min(self.page, pages - 1))
     chunk = names[self.page*self.PER_PAGE:(self.page+1)*self.PER_PAGE]
     embed = discord.Embed(
-        title=f"🏛️ {self.display_name}'s Multiverse Museum",
+        title=f"🏛️ {self.display_name}'s {ui_text(self.language, 'Multiverse Museum')}",
         description=(
-            "A personal gallery for restored Curios. Browse your collection and curate the pieces on display.\n"
-            f"Level {p.get('museum_lv', 1)} • {len(displayed_all)}/{max_slots} Curio exhibits displayed • "
-            f"×{synergy:.2f} collection synergy\n"
-            f"{len(names)} Curios • Collection: {self.category_filter}"
+            ui_text(self.language, "A personal gallery for restored Curios. Browse your collection and curate the pieces on display.") + "\n"
+            + ui_text(self.language, f"Level {p.get('museum_lv', 1)} • {len(displayed_all)}/{max_slots} Curio exhibits displayed • ×{synergy:.2f} collection synergy") + "\n"
+            + ui_text(self.language, f"{len(names)} Curios • Collection: {self.category_filter}")
         ),
         color=discord.Color.from_rgb(*_ui.PRIMARY),
     )
@@ -1894,47 +1895,51 @@ class MuseumView(discord.ui.View):
           if hasattr(self.cog, "_has_active_item") else False
       )
       state = "ON" if is_active else ("OFF" if is_owned else "LOCKED")
-      automation_states.append(f"**{label}** · {state}")
+      automation_states.append(f"**{ui_text(self.language, label)}** · {ui_text(self.language, state)}")
     embed.add_field(
-        name="AUTOMATION STATUS",
-        value="\n".join(automation_states) + "\nUse the switches below or manage all passes in Shop.",
+        name=ui_text(self.language, "AUTOMATION STATUS"),
+        value="\n".join(automation_states) + "\n" + ui_text(self.language, "Use the switches below or manage all passes in Shop."),
         inline=False,
     )
     if chunk:
       notes = []
       for name in chunk:
         info = pool.get(name) or {}
-        notes.append(f"**{name}** — {get_curio_description(name, info)[:220]}")
-      embed.add_field(name="EXHIBIT NOTES", value="\n".join(notes)[:1024], inline=False)
-    banner = self._build_museum_banner(p, names, max_slots)
+        notes.append(f"**{name}** — {translate_catalog_description(self.language, get_curio_description(name, info))[:220]}")
+      embed.add_field(name=ui_text(self.language, "EXHIBIT NOTES"), value="\n".join(notes)[:1024], inline=False)
     gallery = self._build_museum_gallery(p, names, self.page, max_slots, synergy)
 
-    # Discord groups multiple image attachments into a side-by-side media grid.
-    # Compose the hero and exhibition into one artwork so neither is squeezed
-    # into a narrow column on phone clients.
-    banner.fp.seek(0)
-    gallery.fp.seek(0)
-    with Image.open(banner.fp) as banner_image, Image.open(gallery.fp) as gallery_image:
-      banner_rgb = banner_image.convert("RGB")
-      gallery_rgb = gallery_image.convert("RGB")
-      gap = 18
-      canvas = Image.new(
-          "RGB",
-          (max(banner_rgb.width, gallery_rgb.width),
-           banner_rgb.height + gap + gallery_rgb.height),
-          _ui.SURFACE,
-      )
-      canvas.paste(banner_rgb, (0, 0))
-      canvas.paste(gallery_rgb, (0, banner_rgb.height + gap))
-      output = io.BytesIO()
-      canvas.save(output, format="JPEG", quality=95, optimize=True, subsampling=0)
-      composed = output.getvalue()
-    banner.close()
-    gallery.close()
+    if self.phone_mode:
+      # The phone reference has a compact featured Curio hero above its
+      # vertically stacked exhibition cards. Desktop uses the single wide
+      # header + 2×2 grid and must not duplicate that hero.
+      banner = self._build_museum_banner(p, names, max_slots, synergy)
+      banner.fp.seek(0)
+      gallery.fp.seek(0)
+      with Image.open(banner.fp) as banner_image, Image.open(gallery.fp) as gallery_image:
+        banner_rgb = banner_image.convert("RGB")
+        gallery_rgb = gallery_image.convert("RGB")
+        gap = 18
+        canvas = Image.new(
+            "RGB",
+            (max(banner_rgb.width, gallery_rgb.width),
+             banner_rgb.height + gap + gallery_rgb.height),
+            _ui.SURFACE,
+        )
+        canvas.paste(banner_rgb, (0, 0))
+        canvas.paste(gallery_rgb, (0, banner_rgb.height + gap))
+        output = io.BytesIO()
+        canvas.save(output, format="JPEG", quality=95, optimize=True, subsampling=0)
+        composed = output.getvalue()
+      banner.close()
+      gallery.close()
+      artwork = discord.File(io.BytesIO(composed), filename="astrix_museum_exhibition.jpg")
+    else:
+      artwork = gallery
 
-    embed.set_footer(text=f"Page {self.page + 1}/{pages} • Browse restored Curios • Highlighted entries are on display")
+    embed.set_footer(text=ui_text(self.language, f"Page {self.page + 1}/{pages} • Browse restored Curios • Highlighted entries are on display"))
     # One artwork attachment prevents Discord's multi-image two-column layout.
-    return embed, [discord.File(io.BytesIO(composed), filename="astrix_museum_exhibition.jpg")]
+    return embed, [artwork]
 
   async def _update_gallery(
       self, interaction: discord.Interaction,
