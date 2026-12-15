@@ -374,6 +374,63 @@ class GameRoleView(discord.ui.View):
         localize_view(self, self.language)
 
 
+NOTIFICATION_ROLES = {
+    "events": ("Events", "🎉", "Event announcements and schedules"),
+    "leaks": ("Leaks", "🕵️", "Leak and spoiler notifications"),
+    "giveaways": ("Giveaways", "🎁", "Giveaway announcements"),
+    "game_updates": ("Game Updates", "🛠️", "ASTRIX game updates and new features"),
+    "game_codes": ("Game Codes", "🎟️", "New and expiring game codes"),
+    "maintenance": ("Maintenance", "🔧", "Maintenance and service notices"),
+    "polls": ("Polls", "🗳️", "Community polls and voting"),
+}
+
+class NotificationRoleSelect(discord.ui.Select):
+    def __init__(self, action: str):
+        self.action = action
+        is_add = action == 'add'
+        options = [
+            discord.SelectOption(label=label, value=key, description=description, emoji=emoji)
+            for key, (label, emoji, description) in NOTIFICATION_ROLES.items()
+        ]
+        super().__init__(
+            placeholder='Choose notification roles to ' + ('get' if is_add else 'remove') + '…',
+            min_values=1, max_values=len(options), options=options,
+            custom_id=f'astrix:notification-roles:{action}',
+        )
+
+    async def callback(self, interaction: discord.Interaction):
+        if interaction.guild is None or not isinstance(interaction.user, discord.Member):
+            return await interaction.response.send_message('Use this menu inside the server.', ephemeral=True)
+        await interaction.response.defer(ephemeral=True, thinking=True)
+        changed, missing = [], []
+        try:
+            for key in self.values:
+                label = NOTIFICATION_ROLES[key][0]
+                role = discord.utils.get(interaction.guild.roles, name=label)
+                if role is None:
+                    missing.append(label)
+                elif self.action == 'add' and role not in interaction.user.roles:
+                    await interaction.user.add_roles(role, reason='ASTRIX notification role preference')
+                    changed.append(f'✅ Added {role.mention}')
+                elif self.action == 'remove' and role in interaction.user.roles:
+                    await interaction.user.remove_roles(role, reason='ASTRIX notification role preference')
+                    changed.append(f'➖ Removed **{label}**')
+        except discord.Forbidden:
+            return await interaction.followup.send('I cannot manage these roles. Move the ASTRIX bot role above the notification roles and grant **Manage Roles**.', ephemeral=True)
+        except discord.HTTPException:
+            return await interaction.followup.send('Discord could not update your roles. Please try again in a moment.', ephemeral=True)
+        if missing:
+            changed.append('⚠️ Missing roles: ' + ', '.join(missing) + '. Ask an administrator to run a role panel setup again.')
+        await interaction.followup.send('\n'.join(changed) if changed else 'No changes were needed.', ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
+
+
+class NotificationRoleView(discord.ui.View):
+    '''Persistent notification-role panel; it never expires after a timeout.'''
+    def __init__(self):
+        super().__init__(timeout=None)
+        self.add_item(NotificationRoleSelect('add'))
+        self.add_item(NotificationRoleSelect('remove'))
+
 class LocalContextAssistant:
     """Grounded offline assistant with an optional, explicitly configured generative layer."""
 
@@ -1525,6 +1582,47 @@ class CommunityCog(commands.Cog):
         self._message_profile_cache: dict[tuple[int, int], tuple[float, str, str]] = {}
         self._message_profile_cache_ttl = 20.0
 
+    @commands.command(name='rolepanel', aliases=['notificationroles'])
+    @commands.has_guild_permissions(manage_roles=True)
+    @commands.bot_has_guild_permissions(manage_roles=True)
+    async def notification_role_panel(self, ctx: commands.Context):
+        '''Create the permanent self-assignable notification-role panel.'''
+        if ctx.guild is None:
+            return
+        await ctx.typing()
+        created = []
+        try:
+            for _key, (name, _emoji, _description) in NOTIFICATION_ROLES.items():
+                role = discord.utils.get(ctx.guild.roles, name=name)
+                if role is None:
+                    await ctx.guild.create_role(name=name, mentionable=True, permissions=discord.Permissions.none(), reason='Create ASTRIX self-assignable notification role')
+                    created.append(name)
+                elif not role.mentionable:
+                    await role.edit(mentionable=True, reason='Enable ASTRIX notification pings')
+        except discord.Forbidden:
+            return await ctx.send('I need **Manage Roles**, and my highest role must be above the notification roles.')
+        except discord.HTTPException:
+            return await ctx.send('Discord could not create the notification roles. Please try again.')
+        embed = discord.Embed(
+            title='🔔 ASTRIX · Notification Roles',
+            description=(
+                'Choose exactly which notifications you want to receive. You can change your choices at any time.\n\n'
+                '🎉 **Events** — Events and schedules\n'
+                '🕵️ **Leaks** — Leaks and spoiler notifications\n'
+                '🎁 **Giveaways** — Giveaway announcements\n'
+                '🛠️ **Game Updates** — New features and game updates\n'
+                '🎟️ **Game Codes** — New and expiring codes\n'
+                '🔧 **Maintenance** — Maintenance notices\n'
+                '🗳️ **Polls** — Community polls and voting\n\n'
+                'Use the first menu to **get roles** and the second to **remove roles**.'
+            ),
+            colour=discord.Colour.from_rgb(155, 123, 255),
+        )
+        embed.set_footer(text='ASTRIX • Your notifications, your choice')
+        await ctx.send(embed=embed, view=NotificationRoleView())
+        if created:
+            await ctx.send('Created notification roles: ' + ', '.join(f'**{name}**' for name in created) + '.', delete_after=20)
+
     async def _get_message_profile_context(self, museum, user_id: int, guild_id: int | None):
         key = (int(guild_id or 0), int(user_id))
         now = time.monotonic()
@@ -1558,6 +1656,7 @@ class CommunityCog(commands.Cog):
     async def cog_load(self):
         await self.assistant.start()
         self.bot.add_view(GameRoleView())
+        self.bot.add_view(NotificationRoleView())
         if not self._knowledge_source_monitor.is_running():
             self._knowledge_source_monitor.start()
 
