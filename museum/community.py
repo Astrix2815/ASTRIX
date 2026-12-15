@@ -394,7 +394,7 @@ class NotificationRoleSelect(discord.ui.Select):
             for key, (label, emoji, description) in NOTIFICATION_ROLES.items()
         ]
         super().__init__(
-            placeholder=ui_text('en', 'Choose notification roles to get…' if is_add else 'Choose notification roles to remove…'),
+            placeholder=ui_text(self.language, 'Choose notification roles to get…' if is_add else 'Choose notification roles to remove…'),
             min_values=1, max_values=len(options), options=options,
             custom_id=f'astrix:notification-roles:{action}',
         )
@@ -427,10 +427,10 @@ class NotificationRoleSelect(discord.ui.Select):
 
 class NotificationRoleView(discord.ui.View):
     '''Persistent notification-role panel; it never expires after a timeout.'''
-    def __init__(self):
+    def __init__(self, language: str = 'en'):
         super().__init__(timeout=None)
-        self.add_item(NotificationRoleSelect('add'))
-        self.add_item(NotificationRoleSelect('remove'))
+        self.add_item(NotificationRoleSelect('add', language))
+        self.add_item(NotificationRoleSelect('remove', language))
 
 class LocalContextAssistant:
     """Grounded offline assistant with an optional, explicitly configured generative layer."""
@@ -1605,7 +1605,7 @@ class CommunityCog(commands.Cog):
         except discord.HTTPException:
             return await ctx.send('Discord could not create the notification roles. Please try again.')
         embed = discord.Embed(
-            title=ui_text('en', '🔔 ASTRIX · Notification Roles'),
+            title=ui_text(_guild_ui_language(ctx.guild), '🔔 ASTRIX · Notification Roles'),
             description=(
                 'Choose exactly which notifications you want to receive. You can change your choices at any time.\n\n'
                 '🧭 **Explorer** — General ASTRIX game announcements and player pings\n'
@@ -1621,7 +1621,7 @@ class CommunityCog(commands.Cog):
             colour=discord.Colour.from_rgb(155, 123, 255),
         )
         embed.set_footer(text='ASTRIX • Your notifications, your choice')
-        await ctx.send(embed=embed, view=NotificationRoleView())
+        await ctx.send(embed=embed, view=NotificationRoleView(_guild_ui_language(ctx.guild)))
         if created:
             await ctx.send('Created notification roles: ' + ', '.join(f'**{name}**' for name in created) + '.', delete_after=20)
 
