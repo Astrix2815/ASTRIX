@@ -3383,8 +3383,7 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
   for (_, sname), info in sets_seen.items():
     if normalize_section(info.get("section")) == "Curios":
       info["description"] = get_curio_description(sname, info)
-      if not info.get("lore"):
-        info["lore"] = info["description"]
+      info["lore"] = info["description"]
     info["subtitle"] = (
         ", ".join(info["owners"])
         if info["owners"]
