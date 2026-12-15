@@ -108,39 +108,39 @@ class StitchRendererTests(unittest.TestCase):
         )
         self.assertEqual(single_phone_museum.size, (1200, 680))
 
-    from museum import stitch_renderers as R
-    R._TEXT_LOG = []
-    try:
-        empty_phone_museum = render_museum_gallery(
-            {"museum_lv": 1, "displayed": []}, [], 0, 3, 1.0, {},
-            lambda name, info: None, per_page=2,
-        )
-        drawn = " ".join(entry[2] for entry in R._TEXT_LOG)
-        self.assertEqual(empty_phone_museum.size, (1200, 620))
-        self.assertIn("NO RESTORED CURIOS YET", drawn)
-        self.assertNotIn("EMPTY DISPLAY CASE", drawn)
-    finally:
-        R._TEXT_LOG = None
-
-    R._TEXT_LOG = []
-    try:
-        phone_profile = render_profile_dashboard(
-            player={"coins": 0, "astral_shards": 0, "completed": [],
-                    "museum_lv": 1, "team": ["Acheron", "Robin", "Firefly", "Kafka"],
-                    "achievements": []},
-            display_name="Tester", avatar_bytes=None,
-            pool={name: {"game": "HSR", "rarity": "Mythic"} for name in
-                  ("Acheron", "Robin", "Firefly", "Kafka")},
-            total=4, achievement_total=0, shard_key="astral_shards",
-            find_image=lambda name, info: None, phone_mode=True,
-        )
-        drawn = " ".join(entry[2] for entry in R._TEXT_LOG)
-        self.assertEqual(phone_profile.size, (1200, 2010))
-        for member in ("Acheron", "Robin", "Firefly", "Kafka"):
-            self.assertIn(member, drawn)
-    finally:
-        R._TEXT_LOG = None
-
+        from museum import stitch_renderers as R
+        R._TEXT_LOG = []
+        try:
+            empty_phone_museum = render_museum_gallery(
+                {"museum_lv": 1, "displayed": []}, [], 0, 3, 1.0, {},
+                lambda name, info: None, per_page=2,
+            )
+            drawn = " ".join(entry[2] for entry in R._TEXT_LOG)
+            self.assertEqual(empty_phone_museum.size, (1200, 620))
+            self.assertIn("NO RESTORED CURIOS YET", drawn)
+            self.assertNotIn("EMPTY DISPLAY CASE", drawn)
+        finally:
+            R._TEXT_LOG = None
+    
+        R._TEXT_LOG = []
+        try:
+            phone_profile = render_profile_dashboard(
+                player={"coins": 0, "astral_shards": 0, "completed": [],
+                        "museum_lv": 1, "team": ["Acheron", "Robin", "Firefly", "Kafka"],
+                        "achievements": []},
+                display_name="Tester", avatar_bytes=None,
+                pool={name: {"game": "HSR", "rarity": "Mythic"} for name in
+                      ("Acheron", "Robin", "Firefly", "Kafka")},
+                total=4, achievement_total=0, shard_key="astral_shards",
+                find_image=lambda name, info: None, phone_mode=True,
+            )
+            drawn = " ".join(entry[2] for entry in R._TEXT_LOG)
+            self.assertEqual(phone_profile.size, (1200, 2010))
+            for member in ("Acheron", "Robin", "Firefly", "Kafka"):
+                self.assertIn(member, drawn)
+        finally:
+            R._TEXT_LOG = None
+    
     def test_museum_has_a_standalone_horizontal_artwork_banner(self):
         from museum import stitch_renderers as R
         R._TEXT_LOG = []
