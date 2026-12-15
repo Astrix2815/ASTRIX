@@ -31,6 +31,7 @@ from museum.catalog import (
     CHARACTER_DESCRIPTIONS,
     get_character_description,
     get_weapon_desc,
+    get_curio_description,
     find_local_character_art,
     find_character_art,
     find_local_artwork,
@@ -1712,8 +1713,6 @@ class MuseumView(discord.ui.View):
     )
     info = source_pool.get(name) or {}
     section = str(info.get("section") or "").strip().lower()
-    if section in ARMAMENT_SECTIONS:
-      return "Armaments"
     if section in {"curio", "curios", "curios & relics", "relics & curios"}:
       return "Curios"
     return None
@@ -1812,10 +1811,10 @@ class MuseumView(discord.ui.View):
     embed = discord.Embed(
         title=f"🏛️ {self.display_name}'s Multiverse Museum",
         description=(
-            f"Level {p.get('museum_lv', 1)} • {len(displayed_all)}/{max_slots} exhibits • "
-            f"×{synergy:.2f} synergy\n"
-            f"{len(names)} matching entries • Type: {self.category_filter} • "
-            f"Game: {self.game_filter} • Rarity: {self.tier_filter}"
+            "A personal gallery for restored Curios. Browse your collection and curate the pieces on display.\n"
+            f"Level {p.get('museum_lv', 1)} • {len(displayed_all)}/{max_slots} Curio exhibits displayed • "
+            f"×{synergy:.2f} collection synergy\n"
+            f"{len(names)} Curios • Game: {self.game_filter} • Rarity: {self.tier_filter}"
         ),
         color=discord.Color.from_rgb(*_ui.PRIMARY),
     )
@@ -1836,9 +1835,15 @@ class MuseumView(discord.ui.View):
         value="\n".join(automation_states) + "\nUse the switches below or manage all passes in Shop.",
         inline=False,
     )
+    if chunk:
+      notes = []
+      for name in chunk:
+        info = pool.get(name) or {}
+        notes.append(f"**{name}** — {get_curio_description(name, info)[:220]}")
+      embed.add_field(name="EXHIBIT NOTES", value="\n".join(notes)[:1024], inline=False)
     gallery = self._build_museum_gallery(p, names, self.page, max_slots, synergy)
     embed.set_image(url="attachment://astrix_museum_exhibition.jpg")
-    embed.set_footer(text=f"Page {self.page + 1}/{pages} • Search and filter restored Curios & Armaments • Highlighted entries are on display")
+    embed.set_footer(text=f"Page {self.page + 1}/{pages} • Browse restored Curios • Highlighted entries are on display")
     return embed, [gallery]
 
   def _rebuild_controls(self):
@@ -1878,7 +1883,7 @@ class MuseumView(discord.ui.View):
             default=(self.category_filter == value),
         )
         for value, emoji in (
-            ("All", "🌐"), ("Curios", "🏺"), ("Armaments", "⚔️")
+            ("All", "🌐"), ("Curios", "🏺")
         )
     ]
     category_options.extend([
@@ -1886,7 +1891,7 @@ class MuseumView(discord.ui.View):
         discord.SelectOption(label="Sort: Z–A", value="__SORT_ZA__", emoji="🔠"),
     ])
     category_select = discord.ui.Select(
-        placeholder="Exhibit Type / Alphabetical Sort...",
+        placeholder="Curio collection / Alphabetical Sort...",
         options=category_options,
         row=0,
     )
