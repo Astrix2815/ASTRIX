@@ -4863,6 +4863,7 @@ class _BondSearchModal(discord.ui.Modal, title="Search Bond Archive"):
     self.archive._filter_entries()
     await interaction.response.defer()
     if self.archive.message:
+      self.archive.selected_entry = None
       embed, file = await asyncio.to_thread(self.archive.build_payload)
       await self.archive.message.edit(
           embed=embed, attachments=[file], view=self.archive
@@ -4906,7 +4907,7 @@ class BondArchiveView(discord.ui.View):
         options=[discord.SelectOption(label="No bonds on this page", value="none")],
         row=2)
     self.back_button = discord.ui.Button(label="Back to Archive", emoji="↩️",
-        style=discord.ButtonStyle.secondary, row=2, disabled=True)
+        style=discord.ButtonStyle.secondary, row=3, disabled=True)
     self.previous_button.callback = self._previous
     self.next_button.callback = self._next
     self.close_button.callback = self._close
@@ -4994,8 +4995,9 @@ class BondArchiveView(discord.ui.View):
   def build_payload(self):
     from museum import stitch_renderers
     self._sync()
+    current = self.pages[self.page] if self.pages else []
     image = stitch_renderers.render_bond_archive_banner(
-        self.filtered_entries, self.page, len(self.pages), self.query,
+        current, self.page, len(self.pages), self.query,
         phone_mode=self.phone_mode, selected=self.selected_entry,
         _locale=self.language)
     payload = stitch_renderers.to_png_bytes(image)
