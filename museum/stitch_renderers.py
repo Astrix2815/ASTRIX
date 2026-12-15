@@ -799,11 +799,22 @@ def render_museum_banner(
 def render_museum_gallery(
     player, names, page, max_slots, synergy, pool, image_resolver, per_page=4
 ):
-    """Curio-first exhibition: spacious archive cards with a true single-column phone layout."""
+    """Render a responsive Curio exhibition without fake empty display cards."""
     width = 1200
     requested_page_size = int(per_page or 4)
     per_page = 1 if requested_page_size <= 1 else (2 if requested_page_size <= 2 else 4)
     total_pages = max(1, (len(names) + per_page - 1) // per_page)
+    shown = names[page * per_page:(page + 1) * per_page]
+    mobile_layout = per_page <= 2
+    empty_state = not shown
+
+    if empty_state:
+        image_height = 620 if mobile_layout else 560
+    elif mobile_layout:
+        image_height = 900 if len(shown) > 1 else 680
+    else:
+        image_height = 820 if len(shown) > 2 else 520
+
     chips = [
         (f"MUSEUM LV  {player.get('museum_lv', 1)}", ui.PRIMARY),
         (f"ON DISPLAY  {len(player.get('displayed', []))}/{max_slots}", ui.SUCCESS),
@@ -811,62 +822,85 @@ def render_museum_gallery(
         (f"PAGE  {page + 1}/{total_pages}", ui.SECONDARY),
     ]
     image = _base(
-        width, 900 if per_page <= 2 else 820,
+        width, image_height,
         "THE ASTRIX CURIO ARCHIVE",
         f"{str(player.get('museum_name') or 'CURATOR').upper()}'S EXHIBITION",
         "Original ASTRIX Curios • Restore rare discoveries and curate your own display",
         chips=chips,
     )
     draw = ImageDraw.Draw(image, "RGBA")
-    shown = names[page * per_page:(page + 1) * per_page]
     displayed = set(player.get("displayed", []) or [])
-    mobile_layout = per_page <= 2
-    single_phone_detail = per_page == 1
-    card_w = width - 76 if mobile_layout else 556
-    card_h = 570 if single_phone_detail else (300 if mobile_layout else 272)
-    for i in range(per_page):
-        name = shown[i] if i < len(shown) else None
-        if mobile_layout:
-            x = 38
-            y = CONTENT_TOP + i * (card_h + 14)
-        else:
-            x = 38 + (i % 2) * (card_w + 12)
-            y = CONTENT_TOP + (i // 2) * (card_h + 12)
-        if not name:
-            ui.corner_frame(draw, (x, y, x + card_w, y + card_h),
-                            accent=ui.OUTLINE, corner=14)
-            _placeholder(draw, (x + 12, y + 12, x + card_w - 12, y + card_h - 12),
-                         f"EMPTY DISPLAY CASE  /  {page * per_page + i + 1:02d}")
-            continue
 
-        info = pool.get(name, {}) or {}
-        rarity = str(info.get("rarity") or "Common")
-        accent = RARITY.get(rarity, ui.ON_MUTED)
-        ui.corner_frame(draw, (x, y, x + card_w, y + card_h),
-                        accent=accent, corner=14)
-        art_width = 500 if single_phone_detail else (330 if mobile_layout else 236)
-        art_box = (x + 10, y + 10, x + 10 + art_width, y + card_h - 10)
-        if not _paste_art(image, image_resolver(name, info), art_box):
-            _placeholder(draw, art_box, "CURIO ARTWORK")
-        tx = art_box[2] + 22
-        tw = x + card_w - 24 - tx
-        curio_id = str(info.get("id") or f"EXHIBIT {page * per_page + i + 1:02d}")
-        category = str(info.get("category") or "ASTRIX ARCHIVE")
-        _section_title(draw, tx, y + 18, f"{curio_id}  /  {category.upper()[:34]}",
-                       ui.ON_SUBTLE, 14)
-        name_y = _draw_lines(
-            draw, tx, y + 48, _wrap(draw, name, _font(24, True), tw, 2),
-            24, ui.ON_SURFACE, True, leading=29,
-        )
-        description = str(info.get("description") or info.get("lore") or
-                          "A restored Curio preserved in the ASTRIX Multiverse Archive.")
-        desc_lines = _wrap(draw, description, _font(16), tw, 3)
-        _draw_lines(draw, tx, max(name_y + 10, y + 112), desc_lines,
-                    16, ui.ON_MUTED, leading=21)
-        active = name in displayed
-        status = "● ON DISPLAY" if active else "○ RESTORED COLLECTION"
-        _text(draw, (tx, y + card_h - 34), status, 14,
-              ui.SUCCESS if active else ui.ON_MUTED, True, True)
+    if empty_state:
+        box = (38, CONTENT_TOP, width - 38, image.height - 64)
+        ui.corner_frame(draw, box, accent=ui.SECONDARY, corner=16)
+        center_x = width // 2
+        _text_center(draw, center_x, box[1] + 105, "YOUR EXHIBITION IS AWAITING ITS FIRST DISCOVERY",
+                     21, ui.SECONDARY, True, True)
+        _text_center(draw, center_x, box[1] + 170, "NO RESTORED CURIOS YET",
+                     30, ui.ON_SURFACE, True)
+        _text_center(draw, center_x, box[1] + 226,
+                     "Restore an original ASTRIX Curio through Expeditions to fill this gallery.",
+                     17, ui.ON_MUTED)
+        _text_center(draw, center_x, box[1] + 276,
+                     "Your display cases will appear here when your collection grows.",
+                     15, ui.ON_SUBTLE)
+    else:
+        if mobile_layout:
+            card_w = width - 76
+            card_h = 430 if len(shown) == 1 else 300
+        elif len(shown) <= 2:
+            card_w = width - 76 if len(shown) == 1 else 556
+            card_h = 320
+        else:
+            card_w, card_h = 556, 272
+
+        for i, name in enumerate(shown):
+            if mobile_layout:
+                x = 38
+                y = CONTENT_TOP + i * (card_h + 14)
+            elif len(shown) <= 2:
+                x = 38 + i * (card_w + 12)
+                y = CONTENT_TOP
+            else:
+                x = 38 + (i % 2) * (card_w + 12)
+                y = CONTENT_TOP + (i // 2) * (card_h + 12)
+
+            info = pool.get(name, {}) or {}
+            rarity = str(info.get("rarity") or "Common")
+            accent = RARITY.get(rarity, ui.ON_MUTED)
+            ui.corner_frame(draw, (x, y, x + card_w, y + card_h),
+                            accent=accent, corner=14)
+            if mobile_layout:
+                art_width = 360 if len(shown) == 1 else 330
+            elif len(shown) == 1:
+                art_width = 320
+            elif len(shown) == 2:
+                art_width = 180
+            else:
+                art_width = 236
+            art_box = (x + 10, y + 10, x + 10 + art_width, y + card_h - 10)
+            if not _paste_art(image, image_resolver(name, info), art_box):
+                _placeholder(draw, art_box, "CURIO ARTWORK")
+            tx = art_box[2] + 22
+            tw = x + card_w - 24 - tx
+            curio_id = str(info.get("id") or f"EXHIBIT {page * per_page + i + 1:02d}")
+            category = str(info.get("category") or "ASTRIX ARCHIVE")
+            _section_title(draw, tx, y + 18, f"{curio_id}  /  {category.upper()[:34]}",
+                           ui.ON_SUBTLE, 14)
+            name_y = _draw_lines(
+                draw, tx, y + 48, _wrap(draw, name, _font(24, True), tw, 2),
+                24, ui.ON_SURFACE, True, leading=29,
+            )
+            description = str(info.get("description") or info.get("lore") or
+                              "A restored Curio preserved in the ASTRIX Multiverse Archive.")
+            desc_lines = _wrap(draw, description, _font(16), tw, 3)
+            _draw_lines(draw, tx, max(name_y + 10, y + 112), desc_lines,
+                        16, ui.ON_MUTED, leading=21)
+            active = name in displayed
+            status = "● ON DISPLAY" if active else "○ RESTORED COLLECTION"
+            _text(draw, (tx, y + card_h - 34), status, 14,
+                  ui.SUCCESS if active else ui.ON_MUTED, True, True)
 
     footer_y = image.height - 48
     _section_title(draw, 48, footer_y, "ASTRIX ORIGINALS  •  SIX CURIO COLLECTIONS",
@@ -992,10 +1026,11 @@ def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, ac
                              phone_mode=False):
     """Profile banner. ``tab`` selects overview / team / resources / progression;
     unknown tabs fall back to overview. Size is always 1200x900."""
-    width, height = 1200, (1500 if phone_mode else 900)
+    width = 1200
     tab = str(tab or "overview").lower()
     if tab not in PROFILE_TABS:
         tab = "overview"
+    height = (1840 if tab == "overview" else 1500) if phone_mode else 900
     stones = player.get("stones") or {}
     shards = int(player.get(shard_key, player.get("astral_shards", player.get("shards", 0))) or 0)
     coins = int(player.get('coins', 0) or 0)
@@ -1082,28 +1117,32 @@ def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, ac
                   f"MUSEUM LV.{level}  •  EXCAVATION LV.{dig_level}  •  STREAK {streak}D",
                   14, ui.SECONDARY, True, True)
 
-            x, y, w = phone_panel((38, 1190, 1162, 1460), "TEAM & SHOWCASE", ui.CYAN)
+            x, y, w = phone_panel((38, 1190, 1162, 1800), "TEAM & SHOWCASE", ui.CYAN)
             _text_right(draw, x+w, y-2, f"{len(team)}/4 DEPLOYED", 14, ui.SECONDARY, True, True)
-            slot_w, slot_h = (w-14)//2, 88
+            slot_h = 124
             for i in range(4):
-                col, row = i%2, i//2
-                sx, sy = x+col*(slot_w+14), y+28+row*(slot_h+10)
+                sy = y + 24 + i * (slot_h + 8)
                 member = team[i] if i < len(team) else None
-                ui.corner_frame(draw, (sx, sy, sx+slot_w, sy+slot_h),
-                                accent=ui.OUTLINE, fill=ui.SURFACE_CARD, corner=10)
+                sx = x
+                ui.corner_frame(draw, (sx, sy, sx+w, sy+slot_h),
+                                accent=ui.OUTLINE, fill=ui.SURFACE_CARD, corner=12)
                 if not member:
-                    _text(draw, (sx+12, sy+30), f"SLOT 0{i+1}  •  EMPTY",
-                          14, ui.ON_MUTED, True, True)
+                    _text(draw, (sx+24, sy+48), f"SLOT 0{i+1}  •  EMPTY",
+                          17, ui.ON_MUTED, True, True)
                     continue
                 entry = member_entry(member)
-                art_box = (sx+8, sy+8, sx+68, sy+slot_h-8)
+                art_box = (sx+12, sy+10, sx+116, sy+slot_h-10)
                 if not _paste_loaded_art(image, image_loader, entry, entry.get("local_image"), art_box):
                     _placeholder(draw, art_box, "ART")
-                tx, tw = sx+78, slot_w-90
-                _draw_lines(draw, tx, sy+12, _wrap(draw, member, _font(15, True), tw, 2),
-                            15, ui.ON_SURFACE, True, leading=18)
-                _text(draw, (tx, sy+52), str(entry.get("game") or "—").upper(),
-                      12, ui.SECONDARY, True, True)
+                tx, tw = sx+136, w-160
+                _draw_lines(draw, tx, sy+18, _wrap(draw, member, _font(22, True), tw, 2),
+                            22, ui.ON_SURFACE, True, leading=27)
+                _text(draw, (tx, sy+66),
+                      f"{str(entry.get('game') or '—').upper()}  •  {str(entry.get('rarity') or 'COMMON').upper()}",
+                      16, ui.SECONDARY, True, True)
+                armament = str(entry.get("armament") or "No Armament")
+                _draw_lines(draw, tx, sy+91, _wrap(draw, f"ARMAMENT  ·  {armament}", _font(14), tw, 1),
+                            14, ui.ON_MUTED, leading=17)
             return image.convert("RGB")
 
         if tab == "team":
