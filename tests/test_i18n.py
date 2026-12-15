@@ -527,7 +527,7 @@ class ExpandedUiLocalizationTests(unittest.TestCase):
         from museum.timezone_view import TimezoneSelectView, TimezoneSearchModal
 
         view = TimezoneSelectView(123, "Asia/Ho_Chi_Minh", lambda *_: None, language="vi")
-        labels = [item.label for item in view.children]
+        labels = [getattr(item, "label", None) for item in view.children]
         self.assertIn("Lưu múi giờ", labels)
         self.assertIn("Dùng múi giờ máy chủ", labels)
         self.assertIn("Tìm múi giờ IANA", labels)
