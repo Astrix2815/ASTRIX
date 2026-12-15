@@ -2868,8 +2868,12 @@ class GeodeView(discord.ui.View):
     return True
 
   def _refresh_player(self):
-    data = self.cog._load_saves()
-    self.player = self.cog._get_player(self.uid, data)
+    loader = getattr(self.cog, "_load_player_snapshot", None)
+    if callable(loader):
+      self.player = loader(self.uid)
+    else:
+      data = self.cog._load_saves()
+      self.player = self.cog._get_player(self.uid, data)
     return self.player
 
   def _rebuild_controls(self):
@@ -4279,8 +4283,12 @@ class MuseumShopView(discord.ui.View):
     return True
 
   def _refresh_player(self):
-    data = self.cog._load_saves()
-    self.player = self.cog._get_player(self.uid, data)
+    loader = getattr(self.cog, "_load_player_snapshot", None)
+    if callable(loader):
+      self.player = loader(self.uid)
+    else:
+      data = self.cog._load_saves()
+      self.player = self.cog._get_player(self.uid, data)
 
   def build_embed(self) -> discord.Embed:
     self._refresh_player()
@@ -5491,7 +5499,10 @@ class TeamView(discord.ui.View):
     return await asyncio.to_thread(self.build_payload, player)
 
   def _refresh_player(self) -> dict:
-    if hasattr(self.cog, "_load_saves") and hasattr(self.cog, "_get_player"):
+    loader = getattr(self.cog, "_load_player_snapshot", None)
+    if callable(loader):
+      self.player = loader(self.uid)
+    elif hasattr(self.cog, "_load_saves") and hasattr(self.cog, "_get_player"):
       data = self.cog._load_saves()
       self.player = self.cog._get_player(self.uid, data)
     return self.player
