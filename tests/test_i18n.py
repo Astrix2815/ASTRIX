@@ -128,6 +128,17 @@ class LocalizationTests(unittest.TestCase):
             SELECTABLE_LANGUAGE_CODES, ("en", "vi", "ja", "zh-CN", "hi", "ko")
         )
         self.assertTrue(set(SELECTABLE_LANGUAGE_CODES).issubset(i18n.LANGUAGES))
+        from museum.views import LanguageSettingsView
+        view = LanguageSettingsView(None, "test-user", "en")
+        self.assertEqual(
+            {option.value for option in view.children[0].options},
+            set(SELECTABLE_LANGUAGE_CODES),
+        )
+        view._rebuild_select()
+        self.assertEqual(
+            {option.value for option in view.children[0].options},
+            set(SELECTABLE_LANGUAGE_CODES),
+        )
 
     def test_help_center_copy_is_complete_for_every_active_language(self):
         from museum.help_i18n import HELP_PHRASES, help_text
