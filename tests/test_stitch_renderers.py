@@ -30,6 +30,32 @@ class StitchRendererTests(unittest.TestCase):
             R._TEXT_LOG = None
 
 
+    def test_curio_and_geode_cards_reuse_cached_artwork_decodes(self):
+        import tempfile
+        from unittest import mock
+        from museum import stitch_renderers as R
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "curio.png")
+            Image.new("RGBA", (800, 1200), (120, 80, 200, 255)).save(path)
+            R._cached_art_fit.cache_clear()
+            try:
+                with mock.patch(
+                    "museum.stitch_renderers.Image.open",
+                    wraps=Image.open,
+                ) as image_open:
+                    for _ in range(3):
+                        canvas = Image.new("RGBA", (160, 160), (0, 0, 0, 255))
+                        self.assertTrue(
+                            R._paste_catalog_art(
+                                canvas, {"section": "Curios"}, path, (0, 0, 120, 120)
+                            )
+                        )
+                    self.assertEqual(image_open.call_count, 1)
+            finally:
+                R._cached_art_fit.cache_clear()
+
+
     def test_bond_archive_desktop_keeps_cards_and_detail_in_split_view(self):
         from museum import stitch_renderers as R
         entries = [
