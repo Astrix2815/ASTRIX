@@ -30,6 +30,37 @@ class StitchRendererTests(unittest.TestCase):
             R._TEXT_LOG = None
 
 
+    def test_bond_archive_desktop_keeps_cards_and_detail_in_split_view(self):
+        from museum import stitch_renderers as R
+        entries = [
+            {"name": "Stormbound Blades", "category": "CROSS-WORLD THEME",
+             "theme": "Lightning-aligned blade wielders.", "effect": "Archive resonance.",
+             "members": [{"name": "Acheron", "game": "HSR"},
+                         {"name": "Raiden Shogun", "game": "GI"},
+                         {"name": "Miyabi", "game": "ZZZ"}]},
+            {"name": "Astral Express Crew", "category": "CANON FACTION",
+             "theme": "Trailblazing crew.", "effect": "Canon faction record.",
+             "members": [{"name": "Trailblazer", "game": "HSR"}]},
+        ]
+        R._TEXT_LOG = []
+        try:
+            desktop = render_bond_archive_banner(
+                entries, 0, 2, selected=entries[0])
+            desktop_text = " ".join(item[2] for item in R._TEXT_LOG)
+            self.assertEqual(desktop.size, (1200, 850))
+            self.assertIn("BOND DETAIL", desktop_text)
+            self.assertIn("Stormbound Blades", desktop_text)
+            self.assertIn("Astral Express Crew", desktop_text)
+            self.assertIn("SUPPORTED ARCHIVE EFFECT", desktop_text)
+        finally:
+            R._TEXT_LOG = None
+
+        phone = render_bond_archive_banner(
+            entries, 0, 2, phone_mode=True, selected=entries[0])
+        phone_list = render_bond_archive_banner(entries, 0, 2, phone_mode=True)
+        self.assertEqual(phone.size, (1200, 1050))
+        self.assertNotEqual(phone.tobytes(), phone_list.tobytes())
+
     def test_index_unlock_and_museum_layouts(self):
         items = [
             {"name": f"Character {i}", "game": "HSR", "rarity": "Epic",
