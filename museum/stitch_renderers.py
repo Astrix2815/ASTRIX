@@ -1499,7 +1499,7 @@ def render_bond_archive_banner(entries, page, total_pages, query="", phone_mode=
         _section_title(draw,x+26,height-190,"ASTRIX COLLECTION EFFECT",ui.MYTHIC)
         _draw_lines(draw,x+26,height-150,_wrap(draw,effect,_font(18),w-52,3),
                     18,ui.ON_MUTED,leading=25)
-        return image.convert("RGB)
+        return image.convert("RGB")
 
     card_w = 1124 if phone_mode else 556
     card_h = 380 if phone_mode else 300
@@ -1526,7 +1526,7 @@ def render_bond_archive_banner(entries, page, total_pages, query="", phone_mode=
         effect = _catalog_banner_text(entry.get("effect") or "")
         _draw_lines(draw,x+18,y+card_h-52,_wrap(draw,effect,_font(14),card_w-36,2),
                     14,ui.SECONDARY,leading=18)
-    return image.convert("RGB)
+    return image.convert("RGB")
 
 
 # --- Build / Weapon Stitch pages ------------------------------------------------
