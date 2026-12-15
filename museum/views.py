@@ -51,6 +51,19 @@ _MUSEUM_BANNER_CACHE: dict[tuple, bytes] = {}
 _ASTRIX_CURIO_IDS = frozenset(str(item.get("id") or "") for item in ASTRIX_CURIO_ARCHIVE)
 
 
+def _is_current_supply_item(info: dict | None) -> bool:
+  item = info if isinstance(info, dict) else {}
+  section = str(item.get("section") or "").strip().lower()
+  game = str(item.get("game") or "").strip().upper()
+  if section in {"character", "characters"} or section in ARMAMENT_SECTIONS:
+    return True
+  return (
+      game == "ASTRIX"
+      and section in {"curio", "curios"}
+      and str(item.get("id") or "") in _ASTRIX_CURIO_IDS
+  )
+
+
 def _saved_locale(cog, user_id):
   try:
     data = cog._load_saves()
@@ -2386,9 +2399,11 @@ class InventoryView(discord.ui.View):
         info = pool.get(name) or {}
         section = str(info.get("section") or "").strip().lower()
         is_armament = section in ARMAMENT_SECTIONS
-        is_curio = section in {
-            "curio", "curios", "curios & relics", "relics & curios",
-        }
+        is_curio = (
+            str(info.get("game") or "").strip().upper() == "ASTRIX"
+            and str(info.get("id") or "") in _ASTRIX_CURIO_IDS
+            and section in {"curio", "curios"}
+        )
         if (self.category == "armaments" and not is_armament) or (
             self.category == "curios" and not is_curio
         ):
@@ -2428,6 +2443,8 @@ class InventoryView(discord.ui.View):
         if quantity <= 0:
           continue
         info = pool.get(name) or {}
+        if not _is_current_supply_item(info):
+          continue
         rarity = str(info.get("rarity") or "Common")
         entries.append({
             "name": str(name),
@@ -6913,7 +6930,23 @@ class CuratorProfileView(discord.ui.View):
       return cached
     shard_key = self.cog._shard_key() if hasattr(self.cog, "_shard_key") else "astral_shards"
     pool = getattr(self.cog, "artifact_pool", {}) or {}
+    if hasattr(self.cog, "_refresh_tier_cache"):
+      self.cog._refresh_tier_cache()
+    eligible_names = set(getattr(self.cog, "_all_pool_keys", []) or [])
+    if not eligible_names:
+      eligible_names = {
+          name for name, info in pool.items()
+          if _is_current_supply_item(info)
+      }
     render_player = dict(self.player)
+    render_player["completed"] = [
+        name for name in (self.player.get("completed") or [])
+        if name in eligible_names
+    ]
+    render_player["fragments"] = {
+        name: count for name, count in (self.player.get("fragments") or {}).items()
+        if name in eligible_names
+    }
     try:
       render_player["synergy"] = self.cog._compute_synergy(self.player)
     except Exception:
@@ -6923,7 +6956,7 @@ class CuratorProfileView(discord.ui.View):
         display_name=str(getattr(self.target_user, "display_name", "Curator")),
         avatar_bytes=self.avatar_bytes,
         pool=pool,
-        total=max(1, len(pool)),
+        total=max(1, len(eligible_names)),
         achievement_total=len(ACHIEVEMENTS),
         shard_key=shard_key,
         find_image=lambda name, info: find_local_artwork(name, info),
