@@ -12,28 +12,28 @@ from museum.community_timezone import validate_timezone
 # 24 commonly used IANA zones across the world's major regions.
 TIMEZONE_CHOICES = (
     "UTC",
+    "Pacific/Auckland",
+    "Australia/Sydney",
     "Pacific/Honolulu",
-    "America/Anchorage",
     "America/Los_Angeles",
-    "America/Denver",
-    "America/Chicago",
     "America/New_York",
-    "America/Halifax",
+    "America/Toronto",
     "America/Sao_Paulo",
     "Atlantic/Azores",
     "Europe/London",
     "Europe/Paris",
-    "Europe/Athens",
+    "Europe/Helsinki",
     "Europe/Moscow",
     "Africa/Cairo",
     "Africa/Johannesburg",
+    "Africa/Nairobi",
     "Asia/Dubai",
     "Asia/Karachi",
     "Asia/Kolkata",
     "Asia/Dhaka",
     "Asia/Bangkok",
+    "Asia/Singapore",
     "Asia/Ho_Chi_Minh",
-    "Asia/Shanghai",
     "Asia/Tokyo",
 )
 
@@ -69,7 +69,7 @@ class TimezoneSelectView(discord.ui.View):
             for name in choices
         ]
         self.timezone_select = discord.ui.Select(
-            placeholder="Choose one of 24 common time zones",
+            placeholder="Choose a common timezone or search any IANA region",
             min_values=1,
             max_values=1,
             options=options,
@@ -106,7 +106,7 @@ class TimezoneSelectView(discord.ui.View):
             f"**Current:** `{self.current_timezone}`\n"
             f"**Local time:** {now_local}\n\n"
             "Choose a timezone from the dropdown. The list contains 24 common "
-            "locations; daylight-saving offsets are calculated automatically.\n"
+            "locations across the Americas, Europe, Africa, Asia and Oceania; daylight-saving offsets are calculated automatically. Use Search for any IANA timezone.\n"
             f"**Selected:** `{selected}`"
         )
         return discord.Embed(

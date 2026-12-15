@@ -17,13 +17,12 @@ from museum.community_memory import ConversationMemory
 from museum.community_long_term_memory import LongTermMemoryStore
 from museum.community_metrics import AssistantMetrics
 from museum.community_composer import compose_response
-from museum.community_timezone import parse_history_range, get_timezone
+from museum.community_timezone import parse_history_range, get_timezone, requested_history_window
 from museum.community_summary import (
     build_history_summary,
     build_model_summary_prompt,
     can_generate_model_summary,
     is_summary_request,
-    requested_history_hours,
     requested_message_limit,
     build_channel_context,
 )
@@ -2611,7 +2610,7 @@ class CommunityCog(commands.Cog):
         try:
             museum = self.bot.get_cog("MuseumGame")
             if museum is not None:
-                save_data = museum._load_saves()
+                save_data = await asyncio.to_thread(museum._load_saves)
                 player = museum._get_player(str(message.author.id), save_data)
                 guild_zones = save_data.get("_guild_timezones", {})
                 guild_zone = guild_zones.get(str(message.guild.id)) if message.guild else None
@@ -2637,7 +2636,7 @@ class CommunityCog(commands.Cog):
         # language used in the explicit summary request.
         if is_summary_request(clean):
             summary_language = detect_language(clean, fallback=language)
-            hours = requested_history_hours(clean)
+            history_window = requested_history_window(clean)
             try:
                 date_range = parse_history_range(clean, timezone_name, now=message.created_at)
             except ValueError as exc:
@@ -2646,12 +2645,12 @@ class CommunityCog(commands.Cog):
 
             # A plain request means "catch me up on this channel". Keep the
             # default small and fast; explicit dates/hours unlock the larger cap.
-            has_explicit_window = date_range is not None or hours is not None
+            has_explicit_window = date_range is not None or history_window is not None
             default_limit = 3000 if has_explicit_window else 60
             limit = requested_message_limit(clean, default=default_limit)
             after = (
                 date_range.start_utc if date_range
-                else message.created_at - timedelta(hours=hours) if hours is not None
+                else message.created_at - history_window if history_window is not None
                 else None
             )
             before = min(date_range.end_utc, message.created_at) if date_range else message
@@ -2714,6 +2713,7 @@ class CommunityCog(commands.Cog):
                 request_text=clean,
                 bot_user_id=self.bot.user.id,
                 max_messages=80,
+                timezone_name=timezone_name,
             )
             if can_generate_model_summary(
                 prompt,
@@ -2752,15 +2752,15 @@ class CommunityCog(commands.Cog):
             async def _read_context_window():
                 return [
                     item async for item in message.channel.history(
-                        limit=60, before=message, oldest_first=False
+                        limit=24, before=message, oldest_first=False
                     )
                 ]
             try:
                 context_messages = await asyncio.wait_for(
-                    _read_context_window(), timeout=6.0
+                    _read_context_window(), timeout=1.5
                 )
                 channel_context = build_channel_context(
-                    context_messages, bot_user_id=self.bot.user.id, limit=12
+                    context_messages, bot_user_id=self.bot.user.id, limit=8
                 )
             except (asyncio.TimeoutError, discord.Forbidden, discord.HTTPException, AttributeError, TypeError):
                 channel_context = []

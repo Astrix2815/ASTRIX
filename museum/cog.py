@@ -1189,11 +1189,9 @@ class MuseumGame(commands.Cog):
     return None, 0.0
 
   def _museum_category_for_name(self, name: str) -> str | None:
-    """Return the only two exhibit categories allowed in the Museum."""
+    """Return Curios only; the Museum is a display gallery, not an armament locker."""
     info = self.artifact_pool.get(name) or {}
     section = str(info.get("section") or "").strip().lower()
-    if section in ARMAMENT_SECTIONS:
-      return "Armaments"
     if section in {
         "curio", "curios", "curios & relics", "relics & curios",
     }:
@@ -1201,7 +1199,7 @@ class MuseumGame(commands.Cog):
     return None
 
   def _museum_eligible_names(self, names) -> list[str]:
-    """Keep only restored Curios and Armaments in the Museum's exhibit set."""
+    """Keep only restored Curios in the Museum's exhibit set."""
     if not isinstance(names, (list, tuple, set)):
       return []
     eligible: list[str] = []
@@ -3348,8 +3346,8 @@ class MuseumGame(commands.Cog):
     if ctx.interaction and not ctx.interaction.response.is_done():
       await ctx.defer()
     async with self._user_lock(ctx.author.id):
-      self._sync_character_registry()
-      data = self._load_saves()
+      await asyncio.to_thread(self._sync_character_registry)
+      data = await asyncio.to_thread(self._load_saves)
       player = self._get_player(str(ctx.author.id), data)
       act = action.strip().lower()
 
@@ -4561,6 +4559,27 @@ class MuseumGame(commands.Cog):
   async def timezone_command(self, ctx, *, setting: str = ""):
     """Choose a personal timezone interactively, or manage an IANA timezone."""
     parts = setting.strip().split()
+    if parts and parts[0].casefold() in {"now", "time", "show"}:
+      if len(parts) > 1:
+        try:
+          zone_name = validate_timezone(parts[1])
+        except ValueError as exc:
+          return await ctx.send(str(exc))
+      else:
+        data = await asyncio.to_thread(self._load_saves)
+        player = self._get_player(str(ctx.author.id), data)
+        guild_zone = (
+            data.get("_guild_timezones", {}).get(str(ctx.guild.id))
+            if ctx.guild else None
+        )
+        zone_name = get_iana_timezone(player.get("timezone") or guild_zone or "UTC").key
+      zone = get_iana_timezone(zone_name)
+      local_now = datetime.now(zone)
+      return await ctx.send(
+          f"🕒 **{zone_name}**\n"
+          f"{local_now.strftime('%A, %d %B %Y · %H:%M:%S %Z')} "
+          f"(UTC{local_now.strftime('%z')})"
+      )
     if not parts:
       async with self._global_lock():
         async with self._user_lock(ctx.author.id):

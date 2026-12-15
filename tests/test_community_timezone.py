@@ -64,3 +64,22 @@ class CommunityTimezoneTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RequestedHistoryWindowTests(unittest.TestCase):
+    def test_explicit_hours_and_days(self):
+        from datetime import timedelta
+        from museum.community_timezone import requested_history_window
+        self.assertEqual(requested_history_window("summarize last 24 hours"), timedelta(hours=24))
+        self.assertEqual(requested_history_window("tóm tắt 7 ngày"), timedelta(days=7))
+        self.assertEqual(requested_history_window("last week"), timedelta(days=7))
+
+    def test_windows_are_bounded(self):
+        from datetime import timedelta
+        from museum.community_timezone import requested_history_window
+        self.assertEqual(requested_history_window("last 99 days"), timedelta(days=31))
+        self.assertEqual(requested_history_window("last 900 hours"), timedelta(days=31))
+
+    def test_no_window_phrase_returns_none(self):
+        from museum.community_timezone import requested_history_window
+        self.assertIsNone(requested_history_window("please summarize the conversation"))
