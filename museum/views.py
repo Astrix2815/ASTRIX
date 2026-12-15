@@ -1942,6 +1942,8 @@ class MuseumView(discord.ui.View):
     filter_select = discord.ui.Select(
         placeholder=f"Filters · {self.game_filter} / {self.tier_filter}"[:150],
         options=filter_options[:25],
+        min_values=1,
+        max_values=2,
         row=1,
     )
 
@@ -1949,11 +1951,14 @@ class MuseumView(discord.ui.View):
       if not await self._check_owner(interaction):
         return
       await interaction.response.defer()
-      kind, _, selected = interaction.data["values"][0].partition("|")
-      if kind == "game":
-        self.game_filter = selected if selected == "All" or selected in games else "All"
-      elif kind == "tier":
-        self.tier_filter = selected if selected == "All" or selected in TIER_ORDER else "All"
+      # Game and rarity share one compact menu. Allow both current filters to
+      # remain selected; Discord rejects multiple defaults when max_values=1.
+      for raw_value in interaction.data.get("values", []):
+        kind, _, selected = str(raw_value).partition("|")
+        if kind == "game" and (selected == "All" or selected in games):
+          self.game_filter = selected
+        elif kind == "tier" and (selected == "All" or selected in TIER_ORDER):
+          self.tier_filter = selected
       self.page = 0
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload)
