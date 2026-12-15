@@ -1892,7 +1892,7 @@ class MuseumView(discord.ui.View):
         discord.SelectOption(label="Sort: Z–A", value="__SORT_ZA__", emoji="🔠"),
     ])
     category_select = discord.ui.Select(
-        placeholder="Curio collection / Alphabetical Sort...",
+        placeholder=ui_text(self.language, "Exhibit Type / Alphabetical Sort..."),
         options=category_options,
         row=0,
     )
