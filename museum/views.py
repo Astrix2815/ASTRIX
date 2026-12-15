@@ -3548,15 +3548,21 @@ class _SectionedCatalogSearchModal(discord.ui.Modal):
     # original catalog message through its stored message handle instead.
     message = getattr(parent, "message", None)
     if message is None:
-      return await _localized_interaction_send(
+      return await _localized_followup_send(
           interaction, parent.language,
           "I couldn't reconnect this search to the original panel. Run the command again.",
           ephemeral=True,
       )
-    await _localized_message_edit(
-        message, parent.language, view=parent,
-        attachments=parent.banner_files + parent.render_files,
-    )
+    if parent.kind == "index" and parent.image_message is not None:
+      await parent.image_message.edit(attachments=parent.banner_files)
+      await _localized_message_edit(
+          message, parent.language, view=parent, attachments=parent.render_files,
+      )
+    else:
+      await _localized_message_edit(
+          message, parent.language, view=parent,
+          attachments=parent.banner_files + parent.render_files,
+      )
 
 
 class _SectionedCatalogView(discord.ui.LayoutView):
