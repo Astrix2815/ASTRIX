@@ -1542,7 +1542,7 @@ class MuseumGame(commands.Cog):
       data: dict | None = None,
       currency: str = "coins",
   ) -> dict:
-    self._sync_character_registry()
+    await asyncio.to_thread(self._sync_character_registry)
     pull_count = max(1, min(100, int(count)))
     cur_type = (
         "shards"
@@ -1555,7 +1555,7 @@ class MuseumGame(commands.Cog):
     cost = self._get_pull_cost(cur_type, pull_count)
 
     if data is None:
-      data = self._load_saves()
+      data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(uid, data)
     player["started"] = True
 
@@ -3592,13 +3592,7 @@ class MuseumGame(commands.Cog):
   ):
     if ctx.interaction and not ctx.interaction.response.is_done():
       await ctx.defer()
-    self._sync_character_registry()
     uid = str(ctx.author.id)
-    data = self._load_saves()
-    player = self._get_player(uid, data)
-    player["started"] = True
-    await self._save_data(data)
-
     roll_cnt, cur_type = parse_pull_arguments(count, currency)
 
     # data=None: load fresh state under the player's lock (not a stale copy).
@@ -3606,6 +3600,7 @@ class MuseumGame(commands.Cog):
         uid, count=roll_cnt, data=None, currency=cur_type
     )
     if res.get("error"):
+      player = res.get("player") or {}
       if player.get("phone_mode"):
         return await self._send_localized(ctx, str(res["error"]))
       view = PullBannerView(
