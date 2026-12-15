@@ -1820,7 +1820,17 @@ class MuseumView(discord.ui.View):
 
   def _build_museum_banner(self, player: dict, names: list[str], max_slots: int, synergy: float = 1.0) -> discord.File:
     pool = getattr(self.cog, "artifact_pool", {}) or {}
+    # The phone hero must represent the curator's actual exhibition, not a
+    # hard-coded archive sample. Prefer the first valid displayed Curio, then
+    # a restored Curio in the current collection, and only then CUR-001.
+    displayed_names = self._get_active_displayed(player)
     featured_name = next(
+        (name for name in displayed_names if name in pool),
+        None,
+    ) or next(
+        (name for name in names if name in pool and self._is_museum_exhibit(name, pool)),
+        None,
+    ) or next(
         (
             name for name, info in pool.items()
             if str((info or {}).get("id") or "") == "CUR-001"
@@ -1829,18 +1839,23 @@ class MuseumView(discord.ui.View):
     )
     featured_info = dict(pool.get(featured_name) or {})
     if not featured_info:
+      archive_item = next(
+          (item for item in ASTRIX_CURIO_ARCHIVE if item.get("name") == featured_name),
+          ASTRIX_CURIO_ARCHIVE[0],
+      )
       featured_info = {
-          "id": "CUR-001",
-          "category": ASTRIX_CURIO_ARCHIVE[0]["category"],
+          "id": archive_item.get("id") or "CUR-001",
+          "category": archive_item.get("category") or "Curios",
           "description": get_curio_description(featured_name),
       }
     image_path = featured_info.get("local_image")
     if not (image_path and os.path.isfile(image_path)):
       image_path = find_local_artwork(featured_name, featured_info)
-    displayed_count = len(self._get_active_displayed(player))
+    displayed_count = len(displayed_names)
     locale = normalize_language(player.get("language") or self.language)
     cache_key = (
         locale, featured_name, str(image_path or ""),
+        tuple(displayed_names),
         int(player.get("museum_lv", 1) or 1),
         str(player.get("museum_name") or ""),
         len(names), displayed_count, max_slots, self.phone_mode, round(float(synergy), 4),
