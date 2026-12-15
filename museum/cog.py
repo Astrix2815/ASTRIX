@@ -5023,10 +5023,7 @@ class BondArchiveView(discord.ui.View):
         emoji="🔎", style=discord.ButtonStyle.success, row=1)
     self.clear_button = discord.ui.Button(label="Clear Search", emoji="✖",
         style=discord.ButtonStyle.secondary, row=1, disabled=not bool(self.query))
-    self.inspect_select = discord.ui.Select(
-        placeholder="Inspect a Bond...", min_values=1, max_values=1,
-        options=[discord.SelectOption(label="No bonds on this page", value="none")],
-        row=2)
+    self.inspect_buttons = []
     self.back_button = discord.ui.Button(label="Back to Archive", emoji="↩️",
         style=discord.ButtonStyle.secondary, row=3, disabled=True)
     self.previous_button.callback = self._previous
@@ -5034,11 +5031,10 @@ class BondArchiveView(discord.ui.View):
     self.close_button.callback = self._close
     self.search_button.callback = self._search
     self.clear_button.callback = self._clear_search
-    self.inspect_select.callback = self._inspect
     self.back_button.callback = self._back_to_archive
     for item in (self.previous_button, self.page_button, self.next_button,
                  self.close_button, self.search_button, self.clear_button,
-                 self.inspect_select, self.back_button):
+                 self.back_button):
       self.add_item(item)
     self._sync()
     localize_view(self, self.language)
@@ -5094,9 +5090,24 @@ class BondArchiveView(discord.ui.View):
                          entry.get("name") == self.selected_entry.get("name")))
         for i, entry in enumerate(current[:25])
     ]
-    self.inspect_select.options = options or [
-        discord.SelectOption(label="No bonds on this page", value="none")]
-    self.inspect_select.disabled = not bool(current) or detail_is_modal
+    # Stitch uses direct "Inspect Bond" actions on each card. Mirror that
+    # with one real Discord button per visible card instead of a detached select.
+    for button in self.inspect_buttons:
+      self.remove_item(button)
+    self.inspect_buttons = []
+    if not detail_is_modal:
+      for index, entry in enumerate(current[:4]):
+        name = str(entry.get("name") or f"Bond {index+1}")
+        button = discord.ui.Button(
+            label=f"Inspect: {name}"[:80],
+            style=discord.ButtonStyle.primary if index == 0 else discord.ButtonStyle.secondary,
+            row=2,
+        )
+        async def inspect_callback(interaction, selected_index=index):
+          await self._select_entry(interaction, selected_index)
+        button.callback = inspect_callback
+        self.inspect_buttons.append(button)
+        self.add_item(button)
 
   def build_embed(self) -> discord.Embed:
     game_order = ("HSR", "GI", "WUWA", "ZZZ", "AE")
@@ -5158,14 +5169,10 @@ class BondArchiveView(discord.ui.View):
     self.selected_entry = None
     await self._edit(interaction)
 
-  async def _inspect(self, interaction: discord.Interaction):
+  async def _select_entry(self, interaction: discord.Interaction, index: int):
     if not await self._owner(interaction):
       return
-    value = (interaction.data or {}).get("values", ["none"])[0]
-    if value == "none":
-      return await interaction.response.defer()
     current = self.pages[self.page] if self.pages else []
-    index = int(value)
     if index < 0 or index >= len(current):
       return await interaction.response.send_message(
           "That Bond is no longer on this page.", ephemeral=True)
