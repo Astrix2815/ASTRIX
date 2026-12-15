@@ -2029,7 +2029,7 @@ class HelpMenuView(discord.ui.LayoutView):
         self._section(f"{emoji} {title}", description, "Open", lambda i, target=key: self._switch(i, target), emoji,
             discord.ButtonStyle.primary if key in {"museum_collection", "museum_team", "museum_economy"} else discord.ButtonStyle.secondary)
       self._nav("Back to Help", lambda i: self._switch(i, "home"))
-      localize_view(self, self._locale())
+      localize_view(self, self.language)
       return
 
     if self.mode in self.MUSEUM_COMMANDS:
@@ -2053,7 +2053,7 @@ class HelpMenuView(discord.ui.LayoutView):
             "▶️" if runnable else "ℹ️",
             discord.ButtonStyle.success if runnable else discord.ButtonStyle.secondary)
       self._nav("Back to Categories", lambda i: self._switch(i, "museum"))
-      localize_view(self, self._locale())
+      localize_view(self, self.language)
       return
 
     if self.mode == "build":
@@ -2063,7 +2063,7 @@ class HelpMenuView(discord.ui.LayoutView):
       for alias, game in (("hsr", "Honkai: Star Rail"), ("gi", "Genshin Impact"), ("wuwa", "Wuthering Waves"), ("zzz", "Zenless Zone Zero"), ("ae", "Arknights: Endfield")):
         self._section(f"a {alias} <name>", f"Open the {game} character image archive.", "Usage", lambda i, cmd=f"a {alias} <name>": self._show_usage(i, cmd), "🖼️")
       self._nav("Back to Help", lambda i: self._switch(i, "home"))
-      localize_view(self, self._locale())
+      localize_view(self, self.language)
       return
 
     if self.mode == "suggestions":
@@ -2074,7 +2074,7 @@ class HelpMenuView(discord.ui.LayoutView):
       self._section("UI / UX", "Suggest layout, readability and interaction improvements.", "Send", self._open_suggestion, "🎨", discord.ButtonStyle.success)
       self._nav("Back to Help", lambda i: self._switch(i, "home"))
 
-    localize_view(self, self._locale())
+    localize_view(self, self.language)
 
   async def _open_language(self, interaction: discord.Interaction):
     if not await self._check_owner(interaction):
@@ -2095,7 +2095,7 @@ class HelpMenuView(discord.ui.LayoutView):
     await interaction.response.defer(ephemeral=True, thinking=True)
     cog = bot.get_cog("MuseumGame")
     if cog is None:
-      return await interaction.followup.send("The Museum systems are still loading. Please try again.", ephemeral=True)
+      return await interaction.followup.send(self._copy("The Museum systems are still loading. Please try again."), ephemeral=True)
     from museum.views import MuseumHubView
     data = await asyncio.to_thread(cog._load_saves)
     player = cog._get_player(self.uid, data)
