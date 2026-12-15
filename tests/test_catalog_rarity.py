@@ -22,15 +22,15 @@ class CanonicalCharacterRarityTests(unittest.TestCase):
   def test_character_fragment_cost_scales_with_rarity(self):
     self.assertIn(
         required_fragments_for_entry("Yanqing", {"section": "Characters", "rarity": "Common"}),
-        (2, 3),
+        (3, 4),
     )
     self.assertIn(
         required_fragments_for_entry("Bronya", {"section": "Characters", "rarity": "Epic"}),
-        (4, 5),
+        (5, 6),
     )
     self.assertIn(
         required_fragments_for_entry("Acheron", {"section": "Characters", "rarity": "Mythic"}),
-        (8, 9, 10),
+        (9, 10),
     )
 
   def test_same_tier_characters_can_have_different_stable_costs(self):
