@@ -576,7 +576,7 @@ if __name__ == "__main__":
 
 
 class RemainingPhoneModeCoverageTests(unittest.TestCase):
-    def test_unlock_phone_gallery_shows_six_while_list_keeps_two(self):
+    def test_phone_index_and_unlock_banners_match_the_two_entry_list(self):
         from pathlib import Path
 
         root = Path(__file__).resolve().parents[1]
@@ -585,9 +585,23 @@ class RemainingPhoneModeCoverageTests(unittest.TestCase):
             "class SectionedUnlockView", 1
         )[0]
         self.assertIn("self.logic.per_page = 2 if self.phone_mode else 4", section)
-        self.assertIn("banner_page = page // 3", section)
-        self.assertIn("(len(items) + 5) // 6", section)
-        self.assertIn("banner_chunk = items[banner_page * 6:banner_page * 6 + 6]", section)
+        self.assertIn("banner_chunk = chunk", section)
+        self.assertIn("phone_mode=self.phone_mode", section)
+        self.assertNotIn("banner_page = page // 3", section)
+        self.assertNotIn("banner_chunk = items[banner_page * 6:banner_page * 6 + 6]", section)
+
+    def test_phone_profile_uses_one_complete_section_selector(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "museum" / "views.py").read_text(encoding="utf-8")
+        profile = source.split("class CuratorProfileView", 1)[1].split(
+            "class LanguageSettingsView", 1
+        )[0]
+        self.assertIn("if self.phone_mode:", profile)
+        self.assertIn("return tabs + [k for k, *_ in self.DETAIL_OPTIONS if k not in tabs]", profile)
+        self.assertIn("# Phone uses one complete navigation menu", profile)
+        self.assertIn("PHONE SECTION NAVIGATION", profile)
 
     def test_geode_phone_mode_uses_one_selected_stone_buy_and_crack_panel(self):
         from pathlib import Path
