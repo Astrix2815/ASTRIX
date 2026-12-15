@@ -1,0 +1,316 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ASTRIX — Bond Explorer (Phone)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        surface: '#0B0E14',
+        'surface-low': '#111622',
+        'surface-card': '#161C2C',
+        'surface-elevated': '#1E263B',
+        'surface-slot': '#0D111A',
+        outline: '#273149',
+        'outline-subtle': '#1D2538',
+        primary: '#E6B85C',
+        'primary-dim': 'rgba(230, 184, 92, 0.14)',
+        secondary: '#5CE1E6',
+        'secondary-dim': 'rgba(92, 225, 230, 0.12)',
+        'on-surface': '#F1F5F9',
+        'on-muted': '#94A3B8',
+        'on-subtle': '#8A99B0',
+        'rarity-mythic': '#F5C451',
+        'rarity-legendary': '#F28C52',
+        'rarity-epic': '#A78BFA',
+        'rarity-rare': '#60A5FA',
+        'status-ok': '#34D399',
+      },
+      fontFamily: {
+        display: ['"Space Grotesk"', 'sans-serif'],
+        body: ['"Plus Jakarta Sans"', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'monospace'],
+      },
+    },
+  },
+};
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .bg-astral-grid {
+      background-image: radial-gradient(rgba(92, 225, 230, 0.07) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased m-0 p-0">
+  <div class="w-full max-w-[390px] mx-auto min-h-[884px] bg-surface bg-astral-grid relative flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Top Cyan -> Gold -> Cyan Accent Line -->
+    <div class="h-1 w-full bg-gradient-to-r from-secondary via-primary to-secondary shrink-0"></div>
+
+    <!-- LIST VIEW: Bond Explorer -->
+    <main id="phone-list-view" class="flex-1 px-3.5 py-3.5 flex flex-col gap-3">
+      <!-- Compact ASTRIX Header -->
+      <header class="flex flex-col items-center text-center gap-1">
+        <span class="font-mono text-[10px] uppercase tracking-widest text-secondary">ASTRIX // BOND ARCHIVE</span>
+        <div class="flex items-center gap-2.5 w-full">
+          <div class="h-px flex-1 bg-primary/40"></div>
+          <span class="text-primary text-xs">◆</span>
+          <h1 class="font-display text-lg font-bold tracking-tight text-on-surface">Bond Explorer</h1>
+          <span class="text-primary text-xs">◆</span>
+          <div class="h-px flex-1 bg-primary/40"></div>
+        </div>
+        <p class="text-[11px] text-on-muted">Search characters or browse multiverse Bonds • Page 1 / 4</p>
+      </header>
+
+      <!-- Character Search + Clear Search -->
+      <section class="flex items-center gap-2">
+        <div class="relative flex-1">
+          <span class="material-symbols-outlined text-on-muted text-lg absolute left-3 top-1/2 -translate-y-1/2">search</span>
+          <input id="phone-search-input" type="text" placeholder="Search character name..." class="w-full min-h-[44px] pl-10 pr-3 rounded-xl bg-surface-low border border-outline text-xs text-on-surface placeholder:text-on-subtle focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        </div>
+        <button id="phone-clear-btn" type="button" class="min-h-[44px] px-3 rounded-xl bg-surface-low border border-outline font-mono text-[11px] font-semibold text-on-muted focus-visible:ring-2 focus-visible:ring-primary shrink-0">
+          Clear
+        </button>
+      </section>
+
+      <!-- Vertically Stacked Bond Cards (1 Column) -->
+      <section id="phone-bond-list" class="flex flex-col gap-3">
+        <!-- Card 1: 3-Member CROSS-WORLD THEME -->
+        <article data-bond-id="stormbound" class="phone-bond-card bg-surface-low border border-outline rounded-2xl p-3 relative flex flex-col gap-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2 py-0.5 rounded-md bg-secondary-dim border border-secondary/40 font-mono text-[9px] font-bold text-secondary">CROSS-WORLD THEME</span>
+            <span class="font-mono text-[10px] font-bold text-primary">3 Members</span>
+          </div>
+
+          <div>
+            <h2 class="font-display text-base font-bold text-on-surface">Stormbound Blades</h2>
+            <p class="text-[11px] text-on-muted mt-0.5">ASTRIX discovery linking lightning-aligned blade wielders.</p>
+          </div>
+
+          <!-- 3 Members: Balanced 3-col portrait strip -->
+          <div class="grid grid-cols-3 gap-2">
+            <div class="bg-surface-card border border-outline rounded-xl p-1.5 flex flex-col items-center text-center gap-1">
+              <div class="w-full h-12 rounded-lg bg-surface-slot border border-dashed border-rarity-mythic/60 flex items-center justify-center">
+                <span class="material-symbols-outlined text-on-subtle text-base">person_outline</span>
+              </div>
+              <div class="font-display text-[10px] font-bold text-on-surface truncate w-full">Acheron</div>
+              <div class="font-mono text-[9px] text-secondary">HSR</div>
+            </div>
+            <div class="bg-surface-card border border-outline rounded-xl p-1.5 flex flex-col items-center text-center gap-1">
+              <div class="w-full h-12 rounded-lg bg-surface-slot border border-dashed border-rarity-mythic/60 flex items-center justify-center">
+                <span class="material-symbols-outlined text-on-subtle text-base">person_outline</span>
+              </div>
+              <div class="font-display text-[10px] font-bold text-on-surface truncate w-full">Raiden Shogun</div>
+              <div class="font-mono text-[9px] text-secondary">GI</div>
+            </div>
+            <div class="bg-surface-card border border-outline rounded-xl p-1.5 flex flex-col items-center text-center gap-1">
+              <div class="w-full h-12 rounded-lg bg-surface-slot border border-dashed border-rarity-legendary/60 flex items-center justify-center">
+                <span class="material-symbols-outlined text-on-subtle text-base">person_outline</span>
+              </div>
+              <div class="font-display text-[10px] font-bold text-on-surface truncate w-full">Miyabi</div>
+              <div class="font-mono text-[9px] text-secondary">ZZZ</div>
+            </div>
+          </div>
+
+          <button type="button" onclick="openPhoneDetail(&#39;stormbound&#39;)" class="w-full min-h-[44px] rounded-xl bg-surface-card border border-outline font-mono text-xs font-semibold text-primary flex items-center justify-center gap-1.5 focus-visible:ring-2 focus-visible:ring-primary">
+            <span>Inspect Bond</span>
+            <span class="material-symbols-outlined text-sm">arrow_forward</span>
+          </button>
+        </article>
+
+        <!-- Card 2: 4-Member CANON FACTION (Expands vertically in 2x2) -->
+        <article data-bond-id="astral-express" class="phone-bond-card bg-surface-low border border-outline rounded-2xl p-3 relative flex flex-col gap-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2 py-0.5 rounded-md bg-primary-dim border border-primary/40 font-mono text-[9px] font-bold text-primary">CANON FACTION</span>
+            <span class="font-mono text-[10px] font-bold text-on-surface">4 Members • HSR</span>
+          </div>
+
+          <div>
+            <h2 class="font-display text-base font-bold text-on-surface">Astral Express Crew</h2>
+            <p class="text-[11px] text-on-muted mt-0.5">Official Honkai: Star Rail trailblazing crew.</p>
+          </div>
+
+          <!-- 4 Members: Expanded 2x2 so portraits stay readable -->
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-surface-card border border-outline rounded-xl p-1.5 flex items-center gap-2">
+              <div class="w-10 h-10 rounded-lg bg-surface-slot border border-dashed border-rarity-mythic/60 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-on-subtle text-sm">person_outline</span>
+              </div>
+              <div class="min-w-0">
+                <div class="font-display text-[11px] font-bold text-on-surface truncate">Trailblazer</div>
+                <div class="font-mono text-[9px] text-primary">HSR</div>
+              </div>
+            </div>
+            <div class="bg-surface-card border border-outline rounded-xl p-1.5 flex items-center gap-2">
+              <div class="w-10 h-10 rounded-lg bg-surface-slot border border-dashed border-rarity-epic/60 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-on-subtle text-sm">person_outline</span>
+              </div>
+              <div class="min-w-0">
+                <div class="font-display text-[11px] font-bold text-on-surface truncate">March 7th</div>
+                <div class="font-mono text-[9px] text-primary">HSR</div>
+              </div>
+            </div>
+            <div class="bg-surface-card border border-outline rounded-xl p-1.5 flex items-center gap-2">
+              <div class="w-10 h-10 rounded-lg bg-surface-slot border border-dashed border-rarity-epic/60 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-on-subtle text-sm">person_outline</span>
+              </div>
+              <div class="min-w-0">
+                <div class="font-display text-[11px] font-bold text-on-surface truncate">Dan Heng</div>
+                <div class="font-mono text-[9px] text-primary">HSR</div>
+              </div>
+            </div>
+            <div class="bg-surface-card border border-outline rounded-xl p-1.5 flex items-center gap-2">
+              <div class="w-10 h-10 rounded-lg bg-surface-slot border border-dashed border-rarity-legendary/60 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-on-subtle text-sm">person_outline</span>
+              </div>
+              <div class="min-w-0">
+                <div class="font-display text-[11px] font-bold text-on-surface truncate">Himeko</div>
+                <div class="font-mono text-[9px] text-primary">HSR</div>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" onclick="openPhoneDetail(&#39;astral-express&#39;)" class="w-full min-h-[44px] rounded-xl bg-surface-card border border-outline font-mono text-xs font-semibold text-primary flex items-center justify-center gap-1.5 focus-visible:ring-2 focus-visible:ring-primary">
+            <span>Inspect Bond</span>
+            <span class="material-symbols-outlined text-sm">arrow_forward</span>
+          </button>
+        </article>
+      </section>
+
+      <!-- Accessible Discord Navigation Footer -->
+      <footer class="flex items-center justify-between gap-2 pt-1 font-mono text-[11px]">
+        <button type="button" class="min-h-[44px] px-3 rounded-xl bg-surface-low border border-outline text-on-muted focus-visible:ring-2 focus-visible:ring-primary">← Prev</button>
+        <button type="button" class="min-h-[44px] px-3 rounded-xl bg-surface-low border border-outline text-on-muted focus-visible:ring-2 focus-visible:ring-primary">Close</button>
+        <button type="button" class="min-h-[44px] px-3 rounded-xl bg-surface-low border border-outline text-on-surface focus-visible:ring-2 focus-visible:ring-primary">Next →</button>
+      </footer>
+    </main>
+
+    <!-- DEDICATED FULL-SCREEN BOND DETAIL VIEW (Opened when inspecting a Bond) -->
+    <main id="phone-detail-view" class="hidden flex-1 px-3.5 py-3.5 flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <button type="button" onclick="closePhoneDetail()" class="min-h-[44px] px-3 rounded-xl bg-surface-low border border-outline font-mono text-xs text-on-surface flex items-center gap-1.5 focus-visible:ring-2 focus-visible:ring-primary">
+          <span class="material-symbols-outlined text-base">arrow_back</span>
+          <span>Back to Archive</span>
+        </button>
+        <span class="font-mono text-[10px] uppercase tracking-widest text-secondary">BOND DETAIL</span>
+      </div>
+
+      <section class="bg-surface-low border border-outline rounded-2xl p-3.5 flex flex-col gap-2">
+        <div id="p-detail-badges" class="flex flex-wrap items-center gap-1.5"></div>
+        <h2 id="p-detail-title" class="font-display text-xl font-bold text-on-surface"></h2>
+      </section>
+
+      <!-- Balanced 2-Column Member Portraits -->
+      <section class="bg-surface-low border border-outline rounded-2xl p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between font-mono text-[10px] uppercase text-on-muted">
+          <span>◆ Bond Members</span>
+          <span id="p-detail-count" class="text-primary font-bold"></span>
+        </div>
+        <div id="p-detail-members" class="grid grid-cols-2 gap-2.5"></div>
+      </section>
+
+      <section class="bg-surface-low border border-outline rounded-2xl p-3.5 flex flex-col gap-1.5">
+        <span id="p-detail-origin" class="font-mono text-[10px] uppercase tracking-wider text-secondary"></span>
+        <p id="p-detail-desc" class="text-xs text-on-muted leading-relaxed"></p>
+      </section>
+
+      <section class="bg-surface-low border border-primary/30 rounded-2xl p-3.5 flex flex-col gap-1.5">
+        <span class="font-mono text-[10px] uppercase tracking-wider text-primary">Supported Archive Effect</span>
+        <p id="p-detail-effect" class="font-mono text-xs text-on-surface"></p>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const PHONE_BONDS = {
+      stormbound: {
+        title: 'Stormbound Blades',
+        type: 'CROSS-WORLD THEME',
+        scope: 'Cross-Game',
+        count: '3 Members',
+        origin: 'ASTRIX Thematic Discovery',
+        desc: 'An ASTRIX-original cross-world connection uniting lightning-aligned blade wielders across Honkai: Star Rail, Genshin Impact, and Zenless Zone Zero.',
+        effect: 'Contributes to Cross-Game Synergy multiplier (×1.50 for 3+ games).',
+        members: [
+          { name: 'Acheron', game: 'HSR' },
+          { name: 'Raiden Shogun', game: 'GI' },
+          { name: 'Miyabi', game: 'ZZZ' }
+        ]
+      },
+      'astral-express': {
+        title: 'Astral Express Crew',
+        type: 'CANON FACTION',
+        scope: 'Same-Game • HSR',
+        count: '4 Members',
+        origin: 'Source-Game Canon Faction',
+        desc: 'Verified official faction from Honkai: Star Rail. Trailblazers journeying across the cosmos aboard the Astral Express.',
+        effect: 'Archive Faction Entry: recognized as an official same-universe group.',
+        members: [
+          { name: 'Trailblazer', game: 'HSR' },
+          { name: 'March 7th', game: 'HSR' },
+          { name: 'Dan Heng', game: 'HSR' },
+          { name: 'Himeko', game: 'HSR' }
+        ]
+      }
+    };
+
+    function openPhoneDetail(id) {
+      const b = PHONE_BONDS[id];
+      if (!b) return;
+      document.getElementById('phone-list-view').classList.add('hidden');
+      document.getElementById('phone-detail-view').classList.remove('hidden');
+      document.getElementById('p-detail-title').textContent = b.title;
+      document.getElementById('p-detail-count').textContent = b.count;
+      document.getElementById('p-detail-origin').textContent = b.origin;
+      document.getElementById('p-detail-desc').textContent = b.desc;
+      document.getElementById('p-detail-effect').textContent = b.effect;
+
+      const isCanon = b.type === 'CANON FACTION';
+      document.getElementById('p-detail-badges').innerHTML = isCanon
+        ? `<span class="px-2 py-0.5 rounded-md bg-primary-dim border border-primary/40 font-mono text-[10px] font-bold text-primary">CANON FACTION</span><span class="px-2 py-0.5 rounded-md bg-surface-card border border-outline font-mono text-[10px] text-on-muted">${b.scope}</span>`
+        : `<span class="px-2 py-0.5 rounded-md bg-secondary-dim border border-secondary/40 font-mono text-[10px] font-bold text-secondary">CROSS-WORLD THEME</span><span class="px-2 py-0.5 rounded-md bg-surface-card border border-outline font-mono text-[10px] text-on-muted">${b.scope}</span>`;
+
+      document.getElementById('p-detail-members').innerHTML = b.members.map(m => `
+        <div class="bg-surface-card border border-outline rounded-xl p-2 flex flex-col gap-1.5">
+          <div class="w-full h-20 rounded-lg bg-surface-slot border border-dashed border-primary/50 flex flex-col items-center justify-center">
+            <span class="material-symbols-outlined text-on-subtle text-xl">person_outline</span>
+            <span class="font-mono text-[8px] text-on-subtle">ARTWORK</span>
+          </div>
+          <div class="flex items-center justify-between px-0.5">
+            <span class="font-display text-xs font-bold text-on-surface truncate">${m.name}</span>
+            <span class="font-mono text-[10px] text-secondary font-bold">${m.game}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function closePhoneDetail() {
+      document.getElementById('phone-detail-view').classList.add('hidden');
+      document.getElementById('phone-list-view').classList.remove('hidden');
+    }
+
+    const pSearch = document.getElementById('phone-search-input');
+    const pClear = document.getElementById('phone-clear-btn');
+    const pCards = document.querySelectorAll('.phone-bond-card');
+
+    function filterPhone() {
+      const q = pSearch.value.trim().toLowerCase();
+      pCards.forEach(c => {
+        const b = PHONE_BONDS[c.dataset.bondId];
+        const match = !q || b.members.some(m => m.name.toLowerCase().includes(q)) || b.title.toLowerCase().includes(q);
+        c.classList.toggle('hidden', !match);
+      });
+    }
+    pSearch.addEventListener('input', filterPhone);
+    pClear.addEventListener('click', () => {
+      pSearch.value = '';
+      filterPhone();
+    });
+  </script>
+
+
+</body></html>

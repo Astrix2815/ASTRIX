@@ -1,0 +1,229 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ASTRIX — Profile (Phone)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        surface: '#0B0E14',
+        'surface-low': '#111622',
+        'surface-card': '#161C2C',
+        'surface-elevated': '#1E263B',
+        'surface-slot': '#0D111A',
+        outline: '#273149',
+        'outline-subtle': '#1D2538',
+        primary: '#E6B85C',
+        'primary-dim': 'rgba(230, 184, 92, 0.14)',
+        secondary: '#5CE1E6',
+        'secondary-dim': 'rgba(92, 225, 230, 0.12)',
+        'on-surface': '#F1F5F9',
+        'on-muted': '#94A3B8',
+        'on-subtle': '#8A99B0',
+        'rarity-mythic': '#F5C451',
+        'rarity-legendary': '#F28C52',
+        'rarity-epic': '#A78BFA',
+        'rarity-rare': '#60A5FA',
+        'status-ok': '#34D399',
+      },
+      fontFamily: {
+        display: ['"Space Grotesk"', 'sans-serif'],
+        body: ['"Plus Jakarta Sans"', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'monospace'],
+      },
+    },
+  },
+};
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .bg-astral-grid {
+      background-image: radial-gradient(rgba(92, 225, 230, 0.07) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased m-0 p-0">
+  <div class="w-full max-w-[390px] mx-auto min-h-[884px] bg-surface bg-astral-grid relative flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Top Cyan -> Gold -> Cyan Accent Line -->
+    <div class="h-1 w-full bg-gradient-to-r from-secondary via-primary to-secondary shrink-0"></div>
+
+    <main class="flex-1 px-3.5 py-3.5 flex flex-col gap-2.5">
+      <!-- Centered ASTRIX Eyebrow + Diamond Ornament Title -->
+      <header class="flex flex-col items-center text-center gap-1">
+        <span class="font-mono text-[10px] uppercase tracking-widest text-secondary">ASTRIX // CURATOR IDENTITY</span>
+        <div class="flex items-center gap-2.5 w-full">
+          <div class="h-px flex-1 bg-primary/40"></div>
+          <span class="text-primary text-xs">◆</span>
+          <h1 class="font-display text-lg font-bold tracking-tight text-on-surface">Curator Profile</h1>
+          <span class="text-primary text-xs">◆</span>
+          <div class="h-px flex-1 bg-primary/40"></div>
+        </div>
+      </header>
+
+      <!-- Compact Identity Card: Avatar + Name/Title/Lv + EXP -->
+      <section class="bg-surface-low border border-outline rounded-2xl p-3 relative flex flex-col gap-2.5">
+        <span class="absolute top-1.5 left-1.5 w-2.5 h-2.5 border-t-2 border-l-2 border-primary/70 rounded-tl-sm"></span>
+        <span class="absolute top-1.5 right-1.5 w-2.5 h-2.5 border-t-2 border-r-2 border-primary/70 rounded-tr-sm"></span>
+
+        <div class="flex items-center gap-3.5">
+          <div class="w-16 h-16 rounded-full bg-surface-slot border-2 border-dashed border-primary/60 flex flex-col items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-on-subtle text-xl">person_outline</span>
+            <span class="font-mono text-[8px] text-on-subtle uppercase">Avatar</span>
+          </div>
+          <div class="min-w-0 flex-1">
+            <h2 class="font-display text-xl font-bold text-on-surface leading-tight">Silver</h2>
+            <div class="flex items-center flex-wrap gap-1.5 mt-1">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-elevated border border-outline font-mono text-[10px] font-semibold text-rarity-mythic">
+                <span>◆</span> Mythic Chosen
+              </span>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-dim border border-primary/40 font-mono text-[10px] font-bold text-primary">
+                Lv. 100
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-outline-subtle">
+          <div class="flex items-center justify-between font-mono text-[10px] tabular-nums mb-1">
+            <span class="text-on-muted">Curator EXP</span>
+            <span class="text-on-surface font-semibold">48,200 / 50,000 (96%)</span>
+          </div>
+          <div class="h-1.5 w-full rounded-full bg-surface-card border border-outline-subtle overflow-hidden">
+            <div class="h-full w-[96%] bg-gradient-to-r from-secondary to-primary rounded-full"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Currencies & Geodes -->
+      <section class="bg-surface-low border border-outline rounded-2xl p-3 flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <span class="font-mono text-[10px] uppercase tracking-wider text-on-muted">◆ Currencies &amp; Geodes</span>
+          <span class="font-mono text-[10px] text-on-subtle">VAULT</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div class="bg-surface-card border border-outline rounded-xl px-2.5 py-2 flex items-center justify-between">
+            <div>
+              <div class="text-[10px] text-on-muted">Coins</div>
+              <div class="font-mono text-xs font-bold text-primary tabular-nums">54,734,997</div>
+            </div>
+            <span class="material-symbols-outlined text-primary text-lg">monetization_on</span>
+          </div>
+          <div class="bg-surface-card border border-outline rounded-xl px-2.5 py-2 flex items-center justify-between">
+            <div>
+              <div class="text-[10px] text-on-muted">Astral Shards</div>
+              <div class="font-mono text-xs font-bold text-secondary tabular-nums">9,998,902</div>
+            </div>
+            <span class="material-symbols-outlined text-secondary text-lg">diamond</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 font-mono text-center tabular-nums">
+          <div class="bg-surface-card/80 border border-outline-subtle rounded-lg py-1.5 px-2 flex items-center justify-between">
+            <span class="text-[10px] text-on-muted">Rough</span>
+            <span class="text-xs font-bold text-on-surface">52</span>
+          </div>
+          <div class="bg-surface-card/80 border border-outline-subtle rounded-lg py-1.5 px-2 flex items-center justify-between">
+            <span class="text-[10px] text-secondary">Astral</span>
+            <span class="text-xs font-bold text-on-surface">52</span>
+          </div>
+          <div class="bg-surface-card/80 border border-outline-subtle rounded-lg py-1.5 px-2 flex items-center justify-between">
+            <span class="text-[10px] text-rarity-mythic">Prim</span>
+            <span class="text-xs font-bold text-on-surface">51</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Collection & Activity Progression -->
+      <section class="bg-surface-low border border-outline rounded-2xl p-3 flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <span class="font-mono text-[10px] uppercase tracking-wider text-on-muted">◆ Collection &amp; Activity</span>
+          <span class="font-mono text-[10px] text-status-ok font-semibold">100.0%</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 font-mono text-xs tabular-nums">
+          <div class="bg-surface-card border border-outline rounded-xl px-2.5 py-2">
+            <div class="text-[10px] text-on-muted">Restored</div>
+            <div class="text-xs font-bold text-on-surface">1,295 / 1,295</div>
+          </div>
+          <div class="bg-surface-card border border-outline rounded-xl px-2.5 py-2">
+            <div class="text-[10px] text-on-muted">Armaments</div>
+            <div class="text-xs font-bold text-secondary">312 Unlocked</div>
+          </div>
+          <div class="bg-surface-card border border-outline rounded-xl px-2.5 py-2">
+            <div class="text-[10px] text-on-muted">Museum • Dig</div>
+            <div class="text-xs font-bold text-on-surface">Lv.100 • Lv.100</div>
+          </div>
+          <div class="bg-surface-card border border-outline rounded-xl px-2.5 py-2">
+            <div class="text-[10px] text-on-muted">Achieve • Streak</div>
+            <div class="text-xs font-bold text-primary">12/12 • 3d</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Team & Showcase -->
+      <section class="bg-surface-low border border-outline rounded-2xl p-2.5 flex flex-col gap-2">
+        <div class="flex items-center justify-between px-0.5">
+          <span class="font-mono text-[10px] uppercase tracking-wider text-on-muted">◆ Team &amp; Showcase</span>
+          <span class="font-mono text-[10px] text-secondary">SYNERGY ×1.60</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div class="bg-surface-card border border-outline rounded-xl p-1.5 flex flex-col gap-1.5">
+            <div class="w-full h-20 rounded-lg bg-surface-slot border border-dashed border-rarity-mythic/60 flex flex-col items-center justify-center gap-0.5 relative">
+              <span class="material-symbols-outlined text-on-subtle text-xl">add_photo_alternate</span>
+              <span class="font-mono text-[9px] text-on-subtle uppercase tracking-wider">Artwork</span>
+              <span class="absolute top-1 right-1 px-1.5 py-0.5 rounded bg-surface-card/90 border border-rarity-mythic/40 font-mono text-[8px] font-bold text-rarity-mythic">HSR</span>
+            </div>
+            <div class="px-1 flex items-center justify-between gap-1">
+              <span class="font-display text-xs font-bold text-on-surface truncate">Silver Wolf</span>
+              <span class="font-mono text-[10px] text-on-muted shrink-0">Lv.999</span>
+            </div>
+          </div>
+
+          <div class="bg-surface-card border border-outline rounded-xl p-1.5 flex flex-col gap-1.5">
+            <div class="w-full h-20 rounded-lg bg-surface-slot border border-dashed border-rarity-mythic/60 flex flex-col items-center justify-center gap-0.5 relative">
+              <span class="material-symbols-outlined text-on-subtle text-xl">add_photo_alternate</span>
+              <span class="font-mono text-[9px] text-on-subtle uppercase tracking-wider">Artwork</span>
+              <span class="absolute top-1 right-1 px-1.5 py-0.5 rounded bg-surface-card/90 border border-rarity-mythic/40 font-mono text-[8px] font-bold text-rarity-mythic">GI</span>
+            </div>
+            <div class="px-1 flex items-center justify-between gap-1">
+              <span class="font-display text-xs font-bold text-on-surface truncate">Zhongli</span>
+              <span class="font-mono text-[10px] text-on-muted shrink-0">Lv.80</span>
+            </div>
+          </div>
+
+          <div class="bg-surface-card border border-outline rounded-xl p-1.5 flex flex-col gap-1.5">
+            <div class="w-full h-20 rounded-lg bg-surface-slot border border-dashed border-rarity-legendary/60 flex flex-col items-center justify-center gap-0.5 relative">
+              <span class="material-symbols-outlined text-on-subtle text-xl">add_photo_alternate</span>
+              <span class="font-mono text-[9px] text-on-subtle uppercase tracking-wider">Artwork</span>
+              <span class="absolute top-1 right-1 px-1.5 py-0.5 rounded bg-surface-card/90 border border-rarity-legendary/40 font-mono text-[8px] font-bold text-rarity-legendary">WuWa</span>
+            </div>
+            <div class="px-1 flex items-center justify-between gap-1">
+              <span class="font-display text-xs font-bold text-on-surface truncate">Jinhsi</span>
+              <span class="font-mono text-[10px] text-on-muted shrink-0">Lv.80</span>
+            </div>
+          </div>
+
+          <div class="bg-surface-card border border-outline rounded-xl p-1.5 flex flex-col gap-1.5">
+            <div class="w-full h-20 rounded-lg bg-surface-slot border border-dashed border-rarity-epic/60 flex flex-col items-center justify-center gap-0.5 relative">
+              <span class="material-symbols-outlined text-on-subtle text-xl">add_photo_alternate</span>
+              <span class="font-mono text-[9px] text-on-subtle uppercase tracking-wider">Artwork</span>
+              <span class="absolute top-1 right-1 px-1.5 py-0.5 rounded bg-surface-card/90 border border-rarity-epic/40 font-mono text-[8px] font-bold text-rarity-epic">ZZZ</span>
+            </div>
+            <div class="px-1 flex items-center justify-between gap-1">
+              <span class="font-display text-xs font-bold text-on-surface truncate">Miyabi</span>
+              <span class="font-mono text-[10px] text-on-muted shrink-0">Lv.80</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

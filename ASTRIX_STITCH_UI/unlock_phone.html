@@ -1,0 +1,144 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ASTRIX — Unlock (Phone)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        surface: '#0B0E14',
+        'surface-low': '#111622',
+        'surface-card': '#161C2C',
+        'surface-elevated': '#1E263B',
+        'surface-slot': '#0D111A',
+        outline: '#273149',
+        'outline-subtle': '#1D2538',
+        primary: '#E6B85C',
+        'primary-dim': 'rgba(230, 184, 92, 0.14)',
+        secondary: '#5CE1E6',
+        'secondary-dim': 'rgba(92, 225, 230, 0.12)',
+        'on-surface': '#F1F5F9',
+        'on-muted': '#94A3B8',
+        'on-subtle': '#8A99B0',
+        'rarity-mythic': '#F5C451',
+        'rarity-legendary': '#F28C52',
+        'rarity-epic': '#A78BFA',
+        'rarity-rare': '#60A5FA',
+        'status-ok': '#34D399',
+      },
+      fontFamily: {
+        display: ['"Space Grotesk"', 'sans-serif'],
+        body: ['"Plus Jakarta Sans"', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'monospace'],
+      },
+    },
+  },
+};
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .bg-astral-grid {
+      background-image: radial-gradient(rgba(230, 184, 92, 0.07) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased m-0 p-0">
+  <div class="w-full max-w-[390px] mx-auto min-h-[884px] bg-surface bg-astral-grid relative flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <div class="h-1 w-full bg-gradient-to-r from-secondary via-primary to-secondary shrink-0"></div>
+
+    <main class="flex-1 px-4 py-5 flex flex-col gap-3.5">
+      <header class="flex flex-col items-center text-center gap-1">
+        <span class="font-mono text-[10px] uppercase tracking-widest text-primary">ASTRIX // PERSONAL COLLECTION</span>
+        <div class="flex items-center gap-3 w-full">
+          <div class="h-px flex-1 bg-primary/40"></div>
+          <span class="text-primary text-xs">◆</span>
+          <h1 class="font-display text-xl font-bold text-on-surface">Unlocked &amp; Progress</h1>
+          <span class="text-primary text-xs">◆</span>
+          <div class="h-px flex-1 bg-primary/40"></div>
+        </div>
+      </header>
+
+      <!-- Collection Summary -->
+      <section class="grid grid-cols-2 gap-2.5 font-mono tabular-nums">
+        <div class="bg-surface-card border border-outline rounded-xl p-3 text-center">
+          <div class="text-[10px] text-on-muted uppercase">Characters</div>
+          <div class="font-display text-lg font-bold text-primary">1,295</div>
+        </div>
+        <div class="bg-surface-card border border-outline rounded-xl p-3 text-center">
+          <div class="text-[10px] text-on-muted uppercase">Armaments</div>
+          <div class="font-display text-lg font-bold text-secondary">312</div>
+        </div>
+      </section>
+
+      <!-- Filters: Type / Game / Rarity -->
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-1 font-mono text-[11px]">
+        <span class="px-3 py-1.5 rounded-lg bg-primary-dim border border-primary/40 text-primary font-semibold shrink-0">All</span>
+        <span class="px-3 py-1.5 rounded-lg bg-surface-card border border-outline text-on-muted shrink-0">Owned</span>
+        <span class="px-3 py-1.5 rounded-lg bg-surface-card border border-outline text-on-muted shrink-0">Restoring</span>
+        <span class="px-3 py-1.5 rounded-lg bg-surface-card border border-outline text-on-muted shrink-0">WuWa</span>
+        <span class="px-3 py-1.5 rounded-lg bg-surface-card border border-outline text-on-muted shrink-0">HSR</span>
+        <span class="px-3 py-1.5 rounded-lg bg-surface-card border border-outline text-on-muted shrink-0">ZZZ</span>
+        <span class="px-3 py-1.5 rounded-lg bg-surface-card border border-outline text-on-muted shrink-0">GI</span>
+        <span class="px-3 py-1.5 rounded-lg bg-surface-card border border-outline text-on-muted shrink-0">AE</span>
+      </div>
+
+      <!-- Large Artwork Cards with Clear Ownership / Restoration Status -->
+      <section class="flex flex-col gap-3">
+        <!-- Owned Entry -->
+        <article class="bg-surface-low border border-outline rounded-2xl p-3.5 flex flex-col gap-3">
+          <div class="aspect-[16/9] rounded-xl bg-surface-slot border-2 border-dashed border-rarity-mythic/50 flex flex-col items-center justify-center relative">
+            <span class="absolute top-2 left-2.5 px-2 py-0.5 rounded bg-status-ok/15 border border-status-ok/40 font-mono text-[10px] font-bold text-status-ok">✓ OWNED • 3/3</span>
+            <span class="absolute top-2 right-2.5 font-mono text-[10px] font-bold text-rarity-mythic">◆ MYTHIC</span>
+            <span class="material-symbols-outlined text-on-subtle text-3xl">person_outline</span>
+            <span class="font-mono text-[10px] text-on-subtle mt-1">CHARACTER ARTWORK</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="font-display text-base font-bold text-on-surface">Silver Wolf</h2>
+              <p class="font-mono text-[11px] text-on-muted">HSR • Character</p>
+            </div>
+            <button type="button" class="min-h-[44px] px-3.5 rounded-xl bg-surface-card border border-outline font-mono text-xs font-semibold text-on-surface">
+              Details
+            </button>
+          </div>
+        </article>
+
+        <!-- Fragment / Restoration Progress Entry -->
+        <article class="bg-surface-low border border-outline rounded-2xl p-3.5 flex flex-col gap-3">
+          <div class="aspect-[16/9] rounded-xl bg-surface-slot border-2 border-dashed border-rarity-legendary/50 flex flex-col items-center justify-center relative">
+            <span class="absolute top-2 left-2.5 px-2 py-0.5 rounded bg-primary-dim border border-primary/40 font-mono text-[10px] font-bold text-primary">RESTORING • 2/3 FRAGS</span>
+            <span class="absolute top-2 right-2.5 font-mono text-[10px] font-bold text-rarity-legendary">◆ LEGENDARY</span>
+            <span class="material-symbols-outlined text-on-subtle text-3xl">swords</span>
+            <span class="font-mono text-[10px] text-on-subtle mt-1">ARMAMENT ARTWORK</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="font-display text-base font-bold text-on-surface">Ages of Harvest</h2>
+              <p class="font-mono text-[11px] text-on-muted">WuWa • Armament</p>
+            </div>
+            <button type="button" class="min-h-[44px] px-3.5 rounded-xl bg-surface-card border border-outline font-mono text-xs font-semibold text-on-surface">
+              Details
+            </button>
+          </div>
+        </article>
+      </section>
+
+      <!-- Pagination -->
+      <nav aria-label="Unlock pages" class="flex items-center justify-between gap-2 pt-1">
+        <button type="button" class="min-h-[44px] px-4 rounded-xl bg-surface-card border border-outline font-mono text-xs text-on-muted flex items-center gap-1">
+          <span class="material-symbols-outlined text-sm">chevron_left</span> Prev
+        </button>
+        <span class="font-mono text-xs font-semibold text-on-surface tabular-nums">Page <strong class="text-primary">1</strong> / 216</span>
+        <button type="button" class="min-h-[44px] px-4 rounded-xl bg-surface-card border border-outline font-mono text-xs text-on-surface flex items-center gap-1">
+          Next <span class="material-symbols-outlined text-sm">chevron_right</span>
+        </button>
+      </nav>
+    </main>
+  </div>
+
+
+</body></html>
