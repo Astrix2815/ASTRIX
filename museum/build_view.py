@@ -136,6 +136,7 @@ class BuildGuideView(discord.ui.View):
         image = stitch_renderers.render_build_page(
             self.data, tab=self.tab, art_path=self.art_path,
             weapon_mode=(self.archive_mode == "weapon"),
+            phone_mode=self.phone_mode,
             _locale=self.language,
         )
         payload = stitch_renderers.to_png_bytes(image)
