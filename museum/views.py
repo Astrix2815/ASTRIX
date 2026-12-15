@@ -1866,7 +1866,7 @@ class MuseumView(discord.ui.View):
 
     category_options = [
         discord.SelectOption(
-            label="All Curio Collections",
+            label=ui_text(self.language, "All Curio Collections"),
             value="category|All",
             emoji="🌌",
             default=self.category_filter == "All",
@@ -1874,7 +1874,7 @@ class MuseumView(discord.ui.View):
     ]
     for category in categories:
       category_options.append(discord.SelectOption(
-          label=category[:100],
+          label=translate_catalog_description(self.language, category)[:100],
           value=f"category|{category}"[:100],
           emoji="🏛️",
           default=self.category_filter == category,
@@ -1907,16 +1907,16 @@ class MuseumView(discord.ui.View):
 
     sort_options = [
         discord.SelectOption(
-            label="A–Z", value="az", emoji="🔤",
+            label=ui_text(self.language, "A–Z"), value="az", emoji="🔤",
             default=self.sort_order == "az",
         ),
         discord.SelectOption(
-            label="Z–A", value="za", emoji="🔠",
+            label=ui_text(self.language, "Z–A"), value="za", emoji="🔠",
             default=self.sort_order == "za",
         ),
     ]
     sort_select = discord.ui.Select(
-        placeholder="Sort Curios...",
+        placeholder=ui_text(self.language, "Sort Curios..."),
         options=sort_options,
         min_values=1,
         max_values=1,
@@ -1957,7 +1957,7 @@ class MuseumView(discord.ui.View):
         row=2, disabled=self.page >= pages - 1,
     )
     clear_filters_btn = discord.ui.Button(
-        label="Reset", emoji="↺", style=discord.ButtonStyle.secondary,
+        label=ui_text(self.language, "Reset"), emoji="🔄", style=discord.ButtonStyle.secondary,
         row=2,
         disabled=(
             self.category_filter == "All"
