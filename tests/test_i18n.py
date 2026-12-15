@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from museum import i18n
-from museum.i18n import localize_embed, localize_view, ui_text, translate_catalog_description
+from museum.i18n import localize_embed, localize_view, localize_modal, ui_text, translate_catalog_description
 
 
 class FakeEmbed:
@@ -626,7 +626,36 @@ class ExpandedUiLocalizationTests(unittest.TestCase):
 
         modal = TimezoneSearchModal(123, lambda *_: None, language="vi")
         self.assertIn("Tìm múi giờ", modal.title)
-        self.assertEqual(modal.children[0].label, "Múi giờ IANA")
+        self.assertEqual(modal.children[0].text, "Múi giờ IANA")
+        self.assertEqual(
+            modal.children[0].component.placeholder,
+            "Ví dụ: Asia/Ho_Chi_Minh hoặc America/New_York",
+        )
+
+    def test_modal_localization_avoids_deprecated_textinput_label(self):
+        import warnings
+        from museum.timezone_view import TimezoneSearchModal
+
+        with warnings.catch_warnings(record=True) as captured:
+            warnings.simplefilter("always", DeprecationWarning)
+            modal = TimezoneSearchModal(123, lambda *_: None, language="vi")
+            localize_modal(modal, "en")
+            self.assertEqual(modal.children[0].text, "IANA timezone")
+            self.assertEqual(
+                modal.children[0].component.placeholder,
+                "e.g. Asia/Ho_Chi_Minh or America/New_York",
+            )
+            localize_modal(modal, "vi")
+
+        self.assertFalse(
+            [warning for warning in captured if "label is deprecated" in str(warning.message)],
+            "Modal localization must use discord.ui.Label instead of TextInput.label",
+        )
+        self.assertEqual(modal.children[0].text, "Múi giờ IANA")
+        self.assertEqual(
+            modal.children[0].component.placeholder,
+            "Ví dụ: Asia/Ho_Chi_Minh hoặc America/New_York",
+        )
 
     def test_report_and_survey_components_use_the_saved_player_language(self):
         from museum.community_reports import ReportLaunchView, ReportModal, PulseView
@@ -638,7 +667,16 @@ class ExpandedUiLocalizationTests(unittest.TestCase):
         self.assertEqual(launch.children[0].label, "Gửi báo cáo riêng tư")
         modal = ReportModal(Store(), "vi")
         self.assertEqual(modal.title, "ASTRIX • Báo cáo sự cố riêng tư")
-        self.assertEqual(modal.children[0].label, "Danh mục")
+        self.assertEqual(modal.children[0].text, "Danh mục")
+        self.assertEqual(
+            modal.children[0].component.placeholder,
+            "lỗi / khai thác lỗi / an toàn người chơi / máy chủ / đề xuất / khác",
+        )
+        self.assertEqual(modal.children[1].text, "Tiêu đề ngắn")
+        self.assertEqual(
+            modal.children[2].text,
+            "Chuyện gì đã xảy ra? Các bước / mong đợi / thực tế",
+        )
         pulse = PulseView(Store(), {"id": "ABC123", "options": ["One", "Two"]}, "vi")
         self.assertEqual(pulse.children[0].placeholder, "Chia sẻ ý kiến của bạn…")
 

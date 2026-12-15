@@ -159,12 +159,14 @@ class TimezoneSelectView(discord.ui.View):
 class TimezoneSearchModal(discord.ui.Modal, title="Find a timezone"):
     """Allow any valid IANA timezone, beyond the 24 quick picks."""
 
-    timezone_name = discord.ui.TextInput(
-        label="IANA timezone",
-        placeholder="e.g. Asia/Ho_Chi_Minh or America/New_York",
-        min_length=3,
-        max_length=80,
-        required=True,
+    timezone_name = discord.ui.Label(
+        text="IANA timezone",
+        component=discord.ui.TextInput(
+            placeholder="e.g. Asia/Ho_Chi_Minh or America/New_York",
+            min_length=3,
+            max_length=80,
+            required=True,
+        ),
     )
 
     def __init__(self, user_id: int, on_save, language: str = "en"):
@@ -181,7 +183,7 @@ class TimezoneSearchModal(discord.ui.Modal, title="Find a timezone"):
                 ephemeral=True,
             )
         try:
-            zone_name = validate_timezone(str(self.timezone_name.value))
+            zone_name = validate_timezone(str(self.timezone_name.component.value))
         except ValueError as exc:
             return await interaction.response.send_message(ui_text(self.language, str(exc)), ephemeral=True)
         await self.on_save(interaction, zone_name)

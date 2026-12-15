@@ -4960,11 +4960,13 @@ class DailyQuestView(discord.ui.View):
 
 
 class _BondSearchModal(discord.ui.Modal, title="Search Bond Archive"):
-  query = discord.ui.TextInput(
-      label="Character name",
-      placeholder="Enter a character name, e.g. Kafka or Jean",
-      required=False,
-      max_length=80,
+  query = discord.ui.Label(
+      text="Character name",
+      component=discord.ui.TextInput(
+          placeholder="Enter a character name, e.g. Kafka or Jean",
+          required=False,
+          max_length=80,
+      ),
   )
 
   def __init__(self, archive: "BondArchiveView"):
@@ -4972,14 +4974,14 @@ class _BondSearchModal(discord.ui.Modal, title="Search Bond Archive"):
     localize_modal(self, normalize_language(getattr(archive, "language", "en")))
     self.archive = archive
     if archive.query:
-      self.query.default = archive.query
+      self.query.component.default = archive.query
 
   async def on_submit(self, interaction: discord.Interaction):
     if str(interaction.user.id) != self.archive.user_id:
       return await interaction.response.send_message(
           ui_text(self.archive.language, "Only the curator who opened this Bond Archive can search it."), ephemeral=True
       )
-    self.archive.query = str(self.query.value or "").strip()
+    self.archive.query = str(self.query.component.value or "").strip()
     self.archive.page = 0
     self.archive.selected_entry = None
     self.archive._filter_entries()

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import discord
 import textwrap
-from museum.i18n import normalize_language, ui_text, localize_embed, localize_view
+from museum.i18n import normalize_language, ui_text, localize_embed, localize_view, localize_modal
 from museum.config import DAILY_QUESTS, SHARD_CURRENCY
 
 
@@ -20,13 +20,15 @@ class PhonePagerSearchModal(discord.ui.Modal):
         locale = getattr(pager, "language", "en")
         super().__init__(title=ui_text(locale, "Search"), timeout=300)
         self.query = discord.ui.TextInput(
-            label=ui_text(locale, "Search"),
             placeholder=ui_text(locale, "Search"),
             default=pager.search_query or None,
             required=False,
             max_length=100,
         )
-        self.add_item(self.query)
+        self.add_item(discord.ui.Label(
+            text=ui_text(locale, "Search"), component=self.query
+        ))
+        localize_modal(self, locale)
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
         self.pager.apply_search(str(self.query.value or "").strip())
