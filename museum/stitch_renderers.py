@@ -1030,7 +1030,7 @@ def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, ac
     tab = str(tab or "overview").lower()
     if tab not in PROFILE_TABS:
         tab = "overview"
-    height = (1840 if tab == "overview" else 1500) if phone_mode else 900
+    height = (2010 if tab == "overview" else 1500) if phone_mode else 900
     stones = player.get("stones") or {}
     shards = int(player.get(shard_key, player.get("astral_shards", player.get("shards", 0))) or 0)
     coins = int(player.get('coins', 0) or 0)
@@ -1117,11 +1117,11 @@ def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, ac
                   f"MUSEUM LV.{level}  •  EXCAVATION LV.{dig_level}  •  STREAK {streak}D",
                   14, ui.SECONDARY, True, True)
 
-            x, y, w = phone_panel((38, 1190, 1162, 1800), "TEAM & SHOWCASE", ui.CYAN)
+            x, y, w = phone_panel((38, 1190, 1162, 1970), "TEAM & SHOWCASE", ui.CYAN)
             _text_right(draw, x+w, y-2, f"{len(team)}/4 DEPLOYED", 14, ui.SECONDARY, True, True)
-            slot_h = 124
+            slot_h = 168
             for i in range(4):
-                sy = y + 24 + i * (slot_h + 8)
+                sy = y + 22 + i * (slot_h + 10)
                 member = team[i] if i < len(team) else None
                 sx = x
                 ui.corner_frame(draw, (sx, sy, sx+w, sy+slot_h),
@@ -1131,18 +1131,18 @@ def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, ac
                           17, ui.ON_MUTED, True, True)
                     continue
                 entry = member_entry(member)
-                art_box = (sx+12, sy+10, sx+116, sy+slot_h-10)
+                art_box = (sx+12, sy+9, sx+152, sy+slot_h-9)
                 if not _paste_loaded_art(image, image_loader, entry, entry.get("local_image"), art_box):
                     _placeholder(draw, art_box, "ART")
-                tx, tw = sx+136, w-160
-                _draw_lines(draw, tx, sy+18, _wrap(draw, member, _font(22, True), tw, 2),
-                            22, ui.ON_SURFACE, True, leading=27)
-                _text(draw, (tx, sy+66),
+                tx, tw = sx+172, w-196
+                _draw_lines(draw, tx, sy+24, _wrap(draw, member, _font(25, True), tw, 2),
+                            25, ui.ON_SURFACE, True, leading=30)
+                _text(draw, (tx, sy+82),
                       f"{str(entry.get('game') or '—').upper()}  •  {str(entry.get('rarity') or 'COMMON').upper()}",
-                      16, ui.SECONDARY, True, True)
+                      17, ui.SECONDARY, True, True)
                 armament = str(entry.get("armament") or "No Armament")
-                _draw_lines(draw, tx, sy+91, _wrap(draw, f"ARMAMENT  ·  {armament}", _font(14), tw, 1),
-                            14, ui.ON_MUTED, leading=17)
+                _draw_lines(draw, tx, sy+116, _wrap(draw, f"ARMAMENT  ·  {armament}", _font(15), tw, 1),
+                            15, ui.ON_MUTED, leading=18)
             return image.convert("RGB")
 
         if tab == "team":
