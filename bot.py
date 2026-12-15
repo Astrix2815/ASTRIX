@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 from aiohttp import web
 import discord
 from discord import app_commands
-from museum.i18n import localize_view, normalize_language, ui_text
+from museum.i18n import localize_view, localize_modal, normalize_language, ui_text
 from museum.help_i18n import help_text
 from museum.health import bot_is_ready
 from museum.maintenance import audit_runtime
@@ -527,13 +527,15 @@ class RosterSearchModal(discord.ui.Modal):
     super().__init__(title="Find a character", timeout=180)
     self.roster_view = roster_view
     self.query = discord.ui.TextInput(
-        label="Character name or part of a name",
         placeholder="e.g. silver wolf, ach, firefly…",
         min_length=1,
         max_length=64,
         required=True,
     )
-    self.add_item(self.query)
+    self.add_item(discord.ui.Label(
+        text="Character name or part of a name", component=self.query
+    ))
+    localize_modal(self, "en")
 
   async def on_submit(self, interaction: discord.Interaction):
     view = self.roster_view
@@ -1609,44 +1611,53 @@ def _parse_feedback_time(value) -> datetime | None:
 
 
 class SuggestionModal(discord.ui.Modal):
-  def __init__(self, source_url: str | None = None):
-    super().__init__(title="ASTRIX • Suggestions & Feedback", timeout=300)
+  def __init__(self, source_url: str | None = None, language: str = "en"):
+    self.language = normalize_language(language)
+    super().__init__(
+        title=ui_text(self.language, "ASTRIX • Suggestions & Feedback"),
+        timeout=300,
+    )
     self.source_url = source_url
     self.category = discord.ui.TextInput(
-        label="Category",
-        placeholder="Feature Request / Balance Change / Bug Report / UI/UX / Other",
+        placeholder=ui_text(self.language, "Feature Request / Balance Change / Bug Report / UI/UX / Other"),
         max_length=32,
     )
     self.title_input = discord.ui.TextInput(
-        label="Short title", placeholder="A clear one-line summary", max_length=90
+        placeholder=ui_text(self.language, "A clear one-line summary"), max_length=90
     )
     self.details = discord.ui.TextInput(
-        label="Describe your idea or issue",
         style=discord.TextStyle.paragraph,
-        placeholder="What should change? Why would it improve ASTRIX?",
+        placeholder=ui_text(self.language, "What should change? Why would it improve ASTRIX?"),
         max_length=1500,
     )
     self.game = discord.ui.TextInput(
-        label="Related game or feature (optional)",
-        placeholder="e.g. Museum, Team, HSR, Pull system",
+        placeholder=ui_text(self.language, "e.g. Museum, Team, HSR, Pull system"),
         required=False,
         max_length=60,
     )
-    for item in (self.category, self.title_input, self.details, self.game):
-      self.add_item(item)
+    for label, component in (
+        ("Category", self.category),
+        ("Short title", self.title_input),
+        ("Describe your idea or issue", self.details),
+        ("Related game or feature (optional)", self.game),
+    ):
+      self.add_item(discord.ui.Label(
+          text=ui_text(self.language, label), component=component
+      ))
+    localize_modal(self, self.language)
 
   async def on_submit(self, interaction: discord.Interaction):
     category = _feedback_category(self.category.value)
     if category is None:
       return await interaction.response.send_message(
-          "Please use: Feature Request, Balance Change, Bug Report, UI/UX, or Other.",
+          ui_text(self.language, "Please use: Feature Request, Balance Change, Bug Report, UI/UX, or Other."),
           ephemeral=True,
       )
     title = " ".join(self.title_input.value.split())
     details = self.details.value.strip()
     if len(title) < 4 or len(details) < 12:
       return await interaction.response.send_message(
-          "Please provide a title (at least 4 characters) and more detail (at least 12 characters).",
+          ui_text(self.language, "Please provide a title (at least 4 characters) and more detail (at least 12 characters)."),
           ephemeral=True,
       )
 
@@ -1655,7 +1666,7 @@ class SuggestionModal(discord.ui.Modal):
       cog = bot.get_cog("MuseumGame")
       if cog is None:
         return await interaction.followup.send(
-            "The feedback system is temporarily unavailable. Please try again later.",
+            ui_text(self.language, "The feedback system is temporarily unavailable. Please try again later."),
             ephemeral=True,
         )
       data = cog._load_saves()
@@ -1671,7 +1682,7 @@ class SuggestionModal(discord.ui.Modal):
           recent.append(item)
       if recent:
         return await interaction.followup.send(
-            "Please wait two minutes before submitting another suggestion.",
+            ui_text(self.language, "Please wait two minutes before submitting another suggestion."),
             ephemeral=True,
         )
 
@@ -1700,14 +1711,16 @@ class SuggestionModal(discord.ui.Modal):
 
     if duplicate:
       confirmation = (
-          f"Thanks! Your feedback #{suggestion_id} was saved and linked to "
-          f"similar suggestion #{duplicate['id']}. This helps us see how many "
-          "players want the same change."
+          ui_text(self.language,
+            f"Thanks! Your feedback #{suggestion_id} was saved and linked to "
+            f"similar suggestion #{duplicate['id']}. This helps us see how many "
+            "players want the same change.")
       )
     else:
       confirmation = (
-          f"Thanks! Your feedback #{suggestion_id} has been saved for review. "
-          "Your submission is private."
+          ui_text(self.language,
+            f"Thanks! Your feedback #{suggestion_id} has been saved for review. "
+            "Your submission is private.")
       )
     await interaction.followup.send(confirmation, ephemeral=True)
 
@@ -2106,7 +2119,8 @@ class HelpMenuView(discord.ui.LayoutView):
     if not await self._check_owner(interaction):
       return
     await interaction.response.send_modal(SuggestionModal(
-        interaction.message.jump_url if interaction.message else None
+        interaction.message.jump_url if interaction.message else None,
+        language=self.language,
     ))
 
   async def on_timeout(self):
