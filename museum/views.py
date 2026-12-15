@@ -7368,7 +7368,8 @@ class LanguageSettingsView(discord.ui.View):
             label=meta["name"], value=code, description=meta["native"],
             emoji=meta["emoji"], default=(code == self.language),
         )
-        for code, meta in LANGUAGES.items()
+        for code in SELECTABLE_LANGUAGE_CODES
+        for meta in (LANGUAGES[code],)
     ]
     select = discord.ui.Select(
         placeholder=language_text(self.language, "prompt"),
