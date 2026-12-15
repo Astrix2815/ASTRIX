@@ -7,6 +7,7 @@ import os
 import random
 import re
 import time
+
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 import discord
@@ -43,6 +44,11 @@ from museum import ui_assets as _ui
 from museum import stitch_renderers as _stitch_renderers
 from museum.ui_assets import render_panel_image
 from museum.i18n import LANGUAGES, language_text, normalize_language, localize_embed, localize_view, localize_modal, ui_text, translate_catalog_description
+
+# Shared bounded render caches: keep Museum artwork warm across command invocations.
+_MUSEUM_GALLERY_CACHE: dict[tuple, bytes] = {}
+_MUSEUM_BANNER_CACHE: dict[tuple, bytes] = {}
+_ASTRIX_CURIO_IDS = frozenset(str(item.get("id") or "") for item in ASTRIX_CURIO_ARCHIVE)
 
 
 def _saved_locale(cog, user_id):
@@ -1697,8 +1703,9 @@ class MuseumView(discord.ui.View):
     self.sort_order = "az"
     self.message = None
     self.image_message = None
-    self._gallery_cache: dict[tuple, bytes] = {}
-    self._banner_cache: dict[tuple, bytes] = {}
+    # Reuse generated artwork between separate Museum command invocations.
+    self._gallery_cache = _MUSEUM_GALLERY_CACHE
+    self._banner_cache = _MUSEUM_BANNER_CACHE
     self._rebuild_controls()
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
@@ -1715,8 +1722,7 @@ class MuseumView(discord.ui.View):
         getattr(self.cog, "artifact_pool", {}) or {}
     )
     info = source_pool.get(name) or {}
-    archive_ids = {str(item.get("id") or "") for item in ASTRIX_CURIO_ARCHIVE}
-    if str(info.get("id") or "") not in archive_ids:
+    if str(info.get("id") or "") not in _ASTRIX_CURIO_IDS:
       return None
     return str(info.get("category") or "Curios")
 
@@ -1774,9 +1780,23 @@ class MuseumView(discord.ui.View):
             and bool((player.get("item_toggles") or {}).get("celestial_frame", True))
         )
     )
-    cache_key = (banner_locale, page, max_slots, round(float(synergy), 4), tuple(names),
-                 tuple(active_displayed), int(player.get("museum_lv", 1) or 1),
-                 self.PER_PAGE, frame_active)
+    art_signature = tuple(
+        (
+            name,
+            str((pool.get(name) or {}).get("local_image") or ""),
+            os.stat((pool.get(name) or {}).get("local_image")).st_mtime_ns
+            if (pool.get(name) or {}).get("local_image")
+            and os.path.isfile((pool.get(name) or {}).get("local_image"))
+            else 0,
+        )
+        for name in names
+    )
+    cache_key = (
+        banner_locale, str(player.get("museum_name") or ""), page, max_slots,
+        round(float(synergy), 4), tuple(names), tuple(active_displayed),
+        int(player.get("museum_lv", 1) or 1), self.PER_PAGE, frame_active,
+        art_signature,
+    )
     cached = self._gallery_cache.get(cache_key)
     if cached is not None:
       return discord.File(io.BytesIO(cached), filename="astrix_museum_exhibition.jpg")
