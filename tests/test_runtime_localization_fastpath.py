@@ -65,11 +65,10 @@ class RuntimeLocalizationFastPathTests(unittest.TestCase):
     tree = _module(ROOT / "museum" / "cog.py")
     method = _function(tree, "_send_localized")
     self.assertIn("to_thread", _calls(method))
-    constants = {
-        node.value for node in ast.walk(method)
-        if isinstance(node, ast.Constant) and isinstance(node.value, str)
+    attributes = {
+        node.attr for node in ast.walk(method) if isinstance(node, ast.Attribute)
     }
-    self.assertIn("_astrix_language", constants)
+    self.assertIn("_astrix_language", attributes)
 
 
 if __name__ == "__main__":
