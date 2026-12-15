@@ -1764,7 +1764,14 @@ class MuseumView(discord.ui.View):
     query = self.search_query.casefold()
     if query:
       names = [name for name in names if query in name.casefold()]
-    return sorted(names, key=str.casefold, reverse=self.sort_order == "za")
+    names = sorted(names, key=str.casefold, reverse=self.sort_order == "za")
+    # Keep the actual exhibition visible on the first page on both desktop
+    # and phone. Apply the chosen alphabetical order within each group.
+    active_displayed = set(self._get_active_displayed(p))
+    return (
+        [name for name in names if name in active_displayed]
+        + [name for name in names if name not in active_displayed]
+    )
 
   def _build_museum_gallery(self, player: dict, names: list[str], page: int,
                             max_slots: int, synergy: float) -> discord.File:
