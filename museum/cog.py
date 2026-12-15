@@ -3554,7 +3554,7 @@ class MuseumGame(commands.Cog):
         title="📊 Multiverse Restoration Progress",
         description=(
             f"Restored: **{done}/{total}** (**{pct:.1f}%**) • In-Progress"
-            f" Fragments: **{len(player['fragments'])}**"
+            f" Fragments: **{len(active_fragments)}**"
         ),
         color=discord.Color.blue(),
     )
