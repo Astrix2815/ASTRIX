@@ -3542,7 +3542,21 @@ class _SectionedCatalogSearchModal(discord.ui.Modal):
     parent.logic.show_detail = False
     parent._clear_logic_cache()
     parent._render()
-    await interaction.response.edit_message(view=parent, attachments=parent.banner_files + parent.render_files)
+    # Modal submissions are not component-message callbacks. Update the
+    # original catalog message through its stored message handle instead.
+    message = getattr(parent, "message", None)
+    if message is None:
+      return await _localized_interaction_send(
+          interaction, parent.language,
+          "I couldn't reconnect this search to the original panel. Run the command again.",
+          ephemeral=True,
+      )
+    if not interaction.response.is_done():
+      await interaction.response.defer()
+    await _localized_message_edit(
+        message, parent.language, view=parent,
+        attachments=parent.banner_files + parent.render_files,
+    )
 
 
 class _SectionedCatalogView(discord.ui.LayoutView):
