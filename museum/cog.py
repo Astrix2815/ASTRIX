@@ -51,6 +51,7 @@ from museum.catalog import (
     find_local_character_art,
     find_local_artwork,
     get_curio_description,
+    required_fragments_for_entry,
 )
 
 from museum.views import (
@@ -1760,7 +1761,8 @@ class MuseumGame(commands.Cog):
           )
       else:
         cur = fragments.get(item, 0) + 1
-        if cur >= 3:
+        required = required_fragments_for_entry(item, info)
+        if cur >= required:
           fragments.pop(item, None)
           completed_set.add(item)
           player["completed"].append(item)
@@ -1771,11 +1773,11 @@ class MuseumGame(commands.Cog):
               "game": info.get("game", "HSR"),
               "rarity": r,
               "emoji": emoji,
-              "tag": "3/3 UNLOCKED",
+              "tag": f"{required}/{required} UNLOCKED",
               "local_image": info.get("local_image"),
           })
           if pull_count <= 10:
-            results.append(f"{emoji} ✨ **UNLOCKED: {item}** (3/3)!")
+            results.append(f"{emoji} ✨ **UNLOCKED: {item}** ({required}/{required})!")
         else:
           fragments[item] = cur
           pulled_entries.append({
@@ -1783,11 +1785,11 @@ class MuseumGame(commands.Cog):
               "game": info.get("game", "HSR"),
               "rarity": r,
               "emoji": emoji,
-              "tag": f"{cur}/3",
+              "tag": f"{cur}/{required}",
               "local_image": info.get("local_image"),
           })
           if pull_count <= 10:
-            results.append(f"{emoji} **{item}** (`{cur}/3`)")
+            results.append(f"{emoji} **{item}** (`{cur}/{required}`)")
 
     pity_lib.write_counters(player, pity_counters)
     pity_line = pity_lib.format_line(pity_counters, pity_caps)
@@ -1809,7 +1811,7 @@ class MuseumGame(commands.Cog):
       )
       results = [
           f"📊 **Rarity Breakdown:** {tier_summary or 'None'}",
-          f"✨ **Newly Unlocked (3/3):** {len(unlocked_items)}",
+          f"✨ **Newly Unlocked:** {len(unlocked_items)}",
           f"♻️ **Duplicates:** **{dup_count}** (+**{dup_earned:,}** Coins)",
       ]
       if unlocked_items:
@@ -2619,13 +2621,15 @@ class MuseumGame(commands.Cog):
       return f"*already owns {display}*"
     frags = player.setdefault("fragments", {})
     cur = int(frags.get(display, 0)) + amount
-    if cur >= 3:
+    entry_info = self.artifact_pool.get(display, {})
+    required = required_fragments_for_entry(display, entry_info)
+    if cur >= required:
       frags.pop(display, None)
       player.setdefault("completed", []).append(display)
       self._auto_curate_displays(player)
-      return f"**{display}** (3/3 — fully unlocked)"
+      return f"**{display}** ({required}/{required} — fully unlocked)"
     frags[display] = cur
-    return f"**+{amount} fragment(s) of {display}** ({cur}/3)"
+    return f"**+{amount} fragment(s) of {display}** ({cur}/{required})"
 
   def _admin_apply_take(
       self, player: dict, kind: str, key: str, display: str, amount: int
@@ -3335,15 +3339,17 @@ class MuseumGame(commands.Cog):
         found_lines.append(f"• Duplicate **{item_name}** (+{dup_coins} Coins)")
       else:
         cur = fragments.get(item_name, 0) + 1
-        if cur >= 3:
+        item_info = self.artifact_pool.get(item_name, {})
+        required = required_fragments_for_entry(item_name, item_info)
+        if cur >= required:
           fragments.pop(item_name, None)
           completed_set.add(item_name)
           player["completed"].append(item_name)
           unlocked_any = True
-          found_lines.append(f"• ✨ **RESTORED:** **{item_name}** (3/3)!")
+          found_lines.append(f"• ✨ **RESTORED:** **{item_name}** ({required}/{required})!")
         else:
           fragments[item_name] = cur
-          found_lines.append(f"• 🧩 **{item_name}** Fragment (`{cur}/3`)")
+          found_lines.append(f"• 🧩 **{item_name}** Fragment (`{cur}/{required}`)")
 
     auto_equip_logs = []
     if unlocked_any:
@@ -3605,7 +3611,7 @@ class MuseumGame(commands.Cog):
     }
     pct = done / total * 100
     frag_lines = [
-        f"🧩 **{k}** — `{v}/3` fragments"
+        f"🧩 **{k}** — `{v}/{required_fragments_for_entry(k, self.artifact_pool.get(k, {}))}` fragments"
         for k, v in sorted(
             active_fragments.items(), key=lambda x: x[1], reverse=True
         )[:15]
@@ -3884,15 +3890,16 @@ class MuseumGame(commands.Cog):
       else:
         frags = st["bonus_fragments"]
         cur = fragments.get(item_name, 0) + frags
-        if cur >= 3:
+        required = required_fragments_for_entry(item_name, info)
+        if cur >= required:
           fragments.pop(item_name, None)
           completed_set.add(item_name)
           player["completed"].append(item_name)
           unlocked_any = True
-          lines.append(f"{emoji} ✨ **COMPLETED (3/3):** **{item_name}**!")
+          lines.append(f"{emoji} ✨ **COMPLETED ({required}/{required}):** **{item_name}**!")
         else:
           fragments[item_name] = cur
-          lines.append(f"{emoji} **+{frags}x [{item_name}]** (`{cur}/3`)")
+          lines.append(f"{emoji} **+{frags}x [{item_name}]** (`{cur}/{required}`)")
 
       result_cards.append({
           "name": item_name,
