@@ -1254,14 +1254,14 @@ class MuseumGame(commands.Cog):
       base = 1.0
     else:
       pool = self.artifact_pool
-      games = {
-          pool.get(name, {}).get("game")
+      collections = {
+          pool.get(name, {}).get("category")
           for name in displayed
-          if pool.get(name, {}).get("game")
+          if pool.get(name, {}).get("category")
       }
-      if len(games) >= 3:
+      if len(collections) >= 3:
         base = 1.50
-      elif len(games) == 2:
+      elif len(collections) == 2:
         base = 1.25
       else:
         base = 1.0
