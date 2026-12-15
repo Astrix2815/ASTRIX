@@ -752,28 +752,30 @@ def render_unlock_grid(
 @_localized_banner
 def render_museum_banner(
     player, featured_name, featured_info, image_path, max_slots,
-    collection_count, displayed_count,
+    collection_count, displayed_count, phone_mode=False,
 ):
-    """Wide, standalone Museum hero banner with a real Curio illustration."""
-    width, height = 1200, 360
+    """Wide desktop hero or compact, larger-type phone hero."""
+    width, height = 1200, (440 if phone_mode else 360)
     chips = [
         (f"MUSEUM LV  {player.get('museum_lv', 1)}", ui.PRIMARY),
         (f"ON DISPLAY  {displayed_count}/{max_slots}", ui.SUCCESS),
         (f"COLLECTED  {collection_count} CURIOS", ui.SECONDARY),
         ("30 ORIGINAL CURIOS", ui.MYTHIC),
     ]
-    museum_name = str(player.get("museum_name") or "CURATOR").upper()
+    museum_name = str(player.get("museum_name") or _banner_text("Curator")).upper()
     image = _base(
         width, height,
         "THE ASTRIX CURIO ARCHIVE",
-        f"{museum_name} · MUSEUM",
+        f"{museum_name} · {_banner_text('Museum')}",
         "A private exhibition of original ASTRIX discoveries",
         chips=chips,
+        phone_mode=phone_mode,
     )
     draw = ImageDraw.Draw(image, "RGBA")
-    box = (38, CONTENT_TOP, width - 38, height - 22)
+    content_top = 194 if phone_mode else CONTENT_TOP
+    box = (38, content_top, width - 38, height - 22)
     ui.corner_frame(draw, box, accent=ui.PRIMARY, fill=ui.SURFACE_LOW, corner=18)
-    art_box = (52, CONTENT_TOP + 12, 390, height - 38)
+    art_box = (52, content_top + 12, 390, height - 38)
     if not _paste_art(image, image_path, art_box):
         _placeholder(draw, art_box, "ASTRIX CURIO ARTWORK")
     tx = 420
@@ -781,14 +783,17 @@ def render_museum_banner(
     info = featured_info if isinstance(featured_info, dict) else {}
     curio_id = str(info.get("id") or "CUR-001")
     category = str(info.get("category") or "THE STARBOUND ATLAS")
-    _section_title(draw, tx, CONTENT_TOP + 18,
+    text_size = 22 if phone_mode else 14
+    title_size = 39 if phone_mode else 31
+    body_size = 27 if phone_mode else 17
+    _section_title(draw, tx, content_top + 18,
                    f"FEATURED EXHIBIT  /  {curio_id}  /  {_catalog_banner_text(category)}",
-                   ui.SECONDARY, 14)
+                   ui.SECONDARY, text_size)
     name = str(featured_name or "The Atlas of Dying Stars")
     name_y = _draw_lines(
-        draw, tx, CONTENT_TOP + 48,
-        _wrap(draw, name, _font(31, True), tw, 2),
-        31, ui.ON_SURFACE, True, leading=36,
+        draw, tx, content_top + 54,
+        _wrap(draw, name, _font(title_size, True), tw, 2),
+        title_size, ui.ON_SURFACE, True, leading=title_size + 5,
     )
     description = _catalog_banner_text(
         info.get("description") or info.get("lore")
@@ -796,12 +801,13 @@ def render_museum_banner(
     )
     _draw_lines(
         draw, tx, name_y + 8,
-        _wrap(draw, description, _font(17), tw, 2),
-        17, ui.ON_MUTED, leading=23,
+        _wrap(draw, description, _font(body_size), tw, 2),
+        body_size, ui.ON_MUTED, leading=body_size + 5,
     )
-    _text(draw, (tx, height - 48),
-          "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY",
-          14, ui.SECONDARY, True, True)
+    if not phone_mode:
+        _text(draw, (tx, height - 48),
+              "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY",
+              14, ui.SECONDARY, True, True)
     return image.convert("RGB")
 
 
@@ -826,7 +832,7 @@ def render_museum_gallery(
     else:
         content_top = CONTENT_TOP
         card_h = 320 if len(shown) <= 2 else 250
-        image_height = 560 if empty_state else content_top + card_h * (1 if len(shown) <= 2 else 2) + (12 if len(shown) > 2 else 0) + 66
+        image_height = 560 if empty_state else max(560, content_top + card_h * (1 if len(shown) <= 2 else 2) + (12 if len(shown) > 2 else 0) + 66)
 
     chips = [
         (f"MUSEUM LV  {player.get('museum_lv', 1)}", ui.PRIMARY),
