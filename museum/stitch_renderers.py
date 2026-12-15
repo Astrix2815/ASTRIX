@@ -1050,7 +1050,7 @@ def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, ac
             return box[0] + 22, box[1] + 52, box[2] - box[0] - 44
 
         if tab == "overview":
-            x, y, w = phone_panel((38, CONTENT_TOP, 1162, 430), "CURATOR IDENTITY", ui.PRIMARY)
+            x, y, w = phone_panel((38, CONTENT_TOP, 1162, 610), "CURATOR IDENTITY", ui.PRIMARY)
             _circle_avatar(image, draw, avatar_bytes, (x+125, y+145), 94)
             tx = x + 260
             _draw_lines(draw, tx, y+20, _wrap(draw, name, _font(29, True), w-280, 2),
