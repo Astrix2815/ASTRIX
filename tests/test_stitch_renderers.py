@@ -257,8 +257,9 @@ class StitchRendererTests(unittest.TestCase):
             self.assertEqual(page.size, (1200, 900), tab)
 
 
-    def test_all_static_banner_labels_are_localized_for_five_locales(self):
-        from museum.build_i18n import build_text
+    def test_all_static_banner_labels_are_localized_for_all_supported_locales(self):
+        from museum.i18n import LANGUAGES
+        from museum import stitch_renderers as R
         phrases = (
             "ARCHIVE INDEX", "MULTIVERSE CATALOG",
             "Filter the archive • Choose an entry with the Discord controls below",
@@ -278,10 +279,16 @@ class StitchRendererTests(unittest.TestCase):
             "CURATOR PROFILE", "RESOURCES  /  VAULT", "PROGRESSION  /  ARCHIVE",
             "COLLECTION", "Assign from Team Builder",
         )
-        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
-            for phrase in phrases:
-                with self.subTest(locale=locale, phrase=phrase):
-                    self.assertNotEqual(build_text(locale, phrase), phrase)
+        for locale in LANGUAGES:
+            if locale == "en":
+                continue
+            token = R._BANNER_LOCALE.set(locale)
+            try:
+                for phrase in phrases:
+                    with self.subTest(locale=locale, phrase=phrase):
+                        self.assertNotEqual(R._banner_text(phrase), phrase)
+            finally:
+                R._BANNER_LOCALE.reset(token)
 
     def test_banner_text_is_localized_for_each_saved_language(self):
         from museum import stitch_renderers as R
