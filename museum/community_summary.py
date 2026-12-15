@@ -489,3 +489,13 @@ def build_history_summary(
             break
         result = candidate
     return result or f"**{text['title']}**\n{text['empty']}"
+
+
+
+def can_generate_model_summary(prompt: str | None, *, ai_enabled: bool) -> bool:
+    """Allow model paraphrasing only for an explicit recap with a configured AI provider.
+
+    The recap command itself is the user's one-time consent to process the bounded
+    transcript externally; this does not enable general dialogue-history sharing.
+    """
+    return bool(ai_enabled and str(prompt or "").strip())

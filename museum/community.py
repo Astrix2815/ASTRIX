@@ -21,6 +21,7 @@ from museum.community_timezone import parse_history_range, get_timezone
 from museum.community_summary import (
     build_history_summary,
     build_model_summary_prompt,
+    can_generate_model_summary,
     is_summary_request,
     requested_history_hours,
     requested_message_limit,
@@ -2704,19 +2705,19 @@ class CommunityCog(commands.Cog):
             if len(history_messages) >= limit:
                 answer += "\n\n⚠️ History reached the retrieval cap; this recap may not include every message in the requested range."
 
-            # A configured model can produce a genuinely readable paraphrase in
-            # any language, but raw channel history is sent externally only when
-            # the operator has explicitly enabled dialogue-history sharing.
+            # This is an explicit, user-triggered recap request. The requester has
+            # authorized this bounded transcript (up to 80 messages) to be sent to
+            # the configured model for this recap only. Do not enable general
+            # dialogue-history sharing as a side effect of this one-off consent.
             prompt = build_model_summary_prompt(
                 history_messages,
                 request_text=clean,
                 bot_user_id=self.bot.user.id,
                 max_messages=80,
             )
-            if (
-                prompt
-                and self.assistant.chat_engine.enabled
-                and self.assistant.chat_engine.share_dialogue_history
+            if can_generate_model_summary(
+                prompt,
+                ai_enabled=self.assistant.chat_engine.enabled,
             ):
                 try:
                     generated = await self.assistant.chat_engine.reply(

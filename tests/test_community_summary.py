@@ -6,6 +6,7 @@ import unittest
 from museum.community_summary import (
     build_history_summary,
     build_model_summary_prompt,
+    can_generate_model_summary,
     build_channel_context,
     is_summary_request,
     requested_history_hours,
@@ -107,6 +108,17 @@ class ChannelContextTests(unittest.TestCase):
     def test_model_summary_prompt_refuses_to_silently_truncate_long_history(self):
         items = [message(f"Message {index}") for index in range(81)]
         self.assertIsNone(build_model_summary_prompt(items, max_messages=80))
+
+
+class ModelSummaryPermissionTests(unittest.TestCase):
+    def test_explicit_recap_can_use_configured_ai_without_global_history_sharing(self):
+        prompt = "Summarize this explicitly requested recap."
+        self.assertTrue(can_generate_model_summary(prompt, ai_enabled=True))
+
+    def test_model_summary_requires_a_configured_provider_and_nonempty_prompt(self):
+        self.assertFalse(can_generate_model_summary("Summarize this chat.", ai_enabled=False))
+        self.assertFalse(can_generate_model_summary("", ai_enabled=True))
+        self.assertFalse(can_generate_model_summary(None, ai_enabled=True))
 
 
 class SummaryContentTests(unittest.TestCase):
