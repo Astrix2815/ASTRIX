@@ -1,4 +1,5 @@
 import unittest
+import ast
 import json
 import re
 from pathlib import Path
@@ -159,6 +160,39 @@ class LocalizationTests(unittest.TestCase):
             help_text("zh-CN", "Character Build Directory"),
             "角色配装目录",
         )
+
+    def test_every_help_category_and_command_description_has_localized_copy(self):
+        from museum.help_i18n import help_text
+
+        root = Path(__file__).resolve().parents[1]
+        tree = ast.parse((root / "bot.py").read_text(encoding="utf-8"))
+        help_class = next(
+            node for node in tree.body
+            if isinstance(node, ast.ClassDef) and node.name == "HelpMenuView"
+        )
+        assignments = {
+            target.id: ast.literal_eval(node.value)
+            for node in help_class.body
+            if isinstance(node, ast.Assign)
+            for target in node.targets
+            if isinstance(target, ast.Name)
+            and target.id in {"MUSEUM_CATEGORIES", "MUSEUM_COMMANDS"}
+        }
+        sources = []
+        for _key, title, _emoji, description in assignments["MUSEUM_CATEGORIES"]:
+            sources.extend((title, description))
+        for commands in assignments["MUSEUM_COMMANDS"].values():
+            for _command_label, description, _command_name, _runnable in commands:
+                sources.append(description)
+
+        for locale in set(i18n.LANGUAGES) - {"en"}:
+            for source in sources:
+                with self.subTest(locale=locale, source=source):
+                    self.assertNotEqual(
+                        help_text(locale, source, ui_text),
+                        source,
+                        "Help Center copy fell back to English",
+                    )
 
     def test_shop_view_sends_localized_initial_embed_and_controls(self):
         from museum.views import MuseumShopView
