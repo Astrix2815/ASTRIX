@@ -34,7 +34,6 @@ class MuseumViewFilteringTests(unittest.TestCase):
 
 
   def test_phone_banner_features_the_curio_the_player_actually_displays(self):
-    from museum import views as V
     class FakeCog:
       artifact_pool = {
           "The Atlas of Dying Stars": {
@@ -74,7 +73,6 @@ class MuseumViewFilteringTests(unittest.TestCase):
       R.render_museum_banner = original
 
   def test_phone_banner_falls_back_to_first_restored_curio_when_none_is_displayed(self):
-    from museum import views as V
     class FakeCog:
       artifact_pool = {
           "The Celestial Meridian": {
