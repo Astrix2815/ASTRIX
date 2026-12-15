@@ -93,7 +93,7 @@ class StitchRendererTests(unittest.TestCase):
             lambda name, info: None,
             per_page=2,
         )
-        self.assertEqual(phone_museum.size, (1200, 644))
+        self.assertEqual(phone_museum.size, (1200, 504))
         single_phone_museum = render_museum_gallery(
             {"museum_lv": 1, "displayed": ["Exhibit 3"]},
             ["Exhibit 3"], 0, 3, 1.25,
@@ -106,7 +106,7 @@ class StitchRendererTests(unittest.TestCase):
             lambda name, info: None,
             per_page=1,
         )
-        self.assertEqual(single_phone_museum.size, (1200, 644))
+        self.assertEqual(single_phone_museum.size, (1200, 504))
 
         from museum import stitch_renderers as R
         R._TEXT_LOG = []
@@ -252,7 +252,7 @@ class StitchRendererTests(unittest.TestCase):
             total=10, achievement_total=20, shard_key="astral_shards",
             find_image=lambda name, info: None,
         )
-        self.assertEqual(team.size, (1200, 850))
+        self.assertEqual(team.size, (1200, 920))
         self.assertEqual(profile.size, (1200, 900))
         for tab in ("overview", "team", "resources", "progression"):
             page = render_profile_dashboard(
@@ -369,7 +369,7 @@ class StitchRendererTests(unittest.TestCase):
             lambda entry: None, phone_mode=True,
         )
         self.assertEqual(profile.size, (1200, 2010))
-        self.assertEqual(team.size, (1200, 1520))
+        self.assertEqual(team.size, (1200, 920))
         for tab in range(4):
             phone = render_build_page(
                 {"name": "Acheron", "game": "HSR", "role": "Burst Carry",
@@ -498,7 +498,7 @@ class StitchReadabilityTests(unittest.TestCase):
 
     def test_size_contracts_are_unchanged(self):
         sizes = {"index": (1200, 770), "detail": (1200, 1080), "unlock": (1200, 850),
-                 "team": (1200, 850)}
+                 "team": (1200, 920)}
         for n in (0, 8):
             for key, fn in _all_pages(n).items():
                 expected = (1200, 560) if key == "museum" else sizes.get(key, (1200, 900))
@@ -571,11 +571,11 @@ class StitchReadabilityTests(unittest.TestCase):
         banner = render_team_banner(
             [{"name": "Tall", "game": "HSR", "rarity": "Rare"}],
             lambda e: tall.copy())
-        # Slot 1 art box is x 50..234 at the bottom; a 1:4 portrait is ~47 px wide and centred,
-        # so the box edges stay slot background while the centre is the portrait colour.
+        # Slot 1 portrait now spans a taller 246×318 art box; a 1:4 image remains contained,
+        # with its narrow red subject centred and never stretched.
         row = [banner.getpixel((x, 380)) for x in range(52, 232)]
         red = [p for p in row if p[0] > 200 and p[1] < 60]
-        self.assertTrue(30 <= len(red) <= 60, len(red))
+        self.assertTrue(65 <= len(red) <= 90, len(red))
 
 
 
@@ -589,7 +589,7 @@ class MuseumPhoneHeroTests(unittest.TestCase):
              "description": "A preserved map of vanished constellations."},
             None, 3, 0, 0, phone_mode=True,
         )
-        self.assertEqual(banner.size, (1200, 440))
+        self.assertEqual(banner.size, (1200, 370))
 
 
 class MuseumStitchLocalizationTests(unittest.TestCase):

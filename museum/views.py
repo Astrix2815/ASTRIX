@@ -272,6 +272,8 @@ def _team_banner_cache_signature(banner_entries: list[dict], team_buffs: dict | 
           entry.get("rarity", ""),
           entry.get("image_path") or "",
           entry.get("image_url") or "",
+          entry.get("ability_name", ""),
+          entry.get("ability_desc", ""),
           entry.get("armament", ""),
           bool(entry.get("empty")),
           bool(entry.get("selected")),
@@ -1915,30 +1917,35 @@ class MuseumView(discord.ui.View):
     embed = discord.Embed(
         title=f"🏛️ {self.display_name}'s {ui_text(self.language, 'Multiverse Museum')}",
         description=(
-            ui_text(self.language, "A personal gallery for restored Curios. Browse your collection and curate the pieces on display.") + "\n"
-            + ui_text(self.language, f"Level {p.get('museum_lv', 1)} • {len(displayed_all)}/{max_slots} Curio exhibits displayed • ×{synergy:.2f} collection synergy") + "\n"
-            + ui_text(self.language, f"{len(names)} Curios • Collection: {self.category_filter}")
+            ui_text(self.language, f"Lv. {p.get('museum_lv', 1)} • {len(displayed_all)}/{max_slots} displayed • ×{synergy:.2f}")
+            if self.phone_mode else (
+                ui_text(self.language, "A personal gallery for restored Curios. Browse your collection and curate the pieces on display.") + "\n"
+                + ui_text(self.language, f"Level {p.get('museum_lv', 1)} • {len(displayed_all)}/{max_slots} Curio exhibits displayed • ×{synergy:.2f} collection synergy") + "\n"
+                + ui_text(self.language, f"{len(names)} Curios • Collection: {self.category_filter}")
+            )
         ),
         color=discord.Color.from_rgb(*_ui.PRIMARY),
     )
-    automation_states = []
-    for item_id, label in (
-        ("auto_curate", "Auto-Curate Pedestals"),
-        ("auto_upgrade", "Auto-Upgrade Engine"),
-    ):
-      is_owned = item_id in (p.get("owned_items") or [])
-      is_active = (
-          self.cog._has_active_item(p, item_id)
-          if hasattr(self.cog, "_has_active_item") else False
+    if not self.phone_mode:
+      automation_states = []
+      for item_id, label in (
+          ("auto_curate", "Auto-Curate Pedestals"),
+          ("auto_upgrade", "Auto-Upgrade Engine"),
+      ):
+        is_owned = item_id in (p.get("owned_items") or [])
+        is_active = (
+            self.cog._has_active_item(p, item_id)
+            if hasattr(self.cog, "_has_active_item") else False
+        )
+        state = "ON" if is_active else ("OFF" if is_owned else "LOCKED")
+        automation_states.append(f"**{ui_text(self.language, label)}** · {ui_text(self.language, state)}")
+      embed.add_field(
+          name=ui_text(self.language, "AUTOMATION STATUS"),
+          value="\n".join(automation_states) + "\n" + ui_text(self.language, "Use the switches below or manage all passes in Shop."),
+          inline=False,
       )
-      state = "ON" if is_active else ("OFF" if is_owned else "LOCKED")
-      automation_states.append(f"**{ui_text(self.language, label)}** · {ui_text(self.language, state)}")
-    embed.add_field(
-        name=ui_text(self.language, "AUTOMATION STATUS"),
-        value="\n".join(automation_states) + "\n" + ui_text(self.language, "Use the switches below or manage all passes in Shop."),
-        inline=False,
-    )
-    if chunk:
+  
+    if chunk and not self.phone_mode:
       notes = []
       for name in chunk:
         info = pool.get(name) or {}
