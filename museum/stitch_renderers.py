@@ -1135,10 +1135,14 @@ def render_team_banner(entries, image_loader, team_buffs=None, phone_mode=False)
                     _wrap(draw, buff_name, _font(15, True), card_w - 28, 1),
                     15, ui.ON_SURFACE, True, leading=18)
         desc_y = name_y + 76
-        desc_room = max(1, (y + card_h - 14 - desc_y) // 17)
+        desc_room = max(1, (y + card_h - 44 - desc_y) // 17)
         _draw_lines(draw, x + 14, desc_y,
                     _wrap(draw, buff_desc, _font(13), card_w - 28, min(3, desc_room)),
                     13, ui.ON_MUTED, leading=17)
+        armament = str(entry.get("armament") or "No Armament")
+        _text(draw, (x + 14, y + card_h - 29),
+              _fit_text(draw, f"ARM  {armament}", _font(12, True), card_w - 28),
+              12, ui.SECONDARY, True, True)
     buffs = team_buffs if isinstance(team_buffs, dict) else {}
     rows = [
         ("coin", "COIN BUFF", f"+{float(buffs.get('coin_mult', 0) or 0)*100:.1f}%", ui.PRIMARY),
