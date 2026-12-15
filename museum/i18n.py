@@ -9610,6 +9610,27 @@ def ui_text(language: str | None, value: str) -> str:
         return value
 
     section_copy = {
+        "🔔 ASTRIX · Notification Roles": {
+            "vi": "🔔 ASTRIX · Vai trò thông báo",
+            "ja": "🔔 ASTRIX · 通知ロール",
+            "zh-CN": "🔔 ASTRIX · 通知身份组",
+            "hi": "🔔 ASTRIX · सूचना भूमिकाएँ",
+            "ko": "🔔 ASTRIX · 알림 역할",
+        },
+        "Choose notification roles to get…": {
+            "vi": "Chọn vai trò thông báo muốn nhận…",
+            "ja": "受け取りたい通知ロールを選択…",
+            "zh-CN": "选择要接收的通知身份组…",
+            "hi": "प्राप्त करने के लिए सूचना भूमिकाएँ चुनें…",
+            "ko": "받을 알림 역할 선택…",
+        },
+        "Choose notification roles to remove…": {
+            "vi": "Chọn vai trò thông báo muốn bỏ…",
+            "ja": "解除する通知ロールを選択…",
+            "zh-CN": "选择要移除的通知身份组…",
+            "hi": "हटाने के लिए सूचना भूमिकाएँ चुनें…",
+            "ko": "제거할 알림 역할 선택…",
+        },
         "**Search entries**\nFind a character, armament or catalogue entry by name.": {
             "vi": "**Tìm mục**\nTìm nhân vật, vũ khí hoặc mục trong danh mục theo tên.",
             "ja": "**項目を検索**\nキャラクター、武器、カタログ項目を名前で検索します。",
