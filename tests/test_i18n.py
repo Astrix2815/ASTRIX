@@ -112,14 +112,45 @@ class LocalizationTests(unittest.TestCase):
                         self.assertTrue(pack.get(lore), "Missing translated fallback lore")
 
 
-    def test_player_language_selector_exposes_all_nine_supported_locales(self):
-        expected = {"en", "vi", "ja", "zh-CN", "ko", "hi", "es", "fr", "de"}
+    def test_player_language_selector_exposes_only_complete_supported_locales(self):
+        expected = {"en", "vi", "ja", "zh-CN", "ko", "hi"}
         self.assertEqual(set(i18n.LANGUAGES), expected)
         for code in expected:
             with self.subTest(language=code):
                 self.assertEqual(i18n.normalize_language(code), code)
                 self.assertIn("native", i18n.LANGUAGES[code])
                 self.assertIn("title", i18n.TEXT[code])
+        for incomplete in ("es", "fr", "de"):
+            with self.subTest(incomplete_language=incomplete):
+                self.assertNotIn(incomplete, i18n.LANGUAGES)
+                self.assertEqual(i18n.normalize_language(incomplete), "en")
+
+    def test_help_center_copy_is_complete_for_every_active_language(self):
+        from museum.help_i18n import HELP_PHRASES, help_text
+
+        active = set(i18n.LANGUAGES) - {"en"}
+        self.assertEqual(set(HELP_PHRASES), active)
+        key_sets = [set(HELP_PHRASES[locale]) for locale in sorted(active)]
+        self.assertTrue(key_sets)
+        self.assertTrue(all(keys == key_sets[0] for keys in key_sets[1:]))
+        for locale in active:
+            for source, translated in HELP_PHRASES[locale].items():
+                with self.subTest(locale=locale, source=source):
+                    self.assertTrue(translated.strip())
+                    self.assertNotEqual(translated, source)
+
+        self.assertEqual(
+            help_text("zh-CN", "Choose a module. Each row explains what it does; use the button on the right to open it."),
+            "请选择一个模块。每一行都会说明其用途，点击右侧按钮即可打开。",
+        )
+        self.assertEqual(
+            help_text("zh-CN", "🌱 01 / Start & Daily"),
+            "🌱 01 / 入门与每日",
+        )
+        self.assertEqual(
+            help_text("zh-CN", "Open the Honkai: Star Rail character image archive."),
+            "打开 Honkai: Star Rail 角色图片档案。",
+        )
 
     def test_shop_view_sends_localized_initial_embed_and_controls(self):
         from museum.views import MuseumShopView
