@@ -3873,6 +3873,7 @@ class MuseumGame(commands.Cog):
 
       if random.random() < full_chance:
         if item_name not in completed_set:
+          fragments.pop(item_name, None)
           completed_set.add(item_name)
           player["completed"].append(item_name)
           unlocked_any = True
