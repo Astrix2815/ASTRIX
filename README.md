@@ -4,7 +4,7 @@ ASTRIX là trò chơi Discord **Multiverse Museum**: khám phá archive, khai qu
 
 `a museum` quản lý gallery Curios và Armaments đã phục hồi; nâng cấp Museum mở thêm pedestal, còn synergy phụ thuộc vào số game được trưng bày. Museum hiện tập trung vào sưu tập và triển lãm, không tạo passive Coin income.
 
-Các lệnh `a hsr`, `a gi`, `a wuwa`, `a zzz`, `a ae` mở ảnh build nhân vật đã lưu riêng theo từng game. `a build` mở Build Archive có thể tìm kiếm trong kênh game được gán; `a build <character>` mở hướng dẫn nhân vật.
+`a build` mở **Museum Build Archive** trên toàn bộ game và cho phép tìm kiếm hồ sơ Build ASTRIX của nhân vật; lệnh này không phụ thuộc vào kênh game và dùng artwork/catalog của Museum. Các lệnh `a hsr`, `a gi`, `a wuwa`, `a zzz`, `a ae` là **Build Data riêng của từng game**, dùng để tra cứu ảnh build-card đã upload trong các thư mục `hsr/`, `gi/`, `wuwa/`, `zzz/`, `ae/` tương ứng. Hai hệ thống độc lập.
 
 `a weapon <character>` mở trực tiếp phần Equipment của hồ sơ build và dùng pairing ASTRIX đã biên soạn khi có dữ liệu; với nhân vật chưa có pairing nội bộ, bot tạo liên kết đối chiếu build từ nhiều nguồn theo đúng game. `a recommend` chỉ đối chiếu các Armaments đang sở hữu với pairing nội bộ đã tuyển chọn. Các nguồn tra cứu hiện bao phủ 386 mục tên/dạng nhân vật trên 5 game.
 
