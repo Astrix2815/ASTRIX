@@ -34279,3 +34279,31 @@ PHRASES.setdefault("ko", {}).update({
     "A–Z": "A–Z",
     "Z–A": "Z–A (역순)",
 })
+
+
+# Bond Archive controls: keep these late overrides after all legacy locale packs.
+PHRASES.setdefault("vi", {}).update({
+    "Inspect a Bond...": "Xem Bond...",
+    "No bonds on this page": "Trang này không có Bond nào",
+    "Back to Archive": "Quay lại Kho lưu trữ",
+})
+PHRASES.setdefault("ja", {}).update({
+    "Inspect a Bond...": "Bondを確認...",
+    "No bonds on this page": "このページにBondはありません",
+    "Back to Archive": "アーカイブに戻る",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "Inspect a Bond...": "查看羁绊...",
+    "No bonds on this page": "此页没有羁绊",
+    "Back to Archive": "返回档案库",
+})
+PHRASES.setdefault("hi", {}).update({
+    "Inspect a Bond...": "बॉन्ड देखें...",
+    "No bonds on this page": "इस पेज पर कोई बॉन्ड नहीं है",
+    "Back to Archive": "आर्काइव पर वापस जाएँ",
+})
+PHRASES.setdefault("ko", {}).update({
+    "Inspect a Bond...": "유대 확인...",
+    "No bonds on this page": "이 페이지에 유대가 없습니다",
+    "Back to Archive": "아카이브로 돌아가기",
+})
