@@ -34725,3 +34725,65 @@ PHRASES.setdefault("de", {}).update({
     "🎲 Gameplay & Rewards": "🎲 Spiel und Belohnungen",
     "⚙️ Help & Status": "⚙️ Hilfe und Status",
 })
+
+
+for (const [locale, translations] of Object.entries({
+  vi: {
+    "Add":"Thêm","Remove":"Gỡ","Use this menu inside the server.":"Hãy sử dụng menu này trong máy chủ.",
+    "I cannot manage these roles. Move the ASTRIX bot role above the game roles and grant Manage Roles.":"ASTRIX không thể quản lý các vai trò này. Hãy đưa vai trò bot ASTRIX lên trên các vai trò trò chơi và cấp quyền Quản lý vai trò.",
+    "No role changes were needed.":"Không cần thay đổi vai trò nào.",
+    "Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.":"Chọn Thêm để nhận cập nhật trò chơi và Gỡ để rời vai trò của trò chơi. Các vai trò khác của bạn vẫn được giữ nguyên.",
+    "Select every game you want updates for. You can change your choices at any time.":"Chọn tất cả trò chơi bạn muốn nhận cập nhật. Bạn có thể thay đổi lựa chọn bất cứ lúc nào."
+  },
+  ja: {
+    "Add":"追加","Remove":"削除","Use this menu inside the server.":"このメニューはサーバー内で使用してください。",
+    "I cannot manage these roles. Move the ASTRIX bot role above the game roles and grant Manage Roles.":"ロールを管理できません。ASTRIXボットのロールをゲームロールより上に移動し、「ロールの管理」権限を付与してください。",
+    "No role changes were needed.":"ロールを変更する必要はありませんでした。",
+    "Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.":"追加でゲーム更新を受け取り、削除でゲームロールを解除します。他のロールは保持されます。",
+    "Select every game you want updates for. You can change your choices at any time.":"更新を受け取りたいゲームをすべて選択してください。いつでも変更できます。"
+  },
+  "zh-CN": {
+    "Add":"添加","Remove":"移除","Use this menu inside the server.":"请在服务器内使用此菜单。",
+    "I cannot manage these roles. Move the ASTRIX bot role above the game roles and grant Manage Roles.":"我无法管理这些身份组。请将 ASTRIX 机器人身份组移到游戏身份组上方，并授予“管理身份组”权限。",
+    "No role changes were needed.":"无需更改身份组。",
+    "Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.":"选择“添加”以接收游戏更新，选择“移除”以退出对应身份组。其他身份组会保留。",
+    "Select every game you want updates for. You can change your choices at any time.":"选择你希望接收更新的所有游戏。你可以随时更改选择。"
+  },
+  hi: {
+    "Add":"जोड़ें","Remove":"हटाएँ","Use this menu inside the server.":"इस मेनू का उपयोग सर्वर के अंदर करें।",
+    "I cannot manage these roles. Move the ASTRIX bot role above the game roles and grant Manage Roles.":"मैं इन भूमिकाओं को प्रबंधित नहीं कर सकता। ASTRIX बॉट भूमिका को गेम भूमिकाओं से ऊपर रखें और Manage Roles अनुमति दें।",
+    "No role changes were needed.":"किसी भूमिका में बदलाव की आवश्यकता नहीं थी।",
+    "Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.":"गेम अपडेट पाने के लिए जोड़ें और गेम भूमिका छोड़ने के लिए हटाएँ चुनें। आपकी अन्य भूमिकाएँ बनी रहेंगी।",
+    "Select every game you want updates for. You can change your choices at any time.":"उन सभी गेम को चुनें जिनके अपडेट चाहिए। आप कभी भी अपनी पसंद बदल सकते हैं।"
+  },
+  ko: {
+    "Add":"추가","Remove":"제거","Use this menu inside the server.":"서버 내에서 이 메뉴를 사용하세요.",
+    "I cannot manage these roles. Move the ASTRIX bot role above the game roles and grant Manage Roles.":"역할을 관리할 수 없습니다. ASTRIX 봇 역할을 게임 역할보다 위로 이동하고 역할 관리 권한을 부여하세요.",
+    "No role changes were needed.":"변경할 역할이 없습니다.",
+    "Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.":"추가를 선택하면 게임 업데이트를 받고, 제거를 선택하면 해당 게임 역할을 나갑니다. 다른 역할은 유지됩니다.",
+    "Select every game you want updates for. You can change your choices at any time.":"업데이트를 받을 게임을 모두 선택하세요. 언제든지 선택을 변경할 수 있습니다."
+  },
+  es: {
+    "Add":"Añadir","Remove":"Quitar","Use this menu inside the server.":"Usa este menú dentro del servidor.",
+    "I cannot manage these roles. Move the ASTRIX bot role above the game roles and grant Manage Roles.":"No puedo gestionar estos roles. Coloca el rol del bot ASTRIX por encima de los roles de juego y concede el permiso Gestionar roles.",
+    "No role changes were needed.":"No fue necesario cambiar ningún rol.",
+    "Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.":"Pulsa Añadir para recibir novedades del juego y Quitar para abandonar su rol. Los demás roles se conservan.",
+    "Select every game you want updates for. You can change your choices at any time.":"Selecciona todos los juegos de los que quieras recibir novedades. Puedes cambiar tu selección cuando quieras."
+  },
+  fr: {
+    "Add":"Ajouter","Remove":"Retirer","Use this menu inside the server.":"Utilisez ce menu dans le serveur.",
+    "I cannot manage these roles. Move the ASTRIX bot role above the game roles and grant Manage Roles.":"Je ne peux pas gérer ces rôles. Placez le rôle du bot ASTRIX au-dessus des rôles de jeu et accordez la permission de gestion des rôles.",
+    "No role changes were needed.":"Aucun changement de rôle n’était nécessaire.",
+    "Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.":"Choisissez Ajouter pour recevoir les actualités du jeu et Retirer pour quitter son rôle. Vos autres rôles sont conservés.",
+    "Select every game you want updates for. You can change your choices at any time.":"Sélectionnez tous les jeux dont vous souhaitez recevoir les actualités. Vous pouvez modifier vos choix à tout moment."
+  },
+  de: {
+    "Add":"Hinzufügen","Remove":"Entfernen","Use this menu inside the server.":"Verwende dieses Menü innerhalb des Servers.",
+    "I cannot manage these roles. Move the ASTRIX bot role above the game roles and grant Manage Roles.":"Ich kann diese Rollen nicht verwalten. Verschiebe die ASTRIX-Botrolle über die Spielrollen und erteile die Berechtigung „Rollen verwalten“.",
+    "No role changes were needed.":"Es mussten keine Rollen geändert werden.",
+    "Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.":"Wähle Hinzufügen, um Spiel-Updates zu erhalten, und Entfernen, um eine Spielrolle zu verlassen. Deine anderen Rollen bleiben erhalten.",
+    "Select every game you want updates for. You can change your choices at any time.":"Wähle alle Spiele aus, zu denen du Updates erhalten möchtest. Du kannst deine Auswahl jederzeit ändern."
+  }
+})) {
+  PHRASES.setdefault(locale, {}).update(translations);
+}
