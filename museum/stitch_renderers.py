@@ -654,85 +654,93 @@ def render_unlock_grid(
 # --- Museum --------------------------------------------------------------------
 
 @_localized_banner
-def render_museum_gallery(player, names, page, max_slots, synergy, pool, image_resolver):
-    """Two-column exhibition hall with header KPIs and a compact active-games rail."""
-    width, height = 1200, 820
-    total_pages = max(1, (len(names)+3)//4)
-    chips = [(f"MUSEUM LV  {player.get('museum_lv',1)}", ui.PRIMARY),
-             (f"ON DISPLAY  {len(player.get('displayed',[]))}/{max_slots}", ui.SUCCESS),
-             (f"TOTAL SYNERGY  x{synergy:.2f}", ui.SECONDARY),
-             (f"PAGE  {page+1}/{total_pages}", ui.SECONDARY)]
-    image = _base(width, height, "MULTIVERSE MUSEUM",
-                  f"{str(player.get('museum_name') or 'CURATOR').upper()}'S EXHIBITION HALL",
-                  "Multi-Game Synergy • Curate, display and upgrade your restored discoveries",
-                  chips=chips)
+def render_museum_gallery(
+    player, names, page, max_slots, synergy, pool, image_resolver, per_page=4
+):
+    """Curio-first exhibition: spacious archive cards with a true single-column phone layout."""
+    width = 1200
+    per_page = 2 if int(per_page or 4) <= 2 else 4
+    total_pages = max(1, (len(names) + per_page - 1) // per_page)
+    chips = [
+        (f"MUSEUM LV  {player.get('museum_lv', 1)}", ui.PRIMARY),
+        (f"ON DISPLAY  {len(player.get('displayed', []))}/{max_slots}", ui.SUCCESS),
+        (f"COLLECTED  {len(names)} CURIOS", ui.SECONDARY),
+        (f"PAGE  {page + 1}/{total_pages}", ui.SECONDARY),
+    ]
+    image = _base(
+        width, 900 if per_page == 2 else 820,
+        "THE ASTRIX CURIO ARCHIVE",
+        f"{str(player.get('museum_name') or 'CURATOR').upper()}'S EXHIBITION",
+        "Original ASTRIX Curios • Restore rare discoveries and curate your own display",
+        chips=chips,
+    )
     draw = ImageDraw.Draw(image, "RGBA")
-    shown = names[page*4:(page+1)*4]
+    shown = names[page * per_page:(page + 1) * per_page]
     displayed = set(player.get("displayed", []) or [])
-    card_w, card_h = 556, 272
-    for i in range(4):
-        col, row = i % 2, i // 2
-        x, y = 38 + col*(card_w+12), CONTENT_TOP + row*(card_h+12)
+    mobile_layout = per_page == 2
+    card_w = width - 76 if mobile_layout else 556
+    card_h = 300 if mobile_layout else 272
+    for i in range(per_page):
         name = shown[i] if i < len(shown) else None
+        if mobile_layout:
+            x = 38
+            y = CONTENT_TOP + i * (card_h + 14)
+        else:
+            x = 38 + (i % 2) * (card_w + 12)
+            y = CONTENT_TOP + (i // 2) * (card_h + 12)
         if not name:
-            ui.corner_frame(draw, (x, y, x+card_w, y+card_h), accent=ui.OUTLINE, corner=12)
-            _placeholder(draw, (x+12, y+12, x+card_w-12, y+card_h-12),
-                         f"EMPTY PEDESTAL  /  {page*4+i+1:02d}")
+            ui.corner_frame(draw, (x, y, x + card_w, y + card_h),
+                            accent=ui.OUTLINE, corner=14)
+            _placeholder(draw, (x + 12, y + 12, x + card_w - 12, y + card_h - 12),
+                         f"EMPTY DISPLAY CASE  /  {page * per_page + i + 1:02d}")
             continue
+
         info = pool.get(name, {}) or {}
         rarity = str(info.get("rarity") or "Common")
         accent = RARITY.get(rarity, ui.ON_MUTED)
-        ui.corner_frame(draw, (x, y, x+card_w, y+card_h), accent=accent, corner=12)
-        art_box = (x+10, y+10, x+262, y+card_h-10)
+        ui.corner_frame(draw, (x, y, x + card_w, y + card_h),
+                        accent=accent, corner=14)
+        art_width = 330 if mobile_layout else 236
+        art_box = (x + 10, y + 10, x + 10 + art_width, y + card_h - 10)
         if not _paste_art(image, image_resolver(name, info), art_box):
-            _placeholder(draw, art_box, "RELIC ART")
-        tx, tw = x+278, card_w-292
-        _section_title(draw, tx, y+18, f"EXHIBIT  {page*4+i+1:02d}", ui.ON_SUBTLE, 14)
-        ny = _draw_lines(draw, tx, y+46, _wrap(draw, name, _font(22, True), tw, 2),
-                         22, ui.ON_SURFACE, True, leading=27)
-        ry = max(ny + 8, y + 108)
-        _stat_row(draw, tx, ry, tw, "book", "GAME", str(info.get('game') or 'HSR').upper(),
-                  ui.SECONDARY, size=16, height=36)
-        _stat_row(draw, tx, ry+40, tw, "gem", "SECTION", str(info.get('section') or 'ARCHIVE'),
-                  ui.ON_SURFACE, size=16, height=36)
-        _stat_row(draw, tx, ry+80, tw, "star", "RARITY", rarity.upper(), accent, size=16, height=36)
+            _placeholder(draw, art_box, "CURIO ARTWORK")
+        tx = art_box[2] + 22
+        tw = x + card_w - 24 - tx
+        curio_id = str(info.get("id") or f"EXHIBIT {page * per_page + i + 1:02d}")
+        category = str(info.get("category") or "ASTRIX ARCHIVE")
+        _section_title(draw, tx, y + 18, f"{curio_id}  /  {category.upper()[:34]}",
+                       ui.ON_SUBTLE, 14)
+        name_y = _draw_lines(
+            draw, tx, y + 48, _wrap(draw, name, _font(24, True), tw, 2),
+            24, ui.ON_SURFACE, True, leading=29,
+        )
+        description = str(info.get("description") or info.get("lore") or
+                          "A restored Curio preserved in the ASTRIX Multiverse Archive.")
+        desc_lines = _wrap(draw, description, _font(16), tw, 3)
+        _draw_lines(draw, tx, max(name_y + 10, y + 112), desc_lines,
+                    16, ui.ON_MUTED, leading=21)
         active = name in displayed
-        _text(draw, (tx, y+card_h-34), "● ON DISPLAY" if active else "○ ARCHIVE",
-              14, ui.SUCCESS if active else ui.ON_MUTED, True, True)
-    games = sorted({str(pool.get(n, {}).get("game") or "HSR").upper() for n in names})
-    gy = height - 66
-    _section_title(draw, 48, gy + 6, "ACTIVE GAMES", ui.SECONDARY, 14)
-    gx = 230
-    for game in games[:9]:
-        gw = 30 + int(draw.textlength(game, font=_font(14, True, True)))
-        if gx + gw > width - 60:
-            break
-        draw.rounded_rectangle((gx, gy, gx+gw, gy+30), radius=15,
-                               fill=ui.SURFACE_CARD, outline=ui.OUTLINE, width=1)
-        _text(draw, (gx+15, gy+6), game, 14, ui.ON_SURFACE, True, True)
-        gx += gw + 10
-    if not games:
-        _text(draw, (gx, gy+6), "NONE YET", 14, ui.ON_SUBTLE, True, True)
+        status = "● ON DISPLAY" if active else "○ RESTORED COLLECTION"
+        _text(draw, (tx, y + card_h - 34), status, 14,
+              ui.SUCCESS if active else ui.ON_MUTED, True, True)
+
+    footer_y = image.height - 48
+    _section_title(draw, 48, footer_y, "ASTRIX ORIGINALS  •  SIX CURIO COLLECTIONS",
+                   ui.SECONDARY, 14)
     frame_enabled = (
         "celestial_frame" in (player.get("owned_items") or [])
         and bool((player.get("item_toggles") or {}).get("celestial_frame", True))
     )
     if frame_enabled:
-        # Cosmetic-only overlay: preserve all source artwork and exhibit content.
         draw.rounded_rectangle(
-            (16, 16, width - 16, height - 16),
-            radius=24,
-            outline=(226, 190, 104, 235),
-            width=5,
+            (16, 16, width - 16, image.height - 16),
+            radius=24, outline=(226, 190, 104, 235), width=5,
         )
         draw.rounded_rectangle(
-            (25, 25, width - 25, height - 25),
-            radius=18,
-            outline=(248, 224, 164, 125),
-            width=1,
+            (25, 25, width - 25, image.height - 25),
+            radius=18, outline=(248, 224, 164, 125), width=1,
         )
     return image.convert("RGB")
-
 
 # --- Team ----------------------------------------------------------------------
 
