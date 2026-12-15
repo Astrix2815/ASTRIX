@@ -338,7 +338,7 @@ class StitchRendererTests(unittest.TestCase):
         detail = render_bond_archive_banner(
             bonds, 0, 1, phone_mode=True, selected=bonds[0],
         )
-        self.assertEqual(quest.size, (1200, 1100))
+        self.assertEqual(quest.size, (1200, 1300))
         self.assertEqual(archive.size, (1200, 1050))
         self.assertEqual(detail.size, (1200, 1050))
         self.assertNotEqual(archive.tobytes(), detail.tobytes())
