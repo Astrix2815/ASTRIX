@@ -286,14 +286,10 @@ class LocalizationTests(unittest.TestCase):
             r"""(?:label|placeholder|title|description|content)\s*=\s*["']([^"'\n]{3,140})["']|"""
             r"""(?:TextDisplay|Button|SelectOption|TextInput|Embed)\s*\(\s*["']([^"'\n]{3,140})["']"""
         )
-        sources = (
-            "bot.py",
-            "museum/cog.py", "museum/extra_cog.py", "museum/views.py",
-            "museum/build_view.py", "museum/phone_mode.py",
-            "museum/timezone_view.py", "museum/community.py",
-            "museum/community_reports.py", "museum/community_timezone.py",
-            "museum/community_commands.py", "museum/stitch_ui.py",
-        )
+        sources = ["bot.py"] + [
+            str(path.relative_to(root))
+            for path in sorted((root / "museum").glob("*.py"))
+        ]
         candidates = set()
         for relative in sources:
             source = (root / relative).read_text(encoding="utf-8")
