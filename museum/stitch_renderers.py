@@ -936,7 +936,7 @@ def _team_slot(image, draw, box, index, entry, image_loader, show_state=True):
 @_localized_banner
 def render_team_banner(entries, image_loader, team_buffs=None, phone_mode=False):
     """Four-slot team layout with large portraits beside readable loadout details."""
-    width, height = 1200, (1480 if phone_mode else 850)
+    width, height = 1200, (1520 if phone_mode else 850)
     active_count = sum(1 for e in entries if not e.get("empty"))
     image = _base(width, height, "ACTIVE TEAM", "YOUR ACTIVE TEAM",
                   "Vertical mobile roster • edit and assign with Discord controls" if phone_mode else
