@@ -1874,7 +1874,7 @@ class MuseumView(discord.ui.View):
     self.page = max(0, min(self.page, pages - 1))
     chunk = names[self.page*self.PER_PAGE:(self.page+1)*self.PER_PAGE]
     embed = discord.Embed(
-        title=f"🏛️ {self.display_name}'s Multiverse Museum",
+        title=f"🏛️ {self.display_name}'s {ui_text(self.language, 'Multiverse Museum')}",
         description=(
             "A personal gallery for restored Curios. Browse your collection and curate the pieces on display.\n"
             f"Level {p.get('museum_lv', 1)} • {len(displayed_all)}/{max_slots} Curio exhibits displayed • "
@@ -1896,7 +1896,7 @@ class MuseumView(discord.ui.View):
       state = "ON" if is_active else ("OFF" if is_owned else "LOCKED")
       automation_states.append(f"**{label}** · {state}")
     embed.add_field(
-        name="AUTOMATION STATUS",
+        name=ui_text(self.language, "AUTOMATION STATUS"),
         value="\n".join(automation_states) + "\nUse the switches below or manage all passes in Shop.",
         inline=False,
     )
@@ -1932,7 +1932,7 @@ class MuseumView(discord.ui.View):
     banner.close()
     gallery.close()
 
-    embed.set_footer(text=f"Page {self.page + 1}/{pages} • Browse restored Curios • Highlighted entries are on display")
+    embed.set_footer(text=ui_text(self.language, f"Page {self.page + 1}/{pages} • Browse restored Curios • Highlighted entries are on display"))
     # One artwork attachment prevents Discord's multi-image two-column layout.
     return embed, [discord.File(io.BytesIO(composed), filename="astrix_museum_exhibition.jpg")]
 
