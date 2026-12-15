@@ -1141,8 +1141,8 @@ def render_team_banner(entries, image_loader, team_buffs=None, phone_mode=False)
                     13, ui.ON_MUTED, leading=17)
         armament = str(entry.get("armament") or "No Armament")
         _text(draw, (x + 14, y + card_h - 29),
-              _fit_text(draw, f"ARM  {armament}", _font(12, True), card_w - 28),
-              12, ui.SECONDARY, True, True)
+              _fit_text(draw, f"ARM  {armament}", _font(13, True), card_w - 28),
+              13, ui.SECONDARY, True, True)
     buffs = team_buffs if isinstance(team_buffs, dict) else {}
     rows = [
         ("coin", "COIN BUFF", f"+{float(buffs.get('coin_mult', 0) or 0)*100:.1f}%", ui.PRIMARY),
