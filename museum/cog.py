@@ -76,6 +76,8 @@ from museum.views import (
 
 from museum.views import UnlockedCollectionView
 
+_ASTRIX_CURIO_IDS = frozenset(str(item.get("id") or "") for item in ASTRIX_CURIO_ARCHIVE)
+
 try:
   from museum.catalog import (
       build_registry,
@@ -1231,8 +1233,7 @@ class MuseumGame(commands.Cog):
   def _museum_category_for_name(self, name: str) -> str | None:
     """Return a curated ASTRIX archive category; game relic sets are not exhibits."""
     info = self.artifact_pool.get(name) or {}
-    archive_ids = {str(item.get("id") or "") for item in ASTRIX_CURIO_ARCHIVE}
-    if str(info.get("id") or "") not in archive_ids:
+    if str(info.get("id") or "") not in _ASTRIX_CURIO_IDS:
       return None
     return str(info.get("category") or "Curios")
 
@@ -3384,7 +3385,6 @@ class MuseumGame(commands.Cog):
     if ctx.interaction and not ctx.interaction.response.is_done():
       await ctx.defer()
     async with self._user_lock(ctx.author.id):
-      await asyncio.to_thread(self._sync_character_registry)
       data = await asyncio.to_thread(self._load_saves)
       player = self._get_player(str(ctx.author.id), data)
       act = action.strip().lower()
