@@ -142,6 +142,9 @@ class GenerativeRuntimeIntegrationTests(unittest.TestCase):
             engine = FakeGenerativeEngine("should never be used")
             engine.enabled = False
             assistant.chat_engine = engine
+            assistant.model_grounding = lambda *args: self.fail(
+                "Offline-only mode must not repeat knowledge retrieval"
+            )
             answer = await assistant.respond_async(message, language="en")
             self.assertIn("1,800 Coins", answer)
             self.assertEqual(engine.calls, [])
