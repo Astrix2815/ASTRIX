@@ -587,7 +587,7 @@ class CommunityReportsCog(commands.Cog):
         if kwargs.get("view") is not None:
             kwargs["view"].language = language
             localize_view(kwargs["view"], language)
-        return await self._send_localized(ctx, content, **kwargs)
+        return await ctx.send(content, **kwargs)
 
     async def cog_load(self):
         if not self.store.available:
