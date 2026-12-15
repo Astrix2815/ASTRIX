@@ -1713,10 +1713,10 @@ class MuseumView(discord.ui.View):
         getattr(self.cog, "artifact_pool", {}) or {}
     )
     info = source_pool.get(name) or {}
-    section = str(info.get("section") or "").strip().lower()
-    if section in {"curio", "curios", "curios & relics", "relics & curios"}:
-      return "Curios"
-    return None
+    archive_ids = {str(item.get("id") or "") for item in ASTRIX_CURIO_ARCHIVE}
+    if str(info.get("id") or "") not in archive_ids:
+      return None
+    return str(info.get("category") or "Curios")
 
   def _is_museum_exhibit(self, name: str, pool: dict | None = None) -> bool:
     return self._museum_category(name, pool) is not None
@@ -1734,28 +1734,22 @@ class MuseumView(discord.ui.View):
     p = player or self.player
     pool = getattr(self.cog, "artifact_pool", {}) or {}
     # Browse the full restored gallery; displayed entries are visually highlighted.
-    source = p.get("completed") or p.get("displayed") or []
-    names = [
-        name for name in source
-        if isinstance(name, str) and name in pool
-        and self._is_museum_exhibit(name, pool)
-    ]
+    # Include both restored and currently displayed records; old save entries
+    # must not hide a newly curated Curio when the legacy completed list exists.
+    source = list(p.get("completed") or []) + list(p.get("displayed") or [])
+    names = []
+    seen = set()
+    for name in source:
+      if (
+          isinstance(name, str) and name not in seen
+          and name in pool and self._is_museum_exhibit(name, pool)
+      ):
+        seen.add(name)
+        names.append(name)
     if self.category_filter != "All":
       names = [
           name for name in names
           if self._museum_category(name, pool) == self.category_filter
-      ]
-    if self.game_filter != "All":
-      names = [
-          name for name in names
-          if str((pool.get(name) or {}).get("game") or "").upper()
-          == self.game_filter.upper()
-      ]
-    if self.tier_filter != "All":
-      names = [
-          name for name in names
-          if str((pool.get(name) or {}).get("rarity") or "Common").lower()
-          == self.tier_filter.lower()
       ]
     query = self.search_query.casefold()
     if query:
@@ -1780,7 +1774,7 @@ class MuseumView(discord.ui.View):
     )
     cache_key = (banner_locale, page, max_slots, round(float(synergy), 4), tuple(names),
                  tuple(active_displayed), int(player.get("museum_lv", 1) or 1),
-                 frame_active)
+                 self.PER_PAGE, frame_active)
     cached = self._gallery_cache.get(cache_key)
     if cached is not None:
       return discord.File(io.BytesIO(cached), filename="astrix_museum_exhibition.jpg")
@@ -1791,6 +1785,7 @@ class MuseumView(discord.ui.View):
       return path if path and os.path.isfile(path) else None
     image = _stitch_renderers.render_museum_gallery(
         render_player, names, page, max_slots, synergy, pool, resolve_art,
+        per_page=self.PER_PAGE,
         _locale=render_player.get("language", "en"))
     buffer = io.BytesIO()
     image.save(buffer, format="JPEG", quality=95, optimize=True, subsampling=0)
@@ -1815,7 +1810,7 @@ class MuseumView(discord.ui.View):
             "A personal gallery for restored Curios. Browse your collection and curate the pieces on display.\n"
             f"Level {p.get('museum_lv', 1)} • {len(displayed_all)}/{max_slots} Curio exhibits displayed • "
             f"×{synergy:.2f} collection synergy\n"
-            f"{len(names)} Curios • Game: {self.game_filter} • Rarity: {self.tier_filter}"
+            f"{len(names)} Curios • Collection: {self.category_filter}"
         ),
         color=discord.Color.from_rgb(*_ui.PRIMARY),
     )
@@ -1848,52 +1843,48 @@ class MuseumView(discord.ui.View):
     return embed, [gallery]
 
   def _rebuild_controls(self):
-    # Keep construction resilient for tests and any restored persistent view
-    # instances created without running the normal constructor.
     self.category_filter = getattr(self, "category_filter", "All")
-    self.game_filter = getattr(self, "game_filter", "All")
-    self.tier_filter = getattr(self, "tier_filter", "All")
     self.sort_order = getattr(self, "sort_order", "az")
     self.search_query = getattr(self, "search_query", "")
     self.page = getattr(self, "page", 0)
     self.player = getattr(self, "player", {}) or {}
+    self.language = getattr(self, "language", "en")
     self.clear_items()
     pool = getattr(self.cog, "artifact_pool", {}) or {}
-    owned = [
-        name for name in (self.player.get("completed") or self.player.get("displayed") or [])
-        if isinstance(name, str) and name in pool and self._is_museum_exhibit(name, pool)
-    ]
-    category_owned = [
-        name for name in owned
-        if self.category_filter == "All"
-        or self._museum_category(name, pool) == self.category_filter
-    ]
-    games = sorted({
-        str((pool.get(name) or {}).get("game") or "HSR")
-        for name in category_owned
-    }, key=str.casefold)
+    categories = sorted(
+        {
+            str(item.get("category") or "Curios")
+            for item in ASTRIX_CURIO_ARCHIVE
+            if item.get("category")
+        },
+        key=str.casefold,
+    )
+    if self.category_filter not in {"All", *categories}:
+      self.category_filter = "All"
     names = self._get_displayed(self.player)
     pages = max(1, (len(names) + self.PER_PAGE - 1) // self.PER_PAGE)
     self.page = max(0, min(self.page, pages - 1))
 
     category_options = [
         discord.SelectOption(
-            label=f"Type: {value}",
-            value=value,
-            emoji=emoji,
-            default=(self.category_filter == value),
-        )
-        for value, emoji in (
-            ("All", "🌐"), ("Curios", "🏺")
+            label=ui_text(self.language, "All Curio Collections"),
+            value="category|All",
+            emoji="🌌",
+            default=self.category_filter == "All",
         )
     ]
-    category_options.extend([
-        discord.SelectOption(label="Sort: A–Z", value="__SORT_AZ__", emoji="🔤"),
-        discord.SelectOption(label="Sort: Z–A", value="__SORT_ZA__", emoji="🔠"),
-    ])
+    for category in categories:
+      category_options.append(discord.SelectOption(
+          label=translate_catalog_description(self.language, category)[:100],
+          value=f"category|{category}"[:100],
+          emoji="🏛️",
+          default=self.category_filter == category,
+      ))
     category_select = discord.ui.Select(
-        placeholder=ui_text(getattr(self, "language", "en"), "Exhibit Type / Alphabetical Sort..."),
-        options=category_options,
+        placeholder=ui_text(getattr(self, "language", "en"), "Choose a Curio collection..."),
+        options=category_options[:25],
+        min_values=1,
+        max_values=1,
         row=0,
     )
 
@@ -1901,94 +1892,77 @@ class MuseumView(discord.ui.View):
       if not await self._check_owner(interaction):
         return
       await interaction.response.defer()
-      selected_filter = interaction.data["values"][0]
-      if selected_filter == "__SORT_AZ__":
-        self.sort_order = "az"
-      elif selected_filter == "__SORT_ZA__":
-        self.sort_order = "za"
-      else:
-        self.category_filter = selected_filter
-        self.game_filter = "All"
-        self.tier_filter = "All"
+      selected = str(interaction.data["values"][0]).partition("|")[2]
+      if selected == "All" or selected in categories:
+        self.category_filter = selected
       self.page = 0
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload)
-      await _localized_message_edit(interaction.message, _view_locale(self), embed=embed, attachments=files, view=self)
+      await _localized_message_edit(
+          interaction.message, _view_locale(self),
+          embed=embed, attachments=files, view=self,
+      )
 
     category_select.callback = _on_category
     self.add_item(category_select)
 
-    filter_options = [
+    sort_options = [
         discord.SelectOption(
-            label="Game: All", value="game|All", emoji="🌐",
-            default=self.game_filter == "All",
-        )
+            label=ui_text(self.language, "A–Z"), value="az", emoji="🔤",
+            default=self.sort_order == "az",
+        ),
+        discord.SelectOption(
+            label=ui_text(self.language, "Z–A"), value="za", emoji="🔠",
+            default=self.sort_order == "za",
+        ),
     ]
-    for game in games[:12]:
-      filter_options.append(discord.SelectOption(
-          label=f"Game: {game}"[:100], value=f"game|{game}"[:100],
-          emoji="🎮", default=self.game_filter.upper() == game.upper(),
-      ))
-    filter_options.append(discord.SelectOption(
-        label="Rarity: All", value="tier|All", emoji="🌈",
-        default=self.tier_filter == "All",
-    ))
-    for tier in reversed(TIER_ORDER):
-      filter_options.append(discord.SelectOption(
-          label=f"Rarity: {tier}"[:100], value=f"tier|{tier}"[:100],
-          emoji=TIER_CONFIG.get(tier, {}).get("emoji", "⚪"),
-          default=self.tier_filter == tier,
-      ))
-    filter_select = discord.ui.Select(
-        placeholder=f"Filters · {self.game_filter} / {self.tier_filter}"[:150],
-        options=filter_options[:25],
+    sort_select = discord.ui.Select(
+        placeholder=ui_text(self.language, "Sort Curios..."),
+        options=sort_options,
         min_values=1,
-        max_values=2,
+        max_values=1,
         row=1,
     )
 
-    async def _on_filter(interaction: discord.Interaction):
+    async def _on_sort(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
       await interaction.response.defer()
-      # Game and rarity share one compact menu. Allow both current filters to
-      # remain selected; Discord rejects multiple defaults when max_values=1.
-      for raw_value in interaction.data.get("values", []):
-        kind, _, selected = str(raw_value).partition("|")
-        if kind == "game" and (selected == "All" or selected in games):
-          self.game_filter = selected
-        elif kind == "tier" and (selected == "All" or selected in TIER_ORDER):
-          self.tier_filter = selected
+      selected = str(interaction.data["values"][0])
+      if selected in {"az", "za"}:
+        self.sort_order = selected
       self.page = 0
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload)
-      await _localized_message_edit(interaction.message, _view_locale(self), embed=embed, attachments=files, view=self)
+      await _localized_message_edit(
+          interaction.message, _view_locale(self),
+          embed=embed, attachments=files, view=self,
+      )
 
-    filter_select.callback = _on_filter
-    self.add_item(filter_select)
+    sort_select.callback = _on_sort
+    self.add_item(sort_select)
 
     search_btn = discord.ui.Button(
         label="Search", emoji="🔎", style=discord.ButtonStyle.primary, row=2
     )
-    clear_btn = discord.ui.Button(
-        label="Clear Search", emoji="✖", style=discord.ButtonStyle.secondary,
-        row=2, disabled=not self.search_query,
-    )
     prev_btn = discord.ui.Button(
         label="Previous", emoji="◀", style=discord.ButtonStyle.secondary,
         row=2, disabled=self.page <= 0,
+    )
+    page_btn = discord.ui.Button(
+        label=f"{self.page + 1}/{pages}", style=discord.ButtonStyle.secondary,
+        row=2, disabled=True,
     )
     next_btn = discord.ui.Button(
         label="Next", emoji="▶", style=discord.ButtonStyle.secondary,
         row=2, disabled=self.page >= pages - 1,
     )
     clear_filters_btn = discord.ui.Button(
-        label="Clear Filters", emoji="🔄", style=discord.ButtonStyle.secondary,
+        label=ui_text(self.language, "Reset"), emoji="🔄", style=discord.ButtonStyle.secondary,
         row=2,
         disabled=(
             self.category_filter == "All"
-            and self.game_filter == "All"
-            and self.tier_filter == "All"
+            and self.sort_order == "az"
             and not self.search_query
         ),
     )
@@ -2036,16 +2010,6 @@ class MuseumView(discord.ui.View):
         return
       await interaction.response.send_modal(_MuseumSearchModal(self))
 
-    async def clear_search(interaction: discord.Interaction):
-      if not await self._check_owner(interaction):
-        return
-      await interaction.response.defer()
-      self.search_query = ""
-      self.page = 0
-      self._rebuild_controls()
-      embed, files = await asyncio.to_thread(self.build_payload)
-      await _localized_message_edit(interaction.message, _view_locale(self), embed=embed, attachments=files, view=self)
-
     async def clear_filters(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
@@ -2053,11 +2017,15 @@ class MuseumView(discord.ui.View):
       self.category_filter = "All"
       self.game_filter = "All"
       self.tier_filter = "All"
+      self.sort_order = "az"
       self.search_query = ""
       self.page = 0
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload)
-      await _localized_message_edit(interaction.message, _view_locale(self), embed=embed, attachments=files, view=self)
+      await _localized_message_edit(
+          interaction.message, _view_locale(self),
+          embed=embed, attachments=files, view=self,
+      )
 
     async def change_page(interaction: discord.Interaction, delta: int):
       if not await self._check_owner(interaction):
@@ -2066,7 +2034,10 @@ class MuseumView(discord.ui.View):
       self.page = max(0, min(pages - 1, self.page + delta))
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload)
-      await _localized_message_edit(interaction.message, _view_locale(self), embed=embed, attachments=files, view=self)
+      await _localized_message_edit(
+          interaction.message, _view_locale(self),
+          embed=embed, attachments=files, view=self,
+      )
 
     async def auto_curate(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -2082,7 +2053,10 @@ class MuseumView(discord.ui.View):
       self.page = 0
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload, player)
-      await _localized_message_edit(interaction.message, _view_locale(self), embed=embed, attachments=files, view=self)
+      await _localized_message_edit(
+          interaction.message, _view_locale(self),
+          embed=embed, attachments=files, view=self,
+      )
 
     async def upgrade(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -2105,12 +2079,17 @@ class MuseumView(discord.ui.View):
             self.cog._auto_curate_displays(player)
           await self.cog._save_data(data)
       if error:
-        return await _localized_followup_send(interaction, _view_locale(self), error, ephemeral=True)
+        return await _localized_followup_send(
+            interaction, _view_locale(self), error, ephemeral=True
+        )
       self.player = player
       self.page = 0
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload, player)
-      await _localized_message_edit(interaction.message, _view_locale(self), embed=embed, attachments=files, view=self)
+      await _localized_message_edit(
+          interaction.message, _view_locale(self),
+          embed=embed, attachments=files, view=self,
+      )
 
     async def refresh(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -2120,7 +2099,10 @@ class MuseumView(discord.ui.View):
       self.player = self.cog._get_player(self.uid, data)
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload)
-      await _localized_message_edit(interaction.message, _view_locale(self), embed=embed, attachments=files, view=self)
+      await _localized_message_edit(
+          interaction.message, _view_locale(self),
+          embed=embed, attachments=files, view=self,
+      )
 
     async def toggle_automation(interaction: discord.Interaction, item_id: str):
       if not await self._check_owner(interaction):
@@ -2131,10 +2113,16 @@ class MuseumView(discord.ui.View):
         data = self.cog._load_saves()
         player = self.cog._get_player(self.uid, data)
         if item_id not in player.get("owned_items", []):
-          return await _localized_followup_send(interaction, _view_locale(self), 
-              "You need to own this pass before toggling it.", ephemeral=True
+          return await _localized_followup_send(
+              interaction, _view_locale(self),
+              "You need to own this pass before toggling it.",
+              ephemeral=True,
           )
-        current = bool(player.get("item_toggles", {}).get(item_id, self.cog._item_toggle_default(item_id)))
+        current = bool(
+            player.get("item_toggles", {}).get(
+                item_id, self.cog._item_toggle_default(item_id)
+            )
+        )
         player.setdefault("item_toggles", {})[item_id] = not current
         if not current:
           if item_id == "auto_curate":
@@ -2145,15 +2133,19 @@ class MuseumView(discord.ui.View):
       self.player = player
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload, player)
-      await _localized_message_edit(interaction.message, _view_locale(self), embed=embed, attachments=files, view=self)
+      await _localized_message_edit(
+          interaction.message, _view_locale(self),
+          embed=embed, attachments=files, view=self,
+      )
       state = "ON" if not current else "OFF"
       message = f"{SHOP_ITEMS[item_id]['name']} is now {state}."
       if action_logs:
         message += "\n" + "\n".join(action_logs)
-      await _localized_followup_send(interaction, _view_locale(self), message, ephemeral=True)
+      await _localized_followup_send(
+          interaction, _view_locale(self), message, ephemeral=True
+      )
 
     search_btn.callback = search
-    clear_btn.callback = clear_search
     prev_btn.callback = lambda i: change_page(i, -1)
     next_btn.callback = lambda i: change_page(i, 1)
     auto_btn.callback = auto_curate
@@ -2163,13 +2155,11 @@ class MuseumView(discord.ui.View):
     upgrade_toggle_btn.callback = lambda i: toggle_automation(i, "auto_upgrade")
     clear_filters_btn.callback = clear_filters
     for item in (
-        search_btn, clear_btn, prev_btn, next_btn, clear_filters_btn,
+        search_btn, prev_btn, page_btn, next_btn, clear_filters_btn,
         auto_btn, upgrade_btn, refresh_btn, curate_toggle_btn,
         upgrade_toggle_btn,
     ):
       self.add_item(item)
-
-
 
   async def on_timeout(self):
     await _disable_view_on_timeout(self)

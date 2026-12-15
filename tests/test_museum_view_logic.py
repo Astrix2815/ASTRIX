@@ -10,7 +10,7 @@ class MuseumViewFilteringTests(unittest.TestCase):
       artifact_pool = {
           "A Character": {"section": "Characters", "game": "HSR", "rarity": "Mythic"},
           "A Standalone Relic": {"section": "Relics", "game": "GI", "rarity": "Legendary"},
-          "A Curio": {"section": "Curios", "game": "GI", "rarity": "Epic"},
+          "A Curio": {"id": "CUR-001", "category": "The Starbound Atlas", "section": "Curios", "game": "ASTRIX", "rarity": "Common"},
           "An Armament": {"section": "Armaments", "game": "HSR", "rarity": "Legendary"},
       }
 
@@ -24,12 +24,19 @@ class MuseumViewFilteringTests(unittest.TestCase):
 
     self.assertEqual(view._get_displayed(), ["A Curio"])
     self.assertEqual(view._get_active_displayed(), ["A Curio"])
+    selectors = [item for item in view.children if hasattr(item, "options")]
+    self.assertEqual(len(selectors), 2)
+    for selector in selectors:
+      self.assertLessEqual(
+          sum(bool(option.default) for option in selector.options),
+          selector.max_values,
+      )
 
 
   def test_museum_filters_by_type_game_and_rarity(self):
     class FakeCog:
       artifact_pool = {
-          "Curio Alpha": {"section": "Curios", "game": "GI", "rarity": "Epic"},
+          "Curio Alpha": {"id": "CUR-001", "category": "The Starbound Atlas", "section": "Curios", "game": "ASTRIX", "rarity": "Common"},
           "Weapon Beta": {"section": "Armaments", "game": "HSR", "rarity": "Legendary"},
           "Character Gamma": {"section": "Characters", "game": "HSR", "rarity": "Mythic"},
       }
@@ -38,17 +45,15 @@ class MuseumViewFilteringTests(unittest.TestCase):
         FakeCog(), 123,
         {"completed": ["Curio Alpha", "Weapon Beta", "Character Gamma"], "displayed": []},
     )
-    view.category_filter = "All"
-    view.game_filter = "GI"
+    view.category_filter = "The Starbound Atlas"
     self.assertEqual(view._get_displayed(), ["Curio Alpha"])
-    view.game_filter = "All"
-    view.tier_filter = "Epic"
+    view.category_filter = "All"
     self.assertEqual(view._get_displayed(), ["Curio Alpha"])
 
   def test_inventory_groups_owned_armaments_curios_and_geodes(self):
     class FakeCog:
       artifact_pool = {
-          "Curio Alpha": {"section": "Curios", "game": "GI", "rarity": "Epic"},
+          "Curio Alpha": {"id": "CUR-001", "category": "The Starbound Atlas", "section": "Curios", "game": "ASTRIX", "rarity": "Common"},
           "Weapon Beta": {"section": "Armaments", "game": "HSR", "rarity": "Legendary"},
           "Character Gamma": {"section": "Characters", "game": "HSR", "rarity": "Mythic"},
           "Relic Delta": {"section": "Relics", "game": "GI", "rarity": "Mythic"},
@@ -75,7 +80,7 @@ class MuseumViewFilteringTests(unittest.TestCase):
   def test_museum_auto_curate_and_synergy_exclude_characters_and_standalone_relics(self):
     cog = object.__new__(MuseumGame)
     cog.artifact_pool = {
-        "Curio Alpha": {"section": "Curios", "game": "GI", "rarity": "Epic"},
+        "Curio Alpha": {"id": "CUR-001", "category": "The Starbound Atlas", "section": "Curios", "game": "ASTRIX", "rarity": "Common"},
         "Weapon Beta": {"section": "Armaments", "game": "HSR", "rarity": "Legendary"},
         "Character Gamma": {"section": "Characters", "game": "AE", "rarity": "Mythic"},
         "Relic Delta": {"section": "Relics", "game": "ZZZ", "rarity": "Mythic"},
@@ -94,6 +99,20 @@ class MuseumViewFilteringTests(unittest.TestCase):
     self.assertNotIn("Weapon Beta", player["displayed"])
     self.assertNotIn("Character Gamma", player["displayed"])
     self.assertNotIn("Relic Delta", player["displayed"])
+
+  def test_museum_rejects_legacy_game_relics_even_when_section_is_curios(self):
+    cog = object.__new__(MuseumGame)
+    cog.artifact_pool = {
+        "Old Game Relic": {"section": "Curios", "game": "HSR", "rarity": "Legendary"},
+        "ASTRIX Curio": {
+            "id": "CUR-001", "category": "The Starbound Atlas",
+            "section": "Curios", "game": "ASTRIX", "rarity": "Common",
+        },
+    }
+    self.assertEqual(
+        cog._museum_eligible_names(["Old Game Relic", "ASTRIX Curio"]),
+        ["ASTRIX Curio"],
+    )
 
 if __name__ == "__main__":
   unittest.main()

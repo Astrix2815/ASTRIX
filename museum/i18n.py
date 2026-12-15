@@ -34231,3 +34231,36 @@ PHRASES.setdefault("ko", {}).update({
     "Rates & Pity": "확률 및 천장",
     "Filter by Game or Tier...": "게임 또는 등급으로 필터링...",
 })
+
+
+# Curio Museum collection and sort controls.
+PHRASES.setdefault("vi", {}).update({
+    "All Curio Collections": "Tất cả bộ sưu tập Curio",
+    "Sort Curios...": "Sắp xếp Curio...",
+    "A–Z": "A–Z",
+    "Z–A": "Z–A (đảo ngược)",
+})
+PHRASES.setdefault("ja", {}).update({
+    "All Curio Collections": "すべてのキュリオコレクション",
+    "Sort Curios...": "キュリオを並べ替え...",
+    "A–Z": "A–Z",
+    "Z–A": "Z–A（逆順）",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "All Curio Collections": "所有奇珍收藏",
+    "Sort Curios...": "排序奇珍...",
+    "A–Z": "A–Z",
+    "Z–A": "Z–A（反向）",
+})
+PHRASES.setdefault("hi", {}).update({
+    "All Curio Collections": "सभी क्यूरियो संग्रह",
+    "Sort Curios...": "क्यूरियो क्रमबद्ध करें...",
+    "A–Z": "A–Z",
+    "Z–A": "Z–A (उल्टा क्रम)",
+})
+PHRASES.setdefault("ko", {}).update({
+    "All Curio Collections": "모든 큐리오 컬렉션",
+    "Sort Curios...": "큐리오 정렬...",
+    "A–Z": "A–Z",
+    "Z–A": "Z–A (역순)",
+})
