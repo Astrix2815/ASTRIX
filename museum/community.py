@@ -13,6 +13,7 @@ import discord
 from discord.ext import commands, tasks
 
 from museum.community_nlu import detect_language
+from museum.i18n import normalize_language, ui_text, localize_view, localize_embed
 from museum.community_memory import ConversationMemory
 from museum.community_long_term_memory import LongTermMemoryStore
 from museum.community_metrics import AssistantMetrics
@@ -31,20 +32,26 @@ from museum.community_summary import (
 class AnswerFeedbackView(discord.ui.View):
     """Three low-friction quality signals attached to an AI answer."""
 
-    def __init__(self, store, guild_id: int):
+    def __init__(self, store, guild_id: int, language: str = "en"):
         super().__init__(timeout=7 * 24 * 60 * 60)
         self.store = store
         self.guild_id = int(guild_id)
+        self.language = normalize_language(language)
         self.response_id = 0
+        localize_view(self, self.language)
 
     async def _vote(self, interaction: discord.Interaction, value: str):
         if not self.response_id:
-            return await interaction.response.send_message("This feedback control is no longer available.", ephemeral=True)
+            return await interaction.response.send_message(ui_text(self.language, "This feedback control is no longer available."), ephemeral=True)
         ok = await asyncio.to_thread(self.store.vote, self.guild_id, self.response_id, value)
         if not ok:
-            return await interaction.response.send_message("Feedback storage is unavailable or this answer has expired.", ephemeral=True)
-        labels = {"helpful": "Thanks — marked helpful.", "incorrect": "Thanks — flagged for Owner review.", "incomplete": "Thanks — marked as incomplete for review."}
-        await interaction.response.send_message(labels[value], ephemeral=True)
+            return await interaction.response.send_message(ui_text(self.language, "Feedback storage is unavailable or this answer has expired."), ephemeral=True)
+        labels = {
+            "helpful": "Thanks — marked helpful.",
+            "incorrect": "Thanks — flagged for Owner review.",
+            "incomplete": "Thanks — marked as incomplete for review.",
+        }
+        await interaction.response.send_message(ui_text(self.language, labels[value]), ephemeral=True)
 
     @discord.ui.button(label="Helpful", emoji="👍", style=discord.ButtonStyle.success)
     async def helpful(self, interaction: discord.Interaction, button: discord.ui.Button):
@@ -2820,7 +2827,7 @@ class CommunityCog(commands.Cog):
         # otherwise no network request is made and the offline answer is returned.
         self.assistant.remember_dialogue(message, clean, answer)
         try:
-            feedback_view = AnswerFeedbackView(self.assistant.answer_quality, int(message.guild.id) if message.guild else 0)
+            feedback_view = AnswerFeedbackView(self.assistant.answer_quality, int(message.guild.id) if message.guild else 0, language)
             sent = await message.reply(
                 answer,
                 mention_author=False,
