@@ -454,7 +454,7 @@ class ReportModal(discord.ui.Modal):
         super().__init__(title=ui_text(self.language, "ASTRIX • Private issue report"), timeout=300)
         self.store = store
         self.category = discord.ui.TextInput(
-            label=ui_text(self.language, "Category"), placeholder="bug / exploit / player_safety / server / suggestion / other",
+            label=ui_text(self.language, "Category"), placeholder=ui_text(self.language, "bug / exploit / player_safety / server / suggestion / other"),
             max_length=24,
         )
         self.title_input = discord.ui.TextInput(
@@ -472,7 +472,7 @@ class ReportModal(discord.ui.Modal):
 
     async def on_submit(self, interaction: discord.Interaction):
         if interaction.guild is None:
-            return await interaction.response.send_message("Reports can only be sent inside a server.",ephemeral=True)
+            return await interaction.response.send_message(ui_text(self.language, "Reports can only be sent inside a server."),ephemeral=True)
         category = str(self.category.value or "").strip().casefold().replace(" ","_")
         category = {"bug_report":"bug","safety":"player_safety","harassment":"player_safety",
                     "server_issue":"server","idea":"suggestion"}.get(category,category)
@@ -483,7 +483,7 @@ class ReportModal(discord.ui.Modal):
                 category,self.title_input.value,self.details.value,
             )
         except (ReportRateLimited,ReportUnavailable,ValueError) as exc:
-            return await interaction.followup.send(str(exc),ephemeral=True)
+            return await interaction.followup.send(ui_text(self.language, str(exc)),ephemeral=True)
         channel_id = await asyncio.to_thread(self.store.get_channel,interaction.guild.id)
         if channel_id:
             channel = interaction.guild.get_channel(channel_id)
@@ -524,9 +524,9 @@ class ReportLaunchView(discord.ui.View):
     @discord.ui.button(label="Submit a private report",style=discord.ButtonStyle.primary,emoji="📝")
     async def submit_report(self,interaction:discord.Interaction,button:discord.ui.Button):
         if interaction.user.id!=self.requester_id:
-            return await interaction.response.send_message("Run a report command yourself to open your own form.",ephemeral=True)
+            return await interaction.response.send_message(ui_text(self.language, "Run a report command yourself to open your own form."),ephemeral=True)
         if interaction.guild is None:
-            return await interaction.response.send_message("Reports must be submitted inside a server.",ephemeral=True)
+            return await interaction.response.send_message(ui_text(self.language, "Reports must be submitted inside a server."),ephemeral=True)
         await interaction.response.send_modal(ReportModal(self.store, self.language))
 
 
@@ -542,14 +542,14 @@ class PulseSelect(discord.ui.Select):
 
     async def callback(self, interaction: discord.Interaction):
         if interaction.guild is None:
-            return await interaction.response.send_message("Use this survey inside its server.", ephemeral=True)
+            return await interaction.response.send_message(ui_text(self.language, "Use this survey inside its server."), ephemeral=True)
         try:
             await asyncio.to_thread(self.store.cast_pulse_vote, interaction.guild.id,
                                     self.pulse_id, interaction.user.id, int(self.values[0]))
         except (ReportUnavailable, ValueError) as exc:
             return await interaction.response.send_message(str(exc), ephemeral=True)
         await interaction.response.send_message(
-            "Thanks — your response was recorded privately. You can change your choice while the survey is open.",
+            ui_text(self.language, "Thanks — your response was recorded privately. You can change your choice while the survey is open."),
             ephemeral=True,
         )
 
