@@ -1454,15 +1454,15 @@ def render_quest_banner(quests, progress, claimed, quest_date, phone_mode=False,
     quests = list(quests or [])
     progress = progress if isinstance(progress, dict) else {}
     claimed = set(claimed or [])
-    width, height = 1200, (1100 if phone_mode else 850)
+    width, height = 1200, (1300 if phone_mode else 850)
     image = _base(width, height, "DAILY QUESTS", "ASTRIX QUEST LOG",
                   f"Daily objectives • {quest_date} • progress updates as you play",
                   chips=[(f"QUESTS  {len(quests)}", ui.SECONDARY),
                          (f"CLAIMED  {len(claimed)}", ui.SUCCESS)])
     draw = ImageDraw.Draw(image, "RGBA")
     if phone_mode:
-        left, card_w, card_h, gap = 38, 1124, 360, 14
-        for i, quest in enumerate(quests[:2]):
+        left, card_w, card_h, gap = 38, 1124, 350, 14
+        for i, quest in enumerate(quests[:3]):
             x, y = left, CONTENT_TOP+i*(card_h+gap)
             ui.corner_frame(draw, (x,y,x+card_w,y+card_h), accent=ui.PRIMARY, corner=16)
             qid = str(quest.get("id") or "")
