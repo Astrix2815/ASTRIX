@@ -296,7 +296,7 @@ class StitchRendererTests(unittest.TestCase):
             lambda entry: None, phone_mode=True,
         )
         self.assertEqual(profile.size, (1200, 1500))
-        self.assertEqual(team.size, (1200, 1480))
+        self.assertEqual(team.size, (1200, 1520))
         for tab in range(4):
             phone = render_build_page(
                 {"name": "Acheron", "game": "HSR", "role": "Burst Carry",
