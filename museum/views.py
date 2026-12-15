@@ -1768,7 +1768,7 @@ class MuseumView(discord.ui.View):
     active_displayed = self._get_active_displayed(player)
     render_player = dict(player)
     render_player["displayed"] = active_displayed
-    banner_locale = self.language
+    banner_locale = getattr(self, "language", "en")
     render_player["language"] = banner_locale
     frame_active = (
         bool(self.cog._has_active_item(player, "celestial_frame"))
@@ -1892,7 +1892,7 @@ class MuseumView(discord.ui.View):
         discord.SelectOption(label="Sort: Z–A", value="__SORT_ZA__", emoji="🔠"),
     ])
     category_select = discord.ui.Select(
-        placeholder=ui_text(self.language, "Exhibit Type / Alphabetical Sort..."),
+        placeholder=ui_text(getattr(self, "language", "en"), "Exhibit Type / Alphabetical Sort..."),
         options=category_options,
         row=0,
     )
