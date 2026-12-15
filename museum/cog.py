@@ -4624,21 +4624,23 @@ class MuseumGame(commands.Cog):
             latest_player["timezone"] = selected_zone
             await self._save_data(latest)
         if selected_zone:
-          await interaction.response.send_message(
-              f"✅ Your timezone is now **{selected_zone}**. "
-              "Date-based chat recaps will use your local calendar.",
-              ephemeral=True,
-          )
+          message = ui_text(
+              language,
+              "Your timezone is now **{timezone}**. Date-based chat recaps will use your local calendar.",
+          ).format(timezone=selected_zone)
         else:
-          await interaction.response.send_message(
-              "↩️ Your personal timezone was cleared. ASTRIX will use the server timezone, or UTC.",
-              ephemeral=True,
+          message = ui_text(
+              language,
+              "Your personal timezone was cleared. ASTRIX will use the server timezone, or UTC.",
           )
+        await interaction.response.send_message(message, ephemeral=True)
 
+      language = normalize_language(player.get("language"))
       view = TimezoneSelectView(
           user_id=ctx.author.id,
           current_timezone=current_zone,
           on_save=save_personal_timezone,
+          language=language,
       )
       message = await ctx.send(embed=view.build_embed(), view=view)
       view.message = message
