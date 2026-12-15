@@ -586,9 +586,10 @@ def render_index_detail_banner(detail_item, detail_resolver=None, phone_mode=Fal
     game = str(detail_item.get("game") or "HSR").upper()
     section = str(detail_item.get("section") or detail_item.get("subtitle") or "Archive")
     fragments = detail_item.get("fragments", detail_item.get("fragment_count", ""))
+    required_fragments = detail_item.get("required_fragments", 3)
     chips = [(game, ui.SECONDARY), (rarity.upper(), accent), (section.upper(), ui.PRIMARY)]
     if fragments != "":
-        chips.append((f"FRAGMENTS  {fragments}/3", ui.SECONDARY))
+        chips.append((f"FRAGMENTS  {fragments}/{required_fragments}", ui.SECONDARY))
     image = _base(width, height, "CHARACTER DETAIL", name.upper(),
                   f"{game}  •  {rarity.upper()}  •  {section.upper()}",
                   chips=chips, phone_mode=phone_mode)
@@ -613,7 +614,7 @@ def render_index_detail_banner(detail_item, detail_resolver=None, phone_mode=Fal
                 ("book", "GAME", game, ui.SECONDARY),
                 ("gem", "SECTION", section, ui.PRIMARY)]
         if fragments != "":
-            rows.append(("shard", "FRAGMENTS", f"{fragments}/3", ui.SECONDARY))
+            rows.append(("shard", "FRAGMENTS", f"{fragments}/{required_fragments}", ui.SECONDARY))
         ry = ny + 14
         for kind, label, val, color in rows:
             _stat_row(draw, ix, ry, iw, kind, label, val, color, size=21, height=48)
@@ -643,7 +644,7 @@ def render_index_detail_banner(detail_item, detail_resolver=None, phone_mode=Fal
                 ("book", "GAME", game, ui.SECONDARY),
                 ("gem", "SECTION", section, ui.PRIMARY)]
         if fragments != "":
-            rows.append(("shard", "FRAGMENTS", f"{fragments}/3", ui.SECONDARY))
+            rows.append(("shard", "FRAGMENTS", f"{fragments}/{required_fragments}", ui.SECONDARY))
         ry = ny + 14
         for kind, label, val, color in rows:
             _stat_row(draw, ix, ry, iw, kind, label, val, color, size=17, height=40)
@@ -723,7 +724,8 @@ def render_unlock_grid(
                   16, status_color, True, True)
             fragments = item.get("fragments", item.get("fragment_count", 0))
             px = _fragment_pips(draw, tx, status_y+28, fragments)
-            _text(draw, (px, status_y+28), _fit_text(draw, f"{fragments}/3 FRAGMENTS",
+            required_fragments = item.get("required_fragments", 3)
+            _text(draw, (px, status_y+28), _fit_text(draw, f"{fragments}/{required_fragments} FRAGMENTS",
                   _font(MIN_TEXT_PX, True, True), max(20, tw-(px-tx))),
                   MIN_TEXT_PX, ui.SECONDARY, True, True)
     else:
@@ -770,7 +772,8 @@ def render_unlock_grid(
             _text(draw, (tx, status_y + 2), status, MIN_TEXT_PX, status_color, True, True)
             fragments = item.get("fragments", item.get("fragment_count", 0))
             px = _fragment_pips(draw, tx, status_y + 26, fragments)
-            _text(draw, (px, status_y + 26), _fit_text(draw, f"{fragments}/3 FRAGMENTS",
+            required_fragments = item.get("required_fragments", 3)
+            _text(draw, (px, status_y + 26), _fit_text(draw, f"{fragments}/{required_fragments} FRAGMENTS",
                   _font(MIN_TEXT_PX, True, True), tw - (px - tx)), MIN_TEXT_PX, ui.SECONDARY, True, True)
     if not items:
         _placeholder(draw, (38, top, width-38, top+(card_h if phone_mode else card_h*2+14)), empty_text)
