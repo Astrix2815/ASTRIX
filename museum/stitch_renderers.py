@@ -375,22 +375,22 @@ def _paste_catalog_art(canvas, item, path, box):
         return False
     x0, y0, x1, y1 = box
     try:
-        with Image.open(path) as source:
-            # Geodes and Curio archive art are composed illustrations. Cover
-            # cropping zoomed into a corner (especially on tall/transparent
-            # stone assets); contain the complete artwork inside the card.
-            fitted = ImageOps.contain(
-                source.convert("RGBA"),
-                (x1 - x0, y1 - y0),
-                method=Image.Resampling.LANCZOS,
-            )
-            px = x0 + ((x1 - x0) - fitted.width) // 2
-            py = y0 + ((y1 - y0) - fitted.height) // 2
-            canvas.alpha_composite(
-                Image.new("RGBA", (x1 - x0, y1 - y0), (*ui.SURFACE_SLOT, 255)),
-                (x0, y0),
-            )
-            canvas.alpha_composite(fitted, (px, py))
+        # Reuse the same bounded, mtime-aware preview cache as character
+        # artwork. Curio/Geode assets are frequently rendered on several pages;
+        # reopening their large source files on every render wastes CPU and RAM.
+        stat = os.stat(path)
+        fitted = _cached_art_fit(
+            str(path), x1 - x0, y1 - y0, stat.st_mtime_ns
+        )
+        if fitted is None:
+            return False
+        px = x0 + ((x1 - x0) - fitted.width) // 2
+        py = y0 + ((y1 - y0) - fitted.height) // 2
+        canvas.alpha_composite(
+            Image.new("RGBA", (x1 - x0, y1 - y0), (*ui.SURFACE_SLOT, 255)),
+            (x0, y0),
+        )
+        canvas.alpha_composite(fitted, (px, py))
         return True
     except Exception:
         return False
