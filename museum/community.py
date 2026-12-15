@@ -394,7 +394,7 @@ class NotificationRoleSelect(discord.ui.Select):
             for key, (label, emoji, description) in NOTIFICATION_ROLES.items()
         ]
         super().__init__(
-            placeholder='Choose notification roles to ' + ('get' if is_add else 'remove') + '…',
+            placeholder=ui_text('en', 'Choose notification roles to get…' if is_add else 'Choose notification roles to remove…'),
             min_values=1, max_values=len(options), options=options,
             custom_id=f'astrix:notification-roles:{action}',
         )
@@ -1605,7 +1605,7 @@ class CommunityCog(commands.Cog):
         except discord.HTTPException:
             return await ctx.send('Discord could not create the notification roles. Please try again.')
         embed = discord.Embed(
-            title='🔔 ASTRIX · Notification Roles',
+            title=ui_text('en', '🔔 ASTRIX · Notification Roles'),
             description=(
                 'Choose exactly which notifications you want to receive. You can change your choices at any time.\n\n'
                 '🧭 **Explorer** — General ASTRIX game announcements and player pings\n'
