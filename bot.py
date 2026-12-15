@@ -16,7 +16,7 @@ from aiohttp import web
 import discord
 from discord import app_commands
 from museum.i18n import localize_view, normalize_language, ui_text
-from museum.help_i18n import HELP_PHRASES
+from museum.help_i18n import help_text
 from museum.health import bot_is_ready
 from museum.maintenance import audit_runtime
 from museum.build_guides import is_build_game_channel
@@ -1918,33 +1918,7 @@ class HelpMenuView(discord.ui.LayoutView):
 
   def _copy(self, value: str) -> str:
     """Translate a complete Help Center phrase before composing Components V2 text."""
-    locale = normalize_language(getattr(self, "language", "en"))
-    if locale == "en" or not isinstance(value, str):
-      return value
-    translations = HELP_PHRASES.get(locale, {})
-    translated = translations.get(value)
-    if translated is not None:
-      return translated
-    for prefix in ("⚔️ ", "🏛️ ", "💡 ", "🤖 ", "🌐 ", "🎛️ "):
-      if value.startswith(prefix):
-        suffix = value[len(prefix):]
-        return prefix + translations.get(suffix, ui_text(locale, suffix))
-    for source, target in translations.items():
-      if "{" not in source or "}" not in source:
-        continue
-      parts = re.split(r"(\{[^{}]+\})", source)
-      pattern = "^" + "".join(
-          "(.+?)" if part.startswith("{") and part.endswith("}")
-          else re.escape(part) for part in parts
-      ) + "$"
-      match = re.match(pattern, value, flags=re.IGNORECASE | re.DOTALL)
-      if match:
-        result = target
-        slots = [part for part in parts if part.startswith("{") and part.endswith("}")]
-        for slot, captured in zip(slots, match.groups()):
-          result = result.replace(slot, captured, 1)
-        return result
-    return ui_text(locale, value)
+    return help_text(getattr(self, "language", "en"), value, ui_text)
 
   def _section(self, title: str, description: str, label: str, callback,
                emoji: str | None = None, style=discord.ButtonStyle.secondary):
