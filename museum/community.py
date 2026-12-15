@@ -385,52 +385,75 @@ NOTIFICATION_ROLES = {
     "polls": ("Polls", "🗳️", "Community polls and voting"),
 }
 
-class NotificationRoleSelect(discord.ui.Select):
-    def __init__(self, action: str, language: str = 'en'):
-        self.action = action
+class NotificationRoleButton(discord.ui.Button):
+    """One persistent, single-click toggle for a self-assignable notification role."""
+
+    def __init__(self, role_key: str, language: str = 'en', *, row: int = 0):
+        if role_key not in NOTIFICATION_ROLES:
+            raise ValueError(f'Unknown notification role: {role_key}')
+        self.role_key = role_key
         self.language = normalize_language(language)
-        is_add = action == 'add'
-        options = [
-            discord.SelectOption(label=label, value=key, description=description, emoji=emoji)
-            for key, (label, emoji, description) in NOTIFICATION_ROLES.items()
-        ]
+        label, emoji, _description = NOTIFICATION_ROLES[role_key]
         super().__init__(
-            placeholder=ui_text(self.language, 'Choose notification roles to get…' if is_add else 'Choose notification roles to remove…'),
-            min_values=1, max_values=len(options), options=options,
-            custom_id=f'astrix:notification-roles:{action}',
+            label=ui_text(self.language, label),
+            emoji=emoji,
+            style=discord.ButtonStyle.secondary,
+            custom_id=f'astrix:notification-role:toggle:{role_key}',
+            row=row,
         )
+
     async def callback(self, interaction: discord.Interaction):
         if interaction.guild is None or not isinstance(interaction.user, discord.Member):
-            return await interaction.response.send_message('Use this menu inside the server.', ephemeral=True)
+            return await interaction.response.send_message(
+                ui_text(self.language, 'Use this button inside the server.'),
+                ephemeral=True,
+            )
+
+        label = NOTIFICATION_ROLES[self.role_key][0]
+        role = discord.utils.get(interaction.guild.roles, name=label)
+        if role is None:
+            return await interaction.response.send_message(
+                ui_text(self.language, 'This role is missing. Ask an administrator to run the role panel setup again.'),
+                ephemeral=True,
+            )
+
         await interaction.response.defer(ephemeral=True, thinking=True)
-        changed, missing = [], []
         try:
-            for key in self.values:
-                label = NOTIFICATION_ROLES[key][0]
-                role = discord.utils.get(interaction.guild.roles, name=label)
-                if role is None:
-                    missing.append(label)
-                elif self.action == 'add' and role not in interaction.user.roles:
-                    await interaction.user.add_roles(role, reason='ASTRIX notification role preference')
-                    changed.append(f'✅ Added {role.mention}')
-                elif self.action == 'remove' and role in interaction.user.roles:
-                    await interaction.user.remove_roles(role, reason='ASTRIX notification role preference')
-                    changed.append(f'➖ Removed **{label}**')
+            if role in interaction.user.roles:
+                await interaction.user.remove_roles(
+                    role, reason='ASTRIX notification role preference (button toggle)'
+                )
+                message = ui_text(self.language, 'Removed {role}').format(role=label)
+            else:
+                await interaction.user.add_roles(
+                    role, reason='ASTRIX notification role preference (button toggle)'
+                )
+                message = ui_text(self.language, 'Added {role}').format(role=role.mention)
         except discord.Forbidden:
-            return await interaction.followup.send('I cannot manage these roles. Move the ASTRIX bot role above the notification roles and grant **Manage Roles**.', ephemeral=True)
+            return await interaction.followup.send(
+                ui_text(self.language, 'I cannot manage these roles. Move the ASTRIX bot role above the notification roles and grant Manage Roles.'),
+                ephemeral=True,
+            )
         except discord.HTTPException:
-            return await interaction.followup.send('Discord could not update your roles. Please try again in a moment.', ephemeral=True)
-        if missing:
-            changed.append('⚠️ Missing roles: ' + ', '.join(missing) + '. Ask an administrator to run a role panel setup again.')
-        await interaction.followup.send('\n'.join(changed) if changed else 'No changes were needed.', ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
+            return await interaction.followup.send(
+                ui_text(self.language, 'Discord could not update your roles. Please try again in a moment.'),
+                ephemeral=True,
+            )
+
+        await interaction.followup.send(
+            message,
+            ephemeral=True,
+            allowed_mentions=discord.AllowedMentions.none(),
+        )
 
 
 class NotificationRoleView(discord.ui.View):
-    '''Persistent notification-role panel; it never expires after a timeout.'''
+    """Persistent button-only notification-role panel; it never expires."""
+
     def __init__(self, language: str = 'en'):
         super().__init__(timeout=None)
-        self.add_item(NotificationRoleSelect('add', language))
-        self.add_item(NotificationRoleSelect('remove', language))
+        for index, role_key in enumerate(NOTIFICATION_ROLES):
+            self.add_item(NotificationRoleButton(role_key, language, row=index // 4))
 
 class LocalContextAssistant:
     """Grounded offline assistant with an optional, explicitly configured generative layer."""
@@ -1616,7 +1639,7 @@ class CommunityCog(commands.Cog):
                 '🎟️ **Game Codes** — New and expiring codes\n'
                 '🔧 **Maintenance** — Maintenance notices\n'
                 '🗳️ **Polls** — Community polls and voting\n\n'
-                'Use the first menu to **get roles** and the second to **remove roles**.'
+                'Click a role button to get that role. Click the same button again to remove it.'
             ),
             colour=discord.Colour.from_rgb(155, 123, 255),
         )
