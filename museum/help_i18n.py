@@ -547,7 +547,7 @@ HELP_PHRASES["ja"].update({
     "✦ ASTRIX | Help Center": "✦ ASTRIX | ヘルプセンター",
     "✦ Build & Weapon Archive": "✦ ビルド・武器アーカイブ",
     "Feature Request": "機能リクエスト", "Balance Change": "バランス調整",
-    "Bug Report": "不具合報告", "UI / UX": "UI / UX",
+    "Bug Report": "不具合報告", "UI / UX": "画面・操作性",
 })
 HELP_PHRASES["zh-CN"].update({
     "Character Build Directory": "角色配装目录", "Weapon / Armament Guide": "武装指南",
@@ -561,14 +561,14 @@ HELP_PHRASES["hi"].update({
     "✦ ASTRIX | Help Center": "✦ ASTRIX | सहायता केंद्र",
     "✦ Build & Weapon Archive": "✦ बिल्ड और हथियार अभिलेखागार",
     "Feature Request": "फ़ीचर अनुरोध", "Balance Change": "बैलेंस बदलाव",
-    "Bug Report": "बग रिपोर्ट", "UI / UX": "UI / UX",
+    "Bug Report": "बग रिपोर्ट", "UI / UX": "उपयोगकर्ता इंटरफ़ेस / अनुभव",
 })
 HELP_PHRASES["ko"].update({
     "Character Build Directory": "캐릭터 빌드 목록", "Weapon / Armament Guide": "무기 / 장비 가이드",
     "✦ ASTRIX | Help Center": "✦ ASTRIX | 도움말 센터",
     "✦ Build & Weapon Archive": "✦ 빌드 및 무기 아카이브",
     "Feature Request": "기능 제안", "Balance Change": "밸런스 변경",
-    "Bug Report": "버그 신고", "UI / UX": "UI / UX",
+    "Bug Report": "버그 신고", "UI / UX": "사용자 인터페이스 / 경험",
 })
 
 
