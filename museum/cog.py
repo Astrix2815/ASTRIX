@@ -5099,7 +5099,7 @@ class BondArchiveView(discord.ui.View):
       for index, entry in enumerate(current[:4]):
         name = str(entry.get("name") or f"Bond {index+1}")
         button = discord.ui.Button(
-            label=f"Inspect: {name}"[:80],
+            label=f"{ui_text(self.language, 'Inspect Bond')}: {name}"[:80],
             style=discord.ButtonStyle.primary if index == 0 else discord.ButtonStyle.secondary,
             row=2,
         )
