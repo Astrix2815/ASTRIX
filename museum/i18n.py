@@ -35337,3 +35337,29 @@ PHRASES.setdefault("de", {}).update({
     "Previous": "Zurück",
     "Next": "Weiter",
 })
+
+# Short application-command copy must remain localized in every supported locale.
+PHRASES.setdefault("vi", {}).update({
+    "Explore the ASTRIX Bond Archive and search cross-game Bonds by character.": "Khám phá Kho lưu trữ Bond ASTRIX và tìm Bond liên game theo nhân vật.",
+})
+PHRASES.setdefault("ja", {}).update({
+    "Explore the ASTRIX Bond Archive and search cross-game Bonds by character.": "ASTRIXボンドアーカイブを探索し、キャラクターからクロスゲームのボンドを検索できます。",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "Explore the ASTRIX Bond Archive and search cross-game Bonds by character.": "探索 ASTRIX 羁绊档案，并按角色搜索跨游戏羁绊。",
+})
+PHRASES.setdefault("hi", {}).update({
+    "Explore the ASTRIX Bond Archive and search cross-game Bonds by character.": "ASTRIX बॉन्ड आर्काइव देखें और पात्र के अनुसार क्रॉस-गेम बॉन्ड खोजें。",
+})
+PHRASES.setdefault("ko", {}).update({
+    "Explore the ASTRIX Bond Archive and search cross-game Bonds by character.": "ASTRIX 본드 아카이브를 둘러보고 캐릭터별 크로스게임 본드를 검색하세요.",
+})
+PHRASES.setdefault("es", {}).update({
+    "Explore the ASTRIX Bond Archive and search cross-game Bonds by character.": "Explora el Archivo de Vínculos de ASTRIX y busca vínculos entre juegos por personaje.",
+})
+PHRASES.setdefault("fr", {}).update({
+    "Explore the ASTRIX Bond Archive and search cross-game Bonds by character.": "Explorez les archives des liens ASTRIX et recherchez des liens inter-jeux par personnage.",
+})
+PHRASES.setdefault("de", {}).update({
+    "Explore the ASTRIX Bond Archive and search cross-game Bonds by character.": "Erkunde das ASTRIX-Bond-Archiv und suche spielübergreifende Bonds nach Charakter.",
+})
