@@ -121,6 +121,7 @@ class LocalizationTests(unittest.TestCase):
                 self.assertEqual(i18n.normalize_language(code), code)
                 self.assertIn("native", i18n.LANGUAGES[code])
                 self.assertIn("title", i18n.TEXT[code])
+
     def test_language_picker_only_exposes_complete_ui_packs(self):
         from museum.language_policy import SELECTABLE_LANGUAGE_CODES
 
