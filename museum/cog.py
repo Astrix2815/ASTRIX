@@ -2377,52 +2377,16 @@ class MuseumGame(commands.Cog):
           f" **+{q.get('reward_shards', 0)}** {shard_emoji} {shard_name}"
       )
 
-    if player.get("phone_mode"):
-      phone_lines = []
-      for quest in DAILY_QUESTS:
-        qid = quest["id"]
-        target_count = max(1, int(quest.get("target", 1)))
-        current_count = min(target_count, max(0, int(progress.get(qid, 0))))
-        if qid in claimed:
-          state_text = "Claimed"
-        elif current_count >= target_count:
-          state_text = "Ready to claim"
-        else:
-          state_text = f"In progress ({current_count}/{target_count})"
-        # Keep actionable progress visible in compact mode; longer quest
-        # descriptions and reward breakdown remain available via Show details.
-        phone_lines.append(
-            f"{quest['name']} · {state_text} — {quest['desc']} — "
-            f"Reward: {int(quest.get('reward_coins', 0)):,} Coins and "
-            f"{int(quest.get('reward_shards', 0))} {shard_name}"
-        )
-      text_view = PhoneTextPager(
-          requester_id=ctx.author.id,
-          title=f"ASTRIX — Daily Quests ({dq['date']})",
-          description=(
-              "Daily tasks progress automatically. Use the quest claim command "
-              "to collect rewards when a task is ready."
-              + (("\n" + "\n".join(newly_claimed)) if newly_claimed else "")
-          ),
-          entries=phone_lines,
-          per_page=5,
-          empty_message="No daily quests are configured.",
-      )
-      message = await self._send_localized(ctx, embed=text_view.build_embed(), view=text_view)
-      text_view.message = message
-      return message
-
-    embed = discord.Embed(
-        title=f"📋 Daily Quests ({dq['date']})",
-        description=(
-            "Quick tasks synced automatically with your play. Use `a q claim`"
-            " to collect completed rewards."
-            + ("\n" + "\n".join(newly_claimed) if newly_claimed else "")
-        ),
-        color=discord.Color.teal(),
+    quest_view = DailyQuestView(
+        self, ctx.author.id, player=player,
+        newly_claimed=newly_claimed,
+        phone_mode=bool(player.get("phone_mode")),
     )
-    safe_add_fields(embed, "Today's Tasks", lines)
-    await self._send_localized(ctx, embed=embed)
+    embed, file = await asyncio.to_thread(quest_view.build_payload)
+    message = await self._send_localized(ctx, embed=embed, file=file, view=quest_view)
+    quest_view.message = message
+    return message
+
 
   @commands.command(name="admin_unlock_all", hidden=True)
   @commands.is_owner()
@@ -4713,6 +4677,155 @@ class MuseumGame(commands.Cog):
         return await ctx.send(
             f"Your timezone is now {zone_name}. Date-based chat recaps will use your local calendar."
         )
+
+
+
+class DailyQuestView(discord.ui.View):
+  """Interactive Quest board with a real Claim All action and mobile-first artwork."""
+
+  def __init__(self, cog, user_id, player, newly_claimed=None, phone_mode=False):
+    super().__init__(timeout=1800)
+    self.cog = cog
+    self.user_id = str(user_id)
+    self.player = dict(player or {})
+    self.language = str(self.player.get("language") or "en")
+    self.phone_mode = bool(phone_mode)
+    self.newly_claimed = list(newly_claimed or [])
+    self.show_details = True
+    self.message = None
+    self._build_controls()
+
+  def _quest_state(self):
+    dq = self.player.get("daily_quests") or {}
+    progress = dq.get("progress") or {}
+    claimed = set(dq.get("claimed") or [])
+    claimable = [
+        q for q in DAILY_QUESTS
+        if int(progress.get(q.get("id"), 0) or 0) >= int(q.get("target", 1) or 1)
+        and q.get("id") not in claimed
+    ]
+    return dq, progress, claimed, claimable
+
+  def build_payload(self):
+    from museum import stitch_renderers
+    dq, progress, claimed, claimable = self._quest_state()
+    quest_date = str(dq.get("date") or "Today")
+    image = stitch_renderers.render_quest_banner(
+        DAILY_QUESTS, progress, claimed, quest_date,
+        phone_mode=self.phone_mode, show_details=self.show_details,
+        _locale=self.language,
+    )
+    payload = stitch_renderers.to_png_bytes(image)
+    file = discord.File(io.BytesIO(payload), filename="astrix_daily_quests.png")
+    embed = discord.Embed(
+        title=f"📋 ASTRIX · Daily Quests · {quest_date}",
+        description=(
+            f"**{len(claimed)}/{len(DAILY_QUESTS)} claimed** · "
+            f"**{len(claimable)} ready to claim**\n"
+            "Quest progress updates automatically as you play."
+        ),
+        color=discord.Color.from_rgb(230, 184, 92),
+    )
+    if self.newly_claimed:
+      embed.add_field(
+          name="Recently claimed",
+          value="\n".join(self.newly_claimed[:8])[:1024],
+          inline=False,
+      )
+    if not self.show_details:
+      embed.add_field(
+          name="Quest details",
+          value="Descriptions and reward breakdowns are available in the expanded view.",
+          inline=False,
+      )
+    embed.set_image(url="attachment://astrix_daily_quests.png")
+    embed.set_footer(text=f"ASTRIX Quest Log · {len(claimable)} claimable")
+    self.claim_button.disabled = not bool(claimable)
+    return embed, file
+
+  def _build_controls(self):
+    self.clear_items()
+    _dq, _progress, _claimed, claimable = self._quest_state()
+    self.claim_button = discord.ui.Button(
+        label="Claim All" if not self.phone_mode else "Claim",
+        emoji="🎁", style=discord.ButtonStyle.success,
+        disabled=not bool(claimable), row=0,
+    )
+    self.details_button = discord.ui.Button(
+        label="Hide Details" if self.show_details else "Show Details",
+        emoji="📖", style=discord.ButtonStyle.secondary, row=0,
+    )
+    self.claim_button.callback = self._claim_all
+    self.details_button.callback = self._toggle_details
+    self.add_item(self.claim_button)
+    self.add_item(self.details_button)
+
+  async def _owner(self, interaction):
+    if str(interaction.user.id) == self.user_id:
+      return True
+    await interaction.response.send_message(
+        "Only the curator who opened this Quest board can use its controls.",
+        ephemeral=True,
+    )
+    return False
+
+  async def _refresh(self, interaction):
+    self._build_controls()
+    embed, file = await asyncio.to_thread(self.build_payload)
+    await interaction.message.edit(embed=embed, attachments=[file], view=self)
+
+  async def _toggle_details(self, interaction):
+    if not await self._owner(interaction):
+      return
+    await interaction.response.defer()
+    self.show_details = not self.show_details
+    await self._refresh(interaction)
+
+  async def _claim_all(self, interaction):
+    if not await self._owner(interaction):
+      return
+    await interaction.response.defer()
+    async with self.cog._user_lock(interaction.user.id):
+      data = self.cog._load_saves()
+      player = self.cog._get_player(self.user_id, data)
+      player["started"] = True
+      dq = self.cog._ensure_daily_quests(player)
+      progress = dq.get("progress") or {}
+      claimed = set(dq.get("claimed") or [])
+      shard_key = self.cog._shard_key()
+      shard_name = SHARD_CURRENCY.get("name", "Astral Shards")
+      newly_claimed = []
+      for quest in DAILY_QUESTS:
+        qid = quest["id"]
+        current = int(progress.get(qid, 0) or 0)
+        target = max(1, int(quest.get("target", 1) or 1))
+        if current < target or qid in claimed:
+          continue
+        claimed.add(qid)
+        coins = int(quest.get("reward_coins", 0) or 0)
+        shards = int(quest.get("reward_shards", 0) or 0)
+        player["coins"] = int(player.get("coins", 0) or 0) + coins
+        player[shard_key] = int(player.get(shard_key, 0) or 0) + shards
+        newly_claimed.append(f"✓ {quest['name']} · +{coins:,} Coins · +{shards} {shard_name}")
+      dq["claimed"] = list(claimed)
+      if newly_claimed:
+        self.cog._evaluate_achievements(player)
+        self.cog._run_auto_upgrade(player)
+        await self.cog._save_data(data)
+      self.player = dict(player)
+      self.newly_claimed = newly_claimed or ["No new quests were ready to claim."]
+      self.language = str(player.get("language") or self.language)
+    await self._refresh(interaction)
+
+  async def on_timeout(self):
+    for item in self.children:
+      if hasattr(item, "disabled"):
+        item.disabled = True
+    if self.message:
+      try:
+        await self.message.edit(view=self)
+      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+        pass
 
 
 class _BondSearchModal(discord.ui.Modal, title="Search Bond Archive"):
