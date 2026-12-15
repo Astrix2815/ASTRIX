@@ -1508,7 +1508,7 @@ class CommunityCog(commands.Cog):
         cached = self._message_profile_cache.get(key)
         if cached and now - cached[0] < self._message_profile_cache_ttl:
             return cached[1], cached[2]
-        language, timezone_name = "en", "UTC"
+        language, timezone_name = ("vi" if museum is None else "en"), "UTC"
         if museum is not None:
             try:
                 save_data = await asyncio.to_thread(museum._load_saves)
