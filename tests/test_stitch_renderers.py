@@ -571,6 +571,7 @@ class StitchReadabilityTests(unittest.TestCase):
 
 
 
+class MuseumPhoneHeroTests(unittest.TestCase):
     def test_museum_phone_hero_uses_a_dedicated_taller_layout(self):
         banner = render_museum_banner(
             {"museum_lv": 1, "museum_name": "Curator", "displayed": []},
