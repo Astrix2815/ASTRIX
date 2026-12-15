@@ -969,12 +969,16 @@ class MuseumGame(commands.Cog):
 
   async def _send_localized(self, ctx, content=None, **kwargs):
     """Send command feedback in the invoking player's configured language."""
-    try:
-      data = self._load_saves()
-      player = self._get_player(str(ctx.author.id), data)
-      language = normalize_language(player.get("language"))
-    except Exception:
-      language = "en"
+    language_override = kwargs.pop("_language", None)
+    if language_override:
+      language = normalize_language(language_override)
+    else:
+      try:
+        data = self._load_saves()
+        player = self._get_player(str(ctx.author.id), data)
+        language = normalize_language(player.get("language"))
+      except Exception:
+        language = "en"
 
     view = kwargs.get("view")
     if isinstance(view, (PhoneTextPager, PhoneOverviewView)):
@@ -3460,7 +3464,12 @@ class MuseumGame(commands.Cog):
           self, ctx.author.id, player, display_name=ctx.author.display_name
       )
       embed, files = await asyncio.to_thread(view.build_payload, player)
-      view.message = await self._send_localized(ctx, embed=embed, files=files, view=view)
+      view.image_message = await self._send_localized(
+          ctx, files=files, _language=player.get("language", "en")
+      )
+      view.message = await self._send_localized(
+          ctx, embed=embed, view=view, _language=player.get("language", "en")
+      )
 
   @commands.hybrid_command(
       name="index",
