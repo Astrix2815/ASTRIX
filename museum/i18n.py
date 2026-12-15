@@ -7786,6 +7786,9 @@ PHRASES.setdefault("vi", {}).update({
     "Curator": "Người quản lý",
     "ASTRIX CURIO ARTWORK": "ẢNH MINH HỌA CURIO ASTRIX",
     "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY": "30 HIỆN VẬT GỐC  •  SÁU BỘ SƯU TẬP  •  TỰ SẮP XẾP KHU TRƯNG BÀY",
+    "ON": "BẬT",
+    "OFF": "TẮT",
+    "LOCKED": "ĐÃ KHÓA",
 })
 PHRASES.setdefault("ja", {}).update({
   "Restored": "修復済み",
@@ -7826,6 +7829,9 @@ PHRASES.setdefault("ja", {}).update({
     "Curator": "キュレーター",
     "ASTRIX CURIO ARTWORK": "ASTRIXキュリオのアートワーク",
     "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY": "オリジナル展示品30点  •  6つのコレクション  •  自分だけの展示を作成",
+    "ON": "オン",
+    "OFF": "オフ",
+    "LOCKED": "ロック中",
 })
 PHRASES.setdefault("zh-CN", {}).update({
   "Restored": "已修复",
@@ -7866,6 +7872,9 @@ PHRASES.setdefault("zh-CN", {}).update({
     "Curator": "馆长",
     "ASTRIX CURIO ARTWORK": "ASTRIX 奇珍插画",
     "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY": "30 件原创展品  •  六大系列  •  打造专属展厅",
+    "ON": "开启",
+    "OFF": "关闭",
+    "LOCKED": "已锁定",
 })
 PHRASES.setdefault("hi", {}).update({
   "Restored": "पुनर्स्थापित",
@@ -7906,6 +7915,9 @@ PHRASES.setdefault("hi", {}).update({
     "Curator": "क्यूरेटर",
     "ASTRIX CURIO ARTWORK": "ASTRIX क्यूरियो चित्र",
     "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY": "30 मूल प्रदर्शनी वस्तुएँ  •  छह संग्रह  •  अपनी प्रदर्शनी सजाएँ",
+    "ON": "चालू",
+    "OFF": "बंद",
+    "LOCKED": "लॉक",
 })
 PHRASES.setdefault("ko", {}).update({
   "Restored": "복원 완료",
@@ -7946,6 +7958,9 @@ PHRASES.setdefault("ko", {}).update({
     "Curator": "큐레이터",
     "ASTRIX CURIO ARTWORK": "ASTRIX 큐리오 아트워크",
     "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY": "오리지널 전시품 30종  •  6개 컬렉션  •  나만의 전시 구성",
+    "ON": "켜짐",
+    "OFF": "꺼짐",
+    "LOCKED": "잠김",
 })
 PHRASES.setdefault("vi", {}).update({
   "{game} • {section} • Restored": "{game} • {section} • Đã khôi phục",
@@ -34563,6 +34578,9 @@ PHRASES.setdefault("es", {}).update({
     "Curator": "Conservador",
     "ASTRIX CURIO ARTWORK": "ILUSTRACIÓN DEL CURIO ASTRIX",
     "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY": "30 EXPOSICIONES ORIGINALES  •  SEIS COLECCIONES  •  ORGANIZA TU GALERÍA",
+    "ON": "ACTIVADO",
+    "OFF": "DESACTIVADO",
+    "LOCKED": "BLOQUEADO",
 })
 PHRASES.setdefault("fr", {}).update({
     "Choose a common timezone or search any IANA region": "Choisissez un fuseau courant ou recherchez une région IANA",
@@ -34600,6 +34618,9 @@ PHRASES.setdefault("fr", {}).update({
     "Curator": "Conservateur",
     "ASTRIX CURIO ARTWORK": "ILLUSTRATION DU CURIO ASTRIX",
     "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY": "30 PIÈCES ORIGINALES  •  SIX COLLECTIONS  •  ORGANISEZ VOTRE EXPOSITION",
+    "ON": "ACTIVÉ",
+    "OFF": "DÉSACTIVÉ",
+    "LOCKED": "VERROUILLÉ",
 })
 PHRASES.setdefault("de", {}).update({
     "Choose a common timezone or search any IANA region": "Wähle eine gängige Zeitzone oder suche eine beliebige IANA-Region",
@@ -34637,6 +34658,9 @@ PHRASES.setdefault("de", {}).update({
     "Curator": "Kurator",
     "ASTRIX CURIO ARTWORK": "ASTRIX-CURIO-ABBILDUNG",
     "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY": "30 ORIGINALE EXPONATE  •  SECHS SAMMLUNGEN  •  GESTALTE DEINE AUSSTELLUNG",
+    "ON": "AN",
+    "OFF": "AUS",
+    "LOCKED": "GESPERRT",
 })
 
 
