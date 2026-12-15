@@ -1,6 +1,5 @@
 <!DOCTYPE html><html lang="ko"><head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>ASTRIX — 빌드: C. 시너지</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config">tailwind.config = {
@@ -44,70 +43,10 @@
       background-image: radial-gradient(rgba(92, 225, 230, 0.07) 1px, transparent 1px);
       background-size: 20px 20px;
     }
-  
-    /* ASTRIX dedicated phone layout */
-    @media (max-width: 700px) {
-      html, body { width: 100%; min-width: 0; margin: 0; overflow-x: hidden; }
-      body { font-size: 14px; }
-      .astrix-build-shell {
-        width: 100% !important; max-width: 100% !important; min-width: 0 !important;
-        box-sizing: border-box; padding: 14px !important; overflow: hidden;
-      }
-      .astrix-build-shell * { min-width: 0; box-sizing: border-box; }
-      .astrix-build-shell header {
-        display: flex; flex-direction: column; align-items: stretch; gap: 12px;
-        padding-bottom: 12px;
-      }
-      .astrix-build-shell header > div:first-child { gap: 10px; align-items: center; }
-      .astrix-build-shell header h1 { font-size: clamp(18px, 5vw, 23px); line-height: 1.2; overflow-wrap: anywhere; }
-      .astrix-build-shell header nav {
-        width: 100%; max-width: 100%; overflow-x: auto; overflow-y: hidden;
-        display: flex; flex-wrap: nowrap; gap: 5px; padding: 5px;
-        -webkit-overflow-scrolling: touch; scrollbar-width: none;
-      }
-      .astrix-build-shell header nav::-webkit-scrollbar { display: none; }
-      .astrix-build-shell header nav > * { flex: 0 0 auto; white-space: nowrap; }
-      .astrix-build-shell main { display: flex !important; flex-direction: column; gap: 12px !important; padding-top: 14px !important; padding-bottom: 14px !important; }
-      .astrix-build-shell main > section,
-      .astrix-build-shell main > div,
-      .astrix-build-shell main article { width: 100%; max-width: 100%; }
-      .astrix-build-shell .grid { grid-template-columns: minmax(0, 1fr) !important; }
-      .astrix-build-shell .grid.grid-cols-5,
-      .astrix-build-shell .grid.grid-cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
-      .astrix-build-shell .grid.grid-cols-4 > :first-child:nth-last-child(4) { grid-column: 1 / -1; }
-      .astrix-build-shell [class*="grid-cols-"] { min-width: 0; }
-      .astrix-build-shell .flex.items-start.justify-between,
-      .astrix-build-shell .flex.items-center.justify-between { flex-wrap: wrap; }
-      .astrix-build-shell .flex.items-start.justify-between > *,
-      .astrix-build-shell .flex.items-center.justify-between > * { max-width: 100%; }
-      .astrix-build-shell h2, .astrix-build-shell h3 { overflow-wrap: anywhere; }
-      .astrix-build-shell p, .astrix-build-shell li { overflow-wrap: anywhere; }
-      .astrix-build-shell footer {
-        display: flex; flex-direction: column; align-items: stretch; gap: 10px;
-        padding: 12px !important;
-      }
-      .astrix-build-shell footer > div:last-child { display: grid; grid-template-columns: 1fr 1fr; }
-      .astrix-build-shell footer button { justify-content: center; min-height: 40px; }
-      .astrix-build-shell .tab-panel { width: 100%; }
-      .astrix-build-shell .tab-panel > .grid,
-      .astrix-build-shell .tab-panel .grid { grid-template-columns: minmax(0, 1fr) !important; }
-      .astrix-build-shell .tab-panel .grid.grid-cols-5 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
-      .astrix-build-shell [class*="p-4"], .astrix-build-shell [class*="p-5"], .astrix-build-shell [class*="p-6"] { padding: 12px !important; }
-      .astrix-build-shell .text-2xl { font-size: 1.35rem; }
-      .astrix-build-shell .text-xl { font-size: 1.15rem; }
-      .astrix-build-shell .text-lg { font-size: 1rem; }
-    }
-    @media (max-width: 380px) {
-      .astrix-build-shell { padding: 10px !important; }
-      .astrix-build-shell header nav > * { padding-left: 9px !important; padding-right: 9px !important; font-size: 10px !important; }
-      .astrix-build-shell .grid.grid-cols-5,
-      .astrix-build-shell .grid.grid-cols-4 { grid-template-columns: minmax(0, 1fr) !important; }
-    }
-
   </style>
 </head>
 <body class="bg-surface text-on-surface font-body antialiased m-0 p-0">
-  <div class="w-[1040px] bg-surface bg-astral-grid p-6 relative overflow-hidden astrix-build-shell">
+  <div class="w-[1040px] bg-surface bg-astral-grid p-6 relative overflow-hidden">
     <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-secondary to-primary opacity-80"></div>
 
     <!-- Persistent 캐릭터 Context Bar -->
