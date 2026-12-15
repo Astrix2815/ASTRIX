@@ -640,6 +640,11 @@ class ExpandedUiLocalizationTests(unittest.TestCase):
             warnings.simplefilter("always", DeprecationWarning)
             modal = TimezoneSearchModal(123, lambda *_: None, language="vi")
             localize_modal(modal, "en")
+            self.assertEqual(modal.children[0].text, "IANA timezone")
+            self.assertEqual(
+                modal.children[0].component.placeholder,
+                "e.g. Asia/Ho_Chi_Minh or America/New_York",
+            )
             localize_modal(modal, "vi")
 
         self.assertFalse(
