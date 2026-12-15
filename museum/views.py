@@ -1849,9 +1849,15 @@ class MuseumView(discord.ui.View):
         if isinstance(name, str) and name in pool and self._is_museum_exhibit(name, pool)
     ]
     categories = sorted(
-        {self._museum_category(name, pool) for name in owned if self._museum_category(name, pool)},
+        {
+            str(item.get("category") or "Curios")
+            for item in ASTRIX_CURIO_ARCHIVE
+            if item.get("category")
+        },
         key=str.casefold,
     )
+    if self.category_filter not in {"All", *categories}:
+      self.category_filter = "All"
     names = self._get_displayed(self.player)
     pages = max(1, (len(names) + self.PER_PAGE - 1) // self.PER_PAGE)
     self.page = max(0, min(self.page, pages - 1))
