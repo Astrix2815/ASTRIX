@@ -1537,7 +1537,7 @@ def render_bond_archive_banner(entries, page, total_pages, query="", phone_mode=
         w = x2 - x1
         ui.corner_frame(draw, box, accent=ui.CYAN, corner=16)
         pad = 18 if compact else 22
-        _section_title(draw, x1+pad, y1+16, str(selected.get("category") or "ASTRIX BOND").upper(), ui.SECONDARY)
+        _section_title(draw, x1+pad, y1+16, f"BOND DETAIL  /  {str(selected.get('category') or 'ASTRIX BOND').upper()}", ui.SECONDARY)
         name_size = 23 if compact else 29
         name_lines = _wrap(draw, selected.get("name") or "Unnamed Bond",
                            _font(name_size, True), w-pad*2, 2)
