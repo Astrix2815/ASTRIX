@@ -80,7 +80,7 @@ class StitchRendererTests(unittest.TestCase):
         )
         self.assertEqual(index.size, (1200, 770))
         self.assertEqual(unlock.size, (1200, 850))
-        self.assertEqual(museum.size, (1200, 520))
+        self.assertEqual(museum.size, (1200, 560))
         phone_museum = render_museum_gallery(
             {"museum_lv": 1, "displayed": ["Exhibit 3"]},
             ["Exhibit 1", "Exhibit 2", "Exhibit 3"], 1, 3, 1.25,
