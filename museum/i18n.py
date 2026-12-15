@@ -34838,3 +34838,55 @@ PHRASES.setdefault("de", {}).update({
     "Recently claimed":"Kürzlich abgeholt","Quest details":"Quest-Details",
     "Reporter":"Melder","Channel":"Kanal","Status":"Status","Open":"Offen","Closed":"Geschlossen",
 })
+
+
+for (const [locale, translations] of Object.entries({
+ vi: {
+  "New ASTRIX report · #{report_id}":"Báo cáo ASTRIX mới · #{report_id}",
+  "A report is an allegation, not a finding. Review before taking action.":"Báo cáo là thông tin phản ánh, không phải kết luận. Hãy kiểm tra trước khi xử lý.",
+  "Survey ID: {pulse_id} • One response per member • You may change your choice while open":"Mã khảo sát: {pulse_id} • Mỗi thành viên một phản hồi • Có thể đổi lựa chọn khi khảo sát còn mở",
+  "Select one answer below. Results are visible only to authorized moderators.":"Chọn một câu trả lời bên dưới. Chỉ quản trị viên được cấp quyền mới xem được kết quả."
+ },
+ ja: {
+  "New ASTRIX report · #{report_id}":"新しいASTRIX報告 · #{report_id}",
+  "A report is an allegation, not a finding. Review before taking action.":"報告は申し立てであり、確定した事実ではありません。対応前に確認してください。",
+  "Survey ID: {pulse_id} • One response per member • You may change your choice while open":"アンケートID：{pulse_id} • メンバーごとに1回答 • 開催中は選択を変更できます",
+  "Select one answer below. Results are visible only to authorized moderators.":"下から1つ選択してください。結果は権限を持つモデレーターのみ閲覧できます。"
+ },
+ "zh-CN": {
+  "New ASTRIX report · #{report_id}":"新的 ASTRIX 报告 · #{report_id}",
+  "A report is an allegation, not a finding. Review before taking action.":"报告仅为问题陈述，并非最终结论。采取行动前请先核实。",
+  "Survey ID: {pulse_id} • One response per member • You may change your choice while open":"问卷 ID：{pulse_id} • 每位成员可提交一次 • 问卷开放期间可更改选择",
+  "Select one answer below. Results are visible only to authorized moderators.":"请在下方选择一个答案。只有获授权的版主可以查看结果。"
+ },
+ hi: {
+  "New ASTRIX report · #{report_id}":"नई ASTRIX रिपोर्ट · #{report_id}",
+  "A report is an allegation, not a finding. Review before taking action.":"रिपोर्ट एक आरोप/सूचना है, निष्कर्ष नहीं। कार्रवाई से पहले इसकी समीक्षा करें।",
+  "Survey ID: {pulse_id} • One response per member • You may change your choice while open":"सर्वेक्षण ID: {pulse_id} • प्रति सदस्य एक उत्तर • सर्वेक्षण खुला रहने तक विकल्प बदल सकते हैं",
+  "Select one answer below. Results are visible only to authorized moderators.":"नीचे एक उत्तर चुनें। परिणाम केवल अधिकृत मॉडरेटर देख सकते हैं।"
+ },
+ ko: {
+  "New ASTRIX report · #{report_id}":"새 ASTRIX 신고 · #{report_id}",
+  "A report is an allegation, not a finding. Review before taking action.":"신고는 주장일 뿐 확정된 사실이 아닙니다. 조치 전에 검토하세요.",
+  "Survey ID: {pulse_id} • One response per member • You may change your choice while open":"설문 ID: {pulse_id} • 멤버당 1회 응답 • 설문이 열려 있는 동안 선택 변경 가능",
+  "Select one answer below. Results are visible only to authorized moderators.":"아래에서 하나를 선택하세요. 결과는 권한이 있는 관리자만 볼 수 있습니다."
+ },
+ es: {
+  "New ASTRIX report · #{report_id}":"Nuevo informe de ASTRIX · #{report_id}",
+  "A report is an allegation, not a finding. Review before taking action.":"Un informe es una alegación, no una conclusión. Revísalo antes de actuar.",
+  "Survey ID: {pulse_id} • One response per member • You may change your choice while open":"ID de encuesta: {pulse_id} • Una respuesta por miembro • Puedes cambiarla mientras siga abierta",
+  "Select one answer below. Results are visible only to authorized moderators.":"Selecciona una respuesta. Solo los moderadores autorizados pueden ver los resultados."
+ },
+ fr: {
+  "New ASTRIX report · #{report_id}":"Nouveau signalement ASTRIX · #{report_id}",
+  "A report is an allegation, not a finding. Review before taking action.":"Un signalement est une allégation, pas un constat. Vérifiez avant d’agir.",
+  "Survey ID: {pulse_id} • One response per member • You may change your choice while open":"ID du sondage : {pulse_id} • Une réponse par membre • Modifiable tant que le sondage est ouvert",
+  "Select one answer below. Results are visible only to authorized moderators.":"Choisissez une réponse. Seuls les modérateurs autorisés peuvent voir les résultats."
+ },
+ de: {
+  "New ASTRIX report · #{report_id}":"Neue ASTRIX-Meldung · #{report_id}",
+  "A report is an allegation, not a finding. Review before taking action.":"Eine Meldung ist eine Behauptung, keine Feststellung. Vor Maßnahmen bitte prüfen.",
+  "Survey ID: {pulse_id} • One response per member • You may change your choice while open":"Umfrage-ID: {pulse_id} • Eine Antwort pro Mitglied • Änderung möglich, solange die Umfrage offen ist",
+  "Select one answer below. Results are visible only to authorized moderators.":"Wähle unten eine Antwort. Ergebnisse sind nur für berechtigte Moderatoren sichtbar."
+ }
+})) PHRASES.setdefault(locale, {}).update(translations);
