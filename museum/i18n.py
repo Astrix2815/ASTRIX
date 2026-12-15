@@ -34728,9 +34728,6 @@ PHRASES.setdefault("de", {}).update({
 
 
 
-}
-
-
 # Remaining fixed labels found in the full Museum renderer and command audit.
 PHRASES.setdefault("vi", {}).update({
     "EXHIBIT NOTES":"GHI CHÚ TRƯNG BÀY","STONE INVENTORY":"KHO ĐÁ TINH THỂ","SELECTED":"ĐANG CHỌN",
