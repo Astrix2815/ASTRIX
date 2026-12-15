@@ -125,10 +125,10 @@ def parse_history_range(
 
 
 _DURATION_PATTERNS = (
-    (re.compile(r"\b(?:last|past|trong|qua)\s*(\d{1,2})\s*(?:hours?|hrs?|h|giờ|gio|tiếng|tieng)\b", re.I), "hours"),
-    (re.compile(r"\b(\d{1,2})\s*(?:h|hr|hrs|hours?|giờ|gio|tiếng|tieng)\b", re.I), "hours"),
-    (re.compile(r"\b(?:last|past|trong|qua)\s*(\d{1,2})\s*(?:days?|d|ngày|ngay)\b", re.I), "days"),
-    (re.compile(r"\b(\d{1,2})\s*(?:d|days?|ngày|ngay)\b", re.I), "days"),
+    (re.compile(r"\b(?:last|past|trong|qua)\s*(\d{1,4})\s*(?:hours?|hrs?|h|giờ|gio|tiếng|tieng)\b", re.I), "hours"),
+    (re.compile(r"\b(\d{1,4})\s*(?:h|hr|hrs|hours?|giờ|gio|tiếng|tieng)\b", re.I), "hours"),
+    (re.compile(r"\b(?:last|past|trong|qua)\s*(\d{1,4})\s*(?:days?|d|ngày|ngay)\b", re.I), "days"),
+    (re.compile(r"\b(\d{1,4})\s*(?:d|days?|ngày|ngay)\b", re.I), "days"),
 )
 _WEEK_PATTERNS = re.compile(r"\b(?:last week|past week|tuần qua|tuan qua|tuần vừa rồi|tuan vua roi|semana pasada|la semaine dernière|letzte woche|先週|지난주)\b", re.I)
 
