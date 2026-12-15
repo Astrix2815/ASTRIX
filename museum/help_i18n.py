@@ -577,30 +577,35 @@ HELP_PHRASES = {
 
 # Additional Help Center headings not shared with the main Museum navigation.
 HELP_PHRASES["vi"].update({
+    "Character Build Directory": "Danh mục Build nhân vật", "Weapon / Armament Guide": "Hướng dẫn Vũ khí / Trang bị",
     "✦ ASTRIX | Help Center": "✦ ASTRIX | Trung tâm trợ giúp",
     "✦ Build & Weapon Archive": "✦ Kho Build và Vũ khí",
     "Feature Request": "Đề xuất tính năng", "Balance Change": "Thay đổi cân bằng",
     "Bug Report": "Báo lỗi", "UI / UX": "Giao diện / Trải nghiệm",
 })
 HELP_PHRASES["ja"].update({
+    "Character Build Directory": "キャラクタービルド一覧", "Weapon / Armament Guide": "武器・装備ガイド",
     "✦ ASTRIX | Help Center": "✦ ASTRIX | ヘルプセンター",
     "✦ Build & Weapon Archive": "✦ ビルド・武器アーカイブ",
     "Feature Request": "機能リクエスト", "Balance Change": "バランス調整",
     "Bug Report": "不具合報告", "UI / UX": "UI / UX",
 })
 HELP_PHRASES["zh-CN"].update({
+    "Character Build Directory": "角色配装目录", "Weapon / Armament Guide": "武装指南",
     "✦ ASTRIX | Help Center": "✦ ASTRIX | 帮助中心",
     "✦ Build & Weapon Archive": "✦ 配装与武装档案",
     "Feature Request": "功能建议", "Balance Change": "平衡性调整",
     "Bug Report": "错误报告", "UI / UX": "界面 / 体验",
 })
 HELP_PHRASES["hi"].update({
+    "Character Build Directory": "पात्र बिल्ड निर्देशिका", "Weapon / Armament Guide": "हथियार / उपकरण मार्गदर्शिका",
     "✦ ASTRIX | Help Center": "✦ ASTRIX | सहायता केंद्र",
     "✦ Build & Weapon Archive": "✦ बिल्ड और हथियार अभिलेखागार",
     "Feature Request": "फ़ीचर अनुरोध", "Balance Change": "बैलेंस बदलाव",
     "Bug Report": "बग रिपोर्ट", "UI / UX": "UI / UX",
 })
 HELP_PHRASES["ko"].update({
+    "Character Build Directory": "캐릭터 빌드 목록", "Weapon / Armament Guide": "무기 / 장비 가이드",
     "✦ ASTRIX | Help Center": "✦ ASTRIX | 도움말 센터",
     "✦ Build & Weapon Archive": "✦ 빌드 및 무기 아카이브",
     "Feature Request": "기능 제안", "Balance Change": "밸런스 변경",
