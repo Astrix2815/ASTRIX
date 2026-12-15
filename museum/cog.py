@@ -4471,30 +4471,25 @@ class MuseumGame(commands.Cog):
   @commands.hybrid_command(
       name="build",
       aliases=["charbuild", "loadoutguide"],
-      description="Open the searchable Build archive with `a build` or a character guide with `a build <character>`",
+      description="Open the Museum Build Archive or inspect a character's ASTRIX build dossier",
   )
   async def build_cmd(self, ctx: commands.Context, *, character: str = ""):
-    channel = getattr(ctx, "channel", None)
-    build_game = get_build_game_for_channel(
-        getattr(channel, "id", None), getattr(channel, "parent_id", None)
-    )
-    if not build_game:
-      return await self._send_localized(ctx, "This Build Archive is only available in its assigned game channel.")
+    # Museum Build is a cross-game Museum feature. The separate a hsr / a gi /
+    # a wuwa / a zzz / a ae commands in bot.py serve uploaded Build Data cards
+    # from their game folders and must not gate or supply this Museum archive.
     if ctx.interaction and not ctx.interaction.response.is_done():
       await ctx.interaction.response.defer(thinking=True)
     await asyncio.to_thread(self._sync_character_registry)
     if not character.strip():
-      picker = BuildCharacterPickerView(self, ctx.author.id, locked_game=build_game)
+      picker = BuildCharacterPickerView(self, ctx.author.id)
       picker.message = await self._send_localized(ctx, view=picker)
       return
-    data = await asyncio.to_thread(get_recommendations, f"{build_game} {character}")
+    data = await asyncio.to_thread(get_recommendations, character)
     if not data:
       from museum.resonance import character_matches
       matches = character_matches(character)
-      hint = ", ".join(matches[:8]) if matches else "Try a shorter name or a game prefix."
-      return await self._send_localized(ctx, f"❌ I couldn't identify **{character}**. {hint}")
-    if str(data.get("game") or "").upper() != build_game:
-      return await self._send_localized(ctx, "This character belongs to another game. Use the matching game's Build channel.")
+      hint = ", ".join(matches[:8]) if matches else "Try a shorter name or select the character from the Museum archive."
+      return await self._send_localized(ctx, f"❌ I couldn't identify **{character}** in the Museum Build Archive. {hint}")
     # Resolve artwork from the live character registry; the guide remains usable
     # when a portrait is missing or a source URL is unavailable.
     _, character_info = self._find_pool_entry(
