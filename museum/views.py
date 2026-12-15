@@ -64,28 +64,31 @@ def _is_current_supply_item(info: dict | None) -> bool:
   )
 
 
-def _saved_locale(cog, user_id):
+def _player_preference_snapshot(cog, user_id):
+  """Read only one player's cached preferences, avoiding a full-save deepcopy."""
+  if cog is None:
+    return {}
   try:
+    loader = getattr(cog, "_load_player_snapshot", None)
+    if callable(loader):
+      player = loader(str(user_id))
+      return player if isinstance(player, dict) else {}
     data = cog._load_saves()
     player = cog._get_player(str(user_id), data)
-    return normalize_language(player.get("language"))
+    return player if isinstance(player, dict) else {}
   except Exception as exc:
-    print(f"[ASTRIX] Banner locale lookup fallback: {type(exc).__name__}: {exc}")
-    return "en"
+    print(f"[ASTRIX] Player preference lookup fallback: {type(exc).__name__}: {exc}")
+    return {}
 
+
+def _saved_locale(cog, user_id):
+  player = _player_preference_snapshot(cog, user_id)
+  return normalize_language(player.get("language"))
 
 
 def _saved_phone_mode(cog, user_id) -> bool:
   """Read the player's Phone Mode preference for compact mobile layouts."""
-  if cog is None or not hasattr(cog, "_load_saves"):
-    return False
-  try:
-    data = cog._load_saves()
-    player = cog._get_player(str(user_id), data)
-    return bool(player.get("phone_mode"))
-  except Exception as exc:
-    print(f"[ASTRIX] Phone Mode lookup fallback: {type(exc).__name__}: {exc}")
-    return False
+  return bool(_player_preference_snapshot(cog, user_id).get("phone_mode"))
 
 
 def _view_locale(view) -> str:
@@ -113,8 +116,7 @@ def _view_locale(view) -> str:
           or getattr(candidate, "owner_id", None)
       )
       if cog is not None and uid is not None:
-        data = cog._load_saves()
-        player = cog._get_player(str(uid), data)
+        player = _player_preference_snapshot(cog, uid)
         return normalize_language(player.get("language"))
     except Exception:
       continue
@@ -2866,8 +2868,12 @@ class GeodeView(discord.ui.View):
     return True
 
   def _refresh_player(self):
-    data = self.cog._load_saves()
-    self.player = self.cog._get_player(self.uid, data)
+    loader = getattr(self.cog, "_load_player_snapshot", None)
+    if callable(loader):
+      self.player = loader(self.uid)
+    else:
+      data = self.cog._load_saves()
+      self.player = self.cog._get_player(self.uid, data)
     return self.player
 
   def _rebuild_controls(self):
@@ -4277,8 +4283,12 @@ class MuseumShopView(discord.ui.View):
     return True
 
   def _refresh_player(self):
-    data = self.cog._load_saves()
-    self.player = self.cog._get_player(self.uid, data)
+    loader = getattr(self.cog, "_load_player_snapshot", None)
+    if callable(loader):
+      self.player = loader(self.uid)
+    else:
+      data = self.cog._load_saves()
+      self.player = self.cog._get_player(self.uid, data)
 
   def build_embed(self) -> discord.Embed:
     self._refresh_player()
@@ -5489,7 +5499,10 @@ class TeamView(discord.ui.View):
     return await asyncio.to_thread(self.build_payload, player)
 
   def _refresh_player(self) -> dict:
-    if hasattr(self.cog, "_load_saves") and hasattr(self.cog, "_get_player"):
+    loader = getattr(self.cog, "_load_player_snapshot", None)
+    if callable(loader):
+      self.player = loader(self.uid)
+    elif hasattr(self.cog, "_load_saves") and hasattr(self.cog, "_get_player"):
       data = self.cog._load_saves()
       self.player = self.cog._get_player(self.uid, data)
     return self.player

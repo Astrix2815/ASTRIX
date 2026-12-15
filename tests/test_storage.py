@@ -515,6 +515,7 @@ class CogSaveLockAuditTests(unittest.TestCase):
       "grant_full_unlock",      # called from admin flows
       "admin_reset_cooldowns", "admin_ach_cmd", "admin_skip_cmd",
       "admin_reset_cmd",        # owner-only admin tools
+      "_cleanup_legacy_curio_saves",  # idempotent startup migration before player commands
   }
 
   def test_unlocked_savers_match_allowlist(self):

@@ -938,6 +938,23 @@ class SaveStorage:
     snap._astrix_base = base_snapshot
     return snap
 
+  def load_player(self, uid: str) -> dict:
+    """Return an isolated player snapshot without copying every player's save."""
+    key = str(uid)
+    with self._load_cache_lock:
+      signature = self._disk_signature()
+      if (
+          self._load_cache_data is None
+          or signature != self._load_cache_signature
+      ):
+        data = self._read_disk()
+        self._load_cache_data = copy.deepcopy(data)
+        self._load_cache_signature = self._disk_signature()
+      player = self._load_cache_data.get(key)
+      if not isinstance(player, dict):
+        return {}
+      return copy.deepcopy(self.normalize_player(player))
+
   def _read_disk(self) -> dict:
     """Return the saved data, {} only when there is genuinely nothing saved.
 

@@ -8,6 +8,25 @@ from museum.storage import SaveStorage
 
 
 class SaveStorageReadCacheTests(unittest.TestCase):
+
+  def test_load_player_returns_isolated_record_without_mutating_cached_snapshot(self):
+    with tempfile.TemporaryDirectory() as directory:
+      path = os.path.join(directory, "saves.json")
+      with open(path, "w", encoding="utf-8") as handle:
+        json.dump({
+            "1": {"coins": 10, "language": "vi"},
+            "2": {"coins": 20, "language": "ja"},
+        }, handle)
+
+      storage = SaveStorage(path)
+      first = storage.load_player("1")
+      first["coins"] = 999
+      second = storage.load_player("1")
+
+      self.assertEqual(second["coins"], 10)
+      self.assertEqual(second["language"], "vi")
+      self.assertEqual(storage._load_cache_data["2"]["coins"], 20)
+
   def test_unchanged_snapshot_is_parsed_once_and_callers_are_isolated(self):
     with tempfile.TemporaryDirectory() as directory:
       path = os.path.join(directory, "saves.json")
