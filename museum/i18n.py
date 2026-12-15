@@ -34598,3 +34598,71 @@ PHRASES.setdefault("de", {}).update({
     "What this means": "Bedeutung", "ASTRIX connection": "ASTRIX-Verbindung",
     "Channels ASTRIX can inspect": "Kanäle, die ASTRIX prüfen kann",
 })
+
+
+# Dynamic UI templates are translated before interpolation so IDs, counts,
+# timezone names, and other user/server data remain intact.
+PHRASES.setdefault("vi", {}).update({
+    "Selected:": "Đã chọn:", "Choose a timezone from the dropdown. The list contains 24 common locations across the Americas, Europe, Africa, Asia and Oceania; daylight-saving offsets are calculated automatically. Use Search for any IANA timezone.": "Chọn múi giờ trong danh sách. Danh sách gồm 24 địa điểm phổ biến tại châu Mỹ, châu Âu, châu Phi, châu Á và châu Đại Dương; chênh lệch giờ mùa hè được tự động tính. Dùng Tìm kiếm để nhập bất kỳ múi giờ IANA nào.",
+    "Your timezone is now **{timezone}**. Date-based chat recaps will use your local calendar.": "Múi giờ của bạn hiện là **{timezone}**. Các bản tóm tắt trò chuyện theo ngày sẽ sử dụng lịch địa phương của bạn.",
+    "Your personal timezone was cleared. ASTRIX will use the server timezone, or UTC.": "Đã xóa múi giờ cá nhân. ASTRIX sẽ sử dụng múi giờ máy chủ hoặc UTC.",
+    "bug / exploit / player_safety / server / suggestion / other": "lỗi / khai thác lỗi / an toàn người chơi / máy chủ / đề xuất / khác",
+    "Your report #{report_id} was saved privately for this server's moderators.": "Báo cáo #{report_id} đã được lưu riêng tư để đội ngũ quản trị máy chủ xem xét.",
+    "Report #{report_id} matches an existing open report. Occurrence count: {count}.": "Báo cáo #{report_id} trùng với một báo cáo đang mở. Số lần ghi nhận: {count}.",
+})
+PHRASES.setdefault("ja", {}).update({
+    "Selected:": "選択中：", "Choose a timezone from the dropdown. The list contains 24 common locations across the Americas, Europe, Africa, Asia and Oceania; daylight-saving offsets are calculated automatically. Use Search for any IANA timezone.": "ドロップダウンからタイムゾーンを選択してください。南北アメリカ、ヨーロッパ、アフリカ、アジア、オセアニアの一般的な24地域を掲載しています。夏時間のオフセットは自動計算されます。検索から任意のIANAタイムゾーンを指定できます。",
+    "Your timezone is now **{timezone}**. Date-based chat recaps will use your local calendar.": "タイムゾーンを **{timezone}** に設定しました。日付単位のチャット要約には現地の暦が使用されます。",
+    "Your personal timezone was cleared. ASTRIX will use the server timezone, or UTC.": "個人のタイムゾーンを解除しました。ASTRIXはサーバーのタイムゾーン、またはUTCを使用します。",
+    "bug / exploit / player_safety / server / suggestion / other": "不具合 / 不正利用 / プレイヤーの安全 / サーバー / 提案 / その他",
+    "Your report #{report_id} was saved privately for this server's moderators.": "報告 #{report_id} をサーバーモデレーター向けに非公開で保存しました。",
+    "Report #{report_id} matches an existing open report. Occurrence count: {count}.": "報告 #{report_id} は既存の未解決報告と一致します。発生回数：{count}。",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "Selected:": "已选择：", "Choose a timezone from the dropdown. The list contains 24 common locations across the Americas, Europe, Africa, Asia and Oceania; daylight-saving offsets are calculated automatically. Use Search for any IANA timezone.": "请从下拉菜单选择时区。列表包含美洲、欧洲、非洲、亚洲和大洋洲的 24 个常用地区；夏令时偏移会自动计算。使用搜索可查找任意 IANA 时区。",
+    "Your timezone is now **{timezone}**. Date-based chat recaps will use your local calendar.": "你的时区已设为 **{timezone}**。按日期生成的聊天摘要将使用你的当地日历。",
+    "Your personal timezone was cleared. ASTRIX will use the server timezone, or UTC.": "已清除个人时区。ASTRIX 将使用服务器时区或 UTC。",
+    "bug / exploit / player_safety / server / suggestion / other": "错误 / 漏洞利用 / 玩家安全 / 服务器 / 建议 / 其他",
+    "Your report #{report_id} was saved privately for this server's moderators.": "报告 #{report_id} 已私密保存，供此服务器的版主查看。",
+    "Report #{report_id} matches an existing open report. Occurrence count: {count}.": "报告 #{report_id} 与现有未处理报告重复。出现次数：{count}。",
+})
+PHRASES.setdefault("hi", {}).update({
+    "Selected:": "चयनित:", "Choose a timezone from the dropdown. The list contains 24 common locations across the Americas, Europe, Africa, Asia and Oceania; daylight-saving offsets are calculated automatically. Use Search for any IANA timezone.": "ड्रॉपडाउन से समय क्षेत्र चुनें। सूची में अमेरिका, यूरोप, अफ्रीका, एशिया और ओशिनिया के 24 सामान्य स्थान हैं; डेलाइट सेविंग ऑफ़सेट अपने आप निकाले जाते हैं। किसी भी IANA समय क्षेत्र के लिए खोज का उपयोग करें।",
+    "Your timezone is now **{timezone}**. Date-based chat recaps will use your local calendar.": "आपका समय क्षेत्र अब **{timezone}** है। तारीख़-आधारित चैट सारांश आपके स्थानीय कैलेंडर का उपयोग करेंगे।",
+    "Your personal timezone was cleared. ASTRIX will use the server timezone, or UTC.": "आपका निजी समय क्षेत्र हटा दिया गया। ASTRIX सर्वर समय क्षेत्र या UTC का उपयोग करेगा।",
+    "bug / exploit / player_safety / server / suggestion / other": "बग / दुरुपयोग / खिलाड़ी सुरक्षा / सर्वर / सुझाव / अन्य",
+    "Your report #{report_id} was saved privately for this server's moderators.": "आपकी रिपोर्ट #{report_id} इस सर्वर के मॉडरेटर के लिए निजी रूप से सहेजी गई।",
+    "Report #{report_id} matches an existing open report. Occurrence count: {count}.": "रिपोर्ट #{report_id} पहले से खुली रिपोर्ट से मेल खाती है। घटनाओं की संख्या: {count}।",
+})
+PHRASES.setdefault("ko", {}).update({
+    "Selected:": "선택됨:", "Choose a timezone from the dropdown. The list contains 24 common locations across the Americas, Europe, Africa, Asia and Oceania; daylight-saving offsets are calculated automatically. Use Search for any IANA timezone.": "드롭다운에서 시간대를 선택하세요. 미주, 유럽, 아프리카, 아시아, 오세아니아의 주요 지역 24곳이 포함되어 있으며 서머타임 오프셋은 자동 계산됩니다. 검색으로 모든 IANA 시간대를 찾을 수 있습니다.",
+    "Your timezone is now **{timezone}**. Date-based chat recaps will use your local calendar.": "시간대가 **{timezone}**(으)로 설정되었습니다. 날짜별 채팅 요약은 현지 달력을 사용합니다.",
+    "Your personal timezone was cleared. ASTRIX will use the server timezone, or UTC.": "개인 시간대가 초기화되었습니다. ASTRIX는 서버 시간대 또는 UTC를 사용합니다.",
+    "bug / exploit / player_safety / server / suggestion / other": "버그 / 악용 / 플레이어 안전 / 서버 / 제안 / 기타",
+    "Your report #{report_id} was saved privately for this server's moderators.": "신고 #{report_id}가 이 서버 관리자에게 비공개로 저장되었습니다.",
+    "Report #{report_id} matches an existing open report. Occurrence count: {count}.": "신고 #{report_id}는 기존 미해결 신고와 일치합니다. 발생 횟수: {count}.",
+})
+PHRASES.setdefault("es", {}).update({
+    "Selected:": "Seleccionado:", "Choose a timezone from the dropdown. The list contains 24 common locations across the Americas, Europe, Africa, Asia and Oceania; daylight-saving offsets are calculated automatically. Use Search for any IANA timezone.": "Elige una zona horaria en la lista. Incluye 24 ubicaciones habituales de América, Europa, África, Asia y Oceanía; los cambios de horario estacional se calculan automáticamente. Usa Buscar para cualquier zona IANA.",
+    "Your timezone is now **{timezone}**. Date-based chat recaps will use your local calendar.": "Tu zona horaria ahora es **{timezone}**. Los resúmenes diarios usarán tu calendario local.",
+    "Your personal timezone was cleared. ASTRIX will use the server timezone, or UTC.": "Se eliminó tu zona horaria personal. ASTRIX usará la del servidor o UTC.",
+    "bug / exploit / player_safety / server / suggestion / other": "error / exploit / seguridad del jugador / servidor / sugerencia / otro",
+    "Your report #{report_id} was saved privately for this server's moderators.": "El informe #{report_id} se guardó de forma privada para los moderadores del servidor.",
+    "Report #{report_id} matches an existing open report. Occurrence count: {count}.": "El informe #{report_id} coincide con otro informe abierto. Número de incidencias: {count}.",
+})
+PHRASES.setdefault("fr", {}).update({
+    "Selected:": "Sélectionné :", "Choose a timezone from the dropdown. The list contains 24 common locations across the Americas, Europe, Africa, Asia and Oceania; daylight-saving offsets are calculated automatically. Use Search for any IANA timezone.": "Choisissez un fuseau dans la liste. Elle comprend 24 lieux courants des Amériques, d’Europe, d’Afrique, d’Asie et d’Océanie ; les changements d’heure sont calculés automatiquement. Utilisez la recherche pour tout fuseau IANA.",
+    "Your timezone is now **{timezone}**. Date-based chat recaps will use your local calendar.": "Votre fuseau horaire est maintenant **{timezone}**. Les récapitulatifs quotidiens utiliseront votre calendrier local.",
+    "Your personal timezone was cleared. ASTRIX will use the server timezone, or UTC.": "Votre fuseau personnel a été effacé. ASTRIX utilisera celui du serveur ou UTC.",
+    "bug / exploit / player_safety / server / suggestion / other": "bug / exploitation / sécurité des joueurs / serveur / suggestion / autre",
+    "Your report #{report_id} was saved privately for this server's moderators.": "Votre signalement #{report_id} a été enregistré en privé pour les modérateurs du serveur.",
+    "Report #{report_id} matches an existing open report. Occurrence count: {count}.": "Le signalement #{report_id} correspond à un signalement déjà ouvert. Nombre d’occurrences : {count}.",
+})
+PHRASES.setdefault("de", {}).update({
+    "Selected:": "Ausgewählt:", "Choose a timezone from the dropdown. The list contains 24 common locations across the Americas, Europe, Africa, Asia and Oceania; daylight-saving offsets are calculated automatically. Use Search for any IANA timezone.": "Wähle eine Zeitzone aus der Liste. Sie enthält 24 häufig genutzte Orte in Amerika, Europa, Afrika, Asien und Ozeanien; Sommerzeitverschiebungen werden automatisch berechnet. Über die Suche findest du jede IANA-Zeitzone.",
+    "Your timezone is now **{timezone}**. Date-based chat recaps will use your local calendar.": "Deine Zeitzone ist jetzt **{timezone}**. Datumsbasierte Chat-Zusammenfassungen verwenden deinen lokalen Kalender.",
+    "Your personal timezone was cleared. ASTRIX will use the server timezone, or UTC.": "Deine persönliche Zeitzone wurde entfernt. ASTRIX verwendet die Server-Zeitzone oder UTC.",
+    "bug / exploit / player_safety / server / suggestion / other": "Fehler / Exploit / Spielersicherheit / Server / Vorschlag / Sonstiges",
+    "Your report #{report_id} was saved privately for this server's moderators.": "Deine Meldung #{report_id} wurde privat für die Moderatoren dieses Servers gespeichert.",
+    "Report #{report_id} matches an existing open report. Occurrence count: {count}.": "Meldung #{report_id} stimmt mit einer bestehenden offenen Meldung überein. Anzahl: {count}.",
+})
