@@ -4576,7 +4576,7 @@ class MuseumGame(commands.Cog):
       zone = get_iana_timezone(zone_name)
       local_now = datetime.now(zone)
       return await ctx.send(
-          f"🕒 **{zone_name}**\\n"
+          f"🕒 **{zone_name}**\n"
           f"{local_now.strftime('%A, %d %B %Y · %H:%M:%S %Z')} "
           f"(UTC{local_now.strftime('%z')})"
       )
