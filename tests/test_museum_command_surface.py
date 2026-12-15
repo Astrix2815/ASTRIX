@@ -29,7 +29,7 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn("all(", index)
         self.assertIn("token in haystack_tokens", index)
         self.assertIn("query_tokens", index)
-        self.assertIn("view.apply_search(self.query_input.value)", source)
+        self.assertIn("view.apply_search(self.query_input.component.value)", source)
 
     def test_build_buttons_defer_before_stitch_rendering(self):
         source = (ROOT / "museum" / "build_view.py").read_text(encoding="utf-8")
