@@ -46,7 +46,12 @@ from museum.resonance import (
 )
 from museum.build_view import BuildCharacterPickerView, BuildGuideView
 from museum.build_guides import get_build_game_for_channel
-from museum.catalog import find_local_character_art, find_local_artwork
+from museum.catalog import (
+    ASTRIX_CURIO_ARCHIVE,
+    find_local_character_art,
+    find_local_artwork,
+    get_curio_description,
+)
 
 from museum.views import (
     AchievementsView,
@@ -869,6 +874,37 @@ class MuseumGame(commands.Cog):
       self.artifact_pool, self.index_entries = _default_registry()
 
     self._merge_preloaded_roster()
+    # The Museum's curated collection is the original 30-item ASTRIX archive.
+    # Game relic sets remain available to their own systems, but are not Museum
+    # exhibits. Register the curated records with stable CUR-### IDs and artwork.
+    for archive_item in ASTRIX_CURIO_ARCHIVE:
+      name = str(archive_item.get("name") or "").strip()
+      curio_id = str(archive_item.get("id") or "").strip()
+      if not name or not curio_id:
+        continue
+      info = {
+          "id": curio_id,
+          "game": "ASTRIX",
+          "section": "Curios",
+          "category": str(archive_item.get("category") or "Curios"),
+          "rarity": "Common",
+      }
+      info["description"] = get_curio_description(name, info)
+      info["lore"] = info["description"]
+      info["local_image"] = find_local_artwork(name, info)
+      self.artifact_pool[name] = info
+      if not any(
+          isinstance(entry, dict)
+          and _norm_slug(str(entry.get("name") or "")) == _norm_slug(name)
+          and str(entry.get("id") or "") == curio_id
+          for entry in self.index_entries
+      ):
+        self.index_entries.append({
+            **info,
+            "name": name,
+            "subtitle": info["category"],
+            "lore": info["description"],
+        })
     self._sync_image_assets_to_registry()
     self._apply_balanced_tiers()
     self._registry_synced = True
@@ -1189,14 +1225,12 @@ class MuseumGame(commands.Cog):
     return None, 0.0
 
   def _museum_category_for_name(self, name: str) -> str | None:
-    """Return Curios only; the Museum is a display gallery, not an armament locker."""
+    """Return a curated ASTRIX archive category; game relic sets are not exhibits."""
     info = self.artifact_pool.get(name) or {}
-    section = str(info.get("section") or "").strip().lower()
-    if section in {
-        "curio", "curios", "curios & relics", "relics & curios",
-    }:
-      return "Curios"
-    return None
+    archive_ids = {str(item.get("id") or "") for item in ASTRIX_CURIO_ARCHIVE}
+    if str(info.get("id") or "") not in archive_ids:
+      return None
+    return str(info.get("category") or "Curios")
 
   def _museum_eligible_names(self, names) -> list[str]:
     """Keep only restored Curios in the Museum's exhibit set."""
