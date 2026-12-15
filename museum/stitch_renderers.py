@@ -936,7 +936,7 @@ def _team_slot(image, draw, box, index, entry, image_loader, show_state=True):
 @_localized_banner
 def render_team_banner(entries, image_loader, team_buffs=None, phone_mode=False):
     """Four-slot team layout with large portraits beside readable loadout details."""
-    width, height = 1200, (1420 if phone_mode else 850)
+    width, height = 1200, (1480 if phone_mode else 850)
     active_count = sum(1 for e in entries if not e.get("empty"))
     image = _base(width, height, "ACTIVE TEAM", "YOUR ACTIVE TEAM",
                   "Vertical mobile roster • edit and assign with Discord controls" if phone_mode else
@@ -1034,6 +1034,93 @@ def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, ac
         ("star", "Achievements", f"{achievements:,} / {achievement_total:,}", ui.MYTHIC),
         ("spark", "Synergy", f"×{synergy:.2f}", ui.SECONDARY),
     ]
+
+    if phone_mode:
+        # A genuine phone-first vertical dashboard, not a scaled desktop panel.
+        def phone_panel(box, heading, accent=ui.PRIMARY):
+            _panel(draw, box, heading, accent)
+            return box[0] + 22, box[1] + 52, box[2] - box[0] - 44
+
+        if tab == "overview":
+            x, y, w = phone_panel((38, CONTENT_TOP, 1162, 430), "CURATOR IDENTITY", ui.PRIMARY)
+            _circle_avatar(image, draw, avatar_bytes, (x+125, y+145), 94)
+            tx = x + 260
+            _draw_lines(draw, tx, y+20, _wrap(draw, name, _font(29, True), w-280, 2),
+                        29, ui.ON_SURFACE, True, leading=35)
+            _draw_lines(draw, tx, y+104, _wrap(draw, title.upper(), _font(16, True, True), w-280, 2),
+                        16, ui.MYTHIC, True, True, leading=21)
+            _stat_row(draw, tx, y+160, w-280, "level", "CURATOR LEVEL",
+                      f"LV.{level}", ui.PRIMARY, size=20, height=44)
+            _text(draw, (tx, y+222), f"STREAK  •  {streak} DAYS", 15, ui.SECONDARY, True, True)
+            _text(draw, (x, y+270), "COLLECTION COMPLETION", 15, ui.ON_MUTED, True, True)
+            _text_right(draw, x+w, y+270, f"{rate*100:.1f}%", 15, ui.SUCCESS, True, True)
+            draw.rounded_rectangle((x, y+298, x+w, y+316), radius=9,
+                                   fill=ui.SURFACE_SLOT, outline=ui.OUTLINE, width=1)
+            fill_w = int(w * min(1.0, max(0.0, rate)))
+            if fill_w > 4:
+                draw.rounded_rectangle((x, y+298, x+fill_w, y+316), radius=9, fill=ui.SUCCESS)
+
+            x, y, w = phone_panel((38, 620, 1162, 950), "CURRENCIES & GEODES", ui.SECONDARY)
+            for i, (kind, label, val, color) in enumerate(resource_rows[:5]):
+                _stat_row(draw, x, y+i*48, w, kind, label, val, color, size=18, height=42,
+                          divider=i < 4)
+
+            x, y, w = phone_panel((38, 970, 1162, 1170), "COLLECTION & ACTIVITY", ui.PRIMARY)
+            _stat_row(draw, x, y, w, "book", "RESTORED",
+                      f"{restored:,}/{max(1,total):,}", ui.SUCCESS, size=18, height=42)
+            _stat_row(draw, x, y+48, w, "star", "ACHIEVEMENTS",
+                      f"{achievements:,}/{achievement_total:,}", ui.MYTHIC, size=18, height=42, divider=False)
+            _text(draw, (x, y+104),
+                  f"MUSEUM LV.{level}  •  EXCAVATION LV.{dig_level}  •  STREAK {streak}D",
+                  14, ui.SECONDARY, True, True)
+
+            x, y, w = phone_panel((38, 1190, 1162, 1460), "TEAM & SHOWCASE", ui.CYAN)
+            _text_right(draw, x+w, y-2, f"{len(team)}/4 DEPLOYED", 14, ui.SECONDARY, True, True)
+            slot_w, slot_h = (w-14)//2, 88
+            for i in range(4):
+                col, row = i%2, i//2
+                sx, sy = x+col*(slot_w+14), y+28+row*(slot_h+10)
+                member = team[i] if i < len(team) else None
+                ui.corner_frame(draw, (sx, sy, sx+slot_w, sy+slot_h),
+                                accent=ui.OUTLINE, fill=ui.SURFACE_CARD, corner=10)
+                if not member:
+                    _text(draw, (sx+12, sy+30), f"SLOT 0{i+1}  •  EMPTY",
+                          14, ui.ON_MUTED, True, True)
+                    continue
+                entry = member_entry(member)
+                art_box = (sx+8, sy+8, sx+68, sy+slot_h-8)
+                if not _paste_loaded_art(image, image_loader, entry, entry.get("local_image"), art_box):
+                    _placeholder(draw, art_box, "ART")
+                tx, tw = sx+78, slot_w-90
+                _draw_lines(draw, tx, sy+12, _wrap(draw, member, _font(15, True), tw, 2),
+                            15, ui.ON_SURFACE, True, leading=18)
+                _text(draw, (tx, sy+52), str(entry.get("game") or "—").upper(),
+                      12, ui.SECONDARY, True, True)
+            return image.convert("RGB")
+
+        if tab == "team":
+            phone_panel((38, CONTENT_TOP, 1162, 1460), "ACTIVE TEAM SHOWCASE", ui.CYAN)
+            for i in range(4):
+                member = team[i] if i < len(team) else None
+                entry = member_entry(member) if member else {"empty": True}
+                _team_slot(image, draw, (38, CONTENT_TOP+i*300, 1162, CONTENT_TOP+i*300+280),
+                           i, entry, image_loader, show_state=False)
+            return image.convert("RGB")
+
+        x, y, w = phone_panel((38, CONTENT_TOP, 1162, 1460),
+                              "RESOURCES / VAULT" if tab == "resources" else "PROGRESSION / ARCHIVE",
+                              ui.PRIMARY if tab == "resources" else ui.SECONDARY)
+        rows = resource_rows if tab == "resources" else progress_rows
+        for i, (kind, label, val, color) in enumerate(rows):
+            _stat_row(draw, x, y+i*76, w, kind, label, val, color, size=24, height=62)
+        if tab == "progression":
+            bar_y = y+len(rows)*76+14
+            draw.rounded_rectangle((x, bar_y, x+w, bar_y+20), radius=9,
+                                   fill=ui.SURFACE_SLOT, outline=ui.OUTLINE, width=1)
+            fill_w = int(w * min(1.0, max(0.0, rate)))
+            if fill_w > 4:
+                draw.rounded_rectangle((x, bar_y, x+fill_w, bar_y+20), radius=9, fill=ui.SUCCESS)
+        return image.convert("RGB")
 
     def progress_bar(x, y, w):
         _text(draw, (x, y), "COLLECTION", MIN_TEXT_PX, ui.ON_MUTED, True, True)
