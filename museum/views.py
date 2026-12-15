@@ -629,10 +629,10 @@ def _open_entry_art(entry: dict) -> Image.Image | None:
 
 
 def _render_clean_team_banner(banner_entries: list[dict], team_buffs: dict | None = None,
-                              language: str = "en") -> bytes:
+                              language: str = "en", phone_mode: bool = False) -> bytes:
   image = _stitch_renderers.render_team_banner(
       banner_entries, image_loader=_open_entry_art, team_buffs=team_buffs,
-      _locale=language
+      phone_mode=phone_mode, _locale=language
   )
   return _stitch_renderers.to_png_bytes(image)
 
@@ -1696,7 +1696,7 @@ class MuseumView(discord.ui.View):
     self.phone_mode = bool(player.get("phone_mode"))
     # Phone gets one large, portrait-led Curio detail per page; desktop keeps
     # the original four-card 2×2 exhibition grid.
-    self.PER_PAGE = 1 if self.phone_mode else type(self).PER_PAGE
+    self.PER_PAGE = 2 if self.phone_mode else type(self).PER_PAGE
     self.page = 0
     self.search_query = ""
     self.category_filter = "All"
@@ -5451,7 +5451,8 @@ class TeamView(discord.ui.View):
     if cached is not None:
       return cached
 
-    raw = _render_clean_team_banner(banner_entries, team_buffs, language=self.language)
+    raw = _render_clean_team_banner(banner_entries, team_buffs, language=self.language,
+                                    phone_mode=self.phone_mode)
     if len(self._banner_cache) >= 24:
       self._banner_cache.clear()
     self._banner_cache[sig] = raw
@@ -6097,6 +6098,7 @@ class TeamView(discord.ui.View):
                   banner_entries,
                   image_loader=lambda entry: None,
                   team_buffs=team_buffs,
+                  phone_mode=self.phone_mode,
                   _locale=self.language,
               )
           )
@@ -6201,7 +6203,7 @@ class UnlockedCollectionView(discord.ui.View):
     self.sort_order = "az"
     self.search_query = ""
     self.page = 0
-    self.per_page = 3 if self.phone_mode else 6
+    self.per_page = 2 if self.phone_mode else 6
     self.cursor = 0
     self.show_detail = False
     self._filtered_cache: dict[tuple, list[dict]] = {}
@@ -6553,7 +6555,8 @@ class UnlockedCollectionView(discord.ui.View):
         [f"OWNED  {owned}", f"CHARACTERS  {len(self.unlocked_chars)}/{total_chars}",
          f"ARMAMENTS  {len(self.unlocked_arms)}/{total_arms}",
          f"COMPLETION  {owned/max(1,len(self.entries))*100:.1f}%"],
-        self.page, total_pages, resolve_art, _locale=self.language,
+        self.page, total_pages, resolve_art, phone_mode=self.phone_mode,
+        _locale=self.language,
     )
     buffer = io.BytesIO()
     image.save(buffer, format="JPEG", quality=92, optimize=True)
@@ -6842,6 +6845,7 @@ class CuratorProfileView(discord.ui.View):
         find_image=lambda name, info: find_local_artwork(name, info),
         tab=tab,
         image_loader=_open_entry_art,
+        phone_mode=self.phone_mode,
         _locale=render_player.get("language", "en"),
     )
     data = _stitch_renderers.to_png_bytes(image)
