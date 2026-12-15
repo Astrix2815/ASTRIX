@@ -93,7 +93,7 @@ class StitchRendererTests(unittest.TestCase):
             lambda name, info: None,
             per_page=2,
         )
-        self.assertEqual(phone_museum.size, (1200, 760))
+        self.assertEqual(phone_museum.size, (1200, 644))
         single_phone_museum = render_museum_gallery(
             {"museum_lv": 1, "displayed": ["Exhibit 3"]},
             ["Exhibit 3"], 0, 3, 1.25,
@@ -106,7 +106,7 @@ class StitchRendererTests(unittest.TestCase):
             lambda name, info: None,
             per_page=1,
         )
-        self.assertEqual(single_phone_museum.size, (1200, 760))
+        self.assertEqual(single_phone_museum.size, (1200, 644))
 
         from museum import stitch_renderers as R
         R._TEXT_LOG = []
@@ -116,7 +116,7 @@ class StitchRendererTests(unittest.TestCase):
                 lambda name, info: None, per_page=2,
             )
             drawn = " ".join(entry[2] for entry in R._TEXT_LOG)
-            self.assertEqual(empty_phone_museum.size, (1200, 700))
+            self.assertEqual(empty_phone_museum.size, (1200, 620))
             self.assertIn("NO RESTORED CURIOS YET", drawn)
             self.assertNotIn("EMPTY DISPLAY CASE", drawn)
         finally:
