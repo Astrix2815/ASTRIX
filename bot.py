@@ -140,24 +140,27 @@ class AstrixContext(commands.Context):
   """Localize command responses using the invoking player's offline catalog."""
 
   async def send(self, content=None, **kwargs):
-    language = "en"
+    language = getattr(self, "_astrix_language", None) or "en"
     try:
       cog = self.cog or self.bot.get_cog("MuseumGame")
-      if cog is not None and hasattr(cog, "_load_saves"):
-        data = cog._load_saves()
+      if not getattr(self, "_astrix_language", None) and cog is not None and hasattr(cog, "_load_saves"):
+        # Save reads parse the complete player snapshot; keep that disk work off
+        # Discord's event loop and reuse the locale resolved by _send_localized.
+        data = await asyncio.to_thread(cog._load_saves)
         player = cog._get_player(str(self.author.id), data)
-        from museum.i18n import normalize_language, ui_text, localize_embed, localize_view
         language = normalize_language(player.get("language"))
-        if isinstance(content, str):
-          content = ui_text(language, content)
-        elif isinstance(kwargs.get("content"), str):
-          kwargs["content"] = ui_text(language, kwargs["content"])
-        if kwargs.get("embed") is not None:
-          kwargs["embed"] = localize_embed(kwargs["embed"], language)
-        if kwargs.get("embeds"):
-          kwargs["embeds"] = [localize_embed(item, language) for item in kwargs["embeds"]]
-        if kwargs.get("view") is not None:
-          kwargs["view"] = localize_view(kwargs["view"], language)
+        self._astrix_language = language
+      from museum.i18n import ui_text, localize_embed, localize_view
+      if isinstance(content, str):
+        content = ui_text(language, content)
+      elif isinstance(kwargs.get("content"), str):
+        kwargs["content"] = ui_text(language, kwargs["content"])
+      if kwargs.get("embed") is not None:
+        kwargs["embed"] = localize_embed(kwargs["embed"], language)
+      if kwargs.get("embeds"):
+        kwargs["embeds"] = [localize_embed(item, language) for item in kwargs["embeds"]]
+      if kwargs.get("view") is not None:
+        kwargs["view"] = localize_view(kwargs["view"], language)
     except Exception as exc:
       print(f"[ASTRIX] Response localization fallback: {type(exc).__name__}: {exc}")
     return await super().send(content=content, **kwargs)
@@ -167,6 +170,11 @@ _ASTRIX_ACTIVE_LOCALE = contextvars.ContextVar("astrix_active_locale", default=N
 
 
 def _astrix_locale_for(user_id):
+  # Component callbacks set this once in _scheduled_task; response wrappers
+  # must not reload the full save snapshot for every send/edit within that callback.
+  active_locale = _ASTRIX_ACTIVE_LOCALE.get()
+  if active_locale:
+    return active_locale
   try:
     cog = bot.get_cog("MuseumGame")
     if cog is None:
@@ -178,6 +186,14 @@ def _astrix_locale_for(user_id):
   except Exception as exc:
     print(f"[ASTRIX] Could not resolve player locale: {type(exc).__name__}: {exc}")
     return "en"
+
+
+async def _astrix_locale_for_async(user_id):
+  """Resolve locale without blocking the event loop; reuse callback context when available."""
+  active_locale = _ASTRIX_ACTIVE_LOCALE.get()
+  if active_locale:
+    return active_locale
+  return await asyncio.to_thread(_astrix_locale_for, user_id)
 
 
 def _astrix_localize_payload(language, args, kwargs):
@@ -210,21 +226,21 @@ def _install_interaction_localization():
 
   original_send_message = response_cls.send_message
   async def _send_message(self, *args, **kwargs):
-    language = _astrix_locale_for(self._parent.user.id)
+    language = await _astrix_locale_for_async(self._parent.user.id)
     args, kwargs = _astrix_localize_payload(language, args, kwargs)
     return await original_send_message(self, *args, **kwargs)
   response_cls.send_message = _send_message
 
   original_edit_message = response_cls.edit_message
   async def _edit_message(self, *args, **kwargs):
-    language = _astrix_locale_for(self._parent.user.id)
+    language = await _astrix_locale_for_async(self._parent.user.id)
     args, kwargs = _astrix_localize_payload(language, args, kwargs)
     return await original_edit_message(self, *args, **kwargs)
   response_cls.edit_message = _edit_message
 
   original_send_modal = response_cls.send_modal
   async def _send_modal(self, modal, *args, **kwargs):
-    language = _astrix_locale_for(self._parent.user.id)
+    language = await _astrix_locale_for_async(self._parent.user.id)
     try:
       from museum.i18n import localize_modal
       modal = localize_modal(modal, language)
@@ -236,7 +252,7 @@ def _install_interaction_localization():
   interaction_cls = discord.Interaction
   original_edit_original = interaction_cls.edit_original_response
   async def _edit_original_response(self, *args, **kwargs):
-    language = _astrix_locale_for(self.user.id)
+    language = await _astrix_locale_for_async(self.user.id)
     args, kwargs = _astrix_localize_payload(language, args, kwargs)
     return await original_edit_original(self, *args, **kwargs)
   interaction_cls.edit_original_response = _edit_original_response
@@ -247,7 +263,7 @@ def _install_interaction_localization():
   view_cls = discord.ui.View
   original_scheduled_task = view_cls._scheduled_task
   async def _scheduled_task(self, item, interaction, *args, **kwargs):
-    locale = _astrix_locale_for(interaction.user.id)
+    locale = await _astrix_locale_for_async(interaction.user.id)
     token = _ASTRIX_ACTIVE_LOCALE.set(locale)
     try:
       return await original_scheduled_task(self, item, interaction, *args, **kwargs)
@@ -259,7 +275,7 @@ def _install_interaction_localization():
   modal_cls = discord.ui.Modal
   original_modal_task = modal_cls._scheduled_task
   async def _modal_scheduled_task(self, interaction, *args, **kwargs):
-    locale = _astrix_locale_for(interaction.user.id)
+    locale = await _astrix_locale_for_async(interaction.user.id)
     token = _ASTRIX_ACTIVE_LOCALE.set(locale)
     try:
       return await original_modal_task(self, interaction, *args, **kwargs)

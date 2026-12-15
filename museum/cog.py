@@ -976,7 +976,7 @@ class MuseumGame(commands.Cog):
       language = normalize_language(language_override)
     else:
       try:
-        data = self._load_saves()
+        data = await asyncio.to_thread(self._load_saves)
         player = self._get_player(str(ctx.author.id), data)
         language = normalize_language(player.get("language"))
       except Exception:
@@ -1003,6 +1003,12 @@ class MuseumGame(commands.Cog):
     if view is not None:
       localize_view(view, language)
 
+    # AstrixContext.send reuses this locale instead of parsing the full save
+    # file a second time for the same response.
+    try:
+      ctx._astrix_language = language
+    except (AttributeError, TypeError):
+      pass
     message = await ctx.send(content, **kwargs)
     # Keep a reference on every interactive view so timeout cleanup can edit
     # the original message and disable controls, including callers that do not

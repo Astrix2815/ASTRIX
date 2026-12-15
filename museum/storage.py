@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import shutil
+import threading
 import time
 import aiohttp
 
@@ -154,6 +155,12 @@ class SaveStorage:
     self.remote_conflict_path: str | None = None
     self._gh_sync_task: asyncio.Task | None = None
     self._pending_serialized: str | None = None
+    # Save reads are frequent and synchronous across command handlers. Cache the
+    # parsed snapshot by the primary/backup file signatures, while returning an
+    # isolated copy to each caller so mutations cannot leak between commands.
+    self._load_cache_lock = threading.RLock()
+    self._load_cache_signature = None
+    self._load_cache_data: dict | None = None
     # Serialize disk writes so concurrent commands cannot race while merging saves.
     self._save_lock = asyncio.Lock()
     self.database_url = (os.getenv("DATABASE_URL") or "").strip()
@@ -241,7 +248,12 @@ class SaveStorage:
     tmp_file = f"{self.save_file}.tmp"
     with open(tmp_file, "w", encoding="utf-8") as f:
       f.write(serialized)
-    os.replace(tmp_file, self.save_file)
+    # Serialize the atomic replace with load() so no reader can observe the
+    # new primary file while still accepting the previous cached snapshot.
+    with self._load_cache_lock:
+      os.replace(tmp_file, self.save_file)
+      # Explicit invalidation also covers same-size writes on coarse filesystems.
+      self._invalidate_load_cache()
 
   async def pull_from_github(self) -> dict | None:
     if not (self.github_token and self.github_repo):
@@ -886,12 +898,44 @@ class SaveStorage:
       print(f"[ASTRIX PostgreSQL] Save mirror failed ({type(exc).__name__}); Neon writes are paused and local JSON/GitHub recovery remains active: {exc}")
       return None
 
+  def _disk_signature(self) -> tuple:
+    """Detect local or backup changes without parsing the complete save file."""
+    signature = []
+    for path in (self.save_file, self.backup_file):
+      try:
+        stat = os.stat(path)
+        signature.append((stat.st_mtime_ns, stat.st_size))
+      except OSError:
+        signature.append(None)
+    return tuple(signature)
+
+  def _invalidate_load_cache(self) -> None:
+    with self._load_cache_lock:
+      self._load_cache_signature = None
+      self._load_cache_data = None
+
   def load(self) -> dict:
-    data = self._read_disk()
+    with self._load_cache_lock:
+      signature = self._disk_signature()
+      if (
+          self._load_cache_data is not None
+          and signature == self._load_cache_signature
+      ):
+        # The cached object is private and never returned directly. A caller
+        # gets its own mutable copy; the cached object is the comparison baseline.
+        data = copy.deepcopy(self._load_cache_data)
+      else:
+        data = self._read_disk()
+        self._load_cache_data = copy.deepcopy(data)
+        self._load_cache_signature = self._disk_signature()
+      base_snapshot = self._load_cache_data
+
     if not data:
       return data
     snap = SaveDict(data)
-    snap._astrix_base = copy.deepcopy(data)
+    # Avoid a second full deep-copy on every read. Callers only mutate data;
+    # the cached baseline is replaced after a successful merge.
+    snap._astrix_base = base_snapshot
     return snap
 
   def _read_disk(self) -> dict:
