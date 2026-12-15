@@ -3491,16 +3491,22 @@ class MuseumGame(commands.Cog):
   async def progress_cmd(self, ctx: commands.Context):
     if ctx.interaction and not ctx.interaction.response.is_done():
       await ctx.defer()
-    self._sync_character_registry()
-    data = self._load_saves()
+    await asyncio.to_thread(self._sync_character_registry)
+    self._refresh_tier_cache()
+    data = await asyncio.to_thread(self._load_saves)
     player = self._get_player(str(ctx.author.id), data)
-    total = max(1, len(self.artifact_pool))
-    done = len(player["completed"])
+    eligible_names = set(self._all_pool_keys)
+    total = max(1, len(eligible_names))
+    done = sum(1 for name in (player.get("completed") or []) if name in eligible_names)
+    active_fragments = {
+        name: count for name, count in (player.get("fragments") or {}).items()
+        if name in eligible_names and max(0, int(count or 0)) > 0
+    }
     pct = done / total * 100
     frag_lines = [
         f"🧩 **{k}** — `{v}/3` fragments"
         for k, v in sorted(
-            player["fragments"].items(), key=lambda x: x[1], reverse=True
+            active_fragments.items(), key=lambda x: x[1], reverse=True
         )[:15]
     ]
     if player.get("phone_mode"):
@@ -3508,9 +3514,8 @@ class MuseumGame(commands.Cog):
 
       fragments = {
           str(name): max(0, int(count or 0))
-          for name, count in (player.get("fragments") or {}).items()
-          if max(0, int(count or 0)) > 0
-          and str(name) not in set(player.get("completed") or [])
+          for name, count in active_fragments.items()
+          if str(name) not in set(player.get("completed") or [])
       }
       partial_entries = []
       for name in fragments:
