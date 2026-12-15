@@ -1371,6 +1371,11 @@ class LocalContextAssistant:
         )
         if not offline_answer:
             return offline_answer
+        # In offline-only mode, the grounded route above is the complete answer.
+        # Do not repeat NLU/retrieval or query the knowledge-gap store just to
+        # discover that no generative provider is configured.
+        if not self.chat_engine.enabled:
+            return offline_answer
 
         clean = self._clean(message.content)
         from museum.community_nlu import detect_language
@@ -1400,8 +1405,6 @@ class LocalContextAssistant:
                 logging.getLogger(__name__).exception(
                     "Could not record an ASTRIX knowledge-gap candidate."
                 )
-        if not self.chat_engine.enabled:
-            return offline_answer
         # Knowledge-first routing: if the offline assistant has already returned
         # the exact verified answer, don't spend a provider request rewriting it.
         # A partial match is intentionally insufficient; novel/compound questions
