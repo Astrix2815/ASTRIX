@@ -151,6 +151,14 @@ class LocalizationTests(unittest.TestCase):
             help_text("zh-CN", "Open the Honkai: Star Rail character image archive."),
             "打开 Honkai: Star Rail 角色图片档案。",
         )
+        self.assertEqual(
+            help_text("zh-CN", "⚔️ Build & Weapon Archive"),
+            "⚔️ 配装与武装档案",
+        )
+        self.assertEqual(
+            help_text("zh-CN", "Character Build Directory"),
+            "角色配装目录",
+        )
 
     def test_shop_view_sends_localized_initial_embed_and_controls(self):
         from museum.views import MuseumShopView
