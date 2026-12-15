@@ -1392,6 +1392,143 @@ def _render_build_phone_page(d: dict, tab: int, art_path: str | None,
     return image.convert("RGB")
 
 
+
+# --- Quest and Bond Archive -----------------------------------------------------
+
+@_localized_banner
+def render_quest_banner(quests, progress, claimed, quest_date, phone_mode=False,
+                        show_details=True):
+    """Daily Quest cards with claim state and rewards; values come from quest data."""
+    quests = list(quests or [])
+    progress = progress if isinstance(progress, dict) else {}
+    claimed = set(claimed or [])
+    width, height = 1200, (1100 if phone_mode else 850)
+    image = _base(width, height, "DAILY QUESTS", "ASTRIX QUEST LOG",
+                  f"Daily objectives • {quest_date} • progress updates as you play",
+                  chips=[(f"QUESTS  {len(quests)}", ui.SECONDARY),
+                         (f"CLAIMED  {len(claimed)}", ui.SUCCESS)])
+    draw = ImageDraw.Draw(image, "RGBA")
+    if phone_mode:
+        left, card_w, card_h, gap = 38, 1124, 360, 14
+        for i, quest in enumerate(quests[:2]):
+            x, y = left, CONTENT_TOP+i*(card_h+gap)
+            ui.corner_frame(draw, (x,y,x+card_w,y+card_h), accent=ui.PRIMARY, corner=16)
+            qid = str(quest.get("id") or "")
+            target = max(1, int(quest.get("target", 1) or 1))
+            current = min(target, max(0, int(progress.get(qid, 0) or 0)))
+            is_claimed = qid in claimed
+            ready = current >= target and not is_claimed
+            accent = ui.SUCCESS if (ready or is_claimed) else ui.SECONDARY
+            _section_title(draw, x+18, y+18, f"DAILY QUEST  /  {i+1:02d}", accent)
+            _draw_lines(draw, x+22, y+58, _wrap(draw, quest.get("name") or "Quest",
+                        _font(28, True), card_w-44, 2), 28, ui.ON_SURFACE, True, leading=34)
+            state = "CLAIMED" if is_claimed else ("READY TO CLAIM" if ready else f"IN PROGRESS  {current}/{target}")
+            _text(draw, (x+22,y+142), state, 17, accent, True, True)
+            bar_x, bar_y, bar_w = x+22, y+176, card_w-44
+            draw.rounded_rectangle((bar_x,bar_y,bar_x+bar_w,bar_y+18),radius=9,
+                                   fill=ui.SURFACE_SLOT,outline=ui.OUTLINE,width=1)
+            fill_w = int(bar_w * current / target)
+            if fill_w:
+                draw.rounded_rectangle((bar_x,bar_y,bar_x+fill_w,bar_y+18),radius=9,fill=accent)
+            if show_details:
+                desc = _catalog_banner_text(quest.get("desc") or "")
+                _draw_lines(draw, x+22, y+214, _wrap(draw, desc, _font(16), card_w-44, 2),
+                            16, ui.ON_MUTED, leading=21)
+            reward_y = y+card_h-54
+            _text(draw, (x+22,reward_y),
+                  f"+{int(quest.get('reward_coins',0) or 0):,} COINS   •   +{int(quest.get('reward_shards',0) or 0):,} SHARDS",
+                  16, ui.MYTHIC, True, True)
+    else:
+        left, gap_x, card_w, card_h = 38, 14, 556, 300
+        for i, quest in enumerate(quests[:4]):
+            col, row = i%2, i//2
+            x, y = left+col*(card_w+gap_x), CONTENT_TOP+row*(card_h+14)
+            ui.corner_frame(draw,(x,y,x+card_w,y+card_h),accent=ui.PRIMARY,corner=14)
+            qid = str(quest.get("id") or "")
+            target = max(1,int(quest.get("target",1) or 1))
+            current = min(target,max(0,int(progress.get(qid,0) or 0)))
+            is_claimed = qid in claimed
+            ready = current >= target and not is_claimed
+            accent = ui.SUCCESS if (ready or is_claimed) else ui.SECONDARY
+            _section_title(draw,x+16,y+14,f"QUEST  {i+1:02d}",accent)
+            _draw_lines(draw,x+18,y+48,_wrap(draw,quest.get("name") or "Quest",
+                        _font(20,True),card_w-36,2),20,ui.ON_SURFACE,True,leading=24)
+            state = "CLAIMED" if is_claimed else ("READY TO CLAIM" if ready else f"{current}/{target} IN PROGRESS")
+            _text(draw,(x+18,y+112),state,14,accent,True,True)
+            desc = _catalog_banner_text(quest.get("desc") or "")
+            if show_details:
+                _draw_lines(draw,x+18,y+142,_wrap(draw,desc,_font(14),card_w-36,3),
+                            14,ui.ON_MUTED,leading=18)
+            _text(draw,(x+18,y+card_h-34),
+                  f"+{int(quest.get('reward_coins',0) or 0):,} COINS  •  +{int(quest.get('reward_shards',0) or 0):,} SHARDS",
+                  13,ui.MYTHIC,True,True)
+    return image.convert("RGB")
+
+
+@_localized_banner
+def render_bond_archive_banner(entries, page, total_pages, query="", phone_mode=False,
+                               selected=None):
+    """Visual Bond Archive cards and a focused detail state."""
+    width, height = 1200, (1050 if phone_mode else 850)
+    entries = list(entries or [])
+    title = selected.get("name") if isinstance(selected, dict) else "BOND EXPLORER"
+    image = _base(width, height, "ASTRIX BOND ARCHIVE", title,
+                  "Cross-world themes and canon factions • collection bonds do not change game combat stats",
+                  chips=[(f"BONDS  {len(entries)}", ui.SECONDARY),
+                         (f"PAGE  {page+1}/{max(1,total_pages)}", ui.PRIMARY)] +
+                        ([(f"SEARCH  {query[:24]}", ui.SUCCESS)] if query else []))
+    draw = ImageDraw.Draw(image, "RGBA")
+    if isinstance(selected, dict):
+        x,y,w = 38,CONTENT_TOP,1124
+        ui.corner_frame(draw,(x,y,x+w, height-36),accent=ui.CYAN,corner=18)
+        _section_title(draw,x+24,y+20,str(selected.get("category") or "ASTRIX BOND").upper(),ui.SECONDARY)
+        _draw_lines(draw,x+26,y+58,_wrap(draw,selected.get("name") or "Unnamed Bond",
+                    _font(34,True),w-52,2),34,ui.ON_SURFACE,True,leading=40)
+        theme = _catalog_banner_text(selected.get("theme") or "A newly catalogued connection.")
+        _section_title(draw,x+26,y+158,"SHARED THEME",ui.PRIMARY)
+        _draw_lines(draw,x+26,y+194,_wrap(draw,theme,_font(22),w-52,4),22,ui.ON_MUTED,leading=30)
+        _section_title(draw,x+26,y+350,"CONNECTED MEMBERS",ui.SECONDARY)
+        members = selected.get("members") or []
+        for i,member in enumerate(members[:6]):
+            yy=y+392+i*76
+            game=str(member.get("game") or "—").upper()
+            name=str(member.get("name") or "Unknown")
+            _text(draw,(x+30,yy),f"{game}  /  {name}",19,ui.ON_SURFACE,True)
+            draw.line((x+30,yy+42,x+w-30,yy+42),fill=ui.OUTLINE_SUBTLE,width=1)
+        effect = _catalog_banner_text(selected.get("effect") or "No additional effect recorded.")
+        _section_title(draw,x+26,height-190,"ASTRIX COLLECTION EFFECT",ui.MYTHIC)
+        _draw_lines(draw,x+26,height-150,_wrap(draw,effect,_font(18),w-52,3),
+                    18,ui.ON_MUTED,leading=25)
+        return image.convert("RGB)
+
+    card_w = 1124 if phone_mode else 556
+    card_h = 380 if phone_mode else 300
+    for i,entry in enumerate(entries[:(2 if phone_mode else 4)]):
+        if phone_mode:
+            x,y=38,CONTENT_TOP+i*(card_h+14)
+        else:
+            x,y=38+(i%2)*570,CONTENT_TOP+(i//2)*(card_h+14)
+        ui.corner_frame(draw,(x,y,x+card_w,y+card_h),accent=ui.CYAN,corner=14)
+        _section_title(draw,x+16,y+14,str(entry.get("category") or "ASTRIX BOND").upper(),ui.SECONDARY)
+        _draw_lines(draw,x+18,y+48,_wrap(draw,entry.get("name") or "Unnamed Bond",
+                    _font(23,True),card_w-36,2),23,ui.ON_SURFACE,True,leading=28)
+        theme = _catalog_banner_text(entry.get("theme") or "")
+        _draw_lines(draw,x+18,y+112,_wrap(draw,theme,_font(16),card_w-36,2),
+                    16,ui.ON_MUTED,leading=21)
+        members = entry.get("members") or []
+        member_text = "   •   ".join(
+            f"{str(m.get('game') or '—').upper()}  {m.get('name') or 'Unknown'}"
+            for m in members[:4]
+        )
+        _section_title(draw,x+18,y+180,"CONNECTED CHARACTERS",ui.PRIMARY)
+        _draw_lines(draw,x+18,y+214,_wrap(draw,member_text or "Member records unavailable",
+                    _font(16,True),card_w-36,3),16,ui.ON_SURFACE,True,leading=21)
+        effect = _catalog_banner_text(entry.get("effect") or "")
+        _draw_lines(draw,x+18,y+card_h-52,_wrap(draw,effect,_font(14),card_w-36,2),
+                    14,ui.SECONDARY,leading=18)
+    return image.convert("RGB)
+
+
 # --- Build / Weapon Stitch pages ------------------------------------------------
 
 @_localized_banner
