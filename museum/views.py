@@ -6661,6 +6661,10 @@ class RestorationProgressView(UnlockedCollectionView):
         entries=entries, unlocked_chars=[], unlocked_arms=[],
         fragments=fragments,
     )
+    # Restoration has a larger two-card phone banner; keep its list page in sync.
+    if self.phone_mode:
+      self.per_page = 2
+      self._rebuild_controls()
 
   def _rebuild_controls(self):
     # Progress view contains only partial entries, so an Unlocked/Missing
@@ -6704,6 +6708,7 @@ class RestorationProgressView(UnlockedCollectionView):
         heading="RESTORATION PROGRESS",
         subtitle="Partial entries • select an entry to inspect its artwork and fragments",
         empty_text="No partial entries to restore",
+        phone_mode=self.phone_mode,
         _locale=self.language,
     )
     buffer = io.BytesIO()
