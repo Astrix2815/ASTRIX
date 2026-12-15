@@ -452,7 +452,7 @@ def _circle_avatar(image, draw, avatar_bytes, center, radius, fallback="ASTRIX")
 @_localized_banner
 def render_index_grid(items, title, metrics, page, total_pages, image_resolver, phone_mode=False):
     """Render eight archive entries in the original wide 1200x770 Index banner."""
-    width, height = 1200, 770
+    width, height = 1200, 820 if phone_mode else 770
     metrics = [str(m) for m in (metrics or [])]
     discovered = metrics[0].split("  ", 1)[-1] if metrics else str(len(items or []))
     chips = [(f"TAB  {str(title).upper()}", ui.PRIMARY),
@@ -465,44 +465,45 @@ def render_index_grid(items, title, metrics, page, total_pages, image_resolver, 
     draw = ImageDraw.Draw(image, "RGBA")
 
     if phone_mode:
-        # Phone: two large, readable horizontal cards instead of shrinking an
-        # eight-entry desktop grid into a narrow Discord client.
-        left, gap_x, card_w, card_h = 38, 18, 553, 430
-        top, gap_y, art_w = CONTENT_TOP + 2, 14, 180
-        for i in range(2):
-            x = left + i * (card_w + gap_x)
-            y = top
+        # Phone follows Stitch's 2×2 catalog rather than a wide desktop grid.
+        height = 820
+        image = _base(width, height, "ARCHIVE INDEX", "MULTIVERSE CATALOG",
+                      "Four entries • tap an entry below to inspect its full detail",
+                      chips=chips)
+        draw = ImageDraw.Draw(image, "RGBA")
+        left, gap_x, card_w, card_h = 38, 18, 553, 268
+        top, gap_y, art_w = CONTENT_TOP + 2, 12, 146
+        for i in range(4):
+            col, row = i % 2, i // 2
+            x = left + col * (card_w + gap_x)
+            y = top + row * (card_h + gap_y)
             item = (items or [])[i] if i < len(items or []) else None
             if not item:
                 continue
             rarity = str(item.get("rarity") or "Common")
             accent = RARITY.get(rarity, ui.ON_MUTED)
             ui.corner_frame(draw, (x, y, x+card_w, y+card_h), accent=accent, corner=14)
-            art_box = (x+10, y+10, x+10+art_w, y+card_h-10)
+            art_box = (x+9, y+9, x+9+art_w, y+card_h-9)
             if not _paste_catalog_art(image, item, image_resolver(item), art_box):
                 _placeholder(draw, art_box, "NO ART", (*accent, 110))
-            tx, tw = x+art_w+26, card_w-art_w-42
-            _text(draw, (tx, y+16), f"#{page*2+i+1:03d}", 14, ui.ON_SUBTLE, True, True)
-            _text(draw, (tx, y+42), rarity.upper(), 16, accent, True, True)
-            name = str(item.get("name") or "Unknown")
-            name_y = _draw_lines(draw, tx, y+72, _wrap(draw, name, _font(24, True), tw, 2),
-                                 24, ui.ON_SURFACE, True, leading=29)
+            tx, tw = x+art_w+22, card_w-art_w-38
+            _text(draw, (tx, y+12), f"#{page*4+i+1:03d}", 13, ui.ON_SUBTLE, True, True)
+            _text(draw, (tx, y+33), rarity.upper(), 14, accent, True, True)
+            name_y = _draw_lines(draw, tx, y+56,
+                                 _wrap(draw, item.get("name", "Unknown"), _font(19, True), tw, 2),
+                                 19, ui.ON_SURFACE, True, leading=23)
             game = str(item.get("game") or "HSR").upper()
             section = str(item.get("section") or item.get("subtitle") or "ARCHIVE")
-            meta_y = _draw_lines(draw, tx, name_y+8,
-                                 _wrap(draw, f"{game} • {section}", _font(16, True, True), tw, 2),
-                                 16, ui.SECONDARY, True, True, leading=20)
-            divider_y = min(y+card_h-112, meta_y+12)
-            draw.line((tx, divider_y, x+card_w-16, divider_y), fill=ui.OUTLINE_SUBTLE, width=1)
-            description = str(
-                item.get("description") or item.get("lore") or
-                item.get("short_description") or item.get("subtitle") or
-                "No short description available."
-            ).strip()
+            meta_y = _draw_lines(draw, tx, name_y+4,
+                                 _wrap(draw, f"{game} • {section}", _font(13, True, True), tw, 2),
+                                 13, ui.SECONDARY, True, True, leading=16)
+            draw.line((tx, meta_y+7, x+card_w-12, meta_y+7), fill=ui.OUTLINE_SUBTLE, width=1)
+            description = str(item.get("description") or item.get("lore") or
+                              item.get("short_description") or item.get("subtitle") or
+                              "No short description available.").strip()
             description = translate_catalog_description(_BANNER_LOCALE.get(), description)
-            desc_top = divider_y + 12
-            desc_lines = _wrap(draw, description, _font(16), tw, max(2, (y+card_h-12-desc_top)//20))
-            _draw_lines(draw, tx, desc_top, desc_lines, 16, ui.ON_MUTED, leading=20)
+            _draw_lines(draw, tx, meta_y+16, _wrap(draw, description, _font(13), tw, 3),
+                        13, ui.ON_MUTED, leading=16)
     else:
         # Desktop keeps the original 4-column × 2-row archive grid.
         left, gap_x, card_w, card_h = 38, 14, 270, 260
@@ -641,10 +642,15 @@ def render_unlock_grid(
                   chips=chips)
     draw = ImageDraw.Draw(image, "RGBA")
     if phone_mode:
-        # Phone: two large cards with full-size art and a readable restoration state.
-        left, gap, card_w, card_h, top = 38, 18, 553, 560, CONTENT_TOP
+        # Phone uses a single-column stack of two full-width collection cards.
+        height = 850
+        image = _base(width, height, heading,
+                      f"{str(title or 'CURATOR').upper()}'S {str(heading).upper()}",
+                      subtitle, chips=chips)
+        draw = ImageDraw.Draw(image, "RGBA")
+        left, card_w, card_h, gap_y, top = 38, 1124, 312, 14, CONTENT_TOP
         for i in range(2):
-            x, y = left + i*(card_w+gap), top
+            x, y = left, top + i*(card_h+gap_y)
             item = (items or [])[i] if i < len(items or []) else None
             if not item:
                 continue
@@ -652,40 +658,35 @@ def render_unlock_grid(
             accent = RARITY.get(rarity, ui.ON_MUTED)
             owned = bool(item.get("is_unlocked"))
             ui.corner_frame(draw, (x, y, x+card_w, y+card_h), accent=accent, corner=14)
-            art_box = (x+10, y+10, x+222, y+card_h-10)
+            art_box = (x+10, y+10, x+238, y+card_h-10)
             if not _paste_art(image, image_resolver(item), art_box):
                 _placeholder(draw, art_box, "UNIT ART", (*accent, 120))
-            tx, tw = x+238, card_w-254
+            tx, tw = x+258, card_w-282
             level = item.get("level", 80)
             try:
                 level = int(level or 80)
             except (TypeError, ValueError):
                 level = 80
-            lv_text, lv_size = _fit_size(draw, f"LV.{level}", tw-12, 18, MIN_TEXT_PX, True, True)
-            _text(draw, (tx, y+20), lv_text, lv_size, accent, True, True)
-            meta = f"{str(item.get('game') or 'HSR').upper()} • {str(item.get('section') or 'CHARACTER').upper()}"
-            my = _draw_lines(draw, tx, y+56, _wrap(draw, meta, _font(15, True, True), tw, 2),
-                             15, ui.ON_MUTED, True, True, leading=20)
-            _text(draw, (tx, my+12), _fit_text(draw, rarity.upper(), _font(18, True, True), tw),
-                  18, accent, True, True)
-            ny = _draw_lines(draw, tx, my+48,
-                             _wrap(draw, item.get("name", "Unknown"), _font(25, True), tw, 3),
-                             25, ui.ON_SURFACE, True, leading=31)
+            _text(draw, (tx, y+18), f"LV.{level}  •  {str(item.get('game') or 'HSR').upper()}",
+                  15, ui.SECONDARY, True, True)
+            _text(draw, (tx, y+44), rarity.upper(), 17, accent, True, True)
+            ny = _draw_lines(draw, tx, y+72,
+                             _wrap(draw, item.get("name", "Unknown"), _font(27, True), tw, 2),
+                             27, ui.ON_SURFACE, True, leading=32)
             effects = _catalog_banner_text(item.get("effects") or item.get("bonus") or "")
-            status_y = y + card_h - 86
             if effects:
-                room = max(0, (status_y-14-(ny+12))//21)
-                if room:
-                    _draw_lines(draw, tx, ny+12, _wrap(draw, effects, _font(16), tw, room),
-                                16, ui.ON_MUTED, leading=21)
-            draw.line((tx, status_y-10, x+card_w-16, status_y-10), fill=ui.OUTLINE_SUBTLE, width=1)
+                _draw_lines(draw, tx, ny+8, _wrap(draw, effects, _font(16), tw, 2),
+                            16, ui.ON_MUTED, leading=21)
+            status_y = y+card_h-62
+            draw.line((tx, status_y-8, x+card_w-16, status_y-8), fill=ui.OUTLINE_SUBTLE, width=1)
             status_color = ui.SUCCESS if owned else ui.ON_MUTED
-            status = "✓ RESTORED" if owned else "◈ NOT RESTORED"
-            _text(draw, (tx, status_y+4), status, 16, status_color, True, True)
+            _text(draw, (tx, status_y+2), "✓ RESTORED" if owned else "◈ NOT RESTORED",
+                  16, status_color, True, True)
             fragments = item.get("fragments", item.get("fragment_count", 0))
-            px = _fragment_pips(draw, tx, status_y+34, fragments)
-            _text(draw, (px, status_y+34), _fit_text(draw, f"{fragments}/3 FRAGMENTS",
-                  _font(MIN_TEXT_PX, True, True), max(20, tw-(px-tx))), MIN_TEXT_PX, ui.SECONDARY, True, True)
+            px = _fragment_pips(draw, tx, status_y+28, fragments)
+            _text(draw, (px, status_y+28), _fit_text(draw, f"{fragments}/3 FRAGMENTS",
+                  _font(MIN_TEXT_PX, True, True), max(20, tw-(px-tx))),
+                  MIN_TEXT_PX, ui.SECONDARY, True, True)
     else:
         left, gap, card_w, card_h, top = 38, 14, 365, 306, CONTENT_TOP
         for i in range(6):
@@ -933,22 +934,30 @@ def _team_slot(image, draw, box, index, entry, image_loader, show_state=True):
 
 
 @_localized_banner
-def render_team_banner(entries, image_loader, team_buffs=None):
+def render_team_banner(entries, image_loader, team_buffs=None, phone_mode=False):
     """Four-slot team layout with large portraits beside readable loadout details."""
-    width, height = 1200, 850
+    width, height = 1200, (1420 if phone_mode else 850)
     active_count = sum(1 for e in entries if not e.get("empty"))
     image = _base(width, height, "ACTIVE TEAM", "YOUR ACTIVE TEAM",
+                  "Vertical mobile roster • edit and assign with Discord controls" if phone_mode else
                   "Interactive slot, character & armament loadout preview",
                   chips=[(f"ACTIVE SLOTS  {active_count}/4", ui.SUCCESS),
                          ("EDIT WITH DISCORD CONTROLS", ui.SECONDARY),
                          ("CHARACTER + ARMAMENT", ui.PRIMARY)])
     draw = ImageDraw.Draw(image, "RGBA")
-    card_w, card_h = 556, 246
-    for i in range(4):
-        col, row = i % 2, i // 2
-        x, y = 38 + col*(card_w+12), CONTENT_TOP + row*(card_h+12)
-        entry = entries[i] if i < len(entries) else {"empty": True}
-        _team_slot(image, draw, (x, y, x+card_w, y+card_h), i, entry, image_loader)
+    if phone_mode:
+        card_w, card_h, gap_y = 1124, 250, 12
+        for i in range(4):
+            x, y = 38, CONTENT_TOP + i*(card_h+gap_y)
+            entry = entries[i] if i < len(entries) else {"empty": True}
+            _team_slot(image, draw, (x, y, x+card_w, y+card_h), i, entry, image_loader)
+    else:
+        card_w, card_h = 556, 246
+        for i in range(4):
+            col, row = i % 2, i // 2
+            x, y = 38 + col*(card_w+12), CONTENT_TOP + row*(card_h+12)
+            entry = entries[i] if i < len(entries) else {"empty": True}
+            _team_slot(image, draw, (x, y, x+card_w, y+card_h), i, entry, image_loader)
 
     buffs = team_buffs or {}
     rows = [
@@ -957,13 +966,18 @@ def render_team_banner(entries, image_loader, team_buffs=None):
         ("spark", "TEAM SYNERGY", f"+{float(buffs.get('synergy_flat', 0) or 0):.2f}×", ui.SECONDARY),
         ("gem", "EXTRA DROP", f"+{int(buffs.get('extra_drop', 0) or 0)}", ui.SUCCESS),
     ]
-    by = CONTENT_TOP + card_h*2 + 24
+    by = (CONTENT_TOP + 4*(250+12) + 18) if phone_mode else (CONTENT_TOP + card_h*2 + 24)
     panel = (38, by, width-38, height-36)
     _panel(draw, panel, "TEAM BUFFS", ui.SECONDARY)
     col_w = (panel[2] - panel[0] - 40 - 3*24) // 4
     for i, (kind, label, val, color) in enumerate(rows):
-        _stat_row(draw, panel[0] + 20 + i*(col_w+24), panel[1] + 46, col_w, kind, label, val,
-                  color, size=20, height=48, divider=False)
+        if phone_mode:
+            _stat_row(draw, panel[0] + 20, panel[1] + 42 + i*48,
+                      panel[2] - panel[0] - 40, kind, label, val,
+                      color, size=17, height=42, divider=i < len(rows)-1)
+        else:
+            _stat_row(draw, panel[0] + 20 + i*(col_w+24), panel[1] + 46, col_w, kind, label, val,
+                      color, size=20, height=48, divider=False)
     return image.convert("RGB")
 
 
@@ -974,10 +988,11 @@ PROFILE_TABS = ("overview", "team", "resources", "progression")
 
 @_localized_banner
 def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, achievement_total,
-                             shard_key, find_image, tab="overview", image_loader=None):
+                             shard_key, find_image, tab="overview", image_loader=None,
+                             phone_mode=False):
     """Profile banner. ``tab`` selects overview / team / resources / progression;
     unknown tabs fall back to overview. Size is always 1200x900."""
-    width, height = 1200, 900
+    width, height = 1200, (1500 if phone_mode else 900)
     tab = str(tab or "overview").lower()
     if tab not in PROFILE_TABS:
         tab = "overview"
