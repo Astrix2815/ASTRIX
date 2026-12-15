@@ -785,7 +785,7 @@ def render_museum_banner(
     collection_count, displayed_count, phone_mode=False, synergy=1.0,
 ):
     """Wide desktop hero or compact, larger-type phone hero."""
-    width, height = 1200, (440 if phone_mode else 360)
+    width, height = 1200, (370 if phone_mode else 360)
     if phone_mode:
         chips = [
             (f"MUSEUM LV  {player.get('museum_lv', 1)}", ui.PRIMARY),
@@ -809,7 +809,7 @@ def render_museum_banner(
         phone_mode=phone_mode,
     )
     draw = ImageDraw.Draw(image, "RGBA")
-    content_top = 194 if phone_mode else CONTENT_TOP
+    content_top = 148 if phone_mode else CONTENT_TOP
     box = (38, content_top, width - 38, height - 22)
     ui.corner_frame(draw, box, accent=ui.PRIMARY, fill=ui.SURFACE_LOW, corner=18)
     art_box = (52, content_top + 12, 390, height - 38)
@@ -820,9 +820,9 @@ def render_museum_banner(
     info = featured_info if isinstance(featured_info, dict) else {}
     curio_id = str(info.get("id") or "CUR-001")
     category = str(info.get("category") or "THE STARBOUND ATLAS")
-    text_size = 22 if phone_mode else 14
-    title_size = 39 if phone_mode else 31
-    body_size = 27 if phone_mode else 17
+    text_size = 16 if phone_mode else 14
+    title_size = 31
+    body_size = 17
     _section_title(draw, tx, content_top + 18,
                    f"FEATURED EXHIBIT  /  {curio_id}  /  {_catalog_banner_text(category)}",
                    ui.SECONDARY, text_size)
@@ -836,11 +836,13 @@ def render_museum_banner(
         info.get("description") or info.get("lore")
         or "The ASTRIX Curio Archive preserves rare discoveries from across the multiverse."
     )
-    _draw_lines(
-        draw, tx, name_y + 8,
-        _wrap(draw, description, _font(body_size), tw, 2),
-        body_size, ui.ON_MUTED, leading=body_size + 5,
-    )
+    if phone_mode:
+        description = _fit_text(draw, description, _font(body_size), tw)
+        _text(draw, (tx, name_y + 8), description, body_size, ui.ON_MUTED)
+    else:
+        _draw_lines(draw, tx, name_y + 8,
+                    _wrap(draw, description, _font(body_size), tw, 2),
+                    body_size, ui.ON_MUTED, leading=body_size + 5)
     if not phone_mode:
         _text(draw, (tx, height - 48),
               "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY",
@@ -864,7 +866,7 @@ def render_museum_gallery(
 
     if phone_layout:
         content_top = 78
-        card_h = 500 if len(shown) <= 1 else 470
+        card_h = 360 if len(shown) <= 1 else 350
         image_height = 620 if empty_state else content_top + len(shown) * card_h + max(0, len(shown)-1) * 14 + 66
     else:
         content_top = 172
@@ -977,22 +979,19 @@ def render_museum_gallery(
                                ui.SECONDARY, 23)
                 _text_right(draw, x + card_w - 18, y + 12,
                             rarity.upper(), 24, accent, True, True)
-                art_box = (x + 12, y + 44, x + card_w - 12, y + 320)
+                art_box = (x + 12, y + 42, x + card_w - 12, y + 246)
                 if not _paste_art(image, image_resolver(name, info), art_box):
                     _placeholder(draw, art_box, "CURIO ARTWORK", accent)
-                _draw_lines(draw, x + 22, y + 332,
-                            _wrap(draw, name, _font(39, True), card_w - 44, 1),
-                            39, ui.ON_SURFACE, True, leading=45)
-                description = _catalog_banner_text(
-                    info.get("description") or info.get("lore")
-                    or "A restored Curio preserved in the ASTRIX Multiverse Archive."
-                )
-                _draw_lines(draw, x + 22, y + 382,
-                            _wrap(draw, description, _font(27), card_w - 44, 1),
-                            27, ui.ON_MUTED, leading=34)
+                _draw_lines(draw, x + 22, y + 258,
+                            _wrap(draw, name, _font(33, True), card_w - 44, 1),
+                            33, ui.ON_SURFACE, True, leading=38)
+                meta = f"{rarity.upper()}  •  {category.upper()[:30]}"
+                _text(draw, (x + 22, y + 303),
+                      _fit_text(draw, meta, _font(17, True), card_w - 44),
+                      17, accent, True, True)
                 active = name in displayed
-                status = "ON DISPLAY" if active else "RESTORED COLLECTION"
-                _text(draw, (x + 22, y + card_h - 42), status, 24,
+                status = "ON DISPLAY" if active else "RESTORED"
+                _text(draw, (x + 22, y + card_h - 28), status, 18,
                       ui.SUCCESS if active else ui.ON_MUTED, True, True)
             else:
                 if len(shown) <= 2:
@@ -1093,51 +1092,67 @@ def _team_slot(image, draw, box, index, entry, image_loader, show_state=True):
 
 @_localized_banner
 def render_team_banner(entries, image_loader, team_buffs=None, phone_mode=False):
-    """Four-slot team layout with large portraits beside readable loadout details."""
-    width, height = 1200, (1520 if phone_mode else 850)
-    active_count = sum(1 for e in entries if not e.get("empty"))
+    """Horizontal four-portrait team banner with individual buffs below each image."""
+    width, height = 1200, 920
+    active_count = sum(1 for entry in entries if not entry.get("empty"))
     image = _base(width, height, "ACTIVE TEAM", "YOUR ACTIVE TEAM",
-                  "Vertical mobile roster • edit and assign with Discord controls" if phone_mode else
-                  "Interactive slot, character & armament loadout preview",
+                  "Four character portraits • individual passives below • team bonuses at the bottom",
                   chips=[(f"ACTIVE SLOTS  {active_count}/4", ui.SUCCESS),
-                         ("EDIT WITH DISCORD CONTROLS", ui.SECONDARY),
-                         ("CHARACTER + ARMAMENT", ui.PRIMARY)])
+                         ("CHARACTER + ARMAMENT", ui.PRIMARY),
+                         ("EDIT WITH DISCORD CONTROLS", ui.SECONDARY)],
+                  phone_mode=phone_mode)
     draw = ImageDraw.Draw(image, "RGBA")
-    if phone_mode:
-        card_w, card_h, gap_y = 1124, 250, 12
-        for i in range(4):
-            x, y = 38, CONTENT_TOP + i*(card_h+gap_y)
-            entry = entries[i] if i < len(entries) else {"empty": True}
-            _team_slot(image, draw, (x, y, x+card_w, y+card_h), i, entry, image_loader)
-    else:
-        card_w, card_h = 556, 246
-        for i in range(4):
-            col, row = i % 2, i // 2
-            x, y = 38 + col*(card_w+12), CONTENT_TOP + row*(card_h+12)
-            entry = entries[i] if i < len(entries) else {"empty": True}
-            _team_slot(image, draw, (x, y, x+card_w, y+card_h), i, entry, image_loader)
-
-    buffs = team_buffs or {}
+    card_y, card_h, card_w, gap = CONTENT_TOP, 590, 270, 14
+    for index in range(4):
+        entry = entries[index] if index < len(entries) else {"empty": True}
+        x, y = 38 + index * (card_w + gap), card_y
+        empty = bool(entry.get("empty"))
+        rarity = str(entry.get("rarity") or "Common")
+        accent = ui.OUTLINE if empty else RARITY.get(rarity, ui.PRIMARY)
+        ui.corner_frame(draw, (x, y, x + card_w, y + card_h), accent=accent, corner=14)
+        _section_title(draw, x + 12, y + 12, f"SLOT 0{index + 1}", accent, 15)
+        art_box = (x + 12, y + 42, x + card_w - 12, y + 360)
+        if empty:
+            _placeholder(draw, art_box, "EMPTY SLOT", accent)
+            _draw_lines(draw, x + 16, y + 378,
+                        _wrap(draw, "No character assigned", _font(17, True), card_w - 32, 2),
+                        17, ui.ON_MUTED, True, leading=21)
+            continue
+        art_path = entry.get("image_path") or entry.get("local_image")
+        if not _paste_loaded_art(image, image_loader, entry, art_path, art_box, bottom_align=True):
+            _placeholder(draw, art_box, "NO ART", accent)
+        name = str(entry.get("name") or "Unknown")
+        name_y = _draw_lines(draw, x + 14, y + 370,
+                             _wrap(draw, name, _font(19, True), card_w - 28, 1),
+                             19, ui.ON_SURFACE, True, leading=23)
+        meta = f"{str(entry.get('game') or '—').upper()}  •  {rarity.upper()}"
+        _text(draw, (x + 14, name_y + 4), _fit_text(draw, meta, _font(12, True, True), card_w - 28),
+              12, accent, True, True)
+        buff_name = str(entry.get("ability_name") or "Character passive")
+        buff_desc = _catalog_banner_text(entry.get("ability_desc") or "No individual buff description available.")
+        _section_title(draw, x + 14, name_y + 29, "INDIVIDUAL BUFF", ui.SECONDARY, 12)
+        _draw_lines(draw, x + 14, name_y + 52,
+                    _wrap(draw, buff_name, _font(15, True), card_w - 28, 1),
+                    15, ui.ON_SURFACE, True, leading=18)
+        desc_y = name_y + 76
+        desc_room = max(1, (y + card_h - 14 - desc_y) // 17)
+        _draw_lines(draw, x + 14, desc_y,
+                    _wrap(draw, buff_desc, _font(13), card_w - 28, min(3, desc_room)),
+                    13, ui.ON_MUTED, leading=17)
+    buffs = team_buffs if isinstance(team_buffs, dict) else {}
     rows = [
         ("coin", "COIN BUFF", f"+{float(buffs.get('coin_mult', 0) or 0)*100:.1f}%", ui.PRIMARY),
         ("star", "DROP LUCK", f"+{float(buffs.get('luck_mult', 0) or 0)*100:.1f}%", ui.MYTHIC),
         ("spark", "TEAM SYNERGY", f"+{float(buffs.get('synergy_flat', 0) or 0):.2f}×", ui.SECONDARY),
         ("gem", "EXTRA DROP", f"+{int(buffs.get('extra_drop', 0) or 0)}", ui.SUCCESS),
     ]
-    by = (CONTENT_TOP + 4*(250+12) + 18) if phone_mode else (CONTENT_TOP + card_h*2 + 24)
-    panel = (38, by, width-38, height-36)
-    _panel(draw, panel, "TEAM BUFFS", ui.SECONDARY)
-    col_w = (panel[2] - panel[0] - 40 - 3*24) // 4
-    for i, (kind, label, val, color) in enumerate(rows):
-        if phone_mode:
-            _stat_row(draw, panel[0] + 20, panel[1] + 42 + i*48,
-                      panel[2] - panel[0] - 40, kind, label, val,
-                      color, size=17, height=42, divider=i < len(rows)-1)
-        else:
-            _stat_row(draw, panel[0] + 20 + i*(col_w+24), panel[1] + 46, col_w, kind, label, val,
-                      color, size=20, height=48, divider=False)
+    panel = (38, 790, width - 38, height - 28)
+    _panel(draw, panel, "TEAM-WIDE BONUSES", ui.SECONDARY)
+    col_w = (panel[2] - panel[0] - 40 - 3 * 16) // 4
+    for i, (kind, label, value, color) in enumerate(rows):
+        _stat_row(draw, panel[0] + 20 + i * (col_w + 16), panel[1] + 43,
+                  col_w, kind, label, value, color, size=17, height=44, divider=False)
     return image.convert("RGB")
-
 
 # --- Profile -------------------------------------------------------------------
 
