@@ -33,6 +33,37 @@ class MuseumViewFilteringTests(unittest.TestCase):
       )
 
 
+  def test_displayed_curios_are_prioritized_on_the_first_gallery_page(self):
+    class FakeCog:
+      artifact_pool = {
+          "A Restored Curio": {
+              "id": "CUR-001", "category": "The Starbound Atlas",
+              "section": "Curios", "game": "ASTRIX",
+          },
+          "Z Displayed Curio": {
+              "id": "CUR-002", "category": "The Starbound Atlas",
+              "section": "Curios", "game": "ASTRIX",
+          },
+          "B Restored Curio": {
+              "id": "CUR-003", "category": "The Starbound Atlas",
+              "section": "Curios", "game": "ASTRIX",
+          },
+      }
+    player = {
+        "completed": ["A Restored Curio", "B Restored Curio", "Z Displayed Curio"],
+        "displayed": ["Z Displayed Curio"],
+    }
+    view = MuseumView(FakeCog(), 123, player, display_name="Tester")
+    self.assertEqual(
+        view._get_displayed(),
+        ["Z Displayed Curio", "A Restored Curio", "B Restored Curio"],
+    )
+    view.sort_order = "za"
+    self.assertEqual(
+        view._get_displayed(),
+        ["Z Displayed Curio", "B Restored Curio", "A Restored Curio"],
+    )
+
   def test_phone_banner_features_the_curio_the_player_actually_displays(self):
     class FakeCog:
       artifact_pool = {
