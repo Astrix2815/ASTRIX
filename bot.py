@@ -1618,8 +1618,10 @@ class SuggestionModal(discord.ui.Modal):
         timeout=300,
     )
     self.source_url = source_url
+    # Keep the accepted category tokens canonical; _feedback_category parses
+    # these English values into the stable stored category names.
     self.category = discord.ui.TextInput(
-        placeholder=ui_text(self.language, "Feature Request / Balance Change / Bug Report / UI/UX / Other"),
+        placeholder="Feature Request / Balance Change / Bug Report / UI/UX / Other",
         max_length=32,
     )
     self.title_input = discord.ui.TextInput(
