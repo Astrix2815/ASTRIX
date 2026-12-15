@@ -1694,7 +1694,9 @@ class MuseumView(discord.ui.View):
     self.display_name = display_name
     self.language = normalize_language(player.get("language", "en"))
     self.phone_mode = bool(player.get("phone_mode"))
-    self.PER_PAGE = 2 if self.phone_mode else type(self).PER_PAGE
+    # Phone gets one large, portrait-led Curio detail per page; desktop keeps
+    # the original four-card 2×2 exhibition grid.
+    self.PER_PAGE = 1 if self.phone_mode else type(self).PER_PAGE
     self.page = 0
     self.search_query = ""
     self.category_filter = "All"
