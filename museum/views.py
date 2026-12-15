@@ -3536,6 +3536,8 @@ class _SectionedCatalogSearchModal(discord.ui.Modal):
     parent = self.parent_view
     if str(interaction.user.id) != parent.uid:
       return await interaction.response.send_message("Only the curator who opened this panel can search it.", ephemeral=True)
+    if not interaction.response.is_done():
+      await interaction.response.defer()
     parent.logic.search_query = str(self.query_input.value or "").strip()
     parent.logic.page = 0
     parent.logic.cursor = 0
@@ -3551,8 +3553,6 @@ class _SectionedCatalogSearchModal(discord.ui.Modal):
           "I couldn't reconnect this search to the original panel. Run the command again.",
           ephemeral=True,
       )
-    if not interaction.response.is_done():
-      await interaction.response.defer()
     await _localized_message_edit(
         message, parent.language, view=parent,
         attachments=parent.banner_files + parent.render_files,
