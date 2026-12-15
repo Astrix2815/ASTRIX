@@ -752,16 +752,23 @@ def render_unlock_grid(
 @_localized_banner
 def render_museum_banner(
     player, featured_name, featured_info, image_path, max_slots,
-    collection_count, displayed_count, phone_mode=False,
+    collection_count, displayed_count, phone_mode=False, synergy=1.0,
 ):
     """Wide desktop hero or compact, larger-type phone hero."""
     width, height = 1200, (440 if phone_mode else 360)
-    chips = [
-        (f"MUSEUM LV  {player.get('museum_lv', 1)}", ui.PRIMARY),
-        (f"ON DISPLAY  {displayed_count}/{max_slots}", ui.SUCCESS),
-        (f"COLLECTED  {collection_count} CURIOS", ui.SECONDARY),
-        ("30 ORIGINAL CURIOS", ui.MYTHIC),
-    ]
+    if phone_mode:
+        chips = [
+            (f"MUSEUM LV  {player.get('museum_lv', 1)}", ui.PRIMARY),
+            (f"ON DISPLAY  {displayed_count}/{max_slots}", ui.SUCCESS),
+            (f"SYNERGY  {synergy:.2f}", ui.SECONDARY),
+        ]
+    else:
+        chips = [
+            (f"MUSEUM LV  {player.get('museum_lv', 1)}", ui.PRIMARY),
+            (f"ON DISPLAY  {displayed_count}/{max_slots}", ui.SUCCESS),
+            (f"COLLECTED  {collection_count} CURIOS", ui.SECONDARY),
+            ("30 ORIGINAL CURIOS", ui.MYTHIC),
+        ]
     museum_name = str(player.get("museum_name") or _banner_text("Curator")).upper()
     image = _base(
         width, height,
@@ -855,9 +862,12 @@ def render_museum_gallery(
         header_title = f"{museum_name} · {_banner_text('Exhibition')}"
         _text(draw, (48, 58), _fit_text(draw, header_title, _font(34, True), 540, 60),
               34, ui.ON_SURFACE, True)
-        _text(draw, (48, 108),
-              "Original ASTRIX Curios • Restore rare discoveries and curate your own display",
-              15, ui.ON_MUTED)
+        subtitle = _fit_text(
+            draw,
+            "Original ASTRIX Curios • Restore rare discoveries and curate your own display",
+            _font(15), 550, 100,
+        )
+        _text(draw, (48, 108), subtitle, 15, ui.ON_MUTED)
         stat_cards = [
             ("MUSEUM LEVEL", f"Lv. {player.get('museum_lv', 1)}", ui.ON_SURFACE),
             ("ON DISPLAY", f"{len(player.get('displayed', []))} / {max_slots}", ui.PRIMARY),
@@ -867,7 +877,7 @@ def render_museum_gallery(
             sx = 650 + stat_index * 174
             draw.rounded_rectangle((sx, 42, sx + 162, 132), radius=13,
                                    fill=ui.SURFACE_CARD, outline=ui.OUTLINE, width=2)
-            _text(draw, (sx + 12, 58), label, 12, ui.ON_MUTED, True, True)
+            _text(draw, (sx + 12, 58), label, 13, ui.ON_MUTED, True, True)
             _text(draw, (sx + 12, 91), value, 23, accent, True)
 
     displayed = set(player.get("displayed", []) or [])
@@ -882,12 +892,14 @@ def render_museum_gallery(
                          34, ui.SECONDARY, True, True)
             _text_center(draw, center_x, box[1] + 210,
                          "NO RESTORED CURIOS YET", 43, ui.ON_SURFACE, True)
-            _text_center(draw, center_x, box[1] + 292,
-                         "Restore an original ASTRIX Curio through Expeditions to fill this gallery.",
-                         28, ui.ON_MUTED)
-            _text_center(draw, center_x, box[1] + 380,
-                         "Your display cases will appear here when your collection grows.",
-                         25, ui.ON_SUBTLE)
+            empty_copy = "Restore an original ASTRIX Curio through Expeditions to fill this gallery."
+            _draw_lines(draw, 100, box[1] + 292,
+                        _wrap(draw, empty_copy, _font(28), width - 200, 2),
+                        28, ui.ON_MUTED, leading=36)
+            last_copy = "Your display cases will appear here when your collection grows."
+            _draw_lines(draw, 100, box[1] + 390,
+                        _wrap(draw, last_copy, _font(25), width - 200, 2),
+                        25, ui.ON_SUBTLE, leading=32)
         else:
             _text_center(draw, center_x, box[1] + 105,
                          "YOUR EXHIBITION IS AWAITING ITS FIRST DISCOVERY",
