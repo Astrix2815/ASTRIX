@@ -13,6 +13,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 import discord
 from discord.ext import commands
+from museum.i18n import normalize_language, ui_text, localize_embed, localize_view, localize_modal
 
 REPORT_CATEGORIES = {
     "bug": "Bug / Broken feature",
@@ -448,24 +449,26 @@ def inspect_server_snapshot(guild, bot_member, latency_ms: int | None = None) ->
 
 
 class ReportModal(discord.ui.Modal):
-    def __init__(self, store: CommunityReportStore):
-        super().__init__(title="ASTRIX • Private issue report", timeout=300)
+    def __init__(self, store: CommunityReportStore, language: str = "en"):
+        self.language = normalize_language(language)
+        super().__init__(title=ui_text(self.language, "ASTRIX • Private issue report"), timeout=300)
         self.store = store
         self.category = discord.ui.TextInput(
-            label="Category", placeholder="bug / exploit / player_safety / server / suggestion / other",
+            label=ui_text(self.language, "Category"), placeholder="bug / exploit / player_safety / server / suggestion / other",
             max_length=24,
         )
         self.title_input = discord.ui.TextInput(
-            label="Short title", placeholder="What went wrong?", min_length=4, max_length=90,
+            label=ui_text(self.language, "Short title"), placeholder=ui_text(self.language, "What went wrong?"), min_length=4, max_length=90,
         )
         self.details = discord.ui.TextInput(
-            label="What happened? Steps / expected / actual",
+            label=ui_text(self.language, "What happened? Steps / expected / actual"),
             style=discord.TextStyle.paragraph,
-            placeholder="Describe what happened. Do not include passwords, tokens or private information.",
+            placeholder=ui_text(self.language, "Describe what happened. Do not include passwords, tokens or private information."),
             min_length=12, max_length=1500,
         )
         for item in (self.category,self.title_input,self.details):
             self.add_item(item)
+        localize_modal(self, self.language)
 
     async def on_submit(self, interaction: discord.Interaction):
         if interaction.guild is None:
@@ -512,9 +515,11 @@ class ReportModal(discord.ui.Modal):
 
 
 class ReportLaunchView(discord.ui.View):
-    def __init__(self,store:CommunityReportStore,requester_id:int):
+    def __init__(self,store:CommunityReportStore,requester_id:int,language:str="en"):
         super().__init__(timeout=300)
         self.store,self.requester_id=store,int(requester_id)
+        self.language=normalize_language(language)
+        localize_view(self,self.language)
 
     @discord.ui.button(label="Submit a private report",style=discord.ButtonStyle.primary,emoji="📝")
     async def submit_report(self,interaction:discord.Interaction,button:discord.ui.Button):
@@ -522,16 +527,17 @@ class ReportLaunchView(discord.ui.View):
             return await interaction.response.send_message("Run a report command yourself to open your own form.",ephemeral=True)
         if interaction.guild is None:
             return await interaction.response.send_message("Reports must be submitted inside a server.",ephemeral=True)
-        await interaction.response.send_modal(ReportModal(self.store))
+        await interaction.response.send_modal(ReportModal(self.store, self.language))
 
 
 class PulseSelect(discord.ui.Select):
-    def __init__(self, store: CommunityReportStore, pulse: dict):
+    def __init__(self, store: CommunityReportStore, pulse: dict, language: str = "en"):
         self.store = store
+        self.language = normalize_language(language)
         self.pulse_id = str(pulse["id"])
         options = [discord.SelectOption(label=label[:100], value=str(index))
                    for index, label in enumerate(pulse["options"])]
-        super().__init__(placeholder="Share your feedback…", min_values=1, max_values=1,
+        super().__init__(placeholder=ui_text(self.language, "Share your feedback…"), min_values=1, max_values=1,
                          options=options, custom_id=f"astrix:community-pulse:{self.pulse_id}")
 
     async def callback(self, interaction: discord.Interaction):
@@ -549,9 +555,11 @@ class PulseSelect(discord.ui.Select):
 
 
 class PulseView(discord.ui.View):
-    def __init__(self, store: CommunityReportStore, pulse: dict):
+    def __init__(self, store: CommunityReportStore, pulse: dict, language: str = "en"):
         super().__init__(timeout=None)
-        self.add_item(PulseSelect(store, pulse))
+        self.language = normalize_language(language)
+        self.add_item(PulseSelect(store, pulse, self.language))
+        localize_view(self, self.language)
 
 
 class CommunityReportsCog(commands.Cog):
