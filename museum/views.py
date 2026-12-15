@@ -272,6 +272,8 @@ def _team_banner_cache_signature(banner_entries: list[dict], team_buffs: dict | 
           entry.get("rarity", ""),
           entry.get("image_path") or "",
           entry.get("image_url") or "",
+          entry.get("ability_name", ""),
+          entry.get("ability_desc", ""),
           entry.get("armament", ""),
           bool(entry.get("empty")),
           bool(entry.get("selected")),
