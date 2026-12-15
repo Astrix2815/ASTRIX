@@ -7789,6 +7789,9 @@ PHRASES.setdefault("vi", {}).update({
     "ON": "BẬT",
     "OFF": "TẮT",
     "LOCKED": "ĐÃ KHÓA",
+    "MUSEUM LEVEL": "CẤP BẢO TÀNG",
+    "TOTAL SYNERGY": "TỔNG CỘNG HƯỞNG",
+    "SYNERGY  {value}": "CỘNG HƯỞNG  {value}",
 })
 PHRASES.setdefault("ja", {}).update({
   "Restored": "修復済み",
@@ -7832,6 +7835,9 @@ PHRASES.setdefault("ja", {}).update({
     "ON": "オン",
     "OFF": "オフ",
     "LOCKED": "ロック中",
+    "MUSEUM LEVEL": "博物館レベル",
+    "TOTAL SYNERGY": "総合シナジー",
+    "SYNERGY  {value}": "シナジー  {value}",
 })
 PHRASES.setdefault("zh-CN", {}).update({
   "Restored": "已修复",
@@ -7875,6 +7881,9 @@ PHRASES.setdefault("zh-CN", {}).update({
     "ON": "开启",
     "OFF": "关闭",
     "LOCKED": "已锁定",
+    "MUSEUM LEVEL": "博物馆等级",
+    "TOTAL SYNERGY": "总协同",
+    "SYNERGY  {value}": "协同加成  {value}",
 })
 PHRASES.setdefault("hi", {}).update({
   "Restored": "पुनर्स्थापित",
@@ -7918,6 +7927,9 @@ PHRASES.setdefault("hi", {}).update({
     "ON": "चालू",
     "OFF": "बंद",
     "LOCKED": "लॉक",
+    "MUSEUM LEVEL": "संग्रहालय स्तर",
+    "TOTAL SYNERGY": "कुल तालमेल",
+    "SYNERGY  {value}": "तालमेल  {value}",
 })
 PHRASES.setdefault("ko", {}).update({
   "Restored": "복원 완료",
@@ -7961,6 +7973,9 @@ PHRASES.setdefault("ko", {}).update({
     "ON": "켜짐",
     "OFF": "꺼짐",
     "LOCKED": "잠김",
+    "MUSEUM LEVEL": "박물관 레벨",
+    "TOTAL SYNERGY": "총 시너지",
+    "SYNERGY  {value}": "시너지  {value}",
 })
 PHRASES.setdefault("vi", {}).update({
   "{game} • {section} • Restored": "{game} • {section} • Đã khôi phục",
@@ -34581,6 +34596,9 @@ PHRASES.setdefault("es", {}).update({
     "ON": "ACTIVADO",
     "OFF": "DESACTIVADO",
     "LOCKED": "BLOQUEADO",
+    "MUSEUM LEVEL": "NIVEL DEL MUSEO",
+    "TOTAL SYNERGY": "SINERGIA TOTAL",
+    "SYNERGY  {value}": "SINERGIA  {value}",
 })
 PHRASES.setdefault("fr", {}).update({
     "Choose a common timezone or search any IANA region": "Choisissez un fuseau courant ou recherchez une région IANA",
@@ -34621,6 +34639,9 @@ PHRASES.setdefault("fr", {}).update({
     "ON": "ACTIVÉ",
     "OFF": "DÉSACTIVÉ",
     "LOCKED": "VERROUILLÉ",
+    "MUSEUM LEVEL": "NIVEAU DU MUSÉE",
+    "TOTAL SYNERGY": "SYNERGIE TOTALE",
+    "SYNERGY  {value}": "SYNERGIE  {value}",
 })
 PHRASES.setdefault("de", {}).update({
     "Choose a common timezone or search any IANA region": "Wähle eine gängige Zeitzone oder suche eine beliebige IANA-Region",
@@ -34661,6 +34682,9 @@ PHRASES.setdefault("de", {}).update({
     "ON": "AN",
     "OFF": "AUS",
     "LOCKED": "GESPERRT",
+    "MUSEUM LEVEL": "MUSEUMSSTUFE",
+    "TOTAL SYNERGY": "GESAMTSYNERGIE",
+    "SYNERGY  {value}": "SYNERGIE  {value}",
 })
 
 
