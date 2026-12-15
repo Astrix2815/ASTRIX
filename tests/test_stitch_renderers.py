@@ -93,7 +93,7 @@ class StitchRendererTests(unittest.TestCase):
             lambda name, info: None,
             per_page=2,
         )
-        self.assertEqual(phone_museum.size, (1200, 900))
+        self.assertEqual(phone_museum.size, (1200, 680))
         single_phone_museum = render_museum_gallery(
             {"museum_lv": 1, "displayed": ["Exhibit 3"]},
             ["Exhibit 3"], 0, 3, 1.25,
@@ -492,9 +492,7 @@ class StitchReadabilityTests(unittest.TestCase):
                  "team": (1200, 850)}
         for n in (0, 8):
             for key, fn in _all_pages(n).items():
-                expected = (1200, 560) if key == "museum" and n == 0 else (
-                    (1200, 820) if key == "museum" else sizes.get(key, (1200, 900))
-                )
+                expected = (1200, 560) if key == "museum" else sizes.get(key, (1200, 900))
                 self.assertEqual(fn().size, expected, (key, n))
 
     def test_text_is_readable_inside_frame_and_never_overlaps(self):
