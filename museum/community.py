@@ -375,6 +375,7 @@ class GameRoleView(discord.ui.View):
 
 
 NOTIFICATION_ROLES = {
+    "explorer": ("Explorer", "🧭", "For ASTRIX game players and general game pings"),
     "events": ("Events", "🎉", "Event announcements and schedules"),
     "leaks": ("Leaks", "🕵️", "Leak and spoiler notifications"),
     "giveaways": ("Giveaways", "🎁", "Giveaway announcements"),
@@ -1607,6 +1608,7 @@ class CommunityCog(commands.Cog):
             title='🔔 ASTRIX · Notification Roles',
             description=(
                 'Choose exactly which notifications you want to receive. You can change your choices at any time.\n\n'
+                '🧭 **Explorer** — General ASTRIX game announcements and player pings\n'
                 '🎉 **Events** — Events and schedules\n'
                 '🕵️ **Leaks** — Leaks and spoiler notifications\n'
                 '🎁 **Giveaways** — Giveaway announcements\n'
