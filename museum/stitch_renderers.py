@@ -385,12 +385,12 @@ def _paste_catalog_art(canvas, item, path, box):
         if fitted is None:
             return False
         px = x0 + ((x1 - x0) - fitted.width) // 2
-            py = y0 + ((y1 - y0) - fitted.height) // 2
-            canvas.alpha_composite(
-                Image.new("RGBA", (x1 - x0, y1 - y0), (*ui.SURFACE_SLOT, 255)),
-                (x0, y0),
-            )
-            canvas.alpha_composite(fitted, (px, py))
+        py = y0 + ((y1 - y0) - fitted.height) // 2
+        canvas.alpha_composite(
+            Image.new("RGBA", (x1 - x0, y1 - y0), (*ui.SURFACE_SLOT, 255)),
+            (x0, y0),
+        )
+        canvas.alpha_composite(fitted, (px, py))
         return True
     except Exception:
         return False
