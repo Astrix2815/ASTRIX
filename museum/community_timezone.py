@@ -122,3 +122,28 @@ def parse_history_range(
         local_start=local_start,
         local_end=local_end,
     )
+
+
+_DURATION_PATTERNS = (
+    (re.compile(r"\\b(?:last|past|trong|qua)\\s*(\\d{1,2})\\s*(?:hours?|hrs?|h|giờ|gio|tiếng|tieng)\\b", re.I), "hours"),
+    (re.compile(r"\\b(\\d{1,2})\\s*(?:h|hr|hrs|hours?|giờ|gio|tiếng|tieng)\\b", re.I), "hours"),
+    (re.compile(r"\\b(?:last|past|trong|qua)\\s*(\\d{1,2})\\s*(?:days?|d|ngày|ngay)\\b", re.I), "days"),
+    (re.compile(r"\\b(\\d{1,2})\\s*(?:d|days?|ngày|ngay)\\b", re.I), "days"),
+)
+_WEEK_PATTERNS = re.compile(r"\\b(?:last week|past week|tuần qua|tuan qua|tuần vừa rồi|tuan vua roi|semana pasada|la semaine dernière|letzte woche|先週|지난주)\\b", re.I)
+
+
+def requested_history_window(text: str, *, max_days: int = 31) -> timedelta | None:
+    """Parse explicit rolling windows such as 24h, last 7 days or past week."""
+    value = str(text or "").casefold()
+    if _WEEK_PATTERNS.search(value):
+        return timedelta(days=7)
+    for pattern, unit in _DURATION_PATTERNS:
+        match = pattern.search(value)
+        if not match:
+            continue
+        amount = max(1, int(match.group(1)))
+        if unit == "hours":
+            return timedelta(hours=min(amount, max_days * 24))
+        return timedelta(days=min(amount, max_days))
+    return None
