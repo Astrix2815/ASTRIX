@@ -15,7 +15,8 @@ from datetime import datetime, timedelta, timezone
 from aiohttp import web
 import discord
 from discord import app_commands
-from museum.i18n import localize_view, normalize_language
+from museum.i18n import localize_view, normalize_language, ui_text
+from museum.help_i18n import HELP_PHRASES
 from museum.health import bot_is_ready
 from museum.maintenance import audit_runtime
 from museum.build_guides import is_build_game_channel
@@ -1915,17 +1916,49 @@ class HelpMenuView(discord.ui.LayoutView):
       pass
     return "en"
 
+  def _copy(self, value: str) -> str:
+    """Translate a complete Help Center phrase before composing Components V2 text."""
+    locale = normalize_language(getattr(self, "language", "en"))
+    if locale == "en" or not isinstance(value, str):
+      return value
+    translations = HELP_PHRASES.get(locale, {})
+    translated = translations.get(value)
+    if translated is not None:
+      return translated
+    for prefix in ("⚔️ ", "🏛️ ", "💡 ", "🤖 ", "🌐 ", "🎛️ "):
+      if value.startswith(prefix):
+        suffix = value[len(prefix):]
+        return prefix + translations.get(suffix, ui_text(locale, suffix))
+    for source, target in translations.items():
+      if "{" not in source or "}" not in source:
+        continue
+      parts = re.split(r"(\{[^{}]+\})", source)
+      pattern = "^" + "".join(
+          "(.+?)" if part.startswith("{") and part.endswith("}")
+          else re.escape(part) for part in parts
+      ) + "$"
+      match = re.match(pattern, value, flags=re.IGNORECASE | re.DOTALL)
+      if match:
+        result = target
+        slots = [part for part in parts if part.startswith("{") and part.endswith("}")]
+        for slot, captured in zip(slots, match.groups()):
+          result = result.replace(slot, captured, 1)
+        return result
+    return ui_text(locale, value)
+
   def _section(self, title: str, description: str, label: str, callback,
                emoji: str | None = None, style=discord.ButtonStyle.secondary):
-    button = discord.ui.Button(label=label, emoji=emoji, style=style)
+    button = discord.ui.Button(label=self._copy(label), emoji=emoji, style=style)
     button.callback = callback
     self.add_item(discord.ui.Section(
-        discord.ui.TextDisplay(f"**{title}**\n{description}"),
+        discord.ui.TextDisplay(f"**{self._copy(title)}**\n{self._copy(description)}"),
         accessory=button,
     ))
 
   def _header(self, title: str, description: str):
-    self.add_item(discord.ui.TextDisplay(f"# {title}\n{description}"))
+    self.add_item(discord.ui.TextDisplay(
+        f"# {self._copy(title)}\n{self._copy(description)}"
+    ))
     self.add_item(discord.ui.Separator())
 
   def _nav(self, label: str, callback):
@@ -1934,7 +1967,7 @@ class HelpMenuView(discord.ui.LayoutView):
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
     if str(interaction.user.id) != self.uid:
       await interaction.response.send_message(
-          "Run a help command yourself to open your own Help Center.", ephemeral=True
+          self._copy("Run a help command yourself to open your own Help Center."), ephemeral=True
       )
       return False
     return True
@@ -1952,14 +1985,14 @@ class HelpMenuView(discord.ui.LayoutView):
     command = bot.get_command(command_name)
     if command is None:
       return await interaction.response.send_message(
-          f"Command {command_name} is not currently registered. Use the Help Center for the guide.",
+          self._copy(f"Command {command_name} is not currently registered. Use the Help Center for the guide."),
           ephemeral=True,
       )
     await interaction.response.defer(thinking=True)
     # Component interactions have no application-command payload; Context.from_interaction() raises ValueError.
     if interaction.message is None:
       return await interaction.followup.send(
-          "❌ The Help Center message is no longer available. Run a help again.",
+          self._copy("❌ The Help Center message is no longer available. Run a help again."),
           ephemeral=True,
       )
     # Context.author reads Message.author (the bot for component messages),
@@ -1989,7 +2022,7 @@ class HelpMenuView(discord.ui.LayoutView):
       print(f"[ASTRIX] Help Center command {command_name!r} failed: {type(exc).__name__}: {exc}")
       traceback.print_exc()
       await interaction.followup.send(
-          f"❌ Could not run `{command_name}`. Please use `a {command_name}` in chat.",
+          self._copy(f"❌ Could not run `{command_name}`. Please use `a {command_name}` in chat."),
           ephemeral=True,
           allowed_mentions=discord.AllowedMentions.none(),
       )
@@ -1998,11 +2031,12 @@ class HelpMenuView(discord.ui.LayoutView):
     if not await self._check_owner(interaction):
       return
     await interaction.response.send_message(
-        f"**Usage**\n{usage}\n\nRun this command in chat after replacing the placeholders.",
+        self._copy(f"**Usage**\n{usage}\n\nRun this command in chat after replacing the placeholders."),
         ephemeral=True,
     )
 
   def _render(self):
+    self.language = self._locale()
     self.clear_items()
     if self.mode == "home":
       self._header("✦ ASTRIX | Help Center", "Choose a module. Each row explains what it does; use the button on the right to open it.")
@@ -2012,7 +2046,7 @@ class HelpMenuView(discord.ui.LayoutView):
       self._section("🤖 Community Assistant & Privacy", "Learn how to chat with ASTRIX and control optional long-term AI memory and provider sharing.", "Open", lambda i: self._switch(i, "museum_community"), "🤖")
       self._section("🌐 Language", "Change the language used by ASTRIX interfaces and messages.", "Open", self._open_language, "🌐")
       self._section("🎛️ Interactive Hub", "Open the visual Museum dashboard and its interactive modules.", "Open", self._open_hub, "🎛️")
-      localize_view(self, self._locale())
+      localize_view(self, self.language)
       return
 
     if self.mode == "museum":
@@ -2074,7 +2108,7 @@ class HelpMenuView(discord.ui.LayoutView):
     await interaction.response.defer(ephemeral=True, thinking=True)
     cog = bot.get_cog("MuseumGame")
     if cog is None:
-      return await interaction.followup.send("The Museum systems are still loading. Please try again.", ephemeral=True)
+      return await interaction.followup.send(self._copy("The Museum systems are still loading. Please try again."), ephemeral=True)
     from museum.views import LanguageSettingsView
     data = await asyncio.to_thread(cog._load_saves)
     player = cog._get_player(self.uid, data)
