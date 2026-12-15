@@ -203,6 +203,7 @@ def build_model_summary_prompt(
         "Task: Summarize the Discord conversation below in a clear, natural, easy-to-read way. "
         "Use the language explicitly requested in the request; if none is specified, use the "
         "dominant language of the conversation. This must work for any language and for mixed-language chats. "
+        "Use the provided local timestamps to preserve chronology; render relevant times in the requester’s selected timezone. "
         "Keep names and technical terms accurate. Explain the main topic, important developments, "
         "decisions (only when clearly agreed), action items with owners when stated, and unresolved questions. "
         "Do not merely list keywords. Do not invent context, outcomes, or commitments. "
