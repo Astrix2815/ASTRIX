@@ -9682,7 +9682,9 @@ def ui_text(language: str | None, value: str) -> str:
             "ko": "진행 상황  /  아카이브",
         }.get(locale, value)
 
-    phrases = PHRASES.get(locale, {})
+    from museum.extra_ui_i18n import EXTRA_UI_PHRASES
+    phrases = dict(PHRASES.get(locale, {}))
+    phrases.update(EXTRA_UI_PHRASES.get(locale, {}))
     folded = value.strip().casefold()
     for source, translated in phrases.items():
         if folded == source.strip().casefold():
