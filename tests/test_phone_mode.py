@@ -434,7 +434,7 @@ class PhoneCommandAcknowledgementCoverageTests(unittest.TestCase):
             "quest_cmd": "self._user_lock(ctx.author.id)",
             "menu_cmd": "self._sync_character_registry()",
             "inv_cmd": "self._sync_character_registry()",
-            "pull_cmd": "self._sync_character_registry()",
+            "pull_cmd": "await asyncio.to_thread(self._sync_character_registry)",
             "geode_cmd": "self._user_lock(ctx.author.id)",
             "crack_cmd": "self._user_lock(ctx.author.id)",
             "collection_cmd": "self._user_lock(ctx.author.id)",
