@@ -38,6 +38,7 @@ from museum.catalog import (
     find_local_artwork,
     resolve_character_art_url,
     resolve_index_image_url,
+    required_fragments_for_entry,
 )
 from PIL import Image, ImageDraw, ImageOps
 from museum import ui_assets as _ui
@@ -2456,12 +2457,13 @@ class InventoryView(discord.ui.View):
         if not _is_current_supply_item(info):
           continue
         rarity = str(info.get("rarity") or "Common")
+        required = required_fragments_for_entry(str(name), info)
         entries.append({
             "name": str(name),
             "emoji": "🧩",
             "rarity": rarity,
             "quantity": quantity,
-            "detail": f"{info.get('game', 'Unknown game')} • {quantity}/3 fragments",
+            "detail": f"{info.get('game', 'Unknown game')} • {quantity}/{required} fragments",
         })
 
     elif self.category == "items":
@@ -3670,6 +3672,9 @@ class _SectionedCatalogView(discord.ui.LayoutView):
       selected = dict(chunk[self.logic.cursor])
       if self.kind == "unlock":
         selected["fragments"] = int(self.logic.fragments.get(str(selected.get("name") or ""), 0) or 0)
+        selected["required_fragments"] = required_fragments_for_entry(
+            str(selected.get("name") or ""), selected
+        )
       image = _stitch_renderers.render_index_detail_banner(
           selected, detail_resolver=self._local_art, phone_mode=self.phone_mode, _locale=self.language
       )
@@ -3685,11 +3690,19 @@ class _SectionedCatalogView(discord.ui.LayoutView):
         # Match the two-entry phone list with two enlarged, readable artworks.
         banner_page = page
         banner_total_pages = total_pages
-        banner_chunk = chunk
       else:
         banner_page = page
         banner_total_pages = total_pages
-        banner_chunk = chunk
+      banner_chunk = [
+          {
+              **entry,
+              "fragments": int(self.logic.fragments.get(str(entry.get("name") or ""), 0) or 0),
+              "required_fragments": required_fragments_for_entry(
+                  str(entry.get("name") or ""), entry
+              ),
+          }
+          for entry in chunk
+      ]
       image = _stitch_renderers.render_unlock_grid(
           banner_chunk, getattr(self.logic.target_user, "display_name", "CURATOR"),
           metrics, banner_page, banner_total_pages, self._local_art,
@@ -3842,8 +3855,9 @@ class _SectionedCatalogView(discord.ui.LayoutView):
       )
       if self.kind == "unlock":
         fragments = int(self.logic.fragments.get(name, 0) or 0)
-        status = "Restored" if selected.get("is_unlocked") else f"{fragments}/3 Fragments"
-        details += f"\nStatus: **{status}**"
+        required = required_fragments_for_entry(name, selected)
+        status = "Restored" if selected.get("is_unlocked") else f"{fragments}/{required} Fragments"
+        details += f"\nRestoration: **{status}**"
       back = discord.ui.Button(label="Back to List", emoji="↩️", style=discord.ButtonStyle.secondary)
       back.callback = self._back_to_list
       self.add_item(discord.ui.Section(discord.ui.TextDisplay(details), accessory=back))
@@ -5746,7 +5760,10 @@ class TeamView(discord.ui.View):
         if chosen != "__EMPTY__":
           chosen_disp = format_character_display_name(chosen)
           if hasattr(self.cog, "_is_completed_item") and not self.cog._is_completed_item(player, chosen_disp):
-            error = f"❌ You haven't restored **{chosen_disp}** (3/3) yet!"
+            entry_info = (getattr(self.cog, "artifact_pool", {}) or {}).get(chosen_disp, {})
+            required = required_fragments_for_entry(chosen_disp, entry_info)
+            current = int((player.get("fragments") or {}).get(chosen_disp, 0) or 0)
+            error = f"❌ You haven't restored **{chosen_disp}** yet ({current}/{required} fragments)."
           else:
             dup_slot = self._find_duplicate_slot(
                 cur_team, chosen_disp, self.selected_slot
@@ -6815,6 +6832,9 @@ class RestorationProgressView(UnlockedCollectionView):
             **entry,
             "is_unlocked": False,
             "fragments": int(self.fragments.get(str(entry.get("name") or ""), 0) or 0),
+            "required_fragments": required_fragments_for_entry(
+                str(entry.get("name") or ""), entry
+            ),
         }
         for entry in chunk
     ]
@@ -7124,7 +7144,12 @@ class CuratorProfileView(discord.ui.View):
           lines.append("**Recently restored**\n" + "\n".join(f"• {x}" for x in completed[-12:]))
         if fragments:
           partial = sorted(fragments.items(), key=lambda x: int(x[1] or 0), reverse=True)[:10]
-          lines.append("**Fragments in progress**\n" + "\n".join(f"• {n} — {c}/3" for n, c in partial))
+          lines.append(
+              "**Fragments in progress**\n" + "\n".join(
+                  f"• {n} — {c}/{required_fragments_for_entry(n, pool.get(n, {}))}"
+                  for n, c in partial
+              )
+          )
         out.append(("📚 Collection", "\n".join(lines)[:1024]))
 
       elif key == "achievements":
