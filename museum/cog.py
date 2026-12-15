@@ -4574,7 +4574,7 @@ class MuseumGame(commands.Cog):
   @commands.hybrid_command(
       name="synergy",
       aliases=["syn", "resonance"],
-      description="Explore the ASTRIX Bond Archive: discover canon factions and cross-world Bonds, search by character, and inspect members, shared themes, origins, and archive effects",
+      description="Explore the ASTRIX Bond Archive and search cross-game Bonds by character.",
   )
   async def synergy_cmd(self, ctx: commands.Context, *, character: str = ""):
     if ctx.interaction and not ctx.interaction.response.is_done():
