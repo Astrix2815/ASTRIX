@@ -1,0 +1,252 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ASTRIX — Build: Team Synergy (Phone)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        surface: '#0B0E14',
+        'surface-low': '#111622',
+        'surface-card': '#161C2C',
+        'surface-elevated': '#1E263B',
+        'surface-slot': '#0D111A',
+        outline: '#273149',
+        'outline-subtle': '#1D2538',
+        primary: '#E6B85C',
+        'primary-dim': 'rgba(230, 184, 92, 0.14)',
+        secondary: '#5CE1E6',
+        'secondary-dim': 'rgba(92, 225, 230, 0.12)',
+        'on-surface': '#F1F5F9',
+        'on-muted': '#94A3B8',
+        'on-subtle': '#8A99B0',
+        'rarity-mythic': '#F5C451',
+        'rarity-legendary': '#F28C52',
+        'rarity-epic': '#A78BFA',
+        'rarity-rare': '#60A5FA',
+        'status-ok': '#34D399',
+      },
+      fontFamily: {
+        display: ['"Space Grotesk"', 'sans-serif'],
+        body: ['"Plus Jakarta Sans"', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'monospace'],
+      },
+    },
+  },
+};
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .bg-astral-grid {
+      background-image: radial-gradient(rgba(92, 225, 230, 0.07) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased m-0 p-0">
+  <div class="w-full max-w-[390px] mx-auto min-h-[884px] bg-surface bg-astral-grid relative flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <div class="h-1 w-full bg-gradient-to-r from-secondary via-primary to-secondary shrink-0"></div>
+
+    <main class="flex-1 px-3.5 py-3.5 flex flex-col gap-3">
+      <!-- Compact Character Identity Header -->
+      <header class="bg-surface-low border border-outline rounded-2xl p-3 relative flex items-center gap-3">
+        <span class="absolute top-1.5 left-1.5 w-2 h-2 border-t-2 border-l-2 border-primary/70 rounded-tl-sm"></span>
+        <span class="absolute top-1.5 right-1.5 w-2 h-2 border-t-2 border-r-2 border-primary/70 rounded-tr-sm"></span>
+        <div class="w-14 h-14 rounded-xl bg-surface-slot border-2 border-dashed border-primary/60 flex flex-col items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-on-subtle text-lg">person_outline</span>
+          <span class="font-mono text-[8px] text-on-subtle uppercase">Art</span>
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-[10px] uppercase tracking-wider text-secondary truncate">Honkai: Star Rail</span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-primary-dim border border-primary/40 font-mono text-[10px] font-bold text-rarity-mythic shrink-0">
+              <span class="material-symbols-outlined text-xs" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              S+ • 96/100
+            </span>
+          </div>
+          <h1 class="font-display text-lg font-bold text-on-surface truncate mt-0.5">Acheron — Team Synergy</h1>
+          <div class="font-mono text-[10px] text-on-muted">Role: <span class="text-on-surface font-semibold">Burst Carry</span></div>
+        </div>
+      </header>
+
+      <!-- 4-Section Build Navigation -->
+      <nav aria-label="Build sections" class="grid grid-cols-4 gap-1 bg-surface-low border border-outline-subtle rounded-xl p-1 font-mono text-[10px]">
+        <button type="button" class="min-h-10 rounded-lg text-on-muted font-semibold px-1">Overview</button>
+        <button type="button" class="min-h-10 rounded-lg text-on-muted font-semibold px-1">Equipment</button>
+        <button type="button" class="min-h-10 rounded-lg bg-primary-dim border border-primary/40 text-primary font-bold px-1">Synergy</button>
+        <button type="button" class="min-h-10 rounded-lg text-on-muted font-semibold px-1">Advanced</button>
+      </nav>
+
+      <!-- Two Prominent Selectable Modes -->
+      <div class="grid grid-cols-2 gap-2">
+        <button id="mode-best-btn" type="button" onclick="switchSynergyMode(&#39;best&#39;)" class="min-h-[44px] px-2.5 rounded-xl bg-primary-dim border border-primary/50 font-mono text-[11px] font-bold text-primary text-center focus-visible:ring-2 focus-visible:ring-primary">
+          Best Team
+        </button>
+        <button id="mode-alt-btn" type="button" onclick="switchSynergyMode(&#39;alt&#39;)" class="min-h-[44px] px-2.5 rounded-xl bg-surface-low border border-outline font-mono text-[11px] font-semibold text-on-muted text-center focus-visible:ring-2 focus-visible:ring-primary">
+          Alt Teams &amp; Bonds
+        </button>
+      </div>
+
+      <!-- MODE 1: BEST TEAM -->
+      <div id="mode-best-panel" class="flex flex-col gap-3">
+        <!-- Synergy Grade & Team Explanation -->
+        <section class="bg-surface-low border border-primary/40 rounded-2xl p-3.5 flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-display text-sm font-bold text-on-surface">Nihility Double Setup</span>
+            <span class="px-2 py-0.5 rounded bg-primary-dim border border-primary/40 font-mono text-[10px] font-bold text-primary shrink-0">PRIORITY #1 • S+</span>
+          </div>
+          <p class="text-xs text-on-muted leading-relaxed">
+            Hai đồng đội Nihility gắn debuff liên tục giúp Acheron nạp đầy Ultimate trong 1–2 lượt và kích hoạt tối đa nội tại.
+          </p>
+        </section>
+
+        <!-- 4 Vertically Optimized Character Cards -->
+        <section class="flex flex-col gap-2">
+          <article class="bg-surface-low border border-primary/40 rounded-2xl p-2.5 flex items-center gap-3">
+            <div class="w-12 h-12 rounded-xl bg-surface-slot border border-dashed border-primary/60 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-on-subtle text-lg">person_outline</span>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-display text-sm font-bold text-on-surface truncate">Acheron</span>
+                <span class="px-2 py-0.5 rounded bg-primary-dim border border-primary/40 font-mono text-[9px] font-bold text-primary shrink-0">MAIN DPS • HSR</span>
+              </div>
+              <p class="text-[11px] text-on-muted mt-0.5">Dồn sát thương Burst</p>
+            </div>
+          </article>
+
+          <article class="bg-surface-low border border-outline rounded-2xl p-2.5 flex items-center gap-3">
+            <div class="w-12 h-12 rounded-xl bg-surface-slot border border-dashed border-secondary/50 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-on-subtle text-lg">person_outline</span>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-display text-sm font-bold text-on-surface truncate">Silver Wolf</span>
+                <span class="px-2 py-0.5 rounded bg-secondary-dim border border-secondary/40 font-mono text-[9px] font-bold text-secondary shrink-0">DEBUFF • HSR</span>
+              </div>
+              <p class="text-[11px] text-on-muted mt-0.5">Giảm DEF &amp; gắn điểm yếu</p>
+            </div>
+          </article>
+
+          <article class="bg-surface-low border border-outline rounded-2xl p-2.5 flex items-center gap-3">
+            <div class="w-12 h-12 rounded-xl bg-surface-slot border border-dashed border-secondary/50 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-on-subtle text-lg">person_outline</span>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-display text-sm font-bold text-on-surface truncate">Pela</span>
+                <span class="px-2 py-0.5 rounded bg-secondary-dim border border-secondary/40 font-mono text-[9px] font-bold text-secondary shrink-0">DEBUFF • HSR</span>
+              </div>
+              <p class="text-[11px] text-on-muted mt-0.5">Giảm DEF diện rộng</p>
+            </div>
+          </article>
+
+          <article class="bg-surface-low border border-outline rounded-2xl p-2.5 flex items-center gap-3">
+            <div class="w-12 h-12 rounded-xl bg-surface-slot border border-dashed border-status-ok/50 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-on-subtle text-lg">person_outline</span>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-display text-sm font-bold text-on-surface truncate">Aventurine</span>
+                <span class="px-2 py-0.5 rounded bg-surface-card border border-status-ok/40 font-mono text-[9px] font-bold text-status-ok shrink-0">SUSTAIN • HSR</span>
+              </div>
+              <p class="text-[11px] text-on-muted mt-0.5">Khiên &amp; phụ gắn debuff</p>
+            </div>
+          </article>
+        </section>
+      </div>
+
+      <!-- MODE 2: ALTERNATIVE TEAMS & CROSS-GAME BONDS (Distinct Sections) -->
+      <div id="mode-alt-panel" class="hidden flex-col gap-3">
+        <!-- Section A: Ordinary Alternative Teams -->
+        <section class="bg-surface-low border border-outline rounded-2xl p-3.5 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[10px] uppercase text-status-ok font-bold">◆ Alternative Team Options</span>
+            <span class="font-mono text-[10px] text-on-muted">IN-GAME</span>
+          </div>
+          <div class="bg-surface-card border border-outline rounded-xl p-3 flex items-center gap-3">
+            <div class="w-11 h-11 rounded-lg bg-surface-slot border border-dashed border-status-ok/50 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-on-subtle text-base">person_outline</span>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-display text-sm font-bold text-on-surface">Guinaifen (HSR)</span>
+                <span class="font-mono text-[9px] font-bold text-status-ok">F2P • DEBUFF</span>
+              </div>
+              <p class="text-[11px] text-on-muted mt-0.5">Dễ kiếm, tích tầng ổn định thay thế Silver Wolf hoặc Pela.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section B: Visually Distinct ASTRIX Cross-Game Bonds -->
+        <section class="bg-surface-low border border-secondary/40 rounded-2xl p-3.5 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[10px] uppercase text-secondary font-bold">◆ ASTRIX Cross-Game Bonds</span>
+            <span class="px-2 py-0.5 rounded bg-secondary-dim border border-secondary/40 font-mono text-[9px] font-bold text-secondary">BOND ACTIVE</span>
+          </div>
+          <p class="text-[11px] text-on-muted">Kết nối Cross-Game đặc trưng của ASTRIX (tách biệt với đội hình chiến đấu thông thường).</p>
+
+          <div class="bg-surface-card border border-primary/40 rounded-xl p-3 flex flex-col gap-1">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-[10px] font-bold text-rarity-mythic">BOND • STORMBORN BLADES</span>
+              <span class="font-mono text-[9px] text-secondary">HSR × GI</span>
+            </div>
+            <div class="font-display text-sm font-bold text-on-surface">Acheron + Raiden Shogun (GI)</div>
+            <p class="text-[11px] text-on-muted">Đồng bộ nhịp Burst hệ Lôi trong hệ thống Bond.</p>
+          </div>
+
+          <div class="bg-surface-card border border-outline rounded-xl p-3 flex flex-col gap-1">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-[10px] font-bold text-secondary">BOND • NULLSPACE ACCORD</span>
+              <span class="font-mono text-[9px] text-secondary">HSR × GI</span>
+            </div>
+            <div class="font-display text-sm font-bold text-on-surface">Acheron + Zhongli (GI)</div>
+            <p class="text-[11px] text-on-muted">Khống chế &amp; giảm kháng địch.</p>
+          </div>
+        </section>
+      </div>
+
+      <!-- Bottom Navigation Footer -->
+      <footer class="bg-surface-low border border-outline-subtle rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2 mt-auto">
+        <span class="font-mono text-[11px] text-on-muted">Bước <strong class="text-primary">3</strong> / 4</span>
+        <div class="flex items-center gap-2">
+          <button type="button" class="min-h-[44px] inline-flex items-center gap-1 px-3.5 rounded-xl bg-surface-card border border-outline font-mono text-xs font-semibold text-on-surface focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-sm">arrow_back</span>
+            Back
+          </button>
+          <button type="button" class="min-h-[44px] inline-flex items-center gap-1 px-3.5 rounded-xl bg-primary-dim border border-primary/50 font-mono text-xs font-semibold text-primary focus-visible:ring-2 focus-visible:ring-primary">
+            Next
+            <span class="material-symbols-outlined text-sm">arrow_forward</span>
+          </button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    function switchSynergyMode(mode) {
+      const bestBtn = document.getElementById('mode-best-btn');
+      const altBtn = document.getElementById('mode-alt-btn');
+      const bestPanel = document.getElementById('mode-best-panel');
+      const altPanel = document.getElementById('mode-alt-panel');
+      const isBest = mode === 'best';
+
+      bestPanel.classList.toggle('hidden', !isBest);
+      bestPanel.classList.toggle('flex', isBest);
+      altPanel.classList.toggle('hidden', isBest);
+      altPanel.classList.toggle('flex', !isBest);
+
+      bestBtn.className = isBest
+        ? 'min-h-[44px] px-2.5 rounded-xl bg-primary-dim border border-primary/50 font-mono text-[11px] font-bold text-primary text-center focus-visible:ring-2 focus-visible:ring-primary'
+        : 'min-h-[44px] px-2.5 rounded-xl bg-surface-low border border-outline font-mono text-[11px] font-semibold text-on-muted text-center focus-visible:ring-2 focus-visible:ring-primary';
+      altBtn.className = !isBest
+        ? 'min-h-[44px] px-2.5 rounded-xl bg-secondary-dim border border-secondary/50 font-mono text-[11px] font-bold text-secondary text-center focus-visible:ring-2 focus-visible:ring-primary'
+        : 'min-h-[44px] px-2.5 rounded-xl bg-surface-low border border-outline font-mono text-[11px] font-semibold text-on-muted text-center focus-visible:ring-2 focus-visible:ring-primary';
+    }
+  </script>
+
+
+</body></html>

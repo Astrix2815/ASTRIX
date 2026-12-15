@@ -1,0 +1,226 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ASTRIX — Build: Advanced (Phone)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        surface: '#0B0E14',
+        'surface-low': '#111622',
+        'surface-card': '#161C2C',
+        'surface-elevated': '#1E263B',
+        'surface-slot': '#0D111A',
+        outline: '#273149',
+        'outline-subtle': '#1D2538',
+        primary: '#E6B85C',
+        'primary-dim': 'rgba(230, 184, 92, 0.14)',
+        secondary: '#5CE1E6',
+        'secondary-dim': 'rgba(92, 225, 230, 0.12)',
+        'on-surface': '#F1F5F9',
+        'on-muted': '#94A3B8',
+        'on-subtle': '#8A99B0',
+        'rarity-mythic': '#F5C451',
+        'rarity-legendary': '#F28C52',
+        'rarity-epic': '#A78BFA',
+        'rarity-rare': '#60A5FA',
+        'status-ok': '#34D399',
+      },
+      fontFamily: {
+        display: ['"Space Grotesk"', 'sans-serif'],
+        body: ['"Plus Jakarta Sans"', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'monospace'],
+      },
+    },
+  },
+};
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .bg-astral-grid {
+      background-image: radial-gradient(rgba(92, 225, 230, 0.07) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    details summary::-webkit-details-marker { display: none; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased m-0 p-0">
+  <div class="w-full max-w-[390px] mx-auto min-h-[884px] bg-surface bg-astral-grid relative flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <div class="h-1 w-full bg-gradient-to-r from-secondary via-primary to-secondary shrink-0"></div>
+
+    <main class="flex-1 px-3 py-2.5 flex flex-col gap-2">
+      <!-- Compact Character Identity Header -->
+      <header class="bg-surface-low border border-outline rounded-2xl p-2.5 relative flex items-center gap-2.5">
+        <span class="absolute top-1.5 left-1.5 w-2 h-2 border-t-2 border-l-2 border-primary/70 rounded-tl-sm"></span>
+        <span class="absolute top-1.5 right-1.5 w-2 h-2 border-t-2 border-r-2 border-primary/70 rounded-tr-sm"></span>
+        <div class="w-11 h-11 rounded-xl bg-surface-slot border-2 border-dashed border-primary/60 flex flex-col items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-on-subtle text-base">person_outline</span>
+          <span class="font-mono text-[7px] text-on-subtle uppercase">Art</span>
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-[10px] uppercase tracking-wider text-secondary truncate">Honkai: Star Rail • Burst Carry</span>
+            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-primary-dim border border-primary/40 font-mono text-[10px] font-bold text-rarity-mythic shrink-0">
+              <span class="material-symbols-outlined text-xs" style="font-variation-settings: &#39;FILL&#39; 1;">star</span>
+              S+ • 96
+            </span>
+          </div>
+          <h1 class="font-display text-base font-bold text-on-surface truncate mt-0.5">Acheron — Advanced</h1>
+        </div>
+      </header>
+
+      <!-- 4-Section Build Navigation -->
+      <nav aria-label="Build sections" class="grid grid-cols-4 gap-1 bg-surface-low border border-outline-subtle rounded-xl p-1 font-mono text-[10px]">
+        <button type="button" class="min-h-10 rounded-lg text-on-muted font-semibold px-1">Overview</button>
+        <button type="button" class="min-h-10 rounded-lg text-on-muted font-semibold px-1">Equipment</button>
+        <button type="button" class="min-h-10 rounded-lg text-on-muted font-semibold px-1">Synergy</button>
+        <button type="button" class="min-h-10 rounded-lg bg-primary-dim border border-primary/40 text-primary font-bold px-1">Advanced</button>
+      </nav>
+
+      <!-- Combat Rotation (Compact 2x2 Numbered Sequence) -->
+      <section class="bg-surface-low border border-outline rounded-2xl p-2.5 flex flex-col gap-1.5">
+        <div class="flex items-center gap-1.5 font-mono text-[10px] text-primary uppercase font-bold">
+          <span class="material-symbols-outlined text-sm">sync</span>
+          Combat Rotation
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 font-mono text-[11px]">
+          <div class="bg-surface-card border border-outline-subtle rounded-xl px-2.5 py-1.5 flex items-center gap-2">
+            <span class="w-4 h-4 rounded-full bg-secondary-dim border border-secondary/40 text-secondary text-[9px] font-bold flex items-center justify-center shrink-0">1</span>
+            <span class="text-on-surface truncate">Debuff Setup</span>
+          </div>
+          <div class="bg-surface-card border border-outline-subtle rounded-xl px-2.5 py-1.5 flex items-center gap-2">
+            <span class="w-4 h-4 rounded-full bg-secondary-dim border border-secondary/40 text-secondary text-[9px] font-bold flex items-center justify-center shrink-0">2</span>
+            <span class="text-on-surface truncate">Trigger Status</span>
+          </div>
+          <div class="bg-surface-card border border-outline-subtle rounded-xl px-2.5 py-1.5 flex items-center gap-2">
+            <span class="w-4 h-4 rounded-full bg-primary-dim border border-primary/40 text-primary text-[9px] font-bold flex items-center justify-center shrink-0">3</span>
+            <span class="text-on-surface truncate">Skill</span>
+          </div>
+          <div class="bg-surface-card border border-primary/40 rounded-xl px-2.5 py-1.5 flex items-center gap-2">
+            <span class="w-4 h-4 rounded-full bg-primary-dim border border-primary/50 text-primary text-[9px] font-bold flex items-center justify-center shrink-0">4</span>
+            <strong class="text-primary truncate">Ultimate</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- Skill Upgrade Priorities -->
+      <section class="bg-surface-low border border-outline rounded-2xl p-2.5 flex flex-col gap-1.5">
+        <div class="flex items-center gap-1.5 font-mono text-[10px] text-secondary uppercase font-bold">
+          <span class="material-symbols-outlined text-sm">upgrade</span>
+          Skill Priority
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 font-mono text-[11px]">
+          <div class="bg-surface-card border border-primary/40 rounded-xl px-2.5 py-1.5 flex items-center justify-between">
+            <span class="text-primary font-bold">1. Ultimate</span>
+            <span class="text-[9px] text-primary">MAX</span>
+          </div>
+          <div class="bg-surface-card border border-outline-subtle rounded-xl px-2.5 py-1.5 flex items-center justify-between">
+            <span class="text-on-surface font-semibold">2. Skill</span>
+            <span class="text-[9px] text-secondary">HIGH</span>
+          </div>
+          <div class="bg-surface-card border border-outline-subtle rounded-xl px-2.5 py-1.5 flex items-center justify-between">
+            <span class="text-on-surface">3. Talent</span>
+            <span class="text-[9px] text-on-muted">MID</span>
+          </div>
+          <div class="bg-surface-card border border-outline-subtle rounded-xl px-2.5 py-1.5 flex items-center justify-between">
+            <span class="text-on-muted">4. Basic</span>
+            <span class="text-[9px] text-on-subtle">LOW</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Situational Recommendations (2-col) -->
+      <section class="bg-surface-low border border-outline rounded-2xl p-2.5 flex flex-col gap-1.5">
+        <div class="flex items-center gap-1.5 font-mono text-[10px] text-status-ok uppercase font-bold">
+          <span class="material-symbols-outlined text-sm">lightbulb</span>
+          Situational Recommendations
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+          <div class="bg-surface-card border border-outline-subtle rounded-xl p-2">
+            <strong class="text-primary font-mono text-[10px]">Giày ATK%</strong>
+            <p class="text-on-muted text-[10px] mt-0.5 leading-snug">Khi đi cùng đồng đội kéo lượt (Sparkle/Bronya).</p>
+          </div>
+          <div class="bg-surface-card border border-outline-subtle rounded-xl p-2">
+            <strong class="text-secondary font-mono text-[10px]">Giày SPD</strong>
+            <p class="text-on-muted text-[10px] mt-0.5 leading-snug">Khi đi đội hình thuần debuff.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Detailed Calculations (5-col Compact Metric Strip) -->
+      <section class="bg-surface-low border border-outline rounded-2xl p-2.5 flex flex-col gap-1.5">
+        <div class="flex items-center gap-1.5 font-mono text-[10px] text-on-muted uppercase font-bold">
+          <span class="material-symbols-outlined text-sm text-primary">calculate</span>
+          Signature Score Breakdown
+        </div>
+        <div class="grid grid-cols-5 gap-1 font-mono text-center tabular-nums">
+          <div class="bg-surface-card border border-outline rounded-xl py-1.5 px-1">
+            <span class="text-[8px] text-on-subtle block">STATS</span>
+            <strong class="text-xs text-primary">100</strong>
+          </div>
+          <div class="bg-surface-card border border-outline rounded-xl py-1.5 px-1">
+            <span class="text-[8px] text-on-subtle block">EFFECT</span>
+            <strong class="text-xs text-primary">100</strong>
+          </div>
+          <div class="bg-surface-card border border-outline rounded-xl py-1.5 px-1">
+            <span class="text-[8px] text-on-subtle block">UPTIME</span>
+            <strong class="text-xs text-secondary">92</strong>
+          </div>
+          <div class="bg-surface-card border border-outline rounded-xl py-1.5 px-1">
+            <span class="text-[8px] text-on-subtle block">ROLE</span>
+            <strong class="text-xs text-status-ok">100</strong>
+          </div>
+          <div class="bg-surface-card border border-outline rounded-xl py-1.5 px-1">
+            <span class="text-[8px] text-on-subtle block">FLEX</span>
+            <strong class="text-xs text-on-surface">78</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- Alternative Builds (Expandable Ranked Vertical List) -->
+      <details class="bg-surface-low border border-outline rounded-2xl p-2.5">
+        <summary class="font-mono text-[10px] text-secondary uppercase font-bold cursor-pointer flex items-center justify-between">
+          <span class="flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-sm">layers</span>
+            Build Alternatives (Ranked #3 – #5)
+          </span>
+          <span class="material-symbols-outlined text-sm">expand_more</span>
+        </summary>
+        <div class="flex flex-col gap-1.5 mt-2 font-mono text-xs tabular-nums">
+          <div class="bg-surface-card border border-outline-subtle rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2">
+            <span class="text-on-surface truncate">#3 Eyes of the Prey</span>
+            <span class="text-secondary font-bold shrink-0">87 / 100</span>
+          </div>
+          <div class="bg-surface-card border border-outline-subtle rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2">
+            <span class="text-on-surface truncate">#4 Before the Tutorial Mission Starts</span>
+            <span class="text-on-muted font-bold shrink-0">83 / 100</span>
+          </div>
+          <div class="bg-surface-card border border-outline-subtle rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2">
+            <span class="text-on-surface truncate">#5 Resolution Shines As Pearls of Sweat</span>
+            <span class="text-on-muted font-bold shrink-0">82 / 100</span>
+          </div>
+        </div>
+      </details>
+
+      <!-- Bottom Navigation Footer (Next Disabled) -->
+      <footer class="bg-surface-low border border-outline-subtle rounded-2xl px-3 py-2 flex items-center justify-between gap-2 mt-auto">
+        <span class="font-mono text-[11px] text-on-muted">Bước <strong class="text-primary">4</strong> / 4</span>
+        <div class="flex items-center gap-2">
+          <button type="button" class="min-h-10 inline-flex items-center gap-1 px-3 rounded-xl bg-surface-card border border-outline font-mono text-xs font-semibold text-on-surface focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-sm">arrow_back</span>
+            Back
+          </button>
+          <button type="button" disabled class="min-h-10 inline-flex items-center gap-1 px-3 rounded-xl bg-surface-card border border-outline-subtle font-mono text-xs font-semibold text-on-subtle opacity-50 cursor-not-allowed">
+            Next
+            <span class="material-symbols-outlined text-sm">arrow_forward</span>
+          </button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+
+</body></html>
