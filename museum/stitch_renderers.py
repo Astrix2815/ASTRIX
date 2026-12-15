@@ -1339,7 +1339,7 @@ def _render_build_phone_page(d: dict, tab: int, art_path: str | None,
         body(tx, y+140, tw, weapon.get("reason") or "No verified weapon fit.", 16, ui.ON_MUTED, 5)
         x, y, w = panel(590, 440, "ALTERNATIVE WEAPONS", ui.SECONDARY)
         ranked_rows(x, y, w, alternatives, 5, 72)
-        x, y, w = panel(1040, 650, "EQUIPMENT AFFINITY & STAT PRIORITY", ui.PRIMARY)
+        x, y, w = panel(1040, 850, "EQUIPMENT AFFINITY & STAT PRIORITY", ui.PRIMARY)
         body(x, y, w, d.get("equipment_affinity") or
              "No equipment affinity has been curated yet.", 17, ui.ON_MUTED, 4)
         equipment_sets = d.get("equipment_sets") or []
