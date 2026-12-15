@@ -386,8 +386,9 @@ NOTIFICATION_ROLES = {
 }
 
 class NotificationRoleSelect(discord.ui.Select):
-    def __init__(self, action: str):
+    def __init__(self, action: str, language: str = 'en'):
         self.action = action
+        self.language = normalize_language(language)
         is_add = action == 'add'
         options = [
             discord.SelectOption(label=label, value=key, description=description, emoji=emoji)
@@ -398,7 +399,6 @@ class NotificationRoleSelect(discord.ui.Select):
             min_values=1, max_values=len(options), options=options,
             custom_id=f'astrix:notification-roles:{action}',
         )
-
     async def callback(self, interaction: discord.Interaction):
         if interaction.guild is None or not isinstance(interaction.user, discord.Member):
             return await interaction.response.send_message('Use this menu inside the server.', ephemeral=True)
@@ -2797,7 +2797,6 @@ class CommunityCog(commands.Cog):
             except ValueError as exc:
                 await message.reply(str(exc), mention_author=False, allowed_mentions=discord.AllowedMentions.none())
                 return
-
             # A plain request means "catch me up on this channel". Keep the
             # default small and fast; explicit dates/hours unlock the larger cap.
             has_explicit_window = date_range is not None or history_window is not None
