@@ -248,10 +248,12 @@ class SaveStorage:
     tmp_file = f"{self.save_file}.tmp"
     with open(tmp_file, "w", encoding="utf-8") as f:
       f.write(serialized)
-    os.replace(tmp_file, self.save_file)
-    # A write changes both the primary and (usually) backup signatures.
-    # Explicit invalidation also covers same-size writes on coarse filesystems.
-    self._invalidate_load_cache()
+    # Serialize the atomic replace with load() so no reader can observe the
+    # new primary file while still accepting the previous cached snapshot.
+    with self._load_cache_lock:
+      os.replace(tmp_file, self.save_file)
+      # Explicit invalidation also covers same-size writes on coarse filesystems.
+      self._invalidate_load_cache()
 
   async def pull_from_github(self) -> dict | None:
     if not (self.github_token and self.github_repo):
