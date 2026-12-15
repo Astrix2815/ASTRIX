@@ -130,6 +130,23 @@ class BuildGuideDirectoryTests(unittest.TestCase):
         self.assertEqual(wuwa["game"], "WUWA")
         self.assertEqual(zzz["game"], "ZZZ")
 
+
+    def test_build_recommendations_expose_optional_curated_mobile_sections(self):
+        from museum.resonance import get_recommendations
+        result = get_recommendations("Acheron")
+        self.assertIsNotNone(result)
+        self.assertEqual(result["build_schema_version"], 2)
+        self.assertIn("equipment_sets", result)
+        self.assertIn("main_stats", result)
+        self.assertIn("substat_priority", result)
+        self.assertIn("recommended_team", result)
+        self.assertIn("alternative_teams", result)
+        self.assertIn("situational_recommendations", result)
+        # The schema adds fields, but never fabricates data for profiles that
+        # have not had those sections curated.
+        self.assertEqual(result["equipment_sets"], ())
+        self.assertEqual(result["recommended_team"], ())
+
     def test_unknown_names_do_not_create_fabricated_guides(self):
         self.assertIsNone(resolve_build_guide("Definitely Not A Playable Character"))
 
