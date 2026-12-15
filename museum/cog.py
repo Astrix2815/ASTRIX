@@ -1015,8 +1015,10 @@ class MuseumGame(commands.Cog):
     return data
 
   def _load_player_snapshot(self, uid: str) -> dict:
-    """Read one cached player record for UI preferences and read-only views."""
-    return self.storage.load_player(str(uid))
+    """Read and normalize one cached player record for read-only UI surfaces."""
+    key = str(uid)
+    player = self.storage.load_player(key)
+    return self._get_player(key, {key: player})
 
   async def _cleanup_legacy_curio_saves(self) -> None:
     """Remove retired game Curios from player collection state exactly once."""
