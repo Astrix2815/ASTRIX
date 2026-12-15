@@ -4455,7 +4455,7 @@ class MuseumGame(commands.Cog):
   @commands.hybrid_command(
       name="synergy",
       aliases=["syn", "resonance"],
-      description="Browse and search the ASTRIX Bond Archive",
+      description="Explore the ASTRIX Bond Archive: discover canon factions and cross-world Bonds, search by character, and inspect members, shared themes, origins, and archive effects",
   )
   async def synergy_cmd(self, ctx: commands.Context, *, character: str = ""):
     if ctx.interaction and not ctx.interaction.response.is_done():
@@ -4954,9 +4954,14 @@ class BondArchiveView(discord.ui.View):
 
   def _sync(self):
     self.page = max(0, min(self.page, len(self.pages)-1))
-    self.previous_button.disabled = self.page == 0 or self.selected_entry is not None
-    self.next_button.disabled = self.page >= len(self.pages)-1 or self.selected_entry is not None
-    self.page_button.label = "DETAIL" if self.selected_entry else f"{self.page+1} / {len(self.pages)}"
+    # Desktop keeps the archive grid and selected detail visible together;
+    # phone switches to a dedicated full-height detail screen.
+    detail_is_modal = self.phone_mode and self.selected_entry is not None
+    self.previous_button.disabled = self.page == 0 or detail_is_modal
+    self.next_button.disabled = self.page >= len(self.pages)-1 or detail_is_modal
+    self.page_button.label = (
+        "DETAIL" if detail_is_modal else f"{self.page+1} / {len(self.pages)}"
+    )
     self.clear_button.disabled = not bool(self.query)
     self.back_button.disabled = self.selected_entry is None
     current = self.pages[self.page] if self.pages else []
@@ -4964,12 +4969,14 @@ class BondArchiveView(discord.ui.View):
         discord.SelectOption(
             label=str(entry.get("name") or f"Bond {i+1}")[:100],
             value=str(i),
-            description=str(entry.get("category") or "ASTRIX Bond")[:100])
+            description=str(entry.get("category") or "ASTRIX Bond")[:100],
+            default=bool(self.selected_entry and
+                         entry.get("name") == self.selected_entry.get("name")))
         for i, entry in enumerate(current[:25])
     ]
     self.inspect_select.options = options or [
         discord.SelectOption(label="No bonds on this page", value="none")]
-    self.inspect_select.disabled = not bool(current) or self.selected_entry is not None
+    self.inspect_select.disabled = not bool(current) or detail_is_modal
 
   def build_embed(self) -> discord.Embed:
     game_order = ("HSR", "GI", "WUWA", "ZZZ", "AE")
