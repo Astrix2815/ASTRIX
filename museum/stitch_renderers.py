@@ -813,7 +813,7 @@ def render_museum_gallery(
     elif mobile_layout:
         image_height = 900 if len(shown) > 1 else 680
     else:
-        image_height = 820 if len(shown) > 2 else 520
+        image_height = 820 if len(shown) > 2 else 560
 
     chips = [
         (f"MUSEUM LV  {player.get('museum_lv', 1)}", ui.PRIMARY),
