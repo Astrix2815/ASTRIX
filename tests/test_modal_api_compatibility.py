@@ -7,7 +7,10 @@ import unittest
 class ModalApiCompatibilityTests(unittest.TestCase):
     def test_runtime_text_inputs_use_label_components(self):
         root = Path(__file__).resolve().parents[1]
-        sources = [root / "bot.py", *sorted((root / "museum").rglob("*.py"))]
+        sources = sorted(
+            path for path in root.rglob("*.py")
+            if not any(part in {".git", ".venv", "__pycache__"} for part in path.parts)
+        )
         deprecated = []
 
         for source in sources:
