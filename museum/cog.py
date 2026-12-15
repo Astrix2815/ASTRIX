@@ -579,18 +579,34 @@ class MuseumGame(commands.Cog):
     return None
 
   def _refresh_tier_cache(self):
+    # Supply Crates contain playable Characters, Armaments and the new
+    # first-party ASTRIX Curio archive only. Imported game Curios/Relics are
+    # catalogue reference data and must never leak into the live pull pool.
     key = (id(self.artifact_pool), len(self.artifact_pool))
     if self._tier_cache_key == key:
       return
     by_tier: dict[str, list[str]] = {t: [] for t in TIER_ORDER}
     all_keys: list[str] = []
-    for k, v in self.artifact_pool.items():
-      all_keys.append(k)
-      r = v.get("rarity", "Common")
-      if r in by_tier:
-        by_tier[r].append(k)
+    for name, info in self.artifact_pool.items():
+      if not isinstance(info, dict):
+        continue
+      section = str(info.get("section") or "").strip().lower()
+      game = str(info.get("game") or "").strip().upper()
+      is_character = section in {"character", "characters"}
+      is_armament = section in ARMAMENT_SECTIONS
+      is_astrix_curio = (
+          game == "ASTRIX"
+          and section in {"curio", "curios"}
+          and str(info.get("id") or "").startswith("CUR-")
+      )
+      if not (is_character or is_armament or is_astrix_curio):
+        continue
+      all_keys.append(name)
+      rarity = info.get("rarity", "Common")
+      if rarity in by_tier:
+        by_tier[rarity].append(name)
       else:
-        by_tier["Common"].append(k)
+        by_tier["Common"].append(name)
     self._by_tier = by_tier
     self._all_pool_keys = all_keys
     self._tier_cache_key = key
