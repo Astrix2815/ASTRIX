@@ -25,11 +25,14 @@ class SaveStorageReadCacheTests(unittest.TestCase):
 
       storage._read_disk = counted_read
       first = storage.load()
+      self.assertIs(first._astrix_base, storage._load_cache_data)
       first["1"]["coins"] = 999
+      self.assertEqual(first._astrix_base["1"]["coins"], 10)
       second = storage.load()
 
       self.assertEqual(reads, 1)
       self.assertEqual(second["1"]["coins"], 10)
+      self.assertIs(second._astrix_base, storage._load_cache_data)
 
   def test_external_file_change_invalidates_cached_snapshot(self):
     with tempfile.TemporaryDirectory() as directory:
