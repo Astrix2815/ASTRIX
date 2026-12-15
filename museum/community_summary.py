@@ -53,7 +53,7 @@ def _is_command_message(content: str) -> bool:
 
 
 MAX_HISTORY_MESSAGES = 3000
-MAX_HISTORY_HOURS = 12
+MAX_HISTORY_HOURS = 24
 
 _STOPWORDS = set("""
 a an the and or but if then so to of in on at for from with about is are was were
@@ -99,7 +99,7 @@ def _stamp(value, zone=None) -> str:
     if isinstance(value, datetime):
         if zone is not None and value.tzinfo is not None:
             value = value.astimezone(zone)
-        return value.strftime("%H:%M")
+        return value.strftime("%Y-%m-%d %H:%M %Z") if value.tzinfo else value.strftime("%Y-%m-%d %H:%M")
     return "--:--"
 
 
@@ -155,6 +155,7 @@ def build_model_summary_prompt(
     request_text: str = "",
     bot_user_id: int | None = None,
     max_messages: int = 80,
+    timezone_name: str | None = None,
 ) -> str | None:
     """Build a bounded, chronological prompt for an explicitly opted-in AI recap.
 
@@ -183,7 +184,15 @@ def build_model_summary_prompt(
             or "Member"
         )[:40]
         created = getattr(message, "created_at", None)
-        stamp = created.strftime("%Y-%m-%d %H:%M UTC") if isinstance(created, datetime) else ""
+        if isinstance(created, datetime):
+            try:
+                display_zone = ZoneInfo(str(timezone_name or "UTC"))
+                local_created = created.astimezone(display_zone) if created.tzinfo else created.replace(tzinfo=ZoneInfo("UTC")).astimezone(display_zone)
+                stamp = local_created.strftime("%Y-%m-%d %H:%M %Z")
+            except (ZoneInfoNotFoundError, ValueError, TypeError):
+                stamp = created.strftime("%Y-%m-%d %H:%M UTC")
+        else:
+            stamp = ""
         attachment_note = " [attachment]" if getattr(message, "attachments", None) else ""
         rows.append(f"[{stamp}] {name}: {content[:350]}{attachment_note}")
 
