@@ -490,6 +490,7 @@ class MuseumGame(commands.Cog):
     self._by_tier: dict[str, list[str]] = {}
     self._all_pool_keys: list[str] = []
 
+    self._legacy_curio_names: frozenset[str] = frozenset()
     self._sync_character_registry(force=True)
 
   async def cog_load(self):
@@ -504,6 +505,7 @@ class MuseumGame(commands.Cog):
     # On a fresh database, the current JSON/verified GitHub snapshot is migrated.
     if getattr(self.bot, "_astrix_save_pulled", False):
       await self.storage.initialize_postgres()
+      await self._cleanup_legacy_curio_saves()
       return
 
     # Kéo save mới nhất từ GitHub một lần khi bot khởi động (tránh rollback khi
@@ -516,6 +518,7 @@ class MuseumGame(commands.Cog):
           f"repo_set={bool(self.storage.github_repo)}, token_set={bool(self.storage.github_token)}."
       )
       await self.storage.initialize_postgres()
+      await self._cleanup_legacy_curio_saves()
       self.bot._astrix_save_pulled = True
       return
     print(
@@ -557,6 +560,7 @@ class MuseumGame(commands.Cog):
     # Initialize Neon only after the existing private-backup pull has had
     # a chance to restore the newest known-good snapshot.
     await self.storage.initialize_postgres()
+    await self._cleanup_legacy_curio_saves()
     self.bot._astrix_save_pulled = True
 
   def cog_unload(self):
@@ -923,6 +927,32 @@ class MuseumGame(commands.Cog):
             "subtitle": info["category"],
             "lore": info["description"],
         })
+    # Capture exact legacy Curio names before removing them so obsolete
+    # player fragments/exhibits can be migrated out of persistent saves.
+    legacy_sections = {"curio", "curios", "relic", "relics", "artifact", "artifacts", "relic sets"}
+    legacy_names = set()
+    for name, info in self.artifact_pool.items():
+      if (
+          isinstance(info, dict)
+          and str(info.get("section") or "").strip().lower() in legacy_sections
+          and not (
+              str(info.get("game") or "").strip().upper() == "ASTRIX"
+              and str(info.get("id") or "") in _ASTRIX_CURIO_IDS
+          )
+      ):
+        legacy_names.add(_norm_slug(str(name)))
+    for entry in self.index_entries:
+      if (
+          isinstance(entry, dict)
+          and str(entry.get("section") or "").strip().lower() in legacy_sections
+          and not (
+              str(entry.get("game") or "").strip().upper() == "ASTRIX"
+              and str(entry.get("id") or "") in _ASTRIX_CURIO_IDS
+          )
+      ):
+        legacy_names.add(_norm_slug(str(entry.get("name") or "")))
+    self._legacy_curio_names = frozenset(name for name in legacy_names if name)
+
     # The Museum owns exactly the 30 first-party ASTRIX Curios. Imported
     # game relic/Curio sets remain in their source data for Build guides, but
     # are excluded from the Museum and collection registry.
@@ -983,6 +1013,48 @@ class MuseumGame(commands.Cog):
   def _load_saves(self) -> dict:
     data = self.storage.load()
     return data
+
+  def _load_player_snapshot(self, uid: str) -> dict:
+    """Read one cached player record for UI preferences and read-only views."""
+    return self.storage.load_player(str(uid))
+
+  async def _cleanup_legacy_curio_saves(self) -> None:
+    """Remove retired game Curios from player collection state exactly once."""
+    legacy_names = self._legacy_curio_names
+    if not legacy_names:
+      return
+    data = await asyncio.to_thread(self._load_saves)
+    changed = False
+    list_fields = ("completed", "displayed", "profile_showcase")
+    for uid, player in data.items():
+      if str(uid).startswith("_") or not isinstance(player, dict):
+        continue
+      if player.get("legacy_curio_archive_cleanup_v1"):
+        continue
+      fragments = player.get("fragments")
+      if isinstance(fragments, dict):
+        for key in list(fragments):
+          if _norm_slug(str(key)) in legacy_names:
+            fragments.pop(key, None)
+            changed = True
+      for field in list_fields:
+        values = player.get(field)
+        if isinstance(values, list):
+          kept = [
+              value for value in values
+              if not (isinstance(value, str) and _norm_slug(value) in legacy_names)
+          ]
+          if len(kept) != len(values):
+            player[field] = kept
+            changed = True
+      player["legacy_curio_archive_cleanup_v1"] = True
+      changed = True
+    if changed:
+      await self._save_data(data)
+      print(
+          "[ASTRIX] Retired game Curios removed from player collection state; "
+          "first-party CUR-001..CUR-030 and character/armament progress preserved."
+      )
 
   async def _save_data(self, data: dict):
     await self.storage.save(data)
