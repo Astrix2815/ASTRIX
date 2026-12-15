@@ -103,7 +103,7 @@ class TimezoneSelectView(discord.ui.View):
 
     def build_embed(self):
         zone = ZoneInfo(self.current_timezone)
-        now_local = datetime.now(zone).strftime("%A, %d %B %Y · %H:%M %Z")
+        now_local = datetime.now(zone).strftime("%Y-%m-%d · %H:%M %Z")
         selected = self.selected_timezone or self.current_timezone
         description = (
             f"**{ui_text(self.language, 'Current:')}** `{self.current_timezone}`\n"
