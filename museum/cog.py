@@ -1189,11 +1189,9 @@ class MuseumGame(commands.Cog):
     return None, 0.0
 
   def _museum_category_for_name(self, name: str) -> str | None:
-    """Return the only two exhibit categories allowed in the Museum."""
+    """Return Curios only; the Museum is a display gallery, not an armament locker."""
     info = self.artifact_pool.get(name) or {}
     section = str(info.get("section") or "").strip().lower()
-    if section in ARMAMENT_SECTIONS:
-      return "Armaments"
     if section in {
         "curio", "curios", "curios & relics", "relics & curios",
     }:
@@ -1201,7 +1199,7 @@ class MuseumGame(commands.Cog):
     return None
 
   def _museum_eligible_names(self, names) -> list[str]:
-    """Keep only restored Curios and Armaments in the Museum's exhibit set."""
+    """Keep only restored Curios in the Museum's exhibit set."""
     if not isinstance(names, (list, tuple, set)):
       return []
     eligible: list[str] = []
