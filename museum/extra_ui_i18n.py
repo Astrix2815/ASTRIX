@@ -191,3 +191,30 @@ EXTRA_UI_PHRASES = {
         "🩺 ASTRIX · Runtime Health": "🩺 ASTRIX · 런타임 상태",
     },
 }
+
+
+EXTRA_UI_PHRASES["vi"].update({
+    "ASTRIX Supply Crate pull system": "Hệ thống mở Hòm Tiếp Tế ASTRIX",
+    "ASTRIX rarity tiers": "Các bậc độ hiếm của ASTRIX",
+    "Rarity tiers: ": "Các bậc độ hiếm: ",
+})
+EXTRA_UI_PHRASES["ja"].update({
+    "ASTRIX Supply Crate pull system": "ASTRIXサプライクレート召喚システム",
+    "ASTRIX rarity tiers": "ASTRIXのレアリティ段階",
+    "Rarity tiers: ": "レアリティ段階：",
+})
+EXTRA_UI_PHRASES["zh-CN"].update({
+    "ASTRIX Supply Crate pull system": "ASTRIX 补给箱抽取系统",
+    "ASTRIX rarity tiers": "ASTRIX 稀有度等级",
+    "Rarity tiers: ": "稀有度等级：",
+})
+EXTRA_UI_PHRASES["hi"].update({
+    "ASTRIX Supply Crate pull system": "ASTRIX सप्लाई क्रेट समन सिस्टम",
+    "ASTRIX rarity tiers": "ASTRIX दुर्लभता स्तर",
+    "Rarity tiers: ": "दुर्लभता स्तर: ",
+})
+EXTRA_UI_PHRASES["ko"].update({
+    "ASTRIX Supply Crate pull system": "ASTRIX 보급 상자 소환 시스템",
+    "ASTRIX rarity tiers": "ASTRIX 희귀도 등급",
+    "Rarity tiers: ": "희귀도 등급: ",
+})
