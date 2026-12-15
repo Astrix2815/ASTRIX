@@ -923,6 +923,33 @@ class MuseumGame(commands.Cog):
             "subtitle": info["category"],
             "lore": info["description"],
         })
+    # The Museum owns exactly the 30 first-party ASTRIX Curios. Imported
+    # game relic/Curio sets remain in their source data for Build guides, but
+    # are excluded from the Museum and collection registry.
+    self.artifact_pool = {
+        name: info for name, info in self.artifact_pool.items()
+        if not (
+            isinstance(info, dict)
+            and str(info.get("section") or "").strip().lower()
+            in {"curio", "curios", "relic", "relics", "artifact", "artifacts", "relic sets"}
+            and not (
+                str(info.get("game") or "").strip().upper() == "ASTRIX"
+                and str(info.get("id") or "") in _ASTRIX_CURIO_IDS
+            )
+        )
+    }
+    self.index_entries = [
+        entry for entry in self.index_entries
+        if not (
+            isinstance(entry, dict)
+            and str(entry.get("section") or "").strip().lower()
+            in {"curio", "curios", "relic", "relics", "artifact", "artifacts", "relic sets"}
+            and not (
+                str(entry.get("game") or "").strip().upper() == "ASTRIX"
+                and str(entry.get("id") or "") in _ASTRIX_CURIO_IDS
+            )
+        )
+    ]
     self._sync_image_assets_to_registry()
     self._apply_balanced_tiers()
     self._registry_synced = True
