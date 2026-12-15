@@ -7784,6 +7784,8 @@ PHRASES.setdefault("vi", {}).update({
     "30 ORIGINAL CURIOS": "30 CURIO NGUYÊN BẢN",
     "A restored Curio preserved in the ASTRIX Multiverse Archive.": "Curio đã được khôi phục và lưu giữ trong Kho lưu trữ Đa vũ trụ ASTRIX.",
     "Curator": "Người quản lý",
+    "ASTRIX CURIO ARTWORK": "ẢNH MINH HỌA CURIO ASTRIX",
+    "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY": "30 HIỆN VẬT GỐC  •  SÁU BỘ SƯU TẬP  •  TỰ SẮP XẾP KHU TRƯNG BÀY",
 })
 PHRASES.setdefault("ja", {}).update({
   "Restored": "修復済み",
@@ -7822,6 +7824,8 @@ PHRASES.setdefault("ja", {}).update({
     "30 ORIGINAL CURIOS": "オリジナルキュリオ 30点",
     "A restored Curio preserved in the ASTRIX Multiverse Archive.": "ASTRIXマルチバースアーカイブに保存された修復済みキュリオです。",
     "Curator": "キュレーター",
+    "ASTRIX CURIO ARTWORK": "ASTRIXキュリオのアートワーク",
+    "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY": "オリジナル展示品30点  •  6つのコレクション  •  自分だけの展示を作成",
 })
 PHRASES.setdefault("zh-CN", {}).update({
   "Restored": "已修复",
@@ -7860,6 +7864,8 @@ PHRASES.setdefault("zh-CN", {}).update({
     "30 ORIGINAL CURIOS": "30 件 ASTRIX 原创奇珍",
     "A restored Curio preserved in the ASTRIX Multiverse Archive.": "这件奇珍已修复并珍藏于 ASTRIX 多元宇宙档案馆。",
     "Curator": "馆长",
+    "ASTRIX CURIO ARTWORK": "ASTRIX 奇珍插画",
+    "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY": "30 件原创展品  •  六大系列  •  打造专属展厅",
 })
 PHRASES.setdefault("hi", {}).update({
   "Restored": "पुनर्स्थापित",
@@ -7898,6 +7904,8 @@ PHRASES.setdefault("hi", {}).update({
     "30 ORIGINAL CURIOS": "30 मूल क्यूरियो",
     "A restored Curio preserved in the ASTRIX Multiverse Archive.": "ASTRIX मल्टीवर्स संग्रह में संरक्षित एक पुनर्स्थापित क्यूरियो。",
     "Curator": "क्यूरेटर",
+    "ASTRIX CURIO ARTWORK": "ASTRIX क्यूरियो चित्र",
+    "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY": "30 मूल प्रदर्शनी वस्तुएँ  •  छह संग्रह  •  अपनी प्रदर्शनी सजाएँ",
 })
 PHRASES.setdefault("ko", {}).update({
   "Restored": "복원 완료",
@@ -7936,6 +7944,8 @@ PHRASES.setdefault("ko", {}).update({
     "30 ORIGINAL CURIOS": "ASTRIX 오리지널 큐리오 30종",
     "A restored Curio preserved in the ASTRIX Multiverse Archive.": "ASTRIX 멀티버스 아카이브에 보존된 복원 큐리오입니다.",
     "Curator": "큐레이터",
+    "ASTRIX CURIO ARTWORK": "ASTRIX 큐리오 아트워크",
+    "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY": "오리지널 전시품 30종  •  6개 컬렉션  •  나만의 전시 구성",
 })
 PHRASES.setdefault("vi", {}).update({
   "{game} • {section} • Restored": "{game} • {section} • Đã khôi phục",
@@ -34551,6 +34561,8 @@ PHRASES.setdefault("es", {}).update({
     "30 ORIGINAL CURIOS": "30 CURIOS ORIGINALES",
     "A restored Curio preserved in the ASTRIX Multiverse Archive.": "Un Curio restaurado y conservado en el Archivo del Multiverso ASTRIX.",
     "Curator": "Conservador",
+    "ASTRIX CURIO ARTWORK": "ILUSTRACIÓN DEL CURIO ASTRIX",
+    "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY": "30 EXPOSICIONES ORIGINALES  •  SEIS COLECCIONES  •  ORGANIZA TU GALERÍA",
 })
 PHRASES.setdefault("fr", {}).update({
     "Choose a common timezone or search any IANA region": "Choisissez un fuseau courant ou recherchez une région IANA",
@@ -34586,6 +34598,8 @@ PHRASES.setdefault("fr", {}).update({
     "30 ORIGINAL CURIOS": "30 CURIOS ORIGINAUX",
     "A restored Curio preserved in the ASTRIX Multiverse Archive.": "Un curio restauré et conservé dans les archives du multivers ASTRIX.",
     "Curator": "Conservateur",
+    "ASTRIX CURIO ARTWORK": "ILLUSTRATION DU CURIO ASTRIX",
+    "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY": "30 PIÈCES ORIGINALES  •  SIX COLLECTIONS  •  ORGANISEZ VOTRE EXPOSITION",
 })
 PHRASES.setdefault("de", {}).update({
     "Choose a common timezone or search any IANA region": "Wähle eine gängige Zeitzone oder suche eine beliebige IANA-Region",
@@ -34621,6 +34635,8 @@ PHRASES.setdefault("de", {}).update({
     "30 ORIGINAL CURIOS": "30 ASTRIX-ORIGINALKURIOS",
     "A restored Curio preserved in the ASTRIX Multiverse Archive.": "Ein restauriertes Curio, das im ASTRIX-Multiversumsarchiv aufbewahrt wird.",
     "Curator": "Kurator",
+    "ASTRIX CURIO ARTWORK": "ASTRIX-CURIO-ABBILDUNG",
+    "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY": "30 ORIGINALE EXPONATE  •  SECHS SAMMLUNGEN  •  GESTALTE DEINE AUSSTELLUNG",
 })
 
 
