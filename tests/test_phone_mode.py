@@ -590,6 +590,18 @@ class RemainingPhoneModeCoverageTests(unittest.TestCase):
         self.assertNotIn("banner_page = page // 3", section)
         self.assertNotIn("banner_chunk = items[banner_page * 6:banner_page * 6 + 6]", section)
 
+    def test_phone_restoration_progress_uses_two_large_cards(self):
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "museum" / "views.py").read_text(encoding="utf-8")
+        progress = source.split("class RestorationProgressView", 1)[1].split(
+            "class CuratorProfileView", 1
+        )[0]
+        self.assertIn("self.per_page = 2", progress)
+        self.assertIn("phone_mode=self.phone_mode", progress)
+        self.assertIn("self._rebuild_controls()", progress)
+
     def test_phone_profile_uses_one_complete_section_selector(self):
         from pathlib import Path
 
