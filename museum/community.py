@@ -2757,7 +2757,7 @@ class CommunityCog(commands.Cog):
                 ]
             try:
                 context_messages = await asyncio.wait_for(
-                    _read_context_window(), timeout=6.0
+                    _read_context_window(), timeout=1.5
                 )
                 channel_context = build_channel_context(
                     context_messages, bot_user_id=self.bot.user.id, limit=8
