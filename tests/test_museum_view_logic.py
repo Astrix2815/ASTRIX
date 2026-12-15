@@ -33,6 +33,76 @@ class MuseumViewFilteringTests(unittest.TestCase):
       )
 
 
+  def test_phone_banner_features_the_curio_the_player_actually_displays(self):
+    from museum import views as V
+    class FakeCog:
+      artifact_pool = {
+          "The Atlas of Dying Stars": {
+              "id": "CUR-001", "category": "The Starbound Atlas",
+              "section": "Curios", "game": "ASTRIX", "rarity": "Common",
+              "description": "The first archive Curio.",
+          },
+          "The Celestial Meridian": {
+              "id": "CUR-002", "category": "The Starbound Atlas",
+              "section": "Curios", "game": "ASTRIX", "rarity": "Rare",
+              "description": "The Curio selected for this exhibition.",
+          },
+      }
+
+    player = {
+        "museum_lv": 1,
+        "completed": ["The Atlas of Dying Stars", "The Celestial Meridian"],
+        "displayed": ["The Celestial Meridian"],
+        "language": "en",
+    }
+    view = MuseumView(FakeCog(), 123, player, display_name="Tester")
+    view.phone_mode = True
+    from museum import stitch_renderers as R
+    original = R.render_museum_banner
+    captured = {}
+    def capture(*args, **kwargs):
+      captured["name"] = args[1]
+      captured["info"] = args[2]
+      return original(*args, **kwargs)
+    R.render_museum_banner = capture
+    try:
+      artwork = view._build_museum_banner(player, view._get_displayed(), 3, 1.0)
+      self.assertEqual(captured["name"], "The Celestial Meridian")
+      self.assertEqual(captured["info"]["id"], "CUR-002")
+      artwork.close()
+    finally:
+      R.render_museum_banner = original
+
+  def test_phone_banner_falls_back_to_first_restored_curio_when_none_is_displayed(self):
+    from museum import views as V
+    class FakeCog:
+      artifact_pool = {
+          "The Celestial Meridian": {
+              "id": "CUR-002", "category": "The Starbound Atlas",
+              "section": "Curios", "game": "ASTRIX", "rarity": "Rare",
+              "description": "A restored archive Curio.",
+          },
+      }
+    player = {
+        "museum_lv": 1, "completed": ["The Celestial Meridian"],
+        "displayed": [], "language": "en",
+    }
+    view = MuseumView(FakeCog(), 123, player, display_name="Tester")
+    view.phone_mode = True
+    from museum import stitch_renderers as R
+    original = R.render_museum_banner
+    captured = {}
+    def capture(*args, **kwargs):
+      captured["name"] = args[1]
+      return original(*args, **kwargs)
+    R.render_museum_banner = capture
+    try:
+      artwork = view._build_museum_banner(player, view._get_displayed(), 3, 1.0)
+      self.assertEqual(captured["name"], "The Celestial Meridian")
+      artwork.close()
+    finally:
+      R.render_museum_banner = original
+
   def test_museum_payload_composes_banner_and_gallery_into_one_image(self):
     class FakeCog:
       artifact_pool = {
