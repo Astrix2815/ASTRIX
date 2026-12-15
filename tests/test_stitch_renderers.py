@@ -5,6 +5,7 @@ from PIL import Image
 from museum.stitch_renderers import (
     render_index_grid, render_index_detail_banner, render_unlock_grid, render_museum_gallery,
     render_team_banner, render_profile_dashboard, render_museum_banner, _paste_full_art,
+    render_build_page, render_quest_banner, render_bond_archive_banner,
 )
 
 
@@ -139,7 +140,7 @@ class StitchRendererTests(unittest.TestCase):
             items, "Curator", ["CHARACTERS 1", "ARMAMENTS 1"],
             0, 1, lambda item: None,
         )
-        self.assertEqual(phone_index.size, (1200, 770))
+        self.assertEqual(phone_index.size, (1200, 820))
         self.assertEqual(phone_unlock.size, (1200, 850))
         self.assertNotEqual(phone_index.tobytes(), desktop_index.tobytes())
         self.assertNotEqual(phone_unlock.tobytes(), desktop_unlock.tobytes())
@@ -275,6 +276,72 @@ class StitchRendererTests(unittest.TestCase):
             image.save(buffer, format="PNG", optimize=True)
             self.assertLess(len(buffer.getvalue()), 20 * 1024 * 1024)
 
+
+
+    def test_phone_profile_team_and_build_have_distinct_vertical_compositions(self):
+        player = {
+            "coins": 1200, "astral_shards": 30, "stones": {"rough": 2, "astral": 1},
+            "completed": ["Acheron"], "museum_lv": 4, "dig_lv": 2,
+            "team": ["Acheron"], "achievements": [], "equipped_title": "Curator",
+        }
+        profile = render_profile_dashboard(
+            player=player, display_name="Curator", avatar_bytes=None,
+            pool={"Acheron": {"game": "HSR", "rarity": "Mythic"}},
+            total=10, achievement_total=20, shard_key="astral_shards",
+            find_image=lambda name, info: None, phone_mode=True,
+        )
+        team = render_team_banner(
+            [{"name": "Acheron", "game": "HSR", "rarity": "Mythic",
+              "armament": "Along the Passing Shore"}],
+            lambda entry: None, phone_mode=True,
+        )
+        self.assertEqual(profile.size, (1200, 1500))
+        self.assertEqual(team.size, (1200, 1480))
+        for tab in range(4):
+            phone = render_build_page(
+                {"name": "Acheron", "game": "HSR", "role": "Burst Carry",
+                 "weapon_class": "Nihility", "stat_priority": ["CRIT", "ATK"]},
+                tab=tab, phone_mode=True,
+            )
+            desktop = render_build_page(
+                {"name": "Acheron", "game": "HSR", "role": "Burst Carry",
+                 "weapon_class": "Nihility", "stat_priority": ["CRIT", "ATK"]},
+                tab=tab,
+            )
+            self.assertEqual(phone.size, (1200, 1960), f"Build tab {tab}")
+            self.assertNotEqual(phone.tobytes(), desktop.tobytes(), f"Build tab {tab}")
+
+    def test_quest_and_bond_archive_phone_cards_render(self):
+        quests = [
+            {"id": "q1", "name": "Start an AFK Expedition", "desc": "Run a dig.",
+             "target": 1, "reward_coins": 2500, "reward_shards": 15},
+            {"id": "q2", "name": "Crack a Geode Stone", "desc": "Crack one geode.",
+             "target": 1, "reward_coins": 0, "reward_shards": 25},
+        ]
+        quest = render_quest_banner(
+            quests, {"q1": 1, "q2": 0}, [], "2026-12-15", phone_mode=True,
+        )
+        bonds = [
+            {"name": "Stormbound Blades", "category": "Cross-world theme",
+             "members": [{"name": "Acheron", "game": "HSR"},
+                         {"name": "Raiden Shogun", "game": "GI"}],
+             "theme": "Lightning-aligned blade wielders.",
+             "effect": "A collection-only visual bond."},
+            {"name": "Astral Express Crew", "category": "Canon faction",
+             "members": [{"name": "March 7th", "game": "HSR"}],
+             "theme": "The official trailblazing crew.",
+             "effect": "A collection-only visual bond."},
+        ]
+        archive = render_bond_archive_banner(
+            bonds, 0, 1, phone_mode=True,
+        )
+        detail = render_bond_archive_banner(
+            bonds, 0, 1, phone_mode=True, selected=bonds[0],
+        )
+        self.assertEqual(quest.size, (1200, 1100))
+        self.assertEqual(archive.size, (1200, 1050))
+        self.assertEqual(detail.size, (1200, 1050))
+        self.assertNotEqual(archive.tobytes(), detail.tobytes())
 
 if __name__ == "__main__":
     unittest.main()
