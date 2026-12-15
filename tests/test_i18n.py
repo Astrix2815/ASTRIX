@@ -1,4 +1,5 @@
 import unittest
+import ast
 import json
 import re
 from pathlib import Path
@@ -112,7 +113,7 @@ class LocalizationTests(unittest.TestCase):
                         self.assertTrue(pack.get(lore), "Missing translated fallback lore")
 
 
-    def test_player_language_selector_exposes_all_nine_supported_locales(self):
+    def test_player_language_selector_exposes_all_recognized_locales(self):
         expected = {"en", "vi", "ja", "zh-CN", "ko", "hi", "es", "fr", "de"}
         self.assertEqual(set(i18n.LANGUAGES), expected)
         for code in expected:
@@ -120,6 +121,95 @@ class LocalizationTests(unittest.TestCase):
                 self.assertEqual(i18n.normalize_language(code), code)
                 self.assertIn("native", i18n.LANGUAGES[code])
                 self.assertIn("title", i18n.TEXT[code])
+
+    def test_language_picker_only_exposes_complete_ui_packs(self):
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        self.assertEqual(
+            SELECTABLE_LANGUAGE_CODES, ("en", "vi", "ja", "zh-CN", "hi", "ko")
+        )
+        self.assertTrue(set(SELECTABLE_LANGUAGE_CODES).issubset(i18n.LANGUAGES))
+        from museum.views import LanguageSettingsView
+        view = LanguageSettingsView(None, "test-user", "en")
+        self.assertEqual(
+            {option.value for option in view.children[0].options},
+            set(SELECTABLE_LANGUAGE_CODES),
+        )
+        view._rebuild_select()
+        self.assertEqual(
+            {option.value for option in view.children[0].options},
+            set(SELECTABLE_LANGUAGE_CODES),
+        )
+
+    def test_help_center_copy_is_complete_for_every_active_language(self):
+        from museum.help_i18n import HELP_PHRASES, help_text
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        active = set(SELECTABLE_LANGUAGE_CODES) - {"en"}
+        self.assertEqual(set(HELP_PHRASES), active)
+        key_sets = [set(HELP_PHRASES[locale]) for locale in sorted(active)]
+        self.assertTrue(key_sets)
+        self.assertTrue(all(keys == key_sets[0] for keys in key_sets[1:]))
+        for locale in active:
+            for source, translated in HELP_PHRASES[locale].items():
+                with self.subTest(locale=locale, source=source):
+                    self.assertTrue(translated.strip())
+                    self.assertNotEqual(translated, source)
+
+        self.assertEqual(
+            help_text("zh-CN", "Choose a module. Each row explains what it does; use the button on the right to open it."),
+            "请选择一个模块。每一行都会说明其用途，点击右侧按钮即可打开。",
+        )
+        self.assertEqual(
+            help_text("zh-CN", "🌱 01 / Start & Daily"),
+            "🌱 01 / 入门与每日",
+        )
+        self.assertEqual(
+            help_text("zh-CN", "Open the Honkai: Star Rail character image archive."),
+            "打开 Honkai: Star Rail 角色图片档案。",
+        )
+        self.assertEqual(
+            help_text("zh-CN", "⚔️ Build & Weapon Archive"),
+            "⚔️ 配装与武装档案",
+        )
+        self.assertEqual(
+            help_text("zh-CN", "Character Build Directory"),
+            "角色配装目录",
+        )
+
+    def test_every_help_category_and_command_description_has_localized_copy(self):
+        from museum.help_i18n import help_text
+
+        root = Path(__file__).resolve().parents[1]
+        tree = ast.parse((root / "bot.py").read_text(encoding="utf-8"))
+        help_class = next(
+            node for node in tree.body
+            if isinstance(node, ast.ClassDef) and node.name == "HelpMenuView"
+        )
+        assignments = {
+            target.id: ast.literal_eval(node.value)
+            for node in help_class.body
+            if isinstance(node, ast.Assign)
+            for target in node.targets
+            if isinstance(target, ast.Name)
+            and target.id in {"MUSEUM_CATEGORIES", "MUSEUM_COMMANDS"}
+        }
+        sources = []
+        for _key, title, _emoji, description in assignments["MUSEUM_CATEGORIES"]:
+            sources.extend((title, description))
+        for commands in assignments["MUSEUM_COMMANDS"].values():
+            for _command_label, description, _command_name, _runnable in commands:
+                sources.append(description)
+
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+        for locale in set(SELECTABLE_LANGUAGE_CODES) - {"en"}:
+            for source in sources:
+                with self.subTest(locale=locale, source=source):
+                    self.assertNotEqual(
+                        help_text(locale, source, ui_text),
+                        source,
+                        "Help Center copy fell back to English",
+                    )
 
     def test_shop_view_sends_localized_initial_embed_and_controls(self):
         from museum.views import MuseumShopView
@@ -196,10 +286,10 @@ class LocalizationTests(unittest.TestCase):
             r"""(?:label|placeholder|title|description|content)\s*=\s*["']([^"'\n]{3,140})["']|"""
             r"""(?:TextDisplay|Button|SelectOption|TextInput|Embed)\s*\(\s*["']([^"'\n]{3,140})["']"""
         )
-        sources = (
-            "museum/cog.py", "museum/extra_cog.py",
-            "museum/views.py", "museum/build_view.py", "museum/phone_mode.py",
-        )
+        sources = ["bot.py"] + [
+            str(path.relative_to(root))
+            for path in sorted((root / "museum").glob("*.py"))
+        ]
         candidates = set()
         for relative in sources:
             source = (root / relative).read_text(encoding="utf-8")
@@ -213,7 +303,7 @@ class LocalizationTests(unittest.TestCase):
             for source in sorted(candidates):
                 if ui_text(locale, source) == source:
                     missing.append((locale, source))
-        self.assertEqual(missing, [], "Untranslated static Discord UI copy: " + repr(missing[:40]))
+        self.assertEqual(missing, [], "Untranslated static Discord UI copy: " + repr(missing))
 
     def test_build_search_help_is_fully_translated(self):
         title = ui_text("vi", "⌕ Browse & search")
