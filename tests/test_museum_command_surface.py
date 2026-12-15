@@ -101,6 +101,8 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
         self.assertIn('message = getattr(parent, "message", None)', modal)
         self.assertIn("_localized_message_edit(", modal)
         self.assertNotIn("interaction.response.edit_message(", modal)
+        self.assertIn("parent.image_message.edit(attachments=parent.banner_files)", modal)
+        self.assertIn("attachments=parent.render_files", modal)
 
     def test_help_center_uses_right_aligned_museum_sections(self):
         source = (ROOT / "bot.py").read_text(encoding="utf-8")
