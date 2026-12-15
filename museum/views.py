@@ -1781,7 +1781,14 @@ class MuseumView(discord.ui.View):
         )
     )
     art_signature = tuple(
-        (name, str((pool.get(name) or {}).get("local_image") or ""))
+        (
+            name,
+            str((pool.get(name) or {}).get("local_image") or ""),
+            os.stat((pool.get(name) or {}).get("local_image")).st_mtime_ns
+            if (pool.get(name) or {}).get("local_image")
+            and os.path.isfile((pool.get(name) or {}).get("local_image"))
+            else 0,
+        )
         for name in names
     )
     cache_key = (
