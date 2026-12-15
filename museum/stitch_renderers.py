@@ -1035,6 +1035,14 @@ def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, ac
         ("spark", "Synergy", f"×{synergy:.2f}", ui.SECONDARY),
     ]
 
+    def member_entry(member):
+        info = pool.get(member) or {}
+        art_path = info.get("local_image") or find_image(member, info)
+        arm = (player.get("equipped_armaments") or {}).get(member) or info.get("armament") or "No Armament"
+        return {"name": member, **info, "local_image": art_path, "image_path": art_path,
+                "armament": arm, "rarity": info.get("rarity") or "Common",
+                "game": info.get("game") or "HSR"}
+
     if phone_mode:
         # A genuine phone-first vertical dashboard, not a scaled desktop panel.
         def phone_panel(box, heading, accent=ui.PRIMARY):
@@ -1130,14 +1138,6 @@ def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, ac
         fill_w = int(w * min(1.0, max(0.0, rate)))
         if fill_w > 4:
             draw.rounded_rectangle((x, y+22, x+fill_w, y+36), radius=7, fill=ui.SUCCESS)
-
-    def member_entry(member):
-        info = pool.get(member) or {}
-        art_path = info.get("local_image") or find_image(member, info)
-        arm = (player.get("equipped_armaments") or {}).get(member) or info.get("armament") or "No Armament"
-        return {"name": member, **info, "local_image": art_path, "image_path": art_path,
-                "armament": arm, "rarity": info.get("rarity") or "Common",
-                "game": info.get("game") or "HSR"}
 
     if tab == "team":
         card_w, card_h = 556, 340
