@@ -34889,3 +34889,37 @@ PHRASES.setdefault("fr", {}).update({
 PHRASES.setdefault("de", {}).update({
     "Select one answer below. Results are visible only to authorized moderators.": "Wähle unten eine Antwort. Ergebnisse sind nur für berechtigte Moderatoren sichtbar."
 })
+
+
+PHRASES.setdefault("vi", {}).update({
+    "Please provide an IANA timezone, e.g. Asia/Ho_Chi_Minh.": "Vui lòng nhập múi giờ IANA, ví dụ: Asia/Ho_Chi_Minh.",
+    "Unknown IANA timezone. Examples: Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York.": "Múi giờ IANA không hợp lệ. Ví dụ: Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York.",
+})
+PHRASES.setdefault("ja", {}).update({
+    "Please provide an IANA timezone, e.g. Asia/Ho_Chi_Minh.": "IANAタイムゾーンを入力してください。例：Asia/Tokyo。",
+    "Unknown IANA timezone. Examples: Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York.": "不明なIANAタイムゾーンです。例：Asia/Tokyo、Europe/Paris、America/New_York。",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "Please provide an IANA timezone, e.g. Asia/Ho_Chi_Minh.": "请输入 IANA 时区，例如：Asia/Ho_Chi_Minh。",
+    "Unknown IANA timezone. Examples: Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York.": "未知的 IANA 时区。示例：Asia/Ho_Chi_Minh、Asia/Tokyo、Europe/Paris、America/New_York。",
+})
+PHRASES.setdefault("hi", {}).update({
+    "Please provide an IANA timezone, e.g. Asia/Ho_Chi_Minh.": "कृपया IANA समय क्षेत्र दें, जैसे Asia/Ho_Chi_Minh।",
+    "Unknown IANA timezone. Examples: Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York.": "अज्ञात IANA समय क्षेत्र। उदाहरण: Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York।",
+})
+PHRASES.setdefault("ko", {}).update({
+    "Please provide an IANA timezone, e.g. Asia/Ho_Chi_Minh.": "IANA 시간대를 입력하세요. 예: Asia/Ho_Chi_Minh",
+    "Unknown IANA timezone. Examples: Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York.": "알 수 없는 IANA 시간대입니다. 예: Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York",
+})
+PHRASES.setdefault("es", {}).update({
+    "Please provide an IANA timezone, e.g. Asia/Ho_Chi_Minh.": "Indica una zona horaria IANA, por ejemplo, Asia/Ho_Chi_Minh.",
+    "Unknown IANA timezone. Examples: Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York.": "Zona horaria IANA desconocida. Ejemplos: Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York.",
+})
+PHRASES.setdefault("fr", {}).update({
+    "Please provide an IANA timezone, e.g. Asia/Ho_Chi_Minh.": "Indiquez un fuseau horaire IANA, par exemple Asia/Ho_Chi_Minh.",
+    "Unknown IANA timezone. Examples: Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York.": "Fuseau horaire IANA inconnu. Exemples : Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York.",
+})
+PHRASES.setdefault("de", {}).update({
+    "Please provide an IANA timezone, e.g. Asia/Ho_Chi_Minh.": "Gib eine IANA-Zeitzone an, z. B. Asia/Ho_Chi_Minh.",
+    "Unknown IANA timezone. Examples: Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York.": "Unbekannte IANA-Zeitzone. Beispiele: Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York.",
+})
