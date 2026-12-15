@@ -308,14 +308,16 @@ def _role_changes(selected: set[str], owned: set[str], action: str):
 
 
 class GameRoleSelect(discord.ui.Select):
-    def __init__(self, action: str):
+    def __init__(self, action: str, language: str = "en"):
         self.action = action
+        self.language = normalize_language(language)
+        action_label = ui_text(self.language, "Add" if action == "add" else "Remove")
         options = [
-            discord.SelectOption(label=label, value=key, description=f"{'Add' if action == 'add' else 'Remove'} {label}")
+            discord.SelectOption(label=label, value=key, description=f"{action_label} {label}")
             for key, (label, _) in GAME_ROLES.items()
         ]
         super().__init__(
-            placeholder="Add game roles…" if action == "add" else "Remove game roles…",
+            placeholder=ui_text(self.language, "Add game roles…" if action == "add" else "Remove game roles…"),
             min_values=1,
             max_values=len(options),
             options=options,
@@ -324,7 +326,7 @@ class GameRoleSelect(discord.ui.Select):
 
     async def callback(self, interaction: discord.Interaction):
         if interaction.guild is None:
-            return await interaction.response.send_message("Use this menu inside the server.", ephemeral=True)
+            return await interaction.response.send_message(ui_text(self.language, "Use this menu inside the server."), ephemeral=True)
         await interaction.response.defer(ephemeral=True, thinking=True)
         owned_names = {role.name for role in interaction.user.roles}
         owned = {key for key, (label, _) in GAME_ROLES.items() if label in owned_names}
@@ -345,10 +347,10 @@ class GameRoleSelect(discord.ui.Select):
                     changed.append(f"- {label}")
         except discord.Forbidden:
             return await interaction.followup.send(
-                "I cannot manage these roles. Move the ASTRIX bot role above the game roles and grant Manage Roles.",
+                ui_text(self.language, "I cannot manage these roles. Move the ASTRIX bot role above the game roles and grant Manage Roles."),
                 ephemeral=True,
             )
-        summary = "\n".join(changed) if changed else "No role changes were needed."
+        summary = "\n".join(changed) if changed else ui_text(self.language, "No role changes were needed.")
         await interaction.followup.send(summary, ephemeral=True)
 
 def _guild_ui_language(guild) -> str:
@@ -366,8 +368,8 @@ class GameRoleView(discord.ui.View):
     def __init__(self, language: str = "en"):
         super().__init__(timeout=None)
         self.language = normalize_language(language)
-        self.add_item(GameRoleSelect("add"))
-        self.add_item(GameRoleSelect("remove"))
+        self.add_item(GameRoleSelect("add", self.language))
+        self.add_item(GameRoleSelect("remove", self.language))
         localize_view(self, self.language)
 
 
