@@ -714,7 +714,8 @@ def render_museum_gallery(
 ):
     """Curio-first exhibition: spacious archive cards with a true single-column phone layout."""
     width = 1200
-    per_page = 2 if int(per_page or 4) <= 2 else 4
+    requested_page_size = int(per_page or 4)
+    per_page = 1 if requested_page_size <= 1 else (2 if requested_page_size <= 2 else 4)
     total_pages = max(1, (len(names) + per_page - 1) // per_page)
     chips = [
         (f"MUSEUM LV  {player.get('museum_lv', 1)}", ui.PRIMARY),
@@ -723,7 +724,7 @@ def render_museum_gallery(
         (f"PAGE  {page + 1}/{total_pages}", ui.SECONDARY),
     ]
     image = _base(
-        width, 900 if per_page == 2 else 820,
+        width, 900 if per_page <= 2 else 820,
         "THE ASTRIX CURIO ARCHIVE",
         f"{str(player.get('museum_name') or 'CURATOR').upper()}'S EXHIBITION",
         "Original ASTRIX Curios • Restore rare discoveries and curate your own display",
@@ -732,9 +733,10 @@ def render_museum_gallery(
     draw = ImageDraw.Draw(image, "RGBA")
     shown = names[page * per_page:(page + 1) * per_page]
     displayed = set(player.get("displayed", []) or [])
-    mobile_layout = per_page == 2
+    mobile_layout = per_page <= 2
+    single_phone_detail = per_page == 1
     card_w = width - 76 if mobile_layout else 556
-    card_h = 300 if mobile_layout else 272
+    card_h = 570 if single_phone_detail else (300 if mobile_layout else 272)
     for i in range(per_page):
         name = shown[i] if i < len(shown) else None
         if mobile_layout:
@@ -755,7 +757,7 @@ def render_museum_gallery(
         accent = RARITY.get(rarity, ui.ON_MUTED)
         ui.corner_frame(draw, (x, y, x + card_w, y + card_h),
                         accent=accent, corner=14)
-        art_width = 330 if mobile_layout else 236
+        art_width = 500 if single_phone_detail else (330 if mobile_layout else 236)
         art_box = (x + 10, y + 10, x + 10 + art_width, y + card_h - 10)
         if not _paste_art(image, image_resolver(name, info), art_box):
             _placeholder(draw, art_box, "CURIO ARTWORK")
