@@ -1259,7 +1259,7 @@ def _render_build_phone_page(d: dict, tab: int, art_path: str | None,
         focus = [focus]
     alternatives = [item for item in (d.get("alternatives") or []) if isinstance(item, dict)]
     bonds = [item for item in (d.get("bonds") or []) if isinstance(item, dict)]
-    stats = d.get("stat_priority") or []
+    stats = d.get("substat_priority") or d.get("stat_priority") or []
     if isinstance(stats, str):
         stats = [stats]
 
@@ -1342,22 +1342,66 @@ def _render_build_phone_page(d: dict, tab: int, art_path: str | None,
         x, y, w = panel(1040, 650, "EQUIPMENT AFFINITY & STAT PRIORITY", ui.PRIMARY)
         body(x, y, w, d.get("equipment_affinity") or
              "No equipment affinity has been curated yet.", 17, ui.ON_MUTED, 4)
-        _section_title(draw, x, y+120, "ASTRIX STAT PRIORITY", ui.PRIMARY)
-        for i, value in enumerate(stats[:6]):
-            _stat_row(draw, x, y+154+i*58, w, "gem", f"PRIORITY {i+1}", value,
-                      ui.SECONDARY, size=18, height=50)
+        equipment_sets = d.get("equipment_sets") or []
+        if equipment_sets:
+            _section_title(draw, x, y+112, "CURATED EQUIPMENT SETS", ui.PRIMARY)
+            for i, item in enumerate(equipment_sets[:3]):
+                if isinstance(item, dict):
+                    label = item.get("name") or item.get("set") or "Equipment set"
+                    note = item.get("reason") or item.get("effect") or ""
+                else:
+                    label, note = str(item), ""
+                body(x, y+146+i*56, w, label + (f" — {note}" if note else ""),
+                     15, ui.ON_SURFACE, 2, True)
+        main_stats = d.get("main_stats") or {}
+        if isinstance(main_stats, dict) and main_stats:
+            _section_title(draw, x, y+330, "MAIN STAT PRIORITY", ui.PRIMARY)
+            for i, (slot, value) in enumerate(list(main_stats.items())[:4]):
+                _stat_row(draw, x, y+364+i*48, w, "gem", str(slot), str(value),
+                          ui.SECONDARY, size=16, height=42)
+        _section_title(draw, x, y+560, "SUBSTAT PRIORITY", ui.PRIMARY)
+        for i, value in enumerate(stats[:4]):
+            _stat_row(draw, x, y+594+i*42, w, f"gem", f"PRIORITY {i+1}", value,
+                      ui.SECONDARY, size=16, height=38)
 
     elif tab == 2:
         x, y, w = panel(CONTENT_TOP, 520, "BEST TEAM / SYNERGY LOGIC", ui.CYAN)
-        synergies = d.get("team_synergy") or []
-        if isinstance(synergies, str):
-            synergies = [synergies]
-        if synergies:
-            for i, line in enumerate(synergies[:5]):
-                body(x, y+i*84, w, f"{i+1:02d}  {line}", 18, ui.ON_SURFACE, 3)
+        recommended_team = d.get("recommended_team") or []
+        if recommended_team:
+            _section_title(draw, x, y, "CURATED BEST TEAM", ui.PRIMARY)
+            for i, member in enumerate(recommended_team[:4]):
+                if isinstance(member, dict):
+                    label = member.get("name") or "Unknown member"
+                    meta = " • ".join(str(v) for v in (member.get("game"), member.get("role")) if v)
+                    note = member.get("reason") or member.get("description") or ""
+                else:
+                    label, meta, note = str(member), "", ""
+                body(x, y+34+i*76, w, f"{i+1}. {label}" + (f" · {meta}" if meta else ""),
+                     17, ui.ON_SURFACE, 2, True)
+                if note:
+                    body(x+28, y+62+i*76, w-28, note, 14, ui.ON_MUTED, 2)
         else:
-            body(x, y, w, "No character-specific teammate lineup is curated. This panel shows role logic only; teammate names are not invented.",
-                 17, ui.ON_MUTED, 5)
+            synergies = d.get("team_synergy") or []
+            if isinstance(synergies, str):
+                synergies = [synergies]
+            if synergies:
+                for i, line in enumerate(synergies[:4]):
+                    body(x, y+i*84, w, f"{i+1:02d}  {line}", 18, ui.ON_SURFACE, 3)
+            else:
+                body(x, y, w, "No character-specific teammate lineup is curated. This panel shows role logic only; teammate names are not invented.",
+                     17, ui.ON_MUTED, 5)
+        alternative_teams = d.get("alternative_teams") or []
+        if alternative_teams:
+            _section_title(draw, x, y+360, "ALTERNATIVE TEAMS", ui.SECONDARY)
+            for i, team in enumerate(alternative_teams[:3]):
+                if isinstance(team, dict):
+                    label = team.get("name") or team.get("members") or "Alternative team"
+                    note = team.get("reason") or team.get("description") or ""
+                else:
+                    label, note = str(team), ""
+                body(x, y+394+i*38, w, str(label), 15, ui.ON_SURFACE, 1, True)
+                if note:
+                    body(x+24, y+416+i*38, w-24, note, 13, ui.ON_MUTED, 1)
         x, y, w = panel(720, 760, "ASTRIX CROSS-GAME BONDS", ui.SECONDARY)
         if not bonds:
             body(x, y, w, "No Cross-Game Bond is recorded for this character.", 17, ui.ON_MUTED, 3)
@@ -1376,8 +1420,16 @@ def _render_build_phone_page(d: dict, tab: int, art_path: str | None,
         body(x, y, w, d.get("skill_priority") or
              "Skill priority has not been curated yet.", 18, ui.ON_SURFACE, 5)
         x, y, w = panel(820, 260, "SITUATIONAL / EQUIPMENT NOTES", ui.SECONDARY)
-        body(x, y, w, d.get("equipment_affinity") or
-             "No equipment affinity has been curated yet.", 16, ui.ON_MUTED, 4)
+        situations = d.get("situational_recommendations") or []
+        if isinstance(situations, str):
+            situations = [situations]
+        notes = " • ".join(
+            str(item.get("recommendation") or item.get("reason") or item.get("name") or "")
+            if isinstance(item, dict) else str(item)
+            for item in situations[:4]
+        )
+        body(x, y, w, notes or d.get("equipment_affinity") or
+             "No situational or equipment notes have been curated yet.", 16, ui.ON_MUTED, 4)
         x, y, w = panel(1090, 360, "FIT SCORE BREAKDOWN", ui.PRIMARY)
         components = weapon.get("components") or {}
         for i, (key, label) in enumerate((("stat_fit","STATS"),("passive_fit","EFFECT"),
