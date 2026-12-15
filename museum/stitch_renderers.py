@@ -946,7 +946,7 @@ def render_museum_gallery(
                                ui.ON_SUBTLE, 14)
                 name_size = 24 if len(shown) <= 2 else 20
                 _draw_lines(draw, tx, y + 48,
-                            _wrap(draw, name, _font(name_size, True), tw, 2),
+                            _wrap(draw, name, _font(name_size, True), tw, 1 if len(shown) > 2 else 2),
                             name_size, ui.ON_SURFACE, True, leading=name_size + 4)
                 description = _catalog_banner_text(
                     info.get("description") or info.get("lore")
