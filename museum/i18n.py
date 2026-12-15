@@ -34932,7 +34932,7 @@ PHRASES.setdefault("es", {}).update({
     "Thanks — marked as incomplete for review.":"Gracias: marcado como incompleto para su revisión.",
 })
 PHRASES.setdefault("fr", {}).update({
-    "Helpful":"Utile","Incorrect":"Incorrect","Incomplete":"Incomplet",
+    "Helpful":"Utile","Incorrect":"Inexact","Incomplete":"Incomplet",
     "Thanks — marked helpful.":"Merci : réponse marquée comme utile.",
     "Thanks — flagged for Owner review.":"Merci : transmis au propriétaire pour examen.",
     "Thanks — marked as incomplete for review.":"Merci : réponse signalée comme incomplète.",
