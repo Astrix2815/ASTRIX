@@ -3640,7 +3640,7 @@ class _SectionedCatalogView(discord.ui.LayoutView):
       if self.kind == "unlock":
         selected["fragments"] = int(self.logic.fragments.get(str(selected.get("name") or ""), 0) or 0)
       image = _stitch_renderers.render_index_detail_banner(
-          selected, detail_resolver=self._local_art, _locale=self.language
+          selected, detail_resolver=self._local_art, phone_mode=self.phone_mode, _locale=self.language
       )
       filename = "astrix_catalog_detail.png"
     elif self.kind == "unlock":
