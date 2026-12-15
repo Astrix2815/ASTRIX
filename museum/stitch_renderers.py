@@ -1126,11 +1126,11 @@ def render_team_banner(entries, image_loader, team_buffs=None, phone_mode=False)
                              _wrap(draw, name, _font(19, True), card_w - 28, 1),
                              19, ui.ON_SURFACE, True, leading=23)
         meta = f"{str(entry.get('game') or '—').upper()}  •  {rarity.upper()}"
-        _text(draw, (x + 14, name_y + 4), _fit_text(draw, meta, _font(12, True, True), card_w - 28),
-              12, accent, True, True)
+        _text(draw, (x + 14, name_y + 4), _fit_text(draw, meta, _font(13, True, True), card_w - 28),
+              13, accent, True, True)
         buff_name = str(entry.get("ability_name") or "Character passive")
         buff_desc = _catalog_banner_text(entry.get("ability_desc") or "No individual buff description available.")
-        _section_title(draw, x + 14, name_y + 29, "INDIVIDUAL BUFF", ui.SECONDARY, 12)
+        _section_title(draw, x + 14, name_y + 29, "INDIVIDUAL BUFF", ui.SECONDARY, 13)
         _draw_lines(draw, x + 14, name_y + 52,
                     _wrap(draw, buff_name, _font(15, True), card_w - 28, 1),
                     15, ui.ON_SURFACE, True, leading=18)
