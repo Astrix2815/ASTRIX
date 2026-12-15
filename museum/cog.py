@@ -3592,6 +3592,7 @@ class MuseumGame(commands.Cog):
   ):
     if ctx.interaction and not ctx.interaction.response.is_done():
       await ctx.defer()
+    await asyncio.to_thread(self._sync_character_registry)
     uid = str(ctx.author.id)
     roll_cnt, cur_type = parse_pull_arguments(count, currency)
 
