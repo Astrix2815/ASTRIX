@@ -6811,7 +6811,9 @@ class CuratorProfileView(discord.ui.View):
     self.active_section = "overview"
     self.message = None
     self._dashboard_cache: dict[str, bytes] = {}
-    if overview_image is not None:
+    # The legacy overview image is desktop-composed. Phone Mode must render
+    # its own vertical overview rather than reusing that cached attachment.
+    if overview_image is not None and not self.phone_mode:
       self._dashboard_cache["overview"] = overview_image
     self._rebuild_controls()
 
