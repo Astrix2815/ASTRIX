@@ -1696,7 +1696,9 @@ class MuseumView(discord.ui.View):
     self.tier_filter = "All"
     self.sort_order = "az"
     self.message = None
+    self.image_message = None
     self._gallery_cache: dict[tuple, bytes] = {}
+    self._banner_cache: dict[tuple, bytes] = {}
     self._rebuild_controls()
 
   async def _check_owner(self, interaction: discord.Interaction) -> bool:
@@ -1794,6 +1796,51 @@ class MuseumView(discord.ui.View):
     self._gallery_cache[cache_key] = payload
     return discord.File(io.BytesIO(payload), filename="astrix_museum_exhibition.jpg")
 
+  def _build_museum_banner(self, player: dict, names: list[str], max_slots: int) -> discord.File:
+    pool = getattr(self.cog, "artifact_pool", {}) or {}
+    featured_name = next(
+        (
+            name for name, info in pool.items()
+            if str((info or {}).get("id") or "") == "CUR-001"
+        ),
+        ASTRIX_CURIO_ARCHIVE[0]["name"],
+    )
+    featured_info = dict(pool.get(featured_name) or {})
+    if not featured_info:
+      featured_info = {
+          "id": "CUR-001",
+          "category": ASTRIX_CURIO_ARCHIVE[0]["category"],
+          "description": get_curio_description(featured_name),
+      }
+    image_path = featured_info.get("local_image")
+    if not (image_path and os.path.isfile(image_path)):
+      image_path = find_local_artwork(featured_name, featured_info)
+    displayed_count = len(self._get_active_displayed(player))
+    locale = normalize_language(player.get("language") or self.language)
+    cache_key = (
+        locale, featured_name, str(image_path or ""),
+        int(player.get("museum_lv", 1) or 1),
+        str(player.get("museum_name") or ""),
+        len(names), displayed_count, max_slots,
+        os.path.getmtime(image_path) if image_path and os.path.isfile(image_path) else 0,
+    )
+    payload = self._banner_cache.get(cache_key)
+    if payload is None:
+      render_player = dict(player)
+      render_player["language"] = locale
+      image = _stitch_renderers.render_museum_banner(
+          render_player, featured_name, featured_info, image_path,
+          max_slots, len(names), displayed_count,
+          _locale=locale,
+      )
+      buffer = io.BytesIO()
+      image.save(buffer, format="JPEG", quality=95, optimize=True, subsampling=0)
+      payload = buffer.getvalue()
+      if len(self._banner_cache) >= 8:
+        self._banner_cache.clear()
+      self._banner_cache[cache_key] = payload
+    return discord.File(io.BytesIO(payload), filename="astrix_museum_banner.jpg")
+
   def build_payload(self, player: dict | None = None) -> tuple[discord.Embed, list[discord.File]]:
     p = player or self.player
     pool = getattr(self.cog, "artifact_pool", {}) or {}
@@ -1837,10 +1884,34 @@ class MuseumView(discord.ui.View):
         info = pool.get(name) or {}
         notes.append(f"**{name}** — {get_curio_description(name, info)[:220]}")
       embed.add_field(name="EXHIBIT NOTES", value="\n".join(notes)[:1024], inline=False)
+    banner = self._build_museum_banner(p, names, max_slots)
     gallery = self._build_museum_gallery(p, names, self.page, max_slots, synergy)
-    embed.set_image(url="attachment://astrix_museum_exhibition.jpg")
     embed.set_footer(text=f"Page {self.page + 1}/{pages} • Browse restored Curios • Highlighted entries are on display")
-    return embed, [gallery]
+    # Send artwork as a standalone image message above the interactive panel.
+    # This avoids clients silently dropping the attached embed image.
+    return embed, [banner, gallery]
+
+  async def _update_gallery(
+      self, interaction: discord.Interaction,
+      embed: discord.Embed, files: list[discord.File],
+  ):
+    locale = _view_locale(self)
+    image_message = getattr(self, "image_message", None)
+    if image_message is not None:
+      await _localized_message_edit(image_message, locale, attachments=files)
+      await _localized_message_edit(
+          interaction.message, locale, embed=embed, view=self,
+      )
+      return
+    # Defensive fallback for restored views whose image-message reference is gone.
+    if files:
+      embed.set_image(url="attachment://astrix_museum_exhibition.jpg")
+      await _localized_message_edit(
+          interaction.message, locale, embed=embed,
+          attachments=[files[-1]], view=self,
+      )
+    else:
+      await _localized_message_edit(interaction.message, locale, embed=embed, view=self)
 
   def _rebuild_controls(self):
     self.category_filter = getattr(self, "category_filter", "All")
@@ -1898,10 +1969,7 @@ class MuseumView(discord.ui.View):
       self.page = 0
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload)
-      await _localized_message_edit(
-          interaction.message, _view_locale(self),
-          embed=embed, attachments=files, view=self,
-      )
+      await self._update_gallery(interaction, embed, files)
 
     category_select.callback = _on_category
     self.add_item(category_select)
@@ -1934,10 +2002,7 @@ class MuseumView(discord.ui.View):
       self.page = 0
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload)
-      await _localized_message_edit(
-          interaction.message, _view_locale(self),
-          embed=embed, attachments=files, view=self,
-      )
+      await self._update_gallery(interaction, embed, files)
 
     sort_select.callback = _on_sort
     self.add_item(sort_select)
@@ -2022,10 +2087,7 @@ class MuseumView(discord.ui.View):
       self.page = 0
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload)
-      await _localized_message_edit(
-          interaction.message, _view_locale(self),
-          embed=embed, attachments=files, view=self,
-      )
+      await self._update_gallery(interaction, embed, files)
 
     async def change_page(interaction: discord.Interaction, delta: int):
       if not await self._check_owner(interaction):
@@ -2034,10 +2096,7 @@ class MuseumView(discord.ui.View):
       self.page = max(0, min(pages - 1, self.page + delta))
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload)
-      await _localized_message_edit(
-          interaction.message, _view_locale(self),
-          embed=embed, attachments=files, view=self,
-      )
+      await self._update_gallery(interaction, embed, files)
 
     async def auto_curate(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -2053,10 +2112,7 @@ class MuseumView(discord.ui.View):
       self.page = 0
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload, player)
-      await _localized_message_edit(
-          interaction.message, _view_locale(self),
-          embed=embed, attachments=files, view=self,
-      )
+      await self._update_gallery(interaction, embed, files)
 
     async def upgrade(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -2086,10 +2142,7 @@ class MuseumView(discord.ui.View):
       self.page = 0
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload, player)
-      await _localized_message_edit(
-          interaction.message, _view_locale(self),
-          embed=embed, attachments=files, view=self,
-      )
+      await self._update_gallery(interaction, embed, files)
 
     async def refresh(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
@@ -2099,10 +2152,7 @@ class MuseumView(discord.ui.View):
       self.player = self.cog._get_player(self.uid, data)
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload)
-      await _localized_message_edit(
-          interaction.message, _view_locale(self),
-          embed=embed, attachments=files, view=self,
-      )
+      await self._update_gallery(interaction, embed, files)
 
     async def toggle_automation(interaction: discord.Interaction, item_id: str):
       if not await self._check_owner(interaction):
@@ -2133,10 +2183,7 @@ class MuseumView(discord.ui.View):
       self.player = player
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload, player)
-      await _localized_message_edit(
-          interaction.message, _view_locale(self),
-          embed=embed, attachments=files, view=self,
-      )
+      await self._update_gallery(interaction, embed, files)
       state = "ON" if not current else "OFF"
       message = f"{SHOP_ITEMS[item_id]['name']} is now {state}."
       if action_logs:

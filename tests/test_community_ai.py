@@ -329,6 +329,12 @@ class CommunityAICapacityTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(engine.metrics_snapshot()["inflight"], 0)
         await engine.close()
 
+    async def test_default_provider_wait_is_bounded_for_fast_offline_fallback(self):
+        engine = self._engine()
+        self.assertEqual(engine.timeout_seconds, 3.0)
+        self.assertEqual(engine.queue_timeout_seconds, 0.25)
+        await engine.close()
+
     async def test_capacity_settings_are_safely_bounded(self):
         engine = self._engine(
             ASTRIX_AI_MAX_CONCURRENCY="999",

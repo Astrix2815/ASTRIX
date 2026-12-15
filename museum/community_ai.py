@@ -266,8 +266,10 @@ class CommunityAI:
         }
         default_model = defaults.get(self.provider, "qwen2.5:3b")
         self.model = str(env.get("ASTRIX_AI_MODEL") or default_model).strip()
+        # The model only improves an already-grounded offline answer. Keep its
+        # wait short so provider stalls cannot make ordinary chat feel frozen.
         self.timeout_seconds = self._bounded_float(
-            env.get("ASTRIX_AI_TIMEOUT"), 8.0, 4.0, 60.0
+            env.get("ASTRIX_AI_TIMEOUT"), 3.0, 2.0, 60.0
         )
         self.max_concurrency = self._bounded_int(
             env.get("ASTRIX_AI_MAX_CONCURRENCY"), 8, 1, 128
@@ -276,7 +278,7 @@ class CommunityAI:
             env.get("ASTRIX_AI_MAX_QUEUE"), 64, 0, 2048
         )
         self.queue_timeout_seconds = self._bounded_float(
-            env.get("ASTRIX_AI_QUEUE_TIMEOUT"), 0.75, 0.05, 30.0
+            env.get("ASTRIX_AI_QUEUE_TIMEOUT"), 0.25, 0.05, 30.0
         )
         self.cache_ttl_seconds = self._bounded_float(
             env.get("ASTRIX_AI_CACHE_TTL"), 300.0, 0.0, 3600.0

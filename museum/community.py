@@ -1497,6 +1497,40 @@ class CommunityCog(commands.Cog):
         from museum.community_knowledge_evolution import KnowledgeEvolutionStore
         self.knowledge_evolution = KnowledgeEvolutionStore(self.assistant.knowledge_gaps.db_path)
         self._natural_chat_rate_limiter = NaturalChatRateLimiter()
+        # Language/timezone rarely change; keep a short per-user cache so every
+        # natural-chat message does not round-trip to Neon for the same settings.
+        self._message_profile_cache: dict[tuple[int, int], tuple[float, str, str]] = {}
+        self._message_profile_cache_ttl = 20.0
+
+    async def _get_message_profile_context(self, museum, user_id: int, guild_id: int | None):
+        key = (int(guild_id or 0), int(user_id))
+        now = time.monotonic()
+        cached = self._message_profile_cache.get(key)
+        if cached and now - cached[0] < self._message_profile_cache_ttl:
+            return cached[1], cached[2]
+        language, timezone_name = ("vi" if museum is None else "en"), "UTC"
+        if museum is not None:
+            try:
+                save_data = await asyncio.to_thread(museum._load_saves)
+                player = museum._get_player(str(user_id), save_data)
+                guild_zones = save_data.get("_guild_timezones", {})
+                guild_zone = guild_zones.get(str(guild_id)) if guild_id else None
+                from museum.i18n import normalize_language
+                language = normalize_language(player.get("language", "en"))
+                timezone_name = player.get("timezone") or guild_zone or "UTC"
+            except (AttributeError, KeyError, TypeError, ValueError, OSError):
+                pass
+        self._message_profile_cache[key] = (now, language, timezone_name)
+        if len(self._message_profile_cache) > 5000:
+            expired = [
+                cache_key for cache_key, value in self._message_profile_cache.items()
+                if now - value[0] >= self._message_profile_cache_ttl
+            ]
+            for cache_key in expired:
+                self._message_profile_cache.pop(cache_key, None)
+            while len(self._message_profile_cache) > 5000:
+                self._message_profile_cache.pop(next(iter(self._message_profile_cache)))
+        return language, timezone_name
 
     async def cog_load(self):
         await self.assistant.start()
@@ -2607,21 +2641,11 @@ class CommunityCog(commands.Cog):
                 int(message.guild.id), int(message.channel.id), int(message.author.id)
             ):
                 return
-        language = "vi"
-        player = {}
-        timezone_name = "UTC"
-        try:
-            museum = self.bot.get_cog("MuseumGame")
-            if museum is not None:
-                save_data = await asyncio.to_thread(museum._load_saves)
-                player = museum._get_player(str(message.author.id), save_data)
-                guild_zones = save_data.get("_guild_timezones", {})
-                guild_zone = guild_zones.get(str(message.guild.id)) if message.guild else None
-                timezone_name = player.get("timezone") or guild_zone or "UTC"
-                from museum.i18n import normalize_language
-                language = normalize_language(player.get("language", "en"))
-        except (AttributeError, KeyError, TypeError, ValueError, OSError):
-            language = "en"
+        museum = self.bot.get_cog("MuseumGame")
+        language, timezone_name = await self._get_message_profile_context(
+            museum, int(message.author.id),
+            int(message.guild.id) if message.guild else None,
+        )
         timezone_name = get_timezone(timezone_name).key
         clean = self.assistant._clean(content)
         channel_answer = answer_server_channel_question(message.guild, message.author, clean, language)

@@ -654,6 +654,61 @@ def render_unlock_grid(
 # --- Museum --------------------------------------------------------------------
 
 @_localized_banner
+def render_museum_banner(
+    player, featured_name, featured_info, image_path, max_slots,
+    collection_count, displayed_count,
+):
+    """Wide, standalone Museum hero banner with a real Curio illustration."""
+    width, height = 1200, 360
+    chips = [
+        (f"MUSEUM LV  {player.get('museum_lv', 1)}", ui.PRIMARY),
+        (f"ON DISPLAY  {displayed_count}/{max_slots}", ui.SUCCESS),
+        (f"{collection_count} COLLECTED", ui.SECONDARY),
+        ("30 ORIGINAL CURIOS", ui.MYTHIC),
+    ]
+    image = _base(
+        width, height,
+        "THE ASTRIX CURIO ARCHIVE",
+        f"{str(player.get('museum_name') or 'CURATOR').upper()}'S MUSEUM",
+        "A private exhibition of original ASTRIX discoveries",
+        chips=chips,
+    )
+    draw = ImageDraw.Draw(image, "RGBA")
+    box = (38, CONTENT_TOP, width - 38, height - 22)
+    ui.corner_frame(draw, box, accent=ui.PRIMARY, fill=ui.SURFACE_LOW, corner=18)
+    art_box = (52, CONTENT_TOP + 12, 390, height - 38)
+    if not _paste_art(image, image_path, art_box):
+        _placeholder(draw, art_box, "ASTRIX CURIO ARTWORK")
+    tx = 420
+    tw = width - 470
+    info = featured_info if isinstance(featured_info, dict) else {}
+    curio_id = str(info.get("id") or "CUR-001")
+    category = str(info.get("category") or "THE STARBOUND ATLAS")
+    _section_title(draw, tx, CONTENT_TOP + 18,
+                   f"FEATURED EXHIBIT  /  {curio_id}  /  {category}",
+                   ui.SECONDARY, 14)
+    name = str(featured_name or "The Atlas of Dying Stars")
+    name_y = _draw_lines(
+        draw, tx, CONTENT_TOP + 48,
+        _wrap(draw, name, _font(31, True), tw, 2),
+        31, ui.ON_SURFACE, True, leading=36,
+    )
+    description = str(
+        info.get("description") or info.get("lore")
+        or "The ASTRIX Curio Archive preserves rare discoveries from across the multiverse."
+    )
+    _draw_lines(
+        draw, tx, name_y + 8,
+        _wrap(draw, description, _font(17), tw, 2),
+        17, ui.ON_MUTED, leading=23,
+    )
+    _text(draw, (tx, height - 48),
+          "30 ORIGINAL EXHIBITS  •  SIX COLLECTIONS  •  CURATE YOUR OWN DISPLAY",
+          14, ui.SECONDARY, True, True)
+    return image.convert("RGB")
+
+
+@_localized_banner
 def render_museum_gallery(
     player, names, page, max_slots, synergy, pool, image_resolver, per_page=4
 ):

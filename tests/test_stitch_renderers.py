@@ -4,7 +4,7 @@ from PIL import Image
 
 from museum.stitch_renderers import (
     render_index_grid, render_index_detail_banner, render_unlock_grid, render_museum_gallery,
-    render_team_banner, render_profile_dashboard, _paste_full_art,
+    render_team_banner, render_profile_dashboard, render_museum_banner, _paste_full_art,
 )
 
 
@@ -62,6 +62,26 @@ class StitchRendererTests(unittest.TestCase):
             per_page=2,
         )
         self.assertEqual(phone_museum.size, (1200, 900))
+
+    def test_museum_has_a_standalone_horizontal_artwork_banner(self):
+        from museum import stitch_renderers as R
+        R._TEXT_LOG = []
+        try:
+            banner = render_museum_banner(
+                {"museum_lv": 1, "museum_name": "Curator", "displayed": ["The Atlas"]},
+                "The Atlas of Dying Stars",
+                {
+                    "id": "CUR-001", "category": "The Starbound Atlas",
+                    "description": "A preserved map of vanished constellations.",
+                },
+                None, 3, 1, 1,
+            )
+            self.assertEqual(banner.size, (1200, 360))
+            drawn = " ".join(entry[2] for entry in R._TEXT_LOG)
+            self.assertIn("FEATURED EXHIBIT", drawn)
+            self.assertIn("The Atlas of Dying Stars", drawn)
+        finally:
+            R._TEXT_LOG = None
 
     def test_celestial_frame_adds_and_removes_gallery_border(self):
         base = {"museum_lv": 1, "displayed": []}
