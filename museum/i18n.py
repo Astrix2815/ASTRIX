@@ -9583,6 +9583,20 @@ def translate_catalog_description(language: str | None, value: str) -> str:
     return result
 
 
+
+# Bond Archive card action labels used by the dedicated desktop and phone views.
+for _locale, _label in {
+    "vi": "Xem Bond",
+    "ja": "Bondを確認",
+    "zh-CN": "查看羁绊",
+    "hi": "बॉन्ड देखें",
+    "ko": "유대 확인",
+    "es": "Inspeccionar vínculo",
+    "fr": "Inspecter le lien",
+    "de": "Bindung ansehen",
+}.items():
+    PHRASES.setdefault(_locale, {})["Inspect Bond"] = _label
+
 def ui_text(language: str | None, value: str) -> str:
     """Translate UI labels safely without rewriting game data or user content.
 
