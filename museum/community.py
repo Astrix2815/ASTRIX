@@ -351,11 +351,24 @@ class GameRoleSelect(discord.ui.Select):
         summary = "\n".join(changed) if changed else "No role changes were needed."
         await interaction.followup.send(summary, ephemeral=True)
 
+def _guild_ui_language(guild) -> str:
+    """Use the server's preferred locale for shared, non-personalized onboarding panels."""
+    raw = str(getattr(guild, "preferred_locale", "en") or "en").replace("_", "-").lower()
+    if raw.startswith("zh"):
+        return "zh-CN"
+    for code in ("vi", "ja", "hi", "ko", "es", "fr", "de"):
+        if raw == code or raw.startswith(code + "-"):
+            return code
+    return "en"
+
+
 class GameRoleView(discord.ui.View):
-    def __init__(self):
+    def __init__(self, language: str = "en"):
         super().__init__(timeout=None)
+        self.language = normalize_language(language)
         self.add_item(GameRoleSelect("add"))
         self.add_item(GameRoleSelect("remove"))
+        localize_view(self, self.language)
 
 
 class LocalContextAssistant:
@@ -1663,13 +1676,15 @@ class CommunityCog(commands.Cog):
                 roles.append(label)
         role_channel = discord.utils.get(category.text_channels, name="game-roles")
         if role_channel:
+            language = _guild_ui_language(guild)
+            role_embed = discord.Embed(
+                title="✦ Choose Your Game Realms",
+                description="Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.",
+                colour=discord.Colour.from_rgb(155, 123, 255),
+            )
             await role_channel.send(
-                embed=discord.Embed(
-                    title="✦ Choose Your Game Realms",
-                    description="Use Add to subscribe to game updates and Remove to leave a game's role. Your other game roles are kept.",
-                    colour=discord.Colour.from_rgb(155, 123, 255),
-                ),
-                view=GameRoleView(),
+                embed=localize_embed(role_embed, language),
+                view=GameRoleView(language),
             )
         await ctx.send(
             "Game Museum setup complete.\n"
@@ -1684,13 +1699,15 @@ class CommunityCog(commands.Cog):
         channel = discord.utils.get(ctx.guild.text_channels, name="game-roles")
         if channel is None:
             return await ctx.send("Run `a community setup` first.")
+        language = _guild_ui_language(ctx.guild)
+        role_embed = discord.Embed(
+            title="✦ Choose Your Game Realms",
+            description="Select every game you want updates for. You can change your choices at any time.",
+            colour=discord.Colour.from_rgb(155, 123, 255),
+        )
         await channel.send(
-            embed=discord.Embed(
-                title="✦ Choose Your Game Realms",
-                description="Select every game you want updates for. You can change your choices at any time.",
-                colour=discord.Colour.from_rgb(155, 123, 255),
-            ),
-            view=GameRoleView(),
+            embed=localize_embed(role_embed, language),
+            view=GameRoleView(language),
         )
         await ctx.send("Game role menu posted in #game-roles.", delete_after=8)
 
