@@ -34863,3 +34863,29 @@ PHRASES.setdefault("de", {}).update({
     "A report is an allegation, not a finding. Review before taking action.": "Eine Meldung ist eine Behauptung, keine Feststellung. Vor Maßnahmen bitte prüfen.",
     "Survey ID: {pulse_id} • One response per member • You may change your choice while open": "Umfrage-ID: {pulse_id} • Eine Antwort pro Mitglied • Änderung möglich, solange die Umfrage offen ist",
 })
+
+
+PHRASES.setdefault("vi", {}).update({
+    "Select one answer below. Results are visible only to authorized moderators.": "Chọn một câu trả lời bên dưới. Chỉ quản trị viên được cấp quyền mới xem được kết quả."
+})
+PHRASES.setdefault("ja", {}).update({
+    "Select one answer below. Results are visible only to authorized moderators.": "下から1つ選択してください。結果は権限を持つモデレーターのみ閲覧できます。"
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "Select one answer below. Results are visible only to authorized moderators.": "请在下方选择一个答案。只有获授权的版主可以查看结果。"
+})
+PHRASES.setdefault("hi", {}).update({
+    "Select one answer below. Results are visible only to authorized moderators.": "नीचे एक उत्तर चुनें। परिणाम केवल अधिकृत मॉडरेटर देख सकते हैं।"
+})
+PHRASES.setdefault("ko", {}).update({
+    "Select one answer below. Results are visible only to authorized moderators.": "아래에서 하나를 선택하세요. 결과는 권한이 있는 관리자만 볼 수 있습니다."
+})
+PHRASES.setdefault("es", {}).update({
+    "Select one answer below. Results are visible only to authorized moderators.": "Selecciona una respuesta. Solo los moderadores autorizados pueden ver los resultados."
+})
+PHRASES.setdefault("fr", {}).update({
+    "Select one answer below. Results are visible only to authorized moderators.": "Choisissez une réponse. Seuls les modérateurs autorisés peuvent voir les résultats."
+})
+PHRASES.setdefault("de", {}).update({
+    "Select one answer below. Results are visible only to authorized moderators.": "Wähle unten eine Antwort. Ergebnisse sind nur für berechtigte Moderatoren sichtbar."
+})
