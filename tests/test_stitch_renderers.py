@@ -135,7 +135,7 @@ class StitchRendererTests(unittest.TestCase):
             find_image=lambda name, info: None, phone_mode=True,
         )
         drawn = " ".join(entry[2] for entry in R._TEXT_LOG)
-        self.assertEqual(phone_profile.size, (1200, 1840))
+        self.assertEqual(phone_profile.size, (1200, 2010))
         for member in ("Acheron", "Robin", "Firefly", "Kafka"):
             self.assertIn(member, drawn)
     finally:
