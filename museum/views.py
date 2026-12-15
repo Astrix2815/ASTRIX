@@ -1656,11 +1656,13 @@ class PullBannerView(discord.ui.View):
     await _disable_view_on_timeout(self)
 
 class _MuseumSearchModal(discord.ui.Modal, title="Search your exhibition"):
-  query = discord.ui.TextInput(
-      label="Entry name",
-      placeholder="Search characters, weapons or relics...",
-      required=False,
-      max_length=80,
+  query = discord.ui.Label(
+      text="Entry name",
+      component=discord.ui.TextInput(
+          placeholder="Search characters, weapons or relics...",
+          required=False,
+          max_length=80,
+      ),
   )
 
   def __init__(self, view):
@@ -1680,7 +1682,7 @@ class _MuseumSearchModal(discord.ui.Modal, title="Search your exhibition"):
           "The original Museum panel is no longer available. Run a museum command again.",
           ephemeral=True,
       )
-    view.search_query = str(self.query.value or "").strip()
+    view.search_query = str(self.query.component.value or "").strip()
     view.page = 0
     view._rebuild_controls()
     embed, files = await asyncio.to_thread(view.build_payload)
@@ -2308,11 +2310,13 @@ class MuseumView(discord.ui.View):
     await _disable_view_on_timeout(self)
 
 class _InventorySearchModal(discord.ui.Modal, title="Search Inventory"):
-  query_input = discord.ui.TextInput(
-      label="Item name / keyword",
-      placeholder="Search Armaments, Curios, Geodes or items...",
-      required=False,
-      max_length=80,
+  query_input = discord.ui.Label(
+      text="Item name / keyword",
+      component=discord.ui.TextInput(
+          placeholder="Search Armaments, Curios, Geodes or items...",
+          required=False,
+          max_length=80,
+      ),
   )
 
   def __init__(self, inventory_view: "InventoryView"):
@@ -2320,7 +2324,7 @@ class _InventorySearchModal(discord.ui.Modal, title="Search Inventory"):
     localize_modal(self, _saved_locale(inventory_view.cog, inventory_view.uid))
     self.inventory_view = inventory_view
     if inventory_view.search_query:
-      self.query_input.default = inventory_view.search_query
+      self.query_input.component.default = inventory_view.search_query
 
   async def on_submit(self, interaction: discord.Interaction):
     view = self.inventory_view
@@ -2334,7 +2338,7 @@ class _InventorySearchModal(discord.ui.Modal, title="Search Inventory"):
       )
     if not interaction.response.is_done():
       await interaction.response.defer()
-    view.search_query = str(self.query_input.value or "").strip()
+    view.search_query = str(self.query_input.component.value or "").strip()
     view.page = 0
     view._rebuild_controls()
     embed = view.build_embed()
@@ -3241,21 +3245,24 @@ class _TeamSlotSectionModal(discord.ui.Modal):
     armament = parent._equipped(member) if member else ""
     super().__init__(title=f"Edit Team Slot {slot + 1}")
     self.character = discord.ui.TextInput(
-        label="Character name (blank clears slot)",
         placeholder="Enter a restored character name",
         default=member[:80] if member else None,
         required=False,
         max_length=80,
     )
     self.armament = discord.ui.TextInput(
-        label="Armament name (blank unequips)",
         placeholder="Enter a restored Armament name",
         default=armament[:80] if armament else None,
         required=False,
         max_length=80,
     )
-    self.add_item(self.character)
-    self.add_item(self.armament)
+    self.add_item(discord.ui.Label(
+        text="Character name (blank clears slot)", component=self.character
+    ))
+    self.add_item(discord.ui.Label(
+        text="Armament name (blank unequips)", component=self.armament
+    ))
+    localize_modal(self, _view_locale(parent))
 
   async def on_submit(self, interaction: discord.Interaction):
     parent = self.parent_view
@@ -3583,14 +3590,17 @@ class SectionedTeamView(discord.ui.LayoutView):
 class _SectionedCatalogSearchModal(discord.ui.Modal):
   def __init__(self, parent):
     self.parent_view = parent
-    super().__init__(title="Search Collection")
+    super().__init__(title=ui_text(parent.language, "Search Collection"))
     self.query_input = discord.ui.TextInput(
-        label="Name, game or keyword",
         placeholder="Enter a character, Armament, game or keyword...",
         required=False,
         max_length=80,
     )
-    self.add_item(self.query_input)
+    self.add_item(discord.ui.Label(
+        text=ui_text(parent.language, "Name, game or keyword"),
+        component=self.query_input,
+    ))
+    localize_modal(self, parent.language)
 
   async def on_submit(self, interaction: discord.Interaction):
     parent = self.parent_view
@@ -4548,11 +4558,13 @@ class MuseumShopView(discord.ui.View):
     await _disable_view_on_timeout(self)
 
 class _IndexNameSearchModal(discord.ui.Modal, title="Search Museum Index by Name"):
-  query_input = discord.ui.TextInput(
-      label="Name / Keyword",
-      placeholder="e.g. Black Swan, Excalibur, Geode...",
-      required=True,
-      max_length=80,
+  query_input = discord.ui.Label(
+      text="Name / Keyword",
+      component=discord.ui.TextInput(
+          placeholder="e.g. Black Swan, Excalibur, Geode...",
+          required=True,
+          max_length=80,
+      ),
   )
 
   def __init__(self, index_view: "MuseumIndexView"):
@@ -4560,7 +4572,7 @@ class _IndexNameSearchModal(discord.ui.Modal, title="Search Museum Index by Name
     localize_modal(self, index_view.language)
     self.index_view = index_view
     if index_view.search_query:
-      self.query_input.default = index_view.search_query
+      self.query_input.component.default = index_view.search_query
 
   async def on_submit(self, interaction: discord.Interaction):
     view = self.index_view
@@ -4568,7 +4580,7 @@ class _IndexNameSearchModal(discord.ui.Modal, title="Search Museum Index by Name
       return
     if not interaction.response.is_done():
       await interaction.response.defer()
-    view.apply_search(self.query_input.value)
+    view.apply_search(self.query_input.component.value)
     emb, fls = await asyncio.to_thread(view.build_payload)
     message = getattr(view, "message", None) or getattr(interaction, "message", None)
     if message is None:
@@ -5385,11 +5397,13 @@ class AchievementsView(discord.ui.View):
     await _disable_view_on_timeout(self)
 
 class _TeamArmamentSearchModal(discord.ui.Modal, title="Search Armaments"):
-  query_input = discord.ui.TextInput(
-      label="Armament name",
-      placeholder="Enter the weapon / Light Cone / W-Engine name...",
-      required=False,
-      max_length=80,
+  query_input = discord.ui.Label(
+      text="Armament name",
+      component=discord.ui.TextInput(
+          placeholder="Enter the weapon / Light Cone / W-Engine name...",
+          required=False,
+          max_length=80,
+      ),
   )
 
   def __init__(self, team_view: "TeamView"):
@@ -5397,7 +5411,7 @@ class _TeamArmamentSearchModal(discord.ui.Modal, title="Search Armaments"):
     localize_modal(self, _saved_locale(team_view.cog, team_view.uid))
     self.team_view = team_view
     if team_view.armament_search_query:
-      self.query_input.default = team_view.armament_search_query
+      self.query_input.component.default = team_view.armament_search_query
 
   async def on_submit(self, interaction: discord.Interaction):
     view = self.team_view
@@ -5405,7 +5419,7 @@ class _TeamArmamentSearchModal(discord.ui.Modal, title="Search Armaments"):
       return
     if not interaction.response.is_done():
       await interaction.response.defer()
-    view.armament_search_query = str(self.query_input.value or "").strip()
+    view.armament_search_query = str(self.query_input.component.value or "").strip()
     view.armament_page = 0
     view._rebuild_controls()
     message = getattr(view, "message", None) or getattr(interaction, "message", None)
@@ -5420,9 +5434,12 @@ class _TeamArmamentSearchModal(discord.ui.Modal, title="Search Armaments"):
 
 
 class _TeamCharacterSearchModal(discord.ui.Modal, title="Search Characters"):
-  query_input = discord.ui.TextInput(
-      label="Character name", placeholder="Enter a character name...",
-      required=False, max_length=80,
+  query_input = discord.ui.Label(
+      text="Character name",
+      component=discord.ui.TextInput(
+          placeholder="Enter a character name...",
+          required=False, max_length=80,
+      ),
   )
 
   def __init__(self, team_view: "TeamView"):
@@ -5430,7 +5447,7 @@ class _TeamCharacterSearchModal(discord.ui.Modal, title="Search Characters"):
     localize_modal(self, _saved_locale(team_view.cog, team_view.uid))
     self.team_view = team_view
     if team_view.character_search_query:
-      self.query_input.default = team_view.character_search_query
+      self.query_input.component.default = team_view.character_search_query
 
   async def on_submit(self, interaction: discord.Interaction):
     view = self.team_view
@@ -5438,7 +5455,7 @@ class _TeamCharacterSearchModal(discord.ui.Modal, title="Search Characters"):
       return
     if not interaction.response.is_done():
       await interaction.response.defer()
-    view.character_search_query = str(self.query_input.value or "").strip()
+    view.character_search_query = str(self.query_input.component.value or "").strip()
     view.character_page = 0
     view._rebuild_controls()
     message = getattr(view, "message", None) or getattr(interaction, "message", None)
@@ -6251,14 +6268,20 @@ class TeamView(discord.ui.View):
     await _disable_view_on_timeout(self)
 
 class _UnlockNameSearchModal(discord.ui.Modal, title="Search Collection"):
-  query_input = discord.ui.TextInput(label="Name / Keyword", placeholder="Search characters or armaments...", required=False, max_length=80)
+  query_input = discord.ui.Label(
+      text="Name / Keyword",
+      component=discord.ui.TextInput(
+          placeholder="Search characters or armaments...",
+          required=False, max_length=80,
+      ),
+  )
 
   def __init__(self, collection_view: "UnlockedCollectionView"):
     super().__init__(title=ui_text(collection_view.language, "Search Collection"))
     localize_modal(self, collection_view.language)
     self.collection_view = collection_view
     if collection_view.search_query:
-      self.query_input.default = collection_view.search_query
+      self.query_input.component.default = collection_view.search_query
 
   async def on_submit(self, interaction: discord.Interaction):
     view = self.collection_view
@@ -6269,7 +6292,7 @@ class _UnlockNameSearchModal(discord.ui.Modal, title="Search Collection"):
       )
     if not interaction.response.is_done():
       await interaction.response.defer()
-    view.search_query = self.query_input.value.strip()
+    view.search_query = self.query_input.component.value.strip()
     view.page = 0
     view.cursor = 0
     view._rebuild_controls()
