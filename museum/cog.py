@@ -4750,7 +4750,6 @@ class DailyQuestView(discord.ui.View):
       )
     embed.set_image(url="attachment://astrix_daily_quests.png")
     embed.set_footer(text=f"ASTRIX Quest Log · {len(claimable)} claimable")
-    self.claim_button.disabled = not bool(claimable)
     return embed, file
 
   def _build_controls(self):
@@ -4860,10 +4859,11 @@ class _BondSearchModal(discord.ui.Modal, title="Search Bond Archive"):
       )
     self.archive.query = str(self.query.value or "").strip()
     self.archive.page = 0
+    self.archive.selected_entry = None
     self.archive._filter_entries()
+    self.archive._sync()
     await interaction.response.defer()
     if self.archive.message:
-      self.archive.selected_entry = None
       embed, file = await asyncio.to_thread(self.archive.build_payload)
       await self.archive.message.edit(
           embed=embed, attachments=[file], view=self.archive
@@ -4966,7 +4966,6 @@ class BondArchiveView(discord.ui.View):
     self.inspect_select.disabled = not bool(current) or self.selected_entry is not None
 
   def build_embed(self) -> discord.Embed:
-    self._sync()
     game_order = ("HSR", "GI", "WUWA", "ZZZ", "AE")
     game_line = "  ·  ".join(
         f"{self.game_meta[code][0]} {code if self.phone_mode else self.game_meta[code][1]}"
@@ -4994,7 +4993,6 @@ class BondArchiveView(discord.ui.View):
 
   def build_payload(self):
     from museum import stitch_renderers
-    self._sync()
     current = self.pages[self.page] if self.pages else []
     image = stitch_renderers.render_bond_archive_banner(
         current, self.page, len(self.pages), self.query,
@@ -5007,6 +5005,7 @@ class BondArchiveView(discord.ui.View):
     return embed, file
 
   async def _edit(self, interaction):
+    self._sync()
     embed, file = await asyncio.to_thread(self.build_payload)
     await interaction.message.edit(embed=embed, attachments=[file], view=self)
 
