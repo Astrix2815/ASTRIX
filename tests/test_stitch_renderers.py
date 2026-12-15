@@ -570,6 +570,18 @@ class StitchReadabilityTests(unittest.TestCase):
 
 
 
+
+    def test_museum_phone_hero_uses_a_dedicated_taller_layout(self):
+        banner = render_museum_banner(
+            {"museum_lv": 1, "museum_name": "Curator", "displayed": []},
+            "The Atlas of Dying Stars",
+            {"id": "CUR-001", "category": "The Starbound Atlas",
+             "description": "A preserved map of vanished constellations."},
+            None, 3, 0, 0, phone_mode=True,
+        )
+        self.assertEqual(banner.size, (1200, 440))
+
+
 class MuseumStitchLocalizationTests(unittest.TestCase):
     def test_museum_artwork_labels_are_translated_for_every_supported_locale(self):
         from museum.i18n import LANGUAGES, ui_text
