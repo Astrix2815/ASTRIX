@@ -24,6 +24,13 @@ class MuseumViewFilteringTests(unittest.TestCase):
 
     self.assertEqual(view._get_displayed(), ["A Curio"])
     self.assertEqual(view._get_active_displayed(), ["A Curio"])
+    selectors = [item for item in view.children if hasattr(item, "options")]
+    self.assertEqual(len(selectors), 2)
+    for selector in selectors:
+      self.assertLessEqual(
+          sum(bool(option.default) for option in selector.options),
+          selector.max_values,
+      )
 
 
   def test_museum_filters_by_type_game_and_rarity(self):
