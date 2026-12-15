@@ -16,8 +16,6 @@ TIMEZONE_CHOICES = (
     "Australia/Sydney",
     "Pacific/Honolulu",
     "America/Los_Angeles",
-    "America/Denver",
-    "America/Chicago",
     "America/New_York",
     "America/Toronto",
     "America/Sao_Paulo",
