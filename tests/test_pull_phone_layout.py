@@ -2,9 +2,34 @@ import unittest
 from unittest.mock import patch
 
 from museum.views import PullBannerView
+from museum.cog import MuseumGame
 
 
 class PullPhoneLayoutTests(unittest.TestCase):
+
+    def test_supply_pool_excludes_legacy_game_curios_but_includes_astrix_archive(self):
+        cog = MuseumGame.__new__(MuseumGame)
+        cog.artifact_pool = {
+            "Acheron": {"game": "HSR", "section": "Characters", "rarity": "Mythic"},
+            "Signature Armament": {"game": "HSR", "section": "Light Cones", "rarity": "Legendary"},
+            "Ruan Mei's Oddity": {"game": "HSR", "section": "Curios", "rarity": "Mythic"},
+            "Cosmic Big Lotto": {"game": "HSR", "section": "Curios", "rarity": "Legendary"},
+            "Old Relic Set": {"game": "HSR", "section": "Relics", "rarity": "Epic"},
+            "The Celestial Meridian": {
+                "id": "CUR-002", "game": "ASTRIX", "section": "Curios",
+                "rarity": "Common",
+            },
+        }
+        cog._tier_cache_key = None
+        cog._refresh_tier_cache()
+        self.assertEqual(
+            set(cog._all_pool_keys),
+            {"Acheron", "Signature Armament", "The Celestial Meridian"},
+        )
+        self.assertNotIn("Ruan Mei's Oddity", cog._all_pool_keys)
+        self.assertNotIn("Cosmic Big Lotto", cog._all_pool_keys)
+        self.assertIn("The Celestial Meridian", cog._by_tier["Common"])
+
     def test_phone_mode_shows_one_artwork_detail_per_page_without_extra_picker(self):
         with patch("museum.views._saved_phone_mode", return_value=True):
             view = PullBannerView(
