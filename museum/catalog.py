@@ -60,6 +60,55 @@ ASTRIX_CURIO_ARCHIVE = (
     {"id": "CUR-030", "name": "The Eternal Dawn Bell", "category": "Heirlooms of the Firmament"},
 )
 
+CURIO_ARCHIVE_DESCRIPTIONS = {
+    "CUR-001": "The Atlas charts the final paths of stars that have already vanished, preserving constellations no living sky can show.",
+    "CUR-002": "A celestial instrument that traces invisible meridians between distant worlds and their hidden points of convergence.",
+    "CUR-003": "An abandoned observatory whose lenses still gather the fading light of suns erased from history.",
+    "CUR-004": "An hourglass filled with falling starlight; each turn marks a moment when fate briefly changes direction.",
+    "CUR-005": "A compass that points not north, but toward the destination its bearer has forgotten.",
+    "CUR-006": "A fragment of crystallized time that keeps a single instant from dissolving into the past.",
+    "CUR-007": "A self-winding mechanism said to measure the age of eternity through gears that never repeat a turn.",
+    "CUR-008": "A timepiece that counts the hours before a world is born, though its hands have never moved.",
+    "CUR-009": "A monarch's watch containing one final minute that no clock elsewhere can remember.",
+    "CUR-010": "A crown forged around a temporal contradiction, resting between the ruler who was and the ruler yet to be.",
+    "CUR-011": "A darkened core that holds the last warmth of a place swallowed by the abyss.",
+    "CUR-012": "An unmarked obelisk whose surface records names only when their owners have been forgotten.",
+    "CUR-013": "A tear-shaped relic condensed from the pressure of the deepest astral trenches.",
+    "CUR-014": "A silent core where distant stars bend inward and vanish without leaving an echo.",
+    "CUR-015": "A broken gateway whose fragments still shimmer with routes to worlds beyond the known horizon.",
+    "CUR-016": "A memory vessel said to preserve the impressions of a thousand separate realities.",
+    "CUR-017": "A spectral choir sealed in crystal, its harmonies audible only in moments of complete silence.",
+    "CUR-018": "An archive that safeguards identities lost between timelines, waiting for someone to remember them.",
+    "CUR-019": "A reliquary that returns faint echoes of every object once entrusted to its care.",
+    "CUR-020": "A final photograph capturing a fleeting scene from a world that no longer exists.",
+    "CUR-021": "A vessel containing the first spark of a flame that predates the oldest recorded dawn.",
+    "CUR-022": "A living seed carrying the pattern from which an untouched world might one day grow.",
+    "CUR-023": "A colossal eye-like relic that watches the tides of creation from beneath the cosmic deep.",
+    "CUR-024": "A root-shaped remnant believed to anchor a world's foundations across shifting realities.",
+    "CUR-025": "A radiant crown preserving the first light that broke through the primordial dark.",
+    "CUR-026": "A prism that divides celestial light into colors unseen by ordinary stars.",
+    "CUR-027": "An empty throne reserved for a starborn sovereign whose name has yet to be written.",
+    "CUR-028": "A covenant tablet binding distant constellations through an oath older than recorded time.",
+    "CUR-029": "Feathered wings preserved in astral glass, carrying traces of a forgotten celestial passage.",
+    "CUR-030": "A bell whose dawn-like resonance marks the return of light after the longest cosmic night.",
+}
+
+
+def get_curio_description(name: str, info: dict | None = None) -> str:
+  """Return a concise Curio description, preferring authored archive copy."""
+  record = info if isinstance(info, dict) else {}
+  item = next((entry for entry in ASTRIX_CURIO_ARCHIVE
+               if norm_key(str(entry.get("name") or "")) == norm_key(name)
+               or str(record.get("id") or "") == str(entry.get("id") or "")), None)
+  if item:
+    return CURIO_ARCHIVE_DESCRIPTIONS[str(item["id"])]
+  existing = str(record.get("description") or record.get("lore") or record.get("source_description") or "").strip()
+  if existing:
+    return existing[:220]
+  game = str(record.get("game") or "the multiverse").strip()
+  return f"A restored Curio from {game}, preserved among the Museum's collected exhibits."
+
+
 SLUG_ALIASES = {
     "sw999": "silverwolf",
     "silverwolflv999": "silverwolf",
@@ -3332,6 +3381,10 @@ def build_registry() -> tuple[dict[str, dict], list[dict]]:
     artifact_pool[wname] = info
 
   for (_, sname), info in sets_seen.items():
+    if normalize_section(info.get("section")) == "Curios":
+      info["description"] = get_curio_description(sname, info)
+      if not info.get("lore"):
+        info["lore"] = info["description"]
     info["subtitle"] = (
         ", ".join(info["owners"])
         if info["owners"]
