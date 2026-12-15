@@ -665,7 +665,7 @@ class ExpandedUiLocalizationTests(unittest.TestCase):
         self.assertEqual(modal.children[0].text, "Danh mục")
         self.assertEqual(
             modal.children[0].component.placeholder,
-            "bug / exploit / player_safety / server / suggestion / other",
+            "lỗi / khai thác lỗi / an toàn người chơi / máy chủ / đề xuất / khác",
         )
         self.assertEqual(modal.children[1].text, "Tiêu đề ngắn")
         self.assertEqual(
