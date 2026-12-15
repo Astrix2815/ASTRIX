@@ -837,7 +837,7 @@ def render_museum_gallery(
     image = _base(
         width, image_height,
         "CURIO EXHIBITION",
-        f"{str(player.get('museum_name') or 'CURATOR').upper()}'S EXHIBITION",
+        f"{str(player.get('museum_name') or _banner_text('Curator')).upper()} · {_banner_text('Exhibition')}",
         "Original ASTRIX Curios • Restore rare discoveries and curate your own display",
         chips=chips,
         phone_mode=phone_layout,
@@ -904,7 +904,7 @@ def render_museum_gallery(
                 # Stitch phone reference: full-width artwork first, then a
                 # readable title/metadata block; never squeeze a desktop card.
                 _section_title(draw, x + 18, y + 12,
-                               f"PEDESTAL  #{page * per_page + index + 1:02d}",
+                               f"{_banner_text('Pedestal')}  #{page * per_page + index + 1:02d}",
                                ui.SECONDARY, 23)
                 _text_right(draw, x + card_w - 18, y + 12,
                             rarity.upper(), 24, accent, True, True)
@@ -919,7 +919,7 @@ def render_museum_gallery(
                     or "A restored Curio preserved in the ASTRIX Multiverse Archive."
                 )
                 _draw_lines(draw, x + 22, y + 382,
-                            _wrap(draw, description, _font(27), card_w - 44, 2),
+                            _wrap(draw, description, _font(27), card_w - 44, 1),
                             27, ui.ON_MUTED, leading=34)
                 active = name in displayed
                 status = "ON DISPLAY" if active else "RESTORED COLLECTION"
