@@ -34923,3 +34923,23 @@ PHRASES.setdefault("de", {}).update({
     "Please provide an IANA timezone, e.g. Asia/Ho_Chi_Minh.": "Gib eine IANA-Zeitzone an, z. B. Asia/Ho_Chi_Minh.",
     "Unknown IANA timezone. Examples: Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York.": "Unbekannte IANA-Zeitzone. Beispiele: Asia/Ho_Chi_Minh, Asia/Tokyo, Europe/Paris, America/New_York.",
 })
+
+
+PHRASES.setdefault("es", {}).update({
+    "Helpful":"Útil","Incorrect":"Incorrecto","Incomplete":"Incompleto",
+    "Thanks — marked helpful.":"Gracias: marcado como útil.",
+    "Thanks — flagged for Owner review.":"Gracias: enviado al propietario para su revisión.",
+    "Thanks — marked as incomplete for review.":"Gracias: marcado como incompleto para su revisión.",
+})
+PHRASES.setdefault("fr", {}).update({
+    "Helpful":"Utile","Incorrect":"Incorrect","Incomplete":"Incomplet",
+    "Thanks — marked helpful.":"Merci : réponse marquée comme utile.",
+    "Thanks — flagged for Owner review.":"Merci : transmis au propriétaire pour examen.",
+    "Thanks — marked as incomplete for review.":"Merci : réponse signalée comme incomplète.",
+})
+PHRASES.setdefault("de", {}).update({
+    "Helpful":"Hilfreich","Incorrect":"Falsch","Incomplete":"Unvollständig",
+    "Thanks — marked helpful.":"Danke – als hilfreich markiert.",
+    "Thanks — flagged for Owner review.":"Danke – zur Prüfung an den Bot-Besitzer weitergeleitet.",
+    "Thanks — marked as incomplete for review.":"Danke – zur Prüfung als unvollständig markiert.",
+})
