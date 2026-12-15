@@ -1565,7 +1565,7 @@ def render_bond_archive_banner(entries, page, total_pages, query="", phone_mode=
                 draw.line((x1+pad, yy+row_h-7, x2-pad, yy+row_h-7),
                           fill=ui.OUTLINE_SUBTLE, width=1)
         effect = _catalog_banner_text(selected.get("effect") or "No additional archive effect recorded.")
-        effect_y = max(members_y+70, y2-104)
+        effect_y = max(members_y+70, y2-(104 if compact else 150))
         _section_title(draw, x1+pad, effect_y, "SUPPORTED ARCHIVE EFFECT", ui.MYTHIC)
         _draw_lines(draw, x1+pad, effect_y+30,
                     _wrap(draw, effect, _font(14 if compact else 15), w-pad*2, 3),
