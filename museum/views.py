@@ -1843,7 +1843,7 @@ class MuseumView(discord.ui.View):
         locale, featured_name, str(image_path or ""),
         int(player.get("museum_lv", 1) or 1),
         str(player.get("museum_name") or ""),
-        len(names), displayed_count, max_slots,
+        len(names), displayed_count, max_slots, self.phone_mode,
         os.path.getmtime(image_path) if image_path and os.path.isfile(image_path) else 0,
     )
     payload = self._banner_cache.get(cache_key)
@@ -1853,6 +1853,7 @@ class MuseumView(discord.ui.View):
       image = _stitch_renderers.render_museum_banner(
           render_player, featured_name, featured_info, image_path,
           max_slots, len(names), displayed_count,
+          phone_mode=self.phone_mode,
           _locale=locale,
       )
       buffer = io.BytesIO()
@@ -1876,8 +1877,8 @@ class MuseumView(discord.ui.View):
     embed = discord.Embed(
         title=f"🏛️ {self.display_name}'s {ui_text(self.language, 'Multiverse Museum')}",
         description=(
-            ui_text(self.language, "A personal gallery for restored Curios. Browse your collection and curate the pieces on display.") + "\\n"
-            + ui_text(self.language, f"Level {p.get('museum_lv', 1)} • {len(displayed_all)}/{max_slots} Curio exhibits displayed • ×{synergy:.2f} collection synergy") + "\\n"
+            ui_text(self.language, "A personal gallery for restored Curios. Browse your collection and curate the pieces on display.") + "\n"
+            + ui_text(self.language, f"Level {p.get('museum_lv', 1)} • {len(displayed_all)}/{max_slots} Curio exhibits displayed • ×{synergy:.2f} collection synergy") + "\n"
             + ui_text(self.language, f"{len(names)} Curios • Collection: {self.category_filter}")
         ),
         color=discord.Color.from_rgb(*_ui.PRIMARY),
@@ -1896,7 +1897,7 @@ class MuseumView(discord.ui.View):
       automation_states.append(f"**{ui_text(self.language, label)}** · {ui_text(self.language, state)}")
     embed.add_field(
         name=ui_text(self.language, "AUTOMATION STATUS"),
-        value="\n".join(automation_states) + "\nUse the switches below or manage all passes in Shop.",
+        value="\n".join(automation_states) + "\n" + ui_text(self.language, "Use the switches below or manage all passes in Shop."),
         inline=False,
     )
     if chunk:
@@ -1904,7 +1905,7 @@ class MuseumView(discord.ui.View):
       for name in chunk:
         info = pool.get(name) or {}
         notes.append(f"**{name}** — {translate_catalog_description(self.language, get_curio_description(name, info))[:220]}")
-      embed.add_field(name="EXHIBIT NOTES", value="\n".join(notes)[:1024], inline=False)
+      embed.add_field(name=ui_text(self.language, "EXHIBIT NOTES"), value="\n".join(notes)[:1024], inline=False)
     banner = self._build_museum_banner(p, names, max_slots)
     gallery = self._build_museum_gallery(p, names, self.page, max_slots, synergy)
 
