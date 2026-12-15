@@ -5075,27 +5075,35 @@ class BondArchiveView(discord.ui.View):
     detail_is_modal = self.phone_mode and self.selected_entry is not None
     self.previous_button.disabled = self.page == 0 or detail_is_modal
     self.next_button.disabled = self.page >= len(self.pages)-1 or detail_is_modal
-    self.page_button.label = (
-        "DETAIL" if detail_is_modal else f"{self.page+1} / {len(self.pages)}"
-    )
+    self.page_button.label = f"{self.page+1} / {len(self.pages)}"
+
+    # Match the two Stitch interaction states rather than leaving archive
+    # controls visible on the phone's dedicated detail screen.
+    def _set_visible(item, visible):
+      present = item in self.children
+      if visible and not present:
+        self.add_item(item)
+      elif not visible and present:
+        self.remove_item(item)
+
+    archive_controls_visible = not detail_is_modal
+    _set_visible(self.previous_button, archive_controls_visible)
+    _set_visible(self.page_button, archive_controls_visible)
+    _set_visible(self.next_button, archive_controls_visible)
+    _set_visible(self.search_button, archive_controls_visible)
+    _set_visible(self.clear_button, archive_controls_visible)
+    _set_visible(self.back_button, self.phone_mode and detail_is_modal)
     self.clear_button.disabled = not bool(self.query)
-    self.back_button.disabled = self.selected_entry is None
+
+    # Desktop keeps its persistent detail panel, so it never needs a Back
+    # control. Phone detail is a separate screen and exposes Back to Archive.
     current = self.pages[self.page] if self.pages else []
-    options = [
-        discord.SelectOption(
-            label=str(entry.get("name") or f"Bond {i+1}")[:100],
-            value=str(i),
-            description=str(entry.get("category") or "ASTRIX Bond")[:100],
-            default=bool(self.selected_entry and
-                         entry.get("name") == self.selected_entry.get("name")))
-        for i, entry in enumerate(current[:25])
-    ]
     # Stitch uses direct "Inspect Bond" actions on each card. Mirror that
     # with one real Discord button per visible card instead of a detached select.
     for button in self.inspect_buttons:
       self.remove_item(button)
     self.inspect_buttons = []
-    if not detail_is_modal:
+    if archive_controls_visible:
       for index, entry in enumerate(current[:4]):
         name = str(entry.get("name") or f"Bond {index+1}")
         button = discord.ui.Button(
