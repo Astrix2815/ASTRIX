@@ -4748,6 +4748,7 @@ class DailyQuestView(discord.ui.View):
           value="Descriptions and reward breakdowns are available in the expanded view.",
           inline=False,
       )
+    embed = localize_embed(embed, self.language)
     embed.set_image(url="attachment://astrix_daily_quests.png")
     embed.set_footer(text=f"ASTRIX Quest Log · {len(claimable)} claimable")
     return embed, file
