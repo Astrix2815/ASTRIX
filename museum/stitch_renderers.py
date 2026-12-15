@@ -1681,122 +1681,185 @@ def render_quest_banner(quests, progress, claimed, quest_date, phone_mode=False,
 
 
 @_localized_banner
+@_localized_banner
 def render_bond_archive_banner(entries, page, total_pages, query="", phone_mode=False,
                                selected=None):
-    """Render the Stitch Bond Archive: split-view desktop and stacked phone detail."""
-    width, height = 1200, (1050 if phone_mode else 850)
+    """Render independent desktop split-view and phone portrait Bond experiences."""
     entries = list(entries or [])
     selected = selected if isinstance(selected, dict) else None
+    if phone_mode:
+        width, height = 1200, 1800
+    else:
+        width, height = 1200, 850
     title = selected.get("name") if selected else "BOND EXPLORER"
-    image = _base(width, height, "ASTRIX BOND ARCHIVE", title,
-                  "Canon factions and ASTRIX cross-world themes • collection lore, not combat bonuses",
-                  chips=[(f"BONDS  {len(entries)}", ui.SECONDARY),
-                         (f"PAGE  {page+1}/{max(1,total_pages)}", ui.PRIMARY)] +
-                        ([(f"SEARCH  {query[:24]}", ui.SUCCESS)] if query else []))
+    image = _base(
+        width, height, "ASTRIX BOND ARCHIVE", title,
+        "Canon factions and ASTRIX cross-world themes • archive lore, not combat bonuses",
+        chips=[(f"BONDS  {len(entries)}", ui.SECONDARY),
+               (f"PAGE  {page+1}/{max(1,total_pages)}", ui.PRIMARY)] +
+              ([(f"SEARCH  {query[:24]}", ui.SUCCESS)] if query else []),
+        phone_mode=phone_mode,
+    )
     draw = ImageDraw.Draw(image, "RGBA")
 
-    def draw_detail(box, compact=False):
+    def detail(box, compact=False):
         x1, y1, x2, y2 = box
-        w = x2 - x1
-        ui.corner_frame(draw, box, accent=ui.CYAN, corner=16)
-        pad = 18 if compact else 22
-        _section_title(draw, x1+pad, y1+16, f"BOND DETAIL  /  {str(selected.get('category') or 'ASTRIX BOND').upper()}", ui.SECONDARY)
-        name_size = 23 if compact else 29
+        w, h = x2-x1, y2-y1
+        ui.corner_frame(draw, box, accent=ui.CYAN, corner=18)
+        pad = 30 if phone_mode else 22
+        section_size = 20 if phone_mode else 15
+        name_size = 38 if phone_mode else 29
+        body_size = 25 if phone_mode else 17
+        _section_title(draw, x1+pad, y1+24,
+                       f"BOND DETAIL  /  {str(selected.get('category') or 'ASTRIX BOND').upper()}",
+                       ui.SECONDARY, section_size)
         name_lines = _wrap(draw, selected.get("name") or "Unnamed Bond",
                            _font(name_size, True), w-pad*2, 2)
-        _draw_lines(draw, x1+pad, y1+48, name_lines, name_size,
-                    ui.ON_SURFACE, True, leading=name_size+5)
-        theme_y = y1 + (108 if compact else 132)
-        _section_title(draw, x1+pad, theme_y, "SHARED THEME", ui.PRIMARY)
+        name_y = _draw_lines(draw, x1+pad, y1+75, name_lines, name_size,
+                             ui.ON_SURFACE, True, leading=name_size+8)
+        theme_y = max(y1+190, name_y+38)
+        _section_title(draw, x1+pad, theme_y, "SHARED THEME", ui.PRIMARY, section_size)
         theme = _catalog_banner_text(selected.get("theme") or "A newly catalogued connection.")
-        theme_lines = _wrap(draw, theme, _font(15 if compact else 17), w-pad*2, 4 if compact else 5)
-        _draw_lines(draw, x1+pad, theme_y+30, theme_lines, 15 if compact else 17,
-                    ui.ON_MUTED, leading=21 if compact else 24)
-        members_y = theme_y + (128 if compact else 180)
-        _section_title(draw, x1+pad, members_y, "BOND MEMBERS", ui.SECONDARY)
+        theme_end = _draw_lines(
+            draw, x1+pad, theme_y+42,
+            _wrap(draw, theme, _font(body_size), w-pad*2, 5 if phone_mode else 4),
+            body_size, ui.ON_MUTED, leading=body_size+10,
+        )
+        members_y = max(theme_y+210, theme_end+46)
+        _section_title(draw, x1+pad, members_y, "BOND MEMBERS", ui.SECONDARY, section_size)
         members = selected.get("members") or []
-        row_h = 43 if compact else 54
-        max_members = max(1, min(8, (y2-members_y-150)//row_h))
-        for i, member in enumerate(members[:max_members]):
-            yy = members_y + 32 + i*row_h
-            game = str(member.get("game") or "—").upper()
-            name = str(member.get("name") or "Unknown")
-            _text(draw, (x1+pad, yy), game, 12, ui.SECONDARY, True, True)
-            _text(draw, (x1+pad+62, yy), _fit_text(draw, name, _font(15 if compact else 17, True), w-pad*2-70),
-                  15 if compact else 17, ui.ON_SURFACE, True)
-            if i < min(len(members), max_members)-1:
-                draw.line((x1+pad, yy+row_h-7, x2-pad, yy+row_h-7),
-                          fill=ui.OUTLINE_SUBTLE, width=1)
-        effect = _catalog_banner_text(selected.get("effect") or "No additional archive effect recorded.")
-        effect_y = max(members_y+70, y2-(104 if compact else 150))
-        _section_title(draw, x1+pad, effect_y, "SUPPORTED ARCHIVE EFFECT", ui.MYTHIC)
-        _draw_lines(draw, x1+pad, effect_y+30,
-                    _wrap(draw, effect, _font(14 if compact else 15), w-pad*2, 3),
-                    14 if compact else 15, ui.ON_MUTED, leading=20)
-
-    if phone_mode and selected:
-        draw_detail((38, CONTENT_TOP, 1162, height-30), compact=False)
-        return image.convert("RGB")
+        if phone_mode:
+            cols, gap = 2, 18
+            tile_w = (w-pad*2-gap)//cols
+            tile_h = 100
+            rows = max(1, (len(members)+cols-1)//cols)
+            for i, member in enumerate(members[:10]):
+                col, row = i % cols, i // cols
+                xx = x1+pad+col*(tile_w+gap)
+                yy = members_y+54+row*(tile_h+12)
+                ui.rounded_card(draw, (xx,yy,xx+tile_w,yy+tile_h), radius=14,
+                                fill=ui.SURFACE_CARD, outline=ui.OUTLINE)
+                _text(draw, (xx+18,yy+14), str(member.get("game") or "—").upper(),
+                      19, ui.SECONDARY, True, True)
+                _draw_lines(draw, xx+18, yy+46,
+                            _wrap(draw, member.get("name") or "Unknown",
+                                  _font(25,True), tile_w-36, 2),
+                            25, ui.ON_SURFACE, True, leading=30)
+            effect_y = min(y2-180, members_y+54+rows*(tile_h+12)+24)
+            if effect_y < members_y+54+rows*(tile_h+12):
+                effect_y = y2-180
+            effect_size, effect_lines = 22, 3
+        else:
+            row_h = 54
+            max_members = max(1, min(8, (y2-members_y-150)//row_h))
+            for i, member in enumerate(members[:max_members]):
+                yy = members_y+38+i*row_h
+                game = str(member.get("game") or "—").upper()
+                name = str(member.get("name") or "Unknown")
+                _text(draw, (x1+pad, yy), game, 12, ui.SECONDARY, True, True)
+                _text(draw, (x1+pad+62, yy),
+                      _fit_text(draw, name, _font(17,True), w-pad*2-70),
+                      17, ui.ON_SURFACE, True)
+                if i < min(len(members),max_members)-1:
+                    draw.line((x1+pad,yy+row_h-7,x2-pad,yy+row_h-7),
+                              fill=ui.OUTLINE_SUBTLE,width=1)
+            effect_y = max(members_y+70,y2-150)
+            effect_size, effect_lines = 15, 3
+        _section_title(draw, x1+pad, effect_y, "SUPPORTED ARCHIVE EFFECT",
+                       ui.MYTHIC, section_size)
+        effect = _catalog_banner_text(
+            selected.get("effect") or "No additional archive effect recorded."
+        )
+        _draw_lines(draw, x1+pad, effect_y+42,
+                    _wrap(draw,effect,_font(effect_size),w-pad*2,effect_lines),
+                    effect_size,ui.ON_MUTED,leading=effect_size+9)
 
     if phone_mode:
-        card_w, card_h, gap = 1124, 380, 14
-        for i, entry in enumerate(entries[:2]):
-            x, y = 38, CONTENT_TOP+i*(card_h+gap)
-            accent = ui.MYTHIC if selected and entry.get("name") == selected.get("name") else ui.CYAN
-            ui.corner_frame(draw, (x,y,x+card_w,y+card_h), accent=accent, corner=14)
-            _section_title(draw,x+16,y+14,str(entry.get("category") or "ASTRIX BOND").upper(),ui.SECONDARY)
-            _draw_lines(draw,x+18,y+48,_wrap(draw,entry.get("name") or "Unnamed Bond",
-                        _font(23,True),card_w-36,2),23,ui.ON_SURFACE,True,leading=28)
-            theme = _catalog_banner_text(entry.get("theme") or "")
-            _draw_lines(draw,x+18,y+112,_wrap(draw,theme,_font(16),card_w-36,2),
-                        16,ui.ON_MUTED,leading=21)
-            members = entry.get("members") or []
-            member_text = "   •   ".join(
-                f"{str(m.get('game') or '—').upper()}  {m.get('name') or 'Unknown'}"
-                for m in members[:5]
-            )
-            _section_title(draw,x+18,y+180,"CONNECTED CHARACTERS",ui.PRIMARY)
-            _draw_lines(draw,x+18,y+214,_wrap(draw,member_text or "Member records unavailable",
-                        _font(16,True),card_w-36,3),16,ui.ON_SURFACE,True,leading=21)
-            effect = _catalog_banner_text(entry.get("effect") or "")
-            _draw_lines(draw,x+18,y+card_h-52,_wrap(draw,effect,_font(14),card_w-36,2),
-                        14,ui.SECONDARY,leading=18)
+        if selected:
+            # Phone detail is a dedicated portrait screen; the archive list is hidden.
+            detail((34, CONTENT_TOP, width-34, height-30))
+        else:
+            # Phone archive is a single-column, touch-friendly vertical list.
+            card_x, card_w, card_h, gap = 34, width-68, 760, 18
+            for i, entry in enumerate(entries[:2]):
+                x, y = card_x, CONTENT_TOP+i*(card_h+gap)
+                accent = ui.MYTHIC if selected and entry.get("name")==selected.get("name") else ui.CYAN
+                ui.corner_frame(draw,(x,y,x+card_w,y+card_h),accent=accent,corner=18)
+                pad = 30
+                _section_title(draw,x+pad,y+24,
+                               str(entry.get("category") or "ASTRIX BOND").upper(),
+                               ui.SECONDARY,20)
+                _draw_lines(draw,x+pad,y+82,
+                            _wrap(draw,entry.get("name") or "Unnamed Bond",
+                                  _font(38,True),card_w-pad*2,2),
+                            38,ui.ON_SURFACE,True,leading=46)
+                _section_title(draw,x+pad,y+190,"SHARED THEME",ui.PRIMARY,20)
+                theme = _catalog_banner_text(entry.get("theme") or "")
+                theme_end = _draw_lines(draw,x+pad,y+232,
+                            _wrap(draw,theme,_font(25),card_w-pad*2,3),
+                            25,ui.ON_MUTED,leading=34)
+                members_y = max(y+360,theme_end+38)
+                _section_title(draw,x+pad,members_y,"CONNECTED CHARACTERS",ui.SECONDARY,20)
+                members = entry.get("members") or []
+                cols, tile_gap = 2, 14
+                tile_w = (card_w-pad*2-tile_gap)//cols
+                for j, member in enumerate(members[:6]):
+                    col,row=j%cols,j//cols
+                    xx=x+pad+col*(tile_w+tile_gap)
+                    yy=members_y+48+row*112
+                    ui.rounded_card(draw,(xx,yy,xx+tile_w,yy+98),radius=14,
+                                    fill=ui.SURFACE_CARD,outline=ui.OUTLINE)
+                    _text(draw,(xx+16,yy+12),str(member.get("game") or "—").upper(),
+                          18,ui.SECONDARY,True,True)
+                    _draw_lines(draw,xx+16,yy+42,
+                                _wrap(draw,member.get("name") or "Unknown",
+                                      _font(24,True),tile_w-32,2),
+                                24,ui.ON_SURFACE,True,leading=29)
+                effect_y = y+card_h-116
+                _section_title(draw,x+pad,effect_y,"ARCHIVE EFFECT",ui.MYTHIC,18)
+                _draw_lines(draw,x+pad,effect_y+38,
+                            _wrap(draw,_catalog_banner_text(entry.get("effect") or ""),
+                                  _font(21),card_w-pad*2,2),
+                            21,ui.ON_MUTED,leading=28)
+            if not entries:
+                _placeholder(draw,(card_x,CONTENT_TOP,width-card_x,height-34),
+                             "NO BONDS MATCH THIS SEARCH")
         return image.convert("RGB")
 
-    # Desktop follows Stitch's 8/4 split: archive cards remain visible beside detail.
-    left_x, left_w, gap_x = 38, 748, 18
-    card_w, card_h, card_gap = 362, 294, 14
+    # Desktop: retain the archive grid and persistent detail panel side by side.
+    left_x, card_w, card_h, card_gap = 38, 362, 294, 14
     for i, entry in enumerate(entries[:4]):
-        col, row = i % 2, i // 2
-        x = left_x + col*(card_w+24)
-        y = CONTENT_TOP + row*(card_h+card_gap)
-        is_selected = bool(selected and entry.get("name") == selected.get("name"))
-        ui.corner_frame(draw, (x,y,x+card_w,y+card_h),
-                        accent=ui.MYTHIC if is_selected else ui.CYAN, corner=14)
-        _section_title(draw,x+14,y+13,str(entry.get("category") or "ASTRIX BOND").upper(),
+        col,row=i%2,i//2
+        x=left_x+col*(card_w+24)
+        y=CONTENT_TOP+row*(card_h+card_gap)
+        is_selected=bool(selected and entry.get("name")==selected.get("name"))
+        ui.corner_frame(draw,(x,y,x+card_w,y+card_h),
+                        accent=ui.MYTHIC if is_selected else ui.CYAN,corner=14)
+        _section_title(draw,x+14,y+13,
+                       str(entry.get("category") or "ASTRIX BOND").upper(),
                        ui.MYTHIC if is_selected else ui.SECONDARY)
-        _draw_lines(draw,x+16,y+45,_wrap(draw,entry.get("name") or "Unnamed Bond",
-                    _font(19,True),card_w-32,2),19,ui.ON_SURFACE,True,leading=24)
-        theme = _catalog_banner_text(entry.get("theme") or "")
+        _draw_lines(draw,x+16,y+45,
+                    _wrap(draw,entry.get("name") or "Unnamed Bond",
+                          _font(19,True),card_w-32,2),
+                    19,ui.ON_SURFACE,True,leading=24)
+        theme=_catalog_banner_text(entry.get("theme") or "")
         _draw_lines(draw,x+16,y+99,_wrap(draw,theme,_font(14),card_w-32,2),
                     14,ui.ON_MUTED,leading=19)
         _section_title(draw,x+16,y+151,"BOND MEMBERS",ui.PRIMARY)
-        members = entry.get("members") or []
-        for j, member in enumerate(members[:4]):
-            yy = y+180+j*25
-            game = str(member.get("game") or "—").upper()
-            name = str(member.get("name") or "Unknown")
-            _text(draw,(x+17,yy),f"{game}  /  {_fit_text(draw,name,_font(13,True),card_w-100)}",
+        for j,member in enumerate((entry.get("members") or [])[:4]):
+            yy=y+180+j*25
+            _text(draw,(x+17,yy),
+                  f"{str(member.get('game') or '—').upper()}  /  {_fit_text(draw,member.get('name') or 'Unknown',_font(13,True),card_w-100)}",
                   13,ui.ON_SURFACE,True)
         _text(draw,(x+16,y+card_h-26),
-              f"{len(members)} MEMBERS  •  {'SELECTED' if is_selected else 'INSPECT BELOW'}",
+              f"{len(entry.get('members') or [])} MEMBERS  •  {'SELECTED' if is_selected else 'INSPECT BELOW'}",
               11,ui.MYTHIC if is_selected else ui.ON_SUBTLE,True,True)
 
-    detail_box = (804, CONTENT_TOP, 1162, height-30)
+    detail_box=(804,CONTENT_TOP,1162,height-30)
     if selected:
-        draw_detail(detail_box, compact=True)
+        detail(detail_box,compact=True)
     else:
-        x1,y1,x2,y2 = detail_box
+        x1,y1,x2,y2=detail_box
         ui.corner_frame(draw,detail_box,accent=ui.OUTLINE,corner=16)
         _section_title(draw,x1+20,y1+22,"BOND DETAIL",ui.SECONDARY)
         _draw_lines(draw,x1+20,y1+76,
