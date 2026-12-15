@@ -177,11 +177,11 @@ class TimezoneSearchModal(discord.ui.Modal, title="Find a timezone"):
     async def on_submit(self, interaction: discord.Interaction):
         if str(interaction.user.id) != self.user_id:
             return await interaction.response.send_message(
-                "Only the player who opened this timezone menu can use it.",
+                ui_text(self.language, "Only the player who opened this timezone menu can use it."),
                 ephemeral=True,
             )
         try:
             zone_name = validate_timezone(str(self.timezone_name.value))
         except ValueError as exc:
-            return await interaction.response.send_message(str(exc), ephemeral=True)
+            return await interaction.response.send_message(ui_text(self.language, str(exc)), ephemeral=True)
         await self.on_save(interaction, zone_name)
