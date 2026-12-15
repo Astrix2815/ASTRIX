@@ -1681,7 +1681,6 @@ def render_quest_banner(quests, progress, claimed, quest_date, phone_mode=False,
 
 
 @_localized_banner
-@_localized_banner
 def render_bond_archive_banner(entries, page, total_pages, query="", phone_mode=False,
                                selected=None):
     """Render independent desktop split-view and phone portrait Bond experiences."""
