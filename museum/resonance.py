@@ -127,6 +127,16 @@ def get_recommendations(query: str):
         "game_name": source.get("name", profile["game"]),
         "reference_url": source.get("index_url"),
         "bonds": active_character_bonds(character_key),
+        # Optional structured Build fields are passed through only when a
+        # curator has supplied them in the source profile. Empty defaults keep
+        # the renderer honest rather than manufacturing game-specific data.
+        "build_schema_version": 2,
+        "equipment_sets": profile.get("equipment_sets") or (),
+        "main_stats": profile.get("main_stats") or {},
+        "substat_priority": profile.get("substat_priority") or profile.get("stat_priority") or (),
+        "recommended_team": profile.get("recommended_team") or (),
+        "alternative_teams": profile.get("alternative_teams") or (),
+        "situational_recommendations": profile.get("situational_recommendations") or (),
     }
 
 

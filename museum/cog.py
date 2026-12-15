@@ -2377,52 +2377,16 @@ class MuseumGame(commands.Cog):
           f" **+{q.get('reward_shards', 0)}** {shard_emoji} {shard_name}"
       )
 
-    if player.get("phone_mode"):
-      phone_lines = []
-      for quest in DAILY_QUESTS:
-        qid = quest["id"]
-        target_count = max(1, int(quest.get("target", 1)))
-        current_count = min(target_count, max(0, int(progress.get(qid, 0))))
-        if qid in claimed:
-          state_text = "Claimed"
-        elif current_count >= target_count:
-          state_text = "Ready to claim"
-        else:
-          state_text = f"In progress ({current_count}/{target_count})"
-        # Keep actionable progress visible in compact mode; longer quest
-        # descriptions and reward breakdown remain available via Show details.
-        phone_lines.append(
-            f"{quest['name']} · {state_text} — {quest['desc']} — "
-            f"Reward: {int(quest.get('reward_coins', 0)):,} Coins and "
-            f"{int(quest.get('reward_shards', 0))} {shard_name}"
-        )
-      text_view = PhoneTextPager(
-          requester_id=ctx.author.id,
-          title=f"ASTRIX — Daily Quests ({dq['date']})",
-          description=(
-              "Daily tasks progress automatically. Use the quest claim command "
-              "to collect rewards when a task is ready."
-              + (("\n" + "\n".join(newly_claimed)) if newly_claimed else "")
-          ),
-          entries=phone_lines,
-          per_page=5,
-          empty_message="No daily quests are configured.",
-      )
-      message = await self._send_localized(ctx, embed=text_view.build_embed(), view=text_view)
-      text_view.message = message
-      return message
-
-    embed = discord.Embed(
-        title=f"📋 Daily Quests ({dq['date']})",
-        description=(
-            "Quick tasks synced automatically with your play. Use `a q claim`"
-            " to collect completed rewards."
-            + ("\n" + "\n".join(newly_claimed) if newly_claimed else "")
-        ),
-        color=discord.Color.teal(),
+    quest_view = DailyQuestView(
+        self, ctx.author.id, player=player,
+        newly_claimed=newly_claimed,
+        phone_mode=bool(player.get("phone_mode")),
     )
-    safe_add_fields(embed, "Today's Tasks", lines)
-    await self._send_localized(ctx, embed=embed)
+    embed, file = await asyncio.to_thread(quest_view.build_payload)
+    message = await self._send_localized(ctx, embed=embed, file=file, view=quest_view)
+    quest_view.message = message
+    return message
+
 
   @commands.command(name="admin_unlock_all", hidden=True)
   @commands.is_owner()
@@ -4491,7 +4455,7 @@ class MuseumGame(commands.Cog):
   @commands.hybrid_command(
       name="synergy",
       aliases=["syn", "resonance"],
-      description="Browse and search the ASTRIX Bond Archive",
+      description="Explore the ASTRIX Bond Archive: discover canon factions and cross-world Bonds, search by character, and inspect members, shared themes, origins, and archive effects",
   )
   async def synergy_cmd(self, ctx: commands.Context, *, character: str = ""):
     if ctx.interaction and not ctx.interaction.response.is_done():
@@ -4534,12 +4498,14 @@ class MuseumGame(commands.Cog):
       names = []
       member_lines = []
       member_games = []
+      members = []
       for index, member in enumerate(bond.get("members", ())):
         games = bond.get("games") or ()
         game = str(games[index] if index < len(games) else "?").upper()
         display = resolve_member(str(member), game)
         names.append(display)
         member_games.append(game)
+        members.append({"name": display, "game": game})
         icon = game_meta.get(game, ("🎮", game))[0]
         member_lines.append(f"{icon} **{display}**")
 
@@ -4577,6 +4543,13 @@ class MuseumGame(commands.Cog):
           "rendered": rendered,
           "phone_rendered": phone_rendered,
           "size": len(names),
+          "name": name,
+          "category": category.replace("**", "").replace("🌌", "").replace("🏛️", "").strip(),
+          "bond_type": bond_type,
+          "bond_style": str(bond.get("bond_style") or ""),
+          "members": members,
+          "theme": theme,
+          "effect": visual,
       })
 
     if not entries:
@@ -4600,7 +4573,8 @@ class MuseumGame(commands.Cog):
       ][:8]
       hint = " · ".join(dict.fromkeys(suggestions)) if suggestions else "Try a shorter character name."
       return await self._send_localized(ctx, f"🔎 **No Bonds found for “{character[:80]}”.**\n{hint}")
-    message = await self._send_localized(ctx, embed=view.build_embed(), view=view)
+    embed, file = await asyncio.to_thread(view.build_payload)
+    message = await self._send_localized(ctx, embed=embed, file=file, view=view)
     view.message = message
 
 
@@ -4715,6 +4689,155 @@ class MuseumGame(commands.Cog):
         )
 
 
+
+class DailyQuestView(discord.ui.View):
+  """Interactive Quest board with a real Claim All action and mobile-first artwork."""
+
+  def __init__(self, cog, user_id, player, newly_claimed=None, phone_mode=False):
+    super().__init__(timeout=1800)
+    self.cog = cog
+    self.user_id = str(user_id)
+    self.player = dict(player or {})
+    self.language = str(self.player.get("language") or "en")
+    self.phone_mode = bool(phone_mode)
+    self.newly_claimed = list(newly_claimed or [])
+    self.show_details = True
+    self.message = None
+    self._build_controls()
+
+  def _quest_state(self):
+    dq = self.player.get("daily_quests") or {}
+    progress = dq.get("progress") or {}
+    claimed = set(dq.get("claimed") or [])
+    claimable = [
+        q for q in DAILY_QUESTS
+        if int(progress.get(q.get("id"), 0) or 0) >= int(q.get("target", 1) or 1)
+        and q.get("id") not in claimed
+    ]
+    return dq, progress, claimed, claimable
+
+  def build_payload(self):
+    from museum import stitch_renderers
+    dq, progress, claimed, claimable = self._quest_state()
+    quest_date = str(dq.get("date") or "Today")
+    image = stitch_renderers.render_quest_banner(
+        DAILY_QUESTS, progress, claimed, quest_date,
+        phone_mode=self.phone_mode, show_details=self.show_details,
+        _locale=self.language,
+    )
+    payload = stitch_renderers.to_png_bytes(image)
+    file = discord.File(io.BytesIO(payload), filename="astrix_daily_quests.png")
+    embed = discord.Embed(
+        title=f"📋 ASTRIX · Daily Quests · {quest_date}",
+        description=(
+            f"**{len(claimed)}/{len(DAILY_QUESTS)} claimed** · "
+            f"**{len(claimable)} ready to claim**\n"
+            "Quest progress updates automatically as you play."
+        ),
+        color=discord.Color.from_rgb(230, 184, 92),
+    )
+    if self.newly_claimed:
+      embed.add_field(
+          name="Recently claimed",
+          value="\n".join(self.newly_claimed[:8])[:1024],
+          inline=False,
+      )
+    if not self.show_details:
+      embed.add_field(
+          name="Quest details",
+          value="Descriptions and reward breakdowns are available in the expanded view.",
+          inline=False,
+      )
+    embed = localize_embed(embed, self.language)
+    embed.set_image(url="attachment://astrix_daily_quests.png")
+    embed.set_footer(text=f"ASTRIX Quest Log · {len(claimable)} claimable")
+    return embed, file
+
+  def _build_controls(self):
+    self.clear_items()
+    _dq, _progress, _claimed, claimable = self._quest_state()
+    self.claim_button = discord.ui.Button(
+        label="Claim All" if not self.phone_mode else "Claim",
+        emoji="🎁", style=discord.ButtonStyle.success,
+        disabled=not bool(claimable), row=0,
+    )
+    self.details_button = discord.ui.Button(
+        label="Hide Details" if self.show_details else "Show Details",
+        emoji="📖", style=discord.ButtonStyle.secondary, row=0,
+    )
+    self.claim_button.callback = self._claim_all
+    self.details_button.callback = self._toggle_details
+    self.add_item(self.claim_button)
+    self.add_item(self.details_button)
+
+  async def _owner(self, interaction):
+    if str(interaction.user.id) == self.user_id:
+      return True
+    await interaction.response.send_message(
+        "Only the curator who opened this Quest board can use its controls.",
+        ephemeral=True,
+    )
+    return False
+
+  async def _refresh(self, interaction):
+    self._build_controls()
+    embed, file = await asyncio.to_thread(self.build_payload)
+    await interaction.message.edit(embed=embed, attachments=[file], view=self)
+
+  async def _toggle_details(self, interaction):
+    if not await self._owner(interaction):
+      return
+    await interaction.response.defer()
+    self.show_details = not self.show_details
+    await self._refresh(interaction)
+
+  async def _claim_all(self, interaction):
+    if not await self._owner(interaction):
+      return
+    await interaction.response.defer()
+    async with self.cog._user_lock(interaction.user.id):
+      data = self.cog._load_saves()
+      player = self.cog._get_player(self.user_id, data)
+      player["started"] = True
+      dq = self.cog._ensure_daily_quests(player)
+      progress = dq.get("progress") or {}
+      claimed = set(dq.get("claimed") or [])
+      shard_key = self.cog._shard_key()
+      shard_name = SHARD_CURRENCY.get("name", "Astral Shards")
+      newly_claimed = []
+      for quest in DAILY_QUESTS:
+        qid = quest["id"]
+        current = int(progress.get(qid, 0) or 0)
+        target = max(1, int(quest.get("target", 1) or 1))
+        if current < target or qid in claimed:
+          continue
+        claimed.add(qid)
+        coins = int(quest.get("reward_coins", 0) or 0)
+        shards = int(quest.get("reward_shards", 0) or 0)
+        player["coins"] = int(player.get("coins", 0) or 0) + coins
+        player[shard_key] = int(player.get(shard_key, 0) or 0) + shards
+        newly_claimed.append(f"✓ {quest['name']} · +{coins:,} Coins · +{shards} {shard_name}")
+      dq["claimed"] = list(claimed)
+      if newly_claimed:
+        self.cog._evaluate_achievements(player)
+        self.cog._run_auto_upgrade(player)
+        await self.cog._save_data(data)
+      self.player = dict(player)
+      self.newly_claimed = newly_claimed or ["No new quests were ready to claim."]
+      self.language = str(player.get("language") or self.language)
+    await self._refresh(interaction)
+
+  async def on_timeout(self):
+    for item in self.children:
+      if hasattr(item, "disabled"):
+        item.disabled = True
+    if self.message:
+      try:
+        await self.message.edit(view=self)
+      except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+        pass
+
+
 class _BondSearchModal(discord.ui.Modal, title="Search Bond Archive"):
   query = discord.ui.TextInput(
       label="Character name",
@@ -4737,16 +4860,19 @@ class _BondSearchModal(discord.ui.Modal, title="Search Bond Archive"):
       )
     self.archive.query = str(self.query.value or "").strip()
     self.archive.page = 0
+    self.archive.selected_entry = None
     self.archive._filter_entries()
+    self.archive._sync()
     await interaction.response.defer()
     if self.archive.message:
+      embed, file = await asyncio.to_thread(self.archive.build_payload)
       await self.archive.message.edit(
-          embed=self.archive.build_embed(), view=self.archive
+          embed=embed, attachments=[file], view=self.archive
       )
 
 
 class BondArchiveView(discord.ui.View):
-  """Single-message Bond Archive with in-place pagination and character search."""
+  """Single-message Bond Archive with card artwork, inspection and search."""
 
   def __init__(self, user_id: int, entries: list[dict], query: str,
                game_meta: dict[str, tuple[str, str]], language: str = "en",
@@ -4762,138 +4888,177 @@ class BondArchiveView(discord.ui.View):
     self.message = None
     self.filtered_entries = []
     self.pages = []
+    self.selected_entry = None
     self._filter_entries()
-
-    self.previous_button = discord.ui.Button(
-        label="Previous", emoji="◀️", style=discord.ButtonStyle.secondary,
-        row=0, disabled=True,
-    )
-    self.page_button = discord.ui.Button(
-        label="1 / 1", style=discord.ButtonStyle.secondary, row=0, disabled=True,
-    )
-    self.next_button = discord.ui.Button(
-        label="Next", emoji="▶️", style=discord.ButtonStyle.primary,
-        row=0, disabled=True,
-    )
-    self.close_button = discord.ui.Button(
-        label="Close", emoji="✖️", style=discord.ButtonStyle.danger, row=1 if self.phone_mode else 0,
-    )
+    self.previous_button = discord.ui.Button(label="Previous", emoji="◀️",
+        style=discord.ButtonStyle.secondary, row=0, disabled=True)
+    self.page_button = discord.ui.Button(label="1 / 1",
+        style=discord.ButtonStyle.secondary, row=0, disabled=True)
+    self.next_button = discord.ui.Button(label="Next", emoji="▶️",
+        style=discord.ButtonStyle.primary, row=0, disabled=True)
+    self.close_button = discord.ui.Button(label="Close", emoji="✖️",
+        style=discord.ButtonStyle.danger, row=1 if self.phone_mode else 0)
     self.search_button = discord.ui.Button(
-        label="Search" if self.phone_mode else "Search Character", emoji="🔎",
-        style=discord.ButtonStyle.success, row=1,
-    )
-    self.clear_button = discord.ui.Button(
-        label="Clear Search", emoji="✖", style=discord.ButtonStyle.secondary,
-        row=1, disabled=not bool(self.query),
-    )
+        label="Search" if self.phone_mode else "Search Character",
+        emoji="🔎", style=discord.ButtonStyle.success, row=1)
+    self.clear_button = discord.ui.Button(label="Clear Search", emoji="✖",
+        style=discord.ButtonStyle.secondary, row=1, disabled=not bool(self.query))
+    self.inspect_select = discord.ui.Select(
+        placeholder="Inspect a Bond...", min_values=1, max_values=1,
+        options=[discord.SelectOption(label="No bonds on this page", value="none")],
+        row=2)
+    self.back_button = discord.ui.Button(label="Back to Archive", emoji="↩️",
+        style=discord.ButtonStyle.secondary, row=3, disabled=True)
     self.previous_button.callback = self._previous
     self.next_button.callback = self._next
     self.close_button.callback = self._close
     self.search_button.callback = self._search
     self.clear_button.callback = self._clear_search
-    for item in (
-        self.previous_button, self.page_button, self.next_button,
-        self.close_button, self.search_button, self.clear_button,
-    ):
+    self.inspect_select.callback = self._inspect
+    self.back_button.callback = self._back_to_archive
+    for item in (self.previous_button, self.page_button, self.next_button,
+                 self.close_button, self.search_button, self.clear_button,
+                 self.inspect_select, self.back_button):
       self.add_item(item)
     self._sync()
     localize_view(self, self.language)
 
   def _filter_entries(self):
     q = re.sub(r"[^a-z0-9]", "", self.query.casefold())
-    self.filtered_entries = [
+    filtered = [
         entry for entry in self.entries
-        if not q or any(q in key or key in q for key in entry["search_keys"] if key)
+        if not q or any(q in key or key in q
+                        for key in entry.get("search_keys", ()) if key)
     ]
-    self.pages = []
-    current = []
-    length = 0
-    for entry in self.filtered_entries:
-      rendered = entry.get("phone_rendered", entry["rendered"]) if self.phone_mode else entry["rendered"]
-      size = len(rendered) + 2
-      page_limit = 2 if self.phone_mode else 4
-      char_limit = 1750 if self.phone_mode else 2700
-      if current and (len(current) >= page_limit or length + size > char_limit):
-        self.pages.append(current)
-        current, length = [], 0
-      current.append(rendered)
-      length += size
-    if current:
-      self.pages.append(current)
-    if not self.pages:
-      self.pages = [[]]
-    self.page = max(0, min(self.page, len(self.pages) - 1))
+    self.filtered_entries = (
+        [{**entry, "rendered": entry.get("phone_rendered", entry["rendered"])}
+         for entry in filtered]
+        if self.phone_mode else filtered
+    )
+    page_limit = 2 if self.phone_mode else 4
+    self.pages = [
+        self.filtered_entries[i:i+page_limit]
+        for i in range(0, len(self.filtered_entries), page_limit)
+    ] or [[]]
+    self.page = max(0, min(self.page, len(self.pages)-1))
+    if self.selected_entry and self.selected_entry not in self.filtered_entries:
+      self.selected_entry = None
 
   async def _owner(self, interaction: discord.Interaction) -> bool:
-    if str(interaction.user.id) != self.user_id:
-      await interaction.response.send_message(
-          ui_text(self.language, "Only the curator who opened this Bond Archive can use its controls."),
-          ephemeral=True,
-      )
-      return False
-    return True
+    if str(interaction.user.id) == self.user_id:
+      return True
+    await interaction.response.send_message(
+        ui_text(self.language, "Only the curator who opened this Bond Archive can use its controls."),
+        ephemeral=True)
+    return False
 
   def _sync(self):
-    self.page = max(0, min(self.page, len(self.pages) - 1))
-    self.previous_button.disabled = self.page == 0
-    self.next_button.disabled = self.page >= len(self.pages) - 1
-    self.page_button.label = f"{self.page + 1} / {len(self.pages)}"
+    self.page = max(0, min(self.page, len(self.pages)-1))
+    # Desktop keeps the archive grid and selected detail visible together;
+    # phone switches to a dedicated full-height detail screen.
+    detail_is_modal = self.phone_mode and self.selected_entry is not None
+    self.previous_button.disabled = self.page == 0 or detail_is_modal
+    self.next_button.disabled = self.page >= len(self.pages)-1 or detail_is_modal
+    self.page_button.label = (
+        "DETAIL" if detail_is_modal else f"{self.page+1} / {len(self.pages)}"
+    )
     self.clear_button.disabled = not bool(self.query)
+    self.back_button.disabled = self.selected_entry is None
+    current = self.pages[self.page] if self.pages else []
+    options = [
+        discord.SelectOption(
+            label=str(entry.get("name") or f"Bond {i+1}")[:100],
+            value=str(i),
+            description=str(entry.get("category") or "ASTRIX Bond")[:100],
+            default=bool(self.selected_entry and
+                         entry.get("name") == self.selected_entry.get("name")))
+        for i, entry in enumerate(current[:25])
+    ]
+    self.inspect_select.options = options or [
+        discord.SelectOption(label="No bonds on this page", value="none")]
+    self.inspect_select.disabled = not bool(current) or detail_is_modal
 
   def build_embed(self) -> discord.Embed:
-    self._sync()
     game_order = ("HSR", "GI", "WUWA", "ZZZ", "AE")
-    game_line = (
-        "  ·  ".join(f"{self.game_meta[code][0]} {code}" for code in game_order)
-        if self.phone_mode else
-        "  ·  ".join(
-            f"{self.game_meta[code][0]} {self.game_meta[code][1]}"
-            for code in game_order
-        )
-    )
+    game_line = "  ·  ".join(
+        f"{self.game_meta[code][0]} {code if self.phone_mode else self.game_meta[code][1]}"
+        for code in game_order)
     heading = (
-        ui_text(self.language, f"🔎 **{self.query[:60]}** · **{len(self.filtered_entries)} MATCHES**\n")
-        if self.phone_mode and self.query else
-        ui_text(self.language, f"**{len(self.filtered_entries)} BONDS** · Search a character to narrow results\n")
-        if self.phone_mode else
-        (
-            ui_text(self.language, f"🔎 **SEARCH:** \`{self.query[:80]}\`  ·  **{len(self.filtered_entries)} MATCHES**\n")
-            if self.query else
-            ui_text(self.language, f"**{len(self.entries)} CATALOGUED BONDS**  ·  Same-world factions and serious multiverse themes\n")
-        )
-    )
-    description = (
-        heading + game_line + "\n\n"
-        + ("\n\n".join(self.pages[self.page]) or ui_text(self.language, "No Bond entries match this search."))
-    )
+        f"🔎 **{self.query[:60]}** · **{len(self.filtered_entries)} MATCHES**"
+        if self.query else
+        f"**{len(self.filtered_entries)} CATALOGUED BONDS** · Same-world factions and cross-world themes")
+    description = heading + "\n" + game_line
+    if self.selected_entry:
+      entry = self.selected_entry
+      description += (f"\n\n**{entry.get('name', 'Unnamed Bond')}**"
+                      f"\n{entry.get('theme', '')[:500]}"
+                      f"\n✧ {entry.get('effect', '')[:400]}")
+    else:
+      current = self.pages[self.page] if self.pages else []
+      description += f"\n\nShowing {len(current)} Bond card(s). Choose **Inspect a Bond** below for member details."
     embed = discord.Embed(
         title=ui_text(self.language, "✦ ASTRIX  /  BOND ARCHIVE"),
         description=description[:4096],
-        color=discord.Color.from_rgb(155, 123, 255),
-    )
-    sizes = {}
-    for entry in self.filtered_entries:
-      size = entry["size"]
-      sizes[size] = sizes.get(size, 0) + 1
-    size_summary = " · ".join(f"{count}×{size}" for size, count in sorted(sizes.items()))
-    embed.set_footer(
-        text=ui_text(self.language, f"{len(self.filtered_entries)} Bonds  ·  {size_summary or 'No matches'}  ·  Page {self.page + 1}/{len(self.pages)}")
-    )
+        color=discord.Color.from_rgb(230, 184, 92))
+    embed.set_footer(text=ui_text(
+        self.language, f"{len(self.filtered_entries)} Bonds · Page {self.page+1}/{len(self.pages)}"))
     return localize_embed(embed, self.language)
+
+  def build_payload(self):
+    from museum import stitch_renderers
+    current = self.pages[self.page] if self.pages else []
+    image = stitch_renderers.render_bond_archive_banner(
+        current, self.page, len(self.pages), self.query,
+        phone_mode=self.phone_mode, selected=self.selected_entry,
+        _locale=self.language)
+    payload = stitch_renderers.to_png_bytes(image)
+    file = discord.File(io.BytesIO(payload), filename="astrix_bond_archive.png")
+    embed = self.build_embed()
+    embed.set_image(url="attachment://astrix_bond_archive.png")
+    return embed, file
+
+  async def _edit(self, interaction):
+    self._sync()
+    embed, file = await asyncio.to_thread(self.build_payload)
+    await interaction.message.edit(embed=embed, attachments=[file], view=self)
 
   async def _previous(self, interaction: discord.Interaction):
     if not await self._owner(interaction):
       return
-    self.page = max(0, self.page - 1)
-    self._sync()
-    await interaction.response.edit_message(embed=self.build_embed(), view=self)
+    await interaction.response.defer()
+    self.page = max(0, self.page-1)
+    self.selected_entry = None
+    await self._edit(interaction)
 
   async def _next(self, interaction: discord.Interaction):
     if not await self._owner(interaction):
       return
-    self.page = min(len(self.pages) - 1, self.page + 1)
-    self._sync()
-    await interaction.response.edit_message(embed=self.build_embed(), view=self)
+    await interaction.response.defer()
+    self.page = min(len(self.pages)-1, self.page+1)
+    self.selected_entry = None
+    await self._edit(interaction)
+
+  async def _inspect(self, interaction: discord.Interaction):
+    if not await self._owner(interaction):
+      return
+    value = (interaction.data or {}).get("values", ["none"])[0]
+    if value == "none":
+      return await interaction.response.defer()
+    current = self.pages[self.page] if self.pages else []
+    index = int(value)
+    if index < 0 or index >= len(current):
+      return await interaction.response.send_message(
+          "That Bond is no longer on this page.", ephemeral=True)
+    self.selected_entry = current[index]
+    await interaction.response.defer()
+    await self._edit(interaction)
+
+  async def _back_to_archive(self, interaction: discord.Interaction):
+    if not await self._owner(interaction):
+      return
+    self.selected_entry = None
+    await interaction.response.defer()
+    await self._edit(interaction)
 
   async def _search(self, interaction: discord.Interaction):
     if await self._owner(interaction):
@@ -4904,8 +5069,10 @@ class BondArchiveView(discord.ui.View):
       return
     self.query = ""
     self.page = 0
+    self.selected_entry = None
     self._filter_entries()
-    await interaction.response.edit_message(embed=self.build_embed(), view=self)
+    await interaction.response.defer()
+    await self._edit(interaction)
 
   async def _close(self, interaction: discord.Interaction):
     if not await self._owner(interaction):
@@ -4914,7 +5081,7 @@ class BondArchiveView(discord.ui.View):
 
   async def on_timeout(self):
     for item in self.children:
-      if isinstance(item, discord.ui.Button):
+      if hasattr(item, "disabled"):
         item.disabled = True
     if self.message:
       try:

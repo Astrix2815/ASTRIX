@@ -96,6 +96,9 @@ TEXT = {
 PHRASES = {
 "ko": {
     "Equipped by": "장착한 캐릭터",
+    "Inspect a Bond...": "유대 확인...",
+    "No bonds on this page": "이 페이지에 유대가 없습니다",
+    "Back to Archive": "아카이브로 돌아가기",
     "Partial entries • select an entry to inspect its artwork and fragments": "복원 진행 중인 항목 • 아트워크와 조각 수를 보려면 항목을 선택하세요",
     "No partial entries to restore": "복원할 부분 항목이 없습니다",
     "Dismantle": "분해",
@@ -1219,6 +1222,9 @@ PHRASES = {
 },
 "vi": {
     "Equipped by": "Trang bị cho",
+    "Inspect a Bond...": "Xem Bond...",
+    "No bonds on this page": "Trang này không có Bond nào",
+    "Back to Archive": "Quay lại Kho lưu trữ",
 "Partial entries • select an entry to inspect its artwork and fragments":"Các mục đang khôi phục • chọn một mục để xem ảnh và số mảnh",
 "No partial entries to restore":"Không có mục nào đang khôi phục",
 "Curator Profile":"Hồ sơ Giám tuyển","Multiverse Index":"Danh mục Đa vũ trụ","My Collection":"Bộ sưu tập của tôi",
@@ -2266,6 +2272,9 @@ PHRASES = {
 },
 "ja": {
     "Equipped by": "装備者",
+    "Inspect a Bond...": "Bondを確認...",
+    "No bonds on this page": "このページにBondはありません",
+    "Back to Archive": "アーカイブに戻る",
 "Partial entries • select an entry to inspect its artwork and fragments":"復元中の項目 • 項目を選択してアートワークと欠片数を確認",
 "No partial entries to restore":"復元中の項目はありません",
 "Curator Profile":"キュレータープロフィール","Multiverse Index":"マルチバース図鑑","My Collection":"マイコレクション",
@@ -3218,6 +3227,9 @@ PHRASES = {
 },
 "zh-CN": {
     "Equipped by": "装备角色",
+    "Inspect a Bond...": "查看羁绊...",
+    "No bonds on this page": "此页没有羁绊",
+    "Back to Archive": "返回档案库",
     "Compatibility": "兼容度",
     "Perfect Synchronization": "完美同步",
     "Strong Alternative": "强力替代方案",
@@ -4305,6 +4317,9 @@ PHRASES = {
 },
 "hi": {
     "Equipped by": "द्वारा सुसज्जित",
+    "Inspect a Bond...": "बॉन्ड देखें...",
+    "No bonds on this page": "इस पेज पर कोई बॉन्ड नहीं है",
+    "Back to Archive": "आर्काइव पर वापस जाएँ",
     "Compatibility": "अनुकूलता",
     "Perfect Synchronization": "पूर्ण समन्वय",
     "Strong Alternative": "मज़बूत विकल्प",
@@ -34263,4 +34278,32 @@ PHRASES.setdefault("ko", {}).update({
     "Sort Curios...": "큐리오 정렬...",
     "A–Z": "A–Z",
     "Z–A": "Z–A (역순)",
+})
+
+
+# Bond Archive controls: keep these late overrides after all legacy locale packs.
+PHRASES.setdefault("vi", {}).update({
+    "Inspect a Bond...": "Xem Bond...",
+    "No bonds on this page": "Trang này không có Bond nào",
+    "Back to Archive": "Quay lại Kho lưu trữ",
+})
+PHRASES.setdefault("ja", {}).update({
+    "Inspect a Bond...": "Bondを確認...",
+    "No bonds on this page": "このページにBondはありません",
+    "Back to Archive": "アーカイブに戻る",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "Inspect a Bond...": "查看羁绊...",
+    "No bonds on this page": "此页没有羁绊",
+    "Back to Archive": "返回档案库",
+})
+PHRASES.setdefault("hi", {}).update({
+    "Inspect a Bond...": "बॉन्ड देखें...",
+    "No bonds on this page": "इस पेज पर कोई बॉन्ड नहीं है",
+    "Back to Archive": "आर्काइव पर वापस जाएँ",
+})
+PHRASES.setdefault("ko", {}).update({
+    "Inspect a Bond...": "유대 확인...",
+    "No bonds on this page": "이 페이지에 유대가 없습니다",
+    "Back to Archive": "아카이브로 돌아가기",
 })
