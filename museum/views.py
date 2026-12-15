@@ -1918,87 +1918,68 @@ class MuseumView(discord.ui.View):
     category_select.callback = _on_category
     self.add_item(category_select)
 
-    game_options = [
+    filter_options = [
         discord.SelectOption(
-            label="Game: All", value="All", emoji="🌐",
-            description="Show all supported games",
-            default=(self.game_filter == "All"),
+            label="Game: All", value="game|All", emoji="🌐",
+            default=self.game_filter == "All",
         )
     ]
-    for game in games[:24]:
-      game_options.append(discord.SelectOption(
-          label=f"Game: {game}"[:100], value=game[:100], emoji="🎮",
-          description=f"Show {game} exhibits"[:100],
-          default=(self.game_filter.upper() == game.upper()),
+    for game in games[:12]:
+      filter_options.append(discord.SelectOption(
+          label=f"Game: {game}"[:100], value=f"game|{game}"[:100],
+          emoji="🎮", default=self.game_filter.upper() == game.upper(),
       ))
-    game_select = discord.ui.Select(
-        placeholder="Filter by Game...",
-        min_values=1,
-        max_values=1,
-        options=game_options,
+    filter_options.append(discord.SelectOption(
+        label="Rarity: All", value="tier|All", emoji="🌈",
+        default=self.tier_filter == "All",
+    ))
+    for tier in reversed(TIER_ORDER):
+      filter_options.append(discord.SelectOption(
+          label=f"Rarity: {tier}"[:100], value=f"tier|{tier}"[:100],
+          emoji=TIER_CONFIG.get(tier, {}).get("emoji", "⚪"),
+          default=self.tier_filter == tier,
+      ))
+    filter_select = discord.ui.Select(
+        placeholder=f"Filters · {self.game_filter} / {self.tier_filter}"[:150],
+        options=filter_options[:25],
         row=1,
     )
 
-    async def _on_game(interaction: discord.Interaction):
+    async def _on_filter(interaction: discord.Interaction):
       if not await self._check_owner(interaction):
         return
       await interaction.response.defer()
-      self.game_filter = interaction.data["values"][0]
+      kind, _, selected = interaction.data["values"][0].partition("|")
+      if kind == "game":
+        self.game_filter = selected if selected == "All" or selected in games else "All"
+      elif kind == "tier":
+        self.tier_filter = selected if selected == "All" or selected in TIER_ORDER else "All"
       self.page = 0
       self._rebuild_controls()
       embed, files = await asyncio.to_thread(self.build_payload)
       await _localized_message_edit(interaction.message, _view_locale(self), embed=embed, attachments=files, view=self)
 
-    game_select.callback = _on_game
-    self.add_item(game_select)
-
-    tier_options = [
-        discord.SelectOption(
-            label=f"Rarity: {tier}",
-            value=tier,
-            emoji=("🌈" if tier == "All" else TIER_CONFIG.get(tier, {}).get("emoji", "⚪")),
-            description=("Show every rarity" if tier == "All" else f"Show {tier} exhibits"),
-            default=(self.tier_filter == tier),
-        )
-        for tier in ["All", *reversed(TIER_ORDER)]
-    ]
-    tier_select = discord.ui.Select(
-        placeholder="Filter by Rarity...",
-        options=tier_options,
-        row=2,
-    )
-
-    async def _on_tier(interaction: discord.Interaction):
-      if not await self._check_owner(interaction):
-        return
-      await interaction.response.defer()
-      self.tier_filter = interaction.data["values"][0]
-      self.page = 0
-      self._rebuild_controls()
-      embed, files = await asyncio.to_thread(self.build_payload)
-      await _localized_message_edit(interaction.message, _view_locale(self), embed=embed, attachments=files, view=self)
-
-    tier_select.callback = _on_tier
-    self.add_item(tier_select)
+    filter_select.callback = _on_filter
+    self.add_item(filter_select)
 
     search_btn = discord.ui.Button(
-        label="Search", emoji="🔎", style=discord.ButtonStyle.primary, row=3
+        label="Search", emoji="🔎", style=discord.ButtonStyle.primary, row=2
     )
     clear_btn = discord.ui.Button(
         label="Clear Search", emoji="✖", style=discord.ButtonStyle.secondary,
-        row=3, disabled=not self.search_query,
+        row=2, disabled=not self.search_query,
     )
     prev_btn = discord.ui.Button(
         label="Previous", emoji="◀", style=discord.ButtonStyle.secondary,
-        row=3, disabled=self.page <= 0,
+        row=2, disabled=self.page <= 0,
     )
     next_btn = discord.ui.Button(
         label="Next", emoji="▶", style=discord.ButtonStyle.secondary,
-        row=3, disabled=self.page >= pages - 1,
+        row=2, disabled=self.page >= pages - 1,
     )
     clear_filters_btn = discord.ui.Button(
         label="Clear Filters", emoji="🔄", style=discord.ButtonStyle.secondary,
-        row=3,
+        row=2,
         disabled=(
             self.category_filter == "All"
             and self.game_filter == "All"
@@ -2012,13 +1993,13 @@ class MuseumView(discord.ui.View):
     )
     auto_btn = discord.ui.Button(
         label="Curate Now", emoji="✨", style=discord.ButtonStyle.success,
-        disabled=not curate_active, row=4
+        disabled=not curate_active, row=3
     )
     upgrade_btn = discord.ui.Button(
-        label="Upgrade Museum", emoji="⬆️", style=discord.ButtonStyle.primary, row=4
+        label="Upgrade Museum", emoji="⬆️", style=discord.ButtonStyle.primary, row=3
     )
     refresh_btn = discord.ui.Button(
-        label="Refresh", emoji="🔄", style=discord.ButtonStyle.secondary, row=4
+        label="Refresh", emoji="🔄", style=discord.ButtonStyle.secondary, row=3
     )
     auto_curate_owned = "auto_curate" in self.player.get("owned_items", [])
     auto_curate_enabled = bool(self.player.get("item_toggles", {}).get("auto_curate", False))
@@ -2030,7 +2011,7 @@ class MuseumView(discord.ui.View):
         emoji="🖼️",
         style=discord.ButtonStyle.primary if auto_curate_owned and auto_curate_enabled else discord.ButtonStyle.secondary,
         disabled=not auto_curate_owned,
-        row=4,
+        row=3,
     )
     auto_upgrade_owned = "auto_upgrade" in self.player.get("owned_items", [])
     auto_upgrade_enabled = bool(self.player.get("item_toggles", {}).get("auto_upgrade", False))
@@ -2042,7 +2023,7 @@ class MuseumView(discord.ui.View):
         emoji="⚙️",
         style=discord.ButtonStyle.primary if auto_upgrade_owned and auto_upgrade_enabled else discord.ButtonStyle.secondary,
         disabled=not auto_upgrade_owned,
-        row=4,
+        row=3,
     )
 
     async def search(interaction: discord.Interaction):
