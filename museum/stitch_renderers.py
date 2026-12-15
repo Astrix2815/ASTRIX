@@ -312,13 +312,19 @@ def _fragment_pips(draw, x, y, count, total=3, color=ui.SECONDARY):
         count = int(count)
     except (TypeError, ValueError):
         count = 0
+    try:
+        total = max(1, min(10, int(total)))
+    except (TypeError, ValueError):
+        total = 3
+    step = 12 if total > 5 else 18
+    radius = 5 if total > 5 else 7
     for k in range(total):
-        cx = x + 7 + k * 18
+        cx = x + radius + k * step
         if k < count:
-            ui.diamond(draw, (cx, y + 8), 7, fill=color)
+            ui.diamond(draw, (cx, y + 8), radius, fill=color)
         else:
-            ui.diamond(draw, (cx, y + 8), 7, fill=None, outline=ui.ON_SUBTLE)
-    return x + total * 18 + 6
+            ui.diamond(draw, (cx, y + 8), radius, fill=None, outline=ui.ON_SUBTLE)
+    return x + total * step + 6
 
 
 # --- Artwork -------------------------------------------------------------------
@@ -723,8 +729,8 @@ def render_unlock_grid(
             _text(draw, (tx, status_y+2), "✓ RESTORED" if owned else "◈ NOT RESTORED",
                   16, status_color, True, True)
             fragments = item.get("fragments", item.get("fragment_count", 0))
-            px = _fragment_pips(draw, tx, status_y+28, fragments)
             required_fragments = item.get("required_fragments", 3)
+            px = _fragment_pips(draw, tx, status_y+28, fragments, total=required_fragments)
             _text(draw, (px, status_y+28), _fit_text(draw, f"{fragments}/{required_fragments} FRAGMENTS",
                   _font(MIN_TEXT_PX, True, True), max(20, tw-(px-tx))),
                   MIN_TEXT_PX, ui.SECONDARY, True, True)
@@ -771,8 +777,8 @@ def render_unlock_grid(
             status = "✓ RESTORED" if owned else "◈ NOT RESTORED"
             _text(draw, (tx, status_y + 2), status, MIN_TEXT_PX, status_color, True, True)
             fragments = item.get("fragments", item.get("fragment_count", 0))
-            px = _fragment_pips(draw, tx, status_y + 26, fragments)
             required_fragments = item.get("required_fragments", 3)
+            px = _fragment_pips(draw, tx, status_y + 26, fragments, total=required_fragments)
             _text(draw, (px, status_y + 26), _fit_text(draw, f"{fragments}/{required_fragments} FRAGMENTS",
                   _font(MIN_TEXT_PX, True, True), tw - (px - tx)), MIN_TEXT_PX, ui.SECONDARY, True, True)
     if not items:
