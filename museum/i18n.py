@@ -34666,3 +34666,62 @@ PHRASES.setdefault("de", {}).update({
     "Your report #{report_id} was saved privately for this server's moderators.": "Deine Meldung #{report_id} wurde privat für die Moderatoren dieses Servers gespeichert.",
     "Report #{report_id} matches an existing open report. Occurrence count: {count}.": "Meldung #{report_id} stimmt mit einer bestehenden offenen Meldung überein. Anzahl: {count}.",
 })
+
+
+# Auxiliary command navigation labels and curator field-guide screens.
+PHRASES.setdefault("vi", {}).update({
+    "✦ ASTRIX Field Guide": "✦ Cẩm nang ASTRIX",
+    "📚 Index & Collection": "📚 Index & Bộ sưu tập",
+    "🏛️ Museum & Team": "🏛️ Museum & Đội hình",
+    "🎲 Gameplay & Rewards": "🎲 Lối chơi & Phần thưởng",
+    "⚙️ Help & Status": "⚙️ Trợ giúp & Trạng thái",
+})
+PHRASES.setdefault("ja", {}).update({
+    "✦ ASTRIX Field Guide": "✦ ASTRIX ガイド",
+    "📚 Index & Collection": "📚 図鑑・コレクション",
+    "🏛️ Museum & Team": "🏛️ ミュージアム・チーム",
+    "🎲 Gameplay & Rewards": "🎲 ゲームプレイ・報酬",
+    "⚙️ Help & Status": "⚙️ ヘルプ・ステータス",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "✦ ASTRIX Field Guide": "✦ ASTRIX 使用指南",
+    "📚 Index & Collection": "📚 图鉴与收藏",
+    "🏛️ Museum & Team": "🏛️ 博物馆与队伍",
+    "🎲 Gameplay & Rewards": "🎲 游戏玩法与奖励",
+    "⚙️ Help & Status": "⚙️ 帮助与状态",
+})
+PHRASES.setdefault("hi", {}).update({
+    "✦ ASTRIX Field Guide": "✦ ASTRIX मार्गदर्शिका",
+    "📚 Index & Collection": "📚 इंडेक्स और संग्रह",
+    "🏛️ Museum & Team": "🏛️ म्यूज़ियम और टीम",
+    "🎲 Gameplay & Rewards": "🎲 गेमप्ले और पुरस्कार",
+    "⚙️ Help & Status": "⚙️ सहायता और स्थिति",
+})
+PHRASES.setdefault("ko", {}).update({
+    "✦ ASTRIX Field Guide": "✦ ASTRIX 가이드",
+    "📚 Index & Collection": "📚 도감 및 컬렉션",
+    "🏛️ Museum & Team": "🏛️ 박물관 및 팀",
+    "🎲 Gameplay & Rewards": "🎲 게임플레이 및 보상",
+    "⚙️ Help & Status": "⚙️ 도움말 및 상태",
+})
+PHRASES.setdefault("es", {}).update({
+    "✦ ASTRIX Field Guide": "✦ Guía de ASTRIX",
+    "📚 Index & Collection": "📚 Índice y colección",
+    "🏛️ Museum & Team": "🏛️ Museo y equipo",
+    "🎲 Gameplay & Rewards": "🎲 Juego y recompensas",
+    "⚙️ Help & Status": "⚙️ Ayuda y estado",
+})
+PHRASES.setdefault("fr", {}).update({
+    "✦ ASTRIX Field Guide": "✦ Guide ASTRIX",
+    "📚 Index & Collection": "📚 Index et collection",
+    "🏛️ Museum & Team": "🏛️ Musée et équipe",
+    "🎲 Gameplay & Rewards": "🎲 Jeu et récompenses",
+    "⚙️ Help & Status": "⚙️ Aide et statut",
+})
+PHRASES.setdefault("de", {}).update({
+    "✦ ASTRIX Field Guide": "✦ ASTRIX-Handbuch",
+    "📚 Index & Collection": "📚 Index und Sammlung",
+    "🏛️ Museum & Team": "🏛️ Museum und Team",
+    "🎲 Gameplay & Rewards": "🎲 Spiel und Belohnungen",
+    "⚙️ Help & Status": "⚙️ Hilfe und Status",
+})
