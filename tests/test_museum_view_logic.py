@@ -5,7 +5,7 @@ from museum.views import InventoryView, MuseumView
 
 
 class MuseumViewFilteringTests(unittest.TestCase):
-  def test_gallery_and_display_count_only_include_curios_and_armaments(self):
+  def test_gallery_and_display_count_only_include_curios(self):
     class FakeCog:
       artifact_pool = {
           "A Character": {"section": "Characters", "game": "HSR", "rarity": "Mythic"},
@@ -22,7 +22,7 @@ class MuseumViewFilteringTests(unittest.TestCase):
     }
     view = MuseumView(FakeCog(), 123, player, display_name="Tester")
 
-    self.assertEqual(view._get_displayed(), ["A Curio", "An Armament"])
+    self.assertEqual(view._get_displayed(), ["A Curio"])
     self.assertEqual(view._get_active_displayed(), ["A Curio"])
 
 
@@ -38,8 +38,6 @@ class MuseumViewFilteringTests(unittest.TestCase):
         FakeCog(), 123,
         {"completed": ["Curio Alpha", "Weapon Beta", "Character Gamma"], "displayed": []},
     )
-    view.category_filter = "Armaments"
-    self.assertEqual(view._get_displayed(), ["Weapon Beta"])
     view.category_filter = "All"
     view.game_filter = "GI"
     self.assertEqual(view._get_displayed(), ["Curio Alpha"])
@@ -92,7 +90,8 @@ class MuseumViewFilteringTests(unittest.TestCase):
 
     self.assertEqual(cog._compute_synergy(player), 1.0)
     cog._auto_curate_displays(player)
-    self.assertEqual(set(player["displayed"]), {"Curio Alpha", "Weapon Beta"})
+    self.assertEqual(set(player["displayed"]), {"Curio Alpha"})
+    self.assertNotIn("Weapon Beta", player["displayed"])
     self.assertNotIn("Character Gamma", player["displayed"])
     self.assertNotIn("Relic Delta", player["displayed"])
 
