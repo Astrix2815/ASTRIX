@@ -73,7 +73,7 @@ class MuseumViewFilteringTests(unittest.TestCase):
   def test_museum_auto_curate_and_synergy_exclude_characters_and_standalone_relics(self):
     cog = object.__new__(MuseumGame)
     cog.artifact_pool = {
-        "Curio Alpha": {"section": "Curios", "game": "GI", "rarity": "Epic"},
+        "Curio Alpha": {"id": "CUR-001", "category": "The Starbound Atlas", "section": "Curios", "game": "ASTRIX", "rarity": "Common"},
         "Weapon Beta": {"section": "Armaments", "game": "HSR", "rarity": "Legendary"},
         "Character Gamma": {"section": "Characters", "game": "AE", "rarity": "Mythic"},
         "Relic Delta": {"section": "Relics", "game": "ZZZ", "rarity": "Mythic"},
