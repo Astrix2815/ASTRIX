@@ -494,23 +494,23 @@ class ReportModal(discord.ui.Modal):
                     channel = None
             if channel is not None and hasattr(channel,"send"):
                 embed = discord.Embed(
-                    title=f"New ASTRIX report · #{result['id']}",
+                    title=ui_text(self.language, "New ASTRIX report · #{report_id}").format(report_id=result["id"]),
                     description=discord.utils.escape_markdown(discord.utils.escape_mentions(str(self.details.value)))[:3500],
                     color=discord.Color.orange(),
                 )
-                embed.add_field(name="Category",value=REPORT_CATEGORIES[category],inline=True)
-                embed.add_field(name="Status",value="Open",inline=True)
-                embed.add_field(name="Reporter",value=f"{interaction.user.mention} ({interaction.user.id})",inline=False)
-                embed.add_field(name="Channel",value=f"<#{interaction.channel_id}>",inline=True)
-                embed.set_footer(text="A report is an allegation, not a finding. Review before taking action.")
+                embed.add_field(name=ui_text(self.language, "Category"),value=ui_text(self.language, REPORT_CATEGORIES[category]),inline=True)
+                embed.add_field(name=ui_text(self.language, "Status"),value=ui_text(self.language, "Open"),inline=True)
+                embed.add_field(name=ui_text(self.language, "Reporter"),value=f"{interaction.user.mention} ({interaction.user.id})",inline=False)
+                embed.add_field(name=ui_text(self.language, "Channel"),value=f"<#{interaction.channel_id}>",inline=True)
+                embed.set_footer(text=ui_text(self.language, "A report is an allegation, not a finding. Review before taking action."))
                 try:
-                    await channel.send(embed=embed,allowed_mentions=discord.AllowedMentions.none())
+                    await channel.send(embed=localize_embed(embed, self.language),allowed_mentions=discord.AllowedMentions.none())
                 except (discord.Forbidden,discord.HTTPException):
                     pass
         if result["duplicate"]:
-            message = f"Report #{result['id']} matches an existing open report. Occurrence count: {result['duplicate_count']}."
+            message = ui_text(self.language, "Report #{report_id} matches an existing open report. Occurrence count: {count}.").format(report_id=result["id"], count=result["duplicate_count"])
         else:
-            message = f"Your report #{result['id']} was saved privately for this server's moderators."
+            message = ui_text(self.language, "Your report #{report_id} was saved privately for this server's moderators.").format(report_id=result["id"])
         await interaction.followup.send(message,ephemeral=True)
 
 
@@ -547,7 +547,7 @@ class PulseSelect(discord.ui.Select):
             await asyncio.to_thread(self.store.cast_pulse_vote, interaction.guild.id,
                                     self.pulse_id, interaction.user.id, int(self.values[0]))
         except (ReportUnavailable, ValueError) as exc:
-            return await interaction.response.send_message(str(exc), ephemeral=True)
+            return await interaction.response.send_message(ui_text(self.language, str(exc)), ephemeral=True)
         await interaction.response.send_message(
             ui_text(self.language, "Thanks — your response was recorded privately. You can change your choice while the survey is open."),
             ephemeral=True,
@@ -622,15 +622,16 @@ class CommunityReportsCog(commands.Cog):
             pulse = await asyncio.to_thread(self.store.create_pulse, ctx.guild.id, channel.id, ctx.author.id, question, choices)
         except (ReportUnavailable, ValueError) as exc:
             return await self._send_localized(ctx, str(exc), ephemeral=bool(ctx.interaction))
+        language = await self._language(ctx.author.id)
         description = (
             f"**{discord.utils.escape_markdown(pulse['question'])}**\n\n"
             + "\n".join(f"**{index + 1}.** {discord.utils.escape_markdown(option)}" for index, option in enumerate(pulse["options"]))
-            + "\n\nSelect one answer below. Results are visible only to authorized moderators."
+            + "\n\n" + ui_text(language, "Select one answer below. Results are visible only to authorized moderators.")
         )
-        embed = discord.Embed(title="ASTRIX Community Pulse", description=description, color=discord.Color.blurple())
-        embed.set_footer(text=f"Survey ID: {pulse['id']} • One response per member • You may change your choice while open")
+        embed = localize_embed(discord.Embed(title="ASTRIX Community Pulse", description=description, color=discord.Color.blurple()), language)
+        embed.set_footer(text=ui_text(language, "Survey ID: {pulse_id} • One response per member • You may change your choice while open").format(pulse_id=pulse["id"]))
         try:
-            message = await channel.send(embed=embed, view=PulseView(self.store, pulse), allowed_mentions=discord.AllowedMentions.none())
+            message = await channel.send(embed=embed, view=PulseView(self.store, pulse, language), allowed_mentions=discord.AllowedMentions.none())
         except (discord.Forbidden, discord.HTTPException):
             await asyncio.to_thread(self.store.close_pulse, ctx.guild.id, pulse["id"])
             return await self._send_localized(ctx, "I couldn't publish the survey. Check my channel permissions and try again.", ephemeral=bool(ctx.interaction))
