@@ -831,8 +831,8 @@ def render_museum_gallery(
         image_height = 700 if empty_state else content_top + len(shown) * card_h + max(0, len(shown)-1) * 14 + 66
     else:
         content_top = CONTENT_TOP
-        card_h = 320 if len(shown) <= 2 else 250
-        image_height = 560 if empty_state else max(560, content_top + card_h * (1 if len(shown) <= 2 else 2) + (12 if len(shown) > 2 else 0) + 66)
+        card_h = 320 if len(shown) <= 2 else 155
+        image_height = 560
 
     chips = [
         (f"MUSEUM LV  {player.get('museum_lv', 1)}", ui.PRIMARY),
@@ -935,7 +935,7 @@ def render_museum_gallery(
                 if len(shown) <= 2:
                     art_width = 280 if len(shown) == 1 else 180
                 else:
-                    art_width = 158
+                    art_width = 136
                 art_box = (x + 10, y + 10, x + 10 + art_width, y + card_h - 10)
                 if not _paste_art(image, image_resolver(name, info), art_box):
                     _placeholder(draw, art_box, "CURIO ARTWORK", accent)
@@ -944,19 +944,23 @@ def render_museum_gallery(
                 _section_title(draw, tx, y + 16,
                                f"{curio_id}  /  {category.upper()[:34]}",
                                ui.ON_SUBTLE, 14)
+                name_size = 24 if len(shown) <= 2 else 20
                 _draw_lines(draw, tx, y + 48,
-                            _wrap(draw, name, _font(24, True), tw, 2),
-                            24, ui.ON_SURFACE, True, leading=29)
+                            _wrap(draw, name, _font(name_size, True), tw, 2),
+                            name_size, ui.ON_SURFACE, True, leading=name_size + 4)
                 description = _catalog_banner_text(
                     info.get("description") or info.get("lore")
                     or "A restored Curio preserved in the ASTRIX Multiverse Archive."
                 )
-                _draw_lines(draw, tx, y + 112,
-                            _wrap(draw, description, _font(16), tw, 3),
-                            16, ui.ON_MUTED, leading=21)
+                description_y = y + 112 if len(shown) <= 2 else y + 92
+                description_size = 16 if len(shown) <= 2 else 14
+                description_lines = 3 if len(shown) <= 2 else 2
+                _draw_lines(draw, tx, description_y,
+                            _wrap(draw, description, _font(description_size), tw, description_lines),
+                            description_size, ui.ON_MUTED, leading=description_size + 4)
                 active = name in displayed
                 status = "ON DISPLAY" if active else "RESTORED COLLECTION"
-                _text(draw, (tx, y + card_h - 32), status, 14,
+                _text(draw, (tx, y + card_h - (32 if len(shown) <= 2 else 24)), status, 14,
                       ui.SUCCESS if active else ui.ON_MUTED, True, True)
 
     footer_y = image.height - 48
