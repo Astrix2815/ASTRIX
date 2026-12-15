@@ -4924,11 +4924,16 @@ class BondArchiveView(discord.ui.View):
 
   def _filter_entries(self):
     q = re.sub(r"[^a-z0-9]", "", self.query.casefold())
-    self.filtered_entries = [
+    filtered = [
         entry for entry in self.entries
         if not q or any(q in key or key in q
                         for key in entry.get("search_keys", ()) if key)
     ]
+    self.filtered_entries = (
+        [{**entry, "rendered": entry.get("phone_rendered", entry["rendered"])}
+         for entry in filtered]
+        if self.phone_mode else filtered
+    )
     page_limit = 2 if self.phone_mode else 4
     self.pages = [
         self.filtered_entries[i:i+page_limit]
