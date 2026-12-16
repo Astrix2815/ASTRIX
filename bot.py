@@ -173,8 +173,8 @@ _ASTRIX_ACTIVE_LOCALE = contextvars.ContextVar("astrix_active_locale", default=N
 
 
 def _astrix_locale_for(user_id):
-  # Component callbacks set this once in _scheduled_task; response wrappers
-  # must not reload the full save snapshot for every send/edit within that callback.
+  # Read only this player's cached snapshot. Loading/deep-copying every player's
+  # save for a component response made first-click ACKs unnecessarily slow.
   active_locale = _ASTRIX_ACTIVE_LOCALE.get()
   if active_locale:
     return active_locale
@@ -182,8 +182,12 @@ def _astrix_locale_for(user_id):
     cog = bot.get_cog("MuseumGame")
     if cog is None:
       return "en"
-    data = cog._load_saves()
-    player = cog._get_player(str(user_id), data)
+    loader = getattr(cog, "_load_player_snapshot", None)
+    if callable(loader):
+      player = loader(str(user_id))
+    else:
+      data = cog._load_saves()
+      player = cog._get_player(str(user_id), data)
     from museum.i18n import normalize_language
     return normalize_language(player.get("language"))
   except Exception as exc:
@@ -192,11 +196,15 @@ def _astrix_locale_for(user_id):
 
 
 async def _astrix_locale_for_async(user_id):
-  """Resolve locale without blocking the event loop; reuse callback context when available."""
+  """Resolve a locale once per callback, without blocking Discord's event loop."""
   active_locale = _ASTRIX_ACTIVE_LOCALE.get()
   if active_locale:
     return active_locale
-  return await asyncio.to_thread(_astrix_locale_for, user_id)
+  language = await asyncio.to_thread(_astrix_locale_for, user_id)
+  # Cache the result in this callback's ContextVar so later edits/follow-ups do
+  # not repeat storage work. The scheduled-task wrapper resets it on completion.
+  _ASTRIX_ACTIVE_LOCALE.set(language)
+  return language
 
 
 def _astrix_localize_payload(language, args, kwargs):
@@ -272,11 +280,23 @@ def _install_interaction_localization():
   view_cls = discord.ui.View
   original_scheduled_task = view_cls._scheduled_task
   async def _scheduled_task(self, item, interaction, *args, **kwargs):
-    locale = await _astrix_locale_for_async(interaction.user.id)
-    token = _ASTRIX_ACTIVE_LOCALE.set(locale)
+    # CRITICAL: do not touch storage before the component callback starts.
+    # Discord requires the initial ACK within ~3 seconds; the old wrapper
+    # loaded the player's save before invoking the callback, so even a button
+    # that immediately deferred could time out while waiting for disk I/O.
+    token = _ASTRIX_ACTIVE_LOCALE.set(None)
+    started = time.perf_counter()
     try:
       return await original_scheduled_task(self, item, interaction, *args, **kwargs)
     finally:
+      elapsed = time.perf_counter() - started
+      if elapsed >= 10:
+        print(
+            f"[ASTRIX Interaction] slow_view_callback "
+            f"custom_id={getattr(item, 'custom_id', None)!r} "
+            f"elapsed={elapsed:.2f}s acknowledged={interaction.response.is_done()}",
+            flush=True,
+        )
       _ASTRIX_ACTIVE_LOCALE.reset(token)
   view_cls._scheduled_task = _scheduled_task
 
@@ -284,11 +304,21 @@ def _install_interaction_localization():
   modal_cls = discord.ui.Modal
   original_modal_task = modal_cls._scheduled_task
   async def _modal_scheduled_task(self, interaction, *args, **kwargs):
-    locale = await _astrix_locale_for_async(interaction.user.id)
-    token = _ASTRIX_ACTIVE_LOCALE.set(locale)
+    # As with buttons, let the modal callback acknowledge first; resolve the
+    # saved locale lazily only if/when a localized response is sent.
+    token = _ASTRIX_ACTIVE_LOCALE.set(None)
+    started = time.perf_counter()
     try:
       return await original_modal_task(self, interaction, *args, **kwargs)
     finally:
+      elapsed = time.perf_counter() - started
+      if elapsed >= 10:
+        print(
+            f"[ASTRIX Interaction] slow_modal_callback "
+            f"modal={type(self).__name__} elapsed={elapsed:.2f}s "
+            f"acknowledged={interaction.response.is_done()}",
+            flush=True,
+        )
       _ASTRIX_ACTIVE_LOCALE.reset(token)
   modal_cls._scheduled_task = _modal_scheduled_task
 
