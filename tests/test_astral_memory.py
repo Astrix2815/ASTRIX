@@ -3,7 +3,8 @@ import unittest
 
 from _loader import load
 
-_make_memory_challenge = load("activities")._make_memory_challenge
+activities = load("activities")
+_make_memory_challenge = activities._make_memory_challenge
 
 
 class ConstellationMemoryTests(unittest.TestCase):
@@ -18,7 +19,6 @@ class ConstellationMemoryTests(unittest.TestCase):
             self.assertIn(answer, options)
 
     def test_nebula_path_keeps_right_arrow_as_a_direction_token(self):
-        activities = load("activities")
         answer = "↑ · → · ↓ · ←"
         options = activities._memory_options(answer, "path", ["↑", "→", "↓", "←"])
         self.assertEqual(len(options), 4)
