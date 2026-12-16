@@ -986,13 +986,13 @@ class ActivityRaidView(discord.ui.View):
             self._set_choices()
             encounter = self.encounters[self.round_index]
             banner = render_activity_banner(
-                "raid", self.difficulty.upper(),
+                "raid", _difficulty_name(self.language, self.difficulty).upper(),
                 "SCORE RUN" if self.reward_eligible else "PRACTICE MODE",
                 _activity_title(self.language, "raid"),
                 f"{ui_text(self.language, 'Turn')} {self.round_index + 1} / {len(self.encounters)}",
                 encounter["prompt"],
                 "\n".join(self.turn_log[-2:]) or "Assess the encounter intelligence and choose a tactical response.",
-                metrics=[f"{self.correct_count} SECURED", f"{self.round_index}/{len(self.encounters)} TURNS"],
+                metrics=[f"{self.correct_count} {ui_text(self.language, 'SECURED')}", f"{self.round_index}/{len(self.encounters)} {ui_text(self.language, 'TURNS')}"],
                 phone_mode=self.phone_mode,
                 _locale=self.language,
             )
@@ -1067,12 +1067,12 @@ class MemoryReadyView(discord.ui.View):
             phone_mode=self.phone_mode,
         )
         banner = render_activity_banner(
-            "memory", self.difficulty.upper(), "ANSWER PHASE",
+            "memory", _difficulty_name(self.language, self.difficulty).upper(), ui_text(self.language, "ANSWER PHASE"),
             _activity_label(self.language, "memory"),
             ui_text(self.language, "The pattern is now hidden. Choose the matching answer."),
             self.question,
             ui_text(self.language, "The pattern is now hidden. Choose the matching answer."),
-            metrics=[f"{self.reward if self.reward_eligible else 0} AP MAX", "RECALL PHASE"],
+            metrics=[f"{self.reward if self.reward_eligible else 0} {ui_text(self.language, 'AP MAX')}", ui_text(self.language, "RECALL PHASE")],
             phone_mode=self.phone_mode,
             _locale=self.language,
         )
@@ -1413,11 +1413,11 @@ class AstralActivities(commands.Cog):
         played = set(record.get("played", []))
         remaining = max(0, DAILY_CAP - int(record.get("points", 0)))
         return render_activity_banner(
-            "hub", "ALL GAMES", "PRIVATE SOLO SESSION",
+            "hub", ui_text(language, "ALL GAMES"), ui_text(language, "PRIVATE SOLO SESSION"),
             "Astral Arcade", ui_text(language, "Four skill challenges · Only you can see this"),
             ui_text(language, "Select a game, then set the difficulty to begin your private challenge."),
             ui_text(language, "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards."),
-            metrics=[f"{int(record.get('points', 0))}/100 AP TODAY", f"{len(played)}/4 CLEARED"],
+            metrics=[f"{int(record.get('points', 0))}/100 {ui_text(language, 'AP TODAY')}", f"{len(played)}/4 {ui_text(language, 'CLEARED')}"],
             phone_mode=bool(record.get("phone_mode")),
             _locale=language,
         )
@@ -1462,11 +1462,11 @@ class AstralActivities(commands.Cog):
         )
         embed.set_footer(text=_activity_footer(language, not eligible))
         banner = render_activity_banner(
-            "difficulty", "SELECT", mode, _activity_label(language, key),
+            "difficulty", ui_text(language, "SELECT"), mode, _activity_label(language, key),
             ui_text(language, "Choose the difficulty for this private challenge"),
             "\n".join(lines),
             ui_text(language, "Difficulty changes the challenge itself, not just the reward. Your session is private."),
-            metrics=[f"GAME CAP {REWARDS[key]} AP", "50% / 75% / 100%"],
+            metrics=[f"{ui_text(language, 'GAME CAP')} {REWARDS[key]} AP", "50% / 75% / 100%"],
             phone_mode=bool(record.get("phone_mode")),
             _locale=language,
         )
@@ -1525,13 +1525,13 @@ class AstralActivities(commands.Cog):
         embed.set_footer(text=ui_text(language, "Private player record · AP is not a farming currency"))
         phone_mode = bool(player.get("phone_mode"))
         banner = render_activity_banner(
-            "statistics", "LIFETIME", "PERSONAL RECORD",
+            "statistics", ui_text(language, "LIFETIME"), ui_text(language, "PERSONAL RECORD"),
             "Astral Arcade Statistics", ui_text(language, "Your progress across all four games."),
             "\n".join(lines),
             f"Lifetime AP: {max(0, int(player.get('astral_activity_points', 0) or 0)):,}. "
             f"Spendable AP: {max(0, int(player.get('astral_activity_spendable_ap', 0) or 0)):,}. "
             f"Arcade achievements unlocked: {len(achievements)}.",
-            metrics=[f"{len(achievements)} ACHIEVEMENTS", "PERSONAL RECORD"],
+            metrics=[f"{len(achievements)} {ui_text(language, 'ACHIEVEMENTS')}", ui_text(language, "PERSONAL RECORD")],
             phone_mode=phone_mode,
             _locale=language,
         )
@@ -1607,13 +1607,13 @@ class AstralActivities(commands.Cog):
             )
             embed.set_footer(text=_activity_footer(language, not reward_eligible))
             banner = render_activity_banner(
-                key, difficulty.upper(),
+                key, _difficulty_name(language, difficulty).upper(),
                 "SCORE RUN" if reward_eligible else "PRACTICE MODE",
                 _activity_label(language, key),
                 ui_text(language, "Observe the pattern; it will be hidden before the recall question appears."),
                 reveal,
                 ui_text(language, "Observe the pattern; it will be hidden before the recall question appears."),
-                metrics=[f"{reward if reward_eligible else 0} AP MAX", "MEMORY PHASE"],
+                metrics=[f"{reward if reward_eligible else 0} {ui_text(language, 'AP MAX')}", ui_text(language, "MEMORY PHASE")],
                 phone_mode=bool(record.get("phone_mode")),
                 _locale=language,
             )
@@ -1680,13 +1680,13 @@ class AstralActivities(commands.Cog):
         )
         embed.set_footer(text=_activity_footer(language, not reward_eligible))
         banner = render_activity_banner(
-            key, difficulty.upper(),
+            key, _difficulty_name(language, difficulty).upper(),
             "SCORE RUN" if reward_eligible else "PRACTICE MODE",
             _activity_label(language, key),
             ui_text(language, "Private challenge · Only you can see this"),
             prompt,
             detail,
-            metrics=[f"{reward if reward_eligible else 0} AP MAX", "ONE DAILY SCORE" if reward_eligible else "NO REWARDS"],
+            metrics=[f"{reward if reward_eligible else 0} {ui_text(language, 'AP MAX')}", ui_text(language, "ONE DAILY SCORE") if reward_eligible else ui_text(language, "NO REWARDS")],
             phone_mode=bool(record.get("phone_mode")),
             _locale=language,
         )
@@ -1734,12 +1734,12 @@ class AstralActivities(commands.Cog):
             phone_mode=phone_mode,
         )
         banner = render_activity_banner(
-            "results", difficulty.upper(),
-            "SCORE RUN COMPLETE" if reward_eligible else "PRACTICE COMPLETE",
+            "results", _difficulty_name(language, difficulty).upper(),
+            ui_text(language, "SCORE RUN COMPLETE") if reward_eligible else ui_text(language, "PRACTICE COMPLETE"),
             ui_text(language, "Challenge Results"),
             "Correct answer" if correct else "Answer review",
             explanation, result,
-            metrics=[f"{awarded} AP AWARDED", "CORRECT" if correct else "REVIEW"],
+            metrics=[f"{awarded} {ui_text(language, 'AP AWARDED')}", ui_text(language, "CORRECT") if correct else ui_text(language, "REVIEW")],
             phone_mode=phone_mode,
             _locale=language,
         )
