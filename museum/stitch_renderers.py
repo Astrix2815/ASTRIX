@@ -2559,15 +2559,15 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
     panel(detail_box,right_label,detail,ui.SECONDARY,
           18 if phone_mode else 17,18)
     if game_key=="raid":
-        _text(draw,(margin+12,top+12),
-              ui_text(locale,copy("THREE-TURN TACTICAL RUN")),13,accent,True,True)
+        _text_right(draw,prompt_box[2]-18,top+14,
+                         copy("THREE-TURN TACTICAL RUN"),12,accent,True,True)
     elif game_key=="expedition":
-        _text(draw,(margin+12,top+12),
-              ui_text(locale,copy("SCANNER ACTIVE · FOUR SECTORS")),13,accent,True,True)
+        _text_right(draw,prompt_box[2]-18,top+14,
+                         copy("SCANNER ACTIVE · FOUR SECTORS"),12,accent,True,True)
     elif game_key=="cipher":
-        _text(draw,(margin+12,top+12),
-              ui_text(locale,copy("ARCHIVE ENCRYPTION ACTIVE")),13,accent,True,True)
+        _text_right(draw,prompt_box[2]-18,top+14,
+                         copy("ARCHIVE ENCRYPTION ACTIVE"),12,accent,True,True)
     elif game_key=="memory":
-        _text(draw,(margin+12,top+12),
-              ui_text(locale,copy("MEMORY SEQUENCE ACTIVE")),13,accent,True,True)
+        _text_right(draw,prompt_box[2]-18,top+14,
+                         copy("MEMORY SEQUENCE ACTIVE"),12,accent,True,True)
     return image.convert("RGB")
