@@ -349,3 +349,75 @@ class ConstellationMemoryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
+    class _Lock:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+    class _Game:
+        def __init__(self, player=None):
+            self.data = {"42": player or {}}
+            self.saved = False
+
+        def _user_lock(self, _uid):
+            return ProgressionAndExchangeTests._Lock()
+
+        def _load_saves(self):
+            return self.data
+
+        def _get_player(self, uid, data):
+            return data.setdefault(str(uid), {})
+
+        async def _save_data(self, data):
+            self.saved = True
+
+    async def test_arcade_result_tracks_lifetime_and_spendable_ap_separately(self):
+        game = self._Game()
+        cog = activities.AstralActivities(SimpleNamespace(get_cog=lambda _name: game))
+        result = await cog.record_result(42, "memory", 30, True)
+        player = game.data["42"]
+        self.assertIn("+30 Astral Points", result)
+        self.assertEqual(player["astral_activity_points"], 30)
+        self.assertEqual(player["astral_activity_spendable_ap"], 30)
+        self.assertEqual(player["arcade_game_stats"]["memory"]["wins"], 1)
+        self.assertIn("arcade_memory_first", player["achievements"])
+        self.assertTrue(game.saved)
+
+    async def test_ap_exchange_uses_spendable_wallet_and_weekly_resource_cap(self):
+        player = {"astral_activity_points": 900, "astral_activity_spendable_ap": 200}
+        game = self._Game(player)
+        cog = activities.AstralActivities(SimpleNamespace(get_cog=lambda _name: game))
+
+        class FakeContext:
+            author = SimpleNamespace(id=42)
+
+            def __init__(self):
+                self.messages = []
+
+            async def send(self, message):
+                self.messages.append(message)
+
+        ctx = FakeContext()
+        await cog.activities_exchange(ctx, "coins", 11)
+        self.assertEqual(player["astral_activity_points"], 900)
+        self.assertEqual(player["astral_activity_spendable_ap"], 100)
+        self.assertEqual(player["coins"], 1000)
+        self.assertEqual(player["astral_activity_exchange_week"]["coins"], 1000)
+        self.assertTrue(game.saved)
+        await cog.activities_exchange(ctx, "coins", 1)
+        self.assertEqual(player["astral_activity_spendable_ap"], 100)
+        self.assertIn("Weekly coins exchange cap reached", ctx.messages[-1])
+
+    def test_progression_roles_have_distinct_colors_and_ascending_thresholds(self):
+        tiers = activities.AstralActivities._PROGRESSION_ROLE_TIERS
+        self.assertEqual([tier[0] for tier in tiers], sorted(tier[0] for tier in tiers))
+        self.assertEqual(len({tier[1] for tier in tiers}), len(tiers))
+        self.assertEqual(len({tier[2] for tier in tiers}), len(tiers))
+
+
