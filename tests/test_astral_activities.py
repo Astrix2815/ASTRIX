@@ -780,7 +780,7 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn('name="progression_sync"', source)
         self.assertIn("guild.chunk(cache=True)", source)
         self.assertIn("_sync_progression_role(\n                member, player=player, roles_ready=True,", source)
-        self.assertIn("progression_sync_target_ids(member_role_ids)", source)
+        self.assertIn("progression_sync_target_ids(\n                member_role_ids, managed_role_ids, data.keys(),", source)
         self.assertIn("legacy_explorer = ctx.guild.get_role(1582443916698063035)", source)
         self.assertIn("legacy_explorer = guild.get_role(1582443916698063035)", source)
         self.assertIn("Synchronizing progression roles…", source)
