@@ -1453,7 +1453,7 @@ def _build_owner_secret_embed() -> discord.Embed:
           "• a activities admin player @user — Inspect daily eligibility, per-game wins and AP wallets.\n"
           "• a activities admin reset @user [game|all] — Reset daily eligibility without changing lifetime/weekly scores.\n"
           "• a activities admin preview [game] [difficulty] — Generate a no-reward test challenge.\n"
-          "• Player: a activities exchange <coins|shards|rough> [amount] — Exchange spendable AP within weekly caps."
+          "• Player: a activities exchange <coins|fragments|shards|rough|astral> [amount] [target] — Exchange spendable AP within weekly caps."
       ),
       inline=False,
   )
