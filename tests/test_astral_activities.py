@@ -698,6 +698,10 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn('name="progression_sync"', source)
         self.assertIn("guild.chunk(cache=True)", source)
         self.assertIn("_sync_progression_role(\n                member, player=player, roles_ready=True,", source)
+        self.assertIn("role_holders = {", source)
+        self.assertIn("target_ids = (saved_ids | role_holders) & set(members)", source)
+        self.assertIn("data.get(uid, {})", source)
+        self.assertIn("Members without save data cleaned to default tier", source)
         self.assertIn("Synchronizing progression roles…", source)
 
 
