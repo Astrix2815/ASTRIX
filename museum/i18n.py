@@ -10017,15 +10017,15 @@ PHRASES.setdefault("de", {}).update({
 })
 
 PHRASES.setdefault("es", {}).update({
-    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "Juega cuatro formatos de Memoria de constelaciones: secuencia, orden inverso, posición y recuento de símbolos. Un intento puntuable por juego al día; Memoria otorga 200 monedas por una respuesta correcta o 60 en caso contrario.",
+    "Play eight Constellation Memory mechanics: Stellar Sequence, Astral Grid, Relic Match, Reality Shift, Echo Recall, Chrono Echo, Pattern Forge and Nebula Path. One scored attempt per game each day.": "Juega ocho mecánicas de Memoria de constelaciones: Secuencia estelar, Cuadrícula astral, Emparejar reliquias, Cambio de realidad, Recuerdo eco, Eco cronológico, Forja de patrones y Ruta nebular. Un intento puntuable por juego al día.",
 })
 
 PHRASES.setdefault("fr", {}).update({
-    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "Jouez à quatre formats de Mémoire des constellations : séquence, ordre inverse, position et comptage des symboles. Une tentative comptabilisée par jeu et par jour ; la Mémoire donne 200 pièces pour une bonne réponse ou 60 sinon.",
+    "Play eight Constellation Memory mechanics: Stellar Sequence, Astral Grid, Relic Match, Reality Shift, Echo Recall, Chrono Echo, Pattern Forge and Nebula Path. One scored attempt per game each day.": "Jouez à huit mécaniques de Mémoire des constellations : séquence stellaire, grille astrale, association de reliques, changement de réalité, rappel en écho, écho chrono, forge de motifs et parcours de nébuleuse. Une tentative comptabilisée par jeu et par jour.",
 })
 
 PHRASES.setdefault("de", {}).update({
-    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "Spiele vier Varianten des Sternbild-Gedächtnisses: Reihenfolge, umgekehrte Reihenfolge, Position und Symbolzählung. Ein gewerteter Versuch pro Spiel und Tag; das Gedächtnisspiel gewährt 200 Münzen bei richtiger Antwort oder sonst 60.",
+    "Play eight Constellation Memory mechanics: Stellar Sequence, Astral Grid, Relic Match, Reality Shift, Echo Recall, Chrono Echo, Pattern Forge and Nebula Path. One scored attempt per game each day.": "Spiele acht Mechaniken des Sternbild-Gedächtnisses: Sternsequenz, Astralgitter, Relikt-Paare, Realitätswechsel, Echo-Erinnerung, Chrono-Echo, Musterwerkstatt und Nebelpfad. Ein gewerteter Versuch pro Spiel und Tag.",
 })
 
 def ui_text(language: str | None, value: str) -> str:
@@ -35841,3 +35841,77 @@ PHRASES.setdefault("fr", {}).update({
 PHRASES.setdefault("de", {}).update({
     "Explore the ASTRIX Bond Archive and search cross-game Bonds by character.": "Erkunde das ASTRIX-Bond-Archiv und suche spielübergreifende Bonds nach Charakter.",
 })
+
+
+# Eight Constellation Memory mechanics: keep challenge instructions localized.
+constellation_memory_copy = {
+    "Memorize the stellar sequence ({count} symbols): {sequence}": {
+        "vi": "Ghi nhớ chuỗi Tinh tú ({count} ký hiệu): {sequence}", "ja": "星のシーケンス（{count}個）を覚えてください：{sequence}", "zh-CN": "记住星辰序列（{count} 个符号）：{sequence}", "hi": "तारकीय क्रम ({count} चिह्न) याद रखें: {sequence}", "ko": "별의 순서({count}개 기호)를 기억하세요: {sequence}", "es": "Memoriza la secuencia estelar ({count} símbolos): {sequence}", "fr": "Mémorisez la séquence stellaire ({count} symboles) : {sequence}", "de": "Merke dir die Sternsequenz ({count} Symbole): {sequence}"
+    },
+    "Which sequence matches the exact order you memorized?": {
+        "vi": "Chuỗi nào khớp chính xác với thứ tự bạn đã ghi nhớ?", "ja": "覚えた順番と完全に一致する列はどれですか？", "zh-CN": "哪一组序列与记住的顺序完全一致？", "hi": "आपको याद किया हुआ सही क्रम कौन-सा है?", "ko": "기억한 순서와 정확히 일치하는 배열은 무엇인가요?", "es": "¿Qué secuencia coincide exactamente con el orden memorizado?", "fr": "Quelle séquence correspond exactement à l’ordre mémorisé ?", "de": "Welche Sequenz entspricht genau der gemerkten Reihenfolge?"
+    },
+    "The correct sequence was {answer}.": {
+        "vi": "Chuỗi chính xác là {answer}.", "ja": "正しい順番は {answer} でした。", "zh-CN": "正确序列是 {answer}。", "hi": "सही क्रम {answer} था।", "ko": "정답 순서는 {answer}였습니다.", "es": "La secuencia correcta era {answer}.", "fr": "La séquence correcte était {answer}.", "de": "Die richtige Sequenz war {answer}."
+    },
+    "Memorize the highlighted squares in this 3×3 grid:\n{grid}": {
+        "vi": "Ghi nhớ các ô được tô sáng trong lưới 3×3 này:\n{grid}", "ja": "3×3グリッドのハイライトされたマスを覚えてください：\n{grid}", "zh-CN": "记住这个 3×3 网格中高亮的方格：\n{grid}", "hi": "इस 3×3 ग्रिड में हाइलाइट किए गए खाने याद रखें:\n{grid}", "ko": "이 3×3 격자에서 강조된 칸을 기억하세요:\n{grid}", "es": "Memoriza las casillas resaltadas de esta cuadrícula 3×3:\n{grid}", "fr": "Mémorisez les cases mises en évidence dans cette grille 3×3 :\n{grid}", "de": "Merke dir die hervorgehobenen Felder in diesem 3×3-Raster:\n{grid}"
+    },
+    "Which numbered square was highlighted?": {
+        "vi": "Ô được đánh dấu mang số mấy?", "ja": "ハイライトされていたマスの番号は？", "zh-CN": "哪个编号的方格被高亮了？", "hi": "कौन-सा नंबर वाला खाना हाइलाइट था?", "ko": "강조 표시된 칸의 번호는 무엇인가요?", "es": "¿Qué casilla numerada estaba resaltada?", "fr": "Quelle case numérotée était en surbrillance ?", "de": "Welches nummerierte Feld war hervorgehoben?"
+    },
+    "Square {answer} was highlighted.": {
+        "vi": "Ô số {answer} đã được đánh dấu.", "ja": "マス {answer} がハイライトされていました。", "zh-CN": "编号为 {answer} 的方格被高亮了。", "hi": "खाना नंबर {answer} हाइलाइट था।", "ko": "{answer}번 칸이 강조 표시되었습니다.", "es": "La casilla {answer} estaba resaltada.", "fr": "La case {answer} était en surbrillance.", "de": "Feld {answer} war hervorgehoben."
+    },
+    "Memorize these shuffled relic pairs: {cards}": {
+        "vi": "Ghi nhớ các cặp di vật đã được xáo trộn: {cards}", "ja": "シャッフルされた遺物のペアを覚えてください：{cards}", "zh-CN": "记住这些打乱顺序的遗物配对：{cards}", "hi": "इन बेतरतीब अवशेष जोड़ियों को याद रखें: {cards}", "ko": "섞인 유물 짝을 기억하세요: {cards}", "es": "Memoriza estas parejas de reliquias mezcladas: {cards}", "fr": "Mémorisez ces paires de reliques mélangées : {cards}", "de": "Merke dir diese gemischten Reliktpaare: {cards}"
+    },
+    "Which symbol formed a matching pair?": {
+        "vi": "Ký hiệu nào tạo thành một cặp giống nhau?", "ja": "同じペアを作っていた記号はどれですか？", "zh-CN": "哪个符号组成了一对？", "hi": "किस चिह्न की एक मेल खाती जोड़ी थी?", "ko": "어떤 기호가 한 쌍을 이루었나요?", "es": "¿Qué símbolo formaba una pareja?", "fr": "Quel symbole formait une paire ?", "de": "Welches Symbol bildete ein passendes Paar?"
+    },
+    "The matching pair was {answer}.": {
+        "vi": "Cặp trùng khớp là {answer}.", "ja": "一致していたペアは {answer} でした。", "zh-CN": "配对成功的符号是 {answer}。", "hi": "मेल खाने वाली जोड़ी {answer} थी।", "ko": "일치하는 쌍은 {answer}였습니다.", "es": "La pareja coincidente era {answer}.", "fr": "La paire correspondante était {answer}.", "de": "Das passende Paar war {answer}."
+    },
+    "Memorize the first arrangement: {board}\nThen study the altered arrangement: {changed}": {
+        "vi": "Ghi nhớ bố cục đầu tiên: {board}\nSau đó quan sát bố cục đã thay đổi: {changed}", "ja": "最初の配置を覚えてください：{board}\n次に変化後の配置を確認してください：{changed}", "zh-CN": "记住初始排列：{board}\n然后观察变化后的排列：{changed}", "hi": "पहली व्यवस्था याद रखें: {board}\nफिर बदली हुई व्यवस्था देखें: {changed}", "ko": "처음 배열을 기억하세요: {board}\n그다음 바뀐 배열을 확인하세요: {changed}", "es": "Memoriza la disposición inicial: {board}\nDespués observa la disposición modificada: {changed}", "fr": "Mémorisez la disposition initiale : {board}\nPuis observez la disposition modifiée : {changed}", "de": "Merke dir die erste Anordnung: {board}\nSieh dir dann die veränderte Anordnung an: {changed}"
+    },
+    "Which symbol disappeared in the reality shift?": {
+        "vi": "Ký hiệu nào đã biến mất sau khi thực tại thay đổi?", "ja": "リアリティシフトで消えた記号はどれですか？", "zh-CN": "现实变化后哪个符号消失了？", "hi": "वास्तविकता बदलने पर कौन-सा चिह्न गायब हुआ?", "ko": "현실이 바뀌면서 사라진 기호는 무엇인가요?", "es": "¿Qué símbolo desapareció con el cambio de realidad?", "fr": "Quel symbole a disparu lors du changement de réalité ?", "de": "Welches Symbol verschwand beim Realitätswechsel?"
+    },
+    "{answer} was replaced by {replacement}.": {
+        "vi": "{answer} đã bị thay thế bằng {replacement}.", "ja": "{answer} は {replacement} に置き換わりました。", "zh-CN": "{answer} 被 {replacement} 替换了。", "hi": "{answer} की जगह {replacement} ने ली।", "ko": "{answer} 기호가 {replacement}(으)로 바뀌었습니다.", "es": "{answer} fue reemplazado por {replacement}.", "fr": "{answer} a été remplacé par {replacement}.", "de": "{answer} wurde durch {replacement} ersetzt."
+    },
+    "Memorize this echo ({count} symbols): {sequence}": {
+        "vi": "Ghi nhớ hồi âm này ({count} ký hiệu): {sequence}", "ja": "このエコー（{count}個の記号）を覚えてください：{sequence}", "zh-CN": "记住这段回声（{count} 个符号）：{sequence}", "hi": "यह प्रतिध्वनि ({count} चिह्न) याद रखें: {sequence}", "ko": "이 메아리({count}개 기호)를 기억하세요: {sequence}", "es": "Memoriza este eco ({count} símbolos): {sequence}", "fr": "Mémorisez cet écho ({count} symboles) : {sequence}", "de": "Merke dir dieses Echo ({count} Symbole): {sequence}"
+    },
+    "Watch this six-beat signal: {sequence}. Remember the symbol two beats before the final beat.": {
+        "vi": "Quan sát tín hiệu sáu nhịp: {sequence}. Hãy nhớ ký hiệu xuất hiện trước nhịp cuối hai nhịp.", "ja": "6拍の信号を見てください：{sequence}。最後の拍の2拍前の記号を覚えてください。", "zh-CN": "观察这组六拍信号：{sequence}。记住最后一拍之前两拍出现的符号。", "hi": "छह-बीट संकेत देखें: {sequence}। अंतिम बीट से दो बीट पहले का चिह्न याद रखें।", "ko": "여섯 박자 신호를 확인하세요: {sequence}. 마지막 박자보다 두 박자 앞선 기호를 기억하세요.", "es": "Observa esta señal de seis pulsos: {sequence}. Recuerda el símbolo de dos pulsos antes del último.", "fr": "Observez ce signal de six temps : {sequence}. Retenez le symbole situé deux temps avant le dernier.", "de": "Sieh dir das Sechs-Takt-Signal an: {sequence}. Merke dir das Symbol zwei Takte vor dem letzten."
+    },
+    "Which symbol appeared two beats before the final beat?": {
+        "vi": "Ký hiệu nào xuất hiện trước nhịp cuối hai nhịp?", "ja": "最後の拍の2拍前に現れた記号は？", "zh-CN": "最后一拍之前两拍出现的是哪个符号？", "hi": "अंतिम बीट से दो बीट पहले कौन-सा चिह्न आया?", "ko": "마지막 박자보다 두 박자 앞서 나온 기호는 무엇인가요?", "es": "¿Qué símbolo apareció dos pulsos antes del último?", "fr": "Quel symbole est apparu deux temps avant le dernier ?", "de": "Welches Symbol erschien zwei Takte vor dem letzten?"
+    },
+    "The two-back symbol was {answer}.": {
+        "vi": "Ký hiệu ở vị trí lùi hai nhịp là {answer}.", "ja": "2拍前の記号は {answer} でした。", "zh-CN": "倒数第二拍前的符号是 {answer}。", "hi": "दो बीट पहले का चिह्न {answer} था।", "ko": "두 박자 전의 기호는 {answer}였습니다.", "es": "El símbolo de dos pulsos atrás era {answer}.", "fr": "Le symbole situé deux temps avant était {answer}.", "de": "Das Symbol zwei Takte zuvor war {answer}."
+    },
+    "Memorize the repeating pattern: {sequence}": {
+        "vi": "Ghi nhớ mẫu hình lặp lại: {sequence}", "ja": "繰り返しパターンを覚えてください：{sequence}", "zh-CN": "记住重复图案：{sequence}", "hi": "दोहराए जाने वाले पैटर्न को याद रखें: {sequence}", "ko": "반복되는 패턴을 기억하세요: {sequence}", "es": "Memoriza el patrón repetitivo: {sequence}", "fr": "Mémorisez le motif répétitif : {sequence}", "de": "Merke dir das wiederkehrende Muster: {sequence}"
+    },
+    "Which symbol completes the repeating pattern?": {
+        "vi": "Ký hiệu nào sẽ hoàn thành mẫu hình lặp lại?", "ja": "繰り返しパターンを完成させる記号は？", "zh-CN": "哪个符号可以补全重复图案？", "hi": "कौन-सा चिह्न दोहराए जाने वाले पैटर्न को पूरा करता है?", "ko": "반복 패턴을 완성하는 기호는 무엇인가요?", "es": "¿Qué símbolo completa el patrón repetitivo?", "fr": "Quel symbole complète le motif répétitif ?", "de": "Welches Symbol vervollständigt das wiederkehrende Muster?"
+    },
+    "The pattern continues with {answer}.": {
+        "vi": "Mẫu hình tiếp tục với {answer}.", "ja": "パターンの続きは {answer} です。", "zh-CN": "图案接下来是 {answer}。", "hi": "पैटर्न आगे {answer} से जारी रहता है।", "ko": "패턴은 {answer}(으)로 이어집니다.", "es": "El patrón continúa con {answer}.", "fr": "Le motif continue avec {answer}.", "de": "Das Muster wird mit {answer} fortgesetzt."
+    },
+    "Memorize the scout's nebula route: {route}": {
+        "vi": "Ghi nhớ lộ trình tinh vân của trinh sát: {route}", "ja": "偵察隊の星雲ルートを覚えてください：{route}", "zh-CN": "记住侦察员的星云路线：{route}", "hi": "स्काउट का नेबुला मार्ग याद रखें: {route}", "ko": "정찰대의 성운 경로를 기억하세요: {route}", "es": "Memoriza la ruta nebular del explorador: {route}", "fr": "Mémorisez le parcours de la nébuleuse : {route}", "de": "Merke dir die Nebelroute des Spähers: {route}"
+    },
+    "Which route did the scout travel in order?": {
+        "vi": "Trinh sát đã đi theo lộ trình nào theo đúng thứ tự?", "ja": "偵察隊が進んだ順番どおりのルートはどれですか？", "zh-CN": "侦察员按顺序走过的是哪条路线？", "hi": "स्काउट ने किस क्रम में रास्ता तय किया?", "ko": "정찰대가 이동한 순서와 일치하는 경로는 무엇인가요?", "es": "¿Qué ruta siguió el explorador en ese orden?", "fr": "Quel parcours l’éclaireur a-t-il suivi dans l’ordre ?", "de": "Welchen Weg nahm der Späher in dieser Reihenfolge?"
+    },
+    "The route was {answer}.": {
+        "vi": "Lộ trình chính xác là {answer}.", "ja": "正しいルートは {answer} でした。", "zh-CN": "路线是 {answer}。", "hi": "मार्ग {answer} था।", "ko": "경로는 {answer}였습니다.", "es": "La ruta era {answer}.", "fr": "Le parcours était {answer}.", "de": "Die Route war {answer}."
+    }
+}
+for _template, _translations in constellation_memory_copy.items():
+    for _locale, _translation in _translations.items():
+        PHRASES.setdefault(_locale, {})[_template] = _translation
