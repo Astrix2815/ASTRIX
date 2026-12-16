@@ -32,19 +32,18 @@ def _tr(language, template, **values):
     return ui_text(language, template).format(**values)
 
 
-def _memory_options(answer, mode):
+def _memory_options(answer, mode, symbols):
     """Build four unique, deterministic choices for a memory question."""
     choices = {str(answer)}
     if mode in {"sequence", "reverse"}:
         target = str(answer).split(" → ")
-        symbols = ["✦", "◆", "☾", "✧", "●"]
         while len(choices) < 4:
             candidate = target.copy()
             index = random.randrange(len(candidate))
             candidate[index] = random.choice([item for item in symbols if item != candidate[index]])
             choices.add(" → ".join(candidate))
     elif mode == "position":
-        choices.update(random.sample([item for item in ["✦", "◆", "☾", "✧", "●"] if item != str(answer)], 3))
+        choices.update(random.sample([item for item in symbols if item != str(answer)], 3))
     else:
         choices.update(random.sample([str(n) for n in range(6) if str(n) != str(answer)], 3))
     result = list(choices)
@@ -54,7 +53,13 @@ def _memory_options(answer, mode):
 
 def _make_memory_challenge(language):
     """Rotate recall formats so the daily Memory challenge is not repetitive."""
-    symbols = ["✦", "◆", "☾", "✧", "●"]
+    symbol_sets = [
+        ["✦", "◆", "☾", "✧", "●"],
+        ["α", "β", "γ", "δ", "ε"],
+        ["♈", "♉", "♊", "♋", "♌"],
+        ["1", "2", "3", "4", "5"],
+    ]
+    symbols = random.choice(symbol_sets)
     sequence = [random.choice(symbols) for _ in range(5)]
     mode = random.choice(("sequence", "reverse", "position", "count"))
     shown = "  ".join(sequence)
@@ -85,7 +90,7 @@ def _make_memory_challenge(language):
     if mode in {"sequence", "reverse"}:
         explanation = _tr(language, explanation, answer=answer)
     question = ui_text(language, question)
-    options = _memory_options(answer, mode)
+    options = _memory_options(answer, mode, symbols)
     reveal = _tr(
         language,
         "Memorize these five symbols. They will disappear when you continue: {sequence}",
