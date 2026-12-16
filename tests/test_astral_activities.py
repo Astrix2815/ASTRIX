@@ -204,8 +204,8 @@ class ConstellationMemoryTests(unittest.TestCase):
                 self.assertTrue(reveal)
                 self.assertTrue(question)
                 self.assertTrue(explanation)
-                self.assertEqual(len(options), 5)
-                self.assertEqual(len(set(options)), 5)
+                self.assertEqual(len(options), 8)
+                self.assertEqual(len(set(options)), 8)
                 self.assertIn(answer, options)
 
     def test_symbol_sets_produce_five_unique_answers(self):
@@ -457,8 +457,8 @@ class ConstellationMemoryTests(unittest.TestCase):
             [activities._difficulty_reward("expedition", tier) for tier in ("easy", "medium", "hard")],
             [10, 15, 20],
         )
-        for tier, count in (("easy", 3), ("medium", 4), ("hard", 5)):
-            candidates = ["correct", "wrong-1", "wrong-2", "wrong-3", "wrong-4"]
+        for tier, count in (("easy", 3), ("medium", 4), ("hard", 8), ("impossible", 8)):
+            candidates = ["correct", *(f"wrong-{index}" for index in range(1, 10))]
             options = activities._difficulty_options("correct", candidates, tier)
             self.assertEqual(len(options), count)
             self.assertEqual(len(set(options)), count)
@@ -469,10 +469,12 @@ class ConstellationMemoryTests(unittest.TestCase):
         self.assertEqual(len(four_sector_hard), 4)
         self.assertNotIn("No matching signal", four_sector_hard)
         hard_total = sum(activities._difficulty_reward(key, "hard") for key in activities.LABELS)
+        impossible_total = sum(activities._difficulty_reward(key, "impossible") for key in activities.LABELS)
         self.assertEqual(hard_total, activities.DAILY_CAP)
+        self.assertEqual(impossible_total, activities.DAILY_CAP)
 
     def test_selected_difficulty_keeps_all_four_games_answerable(self):
-        for difficulty in ("easy", "medium", "hard"):
+        for difficulty in ("easy", "medium", "hard", "impossible"):
             for _ in range(40):
                 with self.subTest(difficulty=difficulty):
                     memory = activities._make_memory_challenge("en", difficulty)
@@ -485,7 +487,7 @@ class ConstellationMemoryTests(unittest.TestCase):
                     ):
                         answer, options = result[1], result[2]
                         self.assertIn(answer, options)
-                        expected = 5 if key in {"memory", "cipher"} else 4
+                        expected = 8 if key in {"memory", "cipher"} and difficulty in {"hard", "impossible"} else 5 if key in {"memory", "cipher"} else 4
                         self.assertEqual(len(options), expected)
                         self.assertEqual(len(set(options)), expected)
 
@@ -496,7 +498,7 @@ class ConstellationMemoryTests(unittest.TestCase):
             if tuple(options) == modes:
                 return "grid"
             return original_choice(options)
-        expected = {"easy": "3×3", "medium": "4×4", "hard": "5×5"}
+        expected = {"easy": "3×3", "medium": "4×4", "hard": "7×7", "impossible": "9×9"}
         for difficulty, size in expected.items():
             with patch.object(activities.random, "choice", side_effect=choose):
                 reveal, question, answer, options, explanation = activities._make_memory_challenge("en", difficulty)
@@ -570,6 +572,69 @@ if __name__ == "__main__":
     unittest.main()
 
 
+
+
+class ImpossibleModeTests(unittest.TestCase):
+    def test_typed_answers_normalize_case_unicode_and_spacing_only(self):
+        matches = activities._typed_answer_matches
+        self.assertTrue(matches("  north ", "North"))
+        self.assertTrue(matches("✦ → ◆ → ☾", "✦    ->    ◆ → ☾"))
+        self.assertFalse(matches("", "North"))
+        self.assertFalse(matches("nort", "North"))
+
+    def test_impossible_views_replace_selects_with_answer_modal_buttons(self):
+        cog = SimpleNamespace()
+        game = activities.ActivityGameView(
+            cog, 42, "en", "cipher", "NOVA", ["NOVA", "LUNA", "ORBIT"],
+            30, "Decoded.", difficulty="impossible",
+        )
+        raid = activities.RaidBattleView(
+            cog, 42, "en",
+            [("Target North", "North", ["North", "East", "South", "West"], "North."),
+             ("Target East", "East", ["North", "East", "South", "West"], "East."),
+             ("Target West", "West", ["North", "East", "South", "West"], "West.")],
+            difficulty="impossible",
+        )
+        for view in (game, raid):
+            self.assertFalse(any(type(item).__name__ == "Select" for item in view.children))
+            self.assertTrue(any(getattr(item, "label", "") == "Enter Answer" for item in view.children))
+            self.assertLessEqual(len(view.children), 2)
+
+    def test_impossible_cipher_has_eight_candidate_distractors(self):
+        for _ in range(80):
+            prompt, answer, options, explanation = activities._make_cipher_challenge("en", "impossible")
+            self.assertIn(answer, options)
+            self.assertEqual(len(options), 8)
+            self.assertTrue(prompt and explanation)
+        self.assertEqual(
+            [activities._difficulty_reward(key, "impossible") for key in activities.LABELS],
+            [activities.REWARDS[key] for key in activities.LABELS],
+        )
+
+    def test_impossible_expedition_modes_keep_one_unambiguous_target(self):
+        modes = ("hazard_scan", "resonance", "echo_map", "relic_trace")
+        original_choice = random.choice
+        for mode in modes:
+            def choose(options, selected=mode):
+                if tuple(options) == modes:
+                    return selected
+                return original_choice(options)
+            with patch.object(activities.random, "choice", side_effect=choose):
+                prompt, answer, options, explanation = activities._make_expedition_challenge("en", "impossible")
+            with self.subTest(mode=mode):
+                self.assertIn(answer, options)
+                self.assertEqual(len(options), 4)
+                self.assertTrue(prompt and explanation)
+
+    def test_impossible_raid_generates_three_answerable_encounters(self):
+        encounters = [
+            activities._make_raid_challenge("en", "impossible")
+            for _ in range(3)
+        ]
+        for prompt, answer, options, explanation in encounters:
+            self.assertIn(answer, options)
+            self.assertEqual(len(options), 4)
+            self.assertTrue(prompt and explanation)
 
 
 class RaidBattleFlowTests(unittest.IsolatedAsyncioTestCase):
