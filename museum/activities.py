@@ -2744,6 +2744,7 @@ class AstralActivities(commands.Cog):
         if str(action).lower() == "claim":
             if not rewards:
                 return await ctx.send(ui_text(language, "No new seasonal rewards are ready to claim."))
+            await self._sync_roles_for_user(ctx.author.id)
             lines = [f"• {ui_text(language, item['value'])} — {item['points']} {ui_text(language, 'AP milestone')} ({item.get('season', 'Season')})" for item in rewards]
             return await ctx.send(_tr(language, "Season rewards claimed for {season}:\n{rewards}", season=season_id, rewards="\n".join(lines)))
         claimed = set(season.get("claimed") or [])
