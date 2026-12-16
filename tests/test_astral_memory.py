@@ -14,7 +14,7 @@ class ConstellationMemoryTests(unittest.TestCase):
             self.assertTrue(question)
             self.assertTrue(explanation)
             self.assertEqual(len(options), 5)
-            self.assertEqual(len(set(options)), 4)
+            self.assertEqual(len(set(options)), 5)
             self.assertIn(answer, options)
 
     def test_reveal_is_nonempty_for_every_randomized_mechanic(self):
