@@ -1524,7 +1524,7 @@ class AstralActivities(commands.Cog):
             value=str(len(achievements)),
             inline=True,
         )
-        embed.set_footer(text=ui_text(language, "Private player record · AP is not a farming currency"))
+        embed.set_footer(text=ui_text(language, "Private player record · Spendable AP has weekly exchange limits; Dig remains the primary farming route."))
         phone_mode = bool(player.get("phone_mode"))
         banner = render_activity_banner(
             "statistics", ui_text(language, "LIFETIME"), ui_text(language, "PERSONAL RECORD"),
@@ -1567,7 +1567,7 @@ class AstralActivities(commands.Cog):
             name=f"✧ {ui_text(language, 'FAIR-PLAY PROTOCOL')}",
             value=ui_text(
                 language,
-                "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.",
+                "One score-eligible attempt per game each day. Daily cap: 100 AP. Games award both Lifetime AP and Spendable AP. Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources. Dig remains the primary farming route. Practice Mode is unlimited and gives no AP.",
             ),
             inline=False,
         )
@@ -1780,15 +1780,17 @@ class AstralActivities(commands.Cog):
             week["points"] = int(week.get("points", 0)) + awarded
             await game._save_data(data)
         result_template = (
-            "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. "
-            "Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded."
+            "Challenge cleared: +{awarded} AP. Daily total: {total}/{cap}."
             if correct else
-            "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. "
-            "Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded."
+            "Challenge completed: +{awarded} AP. Daily total: {total}/{cap}."
         )
         message = _tr(
             language, result_template, awarded=awarded,
             total=record["points"], cap=DAILY_CAP,
+        )
+        message += " " + ui_text(
+            language,
+            "Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources; Dig remains the primary farming route.",
         )
         return ActivityRecordResult(
             message, awarded=awarded, total=record["points"], recorded=True
