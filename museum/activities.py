@@ -1823,7 +1823,7 @@ class AstralActivities(commands.Cog):
             key, difficulty.upper(), "PRACTICE" if not reward_eligible else "SCORE RUN",
             _activity_label(language, key), ui_text(language, "Private challenge · Only you can see this"),
             prompt, explanation,
-            [difficulty.upper(), "NO AP" if not reward_eligible else f"UP TO {REWARDS[key]} AP"], phone_mode, language,
+            [difficulty.upper(), "NO AP" if not reward_eligible else f"UP TO {reward} AP"], phone_mode, language,
         )
         if visual is not None:
             embed.set_image(url="attachment://astral_arcade.png")
