@@ -1909,6 +1909,7 @@ class HelpMenuView(discord.ui.LayoutView):
       "museum_activities": (
           ("a activities (a activity / a mini)", "Open Constellation Memory, Astral Cipher and Geode Expedition. One scored attempt per game each day; rewards are non-spendable leaderboard points only.", "activities", True),
           ("a activities top", "Usage: a activities top — view the Astral Activities Hall of Explorers leaderboard.", "activities", False),
+          ("a activities weekly", "Usage: a activities weekly — view this week's Astral Activities leaderboard.", "activities", False),
       ),
       "museum_community": (
           ("a community", "Open the server setup, role menu, AI memory and knowledge command guide.", "community", True),
