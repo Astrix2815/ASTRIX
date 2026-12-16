@@ -16,7 +16,11 @@ from museum.arcade_progression import (
     season_for_week, weekly_ap_remaining,
 )
 from museum.i18n import localize_view, normalize_language, ui_text
-from museum.player_progression import MAIN_ROLE_LADDER, evaluate_player_roles, progression_sync_target_ids
+from museum.community_timezone import get_timezone
+from museum.player_progression import (
+    EXPLORER_ROLE_NAMES, LEGACY_EXPLORER_ROLE_ID, MAIN_ROLE_LADDER,
+    evaluate_player_roles, progression_sync_target_ids,
+)
 
 DAILY_CAP = 100
 REWARDS = {"memory": 30, "cipher": 30, "expedition": 20, "raid": 20}
@@ -35,16 +39,16 @@ def _difficulty_reward(key, difficulty):
 
 
 def _difficulty_options(answer, options, difficulty, language="en"):
-    """Change answer-choice pressure while preserving exactly one correct answer."""
+    """Apply answer pressure without inventing visibly fake distractors."""
     answer = str(answer)
-    choices = list(dict.fromkeys(str(item) for item in options if str(item) != answer))
-    count = {"easy": 3, "medium": 4, "hard": 5}.get(str(difficulty).lower(), 4)
-    distractors = choices[:count - 1]
-    decoy = ui_text(language, "No matching signal")
-    while len(distractors) < count - 1:
-        candidate = decoy if decoy != answer and decoy not in distractors else f"{decoy} {len(distractors) + 1}"
-        distractors.append(candidate)
-    result = [answer, *distractors]
+    valid = list(dict.fromkeys(str(item) for item in options))
+    if answer not in valid:
+        valid.insert(0, answer)
+    wanted = {"easy": 3, "medium": 4, "hard": 5}.get(str(difficulty).lower(), 4)
+    # Four-sector games have a natural four-choice ceiling. Their hard tier
+    # comes from more complex evidence, never from a "fake" fifth answer.
+    count = min(wanted, len(valid))
+    result = [answer, *(item for item in valid if item != answer)][:count]
     random.shuffle(result)
     return result
 LABELS = {
@@ -85,8 +89,18 @@ async def _is_progression_owner(ctx):
     return team is not None and getattr(team, "owner_id", None) == ctx.author.id
 
 
-def _today():
-    return datetime.now(timezone.utc).date().isoformat()
+def _today(player=None, data=None, guild_id=None, now=None):
+    """Return the player's local calendar date, falling back to guild timezone/UTC."""
+    player = player if isinstance(player, dict) else {}
+    timezone_name = player.get("timezone")
+    if not timezone_name and guild_id is not None and isinstance(data, dict):
+        guild_zones = data.get("_guild_timezones")
+        if isinstance(guild_zones, dict):
+            timezone_name = guild_zones.get(str(guild_id))
+    current = now or datetime.now(timezone.utc)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=timezone.utc)
+    return current.astimezone(get_timezone(timezone_name)).date().isoformat()
 
 
 def _week():
@@ -216,26 +230,32 @@ def _activity_footer(language, practice=False):
     return f"✦ ASTRAL ARCADE  ·  {mode.upper()}  ·  {ui_text(language, status)}"
 
 
-def _memory_options(answer, mode, symbols):
-    """Build four unique choices for each recall mechanic."""
+def _memory_options(answer, mode, symbols, count=5):
+    """Build a requested number of distinct, plausible recall answers."""
     answer = str(answer)
+    count = max(2, int(count))
     choices = {answer}
     if mode in {"sequence", "reverse", "path"}:
         target = answer.split(" → ")
-        while len(choices) < 4:
-            candidate = target.copy()
-            index = random.randrange(len(candidate))
-            alternatives = [item for item in symbols if item != candidate[index]]
-            candidate[index] = random.choice(alternatives)
-            choices.add(" → ".join(candidate))
+        variants = []
+        for index, current in enumerate(target):
+            for replacement in symbols:
+                if str(replacement) == current:
+                    continue
+                candidate = target.copy()
+                candidate[index] = str(replacement)
+                variants.append(" → ".join(candidate))
+        variants = list(dict.fromkeys(variants))
+        random.shuffle(variants)
+        choices.update(variants[:count - 1])
     elif mode in {"position", "shift", "grid", "match"}:
-        pool = [str(item) for item in symbols if str(item) != answer]
-        while len(choices) < 4:
-            choices.add(random.choice(pool))
+        pool = list(dict.fromkeys(str(item) for item in symbols if str(item) != answer))
+        random.shuffle(pool)
+        choices.update(pool[:count - 1])
     else:
-        pool = [str(n) for n in range(1, 7) if str(n) != answer]
-        while len(choices) < 4:
-            choices.add(random.choice(pool))
+        pool = [str(n) for n in range(1, 12) if str(n) != answer]
+        random.shuffle(pool)
+        choices.update(pool[:count - 1])
     result = list(choices)
     random.shuffle(result)
     return result
@@ -301,25 +321,21 @@ def _make_cipher_challenge(language, difficulty=None):
         explanation = _tr(language, "Shift each letter back by {shift}: {answer}.", shift=shift, answer=answer)
         options = [answer]
         for index in range(len(word)):
-            for offset in (1, 2, 3):
+            for offset in range(1, 26):
                 candidate = list(word)
                 candidate[index] = alphabet[(alphabet.index(candidate[index]) + offset) % 26]
                 candidate = "".join(candidate)
                 if candidate not in options:
                     options.append(candidate)
-                if len(options) == 4:
-                    break
-            if len(options) == 4:
-                break
 
     unique = list(dict.fromkeys(str(value) for value in options))
     if str(answer) not in unique:
         unique.insert(0, str(answer))
-    while len(unique) < 4:
-        candidate = str(int(answer) + len(unique) + 2) if mode != "caesar" else f"{answer}X{len(unique)}"
+    while len(unique) < 5:
+        candidate = f"{answer}{len(unique)}" if mode == "caesar" else str(int(answer) + len(unique) + 2)
         if candidate not in unique:
             unique.append(candidate)
-    options = unique[:4]
+    options = unique[:5]
     random.shuffle(options)
     return prompt, str(answer), options, explanation
 
@@ -573,8 +589,13 @@ def _make_memory_challenge(language, difficulty="medium"):
         # question ambiguous because several answers were technically correct.
         cell_count = grid_sizes * grid_sizes
         answer = str(random.randint(1, cell_count))
-        grid = ["🟪" if cell == int(answer) else "⬛" for cell in range(1, cell_count + 1)]
-        rows = [" ".join(grid[i:i + grid_sizes]) for i in range(0, cell_count, grid_sizes)]
+        # Pair each cell number with a unique glyph so the target is not conveyed
+        # by color alone and players can locate it reliably on any display.
+        grid = [
+            f"✦{cell:02d}" if cell == int(answer) else f"□{cell:02d}"
+            for cell in range(1, cell_count + 1)
+        ]
+        rows = ["  ".join(grid[i:i + grid_sizes]) for i in range(0, cell_count, grid_sizes)]
         reveal = _tr(language, "Memorize the highlighted square in this {size}×{size} grid:\n{grid}",
                      size=grid_sizes, grid="\n".join(rows))
         question = _tr(language, "Which numbered square was highlighted?") + " " + " / ".join(map(str, range(1, cell_count + 1)))
@@ -662,7 +683,7 @@ def _make_memory_challenge(language, difficulty="medium"):
         explanation = _tr(language, "The route was {answer}.", answer=answer)
         option_mode, option_symbols = "path", directions
 
-    options = _memory_options(answer, option_mode, option_symbols)
+    options = _memory_options(answer, option_mode, option_symbols, count=5)
     return reveal, question, answer, options, explanation
 
 
@@ -1001,7 +1022,10 @@ class ActivityGameView(discord.ui.View):
             correct = choice == self.answer
             if self.reward_eligible:
                 score = self.reward if correct else max(5, self.reward // 4)
-                result = await self.cog.record_result(interaction.user.id, self.key, score, correct)
+                result = await self.cog.record_result(
+                    interaction.user.id, self.key, score, correct,
+                    guild_id=getattr(interaction, "guild_id", None),
+                )
             else:
                 result = (
                     "Practice run complete — no Astral Points, Coins or resources were awarded. "
@@ -1560,7 +1584,7 @@ class AstralActivities(commands.Cog):
 
     @commands.Cog.listener()
     async def on_ready(self):
-        """One-time backfill of all saved players already present in the guild."""
+        """One-time backfill limited to existing Explorer role holders."""
         if self._progression_reconcile_started:
             return
         self._progression_reconcile_started = True
@@ -1607,21 +1631,10 @@ class AstralActivities(commands.Cog):
                 uid: [role.id for role in member.roles]
                 for uid, member in member_map.items()
             }
-            managed_role_ids = {
-                role.id for role in guild.roles
-                if role.name in {
-                    *(name for _, name, _ in self._PROGRESSION_ROLE_TIERS),
-                    *self._LEGACY_MAIN_ROLE_NAMES,
-                    *(f"ASTRIX • {name}" for name in (
-                        *self._COLLECTION_ROLE_NAMES, *self._ACHIEVEMENT_ROLE_NAMES,
-                        *self._ACTIVITY_ROLE_NAMES, *self._SPECIAL_ROLE_NAMES,
-                    )),
-                }
+            explorer_role_ids = {
+                role.id for role in guild.roles if role.name in EXPLORER_ROLE_NAMES
             }
-            target_ids = progression_sync_target_ids(
-                member_role_ids, managed_role_ids,
-                (uid for uid, player in data.items() if isinstance(player, dict)),
-            )
+            target_ids = progression_sync_target_ids(member_role_ids, explorer_role_ids)
             for uid in target_ids:
                 member = member_map.get(uid)
                 if member is None:
@@ -1632,7 +1645,7 @@ class AstralActivities(commands.Cog):
                 guild_checked += 1
                 status = await self._sync_progression_role(member, player=player, roles_ready=True)
                 if status in {"synced", "already_synced"}:
-                    legacy_explorer = guild.get_role(1582443916698063035)
+                    legacy_explorer = guild.get_role(LEGACY_EXPLORER_ROLE_ID)
                     if legacy_explorer is not None and legacy_explorer in member.roles:
                         try:
                             await member.remove_roles(legacy_explorer, reason="Migrate legacy shared Explorer role to progression tiers")
@@ -1672,7 +1685,7 @@ class AstralActivities(commands.Cog):
 
     @commands.hybrid_command(name="progression_sync", aliases=["progression-sync"], description="Audit and reconcile progression roles in this server", hidden=True)
     async def progression_sync_cmd(self, ctx):
-        """Owner-only full audit; prepare roles once, then reconcile saved members."""
+        """Owner-only Explorer-cohort audit; prepare roles once, then reconcile holders."""
         if not await _is_progression_owner(ctx):
             guild = getattr(ctx, "guild", None)
             author = getattr(ctx, "author", None)
@@ -1760,23 +1773,12 @@ class AstralActivities(commands.Cog):
             uid: [role.id for role in member.roles]
             for uid, member in members.items()
         }
-        # Reconcile every saved player and every holder of any ASTRIX-managed
-        # role, not merely members holding one obsolete Explorer role.
-        managed_role_ids = {
-            role.id for role in ctx.guild.roles
-            if role.name in {
-                *(name for _, name, _ in self._PROGRESSION_ROLE_TIERS),
-                *self._LEGACY_MAIN_ROLE_NAMES,
-                *(f"ASTRIX • {name}" for name in (
-                    *self._COLLECTION_ROLE_NAMES, *self._ACHIEVEMENT_ROLE_NAMES,
-                    *self._ACTIVITY_ROLE_NAMES, *self._SPECIAL_ROLE_NAMES,
-                )),
-            }
+        # The manual migration is deliberately restricted to members holding
+        # the current/legacy Explorer role; other ranks and saved users are untouched.
+        explorer_role_ids = {
+            role.id for role in ctx.guild.roles if role.name in EXPLORER_ROLE_NAMES
         }
-        target_ids = progression_sync_target_ids(
-            member_role_ids, managed_role_ids,
-            (uid for uid, player in data.items() if isinstance(player, dict)),
-        )
+        target_ids = progression_sync_target_ids(member_role_ids, explorer_role_ids)
         targets = [
             (uid, members[uid], data.get(uid) if isinstance(data.get(uid), dict) else {})
             for uid in target_ids if uid in members
@@ -1785,7 +1787,7 @@ class AstralActivities(commands.Cog):
         failures = {}
         print(
             f"[ASTRIX] progression_sync legacy-role migration starting: "
-            f"members_to_check={len(targets)}, saved_players={len(data)}, cached_members={len(members)}.",
+            f"explorer_holders_to_check={len(targets)}, cached_members={len(members)}.",
             flush=True,
         )
         await progress_message.edit(
@@ -1801,7 +1803,7 @@ class AstralActivities(commands.Cog):
                 member, player=player, roles_ready=True,
             )
             if status in {"synced", "already_synced"}:
-                legacy_explorer = ctx.guild.get_role(1582443916698063035)
+                legacy_explorer = ctx.guild.get_role(LEGACY_EXPLORER_ROLE_ID)
                 if legacy_explorer is not None and legacy_explorer in member.roles:
                     try:
                         await member.remove_roles(legacy_explorer, reason="Migrate legacy shared Explorer role to progression tiers")
@@ -1825,7 +1827,7 @@ class AstralActivities(commands.Cog):
         failure_text = ", ".join(f"{key}: {value}" for key, value in sorted(failures.items())) or "none"
         summary = (
             "**ASTRIX Player Progression repair complete.**\n"
-            f"Players/managed-role holders checked: **{checked}**\n"
+            f"Explorer role holders checked: **{checked}**\n"
             f"Roles reconciled: **{synced}** • Already correct: **{already}**\n"
             f"Failures: **{failed}** ({failure_text})"
         )
@@ -1954,11 +1956,12 @@ class AstralActivities(commands.Cog):
         _, player = await self._load_player(uid)
         return normalize_language(player.get("language", "en"))
 
-    async def _record(self, uid):
-        _, player = await self._load_player(uid)
+    async def _record(self, uid, guild_id=None):
+        data, player = await self._load_player(uid)
+        today = _today(player, data, guild_id)
         value = player.get("astral_activities")
-        if not isinstance(value, dict) or value.get("date") != _today():
-            value = {"date": _today(), "played": [], "points": 0, "wins": 0}
+        if not isinstance(value, dict) or value.get("date") != today:
+            value = {"date": today, "played": [], "points": 0, "wins": 0}
         snapshot = dict(value)
         snapshot["spendable_ap"] = max(0, int(player.get("astral_activity_spendable_ap", 0) or 0))
         snapshot["lifetime_ap"] = max(0, int(player.get("astral_activity_points", 0) or 0))
@@ -1986,7 +1989,7 @@ class AstralActivities(commands.Cog):
         if not await self._interaction_allowed(interaction):
             return
         language = await self._language(interaction.user.id)
-        record = await self._record(interaction.user.id)
+        record = await self._record(interaction.user.id, getattr(interaction, "guild_id", None))
         _, player = await self._load_player(interaction.user.id)
         phone_mode = bool(player.get("phone_mode"))
         played = set(record.get("played", []))
@@ -2035,7 +2038,7 @@ class AstralActivities(commands.Cog):
         language = await self._language(interaction.user.id)
         _, player = await self._load_player(interaction.user.id)
         phone_mode = bool(player.get("phone_mode"))
-        record = await self._record(interaction.user.id)
+        record = await self._record(interaction.user.id, getattr(interaction, "guild_id", None))
         eligible = _reward_eligible(record, key)
         title = _activity_label(language, key)
         briefings = {
@@ -2073,7 +2076,7 @@ class AstralActivities(commands.Cog):
         language = await self._language(interaction.user.id)
         _, player = await self._load_player(interaction.user.id)
         phone_mode = bool(player.get("phone_mode"))
-        record = await self._record(interaction.user.id)
+        record = await self._record(interaction.user.id, getattr(interaction, "guild_id", None))
         reward_eligible = _reward_eligible(record, key)
         title = _activity_label(language, key)
         tier_lines = []
@@ -2123,7 +2126,7 @@ class AstralActivities(commands.Cog):
         if difficulty not in {"easy", "medium", "hard"}:
             difficulty = "medium"
         reward = _difficulty_reward(key, difficulty)
-        record = await self._record(interaction.user.id)
+        record = await self._record(interaction.user.id, getattr(interaction, "guild_id", None))
         # A completed daily reward, a full daily cap or an explicit Practice Again
         # action switches this run to practice mode and can never award AP.
         reward_eligible = _reward_eligible(record, key) and not force_practice
@@ -2227,16 +2230,17 @@ class AstralActivities(commands.Cog):
             if member is not None:
                 await self._sync_progression_role(member, player=player)
 
-    async def record_result(self, uid, key, score, correct):
+    async def record_result(self, uid, key, score, correct, guild_id=None):
         import asyncio
         game = self._game()
         async with game._user_lock(uid):
             data = await asyncio.to_thread(game._load_saves)
             player = game._get_player(str(uid), data)
             language = normalize_language(player.get("language", "en"))
+            today = _today(player, data, guild_id)
             record = player.get("astral_activities")
-            if not isinstance(record, dict) or record.get("date") != _today():
-                record = {"date": _today(), "played": [], "points": 0, "wins": 0}
+            if not isinstance(record, dict) or record.get("date") != today:
+                record = {"date": today, "played": [], "points": 0, "wins": 0}
                 player["astral_activities"] = record
             if key in record.setdefault("played", []):
                 return "Today's reward for this game has already been claimed."
@@ -2278,7 +2282,7 @@ class AstralActivities(commands.Cog):
                 return await ctx.interaction.response.send_message(message, ephemeral=True)
             return await ctx.send(message)
 
-        record = await self._record(ctx.author.id)
+        record = await self._record(ctx.author.id, getattr(ctx.guild, "id", None))
         played = set(record.get("played", []))
         available = [key for key in LABELS if key not in played]
         remaining = max(0, DAILY_CAP - int(record.get("points", 0)))
@@ -2363,9 +2367,13 @@ class AstralActivities(commands.Cog):
             return await ctx.send("Mini-game diagnostics unavailable: MuseumGame is not loaded.")
         data = await asyncio.to_thread(game._load_saves)
         players = [p for uid, p in data.items() if not str(uid).startswith("_") and isinstance(p, dict)]
-        today = _today()
-        daily = [p.get("astral_activities", {}) for p in players]
-        daily = [row for row in daily if isinstance(row, dict) and row.get("date") == today]
+        guild_id = getattr(ctx.guild, "id", None)
+        daily = [
+            row for player in players
+            for row in [player.get("astral_activities", {})]
+            if isinstance(row, dict) and row.get("date") == _today(player, data, guild_id)
+        ]
+        today = _today({}, data, guild_id)
         played = sum(len(set(row.get("played", [])) & set(LABELS)) for row in daily)
         daily_ap = sum(max(0, int(row.get("points", 0) or 0)) for row in daily)
         game_counts = {
@@ -2421,10 +2429,11 @@ class AstralActivities(commands.Cog):
             return await ctx.send("Owner only.")
         if self._game() is None:
             return await ctx.send("Mini-game diagnostics unavailable: MuseumGame is not loaded.")
-        _, player = await self._load_player(member.id)
+        data, player = await self._load_player(member.id)
+        today = _today(player, data, getattr(ctx.guild, "id", None))
         daily = player.get("astral_activities")
-        if not isinstance(daily, dict) or daily.get("date") != _today():
-            daily = {"date": _today(), "played": [], "points": 0, "wins": 0}
+        if not isinstance(daily, dict) or daily.get("date") != today:
+            daily = {"date": today, "played": [], "points": 0, "wins": 0}
         weekly = player.get("astral_activity_week")
         weekly_points = int(weekly.get("points", 0) or 0) if isinstance(weekly, dict) and weekly.get("week") == _week() else 0
         played_today = set(daily.get("played", []))
@@ -2443,9 +2452,9 @@ class AstralActivities(commands.Cog):
         ]
         embed = discord.Embed(title=f"Mini-game record · {member}", color=discord.Color.from_rgb(155, 123, 255))
         embed.add_field(
-            name="Daily record (UTC)",
+            name="Daily record (local timezone)",
             value=(
-                f"Date: **{_today()}**\nAP: **{int(daily.get('points', 0) or 0)}/{DAILY_CAP}**\n"
+                f"Date: **{today}**\nAP: **{int(daily.get('points', 0) or 0)}/{DAILY_CAP}**\n"
                 f"Correct answers: **{int(daily.get('wins', 0) or 0)}**\n"
                 + "\n".join(lines)
             ),
@@ -2477,9 +2486,10 @@ class AstralActivities(commands.Cog):
         async with game._user_lock(member.id):
             data = await asyncio.to_thread(game._load_saves)
             player = game._get_player(str(member.id), data)
+            today = _today(player, data, getattr(ctx.guild, "id", None))
             daily = player.get("astral_activities")
-            if not isinstance(daily, dict) or daily.get("date") != _today():
-                daily = {"date": _today(), "played": [], "points": 0, "wins": 0}
+            if not isinstance(daily, dict) or daily.get("date") != today:
+                daily = {"date": today, "played": [], "points": 0, "wins": 0}
             if key == "all":
                 daily["played"] = []
             else:
