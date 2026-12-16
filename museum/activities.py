@@ -1481,7 +1481,7 @@ class AstralActivities(commands.Cog):
             )
         else:
             # Prefix commands cannot create ephemeral messages. Keep the legacy
-            # prefix entry point, but all subsequent game/difficulty screens are private.
+            # prefix entry point; all challenge and difficulty screens are private.
             await ctx.send(embed=embed, view=view, file=file)
 
 
