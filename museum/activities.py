@@ -822,11 +822,12 @@ class ActivityDifficultyView(discord.ui.View):
 
 class ActivityGameView(discord.ui.View):
     def __init__(self, cog, owner_id, language, key, answer, options, reward, explanation,
-                 reward_eligible=True):
+                 reward_eligible=True, difficulty="medium", phone_mode=False):
         super().__init__(timeout=90)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.key, self.answer, self.reward = key, str(answer), int(reward)
         self.reward_eligible = bool(reward_eligible)
+        self.difficulty, self.phone_mode = str(difficulty), bool(phone_mode)
         self.explanation, self.finished = explanation, False
         self.message = None
         for option in options:
@@ -880,7 +881,22 @@ class ActivityGameView(discord.ui.View):
                 ),
             )
             embed.set_footer(text=_activity_footer(self.language, not self.reward_eligible))
-            await interaction.response.edit_message(embed=embed, view=self)
+            visual = None
+            if hasattr(self.cog, "_activity_file"):
+                visual = self.cog._activity_file(
+                    "results", self.difficulty.upper(),
+                    "PRACTICE COMPLETE" if not self.reward_eligible else "RESULT",
+                    ui_text(self.language, "Challenge Cleared" if correct else "Challenge Complete"),
+                    ui_text(self.language, "Private challenge · Only you can see this"),
+                    self.explanation, result,
+                    [self.difficulty.upper(), "NO AP" if not self.reward_eligible else "SCORE RECORDED"],
+                    self.phone_mode, self.language,
+                )
+            if visual is not None:
+                embed.set_image(url="attachment://astral_arcade.png")
+                await interaction.response.edit_message(embed=embed, view=self, attachments=[visual])
+            else:
+                await interaction.response.edit_message(embed=embed, view=self)
         return callback
 
     async def on_timeout(self):
@@ -1066,10 +1082,11 @@ class RaidBattleView(discord.ui.View):
 
 class MemoryReadyView(discord.ui.View):
     def __init__(self, cog, owner_id, language, question, answer, options, explanation,
-                 reward_eligible=True):
+                 reward_eligible=True, difficulty="medium", phone_mode=False):
         super().__init__(timeout=45)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.reward_eligible = bool(reward_eligible)
+        self.difficulty, self.phone_mode = str(difficulty), bool(phone_mode)
         self.question, self.answer = question, answer
         self.options, self.explanation = options, explanation
         self.finished = False
@@ -1100,7 +1117,8 @@ class MemoryReadyView(discord.ui.View):
         view = ActivityGameView(
             self.cog, self.owner_id, self.language, "memory",
             self.answer, self.options, REWARDS["memory"], self.explanation,
-            reward_eligible=self.reward_eligible,
+            reward_eligible=self.reward_eligible, difficulty=self.difficulty,
+            phone_mode=self.phone_mode,
         )
         await interaction.response.edit_message(embed=embed, view=view)
         try:
@@ -1508,7 +1526,8 @@ class AstralActivities(commands.Cog):
             view = MemoryReadyView(
                 self, interaction.user.id, language,
                 question, answer, options, explanation,
-                reward_eligible=reward_eligible,
+                reward_eligible=reward_eligible, difficulty=difficulty,
+                phone_mode=phone_mode,
             )
             if visual is not None:
                 await interaction.response.send_message(embed=embed, view=view, ephemeral=True, file=visual)
@@ -1557,6 +1576,7 @@ class AstralActivities(commands.Cog):
         view = ActivityGameView(
             self, interaction.user.id, language, key, answer, options,
             REWARDS[key], explanation, reward_eligible=reward_eligible,
+            difficulty=difficulty, phone_mode=phone_mode,
         )
         if visual is not None:
             await interaction.response.send_message(embed=embed, view=view, ephemeral=True, file=visual)
