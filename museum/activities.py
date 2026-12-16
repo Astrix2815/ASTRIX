@@ -60,7 +60,10 @@ def _make_memory_challenge(language):
         ["1", "2", "3", "4", "5"],
     ]
     symbols = random.choice(symbol_sets)
-    sequence = [random.choice(symbols) for _ in range(5)]
+    # Vary sequence length so repeat attempts do not all feel equally easy.
+    # The reward remains fixed; difficulty changes challenge, not the economy.
+    length = random.randint(4, 7)
+    sequence = [random.choice(symbols) for _ in range(length)]
     mode = random.choice(("sequence", "reverse", "position", "count"))
     shown = "  ".join(sequence)
 
@@ -135,6 +138,7 @@ class ActivityGameView(discord.ui.View):
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.key, self.answer, self.reward = key, str(answer), int(reward)
         self.explanation, self.finished = explanation, False
+        self.message = None
         for option in options:
             button = discord.ui.Button(
                 label=ui_text(language, str(option))[:80],
@@ -176,6 +180,11 @@ class ActivityGameView(discord.ui.View):
         self.finished = True
         for item in self.children:
             item.disabled = True
+        if self.message is not None:
+            try:
+                await self.message.edit(view=self)
+            except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                pass
 
 
 class MemoryReadyView(discord.ui.View):
@@ -184,6 +193,8 @@ class MemoryReadyView(discord.ui.View):
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.question, self.answer = question, answer
         self.options, self.explanation = options, explanation
+        self.finished = False
+        self.message = None
         button = discord.ui.Button(label=ui_text(language, "I memorized it"), style=discord.ButtonStyle.success)
         button.callback = self._ready
         self.add_item(button)
@@ -197,6 +208,11 @@ class MemoryReadyView(discord.ui.View):
                 ui_text(self.language, "This challenge belongs to another player."),
                 ephemeral=True,
             )
+        if self.finished:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge has already ended."), ephemeral=True
+            )
+        self.finished = True
         embed = discord.Embed(
             title=ui_text(self.language, LABELS["memory"]),
             description=self.question,
@@ -207,10 +223,19 @@ class MemoryReadyView(discord.ui.View):
             self.answer, self.options, REWARDS["memory"], self.explanation,
         )
         await interaction.response.edit_message(embed=embed, view=view)
+        try:
+            view.message = await interaction.original_response()
+        except (discord.NotFound, discord.HTTPException):
+            pass
 
     async def on_timeout(self):
         for item in self.children:
             item.disabled = True
+        if self.message is not None:
+            try:
+                await self.message.edit(view=self)
+            except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                pass
 
 
 class AstralActivities(commands.Cog):
@@ -298,14 +323,15 @@ class AstralActivities(commands.Cog):
                 description=reveal,
                 color=discord.Color.blurple(),
             )
-            await interaction.response.send_message(
-                embed=embed,
-                view=MemoryReadyView(
-                    self, interaction.user.id, language,
-                    question, answer, options, explanation,
-                ),
-                ephemeral=True,
+            view = MemoryReadyView(
+                self, interaction.user.id, language,
+                question, answer, options, explanation,
             )
+            await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+            try:
+                view.message = await interaction.original_response()
+            except (discord.NotFound, discord.HTTPException):
+                pass
             return
         elif key == "cipher":
             a, b = random.randint(3, 12), random.randint(2, 9)
@@ -337,6 +363,10 @@ class AstralActivities(commands.Cog):
             REWARDS[key], explanation,
         )
         await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+        try:
+            view.message = await interaction.original_response()
+        except (discord.NotFound, discord.HTTPException):
+            pass
 
     async def record_result(self, uid, key, score, correct):
         import asyncio
