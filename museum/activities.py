@@ -105,6 +105,17 @@ def _week():
     return f"{now.isocalendar().year}-W{now.isocalendar().week:02d}"
 
 
+class ActivityRecordResult(str):
+    """Localized result text with the exact AP actually persisted."""
+
+    def __new__(cls, message, awarded=0, total=0, recorded=False):
+        instance = super().__new__(cls, str(message))
+        instance.awarded = max(0, int(awarded))
+        instance.total = max(0, int(total))
+        instance.recorded = bool(recorded)
+        return instance
+
+
 def _tr(language, template, **values):
     return ui_text(language, template).format(**values)
 
@@ -576,7 +587,7 @@ def _make_memory_challenge(language, difficulty="medium"):
         length = {"easy": 5, "medium": 6, "hard": 8}.get(str(difficulty).lower(), 6)
         sequence = [random.choice(symbols[:5]) for _ in range(length)]
         answer = sequence[-3]
-        reveal = _tr(language, "Watch this six-beat signal: {sequence}. Remember the symbol two beats before the final beat.",
+        reveal = _tr(language, "Watch this signal: {sequence}. Remember the symbol two beats before the final beat.",
                      sequence="  ".join(sequence))
         question = _tr(language, "Which symbol appeared two beats before the final beat?")
         explanation = _tr(language, "The two-back symbol was {answer}.", answer=answer)
@@ -802,6 +813,8 @@ class ActivityCipherModal(discord.ui.Modal):
 
     async def on_submit(self, interaction):
         view = self.game_view
+        if not await view.cog._interaction_allowed(interaction):
+            return
         if interaction.user.id != view.owner_id:
             return await interaction.response.send_message(
                 ui_text(view.language, "This challenge belongs to another player."),
@@ -1683,21 +1696,23 @@ class AstralActivities(commands.Cog):
             score = int(score_override) if score_override is not None else (
                 int(reward) if correct else max(5, int(reward) // 4)
             )
-            result = await self.record_result(interaction.user.id, key, score, correct)
+            score_result = await self.record_result(interaction.user.id, key, score, correct)
+            result = str(score_result)
+            awarded = int(getattr(score_result, "awarded", 0))
         else:
             result = (
                 "Practice run complete — no Astral Points, Coins or resources were awarded. "
                 "Your daily reward eligibility is unchanged."
             )
+            awarded = 0
         language = await self._language(interaction.user.id)
-        awarded = int(reward) if reward_eligible else 0
         title = "Correct!" if correct else "Not quite!"
         embed = discord.Embed(
             title=f"{'✦' if correct else '◇'}  {ui_text(language, title)}",
             description=(
                 ui_text(language, explanation)
                 + "\n\n"
-                + f"**{_difficulty_name(language, difficulty).upper()} · {awarded} AP MAX**\n"
+                + f"**{_difficulty_name(language, difficulty).upper()} · {awarded} AP AWARDED**\n"
                 + ui_text(language, result)
             ),
             color=_ACTIVITY_COLORS[key] if correct else discord.Color.from_rgb(91, 96, 130),
@@ -1713,7 +1728,7 @@ class AstralActivities(commands.Cog):
             ui_text(language, "Challenge Results"),
             "Correct answer" if correct else "Answer review",
             explanation, result,
-            metrics=[f"{awarded} AP MAX", "CORRECT" if correct else "REVIEW"],
+            metrics=[f"{awarded} AP AWARDED", "CORRECT" if correct else "REVIEW"],
             phone_mode=phone_mode,
             _locale=language,
         )
@@ -1735,7 +1750,8 @@ class AstralActivities(commands.Cog):
                 record = {"date": _today(), "played": [], "points": 0, "wins": 0}
                 player["astral_activities"] = record
             if key in record.setdefault("played", []):
-                return "Today's reward for this game has already been claimed."
+                message = ui_text(language, "Today's reward for this game has already been claimed.")
+                return ActivityRecordResult(message, awarded=0, total=record.get("points", 0), recorded=False)
             awarded = min(max(0, int(score)), max(0, DAILY_CAP - int(record.get("points", 0))))
             # Astral Activities are a leaderboard side activity, not a farming route.
             coin_awarded = 0
@@ -1756,9 +1772,12 @@ class AstralActivities(commands.Cog):
             "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. "
             "Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded."
         )
-        return _tr(
+        message = _tr(
             language, result_template, awarded=awarded,
             total=record["points"], cap=DAILY_CAP,
+        )
+        return ActivityRecordResult(
+            message, awarded=awarded, total=record["points"], recorded=True
         )
 
     @commands.hybrid_group(
