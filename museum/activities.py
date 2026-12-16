@@ -594,14 +594,14 @@ class ActivitiesHub(discord.ui.View):
                 embed = discord.Embed(
                     title=ui_text(self.language, "✦ RESOURCE EXCHANGE"),
                     description=(
-                        f"Spendable AP: **{int(player.get('astral_activity_spendable_ap', 0)):,}**\n"
-                        f"Weekly resource budget: **{WEEKLY_RESOURCE_AP_CAP - remaining}/{WEEKLY_RESOURCE_AP_CAP} AP used**\n\n"
-                        "• Coins — 10 AP → 100 Coins (2,000 Coins/week)\n"
-                        "• Target Fragment — 20 AP each (2/week)\n"
-                        "• Astral Shard — 40 AP (1/week)\n"
-                        "• Rough Geode — 40 AP (1/week)\n"
-                        "• Astral Geode — 120 AP (1/week)\n\n"
-                        "Examples: a activities exchange coins 5 · a activities exchange fragments 1 Kafka"
+                        f"{ui_text(self.language, 'Spendable AP')}: **{int(player.get('astral_activity_spendable_ap', 0)):,}**\n"
+                        f"{ui_text(self.language, 'Weekly resource budget')}: **{WEEKLY_RESOURCE_AP_CAP - remaining}/{WEEKLY_RESOURCE_AP_CAP} AP used**\n\n"
+                        + ui_text(self.language, "Coins — 10 AP → 100 Coins (2,000 Coins/week)") + "\n"
+                        + ui_text(self.language, "Target Fragment — 20 AP each (2/week)") + "\n"
+                        + ui_text(self.language, "Astral Shard — 40 AP (1/week)") + "\n"
+                        + ui_text(self.language, "Rough Geode — 40 AP (1/week)") + "\n"
+                        + ui_text(self.language, "Astral Geode — 120 AP (1/week)") + "\n\n"
+                        + ui_text(self.language, "Examples: a activities exchange coins 5 · a activities exchange fragments 1 Kafka")
                     ),
                     color=discord.Color.from_rgb(35, 29, 69),
                 )
@@ -635,9 +635,9 @@ class ActivitiesHub(discord.ui.View):
                 embed = discord.Embed(
                     title=ui_text(self.language, "✦ ASTRAL ARCADE SEASON"),
                     description=(
-                        f"**{season_id}** · {points} AP earned this season\n\n"
+                        f"**{season_id}** · {ui_text(self.language, 'AP earned this season')}: {points}\n\n"
                         + "\n".join(lines)
-                        + "\n\nUse a activities season claim to collect reached milestones."
+                        + "\n\n" + ui_text(self.language, "Use a activities season claim to collect reached milestones.")
                     ),
                     color=discord.Color.from_rgb(35, 29, 69),
                 )
