@@ -1073,10 +1073,10 @@ class AstralActivities(commands.Cog):
         missing = len(saved_ids - set(members))
         failure_text = ", ".join(f"{k}: {v}" for k, v in sorted(failures.items())) or "none"
         await ctx.send(
-            "**ASTRIX Player Progression audit complete.**\\n"
-            f"Saved members checked: **{checked}**\\n"
-            f"Roles reconciled: **{synced}** • Already correct: **{already}**\\n"
-            f"Saved players not currently in this server: **{missing}**\\n"
+            "**ASTRIX Player Progression audit complete.**\n"
+            f"Saved members checked: **{checked}**\n"
+            f"Roles reconciled: **{synced}** • Already correct: **{already}**\n"
+            f"Saved players not currently in this server: **{missing}**\n"
             f"Failures: **{failed}** ({failure_text})"
         )
 
