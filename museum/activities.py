@@ -96,8 +96,8 @@ def _make_memory_challenge(language):
     options = _memory_options(answer, mode, symbols)
     reveal = _tr(
         language,
-        "Memorize these five symbols. They will disappear when you continue: {sequence}",
-        sequence=shown,
+        "Memorize these {count} symbols. They will disappear when you continue: {sequence}",
+        count=len(sequence), sequence=shown,
     )
     return reveal, question, answer, options, explanation
 
