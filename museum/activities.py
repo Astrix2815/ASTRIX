@@ -565,7 +565,96 @@ class ActivitiesHub(discord.ui.View):
             )
             button.callback = self._callback(key)
             self.add_item(button)
+        for key, label, emoji in (
+            ("exchange", "Resource Exchange", "💱"),
+            ("cosmetics", "Cosmetics", "✨"),
+            ("season", "Season Rewards", "🏅"),
+            ("history", "History", "📜"),
+        ):
+            button = discord.ui.Button(
+                label=ui_text(language, label), emoji=emoji,
+                style=discord.ButtonStyle.secondary,
+            )
+            button.callback = self._menu_callback(key)
+            self.add_item(button)
         localize_view(self, language)
+
+    def _menu_callback(self, key):
+        async def callback(interaction):
+            if not await self.cog._interaction_allowed(interaction):
+                return
+            if interaction.user.id != self.owner_id:
+                return await interaction.response.send_message(
+                    ui_text(self.language, "This activity menu belongs to another player."),
+                    ephemeral=True,
+                )
+            _, player = await self.cog._load_player(interaction.user.id)
+            if key == "exchange":
+                remaining = weekly_ap_remaining(player, _week())
+                embed = discord.Embed(
+                    title=ui_text(self.language, "✦ RESOURCE EXCHANGE"),
+                    description=(
+                        f"Spendable AP: **{int(player.get('astral_activity_spendable_ap', 0)):,}**\n"
+                        f"Weekly resource budget: **{WEEKLY_RESOURCE_AP_CAP - remaining}/{WEEKLY_RESOURCE_AP_CAP} AP used**\n\n"
+                        "• Coins — 10 AP → 100 Coins (2,000 Coins/week)\n"
+                        "• Target Fragment — 20 AP each (2/week)\n"
+                        "• Astral Shard — 40 AP (1/week)\n"
+                        "• Rough Geode — 40 AP (1/week)\n"
+                        "• Astral Geode — 120 AP (1/week)\n\n"
+                        "Examples: a activities exchange coins 5 · a activities exchange fragments 1 Kafka"
+                    ),
+                    color=discord.Color.from_rgb(35, 29, 69),
+                )
+            elif key == "cosmetics":
+                lines = []
+                for item_id, item in COSMETIC_CATALOG.items():
+                    if item["kind"] == "item":
+                        owned = item_id in (player.get("owned_items") or [])
+                    elif item["kind"] == "badge":
+                        owned = item["value"] in (player.get("astral_arcade_badges") or [])
+                    else:
+                        owned = item["value"] in (player.get("astral_arcade_titles") or [])
+                    status = ui_text(self.language, "OWNED") if owned else f"{item['cost']} AP"
+                    lines.append(f"• **{item['name']}** — {status}\n  a activities cosmetic_buy {item_id}")
+                embed = discord.Embed(
+                    title=ui_text(self.language, "✦ ASTRAL COSMETIC EXCHANGE"),
+                    description="\n".join(lines),
+                    color=discord.Color.from_rgb(35, 29, 69),
+                )
+                embed.set_footer(text=ui_text(self.language, "Cosmetics do not use the weekly resource AP budget."))
+            elif key == "season":
+                season_id = season_for_week(_week())
+                season = player.get("astral_activity_season") or {}
+                points = int(season.get("points", 0)) if season.get("season") == season_id else 0
+                claimed = set(season.get("claimed") or []) if season.get("season") == season_id else set()
+                lines = [
+                    f"• **{milestone['points']} AP** — {milestone['value']} · "
+                    f"{'CLAIMED' if milestone['id'] in claimed else ('READY' if points >= milestone['points'] else 'LOCKED')}"
+                    for milestone in SEASON_MILESTONES
+                ]
+                embed = discord.Embed(
+                    title=ui_text(self.language, "✦ ASTRAL ARCADE SEASON"),
+                    description=(
+                        f"**{season_id}** · {points} AP earned this season\n\n"
+                        + "\n".join(lines)
+                        + "\n\nUse a activities season claim to collect reached milestones."
+                    ),
+                    color=discord.Color.from_rgb(35, 29, 69),
+                )
+            else:
+                history = player.get("astral_activity_transactions") or []
+                lines = [
+                    f"• {item.get('item', 'Unknown')} ×{item.get('amount', 0)} · "
+                    f"{item.get('ap_spent', 0)} AP · {str(item.get('at', ''))[:10]}"
+                    for item in reversed(history[-8:]) if isinstance(item, dict)
+                ]
+                embed = discord.Embed(
+                    title=ui_text(self.language, "✦ ASTRAL EXCHANGE / PURCHASE HISTORY"),
+                    description="\n".join(lines) or ui_text(self.language, "No Astral Arcade transactions yet."),
+                    color=discord.Color.from_rgb(35, 29, 69),
+                )
+            await interaction.response.send_message(embed=embed, ephemeral=True)
+        return callback
 
     def _callback(self, key):
         async def callback(interaction):
