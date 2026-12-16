@@ -57,6 +57,13 @@ class KnowledgeDocument:
     updated_at: str | None = None
 
 
+@lru_cache(maxsize=4096)
+def _normalization_views(value: str, language: str) -> tuple[str, ...]:
+    """Memoize the multilingual normalization views shared by token and phrase search."""
+    raw = unicodedata.normalize("NFKC", str(value or "")).casefold()
+    return tuple(normalize_message(raw, locale).casefold() for locale in locales)
+
+
 def _tokens(value: str, language: str = "en") -> list[str]:
     """Tokenize mixed-language input without assuming the UI locale is its language.
 
@@ -78,8 +85,7 @@ def _tokens(value: str, language: str = "en") -> list[str]:
     }
     result: list[str] = []
     seen: set[str] = set()
-    for locale in locales:
-        normalized = normalize_message(raw, locale).casefold()
+    for normalized in _normalization_views(raw, language):
         tokens = re.findall(r"[^\W_]+", normalized, flags=re.UNICODE)
         for token in tokens:
             if len(token) > 1 and token not in stop_words and token not in seen:
@@ -292,12 +298,20 @@ def _document_index(
 def retrieval_cache_stats() -> dict[str, int]:
     """Expose bounded index-cache counters without revealing query contents."""
     info = _document_index.cache_info()
-    return {"hits": info.hits, "misses": info.misses, "size": info.currsize, "max_size": info.maxsize}
+    normalized = _normalization_views.cache_info()
+    return {
+        "hits": info.hits, "misses": info.misses,
+        "size": info.currsize, "max_size": info.maxsize,
+        "normalization_hits": normalized.hits,
+        "normalization_misses": normalized.misses,
+        "normalization_size": normalized.currsize,
+    }
 
 
 def clear_retrieval_cache() -> None:
     """Clear cached token statistics, primarily for deterministic tests."""
     _document_index.cache_clear()
+    _normalization_views.cache_clear()
 
 
 def _bm25(
@@ -311,8 +325,7 @@ def _bm25(
     # lets "astral geode cost bao nhieu" match the authoritative compound
     # entity rather than unrelated documents that merely mention "astral".
     phrase_candidates: set[str] = set()
-    for locale in tuple(dict.fromkeys((detect_language(query_text, language), language, *_SUPPORTED_RETRIEVAL_LOCALES))):
-        normalized_query = normalize_message(query_text, locale).casefold()
+    for normalized_query in _normalization_views(query_text, language):
         words = re.findall(r"[^\W_]+", normalized_query, flags=re.UNICODE)
         for width in (2, 3):
             for index in range(max(0, len(words) - width + 1)):
