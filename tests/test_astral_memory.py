@@ -29,7 +29,7 @@ class ConstellationMemoryTests(unittest.TestCase):
     def test_hard_and_impossible_expand_every_memory_mechanic_without_losing_the_answer(self):
         modes = ("sequence", "grid", "match", "shift", "echo", "nback", "pattern", "path")
         original_choice = random.choice
-        for tier, expected_count in (("hard", 8), ("impossible", 10)):
+        for tier, expected_count in (("hard", 10), ("impossible", 10)):
             for mode in modes:
                 def choose(options, selected=mode):
                     if tuple(options) == modes:
@@ -45,10 +45,10 @@ class ConstellationMemoryTests(unittest.TestCase):
                     self.assertEqual(len(set(options)), expected_count)
                     self.assertIn(answer, options)
                     chosen = activities._difficulty_options(answer, options, tier)
-                    self.assertEqual(len(chosen), 8 if tier == "hard" else 0)
+                    self.assertEqual(len(chosen), 10 if tier == "hard" else 0)
 
     def test_memory_reveal_loads_scale_from_hard_to_impossible(self):
-        for tier, minimum in (("hard", 7), ("impossible", 10)):
+        for tier, minimum in (("hard", 8), ("impossible", 10)):
             for _ in range(50):
                 reveal, *_ = _make_memory_challenge("en", tier)
                 if "grid" in reveal.lower():
