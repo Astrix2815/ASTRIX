@@ -37583,3 +37583,36 @@ PHRASES.setdefault("ko", {}).update({
   "Compare scanner readings and identify the correct expedition sector.": "스캐너 판독값을 비교해 올바른 탐험 구역을 찾으세요.",
   "Read the tactical encounter and strike the exposed sector.": "전술 상황을 읽고 노출된 구역을 공격하세요."
 })
+
+
+# Progression sync operational feedback
+PHRASES.setdefault("vi", {}).update({
+  "Preparing ASTRIX progression roles…": "Đang chuẩn bị role tiến trình ASTRIX…",
+  "Could not prepare roles: {reason}": "Không thể chuẩn bị role: {reason}",
+  "Player save data is unavailable or invalid.": "Dữ liệu lưu người chơi không khả dụng hoặc không hợp lệ.",
+  "Progression sync timed out while loading saves or members. Check the save backend and Server Members Intent, then retry.": "Đồng bộ tiến trình hết thời gian khi tải dữ liệu lưu hoặc thành viên. Hãy kiểm tra hệ thống lưu và Server Members Intent rồi thử lại."
+})
+PHRASES.setdefault("ja", {}).update({
+  "Preparing ASTRIX progression roles…": "ASTRIXの進行ロールを準備しています…",
+  "Could not prepare roles: {reason}": "ロールを準備できませんでした: {reason}",
+  "Player save data is unavailable or invalid.": "プレイヤーの保存データを利用できないか、形式が正しくありません。",
+  "Progression sync timed out while loading saves or members. Check the save backend and Server Members Intent, then retry.": "セーブデータまたはメンバーの読み込み中に同期がタイムアウトしました。保存先とServer Members Intentを確認して再試行してください。"
+})
+PHRASES.setdefault("zh-CN", {}).update({
+  "Preparing ASTRIX progression roles…": "正在准备 ASTRIX 成长角色…",
+  "Could not prepare roles: {reason}": "无法准备角色：{reason}",
+  "Player save data is unavailable or invalid.": "玩家存档数据不可用或无效。",
+  "Progression sync timed out while loading saves or members. Check the save backend and Server Members Intent, then retry.": "加载存档或成员时成长同步超时。请检查存档后端和 Server Members Intent 后重试。"
+})
+PHRASES.setdefault("hi", {}).update({
+  "Preparing ASTRIX progression roles…": "ASTRIX प्रगति भूमिकाएँ तैयार की जा रही हैं…",
+  "Could not prepare roles: {reason}": "भूमिकाएँ तैयार नहीं हो सकीं: {reason}",
+  "Player save data is unavailable or invalid.": "खिलाड़ी का सेव डेटा उपलब्ध नहीं है या अमान्य है।",
+  "Progression sync timed out while loading saves or members. Check the save backend and Server Members Intent, then retry.": "सेव या सदस्य लोड करते समय प्रगति सिंक का समय समाप्त हो गया। सेव बैकएंड और Server Members Intent जाँचकर फिर प्रयास करें।"
+})
+PHRASES.setdefault("ko", {}).update({
+  "Preparing ASTRIX progression roles…": "ASTRIX 진행 역할을 준비하는 중…",
+  "Could not prepare roles: {reason}": "역할을 준비할 수 없습니다: {reason}",
+  "Player save data is unavailable or invalid.": "플레이어 저장 데이터를 사용할 수 없거나 데이터가 올바르지 않습니다.",
+  "Progression sync timed out while loading saves or members. Check the save backend and Server Members Intent, then retry.": "저장 데이터 또는 멤버를 불러오는 중 진행 동기화 시간이 초과되었습니다. 저장소와 Server Members Intent를 확인한 뒤 다시 시도하세요."
+})
