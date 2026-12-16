@@ -672,7 +672,7 @@ class ActivitiesHub(discord.ui.View):
                 lines = [
                     f"• {_transaction_label(self.language, item.get('item'))} ×{item.get('amount', 0)} · "
                     f"{item.get('ap_spent', 0)} AP · {str(item.get('at', ''))[:10]}"
-                    for item in reversed(history[-8:]) if isinstance(item, dict)
+                    for item in reversed(history[-10:]) if isinstance(item, dict)
                 ]
                 embed = discord.Embed(
                     title=ui_text(self.language, "✦ ASTRAL EXCHANGE / PURCHASE HISTORY"),
