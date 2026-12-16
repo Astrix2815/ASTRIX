@@ -1023,8 +1023,8 @@ class AstralActivities(commands.Cog):
                     points=record.get("points", 0), cap=DAILY_CAP,
                     available=", ".join(available) if available else ui_text(language, "All daily challenges completed"))
                 + f"\n\n✦ **DAILY AP BALANCE**  ·  {remaining}/{DAILY_CAP} remaining"
-                + f"\n💠 **SPENDABLE AP**  ·  {int(record.get('spendable_ap', 0)):,}"
-                + f"\n🏆 **LIFETIME AP**  ·  {int(record.get('lifetime_ap', 0)):,}"
+                + f"\n💠 **{ui_text(language, 'SPENDABLE AP')}**  ·  {int(record.get('spendable_ap', 0)):,}"
+                + f"\n🏆 **{ui_text(language, 'LIFETIME AP')}**  ·  {int(record.get('lifetime_ap', 0)):,}"
             ),
             color=discord.Color.from_rgb(35, 29, 69),
         )
@@ -1057,11 +1057,12 @@ class AstralActivities(commands.Cog):
         game = self._game()
         if game is None:
             return await ctx.send("The Museum systems are still loading. Please try again.")
+        language = await self._language(ctx.author.id)
         aliases = {"coin": "coins", "coins": "coins", "shard": "shards", "shards": "shards",
                    "geode": "rough", "rough": "rough", "rough_geode": "rough"}
         resource_key = aliases.get(str(resource or "").strip().lower(), "")
         if resource_key not in {"coins", "shards", "rough"}:
-            return await ctx.send("Choose coins, shards, or rough.")
+            return await ctx.send(ui_text(language, "Choose coins, shards, or rough."))
         amount = max(1, min(100, int(amount)))
         async with game._user_lock(ctx.author.id):
             data = await asyncio.to_thread(game._load_saves)
@@ -1073,18 +1074,18 @@ class AstralActivities(commands.Cog):
             if not result.get("ok"):
                 reason = result.get("reason")
                 if reason == "weekly_cap":
-                    return await ctx.send(
-                        f"Weekly {resource_key} exchange cap reached "
-                        f"({result.get('cap')})."
-                    )
+                    return await ctx.send(_tr(
+                        language, "Weekly {resource} exchange cap reached ({cap}).",
+                        resource=resource_key, cap=result.get("cap"),
+                    ))
                 if reason == "insufficient_ap":
-                    return await ctx.send(
-                        f"Not enough spendable AP: need {result.get('cost')}, "
-                        f"have {result.get('balance')}. Lifetime AP is leaderboard-only."
-                    )
+                    return await ctx.send(_tr(
+                        language,
+                        "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.",
+                        cost=result.get("cost"), balance=result.get("balance"),
+                    ))
                 return await ctx.send("That AP exchange is unavailable.")
             await game._save_data(data)
-        language = await self._language(ctx.author.id)
         await ctx.send(_tr(
             language,
             "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly cap used: {used}/{cap}.",
