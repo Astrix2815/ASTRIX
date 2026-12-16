@@ -760,6 +760,7 @@ class ActivityGameView(discord.ui.View):
                 self.explanation,
                 result,
                 metrics=[f"{self.reward if self.reward_eligible else 0} AP MAX", "CORRECT" if correct else "REVIEW"],
+                phone_mode=self.phone_mode,
                 _locale=self.language,
             )
             file = discord.File(io.BytesIO(to_png_bytes(banner)), filename="astral_result.png")
@@ -861,6 +862,7 @@ class MemoryReadyView(discord.ui.View):
             self.question,
             "Choose the answer that matches the pattern you memorized. The observation board is no longer shown.",
             metrics=[f"{self.reward if self.reward_eligible else 0} AP MAX", "RECALL PHASE"],
+            phone_mode=self.phone_mode,
             _locale=self.language,
         )
         file = discord.File(io.BytesIO(to_png_bytes(banner)), filename="astral_memory_answer.png")
@@ -1378,6 +1380,7 @@ class AstralActivities(commands.Cog):
                 reveal,
                 "Study the complete pattern. When ready, press the private control below; the pattern will be hidden before the recall question appears.",
                 metrics=[f"{reward if reward_eligible else 0} AP MAX", "MEMORY PHASE"],
+                phone_mode=bool(record.get("phone_mode")),
                 _locale=language,
             )
             file = discord.File(io.BytesIO(to_png_bytes(banner)), filename="astral_memory.png")
@@ -1425,6 +1428,7 @@ class AstralActivities(commands.Cog):
             prompt,
             "Study the complete clue packet, then submit your answer with the private Discord controls below.",
             metrics=[f"{reward if reward_eligible else 0} AP MAX", "ONE DAILY SCORE" if reward_eligible else "NO REWARDS"],
+            phone_mode=bool(record.get("phone_mode")),
             _locale=language,
         )
         file = discord.File(io.BytesIO(to_png_bytes(banner)), filename="astral_activity.png")
