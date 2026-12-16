@@ -572,6 +572,38 @@ HELP_PHRASES["ko"].update({
 })
 
 
+# Astral Activities Help Center localization.\nHELP_PHRASES["vi"].update({
+    "09 / Astral Activities": "09 / Hoạt động Thiên hà",
+    "Play skill challenges, explore the Astral leaderboard and earn cosmetic Astral Points.": "Chơi thử thách kỹ năng, xem bảng xếp hạng Thiên hà và nhận Astral Points trang trí.",
+    "Open Constellation Memory, Astral Cipher and Geode Expedition. One scored attempt per game each day; rewards are cosmetic Astral Points only.": "Mở Ký ức Tinh tú, Mật mã Thiên hà và Thám hiểm Geode. Mỗi trò có một lượt nhận điểm mỗi ngày; phần thưởng chỉ là Astral Points trang trí.",
+    "View the Astral Activities Hall of Explorers leaderboard.": "Xem bảng xếp hạng Đại sảnh Nhà thám hiểm Thiên hà.",
+})
+HELP_PHRASES["ja"].update({
+    "09 / Astral Activities": "09 / 星界アクティビティ",
+    "Play skill challenges, explore the Astral leaderboard and earn cosmetic Astral Points.": "スキルチャレンジをプレイし、星界ランキングを確認して装飾用Astral Pointsを獲得します。",
+    "Open Constellation Memory, Astral Cipher and Geode Expedition. One scored attempt per game each day; rewards are cosmetic Astral Points only.": "星座の記憶、星界暗号、ジオード遠征をプレイします。各ゲームのスコア報酬は1日1回で、報酬は装飾用Astral Pointsのみです。",
+    "View the Astral Activities Hall of Explorers leaderboard.": "星界アクティビティの探検家ランキングを表示します。",
+})
+HELP_PHRASES["zh-CN"].update({
+    "09 / Astral Activities": "09 / 星界活动",
+    "Play skill challenges, explore the Astral leaderboard and earn cosmetic Astral Points.": "参与技巧挑战、查看星界排行榜并获得装饰性Astral Points。",
+    "Open Constellation Memory, Astral Cipher and Geode Expedition. One scored attempt per game each day; rewards are cosmetic Astral Points only.": "开启星座记忆、星界密码和晶石远征。每款游戏每天仅有一次计分奖励，奖励仅为装饰性Astral Points。",
+    "View the Astral Activities Hall of Explorers leaderboard.": "查看星界活动探索者排行榜。",
+})
+HELP_PHRASES["hi"].update({
+    "09 / Astral Activities": "09 / एस्ट्रल गतिविधियाँ",
+    "Play skill challenges, explore the Astral leaderboard and earn cosmetic Astral Points.": "कौशल चुनौतियाँ खेलें, एस्ट्रल लीडरबोर्ड देखें और सजावटी Astral Points कमाएँ।",
+    "Open Constellation Memory, Astral Cipher and Geode Expedition. One scored attempt per game each day; rewards are cosmetic Astral Points only.": "Constellation Memory, Astral Cipher और Geode Expedition खेलें। हर गेम में प्रतिदिन एक स्कोर वाला प्रयास; पुरस्कार केवल सजावटी Astral Points हैं।",
+    "View the Astral Activities Hall of Explorers leaderboard.": "Astral Activities के Hall of Explorers लीडरबोर्ड को देखें।",
+})
+HELP_PHRASES["ko"].update({
+    "09 / Astral Activities": "09 / 아스트랄 활동",
+    "Play skill challenges, explore the Astral leaderboard and earn cosmetic Astral Points.": "실력 도전을 플레이하고 아스트랄 순위를 확인하며 꾸미기용 Astral Points를 획득하세요.",
+    "Open Constellation Memory, Astral Cipher and Geode Expedition. One scored attempt per game each day; rewards are cosmetic Astral Points only.": "별자리 기억, 아스트랄 암호, 지오드 원정을 플레이합니다. 각 게임은 하루 한 번 점수 보상을 받을 수 있으며 보상은 꾸미기용 Astral Points뿐입니다.",
+    "View the Astral Activities Hall of Explorers leaderboard.": "아스트랄 활동 탐험가 명예의 전당 순위를 확인하세요.",
+})
+
+
 def help_text(language: str, value: str, fallback=None) -> str:
     """Translate Help Center copy before it is combined into a text component."""
     locale = str(language or "en")
