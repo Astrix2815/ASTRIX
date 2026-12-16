@@ -583,6 +583,9 @@ class RaidBattleFlowTests(unittest.IsolatedAsyncioTestCase):
         async def send_message(self, **kwargs):
             self.last_edit = kwargs
 
+        async def defer(self, **kwargs):
+            self.deferred = True
+
     class FakeCog:
         def __init__(self):
             self.records = []
@@ -596,10 +599,16 @@ class RaidBattleFlowTests(unittest.IsolatedAsyncioTestCase):
             return "Raid score recorded."
 
     def _interaction(self):
-        return SimpleNamespace(
+        interaction = SimpleNamespace(
             user=SimpleNamespace(id=42),
             response=self.FakeResponse(),
         )
+
+        async def edit_original_response(**kwargs):
+            interaction.response.last_edit = kwargs
+
+        interaction.edit_original_response = edit_original_response
+        return interaction
 
     def _encounters(self):
         return [
