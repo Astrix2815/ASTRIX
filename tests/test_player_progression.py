@@ -51,6 +51,19 @@ class PlayerProgressionTests(unittest.TestCase):
         result = progression.evaluate_player_roles(player)
         self.assertTrue({"Arcade Champion", "Seasonal Champion", "Museum Curator"}.issubset(result["special"]))
 
+    def test_seasonal_champion_survives_rollover_and_archive_pruning(self):
+        archived = progression.evaluate_player_roles({
+            "astral_activity_season": {"season": "2027-S03", "points": 120},
+            "astral_activity_seasons": {"2026-S14": {"season": "2026-S14", "points": 2000}},
+        })
+        permanent = progression.evaluate_player_roles({
+            "astral_activity_season_champion": True,
+            "astral_activity_season": {"season": "2027-S04", "points": 0},
+            "astral_activity_seasons": {},
+        })
+        self.assertIn("Seasonal Champion", archived["special"])
+        self.assertIn("Seasonal Champion", permanent["special"])
+
     def test_ap_wallet_does_not_affect_progression(self):
         base = {"museum_lv": 20, "dig_lv": 20, "completed": []}
         rich = {**base, "astral_activity_points": 999999, "astral_activity_spendable_ap": 999999}
@@ -106,7 +119,7 @@ class PlayerProgressionTests(unittest.TestCase):
 
 
 
-    def test_sync_targets_all_managed_role_holders_and_saved_players(self):
+    def test_sync_targets_only_current_or_legacy_explorer_holders(self):
         legacy_id = progression.LEGACY_EXPLORER_ROLE_ID
         targets = progression.progression_sync_target_ids(
             {
@@ -114,12 +127,12 @@ class PlayerProgressionTests(unittest.TestCase):
                 "202": [legacy_id],
                 "303": [2001],
                 "404": [999],
-                "505": [2002, 123],
+                "505": [2001, 123],
+                "606": [2002],
             },
-            managed_role_ids={2001, 2002},
-            saved_player_ids={"101", "404"},
+            explorer_role_ids={2001},
         )
-        self.assertEqual(targets, ["101", "202", "303", "404", "505"])
+        self.assertEqual(targets, ["202", "303", "505"])
 
 
 if __name__ == "__main__":

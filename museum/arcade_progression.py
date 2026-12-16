@@ -6,7 +6,7 @@ primary source of farmable resources.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 ARCADE_GAMES = ("memory", "cipher", "expedition", "raid")
 WEEKLY_RESOURCE_AP_CAP = 200
@@ -55,15 +55,26 @@ def _safe_int(value, default=0):
         return default
 
 
+# Four-week seasons follow one continuous UTC calendar. Anchoring the cycle
+# across ISO-year boundaries avoids a one-week "season" in 53-week ISO years.
+_SEASON_EPOCH = date.fromisocalendar(2026, 1, 1)
+
+
 def season_for_week(week: str) -> str:
-    """Return a four-ISO-week season identifier."""
+    """Return a stable four-week season ID, including 52/53-week year boundaries."""
     try:
         year, week_number = str(week).split("-W", 1)
-        number = max(1, int(week_number))
-        return f"{int(year)}-S{((number - 1) // 4) + 1:02d}"
+        week_start = date.fromisocalendar(int(year), int(week_number), 1)
     except (TypeError, ValueError):
-        now = datetime.now(timezone.utc).isocalendar()
-        return f"{now.year}-S{((now.week - 1) // 4) + 1:02d}"
+        current = datetime.now(timezone.utc).isocalendar()
+        week_start = date.fromisocalendar(current.year, current.week, 1)
+
+    elapsed_weeks = (week_start - _SEASON_EPOCH).days // 7
+    season_start = _SEASON_EPOCH + timedelta(weeks=(elapsed_weeks // 4) * 4)
+    season_iso = season_start.isocalendar()
+    iso_year_start = date.fromisocalendar(season_iso.year, 1, 1)
+    season_number = ((season_start - iso_year_start).days // 28) + 1
+    return f"{season_iso.year}-S{season_number:02d}"
 
 
 def _weekly_ledger(player: dict, week: str) -> dict:
@@ -123,6 +134,10 @@ def record_arcade_result(player: dict, game: str, points: int, won: bool) -> lis
 
     season_id = season_for_week(datetime.now(timezone.utc).strftime("%G-W%V"))
     season = player.get("astral_activity_season")
+    # Migrate a previously earned seasonal honor to its permanent flag before
+    # any old season record can be archived and eventually pruned.
+    if isinstance(season, dict) and _safe_int(season.get("points", 0)) >= 2000:
+        player["astral_activity_season_champion"] = True
     if not isinstance(season, dict) or season.get("season") != season_id:
         if isinstance(season, dict) and season.get("season"):
             archive = player.get("astral_activity_seasons")
@@ -135,6 +150,10 @@ def record_arcade_result(player: dict, game: str, points: int, won: bool) -> lis
         season = {"season": season_id, "points": 0, "claimed": []}
         player["astral_activity_season"] = season
     season["points"] = max(0, _safe_int(season.get("points", 0))) + points
+    if season["points"] >= 2000:
+        # Store the honor separately from the short-lived season archive so it
+        # survives future season rollovers and archive pruning.
+        player["astral_activity_season_champion"] = True
 
     unlocked = player.setdefault("achievements", [])
     if not isinstance(unlocked, list):
@@ -384,6 +403,8 @@ def claim_season_rewards(player: dict, season_id: str | None = None) -> list[dic
         for milestone in SEASON_MILESTONES:
             if points < milestone["points"] or milestone["id"] in claimed:
                 continue
+            if milestone["points"] >= 2000:
+                player["astral_activity_season_champion"] = True
             if milestone["kind"] == "title":
                 titles = player.get("astral_arcade_titles")
                 if not isinstance(titles, list):
