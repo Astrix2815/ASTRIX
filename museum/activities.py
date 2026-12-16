@@ -1535,7 +1535,7 @@ class AstralActivities(commands.Cog):
             flush=True,
         )
 
-    @commands.command(name="progression_sync", hidden=True)
+    @commands.hybrid_command(name="progression_sync", aliases=["progression-sync"], description="Audit and reconcile progression roles in this server", hidden=True)
     async def progression_sync_cmd(self, ctx):
         """Owner-only full audit and reconciliation of progression roles."""
         if not await _is_progression_owner(ctx):
@@ -1785,7 +1785,7 @@ class AstralActivities(commands.Cog):
         embed.set_footer(text=_activity_footer(language, not any(key not in played for key in LABELS) or remaining <= 0))
         visual = self._activity_file(
             "hub", "ALL", "ARCADE HUB", "Astral Arcade",
-            ui_text(language, "Private challenge · Only you can see this"),
+            ui_text(language, "Personal challenge · Only the player who opened this panel can use its controls."),
             ui_text(language, "Choose one of four games, then select Easy, Medium or Hard."),
             ui_text(language, "One scored attempt per game each day. Practice remains unlimited after rewards are claimed."),
             [f"{remaining}/{DAILY_CAP} AP", f"{len(played)}/4 CLEARED"], phone_mode, language,
@@ -2078,22 +2078,13 @@ class AstralActivities(commands.Cog):
                 )
             return
 
-        # Prefix command: ephemeral responses are unavailable, so deliver the
-        # same owner-locked Arcade panel through DM instead of forcing /activities.
-        try:
-            if visual is not None:
-                await ctx.author.send(embed=embed, view=view, file=visual)
-            else:
-                await ctx.author.send(embed=embed, view=view)
-        except discord.Forbidden:
-            return await ctx.reply(
-                ui_text(language, "I can't DM you. Enable direct messages from server members, then run a activities again."),
-                mention_author=False,
-            )
-        await ctx.reply(
-            ui_text(language, "Astral Arcade sent to your DMs."),
-            mention_author=False,
-        )
+        # Prefix command: send the Arcade panel directly in the channel.
+        # The view itself remains owner-locked, so other members can see the
+        # panel but cannot operate another player's session.
+        if visual is not None:
+            await ctx.send(embed=embed, view=view, file=visual)
+        else:
+            await ctx.send(embed=embed, view=view)
 
 
     @activities.group(name="admin", invoke_without_command=True, hidden=True)
