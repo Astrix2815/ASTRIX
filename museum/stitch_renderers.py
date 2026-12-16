@@ -2127,7 +2127,7 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
         boxes = ((prompt_box, "MISSION / CHALLENGE", prompt, accent),
                  (detail_box, "SCANNER / INTELLIGENCE", detail, ui.SECONDARY),
                  (footer_box, "SESSION STATUS", "Your selections are private. Use the Discord controls below to submit your answer.", ui.PRIMARY))
-        text_size, line_count = 22, 10
+        text_size, line_count = 20, 8
     else:
         left_w = int((width - margin * 2 - gap) * 0.58)
         right_w = width - margin * 2 - gap - left_w
