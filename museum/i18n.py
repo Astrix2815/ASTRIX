@@ -37362,3 +37362,86 @@ _ARCADE_PRIVATE_ENTRY_COPY = {
 }
 for _locale, _phrases in _ARCADE_PRIVATE_ENTRY_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+# AP cosmetic shop / identity localization.
+_AP_COSMETIC_TRANSLATIONS = {
+ "vi": {
+  "Browse Astral Arcade cosmetics and artwork":"Xem cửa hàng vật phẩm trang trí Astral Arcade và hình minh họa",
+  "Equip an owned AP frame, badge or title":"Trang bị khung, huy hiệu hoặc danh hiệu AP đã sở hữu",
+  "Unequip an AP frame, badge or cosmetic title":"Tháo khung, huy hiệu hoặc danh hiệu trang trí AP",
+  "Profile Frames":"Khung hồ sơ","Badges":"Huy hiệu","Player Titles":"Danh hiệu người chơi",
+  "EQUIPPED":"ĐANG TRANG BỊ","OWNED":"ĐÃ SỞ HỮU",
+  "Permanent cosmetics · use a activities cosmetic_equip <item> to equip owned items.":"Vật phẩm trang trí vĩnh viễn · dùng a activities cosmetic_equip <item> để trang bị vật phẩm đã sở hữu.",
+  "Cosmetics do not use the weekly resource AP budget.":"Vật phẩm trang trí không sử dụng hạn mức AP đổi tài nguyên hằng tuần.",
+  "You do not own that cosmetic yet.":"Bạn chưa sở hữu vật phẩm trang trí này.","Choose frame, badge or title.":"Chọn frame, badge hoặc title.",
+  "Equipped {item}. Open a profile to preview your cosmetic identity.":"Đã trang bị {item}. Mở Profile để xem trước diện mạo của bạn.",
+  "Unequipped {kind}.":"Đã tháo {kind}.",
+  "Celestial Display Frame":"Khung Trưng Bày Thiên Thể","Eclipse Profile Frame":"Khung Nhật Thực","Nebula Halo Frame":"Khung Quầng Tinh Vân","Starseer Observatory Frame":"Khung Đài Quan Sát Sao",
+  "Astral Arcade Laureate":"Quán Quân Astral Arcade","Cipher Virtuoso":"Bậc Thầy Mật Mã","Memory Constellator":"Người Kết Nối Ký Ức","Arcade Grand Champion":"Đại Vô Địch Arcade",
+  "Astral Wayfarer":"Lữ Khách Thiên Thể","Wanderer of the Nebula":"Kẻ Du Hành Tinh Vân","Keeper of the Astral Archive":"Người Gìn Giữ Astral Archive",
+  "Rare":"Hiếm","Epic":"Sử Thi","Legendary":"Huyền Thoại"
+ },
+ "ja": {
+  "Browse Astral Arcade cosmetics and artwork":"Astral Arcadeのコスメティックとアートワークを見る",
+  "Equip an owned AP frame, badge or title":"所持しているAPフレーム、バッジ、称号を装備",
+  "Unequip an AP frame, badge or cosmetic title":"APフレーム、バッジ、コスメティック称号を解除",
+  "Profile Frames":"プロフィールフレーム","Badges":"バッジ","Player Titles":"プレイヤー称号",
+  "EQUIPPED":"装備中","OWNED":"所持済み",
+  "Permanent cosmetics · use a activities cosmetic_equip <item> to equip owned items.":"永久コスメティック · a activities cosmetic_equip <item> で所持アイテムを装備できます。",
+  "Cosmetics do not use the weekly resource AP budget.":"コスメティックの購入に週間資源交換AP上限は使われません。",
+  "You do not own that cosmetic yet.":"このコスメティックはまだ所持していません。","Choose frame, badge or title.":"frame、badge、titleから選択してください。",
+  "Equipped {item}. Open a profile to preview your cosmetic identity.":"{item}を装備しました。Profileで表示を確認できます。","Unequipped {kind}.":"{kind}を解除しました。",
+  "Celestial Display Frame":"セレスティアル・ディスプレイフレーム","Eclipse Profile Frame":"エクリプス・プロフィールフレーム","Nebula Halo Frame":"ネビュラ・ハローフレーム","Starseer Observatory Frame":"スターシーア天文台フレーム",
+  "Astral Arcade Laureate":"アストラルアーケード laureate","Cipher Virtuoso":"暗号の達人","Memory Constellator":"記憶の星座師","Arcade Grand Champion":"アーケード・グランドチャンピオン",
+  "Astral Wayfarer":"アストラルの旅人","Wanderer of the Nebula":"星雲の放浪者","Keeper of the Astral Archive":"アストラルアーカイブの守護者",
+  "Rare":"レア","Epic":"エピック","Legendary":"レジェンダリー"
+ },
+ "zh-CN": {
+  "Browse Astral Arcade cosmetics and artwork":"浏览星界街机装饰品与美术作品",
+  "Equip an owned AP frame, badge or title":"装备已拥有的AP头像框、徽章或称号",
+  "Unequip an AP frame, badge or cosmetic title":"卸下AP头像框、徽章或装饰称号",
+  "Profile Frames":"个人资料头像框","Badges":"徽章","Player Titles":"玩家称号",
+  "EQUIPPED":"已装备","OWNED":"已拥有",
+  "Permanent cosmetics · use a activities cosmetic_equip <item> to equip owned items.":"永久装饰品 · 使用 a activities cosmetic_equip <item> 装备已拥有的物品。",
+  "Cosmetics do not use the weekly resource AP budget.":"购买装饰品不会占用每周资源兑换AP额度。",
+  "You do not own that cosmetic yet.":"你尚未拥有该装饰品。","Choose frame, badge or title.":"请选择头像框、徽章或称号。",
+  "Equipped {item}. Open a profile to preview your cosmetic identity.":"已装备{item}。打开个人资料预览装饰效果。","Unequipped {kind}.":"已卸下{kind}。",
+  "Celestial Display Frame":"星界展示头像框","Eclipse Profile Frame":"日蚀头像框","Nebula Halo Frame":"星云光环头像框","Starseer Observatory Frame":"观星台头像框",
+  "Astral Arcade Laureate":"星界街机荣誉奖章","Cipher Virtuoso":"密码大师","Memory Constellator":"记忆星座师","Arcade Grand Champion":"街机总冠军",
+  "Astral Wayfarer":"星界旅者","Wanderer of the Nebula":"星云漫游者","Keeper of the Astral Archive":"星界档案馆守护者",
+  "Rare":"稀有","Epic":"史诗","Legendary":"传说"
+ },
+ "hi": {
+  "Browse Astral Arcade cosmetics and artwork":"एस्ट्रल आर्केड कॉस्मेटिक्स और आर्टवर्क देखें",
+  "Equip an owned AP frame, badge or title":"अपना AP फ्रेम, बैज या टाइटल सुसज्जित करें",
+  "Unequip an AP frame, badge or cosmetic title":"AP फ्रेम, बैज या कॉस्मेटिक टाइटल हटाएँ",
+  "Profile Frames":"प्रोफ़ाइल फ्रेम","Badges":"बैज","Player Titles":"खिलाड़ी शीर्षक",
+  "EQUIPPED":"सुसज्जित","OWNED":"स्वामित्व में",
+  "Permanent cosmetics · use a activities cosmetic_equip <item> to equip owned items.":"स्थायी कॉस्मेटिक्स · स्वामित्व वाली वस्तु सुसज्जित करने के लिए a activities cosmetic_equip <item> चलाएँ।",
+  "Cosmetics do not use the weekly resource AP budget.":"कॉस्मेटिक्स साप्ताहिक संसाधन-विनिमय AP सीमा का उपयोग नहीं करते।",
+  "You do not own that cosmetic yet.":"आपके पास अभी यह कॉस्मेटिक नहीं है।","Choose frame, badge or title.":"फ्रेम, बैज या टाइटल चुनें।",
+  "Equipped {item}. Open a profile to preview your cosmetic identity.":"{item} सुसज्जित किया गया। अपना कॉस्मेटिक प्रोफ़ाइल देखने के लिए Profile खोलें।","Unequipped {kind}.":"{kind} हटाया गया।",
+  "Celestial Display Frame":"आकाशीय डिस्प्ले फ्रेम","Eclipse Profile Frame":"ग्रहण प्रोफ़ाइल फ्रेम","Nebula Halo Frame":"नीहारिका प्रभामंडल फ्रेम","Starseer Observatory Frame":"तारादर्शी वेधशाला फ्रेम",
+  "Astral Arcade Laureate":"एस्ट्रल आर्केड विजेता","Cipher Virtuoso":"साइफर विशेषज्ञ","Memory Constellator":"स्मृति नक्षत्रकार","Arcade Grand Champion":"आर्केड ग्रैंड चैंपियन",
+  "Astral Wayfarer":"आकाशीय पथिक","Wanderer of the Nebula":"नीहारिका का यात्री","Keeper of the Astral Archive":"एस्ट्रल आर्काइव का संरक्षक",
+  "Rare":"दुर्लभ","Epic":"महाकाव्य","Legendary":"पौराणिक"
+ },
+ "ko": {
+  "Browse Astral Arcade cosmetics and artwork":"아스트랄 아케이드 꾸미기 아이템과 아트워크 보기",
+  "Equip an owned AP frame, badge or title":"보유한 AP 프레임, 배지 또는 칭호 장착",
+  "Unequip an AP frame, badge or cosmetic title":"AP 프레임, 배지 또는 꾸미기 칭호 해제",
+  "Profile Frames":"프로필 프레임","Badges":"배지","Player Titles":"플레이어 칭호",
+  "EQUIPPED":"장착 중","OWNED":"보유",
+  "Permanent cosmetics · use a activities cosmetic_equip <item> to equip owned items.":"영구 꾸미기 아이템 · a activities cosmetic_equip <item>으로 보유 아이템을 장착하세요.",
+  "Cosmetics do not use the weekly resource AP budget.":"꾸미기 아이템은 주간 자원 교환 AP 한도를 사용하지 않습니다.",
+  "You do not own that cosmetic yet.":"아직 해당 꾸미기 아이템을 보유하고 있지 않습니다.","Choose frame, badge or title.":"프레임, 배지 또는 칭호를 선택하세요.",
+  "Equipped {item}. Open a profile to preview your cosmetic identity.":"{item} 장착 완료. Profile에서 꾸미기 모습을 확인하세요.","Unequipped {kind}.":"{kind} 해제 완료.",
+  "Celestial Display Frame":"셀레스티얼 디스플레이 프레임","Eclipse Profile Frame":"이클립스 프로필 프레임","Nebula Halo Frame":"네뷸라 헤일로 프레임","Starseer Observatory Frame":"스타시어 천문대 프레임",
+  "Astral Arcade Laureate":"아스트랄 아케이드 수상자","Cipher Virtuoso":"암호의 대가","Memory Constellator":"기억의 별자리 제작자","Arcade Grand Champion":"아케이드 그랜드 챔피언",
+  "Astral Wayfarer":"아스트랄 방랑자","Wanderer of the Nebula":"성운의 방랑자","Keeper of the Astral Archive":"아스트랄 아카이브의 수호자",
+  "Rare":"레어","Epic":"에픽","Legendary":"전설"
+ }
+}
+for _locale, _copy in _AP_COSMETIC_TRANSLATIONS.items():
+    PHRASES.setdefault(_locale, {}).update(_copy)
