@@ -409,6 +409,8 @@ class ConstellationMemoryTests(unittest.TestCase):
         self.assertIn("Astral Arcade sent to your DMs.", source)
         self.assertIn('if getattr(ctx, "interaction", None) is not None:', source)
         self.assertNotIn("Prefix commands cannot open private Discord screens.", source)
+        self.assertIn('if getattr(interaction, "guild", None) is None:', source)
+        self.assertIn("interaction.user.id != self.owner_id", source)
 
     def test_owner_arcade_operations_are_registered_and_reset_only_eligibility(self):
         from pathlib import Path
