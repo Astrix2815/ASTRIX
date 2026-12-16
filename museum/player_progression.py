@@ -11,10 +11,10 @@ MAIN_ROLE_LADDER = (
     (0, "ASTRIX • Newcomer", 0x8E94A8),
     (3, "ASTRIX • Explorer", 0x55C8E8),
     (7, "ASTRIX • Adventurer", 0x4B91E8),
-    (13, "ASTRIX • Veteran", 0x9B7BFF),
-    (22, "ASTRIX • Elite", 0xC06BDB),
-    (34, "ASTRIX • Master", 0xE6A04B),
-    (50, "ASTRIX • Astral Legend", 0xF1C40F),
+    (12, "ASTRIX • Veteran", 0x9B7BFF),
+    (18, "ASTRIX • Elite", 0xC06BDB),
+    (24, "ASTRIX • Master", 0xE6A04B),
+    (30, "ASTRIX • Astral Legend", 0xF1C40F),
 )
 
 # Each branch contributes independently. A specialist can advance through
