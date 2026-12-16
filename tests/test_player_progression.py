@@ -65,10 +65,19 @@ class PlayerProgressionTests(unittest.TestCase):
 
     def test_main_ladder_is_mutually_exclusive_by_contract(self):
         self.assertEqual(len(progression.MAIN_ROLE_LADDER), 7)
+        colors = []
         for _, name, color in progression.MAIN_ROLE_LADDER:
             self.assertTrue(name.startswith("ASTRIX • "))
             self.assertGreaterEqual(color, 0)
             self.assertLessEqual(color, 0xFFFFFF)
+            colors.append(color)
+        self.assertEqual(len(set(colors)), 7, "each progression tier needs its own color")
+        # Avoid adjacent shades that are difficult to tell apart in Discord.
+        rgb = [((color >> 16) & 255, (color >> 8) & 255, color & 255) for color in colors]
+        for index, left in enumerate(rgb):
+            for right in rgb[index + 1:]:
+                distance = sum(abs(a - b) for a, b in zip(left, right))
+                self.assertGreaterEqual(distance, 90)
 
     def test_all_seven_main_roles_are_reachable_at_the_progression_score_cap(self):
         thresholds = [threshold for threshold, _, _ in progression.MAIN_ROLE_LADDER]
