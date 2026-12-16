@@ -235,21 +235,26 @@ def _install_interaction_localization():
 
   original_send_message = response_cls.send_message
   async def _send_message(self, *args, **kwargs):
-    language = await _astrix_locale_for_async(self._parent.user.id)
+    # This is the initial Discord ACK path. Never wait for player storage here:
+    # use the locale attached to the active View/Modal, or a no-I/O English
+    # fallback. Slash-command replies still use AstrixContext localization.
+    language = _ASTRIX_ACTIVE_LOCALE.get() or "en"
     args, kwargs = _astrix_localize_payload(language, args, kwargs)
     return await original_send_message(self, *args, **kwargs)
   response_cls.send_message = _send_message
 
   original_edit_message = response_cls.edit_message
   async def _edit_message(self, *args, **kwargs):
-    language = await _astrix_locale_for_async(self._parent.user.id)
+    # edit_message is also an initial ACK (type 7/6); keep it storage-free.
+    language = _ASTRIX_ACTIVE_LOCALE.get() or "en"
     args, kwargs = _astrix_localize_payload(language, args, kwargs)
     return await original_edit_message(self, *args, **kwargs)
   response_cls.edit_message = _edit_message
 
   original_send_modal = response_cls.send_modal
   async def _send_modal(self, modal, *args, **kwargs):
-    language = await _astrix_locale_for_async(self._parent.user.id)
+    # Opening a modal is an initial ACK too; do not load player data first.
+    language = _ASTRIX_ACTIVE_LOCALE.get() or "en"
     try:
       from museum.i18n import localize_modal
       modal = localize_modal(modal, language)

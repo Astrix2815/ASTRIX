@@ -49,12 +49,12 @@ class RuntimeLocalizationFastPathTests(unittest.TestCase):
         "_modal_scheduled_task",
     ):
       self.assertIn(name, nested)
-    # Response wrappers may resolve a locale lazily, but dispatch wrappers
-    # must not read storage before the user callback can acknowledge.
-    self.assertIn("_astrix_locale_for_async", _calls(nested["_send_message"]))
-    self.assertIn("_astrix_locale_for_async", _calls(nested["_edit_message"]))
-    self.assertNotIn("_astrix_locale_for_async", _calls(nested["_scheduled_task"]))
-    self.assertNotIn("_astrix_locale_for_async", _calls(nested["_modal_scheduled_task"]))
+    # Every initial ACK route must be storage-free, including send_message,
+    # edit_message and send_modal. Original-response edits happen after defer.
+    for name in ("_send_message", "_edit_message", "_send_modal",
+                 "_scheduled_task", "_modal_scheduled_task"):
+      self.assertNotIn("_astrix_locale_for_async", _calls(nested[name]))
+    self.assertIn("_astrix_locale_for_async", _calls(nested["_edit_original_response"]))
     self.assertIn("_astrix_locale_from_object", _calls(nested["_scheduled_task"]))
     self.assertIn("_astrix_locale_from_object", _calls(nested["_modal_scheduled_task"]))
 
