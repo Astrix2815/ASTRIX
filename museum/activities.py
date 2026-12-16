@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 import discord
 from discord.ext import commands
 
-from museum.config import is_allowed_gameplay_channel
+from museum.config import SHARD_CURRENCY, is_allowed_gameplay_channel
 from museum.i18n import localize_view, normalize_language, ui_text
 
 DAILY_CAP = 100
@@ -825,7 +825,33 @@ class AstralActivities(commands.Cog):
             record["played"].append(key)
             record["points"] = int(record.get("points", 0)) + awarded
             record["wins"] = int(record.get("wins", 0)) + int(correct)
+            # Lifetime AP remains the leaderboard score; spendable AP is a
+            # separate balance so exchanging rewards never changes rankings.
             player["astral_activity_points"] = int(player.get("astral_activity_points", 0)) + awarded
+            player["astral_activity_spendable_ap"] = int(player.get("astral_activity_spendable_ap", 0)) + awarded
+            game_stats = player.setdefault("arcade_game_stats", {})
+            stats = game_stats.setdefault(key, {"plays": 0, "wins": 0, "points": 0})
+            stats["plays"] = int(stats.get("plays", 0)) + 1
+            stats["wins"] = int(stats.get("wins", 0)) + int(bool(correct))
+            stats["points"] = int(stats.get("points", 0)) + awarded
+            unlocked = player.setdefault("achievements", [])
+            if not isinstance(unlocked, list):
+                unlocked = player["achievements"] = []
+            unlocked_set = set(unlocked)
+            total_wins = sum(int(v.get("wins", 0)) for v in game_stats.values() if isinstance(v, dict))
+            for game_key in LABELS:
+                wins = int((game_stats.get(game_key) or {}).get("wins", 0))
+                if wins >= 1:
+                    unlocked_set.add(f"arcade_{game_key}_first")
+                if wins >= 10:
+                    unlocked_set.add(f"arcade_{game_key}_veteran")
+            if all(int((game_stats.get(game_key) or {}).get("wins", 0)) >= 1 for game_key in LABELS):
+                unlocked_set.add("arcade_all_four")
+            if total_wins >= 50:
+                unlocked_set.add("arcade_50_wins")
+            if int(player.get("astral_activity_points", 0)) >= 1000:
+                unlocked_set.add("arcade_1000_ap")
+            player["achievements"] = list(dict.fromkeys([*unlocked, *sorted(unlocked_set - set(unlocked))]))
             week = player.get("astral_activity_week")
             if not isinstance(week, dict) or week.get("week") != _week():
                 week = {"week": _week(), "points": 0}
@@ -891,6 +917,62 @@ class AstralActivities(commands.Cog):
         )
         embed.set_footer(text=_activity_footer(language, practice_only))
         await ctx.send(embed=embed, view=ActivitiesHub(self, ctx.author.id, language))
+
+
+    @activities.command(name="exchange", description="Exchange earned Astral Points for limited weekly supplies")
+    async def activities_exchange(self, ctx, resource: str, amount: int = 1):
+        """Exchange spendable AP; lifetime leaderboard points are never deducted."""
+        game = self._game()
+        if game is None:
+            return await ctx.send("The Museum systems are still loading. Please try again.")
+        aliases = {"coin": "coins", "coins": "coins", "shard": "shards", "shards": "shards",
+                   "geode": "rough", "rough": "rough", "rough_geode": "rough"}
+        resource_key = aliases.get(str(resource or "").strip().lower(), "")
+        rates = {"coins": (10, 100, 1000), "shards": (25, 1, 5), "rough": (40, 1, 2)}
+        if resource_key not in rates:
+            return await ctx.send("Choose coins, shards, or rough.")
+        amount = max(1, min(100, int(amount)))
+        cost_per, reward_per, weekly_cap = rates[resource_key]
+        async with game._user_lock(ctx.author.id):
+            data = await asyncio.to_thread(game._load_saves)
+            player = game._get_player(str(ctx.author.id), data)
+            balance = max(0, int(player.get("astral_activity_spendable_ap", 0)))
+            ledger = player.get("astral_activity_exchange_week")
+            if not isinstance(ledger, dict) or ledger.get("week") != _week():
+                ledger = {"week": _week(), "coins": 0, "shards": 0, "rough": 0}
+                player["astral_activity_exchange_week"] = ledger
+            used = max(0, int(ledger.get(resource_key, 0)))
+            allowed = min(amount, max(0, weekly_cap - used))
+            if allowed <= 0:
+                return await ctx.send(
+                    f"Weekly {resource_key} exchange cap reached ({weekly_cap}). "
+                    f"Spendable balance: {balance} AP."
+                )
+            total_cost = allowed * cost_per
+            if balance < total_cost:
+                return await ctx.send(
+                    f"Not enough spendable AP: need {total_cost}, have {balance}. "
+                    "Lifetime AP is leaderboard-only and cannot be spent."
+                )
+            player["astral_activity_spendable_ap"] = balance - total_cost
+            ledger[resource_key] = used + allowed
+            reward = allowed * reward_per
+            if resource_key == "coins":
+                player["coins"] = max(0, int(player.get("coins", 0))) + reward
+            elif resource_key == "shards":
+                shard_key = SHARD_CURRENCY.get("key", "astral_shards")
+                player[shard_key] = max(0, int(player.get(shard_key, 0))) + reward
+            else:
+                stones = player.setdefault("stones", {})
+                stones["rough"] = max(0, int(stones.get("rough", 0))) + reward
+            await game._save_data(data)
+        language = await self._language(ctx.author.id)
+        await ctx.send(_tr(
+            language,
+            "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly cap used: {used}/{cap}.",
+            cost=total_cost, reward=reward, resource=resource_key,
+            balance=balance-total_cost, used=used+allowed, cap=weekly_cap,
+        ))
 
     @activities.command(name="weekly", description="View the weekly Astral Activities leaderboard")
     async def activities_weekly(self, ctx):
