@@ -77,30 +77,6 @@ async def _is_progression_owner(ctx):
     team = getattr(application, "team", None)
     return team is not None and getattr(team, "owner_id", None) == ctx.author.id
 
-async def _is_progression_owner(ctx):
-    """Accept the configured bot owner or the Discord application/team owner.
-
-    discord.py treats an explicit Bot.owner_id as authoritative, so a stale
-    OWNER_ID can otherwise reject the real application owner. Fall back to
-    Discord application metadata without granting access to ordinary team
-    members.
-    """
-    try:
-        if await ctx.bot.is_owner(ctx.author):
-            return True
-    except Exception:
-        pass
-    try:
-        application = await ctx.bot.application_info()
-    except (discord.Forbidden, discord.HTTPException, AttributeError):
-        return False
-    owner = getattr(application, "owner", None)
-    if owner is not None and getattr(owner, "id", None) == ctx.author.id:
-        return True
-    team = getattr(application, "team", None)
-    return team is not None and getattr(team, "owner_id", None) == ctx.author.id
-
-
 
 def _today():
     return datetime.now(timezone.utc).date().isoformat()
