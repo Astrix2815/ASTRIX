@@ -496,7 +496,7 @@ class ConstellationMemoryTests(unittest.TestCase):
             if tuple(options) == modes:
                 return "grid"
             return original_choice(options)
-        expected = {"easy": "3×3", "medium": "4×4", "hard": "5×5"}
+        expected = {"easy": "3×3", "medium": "4×4", "hard": "7×7", "impossible": "9×9"}
         for difficulty, size in expected.items():
             with patch.object(activities.random, "choice", side_effect=choose):
                 reveal, question, answer, options, explanation = activities._make_memory_challenge("en", difficulty)
