@@ -121,11 +121,17 @@ class AstralCipherTests(unittest.TestCase):
                         self.assertEqual(activities._difficulty_options(answer, options, tier), [])
 
     def test_impossible_cipher_uses_longer_binary_and_caesar_payloads(self):
-        with patch.object(activities.random, "choice", return_value="binary"):
+        modes = ("equation", "sequence", "binary", "caesar")
+        original_choice = random.choice
+        def choose_binary(options):
+            return "binary" if tuple(options) == modes else original_choice(options)
+        with patch.object(activities.random, "choice", side_effect=choose_binary):
             prompt, answer, options, _ = activities._make_cipher_challenge("en", "impossible")
         binary = prompt.rsplit(" ", 1)[-1].rstrip(".")
         self.assertGreaterEqual(len(binary), 25)
-        with patch.object(activities.random, "choice", return_value="caesar"):
+        def choose_caesar(options):
+            return "caesar" if tuple(options) == modes else original_choice(options)
+        with patch.object(activities.random, "choice", side_effect=choose_caesar):
             prompt, answer, options, _ = activities._make_cipher_challenge("en", "impossible")
         encoded = prompt.rsplit(" ", 1)[-1]
         self.assertGreaterEqual(len(encoded), 10)
