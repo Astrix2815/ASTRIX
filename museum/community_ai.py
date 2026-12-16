@@ -13,13 +13,15 @@ import logging
 import os
 import re
 import time
-from collections import OrderedDict
+from collections import OrderedDict, deque
+import math
 from collections.abc import Mapping, Sequence
 
 import aiohttp
 
 from museum.community_nlu import detect_language
 from museum.community_verification import verify_grounded_answer
+from museum.community_answer_audit import audit_generated_answer
 
 _LOG = logging.getLogger("astrix.community_ai")
 _LANGUAGES = {
@@ -304,6 +306,7 @@ class CommunityAI:
         self._state_lock = asyncio.Lock()
         self._response_cache: OrderedDict[str, tuple[float, str]] = OrderedDict()
         self._inflight: dict[str, asyncio.Task] = {}
+        self._provider_latency_ms = deque(maxlen=200)
         self._metrics = {
             "requests": 0,
             "cache_hits": 0,
@@ -315,6 +318,8 @@ class CommunityAI:
             "cooldown_fallbacks": 0,
             "verification_checks": 0,
             "verification_rejections": 0,
+            "quality_audit_checks": 0,
+            "quality_audit_rejections": 0,
         }
 
     @staticmethod
@@ -339,13 +344,25 @@ class CommunityAI:
         return self.provider in {"gemini", "openai", "groq", "openrouter"} and bool(self.model)
 
     def metrics_snapshot(self) -> dict:
-        """Return process-local counters only; never returns secrets or message text."""
+        """Return aggregate process-local counters and latency only; no user content."""
+        samples = sorted(self._provider_latency_ms)
+        def percentile(p: float) -> float | None:
+            if not samples:
+                return None
+            index = min(len(samples) - 1, max(0, math.ceil(len(samples) * p) - 1))
+            return round(samples[index], 2)
         return {
             **self._metrics,
             "inflight": len(self._inflight),
             "cache_entries": len(self._response_cache),
             "max_concurrency": self.max_concurrency,
             "max_queue": self.max_queue,
+            "provider_latency_ms": {
+                "samples": len(samples),
+                "last": round(self._provider_latency_ms[-1], 2) if samples else None,
+                "p50": percentile(0.50),
+                "p95": percentile(0.95),
+            },
         }
 
     async def start(self) -> None:
@@ -558,6 +575,7 @@ class CommunityAI:
             return None
 
         worker_acquired = False
+        provider_started_at = None
         try:
             try:
                 await asyncio.wait_for(
@@ -599,6 +617,7 @@ class CommunityAI:
                 parser = extract_openai_text
 
             self._metrics["provider_calls"] += 1
+            provider_started_at = time.perf_counter()
             session = await self._get_session()
             async with session.post(url, headers=headers, json=payload) as response:
                 if response.status != 200:
@@ -649,6 +668,17 @@ class CommunityAI:
                     )
                     return None
 
+            self._metrics["quality_audit_checks"] += 1
+            quality_audit = audit_generated_answer(user_text, answer, grounded_context)
+            if quality_audit["risk_level"] == "high":
+                self._metrics["quality_audit_rejections"] += 1
+                _LOG.info(
+                    "Generated answer rejected by quality gate (%s; score=%s).",
+                    quality_audit["verification_status"],
+                    quality_audit["risk_score"],
+                )
+                return None
+
             self._consecutive_failures = 0
             self._cooldown_until = 0.0
             self._metrics["provider_success"] += 1
@@ -672,6 +702,10 @@ class CommunityAI:
             )
             return None
         finally:
+            if provider_started_at is not None:
+                self._provider_latency_ms.append(
+                    (time.perf_counter() - provider_started_at) * 1000.0
+                )
             if worker_acquired:
                 self._worker_slots.release()
             self._admission_slots.release()

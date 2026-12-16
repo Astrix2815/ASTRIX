@@ -7,6 +7,7 @@ import unittest
 from types import SimpleNamespace
 
 from museum.community import CommunityCog, LocalContextAssistant
+from museum.community_ai import CommunityAI
 from museum.community_long_term_memory import LongTermMemoryStore
 
 
@@ -44,6 +45,16 @@ class FakeGenerativeEngine:
 
 
 class MessageProfileContextCacheTests(unittest.TestCase):
+    def test_provider_latency_metrics_are_bounded_and_content_free(self):
+        engine = CommunityAI(environ={"ASTRIX_AI_PROVIDER": "off"})
+        engine._provider_latency_ms.extend([1.0, 10.0, 20.0, 100.0])
+        snapshot = engine.metrics_snapshot()
+        self.assertEqual(snapshot["provider_latency_ms"], {
+            "samples": 4, "last": 100.0, "p50": 10.0, "p95": 100.0,
+        })
+        self.assertNotIn("user_text", snapshot)
+        self.assertNotIn("api_key", snapshot)
+
     def test_repeated_messages_reuse_recent_locale_and_timezone(self):
         async def scenario():
             cog = object.__new__(CommunityCog)
@@ -168,6 +179,30 @@ class GenerativeRuntimeIntegrationTests(unittest.TestCase):
         self.assertIsNotNone(answer)
         self.assertIn("Firefly", answer)
         self.assertIn("25%", answer)
+
+    def test_factual_question_without_repository_evidence_skips_provider(self):
+        async def scenario():
+            assistant = LocalContextAssistant()
+            message = make_message("What is the live banner right now?")
+            engine = FakeGenerativeEngine("The banner is definitely Character X.")
+            assistant.chat_engine = engine
+            assistant.model_grounding = lambda *args: None
+            answer = await assistant.respond_async(message, language="en")
+            self.assertIsNotNone(answer)
+            self.assertEqual(engine.calls, [])
+        asyncio.run(scenario())
+
+    def test_casual_chat_can_still_use_provider_without_game_evidence(self):
+        async def scenario():
+            assistant = LocalContextAssistant()
+            message = make_message("That was a great pull!")
+            engine = FakeGenerativeEngine("Haha, congrats!")
+            assistant.chat_engine = engine
+            assistant.model_grounding = lambda *args: None
+            answer = await assistant.respond_async(message, language="en")
+            self.assertEqual(answer, "Haha, congrats!")
+            self.assertEqual(len(engine.calls), 1)
+        asyncio.run(scenario())
 
     def test_disabled_engine_returns_offline_answer_without_provider_call(self):
         async def scenario():
