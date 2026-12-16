@@ -886,12 +886,14 @@ class AstralActivities(commands.Cog):
         return normalize_language(player.get("language", "en"))
 
     async def _record(self, uid):
-        game = self._game()
         _, player = await self._load_player(uid)
         value = player.get("astral_activities")
         if not isinstance(value, dict) or value.get("date") != _today():
-            return {"date": _today(), "played": [], "points": 0, "wins": 0}
-        return value
+            value = {"date": _today(), "played": [], "points": 0, "wins": 0}
+        snapshot = dict(value)
+        snapshot["spendable_ap"] = max(0, int(player.get("astral_activity_spendable_ap", 0) or 0))
+        snapshot["lifetime_ap"] = max(0, int(player.get("astral_activity_points", 0) or 0))
+        return snapshot
 
     async def open_game(self, interaction, key):
         # Defense in depth: every entry point must enforce the category allowlist.
@@ -1013,6 +1015,8 @@ class AstralActivities(commands.Cog):
                     points=record.get("points", 0), cap=DAILY_CAP,
                     available=", ".join(available) if available else ui_text(language, "All daily challenges completed"))
                 + f"\n\n✦ **DAILY AP BALANCE**  ·  {remaining}/{DAILY_CAP} remaining"
+                + f"\n💠 **SPENDABLE AP**  ·  {int(record.get('spendable_ap', 0)):,}"
+                + f"\n🏆 **LIFETIME AP**  ·  {int(record.get('lifetime_ap', 0)):,}"
             ),
             color=discord.Color.from_rgb(35, 29, 69),
         )
