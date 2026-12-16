@@ -184,19 +184,19 @@ class PostgresConcurrentWriteTests(unittest.TestCase):
                 ))
             self.assertEqual(result2["123"], {"coins": 125, "museum_lv": 2})
 
-    def test_rejects_overlapping_stale_player_field_update(self):
+    def test_merges_overlapping_coin_deltas_without_losing_balance(self):
         with tempfile.TemporaryDirectory() as tmp:
             storage, connection, modules = self._storage(
                 tmp, {"123": {"coins": 110, "museum_lv": 1}}
             )
             snapshot = {"123": {"coins": 120, "museum_lv": 1}}
             with patch.dict(sys.modules, modules):
-                with self.assertRaisesRegex(Exception, "field coins changed concurrently"):
-                    asyncio.run(storage._persist_postgres(
-                        json.dumps(snapshot),
-                        {"123": {"coins": 100, "museum_lv": 1}},
-                    ))
-            self.assertEqual(connection.fake_cursor.records["123"]["coins"], 110)
+                result = asyncio.run(storage._persist_postgres(
+                    json.dumps(snapshot),
+                    {"123": {"coins": 100, "museum_lv": 1}},
+                ))
+            self.assertEqual(result["123"]["coins"], 130)
+            self.assertEqual(connection.fake_cursor.records["123"]["coins"], 130)
 
 
 if __name__ == "__main__":
