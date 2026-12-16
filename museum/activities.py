@@ -33,69 +33,147 @@ def _tr(language, template, **values):
 
 
 def _memory_options(answer, mode, symbols):
-    """Build four unique, deterministic choices for a memory question."""
-    choices = {str(answer)}
-    if mode in {"sequence", "reverse"}:
-        target = str(answer).split(" → ")
+    """Build four unique choices for each recall mechanic."""
+    answer = str(answer)
+    choices = {answer}
+    if mode in {"sequence", "reverse", "path"}:
+        target = answer.split(" → ")
         while len(choices) < 4:
             candidate = target.copy()
             index = random.randrange(len(candidate))
-            candidate[index] = random.choice([item for item in symbols if item != candidate[index]])
+            alternatives = [item for item in symbols if item != candidate[index]]
+            candidate[index] = random.choice(alternatives)
             choices.add(" → ".join(candidate))
-    elif mode == "position":
-        choices.update(random.sample([item for item in symbols if item != str(answer)], 3))
+    elif mode in {"position", "shift", "grid", "match"}:
+        pool = [str(item) for item in symbols if str(item) != answer]
+        while len(choices) < 4:
+            choices.add(random.choice(pool))
     else:
-        choices.update(random.sample([str(n) for n in range(6) if str(n) != str(answer)], 3))
+        pool = [str(n) for n in range(1, 7) if str(n) != answer]
+        while len(choices) < 4:
+            choices.add(random.choice(pool))
     result = list(choices)
     random.shuffle(result)
     return result
 
 
 def _make_memory_challenge(language):
-    """Rotate recall formats so the daily Memory challenge is not repetitive."""
+    """Generate one of eight distinct memory-game mechanics."""
     symbol_sets = [
-        ["✦", "◆", "☾", "✧", "●"],
-        ["α", "β", "γ", "δ", "ε"],
-        ["♈", "♉", "♊", "♋", "♌"],
-        ["1", "2", "3", "4", "5"],
+        ["✦", "◆", "☾", "✧", "●", "⬟"],
+        ["α", "β", "γ", "δ", "ε", "ζ"],
+        ["♈", "♉", "♊", "♋", "♌", "♍"],
     ]
     symbols = random.choice(symbol_sets)
-    sequence = [random.choice(symbols) for _ in range(5)]
-    mode = random.choice(("sequence", "reverse", "position", "count"))
-    shown = "  ".join(sequence)
+    mode = random.choice((
+        "sequence", "grid", "match", "shift",
+        "echo", "nback", "pattern", "path",
+    ))
 
-    if mode == "sequence":
+    if mode == "sequence":  # Stellar Sequence
+        length = random.randint(4, 7)
+        sequence = [random.choice(symbols[:5]) for _ in range(length)]
         answer = " → ".join(sequence)
-        question = "Which sequence matches the exact order you memorized?"
-        explanation = "The correct sequence was {answer}."
-    elif mode == "reverse":
-        answer = " → ".join(reversed(sequence))
-        question = "Choose the sequence in the reverse order."
-        explanation = "Read backwards, the sequence was {answer}."
-    elif mode == "position":
-        position = random.randint(1, len(sequence))
-        answer = sequence[position - 1]
-        question = "Which symbol appeared at position {position}?"
-        question = _tr(language, question, position=position)
-        explanation = "The symbol at position {position} was {answer}."
-        explanation = _tr(language, explanation, position=position, answer=answer)
-    else:
-        symbol = random.choice(sequence)
-        answer = str(sequence.count(symbol))
-        question = "How many times did {symbol} appear?"
-        question = _tr(language, question, symbol=symbol)
-        explanation = "The symbol {symbol} appeared {count} times."
-        explanation = _tr(language, explanation, symbol=symbol, count=answer)
+        reveal = _tr(language, "Memorize the stellar sequence ({count} symbols): {sequence}",
+                     count=length, sequence="  ".join(sequence))
+        question = _tr(language, "Which sequence matches the exact order you memorized?")
+        explanation = _tr(language, "The correct sequence was {answer}.", answer=answer)
+        option_mode = "sequence"
+        option_symbols = symbols
 
-    if mode in {"sequence", "reverse"}:
-        explanation = _tr(language, explanation, answer=answer)
-    question = ui_text(language, question)
-    options = _memory_options(answer, mode, symbols)
-    reveal = _tr(
-        language,
-        "Memorize these five symbols. They will disappear when you continue: {sequence}",
-        sequence=shown,
-    )
+    elif mode == "grid":  # Astral Grid
+        cells = random.sample(range(1, 10), 4)
+        answer = str(random.choice(cells))
+        grid = ["🟪" if cell in cells else "⬛" for cell in range(1, 10)]
+        rows = [" ".join(grid[i:i + 3]) for i in (0, 3, 6)]
+        reveal = _tr(language, "Memorize the highlighted squares in this 3×3 grid:\n{grid}",
+                     grid="\n".join(rows))
+        question = _tr(language, "Which numbered square was highlighted?") + " " + " / ".join(map(str, range(1, 10)))
+        explanation = _tr(language, "Square {answer} was highlighted.", answer=answer)
+        option_mode, option_symbols = "grid", list(map(str, range(1, 10)))
+
+    elif mode == "match":  # Relic Match
+        pair_symbols = symbols[:5]
+        answer = random.choice(pair_symbols)
+        cards = pair_symbols + [answer]
+        random.shuffle(cards)
+        reveal = _tr(language, "Memorize these shuffled relic pairs: {cards}", cards="  ".join(cards))
+        question = _tr(language, "Which symbol formed a matching pair?")
+        explanation = _tr(language, "The matching pair was {answer}.", answer=answer)
+        option_mode, option_symbols = "match", pair_symbols
+
+    elif mode == "shift":  # Reality Shift
+        board = random.sample(symbols[:5], 4)
+        changed_index = random.randrange(len(board))
+        answer = board[changed_index]
+        replacement_symbol = random.choice([item for item in symbols if item not in board])
+        changed = board.copy()
+        changed[changed_index] = replacement_symbol
+        reveal = _tr(language, "Memorize the first arrangement: {board}\nThen study the altered arrangement: {changed}",
+                     board="  ".join(board), changed="  ".join(changed))
+        question = _tr(language, "Which symbol disappeared in the reality shift?")
+        explanation = _tr(language, "{answer} was replaced by {replacement}.",
+                          answer=answer, replacement=replacement_symbol)
+        option_mode, option_symbols = "shift", board
+
+    elif mode == "echo":  # Echo Recall: position, reverse or frequency
+        length = random.randint(5, 7)
+        sequence = [random.choice(symbols[:5]) for _ in range(length)]
+        echo_type = random.choice(("position", "reverse", "count"))
+        if echo_type == "position":
+            position = random.randint(1, length)
+            answer = sequence[position - 1]
+            question = _tr(language, "Which symbol appeared at position {position}?", position=position)
+            explanation = _tr(language, "The symbol at position {position} was {answer}.",
+                              position=position, answer=answer)
+            option_mode = "position"
+        elif echo_type == "reverse":
+            answer = " → ".join(reversed(sequence))
+            question = _tr(language, "Choose the sequence in the reverse order.")
+            explanation = _tr(language, "Read backwards, the sequence was {answer}.", answer=answer)
+            option_mode = "reverse"
+        else:
+            symbol = random.choice(sequence)
+            answer = str(sequence.count(symbol))
+            question = _tr(language, "How many times did {symbol} appear?", symbol=symbol)
+            explanation = _tr(language, "The symbol {symbol} appeared {count} times.",
+                              symbol=symbol, count=answer)
+            option_mode = "count"
+        reveal = _tr(language, "Memorize this echo ({count} symbols): {sequence}",
+                     count=length, sequence="  ".join(sequence))
+        option_symbols = symbols
+
+    elif mode == "nback":  # Chrono Echo
+        length = 6
+        sequence = [random.choice(symbols[:5]) for _ in range(length)]
+        answer = sequence[-3]
+        reveal = _tr(language, "Watch this six-beat signal: {sequence}. Remember the symbol two beats before the final beat.",
+                     sequence="  ".join(sequence))
+        question = _tr(language, "Which symbol appeared two beats before the final beat?")
+        explanation = _tr(language, "The two-back symbol was {answer}.", answer=answer)
+        option_mode, option_symbols = "position", symbols
+
+    elif mode == "pattern":  # Pattern Forge
+        motif = random.sample(symbols[:5], 3)
+        sequence = motif + motif + [motif[0], motif[1]]
+        answer = motif[2]
+        reveal = _tr(language, "Memorize the repeating pattern: {sequence}",
+                     sequence="  ".join(sequence))
+        question = _tr(language, "Which symbol completes the repeating pattern?")
+        explanation = _tr(language, "The pattern continues with {answer}.", answer=answer)
+        option_mode, option_symbols = "position", symbols
+
+    else:  # Nebula Path
+        directions = ["↑", "→", "↓", "←"]
+        length = random.randint(4, 6)
+        route = [random.choice(directions) for _ in range(length)]
+        answer = " → ".join(route)
+        reveal = _tr(language, "Memorize the scout's nebula route: {route}", route="  ".join(route))
+        question = _tr(language, "Which route did the scout travel in order?")
+        explanation = _tr(language, "The route was {answer}.", answer=answer)
+        option_mode, option_symbols = "path", directions
+
+    options = _memory_options(answer, option_mode, option_symbols)
     return reveal, question, answer, options, explanation
 
 
@@ -135,6 +213,7 @@ class ActivityGameView(discord.ui.View):
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.key, self.answer, self.reward = key, str(answer), int(reward)
         self.explanation, self.finished = explanation, False
+        self.message = None
         for option in options:
             button = discord.ui.Button(
                 label=ui_text(language, str(option))[:80],
@@ -176,6 +255,11 @@ class ActivityGameView(discord.ui.View):
         self.finished = True
         for item in self.children:
             item.disabled = True
+        if self.message is not None:
+            try:
+                await self.message.edit(view=self)
+            except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                pass
 
 
 class MemoryReadyView(discord.ui.View):
@@ -184,6 +268,8 @@ class MemoryReadyView(discord.ui.View):
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.question, self.answer = question, answer
         self.options, self.explanation = options, explanation
+        self.finished = False
+        self.message = None
         button = discord.ui.Button(label=ui_text(language, "I memorized it"), style=discord.ButtonStyle.success)
         button.callback = self._ready
         self.add_item(button)
@@ -197,6 +283,11 @@ class MemoryReadyView(discord.ui.View):
                 ui_text(self.language, "This challenge belongs to another player."),
                 ephemeral=True,
             )
+        if self.finished:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge has already ended."), ephemeral=True
+            )
+        self.finished = True
         embed = discord.Embed(
             title=ui_text(self.language, LABELS["memory"]),
             description=self.question,
@@ -207,10 +298,19 @@ class MemoryReadyView(discord.ui.View):
             self.answer, self.options, REWARDS["memory"], self.explanation,
         )
         await interaction.response.edit_message(embed=embed, view=view)
+        try:
+            view.message = await interaction.original_response()
+        except (discord.NotFound, discord.HTTPException):
+            pass
 
     async def on_timeout(self):
         for item in self.children:
             item.disabled = True
+        if self.message is not None:
+            try:
+                await self.message.edit(view=self)
+            except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                pass
 
 
 class AstralActivities(commands.Cog):
@@ -298,14 +398,15 @@ class AstralActivities(commands.Cog):
                 description=reveal,
                 color=discord.Color.blurple(),
             )
-            await interaction.response.send_message(
-                embed=embed,
-                view=MemoryReadyView(
-                    self, interaction.user.id, language,
-                    question, answer, options, explanation,
-                ),
-                ephemeral=True,
+            view = MemoryReadyView(
+                self, interaction.user.id, language,
+                question, answer, options, explanation,
             )
+            await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+            try:
+                view.message = await interaction.original_response()
+            except (discord.NotFound, discord.HTTPException):
+                pass
             return
         elif key == "cipher":
             a, b = random.randint(3, 12), random.randint(2, 9)
@@ -337,6 +438,10 @@ class AstralActivities(commands.Cog):
             REWARDS[key], explanation,
         )
         await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+        try:
+            view.message = await interaction.original_response()
+        except (discord.NotFound, discord.HTTPException):
+            pass
 
     async def record_result(self, uid, key, score, correct):
         import asyncio
