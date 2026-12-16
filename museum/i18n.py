@@ -95,6 +95,7 @@ TEXT = {
 # and user-generated content are not translated.
 PHRASES = {
 "ko": {
+    "Audit and reconcile progression roles in this server": "이 서버의 진행 역할을 점검하고 동기화합니다",
     "Equipped by": "장착한 캐릭터",
     "Inspect a Bond...": "유대 확인...",
     "No bonds on this page": "이 페이지에 유대가 없습니다",
@@ -1221,6 +1222,7 @@ PHRASES = {
     "Suggest a Correction": "수정 제안",
 },
 "vi": {
+    "Audit and reconcile progression roles in this server": "Kiểm tra và đồng bộ các vai trò tiến trình trong máy chủ này",
     "Equipped by": "Trang bị cho",
     "Inspect a Bond...": "Xem Bond...",
     "No bonds on this page": "Trang này không có Bond nào",
@@ -2271,6 +2273,7 @@ PHRASES = {
     "Seasonal reward": "Phần thưởng mùa",
 },
 "ja": {
+    "Audit and reconcile progression roles in this server": "このサーバーの進行ロールを監査して同期します",
     "Equipped by": "装備者",
     "Inspect a Bond...": "Bondを確認...",
     "No bonds on this page": "このページにBondはありません",
@@ -3226,6 +3229,7 @@ PHRASES = {
     "Crafting cancelled": "製作をキャンセルしました",
 },
 "zh-CN": {
+    "Audit and reconcile progression roles in this server": "审核并同步此服务器中的成长等级角色",
     "Equipped by": "装备角色",
     "Inspect a Bond...": "查看羁绊...",
     "No bonds on this page": "此页没有羁绊",
@@ -4316,6 +4320,7 @@ PHRASES = {
     "Alternative Teammates": "替代队友",
 },
 "hi": {
+    "Audit and reconcile progression roles in this server": "इस सर्वर में प्रगति भूमिकाओं की जाँच और समन्वय करें",
     "Equipped by": "द्वारा सुसज्जित",
     "Inspect a Bond...": "बॉन्ड देखें...",
     "No bonds on this page": "इस पेज पर कोई बॉन्ड नहीं है",
