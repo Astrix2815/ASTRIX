@@ -1441,7 +1441,7 @@ def _build_owner_secret_embed() -> discord.Embed:
       value=(
           "• a admin_activities — Arcade-wide participation, AP issued and top five.\n"
           "• a admin_activities @user — Inspect lifetime/spendable AP, daily/weekly scores, game wins and exchange ledger.\n"
-          "• a admin_progression_roles — Reconcile earned level roles for cached members in this server.\n"
+          "• a progression_sync — Reconcile earned level roles for saved members in this server.\n"
           "• a admin_activity_reset @user — Reset only Arcade scores, AP wallets and Arcade achievements; all other Museum progress is preserved.\n"
           "• Player: a activities exchange <coins|shards|rough> [amount] — Exchange spendable AP within weekly caps."
       ),
@@ -1599,30 +1599,6 @@ async def admin_activities_cmd(ctx: commands.Context, member: discord.User | Non
     embed = discord.Embed(title="🎮 ASTRIX · Astral Arcade Operations", description=description, color=discord.Color.from_rgb(75, 65, 140))
     embed.set_footer(text="100 AP daily combined ceiling · no farmable currency")
   await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
-
-
-@bot.command(name="admin_progression_roles", hidden=True)
-async def admin_progression_roles_cmd(ctx: commands.Context):
-  """Owner-only reconciliation of earned curator level roles for current server members."""
-  if not await _is_bot_owner(ctx.author):
-    return
-  if ctx.guild is None:
-    return await ctx.send("Run this command inside the server whose roles should be reconciled.")
-  activities = bot.get_cog("AstralActivities")
-  if activities is None:
-    return await ctx.send("❌ Astral Activities role synchronizer is not loaded.")
-  if not ctx.guild.me.guild_permissions.manage_roles:
-    return await ctx.send("❌ ASTRIX needs Manage Roles permission.")
-  checked = 0
-  for member in list(ctx.guild.members):
-    if member.bot:
-      continue
-    await activities._sync_progression_role(member)
-    checked += 1
-  await ctx.send(
-      f"✅ Progression role reconciliation completed for {checked} cached members. "
-      "Members without an earned level tier were left unchanged."
-  )
 
 
 @bot.command(name="admin_activity_reset", hidden=True)
