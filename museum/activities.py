@@ -788,13 +788,21 @@ class AstralActivities(commands.Cog):
         if setup_status != "ready":
             return setup_status
         eligible = [item for item in self._PROGRESSION_ROLE_TIERS if item[0] <= level]
+        managed_names = {item[1] for item in self._PROGRESSION_ROLE_TIERS}
         if not eligible:
+            stale = [role for role in member.roles if role.name in managed_names]
+            if stale:
+                try:
+                    await member.remove_roles(*stale, reason="Remove ASTRIX progression role below first tier")
+                except discord.Forbidden:
+                    return "missing_role_permission"
+                except discord.HTTPException:
+                    return "discord_api_error"
             return "below_threshold"
         roles_by_name = {role.name: role for role in guild.roles}
         target = roles_by_name.get(eligible[-1][1])
         if target is None:
             return "role_missing"
-        managed_names = {item[1] for item in self._PROGRESSION_ROLE_TIERS}
         current = [role for role in member.roles if role.name in managed_names]
         remove = [role for role in current if role.id != target.id]
         already_assigned = target in member.roles and not remove
@@ -833,45 +841,76 @@ class AstralActivities(commands.Cog):
 
     @commands.Cog.listener()
     async def on_ready(self):
-        """One-time recovery pass for saved players already in the guild."""
+        """Provision the full ladder and reconcile every saved member on each process start."""
         if self._progression_reconcile_started:
             return
-        self._progression_reconcile_started = True
         game = self._game()
         if game is None:
-            self._progression_reconcile_started = False
+            print("[ASTRIX] Progression reconciliation skipped: MuseumGame cog unavailable.", flush=True)
             return
         try:
             data = await asyncio.to_thread(game._load_saves)
-        except Exception:
-            self._progression_reconcile_started = False
+            if not isinstance(data, dict):
+                raise TypeError("player save data is not a dictionary")
+        except Exception as exc:
+            print(f"[ASTRIX] Progression reconciliation could not load saves: {type(exc).__name__}: {exc}", flush=True)
             return
+
+        complete = True
         for guild in self.bot.guilds:
             bot_member = guild.me
             if bot_member is None or not bot_member.guild_permissions.manage_roles:
+                print(f"[ASTRIX] Progression roles not provisioned in guild {guild.id}: missing Manage Roles or bot member cache.", flush=True)
+                complete = False
                 continue
             setup_status = await self._ensure_progression_roles(guild)
             if setup_status != "ready":
-                print(f"[ASTRIX] Progression role setup for {guild.id}: {setup_status}", flush=True)
+                print(f"[ASTRIX] Progression role setup for guild {guild.id}: {setup_status}", flush=True)
+                complete = False
                 continue
-            try:
-                await guild.chunk(cache=True)
-            except (discord.Forbidden, discord.HTTPException):
-                pass
-            for member in guild.members:
-                player = data.get(str(member.id))
-                if not isinstance(player, dict):
+
+            checked = synced = already = below = missing = failed = 0
+            for uid, player in data.items():
+                if str(uid).startswith("_") or not isinstance(player, dict):
                     continue
                 try:
-                    level = int(player.get("museum_lv", 1) or 1)
+                    member_id = int(uid)
                 except (TypeError, ValueError):
                     continue
-                if level < self._PROGRESSION_ROLE_TIERS[0][0]:
-                    continue
-                await self._sync_progression_role(member, player=player)
-                await asyncio.sleep(0.15)
+                member = guild.get_member(member_id)
+                if member is None:
+                    try:
+                        member = await guild.fetch_member(member_id)
+                    except discord.NotFound:
+                        missing += 1
+                        continue
+                    except (discord.Forbidden, discord.HTTPException) as exc:
+                        failed += 1
+                        complete = False
+                        print(f"[ASTRIX] Could not fetch saved member {member_id} in guild {guild.id}: {type(exc).__name__}.", flush=True)
+                        continue
+                checked += 1
+                status = await self._sync_progression_role(member, player=player)
+                if status == "synced":
+                    synced += 1
+                elif status == "already_synced":
+                    already += 1
+                elif status == "below_threshold":
+                    below += 1
+                else:
+                    failed += 1
+                    complete = False
+                    print(f"[ASTRIX] Progression sync failed for member {member_id} in guild {guild.id}: {status}", flush=True)
+                await asyncio.sleep(0.05)
+            print(
+                f"[ASTRIX] Progression reconciliation guild={guild.id} saved_members={checked} "
+                f"assigned={synced} already_correct={already} below_threshold={below} "
+                f"not_in_guild={missing} failed={failed}.",
+                flush=True,
+            )
+        self._progression_reconcile_started = complete
 
-    @commands.command(name="progression_sync", hidden=True)
+    @commands.command(name="progression_sync", aliases=["progressionsync", "role_sync"], hidden=False)
     @commands.check(_is_progression_owner)
     async def progression_sync_cmd(self, ctx):
         """Owner recovery tool: reconcile saved players' level roles in this guild."""
@@ -898,22 +937,33 @@ class AstralActivities(commands.Cog):
             )
         try:
             data = await asyncio.to_thread(game._load_saves)
-            await ctx.guild.chunk(cache=True)
-        except (discord.Forbidden, discord.HTTPException) as exc:
-            return await ctx.send(
-                f"Could not load the server member list ({type(exc).__name__}). "
-                "Check the Server Members Intent and try again."
-            )
+        except Exception as exc:
+            print(f"[ASTRIX] progression_sync save read failed: {type(exc).__name__}: {exc}", flush=True)
+            return await ctx.send(f"Could not read player saves: {type(exc).__name__}. Check the production storage logs.")
         if not isinstance(data, dict):
             return await ctx.send("The player save data is unavailable or has an invalid format.")
-        saved_ids = {str(uid) for uid, player in data.items() if isinstance(player, dict)}
-        members_by_id = {str(member.id): member for member in ctx.guild.members}
-        checked = synced = already = below = failed = 0
+
+        checked = synced = already = below = failed = missing_members = 0
         failure_counts = {}
-        for uid, member in members_by_id.items():
-            player = data.get(uid)
-            if not isinstance(player, dict):
+        for uid, player in data.items():
+            if str(uid).startswith("_") or not isinstance(player, dict):
                 continue
+            try:
+                member_id = int(uid)
+            except (TypeError, ValueError):
+                continue
+            member = ctx.guild.get_member(member_id)
+            if member is None:
+                try:
+                    member = await ctx.guild.fetch_member(member_id)
+                except discord.NotFound:
+                    missing_members += 1
+                    continue
+                except (discord.Forbidden, discord.HTTPException) as exc:
+                    failed += 1
+                    reason = f"member_fetch_{type(exc).__name__}"
+                    failure_counts[reason] = failure_counts.get(reason, 0) + 1
+                    continue
             checked += 1
             status = await self._sync_progression_role(member, player=player)
             if status == "synced":
@@ -925,8 +975,8 @@ class AstralActivities(commands.Cog):
             else:
                 failed += 1
                 failure_counts[status] = failure_counts.get(status, 0) + 1
-            await asyncio.sleep(0.15)
-        missing_members = len(saved_ids - set(members_by_id))
+            await asyncio.sleep(0.05)
+
         failure_detail = ", ".join(
             f"{reason}: {count}" for reason, count in sorted(failure_counts.items())
         ) or "none"
@@ -935,8 +985,8 @@ class AstralActivities(commands.Cog):
             f"Saved members checked: **{checked}**\n"
             f"Roles assigned/updated: **{synced}**\n"
             f"Already correct: **{already}**\n"
-            f"Below first tier: **{below}**\n"
-            f"Saved users not in the server cache: **{missing_members}**\n"
+            f"Below first tier (Lv.05): **{below}**\n"
+            f"Saved users not in this server: **{missing_members}**\n"
             f"Failures: **{failed}** ({failure_detail})"
         )
 
