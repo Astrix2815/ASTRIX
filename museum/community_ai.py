@@ -14,6 +14,7 @@ import os
 import re
 import time
 from collections import OrderedDict, deque
+import math
 from collections.abc import Mapping, Sequence
 
 import aiohttp
@@ -348,7 +349,7 @@ class CommunityAI:
         def percentile(p: float) -> float | None:
             if not samples:
                 return None
-            index = min(len(samples) - 1, max(0, int(round((len(samples) - 1) * p))))
+            index = min(len(samples) - 1, max(0, math.ceil(len(samples) * p) - 1))
             return round(samples[index], 2)
         return {
             **self._metrics,
