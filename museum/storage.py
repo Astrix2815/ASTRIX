@@ -702,22 +702,42 @@ class SaveStorage:
     if field == "coins":
       if not all(is_number(value) for value in (base, mine, remote)):
         return False, None
+      if remote == mine and remote != base:
+        # Identical snapshots can represent two independent rewards/spends;
+        # do not guess that one is a duplicate retry.
+        return False, None
       merged = remote + (mine - base)
       return (merged >= 0), (merged if merged >= 0 else None)
 
     if field == "fragments" and all(isinstance(value, dict) for value in (base, mine, remote)):
       merged = copy.deepcopy(remote)
       for key in set(base) | set(mine):
+        old_present = key in base
+        new_present = key in mine
+        remote_present = key in remote
         old_value = base.get(key, 0)
         new_value = mine.get(key, 0)
-        if old_value == new_value:
+        if old_present and not new_present:
+          # A completed unlock removes the fragment key. Only apply that
+          # deletion if the remote value has not changed since the base.
+          if remote_present and remote.get(key) != old_value:
+            return False, None
+          merged.pop(key, None)
           continue
+        if not old_present and not new_present:
+          continue
+        if old_present and new_present and not remote_present:
+          return False, None
+        if not old_present and new_present and remote_present:
+          return False, None
         remote_value = remote.get(key, 0)
         if not all(is_number(value) for value in (old_value, new_value, remote_value)):
           return False, None
+        if remote_value == new_value and remote_value != old_value:
+          return False, None
         value = (
             remote_value + (new_value - old_value)
-            if remote_value != old_value and remote_value != new_value
+            if remote_value != old_value
             else new_value
         )
         if value < 0:
@@ -956,7 +976,9 @@ class SaveStorage:
                   old_value = {} if old_value is missing else old_value
                   new_value = {} if new_value is missing else new_value
                   remote_value = {} if remote_value is missing else remote_value
-                if remote_value != old_value and remote_value != new_value:
+                if remote_value != old_value and (
+                    remote_value != new_value or field in {"coins", "fragments"}
+                ):
                   mergeable, merged_value = self._merge_concurrent_player_field(
                       field, old_value, new_value, remote_value
                   )
