@@ -2145,7 +2145,7 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
                            mode: str = "SCORE RUN", title: str = "",
                            subtitle: str = "", prompt: str = "",
                            detail: str = "", metrics=None,
-                           phone_mode: bool = False):
+                           phone_mode: bool = False, _locale: str | None = None):
     """Render a Stitch-aligned, Discord-native Astral Arcade screen.
 
     The HTML in ASTRIX_STITCH_UI/activities is the visual specification;
