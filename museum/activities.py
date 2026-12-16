@@ -1362,7 +1362,7 @@ class AstralActivities(commands.Cog):
             else:
                 owned = item["value"] in (player.get("astral_arcade_titles") or [])
             status = ui_text(language, "OWNED") if owned else f"{item['cost']} AP"
-            lines.append(f"• **{ui_text(self.language, item['name'])}** — {status} · a activities cosmetic_buy {item_id}")
+            lines.append(f"• **{ui_text(language, item['name'])}** — {status} · a activities cosmetic_buy {item_id}")
         embed = discord.Embed(
             title=ui_text(language, "✦ ASTRAL COSMETIC EXCHANGE"),
             description="\n".join(lines),
@@ -1426,7 +1426,7 @@ class AstralActivities(commands.Cog):
         if str(action).lower() == "claim":
             if not rewards:
                 return await ctx.send(ui_text(language, "No new seasonal rewards are ready to claim."))
-            lines = [f"• {ui_text(self.language, item['value'])} — {item['points']} AP milestone ({item.get('season', 'Season')})" for item in rewards]
+            lines = [f"• {ui_text(language, item['value'])} — {item['points']} AP milestone ({item.get('season', 'Season')})" for item in rewards]
             return await ctx.send(_tr(language, "Season rewards claimed for {season}:\n{rewards}", season=season_id, rewards="\n".join(lines)))
         claimed = set(season.get("claimed") or [])
         lines = []
@@ -1434,7 +1434,7 @@ class AstralActivities(commands.Cog):
             done = milestone["id"] in claimed
             ready = points >= milestone["points"] and not done
             status = ui_text(language, "CLAIMED") if done else (ui_text(language, "READY TO CLAIM") if ready else ui_text(language, "LOCKED"))
-            lines.append(f"• **{milestone['points']} AP** — {ui_text(self.language, milestone['value'])} ({milestone['kind']}) · {status}")
+            lines.append(f"• **{milestone['points']} AP** — {ui_text(language, milestone['value'])} ({milestone['kind']}) · {status}")
         embed = discord.Embed(
             title=ui_text(language, "✦ ASTRAL ARCADE SEASON"),
             description=_tr(language, "Season {season} · Earned {points} AP this season.\n\n{rewards}\n\nUse a activities season claim to collect reached milestones.", season=season_id, points=points, rewards="\n".join(lines)),
