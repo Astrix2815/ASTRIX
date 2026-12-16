@@ -1034,6 +1034,17 @@ class ActivitiesExpertTierTests(unittest.TestCase):
                             self.assertEqual(set(selected_options), set(options))
                             self.assertEqual(len(selected_options), 4)
 
+    def test_expert_sector_prompts_and_answers_support_every_core_locale(self):
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for difficulty in ("hard", "impossible"):
+                prompt, answer, options, explanation = activities._make_expedition_challenge(locale, difficulty)
+                with self.subTest(locale=locale, difficulty=difficulty):
+                    self.assertIn(answer, prompt)
+                    self.assertIn("F=", prompt)
+                    self.assertIn("D=", prompt)
+                    self.assertTrue(activities._activity_answer_matches(locale, "expedition", answer, answer))
+                    self.assertTrue(explanation)
+
     def test_impossible_views_have_typed_answer_control_only(self):
         cog = SimpleNamespace()
         game = activities.ActivityGameView(
