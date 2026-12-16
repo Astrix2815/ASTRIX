@@ -36097,6 +36097,7 @@ _ARCADE_STATIC_UI = {
     "vi": {
         "✦  A S T R A L   A R C A D E  ✦": "✦  S Ả N H   T H I Ê N   H À  ✦",
         "🎮 ASTRIX · Astral Arcade Operations": "🎮 ASTRIX · Quản trị Sảnh Thiên Hà",
+        "ASTRIX · Mini-Game Operations": "ASTRIX · Quản trị Mini-Game",
         "SCORE RUN": "LƯỢT TÍNH ĐIỂM",
         "DIG-SAFE REWARDS": "THƯỞNG AN TOÀN VỚI DIG",
         "NO REWARDS": "KHÔNG PHẦN THƯỞNG",
@@ -36107,6 +36108,7 @@ _ARCADE_STATIC_UI = {
     "ja": {
         "✦  A S T R A L   A R C A D E  ✦": "✦  星 々 の ア ー ケ ー ド  ✦",
         "🎮 ASTRIX · Astral Arcade Operations": "🎮 ASTRIX · 星界アーケード管理",
+        "ASTRIX · Mini-Game Operations": "ASTRIX · ミニゲーム運営",
         "SCORE RUN": "スコア挑戦",
         "DIG-SAFE REWARDS": "Digの報酬バランスを維持",
         "NO REWARDS": "報酬なし",
@@ -36117,6 +36119,7 @@ _ARCADE_STATIC_UI = {
     "zh-CN": {
         "✦  A S T R A L   A R C A D E  ✦": "✦  星 界 游 乐 厅  ✦",
         "🎮 ASTRIX · Astral Arcade Operations": "🎮 ASTRIX · 星界街机管理",
+        "ASTRIX · Mini-Game Operations": "ASTRIX · 小游戏管理",
         "SCORE RUN": "计分挑战",
         "DIG-SAFE REWARDS": "保持 Dig 奖励平衡",
         "NO REWARDS": "无奖励",
@@ -36127,6 +36130,7 @@ _ARCADE_STATIC_UI = {
     "hi": {
         "✦  A S T R A L   A R C A D E  ✦": "✦  एस्ट्रल आर्केड  ✦",
         "🎮 ASTRIX · Astral Arcade Operations": "🎮 ASTRIX · एस्ट्रल आर्केड प्रबंधन",
+        "ASTRIX · Mini-Game Operations": "ASTRIX · मिनी-गेम संचालन",
         "SCORE RUN": "स्कोर प्रयास",
         "DIG-SAFE REWARDS": "Dig के इनाम संतुलित",
         "NO REWARDS": "कोई इनाम नहीं",
@@ -36137,6 +36141,7 @@ _ARCADE_STATIC_UI = {
     "ko": {
         "✦  A S T R A L   A R C A D E  ✦": "✦  별 빛 아 케 이 드  ✦",
         "🎮 ASTRIX · Astral Arcade Operations": "🎮 ASTRIX · 아스트랄 아케이드 관리",
+        "ASTRIX · Mini-Game Operations": "ASTRIX · 미니게임 운영",
         "SCORE RUN": "점수 도전",
         "DIG-SAFE REWARDS": "Dig 보상 균형 유지",
         "NO REWARDS": "보상 없음",
