@@ -902,7 +902,7 @@ class ActivityDifficultyView(discord.ui.View):
             amount = _difficulty_reward(key, difficulty) if self.reward_eligible else 0
             options.append(discord.SelectOption(label=f"{ui_text(language, label)} · {amount} AP"[:100],
                                                 value=difficulty, emoji=emoji))
-        selector = discord.ui.Select(placeholder=ui_text(language, "Choose difficulty"),
+        selector = discord.ui.Select(placeholder=ui_text(language, "Choose Difficulty"),
                                      min_values=1, max_values=1, options=options, row=0)
         selector.callback = self._select_difficulty
         self.add_item(selector)
