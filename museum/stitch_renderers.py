@@ -2079,3 +2079,71 @@ def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
             _stat_row(draw,x,y+i*66,w,"gem",label,f"{val}/100" if val is not None else "NOT SCORED",ui.SECONDARY,size=18,height=50)
         body(x,y+355,w,_banner_text("ASTRIX design score only. It is not a source-game damage or DPS simulation."),14,ui.ON_SUBTLE,3)
     return image.convert("RGB")
+
+
+@_localized_banner
+def render_activity_banner(game: str, difficulty: str = "MEDIUM",
+                           mode: str = "SCORE RUN", title: str = "",
+                           subtitle: str = "", prompt: str = "",
+                           detail: str = "", metrics=None,
+                           phone_mode: bool = False):
+    """Render a Stitch-aligned, Discord-native Astral Arcade screen.
+
+    The HTML in ASTRIX_STITCH_UI/activities is the visual specification;
+    Discord receives this compact PNG plus real native buttons/selects.
+    No sample/mock values are introduced here: all displayed challenge text
+    and metrics are supplied by the live game state.
+    """
+    game_key = str(game or "hub").lower()
+    accents = {
+        "memory": ui.PRIMARY, "cipher": ui.SECONDARY,
+        "expedition": ui.SECONDARY, "raid": ui.PRIMARY,
+        "hub": ui.PRIMARY, "difficulty": ui.SECONDARY,
+        "results": ui.SUCCESS, "statistics": ui.SECONDARY,
+    }
+    accent = accents.get(game_key, ui.PRIMARY)
+    width, height = (720, 1080) if phone_mode else (1200, 770)
+    chips = [str(x) for x in (metrics or []) if str(x).strip()][:4]
+    chips.insert(0, str(mode).upper())
+    chips.insert(0, str(difficulty).upper())
+    image = _base(
+        width, height,
+        "ASTRAL ARCADE",
+        title or game_key.replace("_", " ").title(),
+        subtitle or "Private challenge · Only you can see this",
+        chips=chips[:4],
+        phone_mode=phone_mode,
+    )
+    draw = ImageDraw.Draw(image, "RGBA")
+    top = 210 if phone_mode else 184
+    margin = 34 if phone_mode else 38
+    gap = 18
+    if phone_mode:
+        panel_w = width - margin * 2
+        prompt_box = (margin, top, width - margin, top + 330)
+        detail_box = (margin, top + 350, width - margin, top + 650)
+        footer_box = (margin, top + 670, width - margin, height - 42)
+        boxes = ((prompt_box, "MISSION / CHALLENGE", prompt, accent),
+                 (detail_box, "SCANNER / INTELLIGENCE", detail, ui.SECONDARY),
+                 (footer_box, "SESSION STATUS", "Your selections are private. Use the Discord controls below to submit your answer.", ui.PRIMARY))
+        text_size, line_count = 22, 10
+    else:
+        left_w = int((width - margin * 2 - gap) * 0.58)
+        right_w = width - margin * 2 - gap - left_w
+        prompt_box = (margin, top, margin + left_w, height - 44)
+        detail_box = (margin + left_w + gap, top, width - margin, height - 44)
+        boxes = ((prompt_box, "MISSION / CHALLENGE", prompt, accent),
+                 (detail_box, "SCANNER / INTELLIGENCE", detail, ui.SECONDARY))
+        text_size, line_count = 19, 18
+    for box, heading, content, color in boxes:
+        _panel(draw, box, heading, accent=color, fill=ui.SURFACE_LOW)
+        x0, y0, x1, y1 = box
+        value = str(content or "Awaiting challenge data.")
+        lines = _wrap(draw, value, _font(text_size), x1 - x0 - 42, line_count)
+        _draw_lines(draw, x0 + 22, y0 + 54, lines, text_size,
+                    ui.ON_SURFACE, leading=int(text_size * 1.45))
+    # A thin footer rule echoes the Stitch component system without competing
+    # with the actual Discord controls.
+    draw.line((margin, height - 26, width - margin, height - 26),
+              fill=(*accent, 180), width=2)
+    return image.convert("RGB")
