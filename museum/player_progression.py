@@ -84,25 +84,26 @@ def earned_collection_roles(player: Mapping) -> set[str]:
     count = progression_score(player)["collection_count"]
     raw_achievements = player.get("achievements")
     achievements = {item for item in raw_achievements if isinstance(item, str)} if isinstance(raw_achievements, list) else set()
-    roles = set()
-    for threshold, role in (
+    # Collection ranks are one ladder, not cumulative badges. Keep only the
+    # highest rank the player currently qualifies for.
+    ladder = (
         (10, "Restorer"), (25, "Archivist"), (50, "Historian"),
         (100, "Golden Seeker"), (200, "Grand Curator"),
         (400, "Astral Collector"),
-    ):
-        if count >= threshold:
-            roles.add(role)
-    return roles
+    )
+    eligible = [role for threshold, role in ladder if count >= threshold]
+    return {eligible[-1]} if eligible else set()
 
 
 def earned_achievement_roles(player: Mapping) -> set[str]:
     raw = player.get("achievements")
     achievements = {item for item in raw if isinstance(item, str)} if isinstance(raw, list) else set()
     roles = set()
-    if "mythic_owner" in achievements:
-        roles.add("Mythic Chosen")
+    # Mythic ownership ranks are a single mutually-exclusive ladder.
     if "mythic_5" in achievements:
         roles.add("Astral Sovereign")
+    elif "mythic_owner" in achievements:
+        roles.add("Mythic Chosen")
     if "expedition_10" in achievements:
         roles.add("Trailblazer")
     if "geode_breaker" in achievements:
@@ -157,17 +158,28 @@ def earned_special_roles(player: Mapping) -> set[str]:
 LEGACY_EXPLORER_ROLE_ID = 1582443916698063035
 
 
-def progression_sync_target_ids(member_role_ids: Mapping) -> list[str]:
-    """Select only members holding the exact legacy Explorer role ID."""
-    return sorted(
-        str(uid)
-        for uid, role_ids in member_role_ids.items()
-        if not str(uid).startswith("_")
-        and LEGACY_EXPLORER_ROLE_ID in {
-            int(role_id) for role_id in (role_ids or ())
-            if str(role_id).isdigit()
-        }
-    )
+def progression_sync_target_ids(
+    member_role_ids: Mapping,
+    managed_role_ids=(),
+    saved_player_ids=(),
+) -> list[str]:
+    """Select saved players and holders of any managed/legacy progression role.
+
+    The old implementation only selected holders of one legacy Explorer role,
+    so users with newer ranks (or stale lower ranks) were silently skipped.
+    """
+    managed = {int(role_id) for role_id in managed_role_ids if str(role_id).isdigit()}
+    managed.add(LEGACY_EXPLORER_ROLE_ID)
+    saved = {str(uid) for uid in saved_player_ids if not str(uid).startswith("_")}
+    targets = set()
+    for uid, role_ids in member_role_ids.items():
+        key = str(uid)
+        if key.startswith("_"):
+            continue
+        held = {int(role_id) for role_id in (role_ids or ()) if str(role_id).isdigit()}
+        if held & managed or key in saved:
+            targets.add(key)
+    return sorted(targets)
 
 
 def evaluate_player_roles(player: Mapping) -> dict:
