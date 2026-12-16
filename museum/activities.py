@@ -883,6 +883,19 @@ class AstralActivities(commands.Cog):
         bot_member = ctx.guild.me
         if bot_member is None or not bot_member.guild_permissions.manage_roles:
             return await ctx.send("I need Manage Roles permission before I can synchronize progression roles.")
+        setup_status = await self._ensure_progression_roles(ctx.guild)
+        if setup_status != "ready":
+            explanations = {
+                "missing_role_permission": "I cannot create or edit roles. Check Manage Roles permission.",
+                "role_hierarchy_blocked": "Move the ASTRIX bot role above all progression roles in Server Settings > Roles.",
+                "role_creation_failed": "Discord rejected role creation. Check the bot role hierarchy and server role limit.",
+                "role_color_update_failed": "Discord rejected a progression role color update.",
+                "role_order_warning": "Roles were created, but Discord did not allow me to order them. Check the bot role hierarchy.",
+            }
+            return await ctx.send(
+                "Could not prepare the complete progression role ladder: "
+                + explanations.get(setup_status, setup_status)
+            )
         try:
             data = await asyncio.to_thread(game._load_saves)
             await ctx.guild.chunk(cache=True)
