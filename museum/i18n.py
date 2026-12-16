@@ -10016,6 +10016,18 @@ PHRASES.setdefault("de", {}).update({
     "One scored attempt per game each day. Daily cap: 100 Astral Points. Constellation Memory grants 200 Coins for a correct answer or 60 Coins otherwise. It grants no Fragments, Shards or Geode Stones; Astral Points are leaderboard score.": "Ein gewerteter Versuch pro Spiel und Tag. Tageslimit: 100 Astral-Punkte. Sternbild-Gedächtnis gewährt 200 Münzen bei richtiger Antwort oder 60 sonst. Es gibt keine Fragmente, Shards oder Geodensteine; Astral-Punkte zählen für die Rangliste."
 })
 
+PHRASES.setdefault("es", {}).update({
+    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "Juega cuatro formatos de Memoria de constelaciones: secuencia, orden inverso, posición y recuento de símbolos. Un intento puntuable por juego al día; Memoria otorga 200 monedas por una respuesta correcta o 60 en caso contrario.",
+})
+
+PHRASES.setdefault("fr", {}).update({
+    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "Jouez à quatre formats de Mémoire des constellations : séquence, ordre inverse, position et comptage des symboles. Une tentative comptabilisée par jeu et par jour ; la Mémoire donne 200 pièces pour une bonne réponse ou 60 sinon.",
+})
+
+PHRASES.setdefault("de", {}).update({
+    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "Spiele vier Varianten des Sternbild-Gedächtnisses: Reihenfolge, umgekehrte Reihenfolge, Position und Symbolzählung. Ein gewerteter Versuch pro Spiel und Tag; das Gedächtnisspiel gewährt 200 Münzen bei richtiger Antwort oder sonst 60.",
+})
+
 def ui_text(language: str | None, value: str) -> str:
     """Translate UI labels safely without rewriting game data or user content.
 
