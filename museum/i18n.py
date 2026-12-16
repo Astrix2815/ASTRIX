@@ -10028,6 +10028,62 @@ PHRASES.setdefault("de", {}).update({
     "Play eight Constellation Memory mechanics: Stellar Sequence, Astral Grid, Relic Match, Reality Shift, Echo Recall, Chrono Echo, Pattern Forge and Nebula Path. One scored attempt per game each day.": "Spiele acht Mechaniken des Sternbild-Gedächtnisses: Sternsequenz, Astralgitter, Relikt-Paare, Realitätswechsel, Echo-Erinnerung, Chrono-Echo, Musterwerkstatt und Nebelpfad. Ein gewerteter Versuch pro Spiel und Tag.",
 })
 
+
+# Astral Arcade reward policy and repeat-play copy. Keep this in the common
+# phrase table so the new Practice Mode is fully localized.
+_ARCADE_COPY = {
+    "vi": {
+        "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "Đã hoàn thành lượt luyện tập — không nhận Điểm Astral, Xu hay tài nguyên. Lượt nhận thưởng hằng ngày của bạn không bị ảnh hưởng.",
+        "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "Hoàn thành thử thách: +{awarded} Điểm Astral. Tổng hôm nay: {total}/{cap}. Điểm Astral chỉ dùng cho bảng xếp hạng; không nhận Xu, Mảnh, Shard hay Đá Geode.",
+        "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "Đã kết thúc thử thách: +{awarded} Điểm Astral. Tổng hôm nay: {total}/{cap}. Điểm Astral chỉ dùng cho bảng xếp hạng; không nhận Xu, Mảnh, Shard hay Đá Geode.",
+        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "Mỗi trò có một lượt nhận thưởng mỗi ngày, tổng giới hạn 100 Điểm Astral. Không nhận Xu, Mảnh, Shard hay Đá Geode. Dig vẫn là cách farm chính. Sau khi nhận thưởng, mọi thử thách vẫn có thể chơi ở Chế độ luyện tập mà không nhận thêm thưởng."
+    },
+    "ja": {
+        "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "練習プレイ完了 — Astralポイント、コイン、資源は付与されません。毎日の報酬獲得資格には影響しません。",
+        "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "チャレンジ成功：Astralポイント +{awarded}。本日の合計：{total}/{cap}。Astralポイントはランキング専用で、コイン、フラグメント、シャード、ジオードストーンは付与されません。",
+        "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "チャレンジ終了：Astralポイント +{awarded}。本日の合計：{total}/{cap}。Astralポイントはランキング専用で、コイン、フラグメント、シャード、ジオードストーンは付与されません。",
+        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "各ゲームの報酬対象プレイは1日1回、合計上限は100 Astralポイントです。コイン、フラグメント、シャード、ジオードストーンは付与されません。主な周回手段はDigです。報酬獲得後も、すべてのチャレンジを報酬なしの練習モードでプレイできます。"
+    },
+    "zh-CN": {
+        "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "练习完成——不会获得星界积分、金币或任何资源，也不会影响每日奖励资格。",
+        "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "挑战成功：获得 {awarded} 点星界积分。今日累计：{total}/{cap}。星界积分仅用于排行榜，不会奖励金币、碎片、星屑或晶石。",
+        "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "挑战结束：获得 {awarded} 点星界积分。今日累计：{total}/{cap}。星界积分仅用于排行榜，不会奖励金币、碎片、星屑或晶石。",
+        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "每款游戏每天有一次计分机会，每日上限为 100 点星界积分。不奖励金币、碎片、星屑或晶石。Dig 仍是主要资源获取方式。领取奖励后，仍可继续游玩所有挑战的练习模式，但不会获得奖励。"
+    },
+    "hi": {
+        "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "अभ्यास पूरा — कोई एस्ट्रल पॉइंट, कॉइन या संसाधन नहीं मिला। आपकी दैनिक इनाम पात्रता पर कोई असर नहीं पड़ा।",
+        "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "चुनौती सफल: +{awarded} एस्ट्रल पॉइंट्स। आज का कुल: {total}/{cap}। एस्ट्रल पॉइंट्स केवल लीडरबोर्ड स्कोर हैं; कॉइन, फ़्रैगमेंट, शार्ड या जियोड स्टोन नहीं मिलेंगे।",
+        "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "चुनौती पूरी: +{awarded} एस्ट्रल पॉइंट्स। आज का कुल: {total}/{cap}। एस्ट्रल पॉइंट्स केवल लीडरबोर्ड स्कोर हैं; कॉइन, फ़्रैगमेंट, शार्ड या जियोड स्टोन नहीं मिलेंगे।",
+        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "हर गेम में प्रतिदिन एक इनाम वाला प्रयास और कुल 100 एस्ट्रल पॉइंट्स की सीमा है। कोई कॉइन, फ़्रैगमेंट, शार्ड या जियोड स्टोन नहीं मिलता। Dig मुख्य फ़ार्मिंग तरीका है। इनाम लेने के बाद भी सभी चुनौतियाँ अभ्यास मोड में बिना इनाम के खेली जा सकती हैं।"
+    },
+    "ko": {
+        "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "연습 완료 — 아스트랄 포인트, 코인 또는 자원이 지급되지 않았으며 일일 보상 자격에도 영향이 없습니다.",
+        "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "도전 성공: 아스트랄 포인트 +{awarded}. 오늘 누적: {total}/{cap}. 아스트랄 포인트는 순위표 점수 전용이며 코인, 조각, 샤드, 지오드 스톤은 지급되지 않습니다.",
+        "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "도전 종료: 아스트랄 포인트 +{awarded}. 오늘 누적: {total}/{cap}. 아스트랄 포인트는 순위표 점수 전용이며 코인, 조각, 샤드, 지오드 스톤은 지급되지 않습니다.",
+        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "각 게임은 하루 한 번 보상 대상 플레이가 가능하며 일일 총 한도는 아스트랄 포인트 100입니다. 코인, 조각, 샤드, 지오드 스톤은 지급되지 않습니다. Dig가 주요 파밍 경로입니다. 보상을 받은 뒤에도 모든 도전을 보상 없는 연습 모드로 계속 플레이할 수 있습니다."
+    },
+    "es": {
+        "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "Práctica completada: no se otorgaron puntos Astrales, monedas ni recursos. Tu elegibilidad para la recompensa diaria no cambia.",
+        "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "Desafío superado: +{awarded} puntos Astrales. Total diario: {total}/{cap}. Solo cuentan para la clasificación; no se otorgan monedas, fragmentos, shards ni piedras Geode.",
+        "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "Desafío completado: +{awarded} puntos Astrales. Total diario: {total}/{cap}. Solo cuentan para la clasificación; no se otorgan monedas, fragmentos, shards ni piedras Geode.",
+        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "Un intento con recompensa por juego al día, con un límite total de 100 puntos Astrales. No se otorgan monedas ni recursos. Dig sigue siendo la vía principal para conseguir recursos. Tras reclamar las recompensas, puedes seguir jugando en modo práctica sin premios."
+    },
+    "fr": {
+        "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "Entraînement terminé : aucun point astral, pièce ou ressource n’a été attribué. Votre éligibilité quotidienne reste inchangée.",
+        "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "Défi réussi : +{awarded} points astraux. Total du jour : {total}/{cap}. Ils servent uniquement au classement ; aucune pièce, fragment, shard ou géode n’est attribué.",
+        "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "Défi terminé : +{awarded} points astraux. Total du jour : {total}/{cap}. Ils servent uniquement au classement ; aucune pièce, fragment, shard ou géode n’est attribué.",
+        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "Une tentative récompensée par jeu et par jour, avec un plafond total de 100 points astraux. Aucune pièce ni ressource n’est attribuée. Dig reste la principale voie de farm. Après les récompenses, tous les défis restent jouables en mode entraînement sans gain."
+    },
+    "de": {
+        "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "Übungsrunde abgeschlossen: Es wurden keine Astral-Punkte, Münzen oder Ressourcen vergeben. Dein täglicher Belohnungsanspruch bleibt unverändert.",
+        "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "Herausforderung geschafft: +{awarded} Astral-Punkte. Tagesgesamt: {total}/{cap}. Sie zählen nur für die Rangliste; Münzen, Fragmente, Shards oder Geodensteine gibt es nicht.",
+        "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "Herausforderung beendet: +{awarded} Astral-Punkte. Tagesgesamt: {total}/{cap}. Sie zählen nur für die Rangliste; Münzen, Fragmente, Shards oder Geodensteine gibt es nicht.",
+        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "Ein belohnter Versuch pro Spiel und Tag, mit einem Gesamtlimit von 100 Astral-Punkten. Es gibt keine Münzen oder Ressourcen. Dig bleibt der wichtigste Farmweg. Nach den Belohnungen können alle Herausforderungen im Übungsmodus ohne Gewinne weitergespielt werden."
+    }
+}
+for _locale, _phrases in _ARCADE_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+
 def ui_text(language: str | None, value: str) -> str:
     """Translate UI labels safely without rewriting game data or user content.
 
@@ -35957,3 +36013,90 @@ geode_expedition_copy = {
 for _template, _translations in geode_expedition_copy.items():
     for _locale, _translation in _translations.items():
         PHRASES.setdefault(_locale, {})[_template] = _translation
+
+
+_ARCADE_STATIC_UI = {
+    "vi": {
+        "✦  A S T R A L   A R C A D E  ✦": "✦  S Ả N H   T H I Ê N   H À  ✦",
+        "🎮 ASTRIX · Astral Arcade Operations": "🎮 ASTRIX · Quản trị Sảnh Thiên Hà",
+        "SCORE RUN": "LƯỢT TÍNH ĐIỂM",
+        "DIG-SAFE REWARDS": "THƯỞNG AN TOÀN VỚI DIG",
+        "NO REWARDS": "KHÔNG PHẦN THƯỞNG",
+        "HALL OF CHALLENGES": "ĐẠI SẢNH THỬ THÁCH",
+        "FAIR-PLAY PROTOCOL": "QUY TẮC CÔNG BẰNG",
+        "ARCADE ACCESS": "CÁC TRÒ CHƠI",
+    },
+    "ja": {
+        "✦  A S T R A L   A R C A D E  ✦": "✦  星 々 の ア ー ケ ー ド  ✦",
+        "🎮 ASTRIX · Astral Arcade Operations": "🎮 ASTRIX · 星界アーケード管理",
+        "SCORE RUN": "スコア挑戦",
+        "DIG-SAFE REWARDS": "Digの報酬バランスを維持",
+        "NO REWARDS": "報酬なし",
+        "HALL OF CHALLENGES": "チャレンジホール",
+        "FAIR-PLAY PROTOCOL": "公平プレイルール",
+        "ARCADE ACCESS": "ゲーム一覧",
+    },
+    "zh-CN": {
+        "✦  A S T R A L   A R C A D E  ✦": "✦  星 界 游 乐 厅  ✦",
+        "🎮 ASTRIX · Astral Arcade Operations": "🎮 ASTRIX · 星界街机管理",
+        "SCORE RUN": "计分挑战",
+        "DIG-SAFE REWARDS": "保持 Dig 奖励平衡",
+        "NO REWARDS": "无奖励",
+        "HALL OF CHALLENGES": "挑战大厅",
+        "FAIR-PLAY PROTOCOL": "公平游戏规则",
+        "ARCADE ACCESS": "游戏入口",
+    },
+    "hi": {
+        "✦  A S T R A L   A R C A D E  ✦": "✦  एस्ट्रल आर्केड  ✦",
+        "🎮 ASTRIX · Astral Arcade Operations": "🎮 ASTRIX · एस्ट्रल आर्केड प्रबंधन",
+        "SCORE RUN": "स्कोर प्रयास",
+        "DIG-SAFE REWARDS": "Dig के इनाम संतुलित",
+        "NO REWARDS": "कोई इनाम नहीं",
+        "HALL OF CHALLENGES": "चुनौतियों का हॉल",
+        "FAIR-PLAY PROTOCOL": "निष्पक्ष खेल नियम",
+        "ARCADE ACCESS": "गेम सूची",
+    },
+    "ko": {
+        "✦  A S T R A L   A R C A D E  ✦": "✦  별 빛 아 케 이 드  ✦",
+        "🎮 ASTRIX · Astral Arcade Operations": "🎮 ASTRIX · 아스트랄 아케이드 관리",
+        "SCORE RUN": "점수 도전",
+        "DIG-SAFE REWARDS": "Dig 보상 균형 유지",
+        "NO REWARDS": "보상 없음",
+        "HALL OF CHALLENGES": "도전의 전당",
+        "FAIR-PLAY PROTOCOL": "공정 플레이 규칙",
+        "ARCADE ACCESS": "게임 목록",
+    },
+    "es": {
+        "✦  A S T R A L   A R C A D E  ✦": "✦  SALÓN ASTRAL  ✦",
+        "🎮 ASTRIX · Astral Arcade Operations": "🎮 ASTRIX · Gestión del Salón Astral",
+        "SCORE RUN": "PARTIDA CON PUNTUACIÓN",
+        "DIG-SAFE REWARDS": "RECOMPENSAS EQUILIBRADAS CON DIG",
+        "NO REWARDS": "SIN RECOMPENSAS",
+        "HALL OF CHALLENGES": "SALÓN DE DESAFÍOS",
+        "FAIR-PLAY PROTOCOL": "REGLAS DE JUEGO JUSTO",
+        "ARCADE ACCESS": "ACCESO A LOS JUEGOS",
+    },
+    "fr": {
+        "✦  A S T R A L   A R C A D E  ✦": "✦  ARCADE ASTRAL  ✦",
+        "🎮 ASTRIX · Astral Arcade Operations": "🎮 ASTRIX · Gestion de l’Arcade astrale",
+        "SCORE RUN": "PARTIE CLASSÉE",
+        "DIG-SAFE REWARDS": "RÉCOMPENSES ÉQUILIBRÉES AVEC DIG",
+        "NO REWARDS": "SANS RÉCOMPENSE",
+        "HALL OF CHALLENGES": "HALL DES DÉFIS",
+        "FAIR-PLAY PROTOCOL": "RÈGLES DE JEU ÉQUITABLE",
+        "ARCADE ACCESS": "ACCÈS AUX JEUX",
+    },
+    "de": {
+        "✦  A S T R A L   A R C A D E  ✦": "✦  ASTRALE ARKADE  ✦",
+        "🎮 ASTRIX · Astral Arcade Operations": "🎮 ASTRIX · Verwaltung der Astral-Arkade",
+        "SCORE RUN": "WERTUNGSRUNDE",
+        "DIG-SAFE REWARDS": "DIG-BELOHNUNGEN BLEIBEN AUSGEWOGEN",
+        "NO REWARDS": "KEINE BELOHNUNGEN",
+        "HALL OF CHALLENGES": "HALLE DER HERAUSFORDERUNGEN",
+        "FAIR-PLAY PROTOCOL": "FAIR-PLAY-REGELN",
+        "ARCADE ACCESS": "SPIELZUGANG",
+    },
+}
+for _locale, _phrases in _ARCADE_STATIC_UI.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+

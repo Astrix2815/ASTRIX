@@ -11,14 +11,99 @@ from museum.i18n import ui_text
 from museum.help_i18n import help_text
 
 
+class PracticeModeTests(unittest.IsolatedAsyncioTestCase):
+    def test_daily_rewards_expire_without_disabling_practice(self):
+        for game in activities.LABELS:
+            with self.subTest(game=game):
+                self.assertTrue(activities._reward_eligible({"played": [], "points": 0}, game))
+                self.assertFalse(activities._reward_eligible({"played": [game], "points": 0}, game))
+                self.assertFalse(activities._reward_eligible({"played": [], "points": 100}, game))
+                self.assertFalse(activities._reward_eligible({"played": [], "points": 120}, game))
+
+    async def test_practice_completion_never_calls_score_or_save_path(self):
+        class FakeCog:
+            async def _interaction_allowed(self, interaction):
+                return True
+
+            async def record_result(self, *args, **kwargs):
+                raise AssertionError("Practice Mode must never persist or award score")
+
+        class FakeResponse:
+            def __init__(self):
+                self.kwargs = None
+
+            async def edit_message(self, **kwargs):
+                self.kwargs = kwargs
+
+        interaction = SimpleNamespace(
+            user=SimpleNamespace(id=42),
+            response=FakeResponse(),
+        )
+        view = activities.ActivityGameView(
+            FakeCog(), 42, "en", "memory", "✦", ["✦", "◇", "⌘", "⚔"],
+            30, "The constellation is aligned.", reward_eligible=False,
+        )
+        await view._choose("✦")(interaction)
+        self.assertIsNotNone(interaction.response.kwargs)
+        embed = interaction.response.kwargs["embed"]
+        self.assertIn("no Astral Points", embed.description)
+        self.assertIn("PRACTICE MODE", embed.footer.text)
+        self.assertTrue(all(item.disabled for item in view.children))
+
+
 class ConstellationMemoryTests(unittest.TestCase):
-    def test_expedition_reward_remains_below_memory_and_cipher_without_currency(self):
-        self.assertEqual(activities.REWARDS["expedition"], 20)
-        self.assertEqual(activities.REWARDS["memory"], 30)
-        self.assertEqual(activities.REWARDS["cipher"], 30)
+    def test_all_activities_are_score_only_and_daily_rewards_stay_dig_safe(self):
+        self.assertEqual(activities.REWARDS, {
+            "memory": 30, "cipher": 30, "expedition": 20, "raid": 20,
+        })
+        self.assertEqual(sum(activities.REWARDS.values()), activities.DAILY_CAP)
         self.assertEqual(activities.DAILY_CAP, 100)
-        self.assertEqual(activities._activity_coin_reward("expedition", True), 0)
-        self.assertEqual(activities._activity_coin_reward("expedition", False), 0)
+        for game in activities.LABELS:
+            self.assertEqual(activities._activity_coin_reward(game, True), 0)
+            self.assertEqual(activities._activity_coin_reward(game, False), 0)
+
+    def test_practice_and_score_copy_is_localized(self):
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
+            with self.subTest(locale=locale):
+                practice = ui_text(locale, "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.")
+                self.assertNotEqual(practice, "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.")
+                protocol = ui_text(locale, "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.")
+                self.assertNotEqual(protocol, "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.")
+
+    def test_help_explains_unlimited_reward_free_practice_in_all_core_locales(self):
+        source = "Open the Astral Arcade: eight Memory mechanics, four Cipher puzzles, four Geode scanner encounters and four solo Raid encounters. One reward-eligible attempt per game daily; unlimited Practice Mode afterwards."
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            with self.subTest(locale=locale):
+                self.assertNotEqual(help_text(locale, source, ui_text), source)
+
+    def test_arcade_visual_identity_is_distinct_per_game(self):
+        self.assertEqual(set(activities._ACTIVITY_GLYPHS), set(activities.LABELS))
+        self.assertEqual(set(activities._ACTIVITY_COLORS), set(activities.LABELS))
+        self.assertIn("PRACTICE MODE", activities._activity_footer("en", True))
+        self.assertIn("SCORE RUN", activities._activity_footer("en", False))
+
+    def test_each_game_has_distinct_text_art_for_score_and_practice_modes(self):
+        banners = {
+            key: activities._activity_banner("en", key, False)
+            for key in activities.LABELS
+        }
+        self.assertEqual(len(set(banners.values())), len(activities.LABELS))
+        for key in activities.LABELS:
+            with self.subTest(game=key):
+                self.assertIn("SCORE RUN", banners[key])
+                practice = activities._activity_banner("en", key, True)
+                self.assertIn("PRACTICE MODE", practice)
+                self.assertNotEqual(practice, banners[key])
+
+    def test_arcade_static_visual_labels_are_localized(self):
+        labels = (
+            "SCORE RUN", "DIG-SAFE REWARDS", "NO REWARDS",
+            "HALL OF CHALLENGES", "FAIR-PLAY PROTOCOL", "ARCADE ACCESS",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
+            for label in labels:
+                with self.subTest(locale=locale, label=label):
+                    self.assertNotEqual(ui_text(locale, label), label)
 
     def test_each_recall_format_has_four_unique_choices_and_the_answer(self):
         modes = ("sequence", "grid", "match", "shift", "echo", "nback", "pattern", "path")

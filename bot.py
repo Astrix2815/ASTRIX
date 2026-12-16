@@ -1437,6 +1437,15 @@ def _build_owner_secret_embed() -> discord.Embed:
       inline=False,
   )
   embed.add_field(
+      name="🎮 Astral Arcade Operations",
+      value=(
+          "• a admin_activities — Arcade-wide participation, AP issued and top five.\n"
+          "• a admin_activities @user — Inspect one player daily, weekly and lifetime records.\n"
+          "• a admin_activity_reset @user — Reset only Arcade scores and records; all other Museum progress is preserved."
+      ),
+      inline=False,
+  )
+  embed.add_field(
       name="🩺 Operations & Knowledge Intelligence",
       value=(
           "• Button **Runtime Health** — Gateway, latency, modules, persistent save and remote-backup safety state.\n"
@@ -1533,6 +1542,75 @@ async def admin_maintenance_cmd(ctx: commands.Context):
     return
   await ctx.send(embed=await _build_owner_maintenance_embed())
 
+
+@bot.command(name="admin_activities", hidden=True)
+async def admin_activities_cmd(ctx: commands.Context, member: discord.User | None = None):
+  """Owner-only Astral Arcade health, score and player activity report."""
+  if not await _is_bot_owner(ctx.author):
+    return
+  cog = bot.get_cog("MuseumGame")
+  if cog is None:
+    return await ctx.send("❌ Museum save system is not loaded.")
+  data = await asyncio.to_thread(cog._load_saves)
+  if member is not None:
+    player = cog._get_player(str(member.id), data)
+    daily = player.get("astral_activities") if isinstance(player.get("astral_activities"), dict) else {}
+    weekly = player.get("astral_activity_week") if isinstance(player.get("astral_activity_week"), dict) else {}
+    description = (
+        f"Lifetime AP: **{int(player.get('astral_activity_points', 0)):,}**\n"
+        f"Daily AP: **{int(daily.get('points', 0)):,}/100**\n"
+        f"Scored games: **{', '.join(daily.get('played', [])) or 'None'}**\n"
+        f"Wins: **{int(daily.get('wins', 0))}**\n"
+        f"Weekly AP: **{int(weekly.get('points', 0)):,}**"
+    )
+    embed = discord.Embed(title=f"🎮 Astral Arcade · {member.display_name}", description=description, color=discord.Color.from_rgb(75, 65, 140))
+    embed.set_footer(text=f"Player ID: {member.id} · Read-only report")
+  else:
+    participants, today_players, today_points, weekly_points = [], 0, 0, 0
+    now = datetime.now(timezone.utc)
+    today = now.date().isoformat()
+    week_key = f"{now.isocalendar().year}-W{now.isocalendar().week:02d}"
+    for uid, player in data.items():
+      if str(uid).startswith("_") or not isinstance(player, dict):
+        continue
+      total = int(player.get("astral_activity_points", 0))
+      daily, weekly = player.get("astral_activities"), player.get("astral_activity_week")
+      if total > 0:
+        participants.append((total, str(uid)))
+      if isinstance(daily, dict) and daily.get("date") == today:
+        today_players += 1
+        today_points += int(daily.get("points", 0))
+      if isinstance(weekly, dict) and weekly.get("week") == week_key:
+        weekly_points += int(weekly.get("points", 0))
+    participants.sort(reverse=True)
+    top = "\n".join(f"**{i}.** <@{uid}> · {score:,} AP" for i, (score, uid) in enumerate(participants[:5], 1)) or "No ranked players yet."
+    description = (
+        f"Ranked players: **{len(participants)}**\n"
+        f"Players active today: **{today_players}**\n"
+        f"Daily AP issued: **{today_points:,}**\n"
+        f"Weekly AP issued: **{weekly_points:,}**\n\n"
+        f"**Hall of Explorers**\n{top}"
+    )
+    embed = discord.Embed(title="🎮 ASTRIX · Astral Arcade Operations", description=description, color=discord.Color.from_rgb(75, 65, 140))
+    embed.set_footer(text="100 AP daily combined ceiling · no farmable currency")
+  await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
+
+
+@bot.command(name="admin_activity_reset", hidden=True)
+async def admin_activity_reset_cmd(ctx: commands.Context, member: discord.User):
+  """Owner-only reset of one player Astral Arcade scores and records."""
+  if not await _is_bot_owner(ctx.author):
+    return
+  cog = bot.get_cog("MuseumGame")
+  if cog is None:
+    return await ctx.send("❌ Museum save system is not loaded.")
+  async with cog._user_lock(member.id):
+    data = await asyncio.to_thread(cog._load_saves)
+    player = cog._get_player(str(member.id), data)
+    for key in ("astral_activities", "astral_activity_points", "astral_activity_week"):
+      player.pop(key, None)
+    await cog._save_data(data)
+  await ctx.send(f"♻️ Reset only Astral Arcade records for {member.mention}. All other Museum progress was preserved.", allowed_mentions=discord.AllowedMentions.none())
 
 @bot.command(name="reload", hidden=True)
 async def reload_cog_cmd(ctx: commands.Context):
@@ -1907,7 +1985,7 @@ class HelpMenuView(discord.ui.LayoutView):
           ("a timezone (a tz)", "Choose the timezone used for local timers and history.", "timezone", True),
       ),
       "museum_activities": (
-          ("a activities (a activity / a mini)", "Play eight Constellation Memory mechanics, four Astral Cipher formats, four Geode Expedition scanner encounters and four Astral Raid tactical encounters. One scored attempt per game each day.", "activities", True),
+          ("a activities (a activity / a mini)", "Open the Astral Arcade: eight Memory mechanics, four Cipher puzzles, four Geode scanner encounters and four solo Raid encounters. One reward-eligible attempt per game daily; unlimited Practice Mode afterwards.", "activities", True),
           ("a activities top", "Usage: a activities top — view the Astral Activities Hall of Explorers leaderboard.", "activities", False),
           ("a activities weekly", "Usage: a activities weekly — view the weekly Astral Activities leaderboard.", "activities", False),
       ),

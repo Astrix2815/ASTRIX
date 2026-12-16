@@ -40,8 +40,62 @@ def _activity_label(language, key):
 
 
 def _activity_coin_reward(key, correct):
-    """Keep legacy Memory-only Coin bonuses out of every other game."""
-    return (200 if correct else 60) if key == "memory" else 0
+    """Astral Activities award leaderboard points only, never farmable currency."""
+    return 0
+
+
+def _reward_eligible(record, key):
+    """Return whether this game can still score today; never blocks practice."""
+    played = record.get("played", []) if isinstance(record, dict) else []
+    points = int(record.get("points", 0)) if isinstance(record, dict) else 0
+    return key not in played and points < DAILY_CAP
+
+
+_ACTIVITY_GLYPHS = {
+    "memory": "✦",
+    "cipher": "⌘",
+    "expedition": "◇",
+    "raid": "⚔",
+}
+_ACTIVITY_COLORS = {
+    "memory": discord.Color.from_rgb(119, 91, 214),
+    "cipher": discord.Color.from_rgb(61, 125, 190),
+    "expedition": discord.Color.from_rgb(48, 151, 145),
+    "raid": discord.Color.from_rgb(180, 91, 73),
+}
+
+
+def _activity_title(language, key):
+    glyph = _ACTIVITY_GLYPHS.get(key, "✦")
+    return f"{glyph}  {_activity_label(language, key).upper()}  {glyph}"
+
+
+_ACTIVITY_ART = {
+    "memory": "✦  ·  ✧  ·  ✦  ·  ✧  ·  ✦",
+    "cipher": "⌘ ᚱ ᚨ ᚾ ᛞ ᛟ ᛗ ᚷ  ⌘",
+    "expedition": "◇  ◈  ◆  ◈  ◇  ◈  ◆  ◈  ◇",
+    "raid": "⚔ ═══════╬═══════ ⚔",
+}
+
+
+def _activity_banner(language, key, practice=False):
+    """Distinct text-art identity for each minigame; safe in Discord embeds."""
+    glyph = _ACTIVITY_GLYPHS.get(key, "✦")
+    art = _ACTIVITY_ART.get(key, _ACTIVITY_ART["memory"])
+    label = _activity_label(language, key).upper()
+    mode = ui_text(language, "Practice Mode") if practice else ui_text(language, "SCORE RUN")
+    return (
+        f"{art}\n"
+        f"╭─────── {label} ───────╮\n"
+        f"│     {mode.upper()}     │\n"
+        f"╰──────── {glyph} ────────╯"
+    )
+
+
+def _activity_footer(language, practice=False):
+    mode = ui_text(language, "Practice Mode") if practice else ui_text(language, "SCORE RUN")
+    status = "NO REWARDS" if practice else "DIG-SAFE REWARDS"
+    return f"✦ ASTRAL ARCADE  ·  {mode.upper()}  ·  {ui_text(language, status)}"
 
 
 def _memory_options(answer, mode, symbols):
@@ -487,10 +541,12 @@ class ActivitiesHub(discord.ui.View):
 
 
 class ActivityGameView(discord.ui.View):
-    def __init__(self, cog, owner_id, language, key, answer, options, reward, explanation):
+    def __init__(self, cog, owner_id, language, key, answer, options, reward, explanation,
+                 reward_eligible=True):
         super().__init__(timeout=90)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.key, self.answer, self.reward = key, str(answer), int(reward)
+        self.reward_eligible = bool(reward_eligible)
         self.explanation, self.finished = explanation, False
         self.message = None
         for option in options:
@@ -520,13 +576,30 @@ class ActivityGameView(discord.ui.View):
             for item in self.children:
                 item.disabled = True
             correct = choice == self.answer
-            score = self.reward if correct else max(5, self.reward // 4)
-            result = await self.cog.record_result(interaction.user.id, self.key, score, correct)
+            if self.reward_eligible:
+                score = self.reward if correct else max(5, self.reward // 4)
+                result = await self.cog.record_result(interaction.user.id, self.key, score, correct)
+            else:
+                result = (
+                    "Practice run complete — no Astral Points, Coins or resources were awarded. "
+                    "Your daily reward eligibility is unchanged."
+                )
             embed = discord.Embed(
-                title=ui_text(self.language, "Correct!" if correct else "Not quite!"),
-                description=ui_text(self.language, self.explanation + "\n" + result),
-                color=discord.Color.gold() if correct else discord.Color.blurple(),
+                title=(
+                    f"{'✦' if correct else '◇'}  "
+                    + ui_text(self.language, "Correct!" if correct else "Not quite!")
+                ),
+                description=(
+                    ui_text(self.language, self.explanation)
+                    + "\n\n"
+                    + ui_text(self.language, result)
+                ),
+                color=(
+                    _ACTIVITY_COLORS[self.key] if correct
+                    else discord.Color.from_rgb(91, 96, 130)
+                ),
             )
+            embed.set_footer(text=_activity_footer(self.language, not self.reward_eligible))
             await interaction.response.edit_message(embed=embed, view=self)
         return callback
 
@@ -542,9 +615,11 @@ class ActivityGameView(discord.ui.View):
 
 
 class MemoryReadyView(discord.ui.View):
-    def __init__(self, cog, owner_id, language, question, answer, options, explanation):
+    def __init__(self, cog, owner_id, language, question, answer, options, explanation,
+                 reward_eligible=True):
         super().__init__(timeout=45)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
+        self.reward_eligible = bool(reward_eligible)
         self.question, self.answer = question, answer
         self.options, self.explanation = options, explanation
         self.finished = False
@@ -575,6 +650,7 @@ class MemoryReadyView(discord.ui.View):
         view = ActivityGameView(
             self.cog, self.owner_id, self.language, "memory",
             self.answer, self.options, REWARDS["memory"], self.explanation,
+            reward_eligible=self.reward_eligible,
         )
         await interaction.response.edit_message(embed=embed, view=view)
         try:
@@ -668,21 +744,21 @@ class AstralActivities(commands.Cog):
             )
         language = await self._language(interaction.user.id)
         record = await self._record(interaction.user.id)
-        if key in record.get("played", []):
-            return await interaction.response.send_message(
-                ui_text(language, "You have already claimed today's reward for this game. Come back tomorrow!"),
-                ephemeral=True,
-            )
+        # A completed daily reward or a full daily cap switches this run to
+        # practice mode; it must never lock the game itself.
+        reward_eligible = _reward_eligible(record, key)
         if key == "memory":
             reveal, question, answer, options, explanation = _make_memory_challenge(language)
             embed = discord.Embed(
-                title=ui_text(language, LABELS[key]),
-                description=reveal,
-                color=discord.Color.blurple(),
+                title=_activity_title(language, key),
+                description=_activity_banner(language, key, not reward_eligible) + f"\n\n{reveal}",
+                color=_ACTIVITY_COLORS[key],
             )
+            embed.set_footer(text=_activity_footer(language, not reward_eligible))
             view = MemoryReadyView(
                 self, interaction.user.id, language,
                 question, answer, options, explanation,
+                reward_eligible=reward_eligible,
             )
             await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
             try:
@@ -697,13 +773,18 @@ class AstralActivities(commands.Cog):
         else:
             prompt, answer, options, explanation = _make_raid_challenge(language)
         embed = discord.Embed(
-            title=_activity_label(language, key),
-            description=prompt if key == "raid" else ui_text(language, prompt),
-            color=discord.Color.blurple(),
+            title=_activity_title(language, key),
+            description=(
+                _activity_banner(language, key, not reward_eligible)
+                + "\n\n"
+                + (prompt if key == "raid" else ui_text(language, prompt))
+            ),
+            color=_ACTIVITY_COLORS[key],
         )
+        embed.set_footer(text=_activity_footer(language, not reward_eligible))
         view = ActivityGameView(
             self, interaction.user.id, language, key, answer, options,
-            REWARDS[key], explanation,
+            REWARDS[key], explanation, reward_eligible=reward_eligible,
         )
         await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
         try:
@@ -725,13 +806,12 @@ class AstralActivities(commands.Cog):
             if key in record.setdefault("played", []):
                 return "Today's reward for this game has already been claimed."
             awarded = min(max(0, int(score)), max(0, DAILY_CAP - int(record.get("points", 0))))
-            coin_awarded = _activity_coin_reward(key, correct)
+            # Astral Activities are a leaderboard side activity, not a farming route.
+            coin_awarded = 0
             record["played"].append(key)
             record["points"] = int(record.get("points", 0)) + awarded
             record["wins"] = int(record.get("wins", 0)) + int(correct)
             player["astral_activity_points"] = int(player.get("astral_activity_points", 0)) + awarded
-            if coin_awarded:
-                player["coins"] = int(player.get("coins", 0)) + coin_awarded
             week = player.get("astral_activity_week")
             if not isinstance(week, dict) or week.get("week") != _week():
                 week = {"week": _week(), "points": 0}
@@ -739,14 +819,14 @@ class AstralActivities(commands.Cog):
             week["points"] = int(week.get("points", 0)) + awarded
             await game._save_data(data)
         result_template = (
-            "Challenge cleared: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. "
-            "Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded."
+            "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. "
+            "Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded."
             if correct else
-            "Challenge completed: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. "
-            "Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded."
+            "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. "
+            "Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded."
         )
         return _tr(
-            language, result_template, awarded=awarded, coins=coin_awarded,
+            language, result_template, awarded=awarded,
             total=record["points"], cap=DAILY_CAP,
         )
 
@@ -761,25 +841,41 @@ class AstralActivities(commands.Cog):
         record = await self._record(ctx.author.id)
         played = set(record.get("played", []))
         available = [_activity_label(language, k) for k in LABELS if k not in played]
+        remaining = max(0, DAILY_CAP - int(record.get("points", 0)))
+        practice_only = not available or remaining <= 0
         embed = discord.Embed(
-            title=ui_text(language, "✦ ASTRAL ACTIVITIES"),
-            description=ui_text(
-                language,
-                _tr(language, "Today's score: {points}/{cap} Astral Points. Available challenges: {available}.",
+            title=ui_text(language, "✦  A S T R A L   A R C A D E  ✦"),
+            description=(
+                f"╭─────────── ✧ ───────────╮\n"
+                f"       **{ui_text(language, 'HALL OF CHALLENGES')}**\n"
+                f"╰─────────── ✧ ───────────╯\n\n"
+                + _tr(language, "Today's score: {points}/{cap} Astral Points. Available challenges: {available}.",
                     points=record.get("points", 0), cap=DAILY_CAP,
                     available=", ".join(available) if available else ui_text(language, "All daily challenges completed"))
+                + f"\n\n✦ **DAILY AP BALANCE**  ·  {remaining}/{DAILY_CAP} remaining"
             ),
-            color=discord.Color.from_rgb(75, 65, 140),
+            color=discord.Color.from_rgb(35, 29, 69),
         )
         embed.add_field(
-            name=ui_text(language, "Fair-play reward rules"),
+            name=f"✧  {ui_text(language, 'FAIR-PLAY PROTOCOL')}",
             value=ui_text(language,
-                "One scored attempt per game each day. Daily cap: 100 Astral Points. "
-                "Constellation Memory grants 200 Coins for a correct answer or 60 Coins otherwise. "
-                "It grants no Fragments, Shards or Geode Stones; Astral Points are leaderboard score."
+                "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. "
+                "No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. "
+                "After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards."
             ),
             inline=False,
         )
+        embed.add_field(
+            name=f"⌁  {ui_text(language, 'ARCADE ACCESS')}",
+            value=(
+                "✦ Constellation Memory  ·  8 mechanics\n"
+                "⌘ Astral Cipher  ·  4 puzzle formats\n"
+                "◇ Geode Expedition  ·  4 scanner encounters\n"
+                "⚔ Astral Raid  ·  4 tactical encounters"
+            ),
+            inline=False,
+        )
+        embed.set_footer(text=_activity_footer(language, practice_only))
         await ctx.send(embed=embed, view=ActivitiesHub(self, ctx.author.id, language))
 
     @activities.command(name="weekly", description="View the weekly Astral Activities leaderboard")
