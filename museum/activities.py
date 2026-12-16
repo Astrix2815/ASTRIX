@@ -9,7 +9,11 @@ import discord
 from discord.ext import commands
 
 from museum.config import SHARD_CURRENCY, is_allowed_gameplay_channel
-from museum.arcade_progression import exchange_ap, record_arcade_result
+from museum.arcade_progression import (
+    COSMETIC_CATALOG, SEASON_MILESTONES, WEEKLY_RESOURCE_AP_CAP,
+    claim_season_rewards, exchange_ap, purchase_cosmetic, record_arcade_result,
+    season_for_week, weekly_ap_remaining,
+)
 from museum.i18n import localize_view, normalize_language, ui_text
 
 DAILY_CAP = 100
@@ -1012,6 +1016,7 @@ class AstralActivities(commands.Cog):
         snapshot = dict(value)
         snapshot["spendable_ap"] = max(0, int(player.get("astral_activity_spendable_ap", 0) or 0))
         snapshot["lifetime_ap"] = max(0, int(player.get("astral_activity_points", 0) or 0))
+        snapshot["weekly_ap_remaining"] = weekly_ap_remaining(player, _week())
         return snapshot
 
     async def open_game(self, interaction, key):
@@ -1136,6 +1141,7 @@ class AstralActivities(commands.Cog):
                 + f"\n\n✦ **DAILY AP BALANCE**  ·  {remaining}/{DAILY_CAP} remaining"
                 + f"\n💠 **{ui_text(language, 'SPENDABLE AP')}**  ·  {int(record.get('spendable_ap', 0)):,}"
                 + f"\n🏆 **{ui_text(language, 'LIFETIME AP')}**  ·  {int(record.get('lifetime_ap', 0)):,}"
+                + f"\n🔒 **{ui_text(language, 'WEEKLY RESOURCE BUDGET')}**  ·  {int(record.get('weekly_ap_remaining', WEEKLY_RESOURCE_AP_CAP))}/{WEEKLY_RESOURCE_AP_CAP} AP"
             ),
             color=discord.Color.from_rgb(35, 29, 69),
         )
@@ -1143,7 +1149,8 @@ class AstralActivities(commands.Cog):
             name=f"✧  {ui_text(language, 'FAIR-PLAY PROTOCOL')}",
             value=ui_text(language,
                 "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. "
-                "No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. "
+                "AP is earned separately from Dig resources and can be exchanged for limited Coins, target Fragments, Shards and Geode Stones. "
+                "Resource exchange has a shared weekly AP budget; Dig remains the primary farming route. "
                 "After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards."
             ),
             inline=False,
@@ -1162,25 +1169,49 @@ class AstralActivities(commands.Cog):
         await ctx.send(embed=embed, view=ActivitiesHub(self, ctx.author.id, language))
 
 
-    @activities.command(name="exchange", description="Exchange earned Astral Points for limited weekly supplies")
-    async def activities_exchange(self, ctx, resource: str, amount: int = 1):
-        """Exchange spendable AP; lifetime leaderboard points are never deducted."""
+    @activities.command(name="exchange", description="Exchange spendable AP for limited weekly resources")
+    async def activities_exchange(self, ctx, resource: str, amount: int = 1, *, target: str = ""):
+        """Exchange AP for resources; fragments are targeted to one collection entry."""
         game = self._game()
         if game is None:
             return await ctx.send("The Museum systems are still loading. Please try again.")
         language = await self._language(ctx.author.id)
-        aliases = {"coin": "coins", "coins": "coins", "shard": "shards", "shards": "shards",
-                   "geode": "rough", "rough": "rough", "rough_geode": "rough"}
+        aliases = {
+            "coin": "coins", "coins": "coins",
+            "fragment": "fragments", "fragments": "fragments", "frag": "fragments",
+            "shard": "shards", "shards": "shards",
+            "geode": "rough", "rough": "rough", "rough_geode": "rough",
+            "astral": "astral", "astral_geode": "astral",
+        }
         resource_key = aliases.get(str(resource or "").strip().lower(), "")
-        if resource_key not in {"coins", "shards", "rough"}:
-            return await ctx.send(ui_text(language, "Choose coins, shards, or rough."))
+        if resource_key not in {"coins", "fragments", "shards", "rough", "astral"}:
+            return await ctx.send(ui_text(language, "Choose coins, fragments, shards, rough or astral."))
         amount = max(1, min(100, int(amount)))
+        target_name = None
+        required = 9999
+        if resource_key == "fragments":
+            if not str(target or "").strip():
+                return await ctx.send(ui_text(language, "Specify the exact character or Armament name for its Fragment exchange."))
+            target_name = next(
+                (name for name in game.artifact_pool if str(name).casefold() == target.strip().casefold()),
+                None,
+            )
+            if target_name is None:
+                return await ctx.send(ui_text(language, "That collection entry was not found. Use its exact Index name."))
+            data_preview = await asyncio.to_thread(game._load_saves)
+            player_preview = game._get_player(str(ctx.author.id), data_preview)
+            if game._is_completed_item(player_preview, target_name):
+                return await ctx.send(ui_text(language, "You have already restored that entry; AP cannot buy duplicate Fragments."))
+            from museum.catalog import required_fragments_for_entry
+            required = required_fragments_for_entry(target_name, game.artifact_pool.get(target_name, {}))
+
         async with game._user_lock(ctx.author.id):
             data = await asyncio.to_thread(game._load_saves)
             player = game._get_player(str(ctx.author.id), data)
             result = exchange_ap(
                 player, resource_key, amount, _week(),
                 SHARD_CURRENCY.get("key", "astral_shards"),
+                target=target_name, fragment_required=required,
             )
             if not result.get("ok"):
                 reason = result.get("reason")
@@ -1189,20 +1220,156 @@ class AstralActivities(commands.Cog):
                         language, "Weekly {resource} exchange cap reached ({cap}).",
                         resource=resource_key, cap=result.get("cap"),
                     ))
+                if reason == "weekly_ap_cap":
+                    return await ctx.send(_tr(
+                        language, "Weekly resource AP budget reached ({used}/{cap}).",
+                        used=result.get("used_ap"), cap=result.get("cap_ap"),
+                    ))
                 if reason == "insufficient_ap":
                     return await ctx.send(_tr(
                         language,
                         "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.",
                         cost=result.get("cost"), balance=result.get("balance"),
                     ))
-                return await ctx.send("That AP exchange is unavailable.")
+                if reason == "already_owned":
+                    return await ctx.send(ui_text(language, "You have already restored that entry; AP cannot buy duplicate Fragments."))
+                return await ctx.send(ui_text(language, "That AP exchange is unavailable."))
+            if result.get("completed"):
+                game._auto_curate_displays(player)
+                game._evaluate_achievements(player)
             await game._save_data(data)
+
+        resource_label = target_name + " Fragment(s)" if resource_key == "fragments" else resource_key.title()
+        completion = ui_text(language, " · Collection entry restored!") if result.get("completed") else ""
         await ctx.send(_tr(
             language,
-            "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly cap used: {used}/{cap}.",
-            cost=result["cost"], reward=result["reward"], resource=resource_key,
-            balance=result["balance"], used=result["used"], cap=result["cap"],
+            "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}",
+            cost=result["cost"], reward=result["reward"], resource=resource_label,
+            balance=result["balance"], spent=result["weekly_ap_spent"],
+            cap=WEEKLY_RESOURCE_AP_CAP, completion=completion,
         ))
+
+    @activities.command(name="cosmetics", description="Browse Astral Arcade cosmetics")
+    async def activities_cosmetics(self, ctx):
+        game = self._game()
+        if game is None:
+            return await ctx.send("The Museum systems are still loading. Please try again.")
+        language = await self._language(ctx.author.id)
+        _, player = await self._load_player(ctx.author.id)
+        lines = []
+        for item_id, item in COSMETIC_CATALOG.items():
+            if item["kind"] == "item":
+                owned = item_id in (player.get("owned_items") or [])
+            elif item["kind"] == "badge":
+                owned = item["value"] in (player.get("astral_arcade_badges") or [])
+            else:
+                owned = item["value"] in (player.get("astral_arcade_titles") or [])
+            status = ui_text(language, "OWNED") if owned else f"{item['cost']} AP"
+            lines.append(f"• **{item['name']}** — {status} · a activities cosmetic_buy {item_id}")
+        embed = discord.Embed(
+            title=ui_text(language, "✦ ASTRAL COSMETIC EXCHANGE"),
+            description="\n".join(lines),
+            color=discord.Color.from_rgb(35, 29, 69),
+        )
+        embed.add_field(
+            name=ui_text(language, "Permanent cosmetics"),
+            value=ui_text(language, "Cosmetics use Spendable AP but do not consume the 200 AP weekly resource budget. The Celestial Frame can be toggled in your Shop/Profile settings."),
+            inline=False,
+        )
+        await ctx.send(embed=embed)
+
+    @activities.command(name="cosmetic_buy", description="Purchase an Astral Arcade cosmetic")
+    async def activities_cosmetic_buy(self, ctx, item_id: str):
+        game = self._game()
+        if game is None:
+            return await ctx.send("The Museum systems are still loading. Please try again.")
+        language = await self._language(ctx.author.id)
+        item_id = str(item_id or "").strip().lower()
+        async with game._user_lock(ctx.author.id):
+            data = await asyncio.to_thread(game._load_saves)
+            player = game._get_player(str(ctx.author.id), data)
+            result = purchase_cosmetic(player, item_id, _week())
+            if result.get("ok"):
+                await game._save_data(data)
+        if not result.get("ok"):
+            reason = result.get("reason")
+            if reason == "already_owned":
+                return await ctx.send(ui_text(language, "You already own this cosmetic."))
+            if reason == "insufficient_ap":
+                return await ctx.send(_tr(
+                    language, "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.",
+                    cost=result.get("cost"), balance=result.get("balance"),
+                ))
+            return await ctx.send(ui_text(language, "Unknown cosmetic item. Check a activities cosmetics."))
+        await ctx.send(_tr(
+            language, "Purchased {item} for {cost} AP. Spendable AP: {balance}.",
+            item=result["name"], cost=result["cost"], balance=result["balance"],
+        ))
+
+    @activities.command(name="season", description="View or claim four-week Astral Arcade season rewards")
+    async def activities_season(self, ctx, action: str = "status"):
+        game = self._game()
+        if game is None:
+            return await ctx.send("The Museum systems are still loading. Please try again.")
+        language = await self._language(ctx.author.id)
+        async with game._user_lock(ctx.author.id):
+            data = await asyncio.to_thread(game._load_saves)
+            player = game._get_player(str(ctx.author.id), data)
+            season_id = season_for_week(_week())
+            season = player.get("astral_activity_season")
+            if not isinstance(season, dict) or season.get("season") != season_id:
+                season = {"season": season_id, "points": 0, "claimed": []}
+            points = max(0, int(season.get("points", 0) or 0))
+            if str(action).lower() == "claim":
+                rewards = claim_season_rewards(player, season_id)
+                if rewards:
+                    await game._save_data(data)
+            else:
+                rewards = []
+        if str(action).lower() == "claim":
+            if not rewards:
+                return await ctx.send(ui_text(language, "No new seasonal rewards are ready to claim."))
+            lines = [f"• {item['value']} — {item['points']} AP milestone" for item in rewards]
+            return await ctx.send(_tr(language, "Season rewards claimed for {season}:\n{rewards}", season=season_id, rewards="\n".join(lines)))
+        claimed = set(season.get("claimed") or [])
+        lines = []
+        for milestone in SEASON_MILESTONES:
+            done = milestone["id"] in claimed
+            ready = points >= milestone["points"] and not done
+            status = ui_text(language, "CLAIMED") if done else (ui_text(language, "READY TO CLAIM") if ready else ui_text(language, "LOCKED"))
+            lines.append(f"• **{milestone['points']} AP** — {milestone['value']} ({milestone['kind']}) · {status}")
+        embed = discord.Embed(
+            title=ui_text(language, "✦ ASTRAL ARCADE SEASON"),
+            description=_tr(language, "Season {season} · Earned {points} AP this season.\n\n{rewards}\n\nUse a activities season claim to collect reached milestones.", season=season_id, points=points, rewards="\n".join(lines)),
+            color=discord.Color.from_rgb(35, 29, 69),
+        )
+        await ctx.send(embed=embed)
+
+    @activities.command(name="history", description="View recent Astral Arcade exchanges and purchases")
+    async def activities_history(self, ctx):
+        game = self._game()
+        if game is None:
+            return await ctx.send("The Museum systems are still loading. Please try again.")
+        language = await self._language(ctx.author.id)
+        _, player = await self._load_player(ctx.author.id)
+        history = player.get("astral_activity_transactions")
+        if not isinstance(history, list) or not history:
+            return await ctx.send(ui_text(language, "No Astral Arcade transactions yet."))
+        lines = []
+        for item in reversed(history[-10:]):
+            if not isinstance(item, dict):
+                continue
+            lines.append(_tr(
+                language, "• {item} ×{amount} · {spent} AP · {date}",
+                item=item.get("item", "Unknown"), amount=item.get("amount", 0),
+                spent=item.get("ap_spent", 0), date=str(item.get("at", ""))[:10],
+            ))
+        embed = discord.Embed(
+            title=ui_text(language, "✦ ASTRAL EXCHANGE / PURCHASE HISTORY"),
+            description="\n".join(lines)[:4000] or ui_text(language, "No Astral Arcade transactions yet."),
+            color=discord.Color.from_rgb(35, 29, 69),
+        )
+        await ctx.send(embed=embed)
 
     @activities.command(name="weekly", description="View the weekly Astral Activities leaderboard")
     async def activities_weekly(self, ctx):
