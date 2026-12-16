@@ -1791,9 +1791,17 @@ class AstralActivities(commands.Cog):
         description="Play skill-based Astral Activities", invoke_without_command=True,
     )
     async def activities(self, ctx):
-        if self._game() is None:
-            return await ctx.send("The Museum systems are still loading. Please try again.")
         language = await self._language(ctx.author.id)
+        if getattr(ctx, "interaction", None) is None:
+            return await ctx.send(ui_text(
+                language,
+                "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.",
+            ))
+        if self._game() is None:
+            return await ctx.interaction.response.send_message(
+                ui_text(language, "The Museum systems are still loading. Please try again."),
+                ephemeral=True,
+            )
         record = await self._record(ctx.author.id)
         played = set(record.get("played", []))
         available = [_activity_label(language, k) for k in LABELS if k not in played]
@@ -1847,9 +1855,15 @@ class AstralActivities(commands.Cog):
         )
         if visual is not None:
             embed.set_image(url="attachment://astral_arcade.png")
-            await ctx.send(embed=embed, view=ActivitiesHub(self, ctx.author.id, language), file=visual)
+            await ctx.interaction.response.send_message(
+                embed=embed, view=ActivitiesHub(self, ctx.author.id, language),
+                file=visual, ephemeral=True,
+            )
         else:
-            await ctx.send(embed=embed, view=ActivitiesHub(self, ctx.author.id, language))
+            await ctx.interaction.response.send_message(
+                embed=embed, view=ActivitiesHub(self, ctx.author.id, language),
+                ephemeral=True,
+            )
 
 
     @activities.command(name="exchange", description="Exchange spendable AP for limited weekly resources")
