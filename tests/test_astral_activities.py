@@ -1020,10 +1020,12 @@ class ActivitiesExpertTierTests(unittest.TestCase):
                         self.assertTrue(explanation)
                         self._assert_single_checksum_solution(prompt, answer, difficulty)
                         self.assertIn(answer, options)
-                        self.assertEqual(
-                            activities._difficulty_options(answer, options, difficulty),
-                            [] if difficulty == "impossible" else options,
-                        )
+                        selected_options = activities._difficulty_options(answer, options, difficulty)
+                        if difficulty == "impossible":
+                            self.assertEqual(selected_options, [])
+                        else:
+                            self.assertEqual(set(selected_options), set(options))
+                            self.assertEqual(len(selected_options), 4)
 
     def test_impossible_views_have_typed_answer_control_only(self):
         cog = SimpleNamespace()
