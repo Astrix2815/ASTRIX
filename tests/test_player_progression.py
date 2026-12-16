@@ -119,12 +119,13 @@ class PlayerProgressionTests(unittest.TestCase):
 
 
 
-    def test_explorer_membership_role_is_opt_in_not_a_progression_grant(self):
-        self.assertTrue(progression.is_opt_in_explorer_membership_role(
-            progression.LEGACY_EXPLORER_ROLE_ID
+    def test_explorer_and_newcomer_membership_roles_are_not_progression_grants(self):
+        self.assertTrue(progression.is_opt_in_membership_role(
+            progression.LEGACY_EXPLORER_ROLE_ID, "ASTRIX • Explorer"
         ))
-        self.assertFalse(progression.is_opt_in_explorer_membership_role(12345))
-        self.assertFalse(progression.is_opt_in_explorer_membership_role(None))
+        self.assertTrue(progression.is_opt_in_membership_role(12345, "ASTRIX • Newcomer"))
+        self.assertFalse(progression.is_opt_in_membership_role(12345, "ASTRIX • Adventurer"))
+        self.assertFalse(progression.is_opt_in_membership_role(None, None))
 
     def test_sync_targets_only_current_or_legacy_explorer_holders(self):
         legacy_id = progression.LEGACY_EXPLORER_ROLE_ID
