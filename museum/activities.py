@@ -719,6 +719,27 @@ _RAID_SECTORS = {
 }
 
 
+def _normalize_activity_answer(value):
+    """Normalize case, width and separators without accepting loose guesses."""
+    normalized = unicodedata.normalize("NFKC", str(value or "")).casefold().strip()
+    normalized = normalized.replace("->", "→").replace("=>", "→")
+    return "".join(character for character in normalized if not character.isspace())
+
+
+def _activity_answer_matches(language, key, answer, submitted):
+    candidates = [str(answer)]
+    locale = normalize_language(language)
+    if key == "expedition":
+        candidates.append(_tr(language, str(answer)))
+    elif key == "raid":
+        localized = _RAID_SECTORS.get(locale, _RAID_SECTORS["en"])
+        english = _RAID_SECTORS["en"]
+        if str(answer) in localized:
+            candidates.append(english[localized.index(str(answer))])
+    expected = {_normalize_activity_answer(item) for item in candidates}
+    return _normalize_activity_answer(submitted) in expected
+
+
 def _make_raid_challenge(language, difficulty="medium"):
     """Generate a tactical encounter scaled to the selected difficulty."""
     difficulty = str(difficulty or "medium").lower()
@@ -1149,7 +1170,10 @@ class ActivityDifficultyView(discord.ui.View):
         self.cog, self.owner_id, self.language, self.key = cog, int(owner_id), language, key
         self.reward_eligible = bool(reward_eligible)
         options = []
-        for difficulty, label, emoji in (("easy", "Easy", "🟢"), ("medium", "Medium", "🔵"), ("hard", "Hard", "🟠")):
+        for difficulty, label, emoji in (
+            ("easy", "Easy", "🟢"), ("medium", "Medium", "🔵"),
+            ("hard", "Hard", "🟠"), ("impossible", "Impossible", "💀"),
+        ):
             amount = _difficulty_reward(key, difficulty) if self.reward_eligible else 0
             options.append(discord.SelectOption(label=f"{ui_text(language, label)} · {amount} AP"[:100],
                                                 value=difficulty, emoji=emoji))
@@ -1165,7 +1189,7 @@ class ActivityDifficultyView(discord.ui.View):
 
     async def _select_difficulty(self, interaction):
         selected = interaction.data.get("values", [None])[0]
-        if selected in {"easy", "medium", "hard"}:
+        if selected in {"easy", "medium", "hard", "impossible"}:
             await self._choose(selected)(interaction)
 
     def _choose(self, difficulty):
@@ -1193,6 +1217,34 @@ class ActivityDifficultyView(discord.ui.View):
             item.disabled = True
 
 
+class ActivityAnswerModal(discord.ui.Modal):
+    """Manual answer entry for Impossible mode."""
+
+    def __init__(self, activity_view):
+        super().__init__(
+            title=ui_text(activity_view.language, "Enter Answer"),
+            timeout=180,
+        )
+        self.activity_view = activity_view
+        answer = discord.ui.TextInput(
+            custom_id="astrix_activity_answer",
+            placeholder=ui_text(activity_view.language, "Type the exact answer...")[:100],
+            min_length=1,
+            max_length=400,
+            required=True,
+            style=discord.TextStyle.short,
+        )
+        self.add_item(discord.ui.Label(
+            text=ui_text(activity_view.language, "Answer"),
+            component=answer,
+        ))
+
+    async def on_submit(self, interaction):
+        await self.activity_view._submit_text_answer(
+            interaction, str(self.children[0].component.value or ""),
+        )
+
+
 class ActivityGameView(discord.ui.View):
     def __init__(self, cog, owner_id, language, key, answer, options, reward, explanation,
                  reward_eligible=True, difficulty="medium", phone_mode=False):
@@ -1204,13 +1256,22 @@ class ActivityGameView(discord.ui.View):
         self.explanation, self.finished = explanation, False
         self.message = None
         self.options = [str(option) for option in options]
-        selector = discord.ui.Select(
-            placeholder=ui_text(language, "Choose your answer"),
-            min_values=1, max_values=1,
-            options=[discord.SelectOption(label=ui_text(language, option)[:100], value=option)
-                     for option in self.options], row=0)
-        selector.callback = self._select_answer
-        self.add_item(selector)
+        self.attempts_left = 2 if self.difficulty.lower() == "impossible" else 0
+        if self.difficulty.lower() == "impossible":
+            enter = discord.ui.Button(
+                label=ui_text(language, "Enter Answer"),
+                style=discord.ButtonStyle.primary, row=0,
+            )
+            enter.callback = self._open_answer_modal
+            self.add_item(enter)
+        else:
+            selector = discord.ui.Select(
+                placeholder=ui_text(language, "Choose your answer"),
+                min_values=1, max_values=1,
+                options=[discord.SelectOption(label=ui_text(language, option)[:100], value=option)
+                         for option in self.options], row=0)
+            selector.callback = self._select_answer
+            self.add_item(selector)
         back = discord.ui.Button(label=ui_text(language, "Back to Hub"),
                                  style=discord.ButtonStyle.secondary, row=1)
         back.callback = self._back_to_hub
@@ -1221,6 +1282,43 @@ class ActivityGameView(discord.ui.View):
         choice = interaction.data.get("values", [None])[0]
         if choice in self.options:
             await self._choose(choice)(interaction)
+
+    async def _open_answer_modal(self, interaction):
+        if not await self.cog._interaction_allowed(interaction):
+            return
+        if interaction.user.id != self.owner_id:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge belongs to another player."), ephemeral=True,
+            )
+        if self.finished:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge has already ended."), ephemeral=True,
+            )
+        await interaction.response.send_modal(ActivityAnswerModal(self))
+
+    async def _submit_text_answer(self, interaction, submitted):
+        if not await self.cog._interaction_allowed(interaction):
+            return
+        if interaction.user.id != self.owner_id:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge belongs to another player."), ephemeral=True,
+            )
+        if self.finished:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge has already ended."), ephemeral=True,
+            )
+        if _activity_answer_matches(self.language, self.key, self.answer, submitted):
+            return await self._choose(self.answer)(interaction)
+        self.attempts_left -= 1
+        if self.attempts_left > 0:
+            return await interaction.response.send_message(
+                _tr(
+                    self.language, "Incorrect answer. {attempts} attempt(s) remain.",
+                    attempts=self.attempts_left,
+                ),
+                ephemeral=True,
+            )
+        await self._choose(str(submitted))(interaction)
 
     async def _back_to_hub(self, interaction):
         if not await self.cog._interaction_allowed(interaction):
@@ -1250,7 +1348,7 @@ class ActivityGameView(discord.ui.View):
             self.finished = True
             for item in self.children:
                 item.disabled = True
-            correct = choice == self.answer
+            correct = _activity_answer_matches(self.language, self.key, self.answer, choice)
             if self.reward_eligible:
                 # A wrong single-round answer consumes the daily run but grants no AP.
                 score = self.reward if correct else 0
@@ -1377,13 +1475,22 @@ class RaidBattleView(discord.ui.View):
         self.clear_items()
         _, _, options, _ = self.encounters[self.turn_index]
         self.options = [str(option) for option in options]
-        selector = discord.ui.Select(
-            placeholder=ui_text(self.language, "Choose your target"),
-            min_values=1, max_values=1,
-            options=[discord.SelectOption(label=ui_text(self.language, option)[:100], value=option)
-                     for option in self.options], row=0)
-        selector.callback = self._select_target
-        self.add_item(selector)
+        self.attempts_left = 2 if self.difficulty.lower() == "impossible" else 0
+        if self.difficulty.lower() == "impossible":
+            enter = discord.ui.Button(
+                label=ui_text(self.language, "Enter Answer"),
+                style=discord.ButtonStyle.primary, row=0,
+            )
+            enter.callback = self._open_answer_modal
+            self.add_item(enter)
+        else:
+            selector = discord.ui.Select(
+                placeholder=ui_text(self.language, "Choose your target"),
+                min_values=1, max_values=1,
+                options=[discord.SelectOption(label=ui_text(self.language, option)[:100], value=option)
+                         for option in self.options], row=0)
+            selector.callback = self._select_target
+            self.add_item(selector)
         back = discord.ui.Button(label=ui_text(self.language, "Back to Hub"),
                                  style=discord.ButtonStyle.secondary, row=1)
         back.callback = self._back_to_hub
@@ -1394,6 +1501,44 @@ class RaidBattleView(discord.ui.View):
         choice = interaction.data.get("values", [None])[0]
         if choice in self.options:
             await self._choose(choice)(interaction)
+
+    async def _open_answer_modal(self, interaction):
+        if not await self.cog._interaction_allowed(interaction):
+            return
+        if interaction.user.id != self.owner_id:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge belongs to another player."), ephemeral=True,
+            )
+        if self.finished:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge has already ended."), ephemeral=True,
+            )
+        await interaction.response.send_modal(ActivityAnswerModal(self))
+
+    async def _submit_text_answer(self, interaction, submitted):
+        if not await self.cog._interaction_allowed(interaction):
+            return
+        if interaction.user.id != self.owner_id:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge belongs to another player."), ephemeral=True,
+            )
+        if self.finished:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge has already ended."), ephemeral=True,
+            )
+        _, answer, _, _ = self.encounters[self.turn_index]
+        if _activity_answer_matches(self.language, "raid", answer, submitted):
+            return await self._choose(answer)(interaction)
+        self.attempts_left -= 1
+        if self.attempts_left > 0:
+            return await interaction.response.send_message(
+                _tr(
+                    self.language, "Incorrect answer. {attempts} attempt(s) remain.",
+                    attempts=self.attempts_left,
+                ),
+                ephemeral=True,
+            )
+        await self._choose(str(submitted))(interaction)
 
     async def _back_to_hub(self, interaction):
         if not await self.cog._interaction_allowed(interaction):
@@ -1467,7 +1612,7 @@ class RaidBattleView(discord.ui.View):
             # must not consume Discord's three-second interaction window.
             await interaction.response.defer(thinking=False)
             prompt, answer, _, explanation = self.encounters[self.turn_index]
-            correct = choice == str(answer)
+            correct = _activity_answer_matches(self.language, "raid", answer, choice)
             self.correct_count += int(correct)
             self.round_results.append((correct, explanation))
             self.turn_index += 1
@@ -1486,7 +1631,7 @@ class RaidBattleView(discord.ui.View):
             for item in self.children:
                 item.disabled = True
             if self.reward_eligible:
-                score = max(5, round(self.reward * max(0.25, self.correct_count / 3)))
+                score = round(self.reward * self.correct_count / 3) if self.correct_count else 0
                 result = await self.cog.record_result(
                     interaction.user.id, "raid", score, self.correct_count == 3
                 )
@@ -1563,6 +1708,11 @@ class MemoryReadyView(discord.ui.View):
         self.options, self.explanation = options, explanation
         self.finished = False
         self.message = None
+        self.reveal_seconds = {
+            "easy": 6.0, "medium": 4.0, "hard": 2.0, "impossible": 1.1,
+        }.get(self.difficulty.lower(), 4.0)
+        self.reveal_started_at = time.monotonic()
+        self._hide_task = None
         button = discord.ui.Button(label=ui_text(language, "I memorized it"), style=discord.ButtonStyle.success)
         button.callback = self._ready
         self.add_item(button)
@@ -1581,6 +1731,27 @@ class MemoryReadyView(discord.ui.View):
         self.finished = True
         await self.cog.open_hub(interaction)
 
+    def start_reveal_timer(self):
+        if self._hide_task is None:
+            self._hide_task = asyncio.create_task(self._hide_reveal_after_delay())
+
+    async def _hide_reveal_after_delay(self):
+        try:
+            await asyncio.sleep(self.reveal_seconds)
+            if self.finished or self.message is None:
+                return
+            hidden = discord.Embed(
+                title=ui_text(self.language, "Recall Phase"),
+                description=ui_text(self.language, "Preview ended. The pattern is hidden."),
+                color=_ACTIVITY_COLORS["memory"],
+            )
+            hidden.set_footer(text=_activity_footer(self.language, not self.reward_eligible))
+            await self.message.edit(embed=hidden, attachments=[], view=self)
+        except asyncio.CancelledError:
+            raise
+        except (discord.NotFound, discord.Forbidden, discord.HTTPException, AttributeError):
+            pass
+
     async def _ready(self, interaction):
         if not await self.cog._interaction_allowed(interaction):
             return
@@ -1593,8 +1764,19 @@ class MemoryReadyView(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This challenge has already ended."), ephemeral=True
             )
+        remaining = self.reveal_seconds - (time.monotonic() - self.reveal_started_at)
+        if remaining > 0:
+            return await interaction.response.send_message(
+                _tr(
+                    self.language, "The preview is still active for {seconds}s.",
+                    seconds=max(1, int(remaining + 0.99)),
+                ),
+                ephemeral=True,
+            )
         await _defer_component(interaction, update_source=True)
         self.finished = True
+        if self._hide_task is not None:
+            self._hide_task.cancel()
         embed = discord.Embed(
             title=ui_text(self.language, LABELS["memory"]),
             description=self.question,
@@ -1627,6 +1809,8 @@ class MemoryReadyView(discord.ui.View):
             pass
 
     async def on_timeout(self):
+        if self._hide_task is not None:
+            self._hide_task.cancel()
         for item in self.children:
             item.disabled = True
         if self.message is not None:
@@ -2351,7 +2535,7 @@ class AstralActivities(commands.Cog):
         reward_eligible = _reward_eligible(record, key)
         title = _activity_label(language, key)
         tier_lines = []
-        for tier in ("easy", "medium", "hard"):
+        for tier in ("easy", "medium", "hard", "impossible"):
             amount = _difficulty_reward(key, tier) if reward_eligible else 0
             percent = int(DIFFICULTY_MULTIPLIERS[tier] * 100)
             tier_lines.append(f"**{ui_text(language, tier.title())}** · {percent}% · **{amount} AP**")
@@ -2369,8 +2553,8 @@ class AstralActivities(commands.Cog):
             "difficulty", "SELECT", status, title,
             ui_text(language, "Private challenge · Only you can see this"),
             detail,
-            ui_text(language, "Easy: 50% AP. Medium: 75% AP. Hard: 100% AP. The daily maximum remains 100 AP."),
-            [f"{REWARDS[key]} AP MAX", "50% / 75% / 100%"], phone_mode, language,
+            ui_text(language, "Easy: 50% AP. Medium: 75% AP. Hard and Impossible: 100% AP. Impossible uses typed answers with no choices. The daily maximum remains 100 AP."),
+            [f"{REWARDS[key]} AP MAX", "50% / 75% / 100% / 100%"], phone_mode, language,
         )
         if visual is not None:
             embed.set_image(url="attachment://astral_arcade.png")
@@ -2396,7 +2580,7 @@ class AstralActivities(commands.Cog):
         _, player = await self._load_player(interaction.user.id)
         phone_mode = bool(player.get("phone_mode"))
         difficulty = str(difficulty or "medium").lower()
-        if difficulty not in {"easy", "medium", "hard"}:
+        if difficulty not in {"easy", "medium", "hard", "impossible"}:
             difficulty = "medium"
         reward = _difficulty_reward(key, difficulty)
         record = await self._record(interaction.user.id, getattr(interaction, "guild_id", None))
@@ -2431,6 +2615,7 @@ class AstralActivities(commands.Cog):
             )
             try:
                 view.message = await interaction.original_response()
+                view.start_reveal_timer()
             except (discord.NotFound, discord.HTTPException):
                 pass
             return
