@@ -146,8 +146,7 @@ def _make_memory_challenge(language):
     elif mode == "nback":  # Chrono Echo
         length = 6
         sequence = [random.choice(symbols[:5]) for _ in range(length)]
-        index = random.randint(2, length - 1)
-        answer = sequence[index - 2]
+        answer = sequence[-3]
         reveal = _tr(language, "Watch this six-beat signal: {sequence}. Remember the symbol two beats before the final beat.",
                      sequence="  ".join(sequence))
         question = _tr(language, "Which symbol appeared two beats before the final beat?")
