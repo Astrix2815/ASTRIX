@@ -36733,7 +36733,7 @@ _ARCADE_RESOURCE_TERMS = {
     "vi": {
         "Coins": "Coins",
         "Fragments": "Fragments",
-        "Astral Shards": "Astral Shards",
+        "Astral Shards": "Mảnh Tinh Tú",
         "Rough Geode": "Rough Geode",
         "Astral Geode": "Astral Geode",
         "AP milestone": "mốc AP",
@@ -36753,7 +36753,7 @@ _ARCADE_RESOURCE_TERMS = {
     "zh-CN": {
         "Coins": "Coins",
         "Fragments": "碎片",
-        "Astral Shards": "Astral Shards",
+        "Astral Shards": "星界碎片",
         "Rough Geode": "粗糙晶石",
         "Astral Geode": "星界晶石",
         "AP milestone": "AP 里程碑",
@@ -36763,7 +36763,7 @@ _ARCADE_RESOURCE_TERMS = {
     "hi": {
         "Coins": "Coins",
         "Fragments": "Fragments",
-        "Astral Shards": "Astral Shards",
+        "Astral Shards": "एस्ट्रल शार्ड",
         "Rough Geode": "Rough Geode",
         "Astral Geode": "Astral Geode",
         "AP milestone": "AP माइलस्टोन",
