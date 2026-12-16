@@ -374,9 +374,21 @@ class GameRoleView(discord.ui.View):
         localize_view(self, self.language)
 
 
-# Permanent server-wide player ping role. This is NOT a self-assignable preference.
-# Keep the ID separate from the progression rank named "ASTRIX • Explorer".
+# Player membership role selected by members in the server role channel.
+# Keep this immutable ID separate from the progression rank named "ASTRIX • Explorer".
 PERMANENT_EXPLORER_ROLE_ID = 1582443916698063035
+NEWCOMER_ROLE_NAMES = frozenset({"astrix-newcomer", "astrix • newcomer"})
+
+def _resolve_astrix_newcomer_role(guild):
+    """Resolve only the dedicated ASTRIX newcomer role, never a generic newcomer role."""
+    wanted = {"".join(ch for ch in name.casefold() if ch.isalnum()) for name in NEWCOMER_ROLE_NAMES}
+    return next(
+        (
+            role for role in getattr(guild, "roles", ())
+            if "".join(ch for ch in role.name.casefold() if ch.isalnum()) in wanted
+        ),
+        None,
+    )
 
 NOTIFICATION_ROLES = {
     # Retained only to safely handle stale persistent buttons from older panels.
@@ -416,36 +428,41 @@ class NotificationRoleButton(discord.ui.Button):
 
         label = NOTIFICATION_ROLES[self.role_key][0]
         if self.role_key == "explorer":
-            # Backward compatibility for old Discord messages: never remove this role.
+            # Explorer is opt-in. Adding it also grants the dedicated ASTRIX newcomer
+            # role; removing Explorer never re-adds either role.
             role = interaction.guild.get_role(PERMANENT_EXPLORER_ROLE_ID)
             if role is None:
                 return await interaction.response.send_message(
-                    ui_text(self.language, 'The permanent Explorer player role is missing. Ask an administrator to restore it.'),
+                    ui_text(self.language, 'The Explorer player role is missing. Ask an administrator to restore it.'),
                     ephemeral=True,
                 )
-            if role in interaction.user.roles:
-                return await interaction.response.send_message(
-                    ui_text(self.language, 'Explorer is a permanent ASTRIX player role and cannot be removed.'),
-                    ephemeral=True,
-                )
+            await interaction.response.defer(ephemeral=True, thinking=True)
             try:
-                await interaction.user.add_roles(
-                    role, reason='Restore required permanent ASTRIX player membership role'
-                )
+                if role in interaction.user.roles:
+                    await interaction.user.remove_roles(
+                        role, reason='Member opted out of ASTRIX player membership'
+                    )
+                    message = ui_text(self.language, 'Removed Explorer. You can choose it again in the role channel at any time.')
+                else:
+                    roles_to_add = [role]
+                    newcomer = _resolve_astrix_newcomer_role(interaction.guild)
+                    if newcomer is not None and newcomer not in interaction.user.roles:
+                        roles_to_add.append(newcomer)
+                    await interaction.user.add_roles(
+                        *roles_to_add, reason='Member opted into ASTRIX player membership'
+                    )
+                    message = ui_text(self.language, 'Added Explorer and ASTRIX Newcomer.')
             except discord.Forbidden:
-                return await interaction.response.send_message(
-                    ui_text(self.language, 'I cannot assign the permanent Explorer role. Check the bot role hierarchy and Manage Roles permission.'),
+                return await interaction.followup.send(
+                    ui_text(self.language, 'I cannot manage these roles. Move the ASTRIX bot role above them and grant Manage Roles.'),
                     ephemeral=True,
                 )
             except discord.HTTPException:
-                return await interaction.response.send_message(
-                    ui_text(self.language, 'Discord could not restore the permanent Explorer role. Please try again.'),
+                return await interaction.followup.send(
+                    ui_text(self.language, 'Discord could not update your roles. Please try again.'),
                     ephemeral=True,
                 )
-            return await interaction.response.send_message(
-                ui_text(self.language, 'Explorer is your permanent ASTRIX player role; it cannot be removed.'),
-                ephemeral=True,
-            )
+            return await interaction.followup.send(message, ephemeral=True)
 
         role = discord.utils.get(interaction.guild.roles, name=label)
         if role is None:
@@ -489,9 +506,9 @@ class NotificationRoleView(discord.ui.View):
 
     def __init__(self, language: str = 'en'):
         super().__init__(timeout=None)
-        # Explorer is permanent membership, not an optional notification toggle.
-        optional_roles = [key for key in NOTIFICATION_ROLES if key != "explorer"]
-        for index, role_key in enumerate(optional_roles):
+        # Explorer is an explicit opt-in player-membership toggle.
+        selectable_roles = list(NOTIFICATION_ROLES)
+        for index, role_key in enumerate(selectable_roles):
             self.add_item(NotificationRoleButton(role_key, language, row=index // 4))
 
 class LocalContextAssistant:
@@ -1645,6 +1662,40 @@ class CommunityCog(commands.Cog):
         self._message_profile_cache: dict[tuple[int, int], tuple[float, str, str]] = {}
         self._message_profile_cache_ttl = 20.0
 
+    @commands.Cog.listener()
+    async def on_member_update(self, before: discord.Member, after: discord.Member):
+        """Grant ASTRIX Newcomer only when a member opts into the Explorer role.
+
+        There is deliberately no on_member_join role assignment. Removing Explorer
+        does not restore Explorer or grant Newcomer again.
+        """
+        if after.bot or after.guild is None:
+            return
+        explorer = after.guild.get_role(PERMANENT_EXPLORER_ROLE_ID)
+        if explorer is None:
+            return
+        before_ids = {role.id for role in before.roles}
+        after_ids = {role.id for role in after.roles}
+        if explorer.id not in after_ids - before_ids:
+            return
+        newcomer = _resolve_astrix_newcomer_role(after.guild)
+        if newcomer is None or newcomer.id in after_ids:
+            return
+        try:
+            await after.add_roles(
+                newcomer,
+                reason='Member selected the ASTRIX Explorer player role',
+            )
+        except discord.Forbidden:
+            print(
+                f"[ASTRIX] Cannot grant ASTRIX Newcomer to member {after.id}: "
+                "check Manage Roles and bot role hierarchy."
+            )
+        except discord.HTTPException as exc:
+            print(
+                f"[ASTRIX] Could not grant ASTRIX Newcomer to member {after.id}: {exc}"
+            )
+
     @commands.command(name='rolepanel', aliases=['notificationroles'])
     @commands.has_guild_permissions(manage_roles=True)
     @commands.bot_has_guild_permissions(manage_roles=True)
@@ -1677,7 +1728,7 @@ class CommunityCog(commands.Cog):
             title=ui_text(_guild_ui_language(ctx.guild), '🔔 ASTRIX · Notification Roles'),
             description=(
                 'Choose optional notifications. These preferences can be changed at any time.\n\n'
-                '🧭 **Explorer** — Permanent player role; the Owner can mention it to ping ASTRIX players. It is never removed by this panel.\n'
+                '🧭 **Explorer** — Opt-in ASTRIX player role. Selecting it also grants ASTRIX Newcomer; you can remove Explorer at any time.\n'
                 '🎉 **Events** — Events and schedules\n'
                 '🕵️ **Leaks** — Leaks and spoiler notifications\n'
                 '🎁 **Giveaways** — Giveaway announcements\n'
@@ -1685,7 +1736,7 @@ class CommunityCog(commands.Cog):
                 '🎟️ **Game Codes** — New and expiring codes\n'
                 '🔧 **Maintenance** — Maintenance notices\n'
                 '🗳️ **Polls** — Community polls and voting\n\n'
-                'Use the buttons to toggle optional notification roles. Explorer is permanent and has no remove button.'
+                'Use the buttons to choose or remove your roles. Explorer is optional and is never assigned automatically when you join.'
             ),
             colour=discord.Colour.from_rgb(155, 123, 255),
         )
