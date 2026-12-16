@@ -10017,15 +10017,15 @@ PHRASES.setdefault("de", {}).update({
 })
 
 PHRASES.setdefault("es", {}).update({
-    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "Juega cuatro formatos de Memoria de constelaciones: secuencia, orden inverso, posición y recuento de símbolos. Un intento puntuable por juego al día; Memoria otorga 200 monedas por una respuesta correcta o 60 en caso contrario.",
+    "Play eight Constellation Memory mechanics: Stellar Sequence, Astral Grid, Relic Match, Reality Shift, Echo Recall, Chrono Echo, Pattern Forge and Nebula Path. One scored attempt per game each day.": "Juega ocho mecánicas de Memoria de constelaciones: Secuencia estelar, Cuadrícula astral, Emparejar reliquias, Cambio de realidad, Recuerdo eco, Eco cronológico, Forja de patrones y Ruta nebular. Un intento puntuable por juego al día.",
 })
 
 PHRASES.setdefault("fr", {}).update({
-    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "Jouez à quatre formats de Mémoire des constellations : séquence, ordre inverse, position et comptage des symboles. Une tentative comptabilisée par jeu et par jour ; la Mémoire donne 200 pièces pour une bonne réponse ou 60 sinon.",
+    "Play eight Constellation Memory mechanics: Stellar Sequence, Astral Grid, Relic Match, Reality Shift, Echo Recall, Chrono Echo, Pattern Forge and Nebula Path. One scored attempt per game each day.": "Jouez à huit mécaniques de Mémoire des constellations : séquence stellaire, grille astrale, association de reliques, changement de réalité, rappel en écho, écho chrono, forge de motifs et parcours de nébuleuse. Une tentative comptabilisée par jeu et par jour.",
 })
 
 PHRASES.setdefault("de", {}).update({
-    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "Spiele vier Varianten des Sternbild-Gedächtnisses: Reihenfolge, umgekehrte Reihenfolge, Position und Symbolzählung. Ein gewerteter Versuch pro Spiel und Tag; das Gedächtnisspiel gewährt 200 Münzen bei richtiger Antwort oder sonst 60.",
+    "Play eight Constellation Memory mechanics: Stellar Sequence, Astral Grid, Relic Match, Reality Shift, Echo Recall, Chrono Echo, Pattern Forge and Nebula Path. One scored attempt per game each day.": "Spiele acht Mechaniken des Sternbild-Gedächtnisses: Sternsequenz, Astralgitter, Relikt-Paare, Realitätswechsel, Echo-Erinnerung, Chrono-Echo, Musterwerkstatt und Nebelpfad. Ein gewerteter Versuch pro Spiel und Tag.",
 })
 
 def ui_text(language: str | None, value: str) -> str:
