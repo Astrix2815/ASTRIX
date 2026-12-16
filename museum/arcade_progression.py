@@ -134,6 +134,10 @@ def record_arcade_result(player: dict, game: str, points: int, won: bool) -> lis
 
     season_id = season_for_week(datetime.now(timezone.utc).strftime("%G-W%V"))
     season = player.get("astral_activity_season")
+    # Migrate a previously earned seasonal honor to its permanent flag before
+    # any old season record can be archived and eventually pruned.
+    if isinstance(season, dict) and _safe_int(season.get("points", 0)) >= 2000:
+        player["astral_activity_season_champion"] = True
     if not isinstance(season, dict) or season.get("season") != season_id:
         if isinstance(season, dict) and season.get("season"):
             archive = player.get("astral_activity_seasons")
