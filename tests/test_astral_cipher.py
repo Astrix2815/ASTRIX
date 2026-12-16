@@ -100,5 +100,36 @@ class AstralCipherTests(unittest.TestCase):
                 self.assertNotEqual(help_text(locale, source, ui_text), source)
 
 
+    def test_hard_and_impossible_cipher_challenges_have_ten_distinct_options(self):
+        modes = ("equation", "sequence", "binary", "caesar")
+        original_choice = random.choice
+        for tier in ("hard", "impossible"):
+            for mode in modes:
+                def choose(options, selected=mode):
+                    if tuple(options) == modes:
+                        return selected
+                    return original_choice(options)
+                with patch.object(activities.random, "choice", side_effect=choose):
+                    prompt, answer, options, explanation = activities._make_cipher_challenge("en", tier)
+                with self.subTest(tier=tier, mode=mode):
+                    self.assertTrue(prompt)
+                    self.assertTrue(explanation)
+                    self.assertEqual(len(options), 10)
+                    self.assertEqual(len(set(options)), 10)
+                    self.assertIn(answer, options)
+                    if tier == "impossible":
+                        self.assertEqual(activities._difficulty_options(answer, options, tier), [])
+
+    def test_impossible_cipher_uses_longer_binary_and_caesar_payloads(self):
+        with patch.object(activities.random, "choice", return_value="binary"):
+            prompt, answer, options, _ = activities._make_cipher_challenge("en", "impossible")
+        binary = prompt.rsplit(" ", 1)[-1].rstrip(".")
+        self.assertGreaterEqual(len(binary), 25)
+        with patch.object(activities.random, "choice", return_value="caesar"):
+            prompt, answer, options, _ = activities._make_cipher_challenge("en", "impossible")
+        encoded = prompt.rsplit(" ", 1)[-1]
+        self.assertGreaterEqual(len(encoded), 10)
+
+
 if __name__ == "__main__":
     unittest.main()
