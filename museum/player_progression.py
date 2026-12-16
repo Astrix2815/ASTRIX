@@ -171,6 +171,14 @@ EXPLORER_ROLE_NAMES = ("ASTRIX • Explorer", "ASTRIX • Lv.10 — Explorer")
 LEGACY_EXPLORER_ROLE_ID = 1582443916698063035
 
 
+def is_opt_in_explorer_membership_role(role_id) -> bool:
+    """Return whether a role ID is the member-selected Explorer role."""
+    try:
+        return int(role_id) == LEGACY_EXPLORER_ROLE_ID
+    except (TypeError, ValueError, OverflowError):
+        return False
+
+
 def progression_sync_target_ids(
     member_role_ids: Mapping,
     explorer_role_ids=(),
