@@ -2443,7 +2443,7 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
                 _text(draw, (box[0]+68, box[1]+61),
                       copy(game_descriptions[key]), 16, ui.ON_MUTED, True)
                 _text(draw, (box[0]+20, box[3]-31),
-                      f"UP TO { {'memory': 30, 'cipher': 30, 'expedition': 20, 'raid': 20}[key] } AP", 12, color, True, True)
+                      f"UP TO { {'memory': 30, 'cipher': 30, 'expedition': 20, 'raid': 20}[key] } AP  ·  {ui_text(locale, 'Available').upper()}", 12, color, True, True)
         else:
             card_gap = 16
             card_w = (inner_w-card_gap)//2
@@ -2465,9 +2465,9 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
                 _text_center(draw, emblem_cx, emblem_cy-30, symbol, 54, color, True)
                 tx = x+154
                 _text(draw, (tx,y+card_h//2-18),
-                      ui_text(locale, game_descriptions[key]), 19, ui.ON_SURFACE, True)
+                      copy(game_descriptions[key]), 19, ui.ON_SURFACE, True)
                 _text(draw, (tx,y+card_h//2+18),
-                      f"UP TO { {'memory': 30, 'cipher': 30, 'expedition': 20, 'raid': 20}[key] } AP", 13, color, True, True)
+                      f"UP TO { {'memory': 30, 'cipher': 30, 'expedition': 20, 'raid': 20}[key] } AP  ·  {ui_text(locale, 'Available').upper()}", 13, color, True, True)
                 _text(draw, (x+24,y+card_h-38),
                       ui_text(locale, "ASTRAL ARCADE"), 12, ui.ON_SUBTLE, True, True)
         return image.convert("RGB")
