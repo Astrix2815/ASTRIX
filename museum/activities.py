@@ -40,7 +40,7 @@ def _activity_label(language, key):
 
 
 def _activity_coin_reward(key, correct):
-    """Keep legacy Memory-only Coin bonuses out of Cipher and Expedition."""
+    """Keep legacy Memory-only Coin bonuses out of every other game."""
     return (200 if correct else 60) if key == "memory" else 0
 
 
@@ -776,7 +776,7 @@ class AstralActivities(commands.Cog):
             value=ui_text(language,
                 "One scored attempt per game each day. Daily cap: 100 Astral Points. "
                 "Constellation Memory grants 200 Coins for a correct answer or 60 Coins otherwise. "
-                "Astral Raid joins the daily challenges. No mini-game grants Fragments, Shards or Geode Stones; Astral Points are leaderboard score."
+                "It grants no Fragments, Shards or Geode Stones; Astral Points are leaderboard score."
             ),
             inline=False,
         )
