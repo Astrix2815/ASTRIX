@@ -74,6 +74,15 @@ class ConstellationMemoryTests(unittest.TestCase):
                     help_source,
                 )
 
+    def test_help_locales_match_the_selectable_language_policy(self):
+        from museum.help_i18n import HELP_PHRASES
+        from museum.language_policy import SELECTABLE_LANGUAGE_CODES
+
+        self.assertEqual(
+            set(HELP_PHRASES),
+            set(SELECTABLE_LANGUAGE_CODES) - {"en"},
+        )
+
     def test_gameplay_channel_gate_keeps_both_configured_categories(self):
         self.assertTrue(config.is_allowed_gameplay_channel(
             SimpleNamespace(category_id=1582431406850834674)
