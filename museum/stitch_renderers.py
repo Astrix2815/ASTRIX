@@ -2194,8 +2194,8 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
             "PLAYER STATISTICS": "THỐNG KÊ NGƯỜI CHƠI",
             "CHALLENGE RESULTS": "KẾT QUẢ THỬ THÁCH",
             "GAME BRIEFING": "GIỚI THIỆU TRÒ CHƠI",
-            "DAILY AP REMAINING": "AP CÒN LẠI HÔM NAY",
-            "ARCADE PROGRESS": "TIẾN ĐỘ ARCADE",
+            "TOTAL AP": "AP HÔM NAY",
+            "DAILY ATTEMPTS": "LƯỢT NHẬN ĐIỂM CÒN LẠI",
             "SELECT GAME · THEN CHOOSE DIFFICULTY": "CHỌN GAME · SAU ĐÓ CHỌN ĐỘ KHÓ",
             "SELECT THIS DIFFICULTY": "CHỌN ĐỘ KHÓ NÀY",
             "MISSION BRIEFING": "TÓM TẮT NHIỆM VỤ",
@@ -2229,8 +2229,8 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
             "PLAYER STATISTICS": "プレイヤー統計",
             "CHALLENGE RESULTS": "チャレンジ結果",
             "GAME BRIEFING": "ゲーム説明",
-            "DAILY AP REMAINING": "本日の残りAP",
-            "ARCADE PROGRESS": "アーケード進行状況",
+            "TOTAL AP": "本日のAP",
+            "DAILY ATTEMPTS": "残りスコア挑戦",
             "SELECT GAME · THEN CHOOSE DIFFICULTY": "ゲームを選択 · 難易度を選択",
             "SELECT THIS DIFFICULTY": "この難易度を選択",
             "MISSION BRIEFING": "ミッション概要",
@@ -2264,8 +2264,8 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
             "PLAYER STATISTICS": "玩家统计",
             "CHALLENGE RESULTS": "挑战结果",
             "GAME BRIEFING": "游戏介绍",
-            "DAILY AP REMAINING": "今日剩余 AP",
-            "ARCADE PROGRESS": "街机进度",
+            "TOTAL AP": "今日 AP",
+            "DAILY ATTEMPTS": "剩余计分次数",
             "SELECT GAME · THEN CHOOSE DIFFICULTY": "选择游戏 · 再选择难度",
             "SELECT THIS DIFFICULTY": "选择此难度",
             "MISSION BRIEFING": "任务简报",
@@ -2299,8 +2299,8 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
             "PLAYER STATISTICS": "खिलाड़ी आँकड़े",
             "CHALLENGE RESULTS": "चुनौती परिणाम",
             "GAME BRIEFING": "गेम परिचय",
-            "DAILY AP REMAINING": "आज शेष AP",
-            "ARCADE PROGRESS": "आर्केड प्रगति",
+            "TOTAL AP": "आज के AP",
+            "DAILY ATTEMPTS": "शेष स्कोर प्रयास",
             "SELECT GAME · THEN CHOOSE DIFFICULTY": "गेम चुनें · फिर कठिनाई चुनें",
             "SELECT THIS DIFFICULTY": "यह कठिनाई चुनें",
             "MISSION BRIEFING": "मिशन विवरण",
@@ -2334,8 +2334,8 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
             "PLAYER STATISTICS": "플레이어 통계",
             "CHALLENGE RESULTS": "도전 결과",
             "GAME BRIEFING": "게임 안내",
-            "DAILY AP REMAINING": "오늘 남은 AP",
-            "ARCADE PROGRESS": "아케이드 진행도",
+            "TOTAL AP": "오늘의 AP",
+            "DAILY ATTEMPTS": "남은 점수 도전",
             "SELECT GAME · THEN CHOOSE DIFFICULTY": "게임 선택 · 난이도 선택",
             "SELECT THIS DIFFICULTY": "이 난이도 선택",
             "MISSION BRIEFING": "미션 브리핑",
@@ -2420,9 +2420,9 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
         summary_gap = 10 if phone_mode else 16
         card_w = (inner_w - summary_gap) // 2
         metric_card((margin, top, margin+card_w, top+summary_h),
-                    copy("DAILY AP REMAINING"), metric_values[0], ui.PRIMARY)
+                    copy("TOTAL AP"), metric_values[0], ui.PRIMARY)
         metric_card((margin+card_w+summary_gap, top, width-margin, top+summary_h),
-                    copy("ARCADE PROGRESS"), metric_values[1], ui.SECONDARY)
+                    copy("DAILY ATTEMPTS"), metric_values[1], ui.SECONDARY)
         labels = [
             ("memory", "✦", "CONSTELLATION MEMORY"),
             ("cipher", "⌘", "ASTRAL CIPHER"),
@@ -2441,9 +2441,9 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
                 # Phone cards are deliberately compact: title + one short
                 # mechanic tag. The Discord buttons below the banner do the work.
                 _text(draw, (box[0]+68, box[1]+61),
-                      ui_text(locale, game_descriptions[key]), 16, ui.ON_MUTED, True)
+                      copy(game_descriptions[key]), 16, ui.ON_MUTED, True)
                 _text(draw, (box[0]+20, box[3]-31),
-                      ui_text(locale, "TAP TO OPEN"), 12, color, True, True)
+                      f"UP TO { {'memory': 30, 'cipher': 30, 'expedition': 20, 'raid': 20}[key] } AP", 12, color, True, True)
         else:
             card_gap = 16
             card_w = (inner_w-card_gap)//2
@@ -2467,7 +2467,7 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
                 _text(draw, (tx,y+card_h//2-18),
                       ui_text(locale, game_descriptions[key]), 19, ui.ON_SURFACE, True)
                 _text(draw, (tx,y+card_h//2+18),
-                      ui_text(locale, "TAP TO OPEN"), 13, color, True, True)
+                      f"UP TO { {'memory': 30, 'cipher': 30, 'expedition': 20, 'raid': 20}[key] } AP", 13, color, True, True)
                 _text(draw, (x+24,y+card_h-38),
                       ui_text(locale, "ASTRAL ARCADE"), 12, ui.ON_SUBTLE, True, True)
         return image.convert("RGB")
