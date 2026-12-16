@@ -1586,7 +1586,7 @@ class AstralActivities(commands.Cog):
 
     @commands.hybrid_command(name="progression_sync", aliases=["progression-sync"], description="Audit and reconcile progression roles in this server", hidden=True)
     async def progression_sync_cmd(self, ctx):
-        """Owner-only full audit and reconciliation of progression roles."""
+        """Owner-only full audit; prepare roles once, then reconcile saved members."""
         if not await _is_progression_owner(ctx):
             guild = getattr(ctx, "guild", None)
             author = getattr(ctx, "author", None)
@@ -1603,12 +1603,7 @@ class AstralActivities(commands.Cog):
                 "Access denied: this command requires the server owner, a server administrator, "
                 "or the ASTRIX bot/application owner."
             )
-        print(
-            "[ASTRIX] progression_sync invoked: "
-            f"user_id={getattr(ctx.author, 'id', None)}, "
-            f"guild_id={getattr(ctx.guild, 'id', None)}.",
-            flush=True,
-        )
+
         if ctx.guild is None:
             return await ctx.send("Run this command inside the ASTRIX server.")
         game = self._game()
@@ -1617,63 +1612,80 @@ class AstralActivities(commands.Cog):
         bot_member = ctx.guild.me
         if bot_member is None or not bot_member.guild_permissions.manage_roles:
             return await ctx.send("I need Manage Roles permission before synchronizing roles.")
-        print("[ASTRIX] progression_sync preparing managed roles.", flush=True)
+
+        # Slash invocations must acknowledge within Discord's 3-second window.
+        if getattr(ctx, "interaction", None) is not None:
+            if not ctx.interaction.response.is_done():
+                await ctx.interaction.response.defer(ephemeral=True, thinking=True)
+
+        progress_message = await ctx.send("Preparing ASTRIX progression roles…")
+        print(
+            "[ASTRIX] progression_sync invoked: "
+            f"user_id={getattr(ctx.author, 'id', None)}, "
+            f"guild_id={getattr(ctx.guild, 'id', None)}.",
+            flush=True,
+        )
         setup_status = await self._ensure_progression_roles(ctx.guild)
         print(f"[ASTRIX] progression_sync role preparation result: {setup_status}.", flush=True)
         if setup_status != "ready":
             explanations = {
+                "missing_manage_roles": "The bot needs Manage Roles.",
                 "missing_role_permission": "I cannot create/edit roles. Check Manage Roles.",
                 "role_hierarchy_blocked": "Move the ASTRIX bot role above every ASTRIX managed role.",
                 "role_creation_failed": "Discord rejected role creation. Check hierarchy and role limits.",
                 "role_color_update_failed": "Discord rejected a role color update.",
                 "role_order_warning": "Roles exist but main-tier ordering failed; check hierarchy.",
             }
-            return await ctx.send("Could not prepare roles: " + explanations.get(setup_status, setup_status))
+            return await progress_message.edit(
+                content="Could not prepare roles: " + explanations.get(setup_status, setup_status)
+            )
+
         try:
-            data = await asyncio.to_thread(game._load_saves)
+            data = await asyncio.wait_for(asyncio.to_thread(game._load_saves), timeout=30)
             if not isinstance(data, dict):
-                return await ctx.send("Player save data is unavailable or invalid.")
-            # Chunk only when member intent is enabled; use the current cache
-            # otherwise so the command still reconciles members it can see.
-            if getattr(ctx.guild, "chunked", True) is False:
-                try:
-                    await asyncio.wait_for(ctx.guild.chunk(cache=True), timeout=30)
-                except asyncio.TimeoutError:
-                    return await ctx.send(
-                        "Member loading timed out. Enable Server Members Intent and retry."
-                    )
-                except (discord.Forbidden, discord.HTTPException) as exc:
-                    return await ctx.send(
-                        f"Could not load members ({type(exc).__name__}). Check Server Members Intent."
-                    )
-            print(
-                f"[ASTRIX] progression_sync member cache ready: {len(ctx.guild.members)} members.",
-                flush=True,
+                return await progress_message.edit(content="Player save data is unavailable or invalid.")
+            # Only request a full member chunk when the cache is incomplete.
+            if not getattr(ctx.guild, "chunked", True):
+                await asyncio.wait_for(ctx.guild.chunk(cache=True), timeout=30)
+        except asyncio.TimeoutError:
+            return await progress_message.edit(
+                content="Progression sync timed out while loading saves or members. Check the save backend and Server Members Intent, then retry."
             )
         except Exception as exc:
             print(
-                f"[ASTRIX] progression_sync save/cache load failed: {type(exc).__name__}: {exc}",
+                f"[ASTRIX] progression_sync save/member load failed: {type(exc).__name__}: {exc}",
                 flush=True,
             )
-            return await ctx.send(
-                f"Could not load player save data ({type(exc).__name__}). Check production logs."
+            return await progress_message.edit(
+                content=f"Could not load player saves or server members ({type(exc).__name__}). Check production logs."
             )
-        if not isinstance(data, dict):
-            return await ctx.send("Player save data is unavailable or invalid.")
-        saved_ids = {str(uid) for uid, p in data.items() if isinstance(p, dict)}
-        members = {str(m.id): m for m in ctx.guild.members}
+
+        saved_ids = {str(uid) for uid, player in data.items() if isinstance(player, dict)}
+        members = {str(member.id): member for member in ctx.guild.members}
+        targets = [
+            (uid, members[uid], data[uid])
+            for uid in saved_ids
+            if uid in members
+        ]
         checked = synced = already = failed = 0
         failures = {}
         print(
-            f"[ASTRIX] progression_sync audit starting: saved_records={len(saved_ids)}, cached_members={len(members)}.",
+            f"[ASTRIX] progression_sync audit starting: saved_records={len(saved_ids)}, "
+            f"members_to_check={len(targets)}, cached_members={len(members)}.",
             flush=True,
         )
-        for uid, member in members.items():
-            player = data.get(uid)
-            if not isinstance(player, dict):
-                continue
+        await progress_message.edit(
+            content=f"Synchronizing progression roles… **0/{len(targets)}** players checked."
+        )
+
+        for uid, member, player in targets:
             checked += 1
-            status = await self._sync_progression_role(member, player=player)
+            # Critical: role provisioning/color/order happens ONCE above.
+            # Repeating it for every member made the old command unnecessarily
+            # slow and could trigger repeated Discord role-edit operations.
+            status = await self._sync_progression_role(
+                member, player=player, roles_ready=True,
+            )
             if status == "synced":
                 synced += 1
             elif status == "already_synced":
@@ -1681,15 +1693,26 @@ class AstralActivities(commands.Cog):
             else:
                 failed += 1
                 failures[status] = failures.get(status, 0) + 1
-            await asyncio.sleep(0.15)
+            if checked % 20 == 0:
+                await progress_message.edit(
+                    content=f"Synchronizing progression roles… **{checked}/{len(targets)}** players checked."
+                )
+            await asyncio.sleep(0.08)
+
         missing = len(saved_ids - set(members))
-        failure_text = ", ".join(f"{k}: {v}" for k, v in sorted(failures.items())) or "none"
-        await ctx.send(
+        failure_text = ", ".join(f"{key}: {value}" for key, value in sorted(failures.items())) or "none"
+        summary = (
             "**ASTRIX Player Progression audit complete.**\n"
             f"Saved members checked: **{checked}**\n"
             f"Roles reconciled: **{synced}** • Already correct: **{already}**\n"
             f"Saved players not currently in this server: **{missing}**\n"
             f"Failures: **{failed}** ({failure_text})"
+        )
+        await progress_message.edit(content=summary)
+        print(
+            f"[ASTRIX] progression_sync complete: checked={checked}, synced={synced}, "
+            f"already={already}, failed={failed}, missing={missing}, failures={failure_text}.",
+            flush=True,
         )
 
     @progression_sync_cmd.error
