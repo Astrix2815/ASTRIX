@@ -22,10 +22,18 @@ class ConstellationMemoryTests(unittest.TestCase):
             self.assertEqual(activities._activity_coin_reward(game, True), 0)
             self.assertEqual(activities._activity_coin_reward(game, False), 0)
 
+    def test_practice_and_score_copy_is_localized(self):
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
+            with self.subTest(locale=locale):
+                practice = ui_text(locale, "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.")
+                self.assertNotEqual(practice, "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.")
+                protocol = ui_text(locale, "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.")
+                self.assertNotEqual(protocol, "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.")
+
     def test_arcade_visual_identity_is_distinct_per_game(self):
         self.assertEqual(set(activities._ACTIVITY_GLYPHS), set(activities.LABELS))
         self.assertEqual(set(activities._ACTIVITY_COLORS), set(activities.LABELS))
-        self.assertIn("PRACTICE RUN", activities._activity_footer("en", True))
+        self.assertIn("PRACTICE MODE", activities._activity_footer("en", True))
         self.assertIn("SCORE RUN", activities._activity_footer("en", False))
 
     def test_each_recall_format_has_four_unique_choices_and_the_answer(self):
