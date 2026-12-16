@@ -468,8 +468,9 @@ def _make_expedition_challenge(language, difficulty="medium"):
         if difficulty in {"hard", "impossible"}:
             target = random.randint(45, 110) if difficulty == "hard" else random.randint(120, 280)
             drift = random.randint(7, 19) if difficulty == "hard" else random.randint(21, 47)
+            decoy_readings = [value for value in range(1, target * 2 + 1) if value != target + drift]
             readings = {
-                sector: random.randint(1, target * 2)
+                sector: random.choice(decoy_readings)
                 for sector in sectors if sector != answer
             }
             readings[answer] = target + drift
@@ -689,7 +690,11 @@ def _make_raid_challenge(language, difficulty="medium"):
     language = normalize_language(language)
     locale = language if language in _RAID_COPY else "en"
     sectors = _RAID_SECTORS[locale]
-    mode, prompt_template, explanation_template = random.choice(_RAID_COPY[locale]["modes"])
+    available_modes = _RAID_COPY[locale]["modes"]
+    if difficulty in {"hard", "impossible"}:
+        # The obvious single-clue weakpoint scan is reserved for lower tiers.
+        available_modes = tuple(item for item in available_modes if item[0] != "weakpoint")
+    mode, prompt_template, explanation_template = random.choice(available_modes)
     answer = random.choice(sectors)
 
     if mode == "weakpoint":
