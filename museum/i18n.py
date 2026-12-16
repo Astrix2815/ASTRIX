@@ -37500,3 +37500,55 @@ _AP_COSMETIC_TRANSLATIONS = {
 }
 for _locale, _copy in _AP_COSMETIC_TRANSLATIONS.items():
     PHRASES.setdefault(_locale, {}).update(_copy)
+
+# ASTRAL ARCADE + progression sync localization patch (kept after legacy locale resets)
+PHRASES.setdefault("vi", {}).update({
+  "Audit and reconcile progression roles in this server": "Kiểm tra và đồng bộ các vai trò tiến trình trong máy chủ này",
+  "Memorize the constellation sequence, then identify the matching pattern.": "Ghi nhớ chuỗi chòm sao, sau đó xác định mẫu hình tương ứng.",
+  "Decode the encrypted archive signal using the clues shown on the screen.": "Giải mã tín hiệu lưu trữ bằng các manh mối hiển thị trên màn hình.",
+  "Read the scanner data, compare sector readings and choose the safe or matching route.": "Đọc dữ liệu máy quét, so sánh chỉ số các khu vực và chọn tuyến đường an toàn hoặc phù hợp.",
+  "Study each tactical encounter and strike the exposed sector across three turns.": "Phân tích từng đợt giao tranh và tấn công khu vực sơ hở trong ba lượt.",
+  "One scored attempt per game each day. Practice remains unlimited after rewards are claimed.": "Mỗi trò chơi có một lượt nhận điểm mỗi ngày. Bạn vẫn có thể luyện tập không giới hạn sau khi nhận thưởng.",
+  "Game Briefing": "Giới thiệu trò chơi",
+  "Choose Difficulty": "Chọn độ khó"
+})
+PHRASES.setdefault("ja", {}).update({
+  "Audit and reconcile progression roles in this server": "このサーバーの進行ロールを監査して同期します",
+  "Memorize the constellation sequence, then identify the matching pattern.": "星座の並びを記憶し、一致するパターンを選んでください。",
+  "Decode the encrypted archive signal using the clues shown on the screen.": "画面に表示された手掛かりを使って暗号化されたアーカイブ信号を解読してください。",
+  "Read the scanner data, compare sector readings and choose the safe or matching route.": "スキャンデータを読み、各区域の数値を比較して安全または一致するルートを選んでください。",
+  "Study each tactical encounter and strike the exposed sector across three turns.": "各戦闘状況を分析し、3ターンにわたって弱点区域を攻撃してください。",
+  "One scored attempt per game each day. Practice remains unlimited after rewards are claimed.": "各ゲームで得点対象となる挑戦は1日1回です。報酬獲得後も練習は無制限です。",
+  "Game Briefing": "ゲーム説明",
+  "Choose Difficulty": "難易度を選択"
+})
+PHRASES.setdefault("zh-CN", {}).update({
+  "Audit and reconcile progression roles in this server": "审核并同步此服务器中的成长等级角色",
+  "Memorize the constellation sequence, then identify the matching pattern.": "记住星座序列，然后找出匹配的图案。",
+  "Decode the encrypted archive signal using the clues shown on the screen.": "根据屏幕上显示的线索解读加密档案信号。",
+  "Read the scanner data, compare sector readings and choose the safe or matching route.": "阅读扫描数据，比较各区域读数并选择安全或匹配的路线。",
+  "Study each tactical encounter and strike the exposed sector across three turns.": "分析每次战术遭遇，并在三个回合中攻击暴露的区域。",
+  "One scored attempt per game each day. Practice remains unlimited after rewards are claimed.": "每款游戏每天有一次计分挑战。领取奖励后仍可无限次练习。",
+  "Game Briefing": "游戏介绍",
+  "Choose Difficulty": "选择难度"
+})
+PHRASES.setdefault("hi", {}).update({
+  "Audit and reconcile progression roles in this server": "इस सर्वर में प्रगति भूमिकाओं की जाँच और समन्वय करें",
+  "Memorize the constellation sequence, then identify the matching pattern.": "तारामंडल क्रम याद रखें, फिर उससे मेल खाने वाला पैटर्न पहचानें।",
+  "Decode the encrypted archive signal using the clues shown on the screen.": "स्क्रीन पर दिए गए संकेतों से एन्क्रिप्टेड आर्काइव संदेश को डिकोड करें।",
+  "Read the scanner data, compare sector readings and choose the safe or matching route.": "स्कैनर डेटा पढ़ें, क्षेत्रों की रीडिंग की तुलना करें और सुरक्षित या मेल खाने वाला मार्ग चुनें।",
+  "Study each tactical encounter and strike the exposed sector across three turns.": "हर रणनीतिक मुठभेड़ का अध्ययन करें और तीन चरणों में खुले क्षेत्र पर हमला करें।",
+  "One scored attempt per game each day. Practice remains unlimited after rewards are claimed.": "हर गेम में प्रतिदिन एक स्कोर वाला प्रयास मिलता है। पुरस्कार लेने के बाद भी अभ्यास असीमित है।",
+  "Game Briefing": "गेम परिचय",
+  "Choose Difficulty": "कठिनाई चुनें"
+})
+PHRASES.setdefault("ko", {}).update({
+  "Audit and reconcile progression roles in this server": "이 서버의 진행 역할을 점검하고 동기화합니다",
+  "Memorize the constellation sequence, then identify the matching pattern.": "별자리 순서를 기억한 뒤 일치하는 패턴을 찾으세요.",
+  "Decode the encrypted archive signal using the clues shown on the screen.": "화면에 표시된 단서를 사용해 암호화된 기록 신호를 해독하세요.",
+  "Read the scanner data, compare sector readings and choose the safe or matching route.": "스캐너 데이터를 읽고 구역 판독값을 비교해 안전하거나 일치하는 경로를 선택하세요.",
+  "Study each tactical encounter and strike the exposed sector across three turns.": "각 전술 조우를 분석하고 세 턴에 걸쳐 노출된 구역을 공격하세요.",
+  "One scored attempt per game each day. Practice remains unlimited after rewards are claimed.": "게임마다 하루 한 번 점수 도전이 가능합니다. 보상을 받은 뒤에도 연습은 무제한입니다.",
+  "Game Briefing": "게임 안내",
+  "Choose Difficulty": "난이도 선택"
+})
