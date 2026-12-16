@@ -687,11 +687,12 @@ class ActivityDifficultyView(discord.ui.View):
 
 class ActivityGameView(discord.ui.View):
     def __init__(self, cog, owner_id, language, key, answer, options, reward, explanation,
-                 reward_eligible=True, difficulty="medium"):
+                 reward_eligible=True, difficulty="medium", phone_mode=False):
         super().__init__(timeout=90)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.key, self.answer, self.reward = key, str(answer), int(reward)
         self.difficulty = str(difficulty or "medium").lower()
+        self.phone_mode = bool(phone_mode)
         self.reward_eligible = bool(reward_eligible)
         self.explanation, self.finished = explanation, False
         self.message = None
@@ -748,7 +749,8 @@ class ActivityGameView(discord.ui.View):
             )
             embed.set_footer(text=_activity_footer(self.language, not self.reward_eligible))
             result_view = ActivityResultView(
-                self.cog, self.owner_id, self.language, self.key, self.difficulty
+                self.cog, self.owner_id, self.language, self.key, self.difficulty,
+                phone_mode=self.phone_mode,
             )
             banner = render_activity_banner(
                 "results", self.difficulty.upper(),
@@ -778,10 +780,11 @@ class ActivityGameView(discord.ui.View):
 
 class ActivityResultView(discord.ui.View):
     """Private post-run actions; Practice never re-enters the score path."""
-    def __init__(self, cog, owner_id, language, key, difficulty):
+    def __init__(self, cog, owner_id, language, key, difficulty, phone_mode=False):
         super().__init__(timeout=180)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.key, self.difficulty = key, difficulty
+        self.phone_mode = bool(phone_mode)
         again = discord.ui.Button(label=ui_text(language, "Practice Again"), style=discord.ButtonStyle.primary)
         again.callback = self._practice
         self.add_item(again)
@@ -811,12 +814,13 @@ class ActivityResultView(discord.ui.View):
 
 class MemoryReadyView(discord.ui.View):
     def __init__(self, cog, owner_id, language, question, answer, options, explanation,
-                 reward_eligible=True, difficulty="medium", reward=None):
+                 reward_eligible=True, difficulty="medium", reward=None, phone_mode=False):
         super().__init__(timeout=45)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.reward_eligible = bool(reward_eligible)
         self.difficulty = str(difficulty or "medium").lower()
         self.reward = int(reward if reward is not None else _difficulty_reward("memory", self.difficulty))
+        self.phone_mode = bool(phone_mode)
         self.question, self.answer = question, answer
         self.options, self.explanation = options, explanation
         self.finished = False
@@ -848,6 +852,7 @@ class MemoryReadyView(discord.ui.View):
             self.cog, self.owner_id, self.language, "memory",
             self.answer, self.options, self.reward, self.explanation,
             reward_eligible=self.reward_eligible, difficulty=self.difficulty,
+            phone_mode=self.phone_mode,
         )
         banner = render_activity_banner(
             "memory", self.difficulty.upper(), "ANSWER PHASE",
@@ -1180,6 +1185,7 @@ class AstralActivities(commands.Cog):
         snapshot = dict(value)
         snapshot["spendable_ap"] = max(0, int(player.get("astral_activity_spendable_ap", 0) or 0))
         snapshot["lifetime_ap"] = max(0, int(player.get("astral_activity_points", 0) or 0))
+        snapshot["phone_mode"] = bool(player.get("phone_mode"))
         return snapshot
 
     def _hub_banner(self, language, record):
@@ -1192,6 +1198,7 @@ class AstralActivities(commands.Cog):
             f"Daily AP remaining: {remaining}/{DAILY_CAP}. Games completed today: {len(played)}/4. "
             "One score-eligible attempt per game. Unlimited Practice Mode remains available with no AP or resource rewards.",
             metrics=[f"{int(record.get('points', 0))}/100 AP TODAY", f"{len(played)}/4 CLEARED"],
+            phone_mode=bool(record.get("phone_mode")),
             _locale=language,
         )
 
@@ -1220,6 +1227,7 @@ class AstralActivities(commands.Cog):
             percent = int(DIFFICULTY_MULTIPLIERS[difficulty] * 100)
             lines.append(f"**{_difficulty_name(language, difficulty)}** · {percent}% · **{amount} AP max**")
         status = "SCORE RUN" if eligible else "PRACTICE MODE · NO REWARDS"
+        mode = status
         embed = discord.Embed(
             title=_difficulty_title(language),
             description=(
@@ -1237,6 +1245,7 @@ class AstralActivities(commands.Cog):
             "\n".join(lines),
             "Easy uses shorter / simpler patterns. Medium is the standard challenge. Hard uses longer patterns, larger grids or wider numeric ranges. Rewards remain inside the daily 100 AP cap.",
             metrics=[f"GAME CAP {REWARDS[key]} AP", "50% / 75% / 100%"],
+            phone_mode=bool(record.get("phone_mode")),
             _locale=language,
         )
         file = discord.File(io.BytesIO(to_png_bytes(banner)), filename="astral_difficulty.png")
@@ -1354,6 +1363,7 @@ class AstralActivities(commands.Cog):
         reward = _difficulty_reward(key, difficulty)
         if key == "memory":
             reveal, question, answer, options, explanation = _make_memory_challenge(language, difficulty)
+            options = _difficulty_options(answer, options, difficulty, language)
             embed = discord.Embed(
                 title=_activity_title(language, key),
                 description=_activity_banner(language, key, not reward_eligible) + f"\n\n{reveal}",
@@ -1376,6 +1386,7 @@ class AstralActivities(commands.Cog):
                 self, interaction.user.id, language,
                 question, answer, options, explanation,
                 reward_eligible=reward_eligible, difficulty=difficulty, reward=reward,
+                phone_mode=bool(record.get("phone_mode")),
             )
             await interaction.response.edit_message(embed=embed, view=view, attachments=[file])
             try:
@@ -1404,6 +1415,7 @@ class AstralActivities(commands.Cog):
         view = ActivityGameView(
             self, interaction.user.id, language, key, answer, options,
             reward, explanation, reward_eligible=reward_eligible, difficulty=difficulty,
+            phone_mode=bool(record.get("phone_mode")),
         )
         banner = render_activity_banner(
             key, difficulty.upper(),
