@@ -920,3 +920,33 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
                         if placeholder in template:
                             self.assertIn(placeholder, translated)
 
+class ProgressionOwnerAuthorizationTests(unittest.IsolatedAsyncioTestCase):
+    async def _context(self, author_id, owner_id=101, administrator=False):
+        async def is_owner(_user):
+            return False
+
+        async def application_info():
+            return SimpleNamespace(owner=None, team=None)
+
+        bot = SimpleNamespace(
+            is_owner=is_owner,
+            application_info=application_info,
+        )
+        author = SimpleNamespace(
+            id=author_id,
+            guild_permissions=SimpleNamespace(administrator=administrator),
+        )
+        guild = SimpleNamespace(owner_id=owner_id)
+        return SimpleNamespace(bot=bot, author=author, guild=guild)
+
+    async def test_guild_owner_can_run_progression_sync(self):
+        ctx = await self._context(author_id=101)
+        self.assertTrue(await activities._is_progression_owner(ctx))
+
+    async def test_guild_administrator_can_run_progression_sync(self):
+        ctx = await self._context(author_id=202, administrator=True)
+        self.assertTrue(await activities._is_progression_owner(ctx))
+
+    async def test_regular_member_cannot_run_progression_sync(self):
+        ctx = await self._context(author_id=303)
+        self.assertFalse(await activities._is_progression_owner(ctx))
