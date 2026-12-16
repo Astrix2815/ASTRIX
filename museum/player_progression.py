@@ -154,24 +154,20 @@ def earned_special_roles(player: Mapping) -> set[str]:
 
 
 
-def progression_sync_target_ids(saved_players: Mapping, member_roles: Mapping, managed_role_names) -> list[str]:
-    """Select every saved server member plus anyone holding an ASTRIX-managed role.
+def progression_sync_target_ids(saved_players: Mapping, member_roles: Mapping, managed_role_names=None) -> list[str]:
+    """Select only members who currently hold the Explorer progression role.
 
-    Saved players without roles must be repaired; role holders without save data
-    must be reset to the default main tier. Metadata keys are never player IDs.
+    This repair command intentionally does not scan saved players without the
+    Explorer role, higher-tier role holders, or unrelated managed-role holders.
+    The legacy Explorer role name is included for migration compatibility.
     """
-    managed = {str(name) for name in managed_role_names}
-    targets = {
-        str(uid) for uid, player in saved_players.items()
-        if not str(uid).startswith("_") and isinstance(player, Mapping)
-    }
-    for uid, roles in member_roles.items():
-        key = str(uid)
-        if key.startswith("_"):
-            continue
-        if any(str(name) in managed for name in (roles or ())):
-            targets.add(key)
-    return sorted(targets)
+    explorer_names = {"ASTRIX • Explorer", "ASTRIX • Lv.10 — Explorer"}
+    return sorted(
+        str(uid)
+        for uid, roles in member_roles.items()
+        if not str(uid).startswith("_")
+        and any(str(name) in explorer_names for name in (roles or ()))
+    )
 
 
 def evaluate_player_roles(player: Mapping) -> dict:
