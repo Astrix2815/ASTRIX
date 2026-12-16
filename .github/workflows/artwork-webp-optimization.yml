@@ -1,6 +1,11 @@
 name: Artwork WebP Optimization (review artifact)
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/optimize_artwork.py'
+      - '.github/workflows/artwork-webp-optimization.yml'
   workflow_dispatch:
     inputs:
       max_edge:
