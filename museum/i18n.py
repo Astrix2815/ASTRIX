@@ -37331,3 +37331,34 @@ _ARCADE_TIER_REWARD_COPY = {
 }
 for _locale, _phrases in _ARCADE_TIER_REWARD_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+# Private slash-command entry point localization.
+_ARCADE_PRIVATE_ENTRY_COPY = {
+    "vi": {
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "Để mở phiên Arcade riêng tư, hãy dùng /activities. Lệnh prefix không thể mở giao diện Discord riêng tư."
+    },
+    "ja": {
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "非公開のArcadeセッションには /activities を使用してください。Prefixコマンドでは非公開Discord画面を開けません。"
+    },
+    "zh-CN": {
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "如需开启私人街机体验，请使用 /activities。前缀命令无法打开 Discord 私密界面。"
+    },
+    "hi": {
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "निजी आर्केड सत्र के लिए /activities का उपयोग करें। Prefix कमांड निजी Discord स्क्रीन नहीं खोल सकते।"
+    },
+    "ko": {
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "비공개 아케이드 세션은 /activities를 사용하세요. Prefix 명령으로는 비공개 Discord 화면을 열 수 없습니다."
+    },
+    "es": {
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "Para una sesión privada del Arcade, usa /activities. Los comandos de prefijo no pueden abrir pantallas privadas de Discord."
+    },
+    "fr": {
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "Pour une session privée de l’Arcade, utilisez /activities. Les commandes préfixées ne peuvent pas ouvrir d’écrans Discord privés."
+    },
+    "de": {
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "Für eine private Arcade-Sitzung verwende /activities. Präfixbefehle können keine privaten Discord-Bildschirme öffnen."
+    }
+}
+for _locale, _phrases in _ARCADE_PRIVATE_ENTRY_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
