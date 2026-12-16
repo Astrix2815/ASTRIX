@@ -31,7 +31,7 @@ class ArcadeProgressionTests(unittest.TestCase):
         for _ in range(10):
             arcade.record_arcade_result(player, "cipher", 30, True)
         self.assertIn("arcade_cipher_veteran", player["achievements"])
-        for _ in range(24):
+        for _ in range(40):
             arcade.record_arcade_result(player, "memory", 30, True)
         self.assertIn("arcade_1000_ap", player["achievements"])
         self.assertIn("arcade_50_wins", player["achievements"])
