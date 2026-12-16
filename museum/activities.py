@@ -610,6 +610,8 @@ class ActivitiesHub(discord.ui.View):
                 for item_id, item in COSMETIC_CATALOG.items():
                     if item["kind"] == "item":
                         owned = item_id in (player.get("owned_items") or [])
+                    elif item["kind"] == "frame":
+                        owned = item["value"] in (player.get("astral_arcade_frames") or [])
                     elif item["kind"] == "badge":
                         owned = item["value"] in (player.get("astral_arcade_badges") or [])
                     else:
@@ -1353,6 +1355,8 @@ class AstralActivities(commands.Cog):
         for item_id, item in COSMETIC_CATALOG.items():
             if item["kind"] == "item":
                 owned = item_id in (player.get("owned_items") or [])
+            elif item["kind"] == "frame":
+                owned = item["value"] in (player.get("astral_arcade_frames") or [])
             elif item["kind"] == "badge":
                 owned = item["value"] in (player.get("astral_arcade_badges") or [])
             else:
