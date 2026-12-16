@@ -1394,6 +1394,11 @@ class AstralActivities(commands.Cog):
         "Expedition Specialist", "Arcade Challenger", "Cipher Master",
         "Memory Keeper", "Raid Conqueror",
     )
+    # These two families are true rank ladders: exactly one rank per family.
+    _TIERED_AUXILIARY_ROLE_NAMES = (
+        "Restorer", "Archivist", "Historian", "Golden Seeker",
+        "Grand Curator", "Astral Collector", "Mythic Chosen", "Astral Sovereign",
+    )
     _LEGACY_MAIN_ROLE_NAMES = tuple(
         f"ASTRIX • Lv.{level:02d} — {label}" for level, label in (
             (5, "Wayfinder"), (10, "Explorer"), (20, "Pathfinder"),
@@ -1500,17 +1505,35 @@ class AstralActivities(commands.Cog):
         legacy_main = set(self._LEGACY_MAIN_ROLE_NAMES)
         current_main = [role for role in member.roles if role.name in managed_main or role.name in legacy_main]
         remove_main = [role for role in current_main if role.id != main_role.id]
-        earned_names = {
-            f"ASTRIX • {name}" for name in result["collection"] | result["achievement"] | result["activity"] | result["special"]
-        }
+        earned_auxiliary = (
+            result["collection"] | result["achievement"] |
+            result["activity"] | result["special"]
+        )
+        earned_names = {f"ASTRIX • {name}" for name in earned_auxiliary}
+        tiered_names = {f"ASTRIX • {name}" for name in self._TIERED_AUXILIARY_ROLE_NAMES}
+        # Remove every obsolete rank in each tiered family, including ranks
+        # earned under old cumulative logic. Independent game badges/honors
+        # remain stackable and are not touched by this cleanup.
+        remove_auxiliary = [
+            role for role in member.roles
+            if role.name in tiered_names and role.name not in earned_names
+        ]
         add_roles = [roles_by_name[name] for name in earned_names
                      if name in roles_by_name and roles_by_name[name] not in member.roles]
-        changed = main_role not in member.roles or bool(remove_main) or bool(add_roles)
+        changed = (
+            main_role not in member.roles or bool(remove_main) or
+            bool(remove_auxiliary) or bool(add_roles)
+        )
         try:
             if main_role not in member.roles:
                 await member.add_roles(main_role, reason="ASTRIX multidimensional progression")
             if remove_main:
                 await member.remove_roles(*remove_main, reason="Replace previous main progression tier")
+            if remove_auxiliary:
+                await member.remove_roles(
+                    *remove_auxiliary,
+                    reason="Replace obsolete lower ASTRIX collection/achievement rank",
+                )
             if add_roles:
                 await member.add_roles(*add_roles, reason="ASTRIX earned collection/activity achievement")
         except discord.Forbidden:
@@ -1584,7 +1607,20 @@ class AstralActivities(commands.Cog):
                 uid: [role.id for role in member.roles]
                 for uid, member in member_map.items()
             }
-            target_ids = progression_sync_target_ids(member_role_ids)
+            managed_role_ids = {
+                role.id for role in guild.roles
+                if role.name in {
+                    *(name for _, name, _ in self._PROGRESSION_ROLE_TIERS),
+                    *self._LEGACY_MAIN_ROLE_NAMES,
+                    *(f"ASTRIX • {name}" for name in (
+                        *self._COLLECTION_ROLE_NAMES, *self._ACHIEVEMENT_ROLE_NAMES,
+                        *self._ACTIVITY_ROLE_NAMES, *self._SPECIAL_ROLE_NAMES,
+                    )),
+                }
+            }
+            target_ids = progression_sync_target_ids(
+                member_role_ids, managed_role_ids, data.keys(),
+            )
             for uid in target_ids:
                 member = member_map.get(uid)
                 if member is None:
@@ -1723,8 +1759,22 @@ class AstralActivities(commands.Cog):
             uid: [role.id for role in member.roles]
             for uid, member in members.items()
         }
-        # Migrate only holders of the exact legacy shared Explorer role.
-        target_ids = progression_sync_target_ids(member_role_ids)
+        # Reconcile every saved player and every holder of any ASTRIX-managed
+        # role, not merely members holding one obsolete Explorer role.
+        managed_role_ids = {
+            role.id for role in ctx.guild.roles
+            if role.name in {
+                *(name for _, name, _ in self._PROGRESSION_ROLE_TIERS),
+                *self._LEGACY_MAIN_ROLE_NAMES,
+                *(f"ASTRIX • {name}" for name in (
+                    *self._COLLECTION_ROLE_NAMES, *self._ACHIEVEMENT_ROLE_NAMES,
+                    *self._ACTIVITY_ROLE_NAMES, *self._SPECIAL_ROLE_NAMES,
+                )),
+            }
+        }
+        target_ids = progression_sync_target_ids(
+            member_role_ids, managed_role_ids, data.keys(),
+        )
         targets = [
             (uid, members[uid], data.get(uid) if isinstance(data.get(uid), dict) else {})
             for uid in target_ids if uid in members
@@ -1733,7 +1783,7 @@ class AstralActivities(commands.Cog):
         failures = {}
         print(
             f"[ASTRIX] progression_sync legacy-role migration starting: "
-            f"members_to_check={len(targets)}, cached_members={len(members)}.",
+            f"members_to_check={len(targets)}, saved_players={len(data)}, cached_members={len(members)}.",
             flush=True,
         )
         await progress_message.edit(
@@ -1773,7 +1823,7 @@ class AstralActivities(commands.Cog):
         failure_text = ", ".join(f"{key}: {value}" for key, value in sorted(failures.items())) or "none"
         summary = (
             "**ASTRIX Player Progression repair complete.**\n"
-            f"Legacy Explorer holders checked: **{checked}**\n"
+            f"Players/managed-role holders checked: **{checked}**\n"
             f"Roles reconciled: **{synced}** • Already correct: **{already}**\n"
             f"Failures: **{failed}** ({failure_text})"
         )
