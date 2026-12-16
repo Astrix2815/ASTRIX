@@ -713,3 +713,46 @@ for _locale, _translation in {
     HELP_PHRASES.setdefault(_locale, {})["Open the private Astral Arcade: choose a game, then Easy / Medium / Hard. Memory has eight recall mechanics, Cipher has four puzzle formats, Geode Expedition has four scanner encounters, and Astral Raid is a three-turn solo encounter. One scored attempt per game each day; unlimited zero-reward Practice Mode afterwards. Use /activities for a private session."] = _translation
 
     HELP_PHRASES.setdefault(_locale, {})["Open the Astral Arcade: eight Memory mechanics, four Cipher puzzles, four Geode scanner encounters and four solo Raid encounters. One reward-eligible attempt per game daily; unlimited Practice Mode afterwards."] = _translation
+
+
+# Keep the Museum Build feature and per-game Build Data commands distinct in Help.
+_HELP_BUILD_SEPARATION = {
+    "Open the Museum Build Archive and its interactive character build pages.": {
+        "vi": "Mở Kho Build của Museum và các trang build nhân vật tương tác.",
+        "ja": "Museumのビルドアーカイブと、キャラクター向けのインタラクティブなビルドページを開きます。",
+        "zh-CN": "打开 Museum Build 档案及其互动角色配装页面。",
+        "hi": "Museum Build Archive और उसके इंटरैक्टिव कैरेक्टर बिल्ड पेज खोलें।",
+        "ko": "Museum Build 아카이브와 캐릭터 빌드 인터랙티브 페이지를 엽니다.",
+    },
+    "Look up character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. Separate from the Museum Build feature.": {
+        "vi": "Tra cứu Build Data nhân vật cho HSR, Genshin, Wuthering Waves, ZZZ và Endfield. Tách biệt với tính năng Build của Museum.",
+        "ja": "HSR、原神、鳴潮、ZZZ、Endfieldのキャラクタービルドデータを検索します。MuseumのBuild機能とは別です。",
+        "zh-CN": "查询 HSR、原神、鸣潮、绝区零和终末地的角色配装数据。与 Museum Build 功能相互独立。",
+        "hi": "HSR, Genshin, Wuthering Waves, ZZZ और Endfield के कैरेक्टर Build Data देखें। यह Museum Build सुविधा से अलग है।",
+        "ko": "HSR, 원신, 명조, ZZZ, 엔드필드 캐릭터 Build Data를 조회합니다. Museum Build 기능과는 별개입니다.",
+    },
+    "✦ Per-game Build Data": {
+        "vi": "✦ Build Data theo từng game",
+        "ja": "✦ ゲーム別ビルドデータ",
+        "zh-CN": "✦ 分游戏配装数据",
+        "hi": "✦ गेम-विशिष्ट Build Data",
+        "ko": "✦ 게임별 Build Data",
+    },
+    "Use the matching game command in its assigned channel. These lookups are separate from the Museum's a build feature.": {
+        "vi": "Dùng lệnh tương ứng trong kênh của game đó. Các tra cứu này tách biệt với tính năng a build của Museum.",
+        "ja": "各ゲーム専用チャンネルで対応するコマンドを使用してください。Museumの a build 機能とは別の検索機能です。",
+        "zh-CN": "请在对应游戏的专属频道使用相应命令。这些查询与 Museum 的 a build 功能相互独立。",
+        "hi": "संबंधित गेम के निर्धारित चैनल में उसका कमांड उपयोग करें। ये लुकअप Museum के a build फीचर से अलग हैं।",
+        "ko": "해당 게임 전용 채널에서 맞는 명령어를 사용하세요. 이 조회 기능은 Museum의 a build 기능과 별개입니다.",
+    },
+    "Open the {game} character Build Data entry with artwork and source links.": {
+        "vi": "Mở mục Build Data nhân vật {game}, kèm hình minh họa và liên kết nguồn.",
+        "ja": "{game}のキャラクターBuild Dataを、アートワークと参照リンク付きで開きます。",
+        "zh-CN": "打开 {game} 角色配装数据条目，包含角色图片和资料来源链接。",
+        "hi": "{game} कैरेक्टर Build Data प्रविष्टि को आर्टवर्क और स्रोत लिंक के साथ खोलें।",
+        "ko": "{game} 캐릭터 Build Data 항목을 아트워크 및 출처 링크와 함께 엽니다.",
+    },
+}
+for _source, _translations in _HELP_BUILD_SEPARATION.items():
+    for _locale, _translation in _translations.items():
+        HELP_PHRASES.setdefault(_locale, {})[_source] = _translation
