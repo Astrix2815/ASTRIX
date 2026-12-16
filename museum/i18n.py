@@ -9869,6 +9869,51 @@ PHRASES.setdefault("ko", {}).update({
     "Memorize these five symbols. They will disappear when you continue: {sequence}": "이 다섯 기호를 기억하세요. 계속하면 사라집니다: {sequence}"
 })
 
+PHRASES.setdefault("vi", {}).update({
+    "This activity menu belongs to another player.": "Menu hoạt động này thuộc về người chơi khác.",
+    "This challenge has already ended.": "Thử thách này đã kết thúc.",
+    "Correct!": "Chính xác!",
+    "Not quite!": "Chưa chính xác!",
+    "You have already claimed today's reward for this game. Come back tomorrow!": "Bạn đã nhận điểm hôm nay từ trò chơi này rồi. Hãy quay lại vào ngày mai!",
+    "🎮 Gameplay commands are only available in the designated ASTRIX game categories.": "🎮 Các lệnh gameplay chỉ dùng được trong hai category trò chơi được chỉ định của ASTRIX."
+})
+
+PHRASES.setdefault("ja", {}).update({
+    "This activity menu belongs to another player.": "このアクティビティメニューは別のプレイヤーのものです。",
+    "This challenge has already ended.": "このチャレンジは終了しました。",
+    "Correct!": "正解！",
+    "Not quite!": "不正解です！",
+    "You have already claimed today's reward for this game. Come back tomorrow!": "このゲームの本日の報酬は受け取り済みです。明日また挑戦してください！",
+    "🎮 Gameplay commands are only available in the designated ASTRIX game categories.": "🎮 ゲームプレイコマンドは、指定されたASTRIXゲームカテゴリでのみ使用できます。"
+})
+
+PHRASES.setdefault("zh-CN", {}).update({
+    "This activity menu belongs to another player.": "此活动菜单属于另一位玩家。",
+    "This challenge has already ended.": "此挑战已结束。",
+    "Correct!": "回答正确！",
+    "Not quite!": "不太正确！",
+    "You have already claimed today's reward for this game. Come back tomorrow!": "你今天已经领取过这个游戏的奖励了。明天再来吧！",
+    "🎮 Gameplay commands are only available in the designated ASTRIX game categories.": "🎮 游戏玩法指令仅可在 ASTRIX 指定的游戏分类中使用。"
+})
+
+PHRASES.setdefault("hi", {}).update({
+    "This activity menu belongs to another player.": "यह गतिविधि मेनू किसी अन्य खिलाड़ी का है।",
+    "This challenge has already ended.": "यह चुनौती समाप्त हो चुकी है।",
+    "Correct!": "सही!",
+    "Not quite!": "पूरी तरह सही नहीं!",
+    "You have already claimed today's reward for this game. Come back tomorrow!": "आप आज इस गेम का इनाम पहले ही ले चुके हैं। कल फिर आएँ!",
+    "🎮 Gameplay commands are only available in the designated ASTRIX game categories.": "🎮 गेमप्ले कमांड केवल निर्धारित ASTRIX गेम श्रेणियों में उपलब्ध हैं।"
+})
+
+PHRASES.setdefault("ko", {}).update({
+    "This activity menu belongs to another player.": "이 활동 메뉴는 다른 플레이어의 것입니다.",
+    "This challenge has already ended.": "이 도전은 이미 종료되었습니다.",
+    "Correct!": "정답입니다!",
+    "Not quite!": "아쉽지만 오답입니다!",
+    "You have already claimed today's reward for this game. Come back tomorrow!": "오늘 이 게임의 보상은 이미 받았습니다. 내일 다시 도전하세요!",
+    "🎮 Gameplay commands are only available in the designated ASTRIX game categories.": "🎮 게임플레이 명령어는 지정된 ASTRIX 게임 카테고리에서만 사용할 수 있습니다."
+})
+
 def ui_text(language: str | None, value: str) -> str:
     """Translate UI labels safely without rewriting game data or user content.
 
