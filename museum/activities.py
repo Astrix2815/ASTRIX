@@ -264,7 +264,7 @@ def _make_expedition_challenge(language):
         prompt = _tr(
             language,
             "A scout beacon sends the code '{signal}'. The field journal says the correct trail is marked by {clue}. Which sector should you follow?",
-            signal=f"{random.choice(('A7-19', 'C2-44', 'M8-03', 'R5-21'))} — {_tr(language, 'Sector clues')}: {scan}",
+            signal=f"{random.choice(('A7-19', 'C2-44', 'M8-03', 'R5-21'))} | {scan}",
             clue=clues[answer],
         )
         explanation = _tr(
