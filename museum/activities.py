@@ -785,7 +785,6 @@ class ActivityCipherModal(discord.ui.Modal):
             max_length=80,
         )
         self.add_item(self.answer_input)
-        localize_view(self, view.language)
 
     async def on_submit(self, interaction):
         view = self.game_view
@@ -886,7 +885,7 @@ class ActivityRaidView(discord.ui.View):
         embed.set_footer(text=_activity_footer(self.language, not self.reward_eligible))
         return embed
 
-    async def _choose(self, choice):
+    def _choose(self, choice):
         async def callback(interaction):
             if not await self.cog._interaction_allowed(interaction):
                 return
@@ -1571,6 +1570,55 @@ class AstralActivities(commands.Cog):
             view.message = await interaction.original_response()
         except (discord.NotFound, discord.HTTPException):
             pass
+
+    async def finish_activity(self, interaction, key, difficulty, reward, explanation,
+                              correct, reward_eligible, phone_mode=False,
+                              score_override=None):
+        if not await self._interaction_allowed(interaction):
+            return
+        if reward_eligible:
+            score = int(score_override) if score_override is not None else (
+                int(reward) if correct else max(5, int(reward) // 4)
+            )
+            result = await self.record_result(interaction.user.id, key, score, correct)
+        else:
+            result = (
+                "Practice run complete — no Astral Points, Coins or resources were awarded. "
+                "Your daily reward eligibility is unchanged."
+            )
+        language = await self._language(interaction.user.id)
+        awarded = 0 if not reward_eligible else score
+        title = "Correct!" if correct else "Not quite!"
+        embed = discord.Embed(
+            title=f"{'✦' if correct else '◇'}  {ui_text(language, title)}",
+            description=(
+                ui_text(language, explanation)
+                + "\n\n"
+                + f"**{_difficulty_name(language, difficulty).upper()} · {awarded} AP MAX**\n"
+                + ui_text(language, result)
+            ),
+            color=_ACTIVITY_COLORS[key] if correct else discord.Color.from_rgb(91, 96, 130),
+        )
+        embed.set_footer(text=_activity_footer(language, not reward_eligible))
+        result_view = ActivityResultView(
+            self, interaction.user.id, language, key, difficulty,
+            phone_mode=phone_mode,
+        )
+        banner = render_activity_banner(
+            "results", difficulty.upper(),
+            "SCORE RUN COMPLETE" if reward_eligible else "PRACTICE COMPLETE",
+            ui_text(language, "Challenge Results"),
+            "Correct answer" if correct else "Answer review",
+            explanation, result,
+            metrics=[f"{awarded} AP AWARDED", "CORRECT" if correct else "REVIEW"],
+            phone_mode=phone_mode,
+            _locale=language,
+        )
+        file = discord.File(io.BytesIO(to_png_bytes(banner)), filename="astral_result.png")
+        embed.set_image(url="attachment://astral_result.png")
+        await interaction.response.edit_message(
+            embed=embed, view=result_view, attachments=[file]
+        )
 
     async def record_result(self, uid, key, score, correct):
         import asyncio
