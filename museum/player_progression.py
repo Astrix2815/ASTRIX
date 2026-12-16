@@ -7,13 +7,15 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+# Seven visually separated hues: slate → teal → blue → violet → crimson → orange → gold.
+# These are deliberately not adjacent shades, so roles remain easy to distinguish in Discord.
 MAIN_ROLE_LADDER = (
-    (0, "ASTRIX • Newcomer", 0x8E94A8),
-    (3, "ASTRIX • Explorer", 0x55C8E8),
-    (7, "ASTRIX • Adventurer", 0x4B91E8),
-    (12, "ASTRIX • Veteran", 0x9B7BFF),
-    (18, "ASTRIX • Elite", 0xC06BDB),
-    (24, "ASTRIX • Master", 0xE6A04B),
+    (0, "ASTRIX • Newcomer", 0x8793A8),
+    (3, "ASTRIX • Explorer", 0x00BFA6),
+    (7, "ASTRIX • Adventurer", 0x2878D0),
+    (12, "ASTRIX • Veteran", 0x8E44AD),
+    (18, "ASTRIX • Elite", 0xD64550),
+    (24, "ASTRIX • Master", 0xE67E22),
     (30, "ASTRIX • Astral Legend", 0xF1C40F),
 )
 
