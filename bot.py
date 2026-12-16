@@ -1925,7 +1925,7 @@ class HelpMenuView(discord.ui.LayoutView):
       ("museum_events", "06 / Events & Community", "🎉", "View events, timers, rankings, surveys and community support."),
       ("museum_controls", "07 / Interactive & Accessibility", "🎛️", "Open the Hub, choose language, set your timezone and configure accessible screens."),
       ("museum_community", "08 / Community Assistant & Privacy", "🤖", "Chat with ASTRIX, manage optional saved AI memory and review knowledge controls."),
-      ("museum_activities", "09 / Astral Activities", "🎮", "Play skill challenges, earn capped Astral Points once per game daily, then continue with unlimited reward-free practice."),
+      ("museum_activities", "09 / Astral Activities", "🎮", "Play skill challenges, explore the Astral leaderboard and earn Astral Points for the leaderboard."),
   )
 
   MUSEUM_COMMANDS = {
