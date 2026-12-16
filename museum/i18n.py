@@ -37005,3 +37005,58 @@ _ARCADE_DIFFICULTY_UI_COPY = {
 }
 for _locale, _phrases in _ARCADE_DIFFICULTY_UI_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+# Tier-scaled challenge prompts for Memory and Geode Expedition.
+_ARCADE_TIER_PROMPT_COPY = {
+    "vi": {
+        "Memorize the highlighted square in this {size}×{size} grid:\n{grid}": "Ghi nhớ ô được tô sáng trong lưới {size}×{size} này:\n{grid}",
+        "Watch this {count}-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "Quan sát tín hiệu {count} nhịp: {sequence}. Ghi nhớ biểu tượng xuất hiện trước nhịp cuối hai nhịp.",
+        "The relic's signature is two identical adjacent symbols. Trace readings — {scan}. Which sector contains the matching signature?": "Dấu hiệu của di vật là hai biểu tượng giống nhau nằm cạnh nhau. Kết quả truy vết — {scan}. Khu vực nào có dấu hiệu trùng khớp?",
+        "The {sector} trace contains adjacent matching relic symbols ({symbol}).": "Dấu vết ở khu vực {sector} có hai biểu tượng di vật giống nhau nằm cạnh nhau ({symbol})."
+    },
+    "ja": {
+        "Memorize the highlighted square in this {size}×{size} grid:\n{grid}": "この{size}×{size}グリッドでハイライトされたマスを覚えてください：\n{grid}",
+        "Watch this {count}-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "この{count}拍の信号を確認してください：{sequence}。最後の拍の2拍前に現れた記号を覚えてください。",
+        "The relic's signature is two identical adjacent symbols. Trace readings — {scan}. Which sector contains the matching signature?": "遺物の識別サインは、隣り合う同じ記号2つです。トレース結果 — {scan}。一致するサインがある区域は？",
+        "The {sector} trace contains adjacent matching relic symbols ({symbol}).": "{sector}区域のトレースには、隣り合う同じ遺物記号（{symbol}）があります。"
+    },
+    "zh-CN": {
+        "Memorize the highlighted square in this {size}×{size} grid:\n{grid}": "记住这个 {size}×{size} 网格中高亮的方格：\n{grid}",
+        "Watch this {count}-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "观察这组 {count} 拍信号：{sequence}。记住倒数第三拍出现的符号。",
+        "The relic's signature is two identical adjacent symbols. Trace readings — {scan}. Which sector contains the matching signature?": "遗物标记是两个相邻的相同符号。追踪读数 — {scan}。哪个区域包含匹配标记？",
+        "The {sector} trace contains adjacent matching relic symbols ({symbol}).": "{sector}区域的追踪结果包含两个相邻且相同的遗物符号（{symbol}）。"
+    },
+    "hi": {
+        "Memorize the highlighted square in this {size}×{size} grid:\n{grid}": "इस {size}×{size} ग्रिड में हाइलाइट किए गए खाने को याद रखें:\n{grid}",
+        "Watch this {count}-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "इस {count}-बीट संकेत को देखें: {sequence}। अंतिम बीट से दो बीट पहले आया प्रतीक याद रखें।",
+        "The relic's signature is two identical adjacent symbols. Trace readings — {scan}. Which sector contains the matching signature?": "अवशेष का संकेत दो एक जैसे साथ-साथ वाले प्रतीक हैं। ट्रेस रीडिंग — {scan}। किस क्षेत्र में मेल खाता संकेत है?",
+        "The {sector} trace contains adjacent matching relic symbols ({symbol}).": "{sector} ट्रेस में अवशेष के दो समान पास-पास वाले प्रतीक ({symbol}) हैं।"
+    },
+    "ko": {
+        "Memorize the highlighted square in this {size}×{size} grid:\n{grid}": "이 {size}×{size} 격자에서 강조된 칸을 기억하세요:\n{grid}",
+        "Watch this {count}-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "이 {count}박자 신호를 확인하세요: {sequence}. 마지막 박자보다 두 박자 앞에 나온 기호를 기억하세요.",
+        "The relic's signature is two identical adjacent symbols. Trace readings — {scan}. Which sector contains the matching signature?": "유물의 표식은 서로 인접한 동일한 기호 두 개입니다. 추적 판독값 — {scan}. 일치하는 표식이 있는 구역은?",
+        "The {sector} trace contains adjacent matching relic symbols ({symbol}).": "{sector} 추적 결과에 서로 인접한 동일한 유물 기호({symbol})가 있습니다."
+    },
+    "es": {
+        "Memorize the highlighted square in this {size}×{size} grid:\n{grid}": "Memoriza la casilla resaltada en esta cuadrícula de {size}×{size}:\n{grid}",
+        "Watch this {count}-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "Observa esta señal de {count} pulsos: {sequence}. Recuerda el símbolo que apareció dos pulsos antes del último.",
+        "The relic's signature is two identical adjacent symbols. Trace readings — {scan}. Which sector contains the matching signature?": "La firma de la reliquia son dos símbolos idénticos adyacentes. Lecturas del rastreo — {scan}. ¿Qué sector contiene la firma coincidente?",
+        "The {sector} trace contains adjacent matching relic symbols ({symbol}).": "El rastreo del sector {sector} contiene símbolos de reliquia idénticos y adyacentes ({symbol})."
+    },
+    "fr": {
+        "Memorize the highlighted square in this {size}×{size} grid:\n{grid}": "Mémorisez la case surlignée dans cette grille de {size}×{size} :\n{grid}",
+        "Watch this {count}-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "Observez ce signal de {count} temps : {sequence}. Retenez le symbole apparu deux temps avant le dernier.",
+        "The relic's signature is two identical adjacent symbols. Trace readings — {scan}. Which sector contains the matching signature?": "La signature de la relique est composée de deux symboles identiques côte à côte. Traces — {scan}. Quel secteur contient la signature correspondante ?",
+        "The {sector} trace contains adjacent matching relic symbols ({symbol}).": "La trace du secteur {sector} contient deux symboles de relique identiques côte à côte ({symbol})."
+    },
+    "de": {
+        "Memorize the highlighted square in this {size}×{size} grid:\n{grid}": "Merke dir das hervorgehobene Feld in diesem {size}×{size}-Raster:\n{grid}",
+        "Watch this {count}-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "Beobachte dieses Signal mit {count} Schlägen: {sequence}. Merke dir das Symbol zwei Schläge vor dem letzten.",
+        "The relic's signature is two identical adjacent symbols. Trace readings — {scan}. Which sector contains the matching signature?": "Die Signatur des Relikts besteht aus zwei gleichen benachbarten Symbolen. Spurenmessungen — {scan}. Welcher Sektor enthält die passende Signatur?",
+        "The {sector} trace contains adjacent matching relic symbols ({symbol}).": "Die Spur im Sektor {sector} enthält zwei gleiche benachbarte Reliktsymbole ({symbol})."
+    }
+}
+for _locale, _phrases in _ARCADE_TIER_PROMPT_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
