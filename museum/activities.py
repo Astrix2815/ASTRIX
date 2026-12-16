@@ -4,6 +4,7 @@ from __future__ import annotations
 import random
 import asyncio
 import io
+import unicodedata
 from datetime import datetime, timezone
 
 import discord
@@ -24,7 +25,7 @@ from museum.player_progression import (
 
 DAILY_CAP = 100
 REWARDS = {"memory": 30, "cipher": 30, "expedition": 20, "raid": 20}
-DIFFICULTY_MULTIPLIERS = {"easy": 0.50, "medium": 0.75, "hard": 1.00}
+DIFFICULTY_MULTIPLIERS = {"easy": 0.50, "medium": 0.75, "hard": 1.00, "impossible": 1.00}
 
 
 def _difficulty_reward(key, difficulty):
@@ -33,7 +34,7 @@ def _difficulty_reward(key, difficulty):
     tier = str(difficulty or "medium").lower()
     if tier == "easy":
         return cap // 2
-    if tier == "hard":
+    if tier in {"hard", "impossible"}:
         return cap
     return (cap * 3 + 3) // 4
 
@@ -187,6 +188,49 @@ def _activity_label(language, key):
     return ui_text(language, LABELS[key])
 
 
+
+_ACTIVITY_EXTRA_COPY = {
+    "Impossible": {
+        "vi": "Bất khả thi", "ja": "不可能", "zh-CN": "不可能",
+        "hi": "असंभव", "ko": "불가능",
+    },
+    "Enter Answer": {
+        "vi": "Nhập đáp án", "ja": "答えを入力", "zh-CN": "输入答案",
+        "hi": "उत्तर दर्ज करें", "ko": "정답 입력",
+    },
+    "Submit your exact answer": {
+        "vi": "Nhập chính xác đáp án", "ja": "正確な答えを入力",
+        "zh-CN": "输入准确答案", "hi": "सटीक उत्तर दर्ज करें",
+        "ko": "정확한 답 입력",
+    },
+    "Type your answer here": {
+        "vi": "Nhập đáp án tại đây", "ja": "ここに答えを入力",
+        "zh-CN": "在此输入答案", "hi": "यहाँ अपना उत्तर लिखें",
+        "ko": "여기에 정답 입력",
+    },
+    "Impossible mode removes multiple-choice hints. Enter the exact answer.": {
+        "vi": "Chế độ Bất khả thi loại bỏ toàn bộ gợi ý trắc nghiệm. Hãy tự nhập đáp án chính xác.",
+        "ja": "不可能モードでは選択肢のヒントがありません。正確な答えを入力してください。",
+        "zh-CN": "不可能模式移除所有选择题提示，请直接输入准确答案。",
+        "hi": "असंभव मोड में बहुविकल्पीय संकेत नहीं हैं। सटीक उत्तर स्वयं दर्ज करें।",
+        "ko": "불가능 모드에서는 객관식 힌트가 없습니다. 정답을 직접 입력하세요。",
+    },
+}
+
+def _activity_text(language, phrase):
+    locale = normalize_language(language)
+    return _ACTIVITY_EXTRA_COPY.get(phrase, {}).get(locale, phrase)
+
+
+def _normalize_activity_answer(value):
+    """Normalize harmless casing/spacing differences without accepting near-misses."""
+    text = unicodedata.normalize("NFKC", str(value or "")).strip().casefold()
+    text = text.replace("->", "→").replace("➜", "→")
+    text = " ".join(text.split())
+    text = text.replace(" → ", "→").replace("→ ", "→").replace(" →", "→")
+    return text
+
+
 def _activity_coin_reward(key, correct):
     """Astral Activities award leaderboard points only, never farmable currency."""
     return 0
@@ -281,11 +325,11 @@ def _memory_options(answer, mode, symbols, count=5):
 def _make_cipher_challenge(language, difficulty=None):
     """Generate a cipher puzzle whose numeric complexity follows the selected tier."""
     mode = random.choice(("equation", "sequence", "binary", "caesar"))
-    tiers = {"easy": "I", "medium": "II", "hard": "III"}
+    tiers = {"easy": "I", "medium": "II", "hard": "III", "impossible": "IV"}
     tier = tiers.get(str(difficulty or "").lower(), random.choice(("I", "II", "III")))
 
     if mode == "equation":
-        upper = {"I": 12, "II": 18, "III": 26}[tier]
+        upper = {"I": 12, "II": 18, "III": 48, "IV": 90}[tier]
         sun, diamond = random.randint(3, upper), random.randint(2, max(9, upper - 2))
         answer = sun * 2 + diamond
         prompt = _tr(
@@ -298,10 +342,18 @@ def _make_cipher_challenge(language, difficulty=None):
         distractors.extend(answer + offset for offset in range(1, 8))
         options = [answer] + [value for value in distractors if value != answer]
     elif mode == "sequence":
-        start = random.randint(2, 12 if tier == "I" else 20 if tier == "II" else 35)
-        step = random.randint(2, 6 if tier == "I" else 9 if tier == "II" else 13)
-        length = random.randint(3, 4 if tier == "I" else 5 if tier == "II" else 7)
-        if random.choice((True, False)):
+        start = random.randint(2, 12 if tier == "I" else 20 if tier == "II" else 60 if tier == "III" else 120)
+        step = random.randint(2, 6 if tier == "I" else 9 if tier == "II" else 18 if tier == "III" else 35)
+        length = random.randint(3, 4 if tier == "I" else 5 if tier == "II" else 9 if tier == "III" else 12)
+        if tier in {"III", "IV"} and random.choice((True, False)):
+            acceleration = random.randint(2, 5 if tier == "III" else 11)
+            differences = [step + acceleration * index for index in range(length)]
+            values = [start]
+            for difference in differences[:-1]:
+                values.append(values[-1] + difference)
+            answer = values[-1] + differences[-1]
+            rule = _tr(language, "The difference increases by {step} each time.", step=acceleration)
+        elif random.choice((True, False)):
             values = [start + step * index for index in range(length)]
             answer = values[-1] + step
             rule = _tr(language, "Each step increases by {step}.", step=step)
@@ -316,7 +368,7 @@ def _make_cipher_challenge(language, difficulty=None):
         explanation = _tr(language, "The next value is {answer}. {rule}", answer=answer, rule=rule)
         options = [answer, answer + step, max(1, answer - step), answer + step * 2, answer + 1]
     elif mode == "binary":
-        bits = random.randint(5, 6 if tier == "I" else 7 if tier == "II" else 8)
+        bits = random.randint(5, 6 if tier == "I" else 8 if tier == "II" else 13 if tier == "III" else 18)
         answer = random.randint(2 ** (bits - 1), (2 ** bits) - 1)
         binary = format(answer, f"0{bits}b")
         prompt = _tr(language, "Convert the binary rune {binary} into a decimal number.", binary=binary)
@@ -325,7 +377,7 @@ def _make_cipher_challenge(language, difficulty=None):
     else:
         words = ("NOVA", "LUNA", "ORBIT", "STAR", "ECHO", "COMET", "ASTRA")
         word = random.choice(words)
-        shift = random.randint(1, 5 if tier == "I" else 9 if tier == "II" else 13)
+        shift = random.randint(1, 5 if tier == "I" else 9 if tier == "II" else 22 if tier == "III" else 25)
         alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
         encoded = "".join(alphabet[(alphabet.index(char) + shift) % 26] for char in word)
         answer = word
@@ -449,9 +501,13 @@ def _make_expedition_challenge(language, difficulty="medium"):
             )
 
     elif mode == "resonance":
-        target = random.randint(*{"easy": (2, 8), "medium": (4, 16), "hard": (12, 32)}.get(difficulty, (4, 16)))
-        ceiling = max(10, target + 5)
-        readings = {sector: random.choice([n for n in range(1, ceiling + 1) if n != target]) for sector in sectors}
+        target = random.randint(*{"easy": (2, 8), "medium": (4, 16), "hard": (120, 260), "impossible": (700, 1800)}.get(difficulty, (4, 16)))
+        decoy_offsets = list(range(-9, 10)) if difficulty in {"hard", "impossible"} else list(range(1, max(10, target + 5)))
+        readings = {}
+        for sector in sectors:
+            offset = random.choice([n for n in decoy_offsets if n != 0])
+            readings[sector] = max(1, target + offset)
+        readings[answer] = target
         readings[answer] = target
         scan = " | ".join(f"{_tr(language, sector)}: {readings[sector]}" for sector in sectors)
         prompt = _tr(
@@ -490,7 +546,7 @@ def _make_expedition_challenge(language, difficulty="medium"):
 
     else:  # relic_trace
         symbols = ("✦", "◆", "☾", "◇")
-        trace_length = {"easy": 3, "medium": 4, "hard": 5}.get(difficulty, 4)
+        trace_length = {"easy": 3, "medium": 4, "hard": 9, "impossible": 14}.get(difficulty, 4)
         traces = {}
         for sector in sectors:
             trace = []
@@ -607,19 +663,19 @@ def _make_raid_challenge(language, difficulty="medium"):
     elif mode == "shield":
         cycle = list(sectors)
         random.shuffle(cycle)
-        phase = random.randint(1, {"easy": 4, "medium": 6, "hard": 8}.get(difficulty, 6))
+        phase = random.randint(1, {"easy": 4, "medium": 6, "hard": 16, "impossible": 28}.get(difficulty, 6))
         answer = cycle[(phase - 1) % len(cycle)]
         displayed_cycle = (cycle * 2)[:phase]
         values = {"cycle": " → ".join(displayed_cycle), "phase": phase, "sector": answer}
     elif mode == "power":
-        target = random.randint(*{"easy": (8, 20), "medium": (12, 35), "hard": (30, 60)}.get(difficulty, (12, 35)))
+        target = random.randint(*{"easy": (8, 20), "medium": (12, 35), "hard": (120, 260), "impossible": (700, 1800)}.get(difficulty, (12, 35)))
         readings = {sector: random.choice([n for n in range(8, max(35, target + 12)) if n != target]) for sector in sectors}
         readings[answer] = target
         scan = " | ".join(f"{sector}: {readings[sector]}" for sector in sectors)
         values = {"target": target, "scan": scan, "sector": answer}
     else:
         marker_pool = ("✦", "◆", "☾", "◇", "⌘", "⬟")
-        markers = marker_pool[:{"easy": 4, "medium": 6, "hard": 6}.get(difficulty, 6)]
+        markers = marker_pool[:{"easy": 4, "medium": 6, "hard": 6, "impossible": 6}.get(difficulty, 6)]
         marker = random.choice(markers)
         readings = {sector: random.choice([item for item in markers if item != marker]) for sector in sectors}
         readings[answer] = marker
@@ -636,18 +692,18 @@ def _make_raid_challenge(language, difficulty="medium"):
 def _make_memory_challenge(language, difficulty="medium"):
     """Generate one of eight memory mechanics with tier-scaled recall load."""
     difficulty = str(difficulty or "medium").lower()
-    sequence_lengths = {"easy": (4, 5), "medium": (6, 8), "hard": (9, 11)}.get(difficulty, (6, 8))
-    echo_lengths = {"easy": (4, 5), "medium": (6, 8), "hard": (9, 11)}.get(difficulty, (6, 8))
-    match_sizes = {"easy": 4, "medium": 5, "hard": 6}.get(difficulty, 5)
-    shift_sizes = {"easy": 3, "medium": 4, "hard": 5}.get(difficulty, 4)
-    motif_sizes = {"easy": 2, "medium": 3, "hard": 4}.get(difficulty, 3)
-    path_lengths = {"easy": (3, 4), "medium": (5, 6), "hard": (8, 9)}.get(difficulty, (5, 6))
-    grid_sizes = {"easy": 3, "medium": 4, "hard": 5}.get(difficulty, 4)
-    nback_lengths = {"easy": 5, "medium": 6, "hard": 8}.get(difficulty, 6)
+    sequence_lengths = {"easy": (4, 5), "medium": (6, 8), "hard": (14, 17), "impossible": (20, 26)}.get(difficulty, (6, 8))
+    echo_lengths = {"easy": (4, 5), "medium": (6, 8), "hard": (14, 17), "impossible": (20, 26)}.get(difficulty, (6, 8))
+    match_sizes = {"easy": 4, "medium": 5, "hard": 8, "impossible": 10}.get(difficulty, 5)
+    shift_sizes = {"easy": 3, "medium": 4, "hard": 7, "impossible": 9}.get(difficulty, 4)
+    motif_sizes = {"easy": 2, "medium": 3, "hard": 6, "impossible": 8}.get(difficulty, 3)
+    path_lengths = {"easy": (3, 4), "medium": (5, 6), "hard": (14, 17), "impossible": (22, 28)}.get(difficulty, (5, 6))
+    grid_sizes = {"easy": 3, "medium": 4, "hard": 7, "impossible": 9}.get(difficulty, 4)
+    nback_lengths = {"easy": 5, "medium": 6, "hard": 13, "impossible": 18}.get(difficulty, 6)
     symbol_sets = [
         ["✦", "◆", "☾", "✧", "●", "⬟"],
         ["α", "β", "γ", "δ", "ε", "ζ"],
-        ["♈", "♉", "♊", "♋", "♌", "♍"],
+        ["♈", "♉", "♊", "♋", "♌", "♍", "♎", "♏", "♐", "♑", "♒", "♓"],
     ]
     symbols = random.choice(symbol_sets)
     mode = random.choice((
@@ -657,7 +713,7 @@ def _make_memory_challenge(language, difficulty="medium"):
 
     if mode == "sequence":  # Stellar Sequence
         length = random.randint(*sequence_lengths)
-        sequence = [random.choice(symbols[:5]) for _ in range(length)]
+        sequence = [random.choice(symbols[:min(len(symbols), 5 + (2 if difficulty == "hard" else 5 if difficulty == "impossible" else 0))]) for _ in range(length)]
         answer = " → ".join(sequence)
         reveal = _tr(language, "Memorize the stellar sequence ({count} symbols): {sequence}",
                      count=length, sequence="  ".join(sequence))
@@ -697,7 +753,8 @@ def _make_memory_challenge(language, difficulty="medium"):
         option_mode, option_symbols = "match", symbols[:max(match_sizes, 5)]
 
     elif mode == "shift":  # Reality Shift
-        board = random.sample(symbols[:5], min(shift_sizes, len(symbols[:5])))
+        board_pool = symbols[:min(len(symbols), max(5, shift_sizes + 1))]
+        board = random.sample(board_pool, min(shift_sizes, len(board_pool)))
         changed_index = random.randrange(len(board))
         answer = board[changed_index]
         replacement_symbol = random.choice([item for item in symbols if item not in board])
@@ -748,7 +805,8 @@ def _make_memory_challenge(language, difficulty="medium"):
         option_mode, option_symbols = "position", symbols
 
     elif mode == "pattern":  # Pattern Forge
-        motif = random.sample(symbols[:5], min(motif_sizes, len(symbols[:5])))
+        motif_pool = symbols[:min(len(symbols), max(5, motif_sizes + 1))]
+        motif = random.sample(motif_pool, min(motif_sizes, len(motif_pool)))
         sequence = motif + motif + motif[:-1]
         answer = motif[-1]
         reveal = _tr(language, "Memorize the repeating pattern: {sequence}",
@@ -1007,7 +1065,7 @@ class ActivityDifficultyView(discord.ui.View):
         self.cog, self.owner_id, self.language, self.key = cog, int(owner_id), language, key
         self.reward_eligible = bool(reward_eligible)
         options = []
-        for difficulty, label, emoji in (("easy", "Easy", "🟢"), ("medium", "Medium", "🔵"), ("hard", "Hard", "🟠")):
+        for difficulty, label, emoji in (("easy", "Easy", "🟢"), ("medium", "Medium", "🔵"), ("hard", "Hard", "🟠"), ("impossible", "Impossible", "🔴")):
             amount = _difficulty_reward(key, difficulty) if self.reward_eligible else 0
             options.append(discord.SelectOption(label=f"{ui_text(language, label)} · {amount} AP"[:100],
                                                 value=difficulty, emoji=emoji))
@@ -1023,7 +1081,7 @@ class ActivityDifficultyView(discord.ui.View):
 
     async def _select_difficulty(self, interaction):
         selected = interaction.data.get("values", [None])[0]
-        if selected in {"easy", "medium", "hard"}:
+        if selected in {"easy", "medium", "hard", "impossible"}:
             await self._choose(selected)(interaction)
 
     def _choose(self, difficulty):
@@ -1051,6 +1109,24 @@ class ActivityDifficultyView(discord.ui.View):
             item.disabled = True
 
 
+class ActivityAnswerModal(discord.ui.Modal):
+    """Exact-answer entry for Impossible mode; no answer choices are exposed."""
+
+    def __init__(self, parent):
+        super().__init__(title=_activity_text(parent.language, "Submit your exact answer"), timeout=300)
+        self.parent = parent
+        self.answer_input = discord.ui.TextInput(
+            label=_activity_text(parent.language, "Enter Answer"),
+            placeholder=_activity_text(parent.language, "Type your answer here"),
+            required=True, max_length=2000, style=discord.TextStyle.short,
+        )
+        self.add_item(self.answer_input)
+
+    async def on_submit(self, interaction):
+        await interaction.response.defer(thinking=False)
+        await self.parent._resolve_answer(interaction, str(self.answer_input.value), modal_submit=True)
+
+
 class ActivityGameView(discord.ui.View):
     def __init__(self, cog, owner_id, language, key, answer, options, reward, explanation,
                  reward_eligible=True, difficulty="medium", phone_mode=False):
@@ -1062,13 +1138,21 @@ class ActivityGameView(discord.ui.View):
         self.explanation, self.finished = explanation, False
         self.message = None
         self.options = [str(option) for option in options]
-        selector = discord.ui.Select(
-            placeholder=ui_text(language, "Choose your answer"),
-            min_values=1, max_values=1,
-            options=[discord.SelectOption(label=ui_text(language, option)[:100], value=option)
-                     for option in self.options], row=0)
-        selector.callback = self._select_answer
-        self.add_item(selector)
+        if self.difficulty == "impossible":
+            enter = discord.ui.Button(
+                label=_activity_text(language, "Enter Answer"),
+                style=discord.ButtonStyle.danger, row=0,
+            )
+            enter.callback = self._enter_answer
+            self.add_item(enter)
+        else:
+            selector = discord.ui.Select(
+                placeholder=ui_text(language, "Choose your answer"),
+                min_values=1, max_values=1,
+                options=[discord.SelectOption(label=ui_text(language, option)[:100], value=option)
+                         for option in self.options], row=0)
+            selector.callback = self._select_answer
+            self.add_item(selector)
         back = discord.ui.Button(label=ui_text(language, "Back to Hub"),
                                  style=discord.ButtonStyle.secondary, row=1)
         back.callback = self._back_to_hub
@@ -1090,73 +1174,93 @@ class ActivityGameView(discord.ui.View):
         self.finished = True
         await self.cog.open_hub(interaction)
 
-    def _choose(self, choice):
-        async def callback(interaction):
-            if not await self.cog._interaction_allowed(interaction):
-                return
-            if interaction.user.id != self.owner_id:
+    async def _enter_answer(self, interaction):
+        if not await self.cog._interaction_allowed(interaction):
+            return
+        if interaction.user.id != self.owner_id:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge belongs to another player."), ephemeral=True
+            )
+        if self.finished:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge has already ended."), ephemeral=True
+            )
+        await interaction.response.send_modal(ActivityAnswerModal(self))
+
+    async def _resolve_answer(self, interaction, choice, modal_submit=False):
+        if not await self.cog._interaction_allowed(interaction):
+            return
+        if interaction.user.id != self.owner_id:
+            if not modal_submit:
                 return await interaction.response.send_message(
-                    ui_text(self.language, "This challenge belongs to another player."),
-                    ephemeral=True,
+                    ui_text(self.language, "This challenge belongs to another player."), ephemeral=True
                 )
-            if self.finished:
-                return await interaction.response.send_message(
-                    ui_text(self.language, "This challenge has already ended."),
-                    ephemeral=True,
-                )
+            return
+        if self.finished:
+            return
+        if not modal_submit:
             await _defer_component(interaction, update_source=True)
-            self.finished = True
-            for item in self.children:
-                item.disabled = True
-            correct = choice == self.answer
-            if self.reward_eligible:
-                # A wrong single-round answer consumes the daily run but grants no AP.
-                score = self.reward if correct else 0
-                result = await self.cog.record_result(
-                    interaction.user.id, self.key, score, correct,
-                    guild_id=getattr(interaction, "guild_id", None),
-                )
-            else:
-                result = (
-                    "Practice run complete — no Astral Points, Coins or resources were awarded. "
-                    "Your daily reward eligibility is unchanged."
-                )
-            embed = discord.Embed(
-                title=(
-                    f"{'✦' if correct else '◇'}  "
-                    + ui_text(self.language, "Correct!" if correct else "Not quite!")
-                ),
-                description=(
-                    ui_text(self.language, self.explanation)
-                    + "\n\n"
-                    + ui_text(self.language, result)
-                ),
-                color=(
-                    _ACTIVITY_COLORS[self.key] if correct
-                    else discord.Color.from_rgb(91, 96, 130)
-                ),
+        self.finished = True
+        for item in self.children:
+            item.disabled = True
+        correct = _normalize_activity_answer(choice) == _normalize_activity_answer(self.answer)
+        if self.reward_eligible:
+            score = self.reward if correct else 0
+            result = await self.cog.record_result(
+                interaction.user.id, self.key, score, correct,
+                guild_id=getattr(interaction, "guild_id", None),
             )
-            embed.set_footer(text=_activity_footer(self.language, not self.reward_eligible))
-            result_view = ActivityResultView(
-                self.cog, self.owner_id, self.language, self.key,
-                self.difficulty, self.phone_mode,
+        else:
+            result = (
+                "Practice run complete — no Astral Points, Coins or resources were awarded. "
+                "Your daily reward eligibility is unchanged."
             )
-            visual = None
-            if hasattr(self.cog, "_activity_file"):
-                visual = await self.cog._activity_file_async(
-                    "results", self.difficulty.upper(),
-                    "PRACTICE COMPLETE" if not self.reward_eligible else "RESULT",
-                    ui_text(self.language, "Challenge Cleared" if correct else "Challenge Complete"),
-                    ui_text(self.language, "Private challenge · Only you can see this"),
-                    self.explanation, result,
-                    [self.difficulty.upper(), "NO AP" if not self.reward_eligible else "SCORE RECORDED"],
-                    self.phone_mode, self.language,
-                )
-            if visual is not None:
-                embed.set_image(url="attachment://astral_arcade.png")
+        embed = discord.Embed(
+            title=(
+                f"{'✦' if correct else '◇'}  "
+                + ui_text(self.language, "Correct!" if correct else "Not quite!")
+            ),
+            description=(
+                ui_text(self.language, self.explanation)
+                + "\\n\\n"
+                + ui_text(self.language, result)
+            ),
+            color=(
+                _ACTIVITY_COLORS[self.key] if correct
+                else discord.Color.from_rgb(91, 96, 130)
+            ),
+        )
+        embed.set_footer(text=_activity_footer(self.language, not self.reward_eligible))
+        result_view = ActivityResultView(
+            self.cog, self.owner_id, self.language, self.key,
+            self.difficulty, self.phone_mode,
+        )
+        visual = None
+        if hasattr(self.cog, "_activity_file"):
+            visual = await self.cog._activity_file_async(
+                "results", self.difficulty.upper(),
+                "PRACTICE COMPLETE" if not self.reward_eligible else "RESULT",
+                ui_text(self.language, "Challenge Cleared" if correct else "Challenge Complete"),
+                ui_text(self.language, "Private challenge · Only you can see this"),
+                self.explanation, result,
+                [self.difficulty.upper(), "NO AP" if not self.reward_eligible else "SCORE RECORDED"],
+                self.phone_mode, self.language,
+            )
+        if visual is not None:
+            embed.set_image(url="attachment://astral_arcade.png")
+        if modal_submit and self.message is not None:
+            await self.message.edit(
+                embed=embed, view=result_view,
+                attachments=[visual] if visual is not None else [],
+            )
+        else:
             await interaction.edit_original_response(
                 embed=embed, view=result_view, attachments=[visual] if visual is not None else [],
             )
+
+    def _choose(self, choice):
+        async def callback(interaction):
+            await self._resolve_answer(interaction, choice)
         return callback
 
     async def on_timeout(self):
@@ -1210,6 +1314,24 @@ class ActivityResultView(discord.ui.View):
 
 
 
+class RaidAnswerModal(discord.ui.Modal):
+    """Exact tactical target entry for Impossible Raid encounters."""
+
+    def __init__(self, parent):
+        super().__init__(title=_activity_text(parent.language, "Submit your exact answer"), timeout=300)
+        self.parent = parent
+        self.answer_input = discord.ui.TextInput(
+            label=_activity_text(parent.language, "Enter Answer"),
+            placeholder=_activity_text(parent.language, "Type your answer here"),
+            required=True, max_length=100, style=discord.TextStyle.short,
+        )
+        self.add_item(self.answer_input)
+
+    async def on_submit(self, interaction):
+        await interaction.response.defer(thinking=False)
+        await self.parent._resolve_target(interaction, str(self.answer_input.value), modal_submit=True)
+
+
 class RaidBattleView(discord.ui.View):
     """Three-turn solo Raid. A single final result is persisted after turn three."""
 
@@ -1235,13 +1357,21 @@ class RaidBattleView(discord.ui.View):
         self.clear_items()
         _, _, options, _ = self.encounters[self.turn_index]
         self.options = [str(option) for option in options]
-        selector = discord.ui.Select(
-            placeholder=ui_text(self.language, "Choose your target"),
-            min_values=1, max_values=1,
-            options=[discord.SelectOption(label=ui_text(self.language, option)[:100], value=option)
-                     for option in self.options], row=0)
-        selector.callback = self._select_target
-        self.add_item(selector)
+        if self.difficulty == "impossible":
+            enter = discord.ui.Button(
+                label=_activity_text(self.language, "Enter Answer"),
+                style=discord.ButtonStyle.danger, row=0,
+            )
+            enter.callback = self._enter_target
+            self.add_item(enter)
+        else:
+            selector = discord.ui.Select(
+                placeholder=ui_text(self.language, "Choose your target"),
+                min_values=1, max_values=1,
+                options=[discord.SelectOption(label=ui_text(self.language, option)[:100], value=option)
+                         for option in self.options], row=0)
+            selector.callback = self._select_target
+            self.add_item(selector)
         back = discord.ui.Button(label=ui_text(self.language, "Back to Hub"),
                                  style=discord.ButtonStyle.secondary, row=1)
         back.callback = self._back_to_hub
@@ -1307,94 +1437,107 @@ class RaidBattleView(discord.ui.View):
         except (discord.NotFound, discord.HTTPException, AttributeError):
             pass
 
+    async def _enter_target(self, interaction):
+        if not await self.cog._interaction_allowed(interaction):
+            return
+        if interaction.user.id != self.owner_id:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge belongs to another player."), ephemeral=True
+            )
+        if self.finished:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge has already ended."), ephemeral=True
+            )
+        await interaction.response.send_modal(RaidAnswerModal(self))
+
+    async def _resolve_target(self, interaction, choice, modal_submit=False):
+        if not await self.cog._interaction_allowed(interaction):
+            return
+        if interaction.user.id != self.owner_id or self.finished:
+            return
+        if not modal_submit:
+            await interaction.response.defer(thinking=False)
+        prompt, answer, _, explanation = self.encounters[self.turn_index]
+        correct = _normalize_activity_answer(choice) == _normalize_activity_answer(answer)
+        self.correct_count += int(correct)
+        self.round_results.append((correct, explanation))
+        self.turn_index += 1
+        if self.turn_index < len(self.encounters):
+            self._build_buttons()
+            embed, visual = await asyncio.to_thread(self._screen)
+            kwargs = {"embed": embed, "view": self}
+            if visual is not None:
+                kwargs["attachments"] = [visual]
+            if modal_submit and self.message is not None:
+                self.message = await self.message.edit(**kwargs)
+            else:
+                await interaction.edit_original_response(**kwargs)
+            return
+
+        self.finished = True
+        for item in self.children:
+            item.disabled = True
+        if self.reward_eligible:
+            if self.difficulty in {"hard", "impossible"}:
+                score = self.reward if self.correct_count == 3 else 0
+            else:
+                score = (self.reward if self.correct_count == 3 else 0) if self.difficulty in {"hard", "impossible"} else max(5, round(self.reward * max(0.25, self.correct_count / 3)))
+            result = await self.cog.record_result(
+                interaction.user.id, "raid", score, self.correct_count == 3
+            )
+        else:
+            score = 0
+            result = ui_text(
+                self.language,
+                "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.",
+            )
+        detail = "\\\\n".join(
+            f"{_tr(self.language, 'Turn {turn}/3', turn=index + 1)} — "
+            f"{ui_text(self.language, 'Correct!' if won else 'Not quite!')} "
+            f"{ui_text(self.language, explanation)}"
+            for index, (won, explanation) in enumerate(self.round_results)
+        )
+        summary = _tr(
+            self.language,
+            "Raid complete: {correct}/3 tactical decisions correct. {result}",
+            correct=self.correct_count, result=result,
+        )
+        embed = discord.Embed(
+            title=ui_text(self.language, "✦ RAID COMPLETE"),
+            description=detail + "\\\\n\\\\n" + summary,
+            color=discord.Color.from_rgb(52, 211, 153) if self.correct_count == 3
+            else discord.Color.from_rgb(91, 96, 130),
+        )
+        embed.set_footer(text=_activity_footer(self.language, not self.reward_eligible))
+        result_view = ActivityResultView(
+            self.cog, self.owner_id, self.language, "raid",
+            self.difficulty, self.phone_mode,
+        )
+        visual = None
+        if hasattr(self.cog, "_activity_file"):
+            visual = await asyncio.to_thread(
+                self.cog._activity_file,
+                "results", self.difficulty.upper(),
+                "PRACTICE COMPLETE" if not self.reward_eligible else "RAID COMPLETE",
+                ui_text(self.language, "✦ RAID COMPLETE"),
+                ui_text(self.language, "Private solo encounter · Only you can see this"),
+                detail, summary,
+                [f"{self.correct_count}/3 CORRECT",
+                 "NO AP" if not self.reward_eligible else f"{score} AP"],
+                self.phone_mode, self.language,
+            )
+        if visual is not None:
+            embed.set_image(url="attachment://astral_arcade.png")
+        kwargs = {"embed": embed, "view": result_view,
+                  "attachments": [visual] if visual is not None else []}
+        if modal_submit and self.message is not None:
+            self.message = await self.message.edit(**kwargs)
+        else:
+            await interaction.edit_original_response(**kwargs)
+
     def _choose(self, choice):
         async def callback(interaction):
-            if not await self.cog._interaction_allowed(interaction):
-                return
-            if interaction.user.id != self.owner_id:
-                return await interaction.response.send_message(
-                    ui_text(self.language, "This challenge belongs to another player."),
-                    ephemeral=True,
-                )
-            if self.finished:
-                return await interaction.response.send_message(
-                    ui_text(self.language, "This challenge has already ended."),
-                    ephemeral=True,
-                )
-            # Acknowledge immediately; artwork rendering and result persistence
-            # must not consume Discord's three-second interaction window.
-            await interaction.response.defer(thinking=False)
-            prompt, answer, _, explanation = self.encounters[self.turn_index]
-            correct = choice == str(answer)
-            self.correct_count += int(correct)
-            self.round_results.append((correct, explanation))
-            self.turn_index += 1
-            if self.turn_index < len(self.encounters):
-                self._build_buttons()
-                embed, visual = await asyncio.to_thread(self._screen)
-                if visual is not None:
-                    await interaction.edit_original_response(
-                        embed=embed, view=self, attachments=[visual]
-                    )
-                else:
-                    await interaction.edit_original_response(embed=embed, view=self)
-                return
-
-            self.finished = True
-            for item in self.children:
-                item.disabled = True
-            if self.reward_eligible:
-                score = max(5, round(self.reward * max(0.25, self.correct_count / 3)))
-                result = await self.cog.record_result(
-                    interaction.user.id, "raid", score, self.correct_count == 3
-                )
-            else:
-                result = ui_text(
-                    self.language,
-                    "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.",
-                )
-            detail = "\\n".join(
-                f"{_tr(self.language, 'Turn {turn}/3', turn=index + 1)} — "
-                f"{ui_text(self.language, 'Correct!' if won else 'Not quite!')} "
-                f"{ui_text(self.language, explanation)}"
-                for index, (won, explanation) in enumerate(self.round_results)
-            )
-            summary = _tr(
-                self.language,
-                "Raid complete: {correct}/3 tactical decisions correct. {result}",
-                correct=self.correct_count, result=result,
-            )
-            embed = discord.Embed(
-                title=ui_text(self.language, "✦ RAID COMPLETE"),
-                description=detail + "\\n\\n" + summary,
-                color=discord.Color.from_rgb(52, 211, 153) if self.correct_count == 3
-                else discord.Color.from_rgb(91, 96, 130),
-            )
-            embed.set_footer(text=_activity_footer(self.language, not self.reward_eligible))
-            result_view = ActivityResultView(
-                self.cog, self.owner_id, self.language, "raid",
-                self.difficulty, self.phone_mode,
-            )
-            visual = None
-            if hasattr(self.cog, "_activity_file"):
-                visual = await asyncio.to_thread(
-                    self.cog._activity_file,
-                    "results", self.difficulty.upper(),
-                    "PRACTICE COMPLETE" if not self.reward_eligible else "RAID COMPLETE",
-                    ui_text(self.language, "✦ RAID COMPLETE"),
-                    ui_text(self.language, "Private solo encounter · Only you can see this"),
-                    detail, summary,
-                    [f"{self.correct_count}/3 CORRECT",
-                     "NO AP" if not self.reward_eligible else f"{score} AP"],
-                    self.phone_mode, self.language,
-                )
-            if visual is not None:
-                embed.set_image(url="attachment://astral_arcade.png")
-                await interaction.edit_original_response(
-                    embed=embed, view=result_view, attachments=[visual]
-                )
-            else:
-                await interaction.edit_original_response(embed=embed, view=result_view)
+            await self._resolve_target(interaction, choice)
         return callback
 
     async def on_timeout(self):
@@ -2141,7 +2284,7 @@ class AstralActivities(commands.Cog):
         visual = await self._activity_file_async(
             "hub", "ALL", "ARCADE HUB", "Astral Arcade",
             ui_text(language, "Personal challenge · Only the player who opened this panel can use its controls."),
-            ui_text(language, "Choose one of four games, then select Easy, Medium or Hard."),
+            ui_text(language, "Choose one of four games, then select Easy, Medium or Hard.") + "\\n" + _activity_text(language, "Impossible mode removes multiple-choice hints. Enter the exact answer."),
             ui_text(language, "One scored attempt per game each day. Practice remains unlimited after rewards are claimed."),
             [f"{remaining}/{DAILY_CAP} AP", f"{len(played)}/4 CLEARED"], phone_mode, language,
         )
@@ -2209,7 +2352,7 @@ class AstralActivities(commands.Cog):
         reward_eligible = _reward_eligible(record, key)
         title = _activity_label(language, key)
         tier_lines = []
-        for tier in ("easy", "medium", "hard"):
+        for tier in ("easy", "medium", "hard", "impossible"):
             amount = _difficulty_reward(key, tier) if reward_eligible else 0
             percent = int(DIFFICULTY_MULTIPLIERS[tier] * 100)
             tier_lines.append(f"**{ui_text(language, tier.title())}** · {percent}% · **{amount} AP**")
@@ -2219,7 +2362,7 @@ class AstralActivities(commands.Cog):
             title=ui_text(language, "Choose Your Difficulty"),
             description=(
                 f"**{title}** · {status}\\n\\n" + detail + "\\n\\n"
-                + ui_text(language, "The selected tier changes both challenge complexity and AP payout.")
+                + ui_text(language, "The selected tier changes both challenge complexity and AP payout.") + "\\n" + _activity_text(language, "Impossible mode removes multiple-choice hints. Enter the exact answer.")
             ),
             color=_ACTIVITY_COLORS.get(key, discord.Color.blurple()),
         )
@@ -2254,7 +2397,7 @@ class AstralActivities(commands.Cog):
         _, player = await self._load_player(interaction.user.id)
         phone_mode = bool(player.get("phone_mode"))
         difficulty = str(difficulty or "medium").lower()
-        if difficulty not in {"easy", "medium", "hard"}:
+        if difficulty not in {"easy", "medium", "hard", "impossible"}:
             difficulty = "medium"
         reward = _difficulty_reward(key, difficulty)
         record = await self._record(interaction.user.id, getattr(interaction, "guild_id", None))
