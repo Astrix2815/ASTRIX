@@ -32,6 +32,67 @@ def _tr(language, template, **values):
     return ui_text(language, template).format(**values)
 
 
+def _memory_options(answer, mode):
+    """Build four unique, deterministic choices for a memory question."""
+    choices = {str(answer)}
+    if mode in {"sequence", "reverse"}:
+        target = str(answer).split(" → ")
+        symbols = ["✦", "◆", "☾", "✧", "●"]
+        while len(choices) < 4:
+            candidate = target.copy()
+            index = random.randrange(len(candidate))
+            candidate[index] = random.choice([item for item in symbols if item != candidate[index]])
+            choices.add(" → ".join(candidate))
+    elif mode == "position":
+        choices.update(["✦", "◆", "☾", "✧", "●"])
+    else:
+        choices.update(str(n) for n in range(6))
+    result = list(choices)
+    random.shuffle(result)
+    return result[:4]
+
+
+def _make_memory_challenge(language):
+    """Rotate recall formats so the daily Memory challenge is not repetitive."""
+    symbols = ["✦", "◆", "☾", "✧", "●"]
+    sequence = [random.choice(symbols) for _ in range(5)]
+    mode = random.choice(("sequence", "reverse", "position", "count"))
+    shown = "  ".join(sequence)
+
+    if mode == "sequence":
+        answer = " → ".join(sequence)
+        question = "Which sequence matches the exact order you memorized?"
+        explanation = "The correct sequence was {answer}."
+    elif mode == "reverse":
+        answer = " → ".join(reversed(sequence))
+        question = "Choose the sequence in the reverse order."
+        explanation = "Read backwards, the sequence was {answer}."
+    elif mode == "position":
+        position = random.randint(1, len(sequence))
+        answer = sequence[position - 1]
+        question = "Which symbol appeared at position {position}?"
+        question = _tr(language, question, position=position)
+        explanation = "The symbol at position {position} was {answer}."
+        explanation = _tr(language, explanation, position=position, answer=answer)
+    else:
+        symbol = random.choice(sequence)
+        answer = str(sequence.count(symbol))
+        question = "How many times did {symbol} appear?"
+        question = _tr(language, question, symbol=symbol)
+        explanation = "The symbol {symbol} appeared {count} times."
+        explanation = _tr(language, explanation, symbol=symbol, count=answer)
+
+    if mode in {"sequence", "reverse"}:
+        explanation = _tr(language, explanation, answer=answer)
+    options = _memory_options(answer, mode)
+    reveal = _tr(
+        language,
+        "Memorize these five symbols. They will disappear when you continue: {sequence}",
+        sequence=shown,
+    )
+    return reveal, question, answer, options, explanation
+
+
 class ActivitiesHub(discord.ui.View):
     def __init__(self, cog, owner_id, language):
         super().__init__(timeout=300)
@@ -47,6 +108,8 @@ class ActivitiesHub(discord.ui.View):
 
     def _callback(self, key):
         async def callback(interaction):
+            if not await self.cog._interaction_allowed(interaction):
+                return
             if interaction.user.id != self.owner_id:
                 return await interaction.response.send_message(
                     ui_text(self.language, "This activity menu belongs to another player."),
@@ -77,6 +140,8 @@ class ActivityGameView(discord.ui.View):
 
     def _choose(self, choice):
         async def callback(interaction):
+            if not await self.cog._interaction_allowed(interaction):
+                return
             if interaction.user.id != self.owner_id:
                 return await interaction.response.send_message(
                     ui_text(self.language, "This challenge belongs to another player."),
@@ -108,32 +173,32 @@ class ActivityGameView(discord.ui.View):
 
 
 class MemoryReadyView(discord.ui.View):
-    def __init__(self, cog, owner_id, language, sequence, options):
+    def __init__(self, cog, owner_id, language, question, answer, options, explanation):
         super().__init__(timeout=45)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
-        self.sequence, self.options = sequence, options
+        self.question, self.answer = question, answer
+        self.options, self.explanation = options, explanation
         button = discord.ui.Button(label=ui_text(language, "I memorized it"), style=discord.ButtonStyle.success)
         button.callback = self._ready
         self.add_item(button)
         localize_view(self, language)
 
     async def _ready(self, interaction):
+        if not await self.cog._interaction_allowed(interaction):
+            return
         if interaction.user.id != self.owner_id:
             return await interaction.response.send_message(
                 ui_text(self.language, "This challenge belongs to another player."),
                 ephemeral=True,
             )
-        prompt = ui_text(self.language, "Which complete sequence did you memorize?")
         embed = discord.Embed(
             title=ui_text(self.language, LABELS["memory"]),
-            description=prompt,
+            description=self.question,
             color=discord.Color.blurple(),
         )
-        answer = " → ".join(self.sequence)
         view = ActivityGameView(
             self.cog, self.owner_id, self.language, "memory",
-            answer, self.options, REWARDS["memory"],
-            _tr(self.language, "The correct sequence was {sequence}.", sequence=answer),
+            self.answer, self.options, REWARDS["memory"], self.explanation,
         )
         await interaction.response.edit_message(embed=embed, view=view)
 
@@ -147,6 +212,16 @@ class AstralActivities(commands.Cog):
 
     def __init__(self, bot):
         self.bot = bot
+
+    async def _interaction_allowed(self, interaction):
+        if is_allowed_gameplay_channel(interaction.channel):
+            return True
+        await interaction.response.send_message(
+            ui_text(self.language if hasattr(self, "language") else "en",
+                    "🎮 Gameplay commands are only available in the designated ASTRIX game categories."),
+            ephemeral=True,
+        )
+        return False
 
     async def cog_check(self, ctx):
         if is_allowed_gameplay_channel(ctx.channel):
@@ -202,25 +277,18 @@ class AstralActivities(commands.Cog):
                 ephemeral=True,
             )
         if key == "memory":
-            seq = [str(random.randint(1, 4)) for _ in range(5)]
-            answer = " → ".join(seq)
-            options = {answer}
-            while len(options) < 4:
-                candidate = seq.copy()
-                index = random.randrange(len(candidate))
-                candidate[index] = str(random.choice([n for n in "1234" if n != candidate[index]]))
-                options.add(" → ".join(candidate))
-            options = list(options)
-            random.shuffle(options)
-            prompt = _tr(language, "Memorize this constellation sequence, then press the button when ready: {sequence}", sequence=answer)
+            reveal, question, answer, options, explanation = _make_memory_challenge(language)
             embed = discord.Embed(
                 title=ui_text(language, LABELS[key]),
-                description=ui_text(language, prompt),
+                description=reveal,
                 color=discord.Color.blurple(),
             )
             await interaction.response.send_message(
                 embed=embed,
-                view=MemoryReadyView(self, interaction.user.id, language, seq, options),
+                view=MemoryReadyView(
+                    self, interaction.user.id, language,
+                    question, answer, options, explanation,
+                ),
                 ephemeral=True,
             )
             return
