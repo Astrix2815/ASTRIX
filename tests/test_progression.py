@@ -17,7 +17,7 @@ class AstralApTests(unittest.TestCase):
         self.assertEqual(player["astral_ap_lifetime"], 30)
         self.assertEqual(player["astral_ap_balance"], 30)
         self.assertIn("arcade_first_clear", [x["id"] for x in newly])
-        self.assertIn("arcade_memory_master", [x["id"] for x in newly] if False else [])
+        self.assertNotIn("arcade_memory_master", [x["id"] for x in newly])
 
     def test_exchange_is_atomic_and_weekly_cap_is_enforced(self):
         player = {"astral_ap_balance": 500, "coins": 0}
