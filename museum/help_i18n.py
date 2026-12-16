@@ -714,7 +714,7 @@ for _locale, _translation in {
 
 
 # Astral Arcade economy commands.
-const _ARCADE_ECONOMY_HELP = {
+_ARCADE_ECONOMY_HELP = {
     "vi": {
         "Usage: a activities exchange <coins|fragments|shards|rough|astral> [amount] [entry name] — exchange AP within the shared 200 AP weekly resource budget.": "Dùng: a activities exchange <coins|fragments|shards|rough|astral> [amount] [entry name] — đổi AP trong ngân sách tài nguyên chung 200 AP mỗi tuần.",
         "Usage: a activities cosmetics — browse permanent cosmetics.": "Usage: a activities cosmetics — xem vật phẩm trang trí vĩnh viễn.",
