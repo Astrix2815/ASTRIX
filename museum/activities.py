@@ -813,6 +813,10 @@ class AstralActivities(commands.Cog):
         active = [r for r in active if isinstance(r, dict) and r.get("date") == today]
         played = sum(len(set(r.get("played", [])) & set(LABELS)) for r in active)
         daily_ap = sum(max(0, int(r.get("points", 0))) for r in active)
+        game_counts = {
+            key: sum(key in set(r.get("played", [])) for r in active)
+            for key in LABELS
+        }
         embed = discord.Embed(
             title=ui_text(await self._language(ctx.author.id), "ASTRIX · Mini-Game Operations"),
             description=f"UTC day: **{today}**\nRegistered player records: **{len(players):,}**",
@@ -820,6 +824,7 @@ class AstralActivities(commands.Cog):
         )
         embed.add_field(name="Today's activity", value=f"Players with a daily record: **{len(active):,}**\nScore-eligible games completed: **{played:,}/{len(active) * len(LABELS):,}**\nAP awarded today: **{daily_ap:,}/{len(active) * DAILY_CAP:,}**", inline=False)
         embed.add_field(name="Configured limits", value=f"Daily cap: **{DAILY_CAP} AP/player**\nRewards: " + " · ".join(f"{LABELS[k]} {v} AP" for k, v in REWARDS.items()), inline=False)
+        embed.add_field(name="Daily game breakdown", value="\n".join(f"{LABELS[k]}: **{game_counts[k]}** scored plays" for k in LABELS), inline=False)
         embed.add_field(name="Owner commands", value="`a activities admin player @user` · `a activities admin reset @user [game|all]` · `a activities admin preview [game]`", inline=False)
         await ctx.send(embed=embed)
 
@@ -827,6 +832,8 @@ class AstralActivities(commands.Cog):
     @commands.is_owner()
     async def activities_admin_player(self, ctx, member: discord.User):
         """Inspect one player's mini-game score and daily eligibility."""
+        if self._game() is None:
+            return await ctx.send("Mini-game diagnostics unavailable: MuseumGame is not loaded.")
         _, player = await self._load_player(member.id)
         daily = player.get("astral_activities")
         if not isinstance(daily, dict) or daily.get("date") != _today():
