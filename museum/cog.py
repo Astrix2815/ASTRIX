@@ -50,7 +50,6 @@ from museum.build_view import BuildCharacterPickerView, BuildGuideView
 from museum.build_guides import get_build_game_for_channel
 from museum.catalog import (
     ASTRIX_CURIO_ARCHIVE,
-    find_local_character_art,
     find_local_artwork,
     get_curio_description,
     required_fragments_for_entry,
@@ -4789,8 +4788,8 @@ class MuseumGame(commands.Cog):
 
   @commands.hybrid_command(
       name="build",
-      aliases=["charbuild", "loadoutguide"],
-      description="Open the searchable Build archive with `a build` or a character guide with `a build <character>`",
+      aliases=["charbuild", "buildguide"],
+      description="Open character Build research dossiers; does not change your owned collection or saved team.",
   )
   async def build_cmd(self, ctx: commands.Context, *, character: str = ""):
     # Museum Build Archive is cross-game and is not tied to a game channel.
