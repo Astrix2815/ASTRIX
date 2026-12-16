@@ -623,7 +623,7 @@ class RaidBattleFlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(view.finished)
         self.assertEqual(len(cog.records), 1)
         self.assertEqual(cog.records[0][1:], ("raid", 13, False))
-        self.assertIn("guild_id", cog.record_kwargs)
+        self.assertEqual(cog.record_kwargs, {})
         self.assertIn("2/3", interaction.response.last_edit["embed"].description)
 
     async def test_solo_raid_practice_never_records_rewards(self):
