@@ -24,10 +24,10 @@ def record_arcade_result(player: dict, game: str, points: int, won: bool) -> lis
     """Record one completed score run and unlock matching lifetime achievements."""
     if not isinstance(player, dict) or game not in ARCADE_GAMES:
         return []
-    points = max(0, int(points))
+    points = max(0, _safe_int(points))
     player["astral_activity_points"] = max(0, _safe_int(player.get("astral_activity_points", 0))) + points
     player["astral_activity_spendable_ap"] = max(
-        0, int(player.get("astral_activity_spendable_ap", 0))
+        0, _safe_int(player.get("astral_activity_spendable_ap", 0))
     ) + points
     stats_by_game = player.setdefault("arcade_game_stats", {})
     if not isinstance(stats_by_game, dict):
