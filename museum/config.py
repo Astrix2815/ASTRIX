@@ -365,3 +365,16 @@ AUTO_EVENT_NAMES = [
     "Chrono Relic Tide",
     "Starlight Excavation Rush",
 ]
+
+
+# Gameplay is restricted to the two designated Discord categories.
+GAMEPLAY_CATEGORY_IDS = frozenset({1582431406850834674, 1576850144614289548})
+
+
+def is_allowed_gameplay_channel(channel) -> bool:
+    """Return whether a channel (including a thread) belongs to a gameplay category."""
+    category_id = getattr(channel, "category_id", None)
+    if category_id is None:
+        parent = getattr(channel, "parent", None)
+        category_id = getattr(parent, "category_id", None)
+    return category_id in GAMEPLAY_CATEGORY_IDS
