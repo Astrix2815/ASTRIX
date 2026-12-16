@@ -664,13 +664,13 @@ class ActivitiesHub(discord.ui.View):
                 async with game._user_lock(interaction.user.id):
                     data = await asyncio.to_thread(game._load_saves)
                     saved = game._get_player(str(interaction.user.id), data)
-                    current = str(saved.get("astral_arcade_ui_mode", "pc")).lower()
-                    mode = "pc" if current == "phone" else "phone"
-                    saved["astral_arcade_ui_mode"] = mode
+                    current = bool(saved.get("phone_mode", False))
+                    mode = not current
+                    saved["phone_mode"] = mode
                     await game._save_data(data)
                 embed = discord.Embed(
                     title=ui_text(self.language, "✦ ASTRAL ARCADE DISPLAY"),
-                    description=ui_text(self.language, "Phone layout enabled." if mode == "phone" else "PC layout enabled."),
+                    description=ui_text(self.language, "Phone layout enabled." if mode else "PC layout enabled."),
                     color=discord.Color.from_rgb(35, 29, 69),
                 )
             elif key == "statistics":
@@ -702,7 +702,7 @@ class ActivitiesHub(discord.ui.View):
                     ),
                     color=discord.Color.from_rgb(35, 29, 69),
                 )
-                phone_mode = str(player.get("astral_arcade_ui_mode", "pc")).lower() == "phone"
+                phone_mode = bool(player.get("phone_mode"))
                 visual = self.cog._activity_file(
                     "statistics", "ALL", "PERSONAL RECORD", "Personal Statistics",
                     ui_text(self.language, "Private player record"),
@@ -1565,7 +1565,7 @@ class AstralActivities(commands.Cog):
         language = await self._language(interaction.user.id)
         record = await self._record(interaction.user.id)
         _, player = await self._load_player(interaction.user.id)
-        phone_mode = str(player.get("astral_arcade_ui_mode", "pc")).lower() == "phone"
+        phone_mode = bool(player.get("phone_mode"))
         played = set(record.get("played", []))
         remaining = max(0, DAILY_CAP - int(record.get("points", 0)))
         embed = discord.Embed(
@@ -1606,7 +1606,7 @@ class AstralActivities(commands.Cog):
             return
         language = await self._language(interaction.user.id)
         _, player = await self._load_player(interaction.user.id)
-        phone_mode = str(player.get("astral_arcade_ui_mode", "pc")).lower() == "phone"
+        phone_mode = bool(player.get("phone_mode"))
         record = await self._record(interaction.user.id)
         reward_eligible = _reward_eligible(record, key)
         title = _activity_label(language, key)
@@ -1652,7 +1652,7 @@ class AstralActivities(commands.Cog):
             )
         language = await self._language(interaction.user.id)
         _, player = await self._load_player(interaction.user.id)
-        phone_mode = str(player.get("astral_arcade_ui_mode", "pc")).lower() == "phone"
+        phone_mode = bool(player.get("phone_mode"))
         difficulty = str(difficulty or "medium").lower()
         if difficulty not in {"easy", "medium", "hard"}:
             difficulty = "medium"
@@ -1837,7 +1837,7 @@ class AstralActivities(commands.Cog):
         )
         embed.set_footer(text=_activity_footer(language, practice_only))
         _, player = await self._load_player(ctx.author.id)
-        phone_mode = str(player.get("astral_arcade_ui_mode", "pc")).lower() == "phone"
+        phone_mode = bool(player.get("phone_mode"))
         visual = self._activity_file(
             "hub", "ALL", "ARCADE HUB", "Astral Arcade",
             ui_text(language, "Private challenge · Only you can see this"),
