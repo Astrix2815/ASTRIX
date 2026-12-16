@@ -24,6 +24,7 @@ EXCHANGE_RATES = {
 
 COSMETIC_CATALOG = {
     "celestial_frame": {"name": "Celestial Display Frame", "kind": "item", "cost": 120},
+    "eclipse_profile_frame": {"name": "Eclipse Profile Frame", "kind": "frame", "value": "Eclipse Profile Frame", "cost": 160},
     "astral_badge": {"name": "Astral Arcade Laureate", "kind": "badge", "value": "Astral Arcade Laureate", "cost": 90},
     "starlit_title": {"name": "Astral Wayfarer", "kind": "title", "value": "Astral Wayfarer", "cost": 150},
 }
@@ -270,6 +271,13 @@ def purchase_cosmetic(player: dict, item_id: str, week: str) -> dict:
         if not isinstance(toggles, dict):
             toggles = player["item_toggles"] = {}
         toggles[item_id] = True
+    elif item["kind"] == "frame":
+        frames = player.get("astral_arcade_frames")
+        if not isinstance(frames, list):
+            frames = player["astral_arcade_frames"] = []
+        if item["value"] in frames:
+            return {"ok": False, "reason": "already_owned"}
+        frames.append(item["value"])
     elif item["kind"] == "badge":
         badges = player.get("astral_arcade_badges")
         if not isinstance(badges, list):
