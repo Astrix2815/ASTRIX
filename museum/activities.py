@@ -1680,10 +1680,6 @@ class AstralActivities(commands.Cog):
                 content=f"Could not load player saves or server members ({type(exc).__name__}). Check production logs."
             )
 
-        saved_ids = {
-            str(uid) for uid, player in data.items()
-            if not str(uid).startswith("_") and isinstance(player, dict)
-        }
         members = {str(member.id): member for member in ctx.guild.members}
         managed_names = {name for _, name, _ in self._managed_role_specs()}
         managed_names.update(self._LEGACY_MAIN_ROLE_NAMES)
@@ -1691,19 +1687,17 @@ class AstralActivities(commands.Cog):
             uid: [role.name for role in member.roles]
             for uid, member in members.items()
         }
-        # Reconcile every saved player in this server, including players with
-        # no progression role yet, plus stale ASTRIX role holders with no save.
+        # Repair only members who currently hold the Explorer progression role.
         target_ids = progression_sync_target_ids(data, member_roles, managed_names)
         targets = [
             (uid, members[uid], data.get(uid) if isinstance(data.get(uid), dict) else {})
             for uid in target_ids if uid in members
         ]
         checked = synced = already = failed = 0
-        no_save_checked = sum(uid not in saved_ids for uid, _, _ in targets)
         failures = {}
         print(
-            f"[ASTRIX] progression_sync audit starting: saved_records={len(saved_ids)}, "
-            f"members_to_check={len(targets)}, saved_players_in_server={len(saved_ids & set(members))}, cached_members={len(members)}.",
+            f"[ASTRIX] progression_sync Explorer-only audit starting: "
+            f"members_to_check={len(targets)}, cached_members={len(members)}.",
             flush=True,
         )
         await progress_message.edit(
@@ -1731,20 +1725,17 @@ class AstralActivities(commands.Cog):
                 )
             await asyncio.sleep(0.08)
 
-        missing = len(saved_ids - set(members))
         failure_text = ", ".join(f"{key}: {value}" for key, value in sorted(failures.items())) or "none"
         summary = (
             "**ASTRIX Player Progression repair complete.**\n"
-            f"Server members checked: **{checked}**\n"
-            f"Role holders without save data reset to default tier: **{no_save_checked}**\n"
+            f"Explorer role holders checked: **{checked}**\n"
             f"Roles reconciled: **{synced}** • Already correct: **{already}**\n"
-            f"Saved players not currently in this server: **{missing}**\n"
             f"Failures: **{failed}** ({failure_text})"
         )
         await progress_message.edit(content=summary)
         print(
             f"[ASTRIX] progression_sync complete: checked={checked}, synced={synced}, "
-            f"already={already}, failed={failed}, missing={missing}, failures={failure_text}.",
+            f"already={already}, failed={failed}, failures={failure_text}.",
             flush=True,
         )
 
