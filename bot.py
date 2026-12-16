@@ -1440,8 +1440,10 @@ def _build_owner_secret_embed() -> discord.Embed:
       name="🎮 Astral Arcade Operations",
       value=(
           "• a admin_activities — Arcade-wide participation, AP issued and top five.\n"
-          "• a admin_activities @user — Inspect one player daily, weekly and lifetime records.\n"
-          "• a admin_activity_reset @user — Reset only Arcade scores and records; all other Museum progress is preserved."
+          "• a admin_activities @user — Inspect lifetime/spendable AP, daily/weekly scores, game wins and exchange ledger.\n"
+          "• a admin_progression_roles — Reconcile earned level roles for cached members in this server.\n"
+          "• a admin_activity_reset @user — Reset only Arcade scores, AP wallets and Arcade achievements; all other Museum progress is preserved.\n"
+          "• Player: a activities exchange <coins|shards|rough> [amount] — Exchange spendable AP within weekly caps."
       ),
       inline=False,
   )
@@ -2015,6 +2017,7 @@ class HelpMenuView(discord.ui.LayoutView):
           ("a activities (a activity / a mini)", "Open the Astral Arcade: eight Memory mechanics, four Cipher puzzles, four Geode scanner encounters and four solo Raid encounters. One reward-eligible attempt per game daily; unlimited Practice Mode afterwards.", "activities", True),
           ("a activities top", "Usage: a activities top — view the Astral Activities Hall of Explorers leaderboard.", "activities", False),
           ("a activities weekly", "Usage: a activities weekly — view the weekly Astral Activities leaderboard.", "activities", False),
+    ("a activities exchange", "Usage: a activities exchange <coins|shards|rough> [amount] — exchange spendable AP within weekly resource caps.", "activities", False),
       ),
       "museum_community": (
           ("a community", "Open the server setup, role menu, AI memory and knowledge command guide.", "community", True),
