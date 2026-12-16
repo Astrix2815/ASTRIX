@@ -1558,10 +1558,13 @@ async def admin_activities_cmd(ctx: commands.Context, member: discord.User | Non
     weekly = player.get("astral_activity_week") if isinstance(player.get("astral_activity_week"), dict) else {}
     description = (
         f"Lifetime AP: **{int(player.get('astral_activity_points', 0)):,}**\n"
+        f"Spendable AP: **{int(player.get('astral_activity_spendable_ap', 0)):,}**\n"
         f"Daily AP: **{int(daily.get('points', 0)):,}/100**\n"
         f"Scored games: **{', '.join(daily.get('played', [])) or 'None'}**\n"
-        f"Wins: **{int(daily.get('wins', 0))}**\n"
-        f"Weekly AP: **{int(weekly.get('points', 0)):,}**"
+        f"Daily wins: **{int(daily.get('wins', 0))}**\n"
+        f"Weekly AP: **{int(weekly.get('points', 0)):,}**\n"
+        f"Arcade wins by game: **{', '.join(f'{key}={int(value.get(\"wins\", 0))}' for key, value in (player.get('arcade_game_stats') or {}).items() if isinstance(value, dict)) or 'None'}**\n"
+        f"Weekly exchange: **{player.get('astral_activity_exchange_week', {}).get('week', 'None')}**"
     )
     embed = discord.Embed(title=f"🎮 Astral Arcade · {member.display_name}", description=description, color=discord.Color.from_rgb(75, 65, 140))
     embed.set_footer(text=f"Player ID: {member.id} · Read-only report")
@@ -1596,6 +1599,30 @@ async def admin_activities_cmd(ctx: commands.Context, member: discord.User | Non
   await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
 
 
+@bot.command(name="admin_progression_roles", hidden=True)
+async def admin_progression_roles_cmd(ctx: commands.Context):
+  """Owner-only reconciliation of earned curator level roles for current server members."""
+  if not await _is_bot_owner(ctx.author):
+    return
+  if ctx.guild is None:
+    return await ctx.send("Run this command inside the server whose roles should be reconciled.")
+  activities = bot.get_cog("AstralActivities")
+  if activities is None:
+    return await ctx.send("❌ Astral Activities role synchronizer is not loaded.")
+  if not ctx.guild.me.guild_permissions.manage_roles:
+    return await ctx.send("❌ ASTRIX needs Manage Roles permission.")
+  checked = 0
+  for member in list(ctx.guild.members):
+    if member.bot:
+      continue
+    await activities._sync_progression_role(member)
+    checked += 1
+  await ctx.send(
+      f"✅ Progression role reconciliation completed for {checked} cached members. "
+      "Members without an earned level tier were left unchanged."
+  )
+
+
 @bot.command(name="admin_activity_reset", hidden=True)
 async def admin_activity_reset_cmd(ctx: commands.Context, member: discord.User):
   """Owner-only reset of one player Astral Arcade scores and records."""
@@ -1607,7 +1634,7 @@ async def admin_activity_reset_cmd(ctx: commands.Context, member: discord.User):
   async with cog._user_lock(member.id):
     data = await asyncio.to_thread(cog._load_saves)
     player = cog._get_player(str(member.id), data)
-    for key in ("astral_activities", "astral_activity_points", "astral_activity_week"):
+    for key in ("astral_activities", "astral_activity_points", "astral_activity_spendable_ap", "astral_activity_week", "astral_activity_exchange_week", "arcade_game_stats"):
       player.pop(key, None)
     await cog._save_data(data)
   await ctx.send(f"♻️ Reset only Astral Arcade records for {member.mention}. All other Museum progress was preserved.", allowed_mentions=discord.AllowedMentions.none())
