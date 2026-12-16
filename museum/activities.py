@@ -737,6 +737,8 @@ class ActivitiesHub(discord.ui.View):
                     ui_text(self.language, "This activity menu belongs to another player."),
                     ephemeral=True,
                 )
+            if not interaction.response.is_done():
+                await interaction.response.defer(ephemeral=True, thinking=True)
             _, player = await self.cog._load_player(interaction.user.id)
             visual = None
             if key == "layout":
@@ -811,7 +813,7 @@ class ActivitiesHub(discord.ui.View):
                 embeds = _cosmetic_gallery_embeds(player, self.language)
                 for embed in embeds:
                     embed.set_footer(text=ui_text(self.language, "Cosmetics do not use the weekly resource AP budget."))
-                await interaction.response.send_message(embeds=embeds[:10], ephemeral=True)
+                await interaction.edit_original_response(embeds=embeds[:10], attachments=[])
                 if len(embeds) > 10:
                     await interaction.followup.send(embeds=embeds[10:], ephemeral=True)
                 return
@@ -857,9 +859,9 @@ class ActivitiesHub(discord.ui.View):
                 )
             if visual is not None:
                 embed.set_image(url="attachment://astral_arcade.png")
-                await interaction.response.send_message(embed=embed, ephemeral=True, file=visual)
-            else:
-                await interaction.response.send_message(embed=embed, ephemeral=True)
+            await interaction.edit_original_response(
+                embed=embed, attachments=[visual] if visual is not None else [],
+            )
         return callback
 
     def _callback(self, key):
