@@ -37679,3 +37679,115 @@ for _locale, _translation in {
     PHRASES.setdefault(_locale, {})[
         "Open the Museum Build Archive game; separate from per-game Build Data commands."
     ] = _translation
+
+
+# Astral Activities: Expert Hard and typed-answer Impossible tiers.
+PHRASES.setdefault("vi", {}).update({
+    "Impossible": "Bất khả thi",
+    "Enter Answer": "Nhập đáp án",
+    "Type the exact answer...": "Nhập chính xác đáp án...",
+    "Answer": "Đáp án",
+    "Incorrect answer. {attempts} attempt(s) remain.": "Đáp án chưa đúng. Bạn còn {attempts} lần thử.",
+    "Recall Phase": "Giai đoạn ghi nhớ",
+    "Preview ended. The pattern is hidden.": "Thời gian quan sát đã hết. Mẫu đã được ẩn.",
+    "The preview is still active for {seconds}s.": "Mẫu vẫn đang hiển thị trong {seconds} giây nữa.",
+    "Hard lock telemetry: {scan}. A sector qualifies only when F is odd and (R + D) mod 4 = 0. Calculate C = (F × P + 11 × R² + ((D × F) mod 97) + ((P × R) mod 89)) mod 997. Which sector has the unique checksum {target}?": "Dữ liệu khóa Hard: {scan}. Khu vực chỉ hợp lệ khi F là số lẻ và (R + D) mod 4 = 0. Tính C = (F × P + 11 × R² + ((D × F) mod 97) + ((P × R) mod 89)) mod 997. Khu vực nào có mã kiểm tra duy nhất bằng {target}?",
+    "Impossible lock telemetry: {scan}. A sector qualifies only when (F + P + R + D) mod 3 = 0. Calculate C = (F × P + 11 × R² + ((D × F) mod 97) + ((P × R) mod 89) + 3 × D²) mod 9973. Enter the sector whose checksum equals {target}.": "Dữ liệu khóa Bất khả thi: {scan}. Khu vực chỉ hợp lệ khi (F + P + R + D) mod 3 = 0. Tính C = (F × P + 11 × R² + ((D × F) mod 97) + ((P × R) mod 89) + 3 × D²) mod 9973. Nhập khu vực có mã kiểm tra bằng {target}.",
+    "Sector {sector} is the only qualifying sector with checksum {target}.": "Khu vực {sector} là khu vực hợp lệ duy nhất có mã kiểm tra {target}.",
+    "Decode the accelerating sequence: {sequence}, ?": "Giải mã dãy số có khoảng cách tăng dần: {sequence}, ?",
+    "The gap grows by {growth} each step. The next value is {answer}.": "Khoảng cách tăng thêm {growth} ở mỗi bước. Giá trị tiếp theo là {answer}.",
+    "Resolve the chained rune equation: ({sun} × {diamond}) + ({moon} × 3) − {offset} = ?": "Giải phương trình rune liên hoàn: ({sun} × {diamond}) + ({moon} × 3) − {offset} = ?",
+    "Multiply {sun} by {diamond}, add three times {moon}, then subtract {offset}. The result is {answer}.": "Nhân {sun} với {diamond}, cộng ba lần {moon}, rồi trừ {offset}. Kết quả là {answer}."
+})
+PHRASES.setdefault("ja", {}).update({
+    "Impossible": "インポッシブル",
+    "Enter Answer": "回答を入力",
+    "Type the exact answer...": "正確な答えを入力...",
+    "Answer": "回答",
+    "Incorrect answer. {attempts} attempt(s) remain.": "不正解です。残り{attempts}回試せます。",
+    "Recall Phase": "記憶フェーズ",
+    "Preview ended. The pattern is hidden.": "表示時間が終了しました。パターンを非表示にしました。",
+    "The preview is still active for {seconds}s.": "パターンはあと{seconds}秒表示されます。",
+    "Hard lock telemetry: {scan}. A sector qualifies only when F is odd and (R + D) mod 4 = 0. Calculate C = (F × P + 11 × R² + ((D × F) mod 97) + ((P × R) mod 89)) mod 997. Which sector has the unique checksum {target}?": "ハードロックの観測値: {scan}。Fが奇数で、(R + D) mod 4 = 0 の区域のみが対象です。C = (F × P + 11 × R² + ((D × F) mod 97) + ((P × R) mod 89)) mod 997 を計算してください。チェックサムが一意に {target} と一致する区域は？",
+    "Impossible lock telemetry: {scan}. A sector qualifies only when (F + P + R + D) mod 3 = 0. Calculate C = (F × P + 11 × R² + ((D × F) mod 97) + ((P × R) mod 89) + 3 × D²) mod 9973. Enter the sector whose checksum equals {target}.": "インポッシブルロックの観測値: {scan}。(F + P + R + D) mod 3 = 0 の区域のみが対象です。C = (F × P + 11 × R² + ((D × F) mod 97) + ((P × R) mod 89) + 3 × D²) mod 9973 を計算し、チェックサムが {target} と一致する区域を入力してください。",
+    "Sector {sector} is the only qualifying sector with checksum {target}.": "区域{sector}だけが対象条件を満たし、チェックサム{target}と一致します。",
+    "Decode the accelerating sequence: {sequence}, ?": "差分が増加する数列を解読してください: {sequence}, ?",
+    "The gap grows by {growth} each step. The next value is {answer}.": "差分は各ステップで{growth}ずつ増加します。次の値は{answer}です。",
+    "Resolve the chained rune equation: ({sun} × {diamond}) + ({moon} × 3) − {offset} = ?": "連結ルーン方程式を解いてください: ({sun} × {diamond}) + ({moon} × 3) − {offset} = ?",
+    "Multiply {sun} by {diamond}, add three times {moon}, then subtract {offset}. The result is {answer}.": "{sun}に{diamond}を掛け、{moon}の3倍を加えてから{offset}を引きます。答えは{answer}です。"
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "Impossible": "不可能",
+    "Enter Answer": "输入答案",
+    "Type the exact answer...": "请输入准确答案...",
+    "Answer": "答案",
+    "Incorrect answer. {attempts} attempt(s) remain.": "答案错误。还剩 {attempts} 次机会。",
+    "Recall Phase": "回忆阶段",
+    "Preview ended. The pattern is hidden.": "观察时间结束，图案已隐藏。",
+    "The preview is still active for {seconds}s.": "图案还会显示 {seconds} 秒。",
+    "Hard lock telemetry: {scan}. A sector qualifies only when F is odd and (R + D) mod 4 = 0. Calculate C = (F × P + 11 × R² + ((D × F) mod 97) + ((P × R) mod 89)) mod 997. Which sector has the unique checksum {target}?": "困难锁定数据：{scan}。只有 F 为奇数且 (R + D) mod 4 = 0 的区域符合条件。计算 C = (F × P + 11 × R² + ((D × F) mod 97) + ((P × R) mod 89)) mod 997。哪个区域的唯一校验码等于 {target}？",
+    "Impossible lock telemetry: {scan}. A sector qualifies only when (F + P + R + D) mod 3 = 0. Calculate C = (F × P + 11 × R² + ((D × F) mod 97) + ((P × R) mod 89) + 3 × D²) mod 9973. Enter the sector whose checksum equals {target}.": "不可能模式锁定数据：{scan}。只有满足 (F + P + R + D) mod 3 = 0 的区域符合条件。计算 C = (F × P + 11 × R² + ((D × F) mod 97) + ((P × R) mod 89) + 3 × D²) mod 9973。请输入校验码等于 {target} 的区域。",
+    "Sector {sector} is the only qualifying sector with checksum {target}.": "{sector} 区域是唯一符合条件且校验码为 {target} 的区域。",
+    "Decode the accelerating sequence: {sequence}, ?": "解码这个差值递增的数列：{sequence}, ?",
+    "The gap grows by {growth} each step. The next value is {answer}.": "每一步的差值增加 {growth}。下一个数值是 {answer}。",
+    "Resolve the chained rune equation: ({sun} × {diamond}) + ({moon} × 3) − {offset} = ?": "计算连锁符文方程：({sun} × {diamond}) + ({moon} × 3) − {offset} = ?",
+    "Multiply {sun} by {diamond}, add three times {moon}, then subtract {offset}. The result is {answer}.": "{sun} 乘以 {diamond}，加上 {moon} 的三倍，再减去 {offset}。结果是 {answer}。"
+})
+PHRASES.setdefault("hi", {}).update({
+    "Impossible": "असंभव",
+    "Enter Answer": "उत्तर दर्ज करें",
+    "Type the exact answer...": "सटीक उत्तर लिखें...",
+    "Answer": "उत्तर",
+    "Incorrect answer. {attempts} attempt(s) remain.": "गलत उत्तर। {attempts} प्रयास बाकी हैं।",
+    "Recall Phase": "याद करने का चरण",
+    "Preview ended. The pattern is hidden.": "देखने का समय समाप्त। पैटर्न छिपा दिया गया है।",
+    "The preview is still active for {seconds}s.": "पैटर्न अभी {seconds} सेकंड तक दिखेगा।",
+    "Hard lock telemetry: {scan}. A sector qualifies only when F is odd and (R + D) mod 4 = 0. Calculate C = (F × P + 11 × R² + ((D × F) mod 97) + ((P × R) mod 89)) mod 997. Which sector has the unique checksum {target}?": "हार्ड लॉक डेटा: {scan}। केवल वही क्षेत्र योग्य है जहाँ F विषम हो और (R + D) mod 4 = 0 हो। C = (F × P + 11 × R² + ((D × F) mod 97) + ((P × R) mod 89)) mod 997 निकालें। किस क्षेत्र का अद्वितीय चेकसम {target} है?",
+    "Impossible lock telemetry: {scan}. A sector qualifies only when (F + P + R + D) mod 3 = 0. Calculate C = (F × P + 11 × R² + ((D × F) mod 97) + ((P × R) mod 89) + 3 × D²) mod 9973. Enter the sector whose checksum equals {target}.": "असंभव लॉक डेटा: {scan}। केवल वही क्षेत्र योग्य है जिसके लिए (F + P + R + D) mod 3 = 0 हो। C = (F × P + 11 × R² + ((D × F) mod 97) + ((P × R) mod 89) + 3 × D²) mod 9973 निकालें। {target} चेकसम वाला क्षेत्र दर्ज करें।",
+    "Sector {sector} is the only qualifying sector with checksum {target}.": "क्षेत्र {sector} ही एकमात्र योग्य क्षेत्र है जिसका चेकसम {target} है।",
+    "Decode the accelerating sequence: {sequence}, ?": "बढ़ते अंतर वाली संख्या-श्रृंखला हल करें: {sequence}, ?",
+    "The gap grows by {growth} each step. The next value is {answer}.": "हर चरण में अंतर {growth} बढ़ता है। अगला मान {answer} है।",
+    "Resolve the chained rune equation: ({sun} × {diamond}) + ({moon} × 3) − {offset} = ?": "श्रृंखलाबद्ध रूण समीकरण हल करें: ({sun} × {diamond}) + ({moon} × 3) − {offset} = ?",
+    "Multiply {sun} by {diamond}, add three times {moon}, then subtract {offset}. The result is {answer}.": "{sun} को {diamond} से गुणा करें, {moon} का तीन गुना जोड़ें और {offset} घटाएँ। परिणाम {answer} है।"
+})
+PHRASES.setdefault("ko", {}).update({
+    "Impossible": "임파서블",
+    "Enter Answer": "정답 입력",
+    "Type the exact answer...": "정확한 답을 입력하세요...",
+    "Answer": "정답",
+    "Incorrect answer. {attempts} attempt(s) remain.": "오답입니다. 남은 시도 횟수: {attempts}회.",
+    "Recall Phase": "기억 단계",
+    "Preview ended. The pattern is hidden.": "미리 보기 시간이 끝났습니다. 패턴이 숨겨졌습니다.",
+    "The preview is still active for {seconds}s.": "패턴이 {seconds}초 더 표시됩니다.",
+    "Hard lock telemetry: {scan}. A sector qualifies only when F is odd and (R + D) mod 4 = 0. Calculate C = (F × P + 11 × R² + ((D × F) mod 97) + ((P × R) mod 89)) mod 997. Which sector has the unique checksum {target}?": "하드 잠금 데이터: {scan}. F가 홀수이고 (R + D) mod 4 = 0인 구역만 조건을 만족합니다. C = (F × P + 11 × R² + ((D × F) mod 97) + ((P × R) mod 89)) mod 997을 계산하세요. 고유 체크섬이 {target}인 구역은 어디인가요?",
+    "Impossible lock telemetry: {scan}. A sector qualifies only when (F + P + R + D) mod 3 = 0. Calculate C = (F × P + 11 × R² + ((D × F) mod 97) + ((P × R) mod 89) + 3 × D²) mod 9973. Enter the sector whose checksum equals {target}.": "임파서블 잠금 데이터: {scan}. (F + P + R + D) mod 3 = 0인 구역만 조건을 만족합니다. C = (F × P + 11 × R² + ((D × F) mod 97) + ((P × R) mod 89) + 3 × D²) mod 9973을 계산하고 체크섬이 {target}인 구역을 입력하세요.",
+    "Sector {sector} is the only qualifying sector with checksum {target}.": "{sector} 구역만 조건을 만족하며 체크섬은 {target}입니다.",
+    "Decode the accelerating sequence: {sequence}, ?": "차이가 점점 커지는 수열을 해독하세요: {sequence}, ?",
+    "The gap grows by {growth} each step. The next value is {answer}.": "각 단계마다 간격이 {growth}씩 증가합니다. 다음 값은 {answer}입니다.",
+    "Resolve the chained rune equation: ({sun} × {diamond}) + ({moon} × 3) − {offset} = ?": "연쇄 룬 방정식을 계산하세요: ({sun} × {diamond}) + ({moon} × 3) − {offset} = ?",
+    "Multiply {sun} by {diamond}, add three times {moon}, then subtract {offset}. The result is {answer}.": "{sun}에 {diamond}를 곱하고 {moon}의 세 배를 더한 다음 {offset}을 빼세요. 결과는 {answer}입니다."
+})
+
+
+# Astral Arcade four-tier selector and Impossible-mode instructions.
+for _locale, _translation in {
+    "vi": "Chọn một trong bốn trò chơi, sau đó chọn Dễ, Trung bình, Khó hoặc Bất khả thi.",
+    "ja": "4つのゲームから1つ選び、簡単、普通、ハード、インポッシブルを選択してください。",
+    "zh-CN": "选择四款游戏之一，然后选择简单、中等、困难或不可能。",
+    "hi": "चार गेम में से एक चुनें, फिर आसान, मध्यम, कठिन या असंभव चुनें।",
+    "ko": "네 가지 게임 중 하나를 선택한 다음 쉬움, 보통, 어려움 또는 임파서블을 선택하세요.",
+}.items():
+    PHRASES.setdefault(_locale, {})[
+        "Choose one of four games, then select Easy, Medium, Hard or Impossible."
+    ] = _translation
+
+for _locale, _translation in {
+    "vi": "Dễ: 50% AP. Trung bình: 75% AP. Khó và Bất khả thi: 100% AP. Bất khả thi yêu cầu nhập đáp án, không có lựa chọn. Giới hạn hằng ngày vẫn là 100 AP.",
+    "ja": "簡単: 50% AP。普通: 75% AP。ハードとインポッシブル: 100% AP。インポッシブルは選択肢なしで回答を入力します。1日の上限は100 APです。",
+    "zh-CN": "简单：50% AP。中等：75% AP。困难和不可能：100% AP。不可能模式需要输入答案，没有选择题。每日上限仍为 100 AP。",
+    "hi": "आसान: 50% AP। मध्यम: 75% AP। कठिन और असंभव: 100% AP। असंभव में विकल्प नहीं होते; उत्तर टाइप करना होता है। दैनिक सीमा 100 AP ही रहती है।",
+    "ko": "쉬움: 50% AP. 보통: 75% AP. 어려움 및 임파서블: 100% AP. 임파서블은 선택지 없이 답을 직접 입력해야 합니다. 일일 한도는 100 AP입니다.",
+}.items():
+    PHRASES.setdefault(_locale, {})[
+        "Easy: 50% AP. Medium: 75% AP. Hard and Impossible: 100% AP. Impossible uses typed answers with no choices. The daily maximum remains 100 AP."
+    ] = _translation

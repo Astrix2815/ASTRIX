@@ -1,4 +1,6 @@
 import random
+import re
+import time
 import unittest
 from datetime import datetime, timezone
 from unittest.mock import patch
@@ -153,9 +155,11 @@ class ConstellationMemoryTests(unittest.TestCase):
 
     def test_help_explains_unlimited_reward_free_practice_in_all_core_locales(self):
         source = "Open the Astral Arcade: eight Memory mechanics, four Cipher puzzles, four Geode scanner encounters and four solo Raid encounters. One reward-eligible attempt per game daily; unlimited Practice Mode afterwards."
+        expert_source = "Open the private Astral Arcade: choose Easy / Medium / Hard / Impossible. Hard uses multi-step expert deduction and longer recall sequences. Impossible removes multiple-choice hints and requires typed answers with two attempts. Memory previews auto-hide after a short timed window. One scored attempt per game daily; afterwards unlimited zero-reward Practice Mode. Use /activities for a private session."
         for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
             with self.subTest(locale=locale):
                 self.assertNotEqual(help_text(locale, source, ui_text), source)
+                self.assertNotEqual(help_text(locale, expert_source, ui_text), expert_source)
 
     def test_arcade_visual_identity_is_distinct_per_game(self):
         self.assertEqual(set(activities._ACTIVITY_GLYPHS), set(activities.LABELS))
@@ -204,8 +208,8 @@ class ConstellationMemoryTests(unittest.TestCase):
                 self.assertTrue(reveal)
                 self.assertTrue(question)
                 self.assertTrue(explanation)
-                self.assertEqual(len(options), 5)
-                self.assertEqual(len(set(options)), 5)
+                self.assertEqual(len(options), 10)
+                self.assertEqual(len(set(options)), 10)
                 self.assertIn(answer, options)
 
     def test_symbol_sets_produce_five_unique_answers(self):
@@ -314,21 +318,16 @@ class ConstellationMemoryTests(unittest.TestCase):
                 self.assertEqual(len(options), 4)
                 self.assertEqual(len(set(options)), 4)
 
-    def test_hard_hazard_scan_uses_one_unambiguous_localized_pressure_rule(self):
-        modes = ("hazard_scan", "resonance", "echo_map", "relic_trace")
-        original_choice = random.choice
+    def test_hard_expedition_uses_a_multi_constraint_checksum_puzzle(self):
         for locale in ("en", "vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
-            def choose(options):
-                if tuple(options) == modes:
-                    return "hazard_scan"
-                return original_choice(options)
-
-            with patch.object(activities.random, "choice", side_effect=choose):
-                prompt, answer, options, explanation = activities._make_expedition_challenge(locale, "hard")
+            prompt, answer, options, explanation = activities._make_expedition_challenge(locale, "hard")
             with self.subTest(locale=locale):
                 self.assertIn(answer, options)
                 self.assertEqual(len(options), 4)
-                self.assertEqual(prompt.count("%"), 5)
+                self.assertIn("F=", prompt)
+                self.assertIn("P=", prompt)
+                self.assertIn("R=", prompt)
+                self.assertIn("D=", prompt)
                 self.assertTrue(explanation)
                 self.assertTrue(prompt.strip())
 
@@ -485,7 +484,12 @@ class ConstellationMemoryTests(unittest.TestCase):
                     ):
                         answer, options = result[1], result[2]
                         self.assertIn(answer, options)
-                        expected = 5 if key in {"memory", "cipher"} else 4
+                        expected = (
+                            10 if key == "memory" and difficulty == "hard"
+                            else 12 if key == "cipher" and difficulty == "hard"
+                            else 5 if key in {"memory", "cipher"}
+                            else 4
+                        )
                         self.assertEqual(len(options), expected)
                         self.assertEqual(len(set(options)), expected)
 
@@ -496,7 +500,7 @@ class ConstellationMemoryTests(unittest.TestCase):
             if tuple(options) == modes:
                 return "grid"
             return original_choice(options)
-        expected = {"easy": "3×3", "medium": "4×4", "hard": "5×5"}
+        expected = {"easy": "3×3", "medium": "4×4", "hard": "8×8"}
         for difficulty, size in expected.items():
             with patch.object(activities.random, "choice", side_effect=choose):
                 reveal, question, answer, options, explanation = activities._make_memory_challenge("en", difficulty)
@@ -959,3 +963,159 @@ class ProgressionOwnerAuthorizationTests(unittest.IsolatedAsyncioTestCase):
     async def test_regular_member_cannot_run_progression_sync(self):
         ctx = await self._context(author_id=303)
         self.assertFalse(await activities._is_progression_owner(ctx))
+
+
+class ActivitiesExpertTierTests(unittest.TestCase):
+    def test_hard_and_impossible_use_the_existing_reward_ceiling(self):
+        for key in activities.LABELS:
+            self.assertEqual(
+                activities._difficulty_reward(key, "impossible"),
+                activities._difficulty_reward(key, "hard"),
+            )
+        self.assertEqual(activities.DIFFICULTY_MULTIPLIERS["impossible"], 1.0)
+
+    def test_hard_gets_more_choices_and_impossible_gets_none(self):
+        answer = "SIGIL"
+        candidates = [answer, "NOVA", "ORBIT", "COMET", "ASTRA", "ECHO", "LUNA", "VOID", "STAR", "RIFT"]
+        self.assertEqual(len(activities._difficulty_options(answer, candidates, "hard")), 10)
+        self.assertEqual(activities._difficulty_options(answer, candidates, "impossible"), [])
+
+    def test_typed_answers_accept_only_normalized_exact_values(self):
+        self.assertTrue(activities._activity_answer_matches("en", "cipher", "SINGULARITY", "  singularity  "))
+        self.assertTrue(activities._activity_answer_matches("en", "memory", "✦ → ◆ → ☾", "✦  ->  ◆  → ☾"))
+        self.assertTrue(activities._activity_answer_matches("vi", "raid", "Bắc", "north"))
+        self.assertFalse(activities._activity_answer_matches("en", "cipher", "SINGULARITY", "SINGULAR"))
+        self.assertFalse(activities._activity_answer_matches("en", "expedition", "North", "East"))
+
+    def _assert_single_checksum_solution(self, prompt, answer, difficulty):
+        rows = re.findall(
+            r"(North|East|South|West): F=(\d+), P=(\d+), R=(\d+)(?:, D=(\d+))?",
+            prompt,
+        )
+        self.assertEqual(len(rows), 4, prompt)
+        match = re.search(r"checksum(?: equals)? (\d+)", prompt)
+        self.assertIsNotNone(match, prompt)
+        target = int(match.group(1))
+        solutions = []
+        for sector, frequency, pressure, resonance, drift in rows:
+            f, p, r = int(frequency), int(pressure), int(resonance)
+            d = int(drift)
+            common = (
+                f * p + 11 * r ** 2
+                + ((d * f) % 97)
+                + ((p * r) % 89)
+            )
+            if difficulty == "hard":
+                valid = f % 2 == 1 and (r + d) % 4 == 0
+                checksum = common % 997
+            else:
+                valid = (f + p + r + d) % 3 == 0
+                checksum = (common + 3 * d ** 2) % 9973
+            if valid and checksum == target:
+                solutions.append(sector)
+        self.assertEqual(solutions, [answer], prompt)
+
+    def test_hard_and_impossible_expedition_and_raid_have_unique_solutions(self):
+        for difficulty in ("hard", "impossible"):
+            for game_key, generator in (
+                ("expedition", activities._make_expedition_challenge),
+                ("raid", activities._make_raid_challenge),
+            ):
+                for _ in range(100):
+                    prompt, answer, options, explanation = generator("en", difficulty)
+                    with self.subTest(difficulty=difficulty, game=game_key):
+                        self.assertTrue(explanation)
+                        self._assert_single_checksum_solution(prompt, answer, difficulty)
+                        self.assertIn(answer, options)
+                        selected_options = activities._difficulty_options(answer, options, difficulty)
+                        if difficulty == "impossible":
+                            self.assertEqual(selected_options, [])
+                        else:
+                            self.assertEqual(set(selected_options), set(options))
+                            self.assertEqual(len(selected_options), 4)
+
+    def test_expert_sector_prompts_and_answers_support_every_core_locale(self):
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for difficulty in ("hard", "impossible"):
+                prompt, answer, options, explanation = activities._make_expedition_challenge(locale, difficulty)
+                with self.subTest(locale=locale, difficulty=difficulty):
+                    self.assertIn(answer, prompt)
+                    self.assertIn("F=", prompt)
+                    self.assertIn("D=", prompt)
+                    self.assertTrue(activities._activity_answer_matches(locale, "expedition", answer, answer))
+                    self.assertTrue(explanation)
+
+    def test_impossible_views_have_typed_answer_control_only(self):
+        cog = SimpleNamespace()
+        game = activities.ActivityGameView(
+            cog, 42, "en", "cipher", "SIGIL", [], 30, "Decoded.",
+            difficulty="impossible",
+        )
+        raid = activities.RaidBattleView(
+            cog, 42, "en",
+            [("Decode", "North", [], "North is correct.")] * 3,
+            difficulty="impossible",
+        )
+        for view in (game, raid):
+            self.assertFalse(any(type(item).__name__ == "Select" for item in view.children))
+            self.assertEqual(
+                sum(type(item).__name__ == "Button" for item in view.children),
+                2,
+            )
+            self.assertTrue(any("Enter Answer" in item.label for item in view.children))
+
+    def test_memory_preview_time_is_tiered_and_cannot_be_skipped(self):
+        class FakeCog:
+            async def _interaction_allowed(self, interaction):
+                return True
+
+            async def open_hub(self, interaction):
+                raise AssertionError("An early Ready press must not leave the reveal screen.")
+
+        class FakeResponse:
+            def __init__(self):
+                self.sent = None
+
+            async def send_message(self, *args, **kwargs):
+                self.sent = (args, kwargs)
+
+        expected = {"easy": 6.0, "medium": 4.0, "hard": 1.5, "impossible": 1.1}
+        for tier, seconds in expected.items():
+            view = activities.MemoryReadyView(
+                FakeCog(), 42, "en", "Recall", "A", ["A"], "Answer A.",
+                difficulty=tier,
+            )
+            self.assertEqual(view.reveal_seconds, seconds)
+            view.reveal_started_at = 100.0
+            interaction = SimpleNamespace(
+                user=SimpleNamespace(id=42),
+                response=FakeResponse(),
+            )
+            with patch.object(activities.time, "monotonic", return_value=100.1):
+                import asyncio
+                asyncio.run(view._ready(interaction))
+            self.assertIsNotNone(interaction.response.sent)
+            self.assertTrue(interaction.response.sent[1]["ephemeral"])
+
+    def test_memory_reveal_timer_starts_from_display_not_view_construction(self):
+        class FakeCog:
+            async def _interaction_allowed(self, interaction):
+                return True
+
+            async def open_hub(self, interaction):
+                raise AssertionError("Not expected.")
+
+        view = activities.MemoryReadyView(
+            FakeCog(), 42, "en", "Recall", "A", ["A"], "Answer A.",
+            difficulty="hard",
+        )
+        self.assertIsNone(view.reveal_started_at)
+        with patch.object(activities.time, "monotonic", return_value=123.0), patch.object(activities.asyncio, "create_task", return_value=SimpleNamespace(cancel=lambda: None)):
+            view.start_reveal_timer()
+        self.assertEqual(view.reveal_started_at, 123.0)
+
+    def test_activities_impossible_labels_are_localized(self):
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for phrase in ("Impossible", "Enter Answer", "Recall Phase", "Preview ended. The pattern is hidden."):
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
