@@ -4779,7 +4779,7 @@ class MuseumGame(commands.Cog):
     })
     player_locale = self._get_player(str(ctx.author.id), self._load_saves()).get("language", "en")
     view = BuildGuideView(
-        data, owner_id=ctx.author.id, art_url=art_url, art_path=art_path,
+        data, owner_id=ctx.author.id, art_path=art_path,
         initial_tab=1, archive_mode="weapon", language=player_locale, cog=self,
     )
     embed, file = await asyncio.to_thread(view.build_payload)
