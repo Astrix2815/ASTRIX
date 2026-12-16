@@ -206,8 +206,8 @@ class ConstellationMemoryTests(unittest.TestCase):
                 self.assertTrue(reveal)
                 self.assertTrue(question)
                 self.assertTrue(explanation)
-                self.assertEqual(len(options), 8)
-                self.assertEqual(len(set(options)), 8)
+                self.assertEqual(len(options), 10)
+                self.assertEqual(len(set(options)), 10)
                 self.assertIn(answer, options)
 
     def test_symbol_sets_produce_five_unique_answers(self):
@@ -997,13 +997,18 @@ class ActivitiesExpertTierTests(unittest.TestCase):
         solutions = []
         for sector, frequency, pressure, resonance, drift in rows:
             f, p, r = int(frequency), int(pressure), int(resonance)
+            d = int(drift)
+            common = (
+                f * p + 11 * r ** 2
+                + ((d * f) % 97)
+                + ((p * r) % 89)
+            )
             if difficulty == "hard":
-                valid = f % 2 == 1
-                checksum = (3 * f + p * r) % 97
+                valid = f % 2 == 1 and (r + d) % 4 == 0
+                checksum = common % 997
             else:
-                d = int(drift)
                 valid = (f + p + r + d) % 3 == 0
-                checksum = (f * p + 11 * r ** 2 + ((d * f) % 97)) % 997
+                checksum = (common + 3 * d ** 2) % 9973
             if valid and checksum == target:
                 solutions.append(sector)
         self.assertEqual(solutions, [answer], prompt)
@@ -1061,7 +1066,7 @@ class ActivitiesExpertTierTests(unittest.TestCase):
             async def send_message(self, *args, **kwargs):
                 self.sent = (args, kwargs)
 
-        expected = {"easy": 6.0, "medium": 4.0, "hard": 2.0, "impossible": 1.1}
+        expected = {"easy": 6.0, "medium": 4.0, "hard": 1.5, "impossible": 1.1}
         for tier, seconds in expected.items():
             view = activities.MemoryReadyView(
                 FakeCog(), 42, "en", "Recall", "A", ["A"], "Answer A.",
