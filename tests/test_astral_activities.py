@@ -595,3 +595,45 @@ class DifficultyModeTests(unittest.TestCase):
         )
         self.assertEqual(desktop.size, (1200, 770))
         self.assertEqual(phone.size, (720, 1080))
+
+
+class ArcadeInteractionFlowTests(unittest.TestCase):
+    def test_cipher_uses_private_text_entry_control(self):
+        view = activities.ActivityCipherView(
+            object(), 123, "en", "NOVA", 30, "The decoded transmission is NOVA.",
+            True, "hard", phone_mode=True,
+        )
+        self.assertEqual(len(view.children), 1)
+        self.assertIn("Decode", view.children[0].label)
+        self.assertTrue(view.phone_mode)
+        self.assertEqual(view.answer, "NOVA")
+
+    def test_raid_is_a_three_turn_solo_encounter(self):
+        encounters = [
+            {
+                "prompt": prompt,
+                "answer": answer,
+                "options": options,
+                "explanation": explanation,
+            }
+            for prompt, answer, options, explanation in (
+                activities._make_raid_challenge("en", "hard") for _ in range(3)
+            )
+        ]
+        view = activities.ActivityRaidView(
+            object(), 123, "en", encounters, 20, True, "hard", phone_mode=False
+        )
+        self.assertEqual(len(view.encounters), 3)
+        self.assertEqual(view.round_index, 0)
+        self.assertEqual(len(view.children), 4)
+        self.assertEqual(view.encounters[0]["answer"] in view.encounters[0]["options"], True)
+
+    def test_owner_diagnostic_commands_are_registered(self):
+        commands = {
+            command.qualified_name
+            for command in activities.AstralActivities.__cog_commands__
+        }
+        self.assertIn("activities admin", commands)
+        self.assertIn("activities admin player", commands)
+        self.assertIn("activities admin reset", commands)
+        self.assertIn("activities admin preview", commands)
