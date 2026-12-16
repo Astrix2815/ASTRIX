@@ -485,12 +485,22 @@ def _circle_avatar(image, draw, avatar_bytes, center, radius, fallback="ASTRIX",
             # The overlay is only 8% larger than the avatar. Contain (do not
             # ImageOps.fit) so the frame's transparent cut-outs stay intact.
             frame_extent = max(2, int(radius * 2.16))
-            frame = None
             with Image.open(io.BytesIO(frame_bytes)) as src:
+                has_transparency = (
+                    src.mode in ("RGBA", "LA") or "transparency" in src.info
+                )
                 frame = _contain_rgba(src, (frame_extent, frame_extent))
-            image.alpha_composite(
-                frame, (cx - frame_extent // 2, cy - frame_extent // 2)
-            )
+            if has_transparency and frame.getchannel("A").getextrema()[0] < 255:
+                image.alpha_composite(
+                    frame, (cx - frame_extent // 2, cy - frame_extent // 2)
+                )
+            else:
+                # Opaque artwork is treated as a frame style, not a square
+                # image layer that would cover the user's avatar.
+                draw.ellipse(
+                    (box[0] - 6, box[1] - 6, box[2] + 6, box[3] + 6),
+                    outline=ui.PRIMARY, width=max(4, int(radius * 0.07)),
+                )
         except Exception:
             # Keep a clean, bounded fallback instead of rendering a broken image.
             draw.ellipse((box[0] - 3, box[1] - 3, box[2] + 3, box[3] + 3),
