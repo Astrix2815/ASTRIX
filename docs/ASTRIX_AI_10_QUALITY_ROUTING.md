@@ -13,6 +13,10 @@
 
 The preflight gate avoids spending provider quota on unsupported factual prompts. The post-generation gate is defense in depth: it catches high-risk factual output even if a future caller bypasses preflight. Existing numeric/command verification remains in place when evidence is present.
 
+## Runtime observability
+
+The provider client retains at most 200 recent latency samples in process memory and reports nearest-rank p50/p95 plus the last sample. These are aggregate measurements only; request text, user IDs, guild IDs, and credentials are never recorded in the latency snapshot. They measure provider-call time, not total Discord end-to-end latency.
+
 ## Limits
 
 This is a conservative heuristic gate, not a universal fact checker or full semantic router. Multilingual prompts with no question mark and unfamiliar factual phrasing may still need expanded intent coverage. High-risk means reject to fallback; medium-risk is observable but not automatically rejected to avoid suppressing useful explanations unnecessarily.
