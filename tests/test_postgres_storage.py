@@ -252,5 +252,20 @@ class PostgresConcurrentWriteTests(unittest.TestCase):
             )
 
 
+    def test_rejects_ambiguous_identical_concurrent_coin_delta(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            storage, connection, modules = self._storage(
+                tmp, {"123": {"coins": 110}}
+            )
+            snapshot = {"123": {"coins": 110}}
+            with patch.dict(sys.modules, modules):
+                with self.assertRaises(load("storage").SaveConflictError):
+                    asyncio.run(storage._persist_postgres(
+                        json.dumps(snapshot), {"123": {"coins": 100}}
+                    ))
+            self.assertEqual(connection.fake_cursor.records["123"]["coins"], 110)
+
+
+
 if __name__ == "__main__":
     unittest.main()
