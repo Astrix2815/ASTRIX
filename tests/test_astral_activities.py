@@ -203,8 +203,8 @@ class ConstellationMemoryTests(unittest.TestCase):
                 self.assertNotIn("đội", copy.lower())
 
     def test_owner_operations_are_registered(self):
-        import inspect
-        source = inspect.getsource(activities.AstralActivities)
+        from pathlib import Path
+        source = Path(activities.__file__).read_text(encoding="utf-8")
         for command in ("activities_admin", "activities_admin_player", "activities_admin_reset", "activities_admin_preview"):
             self.assertIn(command, source)
 
