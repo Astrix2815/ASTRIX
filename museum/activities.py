@@ -1374,7 +1374,7 @@ class RaidBattleView(discord.ui.View):
             )
             visual = None
             if hasattr(self.cog, "_activity_file"):
-                visual = await self.cog._activity_file(
+                visual = self.cog._activity_file(
                     "results", self.difficulty.upper(),
                     "PRACTICE COMPLETE" if not self.reward_eligible else "RAID COMPLETE",
                     ui_text(self.language, "✦ RAID COMPLETE"),
