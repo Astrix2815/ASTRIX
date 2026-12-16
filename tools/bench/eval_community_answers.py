@@ -77,9 +77,9 @@ CASES = (
         "question": "How many pulls for Epic pity?",
         "answer": "Epic pity is 90 pulls.",
         "evidence": (
-            "SUBQUESTION 1: What is Epic pity?\\nVERIFIED EVIDENCE:\\n"
-            "Hard pity Epic is 80 pulls.\\n\\n"
-            "SUBQUESTION 2: Confirm Epic pity.\\nVERIFIED EVIDENCE:\\n"
+            "SUBQUESTION 1: What is Epic pity?\nVERIFIED EVIDENCE:\n"
+            "Hard pity Epic is 80 pulls.\n\n"
+            "SUBQUESTION 2: Confirm Epic pity.\nVERIFIED EVIDENCE:\n"
             "Hard pity Epic is 90 pulls."
         ),
         "expected_status": "source_conflict",
