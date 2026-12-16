@@ -261,7 +261,7 @@ class ConstellationMemoryTests(unittest.TestCase):
                 self.assertIn("AP", translated)
 
     def test_raid_help_is_localized_for_every_selectable_locale(self):
-        source = "Play eight Constellation Memory mechanics, four Astral Cipher formats, four Geode Expedition scanner encounters and four Astral Raid tactical encounters. One scored attempt per game each day."
+        source = "Play eight Constellation Memory mechanics, four Astral Cipher formats, four Geode Expedition scanner encounters and four Astral Raid tactical encounters. Each game has one score-eligible attempt per day; additional replays are practice-only and award no AP."
         for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
             with self.subTest(locale=locale):
                 self.assertNotEqual(help_text(locale, source, ui_text), source)
