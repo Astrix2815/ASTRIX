@@ -1555,6 +1555,11 @@ class LocalContextAssistant:
         from museum.community_ai import should_skip_generation
         if should_skip_generation(offline_answer, grounded_context):
             return offline_answer
+        # Do not ask a remote model to guess when the repository has no evidence
+        # for a factual question. Open-ended social conversation remains generative.
+        from museum.community_answer_audit import requires_grounded_evidence
+        if requires_grounded_evidence(clean) and not grounded_context:
+            return offline_answer
         try:
             memory_context = await asyncio.to_thread(
                 self.long_term_memory.provider_context,
