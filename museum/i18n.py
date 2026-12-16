@@ -9944,6 +9944,78 @@ PHRASES.setdefault("ko", {}).update({
     "One scored attempt per game each day. Daily cap: 100 Astral Points. Constellation Memory grants 200 Coins for a correct answer or 60 Coins otherwise. It grants no Fragments, Shards or Geode Stones; Astral Points are leaderboard score.": "각 게임은 하루 한 번 점수가 기록됩니다. 일일 아스트랄 포인트 한도는 100입니다. 별자리 기억은 정답 시 코인 200개, 오답 시 60개를 지급합니다. 조각, 샤드, 지오드 스톤은 지급하지 않으며 아스트랄 포인트는 순위표 점수입니다."
 })
 
+PHRASES.setdefault("es", {}).update({
+    "Constellation Memory": "Memoria de constelaciones",
+    "I memorized it": "Ya lo memoricé",
+    "This challenge belongs to another player.": "Este desafío pertenece a otro jugador.",
+    "This activity menu belongs to another player.": "Este menú de actividades pertenece a otro jugador.",
+    "This challenge has already ended.": "Este desafío ya terminó.",
+    "Which sequence matches the exact order you memorized?": "¿Qué secuencia coincide exactamente con el orden que memorizaste?",
+    "Choose the sequence in the reverse order.": "Elige la secuencia en orden inverso.",
+    "Which symbol appeared at position {position}?": "¿Qué símbolo apareció en la posición {position}?",
+    "How many times did {symbol} appear?": "¿Cuántas veces apareció {symbol}?",
+    "The correct sequence was {answer}.": "La secuencia correcta era {answer}.",
+    "Read backwards, the sequence was {answer}.": "En orden inverso, la secuencia era {answer}.",
+    "The symbol at position {position} was {answer}.": "El símbolo en la posición {position} era {answer}.",
+    "The symbol {symbol} appeared {count} times.": "El símbolo {symbol} apareció {count} veces.",
+    "Memorize these five symbols. They will disappear when you continue: {sequence}": "Memoriza estos cinco símbolos. Desaparecerán cuando continúes: {sequence}",
+    "Correct!": "¡Correcto!",
+    "Not quite!": "¡No exactamente!",
+    "You have already claimed today's reward for this game. Come back tomorrow!": "Ya reclamaste la recompensa de este juego por hoy. ¡Vuelve mañana!",
+    "🎮 Gameplay commands are only available in the designated ASTRIX game categories.": "🎮 Los comandos de juego solo están disponibles en las categorías de juego designadas de ASTRIX.",
+    "Challenge cleared: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "Desafío superado: +{awarded} puntos Astrales y +{coins} monedas. Total diario: {total}/{cap}. Los puntos Astrales son para la clasificación. No se otorgan fragmentos, shards ni piedras Geode.",
+    "Challenge completed: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "Desafío completado: +{awarded} puntos Astrales y +{coins} monedas. Total diario: {total}/{cap}. Los puntos Astrales son para la clasificación. No se otorgan fragmentos, shards ni piedras Geode.",
+    "One scored attempt per game each day. Daily cap: 100 Astral Points. Constellation Memory grants 200 Coins for a correct answer or 60 Coins otherwise. It grants no Fragments, Shards or Geode Stones; Astral Points are leaderboard score.": "Un intento puntuable por juego al día. Límite diario: 100 puntos Astrales. Memoria de constelaciones otorga 200 monedas por respuesta correcta o 60 en caso contrario. No entrega fragmentos, shards ni piedras Geode; los puntos Astrales son para la clasificación."
+})
+
+PHRASES.setdefault("fr", {}).update({
+    "Constellation Memory": "Mémoire des constellations",
+    "I memorized it": "J’ai mémorisé",
+    "This challenge belongs to another player.": "Ce défi appartient à un autre joueur.",
+    "This activity menu belongs to another player.": "Ce menu d’activités appartient à un autre joueur.",
+    "This challenge has already ended.": "Ce défi est déjà terminé.",
+    "Which sequence matches the exact order you memorized?": "Quelle séquence correspond exactement à l’ordre mémorisé ?",
+    "Choose the sequence in the reverse order.": "Choisissez la séquence dans l’ordre inverse.",
+    "Which symbol appeared at position {position}?": "Quel symbole est apparu à la position {position} ?",
+    "How many times did {symbol} appear?": "Combien de fois {symbol} est-il apparu ?",
+    "The correct sequence was {answer}.": "La séquence correcte était {answer}.",
+    "Read backwards, the sequence was {answer}.": "À l’envers, la séquence était {answer}.",
+    "The symbol at position {position} was {answer}.": "Le symbole à la position {position} était {answer}.",
+    "The symbol {symbol} appeared {count} times.": "Le symbole {symbol} est apparu {count} fois.",
+    "Memorize these five symbols. They will disappear when you continue: {sequence}": "Mémorisez ces cinq symboles. Ils disparaîtront lorsque vous continuerez : {sequence}",
+    "Correct!": "Correct !",
+    "Not quite!": "Pas tout à fait !",
+    "You have already claimed today's reward for this game. Come back tomorrow!": "Vous avez déjà récupéré la récompense de ce jeu aujourd’hui. Revenez demain !",
+    "🎮 Gameplay commands are only available in the designated ASTRIX game categories.": "🎮 Les commandes de jeu sont uniquement disponibles dans les catégories de jeu désignées d’ASTRIX.",
+    "Challenge cleared: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "Défi réussi : +{awarded} points astraux et +{coins} pièces. Total du jour : {total}/{cap}. Les points astraux servent au classement. Aucun fragment, shard ou géode n’est attribué.",
+    "Challenge completed: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "Défi terminé : +{awarded} points astraux et +{coins} pièces. Total du jour : {total}/{cap}. Les points astraux servent au classement. Aucun fragment, shard ou géode n’est attribué.",
+    "One scored attempt per game each day. Daily cap: 100 Astral Points. Constellation Memory grants 200 Coins for a correct answer or 60 Coins otherwise. It grants no Fragments, Shards or Geode Stones; Astral Points are leaderboard score.": "Une tentative récompensée par jeu et par jour. Limite quotidienne : 100 points astraux. Mémoire des constellations donne 200 pièces pour une bonne réponse ou 60 sinon. Aucun fragment, shard ou géode n’est attribué ; les points astraux servent au classement."
+})
+
+PHRASES.setdefault("de", {}).update({
+    "Constellation Memory": "Sternbild-Gedächtnis",
+    "I memorized it": "Ich habe es mir gemerkt",
+    "This challenge belongs to another player.": "Diese Herausforderung gehört einem anderen Spieler.",
+    "This activity menu belongs to another player.": "Dieses Aktivitätenmenü gehört einem anderen Spieler.",
+    "This challenge has already ended.": "Diese Herausforderung ist bereits beendet.",
+    "Which sequence matches the exact order you memorized?": "Welche Sequenz entspricht genau der gemerkten Reihenfolge?",
+    "Choose the sequence in the reverse order.": "Wähle die Sequenz in umgekehrter Reihenfolge.",
+    "Which symbol appeared at position {position}?": "Welches Symbol erschien an Position {position}?",
+    "How many times did {symbol} appear?": "Wie oft ist {symbol} erschienen?",
+    "The correct sequence was {answer}.": "Die richtige Sequenz war {answer}.",
+    "Read backwards, the sequence was {answer}.": "Rückwärts gelesen lautete die Sequenz {answer}.",
+    "The symbol at position {position} was {answer}.": "Das Symbol an Position {position} war {answer}.",
+    "The symbol {symbol} appeared {count} times.": "Das Symbol {symbol} erschien {count}-mal.",
+    "Memorize these five symbols. They will disappear when you continue: {sequence}": "Merke dir diese fünf Symbole. Sie verschwinden, wenn du fortfährst: {sequence}",
+    "Correct!": "Richtig!",
+    "Not quite!": "Nicht ganz!",
+    "You have already claimed today's reward for this game. Come back tomorrow!": "Du hast die heutige Belohnung für dieses Spiel bereits abgeholt. Komm morgen wieder!",
+    "🎮 Gameplay commands are only available in the designated ASTRIX game categories.": "🎮 Gameplay-Befehle sind nur in den festgelegten ASTRIX-Spielkategorien verfügbar.",
+    "Challenge cleared: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "Herausforderung geschafft: +{awarded} Astral-Punkte und +{coins} Münzen. Tagesgesamt: {total}/{cap}. Astral-Punkte zählen für die Rangliste. Es gibt keine Fragmente, Shards oder Geodensteine.",
+    "Challenge completed: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "Herausforderung beendet: +{awarded} Astral-Punkte und +{coins} Münzen. Tagesgesamt: {total}/{cap}. Astral-Punkte zählen für die Rangliste. Es gibt keine Fragmente, Shards oder Geodensteine.",
+    "One scored attempt per game each day. Daily cap: 100 Astral Points. Constellation Memory grants 200 Coins for a correct answer or 60 Coins otherwise. It grants no Fragments, Shards or Geode Stones; Astral Points are leaderboard score.": "Ein gewerteter Versuch pro Spiel und Tag. Tageslimit: 100 Astral-Punkte. Sternbild-Gedächtnis gewährt 200 Münzen bei richtiger Antwort oder 60 sonst. Es gibt keine Fragmente, Shards oder Geodensteine; Astral-Punkte zählen für die Rangliste."
+})
+
 def ui_text(language: str | None, value: str) -> str:
     """Translate UI labels safely without rewriting game data or user content.
 
