@@ -1632,7 +1632,8 @@ class AstralActivities(commands.Cog):
             detail = "Review the intelligence, choose a tactical response, and adapt across three turns. Your final AP is based on decisions secured."
         else:
             prompt, answer, options, explanation = _make_expedition_challenge(language, difficulty)
-            options = _difficulty_options(answer, options, difficulty, language)
+            # Sector selection always represents the four actual scanner sectors;
+            # difficulty changes the signal complexity, never the sector list.
             view = ActivityGameView(
                 self, interaction.user.id, language, key, answer, options,
                 reward, explanation, reward_eligible=reward_eligible, difficulty=difficulty,
