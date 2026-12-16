@@ -209,12 +209,10 @@ class PostgresConcurrentWriteTests(unittest.TestCase):
                     json.dumps(snapshot),
                     {"123": {"fragments": {"Alpha": 1, "Beta": 1}}},
                 ))
-            connection.fake_cursor.records["123"] = {
-                "fragments": {"Alpha": 1, "Beta": 2}
-            }
+            snapshot2 = {"123": {"fragments": {"Alpha": 1, "Beta": 2}}}
             with patch.dict(sys.modules, modules):
                 result = asyncio.run(storage._persist_postgres(
-                    json.dumps(snapshot),
+                    json.dumps(snapshot2),
                     {"123": {"fragments": {"Alpha": 1, "Beta": 1}}},
                 ))
             self.assertEqual(
