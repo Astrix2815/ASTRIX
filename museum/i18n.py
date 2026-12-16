@@ -35970,3 +35970,9 @@ PHRASES.setdefault("de", {}).update({
     "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones.": "Herausforderung geschafft: +{awarded} Astral-Punkte. Tagesgesamt: {total}/{cap}. Astral-Punkte dienen nur der Rangliste; sie gewähren niemals Münzen, Fragmente, Shards oder Geodensteine.",
     "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones.": "Herausforderung beendet: +{awarded} Astral-Punkte. Tagesgesamt: {total}/{cap}. Astral-Punkte dienen nur der Rangliste; sie gewähren niemals Münzen, Fragmente, Shards oder Geodensteine.",
 })
+
+PHRASES.setdefault("vi", {}).update({"ASTRIX · Mini-Game Operations": "ASTRIX · Quản lý Mini-game"})
+PHRASES.setdefault("ja", {}).update({"ASTRIX · Mini-Game Operations": "ASTRIX · ミニゲーム管理"})
+PHRASES.setdefault("zh-CN", {}).update({"ASTRIX · Mini-Game Operations": "ASTRIX · 迷你游戏管理"})
+PHRASES.setdefault("hi", {}).update({"ASTRIX · Mini-Game Operations": "ASTRIX · मिनी-गेम संचालन"})
+PHRASES.setdefault("ko", {}).update({"ASTRIX · Mini-Game Operations": "ASTRIX · 미니게임 운영"})
