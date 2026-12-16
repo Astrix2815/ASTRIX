@@ -36933,3 +36933,75 @@ _ARCADE_FOLLOWUP_COPY = {
 }
 for _locale, _phrases in _ARCADE_FOLLOWUP_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+# Private difficulty selector and persistent PC / Phone layout copy.
+_ARCADE_DIFFICULTY_UI_COPY = {
+    "vi": {
+        "Easy": "Dễ",
+        "Medium": "Trung bình",
+        "Hard": "Khó",
+        "Phone / PC Layout": "Giao diện Điện thoại / PC",
+        "Choose Your Difficulty": "Chọn độ khó",
+        "Select Easy, Medium or Hard. The selected tier changes the challenge itself.": "Chọn Dễ, Trung bình hoặc Khó. Cấp độ đã chọn sẽ thay đổi độ khó thực tế của thử thách.",
+        "Choose a difficulty to begin your challenge.": "Chọn độ khó để bắt đầu thử thách.",
+        "Easy: shorter recall and simpler values. Medium: balanced challenge. Hard: longer sequences and more complex values.": "Dễ: ghi nhớ ngắn và số liệu đơn giản. Trung bình: thử thách cân bằng. Khó: chuỗi dài hơn và dữ liệu phức tạp hơn.",
+        "Phone layout enabled.": "Đã bật giao diện Điện thoại.",
+        "PC layout enabled.": "Đã bật giao diện PC.",
+        "✦ ASTRAL ARCADE DISPLAY": "✦ GIAO DIỆN ASTRAL ARCADE"
+    },
+    "ja": {
+        "Easy": "簡単",
+        "Medium": "普通",
+        "Hard": "難しい",
+        "Phone / PC Layout": "スマホ / PC レイアウト",
+        "Choose Your Difficulty": "難易度を選択",
+        "Select Easy, Medium or Hard. The selected tier changes the challenge itself.": "簡単・普通・難しいから選択してください。選んだ難易度によって問題そのものが変化します。",
+        "Choose a difficulty to begin your challenge.": "難易度を選んでチャレンジを開始してください。",
+        "Easy: shorter recall and simpler values. Medium: balanced challenge. Hard: longer sequences and more complex values.": "簡単：短い記憶課題と単純な数値。普通：バランス型。難しい：長い配列と複雑な数値。",
+        "Phone layout enabled.": "スマホレイアウトを有効にしました。",
+        "PC layout enabled.": "PCレイアウトを有効にしました。",
+        "✦ ASTRAL ARCADE DISPLAY": "✦ ASTRAL ARCADE 表示設定"
+    },
+    "zh-CN": {
+        "Easy": "简单",
+        "Medium": "中等",
+        "Hard": "困难",
+        "Phone / PC Layout": "手机 / PC 布局",
+        "Choose Your Difficulty": "选择难度",
+        "Select Easy, Medium or Hard. The selected tier changes the challenge itself.": "选择简单、中等或困难。所选难度会实际改变挑战内容。",
+        "Choose a difficulty to begin your challenge.": "选择难度以开始挑战。",
+        "Easy: shorter recall and simpler values. Medium: balanced challenge. Hard: longer sequences and more complex values.": "简单：记忆内容较短、数值较简单。中等：难度均衡。困难：序列更长、数值更复杂。",
+        "Phone layout enabled.": "已启用手机布局。",
+        "PC layout enabled.": "已启用 PC 布局。",
+        "✦ ASTRAL ARCADE DISPLAY": "✦ 星界街机显示设置"
+    },
+    "hi": {
+        "Easy": "आसान",
+        "Medium": "मध्यम",
+        "Hard": "कठिन",
+        "Phone / PC Layout": "फ़ोन / PC लेआउट",
+        "Choose Your Difficulty": "कठिनाई चुनें",
+        "Select Easy, Medium or Hard. The selected tier changes the challenge itself.": "आसान, मध्यम या कठिन चुनें। चुना गया स्तर चुनौती की वास्तविक कठिनाई बदलेगा।",
+        "Choose a difficulty to begin your challenge.": "चुनौती शुरू करने के लिए कठिनाई चुनें।",
+        "Easy: shorter recall and simpler values. Medium: balanced challenge. Hard: longer sequences and more complex values.": "आसान: छोटी याददाश्त चुनौती और सरल मान। मध्यम: संतुलित चुनौती। कठिन: लंबी शृंखलाएँ और जटिल मान।",
+        "Phone layout enabled.": "फ़ोन लेआउट चालू है।",
+        "PC layout enabled.": "PC लेआउट चालू है।",
+        "✦ ASTRAL ARCADE DISPLAY": "✦ एस्ट्रल आर्केड डिस्प्ले"
+    },
+    "ko": {
+        "Easy": "쉬움",
+        "Medium": "보통",
+        "Hard": "어려움",
+        "Phone / PC Layout": "휴대폰 / PC 레이아웃",
+        "Choose Your Difficulty": "난이도 선택",
+        "Select Easy, Medium or Hard. The selected tier changes the challenge itself.": "쉬움, 보통 또는 어려움을 선택하세요. 선택한 단계에 따라 실제 도전 난이도가 달라집니다.",
+        "Choose a difficulty to begin your challenge.": "난이도를 선택해 도전을 시작하세요.",
+        "Easy: shorter recall and simpler values. Medium: balanced challenge. Hard: longer sequences and more complex values.": "쉬움: 짧은 기억 과제와 단순한 수치. 보통: 균형 잡힌 도전. 어려움: 더 긴 순서와 복잡한 수치.",
+        "Phone layout enabled.": "휴대폰 레이아웃이 활성화되었습니다.",
+        "PC layout enabled.": "PC 레이아웃이 활성화되었습니다.",
+        "✦ ASTRAL ARCADE DISPLAY": "✦ 아스트랄 아케이드 화면 설정"
+    }
+}
+for _locale, _phrases in _ARCADE_DIFFICULTY_UI_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
