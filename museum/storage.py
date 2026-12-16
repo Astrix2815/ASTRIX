@@ -167,6 +167,9 @@ class SaveStorage:
     self.postgres_enabled = bool(self.database_url)
     self.postgres_ready = False
     self.postgres_error = None
+    # Reuse a bounded async pool instead of opening a TCP/TLS connection on every save.
+    self._postgres_pool = None
+    self._postgres_pool_lock = asyncio.Lock()
 
   def normalize_player(self, raw_player: dict | None) -> dict:
     p = dict(raw_player) if isinstance(raw_player, dict) else {}
@@ -640,6 +643,93 @@ class SaveStorage:
     )
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
+  async def _get_postgres_pool(self):
+    """Return the process-wide bounded Neon connection pool."""
+    pool = self._postgres_pool
+    if pool is not None and not pool.closed:
+      return pool
+    async with self._postgres_pool_lock:
+      pool = self._postgres_pool
+      if pool is None or pool.closed:
+        try:
+          from psycopg_pool import AsyncConnectionPool
+        except ImportError:
+          # Keep compatibility with minimal test adapters and degraded installs.
+          # Production installs psycopg[pool] and takes the pooled path below.
+          from contextlib import asynccontextmanager
+          import psycopg
+
+          class DirectConnectionPool:
+            closed = False
+
+            @asynccontextmanager
+            async def connection(inner_self):
+              async with await psycopg.AsyncConnection.connect(
+                  self.database_url, connect_timeout=8
+              ) as connection:
+                yield connection
+
+            async def close(inner_self):
+              inner_self.closed = True
+
+          pool = DirectConnectionPool()
+        else:
+          pool = AsyncConnectionPool(
+              conninfo=self.database_url,
+              min_size=1,
+              max_size=8,
+              timeout=8,
+              kwargs={"connect_timeout": 8},
+              open=False,
+          )
+          await pool.open(wait=True, timeout=12)
+        self._postgres_pool = pool
+    return pool
+
+  async def close(self) -> None:
+    """Close the PostgreSQL pool cleanly during cog shutdown."""
+    pool = self._postgres_pool
+    self._postgres_pool = None
+    if pool is not None and not pool.closed:
+      await pool.close()
+
+  @staticmethod
+  def _merge_concurrent_player_field(field: str, base, mine, remote):
+    """Merge concurrent currency deltas without losing rewards or allowing overdrafts."""
+    def is_number(value):
+      return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+    if field == "coins":
+      if not all(is_number(value) for value in (base, mine, remote)):
+        return False, None
+      merged = remote + (mine - base)
+      return (merged >= 0), (merged if merged >= 0 else None)
+
+    if field == "fragments" and all(isinstance(value, dict) for value in (base, mine, remote)):
+      merged = copy.deepcopy(remote)
+      for key in set(base) | set(mine):
+        old_value = base.get(key, 0)
+        new_value = mine.get(key, 0)
+        if old_value == new_value:
+          continue
+        remote_value = remote.get(key, 0)
+        if not all(is_number(value) for value in (old_value, new_value, remote_value)):
+          return False, None
+        value = (
+            remote_value + (new_value - old_value)
+            if remote_value != old_value and remote_value != new_value
+            else new_value
+        )
+        if value < 0:
+          return False, None
+        if value == 0:
+          merged.pop(key, None)
+        else:
+          merged[key] = value
+      return True, merged
+
+    return False, None
+
   async def initialize_postgres(self) -> bool:
     """Initialize Neon and safely migrate/restore the complete JSON snapshot.
 
@@ -665,9 +755,8 @@ class SaveStorage:
     try:
       import psycopg
       from psycopg.types.json import Jsonb
-      async with await psycopg.AsyncConnection.connect(
-          self.database_url, connect_timeout=12
-      ) as conn:
+      pool = await self._get_postgres_pool()
+      async with pool.connection() as conn:
         async with conn.cursor() as cur:
           await cur.execute(
               "CREATE TABLE IF NOT EXISTS astrix_player_saves ("
@@ -805,9 +894,8 @@ class SaveStorage:
       snapshot = json.loads(serialized)
       if not isinstance(snapshot, dict):
         raise ValueError("save snapshot is not an object")
-      async with await psycopg.AsyncConnection.connect(
-          self.database_url, connect_timeout=12
-      ) as conn:
+      pool = await self._get_postgres_pool()
+      async with pool.connection() as conn:
         async with conn.cursor() as cur:
           changed_keys = {
               key for key in (set(base_snapshot or {}) | set(snapshot))
@@ -861,9 +949,15 @@ class SaveStorage:
                   continue
                 remote_value = remote.get(field, missing)
                 if remote_value != old_value and remote_value != new_value:
-                  raise SaveConflictError(
-                      f"player record {key} field {field} changed concurrently"
+                  mergeable, merged_value = self._merge_concurrent_player_field(
+                      field, old_value, new_value, remote_value
                   )
+                  if not mergeable:
+                    raise SaveConflictError(
+                        f"player record {key} field {field} changed concurrently"
+                    )
+                  merged[field] = merged_value
+                  continue
                 if new_value is missing:
                   merged.pop(field, None)
                 else:
