@@ -390,6 +390,10 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
         result = await cog.record_result(42, "memory", 30, True)
         player = game.data["42"]
         self.assertIn("+30 Astral Points", result)
+        self.assertEqual(result.awarded, 30)
+        duplicate = await cog.record_result(42, "memory", 30, True)
+        self.assertEqual(duplicate.awarded, 0)
+        self.assertFalse(duplicate.recorded)
         self.assertEqual(player["astral_activity_points"], 30)
         self.assertEqual(player["astral_activity_spendable_ap"], 30)
         self.assertEqual(player["arcade_game_stats"]["memory"]["wins"], 1)
@@ -598,6 +602,9 @@ class DifficultyModeTests(unittest.TestCase):
 
 
 class ArcadeInteractionFlowTests(unittest.TestCase):
+    def test_cipher_modal_rechecks_gameplay_category(self):
+        self.assertIn("_interaction_allowed", activities.ActivityCipherModal.on_submit.__code__.co_names)
+
     def test_cipher_uses_private_text_entry_control(self):
         view = activities.ActivityCipherView(
             object(), 123, "en", "NOVA", 30, "The decoded transmission is NOVA.",
