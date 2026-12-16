@@ -1613,12 +1613,14 @@ class AstralActivities(commands.Cog):
         if bot_member is None or not bot_member.guild_permissions.manage_roles:
             return await ctx.send("I need Manage Roles permission before synchronizing roles.")
 
+        language = await self._language(ctx.author.id)
+
         # Slash invocations must acknowledge within Discord's 3-second window.
         if getattr(ctx, "interaction", None) is not None:
             if not ctx.interaction.response.is_done():
                 await ctx.interaction.response.defer(ephemeral=True, thinking=True)
 
-        progress_message = await ctx.send("Preparing ASTRIX progression roles…")
+        progress_message = await ctx.send(ui_text(language, "Preparing ASTRIX progression roles…"))
         print(
             "[ASTRIX] progression_sync invoked: "
             f"user_id={getattr(ctx.author, 'id', None)}, "
@@ -1637,19 +1639,26 @@ class AstralActivities(commands.Cog):
                 "role_order_warning": "Roles exist but main-tier ordering failed; check hierarchy.",
             }
             return await progress_message.edit(
-                content="Could not prepare roles: " + explanations.get(setup_status, setup_status)
+                content=ui_text(language, "Could not prepare roles: {reason}").format(
+                    reason=explanations.get(setup_status, setup_status)
+                )
             )
 
         try:
             data = await asyncio.wait_for(asyncio.to_thread(game._load_saves), timeout=30)
             if not isinstance(data, dict):
-                return await progress_message.edit(content="Player save data is unavailable or invalid.")
+                return await progress_message.edit(
+                    content=ui_text(language, "Player save data is unavailable or invalid.")
+                )
             # Only request a full member chunk when the cache is incomplete.
             if not getattr(ctx.guild, "chunked", True):
                 await asyncio.wait_for(ctx.guild.chunk(cache=True), timeout=30)
         except asyncio.TimeoutError:
             return await progress_message.edit(
-                content="Progression sync timed out while loading saves or members. Check the save backend and Server Members Intent, then retry."
+                content=ui_text(
+                    language,
+                    "Progression sync timed out while loading saves or members. Check the save backend and Server Members Intent, then retry."
+                )
             )
         except Exception as exc:
             print(
