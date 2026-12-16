@@ -157,8 +157,11 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
             "museum_economy", "museum_team", "museum_events", "museum_controls",
         ):
             self.assertIn(category, source)
-        self.assertIn("Character Build Directory", source)
-        self.assertIn("Build & Weapon Archive", source)
+        self.assertIn("Per-game Build Data", source)
+        self.assertIn("Open the Museum Build Archive and its interactive character build pages.", source)
+        self.assertIn("Open the {game} character Build Data entry with artwork and source links.", source)
+        self.assertNotIn("Character Build Directory", source)
+        self.assertNotIn("Build & Weapon Archive", source)
         self.assertIn("Suggestions & Feedback", source)
         help_view = source.split("class HelpMenuView", 1)[1].split(
             '@bot.hybrid_command(name="help"', 1
