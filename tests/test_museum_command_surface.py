@@ -136,6 +136,34 @@ class MuseumCommandSurfaceTests(unittest.TestCase):
                                 f"{filename} still registers removed lookup command",
                             )
 
+    def test_per_game_build_data_commands_are_registered_outside_museum(self):
+        bot_source = (ROOT / "bot.py").read_text(encoding="utf-8")
+        museum_source = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
+
+        def registered_hybrid_commands(source, filename):
+            tree = ast.parse(source, filename=filename)
+            names = set()
+            for node in ast.walk(tree):
+                if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    continue
+                for decorator in node.decorator_list:
+                    if not isinstance(decorator, ast.Call):
+                        continue
+                    func = decorator.func
+                    if not (isinstance(func, ast.Attribute) and func.attr == "hybrid_command"):
+                        continue
+                    for keyword in decorator.keywords:
+                        if keyword.arg == "name" and isinstance(keyword.value, ast.Constant):
+                            names.add(keyword.value.value)
+            return names
+
+        per_game = {"hsr", "gi", "wuwa", "zzz", "ae"}
+        self.assertTrue(per_game.issubset(registered_hybrid_commands(bot_source, "bot.py")))
+        self.assertTrue(per_game.isdisjoint(registered_hybrid_commands(museum_source, "museum/cog.py")))
+        self.assertIn("resolve_build_guide(clean_query, preferred_game=game_key)", bot_source)
+        self.assertIn("GUIDE_ROSTERS.get(game_key", bot_source)
+        self.assertNotIn("_send_character_image_archive", museum_source)
+
     def test_modal_search_edits_the_stored_catalog_message(self):
         source = (ROOT / "museum" / "views.py").read_text(encoding="utf-8")
         modal = source.split("class _SectionedCatalogSearchModal", 1)[1].split(
