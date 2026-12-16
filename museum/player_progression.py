@@ -85,17 +85,26 @@ def earned_collection_roles(player: Mapping) -> set[str]:
     roles = set()
     for threshold, role in (
         (10, "Restorer"), (25, "Archivist"), (50, "Historian"),
-        (100, "Golden Seeker"), (200, "Mythic Chosen"),
-        (400, "Astral Sovereign"),
+        (100, "Golden Seeker"), (200, "Grand Curator"),
+        (400, "Astral Collector"),
     ):
         if count >= threshold:
             roles.add(role)
-    # Achievement-key aliases are intentionally additive; these never replace
-    # the main progression tier.
-    if achievements & {"mythic_chosen", "mythic_collector"}:
+    return roles
+
+
+def earned_achievement_roles(player: Mapping) -> set[str]:
+    raw = player.get("achievements")
+    achievements = {item for item in raw if isinstance(item, str)} if isinstance(raw, list) else set()
+    roles = set()
+    if "mythic_owner" in achievements:
         roles.add("Mythic Chosen")
-    if "astral_sovereign" in achievements:
+    if "mythic_5" in achievements:
         roles.add("Astral Sovereign")
+    if "expedition_10" in achievements:
+        roles.add("Trailblazer")
+    if "geode_breaker" in achievements:
+        roles.add("Geode Breaker")
     return roles
 
 
@@ -117,8 +126,6 @@ def earned_activity_roles(player: Mapping) -> set[str]:
         roles.add("Cipher Master")
     if isinstance(memory, Mapping) and _int(memory.get("wins")) >= 10:
         roles.add("Memory Keeper")
-    if "geode_breaker" in achievements or "geode_breaker_100" in achievements:
-        roles.add("Geode Breaker")
     if any(key.startswith("arcade_") for key in achievements):
         roles.add("Arcade Challenger")
     if _int(player.get("expeditions_claimed", 0)) >= 10 or "expedition_10" in achievements:
@@ -149,6 +156,7 @@ def evaluate_player_roles(player: Mapping) -> dict:
     return {
         "main": earned_main_role(player),
         "collection": earned_collection_roles(player),
+        "achievement": earned_achievement_roles(player),
         "activity": earned_activity_roles(player),
         "special": earned_special_roles(player),
         "score": progression_score(player),
