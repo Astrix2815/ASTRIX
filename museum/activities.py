@@ -600,7 +600,7 @@ class ActivitiesHub(discord.ui.View):
                         + ui_text(self.language, "Target Fragment — 20 AP each (2/week)") + "\n"
                         + ui_text(self.language, "Astral Shard — 40 AP (1/week)") + "\n"
                         + ui_text(self.language, "Rough Geode — 40 AP (1/week)") + "\n"
-                        + ui_text(self.language, "Astral Geode — 120 AP (1/week)") + "\n\n"
+                        + ui_text(self.language, "Astral Geode — 160 AP (1/week)") + "\n\n"
                         + ui_text(self.language, "Examples: a activities exchange coins 5 · a activities exchange fragments 1 Kafka")
                     ),
                     color=discord.Color.from_rgb(35, 29, 69),
