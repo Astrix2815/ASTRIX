@@ -509,6 +509,45 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
         self.assertLess(newcomer.position, explorer.position)
         self.assertLess(explorer.position, adventurer.position)
 
+    async def test_progression_sync_allows_guild_owner_and_administrator(self):
+        async def is_owner(user):
+            return False
+
+        async def application_info():
+            return SimpleNamespace(owner=None, team=None)
+
+        bot = SimpleNamespace(is_owner=is_owner, application_info=application_info)
+        guild_owner = SimpleNamespace(
+            id=101, guild_permissions=SimpleNamespace(administrator=False),
+        )
+        ctx = SimpleNamespace(
+            bot=bot, author=guild_owner,
+            guild=SimpleNamespace(owner_id=101),
+        )
+        self.assertTrue(await activities._is_progression_owner(ctx))
+
+        administrator = SimpleNamespace(
+            id=202, guild_permissions=SimpleNamespace(administrator=True),
+        )
+        ctx.author = administrator
+        ctx.guild.owner_id = 101
+        self.assertTrue(await activities._is_progression_owner(ctx))
+
+    async def test_progression_sync_rejects_regular_guild_member(self):
+        async def is_owner(user):
+            return False
+
+        async def application_info():
+            return SimpleNamespace(owner=None, team=None)
+
+        bot = SimpleNamespace(is_owner=is_owner, application_info=application_info)
+        ctx = SimpleNamespace(
+            bot=bot,
+            author=SimpleNamespace(id=303, guild_permissions=SimpleNamespace(administrator=False)),
+            guild=SimpleNamespace(owner_id=101),
+        )
+        self.assertFalse(await activities._is_progression_owner(ctx))
+
     def test_existing_member_reconciliation_and_owner_recovery_are_registered(self):
         from pathlib import Path
         source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(encoding="utf-8")
