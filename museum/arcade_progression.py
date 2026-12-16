@@ -11,15 +11,16 @@ from datetime import datetime, timezone
 ARCADE_GAMES = ("memory", "cipher", "expedition", "raid")
 WEEKLY_RESOURCE_AP_CAP = 200
 
-# Dig baseline: a full 24h expedition at Lv.1 yields about 1,078 Coins,
-# ~0.2 Shards and ~0.4 Geodes before bonuses. Exchange limits are intentionally
-# supplementary, not a replacement for repeated Dig claims.
+# Dig baseline at Lv.1 over 24h: ~1,078 Coins, ~0.21 expected Shards,
+# ~0.30 Rough, ~0.088 Astral and ~0.012 Primordial Geodes before bonuses.
+# Direct Geode exchange is priced at its existing Coin-shop equivalent; rarer
+# Shards and targeted Fragments carry a premium for bypassing random Dig drops.
 EXCHANGE_RATES = {
     "coins": {"ap": 10, "reward": 100, "weekly_cap": 2000},
-    "fragments": {"ap": 20, "reward": 1, "weekly_cap": 2},
-    "shards": {"ap": 40, "reward": 1, "weekly_cap": 1},
-    "rough": {"ap": 40, "reward": 1, "weekly_cap": 1},
-    "astral": {"ap": 160, "reward": 1, "weekly_cap": 1},
+    "fragments": {"ap": 50, "reward": 1, "weekly_cap": 2},
+    "shards": {"ap": 100, "reward": 1, "weekly_cap": 1},
+    "rough": {"ap": 60, "reward": 1, "weekly_cap": 1},
+    "astral": {"ap": 180, "reward": 1, "weekly_cap": 1},
 }
 
 COSMETIC_CATALOG = {
