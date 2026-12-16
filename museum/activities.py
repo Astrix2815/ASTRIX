@@ -57,6 +57,85 @@ def _memory_options(answer, mode, symbols):
     return result
 
 
+
+def _make_cipher_challenge(language):
+    """Generate a varied, deterministic-answer cipher puzzle with four choices."""
+    mode = random.choice(("equation", "sequence", "binary", "caesar"))
+
+    if mode == "equation":
+        sun, diamond = random.randint(3, 12), random.randint(2, 9)
+        answer = sun * 2 + diamond
+        prompt = _tr(
+            language,
+            "Decode the rune equation: Sun = {sun}, Diamond = {diamond}. What is Sun × 2 + Diamond?",
+            sun=sun, diamond=diamond,
+        )
+        explanation = _tr(language, "The decoded value is {answer}.", answer=answer)
+        distractors = [sun + diamond, sun * 2 - diamond, sun * diamond + diamond]
+        distractors.extend(answer + offset for offset in range(1, 8))
+        options = [answer] + [value for value in distractors if value != answer]
+    elif mode == "sequence":
+        start = random.randint(2, 9)
+        step = random.randint(2, 6)
+        if random.choice((True, False)):
+            values = [start + step * index for index in range(3)]
+            answer = values[-1] + step
+            rule = _tr(language, "Each step increases by {step}.", step=step)
+        else:
+            values = [start * (2 ** index) for index in range(3)]
+            answer = values[-1] * 2
+            rule = _tr(language, "Each value doubles.")
+        prompt = _tr(
+            language, "Complete the encrypted sequence: {sequence}, ?",
+            sequence=" → ".join(map(str, values)),
+        )
+        explanation = _tr(language, "The next value is {answer}. {rule}", answer=answer, rule=rule)
+        options = [answer, answer + step, max(1, answer - step), answer + step * 2, answer + 1]
+    elif mode == "binary":
+        answer = random.randint(10, 31)
+        binary = format(answer, "05b")
+        prompt = _tr(language, "Convert the binary rune {binary} into a decimal number.", binary=binary)
+        explanation = _tr(language, "Binary {binary} equals decimal {answer}.", binary=binary, answer=answer)
+        options = [answer, answer - 1, answer + 1, answer + 2, answer - 2]
+    else:
+        words = ("NOVA", "LUNA", "ORBIT", "STAR", "ECHO", "COMET", "ASTRA")
+        word = random.choice(words)
+        shift = random.randint(1, 5)
+        alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+        encoded = "".join(alphabet[(alphabet.index(char) + shift) % 26] for char in word)
+        answer = word
+        prompt = _tr(
+            language,
+            "A signal was shifted forward by {shift} letters. Decode: {encoded}",
+            shift=shift, encoded=encoded,
+        )
+        explanation = _tr(language, "Shift each letter back by {shift}: {answer}.", shift=shift, answer=answer)
+        options = [answer]
+        for index in range(len(word)):
+            for offset in (1, 2, 3):
+                candidate = list(word)
+                candidate[index] = alphabet[(alphabet.index(candidate[index]) + offset) % 26]
+                candidate = "".join(candidate)
+                if candidate not in options:
+                    options.append(candidate)
+                if len(options) == 4:
+                    break
+            if len(options) == 4:
+                break
+
+    unique = list(dict.fromkeys(str(value) for value in options))
+    if str(answer) not in unique:
+        unique.insert(0, str(answer))
+    while len(unique) < 4:
+        candidate = str(int(answer) + len(unique) + 2) if mode != "caesar" else f"{answer}X{len(unique)}"
+        if candidate not in unique:
+            unique.append(candidate)
+    options = unique[:4]
+    random.shuffle(options)
+    return prompt, str(answer), options, explanation
+
+
+
 def _make_memory_challenge(language):
     """Generate one of eight distinct memory-game mechanics."""
     symbol_sets = [
@@ -409,14 +488,7 @@ class AstralActivities(commands.Cog):
                 pass
             return
         elif key == "cipher":
-            a, b = random.randint(3, 12), random.randint(2, 9)
-            answer = str(a * 2 + b)
-            options = list(dict.fromkeys([answer, str(a + b), str(a * 2 - b), str(a * b + b)]))
-            while len(options) < 4:
-                options.append(str(int(answer) + random.randint(3, 15)))
-            random.shuffle(options)
-            prompt = _tr(language, "Decode the rune equation: Sun = {sun}, Diamond = {diamond}. What is Sun × 2 + Diamond?", sun=a, diamond=b)
-            explanation = _tr(language, "The decoded value is {answer}.", answer=answer)
+            prompt, answer, options, explanation = _make_cipher_challenge(language)
         else:
             route = random.choice([
                 ("Crystal Bridge", "Safe route", "Trap", "Hidden cache"),
