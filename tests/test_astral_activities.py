@@ -418,7 +418,7 @@ class ConstellationMemoryTests(unittest.TestCase):
                 return "grid"
             return original_choice(options)
         with patch.object(activities.random, "choice", side_effect=choose):
-            reveal, question, answer, options, explanation = activities._make_memory_challenge("en")
+            reveal, question, answer, options, explanation = activities._make_memory_challenge("en", "easy")
         self.assertEqual(reveal.count("✦"), 1)
         self.assertEqual(reveal.count("□"), 8)
         self.assertTrue(all(f"{cell:02d}" in reveal for cell in range(1, 10)))
