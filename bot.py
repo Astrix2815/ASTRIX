@@ -1907,7 +1907,7 @@ class HelpMenuView(discord.ui.LayoutView):
           ("a timezone (a tz)", "Choose the timezone used for local timers and history.", "timezone", True),
       ),
       "museum_activities": (
-          ("a activities (a activity / a mini)", "Play eight Constellation Memory mechanics, four Astral Cipher formats, four Geode Expedition scanner encounters and four Astral Raid tactical encounters. One scored attempt per game each day.", "activities", True),
+          ("a activities (a activity / a mini)", "Play eight Constellation Memory mechanics, four Astral Cipher formats, four Geode Expedition scanner encounters and four Astral Raid tactical encounters. Each game has one score-eligible attempt per day; additional replays are practice-only and award no AP.", "activities", True),
           ("a activities top", "Usage: a activities top — view the Astral Activities Hall of Explorers leaderboard.", "activities", False),
           ("a activities weekly", "Usage: a activities weekly — view the weekly Astral Activities leaderboard.", "activities", False),
       ),
