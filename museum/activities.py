@@ -1743,14 +1743,14 @@ class AstralActivities(commands.Cog):
         }
         embed = discord.Embed(
             title="ASTRIX · Mini-Game Operations",
-            description=f"UTC day: **{today}**\\nRegistered player records: **{len(players):,}**",
+            description=f"UTC day: **{today}**\nRegistered player records: **{len(players):,}**",
             color=discord.Color.from_rgb(155, 123, 255),
         )
         embed.add_field(
             name="Today's activity",
             value=(
-                f"Players with a daily record: **{len(daily):,}**\\n"
-                f"Score-eligible games completed: **{played:,}/{len(daily) * len(LABELS):,}**\\n"
+                f"Players with a daily record: **{len(daily):,}**\n"
+                f"Score-eligible games completed: **{played:,}/{len(daily) * len(LABELS):,}**\n"
                 f"AP awarded today: **{daily_ap:,}/{len(daily) * DAILY_CAP:,}**"
             ),
             inline=False,
@@ -1758,18 +1758,18 @@ class AstralActivities(commands.Cog):
         embed.add_field(
             name="Configured limits",
             value=(
-                f"Daily cap: **{DAILY_CAP} AP/player**\\n"
+                f"Daily cap: **{DAILY_CAP} AP/player**\n"
                 + " · ".join(
                     f"{LABELS[key]}: {REWARDS[key]} AP max"
                     for key in LABELS
                 )
-                + "\\nDifficulty: Easy 50% · Medium 75% · Hard 100%"
+                + "\nDifficulty: Easy 50% · Medium 75% · Hard 100%"
             ),
             inline=False,
         )
         embed.add_field(
             name="Daily game breakdown",
-            value="\\n".join(f"{LABELS[key]}: **{game_counts[key]}** scored plays" for key in LABELS),
+            value="\n".join(f"{LABELS[key]}: **{game_counts[key]}** scored plays" for key in LABELS),
             inline=False,
         )
         embed.add_field(
@@ -1814,18 +1814,18 @@ class AstralActivities(commands.Cog):
         embed.add_field(
             name="Daily record (UTC)",
             value=(
-                f"Date: **{_today()}**\\nAP: **{int(daily.get('points', 0) or 0)}/{DAILY_CAP}**\\n"
-                f"Correct answers: **{int(daily.get('wins', 0) or 0)}**\\n"
-                + "\\n".join(lines)
+                f"Date: **{_today()}**\nAP: **{int(daily.get('points', 0) or 0)}/{DAILY_CAP}**\n"
+                f"Correct answers: **{int(daily.get('wins', 0) or 0)}**\n"
+                + "\n".join(lines)
             ),
             inline=False,
         )
         embed.add_field(
             name="Long-term progression",
             value=(
-                f"Lifetime AP: **{int(player.get('astral_activity_points', 0) or 0):,}**\\n"
-                f"Spendable AP: **{int(player.get('astral_activity_spendable_ap', 0) or 0):,}**\\n"
-                f"This week's AP: **{weekly_points:,}**\\n"
+                f"Lifetime AP: **{int(player.get('astral_activity_points', 0) or 0):,}**\n"
+                f"Spendable AP: **{int(player.get('astral_activity_spendable_ap', 0) or 0):,}**\n"
+                f"This week's AP: **{weekly_points:,}**\n"
                 f"Arcade achievements: **{len(achievements)}**"
             ),
             inline=False,
@@ -1874,7 +1874,7 @@ class AstralActivities(commands.Cog):
             return await ctx.send("Invalid difficulty. Use easy, medium, or hard.")
         if key == "memory":
             reveal, question, answer, options, explanation = _make_memory_challenge("en", tier)
-            prompt = f"{reveal}\\n\\n**Question:** {question}"
+            prompt = f"{reveal}\n\n**Question:** {question}"
             rounds = [(prompt, answer, options, explanation)]
         elif key == "raid":
             rounds = [_make_raid_challenge("en", tier) for _ in range(3)]
@@ -1883,8 +1883,8 @@ class AstralActivities(commands.Cog):
             rounds = [maker("en", tier)]
         embed = discord.Embed(
             title=f"Preview · {LABELS[key]} · {tier.title()}",
-            description="\\n\\n".join(
-                f"**Round {index + 1}**\\n{item[0]}" for index, item in enumerate(rounds)
+            description="\n\n".join(
+                f"**Round {index + 1}**\n{item[0]}" for index, item in enumerate(rounds)
             ),
             color=discord.Color.from_rgb(85, 200, 232),
         )
@@ -1892,7 +1892,7 @@ class AstralActivities(commands.Cog):
             prompt, answer, options, explanation = item
             embed.add_field(
                 name=f"Round {index + 1} · Owner answer",
-                value=f"Answer: **{answer}**\\nChoices: {' · '.join(options)}\\n{explanation}",
+                value=f"Answer: **{answer}**\nChoices: {' · '.join(options)}\n{explanation}",
                 inline=False,
             )
         embed.set_footer(text="Preview only — no attempt, AP, Coins or player data changed.")
