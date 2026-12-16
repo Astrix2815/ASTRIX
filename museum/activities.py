@@ -972,8 +972,8 @@ class ActivityRaidView(discord.ui.View):
             banner = render_activity_banner(
                 "raid", self.difficulty.upper(),
                 "SCORE RUN" if self.reward_eligible else "PRACTICE MODE",
-                "Astral Raid · Solo Encounter",
-                f"Turn {self.round_index + 1} / {len(self.encounters)}",
+                _activity_title(self.language, "raid"),
+                f"{ui_text(self.language, 'Turn')} {self.round_index + 1} / {len(self.encounters)}",
                 encounter["prompt"],
                 "\n".join(self.turn_log[-2:]) or "Assess the encounter intelligence and choose a tactical response.",
                 metrics=[f"{self.correct_count} SECURED", f"{self.round_index}/{len(self.encounters)} TURNS"],
@@ -1390,10 +1390,9 @@ class AstralActivities(commands.Cog):
         remaining = max(0, DAILY_CAP - int(record.get("points", 0)))
         return render_activity_banner(
             "hub", "ALL GAMES", "PRIVATE SOLO SESSION",
-            "Astral Arcade", "Four skill challenges · Only you can see this",
-            "Choose a challenge, select its difficulty, then solve it in a private Discord session.",
-            f"Daily AP remaining: {remaining}/{DAILY_CAP}. Games completed today: {len(played)}/4. "
-            "One score-eligible attempt per game. Unlimited Practice Mode remains available with no AP or resource rewards.",
+            "Astral Arcade", ui_text(language, "Four skill challenges · Only you can see this"),
+            ui_text(language, "Select a game, then set the difficulty to begin your private challenge."),
+            ui_text(language, "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards."),
             metrics=[f"{int(record.get('points', 0))}/100 AP TODAY", f"{len(played)}/4 CLEARED"],
             phone_mode=bool(record.get("phone_mode")),
             _locale=language,
@@ -1440,9 +1439,9 @@ class AstralActivities(commands.Cog):
         embed.set_footer(text=_activity_footer(language, not eligible))
         banner = render_activity_banner(
             "difficulty", "SELECT", mode, _activity_label(language, key),
-            "Choose how demanding this private challenge should be",
+            ui_text(language, "Choose the difficulty for this private challenge"),
             "\n".join(lines),
-            "Easy uses shorter / simpler patterns. Medium is the standard challenge. Hard uses longer patterns, larger grids or wider numeric ranges. Rewards remain inside the daily 100 AP cap.",
+            ui_text(language, "Difficulty changes the challenge itself, not just the reward. Your session is private."),
             metrics=[f"GAME CAP {REWARDS[key]} AP", "50% / 75% / 100%"],
             phone_mode=bool(record.get("phone_mode")),
             _locale=language,
@@ -1503,7 +1502,7 @@ class AstralActivities(commands.Cog):
         phone_mode = bool(player.get("phone_mode"))
         banner = render_activity_banner(
             "statistics", "LIFETIME", "PERSONAL RECORD",
-            "Astral Arcade Statistics", "Your progress across all four games",
+            "Astral Arcade Statistics", ui_text(language, "Your progress across all four games."),
             "\n".join(lines),
             f"Lifetime AP: {max(0, int(player.get('astral_activity_points', 0) or 0)):,}. "
             f"Spendable AP: {max(0, int(player.get('astral_activity_spendable_ap', 0) or 0)):,}. "
@@ -1615,7 +1614,7 @@ class AstralActivities(commands.Cog):
                 explanation, reward_eligible, difficulty,
                 phone_mode=bool(record.get("phone_mode")),
             )
-            detail = "Use Decode Answer to enter the decoded value or phrase. Letter case and spaces do not matter."
+            detail = ui_text(language, "Enter the decoded value or phrase. Case and spaces do not matter.")
         elif key == "raid":
             encounters = []
             for _ in range(3):
@@ -1627,13 +1626,13 @@ class AstralActivities(commands.Cog):
                     "explanation": round_explanation,
                 })
             prompt = encounters[0]["prompt"]
-            explanation = "Three-turn solo encounter. Each correct tactical decision contributes to the final mission score."
+            explanation = ui_text(language, "Three-turn solo encounter. Each correct decision contributes to your final score.")
             view = ActivityRaidView(
                 self, interaction.user.id, language, encounters, reward,
                 reward_eligible, difficulty,
                 phone_mode=bool(record.get("phone_mode")),
             )
-            detail = "Review the intelligence, choose a tactical response, and adapt across three turns. Your final AP is based on decisions secured."
+            detail = ui_text(language, "Three-turn solo encounter. Each correct decision contributes to your final score.")
         else:
             prompt, answer, options, explanation = _make_expedition_challenge(language, difficulty)
             # Sector selection always represents the four actual scanner sectors;
@@ -1643,7 +1642,7 @@ class AstralActivities(commands.Cog):
                 reward, explanation, reward_eligible=reward_eligible, difficulty=difficulty,
                 phone_mode=bool(record.get("phone_mode")),
             )
-            detail = "Compare the scanner readings and sector clues, then select the matching extraction sector."
+            detail = ui_text(language, "Compare the scanner clues and select the matching sector.")
         embed = discord.Embed(
             title=_activity_title(language, key),
             description=(
@@ -1660,7 +1659,7 @@ class AstralActivities(commands.Cog):
             key, difficulty.upper(),
             "SCORE RUN" if reward_eligible else "PRACTICE MODE",
             _activity_label(language, key),
-            "Private challenge · Only you can see this",
+            ui_text(language, "Private challenge · Only you can see this"),
             prompt,
             detail,
             metrics=[f"{reward if reward_eligible else 0} AP MAX", "ONE DAILY SCORE" if reward_eligible else "NO REWARDS"],
