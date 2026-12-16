@@ -1671,21 +1671,17 @@ class AstralActivities(commands.Cog):
 
         saved_ids = {str(uid) for uid, player in data.items() if isinstance(player, dict)}
         members = {str(member.id): member for member in ctx.guild.members}
-        managed_main_names = {item[1] for item in self._PROGRESSION_ROLE_TIERS}
-        legacy_main_names = set(self._LEGACY_MAIN_ROLE_NAMES)
-        # Include every cached member who still carries an ASTRIX progression
-        # role, even when their save record was deleted/migrated. Otherwise
-        # stale tier roles survive forever because the old audit only visited
-        # members present in the save dictionary.
+        # This command is intentionally scoped to Explorer holders only.
+        # Reconcile the Explorer cohort, not every saved player or every
+        # progression tier in the server.
+        explorer_role_names = {"ASTRIX • Explorer", "ASTRIX • Lv.10 — Explorer"}
         role_holders = {
             uid for uid, member in members.items()
-            if any(role.name in managed_main_names or role.name in legacy_main_names
-                   for role in member.roles)
+            if any(role.name in explorer_role_names for role in member.roles)
         }
-        target_ids = (saved_ids | role_holders) & set(members)
         targets = [
             (uid, members[uid], data.get(uid, {}))
-            for uid in sorted(target_ids)
+            for uid in sorted(role_holders)
         ]
         checked = synced = already = failed = 0
         no_save_checked = len(role_holders - saved_ids)
@@ -1724,7 +1720,7 @@ class AstralActivities(commands.Cog):
         failure_text = ", ".join(f"{key}: {value}" for key, value in sorted(failures.items())) or "none"
         summary = (
             "**ASTRIX Player Progression audit complete.**\n"
-            f"Members checked (saved + stale-role holders): **{checked}**\n"
+            f"Explorer role holders checked: **{checked}**\n"
             f"Members without save data cleaned to default tier: **{no_save_checked}**\n"
             f"Roles reconciled: **{synced}** • Already correct: **{already}**\n"
             f"Saved players not currently in this server: **{missing}**\n"
