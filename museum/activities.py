@@ -963,6 +963,7 @@ class AstralActivities(commands.Cog):
         }
         add_roles = [roles_by_name[name] for name in earned_names
                      if name in roles_by_name and roles_by_name[name] not in member.roles]
+        changed = main_role not in member.roles or bool(remove_main) or bool(add_roles)
         try:
             if main_role not in member.roles:
                 await member.add_roles(main_role, reason="ASTRIX multidimensional progression")
@@ -974,7 +975,7 @@ class AstralActivities(commands.Cog):
             return "missing_role_permission"
         except discord.HTTPException:
             return "discord_api_error"
-        return "synced" if (main_role not in member.roles or remove_main or add_roles) else "already_synced"
+        return "synced" if changed else "already_synced"
 
     @commands.Cog.listener()
     async def on_command_completion(self, ctx):
@@ -1091,6 +1092,8 @@ class AstralActivities(commands.Cog):
     @commands.check(_is_progression_owner)
     async def progression_role_cmd(self, ctx, member: discord.Member, action: str, *, role_name: str):
         """Owner-only manual management for permanent special honor roles."""
+        if ctx.guild is None:
+            return await ctx.send("Run this command inside the ASTRIX server.")
         action = action.strip().lower()
         role_name = role_name.strip()
         allowed = set(self._SPECIAL_ROLE_NAMES)
@@ -1143,7 +1146,7 @@ class AstralActivities(commands.Cog):
         # Owner maintenance commands are not gameplay and must work outside
         # the two gameplay categories. The command's is_owner check remains
         # the authorization boundary.
-        if getattr(getattr(ctx, "command", None), "name", None) == "progression_sync":
+        if getattr(getattr(ctx, "command", None), "name", None) in {"progression_sync", "progression_role"}:
             return True
         if is_allowed_gameplay_channel(ctx.channel):
             return True
