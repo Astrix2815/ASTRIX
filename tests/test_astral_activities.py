@@ -408,6 +408,19 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("arcade_memory_first", player["achievements"])
         self.assertTrue(game.saved)
 
+    async def test_arcade_result_reports_daily_cap_truncation(self):
+        player = {
+            "astral_activities": {
+                "date": activities._today(), "played": [], "points": 99, "wins": 0,
+            }
+        }
+        game = self._Game(player)
+        cog = activities.AstralActivities(SimpleNamespace(get_cog=lambda _name: game))
+        result = await cog.record_result(42, "memory", 30, True)
+        self.assertEqual(result.awarded, 1)
+        self.assertEqual(result.total, 100)
+        self.assertEqual(player["astral_activities"]["points"], 100)
+
     async def test_ap_exchange_uses_spendable_wallet_and_weekly_resource_cap(self):
         player = {"astral_activity_points": 900, "astral_activity_spendable_ap": 300}
         game = self._Game(player)
