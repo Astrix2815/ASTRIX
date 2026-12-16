@@ -533,6 +533,9 @@ class MuseumGame(commands.Cog):
     self._legacy_curio_names: frozenset[str] = frozenset()
     self._sync_character_registry(force=True)
 
+  async def cog_unload(self):
+    await self.storage.close()
+
   async def cog_load(self):
     # discord.py calls cog_load from its async extension lifecycle. Start the
     # background loop here rather than in __init__, where no event loop is
