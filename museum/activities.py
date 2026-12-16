@@ -818,17 +818,25 @@ class ActivitiesHub(discord.ui.View):
 class ActivityDifficultyView(discord.ui.View):
     """Private Easy / Medium / Hard selector shown before each run."""
 
-    def __init__(self, cog, owner_id, language, key):
+    def __init__(self, cog, owner_id, language, key, reward_eligible=True):
         super().__init__(timeout=180)
         self.cog, self.owner_id, self.language, self.key = cog, int(owner_id), language, key
+        self.reward_eligible = bool(reward_eligible)
         for difficulty, label, style in (
             ("easy", "Easy", discord.ButtonStyle.success),
             ("medium", "Medium", discord.ButtonStyle.primary),
             ("hard", "Hard", discord.ButtonStyle.danger),
         ):
-            button = discord.ui.Button(label=ui_text(language, label), style=style)
+            amount = _difficulty_reward(key, difficulty) if self.reward_eligible else 0
+            button = discord.ui.Button(
+                label=f"{ui_text(language, label)} · {amount} AP",
+                style=style,
+            )
             button.callback = self._choose(difficulty)
             self.add_item(button)
+        back = discord.ui.Button(label=ui_text(language, "Back to Hub"), style=discord.ButtonStyle.secondary, row=1)
+        back.callback = self._back
+        self.add_item(back)
         localize_view(self, language)
 
     def _choose(self, difficulty):
@@ -841,6 +849,15 @@ class ActivityDifficultyView(discord.ui.View):
                 )
             await self.cog.open_game(interaction, self.key, difficulty=difficulty)
         return callback
+
+    async def _back(self, interaction):
+        if not await self.cog._interaction_allowed(interaction):
+            return
+        if interaction.user.id != self.owner_id:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This activity menu belongs to another player."), ephemeral=True
+            )
+        await self.cog.open_hub(interaction)
 
     async def on_timeout(self):
         for item in self.children:
@@ -1507,25 +1524,37 @@ class AstralActivities(commands.Cog):
         language = await self._language(interaction.user.id)
         _, player = await self._load_player(interaction.user.id)
         phone_mode = str(player.get("astral_arcade_ui_mode", "pc")).lower() == "phone"
+        record = await self._record(interaction.user.id)
+        reward_eligible = _reward_eligible(record, key)
         title = _activity_label(language, key)
+        tier_lines = []
+        for tier in ("easy", "medium", "hard"):
+            amount = _difficulty_reward(key, tier) if reward_eligible else 0
+            percent = int(DIFFICULTY_MULTIPLIERS[tier] * 100)
+            tier_lines.append(f"**{ui_text(language, tier.title())}** · {percent}% · **{amount} AP**")
+        status = ui_text(language, "SCORE RUN") if reward_eligible else ui_text(language, "PRACTICE MODE · NO REWARDS")
+        detail = "\\n".join(tier_lines)
         embed = discord.Embed(
             title=ui_text(language, "Choose Your Difficulty"),
-            description=ui_text(language, "Select Easy, Medium or Hard. The selected tier changes the challenge itself."),
+            description=(
+                f"**{title}** · {status}\\n\\n" + detail + "\\n\\n"
+                + ui_text(language, "The selected tier changes both challenge complexity and AP payout.")
+            ),
             color=_ACTIVITY_COLORS.get(key, discord.Color.blurple()),
         )
         visual = self._activity_file(
-            "difficulty", "SELECT", "GAME SETUP", title,
+            "difficulty", "SELECT", status, title,
             ui_text(language, "Private challenge · Only you can see this"),
-            ui_text(language, "Choose a difficulty to begin your challenge."),
-            ui_text(language, "Easy: shorter recall and simpler values. Medium: balanced challenge. Hard: longer sequences and more complex values."),
-            ["EASY", "MEDIUM", "HARD"], phone_mode, language,
+            detail,
+            ui_text(language, "Easy: 50% AP. Medium: 75% AP. Hard: 100% AP. The daily maximum remains 100 AP."),
+            [f"{REWARDS[key]} AP MAX", "50% / 75% / 100%"], phone_mode, language,
         )
         kwargs = {}
         if visual is not None:
             embed.set_image(url="attachment://astral_arcade.png")
             kwargs["file"] = visual
         await interaction.response.send_message(
-            embed=embed, view=ActivityDifficultyView(self, interaction.user.id, language, key),
+            embed=embed, view=ActivityDifficultyView(self, interaction.user.id, language, key, reward_eligible),
             ephemeral=True, **kwargs,
         )
 
@@ -1544,12 +1573,14 @@ class AstralActivities(commands.Cog):
         difficulty = str(difficulty or "medium").lower()
         if difficulty not in {"easy", "medium", "hard"}:
             difficulty = "medium"
+        reward = _difficulty_reward(key, difficulty)
         record = await self._record(interaction.user.id)
         # A completed daily reward or a full daily cap switches this run to
         # practice mode; it must never lock the game itself.
         reward_eligible = _reward_eligible(record, key)
         if key == "memory":
             reveal, question, answer, options, explanation = _make_memory_challenge(language, difficulty)
+            options = _difficulty_options(answer, options, difficulty, language)
             embed = discord.Embed(
                 title=_activity_title(language, key),
                 description=_activity_banner(language, key, not reward_eligible) + f"\n\n{reveal}",
@@ -1560,14 +1591,14 @@ class AstralActivities(commands.Cog):
                 key, difficulty.upper(), "PRACTICE" if not reward_eligible else "SCORE RUN",
                 _activity_label(language, key), ui_text(language, "Private challenge · Only you can see this"),
                 reveal, ui_text(language, "Memorize the sequence, then press Ready when you are prepared."),
-                [difficulty.upper(), "NO AP" if not reward_eligible else f"UP TO {REWARDS[key]} AP"], phone_mode, language,
+                [difficulty.upper(), "NO AP" if not reward_eligible else f"UP TO {reward} AP"], phone_mode, language,
             )
             if visual is not None:
                 embed.set_image(url="attachment://astral_arcade.png")
             view = MemoryReadyView(
                 self, interaction.user.id, language,
                 question, answer, options, explanation,
-                reward_eligible=reward_eligible, difficulty=difficulty,
+                reward_eligible=reward_eligible, difficulty=difficulty, reward=reward,
                 phone_mode=phone_mode,
             )
             if visual is not None:
@@ -1581,12 +1612,18 @@ class AstralActivities(commands.Cog):
             return
         elif key == "cipher":
             prompt, answer, options, explanation = _make_cipher_challenge(language, difficulty)
+            options = _difficulty_options(answer, options, difficulty, language)
         elif key == "expedition":
             prompt, answer, options, explanation = _make_expedition_challenge(language, difficulty)
+            options = _difficulty_options(answer, options, difficulty, language)
         elif key == "raid":
-            encounters = [_make_raid_challenge(language, difficulty) for _ in range(3)]
+            encounters = []
+            for _ in range(3):
+                prompt, answer, options, explanation = _make_raid_challenge(language, difficulty)
+                options = _difficulty_options(answer, options, difficulty, language)
+                encounters.append((prompt, answer, options, explanation))
             view = RaidBattleView(
-                self, interaction.user.id, language, encounters,
+                self, interaction.user.id, language, encounters, reward=reward,
                 reward_eligible=reward_eligible, difficulty=difficulty,
                 phone_mode=phone_mode,
             )
@@ -1616,7 +1653,7 @@ class AstralActivities(commands.Cog):
             embed.set_image(url="attachment://astral_arcade.png")
         view = ActivityGameView(
             self, interaction.user.id, language, key, answer, options,
-            REWARDS[key], explanation, reward_eligible=reward_eligible,
+            reward, explanation, reward_eligible=reward_eligible,
             difficulty=difficulty, phone_mode=phone_mode,
         )
         if visual is not None:
