@@ -1347,9 +1347,13 @@ class AstralActivities(commands.Cog):
 
     async def cog_check(self, ctx):
         # Owner maintenance commands are not gameplay and must work outside
-        # the two gameplay categories. The command's is_owner check remains
-        # the authorization boundary.
-        if getattr(getattr(ctx, "command", None), "name", None) == "progression_sync":
+        # the two gameplay categories. Keep the authorization boundary local
+        # to each command family rather than allowing all owner gameplay.
+        command = getattr(ctx, "command", None)
+        qualified_name = str(getattr(command, "qualified_name", "") or "")
+        if qualified_name == "progression_sync":
+            return True
+        if qualified_name.startswith("activities admin") and await _is_progression_owner(ctx):
             return True
         if is_allowed_gameplay_channel(ctx.channel):
             return True
