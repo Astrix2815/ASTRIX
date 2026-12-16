@@ -36697,3 +36697,33 @@ _ARCADE_REWARD_NAMES = {
 }
 for _locale, _phrases in _ARCADE_REWARD_NAMES.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+_ARCADE_EXCHANGE_ERRORS = {
+    "vi": {
+        "That AP exchange is unavailable.": "Không thể thực hiện giao dịch AP này."
+    },
+    "ja": {
+        "That AP exchange is unavailable.": "このAP交換は利用できません。"
+    },
+    "zh-CN": {
+        "That AP exchange is unavailable.": "此 AP 兑换当前不可用。"
+    },
+    "hi": {
+        "That AP exchange is unavailable.": "यह AP एक्सचेंज उपलब्ध नहीं है।"
+    },
+    "ko": {
+        "That AP exchange is unavailable.": "이 AP 교환은 사용할 수 없습니다."
+    },
+    "es": {
+        "That AP exchange is unavailable.": "Este intercambio de AP no está disponible."
+    },
+    "fr": {
+        "That AP exchange is unavailable.": "Cet échange d’AP n’est pas disponible."
+    },
+    "de": {
+        "That AP exchange is unavailable.": "Dieser AP-Tausch ist nicht verfügbar."
+    }
+}
+for _locale, _phrases in _ARCADE_EXCHANGE_ERRORS.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
