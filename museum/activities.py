@@ -881,7 +881,20 @@ class ActivityGameView(discord.ui.View):
             )
             button.callback = self._choose(str(option))
             self.add_item(button)
+        back = discord.ui.Button(label=ui_text(language, "Back to Hub"), style=discord.ButtonStyle.secondary, row=1)
+        back.callback = self._back_to_hub
+        self.add_item(back)
         localize_view(self, language)
+
+    async def _back_to_hub(self, interaction):
+        if not await self.cog._interaction_allowed(interaction):
+            return
+        if interaction.user.id != self.owner_id:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge belongs to another player."), ephemeral=True
+            )
+        self.finished = True
+        await self.cog.open_hub(interaction)
 
     def _choose(self, choice):
         async def callback(interaction):
@@ -985,7 +998,20 @@ class RaidBattleView(discord.ui.View):
             )
             button.callback = self._choose(str(option))
             self.add_item(button)
+        back = discord.ui.Button(label=ui_text(self.language, "Back to Hub"), style=discord.ButtonStyle.secondary, row=1)
+        back.callback = self._back_to_hub
+        self.add_item(back)
         localize_view(self, self.language)
+
+    async def _back_to_hub(self, interaction):
+        if not await self.cog._interaction_allowed(interaction):
+            return
+        if interaction.user.id != self.owner_id:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge belongs to another player."), ephemeral=True
+            )
+        self.finished = True
+        await self.cog.open_hub(interaction)
 
     def _screen(self):
         prompt, _, _, explanation = self.encounters[self.turn_index]
@@ -1140,7 +1166,20 @@ class MemoryReadyView(discord.ui.View):
         button = discord.ui.Button(label=ui_text(language, "I memorized it"), style=discord.ButtonStyle.success)
         button.callback = self._ready
         self.add_item(button)
+        back = discord.ui.Button(label=ui_text(language, "Back to Hub"), style=discord.ButtonStyle.secondary, row=1)
+        back.callback = self._back_to_hub
+        self.add_item(back)
         localize_view(self, language)
+
+    async def _back_to_hub(self, interaction):
+        if not await self.cog._interaction_allowed(interaction):
+            return
+        if interaction.user.id != self.owner_id:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge belongs to another player."), ephemeral=True
+            )
+        self.finished = True
+        await self.cog.open_hub(interaction)
 
     async def _ready(self, interaction):
         if not await self.cog._interaction_allowed(interaction):
@@ -1519,6 +1558,48 @@ class AstralActivities(commands.Cog):
         except Exception as exc:
             print(f"[ASTRIX] activity banner fallback: {type(exc).__name__}: {exc}", flush=True)
             return None
+
+    async def open_hub(self, interaction):
+        if not await self._interaction_allowed(interaction):
+            return
+        language = await self._language(interaction.user.id)
+        record = await self._record(interaction.user.id)
+        _, player = await self._load_player(interaction.user.id)
+        phone_mode = str(player.get("astral_arcade_ui_mode", "pc")).lower() == "phone"
+        played = set(record.get("played", []))
+        remaining = max(0, DAILY_CAP - int(record.get("points", 0)))
+        embed = discord.Embed(
+            title=ui_text(language, "✦  A S T R A L   A R C A D E  ✦"),
+            description=(
+                f"**{ui_text(language, 'Private Ephemeral Session · Solo Mode')}**\\n"
+                + _tr(language, "Today's score: {points}/{cap} Astral Points. Available challenges: {available}.",
+                      points=record.get("points", 0), cap=DAILY_CAP,
+                      available=", ".join(_activity_label(language, key) for key in LABELS if key not in played)
+                      or ui_text(language, "All daily challenges completed"))
+                + f"\\n\\n{ui_text(language, 'DAILY AP BALANCE')}: {remaining}/{DAILY_CAP}"
+                + f"\\n{ui_text(language, 'LIFETIME AP')}: {int(record.get('lifetime_ap', 0)):,}"
+                + f"\\n{ui_text(language, 'SPENDABLE AP')}: {int(record.get('spendable_ap', 0)):,}"
+            ),
+            color=discord.Color.from_rgb(16, 17, 27),
+        )
+        embed.set_footer(text=_activity_footer(language, not any(key not in played for key in LABELS) or remaining <= 0))
+        visual = self._activity_file(
+            "hub", "ALL", "ARCADE HUB", "Astral Arcade",
+            ui_text(language, "Private challenge · Only you can see this"),
+            ui_text(language, "Choose one of four games, then select Easy, Medium or Hard."),
+            ui_text(language, "One scored attempt per game each day. Practice remains unlimited after rewards are claimed."),
+            [f"{remaining}/{DAILY_CAP} AP", f"{len(played)}/4 CLEARED"], phone_mode, language,
+        )
+        if visual is not None:
+            embed.set_image(url="attachment://astral_arcade.png")
+            await interaction.response.send_message(
+                embed=embed, view=ActivitiesHub(self, interaction.user.id, language),
+                ephemeral=True, file=visual,
+            )
+        else:
+            await interaction.response.send_message(
+                embed=embed, view=ActivitiesHub(self, interaction.user.id, language), ephemeral=True,
+            )
 
     async def open_difficulty(self, interaction, key):
         if not await self._interaction_allowed(interaction):
