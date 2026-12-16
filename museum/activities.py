@@ -59,6 +59,21 @@ def _week():
     return f"{now.isocalendar().year}-W{now.isocalendar().week:02d}"
 
 
+def _transaction_label(language, raw_item):
+    raw = str(raw_item or "Unknown")
+    if raw in COSMETIC_CATALOG:
+        return ui_text(language, COSMETIC_CATALOG[raw]["name"])
+    resource_labels = {
+        "coins": "Coins", "shards": "Astral Shards",
+        "rough": "Rough Geode", "astral": "Astral Geode",
+    }
+    if raw in resource_labels:
+        return ui_text(language, resource_labels[raw])
+    if raw.endswith(" fragment"):
+        return raw[:-9] + " " + ui_text(language, "Fragments")
+    return raw
+
+
 def _tr(language, template, **values):
     return ui_text(language, template).format(**values)
 
@@ -655,7 +670,7 @@ class ActivitiesHub(discord.ui.View):
                 if not isinstance(history, list):
                     history = []
                 lines = [
-                    f"• {item.get('item', 'Unknown')} ×{item.get('amount', 0)} · "
+                    f"• {_transaction_label(self.language, item.get('item'))} ×{item.get('amount', 0)} · "
                     f"{item.get('ap_spent', 0)} AP · {str(item.get('at', ''))[:10]}"
                     for item in reversed(history[-8:]) if isinstance(item, dict)
                 ]
@@ -1470,7 +1485,7 @@ class AstralActivities(commands.Cog):
                 continue
             lines.append(_tr(
                 language, "• {item} ×{amount} · {spent} AP · {date}",
-                item=item.get("item", "Unknown"), amount=item.get("amount", 0),
+                item=_transaction_label(language, item.get("item")), amount=item.get("amount", 0),
                 spent=item.get("ap_spent", 0), date=str(item.get("at", ""))[:10],
             ))
         embed = discord.Embed(
