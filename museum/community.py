@@ -451,7 +451,11 @@ class NotificationRoleButton(discord.ui.Button):
                     await interaction.user.add_roles(
                         *roles_to_add, reason='Member opted into ASTRIX player membership'
                     )
-                    message = ui_text(self.language, 'Added Explorer and ASTRIX Newcomer.')
+                    message = (
+                        ui_text(self.language, 'Added Explorer and ASTRIX Newcomer.')
+                        if newcomer is not None
+                        else ui_text(self.language, 'Added Explorer, but the ASTRIX Newcomer role is missing. Ask an administrator to restore it.')
+                    )
             except discord.Forbidden:
                 return await interaction.followup.send(
                     ui_text(self.language, 'I cannot manage these roles. Move the ASTRIX bot role above them and grant Manage Roles.'),
