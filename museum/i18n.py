@@ -10043,6 +10043,9 @@ _ARCADE_COPY = {
         "Weekly {resource} exchange cap reached ({cap}).": "Đã đạt giới hạn đổi {resource} hằng tuần ({cap}).",
         "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.": "Không đủ AP có thể tiêu: cần {cost}, hiện có {balance}. AP tích lũy chỉ dùng cho bảng xếp hạng.",
         "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly cap used: {used}/{cap}.": "Đã đổi {cost} AP lấy {reward} {resource}. AP có thể tiêu còn: {balance}. Đã dùng giới hạn tuần: {used}/{cap}.",
+        "Astral Arcade lifetime AP": "AP tích lũy từ Astral Arcade",
+        "Spendable AP": "AP có thể tiêu",
+        "Spendable Astral Points": "Điểm Astral có thể tiêu",
     },
     "ja": {
         "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "練習プレイ完了 — Astralポイント、コイン、資源は付与されません。毎日の報酬獲得資格には影響しません。",
@@ -10055,6 +10058,9 @@ _ARCADE_COPY = {
         "Weekly {resource} exchange cap reached ({cap}).": "{resource}の週間交換上限（{cap}）に達しました。",
         "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.": "使用可能APが不足しています：必要 {cost}、所持 {balance}。累計APはランキング専用です。",
         "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly cap used: {used}/{cap}.": "APを{cost}消費して{reward} {resource}と交換しました。使用可能AP：{balance}。今週の交換量：{used}/{cap}。",
+        "Astral Arcade lifetime AP": "Astral Arcade累計AP",
+        "Spendable AP": "使用可能AP",
+        "Spendable Astral Points": "使用可能Astralポイント",
     },
     "zh-CN": {
         "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "练习完成——不会获得星界积分、金币或任何资源，也不会影响每日奖励资格。",
@@ -10067,6 +10073,9 @@ _ARCADE_COPY = {
         "Weekly {resource} exchange cap reached ({cap}).": "已达到 {resource} 每周兑换上限（{cap}）。",
         "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.": "可用 AP 不足：需要 {cost}，当前有 {balance}。累计 AP 仅用于排行榜。",
         "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly cap used: {used}/{cap}.": "已使用 {cost} AP 兑换 {reward} {resource}。可用 AP：{balance}。本周已兑换：{used}/{cap}。",
+        "Astral Arcade lifetime AP": "Astral Arcade 累计 AP",
+        "Spendable AP": "可用 AP",
+        "Spendable Astral Points": "可用星界积分",
     },
     "hi": {
         "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "अभ्यास पूरा — कोई एस्ट्रल पॉइंट, कॉइन या संसाधन नहीं मिला। आपकी दैनिक इनाम पात्रता पर कोई असर नहीं पड़ा।",
@@ -10079,6 +10088,9 @@ _ARCADE_COPY = {
         "Weekly {resource} exchange cap reached ({cap}).": "{resource} की साप्ताहिक एक्सचेंज सीमा ({cap}) पूरी हो गई है।",
         "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.": "खर्च योग्य AP कम हैं: {cost} चाहिए, आपके पास {balance} हैं। कुल AP केवल लीडरबोर्ड के लिए हैं।",
         "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly cap used: {used}/{cap}.": "{cost} AP के बदले {reward} {resource} मिले। खर्च योग्य AP: {balance}। इस सप्ताह उपयोग: {used}/{cap}।",
+        "Astral Arcade lifetime AP": "Astral Arcade के कुल AP",
+        "Spendable AP": "खर्च योग्य AP",
+        "Spendable Astral Points": "खर्च योग्य एस्ट्रल पॉइंट्स",
     },
     "ko": {
         "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "연습 완료 — 아스트랄 포인트, 코인 또는 자원이 지급되지 않았으며 일일 보상 자격에도 영향이 없습니다.",
@@ -10091,6 +10103,9 @@ _ARCADE_COPY = {
         "Weekly {resource} exchange cap reached ({cap}).": "주간 {resource} 교환 한도({cap})에 도달했습니다.",
         "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.": "사용 가능 AP가 부족합니다. 필요량 {cost}, 보유량 {balance}입니다. 누적 AP는 순위표 전용입니다.",
         "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly cap used: {used}/{cap}.": "AP {cost}를 사용해 {reward} {resource}로 교환했습니다. 사용 가능 AP: {balance}. 주간 사용량: {used}/{cap}.",
+        "Astral Arcade lifetime AP": "Astral Arcade 누적 AP",
+        "Spendable AP": "사용 가능 AP",
+        "Spendable Astral Points": "사용 가능한 아스트랄 포인트",
     },
     "es": {
         "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "Práctica completada: no se otorgaron puntos Astrales, monedas ni recursos. Tu elegibilidad para la recompensa diaria no cambia.",
@@ -10103,6 +10118,9 @@ _ARCADE_COPY = {
         "Weekly {resource} exchange cap reached ({cap}).": "Se alcanzó el límite semanal de intercambio de {resource} ({cap}).",
         "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.": "No tienes suficientes AP disponibles: necesitas {cost} y tienes {balance}. Los AP acumulados solo cuentan para la clasificación.",
         "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly cap used: {used}/{cap}.": "Canjeaste {cost} AP por {reward} {resource}. AP disponibles: {balance}. Límite semanal usado: {used}/{cap}.",
+        "Astral Arcade lifetime AP": "AP acumulados de Astral Arcade",
+        "Spendable AP": "AP disponibles",
+        "Spendable Astral Points": "Puntos Astrales disponibles",
     },
     "fr": {
         "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "Entraînement terminé : aucun point astral, pièce ou ressource n’a été attribué. Votre éligibilité quotidienne reste inchangée.",
@@ -10115,6 +10133,9 @@ _ARCADE_COPY = {
         "Weekly {resource} exchange cap reached ({cap}).": "La limite hebdomadaire d’échange de {resource} ({cap}) est atteinte.",
         "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.": "AP disponibles insuffisants : {cost} requis, {balance} disponibles. Les AP cumulés servent uniquement au classement.",
         "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly cap used: {used}/{cap}.": "Tu as échangé {cost} AP contre {reward} {resource}. AP disponibles : {balance}. Limite hebdomadaire utilisée : {used}/{cap}.",
+        "Astral Arcade lifetime AP": "AP cumulés d’Astral Arcade",
+        "Spendable AP": "AP disponibles",
+        "Spendable Astral Points": "Points astraux disponibles",
     },
     "de": {
         "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "Übungsrunde abgeschlossen: Es wurden keine Astral-Punkte, Münzen oder Ressourcen vergeben. Dein täglicher Belohnungsanspruch bleibt unverändert.",
@@ -10127,6 +10148,9 @@ _ARCADE_COPY = {
         "Weekly {resource} exchange cap reached ({cap}).": "Das wöchentliche Tauschlimit für {resource} ({cap}) ist erreicht.",
         "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.": "Nicht genügend verfügbare AP: benötigt {cost}, vorhanden {balance}. Gesamt-AP zählen nur für die Rangliste.",
         "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly cap used: {used}/{cap}.": "{cost} AP gegen {reward} {resource} getauscht. Verfügbare AP: {balance}. Wöchentliches Limit: {used}/{cap}.",
+        "Astral Arcade lifetime AP": "Gesamte Astral-Arcade-AP",
+        "Spendable AP": "Verfügbare AP",
+        "Spendable Astral Points": "Verfügbare Astral-Punkte",
     }
 }
 for _locale, _phrases in _ARCADE_COPY.items():
