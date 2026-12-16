@@ -8,15 +8,27 @@ activities = load("activities")
 
 
 class _FakeBot:
+    async def is_owner(self, user):
+        return getattr(user, "id", None) == 999
+
+    async def application_info(self):
+        return SimpleNamespace(owner=SimpleNamespace(id=999), team=None)
+
     def get_cog(self, name):
         return None
 
 
 class _FakeContext:
-    def __init__(self, command_name):
-        self.command = SimpleNamespace(name=command_name)
+    def __init__(self, command_name="progression_sync", user_id=123,
+                 guild_owner_id=123, administrator=False, guild_id=456):
+        self.command = SimpleNamespace(name=command_name, qualified_name=command_name)
         self.channel = object()
-        self.author = SimpleNamespace(id=123)
+        self.author = SimpleNamespace(
+            id=user_id,
+            guild_permissions=SimpleNamespace(administrator=administrator),
+        )
+        self.guild = SimpleNamespace(owner_id=guild_owner_id, id=guild_id)
+        self.bot = _FakeBot()
         self.sent = []
 
     async def send(self, message):
@@ -24,6 +36,22 @@ class _FakeContext:
 
 
 class ProgressionOwnerGateTests(unittest.IsolatedAsyncioTestCase):
+    async def test_server_owner_is_authorized(self):
+        ctx = _FakeContext(user_id=123, guild_owner_id=123)
+        self.assertTrue(await activities._is_progression_owner(ctx))
+
+    async def test_server_administrator_is_authorized(self):
+        ctx = _FakeContext(user_id=123, guild_owner_id=777, administrator=True)
+        self.assertTrue(await activities._is_progression_owner(ctx))
+
+    async def test_application_owner_is_authorized(self):
+        ctx = _FakeContext(user_id=999, guild_owner_id=777)
+        self.assertTrue(await activities._is_progression_owner(ctx))
+
+    async def test_regular_member_is_not_authorized(self):
+        ctx = _FakeContext(user_id=123, guild_owner_id=777)
+        self.assertFalse(await activities._is_progression_owner(ctx))
+
     async def test_owner_progression_sync_bypasses_gameplay_category_gate(self):
         cog = activities.AstralActivities(_FakeBot())
         ctx = _FakeContext("progression_sync")
