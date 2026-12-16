@@ -10283,6 +10283,28 @@ def ui_text(language: str | None, value: str) -> str:
             "ko": "**팀 새로고침**\n저장된 팀과 현재 보너스를 다시 불러옵니다。",
         },
     })
+    section_copy.update({
+        "Choose an activity": {
+            "vi": "Chọn trò chơi", "ja": "アクティビティを選択",
+            "zh-CN": "选择活动", "hi": "गतिविधि चुनें", "ko": "활동 선택",
+        },
+        "More options": {
+            "vi": "Tùy chọn khác", "ja": "その他のオプション",
+            "zh-CN": "更多选项", "hi": "अन्य विकल्प", "ko": "기타 옵션",
+        },
+        "Choose your answer": {
+            "vi": "Chọn đáp án", "ja": "回答を選択",
+            "zh-CN": "选择答案", "hi": "उत्तर चुनें", "ko": "답 선택",
+        },
+        "Choose your target": {
+            "vi": "Chọn mục tiêu", "ja": "ターゲットを選択",
+            "zh-CN": "选择目标", "hi": "लक्ष्य चुनें", "ko": "대상 선택",
+        },
+        "Display Profile": {
+            "vi": "Chế độ hiển thị", "ja": "表示モード",
+            "zh-CN": "显示模式", "hi": "डिस्प्ले मोड", "ko": "디스플레이 모드",
+        },
+    })
     translated_section = section_copy.get(value.strip(), {}).get(locale)
     if translated_section:
         return translated_section
