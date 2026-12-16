@@ -701,8 +701,8 @@ def _make_memory_challenge(language, difficulty="medium"):
     grid_sizes = {"easy": 3, "medium": 4, "hard": 7, "impossible": 9}.get(difficulty, 4)
     nback_lengths = {"easy": 5, "medium": 6, "hard": 13, "impossible": 18}.get(difficulty, 6)
     symbol_sets = [
-        ["✦", "◆", "☾", "✧", "●", "⬟"],
-        ["α", "β", "γ", "δ", "ε", "ζ"],
+        ["✦", "◆", "☾", "✧", "●", "⬟", "✪", "✹", "✵", "✷", "✸", "✺"],
+        ["α", "β", "γ", "δ", "ε", "ζ", "η", "θ", "ι", "κ", "λ", "μ"],
         ["♈", "♉", "♊", "♋", "♌", "♍", "♎", "♏", "♐", "♑", "♒", "♓"],
     ]
     symbols = random.choice(symbol_sets)
@@ -1067,7 +1067,7 @@ class ActivityDifficultyView(discord.ui.View):
         options = []
         for difficulty, label, emoji in (("easy", "Easy", "🟢"), ("medium", "Medium", "🔵"), ("hard", "Hard", "🟠"), ("impossible", "Impossible", "🔴")):
             amount = _difficulty_reward(key, difficulty) if self.reward_eligible else 0
-            options.append(discord.SelectOption(label=f"{ui_text(language, label)} · {amount} AP"[:100],
+            options.append(discord.SelectOption(label=f"{_activity_text(language, label) if label == 'Impossible' else ui_text(language, label)} · {amount} AP"[:100],
                                                 value=difficulty, emoji=emoji))
         selector = discord.ui.Select(placeholder=ui_text(language, "Choose Difficulty"),
                                      min_values=1, max_values=1, options=options, row=0)
@@ -1481,7 +1481,7 @@ class RaidBattleView(discord.ui.View):
             if self.difficulty in {"hard", "impossible"}:
                 score = self.reward if self.correct_count == 3 else 0
             else:
-                score = (self.reward if self.correct_count == 3 else 0) if self.difficulty in {"hard", "impossible"} else max(5, round(self.reward * max(0.25, self.correct_count / 3)))
+                score = max(5, round(self.reward * max(0.25, self.correct_count / 3)))
             result = await self.cog.record_result(
                 interaction.user.id, "raid", score, self.correct_count == 3
             )
@@ -1491,7 +1491,7 @@ class RaidBattleView(discord.ui.View):
                 self.language,
                 "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.",
             )
-        detail = "\\\\n".join(
+        detail = "\\n".join(
             f"{_tr(self.language, 'Turn {turn}/3', turn=index + 1)} — "
             f"{ui_text(self.language, 'Correct!' if won else 'Not quite!')} "
             f"{ui_text(self.language, explanation)}"
@@ -1504,7 +1504,7 @@ class RaidBattleView(discord.ui.View):
         )
         embed = discord.Embed(
             title=ui_text(self.language, "✦ RAID COMPLETE"),
-            description=detail + "\\\\n\\\\n" + summary,
+            description=detail + "\\n\\n" + summary,
             color=discord.Color.from_rgb(52, 211, 153) if self.correct_count == 3
             else discord.Color.from_rgb(91, 96, 130),
         )
@@ -2284,7 +2284,7 @@ class AstralActivities(commands.Cog):
         visual = await self._activity_file_async(
             "hub", "ALL", "ARCADE HUB", "Astral Arcade",
             ui_text(language, "Personal challenge · Only the player who opened this panel can use its controls."),
-            ui_text(language, "Choose one of four games, then select Easy, Medium or Hard.") + "\\n" + _activity_text(language, "Impossible mode removes multiple-choice hints. Enter the exact answer."),
+            ui_text(language, "Choose one of four games, then select Easy, Medium or Hard.") + "\n" + _activity_text(language, "Impossible mode removes multiple-choice hints. Enter the exact answer.") + "\\n" + _activity_text(language, "Impossible mode removes multiple-choice hints. Enter the exact answer."),
             ui_text(language, "One scored attempt per game each day. Practice remains unlimited after rewards are claimed."),
             [f"{remaining}/{DAILY_CAP} AP", f"{len(played)}/4 CLEARED"], phone_mode, language,
         )
@@ -2355,7 +2355,7 @@ class AstralActivities(commands.Cog):
         for tier in ("easy", "medium", "hard", "impossible"):
             amount = _difficulty_reward(key, tier) if reward_eligible else 0
             percent = int(DIFFICULTY_MULTIPLIERS[tier] * 100)
-            tier_lines.append(f"**{ui_text(language, tier.title())}** · {percent}% · **{amount} AP**")
+            tier_lines.append(f"**{_activity_text(language, tier.title()) if tier == 'impossible' else ui_text(language, tier.title())}** · {percent}% · **{amount} AP**")
         status = ui_text(language, "SCORE RUN") if reward_eligible else ui_text(language, "PRACTICE MODE · NO REWARDS")
         detail = "\\n".join(tier_lines)
         embed = discord.Embed(
