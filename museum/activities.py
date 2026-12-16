@@ -297,7 +297,7 @@ class AstralActivities(commands.Cog):
         language = await self._language(ctx.author.id)
         record = await self._record(ctx.author.id)
         played = set(record.get("played", []))
-        available = [LABELS[k] for k in LABELS if k not in played]
+        available = [ui_text(language, LABELS[k]) for k in LABELS if k not in played]
         embed = discord.Embed(
             title=ui_text(language, "✦ ASTRAL ACTIVITIES"),
             description=ui_text(
