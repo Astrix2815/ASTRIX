@@ -1449,6 +1449,10 @@ def _build_owner_secret_embed() -> discord.Embed:
           "• a admin_activities @user — Inspect lifetime/spendable AP, daily/weekly scores, game wins and exchange ledger.\n"
           "• a progression_sync — Reconcile earned level roles for saved members in this server.\n"
           "• a admin_activity_reset @user — Reset only Arcade scores, AP wallets and Arcade achievements; all other Museum progress is preserved.\n"
+          "• a activities admin — Daily game/AP health and reward-cap breakdown.\n"
+          "• a activities admin player @user — Inspect daily eligibility, per-game wins and AP wallets.\n"
+          "• a activities admin reset @user [game|all] — Reset daily eligibility without changing lifetime/weekly scores.\n"
+          "• a activities admin preview [game] [difficulty] — Generate a no-reward test challenge.\n"
           "• Player: a activities exchange <coins|shards|rough> [amount] — Exchange spendable AP within weekly caps."
       ),
       inline=False,
@@ -2017,7 +2021,7 @@ class HelpMenuView(discord.ui.LayoutView):
           ("a timezone (a tz)", "Choose the timezone used for local timers and history.", "timezone", True),
       ),
       "museum_activities": (
-          ("a activities (a activity / a mini)", "Open the Astral Arcade: eight Memory mechanics, four Cipher puzzles, four Geode scanner encounters and four solo Raid encounters. One reward-eligible attempt per game daily; unlimited Practice Mode afterwards.", "activities", True),
+          ("a activities (a activity / a mini)", "Open the private Astral Arcade: choose a game, then Easy / Medium / Hard. Memory has eight recall mechanics, Cipher has four puzzle formats, Geode Expedition has four scanner encounters, and Astral Raid is a three-turn solo encounter. One scored attempt per game each day; unlimited zero-reward Practice Mode afterwards. Use /activities for a private session.", "activities", True),
           ("a activities top", "Usage: a activities top — view the Astral Activities Hall of Explorers leaderboard.", "activities", False),
           ("a activities weekly", "Usage: a activities weekly — view the weekly Astral Activities leaderboard.", "activities", False),
     ("a activities exchange", "Usage: a activities exchange <coins|shards|rough> [amount] — exchange spendable AP within weekly resource caps.", "activities", False),
