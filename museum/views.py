@@ -205,7 +205,8 @@ async def _localized_original_edit(interaction, language, **kwargs):
 def _panel_discord_file(kind: str, headline: str, subtitle: str, metrics: list[str], width: int = 960, filename: str | None = None, language: str = "en") -> tuple[discord.File, bytes]:
   image = render_panel_image(kind, headline, subtitle, metrics, width=width, language=language)
   buffer = io.BytesIO()
-  image.save(buffer, format="PNG", compress_level=3)
+  # Compress generated panels aggressively; Discord rejects oversized uploads.
+  image.save(buffer, format="PNG", optimize=True, compress_level=9)
   payload = buffer.getvalue()
   return discord.File(io.BytesIO(payload), filename=filename or f"astrix_{kind}.png"), payload
 
@@ -1652,14 +1653,31 @@ class PullBannerView(discord.ui.View):
           inline=False,
       )
       local_image = current.get("local_image")
+      attached_art = False
       if local_image and os.path.isfile(local_image):
-        safe_name = re.sub(r"[^a-zA-Z0-9._-]", "_", os.path.basename(local_image))
-        files.append(discord.File(local_image, filename=safe_name))
-        if self.phone_mode:
-          embed.set_image(url=f"attachment://{safe_name}")
-        else:
-          embed.set_thumbnail(url=f"attachment://{safe_name}")
-      elif current.get("image_url"):
+        # Repository artwork can be full-resolution source material. Re-encode
+        # only the one displayed discovery as bounded WebP before upload.
+        try:
+          with Image.open(local_image) as source_image:
+            source_image.load()
+            art = source_image.copy()
+          art.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
+          if art.mode not in ("RGB", "RGBA"):
+            art = art.convert("RGBA" if "A" in art.getbands() else "RGB")
+          art_buffer = io.BytesIO()
+          art.save(art_buffer, format="WEBP", quality=82, method=6)
+          art_bytes = art_buffer.getvalue()
+          if art_bytes and len(art_bytes) <= 8 * 1024 * 1024:
+            safe_name = "astrix_pull_discovery.webp"
+            files.append(discord.File(io.BytesIO(art_bytes), filename=safe_name))
+            if self.phone_mode:
+              embed.set_image(url=f"attachment://{safe_name}")
+            else:
+              embed.set_thumbnail(url=f"attachment://{safe_name}")
+            attached_art = True
+        except Exception as image_error:
+          print(f"[ASTRIX Pull] Artwork compression fallback: {type(image_error).__name__}")
+      if not attached_art and current.get("image_url"):
         if self.phone_mode:
           embed.set_image(url=current["image_url"])
         else:
