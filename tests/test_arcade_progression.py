@@ -107,7 +107,7 @@ class ArcadeProgressionTests(unittest.TestCase):
         self.assertEqual(result["amount"], 1)
         self.assertEqual(result["cost"], 60)
         self.assertTrue(result["completed"])
-        self.assertEqual(player["astral_activity_spendable_ap"], 50)
+        self.assertEqual(player["astral_activity_spendable_ap"], 40)
 
     def test_fragment_exchange_rejects_missing_or_already_owned_target_without_spending(self):
         player = {"astral_activity_spendable_ap": 100, "completed": ["Kafka"]}
