@@ -508,7 +508,6 @@ def _make_expedition_challenge(language, difficulty="medium"):
             offset = random.choice([n for n in decoy_offsets if n != 0])
             readings[sector] = max(1, target + offset)
         readings[answer] = target
-        readings[answer] = target
         scan = " | ".join(f"{_tr(language, sector)}: {readings[sector]}" for sector in sectors)
         prompt = _tr(
             language,
@@ -2284,7 +2283,7 @@ class AstralActivities(commands.Cog):
         visual = await self._activity_file_async(
             "hub", "ALL", "ARCADE HUB", "Astral Arcade",
             ui_text(language, "Personal challenge · Only the player who opened this panel can use its controls."),
-            ui_text(language, "Choose one of four games, then select Easy, Medium or Hard.") + "\n" + _activity_text(language, "Impossible mode removes multiple-choice hints. Enter the exact answer.") + "\\n" + _activity_text(language, "Impossible mode removes multiple-choice hints. Enter the exact answer."),
+            ui_text(language, "Choose one of four games, then select Easy, Medium or Hard.") + "\n" + _activity_text(language, "Impossible mode removes multiple-choice hints. Enter the exact answer."),
             ui_text(language, "One scored attempt per game each day. Practice remains unlimited after rewards are claimed."),
             [f"{remaining}/{DAILY_CAP} AP", f"{len(played)}/4 CLEARED"], phone_mode, language,
         )
