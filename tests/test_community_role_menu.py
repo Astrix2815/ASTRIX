@@ -4,6 +4,16 @@ from museum.community import _role_changes, LocalContextAssistant
 
 
 class CommunityRoleMenuTests(unittest.TestCase):
+    def test_all_community_role_families_have_distinct_notification_colors(self):
+        from museum.community import GAME_ROLES, NOTIFICATION_ROLES, NOTIFICATION_ROLE_COLORS
+
+        self.assertEqual(len(GAME_ROLES), 5)
+        self.assertEqual(len(NOTIFICATION_ROLES), 8)
+        self.assertEqual(set(NOTIFICATION_ROLES), set(NOTIFICATION_ROLE_COLORS))
+        colors = [color.value for _, color in GAME_ROLES.values()]
+        colors.extend(color.value for color in NOTIFICATION_ROLE_COLORS.values())
+        self.assertEqual(len(colors), len(set(colors)))
+
     def test_adding_a_game_role_preserves_existing_other_game_roles(self):
         to_add, to_remove = _role_changes({"hsr"}, {"genshin", "wuwa"}, "add")
         self.assertEqual(to_add, {"hsr"})
