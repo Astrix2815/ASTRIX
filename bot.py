@@ -1907,7 +1907,7 @@ class HelpMenuView(discord.ui.LayoutView):
           ("a timezone (a tz)", "Choose the timezone used for local timers and history.", "timezone", True),
       ),
       "museum_activities": (
-          ("a activities (a activity / a mini)", "Play eight Constellation Memory mechanics: Stellar Sequence, Astral Grid, Relic Match, Reality Shift, Echo Recall, Chrono Echo, Pattern Forge and Nebula Path. One scored attempt per game each day.", "activities", True),
+          ("a activities (a activity / a mini)", "Play eight Constellation Memory mechanics and four Astral Cipher formats: rune equations, number sequences, binary conversion and Caesar-shift decoding. One scored attempt per game each day.", "activities", True),
           ("a activities top", "Usage: a activities top — view the Astral Activities Hall of Explorers leaderboard.", "activities", False),
           ("a activities weekly", "Usage: a activities weekly — view the weekly Astral Activities leaderboard.", "activities", False),
       ),
