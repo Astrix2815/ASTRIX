@@ -632,7 +632,12 @@ class ActivitiesHub(discord.ui.View):
                     else:
                         owned = item["value"] in (player.get("astral_arcade_titles") or [])
                     status = ui_text(self.language, "OWNED") if owned else f"{item['cost']} AP"
-                    lines.append(f"• **{ui_text(self.language, item['name'])}** — {status}\n  a activities cosmetic_buy {item_id}")
+                    lines.append(
+                        f"{item.get('icon', '✨')} **{ui_text(self.language, item['name'])}** "
+                        f"· {ui_text(self.language, item.get('rarity', 'Rare'))} · {status}\n"
+                        f"  {ui_text(self.language, item.get('category', 'Cosmetics'))} — "
+                        f"a activities cosmetic_buy {item_id}"
+                    )
                 embed = discord.Embed(
                     title=ui_text(self.language, "✦ ASTRAL COSMETIC EXCHANGE"),
                     description="\n".join(lines),
@@ -1389,7 +1394,11 @@ class AstralActivities(commands.Cog):
             else:
                 owned = item["value"] in (player.get("astral_arcade_titles") or [])
             status = ui_text(language, "OWNED") if owned else f"{item['cost']} AP"
-            lines.append(f"• **{ui_text(language, item['name'])}** — {status} · a activities cosmetic_buy {item_id}")
+            lines.append(
+                f"{item.get('icon', '✨')} **{ui_text(language, item['name'])}** "
+                f"· {ui_text(language, item.get('rarity', 'Rare'))} · {status} "
+                f"· a activities cosmetic_buy {item_id}"
+            )
         embed = discord.Embed(
             title=ui_text(language, "✦ ASTRAL COSMETIC EXCHANGE"),
             description="\n".join(lines),
