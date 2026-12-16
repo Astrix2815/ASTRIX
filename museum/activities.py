@@ -727,11 +727,11 @@ class ActivitiesHub(discord.ui.View):
                     mode = not current
                     saved["phone_mode"] = mode
                     await game._save_data(data)
-                embed = discord.Embed(
-                    title=ui_text(self.language, "✦ ASTRAL ARCADE DISPLAY"),
-                    description=ui_text(self.language, "Phone layout enabled." if mode else "PC layout enabled."),
-                    color=discord.Color.from_rgb(35, 29, 69),
-                )
+                # Re-render the actual Activities hub immediately in the
+                # newly selected layout instead of replying with a bare status
+                # embed and leaving the old controls on screen.
+                await self.cog.open_hub(interaction)
+                return
             elif key == "statistics":
                 stats_by_game = player.get("arcade_game_stats")
                 if not isinstance(stats_by_game, dict):
