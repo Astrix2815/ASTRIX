@@ -4635,36 +4635,6 @@ class MuseumGame(commands.Cog):
       await self._send_localized(ctx, "\n".join(logs), delete_after=20)
 
   @commands.hybrid_command(
-      name="hsr", description="Open a Honkai: Star Rail character image archive entry"
-  )
-  async def hsr_image_cmd(self, ctx: commands.Context, *, character: str = ""):
-    await self._send_character_image_archive(ctx, "HSR", character)
-
-  @commands.hybrid_command(
-      name="gi", description="Open a Genshin Impact character image archive entry"
-  )
-  async def gi_image_cmd(self, ctx: commands.Context, *, character: str = ""):
-    await self._send_character_image_archive(ctx, "GI", character)
-
-  @commands.hybrid_command(
-      name="wuwa", description="Open a Wuthering Waves character image archive entry"
-  )
-  async def wuwa_image_cmd(self, ctx: commands.Context, *, character: str = ""):
-    await self._send_character_image_archive(ctx, "WUWA", character)
-
-  @commands.hybrid_command(
-      name="zzz", description="Open a Zenless Zone Zero character image archive entry"
-  )
-  async def zzz_image_cmd(self, ctx: commands.Context, *, character: str = ""):
-    await self._send_character_image_archive(ctx, "ZZZ", character)
-
-  @commands.hybrid_command(
-      name="ae", description="Open an Arknights: Endfield character image archive entry"
-  )
-  async def ae_image_cmd(self, ctx: commands.Context, *, character: str = ""):
-    await self._send_character_image_archive(ctx, "AE", character)
-
-  @commands.hybrid_command(
       name="weapon",
       aliases=["armament", "lightcone", "wengine"],
       description="Open the ASTRIX Weapon Archive for Signature and compatible alternatives",
@@ -4692,8 +4662,8 @@ class MuseumGame(commands.Cog):
 
     # Weapon and Build now share the same Stitch / Components V2 dossier.
     # Weapon opens directly on Equipment; the remaining tabs stay available.
-    # Weapon dossiers use their own Build/Weapon artwork only. Character
-    # portraits are served by the independent per-game image archive commands.
+    # Weapon dossiers use their own Build/Weapon artwork only. Per-game
+    # Build Data commands are registered separately in bot.py.
     from museum.build_view import _find_uploaded_build_art
     art_path = _find_uploaded_build_art({
         "name": data.get("name", character), "game": data.get("game")
