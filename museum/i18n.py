@@ -37237,3 +37237,50 @@ _ARCADE_STATS_COPY = {
 }
 for _locale, _phrases in _ARCADE_STATS_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+# Challenge result banner copy.
+_ARCADE_RESULT_COPY = {
+    "vi": {
+        "Challenge Cleared": "Hoàn thành thử thách",
+        "Challenge Complete": "Kết thúc thử thách",
+        "SCORE RECORDED": "ĐÃ GHI ĐIỂM"
+    },
+    "ja": {
+        "Challenge Cleared": "チャレンジ成功",
+        "Challenge Complete": "チャレンジ終了",
+        "SCORE RECORDED": "スコア記録済み"
+    },
+    "zh-CN": {
+        "Challenge Cleared": "挑战成功",
+        "Challenge Complete": "挑战结束",
+        "SCORE RECORDED": "已记录分数"
+    },
+    "hi": {
+        "Challenge Cleared": "चुनौती सफल",
+        "Challenge Complete": "चुनौती पूरी",
+        "SCORE RECORDED": "स्कोर दर्ज"
+    },
+    "ko": {
+        "Challenge Cleared": "도전 성공",
+        "Challenge Complete": "도전 완료",
+        "SCORE RECORDED": "점수 기록됨"
+    },
+    "es": {
+        "Challenge Cleared": "Desafío superado",
+        "Challenge Complete": "Desafío completado",
+        "SCORE RECORDED": "PUNTUACIÓN REGISTRADA"
+    },
+    "fr": {
+        "Challenge Cleared": "Défi réussi",
+        "Challenge Complete": "Défi terminé",
+        "SCORE RECORDED": "SCORE ENREGISTRÉ"
+    },
+    "de": {
+        "Challenge Cleared": "Herausforderung geschafft",
+        "Challenge Complete": "Herausforderung abgeschlossen",
+        "SCORE RECORDED": "WERTUNG GESPEICHERT"
+    }
+}
+for _locale, _phrases in _ARCADE_RESULT_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
