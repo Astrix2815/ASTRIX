@@ -37767,3 +37767,27 @@ PHRASES.setdefault("ko", {}).update({
     "Resolve the chained rune equation: ({sun} × {diamond}) + ({moon} × 3) − {offset} = ?": "연쇄 룬 방정식을 계산하세요: ({sun} × {diamond}) + ({moon} × 3) − {offset} = ?",
     "Multiply {sun} by {diamond}, add three times {moon}, then subtract {offset}. The result is {answer}.": "{sun}에 {diamond}를 곱하고 {moon}의 세 배를 더한 다음 {offset}을 빼세요. 결과는 {answer}입니다."
 })
+
+
+# Astral Arcade four-tier selector and Impossible-mode instructions.
+for _locale, _translation in {
+    "vi": "Chọn một trong bốn trò chơi, sau đó chọn Dễ, Trung bình, Khó hoặc Bất khả thi.",
+    "ja": "4つのゲームから1つ選び、簡単、普通、ハード、インポッシブルを選択してください。",
+    "zh-CN": "选择四款游戏之一，然后选择简单、中等、困难或不可能。",
+    "hi": "चार गेम में से एक चुनें, फिर आसान, मध्यम, कठिन या असंभव चुनें।",
+    "ko": "네 가지 게임 중 하나를 선택한 다음 쉬움, 보통, 어려움 또는 임파서블을 선택하세요.",
+}.items():
+    PHRASES.setdefault(_locale, {})[
+        "Choose one of four games, then select Easy, Medium, Hard or Impossible."
+    ] = _translation
+
+for _locale, _translation in {
+    "vi": "Dễ: 50% AP. Trung bình: 75% AP. Khó và Bất khả thi: 100% AP. Bất khả thi yêu cầu nhập đáp án, không có lựa chọn. Giới hạn hằng ngày vẫn là 100 AP.",
+    "ja": "簡単: 50% AP。普通: 75% AP。ハードとインポッシブル: 100% AP。インポッシブルは選択肢なしで回答を入力します。1日の上限は100 APです。",
+    "zh-CN": "简单：50% AP。中等：75% AP。困难和不可能：100% AP。不可能模式需要输入答案，没有选择题。每日上限仍为 100 AP。",
+    "hi": "आसान: 50% AP। मध्यम: 75% AP। कठिन और असंभव: 100% AP। असंभव में विकल्प नहीं होते; उत्तर टाइप करना होता है। दैनिक सीमा 100 AP ही रहती है।",
+    "ko": "쉬움: 50% AP. 보통: 75% AP. 어려움 및 임파서블: 100% AP. 임파서블은 선택지 없이 답을 직접 입력해야 합니다. 일일 한도는 100 AP입니다.",
+}.items():
+    PHRASES.setdefault(_locale, {})[
+        "Easy: 50% AP. Medium: 75% AP. Hard and Impossible: 100% AP. Impossible uses typed answers with no choices. The daily maximum remains 100 AP."
+    ] = _translation
