@@ -35,13 +35,13 @@ jobs:
           python scripts/optimize_artwork.py \
             --root . \
             --output "$RUNNER_TEMP/astrix-artwork-webp" \
-            --max-edge "\${{ inputs.max_edge }}" \
-            --quality "\${{ inputs.quality }}"
+            --max-edge "${{ inputs.max_edge }}" \
+            --quality "${{ inputs.quality }}"
       - name: Upload derivatives and reference manifest
         uses: actions/upload-artifact@v4
         with:
           name: astrix-artwork-webp-review
-          path: \${{ runner.temp }}/astrix-artwork-webp/
+          path: ${{ runner.temp }}/astrix-artwork-webp/
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
