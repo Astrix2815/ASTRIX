@@ -1569,7 +1569,7 @@ class AstralActivities(commands.Cog):
             description=(
                 _activity_banner(language, key, not reward_eligible)
                 + "\n\n"
-                + (f"**TURN 1 / 3 · " if key == "raid" else "")
+                + ("**TURN 1 / 3**\n" if key == "raid" else "")
                 + f"**{_difficulty_name(language, difficulty).upper()} · {reward if reward_eligible else 0} AP MAX**\n"
                 + (prompt if key == "raid" else ui_text(language, prompt))
             ),
