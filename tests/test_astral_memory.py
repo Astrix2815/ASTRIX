@@ -1,7 +1,9 @@
 """Regression tests for Constellation Memory challenge generation."""
 import unittest
 
-from museum.activities import _make_memory_challenge
+from _loader import load
+
+_make_memory_challenge = load("activities")._make_memory_challenge
 
 
 class ConstellationMemoryTests(unittest.TestCase):
