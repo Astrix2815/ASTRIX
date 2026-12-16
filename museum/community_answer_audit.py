@@ -37,11 +37,21 @@ _ABSOLUTE = re.compile(
 def requires_grounded_evidence(question: str) -> bool:
     """Return true when answering this prompt requires factual source evidence.
 
-    This is intentionally conservative: questions, comparisons, recommendations,
-    current/live facts and common factual prompts must be grounded before a remote
-    model is allowed to answer. Casual conversation remains generative.
+    The marker set covers all nine supported locales and is deliberately
+    conservative. Casual social statements remain eligible for generation.
     """
-    return bool(_FACTUAL_MARKERS.search(str(question or "").strip()))
+    value = str(question or "").strip()
+    if not value:
+        return False
+    if _FACTUAL_MARKERS.search(value) or re.search(r"[?？]", value):
+        return True
+    multilingual_markers = re.compile(
+        r"(?:什么|为什么|何时|哪里|多少|怎么|哪一个|目前|最新|"
+        r"何|なぜ|いつ|どこ|いくら|どう|どの|現在|最新|"
+        r"무엇|왜|언제|어디|얼마|어떻게|어느|현재|최신|"
+        r"क्या|क्यों|कब|कहाँ|कितना|कैसे|कौन|वर्तमान|नवीनतम)"
+    )
+    return bool(multilingual_markers.search(value))
 
 def audit_generated_answer(question: str, answer: str, evidence: str | None) -> dict[str, Any]:
     """Return explainable risk signals without claiming semantic fact verification."""
