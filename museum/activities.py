@@ -16,7 +16,7 @@ from museum.arcade_progression import (
     season_for_week, weekly_ap_remaining,
 )
 from museum.i18n import localize_view, normalize_language, ui_text
-from museum.player_progression import MAIN_ROLE_LADDER, evaluate_player_roles
+from museum.player_progression import MAIN_ROLE_LADDER, evaluate_player_roles, progression_sync_target_ids
 
 DAILY_CAP = 100
 REWARDS = {"memory": 30, "cipher": 30, "expedition": 20, "raid": 20}
@@ -1548,10 +1548,21 @@ class AstralActivities(commands.Cog):
             guild_synced = 0
             guild_unchanged = 0
             guild_failed = 0
-            for member in guild.members:
-                player = data.get(str(member.id))
-                if not isinstance(player, dict):
+            managed_names = {name for _, name, _ in self._managed_role_specs()}
+            managed_names.update(self._LEGACY_MAIN_ROLE_NAMES)
+            member_map = {str(member.id): member for member in guild.members}
+            member_roles = {
+                uid: [role.name for role in member.roles]
+                for uid, member in member_map.items()
+            }
+            target_ids = progression_sync_target_ids(data, member_roles, managed_names)
+            for uid in target_ids:
+                member = member_map.get(uid)
+                if member is None:
                     continue
+                player = data.get(uid)
+                if not isinstance(player, dict):
+                    player = {}
                 guild_checked += 1
                 status = await self._sync_progression_role(member, player=player, roles_ready=True)
                 if status == "synced":
@@ -1572,7 +1583,7 @@ class AstralActivities(commands.Cog):
             total_failed += guild_failed
             print(
                 f"[ASTRIX] Progression backfill guild {guild.id}: "
-                f"saved_members_checked={guild_checked}, synced={guild_synced}, "
+                f"members_checked={guild_checked}, synced={guild_synced}, "
                 f"already_correct={guild_unchanged}, failures={guild_failed}.",
                 flush=True,
             )
@@ -1669,26 +1680,30 @@ class AstralActivities(commands.Cog):
                 content=f"Could not load player saves or server members ({type(exc).__name__}). Check production logs."
             )
 
-        saved_ids = {str(uid) for uid, player in data.items() if isinstance(player, dict)}
-        members = {str(member.id): member for member in ctx.guild.members}
-        # This command is intentionally scoped to Explorer holders only.
-        # Reconcile the Explorer cohort, not every saved player or every
-        # progression tier in the server.
-        explorer_role_names = {"ASTRIX • Explorer", "ASTRIX • Lv.10 — Explorer"}
-        role_holders = {
-            uid for uid, member in members.items()
-            if any(role.name in explorer_role_names for role in member.roles)
+        saved_ids = {
+            str(uid) for uid, player in data.items()
+            if not str(uid).startswith("_") and isinstance(player, dict)
         }
+        members = {str(member.id): member for member in ctx.guild.members}
+        managed_names = {name for _, name, _ in self._managed_role_specs()}
+        managed_names.update(self._LEGACY_MAIN_ROLE_NAMES)
+        member_roles = {
+            uid: [role.name for role in member.roles]
+            for uid, member in members.items()
+        }
+        # Reconcile every saved player in this server, including players with
+        # no progression role yet, plus stale ASTRIX role holders with no save.
+        target_ids = progression_sync_target_ids(data, member_roles, managed_names)
         targets = [
-            (uid, members[uid], data.get(uid, {}))
-            for uid in sorted(role_holders)
+            (uid, members[uid], data.get(uid) if isinstance(data.get(uid), dict) else {})
+            for uid in target_ids if uid in members
         ]
         checked = synced = already = failed = 0
-        no_save_checked = len(role_holders - saved_ids)
+        no_save_checked = sum(uid not in saved_ids for uid, _, _ in targets)
         failures = {}
         print(
             f"[ASTRIX] progression_sync audit starting: saved_records={len(saved_ids)}, "
-            f"members_to_check={len(targets)}, cached_members={len(members)}.",
+            f"members_to_check={len(targets)}, saved_players_in_server={len(saved_ids & set(members))}, cached_members={len(members)}.",
             flush=True,
         )
         await progress_message.edit(
@@ -1719,9 +1734,9 @@ class AstralActivities(commands.Cog):
         missing = len(saved_ids - set(members))
         failure_text = ", ".join(f"{key}: {value}" for key, value in sorted(failures.items())) or "none"
         summary = (
-            "**ASTRIX Player Progression audit complete.**\n"
-            f"Explorer role holders checked: **{checked}**\n"
-            f"Members without save data cleaned to default tier: **{no_save_checked}**\n"
+            "**ASTRIX Player Progression repair complete.**\n"
+            f"Server members checked: **{checked}**\n"
+            f"Role holders without save data reset to default tier: **{no_save_checked}**\n"
             f"Roles reconciled: **{synced}** • Already correct: **{already}**\n"
             f"Saved players not currently in this server: **{missing}**\n"
             f"Failures: **{failed}** ({failure_text})"
