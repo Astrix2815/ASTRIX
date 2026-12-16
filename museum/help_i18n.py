@@ -630,27 +630,6 @@ HELP_PHRASES["ko"].update({
     "Usage: a activities weekly — view the weekly Astral Activities leaderboard.": "사용법: a activities weekly — 이번 주 아스트랄 활동 순위를 확인합니다.",
 })
 
-HELP_PHRASES.setdefault("es", {}).update({
-    "09 / Astral Activities": "09 / Actividades astrales",
-    "Play skill challenges, explore the Astral leaderboard and earn Astral Points for the leaderboard.": "Juega desafíos de habilidad, consulta la clasificación astral y gana puntos para la tabla de posiciones.",
-    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "Juega cuatro formatos de Memoria de constelaciones: secuencia, orden inverso, posición y recuento de símbolos. Un intento puntuable por juego al día; Memoria otorga 200 monedas por una respuesta correcta o 60 en caso contrario.",
-    "View the Astral Activities Hall of Explorers leaderboard.": "Consulta la clasificación del Salón de Exploradores de Actividades astrales."
-})
-
-HELP_PHRASES.setdefault("fr", {}).update({
-    "09 / Astral Activities": "09 / Activités astrales",
-    "Play skill challenges, explore the Astral leaderboard and earn Astral Points for the leaderboard.": "Jouez à des défis d’adresse, consultez le classement astral et gagnez des points de classement.",
-    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "Jouez à quatre formats de Mémoire des constellations : séquence, ordre inverse, position et comptage des symboles. Une tentative comptabilisée par jeu et par jour ; la Mémoire donne 200 pièces pour une bonne réponse ou 60 sinon.",
-    "View the Astral Activities Hall of Explorers leaderboard.": "Consultez le classement du Hall des explorateurs des Activités astrales."
-})
-
-HELP_PHRASES.setdefault("de", {}).update({
-    "09 / Astral Activities": "09 / Astral-Aktivitäten",
-    "Play skill challenges, explore the Astral leaderboard and earn Astral Points for the leaderboard.": "Spiele Geschicklichkeitsherausforderungen, sieh dir die Astral-Rangliste an und sammle Ranglistenpunkte.",
-    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "Spiele vier Varianten des Sternbild-Gedächtnisses: Reihenfolge, umgekehrte Reihenfolge, Position und Symbolzählung. Ein gewerteter Versuch pro Spiel und Tag; das Gedächtnisspiel gewährt 200 Münzen bei richtiger Antwort oder sonst 60.",
-    "View the Astral Activities Hall of Explorers leaderboard.": "Sieh dir die Rangliste der Ruhmeshalle der Astral-Aktivitäten an."
-})
-
 def help_text(language: str, value: str, fallback=None) -> str:
     """Translate Help Center copy before it is combined into a text component."""
     locale = str(language or "en")
