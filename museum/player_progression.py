@@ -100,7 +100,8 @@ def earned_collection_roles(player: Mapping) -> set[str]:
 
 
 def earned_activity_roles(player: Mapping) -> set[str]:
-    achievements = set(player.get("achievements") or [])
+    raw_achievements = player.get("achievements")
+    achievements = {item for item in raw_achievements if isinstance(item, str)} if isinstance(raw_achievements, list) else set()
     game_stats = player.get("arcade_game_stats")
     game_stats = game_stats if isinstance(game_stats, Mapping) else {}
     roles = set()
