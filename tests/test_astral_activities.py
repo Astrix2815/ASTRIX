@@ -30,6 +30,12 @@ class ConstellationMemoryTests(unittest.TestCase):
                 protocol = ui_text(locale, "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.")
                 self.assertNotEqual(protocol, "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.")
 
+    def test_help_explains_unlimited_reward_free_practice_in_all_core_locales(self):
+        source = "Open the Astral Arcade: eight Memory mechanics, four Cipher puzzles, four Geode scanner encounters and four solo Raid encounters. One reward-eligible attempt per game daily; unlimited Practice Mode afterwards."
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            with self.subTest(locale=locale):
+                self.assertNotEqual(help_text(locale, source, ui_text), source)
+
     def test_arcade_visual_identity_is_distinct_per_game(self):
         self.assertEqual(set(activities._ACTIVITY_GLYPHS), set(activities.LABELS))
         self.assertEqual(set(activities._ACTIVITY_COLORS), set(activities.LABELS))
