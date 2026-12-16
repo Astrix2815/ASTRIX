@@ -7,6 +7,30 @@ arcade = load("arcade_progression")
 
 
 class ArcadeProgressionTests(unittest.TestCase):
+    def test_four_week_seasons_remain_continuous_across_iso_week_53(self):
+        self.assertEqual(arcade.season_for_week("2026-W49"), "2026-S13")
+        self.assertEqual(arcade.season_for_week("2026-W52"), "2026-S13")
+        for week in ("2026-W53", "2027-W01", "2027-W02", "2027-W03"):
+            self.assertEqual(arcade.season_for_week(week), "2026-S14")
+        self.assertEqual(arcade.season_for_week("2027-W04"), "2027-S01")
+        self.assertEqual(arcade.season_for_week("2027-W05"), "2027-S02")
+
+    def test_season_2000_milestone_sets_a_permanent_achievement(self):
+        from datetime import datetime, timezone
+        current_week = datetime.now(timezone.utc).strftime("%G-W%V")
+        player = {
+            "astral_activity_season": {
+                "season": arcade.season_for_week(current_week),
+                "points": 1980,
+                "claimed": [],
+            }
+        }
+        arcade.record_arcade_result(player, "memory", 20, True)
+        self.assertIn("arcade_season_2000", player["achievements"])
+        claimed = arcade.claim_season_rewards(player)
+        self.assertIn("season_2000", {item["id"] for item in claimed})
+        self.assertIn("arcade_season_2000", player["achievements"])
+
     def test_lifetime_and_spendable_ap_are_separate(self):
         player = {"astral_activity_points": 120, "astral_activity_spendable_ap": 30}
         arcade.record_arcade_result(player, "memory", 20, True)
