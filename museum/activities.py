@@ -309,7 +309,7 @@ class AstralActivities(commands.Cog):
         )
         await ctx.send(embed=embed, view=ActivitiesHub(self, ctx.author.id, language))
 
-    @activities.command(name="weekly", description="View this week's Astral Activities leaderboard")
+    @activities.command(name="weekly", description="View the weekly Astral Activities leaderboard")
     async def activities_weekly(self, ctx):
         import asyncio
         game = self._game()
@@ -329,7 +329,7 @@ class AstralActivities(commands.Cog):
         lines = [f"**{i}.** <@{uid}> — **{score:,} AP**" for i, (score, uid) in enumerate(rows[:10], 1)]
         embed = discord.Embed(
             title="✦ Astral Activities — Weekly Constellation",
-            description="\\n".join(lines) if lines else "No scores this week yet. Be the first explorer!",
+            description="\n".join(lines) if lines else "No scores this week yet. Be the first explorer!",
             color=discord.Color.blurple(),
         )
         await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
