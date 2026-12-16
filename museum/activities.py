@@ -688,6 +688,87 @@ class AstralActivities(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
+    _PROGRESSION_ROLE_TIERS = (
+        (5, "ASTRIX • Lv.05 — Wayfinder", 0x778899),
+        (10, "ASTRIX • Lv.10 — Explorer", 0x3498DB),
+        (20, "ASTRIX • Lv.20 — Pathfinder", 0x2ECC71),
+        (35, "ASTRIX • Lv.35 — Curator", 0x9B59B6),
+        (50, "ASTRIX • Lv.50 — Luminary", 0xE67E22),
+        (75, "ASTRIX • Lv.75 — Ascendant", 0xE84393),
+        (100, "ASTRIX • Lv.100 — Paragon", 0xF1C40F),
+    )
+
+    async def _sync_progression_role(self, member):
+        """Keep exactly the highest earned ASTRIX level role; never touch other roles."""
+        if not isinstance(member, discord.Member) or member.guild is None:
+            return
+        guild = member.guild
+        bot_member = guild.me
+        if bot_member is None or not bot_member.guild_permissions.manage_roles:
+            return
+        game = self._game()
+        if game is None:
+            return
+        try:
+            player = await asyncio.to_thread(game._load_player_snapshot, str(member.id))
+            level = max(1, int(player.get("museum_lv", 1) or 1))
+        except (TypeError, ValueError, AttributeError):
+            return
+        eligible = [item for item in self._PROGRESSION_ROLE_TIERS if item[0] <= level]
+        if not eligible:
+            return
+        managed_names = {item[1] for item in self._PROGRESSION_ROLE_TIERS}
+        roles_by_name = {role.name: role for role in guild.roles}
+        # Create from highest to lowest: each new lower tier is inserted beneath
+        # the already-created higher tier, preserving the progression hierarchy.
+        for tier, name, color in reversed(eligible):
+            if name not in roles_by_name:
+                try:
+                    role = await guild.create_role(
+                        name=name, colour=discord.Colour(color),
+                        reason="ASTRIX automatic curator progression role",
+                    )
+                    roles_by_name[name] = role
+                except (discord.Forbidden, discord.HTTPException):
+                    return
+        ordered = [roles_by_name[name] for _, name, _ in eligible if name in roles_by_name]
+        # Reorder managed tiers so higher levels are always above lower levels.
+        try:
+            top_position = bot_member.top_role.position
+            base_position = max(1, top_position - len(ordered))
+            await guild.edit_role_positions(
+                positions={role: base_position + index for index, role in enumerate(ordered)},
+                reason="Keep ASTRIX progression roles ordered by level",
+            )
+        except (AttributeError, discord.Forbidden, discord.HTTPException):
+            pass
+        target = roles_by_name.get(eligible[-1][1])
+        if target is None or target >= bot_member.top_role:
+            return
+        current = [role for role in member.roles if role.name in managed_names]
+        remove = [role for role in current if role.id != target.id]
+        try:
+            if target not in member.roles:
+                await member.add_roles(target, reason="ASTRIX curator level progression")
+            if remove:
+                await member.remove_roles(*remove, reason="Replace lower ASTRIX progression role")
+        except (discord.Forbidden, discord.HTTPException):
+            return
+
+    @commands.Cog.listener()
+    async def on_command_completion(self, ctx):
+        if isinstance(getattr(ctx, "author", None), discord.Member):
+            await self._sync_progression_role(ctx.author)
+
+    @commands.Cog.listener()
+    async def on_app_command_completion(self, interaction, command):
+        if isinstance(getattr(interaction, "user", None), discord.Member):
+            await self._sync_progression_role(interaction.user)
+
+    @commands.Cog.listener()
+    async def on_member_join(self, member):
+        await self._sync_progression_role(member)
+
     async def _interaction_allowed(self, interaction):
         if is_allowed_gameplay_channel(interaction.channel):
             return True
