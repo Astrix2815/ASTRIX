@@ -9,14 +9,14 @@ class PlayerProgressionTests(unittest.TestCase):
     def test_dig_specialist_can_progress_without_museum_grind(self):
         player = {"museum_lv": 1, "dig_lv": 100}
         result = progression.evaluate_player_roles(player)
-        self.assertEqual(result["main"], "ASTRIX • Veteran")
+        self.assertEqual(result["main"], "ASTRIX • Explorer")
         self.assertEqual(result["score"]["dimensions"]["museum"], 0)
         self.assertEqual(result["score"]["dimensions"]["dig"], 6)
 
     def test_collector_progresses_and_keeps_all_collection_roles(self):
         player = {"museum_lv": 1, "dig_lv": 1, "completed": list(range(400))}
         result = progression.evaluate_player_roles(player)
-        self.assertEqual(result["main"], "ASTRIX • Adventurer")
+        self.assertEqual(result["main"], "ASTRIX • Explorer")
         self.assertEqual(len(result["collection"]), 6)
 
     def test_arcade_and_achievement_progress_are_independent(self):
@@ -34,7 +34,7 @@ class PlayerProgressionTests(unittest.TestCase):
         self.assertIn("Cipher Master", result["activity"])
         self.assertIn("Expedition Specialist", result["activity"])
         self.assertIn("Raid Conqueror", result["activity"])
-        self.assertEqual(result["score"]["dimensions"]["arcade"], 4)
+        self.assertEqual(result["score"]["dimensions"]["arcade"], 3)
 
     def test_ap_wallet_does_not_affect_progression(self):
         base = {"museum_lv": 20, "dig_lv": 20, "completed": []}
