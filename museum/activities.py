@@ -1445,7 +1445,7 @@ class AstralActivities(commands.Cog):
         for difficulty in ("easy", "medium", "hard"):
             amount = _difficulty_reward(key, difficulty) if eligible else 0
             percent = int(DIFFICULTY_MULTIPLIERS[difficulty] * 100)
-            lines.append(f"**{_difficulty_name(language, difficulty)}** · {percent}% · **{amount} AP max**")
+            lines.append(f"**{_difficulty_name(language, difficulty)}** · {percent}% · **{amount} {ui_text(language, 'AP MAX')}**")
         status = ui_text(language, "SCORE RUN") if eligible else (
             f"{ui_text(language, 'PRACTICE MODE')} · {ui_text(language, 'NO REWARDS')}"
         )
@@ -1503,7 +1503,7 @@ class AstralActivities(commands.Cog):
             if isinstance(value, str) and value.startswith("arcade_")
         ]
         embed = discord.Embed(
-            title="✦ Astral Arcade · Personal Statistics",
+            title=f"✦ Astral Arcade · {ui_text(language, 'Personal Statistics')}",
             description="\n".join(lines),
             color=discord.Color.from_rgb(155, 123, 255),
         )
@@ -1673,7 +1673,7 @@ class AstralActivities(commands.Cog):
                 _activity_banner(language, key, not reward_eligible)
                 + "\n\n"
                 + ("**TURN 1 / 3**\n" if key == "raid" else "")
-                + f"**{_difficulty_name(language, difficulty).upper()} · {reward if reward_eligible else 0} AP MAX**\n"
+                + f"**{_difficulty_name(language, difficulty).upper()} · {reward if reward_eligible else 0} {ui_text(language, 'AP MAX')}**\n"
                 + (prompt if key == "raid" else ui_text(language, prompt))
             ),
             color=_ACTIVITY_COLORS[key],
