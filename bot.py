@@ -19,7 +19,7 @@ from museum.i18n import localize_view, localize_modal, normalize_language, ui_te
 from museum.help_i18n import help_text
 from museum.health import bot_is_ready
 from museum.maintenance import audit_runtime
-from museum.build_guides import is_build_game_channel
+from museum.build_guides import is_build_game_channel, resolve_build_guide, GUIDE_ROSTERS
 from discord.ext import commands, tasks
 from discord.ext.commands.view import StringView
 
@@ -718,76 +718,78 @@ class RosterPaginatorView(discord.ui.View):
 async def _send_character_lookup(
     ctx: commands.Context, game_code: str, query: str
 ):
+  """Open per-game Build Data; character artwork is optional supporting media."""
+  game_code = str(game_code or "").strip().lower()
+  game_key = game_code.upper()
   channel = getattr(ctx, "channel", None)
   if not is_build_game_channel(
       getattr(channel, "id", None),
       getattr(channel, "parent_id", None),
-      game_code,
+      game_key,
   ):
     return await ctx.send(
-        "❌ This command is only available in its assigned game channel. "
-        "Use the matching game's channel."
+        "❌ This Build Data command is only available in its assigned game channel. "
+        "Use the matching game's Build Data channel."
     )
   game_title = GAME_FOLDERS[game_code]
   clean_query = (query or "").strip()
-
   if ctx.interaction is not None and not ctx.interaction.response.is_done():
     await ctx.defer()
-
   if not clean_query:
-    files = _get_game_files(game_code)
-    stems = [stem for stem, _ in files]
+    stems = list(GUIDE_ROSTERS.get(game_key, ()))
     view = RosterPaginatorView(str(ctx.author.id), game_code, stems)
     message = await ctx.send(embed=view.build_embed(), view=view)
     view.message = message
     return message
-
-  img_path, display_name = _find_character_file(game_code, clean_query)
-  if not img_path or not os.path.exists(img_path):
-    files = _get_game_files(game_code)
-    suggestions = [
-        stem
-        for stem, _ in files
-        if _normalize_key(clean_query) in _normalize_key(stem)
+  guide = resolve_build_guide(clean_query, preferred_game=game_key)
+  if not guide:
+    names = GUIDE_ROSTERS.get(game_key, ())
+    key = _normalize_key(clean_query)
+    suggestions = [name for name in names if key and (
+        key in _normalize_key(name) or _normalize_key(name) in key
     ][:8]
-    if not suggestions:
-      close_keys = set(difflib.get_close_matches(
-          _normalize_key(clean_query),
-          [_normalize_key(stem) for stem, _ in files],
-          n=8,
-          cutoff=0.42,
-      ))
-      suggestions = [
-          stem for stem, _ in files
-          if _normalize_key(stem) in close_keys
-      ][:8]
     hint = (
-        f"\nDid you mean: {', '.join(f'`{s}`' for s in suggestions)}?"
-        if suggestions
-        else f"\nRun `a {game_code}` and press Search to browse the roster."
+        "\nDid you mean: " + ", ".join("`%s`" % name for name in suggestions)
+        if suggestions else "\nRun `a %s` to browse this game's Build Data roster." % game_code
     )
     return await ctx.send(
-        f"❌ Could not find `{clean_query}` in **{game_title}**.{hint}"
+        f"❌ No Build Data entry found for **{clean_query[:80]}** in **{game_title}**.{hint}"
     )
-
-  fname = os.path.basename(img_path)
-  file_obj = discord.File(img_path, filename=fname)
+  canonical_name = guide["name"]
+  # Character art belongs to this game's Build Data presentation only. The
+  # Museum's separate `a build` research UI resolves its own Build artwork.
+  img_path, _ = _find_character_file(game_code, canonical_name)
   embed = discord.Embed(
-      title=f"📊 {display_name} — {game_title} Build",
+      title=f"✦ {canonical_name} — {game_title} Build Data",
+      description=(
+          f"**Equipment:** {guide.get('equipment', 'See source guide')}\n"
+          f"**Reference directory:** [{guide.get('source', 'Build source')}]"
+          f"({guide.get('index_url', '')})\n"
+          "External references are research links; open a source to review the current build."
+      ),
       color=discord.Color.from_rgb(0, 168, 255),
   )
-  embed.set_image(url=f"attachment://{fname}")
-  embed.set_footer(text=f"ASTRIX Database • {game_title}")
-
-  try:
+  for source in guide.get("sources", [])[:5]:
+    source_name = str(source.get("name") or "Build source")
+    source_url = str(source.get("url") or "")
+    if source_url.startswith("https://"):
+      embed.add_field(
+          name=source_name,
+          value=f"[Open {canonical_name} research]({source_url})",
+          inline=True,
+      )
+  if img_path and os.path.isfile(img_path):
+    fname = os.path.basename(img_path)
+    embed.set_image(url=f"attachment://{fname}")
+    file_obj = discord.File(img_path, filename=fname)
     await ctx.send(embed=embed, file=file_obj)
-  except discord.Forbidden:
-    await ctx.send(
-        "❌ Missing **Attach Files** or **Embed Links** permission in this"
-        " channel.",
-        delete_after=15,
+  else:
+    embed.add_field(
+        name="Character artwork",
+        value="No local portrait is available yet; Build Data links are still available above.",
+        inline=False,
     )
-
+    await ctx.send(embed=embed)
 
 @bot.hybrid_command(
     name="hsr", description="Look up a Honkai: Star Rail character build"
