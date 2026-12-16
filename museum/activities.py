@@ -93,10 +93,10 @@ def _make_memory_challenge(language):
         option_mode, option_symbols = "grid", list(map(str, range(1, 10)))
 
     elif mode == "match":  # Relic Match
-        pair_symbols = random.sample(symbols[:5], 4)
-        cards = pair_symbols + pair_symbols
-        random.shuffle(cards)
+        pair_symbols = symbols[:5]
         answer = random.choice(pair_symbols)
+        cards = pair_symbols + [answer]
+        random.shuffle(cards)
         reveal = _tr(language, "Memorize these shuffled relic pairs: {cards}", cards="  ".join(cards))
         question = _tr(language, "Which symbol formed a matching pair?")
         explanation = _tr(language, "The matching pair was {answer}.", answer=answer)
