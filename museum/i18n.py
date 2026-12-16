@@ -9597,6 +9597,50 @@ for _locale, _label in {
 }.items():
     PHRASES.setdefault(_locale, {})["Inspect Bond"] = _label
 
+
+# Astral Activities labels and interaction copy.
+PHRASES.setdefault("vi", {}).update({
+    "Constellation Memory": "Ký ức Tinh tú", "Astral Cipher": "Mật mã Thiên hà", "Geode Expedition": "Thám hiểm Geode",
+    "This activity menu belongs to another player.": "Menu hoạt động này thuộc về người chơi khác.",
+    "This challenge belongs to another player.": "Thử thách này thuộc về người chơi khác.",
+    "This challenge has already ended.": "Thử thách này đã kết thúc.",
+    "You have already claimed today's reward for this game. Come back tomorrow!": "Bạn đã nhận thưởng trò chơi này hôm nay. Hãy quay lại vào ngày mai!",
+    "Correct!": "Chính xác!", "Not quite!": "Chưa chính xác!",
+    "Fair-play reward rules": "Quy tắc phần thưởng công bằng",
+})
+PHRASES.setdefault("ja", {}).update({
+    "Constellation Memory": "星座の記憶", "Astral Cipher": "星界暗号", "Geode Expedition": "ジオード遠征",
+    "This activity menu belongs to another player.": "このアクティビティメニューは別のプレイヤーのものです。",
+    "This challenge belongs to another player.": "このチャレンジは別のプレイヤーのものです。",
+    "This challenge has already ended.": "このチャレンジは終了しました。",
+    "You have already claimed today's reward for this game. Come back tomorrow!": "このゲームの本日の報酬は受け取り済みです。明日また挑戦してください！",
+    "Correct!": "正解！", "Not quite!": "惜しい！", "Fair-play reward rules": "公平な報酬ルール",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "Constellation Memory": "星座记忆", "Astral Cipher": "星界密码", "Geode Expedition": "晶石远征",
+    "This activity menu belongs to another player.": "此活动菜单属于另一位玩家。",
+    "This challenge belongs to another player.": "此挑战属于另一位玩家。",
+    "This challenge has already ended.": "此挑战已结束。",
+    "You have already claimed today's reward for this game. Come back tomorrow!": "你今天已经领取过此游戏的奖励，请明天再来！",
+    "Correct!": "回答正确！", "Not quite!": "差一点！", "Fair-play reward rules": "公平奖励规则",
+})
+PHRASES.setdefault("hi", {}).update({
+    "Constellation Memory": "तारामंडल स्मृति", "Astral Cipher": "एस्ट्रल कूटलेख", "Geode Expedition": "जियोड अभियान",
+    "This activity menu belongs to another player.": "यह गतिविधि मेनू किसी अन्य खिलाड़ी का है।",
+    "This challenge belongs to another player.": "यह चुनौती किसी अन्य खिलाड़ी की है।",
+    "This challenge has already ended.": "यह चुनौती समाप्त हो चुकी है।",
+    "You have already claimed today's reward for this game. Come back tomorrow!": "आप आज इस गेम का इनाम ले चुके हैं। कल फिर आएँ!",
+    "Correct!": "सही!", "Not quite!": "पूरी तरह सही नहीं!", "Fair-play reward rules": "निष्पक्ष इनाम नियम",
+})
+PHRASES.setdefault("ko", {}).update({
+    "Constellation Memory": "별자리 기억", "Astral Cipher": "아스트랄 암호", "Geode Expedition": "지오드 원정",
+    "This activity menu belongs to another player.": "이 활동 메뉴는 다른 플레이어의 것입니다.",
+    "This challenge belongs to another player.": "이 도전은 다른 플레이어의 것입니다.",
+    "This challenge has already ended.": "이 도전은 이미 종료되었습니다.",
+    "You have already claimed today's reward for this game. Come back tomorrow!": "오늘 이 게임의 보상을 이미 받았습니다. 내일 다시 도전하세요!",
+    "Correct!": "정답!", "Not quite!": "아쉽습니다!", "Fair-play reward rules": "공정한 보상 규칙",
+})
+
 def ui_text(language: str | None, value: str) -> str:
     """Translate UI labels safely without rewriting game data or user content.
 
