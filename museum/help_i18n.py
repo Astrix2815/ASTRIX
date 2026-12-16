@@ -606,23 +606,23 @@ HELP_PHRASES["ko"].update({
 
 HELP_PHRASES["vi"].update({
     "Usage: a activities top — view the Astral Activities Hall of Explorers leaderboard.": "Dùng: a activities top — xem bảng xếp hạng Đại sảnh Nhà thám hiểm Thiên hà.",
-    "Usage: a activities weekly — view this week's Astral Activities leaderboard.": "Dùng: a activities weekly — xem bảng xếp hạng Hoạt động Thiên hà tuần này.",
+    "Usage: a activities weekly — view the weekly Astral Activities leaderboard.": "Dùng: a activities weekly — xem bảng xếp hạng Hoạt động Thiên hà tuần này.",
 })
 HELP_PHRASES["ja"].update({
     "Usage: a activities top — view the Astral Activities Hall of Explorers leaderboard.": "使用法: a activities top — 星界アクティビティの探検家ランキングを表示します。",
-    "Usage: a activities weekly — view this week's Astral Activities leaderboard.": "使用法: a activities weekly — 今週の星界アクティビティランキングを表示します。",
+    "Usage: a activities weekly — view the weekly Astral Activities leaderboard.": "使用法: a activities weekly — 今週の星界アクティビティランキングを表示します。",
 })
 HELP_PHRASES["zh-CN"].update({
     "Usage: a activities top — view the Astral Activities Hall of Explorers leaderboard.": "用法：a activities top — 查看星界活动探索者排行榜。",
-    "Usage: a activities weekly — view this week's Astral Activities leaderboard.": "用法：a activities weekly — 查看本周星界活动排行榜。",
+    "Usage: a activities weekly — view the weekly Astral Activities leaderboard.": "用法：a activities weekly — 查看本周星界活动排行榜。",
 })
 HELP_PHRASES["hi"].update({
     "Usage: a activities top — view the Astral Activities Hall of Explorers leaderboard.": "उपयोग: a activities top — Astral Activities के Hall of Explorers लीडरबोर्ड को देखें।",
-    "Usage: a activities weekly — view this week's Astral Activities leaderboard.": "उपयोग: a activities weekly — इस सप्ताह का Astral Activities लीडरबोर्ड देखें।",
+    "Usage: a activities weekly — view the weekly Astral Activities leaderboard.": "उपयोग: a activities weekly — इस सप्ताह का Astral Activities लीडरबोर्ड देखें।",
 })
 HELP_PHRASES["ko"].update({
     "Usage: a activities top — view the Astral Activities Hall of Explorers leaderboard.": "사용법: a activities top — 아스트랄 활동 탐험가 순위를 확인합니다.",
-    "Usage: a activities weekly — view this week's Astral Activities leaderboard.": "사용법: a activities weekly — 이번 주 아스트랄 활동 순위를 확인합니다.",
+    "Usage: a activities weekly — view the weekly Astral Activities leaderboard.": "사용법: a activities weekly — 이번 주 아스트랄 활동 순위를 확인합니다.",
 })
 
 def help_text(language: str, value: str, fallback=None) -> str:
