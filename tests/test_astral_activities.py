@@ -19,6 +19,9 @@ class ConstellationMemoryTests(unittest.TestCase):
         self.assertEqual(activities.DAILY_CAP, 100)
         self.assertEqual(activities._activity_coin_reward("expedition", True), 0)
         self.assertEqual(activities._activity_coin_reward("expedition", False), 0)
+        for game in activities.LABELS:
+            self.assertEqual(activities._activity_coin_reward(game, True), 0)
+            self.assertEqual(activities._activity_coin_reward(game, False), 0)
 
     def test_each_recall_format_has_four_unique_choices_and_the_answer(self):
         modes = ("sequence", "grid", "match", "shift", "echo", "nback", "pattern", "path")
@@ -175,6 +178,20 @@ class ConstellationMemoryTests(unittest.TestCase):
             with self.subTest(locale=locale):
                 self.assertNotEqual(help_text(locale, source, ui_text), source)
 
+
+    def test_raid_solo_copy_does_not_require_a_squad(self):
+        for locale, phrase in (("en", "Which sector should you strike?"), ("vi", "Bạn nên tấn công khu vực nào?")):
+            with self.subTest(locale=locale):
+                copy = activities._RAID_COPY[locale]["modes"][0][1]
+                self.assertIn(phrase, copy)
+                self.assertNotIn("squad", copy.lower())
+                self.assertNotIn("đội", copy.lower())
+
+    def test_owner_operations_are_registered(self):
+        import inspect
+        source = inspect.getsource(activities.AstralActivities)
+        for command in ("activities_admin", "activities_admin_player", "activities_admin_reset", "activities_admin_preview"):
+            self.assertIn(command, source)
 
     def test_raid_reward_keeps_total_daily_ceiling_at_one_hundred(self):
         self.assertEqual(activities.REWARDS["raid"], 20)
