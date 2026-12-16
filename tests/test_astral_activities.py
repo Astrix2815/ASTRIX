@@ -697,6 +697,8 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("async def on_member_join(self, member):", source)
         self.assertIn('name="progression_sync"', source)
         self.assertIn("guild.chunk(cache=True)", source)
+        self.assertIn("_sync_progression_role(\n                member, player=player, roles_ready=True,", source)
+        self.assertIn("Synchronizing progression roles…", source)
 
 
     def test_ap_wallet_and_exchange_copy_is_localized_for_all_selectable_locales(self):
