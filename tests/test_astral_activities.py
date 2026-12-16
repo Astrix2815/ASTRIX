@@ -481,3 +481,24 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn('name="progression_sync"', source)
         self.assertIn("guild.chunk(cache=True)", source)
 
+
+    def test_ap_wallet_and_exchange_copy_is_localized_for_all_selectable_locales(self):
+        templates = (
+            "SPENDABLE AP",
+            "LIFETIME AP",
+            "Astral Arcade lifetime AP",
+            "Spendable Astral Points",
+            "Choose coins, shards, or rough.",
+            "Weekly {resource} exchange cap reached ({cap}).",
+            "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.",
+            "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly cap used: {used}/{cap}.",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
+            for template in templates:
+                with self.subTest(locale=locale, template=template):
+                    translated = ui_text(locale, template)
+                    self.assertNotEqual(translated, template)
+                    for placeholder in ("{resource}", "{cap}", "{cost}", "{balance}", "{reward}", "{used}"):
+                        if placeholder in template:
+                            self.assertIn(placeholder, translated)
+
