@@ -692,7 +692,9 @@ def _make_memory_challenge(language, difficulty="medium"):
         reveal = _tr(language, "Memorize these shuffled relic pairs: {cards}", cards="  ".join(cards))
         question = _tr(language, "Which symbol formed a matching pair?")
         explanation = _tr(language, "The matching pair was {answer}.", answer=answer)
-        option_mode, option_symbols = "match", pair_symbols
+        # Keep five plausible answer candidates even in Easy: the displayed
+        # matched pair remains compact, but unused symbols are valid distractors.
+        option_mode, option_symbols = "match", symbols[:max(match_sizes, 5)]
 
     elif mode == "shift":  # Reality Shift
         board = random.sample(symbols[:5], min(shift_sizes, len(symbols[:5])))
