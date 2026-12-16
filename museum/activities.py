@@ -1872,7 +1872,7 @@ class AstralActivities(commands.Cog):
                 encounters.append((prompt, answer, options, explanation))
             view = RaidBattleView(
                 self, interaction.user.id, language, encounters, reward=reward,
-                reward_eligible=reward_eligible, difficulty=difficulty, reward=reward,
+                reward_eligible=reward_eligible, difficulty=difficulty,
                 phone_mode=phone_mode,
             )
             await view.start(interaction)
