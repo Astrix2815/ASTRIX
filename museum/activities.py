@@ -16,7 +16,11 @@ from museum.arcade_progression import (
     season_for_week, weekly_ap_remaining,
 )
 from museum.i18n import localize_view, normalize_language, ui_text
-from museum.player_progression import MAIN_ROLE_LADDER, evaluate_player_roles, progression_sync_target_ids
+from museum.community_timezone import get_timezone
+from museum.player_progression import (
+    EXPLORER_ROLE_NAMES, LEGACY_EXPLORER_ROLE_ID, MAIN_ROLE_LADDER,
+    evaluate_player_roles, progression_sync_target_ids,
+)
 
 DAILY_CAP = 100
 REWARDS = {"memory": 30, "cipher": 30, "expedition": 20, "raid": 20}
@@ -35,16 +39,16 @@ def _difficulty_reward(key, difficulty):
 
 
 def _difficulty_options(answer, options, difficulty, language="en"):
-    """Change answer-choice pressure while preserving exactly one correct answer."""
+    """Apply answer pressure without inventing visibly fake distractors."""
     answer = str(answer)
-    choices = list(dict.fromkeys(str(item) for item in options if str(item) != answer))
-    count = {"easy": 3, "medium": 4, "hard": 5}.get(str(difficulty).lower(), 4)
-    distractors = choices[:count - 1]
-    decoy = ui_text(language, "No matching signal")
-    while len(distractors) < count - 1:
-        candidate = decoy if decoy != answer and decoy not in distractors else f"{decoy} {len(distractors) + 1}"
-        distractors.append(candidate)
-    result = [answer, *distractors]
+    valid = list(dict.fromkeys(str(item) for item in options))
+    if answer not in valid:
+        valid.insert(0, answer)
+    wanted = {"easy": 3, "medium": 4, "hard": 5}.get(str(difficulty).lower(), 4)
+    # Four-sector games have a natural four-choice ceiling. Their hard tier
+    # comes from more complex evidence, never from a "fake" fifth answer.
+    count = min(wanted, len(valid))
+    result = [answer, *(item for item in valid if item != answer)][:count]
     random.shuffle(result)
     return result
 LABELS = {
@@ -85,13 +89,39 @@ async def _is_progression_owner(ctx):
     return team is not None and getattr(team, "owner_id", None) == ctx.author.id
 
 
-def _today():
-    return datetime.now(timezone.utc).date().isoformat()
+def _today(player=None, data=None, guild_id=None, now=None):
+    """Return the player's local calendar date, falling back to guild timezone/UTC."""
+    player = player if isinstance(player, dict) else {}
+    timezone_name = player.get("timezone")
+    if not timezone_name and guild_id is not None and isinstance(data, dict):
+        guild_zones = data.get("_guild_timezones")
+        if isinstance(guild_zones, dict):
+            timezone_name = guild_zones.get(str(guild_id))
+    current = now or datetime.now(timezone.utc)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=timezone.utc)
+    return current.astimezone(get_timezone(timezone_name)).date().isoformat()
 
 
 def _week():
     now = datetime.now(timezone.utc)
     return f"{now.isocalendar().year}-W{now.isocalendar().week:02d}"
+
+
+def _interaction_message_is_ephemeral(interaction):
+    """Return whether a component was opened from an ephemeral source message."""
+    flags = getattr(getattr(interaction, "message", None), "flags", None)
+    return bool(getattr(flags, "ephemeral", False))
+
+
+async def _defer_component(interaction, *, update_source=False):
+    """Acknowledge quickly while preserving privacy and single-panel navigation."""
+    if interaction.response.is_done():
+        return
+    if update_source:
+        await interaction.response.defer(thinking=False)
+    else:
+        await interaction.response.defer(ephemeral=True, thinking=True)
 
 
 def _transaction_label(language, raw_item):
@@ -216,26 +246,32 @@ def _activity_footer(language, practice=False):
     return f"✦ ASTRAL ARCADE  ·  {mode.upper()}  ·  {ui_text(language, status)}"
 
 
-def _memory_options(answer, mode, symbols):
-    """Build four unique choices for each recall mechanic."""
+def _memory_options(answer, mode, symbols, count=5):
+    """Build a requested number of distinct, plausible recall answers."""
     answer = str(answer)
+    count = max(2, int(count))
     choices = {answer}
     if mode in {"sequence", "reverse", "path"}:
         target = answer.split(" → ")
-        while len(choices) < 4:
-            candidate = target.copy()
-            index = random.randrange(len(candidate))
-            alternatives = [item for item in symbols if item != candidate[index]]
-            candidate[index] = random.choice(alternatives)
-            choices.add(" → ".join(candidate))
+        variants = []
+        for index, current in enumerate(target):
+            for replacement in symbols:
+                if str(replacement) == current:
+                    continue
+                candidate = target.copy()
+                candidate[index] = str(replacement)
+                variants.append(" → ".join(candidate))
+        variants = list(dict.fromkeys(variants))
+        random.shuffle(variants)
+        choices.update(variants[:count - 1])
     elif mode in {"position", "shift", "grid", "match"}:
-        pool = [str(item) for item in symbols if str(item) != answer]
-        while len(choices) < 4:
-            choices.add(random.choice(pool))
+        pool = list(dict.fromkeys(str(item) for item in symbols if str(item) != answer))
+        random.shuffle(pool)
+        choices.update(pool[:count - 1])
     else:
-        pool = [str(n) for n in range(1, 7) if str(n) != answer]
-        while len(choices) < 4:
-            choices.add(random.choice(pool))
+        pool = [str(n) for n in range(1, 12) if str(n) != answer]
+        random.shuffle(pool)
+        choices.update(pool[:count - 1])
     result = list(choices)
     random.shuffle(result)
     return result
@@ -264,7 +300,7 @@ def _make_cipher_challenge(language, difficulty=None):
     elif mode == "sequence":
         start = random.randint(2, 12 if tier == "I" else 20 if tier == "II" else 35)
         step = random.randint(2, 6 if tier == "I" else 9 if tier == "II" else 13)
-        length = random.randint(3, 4 if tier == "I" else 5)
+        length = random.randint(3, 4 if tier == "I" else 5 if tier == "II" else 7)
         if random.choice((True, False)):
             values = [start + step * index for index in range(length)]
             answer = values[-1] + step
@@ -301,29 +337,65 @@ def _make_cipher_challenge(language, difficulty=None):
         explanation = _tr(language, "Shift each letter back by {shift}: {answer}.", shift=shift, answer=answer)
         options = [answer]
         for index in range(len(word)):
-            for offset in (1, 2, 3):
+            for offset in range(1, 26):
                 candidate = list(word)
                 candidate[index] = alphabet[(alphabet.index(candidate[index]) + offset) % 26]
                 candidate = "".join(candidate)
                 if candidate not in options:
                     options.append(candidate)
-                if len(options) == 4:
-                    break
-            if len(options) == 4:
-                break
 
     unique = list(dict.fromkeys(str(value) for value in options))
     if str(answer) not in unique:
         unique.insert(0, str(answer))
-    while len(unique) < 4:
-        candidate = str(int(answer) + len(unique) + 2) if mode != "caesar" else f"{answer}X{len(unique)}"
+    while len(unique) < 5:
+        candidate = f"{answer}{len(unique)}" if mode == "caesar" else str(int(answer) + len(unique) + 2)
         if candidate not in unique:
             unique.append(candidate)
-    options = unique[:4]
+    options = unique[:5]
     random.shuffle(options)
     return prompt, str(answer), options, explanation
 
 
+
+
+_EXPEDITION_HARD_COPY = {
+    "en": (
+        "Your scanner reports four sectors: {scan}. The entry protocol allows only a stable sector with pressure at or below {threshold}%. Which sector is safe?",
+        "The {sector} sector is stable and its pressure is within the {threshold}% safety limit.",
+    ),
+    "vi": (
+        "Máy quét báo cáo bốn khu vực: {scan}. Quy trình chỉ cho phép vào khu vực ổn định có áp suất không quá {threshold}%. Khu vực nào an toàn?",
+        "Khu vực {sector} ổn định và áp suất nằm trong giới hạn an toàn {threshold}%.",
+    ),
+    "ja": (
+        "スキャナーの4区域の測定値：{scan}。進入できるのは圧力が{threshold}%以下の安定区域のみ。安全な区域は？",
+        "{sector}区域は安定しており、圧力は安全基準の{threshold}%以内です。",
+    ),
+    "zh-CN": (
+        "扫描器报告四个区域：{scan}。只有稳定且压力不超过{threshold}%的区域可以进入。哪个区域安全？",
+        "{sector}区域状态稳定，压力在{threshold}%的安全阈值以内。",
+    ),
+    "hi": (
+        "स्कैनर के चार क्षेत्रों की रीडिंग: {scan}। केवल स्थिर और {threshold}% या उससे कम दबाव वाला क्षेत्र सुरक्षित है। कौन-सा क्षेत्र सुरक्षित है?",
+        "{sector} क्षेत्र स्थिर है और उसका दबाव {threshold}% की सुरक्षित सीमा में है।",
+    ),
+    "ko": (
+        "스캐너의 네 구역 판독값: {scan}. 안정 상태이며 압력이 {threshold}% 이하인 구역만 진입할 수 있습니다. 안전한 구역은?",
+        "{sector} 구역은 안정 상태이며 압력이 안전 한도 {threshold}% 이내입니다.",
+    ),
+    "es": (
+        "El escáner informa de cuatro sectores: {scan}. Solo se puede entrar en un sector estable con presión igual o inferior al {threshold}%. ¿Cuál es seguro?",
+        "El sector {sector} está estable y su presión se encuentra dentro del límite seguro del {threshold}%.",
+    ),
+    "fr": (
+        "Le scanner indique quatre secteurs : {scan}. Seul un secteur stable avec une pression inférieure ou égale à {threshold}% est accessible. Lequel est sûr ?",
+        "Le secteur {sector} est stable et sa pression respecte la limite de sécurité de {threshold}%.",
+    ),
+    "de": (
+        "Der Scanner meldet vier Sektoren: {scan}. Nur ein stabiler Sektor mit höchstens {threshold}% Druck darf betreten werden. Welcher ist sicher?",
+        "Sektor {sector} ist stabil und sein Druck liegt innerhalb des Sicherheitslimits von {threshold}%.",
+    ),
+}
 
 
 def _make_expedition_challenge(language, difficulty="medium"):
@@ -334,21 +406,47 @@ def _make_expedition_challenge(language, difficulty="medium"):
     answer = random.choice(sectors)
 
     if mode == "hazard_scan":
-        hazards = {sector: random.choice(("unstable", "toxic", "blocked")) for sector in sectors}
-        hazards[answer] = "stable"
-        scan = " | ".join(
-            f"{_tr(language, sector)}: {_tr(language, hazards[sector])}"
-            for sector in sectors
-        )
-        prompt = _tr(
-            language,
-            "Your geode scanner reports four sectors: {scan}. Which sector is safe to enter?",
-            scan=scan,
-        )
-        explanation = _tr(
-            language, "The {sector} sector has a stable reading and is the safe route.",
-            sector=_tr(language, answer),
-        )
+        if difficulty == "hard":
+            threshold = random.randint(25, 35)
+            hazards = {sector: random.choice(("unstable", "toxic", "blocked", "stable")) for sector in sectors}
+            hazards[answer] = "stable"
+            pressure = {
+                sector: (
+                    random.randint(5, threshold)
+                    if sector == answer
+                    else random.randint(threshold + 1, 90) if hazards[sector] == "stable"
+                    else random.randint(5, 90)
+                )
+                for sector in sectors
+            }
+            scan = " | ".join(
+                f"{_tr(language, sector)}: {_tr(language, hazards[sector])} / {pressure[sector]}%"
+                for sector in sectors
+            )
+            locale = normalize_language(language)
+            prompt_template, explanation_template = _EXPEDITION_HARD_COPY.get(
+                locale, _EXPEDITION_HARD_COPY["en"]
+            )
+            prompt = prompt_template.format(scan=scan, threshold=threshold)
+            explanation = explanation_template.format(
+                sector=_tr(language, answer), threshold=threshold,
+            )
+        else:
+            hazards = {sector: random.choice(("unstable", "toxic", "blocked")) for sector in sectors}
+            hazards[answer] = "stable"
+            scan = " | ".join(
+                f"{_tr(language, sector)}: {_tr(language, hazards[sector])}"
+                for sector in sectors
+            )
+            prompt = _tr(
+                language,
+                "Your geode scanner reports four sectors: {scan}. Which sector is safe to enter?",
+                scan=scan,
+            )
+            explanation = _tr(
+                language, "The {sector} sector has a stable reading and is the safe route.",
+                sector=_tr(language, answer),
+            )
 
     elif mode == "resonance":
         target = random.randint(*{"easy": (2, 8), "medium": (4, 16), "hard": (12, 32)}.get(difficulty, (4, 16)))
@@ -573,8 +671,13 @@ def _make_memory_challenge(language, difficulty="medium"):
         # question ambiguous because several answers were technically correct.
         cell_count = grid_sizes * grid_sizes
         answer = str(random.randint(1, cell_count))
-        grid = ["🟪" if cell == int(answer) else "⬛" for cell in range(1, cell_count + 1)]
-        rows = [" ".join(grid[i:i + grid_sizes]) for i in range(0, cell_count, grid_sizes)]
+        # Pair each cell number with a unique glyph so the target is not conveyed
+        # by color alone and players can locate it reliably on any display.
+        grid = [
+            f"✦{cell:02d}" if cell == int(answer) else f"□{cell:02d}"
+            for cell in range(1, cell_count + 1)
+        ]
+        rows = ["  ".join(grid[i:i + grid_sizes]) for i in range(0, cell_count, grid_sizes)]
         reveal = _tr(language, "Memorize the highlighted square in this {size}×{size} grid:\n{grid}",
                      size=grid_sizes, grid="\n".join(rows))
         question = _tr(language, "Which numbered square was highlighted?") + " " + " / ".join(map(str, range(1, cell_count + 1)))
@@ -589,7 +692,9 @@ def _make_memory_challenge(language, difficulty="medium"):
         reveal = _tr(language, "Memorize these shuffled relic pairs: {cards}", cards="  ".join(cards))
         question = _tr(language, "Which symbol formed a matching pair?")
         explanation = _tr(language, "The matching pair was {answer}.", answer=answer)
-        option_mode, option_symbols = "match", pair_symbols
+        # Keep five plausible answer candidates even in Easy: the displayed
+        # matched pair remains compact, but unused symbols are valid distractors.
+        option_mode, option_symbols = "match", symbols[:max(match_sizes, 5)]
 
     elif mode == "shift":  # Reality Shift
         board = random.sample(symbols[:5], min(shift_sizes, len(symbols[:5])))
@@ -662,7 +767,7 @@ def _make_memory_challenge(language, difficulty="medium"):
         explanation = _tr(language, "The route was {answer}.", answer=answer)
         option_mode, option_symbols = "path", directions
 
-    options = _memory_options(answer, option_mode, option_symbols)
+    options = _memory_options(answer, option_mode, option_symbols, count=5)
     return reveal, question, answer, options, explanation
 
 
@@ -716,6 +821,10 @@ class ActivitiesHub(discord.ui.View):
                     ui_text(self.language, "This activity menu belongs to another player."),
                     ephemeral=True,
                 )
+            await _defer_component(
+                interaction,
+                update_source=(key == "layout" or _interaction_message_is_ephemeral(interaction)),
+            )
             _, player = await self.cog._load_player(interaction.user.id)
             visual = None
             if key == "layout":
@@ -762,7 +871,7 @@ class ActivitiesHub(discord.ui.View):
                     color=discord.Color.from_rgb(35, 29, 69),
                 )
                 phone_mode = bool(player.get("phone_mode"))
-                visual = self.cog._activity_file(
+                visual = await self.cog._activity_file_async(
                     "statistics", "ALL", "PERSONAL RECORD", "Personal Statistics",
                     ui_text(self.language, "Private player record"),
                     "\n".join(lines),
@@ -790,7 +899,7 @@ class ActivitiesHub(discord.ui.View):
                 embeds = _cosmetic_gallery_embeds(player, self.language)
                 for embed in embeds:
                     embed.set_footer(text=ui_text(self.language, "Cosmetics do not use the weekly resource AP budget."))
-                await interaction.response.send_message(embeds=embeds[:10], ephemeral=True)
+                await interaction.edit_original_response(embeds=embeds[:10], attachments=[])
                 if len(embeds) > 10:
                     await interaction.followup.send(embeds=embeds[10:], ephemeral=True)
                 return
@@ -836,9 +945,9 @@ class ActivitiesHub(discord.ui.View):
                 )
             if visual is not None:
                 embed.set_image(url="attachment://astral_arcade.png")
-                await interaction.response.send_message(embed=embed, ephemeral=True, file=visual)
-            else:
-                await interaction.response.send_message(embed=embed, ephemeral=True)
+            await interaction.edit_original_response(
+                embed=embed, attachments=[visual] if visual is not None else [],
+            )
         return callback
 
     def _callback(self, key):
@@ -995,13 +1104,18 @@ class ActivityGameView(discord.ui.View):
                     ui_text(self.language, "This challenge has already ended."),
                     ephemeral=True,
                 )
+            await _defer_component(interaction, update_source=True)
             self.finished = True
             for item in self.children:
                 item.disabled = True
             correct = choice == self.answer
             if self.reward_eligible:
-                score = self.reward if correct else max(5, self.reward // 4)
-                result = await self.cog.record_result(interaction.user.id, self.key, score, correct)
+                # A wrong single-round answer consumes the daily run but grants no AP.
+                score = self.reward if correct else 0
+                result = await self.cog.record_result(
+                    interaction.user.id, self.key, score, correct,
+                    guild_id=getattr(interaction, "guild_id", None),
+                )
             else:
                 result = (
                     "Practice run complete — no Astral Points, Coins or resources were awarded. "
@@ -1029,7 +1143,7 @@ class ActivityGameView(discord.ui.View):
             )
             visual = None
             if hasattr(self.cog, "_activity_file"):
-                visual = self.cog._activity_file(
+                visual = await self.cog._activity_file_async(
                     "results", self.difficulty.upper(),
                     "PRACTICE COMPLETE" if not self.reward_eligible else "RESULT",
                     ui_text(self.language, "Challenge Cleared" if correct else "Challenge Complete"),
@@ -1040,9 +1154,9 @@ class ActivityGameView(discord.ui.View):
                 )
             if visual is not None:
                 embed.set_image(url="attachment://astral_arcade.png")
-                await interaction.response.edit_message(embed=embed, view=result_view, attachments=[visual])
-            else:
-                await interaction.response.edit_message(embed=embed, view=result_view)
+            await interaction.edit_original_response(
+                embed=embed, view=result_view, attachments=[visual] if visual is not None else [],
+            )
         return callback
 
     async def on_timeout(self):
@@ -1333,6 +1447,7 @@ class MemoryReadyView(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This challenge has already ended."), ephemeral=True
             )
+        await _defer_component(interaction, update_source=True)
         self.finished = True
         embed = discord.Embed(
             title=ui_text(self.language, LABELS["memory"]),
@@ -1347,7 +1462,7 @@ class MemoryReadyView(discord.ui.View):
         )
         visual = None
         if hasattr(self.cog, "_activity_file"):
-            visual = self.cog._activity_file(
+            visual = await self.cog._activity_file_async(
                 "memory", self.difficulty.upper(), "ANSWER PHASE",
                 _activity_label(self.language, "memory"),
                 ui_text(self.language, "Private challenge · Only you can see this"),
@@ -1357,9 +1472,9 @@ class MemoryReadyView(discord.ui.View):
             )
         if visual is not None:
             embed.set_image(url="attachment://astral_arcade.png")
-            await interaction.response.edit_message(embed=embed, view=view, attachments=[visual])
-        else:
-            await interaction.response.edit_message(embed=embed, view=view)
+        await interaction.edit_original_response(
+            embed=embed, view=view, attachments=[visual] if visual is not None else [],
+        )
         try:
             view.message = await interaction.original_response()
         except (discord.NotFound, discord.HTTPException):
@@ -1503,8 +1618,20 @@ class AstralActivities(commands.Cog):
             return "role_missing"
         managed_main = {item[1] for item in self._PROGRESSION_ROLE_TIERS}
         legacy_main = set(self._LEGACY_MAIN_ROLE_NAMES)
-        current_main = [role for role in member.roles if role.name in managed_main or role.name in legacy_main]
-        remove_main = [role for role in current_main if role.id != main_role.id]
+        protected_explorer = next(
+            (role for role in member.guild.roles if role.id == LEGACY_EXPLORER_ROLE_ID),
+            None,
+        )
+        current_main = [
+            role for role in member.roles
+            if role.name in managed_main or role.name in legacy_main
+        ]
+        # The protected Explorer role is a permanent membership baseline, not a
+        # replaceable progression tier. Keep it even when the player advances.
+        remove_main = [
+            role for role in current_main
+            if role.id not in {main_role.id, LEGACY_EXPLORER_ROLE_ID}
+        ]
         earned_auxiliary = (
             result["collection"] | result["achievement"] |
             result["activity"] | result["special"]
@@ -1520,13 +1647,21 @@ class AstralActivities(commands.Cog):
         ]
         add_roles = [roles_by_name[name] for name in earned_names
                      if name in roles_by_name and roles_by_name[name] not in member.roles]
+        baseline_additions = []
+        if protected_explorer is not None and protected_explorer not in member.roles:
+            baseline_additions.append(protected_explorer)
+        if main_role not in member.roles and main_role not in baseline_additions:
+            baseline_additions.append(main_role)
         changed = (
-            main_role not in member.roles or bool(remove_main) or
+            bool(baseline_additions) or bool(remove_main) or
             bool(remove_auxiliary) or bool(add_roles)
         )
         try:
-            if main_role not in member.roles:
-                await member.add_roles(main_role, reason="ASTRIX multidimensional progression")
+            if baseline_additions:
+                await member.add_roles(
+                    *baseline_additions,
+                    reason="Keep required Explorer membership role and current progression tier",
+                )
             if remove_main:
                 await member.remove_roles(*remove_main, reason="Replace previous main progression tier")
             if remove_auxiliary:
@@ -1560,7 +1695,7 @@ class AstralActivities(commands.Cog):
 
     @commands.Cog.listener()
     async def on_ready(self):
-        """One-time backfill of all saved players already present in the guild."""
+        """One-time backfill limited to existing Explorer role holders."""
         if self._progression_reconcile_started:
             return
         self._progression_reconcile_started = True
@@ -1607,21 +1742,10 @@ class AstralActivities(commands.Cog):
                 uid: [role.id for role in member.roles]
                 for uid, member in member_map.items()
             }
-            managed_role_ids = {
-                role.id for role in guild.roles
-                if role.name in {
-                    *(name for _, name, _ in self._PROGRESSION_ROLE_TIERS),
-                    *self._LEGACY_MAIN_ROLE_NAMES,
-                    *(f"ASTRIX • {name}" for name in (
-                        *self._COLLECTION_ROLE_NAMES, *self._ACHIEVEMENT_ROLE_NAMES,
-                        *self._ACTIVITY_ROLE_NAMES, *self._SPECIAL_ROLE_NAMES,
-                    )),
-                }
+            explorer_role_ids = {
+                role.id for role in guild.roles if role.name in EXPLORER_ROLE_NAMES
             }
-            target_ids = progression_sync_target_ids(
-                member_role_ids, managed_role_ids,
-                (uid for uid, player in data.items() if isinstance(player, dict)),
-            )
+            target_ids = progression_sync_target_ids(member_role_ids, explorer_role_ids)
             for uid in target_ids:
                 member = member_map.get(uid)
                 if member is None:
@@ -1632,7 +1756,7 @@ class AstralActivities(commands.Cog):
                 guild_checked += 1
                 status = await self._sync_progression_role(member, player=player, roles_ready=True)
                 # Protected legacy Explorer role: keep it permanently.
-                # The role ID is used only to include holders in the audit; never remove it.
+                # Its ID is used only to include its holders in the audit.
                 if status == "synced":
                     guild_synced += 1
                 elif status == "already_synced":
@@ -1665,7 +1789,7 @@ class AstralActivities(commands.Cog):
 
     @commands.hybrid_command(name="progression_sync", aliases=["progression-sync"], description="Audit and reconcile progression roles in this server", hidden=True)
     async def progression_sync_cmd(self, ctx):
-        """Owner-only full audit; prepare roles once, then reconcile saved members."""
+        """Owner-only Explorer-cohort audit; prepare roles once, then reconcile holders."""
         if not await _is_progression_owner(ctx):
             guild = getattr(ctx, "guild", None)
             author = getattr(ctx, "author", None)
@@ -1753,23 +1877,12 @@ class AstralActivities(commands.Cog):
             uid: [role.id for role in member.roles]
             for uid, member in members.items()
         }
-        # Reconcile every saved player and every holder of any ASTRIX-managed
-        # role, not merely members holding one obsolete Explorer role.
-        managed_role_ids = {
-            role.id for role in ctx.guild.roles
-            if role.name in {
-                *(name for _, name, _ in self._PROGRESSION_ROLE_TIERS),
-                *self._LEGACY_MAIN_ROLE_NAMES,
-                *(f"ASTRIX • {name}" for name in (
-                    *self._COLLECTION_ROLE_NAMES, *self._ACHIEVEMENT_ROLE_NAMES,
-                    *self._ACTIVITY_ROLE_NAMES, *self._SPECIAL_ROLE_NAMES,
-                )),
-            }
+        # The manual migration is deliberately restricted to members holding
+        # the current/legacy Explorer role; other ranks and saved users are untouched.
+        explorer_role_ids = {
+            role.id for role in ctx.guild.roles if role.name in EXPLORER_ROLE_NAMES
         }
-        target_ids = progression_sync_target_ids(
-            member_role_ids, managed_role_ids,
-            (uid for uid, player in data.items() if isinstance(player, dict)),
-        )
+        target_ids = progression_sync_target_ids(member_role_ids, explorer_role_ids)
         targets = [
             (uid, members[uid], data.get(uid) if isinstance(data.get(uid), dict) else {})
             for uid in target_ids if uid in members
@@ -1778,7 +1891,7 @@ class AstralActivities(commands.Cog):
         failures = {}
         print(
             f"[ASTRIX] progression_sync legacy-role migration starting: "
-            f"members_to_check={len(targets)}, saved_players={len(data)}, cached_members={len(members)}.",
+            f"explorer_holders_to_check={len(targets)}, cached_members={len(members)}.",
             flush=True,
         )
         await progress_message.edit(
@@ -1794,7 +1907,7 @@ class AstralActivities(commands.Cog):
                 member, player=player, roles_ready=True,
             )
             # Protected legacy Explorer role: keep it permanently.
-            # The role ID is used only to include holders in the audit; never remove it.
+            # Its ID is used only to include its holders in the audit.
             if status == "synced":
                 synced += 1
             elif status == "already_synced":
@@ -1811,7 +1924,7 @@ class AstralActivities(commands.Cog):
         failure_text = ", ".join(f"{key}: {value}" for key, value in sorted(failures.items())) or "none"
         summary = (
             "**ASTRIX Player Progression repair complete.**\n"
-            f"Players/managed-role holders checked: **{checked}**\n"
+            f"Explorer role holders checked: **{checked}**\n"
             f"Roles reconciled: **{synced}** • Already correct: **{already}**\n"
             f"Failures: **{failed}** ({failure_text})"
         )
@@ -1940,11 +2053,12 @@ class AstralActivities(commands.Cog):
         _, player = await self._load_player(uid)
         return normalize_language(player.get("language", "en"))
 
-    async def _record(self, uid):
-        _, player = await self._load_player(uid)
+    async def _record(self, uid, guild_id=None):
+        data, player = await self._load_player(uid)
+        today = _today(player, data, guild_id)
         value = player.get("astral_activities")
-        if not isinstance(value, dict) or value.get("date") != _today():
-            value = {"date": _today(), "played": [], "points": 0, "wins": 0}
+        if not isinstance(value, dict) or value.get("date") != today:
+            value = {"date": today, "played": [], "points": 0, "wins": 0}
         snapshot = dict(value)
         snapshot["spendable_ap"] = max(0, int(player.get("astral_activity_spendable_ap", 0) or 0))
         snapshot["lifetime_ap"] = max(0, int(player.get("astral_activity_points", 0) or 0))
@@ -1952,7 +2066,7 @@ class AstralActivities(commands.Cog):
         return snapshot
 
     def _activity_file(self, game, difficulty, mode, title, subtitle, prompt, detail, metrics, phone_mode, language):
-        """Render the approved Stitch activity layout as a Discord attachment."""
+        """Render synchronously for the unchanged solo Raid UI."""
         try:
             from museum.stitch_renderers import render_activity_banner
             image = render_activity_banner(
@@ -1968,11 +2082,22 @@ class AstralActivities(commands.Cog):
             print(f"[ASTRIX] activity banner fallback: {type(exc).__name__}: {exc}", flush=True)
             return None
 
+    async def _activity_file_async(self, game, difficulty, mode, title, subtitle, prompt, detail, metrics, phone_mode, language):
+        """Render non-Raid banners outside the event loop."""
+        return await asyncio.to_thread(
+            self._activity_file, game, difficulty, mode, title, subtitle,
+            prompt, detail, metrics, phone_mode, language,
+        )
+
     async def open_hub(self, interaction, edit=False):
         if not await self._interaction_allowed(interaction):
             return
+        await _defer_component(
+            interaction,
+            update_source=bool(edit) or _interaction_message_is_ephemeral(interaction),
+        )
         language = await self._language(interaction.user.id)
-        record = await self._record(interaction.user.id)
+        record = await self._record(interaction.user.id, getattr(interaction, "guild_id", None))
         _, player = await self._load_player(interaction.user.id)
         phone_mode = bool(player.get("phone_mode"))
         played = set(record.get("played", []))
@@ -1992,7 +2117,7 @@ class AstralActivities(commands.Cog):
             color=discord.Color.from_rgb(16, 17, 27),
         )
         embed.set_footer(text=_activity_footer(language, not any(key not in played for key in LABELS) or remaining <= 0))
-        visual = self._activity_file(
+        visual = await self._activity_file_async(
             "hub", "ALL", "ARCADE HUB", "Astral Arcade",
             ui_text(language, "Personal challenge · Only the player who opened this panel can use its controls."),
             ui_text(language, "Choose one of four games, then select Easy, Medium or Hard."),
@@ -2002,26 +2127,24 @@ class AstralActivities(commands.Cog):
         view = ActivitiesHub(self, interaction.user.id, language)
         if visual is not None:
             embed.set_image(url="attachment://astral_arcade.png")
-            if edit:
-                await interaction.response.edit_message(
-                    embed=embed, view=view, attachments=[visual],
-                )
-            else:
-                await interaction.response.send_message(
-                    embed=embed, view=view, ephemeral=True, file=visual,
-                )
-        elif edit:
-            await interaction.response.edit_message(embed=embed, view=view, attachments=[])
-        else:
-            await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+        await interaction.edit_original_response(
+            embed=embed, view=view, attachments=[visual] if visual is not None else [],
+        )
+        try:
+            view.message = await interaction.original_response()
+        except (discord.NotFound, discord.HTTPException, AttributeError):
+            pass
 
     async def open_intro(self, interaction, key):
         if not await self._interaction_allowed(interaction):
             return
+        await _defer_component(
+            interaction, update_source=_interaction_message_is_ephemeral(interaction),
+        )
         language = await self._language(interaction.user.id)
         _, player = await self._load_player(interaction.user.id)
         phone_mode = bool(player.get("phone_mode"))
-        record = await self._record(interaction.user.id)
+        record = await self._record(interaction.user.id, getattr(interaction, "guild_id", None))
         eligible = _reward_eligible(record, key)
         title = _activity_label(language, key)
         briefings = {
@@ -2038,28 +2161,30 @@ class AstralActivities(commands.Cog):
             color=_ACTIVITY_COLORS.get(key, discord.Color.blurple()),
         )
         embed.set_footer(text=_activity_footer(language, not eligible))
-        visual = self._activity_file(
+        visual = await self._activity_file_async(
             f"intro_{key}", "BRIEFING", status, title,
             ui_text(language, "Private challenge · Only you can see this"),
             briefings.get(key, title), detail,
             [status, f"{REWARDS[key]} AP MAX"], phone_mode, language,
         )
-        kwargs = {}
         if visual is not None:
             embed.set_image(url="attachment://astral_arcade.png")
-            kwargs["file"] = visual
-        await interaction.response.send_message(
-            embed=embed, view=ActivityIntroView(self, interaction.user.id, language, key),
-            ephemeral=True, **kwargs,
+        await interaction.edit_original_response(
+            embed=embed,
+            view=ActivityIntroView(self, interaction.user.id, language, key),
+            attachments=[visual] if visual is not None else [],
         )
 
     async def open_difficulty(self, interaction, key):
         if not await self._interaction_allowed(interaction):
             return
+        await _defer_component(
+            interaction, update_source=_interaction_message_is_ephemeral(interaction),
+        )
         language = await self._language(interaction.user.id)
         _, player = await self._load_player(interaction.user.id)
         phone_mode = bool(player.get("phone_mode"))
-        record = await self._record(interaction.user.id)
+        record = await self._record(interaction.user.id, getattr(interaction, "guild_id", None))
         reward_eligible = _reward_eligible(record, key)
         title = _activity_label(language, key)
         tier_lines = []
@@ -2077,20 +2202,19 @@ class AstralActivities(commands.Cog):
             ),
             color=_ACTIVITY_COLORS.get(key, discord.Color.blurple()),
         )
-        visual = self._activity_file(
+        visual = await self._activity_file_async(
             "difficulty", "SELECT", status, title,
             ui_text(language, "Private challenge · Only you can see this"),
             detail,
             ui_text(language, "Easy: 50% AP. Medium: 75% AP. Hard: 100% AP. The daily maximum remains 100 AP."),
             [f"{REWARDS[key]} AP MAX", "50% / 75% / 100%"], phone_mode, language,
         )
-        kwargs = {}
         if visual is not None:
             embed.set_image(url="attachment://astral_arcade.png")
-            kwargs["file"] = visual
-        await interaction.response.send_message(
-            embed=embed, view=ActivityDifficultyView(self, interaction.user.id, language, key, reward_eligible),
-            ephemeral=True, **kwargs,
+        await interaction.edit_original_response(
+            embed=embed,
+            view=ActivityDifficultyView(self, interaction.user.id, language, key, reward_eligible),
+            attachments=[visual] if visual is not None else [],
         )
 
     async def open_game(self, interaction, key, difficulty="medium", force_practice=False):
@@ -2102,6 +2226,10 @@ class AstralActivities(commands.Cog):
             return await interaction.response.send_message(
                 "The Museum systems are still loading. Please try again.", ephemeral=True
             )
+        if key != "raid":
+            await _defer_component(
+                interaction, update_source=_interaction_message_is_ephemeral(interaction),
+            )
         language = await self._language(interaction.user.id)
         _, player = await self._load_player(interaction.user.id)
         phone_mode = bool(player.get("phone_mode"))
@@ -2109,7 +2237,7 @@ class AstralActivities(commands.Cog):
         if difficulty not in {"easy", "medium", "hard"}:
             difficulty = "medium"
         reward = _difficulty_reward(key, difficulty)
-        record = await self._record(interaction.user.id)
+        record = await self._record(interaction.user.id, getattr(interaction, "guild_id", None))
         # A completed daily reward, a full daily cap or an explicit Practice Again
         # action switches this run to practice mode and can never award AP.
         reward_eligible = _reward_eligible(record, key) and not force_practice
@@ -2122,7 +2250,7 @@ class AstralActivities(commands.Cog):
                 color=_ACTIVITY_COLORS[key],
             )
             embed.set_footer(text=_activity_footer(language, not reward_eligible))
-            visual = self._activity_file(
+            visual = await self._activity_file_async(
                 key, difficulty.upper(), "PRACTICE" if not reward_eligible else "SCORE RUN",
                 _activity_label(language, key), ui_text(language, "Private challenge · Only you can see this"),
                 reveal, ui_text(language, "Memorize the sequence, then press Ready when you are prepared."),
@@ -2136,10 +2264,9 @@ class AstralActivities(commands.Cog):
                 reward_eligible=reward_eligible, difficulty=difficulty, reward=reward,
                 phone_mode=phone_mode,
             )
-            if visual is not None:
-                await interaction.response.send_message(embed=embed, view=view, ephemeral=True, file=visual)
-            else:
-                await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+            await interaction.edit_original_response(
+                embed=embed, view=view, attachments=[visual] if visual is not None else [],
+            )
             try:
                 view.message = await interaction.original_response()
             except (discord.NotFound, discord.HTTPException):
@@ -2165,8 +2292,9 @@ class AstralActivities(commands.Cog):
             await view.start(interaction)
             return
         else:
-            return await interaction.response.send_message(
-                ui_text(language, "This activity is not available."), ephemeral=True
+            return await interaction.edit_original_response(
+                content=ui_text(language, "This activity is not available."),
+                embed=None, view=None, attachments=[],
             )
         embed = discord.Embed(
             title=_activity_title(language, key),
@@ -2178,7 +2306,7 @@ class AstralActivities(commands.Cog):
             color=_ACTIVITY_COLORS[key],
         )
         embed.set_footer(text=_activity_footer(language, not reward_eligible))
-        visual = self._activity_file(
+        visual = await self._activity_file_async(
             key, difficulty.upper(), "PRACTICE" if not reward_eligible else "SCORE RUN",
             _activity_label(language, key), ui_text(language, "Private challenge · Only you can see this"),
             prompt, explanation,
@@ -2191,10 +2319,9 @@ class AstralActivities(commands.Cog):
             reward, explanation, reward_eligible=reward_eligible,
             difficulty=difficulty, phone_mode=phone_mode,
         )
-        if visual is not None:
-            await interaction.response.send_message(embed=embed, view=view, ephemeral=True, file=visual)
-        else:
-            await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+        await interaction.edit_original_response(
+            embed=embed, view=view, attachments=[visual] if visual is not None else [],
+        )
         try:
             view.message = await interaction.original_response()
         except (discord.NotFound, discord.HTTPException):
@@ -2213,16 +2340,17 @@ class AstralActivities(commands.Cog):
             if member is not None:
                 await self._sync_progression_role(member, player=player)
 
-    async def record_result(self, uid, key, score, correct):
+    async def record_result(self, uid, key, score, correct, guild_id=None):
         import asyncio
         game = self._game()
         async with game._user_lock(uid):
             data = await asyncio.to_thread(game._load_saves)
             player = game._get_player(str(uid), data)
             language = normalize_language(player.get("language", "en"))
+            today = _today(player, data, guild_id)
             record = player.get("astral_activities")
-            if not isinstance(record, dict) or record.get("date") != _today():
-                record = {"date": _today(), "played": [], "points": 0, "wins": 0}
+            if not isinstance(record, dict) or record.get("date") != today:
+                record = {"date": today, "played": [], "points": 0, "wins": 0}
                 player["astral_activities"] = record
             if key in record.setdefault("played", []):
                 return "Today's reward for this game has already been claimed."
@@ -2264,7 +2392,11 @@ class AstralActivities(commands.Cog):
                 return await ctx.interaction.response.send_message(message, ephemeral=True)
             return await ctx.send(message)
 
-        record = await self._record(ctx.author.id)
+        interaction = getattr(ctx, "interaction", None)
+        if interaction is not None and not interaction.response.is_done():
+            await interaction.response.defer(ephemeral=True, thinking=True)
+
+        record = await self._record(ctx.author.id, getattr(ctx.guild, "id", None))
         played = set(record.get("played", []))
         available = [key for key in LABELS if key not in played]
         remaining = max(0, DAILY_CAP - int(record.get("points", 0)))
@@ -2309,7 +2441,7 @@ class AstralActivities(commands.Cog):
         )
         embed.set_footer(text=_activity_footer(language, practice_only))
 
-        visual = self._activity_file(
+        visual = await self._activity_file_async(
             "hub", "ALL", "ARCADE HUB", "Astral Arcade",
             ui_text(language, "Choose a challenge"),
             ui_text(language, "4 GAMES · 3 DIFFICULTIES"),
@@ -2322,15 +2454,10 @@ class AstralActivities(commands.Cog):
         if visual is not None:
             embed.set_image(url="attachment://astral_arcade.png")
 
-        if getattr(ctx, "interaction", None) is not None:
-            if visual is not None:
-                await ctx.interaction.response.send_message(
-                    embed=embed, view=view, file=visual, ephemeral=True,
-                )
-            else:
-                await ctx.interaction.response.send_message(
-                    embed=embed, view=view, ephemeral=True,
-                )
+        if interaction is not None:
+            await interaction.edit_original_response(
+                embed=embed, view=view, attachments=[visual] if visual is not None else [],
+            )
             return
 
         # Prefix command remains a public channel panel; controls are requester-locked.
@@ -2349,9 +2476,13 @@ class AstralActivities(commands.Cog):
             return await ctx.send("Mini-game diagnostics unavailable: MuseumGame is not loaded.")
         data = await asyncio.to_thread(game._load_saves)
         players = [p for uid, p in data.items() if not str(uid).startswith("_") and isinstance(p, dict)]
-        today = _today()
-        daily = [p.get("astral_activities", {}) for p in players]
-        daily = [row for row in daily if isinstance(row, dict) and row.get("date") == today]
+        guild_id = getattr(ctx.guild, "id", None)
+        daily = [
+            row for player in players
+            for row in [player.get("astral_activities", {})]
+            if isinstance(row, dict) and row.get("date") == _today(player, data, guild_id)
+        ]
+        today = _today({}, data, guild_id)
         played = sum(len(set(row.get("played", [])) & set(LABELS)) for row in daily)
         daily_ap = sum(max(0, int(row.get("points", 0) or 0)) for row in daily)
         game_counts = {
@@ -2407,10 +2538,11 @@ class AstralActivities(commands.Cog):
             return await ctx.send("Owner only.")
         if self._game() is None:
             return await ctx.send("Mini-game diagnostics unavailable: MuseumGame is not loaded.")
-        _, player = await self._load_player(member.id)
+        data, player = await self._load_player(member.id)
+        today = _today(player, data, getattr(ctx.guild, "id", None))
         daily = player.get("astral_activities")
-        if not isinstance(daily, dict) or daily.get("date") != _today():
-            daily = {"date": _today(), "played": [], "points": 0, "wins": 0}
+        if not isinstance(daily, dict) or daily.get("date") != today:
+            daily = {"date": today, "played": [], "points": 0, "wins": 0}
         weekly = player.get("astral_activity_week")
         weekly_points = int(weekly.get("points", 0) or 0) if isinstance(weekly, dict) and weekly.get("week") == _week() else 0
         played_today = set(daily.get("played", []))
@@ -2429,9 +2561,9 @@ class AstralActivities(commands.Cog):
         ]
         embed = discord.Embed(title=f"Mini-game record · {member}", color=discord.Color.from_rgb(155, 123, 255))
         embed.add_field(
-            name="Daily record (UTC)",
+            name="Daily record (local timezone)",
             value=(
-                f"Date: **{_today()}**\nAP: **{int(daily.get('points', 0) or 0)}/{DAILY_CAP}**\n"
+                f"Date: **{today}**\nAP: **{int(daily.get('points', 0) or 0)}/{DAILY_CAP}**\n"
                 f"Correct answers: **{int(daily.get('wins', 0) or 0)}**\n"
                 + "\n".join(lines)
             ),
@@ -2463,9 +2595,10 @@ class AstralActivities(commands.Cog):
         async with game._user_lock(member.id):
             data = await asyncio.to_thread(game._load_saves)
             player = game._get_player(str(member.id), data)
+            today = _today(player, data, getattr(ctx.guild, "id", None))
             daily = player.get("astral_activities")
-            if not isinstance(daily, dict) or daily.get("date") != _today():
-                daily = {"date": _today(), "played": [], "points": 0, "wins": 0}
+            if not isinstance(daily, dict) or daily.get("date") != today:
+                daily = {"date": today, "played": [], "points": 0, "wins": 0}
             if key == "all":
                 daily["played"] = []
             else:
@@ -2710,6 +2843,7 @@ class AstralActivities(commands.Cog):
         if str(action).lower() == "claim":
             if not rewards:
                 return await ctx.send(ui_text(language, "No new seasonal rewards are ready to claim."))
+            await self._sync_roles_for_user(ctx.author.id)
             lines = [f"• {ui_text(language, item['value'])} — {item['points']} {ui_text(language, 'AP milestone')} ({item.get('season', 'Season')})" for item in rewards]
             return await ctx.send(_tr(language, "Season rewards claimed for {season}:\n{rewards}", season=season_id, rewards="\n".join(lines)))
         claimed = set(season.get("claimed") or [])
