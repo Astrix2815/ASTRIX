@@ -1619,7 +1619,8 @@ class AstralActivities(commands.Cog):
                 }
             }
             target_ids = progression_sync_target_ids(
-                member_role_ids, managed_role_ids, data.keys(),
+                member_role_ids, managed_role_ids,
+                (uid for uid, player in data.items() if isinstance(player, dict)),
             )
             for uid in target_ids:
                 member = member_map.get(uid)
@@ -1773,7 +1774,8 @@ class AstralActivities(commands.Cog):
             }
         }
         target_ids = progression_sync_target_ids(
-            member_role_ids, managed_role_ids, data.keys(),
+            member_role_ids, managed_role_ids,
+            (uid for uid, player in data.items() if isinstance(player, dict)),
         )
         targets = [
             (uid, members[uid], data.get(uid) if isinstance(data.get(uid), dict) else {})
