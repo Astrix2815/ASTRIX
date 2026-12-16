@@ -74,14 +74,15 @@ GAME_ROLES = {
     "endfield": ("Arknights: Endfield", discord.Colour.from_rgb(190, 200, 215)),
 }
 NOTIFICATION_ROLE_COLORS = {
+    # Deliberately distinct from both the five game-role and seven level-role palettes.
     "explorer": discord.Colour.from_rgb(85, 200, 232),
-    "events": discord.Colour.from_rgb(241, 196, 15),
-    "leaks": discord.Colour.from_rgb(232, 67, 147),
-    "giveaways": discord.Colour.from_rgb(155, 89, 182),
-    "game_updates": discord.Colour.from_rgb(52, 152, 219),
-    "game_codes": discord.Colour.from_rgb(46, 204, 113),
-    "maintenance": discord.Colour.from_rgb(230, 126, 34),
-    "polls": discord.Colour.from_rgb(119, 136, 153),
+    "events": discord.Colour.from_rgb(255, 107, 107),
+    "leaks": discord.Colour.from_rgb(214, 93, 177),
+    "giveaways": discord.Colour.from_rgb(255, 150, 113),
+    "game_updates": discord.Colour.from_rgb(0, 168, 150),
+    "game_codes": discord.Colour.from_rgb(132, 94, 194),
+    "maintenance": discord.Colour.from_rgb(196, 69, 54),
+    "polls": discord.Colour.from_rgb(0, 129, 207),
 }
 MUSEUM_CHANNELS = (
     ("giveaways", "Giveaways and community rewards"),
