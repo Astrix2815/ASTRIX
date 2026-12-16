@@ -1,4 +1,4 @@
-"""Astral Activities: skill-based, cosmetic-only daily minigames."""
+"""Astral Activities: skill-based daily minigames with non-spendable score."""
 from __future__ import annotations
 
 import random
