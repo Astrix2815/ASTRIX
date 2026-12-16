@@ -36529,7 +36529,14 @@ _ARCADE_BANNER_METRIC_COPY = {
         "SELECT": "CHỌN",
         "CORRECT": "CHÍNH XÁC",
         "REVIEW": "XEM LẠI",
-        "ACHIEVEMENTS": "THÀNH TỰU"
+        "ACHIEVEMENTS": "THÀNH TỰU",
+        "WINS": "trận thắng",
+        "WIN RATE": "TỈ LỆ THẮNG",
+        "PRACTICE": "LUYỆN TẬP",
+        "AVAILABLE": "CÓ THỂ CHƠI",
+        "up to": "tối đa",
+        "DAILY AP BALANCE": "AP HẰNG NGÀY",
+        "All daily challenges completed": "Đã hoàn thành tất cả thử thách hằng ngày."
     },
     "ja": {
         "AP TODAY": "本日のAP",
@@ -36555,7 +36562,14 @@ _ARCADE_BANNER_METRIC_COPY = {
         "SELECT": "選択",
         "CORRECT": "正解",
         "REVIEW": "確認",
-        "ACHIEVEMENTS": "実績"
+        "ACHIEVEMENTS": "実績",
+        "WINS": "勝利",
+        "WIN RATE": "勝率",
+        "PRACTICE": "練習",
+        "AVAILABLE": "プレイ可能",
+        "up to": "最大",
+        "DAILY AP BALANCE": "デイリーAP残高",
+        "All daily challenges completed": "本日のデイリーチャレンジはすべて完了しました。"
     },
     "zh-CN": {
         "AP TODAY": "今日AP",
@@ -36581,7 +36595,14 @@ _ARCADE_BANNER_METRIC_COPY = {
         "SELECT": "选择",
         "CORRECT": "正确",
         "REVIEW": "复盘",
-        "ACHIEVEMENTS": "成就"
+        "ACHIEVEMENTS": "成就",
+        "WINS": "胜场",
+        "WIN RATE": "胜率",
+        "PRACTICE": "练习",
+        "AVAILABLE": "可游玩",
+        "up to": "最多",
+        "DAILY AP BALANCE": "每日AP余额",
+        "All daily challenges completed": "今日所有每日挑战均已完成。"
     },
     "hi": {
         "AP TODAY": "आज का AP",
@@ -36607,7 +36628,14 @@ _ARCADE_BANNER_METRIC_COPY = {
         "SELECT": "चुनें",
         "CORRECT": "सही",
         "REVIEW": "समीक्षा",
-        "ACHIEVEMENTS": "उपलब्धियाँ"
+        "ACHIEVEMENTS": "उपलब्धियाँ",
+        "WINS": "जीत",
+        "WIN RATE": "जीत दर",
+        "PRACTICE": "अभ्यास",
+        "AVAILABLE": "उपलब्ध",
+        "up to": "तक",
+        "DAILY AP BALANCE": "दैनिक AP शेष",
+        "All daily challenges completed": "आज की सभी दैनिक चुनौतियाँ पूरी हो गई हैं।"
     },
     "ko": {
         "AP TODAY": "오늘 AP",
@@ -36633,7 +36661,14 @@ _ARCADE_BANNER_METRIC_COPY = {
         "SELECT": "선택",
         "CORRECT": "정답",
         "REVIEW": "검토",
-        "ACHIEVEMENTS": "업적"
+        "ACHIEVEMENTS": "업적",
+        "WINS": "승리",
+        "WIN RATE": "승률",
+        "PRACTICE": "연습",
+        "AVAILABLE": "이용 가능",
+        "up to": "최대",
+        "DAILY AP BALANCE": "일일 AP 잔액",
+        "All daily challenges completed": "오늘의 일일 도전을 모두 완료했습니다."
     },
     "es": {
         "AP TODAY": "AP DE HOY",
@@ -36659,7 +36694,14 @@ _ARCADE_BANNER_METRIC_COPY = {
         "SELECT": "ELEGIR",
         "CORRECT": "CORRECTO",
         "REVIEW": "REVISAR",
-        "ACHIEVEMENTS": "LOGROS"
+        "ACHIEVEMENTS": "LOGROS",
+        "WINS": "victorias",
+        "WIN RATE": "tasa de victorias",
+        "PRACTICE": "práctica",
+        "AVAILABLE": "disponible",
+        "up to": "hasta",
+        "DAILY AP BALANCE": "saldo diario de AP",
+        "All daily challenges completed": "Has completado todos los desafíos diarios."
     },
     "fr": {
         "AP TODAY": "AP DU JOUR",
@@ -36685,7 +36727,14 @@ _ARCADE_BANNER_METRIC_COPY = {
         "SELECT": "CHOISIR",
         "CORRECT": "CORRECT",
         "REVIEW": "À REVOIR",
-        "ACHIEVEMENTS": "SUCCÈS"
+        "ACHIEVEMENTS": "SUCCÈS",
+        "WINS": "victoires",
+        "WIN RATE": "taux de victoire",
+        "PRACTICE": "entraînement",
+        "AVAILABLE": "disponible",
+        "up to": "jusqu'à",
+        "DAILY AP BALANCE": "solde quotidien d’AP",
+        "All daily challenges completed": "Tous les défis quotidiens sont terminés."
     },
     "de": {
         "AP TODAY": "AP HEUTE",
@@ -36711,7 +36760,14 @@ _ARCADE_BANNER_METRIC_COPY = {
         "SELECT": "AUSWÄHLEN",
         "CORRECT": "RICHTIG",
         "REVIEW": "ÜBERPRÜFEN",
-        "ACHIEVEMENTS": "ERRUNGENSCHAFTEN"
+        "ACHIEVEMENTS": "ERRUNGENSCHAFTEN",
+        "WINS": "Siege",
+        "WIN RATE": "Siegquote",
+        "PRACTICE": "ÜBUNG",
+        "AVAILABLE": "VERFÜGBAR",
+        "up to": "bis zu",
+        "DAILY AP BALANCE": "Tägliches AP-Guthaben",
+        "All daily challenges completed": "Alle täglichen Herausforderungen sind abgeschlossen."
     }
 }
 for _locale, _phrases in _ARCADE_BANNER_METRIC_COPY.items():
