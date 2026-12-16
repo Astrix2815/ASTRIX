@@ -587,6 +587,16 @@ class DifficultyModeTests(unittest.TestCase):
                 self.assertEqual(len(set(labels)), 3)
                 self.assertTrue(all(labels))
 
+    def test_stitch_activity_renderer_preserves_memory_grid_rows(self):
+        from PIL import Image, ImageDraw, ImageFont
+        from museum.stitch_renderers import _wrap_preserving_lines
+        draw = ImageDraw.Draw(Image.new("RGB", (360, 160)))
+        rows = _wrap_preserving_lines(
+            draw, "✦  ◆  ☾\n✧  ●  ⬟\n⌘  ◇  ✦",
+            ImageFont.load_default(), 320, 6,
+        )
+        self.assertEqual(rows, ["✦  ◆  ☾", "✧  ●  ⬟", "⌘  ◇  ✦"])
+
     def test_stitch_activity_renderer_has_pc_and_phone_layouts(self):
         from museum.stitch_renderers import render_activity_banner
         desktop = render_activity_banner(
