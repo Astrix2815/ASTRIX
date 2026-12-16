@@ -726,29 +726,27 @@ class AstralActivities(commands.Cog):
     )
 
     async def _sync_progression_role(self, member, player=None):
-        """Keep exactly the highest earned ASTRIX level role; never touch other roles."""
+        """Keep exactly the highest earned ASTRIX level role; return an auditable status."""
         if not isinstance(member, discord.Member) or member.guild is None:
-            return
+            return "invalid_member"
         guild = member.guild
         bot_member = guild.me
         if bot_member is None or not bot_member.guild_permissions.manage_roles:
-            return
+            return "missing_manage_roles"
         game = self._game()
         if game is None:
-            return
+            return "museum_unavailable"
         try:
             if player is None:
                 player = await asyncio.to_thread(game._load_player_snapshot, str(member.id))
             level = max(1, int(player.get("museum_lv", 1) or 1))
         except (TypeError, ValueError, AttributeError):
-            return
+            return "invalid_player_data"
         eligible = [item for item in self._PROGRESSION_ROLE_TIERS if item[0] <= level]
         if not eligible:
-            return
+            return "below_threshold"
         managed_names = {item[1] for item in self._PROGRESSION_ROLE_TIERS}
         roles_by_name = {role.name: role for role in guild.roles}
-        # Create from highest to lowest: each new lower tier is inserted beneath
-        # the already-created higher tier, preserving the progression hierarchy.
         for tier, name, color in reversed(eligible):
             if name not in roles_by_name:
                 try:
@@ -757,17 +755,16 @@ class AstralActivities(commands.Cog):
                         reason="ASTRIX automatic curator progression role",
                     )
                     roles_by_name[name] = role
-                except (discord.Forbidden, discord.HTTPException):
-                    return
-        # Keep every existing managed tier in global level order. Using only
-        # this member's eligible tiers would let a lower-level member move their
-        # role above tiers already earned by higher-level members.
+                except discord.Forbidden:
+                    return "missing_role_permission"
+                except discord.HTTPException:
+                    return "role_creation_failed"
         existing_tiers = [
             item for item in self._PROGRESSION_ROLE_TIERS
             if item[1] in roles_by_name
         ]
         ordered = [roles_by_name[name] for _, name, _ in existing_tiers]
-        # Reorder only when needed; startup reconciliation may visit many members.
+        hierarchy_warning = False
         try:
             top_position = bot_member.top_role.position
             base_position = max(1, top_position - len(ordered))
@@ -777,19 +774,27 @@ class AstralActivities(commands.Cog):
                     reason="Keep ASTRIX progression roles ordered by level",
                 )
         except (AttributeError, discord.Forbidden, discord.HTTPException):
-            pass
+            hierarchy_warning = True
         target = roles_by_name.get(eligible[-1][1])
-        if target is None or target >= bot_member.top_role:
-            return
+        if target is None:
+            return "role_missing"
+        if target >= bot_member.top_role:
+            return "role_hierarchy_blocked"
         current = [role for role in member.roles if role.name in managed_names]
         remove = [role for role in current if role.id != target.id]
+        already_assigned = target in member.roles and not remove
         try:
             if target not in member.roles:
                 await member.add_roles(target, reason="ASTRIX curator level progression")
             if remove:
                 await member.remove_roles(*remove, reason="Replace lower ASTRIX progression role")
-        except (discord.Forbidden, discord.HTTPException):
-            return
+        except discord.Forbidden:
+            return "missing_role_permission"
+        except discord.HTTPException:
+            return "discord_api_error"
+        if hierarchy_warning:
+            return "synced_hierarchy_warning"
+        return "already_synced" if already_assigned else "synced"
 
     @commands.Cog.listener()
     async def on_command_completion(self, ctx):
@@ -858,20 +863,52 @@ class AstralActivities(commands.Cog):
         game = self._game()
         if game is None:
             return await ctx.send("The Museum systems are still loading.")
+        bot_member = ctx.guild.me
+        if bot_member is None or not bot_member.guild_permissions.manage_roles:
+            return await ctx.send("I need Manage Roles permission before I can synchronize progression roles.")
         try:
             data = await asyncio.to_thread(game._load_saves)
             await ctx.guild.chunk(cache=True)
-        except (discord.Forbidden, discord.HTTPException):
-            return await ctx.send("I need the Server Members Intent and Manage Roles permission to reconcile roles.")
-        checked = 0
-        for member in ctx.guild.members:
-            player = data.get(str(member.id))
+        except (discord.Forbidden, discord.HTTPException) as exc:
+            return await ctx.send(
+                f"Could not load the server member list ({type(exc).__name__}). "
+                "Check the Server Members Intent and try again."
+            )
+        if not isinstance(data, dict):
+            return await ctx.send("The player save data is unavailable or has an invalid format.")
+        saved_ids = {str(uid) for uid, player in data.items() if isinstance(player, dict)}
+        members_by_id = {str(member.id): member for member in ctx.guild.members}
+        checked = synced = already = below = failed = 0
+        failure_counts = {}
+        for uid, member in members_by_id.items():
+            player = data.get(uid)
             if not isinstance(player, dict):
                 continue
-            await self._sync_progression_role(member, player=player)
             checked += 1
+            status = await self._sync_progression_role(member, player=player)
+            if status == "synced":
+                synced += 1
+            elif status == "already_synced":
+                already += 1
+            elif status == "below_threshold":
+                below += 1
+            else:
+                failed += 1
+                failure_counts[status] = failure_counts.get(status, 0) + 1
             await asyncio.sleep(0.15)
-        await ctx.send(f"Progression role reconciliation finished: checked {checked} saved members.")
+        missing_members = len(saved_ids - set(members_by_id))
+        failure_detail = ", ".join(
+            f"{reason}: {count}" for reason, count in sorted(failure_counts.items())
+        ) or "none"
+        await ctx.send(
+            "**Progression role synchronization finished.**\n"
+            f"Saved members checked: **{checked}**\n"
+            f"Roles assigned/updated: **{synced}**\n"
+            f"Already correct: **{already}**\n"
+            f"Below first tier: **{below}**\n"
+            f"Saved users not in the server cache: **{missing_members}**\n"
+            f"Failures: **{failed}** ({failure_detail})"
+        )
 
     @progression_sync_cmd.error
     async def progression_sync_error(self, ctx, error):
@@ -893,6 +930,11 @@ class AstralActivities(commands.Cog):
         return False
 
     async def cog_check(self, ctx):
+        # Owner maintenance commands are not gameplay and must work outside
+        # the two gameplay categories. The command's is_owner check remains
+        # the authorization boundary.
+        if getattr(getattr(ctx, "command", None), "name", None) == "progression_sync":
+            return True
         if is_allowed_gameplay_channel(ctx.channel):
             return True
         language = await self._language(ctx.author.id)
