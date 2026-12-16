@@ -37284,3 +37284,50 @@ _ARCADE_RESULT_COPY = {
 }
 for _locale, _phrases in _ARCADE_RESULT_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+# Difficulty reward and decoy choice localization.
+_ARCADE_TIER_REWARD_COPY = {
+    "vi": {
+        "No matching signal": "Không có tín hiệu phù hợp",
+        "The selected tier changes both challenge complexity and AP payout.": "Cấp độ được chọn thay đổi cả độ phức tạp thử thách lẫn lượng AP nhận được.",
+        "Easy: 50% AP. Medium: 75% AP. Hard: 100% AP. The daily maximum remains 100 AP.": "Dễ: 50% AP. Trung bình: 75% AP. Khó: 100% AP. Giới hạn tối đa vẫn là 100 AP mỗi ngày."
+    },
+    "ja": {
+        "No matching signal": "一致する信号なし",
+        "The selected tier changes both challenge complexity and AP payout.": "選択した難易度により、問題の複雑さと獲得APの両方が変わります。",
+        "Easy: 50% AP. Medium: 75% AP. Hard: 100% AP. The daily maximum remains 100 AP.": "簡単：AP 50%。普通：AP 75%。難しい：AP 100%。1日の上限は100 APです。"
+    },
+    "zh-CN": {
+        "No matching signal": "没有匹配的信号",
+        "The selected tier changes both challenge complexity and AP payout.": "所选难度会同时改变挑战复杂度和 AP 奖励。",
+        "Easy: 50% AP. Medium: 75% AP. Hard: 100% AP. The daily maximum remains 100 AP.": "简单：50% AP。中等：75% AP。困难：100% AP。每日上限仍为 100 AP。"
+    },
+    "hi": {
+        "No matching signal": "कोई मेल खाता संकेत नहीं",
+        "The selected tier changes both challenge complexity and AP payout.": "चुना गया स्तर चुनौती की जटिलता और AP पुरस्कार दोनों बदलता है।",
+        "Easy: 50% AP. Medium: 75% AP. Hard: 100% AP. The daily maximum remains 100 AP.": "आसान: 50% AP। मध्यम: 75% AP। कठिन: 100% AP। दैनिक अधिकतम 100 AP ही रहेगा।"
+    },
+    "ko": {
+        "No matching signal": "일치하는 신호 없음",
+        "The selected tier changes both challenge complexity and AP payout.": "선택한 난이도에 따라 도전의 복잡도와 AP 보상이 모두 달라집니다.",
+        "Easy: 50% AP. Medium: 75% AP. Hard: 100% AP. The daily maximum remains 100 AP.": "쉬움: AP 50%. 보통: AP 75%. 어려움: AP 100%. 일일 최대치는 100 AP로 유지됩니다."
+    },
+    "es": {
+        "No matching signal": "No hay señal coincidente",
+        "The selected tier changes both challenge complexity and AP payout.": "El nivel elegido cambia tanto la complejidad del desafío como la recompensa de AP.",
+        "Easy: 50% AP. Medium: 75% AP. Hard: 100% AP. The daily maximum remains 100 AP.": "Fácil: 50% AP. Medio: 75% AP. Difícil: 100% AP. El máximo diario sigue siendo 100 AP."
+    },
+    "fr": {
+        "No matching signal": "Aucun signal correspondant",
+        "The selected tier changes both challenge complexity and AP payout.": "Le niveau choisi modifie à la fois la complexité du défi et la récompense en AP.",
+        "Easy: 50% AP. Medium: 75% AP. Hard: 100% AP. The daily maximum remains 100 AP.": "Facile : 50 % d’AP. Moyen : 75 %. Difficile : 100 %. Le maximum quotidien reste de 100 AP."
+    },
+    "de": {
+        "No matching signal": "Kein passendes Signal",
+        "The selected tier changes both challenge complexity and AP payout.": "Die gewählte Stufe verändert sowohl die Herausforderungskomplexität als auch die AP-Belohnung.",
+        "Easy: 50% AP. Medium: 75% AP. Hard: 100% AP. The daily maximum remains 100 AP.": "Leicht: 50 % AP. Mittel: 75 % AP. Schwer: 100 % AP. Das Tagesmaximum bleibt bei 100 AP."
+    }
+}
+for _locale, _phrases in _ARCADE_TIER_REWARD_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
