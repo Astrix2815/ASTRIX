@@ -635,7 +635,7 @@ class DifficultyModeTests(unittest.TestCase):
 class ArcadeInteractionFlowTests(unittest.IsolatedAsyncioTestCase):
     def test_private_arcade_guidance_is_localized_for_all_supported_locales(self):
         source = "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens."
-        for locale in ("en", "vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
             with self.subTest(locale=locale):
                 self.assertNotEqual(ui_text(locale, source), source)
 
