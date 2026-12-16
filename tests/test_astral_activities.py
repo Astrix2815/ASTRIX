@@ -407,6 +407,7 @@ class ConstellationMemoryTests(unittest.TestCase):
         self.assertIn('@activities_admin.command(name="player")', source)
         self.assertIn('@activities_admin.command(name="reset")', source)
         self.assertIn('@activities_admin.command(name="preview")', source)
+        self.assertIn('qualified.startswith("activities admin")', source)
         self.assertIn('daily["played"] = []', source)
         self.assertIn("Lifetime AP, spendable AP and weekly leaderboard scores were not changed.", source)
 
