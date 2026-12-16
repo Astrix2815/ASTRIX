@@ -669,6 +669,15 @@ class ArcadeInteractionFlowTests(unittest.TestCase):
         )
         self.assertTrue(await cog.cog_check(ctx))
 
+    def test_raid_copy_never_implies_a_squad_or_team(self):
+        for locale, copy in activities._RAID_COPY.items():
+            prompt = copy["modes"][0][1]
+            with self.subTest(locale=locale):
+                self.assertNotIn("squad", prompt.casefold())
+                self.assertNotIn("小队", prompt)
+                self.assertNotIn("दस्ते", prompt)
+                self.assertNotIn("Đội", prompt)
+
     def test_owner_diagnostic_commands_are_registered(self):
         root = next(
             command for command in activities.AstralActivities.__cog_commands__
