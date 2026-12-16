@@ -526,3 +526,65 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
                         if placeholder in template:
                             self.assertIn(placeholder, translated)
 
+
+
+class DifficultyModeTests(unittest.TestCase):
+    def test_difficulty_rewards_respect_each_game_cap(self):
+        expected = {
+            "memory": (15, 23, 30),
+            "cipher": (15, 23, 30),
+            "expedition": (10, 15, 20),
+            "raid": (10, 15, 20),
+        }
+        for game, values in expected.items():
+            with self.subTest(game=game):
+                actual = tuple(
+                    activities._difficulty_reward(game, difficulty)
+                    for difficulty in ("easy", "medium", "hard")
+                )
+                self.assertEqual(actual, values)
+                self.assertLessEqual(actual[-1], activities.REWARDS[game])
+
+    def test_difficulty_choice_pressure_is_three_four_or_five(self):
+        for difficulty, count in (("easy", 3), ("medium", 4), ("hard", 5)):
+            with self.subTest(difficulty=difficulty):
+                choices = activities._difficulty_options(
+                    "CORRECT", ["CORRECT", "WRONG A", "WRONG B", "WRONG C"],
+                    difficulty, "en",
+                )
+                self.assertEqual(len(choices), count)
+                self.assertEqual(len(set(choices)), count)
+                self.assertIn("CORRECT", choices)
+
+    def test_all_four_generators_keep_a_valid_answer_at_each_difficulty(self):
+        for difficulty in ("easy", "medium", "hard"):
+            for _ in range(12):
+                with self.subTest(difficulty=difficulty):
+                    reveal, question, answer, options, explanation = activities._make_memory_challenge("en", difficulty)
+                    self.assertIn(answer, options)
+                    prompt, answer, options, explanation = activities._make_cipher_challenge("en", difficulty)
+                    self.assertIn(answer, options)
+                    prompt, answer, options, explanation = activities._make_expedition_challenge("en", difficulty)
+                    self.assertIn(answer, options)
+                    prompt, answer, options, explanation = activities._make_raid_challenge("en", difficulty)
+                    self.assertIn(answer, options)
+
+    def test_difficulty_labels_cover_every_selectable_language(self):
+        for locale in ("en", "vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
+            with self.subTest(locale=locale):
+                labels = [activities._difficulty_name(locale, tier) for tier in ("easy", "medium", "hard")]
+                self.assertEqual(len(set(labels)), 3)
+                self.assertTrue(all(labels))
+
+    def test_stitch_activity_renderer_has_pc_and_phone_layouts(self):
+        from museum.stitch_renderers import render_activity_banner
+        desktop = render_activity_banner(
+            "memory", "HARD", "SCORE RUN", "Constellation Memory",
+            "Observation phase", "✦ ◇ ⌘", "Pattern recall", phone_mode=False,
+        )
+        phone = render_activity_banner(
+            "memory", "HARD", "SCORE RUN", "Constellation Memory",
+            "Observation phase", "✦ ◇ ⌘", "Pattern recall", phone_mode=True,
+        )
+        self.assertEqual(desktop.size, (1200, 770))
+        self.assertEqual(phone.size, (720, 1080))
