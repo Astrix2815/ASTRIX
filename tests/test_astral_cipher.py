@@ -114,8 +114,8 @@ class AstralCipherTests(unittest.TestCase):
                 with self.subTest(tier=tier, mode=mode):
                     self.assertTrue(prompt)
                     self.assertTrue(explanation)
-                    self.assertEqual(len(options), 10)
-                    self.assertEqual(len(set(options)), 10)
+                    self.assertEqual(len(options), 12)
+                    self.assertEqual(len(set(options)), 12)
                     self.assertIn(answer, options)
                     if tier == "impossible":
                         self.assertEqual(activities._difficulty_options(answer, options, tier), [])
