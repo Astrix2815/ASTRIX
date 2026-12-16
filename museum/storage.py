@@ -1032,6 +1032,28 @@ class SaveStorage:
     snap._astrix_base = base_snapshot
     return snap
 
+  def load_player_context(self, uid: str, guild_id: int | None = None) -> tuple[dict, str | None]:
+    """Read one player's locale settings and guild timezone without copying all saves."""
+    key = str(uid)
+    with self._load_cache_lock:
+      signature = self._disk_signature()
+      if (
+          self._load_cache_data is None
+          or signature != self._load_cache_signature
+      ):
+        data = self._read_disk()
+        self._load_cache_data = copy.deepcopy(data)
+        self._load_cache_signature = self._disk_signature()
+      raw_player = self._load_cache_data.get(key)
+      player = copy.deepcopy(self.normalize_player(raw_player if isinstance(raw_player, dict) else {}))
+      guild_zones = self._load_cache_data.get("_guild_timezones", {})
+      guild_timezone = (
+          guild_zones.get(str(guild_id))
+          if guild_id is not None and isinstance(guild_zones, dict)
+          else None
+      )
+      return player, guild_timezone
+
   def load_player(self, uid: str) -> dict:
     """Return an isolated player snapshot without copying every player's save."""
     key = str(uid)
