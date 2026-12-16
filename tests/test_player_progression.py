@@ -14,7 +14,7 @@ class PlayerProgressionTests(unittest.TestCase):
         self.assertEqual(result["score"]["dimensions"]["dig"], 6)
 
     def test_collector_progresses_and_keeps_all_collection_roles(self):
-        player = {"museum_lv": 1, "dig_lv": 1, "completed": list(range(400))}
+        player = {"museum_lv": 1, "dig_lv": 1, "completed": [f"entry-{i}" for i in range(400)]}
         result = progression.evaluate_player_roles(player)
         self.assertEqual(result["main"], "ASTRIX • Explorer")
         self.assertEqual(len(result["collection"]), 6)
