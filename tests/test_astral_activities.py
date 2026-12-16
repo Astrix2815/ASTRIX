@@ -92,6 +92,42 @@ class PracticeModeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(interaction.response.message)
         self.assertFalse(view.finished)
 
+    async def test_wrong_answer_consumes_attempt_without_awarding_spendable_ap(self):
+        class FakeCog:
+            def __init__(self):
+                self.records = []
+
+            async def _interaction_allowed(self, interaction):
+                return True
+
+            async def record_result(self, *args, **kwargs):
+                self.records.append(args)
+                return "Challenge completed: +0 Astral Points."
+
+        class FakeResponse:
+            def __init__(self):
+                self.kwargs = None
+
+            async def edit_message(self, **kwargs):
+                self.kwargs = kwargs
+
+        cog = FakeCog()
+        interaction = SimpleNamespace(
+            user=SimpleNamespace(id=42),
+            response=FakeResponse(),
+        )
+        view = activities.ActivityGameView(
+            cog, 42, "en", "cipher", "RIGHT",
+            ["RIGHT", "WRONG-1", "WRONG-2", "WRONG-3"],
+            30, "The correct signal is RIGHT.", reward_eligible=True,
+        )
+        await view._choose("WRONG-1")(interaction)
+
+        self.assertEqual(len(cog.records), 1)
+        self.assertEqual(cog.records[0][2:], (0, False))
+        self.assertIn("+0 Astral Points", interaction.response.kwargs["embed"].description)
+        self.assertTrue(view.finished)
+
     async def test_practice_completion_never_calls_score_or_save_path(self):
         class FakeCog:
             async def _interaction_allowed(self, interaction):
@@ -429,10 +465,19 @@ class ConstellationMemoryTests(unittest.TestCase):
             [10, 15, 20],
         )
         for tier, count in (("easy", 3), ("medium", 4), ("hard", 5)):
-            options = activities._difficulty_options("correct", ["correct", "wrong-1", "wrong-2", "wrong-3"], tier)
+            options = activities._difficulty_options(
+                "correct", ["correct", "wrong-1", "wrong-2", "wrong-3", "wrong-4", "wrong-5"], tier
+            )
             self.assertEqual(len(options), count)
             self.assertEqual(len(set(options)), count)
             self.assertIn("correct", options)
+            self.assertNotIn("No matching signal", options)
+        # A four-sector encounter must stay at four real options even on Hard.
+        bounded = activities._difficulty_options(
+            "North", ["North", "East", "South", "West"], "hard"
+        )
+        self.assertEqual(len(bounded), 4)
+        self.assertEqual(set(bounded), {"North", "East", "South", "West"})
         hard_total = sum(activities._difficulty_reward(key, "hard") for key in activities.LABELS)
         self.assertEqual(hard_total, activities.DAILY_CAP)
 
@@ -444,11 +489,38 @@ class ConstellationMemoryTests(unittest.TestCase):
                     cipher = activities._make_cipher_challenge("en", difficulty)
                     expedition = activities._make_expedition_challenge("en", difficulty)
                     raid = activities._make_raid_challenge("en", difficulty)
-                    for result in (memory[1:5], cipher, expedition, raid):
+                    generated = (
+                        ("memory", memory[1:5]),
+                        ("cipher", cipher),
+                        ("expedition", expedition),
+                        ("raid", raid),
+                    )
+                    expected = {
+                        "memory": {"easy": 3, "medium": 4, "hard": 5}[difficulty],
+                        "cipher": {"easy": 3, "medium": 4, "hard": 5}[difficulty],
+                        "expedition": 4,
+                        "raid": 4,
+                    }
+                    for game_key, result in generated:
                         answer, options = result[1], result[2]
                         self.assertIn(answer, options)
-                        self.assertEqual(len(options), 4)
-                        self.assertEqual(len(set(options)), 4)
+                        self.assertEqual(len(options), expected[game_key])
+                        self.assertEqual(len(set(options)), len(options))
+
+    def test_memory_grid_target_uses_shape_not_color_alone(self):
+        modes = ("sequence", "grid", "match", "shift", "echo", "nback", "pattern", "path")
+        original_choice = random.choice
+
+        def choose(options):
+            if tuple(options) == modes:
+                return "grid"
+            return original_choice(options)
+
+        with patch.object(activities.random, "choice", side_effect=choose):
+            reveal, question, answer, options, explanation = activities._make_memory_challenge("en", "hard")
+        self.assertIn("◆", reveal)
+        self.assertIn("·", reveal)
+        self.assertEqual(options.count(answer), 1)
 
     def test_memory_grid_size_tracks_selected_difficulty(self):
         modes = ("sequence", "grid", "match", "shift", "echo", "nback", "pattern", "path")
@@ -781,6 +853,8 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("guild.chunk(cache=True)", source)
         self.assertIn("_sync_progression_role(\n                member, player=player, roles_ready=True,", source)
         self.assertIn("progression_sync_target_ids(\n                member_role_ids, managed_role_ids,", source)
+        self.assertIn("explorer_role_target_ids(member_role_ids, explorer_role_ids)", source)
+        self.assertIn('explorer_role_names = {\n            "ASTRIX • Explorer",', source)
         self.assertIn("legacy_explorer = ctx.guild.get_role(1582443916698063035)", source)
         self.assertIn("legacy_explorer = guild.get_role(1582443916698063035)", source)
         self.assertIn("Synchronizing progression roles…", source)
