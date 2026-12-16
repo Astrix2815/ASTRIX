@@ -314,6 +314,24 @@ class ConstellationMemoryTests(unittest.TestCase):
                 self.assertEqual(len(options), 4)
                 self.assertEqual(len(set(options)), 4)
 
+    def test_hard_hazard_scan_uses_one_unambiguous_localized_pressure_rule(self):
+        modes = ("hazard_scan", "resonance", "echo_map", "relic_trace")
+        original_choice = random.choice
+        for locale in ("en", "vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
+            def choose(options):
+                if tuple(options) == modes:
+                    return "hazard_scan"
+                return original_choice(options)
+
+            with patch.object(activities.random, "choice", side_effect=choose):
+                prompt, answer, options, explanation = activities._make_expedition_challenge(locale, "hard")
+            with self.subTest(locale=locale):
+                self.assertIn(answer, options)
+                self.assertEqual(len(options), 4)
+                self.assertEqual(prompt.count("%"), 4)
+                self.assertTrue(explanation)
+                self.assertNotEqual(prompt, _UNUSED := "")
+
     def test_expedition_scanner_copy_is_localized_for_supported_locales(self):
         locales = ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de")
         templates = (
