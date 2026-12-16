@@ -4,6 +4,26 @@ from datetime import date, datetime, timedelta
 from _loader import load
 
 economy = load("economy")
+redeem = load("redeem")
+
+
+class RedeemCodeTests(unittest.TestCase):
+  def test_first_code_has_shards_coins_and_random_character(self):
+    reward = redeem.REDEEM_CODES["ASTRIX100"]
+    self.assertEqual(reward["shards"], 100)
+    self.assertEqual(reward["coins"], 20_000)
+    self.assertTrue(reward["random_character"])
+    self.assertFalse(reward["random_geode"])
+
+  def test_second_code_has_coins_character_and_random_geode(self):
+    reward = redeem.REDEEM_CODES["MUSEUM50K"]
+    self.assertEqual(reward["coins"], 50_000)
+    self.assertTrue(reward["random_character"])
+    self.assertTrue(reward["random_geode"])
+
+  def test_code_normalization(self):
+    self.assertEqual(redeem.normalize_redeem_code(" astrix100 "), "ASTRIX100")
+    self.assertEqual(redeem.normalize_redeem_code("museum50k"), "MUSEUM50K")
 
 
 class ExpeditionTimerTests(unittest.TestCase):
