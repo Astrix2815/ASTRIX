@@ -311,5 +311,41 @@ class ConstellationMemoryTests(unittest.TestCase):
 
 
 
+    def test_memory_grid_has_exactly_one_valid_target(self):
+        modes = ("sequence", "grid", "match", "shift", "echo", "nback", "pattern", "path")
+        original_choice = random.choice
+        def choose(options):
+            if tuple(options) == modes:
+                return "grid"
+            return original_choice(options)
+        with patch.object(activities.random, "choice", side_effect=choose):
+            reveal, question, answer, options, explanation = activities._make_memory_challenge("en")
+        self.assertEqual(reveal.count("🟪"), 1)
+        self.assertIn(answer, options)
+        self.assertEqual(len(set(options)), 4)
+
+    def test_echo_map_exposes_all_sector_clues_so_it_is_solvable(self):
+        original_choice = random.choice
+        modes = ("hazard_scan", "resonance", "echo_map", "relic_trace")
+        def choose(options):
+            if tuple(options) == modes:
+                return "echo_map"
+            return original_choice(options)
+        with patch.object(activities.random, "choice", side_effect=choose):
+            prompt, answer, options, explanation = activities._make_expedition_challenge("en")
+        self.assertIn("North:", prompt)
+        self.assertIn("East:", prompt)
+        self.assertIn("South:", prompt)
+        self.assertIn("West:", prompt)
+        self.assertIn(answer, options)
+
+    def test_cipher_difficulty_variants_keep_valid_answers(self):
+        for _ in range(300):
+            prompt, answer, options, explanation = activities._make_cipher_challenge("en")
+            self.assertTrue(prompt and explanation)
+            self.assertIn(answer, options)
+            self.assertEqual(len(options), 4)
+            self.assertEqual(len(set(options)), 4)
+
 if __name__ == "__main__":
     unittest.main()
