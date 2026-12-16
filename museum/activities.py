@@ -393,7 +393,7 @@ _RAID_COPY = {
     "en": {
         "label": "Astral Raid",
         "modes": (
-            ("weakpoint", "The Rift Warden exposes one weak sector: {scan}. Which sector should the squad strike?", "The {sector} sector is exposed; striking there breaks the Warden's guard."),
+            ("weakpoint", "The Rift Warden exposes one weak sector: {scan}. Which sector should you strike?", "The {sector} sector is exposed; striking there breaks the Warden's guard."),
             ("shield", "The Warden cycles its shields in this order: {cycle}. Which sector is vulnerable during phase {phase}?", "During phase {phase}, the {sector} sector is unshielded."),
             ("power", "Route exactly {target} units of energy. Sector capacities: {scan}. Which sector has the matching conduit?", "The {sector} conduit carries exactly {target} units."),
             ("intercept", "Intercept the Warden's signal. The decoded marker is {marker}; sector markers: {scan}. Which sector matches?", "The {sector} sector carries marker {marker}."),
@@ -402,7 +402,7 @@ _RAID_COPY = {
     "vi": {
         "label": "Đột Kích Tinh Tú",
         "modes": (
-            ("weakpoint", "Hộ Vệ Khe Nứt để lộ một điểm yếu: {scan}. Đội nên tấn công khu vực nào?", "Khu vực {sector} đang lộ điểm yếu; tấn công tại đó sẽ phá vỡ phòng thủ."),
+            ("weakpoint", "Hộ Vệ Khe Nứt để lộ một điểm yếu: {scan}. Bạn nên tấn công khu vực nào?", "Khu vực {sector} đang lộ điểm yếu; tấn công tại đó sẽ phá vỡ phòng thủ."),
             ("shield", "Hộ Vệ luân chuyển khiên theo thứ tự: {cycle}. Khu vực nào mất khiên ở pha {phase}?", "Ở pha {phase}, khu vực {sector} không có khiên."),
             ("power", "Điều hướng chính xác {target} đơn vị năng lượng. Công suất các khu vực: {scan}. Đường dẫn nào khớp?", "Đường dẫn tại {sector} mang đúng {target} đơn vị năng lượng."),
             ("intercept", "Đánh chặn tín hiệu của Hộ Vệ. Ký hiệu giải mã là {marker}; ký hiệu từng khu vực: {scan}. Khu vực nào khớp?", "Khu vực {sector} mang ký hiệu {marker}."),
@@ -420,7 +420,7 @@ _RAID_COPY = {
     "zh-CN": {
         "label": "星界突袭",
         "modes": (
-            ("weakpoint", "裂隙守卫露出了一个弱点区域：{scan}。小队应该攻击哪里？", "{sector}区域正处于暴露状态，攻击那里即可击破守卫的防御。"),
+            ("weakpoint", "裂隙守卫露出了一个弱点区域：{scan}。你应该攻击哪个区域？", "{sector}区域正处于暴露状态，攻击那里即可击破守卫的防御。"),
             ("shield", "守卫的护盾循环顺序：{cycle}。第{phase}阶段哪个区域没有护盾？", "第{phase}阶段，{sector}区域没有护盾。"),
             ("power", "精确输送{target}单位能量。各区域容量：{scan}。哪个通道符合要求？", "{sector}通道恰好承载{target}单位能量。"),
             ("intercept", "拦截守卫信号。解码标记为{marker}；各区域标记：{scan}。哪个区域匹配？", "{sector}区域的标记是{marker}。"),
@@ -429,7 +429,7 @@ _RAID_COPY = {
     "hi": {
         "label": "एस्ट्रल रेड",
         "modes": (
-            ("weakpoint", "रिफ्ट रक्षक का एक कमजोर क्षेत्र खुला है: {scan}। दस्ते को किस क्षेत्र पर हमला करना चाहिए?", "{sector} क्षेत्र खुला है; वहीं हमला करने से रक्षक की ढाल टूटेगी।"),
+            ("weakpoint", "रिफ्ट रक्षक का एक कमजोर क्षेत्र खुला है: {scan}। आपको किस क्षेत्र पर हमला करना चाहिए?", "{sector} क्षेत्र खुला है; वहीं हमला करने से रक्षक की ढाल टूटेगी।"),
             ("shield", "रक्षक की ढाल का क्रम: {cycle}। चरण {phase} में कौन-सा क्षेत्र असुरक्षित है?", "चरण {phase} में {sector} क्षेत्र की ढाल बंद है।"),
             ("power", "ठीक {target} ऊर्जा इकाइयाँ भेजें। क्षेत्रों की क्षमता: {scan}। कौन-सा मार्ग मेल खाता है?", "{sector} मार्ग में ठीक {target} ऊर्जा इकाइयाँ हैं।"),
             ("intercept", "रक्षक का संकेत पकड़ें। डिकोड किया गया चिह्न {marker} है; क्षेत्र चिह्न: {scan}। कौन-सा क्षेत्र मेल खाता है?", "{sector} क्षेत्र पर {marker} चिह्न है।"),
