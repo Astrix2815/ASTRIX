@@ -1,4 +1,8 @@
 import unittest
+import os
+import tempfile
+from unittest.mock import patch
+from PIL import Image
 
 from museum.build_guides import (
     GAME_GUIDE_SOURCES,
@@ -10,6 +14,7 @@ from museum.build_guides import (
     list_game_guides,
     resolve_build_guide,
 )
+from museum.build_view import _find_uploaded_build_art
 
 
 class BuildGuideDirectoryTests(unittest.TestCase):
@@ -146,6 +151,29 @@ class BuildGuideDirectoryTests(unittest.TestCase):
         # have not had those sections curated.
         self.assertEqual(result["equipment_sets"], ())
         self.assertEqual(result["recommended_team"], ())
+
+    def test_build_art_resolver_never_reuses_root_character_portraits(self):
+        with tempfile.TemporaryDirectory() as root:
+            game_dir = os.path.join(root, "hsr")
+            os.makedirs(game_dir)
+            portrait = os.path.join(game_dir, "Acheron.png")
+            Image.new("RGB", (600, 900)).save(portrait)
+            fake_file = os.path.join(root, "museum", "build_view.py")
+            with patch("museum.build_view.os.path.abspath", return_value=fake_file):
+                self.assertIsNone(_find_uploaded_build_art({"game": "HSR", "name": "Acheron"}))
+
+    def test_build_art_resolver_accepts_explicit_build_assets_only(self):
+        with tempfile.TemporaryDirectory() as root:
+            game_dir = os.path.join(root, "hsr")
+            os.makedirs(game_dir)
+            build_art = os.path.join(game_dir, "Acheron_build.png")
+            Image.new("RGB", (1200, 700)).save(build_art)
+            fake_file = os.path.join(root, "museum", "build_view.py")
+            with patch("museum.build_view.os.path.abspath", return_value=fake_file):
+                self.assertEqual(
+                    _find_uploaded_build_art({"game": "HSR", "name": "Acheron"}),
+                    build_art,
+                )
 
     def test_unknown_names_do_not_create_fabricated_guides(self):
         self.assertIsNone(resolve_build_guide("Definitely Not A Playable Character"))
