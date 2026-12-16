@@ -492,10 +492,11 @@ class ActivitiesHub(discord.ui.View):
 
 
 class ActivityGameView(discord.ui.View):
-    def __init__(self, cog, owner_id, language, key, answer, options, reward, explanation):
+    def __init__(self, cog, owner_id, language, key, answer, options, reward, explanation, score_eligible=True):
         super().__init__(timeout=90)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.key, self.answer, self.reward = key, str(answer), int(reward)
+        self.score_eligible = bool(score_eligible)
         self.explanation, self.finished = explanation, False
         self.message = None
         for option in options:
@@ -525,8 +526,11 @@ class ActivityGameView(discord.ui.View):
             for item in self.children:
                 item.disabled = True
             correct = choice == self.answer
-            score = self.reward if correct else max(5, self.reward // 4)
-            result = await self.cog.record_result(interaction.user.id, self.key, score, correct)
+            if self.score_eligible:
+                score = self.reward if correct else max(5, self.reward // 4)
+                result = await self.cog.record_result(interaction.user.id, self.key, score, correct)
+            else:
+                result = ui_text(self.language, "Practice completed. No Astral Points or currency were awarded.")
             embed = discord.Embed(
                 title=ui_text(self.language, "Correct!" if correct else "Not quite!"),
                 description=ui_text(self.language, self.explanation + "\n" + result),
@@ -547,10 +551,11 @@ class ActivityGameView(discord.ui.View):
 
 
 class MemoryReadyView(discord.ui.View):
-    def __init__(self, cog, owner_id, language, question, answer, options, explanation):
+    def __init__(self, cog, owner_id, language, question, answer, options, explanation, score_eligible=True):
         super().__init__(timeout=45)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.question, self.answer = question, answer
+        self.score_eligible = bool(score_eligible)
         self.options, self.explanation = options, explanation
         self.finished = False
         self.message = None
@@ -572,14 +577,18 @@ class MemoryReadyView(discord.ui.View):
                 ui_text(self.language, "This challenge has already ended."), ephemeral=True
             )
         self.finished = True
+        title = _activity_label(self.language, "memory")
+        if not self.score_eligible:
+            title = _tr(self.language, "Practice: {game}", game=title)
         embed = discord.Embed(
-            title=ui_text(self.language, LABELS["memory"]),
+            title=title,
             description=self.question,
             color=discord.Color.blurple(),
         )
         view = ActivityGameView(
             self.cog, self.owner_id, self.language, "memory",
             self.answer, self.options, REWARDS["memory"], self.explanation,
+            score_eligible=self.score_eligible,
         )
         await interaction.response.edit_message(embed=embed, view=view)
         try:
@@ -676,11 +685,7 @@ class AstralActivities(commands.Cog):
             )
         language = await self._language(interaction.user.id)
         record = await self._record(interaction.user.id)
-        if key in record.get("played", []):
-            return await interaction.response.send_message(
-                ui_text(language, "You have already claimed today's reward for this game. Come back tomorrow!"),
-                ephemeral=True,
-            )
+        score_eligible = key not in record.get("played", [])
         if key == "memory":
             reveal, question, answer, options, explanation = _make_memory_challenge(language)
             embed = discord.Embed(
@@ -688,9 +693,12 @@ class AstralActivities(commands.Cog):
                 description=reveal,
                 color=discord.Color.blurple(),
             )
+            if not score_eligible:
+                embed.title = _tr(language, "Practice: {game}", game=_activity_label(language, key))
+                embed.add_field(name=ui_text(language, "Practice mode"), value=ui_text(language, "You have used today's scored attempt. This replay is for practice and awards no AP."), inline=False)
             view = MemoryReadyView(
                 self, interaction.user.id, language,
-                question, answer, options, explanation,
+                question, answer, options, explanation, score_eligible=score_eligible,
             )
             await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
             try:
@@ -704,14 +712,17 @@ class AstralActivities(commands.Cog):
             prompt, answer, options, explanation = _make_expedition_challenge(language)
         else:
             prompt, answer, options, explanation = _make_raid_challenge(language)
+        title = _activity_label(language, key)
         embed = discord.Embed(
-            title=_activity_label(language, key),
+            title=title if score_eligible else _tr(language, "Practice: {game}", game=title),
             description=prompt if key == "raid" else ui_text(language, prompt),
             color=discord.Color.blurple(),
         )
+        if not score_eligible:
+            embed.add_field(name=ui_text(language, "Practice mode"), value=ui_text(language, "You have used today's scored attempt. This replay is for practice and awards no AP."), inline=False)
         view = ActivityGameView(
             self, interaction.user.id, language, key, answer, options,
-            REWARDS[key], explanation,
+            REWARDS[key], explanation, score_eligible=score_eligible,
         )
         await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
         try:
@@ -780,10 +791,11 @@ class AstralActivities(commands.Cog):
             name=ui_text(language, "Fair-play reward rules"),
             value=ui_text(language,
                 "One score-eligible attempt per game each day. Daily cap: 100 Astral Points. "
-                "Mini-games award leaderboard AP only; no Coins, Fragments, Shards, Geode Stones or Curios."
+                "Mini-games award only non-spendable Astral Points; no Coins, Fragments, Shards or Geode Stones are awarded."
             ),
             inline=False,
         )
+        embed.add_field(name=ui_text(language, "Practice mode"), value=ui_text(language, "After using a game's daily scored attempt, you can replay it in practice mode. Practice runs award no AP."), inline=False)
         await ctx.send(embed=embed, view=ActivitiesHub(self, ctx.author.id, language))
 
     @activities.group(name="admin", invoke_without_command=True, hidden=True)
