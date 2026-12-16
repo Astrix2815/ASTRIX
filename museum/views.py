@@ -1,5 +1,6 @@
 import asyncio
 from datetime import datetime, timedelta
+from functools import lru_cache
 import hashlib
 import io
 import json
@@ -48,6 +49,22 @@ from museum.i18n import LANGUAGES, language_text, normalize_language, localize_e
 from museum.language_policy import SELECTABLE_LANGUAGE_CODES
 
 # Shared bounded render caches: keep Museum artwork warm across command invocations.
+@lru_cache(maxsize=16)
+def _read_ap_cosmetic_asset(item_id: str) -> bytes | None:
+  """Read one bundled AP cosmetic image; cache bytes for profile rerenders."""
+  try:
+    from museum.arcade_progression import COSMETIC_CATALOG
+    item = COSMETIC_CATALOG.get(str(item_id))
+    relative = item.get("image") if isinstance(item, dict) else None
+    if not relative:
+      return None
+    path = os.path.join(os.path.dirname(os.path.dirname(__file__)), relative)
+    with open(path, "rb") as handle:
+      return handle.read()
+  except (OSError, ImportError, TypeError):
+    return None
+
+
 _MUSEUM_GALLERY_CACHE: dict[tuple, bytes] = {}
 _MUSEUM_BANNER_CACHE: dict[tuple, bytes] = {}
 _ASTRIX_CURIO_IDS = frozenset(str(item.get("id") or "") for item in ASTRIX_CURIO_ARCHIVE)
@@ -6970,6 +6987,18 @@ class CuratorProfileView(discord.ui.View):
     self.entries = list(entries or [])
     self.player = dict(player or {})
     self.phone_mode = bool(self.player.get("phone_mode"))
+    equipped_frame = self.player.get("astral_arcade_equipped_frame")
+    if not equipped_frame and "Eclipse Profile Frame" in (self.player.get("astral_arcade_frames") or []):
+      equipped_frame = "eclipse_profile_frame"
+    self.avatar_frame_bytes = _read_ap_cosmetic_asset(str(equipped_frame)) if equipped_frame else None
+    primary_badge = self.player.get("astral_arcade_primary_badge")
+    if not primary_badge:
+      from museum.arcade_progression import COSMETIC_CATALOG
+      primary_badge = next((
+          item_id for item_id, item in COSMETIC_CATALOG.items()
+          if item.get("kind") == "badge" and item.get("value") in (self.player.get("astral_arcade_badges") or [])
+      ), None)
+    self.primary_badge_bytes = _read_ap_cosmetic_asset(str(primary_badge)) if primary_badge else None
     self.selected_details: list[str] = []
     self.active_section = "overview"
     self.message = None
@@ -7027,6 +7056,8 @@ class CuratorProfileView(discord.ui.View):
         tab=tab,
         image_loader=_open_entry_art,
         phone_mode=self.phone_mode,
+        avatar_frame_bytes=self.avatar_frame_bytes,
+        badge_bytes=self.primary_badge_bytes,
         _locale=render_player.get("language", "en"),
     )
     data = _stitch_renderers.to_png_bytes(image)
@@ -7223,21 +7254,6 @@ class CuratorProfileView(discord.ui.View):
     section = self.active_section
     banner_tab = section if section in self._tab_keys() else "overview"
     image_bytes = self._render_profile_dashboard(banner_tab)
-    if "Eclipse Profile Frame" in (self.player.get("astral_arcade_frames") or []):
-      frame_image = Image.open(io.BytesIO(image_bytes)).convert("RGBA")
-      frame_draw = ImageDraw.Draw(frame_image, "RGBA")
-      frame_width, frame_height = frame_image.size
-      frame_draw.rounded_rectangle(
-          (7, 7, frame_width - 8, frame_height - 8),
-          radius=24, outline=(155, 123, 255, 255), width=8,
-      )
-      frame_draw.rounded_rectangle(
-          (18, 18, frame_width - 19, frame_height - 19),
-          radius=18, outline=(85, 200, 232, 210), width=3,
-      )
-      frame_buffer = io.BytesIO()
-      frame_image.save(frame_buffer, format="PNG")
-      image_bytes = frame_buffer.getvalue()
     self.overview_image = image_bytes
     emoji, label, _ = self._section_meta(section)
     embed = discord.Embed(
