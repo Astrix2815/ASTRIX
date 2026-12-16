@@ -1907,7 +1907,7 @@ class HelpMenuView(discord.ui.LayoutView):
           ("a timezone (a tz)", "Choose the timezone used for local timers and history.", "timezone", True),
       ),
       "museum_activities": (
-          ("a activities (a activity / a mini)", "Open Constellation Memory, Astral Cipher and Geode Expedition. One scored attempt per game each day; rewards are non-spendable leaderboard points only.", "activities", True),
+          ("a activities (a activity / a mini)", "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.", "activities", True),
           ("a activities top", "Usage: a activities top — view the Astral Activities Hall of Explorers leaderboard.", "activities", False),
           ("a activities weekly", "Usage: a activities weekly — view the weekly Astral Activities leaderboard.", "activities", False),
       ),
