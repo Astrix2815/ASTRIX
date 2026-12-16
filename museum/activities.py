@@ -730,7 +730,7 @@ class ActivitiesHub(discord.ui.View):
                 # Re-render the actual Activities hub immediately in the
                 # newly selected layout instead of replying with a bare status
                 # embed and leaving the old controls on screen.
-                await self.cog.open_hub(interaction)
+                await self.cog.open_hub(interaction, edit=True)
                 return
             elif key == "statistics":
                 stats_by_game = player.get("arcade_game_stats")
@@ -1925,7 +1925,7 @@ class AstralActivities(commands.Cog):
             print(f"[ASTRIX] activity banner fallback: {type(exc).__name__}: {exc}", flush=True)
             return None
 
-    async def open_hub(self, interaction):
+    async def open_hub(self, interaction, edit=False):
         if not await self._interaction_allowed(interaction):
             return
         language = await self._language(interaction.user.id)
@@ -1956,16 +1956,21 @@ class AstralActivities(commands.Cog):
             ui_text(language, "One scored attempt per game each day. Practice remains unlimited after rewards are claimed."),
             [f"{remaining}/{DAILY_CAP} AP", f"{len(played)}/4 CLEARED"], phone_mode, language,
         )
+        view = ActivitiesHub(self, interaction.user.id, language)
         if visual is not None:
             embed.set_image(url="attachment://astral_arcade.png")
-            await interaction.response.send_message(
-                embed=embed, view=ActivitiesHub(self, interaction.user.id, language),
-                ephemeral=True, file=visual,
-            )
+            if edit:
+                await interaction.response.edit_message(
+                    embed=embed, view=view, attachments=[visual],
+                )
+            else:
+                await interaction.response.send_message(
+                    embed=embed, view=view, ephemeral=True, file=visual,
+                )
+        elif edit:
+            await interaction.response.edit_message(embed=embed, view=view, attachments=[])
         else:
-            await interaction.response.send_message(
-                embed=embed, view=ActivitiesHub(self, interaction.user.id, language), ephemeral=True,
-            )
+            await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
 
     async def open_intro(self, interaction, key):
         if not await self._interaction_allowed(interaction):
