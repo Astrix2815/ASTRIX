@@ -1110,8 +1110,7 @@ class ActivitiesExpertTierTests(unittest.TestCase):
             difficulty="hard",
         )
         self.assertIsNone(view.reveal_started_at)
-        with patch.object(activities.time, "monotonic", return_value=123.0), \\
-             patch.object(activities.asyncio, "create_task", return_value=SimpleNamespace(cancel=lambda: None)):
+        with patch.object(activities.time, "monotonic", return_value=123.0), patch.object(activities.asyncio, "create_task", return_value=SimpleNamespace(cancel=lambda: None)):
             view.start_reveal_timer()
         self.assertEqual(view.reveal_started_at, 123.0)
 
