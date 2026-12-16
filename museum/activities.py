@@ -962,6 +962,10 @@ class ActivityGameView(discord.ui.View):
                 ),
             )
             embed.set_footer(text=_activity_footer(self.language, not self.reward_eligible))
+            result_view = ActivityResultView(
+                self.cog, self.owner_id, self.language, self.key,
+                self.difficulty, self.phone_mode,
+            )
             visual = None
             if hasattr(self.cog, "_activity_file"):
                 visual = self.cog._activity_file(
@@ -975,9 +979,9 @@ class ActivityGameView(discord.ui.View):
                 )
             if visual is not None:
                 embed.set_image(url="attachment://astral_arcade.png")
-                await interaction.response.edit_message(embed=embed, view=self, attachments=[visual])
+                await interaction.response.edit_message(embed=embed, view=result_view, attachments=[visual])
             else:
-                await interaction.response.edit_message(embed=embed, view=self)
+                await interaction.response.edit_message(embed=embed, view=result_view)
         return callback
 
     async def on_timeout(self):
@@ -989,6 +993,46 @@ class ActivityGameView(discord.ui.View):
                 await self.message.edit(view=self)
             except (discord.NotFound, discord.Forbidden, discord.HTTPException):
                 pass
+
+
+class ActivityResultView(discord.ui.View):
+    """Post-run actions: repeat only as Practice or return to the private Hub."""
+
+    def __init__(self, cog, owner_id, language, key, difficulty, phone_mode=False):
+        super().__init__(timeout=180)
+        self.cog, self.owner_id, self.language = cog, int(owner_id), language
+        self.key, self.difficulty = key, difficulty
+        self.phone_mode = bool(phone_mode)
+        again = discord.ui.Button(label=ui_text(language, "Practice Again"), style=discord.ButtonStyle.primary)
+        again.callback = self._practice
+        self.add_item(again)
+        hub = discord.ui.Button(label=ui_text(language, "Back to Hub"), style=discord.ButtonStyle.secondary)
+        hub.callback = self._hub
+        self.add_item(hub)
+        localize_view(self, language)
+
+    async def _practice(self, interaction):
+        if not await self.cog._interaction_allowed(interaction):
+            return
+        if interaction.user.id != self.owner_id:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge belongs to another player."), ephemeral=True
+            )
+        await self.cog.open_game(interaction, self.key, self.difficulty, force_practice=True)
+
+    async def _hub(self, interaction):
+        if not await self.cog._interaction_allowed(interaction):
+            return
+        if interaction.user.id != self.owner_id:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge belongs to another player."), ephemeral=True
+            )
+        await self.cog.open_hub(interaction)
+
+    async def on_timeout(self):
+        for item in self.children:
+            item.disabled = True
+
 
 
 class RaidBattleView(discord.ui.View):
@@ -1142,6 +1186,10 @@ class RaidBattleView(discord.ui.View):
                 else discord.Color.from_rgb(91, 96, 130),
             )
             embed.set_footer(text=_activity_footer(self.language, not self.reward_eligible))
+            result_view = ActivityResultView(
+                self.cog, self.owner_id, self.language, "raid",
+                self.difficulty, self.phone_mode,
+            )
             visual = None
             if hasattr(self.cog, "_activity_file"):
                 visual = self.cog._activity_file(
@@ -1157,10 +1205,10 @@ class RaidBattleView(discord.ui.View):
             if visual is not None:
                 embed.set_image(url="attachment://astral_arcade.png")
                 await interaction.response.edit_message(
-                    embed=embed, view=self, attachments=[visual]
+                    embed=embed, view=result_view, attachments=[visual]
                 )
             else:
-                await interaction.response.edit_message(embed=embed, view=self)
+                await interaction.response.edit_message(embed=embed, view=result_view)
         return callback
 
     async def on_timeout(self):
@@ -1632,7 +1680,7 @@ class AstralActivities(commands.Cog):
         _, player = await self._load_player(interaction.user.id)
         phone_mode = bool(player.get("phone_mode"))
         record = await self._record(interaction.user.id)
-        reward_eligible = _reward_eligible(record, key)
+        reward_eligible = _reward_eligible(record, key) and not force_practice
         title = _activity_label(language, key)
         tier_lines = []
         for tier in ("easy", "medium", "hard"):
@@ -1665,7 +1713,7 @@ class AstralActivities(commands.Cog):
             ephemeral=True, **kwargs,
         )
 
-    async def open_game(self, interaction, key, difficulty="medium"):
+    async def open_game(self, interaction, key, difficulty="medium", force_practice=False):
         # Defense in depth: every entry point must enforce the category allowlist.
         if not await self._interaction_allowed(interaction):
             return
