@@ -114,6 +114,10 @@ class ConstellationMemoryTests(unittest.TestCase):
             "SCORE RUN COMPLETE", "PRACTICE COMPLETE",
             "CORRECT", "REVIEW", "ACHIEVEMENTS", "WINS", "WIN RATE",
             "PRACTICE", "AVAILABLE", "up to", "DAILY AP BALANCE", "remaining",
+            "FAIR-PLAY PROTOCOL",
+            "The Museum systems are still loading. Please try again.",
+            "The Museum systems are still loading.",
+            "Today's reward for this game has already been claimed.",
         )
         for locale in ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
             for label in labels:
