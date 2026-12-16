@@ -617,7 +617,7 @@ class ActivitiesHub(discord.ui.View):
                     else:
                         owned = item["value"] in (player.get("astral_arcade_titles") or [])
                     status = ui_text(self.language, "OWNED") if owned else f"{item['cost']} AP"
-                    lines.append(f"• **{item['name']}** — {status}\n  a activities cosmetic_buy {item_id}")
+                    lines.append(f"• **{ui_text(self.language, item['name'])}** — {status}\n  a activities cosmetic_buy {item_id}")
                 embed = discord.Embed(
                     title=ui_text(self.language, "✦ ASTRAL COSMETIC EXCHANGE"),
                     description="\n".join(lines),
@@ -632,7 +632,7 @@ class ActivitiesHub(discord.ui.View):
                 points = int(season.get("points", 0) or 0) if season.get("season") == season_id else 0
                 claimed = set(season.get("claimed") or []) if season.get("season") == season_id else set()
                 lines = [
-                    f"• **{milestone['points']} AP** — {milestone['value']} · "
+                    f"• **{milestone['points']} AP** — {ui_text(self.language, milestone['value'])} · "
                     f"{'CLAIMED' if milestone['id'] in claimed else ('READY' if points >= milestone['points'] else 'LOCKED')}"
                     for milestone in SEASON_MILESTONES
                 ]
@@ -1362,7 +1362,7 @@ class AstralActivities(commands.Cog):
             else:
                 owned = item["value"] in (player.get("astral_arcade_titles") or [])
             status = ui_text(language, "OWNED") if owned else f"{item['cost']} AP"
-            lines.append(f"• **{item['name']}** — {status} · a activities cosmetic_buy {item_id}")
+            lines.append(f"• **{ui_text(self.language, item['name'])}** — {status} · a activities cosmetic_buy {item_id}")
         embed = discord.Embed(
             title=ui_text(language, "✦ ASTRAL COSMETIC EXCHANGE"),
             description="\n".join(lines),
@@ -1400,7 +1400,7 @@ class AstralActivities(commands.Cog):
             return await ctx.send(ui_text(language, "Unknown cosmetic item. Check a activities cosmetics."))
         await ctx.send(_tr(
             language, "Purchased {item} for {cost} AP. Spendable AP: {balance}.",
-            item=result["name"], cost=result["cost"], balance=result["balance"],
+            item=ui_text(language, result["name"]), cost=result["cost"], balance=result["balance"],
         ))
 
     @activities.command(name="season", description="View or claim four-week Astral Arcade season rewards")
@@ -1426,7 +1426,7 @@ class AstralActivities(commands.Cog):
         if str(action).lower() == "claim":
             if not rewards:
                 return await ctx.send(ui_text(language, "No new seasonal rewards are ready to claim."))
-            lines = [f"• {item['value']} — {item['points']} AP milestone ({item.get('season', 'Season')})" for item in rewards]
+            lines = [f"• {ui_text(self.language, item['value'])} — {item['points']} AP milestone ({item.get('season', 'Season')})" for item in rewards]
             return await ctx.send(_tr(language, "Season rewards claimed for {season}:\n{rewards}", season=season_id, rewards="\n".join(lines)))
         claimed = set(season.get("claimed") or [])
         lines = []
@@ -1434,7 +1434,7 @@ class AstralActivities(commands.Cog):
             done = milestone["id"] in claimed
             ready = points >= milestone["points"] and not done
             status = ui_text(language, "CLAIMED") if done else (ui_text(language, "READY TO CLAIM") if ready else ui_text(language, "LOCKED"))
-            lines.append(f"• **{milestone['points']} AP** — {milestone['value']} ({milestone['kind']}) · {status}")
+            lines.append(f"• **{milestone['points']} AP** — {ui_text(self.language, milestone['value'])} ({milestone['kind']}) · {status}")
         embed = discord.Embed(
             title=ui_text(language, "✦ ASTRAL ARCADE SEASON"),
             description=_tr(language, "Season {season} · Earned {points} AP this season.\n\n{rewards}\n\nUse a activities season claim to collect reached milestones.", season=season_id, points=points, rewards="\n".join(lines)),
