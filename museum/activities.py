@@ -725,14 +725,56 @@ class AstralActivities(commands.Cog):
         (100, "ASTRIX • Lv.100 — Paragon", 0xF1C40F),
     )
 
-    async def _sync_progression_role(self, member, player=None):
-        """Keep exactly the highest earned ASTRIX level role; return an auditable status."""
-        if not isinstance(member, discord.Member) or member.guild is None:
-            return "invalid_member"
-        guild = member.guild
+    async def _ensure_progression_roles(self, guild):
+        """Create the complete progression role ladder and enforce its palette/order."""
         bot_member = guild.me
         if bot_member is None or not bot_member.guild_permissions.manage_roles:
             return "missing_manage_roles"
+        roles_by_name = {role.name: role for role in guild.roles}
+        for _, name, color in self._PROGRESSION_ROLE_TIERS:
+            role = roles_by_name.get(name)
+            if role is None:
+                try:
+                    role = await guild.create_role(
+                        name=name,
+                        colour=discord.Colour(color),
+                        reason="Create ASTRIX progression role ladder",
+                    )
+                    roles_by_name[name] = role
+                except discord.Forbidden:
+                    return "missing_role_permission"
+                except discord.HTTPException:
+                    return "role_creation_failed"
+            elif role.colour.value != color:
+                try:
+                    await role.edit(
+                        colour=discord.Colour(color),
+                        reason="Enforce ASTRIX progression role palette",
+                    )
+                except discord.Forbidden:
+                    return "missing_role_permission"
+                except discord.HTTPException:
+                    return "role_color_update_failed"
+        ordered = [roles_by_name[name] for _, name, _ in self._PROGRESSION_ROLE_TIERS]
+        if any(role >= bot_member.top_role for role in ordered):
+            return "role_hierarchy_blocked"
+        try:
+            top_position = bot_member.top_role.position
+            base_position = max(1, top_position - len(ordered))
+            if any(role.position != base_position + index for index, role in enumerate(ordered)):
+                await guild.edit_role_positions(
+                    positions={role: base_position + index for index, role in enumerate(ordered)},
+                    reason="Order ASTRIX progression roles from lowest to highest level",
+                )
+        except (AttributeError, discord.Forbidden, discord.HTTPException):
+            return "role_order_warning"
+        return "ready"
+
+    async def _sync_progression_role(self, member, player=None):
+        """Assign only the highest earned tier after ensuring the full role ladder."""
+        if not isinstance(member, discord.Member) or member.guild is None:
+            return "invalid_member"
+        guild = member.guild
         game = self._game()
         if game is None:
             return "museum_unavailable"
@@ -742,44 +784,17 @@ class AstralActivities(commands.Cog):
             level = max(1, int(player.get("museum_lv", 1) or 1))
         except (TypeError, ValueError, AttributeError):
             return "invalid_player_data"
+        setup_status = await self._ensure_progression_roles(guild)
+        if setup_status != "ready":
+            return setup_status
         eligible = [item for item in self._PROGRESSION_ROLE_TIERS if item[0] <= level]
         if not eligible:
             return "below_threshold"
-        managed_names = {item[1] for item in self._PROGRESSION_ROLE_TIERS}
         roles_by_name = {role.name: role for role in guild.roles}
-        for tier, name, color in reversed(eligible):
-            if name not in roles_by_name:
-                try:
-                    role = await guild.create_role(
-                        name=name, colour=discord.Colour(color),
-                        reason="ASTRIX automatic curator progression role",
-                    )
-                    roles_by_name[name] = role
-                except discord.Forbidden:
-                    return "missing_role_permission"
-                except discord.HTTPException:
-                    return "role_creation_failed"
-        existing_tiers = [
-            item for item in self._PROGRESSION_ROLE_TIERS
-            if item[1] in roles_by_name
-        ]
-        ordered = [roles_by_name[name] for _, name, _ in existing_tiers]
-        hierarchy_warning = False
-        try:
-            top_position = bot_member.top_role.position
-            base_position = max(1, top_position - len(ordered))
-            if any(role.position != base_position + index for index, role in enumerate(ordered)):
-                await guild.edit_role_positions(
-                    positions={role: base_position + index for index, role in enumerate(ordered)},
-                    reason="Keep ASTRIX progression roles ordered by level",
-                )
-        except (AttributeError, discord.Forbidden, discord.HTTPException):
-            hierarchy_warning = True
         target = roles_by_name.get(eligible[-1][1])
         if target is None:
             return "role_missing"
-        if target >= bot_member.top_role:
-            return "role_hierarchy_blocked"
+        managed_names = {item[1] for item in self._PROGRESSION_ROLE_TIERS}
         current = [role for role in member.roles if role.name in managed_names]
         remove = [role for role in current if role.id != target.id]
         already_assigned = target in member.roles and not remove
@@ -792,8 +807,6 @@ class AstralActivities(commands.Cog):
             return "missing_role_permission"
         except discord.HTTPException:
             return "discord_api_error"
-        if hierarchy_warning:
-            return "synced_hierarchy_warning"
         return "already_synced" if already_assigned else "synced"
 
     @commands.Cog.listener()
@@ -837,6 +850,10 @@ class AstralActivities(commands.Cog):
             bot_member = guild.me
             if bot_member is None or not bot_member.guild_permissions.manage_roles:
                 continue
+            setup_status = await self._ensure_progression_roles(guild)
+            if setup_status != "ready":
+                print(f"[ASTRIX] Progression role setup for {guild.id}: {setup_status}", flush=True)
+                continue
             try:
                 await guild.chunk(cache=True)
             except (discord.Forbidden, discord.HTTPException):
@@ -866,6 +883,19 @@ class AstralActivities(commands.Cog):
         bot_member = ctx.guild.me
         if bot_member is None or not bot_member.guild_permissions.manage_roles:
             return await ctx.send("I need Manage Roles permission before I can synchronize progression roles.")
+        setup_status = await self._ensure_progression_roles(ctx.guild)
+        if setup_status != "ready":
+            explanations = {
+                "missing_role_permission": "I cannot create or edit roles. Check Manage Roles permission.",
+                "role_hierarchy_blocked": "Move the ASTRIX bot role above all progression roles in Server Settings > Roles.",
+                "role_creation_failed": "Discord rejected role creation. Check the bot role hierarchy and server role limit.",
+                "role_color_update_failed": "Discord rejected a progression role color update.",
+                "role_order_warning": "Roles were created, but Discord did not allow me to order them. Check the bot role hierarchy.",
+            }
+            return await ctx.send(
+                "Could not prepare the complete progression role ladder: "
+                + explanations.get(setup_status, setup_status)
+            )
         try:
             data = await asyncio.to_thread(game._load_saves)
             await ctx.guild.chunk(cache=True)

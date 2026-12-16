@@ -424,16 +424,28 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_role_sync_replaces_only_lower_progression_roles(self):
         class FakeRole:
-            def __init__(self, role_id, name, position):
+            def __init__(self, role_id, name, position, colour=0):
                 self.id, self.name, self.position = role_id, name, position
+                self.colour = SimpleNamespace(value=colour)
 
             def __ge__(self, other):
                 return self.position >= other.position
+
+            async def edit(self, colour=None, reason=None):
+                if colour is not None:
+                    self.colour = colour
 
         class FakeGuild:
             def __init__(self, roles, bot_member):
                 self.roles = roles
                 self.me = bot_member
+                self._next_role_id = 100
+
+            async def create_role(self, name, colour, reason=None):
+                role = FakeRole(self._next_role_id, name, 0, colour.value)
+                self._next_role_id += 1
+                self.roles.append(role)
+                return role
 
             async def edit_role_positions(self, positions, reason=None):
                 for role, position in positions.items():
@@ -471,6 +483,11 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
             # the Lv.10/Lv.20 roles already earned by another member.
             await cog._sync_progression_role(lower_member, player={"museum_lv": 5})
 
+        self.assertEqual(len([r for r in guild.roles if r.name in {t[1] for t in cog._PROGRESSION_ROLE_TIERS}]), 7)
+        self.assertEqual(
+            [next(r for r in guild.roles if r.name == name).colour.value for _, name, _ in cog._PROGRESSION_ROLE_TIERS],
+            [colour for _, _, colour in cog._PROGRESSION_ROLE_TIERS],
+        )
         self.assertIn(target, member.roles)
         self.assertNotIn(low, member.roles)
         self.assertNotIn(mid, member.roles)
