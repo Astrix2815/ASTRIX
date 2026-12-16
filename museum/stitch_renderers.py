@@ -482,9 +482,11 @@ def _circle_avatar(image, draw, avatar_bytes, center, radius, fallback="ASTRIX",
 
     if frame_bytes:
         try:
-            # The overlay is only 8% larger than the avatar. Contain (do not
-            # ImageOps.fit) so the frame's transparent cut-outs stay intact.
-            frame_extent = max(2, int(radius * 2.16))
+            # The cosmetic is a display frame around the avatar, not a small
+            # sticker hugging its edge. Give it most of the available identity
+            # column while keeping a safe margin on both desktop and phone.
+            # Radius-based scaling also adapts the compact sidebar avatar.
+            frame_extent = max(2, int(radius * 2.90))
             with Image.open(io.BytesIO(frame_bytes)) as src:
                 has_transparency = (
                     src.mode in ("RGBA", "LA") or "transparency" in src.info
