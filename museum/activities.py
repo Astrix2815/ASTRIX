@@ -1115,11 +1115,13 @@ class ActivityAnswerModal(discord.ui.Modal):
         super().__init__(title=_activity_text(parent.language, "Submit your exact answer"), timeout=300)
         self.parent = parent
         self.answer_input = discord.ui.TextInput(
-            label=_activity_text(parent.language, "Enter Answer"),
             placeholder=_activity_text(parent.language, "Type your answer here"),
             required=True, max_length=2000, style=discord.TextStyle.short,
         )
-        self.add_item(self.answer_input)
+        self.add_item(discord.ui.Label(
+            text=_activity_text(parent.language, "Enter Answer"),
+            component=self.answer_input,
+        ))
 
     async def on_submit(self, interaction):
         await interaction.response.defer(thinking=False)
@@ -1320,11 +1322,13 @@ class RaidAnswerModal(discord.ui.Modal):
         super().__init__(title=_activity_text(parent.language, "Submit your exact answer"), timeout=300)
         self.parent = parent
         self.answer_input = discord.ui.TextInput(
-            label=_activity_text(parent.language, "Enter Answer"),
             placeholder=_activity_text(parent.language, "Type your answer here"),
             required=True, max_length=100, style=discord.TextStyle.short,
         )
-        self.add_item(self.answer_input)
+        self.add_item(discord.ui.Label(
+            text=_activity_text(parent.language, "Enter Answer"),
+            component=self.answer_input,
+        ))
 
     async def on_submit(self, interaction):
         await interaction.response.defer(thinking=False)
