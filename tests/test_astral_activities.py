@@ -151,6 +151,21 @@ class ConstellationMemoryTests(unittest.TestCase):
                 self.assertEqual(len(options), 4)
                 self.assertEqual(len(set(options)), 4)
 
+    def test_echo_map_includes_the_complete_sector_to_clue_mapping(self):
+        modes = ("hazard_scan", "resonance", "echo_map", "relic_trace")
+        original_choice = random.choice
+        def choose(options):
+            if tuple(options) == modes:
+                return "echo_map"
+            return original_choice(options)
+        with patch.object(activities.random, "choice", side_effect=choose):
+            prompt, answer, options, explanation = activities._make_expedition_challenge("en")
+        self.assertIn("Beacon code", prompt)
+        for sector in ("North", "East", "South", "West"):
+            self.assertIn(sector, prompt)
+        self.assertIn(answer, options)
+        self.assertEqual(len(set(options)), 4)
+
     def test_expedition_scanner_copy_is_localized_for_supported_locales(self):
         locales = ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de")
         templates = (
@@ -158,7 +173,7 @@ class ConstellationMemoryTests(unittest.TestCase):
             "The {sector} sector has a stable reading and is the safe route.",
             "The geode core resonates at frequency {target}. Scanner readings — {scan}. Which sector matches the core?",
             "The {sector} sector matches the core frequency of {target}.",
-            "A scout beacon sends the code '{signal}'. The field journal says the correct trail is marked by {clue}. Which sector should you follow?",
+            "Beacon code {signal} decodes to trail marker {clue}. Sector scanner readings: {scan}. Which sector matches?",
             "The {sector} beacon carries the matching trail marker: {clue}.",
             "The relic's signature is a repeated symbol. Trace readings — {scan}. Which sector contains the matching signature?",
             "The {sector} trace contains the repeated relic signature ({symbol}).",
