@@ -44,6 +44,13 @@ def _activity_coin_reward(key, correct):
     return 0
 
 
+def _reward_eligible(record, key):
+    """Return whether this game can still score today; never blocks practice."""
+    played = record.get("played", []) if isinstance(record, dict) else []
+    points = int(record.get("points", 0)) if isinstance(record, dict) else 0
+    return key not in played and points < DAILY_CAP
+
+
 _ACTIVITY_GLYPHS = {
     "memory": "✦",
     "cipher": "⌘",
@@ -739,10 +746,7 @@ class AstralActivities(commands.Cog):
         record = await self._record(interaction.user.id)
         # A completed daily reward or a full daily cap switches this run to
         # practice mode; it must never lock the game itself.
-        reward_eligible = (
-            key not in record.get("played", [])
-            and int(record.get("points", 0)) < DAILY_CAP
-        )
+        reward_eligible = _reward_eligible(record, key)
         if key == "memory":
             reveal, question, answer, options, explanation = _make_memory_challenge(language)
             embed = discord.Embed(
