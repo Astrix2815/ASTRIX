@@ -1651,11 +1651,32 @@ class AstralActivities(commands.Cog):
         # Explorer is an opt-in membership role, not a progression baseline.
         # Keep it if the member already has it, but never restore it from gameplay
         # or a progression sync after the member opts out.
-        add_main = (
-            [main_role]
-            if not is_opt_in_membership_role(main_role.id, main_role.name) and main_role not in member.roles
+        has_explorer = any(
+            role.id == LEGACY_EXPLORER_ROLE_ID for role in member.roles
+        )
+        newcomer_role = next(
+            (role for role in member.guild.roles
+             if is_opt_in_membership_role(role.id, role.name)
+             and role.id != LEGACY_EXPLORER_ROLE_ID),
+            None,
+        )
+        add_membership = (
+            [newcomer_role]
+            if has_explorer and newcomer_role is not None and newcomer_role not in member.roles
             else []
         )
+        add_main = (
+            [main_role]
+            if (
+                main_role not in member.roles
+                and (
+                    not is_opt_in_membership_role(main_role.id, main_role.name)
+                    or (main_role.id != LEGACY_EXPLORER_ROLE_ID and has_explorer)
+                )
+            )
+            else []
+        )
+        add_main.extend(role for role in add_membership if role not in add_main)
         changed = (
             bool(add_main) or bool(remove_main) or
             bool(remove_auxiliary) or bool(add_roles)
@@ -1692,10 +1713,6 @@ class AstralActivities(commands.Cog):
         if (getattr(command, "binding", None) is self._game()
                 and isinstance(getattr(interaction, "user", None), discord.Member)):
             await self._sync_progression_role(interaction.user)
-
-    @commands.Cog.listener()
-    async def on_member_join(self, member):
-        await self._sync_progression_role(member)
 
     @commands.Cog.listener()
     async def on_ready(self):
