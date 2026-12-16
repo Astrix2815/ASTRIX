@@ -388,6 +388,72 @@ if __name__ == "__main__":
 
 
 
+
+class RaidBattleFlowTests(unittest.IsolatedAsyncioTestCase):
+    class FakeResponse:
+        def __init__(self):
+            self.last_edit = None
+
+        async def edit_message(self, **kwargs):
+            self.last_edit = kwargs
+
+        async def send_message(self, **kwargs):
+            self.last_edit = kwargs
+
+    class FakeCog:
+        def __init__(self):
+            self.records = []
+
+        async def _interaction_allowed(self, interaction):
+            return True
+
+        async def record_result(self, *args):
+            self.records.append(args)
+            return "Raid score recorded."
+
+    def _interaction(self):
+        return SimpleNamespace(
+            user=SimpleNamespace(id=42),
+            response=self.FakeResponse(),
+        )
+
+    def _encounters(self):
+        return [
+            ("Choose North.", "North", ["North", "East", "South", "West"], "North is exposed."),
+            ("Choose East.", "East", ["North", "East", "South", "West"], "East is unshielded."),
+            ("Choose West.", "West", ["North", "East", "South", "West"], "West carries the signal."),
+        ]
+
+    async def test_solo_raid_records_one_result_after_three_turns(self):
+        cog = self.FakeCog()
+        view = activities.RaidBattleView(
+            cog, 42, "en", self._encounters(), reward_eligible=True,
+            difficulty="hard", phone_mode=False,
+        )
+        interaction = self._interaction()
+        await view._choose("North")(interaction)
+        self.assertEqual(cog.records, [])
+        await view._choose("North")(interaction)
+        self.assertEqual(cog.records, [])
+        await view._choose("West")(interaction)
+        self.assertTrue(view.finished)
+        self.assertEqual(len(cog.records), 1)
+        self.assertEqual(cog.records[0][1:], ("raid", 15, False))
+        self.assertIn("2/3", interaction.response.last_edit["embed"].description)
+
+    async def test_solo_raid_practice_never_records_rewards(self):
+        cog = self.FakeCog()
+        view = activities.RaidBattleView(
+            cog, 42, "en", self._encounters(), reward_eligible=False,
+        )
+        interaction = self._interaction()
+        for choice in ("North", "East", "West"):
+            await view._choose(choice)(interaction)
+        self.assertTrue(view.finished)
+        self.assertEqual(cog.records, [])
+        self.assertIn("no Astral Points", interaction.response.last_edit["embed"].description)
+
+
 class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
     class _Lock:
         async def __aenter__(self):
