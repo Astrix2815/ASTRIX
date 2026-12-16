@@ -183,6 +183,12 @@ class ConstellationMemoryTests(unittest.TestCase):
         self.assertEqual(activities._activity_coin_reward("raid", True), 0)
         self.assertEqual(activities._activity_coin_reward("raid", False), 0)
 
+    def test_raid_name_is_localized_in_the_activities_hub(self):
+        expected = {"vi": "Đột Kích Tinh Tú", "ja": "星界レイド", "zh-CN": "星界突袭", "hi": "एस्ट्रल रेड", "ko": "성계 레이드"}
+        for locale, label in expected.items():
+            with self.subTest(locale=locale):
+                self.assertEqual(activities._activity_label(locale, "raid"), label)
+
     def test_raid_generates_four_unique_choices_and_one_answer(self):
         for locale in ("en", "vi", "ja", "zh-CN", "hi", "ko"):
             for _ in range(100):
