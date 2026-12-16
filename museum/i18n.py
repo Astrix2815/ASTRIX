@@ -36540,7 +36540,12 @@ _ARCADE_BANNER_METRIC_COPY = {
         "remaining": "còn lại",
         "The Museum systems are still loading. Please try again.": "Hệ thống Bảo tàng đang tải. Vui lòng thử lại.",
         "The Museum systems are still loading.": "Hệ thống Bảo tàng đang tải.",
-        "Today's reward for this game has already been claimed.": "Bạn đã nhận phần thưởng hôm nay cho trò chơi này rồi."
+        "Today's reward for this game has already been claimed.": "Bạn đã nhận phần thưởng hôm nay cho trò chơi này rồi.",
+        "Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources; Dig remains the primary farming route.": "Lifetime AP là điểm xếp hạng vĩnh viễn; Spendable AP có thể đổi trong giới hạn hằng tuần. Mini-game không rơi trực tiếp tài nguyên; Dig vẫn là con đường farm chính.",
+        "One score-eligible attempt per game each day. Daily cap: 100 AP. Games award both Lifetime AP and Spendable AP. Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources. Dig remains the primary farming route. Practice Mode is unlimited and gives no AP.": "Mỗi trò có một lượt tính điểm mỗi ngày. Giới hạn hằng ngày: 100 AP. Trò chơi cấp cả Lifetime AP và Spendable AP. Lifetime AP là điểm xếp hạng vĩnh viễn; Spendable AP có thể đổi trong giới hạn hằng tuần. Mini-game không rơi trực tiếp tài nguyên. Dig vẫn là con đường farm chính. Chế độ Luyện tập không giới hạn và không cấp AP.",
+        "Private player record · Spendable AP has weekly exchange limits; Dig remains the primary farming route.": "Hồ sơ người chơi riêng tư · Spendable AP có giới hạn đổi thưởng hằng tuần; Dig vẫn là con đường farm chính.",
+        "Challenge cleared: +{awarded} AP. Daily total: {total}/{cap}.": "Hoàn thành thử thách: +{awarded} AP. Tổng hôm nay: {total}/{cap}.",
+        "Challenge completed: +{awarded} AP. Daily total: {total}/{cap}.": "Đã hoàn tất lượt chơi: +{awarded} AP. Tổng hôm nay: {total}/{cap}."
     },
     "ja": {
         "AP TODAY": "本日のAP",
@@ -36577,7 +36582,12 @@ _ARCADE_BANNER_METRIC_COPY = {
         "remaining": "残り",
         "The Museum systems are still loading. Please try again.": "ミュージアムシステムを読み込み中です。もう一度お試しください。",
         "The Museum systems are still loading.": "ミュージアムシステムを読み込み中です。",
-        "Today's reward for this game has already been claimed.": "このゲームの本日の報酬はすでに受け取り済みです。"
+        "Today's reward for this game has already been claimed.": "このゲームの本日の報酬はすでに受け取り済みです。",
+        "Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources; Dig remains the primary farming route.": "Lifetime APは恒久的なランキングスコアです。Spendable APは週ごとの上限内で交換できます。ミニゲームから資源が直接ドロップすることはなく、主な周回手段は引き続きDigです。",
+        "One score-eligible attempt per game each day. Daily cap: 100 AP. Games award both Lifetime AP and Spendable AP. Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources. Dig remains the primary farming route. Practice Mode is unlimited and gives no AP.": "各ゲームのスコア対象は1日1回、1日の上限は100 APです。ゲームではLifetime APとSpendable APの両方を獲得できます。Lifetime APは恒久的なランキングスコアで、Spendable APは週ごとの上限内で交換できます。ミニゲームから資源が直接ドロップすることはありません。主な周回手段はDigです。練習モードは無制限でAPは獲得できません。",
+        "Private player record · Spendable AP has weekly exchange limits; Dig remains the primary farming route.": "非公開プレイヤー記録 · Spendable APの交換には週ごとの上限があります。主な周回手段はDigです。",
+        "Challenge cleared: +{awarded} AP. Daily total: {total}/{cap}.": "チャレンジ成功：+{awarded} AP。本日の合計：{total}/{cap}。",
+        "Challenge completed: +{awarded} AP. Daily total: {total}/{cap}.": "チャレンジ完了：+{awarded} AP。本日の合計：{total}/{cap}。"
     },
     "zh-CN": {
         "AP TODAY": "今日AP",
@@ -36614,7 +36624,12 @@ _ARCADE_BANNER_METRIC_COPY = {
         "remaining": "剩余",
         "The Museum systems are still loading. Please try again.": "博物馆系统仍在加载，请稍后再试。",
         "The Museum systems are still loading.": "博物馆系统仍在加载。",
-        "Today's reward for this game has already been claimed.": "你今天已经领取过这款游戏的奖励。"
+        "Today's reward for this game has already been claimed.": "你今天已经领取过这款游戏的奖励。",
+        "Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources; Dig remains the primary farming route.": "Lifetime AP是永久排行榜积分；Spendable AP可在每周限额内兑换。小游戏不会直接掉落资源，Dig仍是主要刷取途径。",
+        "One score-eligible attempt per game each day. Daily cap: 100 AP. Games award both Lifetime AP and Spendable AP. Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources. Dig remains the primary farming route. Practice Mode is unlimited and gives no AP.": "每款游戏每天有一次计分机会，每日上限为100 AP。游戏会同时发放Lifetime AP和Spendable AP。Lifetime AP是永久排行榜积分；Spendable AP可在每周限额内兑换。小游戏不会直接掉落资源，Dig仍是主要刷取途径。练习模式可无限游玩，但不发放AP。",
+        "Private player record · Spendable AP has weekly exchange limits; Dig remains the primary farming route.": "私人玩家记录 · Spendable AP每周兑换数量有限；Dig仍是主要刷取途径。",
+        "Challenge cleared: +{awarded} AP. Daily total: {total}/{cap}.": "挑战成功：+{awarded} AP。今日累计：{total}/{cap}。",
+        "Challenge completed: +{awarded} AP. Daily total: {total}/{cap}.": "挑战完成：+{awarded} AP。今日累计：{total}/{cap}。"
     },
     "hi": {
         "AP TODAY": "आज का AP",
@@ -36651,7 +36666,12 @@ _ARCADE_BANNER_METRIC_COPY = {
         "remaining": "शेष",
         "The Museum systems are still loading. Please try again.": "म्यूज़ियम सिस्टम अभी लोड हो रहे हैं। कृपया फिर कोशिश करें।",
         "The Museum systems are still loading.": "म्यूज़ियम सिस्टम अभी लोड हो रहे हैं।",
-        "Today's reward for this game has already been claimed.": "आप इस गेम का आज का इनाम पहले ही ले चुके हैं।"
+        "Today's reward for this game has already been claimed.": "आप इस गेम का आज का इनाम पहले ही ले चुके हैं।",
+        "Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources; Dig remains the primary farming route.": "Lifetime AP स्थायी लीडरबोर्ड स्कोर है; Spendable AP को साप्ताहिक सीमा के भीतर बदला जा सकता है। मिनी-गेम सीधे संसाधन नहीं देते; Dig मुख्य फार्मिंग तरीका बना रहता है।",
+        "One score-eligible attempt per game each day. Daily cap: 100 AP. Games award both Lifetime AP and Spendable AP. Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources. Dig remains the primary farming route. Practice Mode is unlimited and gives no AP.": "हर गेम में प्रतिदिन एक स्कोर प्रयास और दैनिक सीमा 100 AP है। गेम Lifetime AP और Spendable AP दोनों देते हैं। Lifetime AP स्थायी लीडरबोर्ड स्कोर है; Spendable AP को साप्ताहिक सीमा में बदला जा सकता है। मिनी-गेम सीधे संसाधन नहीं देते। Dig मुख्य फार्मिंग तरीका है। अभ्यास मोड असीमित है और AP नहीं देता।",
+        "Private player record · Spendable AP has weekly exchange limits; Dig remains the primary farming route.": "निजी खिलाड़ी रिकॉर्ड · Spendable AP के साप्ताहिक विनिमय की सीमा है; Dig मुख्य फार्मिंग तरीका बना रहता है।",
+        "Challenge cleared: +{awarded} AP. Daily total: {total}/{cap}.": "चुनौती सफल: +{awarded} AP। आज का कुल: {total}/{cap}।",
+        "Challenge completed: +{awarded} AP. Daily total: {total}/{cap}.": "चुनौती पूरी: +{awarded} AP। आज का कुल: {total}/{cap}।"
     },
     "ko": {
         "AP TODAY": "오늘 AP",
@@ -36688,7 +36708,12 @@ _ARCADE_BANNER_METRIC_COPY = {
         "remaining": "남음",
         "The Museum systems are still loading. Please try again.": "박물관 시스템을 불러오는 중입니다. 다시 시도해 주세요.",
         "The Museum systems are still loading.": "박물관 시스템을 불러오는 중입니다.",
-        "Today's reward for this game has already been claimed.": "이 게임의 오늘 보상은 이미 수령했습니다."
+        "Today's reward for this game has already been claimed.": "이 게임의 오늘 보상은 이미 수령했습니다.",
+        "Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources; Dig remains the primary farming route.": "Lifetime AP는 영구 랭킹 점수이며 Spendable AP는 주간 한도 내에서 교환할 수 있습니다. 미니게임은 자원을 직접 드롭하지 않으며 주요 파밍 수단은 계속 Dig입니다.",
+        "One score-eligible attempt per game each day. Daily cap: 100 AP. Games award both Lifetime AP and Spendable AP. Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources. Dig remains the primary farming route. Practice Mode is unlimited and gives no AP.": "각 게임은 하루 한 번 점수가 기록되며 일일 한도는 100 AP입니다. 게임에서는 Lifetime AP와 Spendable AP를 모두 획득합니다. Lifetime AP는 영구 랭킹 점수이고 Spendable AP는 주간 한도 내에서 교환할 수 있습니다. 미니게임은 자원을 직접 드롭하지 않습니다. 주요 파밍 수단은 계속 Dig입니다. 연습 모드는 무제한이지만 AP를 주지 않습니다.",
+        "Private player record · Spendable AP has weekly exchange limits; Dig remains the primary farming route.": "비공개 플레이어 기록 · Spendable AP는 주간 교환 한도가 있으며 주요 파밍 수단은 Dig입니다.",
+        "Challenge cleared: +{awarded} AP. Daily total: {total}/{cap}.": "도전 성공: +{awarded} AP. 오늘 누적: {total}/{cap}.",
+        "Challenge completed: +{awarded} AP. Daily total: {total}/{cap}.": "도전 완료: +{awarded} AP. 오늘 누적: {total}/{cap}."
     },
     "es": {
         "AP TODAY": "AP DE HOY",
@@ -36725,7 +36750,12 @@ _ARCADE_BANNER_METRIC_COPY = {
         "remaining": "restantes",
         "The Museum systems are still loading. Please try again.": "Los sistemas del Museo aún se están cargando. Inténtalo de nuevo.",
         "The Museum systems are still loading.": "Los sistemas del Museo aún se están cargando.",
-        "Today's reward for this game has already been claimed.": "Ya reclamaste la recompensa de hoy de este juego."
+        "Today's reward for this game has already been claimed.": "Ya reclamaste la recompensa de hoy de este juego.",
+        "Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources; Dig remains the primary farming route.": "El AP de por vida es una puntuación permanente de clasificación; el AP disponible puede canjearse con límites semanales. Los minijuegos no entregan recursos directamente; Dig sigue siendo la principal vía de farmeo.",
+        "One score-eligible attempt per game each day. Daily cap: 100 AP. Games award both Lifetime AP and Spendable AP. Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources. Dig remains the primary farming route. Practice Mode is unlimited and gives no AP.": "Cada juego tiene un intento puntuable al día y un límite diario de 100 AP. Los juegos otorgan AP de por vida y AP disponible. El AP de por vida es una puntuación permanente; el AP disponible puede canjearse con límites semanales. Los minijuegos no entregan recursos directamente. Dig sigue siendo la principal vía de farmeo. La práctica es ilimitada y no da AP.",
+        "Private player record · Spendable AP has weekly exchange limits; Dig remains the primary farming route.": "Registro privado · El AP disponible tiene límites de canje semanales; Dig sigue siendo la principal vía de farmeo.",
+        "Challenge cleared: +{awarded} AP. Daily total: {total}/{cap}.": "Desafío superado: +{awarded} AP. Total de hoy: {total}/{cap}.",
+        "Challenge completed: +{awarded} AP. Daily total: {total}/{cap}.": "Desafío completado: +{awarded} AP. Total de hoy: {total}/{cap}."
     },
     "fr": {
         "AP TODAY": "AP DU JOUR",
@@ -36762,7 +36792,12 @@ _ARCADE_BANNER_METRIC_COPY = {
         "remaining": "restants",
         "The Museum systems are still loading. Please try again.": "Les systèmes du Musée sont encore en cours de chargement. Réessayez.",
         "The Museum systems are still loading.": "Les systèmes du Musée sont encore en cours de chargement.",
-        "Today's reward for this game has already been claimed.": "Vous avez déjà récupéré la récompense du jour pour ce jeu."
+        "Today's reward for this game has already been claimed.": "Vous avez déjà récupéré la récompense du jour pour ce jeu.",
+        "Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources; Dig remains the primary farming route.": "L’AP cumulé est un score permanent du classement ; l’AP disponible peut être échangé dans la limite hebdomadaire. Les mini-jeux ne donnent pas directement de ressources ; Dig reste la principale voie de farm.",
+        "One score-eligible attempt per game each day. Daily cap: 100 AP. Games award both Lifetime AP and Spendable AP. Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources. Dig remains the primary farming route. Practice Mode is unlimited and gives no AP.": "Chaque jeu offre une tentative comptabilisée par jour, avec un plafond quotidien de 100 AP. Les jeux accordent de l’AP cumulé et de l’AP disponible. L’AP cumulé est un score permanent ; l’AP disponible peut être échangé dans la limite hebdomadaire. Les mini-jeux ne donnent pas directement de ressources. Dig reste la principale voie de farm. L’entraînement est illimité et ne donne aucun AP.",
+        "Private player record · Spendable AP has weekly exchange limits; Dig remains the primary farming route.": "Dossier privé · L’AP disponible est soumis à une limite d’échange hebdomadaire ; Dig reste la principale voie de farm.",
+        "Challenge cleared: +{awarded} AP. Daily total: {total}/{cap}.": "Défi réussi : +{awarded} AP. Total du jour : {total}/{cap}.",
+        "Challenge completed: +{awarded} AP. Daily total: {total}/{cap}.": "Défi terminé : +{awarded} AP. Total du jour : {total}/{cap}."
     },
     "de": {
         "AP TODAY": "AP HEUTE",
@@ -36799,7 +36834,12 @@ _ARCADE_BANNER_METRIC_COPY = {
         "remaining": "übrig",
         "The Museum systems are still loading. Please try again.": "Die Museumssysteme werden noch geladen. Bitte versuche es erneut.",
         "The Museum systems are still loading.": "Die Museumssysteme werden noch geladen.",
-        "Today's reward for this game has already been claimed.": "Die heutige Belohnung für dieses Spiel wurde bereits abgeholt."
+        "Today's reward for this game has already been claimed.": "Die heutige Belohnung für dieses Spiel wurde bereits abgeholt.",
+        "Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources; Dig remains the primary farming route.": "Lifetime-AP ist eine dauerhafte Ranglistenwertung; verfügbares AP kann innerhalb wöchentlicher Grenzen eingetauscht werden. Minispiele lassen keine Ressourcen direkt fallen; Dig bleibt der wichtigste Farmweg.",
+        "One score-eligible attempt per game each day. Daily cap: 100 AP. Games award both Lifetime AP and Spendable AP. Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources. Dig remains the primary farming route. Practice Mode is unlimited and gives no AP.": "Pro Spiel gibt es täglich einen gewerteten Versuch und ein Tageslimit von 100 AP. Spiele vergeben Lifetime-AP und verfügbares AP. Lifetime-AP ist eine dauerhafte Ranglistenwertung; verfügbares AP kann innerhalb wöchentlicher Grenzen eingetauscht werden. Minispiele lassen keine Ressourcen direkt fallen. Dig bleibt der wichtigste Farmweg. Der Übungsmodus ist unbegrenzt und gibt kein AP.",
+        "Private player record · Spendable AP has weekly exchange limits; Dig remains the primary farming route.": "Privater Spielerdatensatz · Für verfügbares AP gelten wöchentliche Tauschlimits; Dig bleibt der wichtigste Farmweg.",
+        "Challenge cleared: +{awarded} AP. Daily total: {total}/{cap}.": "Herausforderung geschafft: +{awarded} AP. Heutige Summe: {total}/{cap}.",
+        "Challenge completed: +{awarded} AP. Daily total: {total}/{cap}.": "Herausforderung abgeschlossen: +{awarded} AP. Heutige Summe: {total}/{cap}."
     }
 }
 for _locale, _phrases in _ARCADE_BANNER_METRIC_COPY.items():
