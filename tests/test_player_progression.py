@@ -70,6 +70,26 @@ class PlayerProgressionTests(unittest.TestCase):
             self.assertGreaterEqual(color, 0)
             self.assertLessEqual(color, 0xFFFFFF)
 
+    def test_all_seven_main_roles_are_reachable_at_the_progression_score_cap(self):
+        thresholds = [threshold for threshold, _, _ in progression.MAIN_ROLE_LADDER]
+        self.assertEqual(thresholds, [0, 3, 7, 12, 18, 24, 30])
+        maxed_player = {
+            "museum_lv": 100,
+            "dig_lv": 100,
+            "completed": [f"entry-{i}" for i in range(400)],
+            "achievements": [f"achievement-{i}" for i in range(6)],
+            "arcade_game_stats": {
+                "memory": {"wins": 200},
+                "cipher": {"wins": 200},
+                "expedition": {"wins": 200},
+                "raid": {"wins": 200},
+            },
+        }
+        score = progression.progression_score(maxed_player)["score"]
+        self.assertEqual(score, 30)
+        self.assertEqual(progression.earned_main_role(maxed_player), "ASTRIX • Astral Legend")
+
+
 
 if __name__ == "__main__":
     unittest.main()
