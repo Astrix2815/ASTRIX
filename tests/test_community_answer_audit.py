@@ -18,6 +18,8 @@ class CommunityAnswerAuditTests(unittest.TestCase):
         self.assertTrue(requires_grounded_evidence("Was ist der aktuelle Banner?"))
         self.assertFalse(requires_grounded_evidence("That was a great pull!"))
         self.assertFalse(requires_grounded_evidence("Haha, congrats!"))
+        self.assertFalse(requires_grounded_evidence("Really?"))
+        self.assertFalse(requires_grounded_evidence("Really, why?"))
 
     def test_factual_question_without_evidence_is_high_risk(self):
         result = audit_generated_answer(
