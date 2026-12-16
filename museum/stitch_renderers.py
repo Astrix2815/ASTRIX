@@ -2488,15 +2488,13 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
              "Full challenge · maximum payout"),
         ]
         if phone_mode:
-            card_h = 205
+            card_h = 175
             for idx,(name,pct,ap,color,desc) in enumerate(tiers):
                 y=top+idx*(card_h+gap)
                 box=(margin,y,width-margin,y+card_h)
                 _panel(draw,box,name,accent=color,fill=ui.SURFACE_CARD)
                 _text(draw,(box[0]+22,box[1]+58),f"{pct}%",34,color,True,True)
                 _text_right(draw,box[2]-20,box[1]+62,f"{ap} AP",28,ui.ON_SURFACE,True,True)
-                _text(draw,(box[0]+22,box[1]+116),
-                      f"{pct}% AP CAP  ·  {ap} AP",16,ui.ON_SURFACE,True,True)
                 _text(draw,(box[0]+22,box[3]-31),
                       ui_text(locale,copy("SELECT THIS DIFFICULTY")),12,color,True,True)
         else:
