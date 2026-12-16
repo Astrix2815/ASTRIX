@@ -36,6 +36,15 @@ class PlayerProgressionTests(unittest.TestCase):
         self.assertIn("Raid Conqueror", result["activity"])
         self.assertEqual(result["score"]["dimensions"]["arcade"], 3)
 
+    def test_special_honors_are_earned_without_spending_ap(self):
+        player = {
+            "museum_lv": 100, "dig_lv": 50,
+            "arcade_game_stats": {"memory": {"wins": 50}},
+            "astral_activity_season": {"points": 2000},
+        }
+        result = progression.evaluate_player_roles(player)
+        self.assertTrue({"Arcade Champion", "Seasonal Champion", "Museum Curator"}.issubset(result["special"]))
+
     def test_ap_wallet_does_not_affect_progression(self):
         base = {"museum_lv": 20, "dig_lv": 20, "completed": []}
         rich = {**base, "astral_activity_points": 999999, "astral_activity_spendable_ap": 999999}
