@@ -10028,6 +10028,46 @@ PHRASES.setdefault("de", {}).update({
     "Play eight Constellation Memory mechanics: Stellar Sequence, Astral Grid, Relic Match, Reality Shift, Echo Recall, Chrono Echo, Pattern Forge and Nebula Path. One scored attempt per game each day.": "Spiele acht Mechaniken des Sternbild-Gedächtnisses: Sternsequenz, Astralgitter, Relikt-Paare, Realitätswechsel, Echo-Erinnerung, Chrono-Echo, Musterwerkstatt und Nebelpfad. Ein gewerteter Versuch pro Spiel und Tag.",
 })
 
+PHRASES.setdefault("vi", {}).update({
+    "Choose your difficulty": "Chọn độ khó của bạn",
+    "None of these": "Không có đáp án nào ở trên",
+})
+
+PHRASES.setdefault("ja", {}).update({
+    "Choose your difficulty": "難易度を選択してください",
+    "None of these": "該当するものはありません",
+})
+
+PHRASES.setdefault("zh-CN", {}).update({
+    "Choose your difficulty": "选择挑战难度",
+    "None of these": "以上都不是",
+})
+
+PHRASES.setdefault("hi", {}).update({
+    "Choose your difficulty": "अपनी कठिनाई चुनें",
+    "None of these": "इनमें से कोई नहीं",
+})
+
+PHRASES.setdefault("ko", {}).update({
+    "Choose your difficulty": "난이도를 선택하세요",
+    "None of these": "해당 없음",
+})
+
+PHRASES.setdefault("es", {}).update({
+    "Choose your difficulty": "Elige la dificultad",
+    "None of these": "Ninguna de las anteriores",
+})
+
+PHRASES.setdefault("fr", {}).update({
+    "Choose your difficulty": "Choisissez votre difficulté",
+    "None of these": "Aucune de ces réponses",
+})
+
+PHRASES.setdefault("de", {}).update({
+    "Choose your difficulty": "Wähle deinen Schwierigkeitsgrad",
+    "None of these": "Keine dieser Antworten",
+})
+
 def ui_text(language: str | None, value: str) -> str:
     """Translate UI labels safely without rewriting game data or user content.
 
