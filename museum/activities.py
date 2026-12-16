@@ -284,10 +284,11 @@ def _memory_options(answer, mode, symbols, count=5):
 
 
 def _make_cipher_challenge(language, difficulty=None):
-    """Generate a cipher puzzle whose numeric complexity follows the selected tier."""
+    """Generate a cipher puzzle whose reasoning load scales by selected tier."""
     mode = random.choice(("equation", "sequence", "binary", "caesar"))
-    tiers = {"easy": "I", "medium": "II", "hard": "III", "impossible": "IV"}
-    tier = tiers.get(str(difficulty or "").lower(), random.choice(("I", "II", "III")))
+    tier = {
+        "easy": "I", "medium": "II", "hard": "III", "impossible": "IV",
+    }.get(str(difficulty or "").lower(), random.choice(("I", "II", "III")))
     exact_high_tier = str(difficulty or "").lower() in {"hard", "impossible"}
 
     if mode == "equation":
@@ -296,7 +297,8 @@ def _make_cipher_challenge(language, difficulty=None):
             sun = random.randint(17, upper)
             diamond = random.randint(13, upper - 3)
             moon = random.randint(11, upper - 5)
-            offset = random.randint(7, 89 if tier == "III" else 997)
+            max_offset = 89 if tier == "III" else min(997, sun * diamond + moon * 3 - 1)
+            offset = random.randint(7, max(7, max_offset))
             answer = sun * diamond + moon * 3 - offset
             prompt = _tr(
                 language,
@@ -311,7 +313,8 @@ def _make_cipher_challenge(language, difficulty=None):
             distractors = [answer + random.randint(11, 97) for _ in range(12)]
         else:
             upper = {"I": 12, "II": 18}.get(tier, 18)
-            sun, diamond = random.randint(3, upper), random.randint(2, max(9, upper - 2))
+            sun = random.randint(3, upper)
+            diamond = random.randint(2, max(9, upper - 2))
             answer = sun * 2 + diamond
             prompt = _tr(
                 language,
@@ -322,18 +325,20 @@ def _make_cipher_challenge(language, difficulty=None):
             distractors = [sun + diamond, sun * 2 - diamond, sun * diamond + diamond]
             distractors.extend(answer + offset for offset in range(1, 8))
         options = [answer] + [value for value in distractors if value != answer]
+
     elif mode == "sequence":
         if tier in {"III", "IV"}:
-            start = random.randint(11, 39 if tier == "III" else 79)
+            start_value = random.randint(11, 39 if tier == "III" else 79)
             gap = random.randint(4, 17 if tier == "III" else 29)
             growth = random.randint(2, 9 if tier == "III" else 17)
             length = random.randint(8, 10) if tier == "III" else random.randint(11, 13)
             values = []
-            current = start
+            current = start_value
+            next_gap = gap
             for _ in range(length):
                 values.append(current)
-                current += gap
-                gap += growth
+                current += next_gap
+                next_gap += growth
             answer = current
             prompt = _tr(
                 language, "Decode the accelerating sequence: {sequence}, ?",
@@ -343,25 +348,26 @@ def _make_cipher_challenge(language, difficulty=None):
                 language, "The gap grows by {growth} each step. The next value is {answer}.",
                 growth=growth, answer=answer,
             )
-            options = [answer, answer + growth, answer - growth, answer + gap, answer + gap + growth]
+            options = [answer, answer + growth, answer - growth, answer + next_gap, answer + next_gap + growth]
         else:
-            start = random.randint(2, 12 if tier == "I" else 20)
+            start_value = random.randint(2, 12 if tier == "I" else 20)
             step = random.randint(2, 6 if tier == "I" else 9)
             length = random.randint(3, 4 if tier == "I" else 5)
-        if random.choice((True, False)):
-            values = [start + step * index for index in range(length)]
-            answer = values[-1] + step
-            rule = _tr(language, "Each step increases by {step}.", step=step)
-        else:
-            values = [start * (2 ** index) for index in range(length)]
-            answer = values[-1] * 2
-            rule = _tr(language, "Each value doubles.")
-        prompt = _tr(
-            language, "Complete the encrypted sequence: {sequence}, ?",
-            sequence=" → ".join(map(str, values)),
-        )
-        explanation = _tr(language, "The next value is {answer}. {rule}", answer=answer, rule=rule)
-        options = [answer, answer + step, max(1, answer - step), answer + step * 2, answer + 1]
+            if random.choice((True, False)):
+                values = [start_value + step * index for index in range(length)]
+                answer = values[-1] + step
+                rule = _tr(language, "Each step increases by {step}.", step=step)
+            else:
+                values = [start_value * (2 ** index) for index in range(length)]
+                answer = values[-1] * 2
+                rule = _tr(language, "Each value doubles.")
+            prompt = _tr(
+                language, "Complete the encrypted sequence: {sequence}, ?",
+                sequence=" → ".join(map(str, values)),
+            )
+            explanation = _tr(language, "The next value is {answer}. {rule}", answer=answer, rule=rule)
+            options = [answer, answer + step, max(1, answer - step), answer + step * 2, answer + 1]
+
     elif mode == "binary":
         bits = (
             random.randint(5, 6) if tier == "I"
@@ -374,6 +380,7 @@ def _make_cipher_challenge(language, difficulty=None):
         prompt = _tr(language, "Convert the binary rune {binary} into a decimal number.", binary=binary)
         explanation = _tr(language, "Binary {binary} equals decimal {answer}.", binary=binary, answer=answer)
         options = [answer, answer - 1, answer + 1, answer + 2, answer - 2]
+
     else:
         words = (
             ("NOVA", "LUNA", "ORBIT", "STAR", "ECHO", "COMET", "ASTRA")
@@ -411,8 +418,6 @@ def _make_cipher_challenge(language, difficulty=None):
     options = unique[:target_count]
     random.shuffle(options)
     return prompt, str(answer), options, explanation
-
-
 
 
 _EXPEDITION_HARD_COPY = {
