@@ -607,6 +607,7 @@ class ActivitiesHub(discord.ui.View):
             self.add_item(button)
         for key, label, emoji in (
             ("layout", "Phone / PC Layout", "📱"),
+            ("statistics", "Statistics", "📊"),
             ("exchange", "Resource Exchange", "💱"),
             ("cosmetics", "Cosmetics", "✨"),
             ("season", "Season Rewards", "🏅"),
@@ -630,6 +631,7 @@ class ActivitiesHub(discord.ui.View):
                     ephemeral=True,
                 )
             _, player = await self.cog._load_player(interaction.user.id)
+            visual = None
             if key == "layout":
                 game = self.cog._game()
                 async with game._user_lock(interaction.user.id):
@@ -643,6 +645,44 @@ class ActivitiesHub(discord.ui.View):
                     title=ui_text(self.language, "✦ ASTRAL ARCADE DISPLAY"),
                     description=ui_text(self.language, "Phone layout enabled." if mode == "phone" else "PC layout enabled."),
                     color=discord.Color.from_rgb(35, 29, 69),
+                )
+            elif key == "statistics":
+                stats_by_game = player.get("arcade_game_stats")
+                if not isinstance(stats_by_game, dict):
+                    stats_by_game = {}
+                lines = []
+                for game_key in LABELS:
+                    stats = stats_by_game.get(game_key)
+                    if not isinstance(stats, dict):
+                        stats = {}
+                    plays = max(0, int(stats.get("plays", 0) or 0))
+                    wins = max(0, int(stats.get("wins", 0) or 0))
+                    points = max(0, int(stats.get("points", 0) or 0))
+                    lines.append(
+                        f"**{_activity_label(self.language, game_key)}** — "
+                        f"{ui_text(self.language, 'Plays')}: {plays} · "
+                        f"{ui_text(self.language, 'Wins')}: {wins} · "
+                        f"{ui_text(self.language, 'AP Earned')}: {points}"
+                    )
+                lifetime = max(0, int(player.get("astral_activity_points", 0) or 0))
+                spendable = max(0, int(player.get("astral_activity_spendable_ap", 0) or 0))
+                embed = discord.Embed(
+                    title=ui_text(self.language, "✦ PERSONAL ARCADE STATISTICS"),
+                    description=(
+                        f"{ui_text(self.language, 'Lifetime AP')}: **{lifetime:,}** · "
+                        f"{ui_text(self.language, 'Spendable AP')}: **{spendable:,}**\n\n"
+                        + "\n".join(lines)
+                    ),
+                    color=discord.Color.from_rgb(35, 29, 69),
+                )
+                phone_mode = str(player.get("astral_arcade_ui_mode", "pc")).lower() == "phone"
+                visual = self.cog._activity_file(
+                    "statistics", "ALL", "PERSONAL RECORD", "Personal Statistics",
+                    ui_text(self.language, "Private player record"),
+                    "\n".join(lines),
+                    f"Lifetime AP: {lifetime:,} · Spendable AP: {spendable:,}",
+                    [f"{lifetime:,} LIFETIME AP", f"{spendable:,} SPENDABLE AP"],
+                    phone_mode, self.language,
                 )
             elif key == "exchange":
                 remaining = weekly_ap_remaining(player, _week())
@@ -724,7 +764,11 @@ class ActivitiesHub(discord.ui.View):
                     description="\n".join(lines) or ui_text(self.language, "No Astral Arcade transactions yet."),
                     color=discord.Color.from_rgb(35, 29, 69),
                 )
-            await interaction.response.send_message(embed=embed, ephemeral=True)
+            if visual is not None:
+                embed.set_image(url="attachment://astral_arcade.png")
+                await interaction.response.send_message(embed=embed, ephemeral=True, file=visual)
+            else:
+                await interaction.response.send_message(embed=embed, ephemeral=True)
         return callback
 
     def _callback(self, key):
