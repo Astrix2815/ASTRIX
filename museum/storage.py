@@ -702,6 +702,10 @@ class SaveStorage:
     if field == "coins":
       if not all(is_number(value) for value in (base, mine, remote)):
         return False, None
+      if remote == mine and remote != base:
+        # Identical snapshots can represent two independent rewards/spends;
+        # do not guess that one is a duplicate retry.
+        return False, None
       merged = remote + (mine - base)
       return (merged >= 0), (merged if merged >= 0 else None)
 
@@ -937,8 +941,6 @@ class SaveStorage:
               merged = mine
             elif remote_exists == base_exists and remote == base:
               merged = mine
-            elif remote_exists and mine_exists and remote == mine:
-              continue
             elif not base_exists and not remote_exists:
               merged = mine
             elif base_exists and remote_exists and mine_exists:
