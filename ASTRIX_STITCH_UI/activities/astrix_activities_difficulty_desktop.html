@@ -66,8 +66,8 @@ window.tailwind.config = {
         </button>
       </header>
 
-      <!-- Three Horizontal Difficulty Cards -->
-      <main class="grid grid-cols-3 gap-5 items-stretch">
+      <!-- Four Horizontal Difficulty Cards -->
+      <main class="grid grid-cols-4 gap-4 items-stretch">
         <!-- EASY -->
         <article class="bg-surface-elevated border border-outline rounded-2xl p-6 flex flex-col justify-between gap-5">
           <div class="flex flex-col gap-3">
@@ -118,13 +118,33 @@ window.tailwind.config = {
             <h2 class="font-display text-lg font-bold text-on-surface">Astral Singularity</h2>
             <p class="text-xs text-on-muted text-balance">Expert challenge requiring exact sequential recall.</p>
             <ul class="flex flex-col gap-2 pt-3 border-t border-outline-subtle font-mono text-xs text-on-surface">
-              <li>• 4×4 Star Grid (6 Nodes)</li>
-              <li>• 3.0s Memory Timer</li>
-              <li>• Exact Order Required</li>
+              <li>• 7×7 Star Grid (49 Cells)</li>
+              <li>• 2.0s Memory Reveal</li>
+              <li>• 8 Recall Choices • Multi-Step Puzzles</li>
             </ul>
           </div>
           <button type="button" class="w-full h-11 rounded-xl bg-primary text-surface font-mono text-xs font-bold">
             Start Hard
+          </button>
+        </article>
+
+        <!-- IMPOSSIBLE -->
+        <article class="bg-surface-elevated border-2 border-status-err/70 rounded-2xl p-6 flex flex-col justify-between gap-5">
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-1 rounded-lg bg-status-err/10 border border-status-err/40 font-mono text-xs font-bold text-status-err">IMPOSSIBLE</span>
+              <span class="font-mono text-sm font-bold text-status-err tabular-nums">30 AP (100%)</span>
+            </div>
+            <h2 class="font-display text-lg font-bold text-on-surface">Event Horizon</h2>
+            <p class="text-xs text-on-muted text-balance">No multiple-choice hints. Enter exact answers before your attempts run out.</p>
+            <ul class="flex flex-col gap-2 pt-3 border-t border-outline-subtle font-mono text-xs text-on-surface">
+              <li>• 10×10 Recall Grid / 24+ Symbol Sequence</li>
+              <li>• 1.1s Memory Preview</li>
+              <li>• Typed Answers • 2 Attempts</li>
+            </ul>
+          </div>
+          <button type="button" class="w-full h-11 rounded-xl bg-status-err text-surface font-mono text-xs font-bold">
+            Enter Impossible
           </button>
         </article>
       </main>
