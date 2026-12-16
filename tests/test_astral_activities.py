@@ -496,7 +496,7 @@ class ConstellationMemoryTests(unittest.TestCase):
             if tuple(options) == modes:
                 return "grid"
             return original_choice(options)
-        expected = {"easy": "3×3", "medium": "4×4", "hard": "5×5"}
+        expected = {"easy": "3×3", "medium": "4×4", "hard": "7×7", "impossible": "9×9"}
         for difficulty, size in expected.items():
             with patch.object(activities.random, "choice", side_effect=choose):
                 reveal, question, answer, options, explanation = activities._make_memory_challenge("en", difficulty)
@@ -631,7 +631,7 @@ class RaidBattleFlowTests(unittest.IsolatedAsyncioTestCase):
         await view._choose("West")(interaction)
         self.assertTrue(view.finished)
         self.assertEqual(len(cog.records), 1)
-        self.assertEqual(cog.records[0][1:], ("raid", 13, False))
+        self.assertEqual(cog.records[0][1:], ("raid", 0, False))
         self.assertEqual(cog.record_kwargs, {})
         self.assertIn("2/3", interaction.response.last_edit["embed"].description)
 
