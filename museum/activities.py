@@ -64,9 +64,9 @@ def _activity_title(language, key):
 
 
 def _activity_footer(language, practice=False):
-    if practice:
-        return "✦ ASTRAL ARCADE  ·  PRACTICE RUN  ·  NO REWARDS"
-    return "✦ ASTRAL ARCADE  ·  SCORE RUN  ·  DIG-SAFE REWARDS"
+    mode = ui_text(language, "Practice Mode") if practice else "SCORE RUN"
+    status = "NO REWARDS" if practice else "DIG-SAFE REWARDS"
+    return f"✦ ASTRAL ARCADE  ·  {mode.upper()}  ·  {status}"
 
 
 def _memory_options(answer, mode, symbols):
@@ -560,7 +560,11 @@ class ActivityGameView(discord.ui.View):
                     f"{'✦' if correct else '◇'}  "
                     + ui_text(self.language, "Correct!" if correct else "Not quite!")
                 ),
-                description=ui_text(self.language, self.explanation + "\n\n" + result),
+                description=(
+                    ui_text(self.language, self.explanation)
+                    + "\n\n"
+                    + ui_text(self.language, result)
+                ),
                 color=(
                     _ACTIVITY_COLORS[self.key] if correct
                     else discord.Color.from_rgb(91, 96, 130)
@@ -833,8 +837,8 @@ class AstralActivities(commands.Cog):
         )
         embed.add_field(
             name="✧  FAIR-PLAY PROTOCOL",
-            value=(
-                "One reward-eligible attempt per game each day · 100 AP daily ceiling. "
+            value=ui_text(language,
+                "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. "
                 "No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. "
                 "After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards."
             ),
