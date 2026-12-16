@@ -756,3 +756,12 @@ _HELP_BUILD_SEPARATION = {
 for _source, _translations in _HELP_BUILD_SEPARATION.items():
     for _locale, _translation in _translations.items():
         HELP_PHRASES.setdefault(_locale, {})[_source] = _translation
+
+for _locale, _translation in {
+"vi": "Mở Sảnh Thiên Hà riêng tư: chọn Dễ / Trung bình / Khó / Bất khả thi. Hard có suy luận nhiều bước và chuỗi ghi nhớ dài. Impossible bỏ lựa chọn trắc nghiệm, yêu cầu nhập đáp án chính xác với hai lần thử. Mẫu ghi nhớ tự ẩn sau thời gian quan sát ngắn. Mỗi trò có một lượt tính điểm mỗi ngày; luyện tập sau đó không nhận thưởng. Dùng /activities để mở phiên riêng tư.",
+"ja": "プライベート星界アーケードで簡単 / 普通 / ハード / インポッシブルを選択します。ハードは複数段階の推理と長い記憶シーケンス、インポッシブルは選択肢なしの正確な入力回答で試行は2回です。記憶パターンは短時間後に自動で隠れます。各ゲームのスコア対象は1日1回で、その後は報酬なしで練習できます。/activities を使用してください。",
+"zh-CN": "开启私人星界街机，选择简单 / 中等 / 困难 / 不可能。困难模式使用多步骤推理和更长记忆序列；不可能模式移除选择题，必须输入准确答案，只有两次机会。记忆图案会在短暂观察后自动隐藏。每款游戏每天只有一次计分机会，之后可无限次零奖励练习。使用 /activities。",
+"hi": "निजी एस्ट्रल आर्केड में आसान / मध्यम / कठिन / असंभव चुनें। कठिन मोड में बहु-चरणीय तर्क और लंबी स्मृति श्रृंखलाएँ हैं। असंभव मोड में विकल्प नहीं होते; सटीक उत्तर टाइप करना होता है और केवल दो प्रयास मिलते हैं। स्मृति पैटर्न थोड़े समय बाद छिप जाता है। हर गेम में प्रतिदिन एक स्कोर वाला प्रयास और उसके बाद बिना इनाम का असीमित अभ्यास। /activities उपयोग करें।",
+"ko": "비공개 아스트랄 아케이드에서 쉬움 / 보통 / 어려움 / 임파서블을 선택하세요. 어려움은 다단계 추론과 긴 기억 시퀀스를, 임파서블은 선택지 없이 정확한 답을 직접 입력하는 두 번의 시도를 제공합니다. 기억 패턴은 짧은 미리 보기 후 자동으로 숨겨집니다. 각 게임은 하루 한 번 점수가 기록되며 이후 보상 없는 연습을 무제한 이용할 수 있습니다. /activities를 사용하세요."
+}.items():
+    HELP_PHRASES.setdefault(_locale, {})["Open the private Astral Arcade: choose Easy / Medium / Hard / Impossible. Hard uses multi-step expert deduction and longer recall sequences. Impossible removes multiple-choice hints and requires typed answers with two attempts. Memory previews auto-hide after a short timed window. One scored attempt per game daily; afterwards unlimited zero-reward Practice Mode. Use /activities for a private session."] = _translation
