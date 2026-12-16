@@ -28,6 +28,10 @@ def _week():
     return f"{now.isocalendar().year}-W{now.isocalendar().week:02d}"
 
 
+def _tr(language, template, **values):
+    return ui_text(language, template).format(**values)
+
+
 class ActivitiesHub(discord.ui.View):
     def __init__(self, cog, owner_id, language):
         super().__init__(timeout=300)
@@ -129,7 +133,7 @@ class MemoryReadyView(discord.ui.View):
         view = ActivityGameView(
             self.cog, self.owner_id, self.language, "memory",
             answer, self.options, REWARDS["memory"],
-            ui_text(self.language, "The correct sequence was ") + answer + ".",
+            _tr(self.language, "The correct sequence was {sequence}.", sequence=answer),
         )
         await interaction.response.edit_message(embed=embed, view=view)
 
@@ -208,7 +212,7 @@ class AstralActivities(commands.Cog):
                 options.add(" → ".join(candidate))
             options = list(options)
             random.shuffle(options)
-            prompt = "Memorize this constellation sequence, then press the button when ready: " + answer
+            prompt = _tr(language, "Memorize this constellation sequence, then press the button when ready: {sequence}", sequence=answer)
             embed = discord.Embed(
                 title=ui_text(language, LABELS[key]),
                 description=ui_text(language, prompt),
@@ -227,8 +231,8 @@ class AstralActivities(commands.Cog):
             while len(options) < 4:
                 options.append(str(int(answer) + random.randint(3, 15)))
             random.shuffle(options)
-            prompt = f"Decode the rune equation: Sun = {a}, Diamond = {b}. What is Sun × 2 + Diamond?"
-            explanation = "The decoded value is " + answer + "."
+            prompt = _tr(language, "Decode the rune equation: Sun = {sun}, Diamond = {diamond}. What is Sun × 2 + Diamond?", sun=a, diamond=b)
+            explanation = _tr(language, "The decoded value is {answer}.", answer=answer)
         else:
             route = random.choice([
                 ("Crystal Bridge", "Safe route", "Trap", "Hidden cache"),
@@ -238,8 +242,8 @@ class AstralActivities(commands.Cog):
             location, *outcomes = route
             options = ["Left", "Center", "Right"]
             answer = options[outcomes.index("Hidden cache")]
-            prompt = f"Your scout reaches {location}. Three paths lie ahead. Find the hidden cache!"
-            explanation = "The hidden cache was behind " + answer + "."
+            prompt = _tr(language, "Your scout reaches {location}. Three paths lie ahead. Find the hidden cache!", location=location)
+            explanation = _tr(language, "The hidden cache was behind {path}.", path=answer)
         embed = discord.Embed(
             title=ui_text(language, LABELS[key]),
             description=ui_text(language, prompt),
@@ -273,11 +277,14 @@ class AstralActivities(commands.Cog):
                 player["astral_activity_week"] = week
             week["points"] = int(week.get("points", 0)) + awarded
             await game._save_data(data)
-        return (
-            f"{'Challenge cleared' if correct else 'Challenge completed'}: +{awarded} Astral Points. "
-            f"Daily total: {record['points']}/{DAILY_CAP}. "
+        result_template = (
+            "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. "
+            "Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones."
+            if correct else
+            "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. "
             "Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones."
         )
+        return _tr(language, result_template, awarded=awarded, total=record["points"], cap=DAILY_CAP)
 
     @commands.hybrid_group(
         name="activities", aliases=["activity", "mini"],
@@ -294,8 +301,9 @@ class AstralActivities(commands.Cog):
             title=ui_text(language, "✦ ASTRAL ACTIVITIES"),
             description=ui_text(
                 language,
-                f"Today's score: {record.get('points', 0)}/{DAILY_CAP} Astral Points. "
-                f"Available challenges: {', '.join(available) if available else 'All daily challenges completed'}."
+                _tr(language, "Today's score: {points}/{cap} Astral Points. Available challenges: {available}.",
+                    points=record.get("points", 0), cap=DAILY_CAP,
+                    available=", ".join(available) if available else ui_text(language, "All daily challenges completed"))
             ),
             color=discord.Color.from_rgb(75, 65, 140),
         )
