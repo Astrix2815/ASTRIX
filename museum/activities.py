@@ -19,7 +19,7 @@ from museum.i18n import localize_view, normalize_language, ui_text
 from museum.community_timezone import get_timezone
 from museum.player_progression import (
     EXPLORER_ROLE_NAMES, LEGACY_EXPLORER_ROLE_ID, MAIN_ROLE_LADDER,
-    evaluate_player_roles, progression_sync_target_ids,
+    evaluate_player_roles, is_opt_in_explorer_membership_role, progression_sync_target_ids,
 )
 
 DAILY_CAP = 100
@@ -1626,8 +1626,8 @@ class AstralActivities(commands.Cog):
             role for role in member.roles
             if role.name in managed_main or role.name in legacy_main
         ]
-        # The protected Explorer role is a permanent membership baseline, not a
-        # replaceable progression tier. Keep it even when the player advances.
+        # Explorer is a member-selected membership role, not a managed rank.
+        # Preserve it when already held, but never remove it during rank cleanup.
         remove_main = [
             role for role in current_main
             if role.id not in {main_role.id, LEGACY_EXPLORER_ROLE_ID}
@@ -1652,7 +1652,7 @@ class AstralActivities(commands.Cog):
         # or a progression sync after the member opts out.
         add_main = (
             [main_role]
-            if main_role.id != LEGACY_EXPLORER_ROLE_ID and main_role not in member.roles
+            if not is_opt_in_explorer_membership_role(main_role.id) and main_role not in member.roles
             else []
         )
         changed = (
