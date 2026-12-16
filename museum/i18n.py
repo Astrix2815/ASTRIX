@@ -33840,6 +33840,8 @@ _OWNER_UI_COPY = {
         "Owner access denied. Check that Railway's OWNER_ID matches your Discord user ID.": "Từ chối quyền chủ sở hữu. Hãy kiểm tra OWNER_ID trên Railway có khớp ID Discord của bạn không.",
         "I can't DM you. Enable direct messages from server members, then run `a owner` again.": "Không thể gửi DM cho bạn. Hãy bật tin nhắn trực tiếp từ thành viên máy chủ rồi chạy lại `a owner`.",
         "Owner panel sent to your DMs.": "Đã gửi bảng điều khiển chủ sở hữu qua DM.",
+        "Astral Arcade sent to your DMs.": "Đã gửi Astral Arcade vào tin nhắn riêng của bạn.",
+        "I can't DM you. Enable direct messages from server members, then run a activities again.": "Không thể gửi DM cho bạn. Hãy bật tin nhắn trực tiếp từ thành viên máy chủ rồi chạy lại a activities.",
         "Reloaded": "Đã tải lại",
         "Reload error:": "Lỗi tải lại:",
         "Synced **{count}** slash commands.": "Đã đồng bộ **{count}** lệnh Slash."
@@ -33865,6 +33867,8 @@ _OWNER_UI_COPY = {
         "Owner access denied. Check that Railway's OWNER_ID matches your Discord user ID.": "オーナー権限がありません。RailwayのOWNER_IDがDiscordユーザーIDと一致するか確認してください。",
         "I can't DM you. Enable direct messages from server members, then run `a owner` again.": "DMを送信できません。サーバーメンバーからのDMを許可し、`a owner`を再実行してください。",
         "Owner panel sent to your DMs.": "オーナーパネルをDMに送信しました。",
+        "Astral Arcade sent to your DMs.": "Astral ArcadeをDMに送信しました。",
+        "I can't DM you. Enable direct messages from server members, then run a activities again.": "DMを送信できません。サーバーメンバーからのDMを許可し、a activitiesを再実行してください。",
         "Reloaded": "再読み込みしました",
         "Reload error:": "再読み込みエラー:",
         "Synced **{count}** slash commands.": "スラッシュコマンド **{count}** 件を同期しました。"
@@ -33890,6 +33894,8 @@ _OWNER_UI_COPY = {
         "Owner access denied. Check that Railway's OWNER_ID matches your Discord user ID.": "所有者权限被拒绝。请检查 Railway 的 OWNER_ID 是否与你的 Discord 用户 ID 一致。",
         "I can't DM you. Enable direct messages from server members, then run `a owner` again.": "无法向你发送私信。请允许服务器成员发送私信，然后重新运行 `a owner`。",
         "Owner panel sent to your DMs.": "所有者面板已发送至你的私信。",
+        "Astral Arcade sent to your DMs.": "Astral Arcade 已发送至你的私信。",
+        "I can't DM you. Enable direct messages from server members, then run a activities again.": "无法向你发送私信。请允许服务器成员发送私信，然后重新运行 a activities。",
         "Reloaded": "已重新加载",
         "Reload error:": "重新加载错误：",
         "Synced **{count}** slash commands.": "已同步 **{count}** 个斜杠指令。"
@@ -33915,6 +33921,8 @@ _OWNER_UI_COPY = {
         "Owner access denied. Check that Railway's OWNER_ID matches your Discord user ID.": "मालिक की पहुँच अस्वीकृत। जाँचें कि Railway का OWNER_ID आपके Discord यूज़र ID से मेल खाता है।",
         "I can't DM you. Enable direct messages from server members, then run `a owner` again.": "मैं आपको DM नहीं भेज सकता। सर्वर सदस्यों के DM चालू करें और `a owner` फिर चलाएँ।",
         "Owner panel sent to your DMs.": "मालिक पैनल आपके DM में भेज दिया गया।",
+        "Astral Arcade sent to your DMs.": "Astral Arcade आपके DM में भेज दिया गया।",
+        "I can't DM you. Enable direct messages from server members, then run a activities again.": "मैं आपको DM नहीं भेज सकता। सर्वर सदस्यों के DM चालू करें और a activities फिर चलाएँ।",
         "Reloaded": "रीलोड किया गया",
         "Reload error:": "रीलोड त्रुटि:",
         "Synced **{count}** slash commands.": "**{count}** स्लैश कमांड सिंक किए गए।"
@@ -33940,6 +33948,8 @@ _OWNER_UI_COPY = {
         "Owner access denied. Check that Railway's OWNER_ID matches your Discord user ID.": "소유자 접근이 거부되었습니다. Railway의 OWNER_ID가 Discord 사용자 ID와 일치하는지 확인하세요.",
         "I can't DM you. Enable direct messages from server members, then run `a owner` again.": "DM을 보낼 수 없습니다. 서버 멤버의 DM을 허용한 뒤 `a owner`를 다시 실행하세요.",
         "Owner panel sent to your DMs.": "소유자 패널을 DM으로 보냈습니다.",
+        "Astral Arcade sent to your DMs.": "Astral Arcade를 DM으로 보냈습니다.",
+        "I can't DM you. Enable direct messages from server members, then run a activities again.": "DM을 보낼 수 없습니다. 서버 멤버의 DM을 허용한 뒤 a activities를 다시 실행하세요.",
         "Reloaded": "재로드 완료",
         "Reload error:": "재로드 오류:",
         "Synced **{count}** slash commands.": "슬래시 명령어 **{count}**개를 동기화했습니다."
