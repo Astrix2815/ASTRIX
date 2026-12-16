@@ -6,11 +6,41 @@ from PIL import Image
 from museum.stitch_renderers import (
     render_index_grid, render_index_detail_banner, render_unlock_grid, render_museum_gallery,
     render_team_banner, render_profile_dashboard, render_museum_banner, _paste_full_art,
-    render_build_page, render_quest_banner, render_bond_archive_banner,
+    render_build_page, render_quest_banner, render_bond_archive_banner, _circle_avatar,
 )
 
 
+def _image_bytes(image):
+    import io
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
 class StitchRendererTests(unittest.TestCase):
+    def test_profile_frame_and_badge_are_contained_in_avatar_slot(self):
+        from PIL import ImageDraw
+        from museum import stitch_renderers as R
+        canvas = Image.new("RGBA", (420, 420), (11, 14, 20, 255))
+        avatar = Image.new("RGBA", (160, 160), (40, 100, 180, 255))
+        frame = Image.new("RGBA", (120, 180), (0, 0, 0, 0))
+        ImageDraw.Draw(frame).ellipse((8, 8, 112, 172), outline=(240, 190, 70, 255), width=8)
+        badge = Image.new("RGBA", (100, 60), (0, 0, 0, 0))
+        ImageDraw.Draw(badge).ellipse((20, 0, 80, 60), fill=(80, 220, 220, 255))
+        _circle_avatar(canvas, ImageDraw.Draw(canvas, "RGBA"), avatar, (210, 210), 90)
+        before = canvas.copy()
+        _circle_avatar(canvas, ImageDraw.Draw(canvas, "RGBA"), avatar, (210, 210), 90,
+                       frame_bytes=_image_bytes(frame), badge_bytes=_image_bytes(badge))
+        self.assertNotEqual(before.tobytes(), canvas.tobytes())
+        changed = [(x, y) for y in range(420) for x in range(420)
+                   if canvas.getpixel((x, y)) != before.getpixel((x, y))]
+        self.assertTrue(changed)
+        self.assertGreaterEqual(min(x for x, _ in changed), 110)
+        self.assertLessEqual(max(x for x, _ in changed), 310)
+        self.assertGreaterEqual(min(y for _, y in changed), 110)
+        self.assertLessEqual(max(y for _, y in changed), 310)
+
+
     def test_stylized_discord_display_name_is_normalized_for_all_banners(self):
         from museum import stitch_renderers as R
         styled = "𝐀𝐡𝐚 𝐓𝐡𝐞 𝐀𝐞𝐨𝐧"

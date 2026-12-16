@@ -443,8 +443,26 @@ def _paste_loaded_art(canvas, loader, entry, fallback_path, box, bottom_align=Fa
     return False
 
 
+def _contain_rgba(source, size):
+    """Resize artwork inside a fixed box without cropping its transparent edges."""
+    source = source.convert("RGBA")
+    source.thumbnail(size, Image.Resampling.LANCZOS)
+    canvas = Image.new("RGBA", size, (0, 0, 0, 0))
+    x = (size[0] - source.width) // 2
+    y = (size[1] - source.height) // 2
+    canvas.alpha_composite(source, (x, y))
+    return canvas
+
+
 def _circle_avatar(image, draw, avatar_bytes, center, radius, fallback="ASTRIX",
                    frame_bytes=None, badge_bytes=None):
+    """Render a circular avatar with cosmetics constrained to its own profile slot.
+
+    Frame artwork is contained rather than cropped, preserving transparent corners
+    and decorative details. The frame is deliberately kept inside a small safe
+    margin so it cannot collide with the name, title, or neighbouring panels on
+    either the desktop or phone dashboard.
+    """
     cx, cy = center
     box = (cx - radius, cy - radius, cx + radius, cy + radius)
     ui.glow_ring(image, center, radius)
@@ -464,31 +482,46 @@ def _circle_avatar(image, draw, avatar_bytes, center, radius, fallback="ASTRIX",
 
     if frame_bytes:
         try:
+            # The overlay is only 8% larger than the avatar. Contain (do not
+            # ImageOps.fit) so the frame's transparent cut-outs stay intact.
+            frame_extent = max(2, int(radius * 2.16))
             with Image.open(io.BytesIO(frame_bytes)) as src:
-                frame = ImageOps.fit(src.convert("RGBA"), (radius * 2 + 24, radius * 2 + 24),
-                                     method=Image.Resampling.LANCZOS)
-            if frame.getchannel("A").getextrema()[0] < 255:
-                image.paste(frame, (cx - radius - 12, cy - radius - 12), frame)
+                has_transparency = (
+                    src.mode in ("RGBA", "LA") or "transparency" in src.info
+                )
+                frame = _contain_rgba(src, (frame_extent, frame_extent))
+            if has_transparency and frame.getchannel("A").getextrema()[0] < 255:
+                image.alpha_composite(
+                    frame, (cx - frame_extent // 2, cy - frame_extent // 2)
+                )
             else:
-                draw.ellipse((box[0] - 7, box[1] - 7, box[2] + 7, box[3] + 7),
-                             outline=ui.PRIMARY, width=7)
+                # Opaque artwork is treated as a frame style, not a square
+                # image layer that would cover the user's avatar.
+                draw.ellipse(
+                    (box[0] - 6, box[1] - 6, box[2] + 6, box[3] + 6),
+                    outline=ui.PRIMARY, width=max(4, int(radius * 0.07)),
+                )
         except Exception:
-            draw.ellipse((box[0] - 7, box[1] - 7, box[2] + 7, box[3] + 7),
-                         outline=ui.PRIMARY, width=7)
+            # Keep a clean, bounded fallback instead of rendering a broken image.
+            draw.ellipse((box[0] - 3, box[1] - 3, box[2] + 3, box[3] + 3),
+                         outline=ui.PRIMARY, width=max(3, int(radius * 0.045)))
 
     if badge_bytes:
         try:
-            badge_size = max(38, int(radius * 0.62))
+            # Badge stays inside the avatar silhouette; the old 0.62r badge
+            # extended beyond the slot and could collide with adjacent content.
+            badge_size = max(28, int(radius * 0.40))
             with Image.open(io.BytesIO(badge_bytes)) as src:
-                badge = ImageOps.fit(src.convert("RGBA"), (badge_size, badge_size),
-                                     method=Image.Resampling.LANCZOS)
-            bx, by = cx + int(radius * 0.48), cy + int(radius * 0.48)
-            shadow = Image.new("RGBA", (badge_size + 12, badge_size + 12), (0, 0, 0, 0))
+                badge = _contain_rgba(src, (badge_size, badge_size))
+            bx = cx + int(radius * 0.43) - badge_size // 2
+            by = cy + int(radius * 0.43) - badge_size // 2
+            shadow = Image.new("RGBA", (badge_size + 8, badge_size + 8), (0, 0, 0, 0))
             sd = ImageDraw.Draw(shadow)
-            sd.ellipse((0, 0, badge_size + 11, badge_size + 11), fill=ui.SURFACE_CARD,
-                       outline=ui.PRIMARY, width=4)
-            image.alpha_composite(shadow, (bx - 6, by - 6))
-            image.paste(badge, (bx, by), badge)
+            sd.ellipse((0, 0, badge_size + 7, badge_size + 7),
+                       fill=ui.SURFACE_CARD, outline=ui.PRIMARY,
+                       width=max(2, int(radius * 0.025)))
+            image.alpha_composite(shadow, (bx - 4, by - 4))
+            image.alpha_composite(badge, (bx, by))
         except Exception:
             pass
 
