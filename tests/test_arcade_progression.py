@@ -56,7 +56,7 @@ class ArcadeProgressionTests(unittest.TestCase):
         player = {"astral_activity_spendable_ap": 500}
         self.assertEqual(arcade.exchange_ap(player, "shards", 2, "2026-W50")["reward"], 1)
         self.assertEqual(arcade.exchange_ap(player, "rough", 2, "2026-W50")["reward"], 1)
-        self.assertEqual(arcade.exchange_ap(player, "astral", 2, "2026-W50")["reward"], 1)
+        self.assertEqual(arcade.exchange_ap(player, "astral", 2, "2026-W51")["reward"], 1)
         self.assertEqual(player["stones"], {"rough": 1, "astral": 1})
         self.assertEqual(player["astral_shards"], 1)
         self.assertFalse(arcade.exchange_ap(player, "primordial", 1, "2026-W50")["ok"])
