@@ -2093,7 +2093,7 @@ class AstralActivities(commands.Cog):
             return await ctx.send("Invalid difficulty. Use easy, medium, or hard.")
         if key == "memory":
             reveal, question, answer, options, explanation = _make_memory_challenge("en", tier)
-            prompt = f"{reveal}\\n\\n**Question:** {question}"
+            prompt = f"{reveal}\n\n**Question:** {question}"
             options = _difficulty_options(answer, options, tier, "en")
             rounds = [(prompt, answer, options, explanation)]
         elif key == "raid":
@@ -2107,8 +2107,8 @@ class AstralActivities(commands.Cog):
             rounds = [(prompt, answer, _difficulty_options(answer, options, tier, "en"), explanation)]
         embed = discord.Embed(
             title=f"Preview · {LABELS[key]} · {tier.title()}",
-            description="\\n\\n".join(
-                f"**Round {index + 1}**\\n{item[0]}" for index, item in enumerate(rounds)
+            description="\n\n".join(
+                f"**Round {index + 1}**\n{item[0]}" for index, item in enumerate(rounds)
             ),
             color=discord.Color.from_rgb(85, 200, 232),
         )
@@ -2116,7 +2116,7 @@ class AstralActivities(commands.Cog):
             prompt, answer, options, explanation = item
             embed.add_field(
                 name=f"Round {index + 1} · Owner answer",
-                value=f"Answer: **{answer}**\\nChoices: {' · '.join(options)}\\n{explanation}",
+                value=f"Answer: **{answer}**\nChoices: {' · '.join(options)}\n{explanation}",
                 inline=False,
             )
         embed.set_footer(text="Preview only — no attempt, AP, Coins or player data changed.")
