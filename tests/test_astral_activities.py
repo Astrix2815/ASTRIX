@@ -400,6 +400,16 @@ class ConstellationMemoryTests(unittest.TestCase):
         self.assertIn('player.get("phone_mode")', source)
         self.assertIn("render_activity_banner", source)
 
+    def test_owner_arcade_operations_are_registered_and_reset_only_eligibility(self):
+        from pathlib import Path
+        source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(encoding="utf-8")
+        self.assertIn('@activities.group(name="admin"', source)
+        self.assertIn('@activities_admin.command(name="player")', source)
+        self.assertIn('@activities_admin.command(name="reset")', source)
+        self.assertIn('@activities_admin.command(name="preview")', source)
+        self.assertIn('daily["played"] = []', source)
+        self.assertIn("Lifetime AP, spendable AP and weekly leaderboard scores were not changed.", source)
+
 if __name__ == "__main__":
     unittest.main()
 
