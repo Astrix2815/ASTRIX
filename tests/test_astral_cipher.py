@@ -100,7 +100,7 @@ class AstralCipherTests(unittest.TestCase):
                 self.assertNotEqual(help_text(locale, source, ui_text), source)
 
 
-    def test_hard_and_impossible_cipher_challenges_have_ten_distinct_options(self):
+    def test_hard_and_impossible_cipher_challenges_have_twelve_distinct_candidates(self):
         modes = ("equation", "sequence", "binary", "caesar")
         original_choice = random.choice
         for tier in ("hard", "impossible"):
@@ -127,8 +127,10 @@ class AstralCipherTests(unittest.TestCase):
             return "binary" if tuple(options) == modes else original_choice(options)
         with patch.object(activities.random, "choice", side_effect=choose_binary):
             prompt, answer, options, _ = activities._make_cipher_challenge("en", "impossible")
-        binary = prompt.rsplit(" ", 1)[-1].rstrip(".")
-        self.assertGreaterEqual(len(binary), 25)
+        import re
+        binary_match = re.search(r"rune ([01]+)", prompt)
+        self.assertIsNotNone(binary_match, prompt)
+        self.assertGreaterEqual(len(binary_match.group(1)), 31)
         def choose_caesar(options):
             return "caesar" if tuple(options) == modes else original_choice(options)
         with patch.object(activities.random, "choice", side_effect=choose_caesar):
