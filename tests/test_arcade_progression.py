@@ -98,16 +98,18 @@ class ArcadeProgressionTests(unittest.TestCase):
         self.assertEqual(player["astral_activity_spendable_ap"], 100)
 
     def test_cosmetics_use_spendable_ap_and_are_recorded(self):
-        player = {"astral_activity_spendable_ap": 400}
+        player = {"astral_activity_spendable_ap": 600}
         frame = arcade.purchase_cosmetic(player, "celestial_frame", "2026-W50")
+        profile_frame = arcade.purchase_cosmetic(player, "eclipse_profile_frame", "2026-W50")
         title = arcade.purchase_cosmetic(player, "starlit_title", "2026-W50")
         badge = arcade.purchase_cosmetic(player, "astral_badge", "2026-W50")
-        self.assertTrue(frame["ok"] and title["ok"] and badge["ok"])
+        self.assertTrue(frame["ok"] and profile_frame["ok"] and title["ok"] and badge["ok"])
         self.assertIn("celestial_frame", player["owned_items"])
+        self.assertIn("Eclipse Profile Frame", player["astral_arcade_frames"])
         self.assertIn("Astral Wayfarer", player["astral_arcade_titles"])
         self.assertIn("Astral Arcade Laureate", player["astral_arcade_badges"])
-        self.assertEqual(player["astral_activity_spendable_ap"], 40)
-        self.assertEqual(len(player["astral_activity_transactions"]), 3)
+        self.assertEqual(player["astral_activity_spendable_ap"], 80)
+        self.assertEqual(len(player["astral_activity_transactions"]), 4)
 
     def test_season_progress_and_milestones_are_claimed_once(self):
         player = {}
