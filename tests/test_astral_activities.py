@@ -1,5 +1,6 @@
 import random
 import unittest
+from datetime import datetime, timezone
 from unittest.mock import patch
 from types import SimpleNamespace
 
@@ -177,7 +178,7 @@ class ConstellationMemoryTests(unittest.TestCase):
                 with self.subTest(locale=locale, label=label):
                     self.assertNotEqual(ui_text(locale, label), label)
 
-    def test_each_recall_format_has_four_unique_choices_and_the_answer(self):
+    def test_each_recall_format_has_five_unique_choices_and_the_answer(self):
         modes = ("sequence", "grid", "match", "shift", "echo", "nback", "pattern", "path")
         original_choice = random.choice
         for mode in modes:
@@ -188,18 +189,18 @@ class ConstellationMemoryTests(unittest.TestCase):
 
             with patch.object(activities.random, "choice", side_effect=choose):
                 reveal, question, answer, options, explanation = (
-                    activities._make_memory_challenge("en")
+                    activities._make_memory_challenge("en", "hard")
                 )
 
             with self.subTest(mode=mode):
                 self.assertTrue(reveal)
                 self.assertTrue(question)
                 self.assertTrue(explanation)
-                self.assertEqual(len(options), 4)
-                self.assertEqual(len(set(options)), 4)
+                self.assertEqual(len(options), 5)
+                self.assertEqual(len(set(options)), 5)
                 self.assertIn(answer, options)
 
-    def test_symbol_sets_produce_four_unique_answers(self):
+    def test_symbol_sets_produce_five_unique_answers(self):
         symbols = ["✦", "◆", "☾", "✧", "●"]
         sequence = "✦ → ◆ → ☾ → ✧ → ●"
         for mode, answer in (
@@ -208,10 +209,10 @@ class ConstellationMemoryTests(unittest.TestCase):
             ("position", "☾"),
             ("count", "2"),
         ):
-            options = activities._memory_options(answer, mode, symbols)
+            options = activities._memory_options(answer, mode, symbols, count=5)
             with self.subTest(mode=mode):
-                self.assertEqual(len(options), 4)
-                self.assertEqual(len(set(options)), 4)
+                self.assertEqual(len(options), 5)
+                self.assertEqual(len(set(options)), 5)
                 self.assertIn(answer, options)
 
     def test_memory_prompts_and_help_are_localized_for_all_supported_locales(self):
@@ -392,9 +393,11 @@ class ConstellationMemoryTests(unittest.TestCase):
             return original_choice(options)
         with patch.object(activities.random, "choice", side_effect=choose):
             reveal, question, answer, options, explanation = activities._make_memory_challenge("en")
-        self.assertEqual(reveal.count("🟪"), 1)
+        self.assertEqual(reveal.count("✦"), 1)
+        self.assertEqual(reveal.count("□"), 8)
+        self.assertTrue(all(f"{cell:02d}" in reveal for cell in range(1, 10)))
         self.assertIn(answer, options)
-        self.assertEqual(len(set(options)), 4)
+        self.assertEqual(len(set(options)), 5)
 
     def test_echo_map_exposes_all_sector_clues_so_it_is_solvable(self):
         original_choice = random.choice
@@ -416,8 +419,8 @@ class ConstellationMemoryTests(unittest.TestCase):
             prompt, answer, options, explanation = activities._make_cipher_challenge("en")
             self.assertTrue(prompt and explanation)
             self.assertIn(answer, options)
-            self.assertEqual(len(options), 4)
-            self.assertEqual(len(set(options)), 4)
+            self.assertEqual(len(options), 5)
+            self.assertEqual(len(set(options)), 5)
 
     def test_difficulty_rewards_and_choice_pressure_stay_within_daily_cap(self):
         self.assertEqual(
@@ -429,10 +432,16 @@ class ConstellationMemoryTests(unittest.TestCase):
             [10, 15, 20],
         )
         for tier, count in (("easy", 3), ("medium", 4), ("hard", 5)):
-            options = activities._difficulty_options("correct", ["correct", "wrong-1", "wrong-2", "wrong-3"], tier)
+            candidates = ["correct", "wrong-1", "wrong-2", "wrong-3", "wrong-4"]
+            options = activities._difficulty_options("correct", candidates, tier)
             self.assertEqual(len(options), count)
             self.assertEqual(len(set(options)), count)
             self.assertIn("correct", options)
+        four_sector_hard = activities._difficulty_options(
+            "North", ["North", "East", "South", "West"], "hard"
+        )
+        self.assertEqual(len(four_sector_hard), 4)
+        self.assertNotIn("No matching signal", four_sector_hard)
         hard_total = sum(activities._difficulty_reward(key, "hard") for key in activities.LABELS)
         self.assertEqual(hard_total, activities.DAILY_CAP)
 
@@ -444,11 +453,15 @@ class ConstellationMemoryTests(unittest.TestCase):
                     cipher = activities._make_cipher_challenge("en", difficulty)
                     expedition = activities._make_expedition_challenge("en", difficulty)
                     raid = activities._make_raid_challenge("en", difficulty)
-                    for result in (memory[1:5], cipher, expedition, raid):
+                    for key, result in (
+                        ("memory", memory[1:5]), ("cipher", cipher),
+                        ("expedition", expedition), ("raid", raid),
+                    ):
                         answer, options = result[1], result[2]
                         self.assertIn(answer, options)
-                        self.assertEqual(len(options), 4)
-                        self.assertEqual(len(set(options)), 4)
+                        expected = 5 if key in {"memory", "cipher"} else 4
+                        self.assertEqual(len(options), expected)
+                        self.assertEqual(len(set(options)), expected)
 
     def test_memory_grid_size_tracks_selected_difficulty(self):
         modes = ("sequence", "grid", "match", "shift", "echo", "nback", "pattern", "path")
@@ -551,8 +564,9 @@ class RaidBattleFlowTests(unittest.IsolatedAsyncioTestCase):
         async def _interaction_allowed(self, interaction):
             return True
 
-        async def record_result(self, *args):
+        async def record_result(self, *args, **kwargs):
             self.records.append(args)
+            self.record_kwargs = kwargs
             return "Raid score recorded."
 
     def _interaction(self):
@@ -583,6 +597,7 @@ class RaidBattleFlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(view.finished)
         self.assertEqual(len(cog.records), 1)
         self.assertEqual(cog.records[0][1:], ("raid", 13, False))
+        self.assertIn("guild_id", cog.record_kwargs)
         self.assertIn("2/3", interaction.response.last_edit["embed"].description)
 
     async def test_solo_raid_practice_never_records_rewards(self):
@@ -622,6 +637,57 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
 
         async def _save_data(self, data):
             self.saved = True
+
+    def test_daily_reward_date_uses_personal_then_server_timezone(self):
+        instant = datetime(2026, 12, 16, 18, 30, tzinfo=timezone.utc)
+        self.assertEqual(
+            activities._today({"timezone": "Asia/Ho_Chi_Minh"}, {}, 42, instant),
+            "2026-12-17",
+        )
+        self.assertEqual(
+            activities._today({}, {"_guild_timezones": {"42": "Asia/Bangkok"}}, 42, instant),
+            "2026-12-17",
+        )
+        self.assertEqual(
+            activities._today(
+                {"timezone": "America/Los_Angeles"},
+                {"_guild_timezones": {"42": "Asia/Bangkok"}},
+                42, instant,
+            ),
+            "2026-12-16",
+        )
+        self.assertEqual(activities._today({}, {}, None, instant), "2026-12-16")
+
+    async def test_failed_single_round_answer_does_not_award_lifetime_or_spendable_ap(self):
+        class FakeCog:
+            def __init__(self):
+                self.recorded = None
+
+            async def _interaction_allowed(self, interaction):
+                return True
+
+            async def record_result(self, *args, **kwargs):
+                self.recorded = (args, kwargs)
+                return "Challenge completed: +0 Astral Points."
+
+        class FakeResponse:
+            async def edit_message(self, **kwargs):
+                self.kwargs = kwargs
+
+        cog = FakeCog()
+        interaction = SimpleNamespace(
+            user=SimpleNamespace(id=42), response=FakeResponse(), guild_id=7,
+        )
+        view = activities.ActivityGameView(
+            cog, 42, "en", "cipher", "RIGHT",
+            ["RIGHT", "WRONG A", "WRONG B", "WRONG C", "WRONG D"],
+            30, "Correct answer: RIGHT.", reward_eligible=True, difficulty="hard",
+        )
+        await view._choose("WRONG A")(interaction)
+        args, kwargs = cog.recorded
+        self.assertEqual(args[1:], ("cipher", 0, False))
+        self.assertEqual(kwargs, {"guild_id": 7})
+        self.assertIn("+0", interaction.response.kwargs["embed"].description)
 
     async def test_arcade_result_tracks_lifetime_and_spendable_ap_separately(self):
         game = self._Game()
@@ -780,14 +846,18 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn('name="progression_sync"', source)
         self.assertIn("guild.chunk(cache=True)", source)
         self.assertIn("_sync_progression_role(\n                member, player=player, roles_ready=True,", source)
-        self.assertIn("progression_sync_target_ids(\n                member_role_ids, managed_role_ids,", source)
+        self.assertEqual(
+            source.count("progression_sync_target_ids(member_role_ids, explorer_role_ids)"),
+            2,
+        )
+        self.assertIn("EXPLORER_ROLE_NAMES", source)
         self.assertIn("legacy_explorer = ctx.guild.get_role(1582443916698063035)", source)
         self.assertIn("legacy_explorer = guild.get_role(1582443916698063035)", source)
         self.assertIn("Synchronizing progression roles…", source)
         progression_source = (Path(__file__).resolve().parents[1] / "museum" / "player_progression.py").read_text(encoding="utf-8")
         self.assertIn("LEGACY_EXPLORER_ROLE_ID = 1582443916698063035", progression_source)
         self.assertIn("for uid, role_ids in member_role_ids.items()", progression_source)
-        self.assertIn("managed.add(LEGACY_EXPLORER_ROLE_ID)", progression_source)
+        self.assertIn("explorer_ids.add(LEGACY_EXPLORER_ROLE_ID)", progression_source)
 
 
     def test_ap_wallet_and_exchange_copy_is_localized_for_all_selectable_locales(self):
