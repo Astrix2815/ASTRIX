@@ -28,6 +28,7 @@ from museum.config import (
     TITLE_TO_ACH,
     VOTE_URL,
     DIG_REST_HOURS,
+    is_allowed_gameplay_channel,
 )
 from museum.storage import SaveStorage
 from museum.community_timezone import validate_timezone, get_timezone as get_iana_timezone
@@ -469,6 +470,12 @@ def _default_registry() -> tuple[dict[str, dict], list[dict]]:
 
 
 class MuseumGame(commands.Cog):
+
+  async def cog_check(self, ctx: commands.Context) -> bool:
+    if is_allowed_gameplay_channel(ctx.channel):
+      return True
+    await ctx.send("🎮 Gameplay commands are only available in the designated ASTRIX game categories.")
+    return False
 
   def __init__(self, bot: commands.Bot):
     globals()["discord"] = discord
