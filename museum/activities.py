@@ -108,6 +108,22 @@ def _week():
     return f"{now.isocalendar().year}-W{now.isocalendar().week:02d}"
 
 
+def _interaction_message_is_ephemeral(interaction):
+    """Return whether a component was opened from an ephemeral source message."""
+    flags = getattr(getattr(interaction, "message", None), "flags", None)
+    return bool(getattr(flags, "ephemeral", False))
+
+
+async def _defer_component(interaction, *, update_source=False):
+    """Acknowledge quickly while preserving privacy and single-panel navigation."""
+    if interaction.response.is_done():
+        return
+    if update_source:
+        await interaction.response.defer(thinking=False)
+    else:
+        await interaction.response.defer(ephemeral=True, thinking=True)
+
+
 def _transaction_label(language, raw_item):
     raw = str(raw_item or "Unknown")
     if raw in COSMETIC_CATALOG:
@@ -737,8 +753,10 @@ class ActivitiesHub(discord.ui.View):
                     ui_text(self.language, "This activity menu belongs to another player."),
                     ephemeral=True,
                 )
-            if not interaction.response.is_done():
-                await interaction.response.defer(ephemeral=True, thinking=True)
+            await _defer_component(
+                interaction,
+                update_source=(key == "layout" or _interaction_message_is_ephemeral(interaction)),
+            )
             _, player = await self.cog._load_player(interaction.user.id)
             visual = None
             if key == "layout":
@@ -1999,8 +2017,10 @@ class AstralActivities(commands.Cog):
     async def open_hub(self, interaction, edit=False):
         if not await self._interaction_allowed(interaction):
             return
-        if not interaction.response.is_done():
-            await interaction.response.defer(ephemeral=True, thinking=True)
+        await _defer_component(
+            interaction,
+            update_source=bool(edit) or _interaction_message_is_ephemeral(interaction),
+        )
         language = await self._language(interaction.user.id)
         record = await self._record(interaction.user.id, getattr(interaction, "guild_id", None))
         _, player = await self._load_player(interaction.user.id)
@@ -2043,8 +2063,9 @@ class AstralActivities(commands.Cog):
     async def open_intro(self, interaction, key):
         if not await self._interaction_allowed(interaction):
             return
-        if not interaction.response.is_done():
-            await interaction.response.defer(ephemeral=True, thinking=True)
+        await _defer_component(
+            interaction, update_source=_interaction_message_is_ephemeral(interaction),
+        )
         language = await self._language(interaction.user.id)
         _, player = await self._load_player(interaction.user.id)
         phone_mode = bool(player.get("phone_mode"))
@@ -2082,8 +2103,9 @@ class AstralActivities(commands.Cog):
     async def open_difficulty(self, interaction, key):
         if not await self._interaction_allowed(interaction):
             return
-        if not interaction.response.is_done():
-            await interaction.response.defer(ephemeral=True, thinking=True)
+        await _defer_component(
+            interaction, update_source=_interaction_message_is_ephemeral(interaction),
+        )
         language = await self._language(interaction.user.id)
         _, player = await self._load_player(interaction.user.id)
         phone_mode = bool(player.get("phone_mode"))
@@ -2129,8 +2151,9 @@ class AstralActivities(commands.Cog):
             return await interaction.response.send_message(
                 "The Museum systems are still loading. Please try again.", ephemeral=True
             )
-        if not interaction.response.is_done():
-            await interaction.response.defer(ephemeral=True, thinking=True)
+        await _defer_component(
+            interaction, update_source=_interaction_message_is_ephemeral(interaction),
+        )
         language = await self._language(interaction.user.id)
         _, player = await self._load_player(interaction.user.id)
         phone_mode = bool(player.get("phone_mode"))
