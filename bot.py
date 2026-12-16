@@ -1847,6 +1847,7 @@ class HelpMenuView(discord.ui.LayoutView):
       ("museum_events", "06 / Events & Community", "🎉", "View events, timers, rankings, surveys and community support."),
       ("museum_controls", "07 / Interactive & Accessibility", "🎛️", "Open the Hub, choose language, set your timezone and configure accessible screens."),
       ("museum_community", "08 / Community Assistant & Privacy", "🤖", "Chat with ASTRIX, manage optional saved AI memory and review knowledge controls."),
+      ("museum_activities", "09 / Astral Activities", "🎮", "Play skill challenges, explore the Astral leaderboard and earn cosmetic Astral Points."),
   )
 
   MUSEUM_COMMANDS = {
@@ -1904,6 +1905,10 @@ class HelpMenuView(discord.ui.LayoutView):
           ("a phone (a mobile)", "Open compact phone-friendly settings.", "phone", True),
           ("a language (a lang)", "Choose your preferred ASTRIX language.", "language", True),
           ("a timezone (a tz)", "Choose the timezone used for local timers and history.", "timezone", True),
+      ),
+      "museum_activities": (
+          ("a activities (a activity / a mini)", "Open Constellation Memory, Astral Cipher and Geode Expedition. One scored attempt per game each day; rewards are cosmetic Astral Points only.", "activities", True),
+          ("a activities top", "View the Astral Activities Hall of Explorers leaderboard.", "activities top", True),
       ),
       "museum_community": (
           ("a community", "Open the server setup, role menu, AI memory and knowledge command guide.", "community", True),
