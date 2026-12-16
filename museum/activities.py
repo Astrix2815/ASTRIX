@@ -23,6 +23,11 @@ def _today():
     return datetime.now(timezone.utc).date().isoformat()
 
 
+def _week():
+    now = datetime.now(timezone.utc)
+    return f"{now.isocalendar().year}-W{now.isocalendar().week:02d}"
+
+
 class ActivitiesHub(discord.ui.View):
     def __init__(self, cog, owner_id, language):
         super().__init__(timeout=300)
@@ -262,6 +267,11 @@ class AstralActivities(commands.Cog):
             record["points"] = int(record.get("points", 0)) + awarded
             record["wins"] = int(record.get("wins", 0)) + int(correct)
             player["astral_activity_points"] = int(player.get("astral_activity_points", 0)) + awarded
+            week = player.get("astral_activity_week")
+            if not isinstance(week, dict) or week.get("week") != _week():
+                week = {"week": _week(), "points": 0}
+                player["astral_activity_week"] = week
+            week["points"] = int(week.get("points", 0)) + awarded
             await game._save_data(data)
         return (
             f"{'Challenge cleared' if correct else 'Challenge completed'}: +{awarded} Astral Points. "
@@ -298,6 +308,31 @@ class AstralActivities(commands.Cog):
             inline=False,
         )
         await ctx.send(embed=embed, view=ActivitiesHub(self, ctx.author.id, language))
+
+    @activities.command(name="weekly", description="View this week's Astral Activities leaderboard")
+    async def activities_weekly(self, ctx):
+        import asyncio
+        game = self._game()
+        if game is None:
+            return await ctx.send("The Museum systems are still loading. Please try again.")
+        data = await asyncio.to_thread(game._load_saves)
+        rows = []
+        for uid, player in data.items():
+            if str(uid).startswith("_") or not isinstance(player, dict):
+                continue
+            week = player.get("astral_activity_week")
+            if isinstance(week, dict) and week.get("week") == _week():
+                score = int(week.get("points", 0))
+                if score > 0:
+                    rows.append((score, str(uid)))
+        rows.sort(reverse=True)
+        lines = [f"**{i}.** <@{uid}> — **{score:,} AP**" for i, (score, uid) in enumerate(rows[:10], 1)]
+        embed = discord.Embed(
+            title="✦ Astral Activities — Weekly Constellation",
+            description="\\n".join(lines) if lines else "No scores this week yet. Be the first explorer!",
+            color=discord.Color.blurple(),
+        )
+        await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
 
     @activities.command(name="top", description="View the Astral Activities leaderboard")
     async def activities_top(self, ctx):
