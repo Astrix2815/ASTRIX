@@ -100,25 +100,16 @@ class PlayerProgressionTests(unittest.TestCase):
 
 
 
-    def test_sync_targets_only_members_with_explorer_role(self):
-        targets = progression.progression_sync_target_ids(
-            {
-                "101": {"museum_lv": 30},
-                "202": {"dig_lv": 100},
-                "_metadata": {"internal": True},
-            },
-            {
-                "101": [],
-                "202": ["ASTRIX • Explorer"],
-                "303": ["ASTRIX • Lv.10 — Explorer"],
-                "404": ["ASTRIX • Astral Legend"],
-                "505": ["ASTRIX • Founder"],
-                "606": ["Member"],
-            },
-            {"ASTRIX • Newcomer", "ASTRIX • Explorer", "ASTRIX • Astral Legend",
-             "ASTRIX • Lv.10 — Explorer"},
-        )
-        self.assertEqual(targets, ["202", "303"])
+    def test_sync_targets_only_exact_legacy_explorer_role_id(self):
+        legacy_id = progression.LEGACY_EXPLORER_ROLE_ID
+        targets = progression.progression_sync_target_ids({
+            "101": [],
+            "202": [legacy_id],
+            "303": [1582443916698063035, 999],
+            "404": [999],
+            "505": [legacy_id, 123],
+        })
+        self.assertEqual(targets, ["202", "303", "505"])
 
 
 if __name__ == "__main__":
