@@ -2001,7 +2001,7 @@ class HelpMenuView(discord.ui.LayoutView):
           ("a team equip (a eqw)", "Equip a restored Armament. Usage: a team equip <character> | <armament>.", "team", False),
           ("a team unequip (a uqw)", "Remove an Armament. Usage: a team unequip <character>.", "team", False),
           ("a team clear", "Clear the active lineup. Usage: a team clear.", "team", False),
-          ("a build (a charbuild)", "Open searchable character build dossiers.", "build", True),
+          ("a build (a charbuild)", "Open the Museum Build Archive and its interactive character build pages.", "build", True),
           ("a weapon (a armament)", "Browse Armament recommendations. Supply a character name to compare gear.", "weapon", False),
           ("a synergy (a syn)", "Browse cross-game collection Bonds.", "synergy", True),
           ("a recommend", "View character and team recommendations. Supply a character name.", "recommend", False),
@@ -2152,7 +2152,7 @@ class HelpMenuView(discord.ui.LayoutView):
     self.clear_items()
     if self.mode == "home":
       self._header("✦ ASTRIX | Help Center", "Choose a module. Each row explains what it does; use the button on the right to open it.")
-      self._section("⚔️ Build & Weapon Archive", "Character build dossiers, Armament comparisons and game image archives.", "Open", lambda i: self._switch(i, "build"), "⚔️", discord.ButtonStyle.primary)
+      self._section("🗂️ Per-game Build Data", "Look up character Build Data for HSR, Genshin, Wuthering Waves, ZZZ and Endfield. Separate from the Museum Build feature.", "Open", lambda i: self._switch(i, "build"), "🗂️", discord.ButtonStyle.primary)
       self._section("🏛️ Museum Guide", "Eight short categories for gameplay, collection, community tools and every Museum system.", "Open", lambda i: self._switch(i, "museum"), "🏛️", discord.ButtonStyle.primary)
       self._section("💡 Suggestions & Feedback", "Send feature ideas, balance feedback, UI/UX suggestions or bug reports.", "Open", lambda i: self._switch(i, "suggestions"), "💡")
       self._section("🤖 Community Assistant & Privacy", "Learn how to chat with ASTRIX and control optional long-term AI memory and provider sharing.", "Open", lambda i: self._switch(i, "museum_community"), "🤖")
@@ -2195,11 +2195,18 @@ class HelpMenuView(discord.ui.LayoutView):
       return
 
     if self.mode == "build":
-      self._header("✦ Build & Weapon Archive", "Research guides are separate from your owned collection and do not change your saved loadout.")
-      self._section("Character Build Directory", "Browse and search character build dossiers.", "Open", lambda i: self._run_command(i, "build"), "📖", discord.ButtonStyle.primary)
-      self._section("Weapon / Armament Guide", "Compare signature Armaments and compatible alternatives for a character.", "Usage", lambda i: self._show_usage(i, "a weapon <character>"), "⚔️")
+      self._header(
+          "✦ Per-game Build Data",
+          "Use the matching game command in its assigned channel. These lookups are separate from the Museum's a build feature."
+      )
       for alias, game in (("hsr", "Honkai: Star Rail"), ("gi", "Genshin Impact"), ("wuwa", "Wuthering Waves"), ("zzz", "Zenless Zone Zero"), ("ae", "Arknights: Endfield")):
-        self._section(f"a {alias} <name>", f"Open the {game} character image archive.", "Usage", lambda i, cmd=f"a {alias} <name>": self._show_usage(i, cmd), "🖼️")
+        self._section(
+            f"a {alias} <name>",
+            f"Open the {game} character Build Data entry with artwork and source links.",
+            "Usage",
+            lambda i, cmd=f"a {alias} <name>": self._show_usage(i, cmd),
+            "📚",
+        )
       self._nav("Back to Help", lambda i: self._switch(i, "home"))
       localize_view(self, self.language)
       return
