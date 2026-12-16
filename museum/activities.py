@@ -531,7 +531,7 @@ def _make_memory_challenge(language, difficulty="medium"):
         question = _tr(language, "Which symbol disappeared in the reality shift?")
         explanation = _tr(language, "{answer} was replaced by {replacement}.",
                           answer=answer, replacement=replacement_symbol)
-        option_mode, option_symbols = "shift", board
+        option_mode, option_symbols = "shift", symbols
 
     elif mode == "echo":  # Echo Recall: position, reverse or frequency
         length = random.randint(*echo_lengths)
