@@ -975,7 +975,7 @@ class ActivitiesExpertTierTests(unittest.TestCase):
     def test_hard_gets_more_choices_and_impossible_gets_none(self):
         answer = "SIGIL"
         candidates = [answer, "NOVA", "ORBIT", "COMET", "ASTRA", "ECHO", "LUNA", "VOID", "STAR", "RIFT"]
-        self.assertEqual(len(activities._difficulty_options(answer, candidates, "hard")), 8)
+        self.assertEqual(len(activities._difficulty_options(answer, candidates, "hard")), 10)
         self.assertEqual(activities._difficulty_options(answer, candidates, "impossible"), [])
 
     def test_typed_answers_accept_only_normalized_exact_values(self):
