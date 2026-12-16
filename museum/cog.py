@@ -470,6 +470,25 @@ def _default_registry() -> tuple[dict[str, dict], list[dict]]:
   return pool, entries
 
 
+class RedeemCodeCopyView(discord.ui.View):
+  """Buttons reveal a private, copy-ready code to the clicking user."""
+  def __init__(self):
+    super().__init__(timeout=None)
+    for code in REDEEM_CODES:
+      button = discord.ui.Button(
+          label=f"Copy {code}",
+          style=discord.ButtonStyle.primary,
+          custom_id=f"astrix:redeem:copy:{code.lower()}",
+          row=0 if code == "ASTRIX100" else 1,
+      )
+      async def copy_code(interaction: discord.Interaction, value=code):
+        await interaction.response.send_message(
+            f"Your redeem code:\\n```{value}```\\nUse `/redeem {value}` or `a redeem {value}`.",
+            ephemeral=True,
+        )
+      button.callback = copy_code
+      self.add_item(button)
+
 class MuseumGame(commands.Cog):
 
   async def interaction_check(self, interaction: discord.Interaction) -> bool:
@@ -508,6 +527,7 @@ class MuseumGame(commands.Cog):
     self._tier_cache_key: tuple[int, int] | None = None
     self._by_tier: dict[str, list[str]] = {}
     self._all_pool_keys: list[str] = []
+    self._redeem_announcement_checked = False
 
     self._legacy_curio_names: frozenset[str] = frozenset()
     self._sync_character_registry(force=True)
@@ -3711,6 +3731,80 @@ class MuseumGame(commands.Cog):
       description="Redeem an ASTRIX gift code for rewards",
   )
   @commands.cooldown(1, 4.0, commands.BucketType.user)
+  @commands.Cog.listener()
+  async def on_ready(self):
+    """Publish the promotional redeem drop once and persist its 30-day expiry."""
+    if self._redeem_announcement_checked:
+      return
+    self._redeem_announcement_checked = True
+    channel_id = 1582444453182840975
+    role_id = 1582443927439544390
+    try:
+      channel = self.bot.get_channel(channel_id) or await self.bot.fetch_channel(channel_id)
+      if not hasattr(channel, "send"):
+        raise RuntimeError("Configured redeem announcement channel is not sendable")
+      async with self._global_lock():
+        data = self._load_saves()
+        state = data.get("_redeem_announcement")
+        if isinstance(state, dict) and state.get("message_id"):
+          return
+        now = datetime.now().astimezone()
+        expires_at = now + timedelta(days=30)
+        expiry_unix = int(expires_at.timestamp())
+        embed = discord.Embed(
+            title="✦ ASTRIX · CELESTIAL GIFT DROP ✦",
+            description=(
+                "A new transmission has arrived from the Astral Archive.\\n"
+                "Claim these limited-time gifts before the portal closes."
+            ),
+            color=discord.Color.from_rgb(111, 92, 220),
+        )
+        embed.add_field(
+            name="💠 CODE 01 · ASTRAL WELCOME",
+            value=(
+                "**`ASTRIX100`**\\n"
+                "✧ 100 Astral Shards\\n"
+                "✧ 20,000 Coins\\n"
+                "✧ 1 Random Character"
+            ),
+            inline=False,
+        )
+        embed.add_field(
+            name="🏛️ CODE 02 · MUSEUM TREASURE",
+            value=(
+                "**`MUSEUM50K`**\\n"
+                "✧ 50,000 Coins\\n"
+                "✧ 1 Random Character\\n"
+                "✧ 1 Random Geode"
+            ),
+            inline=False,
+        )
+        embed.add_field(name="♾️ Maximum Uses", value="Unlimited · once per account for each code", inline=True)
+        embed.add_field(name="⌛ Expires", value=f"<t:{expiry_unix}:F>\\n<t:{expiry_unix}:R>", inline=True)
+        embed.add_field(
+            name="✦ HOW TO REDEEM",
+            value="Press a **Copy Code** button below, then use `/redeem CODE` or `a redeem CODE`.",
+            inline=False,
+        )
+        embed.set_footer(text="ASTRIX ARCHIVE  •  One redemption per account, per code")
+        message = await channel.send(
+            content=f"<@&{role_id}>  **A gift has arrived. Your next adventure starts here.**",
+            embed=embed,
+            view=RedeemCodeCopyView(),
+            allowed_mentions=discord.AllowedMentions(roles=True, users=False, everyone=False),
+        )
+        data["_redeem_announcement"] = {
+            "message_id": int(message.id),
+            "channel_id": channel_id,
+            "published_at": now.isoformat(),
+            "expires_at": expires_at.isoformat(),
+        }
+        self.storage.save_sync(data)
+        print(f"[ASTRIX Redeem] Published gift announcement message_id={message.id}; expires_at={expires_at.isoformat()}", flush=True)
+    except Exception as exc:
+      self._redeem_announcement_checked = False
+      print(f"[ASTRIX Redeem] Announcement failed: {type(exc).__name__}: {exc}", flush=True)
+
   async def redeem_cmd(self, ctx: commands.Context, code: str):
     """Redeem a one-time gift code for your account."""
     if ctx.interaction and not ctx.interaction.response.is_done():
@@ -3721,6 +3815,14 @@ class MuseumGame(commands.Cog):
     reward = REDEEM_CODES.get(normalized)
     if reward is None:
       return await self._send_localized(ctx, "❌ Invalid or expired redeem code.")
+    announcement = self._load_saves().get("_redeem_announcement")
+    expires_at_raw = announcement.get("expires_at") if isinstance(announcement, dict) else None
+    try:
+      expires_at = datetime.fromisoformat(str(expires_at_raw))
+    except (TypeError, ValueError):
+      expires_at = None
+    if expires_at is None or datetime.now(expires_at.tzinfo) >= expires_at:
+      return await self._send_localized(ctx, "⌛ This redeem code has expired or is not active yet.")
 
     # Serialize the shared ledger across different users and prevent double claims.
     async with self._global_lock():
