@@ -73,6 +73,16 @@ GAME_ROLES = {
     "zzz": ("Zenless Zone Zero", discord.Colour.from_rgb(240, 170, 75)),
     "endfield": ("Arknights: Endfield", discord.Colour.from_rgb(190, 200, 215)),
 }
+NOTIFICATION_ROLE_COLORS = {
+    "explorer": discord.Colour.from_rgb(85, 200, 232),
+    "events": discord.Colour.from_rgb(241, 196, 15),
+    "leaks": discord.Colour.from_rgb(232, 67, 147),
+    "giveaways": discord.Colour.from_rgb(155, 89, 182),
+    "game_updates": discord.Colour.from_rgb(52, 152, 219),
+    "game_codes": discord.Colour.from_rgb(46, 204, 113),
+    "maintenance": discord.Colour.from_rgb(230, 126, 34),
+    "polls": discord.Colour.from_rgb(119, 136, 153),
+}
 MUSEUM_CHANNELS = (
     ("giveaways", "Giveaways and community rewards"),
     ("codes", "Redeem codes and code expiry notices"),
@@ -1606,6 +1616,49 @@ class CommunityCog(commands.Cog):
         self._message_profile_cache: dict[tuple[int, int], tuple[float, str, str]] = {}
         self._message_profile_cache_ttl = 20.0
 
+    async def _ensure_community_roles(self, guild):
+        """Provision every game and notification role, with stable distinct colors."""
+        bot_member = guild.me
+        if bot_member is None or not bot_member.guild_permissions.manage_roles:
+            return "missing_manage_roles"
+        specs = []
+        for key, (name, colour) in GAME_ROLES.items():
+            specs.append((name, colour, False))
+        for key, (name, _emoji, _description) in NOTIFICATION_ROLES.items():
+            specs.append((name, NOTIFICATION_ROLE_COLORS[key], True))
+        for name, colour, mentionable in specs:
+            role = discord.utils.get(guild.roles, name=name)
+            try:
+                if role is None:
+                    role = await guild.create_role(
+                        name=name, colour=colour, mentionable=mentionable,
+                        permissions=discord.Permissions.none(),
+                        reason="Provision ASTRIX community role system",
+                    )
+                elif role.colour.value != colour.value or role.mentionable != mentionable:
+                    await role.edit(
+                        colour=colour, mentionable=mentionable,
+                        reason="Enforce ASTRIX community role palette and settings",
+                    )
+                if role >= bot_member.top_role:
+                    return "role_hierarchy_blocked"
+            except discord.Forbidden:
+                return "missing_role_permission"
+            except discord.HTTPException:
+                return "role_provision_failed"
+        return "ready"
+
+    @commands.Cog.listener()
+    async def on_ready(self):
+        """Create the complete community role catalog in every connected server."""
+        for guild in self.bot.guilds:
+            status = await self._ensure_community_roles(guild)
+            print(
+                f"[ASTRIX] Community role provisioning guild={guild.id}: {status} "
+                f"(5 game roles + 8 notification roles).",
+                flush=True,
+            )
+
     @commands.command(name='rolepanel', aliases=['notificationroles'])
     @commands.has_guild_permissions(manage_roles=True)
     @commands.bot_has_guild_permissions(manage_roles=True)
@@ -1619,10 +1672,10 @@ class CommunityCog(commands.Cog):
             for _key, (name, _emoji, _description) in NOTIFICATION_ROLES.items():
                 role = discord.utils.get(ctx.guild.roles, name=name)
                 if role is None:
-                    await ctx.guild.create_role(name=name, mentionable=True, permissions=discord.Permissions.none(), reason='Create ASTRIX self-assignable notification role')
+                    await ctx.guild.create_role(name=name, colour=NOTIFICATION_ROLE_COLORS[_key], mentionable=True, permissions=discord.Permissions.none(), reason='Create ASTRIX self-assignable notification role')
                     created.append(name)
-                elif not role.mentionable:
-                    await role.edit(mentionable=True, reason='Enable ASTRIX notification pings')
+                elif not role.mentionable or role.colour.value != NOTIFICATION_ROLE_COLORS[_key].value:
+                    await role.edit(mentionable=True, colour=NOTIFICATION_ROLE_COLORS[_key], reason='Enable ASTRIX notification pings and enforce its color')
         except discord.Forbidden:
             return await ctx.send('I need **Manage Roles**, and my highest role must be above the notification roles.')
         except discord.HTTPException:
@@ -1799,8 +1852,10 @@ class CommunityCog(commands.Cog):
         for key, (label, colour) in GAME_ROLES.items():
             role = discord.utils.get(guild.roles, name=label)
             if role is None:
-                role = await guild.create_role(name=label, colour=colour, mentionable=False, reason="ASTRIX game self-roles")
+                role = await guild.create_role(name=label, colour=colour, mentionable=False, permissions=discord.Permissions.none(), reason="ASTRIX game self-roles")
                 roles.append(label)
+            elif role.colour.value != colour.value or role.mentionable:
+                await role.edit(colour=colour, mentionable=False, reason="Enforce ASTRIX game role color and settings")
         role_channel = discord.utils.get(category.text_channels, name="game-roles")
         if role_channel:
             language = _guild_ui_language(guild)
@@ -2996,3 +3051,6 @@ class CommunityCog(commands.Cog):
 
 async def setup(bot):
     await bot.add_cog(CommunityCog(bot))
+    # Persistent custom IDs must be registered again after every restart.
+    bot.add_view(GameRoleView("en"))
+    bot.add_view(NotificationRoleView("en"))
