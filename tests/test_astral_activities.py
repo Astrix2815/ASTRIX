@@ -595,6 +595,13 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len({tier[1] for tier in tiers}), len(tiers))
         self.assertEqual(len({tier[2] for tier in tiers}), len(tiers))
 
+    def test_all_managed_role_families_have_individual_colors(self):
+        cog = activities.AstralActivities(SimpleNamespace())
+        specs = cog._managed_role_specs()
+        colors = [color for _, _, color in specs]
+        self.assertEqual(len(colors), len(set(colors)))
+
+
 
 
     async def test_role_sync_replaces_only_lower_progression_roles(self):
