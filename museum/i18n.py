@@ -9641,6 +9641,23 @@ PHRASES.setdefault("ko", {}).update({
     "Correct!": "정답!", "Not quite!": "아쉽습니다!", "Fair-play reward rules": "공정한 보상 규칙",
 })
 
+PHRASES.setdefault("vi", {}).update({
+    "I memorized it": "Tôi đã ghi nhớ", "Which number appeared last in the constellation?": "Con số nào xuất hiện cuối cùng trong chòm sao?",
+})
+PHRASES.setdefault("ja", {}).update({
+    "I memorized it": "覚えました", "Which number appeared last in the constellation?": "星座の最後に現れた数字はどれですか？",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "I memorized it": "我记住了", "Which number appeared last in the constellation?": "星座序列中最后出现的是哪个数字？",
+})
+PHRASES.setdefault("hi", {}).update({
+    "I memorized it": "मुझे याद हो गया", "Which number appeared last in the constellation?": "तारामंडल में आख़िर में कौन-सी संख्या आई थी?",
+})
+PHRASES.setdefault("ko", {}).update({
+    "I memorized it": "기억했어요", "Which number appeared last in the constellation?": "별자리 순서에서 마지막에 나온 숫자는 무엇인가요?",
+})
+
+
 def ui_text(language: str | None, value: str) -> str:
     """Translate UI labels safely without rewriting game data or user content.
 
