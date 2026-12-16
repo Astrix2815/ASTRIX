@@ -134,10 +134,10 @@ _ACTIVITY_GLYPHS = {
     "raid": "⚔",
 }
 _ACTIVITY_COLORS = {
-    "memory": discord.Color.from_rgb(119, 91, 214),
-    "cipher": discord.Color.from_rgb(61, 125, 190),
-    "expedition": discord.Color.from_rgb(48, 151, 145),
-    "raid": discord.Color.from_rgb(180, 91, 73),
+    "memory": discord.Color.from_rgb(155, 123, 255),
+    "cipher": discord.Color.from_rgb(85, 200, 232),
+    "expedition": discord.Color.from_rgb(74, 156, 207),
+    "raid": discord.Color.from_rgb(139, 114, 216),
 }
 
 
@@ -1569,6 +1569,7 @@ class AstralActivities(commands.Cog):
             description=(
                 _activity_banner(language, key, not reward_eligible)
                 + "\n\n"
+                + (f"**TURN 1 / 3 · " if key == "raid" else "")
                 + f"**{_difficulty_name(language, difficulty).upper()} · {reward if reward_eligible else 0} AP MAX**\n"
                 + (prompt if key == "raid" else ui_text(language, prompt))
             ),
@@ -1610,7 +1611,7 @@ class AstralActivities(commands.Cog):
                 "Your daily reward eligibility is unchanged."
             )
         language = await self._language(interaction.user.id)
-        awarded = 0 if not reward_eligible else score
+        awarded = int(reward) if reward_eligible else 0
         title = "Correct!" if correct else "Not quite!"
         embed = discord.Embed(
             title=f"{'✦' if correct else '◇'}  {ui_text(language, title)}",
@@ -1633,7 +1634,7 @@ class AstralActivities(commands.Cog):
             ui_text(language, "Challenge Results"),
             "Correct answer" if correct else "Answer review",
             explanation, result,
-            metrics=[f"{awarded} AP AWARDED", "CORRECT" if correct else "REVIEW"],
+            metrics=[f"{awarded} AP MAX", "CORRECT" if correct else "REVIEW"],
             phone_mode=phone_mode,
             _locale=language,
         )
