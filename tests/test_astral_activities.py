@@ -404,13 +404,13 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
                 self.messages.append(message)
 
         ctx = FakeContext()
-        await cog.activities_exchange(ctx, "coins", 30)
+        await cog.activities_exchange.callback(cog, ctx, "coins", 30)
         self.assertEqual(player["astral_activity_points"], 900)
         self.assertEqual(player["astral_activity_spendable_ap"], 0)
         self.assertEqual(player["coins"], 3000)
         self.assertEqual(player["astral_activity_exchange_week"]["coins"], 3000)
         self.assertTrue(game.saved)
-        await cog.activities_exchange(ctx, "coins", 1)
+        await cog.activities_exchange.callback(cog, ctx, "coins", 1)
         self.assertEqual(player["astral_activity_spendable_ap"], 0)
         self.assertIn("Weekly coins exchange cap reached", ctx.messages[-1])
 
