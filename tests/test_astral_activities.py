@@ -19,6 +19,9 @@ class ConstellationMemoryTests(unittest.TestCase):
         self.assertEqual(activities.DAILY_CAP, 100)
         self.assertEqual(activities._activity_coin_reward("expedition", True), 0)
         self.assertEqual(activities._activity_coin_reward("expedition", False), 0)
+        for game in activities.LABELS:
+            self.assertEqual(activities._activity_coin_reward(game, True), 0)
+            self.assertEqual(activities._activity_coin_reward(game, False), 0)
 
     def test_each_recall_format_has_four_unique_choices_and_the_answer(self):
         modes = ("sequence", "grid", "match", "shift", "echo", "nback", "pattern", "path")
@@ -148,6 +151,21 @@ class ConstellationMemoryTests(unittest.TestCase):
                 self.assertEqual(len(options), 4)
                 self.assertEqual(len(set(options)), 4)
 
+    def test_echo_map_includes_the_complete_sector_to_clue_mapping(self):
+        modes = ("hazard_scan", "resonance", "echo_map", "relic_trace")
+        original_choice = random.choice
+        def choose(options):
+            if tuple(options) == modes:
+                return "echo_map"
+            return original_choice(options)
+        with patch.object(activities.random, "choice", side_effect=choose):
+            prompt, answer, options, explanation = activities._make_expedition_challenge("en")
+        self.assertIn("Beacon code", prompt)
+        for sector in ("North", "East", "South", "West"):
+            self.assertIn(sector, prompt)
+        self.assertIn(answer, options)
+        self.assertEqual(len(set(options)), 4)
+
     def test_expedition_scanner_copy_is_localized_for_supported_locales(self):
         locales = ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de")
         templates = (
@@ -155,7 +173,7 @@ class ConstellationMemoryTests(unittest.TestCase):
             "The {sector} sector has a stable reading and is the safe route.",
             "The geode core resonates at frequency {target}. Scanner readings — {scan}. Which sector matches the core?",
             "The {sector} sector matches the core frequency of {target}.",
-            "A scout beacon sends the code '{signal}'. The field journal says the correct trail is marked by {clue}. Which sector should you follow?",
+            "Beacon code {signal} decodes to trail marker {clue}. Sector scanner readings: {scan}. Which sector matches?",
             "The {sector} beacon carries the matching trail marker: {clue}.",
             "The relic's signature is a repeated symbol. Trace readings — {scan}. Which sector contains the matching signature?",
             "The {sector} trace contains the repeated relic signature ({symbol}).",
@@ -175,6 +193,22 @@ class ConstellationMemoryTests(unittest.TestCase):
             with self.subTest(locale=locale):
                 self.assertNotEqual(help_text(locale, source, ui_text), source)
 
+
+    def test_raid_solo_copy_does_not_require_a_squad(self):
+        for locale, phrase in (("en", "Which sector should you strike?"), ("vi", "Bạn nên tấn công khu vực nào?")):
+            with self.subTest(locale=locale):
+                copy = activities._RAID_COPY[locale]["modes"][0][1]
+                self.assertIn(phrase, copy)
+                self.assertNotIn("squad", copy.lower())
+                self.assertNotIn("đội", copy.lower())
+
+    def test_owner_operations_are_registered(self):
+        from pathlib import Path
+        source = Path(activities.__file__).read_text(encoding="utf-8")
+        for command in ("activities_admin", "activities_admin_player", "activities_admin_reset", "activities_admin_preview"):
+            self.assertIn(command, source)
+        self.assertIn("score_eligible", source)
+        self.assertIn("Practice completed. No Astral Points or currency were awarded.", source)
 
     def test_raid_reward_keeps_total_daily_ceiling_at_one_hundred(self):
         self.assertEqual(activities.REWARDS["raid"], 20)
@@ -218,8 +252,16 @@ class ConstellationMemoryTests(unittest.TestCase):
                 self.assertEqual(len(options), 4)
                 self.assertEqual(len(set(options)), 4)
 
+    def test_practice_replay_help_is_localized_for_every_selectable_locale(self):
+        source = "Play eight Constellation Memory mechanics, four Astral Cipher formats, four Geode Expedition scanner encounters and four Astral Raid tactical encounters. Each game has one score-eligible attempt per day; additional replays are practice-only and award no AP."
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            with self.subTest(locale=locale):
+                translated = help_text(locale, source, ui_text)
+                self.assertNotEqual(translated, source)
+                self.assertIn("AP", translated)
+
     def test_raid_help_is_localized_for_every_selectable_locale(self):
-        source = "Play eight Constellation Memory mechanics, four Astral Cipher formats, four Geode Expedition scanner encounters and four Astral Raid tactical encounters. One scored attempt per game each day."
+        source = "Play eight Constellation Memory mechanics, four Astral Cipher formats, four Geode Expedition scanner encounters and four Astral Raid tactical encounters. Each game has one score-eligible attempt per day; additional replays are practice-only and award no AP."
         for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
             with self.subTest(locale=locale):
                 self.assertNotEqual(help_text(locale, source, ui_text), source)

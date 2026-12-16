@@ -9917,31 +9917,31 @@ PHRASES.setdefault("ko", {}).update({
 PHRASES.setdefault("vi", {}).update({
     "Challenge cleared: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "Hoàn thành thử thách: +{awarded} Điểm Astral và +{coins} Xu. Tổng điểm hôm nay: {total}/{cap}. Điểm Astral dùng cho bảng xếp hạng. Không nhận Mảnh, Shard hoặc Đá Geode.",
     "Challenge completed: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "Đã kết thúc thử thách: +{awarded} Điểm Astral và +{coins} Xu. Tổng điểm hôm nay: {total}/{cap}. Điểm Astral dùng cho bảng xếp hạng. Không nhận Mảnh, Shard hoặc Đá Geode.",
-    "One scored attempt per game each day. Daily cap: 100 Astral Points. Constellation Memory grants 200 Coins for a correct answer or 60 Coins otherwise. It grants no Fragments, Shards or Geode Stones; Astral Points are leaderboard score.": "Mỗi trò có một lượt tính thưởng mỗi ngày. Giới hạn 100 Điểm Astral/ngày. Ký ức Chòm sao thưởng 200 Xu nếu trả lời đúng hoặc 60 Xu nếu sai. Không thưởng Mảnh, Shard hay Đá Geode; Điểm Astral dùng cho bảng xếp hạng."
+    "One scored attempt per game each day. Daily cap: 100 Astral Points. Mini-games award only non-spendable Astral Points; no Coins, Fragments, Shards or Geode Stones are awarded.": "Mỗi trò có một lượt tính điểm mỗi ngày. Giới hạn 100 Astral Points/ngày. Mini-game chỉ thưởng Astral Points không thể chi tiêu; không thưởng Coins, Mảnh, Shard hoặc Đá Geode."
 })
 
 PHRASES.setdefault("ja", {}).update({
     "Challenge cleared: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "チャレンジ成功：Astralポイント +{awarded}、コイン +{coins}。本日の合計：{total}/{cap}。Astralポイントはランキング用です。フラグメント、シャード、ジオードストーンは獲得できません。",
     "Challenge completed: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "チャレンジ終了：Astralポイント +{awarded}、コイン +{coins}。本日の合計：{total}/{cap}。Astralポイントはランキング用です。フラグメント、シャード、ジオードストーンは獲得できません。",
-    "One scored attempt per game each day. Daily cap: 100 Astral Points. Constellation Memory grants 200 Coins for a correct answer or 60 Coins otherwise. It grants no Fragments, Shards or Geode Stones; Astral Points are leaderboard score.": "各ゲームの報酬対象プレイは1日1回です。Astralポイントの上限は1日100。星座の記憶は正解でコイン200枚、不正解でも60枚を獲得できます。フラグメント、シャード、ジオードストーンは付与されず、Astralポイントはランキング用です。"
+    "One scored attempt per game each day. Daily cap: 100 Astral Points. Mini-games award only non-spendable Astral Points; no Coins, Fragments, Shards or Geode Stones are awarded.": "各ゲームのスコア対象プレイは1日1回です。Astral Pointsの上限は1日100。ミニゲームではランキング専用のAstral Pointsのみ獲得でき、Coins、Fragment、Shard、Geode Stoneは獲得できません。"
 })
 
 PHRASES.setdefault("zh-CN", {}).update({
     "Challenge cleared: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "挑战成功：获得 {awarded} 点星界积分和 {coins} 枚金币。今日累计：{total}/{cap}。星界积分仅用于排行榜，不会奖励碎片、星屑或晶石。",
     "Challenge completed: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "挑战结束：获得 {awarded} 点星界积分和 {coins} 枚金币。今日累计：{total}/{cap}。星界积分仅用于排行榜，不会奖励碎片、星屑或晶石。",
-    "One scored attempt per game each day. Daily cap: 100 Astral Points. Constellation Memory grants 200 Coins for a correct answer or 60 Coins otherwise. It grants no Fragments, Shards or Geode Stones; Astral Points are leaderboard score.": "每款游戏每天只有一次计分机会，每日上限为 100 点星界积分。星座记忆答对可获得 200 金币，答错可获得 60 金币；不会奖励碎片、星屑或晶石。星界积分仅用于排行榜。"
+    "One scored attempt per game each day. Daily cap: 100 Astral Points. Mini-games award only non-spendable Astral Points; no Coins, Fragments, Shards or Geode Stones are awarded.": "每款游戏每天只有一次计分机会，每日上限为 100 点星界积分。迷你游戏仅提供不可消费的排行榜积分，不会奖励金币、碎片、星屑或晶石。"
 })
 
 PHRASES.setdefault("hi", {}).update({
     "Challenge cleared: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "चुनौती सफल: +{awarded} एस्ट्रल पॉइंट्स और +{coins} कॉइन्स। आज का कुल स्कोर: {total}/{cap}। एस्ट्रल पॉइंट्स केवल लीडरबोर्ड के लिए हैं। कोई फ़्रैगमेंट, शार्ड या जियोड स्टोन नहीं मिलेगा।",
     "Challenge completed: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "चुनौती पूरी: +{awarded} एस्ट्रल पॉइंट्स और +{coins} कॉइन्स। आज का कुल स्कोर: {total}/{cap}। एस्ट्रल पॉइंट्स केवल लीडरबोर्ड के लिए हैं। कोई फ़्रैगमेंट, शार्ड या जियोड स्टोन नहीं मिलेगा।",
-    "One scored attempt per game each day. Daily cap: 100 Astral Points. Constellation Memory grants 200 Coins for a correct answer or 60 Coins otherwise. It grants no Fragments, Shards or Geode Stones; Astral Points are leaderboard score.": "हर गेम में प्रतिदिन एक स्कोर वाला प्रयास मिलता है। दैनिक सीमा 100 एस्ट्रल पॉइंट्स है। नक्षत्र स्मृति में सही उत्तर पर 200 कॉइन्स और गलत उत्तर पर 60 कॉइन्स मिलते हैं। फ़्रैगमेंट, शार्ड या जियोड स्टोन नहीं मिलते; एस्ट्रल पॉइंट्स लीडरबोर्ड स्कोर हैं।"
+    "One scored attempt per game each day. Daily cap: 100 Astral Points. Mini-games award only non-spendable Astral Points; no Coins, Fragments, Shards or Geode Stones are awarded.": "हर गेम में प्रतिदिन एक स्कोर वाला प्रयास मिलता है। दैनिक सीमा 100 एस्ट्रल पॉइंट्स है। मिनी-गेम केवल लीडरबोर्ड के लिए गैर-खर्च योग्य एस्ट्रल पॉइंट्स देते हैं; कोई कॉइन, फ़्रैगमेंट, शार्ड या जियोड स्टोन नहीं मिलता।"
 })
 
 PHRASES.setdefault("ko", {}).update({
     "Challenge cleared: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "도전 성공: 아스트랄 포인트 +{awarded}, 코인 +{coins}. 오늘 누적: {total}/{cap}. 아스트랄 포인트는 순위표 점수입니다. 조각, 샤드, 지오드 스톤은 지급되지 않습니다.",
     "Challenge completed: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "도전 종료: 아스트랄 포인트 +{awarded}, 코인 +{coins}. 오늘 누적: {total}/{cap}. 아스트랄 포인트는 순위표 점수입니다. 조각, 샤드, 지오드 스톤은 지급되지 않습니다.",
-    "One scored attempt per game each day. Daily cap: 100 Astral Points. Constellation Memory grants 200 Coins for a correct answer or 60 Coins otherwise. It grants no Fragments, Shards or Geode Stones; Astral Points are leaderboard score.": "각 게임은 하루 한 번 점수가 기록됩니다. 일일 아스트랄 포인트 한도는 100입니다. 별자리 기억은 정답 시 코인 200개, 오답 시 60개를 지급합니다. 조각, 샤드, 지오드 스톤은 지급하지 않으며 아스트랄 포인트는 순위표 점수입니다."
+    "One scored attempt per game each day. Daily cap: 100 Astral Points. Mini-games award only non-spendable Astral Points; no Coins, Fragments, Shards or Geode Stones are awarded.": "각 게임은 하루 한 번 점수가 기록됩니다. 일일 아스트랄 포인트 한도는 100입니다. 미니게임은 순위표 전용 아스트랄 포인트만 지급하며 코인, 조각, 샤드, 지오드 스톤은 지급하지 않습니다."
 })
 
 PHRASES.setdefault("es", {}).update({
@@ -9965,7 +9965,7 @@ PHRASES.setdefault("es", {}).update({
     "🎮 Gameplay commands are only available in the designated ASTRIX game categories.": "🎮 Los comandos de juego solo están disponibles en las categorías de juego designadas de ASTRIX.",
     "Challenge cleared: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "Desafío superado: +{awarded} puntos Astrales y +{coins} monedas. Total diario: {total}/{cap}. Los puntos Astrales son para la clasificación. No se otorgan fragmentos, shards ni piedras Geode.",
     "Challenge completed: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "Desafío completado: +{awarded} puntos Astrales y +{coins} monedas. Total diario: {total}/{cap}. Los puntos Astrales son para la clasificación. No se otorgan fragmentos, shards ni piedras Geode.",
-    "One scored attempt per game each day. Daily cap: 100 Astral Points. Constellation Memory grants 200 Coins for a correct answer or 60 Coins otherwise. It grants no Fragments, Shards or Geode Stones; Astral Points are leaderboard score.": "Un intento puntuable por juego al día. Límite diario: 100 puntos Astrales. Memoria de constelaciones otorga 200 monedas por respuesta correcta o 60 en caso contrario. No entrega fragmentos, shards ni piedras Geode; los puntos Astrales son para la clasificación."
+    "One scored attempt per game each day. Daily cap: 100 Astral Points. Mini-games award only non-spendable Astral Points; no Coins, Fragments, Shards or Geode Stones are awarded.": "Un intento puntuable por juego al día. Límite diario: 100 puntos Astrales. Los minijuegos solo otorgan puntos Astrales no gastables para la clasificación; no entregan monedas, fragmentos, shards ni piedras Geode."
 })
 
 PHRASES.setdefault("fr", {}).update({
@@ -9989,7 +9989,7 @@ PHRASES.setdefault("fr", {}).update({
     "🎮 Gameplay commands are only available in the designated ASTRIX game categories.": "🎮 Les commandes de jeu sont uniquement disponibles dans les catégories de jeu désignées d’ASTRIX.",
     "Challenge cleared: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "Défi réussi : +{awarded} points astraux et +{coins} pièces. Total du jour : {total}/{cap}. Les points astraux servent au classement. Aucun fragment, shard ou géode n’est attribué.",
     "Challenge completed: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "Défi terminé : +{awarded} points astraux et +{coins} pièces. Total du jour : {total}/{cap}. Les points astraux servent au classement. Aucun fragment, shard ou géode n’est attribué.",
-    "One scored attempt per game each day. Daily cap: 100 Astral Points. Constellation Memory grants 200 Coins for a correct answer or 60 Coins otherwise. It grants no Fragments, Shards or Geode Stones; Astral Points are leaderboard score.": "Une tentative récompensée par jeu et par jour. Limite quotidienne : 100 points astraux. Mémoire des constellations donne 200 pièces pour une bonne réponse ou 60 sinon. Aucun fragment, shard ou géode n’est attribué ; les points astraux servent au classement."
+    "One scored attempt per game each day. Daily cap: 100 Astral Points. Mini-games award only non-spendable Astral Points; no Coins, Fragments, Shards or Geode Stones are awarded.": "Une tentative comptabilisée par jeu et par jour. Limite quotidienne : 100 points astraux. Les mini-jeux attribuent uniquement des points astraux non dépensables pour le classement ; aucune pièce, fragment, shard ou géode n’est attribué."
 })
 
 PHRASES.setdefault("de", {}).update({
@@ -10013,7 +10013,7 @@ PHRASES.setdefault("de", {}).update({
     "🎮 Gameplay commands are only available in the designated ASTRIX game categories.": "🎮 Gameplay-Befehle sind nur in den festgelegten ASTRIX-Spielkategorien verfügbar.",
     "Challenge cleared: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "Herausforderung geschafft: +{awarded} Astral-Punkte und +{coins} Münzen. Tagesgesamt: {total}/{cap}. Astral-Punkte zählen für die Rangliste. Es gibt keine Fragmente, Shards oder Geodensteine.",
     "Challenge completed: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "Herausforderung beendet: +{awarded} Astral-Punkte und +{coins} Münzen. Tagesgesamt: {total}/{cap}. Astral-Punkte zählen für die Rangliste. Es gibt keine Fragmente, Shards oder Geodensteine.",
-    "One scored attempt per game each day. Daily cap: 100 Astral Points. Constellation Memory grants 200 Coins for a correct answer or 60 Coins otherwise. It grants no Fragments, Shards or Geode Stones; Astral Points are leaderboard score.": "Ein gewerteter Versuch pro Spiel und Tag. Tageslimit: 100 Astral-Punkte. Sternbild-Gedächtnis gewährt 200 Münzen bei richtiger Antwort oder 60 sonst. Es gibt keine Fragmente, Shards oder Geodensteine; Astral-Punkte zählen für die Rangliste."
+    "One scored attempt per game each day. Daily cap: 100 Astral Points. Mini-games award only non-spendable Astral Points; no Coins, Fragments, Shards or Geode Stones are awarded.": "Ein gewerteter Versuch pro Spiel und Tag. Tageslimit: 100 Astral-Punkte. Minispiele vergeben ausschließlich nicht ausgebbare Astral-Punkte für die Rangliste; es gibt keine Münzen, Fragmente, Shards oder Geodensteine."
 })
 
 PHRASES.setdefault("es", {}).update({
@@ -35949,7 +35949,7 @@ geode_expedition_copy = {
     "The {sector} sector has a stable reading and is the safe route.": {"vi": "Khu vực {sector} có tín hiệu ổn định và là lối đi an toàn.", "ja": "{sector}区画は安定した反応を示しており、安全なルートです。", "zh-CN": "{sector}区域读数稳定，是安全路线。", "hi": "{sector} क्षेत्र की रीडिंग स्थिर है और यही सुरक्षित रास्ता है।", "ko": "{sector} 구역은 안정적인 판독값을 보여 안전한 경로입니다.", "es": "El sector {sector} tiene una lectura estable y es la ruta segura.", "fr": "Le secteur {sector} présente une lecture stable : c’est la voie sûre.", "de": "Der Sektor {sector} zeigt stabile Werte und ist der sichere Weg."},
     "The geode core resonates at frequency {target}. Scanner readings — {scan}. Which sector matches the core?": {"vi": "Lõi Geode cộng hưởng ở tần số {target}. Kết quả quét — {scan}. Khu vực nào khớp với lõi?", "ja": "ジオードコアの共鳴周波数は {target} です。スキャン結果 — {scan}。コアと一致する区画は？", "zh-CN": "晶石核心的共振频率为 {target}。扫描读数——{scan}。哪个区域与核心频率匹配？", "hi": "जियोड कोर की अनुनाद आवृत्ति {target} है। स्कैन रीडिंग — {scan}। कौन-सा क्षेत्र कोर से मेल खाता है?", "ko": "지오드 코어의 공명 주파수는 {target}입니다. 스캔 판독값 — {scan}. 어느 구역이 코어와 일치하나요?", "es": "El núcleo de la geoda resuena a {target}. Lecturas — {scan}. ¿Qué sector coincide con el núcleo?", "fr": "Le cœur de la géode résonne à la fréquence {target}. Lectures — {scan}. Quel secteur correspond au cœur ?", "de": "Der Geodenkern schwingt mit Frequenz {target}. Messwerte — {scan}. Welcher Sektor stimmt überein?"},
     "The {sector} sector matches the core frequency of {target}.": {"vi": "Khu vực {sector} khớp với tần số {target} của lõi.", "ja": "{sector}区画はコアの周波数 {target} と一致します。", "zh-CN": "{sector}区域与核心频率 {target} 匹配。", "hi": "{sector} क्षेत्र कोर की {target} आवृत्ति से मेल खाता है।", "ko": "{sector} 구역은 코어 주파수 {target}와 일치합니다.", "es": "El sector {sector} coincide con la frecuencia {target} del núcleo.", "fr": "Le secteur {sector} correspond à la fréquence {target} du cœur.", "de": "Der Sektor {sector} stimmt mit der Kernfrequenz {target} überein."},
-    "A scout beacon sends the code '{signal}'. The field journal says the correct trail is marked by {clue}. Which sector should you follow?": {"vi": "Đèn hiệu trinh sát gửi mã '{signal}'. Nhật ký thực địa cho biết đường đúng được đánh dấu bằng {clue}. Bạn nên đi theo khu vực nào?", "ja": "偵察ビーコンからコード「{signal}」が届きました。野帳によると正しい道には {clue} の印があります。どの区画へ進みますか？", "zh-CN": "侦察信标发送代码“{signal}”。野外日志指出正确路线以{clue}为标记。你应该跟随哪个区域？", "hi": "स्काउट बीकन '{signal}' कोड भेजता है। फील्ड जर्नल के अनुसार सही रास्ते पर {clue} का निशान है। आपको किस क्षेत्र का अनुसरण करना चाहिए?", "ko": "정찰 비콘이 '{signal}' 코드를 보냈습니다. 야전 일지에 따르면 올바른 길은 {clue}(으)로 표시됩니다. 어느 구역을 따라가야 하나요?", "es": "Una baliza envía el código '{signal}'. El diario indica que la ruta correcta está marcada con {clue}. ¿Qué sector debes seguir?", "fr": "Une balise envoie le code « {signal} ». Le carnet indique que la bonne piste est marquée par {clue}. Quel secteur devez-vous suivre ?", "de": "Eine Späherbake sendet den Code „{signal}“. Laut Feldjournal ist der richtige Pfad mit {clue} markiert. Welchem Sektor folgst du?"},
+    "Beacon code {signal} decodes to trail marker {clue}. Sector scanner readings: {scan}. Which sector matches?": {"vi": "Mã đèn hiệu {signal} được giải thành dấu đường {clue}. Dữ liệu quét các khu vực: {scan}. Khu vực nào có dấu hiệu trùng khớp?", "ja": "ビーコンコード {signal} は道標 {clue} に解読されました。各区画のスキャン結果：{scan}。一致する区画はどれですか？", "zh-CN": "信标代码 {signal} 解码为路线标记 {clue}。各区域扫描结果：{scan}。哪个区域匹配？", "hi": "बीकन कोड {signal} का अर्थ मार्ग-चिह्न {clue} है। क्षेत्रों की स्कैन रीडिंग: {scan}। कौन-सा क्षेत्र मेल खाता है?", "ko": "비콘 코드 {signal}은 경로 표식 {clue}로 해독됩니다. 구역별 스캔 결과: {scan}. 어느 구역이 일치하나요?", "es": "El código de la baliza {signal} se descifra como la marca {clue}. Lecturas por sector: {scan}. ¿Qué sector coincide?", "fr": "Le code de la balise {signal} révèle le marqueur {clue}. Lectures des secteurs : {scan}. Quel secteur correspond ?", "de": "Der Bake-Code {signal} entschlüsselt sich als Wegmarke {clue}. Sektor-Scans: {scan}. Welcher Sektor stimmt überein?"},
     "The {sector} beacon carries the matching trail marker: {clue}.": {"vi": "Đèn hiệu ở khu vực {sector} mang dấu đường trùng khớp: {clue}.", "ja": "{sector}のビーコンには一致する道標 {clue} があります。", "zh-CN": "{sector}区域的信标带有匹配的路线标记：{clue}。", "hi": "{sector} बीकन पर मेल खाता रास्ता-चिह्न है: {clue}।", "ko": "{sector} 비콘에 일치하는 경로 표식 {clue}이 있습니다.", "es": "La baliza del sector {sector} tiene la marca coincidente: {clue}.", "fr": "La balise du secteur {sector} porte le marqueur correspondant : {clue}.", "de": "Die Bake im Sektor {sector} trägt die passende Wegmarkierung: {clue}."},
     "The relic's signature is a repeated symbol. Trace readings — {scan}. Which sector contains the matching signature?": {"vi": "Dấu hiệu của di vật là một ký hiệu lặp lại. Kết quả truy vết — {scan}. Khu vực nào chứa dấu hiệu trùng khớp?", "ja": "遺物の特徴は同じ記号の繰り返しです。追跡結果 — {scan}。一致する特徴を持つ区画は？", "zh-CN": "遗物特征是重复出现的符号。追踪读数——{scan}。哪个区域包含匹配的特征？", "hi": "अवशेष की पहचान दोहराए गए चिह्न से होती है। ट्रेस रीडिंग — {scan}। किस क्षेत्र में मेल खाता संकेत है?", "ko": "유물의 특징은 반복되는 기호입니다. 추적 판독값 — {scan}. 어느 구역에 일치하는 특징이 있나요?", "es": "La firma de la reliquia es un símbolo repetido. Lecturas — {scan}. ¿Qué sector contiene la firma correcta?", "fr": "La signature de la relique est un symbole répété. Traces — {scan}. Quel secteur contient la signature correspondante ?", "de": "Das Reliktsignal ist ein wiederholtes Symbol. Spuren — {scan}. Welcher Sektor enthält das passende Muster?"},
     "The {sector} trace contains the repeated relic signature ({symbol}).": {"vi": "Dấu vết ở khu vực {sector} chứa ký hiệu đặc trưng lặp lại của di vật ({symbol}).", "ja": "{sector}の痕跡には、繰り返される遺物の特徴記号（{symbol}）があります。", "zh-CN": "{sector}区域的痕迹包含重复的遗物特征符号（{symbol}）。", "hi": "{sector} ट्रेस में दोहराया गया अवशेष संकेत ({symbol}) मौजूद है।", "ko": "{sector} 추적 결과에 반복되는 유물 특징 기호({symbol})가 있습니다.", "es": "El rastro del sector {sector} contiene la firma repetida de la reliquia ({symbol}).", "fr": "La trace du secteur {sector} contient la signature répétée de la relique ({symbol}).", "de": "Die Spur im Sektor {sector} enthält das wiederholte Reliktsymbol ({symbol})."},
@@ -35957,3 +35957,62 @@ geode_expedition_copy = {
 for _template, _translations in geode_expedition_copy.items():
     for _locale, _translation in _translations.items():
         PHRASES.setdefault(_locale, {})[_template] = _translation
+
+PHRASES.setdefault("es", {}).update({
+    "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones.": "Desafío superado: +{awarded} puntos Astrales. Total diario: {total}/{cap}. Los puntos Astrales son solo para la clasificación; nunca otorgan monedas, fragmentos, shards ni piedras Geode.",
+    "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones.": "Desafío completado: +{awarded} puntos Astrales. Total diario: {total}/{cap}. Los puntos Astrales son solo para la clasificación; nunca otorgan monedas, fragmentos, shards ni piedras Geode.",
+})
+PHRASES.setdefault("fr", {}).update({
+    "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones.": "Défi réussi : +{awarded} points astraux. Total du jour : {total}/{cap}. Les points astraux servent uniquement au classement ; ils ne donnent jamais de pièces, fragments, shards ou géodes.",
+    "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones.": "Défi terminé : +{awarded} points astraux. Total du jour : {total}/{cap}. Les points astraux servent uniquement au classement ; ils ne donnent jamais de pièces, fragments, shards ou géodes.",
+})
+PHRASES.setdefault("de", {}).update({
+    "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones.": "Herausforderung geschafft: +{awarded} Astral-Punkte. Tagesgesamt: {total}/{cap}. Astral-Punkte dienen nur der Rangliste; sie gewähren niemals Münzen, Fragmente, Shards oder Geodensteine.",
+    "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones.": "Herausforderung beendet: +{awarded} Astral-Punkte. Tagesgesamt: {total}/{cap}. Astral-Punkte dienen nur der Rangliste; sie gewähren niemals Münzen, Fragmente, Shards oder Geodensteine.",
+})
+
+PHRASES.setdefault("vi", {}).update({"ASTRIX · Mini-Game Operations": "ASTRIX · Quản lý Mini-game"})
+PHRASES.setdefault("ja", {}).update({"ASTRIX · Mini-Game Operations": "ASTRIX · ミニゲーム管理"})
+PHRASES.setdefault("zh-CN", {}).update({"ASTRIX · Mini-Game Operations": "ASTRIX · 迷你游戏管理"})
+PHRASES.setdefault("hi", {}).update({"ASTRIX · Mini-Game Operations": "ASTRIX · मिनी-गेम संचालन"})
+PHRASES.setdefault("ko", {}).update({"ASTRIX · Mini-Game Operations": "ASTRIX · 미니게임 운영"})
+
+PHRASES.setdefault("vi", {}).update({
+    "Practice mode": "Chế độ luyện tập",
+    "You have used today's scored attempt. This replay is for practice and awards no AP.": "Bạn đã sử dụng lượt tính điểm hôm nay. Lượt chơi lại này chỉ để luyện tập và không thưởng AP.",
+    "After using a game's daily scored attempt, you can replay it in practice mode. Practice runs award no AP.": "Sau khi dùng lượt tính điểm hằng ngày của một trò, bạn vẫn có thể chơi lại ở chế độ luyện tập. Lượt luyện tập không thưởng AP.",
+    "Practice: {game}": "Luyện tập: {game}",
+    "Practice completed. No Astral Points or currency were awarded.": "Đã hoàn thành lượt luyện tập. Bạn không nhận Astral Points hoặc bất kỳ loại tiền tệ nào."
+})
+
+PHRASES.setdefault("ja", {}).update({
+    "Practice mode": "練習モード",
+    "You have used today's scored attempt. This replay is for practice and awards no AP.": "本日のスコア対象プレイは使用済みです。この再プレイは練習用で、APは獲得できません。",
+    "After using a game's daily scored attempt, you can replay it in practice mode. Practice runs award no AP.": "そのゲームの本日のスコア対象プレイを使い切った後も、練習モードで再プレイできます。練習ではAPを獲得できません。",
+    "Practice: {game}": "練習：{game}",
+    "Practice completed. No Astral Points or currency were awarded.": "練習完了。Astral Pointsや通貨は獲得できませんでした。"
+})
+
+PHRASES.setdefault("zh-CN", {}).update({
+    "Practice mode": "练习模式",
+    "You have used today's scored attempt. This replay is for practice and awards no AP.": "你今天的计分机会已用完。本次重玩仅供练习，不会获得 AP。",
+    "After using a game's daily scored attempt, you can replay it in practice mode. Practice runs award no AP.": "使用某个游戏当天的计分机会后，你仍可在练习模式中重玩。练习不会奖励 AP。",
+    "Practice: {game}": "练习：{game}",
+    "Practice completed. No Astral Points or currency were awarded.": "练习完成。本次未获得 Astral Points 或任何货币。"
+})
+
+PHRASES.setdefault("hi", {}).update({
+    "Practice mode": "अभ्यास मोड",
+    "You have used today's scored attempt. This replay is for practice and awards no AP.": "आप आज का स्कोर वाला प्रयास इस्तेमाल कर चुके हैं। यह दोबारा खेल अभ्यास के लिए है और AP नहीं देगा।",
+    "After using a game's daily scored attempt, you can replay it in practice mode. Practice runs award no AP.": "किसी गेम का दैनिक स्कोर वाला प्रयास इस्तेमाल करने के बाद भी आप अभ्यास मोड में उसे दोबारा खेल सकते हैं। अभ्यास से AP नहीं मिलता।",
+    "Practice: {game}": "अभ्यास: {game}",
+    "Practice completed. No Astral Points or currency were awarded.": "अभ्यास पूरा हुआ। कोई Astral Points या मुद्रा नहीं दी गई।"
+})
+
+PHRASES.setdefault("ko", {}).update({
+    "Practice mode": "연습 모드",
+    "You have used today's scored attempt. This replay is for practice and awards no AP.": "오늘 점수가 기록되는 플레이를 이미 사용했습니다. 이번 재플레이는 연습용이며 AP를 지급하지 않습니다.",
+    "After using a game's daily scored attempt, you can replay it in practice mode. Practice runs award no AP.": "게임의 일일 점수 기록 기회를 사용한 뒤에도 연습 모드로 다시 플레이할 수 있습니다. 연습 플레이는 AP를 지급하지 않습니다.",
+    "Practice: {game}": "연습: {game}",
+    "Practice completed. No Astral Points or currency were awarded.": "연습 완료. Astral Points나 재화는 지급되지 않았습니다."
+})

@@ -40,8 +40,8 @@ def _activity_label(language, key):
 
 
 def _activity_coin_reward(key, correct):
-    """Keep legacy Memory-only Coin bonuses out of every other game."""
-    return (200 if correct else 60) if key == "memory" else 0
+    """Mini-games award leaderboard AP only; never grant spendable currency."""
+    return 0
 
 
 def _memory_options(answer, mode, symbols):
@@ -49,13 +49,14 @@ def _memory_options(answer, mode, symbols):
     answer = str(answer)
     choices = {answer}
     if mode in {"sequence", "reverse", "path"}:
-        target = answer.split(" → ")
+        delimiter = " · " if mode == "path" else " → "
+        target = answer.split(delimiter)
         while len(choices) < 4:
             candidate = target.copy()
             index = random.randrange(len(candidate))
             alternatives = [item for item in symbols if item != candidate[index]]
             candidate[index] = random.choice(alternatives)
-            choices.add(" → ".join(candidate))
+            choices.add(delimiter.join(candidate))
     elif mode in {"position", "shift", "grid", "match"}:
         pool = [str(item) for item in symbols if str(item) != answer]
         while len(choices) < 4:
@@ -194,11 +195,15 @@ def _make_expedition_challenge(language):
             "South": _tr(language, "whispers"),
             "West": _tr(language, "crystal chimes"),
         }
+        scan = " | ".join(
+            f"{_tr(language, sector)}: {clues[sector]}" for sector in sectors
+        )
         prompt = _tr(
             language,
-            "A scout beacon sends the code '{signal}'. The field journal says the correct trail is marked by {clue}. Which sector should you follow?",
+            "Beacon code {signal} decodes to trail marker {clue}. Sector scanner readings: {scan}. Which sector matches?",
             signal=random.choice(("A7-19", "C2-44", "M8-03", "R5-21")),
             clue=clues[answer],
+            scan=scan,
         )
         explanation = _tr(
             language, "The {sector} beacon carries the matching trail marker: {clue}.",
@@ -233,7 +238,7 @@ _RAID_COPY = {
     "en": {
         "label": "Astral Raid",
         "modes": (
-            ("weakpoint", "The Rift Warden exposes one weak sector: {scan}. Which sector should the squad strike?", "The {sector} sector is exposed; striking there breaks the Warden's guard."),
+            ("weakpoint", "The Rift Warden exposes one weak sector: {scan}. Which sector should you strike?", "The {sector} sector is exposed; striking there breaks the Warden's guard."),
             ("shield", "The Warden cycles its shields in this order: {cycle}. Which sector is vulnerable during phase {phase}?", "During phase {phase}, the {sector} sector is unshielded."),
             ("power", "Route exactly {target} units of energy. Sector capacities: {scan}. Which sector has the matching conduit?", "The {sector} conduit carries exactly {target} units."),
             ("intercept", "Intercept the Warden's signal. The decoded marker is {marker}; sector markers: {scan}. Which sector matches?", "The {sector} sector carries marker {marker}."),
@@ -242,7 +247,7 @@ _RAID_COPY = {
     "vi": {
         "label": "Đột Kích Tinh Tú",
         "modes": (
-            ("weakpoint", "Hộ Vệ Khe Nứt để lộ một điểm yếu: {scan}. Đội nên tấn công khu vực nào?", "Khu vực {sector} đang lộ điểm yếu; tấn công tại đó sẽ phá vỡ phòng thủ."),
+            ("weakpoint", "Hộ Vệ Khe Nứt để lộ một điểm yếu: {scan}. Bạn nên tấn công khu vực nào?", "Khu vực {sector} đang lộ điểm yếu; tấn công tại đó sẽ phá vỡ phòng thủ."),
             ("shield", "Hộ Vệ luân chuyển khiên theo thứ tự: {cycle}. Khu vực nào mất khiên ở pha {phase}?", "Ở pha {phase}, khu vực {sector} không có khiên."),
             ("power", "Điều hướng chính xác {target} đơn vị năng lượng. Công suất các khu vực: {scan}. Đường dẫn nào khớp?", "Đường dẫn tại {sector} mang đúng {target} đơn vị năng lượng."),
             ("intercept", "Đánh chặn tín hiệu của Hộ Vệ. Ký hiệu giải mã là {marker}; ký hiệu từng khu vực: {scan}. Khu vực nào khớp?", "Khu vực {sector} mang ký hiệu {marker}."),
@@ -260,7 +265,7 @@ _RAID_COPY = {
     "zh-CN": {
         "label": "星界突袭",
         "modes": (
-            ("weakpoint", "裂隙守卫露出了一个弱点区域：{scan}。小队应该攻击哪里？", "{sector}区域正处于暴露状态，攻击那里即可击破守卫的防御。"),
+            ("weakpoint", "裂隙守卫露出了一个弱点区域：{scan}。你应该攻击哪里？", "{sector}区域正处于暴露状态，攻击那里即可击破守卫的防御。"),
             ("shield", "守卫的护盾循环顺序：{cycle}。第{phase}阶段哪个区域没有护盾？", "第{phase}阶段，{sector}区域没有护盾。"),
             ("power", "精确输送{target}单位能量。各区域容量：{scan}。哪个通道符合要求？", "{sector}通道恰好承载{target}单位能量。"),
             ("intercept", "拦截守卫信号。解码标记为{marker}；各区域标记：{scan}。哪个区域匹配？", "{sector}区域的标记是{marker}。"),
@@ -269,7 +274,7 @@ _RAID_COPY = {
     "hi": {
         "label": "एस्ट्रल रेड",
         "modes": (
-            ("weakpoint", "रिफ्ट रक्षक का एक कमजोर क्षेत्र खुला है: {scan}। दस्ते को किस क्षेत्र पर हमला करना चाहिए?", "{sector} क्षेत्र खुला है; वहीं हमला करने से रक्षक की ढाल टूटेगी।"),
+            ("weakpoint", "रिफ्ट रक्षक का एक कमजोर क्षेत्र खुला है: {scan}। आपको किस क्षेत्र पर हमला करना चाहिए?", "{sector} क्षेत्र खुला है; वहीं हमला करने से रक्षक की ढाल टूटेगी।"),
             ("shield", "रक्षक की ढाल का क्रम: {cycle}। चरण {phase} में कौन-सा क्षेत्र असुरक्षित है?", "चरण {phase} में {sector} क्षेत्र की ढाल बंद है।"),
             ("power", "ठीक {target} ऊर्जा इकाइयाँ भेजें। क्षेत्रों की क्षमता: {scan}। कौन-सा मार्ग मेल खाता है?", "{sector} मार्ग में ठीक {target} ऊर्जा इकाइयाँ हैं।"),
             ("intercept", "रक्षक का संकेत पकड़ें। डिकोड किया गया चिह्न {marker} है; क्षेत्र चिह्न: {scan}। कौन-सा क्षेत्र मेल खाता है?", "{sector} क्षेत्र पर {marker} चिह्न है।"),
@@ -446,7 +451,7 @@ def _make_memory_challenge(language):
         directions = ["↑", "→", "↓", "←"]
         length = random.randint(4, 6)
         route = [random.choice(directions) for _ in range(length)]
-        answer = " → ".join(route)
+        answer = " · ".join(route)
         reveal = _tr(language, "Memorize the scout's nebula route: {route}", route="  ".join(route))
         question = _tr(language, "Which route did the scout travel in order?")
         explanation = _tr(language, "The route was {answer}.", answer=answer)
@@ -487,10 +492,11 @@ class ActivitiesHub(discord.ui.View):
 
 
 class ActivityGameView(discord.ui.View):
-    def __init__(self, cog, owner_id, language, key, answer, options, reward, explanation):
+    def __init__(self, cog, owner_id, language, key, answer, options, reward, explanation, score_eligible=True):
         super().__init__(timeout=90)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.key, self.answer, self.reward = key, str(answer), int(reward)
+        self.score_eligible = bool(score_eligible)
         self.explanation, self.finished = explanation, False
         self.message = None
         for option in options:
@@ -520,8 +526,11 @@ class ActivityGameView(discord.ui.View):
             for item in self.children:
                 item.disabled = True
             correct = choice == self.answer
-            score = self.reward if correct else max(5, self.reward // 4)
-            result = await self.cog.record_result(interaction.user.id, self.key, score, correct)
+            if self.score_eligible:
+                score = self.reward if correct else max(5, self.reward // 4)
+                result = await self.cog.record_result(interaction.user.id, self.key, score, correct)
+            else:
+                result = ui_text(self.language, "Practice completed. No Astral Points or currency were awarded.")
             embed = discord.Embed(
                 title=ui_text(self.language, "Correct!" if correct else "Not quite!"),
                 description=ui_text(self.language, self.explanation + "\n" + result),
@@ -542,10 +551,11 @@ class ActivityGameView(discord.ui.View):
 
 
 class MemoryReadyView(discord.ui.View):
-    def __init__(self, cog, owner_id, language, question, answer, options, explanation):
+    def __init__(self, cog, owner_id, language, question, answer, options, explanation, score_eligible=True):
         super().__init__(timeout=45)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.question, self.answer = question, answer
+        self.score_eligible = bool(score_eligible)
         self.options, self.explanation = options, explanation
         self.finished = False
         self.message = None
@@ -567,14 +577,18 @@ class MemoryReadyView(discord.ui.View):
                 ui_text(self.language, "This challenge has already ended."), ephemeral=True
             )
         self.finished = True
+        title = _activity_label(self.language, "memory")
+        if not self.score_eligible:
+            title = _tr(self.language, "Practice: {game}", game=title)
         embed = discord.Embed(
-            title=ui_text(self.language, LABELS["memory"]),
+            title=title,
             description=self.question,
             color=discord.Color.blurple(),
         )
         view = ActivityGameView(
             self.cog, self.owner_id, self.language, "memory",
             self.answer, self.options, REWARDS["memory"], self.explanation,
+            score_eligible=self.score_eligible,
         )
         await interaction.response.edit_message(embed=embed, view=view)
         try:
@@ -610,6 +624,9 @@ class AstralActivities(commands.Cog):
         return False
 
     async def cog_check(self, ctx):
+        # Owner diagnostics and recovery tools must remain usable outside player game categories.
+        if await self.bot.is_owner(ctx.author):
+            return True
         if is_allowed_gameplay_channel(ctx.channel):
             return True
         language = await self._language(ctx.author.id)
@@ -668,11 +685,7 @@ class AstralActivities(commands.Cog):
             )
         language = await self._language(interaction.user.id)
         record = await self._record(interaction.user.id)
-        if key in record.get("played", []):
-            return await interaction.response.send_message(
-                ui_text(language, "You have already claimed today's reward for this game. Come back tomorrow!"),
-                ephemeral=True,
-            )
+        score_eligible = key not in record.get("played", [])
         if key == "memory":
             reveal, question, answer, options, explanation = _make_memory_challenge(language)
             embed = discord.Embed(
@@ -680,9 +693,12 @@ class AstralActivities(commands.Cog):
                 description=reveal,
                 color=discord.Color.blurple(),
             )
+            if not score_eligible:
+                embed.title = _tr(language, "Practice: {game}", game=_activity_label(language, key))
+                embed.add_field(name=ui_text(language, "Practice mode"), value=ui_text(language, "You have used today's scored attempt. This replay is for practice and awards no AP."), inline=False)
             view = MemoryReadyView(
                 self, interaction.user.id, language,
-                question, answer, options, explanation,
+                question, answer, options, explanation, score_eligible=score_eligible,
             )
             await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
             try:
@@ -696,14 +712,17 @@ class AstralActivities(commands.Cog):
             prompt, answer, options, explanation = _make_expedition_challenge(language)
         else:
             prompt, answer, options, explanation = _make_raid_challenge(language)
+        title = _activity_label(language, key)
         embed = discord.Embed(
-            title=_activity_label(language, key),
+            title=title if score_eligible else _tr(language, "Practice: {game}", game=title),
             description=prompt if key == "raid" else ui_text(language, prompt),
             color=discord.Color.blurple(),
         )
+        if not score_eligible:
+            embed.add_field(name=ui_text(language, "Practice mode"), value=ui_text(language, "You have used today's scored attempt. This replay is for practice and awards no AP."), inline=False)
         view = ActivityGameView(
             self, interaction.user.id, language, key, answer, options,
-            REWARDS[key], explanation,
+            REWARDS[key], explanation, score_eligible=score_eligible,
         )
         await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
         try:
@@ -725,13 +744,10 @@ class AstralActivities(commands.Cog):
             if key in record.setdefault("played", []):
                 return "Today's reward for this game has already been claimed."
             awarded = min(max(0, int(score)), max(0, DAILY_CAP - int(record.get("points", 0))))
-            coin_awarded = _activity_coin_reward(key, correct)
             record["played"].append(key)
             record["points"] = int(record.get("points", 0)) + awarded
             record["wins"] = int(record.get("wins", 0)) + int(correct)
             player["astral_activity_points"] = int(player.get("astral_activity_points", 0)) + awarded
-            if coin_awarded:
-                player["coins"] = int(player.get("coins", 0)) + coin_awarded
             week = player.get("astral_activity_week")
             if not isinstance(week, dict) or week.get("week") != _week():
                 week = {"week": _week(), "points": 0}
@@ -739,14 +755,14 @@ class AstralActivities(commands.Cog):
             week["points"] = int(week.get("points", 0)) + awarded
             await game._save_data(data)
         result_template = (
-            "Challenge cleared: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. "
-            "Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded."
+            "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. "
+            "Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones."
             if correct else
-            "Challenge completed: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. "
-            "Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded."
+            "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. "
+            "Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones."
         )
         return _tr(
-            language, result_template, awarded=awarded, coins=coin_awarded,
+            language, result_template, awarded=awarded,
             total=record["points"], cap=DAILY_CAP,
         )
 
@@ -774,13 +790,108 @@ class AstralActivities(commands.Cog):
         embed.add_field(
             name=ui_text(language, "Fair-play reward rules"),
             value=ui_text(language,
-                "One scored attempt per game each day. Daily cap: 100 Astral Points. "
-                "Constellation Memory grants 200 Coins for a correct answer or 60 Coins otherwise. "
-                "It grants no Fragments, Shards or Geode Stones; Astral Points are leaderboard score."
+                "One score-eligible attempt per game each day. Daily cap: 100 Astral Points. "
+                "Mini-games award only non-spendable Astral Points; no Coins, Fragments, Shards or Geode Stones are awarded."
             ),
             inline=False,
         )
+        embed.add_field(name=ui_text(language, "Practice mode"), value=ui_text(language, "After using a game's daily scored attempt, you can replay it in practice mode. Practice runs award no AP."), inline=False)
         await ctx.send(embed=embed, view=ActivitiesHub(self, ctx.author.id, language))
+
+    @activities.group(name="admin", invoke_without_command=True, hidden=True)
+    @commands.is_owner()
+    async def activities_admin(self, ctx):
+        """Owner-only mini-game diagnostics."""
+        import asyncio
+        game = self._game()
+        if game is None:
+            return await ctx.send("Mini-game diagnostics unavailable: MuseumGame is not loaded.")
+        data = await asyncio.to_thread(game._load_saves)
+        players = [p for uid, p in data.items() if not str(uid).startswith("_") and isinstance(p, dict)]
+        today = _today()
+        active = [p.get("astral_activities", {}) for p in players]
+        active = [r for r in active if isinstance(r, dict) and r.get("date") == today]
+        played = sum(len(set(r.get("played", [])) & set(LABELS)) for r in active)
+        daily_ap = sum(max(0, int(r.get("points", 0))) for r in active)
+        game_counts = {
+            key: sum(key in set(r.get("played", [])) for r in active)
+            for key in LABELS
+        }
+        embed = discord.Embed(
+            title=ui_text(await self._language(ctx.author.id), "ASTRIX · Mini-Game Operations"),
+            description=f"UTC day: **{today}**\nRegistered player records: **{len(players):,}**",
+            color=discord.Color.blurple(),
+        )
+        embed.add_field(name="Today's activity", value=f"Players with a daily record: **{len(active):,}**\nScore-eligible games completed: **{played:,}/{len(active) * len(LABELS):,}**\nAP awarded today: **{daily_ap:,}/{len(active) * DAILY_CAP:,}**", inline=False)
+        embed.add_field(name="Configured limits", value=f"Daily cap: **{DAILY_CAP} AP/player**\nRewards: " + " · ".join(f"{LABELS[k]} {v} AP" for k, v in REWARDS.items()), inline=False)
+        embed.add_field(name="Daily game breakdown", value="\n".join(f"{LABELS[k]}: **{game_counts[k]}** scored plays" for k in LABELS), inline=False)
+        embed.add_field(name="Owner commands", value="`a activities admin player @user` · `a activities admin reset @user [game|all]` · `a activities admin preview [game]`", inline=False)
+        await ctx.send(embed=embed)
+
+    @activities_admin.command(name="player")
+    @commands.is_owner()
+    async def activities_admin_player(self, ctx, member: discord.User):
+        """Inspect one player's mini-game score and daily eligibility."""
+        if self._game() is None:
+            return await ctx.send("Mini-game diagnostics unavailable: MuseumGame is not loaded.")
+        _, player = await self._load_player(member.id)
+        daily = player.get("astral_activities")
+        if not isinstance(daily, dict) or daily.get("date") != _today():
+            daily = {"date": _today(), "played": [], "points": 0, "wins": 0}
+        weekly = player.get("astral_activity_week")
+        weekly_points = int(weekly.get("points", 0)) if isinstance(weekly, dict) and weekly.get("week") == _week() else 0
+        played = set(daily.get("played", []))
+        lines = [f"**{_activity_label('en', key)}:** {'Used' if key in played else 'Available'} · {REWARDS[key]} max AP" for key in LABELS]
+        embed = discord.Embed(title=f"Mini-game record · {member}", color=discord.Color.blurple())
+        embed.add_field(name="Daily record (UTC)", value=f"Date: **{_today()}**\nAP: **{int(daily.get('points', 0))}/{DAILY_CAP}**\nCorrect answers: **{int(daily.get('wins', 0))}**\n" + "\n".join(lines), inline=False)
+        embed.add_field(name="Long-term score", value=f"Lifetime AP: **{int(player.get('astral_activity_points', 0)):,}**\nThis week's AP: **{weekly_points:,}**", inline=False)
+        await ctx.send(embed=embed)
+
+    @activities_admin.command(name="reset")
+    @commands.is_owner()
+    async def activities_admin_reset(self, ctx, member: discord.User, game_key: str = "all"):
+        """Reset today's eligibility; lifetime and weekly leaderboard scores remain intact."""
+        import asyncio
+        key = game_key.strip().lower()
+        if key not in {"all", *LABELS.keys()}:
+            return await ctx.send("Invalid game. Use memory, cipher, expedition, raid, or all.")
+        game = self._game()
+        if game is None:
+            return await ctx.send("Mini-game reset unavailable: MuseumGame is not loaded.")
+        async with game._user_lock(member.id):
+            data = await asyncio.to_thread(game._load_saves)
+            player = game._get_player(str(member.id), data)
+            daily = player.get("astral_activities")
+            if not isinstance(daily, dict) or daily.get("date") != _today():
+                daily = {"date": _today(), "played": [], "points": 0, "wins": 0}
+            if key == "all":
+                daily = {"date": _today(), "played": [], "points": 0, "wins": 0}
+            else:
+                daily["played"] = [item for item in daily.get("played", []) if item != key]
+            player["astral_activities"] = daily
+            await game._save_data(data)
+        scope = "all four games (daily eligibility and daily AP counter)" if key == "all" else f"{LABELS[key]} eligibility"
+        await ctx.send(f"Reset {scope} for {member.mention}. Lifetime and weekly leaderboard scores were not changed.")
+
+    @activities_admin.command(name="preview")
+    @commands.is_owner()
+    async def activities_admin_preview(self, ctx, game_key: str):
+        """Generate a no-reward preview of a mini-game challenge."""
+        key = game_key.strip().lower()
+        if key not in LABELS:
+            return await ctx.send("Invalid game. Use memory, cipher, expedition, or raid.")
+        if key == "memory":
+            reveal, question, answer, options, explanation = _make_memory_challenge("en")
+            prompt = f"{reveal}\n\n**Question:** {question}"
+        else:
+            maker = {"cipher": _make_cipher_challenge, "expedition": _make_expedition_challenge, "raid": _make_raid_challenge}[key]
+            prompt, answer, options, explanation = maker("en")
+        embed = discord.Embed(title=f"Preview · {LABELS[key]}", description=prompt, color=discord.Color.blurple())
+        embed.add_field(name="Choices", value=" · ".join(options), inline=False)
+        embed.add_field(name="Answer (owner only)", value=str(answer), inline=True)
+        embed.add_field(name="Explanation", value=str(explanation), inline=False)
+        embed.set_footer(text="Preview only — no attempt, AP, Coins or player data changed.")
+        await ctx.send(embed=embed)
 
     @activities.command(name="weekly", description="View the weekly Astral Activities leaderboard")
     async def activities_weekly(self, ctx):
