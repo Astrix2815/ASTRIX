@@ -52,7 +52,7 @@ class ActivitiesSessionReliabilityTests(unittest.TestCase):
     for class_name, seconds in expected.items():
       with self.subTest(view=class_name):
         match = re.search(
-          rf"^class\\s+{class_name}\\([^\\n]+\\):([\\s\\S]*?)(?=^class\\s+|^def\\s+|^async def\\s+|\\Z)",
+          rf"^class\s+{class_name}\([^\n]+\):([\s\S]*?)(?=^class\s+|^def\s+|^async def\s+|\Z)",
           source, re.MULTILINE,
         )
         self.assertIsNotNone(match, f"Missing view {class_name}")
