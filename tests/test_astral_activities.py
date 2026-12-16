@@ -721,13 +721,18 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
         legacy_low = FakeRole(1, "ASTRIX • Lv.05 — Wayfinder", 1)
         legacy_mid = FakeRole(2, "ASTRIX • Lv.10 — Explorer", 2)
         legacy_high = FakeRole(3, "ASTRIX • Lv.20 — Pathfinder", 3)
-        unrelated_arcade = FakeRole(4, "Arcade Champion", 4)
+        unrelated_arcade = FakeRole(4, "ASTRIX • Arcade Champion", 4)
         event = FakeRole(5, "Event Participant", 5)
+        stale_restorer = FakeRole(6, "ASTRIX • Restorer", 6)
+        stale_collector = FakeRole(7, "ASTRIX • Astral Collector", 7)
+        stale_mythic = FakeRole(8, "ASTRIX • Astral Sovereign", 8)
         guild = FakeGuild(
-            [legacy_low, legacy_mid, legacy_high, unrelated_arcade, event],
+            [legacy_low, legacy_mid, legacy_high, unrelated_arcade, event,
+             stale_restorer, stale_collector, stale_mythic],
             SimpleNamespace(guild_permissions=SimpleNamespace(manage_roles=True), top_role=bot_top),
         )
-        member = FakeMember(guild, [legacy_low, legacy_mid, legacy_high, unrelated_arcade, event])
+        member = FakeMember(guild, [legacy_low, legacy_mid, legacy_high, unrelated_arcade, event,
+                                    stale_restorer, stale_collector, stale_mythic])
         lower_member = FakeMember(guild, [])
         fake_game = SimpleNamespace()
         cog = activities.AstralActivities(SimpleNamespace(get_cog=lambda _name: fake_game))
@@ -756,6 +761,11 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn(legacy_high, member.roles)
         self.assertIn(unrelated_arcade, member.roles)
         self.assertIn(event, member.roles)
+        self.assertNotIn(stale_restorer, member.roles)
+        self.assertNotIn(stale_collector, member.roles)
+        self.assertNotIn(stale_mythic, member.roles)
+        self.assertIn(next(r for r in guild.roles if r.name == "ASTRIX • Golden Seeker"), member.roles)
+        self.assertIn(next(r for r in guild.roles if r.name == "ASTRIX • Mythic Chosen"), member.roles)
         self.assertIn(newcomer, lower_member.roles)
         explorer = next(r for r in guild.roles if r.name == "ASTRIX • Explorer")
         adventurer = next(r for r in guild.roles if r.name == "ASTRIX • Adventurer")
@@ -770,14 +780,14 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn('name="progression_sync"', source)
         self.assertIn("guild.chunk(cache=True)", source)
         self.assertIn("_sync_progression_role(\n                member, player=player, roles_ready=True,", source)
-        self.assertIn("progression_sync_target_ids(member_role_ids)", source)
+        self.assertIn("progression_sync_target_ids(\n                member_role_ids, managed_role_ids,", source)
         self.assertIn("legacy_explorer = ctx.guild.get_role(1582443916698063035)", source)
         self.assertIn("legacy_explorer = guild.get_role(1582443916698063035)", source)
         self.assertIn("Synchronizing progression roles…", source)
         progression_source = (Path(__file__).resolve().parents[1] / "museum" / "player_progression.py").read_text(encoding="utf-8")
         self.assertIn("LEGACY_EXPLORER_ROLE_ID = 1582443916698063035", progression_source)
         self.assertIn("for uid, role_ids in member_role_ids.items()", progression_source)
-        self.assertIn("LEGACY_EXPLORER_ROLE_ID in", progression_source)
+        self.assertIn("managed.add(LEGACY_EXPLORER_ROLE_ID)", progression_source)
 
 
     def test_ap_wallet_and_exchange_copy_is_localized_for_all_selectable_locales(self):
