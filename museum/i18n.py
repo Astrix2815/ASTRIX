@@ -37552,3 +37552,34 @@ PHRASES.setdefault("ko", {}).update({
   "Game Briefing": "게임 안내",
   "Choose Difficulty": "난이도 선택"
 })
+# Arcade hub card descriptions
+PHRASES.setdefault("vi", {}).update({
+  "Memorize the constellation, then identify its matching sequence.": "Ghi nhớ chòm sao, sau đó tìm chuỗi tương ứng.",
+  "Decode the archive transmission using the displayed cipher clues.": "Giải mã tín hiệu lưu trữ bằng các manh mối mật mã được hiển thị.",
+  "Compare scanner readings and identify the correct expedition sector.": "So sánh chỉ số máy quét và xác định khu vực thám hiểm chính xác.",
+  "Read the tactical encounter and strike the exposed sector.": "Phân tích tình huống chiến thuật và tấn công khu vực đang sơ hở."
+})
+PHRASES.setdefault("ja", {}).update({
+  "Memorize the constellation, then identify its matching sequence.": "星座を記憶し、一致する並びを見つけてください。",
+  "Decode the archive transmission using the displayed cipher clues.": "表示された暗号の手掛かりを使ってアーカイブ通信を解読してください。",
+  "Compare scanner readings and identify the correct expedition sector.": "スキャン結果を比較し、正しい遠征区域を特定してください。",
+  "Read the tactical encounter and strike the exposed sector.": "戦術状況を読み、露出した区域を攻撃してください。"
+})
+PHRASES.setdefault("zh-CN", {}).update({
+  "Memorize the constellation, then identify its matching sequence.": "记住星座，然后找出对应的序列。",
+  "Decode the archive transmission using the displayed cipher clues.": "利用显示的密码线索解读档案传输信号。",
+  "Compare scanner readings and identify the correct expedition sector.": "比较扫描读数并找出正确的远征区域。",
+  "Read the tactical encounter and strike the exposed sector.": "分析战术遭遇并攻击暴露的区域。"
+})
+PHRASES.setdefault("hi", {}).update({
+  "Memorize the constellation, then identify its matching sequence.": "तारामंडल याद रखें, फिर उससे मेल खाने वाला क्रम पहचानें।",
+  "Decode the archive transmission using the displayed cipher clues.": "दिखाए गए साइफ़र संकेतों से आर्काइव संदेश डिकोड करें।",
+  "Compare scanner readings and identify the correct expedition sector.": "स्कैनर रीडिंग की तुलना करें और सही अभियान क्षेत्र पहचानें।",
+  "Read the tactical encounter and strike the exposed sector.": "रणनीतिक स्थिति पढ़ें और खुले क्षेत्र पर हमला करें।"
+})
+PHRASES.setdefault("ko", {}).update({
+  "Memorize the constellation, then identify its matching sequence.": "별자리를 기억한 뒤 일치하는 순서를 찾으세요.",
+  "Decode the archive transmission using the displayed cipher clues.": "표시된 암호 단서를 사용해 기록 전송 신호를 해독하세요.",
+  "Compare scanner readings and identify the correct expedition sector.": "스캐너 판독값을 비교해 올바른 탐험 구역을 찾으세요.",
+  "Read the tactical encounter and strike the exposed sector.": "전술 상황을 읽고 노출된 구역을 공격하세요."
+})
