@@ -1458,26 +1458,76 @@ class AstralActivities(commands.Cog):
         game = self._game()
         if game is None:
             self._progression_reconcile_started = False
+            print("[ASTRIX] Progression backfill skipped: Museum cog is unavailable.", flush=True)
             return
         try:
             data = await asyncio.to_thread(game._load_saves)
-        except Exception:
+        except Exception as exc:
             self._progression_reconcile_started = False
+            print(
+                f"[ASTRIX] Progression backfill could not load player saves: "
+                f"{type(exc).__name__}: {exc}",
+                flush=True,
+            )
             return
+        total_saved = sum(isinstance(player, dict) for player in data.values())
+        total_checked = 0
+        total_synced = 0
+        total_unchanged = 0
+        total_failed = 0
         for guild in self.bot.guilds:
             setup_status = await self._ensure_progression_roles(guild)
             if setup_status != "ready":
-                print(f"[ASTRIX] Progression role setup for {guild.id}: {setup_status}", flush=True)
+                total_failed += 1
+                print(f"[ASTRIX] Progression role setup for guild {guild.id}: {setup_status}", flush=True)
                 continue
             try:
                 await guild.chunk(cache=True)
-            except (discord.Forbidden, discord.HTTPException):
-                pass
+            except (discord.Forbidden, discord.HTTPException) as exc:
+                print(
+                    f"[ASTRIX] Progression member cache incomplete for guild {guild.id}: "
+                    f"{type(exc).__name__}",
+                    flush=True,
+                )
+            guild_checked = 0
+            guild_synced = 0
+            guild_unchanged = 0
+            guild_failed = 0
             for member in guild.members:
                 player = data.get(str(member.id))
-                if isinstance(player, dict):
-                    await self._sync_progression_role(member, player=player)
-                    await asyncio.sleep(0.15)
+                if not isinstance(player, dict):
+                    continue
+                guild_checked += 1
+                status = await self._sync_progression_role(member, player=player)
+                if status == "synced":
+                    guild_synced += 1
+                elif status == "already_synced":
+                    guild_unchanged += 1
+                else:
+                    guild_failed += 1
+                    print(
+                        f"[ASTRIX] Progression sync failed for member {member.id} "
+                        f"in guild {guild.id}: {status}",
+                        flush=True,
+                    )
+                await asyncio.sleep(0.15)
+            total_checked += guild_checked
+            total_synced += guild_synced
+            total_unchanged += guild_unchanged
+            total_failed += guild_failed
+            print(
+                f"[ASTRIX] Progression backfill guild {guild.id}: "
+                f"saved_members_checked={guild_checked}, synced={guild_synced}, "
+                f"already_correct={guild_unchanged}, failures={guild_failed}.",
+                flush=True,
+            )
+        print(
+            f"[ASTRIX] Progression backfill complete: saved_records={total_saved}, "
+            f"members_checked={total_checked}, synced={total_synced}, "
+            f"already_correct={total_unchanged}, failures={total_failed}, "
+            f"guilds={len(self.bot.guilds)}.",
+            flush=True,
+        )
 
     @commands.command(name="progression_sync", hidden=True)
     @commands.check(_is_progression_owner)
