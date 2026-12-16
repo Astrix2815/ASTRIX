@@ -13,7 +13,7 @@ from museum.help_i18n import help_text
 
 class ConstellationMemoryTests(unittest.TestCase):
     def test_each_recall_format_has_four_unique_choices_and_the_answer(self):
-        modes = ("sequence", "reverse", "position", "count")
+        modes = ("sequence", "grid", "match", "shift", "echo", "nback", "pattern", "path")
         original_choice = random.choice
         for mode in modes:
             def choose(options, selected=mode):
@@ -49,12 +49,30 @@ class ConstellationMemoryTests(unittest.TestCase):
                 self.assertEqual(len(set(options)), 4)
                 self.assertIn(answer, options)
 
+    def test_all_eight_mechanics_generate_four_unique_choices(self):
+        modes = ("sequence", "grid", "match", "shift", "echo", "nback", "pattern", "path")
+        original_choice = random.choice
+        for mode in modes:
+            def choose(options, selected=mode):
+                if tuple(options) == modes:
+                    return selected
+                return original_choice(options)
+            with patch.object(activities.random, "choice", side_effect=choose):
+                reveal, question, answer, options, explanation = activities._make_memory_challenge("en")
+            with self.subTest(mode=mode):
+                self.assertTrue(reveal)
+                self.assertTrue(question)
+                self.assertTrue(explanation)
+                self.assertEqual(len(options), 4)
+                self.assertEqual(len(set(options)), 4)
+                self.assertIn(answer, options)
+
     def test_memory_prompts_and_help_are_localized_for_all_supported_locales(self):
         locales = ("vi", "ja", "zh-CN", "hi", "ko")
         help_source = (
-            "Play four Constellation Memory recall formats: sequence, reverse, "
-            "position and symbol count. One scored attempt per game each day; "
-            "Memory pays 200 Coins for a correct answer or 60 otherwise."
+            "Play eight Constellation Memory mechanics: Stellar Sequence, Astral Grid, "
+            "Relic Match, Reality Shift, Echo Recall, Chrono Echo, Pattern Forge and Nebula Path. "
+            "One scored attempt per game each day."
         )
         for locale in locales:
             with self.subTest(locale=locale):
