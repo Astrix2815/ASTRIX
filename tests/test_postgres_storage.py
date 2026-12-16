@@ -304,5 +304,52 @@ class PostgresConcurrentWriteTests(unittest.TestCase):
                     asyncio.run(storage._persist_postgres(json.dumps(snapshot), base))
 
 
+    def test_merges_concurrent_fragment_updates_on_disjoint_keys(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = {"123": {"coins": 100, "fragments": {"Alpha": 1, "Beta": 1}}}
+            storage, connection, modules = self._storage(tmp, base)
+            alpha_update = {"123": {"coins": 100, "fragments": {"Alpha": 2, "Beta": 1}}}
+            with patch.dict(sys.modules, modules):
+                asyncio.run(storage._persist_postgres(json.dumps(alpha_update), base))
+            beta_update = {"123": {"coins": 100, "fragments": {"Alpha": 1, "Beta": 2}}}
+            with patch.dict(sys.modules, modules):
+                result = asyncio.run(storage._persist_postgres(json.dumps(beta_update), base))
+            self.assertEqual(result["123"]["fragments"], {"Alpha": 2, "Beta": 2})
+
+    def test_rejects_identical_concurrent_increment_of_same_fragment(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = {"123": {"coins": 100, "fragments": {"Alpha": 1}}}
+            remote = {"123": {"coins": 100, "fragments": {"Alpha": 2}}}
+            storage, connection, modules = self._storage(tmp, remote)
+            mine = {"123": {"coins": 100, "fragments": {"Alpha": 2}}}
+            with patch.dict(sys.modules, modules):
+                with self.assertRaisesRegex(Exception, "field fragments changed concurrently"):
+                    asyncio.run(storage._persist_postgres(json.dumps(mine), base))
+            self.assertEqual(connection.fake_cursor.records["123"]["fragments"]["Alpha"], 2)
+
+    def test_rejects_fragment_unlock_removal_if_remote_incremented_concurrently(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = {"123": {"coins": 100, "fragments": {"Alpha": 2}}}
+            remote = {"123": {"coins": 100, "fragments": {"Alpha": 3}}}
+            storage, connection, modules = self._storage(tmp, remote)
+            mine = {"123": {"coins": 100, "fragments": {}}}
+            with patch.dict(sys.modules, modules):
+                with self.assertRaisesRegex(Exception, "field fragments changed concurrently"):
+                    asyncio.run(storage._persist_postgres(json.dumps(mine), base))
+            self.assertEqual(connection.fake_cursor.records["123"]["fragments"]["Alpha"], 3)
+
+    def test_rejects_identical_concurrent_coin_delta_as_ambiguous(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = {"123": {"coins": 100}}
+            remote = {"123": {"coins": 110}}
+            storage, connection, modules = self._storage(tmp, remote)
+            mine = {"123": {"coins": 110}}
+            with patch.dict(sys.modules, modules):
+                with self.assertRaisesRegex(Exception, "field coins changed concurrently"):
+                    asyncio.run(storage._persist_postgres(json.dumps(mine), base))
+            self.assertEqual(connection.fake_cursor.records["123"]["coins"], 110)
+
+
+
 if __name__ == "__main__":
     unittest.main()
