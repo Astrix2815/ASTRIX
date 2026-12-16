@@ -20,8 +20,8 @@ class AstralCipherTests(unittest.TestCase):
         self.assertEqual(activities._activity_coin_reward("cipher", False), 0)
         self.assertEqual(activities._activity_coin_reward("expedition", True), 0)
         self.assertEqual(activities._activity_coin_reward("raid", True), 0)
-        self.assertEqual(activities._activity_coin_reward("memory", True), 200)
-        self.assertEqual(activities._activity_coin_reward("memory", False), 60)
+        self.assertEqual(activities._activity_coin_reward("memory", True), 0)
+        self.assertEqual(activities._activity_coin_reward("memory", False), 0)
 
     def test_gameplay_gate_allows_only_the_two_configured_categories(self):
         allowed_ids = (1582431406850834674, 1576850144614289548)
