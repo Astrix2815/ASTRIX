@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import random
 import asyncio
+import io
 from datetime import datetime, timezone
 
 import discord
@@ -169,12 +170,11 @@ def _memory_options(answer, mode, symbols):
 
 
 
-def _make_cipher_challenge(language):
-    """Generate a varied, deterministic-answer cipher puzzle with four choices."""
-    # Three hidden difficulty bands make repeat runs feel different without
-    # changing the reward contract or requiring new UI controls.
+def _make_cipher_challenge(language, difficulty=None):
+    """Generate a cipher puzzle whose numeric complexity follows the selected tier."""
     mode = random.choice(("equation", "sequence", "binary", "caesar"))
-    tier = random.choice(("I", "II", "III"))
+    tiers = {"easy": "I", "medium": "II", "hard": "III"}
+    tier = tiers.get(str(difficulty or "").lower(), random.choice(("I", "II", "III")))
 
     if mode == "equation":
         upper = {"I": 12, "II": 18, "III": 26}[tier]
@@ -254,8 +254,9 @@ def _make_cipher_challenge(language):
 
 
 
-def _make_expedition_challenge(language):
-    """Generate one of four scanner-led Geode Expedition encounters."""
+def _make_expedition_challenge(language, difficulty="medium"):
+    """Generate one of four scanner-led encounters scaled to the selected tier."""
+    difficulty = str(difficulty or "medium").lower()
     sectors = ("North", "East", "South", "West")
     mode = random.choice(("hazard_scan", "resonance", "echo_map", "relic_trace"))
     answer = random.choice(sectors)
@@ -278,7 +279,7 @@ def _make_expedition_challenge(language):
         )
 
     elif mode == "resonance":
-        target = random.randint(2, 8 if random.choice((True, False)) else 16)
+        target = random.randint(*{"easy": (2, 8), "medium": (4, 16), "hard": (12, 32)}.get(difficulty, (4, 16)))
         ceiling = max(10, target + 5)
         readings = {sector: random.choice([n for n in range(1, ceiling + 1) if n != target]) for sector in sectors}
         readings[answer] = target
@@ -309,7 +310,7 @@ def _make_expedition_challenge(language):
         prompt = _tr(
             language,
             "A scout beacon sends the code '{signal}'. The field journal says the correct trail is marked by {clue}. Which sector should you follow?",
-            signal=f"{random.choice(('A7-19', 'C2-44', 'M8-03', 'R5-21'))} | {scan}",
+            signal=" | ".join(random.sample(("A7-19", "C2-44", "M8-03", "R5-21"), {"easy": 1, "medium": 2, "hard": 4}.get(difficulty, 2))) + " | " + scan,
             clue=clues[answer],
         )
         explanation = _tr(
@@ -319,9 +320,11 @@ def _make_expedition_challenge(language):
 
     else:  # relic_trace
         symbols = ("✦", "◆", "☾", "◇")
-        traces = {sector: random.sample(symbols, 3) for sector in sectors}
+        trace_length = {"easy": 3, "medium": 4, "hard": 5}.get(difficulty, 4)
+        traces = {sector: random.choices(symbols, k=trace_length) for sector in sectors}
         pair = random.choice(symbols)
-        traces[answer] = [pair, random.choice([s for s in symbols if s != pair]), pair]
+        middle = [random.choice([s for s in symbols if s != pair]) for _ in range(trace_length - 2)]
+        traces[answer] = [pair, *middle, pair]
         scan = " | ".join(
             f"{_tr(language, sector)}: {' '.join(traces[sector])}" for sector in sectors
         )
@@ -407,8 +410,9 @@ _RAID_SECTORS = {
 }
 
 
-def _make_raid_challenge(language):
-    """Generate a four-choice tactical encounter for Astral Raid."""
+def _make_raid_challenge(language, difficulty="medium"):
+    """Generate a tactical encounter scaled to the selected difficulty."""
+    difficulty = str(difficulty or "medium").lower()
     language = normalize_language(language)
     locale = language if language in _RAID_COPY else "en"
     sectors = _RAID_SECTORS[locale]
@@ -428,7 +432,7 @@ def _make_raid_challenge(language):
         answer = cycle[phase - 1]
         values = {"cycle": " → ".join(cycle), "phase": phase, "sector": answer}
     elif mode == "power":
-        target = random.randint(12, 30 if random.choice((True, False)) else 50)
+        target = random.randint(*{"easy": (8, 20), "medium": (12, 35), "hard": (30, 60)}.get(difficulty, (12, 35)))
         readings = {sector: random.choice([n for n in range(8, max(35, target + 12)) if n != target]) for sector in sectors}
         readings[answer] = target
         scan = " | ".join(f"{sector}: {readings[sector]}" for sector in sectors)
@@ -448,8 +452,15 @@ def _make_raid_challenge(language):
     return prompt, answer, options, explanation
 
 
-def _make_memory_challenge(language):
-    """Generate one of eight distinct memory-game mechanics."""
+def _make_memory_challenge(language, difficulty="medium"):
+    """Generate one of eight memory mechanics with tier-scaled recall load."""
+    difficulty = str(difficulty or "medium").lower()
+    sequence_lengths = {"easy": (4, 5), "medium": (6, 8), "hard": (9, 11)}.get(difficulty, (6, 8))
+    echo_lengths = {"easy": (4, 5), "medium": (6, 8), "hard": (9, 11)}.get(difficulty, (6, 8))
+    match_sizes = {"easy": 4, "medium": 5, "hard": 6}.get(difficulty, 5)
+    shift_sizes = {"easy": 3, "medium": 4, "hard": 5}.get(difficulty, 4)
+    motif_sizes = {"easy": 2, "medium": 3, "hard": 4}.get(difficulty, 3)
+    path_lengths = {"easy": (3, 4), "medium": (5, 6), "hard": (8, 9)}.get(difficulty, (5, 6))
     symbol_sets = [
         ["✦", "◆", "☾", "✧", "●", "⬟"],
         ["α", "β", "γ", "δ", "ε", "ζ"],
@@ -462,7 +473,7 @@ def _make_memory_challenge(language):
     ))
 
     if mode == "sequence":  # Stellar Sequence
-        length = random.randint(4, 7) + random.choice((0, 1, 2))
+        length = random.randint(*sequence_lengths)
         sequence = [random.choice(symbols[:5]) for _ in range(length)]
         answer = " → ".join(sequence)
         reveal = _tr(language, "Memorize the stellar sequence ({count} symbols): {sequence}",
@@ -485,7 +496,7 @@ def _make_memory_challenge(language):
         option_mode, option_symbols = "grid", list(map(str, range(1, 10)))
 
     elif mode == "match":  # Relic Match
-        pair_symbols = symbols[:5]
+        pair_symbols = symbols[:match_sizes]
         answer = random.choice(pair_symbols)
         cards = pair_symbols + [answer]
         random.shuffle(cards)
@@ -495,7 +506,7 @@ def _make_memory_challenge(language):
         option_mode, option_symbols = "match", pair_symbols
 
     elif mode == "shift":  # Reality Shift
-        board = random.sample(symbols[:5], 4)
+        board = random.sample(symbols[:5], min(shift_sizes, len(symbols[:5])))
         changed_index = random.randrange(len(board))
         answer = board[changed_index]
         replacement_symbol = random.choice([item for item in symbols if item not in board])
@@ -509,7 +520,7 @@ def _make_memory_challenge(language):
         option_mode, option_symbols = "shift", board
 
     elif mode == "echo":  # Echo Recall: position, reverse or frequency
-        length = random.randint(5, 7) + random.choice((0, 1, 2))
+        length = random.randint(*echo_lengths)
         sequence = [random.choice(symbols[:5]) for _ in range(length)]
         echo_type = random.choice(("position", "reverse", "count"))
         if echo_type == "position":
@@ -546,7 +557,7 @@ def _make_memory_challenge(language):
         option_mode, option_symbols = "position", symbols
 
     elif mode == "pattern":  # Pattern Forge
-        motif = random.sample(symbols[:5], 3)
+        motif = random.sample(symbols[:5], min(motif_sizes, len(symbols[:5])))
         sequence = motif + motif + [motif[0], motif[1]]
         answer = motif[2]
         reveal = _tr(language, "Memorize the repeating pattern: {sequence}",
@@ -557,7 +568,7 @@ def _make_memory_challenge(language):
 
     else:  # Nebula Path
         directions = ["↑", "→", "↓", "←"]
-        length = random.randint(4, 6)
+        length = random.randint(*path_lengths)
         route = [random.choice(directions) for _ in range(length)]
         answer = " → ".join(route)
         reveal = _tr(language, "Memorize the scout's nebula route: {route}", route="  ".join(route))
@@ -581,6 +592,7 @@ class ActivitiesHub(discord.ui.View):
             button.callback = self._callback(key)
             self.add_item(button)
         for key, label, emoji in (
+            ("layout", "Phone / PC Layout", "📱"),
             ("exchange", "Resource Exchange", "💱"),
             ("cosmetics", "Cosmetics", "✨"),
             ("season", "Season Rewards", "🏅"),
@@ -604,7 +616,21 @@ class ActivitiesHub(discord.ui.View):
                     ephemeral=True,
                 )
             _, player = await self.cog._load_player(interaction.user.id)
-            if key == "exchange":
+            if key == "layout":
+                game = self.cog._game()
+                async with game._user_lock(interaction.user.id):
+                    data = await asyncio.to_thread(game._load_saves)
+                    saved = game._get_player(str(interaction.user.id), data)
+                    current = str(saved.get("astral_arcade_ui_mode", "pc")).lower()
+                    mode = "pc" if current == "phone" else "phone"
+                    saved["astral_arcade_ui_mode"] = mode
+                    await game._save_data(data)
+                embed = discord.Embed(
+                    title=ui_text(self.language, "✦ ASTRAL ARCADE DISPLAY"),
+                    description=ui_text(self.language, "Phone layout enabled." if mode == "phone" else "PC layout enabled."),
+                    color=discord.Color.from_rgb(35, 29, 69),
+                )
+            elif key == "exchange":
                 remaining = weekly_ap_remaining(player, _week())
                 embed = discord.Embed(
                     title=ui_text(self.language, "✦ RESOURCE EXCHANGE"),
@@ -696,7 +722,39 @@ class ActivitiesHub(discord.ui.View):
                     ui_text(self.language, "This activity menu belongs to another player."),
                     ephemeral=True,
                 )
-            await self.cog.open_game(interaction, key)
+            await self.cog.open_difficulty(interaction, key)
+        return callback
+
+    async def on_timeout(self):
+        for item in self.children:
+            item.disabled = True
+
+
+class ActivityDifficultyView(discord.ui.View):
+    """Private Easy / Medium / Hard selector shown before each run."""
+
+    def __init__(self, cog, owner_id, language, key):
+        super().__init__(timeout=180)
+        self.cog, self.owner_id, self.language, self.key = cog, int(owner_id), language, key
+        for difficulty, label, style in (
+            ("easy", "Easy", discord.ButtonStyle.success),
+            ("medium", "Medium", discord.ButtonStyle.primary),
+            ("hard", "Hard", discord.ButtonStyle.danger),
+        ):
+            button = discord.ui.Button(label=ui_text(language, label), style=style)
+            button.callback = self._choose(difficulty)
+            self.add_item(button)
+        localize_view(self, language)
+
+    def _choose(self, difficulty):
+        async def callback(interaction):
+            if not await self.cog._interaction_allowed(interaction):
+                return
+            if interaction.user.id != self.owner_id:
+                return await interaction.response.send_message(
+                    ui_text(self.language, "This activity menu belongs to another player."), ephemeral=True
+                )
+            await self.cog.open_game(interaction, self.key, difficulty=difficulty)
         return callback
 
     async def on_timeout(self):
@@ -1139,7 +1197,52 @@ class AstralActivities(commands.Cog):
         snapshot["weekly_ap_remaining"] = weekly_ap_remaining(player, _week())
         return snapshot
 
-    async def open_game(self, interaction, key):
+    def _activity_file(self, game, difficulty, mode, title, subtitle, prompt, detail, metrics, phone_mode, language):
+        """Render the approved Stitch activity layout as a Discord attachment."""
+        try:
+            from museum.stitch_renderers import render_activity_banner
+            image = render_activity_banner(
+                game, difficulty=difficulty, mode=mode, title=title, subtitle=subtitle,
+                prompt=prompt, detail=detail, metrics=metrics, phone_mode=phone_mode,
+                _locale=language,
+            )
+            stream = io.BytesIO()
+            image.save(stream, format="PNG")
+            stream.seek(0)
+            return discord.File(stream, filename="astral_arcade.png")
+        except Exception as exc:
+            print(f"[ASTRIX] activity banner fallback: {type(exc).__name__}: {exc}", flush=True)
+            return None
+
+    async def open_difficulty(self, interaction, key):
+        if not await self._interaction_allowed(interaction):
+            return
+        language = await self._language(interaction.user.id)
+        _, player = await self._load_player(interaction.user.id)
+        phone_mode = str(player.get("astral_arcade_ui_mode", "pc")).lower() == "phone"
+        title = _activity_label(language, key)
+        embed = discord.Embed(
+            title=ui_text(language, "Choose Your Difficulty"),
+            description=ui_text(language, "Select Easy, Medium or Hard. The selected tier changes the challenge itself."),
+            color=_ACTIVITY_COLORS.get(key, discord.Color.blurple()),
+        )
+        visual = self._activity_file(
+            "difficulty", "SELECT", "GAME SETUP", title,
+            ui_text(language, "Private challenge · Only you can see this"),
+            ui_text(language, "Choose a difficulty to begin your challenge."),
+            ui_text(language, "Easy: shorter recall and simpler values. Medium: balanced challenge. Hard: longer sequences and more complex values."),
+            ["EASY", "MEDIUM", "HARD"], phone_mode, language,
+        )
+        kwargs = {}
+        if visual is not None:
+            embed.set_image(url="attachment://astral_arcade.png")
+            kwargs["file"] = visual
+        await interaction.response.send_message(
+            embed=embed, view=ActivityDifficultyView(self, interaction.user.id, language, key),
+            ephemeral=True, **kwargs,
+        )
+
+    async def open_game(self, interaction, key, difficulty="medium"):
         # Defense in depth: every entry point must enforce the category allowlist.
         if not await self._interaction_allowed(interaction):
             return
@@ -1149,35 +1252,51 @@ class AstralActivities(commands.Cog):
                 "The Museum systems are still loading. Please try again.", ephemeral=True
             )
         language = await self._language(interaction.user.id)
+        _, player = await self._load_player(interaction.user.id)
+        phone_mode = str(player.get("astral_arcade_ui_mode", "pc")).lower() == "phone"
+        difficulty = str(difficulty or "medium").lower()
+        if difficulty not in {"easy", "medium", "hard"}:
+            difficulty = "medium"
         record = await self._record(interaction.user.id)
         # A completed daily reward or a full daily cap switches this run to
         # practice mode; it must never lock the game itself.
         reward_eligible = _reward_eligible(record, key)
         if key == "memory":
-            reveal, question, answer, options, explanation = _make_memory_challenge(language)
+            reveal, question, answer, options, explanation = _make_memory_challenge(language, difficulty)
             embed = discord.Embed(
                 title=_activity_title(language, key),
                 description=_activity_banner(language, key, not reward_eligible) + f"\n\n{reveal}",
                 color=_ACTIVITY_COLORS[key],
             )
             embed.set_footer(text=_activity_footer(language, not reward_eligible))
+            visual = self._activity_file(
+                key, difficulty.upper(), "PRACTICE" if not reward_eligible else "SCORE RUN",
+                _activity_label(language, key), ui_text(language, "Private challenge · Only you can see this"),
+                reveal, ui_text(language, "Memorize the sequence, then press Ready when you are prepared."),
+                [difficulty.upper(), "NO AP" if not reward_eligible else f"UP TO {REWARDS[key]} AP"], phone_mode, language,
+            )
+            if visual is not None:
+                embed.set_image(url="attachment://astral_arcade.png")
             view = MemoryReadyView(
                 self, interaction.user.id, language,
                 question, answer, options, explanation,
                 reward_eligible=reward_eligible,
             )
-            await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+            if visual is not None:
+                await interaction.response.send_message(embed=embed, view=view, ephemeral=True, file=visual)
+            else:
+                await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
             try:
                 view.message = await interaction.original_response()
             except (discord.NotFound, discord.HTTPException):
                 pass
             return
         elif key == "cipher":
-            prompt, answer, options, explanation = _make_cipher_challenge(language)
+            prompt, answer, options, explanation = _make_cipher_challenge(language, difficulty)
         elif key == "expedition":
-            prompt, answer, options, explanation = _make_expedition_challenge(language)
+            prompt, answer, options, explanation = _make_expedition_challenge(language, difficulty)
         else:
-            prompt, answer, options, explanation = _make_raid_challenge(language)
+            prompt, answer, options, explanation = _make_raid_challenge(language, difficulty)
         embed = discord.Embed(
             title=_activity_title(language, key),
             description=(
@@ -1188,11 +1307,22 @@ class AstralActivities(commands.Cog):
             color=_ACTIVITY_COLORS[key],
         )
         embed.set_footer(text=_activity_footer(language, not reward_eligible))
+        visual = self._activity_file(
+            key, difficulty.upper(), "PRACTICE" if not reward_eligible else "SCORE RUN",
+            _activity_label(language, key), ui_text(language, "Private challenge · Only you can see this"),
+            prompt, explanation,
+            [difficulty.upper(), "NO AP" if not reward_eligible else f"UP TO {REWARDS[key]} AP"], phone_mode, language,
+        )
+        if visual is not None:
+            embed.set_image(url="attachment://astral_arcade.png")
         view = ActivityGameView(
             self, interaction.user.id, language, key, answer, options,
             REWARDS[key], explanation, reward_eligible=reward_eligible,
         )
-        await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+        if visual is not None:
+            await interaction.response.send_message(embed=embed, view=view, ephemeral=True, file=visual)
+        else:
+            await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
         try:
             view.message = await interaction.original_response()
         except (discord.NotFound, discord.HTTPException):
