@@ -712,18 +712,32 @@ class SaveStorage:
     if field == "fragments" and all(isinstance(value, dict) for value in (base, mine, remote)):
       merged = copy.deepcopy(remote)
       for key in set(base) | set(mine):
+        old_present = key in base
+        new_present = key in mine
+        remote_present = key in remote
         old_value = base.get(key, 0)
         new_value = mine.get(key, 0)
-        if old_value == new_value:
+        if old_present and not new_present:
+          # A completed unlock removes the fragment key. Only apply that
+          # deletion if the remote value has not changed since the base.
+          if remote_present and remote.get(key) != old_value:
+            return False, None
+          merged.pop(key, None)
           continue
+        if not old_present and not new_present:
+          continue
+        if old_present and new_present and not remote_present:
+          # Another replica removed the key while this replica incremented it.
+          return False, None
+        if not old_present and new_present and remote_present:
+          # Concurrent creation of the same key is ambiguous, even when both
+          # replicas happened to write the same count.
+          return False, None
         remote_value = remote.get(key, 0)
         if not all(is_number(value) for value in (old_value, new_value, remote_value)):
           return False, None
         if remote_value == new_value and remote_value != old_value:
-          # Two replicas may independently perform the same +1 operation.
-          # Snapshot equality cannot distinguish that from an idempotent retry;
-          # accepting it would silently lose one reward. Fail closed so the
-          # caller reloads and retries against the committed value.
+          # Two replicas may independently perform the same increment.
           return False, None
         value = (
             remote_value + (new_value - old_value)
@@ -956,7 +970,9 @@ class SaveStorage:
                 if old_value == new_value:
                   continue
                 remote_value = remote.get(field, missing)
-                if remote_value != old_value and remote_value != new_value:
+                if remote_value != old_value and (
+                    remote_value != new_value or field in {"coins", "fragments"}
+                ):
                   mergeable, merged_value = self._merge_concurrent_player_field(
                       field, old_value, new_value, remote_value
                   )
