@@ -59,7 +59,7 @@ class CommandRegistrationSurfaceTests(unittest.TestCase):
     def test_core_museum_commands_remain_prefix_and_slash_hybrid_commands(self):
         main = (ROOT / "museum" / "cog.py").read_text(encoding="utf-8")
         extra = (ROOT / "museum" / "extra_cog.py").read_text(encoding="utf-8")
-        for command in ("unlock", "index", "crack", "profile"):
+        for command in ("unlock", "index", "crack", "profile", "redeem"):
             self.assertIn(f'name="{command}"', main)
         self.assertIn('name="guide"', extra)
         self.assertIn("@commands.hybrid_command(", main)
