@@ -235,7 +235,9 @@ def purchase_cosmetic(player: dict, item_id: str, week: str) -> dict:
     if balance < cost:
         return {"ok": False, "reason": "insufficient_ap", "balance": balance, "cost": cost}
     if item["kind"] == "item":
-        owned = player.setdefault("owned_items", [])
+        owned = player.get("owned_items")
+        if not isinstance(owned, list):
+            owned = player["owned_items"] = []
         if item_id in owned:
             return {"ok": False, "reason": "already_owned"}
         owned.append(item_id)
@@ -280,9 +282,17 @@ def claim_season_rewards(player: dict, season_id: str) -> list[dict]:
         if points < milestone["points"] or milestone["id"] in claimed:
             continue
         if milestone["kind"] == "title":
-            player.setdefault("astral_arcade_titles", []).append(milestone["value"])
+            titles = player.get("astral_arcade_titles")
+            if not isinstance(titles, list):
+                titles = player["astral_arcade_titles"] = []
+            if milestone["value"] not in titles:
+                titles.append(milestone["value"])
         else:
-            player.setdefault("astral_arcade_badges", []).append(milestone["value"])
+            badges = player.get("astral_arcade_badges")
+            if not isinstance(badges, list):
+                badges = player["astral_arcade_badges"] = []
+            if milestone["value"] not in badges:
+                badges.append(milestone["value"])
         claimed.append(milestone["id"])
         newly.append(dict(milestone))
     return newly
