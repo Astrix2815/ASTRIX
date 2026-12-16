@@ -155,9 +155,11 @@ class ConstellationMemoryTests(unittest.TestCase):
 
     def test_help_explains_unlimited_reward_free_practice_in_all_core_locales(self):
         source = "Open the Astral Arcade: eight Memory mechanics, four Cipher puzzles, four Geode scanner encounters and four solo Raid encounters. One reward-eligible attempt per game daily; unlimited Practice Mode afterwards."
+        expert_source = "Open the private Astral Arcade: choose Easy / Medium / Hard / Impossible. Hard uses multi-step expert deduction and longer recall sequences. Impossible removes multiple-choice hints and requires typed answers with two attempts. Memory previews auto-hide after a short timed window. One scored attempt per game daily; afterwards unlimited zero-reward Practice Mode. Use /activities for a private session."
         for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
             with self.subTest(locale=locale):
                 self.assertNotEqual(help_text(locale, source, ui_text), source)
+                self.assertNotEqual(help_text(locale, expert_source, ui_text), expert_source)
 
     def test_arcade_visual_identity_is_distinct_per_game(self):
         self.assertEqual(set(activities._ACTIVITY_GLYPHS), set(activities.LABELS))
