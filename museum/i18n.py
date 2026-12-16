@@ -36537,7 +36537,10 @@ _ARCADE_BANNER_METRIC_COPY = {
         "up to": "tối đa",
         "DAILY AP BALANCE": "AP HẰNG NGÀY",
         "All daily challenges completed": "Đã hoàn thành tất cả thử thách hằng ngày.",
-        "remaining": "còn lại"
+        "remaining": "còn lại",
+        "The Museum systems are still loading. Please try again.": "Hệ thống Bảo tàng đang tải. Vui lòng thử lại.",
+        "The Museum systems are still loading.": "Hệ thống Bảo tàng đang tải.",
+        "Today's reward for this game has already been claimed.": "Bạn đã nhận phần thưởng hôm nay cho trò chơi này rồi."
     },
     "ja": {
         "AP TODAY": "本日のAP",
@@ -36571,7 +36574,10 @@ _ARCADE_BANNER_METRIC_COPY = {
         "up to": "最大",
         "DAILY AP BALANCE": "デイリーAP残高",
         "All daily challenges completed": "本日のデイリーチャレンジはすべて完了しました。",
-        "remaining": "残り"
+        "remaining": "残り",
+        "The Museum systems are still loading. Please try again.": "ミュージアムシステムを読み込み中です。もう一度お試しください。",
+        "The Museum systems are still loading.": "ミュージアムシステムを読み込み中です。",
+        "Today's reward for this game has already been claimed.": "このゲームの本日の報酬はすでに受け取り済みです。"
     },
     "zh-CN": {
         "AP TODAY": "今日AP",
@@ -36605,7 +36611,10 @@ _ARCADE_BANNER_METRIC_COPY = {
         "up to": "最多",
         "DAILY AP BALANCE": "每日AP余额",
         "All daily challenges completed": "今日所有每日挑战均已完成。",
-        "remaining": "剩余"
+        "remaining": "剩余",
+        "The Museum systems are still loading. Please try again.": "博物馆系统仍在加载，请稍后再试。",
+        "The Museum systems are still loading.": "博物馆系统仍在加载。",
+        "Today's reward for this game has already been claimed.": "你今天已经领取过这款游戏的奖励。"
     },
     "hi": {
         "AP TODAY": "आज का AP",
@@ -36639,7 +36648,10 @@ _ARCADE_BANNER_METRIC_COPY = {
         "up to": "तक",
         "DAILY AP BALANCE": "दैनिक AP शेष",
         "All daily challenges completed": "आज की सभी दैनिक चुनौतियाँ पूरी हो गई हैं।",
-        "remaining": "शेष"
+        "remaining": "शेष",
+        "The Museum systems are still loading. Please try again.": "म्यूज़ियम सिस्टम अभी लोड हो रहे हैं। कृपया फिर कोशिश करें।",
+        "The Museum systems are still loading.": "म्यूज़ियम सिस्टम अभी लोड हो रहे हैं।",
+        "Today's reward for this game has already been claimed.": "आप इस गेम का आज का इनाम पहले ही ले चुके हैं।"
     },
     "ko": {
         "AP TODAY": "오늘 AP",
@@ -36673,7 +36685,10 @@ _ARCADE_BANNER_METRIC_COPY = {
         "up to": "최대",
         "DAILY AP BALANCE": "일일 AP 잔액",
         "All daily challenges completed": "오늘의 일일 도전을 모두 완료했습니다.",
-        "remaining": "남음"
+        "remaining": "남음",
+        "The Museum systems are still loading. Please try again.": "박물관 시스템을 불러오는 중입니다. 다시 시도해 주세요.",
+        "The Museum systems are still loading.": "박물관 시스템을 불러오는 중입니다.",
+        "Today's reward for this game has already been claimed.": "이 게임의 오늘 보상은 이미 수령했습니다."
     },
     "es": {
         "AP TODAY": "AP DE HOY",
@@ -36707,7 +36722,10 @@ _ARCADE_BANNER_METRIC_COPY = {
         "up to": "hasta",
         "DAILY AP BALANCE": "saldo diario de AP",
         "All daily challenges completed": "Has completado todos los desafíos diarios.",
-        "remaining": "restantes"
+        "remaining": "restantes",
+        "The Museum systems are still loading. Please try again.": "Los sistemas del Museo aún se están cargando. Inténtalo de nuevo.",
+        "The Museum systems are still loading.": "Los sistemas del Museo aún se están cargando.",
+        "Today's reward for this game has already been claimed.": "Ya reclamaste la recompensa de hoy de este juego."
     },
     "fr": {
         "AP TODAY": "AP DU JOUR",
@@ -36741,7 +36759,10 @@ _ARCADE_BANNER_METRIC_COPY = {
         "up to": "jusqu'à",
         "DAILY AP BALANCE": "solde quotidien d’AP",
         "All daily challenges completed": "Tous les défis quotidiens sont terminés.",
-        "remaining": "restants"
+        "remaining": "restants",
+        "The Museum systems are still loading. Please try again.": "Les systèmes du Musée sont encore en cours de chargement. Réessayez.",
+        "The Museum systems are still loading.": "Les systèmes du Musée sont encore en cours de chargement.",
+        "Today's reward for this game has already been claimed.": "Vous avez déjà récupéré la récompense du jour pour ce jeu."
     },
     "de": {
         "AP TODAY": "AP HEUTE",
@@ -36775,7 +36796,10 @@ _ARCADE_BANNER_METRIC_COPY = {
         "up to": "bis zu",
         "DAILY AP BALANCE": "Tägliches AP-Guthaben",
         "All daily challenges completed": "Alle täglichen Herausforderungen sind abgeschlossen.",
-        "remaining": "übrig"
+        "remaining": "übrig",
+        "The Museum systems are still loading. Please try again.": "Die Museumssysteme werden noch geladen. Bitte versuche es erneut.",
+        "The Museum systems are still loading.": "Die Museumssysteme werden noch geladen.",
+        "Today's reward for this game has already been claimed.": "Die heutige Belohnung für dieses Spiel wurde bereits abgeholt."
     }
 }
 for _locale, _phrases in _ARCADE_BANNER_METRIC_COPY.items():
