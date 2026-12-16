@@ -12,6 +12,14 @@ from museum.help_i18n import help_text
 
 
 class ConstellationMemoryTests(unittest.TestCase):
+    def test_expedition_reward_remains_below_memory_and_cipher_without_currency(self):
+        self.assertEqual(activities.REWARDS["expedition"], 30)
+        self.assertEqual(activities.REWARDS["memory"], 35)
+        self.assertEqual(activities.REWARDS["cipher"], 35)
+        self.assertEqual(activities.DAILY_CAP, 100)
+        self.assertEqual(activities._activity_coin_reward("expedition", True), 0)
+        self.assertEqual(activities._activity_coin_reward("expedition", False), 0)
+
     def test_each_recall_format_has_four_unique_choices_and_the_answer(self):
         modes = ("sequence", "grid", "match", "shift", "echo", "nback", "pattern", "path")
         original_choice = random.choice
