@@ -4709,7 +4709,7 @@ class MuseumGame(commands.Cog):
 
   @commands.hybrid_command(
       name="build",
-      aliases=["charbuild", "buildguide"],
+      aliases=["charbuild"],
       description="Open character Build research dossiers; does not change your owned collection or saved team.",
   )
   async def build_cmd(self, ctx: commands.Context, *, character: str = ""):
