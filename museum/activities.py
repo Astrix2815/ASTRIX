@@ -1102,6 +1102,7 @@ class ActivityGameView(discord.ui.View):
                     ui_text(self.language, "This challenge has already ended."),
                     ephemeral=True,
                 )
+            await _defer_component(interaction, update_source=True)
             self.finished = True
             for item in self.children:
                 item.disabled = True
@@ -1151,9 +1152,9 @@ class ActivityGameView(discord.ui.View):
                 )
             if visual is not None:
                 embed.set_image(url="attachment://astral_arcade.png")
-                await interaction.response.edit_message(embed=embed, view=result_view, attachments=[visual])
-            else:
-                await interaction.response.edit_message(embed=embed, view=result_view)
+            await interaction.edit_original_response(
+                embed=embed, view=result_view, attachments=[visual] if visual is not None else [],
+            )
         return callback
 
     async def on_timeout(self):
@@ -1449,6 +1450,7 @@ class MemoryReadyView(discord.ui.View):
             return await interaction.response.send_message(
                 ui_text(self.language, "This challenge has already ended."), ephemeral=True
             )
+        await _defer_component(interaction, update_source=True)
         self.finished = True
         embed = discord.Embed(
             title=ui_text(self.language, LABELS["memory"]),
@@ -1473,9 +1475,9 @@ class MemoryReadyView(discord.ui.View):
             )
         if visual is not None:
             embed.set_image(url="attachment://astral_arcade.png")
-            await interaction.response.edit_message(embed=embed, view=view, attachments=[visual])
-        else:
-            await interaction.response.edit_message(embed=embed, view=view)
+        await interaction.edit_original_response(
+            embed=embed, view=view, attachments=[visual] if visual is not None else [],
+        )
         try:
             view.message = await interaction.original_response()
         except (discord.NotFound, discord.HTTPException):
