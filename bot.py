@@ -1558,15 +1558,28 @@ async def admin_activities_cmd(ctx: commands.Context, member: discord.User | Non
     player = cog._get_player(str(member.id), data)
     daily = player.get("astral_activities") if isinstance(player.get("astral_activities"), dict) else {}
     weekly = player.get("astral_activity_week") if isinstance(player.get("astral_activity_week"), dict) else {}
+    game_stats = player.get("arcade_game_stats")
+    game_stats = game_stats if isinstance(game_stats, dict) else {}
+    game_wins = []
+    for game_key, value in game_stats.items():
+      if not isinstance(value, dict):
+        continue
+      try:
+        wins = max(0, int(value.get("wins", 0) or 0))
+      except (TypeError, ValueError, OverflowError):
+        wins = 0
+      game_wins.append(f"{game_key}={wins}")
+    exchange_week = player.get("astral_activity_exchange_week")
+    exchange_week = exchange_week if isinstance(exchange_week, dict) else {}
     description = (
-        f"Lifetime AP: **{int(player.get('astral_activity_points', 0)):,}**\n"
-        f"Spendable AP: **{int(player.get('astral_activity_spendable_ap', 0)):,}**\n"
-        f"Daily AP: **{int(daily.get('points', 0)):,}/100**\n"
-        f"Scored games: **{', '.join(daily.get('played', [])) or 'None'}**\n"
-        f"Daily wins: **{int(daily.get('wins', 0))}**\n"
-        f"Weekly AP: **{int(weekly.get('points', 0)):,}**\n"
-        f"Arcade wins by game: **{', '.join(f'{key}={int(value.get(\"wins\", 0))}' for key, value in (player.get('arcade_game_stats') or {}).items() if isinstance(value, dict)) or 'None'}**\n"
-        f"Weekly exchange: **{player.get('astral_activity_exchange_week', {}).get('week', 'None')}**"
+        f"Lifetime AP: **{int(player.get('astral_activity_points', 0) or 0):,}**\\n"
+        f"Spendable AP: **{int(player.get('astral_activity_spendable_ap', 0) or 0):,}**\\n"
+        f"Daily AP: **{int(daily.get('points', 0) or 0):,}/100**\\n"
+        f"Scored games: **{', '.join(daily.get('played', [])) or 'None'}**\\n"
+        f"Daily wins: **{int(daily.get('wins', 0) or 0)}**\\n"
+        f"Weekly AP: **{int(weekly.get('points', 0) or 0):,}**\\n"
+        f"Arcade wins by game: **{', '.join(game_wins) or 'None'}**\\n"
+        f"Weekly exchange: **{exchange_week.get('week', 'None')}**"
     )
     embed = discord.Embed(title=f"🎮 Astral Arcade · {member.display_name}", description=description, color=discord.Color.from_rgb(75, 65, 140))
     embed.set_footer(text=f"Player ID: {member.id} · Read-only report")
@@ -1614,6 +1627,14 @@ async def admin_activity_reset_cmd(ctx: commands.Context, member: discord.User):
     player = cog._get_player(str(member.id), data)
     for key in ("astral_activities", "astral_activity_points", "astral_activity_spendable_ap", "astral_activity_week", "astral_activity_exchange_week", "arcade_game_stats"):
       player.pop(key, None)
+    # Arcade achievements share the normal title collection; remove only their
+    # prefixed IDs and preserve every Museum/collection achievement.
+    achievements = player.get("achievements")
+    if isinstance(achievements, list):
+      player["achievements"] = [
+          item for item in achievements
+          if not (isinstance(item, str) and item.startswith("arcade_"))
+      ]
     await cog._save_data(data)
   await ctx.send(f"♻️ Reset only Astral Arcade records for {member.mention}. All other Museum progress was preserved.", allowed_mentions=discord.AllowedMentions.none())
 
