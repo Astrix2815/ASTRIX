@@ -1,0 +1,66 @@
+import unittest
+
+from _loader import load
+
+progression = load("player_progression")
+
+
+class PlayerProgressionTests(unittest.TestCase):
+    def test_dig_specialist_can_progress_without_museum_grind(self):
+        player = {"museum_lv": 1, "dig_lv": 100}
+        result = progression.evaluate_player_roles(player)
+        self.assertEqual(result["main"], "ASTRIX • Veteran")
+        self.assertEqual(result["score"]["dimensions"]["museum"], 0)
+        self.assertEqual(result["score"]["dimensions"]["dig"], 6)
+
+    def test_collector_progresses_and_keeps_all_collection_roles(self):
+        player = {"museum_lv": 1, "dig_lv": 1, "completed": list(range(400))}
+        result = progression.evaluate_player_roles(player)
+        self.assertEqual(result["main"], "ASTRIX • Adventurer")
+        self.assertEqual(len(result["collection"]), 6)
+
+    def test_arcade_and_achievement_progress_are_independent(self):
+        player = {
+            "museum_lv": 1, "dig_lv": 1,
+            "arcade_game_stats": {
+                "memory": {"wins": 10}, "cipher": {"wins": 10},
+                "expedition": {"wins": 10}, "raid": {"wins": 10},
+            },
+            "achievements": ["arcade_all_four", "arcade_50_wins"],
+        }
+        result = progression.evaluate_player_roles(player)
+        self.assertIn("Arcade Challenger", result["activity"])
+        self.assertIn("Memory Keeper", result["activity"])
+        self.assertIn("Cipher Master", result["activity"])
+        self.assertIn("Expedition Specialist", result["activity"])
+        self.assertIn("Raid Conqueror", result["activity"])
+        self.assertEqual(result["score"]["dimensions"]["arcade"], 4)
+
+    def test_ap_wallet_does_not_affect_progression(self):
+        base = {"museum_lv": 20, "dig_lv": 20, "completed": []}
+        rich = {**base, "astral_activity_points": 999999, "astral_activity_spendable_ap": 999999}
+        self.assertEqual(
+            progression.evaluate_player_roles(base)["main"],
+            progression.evaluate_player_roles(rich)["main"],
+        )
+
+    def test_bad_legacy_fields_are_safe_and_levels_are_capped(self):
+        result = progression.evaluate_player_roles({
+            "museum_lv": 999, "dig_lv": "bad", "completed": "bad",
+            "achievements": [None, "one", "one"], "arcade_game_stats": {"memory": "bad"},
+        })
+        self.assertEqual(result["score"]["museum_level"], 100)
+        self.assertEqual(result["score"]["dig_level"], 0)
+        self.assertEqual(result["score"]["collection_count"], 0)
+        self.assertEqual(result["score"]["achievement_count"], 1)
+
+    def test_main_ladder_is_mutually_exclusive_by_contract(self):
+        self.assertEqual(len(progression.MAIN_ROLE_LADDER), 7)
+        for _, name, color in progression.MAIN_ROLE_LADDER:
+            self.assertTrue(name.startswith("ASTRIX • "))
+            self.assertGreaterEqual(color, 0)
+            self.assertLessEqual(color, 0xFFFFFF)
+
+
+if __name__ == "__main__":
+    unittest.main()
