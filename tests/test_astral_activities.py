@@ -316,21 +316,16 @@ class ConstellationMemoryTests(unittest.TestCase):
                 self.assertEqual(len(options), 4)
                 self.assertEqual(len(set(options)), 4)
 
-    def test_hard_hazard_scan_uses_one_unambiguous_localized_pressure_rule(self):
-        modes = ("hazard_scan", "resonance", "echo_map", "relic_trace")
-        original_choice = random.choice
+    def test_hard_expedition_uses_a_multi_constraint_checksum_puzzle(self):
         for locale in ("en", "vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
-            def choose(options):
-                if tuple(options) == modes:
-                    return "hazard_scan"
-                return original_choice(options)
-
-            with patch.object(activities.random, "choice", side_effect=choose):
-                prompt, answer, options, explanation = activities._make_expedition_challenge(locale, "hard")
+            prompt, answer, options, explanation = activities._make_expedition_challenge(locale, "hard")
             with self.subTest(locale=locale):
                 self.assertIn(answer, options)
                 self.assertEqual(len(options), 4)
-                self.assertEqual(prompt.count("%"), 5)
+                self.assertIn("F=", prompt)
+                self.assertIn("P=", prompt)
+                self.assertIn("R=", prompt)
+                self.assertIn("D=", prompt)
                 self.assertTrue(explanation)
                 self.assertTrue(prompt.strip())
 
