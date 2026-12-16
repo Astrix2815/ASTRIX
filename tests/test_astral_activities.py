@@ -603,8 +603,9 @@ class ArcadeInteractionFlowTests(unittest.TestCase):
             object(), 123, "en", "NOVA", 30, "The decoded transmission is NOVA.",
             True, "hard", phone_mode=True,
         )
-        self.assertEqual(len(view.children), 1)
+        self.assertEqual(len(view.children), 2)
         self.assertIn("Decode", view.children[0].label)
+        self.assertIn("Hub", view.children[1].label)
         self.assertTrue(view.phone_mode)
         self.assertEqual(view.answer, "NOVA")
 
@@ -625,7 +626,7 @@ class ArcadeInteractionFlowTests(unittest.TestCase):
         )
         self.assertEqual(len(view.encounters), 3)
         self.assertEqual(view.round_index, 0)
-        self.assertEqual(len(view.children), 4)
+        self.assertEqual(len(view.children), 5)
         self.assertEqual(view.encounters[0]["answer"] in view.encounters[0]["options"], True)
 
     def test_owner_diagnostic_commands_are_registered(self):
