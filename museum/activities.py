@@ -1496,7 +1496,8 @@ class AstralActivities(commands.Cog):
             points = max(0, int(row.get("points", 0) or 0))
             rate = round(wins / plays * 100) if plays else 0
             lines.append(
-                f"**{_activity_label(language, key)}** · {wins}/{plays} wins · {rate}% · {points} AP"
+                f"**{_activity_label(language, key)}** · {wins}/{plays} {ui_text(language, 'WINS')} · "
+                f"{rate}% {ui_text(language, 'WIN RATE')} · {points} AP"
             )
         achievements = [
             value for value in player.get("achievements", [])
@@ -1526,11 +1527,11 @@ class AstralActivities(commands.Cog):
         phone_mode = bool(player.get("phone_mode"))
         banner = render_activity_banner(
             "statistics", ui_text(language, "LIFETIME"), ui_text(language, "PERSONAL RECORD"),
-            "Astral Arcade Statistics", ui_text(language, "Your progress across all four games."),
+            f"Astral Arcade · {ui_text(language, 'Personal Statistics')}", ui_text(language, "Your progress across all four games."),
             "\n".join(lines),
-            f"Lifetime AP: {max(0, int(player.get('astral_activity_points', 0) or 0)):,}. "
-            f"Spendable AP: {max(0, int(player.get('astral_activity_spendable_ap', 0) or 0)):,}. "
-            f"Arcade achievements unlocked: {len(achievements)}.",
+            f"{ui_text(language, 'Lifetime AP')}: {max(0, int(player.get('astral_activity_points', 0) or 0)):,}. "
+            f"{ui_text(language, 'Spendable AP')}: {max(0, int(player.get('astral_activity_spendable_ap', 0) or 0)):,}. "
+            f"{ui_text(language, 'Arcade Achievements')}: {len(achievements)}.",
             metrics=[f"{len(achievements)} {ui_text(language, 'ACHIEVEMENTS')}", ui_text(language, "PERSONAL RECORD")],
             phone_mode=phone_mode,
             _locale=language,
@@ -1555,7 +1556,7 @@ class AstralActivities(commands.Cog):
                     cap=DAILY_CAP,
                     available=", ".join(available) if available else ui_text(language, "All daily challenges completed"),
                 )
-                + f"\n\n✦ **{ui_text(language, 'DAILY AP BALANCE')}** · {remaining}/{DAILY_CAP} remaining"
+                + f"\n\n✦ **{ui_text(language, 'DAILY AP BALANCE')}** · {remaining}/{DAILY_CAP} {ui_text(language, 'remaining')}"
                 + f"\n🏆 **{ui_text(language, 'LIFETIME AP')}** · {int(record.get('lifetime_ap', 0)):,}"
                 + f"\n💠 **{ui_text(language, 'SPENDABLE AP')}** · {int(record.get('spendable_ap', 0)):,}"
             ),
@@ -1570,10 +1571,10 @@ class AstralActivities(commands.Cog):
             inline=False,
         )
         for key in LABELS:
-            status = "PRACTICE" if key in played or remaining <= 0 else "AVAILABLE"
+            status = ui_text(language, "PRACTICE") if key in played or remaining <= 0 else ui_text(language, "AVAILABLE")
             embed.add_field(
                 name=_activity_label(language, key),
-                value=f"{status} · up to {REWARDS[key]} AP",
+                value=f"{status} · {ui_text(language, 'up to')} {REWARDS[key]} AP",
                 inline=True,
             )
         embed.set_footer(text=_activity_footer(language, practice_only))
