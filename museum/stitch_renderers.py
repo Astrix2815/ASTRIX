@@ -2103,9 +2103,10 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
     }
     accent = accents.get(game_key, ui.PRIMARY)
     width, height = (720, 1080) if phone_mode else (1200, 770)
-    chips = [str(x) for x in (metrics or []) if str(x).strip()][:4]
-    chips.insert(0, str(mode).upper())
-    chips.insert(0, str(difficulty).upper())
+    chip_labels = [str(mode).upper(), str(difficulty).upper()]
+    chip_labels.extend(str(x) for x in (metrics or []) if str(x).strip())
+    chip_colors = [accent, ui.SECONDARY, ui.ON_MUTED, ui.ON_MUTED]
+    chips = [(label, chip_colors[index % len(chip_colors)]) for index, label in enumerate(chip_labels[:4])]
     image = _base(
         width, height,
         "ASTRAL ARCADE",
