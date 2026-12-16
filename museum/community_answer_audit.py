@@ -34,6 +34,15 @@ _ABSOLUTE = re.compile(
 )
 
 
+def requires_grounded_evidence(question: str) -> bool:
+    """Return true when answering this prompt requires factual source evidence.
+
+    This is intentionally conservative: questions, comparisons, recommendations,
+    current/live facts and common factual prompts must be grounded before a remote
+    model is allowed to answer. Casual conversation remains generative.
+    """
+    return bool(_FACTUAL_MARKERS.search(str(question or "").strip()))
+
 def audit_generated_answer(question: str, answer: str, evidence: str | None) -> dict[str, Any]:
     """Return explainable risk signals without claiming semantic fact verification."""
     q = str(question or "").strip()
