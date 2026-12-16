@@ -1411,46 +1411,19 @@ class AstralActivities(commands.Cog):
             return await ctx.send("The Museum systems are still loading. Please try again.")
         language = await self._language(ctx.author.id)
         record = await self._record(ctx.author.id)
-        played = set(record.get("played", []))
-        available = [_activity_label(language, k) for k in LABELS if k not in played]
-        remaining = max(0, DAILY_CAP - int(record.get("points", 0)))
-        practice_only = not available or remaining <= 0
-        embed = discord.Embed(
-            title=ui_text(language, "✦  A S T R A L   A R C A D E  ✦"),
-            description=(
-                f"╭─────────── ✧ ───────────╮\n"
-                f"       **{ui_text(language, 'HALL OF CHALLENGES')}**\n"
-                f"╰─────────── ✧ ───────────╯\n\n"
-                + _tr(language, "Today's score: {points}/{cap} Astral Points. Available challenges: {available}.",
-                    points=record.get("points", 0), cap=DAILY_CAP,
-                    available=", ".join(available) if available else ui_text(language, "All daily challenges completed"))
-                + f"\n\n✦ **DAILY AP BALANCE**  ·  {remaining}/{DAILY_CAP} remaining"
-                + f"\n💠 **{ui_text(language, 'SPENDABLE AP')}**  ·  {int(record.get('spendable_ap', 0)):,}"
-                + f"\n🏆 **{ui_text(language, 'LIFETIME AP')}**  ·  {int(record.get('lifetime_ap', 0)):,}"
-            ),
-            color=discord.Color.from_rgb(35, 29, 69),
-        )
-        embed.add_field(
-            name=f"✧  {ui_text(language, 'FAIR-PLAY PROTOCOL')}",
-            value=ui_text(language,
-                "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. "
-                "No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. "
-                "After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards."
-            ),
-            inline=False,
-        )
-        embed.add_field(
-            name=f"⌁  {ui_text(language, 'ARCADE ACCESS')}",
-            value=(
-                "✦ Constellation Memory  ·  8 mechanics\n"
-                "⌘ Astral Cipher  ·  4 puzzle formats\n"
-                "◇ Geode Expedition  ·  4 scanner encounters\n"
-                "⚔ Astral Raid  ·  4 tactical encounters"
-            ),
-            inline=False,
-        )
-        embed.set_footer(text=_activity_footer(language, practice_only))
-        await ctx.send(embed=embed, view=ActivitiesHub(self, ctx.author.id, language))
+        embed = self._hub_embed(language, record)
+        banner = self._hub_banner(language, record)
+        file = discord.File(io.BytesIO(to_png_bytes(banner)), filename="astral_arcade.png")
+        embed.set_image(url="attachment://astral_arcade.png")
+        view = ActivitiesHub(self, ctx.author.id, language)
+        if getattr(ctx, "interaction", None) is not None:
+            await ctx.interaction.response.send_message(
+                embed=embed, view=view, file=file, ephemeral=True
+            )
+        else:
+            # Prefix commands cannot create ephemeral messages. Keep the legacy
+            # prefix entry point, but all subsequent game/difficulty screens are private.
+            await ctx.send(embed=embed, view=view, file=file)
 
 
     @activities.command(name="exchange", description="Exchange earned Astral Points for limited weekly supplies")
