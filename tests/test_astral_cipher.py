@@ -7,6 +7,7 @@ from _loader import load
 
 activities = load("activities")
 from museum.i18n import ui_text
+from museum.help_i18n import help_text
 
 
 class AstralCipherTests(unittest.TestCase):
@@ -56,6 +57,17 @@ class AstralCipherTests(unittest.TestCase):
                     for placeholder in ("{sequence}", "{step}", "{answer}", "{rule}", "{binary}", "{shift}", "{encoded}"):
                         if placeholder in template:
                             self.assertIn(placeholder, translated)
+
+
+    def test_expanded_cipher_help_is_localized(self):
+        source = (
+            "Play eight Constellation Memory mechanics and four Astral Cipher formats: "
+            "rune equations, number sequences, binary conversion and Caesar-shift decoding. "
+            "One scored attempt per game each day."
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            with self.subTest(locale=locale):
+                self.assertNotEqual(help_text(locale, source, ui_text), source)
 
 
 if __name__ == "__main__":
