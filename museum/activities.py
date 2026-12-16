@@ -1680,7 +1680,7 @@ class AstralActivities(commands.Cog):
         _, player = await self._load_player(interaction.user.id)
         phone_mode = bool(player.get("phone_mode"))
         record = await self._record(interaction.user.id)
-        reward_eligible = _reward_eligible(record, key) and not force_practice
+        reward_eligible = _reward_eligible(record, key)
         title = _activity_label(language, key)
         tier_lines = []
         for tier in ("easy", "medium", "hard"):
