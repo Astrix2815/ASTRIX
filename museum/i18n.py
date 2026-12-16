@@ -37638,3 +37638,31 @@ PHRASES.setdefault("ko", {}).update({
   "Player save data is unavailable or invalid.": "플레이어 저장 데이터를 사용할 수 없거나 데이터가 올바르지 않습니다.",
   "Progression sync timed out while loading saves or members. Check the save backend and Server Members Intent, then retry.": "저장 데이터 또는 멤버를 불러오는 중 진행 동기화 시간이 초과되었습니다. 저장소와 Server Members Intent를 확인한 뒤 다시 시도하세요."
 })
+
+
+# Gift-code redemption feedback
+PHRASES.setdefault("vi", {}).update({
+    "Redeem an ASTRIX gift code for rewards": "Đổi mã quà tặng ASTRIX để nhận phần thưởng",
+    "Your gift code has been redeemed. Rewards have been added to your account.": "Đã đổi mã quà tặng thành công. Phần thưởng đã được thêm vào tài khoản của bạn.",
+    "🎁 ASTRIX Redeem Successful": "🎁 Đổi mã ASTRIX thành công",
+})
+PHRASES.setdefault("ja", {}).update({
+    "Redeem an ASTRIX gift code for rewards": "ASTRIXギフトコードを引き換えて報酬を受け取る",
+    "Your gift code has been redeemed. Rewards have been added to your account.": "ギフトコードを引き換えました。報酬がアカウントに追加されました。",
+    "🎁 ASTRIX Redeem Successful": "🎁 ASTRIX 引き換え成功",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "Redeem an ASTRIX gift code for rewards": "兑换 ASTRIX 礼品码以领取奖励",
+    "Your gift code has been redeemed. Rewards have been added to your account.": "礼品码兑换成功，奖励已添加到你的账户。",
+    "🎁 ASTRIX Redeem Successful": "🎁 ASTRIX 兑换成功",
+})
+PHRASES.setdefault("hi", {}).update({
+    "Redeem an ASTRIX gift code for rewards": "इनाम पाने के लिए ASTRIX गिफ्ट कोड रिडीम करें",
+    "Your gift code has been redeemed. Rewards have been added to your account.": "आपका गिफ्ट कोड रिडीम हो गया है। इनाम आपके खाते में जोड़ दिए गए हैं।",
+    "🎁 ASTRIX Redeem Successful": "🎁 ASTRIX रिडेम सफल",
+})
+PHRASES.setdefault("ko", {}).update({
+    "Redeem an ASTRIX gift code for rewards": "보상을 받으려면 ASTRIX 기프트 코드를 사용하세요",
+    "Your gift code has been redeemed. Rewards have been added to your account.": "기프트 코드가 사용되었습니다. 보상이 계정에 추가되었습니다.",
+    "🎁 ASTRIX Redeem Successful": "🎁 ASTRIX 교환 성공",
+})
