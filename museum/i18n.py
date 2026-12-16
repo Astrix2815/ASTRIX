@@ -37150,3 +37150,90 @@ _ARCADE_RAID_FLOW_COPY = {
 }
 for _locale, _phrases in _ARCADE_RAID_FLOW_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+# Personal statistics screen localization.
+_ARCADE_STATS_COPY = {
+    "vi": {
+        "Statistics": "Thống kê",
+        "Plays": "Lượt chơi",
+        "Wins": "Chiến thắng",
+        "AP Earned": "AP kiếm được",
+        "Lifetime AP": "AP tích lũy",
+        "Private player record": "Hồ sơ người chơi riêng tư",
+        "✦ PERSONAL ARCADE STATISTICS": "✦ THỐNG KÊ ASTRAL ARCADE",
+        "Personal Statistics": "Thống kê cá nhân"
+    },
+    "ja": {
+        "Statistics": "統計",
+        "Plays": "プレイ回数",
+        "Wins": "勝利数",
+        "AP Earned": "獲得AP",
+        "Lifetime AP": "累計AP",
+        "Private player record": "非公開プレイヤー記録",
+        "✦ PERSONAL ARCADE STATISTICS": "✦ ASTRAL ARCADE 個人統計",
+        "Personal Statistics": "個人統計"
+    },
+    "zh-CN": {
+        "Statistics": "统计",
+        "Plays": "游玩次数",
+        "Wins": "胜利次数",
+        "AP Earned": "获得 AP",
+        "Lifetime AP": "累计 AP",
+        "Private player record": "私人玩家记录",
+        "✦ PERSONAL ARCADE STATISTICS": "✦ 星界街机个人统计",
+        "Personal Statistics": "个人统计"
+    },
+    "hi": {
+        "Statistics": "आँकड़े",
+        "Plays": "खेल",
+        "Wins": "जीत",
+        "AP Earned": "अर्जित AP",
+        "Lifetime AP": "कुल AP",
+        "Private player record": "निजी खिलाड़ी रिकॉर्ड",
+        "✦ PERSONAL ARCADE STATISTICS": "✦ एस्ट्रल आर्केड आँकड़े",
+        "Personal Statistics": "व्यक्तिगत आँकड़े"
+    },
+    "ko": {
+        "Statistics": "통계",
+        "Plays": "플레이 횟수",
+        "Wins": "승리",
+        "AP Earned": "획득 AP",
+        "Lifetime AP": "누적 AP",
+        "Private player record": "비공개 플레이어 기록",
+        "✦ PERSONAL ARCADE STATISTICS": "✦ 아스트랄 아케이드 개인 통계",
+        "Personal Statistics": "개인 통계"
+    },
+    "es": {
+        "Statistics": "Estadísticas",
+        "Plays": "Partidas",
+        "Wins": "Victorias",
+        "AP Earned": "AP obtenidos",
+        "Lifetime AP": "AP acumulados",
+        "Private player record": "Registro privado del jugador",
+        "✦ PERSONAL ARCADE STATISTICS": "✦ ESTADÍSTICAS DEL ARCADE ASTRAL",
+        "Personal Statistics": "Estadísticas personales"
+    },
+    "fr": {
+        "Statistics": "Statistiques",
+        "Plays": "Parties",
+        "Wins": "Victoires",
+        "AP Earned": "AP gagnés",
+        "Lifetime AP": "AP cumulés",
+        "Private player record": "Dossier privé du joueur",
+        "✦ PERSONAL ARCADE STATISTICS": "✦ STATISTIQUES DE L’ARCADE ASTRAL",
+        "Personal Statistics": "Statistiques personnelles"
+    },
+    "de": {
+        "Statistics": "Statistiken",
+        "Plays": "Spiele",
+        "Wins": "Siege",
+        "AP Earned": "Verdiente AP",
+        "Lifetime AP": "Gesamt-AP",
+        "Private player record": "Privater Spielerdatensatz",
+        "✦ PERSONAL ARCADE STATISTICS": "✦ ASTRAL-ARCADE-STATISTIKEN",
+        "Personal Statistics": "Persönliche Statistiken"
+    }
+}
+for _locale, _phrases in _ARCADE_STATS_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
