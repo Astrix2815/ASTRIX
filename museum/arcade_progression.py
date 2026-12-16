@@ -112,6 +112,14 @@ def record_arcade_result(player: dict, game: str, points: int, won: bool) -> lis
     season_id = season_for_week(datetime.now(timezone.utc).strftime("%G-W%V"))
     season = player.get("astral_activity_season")
     if not isinstance(season, dict) or season.get("season") != season_id:
+        if isinstance(season, dict) and season.get("season"):
+            archive = player.get("astral_activity_seasons")
+            if not isinstance(archive, dict):
+                archive = player["astral_activity_seasons"] = {}
+            archive[str(season["season"])] = season
+            # Keep a small claim window so unclaimed rewards survive a season rollover.
+            for old_id in sorted(archive)[:-4]:
+                archive.pop(old_id, None)
         season = {"season": season_id, "points": 0, "claimed": []}
         player["astral_activity_season"] = season
     season["points"] = max(0, _safe_int(season.get("points", 0))) + points
@@ -275,34 +283,51 @@ def purchase_cosmetic(player: dict, item_id: str, week: str) -> dict:
             "balance": balance - cost}
 
 
-def claim_season_rewards(player: dict, season_id: str) -> list[dict]:
-    """Grant every newly reached reward milestone once per four-week season."""
+def claim_season_rewards(player: dict, season_id: str | None = None) -> list[dict]:
+    """Grant reached milestones once, including unclaimed rewards from recent seasons."""
     if not isinstance(player, dict):
         return []
-    season = player.get("astral_activity_season")
-    if not isinstance(season, dict) or season.get("season") != str(season_id):
-        season = {"season": str(season_id), "points": 0, "claimed": []}
-        player["astral_activity_season"] = season
-    claimed = season.get("claimed")
-    if not isinstance(claimed, list):
-        claimed = season["claimed"] = []
-    points = max(0, _safe_int(season.get("points", 0)))
-    newly = []
-    for milestone in SEASON_MILESTONES:
-        if points < milestone["points"] or milestone["id"] in claimed:
-            continue
-        if milestone["kind"] == "title":
-            titles = player.get("astral_arcade_titles")
-            if not isinstance(titles, list):
-                titles = player["astral_arcade_titles"] = []
-            if milestone["value"] not in titles:
-                titles.append(milestone["value"])
+    current = player.get("astral_activity_season")
+    archive = player.get("astral_activity_seasons")
+    if not isinstance(archive, dict):
+        archive = player["astral_activity_seasons"] = {}
+
+    candidates = []
+    if season_id is not None:
+        if isinstance(current, dict) and current.get("season") == str(season_id):
+            candidates.append(current)
+        elif isinstance(archive.get(str(season_id)), dict):
+            candidates.append(archive[str(season_id)])
         else:
-            badges = player.get("astral_arcade_badges")
-            if not isinstance(badges, list):
-                badges = player["astral_arcade_badges"] = []
-            if milestone["value"] not in badges:
-                badges.append(milestone["value"])
-        claimed.append(milestone["id"])
-        newly.append(dict(milestone))
+            return []
+    else:
+        candidates.extend(value for value in archive.values() if isinstance(value, dict))
+        if isinstance(current, dict):
+            candidates.append(current)
+
+    newly = []
+    for season in candidates:
+        claimed = season.get("claimed")
+        if not isinstance(claimed, list):
+            claimed = season["claimed"] = []
+        points = max(0, _safe_int(season.get("points", 0)))
+        for milestone in SEASON_MILESTONES:
+            if points < milestone["points"] or milestone["id"] in claimed:
+                continue
+            if milestone["kind"] == "title":
+                titles = player.get("astral_arcade_titles")
+                if not isinstance(titles, list):
+                    titles = player["astral_arcade_titles"] = []
+                if milestone["value"] not in titles:
+                    titles.append(milestone["value"])
+            else:
+                badges = player.get("astral_arcade_badges")
+                if not isinstance(badges, list):
+                    badges = player["astral_arcade_badges"] = []
+                if milestone["value"] not in badges:
+                    badges.append(milestone["value"])
+            claimed.append(milestone["id"])
+            reward = dict(milestone)
+            reward["season"] = str(season.get("season") or "")
+            newly.append(reward)
     return newly
