@@ -36581,3 +36581,33 @@ _ARCADE_COMMAND_DESCRIPTIONS = {
 }
 for _locale, _phrases in _ARCADE_COMMAND_DESCRIPTIONS.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+_ARCADE_PROFILE_FRAME_LABEL = {
+    "vi": {
+        "Eclipse Profile Frame": "Khung hồ sơ Eclipse"
+    },
+    "ja": {
+        "Eclipse Profile Frame": "エクリプス・プロフィールフレーム"
+    },
+    "zh-CN": {
+        "Eclipse Profile Frame": "日蚀个人资料边框"
+    },
+    "hi": {
+        "Eclipse Profile Frame": "एक्लिप्स प्रोफ़ाइल फ़्रेम"
+    },
+    "ko": {
+        "Eclipse Profile Frame": "이클립스 프로필 프레임"
+    },
+    "es": {
+        "Eclipse Profile Frame": "Marco de perfil Eclipse"
+    },
+    "fr": {
+        "Eclipse Profile Frame": "Cadre de profil Éclipse"
+    },
+    "de": {
+        "Eclipse Profile Frame": "Eclipse-Profilrahmen"
+    }
+}
+for _locale, _phrases in _ARCADE_PROFILE_FRAME_LABEL.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
