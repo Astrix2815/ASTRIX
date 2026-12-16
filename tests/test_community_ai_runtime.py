@@ -7,6 +7,7 @@ import unittest
 from types import SimpleNamespace
 
 from museum.community import CommunityCog, LocalContextAssistant
+from museum.community_ai import CommunityAI
 from museum.community_long_term_memory import LongTermMemoryStore
 
 
@@ -44,6 +45,16 @@ class FakeGenerativeEngine:
 
 
 class MessageProfileContextCacheTests(unittest.TestCase):
+    def test_provider_latency_metrics_are_bounded_and_content_free(self):
+        engine = CommunityAI(environ={"ASTRIX_AI_PROVIDER": "off"})
+        engine._provider_latency_ms.extend([1.0, 10.0, 20.0, 100.0])
+        snapshot = engine.metrics_snapshot()
+        self.assertEqual(snapshot["provider_latency_ms"], {
+            "samples": 4, "last": 100.0, "p50": 10.0, "p95": 100.0,
+        })
+        self.assertNotIn("user_text", snapshot)
+        self.assertNotIn("api_key", snapshot)
+
     def test_repeated_messages_reuse_recent_locale_and_timezone(self):
         async def scenario():
             cog = object.__new__(CommunityCog)
