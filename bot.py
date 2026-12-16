@@ -747,7 +747,7 @@ async def _send_character_lookup(
     key = _normalize_key(clean_query)
     suggestions = [name for name in names if key and (
         key in _normalize_key(name) or _normalize_key(name) in key
-    ][:8]
+    )][:8]
     hint = (
         "\nDid you mean: " + ", ".join("`%s`" % name for name in suggestions)
         if suggestions else "\nRun `a %s` to browse this game's Build Data roster." % game_code
@@ -757,7 +757,7 @@ async def _send_character_lookup(
     )
   canonical_name = guide["name"]
   # Character art belongs to this game's Build Data presentation only. The
-  # Museum's separate `a build` research UI resolves its own Build artwork.
+  # Museum's separate `a build` feature resolves its own Build artwork.
   img_path, _ = _find_character_file(game_code, canonical_name)
   embed = discord.Embed(
       title=f"✦ {canonical_name} — {game_title} Build Data",
