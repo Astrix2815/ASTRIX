@@ -395,8 +395,10 @@ class ConstellationMemoryTests(unittest.TestCase):
     def test_activity_hub_routes_through_private_difficulty_and_saved_layout(self):
         from pathlib import Path
         source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(encoding="utf-8")
+        self.assertIn("class ActivityIntroView", source)
+        self.assertIn("await self.cog.open_intro(interaction, key)", source)
+        self.assertIn("await self.cog.open_difficulty(interaction, self.key)", source)
         self.assertIn("class ActivityDifficultyView", source)
-        self.assertIn("await self.cog.open_difficulty(interaction, key)", source)
         self.assertIn('player.get("phone_mode")', source)
         self.assertIn("render_activity_banner", source)
 
@@ -417,6 +419,11 @@ class ConstellationMemoryTests(unittest.TestCase):
         start = source.index("def render_activity_banner(")
         signature = source[start:source.index("):", start) + 2]
         self.assertIn("_locale", signature)
+        self.assertIn("@_localized_banner", source)
+        self.assertIn("CONSTELLATION SEQUENCE", source)
+        self.assertIn("GEODE SCANNER READOUT", source)
+        self.assertIn("TACTICAL ENCOUNTER", source)
+        self.assertIn('raw_key.removeprefix("intro_")', source)
 
     def test_owner_arcade_operations_are_registered_and_reset_only_eligibility(self):
         from pathlib import Path
