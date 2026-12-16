@@ -269,14 +269,49 @@ def _install_interaction_localization():
   # View callbacks often edit their source Message directly or send via the
   # interaction follow-up Webhook after defer(). Carry the invoking user's
   # locale through the whole callback using a ContextVar, safe across tasks.
+  def _astrix_locale_from_object(owner):
+    """Read a locale already attached to a View/Modal without touching storage."""
+    candidates = [owner]
+    for attr in ("parent_view", "gallery_view", "view", "index_view", "picker",
+                 "team_view", "inventory_view", "collection_view"):
+      try:
+        nested = getattr(owner, attr, None)
+        if nested is not None and nested not in candidates:
+          candidates.append(nested)
+      except Exception:
+        pass
+    for candidate in candidates:
+      try:
+        direct = getattr(candidate, "language", None)
+        if direct:
+          from museum.i18n import normalize_language
+          return normalize_language(direct)
+        player = getattr(candidate, "player", None)
+        if isinstance(player, dict) and player.get("language"):
+          from museum.i18n import normalize_language
+          return normalize_language(player.get("language"))
+      except Exception:
+        continue
+    # Never wait for storage just to translate the first component ACK.
+    return "en"
+
   view_cls = discord.ui.View
   original_scheduled_task = view_cls._scheduled_task
   async def _scheduled_task(self, item, interaction, *args, **kwargs):
-    locale = await _astrix_locale_for_async(interaction.user.id)
-    token = _ASTRIX_ACTIVE_LOCALE.set(locale)
+    # Dispatch immediately: no save lookup before the callback can defer/ACK.
+    token = _ASTRIX_ACTIVE_LOCALE.set(_astrix_locale_from_object(self))
+    started = time.perf_counter()
     try:
       return await original_scheduled_task(self, item, interaction, *args, **kwargs)
     finally:
+      elapsed = time.perf_counter() - started
+      if elapsed >= 10:
+        print(
+            f"[ASTRIX Interaction] slow_view_callback "
+            f"custom_id={getattr(item, 'custom_id', None)!r} "
+            f"elapsed={elapsed:.2f}s acknowledged={interaction.response.is_done()}",
+            flush=True,
+        )
       _ASTRIX_ACTIVE_LOCALE.reset(token)
   view_cls._scheduled_task = _scheduled_task
 
@@ -284,11 +319,19 @@ def _install_interaction_localization():
   modal_cls = discord.ui.Modal
   original_modal_task = modal_cls._scheduled_task
   async def _modal_scheduled_task(self, interaction, *args, **kwargs):
-    locale = await _astrix_locale_for_async(interaction.user.id)
-    token = _ASTRIX_ACTIVE_LOCALE.set(locale)
+    token = _ASTRIX_ACTIVE_LOCALE.set(_astrix_locale_from_object(self))
+    started = time.perf_counter()
     try:
       return await original_modal_task(self, interaction, *args, **kwargs)
     finally:
+      elapsed = time.perf_counter() - started
+      if elapsed >= 10:
+        print(
+            f"[ASTRIX Interaction] slow_modal_callback "
+            f"modal={type(self).__name__} elapsed={elapsed:.2f}s "
+            f"acknowledged={interaction.response.is_done()}",
+            flush=True,
+        )
       _ASTRIX_ACTIVE_LOCALE.reset(token)
   modal_cls._scheduled_task = _modal_scheduled_task
 

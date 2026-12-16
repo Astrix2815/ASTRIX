@@ -49,7 +49,14 @@ class RuntimeLocalizationFastPathTests(unittest.TestCase):
         "_modal_scheduled_task",
     ):
       self.assertIn(name, nested)
-      self.assertIn("_astrix_locale_for_async", _calls(nested[name]))
+    # Response wrappers may resolve a locale lazily, but dispatch wrappers
+    # must not read storage before the user callback can acknowledge.
+    self.assertIn("_astrix_locale_for_async", _calls(nested["_send_message"]))
+    self.assertIn("_astrix_locale_for_async", _calls(nested["_edit_message"]))
+    self.assertNotIn("_astrix_locale_for_async", _calls(nested["_scheduled_task"]))
+    self.assertNotIn("_astrix_locale_for_async", _calls(nested["_modal_scheduled_task"]))
+    self.assertIn("_astrix_locale_from_object", _calls(nested["_scheduled_task"]))
+    self.assertIn("_astrix_locale_from_object", _calls(nested["_modal_scheduled_task"]))
 
   def test_context_send_avoids_duplicate_save_read(self):
     tree = _module(ROOT / "bot.py")
