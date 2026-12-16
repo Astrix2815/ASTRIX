@@ -1414,7 +1414,7 @@ class AstralActivities(commands.Cog):
                 season = {"season": season_id, "points": 0, "claimed": []}
             points = max(0, int(season.get("points", 0) or 0))
             if str(action).lower() == "claim":
-                rewards = claim_season_rewards(player, season_id)
+                rewards = claim_season_rewards(player)
                 if rewards:
                     await game._save_data(data)
             else:
@@ -1422,7 +1422,7 @@ class AstralActivities(commands.Cog):
         if str(action).lower() == "claim":
             if not rewards:
                 return await ctx.send(ui_text(language, "No new seasonal rewards are ready to claim."))
-            lines = [f"• {item['value']} — {item['points']} AP milestone" for item in rewards]
+            lines = [f"• {item['value']} — {item['points']} AP milestone ({item.get('season', 'Season')})" for item in rewards]
             return await ctx.send(_tr(language, "Season rewards claimed for {season}:\n{rewards}", season=season_id, rewards="\n".join(lines)))
         claimed = set(season.get("claimed") or [])
         lines = []
