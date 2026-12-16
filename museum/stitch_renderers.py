@@ -2495,8 +2495,8 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
                 _panel(draw,box,name,accent=color,fill=ui.SURFACE_CARD)
                 _text(draw,(box[0]+22,box[1]+58),f"{pct}%",34,color,True,True)
                 _text_right(draw,box[2]-20,box[1]+62,f"{ap} AP",28,ui.ON_SURFACE,True,True)
-                lines=_wrap_preserving_lines(draw,ui_text(locale,desc),_font(17),inner_w-44,3)
-                _draw_lines(draw,box[0]+22,box[1]+115,lines,17,ui.ON_MUTED,leading=24)
+                _text(draw,(box[0]+22,box[1]+116),
+                      f"{pct}% AP CAP  ·  {ap} AP",16,ui.ON_SURFACE,True,True)
                 _text(draw,(box[0]+22,box[3]-31),
                       ui_text(locale,copy("SELECT THIS DIFFICULTY")),12,color,True,True)
         else:
@@ -2524,9 +2524,10 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
             left_w=int((inner_w-gap)*.58)
             first=(margin,top,margin+left_w,height-34)
             second=(margin+left_w+gap,top,width-margin,height-34)
-        panel(first, copy("MISSION BRIEFING"), brief, accent, 22 if phone_mode else 20, 9)
+        panel(first, copy("MISSION BRIEFING"), brief, accent,
+              16 if phone_mode else 20, 4 if phone_mode else 9)
         panel(second, copy("RULES / REWARD INTELLIGENCE"), detail, ui.SECONDARY,
-              18 if phone_mode else 17, 10)
+              15 if phone_mode else 17, 5 if phone_mode else 10)
         return image.convert("RGB")
 
     if game_key == "statistics":
