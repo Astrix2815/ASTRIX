@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import random
+import asyncio
 from datetime import datetime, timezone
 
 import discord
 from discord.ext import commands
 
-from museum.config import is_allowed_gameplay_channel
+from museum.config import SHARD_CURRENCY, is_allowed_gameplay_channel
+from museum.arcade_progression import exchange_ap, record_arcade_result
 from museum.i18n import localize_view, normalize_language, ui_text
 
 DAILY_CAP = 100
@@ -687,6 +689,158 @@ class AstralActivities(commands.Cog):
 
     def __init__(self, bot):
         self.bot = bot
+        self._progression_reconcile_started = False
+
+    _PROGRESSION_ROLE_TIERS = (
+        (5, "ASTRIX • Lv.05 — Wayfinder", 0x778899),
+        (10, "ASTRIX • Lv.10 — Explorer", 0x3498DB),
+        (20, "ASTRIX • Lv.20 — Pathfinder", 0x2ECC71),
+        (35, "ASTRIX • Lv.35 — Curator", 0x9B59B6),
+        (50, "ASTRIX • Lv.50 — Luminary", 0xE67E22),
+        (75, "ASTRIX • Lv.75 — Ascendant", 0xE84393),
+        (100, "ASTRIX • Lv.100 — Paragon", 0xF1C40F),
+    )
+
+    async def _sync_progression_role(self, member, player=None):
+        """Keep exactly the highest earned ASTRIX level role; never touch other roles."""
+        if not isinstance(member, discord.Member) or member.guild is None:
+            return
+        guild = member.guild
+        bot_member = guild.me
+        if bot_member is None or not bot_member.guild_permissions.manage_roles:
+            return
+        game = self._game()
+        if game is None:
+            return
+        try:
+            if player is None:
+                player = await asyncio.to_thread(game._load_player_snapshot, str(member.id))
+            level = max(1, int(player.get("museum_lv", 1) or 1))
+        except (TypeError, ValueError, AttributeError):
+            return
+        eligible = [item for item in self._PROGRESSION_ROLE_TIERS if item[0] <= level]
+        if not eligible:
+            return
+        managed_names = {item[1] for item in self._PROGRESSION_ROLE_TIERS}
+        roles_by_name = {role.name: role for role in guild.roles}
+        # Create from highest to lowest: each new lower tier is inserted beneath
+        # the already-created higher tier, preserving the progression hierarchy.
+        for tier, name, color in reversed(eligible):
+            if name not in roles_by_name:
+                try:
+                    role = await guild.create_role(
+                        name=name, colour=discord.Colour(color),
+                        reason="ASTRIX automatic curator progression role",
+                    )
+                    roles_by_name[name] = role
+                except (discord.Forbidden, discord.HTTPException):
+                    return
+        ordered = [roles_by_name[name] for _, name, _ in eligible if name in roles_by_name]
+        # Reorder only when needed; startup reconciliation may visit many members.
+        try:
+            top_position = bot_member.top_role.position
+            base_position = max(1, top_position - len(ordered))
+            if any(role.position != base_position + index for index, role in enumerate(ordered)):
+                await guild.edit_role_positions(
+                    positions={role: base_position + index for index, role in enumerate(ordered)},
+                    reason="Keep ASTRIX progression roles ordered by level",
+                )
+        except (AttributeError, discord.Forbidden, discord.HTTPException):
+            pass
+        target = roles_by_name.get(eligible[-1][1])
+        if target is None or target >= bot_member.top_role:
+            return
+        current = [role for role in member.roles if role.name in managed_names]
+        remove = [role for role in current if role.id != target.id]
+        try:
+            if target not in member.roles:
+                await member.add_roles(target, reason="ASTRIX curator level progression")
+            if remove:
+                await member.remove_roles(*remove, reason="Replace lower ASTRIX progression role")
+        except (discord.Forbidden, discord.HTTPException):
+            return
+
+    @commands.Cog.listener()
+    async def on_command_completion(self, ctx):
+        # Only MuseumGame commands can change Curator Level. Avoid a save read
+        # and Discord role work after unrelated commands from other cogs.
+        if (
+            getattr(ctx, "cog", None) is self._game()
+            and isinstance(getattr(ctx, "author", None), discord.Member)
+        ):
+            await self._sync_progression_role(ctx.author)
+
+    @commands.Cog.listener()
+    async def on_app_command_completion(self, interaction, command):
+        if (
+            getattr(command, "binding", None) is self._game()
+            and isinstance(getattr(interaction, "user", None), discord.Member)
+        ):
+            await self._sync_progression_role(interaction.user)
+
+    @commands.Cog.listener()
+    async def on_member_join(self, member):
+        await self._sync_progression_role(member)
+
+    @commands.Cog.listener()
+    async def on_ready(self):
+        """One-time recovery pass for saved players already in the guild."""
+        if self._progression_reconcile_started:
+            return
+        self._progression_reconcile_started = True
+        game = self._game()
+        if game is None:
+            self._progression_reconcile_started = False
+            return
+        try:
+            data = await asyncio.to_thread(game._load_saves)
+        except Exception:
+            self._progression_reconcile_started = False
+            return
+        for guild in self.bot.guilds:
+            bot_member = guild.me
+            if bot_member is None or not bot_member.guild_permissions.manage_roles:
+                continue
+            try:
+                await guild.chunk(cache=True)
+            except (discord.Forbidden, discord.HTTPException):
+                pass
+            for member in guild.members:
+                player = data.get(str(member.id))
+                if not isinstance(player, dict):
+                    continue
+                try:
+                    level = int(player.get("museum_lv", 1) or 1)
+                except (TypeError, ValueError):
+                    continue
+                if level < self._PROGRESSION_ROLE_TIERS[0][0]:
+                    continue
+                await self._sync_progression_role(member, player=player)
+                await asyncio.sleep(0.15)
+
+    @commands.command(name="progression_sync", hidden=True)
+    @commands.is_owner()
+    async def progression_sync_cmd(self, ctx):
+        """Owner recovery tool: reconcile saved players' level roles in this guild."""
+        if ctx.guild is None:
+            return await ctx.send("Run this command inside the ASTRIX server.")
+        game = self._game()
+        if game is None:
+            return await ctx.send("The Museum systems are still loading.")
+        try:
+            data = await asyncio.to_thread(game._load_saves)
+            await ctx.guild.chunk(cache=True)
+        except (discord.Forbidden, discord.HTTPException):
+            return await ctx.send("I need the Server Members Intent and Manage Roles permission to reconcile roles.")
+        checked = 0
+        for member in ctx.guild.members:
+            player = data.get(str(member.id))
+            if not isinstance(player, dict):
+                continue
+            await self._sync_progression_role(member, player=player)
+            checked += 1
+            await asyncio.sleep(0.15)
+        await ctx.send(f"Progression role reconciliation finished: checked {checked} saved members.")
 
     async def _interaction_allowed(self, interaction):
         if is_allowed_gameplay_channel(interaction.channel):
@@ -740,12 +894,14 @@ class AstralActivities(commands.Cog):
         return normalize_language(player.get("language", "en"))
 
     async def _record(self, uid):
-        game = self._game()
         _, player = await self._load_player(uid)
         value = player.get("astral_activities")
         if not isinstance(value, dict) or value.get("date") != _today():
-            return {"date": _today(), "played": [], "points": 0, "wins": 0}
-        return value
+            value = {"date": _today(), "played": [], "points": 0, "wins": 0}
+        snapshot = dict(value)
+        snapshot["spendable_ap"] = max(0, int(player.get("astral_activity_spendable_ap", 0) or 0))
+        snapshot["lifetime_ap"] = max(0, int(player.get("astral_activity_points", 0) or 0))
+        return snapshot
 
     async def open_game(self, interaction, key):
         # Defense in depth: every entry point must enforce the category allowlist.
@@ -825,7 +981,7 @@ class AstralActivities(commands.Cog):
             record["played"].append(key)
             record["points"] = int(record.get("points", 0)) + awarded
             record["wins"] = int(record.get("wins", 0)) + int(correct)
-            player["astral_activity_points"] = int(player.get("astral_activity_points", 0)) + awarded
+            record_arcade_result(player, key, awarded, correct)
             week = player.get("astral_activity_week")
             if not isinstance(week, dict) or week.get("week") != _week():
                 week = {"week": _week(), "points": 0}
@@ -867,6 +1023,8 @@ class AstralActivities(commands.Cog):
                     points=record.get("points", 0), cap=DAILY_CAP,
                     available=", ".join(available) if available else ui_text(language, "All daily challenges completed"))
                 + f"\n\n✦ **DAILY AP BALANCE**  ·  {remaining}/{DAILY_CAP} remaining"
+                + f"\n💠 **{ui_text(language, 'SPENDABLE AP')}**  ·  {int(record.get('spendable_ap', 0)):,}"
+                + f"\n🏆 **{ui_text(language, 'LIFETIME AP')}**  ·  {int(record.get('lifetime_ap', 0)):,}"
             ),
             color=discord.Color.from_rgb(35, 29, 69),
         )
@@ -891,6 +1049,49 @@ class AstralActivities(commands.Cog):
         )
         embed.set_footer(text=_activity_footer(language, practice_only))
         await ctx.send(embed=embed, view=ActivitiesHub(self, ctx.author.id, language))
+
+
+    @activities.command(name="exchange", description="Exchange earned Astral Points for limited weekly supplies")
+    async def activities_exchange(self, ctx, resource: str, amount: int = 1):
+        """Exchange spendable AP; lifetime leaderboard points are never deducted."""
+        game = self._game()
+        if game is None:
+            return await ctx.send("The Museum systems are still loading. Please try again.")
+        language = await self._language(ctx.author.id)
+        aliases = {"coin": "coins", "coins": "coins", "shard": "shards", "shards": "shards",
+                   "geode": "rough", "rough": "rough", "rough_geode": "rough"}
+        resource_key = aliases.get(str(resource or "").strip().lower(), "")
+        if resource_key not in {"coins", "shards", "rough"}:
+            return await ctx.send(ui_text(language, "Choose coins, shards, or rough."))
+        amount = max(1, min(100, int(amount)))
+        async with game._user_lock(ctx.author.id):
+            data = await asyncio.to_thread(game._load_saves)
+            player = game._get_player(str(ctx.author.id), data)
+            result = exchange_ap(
+                player, resource_key, amount, _week(),
+                SHARD_CURRENCY.get("key", "astral_shards"),
+            )
+            if not result.get("ok"):
+                reason = result.get("reason")
+                if reason == "weekly_cap":
+                    return await ctx.send(_tr(
+                        language, "Weekly {resource} exchange cap reached ({cap}).",
+                        resource=resource_key, cap=result.get("cap"),
+                    ))
+                if reason == "insufficient_ap":
+                    return await ctx.send(_tr(
+                        language,
+                        "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.",
+                        cost=result.get("cost"), balance=result.get("balance"),
+                    ))
+                return await ctx.send("That AP exchange is unavailable.")
+            await game._save_data(data)
+        await ctx.send(_tr(
+            language,
+            "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly cap used: {used}/{cap}.",
+            cost=result["cost"], reward=result["reward"], resource=resource_key,
+            balance=result["balance"], used=result["used"], cap=result["cap"],
+        ))
 
     @activities.command(name="weekly", description="View the weekly Astral Activities leaderboard")
     async def activities_weekly(self, ctx):

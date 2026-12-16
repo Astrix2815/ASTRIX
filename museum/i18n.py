@@ -10036,51 +10036,129 @@ _ARCADE_COPY = {
         "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "Đã hoàn thành lượt luyện tập — không nhận Điểm Astral, Xu hay tài nguyên. Lượt nhận thưởng hằng ngày của bạn không bị ảnh hưởng.",
         "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "Hoàn thành thử thách: +{awarded} Điểm Astral. Tổng hôm nay: {total}/{cap}. Điểm Astral chỉ dùng cho bảng xếp hạng; không nhận Xu, Mảnh, Shard hay Đá Geode.",
         "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "Đã kết thúc thử thách: +{awarded} Điểm Astral. Tổng hôm nay: {total}/{cap}. Điểm Astral chỉ dùng cho bảng xếp hạng; không nhận Xu, Mảnh, Shard hay Đá Geode.",
-        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "Mỗi trò có một lượt nhận thưởng mỗi ngày, tổng giới hạn 100 Điểm Astral. Không nhận Xu, Mảnh, Shard hay Đá Geode. Dig vẫn là cách farm chính. Sau khi nhận thưởng, mọi thử thách vẫn có thể chơi ở Chế độ luyện tập mà không nhận thêm thưởng."
+        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "Mỗi trò có một lượt nhận thưởng mỗi ngày, tổng giới hạn 100 Điểm Astral. Không nhận Xu, Mảnh, Shard hay Đá Geode. Dig vẫn là cách farm chính. Sau khi nhận thưởng, mọi thử thách vẫn có thể chơi ở Chế độ luyện tập mà không nhận thêm thưởng.",
+        "SPENDABLE AP": "AP có thể tiêu",
+        "LIFETIME AP": "AP tích lũy",
+        "Choose coins, shards, or rough.": "Hãy chọn coins, shards hoặc rough.",
+        "Weekly {resource} exchange cap reached ({cap}).": "Đã đạt giới hạn đổi {resource} hằng tuần ({cap}).",
+        "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.": "Không đủ AP có thể tiêu: cần {cost}, hiện có {balance}. AP tích lũy chỉ dùng cho bảng xếp hạng.",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly cap used: {used}/{cap}.": "Đã đổi {cost} AP lấy {reward} {resource}. AP có thể tiêu còn: {balance}. Đã dùng giới hạn tuần: {used}/{cap}.",
+        "Astral Arcade lifetime AP": "AP tích lũy từ Astral Arcade",
+        "Spendable AP": "AP có thể tiêu",
+        "Spendable Astral Points": "Điểm Astral có thể tiêu",
     },
     "ja": {
         "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "練習プレイ完了 — Astralポイント、コイン、資源は付与されません。毎日の報酬獲得資格には影響しません。",
         "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "チャレンジ成功：Astralポイント +{awarded}。本日の合計：{total}/{cap}。Astralポイントはランキング専用で、コイン、フラグメント、シャード、ジオードストーンは付与されません。",
         "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "チャレンジ終了：Astralポイント +{awarded}。本日の合計：{total}/{cap}。Astralポイントはランキング専用で、コイン、フラグメント、シャード、ジオードストーンは付与されません。",
-        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "各ゲームの報酬対象プレイは1日1回、合計上限は100 Astralポイントです。コイン、フラグメント、シャード、ジオードストーンは付与されません。主な周回手段はDigです。報酬獲得後も、すべてのチャレンジを報酬なしの練習モードでプレイできます。"
+        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "各ゲームの報酬対象プレイは1日1回、合計上限は100 Astralポイントです。コイン、フラグメント、シャード、ジオードストーンは付与されません。主な周回手段はDigです。報酬獲得後も、すべてのチャレンジを報酬なしの練習モードでプレイできます。",
+        "SPENDABLE AP": "使用可能AP",
+        "LIFETIME AP": "累計AP",
+        "Choose coins, shards, or rough.": "coins、shards、roughから選択してください。",
+        "Weekly {resource} exchange cap reached ({cap}).": "{resource}の週間交換上限（{cap}）に達しました。",
+        "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.": "使用可能APが不足しています：必要 {cost}、所持 {balance}。累計APはランキング専用です。",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly cap used: {used}/{cap}.": "APを{cost}消費して{reward} {resource}と交換しました。使用可能AP：{balance}。今週の交換量：{used}/{cap}。",
+        "Astral Arcade lifetime AP": "Astral Arcade累計AP",
+        "Spendable AP": "使用可能AP",
+        "Spendable Astral Points": "使用可能Astralポイント",
     },
     "zh-CN": {
         "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "练习完成——不会获得星界积分、金币或任何资源，也不会影响每日奖励资格。",
         "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "挑战成功：获得 {awarded} 点星界积分。今日累计：{total}/{cap}。星界积分仅用于排行榜，不会奖励金币、碎片、星屑或晶石。",
         "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "挑战结束：获得 {awarded} 点星界积分。今日累计：{total}/{cap}。星界积分仅用于排行榜，不会奖励金币、碎片、星屑或晶石。",
-        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "每款游戏每天有一次计分机会，每日上限为 100 点星界积分。不奖励金币、碎片、星屑或晶石。Dig 仍是主要资源获取方式。领取奖励后，仍可继续游玩所有挑战的练习模式，但不会获得奖励。"
+        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "每款游戏每天有一次计分机会，每日上限为 100 点星界积分。不奖励金币、碎片、星屑或晶石。Dig 仍是主要资源获取方式。领取奖励后，仍可继续游玩所有挑战的练习模式，但不会获得奖励。",
+        "SPENDABLE AP": "可用 AP",
+        "LIFETIME AP": "累计 AP",
+        "Choose coins, shards, or rough.": "请选择 coins、shards 或 rough。",
+        "Weekly {resource} exchange cap reached ({cap}).": "已达到 {resource} 每周兑换上限（{cap}）。",
+        "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.": "可用 AP 不足：需要 {cost}，当前有 {balance}。累计 AP 仅用于排行榜。",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly cap used: {used}/{cap}.": "已使用 {cost} AP 兑换 {reward} {resource}。可用 AP：{balance}。本周已兑换：{used}/{cap}。",
+        "Astral Arcade lifetime AP": "Astral Arcade 累计 AP",
+        "Spendable AP": "可用 AP",
+        "Spendable Astral Points": "可用星界积分",
     },
     "hi": {
         "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "अभ्यास पूरा — कोई एस्ट्रल पॉइंट, कॉइन या संसाधन नहीं मिला। आपकी दैनिक इनाम पात्रता पर कोई असर नहीं पड़ा।",
         "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "चुनौती सफल: +{awarded} एस्ट्रल पॉइंट्स। आज का कुल: {total}/{cap}। एस्ट्रल पॉइंट्स केवल लीडरबोर्ड स्कोर हैं; कॉइन, फ़्रैगमेंट, शार्ड या जियोड स्टोन नहीं मिलेंगे।",
         "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "चुनौती पूरी: +{awarded} एस्ट्रल पॉइंट्स। आज का कुल: {total}/{cap}। एस्ट्रल पॉइंट्स केवल लीडरबोर्ड स्कोर हैं; कॉइन, फ़्रैगमेंट, शार्ड या जियोड स्टोन नहीं मिलेंगे।",
-        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "हर गेम में प्रतिदिन एक इनाम वाला प्रयास और कुल 100 एस्ट्रल पॉइंट्स की सीमा है। कोई कॉइन, फ़्रैगमेंट, शार्ड या जियोड स्टोन नहीं मिलता। Dig मुख्य फ़ार्मिंग तरीका है। इनाम लेने के बाद भी सभी चुनौतियाँ अभ्यास मोड में बिना इनाम के खेली जा सकती हैं।"
+        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "हर गेम में प्रतिदिन एक इनाम वाला प्रयास और कुल 100 एस्ट्रल पॉइंट्स की सीमा है। कोई कॉइन, फ़्रैगमेंट, शार्ड या जियोड स्टोन नहीं मिलता। Dig मुख्य फ़ार्मिंग तरीका है। इनाम लेने के बाद भी सभी चुनौतियाँ अभ्यास मोड में बिना इनाम के खेली जा सकती हैं।",
+        "SPENDABLE AP": "खर्च योग्य AP",
+        "LIFETIME AP": "कुल अर्जित AP",
+        "Choose coins, shards, or rough.": "coins, shards या rough चुनें।",
+        "Weekly {resource} exchange cap reached ({cap}).": "{resource} की साप्ताहिक एक्सचेंज सीमा ({cap}) पूरी हो गई है।",
+        "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.": "खर्च योग्य AP कम हैं: {cost} चाहिए, आपके पास {balance} हैं। कुल AP केवल लीडरबोर्ड के लिए हैं।",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly cap used: {used}/{cap}.": "{cost} AP के बदले {reward} {resource} मिले। खर्च योग्य AP: {balance}। इस सप्ताह उपयोग: {used}/{cap}।",
+        "Astral Arcade lifetime AP": "Astral Arcade के कुल AP",
+        "Spendable AP": "खर्च योग्य AP",
+        "Spendable Astral Points": "खर्च योग्य एस्ट्रल पॉइंट्स",
     },
     "ko": {
         "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "연습 완료 — 아스트랄 포인트, 코인 또는 자원이 지급되지 않았으며 일일 보상 자격에도 영향이 없습니다.",
         "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "도전 성공: 아스트랄 포인트 +{awarded}. 오늘 누적: {total}/{cap}. 아스트랄 포인트는 순위표 점수 전용이며 코인, 조각, 샤드, 지오드 스톤은 지급되지 않습니다.",
         "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "도전 종료: 아스트랄 포인트 +{awarded}. 오늘 누적: {total}/{cap}. 아스트랄 포인트는 순위표 점수 전용이며 코인, 조각, 샤드, 지오드 스톤은 지급되지 않습니다.",
-        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "각 게임은 하루 한 번 보상 대상 플레이가 가능하며 일일 총 한도는 아스트랄 포인트 100입니다. 코인, 조각, 샤드, 지오드 스톤은 지급되지 않습니다. Dig가 주요 파밍 경로입니다. 보상을 받은 뒤에도 모든 도전을 보상 없는 연습 모드로 계속 플레이할 수 있습니다."
+        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "각 게임은 하루 한 번 보상 대상 플레이가 가능하며 일일 총 한도는 아스트랄 포인트 100입니다. 코인, 조각, 샤드, 지오드 스톤은 지급되지 않습니다. Dig가 주요 파밍 경로입니다. 보상을 받은 뒤에도 모든 도전을 보상 없는 연습 모드로 계속 플레이할 수 있습니다.",
+        "SPENDABLE AP": "사용 가능 AP",
+        "LIFETIME AP": "누적 AP",
+        "Choose coins, shards, or rough.": "coins, shards 또는 rough를 선택하세요.",
+        "Weekly {resource} exchange cap reached ({cap}).": "주간 {resource} 교환 한도({cap})에 도달했습니다.",
+        "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.": "사용 가능 AP가 부족합니다. 필요량 {cost}, 보유량 {balance}입니다. 누적 AP는 순위표 전용입니다.",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly cap used: {used}/{cap}.": "AP {cost}를 사용해 {reward} {resource}로 교환했습니다. 사용 가능 AP: {balance}. 주간 사용량: {used}/{cap}.",
+        "Astral Arcade lifetime AP": "Astral Arcade 누적 AP",
+        "Spendable AP": "사용 가능 AP",
+        "Spendable Astral Points": "사용 가능한 아스트랄 포인트",
     },
     "es": {
         "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "Práctica completada: no se otorgaron puntos Astrales, monedas ni recursos. Tu elegibilidad para la recompensa diaria no cambia.",
         "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "Desafío superado: +{awarded} puntos Astrales. Total diario: {total}/{cap}. Solo cuentan para la clasificación; no se otorgan monedas, fragmentos, shards ni piedras Geode.",
         "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "Desafío completado: +{awarded} puntos Astrales. Total diario: {total}/{cap}. Solo cuentan para la clasificación; no se otorgan monedas, fragmentos, shards ni piedras Geode.",
-        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "Un intento con recompensa por juego al día, con un límite total de 100 puntos Astrales. No se otorgan monedas ni recursos. Dig sigue siendo la vía principal para conseguir recursos. Tras reclamar las recompensas, puedes seguir jugando en modo práctica sin premios."
+        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "Un intento con recompensa por juego al día, con un límite total de 100 puntos Astrales. No se otorgan monedas ni recursos. Dig sigue siendo la vía principal para conseguir recursos. Tras reclamar las recompensas, puedes seguir jugando en modo práctica sin premios.",
+        "SPENDABLE AP": "AP disponibles",
+        "LIFETIME AP": "AP acumulados",
+        "Choose coins, shards, or rough.": "Elige coins, shards o rough.",
+        "Weekly {resource} exchange cap reached ({cap}).": "Se alcanzó el límite semanal de intercambio de {resource} ({cap}).",
+        "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.": "No tienes suficientes AP disponibles: necesitas {cost} y tienes {balance}. Los AP acumulados solo cuentan para la clasificación.",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly cap used: {used}/{cap}.": "Canjeaste {cost} AP por {reward} {resource}. AP disponibles: {balance}. Límite semanal usado: {used}/{cap}.",
+        "Astral Arcade lifetime AP": "AP acumulados de Astral Arcade",
+        "Spendable AP": "AP disponibles",
+        "Spendable Astral Points": "Puntos Astrales disponibles",
     },
     "fr": {
         "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "Entraînement terminé : aucun point astral, pièce ou ressource n’a été attribué. Votre éligibilité quotidienne reste inchangée.",
         "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "Défi réussi : +{awarded} points astraux. Total du jour : {total}/{cap}. Ils servent uniquement au classement ; aucune pièce, fragment, shard ou géode n’est attribué.",
         "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "Défi terminé : +{awarded} points astraux. Total du jour : {total}/{cap}. Ils servent uniquement au classement ; aucune pièce, fragment, shard ou géode n’est attribué.",
-        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "Une tentative récompensée par jeu et par jour, avec un plafond total de 100 points astraux. Aucune pièce ni ressource n’est attribuée. Dig reste la principale voie de farm. Après les récompenses, tous les défis restent jouables en mode entraînement sans gain."
+        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "Une tentative récompensée par jeu et par jour, avec un plafond total de 100 points astraux. Aucune pièce ni ressource n’est attribuée. Dig reste la principale voie de farm. Après les récompenses, tous les défis restent jouables en mode entraînement sans gain.",
+        "SPENDABLE AP": "AP disponibles",
+        "LIFETIME AP": "AP cumulés",
+        "Choose coins, shards, or rough.": "Choisis coins, shards ou rough.",
+        "Weekly {resource} exchange cap reached ({cap}).": "La limite hebdomadaire d’échange de {resource} ({cap}) est atteinte.",
+        "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.": "AP disponibles insuffisants : {cost} requis, {balance} disponibles. Les AP cumulés servent uniquement au classement.",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly cap used: {used}/{cap}.": "Tu as échangé {cost} AP contre {reward} {resource}. AP disponibles : {balance}. Limite hebdomadaire utilisée : {used}/{cap}.",
+        "Astral Arcade lifetime AP": "AP cumulés d’Astral Arcade",
+        "Spendable AP": "AP disponibles",
+        "Spendable Astral Points": "Points astraux disponibles",
     },
     "de": {
         "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "Übungsrunde abgeschlossen: Es wurden keine Astral-Punkte, Münzen oder Ressourcen vergeben. Dein täglicher Belohnungsanspruch bleibt unverändert.",
         "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "Herausforderung geschafft: +{awarded} Astral-Punkte. Tagesgesamt: {total}/{cap}. Sie zählen nur für die Rangliste; Münzen, Fragmente, Shards oder Geodensteine gibt es nicht.",
         "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are leaderboard score only; no Coins, Fragments, Shards or Geode Stones are awarded.": "Herausforderung beendet: +{awarded} Astral-Punkte. Tagesgesamt: {total}/{cap}. Sie zählen nur für die Rangliste; Münzen, Fragmente, Shards oder Geodensteine gibt es nicht.",
-        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "Ein belohnter Versuch pro Spiel und Tag, mit einem Gesamtlimit von 100 Astral-Punkten. Es gibt keine Münzen oder Ressourcen. Dig bleibt der wichtigste Farmweg. Nach den Belohnungen können alle Herausforderungen im Übungsmodus ohne Gewinne weitergespielt werden."
+        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "Ein belohnter Versuch pro Spiel und Tag, mit einem Gesamtlimit von 100 Astral-Punkten. Es gibt keine Münzen oder Ressourcen. Dig bleibt der wichtigste Farmweg. Nach den Belohnungen können alle Herausforderungen im Übungsmodus ohne Gewinne weitergespielt werden.",
+        "SPENDABLE AP": "Verfügbare AP",
+        "LIFETIME AP": "Gesamte AP",
+        "Choose coins, shards, or rough.": "Wähle Coins, Shards oder Rough.",
+        "Weekly {resource} exchange cap reached ({cap}).": "Das wöchentliche Tauschlimit für {resource} ({cap}) ist erreicht.",
+        "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.": "Nicht genügend verfügbare AP: benötigt {cost}, vorhanden {balance}. Gesamt-AP zählen nur für die Rangliste.",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly cap used: {used}/{cap}.": "{cost} AP gegen {reward} {resource} getauscht. Verfügbare AP: {balance}. Wöchentliches Limit: {used}/{cap}.",
+        "Astral Arcade lifetime AP": "Gesamte Astral-Arcade-AP",
+        "Spendable AP": "Verfügbare AP",
+        "Spendable Astral Points": "Verfügbare Astral-Punkte",
     }
 }
+_ARCADE_COPY["vi"]["Exchange earned Astral Points for limited weekly supplies"] = "Đổi Điểm Astral đã kiếm được lấy tài nguyên với hạn mức riêng mỗi tuần."
+_ARCADE_COPY["ja"]["Exchange earned Astral Points for limited weekly supplies"] = "獲得したAstralポイントを週間上限内で資源と交換します。"
+_ARCADE_COPY["zh-CN"]["Exchange earned Astral Points for limited weekly supplies"] = "使用已获得的星界积分兑换资源，每周兑换数量有限。"
+_ARCADE_COPY["hi"]["Exchange earned Astral Points for limited weekly supplies"] = "अर्जित एस्ट्रल पॉइंट्स को साप्ताहिक सीमा के भीतर संसाधनों से बदलें।"
+_ARCADE_COPY["ko"]["Exchange earned Astral Points for limited weekly supplies"] = "획득한 아스트랄 포인트를 주간 한도 내에서 자원으로 교환하세요。"
+
 for _locale, _phrases in _ARCADE_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
 

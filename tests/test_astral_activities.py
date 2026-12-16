@@ -349,3 +349,156 @@ class ConstellationMemoryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
+    class _Lock:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+    class _Game:
+        def __init__(self, player=None):
+            self.data = {"42": player or {}}
+            self.saved = False
+
+        def _user_lock(self, _uid):
+            return ProgressionAndExchangeTests._Lock()
+
+        def _load_saves(self):
+            return self.data
+
+        def _get_player(self, uid, data):
+            return data.setdefault(str(uid), {})
+
+        async def _save_data(self, data):
+            self.saved = True
+
+    async def test_arcade_result_tracks_lifetime_and_spendable_ap_separately(self):
+        game = self._Game()
+        cog = activities.AstralActivities(SimpleNamespace(get_cog=lambda _name: game))
+        result = await cog.record_result(42, "memory", 30, True)
+        player = game.data["42"]
+        self.assertIn("+30 Astral Points", result)
+        self.assertEqual(player["astral_activity_points"], 30)
+        self.assertEqual(player["astral_activity_spendable_ap"], 30)
+        self.assertEqual(player["arcade_game_stats"]["memory"]["wins"], 1)
+        self.assertIn("arcade_memory_first", player["achievements"])
+        self.assertTrue(game.saved)
+
+    async def test_ap_exchange_uses_spendable_wallet_and_weekly_resource_cap(self):
+        player = {"astral_activity_points": 900, "astral_activity_spendable_ap": 300}
+        game = self._Game(player)
+        cog = activities.AstralActivities(SimpleNamespace(get_cog=lambda _name: game))
+
+        class FakeContext:
+            author = SimpleNamespace(id=42)
+
+            def __init__(self):
+                self.messages = []
+
+            async def send(self, message):
+                self.messages.append(message)
+
+        ctx = FakeContext()
+        await cog.activities_exchange.callback(cog, ctx, "coins", 30)
+        self.assertEqual(player["astral_activity_points"], 900)
+        self.assertEqual(player["astral_activity_spendable_ap"], 0)
+        self.assertEqual(player["coins"], 3000)
+        self.assertEqual(player["astral_activity_exchange_week"]["coins"], 3000)
+        self.assertTrue(game.saved)
+        await cog.activities_exchange.callback(cog, ctx, "coins", 1)
+        self.assertEqual(player["astral_activity_spendable_ap"], 0)
+        self.assertIn("Weekly coins exchange cap reached", ctx.messages[-1])
+
+    def test_progression_roles_have_distinct_colors_and_ascending_thresholds(self):
+        tiers = activities.AstralActivities._PROGRESSION_ROLE_TIERS
+        self.assertEqual([tier[0] for tier in tiers], sorted(tier[0] for tier in tiers))
+        self.assertEqual(len({tier[1] for tier in tiers}), len(tiers))
+        self.assertEqual(len({tier[2] for tier in tiers}), len(tiers))
+
+
+
+    async def test_role_sync_replaces_only_lower_progression_roles(self):
+        class FakeRole:
+            def __init__(self, role_id, name, position):
+                self.id, self.name, self.position = role_id, name, position
+
+            def __ge__(self, other):
+                return self.position >= other.position
+
+        class FakeGuild:
+            def __init__(self, roles, bot_member):
+                self.roles = roles
+                self.me = bot_member
+
+            async def edit_role_positions(self, positions, reason=None):
+                for role, position in positions.items():
+                    role.position = position
+
+        class FakeMember:
+            def __init__(self, guild, roles):
+                self.guild, self.roles, self.id = guild, roles, 42
+
+            async def add_roles(self, *roles, reason=None):
+                for role in roles:
+                    if role not in self.roles:
+                        self.roles.append(role)
+
+            async def remove_roles(self, *roles, reason=None):
+                self.roles = [role for role in self.roles if role not in roles]
+
+        bot_top = FakeRole(99, "ASTRIX Bot", 20)
+        low = FakeRole(1, "ASTRIX • Lv.05 — Wayfinder", 1)
+        mid = FakeRole(2, "ASTRIX • Lv.10 — Explorer", 2)
+        target = FakeRole(3, "ASTRIX • Lv.20 — Pathfinder", 3)
+        achievement = FakeRole(4, "Arcade Champion", 4)
+        event = FakeRole(5, "Event Participant", 5)
+        guild = FakeGuild([low, mid, target, achievement, event], SimpleNamespace(
+            guild_permissions=SimpleNamespace(manage_roles=True), top_role=bot_top
+        ))
+        member = FakeMember(guild, [low, mid, achievement, event])
+        fake_game = SimpleNamespace()
+        cog = activities.AstralActivities(SimpleNamespace(get_cog=lambda _name: fake_game))
+
+        with patch.object(activities.discord, "Member", FakeMember):
+            await cog._sync_progression_role(member, player={"museum_lv": 20})
+
+        self.assertIn(target, member.roles)
+        self.assertNotIn(low, member.roles)
+        self.assertNotIn(mid, member.roles)
+        self.assertIn(achievement, member.roles)
+        self.assertIn(event, member.roles)
+
+    def test_existing_member_reconciliation_and_owner_recovery_are_registered(self):
+        from pathlib import Path
+        source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(encoding="utf-8")
+        self.assertIn("async def on_ready(self):", source)
+        self.assertIn("async def on_member_join(self, member):", source)
+        self.assertIn('name="progression_sync"', source)
+        self.assertIn("guild.chunk(cache=True)", source)
+
+
+    def test_ap_wallet_and_exchange_copy_is_localized_for_all_selectable_locales(self):
+        templates = (
+            "SPENDABLE AP",
+            "LIFETIME AP",
+            "Astral Arcade lifetime AP",
+            "Spendable Astral Points",
+            "Choose coins, shards, or rough.",
+            "Weekly {resource} exchange cap reached ({cap}).",
+            "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.",
+            "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly cap used: {used}/{cap}.",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
+            for template in templates:
+                with self.subTest(locale=locale, template=template):
+                    translated = ui_text(locale, template)
+                    self.assertNotEqual(translated, template)
+                    for placeholder in ("{resource}", "{cap}", "{cost}", "{balance}", "{reward}", "{used}"):
+                        if placeholder in template:
+                            self.assertIn(placeholder, translated)
+

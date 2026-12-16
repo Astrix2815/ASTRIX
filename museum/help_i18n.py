@@ -612,22 +612,27 @@ HELP_PHRASES["ko"].update({
 HELP_PHRASES["vi"].update({
     "Usage: a activities top — view the Astral Activities Hall of Explorers leaderboard.": "Dùng: a activities top — xem bảng xếp hạng Đại sảnh Nhà thám hiểm Thiên hà.",
     "Usage: a activities weekly — view the weekly Astral Activities leaderboard.": "Dùng: a activities weekly — xem bảng xếp hạng Hoạt động Thiên hà tuần này.",
+    "Usage: a activities exchange <coins|shards|rough> [amount] — exchange spendable AP within weekly resource caps.": "Dùng: a activities exchange <coins|shards|rough> [số lượng] — đổi AP có thể tiêu lấy tài nguyên trong hạn mức tuần.",
 })
 HELP_PHRASES["ja"].update({
     "Usage: a activities top — view the Astral Activities Hall of Explorers leaderboard.": "使用法: a activities top — 星界アクティビティの探検家ランキングを表示します。",
     "Usage: a activities weekly — view the weekly Astral Activities leaderboard.": "使用法: a activities weekly — 今週の星界アクティビティランキングを表示します。",
+    "Usage: a activities exchange <coins|shards|rough> [amount] — exchange spendable AP within weekly resource caps.": "使用法: a activities exchange <coins|shards|rough> [amount] — 使用可能APを週間上限内で資源と交換します。",
 })
 HELP_PHRASES["zh-CN"].update({
     "Usage: a activities top — view the Astral Activities Hall of Explorers leaderboard.": "用法：a activities top — 查看星界活动探索者排行榜。",
     "Usage: a activities weekly — view the weekly Astral Activities leaderboard.": "用法：a activities weekly — 查看本周星界活动排行榜。",
+    "Usage: a activities exchange <coins|shards|rough> [amount] — exchange spendable AP within weekly resource caps.": "用法：a activities exchange <coins|shards|rough> [数量] — 在每周资源上限内使用可用 AP 兑换资源。",
 })
 HELP_PHRASES["hi"].update({
     "Usage: a activities top — view the Astral Activities Hall of Explorers leaderboard.": "उपयोग: a activities top — Astral Activities के Hall of Explorers लीडरबोर्ड को देखें।",
     "Usage: a activities weekly — view the weekly Astral Activities leaderboard.": "उपयोग: a activities weekly — इस सप्ताह का Astral Activities लीडरबोर्ड देखें।",
+    "Usage: a activities exchange <coins|shards|rough> [amount] — exchange spendable AP within weekly resource caps.": "उपयोग: a activities exchange <coins|shards|rough> [मात्रा] — साप्ताहिक संसाधन सीमा के भीतर खर्च योग्य AP को संसाधनों से बदलें।",
 })
 HELP_PHRASES["ko"].update({
     "Usage: a activities top — view the Astral Activities Hall of Explorers leaderboard.": "사용법: a activities top — 아스트랄 활동 탐험가 순위를 확인합니다.",
     "Usage: a activities weekly — view the weekly Astral Activities leaderboard.": "사용법: a activities weekly — 이번 주 아스트랄 활동 순위를 확인합니다.",
+    "Usage: a activities exchange <coins|shards|rough> [amount] — exchange spendable AP within weekly resource caps.": "사용법: a activities exchange <coins|shards|rough> [수량] — 주간 자원 한도 내에서 사용 가능 AP를 자원으로 교환합니다.",
 })
 
 def help_text(language: str, value: str, fallback=None) -> str:

@@ -1440,8 +1440,10 @@ def _build_owner_secret_embed() -> discord.Embed:
       name="🎮 Astral Arcade Operations",
       value=(
           "• a admin_activities — Arcade-wide participation, AP issued and top five.\n"
-          "• a admin_activities @user — Inspect one player daily, weekly and lifetime records.\n"
-          "• a admin_activity_reset @user — Reset only Arcade scores and records; all other Museum progress is preserved."
+          "• a admin_activities @user — Inspect lifetime/spendable AP, daily/weekly scores, game wins and exchange ledger.\n"
+          "• a progression_sync — Reconcile earned level roles for saved members in this server.\n"
+          "• a admin_activity_reset @user — Reset only Arcade scores, AP wallets and Arcade achievements; all other Museum progress is preserved.\n"
+          "• Player: a activities exchange <coins|shards|rough> [amount] — Exchange spendable AP within weekly caps."
       ),
       inline=False,
   )
@@ -1556,12 +1558,28 @@ async def admin_activities_cmd(ctx: commands.Context, member: discord.User | Non
     player = cog._get_player(str(member.id), data)
     daily = player.get("astral_activities") if isinstance(player.get("astral_activities"), dict) else {}
     weekly = player.get("astral_activity_week") if isinstance(player.get("astral_activity_week"), dict) else {}
+    game_stats = player.get("arcade_game_stats")
+    game_stats = game_stats if isinstance(game_stats, dict) else {}
+    game_wins = []
+    for game_key, value in game_stats.items():
+      if not isinstance(value, dict):
+        continue
+      try:
+        wins = max(0, int(value.get("wins", 0) or 0))
+      except (TypeError, ValueError, OverflowError):
+        wins = 0
+      game_wins.append(f"{game_key}={wins}")
+    exchange_week = player.get("astral_activity_exchange_week")
+    exchange_week = exchange_week if isinstance(exchange_week, dict) else {}
     description = (
-        f"Lifetime AP: **{int(player.get('astral_activity_points', 0)):,}**\n"
-        f"Daily AP: **{int(daily.get('points', 0)):,}/100**\n"
+        f"Lifetime AP: **{int(player.get('astral_activity_points', 0) or 0):,}**\n"
+        f"Spendable AP: **{int(player.get('astral_activity_spendable_ap', 0) or 0):,}**\n"
+        f"Daily AP: **{int(daily.get('points', 0) or 0):,}/100**\n"
         f"Scored games: **{', '.join(daily.get('played', [])) or 'None'}**\n"
-        f"Wins: **{int(daily.get('wins', 0))}**\n"
-        f"Weekly AP: **{int(weekly.get('points', 0)):,}**"
+        f"Daily wins: **{int(daily.get('wins', 0) or 0)}**\n"
+        f"Weekly AP: **{int(weekly.get('points', 0) or 0):,}**\n"
+        f"Arcade wins by game: **{', '.join(game_wins) or 'None'}**\n"
+        f"Weekly exchange: **{exchange_week.get('week', 'None')}**"
     )
     embed = discord.Embed(title=f"🎮 Astral Arcade · {member.display_name}", description=description, color=discord.Color.from_rgb(75, 65, 140))
     embed.set_footer(text=f"Player ID: {member.id} · Read-only report")
@@ -1607,8 +1625,16 @@ async def admin_activity_reset_cmd(ctx: commands.Context, member: discord.User):
   async with cog._user_lock(member.id):
     data = await asyncio.to_thread(cog._load_saves)
     player = cog._get_player(str(member.id), data)
-    for key in ("astral_activities", "astral_activity_points", "astral_activity_week"):
+    for key in ("astral_activities", "astral_activity_points", "astral_activity_spendable_ap", "astral_activity_week", "astral_activity_exchange_week", "arcade_game_stats"):
       player.pop(key, None)
+    # Arcade achievements share the normal title collection; remove only their
+    # prefixed IDs and preserve every Museum/collection achievement.
+    achievements = player.get("achievements")
+    if isinstance(achievements, list):
+      player["achievements"] = [
+          item for item in achievements
+          if not (isinstance(item, str) and item.startswith("arcade_"))
+      ]
     await cog._save_data(data)
   await ctx.send(f"♻️ Reset only Astral Arcade records for {member.mention}. All other Museum progress was preserved.", allowed_mentions=discord.AllowedMentions.none())
 
@@ -1988,6 +2014,7 @@ class HelpMenuView(discord.ui.LayoutView):
           ("a activities (a activity / a mini)", "Open the Astral Arcade: eight Memory mechanics, four Cipher puzzles, four Geode scanner encounters and four solo Raid encounters. One reward-eligible attempt per game daily; unlimited Practice Mode afterwards.", "activities", True),
           ("a activities top", "Usage: a activities top — view the Astral Activities Hall of Explorers leaderboard.", "activities", False),
           ("a activities weekly", "Usage: a activities weekly — view the weekly Astral Activities leaderboard.", "activities", False),
+    ("a activities exchange", "Usage: a activities exchange <coins|shards|rough> [amount] — exchange spendable AP within weekly resource caps.", "activities", False),
       ),
       "museum_community": (
           ("a community", "Open the server setup, role menu, AI memory and knowledge command guide.", "community", True),
