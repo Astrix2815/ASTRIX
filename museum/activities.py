@@ -720,52 +720,12 @@ class ActivityGameView(discord.ui.View):
                     ephemeral=True,
                 )
             self.finished = True
-            for item in self.children:
-                item.disabled = True
             correct = choice == self.answer
-            if self.reward_eligible:
-                score = self.reward if correct else max(5, self.reward // 4)
-                result = await self.cog.record_result(interaction.user.id, self.key, score, correct)
-            else:
-                result = (
-                    "Practice run complete — no Astral Points, Coins or resources were awarded. "
-                    "Your daily reward eligibility is unchanged."
-                )
-            embed = discord.Embed(
-                title=(
-                    f"{'✦' if correct else '◇'}  "
-                    + ui_text(self.language, "Correct!" if correct else "Not quite!")
-                ),
-                description=(
-                    ui_text(self.language, self.explanation)
-                    + "\n\n"
-                    + f"**{_difficulty_name(self.language, self.difficulty).upper()} · {self.reward if self.reward_eligible else 0} AP MAX**\n"
-                    + ui_text(self.language, result)
-                ),
-                color=(
-                    _ACTIVITY_COLORS[self.key] if correct
-                    else discord.Color.from_rgb(91, 96, 130)
-                ),
+            await self.cog.finish_activity(
+                interaction, self.key, self.difficulty, self.reward,
+                self.explanation, correct, self.reward_eligible,
+                self.phone_mode,
             )
-            embed.set_footer(text=_activity_footer(self.language, not self.reward_eligible))
-            result_view = ActivityResultView(
-                self.cog, self.owner_id, self.language, self.key, self.difficulty,
-                phone_mode=self.phone_mode,
-            )
-            banner = render_activity_banner(
-                "results", self.difficulty.upper(),
-                "SCORE RUN COMPLETE" if self.reward_eligible else "PRACTICE COMPLETE",
-                ui_text(self.language, "Challenge Results"),
-                "Correct answer" if correct else "Answer review",
-                self.explanation,
-                result,
-                metrics=[f"{self.reward if self.reward_eligible else 0} AP MAX", "CORRECT" if correct else "REVIEW"],
-                phone_mode=self.phone_mode,
-                _locale=self.language,
-            )
-            file = discord.File(io.BytesIO(to_png_bytes(banner)), filename="astral_result.png")
-            embed.set_image(url="attachment://astral_result.png")
-            await interaction.response.edit_message(embed=embed, view=result_view, attachments=[file])
         return callback
 
     async def on_timeout(self):
@@ -809,6 +769,179 @@ class ActivityResultView(discord.ui.View):
         await self.cog.open_hub(interaction)
 
     async def on_timeout(self):
+        for item in self.children:
+            item.disabled = True
+
+
+class ActivityCipherModal(discord.ui.Modal):
+    """Free-text decoder input matching the Cipher Stitch screen."""
+    def __init__(self, view):
+        self.game_view = view
+        super().__init__(title=ui_text(view.language, "Decode Transmission"), timeout=180)
+        self.answer_input = discord.ui.TextInput(
+            label=ui_text(view.language, "Decoded Answer"),
+            placeholder=ui_text(view.language, "Enter the decoded value or phrase"),
+            required=True,
+            max_length=80,
+        )
+        self.add_item(self.answer_input)
+        localize_view(self, view.language)
+
+    async def on_submit(self, interaction):
+        view = self.game_view
+        if interaction.user.id != view.owner_id:
+            return await interaction.response.send_message(
+                ui_text(view.language, "This challenge belongs to another player."),
+                ephemeral=True,
+            )
+        if view.finished:
+            return await interaction.response.send_message(
+                ui_text(view.language, "This challenge has already ended."),
+                ephemeral=True,
+            )
+        submitted = "".join(str(self.answer_input.value or "").split()).casefold()
+        expected = "".join(str(view.answer or "").split()).casefold()
+        view.finished = True
+        await view.cog.finish_activity(
+            interaction, "cipher", view.difficulty, view.reward,
+            view.explanation, submitted == expected,
+            view.reward_eligible, view.phone_mode,
+        )
+
+
+class ActivityCipherView(discord.ui.View):
+    """One modal submission per private Cipher challenge."""
+    def __init__(self, cog, owner_id, language, answer, reward, explanation,
+                 reward_eligible, difficulty, phone_mode=False):
+        super().__init__(timeout=180)
+        self.cog, self.owner_id, self.language = cog, int(owner_id), language
+        self.answer, self.reward, self.explanation = str(answer), int(reward), explanation
+        self.reward_eligible = bool(reward_eligible)
+        self.difficulty, self.phone_mode = difficulty, bool(phone_mode)
+        self.finished = False
+        button = discord.ui.Button(
+            label=ui_text(language, "Decode Answer"),
+            style=discord.ButtonStyle.primary,
+            emoji="⌘",
+        )
+        button.callback = self._open_modal
+        self.add_item(button)
+        localize_view(self, language)
+
+    async def _open_modal(self, interaction):
+        if not await self.cog._interaction_allowed(interaction):
+            return
+        if interaction.user.id != self.owner_id:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge belongs to another player."),
+                ephemeral=True,
+            )
+        if self.finished:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This challenge has already ended."),
+                ephemeral=True,
+            )
+        await interaction.response.send_modal(ActivityCipherModal(self))
+
+
+class ActivityRaidView(discord.ui.View):
+    """A solo, multi-turn encounter with a persistent tactical result log."""
+    def __init__(self, cog, owner_id, language, encounters, reward,
+                 reward_eligible, difficulty, phone_mode=False):
+        super().__init__(timeout=240)
+        self.cog, self.owner_id, self.language = cog, int(owner_id), language
+        self.encounters = list(encounters)
+        self.reward, self.reward_eligible = int(reward), bool(reward_eligible)
+        self.difficulty, self.phone_mode = difficulty, bool(phone_mode)
+        self.round_index = 0
+        self.correct_count = 0
+        self.turn_log = []
+        self.finished = False
+        self._set_choices()
+
+    def _set_choices(self):
+        self.clear_items()
+        for option in self.encounters[self.round_index]["options"]:
+            button = discord.ui.Button(
+                label=ui_text(self.language, str(option))[:80],
+                style=discord.ButtonStyle.secondary,
+            )
+            button.callback = self._choose(str(option))
+            self.add_item(button)
+        localize_view(self, self.language)
+
+    def _embed(self):
+        encounter = self.encounters[self.round_index]
+        log = "\n".join(self.turn_log[-3:])
+        embed = discord.Embed(
+            title=_activity_title(self.language, "raid"),
+            description=(
+                f"**SOLO TACTICAL DECISION · {_difficulty_name(self.language, self.difficulty).upper()}**\n"
+                f"**Turn {self.round_index + 1} / {len(self.encounters)}**\n\n"
+                + encounter["prompt"]
+                + (f"\n\n**Previous decisions**\n{log}" if log else "")
+            ),
+            color=_ACTIVITY_COLORS["raid"],
+        )
+        embed.set_footer(text=_activity_footer(self.language, not self.reward_eligible))
+        return embed
+
+    async def _choose(self, choice):
+        async def callback(interaction):
+            if not await self.cog._interaction_allowed(interaction):
+                return
+            if interaction.user.id != self.owner_id:
+                return await interaction.response.send_message(
+                    ui_text(self.language, "This challenge belongs to another player."),
+                    ephemeral=True,
+                )
+            if self.finished:
+                return await interaction.response.send_message(
+                    ui_text(self.language, "This challenge has already ended."),
+                    ephemeral=True,
+                )
+            encounter = self.encounters[self.round_index]
+            correct = choice == encounter["answer"]
+            self.correct_count += int(correct)
+            self.turn_log.append(
+                f"Turn {self.round_index + 1}: {'SECURED' if correct else 'MISSED'} — {encounter['explanation']}"
+            )
+            self.round_index += 1
+            if self.round_index >= len(self.encounters):
+                self.finished = True
+                score = max(5, (self.reward * self.correct_count + len(self.encounters) // 2) // len(self.encounters))
+                summary = (
+                    f"Mission review: **{self.correct_count}/{len(self.encounters)}** tactical decisions secured.\n"
+                    + "\n".join(self.turn_log)
+                )
+                await self.cog.finish_activity(
+                    interaction, "raid", self.difficulty, self.reward,
+                    summary, self.correct_count == len(self.encounters),
+                    self.reward_eligible, self.phone_mode,
+                    score_override=score,
+                )
+                return
+            self._set_choices()
+            encounter = self.encounters[self.round_index]
+            banner = render_activity_banner(
+                "raid", self.difficulty.upper(),
+                "SCORE RUN" if self.reward_eligible else "PRACTICE MODE",
+                "Astral Raid · Solo Encounter",
+                f"Turn {self.round_index + 1} / {len(self.encounters)}",
+                encounter["prompt"],
+                "\n".join(self.turn_log[-2:]) or "Assess the encounter intelligence and choose a tactical response.",
+                metrics=[f"{self.correct_count} SECURED", f"{self.round_index}/{len(self.encounters)} TURNS"],
+                phone_mode=self.phone_mode,
+                _locale=self.language,
+            )
+            file = discord.File(io.BytesIO(to_png_bytes(banner)), filename="astral_raid_turn.png")
+            embed = self._embed()
+            embed.set_image(url="attachment://astral_raid_turn.png")
+            await interaction.response.edit_message(embed=embed, view=self, attachments=[file])
+        return callback
+
+    async def on_timeout(self):
+        self.finished = True
         for item in self.children:
             item.disabled = True
 
