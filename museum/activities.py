@@ -2179,7 +2179,8 @@ class AstralActivities(commands.Cog):
             ui_text(language, "Choose a challenge"),
             ui_text(language, "4 GAMES · 3 DIFFICULTIES"),
             ui_text(language, "One scored attempt per game daily · unlimited practice"),
-            [f"{remaining}/{DAILY_CAP} AP", f"{len(available)} GAMES"],
+            [f"{int(record.get('points', 0))}/{DAILY_CAP} AP",
+             f"{len(available)}/4 RUNS LEFT"],
             phone_mode, language,
         )
         view = ActivitiesHub(self, ctx.author.id, language)
