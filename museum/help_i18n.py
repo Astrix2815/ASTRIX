@@ -711,3 +711,67 @@ for _locale, _translation in {
     "ko": "아스트랄 아케이드 열기: 기억 게임 8가지, 암호 퍼즐 4종, 지오드 스캐너 조우 4종, 솔로 레이드 4종. 각 게임은 하루 한 번 보상 대상이며 이후 무제한 연습할 수 있습니다.",
 }.items():
     HELP_PHRASES.setdefault(_locale, {})["Open the Astral Arcade: eight Memory mechanics, four Cipher puzzles, four Geode scanner encounters and four solo Raid encounters. One reward-eligible attempt per game daily; unlimited Practice Mode afterwards."] = _translation
+
+
+# Astral Arcade economy commands.
+const _ARCADE_ECONOMY_HELP = {
+    "vi": {
+        "Usage: a activities exchange <coins|fragments|shards|rough|astral> [amount] [entry name] — exchange AP within the shared 200 AP weekly resource budget.": "Dùng: a activities exchange <coins|fragments|shards|rough|astral> [amount] [entry name] — đổi AP trong ngân sách tài nguyên chung 200 AP mỗi tuần.",
+        "Usage: a activities cosmetics — browse permanent cosmetics.": "Usage: a activities cosmetics — xem vật phẩm trang trí vĩnh viễn.",
+        "Usage: a activities cosmetic_buy <celestial_frame|astral_badge|starlit_title> — buy a cosmetic with Spendable AP.": "Usage: a activities cosmetic_buy <celestial_frame|astral_badge|starlit_title> — mua vật phẩm trang trí bằng AP khả dụng.",
+        "Usage: a activities season [status|claim] — view or claim four-week seasonal milestones.": "Usage: a activities season [status|claim] — xem hoặc nhận mốc thưởng mùa giải bốn tuần.",
+        "Usage: a activities history — view your latest 10 AP exchanges and cosmetic purchases.": "Usage: a activities history — xem 10 giao dịch đổi AP và mua trang trí gần nhất."
+    },
+    "ja": {
+        "Usage: a activities exchange <coins|fragments|shards|rough|astral> [amount] [entry name] — exchange AP within the shared 200 AP weekly resource budget.": "使用法: a activities exchange <coins|fragments|shards|rough|astral> [amount] [entry name] — 週200 APの共通資源交換枠内でAPを交換します。",
+        "Usage: a activities cosmetics — browse permanent cosmetics.": "Usage: a activities cosmetics — 恒久コスメを確認.",
+        "Usage: a activities cosmetic_buy <celestial_frame|astral_badge|starlit_title> — buy a cosmetic with Spendable AP.": "Usage: a activities cosmetic_buy <celestial_frame|astral_badge|starlit_title> — 使用可能APでコスメを購入.",
+        "Usage: a activities season [status|claim] — view or claim four-week seasonal milestones.": "Usage: a activities season [status|claim] — 4週間シーズンの報酬を確認・受取.",
+        "Usage: a activities history — view your latest 10 AP exchanges and cosmetic purchases.": "Usage: a activities history — 最新10件のAP交換・コスメ購入履歴を表示."
+    },
+    "zh-CN": {
+        "Usage: a activities exchange <coins|fragments|shards|rough|astral> [amount] [entry name] — exchange AP within the shared 200 AP weekly resource budget.": "用法: a activities exchange <coins|fragments|shards|rough|astral> [amount] [entry name] — 在每周共享的 200 AP 资源额度内兑换。",
+        "Usage: a activities cosmetics — browse permanent cosmetics.": "Usage: a activities cosmetics — 浏览永久外观.",
+        "Usage: a activities cosmetic_buy <celestial_frame|astral_badge|starlit_title> — buy a cosmetic with Spendable AP.": "Usage: a activities cosmetic_buy <celestial_frame|astral_badge|starlit_title> — 使用可用 AP 购买外观.",
+        "Usage: a activities season [status|claim] — view or claim four-week seasonal milestones.": "Usage: a activities season [status|claim] — 查看或领取四周赛季里程碑.",
+        "Usage: a activities history — view your latest 10 AP exchanges and cosmetic purchases.": "Usage: a activities history — 查看最近 10 笔 AP 兑换和外观购买记录."
+    },
+    "hi": {
+        "Usage: a activities exchange <coins|fragments|shards|rough|astral> [amount] [entry name] — exchange AP within the shared 200 AP weekly resource budget.": "उपयोग: a activities exchange <coins|fragments|shards|rough|astral> [amount] [entry name] — साझा 200 AP साप्ताहिक resource बजट में AP बदलें।",
+        "Usage: a activities cosmetics — browse permanent cosmetics.": "Usage: a activities cosmetics — स्थायी कॉस्मेटिक्स देखें.",
+        "Usage: a activities cosmetic_buy <celestial_frame|astral_badge|starlit_title> — buy a cosmetic with Spendable AP.": "Usage: a activities cosmetic_buy <celestial_frame|astral_badge|starlit_title> — खर्च योग्य AP से कॉस्मेटिक खरीदें.",
+        "Usage: a activities season [status|claim] — view or claim four-week seasonal milestones.": "Usage: a activities season [status|claim] — चार-सप्ताह के सीज़न माइलस्टोन देखें या प्राप्त करें.",
+        "Usage: a activities history — view your latest 10 AP exchanges and cosmetic purchases.": "Usage: a activities history — हाल के 10 AP एक्सचेंज और कॉस्मेटिक खरीद देखें."
+    },
+    "ko": {
+        "Usage: a activities exchange <coins|fragments|shards|rough|astral> [amount] [entry name] — exchange AP within the shared 200 AP weekly resource budget.": "사용법: a activities exchange <coins|fragments|shards|rough|astral> [amount] [entry name] — 주간 공용 자원 교환 한도 200 AP 안에서 교환합니다.",
+        "Usage: a activities cosmetics — browse permanent cosmetics.": "Usage: a activities cosmetics — 영구 코스메틱 확인.",
+        "Usage: a activities cosmetic_buy <celestial_frame|astral_badge|starlit_title> — buy a cosmetic with Spendable AP.": "Usage: a activities cosmetic_buy <celestial_frame|astral_badge|starlit_title> — 사용 가능 AP로 코스메틱 구매.",
+        "Usage: a activities season [status|claim] — view or claim four-week seasonal milestones.": "Usage: a activities season [status|claim] — 4주 시즌 보상 확인 또는 수령.",
+        "Usage: a activities history — view your latest 10 AP exchanges and cosmetic purchases.": "Usage: a activities history — 최근 AP 교환 및 코스메틱 구매 10건 확인."
+    },
+    "es": {
+        "Usage: a activities exchange <coins|fragments|shards|rough|astral> [amount] [entry name] — exchange AP within the shared 200 AP weekly resource budget.": "Uso: a activities exchange <coins|fragments|shards|rough|astral> [amount] [entry name] — canjea AP dentro del presupuesto semanal compartido de 200 AP.",
+        "Usage: a activities cosmetics — browse permanent cosmetics.": "Usage: a activities cosmetics — ver cosméticos permanentes.",
+        "Usage: a activities cosmetic_buy <celestial_frame|astral_badge|starlit_title> — buy a cosmetic with Spendable AP.": "Usage: a activities cosmetic_buy <celestial_frame|astral_badge|starlit_title> — comprar cosméticos con AP disponibles.",
+        "Usage: a activities season [status|claim] — view or claim four-week seasonal milestones.": "Usage: a activities season [status|claim] — ver o reclamar hitos de temporada de cuatro semanas.",
+        "Usage: a activities history — view your latest 10 AP exchanges and cosmetic purchases.": "Usage: a activities history — ver los últimos 10 canjes de AP y compras cosméticas."
+    },
+    "fr": {
+        "Usage: a activities exchange <coins|fragments|shards|rough|astral> [amount] [entry name] — exchange AP within the shared 200 AP weekly resource budget.": "Utilisation: a activities exchange <coins|fragments|shards|rough|astral> [amount] [entry name] — échange des AP dans le budget hebdomadaire partagé de 200 AP.",
+        "Usage: a activities cosmetics — browse permanent cosmetics.": "Usage: a activities cosmetics — parcourir les cosmétiques permanents.",
+        "Usage: a activities cosmetic_buy <celestial_frame|astral_badge|starlit_title> — buy a cosmetic with Spendable AP.": "Usage: a activities cosmetic_buy <celestial_frame|astral_badge|starlit_title> — acheter un cosmétique avec les AP disponibles.",
+        "Usage: a activities season [status|claim] — view or claim four-week seasonal milestones.": "Usage: a activities season [status|claim] — consulter ou récupérer les paliers d’une saison de quatre semaines.",
+        "Usage: a activities history — view your latest 10 AP exchanges and cosmetic purchases.": "Usage: a activities history — consulter les 10 derniers échanges d’AP et achats cosmétiques."
+    },
+    "de": {
+        "Usage: a activities exchange <coins|fragments|shards|rough|astral> [amount] [entry name] — exchange AP within the shared 200 AP weekly resource budget.": "Nutzung: a activities exchange <coins|fragments|shards|rough|astral> [amount] [entry name] — AP innerhalb des gemeinsamen wöchentlichen Ressourcenbudgets von 200 AP tauschen.",
+        "Usage: a activities cosmetics — browse permanent cosmetics.": "Usage: a activities cosmetics — permanente Kosmetik ansehen.",
+        "Usage: a activities cosmetic_buy <celestial_frame|astral_badge|starlit_title> — buy a cosmetic with Spendable AP.": "Usage: a activities cosmetic_buy <celestial_frame|astral_badge|starlit_title> — Kosmetik mit verfügbaren AP kaufen.",
+        "Usage: a activities season [status|claim] — view or claim four-week seasonal milestones.": "Usage: a activities season [status|claim] — Meilensteine einer vierwöchigen Saison ansehen oder abholen.",
+        "Usage: a activities history — view your latest 10 AP exchanges and cosmetic purchases.": "Usage: a activities history — die letzten 10 AP-Tausche und Kosmetikkäufe ansehen."
+    }
+}
+for (const [_locale, _translations] of Object.entries(_ARCADE_ECONOMY_HELP)) {
+    HELP_PHRASES.setdefault(_locale, {}).update(_translations)
+}
