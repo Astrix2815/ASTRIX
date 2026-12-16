@@ -673,6 +673,36 @@ class ArcadeInteractionFlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(view.children), 5)
         self.assertEqual(view.encounters[0]["answer"] in view.encounters[0]["options"], True)
 
+    async def test_slash_category_gate_denial_is_ephemeral(self):
+        class FakeGame:
+            def _load_saves(self):
+                return {"42": {"language": "en"}}
+
+            def _get_player(self, uid, data):
+                return data[str(uid)]
+
+        class FakeBot:
+            def get_cog(self, _name):
+                return FakeGame()
+
+        class FakeContext:
+            author = SimpleNamespace(id=42)
+            command = SimpleNamespace(qualified_name="activities")
+            channel = SimpleNamespace(category_id=0)
+            interaction = object()
+
+            def __init__(self):
+                self.calls = []
+
+            async def send(self, *args, **kwargs):
+                self.calls.append((args, kwargs))
+
+        bot = FakeBot()
+        cog = activities.AstralActivities(bot)
+        ctx = FakeContext()
+        self.assertFalse(await cog.cog_check(ctx))
+        self.assertTrue(ctx.calls[-1][1].get("ephemeral"))
+
     async def test_owner_activity_admin_bypasses_player_category_gate(self):
         class FakeBot:
             async def is_owner(self, user):
