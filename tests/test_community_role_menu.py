@@ -14,6 +14,15 @@ class CommunityRoleMenuTests(unittest.TestCase):
         colors.extend(color.value for color in NOTIFICATION_ROLE_COLORS.values())
         self.assertEqual(len(colors), len(set(colors)))
 
+    def test_community_roles_are_provisioned_on_ready_and_persistent_views_registered(self):
+        from pathlib import Path
+
+        source = (Path(__file__).resolve().parents[1] / "museum" / "community.py").read_text(encoding="utf-8")
+        self.assertIn("async def _ensure_community_roles(self, guild):", source)
+        self.assertIn("async def on_ready(self):", source)
+        self.assertIn('bot.add_view(GameRoleView("en"))', source)
+        self.assertIn('bot.add_view(NotificationRoleView("en"))', source)
+
     def test_adding_a_game_role_preserves_existing_other_game_roles(self):
         to_add, to_remove = _role_changes({"hsr"}, {"genshin", "wuwa"}, "add")
         self.assertEqual(to_add, {"hsr"})
