@@ -1326,7 +1326,7 @@ class AstralActivities(commands.Cog):
                         "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.",
                         cost=result.get("cost"), balance=result.get("balance"),
                     ))
-                if reason == "already_owned":
+                if reason in {"already_owned", "fragment_complete"}:
                     return await ctx.send(ui_text(language, "You have already restored that entry; AP cannot buy duplicate Fragments."))
                 return await ctx.send(ui_text(language, "That AP exchange is unavailable."))
             if result.get("completed"):
