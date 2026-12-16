@@ -654,6 +654,21 @@ class ArcadeInteractionFlowTests(unittest.TestCase):
         self.assertEqual(len(view.children), 5)
         self.assertEqual(view.encounters[0]["answer"] in view.encounters[0]["options"], True)
 
+    async def test_owner_activity_admin_bypasses_player_category_gate(self):
+        class FakeBot:
+            async def is_owner(self, user):
+                return user.id == 123
+
+        bot = FakeBot()
+        cog = activities.AstralActivities(bot)
+        ctx = SimpleNamespace(
+            command=SimpleNamespace(qualified_name="activities admin player"),
+            author=SimpleNamespace(id=123),
+            channel=SimpleNamespace(category_id=0),
+            bot=bot,
+        )
+        self.assertTrue(await cog.cog_check(ctx))
+
     def test_owner_diagnostic_commands_are_registered(self):
         root = next(
             command for command in activities.AstralActivities.__cog_commands__
