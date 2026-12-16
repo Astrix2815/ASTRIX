@@ -311,6 +311,7 @@ def retrieval_cache_stats() -> dict[str, int]:
     info = _document_index.cache_info()
     normalized = _normalization_views.cache_info()
     tokens = _token_cache.cache_info()
+    queries = _retrieve_repository_documents_cached.cache_info()
     return {
         "hits": info.hits, "misses": info.misses,
         "size": info.currsize, "max_size": info.maxsize,
@@ -320,6 +321,9 @@ def retrieval_cache_stats() -> dict[str, int]:
         "token_hits": tokens.hits,
         "token_misses": tokens.misses,
         "token_size": tokens.currsize,
+        "query_hits": queries.hits,
+        "query_misses": queries.misses,
+        "query_size": queries.currsize,
     }
 
 
@@ -328,6 +332,7 @@ def clear_retrieval_cache() -> None:
     _document_index.cache_clear()
     _normalization_views.cache_clear()
     _token_cache.cache_clear()
+    _retrieve_repository_documents_cached.cache_clear()
 
 
 def _bm25(
@@ -378,6 +383,34 @@ def _bm25(
     return scored
 
 
+@lru_cache(maxsize=2048)
+def _retrieve_repository_documents_cached(
+    raw: str,
+    language: str,
+    game: str | None,
+    catalog_key: tuple[tuple[tuple[str, str], ...], ...],
+    limit: int,
+    min_score: float,
+) -> tuple[tuple[float, KnowledgeDocument], ...]:
+    """Cache source-ranked repository results by query, locale, game and live command catalogue."""
+    tokens = _tokens(raw, language)
+    if not tokens:
+        return ()
+    catalog = tuple(dict(row) for row in catalog_key)
+    docs = list(build_knowledge_corpus(catalog))
+    if game:
+        docs = [doc for doc in docs if doc.game is None or doc.game == game]
+    ranked = _bm25(tokens, docs, language, raw)
+    if not ranked or ranked[0][0] < min_score:
+        return ()
+    threshold = max(min_score, ranked[0][0] * 0.60)
+    return tuple(
+        (score, doc)
+        for score, doc in ranked
+        if score >= threshold
+    )[:max(1, min(limit, 6))]
+
+
 def retrieve_repository_documents(
     query: str,
     language: str = "en",
@@ -391,21 +424,14 @@ def retrieve_repository_documents(
     raw = str(query or "").strip()
     if not raw:
         return []
-    tokens = _tokens(raw, language)
-    if not tokens:
-        return []
-    docs = list(build_knowledge_corpus(command_catalog))
-    if game:
-        docs = [doc for doc in docs if doc.game is None or doc.game == game]
-    ranked = _bm25(tokens, docs, language, raw)
-    if not ranked or ranked[0][0] < min_score:
-        return []
-    threshold = max(min_score, ranked[0][0] * 0.60)
-    return [
-        (score, doc)
-        for score, doc in ranked
-        if score >= threshold
-    ][:max(1, min(limit, 6))]
+    catalog_key = tuple(
+        tuple(sorted((str(key), str(value)) for key, value in row.items()))
+        for row in (command_catalog or ())
+        if isinstance(row, Mapping)
+    )
+    return list(_retrieve_repository_documents_cached(
+        raw, language, game, catalog_key, limit, min_score
+    ))
 
 
 def retrieve_repository_context(
