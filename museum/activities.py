@@ -63,6 +63,28 @@ def _activity_title(language, key):
     return f"{glyph}  {_activity_label(language, key).upper()}  {glyph}"
 
 
+_ACTIVITY_ART = {
+    "memory": "✦  ·  ✧  ·  ✦  ·  ✧  ·  ✦",
+    "cipher": "⌘ ᚱ ᚨ ᚾ ᛞ ᛟ ᛗ ᚷ  ⌘",
+    "expedition": "◇  ◈  ◆  ◈  ◇  ◈  ◆  ◈  ◇",
+    "raid": "⚔ ═══════╬═══════ ⚔",
+}
+
+
+def _activity_banner(language, key, practice=False):
+    """Distinct text-art identity for each minigame; safe in Discord embeds."""
+    glyph = _ACTIVITY_GLYPHS.get(key, "✦")
+    art = _ACTIVITY_ART.get(key, _ACTIVITY_ART["memory"])
+    label = _activity_label(language, key).upper()
+    mode = ui_text(language, "Practice Mode") if practice else ui_text(language, "SCORE RUN")
+    return (
+        f"{art}\n"
+        f"╭─────── {label} ───────╮\n"
+        f"│     {mode.upper()}     │\n"
+        f"╰──────── {glyph} ────────╯"
+    )
+
+
 def _activity_footer(language, practice=False):
     mode = ui_text(language, "Practice Mode") if practice else ui_text(language, "SCORE RUN")
     status = "NO REWARDS" if practice else "DIG-SAFE REWARDS"
@@ -725,11 +747,7 @@ class AstralActivities(commands.Cog):
             reveal, question, answer, options, explanation = _make_memory_challenge(language)
             embed = discord.Embed(
                 title=_activity_title(language, key),
-                description=(
-                    f"╭─────────────── ✦ ───────────────╮\n"
-                    f"       {'PRACTICE' if not reward_eligible else 'MEMORY SEQUENCE'}\n"
-                    f"╰─────────────── ✦ ───────────────╯\n\n{reveal}"
-                ),
+                description=_activity_banner(language, key, not reward_eligible) + f"\n\n{reveal}",
                 color=_ACTIVITY_COLORS[key],
             )
             embed.set_footer(text=_activity_footer(language, not reward_eligible))
@@ -753,9 +771,8 @@ class AstralActivities(commands.Cog):
         embed = discord.Embed(
             title=_activity_title(language, key),
             description=(
-                f"╭─────────────── ✦ ───────────────╮\n"
-                f"       {'PRACTICE ENCOUNTER' if not reward_eligible else 'LIVE CHALLENGE'}\n"
-                f"╰─────────────── ✦ ───────────────╯\n\n"
+                _activity_banner(language, key, not reward_eligible)
+                + "\n\n"
                 + (prompt if key == "raid" else ui_text(language, prompt))
             ),
             color=_ACTIVITY_COLORS[key],
