@@ -651,16 +651,38 @@ class SaveStorage:
     async with self._postgres_pool_lock:
       pool = self._postgres_pool
       if pool is None or pool.closed:
-        from psycopg_pool import AsyncConnectionPool
-        pool = AsyncConnectionPool(
-            conninfo=self.database_url,
-            min_size=1,
-            max_size=8,
-            timeout=8,
-            kwargs={"connect_timeout": 8},
-            open=False,
-        )
-        await pool.open(wait=True, timeout=12)
+        try:
+          from psycopg_pool import AsyncConnectionPool
+        except ImportError:
+          # Keep compatibility with minimal test adapters and degraded installs.
+          # Production installs psycopg[pool] and takes the pooled path below.
+          from contextlib import asynccontextmanager
+          import psycopg
+
+          class DirectConnectionPool:
+            closed = False
+
+            @asynccontextmanager
+            async def connection(inner_self):
+              async with await psycopg.AsyncConnection.connect(
+                  self.database_url, connect_timeout=8
+              ) as connection:
+                yield connection
+
+            async def close(inner_self):
+              inner_self.closed = True
+
+          pool = DirectConnectionPool()
+        else:
+          pool = AsyncConnectionPool(
+              conninfo=self.database_url,
+              min_size=1,
+              max_size=8,
+              timeout=8,
+              kwargs={"connect_timeout": 8},
+              open=False,
+          )
+          await pool.open(wait=True, timeout=12)
         self._postgres_pool = pool
     return pool
 
