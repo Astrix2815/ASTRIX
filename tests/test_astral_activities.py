@@ -12,13 +12,21 @@ from museum.help_i18n import help_text
 
 
 class ConstellationMemoryTests(unittest.TestCase):
-    def test_expedition_reward_remains_below_memory_and_cipher_without_currency(self):
-        self.assertEqual(activities.REWARDS["expedition"], 20)
-        self.assertEqual(activities.REWARDS["memory"], 30)
-        self.assertEqual(activities.REWARDS["cipher"], 30)
+    def test_all_activities_are_score_only_and_daily_rewards_stay_dig_safe(self):
+        self.assertEqual(activities.REWARDS, {
+            "memory": 30, "cipher": 30, "expedition": 20, "raid": 20,
+        })
+        self.assertEqual(sum(activities.REWARDS.values()), activities.DAILY_CAP)
         self.assertEqual(activities.DAILY_CAP, 100)
-        self.assertEqual(activities._activity_coin_reward("expedition", True), 0)
-        self.assertEqual(activities._activity_coin_reward("expedition", False), 0)
+        for game in activities.LABELS:
+            self.assertEqual(activities._activity_coin_reward(game, True), 0)
+            self.assertEqual(activities._activity_coin_reward(game, False), 0)
+
+    def test_arcade_visual_identity_is_distinct_per_game(self):
+        self.assertEqual(set(activities._ACTIVITY_GLYPHS), set(activities.LABELS))
+        self.assertEqual(set(activities._ACTIVITY_COLORS), set(activities.LABELS))
+        self.assertIn("PRACTICE RUN", activities._activity_footer("en", True))
+        self.assertIn("SCORE RUN", activities._activity_footer("en", False))
 
     def test_each_recall_format_has_four_unique_choices_and_the_answer(self):
         modes = ("sequence", "grid", "match", "shift", "echo", "nback", "pattern", "path")
