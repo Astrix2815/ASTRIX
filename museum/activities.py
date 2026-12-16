@@ -922,10 +922,10 @@ class ActivityRaidView(discord.ui.View):
         embed = discord.Embed(
             title=_activity_title(self.language, "raid"),
             description=(
-                f"**SOLO TACTICAL DECISION · {_difficulty_name(self.language, self.difficulty).upper()}**\n"
-                f"**Turn {self.round_index + 1} / {len(self.encounters)}**\n\n"
+                f"**{ui_text(self.language, 'SOLO TACTICAL DECISION')} · {_difficulty_name(self.language, self.difficulty).upper()}**\n"
+                f"**{ui_text(self.language, 'Turn')} {self.round_index + 1} / {len(self.encounters)}**\n\n"
                 + encounter["prompt"]
-                + (f"\n\n**Previous decisions**\n{log}" if log else "")
+                + (f"\n\n**{ui_text(self.language, 'Previous decisions')}**\n{log}" if log else "")
             ),
             color=_ACTIVITY_COLORS["raid"],
         )
@@ -950,7 +950,7 @@ class ActivityRaidView(discord.ui.View):
             correct = choice == encounter["answer"]
             self.correct_count += int(correct)
             self.turn_log.append(
-                f"Turn {self.round_index + 1}: {'SECURED' if correct else 'MISSED'} — {encounter['explanation']}"
+                f"{ui_text(self.language, 'Turn')} {self.round_index + 1}: {ui_text(self.language, 'SECURED' if correct else 'MISSED')} — {encounter['explanation']}"
             )
             self.round_index += 1
             if self.round_index >= len(self.encounters):
@@ -1423,7 +1423,9 @@ class AstralActivities(commands.Cog):
             amount = _difficulty_reward(key, difficulty) if eligible else 0
             percent = int(DIFFICULTY_MULTIPLIERS[difficulty] * 100)
             lines.append(f"**{_difficulty_name(language, difficulty)}** · {percent}% · **{amount} AP max**")
-        status = "SCORE RUN" if eligible else "PRACTICE MODE · NO REWARDS"
+        status = ui_text(language, "SCORE RUN") if eligible else (
+            f"{ui_text(language, 'PRACTICE MODE')} · {ui_text(language, 'NO REWARDS')}"
+        )
         mode = status
         embed = discord.Embed(
             title=_difficulty_title(language),
