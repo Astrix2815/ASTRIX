@@ -458,8 +458,8 @@ def _make_expedition_challenge(language, difficulty="medium"):
     answer = random.choice(sectors)
 
     if mode == "hazard_scan":
-        if difficulty == "hard":
-            threshold = random.randint(25, 35)
+        if difficulty in {"hard", "impossible"}:
+            threshold = random.randint(25, 35) if difficulty == "hard" else random.randint(12, 22)
             hazards = {sector: random.choice(("unstable", "toxic", "blocked", "stable")) for sector in sectors}
             hazards[answer] = "stable"
             pressure = {
@@ -668,7 +668,15 @@ def _make_raid_challenge(language, difficulty="medium"):
         values = {"cycle": " → ".join(displayed_cycle), "phase": phase, "sector": answer}
     elif mode == "power":
         target = random.randint(*{"easy": (8, 20), "medium": (12, 35), "hard": (120, 260), "impossible": (700, 1800)}.get(difficulty, (12, 35)))
-        readings = {sector: random.choice([n for n in range(8, max(35, target + 12)) if n != target]) for sector in sectors}
+        if difficulty in {"hard", "impossible"}:
+            offsets = [-3, -2, -1, 1, 2, 3]
+            decoys = random.sample(offsets, len(sectors) - 1)
+            readings = {
+                sector: max(1, target + offset)
+                for sector, offset in zip((sector for sector in sectors if sector != answer), decoys)
+            }
+        else:
+            readings = {sector: random.choice([n for n in range(8, max(35, target + 12)) if n != target]) for sector in sectors}
         readings[answer] = target
         scan = " | ".join(f"{sector}: {readings[sector]}" for sector in sectors)
         values = {"target": target, "scan": scan, "sector": answer}
