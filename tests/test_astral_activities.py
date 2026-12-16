@@ -13,7 +13,7 @@ from museum.help_i18n import help_text
 
 class ConstellationMemoryTests(unittest.TestCase):
     def test_each_recall_format_has_four_unique_choices_and_the_answer(self):
-        modes = ("sequence", "reverse", "position", "count")
+        modes = ("sequence", "grid", "match", "shift", "echo", "nback", "pattern", "path")
         original_choice = random.choice
         for mode in modes:
             def choose(options, selected=mode):
@@ -52,9 +52,9 @@ class ConstellationMemoryTests(unittest.TestCase):
     def test_memory_prompts_and_help_are_localized_for_all_supported_locales(self):
         locales = ("vi", "ja", "zh-CN", "hi", "ko")
         help_source = (
-            "Play four Constellation Memory recall formats: sequence, reverse, "
-            "position and symbol count. One scored attempt per game each day; "
-            "Memory pays 200 Coins for a correct answer or 60 otherwise."
+            "Play eight Constellation Memory mechanics: Stellar Sequence, Astral Grid, "
+            "Relic Match, Reality Shift, Echo Recall, Chrono Echo, Pattern Forge and Nebula Path. "
+            "One scored attempt per game each day."
         )
         for locale in locales:
             with self.subTest(locale=locale):
@@ -73,6 +73,23 @@ class ConstellationMemoryTests(unittest.TestCase):
                     help_text(locale, help_source, ui_text),
                     help_source,
                 )
+
+    def test_new_mechanics_prompts_are_localized(self):
+        locales = ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de")
+        templates = (
+            "Memorize the stellar sequence ({count} symbols): {sequence}",
+            "Which numbered square was highlighted?",
+            "Which symbol formed a matching pair?",
+            "Which symbol disappeared in the reality shift?",
+            "Watch this six-beat signal: {sequence}. Remember the symbol two beats before the final beat.",
+            "Which symbol appeared two beats before the final beat?",
+            "Which symbol completes the repeating pattern?",
+            "Which route did the scout travel in order?",
+        )
+        for locale in locales:
+            for template in templates:
+                with self.subTest(locale=locale, template=template):
+                    self.assertNotEqual(ui_text(locale, template), template)
 
     def test_help_locales_match_the_selectable_language_policy(self):
         from museum.help_i18n import HELP_PHRASES
