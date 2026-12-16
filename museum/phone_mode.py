@@ -312,26 +312,19 @@ def build_phone_overview_embed(
     claimed = set(quest_state.get("claimed") if isinstance(quest_state.get("claimed"), list) else [])
 
     locale = normalize_language(player.get("language", "en"))
-    mode_label = ui_text(
-        locale, "Enabled" if bool(player.get("phone_mode")) else "Disabled"
-    )
+    mode_label = ui_text(locale, "Enabled" if bool(player.get("phone_mode")) else "Disabled")
     phone_enabled = bool(player.get("phone_mode"))
     embed = discord.Embed(
-        title="✦ ASTRIX  /  DISPLAY MODE",
-        description=(
-            f"**{display_name}**  ·  "
-            f"{ui_text(locale, 'Phone Mode' if phone_enabled else 'PC Mode').upper()}\\n"
-            f"{ui_text(locale, 'Compact, touch-friendly navigation' if phone_enabled else 'Full visual layout enabled.')}"
+        title=ui_text(locale, "Phone Overview"),
+        description=ui_text(locale, "Compact phone view for {display_name}. Phone Mode: {enabled}. Rarity and completion are stated in text, not by color alone.").format(
+            display_name=display_name, enabled=mode_label,
         ),
-        color=discord.Color.from_rgb(85, 200, 232) if phone_enabled
-              else discord.Color.from_rgb(155, 123, 255),
+        color=discord.Color.from_rgb(85, 200, 232) if phone_enabled else discord.Color.from_rgb(155, 123, 255),
     )
     embed.add_field(
-        name=ui_text(locale, "DISPLAY PROFILE"),
+        name=ui_text(locale, "Display Profile"),
         value=(
-            f"**{ui_text(locale, 'PHONE MODE' if phone_enabled else 'PC MODE')}**  ·  "
-            f"{ui_text(locale, 'ACTIVE')}\\n"
-            f"`a phone {'off' if phone_enabled else 'on'}` · {ui_text(locale, 'Switch layout')}"
+            f"**{mode_label.upper()}**  ·  `a phone {'off' if phone_enabled else 'on'}`"
         ),
         inline=False,
     )
