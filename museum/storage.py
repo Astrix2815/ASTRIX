@@ -951,8 +951,6 @@ class SaveStorage:
               merged = mine
             elif remote_exists == base_exists and remote == base:
               merged = mine
-            elif remote_exists and mine_exists and remote == mine:
-              continue
             elif not base_exists and not remote_exists:
               merged = mine
             elif base_exists and remote_exists and mine_exists:
