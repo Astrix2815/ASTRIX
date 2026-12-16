@@ -371,15 +371,12 @@ class AstrixBot(commands.Bot):
     except Exception as exc:
       print(f"[ASTRIX] Museum extension startup failed: {type(exc).__name__}: {exc}", flush=True)
       traceback.print_exc()
-    # Verify the save backend after the museum extension has been registered.
+    # MuseumGame.cog_load() has already pulled the private backup and made
+    # the single Neon initialization attempt. Do not initialize the same
+    # storage twice in one startup; report the result without a second DB pass.
     museum_cog = self.get_cog("MuseumGame")
     if museum_cog is not None:
       storage = getattr(museum_cog, "storage", None)
-      if storage is not None and getattr(storage, "database_url", "") and not getattr(storage, "postgres_ready", False):
-        try:
-          await storage.initialize_postgres()
-        except Exception as exc:
-          print(f"[ASTRIX] PostgreSQL startup verification raised: {type(exc).__name__}: {exc}", flush=True)
       if storage is not None:
         print(
             "[ASTRIX] Save backend status: "
