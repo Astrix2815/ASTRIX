@@ -770,11 +770,11 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn('name="progression_sync"', source)
         self.assertIn("guild.chunk(cache=True)", source)
         self.assertIn("_sync_progression_role(\n                member, player=player, roles_ready=True,", source)
-        self.assertIn("role_holders = {", source)
-        self.assertIn('explorer_role_names = {"ASTRIX • Explorer", "ASTRIX • Lv.10 — Explorer"}', source)
-        self.assertIn("data.get(uid, {})", source)
-        self.assertIn("Explorer role holders checked", source)
+        self.assertIn("progression_sync_target_ids(data, member_roles, managed_names)", source)
         self.assertIn("Synchronizing progression roles…", source)
+        progression_source = (Path(__file__).resolve().parents[1] / "museum" / "player_progression.py").read_text(encoding="utf-8")
+        self.assertIn('explorer_names = {"ASTRIX • Explorer", "ASTRIX • Lv.10 — Explorer"}', progression_source)
+        self.assertIn("for uid, roles in member_roles.items()", progression_source)
 
 
     def test_ap_wallet_and_exchange_copy_is_localized_for_all_selectable_locales(self):
