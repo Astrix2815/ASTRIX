@@ -23,6 +23,7 @@ jobs:
             tests
             tools
             assets
+            scripts
             requirements.txt
           sparse-checkout-cone-mode: true
       - name: Install Unicode fonts used by production renderers
