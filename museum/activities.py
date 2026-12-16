@@ -762,12 +762,20 @@ class AstralActivities(commands.Cog):
 
     @commands.Cog.listener()
     async def on_command_completion(self, ctx):
-        if isinstance(getattr(ctx, "author", None), discord.Member):
+        # Only MuseumGame commands can change Curator Level. Avoid a save read
+        # and Discord role work after unrelated commands from other cogs.
+        if (
+            getattr(ctx, "cog", None) is self._game()
+            and isinstance(getattr(ctx, "author", None), discord.Member)
+        ):
             await self._sync_progression_role(ctx.author)
 
     @commands.Cog.listener()
     async def on_app_command_completion(self, interaction, command):
-        if isinstance(getattr(interaction, "user", None), discord.Member):
+        if (
+            getattr(command, "binding", None) is self._game()
+            and isinstance(getattr(interaction, "user", None), discord.Member)
+        ):
             await self._sync_progression_role(interaction.user)
 
     @commands.Cog.listener()
