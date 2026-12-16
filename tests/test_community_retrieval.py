@@ -124,7 +124,7 @@ class RepositoryRetrievalTests(unittest.TestCase):
 
 
     def test_multilingual_normalization_views_are_cached_and_reused(self):
-        from museum.community_retrieval import _normalization_views
+        from museum.community_retrieval import _tokens
         clear_retrieval_cache()
         query = "Astral Geode giá bao nhiêu?"
         first = _tokens(query, "vi")
