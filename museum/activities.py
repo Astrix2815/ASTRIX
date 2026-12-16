@@ -1717,7 +1717,7 @@ class MemoryReadyView(discord.ui.View):
         self.reveal_seconds = {
             "easy": 6.0, "medium": 4.0, "hard": 1.5, "impossible": 1.1,
         }.get(self.difficulty.lower(), 4.0)
-        self.reveal_started_at = time.monotonic()
+        self.reveal_started_at = None
         self._hide_task = None
         button = discord.ui.Button(label=ui_text(language, "I memorized it"), style=discord.ButtonStyle.success)
         button.callback = self._ready
@@ -1739,6 +1739,7 @@ class MemoryReadyView(discord.ui.View):
 
     def start_reveal_timer(self):
         if self._hide_task is None:
+            self.reveal_started_at = time.monotonic()
             self._hide_task = asyncio.create_task(self._hide_reveal_after_delay())
 
     async def _hide_reveal_after_delay(self):
@@ -1769,6 +1770,18 @@ class MemoryReadyView(discord.ui.View):
         if self.finished:
             return await interaction.response.send_message(
                 ui_text(self.language, "This challenge has already ended."), ephemeral=True
+            )
+        if self.reveal_started_at is None:
+            # A component can be clicked in the tiny window between posting
+            # the ephemeral message and retrieving its InteractionMessage.
+            self.message = self.message or getattr(interaction, "message", None)
+            self.start_reveal_timer()
+            return await interaction.response.send_message(
+                _tr(
+                    self.language, "The preview is still active for {seconds}s.",
+                    seconds=max(1, int(self.reveal_seconds + 0.99)),
+                ),
+                ephemeral=True,
             )
         remaining = self.reveal_seconds - (time.monotonic() - self.reveal_started_at)
         if remaining > 0:
