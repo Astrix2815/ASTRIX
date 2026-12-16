@@ -167,9 +167,6 @@ def earned_special_roles(player: Mapping) -> set[str]:
 
 
 
-LEGACY_EXPLORER_ROLE_ID = 1582443916698063035
-
-
 EXPLORER_ROLE_NAMES = ("ASTRIX • Explorer", "ASTRIX • Lv.10 — Explorer")
 LEGACY_EXPLORER_ROLE_ID = 1582443916698063035
 
