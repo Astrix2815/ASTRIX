@@ -6,6 +6,10 @@ on:
     paths:
       - 'scripts/optimize_artwork.py'
       - '.github/workflows/artwork-webp-optimization.yml'
+      - '**/*.png'
+      - '**/*.jpg'
+      - '**/*.jpeg'
+      - '**/*.webp'
   workflow_dispatch:
     inputs:
       max_edge:
@@ -40,8 +44,8 @@ jobs:
           python scripts/optimize_artwork.py \
             --root . \
             --output "$RUNNER_TEMP/astrix-artwork-webp" \
-            --max-edge "${{ inputs.max_edge }}" \
-            --quality "${{ inputs.quality }}"
+            --max-edge "${{ inputs.max_edge || '2560' }}" \
+            --quality "${{ inputs.quality || '88' }}"
       - name: Upload derivatives and reference manifest
         uses: actions/upload-artifact@v4
         with:
