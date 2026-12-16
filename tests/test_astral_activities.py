@@ -20,6 +20,44 @@ class PracticeModeTests(unittest.IsolatedAsyncioTestCase):
                 self.assertFalse(activities._reward_eligible({"played": [], "points": 100}, game))
                 self.assertFalse(activities._reward_eligible({"played": [], "points": 120}, game))
 
+    async def test_cipher_answer_submission_rechecks_gameplay_category(self):
+        class FakeCog:
+            def __init__(self):
+                self.checked = False
+
+            async def _interaction_allowed(self, interaction):
+                self.checked = True
+                return False
+
+            async def record_result(self, *args, **kwargs):
+                raise AssertionError("Blocked Cipher submissions must never award AP")
+
+        class FakeResponse:
+            def __init__(self):
+                self.message = None
+
+            async def send_message(self, *args, **kwargs):
+                self.message = (args, kwargs)
+
+        cog = FakeCog()
+        interaction = SimpleNamespace(
+            user=SimpleNamespace(id=42),
+            response=FakeResponse(),
+            channel=SimpleNamespace(),
+        )
+        view = activities.ActivityGameView(
+            cog, 42, "en", "cipher", "SIGIL",
+            ["SIGIL", "ORBIT", "NOVA", "ECLIPSE"],
+            30, "The signal is decoded.", reward_eligible=True,
+        )
+
+        await view._choose("SIGIL")(interaction)
+
+        self.assertTrue(cog.checked)
+        self.assertIsNotNone(interaction.response.message)
+        self.assertTrue(interaction.response.message[1]["ephemeral"])
+        self.assertFalse(view.finished)
+
     async def test_practice_completion_never_calls_score_or_save_path(self):
         class FakeCog:
             async def _interaction_allowed(self, interaction):
