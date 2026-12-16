@@ -10,7 +10,9 @@ from unittest.mock import patch
 
 from _loader import load
 
-SaveStorage = load("storage").SaveStorage
+StorageModule = load("storage")
+SaveStorage = StorageModule.SaveStorage
+SaveConflictError = StorageModule.SaveConflictError
 
 
 class FakeCursor:
@@ -226,7 +228,7 @@ class PostgresConcurrentWriteTests(unittest.TestCase):
             )
             snapshot = {"123": {"fragments": {"Alpha": 2}}}
             with patch.dict(sys.modules, modules):
-                with self.assertRaises(load("storage").SaveConflictError):
+                with self.assertRaises(SaveConflictError):
                     asyncio.run(storage._persist_postgres(
                         json.dumps(snapshot),
                         {"123": {"fragments": {"Alpha": 1}}},
@@ -242,7 +244,7 @@ class PostgresConcurrentWriteTests(unittest.TestCase):
             )
             snapshot = {"123": {"fragments": {}}}
             with patch.dict(sys.modules, modules):
-                with self.assertRaises(load("storage").SaveConflictError):
+                with self.assertRaises(SaveConflictError):
                     asyncio.run(storage._persist_postgres(
                         json.dumps(snapshot),
                         {"123": {"fragments": {"Alpha": 2}}},
@@ -259,7 +261,7 @@ class PostgresConcurrentWriteTests(unittest.TestCase):
             )
             snapshot = {"123": {"coins": 110}}
             with patch.dict(sys.modules, modules):
-                with self.assertRaises(load("storage").SaveConflictError):
+                with self.assertRaises(SaveConflictError):
                     asyncio.run(storage._persist_postgres(
                         json.dumps(snapshot), {"123": {"coins": 100}}
                     ))
