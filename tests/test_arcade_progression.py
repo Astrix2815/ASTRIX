@@ -37,14 +37,15 @@ class ArcadeProgressionTests(unittest.TestCase):
         self.assertIn("arcade_50_wins", player["achievements"])
 
     def test_weekly_caps_prevent_over_exchange(self):
-        player = {"astral_activity_spendable_ap": 1000}
-        first = arcade.exchange_ap(player, "coins", 10, "2026-W50")
+        player = {"astral_activity_spendable_ap": 300}
+        first = arcade.exchange_ap(player, "coins", 30, "2026-W50")
         self.assertTrue(first["ok"])
-        self.assertEqual(first["reward"], 1000)
+        self.assertEqual(first["reward"], 3000)
+        self.assertEqual(first["used"], 3000)
         second = arcade.exchange_ap(player, "coins", 1, "2026-W50")
         self.assertFalse(second["ok"])
         self.assertEqual(second["reason"], "weekly_cap")
-        self.assertEqual(player["coins"], 1000)
+        self.assertEqual(player["coins"], 3000)
 
     def test_exchange_cannot_spend_lifetime_only_points(self):
         player = {"astral_activity_points": 9999, "astral_activity_spendable_ap": 0}
