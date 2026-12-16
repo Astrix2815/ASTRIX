@@ -36540,3 +36540,44 @@ _ARCADE_REWARD_COPY = {
 }
 for _locale, _phrases in _ARCADE_REWARD_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+_ARCADE_COMMAND_DESCRIPTIONS = {
+    "vi": {
+        "Browse Astral Arcade cosmetics": "Xem các vật phẩm trang trí Astral Arcade",
+        "Exchange spendable AP for limited weekly resources": "Đổi AP khả dụng lấy tài nguyên có giới hạn hằng tuần",
+        "Purchase an Astral Arcade cosmetic": "Mua vật phẩm trang trí Astral Arcade",
+        "View or claim four-week Astral Arcade season rewards": "Xem hoặc nhận phần thưởng mùa Astral Arcade kéo dài bốn tuần",
+        "View recent Astral Arcade exchanges and purchases": "Xem lịch sử đổi AP và mua hàng Astral Arcade gần đây"
+    },
+    "ja": {
+        "Browse Astral Arcade cosmetics": "星界アーケードのコスメを確認",
+        "Exchange spendable AP for limited weekly resources": "使用可能APを週間上限付き資源と交換",
+        "Purchase an Astral Arcade cosmetic": "星界アーケードのコスメを購入",
+        "View or claim four-week Astral Arcade season rewards": "4週間の星界アーケードシーズン報酬を確認・受取",
+        "View recent Astral Arcade exchanges and purchases": "星界アーケードの最近の交換・購入履歴を表示"
+    },
+    "zh-CN": {
+        "Browse Astral Arcade cosmetics": "浏览星界街机外观",
+        "Exchange spendable AP for limited weekly resources": "使用可用 AP 兑换每周限量资源",
+        "Purchase an Astral Arcade cosmetic": "购买星界街机外观",
+        "View or claim four-week Astral Arcade season rewards": "查看或领取四周星界街机赛季奖励",
+        "View recent Astral Arcade exchanges and purchases": "查看最近的星界街机兑换和购买记录"
+    },
+    "hi": {
+        "Browse Astral Arcade cosmetics": "Astral Arcade कॉस्मेटिक्स देखें",
+        "Exchange spendable AP for limited weekly resources": "खर्च योग्य AP को सीमित साप्ताहिक संसाधनों से बदलें",
+        "Purchase an Astral Arcade cosmetic": "Astral Arcade कॉस्मेटिक खरीदें",
+        "View or claim four-week Astral Arcade season rewards": "चार-सप्ताह के Astral Arcade सीज़न इनाम देखें या प्राप्त करें",
+        "View recent Astral Arcade exchanges and purchases": "हाल के Astral Arcade एक्सचेंज और खरीद देखें"
+    },
+    "ko": {
+        "Browse Astral Arcade cosmetics": "아스트랄 아케이드 코스메틱 확인",
+        "Exchange spendable AP for limited weekly resources": "사용 가능 AP를 주간 한정 자원으로 교환",
+        "Purchase an Astral Arcade cosmetic": "아스트랄 아케이드 코스메틱 구매",
+        "View or claim four-week Astral Arcade season rewards": "4주 아스트랄 아케이드 시즌 보상 확인 또는 수령",
+        "View recent Astral Arcade exchanges and purchases": "최근 아스트랄 아케이드 교환 및 구매 내역 확인"
+    }
+}
+for _locale, _phrases in _ARCADE_COMMAND_DESCRIPTIONS.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
