@@ -49,13 +49,14 @@ def _memory_options(answer, mode, symbols):
     answer = str(answer)
     choices = {answer}
     if mode in {"sequence", "reverse", "path"}:
-        target = answer.split(" → ")
+        delimiter = " · " if mode == "path" else " → "
+        target = answer.split(delimiter)
         while len(choices) < 4:
             candidate = target.copy()
             index = random.randrange(len(candidate))
             alternatives = [item for item in symbols if item != candidate[index]]
             candidate[index] = random.choice(alternatives)
-            choices.add(" → ".join(candidate))
+            choices.add(delimiter.join(candidate))
     elif mode in {"position", "shift", "grid", "match"}:
         pool = [str(item) for item in symbols if str(item) != answer]
         while len(choices) < 4:
@@ -194,11 +195,15 @@ def _make_expedition_challenge(language):
             "South": _tr(language, "whispers"),
             "West": _tr(language, "crystal chimes"),
         }
+        scan = " | ".join(
+            f"{_tr(language, sector)}: {clues[sector]}" for sector in sectors
+        )
         prompt = _tr(
             language,
-            "A scout beacon sends the code '{signal}'. The field journal says the correct trail is marked by {clue}. Which sector should you follow?",
+            "Beacon code {signal} decodes to trail marker {clue}. Sector scanner readings: {scan}. Which sector matches?",
             signal=random.choice(("A7-19", "C2-44", "M8-03", "R5-21")),
             clue=clues[answer],
+            scan=scan,
         )
         explanation = _tr(
             language, "The {sector} beacon carries the matching trail marker: {clue}.",
@@ -260,7 +265,7 @@ _RAID_COPY = {
     "zh-CN": {
         "label": "星界突袭",
         "modes": (
-            ("weakpoint", "裂隙守卫露出了一个弱点区域：{scan}。小队应该攻击哪里？", "{sector}区域正处于暴露状态，攻击那里即可击破守卫的防御。"),
+            ("weakpoint", "裂隙守卫露出了一个弱点区域：{scan}。你应该攻击哪里？", "{sector}区域正处于暴露状态，攻击那里即可击破守卫的防御。"),
             ("shield", "守卫的护盾循环顺序：{cycle}。第{phase}阶段哪个区域没有护盾？", "第{phase}阶段，{sector}区域没有护盾。"),
             ("power", "精确输送{target}单位能量。各区域容量：{scan}。哪个通道符合要求？", "{sector}通道恰好承载{target}单位能量。"),
             ("intercept", "拦截守卫信号。解码标记为{marker}；各区域标记：{scan}。哪个区域匹配？", "{sector}区域的标记是{marker}。"),
@@ -269,7 +274,7 @@ _RAID_COPY = {
     "hi": {
         "label": "एस्ट्रल रेड",
         "modes": (
-            ("weakpoint", "रिफ्ट रक्षक का एक कमजोर क्षेत्र खुला है: {scan}। दस्ते को किस क्षेत्र पर हमला करना चाहिए?", "{sector} क्षेत्र खुला है; वहीं हमला करने से रक्षक की ढाल टूटेगी।"),
+            ("weakpoint", "रिफ्ट रक्षक का एक कमजोर क्षेत्र खुला है: {scan}। आपको किस क्षेत्र पर हमला करना चाहिए?", "{sector} क्षेत्र खुला है; वहीं हमला करने से रक्षक की ढाल टूटेगी।"),
             ("shield", "रक्षक की ढाल का क्रम: {cycle}। चरण {phase} में कौन-सा क्षेत्र असुरक्षित है?", "चरण {phase} में {sector} क्षेत्र की ढाल बंद है।"),
             ("power", "ठीक {target} ऊर्जा इकाइयाँ भेजें। क्षेत्रों की क्षमता: {scan}। कौन-सा मार्ग मेल खाता है?", "{sector} मार्ग में ठीक {target} ऊर्जा इकाइयाँ हैं।"),
             ("intercept", "रक्षक का संकेत पकड़ें। डिकोड किया गया चिह्न {marker} है; क्षेत्र चिह्न: {scan}। कौन-सा क्षेत्र मेल खाता है?", "{sector} क्षेत्र पर {marker} चिह्न है।"),
@@ -446,7 +451,7 @@ def _make_memory_challenge(language):
         directions = ["↑", "→", "↓", "←"]
         length = random.randint(4, 6)
         route = [random.choice(directions) for _ in range(length)]
-        answer = " → ".join(route)
+        answer = " · ".join(route)
         reveal = _tr(language, "Memorize the scout's nebula route: {route}", route="  ".join(route))
         question = _tr(language, "Which route did the scout travel in order?")
         explanation = _tr(language, "The route was {answer}.", answer=answer)
