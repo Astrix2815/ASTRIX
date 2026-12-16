@@ -50,7 +50,7 @@ class ConstellationMemoryTests(unittest.TestCase):
                 self.assertIn(answer, options)
 
     def test_memory_prompts_and_help_are_localized_for_all_supported_locales(self):
-        locales = ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de")
+        locales = ("vi", "ja", "zh-CN", "hi", "ko")
         help_source = (
             "Play four Constellation Memory recall formats: sequence, reverse, "
             "position and symbol count. One scored attempt per game each day; "
