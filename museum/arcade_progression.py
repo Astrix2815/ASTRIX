@@ -165,13 +165,23 @@ def exchange_ap(player: dict, resource: str, amount: int, week: str,
     completed_items = player.get("completed")
     if not isinstance(completed_items, list):
         completed_items = player["completed"] = []
-    if resource == "fragments" and target in completed_items:
-        return {"ok": False, "reason": "already_owned"}
+    current_fragments = 0
+    fragments_store = player.get("fragments")
+    if resource == "fragments":
+        if target in completed_items:
+            return {"ok": False, "reason": "already_owned"}
+        current_fragments = max(
+            0, _safe_int(fragments_store.get(target, 0))
+        ) if isinstance(fragments_store, dict) else 0
+        fragment_required = max(1, _safe_int(fragment_required, 9999))
+        if current_fragments >= fragment_required:
+            return {"ok": False, "reason": "fragment_complete"}
     allowed = min(
         amount,
         max(0, int(config["weekly_cap"]) - used),
         ap_remaining // int(config["ap"]),
         balance // int(config["ap"]),
+        (max(0, fragment_required - current_fragments) if resource == "fragments" else amount),
     )
     if allowed <= 0:
         if balance < int(config["ap"]):
@@ -203,8 +213,8 @@ def exchange_ap(player: dict, resource: str, amount: int, week: str,
         fragments = player.setdefault("fragments", {})
         if not isinstance(fragments, dict):
             fragments = player["fragments"] = {}
-        current = max(0, _safe_int(fragments.get(target, 0))) + reward
-        required = max(1, _safe_int(fragment_required, 9999))
+        current = current_fragments + reward
+        required = fragment_required
         if current >= required:
             fragments.pop(target, None)
             if target not in completed_items:
