@@ -37,7 +37,7 @@ GOLDEN_CASES = (
     {"id": "shards", "query": "Astral Shards excavation and Geode drop chance", "language": "en", "expected": "astrix:astral-shards"},
     {"id": "guide-hsr", "query": "Honkai Star Rail character build archive", "language": "en", "expected": "game-guide:hsr"},
     {"id": "guide-genshin", "query": "Genshin Impact weapon and artifact build guides", "language": "en", "expected": "game-guide:gi"},
-    {"id": "guide-wuwa", "query": "Wuthering Waves weapon and Echo build archive", "language": "en", "expected": "game-guide:wuwа"},
+    {"id": "guide-wuwa", "query": "Wuthering Waves weapon and Echo build archive", "language": "en", "expected": "game-guide:wuwa"},
     {"id": "guide-zzz", "query": "Zenless Zone Zero W-Engine and Drive Disc builds", "language": "en", "expected": "game-guide:zzz"},
     {"id": "guide-endfield", "query": "Arknights Endfield weapon and gear set builds", "language": "en", "expected": "game-guide:ae"},
 )
