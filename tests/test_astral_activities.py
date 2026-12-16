@@ -422,6 +422,19 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
 
 
 
+    def test_all_twenty_role_colors_are_unique_across_all_families(self):
+        from museum.community import GAME_ROLES, NOTIFICATION_ROLE_COLORS
+
+        progression = [tier[2] for tier in activities.AstralActivities._PROGRESSION_ROLE_TIERS]
+        game_roles = [colour.value for _, colour in GAME_ROLES.values()]
+        notification_roles = [colour.value for colour in NOTIFICATION_ROLE_COLORS.values()]
+        colors = progression + game_roles + notification_roles
+        self.assertEqual(len(progression), 7)
+        self.assertEqual(len(game_roles), 5)
+        self.assertEqual(len(notification_roles), 8)
+        self.assertEqual(len(colors), 20)
+        self.assertEqual(len(colors), len(set(colors)))
+
     async def test_role_sync_replaces_only_lower_progression_roles(self):
         class FakeRole:
             def __init__(self, role_id, name, position, colour=0):
@@ -503,7 +516,9 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("async def on_ready(self):", source)
         self.assertIn("async def on_member_join(self, member):", source)
         self.assertIn('name="progression_sync"', source)
-        self.assertIn("guild.chunk(cache=True)", source)
+        self.assertIn("guild.fetch_member(member_id)", source)
+        self.assertIn("Saved members checked:", source)
+        self.assertIn('aliases=["progressionsync", "role_sync"]', source)
 
 
     def test_ap_wallet_and_exchange_copy_is_localized_for_all_selectable_locales(self):
