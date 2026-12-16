@@ -59,7 +59,7 @@ window.tailwind.config = {
         <div class="flex items-center gap-3">
           <span class="material-symbols-outlined text-primary text-2xl">radar</span>
           <div>
-            <div class="font-mono text-xs uppercase tracking-widest text-secondary">GEODE EXPEDITION • MEDIUM (98 AP)</div>
+            <div class="font-mono text-xs uppercase tracking-widest text-secondary">GEODE EXPEDITION • MEDIUM (15 AP MAX)</div>
             <h1 class="font-display text-2xl font-bold text-on-surface">Sector Signal Analysis</h1>
           </div>
         </div>
@@ -90,10 +90,10 @@ window.tailwind.config = {
                 </tr>
               </thead>
               <tbody class="divide-y divide-outline-subtle">
-                <tr><td class="px-4 py-3 font-bold text-on-surface">Sector A-1</td><td class="px-4 py-3 text-on-muted">390 Hz</td><td class="px-4 py-3 text-status-ok">9%</td><td class="px-4 py-3 text-on-surface">High</td></tr>
-                <tr><td class="px-4 py-3 font-bold text-on-surface">Sector B-4</td><td class="px-4 py-3 text-secondary">455 Hz</td><td class="px-4 py-3 text-status-err">34%</td><td class="px-4 py-3 text-on-surface">Medium</td></tr>
-                <tr class="bg-primary-dim/30"><td class="px-4 py-3 font-bold text-on-surface">Sector C-2</td><td class="px-4 py-3 text-secondary">442 Hz</td><td class="px-4 py-3 text-status-ok">11%</td><td class="px-4 py-3 text-on-surface font-bold">High</td></tr>
-                <tr><td class="px-4 py-3 font-bold text-on-surface">Sector D-7</td><td class="px-4 py-3 text-on-muted">510 Hz</td><td class="px-4 py-3 text-status-ok">12%</td><td class="px-4 py-3 text-on-muted">Low</td></tr>
+                <tr><td class="px-4 py-3 font-bold text-on-surface">Sector A</td><td class="px-4 py-3 text-on-muted">390 Hz</td><td class="px-4 py-3 text-status-ok">9%</td><td class="px-4 py-3 text-on-surface">High</td></tr>
+                <tr><td class="px-4 py-3 font-bold text-on-surface">Sector B</td><td class="px-4 py-3 text-secondary">455 Hz</td><td class="px-4 py-3 text-status-err">34%</td><td class="px-4 py-3 text-on-surface">Medium</td></tr>
+                <tr class="bg-primary-dim/30"><td class="px-4 py-3 font-bold text-on-surface">Sector C</td><td class="px-4 py-3 text-secondary">442 Hz</td><td class="px-4 py-3 text-status-ok">11%</td><td class="px-4 py-3 text-on-surface font-bold">High</td></tr>
+                <tr><td class="px-4 py-3 font-bold text-on-surface">Sector D</td><td class="px-4 py-3 text-on-muted">510 Hz</td><td class="px-4 py-3 text-status-ok">12%</td><td class="px-4 py-3 text-on-muted">Low</td></tr>
               </tbody>
             </table>
           </div>
@@ -103,10 +103,10 @@ window.tailwind.config = {
         <aside class="col-span-4 bg-surface-elevated border border-outline rounded-2xl p-5 flex flex-col gap-3">
           <h2 class="font-display text-base font-bold text-on-surface">Select Target Sector</h2>
           <div class="flex flex-col gap-2.5 font-mono text-xs">
-            <button type="button" class="h-11 px-4 rounded-xl bg-surface-low border border-outline text-left text-on-surface hover:border-primary">Deploy to Sector A-1</button>
-            <button type="button" class="h-11 px-4 rounded-xl bg-surface-low border border-outline text-left text-on-surface hover:border-primary">Deploy to Sector B-4</button>
-            <button type="button" class="h-11 px-4 rounded-xl bg-primary-dim border-2 border-primary text-left text-on-surface font-bold">◆ Deploy to Sector C-2</button>
-            <button type="button" class="h-11 px-4 rounded-xl bg-surface-low border border-outline text-left text-on-surface hover:border-primary">Deploy to Sector D-7</button>
+            <button type="button" class="h-11 px-4 rounded-xl bg-surface-low border border-outline text-left text-on-surface hover:border-primary">Deploy to Sector A</button>
+            <button type="button" class="h-11 px-4 rounded-xl bg-surface-low border border-outline text-left text-on-surface hover:border-primary">Deploy to Sector B</button>
+            <button type="button" class="h-11 px-4 rounded-xl bg-primary-dim border-2 border-primary text-left text-on-surface font-bold">◆ Deploy to Sector C</button>
+            <button type="button" class="h-11 px-4 rounded-xl bg-surface-low border border-outline text-left text-on-surface hover:border-primary">Deploy to Sector D</button>
           </div>
           <button type="button" class="h-11 mt-2 rounded-xl bg-primary text-surface font-mono text-xs font-bold">Confirm Extraction</button>
         </aside>

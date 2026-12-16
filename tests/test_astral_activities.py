@@ -25,8 +25,15 @@ class PracticeModeTests(unittest.IsolatedAsyncioTestCase):
             async def _interaction_allowed(self, interaction):
                 return True
 
-            async def record_result(self, *args, **kwargs):
-                raise AssertionError("Practice Mode must never persist or award score")
+            async def finish_activity(self, interaction, key, difficulty, reward, explanation,
+                                     correct, reward_eligible, phone_mode=False, score_override=None):
+                if reward_eligible:
+                    raise AssertionError("Practice Mode must never enter the score path")
+                embed = activities.discord.Embed(
+                    description="Practice run complete — no Astral Points, Coins or resources were awarded."
+                )
+                embed.set_footer(text="PRACTICE MODE")
+                await interaction.response.edit_message(embed=embed, view=None)
 
         class FakeResponse:
             def __init__(self):
@@ -99,6 +106,23 @@ class ConstellationMemoryTests(unittest.TestCase):
         labels = (
             "SCORE RUN", "DIG-SAFE REWARDS", "NO REWARDS",
             "HALL OF CHALLENGES", "FAIR-PLAY PROTOCOL", "ARCADE ACCESS",
+            "AP TODAY", "CLEARED", "GAME CAP", "AP MAX", "AP AWARDED",
+            "TURNS", "MEMORY PHASE", "ANSWER PHASE", "RECALL PHASE",
+            "ONE DAILY SCORE", "PERSONAL RECORD", "ALL GAMES",
+            "PRIVATE SOLO SESSION", "MISSION / CHALLENGE",
+            "SCANNER / INTELLIGENCE", "SESSION STATUS",
+            "SCORE RUN COMPLETE", "PRACTICE COMPLETE",
+            "CORRECT", "REVIEW", "ACHIEVEMENTS", "WINS", "WIN RATE",
+            "PRACTICE", "AVAILABLE", "up to", "DAILY AP BALANCE", "remaining",
+            "FAIR-PLAY PROTOCOL",
+            "The Museum systems are still loading. Please try again.",
+            "The Museum systems are still loading.",
+            "Today's reward for this game has already been claimed.",
+            "One score-eligible attempt per game each day. Daily cap: 100 AP. Games award both Lifetime AP and Spendable AP. Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources. Dig remains the primary farming route. Practice Mode is unlimited and gives no AP.",
+            "Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources; Dig remains the primary farming route.",
+            "Private player record · Spendable AP has weekly exchange limits; Dig remains the primary farming route.",
+            "Challenge cleared: +{awarded} AP. Daily total: {total}/{cap}.",
+            "Challenge completed: +{awarded} AP. Daily total: {total}/{cap}.",
         )
         for locale in ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
             for label in labels:
@@ -126,6 +150,14 @@ class ConstellationMemoryTests(unittest.TestCase):
                 self.assertEqual(len(options), 4)
                 self.assertEqual(len(set(options)), 4)
                 self.assertIn(answer, options)
+
+    def test_nebula_path_keeps_right_arrow_as_a_direction_token(self):
+        answer = "↑ · → · ↓ · ←"
+        options = activities._memory_options(answer, "path", ["↑", "→", "↓", "←"])
+        self.assertEqual(len(options), 4)
+        self.assertEqual(len(set(options)), 4)
+        self.assertIn(answer, options)
+        self.assertTrue(all(" · " in option and "" not in option.split(" · ") for option in options))
 
     def test_symbol_sets_produce_four_unique_answers(self):
         symbols = ["✦", "◆", "☾", "✧", "●"]
@@ -382,12 +414,31 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
         cog = activities.AstralActivities(SimpleNamespace(get_cog=lambda _name: game))
         result = await cog.record_result(42, "memory", 30, True)
         player = game.data["42"]
-        self.assertIn("+30 Astral Points", result)
+        self.assertIn("+30 AP", result)
+        self.assertIn("Spendable AP can be exchanged within weekly limits", result)
+        self.assertNotIn("leaderboard score only", result)
+        self.assertEqual(result.awarded, 30)
+        duplicate = await cog.record_result(42, "memory", 30, True)
+        self.assertEqual(duplicate.awarded, 0)
+        self.assertFalse(duplicate.recorded)
         self.assertEqual(player["astral_activity_points"], 30)
         self.assertEqual(player["astral_activity_spendable_ap"], 30)
         self.assertEqual(player["arcade_game_stats"]["memory"]["wins"], 1)
         self.assertIn("arcade_memory_first", player["achievements"])
         self.assertTrue(game.saved)
+
+    async def test_arcade_result_reports_daily_cap_truncation(self):
+        player = {
+            "astral_activities": {
+                "date": activities._today(), "played": [], "points": 99, "wins": 0,
+            }
+        }
+        game = self._Game(player)
+        cog = activities.AstralActivities(SimpleNamespace(get_cog=lambda _name: game))
+        result = await cog.record_result(42, "memory", 30, True)
+        self.assertEqual(result.awarded, 1)
+        self.assertEqual(result.total, 100)
+        self.assertEqual(player["astral_activities"]["points"], 100)
 
     async def test_ap_exchange_uses_spendable_wallet_and_weekly_resource_cap(self):
         player = {"astral_activity_points": 900, "astral_activity_spendable_ap": 300}
@@ -526,3 +577,182 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
                         if placeholder in template:
                             self.assertIn(placeholder, translated)
 
+
+
+class DifficultyModeTests(unittest.TestCase):
+    def test_difficulty_rewards_respect_each_game_cap(self):
+        expected = {
+            "memory": (15, 23, 30),
+            "cipher": (15, 23, 30),
+            "expedition": (10, 15, 20),
+            "raid": (10, 15, 20),
+        }
+        for game, values in expected.items():
+            with self.subTest(game=game):
+                actual = tuple(
+                    activities._difficulty_reward(game, difficulty)
+                    for difficulty in ("easy", "medium", "hard")
+                )
+                self.assertEqual(actual, values)
+                self.assertLessEqual(actual[-1], activities.REWARDS[game])
+
+    def test_difficulty_choice_pressure_is_three_four_or_five(self):
+        for difficulty, count in (("easy", 3), ("medium", 4), ("hard", 5)):
+            with self.subTest(difficulty=difficulty):
+                choices = activities._difficulty_options(
+                    "CORRECT", ["CORRECT", "WRONG A", "WRONG B", "WRONG C"],
+                    difficulty, "en",
+                )
+                self.assertEqual(len(choices), count)
+                self.assertEqual(len(set(choices)), count)
+                self.assertIn("CORRECT", choices)
+
+    def test_all_four_generators_keep_a_valid_answer_at_each_difficulty(self):
+        for difficulty in ("easy", "medium", "hard"):
+            for _ in range(12):
+                with self.subTest(difficulty=difficulty):
+                    reveal, question, answer, options, explanation = activities._make_memory_challenge("en", difficulty)
+                    self.assertIn(answer, options)
+                    prompt, answer, options, explanation = activities._make_cipher_challenge("en", difficulty)
+                    self.assertIn(answer, options)
+                    prompt, answer, options, explanation = activities._make_expedition_challenge("en", difficulty)
+                    self.assertIn(answer, options)
+                    prompt, answer, options, explanation = activities._make_raid_challenge("en", difficulty)
+                    self.assertIn(answer, options)
+
+    def test_difficulty_labels_cover_every_selectable_language(self):
+        for locale in ("en", "vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
+            with self.subTest(locale=locale):
+                labels = [activities._difficulty_name(locale, tier) for tier in ("easy", "medium", "hard")]
+                self.assertEqual(len(set(labels)), 3)
+                self.assertTrue(all(labels))
+
+    def test_stitch_activity_renderer_preserves_memory_grid_rows(self):
+        from PIL import Image, ImageDraw, ImageFont
+        from museum.stitch_renderers import _wrap_preserving_lines
+        draw = ImageDraw.Draw(Image.new("RGB", (360, 160)))
+        rows = _wrap_preserving_lines(
+            draw, "A1  A2  A3\nB1  B2  B3\nC1  C2  C3",
+            ImageFont.load_default(), 320, 6,
+        )
+        self.assertEqual(rows, ["A1  A2  A3", "B1  B2  B3", "C1  C2  C3"])
+
+    def test_stitch_activity_renderer_has_pc_and_phone_layouts(self):
+        from museum.stitch_renderers import render_activity_banner
+        desktop = render_activity_banner(
+            "memory", "HARD", "SCORE RUN", "Constellation Memory",
+            "Observation phase", "✦ ◇ ⌘", "Pattern recall", phone_mode=False,
+        )
+        phone = render_activity_banner(
+            "memory", "HARD", "SCORE RUN", "Constellation Memory",
+            "Observation phase", "✦ ◇ ⌘", "Pattern recall", phone_mode=True,
+        )
+        self.assertEqual(desktop.size, (1200, 770))
+        self.assertEqual(phone.size, (720, 1080))
+
+
+class ArcadeInteractionFlowTests(unittest.IsolatedAsyncioTestCase):
+    def test_private_arcade_guidance_is_localized_for_all_supported_locales(self):
+        source = "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens."
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
+            with self.subTest(locale=locale):
+                self.assertNotEqual(ui_text(locale, source), source)
+
+    def test_cipher_modal_rechecks_gameplay_category(self):
+        self.assertIn("_interaction_allowed", activities.ActivityCipherModal.on_submit.__code__.co_names)
+
+    def test_cipher_uses_private_text_entry_control(self):
+        view = activities.ActivityCipherView(
+            object(), 123, "en", "NOVA", 30, "The decoded transmission is NOVA.",
+            True, "hard", phone_mode=True,
+        )
+        self.assertEqual(len(view.children), 2)
+        self.assertIn("Decode", view.children[0].label)
+        self.assertIn("Hub", view.children[1].label)
+        self.assertTrue(view.phone_mode)
+        self.assertEqual(view.answer, "NOVA")
+
+    def test_raid_is_a_three_turn_solo_encounter(self):
+        encounters = [
+            {
+                "prompt": prompt,
+                "answer": answer,
+                "options": options,
+                "explanation": explanation,
+            }
+            for prompt, answer, options, explanation in (
+                activities._make_raid_challenge("en", "hard") for _ in range(3)
+            )
+        ]
+        view = activities.ActivityRaidView(
+            object(), 123, "en", encounters, 20, True, "hard", phone_mode=False
+        )
+        self.assertEqual(len(view.encounters), 3)
+        self.assertEqual(view.round_index, 0)
+        self.assertEqual(len(view.children), 5)
+        self.assertEqual(view.encounters[0]["answer"] in view.encounters[0]["options"], True)
+
+    async def test_slash_category_gate_denial_is_ephemeral(self):
+        class FakeGame:
+            def _load_saves(self):
+                return {"42": {"language": "en"}}
+
+            def _get_player(self, uid, data):
+                return data[str(uid)]
+
+        class FakeBot:
+            def get_cog(self, _name):
+                return FakeGame()
+
+        class FakeContext:
+            author = SimpleNamespace(id=42)
+            command = SimpleNamespace(qualified_name="activities")
+            channel = SimpleNamespace(category_id=0)
+            interaction = object()
+
+            def __init__(self):
+                self.calls = []
+
+            async def send(self, *args, **kwargs):
+                self.calls.append((args, kwargs))
+
+        bot = FakeBot()
+        cog = activities.AstralActivities(bot)
+        ctx = FakeContext()
+        self.assertFalse(await cog.cog_check(ctx))
+        self.assertTrue(ctx.calls[-1][1].get("ephemeral"))
+
+    async def test_owner_activity_admin_bypasses_player_category_gate(self):
+        class FakeBot:
+            async def is_owner(self, user):
+                return user.id == 123
+
+        bot = FakeBot()
+        cog = activities.AstralActivities(bot)
+        ctx = SimpleNamespace(
+            command=SimpleNamespace(qualified_name="activities admin player"),
+            author=SimpleNamespace(id=123),
+            channel=SimpleNamespace(category_id=0),
+            bot=bot,
+        )
+        self.assertTrue(await cog.cog_check(ctx))
+
+    def test_raid_copy_never_implies_a_squad_or_team(self):
+        for locale, copy in activities._RAID_COPY.items():
+            prompt = copy["modes"][0][1]
+            with self.subTest(locale=locale):
+                self.assertNotIn("squad", prompt.casefold())
+                self.assertNotIn("小队", prompt)
+                self.assertNotIn("दस्ते", prompt)
+                self.assertNotIn("Đội", prompt)
+
+    def test_owner_diagnostic_commands_are_registered(self):
+        root = next(
+            command for command in activities.AstralActivities.__cog_commands__
+            if command.name == "activities"
+        )
+        admin = root.get_command("admin")
+        self.assertIsNotNone(admin)
+        self.assertIsNotNone(admin.get_command("player"))
+        self.assertIsNotNone(admin.get_command("reset"))
+        self.assertIsNotNone(admin.get_command("preview"))
