@@ -887,8 +887,8 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
             2,
         )
         self.assertIn("EXPLORER_ROLE_NAMES", source)
-        self.assertIn("legacy_explorer = ctx.guild.get_role(LEGACY_EXPLORER_ROLE_ID)", source)
-        self.assertIn("legacy_explorer = guild.get_role(LEGACY_EXPLORER_ROLE_ID)", source)
+        self.assertEqual(source.count("Protected legacy Explorer role: keep it permanently."), 2)
+        self.assertNotIn("remove_roles(legacy_explorer", source)
         self.assertIn("Synchronizing progression roles…", source)
         progression_source = (Path(__file__).resolve().parents[1] / "museum" / "player_progression.py").read_text(encoding="utf-8")
         self.assertIn("LEGACY_EXPLORER_ROLE_ID = 1582443916698063035", progression_source)
