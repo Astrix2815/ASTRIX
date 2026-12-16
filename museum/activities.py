@@ -740,10 +740,10 @@ class AstralActivities(commands.Cog):
             await game._save_data(data)
         result_template = (
             "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. "
-            "Astral Points are leaderboard score only; no Coins, Fragments, Shards, Geode Stones or Curios are awarded."
+            "Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones."
             if correct else
             "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. "
-            "Astral Points are leaderboard score only; no Coins, Fragments, Shards, Geode Stones or Curios are awarded."
+            "Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones."
         )
         return _tr(
             language, result_template, awarded=awarded,
