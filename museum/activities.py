@@ -1358,10 +1358,14 @@ class AstralActivities(commands.Cog):
         if is_allowed_gameplay_channel(ctx.channel):
             return True
         language = await self._language(ctx.author.id)
-        await ctx.send(ui_text(
+        message = ui_text(
             language,
             "🎮 Gameplay commands are only available in the designated ASTRIX game categories.",
-        ))
+        )
+        if getattr(ctx, "interaction", None) is not None:
+            await ctx.send(message, ephemeral=True)
+        else:
+            await ctx.send(message)
         return False
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
