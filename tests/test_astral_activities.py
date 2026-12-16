@@ -118,6 +118,11 @@ class ConstellationMemoryTests(unittest.TestCase):
             "The Museum systems are still loading. Please try again.",
             "The Museum systems are still loading.",
             "Today's reward for this game has already been claimed.",
+            "One score-eligible attempt per game each day. Daily cap: 100 AP. Games award both Lifetime AP and Spendable AP. Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources. Dig remains the primary farming route. Practice Mode is unlimited and gives no AP.",
+            "Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources; Dig remains the primary farming route.",
+            "Private player record · Spendable AP has weekly exchange limits; Dig remains the primary farming route.",
+            "Challenge cleared: +{awarded} AP. Daily total: {total}/{cap}.",
+            "Challenge completed: +{awarded} AP. Daily total: {total}/{cap}.",
         )
         for locale in ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
             for label in labels:
@@ -409,7 +414,9 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
         cog = activities.AstralActivities(SimpleNamespace(get_cog=lambda _name: game))
         result = await cog.record_result(42, "memory", 30, True)
         player = game.data["42"]
-        self.assertIn("+30 Astral Points", result)
+        self.assertIn("+30 AP", result)
+        self.assertIn("Spendable AP can be exchanged within weekly limits", result)
+        self.assertNotIn("leaderboard score only", result)
         self.assertEqual(result.awarded, 30)
         duplicate = await cog.record_result(42, "memory", 30, True)
         self.assertEqual(duplicate.awarded, 0)
