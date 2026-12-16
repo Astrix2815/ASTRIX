@@ -541,3 +541,44 @@ class CogSaveLockAuditTests(unittest.TestCase):
     with open(os.path.join(root, "museum", "cog.py"), encoding="utf-8") as f:
       src = f.read()
     self.assertIn("async with self._global_lock():\n          async with self._user_lock(", src)
+
+class PostgresConcurrentCurrencyMergeTests(unittest.TestCase):
+  """Concurrent additive currency changes merge; overdrafts still fail closed."""
+
+  def test_concurrent_coin_reward_and_spend_merge_as_deltas(self):
+    ok, merged = storage.SaveStorage._merge_concurrent_player_field(
+        "coins", 100, 90, 120
+    )
+    self.assertTrue(ok)
+    self.assertEqual(merged, 110)
+
+  def test_concurrent_fragment_changes_merge_across_keys(self):
+    ok, merged = storage.SaveStorage._merge_concurrent_player_field(
+        "fragments",
+        {"stellar": 10, "lunar": 5},
+        {"stellar": 8, "lunar": 5},
+        {"stellar": 10, "lunar": 9},
+    )
+    self.assertTrue(ok)
+    self.assertEqual(merged, {"stellar": 8, "lunar": 9})
+
+  def test_concurrent_changes_to_same_fragment_add_together(self):
+    ok, merged = storage.SaveStorage._merge_concurrent_player_field(
+        "fragments", {"stellar": 10}, {"stellar": 12}, {"stellar": 15}
+    )
+    self.assertTrue(ok)
+    self.assertEqual(merged, {"stellar": 17})
+
+  def test_currency_merge_rejects_negative_balance(self):
+    ok, merged = storage.SaveStorage._merge_concurrent_player_field(
+        "coins", 100, 10, 20
+    )
+    self.assertFalse(ok)
+    self.assertIsNone(merged)
+
+  def test_non_currency_fields_do_not_use_delta_merge(self):
+    ok, merged = storage.SaveStorage._merge_concurrent_player_field(
+        "team", ["A"], ["B"], ["C"]
+    )
+    self.assertFalse(ok)
+    self.assertIsNone(merged)
