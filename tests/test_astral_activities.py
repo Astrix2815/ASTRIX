@@ -1086,15 +1086,34 @@ class ActivitiesExpertTierTests(unittest.TestCase):
                 difficulty=tier,
             )
             self.assertEqual(view.reveal_seconds, seconds)
+            view.reveal_started_at = 100.0
             interaction = SimpleNamespace(
                 user=SimpleNamespace(id=42),
                 response=FakeResponse(),
             )
-            with patch.object(activities.time, "monotonic", return_value=view.reveal_started_at + 0.1):
+            with patch.object(activities.time, "monotonic", return_value=100.1):
                 import asyncio
                 asyncio.run(view._ready(interaction))
             self.assertIsNotNone(interaction.response.sent)
             self.assertTrue(interaction.response.sent[1]["ephemeral"])
+
+    def test_memory_reveal_timer_starts_from_display_not_view_construction(self):
+        class FakeCog:
+            async def _interaction_allowed(self, interaction):
+                return True
+
+            async def open_hub(self, interaction):
+                raise AssertionError("Not expected.")
+
+        view = activities.MemoryReadyView(
+            FakeCog(), 42, "en", "Recall", "A", ["A"], "Answer A.",
+            difficulty="hard",
+        )
+        self.assertIsNone(view.reveal_started_at)
+        with patch.object(activities.time, "monotonic", return_value=123.0), \\
+             patch.object(activities.asyncio, "create_task", return_value=SimpleNamespace(cancel=lambda: None)):
+            view.start_reveal_timer()
+        self.assertEqual(view.reveal_started_at, 123.0)
 
     def test_activities_impossible_labels_are_localized(self):
         for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
