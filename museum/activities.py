@@ -1722,6 +1722,182 @@ class AstralActivities(commands.Cog):
             await ctx.send(embed=embed, view=view, file=file)
 
 
+    @activities.group(name="admin", invoke_without_command=True, hidden=True)
+    async def activities_admin(self, ctx):
+        """Owner-only mini-game diagnostics and recovery."""
+        if not await _is_progression_owner(ctx):
+            return await ctx.send("Owner only.")
+        game = self._game()
+        if game is None:
+            return await ctx.send("Mini-game diagnostics unavailable: MuseumGame is not loaded.")
+        data = await asyncio.to_thread(game._load_saves)
+        players = [p for uid, p in data.items() if not str(uid).startswith("_") and isinstance(p, dict)]
+        today = _today()
+        daily = [p.get("astral_activities", {}) for p in players]
+        daily = [row for row in daily if isinstance(row, dict) and row.get("date") == today]
+        played = sum(len(set(row.get("played", [])) & set(LABELS)) for row in daily)
+        daily_ap = sum(max(0, int(row.get("points", 0) or 0)) for row in daily)
+        game_counts = {
+            key: sum(key in set(row.get("played", [])) for row in daily)
+            for key in LABELS
+        }
+        embed = discord.Embed(
+            title="ASTRIX · Mini-Game Operations",
+            description=f"UTC day: **{today}**\\nRegistered player records: **{len(players):,}**",
+            color=discord.Color.from_rgb(155, 123, 255),
+        )
+        embed.add_field(
+            name="Today's activity",
+            value=(
+                f"Players with a daily record: **{len(daily):,}**\\n"
+                f"Score-eligible games completed: **{played:,}/{len(daily) * len(LABELS):,}**\\n"
+                f"AP awarded today: **{daily_ap:,}/{len(daily) * DAILY_CAP:,}**"
+            ),
+            inline=False,
+        )
+        embed.add_field(
+            name="Configured limits",
+            value=(
+                f"Daily cap: **{DAILY_CAP} AP/player**\\n"
+                + " · ".join(
+                    f"{LABELS[key]}: {REWARDS[key]} AP max"
+                    for key in LABELS
+                )
+                + "\\nDifficulty: Easy 50% · Medium 75% · Hard 100%"
+            ),
+            inline=False,
+        )
+        embed.add_field(
+            name="Daily game breakdown",
+            value="\\n".join(f"{LABELS[key]}: **{game_counts[key]}** scored plays" for key in LABELS),
+            inline=False,
+        )
+        embed.add_field(
+            name="Owner commands",
+            value=(
+                "`a activities admin player @user` · "
+                "`a activities admin reset @user [game|all]` · "
+                "`a activities admin preview [game] [difficulty]`"
+            ),
+            inline=False,
+        )
+        await ctx.send(embed=embed)
+
+    @activities_admin.command(name="player")
+    async def activities_admin_player(self, ctx, member: discord.User):
+        """Inspect one player's Arcade score, attempts, wallet and achievements."""
+        if not await _is_progression_owner(ctx):
+            return await ctx.send("Owner only.")
+        if self._game() is None:
+            return await ctx.send("Mini-game diagnostics unavailable: MuseumGame is not loaded.")
+        _, player = await self._load_player(member.id)
+        daily = player.get("astral_activities")
+        if not isinstance(daily, dict) or daily.get("date") != _today():
+            daily = {"date": _today(), "played": [], "points": 0, "wins": 0}
+        weekly = player.get("astral_activity_week")
+        weekly_points = int(weekly.get("points", 0) or 0) if isinstance(weekly, dict) and weekly.get("week") == _week() else 0
+        played_today = set(daily.get("played", []))
+        game_stats = player.get("arcade_game_stats") if isinstance(player.get("arcade_game_stats"), dict) else {}
+        lines = []
+        for key in LABELS:
+            stats = game_stats.get(key) if isinstance(game_stats.get(key), dict) else {}
+            lines.append(
+                f"**{LABELS[key]}:** {'Used' if key in played_today else 'Available'} today · "
+                f"{int(stats.get('wins', 0) or 0)}/{int(stats.get('plays', 0) or 0)} wins · "
+                f"{int(stats.get('points', 0) or 0)} lifetime AP"
+            )
+        achievements = [
+            value for value in player.get("achievements", [])
+            if isinstance(value, str) and value.startswith("arcade_")
+        ]
+        embed = discord.Embed(title=f"Mini-game record · {member}", color=discord.Color.from_rgb(155, 123, 255))
+        embed.add_field(
+            name="Daily record (UTC)",
+            value=(
+                f"Date: **{_today()}**\\nAP: **{int(daily.get('points', 0) or 0)}/{DAILY_CAP}**\\n"
+                f"Correct answers: **{int(daily.get('wins', 0) or 0)}**\\n"
+                + "\\n".join(lines)
+            ),
+            inline=False,
+        )
+        embed.add_field(
+            name="Long-term progression",
+            value=(
+                f"Lifetime AP: **{int(player.get('astral_activity_points', 0) or 0):,}**\\n"
+                f"Spendable AP: **{int(player.get('astral_activity_spendable_ap', 0) or 0):,}**\\n"
+                f"This week's AP: **{weekly_points:,}**\\n"
+                f"Arcade achievements: **{len(achievements)}**"
+            ),
+            inline=False,
+        )
+        await ctx.send(embed=embed)
+
+    @activities_admin.command(name="reset")
+    async def activities_admin_reset(self, ctx, member: discord.User, game_key: str = "all"):
+        """Reset daily eligibility; lifetime and weekly leaderboard scores remain intact."""
+        if not await _is_progression_owner(ctx):
+            return await ctx.send("Owner only.")
+        key = str(game_key or "all").strip().lower()
+        if key not in {"all", *LABELS.keys()}:
+            return await ctx.send("Invalid game. Use memory, cipher, expedition, raid, or all.")
+        game = self._game()
+        if game is None:
+            return await ctx.send("Mini-game reset unavailable: MuseumGame is not loaded.")
+        async with game._user_lock(member.id):
+            data = await asyncio.to_thread(game._load_saves)
+            player = game._get_player(str(member.id), data)
+            daily = player.get("astral_activities")
+            if not isinstance(daily, dict) or daily.get("date") != _today():
+                daily = {"date": _today(), "played": [], "points": 0, "wins": 0}
+            if key == "all":
+                daily = {"date": _today(), "played": [], "points": 0, "wins": 0}
+            else:
+                daily["played"] = [item for item in daily.get("played", []) if item != key]
+            player["astral_activities"] = daily
+            await game._save_data(data)
+        scope = "all games (daily eligibility and daily AP counter)" if key == "all" else f"{LABELS[key]} eligibility"
+        await ctx.send(
+            f"Reset {scope} for {member.mention}. Lifetime AP, spendable AP and weekly leaderboard scores were not changed.",
+            allowed_mentions=discord.AllowedMentions.none(),
+        )
+
+    @activities_admin.command(name="preview")
+    async def activities_admin_preview(self, ctx, game_key: str, difficulty: str = "medium"):
+        """Generate a no-reward preview without consuming attempts or modifying player data."""
+        if not await _is_progression_owner(ctx):
+            return await ctx.send("Owner only.")
+        key = str(game_key or "").strip().lower()
+        tier = str(difficulty or "medium").strip().lower()
+        if key not in LABELS:
+            return await ctx.send("Invalid game. Use memory, cipher, expedition, or raid.")
+        if tier not in DIFFICULTY_MULTIPLIERS:
+            return await ctx.send("Invalid difficulty. Use easy, medium, or hard.")
+        if key == "memory":
+            reveal, question, answer, options, explanation = _make_memory_challenge("en", tier)
+            prompt = f"{reveal}\\n\\n**Question:** {question}"
+            rounds = [(prompt, answer, options, explanation)]
+        elif key == "raid":
+            rounds = [_make_raid_challenge("en", tier) for _ in range(3)]
+        else:
+            maker = {"cipher": _make_cipher_challenge, "expedition": _make_expedition_challenge}[key]
+            rounds = [maker("en", tier)]
+        embed = discord.Embed(
+            title=f"Preview · {LABELS[key]} · {tier.title()}",
+            description="\\n\\n".join(
+                f"**Round {index + 1}**\\n{item[0]}" for index, item in enumerate(rounds)
+            ),
+            color=discord.Color.from_rgb(85, 200, 232),
+        )
+        for index, item in enumerate(rounds):
+            prompt, answer, options, explanation = item
+            embed.add_field(
+                name=f"Round {index + 1} · Owner answer",
+                value=f"Answer: **{answer}**\\nChoices: {' · '.join(options)}\\n{explanation}",
+                inline=False,
+            )
+        embed.set_footer(text="Preview only — no attempt, AP, Coins or player data changed.")
+        await ctx.send(embed=embed)
+
     @activities.command(name="exchange", description="Exchange earned Astral Points for limited weekly supplies")
     async def activities_exchange(self, ctx, resource: str, amount: int = 1):
         """Exchange spendable AP; lifetime leaderboard points are never deducted."""
