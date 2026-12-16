@@ -581,31 +581,31 @@ HELP_PHRASES["ko"].update({
 HELP_PHRASES["vi"].update({
     "09 / Astral Activities": "09 / Hoạt động Thiên hà",
     "Play skill challenges, explore the Astral leaderboard and earn Astral Points for the leaderboard.": "Chơi thử thách kỹ năng, xem bảng xếp hạng Thiên hà và nhận điểm Astral trên bảng xếp hạng.",
-    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "Mở Ký ức Tinh tú, Mật mã Thiên hà và Thám hiểm Geode. Mỗi trò có một lượt nhận điểm mỗi ngày; phần thưởng chỉ là điểm bảng xếp hạng không thể quy đổi.",
+    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "Chơi bốn dạng Ký ức Chòm sao: nhớ chuỗi, nhớ ngược, nhớ vị trí và đếm ký hiệu. Mỗi trò có một lượt tính điểm mỗi ngày; Ký ức thưởng 200 Xu nếu đúng hoặc 60 Xu nếu sai.",
     "View the Astral Activities Hall of Explorers leaderboard.": "Xem bảng xếp hạng Đại sảnh Nhà thám hiểm Thiên hà.",
 })
 HELP_PHRASES["ja"].update({
     "09 / Astral Activities": "09 / 星界アクティビティ",
     "Play skill challenges, explore the Astral leaderboard and earn Astral Points for the leaderboard.": "スキルチャレンジをプレイし、星界ランキングを確認してランキング用Astral Pointsを獲得します。",
-    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "星座の記憶、星界暗号、ジオード遠征をプレイします。各ゲームのスコア報酬は1日1回で、報酬は交換不可のランキングポイントのみです。",
+    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "星座の記憶では、順番・逆順・位置・記号の回数を問う4形式が登場します。各ゲームのスコア対象は1日1回で、星座の記憶は正解でコイン200枚、不正解でも60枚を獲得できます。",
     "View the Astral Activities Hall of Explorers leaderboard.": "星界アクティビティの探検家ランキングを表示します。",
 })
 HELP_PHRASES["zh-CN"].update({
     "09 / Astral Activities": "09 / 星界活动",
     "Play skill challenges, explore the Astral leaderboard and earn Astral Points for the leaderboard.": "参与技巧挑战、查看星界排行榜并获得排行榜积分。",
-    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "开启星座记忆、星界密码和晶石远征。每款游戏每天仅有一次计分奖励，奖励仅为不可兑换的排行榜积分。",
+    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "星座记忆包含四种题型：顺序记忆、倒序记忆、位置记忆和符号计数。每款游戏每天只有一次计分机会；星座记忆答对可获得 200 金币，答错可获得 60 金币。",
     "View the Astral Activities Hall of Explorers leaderboard.": "查看星界活动探索者排行榜。",
 })
 HELP_PHRASES["hi"].update({
     "09 / Astral Activities": "09 / एस्ट्रल गतिविधियाँ",
     "Play skill challenges, explore the Astral leaderboard and earn Astral Points for the leaderboard.": "कौशल चुनौतियाँ खेलें, एस्ट्रल लीडरबोर्ड देखें और लीडरबोर्ड अंक कमाएँ।",
-    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "Constellation Memory, Astral Cipher और Geode Expedition खेलें। हर गेम में प्रतिदिन एक स्कोर वाला प्रयास; पुरस्कार केवल गैर-खर्च योग्य लीडरबोर्ड अंक हैं।",
+    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "नक्षत्र स्मृति में चार प्रकार हैं: क्रम याद रखना, उल्टा क्रम, स्थान याद रखना और चिह्नों की गिनती। हर गेम में प्रतिदिन एक स्कोर वाला प्रयास मिलता है; सही उत्तर पर 200 कॉइन्स और गलत उत्तर पर 60 कॉइन्स मिलते हैं।",
     "View the Astral Activities Hall of Explorers leaderboard.": "Astral Activities के Hall of Explorers लीडरबोर्ड को देखें।",
 })
 HELP_PHRASES["ko"].update({
     "09 / Astral Activities": "09 / 아스트랄 활동",
     "Play skill challenges, explore the Astral leaderboard and earn Astral Points for the leaderboard.": "실력 도전을 플레이하고 아스트랄 순위를 확인하며 랭킹 포인트를 획득하세요.",
-    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "별자리 기억, 아스트랄 암호, 지오드 원정을 플레이합니다. 각 게임은 하루 한 번 점수 보상을 받을 수 있으며 보상은 교환할 수 없는 랭킹 포인트뿐입니다.",
+    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "별자리 기억은 순서, 역순, 위치, 기호 개수 세기의 네 가지 형식으로 진행됩니다. 각 게임은 하루 한 번 점수가 기록되며, 별자리 기억은 정답 시 코인 200개, 오답 시 60개를 지급합니다.",
     "View the Astral Activities Hall of Explorers leaderboard.": "아스트랄 활동 탐험가 명예의 전당 순위를 확인하세요.",
 })
 
