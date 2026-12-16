@@ -664,3 +664,16 @@ def help_text(language: str, value: str, fallback=None) -> str:
                 result = result.replace(slot, captured, 1)
             return result
     return fallback(locale, value) if fallback is not None else value
+
+for _locale, _translation in {
+    "vi": "Chơi tám cơ chế Ký ức Chòm sao và bốn dạng Mật mã Thiên hà: phương trình rune, chuỗi số, chuyển đổi nhị phân và giải mã Caesar. Mỗi trò có một lượt tính điểm mỗi ngày.",
+    "ja": "星座の記憶8種類と、星界暗号の4形式（ルーン方程式、数列、2進数変換、シーザー暗号解読）をプレイできます。各ゲームのスコア対象は1日1回です。",
+    "zh-CN": "体验八种星座记忆玩法，以及四种星界密码题型：符文方程、数字序列、二进制转换和凯撒移位解码。每款游戏每天只有一次计分机会。",
+    "hi": "नक्षत्र स्मृति के आठ तरीके और एस्ट्रल सिफर के चार प्रारूप खेलें: रूण समीकरण, संख्या क्रम, बाइनरी रूपांतरण और सीज़र शिफ्ट डिकोडिंग। हर गेम में प्रतिदिन एक स्कोर वाला प्रयास मिलता है।",
+    "ko": "별자리 기억의 8가지 방식과 아스트랄 암호의 4가지 형식(룬 방정식, 숫자 수열, 2진수 변환, 카이사르 암호 해독)을 플레이하세요. 각 게임은 하루 한 번 점수가 기록됩니다.",
+    "es": "Juega ocho mecánicas de Memoria de constelaciones y cuatro formatos de Cifrado astral: ecuaciones rúnicas, secuencias numéricas, conversión binaria y descifrado César. Un intento puntuable por juego al día.",
+    "fr": "Jouez à huit mécaniques de Mémoire des constellations et quatre formats de Chiffre astral : équations runiques, suites numériques, conversion binaire et déchiffrement de César. Une tentative comptabilisée par jeu et par jour.",
+    "de": "Spiele acht Varianten des Sternbild-Gedächtnisses und vier Formate des Astral-Codes: Runengleichungen, Zahlenfolgen, Binärumwandlung und Caesar-Entschlüsselung. Ein gewerteter Versuch pro Spiel und Tag."
+}.items():
+    HELP_PHRASES.setdefault(_locale, {})["Play eight Constellation Memory mechanics and four Astral Cipher formats: rune equations, number sequences, binary conversion and Caesar-shift decoding. One scored attempt per game each day."] = _translation
+
