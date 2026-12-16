@@ -1449,6 +1449,10 @@ def _build_owner_secret_embed() -> discord.Embed:
           "• a admin_activities @user — Inspect lifetime/spendable AP, daily/weekly scores, game wins and exchange ledger.\n"
           "• a progression_sync — Reconcile earned level roles for saved members in this server.\n"
           "• a admin_activity_reset @user — Reset only Arcade scores, AP wallets and Arcade achievements; all other Museum progress is preserved.\n"
+          "• a activities admin — Daily game/AP health and reward-cap breakdown.\n"
+          "• a activities admin player @user — Inspect daily eligibility, per-game wins and AP wallets.\n"
+          "• a activities admin reset @user [game|all] — Reset daily eligibility without changing lifetime/weekly scores.\n"
+          "• a activities admin preview [game] [difficulty] — Generate a no-reward test challenge.\n"
           "• Player: a activities exchange <coins|shards|rough> [amount] — Exchange spendable AP within weekly caps."
       ),
       inline=False,
