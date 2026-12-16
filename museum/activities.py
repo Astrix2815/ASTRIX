@@ -15,6 +15,7 @@ from museum.arcade_progression import (
     season_for_week, weekly_ap_remaining,
 )
 from museum.i18n import localize_view, normalize_language, ui_text
+from museum.player_progression import MAIN_ROLE_LADDER, evaluate_player_roles
 
 DAILY_CAP = 100
 REWARDS = {"memory": 30, "cipher": 30, "expedition": 20, "raid": 20}
@@ -860,10 +861,6 @@ class AstralActivities(commands.Cog):
         self.bot = bot
         self._progression_reconcile_started = False
 
-    from museum.player_progression import (
-        MAIN_ROLE_LADDER, evaluate_player_roles, progression_score,
-    )
-
     _PROGRESSION_ROLE_TIERS = MAIN_ROLE_LADDER
     _COLLECTION_ROLE_NAMES = (
         "Restorer", "Archivist", "Historian", "Golden Seeker",
@@ -872,6 +869,12 @@ class AstralActivities(commands.Cog):
     _ACTIVITY_ROLE_NAMES = (
         "Expedition Specialist", "Geode Breaker", "Arcade Challenger",
         "Cipher Master", "Memory Keeper", "Raid Conqueror",
+    )
+    _LEGACY_MAIN_ROLE_NAMES = tuple(
+        f"ASTRIX • Lv.{level:02d} — {label}" for level, label in (
+            (5, "Wayfinder"), (10, "Explorer"), (20, "Pathfinder"),
+            (35, "Curator"), (50, "Luminary"), (75, "Ascendant"), (100, "Paragon"),
+        )
     )
     _SPECIAL_ROLE_NAMES = (
         "Arcade Champion", "Seasonal Champion", "Museum Curator",
@@ -952,7 +955,8 @@ class AstralActivities(commands.Cog):
         if main_role is None:
             return "role_missing"
         managed_main = {item[1] for item in self._PROGRESSION_ROLE_TIERS}
-        current_main = [role for role in member.roles if role.name in managed_main]
+        legacy_main = set(self._LEGACY_MAIN_ROLE_NAMES)
+        current_main = [role for role in member.roles if role.name in managed_main or role.name in legacy_main]
         remove_main = [role for role in current_main if role.id != main_role.id]
         earned_names = {
             f"ASTRIX • {name}" for name in result["collection"] | result["activity"]
@@ -1208,6 +1212,19 @@ class AstralActivities(commands.Cog):
         except (discord.NotFound, discord.HTTPException):
             pass
 
+    async def _sync_roles_for_user(self, uid):
+        game = self._game()
+        if game is None:
+            return
+        try:
+            player = await asyncio.to_thread(game._load_player_snapshot, str(uid))
+        except Exception:
+            return
+        for guild in self.bot.guilds:
+            member = guild.get_member(int(uid))
+            if member is not None:
+                await self._sync_progression_role(member, player=player)
+
     async def record_result(self, uid, key, score, correct):
         import asyncio
         game = self._game()
@@ -1234,6 +1251,7 @@ class AstralActivities(commands.Cog):
                 player["astral_activity_week"] = week
             week["points"] = int(week.get("points", 0)) + awarded
             await game._save_data(data)
+        await self._sync_roles_for_user(uid)
         result_template = (
             "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. "
             "Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics."
