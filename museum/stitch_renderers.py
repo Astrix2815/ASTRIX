@@ -2165,10 +2165,10 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
         "raid": "Astral Raid",
     }
     game_descriptions = {
-        "memory": "Memorize the constellation, then identify its matching sequence.",
-        "cipher": "Decode the archive transmission using the displayed cipher clues.",
-        "expedition": "Compare scanner readings and identify the correct expedition sector.",
-        "raid": "Read the tactical encounter and strike the exposed sector.",
+        "memory": "MEMORY · 8 MODES",
+        "cipher": "CIPHER · 4 PUZZLES",
+        "expedition": "EXPEDITION · 4 SCANS",
+        "raid": "RAID · 4 ENCOUNTERS",
     }
     accents = {
         "memory": ui.PRIMARY, "cipher": ui.SECONDARY,
@@ -2418,15 +2418,12 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
                 box = (margin, y, width-margin, min(height-24, y+row_h))
                 _panel(draw, box, label, accent=color, fill=ui.SURFACE_CARD)
                 _text(draw, (box[0]+20, box[1]+53), symbol, 34, color, True)
-                lines = _wrap_preserving_lines(
-                    draw, ui_text(locale, game_descriptions[key]), _font(17),
-                    inner_w-82, 3,
-                )
-                _draw_lines(draw, box[0]+68, box[1]+55, lines, 17,
-                            ui.ON_MUTED, leading=24)
+                # Phone cards are deliberately compact: title + one short
+                # mechanic tag. The Discord buttons below the banner do the work.
+                _text(draw, (box[0]+68, box[1]+61),
+                      ui_text(locale, game_descriptions[key]), 16, ui.ON_MUTED, True)
                 _text(draw, (box[0]+20, box[3]-31),
-                      ui_text(locale, copy("SELECT GAME · THEN CHOOSE DIFFICULTY")),
-                      12, color, True, True)
+                      ui_text(locale, "TAP TO OPEN"), 12, color, True, True)
         else:
             card_gap = 16
             card_w = (inner_w-card_gap)//2
@@ -2438,16 +2435,21 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
                 color = accents[key]
                 box = (x,y,x+card_w,y+card_h)
                 _panel(draw, box, label, accent=color, fill=ui.SURFACE_CARD)
-                _text(draw, (x+24,y+60), symbol, 42, color, True)
-                lines = _wrap_preserving_lines(
-                    draw, ui_text(locale, game_descriptions[key]), _font(18),
-                    card_w-100, 3,
-                )
-                _draw_lines(draw, x+88, y+64, lines, 18,
-                            ui.ON_MUTED, leading=26)
+                # Desktop uses a larger artwork-like emblem panel beside
+                # concise copy, matching the Index card rhythm.
+                emblem_cx, emblem_cy = x+82, y+card_h//2+8
+                draw.ellipse((emblem_cx-48,emblem_cy-48,emblem_cx+48,emblem_cy+48),
+                             fill=(*color,28), outline=(*color,190), width=2)
+                draw.ellipse((emblem_cx-36,emblem_cy-36,emblem_cx+36,emblem_cy+36),
+                             outline=(*color,100), width=1)
+                _text_center(draw, emblem_cx, emblem_cy-30, symbol, 54, color, True)
+                tx = x+154
+                _text(draw, (tx,y+card_h//2-18),
+                      ui_text(locale, game_descriptions[key]), 19, ui.ON_SURFACE, True)
+                _text(draw, (tx,y+card_h//2+18),
+                      ui_text(locale, "TAP TO OPEN"), 13, color, True, True)
                 _text(draw, (x+24,y+card_h-38),
-                      ui_text(locale, copy("SELECT GAME · THEN CHOOSE DIFFICULTY")),
-                      13, color, True, True)
+                      ui_text(locale, "ASTRAL ARCADE"), 12, ui.ON_SUBTLE, True, True)
         return image.convert("RGB")
 
     if game_key == "difficulty":
