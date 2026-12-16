@@ -40,7 +40,7 @@ from museum.phone_mode import (
 )
 from museum.automation import build_best_armament_loadout
 from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments
-from museum.redeem import REDEEM_CODES, normalize_redeem_code
+from museum.redeem import (REDEEM_CODES, normalize_redeem_code, ANNOUNCEMENT_CHANNEL_ID, ANNOUNCEMENT_ROLE_ID, CODE_DURATION_DAYS)
 from museum.resonance import (
     build_recommendation_embed,
     get_recommendations,
@@ -528,6 +528,7 @@ class MuseumGame(commands.Cog):
     self._by_tier: dict[str, list[str]] = {}
     self._all_pool_keys: list[str] = []
     self._redeem_announcement_checked = False
+    self._redeem_view_registered = False
 
     self._legacy_curio_names: frozenset[str] = frozenset()
     self._sync_character_registry(force=True)
@@ -3737,8 +3738,11 @@ class MuseumGame(commands.Cog):
     if self._redeem_announcement_checked:
       return
     self._redeem_announcement_checked = True
-    channel_id = 1582444453182840975
-    role_id = 1582443927439544390
+    channel_id = ANNOUNCEMENT_CHANNEL_ID
+    role_id = ANNOUNCEMENT_ROLE_ID
+    if not self._redeem_view_registered:
+      self.bot.add_view(RedeemCodeCopyView())
+      self._redeem_view_registered = True
     try:
       channel = self.bot.get_channel(channel_id) or await self.bot.fetch_channel(channel_id)
       if not hasattr(channel, "send"):
@@ -3749,7 +3753,7 @@ class MuseumGame(commands.Cog):
         if isinstance(state, dict) and state.get("message_id"):
           return
         now = datetime.now().astimezone()
-        expires_at = now + timedelta(days=30)
+        expires_at = now + timedelta(days=CODE_DURATION_DAYS)
         expiry_unix = int(expires_at.timestamp())
         embed = discord.Embed(
             title="✦ ASTRIX · CELESTIAL GIFT DROP ✦",
