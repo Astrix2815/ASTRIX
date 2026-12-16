@@ -81,9 +81,10 @@ class PullPhoneLayoutTests(unittest.TestCase):
         import tempfile
         from unittest.mock import patch
 
+        from PIL import Image
         with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as image:
-            image.write(b"not-a-real-image-but-an-existing-attachment")
             image_path = image.name
+        Image.new("RGB", (2400, 1600), (80, 70, 120)).save(image_path, format="PNG")
         try:
             with patch("museum.views._saved_phone_mode", return_value=True):
                 view = PullBannerView(cog=None, user_id=123, results=[])
@@ -101,7 +102,7 @@ class PullPhoneLayoutTests(unittest.TestCase):
                 embed, files = view.build_payload()
             self.assertLess(len(embed.description), 140)
             self.assertFalse(any("Summon Rates" in field.name for field in embed.fields))
-            self.assertEqual(embed.image.url, f"attachment://{os.path.basename(image_path)}")
+            self.assertEqual(embed.image.url, "attachment://astrix_pull_discovery.webp")
             self.assertEqual(len(files), 1)
             panel.assert_not_called()
             for attachment in files:
