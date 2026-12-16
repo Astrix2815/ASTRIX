@@ -2431,19 +2431,32 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
         ]
         start_y = top + summary_h + gap
         if phone_mode:
-            row_h = max(145, (height - start_y - 38 - gap*3)//4)
+            # Phone is a separate 2×2 dashboard, not a vertically stacked PC
+            # menu. The select menus below the banner handle all navigation.
+            card_gap = 12
+            card_w = (inner_w-card_gap)//2
+            card_h = (height-start_y-34-card_gap)//2
             for idx, (key, symbol, label) in enumerate(labels):
-                y = start_y + idx*(row_h+gap)
+                col, row = idx % 2, idx // 2
+                x = margin + col*(card_w+card_gap)
+                y = start_y + row*(card_h+card_gap)
                 color = accents[key]
-                box = (margin, y, width-margin, min(height-24, y+row_h))
+                box = (x, y, x+card_w, y+card_h)
                 _panel(draw, box, label, accent=color, fill=ui.SURFACE_CARD)
-                _text(draw, (box[0]+20, box[1]+53), symbol, 34, color, True)
-                # Phone cards are deliberately compact: title + one short
-                # mechanic tag. The Discord buttons below the banner do the work.
-                _text(draw, (box[0]+68, box[1]+61),
-                      copy(game_descriptions[key]), 16, ui.ON_MUTED, True)
-                _text(draw, (box[0]+20, box[3]-31),
-                      f"UP TO { {'memory': 30, 'cipher': 30, 'expedition': 20, 'raid': 20}[key] } AP  ·  {ui_text(locale, 'Available').upper()}", 12, color, True, True)
+                cx = x + card_w//2
+                cy = y + 94
+                draw.ellipse((cx-42, cy-42, cx+42, cy+42),
+                             fill=(*color, 28), outline=(*color, 185), width=2)
+                _text_center(draw, cx, cy-25, symbol, 46, color, True)
+                mechanic = _wrap_preserving_lines(
+                    draw, copy(game_descriptions[key]), _font(15, True),
+                    card_w-34, 2,
+                )
+                _draw_lines(draw, x+17, y+154, mechanic, 15,
+                            ui.ON_MUTED, True, leading=21)
+                _text_center(draw, cx, box[3]-29,
+                             f"UP TO { {'memory': 30, 'cipher': 30, 'expedition': 20, 'raid': 20}[key] } AP",
+                             12, color, True, True)
         else:
             card_gap = 16
             card_w = (inner_w-card_gap)//2

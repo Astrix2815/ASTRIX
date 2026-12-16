@@ -670,28 +670,42 @@ class ActivitiesHub(discord.ui.View):
     def __init__(self, cog, owner_id, language):
         super().__init__(timeout=300)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
-        for key, emoji in (("memory", "✨"), ("cipher", "🔐"), ("expedition", "🧭"), ("raid", "⚔️")):
-            button = discord.ui.Button(
-                label=_activity_label(language, key), emoji=emoji,
-                style=discord.ButtonStyle.primary,
-            )
-            button.callback = self._callback(key)
-            self.add_item(button)
-        for key, label, emoji in (
-            ("layout", "Phone / PC Layout", "📱"),
-            ("statistics", "Statistics", "📊"),
-            ("exchange", "Resource Exchange", "💱"),
-            ("cosmetics", "Cosmetics", "✨"),
-            ("season", "Season Rewards", "🏅"),
-            ("history", "History", "📜"),
-        ):
-            button = discord.ui.Button(
-                label=ui_text(language, label), emoji=emoji,
-                style=discord.ButtonStyle.secondary,
-            )
-            button.callback = self._menu_callback(key)
-            self.add_item(button)
+        game_options = [discord.SelectOption(label=_activity_label(language, key)[:100], value=key, emoji=emoji)
+                        for key, emoji in (("memory", "✨"), ("cipher", "🔐"), ("expedition", "🧭"), ("raid", "⚔️"))]
+        game_select = discord.ui.Select(placeholder=ui_text(language, "Choose an activity"),
+                                        min_values=1, max_values=1, options=game_options, row=0)
+        game_select.callback = self._select_game
+        self.add_item(game_select)
+        menu_options = [discord.SelectOption(label=ui_text(language, label)[:100], value=key, emoji=emoji)
+                        for key, label, emoji in (
+                            ("layout", "Phone / PC Layout", "📱"), ("statistics", "Statistics", "📊"),
+                            ("exchange", "Resource Exchange", "💱"), ("cosmetics", "Cosmetics", "✨"),
+                            ("season", "Season Rewards", "🏅"), ("history", "History", "📜"))]
+        menu_select = discord.ui.Select(placeholder=ui_text(language, "More options"),
+                                        min_values=1, max_values=1, options=menu_options, row=1)
+        menu_select.callback = self._select_menu
+        self.add_item(menu_select)
         localize_view(self, language)
+
+    async def _select_game(self, interaction):
+        if not await self.cog._interaction_allowed(interaction):
+            return
+        if interaction.user.id != self.owner_id:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This activity menu belongs to another player."), ephemeral=True)
+        key = interaction.data.get("values", [None])[0]
+        if key in LABELS:
+            await self.cog.open_intro(interaction, key)
+
+    async def _select_menu(self, interaction):
+        if not await self.cog._interaction_allowed(interaction):
+            return
+        if interaction.user.id != self.owner_id:
+            return await interaction.response.send_message(
+                ui_text(self.language, "This activity menu belongs to another player."), ephemeral=True)
+        key = interaction.data.get("values", [None])[0]
+        if key in {"layout", "statistics", "exchange", "cosmetics", "season", "history"}:
+            await self._menu_callback(key)(interaction)
 
     def _menu_callback(self, key):
         async def callback(interaction):
@@ -713,11 +727,11 @@ class ActivitiesHub(discord.ui.View):
                     mode = not current
                     saved["phone_mode"] = mode
                     await game._save_data(data)
-                embed = discord.Embed(
-                    title=ui_text(self.language, "✦ ASTRAL ARCADE DISPLAY"),
-                    description=ui_text(self.language, "Phone layout enabled." if mode else "PC layout enabled."),
-                    color=discord.Color.from_rgb(35, 29, 69),
-                )
+                # Re-render the actual Activities hub immediately in the
+                # newly selected layout instead of replying with a bare status
+                # embed and leaving the old controls on screen.
+                await self.cog.open_hub(interaction, edit=True)
+                return
             elif key == "statistics":
                 stats_by_game = player.get("arcade_game_stats")
                 if not isinstance(stats_by_game, dict):
@@ -883,22 +897,25 @@ class ActivityDifficultyView(discord.ui.View):
         super().__init__(timeout=180)
         self.cog, self.owner_id, self.language, self.key = cog, int(owner_id), language, key
         self.reward_eligible = bool(reward_eligible)
-        for difficulty, label, style in (
-            ("easy", "Easy", discord.ButtonStyle.success),
-            ("medium", "Medium", discord.ButtonStyle.primary),
-            ("hard", "Hard", discord.ButtonStyle.danger),
-        ):
+        options = []
+        for difficulty, label, emoji in (("easy", "Easy", "🟢"), ("medium", "Medium", "🔵"), ("hard", "Hard", "🟠")):
             amount = _difficulty_reward(key, difficulty) if self.reward_eligible else 0
-            button = discord.ui.Button(
-                label=f"{ui_text(language, label)} · {amount} AP",
-                style=style,
-            )
-            button.callback = self._choose(difficulty)
-            self.add_item(button)
-        back = discord.ui.Button(label=ui_text(language, "Back to Hub"), style=discord.ButtonStyle.secondary, row=1)
+            options.append(discord.SelectOption(label=f"{ui_text(language, label)} · {amount} AP"[:100],
+                                                value=difficulty, emoji=emoji))
+        selector = discord.ui.Select(placeholder=ui_text(language, "Choose Difficulty"),
+                                     min_values=1, max_values=1, options=options, row=0)
+        selector.callback = self._select_difficulty
+        self.add_item(selector)
+        back = discord.ui.Button(label=ui_text(language, "Back to Hub"),
+                                 style=discord.ButtonStyle.secondary, row=1)
         back.callback = self._back
         self.add_item(back)
         localize_view(self, language)
+
+    async def _select_difficulty(self, interaction):
+        selected = interaction.data.get("values", [None])[0]
+        if selected in {"easy", "medium", "hard"}:
+            await self._choose(selected)(interaction)
 
     def _choose(self, difficulty):
         async def callback(interaction):
@@ -935,17 +952,24 @@ class ActivityGameView(discord.ui.View):
         self.difficulty, self.phone_mode = str(difficulty), bool(phone_mode)
         self.explanation, self.finished = explanation, False
         self.message = None
-        for option in options:
-            button = discord.ui.Button(
-                label=ui_text(language, str(option))[:80],
-                style=discord.ButtonStyle.secondary,
-            )
-            button.callback = self._choose(str(option))
-            self.add_item(button)
-        back = discord.ui.Button(label=ui_text(language, "Back to Hub"), style=discord.ButtonStyle.secondary, row=1)
+        self.options = [str(option) for option in options]
+        selector = discord.ui.Select(
+            placeholder=ui_text(language, "Choose your answer"),
+            min_values=1, max_values=1,
+            options=[discord.SelectOption(label=ui_text(language, option)[:100], value=option)
+                     for option in self.options], row=0)
+        selector.callback = self._select_answer
+        self.add_item(selector)
+        back = discord.ui.Button(label=ui_text(language, "Back to Hub"),
+                                 style=discord.ButtonStyle.secondary, row=1)
         back.callback = self._back_to_hub
         self.add_item(back)
         localize_view(self, language)
+
+    async def _select_answer(self, interaction):
+        choice = interaction.data.get("values", [None])[0]
+        if choice in self.options:
+            await self._choose(choice)(interaction)
 
     async def _back_to_hub(self, interaction):
         if not await self.cog._interaction_allowed(interaction):
@@ -1096,17 +1120,24 @@ class RaidBattleView(discord.ui.View):
     def _build_buttons(self):
         self.clear_items()
         _, _, options, _ = self.encounters[self.turn_index]
-        for option in options:
-            button = discord.ui.Button(
-                label=ui_text(self.language, str(option))[:80],
-                style=discord.ButtonStyle.secondary,
-            )
-            button.callback = self._choose(str(option))
-            self.add_item(button)
-        back = discord.ui.Button(label=ui_text(self.language, "Back to Hub"), style=discord.ButtonStyle.secondary, row=1)
+        self.options = [str(option) for option in options]
+        selector = discord.ui.Select(
+            placeholder=ui_text(self.language, "Choose your target"),
+            min_values=1, max_values=1,
+            options=[discord.SelectOption(label=ui_text(self.language, option)[:100], value=option)
+                     for option in self.options], row=0)
+        selector.callback = self._select_target
+        self.add_item(selector)
+        back = discord.ui.Button(label=ui_text(self.language, "Back to Hub"),
+                                 style=discord.ButtonStyle.secondary, row=1)
         back.callback = self._back_to_hub
         self.add_item(back)
         localize_view(self, self.language)
+
+    async def _select_target(self, interaction):
+        choice = interaction.data.get("values", [None])[0]
+        if choice in self.options:
+            await self._choose(choice)(interaction)
 
     async def _back_to_hub(self, interaction):
         if not await self.cog._interaction_allowed(interaction):
@@ -1885,7 +1916,7 @@ class AstralActivities(commands.Cog):
             print(f"[ASTRIX] activity banner fallback: {type(exc).__name__}: {exc}", flush=True)
             return None
 
-    async def open_hub(self, interaction):
+    async def open_hub(self, interaction, edit=False):
         if not await self._interaction_allowed(interaction):
             return
         language = await self._language(interaction.user.id)
@@ -1916,16 +1947,21 @@ class AstralActivities(commands.Cog):
             ui_text(language, "One scored attempt per game each day. Practice remains unlimited after rewards are claimed."),
             [f"{remaining}/{DAILY_CAP} AP", f"{len(played)}/4 CLEARED"], phone_mode, language,
         )
+        view = ActivitiesHub(self, interaction.user.id, language)
         if visual is not None:
             embed.set_image(url="attachment://astral_arcade.png")
-            await interaction.response.send_message(
-                embed=embed, view=ActivitiesHub(self, interaction.user.id, language),
-                ephemeral=True, file=visual,
-            )
+            if edit:
+                await interaction.response.edit_message(
+                    embed=embed, view=view, attachments=[visual],
+                )
+            else:
+                await interaction.response.send_message(
+                    embed=embed, view=view, ephemeral=True, file=visual,
+                )
+        elif edit:
+            await interaction.response.edit_message(embed=embed, view=view, attachments=[])
         else:
-            await interaction.response.send_message(
-                embed=embed, view=ActivitiesHub(self, interaction.user.id, language), ephemeral=True,
-            )
+            await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
 
     async def open_intro(self, interaction, key):
         if not await self._interaction_allowed(interaction):
