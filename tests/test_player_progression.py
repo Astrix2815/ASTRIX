@@ -13,11 +13,17 @@ class PlayerProgressionTests(unittest.TestCase):
         self.assertEqual(result["score"]["dimensions"]["museum"], 0)
         self.assertEqual(result["score"]["dimensions"]["dig"], 6)
 
-    def test_collector_progresses_and_keeps_all_collection_roles(self):
+    def test_collection_progression_keeps_only_highest_rank(self):
         player = {"museum_lv": 1, "dig_lv": 1, "completed": [f"entry-{i}" for i in range(400)]}
         result = progression.evaluate_player_roles(player)
         self.assertEqual(result["main"], "ASTRIX • Explorer")
-        self.assertEqual(len(result["collection"]), 6)
+        self.assertEqual(result["collection"], {"Astral Collector"})
+
+    def test_mythic_progression_keeps_only_highest_rank(self):
+        chosen = progression.evaluate_player_roles({"achievements": ["mythic_owner"]})
+        sovereign = progression.evaluate_player_roles({"achievements": ["mythic_owner", "mythic_5"]})
+        self.assertEqual(chosen["achievement"], {"Mythic Chosen"})
+        self.assertEqual(sovereign["achievement"], {"Astral Sovereign"})
 
     def test_arcade_and_achievement_progress_are_independent(self):
         player = {
@@ -100,16 +106,20 @@ class PlayerProgressionTests(unittest.TestCase):
 
 
 
-    def test_sync_targets_only_exact_legacy_explorer_role_id(self):
+    def test_sync_targets_all_managed_role_holders_and_saved_players(self):
         legacy_id = progression.LEGACY_EXPLORER_ROLE_ID
-        targets = progression.progression_sync_target_ids({
-            "101": [],
-            "202": [legacy_id],
-            "303": [1582443916698063035, 999],
-            "404": [999],
-            "505": [legacy_id, 123],
-        })
-        self.assertEqual(targets, ["202", "303", "505"])
+        targets = progression.progression_sync_target_ids(
+            {
+                "101": [],
+                "202": [legacy_id],
+                "303": [2001],
+                "404": [999],
+                "505": [2002, 123],
+            },
+            managed_role_ids={2001, 2002},
+            saved_player_ids={"101", "404"},
+        )
+        self.assertEqual(targets, ["101", "202", "303", "404", "505"])
 
 
 if __name__ == "__main__":
