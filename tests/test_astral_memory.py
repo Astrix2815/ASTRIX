@@ -18,7 +18,7 @@ class ConstellationMemoryTests(unittest.TestCase):
     def test_reveal_count_matches_the_generated_sequence(self):
         for _ in range(100):
             reveal, *_ = _make_memory_challenge("en")
-            match = re.search(r"Memorize these (\\d+) symbols", reveal)
+            match = re.search(r"Memorize these (\d+) symbols", reveal)
             self.assertIsNotNone(match, reveal)
             count = int(match.group(1))
             self.assertGreaterEqual(count, 4)
