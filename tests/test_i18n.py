@@ -305,6 +305,12 @@ class LocalizationTests(unittest.TestCase):
                     missing.append((locale, source))
         self.assertEqual(missing, [], "Untranslated static Discord UI copy: " + repr(missing))
 
+    def test_progression_sync_description_is_translated_for_all_locales(self):
+        phrase = "Audit and reconcile progression roles in this server"
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            with self.subTest(locale=locale):
+                self.assertNotEqual(ui_text(locale, phrase), phrase)
+
     def test_build_search_help_is_fully_translated(self):
         title = ui_text("vi", "⌕ Browse & search")
         description = ui_text(
