@@ -802,7 +802,7 @@ class AstralActivities(commands.Cog):
         played = sum(len(set(r.get("played", [])) & set(LABELS)) for r in active)
         daily_ap = sum(max(0, int(r.get("points", 0))) for r in active)
         embed = discord.Embed(
-            title="🛠️ ASTRIX · Mini-Game Operations",
+            title=ui_text(await self._language(ctx.author.id), "ASTRIX · Mini-Game Operations"),
             description=f"UTC day: **{today}**\nRegistered player records: **{len(players):,}**",
             color=discord.Color.blurple(),
         )
