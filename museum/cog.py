@@ -471,6 +471,16 @@ def _default_registry() -> tuple[dict[str, dict], list[dict]]:
 
 class MuseumGame(commands.Cog):
 
+  async def interaction_check(self, interaction: discord.Interaction) -> bool:
+    if is_allowed_gameplay_channel(interaction.channel):
+      return True
+    if not interaction.response.is_done():
+      await interaction.response.send_message(
+          "🎮 Gameplay commands are only available in the designated ASTRIX game categories.",
+          ephemeral=True,
+      )
+    return False
+
   async def cog_check(self, ctx: commands.Context) -> bool:
     if is_allowed_gameplay_channel(ctx.channel):
       return True
