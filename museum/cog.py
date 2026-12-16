@@ -4134,11 +4134,17 @@ class MuseumGame(commands.Cog):
     async with self._user_lock(ctx.author.id):
       data = self._load_saves()
       player = self._get_player(str(ctx.author.id), data)
-      unlocked = [
-          ACHIEVEMENT_MAP[a]["title"]
-          for a in player.get("achievements", [])
-          if a in ACHIEVEMENT_MAP
-      ]
+      unlocked = list(dict.fromkeys([
+          *[
+              ACHIEVEMENT_MAP[a]["title"]
+              for a in player.get("achievements", [])
+              if a in ACHIEVEMENT_MAP
+          ],
+          *[
+              title for title in (player.get("astral_arcade_titles") or [])
+              if isinstance(title, str) and title.strip()
+          ],
+      ]))
       if not unlocked:
         return await self._send_localized(ctx, "🔒 No Titles unlocked yet! Check `a ach`.")
       if not title_name:
@@ -4155,9 +4161,10 @@ class MuseumGame(commands.Cog):
           return await self._send_localized(ctx, f"❌ Title `{title_name}` not unlocked.")
       player["equipped_title"] = chosen
       await self._save_data(data)
-      await self._send_localized(ctx, 
-          f"🎖️ Equipped Title **`{chosen}`** — Buff:"
-          f" **{TITLE_TO_ACH[chosen]['buff_text']}**"
+      achievement = TITLE_TO_ACH.get(chosen)
+      buff_text = achievement["buff_text"] if achievement else "Cosmetic title · no gameplay buff"
+      await self._send_localized(ctx,
+          f"🎖️ Equipped Title **`{chosen}`** — **{buff_text}**"
       )
 
   @commands.hybrid_command(
