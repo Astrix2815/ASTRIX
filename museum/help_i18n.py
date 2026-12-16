@@ -541,7 +541,7 @@ HELP_PHRASES["vi"].update({
     "✦ Build & Weapon Archive": "✦ Kho Build và Vũ khí",
     "Feature Request": "Đề xuất tính năng", "Balance Change": "Thay đổi cân bằng",
     "Bug Report": "Báo lỗi", "UI / UX": "Giao diện / Trải nghiệm",
-    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "Chơi bốn dạng Ký ức Chòm sao: nhớ chuỗi, nhớ ngược, nhớ vị trí và đếm ký hiệu. Mỗi trò có một lượt tính điểm mỗi ngày; Ký ức thưởng 200 Xu nếu đúng hoặc 60 Xu nếu sai.",
+    "Play eight Constellation Memory mechanics: Stellar Sequence, Astral Grid, Relic Match, Reality Shift, Echo Recall, Chrono Echo, Pattern Forge and Nebula Path. One scored attempt per game each day.": "Chơi tám cơ chế Ký ức Tinh tú: Chuỗi Tinh tú, Lưới Thiên hà, Ghép Di vật, Dịch chuyển Thực tại, Hồi âm Ký ức, Hồi âm Thời gian, Rèn Mẫu hình và Đường đi Tinh vân. Mỗi trò có một lượt tính điểm mỗi ngày.",
 })
 HELP_PHRASES["ja"].update({
     "Character Build Directory": "キャラクタービルド一覧", "Weapon / Armament Guide": "武器・装備ガイド",
@@ -549,7 +549,7 @@ HELP_PHRASES["ja"].update({
     "✦ Build & Weapon Archive": "✦ ビルド・武器アーカイブ",
     "Feature Request": "機能リクエスト", "Balance Change": "バランス調整",
     "Bug Report": "不具合報告", "UI / UX": "画面・操作性",
-    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "星座の記憶では、順番・逆順・位置・記号の回数を問う4形式が登場します。各ゲームのスコア対象は1日1回で、星座の記憶は正解でコイン200枚、不正解でも60枚を獲得できます。",
+    "Play eight Constellation Memory mechanics: Stellar Sequence, Astral Grid, Relic Match, Reality Shift, Echo Recall, Chrono Echo, Pattern Forge and Nebula Path. One scored attempt per game each day.": "星座の記憶には、星のシーケンス、星界グリッド、遺物合わせ、リアリティシフト、エコーリコール、クロノエコー、パターンフォージ、星雲ルートの8種類があります。各ゲームのスコア対象は1日1回です。",
 })
 HELP_PHRASES["zh-CN"].update({
     "Character Build Directory": "角色配装目录", "Weapon / Armament Guide": "武装指南",
@@ -557,7 +557,7 @@ HELP_PHRASES["zh-CN"].update({
     "✦ Build & Weapon Archive": "✦ 配装与武装档案",
     "Feature Request": "功能建议", "Balance Change": "平衡性调整",
     "Bug Report": "错误报告", "UI / UX": "界面 / 体验",
-    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "星座记忆包含四种题型：顺序记忆、倒序记忆、位置记忆和符号计数。每款游戏每天只有一次计分机会；星座记忆答对可获得 200 金币，答错可获得 60 金币。",
+    "Play eight Constellation Memory mechanics: Stellar Sequence, Astral Grid, Relic Match, Reality Shift, Echo Recall, Chrono Echo, Pattern Forge and Nebula Path. One scored attempt per game each day.": "星座记忆包含八种玩法：星辰序列、星界网格、遗物配对、现实偏移、回声回忆、时序回声、图案锻造和星云路径。每款游戏每天只有一次计分机会。",
 })
 HELP_PHRASES["hi"].update({
     "Character Build Directory": "पात्र बिल्ड निर्देशिका", "Weapon / Armament Guide": "हथियार / उपकरण मार्गदर्शिका",
@@ -565,7 +565,7 @@ HELP_PHRASES["hi"].update({
     "✦ Build & Weapon Archive": "✦ बिल्ड और हथियार अभिलेखागार",
     "Feature Request": "फ़ीचर अनुरोध", "Balance Change": "बैलेंस बदलाव",
     "Bug Report": "बग रिपोर्ट", "UI / UX": "उपयोगकर्ता इंटरफ़ेस / अनुभव",
-    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "नक्षत्र स्मृति में चार प्रकार हैं: क्रम याद रखना, उल्टा क्रम, स्थान याद रखना और चिह्नों की गिनती। हर गेम में प्रतिदिन एक स्कोर वाला प्रयास मिलता है; सही उत्तर पर 200 कॉइन्स और गलत उत्तर पर 60 कॉइन्स मिलते हैं।",
+    "Play eight Constellation Memory mechanics: Stellar Sequence, Astral Grid, Relic Match, Reality Shift, Echo Recall, Chrono Echo, Pattern Forge and Nebula Path. One scored attempt per game each day.": "नक्षत्र स्मृति में आठ तरीके हैं: तारकीय क्रम, एस्ट्रल ग्रिड, अवशेष मिलान, वास्तविकता परिवर्तन, प्रतिध्वनि स्मरण, काल प्रतिध्वनि, पैटर्न फोर्ज और नेबुला पथ। हर गेम में प्रतिदिन एक स्कोर वाला प्रयास मिलता है।",
 })
 HELP_PHRASES["ko"].update({
     "Character Build Directory": "캐릭터 빌드 목록", "Weapon / Armament Guide": "무기 / 장비 가이드",
@@ -573,7 +573,7 @@ HELP_PHRASES["ko"].update({
     "✦ Build & Weapon Archive": "✦ 빌드 및 무기 아카이브",
     "Feature Request": "기능 제안", "Balance Change": "밸런스 변경",
     "Bug Report": "버그 신고", "UI / UX": "사용자 인터페이스 / 경험",
-    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "별자리 기억은 순서, 역순, 위치, 기호 개수 세기의 네 가지 형식으로 진행됩니다. 각 게임은 하루 한 번 점수가 기록되며, 별자리 기억은 정답 시 코인 200개, 오답 시 60개를 지급합니다.",
+    "Play eight Constellation Memory mechanics: Stellar Sequence, Astral Grid, Relic Match, Reality Shift, Echo Recall, Chrono Echo, Pattern Forge and Nebula Path. One scored attempt per game each day.": "별자리 기억에는 별의 순서, 성계 격자, 유물 짝맞추기, 현실 변이, 메아리 회상, 시간 메아리, 패턴 제작, 성운 경로의 8가지 방식이 있습니다. 각 게임은 하루 한 번 점수가 기록됩니다.",
 })
 
 
@@ -581,31 +581,31 @@ HELP_PHRASES["ko"].update({
 HELP_PHRASES["vi"].update({
     "09 / Astral Activities": "09 / Hoạt động Thiên hà",
     "Play skill challenges, explore the Astral leaderboard and earn Astral Points for the leaderboard.": "Chơi thử thách kỹ năng, xem bảng xếp hạng Thiên hà và nhận điểm Astral trên bảng xếp hạng.",
-    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "Chơi bốn dạng Ký ức Chòm sao: nhớ chuỗi, nhớ ngược, nhớ vị trí và đếm ký hiệu. Mỗi trò có một lượt tính điểm mỗi ngày; Ký ức thưởng 200 Xu nếu đúng hoặc 60 Xu nếu sai.",
+    "Play eight Constellation Memory mechanics: Stellar Sequence, Astral Grid, Relic Match, Reality Shift, Echo Recall, Chrono Echo, Pattern Forge and Nebula Path. One scored attempt per game each day.": "Chơi tám cơ chế Ký ức Tinh tú: Chuỗi Tinh tú, Lưới Thiên hà, Ghép Di vật, Dịch chuyển Thực tại, Hồi âm Ký ức, Hồi âm Thời gian, Rèn Mẫu hình và Đường đi Tinh vân. Mỗi trò có một lượt tính điểm mỗi ngày.",
     "View the Astral Activities Hall of Explorers leaderboard.": "Xem bảng xếp hạng Đại sảnh Nhà thám hiểm Thiên hà.",
 })
 HELP_PHRASES["ja"].update({
     "09 / Astral Activities": "09 / 星界アクティビティ",
     "Play skill challenges, explore the Astral leaderboard and earn Astral Points for the leaderboard.": "スキルチャレンジをプレイし、星界ランキングを確認してランキング用Astral Pointsを獲得します。",
-    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "星座の記憶では、順番・逆順・位置・記号の回数を問う4形式が登場します。各ゲームのスコア対象は1日1回で、星座の記憶は正解でコイン200枚、不正解でも60枚を獲得できます。",
+    "Play eight Constellation Memory mechanics: Stellar Sequence, Astral Grid, Relic Match, Reality Shift, Echo Recall, Chrono Echo, Pattern Forge and Nebula Path. One scored attempt per game each day.": "星座の記憶には、星のシーケンス、星界グリッド、遺物合わせ、リアリティシフト、エコーリコール、クロノエコー、パターンフォージ、星雲ルートの8種類があります。各ゲームのスコア対象は1日1回です。",
     "View the Astral Activities Hall of Explorers leaderboard.": "星界アクティビティの探検家ランキングを表示します。",
 })
 HELP_PHRASES["zh-CN"].update({
     "09 / Astral Activities": "09 / 星界活动",
     "Play skill challenges, explore the Astral leaderboard and earn Astral Points for the leaderboard.": "参与技巧挑战、查看星界排行榜并获得排行榜积分。",
-    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "星座记忆包含四种题型：顺序记忆、倒序记忆、位置记忆和符号计数。每款游戏每天只有一次计分机会；星座记忆答对可获得 200 金币，答错可获得 60 金币。",
+    "Play eight Constellation Memory mechanics: Stellar Sequence, Astral Grid, Relic Match, Reality Shift, Echo Recall, Chrono Echo, Pattern Forge and Nebula Path. One scored attempt per game each day.": "星座记忆包含八种玩法：星辰序列、星界网格、遗物配对、现实偏移、回声回忆、时序回声、图案锻造和星云路径。每款游戏每天只有一次计分机会。",
     "View the Astral Activities Hall of Explorers leaderboard.": "查看星界活动探索者排行榜。",
 })
 HELP_PHRASES["hi"].update({
     "09 / Astral Activities": "09 / एस्ट्रल गतिविधियाँ",
     "Play skill challenges, explore the Astral leaderboard and earn Astral Points for the leaderboard.": "कौशल चुनौतियाँ खेलें, एस्ट्रल लीडरबोर्ड देखें और लीडरबोर्ड अंक कमाएँ।",
-    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "नक्षत्र स्मृति में चार प्रकार हैं: क्रम याद रखना, उल्टा क्रम, स्थान याद रखना और चिह्नों की गिनती। हर गेम में प्रतिदिन एक स्कोर वाला प्रयास मिलता है; सही उत्तर पर 200 कॉइन्स और गलत उत्तर पर 60 कॉइन्स मिलते हैं।",
+    "Play eight Constellation Memory mechanics: Stellar Sequence, Astral Grid, Relic Match, Reality Shift, Echo Recall, Chrono Echo, Pattern Forge and Nebula Path. One scored attempt per game each day.": "नक्षत्र स्मृति में आठ तरीके हैं: तारकीय क्रम, एस्ट्रल ग्रिड, अवशेष मिलान, वास्तविकता परिवर्तन, प्रतिध्वनि स्मरण, काल प्रतिध्वनि, पैटर्न फोर्ज और नेबुला पथ। हर गेम में प्रतिदिन एक स्कोर वाला प्रयास मिलता है।",
     "View the Astral Activities Hall of Explorers leaderboard.": "Astral Activities के Hall of Explorers लीडरबोर्ड को देखें।",
 })
 HELP_PHRASES["ko"].update({
     "09 / Astral Activities": "09 / 아스트랄 활동",
     "Play skill challenges, explore the Astral leaderboard and earn Astral Points for the leaderboard.": "실력 도전을 플레이하고 아스트랄 순위를 확인하며 랭킹 포인트를 획득하세요.",
-    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "별자리 기억은 순서, 역순, 위치, 기호 개수 세기의 네 가지 형식으로 진행됩니다. 각 게임은 하루 한 번 점수가 기록되며, 별자리 기억은 정답 시 코인 200개, 오답 시 60개를 지급합니다.",
+    "Play eight Constellation Memory mechanics: Stellar Sequence, Astral Grid, Relic Match, Reality Shift, Echo Recall, Chrono Echo, Pattern Forge and Nebula Path. One scored attempt per game each day.": "별자리 기억에는 별의 순서, 성계 격자, 유물 짝맞추기, 현실 변이, 메아리 회상, 시간 메아리, 패턴 제작, 성운 경로의 8가지 방식이 있습니다. 각 게임은 하루 한 번 점수가 기록됩니다.",
     "View the Astral Activities Hall of Explorers leaderboard.": "아스트랄 활동 탐험가 명예의 전당 순위를 확인하세요.",
 })
 
