@@ -315,9 +315,10 @@ def build_phone_overview_embed(
     mode_label = ui_text(locale, "Enabled" if bool(player.get("phone_mode")) else "Disabled")
     phone_enabled = bool(player.get("phone_mode"))
     embed = discord.Embed(
-        title=ui_text(locale, "Phone Overview"),
-        description=ui_text(locale, "Compact phone view for {display_name}. Phone Mode: {enabled}. Rarity and completion are stated in text, not by color alone.").format(
-            display_name=display_name, enabled=mode_label,
+        title="ASTRIX — Phone Overview",
+        description=(
+            f"Compact phone view for {display_name}. Phone Mode: {mode_label}. "
+            "Rarity and completion are stated in text, not by color alone."
         ),
         color=discord.Color.from_rgb(85, 200, 232) if phone_enabled else discord.Color.from_rgb(155, 123, 255),
     )
