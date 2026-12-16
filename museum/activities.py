@@ -51,7 +51,7 @@ def _difficulty_options(answer, options, difficulty, language="en"):
     valid = list(dict.fromkeys(str(item) for item in options))
     if answer not in valid:
         valid.insert(0, answer)
-    wanted = {"easy": 3, "medium": 4, "hard": 8}.get(tier, 4)
+    wanted = {"easy": 3, "medium": 4, "hard": 10}.get(tier, 4)
     count = min(wanted, len(valid))
     result = [answer, *(item for item in valid if item != answer)][:count]
     random.shuffle(result)
@@ -331,7 +331,7 @@ def _make_cipher_challenge(language, difficulty=None):
             start_value = random.randint(11, 39 if tier == "III" else 79)
             gap = random.randint(4, 17 if tier == "III" else 29)
             growth = random.randint(2, 9 if tier == "III" else 17)
-            length = random.randint(8, 10) if tier == "III" else random.randint(11, 13)
+            length = random.randint(12, 15) if tier == "III" else random.randint(17, 20)
             values = []
             current = start_value
             next_gap = gap
@@ -372,8 +372,8 @@ def _make_cipher_challenge(language, difficulty=None):
         bits = (
             random.randint(5, 6) if tier == "I"
             else random.randint(6, 7) if tier == "II"
-            else random.randint(17, 19) if tier == "III"
-            else random.randint(25, 28)
+            else random.randint(24, 28) if tier == "III"
+            else random.randint(31, 35)
         )
         answer = random.randint(2 ** (bits - 1), (2 ** bits) - 1)
         binary = format(answer, f"0{bits}b")
@@ -410,7 +410,7 @@ def _make_cipher_challenge(language, difficulty=None):
     unique = list(dict.fromkeys(str(value) for value in options))
     if str(answer) not in unique:
         unique.insert(0, str(answer))
-    target_count = 10 if exact_high_tier else 5
+    target_count = 12 if exact_high_tier else 5
     while len(unique) < target_count:
         candidate = f"{answer}{len(unique)}" if mode == "caesar" else str(int(answer) + len(unique) + 2)
         if candidate not in unique:
@@ -467,16 +467,21 @@ def _make_sector_deduction_challenge(language, difficulty, sectors):
     def is_eligible(row):
         if impossible:
             return (row["frequency"] + row["pressure"] + row["resonance"] + row["drift"]) % 3 == 0
-        return row["frequency"] % 2 == 1
+        return (
+            row["frequency"] % 2 == 1
+            and (row["resonance"] + row["drift"]) % 4 == 0
+        )
 
     def checksum(row):
+        common = (
+            row["frequency"] * row["pressure"]
+            + 11 * row["resonance"] ** 2
+            + ((row["drift"] * row["frequency"]) % 97)
+            + ((row["pressure"] * row["resonance"]) % 89)
+        )
         if impossible:
-            return (
-                row["frequency"] * row["pressure"]
-                + 11 * row["resonance"] ** 2
-                + ((row["drift"] * row["frequency"]) % 97)
-            ) % 997
-        return (3 * row["frequency"] + row["pressure"] * row["resonance"]) % 97
+            return (common + 3 * row["drift"] ** 2) % 9973
+        return common % 997
 
     def new_row():
         return {
@@ -496,32 +501,26 @@ def _make_sector_deduction_challenge(language, difficulty, sectors):
         if sector == answer:
             continue
         row = new_row()
-        attempts = 0
-        while is_eligible(row) and checksum(row) == target:
-            row = new_row()
-            attempts += 1
-            if attempts > 10000:
-                # The rejection probability is tiny; a deterministic checksum
-                # perturbation still preserves a valid, nonmatching clue row.
-                row["pressure"] = (row["pressure"] + 1) % 97 + 1
-                attempts = 0
+        if is_eligible(row) and checksum(row) == target:
+            # A single drift increment breaks both tier qualification rules.
+            row["drift"] += 1
         rows[sector] = row
 
     scan = " | ".join(
-        f"{sector}: F={row['frequency']}, P={row['pressure']}, R={row['resonance']}"
-        + (f", D={row['drift']}" if impossible else "")
+        f"{sector}: F={row['frequency']}, P={row['pressure']}, "
+        f"R={row['resonance']}, D={row['drift']}"
         for sector, row in rows.items()
     )
     if impossible:
         prompt = _tr(
             language,
-            "Impossible lock telemetry: {scan}. A sector qualifies only when (F + P + R + D) mod 3 = 0. For each qualifying sector calculate C = (F × P + 11 × R² + ((D × F) mod 97)) mod 997. Enter the sector whose checksum equals {target}.",
+            "Impossible lock telemetry: {scan}. A sector qualifies only when (F + P + R + D) mod 3 = 0. Calculate C = (F × P + 11 × R² + ((D × F) mod 97) + ((P × R) mod 89) + 3 × D²) mod 9973. Enter the sector whose checksum equals {target}.",
             scan=scan, target=target,
         )
     else:
         prompt = _tr(
             language,
-            "Hard lock telemetry: {scan}. Only odd-frequency sectors qualify. For each qualifying sector calculate C = (3 × F + P × R) mod 97. Which sector has the unique checksum {target}?",
+            "Hard lock telemetry: {scan}. A sector qualifies only when F is odd and (R + D) mod 4 = 0. Calculate C = (F × P + 11 × R² + ((D × F) mod 97) + ((P × R) mod 89)) mod 997. Which sector has the unique checksum {target}?",
             scan=scan, target=target,
         )
     explanation = _tr(
@@ -795,19 +794,19 @@ def _make_memory_challenge(language, difficulty="medium"):
     """Generate one of eight memory mechanics with tier-scaled recall load."""
     difficulty = str(difficulty or "medium").lower()
     sequence_lengths = {
-        "easy": (4, 5), "medium": (6, 8), "hard": (16, 19), "impossible": (24, 29),
+        "easy": (4, 5), "medium": (6, 8), "hard": (20, 24), "impossible": (24, 29),
     }.get(difficulty, (6, 8))
     echo_lengths = {
-        "easy": (4, 5), "medium": (6, 8), "hard": (16, 20), "impossible": (25, 32),
+        "easy": (4, 5), "medium": (6, 8), "hard": (20, 25), "impossible": (25, 32),
     }.get(difficulty, (6, 8))
-    match_sizes = {"easy": 4, "medium": 5, "hard": 9, "impossible": 12}.get(difficulty, 5)
-    shift_sizes = {"easy": 3, "medium": 4, "hard": 8, "impossible": 11}.get(difficulty, 4)
-    motif_sizes = {"easy": 2, "medium": 3, "hard": 7, "impossible": 10}.get(difficulty, 3)
+    match_sizes = {"easy": 4, "medium": 5, "hard": 10, "impossible": 12}.get(difficulty, 5)
+    shift_sizes = {"easy": 3, "medium": 4, "hard": 9, "impossible": 11}.get(difficulty, 4)
+    motif_sizes = {"easy": 2, "medium": 3, "hard": 8, "impossible": 10}.get(difficulty, 3)
     path_lengths = {
-        "easy": (3, 4), "medium": (5, 6), "hard": (14, 18), "impossible": (23, 30),
+        "easy": (3, 4), "medium": (5, 6), "hard": (17, 21), "impossible": (23, 30),
     }.get(difficulty, (5, 6))
-    grid_sizes = {"easy": 3, "medium": 4, "hard": 7, "impossible": 10}.get(difficulty, 4)
-    nback_lengths = {"easy": 5, "medium": 6, "hard": 14, "impossible": 21}.get(difficulty, 6)
+    grid_sizes = {"easy": 3, "medium": 4, "hard": 8, "impossible": 10}.get(difficulty, 4)
+    nback_lengths = {"easy": 5, "medium": 6, "hard": 17, "impossible": 21}.get(difficulty, 6)
     symbol_sets = [
         ["✦", "◆", "☾", "✧", "●", "⬟", "◇", "◈", "✺", "✵", "✹", "✷"],
         ["α", "β", "γ", "δ", "ε", "ζ", "η", "θ", "ι", "κ", "λ", "μ"],
@@ -934,7 +933,7 @@ def _make_memory_challenge(language, difficulty="medium"):
         explanation = _tr(language, "The route was {answer}.", answer=answer)
         option_mode, option_symbols = "path", directions
 
-    option_count = 8 if difficulty == "hard" else 10 if difficulty == "impossible" else 5
+    option_count = 10 if difficulty in {"hard", "impossible"} else 5
     options = _memory_options(answer, option_mode, option_symbols, count=option_count)
     return reveal, question, answer, options, explanation
 
@@ -1714,7 +1713,7 @@ class MemoryReadyView(discord.ui.View):
         self.finished = False
         self.message = None
         self.reveal_seconds = {
-            "easy": 6.0, "medium": 4.0, "hard": 2.0, "impossible": 1.1,
+            "easy": 6.0, "medium": 4.0, "hard": 1.5, "impossible": 1.1,
         }.get(self.difficulty.lower(), 4.0)
         self.reveal_started_at = time.monotonic()
         self._hide_task = None
