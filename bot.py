@@ -208,12 +208,18 @@ def _astrix_localize_payload(language, args, kwargs):
       args[0] = ui_text(language, args[0])
     if isinstance(kwargs.get("content"), str):
       kwargs["content"] = ui_text(language, kwargs["content"])
-    if kwargs.get("embed") is not None:
-      kwargs["embed"] = localize_embed(kwargs["embed"], language)
-    if kwargs.get("embeds"):
-      kwargs["embeds"] = [localize_embed(item, language) for item in kwargs["embeds"]]
-    if kwargs.get("view") is not None:
-      kwargs["view"] = localize_view(kwargs["view"], language)
+    # discord.py uses its MISSING sentinel for omitted keyword arguments.
+    # Do not treat that sentinel as an Embed/View: doing so corrupts edits
+    # such as Message.edit(view=self) when a timed-out UI is disabled.
+    embed = kwargs.get("embed")
+    if isinstance(embed, discord.Embed):
+      kwargs["embed"] = localize_embed(embed, language)
+    embeds = kwargs.get("embeds")
+    if isinstance(embeds, (list, tuple)):
+      kwargs["embeds"] = [localize_embed(item, language) for item in embeds]
+    view = kwargs.get("view")
+    if isinstance(view, discord.ui.View):
+      kwargs["view"] = localize_view(view, language)
     return tuple(args), kwargs
   except Exception as exc:
     print(f"[ASTRIX] Payload localization fallback: {type(exc).__name__}: {exc}")
