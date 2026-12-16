@@ -14,7 +14,7 @@ def _safe_int(value, default=0):
 
 
 EXCHANGE_RATES = {
-    "coins": {"ap": 10, "reward": 100, "weekly_cap": 1000},
+    "coins": {"ap": 10, "reward": 100, "weekly_cap": 3000},
     "shards": {"ap": 25, "reward": 1, "weekly_cap": 5},
     "rough": {"ap": 40, "reward": 1, "weekly_cap": 2},
 }
@@ -83,7 +83,11 @@ def exchange_ap(player: dict, resource: str, amount: int, week: str,
         ledger = {"week": str(week), "coins": 0, "shards": 0, "rough": 0}
         player["astral_activity_exchange_week"] = ledger
     used = max(0, _safe_int(ledger.get(resource, 0)))
-    allowed = min(amount, max(0, int(config["weekly_cap"]) - used))
+    # Caps and ledger values are measured in resources received, not batches.
+    allowed = min(
+        amount,
+        max(0, int(config["weekly_cap"]) - used) // int(config["reward"]),
+    )
     if allowed <= 0:
         return {"ok": False, "reason": "weekly_cap", "used": used,
                 "cap": int(config["weekly_cap"])}
@@ -94,7 +98,7 @@ def exchange_ap(player: dict, resource: str, amount: int, week: str,
                 "cost": cost, "used": used, "cap": int(config["weekly_cap"])}
     reward = allowed * int(config["reward"])
     player["astral_activity_spendable_ap"] = balance - cost
-    ledger[resource] = used + allowed
+    ledger[resource] = used + reward
     if resource == "coins":
         player["coins"] = max(0, _safe_int(player.get("coins", 0))) + reward
     elif resource == "shards":
@@ -106,4 +110,4 @@ def exchange_ap(player: dict, resource: str, amount: int, week: str,
         stones["rough"] = max(0, _safe_int(stones.get("rough", 0))) + reward
     return {"ok": True, "resource": resource, "amount": allowed,
             "cost": cost, "reward": reward, "balance": balance - cost,
-            "used": used + allowed, "cap": int(config["weekly_cap"])}
+            "used": used + reward, "cap": int(config["weekly_cap"])}
