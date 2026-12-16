@@ -735,7 +735,14 @@ class AstralActivities(commands.Cog):
                     roles_by_name[name] = role
                 except (discord.Forbidden, discord.HTTPException):
                     return
-        ordered = [roles_by_name[name] for _, name, _ in eligible if name in roles_by_name]
+        # Keep every existing managed tier in global level order. Using only
+        # this member's eligible tiers would let a lower-level member move their
+        # role above tiers already earned by higher-level members.
+        existing_tiers = [
+            item for item in self._PROGRESSION_ROLE_TIERS
+            if item[1] in roles_by_name
+        ]
+        ordered = [roles_by_name[name] for _, name, _ in existing_tiers]
         # Reorder only when needed; startup reconciliation may visit many members.
         try:
             top_position = bot_member.top_role.position
