@@ -35,6 +35,16 @@ class ActivityNavigationLayoutTests(unittest.TestCase):
                 self.assertLessEqual(len(view.children), 2)
                 self.assertEqual(sum(type(item).__name__ == "Button" for item in view.children), 1)
 
+    def test_activity_selector_labels_are_localized_in_all_phone_languages(self):
+        phrases = (
+            "Choose an activity", "More options", "Choose your answer",
+            "Choose your target", "Display Profile",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            for phrase in phrases:
+                with self.subTest(locale=locale, phrase=phrase):
+                    self.assertNotEqual(ui_text(locale, phrase), phrase)
+
 
 class PracticeModeTests(unittest.IsolatedAsyncioTestCase):
     def test_daily_rewards_expire_without_disabling_practice(self):
