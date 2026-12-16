@@ -6,7 +6,7 @@ primary source of farmable resources.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 ARCADE_GAMES = ("memory", "cipher", "expedition", "raid")
 WEEKLY_RESOURCE_AP_CAP = 200
@@ -56,14 +56,26 @@ def _safe_int(value, default=0):
 
 
 def season_for_week(week: str) -> str:
-    """Return a four-ISO-week season identifier."""
+    """Return a continuous 28-day season that does not reset at ISO year-end.
+
+    The anchor is ISO week 1 of 2026 (2025-12-29). Season IDs are derived
+    from the ISO week in which each 28-day season begins, preserving existing
+    IDs for ordinary four-week blocks while merging the 2026 week-53 rollover.
+    """
     try:
-        year, week_number = str(week).split("-W", 1)
-        number = max(1, int(week_number))
-        return f"{int(year)}-S{((number - 1) // 4) + 1:02d}"
+        year_text, week_text = str(week).split("-W", 1)
+        week_start = date.fromisocalendar(int(year_text), int(week_text), 1)
     except (TypeError, ValueError):
-        now = datetime.now(timezone.utc).isocalendar()
-        return f"{now.year}-S{((now.week - 1) // 4) + 1:02d}"
+        today = datetime.now(timezone.utc).date()
+        current = today.isocalendar()
+        week_start = date.fromisocalendar(current.year, current.week, 1)
+
+    anchor = date(2025, 12, 29)  # Monday of ISO 2026-W01
+    complete_weeks = (week_start - anchor).days // 7
+    season_start = anchor + timedelta(weeks=(complete_weeks // 4) * 4)
+    season_iso = season_start.isocalendar()
+    season_number = ((season_iso.week - 1) // 4) + 1
+    return f"{season_iso.year}-S{season_number:02d}"
 
 
 def _weekly_ledger(player: dict, week: str) -> dict:
@@ -163,6 +175,8 @@ def record_arcade_result(player: dict, game: str, points: int, won: bool) -> lis
         earned.add("arcade_50_wins")
     if _safe_int(player["astral_activity_points"]) >= 1000:
         earned.add("arcade_1000_ap")
+    if _safe_int(season.get("points", 0)) >= 2000:
+        earned.add("arcade_season_2000")
     newly = sorted(earned - existing)
     player["achievements"] = list(dict.fromkeys([*unlocked, *newly]))
     return newly
@@ -397,6 +411,12 @@ def claim_season_rewards(player: dict, season_id: str | None = None) -> list[dic
                 if milestone["value"] not in badges:
                     badges.append(milestone["value"])
             claimed.append(milestone["id"])
+            if milestone["id"] == "season_2000":
+                achievements = player.get("achievements")
+                if not isinstance(achievements, list):
+                    achievements = player["achievements"] = []
+                if "arcade_season_2000" not in achievements:
+                    achievements.append("arcade_season_2000")
             reward = dict(milestone)
             reward["season"] = str(season.get("season") or "")
             newly.append(reward)
