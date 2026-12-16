@@ -1993,7 +1993,7 @@ def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
     else:
         eyebrow = ("BUILD OVERVIEW", "BUILD EQUIPMENT", "BUILD SYNERGY", "BUILD ADVANCED")[tab]
         title = name.upper()
-        subtitle = ("Personal build profile • ASTRIX Multiverse Museum" if tab == 0 else
+        subtitle = ("Character research dossier • ASTRIX Multiverse Museum" if tab == 0 else
                     "Weapon compatibility • equipment affinity • stat priorities" if tab == 1 else
                     "Team role blueprint • synergy • cross-game bonds" if tab == 2 else
                     "Combat loop • skill order • scoring methodology")
