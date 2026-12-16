@@ -1595,7 +1595,7 @@ class AstralActivities(commands.Cog):
     @progression_sync_cmd.error
     async def progression_sync_error(self, ctx, error):
         if isinstance(error, commands.CheckFailure):
-            return await ctx.send("This recovery command is restricted to the ASTRIX bot/application owner.")
+            return await ctx.send("This recovery command is restricted to the ASTRIX bot/application owner, or this server owner/administrator.")
         original = getattr(error, "original", error)
         print(f"[ASTRIX] progression_sync failed: {type(original).__name__}: {original}", flush=True)
         await ctx.send(f"Progression sync failed: {type(original).__name__}. Check production logs.")
