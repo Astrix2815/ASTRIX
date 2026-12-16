@@ -1572,13 +1572,13 @@ async def admin_activities_cmd(ctx: commands.Context, member: discord.User | Non
     exchange_week = player.get("astral_activity_exchange_week")
     exchange_week = exchange_week if isinstance(exchange_week, dict) else {}
     description = (
-        f"Lifetime AP: **{int(player.get('astral_activity_points', 0) or 0):,}**\\n"
-        f"Spendable AP: **{int(player.get('astral_activity_spendable_ap', 0) or 0):,}**\\n"
-        f"Daily AP: **{int(daily.get('points', 0) or 0):,}/100**\\n"
-        f"Scored games: **{', '.join(daily.get('played', [])) or 'None'}**\\n"
-        f"Daily wins: **{int(daily.get('wins', 0) or 0)}**\\n"
-        f"Weekly AP: **{int(weekly.get('points', 0) or 0):,}**\\n"
-        f"Arcade wins by game: **{', '.join(game_wins) or 'None'}**\\n"
+        f"Lifetime AP: **{int(player.get('astral_activity_points', 0) or 0):,}**\n"
+        f"Spendable AP: **{int(player.get('astral_activity_spendable_ap', 0) or 0):,}**\n"
+        f"Daily AP: **{int(daily.get('points', 0) or 0):,}/100**\n"
+        f"Scored games: **{', '.join(daily.get('played', [])) or 'None'}**\n"
+        f"Daily wins: **{int(daily.get('wins', 0) or 0)}**\n"
+        f"Weekly AP: **{int(weekly.get('points', 0) or 0):,}**\n"
+        f"Arcade wins by game: **{', '.join(game_wins) or 'None'}**\n"
         f"Weekly exchange: **{exchange_week.get('week', 'None')}**"
     )
     embed = discord.Embed(title=f"🎮 Astral Arcade · {member.display_name}", description=description, color=discord.Color.from_rgb(75, 65, 140))
