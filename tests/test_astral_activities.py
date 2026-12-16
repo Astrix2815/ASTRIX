@@ -619,7 +619,7 @@ class DifficultyModeTests(unittest.TestCase):
         self.assertEqual(phone.size, (720, 1080))
 
 
-class ArcadeInteractionFlowTests(unittest.TestCase):
+class ArcadeInteractionFlowTests(unittest.IsolatedAsyncioTestCase):
     def test_cipher_modal_rechecks_gameplay_category(self):
         self.assertIn("_interaction_allowed", activities.ActivityCipherModal.on_submit.__code__.co_names)
 
