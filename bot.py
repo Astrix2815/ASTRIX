@@ -58,6 +58,7 @@ def _reload_museum_modules():
       "museum.economy",
       "museum.abilities",
       "museum.automation",
+      "museum.player_progression",
       "museum.catalog",
       "museum.stitch_ui",
       "museum.ui_assets",
