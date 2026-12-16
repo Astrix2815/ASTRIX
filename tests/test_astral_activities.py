@@ -42,6 +42,29 @@ class ConstellationMemoryTests(unittest.TestCase):
         self.assertIn("PRACTICE MODE", activities._activity_footer("en", True))
         self.assertIn("SCORE RUN", activities._activity_footer("en", False))
 
+    def test_each_game_has_distinct_text_art_for_score_and_practice_modes(self):
+        banners = {
+            key: activities._activity_banner("en", key, False)
+            for key in activities.LABELS
+        }
+        self.assertEqual(len(set(banners.values())), len(activities.LABELS))
+        for key in activities.LABELS:
+            with self.subTest(game=key):
+                self.assertIn("SCORE RUN", banners[key])
+                practice = activities._activity_banner("en", key, True)
+                self.assertIn("PRACTICE MODE", practice)
+                self.assertNotEqual(practice, banners[key])
+
+    def test_arcade_static_visual_labels_are_localized(self):
+        labels = (
+            "SCORE RUN", "DIG-SAFE REWARDS", "NO REWARDS",
+            "HALL OF CHALLENGES", "FAIR-PLAY PROTOCOL", "ARCADE ACCESS",
+        )
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
+            for label in labels:
+                with self.subTest(locale=locale, label=label):
+                    self.assertNotEqual(ui_text(locale, label), label)
+
     def test_each_recall_format_has_four_unique_choices_and_the_answer(self):
         modes = ("sequence", "grid", "match", "shift", "echo", "nback", "pattern", "path")
         original_choice = random.choice
