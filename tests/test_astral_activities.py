@@ -464,39 +464,50 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
             async def remove_roles(self, *roles, reason=None):
                 self.roles = [role for role in self.roles if role not in roles]
 
-        bot_top = FakeRole(99, "ASTRIX Bot", 20)
-        low = FakeRole(1, "ASTRIX • Lv.05 — Wayfinder", 1)
-        mid = FakeRole(2, "ASTRIX • Lv.10 — Explorer", 2)
-        target = FakeRole(3, "ASTRIX • Lv.20 — Pathfinder", 3)
-        achievement = FakeRole(4, "Arcade Champion", 4)
+        bot_top = FakeRole(99, "ASTRIX Bot", 50)
+        legacy_low = FakeRole(1, "ASTRIX • Lv.05 — Wayfinder", 1)
+        legacy_mid = FakeRole(2, "ASTRIX • Lv.10 — Explorer", 2)
+        legacy_high = FakeRole(3, "ASTRIX • Lv.20 — Pathfinder", 3)
+        unrelated_arcade = FakeRole(4, "Arcade Champion", 4)
         event = FakeRole(5, "Event Participant", 5)
-        guild = FakeGuild([low, mid, target, achievement, event], SimpleNamespace(
-            guild_permissions=SimpleNamespace(manage_roles=True), top_role=bot_top
-        ))
-        member = FakeMember(guild, [low, mid, achievement, event])
+        guild = FakeGuild(
+            [legacy_low, legacy_mid, legacy_high, unrelated_arcade, event],
+            SimpleNamespace(guild_permissions=SimpleNamespace(manage_roles=True), top_role=bot_top),
+        )
+        member = FakeMember(guild, [legacy_low, legacy_mid, legacy_high, unrelated_arcade, event])
         lower_member = FakeMember(guild, [])
         fake_game = SimpleNamespace()
         cog = activities.AstralActivities(SimpleNamespace(get_cog=lambda _name: fake_game))
+        player = {
+            "museum_lv": 20, "dig_lv": 20,
+            "completed": [f"entry-{i}" for i in range(100)],
+            "achievements": ["mythic_owner"],
+        }
 
         with patch.object(activities.discord, "Member", FakeMember):
-            await cog._sync_progression_role(member, player={"museum_lv": 20})
-            # A lower-level member joining later must not move Lv.05 above
-            # the Lv.10/Lv.20 roles already earned by another member.
-            await cog._sync_progression_role(lower_member, player={"museum_lv": 5})
+            await cog._sync_progression_role(member, player=player)
+            await cog._sync_progression_role(lower_member, player={"museum_lv": 5, "dig_lv": 1})
 
-        self.assertEqual(len([r for r in guild.roles if r.name in {t[1] for t in cog._PROGRESSION_ROLE_TIERS}]), 7)
+        main_roles = {tier[1] for tier in cog._PROGRESSION_ROLE_TIERS}
+        self.assertEqual(len([r for r in guild.roles if r.name in main_roles]), 7)
         self.assertEqual(
             [next(r for r in guild.roles if r.name == name).colour.value for _, name, _ in cog._PROGRESSION_ROLE_TIERS],
             [colour for _, _, colour in cog._PROGRESSION_ROLE_TIERS],
         )
+        earned_main = activities.evaluate_player_roles(player)["main"]
+        target = next(r for r in guild.roles if r.name == earned_main)
+        newcomer = next(r for r in guild.roles if r.name == "ASTRIX • Newcomer")
         self.assertIn(target, member.roles)
-        self.assertNotIn(low, member.roles)
-        self.assertNotIn(mid, member.roles)
-        self.assertIn(achievement, member.roles)
+        self.assertNotIn(legacy_low, member.roles)
+        self.assertNotIn(legacy_mid, member.roles)
+        self.assertNotIn(legacy_high, member.roles)
+        self.assertIn(unrelated_arcade, member.roles)
         self.assertIn(event, member.roles)
-        self.assertIn(low, lower_member.roles)
-        self.assertLess(low.position, mid.position)
-        self.assertLess(mid.position, target.position)
+        self.assertIn(newcomer, lower_member.roles)
+        explorer = next(r for r in guild.roles if r.name == "ASTRIX • Explorer")
+        adventurer = next(r for r in guild.roles if r.name == "ASTRIX • Adventurer")
+        self.assertLess(newcomer.position, explorer.position)
+        self.assertLess(explorer.position, adventurer.position)
 
     def test_existing_member_reconciliation_and_owner_recovery_are_registered(self):
         from pathlib import Path
