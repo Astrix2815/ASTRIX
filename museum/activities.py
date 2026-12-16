@@ -850,6 +850,176 @@ class ActivityGameView(discord.ui.View):
                 pass
 
 
+class RaidBattleView(discord.ui.View):
+    """Three-turn solo Raid. A single final result is persisted after turn three."""
+
+    def __init__(self, cog, owner_id, language, encounters, reward_eligible=True,
+                 difficulty="medium", phone_mode=False):
+        super().__init__(timeout=180)
+        self.cog = cog
+        self.owner_id = int(owner_id)
+        self.language = language
+        self.encounters = list(encounters)
+        self.reward_eligible = bool(reward_eligible)
+        self.difficulty = str(difficulty)
+        self.phone_mode = bool(phone_mode)
+        self.turn_index = 0
+        self.correct_count = 0
+        self.round_results = []
+        self.finished = False
+        self.message = None
+        self._build_buttons()
+
+    def _build_buttons(self):
+        self.clear_items()
+        _, _, options, _ = self.encounters[self.turn_index]
+        for option in options:
+            button = discord.ui.Button(
+                label=ui_text(self.language, str(option))[:80],
+                style=discord.ButtonStyle.secondary,
+            )
+            button.callback = self._choose(str(option))
+            self.add_item(button)
+        localize_view(self, self.language)
+
+    def _screen(self):
+        prompt, _, _, explanation = self.encounters[self.turn_index]
+        turn = self.turn_index + 1
+        embed = discord.Embed(
+            title=_activity_title(self.language, "raid"),
+            description=(
+                _activity_banner(self.language, "raid", not self.reward_eligible)
+                + "\\n\\n"
+                + _tr(self.language, "Turn {turn}/3", turn=turn)
+                + "\\n"
+                + prompt
+            ),
+            color=_ACTIVITY_COLORS["raid"],
+        )
+        embed.set_footer(text=_activity_footer(self.language, not self.reward_eligible))
+        visual = None
+        if hasattr(self.cog, "_activity_file"):
+            visual = self.cog._activity_file(
+                "raid", self.difficulty.upper(),
+                "PRACTICE" if not self.reward_eligible else f"TURN {turn}/3",
+                _activity_label(self.language, "raid"),
+                ui_text(self.language, "Private solo encounter · Only you can see this"),
+                prompt, explanation,
+                [self.difficulty.upper(), f"TURN {turn}/3",
+                 "NO AP" if not self.reward_eligible else f"UP TO {REWARDS['raid']} AP"],
+                self.phone_mode, self.language,
+            )
+        if visual is not None:
+            embed.set_image(url="attachment://astral_arcade.png")
+        return embed, visual
+
+    async def start(self, interaction):
+        embed, visual = self._screen()
+        if visual is not None:
+            await interaction.response.send_message(
+                embed=embed, view=self, ephemeral=True, file=visual
+            )
+        else:
+            await interaction.response.send_message(embed=embed, view=self, ephemeral=True)
+        try:
+            self.message = await interaction.original_response()
+        except (discord.NotFound, discord.HTTPException, AttributeError):
+            pass
+
+    def _choose(self, choice):
+        async def callback(interaction):
+            if not await self.cog._interaction_allowed(interaction):
+                return
+            if interaction.user.id != self.owner_id:
+                return await interaction.response.send_message(
+                    ui_text(self.language, "This challenge belongs to another player."),
+                    ephemeral=True,
+                )
+            if self.finished:
+                return await interaction.response.send_message(
+                    ui_text(self.language, "This challenge has already ended."),
+                    ephemeral=True,
+                )
+            prompt, answer, _, explanation = self.encounters[self.turn_index]
+            correct = choice == str(answer)
+            self.correct_count += int(correct)
+            self.round_results.append((correct, explanation))
+            self.turn_index += 1
+            if self.turn_index < len(self.encounters):
+                self._build_buttons()
+                embed, visual = self._screen()
+                if visual is not None:
+                    await interaction.response.edit_message(
+                        embed=embed, view=self, attachments=[visual]
+                    )
+                else:
+                    await interaction.response.edit_message(embed=embed, view=self)
+                return
+
+            self.finished = True
+            for item in self.children:
+                item.disabled = True
+            if self.reward_eligible:
+                score = (5, 10, 15, 20)[self.correct_count]
+                result = await self.cog.record_result(
+                    interaction.user.id, "raid", score, self.correct_count == 3
+                )
+            else:
+                result = ui_text(
+                    self.language,
+                    "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.",
+                )
+            detail = "\\n".join(
+                f"{_tr(self.language, 'Turn {turn}/3', turn=index + 1)} — "
+                f"{ui_text(self.language, 'Correct!' if won else 'Not quite!')} "
+                f"{ui_text(self.language, explanation)}"
+                for index, (won, explanation) in enumerate(self.round_results)
+            )
+            summary = _tr(
+                self.language,
+                "Raid complete: {correct}/3 tactical decisions correct. {result}",
+                correct=self.correct_count, result=result,
+            )
+            embed = discord.Embed(
+                title=ui_text(self.language, "✦ RAID COMPLETE"),
+                description=detail + "\\n\\n" + summary,
+                color=discord.Color.from_rgb(52, 211, 153) if self.correct_count == 3
+                else discord.Color.from_rgb(91, 96, 130),
+            )
+            embed.set_footer(text=_activity_footer(self.language, not self.reward_eligible))
+            visual = None
+            if hasattr(self.cog, "_activity_file"):
+                visual = self.cog._activity_file(
+                    "results", self.difficulty.upper(),
+                    "PRACTICE COMPLETE" if not self.reward_eligible else "RAID COMPLETE",
+                    ui_text(self.language, "✦ RAID COMPLETE"),
+                    ui_text(self.language, "Private solo encounter · Only you can see this"),
+                    detail, summary,
+                    [f"{self.correct_count}/3 CORRECT",
+                     "NO AP" if not self.reward_eligible else f"{score} AP"],
+                    self.phone_mode, self.language,
+                )
+            if visual is not None:
+                embed.set_image(url="attachment://astral_arcade.png")
+                await interaction.response.edit_message(
+                    embed=embed, view=self, attachments=[visual]
+                )
+            else:
+                await interaction.response.edit_message(embed=embed, view=self)
+        return callback
+
+    async def on_timeout(self):
+        self.finished = True
+        for item in self.children:
+            item.disabled = True
+        if self.message is not None:
+            try:
+                await self.message.edit(view=self)
+            except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                pass
+
+
+
 class MemoryReadyView(discord.ui.View):
     def __init__(self, cog, owner_id, language, question, answer, options, explanation,
                  reward_eligible=True):
@@ -1309,8 +1479,19 @@ class AstralActivities(commands.Cog):
             prompt, answer, options, explanation = _make_cipher_challenge(language, difficulty)
         elif key == "expedition":
             prompt, answer, options, explanation = _make_expedition_challenge(language, difficulty)
+        elif key == "raid":
+            encounters = [_make_raid_challenge(language, difficulty) for _ in range(3)]
+            view = RaidBattleView(
+                self, interaction.user.id, language, encounters,
+                reward_eligible=reward_eligible, difficulty=difficulty,
+                phone_mode=phone_mode,
+            )
+            await view.start(interaction)
+            return
         else:
-            prompt, answer, options, explanation = _make_raid_challenge(language, difficulty)
+            return await interaction.response.send_message(
+                ui_text(language, "This activity is not available."), ephemeral=True
+            )
         embed = discord.Embed(
             title=_activity_title(language, key),
             description=(
