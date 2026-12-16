@@ -27,7 +27,7 @@ _raw_owner = (os.getenv("OWNER_ID") or os.getenv("BOT_OWNER_ID") or "0").strip()
 OWNER_ID = int(_raw_owner) if _raw_owner.isdigit() else 0
 
 MUSEUM_EXTENSIONS = ["museum.cog"]
-EXTRA_MUSEUM_EXTENSIONS = ["museum.extra_cog", "museum.community", "museum.community_reports"]
+EXTRA_MUSEUM_EXTENSIONS = ["museum.extra_cog", "museum.community", "museum.community_reports", "museum.activities"]
 
 
 def _reload_museum_modules():
@@ -64,6 +64,7 @@ def _reload_museum_modules():
       # Renderers must reload before views rebind their module reference.
       "museum.stitch_renderers",
       "museum.views",
+      "museum.activities",
   ]
   for mod_name in submodules:
     mod = sys.modules.get(mod_name)
@@ -1846,6 +1847,7 @@ class HelpMenuView(discord.ui.LayoutView):
       ("museum_events", "06 / Events & Community", "🎉", "View events, timers, rankings, surveys and community support."),
       ("museum_controls", "07 / Interactive & Accessibility", "🎛️", "Open the Hub, choose language, set your timezone and configure accessible screens."),
       ("museum_community", "08 / Community Assistant & Privacy", "🤖", "Chat with ASTRIX, manage optional saved AI memory and review knowledge controls."),
+      ("museum_activities", "09 / Astral Activities", "🎮", "Play skill challenges, explore the Astral leaderboard and earn Astral Points for the leaderboard."),
   )
 
   MUSEUM_COMMANDS = {
@@ -1903,6 +1905,11 @@ class HelpMenuView(discord.ui.LayoutView):
           ("a phone (a mobile)", "Open compact phone-friendly settings.", "phone", True),
           ("a language (a lang)", "Choose your preferred ASTRIX language.", "language", True),
           ("a timezone (a tz)", "Choose the timezone used for local timers and history.", "timezone", True),
+      ),
+      "museum_activities": (
+          ("a activities (a activity / a mini)", "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.", "activities", True),
+          ("a activities top", "Usage: a activities top — view the Astral Activities Hall of Explorers leaderboard.", "activities", False),
+          ("a activities weekly", "Usage: a activities weekly — view the weekly Astral Activities leaderboard.", "activities", False),
       ),
       "museum_community": (
           ("a community", "Open the server setup, role menu, AI memory and knowledge command guide.", "community", True),

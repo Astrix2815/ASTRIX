@@ -9597,6 +9597,437 @@ for _locale, _label in {
 }.items():
     PHRASES.setdefault(_locale, {})["Inspect Bond"] = _label
 
+
+# Astral Activities labels and interaction copy.
+PHRASES.setdefault("vi", {}).update({
+    "Constellation Memory": "Ký ức Tinh tú", "Astral Cipher": "Mật mã Thiên hà", "Geode Expedition": "Thám hiểm Geode",
+    "This activity menu belongs to another player.": "Menu hoạt động này thuộc về người chơi khác.",
+    "This challenge belongs to another player.": "Thử thách này thuộc về người chơi khác.",
+    "This challenge has already ended.": "Thử thách này đã kết thúc.",
+    "You have already claimed today's reward for this game. Come back tomorrow!": "Bạn đã nhận thưởng trò chơi này hôm nay. Hãy quay lại vào ngày mai!",
+    "Correct!": "Chính xác!", "Not quite!": "Chưa chính xác!",
+    "Fair-play reward rules": "Quy tắc phần thưởng công bằng",
+})
+PHRASES.setdefault("ja", {}).update({
+    "Constellation Memory": "星座の記憶", "Astral Cipher": "星界暗号", "Geode Expedition": "ジオード遠征",
+    "This activity menu belongs to another player.": "このアクティビティメニューは別のプレイヤーのものです。",
+    "This challenge belongs to another player.": "このチャレンジは別のプレイヤーのものです。",
+    "This challenge has already ended.": "このチャレンジは終了しました。",
+    "You have already claimed today's reward for this game. Come back tomorrow!": "このゲームの本日の報酬は受け取り済みです。明日また挑戦してください！",
+    "Correct!": "正解！", "Not quite!": "惜しい！", "Fair-play reward rules": "公平な報酬ルール",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "Constellation Memory": "星座记忆", "Astral Cipher": "星界密码", "Geode Expedition": "晶石远征",
+    "This activity menu belongs to another player.": "此活动菜单属于另一位玩家。",
+    "This challenge belongs to another player.": "此挑战属于另一位玩家。",
+    "This challenge has already ended.": "此挑战已结束。",
+    "You have already claimed today's reward for this game. Come back tomorrow!": "你今天已经领取过此游戏的奖励，请明天再来！",
+    "Correct!": "回答正确！", "Not quite!": "差一点！", "Fair-play reward rules": "公平奖励规则",
+})
+PHRASES.setdefault("hi", {}).update({
+    "Constellation Memory": "तारामंडल स्मृति", "Astral Cipher": "एस्ट्रल कूटलेख", "Geode Expedition": "जियोड अभियान",
+    "This activity menu belongs to another player.": "यह गतिविधि मेनू किसी अन्य खिलाड़ी का है।",
+    "This challenge belongs to another player.": "यह चुनौती किसी अन्य खिलाड़ी की है।",
+    "This challenge has already ended.": "यह चुनौती समाप्त हो चुकी है।",
+    "You have already claimed today's reward for this game. Come back tomorrow!": "आप आज इस गेम का इनाम ले चुके हैं। कल फिर आएँ!",
+    "Correct!": "सही!", "Not quite!": "पूरी तरह सही नहीं!", "Fair-play reward rules": "निष्पक्ष इनाम नियम",
+})
+PHRASES.setdefault("ko", {}).update({
+    "Constellation Memory": "별자리 기억", "Astral Cipher": "아스트랄 암호", "Geode Expedition": "지오드 원정",
+    "This activity menu belongs to another player.": "이 활동 메뉴는 다른 플레이어의 것입니다.",
+    "This challenge belongs to another player.": "이 도전은 다른 플레이어의 것입니다.",
+    "This challenge has already ended.": "이 도전은 이미 종료되었습니다.",
+    "You have already claimed today's reward for this game. Come back tomorrow!": "오늘 이 게임의 보상을 이미 받았습니다. 내일 다시 도전하세요!",
+    "Correct!": "정답!", "Not quite!": "아쉽습니다!", "Fair-play reward rules": "공정한 보상 규칙",
+})
+
+PHRASES.setdefault("vi", {}).update({
+    "I memorized it": "Tôi đã ghi nhớ", "Which number appeared last in the constellation?": "Con số nào xuất hiện cuối cùng trong chòm sao?",
+})
+PHRASES.setdefault("ja", {}).update({
+    "I memorized it": "覚えました", "Which number appeared last in the constellation?": "星座の最後に現れた数字はどれですか？",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "I memorized it": "我记住了", "Which number appeared last in the constellation?": "星座序列中最后出现的是哪个数字？",
+})
+PHRASES.setdefault("hi", {}).update({
+    "I memorized it": "मुझे याद हो गया", "Which number appeared last in the constellation?": "तारामंडल में आख़िर में कौन-सी संख्या आई थी?",
+})
+PHRASES.setdefault("ko", {}).update({
+    "I memorized it": "기억했어요", "Which number appeared last in the constellation?": "별자리 순서에서 마지막에 나온 숫자는 무엇인가요?",
+})
+
+
+PHRASES.setdefault("vi", {}).update({
+    "Play skill-based Astral Activities": "Chơi Hoạt động Thiên hà theo kỹ năng",
+    "View the Astral Activities leaderboard": "Xem bảng xếp hạng Hoạt động Thiên hà",
+    "✦ Astral Activities — Hall of Explorers": "✦ Astral Activities — Đại sảnh Nhà thám hiểm",
+})
+PHRASES.setdefault("ja", {}).update({
+    "Play skill-based Astral Activities": "スキル型の星界アクティビティをプレイ",
+    "View the Astral Activities leaderboard": "星界アクティビティのランキングを表示",
+    "✦ Astral Activities — Hall of Explorers": "✦ 星界アクティビティ — 探検家の殿堂",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "Play skill-based Astral Activities": "游玩技巧型星界活动",
+    "View the Astral Activities leaderboard": "查看星界活动排行榜",
+    "✦ Astral Activities — Hall of Explorers": "✦ 星界活动 — 探索者名人堂",
+})
+PHRASES.setdefault("hi", {}).update({
+    "Play skill-based Astral Activities": "कौशल-आधारित एस्ट्रल गतिविधियाँ खेलें",
+    "View the Astral Activities leaderboard": "एस्ट्रल गतिविधियों का लीडरबोर्ड देखें",
+    "✦ Astral Activities — Hall of Explorers": "✦ एस्ट्रल गतिविधियाँ — खोजकर्ताओं का हॉल",
+})
+PHRASES.setdefault("ko", {}).update({
+    "Play skill-based Astral Activities": "실력 기반 아스트랄 활동 플레이",
+    "View the Astral Activities leaderboard": "아스트랄 활동 순위 보기",
+    "✦ Astral Activities — Hall of Explorers": "✦ 아스트랄 활동 — 탐험가 명예의 전당",
+})
+
+PHRASES.setdefault("vi", {}).update({
+    "View the weekly Astral Activities leaderboard": "Xem bảng xếp hạng Hoạt động Thiên hà tuần này",
+    "✦ Astral Activities — Weekly Constellation": "✦ Hoạt động Thiên hà — Chòm sao tuần",
+    "No scores this week yet. Be the first explorer!": "Tuần này chưa có điểm. Hãy là nhà thám hiểm đầu tiên!",
+    "No scores yet. Be the first explorer!": "Chưa có điểm nào. Hãy là nhà thám hiểm đầu tiên!",
+})
+PHRASES.setdefault("ja", {}).update({
+    "View the weekly Astral Activities leaderboard": "今週の星界アクティビティランキングを表示",
+    "✦ Astral Activities — Weekly Constellation": "✦ 星界アクティビティ — 週間星座",
+    "No scores this week yet. Be the first explorer!": "今週のスコアはまだありません。最初の探検者になりましょう！",
+    "No scores yet. Be the first explorer!": "スコアはまだありません。最初の探検者になりましょう！",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "View the weekly Astral Activities leaderboard": "查看本周星界活动排行榜",
+    "✦ Astral Activities — Weekly Constellation": "✦ 星界活动 — 每周星图",
+    "No scores this week yet. Be the first explorer!": "本周还没有分数，成为第一位探索者吧！",
+    "No scores yet. Be the first explorer!": "还没有分数，成为第一位探索者吧！",
+})
+PHRASES.setdefault("hi", {}).update({
+    "View the weekly Astral Activities leaderboard": "इस सप्ताह का एस्ट्रल गतिविधियाँ लीडरबोर्ड देखें",
+    "✦ Astral Activities — Weekly Constellation": "✦ एस्ट्रल गतिविधियाँ — साप्ताहिक नक्षत्र",
+    "No scores this week yet. Be the first explorer!": "इस सप्ताह अभी कोई अंक नहीं हैं। पहले खोजकर्ता बनें!",
+    "No scores yet. Be the first explorer!": "अभी कोई अंक नहीं हैं। पहले खोजकर्ता बनें!",
+})
+PHRASES.setdefault("ko", {}).update({
+    "View the weekly Astral Activities leaderboard": "이번 주 아스트랄 활동 순위 보기",
+    "✦ Astral Activities — Weekly Constellation": "✦ 아스트랄 활동 — 주간 별자리",
+    "No scores this week yet. Be the first explorer!": "이번 주 점수가 아직 없습니다. 첫 번째 탐험가가 되어 보세요!",
+    "No scores yet. Be the first explorer!": "아직 점수가 없습니다. 첫 번째 탐험가가 되어 보세요!",
+})
+PHRASES.setdefault("vi", {}).update({
+    "Which complete sequence did you memorize?": "Bạn đã ghi nhớ chuỗi đầy đủ nào?",
+    "Memorize this constellation sequence, then press the button when ready: {sequence}": "Hãy ghi nhớ chuỗi chòm sao này, sau đó nhấn nút khi đã sẵn sàng: {sequence}",
+    "Decode the rune equation: Sun = {sun}, Diamond = {diamond}. What is Sun × 2 + Diamond?": "Giải mã phương trình rune: Mặt Trời = {sun}, Kim Cương = {diamond}. Mặt Trời × 2 + Kim Cương bằng bao nhiêu?",
+    "The decoded value is {answer}.": "Đáp án được giải mã là {answer}.",
+    "Your scout reaches {location}. Three paths lie ahead. Find the hidden cache!": "Đội trinh sát đến {location}. Có ba con đường phía trước. Hãy tìm kho báu ẩn!",
+    "The hidden cache was behind {path}.": "Kho báu ẩn nằm ở đường {path}.",
+    "The correct sequence was {sequence}.": "Chuỗi chính xác là {sequence}.",
+    "Today's score: {points}/{cap} Astral Points. Available challenges: {available}.": "Điểm hôm nay: {points}/{cap} Astral Points. Thử thách còn lại: {available}.",
+    "All daily challenges completed": "Đã hoàn thành tất cả thử thách hôm nay",
+    "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones.": "Hoàn thành thử thách: +{awarded} Astral Points. Tổng hôm nay: {total}/{cap}. Astral Points chỉ dùng tính thứ hạng, không thể đổi thành Coins, Fragment, Shard hoặc Geode Stone.",
+    "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones.": "Đã chơi xong thử thách: +{awarded} Astral Points. Tổng hôm nay: {total}/{cap}. Astral Points chỉ dùng tính thứ hạng, không thể đổi thành Coins, Fragment, Shard hoặc Geode Stone.",
+    "Left": "Trái",
+    "Center": "Giữa",
+    "Right": "Phải",
+})
+PHRASES.setdefault("ja", {}).update({
+    "Which complete sequence did you memorize?": "覚えた正しい並びはどれですか？",
+    "Memorize this constellation sequence, then press the button when ready: {sequence}": "この星座の並びを覚え、準備ができたらボタンを押してください: {sequence}",
+    "Decode the rune equation: Sun = {sun}, Diamond = {diamond}. What is Sun × 2 + Diamond?": "ルーンを解読してください：太陽 = {sun}、ダイヤ = {diamond}。太陽 × 2 + ダイヤはいくつですか？",
+    "The decoded value is {answer}.": "解読結果は {answer} です。",
+    "Your scout reaches {location}. Three paths lie ahead. Find the hidden cache!": "斥候が{location}に到着しました。道は3つ。隠された宝箱を見つけましょう！",
+    "The hidden cache was behind {path}.": "隠し宝箱は{path}の道の先にありました。",
+    "The correct sequence was {sequence}.": "正しい並びは {sequence} でした。",
+    "Today's score: {points}/{cap} Astral Points. Available challenges: {available}.": "本日のスコア：{points}/{cap} Astral Points。残りのチャレンジ：{available}。",
+    "All daily challenges completed": "本日のチャレンジをすべて達成しました",
+    "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones.": "チャレンジ成功：Astral Points +{awarded}。本日の合計：{total}/{cap}。Astral Pointsはランキング専用で、Coins、Fragment、Shard、Geode Stoneには交換できません。",
+    "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones.": "チャレンジ完了：Astral Points +{awarded}。本日の合計：{total}/{cap}。Astral Pointsはランキング専用で、Coins、Fragment、Shard、Geode Stoneには交換できません。",
+    "Left": "左",
+    "Center": "中央",
+    "Right": "右",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "Which complete sequence did you memorize?": "你记住的是哪一组完整星序？",
+    "Memorize this constellation sequence, then press the button when ready: {sequence}": "记住这组星座序列，准备好后按下按钮：{sequence}",
+    "Decode the rune equation: Sun = {sun}, Diamond = {diamond}. What is Sun × 2 + Diamond?": "解读符文方程：太阳 = {sun}，钻石 = {diamond}。太阳 × 2 + 钻石等于多少？",
+    "The decoded value is {answer}.": "解码结果是 {answer}。",
+    "Your scout reaches {location}. Three paths lie ahead. Find the hidden cache!": "侦察队抵达{location}。前方有三条道路，找到隐藏宝藏！",
+    "The hidden cache was behind {path}.": "隐藏宝藏位于{path}道路后方。",
+    "The correct sequence was {sequence}.": "正确的星序是 {sequence}。",
+    "Today's score: {points}/{cap} Astral Points. Available challenges: {available}.": "今日得分：{points}/{cap} Astral Points。剩余挑战：{available}。",
+    "All daily challenges completed": "今日挑战已全部完成",
+    "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones.": "挑战成功：+{awarded} Astral Points。今日总计：{total}/{cap}。Astral Points仅用于排行榜，不能兑换Coins、Fragment、Shard或Geode Stone。",
+    "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones.": "挑战完成：+{awarded} Astral Points。今日总计：{total}/{cap}。Astral Points仅用于排行榜，不能兑换Coins、Fragment、Shard或Geode Stone。",
+    "Left": "左侧",
+    "Center": "中间",
+    "Right": "右侧",
+})
+PHRASES.setdefault("hi", {}).update({
+    "Which complete sequence did you memorize?": "आपने कौन-सा पूरा क्रम याद किया?",
+    "Memorize this constellation sequence, then press the button when ready: {sequence}": "इस तारामंडल क्रम को याद करें, फिर तैयार होने पर बटन दबाएँ: {sequence}",
+    "Decode the rune equation: Sun = {sun}, Diamond = {diamond}. What is Sun × 2 + Diamond?": "रून समीकरण हल करें: सूर्य = {sun}, हीरा = {diamond}। सूर्य × 2 + हीरा कितना है?",
+    "The decoded value is {answer}.": "डिकोड किया गया मान {answer} है।",
+    "Your scout reaches {location}. Three paths lie ahead. Find the hidden cache!": "आपका स्काउट {location} पहुँचता है। आगे तीन रास्ते हैं। छिपा खज़ाना खोजें!",
+    "The hidden cache was behind {path}.": "छिपा खज़ाना {path} रास्ते के पीछे था।",
+    "The correct sequence was {sequence}.": "सही क्रम {sequence} था।",
+    "Today's score: {points}/{cap} Astral Points. Available challenges: {available}.": "आज का स्कोर: {points}/{cap} Astral Points। उपलब्ध चुनौतियाँ: {available}।",
+    "All daily challenges completed": "आज की सभी चुनौतियाँ पूरी हुईं",
+    "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones.": "चुनौती सफल: +{awarded} Astral Points। आज का कुल: {total}/{cap}।Astral Points केवल लीडरबोर्ड स्कोर हैं; इनसे Coins, Fragments, Shards या Geode Stones नहीं मिलते।",
+    "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones.": "चुनौती पूरी: +{awarded} Astral Points। आज का कुल: {total}/{cap}।Astral Points केवल लीडरबोर्ड स्कोर हैं; इनसे Coins, Fragments, Shards या Geode Stones नहीं मिलते।",
+    "Left": "बायाँ",
+    "Center": "बीच",
+    "Right": "दायाँ",
+})
+PHRASES.setdefault("ko", {}).update({
+    "Which complete sequence did you memorize?": "기억한 전체 별자리 순서는 무엇인가요?",
+    "Memorize this constellation sequence, then press the button when ready: {sequence}": "이 별자리 순서를 기억한 뒤 준비되면 버튼을 누르세요: {sequence}",
+    "Decode the rune equation: Sun = {sun}, Diamond = {diamond}. What is Sun × 2 + Diamond?": "룬 방정식을 해독하세요: 태양 = {sun}, 다이아몬드 = {diamond}. 태양 × 2 + 다이아몬드는 얼마인가요?",
+    "The decoded value is {answer}.": "해독된 값은 {answer}입니다.",
+    "Your scout reaches {location}. Three paths lie ahead. Find the hidden cache!": "정찰대가 {location}에 도착했습니다. 세 갈래 길 중 숨겨진 보물을 찾으세요!",
+    "The hidden cache was behind {path}.": "숨겨진 보물은 {path} 길 뒤에 있었습니다.",
+    "The correct sequence was {sequence}.": "정답 순서는 {sequence}였습니다.",
+    "Today's score: {points}/{cap} Astral Points. Available challenges: {available}.": "오늘 점수: {points}/{cap} Astral Points. 남은 도전: {available}.",
+    "All daily challenges completed": "오늘의 모든 도전을 완료했습니다",
+    "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones.": "도전 성공: Astral Points +{awarded}. 오늘 합계: {total}/{cap}. Astral Points는 순위 점수 전용이며 Coins, Fragments, Shards, Geode Stones로 교환되지 않습니다.",
+    "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Astral Points are non-spendable leaderboard score; they never grant Coins, Fragments, Shards or Geode Stones.": "도전 완료: Astral Points +{awarded}. 오늘 합계: {total}/{cap}. Astral Points는 순위 점수 전용이며 Coins, Fragments, Shards, Geode Stones로 교환되지 않습니다.",
+    "Left": "왼쪽",
+    "Center": "가운데",
+    "Right": "오른쪽",
+})
+PHRASES.setdefault("vi", {}).update({
+    "Constellation Memory": "Ký ức Chòm sao",
+    "I memorized it": "Tôi đã ghi nhớ",
+    "This challenge belongs to another player.": "Thử thách này thuộc về người chơi khác.",
+    "Which sequence matches the exact order you memorized?": "Chuỗi nào khớp chính xác với thứ tự bạn vừa ghi nhớ?",
+    "Choose the sequence in the reverse order.": "Hãy chọn chuỗi theo thứ tự ngược lại.",
+    "Which symbol appeared at position {position}?": "Ký hiệu nào xuất hiện ở vị trí {position}?",
+    "How many times did {symbol} appear?": "Ký hiệu {symbol} xuất hiện bao nhiêu lần?",
+    "The correct sequence was {answer}.": "Chuỗi chính xác là {answer}.",
+    "Read backwards, the sequence was {answer}.": "Khi đọc ngược, chuỗi là {answer}.",
+    "The symbol at position {position} was {answer}.": "Ký hiệu ở vị trí {position} là {answer}.",
+    "The symbol {symbol} appeared {count} times.": "Ký hiệu {symbol} xuất hiện {count} lần.",
+    "Memorize these five symbols. They will disappear when you continue: {sequence}": "Hãy ghi nhớ năm ký hiệu này. Chúng sẽ biến mất khi bạn tiếp tục: {sequence}"
+})
+
+PHRASES.setdefault("ja", {}).update({
+    "Constellation Memory": "星座の記憶",
+    "I memorized it": "覚えました",
+    "This challenge belongs to another player.": "このチャレンジは別のプレイヤーのものです。",
+    "Which sequence matches the exact order you memorized?": "覚えた順番と完全に一致する並びはどれですか？",
+    "Choose the sequence in the reverse order.": "逆順の並びを選んでください。",
+    "Which symbol appeared at position {position}?": "{position}番目に表示された記号はどれですか？",
+    "How many times did {symbol} appear?": "{symbol}は何回表示されましたか？",
+    "The correct sequence was {answer}.": "正しい並びは{answer}でした。",
+    "Read backwards, the sequence was {answer}.": "逆順にすると、並びは{answer}でした。",
+    "The symbol at position {position} was {answer}.": "{position}番目の記号は{answer}でした。",
+    "The symbol {symbol} appeared {count} times.": "{symbol}は{count}回表示されました。",
+    "Memorize these five symbols. They will disappear when you continue: {sequence}": "この5つの記号を覚えてください。続行すると消えます: {sequence}"
+})
+
+PHRASES.setdefault("zh-CN", {}).update({
+    "Constellation Memory": "星座记忆",
+    "I memorized it": "我记住了",
+    "This challenge belongs to another player.": "此挑战属于另一位玩家。",
+    "Which sequence matches the exact order you memorized?": "哪一组符号顺序与你记住的完全一致？",
+    "Choose the sequence in the reverse order.": "请选择倒序排列的符号序列。",
+    "Which symbol appeared at position {position}?": "第 {position} 位出现的是哪个符号？",
+    "How many times did {symbol} appear?": "符号 {symbol} 出现了几次？",
+    "The correct sequence was {answer}.": "正确顺序是 {answer}。",
+    "Read backwards, the sequence was {answer}.": "倒序排列为 {answer}。",
+    "The symbol at position {position} was {answer}.": "第 {position} 位的符号是 {answer}。",
+    "The symbol {symbol} appeared {count} times.": "符号 {symbol} 出现了 {count} 次。",
+    "Memorize these five symbols. They will disappear when you continue: {sequence}": "请记住这五个符号。继续后它们将会消失：{sequence}"
+})
+
+PHRASES.setdefault("hi", {}).update({
+    "Constellation Memory": "नक्षत्र स्मृति",
+    "I memorized it": "मैंने याद कर लिया",
+    "This challenge belongs to another player.": "यह चुनौती किसी अन्य खिलाड़ी की है।",
+    "Which sequence matches the exact order you memorized?": "आपको याद किए गए बिल्कुल सही क्रम से कौन-सी श्रृंखला मेल खाती है?",
+    "Choose the sequence in the reverse order.": "उल्टे क्रम वाली श्रृंखला चुनें।",
+    "Which symbol appeared at position {position}?": "स्थान {position} पर कौन-सा चिह्न था?",
+    "How many times did {symbol} appear?": "{symbol} कितनी बार दिखाई दिया?",
+    "The correct sequence was {answer}.": "सही क्रम {answer} था।",
+    "Read backwards, the sequence was {answer}.": "उल्टा पढ़ने पर क्रम {answer} था।",
+    "The symbol at position {position} was {answer}.": "स्थान {position} पर {answer} चिह्न था।",
+    "The symbol {symbol} appeared {count} times.": "{symbol} चिह्न {count} बार दिखाई दिया।",
+    "Memorize these five symbols. They will disappear when you continue: {sequence}": "इन पाँच चिह्नों को याद रखें। आगे बढ़ने पर ये गायब हो जाएँगे: {sequence}"
+})
+
+PHRASES.setdefault("ko", {}).update({
+    "Constellation Memory": "별자리 기억",
+    "I memorized it": "기억했어요",
+    "This challenge belongs to another player.": "이 도전은 다른 플레이어의 것입니다.",
+    "Which sequence matches the exact order you memorized?": "기억한 순서와 정확히 일치하는 배열은 무엇인가요?",
+    "Choose the sequence in the reverse order.": "역순으로 배열된 시퀀스를 선택하세요.",
+    "Which symbol appeared at position {position}?": "{position}번째에 나타난 기호는 무엇인가요?",
+    "How many times did {symbol} appear?": "{symbol} 기호는 몇 번 나타났나요?",
+    "The correct sequence was {answer}.": "정답 순서는 {answer}입니다.",
+    "Read backwards, the sequence was {answer}.": "거꾸로 읽은 순서는 {answer}입니다.",
+    "The symbol at position {position} was {answer}.": "{position}번째 기호는 {answer}입니다.",
+    "The symbol {symbol} appeared {count} times.": "{symbol} 기호는 {count}번 나타났습니다.",
+    "Memorize these five symbols. They will disappear when you continue: {sequence}": "이 다섯 기호를 기억하세요. 계속하면 사라집니다: {sequence}"
+})
+
+PHRASES.setdefault("vi", {}).update({
+    "This activity menu belongs to another player.": "Menu hoạt động này thuộc về người chơi khác.",
+    "This challenge has already ended.": "Thử thách này đã kết thúc.",
+    "Correct!": "Chính xác!",
+    "Not quite!": "Chưa chính xác!",
+    "You have already claimed today's reward for this game. Come back tomorrow!": "Bạn đã nhận điểm hôm nay từ trò chơi này rồi. Hãy quay lại vào ngày mai!",
+    "🎮 Gameplay commands are only available in the designated ASTRIX game categories.": "🎮 Các lệnh gameplay chỉ dùng được trong hai category trò chơi được chỉ định của ASTRIX."
+})
+
+PHRASES.setdefault("ja", {}).update({
+    "This activity menu belongs to another player.": "このアクティビティメニューは別のプレイヤーのものです。",
+    "This challenge has already ended.": "このチャレンジは終了しました。",
+    "Correct!": "正解！",
+    "Not quite!": "不正解です！",
+    "You have already claimed today's reward for this game. Come back tomorrow!": "このゲームの本日の報酬は受け取り済みです。明日また挑戦してください！",
+    "🎮 Gameplay commands are only available in the designated ASTRIX game categories.": "🎮 ゲームプレイコマンドは、指定されたASTRIXゲームカテゴリでのみ使用できます。"
+})
+
+PHRASES.setdefault("zh-CN", {}).update({
+    "This activity menu belongs to another player.": "此活动菜单属于另一位玩家。",
+    "This challenge has already ended.": "此挑战已结束。",
+    "Correct!": "回答正确！",
+    "Not quite!": "不太正确！",
+    "You have already claimed today's reward for this game. Come back tomorrow!": "你今天已经领取过这个游戏的奖励了。明天再来吧！",
+    "🎮 Gameplay commands are only available in the designated ASTRIX game categories.": "🎮 游戏玩法指令仅可在 ASTRIX 指定的游戏分类中使用。"
+})
+
+PHRASES.setdefault("hi", {}).update({
+    "This activity menu belongs to another player.": "यह गतिविधि मेनू किसी अन्य खिलाड़ी का है।",
+    "This challenge has already ended.": "यह चुनौती समाप्त हो चुकी है।",
+    "Correct!": "सही!",
+    "Not quite!": "पूरी तरह सही नहीं!",
+    "You have already claimed today's reward for this game. Come back tomorrow!": "आप आज इस गेम का इनाम पहले ही ले चुके हैं। कल फिर आएँ!",
+    "🎮 Gameplay commands are only available in the designated ASTRIX game categories.": "🎮 गेमप्ले कमांड केवल निर्धारित ASTRIX गेम श्रेणियों में उपलब्ध हैं।"
+})
+
+PHRASES.setdefault("ko", {}).update({
+    "This activity menu belongs to another player.": "이 활동 메뉴는 다른 플레이어의 것입니다.",
+    "This challenge has already ended.": "이 도전은 이미 종료되었습니다.",
+    "Correct!": "정답입니다!",
+    "Not quite!": "아쉽지만 오답입니다!",
+    "You have already claimed today's reward for this game. Come back tomorrow!": "오늘 이 게임의 보상은 이미 받았습니다. 내일 다시 도전하세요!",
+    "🎮 Gameplay commands are only available in the designated ASTRIX game categories.": "🎮 게임플레이 명령어는 지정된 ASTRIX 게임 카테고리에서만 사용할 수 있습니다."
+})
+
+PHRASES.setdefault("vi", {}).update({
+    "Challenge cleared: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "Hoàn thành thử thách: +{awarded} Điểm Astral và +{coins} Xu. Tổng điểm hôm nay: {total}/{cap}. Điểm Astral dùng cho bảng xếp hạng. Không nhận Mảnh, Shard hoặc Đá Geode.",
+    "Challenge completed: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "Đã kết thúc thử thách: +{awarded} Điểm Astral và +{coins} Xu. Tổng điểm hôm nay: {total}/{cap}. Điểm Astral dùng cho bảng xếp hạng. Không nhận Mảnh, Shard hoặc Đá Geode.",
+    "One scored attempt per game each day. Daily cap: 100 Astral Points. Constellation Memory grants 200 Coins for a correct answer or 60 Coins otherwise. It grants no Fragments, Shards or Geode Stones; Astral Points are leaderboard score.": "Mỗi trò có một lượt tính thưởng mỗi ngày. Giới hạn 100 Điểm Astral/ngày. Ký ức Chòm sao thưởng 200 Xu nếu trả lời đúng hoặc 60 Xu nếu sai. Không thưởng Mảnh, Shard hay Đá Geode; Điểm Astral dùng cho bảng xếp hạng."
+})
+
+PHRASES.setdefault("ja", {}).update({
+    "Challenge cleared: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "チャレンジ成功：Astralポイント +{awarded}、コイン +{coins}。本日の合計：{total}/{cap}。Astralポイントはランキング用です。フラグメント、シャード、ジオードストーンは獲得できません。",
+    "Challenge completed: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "チャレンジ終了：Astralポイント +{awarded}、コイン +{coins}。本日の合計：{total}/{cap}。Astralポイントはランキング用です。フラグメント、シャード、ジオードストーンは獲得できません。",
+    "One scored attempt per game each day. Daily cap: 100 Astral Points. Constellation Memory grants 200 Coins for a correct answer or 60 Coins otherwise. It grants no Fragments, Shards or Geode Stones; Astral Points are leaderboard score.": "各ゲームの報酬対象プレイは1日1回です。Astralポイントの上限は1日100。星座の記憶は正解でコイン200枚、不正解でも60枚を獲得できます。フラグメント、シャード、ジオードストーンは付与されず、Astralポイントはランキング用です。"
+})
+
+PHRASES.setdefault("zh-CN", {}).update({
+    "Challenge cleared: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "挑战成功：获得 {awarded} 点星界积分和 {coins} 枚金币。今日累计：{total}/{cap}。星界积分仅用于排行榜，不会奖励碎片、星屑或晶石。",
+    "Challenge completed: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "挑战结束：获得 {awarded} 点星界积分和 {coins} 枚金币。今日累计：{total}/{cap}。星界积分仅用于排行榜，不会奖励碎片、星屑或晶石。",
+    "One scored attempt per game each day. Daily cap: 100 Astral Points. Constellation Memory grants 200 Coins for a correct answer or 60 Coins otherwise. It grants no Fragments, Shards or Geode Stones; Astral Points are leaderboard score.": "每款游戏每天只有一次计分机会，每日上限为 100 点星界积分。星座记忆答对可获得 200 金币，答错可获得 60 金币；不会奖励碎片、星屑或晶石。星界积分仅用于排行榜。"
+})
+
+PHRASES.setdefault("hi", {}).update({
+    "Challenge cleared: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "चुनौती सफल: +{awarded} एस्ट्रल पॉइंट्स और +{coins} कॉइन्स। आज का कुल स्कोर: {total}/{cap}। एस्ट्रल पॉइंट्स केवल लीडरबोर्ड के लिए हैं। कोई फ़्रैगमेंट, शार्ड या जियोड स्टोन नहीं मिलेगा।",
+    "Challenge completed: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "चुनौती पूरी: +{awarded} एस्ट्रल पॉइंट्स और +{coins} कॉइन्स। आज का कुल स्कोर: {total}/{cap}। एस्ट्रल पॉइंट्स केवल लीडरबोर्ड के लिए हैं। कोई फ़्रैगमेंट, शार्ड या जियोड स्टोन नहीं मिलेगा।",
+    "One scored attempt per game each day. Daily cap: 100 Astral Points. Constellation Memory grants 200 Coins for a correct answer or 60 Coins otherwise. It grants no Fragments, Shards or Geode Stones; Astral Points are leaderboard score.": "हर गेम में प्रतिदिन एक स्कोर वाला प्रयास मिलता है। दैनिक सीमा 100 एस्ट्रल पॉइंट्स है। नक्षत्र स्मृति में सही उत्तर पर 200 कॉइन्स और गलत उत्तर पर 60 कॉइन्स मिलते हैं। फ़्रैगमेंट, शार्ड या जियोड स्टोन नहीं मिलते; एस्ट्रल पॉइंट्स लीडरबोर्ड स्कोर हैं।"
+})
+
+PHRASES.setdefault("ko", {}).update({
+    "Challenge cleared: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "도전 성공: 아스트랄 포인트 +{awarded}, 코인 +{coins}. 오늘 누적: {total}/{cap}. 아스트랄 포인트는 순위표 점수입니다. 조각, 샤드, 지오드 스톤은 지급되지 않습니다.",
+    "Challenge completed: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "도전 종료: 아스트랄 포인트 +{awarded}, 코인 +{coins}. 오늘 누적: {total}/{cap}. 아스트랄 포인트는 순위표 점수입니다. 조각, 샤드, 지오드 스톤은 지급되지 않습니다.",
+    "One scored attempt per game each day. Daily cap: 100 Astral Points. Constellation Memory grants 200 Coins for a correct answer or 60 Coins otherwise. It grants no Fragments, Shards or Geode Stones; Astral Points are leaderboard score.": "각 게임은 하루 한 번 점수가 기록됩니다. 일일 아스트랄 포인트 한도는 100입니다. 별자리 기억은 정답 시 코인 200개, 오답 시 60개를 지급합니다. 조각, 샤드, 지오드 스톤은 지급하지 않으며 아스트랄 포인트는 순위표 점수입니다."
+})
+
+PHRASES.setdefault("es", {}).update({
+    "Constellation Memory": "Memoria de constelaciones",
+    "I memorized it": "Ya lo memoricé",
+    "This challenge belongs to another player.": "Este desafío pertenece a otro jugador.",
+    "This activity menu belongs to another player.": "Este menú de actividades pertenece a otro jugador.",
+    "This challenge has already ended.": "Este desafío ya terminó.",
+    "Which sequence matches the exact order you memorized?": "¿Qué secuencia coincide exactamente con el orden que memorizaste?",
+    "Choose the sequence in the reverse order.": "Elige la secuencia en orden inverso.",
+    "Which symbol appeared at position {position}?": "¿Qué símbolo apareció en la posición {position}?",
+    "How many times did {symbol} appear?": "¿Cuántas veces apareció {symbol}?",
+    "The correct sequence was {answer}.": "La secuencia correcta era {answer}.",
+    "Read backwards, the sequence was {answer}.": "En orden inverso, la secuencia era {answer}.",
+    "The symbol at position {position} was {answer}.": "El símbolo en la posición {position} era {answer}.",
+    "The symbol {symbol} appeared {count} times.": "El símbolo {symbol} apareció {count} veces.",
+    "Memorize these five symbols. They will disappear when you continue: {sequence}": "Memoriza estos cinco símbolos. Desaparecerán cuando continúes: {sequence}",
+    "Correct!": "¡Correcto!",
+    "Not quite!": "¡No exactamente!",
+    "You have already claimed today's reward for this game. Come back tomorrow!": "Ya reclamaste la recompensa de este juego por hoy. ¡Vuelve mañana!",
+    "🎮 Gameplay commands are only available in the designated ASTRIX game categories.": "🎮 Los comandos de juego solo están disponibles en las categorías de juego designadas de ASTRIX.",
+    "Challenge cleared: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "Desafío superado: +{awarded} puntos Astrales y +{coins} monedas. Total diario: {total}/{cap}. Los puntos Astrales son para la clasificación. No se otorgan fragmentos, shards ni piedras Geode.",
+    "Challenge completed: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "Desafío completado: +{awarded} puntos Astrales y +{coins} monedas. Total diario: {total}/{cap}. Los puntos Astrales son para la clasificación. No se otorgan fragmentos, shards ni piedras Geode.",
+    "One scored attempt per game each day. Daily cap: 100 Astral Points. Constellation Memory grants 200 Coins for a correct answer or 60 Coins otherwise. It grants no Fragments, Shards or Geode Stones; Astral Points are leaderboard score.": "Un intento puntuable por juego al día. Límite diario: 100 puntos Astrales. Memoria de constelaciones otorga 200 monedas por respuesta correcta o 60 en caso contrario. No entrega fragmentos, shards ni piedras Geode; los puntos Astrales son para la clasificación."
+})
+
+PHRASES.setdefault("fr", {}).update({
+    "Constellation Memory": "Mémoire des constellations",
+    "I memorized it": "J’ai mémorisé",
+    "This challenge belongs to another player.": "Ce défi appartient à un autre joueur.",
+    "This activity menu belongs to another player.": "Ce menu d’activités appartient à un autre joueur.",
+    "This challenge has already ended.": "Ce défi est déjà terminé.",
+    "Which sequence matches the exact order you memorized?": "Quelle séquence correspond exactement à l’ordre mémorisé ?",
+    "Choose the sequence in the reverse order.": "Choisissez la séquence dans l’ordre inverse.",
+    "Which symbol appeared at position {position}?": "Quel symbole est apparu à la position {position} ?",
+    "How many times did {symbol} appear?": "Combien de fois {symbol} est-il apparu ?",
+    "The correct sequence was {answer}.": "La séquence correcte était {answer}.",
+    "Read backwards, the sequence was {answer}.": "À l’envers, la séquence était {answer}.",
+    "The symbol at position {position} was {answer}.": "Le symbole à la position {position} était {answer}.",
+    "The symbol {symbol} appeared {count} times.": "Le symbole {symbol} est apparu {count} fois.",
+    "Memorize these five symbols. They will disappear when you continue: {sequence}": "Mémorisez ces cinq symboles. Ils disparaîtront lorsque vous continuerez : {sequence}",
+    "Correct!": "Correct !",
+    "Not quite!": "Pas tout à fait !",
+    "You have already claimed today's reward for this game. Come back tomorrow!": "Vous avez déjà récupéré la récompense de ce jeu aujourd’hui. Revenez demain !",
+    "🎮 Gameplay commands are only available in the designated ASTRIX game categories.": "🎮 Les commandes de jeu sont uniquement disponibles dans les catégories de jeu désignées d’ASTRIX.",
+    "Challenge cleared: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "Défi réussi : +{awarded} points astraux et +{coins} pièces. Total du jour : {total}/{cap}. Les points astraux servent au classement. Aucun fragment, shard ou géode n’est attribué.",
+    "Challenge completed: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "Défi terminé : +{awarded} points astraux et +{coins} pièces. Total du jour : {total}/{cap}. Les points astraux servent au classement. Aucun fragment, shard ou géode n’est attribué.",
+    "One scored attempt per game each day. Daily cap: 100 Astral Points. Constellation Memory grants 200 Coins for a correct answer or 60 Coins otherwise. It grants no Fragments, Shards or Geode Stones; Astral Points are leaderboard score.": "Une tentative récompensée par jeu et par jour. Limite quotidienne : 100 points astraux. Mémoire des constellations donne 200 pièces pour une bonne réponse ou 60 sinon. Aucun fragment, shard ou géode n’est attribué ; les points astraux servent au classement."
+})
+
+PHRASES.setdefault("de", {}).update({
+    "Constellation Memory": "Sternbild-Gedächtnis",
+    "I memorized it": "Ich habe es mir gemerkt",
+    "This challenge belongs to another player.": "Diese Herausforderung gehört einem anderen Spieler.",
+    "This activity menu belongs to another player.": "Dieses Aktivitätenmenü gehört einem anderen Spieler.",
+    "This challenge has already ended.": "Diese Herausforderung ist bereits beendet.",
+    "Which sequence matches the exact order you memorized?": "Welche Sequenz entspricht genau der gemerkten Reihenfolge?",
+    "Choose the sequence in the reverse order.": "Wähle die Sequenz in umgekehrter Reihenfolge.",
+    "Which symbol appeared at position {position}?": "Welches Symbol erschien an Position {position}?",
+    "How many times did {symbol} appear?": "Wie oft ist {symbol} erschienen?",
+    "The correct sequence was {answer}.": "Die richtige Sequenz war {answer}.",
+    "Read backwards, the sequence was {answer}.": "Rückwärts gelesen lautete die Sequenz {answer}.",
+    "The symbol at position {position} was {answer}.": "Das Symbol an Position {position} war {answer}.",
+    "The symbol {symbol} appeared {count} times.": "Das Symbol {symbol} erschien {count}-mal.",
+    "Memorize these five symbols. They will disappear when you continue: {sequence}": "Merke dir diese fünf Symbole. Sie verschwinden, wenn du fortfährst: {sequence}",
+    "Correct!": "Richtig!",
+    "Not quite!": "Nicht ganz!",
+    "You have already claimed today's reward for this game. Come back tomorrow!": "Du hast die heutige Belohnung für dieses Spiel bereits abgeholt. Komm morgen wieder!",
+    "🎮 Gameplay commands are only available in the designated ASTRIX game categories.": "🎮 Gameplay-Befehle sind nur in den festgelegten ASTRIX-Spielkategorien verfügbar.",
+    "Challenge cleared: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "Herausforderung geschafft: +{awarded} Astral-Punkte und +{coins} Münzen. Tagesgesamt: {total}/{cap}. Astral-Punkte zählen für die Rangliste. Es gibt keine Fragmente, Shards oder Geodensteine.",
+    "Challenge completed: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "Herausforderung beendet: +{awarded} Astral-Punkte und +{coins} Münzen. Tagesgesamt: {total}/{cap}. Astral-Punkte zählen für die Rangliste. Es gibt keine Fragmente, Shards oder Geodensteine.",
+    "One scored attempt per game each day. Daily cap: 100 Astral Points. Constellation Memory grants 200 Coins for a correct answer or 60 Coins otherwise. It grants no Fragments, Shards or Geode Stones; Astral Points are leaderboard score.": "Ein gewerteter Versuch pro Spiel und Tag. Tageslimit: 100 Astral-Punkte. Sternbild-Gedächtnis gewährt 200 Münzen bei richtiger Antwort oder 60 sonst. Es gibt keine Fragmente, Shards oder Geodensteine; Astral-Punkte zählen für die Rangliste."
+})
+
+PHRASES.setdefault("es", {}).update({
+    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "Juega cuatro formatos de Memoria de constelaciones: secuencia, orden inverso, posición y recuento de símbolos. Un intento puntuable por juego al día; Memoria otorga 200 monedas por una respuesta correcta o 60 en caso contrario.",
+})
+
+PHRASES.setdefault("fr", {}).update({
+    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "Jouez à quatre formats de Mémoire des constellations : séquence, ordre inverse, position et comptage des symboles. Une tentative comptabilisée par jeu et par jour ; la Mémoire donne 200 pièces pour une bonne réponse ou 60 sinon.",
+})
+
+PHRASES.setdefault("de", {}).update({
+    "Play four Constellation Memory recall formats: sequence, reverse, position and symbol count. One scored attempt per game each day; Memory pays 200 Coins for a correct answer or 60 otherwise.": "Spiele vier Varianten des Sternbild-Gedächtnisses: Reihenfolge, umgekehrte Reihenfolge, Position und Symbolzählung. Ein gewerteter Versuch pro Spiel und Tag; das Gedächtnisspiel gewährt 200 Münzen bei richtiger Antwort oder sonst 60.",
+})
+
 def ui_text(language: str | None, value: str) -> str:
     """Translate UI labels safely without rewriting game data or user content.
 
