@@ -715,9 +715,15 @@ class SaveStorage:
         remote_value = remote.get(key, 0)
         if not all(is_number(value) for value in (old_value, new_value, remote_value)):
           return False, None
+        if remote_value == new_value and remote_value != old_value:
+          # Two replicas may independently perform the same +1 operation.
+          # Snapshot equality cannot distinguish that from an idempotent retry;
+          # accepting it would silently lose one reward. Fail closed so the
+          # caller reloads and retries against the committed value.
+          return False, None
         value = (
             remote_value + (new_value - old_value)
-            if remote_value != old_value and remote_value != new_value
+            if remote_value != old_value
             else new_value
         )
         if value < 0:
