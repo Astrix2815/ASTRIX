@@ -25,8 +25,15 @@ class PracticeModeTests(unittest.IsolatedAsyncioTestCase):
             async def _interaction_allowed(self, interaction):
                 return True
 
-            async def record_result(self, *args, **kwargs):
-                raise AssertionError("Practice Mode must never persist or award score")
+            async def finish_activity(self, interaction, key, difficulty, reward, explanation,
+                                     correct, reward_eligible, phone_mode=False, score_override=None):
+                if reward_eligible:
+                    raise AssertionError("Practice Mode must never enter the score path")
+                embed = activities.discord.Embed(
+                    description="Practice run complete — no Astral Points, Coins or resources were awarded."
+                )
+                embed.set_footer(text="PRACTICE MODE")
+                await interaction.response.edit_message(embed=embed, view=None)
 
         class FakeResponse:
             def __init__(self):
