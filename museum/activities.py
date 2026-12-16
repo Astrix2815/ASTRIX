@@ -44,12 +44,12 @@ def _memory_options(answer, mode):
             candidate[index] = random.choice([item for item in symbols if item != candidate[index]])
             choices.add(" → ".join(candidate))
     elif mode == "position":
-        choices.update(["✦", "◆", "☾", "✧", "●"])
+        choices.update(random.sample([item for item in ["✦", "◆", "☾", "✧", "●"] if item != str(answer)], 3))
     else:
-        choices.update(str(n) for n in range(6))
+        choices.update(random.sample([str(n) for n in range(6) if str(n) != str(answer)], 3))
     result = list(choices)
     random.shuffle(result)
-    return result[:4]
+    return result
 
 
 def _make_memory_challenge(language):
@@ -216,8 +216,9 @@ class AstralActivities(commands.Cog):
     async def _interaction_allowed(self, interaction):
         if is_allowed_gameplay_channel(interaction.channel):
             return True
+        language = await self._language(interaction.user.id)
         await interaction.response.send_message(
-            ui_text(self.language if hasattr(self, "language") else "en",
+            ui_text(language,
                     "🎮 Gameplay commands are only available in the designated ASTRIX game categories."),
             ephemeral=True,
         )
