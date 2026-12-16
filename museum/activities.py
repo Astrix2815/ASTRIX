@@ -214,7 +214,7 @@ class MemoryReadyView(discord.ui.View):
 
 
 class AstralActivities(commands.Cog):
-    """Three daily skill games. Rewards never include Dig resources."""
+    """Three daily skill games with a small Coin bonus and no rare Dig drops."""
 
     def __init__(self, bot):
         self.bot = bot
@@ -233,13 +233,21 @@ class AstralActivities(commands.Cog):
     async def cog_check(self, ctx):
         if is_allowed_gameplay_channel(ctx.channel):
             return True
-        await ctx.send("🎮 Gameplay commands are only available in the designated ASTRIX game categories.")
+        language = await self._language(ctx.author.id)
+        await ctx.send(ui_text(
+            language,
+            "🎮 Gameplay commands are only available in the designated ASTRIX game categories.",
+        ))
         return False
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if is_allowed_gameplay_channel(interaction.channel):
             return True
-        message = "🎮 Gameplay commands are only available in the designated ASTRIX game categories."
+        language = await self._language(interaction.user.id)
+        message = ui_text(
+            language,
+            "🎮 Gameplay commands are only available in the designated ASTRIX game categories.",
+        )
         if interaction.response.is_done():
             await interaction.followup.send(message, ephemeral=True)
         else:
