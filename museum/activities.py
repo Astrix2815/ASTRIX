@@ -864,11 +864,14 @@ class AstralActivities(commands.Cog):
     _PROGRESSION_ROLE_TIERS = MAIN_ROLE_LADDER
     _COLLECTION_ROLE_NAMES = (
         "Restorer", "Archivist", "Historian", "Golden Seeker",
-        "Mythic Chosen", "Astral Sovereign",
+        "Grand Curator", "Astral Collector",
+    )
+    _ACHIEVEMENT_ROLE_NAMES = (
+        "Mythic Chosen", "Astral Sovereign", "Trailblazer", "Geode Breaker",
     )
     _ACTIVITY_ROLE_NAMES = (
-        "Expedition Specialist", "Geode Breaker", "Arcade Challenger",
-        "Cipher Master", "Memory Keeper", "Raid Conqueror",
+        "Expedition Specialist", "Arcade Challenger", "Cipher Master",
+        "Memory Keeper", "Raid Conqueror",
     )
     _LEGACY_MAIN_ROLE_NAMES = tuple(
         f"ASTRIX • Lv.{level:02d} — {label}" for level, label in (
@@ -885,6 +888,7 @@ class AstralActivities(commands.Cog):
         return (
             list(self._PROGRESSION_ROLE_TIERS)
             + [(0, f"ASTRIX • {name}", 0x55C8E8) for name in self._COLLECTION_ROLE_NAMES]
+            + [(0, f"ASTRIX • {name}", 0xC06BDB) for name in self._ACHIEVEMENT_ROLE_NAMES]
             + [(0, f"ASTRIX • {name}", 0x9B7BFF) for name in self._ACTIVITY_ROLE_NAMES]
             + [(0, f"ASTRIX • {name}", 0xE6A04B) for name in self._SPECIAL_ROLE_NAMES]
         )
@@ -959,7 +963,7 @@ class AstralActivities(commands.Cog):
         current_main = [role for role in member.roles if role.name in managed_main or role.name in legacy_main]
         remove_main = [role for role in current_main if role.id != main_role.id]
         earned_names = {
-            f"ASTRIX • {name}" for name in result["collection"] | result["activity"] | result["special"]
+            f"ASTRIX • {name}" for name in result["collection"] | result["achievement"] | result["activity"] | result["special"]
         }
         add_roles = [roles_by_name[name] for name in earned_names
                      if name in roles_by_name and roles_by_name[name] not in member.roles]
