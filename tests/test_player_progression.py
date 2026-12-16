@@ -100,7 +100,7 @@ class PlayerProgressionTests(unittest.TestCase):
 
 
 
-    def test_sync_targets_include_saved_players_without_roles_and_stale_role_holders(self):
+    def test_sync_targets_only_members_with_explorer_role(self):
         targets = progression.progression_sync_target_ids(
             {
                 "101": {"museum_lv": 30},
@@ -111,24 +111,14 @@ class PlayerProgressionTests(unittest.TestCase):
                 "101": [],
                 "202": ["ASTRIX • Explorer"],
                 "303": ["ASTRIX • Lv.10 — Explorer"],
-                "404": ["Member"],
+                "404": ["ASTRIX • Astral Legend"],
+                "505": ["ASTRIX • Founder"],
+                "606": ["Member"],
             },
             {"ASTRIX • Newcomer", "ASTRIX • Explorer", "ASTRIX • Astral Legend",
              "ASTRIX • Lv.10 — Explorer"},
         )
-        self.assertEqual(targets, ["101", "202", "303"])
-
-    def test_sync_targets_include_all_managed_role_families_for_cleanup(self):
-        targets = progression.progression_sync_target_ids(
-            {},
-            {
-                "505": ["ASTRIX • Restorer"],
-                "606": ["ASTRIX • Founder"],
-                "707": ["Unrelated"],
-            },
-            {"ASTRIX • Restorer", "ASTRIX • Founder"},
-        )
-        self.assertEqual(targets, ["505", "606"])
+        self.assertEqual(targets, ["202", "303"])
 
 
 if __name__ == "__main__":
