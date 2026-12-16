@@ -2143,13 +2143,13 @@ class AstralActivities(commands.Cog):
             title=ui_text(language, "✦  ASTRAL ARCADE  ✦"),
             description=ui_text(
                 language,
-                "Choose a game below. Your session is private; only you can use its controls."
+                "Choose one of four games, then select Easy, Medium or Hard."
             ),
             color=discord.Color.from_rgb(35, 29, 69),
         )
         embed.add_field(
             name=ui_text(language, "DAILY AP"),
-            value=f"**{int(record.get('points', 0))}/{DAILY_CAP}** · {remaining} {ui_text(language, 'remaining')}",
+            value=f"**{int(record.get('points', 0))}/{DAILY_CAP} AP**",
             inline=True,
         )
         embed.add_field(
@@ -2165,7 +2165,7 @@ class AstralActivities(commands.Cog):
         status_lines = []
         for key in LABELS:
             label = _activity_label(language, key)
-            status = ui_text(language, "PRACTICE MODE") if key in played or remaining <= 0 else ui_text(language, "AVAILABLE")
+            status = ui_text(language, "PRACTICE MODE") if key in played or remaining <= 0 else ui_text(language, "Available")
             status_lines.append(f"{_ACTIVITY_GLYPHS[key]} **{label}** · {status}")
         embed.add_field(
             name=ui_text(language, "GAMES"),
