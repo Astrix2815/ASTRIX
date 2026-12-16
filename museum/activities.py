@@ -299,8 +299,9 @@ def _make_raid_challenge(language):
     others = [sector for sector in sectors if sector != answer]
 
     if mode == "weakpoint":
-        readings = {sector: random.choice(("Armored", "Guarded")) for sector in sectors}
-        readings[answer] = "Exposed"
+        status = {"en": ("Armored", "Guarded", "Exposed"), "vi": ("Có giáp", "Được bảo vệ", "Lộ điểm yếu"), "ja": ("装甲", "防御中", "露出"), "zh-CN": ("装甲", "防护中", "暴露"), "hi": ("बख़्तरबंद", "सुरक्षित", "खुला"), "ko": ("장갑", "방어 중", "노출")}[locale]
+        readings = {sector: random.choice(status[:2]) for sector in sectors}
+        readings[answer] = status[2]
         scan = " | ".join(f"{sector}: {readings[sector]}" for sector in sectors)
         values = {"scan": scan, "sector": answer}
     elif mode == "shield":
@@ -456,7 +457,7 @@ class ActivitiesHub(discord.ui.View):
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         for key, emoji in (("memory", "✨"), ("cipher", "🔐"), ("expedition", "🧭"), ("raid", "⚔️")):
             button = discord.ui.Button(
-                label=ui_text(language, LABELS[key]), emoji=emoji,
+                label=(_RAID_COPY.get(normalize_language(language), _RAID_COPY["en"])["label"] if key == "raid" else ui_text(language, LABELS[key])), emoji=emoji,
                 style=discord.ButtonStyle.primary,
             )
             button.callback = self._callback(key)
