@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import random
 import asyncio
+import io
 from datetime import datetime, timezone
 
 import discord
@@ -11,9 +12,58 @@ from discord.ext import commands
 from museum.config import SHARD_CURRENCY, is_allowed_gameplay_channel
 from museum.arcade_progression import exchange_ap, record_arcade_result
 from museum.i18n import localize_view, normalize_language, ui_text
+from museum.stitch_renderers import render_activity_banner, to_png_bytes
 
 DAILY_CAP = 100
 REWARDS = {"memory": 30, "cipher": 30, "expedition": 20, "raid": 20}
+DIFFICULTY_MULTIPLIERS = {"easy": 0.50, "medium": 0.75, "hard": 1.00}
+_DIFFICULTY_COPY = {
+    "en": ("Easy", "Medium", "Hard", "Select Difficulty"),
+    "vi": ("Dễ", "Trung bình", "Khó", "Chọn độ khó"),
+    "ja": ("簡単", "普通", "難しい", "難易度を選択"),
+    "zh-CN": ("简单", "中等", "困难", "选择难度"),
+    "hi": ("आसान", "मध्यम", "कठिन", "कठिनाई चुनें"),
+    "ko": ("쉬움", "보통", "어려움", "난이도 선택"),
+    "es": ("Fácil", "Medio", "Difícil", "Elegir dificultad"),
+    "fr": ("Facile", "Moyen", "Difficile", "Choisir la difficulté"),
+    "de": ("Leicht", "Mittel", "Schwer", "Schwierigkeit wählen"),
+}
+
+
+def _difficulty_name(language, difficulty):
+    labels = _DIFFICULTY_COPY.get(normalize_language(language), _DIFFICULTY_COPY["en"])
+    return labels[{"easy": 0, "medium": 1, "hard": 2}.get(str(difficulty).lower(), 1)]
+
+
+def _difficulty_title(language):
+    return _DIFFICULTY_COPY.get(normalize_language(language), _DIFFICULTY_COPY["en"])[3]
+
+
+def _difficulty_reward(key, difficulty):
+    """Return a whole-number reward tier without exceeding the game's AP cap."""
+    cap = int(REWARDS[key])
+    tier = str(difficulty or "medium").lower()
+    if tier == "easy":
+        return cap // 2
+    if tier == "hard":
+        return cap
+    return (cap * 3 + 3) // 4  # 75%, rounded upward: 30 -> 23, 20 -> 15
+
+
+def _difficulty_options(answer, options, difficulty, language="en"):
+    """Apply selected choice pressure while retaining exactly one valid answer."""
+    answer = str(answer)
+    unique = list(dict.fromkeys(str(item) for item in options if str(item) != answer))
+    count = {"easy": 3, "medium": 4, "hard": 5}.get(str(difficulty).lower(), 4)
+    distractors = unique[:count - 1]
+    decoy = ui_text(language, "No matching signal")
+    while len(distractors) < count - 1:
+        candidate = decoy if decoy != answer and decoy not in distractors else f"{decoy} {len(distractors) + 1}"
+        distractors.append(candidate)
+    result = [answer, *distractors]
+    random.shuffle(result)
+    return result
+
 LABELS = {
     "memory": "Constellation Memory",
     "cipher": "Astral Cipher",
@@ -150,12 +200,12 @@ def _memory_options(answer, mode, symbols):
 
 
 
-def _make_cipher_challenge(language):
+def _make_cipher_challenge(language, difficulty="medium"):
     """Generate a varied, deterministic-answer cipher puzzle with four choices."""
     # Three hidden difficulty bands make repeat runs feel different without
     # changing the reward contract or requiring new UI controls.
     mode = random.choice(("equation", "sequence", "binary", "caesar"))
-    tier = random.choice(("I", "II", "III"))
+    tier = {"easy": "I", "medium": "II", "hard": "III"}.get(str(difficulty).lower(), "II")
 
     if mode == "equation":
         upper = {"I": 12, "II": 18, "III": 26}[tier]
@@ -235,7 +285,7 @@ def _make_cipher_challenge(language):
 
 
 
-def _make_expedition_challenge(language):
+def _make_expedition_challenge(language, difficulty="medium"):
     """Generate one of four scanner-led Geode Expedition encounters."""
     sectors = ("North", "East", "South", "West")
     mode = random.choice(("hazard_scan", "resonance", "echo_map", "relic_trace"))
@@ -259,7 +309,8 @@ def _make_expedition_challenge(language):
         )
 
     elif mode == "resonance":
-        target = random.randint(2, 8 if random.choice((True, False)) else 16)
+        target_max = {"easy": 8, "medium": 16, "hard": 32}.get(str(difficulty).lower(), 16)
+        target = random.randint(2, target_max)
         ceiling = max(10, target + 5)
         readings = {sector: random.choice([n for n in range(1, ceiling + 1) if n != target]) for sector in sectors}
         readings[answer] = target
@@ -388,7 +439,7 @@ _RAID_SECTORS = {
 }
 
 
-def _make_raid_challenge(language):
+def _make_raid_challenge(language, difficulty="medium"):
     """Generate a four-choice tactical encounter for Astral Raid."""
     language = normalize_language(language)
     locale = language if language in _RAID_COPY else "en"
@@ -409,7 +460,8 @@ def _make_raid_challenge(language):
         answer = cycle[phase - 1]
         values = {"cycle": " → ".join(cycle), "phase": phase, "sector": answer}
     elif mode == "power":
-        target = random.randint(12, 30 if random.choice((True, False)) else 50)
+        target_max = {"easy": 24, "medium": 50, "hard": 80}.get(str(difficulty).lower(), 50)
+        target = random.randint(8, target_max)
         readings = {sector: random.choice([n for n in range(8, max(35, target + 12)) if n != target]) for sector in sectors}
         readings[answer] = target
         scan = " | ".join(f"{sector}: {readings[sector]}" for sector in sectors)
@@ -429,7 +481,7 @@ def _make_raid_challenge(language):
     return prompt, answer, options, explanation
 
 
-def _make_memory_challenge(language):
+def _make_memory_challenge(language, difficulty="medium"):
     """Generate one of eight distinct memory-game mechanics."""
     symbol_sets = [
         ["✦", "◆", "☾", "✧", "●", "⬟"],
@@ -443,7 +495,7 @@ def _make_memory_challenge(language):
     ))
 
     if mode == "sequence":  # Stellar Sequence
-        length = random.randint(4, 7) + random.choice((0, 1, 2))
+        length = random.randint(*{"easy": (4, 5), "medium": (6, 7), "hard": (8, 9)}.get(str(difficulty).lower(), (6, 7)))
         sequence = [random.choice(symbols[:5]) for _ in range(length)]
         answer = " → ".join(sequence)
         reveal = _tr(language, "Memorize the stellar sequence ({count} symbols): {sequence}",
@@ -456,17 +508,19 @@ def _make_memory_challenge(language):
     elif mode == "grid":  # Astral Grid
         # One target square only: multiple highlighted cells made the old
         # question ambiguous because several answers were technically correct.
-        answer = str(random.randint(1, 9))
-        grid = ["🟪" if cell == int(answer) else "⬛" for cell in range(1, 10)]
-        rows = [" ".join(grid[i:i + 3]) for i in (0, 3, 6)]
-        reveal = _tr(language, "Memorize the highlighted squares in this 3×3 grid:\n{grid}",
-                     grid="\n".join(rows))
-        question = _tr(language, "Which numbered square was highlighted?") + " " + " / ".join(map(str, range(1, 10)))
+        grid_size = {"easy": 3, "medium": 4, "hard": 5}.get(str(difficulty).lower(), 4)
+        cell_count = grid_size * grid_size
+        answer = str(random.randint(1, cell_count))
+        grid = ["🟪" if cell == int(answer) else "⬛" for cell in range(1, cell_count + 1)]
+        rows = [" ".join(grid[i:i + grid_size]) for i in range(0, cell_count, grid_size)]
+        reveal = _tr(language, "Memorize the highlighted squares in this {size}×{size} grid:\n{grid}",
+                     size=grid_size, grid="\n".join(rows))
+        question = _tr(language, "Which numbered square was highlighted?") + " " + " / ".join(map(str, range(1, cell_count + 1)))
         explanation = _tr(language, "Square {answer} was highlighted.", answer=answer)
-        option_mode, option_symbols = "grid", list(map(str, range(1, 10)))
+        option_mode, option_symbols = "grid", list(map(str, range(1, cell_count + 1)))
 
     elif mode == "match":  # Relic Match
-        pair_symbols = symbols[:5]
+        pair_symbols = symbols[:{"easy": 4, "medium": 5, "hard": 6}.get(str(difficulty).lower(), 5)]
         answer = random.choice(pair_symbols)
         cards = pair_symbols + [answer]
         random.shuffle(cards)
@@ -476,7 +530,7 @@ def _make_memory_challenge(language):
         option_mode, option_symbols = "match", pair_symbols
 
     elif mode == "shift":  # Reality Shift
-        board = random.sample(symbols[:5], 4)
+        board = random.sample(symbols[:5], {"easy": 3, "medium": 4, "hard": 5}.get(str(difficulty).lower(), 4))
         changed_index = random.randrange(len(board))
         answer = board[changed_index]
         replacement_symbol = random.choice([item for item in symbols if item not in board])
@@ -490,7 +544,7 @@ def _make_memory_challenge(language):
         option_mode, option_symbols = "shift", board
 
     elif mode == "echo":  # Echo Recall: position, reverse or frequency
-        length = random.randint(5, 7) + random.choice((0, 1, 2))
+        length = random.randint(*{"easy": (5, 6), "medium": (7, 8), "hard": (9, 10)}.get(str(difficulty).lower(), (7, 8)))
         sequence = [random.choice(symbols[:5]) for _ in range(length)]
         echo_type = random.choice(("position", "reverse", "count"))
         if echo_type == "position":
@@ -517,7 +571,7 @@ def _make_memory_challenge(language):
         option_symbols = symbols
 
     elif mode == "nback":  # Chrono Echo
-        length = 6
+        length = {"easy": 5, "medium": 6, "hard": 8}.get(str(difficulty).lower(), 6)
         sequence = [random.choice(symbols[:5]) for _ in range(length)]
         answer = sequence[-3]
         reveal = _tr(language, "Watch this six-beat signal: {sequence}. Remember the symbol two beats before the final beat.",
@@ -527,9 +581,9 @@ def _make_memory_challenge(language):
         option_mode, option_symbols = "position", symbols
 
     elif mode == "pattern":  # Pattern Forge
-        motif = random.sample(symbols[:5], 3)
+        motif = random.sample(symbols[:5], {"easy": 2, "medium": 3, "hard": 4}.get(str(difficulty).lower(), 3))
         sequence = motif + motif + [motif[0], motif[1]]
-        answer = motif[2]
+        answer = motif[2] if len(motif) > 2 else motif[0]
         reveal = _tr(language, "Memorize the repeating pattern: {sequence}",
                      sequence="  ".join(sequence))
         question = _tr(language, "Which symbol completes the repeating pattern?")
@@ -538,7 +592,7 @@ def _make_memory_challenge(language):
 
     else:  # Nebula Path
         directions = ["↑", "→", "↓", "←"]
-        length = random.randint(4, 6)
+        length = random.randint(*{"easy": (3, 4), "medium": (5, 6), "hard": (7, 8)}.get(str(difficulty).lower(), (5, 6)))
         route = [random.choice(directions) for _ in range(length)]
         answer = " → ".join(route)
         reveal = _tr(language, "Memorize the scout's nebula route: {route}", route="  ".join(route))
