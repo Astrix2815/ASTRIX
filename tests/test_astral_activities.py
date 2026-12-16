@@ -104,21 +104,29 @@ class PracticeModeTests(unittest.IsolatedAsyncioTestCase):
         class FakeResponse:
             def __init__(self):
                 self.kwargs = None
+                self.done = False
 
-            async def edit_message(self, **kwargs):
-                self.kwargs = kwargs
+            def is_done(self):
+                return self.done
+
+            async def defer(self, **kwargs):
+                self.done = True
 
         interaction = SimpleNamespace(
             user=SimpleNamespace(id=42),
             response=FakeResponse(),
         )
+
+        async def edit_original_response(**kwargs):
+            interaction.kwargs = kwargs
+        interaction.edit_original_response = edit_original_response
         view = activities.ActivityGameView(
             FakeCog(), 42, "en", "memory", "✦", ["✦", "◇", "⌘", "⚔"],
             30, "The constellation is aligned.", reward_eligible=False,
         )
         await view._choose("✦")(interaction)
-        self.assertIsNotNone(interaction.response.kwargs)
-        embed = interaction.response.kwargs["embed"]
+        self.assertIsNotNone(interaction.kwargs)
+        embed = interaction.kwargs["embed"]
         self.assertIn("no Astral Points", embed.description)
         self.assertIn("PRACTICE MODE", embed.footer.text)
         self.assertTrue(all(item.disabled for item in view.children))
@@ -671,13 +679,23 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
                 return "Challenge completed: +0 Astral Points."
 
         class FakeResponse:
-            async def edit_message(self, **kwargs):
-                self.kwargs = kwargs
+            def __init__(self):
+                self.done = False
+
+            def is_done(self):
+                return self.done
+
+            async def defer(self, **kwargs):
+                self.done = True
 
         cog = FakeCog()
         interaction = SimpleNamespace(
             user=SimpleNamespace(id=42), response=FakeResponse(), guild_id=7,
         )
+
+        async def edit_original_response(**kwargs):
+            interaction.kwargs = kwargs
+        interaction.edit_original_response = edit_original_response
         view = activities.ActivityGameView(
             cog, 42, "en", "cipher", "RIGHT",
             ["RIGHT", "WRONG A", "WRONG B", "WRONG C", "WRONG D"],
@@ -687,7 +705,7 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
         args, kwargs = cog.recorded
         self.assertEqual(args[1:], ("cipher", 0, False))
         self.assertEqual(kwargs, {"guild_id": 7})
-        self.assertIn("+0", interaction.response.kwargs["embed"].description)
+        self.assertIn("+0", interaction.kwargs["embed"].description)
 
     async def test_arcade_result_tracks_lifetime_and_spendable_ap_separately(self):
         game = self._Game()
