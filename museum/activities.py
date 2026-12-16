@@ -32,6 +32,11 @@ def _tr(language, template, **values):
     return ui_text(language, template).format(**values)
 
 
+def _activity_coin_reward(key, correct):
+    """Keep legacy Memory-only Coin bonuses out of Cipher and Expedition."""
+    return (200 if correct else 60) if key == "memory" else 0
+
+
 def _memory_options(answer, mode, symbols):
     """Build four unique choices for each recall mechanic."""
     answer = str(answer)
@@ -458,6 +463,9 @@ class AstralActivities(commands.Cog):
         return value
 
     async def open_game(self, interaction, key):
+        # Defense in depth: every entry point must enforce the category allowlist.
+        if not await self._interaction_allowed(interaction):
+            return
         game = self._game()
         if game is None:
             return await interaction.response.send_message(
@@ -529,7 +537,7 @@ class AstralActivities(commands.Cog):
             if key in record.setdefault("played", []):
                 return "Today's reward for this game has already been claimed."
             awarded = min(max(0, int(score)), max(0, DAILY_CAP - int(record.get("points", 0))))
-            coin_awarded = (200 if correct else 60) if key == "memory" else 0
+            coin_awarded = _activity_coin_reward(key, correct)
             record["played"].append(key)
             record["points"] = int(record.get("points", 0)) + awarded
             record["wins"] = int(record.get("wins", 0)) + int(correct)
