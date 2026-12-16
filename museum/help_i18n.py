@@ -702,54 +702,14 @@ for _locale, _translation in {
     HELP_PHRASES.setdefault(_locale, {})["Play eight Constellation Memory mechanics, four Astral Cipher formats, four Geode Expedition scanner encounters and four Astral Raid tactical encounters. One scored attempt per game each day."] = _translation
 
 
-# Astral Arcade launch copy with unlimited reward-free practice clearly explained.
+# Astral Arcade launch copy: private difficulty flow, solo raid and unlimited practice.
 for _locale, _translation in {
-    "vi": "Mở Sảnh Thiên Hà: tám cơ chế Ký ức, bốn câu đố Mật mã, bốn màn quét Geode và bốn trận Đột Kích solo. Mỗi trò có một lượt nhận thưởng mỗi ngày; sau đó có thể luyện tập không giới hạn.",
-    "ja": "星界アーケードを開きます：記憶ゲーム8種類、暗号パズル4形式、ジオードスキャン4種類、ソロレイド4種類。各ゲームの報酬対象は1日1回で、その後は無制限に練習できます。",
-    "zh-CN": "开启星界街机：8种记忆玩法、4种密码谜题、4种晶石扫描遭遇和4种单人突袭战。每款游戏每天仅有一次奖励机会，之后可无限次免费练习。",
-    "hi": "एस्ट्रल आर्केड खोलें: मेमोरी के 8 तरीके, सिफर की 4 पहेलियाँ, जियोड के 4 स्कैनर मुकाबले और 4 सोलो रेड मुकाबले। हर गेम में प्रतिदिन एक इनाम वाला प्रयास; उसके बाद असीमित अभ्यास।",
-    "ko": "아스트랄 아케이드 열기: 기억 게임 8가지, 암호 퍼즐 4종, 지오드 스캐너 조우 4종, 솔로 레이드 4종. 각 게임은 하루 한 번 보상 대상이며 이후 무제한 연습할 수 있습니다.",
+    "vi": "Mở Sảnh Thiên Hà riêng tư: chọn trò chơi rồi chọn Dễ / Trung bình / Khó. Ký ức có tám cơ chế ghi nhớ, Mật mã có bốn dạng câu đố, Thám hiểm Geode có bốn màn quét và Đột Kích Tinh Tú là trận solo ba lượt. Mỗi trò có một lượt tính điểm mỗi ngày; sau đó được luyện tập không giới hạn và không nhận thưởng. Dùng /activities để mở phiên riêng tư.",
+    "ja": "プライベート星界アーケードを開きます。ゲームを選び、簡単 / 普通 / 難しいを選択します。記憶は8種類、暗号は4形式、ジオード探査は4種類のスキャナー遭遇、星界レイドは3ターンのソロ戦です。各ゲームのスコア対象は1日1回で、その後は報酬なしで無制限に練習できます。非公開セッションには /activities を使用してください。",
+    "zh-CN": "开启私人星界街机：选择游戏，再选择简单 / 中等 / 困难。记忆玩法包含八种回忆机制，密码有四种题型，晶石探险有四种扫描遭遇，星界突袭是三回合单人战。每款游戏每天只有一次计分机会，之后可无限次零奖励练习。使用 /activities 开启私人会话。",
+    "hi": "निजी एस्ट्रल आर्केड खोलें: गेम चुनें, फिर आसान / मध्यम / कठिन चुनें। मेमोरी में आठ रिकॉल तरीके, सिफर में चार पहेली प्रारूप, जियोड अभियान में चार स्कैनर मुकाबले और एस्ट्रल रेड में तीन-चरण का सोलो मुकाबला है। हर गेम में प्रतिदिन एक स्कोर वाला प्रयास; उसके बाद बिना इनाम के असीमित अभ्यास। निजी सत्र के लिए /activities उपयोग करें।",
+    "ko": "비공개 아스트랄 아케이드 열기: 게임을 고른 뒤 쉬움 / 보통 / 어려움을 선택하세요. 기억 게임은 8가지 회상 방식, 암호는 4가지 퍼즐 형식, 지오드 탐사는 4가지 스캐너 조우, 성계 레이드는 3턴 솔로 전투입니다. 각 게임은 하루 한 번 점수가 기록되며 이후 보상 없는 연습을 무제한 이용할 수 있습니다. 비공개 세션은 /activities를 사용하세요.",
 }.items():
+    HELP_PHRASES.setdefault(_locale, {})["Open the private Astral Arcade: choose a game, then Easy / Medium / Hard. Memory has eight recall mechanics, Cipher has four puzzle formats, Geode Expedition has four scanner encounters, and Astral Raid is a three-turn solo encounter. One scored attempt per game each day; unlimited zero-reward Practice Mode afterwards. Use /activities for a private session."] = _translation
+
     HELP_PHRASES.setdefault(_locale, {})["Open the Astral Arcade: eight Memory mechanics, four Cipher puzzles, four Geode scanner encounters and four solo Raid encounters. One reward-eligible attempt per game daily; unlimited Practice Mode afterwards."] = _translation
-
-
-# Astral Arcade economy commands.
-_ARCADE_ECONOMY_HELP = {
-    "vi": {
-        "Usage: a activities exchange <coins|fragments|shards|rough|astral> [amount] [entry name] — exchange AP within the shared 200 AP weekly resource budget.": "Dùng: a activities exchange <coins|fragments|shards|rough|astral> [số lượng] [tên mục] — đổi AP trong ngân sách tài nguyên chung 200 AP mỗi tuần.",
-        "Usage: a activities cosmetics — browse permanent cosmetics.": "Dùng: a activities cosmetics — xem vật phẩm trang trí vĩnh viễn.",
-        "Usage: a activities cosmetic_buy <celestial_frame|eclipse_profile_frame|astral_badge|starlit_title> — buy a cosmetic with Spendable AP.": "Dùng: a activities cosmetic_buy <celestial_frame|eclipse_profile_frame|astral_badge|starlit_title> — mua vật phẩm trang trí bằng AP khả dụng.",
-        "Usage: a activities season [status|claim] — view or claim four-week seasonal milestones.": "Dùng: a activities season [status|claim] — xem hoặc nhận mốc thưởng mùa giải kéo dài bốn tuần.",
-        "Usage: a activities history — view your latest 10 AP exchanges and cosmetic purchases.": "Dùng: a activities history — xem 10 giao dịch đổi AP và mua trang trí gần nhất."
-    },
-    "ja": {
-        "Usage: a activities exchange <coins|fragments|shards|rough|astral> [amount] [entry name] — exchange AP within the shared 200 AP weekly resource budget.": "使用法: a activities exchange <coins|fragments|shards|rough|astral> [数量] [項目名] — 週200 APの共通資源交換枠内でAPを交換します。",
-        "Usage: a activities cosmetics — browse permanent cosmetics.": "使用法: a activities cosmetics — 恒久コスメを確認します。",
-        "Usage: a activities cosmetic_buy <celestial_frame|eclipse_profile_frame|astral_badge|starlit_title> — buy a cosmetic with Spendable AP.": "使用法: a activities cosmetic_buy <celestial_frame|eclipse_profile_frame|astral_badge|starlit_title> — 使用可能APでコスメを購入します。",
-        "Usage: a activities season [status|claim] — view or claim four-week seasonal milestones.": "使用法: a activities season [status|claim] — 4週間シーズンの報酬を確認・受取します。",
-        "Usage: a activities history — view your latest 10 AP exchanges and cosmetic purchases.": "使用法: a activities history — 最新10件のAP交換・コスメ購入履歴を表示します。"
-    },
-    "zh-CN": {
-        "Usage: a activities exchange <coins|fragments|shards|rough|astral> [amount] [entry name] — exchange AP within the shared 200 AP weekly resource budget.": "用法：a activities exchange <coins|fragments|shards|rough|astral> [数量] [条目名称] — 在每周共享的 200 AP 资源额度内兑换。",
-        "Usage: a activities cosmetics — browse permanent cosmetics.": "用法：a activities cosmetics — 浏览永久外观。",
-        "Usage: a activities cosmetic_buy <celestial_frame|eclipse_profile_frame|astral_badge|starlit_title> — buy a cosmetic with Spendable AP.": "用法：a activities cosmetic_buy <celestial_frame|eclipse_profile_frame|astral_badge|starlit_title> — 使用可用 AP 购买外观。",
-        "Usage: a activities season [status|claim] — view or claim four-week seasonal milestones.": "用法：a activities season [status|claim] — 查看或领取四周赛季里程碑。",
-        "Usage: a activities history — view your latest 10 AP exchanges and cosmetic purchases.": "用法：a activities history — 查看最近 10 笔 AP 兑换和外观购买记录。"
-    },
-    "hi": {
-        "Usage: a activities exchange <coins|fragments|shards|rough|astral> [amount] [entry name] — exchange AP within the shared 200 AP weekly resource budget.": "उपयोग: a activities exchange <coins|fragments|shards|rough|astral> [मात्रा] [एंट्री नाम] — साझा 200 AP साप्ताहिक resource बजट में AP बदलें।",
-        "Usage: a activities cosmetics — browse permanent cosmetics.": "उपयोग: a activities cosmetics — स्थायी कॉस्मेटिक्स देखें।",
-        "Usage: a activities cosmetic_buy <celestial_frame|eclipse_profile_frame|astral_badge|starlit_title> — buy a cosmetic with Spendable AP.": "उपयोग: a activities cosmetic_buy <celestial_frame|eclipse_profile_frame|astral_badge|starlit_title> — खर्च योग्य AP से कॉस्मेटिक खरीदें।",
-        "Usage: a activities season [status|claim] — view or claim four-week seasonal milestones.": "उपयोग: a activities season [status|claim] — चार-सप्ताह के सीज़न माइलस्टोन देखें या प्राप्त करें।",
-        "Usage: a activities history — view your latest 10 AP exchanges and cosmetic purchases.": "उपयोग: a activities history — हाल के 10 AP एक्सचेंज और कॉस्मेटिक खरीद देखें।"
-    },
-    "ko": {
-        "Usage: a activities exchange <coins|fragments|shards|rough|astral> [amount] [entry name] — exchange AP within the shared 200 AP weekly resource budget.": "사용법: a activities exchange <coins|fragments|shards|rough|astral> [수량] [항목 이름] — 주간 공용 자원 교환 한도 200 AP 안에서 교환합니다.",
-        "Usage: a activities cosmetics — browse permanent cosmetics.": "사용법: a activities cosmetics — 영구 코스메틱을 확인합니다.",
-        "Usage: a activities cosmetic_buy <celestial_frame|eclipse_profile_frame|astral_badge|starlit_title> — buy a cosmetic with Spendable AP.": "사용법: a activities cosmetic_buy <celestial_frame|eclipse_profile_frame|astral_badge|starlit_title> — 사용 가능 AP로 코스메틱을 구매합니다.",
-        "Usage: a activities season [status|claim] — view or claim four-week seasonal milestones.": "사용법: a activities season [status|claim] — 4주 시즌 보상을 확인하거나 수령합니다.",
-        "Usage: a activities history — view your latest 10 AP exchanges and cosmetic purchases.": "사용법: a activities history — 최근 AP 교환 및 코스메틱 구매 10건을 확인합니다."
-    }
-}
-for _locale, _translations in _ARCADE_ECONOMY_HELP.items():
-    HELP_PHRASES.setdefault(_locale, {}).update(_translations)

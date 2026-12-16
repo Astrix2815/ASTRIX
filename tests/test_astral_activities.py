@@ -347,9 +347,139 @@ class ConstellationMemoryTests(unittest.TestCase):
             self.assertEqual(len(options), 4)
             self.assertEqual(len(set(options)), 4)
 
+    def test_difficulty_rewards_and_choice_pressure_stay_within_daily_cap(self):
+        self.assertEqual(
+            [activities._difficulty_reward("memory", tier) for tier in ("easy", "medium", "hard")],
+            [15, 23, 30],
+        )
+        self.assertEqual(
+            [activities._difficulty_reward("expedition", tier) for tier in ("easy", "medium", "hard")],
+            [10, 15, 20],
+        )
+        for tier, count in (("easy", 3), ("medium", 4), ("hard", 5)):
+            options = activities._difficulty_options("correct", ["correct", "wrong-1", "wrong-2", "wrong-3"], tier)
+            self.assertEqual(len(options), count)
+            self.assertEqual(len(set(options)), count)
+            self.assertIn("correct", options)
+        hard_total = sum(activities._difficulty_reward(key, "hard") for key in activities.LABELS)
+        self.assertEqual(hard_total, activities.DAILY_CAP)
+
+    def test_selected_difficulty_keeps_all_four_games_answerable(self):
+        for difficulty in ("easy", "medium", "hard"):
+            for _ in range(40):
+                with self.subTest(difficulty=difficulty):
+                    memory = activities._make_memory_challenge("en", difficulty)
+                    cipher = activities._make_cipher_challenge("en", difficulty)
+                    expedition = activities._make_expedition_challenge("en", difficulty)
+                    raid = activities._make_raid_challenge("en", difficulty)
+                    for result in (memory[1:5], cipher, expedition, raid):
+                        answer, options = result[1], result[2]
+                        self.assertIn(answer, options)
+                        self.assertEqual(len(options), 4)
+                        self.assertEqual(len(set(options)), 4)
+
+    def test_memory_grid_size_tracks_selected_difficulty(self):
+        modes = ("sequence", "grid", "match", "shift", "echo", "nback", "pattern", "path")
+        original_choice = random.choice
+        def choose(options):
+            if tuple(options) == modes:
+                return "grid"
+            return original_choice(options)
+        expected = {"easy": "3×3", "medium": "4×4", "hard": "5×5"}
+        for difficulty, size in expected.items():
+            with patch.object(activities.random, "choice", side_effect=choose):
+                reveal, question, answer, options, explanation = activities._make_memory_challenge("en", difficulty)
+            self.assertIn(size, reveal)
+            self.assertIn(answer, options)
+
+    def test_activity_hub_routes_through_private_difficulty_and_saved_layout(self):
+        from pathlib import Path
+        source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(encoding="utf-8")
+        self.assertIn("class ActivityDifficultyView", source)
+        self.assertIn("await self.cog.open_difficulty(interaction, key)", source)
+        self.assertIn('player.get("phone_mode")', source)
+        self.assertIn("render_activity_banner", source)
+
+    def test_owner_arcade_operations_are_registered_and_reset_only_eligibility(self):
+        from pathlib import Path
+        source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(encoding="utf-8")
+        self.assertIn('@activities.group(name="admin"', source)
+        self.assertIn('@activities_admin.command(name="player")', source)
+        self.assertIn('@activities_admin.command(name="reset")', source)
+        self.assertIn('@activities_admin.command(name="preview")', source)
+        self.assertIn('qualified.startswith("activities admin")', source)
+        self.assertIn('daily["played"] = []', source)
+        self.assertIn("Lifetime AP, spendable AP and weekly leaderboard scores were not changed.", source)
+
 if __name__ == "__main__":
     unittest.main()
 
+
+
+
+class RaidBattleFlowTests(unittest.IsolatedAsyncioTestCase):
+    class FakeResponse:
+        def __init__(self):
+            self.last_edit = None
+
+        async def edit_message(self, **kwargs):
+            self.last_edit = kwargs
+
+        async def send_message(self, **kwargs):
+            self.last_edit = kwargs
+
+    class FakeCog:
+        def __init__(self):
+            self.records = []
+
+        async def _interaction_allowed(self, interaction):
+            return True
+
+        async def record_result(self, *args):
+            self.records.append(args)
+            return "Raid score recorded."
+
+    def _interaction(self):
+        return SimpleNamespace(
+            user=SimpleNamespace(id=42),
+            response=self.FakeResponse(),
+        )
+
+    def _encounters(self):
+        return [
+            ("Choose North.", "North", ["North", "East", "South", "West"], "North is exposed."),
+            ("Choose East.", "East", ["North", "East", "South", "West"], "East is unshielded."),
+            ("Choose West.", "West", ["North", "East", "South", "West"], "West carries the signal."),
+        ]
+
+    async def test_solo_raid_records_one_result_after_three_turns(self):
+        cog = self.FakeCog()
+        view = activities.RaidBattleView(
+            cog, 42, "en", self._encounters(), reward_eligible=True,
+            difficulty="hard", phone_mode=False,
+        )
+        interaction = self._interaction()
+        await view._choose("North")(interaction)
+        self.assertEqual(cog.records, [])
+        await view._choose("North")(interaction)
+        self.assertEqual(cog.records, [])
+        await view._choose("West")(interaction)
+        self.assertTrue(view.finished)
+        self.assertEqual(len(cog.records), 1)
+        self.assertEqual(cog.records[0][1:], ("raid", 13, False))
+        self.assertIn("2/3", interaction.response.last_edit["embed"].description)
+
+    async def test_solo_raid_practice_never_records_rewards(self):
+        cog = self.FakeCog()
+        view = activities.RaidBattleView(
+            cog, 42, "en", self._encounters(), reward_eligible=False,
+        )
+        interaction = self._interaction()
+        for choice in ("North", "East", "West"):
+            await view._choose(choice)(interaction)
+        self.assertTrue(view.finished)
+        self.assertEqual(cog.records, [])
+        self.assertIn("no Astral Points", interaction.response.last_edit["embed"].description)
 
 
 class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):

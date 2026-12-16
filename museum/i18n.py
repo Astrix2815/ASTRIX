@@ -36018,8 +36018,8 @@ constellation_memory_copy = {
     "Memorize this echo ({count} symbols): {sequence}": {
         "vi": "Ghi nhớ hồi âm này ({count} ký hiệu): {sequence}", "ja": "このエコー（{count}個の記号）を覚えてください：{sequence}", "zh-CN": "记住这段回声（{count} 个符号）：{sequence}", "hi": "यह प्रतिध्वनि ({count} चिह्न) याद रखें: {sequence}", "ko": "이 메아리({count}개 기호)를 기억하세요: {sequence}", "es": "Memoriza este eco ({count} símbolos): {sequence}", "fr": "Mémorisez cet écho ({count} symboles) : {sequence}", "de": "Merke dir dieses Echo ({count} Symbole): {sequence}"
     },
-    "Watch this six-beat signal: {sequence}. Remember the symbol two beats before the final beat.": {
-        "vi": "Quan sát tín hiệu sáu nhịp: {sequence}. Hãy nhớ ký hiệu xuất hiện trước nhịp cuối hai nhịp.", "ja": "6拍の信号を見てください：{sequence}。最後の拍の2拍前の記号を覚えてください。", "zh-CN": "观察这组六拍信号：{sequence}。记住最后一拍之前两拍出现的符号。", "hi": "छह-बीट संकेत देखें: {sequence}। अंतिम बीट से दो बीट पहले का चिह्न याद रखें।", "ko": "여섯 박자 신호를 확인하세요: {sequence}. 마지막 박자보다 두 박자 앞선 기호를 기억하세요.", "es": "Observa esta señal de seis pulsos: {sequence}. Recuerda el símbolo de dos pulsos antes del último.", "fr": "Observez ce signal de six temps : {sequence}. Retenez le symbole situé deux temps avant le dernier.", "de": "Sieh dir das Sechs-Takt-Signal an: {sequence}. Merke dir das Symbol zwei Takte vor dem letzten."
+    "Watch this signal: {sequence}. Remember the symbol two beats before the final beat.": {
+        "vi": "Quan sát tín hiệu: {sequence}. Hãy nhớ ký hiệu xuất hiện trước nhịp cuối hai nhịp.", "ja": "この信号を見てください：{sequence}。最後の拍の2拍前の記号を覚えてください。", "zh-CN": "观察这组信号：{sequence}。记住最后一拍之前两拍出现的符号。", "hi": "संकेत देखें: {sequence}। अंतिम बीट से दो बीट पहले का चिह्न याद रखें।", "ko": "이 신호를 확인하세요: {sequence}. 마지막 박자보다 두 박자 앞선 기호를 기억하세요.", "es": "Observa esta señal: {sequence}. Recuerda el símbolo de dos pulsos antes del último.", "fr": "Observez ce signal : {sequence}. Retenez le symbole situé deux temps avant le dernier.", "de": "Sieh dir dieses Signal an: {sequence}. Merke dir das Symbol zwei Takte vor dem letzten."
     },
     "Which symbol appeared two beats before the final beat?": {
         "vi": "Ký hiệu nào xuất hiện trước nhịp cuối hai nhịp?", "ja": "最後の拍の2拍前に現れた記号は？", "zh-CN": "最后一拍之前两拍出现的是哪个符号？", "hi": "अंतिम बीट से दो बीट पहले कौन-सा चिह्न आया?", "ko": "마지막 박자보다 두 박자 앞서 나온 기호는 무엇인가요?", "es": "¿Qué símbolo apareció dos pulsos antes del último?", "fr": "Quel symbole est apparu deux temps avant le dernier ?", "de": "Welches Symbol erschien zwei Takte vor dem letzten?"
@@ -36097,6 +36097,7 @@ _ARCADE_STATIC_UI = {
     "vi": {
         "✦  A S T R A L   A R C A D E  ✦": "✦  S Ả N H   T H I Ê N   H À  ✦",
         "🎮 ASTRIX · Astral Arcade Operations": "🎮 ASTRIX · Quản trị Sảnh Thiên Hà",
+        "ASTRIX · Mini-Game Operations": "ASTRIX · Quản trị Mini-Game",
         "SCORE RUN": "LƯỢT TÍNH ĐIỂM",
         "DIG-SAFE REWARDS": "THƯỞNG AN TOÀN VỚI DIG",
         "NO REWARDS": "KHÔNG PHẦN THƯỞNG",
@@ -36107,6 +36108,7 @@ _ARCADE_STATIC_UI = {
     "ja": {
         "✦  A S T R A L   A R C A D E  ✦": "✦  星 々 の ア ー ケ ー ド  ✦",
         "🎮 ASTRIX · Astral Arcade Operations": "🎮 ASTRIX · 星界アーケード管理",
+        "ASTRIX · Mini-Game Operations": "ASTRIX · ミニゲーム運営",
         "SCORE RUN": "スコア挑戦",
         "DIG-SAFE REWARDS": "Digの報酬バランスを維持",
         "NO REWARDS": "報酬なし",
@@ -36117,6 +36119,7 @@ _ARCADE_STATIC_UI = {
     "zh-CN": {
         "✦  A S T R A L   A R C A D E  ✦": "✦  星 界 游 乐 厅  ✦",
         "🎮 ASTRIX · Astral Arcade Operations": "🎮 ASTRIX · 星界街机管理",
+        "ASTRIX · Mini-Game Operations": "ASTRIX · 小游戏管理",
         "SCORE RUN": "计分挑战",
         "DIG-SAFE REWARDS": "保持 Dig 奖励平衡",
         "NO REWARDS": "无奖励",
@@ -36127,6 +36130,7 @@ _ARCADE_STATIC_UI = {
     "hi": {
         "✦  A S T R A L   A R C A D E  ✦": "✦  एस्ट्रल आर्केड  ✦",
         "🎮 ASTRIX · Astral Arcade Operations": "🎮 ASTRIX · एस्ट्रल आर्केड प्रबंधन",
+        "ASTRIX · Mini-Game Operations": "ASTRIX · मिनी-गेम संचालन",
         "SCORE RUN": "स्कोर प्रयास",
         "DIG-SAFE REWARDS": "Dig के इनाम संतुलित",
         "NO REWARDS": "कोई इनाम नहीं",
@@ -36137,6 +36141,7 @@ _ARCADE_STATIC_UI = {
     "ko": {
         "✦  A S T R A L   A R C A D E  ✦": "✦  별 빛 아 케 이 드  ✦",
         "🎮 ASTRIX · Astral Arcade Operations": "🎮 ASTRIX · 아스트랄 아케이드 관리",
+        "ASTRIX · Mini-Game Operations": "ASTRIX · 미니게임 운영",
         "SCORE RUN": "점수 도전",
         "DIG-SAFE REWARDS": "Dig 보상 균형 유지",
         "NO REWARDS": "보상 없음",
@@ -36180,669 +36185,1189 @@ for _locale, _phrases in _ARCADE_STATIC_UI.items():
 
 
 
-_ARCADE_EXCHANGE_UI = {
+# Private Astral Arcade interaction copy used by the native Discord controls.
+_ARCADE_INTERACTION_UI = {
+    "en": {
+        "Back to Hub": "Back to Hub", "Practice Again": "Practice Again",
+        "Personal Statistics": "Personal Statistics", "Decode Answer": "Decode Answer",
+        "Decode Transmission": "Decode Transmission", "Decoded Answer": "Decoded Answer",
+        "Enter the decoded value or phrase": "Enter the decoded value or phrase",
+        "This challenge belongs to another player.": "This challenge belongs to another player.",
+        "This challenge has already ended.": "This challenge has already ended.",
+        "Challenge Results": "Challenge Results", "Correct answer": "Correct answer",
+        "Answer review": "Answer review", "Private Ephemeral Session · Solo Mode": "Private Ephemeral Session · Solo Mode",
+        "No matching signal": "No matching signal",
+        "Difficulty changes the challenge itself, not just the reward. Your session is private.": "Difficulty changes the challenge itself, not just the reward. Your session is private.",
+        "Arcade Achievements": "Arcade Achievements",
+        "Private player record · AP is not a farming currency": "Private player record · AP is not a farming currency",
+        "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.",
+        "PRACTICE MODE": "PRACTICE MODE", "Turn": "Turn", "Previous decisions": "Previous decisions",
+        "SECURED": "SECURED", "MISSED": "MISSED", "SOLO TACTICAL DECISION": "SOLO TACTICAL DECISION",
+        "Select Difficulty": "Select Difficulty", "Mission review": "Mission review",
+    },
     "vi": {
-        "Choose coins, fragments, shards, rough or astral.": "Chọn coins, fragments, shards, Rough Geode hoặc Astral Geode.",
-        "Weekly resource AP budget reached ({used}/{cap}).": "Đã dùng hết ngân sách đổi tài nguyên AP tuần này ({used}/{cap}).",
-        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "Đã đổi {cost} AP lấy {reward} {resource}. AP khả dụng: {balance}. Ngân sách AP tài nguyên tuần: {spent}/{cap}.{completion}",
-        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "Đã mua {item} với {cost} AP. AP khả dụng: {balance}.",
-        "Specify the exact character or Armament name for its Fragment exchange.": "Hãy nhập chính xác tên nhân vật hoặc Armament để đổi Fragment.",
-        "That collection entry was not found. Use its exact Index name.": "Không tìm thấy mục này. Hãy dùng đúng tên trong Index.",
-        "You have already restored that entry; AP cannot buy duplicate Fragments.": "Bạn đã khôi phục mục này; không thể mua Fragment trùng lặp.",
-        "✦ ASTRAL COSMETIC EXCHANGE": "✦ CỬA HÀNG TRANG TRÍ ASTRAL",
-        "✦ ASTRAL ARCADE SEASON": "✦ MÙA GIẢI ASTRAL ARCADE",
-        "✦ ASTRAL EXCHANGE / PURCHASE HISTORY": "✦ LỊCH SỬ ĐỔI THƯỞNG / MUA HÀNG",
-        "OWNED": "ĐÃ SỞ HỮU",
-        "CLAIMED": "ĐÃ NHẬN",
-        "READY TO CLAIM": "SẴN SÀNG NHẬN",
-        "LOCKED": "ĐANG KHÓA",
-        "No Astral Arcade transactions yet.": "Chưa có giao dịch Astral Arcade nào.",
-        "No new seasonal rewards are ready to claim.": "Chưa có phần thưởng mùa giải mới nào sẵn sàng nhận.",
-        "WEEKLY RESOURCE BUDGET": "NGÂN SÁCH TÀI NGUYÊN TUẦN"
+        "Back to Hub": "Quay lại Sảnh", "Practice Again": "Luyện tập lại",
+        "Personal Statistics": "Thống kê cá nhân", "Decode Answer": "Giải mã đáp án",
+        "Decode Transmission": "Giải mã tín hiệu", "Decoded Answer": "Đáp án đã giải mã",
+        "Enter the decoded value or phrase": "Nhập giá trị hoặc cụm từ đã giải mã",
+        "This challenge belongs to another player.": "Thử thách này thuộc về người chơi khác.",
+        "This challenge has already ended.": "Thử thách này đã kết thúc.",
+        "Challenge Results": "Kết quả thử thách", "Correct answer": "Đáp án chính xác",
+        "Answer review": "Xem lại đáp án", "Private Ephemeral Session · Solo Mode": "Phiên riêng tư · Chế độ solo",
+        "No matching signal": "Không có tín hiệu phù hợp",
+        "Difficulty changes the challenge itself, not just the reward. Your session is private.": "Độ khó thay đổi cơ chế thử thách, không chỉ phần thưởng. Phiên chơi này chỉ mình bạn thấy.",
+        "Arcade Achievements": "Thành tựu Mini-game",
+        "Private player record · AP is not a farming currency": "Hồ sơ cá nhân · AP không phải tiền farm",
+        "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "Hoàn thành lượt luyện tập — không nhận AP, Coins hoặc tài nguyên. Lượt tính điểm hằng ngày của bạn không bị ảnh hưởng.",
+        "PRACTICE MODE": "CHẾ ĐỘ LUYỆN TẬP", "Turn": "Lượt", "Previous decisions": "Quyết định trước",
+        "SECURED": "THÀNH CÔNG", "MISSED": "THẤT BẠI", "SOLO TACTICAL DECISION": "QUYẾT ĐỊNH CHIẾN THUẬT SOLO",
+        "Select Difficulty": "Chọn độ khó", "Mission review": "Tổng kết nhiệm vụ",
     },
     "ja": {
-        "Choose coins, fragments, shards, rough or astral.": "coins、fragments、shards、Rough Geode、Astral Geodeから選択してください。",
-        "Weekly resource AP budget reached ({used}/{cap}).": "今週の資源交換AP上限に達しました（{used}/{cap}）。",
-        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "{cost} APを{reward} {resource}に交換しました。使用可能AP：{balance}。今週の資源交換AP：{spent}/{cap}.{completion}",
-        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "{cost} APで{item}を購入しました。使用可能AP：{balance}。",
-        "Specify the exact character or Armament name for its Fragment exchange.": "Fragment交換の対象となる正確な名前を入力してください。",
-        "That collection entry was not found. Use its exact Index name.": "項目が見つかりません。Indexの正確な名前を使用してください。",
-        "You have already restored that entry; AP cannot buy duplicate Fragments.": "この項目は復元済みです。重複Fragmentは購入できません。",
-        "✦ ASTRAL COSMETIC EXCHANGE": "✦ 星界コスメ交換所",
-        "✦ ASTRAL ARCADE SEASON": "✦ 星界アーケードシーズン",
-        "✦ ASTRAL EXCHANGE / PURCHASE HISTORY": "✦ 星界交換・購入履歴",
-        "OWNED": "所持済み",
-        "CLAIMED": "受取済み",
-        "READY TO CLAIM": "受取可能",
-        "LOCKED": "ロック中",
-        "No Astral Arcade transactions yet.": "星界アーケードの取引履歴はありません。",
-        "No new seasonal rewards are ready to claim.": "受け取れる新しいシーズン報酬はありません。",
-        "WEEKLY RESOURCE BUDGET": "週間資源交換枠"
+        "Back to Hub": "ハブに戻る", "Practice Again": "もう一度練習",
+        "Personal Statistics": "個人統計", "Decode Answer": "解読する",
+        "Decode Transmission": "通信を解読", "Decoded Answer": "解読した答え",
+        "Enter the decoded value or phrase": "解読した値または語句を入力",
+        "This challenge belongs to another player.": "このチャレンジは別のプレイヤーのものです。",
+        "This challenge has already ended.": "このチャレンジは終了しました。",
+        "Challenge Results": "チャレンジ結果", "Correct answer": "正解",
+        "Answer review": "回答の確認", "Private Ephemeral Session · Solo Mode": "非公開セッション · ソロモード",
+        "No matching signal": "一致する信号なし",
+        "Difficulty changes the challenge itself, not just the reward. Your session is private.": "難易度によって報酬だけでなく課題内容も変わります。このセッションは非公開です。",
+        "Arcade Achievements": "アーケード実績",
+        "Private player record · AP is not a farming currency": "個人記録 · APは周回用通貨ではありません",
+        "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "練習完了 — AP、Coins、資源は獲得できません。毎日の報酬対象回数は変わりません。",
+        "PRACTICE MODE": "練習モード", "Turn": "ターン", "Previous decisions": "前の判断",
+        "SECURED": "成功", "MISSED": "失敗", "SOLO TACTICAL DECISION": "ソロ戦術判断",
+        "Select Difficulty": "難易度を選択", "Mission review": "ミッション結果",
     },
     "zh-CN": {
-        "Choose coins, fragments, shards, rough or astral.": "请选择 coins、fragments、shards、Rough Geode 或 Astral Geode。",
-        "Weekly resource AP budget reached ({used}/{cap}).": "本周资源兑换 AP 额度已用完（{used}/{cap}）。",
-        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "消耗 {cost} AP 兑换了 {reward} {resource}。可用 AP：{balance}。本周资源兑换 AP：{spent}/{cap}.{completion}",
-        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "已花费 {cost} AP 购买 {item}。可用 AP：{balance}。",
-        "Specify the exact character or Armament name for its Fragment exchange.": "请输入角色或 Armament 的准确名称以兑换碎片。",
-        "That collection entry was not found. Use its exact Index name.": "未找到该条目，请使用 Index 中的准确名称。",
-        "You have already restored that entry; AP cannot buy duplicate Fragments.": "该条目已修复，不能购买重复碎片。",
-        "✦ ASTRAL COSMETIC EXCHANGE": "✦ 星界外观兑换",
-        "✦ ASTRAL ARCADE SEASON": "✦ 星界街机赛季",
-        "✦ ASTRAL EXCHANGE / PURCHASE HISTORY": "✦ 星界兑换 / 购买记录",
-        "OWNED": "已拥有",
-        "CLAIMED": "已领取",
-        "READY TO CLAIM": "可领取",
-        "LOCKED": "未解锁",
-        "No Astral Arcade transactions yet.": "暂无星界街机交易记录。",
-        "No new seasonal rewards are ready to claim.": "目前没有可领取的新赛季奖励。",
-        "WEEKLY RESOURCE BUDGET": "每周资源额度"
+        "Back to Hub": "返回大厅", "Practice Again": "再次练习",
+        "Personal Statistics": "个人统计", "Decode Answer": "提交解码答案",
+        "Decode Transmission": "解码传讯", "Decoded Answer": "解码答案",
+        "Enter the decoded value or phrase": "输入解码后的数值或短语",
+        "This challenge belongs to another player.": "此挑战属于另一位玩家。",
+        "This challenge has already ended.": "此挑战已结束。",
+        "Challenge Results": "挑战结果", "Correct answer": "正确答案",
+        "Answer review": "答案回顾", "Private Ephemeral Session · Solo Mode": "私人会话 · 单人模式",
+        "No matching signal": "没有匹配的信号",
+        "Difficulty changes the challenge itself, not just the reward. Your session is private.": "难度会改变挑战机制，而不只是奖励。此会话仅你可见。",
+        "Arcade Achievements": "街机成就",
+        "Private player record · AP is not a farming currency": "个人记录 · AP不是刷取货币",
+        "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "练习完成 — 不会获得AP、Coins或资源。每日计分资格不受影响。",
+        "PRACTICE MODE": "练习模式", "Turn": "回合", "Previous decisions": "此前决策",
+        "SECURED": "成功", "MISSED": "失误", "SOLO TACTICAL DECISION": "单人战术决策",
+        "Select Difficulty": "选择难度", "Mission review": "任务回顾",
     },
     "hi": {
-        "Choose coins, fragments, shards, rough or astral.": "coins, fragments, shards, Rough Geode या Astral Geode चुनें।",
-        "Weekly resource AP budget reached ({used}/{cap}).": "इस सप्ताह का resource AP बजट पूरा हो गया ({used}/{cap})।",
-        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "{cost} AP के बदले {reward} {resource} मिले। खर्च योग्य AP: {balance}। साप्ताहिक resource AP: {spent}/{cap}.{completion}",
-        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "{cost} AP में {item} खरीदा। खर्च योग्य AP: {balance}।",
-        "Specify the exact character or Armament name for its Fragment exchange.": "Fragment एक्सचेंज के लिए Character या Armament का सटीक नाम लिखें।",
-        "That collection entry was not found. Use its exact Index name.": "यह एंट्री नहीं मिली। Index का सटीक नाम इस्तेमाल करें।",
-        "You have already restored that entry; AP cannot buy duplicate Fragments.": "यह एंट्री पहले ही बहाल हो चुकी है; डुप्लिकेट Fragment नहीं खरीद सकते।",
-        "✦ ASTRAL COSMETIC EXCHANGE": "✦ एस्ट्रल कॉस्मेटिक एक्सचेंज",
-        "✦ ASTRAL ARCADE SEASON": "✦ एस्ट्रल आर्केड सीज़न",
-        "✦ ASTRAL EXCHANGE / PURCHASE HISTORY": "✦ एस्ट्रल एक्सचेंज / खरीद इतिहास",
-        "OWNED": "स्वामित्व में",
-        "CLAIMED": "प्राप्त",
-        "READY TO CLAIM": "दावा करें",
-        "LOCKED": "लॉक",
-        "No Astral Arcade transactions yet.": "अभी कोई Astral Arcade लेन-देन नहीं है।",
-        "No new seasonal rewards are ready to claim.": "अभी कोई नया सीज़न इनाम तैयार नहीं है।",
-        "WEEKLY RESOURCE BUDGET": "साप्ताहिक resource बजट"
+        "Back to Hub": "हब पर वापस जाएँ", "Practice Again": "फिर अभ्यास करें",
+        "Personal Statistics": "व्यक्तिगत आँकड़े", "Decode Answer": "उत्तर डिकोड करें",
+        "Decode Transmission": "संदेश डिकोड करें", "Decoded Answer": "डिकोड किया गया उत्तर",
+        "Enter the decoded value or phrase": "डिकोड किया गया मान या वाक्यांश दर्ज करें",
+        "This challenge belongs to another player.": "यह चुनौती किसी अन्य खिलाड़ी की है।",
+        "This challenge has already ended.": "यह चुनौती समाप्त हो चुकी है।",
+        "Challenge Results": "चुनौती परिणाम", "Correct answer": "सही उत्तर",
+        "Answer review": "उत्तर की समीक्षा", "Private Ephemeral Session · Solo Mode": "निजी सत्र · सोलो मोड",
+        "No matching signal": "कोई मेल खाता संकेत नहीं",
+        "Difficulty changes the challenge itself, not just the reward. Your session is private.": "कठिनाई चुनौती को बदलती है, केवल इनाम को नहीं। आपका सत्र निजी है।",
+        "Arcade Achievements": "आर्केड उपलब्धियाँ",
+        "Private player record · AP is not a farming currency": "निजी खिलाड़ी रिकॉर्ड · AP फार्मिंग मुद्रा नहीं है",
+        "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "अभ्यास पूरा — कोई AP, Coins या संसाधन नहीं मिले। आपकी दैनिक स्कोर पात्रता नहीं बदली।",
+        "PRACTICE MODE": "अभ्यास मोड", "Turn": "चाल", "Previous decisions": "पिछले निर्णय",
+        "SECURED": "सफल", "MISSED": "चूका", "SOLO TACTICAL DECISION": "सोलो सामरिक निर्णय",
+        "Select Difficulty": "कठिनाई चुनें", "Mission review": "मिशन समीक्षा",
     },
     "ko": {
-        "Choose coins, fragments, shards, rough or astral.": "coins, fragments, shards, Rough Geode 또는 Astral Geode를 선택하세요.",
-        "Weekly resource AP budget reached ({used}/{cap}).": "이번 주 자원 교환 AP 한도에 도달했습니다 ({used}/{cap}).",
-        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "AP {cost}를 사용해 {reward} {resource}로 교환했습니다. 사용 가능 AP: {balance}. 주간 자원 AP: {spent}/{cap}.{completion}",
-        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "AP {cost}로 {item}을 구매했습니다. 사용 가능 AP: {balance}.",
-        "Specify the exact character or Armament name for its Fragment exchange.": "Fragment 교환을 원하는 캐릭터 또는 Armament의 정확한 이름을 입력하세요.",
-        "That collection entry was not found. Use its exact Index name.": "컬렉션 항목을 찾을 수 없습니다. Index의 정확한 이름을 사용하세요.",
-        "You have already restored that entry; AP cannot buy duplicate Fragments.": "이미 복원한 항목입니다. 중복 Fragment는 구매할 수 없습니다.",
-        "✦ ASTRAL COSMETIC EXCHANGE": "✦ 아스트랄 코스메틱 교환소",
-        "✦ ASTRAL ARCADE SEASON": "✦ 아스트랄 아케이드 시즌",
-        "✦ ASTRAL EXCHANGE / PURCHASE HISTORY": "✦ 아스트랄 교환 / 구매 내역",
-        "OWNED": "보유 중",
-        "CLAIMED": "수령 완료",
-        "READY TO CLAIM": "수령 가능",
-        "LOCKED": "잠김",
-        "No Astral Arcade transactions yet.": "아직 Astral Arcade 거래 내역이 없습니다.",
-        "No new seasonal rewards are ready to claim.": "수령할 새 시즌 보상이 없습니다.",
-        "WEEKLY RESOURCE BUDGET": "주간 자원 예산"
+        "Back to Hub": "허브로 돌아가기", "Practice Again": "다시 연습하기",
+        "Personal Statistics": "개인 통계", "Decode Answer": "정답 해독하기",
+        "Decode Transmission": "전송 신호 해독", "Decoded Answer": "해독한 정답",
+        "Enter the decoded value or phrase": "해독한 값 또는 문구 입력",
+        "This challenge belongs to another player.": "이 도전은 다른 플레이어의 것입니다.",
+        "This challenge has already ended.": "이 도전은 이미 종료되었습니다.",
+        "Challenge Results": "도전 결과", "Correct answer": "정답",
+        "Answer review": "답안 검토", "Private Ephemeral Session · Solo Mode": "비공개 세션 · 솔로 모드",
+        "No matching signal": "일치하는 신호 없음",
+        "Difficulty changes the challenge itself, not just the reward. Your session is private.": "난이도는 보상뿐 아니라 도전 방식도 바꿉니다. 이 세션은 비공개입니다.",
+        "Arcade Achievements": "아케이드 업적",
+        "Private player record · AP is not a farming currency": "개인 기록 · AP는 파밍 재화가 아닙니다",
+        "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "연습 완료 — AP, Coins, 자원은 지급되지 않습니다. 일일 점수 기회는 유지됩니다.",
+        "PRACTICE MODE": "연습 모드", "Turn": "턴", "Previous decisions": "이전 선택",
+        "SECURED": "성공", "MISSED": "실패", "SOLO TACTICAL DECISION": "솔로 전술 판단",
+        "Select Difficulty": "난이도 선택", "Mission review": "임무 결과",
     },
     "es": {
-        "Choose coins, fragments, shards, rough or astral.": "Elige coins, fragments, shards, Rough Geode o Astral Geode.",
-        "Weekly resource AP budget reached ({used}/{cap}).": "Se alcanzó el presupuesto semanal de AP para recursos ({used}/{cap}).",
-        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "Canjeaste {cost} AP por {reward} {resource}. AP disponibles: {balance}. AP semanal para recursos: {spent}/{cap}.{completion}",
-        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "Compraste {item} por {cost} AP. AP disponibles: {balance}.",
-        "Specify the exact character or Armament name for its Fragment exchange.": "Escribe el nombre exacto del personaje o Armament para canjear Fragmentos.",
-        "That collection entry was not found. Use its exact Index name.": "No se encontró esa entrada. Usa el nombre exacto del Index.",
-        "You have already restored that entry; AP cannot buy duplicate Fragments.": "Ya restauraste esa entrada; no puedes comprar Fragmentos duplicados.",
-        "✦ ASTRAL COSMETIC EXCHANGE": "✦ INTERCAMBIO DE COSMÉTICOS ASTRALES",
-        "✦ ASTRAL ARCADE SEASON": "✦ TEMPORADA DEL SALÓN ASTRAL",
-        "✦ ASTRAL EXCHANGE / PURCHASE HISTORY": "✦ HISTORIAL DE INTERCAMBIOS / COMPRAS",
-        "OWNED": "ADQUIRIDO",
-        "CLAIMED": "RECLAMADO",
-        "READY TO CLAIM": "LISTO PARA RECLAMAR",
-        "LOCKED": "BLOQUEADO",
-        "No Astral Arcade transactions yet.": "Aún no hay transacciones del Salón Astral.",
-        "No new seasonal rewards are ready to claim.": "No hay nuevas recompensas de temporada listas para reclamar.",
-        "WEEKLY RESOURCE BUDGET": "PRESUPUESTO SEMANAL DE RECURSOS"
+        "Back to Hub": "Volver al centro", "Practice Again": "Practicar de nuevo",
+        "Personal Statistics": "Estadísticas personales", "Decode Answer": "Enviar respuesta",
+        "Decode Transmission": "Descifrar transmisión", "Decoded Answer": "Respuesta descifrada",
+        "Enter the decoded value or phrase": "Introduce el valor o la frase descifrada",
+        "This challenge belongs to another player.": "Este desafío pertenece a otro jugador.",
+        "This challenge has already ended.": "Este desafío ya terminó.",
+        "Challenge Results": "Resultados del desafío", "Correct answer": "Respuesta correcta",
+        "Answer review": "Revisión de respuesta", "Private Ephemeral Session · Solo Mode": "Sesión privada · Modo individual",
+        "No matching signal": "Sin señal coincidente",
+        "Difficulty changes the challenge itself, not just the reward. Your session is private.": "La dificultad cambia el desafío, no solo la recompensa. Tu sesión es privada.",
+        "Arcade Achievements": "Logros del arcade",
+        "Private player record · AP is not a farming currency": "Registro privado · AP no es moneda de farmeo",
+        "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "Práctica completada — no se otorgaron AP, Coins ni recursos. Tu elegibilidad diaria no cambia.",
+        "PRACTICE MODE": "MODO PRÁCTICA", "Turn": "Turno", "Previous decisions": "Decisiones anteriores",
+        "SECURED": "ASEGURADO", "MISSED": "FALLIDO", "SOLO TACTICAL DECISION": "DECISIÓN TÁCTICA INDIVIDUAL",
+        "Select Difficulty": "Elegir dificultad", "Mission review": "Resumen de misión",
     },
     "fr": {
-        "Choose coins, fragments, shards, rough or astral.": "Choisis coins, fragments, shards, Rough Geode ou Astral Geode.",
-        "Weekly resource AP budget reached ({used}/{cap}).": "Le budget hebdomadaire d’AP pour les ressources est atteint ({used}/{cap}).",
-        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "Tu as échangé {cost} AP contre {reward} {resource}. AP disponibles : {balance}. Budget hebdomadaire : {spent}/{cap}.{completion}",
-        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "{item} acheté pour {cost} AP. AP disponibles : {balance}.",
-        "Specify the exact character or Armament name for its Fragment exchange.": "Indique le nom exact du personnage ou de l’Armament pour échanger ses fragments.",
-        "That collection entry was not found. Use its exact Index name.": "Entrée introuvable. Utilise son nom exact dans l’Index.",
-        "You have already restored that entry; AP cannot buy duplicate Fragments.": "Cette entrée est déjà restaurée ; aucun fragment en double ne peut être acheté.",
-        "✦ ASTRAL COSMETIC EXCHANGE": "✦ ÉCHANGE DE COSMÉTIQUES ASTRAUX",
-        "✦ ASTRAL ARCADE SEASON": "✦ SAISON DE L’ARCADE ASTRALE",
-        "✦ ASTRAL EXCHANGE / PURCHASE HISTORY": "✦ HISTORIQUE DES ÉCHANGES / ACHATS",
-        "OWNED": "POSSÉDÉ",
-        "CLAIMED": "RÉCLAMÉ",
-        "READY TO CLAIM": "À RÉCLAMER",
-        "LOCKED": "VERROUILLÉ",
-        "No Astral Arcade transactions yet.": "Aucune transaction de l’Arcade astrale pour le moment.",
-        "No new seasonal rewards are ready to claim.": "Aucune nouvelle récompense saisonnière n’est disponible.",
-        "WEEKLY RESOURCE BUDGET": "BUDGET HEBDOMADAIRE DE RESSOURCES"
+        "Back to Hub": "Retour au hub", "Practice Again": "Recommencer l'entraînement",
+        "Personal Statistics": "Statistiques personnelles", "Decode Answer": "Valider la réponse",
+        "Decode Transmission": "Décoder la transmission", "Decoded Answer": "Réponse décodée",
+        "Enter the decoded value or phrase": "Saisissez la valeur ou la phrase décodée",
+        "This challenge belongs to another player.": "Ce défi appartient à un autre joueur.",
+        "This challenge has already ended.": "Ce défi est terminé.",
+        "Challenge Results": "Résultats du défi", "Correct answer": "Bonne réponse",
+        "Answer review": "Vérification de la réponse", "Private Ephemeral Session · Solo Mode": "Session privée · Mode solo",
+        "No matching signal": "Aucun signal correspondant",
+        "Difficulty changes the challenge itself, not just the reward. Your session is private.": "La difficulté modifie le défi, pas seulement la récompense. Votre session est privée.",
+        "Arcade Achievements": "Succès de l'arcade",
+        "Private player record · AP is not a farming currency": "Dossier privé · Les AP ne sont pas une monnaie de farm",
+        "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "Entraînement terminé — aucun AP, Coin ou ressource attribué. Votre éligibilité quotidienne reste inchangée.",
+        "PRACTICE MODE": "MODE ENTRAÎNEMENT", "Turn": "Tour", "Previous decisions": "Décisions précédentes",
+        "SECURED": "RÉUSSI", "MISSED": "ÉCHOUÉ", "SOLO TACTICAL DECISION": "DÉCISION TACTIQUE SOLO",
+        "Select Difficulty": "Choisir la difficulté", "Mission review": "Bilan de mission",
     },
     "de": {
-        "Choose coins, fragments, shards, rough or astral.": "Wähle Coins, Fragments, Shards, Rough Geode oder Astral Geode.",
-        "Weekly resource AP budget reached ({used}/{cap}).": "Das wöchentliche AP-Budget für Ressourcen ist ausgeschöpft ({used}/{cap}).",
-        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "{cost} AP gegen {reward} {resource} getauscht. Verfügbare AP: {balance}. Wöchentliches Ressourcen-AP: {spent}/{cap}.{completion}",
-        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "{item} für {cost} AP gekauft. Verfügbare AP: {balance}.",
-        "Specify the exact character or Armament name for its Fragment exchange.": "Gib den genauen Namen des Charakters oder Armaments für den Fragmenttausch ein.",
-        "That collection entry was not found. Use its exact Index name.": "Eintrag nicht gefunden. Verwende den exakten Namen aus dem Index.",
-        "You have already restored that entry; AP cannot buy duplicate Fragments.": "Dieser Eintrag ist bereits restauriert; doppelte Fragmente können nicht gekauft werden.",
-        "✦ ASTRAL COSMETIC EXCHANGE": "✦ ASTRALE KOSMETIKTAUSCH",
-        "✦ ASTRAL ARCADE SEASON": "✦ ASTRALE ARCADE-SAISON",
-        "✦ ASTRAL EXCHANGE / PURCHASE HISTORY": "✦ ASTRALES TAUSCH- / KAUFPROTOKOLL",
-        "OWNED": "IM BESITZ",
-        "CLAIMED": "EINGELÖST",
-        "READY TO CLAIM": "EINLÖSBAR",
-        "LOCKED": "GESPERRT",
-        "No Astral Arcade transactions yet.": "Noch keine Astral-Arcade-Transaktionen vorhanden.",
-        "No new seasonal rewards are ready to claim.": "Keine neuen Saisonbelohnungen verfügbar.",
-        "WEEKLY RESOURCE BUDGET": "WÖCHENTLICHES RESSOURCENBUDGET"
-    }
+        "Back to Hub": "Zurück zur Zentrale", "Practice Again": "Erneut üben",
+        "Personal Statistics": "Persönliche Statistik", "Decode Answer": "Antwort entschlüsseln",
+        "Decode Transmission": "Übertragung entschlüsseln", "Decoded Answer": "Entschlüsselte Antwort",
+        "Enter the decoded value or phrase": "Entschlüsselten Wert oder Ausdruck eingeben",
+        "This challenge belongs to another player.": "Diese Herausforderung gehört einem anderen Spieler.",
+        "This challenge has already ended.": "Diese Herausforderung ist bereits beendet.",
+        "Challenge Results": "Herausforderungsergebnis", "Correct answer": "Richtige Antwort",
+        "Answer review": "Antwortprüfung", "Private Ephemeral Session · Solo Mode": "Private Sitzung · Einzelmodus",
+        "No matching signal": "Kein passendes Signal",
+        "Difficulty changes the challenge itself, not just the reward. Your session is private.": "Der Schwierigkeitsgrad ändert die Herausforderung, nicht nur die Belohnung. Deine Sitzung ist privat.",
+        "Arcade Achievements": "Arcade-Erfolge",
+        "Private player record · AP is not a farming currency": "Privater Spielerdatensatz · AP ist keine Farm-Währung",
+        "Practice run complete — no Astral Points, Coins or resources were awarded. Your daily reward eligibility is unchanged.": "Übung abgeschlossen — keine AP, Coins oder Ressourcen vergeben. Deine tägliche Wertungsberechtigung bleibt unverändert.",
+        "PRACTICE MODE": "ÜBUNGSMODUS", "Turn": "Runde", "Previous decisions": "Vorherige Entscheidungen",
+        "SECURED": "GESICHERT", "MISSED": "VERFEHLT", "SOLO TACTICAL DECISION": "TAKTISCHE SOLO-ENTSCHEIDUNG",
+        "Select Difficulty": "Schwierigkeit wählen", "Mission review": "Missionsbericht",
+    },
 }
-for _locale, _phrases in _ARCADE_EXCHANGE_UI.items():
+for _locale, _phrases in _ARCADE_INTERACTION_UI.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
 
 
-_ARCADE_HUB_UI = {
+_ARCADE_BANNER_COPY = {
+    "en": {
+        "Four skill challenges · Only you can see this": "Four skill challenges · Only you can see this",
+        "Choose the difficulty for this private challenge": "Choose the difficulty for this private challenge",
+        "Private challenge · Only you can see this": "Private challenge · Only you can see this",
+        "Observe the pattern; it will be hidden before the recall question appears.": "Observe the pattern; it will be hidden before the recall question appears.",
+        "The pattern is now hidden. Choose the matching answer.": "The pattern is now hidden. Choose the matching answer.",
+        "Enter the decoded value or phrase. Case and spaces do not matter.": "Enter the decoded value or phrase. Case and spaces do not matter.",
+        "Compare the scanner clues and select the matching sector.": "Compare the scanner clues and select the matching sector.",
+        "Three-turn solo encounter. Each correct decision contributes to your final score.": "Three-turn solo encounter. Each correct decision contributes to your final score.",
+        "Your progress across all four games.": "Your progress across all four games.",
+    },
     "vi": {
-        "Resource Exchange": "Đổi tài nguyên",
-        "Cosmetics": "Trang trí",
-        "Season Rewards": "Thưởng mùa giải",
-        "History": "Lịch sử",
-        "✦ RESOURCE EXCHANGE": "✦ ĐỔI TÀI NGUYÊN",
-        "Spendable AP": "AP khả dụng",
-        "Weekly resource budget": "Ngân sách tài nguyên tuần",
-        "Coins — 10 AP → 100 Coins (2,000 Coins/week)": "Coins — 10 AP → 100 Coins (2.000 Coins/tuần)",
-        "Target Fragment — 50 AP each (2/week)": "Fragment mục tiêu — 50 AP mỗi mảnh (2/tuần)",
-        "Astral Shard — 100 AP (1/week)": "Astral Shard — 100 AP (1/tuần)",
-        "Rough Geode — 60 AP (1/week)": "Rough Geode — 60 AP (1/tuần)",
-        "Astral Geode — 180 AP (1/week)": "Astral Geode — 180 AP (1/tuần)",
-        "Examples: a activities exchange coins 5 · a activities exchange fragments 1 Kafka": "Ví dụ: a activities exchange coins 5 · a activities exchange fragments 1 Kafka",
-        "Cosmetics do not use the weekly resource AP budget.": "Trang trí không sử dụng ngân sách AP đổi tài nguyên hằng tuần.",
-        "AP earned this season": "AP kiếm được mùa này",
-        "Use a activities season claim to collect reached milestones.": "Dùng a activities season claim để nhận các mốc đã đạt.",
-        "Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "AP tích lũy vẫn được giữ trên bảng xếp hạng; AP khả dụng có thể đổi lấy tài nguyên và vật phẩm trang trí có giới hạn."
+        "Four skill challenges · Only you can see this": "Bốn thử thách kỹ năng · Chỉ mình bạn nhìn thấy",
+        "Choose the difficulty for this private challenge": "Chọn độ khó cho thử thách riêng tư này",
+        "Private challenge · Only you can see this": "Thử thách riêng tư · Chỉ mình bạn nhìn thấy",
+        "Observe the pattern; it will be hidden before the recall question appears.": "Quan sát mẫu ghi nhớ; mẫu sẽ bị ẩn trước khi câu hỏi xuất hiện.",
+        "The pattern is now hidden. Choose the matching answer.": "Mẫu đã được ẩn. Hãy chọn đáp án khớp với những gì bạn ghi nhớ.",
+        "Enter the decoded value or phrase. Case and spaces do not matter.": "Nhập giá trị hoặc cụm từ đã giải mã. Không phân biệt chữ hoa và khoảng trắng.",
+        "Compare the scanner clues and select the matching sector.": "Đối chiếu manh mối máy quét và chọn khu vực phù hợp.",
+        "Three-turn solo encounter. Each correct decision contributes to your final score.": "Trận solo ba lượt. Mỗi quyết định chính xác đều đóng góp vào điểm cuối cùng.",
+        "Your progress across all four games.": "Tiến độ của bạn trong cả bốn trò chơi.",
     },
     "ja": {
-        "Resource Exchange": "資源交換",
-        "Cosmetics": "コスメ",
-        "Season Rewards": "シーズン報酬",
-        "History": "履歴",
-        "✦ RESOURCE EXCHANGE": "✦ 資源交換",
-        "Spendable AP": "使用可能AP",
-        "Weekly resource budget": "週間資源交換枠",
-        "Coins — 10 AP → 100 Coins (2,000 Coins/week)": "Coins — 10 AP → 100 Coins（週2,000 Coins）",
-        "Target Fragment — 50 AP each (2/week)": "対象Fragment — 1個50 AP（週2個）",
-        "Astral Shard — 100 AP (1/week)": "Astral Shard — 100 AP（週1個）",
-        "Rough Geode — 60 AP (1/week)": "Rough Geode — 60 AP（週1個）",
-        "Astral Geode — 180 AP (1/week)": "Astral Geode — 180 AP（週1個）",
-        "Examples: a activities exchange coins 5 · a activities exchange fragments 1 Kafka": "例：a activities exchange coins 5 · a activities exchange fragments 1 Kafka",
-        "Cosmetics do not use the weekly resource AP budget.": "コスメは週間資源交換AP枠を消費しません。",
-        "AP earned this season": "今シーズンの獲得AP",
-        "Use a activities season claim to collect reached milestones.": "到達した報酬は a activities season claim で受け取れます。",
-        "Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "累計APはランキングに保持され、使用可能APは上限付き資源やコスメと交換できます。"
+        "Four skill challenges · Only you can see this": "4つのスキルチャレンジ · あなただけに表示",
+        "Choose the difficulty for this private challenge": "この非公開チャレンジの難易度を選択",
+        "Private challenge · Only you can see this": "非公開チャレンジ · あなただけに表示",
+        "Observe the pattern; it will be hidden before the recall question appears.": "パターンを観察してください。回答フェーズでは非表示になります。",
+        "The pattern is now hidden. Choose the matching answer.": "パターンは非表示です。記憶した内容に合う答えを選んでください。",
+        "Enter the decoded value or phrase. Case and spaces do not matter.": "解読した値または語句を入力してください。大文字小文字と空白は無視されます。",
+        "Compare the scanner clues and select the matching sector.": "スキャナーの手掛かりを比較し、一致するセクターを選択してください。",
+        "Three-turn solo encounter. Each correct decision contributes to your final score.": "3ターンのソロ戦です。正しい判断が最終スコアに加算されます。",
+        "Your progress across all four games.": "4つのゲーム全体の進行状況。",
     },
     "zh-CN": {
-        "Resource Exchange": "资源兑换",
-        "Cosmetics": "外观",
-        "Season Rewards": "赛季奖励",
-        "History": "历史记录",
-        "✦ RESOURCE EXCHANGE": "✦ 资源兑换",
-        "Spendable AP": "可用 AP",
-        "Weekly resource budget": "每周资源额度",
-        "Coins — 10 AP → 100 Coins (2,000 Coins/week)": "Coins — 10 AP → 100 Coins（每周 2,000）",
-        "Target Fragment — 50 AP each (2/week)": "指定碎片 — 每个 50 AP（每周 2 个）",
-        "Astral Shard — 100 AP (1/week)": "Astral Shard — 100 AP（每周 1 个）",
-        "Rough Geode — 60 AP (1/week)": "Rough Geode — 60 AP（每周 1 个）",
-        "Astral Geode — 180 AP (1/week)": "Astral Geode — 180 AP（每周 1 个）",
-        "Examples: a activities exchange coins 5 · a activities exchange fragments 1 Kafka": "示例：a activities exchange coins 5 · a activities exchange fragments 1 Kafka",
-        "Cosmetics do not use the weekly resource AP budget.": "外观不占用每周资源兑换 AP 额度。",
-        "AP earned this season": "本赛季获得的 AP",
-        "Use a activities season claim to collect reached milestones.": "使用 a activities season claim 领取已达成的里程碑。",
-        "Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "累计 AP 保留在排行榜中；可用 AP 可兑换限量资源和外观。"
+        "Four skill challenges · Only you can see this": "四项技能挑战 · 仅你可见",
+        "Choose the difficulty for this private challenge": "选择本次私人挑战的难度",
+        "Private challenge · Only you can see this": "私人挑战 · 仅你可见",
+        "Observe the pattern; it will be hidden before the recall question appears.": "观察记忆图案；进入回忆阶段后图案会隐藏。",
+        "The pattern is now hidden. Choose the matching answer.": "图案已隐藏。请选择与你记住的内容相符的答案。",
+        "Enter the decoded value or phrase. Case and spaces do not matter.": "输入解码后的数值或短语，不区分大小写且忽略空格。",
+        "Compare the scanner clues and select the matching sector.": "对比扫描线索并选择匹配的区域。",
+        "Three-turn solo encounter. Each correct decision contributes to your final score.": "三回合单人遭遇战。每次正确决策都会计入最终得分。",
+        "Your progress across all four games.": "你在全部四款游戏中的进度。",
     },
     "hi": {
-        "Resource Exchange": "संसाधन एक्सचेंज",
-        "Cosmetics": "कॉस्मेटिक्स",
-        "Season Rewards": "सीज़न इनाम",
-        "History": "इतिहास",
-        "✦ RESOURCE EXCHANGE": "✦ संसाधन एक्सचेंज",
-        "Spendable AP": "खर्च योग्य AP",
-        "Weekly resource budget": "साप्ताहिक resource बजट",
-        "Coins — 10 AP → 100 Coins (2,000 Coins/week)": "Coins — 10 AP → 100 Coins (2,000 Coins/सप्ताह)",
-        "Target Fragment — 50 AP each (2/week)": "चुना हुआ Fragment — 50 AP प्रति (2/सप्ताह)",
-        "Astral Shard — 100 AP (1/week)": "Astral Shard — 100 AP (1/सप्ताह)",
-        "Rough Geode — 60 AP (1/week)": "Rough Geode — 60 AP (1/सप्ताह)",
-        "Astral Geode — 180 AP (1/week)": "Astral Geode — 180 AP (1/सप्ताह)",
-        "Examples: a activities exchange coins 5 · a activities exchange fragments 1 Kafka": "उदाहरण: a activities exchange coins 5 · a activities exchange fragments 1 Kafka",
-        "Cosmetics do not use the weekly resource AP budget.": "कॉस्मेटिक्स साप्ताहिक resource AP बजट का उपयोग नहीं करते।",
-        "AP earned this season": "इस सीज़न में कमाए AP",
-        "Use a activities season claim to collect reached milestones.": "मिले हुए माइलस्टोन लेने के लिए a activities season claim चलाएँ।",
-        "Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "कुल AP लीडरबोर्ड में बना रहता है; खर्च योग्य AP से सीमित संसाधन और कॉस्मेटिक्स लिए जा सकते हैं।"
+        "Four skill challenges · Only you can see this": "चार कौशल चुनौतियाँ · केवल आपको दिखाई देती हैं",
+        "Choose the difficulty for this private challenge": "इस निजी चुनौती की कठिनाई चुनें",
+        "Private challenge · Only you can see this": "निजी चुनौती · केवल आपको दिखाई देती है",
+        "Observe the pattern; it will be hidden before the recall question appears.": "पैटर्न देखें; उत्तर चरण शुरू होने से पहले यह छिप जाएगा।",
+        "The pattern is now hidden. Choose the matching answer.": "पैटर्न छिपा दिया गया है। उससे मेल खाने वाला उत्तर चुनें।",
+        "Enter the decoded value or phrase. Case and spaces do not matter.": "डिकोड किया गया मान या वाक्यांश दर्ज करें; बड़े अक्षर और रिक्त स्थान मायने नहीं रखते।",
+        "Compare the scanner clues and select the matching sector.": "स्कैनर संकेतों की तुलना करें और सही सेक्टर चुनें।",
+        "Three-turn solo encounter. Each correct decision contributes to your final score.": "तीन चरणों की सोलो मुठभेड़। हर सही निर्णय अंतिम स्कोर में जुड़ता है।",
+        "Your progress across all four games.": "चारों गेम में आपकी प्रगति।",
     },
     "ko": {
-        "Resource Exchange": "자원 교환",
-        "Cosmetics": "코스메틱",
-        "Season Rewards": "시즌 보상",
-        "History": "내역",
-        "✦ RESOURCE EXCHANGE": "✦ 자원 교환",
-        "Spendable AP": "사용 가능 AP",
-        "Weekly resource budget": "주간 자원 예산",
-        "Coins — 10 AP → 100 Coins (2,000 Coins/week)": "Coins — 10 AP → 100 Coins (주 2,000 Coins)",
-        "Target Fragment — 50 AP each (2/week)": "대상 Fragment — 개당 50 AP (주 2개)",
-        "Astral Shard — 100 AP (1/week)": "Astral Shard — 100 AP (주 1개)",
-        "Rough Geode — 60 AP (1/week)": "Rough Geode — 60 AP (주 1개)",
-        "Astral Geode — 180 AP (1/week)": "Astral Geode — 180 AP (주 1개)",
-        "Examples: a activities exchange coins 5 · a activities exchange fragments 1 Kafka": "예시: a activities exchange coins 5 · a activities exchange fragments 1 Kafka",
-        "Cosmetics do not use the weekly resource AP budget.": "코스메틱은 주간 자원 AP 한도를 사용하지 않습니다.",
-        "AP earned this season": "이번 시즌 획득 AP",
-        "Use a activities season claim to collect reached milestones.": "달성한 보상은 a activities season claim으로 수령하세요.",
-        "Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "누적 AP는 순위표에 유지되며 사용 가능 AP는 제한된 자원과 코스메틱으로 교환할 수 있습니다。"
+        "Four skill challenges · Only you can see this": "네 가지 기술 도전 · 본인에게만 표시",
+        "Choose the difficulty for this private challenge": "비공개 도전의 난이도를 선택하세요",
+        "Private challenge · Only you can see this": "비공개 도전 · 본인에게만 표시",
+        "Observe the pattern; it will be hidden before the recall question appears.": "패턴을 관찰하세요. 회상 단계에서는 숨겨집니다.",
+        "The pattern is now hidden. Choose the matching answer.": "패턴이 숨겨졌습니다. 기억한 내용과 일치하는 답을 고르세요.",
+        "Enter the decoded value or phrase. Case and spaces do not matter.": "해독한 값이나 문구를 입력하세요. 대소문자와 공백은 무시됩니다.",
+        "Compare the scanner clues and select the matching sector.": "스캐너 단서를 비교해 일치하는 구역을 선택하세요.",
+        "Three-turn solo encounter. Each correct decision contributes to your final score.": "3턴 솔로 조우입니다. 각 정답이 최종 점수에 반영됩니다.",
+        "Your progress across all four games.": "네 가지 게임의 진행 상황입니다.",
     },
     "es": {
-        "Resource Exchange": "Intercambio de recursos",
-        "Cosmetics": "Cosméticos",
-        "Season Rewards": "Recompensas de temporada",
-        "History": "Historial",
-        "✦ RESOURCE EXCHANGE": "✦ INTERCAMBIO DE RECURSOS",
-        "Spendable AP": "AP disponibles",
-        "Weekly resource budget": "Presupuesto semanal de recursos",
-        "Coins — 10 AP → 100 Coins (2,000 Coins/week)": "Coins — 10 AP → 100 Coins (2.000 Coins/semana)",
-        "Target Fragment — 50 AP each (2/week)": "Fragmento objetivo — 50 AP cada uno (2/semana)",
-        "Astral Shard — 100 AP (1/week)": "Astral Shard — 100 AP (1/semana)",
-        "Rough Geode — 60 AP (1/week)": "Rough Geode — 60 AP (1/semana)",
-        "Astral Geode — 180 AP (1/week)": "Astral Geode — 180 AP (1/semana)",
-        "Examples: a activities exchange coins 5 · a activities exchange fragments 1 Kafka": "Ejemplos: a activities exchange coins 5 · a activities exchange fragments 1 Kafka",
-        "Cosmetics do not use the weekly resource AP budget.": "Los cosméticos no consumen el presupuesto semanal de AP para recursos.",
-        "AP earned this season": "AP obtenidos esta temporada",
-        "Use a activities season claim to collect reached milestones.": "Usa a activities season claim para recoger los hitos alcanzados.",
-        "Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "Los AP acumulados permanecen en la clasificación; los AP disponibles se pueden canjear por recursos y cosméticos limitados."
+        "Four skill challenges · Only you can see this": "Cuatro desafíos · Solo tú puedes verlo",
+        "Choose the difficulty for this private challenge": "Elige la dificultad de este desafío privado",
+        "Private challenge · Only you can see this": "Desafío privado · Solo tú puedes verlo",
+        "Observe the pattern; it will be hidden before the recall question appears.": "Observa el patrón; se ocultará antes de la fase de respuesta.",
+        "The pattern is now hidden. Choose the matching answer.": "El patrón está oculto. Elige la respuesta que recuerdes.",
+        "Enter the decoded value or phrase. Case and spaces do not matter.": "Introduce el valor o frase descifrada; no importan mayúsculas ni espacios.",
+        "Compare the scanner clues and select the matching sector.": "Compara las pistas del escáner y selecciona el sector correspondiente.",
+        "Three-turn solo encounter. Each correct decision contributes to your final score.": "Encuentro individual de tres turnos. Cada decisión correcta suma a tu puntuación final.",
+        "Your progress across all four games.": "Tu progreso en los cuatro juegos.",
     },
     "fr": {
-        "Resource Exchange": "Échange de ressources",
-        "Cosmetics": "Cosmétiques",
-        "Season Rewards": "Récompenses de saison",
-        "History": "Historique",
-        "✦ RESOURCE EXCHANGE": "✦ ÉCHANGE DE RESSOURCES",
-        "Spendable AP": "AP disponibles",
-        "Weekly resource budget": "Budget hebdomadaire de ressources",
-        "Coins — 10 AP → 100 Coins (2,000 Coins/week)": "Coins — 10 AP → 100 Coins (2 000 Coins/semaine)",
-        "Target Fragment — 50 AP each (2/week)": "Fragment ciblé — 50 AP chacun (2/semaine)",
-        "Astral Shard — 100 AP (1/week)": "Astral Shard — 100 AP (1/semaine)",
-        "Rough Geode — 60 AP (1/week)": "Rough Geode — 60 AP (1/semaine)",
-        "Astral Geode — 180 AP (1/week)": "Astral Geode — 180 AP (1/semaine)",
-        "Examples: a activities exchange coins 5 · a activities exchange fragments 1 Kafka": "Exemples : a activities exchange coins 5 · a activities exchange fragments 1 Kafka",
-        "Cosmetics do not use the weekly resource AP budget.": "Les cosmétiques ne consomment pas le budget hebdomadaire d’AP pour les ressources.",
-        "AP earned this season": "AP gagnés cette saison",
-        "Use a activities season claim to collect reached milestones.": "Utilise a activities season claim pour récupérer les paliers atteints.",
-        "Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "Les AP cumulés restent dans le classement ; les AP disponibles peuvent être échangés contre des ressources et cosmétiques limités."
+        "Four skill challenges · Only you can see this": "Quatre défis · Visible uniquement par vous",
+        "Choose the difficulty for this private challenge": "Choisissez la difficulté de ce défi privé",
+        "Private challenge · Only you can see this": "Défi privé · Visible uniquement par vous",
+        "Observe the pattern; it will be hidden before the recall question appears.": "Observez le motif ; il sera masqué avant la phase de réponse.",
+        "The pattern is now hidden. Choose the matching answer.": "Le motif est masqué. Choisissez la réponse correspondante.",
+        "Enter the decoded value or phrase. Case and spaces do not matter.": "Saisissez la valeur ou l'expression décodée ; la casse et les espaces sont ignorés.",
+        "Compare the scanner clues and select the matching sector.": "Comparez les indices du scanner et sélectionnez le secteur correspondant.",
+        "Three-turn solo encounter. Each correct decision contributes to your final score.": "Rencontre solo en trois tours. Chaque décision correcte contribue au score final.",
+        "Your progress across all four games.": "Votre progression dans les quatre jeux.",
     },
     "de": {
-        "Resource Exchange": "Ressourcentausch",
-        "Cosmetics": "Kosmetik",
-        "Season Rewards": "Saisonbelohnungen",
-        "History": "Verlauf",
-        "✦ RESOURCE EXCHANGE": "✦ RESSOURCENTAUSCH",
-        "Spendable AP": "Verfügbare AP",
-        "Weekly resource budget": "Wöchentliches Ressourcenbudget",
-        "Coins — 10 AP → 100 Coins (2,000 Coins/week)": "Coins — 10 AP → 100 Coins (2.000 Coins/Woche)",
-        "Target Fragment — 50 AP each (2/week)": "Ziel-Fragment — je 50 AP (2/Woche)",
-        "Astral Shard — 100 AP (1/week)": "Astral Shard — 100 AP (1/Woche)",
-        "Rough Geode — 60 AP (1/week)": "Rough Geode — 60 AP (1/Woche)",
-        "Astral Geode — 180 AP (1/week)": "Astral Geode — 180 AP (1/Woche)",
-        "Examples: a activities exchange coins 5 · a activities exchange fragments 1 Kafka": "Beispiele: a activities exchange coins 5 · a activities exchange fragments 1 Kafka",
-        "Cosmetics do not use the weekly resource AP budget.": "Kosmetik verbraucht nicht das wöchentliche Ressourcen-AP-Budget.",
-        "AP earned this season": "In dieser Saison verdiente AP",
-        "Use a activities season claim to collect reached milestones.": "Mit a activities season claim kannst du erreichte Meilensteine abholen.",
-        "Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "Gesamte AP bleiben in der Rangliste; verfügbare AP können gegen begrenzte Ressourcen und Kosmetik getauscht werden."
-    }
+        "Four skill challenges · Only you can see this": "Vier Herausforderungen · Nur für dich sichtbar",
+        "Choose the difficulty for this private challenge": "Wähle den Schwierigkeitsgrad dieser privaten Herausforderung",
+        "Private challenge · Only you can see this": "Private Herausforderung · Nur für dich sichtbar",
+        "Observe the pattern; it will be hidden before the recall question appears.": "Präge dir das Muster ein; vor der Antwortphase wird es ausgeblendet.",
+        "The pattern is now hidden. Choose the matching answer.": "Das Muster ist ausgeblendet. Wähle die passende Antwort.",
+        "Enter the decoded value or phrase. Case and spaces do not matter.": "Gib den entschlüsselten Wert oder Ausdruck ein; Groß-/Kleinschreibung und Leerzeichen werden ignoriert.",
+        "Compare the scanner clues and select the matching sector.": "Vergleiche die Scanner-Hinweise und wähle den passenden Sektor.",
+        "Three-turn solo encounter. Each correct decision contributes to your final score.": "Solo-Begegnung mit drei Zügen. Jede richtige Entscheidung zählt für die Endwertung.",
+        "Your progress across all four games.": "Dein Fortschritt in allen vier Spielen.",
+    },
 }
-for _locale, _phrases in _ARCADE_HUB_UI.items():
+for _locale, _phrases in _ARCADE_BANNER_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
 
 
-_ARCADE_REWARD_COPY = {
+_ARCADE_BANNER_COPY_MORE = {
+    "en": {
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.",
+        "Select a game, then set the difficulty to begin your private challenge.": "Select a game, then set the difficulty to begin your private challenge.",
+        "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards.": "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards.",
+    },
     "vi": {
-        "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "Hoàn thành thử thách: +{awarded} Astral Points. Tổng hôm nay: {total}/{cap}. AP tích lũy vẫn nằm trên bảng xếp hạng; AP khả dụng có thể đổi lấy tài nguyên và vật phẩm trang trí có giới hạn.",
-        "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "Đã hoàn thành lượt chơi: +{awarded} Astral Points. Tổng hôm nay: {total}/{cap}. AP tích lũy vẫn nằm trên bảng xếp hạng; AP khả dụng có thể đổi lấy tài nguyên và vật phẩm trang trí có giới hạn.",
-        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. AP is earned separately from Dig resources and can be exchanged for limited Coins, target Fragments, Shards and Geode Stones. Resource exchange has a shared weekly AP budget; Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "Mỗi trò có một lượt nhận thưởng mỗi ngày. Giới hạn: 100 Astral Points/ngày. AP được kiếm riêng với tài nguyên Dig và có thể đổi lấy Coins, Fragment mục tiêu, Shards và Geode Stones có giới hạn. Đổi tài nguyên dùng chung ngân sách AP mỗi tuần; Dig vẫn là con đường farm chính. Sau khi nhận thưởng, mọi thử thách vẫn chơi được ở Practice Mode nhưng không có thưởng."
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "Để mở Arcade riêng tư, hãy dùng /activities. Lệnh prefix không thể mở màn hình Discord chỉ mình bạn nhìn thấy.",
+        "Select a game, then set the difficulty to begin your private challenge.": "Chọn trò chơi, sau đó chọn độ khó để bắt đầu thử thách riêng tư.",
+        "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards.": "Mỗi trò có một lượt tính điểm mỗi ngày; Chế độ Luyện tập không giới hạn và không có phần thưởng.",
     },
     "ja": {
-        "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "チャレンジ成功：+{awarded} Astral Points。今日の合計：{total}/{cap}。累計APはランキングに残り、使用可能APは上限付き資源やコスメと交換できます。",
-        "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "チャレンジ完了：+{awarded} Astral Points。今日の合計：{total}/{cap}。累計APはランキングに残り、使用可能APは上限付き資源やコスメと交換できます。",
-        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. AP is earned separately from Dig resources and can be exchanged for limited Coins, target Fragments, Shards and Geode Stones. Resource exchange has a shared weekly AP budget; Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "各ゲームの報酬対象プレイは1日1回、1日の上限は100 Astral Pointsです。APはDig資源とは別に獲得し、上限付きのCoins、指定Fragment、Shard、Geode Stoneと交換できます。資源交換には共通の週間AP枠があり、Digが主なファーム手段です。報酬獲得後もPractice Modeで無報酬プレイできます。"
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "非公開のアーケードを開くには /activities を使用してください。プレフィックスコマンドでは自分だけに表示される画面を開けません。",
+        "Select a game, then set the difficulty to begin your private challenge.": "ゲームを選び、難易度を設定して非公開チャレンジを開始します。",
+        "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards.": "各ゲームのスコア対象は1日1回です。練習モードは無制限で報酬はありません。",
     },
     "zh-CN": {
-        "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "挑战成功：+{awarded} Astral Points。今日总计：{total}/{cap}。累计 AP 保留在排行榜中；可用 AP 可兑换限量资源和外观。",
-        "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "挑战完成：+{awarded} Astral Points。今日总计：{total}/{cap}。累计 AP 保留在排行榜中；可用 AP 可兑换限量资源和外观。",
-        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. AP is earned separately from Dig resources and can be exchanged for limited Coins, target Fragments, Shards and Geode Stones. Resource exchange has a shared weekly AP budget; Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "每款游戏每天有一次可领奖挑战，每日上限为 100 Astral Points。AP 与 Dig 资源分开获取，可兑换限量 Coins、指定碎片、Shards 和 Geode Stones。资源兑换共用每周 AP 额度；Dig 仍是主要 farming 途径。领取奖励后仍可在 Practice Mode 中无限游玩，但不再获得奖励。"
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "如需打开私人街机界面，请使用 /activities。前缀命令无法创建仅自己可见的 Discord 界面。",
+        "Select a game, then set the difficulty to begin your private challenge.": "选择游戏，再设置难度以开始私人挑战。",
+        "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards.": "每款游戏每天只有一次计分机会；练习模式可无限游玩且没有奖励。",
     },
     "hi": {
-        "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "चुनौती सफल: +{awarded} Astral Points। आज का कुल: {total}/{cap}। कुल AP लीडरबोर्ड में बना रहता है; खर्च योग्य AP से सीमित संसाधन और कॉस्मेटिक्स लिए जा सकते हैं।",
-        "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "चुनौती पूरी: +{awarded} Astral Points। आज का कुल: {total}/{cap}। कुल AP लीडरबोर्ड में बना रहता है; खर्च योग्य AP से सीमित संसाधन और कॉस्मेटिक्स लिए जा सकते हैं।",
-        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. AP is earned separately from Dig resources and can be exchanged for limited Coins, target Fragments, Shards and Geode Stones. Resource exchange has a shared weekly AP budget; Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "हर गेम में प्रतिदिन एक इनाम वाला प्रयास है। दैनिक सीमा 100 Astral Points है। AP Dig संसाधनों से अलग मिलता है और सीमित Coins, चुने हुए Fragments, Shards व Geode Stones के लिए बदला जा सकता है। संसाधन एक्सचेंज का साझा साप्ताहिक AP बजट है; Dig मुख्य farming तरीका बना रहेगा। इनाम लेने के बाद Practice Mode बिना इनाम के खेला जा सकता है।"
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "निजी आर्केड सत्र खोलने के लिए /activities का उपयोग करें। Prefix कमांड केवल आपको दिखने वाली Discord स्क्रीन नहीं खोल सकते।",
+        "Select a game, then set the difficulty to begin your private challenge.": "गेम चुनें, फिर निजी चुनौती शुरू करने के लिए कठिनाई चुनें।",
+        "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards.": "हर गेम में प्रतिदिन एक स्कोर प्रयास; अभ्यास मोड असीमित है और कोई इनाम नहीं देता।",
     },
     "ko": {
-        "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "도전 성공: +{awarded} Astral Points. 오늘 합계: {total}/{cap}. 누적 AP는 순위표에 유지되며 사용 가능 AP는 제한된 자원과 코스메틱으로 교환할 수 있습니다.",
-        "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "도전 완료: +{awarded} Astral Points. 오늘 합계: {total}/{cap}. 누적 AP는 순위표에 유지되며 사용 가능 AP는 제한된 자원과 코스메틱으로 교환할 수 있습니다.",
-        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. AP is earned separately from Dig resources and can be exchanged for limited Coins, target Fragments, Shards and Geode Stones. Resource exchange has a shared weekly AP budget; Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "각 게임은 하루 한 번 보상 도전을 할 수 있으며 일일 한도는 100 Astral Points입니다. AP는 Dig 자원과 별도로 획득하며 제한된 Coins, 지정 Fragment, Shard, Geode Stone으로 교환할 수 있습니다. 자원 교환은 주간 공용 AP 한도를 사용하며 Dig가 주요 파밍 경로로 유지됩니다. 보상 획득 후에도 Practice Mode에서 무보상으로 계속 플레이할 수 있습니다."
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "비공개 아케이드를 열려면 /activities를 사용하세요. 접두사 명령은 본인에게만 보이는 Discord 화면을 열 수 없습니다.",
+        "Select a game, then set the difficulty to begin your private challenge.": "게임을 선택한 뒤 난이도를 정해 비공개 도전을 시작하세요.",
+        "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards.": "각 게임은 하루 한 번 점수가 기록됩니다. 연습 모드는 무제한이며 보상이 없습니다.",
     },
     "es": {
-        "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "Desafío superado: +{awarded} Astral Points. Total diario: {total}/{cap}. Los AP acumulados permanecen en la clasificación; los AP disponibles se canjean por recursos y cosméticos limitados.",
-        "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "Desafío completado: +{awarded} Astral Points. Total diario: {total}/{cap}. Los AP acumulados permanecen en la clasificación; los AP disponibles se canjean por recursos y cosméticos limitados.",
-        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. AP is earned separately from Dig resources and can be exchanged for limited Coins, target Fragments, Shards and Geode Stones. Resource exchange has a shared weekly AP budget; Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "Hay un intento con recompensa por juego al día, con un límite diario de 100 Astral Points. Los AP se obtienen por separado de los recursos de Dig y se canjean por Coins, Fragmentos específicos, Shards y Geode Stones limitados. El intercambio comparte un presupuesto semanal de AP; Dig sigue siendo la principal vía de farmeo. Tras reclamar la recompensa, puedes seguir jugando en Practice Mode sin premios."
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "Para abrir una sala privada, usa /activities. Los comandos con prefijo no pueden abrir pantallas privadas de Discord.",
+        "Select a game, then set the difficulty to begin your private challenge.": "Elige un juego y después la dificultad para iniciar tu desafío privado.",
+        "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards.": "Un intento puntuable por juego al día; la práctica es ilimitada y no da recompensas.",
     },
     "fr": {
-        "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "Défi réussi : +{awarded} Astral Points. Total du jour : {total}/{cap}. Les AP cumulés restent au classement ; les AP disponibles s’échangent contre des ressources et cosmétiques limités.",
-        "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "Défi terminé : +{awarded} Astral Points. Total du jour : {total}/{cap}. Les AP cumulés restent au classement ; les AP disponibles s’échangent contre des ressources et cosmétiques limités.",
-        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. AP is earned separately from Dig resources and can be exchanged for limited Coins, target Fragments, Shards and Geode Stones. Resource exchange has a shared weekly AP budget; Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "Chaque jeu offre une tentative récompensée par jour, avec un plafond quotidien de 100 Astral Points. Les AP sont gagnés séparément des ressources de Dig et s’échangent contre des Coins, fragments ciblés, Shards et Geode Stones en quantité limitée. Les échanges partagent un budget hebdomadaire d’AP ; Dig reste la principale méthode de farm. Après la récompense, chaque défi reste jouable en Practice Mode sans gain."
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "Pour ouvrir l’arcade en privé, utilisez /activities. Les commandes préfixées ne peuvent pas ouvrir d’écran Discord privé.",
+        "Select a game, then set the difficulty to begin your private challenge.": "Choisissez un jeu, puis sa difficulté pour lancer votre défi privé.",
+        "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards.": "Une tentative comptabilisée par jeu et par jour ; l'entraînement est illimité et sans récompense.",
     },
     "de": {
-        "Challenge cleared: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "Herausforderung geschafft: +{awarded} Astral Points. Tagesgesamtwert: {total}/{cap}. Gesamt-AP bleiben in der Rangliste; verfügbare AP lassen sich gegen begrenzte Ressourcen und Kosmetik tauschen.",
-        "Challenge completed: +{awarded} Astral Points. Daily total: {total}/{cap}. Lifetime AP remains on the leaderboard; Spendable AP can be exchanged for limited resources and cosmetics.": "Herausforderung abgeschlossen: +{awarded} Astral Points. Tagesgesamtwert: {total}/{cap}. Gesamt-AP bleiben in der Rangliste; verfügbare AP lassen sich gegen begrenzte Ressourcen und Kosmetik tauschen.",
-        "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. AP is earned separately from Dig resources and can be exchanged for limited Coins, target Fragments, Shards and Geode Stones. Resource exchange has a shared weekly AP budget; Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.": "Pro Spiel gibt es täglich einen belohnten Versuch, mit einem Tageslimit von 100 Astral Points. AP werden getrennt von Dig-Ressourcen verdient und können gegen begrenzte Coins, gezielte Fragmente, Shards und Geode Stones getauscht werden. Für Ressourcentausch gilt ein gemeinsames wöchentliches AP-Budget; Dig bleibt der wichtigste Farmweg. Nach dem Einlösen bleiben alle Herausforderungen im Practice Mode ohne Belohnung spielbar."
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "Verwende /activities, um die Arcade privat zu öffnen. Präfixbefehle können keine nur für dich sichtbaren Discord-Bildschirme öffnen.",
+        "Select a game, then set the difficulty to begin your private challenge.": "Wähle ein Spiel und danach den Schwierigkeitsgrad für deine private Herausforderung.",
+        "One score-eligible attempt per game each day; Practice Mode is unlimited and gives no rewards.": "Pro Spiel gibt es täglich einen gewerteten Versuch; der Übungsmodus ist unbegrenzt und ohne Belohnung.",
+    },
+}
+for _locale, _phrases in _ARCADE_BANNER_COPY_MORE.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+
+_ARCADE_BANNER_METRIC_COPY = {
+    "vi": {
+        "AP TODAY": "AP HÔM NAY",
+        "CLEARED": "HOÀN THÀNH",
+        "GAME CAP": "GIỚI HẠN TRÒ CHƠI",
+        "AP MAX": "AP TỐI ĐA",
+        "AP AWARDED": "AP NHẬN ĐƯỢC",
+        "TURNS": "LƯỢT",
+        "MEMORY PHASE": "GIAI ĐOẠN GHI NHỚ",
+        "ANSWER PHASE": "GIAI ĐOẠN TRẢ LỜI",
+        "RECALL PHASE": "GIAI ĐOẠN HỒI TƯỞNG",
+        "ONE DAILY SCORE": "MỘT LƯỢT TÍNH ĐIỂM MỖI NGÀY",
+        "PERSONAL RECORD": "THÀNH TÍCH CÁ NHÂN",
+        "ALL GAMES": "TẤT CẢ TRÒ CHƠI",
+        "PRIVATE SOLO SESSION": "PHIÊN SOLO RIÊNG TƯ",
+        "MISSION / CHALLENGE": "NHIỆM VỤ / THỬ THÁCH",
+        "SCANNER / INTELLIGENCE": "MÁY QUÉT / DỮ LIỆU",
+        "SESSION STATUS": "TRẠNG THÁI PHIÊN",
+        "SCORE RUN COMPLETE": "LƯỢT TÍNH ĐIỂM HOÀN TẤT",
+        "PRACTICE COMPLETE": "LƯỢT LUYỆN TẬP HOÀN TẤT",
+        "Your selections are private. Use the Discord controls below to submit your answer.": "Lựa chọn của bạn được giữ riêng tư. Dùng các nút Discord bên dưới để gửi đáp án.",
+        "LIFETIME": "TRỌN ĐỜI",
+        "SELECT": "CHỌN",
+        "CORRECT": "CHÍNH XÁC",
+        "REVIEW": "XEM LẠI",
+        "ACHIEVEMENTS": "THÀNH TỰU",
+        "WINS": "trận thắng",
+        "WIN RATE": "TỈ LỆ THẮNG",
+        "PRACTICE": "LUYỆN TẬP",
+        "AVAILABLE": "CÓ THỂ CHƠI",
+        "up to": "tối đa",
+        "DAILY AP BALANCE": "AP HẰNG NGÀY",
+        "All daily challenges completed": "Đã hoàn thành tất cả thử thách hằng ngày.",
+        "remaining": "còn lại",
+        "The Museum systems are still loading. Please try again.": "Hệ thống Bảo tàng đang tải. Vui lòng thử lại.",
+        "The Museum systems are still loading.": "Hệ thống Bảo tàng đang tải.",
+        "Today's reward for this game has already been claimed.": "Bạn đã nhận phần thưởng hôm nay cho trò chơi này rồi.",
+        "Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources; Dig remains the primary farming route.": "Lifetime AP là điểm xếp hạng vĩnh viễn; Spendable AP có thể đổi trong giới hạn hằng tuần. Mini-game không rơi trực tiếp tài nguyên; Dig vẫn là con đường farm chính.",
+        "One score-eligible attempt per game each day. Daily cap: 100 AP. Games award both Lifetime AP and Spendable AP. Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources. Dig remains the primary farming route. Practice Mode is unlimited and gives no AP.": "Mỗi trò có một lượt tính điểm mỗi ngày. Giới hạn hằng ngày: 100 AP. Trò chơi cấp cả Lifetime AP và Spendable AP. Lifetime AP là điểm xếp hạng vĩnh viễn; Spendable AP có thể đổi trong giới hạn hằng tuần. Mini-game không rơi trực tiếp tài nguyên. Dig vẫn là con đường farm chính. Chế độ Luyện tập không giới hạn và không cấp AP.",
+        "Private player record · Spendable AP has weekly exchange limits; Dig remains the primary farming route.": "Hồ sơ người chơi riêng tư · Spendable AP có giới hạn đổi thưởng hằng tuần; Dig vẫn là con đường farm chính.",
+        "Challenge cleared: +{awarded} AP. Daily total: {total}/{cap}.": "Hoàn thành thử thách: +{awarded} AP. Tổng hôm nay: {total}/{cap}.",
+        "Challenge completed: +{awarded} AP. Daily total: {total}/{cap}.": "Đã hoàn tất lượt chơi: +{awarded} AP. Tổng hôm nay: {total}/{cap}."
+    },
+    "ja": {
+        "AP TODAY": "本日のAP",
+        "CLEARED": "完了",
+        "GAME CAP": "ゲーム上限",
+        "AP MAX": "最大AP",
+        "AP AWARDED": "獲得AP",
+        "TURNS": "ターン",
+        "MEMORY PHASE": "記憶フェーズ",
+        "ANSWER PHASE": "回答フェーズ",
+        "RECALL PHASE": "想起フェーズ",
+        "ONE DAILY SCORE": "1日1回のスコア対象",
+        "PERSONAL RECORD": "個人記録",
+        "ALL GAMES": "全ゲーム",
+        "PRIVATE SOLO SESSION": "非公開ソロセッション",
+        "MISSION / CHALLENGE": "ミッション / チャレンジ",
+        "SCANNER / INTELLIGENCE": "スキャナー / 情報",
+        "SESSION STATUS": "セッション状況",
+        "SCORE RUN COMPLETE": "スコアチャレンジ完了",
+        "PRACTICE COMPLETE": "練習完了",
+        "Your selections are private. Use the Discord controls below to submit your answer.": "選択内容は非公開です。下のDiscordコントロールで回答を送信してください。",
+        "LIFETIME": "累計",
+        "SELECT": "選択",
+        "CORRECT": "正解",
+        "REVIEW": "確認",
+        "ACHIEVEMENTS": "実績",
+        "WINS": "勝利",
+        "WIN RATE": "勝率",
+        "PRACTICE": "練習",
+        "AVAILABLE": "プレイ可能",
+        "up to": "最大",
+        "DAILY AP BALANCE": "デイリーAP残高",
+        "All daily challenges completed": "本日のデイリーチャレンジはすべて完了しました。",
+        "remaining": "残り",
+        "The Museum systems are still loading. Please try again.": "ミュージアムシステムを読み込み中です。もう一度お試しください。",
+        "The Museum systems are still loading.": "ミュージアムシステムを読み込み中です。",
+        "Today's reward for this game has already been claimed.": "このゲームの本日の報酬はすでに受け取り済みです。",
+        "Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources; Dig remains the primary farming route.": "Lifetime APは恒久的なランキングスコアです。Spendable APは週ごとの上限内で交換できます。ミニゲームから資源が直接ドロップすることはなく、主な周回手段は引き続きDigです。",
+        "One score-eligible attempt per game each day. Daily cap: 100 AP. Games award both Lifetime AP and Spendable AP. Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources. Dig remains the primary farming route. Practice Mode is unlimited and gives no AP.": "各ゲームのスコア対象は1日1回、1日の上限は100 APです。ゲームではLifetime APとSpendable APの両方を獲得できます。Lifetime APは恒久的なランキングスコアで、Spendable APは週ごとの上限内で交換できます。ミニゲームから資源が直接ドロップすることはありません。主な周回手段はDigです。練習モードは無制限でAPは獲得できません。",
+        "Private player record · Spendable AP has weekly exchange limits; Dig remains the primary farming route.": "非公開プレイヤー記録 · Spendable APの交換には週ごとの上限があります。主な周回手段はDigです。",
+        "Challenge cleared: +{awarded} AP. Daily total: {total}/{cap}.": "チャレンジ成功：+{awarded} AP。本日の合計：{total}/{cap}。",
+        "Challenge completed: +{awarded} AP. Daily total: {total}/{cap}.": "チャレンジ完了：+{awarded} AP。本日の合計：{total}/{cap}。"
+    },
+    "zh-CN": {
+        "AP TODAY": "今日AP",
+        "CLEARED": "已完成",
+        "GAME CAP": "游戏上限",
+        "AP MAX": "最高AP",
+        "AP AWARDED": "获得AP",
+        "TURNS": "回合",
+        "MEMORY PHASE": "记忆阶段",
+        "ANSWER PHASE": "作答阶段",
+        "RECALL PHASE": "回忆阶段",
+        "ONE DAILY SCORE": "每日一次计分机会",
+        "PERSONAL RECORD": "个人记录",
+        "ALL GAMES": "全部游戏",
+        "PRIVATE SOLO SESSION": "私人单人会话",
+        "MISSION / CHALLENGE": "任务 / 挑战",
+        "SCANNER / INTELLIGENCE": "扫描器 / 情报",
+        "SESSION STATUS": "会话状态",
+        "SCORE RUN COMPLETE": "计分挑战完成",
+        "PRACTICE COMPLETE": "练习完成",
+        "Your selections are private. Use the Discord controls below to submit your answer.": "你的选择仅自己可见。请使用下方 Discord 控件提交答案。",
+        "LIFETIME": "累计",
+        "SELECT": "选择",
+        "CORRECT": "正确",
+        "REVIEW": "复盘",
+        "ACHIEVEMENTS": "成就",
+        "WINS": "胜场",
+        "WIN RATE": "胜率",
+        "PRACTICE": "练习",
+        "AVAILABLE": "可游玩",
+        "up to": "最多",
+        "DAILY AP BALANCE": "每日AP余额",
+        "All daily challenges completed": "今日所有每日挑战均已完成。",
+        "remaining": "剩余",
+        "The Museum systems are still loading. Please try again.": "博物馆系统仍在加载，请稍后再试。",
+        "The Museum systems are still loading.": "博物馆系统仍在加载。",
+        "Today's reward for this game has already been claimed.": "你今天已经领取过这款游戏的奖励。",
+        "Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources; Dig remains the primary farming route.": "Lifetime AP是永久排行榜积分；Spendable AP可在每周限额内兑换。小游戏不会直接掉落资源，Dig仍是主要刷取途径。",
+        "One score-eligible attempt per game each day. Daily cap: 100 AP. Games award both Lifetime AP and Spendable AP. Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources. Dig remains the primary farming route. Practice Mode is unlimited and gives no AP.": "每款游戏每天有一次计分机会，每日上限为100 AP。游戏会同时发放Lifetime AP和Spendable AP。Lifetime AP是永久排行榜积分；Spendable AP可在每周限额内兑换。小游戏不会直接掉落资源，Dig仍是主要刷取途径。练习模式可无限游玩，但不发放AP。",
+        "Private player record · Spendable AP has weekly exchange limits; Dig remains the primary farming route.": "私人玩家记录 · Spendable AP每周兑换数量有限；Dig仍是主要刷取途径。",
+        "Challenge cleared: +{awarded} AP. Daily total: {total}/{cap}.": "挑战成功：+{awarded} AP。今日累计：{total}/{cap}。",
+        "Challenge completed: +{awarded} AP. Daily total: {total}/{cap}.": "挑战完成：+{awarded} AP。今日累计：{total}/{cap}。"
+    },
+    "hi": {
+        "AP TODAY": "आज का AP",
+        "CLEARED": "पूर्ण",
+        "GAME CAP": "गेम सीमा",
+        "AP MAX": "अधिकतम AP",
+        "AP AWARDED": "अर्जित AP",
+        "TURNS": "चरण",
+        "MEMORY PHASE": "स्मृति चरण",
+        "ANSWER PHASE": "उत्तर चरण",
+        "RECALL PHASE": "स्मरण चरण",
+        "ONE DAILY SCORE": "प्रतिदिन एक स्कोर प्रयास",
+        "PERSONAL RECORD": "व्यक्तिगत रिकॉर्ड",
+        "ALL GAMES": "सभी गेम",
+        "PRIVATE SOLO SESSION": "निजी एकल सत्र",
+        "MISSION / CHALLENGE": "मिशन / चुनौती",
+        "SCANNER / INTELLIGENCE": "स्कैनर / जानकारी",
+        "SESSION STATUS": "सत्र स्थिति",
+        "SCORE RUN COMPLETE": "स्कोर चुनौती पूरी",
+        "PRACTICE COMPLETE": "अभ्यास पूरा",
+        "Your selections are private. Use the Discord controls below to submit your answer.": "आपके चयन निजी हैं। उत्तर भेजने के लिए नीचे दिए गए Discord नियंत्रणों का उपयोग करें।",
+        "LIFETIME": "कुल",
+        "SELECT": "चुनें",
+        "CORRECT": "सही",
+        "REVIEW": "समीक्षा",
+        "ACHIEVEMENTS": "उपलब्धियाँ",
+        "WINS": "जीत",
+        "WIN RATE": "जीत दर",
+        "PRACTICE": "अभ्यास",
+        "AVAILABLE": "उपलब्ध",
+        "up to": "तक",
+        "DAILY AP BALANCE": "दैनिक AP शेष",
+        "All daily challenges completed": "आज की सभी दैनिक चुनौतियाँ पूरी हो गई हैं।",
+        "remaining": "शेष",
+        "The Museum systems are still loading. Please try again.": "म्यूज़ियम सिस्टम अभी लोड हो रहे हैं। कृपया फिर कोशिश करें।",
+        "The Museum systems are still loading.": "म्यूज़ियम सिस्टम अभी लोड हो रहे हैं।",
+        "Today's reward for this game has already been claimed.": "आप इस गेम का आज का इनाम पहले ही ले चुके हैं।",
+        "Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources; Dig remains the primary farming route.": "Lifetime AP स्थायी लीडरबोर्ड स्कोर है; Spendable AP को साप्ताहिक सीमा के भीतर बदला जा सकता है। मिनी-गेम सीधे संसाधन नहीं देते; Dig मुख्य फार्मिंग तरीका बना रहता है।",
+        "One score-eligible attempt per game each day. Daily cap: 100 AP. Games award both Lifetime AP and Spendable AP. Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources. Dig remains the primary farming route. Practice Mode is unlimited and gives no AP.": "हर गेम में प्रतिदिन एक स्कोर प्रयास और दैनिक सीमा 100 AP है। गेम Lifetime AP और Spendable AP दोनों देते हैं। Lifetime AP स्थायी लीडरबोर्ड स्कोर है; Spendable AP को साप्ताहिक सीमा में बदला जा सकता है। मिनी-गेम सीधे संसाधन नहीं देते। Dig मुख्य फार्मिंग तरीका है। अभ्यास मोड असीमित है और AP नहीं देता।",
+        "Private player record · Spendable AP has weekly exchange limits; Dig remains the primary farming route.": "निजी खिलाड़ी रिकॉर्ड · Spendable AP के साप्ताहिक विनिमय की सीमा है; Dig मुख्य फार्मिंग तरीका बना रहता है।",
+        "Challenge cleared: +{awarded} AP. Daily total: {total}/{cap}.": "चुनौती सफल: +{awarded} AP। आज का कुल: {total}/{cap}।",
+        "Challenge completed: +{awarded} AP. Daily total: {total}/{cap}.": "चुनौती पूरी: +{awarded} AP। आज का कुल: {total}/{cap}।"
+    },
+    "ko": {
+        "AP TODAY": "오늘 AP",
+        "CLEARED": "완료",
+        "GAME CAP": "게임 한도",
+        "AP MAX": "최대 AP",
+        "AP AWARDED": "획득 AP",
+        "TURNS": "턴",
+        "MEMORY PHASE": "기억 단계",
+        "ANSWER PHASE": "답변 단계",
+        "RECALL PHASE": "회상 단계",
+        "ONE DAILY SCORE": "하루 1회 점수 기록",
+        "PERSONAL RECORD": "개인 기록",
+        "ALL GAMES": "모든 게임",
+        "PRIVATE SOLO SESSION": "비공개 솔로 세션",
+        "MISSION / CHALLENGE": "임무 / 도전",
+        "SCANNER / INTELLIGENCE": "스캐너 / 정보",
+        "SESSION STATUS": "세션 상태",
+        "SCORE RUN COMPLETE": "점수 도전 완료",
+        "PRACTICE COMPLETE": "연습 완료",
+        "Your selections are private. Use the Discord controls below to submit your answer.": "선택 내용은 비공개입니다. 아래 Discord 컨트롤을 사용해 답변을 제출하세요.",
+        "LIFETIME": "누적",
+        "SELECT": "선택",
+        "CORRECT": "정답",
+        "REVIEW": "검토",
+        "ACHIEVEMENTS": "업적",
+        "WINS": "승리",
+        "WIN RATE": "승률",
+        "PRACTICE": "연습",
+        "AVAILABLE": "이용 가능",
+        "up to": "최대",
+        "DAILY AP BALANCE": "일일 AP 잔액",
+        "All daily challenges completed": "오늘의 일일 도전을 모두 완료했습니다.",
+        "remaining": "남음",
+        "The Museum systems are still loading. Please try again.": "박물관 시스템을 불러오는 중입니다. 다시 시도해 주세요.",
+        "The Museum systems are still loading.": "박물관 시스템을 불러오는 중입니다.",
+        "Today's reward for this game has already been claimed.": "이 게임의 오늘 보상은 이미 수령했습니다.",
+        "Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources; Dig remains the primary farming route.": "Lifetime AP는 영구 랭킹 점수이며 Spendable AP는 주간 한도 내에서 교환할 수 있습니다. 미니게임은 자원을 직접 드롭하지 않으며 주요 파밍 수단은 계속 Dig입니다.",
+        "One score-eligible attempt per game each day. Daily cap: 100 AP. Games award both Lifetime AP and Spendable AP. Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources. Dig remains the primary farming route. Practice Mode is unlimited and gives no AP.": "각 게임은 하루 한 번 점수가 기록되며 일일 한도는 100 AP입니다. 게임에서는 Lifetime AP와 Spendable AP를 모두 획득합니다. Lifetime AP는 영구 랭킹 점수이고 Spendable AP는 주간 한도 내에서 교환할 수 있습니다. 미니게임은 자원을 직접 드롭하지 않습니다. 주요 파밍 수단은 계속 Dig입니다. 연습 모드는 무제한이지만 AP를 주지 않습니다.",
+        "Private player record · Spendable AP has weekly exchange limits; Dig remains the primary farming route.": "비공개 플레이어 기록 · Spendable AP는 주간 교환 한도가 있으며 주요 파밍 수단은 Dig입니다.",
+        "Challenge cleared: +{awarded} AP. Daily total: {total}/{cap}.": "도전 성공: +{awarded} AP. 오늘 누적: {total}/{cap}.",
+        "Challenge completed: +{awarded} AP. Daily total: {total}/{cap}.": "도전 완료: +{awarded} AP. 오늘 누적: {total}/{cap}."
+    },
+    "es": {
+        "AP TODAY": "AP DE HOY",
+        "CLEARED": "COMPLETADO",
+        "GAME CAP": "LÍMITE DEL JUEGO",
+        "AP MAX": "AP MÁX.",
+        "AP AWARDED": "AP OBTENIDO",
+        "TURNS": "TURNOS",
+        "MEMORY PHASE": "FASE DE MEMORIA",
+        "ANSWER PHASE": "FASE DE RESPUESTA",
+        "RECALL PHASE": "FASE DE RECUERDO",
+        "ONE DAILY SCORE": "UN INTENTO PUNTUABLE AL DÍA",
+        "PERSONAL RECORD": "RÉCORD PERSONAL",
+        "ALL GAMES": "TODOS LOS JUEGOS",
+        "PRIVATE SOLO SESSION": "SESIÓN INDIVIDUAL PRIVADA",
+        "MISSION / CHALLENGE": "MISIÓN / DESAFÍO",
+        "SCANNER / INTELLIGENCE": "ESCÁNER / INTELIGENCIA",
+        "SESSION STATUS": "ESTADO DE SESIÓN",
+        "SCORE RUN COMPLETE": "PARTIDA PUNTUABLE COMPLETADA",
+        "PRACTICE COMPLETE": "PRÁCTICA COMPLETADA",
+        "Your selections are private. Use the Discord controls below to submit your answer.": "Tus elecciones son privadas. Usa los controles de Discord de abajo para enviar tu respuesta.",
+        "LIFETIME": "ACUMULADO",
+        "SELECT": "ELEGIR",
+        "CORRECT": "CORRECTO",
+        "REVIEW": "REVISAR",
+        "ACHIEVEMENTS": "LOGROS",
+        "WINS": "victorias",
+        "WIN RATE": "tasa de victorias",
+        "PRACTICE": "práctica",
+        "AVAILABLE": "disponible",
+        "up to": "hasta",
+        "DAILY AP BALANCE": "saldo diario de AP",
+        "All daily challenges completed": "Has completado todos los desafíos diarios.",
+        "remaining": "restantes",
+        "The Museum systems are still loading. Please try again.": "Los sistemas del Museo aún se están cargando. Inténtalo de nuevo.",
+        "The Museum systems are still loading.": "Los sistemas del Museo aún se están cargando.",
+        "Today's reward for this game has already been claimed.": "Ya reclamaste la recompensa de hoy de este juego.",
+        "Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources; Dig remains the primary farming route.": "El AP de por vida es una puntuación permanente de clasificación; el AP disponible puede canjearse con límites semanales. Los minijuegos no entregan recursos directamente; Dig sigue siendo la principal vía de farmeo.",
+        "One score-eligible attempt per game each day. Daily cap: 100 AP. Games award both Lifetime AP and Spendable AP. Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources. Dig remains the primary farming route. Practice Mode is unlimited and gives no AP.": "Cada juego tiene un intento puntuable al día y un límite diario de 100 AP. Los juegos otorgan AP de por vida y AP disponible. El AP de por vida es una puntuación permanente; el AP disponible puede canjearse con límites semanales. Los minijuegos no entregan recursos directamente. Dig sigue siendo la principal vía de farmeo. La práctica es ilimitada y no da AP.",
+        "Private player record · Spendable AP has weekly exchange limits; Dig remains the primary farming route.": "Registro privado · El AP disponible tiene límites de canje semanales; Dig sigue siendo la principal vía de farmeo.",
+        "Challenge cleared: +{awarded} AP. Daily total: {total}/{cap}.": "Desafío superado: +{awarded} AP. Total de hoy: {total}/{cap}.",
+        "Challenge completed: +{awarded} AP. Daily total: {total}/{cap}.": "Desafío completado: +{awarded} AP. Total de hoy: {total}/{cap}."
+    },
+    "fr": {
+        "AP TODAY": "AP DU JOUR",
+        "CLEARED": "TERMINÉ",
+        "GAME CAP": "PLAFOND DU JEU",
+        "AP MAX": "AP MAX.",
+        "AP AWARDED": "AP OBTENUS",
+        "TURNS": "TOURS",
+        "MEMORY PHASE": "PHASE DE MÉMOIRE",
+        "ANSWER PHASE": "PHASE DE RÉPONSE",
+        "RECALL PHASE": "PHASE DE RAPPEL",
+        "ONE DAILY SCORE": "UN ESSAI COMPTABILISÉ PAR JOUR",
+        "PERSONAL RECORD": "RECORD PERSONNEL",
+        "ALL GAMES": "TOUS LES JEUX",
+        "PRIVATE SOLO SESSION": "SESSION SOLO PRIVÉE",
+        "MISSION / CHALLENGE": "MISSION / DÉFI",
+        "SCANNER / INTELLIGENCE": "SCANNER / RENSEIGNEMENTS",
+        "SESSION STATUS": "ÉTAT DE SESSION",
+        "SCORE RUN COMPLETE": "PARTIE COMPTABILISÉE TERMINÉE",
+        "PRACTICE COMPLETE": "ENTRAÎNEMENT TERMINÉ",
+        "Your selections are private. Use the Discord controls below to submit your answer.": "Vos choix sont privés. Utilisez les commandes Discord ci-dessous pour envoyer votre réponse.",
+        "LIFETIME": "CUMULÉ",
+        "SELECT": "CHOISIR",
+        "CORRECT": "CORRECT",
+        "REVIEW": "À REVOIR",
+        "ACHIEVEMENTS": "SUCCÈS",
+        "WINS": "victoires",
+        "WIN RATE": "taux de victoire",
+        "PRACTICE": "entraînement",
+        "AVAILABLE": "disponible",
+        "up to": "jusqu'à",
+        "DAILY AP BALANCE": "solde quotidien d’AP",
+        "All daily challenges completed": "Tous les défis quotidiens sont terminés.",
+        "remaining": "restants",
+        "The Museum systems are still loading. Please try again.": "Les systèmes du Musée sont encore en cours de chargement. Réessayez.",
+        "The Museum systems are still loading.": "Les systèmes du Musée sont encore en cours de chargement.",
+        "Today's reward for this game has already been claimed.": "Vous avez déjà récupéré la récompense du jour pour ce jeu.",
+        "Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources; Dig remains the primary farming route.": "L’AP cumulé est un score permanent du classement ; l’AP disponible peut être échangé dans la limite hebdomadaire. Les mini-jeux ne donnent pas directement de ressources ; Dig reste la principale voie de farm.",
+        "One score-eligible attempt per game each day. Daily cap: 100 AP. Games award both Lifetime AP and Spendable AP. Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources. Dig remains the primary farming route. Practice Mode is unlimited and gives no AP.": "Chaque jeu offre une tentative comptabilisée par jour, avec un plafond quotidien de 100 AP. Les jeux accordent de l’AP cumulé et de l’AP disponible. L’AP cumulé est un score permanent ; l’AP disponible peut être échangé dans la limite hebdomadaire. Les mini-jeux ne donnent pas directement de ressources. Dig reste la principale voie de farm. L’entraînement est illimité et ne donne aucun AP.",
+        "Private player record · Spendable AP has weekly exchange limits; Dig remains the primary farming route.": "Dossier privé · L’AP disponible est soumis à une limite d’échange hebdomadaire ; Dig reste la principale voie de farm.",
+        "Challenge cleared: +{awarded} AP. Daily total: {total}/{cap}.": "Défi réussi : +{awarded} AP. Total du jour : {total}/{cap}.",
+        "Challenge completed: +{awarded} AP. Daily total: {total}/{cap}.": "Défi terminé : +{awarded} AP. Total du jour : {total}/{cap}."
+    },
+    "de": {
+        "AP TODAY": "AP HEUTE",
+        "CLEARED": "ABGESCHLOSSEN",
+        "GAME CAP": "SPIELLIMIT",
+        "AP MAX": "MAX. AP",
+        "AP AWARDED": "ERHALTENE AP",
+        "TURNS": "ZÜGE",
+        "MEMORY PHASE": "MERKPHASE",
+        "ANSWER PHASE": "ANTWORTPHASE",
+        "RECALL PHASE": "ERINNERUNGSPHASE",
+        "ONE DAILY SCORE": "EIN WERTBARER VERSUCH PRO TAG",
+        "PERSONAL RECORD": "PERSÖNLICHER REKORD",
+        "ALL GAMES": "ALLE SPIELE",
+        "PRIVATE SOLO SESSION": "PRIVATE SOLO-SITZUNG",
+        "MISSION / CHALLENGE": "MISSION / HERAUSFORDERUNG",
+        "SCANNER / INTELLIGENCE": "SCANNER / INFORMATIONEN",
+        "SESSION STATUS": "SITZUNGSSTATUS",
+        "SCORE RUN COMPLETE": "WERTUNGSRUNDE ABGESCHLOSSEN",
+        "PRACTICE COMPLETE": "ÜBUNG ABGESCHLOSSEN",
+        "Your selections are private. Use the Discord controls below to submit your answer.": "Deine Auswahl ist privat. Verwende die Discord-Steuerelemente unten, um deine Antwort abzusenden.",
+        "LIFETIME": "GESAMT",
+        "SELECT": "AUSWÄHLEN",
+        "CORRECT": "RICHTIG",
+        "REVIEW": "ÜBERPRÜFEN",
+        "ACHIEVEMENTS": "ERRUNGENSCHAFTEN",
+        "WINS": "Siege",
+        "WIN RATE": "Siegquote",
+        "PRACTICE": "ÜBUNG",
+        "AVAILABLE": "VERFÜGBAR",
+        "up to": "bis zu",
+        "DAILY AP BALANCE": "Tägliches AP-Guthaben",
+        "All daily challenges completed": "Alle täglichen Herausforderungen sind abgeschlossen.",
+        "remaining": "übrig",
+        "The Museum systems are still loading. Please try again.": "Die Museumssysteme werden noch geladen. Bitte versuche es erneut.",
+        "The Museum systems are still loading.": "Die Museumssysteme werden noch geladen.",
+        "Today's reward for this game has already been claimed.": "Die heutige Belohnung für dieses Spiel wurde bereits abgeholt.",
+        "Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources; Dig remains the primary farming route.": "Lifetime-AP ist eine dauerhafte Ranglistenwertung; verfügbares AP kann innerhalb wöchentlicher Grenzen eingetauscht werden. Minispiele lassen keine Ressourcen direkt fallen; Dig bleibt der wichtigste Farmweg.",
+        "One score-eligible attempt per game each day. Daily cap: 100 AP. Games award both Lifetime AP and Spendable AP. Lifetime AP is permanent leaderboard score; Spendable AP can be exchanged within weekly limits. Mini-games do not directly drop resources. Dig remains the primary farming route. Practice Mode is unlimited and gives no AP.": "Pro Spiel gibt es täglich einen gewerteten Versuch und ein Tageslimit von 100 AP. Spiele vergeben Lifetime-AP und verfügbares AP. Lifetime-AP ist eine dauerhafte Ranglistenwertung; verfügbares AP kann innerhalb wöchentlicher Grenzen eingetauscht werden. Minispiele lassen keine Ressourcen direkt fallen. Dig bleibt der wichtigste Farmweg. Der Übungsmodus ist unbegrenzt und gibt kein AP.",
+        "Private player record · Spendable AP has weekly exchange limits; Dig remains the primary farming route.": "Privater Spielerdatensatz · Für verfügbares AP gelten wöchentliche Tauschlimits; Dig bleibt der wichtigste Farmweg.",
+        "Challenge cleared: +{awarded} AP. Daily total: {total}/{cap}.": "Herausforderung geschafft: +{awarded} AP. Heutige Summe: {total}/{cap}.",
+        "Challenge completed: +{awarded} AP. Daily total: {total}/{cap}.": "Herausforderung abgeschlossen: +{awarded} AP. Heutige Summe: {total}/{cap}."
     }
 }
-for _locale, _phrases in _ARCADE_REWARD_COPY.items():
+for _locale, _phrases in _ARCADE_BANNER_METRIC_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
 
 
-_ARCADE_COMMAND_DESCRIPTIONS = {
+
+# Astral Arcade follow-up localization: challenge, AP exchange and control descriptions.
+_ARCADE_FOLLOWUP_COPY = {
     "vi": {
-        "Browse Astral Arcade cosmetics": "Xem các vật phẩm trang trí Astral Arcade",
-        "Exchange spendable AP for limited weekly resources": "Đổi AP khả dụng lấy tài nguyên có giới hạn hằng tuần",
+        "Watch this six-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "Quan sát tín hiệu sáu nhịp: {sequence}. Ghi nhớ biểu tượng xuất hiện trước nhịp cuối hai nhịp.",
+        "Choose coins, fragments, shards, rough or astral.": "Chọn Xu, Mảnh, Shard, Geode Thô hoặc Geode Tinh Tú.",
+        "Weekly resource AP budget reached ({used}/{cap}).": "Đã đạt giới hạn AP đổi tài nguyên hằng tuần ({used}/{cap}).",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "Đã đổi {cost} AP lấy {reward} {resource}. AP có thể tiêu: {balance}. AP đổi tài nguyên tuần này: {spent}/{cap}.{completion}",
+        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "Đã mua {item} với {cost} AP. AP có thể tiêu còn: {balance}.",
+        "Browse Astral Arcade cosmetics": "Xem vật phẩm trang trí Astral Arcade",
+        "Exchange spendable AP for limited weekly resources": "Đổi AP có thể tiêu lấy tài nguyên giới hạn hằng tuần",
         "Purchase an Astral Arcade cosmetic": "Mua vật phẩm trang trí Astral Arcade",
-        "View or claim four-week Astral Arcade season rewards": "Xem hoặc nhận phần thưởng mùa Astral Arcade kéo dài bốn tuần",
-        "View recent Astral Arcade exchanges and purchases": "Xem lịch sử đổi AP và mua hàng Astral Arcade gần đây"
+        "View or claim four-week Astral Arcade season rewards": "Xem hoặc nhận thưởng mùa Astral Arcade kéo dài bốn tuần",
+        "View recent Astral Arcade exchanges and purchases": "Xem lịch sử đổi thưởng và mua sắm Astral Arcade gần đây"
     },
     "ja": {
-        "Browse Astral Arcade cosmetics": "星界アーケードのコスメを確認",
-        "Exchange spendable AP for limited weekly resources": "使用可能APを週間上限付き資源と交換",
-        "Purchase an Astral Arcade cosmetic": "星界アーケードのコスメを購入",
-        "View or claim four-week Astral Arcade season rewards": "4週間の星界アーケードシーズン報酬を確認・受取",
-        "View recent Astral Arcade exchanges and purchases": "星界アーケードの最近の交換・購入履歴を表示"
+        "Watch this six-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "この6拍の信号を確認してください：{sequence}。最後の拍の2拍前に現れた記号を覚えてください。",
+        "Choose coins, fragments, shards, rough or astral.": "コイン、フラグメント、シャード、ラフジオード、アストラルジオードを選択してください。",
+        "Weekly resource AP budget reached ({used}/{cap}).": "週間リソース交換AP上限に達しました（{used}/{cap}）。",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "{cost} APを{reward} {resource}と交換しました。使用可能AP：{balance}。今週のリソース交換AP：{spent}/{cap}。{completion}",
+        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "{cost} APで{item}を購入しました。使用可能AP：{balance}。",
+        "Browse Astral Arcade cosmetics": "Astral Arcadeのコスメを閲覧",
+        "Exchange spendable AP for limited weekly resources": "使用可能APを週間上限付きリソースと交換",
+        "Purchase an Astral Arcade cosmetic": "Astral Arcadeのコスメを購入",
+        "View or claim four-week Astral Arcade season rewards": "4週間のAstral Arcadeシーズン報酬を確認・受取",
+        "View recent Astral Arcade exchanges and purchases": "Astral Arcadeの最近の交換・購入履歴を表示"
     },
     "zh-CN": {
+        "Watch this six-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "观察这组六拍信号：{sequence}。记住倒数第三拍出现的符号。",
+        "Choose coins, fragments, shards, rough or astral.": "请选择金币、碎片、星屑、粗糙晶石或星界晶石。",
+        "Weekly resource AP budget reached ({used}/{cap}).": "已达到每周资源兑换 AP 上限（{used}/{cap}）。",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "已使用 {cost} AP 兑换 {reward} {resource}。可用 AP：{balance}。本周资源兑换 AP：{spent}/{cap}。{completion}",
+        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "已花费 {cost} AP 购买 {item}。剩余可用 AP：{balance}。",
         "Browse Astral Arcade cosmetics": "浏览星界街机外观",
         "Exchange spendable AP for limited weekly resources": "使用可用 AP 兑换每周限量资源",
         "Purchase an Astral Arcade cosmetic": "购买星界街机外观",
-        "View or claim four-week Astral Arcade season rewards": "查看或领取四周星界街机赛季奖励",
-        "View recent Astral Arcade exchanges and purchases": "查看最近的星界街机兑换和购买记录"
+        "View or claim four-week Astral Arcade season rewards": "查看或领取星界街机四周赛季奖励",
+        "View recent Astral Arcade exchanges and purchases": "查看近期星界街机兑换与购买记录"
     },
     "hi": {
-        "Browse Astral Arcade cosmetics": "Astral Arcade कॉस्मेटिक्स देखें",
-        "Exchange spendable AP for limited weekly resources": "खर्च योग्य AP को सीमित साप्ताहिक संसाधनों से बदलें",
-        "Purchase an Astral Arcade cosmetic": "Astral Arcade कॉस्मेटिक खरीदें",
-        "View or claim four-week Astral Arcade season rewards": "चार-सप्ताह के Astral Arcade सीज़न इनाम देखें या प्राप्त करें",
-        "View recent Astral Arcade exchanges and purchases": "हाल के Astral Arcade एक्सचेंज और खरीद देखें"
+        "Watch this six-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "इस छह-बीट संकेत को देखें: {sequence}। अंतिम बीट से दो बीट पहले आया प्रतीक याद रखें।",
+        "Choose coins, fragments, shards, rough or astral.": "कॉइन, फ़्रैगमेंट, शार्ड, रफ या एस्ट्रल चुनें।",
+        "Weekly resource AP budget reached ({used}/{cap}).": "साप्ताहिक संसाधन AP सीमा पूरी हो गई ({used}/{cap})।",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "{cost} AP के बदले {reward} {resource} मिले। खर्च योग्य AP: {balance}। इस सप्ताह संसाधन AP: {spent}/{cap}।{completion}",
+        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "{cost} AP में {item} खरीदा गया। खर्च योग्य AP: {balance}।",
+        "Browse Astral Arcade cosmetics": "एस्ट्रल आर्केड कॉस्मेटिक्स देखें",
+        "Exchange spendable AP for limited weekly resources": "खर्च योग्य AP से सीमित साप्ताहिक संसाधन बदलें",
+        "Purchase an Astral Arcade cosmetic": "एस्ट्रल आर्केड कॉस्मेटिक खरीदें",
+        "View or claim four-week Astral Arcade season rewards": "चार-सप्ताह के एस्ट्रल आर्केड सीज़न इनाम देखें या लें",
+        "View recent Astral Arcade exchanges and purchases": "हाल के एस्ट्रल आर्केड एक्सचेंज और खरीदारी देखें"
     },
     "ko": {
-        "Browse Astral Arcade cosmetics": "아스트랄 아케이드 코스메틱 확인",
+        "Watch this six-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "6박자 신호를 확인하세요: {sequence}. 마지막 박자보다 두 박자 앞에 나온 기호를 기억하세요.",
+        "Choose coins, fragments, shards, rough or astral.": "코인, 프래그먼트, 샤드, 러프 또는 아스트랄을 선택하세요.",
+        "Weekly resource AP budget reached ({used}/{cap}).": "주간 자원 교환 AP 한도에 도달했습니다({used}/{cap}).",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "AP {cost}를 사용해 {reward} {resource}로 교환했습니다. 사용 가능 AP: {balance}. 이번 주 자원 교환 AP: {spent}/{cap}.{completion}",
+        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "AP {cost}로 {item}을 구매했습니다. 사용 가능 AP: {balance}.",
+        "Browse Astral Arcade cosmetics": "아스트랄 아케이드 꾸미기 항목 보기",
         "Exchange spendable AP for limited weekly resources": "사용 가능 AP를 주간 한정 자원으로 교환",
-        "Purchase an Astral Arcade cosmetic": "아스트랄 아케이드 코스메틱 구매",
-        "View or claim four-week Astral Arcade season rewards": "4주 아스트랄 아케이드 시즌 보상 확인 또는 수령",
-        "View recent Astral Arcade exchanges and purchases": "최근 아스트랄 아케이드 교환 및 구매 내역 확인"
-    }
-}
-for _locale, _phrases in _ARCADE_COMMAND_DESCRIPTIONS.items():
-    PHRASES.setdefault(_locale, {}).update(_phrases)
-
-
-_ARCADE_PROFILE_FRAME_LABEL = {
-    "vi": {
-        "Eclipse Profile Frame": "Khung hồ sơ Eclipse"
-    },
-    "ja": {
-        "Eclipse Profile Frame": "エクリプス・プロフィールフレーム"
-    },
-    "zh-CN": {
-        "Eclipse Profile Frame": "日蚀个人资料边框"
-    },
-    "hi": {
-        "Eclipse Profile Frame": "एक्लिप्स प्रोफ़ाइल फ़्रेम"
-    },
-    "ko": {
-        "Eclipse Profile Frame": "이클립스 프로필 프레임"
+        "Purchase an Astral Arcade cosmetic": "아스트랄 아케이드 꾸미기 항목 구매",
+        "View or claim four-week Astral Arcade season rewards": "4주 아스트랄 아케이드 시즌 보상 확인 및 수령",
+        "View recent Astral Arcade exchanges and purchases": "최근 아스트랄 아케이드 교환 및 구매 내역 보기"
     },
     "es": {
-        "Eclipse Profile Frame": "Marco de perfil Eclipse"
+        "Watch this six-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "Observa esta señal de seis pulsos: {sequence}. Recuerda el símbolo que apareció dos pulsos antes del último.",
+        "Choose coins, fragments, shards, rough or astral.": "Elige monedas, fragmentos, shards, geoda básica o geoda astral.",
+        "Weekly resource AP budget reached ({used}/{cap}).": "Se alcanzó el límite semanal de AP para recursos ({used}/{cap}).",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "Canjeaste {cost} AP por {reward} {resource}. AP disponibles: {balance}. AP semanales para recursos: {spent}/{cap}.{completion}",
+        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "Compraste {item} por {cost} AP. AP disponibles: {balance}."
     },
     "fr": {
-        "Eclipse Profile Frame": "Cadre de profil Éclipse"
+        "Watch this six-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "Observez ce signal de six temps : {sequence}. Retenez le symbole apparu deux temps avant le dernier.",
+        "Choose coins, fragments, shards, rough or astral.": "Choisissez des pièces, fragments, shards, géode brute ou géode astrale.",
+        "Weekly resource AP budget reached ({used}/{cap}).": "Le plafond hebdomadaire d’AP pour les ressources est atteint ({used}/{cap}).",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "Vous avez échangé {cost} AP contre {reward} {resource}. AP disponibles : {balance}. AP hebdomadaires pour les ressources : {spent}/{cap}.{completion}",
+        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "Vous avez acheté {item} pour {cost} AP. AP disponibles : {balance}."
     },
     "de": {
-        "Eclipse Profile Frame": "Eclipse-Profilrahmen"
+        "Watch this six-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "Merke dir dieses Signal mit sechs Schlägen: {sequence}. Präge dir das Symbol zwei Schläge vor dem letzten ein.",
+        "Choose coins, fragments, shards, rough or astral.": "Wähle Münzen, Fragmente, Shards, rauen oder astralen Geodenstein.",
+        "Weekly resource AP budget reached ({used}/{cap}).": "Das wöchentliche AP-Limit für Ressourcen wurde erreicht ({used}/{cap}).",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "{cost} AP gegen {reward} {resource} getauscht. Verfügbare AP: {balance}. Wöchentliches Ressourcen-AP: {spent}/{cap}.{completion}",
+        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "{item} für {cost} AP gekauft. Verfügbare AP: {balance}."
     }
 }
-for _locale, _phrases in _ARCADE_PROFILE_FRAME_LABEL.items():
+for _locale, _phrases in _ARCADE_FOLLOWUP_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
 
 
-_ARCADE_REWARD_NAMES = {
+# Private difficulty selector and persistent PC / Phone layout copy.
+_ARCADE_DIFFICULTY_UI_COPY = {
     "vi": {
-        "Celestial Display Frame": "Khung trưng bày Celestial",
-        "Eclipse Profile Frame": "Khung hồ sơ Eclipse",
-        "Astral Arcade Laureate": "Quán quân Astral Arcade",
-        "Astral Wayfarer": "Lữ khách Astral",
-        "Nebula Scout": "Trinh sát Tinh vân",
-        "Season Pathfinder": "Người khai phá mùa giải",
-        "Astral Vanguard": "Tiên phong Astral",
-        "Season Luminary": "Tinh tú mùa giải"
+        "Easy": "Dễ",
+        "Medium": "Trung bình",
+        "Hard": "Khó",
+        "Phone / PC Layout": "Giao diện Điện thoại / PC",
+        "Choose Your Difficulty": "Chọn độ khó",
+        "Select Easy, Medium or Hard. The selected tier changes the challenge itself.": "Chọn Dễ, Trung bình hoặc Khó. Cấp độ đã chọn sẽ thay đổi độ khó thực tế của thử thách.",
+        "Choose a difficulty to begin your challenge.": "Chọn độ khó để bắt đầu thử thách.",
+        "Easy: shorter recall and simpler values. Medium: balanced challenge. Hard: longer sequences and more complex values.": "Dễ: ghi nhớ ngắn và số liệu đơn giản. Trung bình: thử thách cân bằng. Khó: chuỗi dài hơn và dữ liệu phức tạp hơn.",
+        "Phone layout enabled.": "Đã bật giao diện Điện thoại.",
+        "PC layout enabled.": "Đã bật giao diện PC.",
+        "✦ ASTRAL ARCADE DISPLAY": "✦ GIAO DIỆN ASTRAL ARCADE"
     },
     "ja": {
-        "Celestial Display Frame": "セレスティアル展示フレーム",
-        "Eclipse Profile Frame": "エクリプス・プロフィールフレーム",
-        "Astral Arcade Laureate": "星界アーケードの栄誉者",
-        "Astral Wayfarer": "星界の旅人",
-        "Nebula Scout": "星雲の斥候",
-        "Season Pathfinder": "シーズンの開拓者",
-        "Astral Vanguard": "星界の先駆者",
-        "Season Luminary": "シーズンの星"
+        "Easy": "簡単",
+        "Medium": "普通",
+        "Hard": "難しい",
+        "Phone / PC Layout": "スマホ / PC レイアウト",
+        "Choose Your Difficulty": "難易度を選択",
+        "Select Easy, Medium or Hard. The selected tier changes the challenge itself.": "簡単・普通・難しいから選択してください。選んだ難易度によって問題そのものが変化します。",
+        "Choose a difficulty to begin your challenge.": "難易度を選んでチャレンジを開始してください。",
+        "Easy: shorter recall and simpler values. Medium: balanced challenge. Hard: longer sequences and more complex values.": "簡単：短い記憶課題と単純な数値。普通：バランス型。難しい：長い配列と複雑な数値。",
+        "Phone layout enabled.": "スマホレイアウトを有効にしました。",
+        "PC layout enabled.": "PCレイアウトを有効にしました。",
+        "✦ ASTRAL ARCADE DISPLAY": "✦ ASTRAL ARCADE 表示設定"
     },
     "zh-CN": {
-        "Celestial Display Frame": "天界展示边框",
-        "Eclipse Profile Frame": "日蚀个人资料边框",
-        "Astral Arcade Laureate": "星界街机荣誉者",
-        "Astral Wayfarer": "星界旅者",
-        "Nebula Scout": "星云侦察兵",
-        "Season Pathfinder": "赛季开拓者",
-        "Astral Vanguard": "星界先锋",
-        "Season Luminary": "赛季之星"
+        "Easy": "简单",
+        "Medium": "中等",
+        "Hard": "困难",
+        "Phone / PC Layout": "手机 / PC 布局",
+        "Choose Your Difficulty": "选择难度",
+        "Select Easy, Medium or Hard. The selected tier changes the challenge itself.": "选择简单、中等或困难。所选难度会实际改变挑战内容。",
+        "Choose a difficulty to begin your challenge.": "选择难度以开始挑战。",
+        "Easy: shorter recall and simpler values. Medium: balanced challenge. Hard: longer sequences and more complex values.": "简单：记忆内容较短、数值较简单。中等：难度均衡。困难：序列更长、数值更复杂。",
+        "Phone layout enabled.": "已启用手机布局。",
+        "PC layout enabled.": "已启用 PC 布局。",
+        "✦ ASTRAL ARCADE DISPLAY": "✦ 星界街机显示设置"
     },
     "hi": {
-        "Celestial Display Frame": "सेलेस्टियल डिस्प्ले फ़्रेम",
-        "Eclipse Profile Frame": "एक्लिप्स प्रोफ़ाइल फ़्रेम",
-        "Astral Arcade Laureate": "एस्ट्रल आर्केड विजेता",
-        "Astral Wayfarer": "एस्ट्रल पथिक",
-        "Nebula Scout": "नीहारिका स्काउट",
-        "Season Pathfinder": "सीज़न पाथफाइंडर",
-        "Astral Vanguard": "एस्ट्रल अग्रदूत",
-        "Season Luminary": "सीज़न ल्यूमिनरी"
+        "Easy": "आसान",
+        "Medium": "मध्यम",
+        "Hard": "कठिन",
+        "Phone / PC Layout": "फ़ोन / PC लेआउट",
+        "Choose Your Difficulty": "कठिनाई चुनें",
+        "Select Easy, Medium or Hard. The selected tier changes the challenge itself.": "आसान, मध्यम या कठिन चुनें। चुना गया स्तर चुनौती की वास्तविक कठिनाई बदलेगा।",
+        "Choose a difficulty to begin your challenge.": "चुनौती शुरू करने के लिए कठिनाई चुनें।",
+        "Easy: shorter recall and simpler values. Medium: balanced challenge. Hard: longer sequences and more complex values.": "आसान: छोटी याददाश्त चुनौती और सरल मान। मध्यम: संतुलित चुनौती। कठिन: लंबी शृंखलाएँ और जटिल मान।",
+        "Phone layout enabled.": "फ़ोन लेआउट चालू है।",
+        "PC layout enabled.": "PC लेआउट चालू है।",
+        "✦ ASTRAL ARCADE DISPLAY": "✦ एस्ट्रल आर्केड डिस्प्ले"
     },
     "ko": {
-        "Celestial Display Frame": "셀레스티얼 디스플레이 프레임",
-        "Eclipse Profile Frame": "이클립스 프로필 프레임",
-        "Astral Arcade Laureate": "아스트랄 아케이드 수상자",
-        "Astral Wayfarer": "아스트랄 방랑자",
-        "Nebula Scout": "성운 정찰자",
-        "Season Pathfinder": "시즌 개척자",
-        "Astral Vanguard": "아스트랄 선봉대",
-        "Season Luminary": "시즌의 별"
-    },
-    "es": {
-        "Celestial Display Frame": "Marco de exhibición celestial",
-        "Eclipse Profile Frame": "Marco de perfil Eclipse",
-        "Astral Arcade Laureate": "Laureado del Salón Astral",
-        "Astral Wayfarer": "Viajero Astral",
-        "Nebula Scout": "Explorador de nebulosas",
-        "Season Pathfinder": "Pionero de temporada",
-        "Astral Vanguard": "Vanguardia Astral",
-        "Season Luminary": "Estrella de temporada"
-    },
-    "fr": {
-        "Celestial Display Frame": "Cadre d’exposition céleste",
-        "Eclipse Profile Frame": "Cadre de profil Éclipse",
-        "Astral Arcade Laureate": "Lauréat de l’Arcade astrale",
-        "Astral Wayfarer": "Voyageur astral",
-        "Nebula Scout": "Éclaireur de nébuleuse",
-        "Season Pathfinder": "Pionnier de saison",
-        "Astral Vanguard": "Avant-garde astrale",
-        "Season Luminary": "Étoile de saison"
-    },
-    "de": {
-        "Celestial Display Frame": "Himmlischer Ausstellungsrahmen",
-        "Eclipse Profile Frame": "Eclipse-Profilrahmen",
-        "Astral Arcade Laureate": "Astral-Arcade-Preisträger",
-        "Astral Wayfarer": "Astralischer Wanderer",
-        "Nebula Scout": "Nebelspäher",
-        "Season Pathfinder": "Saison-Wegbereiter",
-        "Astral Vanguard": "Astralische Vorhut",
-        "Season Luminary": "Saisonleuchte"
+        "Easy": "쉬움",
+        "Medium": "보통",
+        "Hard": "어려움",
+        "Phone / PC Layout": "휴대폰 / PC 레이아웃",
+        "Choose Your Difficulty": "난이도 선택",
+        "Select Easy, Medium or Hard. The selected tier changes the challenge itself.": "쉬움, 보통 또는 어려움을 선택하세요. 선택한 단계에 따라 실제 도전 난이도가 달라집니다.",
+        "Choose a difficulty to begin your challenge.": "난이도를 선택해 도전을 시작하세요.",
+        "Easy: shorter recall and simpler values. Medium: balanced challenge. Hard: longer sequences and more complex values.": "쉬움: 짧은 기억 과제와 단순한 수치. 보통: 균형 잡힌 도전. 어려움: 더 긴 순서와 복잡한 수치.",
+        "Phone layout enabled.": "휴대폰 레이아웃이 활성화되었습니다.",
+        "PC layout enabled.": "PC 레이아웃이 활성화되었습니다.",
+        "✦ ASTRAL ARCADE DISPLAY": "✦ 아스트랄 아케이드 화면 설정"
     }
 }
-for _locale, _phrases in _ARCADE_REWARD_NAMES.items():
+for _locale, _phrases in _ARCADE_DIFFICULTY_UI_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
 
 
-_ARCADE_EXCHANGE_ERRORS = {
+# Tier-scaled challenge prompts for Memory and Geode Expedition.
+_ARCADE_TIER_PROMPT_COPY = {
     "vi": {
-        "That AP exchange is unavailable.": "Không thể thực hiện giao dịch AP này."
+        "Memorize the highlighted square in this {size}×{size} grid:\n{grid}": "Ghi nhớ ô được tô sáng trong lưới {size}×{size} này:\n{grid}",
+        "Watch this {count}-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "Quan sát tín hiệu {count} nhịp: {sequence}. Ghi nhớ biểu tượng xuất hiện trước nhịp cuối hai nhịp.",
+        "The relic's signature is two identical adjacent symbols. Trace readings — {scan}. Which sector contains the matching signature?": "Dấu hiệu của di vật là hai biểu tượng giống nhau nằm cạnh nhau. Kết quả truy vết — {scan}. Khu vực nào có dấu hiệu trùng khớp?",
+        "The {sector} trace contains adjacent matching relic symbols ({symbol}).": "Dấu vết ở khu vực {sector} có hai biểu tượng di vật giống nhau nằm cạnh nhau ({symbol})."
     },
     "ja": {
-        "That AP exchange is unavailable.": "このAP交換は利用できません。"
+        "Memorize the highlighted square in this {size}×{size} grid:\n{grid}": "この{size}×{size}グリッドでハイライトされたマスを覚えてください：\n{grid}",
+        "Watch this {count}-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "この{count}拍の信号を確認してください：{sequence}。最後の拍の2拍前に現れた記号を覚えてください。",
+        "The relic's signature is two identical adjacent symbols. Trace readings — {scan}. Which sector contains the matching signature?": "遺物の識別サインは、隣り合う同じ記号2つです。トレース結果 — {scan}。一致するサインがある区域は？",
+        "The {sector} trace contains adjacent matching relic symbols ({symbol}).": "{sector}区域のトレースには、隣り合う同じ遺物記号（{symbol}）があります。"
     },
     "zh-CN": {
-        "That AP exchange is unavailable.": "此 AP 兑换当前不可用。"
+        "Memorize the highlighted square in this {size}×{size} grid:\n{grid}": "记住这个 {size}×{size} 网格中高亮的方格：\n{grid}",
+        "Watch this {count}-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "观察这组 {count} 拍信号：{sequence}。记住倒数第三拍出现的符号。",
+        "The relic's signature is two identical adjacent symbols. Trace readings — {scan}. Which sector contains the matching signature?": "遗物标记是两个相邻的相同符号。追踪读数 — {scan}。哪个区域包含匹配标记？",
+        "The {sector} trace contains adjacent matching relic symbols ({symbol}).": "{sector}区域的追踪结果包含两个相邻且相同的遗物符号（{symbol}）。"
     },
     "hi": {
-        "That AP exchange is unavailable.": "यह AP एक्सचेंज उपलब्ध नहीं है।"
+        "Memorize the highlighted square in this {size}×{size} grid:\n{grid}": "इस {size}×{size} ग्रिड में हाइलाइट किए गए खाने को याद रखें:\n{grid}",
+        "Watch this {count}-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "इस {count}-बीट संकेत को देखें: {sequence}। अंतिम बीट से दो बीट पहले आया प्रतीक याद रखें।",
+        "The relic's signature is two identical adjacent symbols. Trace readings — {scan}. Which sector contains the matching signature?": "अवशेष का संकेत दो एक जैसे साथ-साथ वाले प्रतीक हैं। ट्रेस रीडिंग — {scan}। किस क्षेत्र में मेल खाता संकेत है?",
+        "The {sector} trace contains adjacent matching relic symbols ({symbol}).": "{sector} ट्रेस में अवशेष के दो समान पास-पास वाले प्रतीक ({symbol}) हैं।"
     },
     "ko": {
-        "That AP exchange is unavailable.": "이 AP 교환은 사용할 수 없습니다."
+        "Memorize the highlighted square in this {size}×{size} grid:\n{grid}": "이 {size}×{size} 격자에서 강조된 칸을 기억하세요:\n{grid}",
+        "Watch this {count}-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "이 {count}박자 신호를 확인하세요: {sequence}. 마지막 박자보다 두 박자 앞에 나온 기호를 기억하세요.",
+        "The relic's signature is two identical adjacent symbols. Trace readings — {scan}. Which sector contains the matching signature?": "유물의 표식은 서로 인접한 동일한 기호 두 개입니다. 추적 판독값 — {scan}. 일치하는 표식이 있는 구역은?",
+        "The {sector} trace contains adjacent matching relic symbols ({symbol}).": "{sector} 추적 결과에 서로 인접한 동일한 유물 기호({symbol})가 있습니다."
     },
     "es": {
-        "That AP exchange is unavailable.": "Este intercambio de AP no está disponible."
+        "Memorize the highlighted square in this {size}×{size} grid:\n{grid}": "Memoriza la casilla resaltada en esta cuadrícula de {size}×{size}:\n{grid}",
+        "Watch this {count}-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "Observa esta señal de {count} pulsos: {sequence}. Recuerda el símbolo que apareció dos pulsos antes del último.",
+        "The relic's signature is two identical adjacent symbols. Trace readings — {scan}. Which sector contains the matching signature?": "La firma de la reliquia son dos símbolos idénticos adyacentes. Lecturas del rastreo — {scan}. ¿Qué sector contiene la firma coincidente?",
+        "The {sector} trace contains adjacent matching relic symbols ({symbol}).": "El rastreo del sector {sector} contiene símbolos de reliquia idénticos y adyacentes ({symbol})."
     },
     "fr": {
-        "That AP exchange is unavailable.": "Cet échange d’AP n’est pas disponible."
+        "Memorize the highlighted square in this {size}×{size} grid:\n{grid}": "Mémorisez la case surlignée dans cette grille de {size}×{size} :\n{grid}",
+        "Watch this {count}-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "Observez ce signal de {count} temps : {sequence}. Retenez le symbole apparu deux temps avant le dernier.",
+        "The relic's signature is two identical adjacent symbols. Trace readings — {scan}. Which sector contains the matching signature?": "La signature de la relique est composée de deux symboles identiques côte à côte. Traces — {scan}. Quel secteur contient la signature correspondante ?",
+        "The {sector} trace contains adjacent matching relic symbols ({symbol}).": "La trace du secteur {sector} contient deux symboles de relique identiques côte à côte ({symbol})."
     },
     "de": {
-        "That AP exchange is unavailable.": "Dieser AP-Tausch ist nicht verfügbar."
+        "Memorize the highlighted square in this {size}×{size} grid:\n{grid}": "Merke dir das hervorgehobene Feld in diesem {size}×{size}-Raster:\n{grid}",
+        "Watch this {count}-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "Beobachte dieses Signal mit {count} Schlägen: {sequence}. Merke dir das Symbol zwei Schläge vor dem letzten.",
+        "The relic's signature is two identical adjacent symbols. Trace readings — {scan}. Which sector contains the matching signature?": "Die Signatur des Relikts besteht aus zwei gleichen benachbarten Symbolen. Spurenmessungen — {scan}. Welcher Sektor enthält die passende Signatur?",
+        "The {sector} trace contains adjacent matching relic symbols ({symbol}).": "Die Spur im Sektor {sector} enthält zwei gleiche benachbarte Reliktsymbole ({symbol})."
     }
 }
-for _locale, _phrases in _ARCADE_EXCHANGE_ERRORS.items():
+for _locale, _phrases in _ARCADE_TIER_PROMPT_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
 
 
-_ARCADE_RESOURCE_TERMS = {
+# Hub launch guidance for the private game -> difficulty flow.
+_ARCADE_HUB_COPY = {
     "vi": {
-        "Coins": "Coins",
-        "Fragments": "Fragments",
-        "Astral Shards": "Mảnh Tinh Tú",
-        "Rough Geode": "Rough Geode",
-        "Astral Geode": "Astral Geode",
-        "AP milestone": "mốc AP",
-        "title": "danh hiệu",
-        "badge": "huy hiệu"
+        "Choose one of four games, then select Easy, Medium or Hard.": "Chọn một trong bốn trò chơi, sau đó chọn Dễ, Trung bình hoặc Khó.",
+        "One scored attempt per game each day. Practice remains unlimited after rewards are claimed.": "Mỗi trò chơi có một lượt tính điểm mỗi ngày. Sau khi nhận thưởng, bạn vẫn có thể luyện tập không giới hạn."
     },
     "ja": {
-        "Coins": "Coins",
-        "Fragments": "Fragment",
-        "Astral Shards": "Astral Shard",
-        "Rough Geode": "Rough Geode",
-        "Astral Geode": "Astral Geode",
-        "AP milestone": "APマイルストーン",
-        "title": "称号",
-        "badge": "バッジ"
+        "Choose one of four games, then select Easy, Medium or Hard.": "4つのゲームから1つを選び、簡単・普通・難しいを選択してください。",
+        "One scored attempt per game each day. Practice remains unlimited after rewards are claimed.": "各ゲームのスコア対象プレイは1日1回です。報酬獲得後も無制限に練習できます。"
     },
     "zh-CN": {
-        "Coins": "Coins",
-        "Fragments": "碎片",
-        "Astral Shards": "星界碎片",
-        "Rough Geode": "粗糙晶石",
-        "Astral Geode": "星界晶石",
-        "AP milestone": "AP 里程碑",
-        "title": "称号",
-        "badge": "徽章"
+        "Choose one of four games, then select Easy, Medium or Hard.": "从四款游戏中选择一款，然后选择简单、中等或困难。",
+        "One scored attempt per game each day. Practice remains unlimited after rewards are claimed.": "每款游戏每天有一次计分机会。领取奖励后仍可无限次练习。"
     },
     "hi": {
-        "Coins": "Coins",
-        "Fragments": "Fragments",
-        "Astral Shards": "एस्ट्रल शार्ड",
-        "Rough Geode": "Rough Geode",
-        "Astral Geode": "Astral Geode",
-        "AP milestone": "AP माइलस्टोन",
-        "title": "टाइटल",
-        "badge": "बैज"
+        "Choose one of four games, then select Easy, Medium or Hard.": "चार गेम में से एक चुनें, फिर आसान, मध्यम या कठिन चुनें।",
+        "One scored attempt per game each day. Practice remains unlimited after rewards are claimed.": "हर गेम में प्रतिदिन एक स्कोर वाला प्रयास है। इनाम लेने के बाद भी असीमित अभ्यास उपलब्ध है।"
     },
     "ko": {
-        "Coins": "Coins",
-        "Fragments": "Fragment",
-        "Astral Shards": "Astral Shard",
-        "Rough Geode": "Rough Geode",
-        "Astral Geode": "Astral Geode",
-        "AP milestone": "AP 마일스톤",
-        "title": "칭호",
-        "badge": "배지"
-    },
-    "es": {
-        "Coins": "Coins",
-        "Fragments": "Fragmentos",
-        "Astral Shards": "Astral Shards",
-        "Rough Geode": "Geoda rugosa",
-        "Astral Geode": "Geoda astral",
-        "AP milestone": "hito de AP",
-        "title": "título",
-        "badge": "insignia"
-    },
-    "fr": {
-        "Coins": "Coins",
-        "Fragments": "Fragments",
-        "Astral Shards": "Astral Shards",
-        "Rough Geode": "Géode brute",
-        "Astral Geode": "Géode astrale",
-        "AP milestone": "palier d’AP",
-        "title": "titre",
-        "badge": "insigne"
-    },
-    "de": {
-        "Coins": "Coins",
-        "Fragments": "Fragmente",
-        "Astral Shards": "Astral Shards",
-        "Rough Geode": "Rauer Geode",
-        "Astral Geode": "Astral-Geode",
-        "AP milestone": "AP-Meilenstein",
-        "title": "Titel",
-        "badge": "Abzeichen"
+        "Choose one of four games, then select Easy, Medium or Hard.": "네 가지 게임 중 하나를 고른 다음 쉬움, 보통 또는 어려움을 선택하세요.",
+        "One scored attempt per game each day. Practice remains unlimited after rewards are claimed.": "각 게임은 하루 한 번 점수가 기록됩니다. 보상을 받은 후에도 연습은 무제한으로 가능합니다."
     }
 }
-for _locale, _phrases in _ARCADE_RESOURCE_TERMS.items():
+for _locale, _phrases in _ARCADE_HUB_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
 
 
-_ARCADE_BADGE_LABEL = {
+# Three-turn solo Raid interface copy.
+_ARCADE_RAID_FLOW_COPY = {
     "vi": {
-        "Arcade Badge": "Huy hiệu Arcade"
+        "Turn {turn}/3": "Lượt {turn}/3",
+        "Raid complete: {correct}/3 tactical decisions correct. {result}": "Đột Kích kết thúc: {correct}/3 quyết định chiến thuật chính xác. {result}",
+        "Private solo encounter · Only you can see this": "Trận solo riêng tư · Chỉ bạn có thể nhìn thấy",
+        "This activity is not available.": "Hoạt động này hiện không khả dụng.",
+        "✦ RAID COMPLETE": "✦ HOÀN THÀNH ĐỘT KÍCH"
     },
     "ja": {
-        "Arcade Badge": "アーケードバッジ"
+        "Turn {turn}/3": "ターン {turn}/3",
+        "Raid complete: {correct}/3 tactical decisions correct. {result}": "レイド完了：戦術判断 {correct}/3 回正解。{result}",
+        "Private solo encounter · Only you can see this": "非公開ソロ戦 · あなたにのみ表示されます",
+        "This activity is not available.": "このアクティビティは現在利用できません。",
+        "✦ RAID COMPLETE": "✦ レイド完了"
     },
     "zh-CN": {
-        "Arcade Badge": "街机徽章"
+        "Turn {turn}/3": "回合 {turn}/3",
+        "Raid complete: {correct}/3 tactical decisions correct. {result}": "突袭结束：{correct}/3 次战术判断正确。{result}",
+        "Private solo encounter · Only you can see this": "私人单人遭遇战 · 仅你可见",
+        "This activity is not available.": "此活动目前不可用。",
+        "✦ RAID COMPLETE": "✦ 突袭完成"
     },
     "hi": {
-        "Arcade Badge": "आर्केड बैज"
+        "Turn {turn}/3": "चरण {turn}/3",
+        "Raid complete: {correct}/3 tactical decisions correct. {result}": "रेड पूरी: {correct}/3 रणनीतिक निर्णय सही। {result}",
+        "Private solo encounter · Only you can see this": "निजी सोलो मुकाबला · केवल आप देख सकते हैं",
+        "This activity is not available.": "यह गतिविधि अभी उपलब्ध नहीं है।",
+        "✦ RAID COMPLETE": "✦ रेड पूरी"
     },
     "ko": {
-        "Arcade Badge": "아케이드 배지"
+        "Turn {turn}/3": "턴 {turn}/3",
+        "Raid complete: {correct}/3 tactical decisions correct. {result}": "레이드 완료: 전술 판단 {correct}/3 정답. {result}",
+        "Private solo encounter · Only you can see this": "비공개 솔로 전투 · 본인에게만 표시됩니다",
+        "This activity is not available.": "이 활동은 현재 이용할 수 없습니다.",
+        "✦ RAID COMPLETE": "✦ 레이드 완료"
     },
     "es": {
-        "Arcade Badge": "Insignia del Salón"
+        "Turn {turn}/3": "Turno {turn}/3",
+        "Raid complete: {correct}/3 tactical decisions correct. {result}": "Asalto completado: {correct}/3 decisiones tácticas correctas. {result}",
+        "Private solo encounter · Only you can see this": "Encuentro individual privado · Solo tú puedes verlo",
+        "This activity is not available.": "Esta actividad no está disponible.",
+        "✦ RAID COMPLETE": "✦ ASALTO COMPLETADO"
     },
     "fr": {
-        "Arcade Badge": "Insigne de l’Arcade"
+        "Turn {turn}/3": "Tour {turn}/3",
+        "Raid complete: {correct}/3 tactical decisions correct. {result}": "Raid terminé : {correct}/3 décisions tactiques correctes. {result}",
+        "Private solo encounter · Only you can see this": "Rencontre solo privée · Vous seul pouvez la voir",
+        "This activity is not available.": "Cette activité n’est pas disponible.",
+        "✦ RAID COMPLETE": "✦ RAID TERMINÉ"
     },
     "de": {
-        "Arcade Badge": "Arcade-Abzeichen"
+        "Turn {turn}/3": "Runde {turn}/3",
+        "Raid complete: {correct}/3 tactical decisions correct. {result}": "Raid abgeschlossen: {correct}/3 taktische Entscheidungen richtig. {result}",
+        "Private solo encounter · Only you can see this": "Privater Solo-Kampf · Nur du kannst ihn sehen",
+        "This activity is not available.": "Diese Aktivität ist nicht verfügbar.",
+        "✦ RAID COMPLETE": "✦ RAID ABGESCHLOSSEN"
     }
 }
-for _locale, _phrases in _ARCADE_BADGE_LABEL.items():
+for _locale, _phrases in _ARCADE_RAID_FLOW_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+# Personal statistics screen localization.
+_ARCADE_STATS_COPY = {
+    "vi": {
+        "Statistics": "Thống kê",
+        "Plays": "Lượt chơi",
+        "Wins": "Chiến thắng",
+        "AP Earned": "AP kiếm được",
+        "Lifetime AP": "AP tích lũy",
+        "Private player record": "Hồ sơ người chơi riêng tư",
+        "✦ PERSONAL ARCADE STATISTICS": "✦ THỐNG KÊ ASTRAL ARCADE",
+        "Personal Statistics": "Thống kê cá nhân"
+    },
+    "ja": {
+        "Statistics": "統計",
+        "Plays": "プレイ回数",
+        "Wins": "勝利数",
+        "AP Earned": "獲得AP",
+        "Lifetime AP": "累計AP",
+        "Private player record": "非公開プレイヤー記録",
+        "✦ PERSONAL ARCADE STATISTICS": "✦ ASTRAL ARCADE 個人統計",
+        "Personal Statistics": "個人統計"
+    },
+    "zh-CN": {
+        "Statistics": "统计",
+        "Plays": "游玩次数",
+        "Wins": "胜利次数",
+        "AP Earned": "获得 AP",
+        "Lifetime AP": "累计 AP",
+        "Private player record": "私人玩家记录",
+        "✦ PERSONAL ARCADE STATISTICS": "✦ 星界街机个人统计",
+        "Personal Statistics": "个人统计"
+    },
+    "hi": {
+        "Statistics": "आँकड़े",
+        "Plays": "खेल",
+        "Wins": "जीत",
+        "AP Earned": "अर्जित AP",
+        "Lifetime AP": "कुल AP",
+        "Private player record": "निजी खिलाड़ी रिकॉर्ड",
+        "✦ PERSONAL ARCADE STATISTICS": "✦ एस्ट्रल आर्केड आँकड़े",
+        "Personal Statistics": "व्यक्तिगत आँकड़े"
+    },
+    "ko": {
+        "Statistics": "통계",
+        "Plays": "플레이 횟수",
+        "Wins": "승리",
+        "AP Earned": "획득 AP",
+        "Lifetime AP": "누적 AP",
+        "Private player record": "비공개 플레이어 기록",
+        "✦ PERSONAL ARCADE STATISTICS": "✦ 아스트랄 아케이드 개인 통계",
+        "Personal Statistics": "개인 통계"
+    },
+    "es": {
+        "Statistics": "Estadísticas",
+        "Plays": "Partidas",
+        "Wins": "Victorias",
+        "AP Earned": "AP obtenidos",
+        "Lifetime AP": "AP acumulados",
+        "Private player record": "Registro privado del jugador",
+        "✦ PERSONAL ARCADE STATISTICS": "✦ ESTADÍSTICAS DEL ARCADE ASTRAL",
+        "Personal Statistics": "Estadísticas personales"
+    },
+    "fr": {
+        "Statistics": "Statistiques",
+        "Plays": "Parties",
+        "Wins": "Victoires",
+        "AP Earned": "AP gagnés",
+        "Lifetime AP": "AP cumulés",
+        "Private player record": "Dossier privé du joueur",
+        "✦ PERSONAL ARCADE STATISTICS": "✦ STATISTIQUES DE L’ARCADE ASTRAL",
+        "Personal Statistics": "Statistiques personnelles"
+    },
+    "de": {
+        "Statistics": "Statistiken",
+        "Plays": "Spiele",
+        "Wins": "Siege",
+        "AP Earned": "Verdiente AP",
+        "Lifetime AP": "Gesamt-AP",
+        "Private player record": "Privater Spielerdatensatz",
+        "✦ PERSONAL ARCADE STATISTICS": "✦ ASTRAL-ARCADE-STATISTIKEN",
+        "Personal Statistics": "Persönliche Statistiken"
+    }
+}
+for _locale, _phrases in _ARCADE_STATS_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+# Challenge result banner copy.
+_ARCADE_RESULT_COPY = {
+    "vi": {
+        "Challenge Cleared": "Hoàn thành thử thách",
+        "Challenge Complete": "Kết thúc thử thách",
+        "SCORE RECORDED": "ĐÃ GHI ĐIỂM"
+    },
+    "ja": {
+        "Challenge Cleared": "チャレンジ成功",
+        "Challenge Complete": "チャレンジ終了",
+        "SCORE RECORDED": "スコア記録済み"
+    },
+    "zh-CN": {
+        "Challenge Cleared": "挑战成功",
+        "Challenge Complete": "挑战结束",
+        "SCORE RECORDED": "已记录分数"
+    },
+    "hi": {
+        "Challenge Cleared": "चुनौती सफल",
+        "Challenge Complete": "चुनौती पूरी",
+        "SCORE RECORDED": "स्कोर दर्ज"
+    },
+    "ko": {
+        "Challenge Cleared": "도전 성공",
+        "Challenge Complete": "도전 완료",
+        "SCORE RECORDED": "점수 기록됨"
+    },
+    "es": {
+        "Challenge Cleared": "Desafío superado",
+        "Challenge Complete": "Desafío completado",
+        "SCORE RECORDED": "PUNTUACIÓN REGISTRADA"
+    },
+    "fr": {
+        "Challenge Cleared": "Défi réussi",
+        "Challenge Complete": "Défi terminé",
+        "SCORE RECORDED": "SCORE ENREGISTRÉ"
+    },
+    "de": {
+        "Challenge Cleared": "Herausforderung geschafft",
+        "Challenge Complete": "Herausforderung abgeschlossen",
+        "SCORE RECORDED": "WERTUNG GESPEICHERT"
+    }
+}
+for _locale, _phrases in _ARCADE_RESULT_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+# Difficulty reward and decoy choice localization.
+_ARCADE_TIER_REWARD_COPY = {
+    "vi": {
+        "No matching signal": "Không có tín hiệu phù hợp",
+        "The selected tier changes both challenge complexity and AP payout.": "Cấp độ được chọn thay đổi cả độ phức tạp thử thách lẫn lượng AP nhận được.",
+        "Easy: 50% AP. Medium: 75% AP. Hard: 100% AP. The daily maximum remains 100 AP.": "Dễ: 50% AP. Trung bình: 75% AP. Khó: 100% AP. Giới hạn tối đa vẫn là 100 AP mỗi ngày."
+    },
+    "ja": {
+        "No matching signal": "一致する信号なし",
+        "The selected tier changes both challenge complexity and AP payout.": "選択した難易度により、問題の複雑さと獲得APの両方が変わります。",
+        "Easy: 50% AP. Medium: 75% AP. Hard: 100% AP. The daily maximum remains 100 AP.": "簡単：AP 50%。普通：AP 75%。難しい：AP 100%。1日の上限は100 APです。"
+    },
+    "zh-CN": {
+        "No matching signal": "没有匹配的信号",
+        "The selected tier changes both challenge complexity and AP payout.": "所选难度会同时改变挑战复杂度和 AP 奖励。",
+        "Easy: 50% AP. Medium: 75% AP. Hard: 100% AP. The daily maximum remains 100 AP.": "简单：50% AP。中等：75% AP。困难：100% AP。每日上限仍为 100 AP。"
+    },
+    "hi": {
+        "No matching signal": "कोई मेल खाता संकेत नहीं",
+        "The selected tier changes both challenge complexity and AP payout.": "चुना गया स्तर चुनौती की जटिलता और AP पुरस्कार दोनों बदलता है।",
+        "Easy: 50% AP. Medium: 75% AP. Hard: 100% AP. The daily maximum remains 100 AP.": "आसान: 50% AP। मध्यम: 75% AP। कठिन: 100% AP। दैनिक अधिकतम 100 AP ही रहेगा।"
+    },
+    "ko": {
+        "No matching signal": "일치하는 신호 없음",
+        "The selected tier changes both challenge complexity and AP payout.": "선택한 난이도에 따라 도전의 복잡도와 AP 보상이 모두 달라집니다.",
+        "Easy: 50% AP. Medium: 75% AP. Hard: 100% AP. The daily maximum remains 100 AP.": "쉬움: AP 50%. 보통: AP 75%. 어려움: AP 100%. 일일 최대치는 100 AP로 유지됩니다."
+    },
+    "es": {
+        "No matching signal": "No hay señal coincidente",
+        "The selected tier changes both challenge complexity and AP payout.": "El nivel elegido cambia tanto la complejidad del desafío como la recompensa de AP.",
+        "Easy: 50% AP. Medium: 75% AP. Hard: 100% AP. The daily maximum remains 100 AP.": "Fácil: 50% AP. Medio: 75% AP. Difícil: 100% AP. El máximo diario sigue siendo 100 AP."
+    },
+    "fr": {
+        "No matching signal": "Aucun signal correspondant",
+        "The selected tier changes both challenge complexity and AP payout.": "Le niveau choisi modifie à la fois la complexité du défi et la récompense en AP.",
+        "Easy: 50% AP. Medium: 75% AP. Hard: 100% AP. The daily maximum remains 100 AP.": "Facile : 50 % d’AP. Moyen : 75 %. Difficile : 100 %. Le maximum quotidien reste de 100 AP."
+    },
+    "de": {
+        "No matching signal": "Kein passendes Signal",
+        "The selected tier changes both challenge complexity and AP payout.": "Die gewählte Stufe verändert sowohl die Herausforderungskomplexität als auch die AP-Belohnung.",
+        "Easy: 50% AP. Medium: 75% AP. Hard: 100% AP. The daily maximum remains 100 AP.": "Leicht: 50 % AP. Mittel: 75 % AP. Schwer: 100 % AP. Das Tagesmaximum bleibt bei 100 AP."
+    }
+}
+for _locale, _phrases in _ARCADE_TIER_REWARD_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+# Private slash-command entry point localization.
+_ARCADE_PRIVATE_ENTRY_COPY = {
+    "vi": {
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "Để mở phiên Arcade riêng tư, hãy dùng /activities. Lệnh prefix không thể mở giao diện Discord riêng tư."
+    },
+    "ja": {
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "非公開のArcadeセッションには /activities を使用してください。Prefixコマンドでは非公開Discord画面を開けません。"
+    },
+    "zh-CN": {
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "如需开启私人街机体验，请使用 /activities。前缀命令无法打开 Discord 私密界面。"
+    },
+    "hi": {
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "निजी आर्केड सत्र के लिए /activities का उपयोग करें। Prefix कमांड निजी Discord स्क्रीन नहीं खोल सकते।"
+    },
+    "ko": {
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "비공개 아케이드 세션은 /activities를 사용하세요. Prefix 명령으로는 비공개 Discord 화면을 열 수 없습니다."
+    },
+    "es": {
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "Para una sesión privada del Arcade, usa /activities. Los comandos de prefijo no pueden abrir pantallas privadas de Discord."
+    },
+    "fr": {
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "Pour une session privée de l’Arcade, utilisez /activities. Les commandes préfixées ne peuvent pas ouvrir d’écrans Discord privés."
+    },
+    "de": {
+        "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.": "Für eine private Arcade-Sitzung verwende /activities. Präfixbefehle können keine privaten Discord-Bildschirme öffnen."
+    }
+}
+for _locale, _phrases in _ARCADE_PRIVATE_ENTRY_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
+
 
 # AP cosmetic shop / identity localization.
 _AP_COSMETIC_TRANSLATIONS = {
