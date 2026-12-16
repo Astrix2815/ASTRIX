@@ -9914,6 +9914,36 @@ PHRASES.setdefault("ko", {}).update({
     "🎮 Gameplay commands are only available in the designated ASTRIX game categories.": "🎮 게임플레이 명령어는 지정된 ASTRIX 게임 카테고리에서만 사용할 수 있습니다."
 })
 
+PHRASES.setdefault("vi", {}).update({
+    "Challenge cleared: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "Hoàn thành thử thách: +{awarded} Điểm Astral và +{coins} Xu. Tổng điểm hôm nay: {total}/{cap}. Điểm Astral dùng cho bảng xếp hạng. Không nhận Mảnh, Shard hoặc Đá Geode.",
+    "Challenge completed: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "Đã kết thúc thử thách: +{awarded} Điểm Astral và +{coins} Xu. Tổng điểm hôm nay: {total}/{cap}. Điểm Astral dùng cho bảng xếp hạng. Không nhận Mảnh, Shard hoặc Đá Geode.",
+    "One scored attempt per game each day. Daily cap: 100 Astral Points. Constellation Memory grants 200 Coins for a correct answer or 60 Coins otherwise. It grants no Fragments, Shards or Geode Stones; Astral Points are leaderboard score.": "Mỗi trò có một lượt tính thưởng mỗi ngày. Giới hạn 100 Điểm Astral/ngày. Ký ức Chòm sao thưởng 200 Xu nếu trả lời đúng hoặc 60 Xu nếu sai. Không thưởng Mảnh, Shard hay Đá Geode; Điểm Astral dùng cho bảng xếp hạng."
+})
+
+PHRASES.setdefault("ja", {}).update({
+    "Challenge cleared: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "チャレンジ成功：Astralポイント +{awarded}、コイン +{coins}。本日の合計：{total}/{cap}。Astralポイントはランキング用です。フラグメント、シャード、ジオードストーンは獲得できません。",
+    "Challenge completed: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "チャレンジ終了：Astralポイント +{awarded}、コイン +{coins}。本日の合計：{total}/{cap}。Astralポイントはランキング用です。フラグメント、シャード、ジオードストーンは獲得できません。",
+    "One scored attempt per game each day. Daily cap: 100 Astral Points. Constellation Memory grants 200 Coins for a correct answer or 60 Coins otherwise. It grants no Fragments, Shards or Geode Stones; Astral Points are leaderboard score.": "各ゲームの報酬対象プレイは1日1回です。Astralポイントの上限は1日100。星座の記憶は正解でコイン200枚、不正解でも60枚を獲得できます。フラグメント、シャード、ジオードストーンは付与されず、Astralポイントはランキング用です。"
+})
+
+PHRASES.setdefault("zh-CN", {}).update({
+    "Challenge cleared: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "挑战成功：获得 {awarded} 点星界积分和 {coins} 枚金币。今日累计：{total}/{cap}。星界积分仅用于排行榜，不会奖励碎片、星屑或晶石。",
+    "Challenge completed: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "挑战结束：获得 {awarded} 点星界积分和 {coins} 枚金币。今日累计：{total}/{cap}。星界积分仅用于排行榜，不会奖励碎片、星屑或晶石。",
+    "One scored attempt per game each day. Daily cap: 100 Astral Points. Constellation Memory grants 200 Coins for a correct answer or 60 Coins otherwise. It grants no Fragments, Shards or Geode Stones; Astral Points are leaderboard score.": "每款游戏每天只有一次计分机会，每日上限为 100 点星界积分。星座记忆答对可获得 200 金币，答错可获得 60 金币；不会奖励碎片、星屑或晶石。星界积分仅用于排行榜。"
+})
+
+PHRASES.setdefault("hi", {}).update({
+    "Challenge cleared: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "चुनौती सफल: +{awarded} एस्ट्रल पॉइंट्स और +{coins} कॉइन्स। आज का कुल स्कोर: {total}/{cap}। एस्ट्रल पॉइंट्स केवल लीडरबोर्ड के लिए हैं। कोई फ़्रैगमेंट, शार्ड या जियोड स्टोन नहीं मिलेगा।",
+    "Challenge completed: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "चुनौती पूरी: +{awarded} एस्ट्रल पॉइंट्स और +{coins} कॉइन्स। आज का कुल स्कोर: {total}/{cap}। एस्ट्रल पॉइंट्स केवल लीडरबोर्ड के लिए हैं। कोई फ़्रैगमेंट, शार्ड या जियोड स्टोन नहीं मिलेगा।",
+    "One scored attempt per game each day. Daily cap: 100 Astral Points. Constellation Memory grants 200 Coins for a correct answer or 60 Coins otherwise. It grants no Fragments, Shards or Geode Stones; Astral Points are leaderboard score.": "हर गेम में प्रतिदिन एक स्कोर वाला प्रयास मिलता है। दैनिक सीमा 100 एस्ट्रल पॉइंट्स है। नक्षत्र स्मृति में सही उत्तर पर 200 कॉइन्स और गलत उत्तर पर 60 कॉइन्स मिलते हैं। फ़्रैगमेंट, शार्ड या जियोड स्टोन नहीं मिलते; एस्ट्रल पॉइंट्स लीडरबोर्ड स्कोर हैं।"
+})
+
+PHRASES.setdefault("ko", {}).update({
+    "Challenge cleared: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "도전 성공: 아스트랄 포인트 +{awarded}, 코인 +{coins}. 오늘 누적: {total}/{cap}. 아스트랄 포인트는 순위표 점수입니다. 조각, 샤드, 지오드 스톤은 지급되지 않습니다.",
+    "Challenge completed: +{awarded} Astral Points and +{coins} Coins. Daily total: {total}/{cap}. Astral Points are leaderboard score. No Fragments, Shards or Geode Stones are awarded.": "도전 종료: 아스트랄 포인트 +{awarded}, 코인 +{coins}. 오늘 누적: {total}/{cap}. 아스트랄 포인트는 순위표 점수입니다. 조각, 샤드, 지오드 스톤은 지급되지 않습니다.",
+    "One scored attempt per game each day. Daily cap: 100 Astral Points. Constellation Memory grants 200 Coins for a correct answer or 60 Coins otherwise. It grants no Fragments, Shards or Geode Stones; Astral Points are leaderboard score.": "각 게임은 하루 한 번 점수가 기록됩니다. 일일 아스트랄 포인트 한도는 100입니다. 별자리 기억은 정답 시 코인 200개, 오답 시 60개를 지급합니다. 조각, 샤드, 지오드 스톤은 지급하지 않으며 아스트랄 포인트는 순위표 점수입니다."
+})
+
 def ui_text(language: str | None, value: str) -> str:
     """Translate UI labels safely without rewriting game data or user content.
 
