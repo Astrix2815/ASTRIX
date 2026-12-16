@@ -1981,10 +1981,10 @@ class AstralActivities(commands.Cog):
     async def activities(self, ctx):
         language = await self._language(ctx.author.id)
         if self._game() is None:
-            return await ctx.interaction.response.send_message(
-                ui_text(language, "The Museum systems are still loading. Please try again."),
-                ephemeral=True,
-            )
+            message = ui_text(language, "The Museum systems are still loading. Please try again.")
+            if getattr(ctx, "interaction", None) is not None:
+                return await ctx.interaction.response.send_message(message, ephemeral=True)
+            return await ctx.send(message)
         record = await self._record(ctx.author.id)
         played = set(record.get("played", []))
         available = [_activity_label(language, k) for k in LABELS if k not in played]
