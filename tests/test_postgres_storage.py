@@ -269,5 +269,7 @@ class PostgresConcurrentWriteTests(unittest.TestCase):
 
 
 
+# Regression coverage for concurrent PostgreSQL player-save merges.
+
 if __name__ == "__main__":
     unittest.main()
