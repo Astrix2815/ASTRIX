@@ -124,7 +124,7 @@ class ArcadeProgressionTests(unittest.TestCase):
         title = arcade.purchase_cosmetic(player, "starlit_title", "2026-W50")
         badge = arcade.purchase_cosmetic(player, "astral_badge", "2026-W50")
         self.assertTrue(frame["ok"] and profile_frame["ok"] and title["ok"] and badge["ok"])
-        self.assertIn("celestial_frame", player["owned_items"])
+        self.assertIn("Celestial Display Frame", player["astral_arcade_frames"])
         self.assertIn("Eclipse Profile Frame", player["astral_arcade_frames"])
         self.assertIn("Astral Wayfarer", player["astral_arcade_titles"])
         self.assertIn("Astral Arcade Laureate", player["astral_arcade_badges"])
@@ -140,6 +140,7 @@ class ArcadeProgressionTests(unittest.TestCase):
             self.assertGreater(item["cost"], 0, item_id)
             self.assertIn(item["rarity"], {"Common", "Rare", "Epic", "Legendary", "Mythic"})
             self.assertTrue(item.get("icon"), item_id)
+            self.assertTrue(item.get("image", "").startswith("images/AP/"), item_id)
 
     def test_new_cosmetics_are_permanent_and_deduct_spendable_ap(self):
         player = {"astral_activity_spendable_ap": 800}
@@ -151,6 +152,35 @@ class ArcadeProgressionTests(unittest.TestCase):
         self.assertIn("Arcade Grand Champion", player["astral_arcade_badges"])
         self.assertIn("Keeper of the Astral Archive", player["astral_arcade_titles"])
         self.assertEqual(player["astral_activity_spendable_ap"], 800 - 220 - 240 - 280)
+
+    def test_cosmetic_equip_and_unequip_are_owned_only_and_persistent(self):
+        player = {"astral_activity_spendable_ap": 800}
+        self.assertEqual(
+            arcade.equip_cosmetic(player, "nebula_frame")["reason"], "not_owned"
+        )
+        for item_id in ("nebula_frame", "arcade_champion_badge", "archive_title"):
+            self.assertTrue(arcade.purchase_cosmetic(player, item_id, "2026-W50")["ok"])
+        self.assertTrue(arcade.equip_cosmetic(player, "nebula_frame")["ok"])
+        self.assertTrue(arcade.equip_cosmetic(player, "arcade_champion_badge")["ok"])
+        self.assertTrue(arcade.equip_cosmetic(player, "archive_title")["ok"])
+        self.assertEqual(player["astral_arcade_equipped_frame"], "nebula_frame")
+        self.assertEqual(player["astral_arcade_primary_badge"], "arcade_champion_badge")
+        self.assertEqual(player["equipped_title"], "Keeper of the Astral Archive")
+        self.assertTrue(arcade.unequip_cosmetic(player, "frame")["ok"])
+        self.assertTrue(arcade.unequip_cosmetic(player, "badge")["ok"])
+        self.assertNotIn("astral_arcade_equipped_frame", player)
+        self.assertNotIn("astral_arcade_primary_badge", player)
+
+    def test_legacy_celestial_frame_purchase_is_not_charged_twice(self):
+        player = {
+            "astral_activity_spendable_ap": 500,
+            "owned_items": ["celestial_frame"],
+        }
+        result = arcade.purchase_cosmetic(player, "celestial_frame", "2026-W50")
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["reason"], "already_owned")
+        self.assertEqual(player["astral_activity_spendable_ap"], 500)
+        self.assertIn("Celestial Display Frame", player["astral_arcade_frames"])
 
     def test_season_progress_and_milestones_are_claimed_once(self):
         player = {}

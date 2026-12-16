@@ -443,7 +443,8 @@ def _paste_loaded_art(canvas, loader, entry, fallback_path, box, bottom_align=Fa
     return False
 
 
-def _circle_avatar(image, draw, avatar_bytes, center, radius, fallback="ASTRIX"):
+def _circle_avatar(image, draw, avatar_bytes, center, radius, fallback="ASTRIX",
+                   frame_bytes=None, badge_bytes=None):
     cx, cy = center
     box = (cx - radius, cy - radius, cx + radius, cy + radius)
     ui.glow_ring(image, center, radius)
@@ -456,10 +457,40 @@ def _circle_avatar(image, draw, avatar_bytes, center, radius, fallback="ASTRIX")
             mask = Image.new("L", art.size, 0)
             ImageDraw.Draw(mask).ellipse((0, 0, art.width - 1, art.height - 1), fill=255)
             image.paste(art, (box[0], box[1]), mask)
-            return
+        except Exception:
+            _text_center(draw, cx, cy - 12, fallback, 22, ui.ON_MUTED, True, True)
+    else:
+        _text_center(draw, cx, cy - 12, fallback, 22, ui.ON_MUTED, True, True)
+
+    if frame_bytes:
+        try:
+            with Image.open(io.BytesIO(frame_bytes)) as src:
+                frame = ImageOps.fit(src.convert("RGBA"), (radius * 2 + 24, radius * 2 + 24),
+                                     method=Image.Resampling.LANCZOS)
+            if frame.getchannel("A").getextrema()[0] < 255:
+                image.paste(frame, (cx - radius - 12, cy - radius - 12), frame)
+            else:
+                draw.ellipse((box[0] - 7, box[1] - 7, box[2] + 7, box[3] + 7),
+                             outline=ui.PRIMARY, width=7)
+        except Exception:
+            draw.ellipse((box[0] - 7, box[1] - 7, box[2] + 7, box[3] + 7),
+                         outline=ui.PRIMARY, width=7)
+
+    if badge_bytes:
+        try:
+            badge_size = max(38, int(radius * 0.62))
+            with Image.open(io.BytesIO(badge_bytes)) as src:
+                badge = ImageOps.fit(src.convert("RGBA"), (badge_size, badge_size),
+                                     method=Image.Resampling.LANCZOS)
+            bx, by = cx + int(radius * 0.48), cy + int(radius * 0.48)
+            shadow = Image.new("RGBA", (badge_size + 12, badge_size + 12), (0, 0, 0, 0))
+            sd = ImageDraw.Draw(shadow)
+            sd.ellipse((0, 0, badge_size + 11, badge_size + 11), fill=ui.SURFACE_CARD,
+                       outline=ui.PRIMARY, width=4)
+            image.alpha_composite(shadow, (bx - 6, by - 6))
+            image.paste(badge, (bx, by), badge)
         except Exception:
             pass
-    _text_center(draw, cx, cy - 12, fallback, 22, ui.ON_MUTED, True, True)
 
 
 # --- Index ---------------------------------------------------------------------
@@ -1175,7 +1206,7 @@ PROFILE_TABS = ("overview", "team", "resources", "progression")
 @_localized_banner
 def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, achievement_total,
                              shard_key, find_image, tab="overview", image_loader=None,
-                             phone_mode=False):
+                             phone_mode=False, avatar_frame_bytes=None, badge_bytes=None):
     """Profile banner with independent desktop and phone-first compositions.
     ``tab`` selects overview / team / resources / progression."""
     width = 1200
@@ -1238,7 +1269,7 @@ def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, ac
 
         if tab == "overview":
             x, y, w = phone_panel((38, CONTENT_TOP, 1162, 610), "CURATOR IDENTITY", ui.PRIMARY)
-            _circle_avatar(image, draw, avatar_bytes, (x+125, y+145), 94)
+            _circle_avatar(image, draw, avatar_bytes, (x+125, y+145), 94, frame_bytes=avatar_frame_bytes, badge_bytes=badge_bytes)
             tx = x + 260
             _draw_lines(draw, tx, y+20, _wrap(draw, name, _font(29, True), w-280, 2),
                         29, ui.ON_SURFACE, True, leading=35)
@@ -1343,7 +1374,7 @@ def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, ac
     if tab in ("resources", "progression"):
         side = (38, CONTENT_TOP, 380, height-36)
         _panel(draw, side, "CURATOR", ui.SECONDARY)
-        _circle_avatar(image, draw, avatar_bytes, (209, CONTENT_TOP + 180), 110)
+        _circle_avatar(image, draw, avatar_bytes, (209, CONTENT_TOP + 180), 110, frame_bytes=avatar_frame_bytes, badge_bytes=badge_bytes)
         name_font = _display_font(name, 22, True)
         shown_name = _fit_text(draw, name, name_font, 300)
         _text_center_font(draw, 209, CONTENT_TOP + 318, shown_name, name_font, ui.ON_SURFACE)
@@ -1377,7 +1408,7 @@ def render_profile_dashboard(player, display_name, avatar_bytes, pool, total, ac
                   color, size=19, height=48, divider=True)
     progress_bar(right[0]+18, right[3]-50, right[2]-right[0]-36)
 
-    _circle_avatar(image, draw, avatar_bytes, (600, CONTENT_TOP + 170), 138)
+    _circle_avatar(image, draw, avatar_bytes, (600, CONTENT_TOP + 170), 138, frame_bytes=avatar_frame_bytes, badge_bytes=badge_bytes)
     pill = f"CURATOR  •  LV.{level}"
     pw = int(draw.textlength(pill, font=_font(15, True, True))) + 40
     py = CONTENT_TOP + 336

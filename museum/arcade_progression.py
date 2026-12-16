@@ -25,19 +25,19 @@ EXCHANGE_RATES = {
 
 COSMETIC_CATALOG = {
     # Profile frames — permanent visual rewards; no gameplay effects.
-    "celestial_frame": {"name": "Celestial Display Frame", "kind": "item", "cost": 120, "rarity": "Rare", "icon": "🖼️", "category": "Profile Frames"},
-    "eclipse_profile_frame": {"name": "Eclipse Profile Frame", "kind": "frame", "value": "Eclipse Profile Frame", "cost": 160, "rarity": "Epic", "icon": "🌘", "category": "Profile Frames"},
-    "nebula_frame": {"name": "Nebula Halo Frame", "kind": "frame", "value": "Nebula Halo Frame", "cost": 220, "rarity": "Legendary", "icon": "🌌", "category": "Profile Frames"},
-    "starseer_frame": {"name": "Starseer Observatory Frame", "kind": "frame", "value": "Starseer Observatory Frame", "cost": 260, "rarity": "Legendary", "icon": "🔭", "category": "Profile Frames"},
+    "celestial_frame": {"name": "Celestial Display Frame", "kind": "frame", "value": "Celestial Display Frame", "cost": 120, "rarity": "Rare", "icon": "🖼️", "category": "Profile Frames", "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425.png"},
+    "eclipse_profile_frame": {"name": "Eclipse Profile Frame", "kind": "frame", "value": "Eclipse Profile Frame", "cost": 160, "rarity": "Epic", "icon": "🌘", "category": "Profile Frames", "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (1).png"},
+    "nebula_frame": {"name": "Nebula Halo Frame", "kind": "frame", "value": "Nebula Halo Frame", "cost": 220, "rarity": "Legendary", "icon": "🌌", "category": "Profile Frames", "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (2).png"},
+    "starseer_frame": {"name": "Starseer Observatory Frame", "kind": "frame", "value": "Starseer Observatory Frame", "cost": 260, "rarity": "Legendary", "icon": "🔭", "category": "Profile Frames", "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (3).png"},
     # Badges — displayed as collection achievements, not combat bonuses.
-    "astral_badge": {"name": "Astral Arcade Laureate", "kind": "badge", "value": "Astral Arcade Laureate", "cost": 90, "rarity": "Rare", "icon": "🏅", "category": "Badges"},
-    "cipher_badge": {"name": "Cipher Virtuoso", "kind": "badge", "value": "Cipher Virtuoso", "cost": 140, "rarity": "Epic", "icon": "🔐", "category": "Badges"},
-    "memory_badge": {"name": "Memory Constellator", "kind": "badge", "value": "Memory Constellator", "cost": 140, "rarity": "Epic", "icon": "✨", "category": "Badges"},
-    "arcade_champion_badge": {"name": "Arcade Grand Champion", "kind": "badge", "value": "Arcade Grand Champion", "cost": 240, "rarity": "Legendary", "icon": "🏆", "category": "Badges"},
+    "astral_badge": {"name": "Astral Arcade Laureate", "kind": "badge", "value": "Astral Arcade Laureate", "cost": 90, "rarity": "Rare", "icon": "🏅", "category": "Badges", "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (4).png"},
+    "cipher_badge": {"name": "Cipher Virtuoso", "kind": "badge", "value": "Cipher Virtuoso", "cost": 140, "rarity": "Epic", "icon": "🔐", "category": "Badges", "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (5).png"},
+    "memory_badge": {"name": "Memory Constellator", "kind": "badge", "value": "Memory Constellator", "cost": 140, "rarity": "Epic", "icon": "✨", "category": "Badges", "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (6).png"},
+    "arcade_champion_badge": {"name": "Arcade Grand Champion", "kind": "badge", "value": "Arcade Grand Champion", "cost": 240, "rarity": "Legendary", "icon": "🏆", "category": "Badges", "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (7).png"},
     # Player titles — cosmetic identity only.
-    "starlit_title": {"name": "Astral Wayfarer", "kind": "title", "value": "Astral Wayfarer", "cost": 150, "rarity": "Epic", "icon": "✦", "category": "Player Titles"},
-    "nebula_title": {"name": "Wanderer of the Nebula", "kind": "title", "value": "Wanderer of the Nebula", "cost": 180, "rarity": "Epic", "icon": "☄️", "category": "Player Titles"},
-    "archive_title": {"name": "Keeper of the Astral Archive", "kind": "title", "value": "Keeper of the Astral Archive", "cost": 280, "rarity": "Legendary", "icon": "📚", "category": "Player Titles"},
+    "starlit_title": {"name": "Astral Wayfarer", "kind": "title", "value": "Astral Wayfarer", "cost": 150, "rarity": "Epic", "icon": "✦", "category": "Player Titles", "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (8).png"},
+    "nebula_title": {"name": "Wanderer of the Nebula", "kind": "title", "value": "Wanderer of the Nebula", "cost": 180, "rarity": "Epic", "icon": "☄️", "category": "Player Titles", "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (9).png"},
+    "archive_title": {"name": "Keeper of the Astral Archive", "kind": "title", "value": "Keeper of the Astral Archive", "cost": 280, "rarity": "Legendary", "icon": "📚", "category": "Player Titles", "image": "images/AP/Gemini_Generated_Image_e643bd78fbf08425 (10).png"},
 }
 
 SEASON_MILESTONES = (
@@ -286,7 +286,10 @@ def purchase_cosmetic(player: dict, item_id: str, week: str) -> dict:
         frames = player.get("astral_arcade_frames")
         if not isinstance(frames, list):
             frames = player["astral_arcade_frames"] = []
-        if item["value"] in frames:
+        legacy_items = player.get("owned_items") if isinstance(player.get("owned_items"), list) else []
+        if item["value"] in frames or item_id in legacy_items:
+            if item["value"] not in frames:
+                frames.append(item["value"])
             return {"ok": False, "reason": "already_owned"}
         frames.append(item["value"])
     elif item["kind"] == "badge":
@@ -307,6 +310,47 @@ def purchase_cosmetic(player: dict, item_id: str, week: str) -> dict:
     _record_transaction(player, kind="cosmetic", item=item_id, amount=1, ap_spent=cost, week=week)
     return {"ok": True, "item": item_id, "name": item["name"], "cost": cost,
             "balance": balance - cost}
+
+
+def equip_cosmetic(player: dict, item_id: str) -> dict:
+    """Equip an owned frame, primary badge or cosmetic title."""
+    if not isinstance(player, dict) or item_id not in COSMETIC_CATALOG:
+        return {"ok": False, "reason": "invalid_cosmetic"}
+    item = COSMETIC_CATALOG[item_id]
+    kind = item["kind"]
+    if kind == "frame":
+        owned = item["value"] in (player.get("astral_arcade_frames") or []) or item_id in (player.get("owned_items") or [])
+        if not owned:
+            return {"ok": False, "reason": "not_owned"}
+        player["astral_arcade_equipped_frame"] = item_id
+        return {"ok": True, "kind": kind, "item": item_id, "name": item["name"]}
+    if kind == "badge":
+        if item["value"] not in (player.get("astral_arcade_badges") or []):
+            return {"ok": False, "reason": "not_owned"}
+        player["astral_arcade_primary_badge"] = item_id
+        return {"ok": True, "kind": kind, "item": item_id, "name": item["name"]}
+    if kind == "title":
+        if item["value"] not in (player.get("astral_arcade_titles") or []):
+            return {"ok": False, "reason": "not_owned"}
+        player["equipped_title"] = item["value"]
+        return {"ok": True, "kind": kind, "item": item_id, "name": item["name"]}
+    return {"ok": False, "reason": "unsupported_kind"}
+
+
+def unequip_cosmetic(player: dict, kind: str) -> dict:
+    """Remove the currently equipped cosmetic of a supported kind."""
+    if not isinstance(player, dict):
+        return {"ok": False, "reason": "invalid_player"}
+    kind = str(kind or "").strip().lower()
+    fields = {"frame": "astral_arcade_equipped_frame", "badge": "astral_arcade_primary_badge"}
+    if kind == "title":
+        player["equipped_title"] = None
+        return {"ok": True, "kind": "title"}
+    field = fields.get(kind)
+    if not field:
+        return {"ok": False, "reason": "invalid_kind"}
+    player.pop(field, None)
+    return {"ok": True, "kind": kind}
 
 
 def claim_season_rewards(player: dict, season_id: str | None = None) -> list[dict]:
