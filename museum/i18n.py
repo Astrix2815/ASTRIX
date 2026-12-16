@@ -35976,3 +35976,43 @@ PHRASES.setdefault("ja", {}).update({"ASTRIX · Mini-Game Operations": "ASTRIX �
 PHRASES.setdefault("zh-CN", {}).update({"ASTRIX · Mini-Game Operations": "ASTRIX · 迷你游戏管理"})
 PHRASES.setdefault("hi", {}).update({"ASTRIX · Mini-Game Operations": "ASTRIX · मिनी-गेम संचालन"})
 PHRASES.setdefault("ko", {}).update({"ASTRIX · Mini-Game Operations": "ASTRIX · 미니게임 운영"})
+
+PHRASES.setdefault("vi", {}).update({
+    "Practice mode": "Chế độ luyện tập",
+    "You have used today's scored attempt. This replay is for practice and awards no AP.": "Bạn đã sử dụng lượt tính điểm hôm nay. Lượt chơi lại này chỉ để luyện tập và không thưởng AP.",
+    "After using a game's daily scored attempt, you can replay it in practice mode. Practice runs award no AP.": "Sau khi dùng lượt tính điểm hằng ngày của một trò, bạn vẫn có thể chơi lại ở chế độ luyện tập. Lượt luyện tập không thưởng AP.",
+    "Practice: {game}": "Luyện tập: {game}",
+    "Practice completed. No Astral Points or currency were awarded.": "Đã hoàn thành lượt luyện tập. Bạn không nhận Astral Points hoặc bất kỳ loại tiền tệ nào."
+})
+
+PHRASES.setdefault("ja", {}).update({
+    "Practice mode": "練習モード",
+    "You have used today's scored attempt. This replay is for practice and awards no AP.": "本日のスコア対象プレイは使用済みです。この再プレイは練習用で、APは獲得できません。",
+    "After using a game's daily scored attempt, you can replay it in practice mode. Practice runs award no AP.": "そのゲームの本日のスコア対象プレイを使い切った後も、練習モードで再プレイできます。練習ではAPを獲得できません。",
+    "Practice: {game}": "練習：{game}",
+    "Practice completed. No Astral Points or currency were awarded.": "練習完了。Astral Pointsや通貨は獲得できませんでした。"
+})
+
+PHRASES.setdefault("zh-CN", {}).update({
+    "Practice mode": "练习模式",
+    "You have used today's scored attempt. This replay is for practice and awards no AP.": "你今天的计分机会已用完。本次重玩仅供练习，不会获得 AP。",
+    "After using a game's daily scored attempt, you can replay it in practice mode. Practice runs award no AP.": "使用某个游戏当天的计分机会后，你仍可在练习模式中重玩。练习不会奖励 AP。",
+    "Practice: {game}": "练习：{game}",
+    "Practice completed. No Astral Points or currency were awarded.": "练习完成。本次未获得 Astral Points 或任何货币。"
+})
+
+PHRASES.setdefault("hi", {}).update({
+    "Practice mode": "अभ्यास मोड",
+    "You have used today's scored attempt. This replay is for practice and awards no AP.": "आप आज का स्कोर वाला प्रयास इस्तेमाल कर चुके हैं। यह दोबारा खेल अभ्यास के लिए है और AP नहीं देगा।",
+    "After using a game's daily scored attempt, you can replay it in practice mode. Practice runs award no AP.": "किसी गेम का दैनिक स्कोर वाला प्रयास इस्तेमाल करने के बाद भी आप अभ्यास मोड में उसे दोबारा खेल सकते हैं। अभ्यास से AP नहीं मिलता।",
+    "Practice: {game}": "अभ्यास: {game}",
+    "Practice completed. No Astral Points or currency were awarded.": "अभ्यास पूरा हुआ। कोई Astral Points या मुद्रा नहीं दी गई।"
+})
+
+PHRASES.setdefault("ko", {}).update({
+    "Practice mode": "연습 모드",
+    "You have used today's scored attempt. This replay is for practice and awards no AP.": "오늘 점수가 기록되는 플레이를 이미 사용했습니다. 이번 재플레이는 연습용이며 AP를 지급하지 않습니다.",
+    "After using a game's daily scored attempt, you can replay it in practice mode. Practice runs award no AP.": "게임의 일일 점수 기록 기회를 사용한 뒤에도 연습 모드로 다시 플레이할 수 있습니다. 연습 플레이는 AP를 지급하지 않습니다.",
+    "Practice: {game}": "연습: {game}",
+    "Practice completed. No Astral Points or currency were awarded.": "연습 완료. Astral Points나 재화는 지급되지 않았습니다."
+})
