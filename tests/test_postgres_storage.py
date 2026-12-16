@@ -199,5 +199,59 @@ class PostgresConcurrentWriteTests(unittest.TestCase):
             self.assertEqual(connection.fake_cursor.records["123"]["coins"], 130)
 
 
+    def test_merges_concurrent_fragment_increments_without_losing_either(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            storage, connection, modules = self._storage(
+                tmp, {"123": {"coins": 100, "fragments": {"CUR-001": 3}}}
+            )
+            snapshot = {"123": {"coins": 100, "fragments": {"CUR-001": 4}}}
+            base = {"123": {"coins": 100, "fragments": {"CUR-001": 2}}}
+            with patch.dict(sys.modules, modules):
+                result = asyncio.run(storage._persist_postgres(
+                    json.dumps(snapshot), base
+                ))
+            self.assertEqual(result["123"]["fragments"]["CUR-001"], 5)
+            self.assertEqual(
+                connection.fake_cursor.records["123"]["fragments"]["CUR-001"], 5
+            )
+
+    def test_merges_fragment_delta_when_legacy_remote_row_omits_fragments(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            storage, connection, modules = self._storage(
+                tmp, {"123": {"coins": 100}}
+            )
+            snapshot = {"123": {"coins": 100, "fragments": {"CUR-002": 1}}}
+            base = {"123": {"coins": 100, "fragments": {}}}
+            with patch.dict(sys.modules, modules):
+                result = asyncio.run(storage._persist_postgres(
+                    json.dumps(snapshot), base
+                ))
+            self.assertEqual(result["123"]["fragments"], {"CUR-002": 1})
+
+    def test_duplicate_concurrent_fragment_unlock_remains_idempotent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            storage, connection, modules = self._storage(
+                tmp, {"123": {"coins": 100, "fragments": {}}}
+            )
+            snapshot = {"123": {"coins": 100, "fragments": {}}}
+            base = {"123": {"coins": 100, "fragments": {"CUR-003": 2}}}
+            with patch.dict(sys.modules, modules):
+                result = asyncio.run(storage._persist_postgres(
+                    json.dumps(snapshot), base
+                ))
+            self.assertEqual(result["123"]["fragments"], {})
+
+    def test_invalid_concurrent_fragment_values_fail_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            storage, connection, modules = self._storage(
+                tmp, {"123": {"coins": 100, "fragments": {"CUR-004": "legacy-b"}}}
+            )
+            snapshot = {"123": {"coins": 100, "fragments": {"CUR-004": "legacy-a"}}}
+            base = {"123": {"coins": 100, "fragments": {"CUR-004": "legacy-base"}}}
+            with patch.dict(sys.modules, modules):
+                with self.assertRaisesRegex(Exception, "field fragments changed concurrently"):
+                    asyncio.run(storage._persist_postgres(json.dumps(snapshot), base))
+
+
 if __name__ == "__main__":
     unittest.main()
