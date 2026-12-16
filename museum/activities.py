@@ -28,13 +28,20 @@ LABELS = {
 
 
 async def _is_progression_owner(ctx):
-    """Accept the configured bot owner or the Discord application/team owner.
+    """Allow the bot/application owner or the owning/admin account of this guild.
 
-    discord.py treats an explicit Bot.owner_id as authoritative, so a stale
-    OWNER_ID can otherwise reject the real application owner. Fall back to
-    Discord application metadata without granting access to ordinary team
-    members.
+    Progression reconciliation changes roles only in the current guild. The
+    guild owner and administrators are therefore trusted operators for this
+    server; ordinary members and non-owner application team members remain
+    excluded.
     """
+    guild = getattr(ctx, "guild", None)
+    author = getattr(ctx, "author", None)
+    if guild is not None and author is not None:
+        if getattr(guild, "owner_id", None) == getattr(author, "id", None):
+            return True
+        if getattr(getattr(author, "guild_permissions", None), "administrator", False):
+            return True
     try:
         if await ctx.bot.is_owner(ctx.author):
             return True
