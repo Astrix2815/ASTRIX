@@ -184,12 +184,19 @@ def exchange_ap(player: dict, resource: str, amount: int, week: str,
         fragment_required = max(1, _safe_int(fragment_required, 9999))
         if current_fragments >= fragment_required:
             return {"ok": False, "reason": "fragment_complete"}
+    resource_remaining = max(
+        0, int(config["weekly_cap"]) - used
+    ) // int(config["reward"])
+    fragment_remaining = (
+        max(0, fragment_required - current_fragments) // int(config["reward"])
+        if resource == "fragments" else amount
+    )
     allowed = min(
         amount,
-        max(0, int(config["weekly_cap"]) - used),
+        resource_remaining,
         ap_remaining // int(config["ap"]),
         balance // int(config["ap"]),
-        (max(0, fragment_required - current_fragments) if resource == "fragments" else amount),
+        fragment_remaining,
     )
     if allowed <= 0:
         if balance < int(config["ap"]):
