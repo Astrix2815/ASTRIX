@@ -421,3 +421,63 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len({tier[2] for tier in tiers}), len(tiers))
 
 
+
+    async def test_role_sync_replaces_only_lower_progression_roles(self):
+        class FakeRole:
+            def __init__(self, role_id, name, position):
+                self.id, self.name, self.position = role_id, name, position
+
+            def __ge__(self, other):
+                return self.position >= other.position
+
+        class FakeGuild:
+            def __init__(self, roles, bot_member):
+                self.roles = roles
+                self.me = bot_member
+
+            async def edit_role_positions(self, positions, reason=None):
+                for role, position in positions.items():
+                    role.position = position
+
+        class FakeMember:
+            def __init__(self, guild, roles):
+                self.guild, self.roles, self.id = guild, roles, 42
+
+            async def add_roles(self, *roles, reason=None):
+                for role in roles:
+                    if role not in self.roles:
+                        self.roles.append(role)
+
+            async def remove_roles(self, *roles, reason=None):
+                self.roles = [role for role in self.roles if role not in roles]
+
+        bot_top = FakeRole(99, "ASTRIX Bot", 20)
+        low = FakeRole(1, "ASTRIX • Lv.05 — Wayfinder", 1)
+        mid = FakeRole(2, "ASTRIX • Lv.10 — Explorer", 2)
+        target = FakeRole(3, "ASTRIX • Lv.20 — Pathfinder", 3)
+        achievement = FakeRole(4, "Arcade Champion", 4)
+        event = FakeRole(5, "Event Participant", 5)
+        guild = FakeGuild([low, mid, target, achievement, event], SimpleNamespace(
+            guild_permissions=SimpleNamespace(manage_roles=True), top_role=bot_top
+        ))
+        member = FakeMember(guild, [low, mid, achievement, event])
+        fake_game = SimpleNamespace()
+        cog = activities.AstralActivities(SimpleNamespace(get_cog=lambda _name: fake_game))
+
+        with patch.object(activities.discord, "Member", FakeMember):
+            await cog._sync_progression_role(member, player={"museum_lv": 20})
+
+        self.assertIn(target, member.roles)
+        self.assertNotIn(low, member.roles)
+        self.assertNotIn(mid, member.roles)
+        self.assertIn(achievement, member.roles)
+        self.assertIn(event, member.roles)
+
+    def test_existing_member_reconciliation_and_owner_recovery_are_registered(self):
+        from pathlib import Path
+        source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(encoding="utf-8")
+        self.assertIn("async def on_ready(self):", source)
+        self.assertIn("async def on_member_join(self, member):", source)
+        self.assertIn('name="progression_sync"', source)
+        self.assertIn("guild.chunk(cache=True)", source)
+
