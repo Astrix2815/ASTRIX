@@ -11,6 +11,46 @@ from museum.i18n import ui_text
 from museum.help_i18n import help_text
 
 
+class PracticeModeTests(unittest.IsolatedAsyncioTestCase):
+    def test_daily_rewards_expire_without_disabling_practice(self):
+        for game in activities.LABELS:
+            with self.subTest(game=game):
+                self.assertTrue(activities._reward_eligible({"played": [], "points": 0}, game))
+                self.assertFalse(activities._reward_eligible({"played": [game], "points": 0}, game))
+                self.assertFalse(activities._reward_eligible({"played": [], "points": 100}, game))
+                self.assertFalse(activities._reward_eligible({"played": [], "points": 120}, game))
+
+    async def test_practice_completion_never_calls_score_or_save_path(self):
+        class FakeCog:
+            async def _interaction_allowed(self, interaction):
+                return True
+
+            async def record_result(self, *args, **kwargs):
+                raise AssertionError("Practice Mode must never persist or award score")
+
+        class FakeResponse:
+            def __init__(self):
+                self.kwargs = None
+
+            async def edit_message(self, **kwargs):
+                self.kwargs = kwargs
+
+        interaction = SimpleNamespace(
+            user=SimpleNamespace(id=42),
+            response=FakeResponse(),
+        )
+        view = activities.ActivityGameView(
+            FakeCog(), 42, "en", "memory", "✦", ["✦", "◇", "⌘", "⚔"],
+            30, "The constellation is aligned.", reward_eligible=False,
+        )
+        await view._choose("✦")(interaction)
+        self.assertIsNotNone(interaction.response.kwargs)
+        embed = interaction.response.kwargs["embed"]
+        self.assertIn("no Astral Points", embed.description)
+        self.assertIn("PRACTICE MODE", embed.footer.text)
+        self.assertTrue(all(item.disabled for item in view.children))
+
+
 class ConstellationMemoryTests(unittest.TestCase):
     def test_all_activities_are_score_only_and_daily_rewards_stay_dig_safe(self):
         self.assertEqual(activities.REWARDS, {
