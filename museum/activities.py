@@ -126,10 +126,14 @@ def _memory_options(answer, mode, symbols):
 
 def _make_cipher_challenge(language):
     """Generate a varied, deterministic-answer cipher puzzle with four choices."""
+    # Three hidden difficulty bands make repeat runs feel different without
+    # changing the reward contract or requiring new UI controls.
     mode = random.choice(("equation", "sequence", "binary", "caesar"))
+    tier = random.choice(("I", "II", "III"))
 
     if mode == "equation":
-        sun, diamond = random.randint(3, 12), random.randint(2, 9)
+        upper = {"I": 12, "II": 18, "III": 26}[tier]
+        sun, diamond = random.randint(3, upper), random.randint(2, max(9, upper - 2))
         answer = sun * 2 + diamond
         prompt = _tr(
             language,
@@ -141,14 +145,15 @@ def _make_cipher_challenge(language):
         distractors.extend(answer + offset for offset in range(1, 8))
         options = [answer] + [value for value in distractors if value != answer]
     elif mode == "sequence":
-        start = random.randint(2, 9)
-        step = random.randint(2, 6)
+        start = random.randint(2, 12 if tier == "I" else 20 if tier == "II" else 35)
+        step = random.randint(2, 6 if tier == "I" else 9 if tier == "II" else 13)
+        length = random.randint(3, 4 if tier == "I" else 5)
         if random.choice((True, False)):
-            values = [start + step * index for index in range(3)]
+            values = [start + step * index for index in range(length)]
             answer = values[-1] + step
             rule = _tr(language, "Each step increases by {step}.", step=step)
         else:
-            values = [start * (2 ** index) for index in range(3)]
+            values = [start * (2 ** index) for index in range(length)]
             answer = values[-1] * 2
             rule = _tr(language, "Each value doubles.")
         prompt = _tr(
@@ -158,15 +163,16 @@ def _make_cipher_challenge(language):
         explanation = _tr(language, "The next value is {answer}. {rule}", answer=answer, rule=rule)
         options = [answer, answer + step, max(1, answer - step), answer + step * 2, answer + 1]
     elif mode == "binary":
-        answer = random.randint(10, 31)
-        binary = format(answer, "05b")
+        bits = random.randint(5, 6 if tier == "I" else 7 if tier == "II" else 8)
+        answer = random.randint(2 ** (bits - 1), (2 ** bits) - 1)
+        binary = format(answer, f"0{bits}b")
         prompt = _tr(language, "Convert the binary rune {binary} into a decimal number.", binary=binary)
         explanation = _tr(language, "Binary {binary} equals decimal {answer}.", binary=binary, answer=answer)
         options = [answer, answer - 1, answer + 1, answer + 2, answer - 2]
     else:
         words = ("NOVA", "LUNA", "ORBIT", "STAR", "ECHO", "COMET", "ASTRA")
         word = random.choice(words)
-        shift = random.randint(1, 5)
+        shift = random.randint(1, 5 if tier == "I" else 9 if tier == "II" else 13)
         alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
         encoded = "".join(alphabet[(alphabet.index(char) + shift) % 26] for char in word)
         answer = word
@@ -227,8 +233,9 @@ def _make_expedition_challenge(language):
         )
 
     elif mode == "resonance":
-        target = random.randint(2, 8)
-        readings = {sector: random.choice([n for n in range(1, 10) if n != target]) for sector in sectors}
+        target = random.randint(2, 8 if random.choice((True, False)) else 16)
+        ceiling = max(10, target + 5)
+        readings = {sector: random.choice([n for n in range(1, ceiling + 1) if n != target]) for sector in sectors}
         readings[answer] = target
         scan = " | ".join(f"{_tr(language, sector)}: {readings[sector]}" for sector in sectors)
         prompt = _tr(
@@ -248,10 +255,16 @@ def _make_expedition_challenge(language):
             "South": _tr(language, "whispers"),
             "West": _tr(language, "crystal chimes"),
         }
+        # Show the complete clue map as part of the beacon packet. Previously
+        # only the answer's clue was shown, so the player had no fair way to infer
+        # which sector carried it.
+        scan_order = list(sectors)
+        random.shuffle(scan_order)
+        scan = " | ".join(f"{_tr(language, sector)}: {clues[sector]}" for sector in scan_order)
         prompt = _tr(
             language,
             "A scout beacon sends the code '{signal}'. The field journal says the correct trail is marked by {clue}. Which sector should you follow?",
-            signal=random.choice(("A7-19", "C2-44", "M8-03", "R5-21")),
+            signal=f"{random.choice(('A7-19', 'C2-44', 'M8-03', 'R5-21'))} | {scan}",
             clue=clues[answer],
         )
         explanation = _tr(
@@ -370,13 +383,13 @@ def _make_raid_challenge(language):
         answer = cycle[phase - 1]
         values = {"cycle": " → ".join(cycle), "phase": phase, "sector": answer}
     elif mode == "power":
-        target = random.randint(12, 30)
-        readings = {sector: random.choice([n for n in range(8, 35) if n != target]) for sector in sectors}
+        target = random.randint(12, 30 if random.choice((True, False)) else 50)
+        readings = {sector: random.choice([n for n in range(8, max(35, target + 12)) if n != target]) for sector in sectors}
         readings[answer] = target
         scan = " | ".join(f"{sector}: {readings[sector]}" for sector in sectors)
         values = {"target": target, "scan": scan, "sector": answer}
     else:
-        markers = ("✦", "◆", "☾", "◇")
+        markers = ("✦", "◆", "☾", "◇", "⌘", "⬟")
         marker = random.choice(markers)
         readings = {sector: random.choice([item for item in markers if item != marker]) for sector in sectors}
         readings[answer] = marker
@@ -404,7 +417,7 @@ def _make_memory_challenge(language):
     ))
 
     if mode == "sequence":  # Stellar Sequence
-        length = random.randint(4, 7)
+        length = random.randint(4, 7) + random.choice((0, 1, 2))
         sequence = [random.choice(symbols[:5]) for _ in range(length)]
         answer = " → ".join(sequence)
         reveal = _tr(language, "Memorize the stellar sequence ({count} symbols): {sequence}",
@@ -415,9 +428,10 @@ def _make_memory_challenge(language):
         option_symbols = symbols
 
     elif mode == "grid":  # Astral Grid
-        cells = random.sample(range(1, 10), 4)
-        answer = str(random.choice(cells))
-        grid = ["🟪" if cell in cells else "⬛" for cell in range(1, 10)]
+        # One target square only: multiple highlighted cells made the old
+        # question ambiguous because several answers were technically correct.
+        answer = str(random.randint(1, 9))
+        grid = ["🟪" if cell == int(answer) else "⬛" for cell in range(1, 10)]
         rows = [" ".join(grid[i:i + 3]) for i in (0, 3, 6)]
         reveal = _tr(language, "Memorize the highlighted squares in this 3×3 grid:\n{grid}",
                      grid="\n".join(rows))
@@ -450,7 +464,7 @@ def _make_memory_challenge(language):
         option_mode, option_symbols = "shift", board
 
     elif mode == "echo":  # Echo Recall: position, reverse or frequency
-        length = random.randint(5, 7)
+        length = random.randint(5, 7) + random.choice((0, 1, 2))
         sequence = [random.choice(symbols[:5]) for _ in range(length)]
         echo_type = random.choice(("position", "reverse", "count"))
         if echo_type == "position":
