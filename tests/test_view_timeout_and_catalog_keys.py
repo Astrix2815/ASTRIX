@@ -37,6 +37,34 @@ class BotViewTimeoutCoverageTests(unittest.TestCase):
         self.assertIn("await message.edit(view=self)", match.group(1))
 
 
+class ActivitiesSessionReliabilityTests(unittest.TestCase):
+  def test_activity_views_have_human_friendly_session_windows(self):
+    source = (ROOT / "museum" / "activities.py").read_text(encoding="utf-8")
+    expected = {
+      "ActivitiesHub": 1800,
+      "ActivityIntroView": 900,
+      "ActivityDifficultyView": 900,
+      "ActivityGameView": 600,
+      "ActivityResultView": 900,
+      "RaidBattleView": 900,
+      "MemoryReadyView": 300,
+    }
+    for class_name, seconds in expected.items():
+      with self.subTest(view=class_name):
+        match = re.search(
+          rf"^class\\s+{class_name}\\([^\\n]+\\):([\\s\\S]*?)(?=^class\\s+|^def\\s+|^async def\\s+|\\Z)",
+          source, re.MULTILINE,
+        )
+        self.assertIsNotNone(match, f"Missing view {class_name}")
+        self.assertIn(f"timeout={seconds}", match.group(1))
+
+  def test_raid_acknowledges_before_persisting_and_edits_deferred_response(self):
+    source = (ROOT / "museum" / "activities.py").read_text(encoding="utf-8")
+    raid = source.split("class RaidBattleView", 1)[1].split("class MemoryReadyView", 1)[0]
+    self.assertIn("await interaction.response.defer(thinking=False)", raid)
+    self.assertIn("await interaction.edit_original_response(", raid)
+
+
 class CharacterDescriptionKeyTests(unittest.TestCase):
   def test_character_description_dictionary_has_no_duplicate_literal_keys(self):
     source = (ROOT / "museum" / "catalog.py").read_text(encoding="utf-8")
