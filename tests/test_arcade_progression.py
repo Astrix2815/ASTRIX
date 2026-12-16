@@ -65,8 +65,8 @@ class ArcadeProgressionTests(unittest.TestCase):
         shard = arcade.exchange_ap(player, "shards", 2, "2026-W50")
         rough = arcade.exchange_ap(player, "rough", 2, "2026-W50")
         astral = arcade.exchange_ap(player, "astral", 2, "2026-W51")
-        self.assertEqual((shard["reward"], shard["cost"]), (1, 100))
-        self.assertEqual((rough["reward"], rough["cost"]), (1, 60))
+        self.assertEqual((shard["reward"], shard["cost"]), (1, 80))
+        self.assertEqual((rough["reward"], rough["cost"]), (1, 70))
         self.assertEqual((astral["reward"], astral["cost"]), (1, 180))
         self.assertEqual(player["stones"], {"rough": 1, "astral": 1})
         self.assertEqual(player["astral_shards"], 1)
@@ -75,15 +75,15 @@ class ArcadeProgressionTests(unittest.TestCase):
     def test_resource_rates_match_coin_shop_equivalents_and_targeting_premium(self):
         self.assertEqual(arcade.EXCHANGE_RATES["coins"]["ap"], 10)
         self.assertEqual(arcade.EXCHANGE_RATES["coins"]["reward"], 100)
-        self.assertEqual(arcade.EXCHANGE_RATES["rough"]["ap"], 60)  # 600 Coins
+        self.assertEqual(arcade.EXCHANGE_RATES["rough"]["ap"], 70)  # 700 Coins
         self.assertEqual(arcade.EXCHANGE_RATES["astral"]["ap"], 180)  # 1,800 Coins
-        self.assertEqual(arcade.EXCHANGE_RATES["fragments"]["ap"], 50)
-        self.assertEqual(arcade.EXCHANGE_RATES["shards"]["ap"], 100)
+        self.assertEqual(arcade.EXCHANGE_RATES["fragments"]["ap"], 60)
+        self.assertEqual(arcade.EXCHANGE_RATES["shards"]["ap"], 80)
         self.assertEqual(arcade.WEEKLY_RESOURCE_AP_CAP, 200)
 
     def test_fragment_exchange_targets_entry_and_can_complete_it(self):
         player = {
-            "astral_activity_spendable_ap": 50,
+            "astral_activity_spendable_ap": 60,
             "fragments": {"Kafka": 2},
             "completed": [],
         }
@@ -105,7 +105,7 @@ class ArcadeProgressionTests(unittest.TestCase):
         )
         self.assertTrue(result["ok"])
         self.assertEqual(result["amount"], 1)
-        self.assertEqual(result["cost"], 50)
+        self.assertEqual(result["cost"], 60)
         self.assertTrue(result["completed"])
         self.assertEqual(player["astral_activity_spendable_ap"], 50)
 
