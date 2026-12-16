@@ -190,13 +190,16 @@ def _memory_options(answer, mode, symbols):
     answer = str(answer)
     choices = {answer}
     if mode in {"sequence", "reverse", "path"}:
-        target = answer.split(" → ")
+        # The right-arrow glyph is itself a valid Nebula Path direction. Use
+        # a distinct separator so token boundaries remain unambiguous.
+        delimiter = " · " if mode == "path" else " → "
+        target = answer.split(delimiter)
         while len(choices) < 4:
             candidate = target.copy()
             index = random.randrange(len(candidate))
             alternatives = [item for item in symbols if item != candidate[index]]
             candidate[index] = random.choice(alternatives)
-            choices.add(" → ".join(candidate))
+            choices.add(delimiter.join(candidate))
     elif mode in {"position", "shift", "grid", "match"}:
         pool = [str(item) for item in symbols if str(item) != answer]
         while len(choices) < 4:
@@ -607,7 +610,7 @@ def _make_memory_challenge(language, difficulty="medium"):
         directions = ["↑", "→", "↓", "←"]
         length = random.randint(*{"easy": (3, 4), "medium": (5, 6), "hard": (7, 8)}.get(str(difficulty).lower(), (5, 6)))
         route = [random.choice(directions) for _ in range(length)]
-        answer = " → ".join(route)
+        answer = " · ".join(route)
         reveal = _tr(language, "Memorize the scout's nebula route: {route}", route="  ".join(route))
         question = _tr(language, "Which route did the scout travel in order?")
         explanation = _tr(language, "The route was {answer}.", answer=answer)
