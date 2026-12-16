@@ -1430,7 +1430,20 @@ class AstralActivities(commands.Cog):
             inline=False,
         )
         embed.set_footer(text=_activity_footer(language, practice_only))
-        await ctx.send(embed=embed, view=ActivitiesHub(self, ctx.author.id, language))
+        _, player = await self._load_player(ctx.author.id)
+        phone_mode = str(player.get("astral_arcade_ui_mode", "pc")).lower() == "phone"
+        visual = self._activity_file(
+            "hub", "ALL", "ARCADE HUB", "Astral Arcade",
+            ui_text(language, "Private challenge · Only you can see this"),
+            ui_text(language, "Choose one of four games, then select Easy, Medium or Hard."),
+            ui_text(language, "One scored attempt per game each day. Practice remains unlimited after rewards are claimed."),
+            [f"{remaining}/{DAILY_CAP} AP", f"{len(available)} GAMES"], phone_mode, language,
+        )
+        if visual is not None:
+            embed.set_image(url="attachment://astral_arcade.png")
+            await ctx.send(embed=embed, view=ActivitiesHub(self, ctx.author.id, language), file=visual)
+        else:
+            await ctx.send(embed=embed, view=ActivitiesHub(self, ctx.author.id, language))
 
 
     @activities.command(name="exchange", description="Exchange spendable AP for limited weekly resources")
