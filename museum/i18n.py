@@ -36526,7 +36526,10 @@ _ARCADE_BANNER_METRIC_COPY = {
         "PRACTICE COMPLETE": "LƯỢT LUYỆN TẬP HOÀN TẤT",
         "Your selections are private. Use the Discord controls below to submit your answer.": "Lựa chọn của bạn được giữ riêng tư. Dùng các nút Discord bên dưới để gửi đáp án.",
         "LIFETIME": "TRỌN ĐỜI",
-        "SELECT": "CHỌN"
+        "SELECT": "CHỌN",
+        "CORRECT": "CHÍNH XÁC",
+        "REVIEW": "XEM LẠI",
+        "ACHIEVEMENTS": "THÀNH TỰU"
     },
     "ja": {
         "AP TODAY": "本日のAP",
@@ -36549,7 +36552,10 @@ _ARCADE_BANNER_METRIC_COPY = {
         "PRACTICE COMPLETE": "練習完了",
         "Your selections are private. Use the Discord controls below to submit your answer.": "選択内容は非公開です。下のDiscordコントロールで回答を送信してください。",
         "LIFETIME": "累計",
-        "SELECT": "選択"
+        "SELECT": "選択",
+        "CORRECT": "正解",
+        "REVIEW": "確認",
+        "ACHIEVEMENTS": "実績"
     },
     "zh-CN": {
         "AP TODAY": "今日AP",
@@ -36572,7 +36578,10 @@ _ARCADE_BANNER_METRIC_COPY = {
         "PRACTICE COMPLETE": "练习完成",
         "Your selections are private. Use the Discord controls below to submit your answer.": "你的选择仅自己可见。请使用下方 Discord 控件提交答案。",
         "LIFETIME": "累计",
-        "SELECT": "选择"
+        "SELECT": "选择",
+        "CORRECT": "正确",
+        "REVIEW": "复盘",
+        "ACHIEVEMENTS": "成就"
     },
     "hi": {
         "AP TODAY": "आज का AP",
@@ -36595,7 +36604,10 @@ _ARCADE_BANNER_METRIC_COPY = {
         "PRACTICE COMPLETE": "अभ्यास पूरा",
         "Your selections are private. Use the Discord controls below to submit your answer.": "आपके चयन निजी हैं। उत्तर भेजने के लिए नीचे दिए गए Discord नियंत्रणों का उपयोग करें।",
         "LIFETIME": "कुल",
-        "SELECT": "चुनें"
+        "SELECT": "चुनें",
+        "CORRECT": "सही",
+        "REVIEW": "समीक्षा",
+        "ACHIEVEMENTS": "उपलब्धियाँ"
     },
     "ko": {
         "AP TODAY": "오늘 AP",
@@ -36618,7 +36630,10 @@ _ARCADE_BANNER_METRIC_COPY = {
         "PRACTICE COMPLETE": "연습 완료",
         "Your selections are private. Use the Discord controls below to submit your answer.": "선택 내용은 비공개입니다. 아래 Discord 컨트롤을 사용해 답변을 제출하세요.",
         "LIFETIME": "누적",
-        "SELECT": "선택"
+        "SELECT": "선택",
+        "CORRECT": "정답",
+        "REVIEW": "검토",
+        "ACHIEVEMENTS": "업적"
     },
     "es": {
         "AP TODAY": "AP DE HOY",
@@ -36641,7 +36656,10 @@ _ARCADE_BANNER_METRIC_COPY = {
         "PRACTICE COMPLETE": "PRÁCTICA COMPLETADA",
         "Your selections are private. Use the Discord controls below to submit your answer.": "Tus elecciones son privadas. Usa los controles de Discord de abajo para enviar tu respuesta.",
         "LIFETIME": "ACUMULADO",
-        "SELECT": "ELEGIR"
+        "SELECT": "ELEGIR",
+        "CORRECT": "CORRECTO",
+        "REVIEW": "REVISAR",
+        "ACHIEVEMENTS": "LOGROS"
     },
     "fr": {
         "AP TODAY": "AP DU JOUR",
@@ -36664,7 +36682,10 @@ _ARCADE_BANNER_METRIC_COPY = {
         "PRACTICE COMPLETE": "ENTRAÎNEMENT TERMINÉ",
         "Your selections are private. Use the Discord controls below to submit your answer.": "Vos choix sont privés. Utilisez les commandes Discord ci-dessous pour envoyer votre réponse.",
         "LIFETIME": "CUMULÉ",
-        "SELECT": "CHOISIR"
+        "SELECT": "CHOISIR",
+        "CORRECT": "CORRECT",
+        "REVIEW": "À REVOIR",
+        "ACHIEVEMENTS": "SUCCÈS"
     },
     "de": {
         "AP TODAY": "AP HEUTE",
@@ -36687,7 +36708,10 @@ _ARCADE_BANNER_METRIC_COPY = {
         "PRACTICE COMPLETE": "ÜBUNG ABGESCHLOSSEN",
         "Your selections are private. Use the Discord controls below to submit your answer.": "Deine Auswahl ist privat. Verwende die Discord-Steuerelemente unten, um deine Antwort abzusenden.",
         "LIFETIME": "GESAMT",
-        "SELECT": "AUSWÄHLEN"
+        "SELECT": "AUSWÄHLEN",
+        "CORRECT": "RICHTIG",
+        "REVIEW": "ÜBERPRÜFEN",
+        "ACHIEVEMENTS": "ERRUNGENSCHAFTEN"
     }
 }
 for _locale, _phrases in _ARCADE_BANNER_METRIC_COPY.items():
