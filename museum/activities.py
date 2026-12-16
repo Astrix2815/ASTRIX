@@ -1730,9 +1730,9 @@ class AstralActivities(commands.Cog):
             difficulty = "medium"
         reward = _difficulty_reward(key, difficulty)
         record = await self._record(interaction.user.id)
-        # A completed daily reward or a full daily cap switches this run to
-        # practice mode; it must never lock the game itself.
-        reward_eligible = _reward_eligible(record, key)
+        # A completed daily reward, a full daily cap or an explicit Practice Again
+        # action switches this run to practice mode and can never award AP.
+        reward_eligible = _reward_eligible(record, key) and not force_practice
         if key == "memory":
             reveal, question, answer, options, explanation = _make_memory_challenge(language, difficulty)
             options = _difficulty_options(answer, options, difficulty, language)
