@@ -192,6 +192,31 @@ class ArcadeProgressionTests(unittest.TestCase):
         self.assertIn("Nebula Scout", player["astral_arcade_titles"])
         self.assertEqual(arcade.claim_season_rewards(player, season_id), [])
 
+    def test_reaching_two_thousand_season_ap_persists_champion_honor(self):
+        player = {}
+        arcade.record_arcade_result(player, "memory", 2000, True)
+        self.assertTrue(player["astral_activity_season_champion"])
+        self.assertIn(
+            "Seasonal Champion",
+            __import__("_loader").load("player_progression").evaluate_player_roles(player)["special"],
+        )
+
+    def test_four_week_seasons_are_continuous_across_iso_week_53(self):
+        same_season = [
+            arcade.season_for_week("2026-W53"),
+            arcade.season_for_week("2027-W01"),
+            arcade.season_for_week("2027-W02"),
+            arcade.season_for_week("2027-W03"),
+        ]
+        self.assertEqual(len(set(same_season)), 1)
+        next_season = arcade.season_for_week("2027-W04")
+        self.assertNotEqual(next_season, same_season[0])
+        self.assertEqual(
+            arcade.season_for_week("2027-W07"),
+            next_season,
+        )
+        self.assertNotEqual(arcade.season_for_week("2027-W08"), next_season)
+
     def test_unclaimed_season_rewards_survive_rollover(self):
         player = {
             "astral_activity_season": {
