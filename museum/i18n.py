@@ -36611,3 +36611,89 @@ _ARCADE_PROFILE_FRAME_LABEL = {
 }
 for _locale, _phrases in _ARCADE_PROFILE_FRAME_LABEL.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+_ARCADE_REWARD_NAMES = {
+    "vi": {
+        "Celestial Display Frame": "Khung trưng bày Celestial",
+        "Eclipse Profile Frame": "Khung hồ sơ Eclipse",
+        "Astral Arcade Laureate": "Quán quân Astral Arcade",
+        "Astral Wayfarer": "Lữ khách Astral",
+        "Nebula Scout": "Trinh sát Tinh vân",
+        "Season Pathfinder": "Người khai phá mùa giải",
+        "Astral Vanguard": "Tiên phong Astral",
+        "Season Luminary": "Tinh tú mùa giải"
+    },
+    "ja": {
+        "Celestial Display Frame": "セレスティアル展示フレーム",
+        "Eclipse Profile Frame": "エクリプス・プロフィールフレーム",
+        "Astral Arcade Laureate": "星界アーケードの栄誉者",
+        "Astral Wayfarer": "星界の旅人",
+        "Nebula Scout": "星雲の斥候",
+        "Season Pathfinder": "シーズンの開拓者",
+        "Astral Vanguard": "星界の先駆者",
+        "Season Luminary": "シーズンの星"
+    },
+    "zh-CN": {
+        "Celestial Display Frame": "天界展示边框",
+        "Eclipse Profile Frame": "日蚀个人资料边框",
+        "Astral Arcade Laureate": "星界街机荣誉者",
+        "Astral Wayfarer": "星界旅者",
+        "Nebula Scout": "星云侦察兵",
+        "Season Pathfinder": "赛季开拓者",
+        "Astral Vanguard": "星界先锋",
+        "Season Luminary": "赛季之星"
+    },
+    "hi": {
+        "Celestial Display Frame": "सेलेस्टियल डिस्प्ले फ़्रेम",
+        "Eclipse Profile Frame": "एक्लिप्स प्रोफ़ाइल फ़्रेम",
+        "Astral Arcade Laureate": "एस्ट्रल आर्केड विजेता",
+        "Astral Wayfarer": "एस्ट्रल पथिक",
+        "Nebula Scout": "नीहारिका स्काउट",
+        "Season Pathfinder": "सीज़न पाथफाइंडर",
+        "Astral Vanguard": "एस्ट्रल अग्रदूत",
+        "Season Luminary": "सीज़न ल्यूमिनरी"
+    },
+    "ko": {
+        "Celestial Display Frame": "셀레스티얼 디스플레이 프레임",
+        "Eclipse Profile Frame": "이클립스 프로필 프레임",
+        "Astral Arcade Laureate": "아스트랄 아케이드 수상자",
+        "Astral Wayfarer": "아스트랄 방랑자",
+        "Nebula Scout": "성운 정찰자",
+        "Season Pathfinder": "시즌 개척자",
+        "Astral Vanguard": "아스트랄 선봉대",
+        "Season Luminary": "시즌의 별"
+    },
+    "es": {
+        "Celestial Display Frame": "Marco de exhibición celestial",
+        "Eclipse Profile Frame": "Marco de perfil Eclipse",
+        "Astral Arcade Laureate": "Laureado del Salón Astral",
+        "Astral Wayfarer": "Viajero Astral",
+        "Nebula Scout": "Explorador de nebulosas",
+        "Season Pathfinder": "Pionero de temporada",
+        "Astral Vanguard": "Vanguardia Astral",
+        "Season Luminary": "Estrella de temporada"
+    },
+    "fr": {
+        "Celestial Display Frame": "Cadre d’exposition céleste",
+        "Eclipse Profile Frame": "Cadre de profil Éclipse",
+        "Astral Arcade Laureate": "Lauréat de l’Arcade astrale",
+        "Astral Wayfarer": "Voyageur astral",
+        "Nebula Scout": "Éclaireur de nébuleuse",
+        "Season Pathfinder": "Pionnier de saison",
+        "Astral Vanguard": "Avant-garde astrale",
+        "Season Luminary": "Étoile de saison"
+    },
+    "de": {
+        "Celestial Display Frame": "Himmlischer Ausstellungsrahmen",
+        "Eclipse Profile Frame": "Eclipse-Profilrahmen",
+        "Astral Arcade Laureate": "Astral-Arcade-Preisträger",
+        "Astral Wayfarer": "Astralischer Wanderer",
+        "Nebula Scout": "Nebelspäher",
+        "Season Pathfinder": "Saison-Wegbereiter",
+        "Astral Vanguard": "Astralische Vorhut",
+        "Season Luminary": "Saisonleuchte"
+    }
+}
+for _locale, _phrases in _ARCADE_REWARD_NAMES.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
