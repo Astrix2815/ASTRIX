@@ -1657,10 +1657,16 @@ class CommunityCog(commands.Cog):
         language, timezone_name = ("vi" if museum is None else "en"), "UTC"
         if museum is not None:
             try:
-                save_data = await asyncio.to_thread(museum._load_saves)
-                player = museum._get_player(str(user_id), save_data)
-                guild_zones = save_data.get("_guild_timezones", {})
-                guild_zone = guild_zones.get(str(guild_id)) if guild_id else None
+                storage = getattr(museum, "storage", None)
+                if storage is not None and hasattr(storage, "load_player_context"):
+                    player, guild_zone = await asyncio.to_thread(
+                        storage.load_player_context, str(user_id), guild_id
+                    )
+                else:
+                    save_data = await asyncio.to_thread(museum._load_saves)
+                    player = museum._get_player(str(user_id), save_data)
+                    guild_zones = save_data.get("_guild_timezones", {})
+                    guild_zone = guild_zones.get(str(guild_id)) if guild_id else None
                 from museum.i18n import normalize_language
                 language = normalize_language(player.get("language", "en"))
                 timezone_name = player.get("timezone") or guild_zone or "UTC"
