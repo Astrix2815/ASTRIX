@@ -624,8 +624,10 @@ class ActivitiesHub(discord.ui.View):
                 embed.set_footer(text=ui_text(self.language, "Cosmetics do not use the weekly resource AP budget."))
             elif key == "season":
                 season_id = season_for_week(_week())
-                season = player.get("astral_activity_season") or {}
-                points = int(season.get("points", 0)) if season.get("season") == season_id else 0
+                season = player.get("astral_activity_season")
+                if not isinstance(season, dict):
+                    season = {}
+                points = int(season.get("points", 0) or 0) if season.get("season") == season_id else 0
                 claimed = set(season.get("claimed") or []) if season.get("season") == season_id else set()
                 lines = [
                     f"• **{milestone['points']} AP** — {milestone['value']} · "
@@ -642,7 +644,9 @@ class ActivitiesHub(discord.ui.View):
                     color=discord.Color.from_rgb(35, 29, 69),
                 )
             else:
-                history = player.get("astral_activity_transactions") or []
+                history = player.get("astral_activity_transactions")
+                if not isinstance(history, list):
+                    history = []
                 lines = [
                     f"• {item.get('item', 'Unknown')} ×{item.get('amount', 0)} · "
                     f"{item.get('ap_spent', 0)} AP · {str(item.get('at', ''))[:10]}"
