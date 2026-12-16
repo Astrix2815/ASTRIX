@@ -36727,3 +36727,89 @@ _ARCADE_EXCHANGE_ERRORS = {
 }
 for _locale, _phrases in _ARCADE_EXCHANGE_ERRORS.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
+
+
+_ARCADE_RESOURCE_TERMS = {
+    "vi": {
+        "Coins": "Coins",
+        "Fragments": "Fragments",
+        "Astral Shards": "Astral Shards",
+        "Rough Geode": "Rough Geode",
+        "Astral Geode": "Astral Geode",
+        "AP milestone": "mốc AP",
+        "title": "danh hiệu",
+        "badge": "huy hiệu"
+    },
+    "ja": {
+        "Coins": "Coins",
+        "Fragments": "Fragment",
+        "Astral Shards": "Astral Shard",
+        "Rough Geode": "Rough Geode",
+        "Astral Geode": "Astral Geode",
+        "AP milestone": "APマイルストーン",
+        "title": "称号",
+        "badge": "バッジ"
+    },
+    "zh-CN": {
+        "Coins": "Coins",
+        "Fragments": "碎片",
+        "Astral Shards": "Astral Shards",
+        "Rough Geode": "粗糙晶石",
+        "Astral Geode": "星界晶石",
+        "AP milestone": "AP 里程碑",
+        "title": "称号",
+        "badge": "徽章"
+    },
+    "hi": {
+        "Coins": "Coins",
+        "Fragments": "Fragments",
+        "Astral Shards": "Astral Shards",
+        "Rough Geode": "Rough Geode",
+        "Astral Geode": "Astral Geode",
+        "AP milestone": "AP माइलस्टोन",
+        "title": "टाइटल",
+        "badge": "बैज"
+    },
+    "ko": {
+        "Coins": "Coins",
+        "Fragments": "Fragment",
+        "Astral Shards": "Astral Shard",
+        "Rough Geode": "Rough Geode",
+        "Astral Geode": "Astral Geode",
+        "AP milestone": "AP 마일스톤",
+        "title": "칭호",
+        "badge": "배지"
+    },
+    "es": {
+        "Coins": "Coins",
+        "Fragments": "Fragmentos",
+        "Astral Shards": "Astral Shards",
+        "Rough Geode": "Geoda rugosa",
+        "Astral Geode": "Geoda astral",
+        "AP milestone": "hito de AP",
+        "title": "título",
+        "badge": "insignia"
+    },
+    "fr": {
+        "Coins": "Coins",
+        "Fragments": "Fragments",
+        "Astral Shards": "Astral Shards",
+        "Rough Geode": "Géode brute",
+        "Astral Geode": "Géode astrale",
+        "AP milestone": "palier d’AP",
+        "title": "titre",
+        "badge": "insigne"
+    },
+    "de": {
+        "Coins": "Coins",
+        "Fragments": "Fragmente",
+        "Astral Shards": "Astral Shards",
+        "Rough Geode": "Rauer Geode",
+        "Astral Geode": "Astral-Geode",
+        "AP milestone": "AP-Meilenstein",
+        "title": "Titel",
+        "badge": "Abzeichen"
+    }
+}
+for _locale, _phrases in _ARCADE_RESOURCE_TERMS.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
