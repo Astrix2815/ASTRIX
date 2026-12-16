@@ -330,7 +330,7 @@ class ConstellationMemoryTests(unittest.TestCase):
                 self.assertEqual(len(options), 4)
                 self.assertEqual(prompt.count("%"), 4)
                 self.assertTrue(explanation)
-                self.assertNotEqual(prompt, _UNUSED := "")
+                self.assertTrue(prompt.strip())
 
     def test_expedition_scanner_copy_is_localized_for_supported_locales(self):
         locales = ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de")
