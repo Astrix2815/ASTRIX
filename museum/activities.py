@@ -1,0 +1,265 @@
+"""Astral Activities: skill-based, cosmetic-only daily minigames."""
+from __future__ import annotations
+
+import random
+from datetime import datetime, timezone
+
+import discord
+from discord.ext import commands
+
+from museum.config import is_allowed_gameplay_channel
+from museum.i18n import localize_view, normalize_language, ui_text
+
+DAILY_CAP = 100
+REWARDS = {"memory": 35, "cipher": 35, "expedition": 30}
+LABELS = {
+    "memory": "Constellation Memory",
+    "cipher": "Astral Cipher",
+    "expedition": "Geode Expedition",
+}
+
+
+def _today():
+    return datetime.now(timezone.utc).date().isoformat()
+
+
+class ActivitiesHub(discord.ui.View):
+    def __init__(self, cog, owner_id, language):
+        super().__init__(timeout=300)
+        self.cog, self.owner_id, self.language = cog, int(owner_id), language
+        for key, emoji in (("memory", "✨"), ("cipher", "🔐"), ("expedition", "🧭")):
+            button = discord.ui.Button(
+                label=ui_text(language, LABELS[key]), emoji=emoji,
+                style=discord.ButtonStyle.primary,
+            )
+            button.callback = self._callback(key)
+            self.add_item(button)
+        localize_view(self, language)
+
+    def _callback(self, key):
+        async def callback(interaction):
+            if interaction.user.id != self.owner_id:
+                return await interaction.response.send_message(
+                    ui_text(self.language, "This activity menu belongs to another player."),
+                    ephemeral=True,
+                )
+            await self.cog.open_game(interaction, key)
+        return callback
+
+    async def on_timeout(self):
+        for item in self.children:
+            item.disabled = True
+
+
+class ActivityGameView(discord.ui.View):
+    def __init__(self, cog, owner_id, language, key, answer, options, reward, explanation):
+        super().__init__(timeout=90)
+        self.cog, self.owner_id, self.language = cog, int(owner_id), language
+        self.key, self.answer, self.reward = key, str(answer), int(reward)
+        self.explanation, self.finished = explanation, False
+        for option in options:
+            button = discord.ui.Button(
+                label=ui_text(language, str(option))[:80],
+                style=discord.ButtonStyle.secondary,
+            )
+            button.callback = self._choose(str(option))
+            self.add_item(button)
+        localize_view(self, language)
+
+    def _choose(self, choice):
+        async def callback(interaction):
+            if interaction.user.id != self.owner_id:
+                return await interaction.response.send_message(
+                    ui_text(self.language, "This challenge belongs to another player."),
+                    ephemeral=True,
+                )
+            if self.finished:
+                return await interaction.response.send_message(
+                    ui_text(self.language, "This challenge has already ended."),
+                    ephemeral=True,
+                )
+            self.finished = True
+            for item in self.children:
+                item.disabled = True
+            correct = choice == self.answer
+            score = self.reward if correct else max(5, self.reward // 4)
+            result = await self.cog.record_result(interaction.user.id, self.key, score, correct)
+            embed = discord.Embed(
+                title=ui_text(self.language, "Correct!" if correct else "Not quite!"),
+                description=ui_text(self.language, self.explanation + "\n" + result),
+                color=discord.Color.gold() if correct else discord.Color.blurple(),
+            )
+            await interaction.response.edit_message(embed=embed, view=self)
+        return callback
+
+    async def on_timeout(self):
+        self.finished = True
+        for item in self.children:
+            item.disabled = True
+
+
+class AstralActivities(commands.Cog):
+    """Three daily skill games. Rewards never include Dig resources."""
+
+    def __init__(self, bot):
+        self.bot = bot
+
+    async def cog_check(self, ctx):
+        if is_allowed_gameplay_channel(ctx.channel):
+            return True
+        await ctx.send("🎮 Gameplay commands are only available in the designated ASTRIX game categories.")
+        return False
+
+    def _game(self):
+        return self.bot.get_cog("MuseumGame")
+
+    async def _load_player(self, uid):
+        import asyncio
+        game = self._game()
+        data = await asyncio.to_thread(game._load_saves)
+        return data, game._get_player(str(uid), data)
+
+    async def _language(self, uid):
+        game = self._game()
+        if game is None:
+            return "en"
+        _, player = await self._load_player(uid)
+        return normalize_language(player.get("language", "en"))
+
+    async def _record(self, uid):
+        game = self._game()
+        _, player = await self._load_player(uid)
+        value = player.get("astral_activities")
+        if not isinstance(value, dict) or value.get("date") != _today():
+            return {"date": _today(), "played": [], "points": 0, "wins": 0}
+        return value
+
+    async def open_game(self, interaction, key):
+        game = self._game()
+        if game is None:
+            return await interaction.response.send_message(
+                "The Museum systems are still loading. Please try again.", ephemeral=True
+            )
+        language = await self._language(interaction.user.id)
+        record = await self._record(interaction.user.id)
+        if key in record.get("played", []):
+            return await interaction.response.send_message(
+                ui_text(language, "You have already claimed today's reward for this game. Come back tomorrow!"),
+                ephemeral=True,
+            )
+        if key == "memory":
+            seq = [str(random.randint(1, 4)) for _ in range(4)]
+            answer = seq[-1]
+            prompt = "Memorize the star sequence: " + " → ".join(seq) + "\nWhich number appeared last?"
+            options = ["1", "2", "3", "4"]
+            explanation = "The sequence ended with " + answer + "."
+        elif key == "cipher":
+            a, b = random.randint(3, 12), random.randint(2, 9)
+            answer = str(a * 2 + b)
+            options = list(dict.fromkeys([answer, str(a + b), str(a * 2 - b), str(a * b + b)]))
+            while len(options) < 4:
+                options.append(str(int(answer) + random.randint(3, 15)))
+            random.shuffle(options)
+            prompt = f"Decode the rune equation: Sun = {a}, Diamond = {b}. What is Sun × 2 + Diamond?"
+            explanation = "The decoded value is " + answer + "."
+        else:
+            route = random.choice([
+                ("Crystal Bridge", "Safe route", "Trap", "Hidden cache"),
+                ("Echo Cavern", "Hidden cache", "Safe route", "Trap"),
+                ("Fallen Observatory", "Trap", "Hidden cache", "Safe route"),
+            ])
+            location, *outcomes = route
+            options = ["Left", "Center", "Right"]
+            answer = options[outcomes.index("Hidden cache")]
+            prompt = f"Your scout reaches {location}. Three paths lie ahead. Find the hidden cache!"
+            explanation = "The hidden cache was behind " + answer + "."
+        embed = discord.Embed(
+            title=ui_text(language, LABELS[key]),
+            description=ui_text(language, prompt),
+            color=discord.Color.blurple(),
+        )
+        view = ActivityGameView(
+            self, interaction.user.id, language, key, answer, options,
+            REWARDS[key], explanation,
+        )
+        await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+
+    async def record_result(self, uid, key, score, correct):
+        game = self._game()
+        async with game._user_lock(uid):
+            data = game._load_saves()
+            player = game._get_player(str(uid), data)
+            record = player.get("astral_activities")
+            if not isinstance(record, dict) or record.get("date") != _today():
+                record = {"date": _today(), "played": [], "points": 0, "wins": 0}
+                player["astral_activities"] = record
+            if key in record.setdefault("played", []):
+                return "Today's reward for this game has already been claimed."
+            awarded = min(max(0, int(score)), max(0, DAILY_CAP - int(record.get("points", 0))))
+            record["played"].append(key)
+            record["points"] = int(record.get("points", 0)) + awarded
+            record["wins"] = int(record.get("wins", 0)) + int(correct)
+            player["astral_activity_points"] = int(player.get("astral_activity_points", 0)) + awarded
+            await game._save_data(data)
+        return (
+            f"{'Challenge cleared' if correct else 'Challenge completed'}: +{awarded} Astral Points. "
+            f"Daily total: {record['points']}/{DAILY_CAP}. "
+            "Astral Points are cosmetic progression only; they never grant Coins, Fragments, Shards or Geode Stones."
+        )
+
+    @commands.hybrid_group(
+        name="activities", aliases=["activity", "mini"],
+        description="Play skill-based Astral Activities", invoke_without_command=True,
+    )
+    async def activities(self, ctx):
+        if self._game() is None:
+            return await ctx.send("The Museum systems are still loading. Please try again.")
+        language = await self._language(ctx.author.id)
+        record = await self._record(ctx.author.id)
+        played = set(record.get("played", []))
+        available = [LABELS[k] for k in LABELS if k not in played]
+        embed = discord.Embed(
+            title=ui_text(language, "✦ ASTRAL ACTIVITIES"),
+            description=ui_text(
+                language,
+                f"Today's score: {record.get('points', 0)}/{DAILY_CAP} Astral Points. "
+                f"Available challenges: {', '.join(available) if available else 'All daily challenges completed'}."
+            ),
+            color=discord.Color.from_rgb(75, 65, 140),
+        )
+        embed.add_field(
+            name=ui_text(language, "Fair-play reward rules"),
+            value=ui_text(language,
+                "One scored attempt per game each day. Daily cap: 100 Astral Points. "
+                "No Dig resources are paid out, so minigames cannot out-farm Dig."
+            ),
+            inline=False,
+        )
+        await ctx.send(embed=embed, view=ActivitiesHub(self, ctx.author.id, language))
+
+    @activities.command(name="top", description="View the Astral Activities leaderboard")
+    async def activities_top(self, ctx):
+        import asyncio
+        game = self._game()
+        if game is None:
+            return await ctx.send("The Museum systems are still loading. Please try again.")
+        data = await asyncio.to_thread(game._load_saves)
+        rows = []
+        for uid, player in data.items():
+            if str(uid).startswith("_") or not isinstance(player, dict):
+                continue
+            total = int(player.get("astral_activity_points", 0))
+            if total > 0:
+                rows.append((total, str(uid)))
+        rows.sort(reverse=True)
+        lines = [f"**{i}.** <@{uid}> — **{score:,} AP**" for i, (score, uid) in enumerate(rows[:10], 1)]
+        embed = discord.Embed(
+            title="✦ Astral Activities — Hall of Explorers",
+            description="\n".join(lines) if lines else "No scores yet. Be the first explorer!",
+            color=discord.Color.blurple(),
+        )
+        await ctx.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
+
+
+async def setup(bot):
+    await bot.add_cog(AstralActivities(bot))
