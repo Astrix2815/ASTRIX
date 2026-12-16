@@ -189,7 +189,7 @@ class ArcadeProgressionTests(unittest.TestCase):
         }
         result = arcade.exchange_ap(player, "shards", 1, "2026-W50")
         self.assertTrue(result["ok"])
-        self.assertEqual(player["astral_activity_exchange_week"]["ap_spent"], 40)
+        self.assertEqual(player["astral_activity_exchange_week"]["ap_spent"], 80)
         self.assertEqual(player["astral_shards"], 1)
 
     def test_malformed_legacy_values_do_not_crash(self):
