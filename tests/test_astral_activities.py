@@ -487,7 +487,12 @@ class ConstellationMemoryTests(unittest.TestCase):
                     ):
                         answer, options = result[1], result[2]
                         self.assertIn(answer, options)
-                        expected = 5 if key in {"memory", "cipher"} else 4
+                        expected = (
+                            10 if key == "memory" and difficulty == "hard"
+                            else 12 if key == "cipher" and difficulty == "hard"
+                            else 5 if key in {"memory", "cipher"}
+                            else 4
+                        )
                         self.assertEqual(len(options), expected)
                         self.assertEqual(len(set(options)), expected)
 
@@ -498,7 +503,7 @@ class ConstellationMemoryTests(unittest.TestCase):
             if tuple(options) == modes:
                 return "grid"
             return original_choice(options)
-        expected = {"easy": "3×3", "medium": "4×4", "hard": "5×5"}
+        expected = {"easy": "3×3", "medium": "4×4", "hard": "8×8"}
         for difficulty, size in expected.items():
             with patch.object(activities.random, "choice", side_effect=choose):
                 reveal, question, answer, options, explanation = activities._make_memory_challenge("en", difficulty)
