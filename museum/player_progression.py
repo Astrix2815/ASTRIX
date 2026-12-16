@@ -144,10 +144,20 @@ def earned_special_roles(player: Mapping) -> set[str]:
     stats = stats if isinstance(stats, Mapping) else {}
     total_wins = sum(_int(v.get("wins", 0)) for v in stats.values() if isinstance(v, Mapping))
     season = player.get("astral_activity_season")
+    archived_seasons = player.get("astral_activity_seasons")
+    owned_badges = player.get("astral_arcade_badges")
+    archived_seasons = archived_seasons if isinstance(archived_seasons, Mapping) else {}
+    owned_badges = set(item for item in owned_badges if isinstance(item, str)) if isinstance(owned_badges, list) else set()
+    season_champion_earned = (
+        isinstance(season, Mapping) and _int(season.get("points", 0)) >= 2000
+    ) or any(
+        isinstance(record, Mapping) and _int(record.get("points", 0)) >= 2000
+        for record in archived_seasons.values()
+    ) or "arcade_season_2000" in achievements or "Season Luminary" in owned_badges
     roles = set()
     if total_wins >= 50 or "arcade_50_wins" in achievements:
         roles.add("Arcade Champion")
-    if isinstance(season, Mapping) and _int(season.get("points", 0)) >= 2000:
+    if season_champion_earned:
         roles.add("Seasonal Champion")
     if _int(player.get("museum_lv", 1)) >= 100 and _int(player.get("dig_lv", 1)) >= 50:
         roles.add("Museum Curator")
@@ -180,6 +190,22 @@ def progression_sync_target_ids(
         if held & managed or key in saved:
             targets.add(key)
     return sorted(targets)
+
+
+def explorer_role_target_ids(member_role_ids: Mapping, explorer_role_ids=()) -> list[str]:
+    """Return only members holding one of the explicitly supplied Explorer roles."""
+    allowed = {int(role_id) for role_id in explorer_role_ids if str(role_id).isdigit()}
+    if not allowed:
+        return []
+    targets = []
+    for uid, role_ids in member_role_ids.items():
+        key = str(uid)
+        if key.startswith("_"):
+            continue
+        held = {int(role_id) for role_id in (role_ids or ()) if str(role_id).isdigit()}
+        if held & allowed:
+            targets.append(key)
+    return sorted(set(targets))
 
 
 def evaluate_player_roles(player: Mapping) -> dict:
