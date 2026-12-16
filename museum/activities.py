@@ -1665,6 +1665,11 @@ class AstralActivities(commands.Cog):
         await ctx.send("Usage: `a progression_role @member <add|remove> <special role>`.")
 
     async def _interaction_allowed(self, interaction):
+        # Prefix entry points deliver the owner-locked Arcade UI by DM because
+        # Discord has no ephemeral response type for message commands.
+        # Every activity view still verifies its original owner_id separately.
+        if getattr(interaction, "guild", None) is None:
+            return True
         if is_allowed_gameplay_channel(interaction.channel):
             return True
         language = await self._language(interaction.user.id)
