@@ -1980,11 +1980,6 @@ class AstralActivities(commands.Cog):
     )
     async def activities(self, ctx):
         language = await self._language(ctx.author.id)
-        if getattr(ctx, "interaction", None) is None:
-            return await ctx.send(ui_text(
-                language,
-                "For a private Arcade session, use /activities. Prefix commands cannot open private Discord screens.",
-            ))
         if self._game() is None:
             return await ctx.interaction.response.send_message(
                 ui_text(language, "The Museum systems are still loading. Please try again."),
@@ -2041,17 +2036,38 @@ class AstralActivities(commands.Cog):
             ui_text(language, "One scored attempt per game each day. Practice remains unlimited after rewards are claimed."),
             [f"{remaining}/{DAILY_CAP} AP", f"{len(available)} GAMES"], phone_mode, language,
         )
+        view = ActivitiesHub(self, ctx.author.id, language)
         if visual is not None:
             embed.set_image(url="attachment://astral_arcade.png")
-            await ctx.interaction.response.send_message(
-                embed=embed, view=ActivitiesHub(self, ctx.author.id, language),
-                file=visual, ephemeral=True,
+
+        if getattr(ctx, "interaction", None) is not None:
+            # Slash command: Discord can keep the whole panel ephemeral.
+            if visual is not None:
+                await ctx.interaction.response.send_message(
+                    embed=embed, view=view, file=visual, ephemeral=True,
+                )
+            else:
+                await ctx.interaction.response.send_message(
+                    embed=embed, view=view, ephemeral=True,
+                )
+            return
+
+        # Prefix command: ephemeral responses are unavailable, so deliver the
+        # same owner-locked Arcade panel through DM instead of forcing /activities.
+        try:
+            if visual is not None:
+                await ctx.author.send(embed=embed, view=view, file=visual)
+            else:
+                await ctx.author.send(embed=embed, view=view)
+        except discord.Forbidden:
+            return await ctx.reply(
+                ui_text(language, "I can't DM you. Enable direct messages from server members, then run a activities again."),
+                mention_author=False,
             )
-        else:
-            await ctx.interaction.response.send_message(
-                embed=embed, view=ActivitiesHub(self, ctx.author.id, language),
-                ephemeral=True,
-            )
+        await ctx.reply(
+            ui_text(language, "Astral Arcade sent to your DMs."),
+            mention_author=False,
+        )
 
 
     @activities.group(name="admin", invoke_without_command=True, hidden=True)
