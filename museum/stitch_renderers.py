@@ -2189,6 +2189,11 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
     locale = _BANNER_LOCALE.get()
     activity_copy = {
         "vi": {
+            "ACTIVITIES HUB": "SẢNH TRÒ CHƠI",
+            "SELECT DIFFICULTY": "CHỌN ĐỘ KHÓ",
+            "PLAYER STATISTICS": "THỐNG KÊ NGƯỜI CHƠI",
+            "CHALLENGE RESULTS": "KẾT QUẢ THỬ THÁCH",
+            "GAME BRIEFING": "GIỚI THIỆU TRÒ CHƠI",
             "DAILY AP REMAINING": "AP CÒN LẠI HÔM NAY",
             "ARCADE PROGRESS": "TIẾN ĐỘ ARCADE",
             "SELECT GAME · THEN CHOOSE DIFFICULTY": "CHỌN GAME · SAU ĐÓ CHỌN ĐỘ KHÓ",
@@ -2215,6 +2220,11 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
             "MEMORY SEQUENCE ACTIVE": "CHUỖI GHI NHỚ ĐANG HOẠT ĐỘNG",
         },
         "ja": {
+            "ACTIVITIES HUB": "アクティビティハブ",
+            "SELECT DIFFICULTY": "難易度選択",
+            "PLAYER STATISTICS": "プレイヤー統計",
+            "CHALLENGE RESULTS": "チャレンジ結果",
+            "GAME BRIEFING": "ゲーム説明",
             "DAILY AP REMAINING": "本日の残りAP",
             "ARCADE PROGRESS": "アーケード進行状況",
             "SELECT GAME · THEN CHOOSE DIFFICULTY": "ゲームを選択 · 難易度を選択",
@@ -2241,6 +2251,11 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
             "MEMORY SEQUENCE ACTIVE": "記憶シーケンス稼働中",
         },
         "zh-CN": {
+            "ACTIVITIES HUB": "活动大厅",
+            "SELECT DIFFICULTY": "选择难度",
+            "PLAYER STATISTICS": "玩家统计",
+            "CHALLENGE RESULTS": "挑战结果",
+            "GAME BRIEFING": "游戏介绍",
             "DAILY AP REMAINING": "今日剩余 AP",
             "ARCADE PROGRESS": "街机进度",
             "SELECT GAME · THEN CHOOSE DIFFICULTY": "选择游戏 · 再选择难度",
@@ -2267,6 +2282,11 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
             "MEMORY SEQUENCE ACTIVE": "记忆序列已启动",
         },
         "hi": {
+            "ACTIVITIES HUB": "गतिविधि केंद्र",
+            "SELECT DIFFICULTY": "कठिनाई चुनें",
+            "PLAYER STATISTICS": "खिलाड़ी आँकड़े",
+            "CHALLENGE RESULTS": "चुनौती परिणाम",
+            "GAME BRIEFING": "गेम परिचय",
             "DAILY AP REMAINING": "आज शेष AP",
             "ARCADE PROGRESS": "आर्केड प्रगति",
             "SELECT GAME · THEN CHOOSE DIFFICULTY": "गेम चुनें · फिर कठिनाई चुनें",
@@ -2293,6 +2313,11 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
             "MEMORY SEQUENCE ACTIVE": "मेमोरी क्रम सक्रिय",
         },
         "ko": {
+            "ACTIVITIES HUB": "활동 허브",
+            "SELECT DIFFICULTY": "난이도 선택",
+            "PLAYER STATISTICS": "플레이어 통계",
+            "CHALLENGE RESULTS": "도전 결과",
+            "GAME BRIEFING": "게임 안내",
             "DAILY AP REMAINING": "오늘 남은 AP",
             "ARCADE PROGRESS": "아케이드 진행도",
             "SELECT GAME · THEN CHOOSE DIFFICULTY": "게임 선택 · 난이도 선택",
@@ -2325,15 +2350,15 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
     eyebrow = "ASTRAL ARCADE"
     if game_key == "hub":
         heading = title or "Astral Arcade"
-        eyebrow = "ACTIVITIES HUB"
+        eyebrow = copy("ACTIVITIES HUB")
     elif game_key == "difficulty":
-        eyebrow = "SELECT DIFFICULTY"
+        eyebrow = copy("SELECT DIFFICULTY")
     elif game_key == "statistics":
-        eyebrow = "PLAYER STATISTICS"
+        eyebrow = copy("PLAYER STATISTICS")
     elif game_key == "results":
-        eyebrow = "CHALLENGE RESULTS"
+        eyebrow = copy("CHALLENGE RESULTS")
     elif is_intro:
-        eyebrow = "GAME BRIEFING"
+        eyebrow = copy("GAME BRIEFING")
     elif game_key in game_titles:
         eyebrow = game_key.replace("_", " ").upper()
     image = _base(
