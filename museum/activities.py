@@ -1630,7 +1630,8 @@ class AstralActivities(commands.Cog):
         # Preserve it when already held, but never remove it during rank cleanup.
         remove_main = [
             role for role in current_main
-            if role.id not in {main_role.id, LEGACY_EXPLORER_ROLE_ID}
+            if role.id != main_role.id
+            and not is_opt_in_membership_role(role.id, role.name)
         ]
         earned_auxiliary = (
             result["collection"] | result["achievement"] |
