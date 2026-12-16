@@ -374,8 +374,13 @@ class GameRoleView(discord.ui.View):
         localize_view(self, self.language)
 
 
+# Permanent server-wide player ping role. This is NOT a self-assignable preference.
+# Keep the ID separate from the progression rank named "ASTRIX • Explorer".
+PERMANENT_EXPLORER_ROLE_ID = 1582443916698063035
+
 NOTIFICATION_ROLES = {
-    "explorer": ("Explorer", "🧭", "For ASTRIX game players and general game pings"),
+    # Retained only to safely handle stale persistent buttons from older panels.
+    "explorer": ("Explorer", "🧭", "Permanent ASTRIX player membership role"),
     "events": ("Events", "🎉", "Event announcements and schedules"),
     "leaks": ("Leaks", "🕵️", "Leak and spoiler notifications"),
     "giveaways": ("Giveaways", "🎁", "Giveaway announcements"),
@@ -410,6 +415,38 @@ class NotificationRoleButton(discord.ui.Button):
             )
 
         label = NOTIFICATION_ROLES[self.role_key][0]
+        if self.role_key == "explorer":
+            # Backward compatibility for old Discord messages: never remove this role.
+            role = interaction.guild.get_role(PERMANENT_EXPLORER_ROLE_ID)
+            if role is None:
+                return await interaction.response.send_message(
+                    ui_text(self.language, 'The permanent Explorer player role is missing. Ask an administrator to restore it.'),
+                    ephemeral=True,
+                )
+            if role in interaction.user.roles:
+                return await interaction.response.send_message(
+                    ui_text(self.language, 'Explorer is a permanent ASTRIX player role and cannot be removed.'),
+                    ephemeral=True,
+                )
+            try:
+                await interaction.user.add_roles(
+                    role, reason='Restore required permanent ASTRIX player membership role'
+                )
+            except discord.Forbidden:
+                return await interaction.response.send_message(
+                    ui_text(self.language, 'I cannot assign the permanent Explorer role. Check the bot role hierarchy and Manage Roles permission.'),
+                    ephemeral=True,
+                )
+            except discord.HTTPException:
+                return await interaction.response.send_message(
+                    ui_text(self.language, 'Discord could not restore the permanent Explorer role. Please try again.'),
+                    ephemeral=True,
+                )
+            return await interaction.response.send_message(
+                ui_text(self.language, 'Explorer is your permanent ASTRIX player role; it cannot be removed.'),
+                ephemeral=True,
+            )
+
         role = discord.utils.get(interaction.guild.roles, name=label)
         if role is None:
             return await interaction.response.send_message(
@@ -452,7 +489,9 @@ class NotificationRoleView(discord.ui.View):
 
     def __init__(self, language: str = 'en'):
         super().__init__(timeout=None)
-        for index, role_key in enumerate(NOTIFICATION_ROLES):
+        # Explorer is permanent membership, not an optional notification toggle.
+        optional_roles = [key for key in NOTIFICATION_ROLES if key != "explorer"]
+        for index, role_key in enumerate(optional_roles):
             self.add_item(NotificationRoleButton(role_key, language, row=index // 4))
 
 class LocalContextAssistant:
@@ -1616,7 +1655,14 @@ class CommunityCog(commands.Cog):
         await ctx.typing()
         created = []
         try:
+            # The permanent Explorer role is resolved by its immutable ID and is
+            # never created/replaced by this optional notification-role setup.
+            permanent_explorer = ctx.guild.get_role(PERMANENT_EXPLORER_ROLE_ID)
+            if permanent_explorer is not None and not permanent_explorer.mentionable:
+                await permanent_explorer.edit(mentionable=True, reason='Enable owner pings for permanent ASTRIX players')
             for _key, (name, _emoji, _description) in NOTIFICATION_ROLES.items():
+                if _key == "explorer":
+                    continue
                 role = discord.utils.get(ctx.guild.roles, name=name)
                 if role is None:
                     await ctx.guild.create_role(name=name, mentionable=True, permissions=discord.Permissions.none(), reason='Create ASTRIX self-assignable notification role')
@@ -1630,8 +1676,8 @@ class CommunityCog(commands.Cog):
         embed = discord.Embed(
             title=ui_text(_guild_ui_language(ctx.guild), '🔔 ASTRIX · Notification Roles'),
             description=(
-                'Choose exactly which notifications you want to receive. You can change your choices at any time.\n\n'
-                '🧭 **Explorer** — General ASTRIX game announcements and player pings\n'
+                'Choose optional notifications. These preferences can be changed at any time.\n\n'
+                '🧭 **Explorer** — Permanent player role; the Owner can mention it to ping ASTRIX players. It is never removed by this panel.\n'
                 '🎉 **Events** — Events and schedules\n'
                 '🕵️ **Leaks** — Leaks and spoiler notifications\n'
                 '🎁 **Giveaways** — Giveaway announcements\n'
@@ -1639,7 +1685,7 @@ class CommunityCog(commands.Cog):
                 '🎟️ **Game Codes** — New and expiring codes\n'
                 '🔧 **Maintenance** — Maintenance notices\n'
                 '🗳️ **Polls** — Community polls and voting\n\n'
-                'Click a role button to get that role. Click the same button again to remove it.'
+                'Use the buttons to toggle optional notification roles. Explorer is permanent and has no remove button.'
             ),
             colour=discord.Colour.from_rgb(155, 123, 255),
         )
