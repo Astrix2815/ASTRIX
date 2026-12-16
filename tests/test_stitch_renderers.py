@@ -29,11 +29,15 @@ class StitchRendererTests(unittest.TestCase):
         ImageDraw.Draw(badge).ellipse((20, 0, 80, 60), fill=(80, 220, 220, 255))
         _circle_avatar(canvas, ImageDraw.Draw(canvas, "RGBA"), avatar, (210, 210), 90)
         before = canvas.copy()
-        _circle_avatar(canvas, ImageDraw.Draw(canvas, "RGBA"), avatar, (210, 210), 90,
-                       frame_bytes=_image_bytes(frame), badge_bytes=_image_bytes(badge))
-        self.assertNotEqual(before.tobytes(), canvas.tobytes())
+        with_cosmetics = Image.new("RGBA", (420, 420), (11, 14, 20, 255))
+        _circle_avatar(
+            with_cosmetics, ImageDraw.Draw(with_cosmetics, "RGBA"),
+            avatar, (210, 210), 90,
+            frame_bytes=_image_bytes(frame), badge_bytes=_image_bytes(badge),
+        )
+        self.assertNotEqual(before.tobytes(), with_cosmetics.tobytes())
         changed = [(x, y) for y in range(420) for x in range(420)
-                   if canvas.getpixel((x, y)) != before.getpixel((x, y))]
+                   if with_cosmetics.getpixel((x, y)) != before.getpixel((x, y))]
         self.assertTrue(changed)
         self.assertGreaterEqual(min(x for x, _ in changed), 110)
         self.assertLessEqual(max(x for x, _ in changed), 310)
