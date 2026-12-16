@@ -397,7 +397,7 @@ class ConstellationMemoryTests(unittest.TestCase):
         source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(encoding="utf-8")
         self.assertIn("class ActivityDifficultyView", source)
         self.assertIn("await self.cog.open_difficulty(interaction, key)", source)
-        self.assertIn("astral_arcade_ui_mode", source)
+        self.assertIn('player.get("phone_mode")', source)
         self.assertIn("render_activity_banner", source)
 
 if __name__ == "__main__":
