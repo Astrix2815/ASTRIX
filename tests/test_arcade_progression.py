@@ -142,7 +142,7 @@ class ArcadeProgressionTests(unittest.TestCase):
             self.assertTrue(item.get("icon"), item_id)
 
     def test_new_cosmetics_are_permanent_and_deduct_spendable_ap(self):
-        player = {"astral_activity_spendable_ap": 500}
+        player = {"astral_activity_spendable_ap": 800}
         frame = arcade.purchase_cosmetic(player, "nebula_frame", "2026-W50")
         badge = arcade.purchase_cosmetic(player, "arcade_champion_badge", "2026-W50")
         title = arcade.purchase_cosmetic(player, "archive_title", "2026-W50")
@@ -150,7 +150,7 @@ class ArcadeProgressionTests(unittest.TestCase):
         self.assertIn("Nebula Halo Frame", player["astral_arcade_frames"])
         self.assertIn("Arcade Grand Champion", player["astral_arcade_badges"])
         self.assertIn("Keeper of the Astral Archive", player["astral_arcade_titles"])
-        self.assertEqual(player["astral_activity_spendable_ap"], 500 - 220 - 240 - 280)
+        self.assertEqual(player["astral_activity_spendable_ap"], 800 - 220 - 240 - 280)
 
     def test_season_progress_and_milestones_are_claimed_once(self):
         player = {}
