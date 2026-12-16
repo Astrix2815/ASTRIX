@@ -328,7 +328,7 @@ class ConstellationMemoryTests(unittest.TestCase):
             with self.subTest(locale=locale):
                 self.assertIn(answer, options)
                 self.assertEqual(len(options), 4)
-                self.assertEqual(prompt.count("%"), 4)
+                self.assertEqual(prompt.count("%"), 5)
                 self.assertTrue(explanation)
                 self.assertTrue(prompt.strip())
 
