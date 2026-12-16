@@ -783,7 +783,7 @@ class ActivitiesHub(discord.ui.View):
                     color=discord.Color.from_rgb(35, 29, 69),
                 )
                 phone_mode = bool(player.get("phone_mode"))
-                visual = self.cog._activity_file(
+                visual = await self.cog._activity_file(
                     "statistics", "ALL", "PERSONAL RECORD", "Personal Statistics",
                     ui_text(self.language, "Private player record"),
                     "\n".join(lines),
@@ -1021,7 +1021,8 @@ class ActivityGameView(discord.ui.View):
                 item.disabled = True
             correct = choice == self.answer
             if self.reward_eligible:
-                score = self.reward if correct else max(5, self.reward // 4)
+                # A wrong single-round answer consumes the daily run but grants no AP.
+                score = self.reward if correct else 0
                 result = await self.cog.record_result(
                     interaction.user.id, self.key, score, correct,
                     guild_id=getattr(interaction, "guild_id", None),
@@ -1053,7 +1054,7 @@ class ActivityGameView(discord.ui.View):
             )
             visual = None
             if hasattr(self.cog, "_activity_file"):
-                visual = self.cog._activity_file(
+                visual = await self.cog._activity_file(
                     "results", self.difficulty.upper(),
                     "PRACTICE COMPLETE" if not self.reward_eligible else "RESULT",
                     ui_text(self.language, "Challenge Cleared" if correct else "Challenge Complete"),
@@ -1173,7 +1174,7 @@ class RaidBattleView(discord.ui.View):
         self.finished = True
         await self.cog.open_hub(interaction)
 
-    def _screen(self):
+    async def _screen(self):
         prompt, _, _, explanation = self.encounters[self.turn_index]
         turn = self.turn_index + 1
         embed = discord.Embed(
@@ -1190,7 +1191,7 @@ class RaidBattleView(discord.ui.View):
         embed.set_footer(text=_activity_footer(self.language, not self.reward_eligible))
         visual = None
         if hasattr(self.cog, "_activity_file"):
-            visual = self.cog._activity_file(
+            visual = await self.cog._activity_file(
                 "raid", self.difficulty.upper(),
                 "PRACTICE" if not self.reward_eligible else f"TURN {turn}/3",
                 _activity_label(self.language, "raid"),
@@ -1205,8 +1206,12 @@ class RaidBattleView(discord.ui.View):
         return embed, visual
 
     async def start(self, interaction):
-        embed, visual = self._screen()
-        if visual is not None:
+        embed, visual = await self._screen()
+        if interaction.response.is_done():
+            await interaction.edit_original_response(
+                embed=embed, view=self, attachments=[visual] if visual is not None else [],
+            )
+        elif visual is not None:
             await interaction.response.send_message(
                 embed=embed, view=self, ephemeral=True, file=visual
             )
@@ -1238,7 +1243,7 @@ class RaidBattleView(discord.ui.View):
             self.turn_index += 1
             if self.turn_index < len(self.encounters):
                 self._build_buttons()
-                embed, visual = self._screen()
+                embed, visual = await self._screen()
                 if visual is not None:
                     await interaction.response.edit_message(
                         embed=embed, view=self, attachments=[visual]
@@ -1253,7 +1258,8 @@ class RaidBattleView(discord.ui.View):
             if self.reward_eligible:
                 score = max(5, round(self.reward * max(0.25, self.correct_count / 3)))
                 result = await self.cog.record_result(
-                    interaction.user.id, "raid", score, self.correct_count == 3
+                    interaction.user.id, "raid", score, self.correct_count == 3,
+                    guild_id=getattr(interaction, "guild_id", None),
                 )
             else:
                 result = ui_text(
@@ -1284,7 +1290,7 @@ class RaidBattleView(discord.ui.View):
             )
             visual = None
             if hasattr(self.cog, "_activity_file"):
-                visual = self.cog._activity_file(
+                visual = await self.cog._activity_file(
                     "results", self.difficulty.upper(),
                     "PRACTICE COMPLETE" if not self.reward_eligible else "RAID COMPLETE",
                     ui_text(self.language, "✦ RAID COMPLETE"),
@@ -1371,7 +1377,7 @@ class MemoryReadyView(discord.ui.View):
         )
         visual = None
         if hasattr(self.cog, "_activity_file"):
-            visual = self.cog._activity_file(
+            visual = await self.cog._activity_file(
                 "memory", self.difficulty.upper(), "ANSWER PHASE",
                 _activity_label(self.language, "memory"),
                 ui_text(self.language, "Private challenge · Only you can see this"),
@@ -1968,9 +1974,9 @@ class AstralActivities(commands.Cog):
         snapshot["weekly_ap_remaining"] = weekly_ap_remaining(player, _week())
         return snapshot
 
-    def _activity_file(self, game, difficulty, mode, title, subtitle, prompt, detail, metrics, phone_mode, language):
-        """Render the approved Stitch activity layout as a Discord attachment."""
-        try:
+    async def _activity_file(self, game, difficulty, mode, title, subtitle, prompt, detail, metrics, phone_mode, language):
+        """Render the Stitch banner off the event loop to keep interactions responsive."""
+        def render():
             from museum.stitch_renderers import render_activity_banner
             image = render_activity_banner(
                 game, difficulty=difficulty, mode=mode, title=title, subtitle=subtitle,
@@ -1981,6 +1987,9 @@ class AstralActivities(commands.Cog):
             image.save(stream, format="PNG")
             stream.seek(0)
             return discord.File(stream, filename="astral_arcade.png")
+
+        try:
+            return await asyncio.to_thread(render)
         except Exception as exc:
             print(f"[ASTRIX] activity banner fallback: {type(exc).__name__}: {exc}", flush=True)
             return None
@@ -1988,6 +1997,8 @@ class AstralActivities(commands.Cog):
     async def open_hub(self, interaction, edit=False):
         if not await self._interaction_allowed(interaction):
             return
+        if not interaction.response.is_done():
+            await interaction.response.defer(ephemeral=True, thinking=True)
         language = await self._language(interaction.user.id)
         record = await self._record(interaction.user.id, getattr(interaction, "guild_id", None))
         _, player = await self._load_player(interaction.user.id)
@@ -2009,7 +2020,7 @@ class AstralActivities(commands.Cog):
             color=discord.Color.from_rgb(16, 17, 27),
         )
         embed.set_footer(text=_activity_footer(language, not any(key not in played for key in LABELS) or remaining <= 0))
-        visual = self._activity_file(
+        visual = await self._activity_file(
             "hub", "ALL", "ARCADE HUB", "Astral Arcade",
             ui_text(language, "Personal challenge · Only the player who opened this panel can use its controls."),
             ui_text(language, "Choose one of four games, then select Easy, Medium or Hard."),
@@ -2019,22 +2030,19 @@ class AstralActivities(commands.Cog):
         view = ActivitiesHub(self, interaction.user.id, language)
         if visual is not None:
             embed.set_image(url="attachment://astral_arcade.png")
-            if edit:
-                await interaction.response.edit_message(
-                    embed=embed, view=view, attachments=[visual],
-                )
-            else:
-                await interaction.response.send_message(
-                    embed=embed, view=view, ephemeral=True, file=visual,
-                )
-        elif edit:
-            await interaction.response.edit_message(embed=embed, view=view, attachments=[])
-        else:
-            await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+        await interaction.edit_original_response(
+            embed=embed, view=view, attachments=[visual] if visual is not None else [],
+        )
+        try:
+            view.message = await interaction.original_response()
+        except (discord.NotFound, discord.HTTPException, AttributeError):
+            pass
 
     async def open_intro(self, interaction, key):
         if not await self._interaction_allowed(interaction):
             return
+        if not interaction.response.is_done():
+            await interaction.response.defer(ephemeral=True, thinking=True)
         language = await self._language(interaction.user.id)
         _, player = await self._load_player(interaction.user.id)
         phone_mode = bool(player.get("phone_mode"))
@@ -2055,24 +2063,25 @@ class AstralActivities(commands.Cog):
             color=_ACTIVITY_COLORS.get(key, discord.Color.blurple()),
         )
         embed.set_footer(text=_activity_footer(language, not eligible))
-        visual = self._activity_file(
+        visual = await self._activity_file(
             f"intro_{key}", "BRIEFING", status, title,
             ui_text(language, "Private challenge · Only you can see this"),
             briefings.get(key, title), detail,
             [status, f"{REWARDS[key]} AP MAX"], phone_mode, language,
         )
-        kwargs = {}
         if visual is not None:
             embed.set_image(url="attachment://astral_arcade.png")
-            kwargs["file"] = visual
-        await interaction.response.send_message(
-            embed=embed, view=ActivityIntroView(self, interaction.user.id, language, key),
-            ephemeral=True, **kwargs,
+        await interaction.edit_original_response(
+            embed=embed,
+            view=ActivityIntroView(self, interaction.user.id, language, key),
+            attachments=[visual] if visual is not None else [],
         )
 
     async def open_difficulty(self, interaction, key):
         if not await self._interaction_allowed(interaction):
             return
+        if not interaction.response.is_done():
+            await interaction.response.defer(ephemeral=True, thinking=True)
         language = await self._language(interaction.user.id)
         _, player = await self._load_player(interaction.user.id)
         phone_mode = bool(player.get("phone_mode"))
@@ -2094,20 +2103,19 @@ class AstralActivities(commands.Cog):
             ),
             color=_ACTIVITY_COLORS.get(key, discord.Color.blurple()),
         )
-        visual = self._activity_file(
+        visual = await self._activity_file(
             "difficulty", "SELECT", status, title,
             ui_text(language, "Private challenge · Only you can see this"),
             detail,
             ui_text(language, "Easy: 50% AP. Medium: 75% AP. Hard: 100% AP. The daily maximum remains 100 AP."),
             [f"{REWARDS[key]} AP MAX", "50% / 75% / 100%"], phone_mode, language,
         )
-        kwargs = {}
         if visual is not None:
             embed.set_image(url="attachment://astral_arcade.png")
-            kwargs["file"] = visual
-        await interaction.response.send_message(
-            embed=embed, view=ActivityDifficultyView(self, interaction.user.id, language, key, reward_eligible),
-            ephemeral=True, **kwargs,
+        await interaction.edit_original_response(
+            embed=embed,
+            view=ActivityDifficultyView(self, interaction.user.id, language, key, reward_eligible),
+            attachments=[visual] if visual is not None else [],
         )
 
     async def open_game(self, interaction, key, difficulty="medium", force_practice=False):
@@ -2119,6 +2127,8 @@ class AstralActivities(commands.Cog):
             return await interaction.response.send_message(
                 "The Museum systems are still loading. Please try again.", ephemeral=True
             )
+        if not interaction.response.is_done():
+            await interaction.response.defer(ephemeral=True, thinking=True)
         language = await self._language(interaction.user.id)
         _, player = await self._load_player(interaction.user.id)
         phone_mode = bool(player.get("phone_mode"))
@@ -2139,7 +2149,7 @@ class AstralActivities(commands.Cog):
                 color=_ACTIVITY_COLORS[key],
             )
             embed.set_footer(text=_activity_footer(language, not reward_eligible))
-            visual = self._activity_file(
+            visual = await self._activity_file(
                 key, difficulty.upper(), "PRACTICE" if not reward_eligible else "SCORE RUN",
                 _activity_label(language, key), ui_text(language, "Private challenge · Only you can see this"),
                 reveal, ui_text(language, "Memorize the sequence, then press Ready when you are prepared."),
@@ -2153,10 +2163,9 @@ class AstralActivities(commands.Cog):
                 reward_eligible=reward_eligible, difficulty=difficulty, reward=reward,
                 phone_mode=phone_mode,
             )
-            if visual is not None:
-                await interaction.response.send_message(embed=embed, view=view, ephemeral=True, file=visual)
-            else:
-                await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+            await interaction.edit_original_response(
+                embed=embed, view=view, attachments=[visual] if visual is not None else [],
+            )
             try:
                 view.message = await interaction.original_response()
             except (discord.NotFound, discord.HTTPException):
@@ -2182,8 +2191,9 @@ class AstralActivities(commands.Cog):
             await view.start(interaction)
             return
         else:
-            return await interaction.response.send_message(
-                ui_text(language, "This activity is not available."), ephemeral=True
+            return await interaction.edit_original_response(
+                content=ui_text(language, "This activity is not available."),
+                embed=None, view=None, attachments=[],
             )
         embed = discord.Embed(
             title=_activity_title(language, key),
@@ -2195,7 +2205,7 @@ class AstralActivities(commands.Cog):
             color=_ACTIVITY_COLORS[key],
         )
         embed.set_footer(text=_activity_footer(language, not reward_eligible))
-        visual = self._activity_file(
+        visual = await self._activity_file(
             key, difficulty.upper(), "PRACTICE" if not reward_eligible else "SCORE RUN",
             _activity_label(language, key), ui_text(language, "Private challenge · Only you can see this"),
             prompt, explanation,
@@ -2208,10 +2218,9 @@ class AstralActivities(commands.Cog):
             reward, explanation, reward_eligible=reward_eligible,
             difficulty=difficulty, phone_mode=phone_mode,
         )
-        if visual is not None:
-            await interaction.response.send_message(embed=embed, view=view, ephemeral=True, file=visual)
-        else:
-            await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+        await interaction.edit_original_response(
+            embed=embed, view=view, attachments=[visual] if visual is not None else [],
+        )
         try:
             view.message = await interaction.original_response()
         except (discord.NotFound, discord.HTTPException):
@@ -2327,7 +2336,7 @@ class AstralActivities(commands.Cog):
         )
         embed.set_footer(text=_activity_footer(language, practice_only))
 
-        visual = self._activity_file(
+        visual = await self._activity_file(
             "hub", "ALL", "ARCADE HUB", "Astral Arcade",
             ui_text(language, "Choose a challenge"),
             ui_text(language, "4 GAMES · 3 DIFFICULTIES"),
