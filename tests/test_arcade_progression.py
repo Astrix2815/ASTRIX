@@ -1,4 +1,5 @@
 import unittest
+from datetime import datetime, timezone
 
 from _loader import load
 
@@ -16,6 +17,7 @@ class ArcadeProgressionTests(unittest.TestCase):
         self.assertEqual(player["astral_activity_points"], 140)
         self.assertEqual(player["astral_activity_spendable_ap"], 30)
         self.assertEqual(player["coins"], 200)
+        self.assertEqual(result["weekly_ap_spent"], 20)
 
     def test_per_game_and_aggregate_achievements_unlock(self):
         player = {}
@@ -36,33 +38,88 @@ class ArcadeProgressionTests(unittest.TestCase):
         self.assertIn("arcade_1000_ap", player["achievements"])
         self.assertIn("arcade_50_wins", player["achievements"])
 
-    def test_weekly_caps_prevent_over_exchange(self):
+    def test_shared_weekly_resource_budget_caps_total_spend_at_200_ap(self):
         player = {"astral_activity_spendable_ap": 300}
         first = arcade.exchange_ap(player, "coins", 30, "2026-W50")
         self.assertTrue(first["ok"])
-        self.assertEqual(first["reward"], 3000)
-        self.assertEqual(first["used"], 3000)
+        self.assertEqual(first["reward"], 2000)
+        self.assertEqual(first["cost"], 200)
+        self.assertEqual(first["weekly_ap_spent"], 200)
+        self.assertEqual(first["weekly_ap_remaining"], 0)
+        self.assertEqual(player["astral_activity_spendable_ap"], 100)
         second = arcade.exchange_ap(player, "coins", 1, "2026-W50")
         self.assertFalse(second["ok"])
-        self.assertEqual(second["reason"], "weekly_cap")
-        self.assertEqual(player["coins"], 3000)
+        self.assertEqual(second["reason"], "weekly_ap_cap")
+        self.assertEqual(player["coins"], 2000)
 
-    def test_exchange_cannot_spend_lifetime_only_points(self):
-        player = {"astral_activity_points": 9999, "astral_activity_spendable_ap": 0}
-        result = arcade.exchange_ap(player, "shards", 1, "2026-W50")
-        self.assertFalse(result["ok"])
-        self.assertEqual(result["reason"], "insufficient_ap")
-        self.assertEqual(player["astral_activity_points"], 9999)
-        self.assertEqual(player.get("astral_shards", 0), 0)
+    def test_per_resource_caps_and_rates_keep_rare_resources_limited(self):
+        player = {"astral_activity_spendable_ap": 500}
+        self.assertEqual(arcade.exchange_ap(player, "shards", 2, "2026-W50")["reward"], 1)
+        self.assertEqual(arcade.exchange_ap(player, "rough", 2, "2026-W50")["reward"], 1)
+        self.assertEqual(arcade.exchange_ap(player, "astral", 2, "2026-W50")["reward"], 1)
+        self.assertEqual(player["stones"], {"rough": 1, "astral": 1})
+        self.assertEqual(player["astral_shards"], 1)
+        self.assertFalse(arcade.exchange_ap(player, "primordial", 1, "2026-W50")["ok"])
+
+    def test_fragment_exchange_targets_entry_and_can_complete_it(self):
+        player = {
+            "astral_activity_spendable_ap": 40,
+            "fragments": {"Kafka": 2},
+            "completed": [],
+        }
+        result = arcade.exchange_ap(
+            player, "fragments", 1, "2026-W50",
+            target="Kafka", fragment_required=3,
+        )
+        self.assertTrue(result["ok"])
+        self.assertTrue(result["completed"])
+        self.assertIn("Kafka", player["completed"])
+        self.assertNotIn("Kafka", player["fragments"])
+        self.assertEqual(player["astral_activity_spendable_ap"], 20)
+
+    def test_fragment_exchange_rejects_missing_or_already_owned_target_without_spending(self):
+        player = {"astral_activity_spendable_ap": 100, "completed": ["Kafka"]}
+        missing = arcade.exchange_ap(player, "fragments", 1, "2026-W50")
+        duplicate = arcade.exchange_ap(player, "fragments", 1, "2026-W50", target="Kafka")
+        self.assertEqual(missing["reason"], "target_required")
+        self.assertEqual(duplicate["reason"], "already_owned")
+        self.assertEqual(player["astral_activity_spendable_ap"], 100)
+
+    def test_cosmetics_use_spendable_ap_and_are_recorded(self):
+        player = {"astral_activity_spendable_ap": 400}
+        frame = arcade.purchase_cosmetic(player, "celestial_frame", "2026-W50")
+        title = arcade.purchase_cosmetic(player, "starlit_title", "2026-W50")
+        badge = arcade.purchase_cosmetic(player, "astral_badge", "2026-W50")
+        self.assertTrue(frame["ok"] and title["ok"] and badge["ok"])
+        self.assertIn("celestial_frame", player["owned_items"])
+        self.assertIn("Astral Wayfarer", player["astral_arcade_titles"])
+        self.assertIn("Astral Arcade Laureate", player["astral_arcade_badges"])
+        self.assertEqual(player["astral_activity_spendable_ap"], 40)
+        self.assertEqual(len(player["astral_activity_transactions"]), 3)
+
+    def test_season_progress_and_milestones_are_claimed_once(self):
+        player = {}
+        arcade.record_arcade_result(player, "memory", 250, True)
+        season_id = arcade.season_for_week(datetime.now(timezone.utc).strftime("%G-W%V"))
+        self.assertEqual(player["astral_activity_season"]["points"], 250)
+        rewards = arcade.claim_season_rewards(player, season_id)
+        self.assertEqual([r["id"] for r in rewards], ["season_200"])
+        self.assertIn("Nebula Scout", player["astral_arcade_titles"])
+        self.assertEqual(arcade.claim_season_rewards(player, season_id), [])
+
+    def test_season_id_groups_four_iso_weeks(self):
+        self.assertEqual(arcade.season_for_week("2026-W01"), "2026-S01")
+        self.assertEqual(arcade.season_for_week("2026-W04"), "2026-S01")
+        self.assertEqual(arcade.season_for_week("2026-W05"), "2026-S02")
 
     def test_weekly_ledger_resets_on_new_week(self):
         player = {
-            "astral_activity_spendable_ap": 25,
-            "astral_activity_exchange_week": {"week": "2026-W49", "shards": 5},
+            "astral_activity_spendable_ap": 100,
+            "astral_activity_exchange_week": {"week": "2026-W49", "ap_spent": 200, "coins": 2000},
         }
         result = arcade.exchange_ap(player, "shards", 1, "2026-W50")
         self.assertTrue(result["ok"])
-        self.assertEqual(player["astral_activity_exchange_week"]["shards"], 1)
+        self.assertEqual(player["astral_activity_exchange_week"]["ap_spent"], 40)
         self.assertEqual(player["astral_shards"], 1)
 
     def test_malformed_legacy_values_do_not_crash(self):
