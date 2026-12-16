@@ -1339,7 +1339,14 @@ class AstralActivities(commands.Cog):
                 game._evaluate_achievements(player)
             await game._save_data(data)
 
-        resource_label = target_name + " Fragment(s)" if resource_key == "fragments" else resource_key.title()
+        resource_label = (
+            f"{target_name} {ui_text(language, 'Fragments')}"
+            if resource_key == "fragments" else
+            ui_text(language, {
+                "coins": "Coins", "shards": "Astral Shards",
+                "rough": "Rough Geode", "astral": "Astral Geode",
+            }[resource_key])
+        )
         completion = ui_text(language, " · Collection entry restored!") if result.get("completed") else ""
         await ctx.send(_tr(
             language,
@@ -1431,7 +1438,7 @@ class AstralActivities(commands.Cog):
         if str(action).lower() == "claim":
             if not rewards:
                 return await ctx.send(ui_text(language, "No new seasonal rewards are ready to claim."))
-            lines = [f"• {ui_text(language, item['value'])} — {item['points']} AP milestone ({item.get('season', 'Season')})" for item in rewards]
+            lines = [f"• {ui_text(language, item['value'])} — {item['points']} {ui_text(language, 'AP milestone')} ({item.get('season', 'Season')})" for item in rewards]
             return await ctx.send(_tr(language, "Season rewards claimed for {season}:\n{rewards}", season=season_id, rewards="\n".join(lines)))
         claimed = set(season.get("claimed") or [])
         lines = []
@@ -1439,7 +1446,7 @@ class AstralActivities(commands.Cog):
             done = milestone["id"] in claimed
             ready = points >= milestone["points"] and not done
             status = ui_text(language, "CLAIMED") if done else (ui_text(language, "READY TO CLAIM") if ready else ui_text(language, "LOCKED"))
-            lines.append(f"• **{milestone['points']} AP** — {ui_text(language, milestone['value'])} ({milestone['kind']}) · {status}")
+            lines.append(f"• **{milestone['points']} AP** — {ui_text(language, milestone['value'])} ({ui_text(language, milestone['kind'])}) · {status}")
         embed = discord.Embed(
             title=ui_text(language, "✦ ASTRAL ARCADE SEASON"),
             description=_tr(language, "Season {season} · Earned {points} AP this season.\n\n{rewards}\n\nUse a activities season claim to collect reached milestones.", season=season_id, points=points, rewards="\n".join(lines)),
