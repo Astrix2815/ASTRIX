@@ -2074,7 +2074,7 @@ class AstralActivities(commands.Cog):
                 daily["played"] = [item for item in daily.get("played", []) if item != key]
             player["astral_activities"] = daily
             await game._save_data(data)
-        scope = "all games (daily eligibility and daily AP counter)" if key == "all" else f"{LABELS[key]} eligibility"
+        scope = "daily eligibility for all games" if key == "all" else f"{LABELS[key]} eligibility"
         await ctx.send(
             f"Reset {scope} for {member.mention}. Lifetime AP, spendable AP and weekly leaderboard scores were not changed.",
             allowed_mentions=discord.AllowedMentions.none(),
@@ -2087,7 +2087,41 @@ class AstralActivities(commands.Cog):
             return await ctx.send("Owner only.")
         key = str(game_key or "").strip().lower()
         tier = str(difficulty or "medium").strip().lower()
-        if key not in LABELS
+        if key not in LABELS:
+            return await ctx.send("Invalid game. Use memory, cipher, expedition, or raid.")
+        if tier not in DIFFICULTY_MULTIPLIERS:
+            return await ctx.send("Invalid difficulty. Use easy, medium, or hard.")
+        if key == "memory":
+            reveal, question, answer, options, explanation = _make_memory_challenge("en", tier)
+            prompt = f"{reveal}\\n\\n**Question:** {question}"
+            options = _difficulty_options(answer, options, tier, "en")
+            rounds = [(prompt, answer, options, explanation)]
+        elif key == "raid":
+            rounds = []
+            for _ in range(3):
+                prompt, answer, options, explanation = _make_raid_challenge("en", tier)
+                rounds.append((prompt, answer, _difficulty_options(answer, options, tier, "en"), explanation))
+        else:
+            maker = {"cipher": _make_cipher_challenge, "expedition": _make_expedition_challenge}[key]
+            prompt, answer, options, explanation = maker("en", tier)
+            rounds = [(prompt, answer, _difficulty_options(answer, options, tier, "en"), explanation)]
+        embed = discord.Embed(
+            title=f"Preview · {LABELS[key]} · {tier.title()}",
+            description="\\n\\n".join(
+                f"**Round {index + 1}**\\n{item[0]}" for index, item in enumerate(rounds)
+            ),
+            color=discord.Color.from_rgb(85, 200, 232),
+        )
+        for index, item in enumerate(rounds):
+            prompt, answer, options, explanation = item
+            embed.add_field(
+                name=f"Round {index + 1} · Owner answer",
+                value=f"Answer: **{answer}**\\nChoices: {' · '.join(options)}\\n{explanation}",
+                inline=False,
+            )
+        embed.set_footer(text="Preview only — no attempt, AP, Coins or player data changed.")
+        await ctx.send(embed=embed)
+
     @activities.command(name="exchange", description="Exchange spendable AP for limited weekly resources")
     async def activities_exchange(self, ctx, resource: str, amount: int = 1, *, target: str = ""):
         """Exchange AP for resources; fragments are targeted to one collection entry."""
