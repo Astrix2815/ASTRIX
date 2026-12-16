@@ -270,3 +270,34 @@ class ConstellationMemoryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ActivityDifficultyTests(unittest.TestCase):
+    def test_easy_medium_hard_change_choice_pressure_without_changing_answer(self):
+        answer = "North"
+        choices = ["North", "East", "South", "West"]
+        easy = activities._difficulty_options(answer, choices, "easy")
+        medium = activities._difficulty_options(answer, choices, "medium")
+        hard = activities._difficulty_options(answer, choices, "hard")
+        self.assertEqual(len(easy), 3)
+        self.assertEqual(len(medium), 4)
+        self.assertEqual(len(hard), 5)
+        for options in (easy, medium, hard):
+            self.assertIn(answer, options)
+            self.assertEqual(len(options), len(set(options)))
+
+    def test_difficulty_options_recover_answer_if_generator_omits_it(self):
+        options = activities._difficulty_options("North", ["East", "South", "West"], "easy")
+        self.assertEqual(options[0], "North")
+        self.assertEqual(len(options), 3)
+
+    def test_difficulty_picker_has_three_choices(self):
+        class FakeCog:
+            pass
+        view = activities.ActivityDifficultyView(FakeCog(), 42, "en", "cipher")
+        self.assertEqual(len(view.children), 3)
+        self.assertEqual(
+            [child.label for child in view.children],
+            ["Easy", "Medium", "Hard"],
+        )
+
