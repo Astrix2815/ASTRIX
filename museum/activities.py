@@ -2293,6 +2293,10 @@ class AstralActivities(commands.Cog):
                 return await ctx.interaction.response.send_message(message, ephemeral=True)
             return await ctx.send(message)
 
+        interaction = getattr(ctx, "interaction", None)
+        if interaction is not None and not interaction.response.is_done():
+            await interaction.response.defer(ephemeral=True, thinking=True)
+
         record = await self._record(ctx.author.id, getattr(ctx.guild, "id", None))
         played = set(record.get("played", []))
         available = [key for key in LABELS if key not in played]
@@ -2351,15 +2355,10 @@ class AstralActivities(commands.Cog):
         if visual is not None:
             embed.set_image(url="attachment://astral_arcade.png")
 
-        if getattr(ctx, "interaction", None) is not None:
-            if visual is not None:
-                await ctx.interaction.response.send_message(
-                    embed=embed, view=view, file=visual, ephemeral=True,
-                )
-            else:
-                await ctx.interaction.response.send_message(
-                    embed=embed, view=view, ephemeral=True,
-                )
+        if interaction is not None:
+            await interaction.edit_original_response(
+                embed=embed, view=view, attachments=[visual] if visual is not None else [],
+            )
             return
 
         # Prefix command remains a public channel panel; controls are requester-locked.
