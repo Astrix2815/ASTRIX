@@ -11,7 +11,7 @@ from discord.ext import commands
 from museum.config import SHARD_CURRENCY, is_allowed_gameplay_channel
 from museum.arcade_progression import (
     COSMETIC_CATALOG, SEASON_MILESTONES, WEEKLY_RESOURCE_AP_CAP,
-    claim_season_rewards, exchange_ap, purchase_cosmetic, record_arcade_result,
+    claim_season_rewards, equip_cosmetic, exchange_ap, purchase_cosmetic, record_arcade_result, unequip_cosmetic,
     season_for_week, weekly_ap_remaining,
 )
 from museum.i18n import localize_view, normalize_language, ui_text
@@ -77,6 +77,43 @@ def _transaction_label(language, raw_item):
 def _tr(language, template, **values):
     return ui_text(language, template).format(**values)
 
+
+def _cosmetic_owned(player, item_id, item):
+    kind = item.get("kind")
+    if kind == "item":
+        return item_id in (player.get("owned_items") or [])
+    if kind == "frame":
+        return item.get("value") in (player.get("astral_arcade_frames") or []) or item_id in (player.get("owned_items") or [])
+    if kind == "badge":
+        return item.get("value") in (player.get("astral_arcade_badges") or [])
+    if kind == "title":
+        return item.get("value") in (player.get("astral_arcade_titles") or [])
+    return False
+
+
+def _cosmetic_gallery_embeds(player, language):
+    embeds = []
+    for item_id, item in COSMETIC_CATALOG.items():
+        owned = _cosmetic_owned(player, item_id, item)
+        equipped = (
+            player.get("astral_arcade_equipped_frame") == item_id if item.get("kind") == "frame"
+            else player.get("astral_arcade_primary_badge") == item_id if item.get("kind") == "badge"
+            else player.get("equipped_title") == item.get("value") if item.get("kind") == "title"
+            else False
+        )
+        status = ui_text(language, "EQUIPPED") if equipped else ui_text(language, "OWNED") if owned else f"{item['cost']} AP"
+        action = f"a activities cosmetic_equip {item_id}" if owned else f"a activities cosmetic_buy {item_id}"
+        embed = discord.Embed(
+            title=f"{item.get('icon', '✨')} {ui_text(language, item['name'])}",
+            description=f"**{ui_text(language, item.get('rarity', 'Rare'))}** · {ui_text(language, item.get('category', 'Cosmetics'))}\n**{status}**\n`{action}`",
+            color=discord.Color.from_rgb(35, 29, 69),
+        )
+        image_path = item.get("image")
+        if image_path:
+            image_url = "https://raw.githubusercontent.com/Astrix2815/ASTRIX/main/" + str(image_path).replace(" ", "%20")
+            embed.set_thumbnail(url=image_url)
+        embeds.append(embed)
+    return embeds
 
 def _activity_label(language, key):
     if key == "raid":
@@ -621,29 +658,13 @@ class ActivitiesHub(discord.ui.View):
                     color=discord.Color.from_rgb(35, 29, 69),
                 )
             elif key == "cosmetics":
-                lines = []
-                for item_id, item in COSMETIC_CATALOG.items():
-                    if item["kind"] == "item":
-                        owned = item_id in (player.get("owned_items") or [])
-                    elif item["kind"] == "frame":
-                        owned = item["value"] in (player.get("astral_arcade_frames") or [])
-                    elif item["kind"] == "badge":
-                        owned = item["value"] in (player.get("astral_arcade_badges") or [])
-                    else:
-                        owned = item["value"] in (player.get("astral_arcade_titles") or [])
-                    status = ui_text(self.language, "OWNED") if owned else f"{item['cost']} AP"
-                    lines.append(
-                        f"{item.get('icon', '✨')} **{ui_text(self.language, item['name'])}** "
-                        f"· {ui_text(self.language, item.get('rarity', 'Rare'))} · {status}\n"
-                        f"  {ui_text(self.language, item.get('category', 'Cosmetics'))} — "
-                        f"a activities cosmetic_buy {item_id}"
-                    )
-                embed = discord.Embed(
-                    title=ui_text(self.language, "✦ ASTRAL COSMETIC EXCHANGE"),
-                    description="\n".join(lines),
-                    color=discord.Color.from_rgb(35, 29, 69),
-                )
-                embed.set_footer(text=ui_text(self.language, "Cosmetics do not use the weekly resource AP budget."))
+                embeds = _cosmetic_gallery_embeds(player, self.language)
+                for embed in embeds:
+                    embed.set_footer(text=ui_text(self.language, "Cosmetics do not use the weekly resource AP budget."))
+                await interaction.response.send_message(embeds=embeds[:10], ephemeral=True)
+                if len(embeds) > 10:
+                    await interaction.followup.send(embeds=embeds[10:], ephemeral=True)
+                return
             elif key == "season":
                 season_id = season_for_week(_week())
                 season = player.get("astral_activity_season")
@@ -1376,40 +1397,19 @@ class AstralActivities(commands.Cog):
             cap=WEEKLY_RESOURCE_AP_CAP, completion=completion,
         ))
 
-    @activities.command(name="cosmetics", description="Browse Astral Arcade cosmetics")
+    @activities.command(name="cosmetics", description="Browse Astral Arcade cosmetics and artwork")
     async def activities_cosmetics(self, ctx):
         game = self._game()
         if game is None:
             return await ctx.send("The Museum systems are still loading. Please try again.")
         language = await self._language(ctx.author.id)
         _, player = await self._load_player(ctx.author.id)
-        lines = []
-        for item_id, item in COSMETIC_CATALOG.items():
-            if item["kind"] == "item":
-                owned = item_id in (player.get("owned_items") or [])
-            elif item["kind"] == "frame":
-                owned = item["value"] in (player.get("astral_arcade_frames") or [])
-            elif item["kind"] == "badge":
-                owned = item["value"] in (player.get("astral_arcade_badges") or [])
-            else:
-                owned = item["value"] in (player.get("astral_arcade_titles") or [])
-            status = ui_text(language, "OWNED") if owned else f"{item['cost']} AP"
-            lines.append(
-                f"{item.get('icon', '✨')} **{ui_text(language, item['name'])}** "
-                f"· {ui_text(language, item.get('rarity', 'Rare'))} · {status} "
-                f"· a activities cosmetic_buy {item_id}"
-            )
-        embed = discord.Embed(
-            title=ui_text(language, "✦ ASTRAL COSMETIC EXCHANGE"),
-            description="\n".join(lines),
-            color=discord.Color.from_rgb(35, 29, 69),
-        )
-        embed.add_field(
-            name=ui_text(language, "Permanent cosmetics"),
-            value=ui_text(language, "Cosmetics use Spendable AP but do not consume the 200 AP weekly resource budget. The Celestial Frame can be toggled in your Shop/Profile settings."),
-            inline=False,
-        )
-        await ctx.send(embed=embed)
+        embeds = _cosmetic_gallery_embeds(player, language)
+        for embed in embeds:
+            embed.set_footer(text=ui_text(language, "Permanent cosmetics · use a activities cosmetic_equip <item> to equip owned items."))
+        await ctx.send(embeds=embeds[:10])
+        if len(embeds) > 10:
+            await ctx.send(embeds=embeds[10:])
 
     @activities.command(name="cosmetic_buy", description="Purchase an Astral Arcade cosmetic")
     async def activities_cosmetic_buy(self, ctx, item_id: str):
@@ -1425,10 +1425,9 @@ class AstralActivities(commands.Cog):
             if result.get("ok"):
                 await game._save_data(data)
         if not result.get("ok"):
-            reason = result.get("reason")
-            if reason == "already_owned":
+            if result.get("reason") == "already_owned":
                 return await ctx.send(ui_text(language, "You already own this cosmetic."))
-            if reason == "insufficient_ap":
+            if result.get("reason") == "insufficient_ap":
                 return await ctx.send(_tr(
                     language, "Not enough spendable AP: need {cost}, have {balance}. Lifetime AP is leaderboard-only.",
                     cost=result.get("cost"), balance=result.get("balance"),
@@ -1439,6 +1438,43 @@ class AstralActivities(commands.Cog):
             item=ui_text(language, result["name"]), cost=result["cost"], balance=result["balance"],
         ))
 
+    @activities.command(name="cosmetic_equip", description="Equip an owned AP frame, badge or title")
+    async def activities_cosmetic_equip(self, ctx, item_id: str):
+        game = self._game()
+        if game is None:
+            return await ctx.send("The Museum systems are still loading. Please try again.")
+        language = await self._language(ctx.author.id)
+        item_id = str(item_id or "").strip().lower()
+        async with game._user_lock(ctx.author.id):
+            data = await asyncio.to_thread(game._load_saves)
+            player = game._get_player(str(ctx.author.id), data)
+            result = equip_cosmetic(player, item_id)
+            if result.get("ok"):
+                await game._save_data(data)
+        if not result.get("ok"):
+            if result.get("reason") == "not_owned":
+                return await ctx.send(ui_text(language, "You do not own that cosmetic yet."))
+            return await ctx.send(ui_text(language, "Unknown cosmetic item. Check a activities cosmetics."))
+        await ctx.send(_tr(
+            language, "Equipped {item}. Open a profile to preview your cosmetic identity.",
+            item=ui_text(language, result["name"]),
+        ))
+
+    @activities.command(name="cosmetic_unequip", description="Unequip an AP frame, badge or cosmetic title")
+    async def activities_cosmetic_unequip(self, ctx, kind: str):
+        game = self._game()
+        if game is None:
+            return await ctx.send("The Museum systems are still loading. Please try again.")
+        language = await self._language(ctx.author.id)
+        async with game._user_lock(ctx.author.id):
+            data = await asyncio.to_thread(game._load_saves)
+            player = game._get_player(str(ctx.author.id), data)
+            result = unequip_cosmetic(player, kind)
+            if result.get("ok"):
+                await game._save_data(data)
+        if not result.get("ok"):
+            return await ctx.send(ui_text(language, "Choose frame, badge or title."))
+        await ctx.send(_tr(language, "Unequipped {kind}.", kind=kind.title()))
     @activities.command(name="season", description="View or claim four-week Astral Arcade season rewards")
     async def activities_season(self, ctx, action: str = "status"):
         game = self._game()
