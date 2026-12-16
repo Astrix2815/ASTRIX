@@ -40,6 +40,7 @@ from museum.phone_mode import (
 )
 from museum.automation import build_best_armament_loadout
 from museum.economy import daily_streak_for_claim, expedition_elapsed_hours, parse_pull_arguments
+from museum.redeem import REDEEM_CODES, normalize_redeem_code
 from museum.resonance import (
     build_recommendation_embed,
     get_recommendations,
@@ -3705,6 +3706,82 @@ class MuseumGame(commands.Cog):
     message = await self._send_localized(ctx, embed=view.build_embed(), view=view)
     view.message = message
 
+  @commands.hybrid_command(
+      name="redeem",
+      description="Redeem an ASTRIX gift code for rewards",
+  )
+  @commands.cooldown(1, 4.0, commands.BucketType.user)
+  async def redeem_cmd(self, ctx: commands.Context, code: str):
+    """Redeem a one-time gift code for your account."""
+    if ctx.interaction and not ctx.interaction.response.is_done():
+      await ctx.defer(ephemeral=True)
+    await asyncio.to_thread(self._sync_character_registry)
+    uid = str(ctx.author.id)
+    normalized = normalize_redeem_code(code)
+    reward = REDEEM_CODES.get(normalized)
+    if reward is None:
+      return await self._send_localized(ctx, "❌ Invalid or expired redeem code.")
+
+    # Serialize the shared ledger across different users and prevent double claims.
+    async with self._global_lock():
+      async with self._user_lock(uid):
+        data = self._load_saves()
+        redeemed = data.setdefault("_redeemed_codes", {})
+        users = redeemed.setdefault(normalized, [])
+        if uid in {str(value) for value in users}:
+          return await self._send_localized(ctx, "⚠️ You have already redeemed this code.")
+
+        player = self._get_player(uid, data)
+        player["coins"] = int(player.get("coins", 0)) + int(reward["coins"])
+        reward_lines = [f"🪙 **+{int(reward['coins']):,} Coins**"]
+
+        if int(reward.get("shards", 0)):
+          shard_key = self._shard_key()
+          amount = int(reward["shards"])
+          player[shard_key] = int(player.get(shard_key, 0)) + amount
+          reward_lines.append(f"{SHARD_CURRENCY.get('emoji', '💠')} **+{amount:,} {SHARD_CURRENCY.get('name', 'Astral Shards')}**")
+
+        if reward.get("random_character"):
+          candidates = [
+              (name, info) for name, info in self.artifact_pool.items()
+              if isinstance(info, dict)
+              and str(info.get("section") or "").strip().casefold() in {"character", "characters"}
+              and not self._is_completed_item(player, name)
+          ]
+          if not candidates:
+            candidates = [
+                (name, info) for name, info in self.artifact_pool.items()
+                if isinstance(info, dict)
+                and str(info.get("section") or "").strip().casefold() in {"character", "characters"}
+            ]
+          if not candidates:
+            return await self._send_localized(ctx, "❌ Character catalog is unavailable. Please try again later.")
+          character, info = random.choice(candidates)
+          if self._is_completed_item(player, character):
+            reward_lines.append(f"🎭 **{character}** (duplicate character)")
+          else:
+            player.setdefault("completed", []).append(character)
+            player.setdefault("fragments", {}).pop(character, None)
+            self._auto_curate_displays(player)
+            reward_lines.append(f"🎭 **{character}** · {str(info.get('rarity') or 'Unknown')}")
+
+        if reward.get("random_geode"):
+          geode_key = random.choice(tuple(GEODE_STONES))
+          stones = player.setdefault("stones", {})
+          stones[geode_key] = int(stones.get(geode_key, 0)) + 1
+          geode = GEODE_STONES[geode_key]
+          reward_lines.append(f"{geode.get('emoji', '🪨')} **{geode.get('name', geode_key)}** ×1")
+
+        users.append(uid)
+        self.storage.save_sync(data)
+        embed = discord.Embed(
+            title="🎁 ASTRIX Redeem Successful",
+            description="Your gift code has been redeemed. Rewards have been added to your account.",
+            color=discord.Color.blurple(),
+        )
+        embed.add_field(name="Rewards", value="\n".join(reward_lines), inline=False)
+        embed.set_footer(text=f"Code: {normalized}")
+        await self._send_localized(ctx, embed=embed)
   @commands.hybrid_command(
       name="pull",
       aliases=["summon"],
