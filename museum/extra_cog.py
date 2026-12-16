@@ -43,6 +43,16 @@ def _norm_slug(text: str) -> str:
 
 class ExtraMuseumCommands(commands.Cog):
 
+  async def interaction_check(self, interaction: discord.Interaction) -> bool:
+    if is_allowed_gameplay_channel(interaction.channel):
+      return True
+    if not interaction.response.is_done():
+      await interaction.response.send_message(
+          "🎮 Gameplay commands are only available in the designated ASTRIX game categories.",
+          ephemeral=True,
+      )
+    return False
+
   async def cog_check(self, ctx: commands.Context) -> bool:
     if is_allowed_gameplay_channel(ctx.channel):
       return True
