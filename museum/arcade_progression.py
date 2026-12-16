@@ -24,10 +24,20 @@ EXCHANGE_RATES = {
 }
 
 COSMETIC_CATALOG = {
-    "celestial_frame": {"name": "Celestial Display Frame", "kind": "item", "cost": 120},
-    "eclipse_profile_frame": {"name": "Eclipse Profile Frame", "kind": "frame", "value": "Eclipse Profile Frame", "cost": 160},
-    "astral_badge": {"name": "Astral Arcade Laureate", "kind": "badge", "value": "Astral Arcade Laureate", "cost": 90},
-    "starlit_title": {"name": "Astral Wayfarer", "kind": "title", "value": "Astral Wayfarer", "cost": 150},
+    # Profile frames — permanent visual rewards; no gameplay effects.
+    "celestial_frame": {"name": "Celestial Display Frame", "kind": "item", "cost": 120, "rarity": "Rare", "icon": "🖼️", "category": "Profile Frames"},
+    "eclipse_profile_frame": {"name": "Eclipse Profile Frame", "kind": "frame", "value": "Eclipse Profile Frame", "cost": 160, "rarity": "Epic", "icon": "🌘", "category": "Profile Frames"},
+    "nebula_frame": {"name": "Nebula Halo Frame", "kind": "frame", "value": "Nebula Halo Frame", "cost": 220, "rarity": "Legendary", "icon": "🌌", "category": "Profile Frames"},
+    "starseer_frame": {"name": "Starseer Observatory Frame", "kind": "frame", "value": "Starseer Observatory Frame", "cost": 260, "rarity": "Legendary", "icon": "🔭", "category": "Profile Frames"},
+    # Badges — displayed as collection achievements, not combat bonuses.
+    "astral_badge": {"name": "Astral Arcade Laureate", "kind": "badge", "value": "Astral Arcade Laureate", "cost": 90, "rarity": "Rare", "icon": "🏅", "category": "Badges"},
+    "cipher_badge": {"name": "Cipher Virtuoso", "kind": "badge", "value": "Cipher Virtuoso", "cost": 140, "rarity": "Epic", "icon": "🔐", "category": "Badges"},
+    "memory_badge": {"name": "Memory Constellator", "kind": "badge", "value": "Memory Constellator", "cost": 140, "rarity": "Epic", "icon": "✨", "category": "Badges"},
+    "arcade_champion_badge": {"name": "Arcade Grand Champion", "kind": "badge", "value": "Arcade Grand Champion", "cost": 240, "rarity": "Legendary", "icon": "🏆", "category": "Badges"},
+    # Player titles — cosmetic identity only.
+    "starlit_title": {"name": "Astral Wayfarer", "kind": "title", "value": "Astral Wayfarer", "cost": 150, "rarity": "Epic", "icon": "✦", "category": "Player Titles"},
+    "nebula_title": {"name": "Wanderer of the Nebula", "kind": "title", "value": "Wanderer of the Nebula", "cost": 180, "rarity": "Epic", "icon": "☄️", "category": "Player Titles"},
+    "archive_title": {"name": "Keeper of the Astral Archive", "kind": "title", "value": "Keeper of the Astral Archive", "cost": 280, "rarity": "Legendary", "icon": "📚", "category": "Player Titles"},
 }
 
 SEASON_MILESTONES = (
