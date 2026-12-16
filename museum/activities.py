@@ -959,7 +959,7 @@ class AstralActivities(commands.Cog):
         current_main = [role for role in member.roles if role.name in managed_main or role.name in legacy_main]
         remove_main = [role for role in current_main if role.id != main_role.id]
         earned_names = {
-            f"ASTRIX • {name}" for name in result["collection"] | result["activity"]
+            f"ASTRIX • {name}" for name in result["collection"] | result["activity"] | result["special"]
         }
         add_roles = [roles_by_name[name] for name in earned_names
                      if name in roles_by_name and roles_by_name[name] not in member.roles]
@@ -1086,6 +1086,47 @@ class AstralActivities(commands.Cog):
         original = getattr(error, "original", error)
         print(f"[ASTRIX] progression_sync failed: {type(original).__name__}: {original}", flush=True)
         await ctx.send(f"Progression sync failed: {type(original).__name__}. Check production logs.")
+
+    @commands.command(name="progression_role", hidden=True)
+    @commands.check(_is_progression_owner)
+    async def progression_role_cmd(self, ctx, member: discord.Member, action: str, *, role_name: str):
+        """Owner-only manual management for permanent special honor roles."""
+        action = action.strip().lower()
+        role_name = role_name.strip()
+        allowed = set(self._SPECIAL_ROLE_NAMES)
+        if action not in {"add", "remove"} or role_name not in allowed:
+            return await ctx.send(
+                "Usage: `a progression_role @member <add|remove> <special role>`. "
+                "Allowed: " + ", ".join(sorted(allowed))
+            )
+        role = discord.utils.get(ctx.guild.roles, name=f"ASTRIX • {role_name}")
+        if role is None:
+            status = await self._ensure_progression_roles(ctx.guild)
+            if status != "ready":
+                return await ctx.send(f"Could not prepare special roles: {status}")
+            role = discord.utils.get(ctx.guild.roles, name=f"ASTRIX • {role_name}")
+        if role is None:
+            return await ctx.send("That special role does not exist.")
+        try:
+            if action == "add":
+                if role not in member.roles:
+                    await member.add_roles(role, reason="ASTRIX owner-awarded special honor")
+                message = f"Granted **{role.name}** to {member.mention}."
+            else:
+                if role in member.roles:
+                    await member.remove_roles(role, reason="ASTRIX owner revoked special honor")
+                message = f"Removed **{role.name}** from {member.mention}."
+            await ctx.send(message, allowed_mentions=discord.AllowedMentions.none())
+        except discord.Forbidden:
+            await ctx.send("I cannot manage that role. Move the bot role above it and check Manage Roles.")
+        except discord.HTTPException as exc:
+            await ctx.send(f"Discord rejected the role change: {type(exc).__name__}.")
+
+    @progression_role_cmd.error
+    async def progression_role_error(self, ctx, error):
+        if isinstance(error, commands.CheckFailure):
+            return await ctx.send("This role management command is restricted to the ASTRIX bot/application owner.")
+        await ctx.send("Usage: `a progression_role @member <add|remove> <special role>`.")
 
     async def _interaction_allowed(self, interaction):
         if is_allowed_gameplay_channel(interaction.channel):
