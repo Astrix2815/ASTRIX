@@ -162,6 +162,11 @@ def exchange_ap(player: dict, resource: str, amount: int, week: str,
     used = max(0, _safe_int(ledger.get(resource, 0)))
     balance = max(0, _safe_int(player.get("astral_activity_spendable_ap", 0)))
     ap_remaining = max(0, WEEKLY_RESOURCE_AP_CAP - _safe_int(ledger.get("ap_spent", 0)))
+    completed_items = player.get("completed")
+    if not isinstance(completed_items, list):
+        completed_items = player["completed"] = []
+    if resource == "fragments" and target in completed_items:
+        return {"ok": False, "reason": "already_owned"}
     allowed = min(
         amount,
         max(0, int(config["weekly_cap"]) - used),
@@ -198,9 +203,6 @@ def exchange_ap(player: dict, resource: str, amount: int, week: str,
         fragments = player.setdefault("fragments", {})
         if not isinstance(fragments, dict):
             fragments = player["fragments"] = {}
-        completed_items = player.setdefault("completed", [])
-        if target in completed_items:
-            return {"ok": False, "reason": "already_owned"}
         current = max(0, _safe_int(fragments.get(target, 0))) + reward
         required = max(1, _safe_int(fragment_required, 9999))
         if current >= required:
@@ -237,14 +239,21 @@ def purchase_cosmetic(player: dict, item_id: str, week: str) -> dict:
         if item_id in owned:
             return {"ok": False, "reason": "already_owned"}
         owned.append(item_id)
-        player.setdefault("item_toggles", {})[item_id] = True
+        toggles = player.get("item_toggles")
+        if not isinstance(toggles, dict):
+            toggles = player["item_toggles"] = {}
+        toggles[item_id] = True
     elif item["kind"] == "badge":
-        badges = player.setdefault("astral_arcade_badges", [])
+        badges = player.get("astral_arcade_badges")
+        if not isinstance(badges, list):
+            badges = player["astral_arcade_badges"] = []
         if item["value"] in badges:
             return {"ok": False, "reason": "already_owned"}
         badges.append(item["value"])
     elif item["kind"] == "title":
-        titles = player.setdefault("astral_arcade_titles", [])
+        titles = player.get("astral_arcade_titles")
+        if not isinstance(titles, list):
+            titles = player["astral_arcade_titles"] = []
         if item["value"] in titles:
             return {"ok": False, "reason": "already_owned"}
         titles.append(item["value"])
