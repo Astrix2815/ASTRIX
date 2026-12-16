@@ -347,6 +347,42 @@ class ConstellationMemoryTests(unittest.TestCase):
             self.assertEqual(len(options), 4)
             self.assertEqual(len(set(options)), 4)
 
+    def test_selected_difficulty_keeps_all_four_games_answerable(self):
+        for difficulty in ("easy", "medium", "hard"):
+            for _ in range(40):
+                with self.subTest(difficulty=difficulty):
+                    memory = activities._make_memory_challenge("en", difficulty)
+                    cipher = activities._make_cipher_challenge("en", difficulty)
+                    expedition = activities._make_expedition_challenge("en", difficulty)
+                    raid = activities._make_raid_challenge("en", difficulty)
+                    for result in (memory[1:5], cipher, expedition, raid):
+                        answer, options = result[1], result[2]
+                        self.assertIn(answer, options)
+                        self.assertEqual(len(options), 4)
+                        self.assertEqual(len(set(options)), 4)
+
+    def test_memory_grid_size_tracks_selected_difficulty(self):
+        modes = ("sequence", "grid", "match", "shift", "echo", "nback", "pattern", "path")
+        original_choice = random.choice
+        def choose(options):
+            if tuple(options) == modes:
+                return "grid"
+            return original_choice(options)
+        expected = {"easy": "3×3", "medium": "4×4", "hard": "5×5"}
+        for difficulty, size in expected.items():
+            with patch.object(activities.random, "choice", side_effect=choose):
+                reveal, question, answer, options, explanation = activities._make_memory_challenge("en", difficulty)
+            self.assertIn(size, reveal)
+            self.assertIn(answer, options)
+
+    def test_activity_hub_routes_through_private_difficulty_and_saved_layout(self):
+        from pathlib import Path
+        source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(encoding="utf-8")
+        self.assertIn("class ActivityDifficultyView", source)
+        self.assertIn("await self.cog.open_difficulty(interaction, key)", source)
+        self.assertIn("astral_arcade_ui_mode", source)
+        self.assertIn("render_activity_banner", source)
+
 if __name__ == "__main__":
     unittest.main()
 
