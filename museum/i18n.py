@@ -36845,3 +36845,91 @@ _ARCADE_BANNER_METRIC_COPY = {
 for _locale, _phrases in _ARCADE_BANNER_METRIC_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
 
+
+
+# Astral Arcade follow-up localization: challenge, AP exchange and control descriptions.
+_ARCADE_FOLLOWUP_COPY = {
+    "vi": {
+        "Watch this six-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "Quan sát tín hiệu sáu nhịp: {sequence}. Ghi nhớ biểu tượng xuất hiện trước nhịp cuối hai nhịp.",
+        "Choose coins, fragments, shards, rough or astral.": "Chọn Xu, Mảnh, Shard, Geode Thô hoặc Geode Tinh Tú.",
+        "Weekly resource AP budget reached ({used}/{cap}).": "Đã đạt giới hạn AP đổi tài nguyên hằng tuần ({used}/{cap}).",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "Đã đổi {cost} AP lấy {reward} {resource}. AP có thể tiêu: {balance}. AP đổi tài nguyên tuần này: {spent}/{cap}.{completion}",
+        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "Đã mua {item} với {cost} AP. AP có thể tiêu còn: {balance}.",
+        "Browse Astral Arcade cosmetics": "Xem vật phẩm trang trí Astral Arcade",
+        "Exchange spendable AP for limited weekly resources": "Đổi AP có thể tiêu lấy tài nguyên giới hạn hằng tuần",
+        "Purchase an Astral Arcade cosmetic": "Mua vật phẩm trang trí Astral Arcade",
+        "View or claim four-week Astral Arcade season rewards": "Xem hoặc nhận thưởng mùa Astral Arcade kéo dài bốn tuần",
+        "View recent Astral Arcade exchanges and purchases": "Xem lịch sử đổi thưởng và mua sắm Astral Arcade gần đây"
+    },
+    "ja": {
+        "Watch this six-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "この6拍の信号を確認してください：{sequence}。最後の拍の2拍前に現れた記号を覚えてください。",
+        "Choose coins, fragments, shards, rough or astral.": "コイン、フラグメント、シャード、ラフジオード、アストラルジオードを選択してください。",
+        "Weekly resource AP budget reached ({used}/{cap}).": "週間リソース交換AP上限に達しました（{used}/{cap}）。",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "{cost} APを{reward} {resource}と交換しました。使用可能AP：{balance}。今週のリソース交換AP：{spent}/{cap}。{completion}",
+        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "{cost} APで{item}を購入しました。使用可能AP：{balance}。",
+        "Browse Astral Arcade cosmetics": "Astral Arcadeのコスメを閲覧",
+        "Exchange spendable AP for limited weekly resources": "使用可能APを週間上限付きリソースと交換",
+        "Purchase an Astral Arcade cosmetic": "Astral Arcadeのコスメを購入",
+        "View or claim four-week Astral Arcade season rewards": "4週間のAstral Arcadeシーズン報酬を確認・受取",
+        "View recent Astral Arcade exchanges and purchases": "Astral Arcadeの最近の交換・購入履歴を表示"
+    },
+    "zh-CN": {
+        "Watch this six-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "观察这组六拍信号：{sequence}。记住倒数第三拍出现的符号。",
+        "Choose coins, fragments, shards, rough or astral.": "请选择金币、碎片、星屑、粗糙晶石或星界晶石。",
+        "Weekly resource AP budget reached ({used}/{cap}).": "已达到每周资源兑换 AP 上限（{used}/{cap}）。",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "已使用 {cost} AP 兑换 {reward} {resource}。可用 AP：{balance}。本周资源兑换 AP：{spent}/{cap}。{completion}",
+        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "已花费 {cost} AP 购买 {item}。剩余可用 AP：{balance}。",
+        "Browse Astral Arcade cosmetics": "浏览星界街机外观",
+        "Exchange spendable AP for limited weekly resources": "使用可用 AP 兑换每周限量资源",
+        "Purchase an Astral Arcade cosmetic": "购买星界街机外观",
+        "View or claim four-week Astral Arcade season rewards": "查看或领取星界街机四周赛季奖励",
+        "View recent Astral Arcade exchanges and purchases": "查看近期星界街机兑换与购买记录"
+    },
+    "hi": {
+        "Watch this six-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "इस छह-बीट संकेत को देखें: {sequence}। अंतिम बीट से दो बीट पहले आया प्रतीक याद रखें।",
+        "Choose coins, fragments, shards, rough or astral.": "कॉइन, फ़्रैगमेंट, शार्ड, रफ या एस्ट्रल चुनें।",
+        "Weekly resource AP budget reached ({used}/{cap}).": "साप्ताहिक संसाधन AP सीमा पूरी हो गई ({used}/{cap})।",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "{cost} AP के बदले {reward} {resource} मिले। खर्च योग्य AP: {balance}। इस सप्ताह संसाधन AP: {spent}/{cap}।{completion}",
+        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "{cost} AP में {item} खरीदा गया। खर्च योग्य AP: {balance}।",
+        "Browse Astral Arcade cosmetics": "एस्ट्रल आर्केड कॉस्मेटिक्स देखें",
+        "Exchange spendable AP for limited weekly resources": "खर्च योग्य AP से सीमित साप्ताहिक संसाधन बदलें",
+        "Purchase an Astral Arcade cosmetic": "एस्ट्रल आर्केड कॉस्मेटिक खरीदें",
+        "View or claim four-week Astral Arcade season rewards": "चार-सप्ताह के एस्ट्रल आर्केड सीज़न इनाम देखें या लें",
+        "View recent Astral Arcade exchanges and purchases": "हाल के एस्ट्रल आर्केड एक्सचेंज और खरीदारी देखें"
+    },
+    "ko": {
+        "Watch this six-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "6박자 신호를 확인하세요: {sequence}. 마지막 박자보다 두 박자 앞에 나온 기호를 기억하세요.",
+        "Choose coins, fragments, shards, rough or astral.": "코인, 프래그먼트, 샤드, 러프 또는 아스트랄을 선택하세요.",
+        "Weekly resource AP budget reached ({used}/{cap}).": "주간 자원 교환 AP 한도에 도달했습니다({used}/{cap}).",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "AP {cost}를 사용해 {reward} {resource}로 교환했습니다. 사용 가능 AP: {balance}. 이번 주 자원 교환 AP: {spent}/{cap}.{completion}",
+        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "AP {cost}로 {item}을 구매했습니다. 사용 가능 AP: {balance}.",
+        "Browse Astral Arcade cosmetics": "아스트랄 아케이드 꾸미기 항목 보기",
+        "Exchange spendable AP for limited weekly resources": "사용 가능 AP를 주간 한정 자원으로 교환",
+        "Purchase an Astral Arcade cosmetic": "아스트랄 아케이드 꾸미기 항목 구매",
+        "View or claim four-week Astral Arcade season rewards": "4주 아스트랄 아케이드 시즌 보상 확인 및 수령",
+        "View recent Astral Arcade exchanges and purchases": "최근 아스트랄 아케이드 교환 및 구매 내역 보기"
+    },
+    "es": {
+        "Watch this six-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "Observa esta señal de seis pulsos: {sequence}. Recuerda el símbolo que apareció dos pulsos antes del último.",
+        "Choose coins, fragments, shards, rough or astral.": "Elige monedas, fragmentos, shards, geoda básica o geoda astral.",
+        "Weekly resource AP budget reached ({used}/{cap}).": "Se alcanzó el límite semanal de AP para recursos ({used}/{cap}).",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "Canjeaste {cost} AP por {reward} {resource}. AP disponibles: {balance}. AP semanales para recursos: {spent}/{cap}.{completion}",
+        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "Compraste {item} por {cost} AP. AP disponibles: {balance}."
+    },
+    "fr": {
+        "Watch this six-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "Observez ce signal de six temps : {sequence}. Retenez le symbole apparu deux temps avant le dernier.",
+        "Choose coins, fragments, shards, rough or astral.": "Choisissez des pièces, fragments, shards, géode brute ou géode astrale.",
+        "Weekly resource AP budget reached ({used}/{cap}).": "Le plafond hebdomadaire d’AP pour les ressources est atteint ({used}/{cap}).",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "Vous avez échangé {cost} AP contre {reward} {resource}. AP disponibles : {balance}. AP hebdomadaires pour les ressources : {spent}/{cap}.{completion}",
+        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "Vous avez acheté {item} pour {cost} AP. AP disponibles : {balance}."
+    },
+    "de": {
+        "Watch this six-beat signal: {sequence}. Remember the symbol two beats before the final beat.": "Merke dir dieses Signal mit sechs Schlägen: {sequence}. Präge dir das Symbol zwei Schläge vor dem letzten ein.",
+        "Choose coins, fragments, shards, rough or astral.": "Wähle Münzen, Fragmente, Shards, rauen oder astralen Geodenstein.",
+        "Weekly resource AP budget reached ({used}/{cap}).": "Das wöchentliche AP-Limit für Ressourcen wurde erreicht ({used}/{cap}).",
+        "Exchanged {cost} AP for {reward} {resource}. Spendable AP: {balance}. Weekly resource AP: {spent}/{cap}.{completion}": "{cost} AP gegen {reward} {resource} getauscht. Verfügbare AP: {balance}. Wöchentliches Ressourcen-AP: {spent}/{cap}.{completion}",
+        "Purchased {item} for {cost} AP. Spendable AP: {balance}.": "{item} für {cost} AP gekauft. Verfügbare AP: {balance}."
+    }
+}
+for _locale, _phrases in _ARCADE_FOLLOWUP_COPY.items():
+    PHRASES.setdefault(_locale, {}).update(_phrases)
