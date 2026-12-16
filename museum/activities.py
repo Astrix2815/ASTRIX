@@ -1123,7 +1123,130 @@ class AstralActivities(commands.Cog):
         snapshot["lifetime_ap"] = max(0, int(player.get("astral_activity_points", 0) or 0))
         return snapshot
 
-    async def open_game(self, interaction, key):
+    async def open_hub(self, interaction):
+        language = await self._language(interaction.user.id)
+        record = await self._record(interaction.user.id)
+        await interaction.response.edit_message(
+            embed=self._hub_embed(language, record),
+            view=ActivitiesHub(self, interaction.user.id, language),
+        )
+
+    async def open_difficulty(self, interaction, key):
+        if not await self._interaction_allowed(interaction):
+            return
+        language = await self._language(interaction.user.id)
+        record = await self._record(interaction.user.id)
+        eligible = _reward_eligible(record, key)
+        lines = []
+        for difficulty in ("easy", "medium", "hard"):
+            amount = _difficulty_reward(key, difficulty) if eligible else 0
+            percent = int(DIFFICULTY_MULTIPLIERS[difficulty] * 100)
+            lines.append(f"**{_difficulty_name(language, difficulty)}** · {percent}% · **{amount} AP max**")
+        status = "SCORE RUN" if eligible else "PRACTICE MODE · NO REWARDS"
+        embed = discord.Embed(
+            title=_difficulty_title(language),
+            description=(
+                f"**{_activity_label(language, key)}**\n{status}\n\n"
+                + "\n".join(lines)
+                + "\n\n"
+                + ui_text(language, "Difficulty changes the challenge itself, not just the reward. Your session is private.")
+            ),
+            color=_ACTIVITY_COLORS[key],
+        )
+        embed.set_footer(text=_activity_footer(language, not eligible))
+        await interaction.response.send_message(
+            embed=embed,
+            view=ActivityDifficultyView(self, interaction.user.id, language, key),
+            ephemeral=True,
+        )
+
+    async def send_statistics(self, interaction):
+        game = self._game()
+        if game is None:
+            return await interaction.response.send_message(
+                "The Museum systems are still loading. Please try again.", ephemeral=True
+            )
+        language = await self._language(interaction.user.id)
+        _, player = await self._load_player(interaction.user.id)
+        stats = player.get("arcade_game_stats") if isinstance(player.get("arcade_game_stats"), dict) else {}
+        lines = []
+        for key in LABELS:
+            row = stats.get(key) if isinstance(stats.get(key), dict) else {}
+            plays = max(0, int(row.get("plays", 0) or 0))
+            wins = max(0, int(row.get("wins", 0) or 0))
+            points = max(0, int(row.get("points", 0) or 0))
+            rate = round(wins / plays * 100) if plays else 0
+            lines.append(
+                f"**{_activity_label(language, key)}** · {wins}/{plays} wins · {rate}% · {points} AP"
+            )
+        achievements = [
+            value for value in player.get("achievements", [])
+            if isinstance(value, str) and value.startswith("arcade_")
+        ]
+        embed = discord.Embed(
+            title="✦ Astral Arcade · Personal Statistics",
+            description="\n".join(lines),
+            color=discord.Color.from_rgb(155, 123, 255),
+        )
+        embed.add_field(
+            name=ui_text(language, "Lifetime AP"),
+            value=f"{max(0, int(player.get('astral_activity_points', 0) or 0)):,}",
+            inline=True,
+        )
+        embed.add_field(
+            name=ui_text(language, "Spendable AP"),
+            value=f"{max(0, int(player.get('astral_activity_spendable_ap', 0) or 0)):,}",
+            inline=True,
+        )
+        embed.add_field(
+            name=ui_text(language, "Arcade Achievements"),
+            value=str(len(achievements)),
+            inline=True,
+        )
+        embed.set_footer(text=ui_text(language, "Private player record · AP is not a farming currency"))
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+
+    def _hub_embed(self, language, record):
+        played = set(record.get("played", []))
+        available = [_activity_label(language, key) for key in LABELS if key not in played]
+        remaining = max(0, DAILY_CAP - int(record.get("points", 0)))
+        practice_only = not available or remaining <= 0
+        embed = discord.Embed(
+            title=ui_text(language, "✦  A S T R A L   A R C A D E  ✦"),
+            description=(
+                f"**{ui_text(language, 'Private Ephemeral Session · Solo Mode')}**\n"
+                + _tr(
+                    language,
+                    "Today's score: {points}/{cap} Astral Points. Available challenges: {available}.",
+                    points=record.get("points", 0),
+                    cap=DAILY_CAP,
+                    available=", ".join(available) if available else ui_text(language, "All daily challenges completed"),
+                )
+                + f"\n\n✦ **{ui_text(language, 'DAILY AP BALANCE')}** · {remaining}/{DAILY_CAP} remaining"
+                + f"\n🏆 **{ui_text(language, 'LIFETIME AP')}** · {int(record.get('lifetime_ap', 0)):,}"
+                + f"\n💠 **{ui_text(language, 'SPENDABLE AP')}** · {int(record.get('spendable_ap', 0)):,}"
+            ),
+            color=discord.Color.from_rgb(16, 17, 27),
+        )
+        embed.add_field(
+            name="✧ FAIR-PLAY PROTOCOL",
+            value=ui_text(
+                language,
+                "One reward-eligible attempt per game each day. Daily cap: 100 Astral Points. No Coins, Fragments, Shards or Geode Stones are awarded. Dig remains the primary farming route. After rewards are claimed, every challenge remains playable in Practice Mode with zero rewards.",
+            ),
+            inline=False,
+        )
+        for key in LABELS:
+            status = "PRACTICE" if key in played or remaining <= 0 else "AVAILABLE"
+            embed.add_field(
+                name=_activity_label(language, key),
+                value=f"{status} · up to {REWARDS[key]} AP",
+                inline=True,
+            )
+        embed.set_footer(text=_activity_footer(language, practice_only))
+        return embed
+
+    async def open_game(self, interaction, key, difficulty="medium"):
         # Defense in depth: every entry point must enforce the category allowlist.
         if not await self._interaction_allowed(interaction):
             return
@@ -1137,8 +1260,12 @@ class AstralActivities(commands.Cog):
         # A completed daily reward or a full daily cap switches this run to
         # practice mode; it must never lock the game itself.
         reward_eligible = _reward_eligible(record, key)
+        difficulty = str(difficulty or "medium").lower()
+        if difficulty not in DIFFICULTY_MULTIPLIERS:
+            difficulty = "medium"
+        reward = _difficulty_reward(key, difficulty)
         if key == "memory":
-            reveal, question, answer, options, explanation = _make_memory_challenge(language)
+            reveal, question, answer, options, explanation = _make_memory_challenge(language, difficulty)
             embed = discord.Embed(
                 title=_activity_title(language, key),
                 description=_activity_banner(language, key, not reward_eligible) + f"\n\n{reveal}",
@@ -1148,7 +1275,7 @@ class AstralActivities(commands.Cog):
             view = MemoryReadyView(
                 self, interaction.user.id, language,
                 question, answer, options, explanation,
-                reward_eligible=reward_eligible,
+                reward_eligible=reward_eligible, difficulty=difficulty, reward=reward,
             )
             await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
             try:
@@ -1157,16 +1284,18 @@ class AstralActivities(commands.Cog):
                 pass
             return
         elif key == "cipher":
-            prompt, answer, options, explanation = _make_cipher_challenge(language)
+            prompt, answer, options, explanation = _make_cipher_challenge(language, difficulty)
         elif key == "expedition":
-            prompt, answer, options, explanation = _make_expedition_challenge(language)
+            prompt, answer, options, explanation = _make_expedition_challenge(language, difficulty)
         else:
-            prompt, answer, options, explanation = _make_raid_challenge(language)
+            prompt, answer, options, explanation = _make_raid_challenge(language, difficulty)
+        options = _difficulty_options(answer, options, difficulty, language)
         embed = discord.Embed(
             title=_activity_title(language, key),
             description=(
                 _activity_banner(language, key, not reward_eligible)
                 + "\n\n"
+                + f"**{_difficulty_name(language, difficulty).upper()} · {reward if reward_eligible else 0} AP MAX**\n"
                 + (prompt if key == "raid" else ui_text(language, prompt))
             ),
             color=_ACTIVITY_COLORS[key],
@@ -1174,9 +1303,21 @@ class AstralActivities(commands.Cog):
         embed.set_footer(text=_activity_footer(language, not reward_eligible))
         view = ActivityGameView(
             self, interaction.user.id, language, key, answer, options,
-            REWARDS[key], explanation, reward_eligible=reward_eligible,
+            reward, explanation, reward_eligible=reward_eligible, difficulty=difficulty,
         )
-        await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+        banner = render_activity_banner(
+            key, difficulty.upper(),
+            "SCORE RUN" if reward_eligible else "PRACTICE MODE",
+            _activity_label(language, key),
+            "Private challenge · Only you can see this",
+            prompt,
+            "Study the complete clue packet, then submit your answer with the private Discord controls below.",
+            metrics=[f"{reward if reward_eligible else 0} AP MAX", "ONE DAILY SCORE" if reward_eligible else "NO REWARDS"],
+            _locale=language,
+        )
+        file = discord.File(io.BytesIO(to_png_bytes(banner)), filename="astral_activity.png")
+        embed.set_image(url="attachment://astral_activity.png")
+        await interaction.response.send_message(embed=embed, view=view, file=file, ephemeral=True)
         try:
             view.message = await interaction.original_response()
         except (discord.NotFound, discord.HTTPException):
