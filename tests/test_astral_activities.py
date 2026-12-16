@@ -989,11 +989,11 @@ class ActivitiesExpertTierTests(unittest.TestCase):
 
     def _assert_single_checksum_solution(self, prompt, answer, difficulty):
         rows = re.findall(
-            r"(North|East|South|West): F=(\\d+), P=(\\d+), R=(\\d+)(?:, D=(\\d+))?",
+            r"(North|East|South|West): F=(\d+), P=(\d+), R=(\d+)(?:, D=(\d+))?",
             prompt,
         )
         self.assertEqual(len(rows), 4, prompt)
-        match = re.search(r"checksum(?: equals)? (\\d+)", prompt)
+        match = re.search(r"checksum(?: equals)? (\d+)", prompt)
         self.assertIsNotNone(match, prompt)
         target = int(match.group(1))
         solutions = []
