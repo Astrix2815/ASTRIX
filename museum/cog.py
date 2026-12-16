@@ -3727,11 +3727,6 @@ class MuseumGame(commands.Cog):
     message = await self._send_localized(ctx, embed=view.build_embed(), view=view)
     view.message = message
 
-  @commands.hybrid_command(
-      name="redeem",
-      description="Redeem an ASTRIX gift code for rewards",
-  )
-  @commands.cooldown(1, 4.0, commands.BucketType.user)
   @commands.Cog.listener()
   async def on_ready(self):
     """Publish the promotional redeem drop once and persist its 30-day expiry."""
@@ -3809,6 +3804,11 @@ class MuseumGame(commands.Cog):
       self._redeem_announcement_checked = False
       print(f"[ASTRIX Redeem] Announcement failed: {type(exc).__name__}: {exc}", flush=True)
 
+  @commands.hybrid_command(
+      name="redeem",
+      description="Redeem an ASTRIX gift code for rewards",
+  )
+  @commands.cooldown(1, 4.0, commands.BucketType.user)
   async def redeem_cmd(self, ctx: commands.Context, code: str):
     """Redeem a one-time gift code for your account."""
     if ctx.interaction and not ctx.interaction.response.is_done():
