@@ -1003,7 +1003,7 @@ class ActivityDifficultyView(discord.ui.View):
     """Private Easy / Medium / Hard selector shown before each run."""
 
     def __init__(self, cog, owner_id, language, key, reward_eligible=True):
-        super().__init__(timeout=180)
+        super().__init__(timeout=900)
         self.cog, self.owner_id, self.language, self.key = cog, int(owner_id), language, key
         self.reward_eligible = bool(reward_eligible)
         options = []
@@ -1174,7 +1174,7 @@ class ActivityResultView(discord.ui.View):
     """Post-run actions: repeat only as Practice or return to the private Hub."""
 
     def __init__(self, cog, owner_id, language, key, difficulty, phone_mode=False):
-        super().__init__(timeout=180)
+        super().__init__(timeout=900)
         self.cog, self.owner_id, self.language = cog, int(owner_id), language
         self.key, self.difficulty = key, difficulty
         self.phone_mode = bool(phone_mode)
@@ -1215,7 +1215,7 @@ class RaidBattleView(discord.ui.View):
 
     def __init__(self, cog, owner_id, language, encounters, reward=20, reward_eligible=True,
                  difficulty="medium", phone_mode=False):
-        super().__init__(timeout=180)
+        super().__init__(timeout=900)
         self.cog = cog
         self.owner_id = int(owner_id)
         self.language = language
@@ -1321,6 +1321,9 @@ class RaidBattleView(discord.ui.View):
                     ui_text(self.language, "This challenge has already ended."),
                     ephemeral=True,
                 )
+            # Acknowledge immediately; artwork rendering and result persistence
+            # must not consume Discord's three-second interaction window.
+            await interaction.response.defer(thinking=False)
             prompt, answer, _, explanation = self.encounters[self.turn_index]
             correct = choice == str(answer)
             self.correct_count += int(correct)
@@ -1330,11 +1333,11 @@ class RaidBattleView(discord.ui.View):
                 self._build_buttons()
                 embed, visual = self._screen()
                 if visual is not None:
-                    await interaction.response.edit_message(
+                    await interaction.edit_original_response(
                         embed=embed, view=self, attachments=[visual]
                     )
                 else:
-                    await interaction.response.edit_message(embed=embed, view=self)
+                    await interaction.edit_original_response(embed=embed, view=self)
                 return
 
             self.finished = True
@@ -1386,11 +1389,11 @@ class RaidBattleView(discord.ui.View):
                 )
             if visual is not None:
                 embed.set_image(url="attachment://astral_arcade.png")
-                await interaction.response.edit_message(
+                await interaction.edit_original_response(
                     embed=embed, view=result_view, attachments=[visual]
                 )
             else:
-                await interaction.response.edit_message(embed=embed, view=result_view)
+                await interaction.edit_original_response(embed=embed, view=result_view)
         return callback
 
     async def on_timeout(self):
