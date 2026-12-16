@@ -738,7 +738,7 @@ class ActivityGameView(discord.ui.View):
                 description=(
                     ui_text(self.language, self.explanation)
                     + "\n\n"
-                    + f"\n\n{_difficulty_name(self.language, self.difficulty).upper()} · {self.reward} AP MAX\n"
+                    + f"**{_difficulty_name(self.language, self.difficulty).upper()} · {self.reward if self.reward_eligible else 0} AP MAX**\n"
                     + ui_text(self.language, result)
                 ),
                 color=(
@@ -747,7 +747,22 @@ class ActivityGameView(discord.ui.View):
                 ),
             )
             embed.set_footer(text=_activity_footer(self.language, not self.reward_eligible))
-            await interaction.response.edit_message(embed=embed, view=self)
+            result_view = ActivityResultView(
+                self.cog, self.owner_id, self.language, self.key, self.difficulty
+            )
+            banner = render_activity_banner(
+                "results", self.difficulty.upper(),
+                "SCORE RUN COMPLETE" if self.reward_eligible else "PRACTICE COMPLETE",
+                ui_text(self.language, "Challenge Results"),
+                "Correct answer" if correct else "Answer review",
+                self.explanation,
+                result,
+                metrics=[f"{self.reward if self.reward_eligible else 0} AP MAX", "CORRECT" if correct else "REVIEW"],
+                _locale=self.language,
+            )
+            file = discord.File(io.BytesIO(to_png_bytes(banner)), filename="astral_result.png")
+            embed.set_image(url="attachment://astral_result.png")
+            await interaction.response.edit_message(embed=embed, view=result_view, attachments=[file])
         return callback
 
     async def on_timeout(self):
@@ -759,6 +774,39 @@ class ActivityGameView(discord.ui.View):
                 await self.message.edit(view=self)
             except (discord.NotFound, discord.Forbidden, discord.HTTPException):
                 pass
+
+
+class ActivityResultView(discord.ui.View):
+    """Private post-run actions; Practice never re-enters the score path."""
+    def __init__(self, cog, owner_id, language, key, difficulty):
+        super().__init__(timeout=180)
+        self.cog, self.owner_id, self.language = cog, int(owner_id), language
+        self.key, self.difficulty = key, difficulty
+        again = discord.ui.Button(label=ui_text(language, "Practice Again"), style=discord.ButtonStyle.primary)
+        again.callback = self._practice
+        self.add_item(again)
+        hub = discord.ui.Button(label=ui_text(language, "Back to Hub"), style=discord.ButtonStyle.secondary)
+        hub.callback = self._hub
+        self.add_item(hub)
+        localize_view(self, language)
+
+    async def _practice(self, interaction):
+        if not await self.cog._interaction_allowed(interaction):
+            return
+        if interaction.user.id != self.owner_id:
+            return await interaction.response.send_message(ui_text(self.language, "This challenge belongs to another player."), ephemeral=True)
+        await self.cog.open_game(interaction, self.key, self.difficulty, force_practice=True)
+
+    async def _hub(self, interaction):
+        if not await self.cog._interaction_allowed(interaction):
+            return
+        if interaction.user.id != self.owner_id:
+            return await interaction.response.send_message(ui_text(self.language, "This challenge belongs to another player."), ephemeral=True)
+        await self.cog.open_hub(interaction)
+
+    async def on_timeout(self):
+        for item in self.children:
+            item.disabled = True
 
 
 class MemoryReadyView(discord.ui.View):
@@ -801,7 +849,18 @@ class MemoryReadyView(discord.ui.View):
             self.answer, self.options, self.reward, self.explanation,
             reward_eligible=self.reward_eligible, difficulty=self.difficulty,
         )
-        await interaction.response.edit_message(embed=embed, view=view)
+        banner = render_activity_banner(
+            "memory", self.difficulty.upper(), "ANSWER PHASE",
+            _activity_label(self.language, "memory"),
+            "Recall phase · Observation pattern hidden",
+            self.question,
+            "Choose the answer that matches the pattern you memorized. The observation board is no longer shown.",
+            metrics=[f"{self.reward if self.reward_eligible else 0} AP MAX", "RECALL PHASE"],
+            _locale=self.language,
+        )
+        file = discord.File(io.BytesIO(to_png_bytes(banner)), filename="astral_memory_answer.png")
+        embed.set_image(url="attachment://astral_memory_answer.png")
+        await interaction.response.edit_message(embed=embed, view=view, attachments=[file])
         try:
             view.message = await interaction.original_response()
         except (discord.NotFound, discord.HTTPException):
