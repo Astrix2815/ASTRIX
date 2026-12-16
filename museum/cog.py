@@ -3751,7 +3751,7 @@ class MuseumGame(commands.Cog):
         expires_at = now + timedelta(days=CODE_DURATION_DAYS)
         expiry_unix = int(expires_at.timestamp())
         embed = discord.Embed(
-            title="✦ ASTRIX · CELESTIAL GIFT DROP ✦",
+            title=ui_text("en", "✦ ASTRIX · CELESTIAL GIFT DROP ✦"),
             description=(
                 "A new transmission has arrived from the Astral Archive.\\n"
                 "Claim these limited-time gifts before the portal closes."
