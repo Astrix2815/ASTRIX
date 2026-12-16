@@ -19,6 +19,33 @@ from museum.i18n import localize_view, normalize_language, ui_text
 
 DAILY_CAP = 100
 REWARDS = {"memory": 30, "cipher": 30, "expedition": 20, "raid": 20}
+DIFFICULTY_MULTIPLIERS = {"easy": 0.50, "medium": 0.75, "hard": 1.00}
+
+
+def _difficulty_reward(key, difficulty):
+    """Difficulty scales AP within each game's existing hard-tier ceiling."""
+    cap = int(REWARDS[key])
+    tier = str(difficulty or "medium").lower()
+    if tier == "easy":
+        return cap // 2
+    if tier == "hard":
+        return cap
+    return (cap * 3 + 3) // 4
+
+
+def _difficulty_options(answer, options, difficulty, language="en"):
+    """Change answer-choice pressure while preserving exactly one correct answer."""
+    answer = str(answer)
+    choices = list(dict.fromkeys(str(item) for item in options if str(item) != answer))
+    count = {"easy": 3, "medium": 4, "hard": 5}.get(str(difficulty).lower(), 4)
+    distractors = choices[:count - 1]
+    decoy = ui_text(language, "No matching signal")
+    while len(distractors) < count - 1:
+        candidate = decoy if decoy != answer and decoy not in distractors else f"{decoy} {len(distractors) + 1}"
+        distractors.append(candidate)
+    result = [answer, *distractors]
+    random.shuffle(result)
+    return result
 LABELS = {
     "memory": "Constellation Memory",
     "cipher": "Astral Cipher",
