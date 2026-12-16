@@ -84,6 +84,7 @@ def _make_memory_challenge(language):
 
     if mode in {"sequence", "reverse"}:
         explanation = _tr(language, explanation, answer=answer)
+    question = ui_text(language, question)
     options = _memory_options(answer, mode)
     reveal = _tr(
         language,
@@ -325,9 +326,10 @@ class AstralActivities(commands.Cog):
         await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
 
     async def record_result(self, uid, key, score, correct):
+        import asyncio
         game = self._game()
         async with game._user_lock(uid):
-            data = game._load_saves()
+            data = await asyncio.to_thread(game._load_saves)
             player = game._get_player(str(uid), data)
             language = normalize_language(player.get("language", "en"))
             record = player.get("astral_activities")
