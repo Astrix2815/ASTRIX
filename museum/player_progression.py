@@ -171,6 +171,17 @@ EXPLORER_ROLE_NAMES = ("ASTRIX • Explorer", "ASTRIX • Lv.10 — Explorer")
 LEGACY_EXPLORER_ROLE_ID = 1582443916698063035
 
 
+def is_opt_in_membership_role(role_id, role_name=None) -> bool:
+    """Return whether a role belongs to the member-selected Explorer/Newcomer pair."""
+    try:
+        if int(role_id) == LEGACY_EXPLORER_ROLE_ID:
+            return True
+    except (TypeError, ValueError, OverflowError):
+        pass
+    normalized = "".join(char for char in str(role_name or "").casefold() if char.isalnum())
+    return normalized in {"astrixnewcomer"}
+
+
 def progression_sync_target_ids(
     member_role_ids: Mapping,
     explorer_role_ids=(),

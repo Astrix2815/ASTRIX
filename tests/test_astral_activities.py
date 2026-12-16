@@ -877,8 +877,9 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn(stale_mythic, member.roles)
         self.assertIn(next(r for r in guild.roles if r.name == "ASTRIX • Golden Seeker"), member.roles)
         self.assertIn(next(r for r in guild.roles if r.name == "ASTRIX • Mythic Chosen"), member.roles)
-        self.assertIn(newcomer, lower_member.roles)
-        self.assertIn(legacy_mid, lower_member.roles, "newly synced players must receive required Explorer baseline")
+        self.assertIn(newcomer, member.roles, "Explorer holders receive their Newcomer companion role")
+        self.assertNotIn(newcomer, lower_member.roles, "non-Explorer members must not receive Newcomer automatically")
+        self.assertNotIn(legacy_mid, lower_member.roles, "Explorer is opt-in and must never be auto-granted")
         explorer = next(r for r in guild.roles if r.name == "ASTRIX • Explorer")
         adventurer = next(r for r in guild.roles if r.name == "ASTRIX • Adventurer")
         self.assertLess(newcomer.position, explorer.position)
@@ -888,7 +889,7 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
         from pathlib import Path
         source = (Path(__file__).resolve().parents[1] / "museum" / "activities.py").read_text(encoding="utf-8")
         self.assertIn("async def on_ready(self):", source)
-        self.assertIn("async def on_member_join(self, member):", source)
+        self.assertNotIn("async def on_member_join(self, member):", source)
         self.assertIn('name="progression_sync"', source)
         self.assertIn("guild.chunk(cache=True)", source)
         self.assertIn("_sync_progression_role(\n                member, player=player, roles_ready=True,", source)
@@ -897,7 +898,6 @@ class ProgressionAndExchangeTests(unittest.IsolatedAsyncioTestCase):
             2,
         )
         self.assertIn("EXPLORER_ROLE_NAMES", source)
-        self.assertEqual(source.count("Protected legacy Explorer role: keep it permanently."), 2)
         self.assertNotIn("remove_roles(legacy_explorer", source)
         self.assertIn("Synchronizing progression roles…", source)
         progression_source = (Path(__file__).resolve().parents[1] / "museum" / "player_progression.py").read_text(encoding="utf-8")

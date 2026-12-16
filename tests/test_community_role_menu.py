@@ -5,16 +5,44 @@ from museum.community import (
     LocalContextAssistant,
     NotificationRoleView,
     PERMANENT_EXPLORER_ROLE_ID,
+    _resolve_astrix_newcomer_role,
 )
 
 
 class CommunityRoleMenuTests(unittest.TestCase):
-    def test_explorer_is_a_permanent_role_not_an_optional_toggle(self):
+    def test_explorer_is_an_optional_toggle_with_immutable_role_id(self):
         self.assertEqual(PERMANENT_EXPLORER_ROLE_ID, 1582443916698063035)
         view = NotificationRoleView("en")
         custom_ids = {item.custom_id for item in view.children}
-        self.assertNotIn("astrix:notification-role:toggle:explorer", custom_ids)
+        self.assertIn("astrix:notification-role:toggle:explorer", custom_ids)
         self.assertIn("astrix:notification-role:toggle:events", custom_ids)
+
+    def test_newcomer_resolver_matches_only_dedicated_astrix_role(self):
+        class Role:
+            def __init__(self, name):
+                self.name = name
+
+        class Guild:
+            roles = [
+                Role("Newcomer"),
+                Role("ASTRIX-Newcomer"),
+                Role("Explorer"),
+            ]
+
+        self.assertEqual(
+            _resolve_astrix_newcomer_role(Guild()).name,
+            "ASTRIX-Newcomer",
+        )
+
+    def test_newcomer_resolver_returns_none_when_astrix_role_is_missing(self):
+        class Role:
+            def __init__(self, name):
+                self.name = name
+
+        class Guild:
+            roles = [Role("Newcomer"), Role("Explorer")]
+
+        self.assertIsNone(_resolve_astrix_newcomer_role(Guild()))
 
     def test_adding_a_game_role_preserves_existing_other_game_roles(self):
         to_add, to_remove = _role_changes({"hsr"}, {"genshin", "wuwa"}, "add")
