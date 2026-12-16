@@ -12,6 +12,14 @@ from museum.help_i18n import help_text
 
 
 class ConstellationMemoryTests(unittest.TestCase):
+    def test_expedition_reward_remains_below_memory_and_cipher_without_currency(self):
+        self.assertEqual(activities.REWARDS["expedition"], 30)
+        self.assertEqual(activities.REWARDS["memory"], 35)
+        self.assertEqual(activities.REWARDS["cipher"], 35)
+        self.assertEqual(activities.DAILY_CAP, 100)
+        self.assertEqual(activities._activity_coin_reward("expedition", True), 0)
+        self.assertEqual(activities._activity_coin_reward("expedition", False), 0)
+
     def test_each_recall_format_has_four_unique_choices_and_the_answer(self):
         modes = ("sequence", "grid", "match", "shift", "echo", "nback", "pattern", "path")
         original_choice = random.choice
@@ -110,6 +118,63 @@ class ConstellationMemoryTests(unittest.TestCase):
         self.assertFalse(config.is_allowed_gameplay_channel(
             SimpleNamespace(category_id=123456789)
         ))
+
+
+    def test_expedition_generates_four_unique_choices_with_one_valid_answer(self):
+        for _ in range(500):
+            prompt, answer, options, explanation = activities._make_expedition_challenge("en")
+            self.assertTrue(prompt)
+            self.assertTrue(explanation)
+            self.assertIn(answer, options)
+            self.assertEqual(len(options), 4)
+            self.assertEqual(len(set(options)), 4)
+            self.assertEqual(sum(option == answer for option in options), 1)
+
+    def test_all_four_expedition_encounters_are_reachable(self):
+        modes = ("hazard_scan", "resonance", "echo_map", "relic_trace")
+        original_choice = random.choice
+        for mode in modes:
+            def choose(options, selected=mode):
+                if tuple(options) == modes:
+                    return selected
+                return original_choice(options)
+
+            with patch.object(activities.random, "choice", side_effect=choose):
+                prompt, answer, options, explanation = activities._make_expedition_challenge("en")
+            with self.subTest(mode=mode):
+                self.assertTrue(prompt)
+                self.assertTrue(explanation)
+                self.assertIn(answer, options)
+                self.assertEqual(len(options), 4)
+                self.assertEqual(len(set(options)), 4)
+
+    def test_expedition_scanner_copy_is_localized_for_supported_locales(self):
+        locales = ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de")
+        templates = (
+            "Your geode scanner reports four sectors: {scan}. Which sector is safe to enter?",
+            "The {sector} sector has a stable reading and is the safe route.",
+            "The geode core resonates at frequency {target}. Scanner readings — {scan}. Which sector matches the core?",
+            "The {sector} sector matches the core frequency of {target}.",
+            "A scout beacon sends the code '{signal}'. The field journal says the correct trail is marked by {clue}. Which sector should you follow?",
+            "The {sector} beacon carries the matching trail marker: {clue}.",
+            "The relic's signature is a repeated symbol. Trace readings — {scan}. Which sector contains the matching signature?",
+            "The {sector} trace contains the repeated relic signature ({symbol}).",
+        )
+        for locale in locales:
+            for template in templates:
+                with self.subTest(locale=locale, template=template):
+                    translated = ui_text(locale, template)
+                    self.assertNotEqual(translated, template)
+                    for placeholder in ("{scan}", "{sector}", "{target}", "{signal}", "{clue}", "{symbol}"):
+                        if placeholder in template:
+                            self.assertIn(placeholder, translated)
+
+    def test_expedition_help_is_localized_for_every_selectable_locale(self):
+        source = "Play eight Constellation Memory mechanics, four Astral Cipher formats and four Geode Expedition scanner encounters. One scored attempt per game each day."
+        for locale in ("vi", "ja", "zh-CN", "hi", "ko"):
+            with self.subTest(locale=locale):
+                self.assertNotEqual(help_text(locale, source, ui_text), source)
+
 
 
 if __name__ == "__main__":

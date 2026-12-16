@@ -141,6 +141,87 @@ def _make_cipher_challenge(language):
 
 
 
+
+def _make_expedition_challenge(language):
+    """Generate one of four scanner-led Geode Expedition encounters."""
+    sectors = ("North", "East", "South", "West")
+    mode = random.choice(("hazard_scan", "resonance", "echo_map", "relic_trace"))
+    answer = random.choice(sectors)
+
+    if mode == "hazard_scan":
+        hazards = {sector: random.choice(("unstable", "toxic", "blocked")) for sector in sectors}
+        hazards[answer] = "stable"
+        scan = " | ".join(
+            f"{_tr(language, sector)}: {_tr(language, hazards[sector])}"
+            for sector in sectors
+        )
+        prompt = _tr(
+            language,
+            "Your geode scanner reports four sectors: {scan}. Which sector is safe to enter?",
+            scan=scan,
+        )
+        explanation = _tr(
+            language, "The {sector} sector has a stable reading and is the safe route.",
+            sector=_tr(language, answer),
+        )
+
+    elif mode == "resonance":
+        target = random.randint(2, 8)
+        readings = {sector: random.choice([n for n in range(1, 10) if n != target]) for sector in sectors}
+        readings[answer] = target
+        scan = " | ".join(f"{_tr(language, sector)}: {readings[sector]}" for sector in sectors)
+        prompt = _tr(
+            language,
+            "The geode core resonates at frequency {target}. Scanner readings — {scan}. Which sector matches the core?",
+            target=target, scan=scan,
+        )
+        explanation = _tr(
+            language, "The {sector} sector matches the core frequency of {target}.",
+            sector=_tr(language, answer), target=target,
+        )
+
+    elif mode == "echo_map":
+        clues = {
+            "North": _tr(language, "frost"),
+            "East": _tr(language, "static"),
+            "South": _tr(language, "whispers"),
+            "West": _tr(language, "crystal chimes"),
+        }
+        prompt = _tr(
+            language,
+            "A scout beacon sends the code '{signal}'. The field journal says the correct trail is marked by {clue}. Which sector should you follow?",
+            signal=random.choice(("A7-19", "C2-44", "M8-03", "R5-21")),
+            clue=clues[answer],
+        )
+        explanation = _tr(
+            language, "The {sector} beacon carries the matching trail marker: {clue}.",
+            sector=_tr(language, answer), clue=clues[answer],
+        )
+
+    else:  # relic_trace
+        symbols = ("✦", "◆", "☾", "◇")
+        traces = {sector: random.sample(symbols, 3) for sector in sectors}
+        pair = random.choice(symbols)
+        traces[answer] = [pair, random.choice([s for s in symbols if s != pair]), pair]
+        scan = " | ".join(
+            f"{_tr(language, sector)}: {' '.join(traces[sector])}" for sector in sectors
+        )
+        prompt = _tr(
+            language,
+            "The relic's signature is a repeated symbol. Trace readings — {scan}. Which sector contains the matching signature?",
+            scan=scan,
+        )
+        explanation = _tr(
+            language, "The {sector} trace contains the repeated relic signature ({symbol}).",
+            sector=_tr(language, answer), symbol=pair,
+        )
+
+    options = list(sectors)
+    random.shuffle(options)
+    return prompt, answer, options, explanation
+
+
+
 def _make_memory_challenge(language):
     """Generate one of eight distinct memory-game mechanics."""
     symbol_sets = [
@@ -398,7 +479,7 @@ class MemoryReadyView(discord.ui.View):
 
 
 class AstralActivities(commands.Cog):
-    """Three daily skill games with a small Coin bonus and no rare Dig drops."""
+    """Three daily skill games with Dig-safe leaderboard rewards."""
 
     def __init__(self, bot):
         self.bot = bot
@@ -498,16 +579,7 @@ class AstralActivities(commands.Cog):
         elif key == "cipher":
             prompt, answer, options, explanation = _make_cipher_challenge(language)
         else:
-            route = random.choice([
-                ("Crystal Bridge", "Safe route", "Trap", "Hidden cache"),
-                ("Echo Cavern", "Hidden cache", "Safe route", "Trap"),
-                ("Fallen Observatory", "Trap", "Hidden cache", "Safe route"),
-            ])
-            location, *outcomes = route
-            options = ["Left", "Center", "Right"]
-            answer = options[outcomes.index("Hidden cache")]
-            prompt = _tr(language, "Your scout reaches {location}. Three paths lie ahead. Find the hidden cache!", location=location)
-            explanation = _tr(language, "The hidden cache was behind {path}.", path=answer)
+            prompt, answer, options, explanation = _make_expedition_challenge(language)
         embed = discord.Embed(
             title=ui_text(language, LABELS[key]),
             description=ui_text(language, prompt),
