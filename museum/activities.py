@@ -260,6 +260,7 @@ class AstralActivities(commands.Cog):
         async with game._user_lock(uid):
             data = game._load_saves()
             player = game._get_player(str(uid), data)
+            language = normalize_language(player.get("language", "en"))
             record = player.get("astral_activities")
             if not isinstance(record, dict) or record.get("date") != _today():
                 record = {"date": _today(), "played": [], "points": 0, "wins": 0}
