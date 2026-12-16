@@ -144,6 +144,16 @@ class AstralActivities(commands.Cog):
         await ctx.send("🎮 Gameplay commands are only available in the designated ASTRIX game categories.")
         return False
 
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if is_allowed_gameplay_channel(interaction.channel):
+            return True
+        message = "🎮 Gameplay commands are only available in the designated ASTRIX game categories."
+        if interaction.response.is_done():
+            await interaction.followup.send(message, ephemeral=True)
+        else:
+            await interaction.response.send_message(message, ephemeral=True)
+        return False
+
     def _game(self):
         return self.bot.get_cog("MuseumGame")
 
