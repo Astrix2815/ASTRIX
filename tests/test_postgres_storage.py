@@ -198,6 +198,61 @@ class PostgresConcurrentWriteTests(unittest.TestCase):
             self.assertEqual(result["123"]["coins"], 130)
             self.assertEqual(connection.fake_cursor.records["123"]["coins"], 130)
 
+    def test_merges_concurrent_increments_for_different_fragment_entries(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            storage, connection, modules = self._storage(
+                tmp, {"123": {"fragments": {"Alpha": 1, "Beta": 1}}}
+            )
+            snapshot = {"123": {"fragments": {"Alpha": 2, "Beta": 1}}}
+            with patch.dict(sys.modules, modules):
+                result = asyncio.run(storage._persist_postgres(
+                    json.dumps(snapshot),
+                    {"123": {"fragments": {"Alpha": 1, "Beta": 1}}},
+                ))
+            connection.fake_cursor.records["123"] = {
+                "fragments": {"Alpha": 1, "Beta": 2}
+            }
+            with patch.dict(sys.modules, modules):
+                result = asyncio.run(storage._persist_postgres(
+                    json.dumps(snapshot),
+                    {"123": {"fragments": {"Alpha": 1, "Beta": 1}}},
+                ))
+            self.assertEqual(
+                result["123"]["fragments"], {"Alpha": 2, "Beta": 2}
+            )
+
+    def test_rejects_ambiguous_same_fragment_increment_instead_of_losing_reward(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            storage, connection, modules = self._storage(
+                tmp, {"123": {"fragments": {"Alpha": 2}}}
+            )
+            snapshot = {"123": {"fragments": {"Alpha": 2}}}
+            with patch.dict(sys.modules, modules):
+                with self.assertRaises(load("storage").SaveConflictError):
+                    asyncio.run(storage._persist_postgres(
+                        json.dumps(snapshot),
+                        {"123": {"fragments": {"Alpha": 1}}},
+                    ))
+            self.assertEqual(
+                connection.fake_cursor.records["123"]["fragments"]["Alpha"], 2
+            )
+
+    def test_rejects_concurrent_fragment_unlock_removal_without_overwriting(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            storage, connection, modules = self._storage(
+                tmp, {"123": {"fragments": {"Alpha": 3}}}
+            )
+            snapshot = {"123": {"fragments": {}}}
+            with patch.dict(sys.modules, modules):
+                with self.assertRaises(load("storage").SaveConflictError):
+                    asyncio.run(storage._persist_postgres(
+                        json.dumps(snapshot),
+                        {"123": {"fragments": {"Alpha": 2}}},
+                    ))
+            self.assertEqual(
+                connection.fake_cursor.records["123"]["fragments"]["Alpha"], 3
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
