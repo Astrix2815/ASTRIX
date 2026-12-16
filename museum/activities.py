@@ -689,6 +689,7 @@ class AstralActivities(commands.Cog):
 
     def __init__(self, bot):
         self.bot = bot
+        self._progression_reconcile_started = False
 
     _PROGRESSION_ROLE_TIERS = (
         (5, "ASTRIX • Lv.05 — Wayfinder", 0x778899),
@@ -700,7 +701,7 @@ class AstralActivities(commands.Cog):
         (100, "ASTRIX • Lv.100 — Paragon", 0xF1C40F),
     )
 
-    async def _sync_progression_role(self, member):
+    async def _sync_progression_role(self, member, player=None):
         """Keep exactly the highest earned ASTRIX level role; never touch other roles."""
         if not isinstance(member, discord.Member) or member.guild is None:
             return
@@ -712,7 +713,8 @@ class AstralActivities(commands.Cog):
         if game is None:
             return
         try:
-            player = await asyncio.to_thread(game._load_player_snapshot, str(member.id))
+            if player is None:
+                player = await asyncio.to_thread(game._load_player_snapshot, str(member.id))
             level = max(1, int(player.get("museum_lv", 1) or 1))
         except (TypeError, ValueError, AttributeError):
             return
@@ -770,6 +772,65 @@ class AstralActivities(commands.Cog):
     @commands.Cog.listener()
     async def on_member_join(self, member):
         await self._sync_progression_role(member)
+
+    @commands.Cog.listener()
+    async def on_ready(self):
+        """One-time recovery pass for saved players already in the guild."""
+        if self._progression_reconcile_started:
+            return
+        self._progression_reconcile_started = True
+        game = self._game()
+        if game is None:
+            return
+        try:
+            data = await asyncio.to_thread(game._load_saves)
+        except Exception:
+            self._progression_reconcile_started = False
+            return
+        for guild in self.bot.guilds:
+            bot_member = guild.me
+            if bot_member is None or not bot_member.guild_permissions.manage_roles:
+                continue
+            try:
+                await guild.chunk(cache=True)
+            except (discord.Forbidden, discord.HTTPException):
+                pass
+            for member in guild.members:
+                player = data.get(str(member.id))
+                if not isinstance(player, dict):
+                    continue
+                try:
+                    level = int(player.get("museum_lv", 1) or 1)
+                except (TypeError, ValueError):
+                    continue
+                if level < self._PROGRESSION_ROLE_TIERS[0][0]:
+                    continue
+                await self._sync_progression_role(member, player=player)
+                await asyncio.sleep(0.15)
+
+    @commands.command(name="progression_sync", hidden=True)
+    @commands.is_owner()
+    async def progression_sync_cmd(self, ctx):
+        """Owner recovery tool: reconcile saved players' level roles in this guild."""
+        if ctx.guild is None:
+            return await ctx.send("Run this command inside the ASTRIX server.")
+        game = self._game()
+        if game is None:
+            return await ctx.send("The Museum systems are still loading.")
+        try:
+            data = await asyncio.to_thread(game._load_saves)
+            await ctx.guild.chunk(cache=True)
+        except (discord.Forbidden, discord.HTTPException):
+            return await ctx.send("I need the Server Members Intent and Manage Roles permission to reconcile roles.")
+        checked = 0
+        for member in ctx.guild.members:
+            player = data.get(str(member.id))
+            if not isinstance(player, dict):
+                continue
+            await self._sync_progression_role(member, player=player)
+            checked += 1
+            await asyncio.sleep(0.15)
+        await ctx.send(f"Progression role reconciliation finished: checked {checked} saved members.")
 
     async def _interaction_allowed(self, interaction):
         if is_allowed_gameplay_channel(interaction.channel):
