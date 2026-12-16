@@ -9794,6 +9794,81 @@ PHRASES.setdefault("ko", {}).update({
     "Center": "가운데",
     "Right": "오른쪽",
 })
+PHRASES.setdefault("vi", {}).update({
+    "Constellation Memory": "Ký ức Chòm sao",
+    "I memorized it": "Tôi đã ghi nhớ",
+    "This challenge belongs to another player.": "Thử thách này thuộc về người chơi khác.",
+    "Which sequence matches the exact order you memorized?": "Chuỗi nào khớp chính xác với thứ tự bạn vừa ghi nhớ?",
+    "Choose the sequence in the reverse order.": "Hãy chọn chuỗi theo thứ tự ngược lại.",
+    "Which symbol appeared at position {position}?": "Ký hiệu nào xuất hiện ở vị trí {position}?",
+    "How many times did {symbol} appear?": "Ký hiệu {symbol} xuất hiện bao nhiêu lần?",
+    "The correct sequence was {answer}.": "Chuỗi chính xác là {answer}.",
+    "Read backwards, the sequence was {answer}.": "Khi đọc ngược, chuỗi là {answer}.",
+    "The symbol at position {position} was {answer}.": "Ký hiệu ở vị trí {position} là {answer}.",
+    "The symbol {symbol} appeared {count} times.": "Ký hiệu {symbol} xuất hiện {count} lần.",
+    "Memorize these five symbols. They will disappear when you continue: {sequence}": "Hãy ghi nhớ năm ký hiệu này. Chúng sẽ biến mất khi bạn tiếp tục: {sequence}"
+})
+
+PHRASES.setdefault("ja", {}).update({
+    "Constellation Memory": "星座の記憶",
+    "I memorized it": "覚えました",
+    "This challenge belongs to another player.": "このチャレンジは別のプレイヤーのものです。",
+    "Which sequence matches the exact order you memorized?": "覚えた順番と完全に一致する並びはどれですか？",
+    "Choose the sequence in the reverse order.": "逆順の並びを選んでください。",
+    "Which symbol appeared at position {position}?": "{position}番目に表示された記号はどれですか？",
+    "How many times did {symbol} appear?": "{symbol}は何回表示されましたか？",
+    "The correct sequence was {answer}.": "正しい並びは{answer}でした。",
+    "Read backwards, the sequence was {answer}.": "逆順にすると、並びは{answer}でした。",
+    "The symbol at position {position} was {answer}.": "{position}番目の記号は{answer}でした。",
+    "The symbol {symbol} appeared {count} times.": "{symbol}は{count}回表示されました。",
+    "Memorize these five symbols. They will disappear when you continue: {sequence}": "この5つの記号を覚えてください。続行すると消えます: {sequence}"
+})
+
+PHRASES.setdefault("zh-CN", {}).update({
+    "Constellation Memory": "星座记忆",
+    "I memorized it": "我记住了",
+    "This challenge belongs to another player.": "此挑战属于另一位玩家。",
+    "Which sequence matches the exact order you memorized?": "哪一组符号顺序与你记住的完全一致？",
+    "Choose the sequence in the reverse order.": "请选择倒序排列的符号序列。",
+    "Which symbol appeared at position {position}?": "第 {position} 位出现的是哪个符号？",
+    "How many times did {symbol} appear?": "符号 {symbol} 出现了几次？",
+    "The correct sequence was {answer}.": "正确顺序是 {answer}。",
+    "Read backwards, the sequence was {answer}.": "倒序排列为 {answer}。",
+    "The symbol at position {position} was {answer}.": "第 {position} 位的符号是 {answer}。",
+    "The symbol {symbol} appeared {count} times.": "符号 {symbol} 出现了 {count} 次。",
+    "Memorize these five symbols. They will disappear when you continue: {sequence}": "请记住这五个符号。继续后它们将会消失：{sequence}"
+})
+
+PHRASES.setdefault("hi", {}).update({
+    "Constellation Memory": "नक्षत्र स्मृति",
+    "I memorized it": "मैंने याद कर लिया",
+    "This challenge belongs to another player.": "यह चुनौती किसी अन्य खिलाड़ी की है।",
+    "Which sequence matches the exact order you memorized?": "आपको याद किए गए बिल्कुल सही क्रम से कौन-सी श्रृंखला मेल खाती है?",
+    "Choose the sequence in the reverse order.": "उल्टे क्रम वाली श्रृंखला चुनें।",
+    "Which symbol appeared at position {position}?": "स्थान {position} पर कौन-सा चिह्न था?",
+    "How many times did {symbol} appear?": "{symbol} कितनी बार दिखाई दिया?",
+    "The correct sequence was {answer}.": "सही क्रम {answer} था।",
+    "Read backwards, the sequence was {answer}.": "उल्टा पढ़ने पर क्रम {answer} था।",
+    "The symbol at position {position} was {answer}.": "स्थान {position} पर {answer} चिह्न था।",
+    "The symbol {symbol} appeared {count} times.": "{symbol} चिह्न {count} बार दिखाई दिया।",
+    "Memorize these five symbols. They will disappear when you continue: {sequence}": "इन पाँच चिह्नों को याद रखें। आगे बढ़ने पर ये गायब हो जाएँगे: {sequence}"
+})
+
+PHRASES.setdefault("ko", {}).update({
+    "Constellation Memory": "별자리 기억",
+    "I memorized it": "기억했어요",
+    "This challenge belongs to another player.": "이 도전은 다른 플레이어의 것입니다.",
+    "Which sequence matches the exact order you memorized?": "기억한 순서와 정확히 일치하는 배열은 무엇인가요?",
+    "Choose the sequence in the reverse order.": "역순으로 배열된 시퀀스를 선택하세요.",
+    "Which symbol appeared at position {position}?": "{position}번째에 나타난 기호는 무엇인가요?",
+    "How many times did {symbol} appear?": "{symbol} 기호는 몇 번 나타났나요?",
+    "The correct sequence was {answer}.": "정답 순서는 {answer}입니다.",
+    "Read backwards, the sequence was {answer}.": "거꾸로 읽은 순서는 {answer}입니다.",
+    "The symbol at position {position} was {answer}.": "{position}번째 기호는 {answer}입니다.",
+    "The symbol {symbol} appeared {count} times.": "{symbol} 기호는 {count}번 나타났습니다.",
+    "Memorize these five symbols. They will disappear when you continue: {sequence}": "이 다섯 기호를 기억하세요. 계속하면 사라집니다: {sequence}"
+})
+
 def ui_text(language: str | None, value: str) -> str:
     """Translate UI labels safely without rewriting game data or user content.
 
