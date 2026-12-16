@@ -16,7 +16,7 @@ from museum.community_source_reliability import parse_evidence_reliability
 
 _FACTUAL_MARKERS = re.compile(
     r"\b(what|why|when|where|which|who|how many|how much|how does|does|is there|"
-    r"what is|is\\s+(?:this|that|there|it|the|a|an)|tell me about|explain|compare|recommend|current|latest|price|date|"
+    r"what is|is\s+(?:this|that|there|it|the|a|an)|tell me about|explain|compare|recommend|current|latest|price|date|"
     r"là gì|tại sao|khi nào|ở đâu|bao nhiêu|như thế nào|giải thích|so sánh|"
     r"mới nhất|hiện tại|có phải|làm sao)\b",
     re.IGNORECASE,
@@ -52,7 +52,7 @@ def requires_grounded_evidence(question: str) -> bool:
         r"क्या|क्यों|कब|कहाँ|कितना|कैसे|कौन|वर्तमान|नवीनतम|"
         r"qué|por qué|cuándo|dónde|cuánto|cómo|cuál|actual|último|"
         r"quoi|pourquoi|quand|où|combien|comment|quel|actuel|dernier|"
-        r"was\\s+ist|warum|wann|wo|wie viel|wie|welche|aktuell|neueste)"
+        r"was\s+ist|warum|wann|wo|wie viel|wie|welche|aktuell|neueste)"
     )
     return bool(multilingual_markers.search(value))
 
