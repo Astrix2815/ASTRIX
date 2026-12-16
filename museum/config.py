@@ -234,6 +234,17 @@ SHOP_ITEMS = {
 }
 
 ACHIEVEMENTS = [
+    {"id": "arcade_memory_first", "name": "Mind of the Constellation", "title": "Star Rememberer", "desc": "Win your first Constellation Memory challenge.", "reward_coins": 0, "buff_type": "income", "buff_val": 0.0, "buff_text": "Cosmetic title"},
+    {"id": "arcade_memory_veteran", "name": "Living Constellation", "title": "Memory Keeper", "desc": "Win 10 Constellation Memory challenges.", "reward_coins": 0, "buff_type": "income", "buff_val": 0.0, "buff_text": "Cosmetic title"},
+    {"id": "arcade_cipher_first", "name": "Cipher Initiate", "title": "Rune Decoder", "desc": "Win your first Astral Cipher challenge.", "reward_coins": 0, "buff_type": "income", "buff_val": 0.0, "buff_text": "Cosmetic title"},
+    {"id": "arcade_cipher_veteran", "name": "Cipher Savant", "title": "Codebreaker", "desc": "Win 10 Astral Cipher challenges.", "reward_coins": 0, "buff_type": "income", "buff_val": 0.0, "buff_text": "Cosmetic title"},
+    {"id": "arcade_expedition_first", "name": "Geode Pathfinder", "title": "Deep Scanner", "desc": "Win your first Geode Expedition challenge.", "reward_coins": 0, "buff_type": "income", "buff_val": 0.0, "buff_text": "Cosmetic title"},
+    {"id": "arcade_expedition_veteran", "name": "Core Cartographer", "title": "Geode Seeker", "desc": "Win 10 Geode Expedition challenges.", "reward_coins": 0, "buff_type": "income", "buff_val": 0.0, "buff_text": "Cosmetic title"},
+    {"id": "arcade_raid_first", "name": "Rift Vanguard", "title": "Warden Breaker", "desc": "Win your first Astral Raid challenge.", "reward_coins": 0, "buff_type": "income", "buff_val": 0.0, "buff_text": "Cosmetic title"},
+    {"id": "arcade_raid_veteran", "name": "Astral Tactician", "title": "Rift Tactician", "desc": "Win 10 Astral Raid challenges.", "reward_coins": 0, "buff_type": "income", "buff_val": 0.0, "buff_text": "Cosmetic title"},
+    {"id": "arcade_all_four", "name": "Fourfold Challenger", "title": "Arcade Virtuoso", "desc": "Win at least once in all four Astral Arcade games.", "reward_coins": 0, "buff_type": "income", "buff_val": 0.0, "buff_text": "Cosmetic title"},
+    {"id": "arcade_50_wins", "name": "Hall of Champions", "title": "Arcade Champion", "desc": "Win 50 Astral Arcade challenges in total.", "reward_coins": 0, "buff_type": "income", "buff_val": 0.0, "buff_text": "Cosmetic title"},
+    {"id": "arcade_1000_ap", "name": "Astral High Scorer", "title": "AP Luminary", "desc": "Earn 1,000 lifetime Astral Points.", "reward_coins": 0, "buff_type": "income", "buff_val": 0.0, "buff_text": "Cosmetic title"},
     {
         "id": "novice_curator",
         "name": "Novice Curator",
