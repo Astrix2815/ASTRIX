@@ -1569,7 +1569,9 @@ class AstralActivities(commands.Cog):
         bot_member = ctx.guild.me
         if bot_member is None or not bot_member.guild_permissions.manage_roles:
             return await ctx.send("I need Manage Roles permission before synchronizing roles.")
+        print("[ASTRIX] progression_sync preparing managed roles.", flush=True)
         setup_status = await self._ensure_progression_roles(ctx.guild)
+        print(f"[ASTRIX] progression_sync role preparation result: {setup_status}.", flush=True)
         if setup_status != "ready":
             explanations = {
                 "missing_role_permission": "I cannot create/edit roles. Check Manage Roles.",
