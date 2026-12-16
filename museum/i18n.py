@@ -9684,6 +9684,36 @@ PHRASES.setdefault("ko", {}).update({
     "✦ Astral Activities — Hall of Explorers": "✦ 아스트랄 활동 — 탐험가 명예의 전당",
 })
 
+PHRASES.setdefault("vi", {}).update({
+    "View this week's Astral Activities leaderboard": "Xem bảng xếp hạng Hoạt động Thiên hà tuần này",
+    "✦ Astral Activities — Weekly Constellation": "✦ Hoạt động Thiên hà — Chòm sao tuần",
+    "No scores this week yet. Be the first explorer!": "Tuần này chưa có điểm. Hãy là nhà thám hiểm đầu tiên!",
+    "No scores yet. Be the first explorer!": "Chưa có điểm nào. Hãy là nhà thám hiểm đầu tiên!",
+})
+PHRASES.setdefault("ja", {}).update({
+    "View this week's Astral Activities leaderboard": "今週の星界アクティビティランキングを表示",
+    "✦ Astral Activities — Weekly Constellation": "✦ 星界アクティビティ — 週間星座",
+    "No scores this week yet. Be the first explorer!": "今週のスコアはまだありません。最初の探検者になりましょう！",
+    "No scores yet. Be the first explorer!": "スコアはまだありません。最初の探検者になりましょう！",
+})
+PHRASES.setdefault("zh-CN", {}).update({
+    "View this week's Astral Activities leaderboard": "查看本周星界活动排行榜",
+    "✦ Astral Activities — Weekly Constellation": "✦ 星界活动 — 每周星图",
+    "No scores this week yet. Be the first explorer!": "本周还没有分数，成为第一位探索者吧！",
+    "No scores yet. Be the first explorer!": "还没有分数，成为第一位探索者吧！",
+})
+PHRASES.setdefault("hi", {}).update({
+    "View this week's Astral Activities leaderboard": "इस सप्ताह का एस्ट्रल गतिविधियाँ लीडरबोर्ड देखें",
+    "✦ Astral Activities — Weekly Constellation": "✦ एस्ट्रल गतिविधियाँ — साप्ताहिक नक्षत्र",
+    "No scores this week yet. Be the first explorer!": "इस सप्ताह अभी कोई अंक नहीं हैं। पहले खोजकर्ता बनें!",
+    "No scores yet. Be the first explorer!": "अभी कोई अंक नहीं हैं। पहले खोजकर्ता बनें!",
+})
+PHRASES.setdefault("ko", {}).update({
+    "View this week's Astral Activities leaderboard": "이번 주 아스트랄 활동 순위 보기",
+    "✦ Astral Activities — Weekly Constellation": "✦ 아스트랄 활동 — 주간 별자리",
+    "No scores this week yet. Be the first explorer!": "이번 주 점수가 아직 없습니다. 첫 번째 탐험가가 되어 보세요!",
+    "No scores yet. Be the first explorer!": "아직 점수가 없습니다. 첫 번째 탐험가가 되어 보세요!",
+})
 def ui_text(language: str | None, value: str) -> str:
     """Translate UI labels safely without rewriting game data or user content.
 
