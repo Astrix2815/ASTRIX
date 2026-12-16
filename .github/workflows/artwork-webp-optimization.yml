@@ -1,0 +1,47 @@
+name: Artwork WebP Optimization (review artifact)
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_edge:
+        description: Maximum output image edge in pixels
+        required: true
+        default: "2560"
+      quality:
+        description: WebP quality (1-100)
+        required: true
+        default: "88"
+
+permissions:
+  contents: read
+
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout current main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install image processor
+        run: python -m pip install --disable-pip-version-check Pillow==11.1.0
+      - name: Generate isolated derivatives and verify them
+        run: |
+          python scripts/optimize_artwork.py \
+            --root . \
+            --output "$RUNNER_TEMP/astrix-artwork-webp" \
+            --max-edge "\${{ inputs.max_edge }}" \
+            --quality "\${{ inputs.quality }}"
+      - name: Upload derivatives and reference manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: astrix-artwork-webp-review
+          path: \${{ runner.temp }}/astrix-artwork-webp/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
