@@ -112,7 +112,8 @@ class ConstellationMemoryTests(unittest.TestCase):
             "PRIVATE SOLO SESSION", "MISSION / CHALLENGE",
             "SCANNER / INTELLIGENCE", "SESSION STATUS",
             "SCORE RUN COMPLETE", "PRACTICE COMPLETE",
-            "CORRECT", "REVIEW", "ACHIEVEMENTS",
+            "CORRECT", "REVIEW", "ACHIEVEMENTS", "WINS", "WIN RATE",
+            "PRACTICE", "AVAILABLE", "up to", "DAILY AP BALANCE", "remaining",
         )
         for locale in ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de"):
             for label in labels:
