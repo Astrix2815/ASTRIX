@@ -137,6 +137,28 @@ class RepositoryRetrievalTests(unittest.TestCase):
         self.assertEqual(first_stats["token_misses"], 1)
         self.assertLessEqual(second_stats["token_size"], 4096)
 
+
+    def test_repository_query_results_are_cached_without_crossing_locale_or_catalogue(self):
+        from museum.community_retrieval import retrieve_repository_documents
+        clear_retrieval_cache()
+        first = retrieve_repository_documents("Astral Geode price", "en")
+        after_first = retrieval_cache_stats()
+        second = retrieve_repository_documents("Astral Geode price", "en")
+        after_second = retrieval_cache_stats()
+        self.assertEqual(first, second)
+        self.assertEqual(after_first["query_misses"], 1)
+        self.assertGreaterEqual(after_second["query_hits"], 1)
+        retrieve_repository_documents("Astral Geode price", "vi")
+        after_locale = retrieval_cache_stats()
+        self.assertEqual(after_locale["query_misses"], 2)
+        catalog = ({
+            "name": "timezone", "aliases": "tz", "signature": "set <zone>",
+            "description": "Set timezone", "category": "utility",
+        },)
+        retrieve_repository_documents("timezone command", "en", command_catalog=catalog)
+        after_catalog = retrieval_cache_stats()
+        self.assertEqual(after_catalog["query_misses"], 3)
+
     def test_multilingual_normalization_views_are_cached_and_reused(self):
         from museum.community_retrieval import _normalization_views
         clear_retrieval_cache()
