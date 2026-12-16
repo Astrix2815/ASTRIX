@@ -66,7 +66,7 @@ def _normalization_views(value: str, language: str) -> tuple[str, ...]:
     return tuple(normalize_message(raw, locale).casefold() for locale in locales)
 
 
-def _tokens(value: str, language: str = "en") -> list[str]:
+def _tokens_uncached(value: str, language: str = "en") -> list[str]:
     """Tokenize mixed-language input without assuming the UI locale is its language.
 
     Merge bounded normalization views for the detected language, saved UI locale
@@ -107,6 +107,17 @@ def _tokens(value: str, language: str = "en") -> list[str]:
             seen.add(concept)
             result.append(concept)
     return result
+
+
+@lru_cache(maxsize=4096)
+def _token_cache(value: str, language: str) -> tuple[str, ...]:
+    """Cache immutable query tokens for repeated short community questions."""
+    return tuple(_tokens_uncached(value, language))
+
+
+def _tokens(value: str, language: str = "en") -> list[str]:
+    """Return a fresh list backed by a bounded immutable token cache."""
+    return list(_token_cache(str(value or ""), language))
 
 
 def build_knowledge_corpus(
@@ -299,12 +310,16 @@ def retrieval_cache_stats() -> dict[str, int]:
     """Expose bounded index-cache counters without revealing query contents."""
     info = _document_index.cache_info()
     normalized = _normalization_views.cache_info()
+    tokens = _token_cache.cache_info()
     return {
         "hits": info.hits, "misses": info.misses,
         "size": info.currsize, "max_size": info.maxsize,
         "normalization_hits": normalized.hits,
         "normalization_misses": normalized.misses,
         "normalization_size": normalized.currsize,
+        "token_hits": tokens.hits,
+        "token_misses": tokens.misses,
+        "token_size": tokens.currsize,
     }
 
 
@@ -312,6 +327,7 @@ def clear_retrieval_cache() -> None:
     """Clear cached token statistics, primarily for deterministic tests."""
     _document_index.cache_clear()
     _normalization_views.cache_clear()
+    _token_cache.cache_clear()
 
 
 def _bm25(
