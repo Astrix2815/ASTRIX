@@ -13,7 +13,7 @@ import logging
 import os
 import re
 import time
-from collections import OrderedDict
+from collections import OrderedDict, deque
 from collections.abc import Mapping, Sequence
 
 import aiohttp
@@ -305,6 +305,7 @@ class CommunityAI:
         self._state_lock = asyncio.Lock()
         self._response_cache: OrderedDict[str, tuple[float, str]] = OrderedDict()
         self._inflight: dict[str, asyncio.Task] = {}
+        self._provider_latency_ms = deque(maxlen=200)
         self._metrics = {
             "requests": 0,
             "cache_hits": 0,
@@ -342,13 +343,25 @@ class CommunityAI:
         return self.provider in {"gemini", "openai", "groq", "openrouter"} and bool(self.model)
 
     def metrics_snapshot(self) -> dict:
-        """Return process-local counters only; never returns secrets or message text."""
+        """Return aggregate process-local counters and latency only; no user content."""
+        samples = sorted(self._provider_latency_ms)
+        def percentile(p: float) -> float | None:
+            if not samples:
+                return None
+            index = min(len(samples) - 1, max(0, int(round((len(samples) - 1) * p))))
+            return round(samples[index], 2)
         return {
             **self._metrics,
             "inflight": len(self._inflight),
             "cache_entries": len(self._response_cache),
             "max_concurrency": self.max_concurrency,
             "max_queue": self.max_queue,
+            "provider_latency_ms": {
+                "samples": len(samples),
+                "last": round(self._provider_latency_ms[-1], 2) if samples else None,
+                "p50": percentile(0.50),
+                "p95": percentile(0.95),
+            },
         }
 
     async def start(self) -> None:
@@ -561,6 +574,7 @@ class CommunityAI:
             return None
 
         worker_acquired = False
+        provider_started_at = None
         try:
             try:
                 await asyncio.wait_for(
@@ -602,6 +616,7 @@ class CommunityAI:
                 parser = extract_openai_text
 
             self._metrics["provider_calls"] += 1
+            provider_started_at = time.perf_counter()
             session = await self._get_session()
             async with session.post(url, headers=headers, json=payload) as response:
                 if response.status != 200:
@@ -686,6 +701,10 @@ class CommunityAI:
             )
             return None
         finally:
+            if provider_started_at is not None:
+                self._provider_latency_ms.append(
+                    (time.perf_counter() - provider_started_at) * 1000.0
+                )
             if worker_acquired:
                 self._worker_slots.release()
             self._admission_slots.release()
