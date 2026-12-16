@@ -10153,6 +10153,12 @@ _ARCADE_COPY = {
         "Spendable Astral Points": "Verfügbare Astral-Punkte",
     }
 }
+_ARCADE_COPY["vi"]["Exchange earned Astral Points for limited weekly supplies"] = "Đổi Điểm Astral đã kiếm được lấy tài nguyên với hạn mức riêng mỗi tuần."
+_ARCADE_COPY["ja"]["Exchange earned Astral Points for limited weekly supplies"] = "獲得したAstralポイントを週間上限内で資源と交換します。"
+_ARCADE_COPY["zh-CN"]["Exchange earned Astral Points for limited weekly supplies"] = "使用已获得的星界积分兑换资源，每周兑换数量有限。"
+_ARCADE_COPY["hi"]["Exchange earned Astral Points for limited weekly supplies"] = "अर्जित एस्ट्रल पॉइंट्स को साप्ताहिक सीमा के भीतर संसाधनों से बदलें।"
+_ARCADE_COPY["ko"]["Exchange earned Astral Points for limited weekly supplies"] = "획득한 아스트랄 포인트를 주간 한도 내에서 자원으로 교환하세요。"
+
 for _locale, _phrases in _ARCADE_COPY.items():
     PHRASES.setdefault(_locale, {}).update(_phrases)
 
