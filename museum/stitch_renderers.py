@@ -2082,6 +2082,34 @@ def render_build_page(data: dict, tab: int = 0, art_path: str | None = None,
 
 
 @_localized_banner
+def _wrap_preserving_lines(draw, value, font, max_width: int, max_lines: int) -> list[str]:
+    """Wrap each supplied row independently so grids and scanner tables stay legible."""
+    raw = _banner_text(value)
+    paragraphs = raw.splitlines() or [raw]
+    lines: list[str] = []
+    truncated = False
+    for index, paragraph in enumerate(paragraphs):
+        if not paragraph.strip():
+            if lines and len(lines) < max_lines:
+                lines.append("")
+            continue
+        remaining = max_lines - len(lines)
+        if remaining <= 0:
+            truncated = True
+            break
+        wrapped = _wrap(draw, paragraph, font, max_width, remaining)
+        lines.extend(wrapped)
+        if len(wrapped) >= remaining and index < len(paragraphs) - 1:
+            truncated = True
+            break
+    if truncated and lines:
+        last = lines[-1]
+        while last and draw.textlength(last + "…", font=font) > max_width:
+            last = last[:-1].rstrip()
+        lines[-1] = last + "…"
+    return lines[:max_lines]
+
+
 def render_activity_banner(game: str, difficulty: str = "MEDIUM",
                            mode: str = "SCORE RUN", title: str = "",
                            subtitle: str = "", prompt: str = "",
@@ -2140,7 +2168,7 @@ def render_activity_banner(game: str, difficulty: str = "MEDIUM",
         _panel(draw, box, heading, accent=color, fill=ui.SURFACE_LOW)
         x0, y0, x1, y1 = box
         value = str(content or "Awaiting challenge data.")
-        lines = _wrap(draw, value, _font(text_size), x1 - x0 - 42, line_count)
+        lines = _wrap_preserving_lines(draw, value, _font(text_size), x1 - x0 - 42, line_count)
         _draw_lines(draw, x0 + 22, y0 + 54, lines, text_size,
                     ui.ON_SURFACE, leading=int(text_size * 1.45))
     # A thin footer rule echoes the Stitch component system without competing
