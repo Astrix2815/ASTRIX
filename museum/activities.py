@@ -1652,7 +1652,10 @@ class AstralActivities(commands.Cog):
         # Owner maintenance commands are not gameplay and must work outside
         # the two gameplay categories. Each admin command still verifies ownership.
         command = getattr(ctx, "command", None)
-        qualified = str(getattr(command, "qualified_name", ""))
+        qualified = str(
+            getattr(command, "qualified_name", None)
+            or getattr(command, "name", "")
+        )
         if qualified in {"progression_sync", "progression_role"}:
             return True
         if qualified.startswith("activities admin") and await _is_progression_owner(ctx):
