@@ -1536,9 +1536,30 @@ class AstralActivities(commands.Cog):
         )
 
     @commands.command(name="progression_sync", hidden=True)
-    @commands.check(_is_progression_owner)
     async def progression_sync_cmd(self, ctx):
         """Owner-only full audit and reconciliation of progression roles."""
+        if not await _is_progression_owner(ctx):
+            guild = getattr(ctx, "guild", None)
+            author = getattr(ctx, "author", None)
+            permissions = getattr(author, "guild_permissions", None)
+            print(
+                "[ASTRIX] progression_sync access denied: "
+                f"user_id={getattr(author, 'id', None)}, "
+                f"guild_id={getattr(guild, 'id', None)}, "
+                f"guild_owner_id={getattr(guild, 'owner_id', None)}, "
+                f"administrator={getattr(permissions, 'administrator', False)}.",
+                flush=True,
+            )
+            return await ctx.send(
+                "Access denied: this command requires the server owner, a server administrator, "
+                "or the ASTRIX bot/application owner."
+            )
+        print(
+            "[ASTRIX] progression_sync invoked: "
+            f"user_id={getattr(ctx.author, 'id', None)}, "
+            f"guild_id={getattr(ctx.guild, 'id', None)}.",
+            flush=True,
+        )
         if ctx.guild is None:
             return await ctx.send("Run this command inside the ASTRIX server.")
         game = self._game()
