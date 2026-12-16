@@ -169,6 +169,30 @@ class GenerativeRuntimeIntegrationTests(unittest.TestCase):
         self.assertIn("Firefly", answer)
         self.assertIn("25%", answer)
 
+    def test_factual_question_without_repository_evidence_skips_provider(self):
+        async def scenario():
+            assistant = LocalContextAssistant()
+            message = make_message("What is the live banner right now?")
+            engine = FakeGenerativeEngine("The banner is definitely Character X.")
+            assistant.chat_engine = engine
+            assistant.model_grounding = lambda *args: None
+            answer = await assistant.respond_async(message, language="en")
+            self.assertIsNotNone(answer)
+            self.assertEqual(engine.calls, [])
+        asyncio.run(scenario())
+
+    def test_casual_chat_can_still_use_provider_without_game_evidence(self):
+        async def scenario():
+            assistant = LocalContextAssistant()
+            message = make_message("That was a great pull!")
+            engine = FakeGenerativeEngine("Haha, congrats!")
+            assistant.chat_engine = engine
+            assistant.model_grounding = lambda *args: None
+            answer = await assistant.respond_async(message, language="en")
+            self.assertEqual(answer, "Haha, congrats!")
+            self.assertEqual(len(engine.calls), 1)
+        asyncio.run(scenario())
+
     def test_disabled_engine_returns_offline_answer_without_provider_call(self):
         async def scenario():
             assistant = LocalContextAssistant()
