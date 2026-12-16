@@ -37666,3 +37666,16 @@ PHRASES.setdefault("ko", {}).update({
     "Your gift code has been redeemed. Rewards have been added to your account.": "기프트 코드가 사용되었습니다. 보상이 계정에 추가되었습니다.",
     "🎁 ASTRIX Redeem Successful": "🎁 ASTRIX 교환 성공",
 })
+
+
+# Explicitly distinguish the Museum Build feature from the per-game Build Data commands.
+for _locale, _translation in {
+    "vi": "Mở Kho Build của Museum; tách biệt với các lệnh Build Data theo từng game.",
+    "ja": "Museumのビルドアーカイブを開きます。ゲーム別Build Dataコマンドとは別機能です。",
+    "zh-CN": "打开 Museum Build 档案；与各游戏专属的 Build Data 命令相互独立。",
+    "hi": "Museum Build Archive खोलें; यह हर गेम के अलग Build Data कमांड से स्वतंत्र है।",
+    "ko": "Museum Build 아카이브를 엽니다. 게임별 Build Data 명령어와는 별개 기능입니다.",
+}.items():
+    PHRASES.setdefault(_locale, {})[
+        "Open the Museum Build Archive game; separate from per-game Build Data commands."
+    ] = _translation
