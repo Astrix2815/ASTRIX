@@ -673,3 +673,14 @@ for _locale, _translation in {
     "ko": "별자리 기억의 8가지 방식과 아스트랄 암호의 4가지 형식(룬 방정식, 숫자 수열, 2진수 변환, 카이사르 암호 해독)을 플레이하세요. 각 게임은 하루 한 번 점수가 기록됩니다.",
 }.items():
     HELP_PHRASES.setdefault(_locale, {})["Play eight Constellation Memory mechanics and four Astral Cipher formats: rune equations, number sequences, binary conversion and Caesar-shift decoding. One scored attempt per game each day."] = _translation
+
+
+# Geode Expedition Help copy: four randomized scanner encounter formats.
+for _locale, _translation in {
+    "vi": "Chơi tám cơ chế Ký ức Chòm sao, bốn dạng Mật mã Thiên hà và bốn kiểu thám hiểm máy quét Geode. Mỗi trò có một lượt tính điểm mỗi ngày.",
+    "ja": "星座の記憶8種類、星界暗号4形式、ジオード探査のスキャナー遭遇4種類をプレイできます。各ゲームのスコア対象は1日1回です。",
+    "zh-CN": "体验八种星座记忆玩法、四种星界密码题型，以及四种晶石探险扫描遭遇。每款游戏每天只有一次计分机会。",
+    "hi": "नक्षत्र स्मृति के आठ तरीके, एस्ट्रल सिफर के चार प्रारूप और जियोड अभियान के चार स्कैनर मुकाबले खेलें। हर गेम में प्रतिदिन एक स्कोर वाला प्रयास मिलता है।",
+    "ko": "별자리 기억 8가지 방식, 아스트랄 암호 4가지 형식, 지오드 탐사의 4가지 스캐너 조우를 플레이하세요. 각 게임은 하루 한 번 점수가 기록됩니다.",
+}.items():
+    HELP_PHRASES.setdefault(_locale, {})["Play eight Constellation Memory mechanics, four Astral Cipher formats and four Geode Expedition scanner encounters. One scored attempt per game each day."] = _translation
