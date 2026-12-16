@@ -7,6 +7,8 @@ from _loader import load
 
 activities = load("activities")
 config = load("config")
+from museum.i18n import ui_text
+from museum.help_i18n import help_text
 
 
 class ConstellationMemoryTests(unittest.TestCase):
@@ -46,6 +48,31 @@ class ConstellationMemoryTests(unittest.TestCase):
                 self.assertEqual(len(options), 4)
                 self.assertEqual(len(set(options)), 4)
                 self.assertIn(answer, options)
+
+    def test_memory_prompts_and_help_are_localized_for_all_supported_locales(self):
+        locales = ("vi", "ja", "zh-CN", "hi", "ko", "es", "fr", "de")
+        help_source = (
+            "Play four Constellation Memory recall formats: sequence, reverse, "
+            "position and symbol count. One scored attempt per game each day; "
+            "Memory pays 200 Coins for a correct answer or 60 otherwise."
+        )
+        for locale in locales:
+            with self.subTest(locale=locale):
+                self.assertNotEqual(
+                    ui_text(locale, "Constellation Memory"),
+                    "Constellation Memory",
+                )
+                question = ui_text(
+                    locale, "Which symbol appeared at position {position}?"
+                )
+                self.assertNotEqual(
+                    question, "Which symbol appeared at position {position}?"
+                )
+                self.assertIn("{position}", question)
+                self.assertNotEqual(
+                    help_text(locale, help_source, ui_text),
+                    help_source,
+                )
 
     def test_gameplay_channel_gate_keeps_both_configured_categories(self):
         self.assertTrue(config.is_allowed_gameplay_channel(
